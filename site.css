@@ -1135,6 +1135,14 @@ main section {
   line-height: 1.4;
 }
 
+.store-qr-list {
+  margin-top: 16px;
+}
+
+.store-qr-list .featured-qr {
+  margin-top: 0;
+}
+
 .featured-qr img {
   width: 80px;
   height: 80px;
