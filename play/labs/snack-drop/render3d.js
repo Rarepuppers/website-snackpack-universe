@@ -3,6 +3,7 @@
 // phase 2 through the same per-tier template, so nothing else has to change.
 import * as THREE from "./vendor/three.module.min.js";
 import { model, hasModel } from "./assets.js";
+import { SnackFaces } from "./faces.js";
 
 const SD = window.SnackDrop;
 const { CRATE, TIERS } = SD;
@@ -198,6 +199,7 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#f6e3c8");
     this.camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
+    this.faces = new SnackFaces(this.scene);
     this.fromModel = TIERS.map(() => false);
     this.templates = TIERS.map((t, i) => this.buildTemplate(i));
     this.meshes = new Map();
@@ -314,6 +316,7 @@ export class Renderer {
 
   // Called by the game on every event so effects line up with the physics.
   onEvent(ev) {
+    this.faces.onEvent(ev);
     if (ev.type === "shake") {
       if (ev.kind === "bump") this.startRunner(ev.side, ev.lead);
       if (ev.kind === "quake") {
@@ -399,6 +402,7 @@ export class Renderer {
     const t = TIERS[i], authored = model("snacks/snack_" + t.id);
     this.fromModel[i] = !!authored;
     const m = authored || BUILD[t.id](t);
+    this.faces.setAnchor(i, m, t);
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return m;
   }
@@ -455,10 +459,17 @@ export class Renderer {
     return g;
   }
   startRunner(side, lead) {
-    if (!this.runner) { this.runner = this.buildRunner(); this.scene.add(this.runner); }
-    // From off-screen on the hit side, into the crate's side, then back out.
+    if (!this.runner || (!this.runnerAuthored && hasModel("cameos/cameo_corgi-on-the-cob"))) {
+      if (this.runner) this.scene.remove(this.runner);
+      this.runner = this.buildRunner();
+      this.scene.add(this.runner);
+    }
+    // From the hit-side backdrop anchor, into the crate's side, then back out.
     const dir = side === "l" ? 1 : -1;
-    this.run = { dir, t: 0, lead, from: -dir * 9.5, hit: -dir * (CRATE.half + CRATE.wall * 2 + 1.0) };
+    const anchor = this.kitchenModel?.getObjectByName("anchor_run_" + side);
+    const from = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(-dir * 9.5, -0.6, 1.4);
+    this.run = { dir, t: 0, lead, from, hit: -dir * (CRATE.half + CRATE.wall * 2 + 1.0) };
+    this.runner.position.copy(from);
     this.runner.visible = true;
   }
   stepRunner(dt) {
@@ -467,11 +478,11 @@ export class Renderer {
     R.t += dt;
     const out = 0.7, t = R.t;
     let x;
-    if (t < R.lead) x = R.from + (R.hit - R.from) * (t / R.lead);
+    if (t < R.lead) x = R.from.x + (R.hit - R.from.x) * (t / R.lead);
     else if (t < R.lead + 0.15) x = R.hit + R.dir * 0.25 * Math.sin(((t - R.lead) / 0.15) * Math.PI);
-    else x = R.hit + (R.from - R.hit) * Math.min(1, (t - R.lead - 0.15) / out);
+    else x = R.hit + (R.from.x - R.hit) * Math.min(1, (t - R.lead - 0.15) / out);
     const back = t >= R.lead + 0.15;
-    this.runner.position.set(x, -0.6, 1.4);
+    this.runner.position.set(x, R.from.y, R.from.z);
     // The stand-in is built facing +X; an authored puppet faces +Z (the brief),
     // so it turns a quarter more and its legs swing about its own X axis.
     const A = this.runnerAuthored, axis = A ? "x" : "z";
@@ -639,11 +650,13 @@ export class Renderer {
     const fx = P.x * P.amount, fy = this.focusY + (P.y - this.focusY) * P.amount, d = this.dist * (1 - 0.35 * P.amount);
     this.camera.position.set(fx + sx, fy + d * 0.17 + sy, d);
     this.camera.lookAt(fx, fy, 0);
+    this.faces.draw(g, this.meshes, this.held, this.nextShow, this.reduced);
     this.renderer.render(this.scene, this.camera);
   }
 
   // Remove everything from the last game.
-  reset() {
+  reset(game) {
+    this.faces.reset(game);
     for (const m of this.meshes.values()) this.scene.remove(m);
     this.meshes.clear(); this.pops.clear(); this.prev.clear(); this.squash.clear(); this.wasLanded.clear();
     for (const c of this.crumbData) c.life = 0;
