@@ -16,7 +16,7 @@ const PERF = query.get("perf") === "1" ? [] : null;  // ?perf=1: main-thread mil
 // read and back up. Bests and saved games carry the rules version, so results
 // from older rules are never mixed with new ones.
 const SAVE_KEY = "sp_snackdrop_v1";
-function blankSave() { return { v: 1, container: "pantry", mode: "arcade", startTool: "swap", bests: {}, daily: {}, biggest: 0, mute: false, resume: null, counters: { games: 0, finished: 0, days: [], first: "" } }; }
+function blankSave() { return { v: 1, container: "pantry", mode: "arcade", startTool: "swap", bests: {}, daily: {}, biggest: 0, mute: false, faces: true, resume: null, counters: { games: 0, finished: 0, days: [], first: "" } }; }
 function loadSave() {
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.v === 1) return Object.assign(blankSave(), d); } catch (e) { /* fall through */ }
   // First run on this version: bring over the prototype's separate keys.
@@ -137,6 +137,7 @@ const sound = {
 
 // ════ State ═══════════════════════════════════════════════════════
 const view = new Renderer($("view"));
+view.faces.enabled = save.faces !== false;
 let game = null, mode = "classic", paused = true, acc = 0, last = performance.now();
 let aimX = 0, botRand = SD.rng(99), overShown = false;
 // Slow motion and hit-stop only change how many fixed physics steps run per
@@ -184,7 +185,7 @@ function start(m, resume) {
     }
   }
   if (m !== "rush") { save.resume = null; writeSave(); }
-  view.reset();
+  view.reset(game);
   view.setContainer(game.container);
   aimX = m === "rush" && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
   timeScale = 1; hitStop = 0; slowFor = 0; overAt = 0;
@@ -231,7 +232,7 @@ function savedRush() {
 function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, steps, log: dropLog }); }
 
 // ════ Sheets ══════════════════════════════════════════════════════
-function openSheet(html) { $("sheet").innerHTML = html; $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); }
+function openSheet(html) { $("sheet").innerHTML = html; $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); applyIcons($("sheet")); }
 function closeSheet() { $("veil").classList.remove("on"); }
 function tiersHtml() { return `<div class="tiers">${SD.TIERS.map((t, i) => `<span style="--c:${TIER_COLORS[i]}">${t.name}</span>`).join("")}</div>`; }
 
@@ -256,7 +257,7 @@ function home() {
         return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}><b>${SD.MODES[m].name}</b><small>${m === "classic" ? "Pure: drops, merges, chains" : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Lower line, 1 second, no preview"}</small></button>`;
       }).join("")}</div>
       ${playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : ""}
-      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><b>${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>
+      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><b>${artIcon("container_" + id)}${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>
       <button class="btn" data-go="daily">Daily Drop<small>${daily || "Today in the " + BOXES[dailyContainer()].name + ", same snacks for everyone"}</small></button>
       ${RUSH_ENABLED ? `${rush ? `<button class="btn" data-act="continue-rush">Continue Rush<small>${rush.snap.score} points</small></button>` : ""}<button class="btn" data-go="rush">${rush ? "New Rush game" : "Play Rush"}<small>Rapid Drop · Pantry Box · Best ${bestOf("rush")}</small></button>` : ""}
     </div>
@@ -272,6 +273,7 @@ function pauseSheet() {
     <div class="stack">
       <button class="btn primary" data-act="resume">Keep going</button>
       <button class="btn" data-go="${mode}">Start again</button>
+      <button class="btn" data-act="faces" aria-pressed="${view.faces.enabled}">Snack faces</button>
       <button class="btn" data-act="home">Menu</button>
       ${DEV ? '<button class="btn" data-act="code">Copy game code</button>' : ""}
     </div>`);
@@ -368,6 +370,11 @@ $("sheet").addEventListener("click", (e) => {
   if (b.dataset.mode) { save.mode = b.dataset.mode; writeSave(); home(); const f = $("sheet").querySelector(`[data-mode="${save.mode}"]`); if (f) f.focus(); return; }
   if (b.dataset.box) { save.container = b.dataset.box; writeSave(); demo(save.container); home(); const f = $("sheet").querySelector(`[data-box="${save.container}"]`); if (f) f.focus(); return; }
   const act = b.dataset.act;
+  if (act === "faces") {
+    save.faces = view.faces.enabled = !view.faces.enabled;
+    b.setAttribute("aria-pressed", String(save.faces));
+    writeSave();
+  }
   if (act === "resume") { closeSheet(); paused = false; renderRush(); }
   if (act === "continue") { const r = savedGame(); if (r) start(r.mode, r); return; }
   if (act === "continue-rush") { const r = savedRush(); if (r) start("rush", r); return; }
@@ -501,7 +508,21 @@ const GLYPH = {
   spatula: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="9" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 11v1.5l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   levelup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 17V8M8 11.5 12 7.5l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-function toolGlyph(id) { const f = "ui/tool_" + id + ".webp"; return has(f) ? `<img src="${url(f)}" alt="">` : GLYPH[id]; }
+function artIcon(id, fallback = "") {
+  return `<span class="art-icon" data-art="ui/${id}.webp" aria-hidden="true">${fallback}</span>`;
+}
+function toolGlyph(id) { return artIcon("tool_" + (id === "quake" ? "earthquake" : id), GLYPH[id]); }
+function applyIcons(root) {
+  for (const slot of root.querySelectorAll("[data-art]")) {
+    const file = slot.dataset.art;
+    if (!has(file)) continue;
+    delete slot.dataset.art;
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => slot.replaceChildren(img);
+    img.src = url(file);
+  }
+}
 function updateTray() {
   const on = !!(game && game.rules && game.rules.tools && realGame);
   tray.hidden = !on;
@@ -514,6 +535,7 @@ function updateTray() {
       : `<span class="tool empty" aria-hidden="true"></span>`);
   }
   tray.innerHTML = slots.join("");
+  applyIcons(tray);
 }
 function disarm() { armed = null; view.armed = null; hint.classList.remove("on"); document.body.classList.remove("arming"); updateTray(); }
 function arm(id) {
@@ -705,7 +727,7 @@ function demo(c) {
   const r = SD.rng(99);
   for (let i = 0; i < 60 * 14; i++) { if (game.canDrop() && game.snacks.every((s) => s.landed)) game.step({ drop: SD.botAim(game, "careful", r) }); else game.step({}); }
   game.events.length = 0;
-  view.reset(); view.setContainer(c);
+  view.reset(game); view.setContainer(c);
   if (typeof updateTray === "function") updateTray();
 }
 demo(save.container);
@@ -717,6 +739,8 @@ window.__snackdrop = { get game() { return game; }, view, save, gameCode, perf: 
 // anything fails, the code-built models and synthesised sounds stay.
 function applyAssets() {
   view.refreshAssets();
+  applyIcons($("sheet"));
+  applyIcons(tray);
   [...$("ladder").children].forEach((li, i) => {
     const f = "ui/snack_" + SD.TIERS[i].id + ".webp";
     if (has(f)) { li.style.backgroundImage = `url("${url(f)}")`; li.classList.add("pic"); }
