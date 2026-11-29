@@ -119,3 +119,29 @@ body.arming #view { cursor: crosshair; }
 .tool.empty { background: #fff8eecc; }
 .tool.rare { border-color: #f2c14e; box-shadow: 0 0 0 3px #f2c14e66, 0 3px 0 #b5741a; }
 .tool.wait { opacity: .55; }
+.native-game .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.native-game .mode small, .native-game .box small { font-size: .8rem; }
+.native-game .mode:disabled { opacity: 1; cursor: default; }
+.native-game .starter { border: 1px solid var(--line); border-radius: 12px; background: #fbf1e3; }
+.native-game .starter summary { padding: 12px; min-height: 44px; cursor: pointer; font-weight: 700; font-size: .85rem; }
+.native-game .starter .start-tool { padding: 0 8px 8px; }
+.native-game .starter .start-tool > span { display: none; }
+.native-game .btn[data-act="tips"][aria-pressed="true"] { border-color: var(--sun); }
+.coach {
+  position: fixed;
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 110px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding-left: 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff8ee;
+  font-size: .92rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.coach button { pointer-events: auto; flex: none; width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: transparent; font-size: 1.35rem; }
