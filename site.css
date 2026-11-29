@@ -25,6 +25,7 @@
   --on-ink: #fffdf8;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
+  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -62,6 +63,7 @@
   --on-ink: #fffdf8;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
+  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -85,6 +87,7 @@
   --on-ink: #14100d;
   --danger-text: #f3a9a9;
   --warn-text: #e6c780;
+  --pill-warm-bg: #3a2f1a;
   --success-text: #5ad3b4;
 }
 
@@ -106,6 +109,7 @@
   --on-ink: #ffffff;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
+  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -475,7 +479,7 @@ a {
   margin: 8px 0 0;
   padding: 3px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--gold) 26%, transparent);
+  background: var(--pill-warm-bg);
   color: var(--warn-text);
   font-size: 0.78rem;
   font-weight: 700;
