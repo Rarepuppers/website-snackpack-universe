@@ -414,21 +414,88 @@ a {
 
 .home-ios-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 14px;
-  margin: 18px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.home-ios-grid .content-card { padding: clamp(14px, 2vw, 22px); }
-.home-ios-grid h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
-.home-ios-app { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.home-ios-icon { width: 64px; height: 64px; border-radius: 14px; }
-.home-ios-status { margin: 5px 0 0; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
-.home-ios-status--live { color: var(--success-text); }
-.home-ios-store { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; }
+.home-ios-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.home-ios-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.home-ios-card:not(.home-ios-card--live) .home-ios-icon { opacity: 0.9; }
+
+/* The one app people can install today gets the whole left column. */
+.home-ios-card--live {
+  grid-row: span 3;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  padding: clamp(20px, 3vw, 30px);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--accent-soft), transparent 70%),
+    var(--surface-strong);
+}
+
+.home-ios-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 15px;
+  box-shadow: 0 6px 16px rgba(32, 23, 19, 0.12);
+}
+
+.home-ios-card--live .home-ios-icon { width: 96px; height: 96px; border-radius: 22px; }
+.home-ios-body { min-width: 0; }
+.home-ios-card h3 { margin: 0; font-size: 1.08rem; line-height: 1.25; }
+.home-ios-card--live h3 { font-family: var(--serif); font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.02em; }
+.home-ios-link { color: inherit; text-decoration: none; }
+/* Whole card is the link target; the App Store badge stays above it. */
+.home-ios-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.home-ios-link:focus-visible { outline: none; }
+.home-ios-card:has(.home-ios-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.home-ios-pitch { margin: 8px 0 0; color: var(--muted); max-width: 34ch; }
+
+.home-ios-status {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 26%, transparent);
+  color: var(--warn-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.home-ios-status--live { margin: 0 0 8px; background: var(--accent-soft); color: var(--success-text); }
+.home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; }
 .home-ios-store img { display: block; }
+.home-ios-note { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+@media (max-width: 760px) {
+  .home-ios-grid { grid-template-columns: 1fr; }
+  .home-ios-card--live { grid-row: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-ios-card { transition: none; }
+  .home-ios-card:hover { transform: none; }
+}
 
 .hero-quick a {
   display: inline-flex;
