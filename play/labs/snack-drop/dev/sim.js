@@ -1,7 +1,7 @@
 // Plays whole games with bots through the real physics.
 // node play/labs/snack-drop/dev/sim.js            careful and random bots, 40 games each
 // node play/labs/snack-drop/dev/sim.js 100 [id]   more games, in one container (default pantry)
-// node play/labs/snack-drop/dev/sim.js band       every container inside the bot band
+// node play/labs/snack-drop/dev/sim.js band [n] [id]   every container or one inside the bot band
 // node play/labs/snack-drop/dev/sim.js same       the same seed and drops must give the same game
 // node play/labs/snack-drop/dev/sim.js restore    a saved snapshot puts the crate back exactly and plays on (resume)
 // node play/labs/snack-drop/dev/sim.js shakes     200 shakes: none ends a game, no snack leaves the crate
@@ -38,7 +38,7 @@ if (arg === "shakes") {
   let shakes = 0, endedInGuard = 0, escaped = 0, games = 0;
   const merged = { rumble: 0, bump: 0, quake: 0 }, count = { rumble: 0, bump: 0, quake: 0 };
   for (let k = 1; shakes < 200 && k < 400; k++) {
-    const seed = k * 271, container = SD.CONTAINER_ORDER[k % 4], g = SD.createGame({ seed, container, mode: "arcade" }), rand = SD.rng(seed);
+    const seed = k * 271, container = SD.CONTAINER_ORDER[k % SD.CONTAINER_ORDER.length], g = SD.createGame({ seed, container, mode: "arcade" }), rand = SD.rng(seed);
     games++;
     for (let st = 0; g.status === "playing" && st < 60 * 600 && shakes < 200; st++) {
       let tool = null;
@@ -132,8 +132,10 @@ if (arg === "same") {
 // Pro must be clearly shorter than Classic (under 90%) but at least 60 drops.
 if (arg === "band") {
   const n = Number(process.argv[3]) || 30;
+  const ids = process.argv[4] ? [process.argv[4]] : SD.CONTAINER_ORDER;
+  if (ids.some((id) => !SD.CONTAINERS[id])) throw new Error("Unknown container");
   let bad = 0;
-  for (const id of SD.CONTAINER_ORDER) {
+  for (const id of ids) {
     const runs = (style, mode) => Array.from({ length: n }, (_, i) => play(i * 101, style, id, mode));
     const cr = runs("careful", "classic"), pr = runs("careful", "pro");
     const c = pct(cr.map((x) => x.drops), 0.5), r = pct(runs("random", "classic").map((x) => x.drops), 0.5), p = pct(pr.map((x) => x.drops), 0.5);
@@ -144,7 +146,7 @@ if (arg === "band") {
     console.log(`  ${id.padEnd(10)} careful ${c}  random ${r}  pro ${p}   classic score median ${sc}, fevers per game ${fev}  ${ok ? "in band" : "OUT OF BAND"}`);
   }
   // Arcade: the bot that uses its tools must last longer than one that doesn't.
-  for (const id of SD.CONTAINER_ORDER) {
+  for (const id of ids) {
     const plain = Array.from({ length: n }, (_, i) => play(i * 101, "careful", id, "arcade"));
     const tooled = Array.from({ length: n }, (_, i) => play(i * 101, "careful", id, "arcade", 2000, true));
     const a = pct(plain.map((x) => x.drops), 0.5), t = pct(tooled.map((x) => x.drops), 0.5), used = (tooled.reduce((s, x) => s + x.toolsUsed, 0) / n).toFixed(1);

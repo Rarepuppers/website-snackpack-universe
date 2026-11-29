@@ -51,6 +51,7 @@ const LOOKS = {
   pantry:    { bg: "#f6e3c8", wall: "#f3dcc0", tile: "#e6c9a6", counter: "#9c6b43", side: "#c8955c", cap: "#a7743f", boards: ["#a7743f", "#c8955c"], floor: "#a7743f", rough: 0.85 },
   toybox:    { bg: "#f1e4f4", wall: "#efe1f3", tile: "#dcc7e6", counter: "#8fb8de", side: "#e98080", cap: "#4f8fd6", boards: ["#f6d55c", "#7cc6e8"], floor: "#4f8fd6", rough: 0.55, fillet: "#f6d55c" },
   icecooler: { bg: "#dcf0f8", wall: "#d9eef7", tile: "#bcdcea", counter: "#e7cf9f", side: "#f4f8fb", cap: "#5ab0e6", boards: ["#dff1fb", "#c9e7f7"], floor: "#bfe3f5", rough: 0.25 },
+  hopper:    { bg: "#e8dde8", wall: "#dfd2e3", tile: "#cbb8d0", counter: "#745577", side: "#ae9ab8", cap: "#edac73", boards: ["#bdaac6", "#c9b9cd"], floor: "#a88aac", rough: 0.42 },
   market:    { bg: "#dcebe7", wall: "#d7eae6", tile: "#b9d6d0", counter: "#8a6a4a", side: "#b98a57", cap: "#8d6438", boards: ["#b98a57", "#a37445"], floor: "#8d6438", rough: 0.95, slats: true }
 };
 
@@ -366,24 +367,38 @@ export class Renderer {
     K.add(mesh(new THREE.BoxGeometry(40, 1, 8), mat(L.counter, { roughness: 0.6 }), 0, -Wl * 2 - 0.5, 0));
 
     // The container: back boards, sides, floor. The front stays open.
+    const box = SD.CONTAINERS[id];
     const side = mat(L.side, { roughness: L.rough });
     // The caps are the code-built "trim": they glow during Fever. Their own
     // material (not the shared cache) so the glow touches nothing else.
     const cap = new THREE.MeshStandardMaterial({ color: L.cap, roughness: L.rough });
     this.trimMats = [cap];
-    C.add(mesh(new THREE.BoxGeometry(2 * H + 2 * Wl, 2 * Wl, depth + 0.4), mat(L.floor, { roughness: L.rough }), 0, -Wl, 0));
-    if (L.slats) {
+    const base = box.baseHalf ?? H;
+    C.add(mesh(new THREE.BoxGeometry(2 * base + 2 * Wl, 2 * Wl, depth + 0.4), mat(L.floor, { roughness: L.rough }), 0, -Wl, 0));
+    if (box.baseHalf) {
+      const prism = (points, thickness) => {
+        const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+        return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+      };
+      C.add(mesh(prism([[-base, 0], [base, 0], [H, ht], [-H, ht]], 0.16), mat(L.boards[0]), 0, 0, -depth / 2 - 0.16));
+      for (const sign of [-1, 1]) {
+        const lower = SD.wallHalfAt(box, -Wl), upper = SD.wallHalfAt(box, ht + Wl);
+        const wall = prism([[lower, -Wl], [lower + 2 * Wl, -Wl], [upper + 2 * Wl, ht + Wl], [upper, ht + Wl]], depth + 0.4);
+        const panel = mesh(wall, side, 0, 0, -depth / 2 - 0.2);
+        panel.scale.x = sign;
+        C.add(panel, mesh(new THREE.BoxGeometry(2 * Wl + 0.1, 0.18, depth + 0.5), cap, sign * (upper + Wl), ht + Wl + 0.05));
+      }
+    } else if (L.slats) {
       // Rough market crate: narrow slats with dark gaps between them.
       C.add(mesh(new THREE.PlaneGeometry(2 * H, ht), mat("#3a2414"), 0, ht / 2, -depth / 2 - 0.17));
       for (let i = 0; i < 8; i++) C.add(mesh(new THREE.BoxGeometry(2 * H, ht / 8 - 0.22, 0.14), mat(L.boards[i % 2], { roughness: L.rough }), 0, (i + 0.5) * ht / 8, -depth / 2 - 0.08));
     } else {
       for (let i = 0; i < 6; i++) C.add(mesh(new THREE.BoxGeometry(2 * H, ht / 6 - 0.06, 0.16), mat(L.boards[i % 2], { roughness: L.rough }), 0, (i + 0.5) * ht / 6, -depth / 2 - 0.08));
     }
-    [-1, 1].forEach((sd) => {
+    if (!box.baseHalf) [-1, 1].forEach((sd) => {
       C.add(mesh(new THREE.BoxGeometry(2 * Wl, ht + 2 * Wl, depth + 0.4), side, sd * (H + Wl), ht / 2, 0));
       C.add(mesh(new THREE.BoxGeometry(2 * Wl + 0.1, 0.18, depth + 0.5), cap, sd * (H + Wl), ht + Wl + 0.05, 0));
     });
-    const box = SD.CONTAINERS[id];
     if (box.fillet) {
       // Rounded inside corners: a square with a quarter circle cut out, matching the physics.
       const R = box.fillet, sh = new THREE.Shape();
@@ -393,8 +408,19 @@ export class Renderer {
       [-1, 1].forEach((sd) => { const f = mesh(geo, mat(L.fillet, { roughness: L.rough, side: THREE.DoubleSide }), sd * H, 0, 0); f.scale.x = -sd; C.add(f); });
     }
     // The line sits where this container's rules put it.
-    if (this.line) { this.line.position.y = box.line; for (const d of this.dashes) d.position.y = box.line; }
+    if (this.line) this.setDangerLine(box.line);
     this.refreshAssets();
+  }
+
+  setDangerLine(y) {
+    const scale = SD.wallHalfAt(SD.CONTAINERS[this.containerId], y) / CRATE.half;
+    this.line.position.y = y;
+    this.line.scale.x = scale;
+    for (const [i, dash] of this.dashes.entries()) {
+      dash.position.x = (-CRATE.half + 0.3 + i * 0.6) * scale;
+      dash.position.y = y;
+      dash.scale.x = scale;
+    }
   }
 
   // A tier's template: the authored model when it has loaded, otherwise the code-built one.
@@ -468,7 +494,8 @@ export class Renderer {
     const dir = side === "l" ? 1 : -1;
     const anchor = this.kitchenModel?.getObjectByName("anchor_run_" + side);
     const from = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(-dir * 9.5, -0.6, 1.4);
-    this.run = { dir, t: 0, lead, from, hit: -dir * (CRATE.half + CRATE.wall * 2 + 1.0) };
+    const wall = SD.wallHalfAt(SD.CONTAINERS[this.containerId], 1.25);
+    this.run = { dir, t: 0, lead, from, hit: -dir * (wall + CRATE.wall * 2 + 1.0) };
     this.runner.position.copy(from);
     this.runner.visible = true;
   }
@@ -566,23 +593,26 @@ export class Renderer {
       }
     }
     for (; mi < this.marks.length; mi++) this.marks[mi].visible = false;
-    this.held.position.set(g.aim, CRATE.dropY + (ready ? 0 : 0.4), 0);
+    const aim = g.sideContactHeight ? g.clampAim(g.aim, g.current) : g.aim;
+    this.held.position.set(aim, CRATE.dropY + (ready ? 0 : 0.4), 0);
     let k = ready ? 1 : 0.85;
     if (this.swapPop != null) { this.swapPop += dt; k *= this.swapPop < 0.2 ? 0.7 + 1.5 * this.swapPop : 1; if (this.swapPop >= 0.2) this.swapPop = null; }
     this.held.scale.setScalar(k);
     let floor = 0;
     for (const s of g.snacks) {
       const box = s.fixture.getAABB(0), t = TIERS[g.current];
-      if (box.upperBound.x > g.aim - t.halfW && box.lowerBound.x < g.aim + t.halfW && box.upperBound.y < CRATE.dropY - 0.5) floor = Math.max(floor, box.upperBound.y);
+      if (box.upperBound.x > aim - t.halfW && box.lowerBound.x < aim + t.halfW && box.upperBound.y < CRATE.dropY - 0.5) floor = Math.max(floor, box.upperBound.y);
     }
-    const top = CRATE.dropY - TIERS[g.current].halfH;
+    const halfHeight = TIERS[g.current].halfH;
+    if (g.sideContactHeight) floor = Math.max(floor, g.sideContactHeight(aim, g.current) - halfHeight);
+    const top = CRATE.dropY - halfHeight;
     this.guide.visible = ready;
     this.guide.scale.y = Math.max(0.01, top - floor);
-    this.guide.position.set(g.aim, (top + floor) / 2, 0.9);
+    this.guide.position.set(aim, (top + floor) / 2, 0.9);
     // Landing ghost: the held snack at its real size where it first meets the pile.
     if (this.ghostTier !== g.current) { this.ghostTier = g.current; this.ghost.clear(); this.ghost.add(this.ghosts[g.current]); }
     this.ghost.visible = ready && top - floor > TIERS[g.current].halfH * 2.2;
-    this.ghost.position.set(g.aim, floor + TIERS[g.current].halfH, 0);
+    this.ghost.position.set(aim, floor + halfHeight, 0);
     this.ghostMat.opacity = 0.22 + 0.06 * Math.sin(performance.now() / 260);
     const ns = 0.55 / Math.max(0.55, TIERS[g.next].halfW);
     this.nextShow.scale.setScalar(ns);
@@ -590,7 +620,7 @@ export class Renderer {
     this.nextShow.rotation.y = Math.sin(performance.now() / 700) * 0.45;
     this.nextShow.visible = g.status === "playing" && !(g.rules && g.rules.hideNext);
     // The line sits where this game's rules put it (Pro is lower).
-    if (this.line.position.y !== g.line) { this.line.position.y = g.line; for (const d of this.dashes) d.position.y = g.line; }
+    if (this.line.position.y !== g.line) this.setDangerLine(g.line);
     // Fever: the trim glows warm gold and pulses.
     const fv = g.fever > 0 ? Math.min(1, g.fever / 1.2) * (0.65 + 0.35 * Math.sin(performance.now() / 120)) : 0;
     if (fv !== this.lastFever) {

@@ -162,7 +162,7 @@ function blockEntries(game) {
 if (process.argv[2]) {
   const base = require(path.resolve(process.argv[2]));
   for (const mode of ["classic", "arcade", "pro", "daily"]) {
-    for (const container of SD.CONTAINER_ORDER) {
+    for (const container of base.CONTAINER_ORDER) {
       const opts = { seed, mode, container };
       const old = base.createGame(opts), current = SD.createGame(opts), rand = SD.rng(seed);
       for (let i = 0; i < 21600; i++) {
@@ -179,6 +179,6 @@ if (process.argv[2]) {
       assert.equal(current.status, "over", `${mode}/${container} reaches game over`);
     }
   }
-  console.log("Existing engines match across 16 mode and container combinations.");
+  console.log(`Existing engines match across ${4 * base.CONTAINER_ORDER.length} mode and container combinations.`);
 }
 console.log("Rush engine checks passed.");

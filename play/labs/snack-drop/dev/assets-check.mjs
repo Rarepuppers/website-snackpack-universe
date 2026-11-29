@@ -55,7 +55,7 @@ const real = await page.evaluate(() => fetch("assets/manifest.json").then((r) =>
 ok(true, `the game plays with the real assets folder (${real} files listed)`);
 await page.goto(base);
 await page.locator('[data-mode="arcade"]').click();
-await page.waitForFunction(() => document.querySelectorAll("[data-box] img").length === 4 &&
+await page.waitForFunction(() => document.querySelectorAll("[data-box] img").length === window.SnackDrop.CONTAINER_ORDER.length &&
   document.querySelectorAll("[data-start] img").length === 5);
 ok(await page.locator('[data-box="pantry"]').getByText("Pantry Box").count() === 1 &&
   await page.locator('[data-start="swap"]').getByText("Swap").count() === 1, "authored picker and starting tool icons keep their visible labels");
@@ -99,6 +99,26 @@ ok(await faces.getAttribute("aria-pressed") === "false", "faces turn off from th
 await page.reload();
 await page.waitForFunction(() => window.__snackdrop);
 ok(await page.evaluate(() => window.__snackdrop.view.faces.enabled === false), "the face setting survives a reload");
+for (const [query, authored] of [["", true], ["?assets=dev/empty-assets/", false]]) {
+  await page.goto(base + query);
+  await page.locator('[data-box="hopper"]').click();
+  await page.waitForFunction((authored) => {
+    const { game, view } = window.__snackdrop;
+    return game.container === "hopper" && view.containerId === "hopper" &&
+      !!view.crateModel === authored && !!view.kitchenModel === authored && view.crateGroup.visible !== authored;
+  }, authored);
+  const picker = page.locator('[data-box="hopper"]');
+  ok(await picker.getByText("Full game").count() === 1 && await picker.locator("img").count() === Number(authored),
+    `Hopper has the Full game label and ${authored ? "authored art" : "a code-built fallback"}`);
+  await page.locator('[data-go="arcade"]').click();
+  await page.locator("#view").click({ position: { x: 320, y: 440 } });
+  await page.waitForFunction(() => window.__snackdrop.game.drops === 1);
+  ok(await page.evaluate(() => {
+    const { game, view } = window.__snackdrop;
+    return game.container === "hopper" && view.line.position.y === 8.6 && view.line.scale.x < 1 &&
+      JSON.parse(window.__snackdrop.gameCode()).container === "hopper";
+  }), "Hopper plays with the tapered danger line and appears in game codes");
+}
 console.log(errors.length ? "errors:\n" + errors.join("\n") : "no page errors");
 await close();
 process.exit(fail || errors.length ? 1 : 0);
