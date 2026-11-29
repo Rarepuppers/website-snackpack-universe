@@ -43,7 +43,7 @@ function persistSave() {
 }
 // Preserve the published four-container schedule until the Daily rules change.
 const BOXES = SD.CONTAINERS, ORDER = SD.CONTAINER_ORDER;
-const DAILY_ORDER = ORDER.filter((id) => id !== "hopper");
+const DAILY_ORDER = ["pantry", "toybox", "icecooler", "market"];
 if (!BOXES[save.container]) save.container = "pantry";
 function dailyContainer(key = dayKey()) {
   const [y, m, d] = key.split("-").map(Number);

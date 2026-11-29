@@ -46,7 +46,7 @@
     toybox:    { id: "toybox",    name: "Toy Box",      free: true,  line: 8.2, floor: 0.6,  wall: 0.3,  lightBounce: 0.3, fillet: 0.6, blurb: "Rounded corners, bouncy little snacks" },
     icecooler: { id: "icecooler", name: "Ice Cooler",   free: false, line: 8.2, floor: 0.03, wall: 0.03, grip: 0.08, blurb: "Snacks slide into tight gaps" },
     market:    { id: "market",    name: "Market Crate", free: false, line: 8.2, floor: 0.8,  wall: 0.95, grip: 1.0,  blurb: "Rough slats: snacks stay where they land" },
-    hopper:    { id: "hopper",    name: "Vending Hopper", free: false, line: 8.6, floor: 0.21, wall: 0.025, grip: 0.18, lightBounce: 0.14, baseHalf: 2.1, blurb: "Narrow base, taller stacks" }
+    hopper:    { id: "hopper",    name: "Vending Hopper", free: false, line: 8.6, floor: 0.22, wall: 0.01, grip: 0.12, baseHalf: 2.1, blurb: "Narrow base, taller stacks" }
   };
   var CONTAINER_ORDER = ["pantry", "toybox", "icecooler", "market", "hopper"];
   function wallSlope(box) { return (CRATE.half - (box.baseHalf || CRATE.half)) / CRATE.height; }
