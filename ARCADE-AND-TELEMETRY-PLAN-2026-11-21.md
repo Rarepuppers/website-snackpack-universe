@@ -49,6 +49,8 @@ Google Search Console ranked Thirteen first and 2048 second for 30 October–26 
 
 
 
+The Thirteen rules guide now opens with a quick rules summary and a worked trick. The guides index describes the example, and the existing search title stays in place. Search Console’s 13–19 November and 20–26 November comparisons were 167 to 1,676 impressions and 2 to 4 clicks. The larger period predates the 28 November title edit. At the late December review, compare clicks and CTR for the same rules queries and check the mobile segment. Compare guide traffic and `arcade/thirteen/guide-to-play` over matching dates. This event counts the first click to the game per guide page visit.
+
 Data sources and how to read them:
 - **GoatCounter** (anonymous event counts): `node scripts/read-site-events.mjs --from YYYY-MM-DD [--to …]`.
   Key: the "### read access" section of `~/billing/goatcounter.txt`.

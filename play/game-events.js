@@ -19,6 +19,9 @@
  *   hub/<slug>        a game tile was opened
  *   hub-position/<p>  where that tile sat: 1-5, 6-12, 13-plus, recent, or together
  *
+ * On the Thirteen rules guide:
+ *   guide-to-play     first click to the browser game in a guide page visit
+ *
  * Browsers that send Global Privacy Control or Do Not Track, and automated
  * browsers, send nothing. Keep /privacy/arcade/ in step with anything sent here.
  * Tests set window.SP_EVENTS_DEBUG = [] to collect paths instead of sending.
@@ -37,12 +40,31 @@
   var automated = nav.webdriver === true || /HeadlessChrome|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   if (optedOut || (automated && !debug)) return;
 
-  function send(path, title) {
+  function send(path, title, keepalive) {
     path = "/arcade/" + path;
     if (debug) { debug.push(path); return; }
     var query = "p=" + encodeURIComponent(path) + "&t=" + encodeURIComponent(title) +
       "&e=true&rnd=" + Math.random().toString(36).slice(2);
-    new Image().src = ENDPOINT + "?" + query;
+    var url = ENDPOINT + "?" + query;
+    if (keepalive && window.fetch) {
+      window.fetch(url, { mode: "no-cors", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer" }).catch(function () {});
+    } else {
+      new Image().src = url;
+    }
+  }
+
+  if (location.pathname === "/guides/thirteen-tien-len-rules/") {
+    var guidePlaySent = false;
+    function countGuidePlay(event) {
+      if (guidePlaySent || (event.type === "auxclick" && event.button !== 1)) return;
+      var link = event.target?.closest?.("main a[href]");
+      if (!link || link.origin !== location.origin || link.pathname !== "/play/thirteen/") return;
+      guidePlaySent = true;
+      send("thirteen/guide-to-play", "Thirteen rules guide to game", true);
+    }
+    document.addEventListener("click", countGuidePlay);
+    document.addEventListener("auxclick", countGuidePlay);
+    return;
   }
 
   window.SnackPack = window.SnackPack || {};

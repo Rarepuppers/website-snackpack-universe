@@ -127,6 +127,7 @@ for (const slug of ["2048", "killer-sudoku"]) {
   console.log(`${slug}: ${g?.["first-move"] ?? 0} first moves, ${g?.start ?? 0} starts`);
 }
 console.log(`Thirteen Android reminder displays: ${games.thirteen?.["app-reminder-shown"] ?? 0}`);
+console.log(`Thirteen rules guide to game: ${games.thirteen?.["guide-to-play"] ?? 0} guide visits with a play click`);
 
 for (const slug of ["typing", "math-facts"]) {
   const g = games[slug];
