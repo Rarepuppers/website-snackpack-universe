@@ -86,7 +86,7 @@
   background: center / cover no-repeat;
 }
 [data-home-feature="thanksgiving"] .home-event-art { background-image: url("/read/events/thanksgiving/banner-720w.webp"); }
-[data-home-feature="christmas"] .home-event-art { background-image: var(--woods-art); }
+[data-home-feature="christmas"] .home-event-art { background-image: url("/read/events/christmas/banner-720w.webp"); }
 [data-home-feature="new-year"] .home-event-art { background-image: url("/read/events/new-year/banner-720w.webp"); }
 .home-event-copy {
   display: grid;

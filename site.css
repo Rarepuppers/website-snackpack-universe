@@ -412,6 +412,24 @@ a {
   font-size: 0.98rem;
 }
 
+.home-ios-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-ios-grid .content-card { padding: clamp(14px, 2vw, 22px); }
+.home-ios-grid h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.home-ios-app { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.home-ios-icon { width: 64px; height: 64px; border-radius: 14px; }
+.home-ios-status { margin: 5px 0 0; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.home-ios-status--live { color: var(--success-text); }
+.home-ios-store { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; }
+.home-ios-store img { display: block; }
+
 .hero-quick a {
   display: inline-flex;
   align-items: center;

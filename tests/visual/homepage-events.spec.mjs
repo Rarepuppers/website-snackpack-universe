@@ -22,7 +22,7 @@ test("the homepage promotes Thanksgiving from a week before the fourth Thursday"
 });
 
 test("the hero changes at local midnight in an open tab even with Classic selected", async ({ page }) => {
-  const beforeMidnight = new Date("2026-12-02T04:59:55Z");
+  const beforeMidnight = new Date("2026-11-27T04:59:55Z");
   await page.clock.install({ time: beforeMidnight });
   await page.clock.pauseAt(beforeMidnight);
   await page.addInitScript(() => localStorage.setItem("snackpack.seasonal-appearance.v1", "classic"));
@@ -34,8 +34,22 @@ test("the hero changes at local midnight in an open tab even with Classic select
   await expect(page.locator("[data-home-feature='thanksgiving']")).toBeHidden();
   const christmas = page.getByRole("link", { name: /Christmas in the Woods/ });
   await expect(christmas).toBeVisible();
+  await expect(christmas.locator(".home-event-art")).toHaveCSS("background-image", /christmas\/banner-720w\.webp/);
   await christmas.click();
   await expect(page).toHaveURL(/\/read\/events\/christmas\/$/);
+});
+
+test("the iOS announcement sits below the Christmas banner and links only the published app to Apple", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-11-29T18:00:00Z"));
+  await page.goto("/");
+  const christmas = page.getByRole("link", { name: /Christmas in the Woods/ });
+  const ios = page.getByRole("region", { name: "SnackPack on iOS" });
+  await expect(christmas).toBeVisible();
+  await expect(ios.locator("li")).toHaveCount(4);
+  await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(3);
+  await expect(ios.locator('a[href^="https://apps.apple.com/"]')).toHaveAttribute("href", "https://apps.apple.com/app/id6837927540");
+  expect((await ios.boundingBox()).y).toBeGreaterThan((await christmas.boundingBox()).y);
 });
 
 test("the active banner fits at 320px and 200% text on dark mode", async ({ page }) => {
