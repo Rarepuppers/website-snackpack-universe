@@ -34,6 +34,10 @@ function loadSave() {
   return d;
 }
 const save = loadSave();
+if (NATIVE && save.resume?.mode === "daily") {
+  save.dailyResume ??= save.resume;
+  save.resume = null;
+}
 if (NATIVE) save.tips ??= { off: false, dropped: Boolean(save.resume?.snap?.drops || save.counters.finished), merged: Boolean(save.resume?.snap?.merges || save.counters.finished), tools: [] };
 function writeSave() {
   // Keep the daily history short.
@@ -145,7 +149,7 @@ const sound = {
 };
 
 // ════ State ═══════════════════════════════════════════════════════
-const view = new Renderer($("view"), { strongerGuides: NATIVE });
+const view = new Renderer($("view"), { strongerGuides: NATIVE, hudPreview: NATIVE });
 view.faces.enabled = save.faces !== false;
 let game = null, mode = "classic", paused = true, acc = 0, last = performance.now();
 let aimX = 0, botRand = SD.rng(99), overShown = false;
@@ -153,7 +157,7 @@ let aimX = 0, botRand = SD.rng(99), overShown = false;
 // frame, never the step itself, so the game plays out the same either way.
 let steps = 0, dropLog = [], dirty = false, realGame = false;  // realGame: not the demo crate behind the menu  // physics steps this game and the drops made, for the save and bug reports
 let timeScale = 1, hitStop = 0, slowFor = 0, overAt = 0, cardUrl = "", cardBlob = null;
-let rushPreview = null, pendingRush = false, rushResult = null;
+let rushPreview = null, pendingRush = false, rushResult = null, runResult = null;
 const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
@@ -162,11 +166,29 @@ function buildLadder() {
   ol.innerHTML = SD.TIERS.map((t, i) => `<li style="--c:${TIER_COLORS[i]}" title="${t.name}"></li>`).join("");
 }
 function updateLadder(newTier) {
+  if (NATIVE && game.drops && game.best > save.biggest) save.biggest = game.best;
+  const nextMilestone = save.biggest + 1;
   [...$("ladder").children].forEach((li, i) => {
     li.classList.toggle("got", i <= game.best);
     li.classList.toggle("new", i === newTier);
+    if (NATIVE) li.classList.toggle("milestone-tier", i === nextMilestone);
   });
+  if (NATIVE) $("milestone").textContent = nextMilestone < SD.TIERS.length
+    ? "Next milestone · " + SD.TIERS[nextMilestone].name : "Top snack reached";
   if (newTier != null) setTimeout(() => $("ladder").children[newTier] && $("ladder").children[newTier].classList.remove("new"), 400);
+}
+
+function updatePreview() {
+  if (!NATIVE) return;
+  const count = !realGame || game.status !== "playing" || game.rules.hideNext ? 0
+    : mode === "classic" || mode === "arcade" ? 3 : 1;
+  $("next-preview").hidden = !count;
+  const row = $("next-snacks");
+  row.innerHTML = game.peekUpcoming(count).map((id) => {
+    const { name, id: snack } = SD.TIERS[id];
+    return `<li>${artIcon("snack_" + snack, `<span>${name}</span>`, name)}</li>`;
+  }).join("");
+  applyIcons(row);
 }
 
 let toastTimer = 0;
@@ -177,10 +199,10 @@ function toast(text) {
 
 function start(m, resume) {
   if (m === "rush" && !RUSH_ENABLED) return;
-  if (m === "rush" || mode === "rush") { pendingDrop = false; pressing = false; }
-  rushPreview = null; pendingRush = false; rushResult = null;
+  clearTimeout(lessonTimer); lesson = ""; pendingLessons.clear();
+  if (NATIVE || m === "rush" || mode === "rush") clearRunInput();
+  rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
-  clearTimeout(mergeTipTimer); mergeTip = false;
   runDay = resume?.day || dayKey();
   dailyPractice = NATIVE && m === "daily" && Boolean(dailyResult(runDay));
   if (resume) {
@@ -196,45 +218,56 @@ function start(m, resume) {
       if (!c.days.includes(d)) { c.days.push(d); if (c.days.length > 90) c.days.shift(); }
     }
   }
-  if (m !== "rush") { save.resume = null; writeSave(); }
+  if (!NATIVE && m !== "rush") { save.resume = null; writeSave(); }
   view.reset(game);
   view.setContainer(game.container);
-  aimX = m === "rush" && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
+  aimX = (NATIVE || m === "rush") && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
+  dirty = false;
   timeScale = 1; hitStop = 0; slowFor = 0; overAt = 0;
   feverEl.classList.remove("on"); $("score").classList.remove("hot");
   $("hud").classList.toggle("no-next", !!game.rules.hideNext);
   disarm(); pendingTool = null; game.events.length = 0; updateTray();
   chainEl.classList.remove("on");
   $("hud").hidden = false; $("ladder").hidden = false;
+  $("milestone").hidden = !NATIVE;
   $("score").textContent = String(game.score);
-  $("bestline").textContent = NATIVE && m === "daily" && !dailyPractice ? "First finish counts"
-    : (m === "rush" ? "Rush best " : m === "daily" ? dailyPractice ? "Practice best " : "Today's best " : "Best ") + bestOf(m);
+  $("bestline").textContent = NATIVE && m === "daily"
+    ? dailyPractice ? "Practice best " + dailyResult(runDay).best : "First finish counts"
+    : (m === "rush" ? "Rush best " : m === "daily" ? "Today's best " : "Best ") + bestOf(m);
   updateLadder();
+  updatePreview();
   closeSheet();
   updateTip();
-  if (m === "rush") saveGame();
+  if (m === "rush" || (NATIVE && !resume)) saveGame();
   renderRush();
   sound.wake();
 }
 
 // The game in progress, saved after every drop and when the page is hidden,
 // so closing the tab or the app picks up where it left off.
+function resumeSlot(m) { return NATIVE && m === "daily" ? "dailyResume" : "resume"; }
 function saveGame() {
   if (BOT || !realGame || !game || game.status !== "playing") return;
   if (mode === "rush") {
     rushSave().resume = { mode, steps, log: dropLog, snap: game.snapshot() };
     persistSave();
   } else {
-    if (!game.drops || game.shake || game.guard > 0) return;
-    save.resume = { mode, day: NATIVE && mode === "daily" ? runDay : dayKey(), steps, log: dropLog, snap: game.snapshot() };
+    // A shake has moving fixtures the snapshot cannot restore. Keep the last
+    // stable checkpoint until the guard ends, then save the settled result.
+    if ((!NATIVE && !game.drops) || game.shake || game.guard > 0) return;
+    save[resumeSlot(mode)] = { mode, day: NATIVE && mode === "daily" ? runDay : dayKey(), steps, log: dropLog.slice(), snap: game.snapshot() };
     writeSave();
   }
   dirty = false;
 }
-function savedGame() {
-  const r = save.resume;
+function checkpoint(m) {
+  const r = save[resumeSlot(m)];
   if (!r || !r.snap || r.snap.rules !== SD.RULES_VERSION) return null;
   if (r.mode === "daily" && r.day !== dayKey()) return null;  // yesterday's Daily Drop is over
+  return r;
+}
+function savedGame(m) {
+  const r = checkpoint(m);
   return r;
 }
 function savedRush() {
@@ -246,8 +279,8 @@ function savedRush() {
 function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container, steps, log: dropLog }); }
 
 // ════ Sheets ══════════════════════════════════════════════════════
-function openSheet(html) { $("sheet").innerHTML = html; $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); applyIcons($("sheet")); if (NATIVE) $("coach").hidden = true; }
-function closeSheet() { $("veil").classList.remove("on"); }
+function openSheet(html) { $("sheet").innerHTML = html; $("veil").removeAttribute("inert"); $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); applyIcons($("sheet")); if (NATIVE) $("coach").hidden = true; }
+function closeSheet() { $("veil").classList.remove("on"); if (NATIVE) $("veil").setAttribute("inert", ""); }
 function tiersHtml() { return `<div class="tiers">${SD.TIERS.map((t, i) => `<span style="--c:${TIER_COLORS[i]}">${t.name}</span>`).join("")}</div>`; }
 
 // The mode the Play button starts: the last one picked, if open in this container.
@@ -255,18 +288,20 @@ function playMode() { return save.mode === "pro" ? (proOpen(save.container) ? "p
 
 function home(keepStarterOpen = false) {
   paused = true;
-  const today = save.daily[dayKey()] && save.daily[dayKey()].rules === SD.RULES_VERSION ? save.daily[dayKey()] : null, resume = savedGame();
+  const today = dailyResult(), resume = savedGame(), dailyRun = NATIVE ? savedGame("daily") : null;
   const rush = savedRush();
   renderRush();
   const daily = today ? (NATIVE ? `First score ${today.first} · best ${today.best}` : today.first === today.best ? "Today " + today.best : "First try " + today.first + " · best " + today.best) : "";
-  const dailyButton = `<button class="btn" data-go="daily">Daily Drop<small>${NATIVE && resume?.mode === "daily" ? "Restart today's challenge" : daily || "Today in the " + BOXES[dailyContainer()].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small></button>`;
+  const dailyButton = dailyRun
+    ? `<button class="btn${resume ? "" : " primary"}" data-act="continue-daily">Continue Daily Drop<small>${BOXES[dailyRun.snap.container].name} · ${dailyRun.snap.score} points</small></button>`
+    : `<button class="btn" data-go="daily">Daily Drop<small>${daily || "Today in the " + BOXES[dailyContainer()].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small></button>`;
   const starter = playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : "";
   openSheet(`
     <h1 id="sheet-title">Snack Drop</h1>
     ${NATIVE ? "<p>Merge matching snacks. Keep the pile below the line.</p>" : `<p>Drop snacks in the crate. Two of the same make the next snack up. Keep the pile under the red line.</p>${tiersHtml()}`}
     <div class="stack">
       ${resume ? `<button class="btn primary" data-act="continue">Continue<small>${SD.MODES[resume.mode].name} · ${BOXES[resume.snap.container || "pantry"].name} · ${resume.snap.score} points</small></button>` : ""}
-      <button class="btn${resume ? "" : " primary"}" data-go="${playMode()}">${resume ? "New game" : "Play"}<small>${SD.MODES[playMode()].name} · ${BOXES[save.container].name} · ${bestLabel(playMode(), save.container)}</small></button>
+      <button class="btn${resume || dailyRun ? "" : " primary"}" data-go="${playMode()}">${resume ? "New game" : "Play"}<small>${SD.MODES[playMode()].name} · ${BOXES[save.container].name} · ${bestLabel(playMode(), save.container)}</small></button>
       ${NATIVE ? dailyButton : ""}
       <div class="modes" role="radiogroup" aria-label="Mode">${["classic", "arcade", "pro"].map((m) => {
         const locked = m === "pro" && !proOpen(save.container);
@@ -280,15 +315,26 @@ function home(keepStarterOpen = false) {
     <p class="how">Prototype. Move to aim, let go to drop. Keyboard: ← → and Space.</p>`);
 }
 
+function leaveRun() {
+  saveGame();
+  if (NATIVE) {
+    demo(containerFor(save.mode));
+    $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
+  }
+  home();
+}
+
 function pauseSheet() {
   paused = true;
+  if (NATIVE) clearRunInput();
   if (mode === "rush") { saveGame(); renderRush(); }
+  else if (NATIVE) saveGame();
   openSheet(`
     <h2 id="sheet-title">Paused</h2>
     <p>Score ${game.score}</p>
     <div class="stack">
       <button class="btn primary" data-act="resume">Keep going</button>
-      <button class="btn" data-go="${mode}">Start again</button>
+      <button class="btn" data-go="${mode}" data-from-pause>Start again</button>
       <button class="btn" data-act="faces" aria-pressed="${view.faces.enabled}">Snack faces</button>
       ${NATIVE ? `<button class="btn" data-act="tips" aria-pressed="${!save.tips.off}">Play tips</button>` : ""}
       <button class="btn" data-act="home">Menu</button>
@@ -296,6 +342,28 @@ function pauseSheet() {
     </div>`);
 }
 
+let restartRequest = null;
+function requestStart(m, fromPause) {
+  const previous = NATIVE && m !== "rush" && checkpoint(m);
+  if (!previous) return start(m);
+  restartRequest = { mode: m, fromPause };
+  openSheet(`
+    <h2 id="sheet-title">Replace saved run?</h2>
+    <p>${SD.MODES[previous.mode].name} · ${BOXES[previous.snap.container || "pantry"].name} · ${previous.snap.score} points</p>
+    <div class="stack">
+      <button class="btn primary" data-act="cancel-restart">Keep saved run</button>
+      <button class="btn" data-act="confirm-restart">Start new run</button>
+    </div>`);
+}
+
+function cancelRestart() {
+  if (!restartRequest) return false;
+  const { fromPause } = restartRequest;
+  restartRequest = null;
+  if (fromPause) pauseSheet();
+  else home();
+  return true;
+}
 
 // The score card: a picture of the crate as it ended plus the numbers, made on
 // a 2D canvas so it can be shared as an image.
@@ -341,6 +409,22 @@ function shareText() {
   return `Snack Drop ${mode === "daily" ? (dailyPractice ? "Daily practice " : "Daily ") + (NATIVE ? runDay : dayKey()) : SD.MODES[mode].name} in the ${BOXES[game.container].name}: ${game.score} points, made a ${SD.TIERS[game.best].name}${game.maxChain >= 2 ? ", chain ×" + game.maxChain : ""}${game.fevers ? ", " + game.fevers + " Fever" + (game.fevers > 1 ? "s" : "") : ""}. https://www.snackpackuniverse.com/play/labs/snack-drop/`;
 }
 
+function finishRun() {
+  const prev = NATIVE && mode === "daily" ? dailyResult(runDay)?.best ?? 0 : bestOf(mode, game.container);
+  const isBest = game.score > prev && game.score > 0;
+  if (mode === "daily") {
+    // The first finished game of the day is the one that counts; replays are practice.
+    const day = NATIVE ? runDay : dayKey();
+    let d = dailyResult(day);
+    if (!d) d = save.daily[day] = { best: 0, first: NATIVE ? game.score : 0, rules: SD.RULES_VERSION };
+    if (!NATIVE && !d.first) d.first = game.score;
+    d.best = Math.max(d.best, game.score);
+  } else if (isBest) save.bests[game.container + ":" + mode] = { score: game.score, rules: SD.RULES_VERSION };
+  if (game.best > save.biggest) save.biggest = game.best;
+  save.counters.finished++; save[resumeSlot(mode)] = null; writeSave();
+  return { prev, isBest };
+}
+
 function overSheet() {
   if (mode === "rush") {
     const { prev, isBest } = rushResult;
@@ -354,18 +438,7 @@ function overSheet() {
       </div>`);
     return;
   }
-  const prev = NATIVE && mode === "daily" ? dailyResult(runDay)?.best ?? 0 : bestOf(mode, game.container);
-  const isBest = game.score > prev && game.score > 0;
-  if (mode === "daily") {
-    // The first finished game of the day is the one that counts; replays are practice.
-    const day = NATIVE ? runDay : dayKey();
-    let d = dailyResult(day);
-    if (!d) d = save.daily[day] = { best: 0, first: NATIVE ? game.score : 0, rules: SD.RULES_VERSION };
-    if (!NATIVE && !d.first) d.first = game.score;
-    d.best = Math.max(d.best, game.score);
-  } else if (isBest) save.bests[game.container + ":" + mode] = { score: game.score, rules: SD.RULES_VERSION };
-  if (game.best > save.biggest) save.biggest = game.best;
-  save.counters.finished++; save.resume = null; writeSave();
+  const { prev, isBest } = runResult ?? finishRun();
   view.release();
   const card = makeCard(isBest);
   if (cardUrl) URL.revokeObjectURL(cardUrl);
@@ -373,24 +446,31 @@ function overSheet() {
   card.toBlob((b) => { cardBlob = b; if (b) { cardUrl = URL.createObjectURL(b); const img = $("card"); if (img) img.src = cardUrl; } }, "image/png");
   openSheet(`
     <h2 id="sheet-title">${NATIVE && mode === "daily" ? dailyPractice ? "Daily practice" : "Daily Drop complete" : isBest ? "New best!" : "Crate's full"}</h2>
+    ${NATIVE && mode === "daily" ? `<p class="daily-result"><strong>${game.score} points</strong><span>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</span></p>` : ""}
     <img class="card" id="card" alt="Score card: ${game.score} points, best snack ${SD.TIERS[game.best].name}">
-    ${NATIVE && mode === "daily" ? `<p>First score ${dailyResult(runDay).first} · Best ${dailyResult(runDay).best}</p>` : ""}
     <p class="sr">${game.score} points. Best snack ${SD.TIERS[game.best].name}. ${game.drops} drops.${isBest ? "" : " Best " + prev + "."}</p>
     <div class="stack">
       <button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
       <button class="btn" data-act="home">Menu</button>
-    </div>`);
+    </div>
+    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
 }
 
 $("sheet").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   sound.wake();
-  if (b.dataset.go) return start(b.dataset.go);
+  if (b.dataset.go) return requestStart(b.dataset.go, b.hasAttribute("data-from-pause"));
   if (b.dataset.start) { save.startTool = b.dataset.start; writeSave(); home(true); const f = $("sheet").querySelector(`[data-start="${save.startTool}"]`); if (f) f.focus(); return; }
   if (b.dataset.mode) { save.mode = b.dataset.mode; writeSave(); home(); const f = $("sheet").querySelector(`[data-mode="${save.mode}"]`); if (f) f.focus(); return; }
   if (b.dataset.box) { save.container = b.dataset.box; writeSave(); demo(save.container); home(); const f = $("sheet").querySelector(`[data-box="${save.container}"]`); if (f) f.focus(); return; }
   const act = b.dataset.act;
+  if (act === "cancel-restart") return cancelRestart();
+  if (act === "confirm-restart" && restartRequest) {
+    const { mode } = restartRequest;
+    restartRequest = null;
+    return start(mode);
+  }
   if (act === "faces") {
     save.faces = view.faces.enabled = !view.faces.enabled;
     b.setAttribute("aria-pressed", String(save.faces));
@@ -403,9 +483,10 @@ $("sheet").addEventListener("click", (e) => {
   }
   if (act === "resume") { closeSheet(); paused = false; renderRush(); updateTip(); }
   if (act === "continue") { const r = savedGame(); if (r) start(r.mode, r); return; }
+  if (act === "continue-daily") { const r = savedGame("daily"); if (r) start(r.mode, r); return; }
   if (act === "continue-rush") { const r = savedRush(); if (r) start("rush", r); return; }
   if (act === "code" && navigator.clipboard) navigator.clipboard.writeText(gameCode()).then(() => { b.textContent = "Copied"; });
-  if (act === "home") { saveGame(); home(); }
+  if (act === "home") return leaveRun();
   if (act === "share") {
     const text = shareText();
     const file = cardBlob && typeof File === "function" ? new File([cardBlob], "snack-drop-" + game.score + ".png", { type: "image/png" }) : null;
@@ -437,7 +518,7 @@ let pressing = false, pendingDrop = false, armedPress = false;
 const canvas = $("view");
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused || game?.rush?.active || pendingRush) return;
+  if ((NATIVE && !e.isPrimary) || paused || game?.rush?.active || pendingRush) return;
   // With a tool armed, a press picks a snack and never drops one.
   if (armed) { armedPress = true; pendingDrop = false; return; }
   pressing = true; aimX = view.worldX(e.clientX, e.clientY); sound.wake();
@@ -446,18 +527,30 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 canvas.addEventListener("pointermove", (e) => { if (paused) return; if (pressing || e.pointerType === "mouse") aimX = view.worldX(e.clientX, e.clientY); });
 canvas.addEventListener("pointerup", (e) => {
+  if (NATIVE && !e.isPrimary) return;
   if (armedPress) { armedPress = false; if (!paused && armed) pickTarget(e.clientX, e.clientY); return; }
   if (paused || !pressing) return;
   pressing = false;
   if (game?.rush?.active || pendingRush) return;
   aimX = view.worldX(e.clientX, e.clientY); pendingDrop = true; });
-canvas.addEventListener("pointercancel", () => { pressing = false; updateTip(); });
+canvas.addEventListener("pointercancel", (e) => {
+  if (NATIVE && !e.isPrimary) return;
+  pressing = false; armedPress = false; updateTip();
+});
 const keys = {};
+function clearRunInput() {
+  pressing = armedPress = pendingDrop = false;
+  pendingTool = null;
+  for (const key of Object.keys(keys)) keys[key] = false;
+  if (armed) disarm();
+}
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && cancelRestart()) return;
   if (e.key === "Escape" && rushPreview && !paused) { cancelRushPreview(); return; }
   if (e.key === "Escape" && armed) return disarm();
   if (e.key === "Escape" && game && game.status === "playing" && !paused) return pauseSheet();
   if (paused) return;
+  if (NATIVE && e.target instanceof Element && e.target.closest("button")) return;
   keys[e.key] = true;
   if ((e.key === " " || e.key === "ArrowDown" || e.key === "Enter") && !armed) {
     if (game?.rush && (e.key === " " || e.key === "Enter") &&
@@ -526,7 +619,7 @@ $("rush-action").addEventListener("click", () => {
 // the next tap on one of them uses the tool. Tap the tool again, or outside
 // the crate, to cancel. While a tool is armed, nothing drops.
 let armed = null, pendingTool = null;
-const tray = $("tray"), hint = $("hint");
+const tray = $("tray"), hint = $("hint"), cancelTool = $("tool-cancel");
 const coach = $("coach"), coachText = $("coach-text");
 const TOOL_TIPS = {
   swap: "Tap Swap to trade the current snack for the next one.",
@@ -536,14 +629,30 @@ const TOOL_TIPS = {
   bump: "Tap Bump to nudge one side of the crate.",
   quake: "Tap Earthquake for a big shake."
 };
-let mergeTip = false, mergeTipTimer = 0;
+let lesson = "", lessonTimer = 0;
+const pendingLessons = new Map();
+function teach(stage, copy) {
+  if (!NATIVE || BOT || save.tips.off || save.tips[stage]) return;
+  pendingLessons.set(stage, copy);
+  updateTip();
+}
 function updateTip() {
   if (!NATIVE) return;
   let text = "";
   const tips = save.tips;
   if (!BOT && realGame && !paused && game.status === "playing" && !tips.off && !armed) {
     if (!tips.dropped) text = pressing ? "Let go to drop." : "Touch and drag to aim.";
-    else if (mergeTip) text = "Two matching snacks make a bigger one.";
+    else if (lesson || pendingLessons.size) {
+      if (!lesson) {
+        const [stage, copy] = pendingLessons.entries().next().value;
+        pendingLessons.delete(stage);
+        save.tips[stage] = true;
+        lesson = copy;
+        lessonTimer = setTimeout(() => { lesson = ""; updateTip(); }, 2600);
+        persistSave();
+      }
+      text = lesson;
+    }
     else if (tips.merged) {
       const tool = game.tray.find((id) => !tips.tools.includes(id));
       if (tool) text = TOOL_TIPS[tool];
@@ -566,8 +675,8 @@ const GLYPH = {
   spatula: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="9" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 11v1.5l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   levelup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 17V8M8 11.5 12 7.5l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-function artIcon(id, fallback = "") {
-  return `<span class="art-icon" data-art="ui/${id}.webp" aria-hidden="true">${fallback}</span>`;
+function artIcon(id, fallback = "", name = "") {
+  return `<span class="art-icon" data-art="ui/${id}.webp" ${name ? `data-name="${name}"` : 'aria-hidden="true"'}>${fallback}</span>`;
 }
 function toolGlyph(id) { return artIcon("tool_" + (id === "quake" ? "earthquake" : id), GLYPH[id]); }
 function applyIcons(root) {
@@ -576,31 +685,38 @@ function applyIcons(root) {
     if (!has(file)) continue;
     delete slot.dataset.art;
     const img = new Image();
-    img.alt = "";
+    img.alt = slot.dataset.name || "";
     img.onload = () => slot.replaceChildren(img);
     img.src = url(file);
   }
 }
+let shakeReady;
+function canShake() { return !game.shake && game.time - game.lastDrop >= SD.SHAKE.gap; }
 function updateTray() {
   const on = !!(game && game.rules && game.rules.tools && realGame);
   tray.hidden = !on;
   if (!on) return;
+  shakeReady = canShake();
+  if (NATIVE) tray.setAttribute("aria-label", `Tools, ${game.tray.length} of ${SD.TOOL_EARN.slots} slots filled`);
   const slots = [];
   for (let i = 0; i < SD.TOOL_EARN.slots; i++) {
     const id = game.tray[i];
+    const waiting = id && SD.TOOLS[id].shake && !shakeReady;
     slots.push(id
-      ? `<button class="tool${armed === id && game.tray.indexOf(id) === i ? " armed" : ""}${SD.TOOLS[id].rare ? " rare" : ""}${SD.TOOLS[id].shake && !game.canUse(id, "l") ? " wait" : ""}" data-tool="${id}" aria-label="${SD.TOOLS[id].name}">${toolGlyph(id)}<small>${SD.TOOLS[id].name}</small></button>`
+      ? `<button class="tool${armed === id && game.tray.indexOf(id) === i ? " armed" : ""}${SD.TOOLS[id].rare ? " rare" : ""}${waiting ? " wait" : ""}" data-tool="${id}" aria-label="${SD.TOOLS[id].name}${NATIVE && waiting ? " · wait for the drop to settle" : ""}"${NATIVE && waiting ? ' aria-disabled="true"' : ""}>${toolGlyph(id)}<small>${NATIVE && waiting ? "Wait" : SD.TOOLS[id].name}</small></button>`
       : `<span class="tool empty" aria-hidden="true"></span>`);
   }
   tray.innerHTML = slots.join("");
   applyIcons(tray);
 }
-function disarm() { armed = null; view.armed = null; hint.classList.remove("on"); document.body.classList.remove("arming"); updateTray(); updateTip(); }
+function disarm() { armed = null; view.armed = null; hint.classList.remove("on"); cancelTool.hidden = true; document.body.classList.remove("arming"); updateTray(); updateTip(); }
 function arm(id) {
   armed = id; document.body.classList.add("arming");
   hint.textContent = id === "spatula" ? "Tap a snack to lift it out" : id === "bump" ? "Tap the side of the crate to knock" : "Tap a snack to make it one bigger";
+  cancelTool.hidden = !NATIVE;
   hint.classList.add("on"); updateTray(); updateTip();
 }
+cancelTool.addEventListener("click", disarm);
 tray.addEventListener("click", (e) => {
   const b = e.target.closest("[data-tool]");
   if (!b || paused || !game || game.status !== "playing") return;
@@ -608,6 +724,8 @@ tray.addEventListener("click", (e) => {
   const id = b.dataset.tool;
   if (armed === id) return disarm();
   const T = SD.TOOLS[id];
+  if (NATIVE && T.shake && !canShake()) return toast(game.shake ? "Wait for the crate to stop" : "Wait for the snack to settle");
+  if (NATIVE && T.target && !game.snacks.some((snack) => game.canUse(id, snack.id))) return toast("Drop a snack this tool can use");
   if (T.shake && !T.side) { if (!game.canUse(id)) return; disarm(); pendingTool = { id }; return; }
   if (!T.target && !T.side) { disarm(); pendingTool = { id }; return; }
   arm(id);
@@ -669,6 +787,7 @@ function handle(ev) {
   view.onEvent(ev);
   if (ev.type === "drop") {
     sound.drop(ev.tier); updateLadder(); dirty = true;
+    updatePreview();
     if (NATIVE && !BOT && !save.tips.dropped) {
       save.tips.dropped = true;
       persistSave();
@@ -677,28 +796,31 @@ function handle(ev) {
   }
   if (ev.type === "rush" && ev.action === "blocked") toast("Conveyor blocked · charge kept");
   if (ev.type === "merge") {
-    if (NATIVE && !BOT && !save.tips.merged) {
-      save.tips.merged = true;
-      mergeTip = true;
-      mergeTipTimer = setTimeout(() => { mergeTip = false; updateTip(); }, 2600);
-      persistSave();
-      updateTip();
-    }
+    if (NATIVE) dirty = true;
+    teach("merged", "Two matching snacks make a bigger one.");
     sound.merge(ev.tier, ev.chain);
     scorePop(ev);
-    if (ev.chain >= 2) showChain(ev.chain);
+    if (ev.chain >= 2) {
+      showChain(ev.chain);
+      teach("chain", "Quick successive merges build a chain.");
+    }
     if (ev.tier === game.best && game.made[ev.tier] === 1 && ev.tier >= 4) toast(`First ${SD.TIERS[ev.tier].name}!`);
     updateLadder(game.made[ev.tier] === 1 ? ev.tier : null);
     // Hit-stop from Layer Cake up; a short slow motion and camera push for Big Burger.
     if (!REDUCED && ev.tier >= 8) hitStop = 0.06;
     if (!REDUCED && ev.tier >= 9) { slowFor = 0.3; view.pushTo(ev.x, ev.y, 0.25); }
   }
+  if (ev.type === "toolFull" && NATIVE) toast("Tool tray full · use a tool to make room");
   if (ev.type === "tool") { updateTray(); if (ev.why !== "start") toast(ev.why === "rare" ? "Rare tool: Earthquake!" : "New tool: " + SD.TOOLS[ev.id].name); sound.tool("get"); }
   if (ev.type === "swap" || ev.type === "spatula" || ev.type === "levelup") { updateTray(); sound.tool(ev.type); }
+  if (ev.type === "swap") updatePreview();
+  if (ev.type === "levelup" && NATIVE) updateLadder(ev.tier);
   if (ev.type === "shake") { updateTray(); sound.shake(ev.kind, ev.lead); if (ev.kind === "quake") toast("Earthquake!"); }
   if (ev.type === "shakeEnd") updateTray();
   if (NATIVE && !BOT) {
     const used = ev.type === "shake" ? ev.kind : ev.type;
+    if (TOOL_TIPS[used] || ev.type === "packed") dirty = true;
+    if (TOOL_TIPS[used]) teach("toolTray", "The tray holds up to three tools. Chains and scores earn more.");
     if (TOOL_TIPS[used] && !save.tips.tools.includes(used)) {
       save.tips.tools.push(used);
       persistSave();
@@ -707,7 +829,12 @@ function handle(ev) {
   }
   if (ev.type === "fever") {
     feverMax = ev.time;
-    if (ev.start) { sound.fever(); toast("Fever! ×" + SD.FEVER.mult + " for " + SD.FEVER.time + " s"); view.shake = Math.max(view.shake, 0.12); }
+    if (ev.start) {
+      sound.fever();
+      toast("Fever! ×" + SD.FEVER.mult + " for " + SD.FEVER.time + " s");
+      teach("fever", "Three merges from one drop start Fever.");
+      view.shake = Math.max(view.shake, 0.12);
+    }
     else toast("Fever +" + SD.FEVER.extend + " s");
   }
   if (ev.type === "feverEnd") sound.feverEnd();
@@ -723,13 +850,13 @@ function handle(ev) {
       rushSave().resume = null;
       persistSave();
       renderRush();
-    }
+    } else if (NATIVE && !BOT) runResult = finishRun();
     // Slow motion and a camera push onto the snack that went over the line.
     let worst = null;
     for (const s of game.snacks) if (!worst || s.over > worst.over) worst = s;
     if (worst) { const p = worst.body.getPosition(); view.pushTo(p.x, p.y, 0.55); }
     feverEl.classList.remove("on"); $("score").classList.remove("hot");
-    disarm(); tray.hidden = true;
+    disarm(); tray.hidden = true; updatePreview();
     sound.over();
   }
 }
@@ -772,7 +899,7 @@ function frame(now) {
     $("score").textContent = game.score;
     feverHud();
     // The shake buttons wait while the last drop is still falling.
-    if (game.rules.tools && (game.time - game.lastDrop) < SD.SHAKE.gap + 0.05 && (game.time - game.lastDrop) > SD.SHAKE.gap - 0.05) updateTray();
+    if (game.rules.tools && canShake() !== shakeReady) updateTray();
     if (armed) {
       const ids = new Set(); for (const sn of game.snacks) if (game.canUse(armed, sn.id)) ids.add(sn.id);
       view.armed = ids;
@@ -821,6 +948,7 @@ function applyAssets() {
   view.refreshAssets();
   applyIcons($("sheet"));
   applyIcons(tray);
+  applyIcons($("next-snacks"));
   [...$("ladder").children].forEach((li, i) => {
     const f = "ui/snack_" + SD.TIERS[i].id + ".webp";
     if (has(f)) { li.style.backgroundImage = `url("${url(f)}")`; li.classList.add("pic"); }

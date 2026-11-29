@@ -6,6 +6,7 @@
 // node play/labs/snack-drop/dev/sim.js restore    a saved snapshot puts the crate back exactly and plays on (resume)
 // node play/labs/snack-drop/dev/sim.js shakes     200 shakes: none ends a game, no snack leaves the crate
 // node play/labs/snack-drop/dev/sim.js replay     a saved drop log replays to exactly the same crate (resume)
+// node play/labs/snack-drop/dev/sim.js preview    previews match real drops, including Swap and restore
 // BAL='{"dropGap":0.6}' overrides BALANCE for tuning.
 // "Minutes" assumes a person takes about 2 seconds per drop (aiming plus watching).
 const SD = require("../engine.js");
@@ -120,6 +121,32 @@ if (arg === "replay") {
   }
   console.log(bad ? `replay: ${bad} DIFFERENT` : `replay: OK (slowest ${worstMs.toFixed(0)} ms in Node)`);
   process.exit(bad ? 1 : 0);
+}
+if (arg === "preview") {
+  const assert = require("node:assert/strict");
+  for (const mode of ["classic", "arcade", "daily", "pro"]) {
+    for (const seed of [7, 53, 116, 301]) {
+      const game = SD.createGame({ seed, mode });
+      const state = game.snapshot();
+      const shown = game.peekUpcoming(3);
+      assert.deepEqual(game.peekUpcoming(1), shown.slice(0, 1));
+      assert.deepEqual(game.snapshot(), state);
+      if (mode === "arcade") {
+        game.step({ tool: { id: "swap" } });
+        assert.deepEqual(game.peekUpcoming(3), [state.current, ...shown.slice(1)]);
+      }
+      const restore = game.snapshot();
+      const resumed = SD.createGame({ seed, mode, restore });
+      assert.deepEqual(resumed.peekUpcoming(3), game.peekUpcoming(3));
+      for (const tier of game.peekUpcoming(3)) {
+        while (!resumed.canDrop()) resumed.step({});
+        assert(resumed.drop(0));
+        assert.equal(resumed.current, tier);
+      }
+    }
+  }
+  console.log("preview: OK");
+  process.exit(0);
 }
 if (arg === "same") {
   const a = play(42, "careful"), b = play(42, "careful");

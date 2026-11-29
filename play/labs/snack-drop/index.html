@@ -18,6 +18,10 @@
 
 <div class="hud" id="hud" hidden>
   <div class="score"><b id="score">0</b><small id="bestline">Best 0</small></div>
+  <div class="next-preview" id="next-preview" hidden>
+    <span>Next</span>
+    <ol id="next-snacks" aria-label="Upcoming snacks in drop order"></ol>
+  </div>
   <div class="hud-right">
     <span class="next-label">Next</span>
     <button class="icon" id="mute" aria-label="Sound on">🔊</button>
@@ -38,12 +42,16 @@
   </div>
   <small id="rush-count"></small>
 </section>
-<div class="hint" id="hint" role="status" aria-live="polite"></div>
+<div class="tool-action">
+  <div class="hint" id="hint" role="status" aria-live="polite"></div>
+  <button class="tool-cancel" id="tool-cancel" type="button" hidden>Cancel</button>
+</div>
 <div class="coach" id="coach" hidden>
   <span id="coach-text" role="status"></span>
   <button type="button" id="coach-dismiss" aria-label="Dismiss play tips">×</button>
 </div>
 <ol class="ladder" id="ladder" aria-label="Snack ladder" hidden></ol>
+<p class="milestone" id="milestone" hidden></p>
 
 <div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div></div>
 

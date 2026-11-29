@@ -222,7 +222,11 @@
       g.events.push({ type: "tool", id: "quake", why: "rare" });
     }
     function giveTool(id, why) {
-      if (!rules.tools || g.tray.length >= TOOL_EARN.slots) return;
+      if (!rules.tools) return;
+      if (g.tray.length >= TOOL_EARN.slots) {
+        g.events.push({ type: "toolFull" });
+        return;
+      }
       id = id || TOOL_ORDER[Math.floor(toolRand() * TOOL_ORDER.length)];
       g.tray.push(id);
       g.events.push({ type: "tool", id: id, why: why });
@@ -557,7 +561,7 @@
     function snapshot() {
       var snap = {
         rules: g.rush ? RUSH_VERSION : RULES_VERSION, seed: g.seed, mode: g.mode, container: box.id, tray: g.tray.slice(), toolsUsed: g.toolsUsed, nextToolAt: g.nextToolAt, toolRand: toolRand.get(), quakeGiven: g.quakeGiven, lastDrop: g.lastDrop, fever: g.fever, fevers: g.fevers, maxChain: g.maxChain, rand: rand.get(), time: g.time, score: g.score, drops: g.drops,
-        merges: g.merges, best: g.best, made: g.made.slice(), current: g.current, next: g.next, aim: g.aim, wait: g.wait,
+        merges: g.merges, dropMerges: g.dropMerges, best: g.best, made: g.made.slice(), current: g.current, next: g.next, aim: g.aim, wait: g.wait,
         chain: g.chain, lastMerge: g.lastMerge, nextId: g.nextId,
         snacks: g.snacks.map(function (s) {
           var p = s.body.getPosition(), v = s.body.getLinearVelocity();
@@ -579,7 +583,7 @@
       rand.set(r.rand);
       if (r.toolRand != null) toolRand.set(r.toolRand);
       if (r.tray) g.tray = r.tray.slice();
-      ["quakeGiven", "lastDrop", "toolsUsed", "nextToolAt", "fever", "fevers", "maxChain", "time", "score", "drops", "merges", "best", "current", "next", "aim", "wait", "chain", "lastMerge", "nextId"].forEach(function (k) { if (r[k] != null) g[k] = r[k]; });
+      ["quakeGiven", "lastDrop", "toolsUsed", "nextToolAt", "fever", "fevers", "maxChain", "time", "score", "drops", "merges", "dropMerges", "best", "current", "next", "aim", "wait", "chain", "lastMerge", "nextId"].forEach(function (k) { if (r[k] != null) g[k] = r[k]; });
       g.made = r.made.slice();
       if (g.rush) {
         var saved = r.rush;
@@ -594,6 +598,12 @@
     // seeded one for everybody in the Daily Drop.
     if (rules.tools && !restore) giveTool(opts.mode === "daily" ? null : (TOOLS[opts.startTool] ? opts.startTool : "swap"), "start");
     g.canUse = function (id, target) { return !!canUse(id, target); };
+    g.peekUpcoming = function (count) {
+      if (count < 1) return [];
+      var lookahead = rng(rand.get()), upcoming = [g.next];
+      while (upcoming.length < count) upcoming.push(pick(lookahead));
+      return upcoming;
+    };
     if (g.rush) {
       g.canRush = canRush;
       g.rushPreview = function () { return canRush() ? rushPlan(rng(rushRand.get())) : []; };
