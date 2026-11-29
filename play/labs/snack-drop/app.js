@@ -199,10 +199,10 @@ function toast(text) {
 
 function start(m, resume) {
   if (m === "rush" && !RUSH_ENABLED) return;
+  clearTimeout(lessonTimer); lesson = ""; pendingLessons.clear();
   if (NATIVE || m === "rush" || mode === "rush") clearRunInput();
   rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
-  clearTimeout(lessonTimer); lesson = "";
   runDay = resume?.day || dayKey();
   dailyPractice = NATIVE && m === "daily" && Boolean(dailyResult(runDay));
   if (resume) {
@@ -255,7 +255,7 @@ function saveGame() {
     // A shake has moving fixtures the snapshot cannot restore. Keep the last
     // stable checkpoint until the guard ends, then save the settled result.
     if ((!NATIVE && !game.drops) || game.shake || game.guard > 0) return;
-    save[resumeSlot(mode)] = { mode, day: NATIVE && mode === "daily" ? runDay : dayKey(), steps, log: dropLog, snap: game.snapshot() };
+    save[resumeSlot(mode)] = { mode, day: NATIVE && mode === "daily" ? runDay : dayKey(), steps, log: dropLog.slice(), snap: game.snapshot() };
     writeSave();
   }
   dirty = false;
@@ -453,7 +453,8 @@ function overSheet() {
       <button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
       <button class="btn" data-act="home">Menu</button>
-    </div>`);
+    </div>
+    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
 }
 
 $("sheet").addEventListener("click", (e) => {
@@ -629,12 +630,10 @@ const TOOL_TIPS = {
   quake: "Tap Earthquake for a big shake."
 };
 let lesson = "", lessonTimer = 0;
+const pendingLessons = new Map();
 function teach(stage, copy) {
-  if (!NATIVE || BOT || save.tips.off || save.tips[stage] || lesson || armed) return;
-  save.tips[stage] = true;
-  lesson = copy;
-  lessonTimer = setTimeout(() => { lesson = ""; updateTip(); }, 2600);
-  persistSave();
+  if (!NATIVE || BOT || save.tips.off || save.tips[stage]) return;
+  pendingLessons.set(stage, copy);
   updateTip();
 }
 function updateTip() {
@@ -643,7 +642,17 @@ function updateTip() {
   const tips = save.tips;
   if (!BOT && realGame && !paused && game.status === "playing" && !tips.off && !armed) {
     if (!tips.dropped) text = pressing ? "Let go to drop." : "Touch and drag to aim.";
-    else if (lesson) text = lesson;
+    else if (lesson || pendingLessons.size) {
+      if (!lesson) {
+        const [stage, copy] = pendingLessons.entries().next().value;
+        pendingLessons.delete(stage);
+        save.tips[stage] = true;
+        lesson = copy;
+        lessonTimer = setTimeout(() => { lesson = ""; updateTip(); }, 2600);
+        persistSave();
+      }
+      text = lesson;
+    }
     else if (tips.merged) {
       const tool = game.tray.find((id) => !tips.tools.includes(id));
       if (tool) text = TOOL_TIPS[tool];
