@@ -188,8 +188,11 @@ const BUILD = {
 };
 
 export class Renderer {
-  constructor(canvas) {
+  constructor(canvas, { strongerGuides = false } = {}) {
     this.canvas = canvas;
+    this.guideOpacity = strongerGuides ? 0.8 : 0.55;
+    this.dangerOpacity = strongerGuides ? 0.7 : 0.35;
+    this.ghostOpacity = strongerGuides ? 0.36 : 0.22;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -234,14 +237,15 @@ export class Renderer {
     this.setContainer("pantry");
 
     // The line snacks must stay under.
-    this.line = mesh(new THREE.BoxGeometry(2 * H, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: "#ee6b5f", transparent: true, opacity: 0.45 }), 0, SD.CONTAINERS[this.containerId].line, depth / 2);
+    const dangerColor = this.dangerOpacity > 0.35 ? "#d64d43" : "#ee6b5f";
+    this.line = mesh(new THREE.BoxGeometry(2 * H, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: dangerColor, transparent: true, opacity: 0.45 }), 0, SD.CONTAINERS[this.containerId].line, depth / 2);
     this.line.castShadow = false; s.add(this.line);
     const dash = new THREE.BoxGeometry(0.3, 0.07, 0.07);
     this.dashes = [];
     for (let x = -H + 0.3; x < H; x += 0.6) { const d = mesh(dash, this.line.material, x, SD.CONTAINERS[this.containerId].line, -depth / 2 + 0.05); d.castShadow = false; s.add(d); this.dashes.push(d); }
 
     // The aiming guide and the snack held over the crate.
-    this.guide = mesh(new THREE.PlaneGeometry(0.06, 1), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.55 }), 0, 0, 0.02);
+    this.guide = mesh(new THREE.PlaneGeometry(this.guideOpacity > 0.55 ? 0.09 : 0.06, 1), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: this.guideOpacity }), 0, 0, 0.02);
     this.guide.castShadow = false; s.add(this.guide);
     this.held = new THREE.Group(); s.add(this.held);
     this.ghost = new THREE.Group(); this.ghost.renderOrder = 2; s.add(this.ghost);
@@ -613,7 +617,7 @@ export class Renderer {
     if (this.ghostTier !== g.current) { this.ghostTier = g.current; this.ghost.clear(); this.ghost.add(this.ghosts[g.current]); }
     this.ghost.visible = ready && top - floor > TIERS[g.current].halfH * 2.2;
     this.ghost.position.set(aim, floor + halfHeight, 0);
-    this.ghostMat.opacity = 0.22 + 0.06 * Math.sin(performance.now() / 260);
+    this.ghostMat.opacity = this.ghostOpacity + 0.06 * Math.sin(performance.now() / 260);
     const ns = 0.55 / Math.max(0.55, TIERS[g.next].halfW);
     this.nextShow.scale.setScalar(ns);
     this.nextShow.position.set(0, CRATE.height + 2.9, 0);
@@ -630,7 +634,7 @@ export class Renderer {
 
     // The line glows as a snack sits over it.
     const pulse = g.danger > 0 ? 0.5 + 0.5 * Math.sin(performance.now() / 90) : 0;
-    this.line.material.opacity = 0.35 + 0.65 * Math.max(g.danger, pulse * g.danger);
+    this.line.material.opacity = this.dangerOpacity + (1 - this.dangerOpacity) * Math.max(g.danger, pulse * g.danger);
 
     // Danger ring on the snack that is over the line the longest.
     let worst = null;

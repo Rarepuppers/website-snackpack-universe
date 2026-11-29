@@ -145,7 +145,7 @@ const sound = {
 };
 
 // ════ State ═══════════════════════════════════════════════════════
-const view = new Renderer($("view"));
+const view = new Renderer($("view"), { strongerGuides: NATIVE });
 view.faces.enabled = save.faces !== false;
 let game = null, mode = "classic", paused = true, acc = 0, last = performance.now();
 let aimX = 0, botRand = SD.rng(99), overShown = false;
@@ -207,7 +207,8 @@ function start(m, resume) {
   chainEl.classList.remove("on");
   $("hud").hidden = false; $("ladder").hidden = false;
   $("score").textContent = String(game.score);
-  $("bestline").textContent = (m === "rush" ? "Rush best " : m === "daily" ? dailyPractice ? "Practice best " : "Today's best " : "Best ") + bestOf(m);
+  $("bestline").textContent = NATIVE && m === "daily" && !dailyPractice ? "First finish counts"
+    : (m === "rush" ? "Rush best " : m === "daily" ? dailyPractice ? "Practice best " : "Today's best " : "Best ") + bestOf(m);
   updateLadder();
   closeSheet();
   updateTip();
@@ -258,7 +259,7 @@ function home(keepStarterOpen = false) {
   const rush = savedRush();
   renderRush();
   const daily = today ? (NATIVE ? `First score ${today.first} · best ${today.best}` : today.first === today.best ? "Today " + today.best : "First try " + today.first + " · best " + today.best) : "";
-  const dailyButton = `<button class="btn" data-go="daily">Daily Drop<small>${NATIVE && resume?.mode === "daily" ? "Restart today's challenge" : daily || "Today in the " + BOXES[dailyContainer()].name + (NATIVE ? " · free" : ", same snacks for everyone")}</small></button>`;
+  const dailyButton = `<button class="btn" data-go="daily">Daily Drop<small>${NATIVE && resume?.mode === "daily" ? "Restart today's challenge" : daily || "Today in the " + BOXES[dailyContainer()].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small></button>`;
   const starter = playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : "";
   openSheet(`
     <h1 id="sheet-title">Snack Drop</h1>
