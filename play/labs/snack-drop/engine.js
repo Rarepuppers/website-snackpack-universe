@@ -40,13 +40,17 @@
   // Wall friction alone barely shows, because most snacks rest on other snacks,
   // so the Ice Cooler and Market Crate change the snacks' grip too.
   //   fillet: radius of rounded inside bottom corners
+  //   baseHalf: bottom half-width when the walls are angled
   var CONTAINERS = {
     pantry:    { id: "pantry",    name: "Pantry Box",   free: true,  line: 8.2, floor: 0.6,  wall: 0.3,  blurb: "Balanced and forgiving" },
     toybox:    { id: "toybox",    name: "Toy Box",      free: true,  line: 8.2, floor: 0.6,  wall: 0.3,  lightBounce: 0.3, fillet: 0.6, blurb: "Rounded corners, bouncy little snacks" },
     icecooler: { id: "icecooler", name: "Ice Cooler",   free: false, line: 8.2, floor: 0.03, wall: 0.03, grip: 0.08, blurb: "Snacks slide into tight gaps" },
-    market:    { id: "market",    name: "Market Crate", free: false, line: 8.2, floor: 0.8,  wall: 0.95, grip: 1.0,  blurb: "Rough slats: snacks stay where they land" }
+    market:    { id: "market",    name: "Market Crate", free: false, line: 8.2, floor: 0.8,  wall: 0.95, grip: 1.0,  blurb: "Rough slats: snacks stay where they land" },
+    hopper:    { id: "hopper",    name: "Vending Hopper", free: false, line: 8.6, floor: 0.22, wall: 0.01, grip: 0.12, baseHalf: 2.1, blurb: "Narrow base, taller stacks" }
   };
-  var CONTAINER_ORDER = ["pantry", "toybox", "icecooler", "market"];
+  var CONTAINER_ORDER = ["pantry", "toybox", "icecooler", "market", "hopper"];
+  function wallSlope(box) { return (CRATE.half - (box.baseHalf || CRATE.half)) / CRATE.height; }
+  function wallHalfAt(box, y) { return CRATE.half + wallSlope(box) * (y - CRATE.height); }
 
   // Modes (PLAN 4, 4b). Classic is pure; Arcade adds the tools, specials and
   // helper cameos as they are built; Pro is Classic with less room, less time
@@ -115,6 +119,15 @@
     }
   });
 
+  // Project a rotated snack onto a wall normal or the floor normal.
+  function extent(t, angle, nx, ny) {
+    if (t.shape === "circle") return t.r * Math.hypot(nx, ny);
+    var c = Math.cos(angle), s = Math.sin(angle);
+    var u = nx * c + ny * s, v = ny * c - nx * s;
+    if (t.shape === "box") return Math.abs(u) * t.halfW + Math.abs(v) * t.halfH;
+    return Math.max.apply(null, t.points.map(function (p) { return u * p.x + v * p.y; }));
+  }
+
   // ════ Random ══════════════════════════════════════════════════════
   function hash(str) {
     var h = 2166136261;
@@ -155,9 +168,22 @@
     var world = new planck.World({ gravity: { x: 0, y: -BALANCE.gravity }, allowSleep: true });
     var crate = world.createBody();
     var H = CRATE.half, Wl = CRATE.wall;
-    crate.createFixture({ shape: new planck.Box(H + Wl, Wl, { x: 0, y: -Wl }, 0), friction: box.floor });
-    crate.createFixture({ shape: new planck.Box(Wl, CRATE.height / 2 + Wl, { x: -H - Wl, y: CRATE.height / 2 }, 0), friction: box.wall });
-    crate.createFixture({ shape: new planck.Box(Wl, CRATE.height / 2 + Wl, { x: H + Wl, y: CRATE.height / 2 }, 0), friction: box.wall });
+    var slope = wallSlope(box);
+    crate.createFixture({ shape: new planck.Box((box.baseHalf || H) + Wl, Wl, { x: 0, y: -Wl }, 0), friction: box.floor });
+    if (slope) {
+      var low = -Wl, high = CRATE.height + Wl;
+      var bottom = wallHalfAt(box, low), top = wallHalfAt(box, high);
+      [-1, 1].forEach(function (side) {
+        var vertices = [
+          { x: side * bottom, y: low }, { x: side * (bottom + 2 * Wl), y: low },
+          { x: side * (top + 2 * Wl), y: high }, { x: side * top, y: high }
+        ];
+        crate.createFixture({ shape: new planck.Polygon(vertices), friction: box.wall });
+      });
+    } else {
+      crate.createFixture({ shape: new planck.Box(Wl, CRATE.height / 2 + Wl, { x: -H - Wl, y: CRATE.height / 2 }, 0), friction: box.wall });
+      crate.createFixture({ shape: new planck.Box(Wl, CRATE.height / 2 + Wl, { x: H + Wl, y: CRATE.height / 2 }, 0), friction: box.wall });
+    }
     if (box.fillet) {
       // Quarter-round fillets in the bottom corners, as short straight edges.
       var R = box.fillet;
@@ -279,8 +305,11 @@
       remove(s);
       if (id === "levelup") {
         // The next snack up, in the same place; if it now touches its match they merge.
-        var nt = TIERS[s.tier + 1], ux = Math.max(-CRATE.half + nt.halfW, Math.min(CRATE.half - nt.halfW, p.x));
-        var up = makeBody(s.tier + 1, ux, Math.max(p.y, nt.halfH), a, { x: v.x, y: v.y });
+        var nt = TIERS[s.tier + 1];
+        var pose = slope ? fitHopper(nt, p.x, p.y, a) : {
+          x: Math.max(-CRATE.half + nt.halfW, Math.min(CRATE.half - nt.halfW, p.x)), y: Math.max(p.y, nt.halfH)
+        };
+        var up = makeBody(s.tier + 1, pose.x, pose.y, a, { x: v.x, y: v.y });
         up.landed = true; ev.newId = up.id; ev.tier = s.tier + 1;
       }
       g.events.push(ev);
@@ -314,7 +343,23 @@
       if (a && b && a.tier != null && a.tier === b.tier) pairs.push([a, b]);
     });
 
+    function clampHopper(t, x, y, angle) {
+      var pos = crate.getPosition(), half = wallHalfAt(box, y - pos.y) - 0.02;
+      var left = pos.x - half + extent(t, angle, -1, -slope);
+      var right = pos.x + half - extent(t, angle, 1, -slope);
+      return Math.max(left, Math.min(right, x));
+    }
+    function fitHopper(t, x, y, angle) {
+      y = Math.max(y, crate.getPosition().y + extent(t, angle, 0, -1) + 0.02);
+      return { x: clampHopper(t, x, y, angle), y: y };
+    }
+    function sideContactHeight(x, tier) {
+      var t = TIERS[tier], pos = crate.getPosition(), relX = x - pos.x;
+      return pos.y + (Math.max(relX + extent(t, 0, 1, -slope), -relX + extent(t, 0, -1, -slope)) - box.baseHalf) / slope;
+    }
+
     function clampAim(x, tier) {
+      if (slope) return clampHopper(TIERS[tier], x, CRATE.dropY, 0);
       var lim = CRATE.half - TIERS[tier].halfW - 0.02;
       return Math.max(-lim, Math.min(lim, x));
     }
@@ -455,8 +500,13 @@
         }
         var t = TIERS[tier + 1];
         // Keep the new snack inside the crate and off the floor.
-        x = Math.max(-CRATE.half + t.halfW, Math.min(CRATE.half - t.halfW, x));
-        y = Math.max(t.halfH, y);
+        if (slope) {
+          var pose = fitHopper(t, x, y, 0);
+          x = pose.x; y = pose.y;
+        } else {
+          x = Math.max(-CRATE.half + t.halfW, Math.min(CRATE.half - t.halfW, x));
+          y = Math.max(t.halfH, y);
+        }
         var made = makeBody(tier + 1, x, y, 0, { x: (va.x + vb.x) / 2, y: Math.max(0, (va.y + vb.y) / 2) });
         made.landed = true;
         var points = Math.round(SCORE[tier + 1] * mult);
@@ -549,6 +599,7 @@
       g.rushPreview = function () { return canRush() ? rushPlan(rng(rushRand.get())) : []; };
     }
 
+    if (slope) g.sideContactHeight = sideContactHeight;
     g.step = step; g.drop = drop; g.canDrop = canDrop; g.clampAim = clampAim; g.topOf = topOf; g.snapshot = snapshot;
     return g;
   }
@@ -557,18 +608,20 @@
   // Picks where to drop. "careful" reads the pile like a decent player;
   // "random" drops anywhere and is the floor every tuning change must beat.
   function botAim(g, style, rand) {
-    var t = TIERS[g.current], lim = CRATE.half - t.halfW - 0.02;
-    if (style === "random") return -lim + rand() * 2 * lim;
+    if (style === "random") {
+      var left = g.clampAim(-Infinity, g.current), right = g.clampAim(Infinity, g.current);
+      return g.sideContactHeight ? left + rand() * (right - left) : left + rand() * 2 * right;
+    }
     var b = botBest(g, g.current);
     // A human doesn't hit the exact spot.
     return b.x + (rand() - 0.5) * 0.3;
   }
   // The careful bot's best drop for a tier: where, and how good it looks.
   function botBest(g, tier) {
-    var t = TIERS[tier], lim = CRATE.half - t.halfW - 0.02;
+    var t = TIERS[tier], left = g.clampAim(-Infinity, tier), right = g.clampAim(Infinity, tier);
     var best = -1e9, bestX = 0, n = 25;
     for (var k = 0; k < n; k++) {
-      var x = -lim + (2 * lim * k) / (n - 1);
+      var x = left + ((right - left) * k) / (n - 1);
       var top = 0, under = null;
       for (var i = 0; i < g.snacks.length; i++) {
         var s = g.snacks[i], box = s.fixture.getAABB(0);
@@ -576,13 +629,20 @@
         if (box.upperBound.y > top) { top = box.upperBound.y; under = s; }
       }
       var score = -top * 1.2;
+      if (g.sideContactHeight) {
+        var wall = g.sideContactHeight(x, tier);
+        if (wall > top + t.halfH) {
+          score = -(wall - t.halfH) * 1.2;
+          under = null;
+        }
+      }
       if (under) {
         if (under.tier === tier) score += 9 - Math.abs(under.body.getPosition().x - x) * 3;
         else if (under.tier < tier) score -= (tier - under.tier) * 1.1;
         else score -= (under.tier - tier) * 0.35;
       }
       // Big snacks to the walls keeps the middle open for merges.
-      if (tier >= 3) score += Math.abs(x) / lim * 0.6;
+      if (tier >= 3) score += Math.abs(x) / Math.max(-left, right) * 0.6;
       if (score > best) { best = score; bestX = x; }
     }
     return { x: bestX, score: best };
@@ -641,7 +701,7 @@
   }
 
   return {
-    STEP: STEP, RULES_VERSION: RULES_VERSION, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
+    STEP: STEP, RULES_VERSION: RULES_VERSION, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, wallHalfAt: wallHalfAt, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
     DROP_TIERS: DROP_TIERS, createGame: createGame, botAim: botAim, botTool: botTool, TOOLS: TOOLS, TOOL_ORDER: TOOL_ORDER, TOOL_EARN: TOOL_EARN, SHAKE: SHAKE, hash: hash, rng: rng
   };
 });

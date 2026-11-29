@@ -159,16 +159,13 @@ function snacks() {
 
 function containerView() {
   const boxes = Object.values(window.SnackDrop.CONTAINERS);
-  if (!boxes.some((box) => box.id === "hopper") && report.files.has("models/containers/container_hopper.glb")) {
-    boxes.push({ id: "hopper", name: "Vending Hopper" });
-  }
   for (const kind of boxes) {
     const scene = new THREE.Scene();
     const crate = model(`containers/container_${kind.id}`);
     scene.add(model(`backdrops/backdrop_${kind.id}`) || new THREE.Group(), crate || fallbackContainer());
     const half = CRATE.half;
     const radius = kind.fillet || 0;
-    const right = [[kind.id === "hopper" ? 2.10 : half - radius, 0, 1.035]];
+    const right = [[(kind.baseHalf ?? half) - radius, 0, 1.035]];
     if (radius) {
       for (let i = 7; i >= 0; i--) {
         const angle = i * Math.PI / 16;

@@ -41,13 +41,13 @@ function writeSave() {
 function persistSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode or full */ }
 }
-// Containers (PLAN 4a). The Daily Drop uses a different one each day, the
-// unlock containers included, so every player tries each of them once a week.
+// Preserve the published four-container schedule until the Daily rules change.
 const BOXES = SD.CONTAINERS, ORDER = SD.CONTAINER_ORDER;
+const DAILY_ORDER = ["pantry", "toybox", "icecooler", "market"];
 if (!BOXES[save.container]) save.container = "pantry";
 function dailyContainer(key = dayKey()) {
   const [y, m, d] = key.split("-").map(Number);
-  return ORDER[Math.floor(Date.UTC(y, m - 1, d) / 86400000) % ORDER.length];
+  return DAILY_ORDER[Math.floor(Date.UTC(y, m - 1, d) / 86400000) % DAILY_ORDER.length];
 }
 function containerFor(m) { return m === "rush" ? "pantry" : m === "daily" ? dailyContainer() : save.container; }
 function rushSave() {
@@ -229,7 +229,7 @@ function savedRush() {
     r.snap.rush && Array.isArray(r.log) ? r : null;
 }
 // Dev only (?dev=1): the seed and every drop, which replays this exact game in dev/sim.js.
-function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, steps, log: dropLog }); }
+function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container, steps, log: dropLog }); }
 
 // ════ Sheets ══════════════════════════════════════════════════════
 function openSheet(html) { $("sheet").innerHTML = html; $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); applyIcons($("sheet")); }
