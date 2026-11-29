@@ -5,6 +5,9 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [`SITE-IMPROVEMENT-PLAN.md`](SITE-IMPROVEMENT-PLAN.md) | 2026-11-29 | August whole-site audit and release history. Use the current root plans and release notes for follow-up. |
+| [`BOOK-BRIEF-POLLY-ROGER-COPAN-2026-11-06.md`](BOOK-BRIEF-POLLY-ROGER-COPAN-2026-11-06.md) and [`BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md`](BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md) | 2026-11-29 | Published briefs. The outstanding Honduran read-through is tracked in the [Reads plan](../../READ-PLAN-2026-10.md). |
+| [`BOOK-BRIEF-READING-TRAIL-7-8-2026-11-06.md`](BOOK-BRIEF-READING-TRAIL-7-8-2026-11-06.md) | 2026-11-29 | Published Nutmeg and Panda-Cake books. Their source is in `data/web-books.json`. |
 | [`WEBSITE-NOTES.md`](WEBSITE-NOTES.md) | 2026-11-28 | Superseded by the root README and scripts guide. Retained as a record of the original site setup. |
 | `ART-BRIEF-WEB-BOOKS-2026-11-06.md` | 2026-11-26 | Completed: Copán pair, Reading Trail 7–8 and the final Big Two tile/card all delivered and live (Big Two final 2026-11-09) |
 | `ARCADE-NEXT-PLAN-2026-10-20.md` | 2026-11-26 | Completed: Thirteen levels, Rummy 500, Block Puzzle, Brick Breaker, Chess, Killer Sudoku all shipped; open options carried into `ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md` §6 |

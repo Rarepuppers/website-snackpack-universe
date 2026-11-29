@@ -51,6 +51,10 @@ Google Search Console ranked Thirteen first and 2048 second for 30 October–26 
 
 The Thirteen rules guide now opens with a quick rules summary and a worked trick. The guides index describes the example, and the existing search title stays in place. Search Console’s 13–19 November and 20–26 November comparisons were 167 to 1,676 impressions and 2 to 4 clicks. The larger period predates the 28 November title edit. At the late December review, compare clicks and CTR for the same rules queries and check the mobile segment. Compare guide traffic and `arcade/thirteen/guide-to-play` over matching dates. This event counts the first click to the game per guide page visit.
 
+The arcade’s text contrast fix is live in `209453b`. FreeCell help and deal notes use theme-aware text, and shared game statuses use accessible palette colors. Focused checks covered 54 arcade pages in Cream, Light, and Dark.
+
+Thirteen already has one optional donation badge in its footer, verified on the live page. The Android reminder remains a separate, one-time prompt after three completed solo deals. The homepage Christmas and iOS rollout is recorded in the [release notes](docs/RELEASE-NOTES.md#2026-11-29---christmas-reads-and-ios-apps).
+
 Data sources and how to read them:
 - **GoatCounter** (anonymous event counts): `node scripts/read-site-events.mjs --from YYYY-MM-DD [--to …]`.
   Key: the "### read access" section of `~/billing/goatcounter.txt`.
@@ -525,7 +529,7 @@ Name: **Fact Sprint**. "Snack Sums" was rejected: too close to Math Snacks
 | ~11 Dec | Sokoban + Chess Puzzles day 28 (separate plan) | Search Console |
 | ~16 Dec | 14-school-day classroom practice follow-up, including the new teacher-link counts (R3/R16) | GoatCounter |
 | ~24 Dec | Snack Typer at 28 days in search | Search Console |
-| Late Dec, after 28 days of data | Review Thirteen’s reminder, badge and QR campaigns over matching dates. Compare the rules guide with its pre-change baseline. | Cloudflare, Play Console, Search Console |
+| Late Dec, after 28 days of data | Compare 2048 and Killer Sudoku first moves with starts before changing featured order. Compare Thirteen reminder displays with tagged Play traffic, and compare guide query CTR and guide-to-game clicks with the baseline. | GoatCounter, Cloudflare, Play Console, Search Console |
 
 ---
 

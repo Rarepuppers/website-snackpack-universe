@@ -1,6 +1,6 @@
 # Link building & distribution plan
 
-Written 2026-08-13. Companion to `SITE-IMPROVEMENT-PLAN.md`.
+Written 2026-08-13. Companion to the [August site audit](docs/archive/SITE-IMPROVEMENT-PLAN.md).
 
 ## Why this doc exists
 

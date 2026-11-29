@@ -42,7 +42,7 @@ This table overrides older narrative below when statuses conflict.
 
 ### 2026-08-14 re-audit — three findings against this board
 
-Full write-up in [`SITE-IMPROVEMENT-PLAN.md`](../../../../SITE-IMPROVEMENT-PLAN.md)
+Full write-up in [`SITE-IMPROVEMENT-PLAN.md`](../../../../docs/archive/SITE-IMPROVEMENT-PLAN.md)
 § P7–P10. In short:
 
 1. **A8 and the A2 pilot are recorded as "DONE + WIRED" but never shipped.**

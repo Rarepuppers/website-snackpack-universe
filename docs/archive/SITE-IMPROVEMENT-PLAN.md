@@ -1,10 +1,12 @@
 # Site improvement plan — whole property, 2026-08-07
 
+Archived 2026-11-29. File sizes, counts and launch statuses below describe the original audit. Follow the [active website plans](../../README.md) for current work.
+
 Scope note: this covers **the site as a whole**. The arcade's completed August
 plan and implementation record are archived at
-[`play/docs/archive/2026-08/ARCADE-IMPROVEMENT-PLAN.md`](play/docs/archive/2026-08/ARCADE-IMPROVEMENT-PLAN.md).
+[`play/docs/archive/2026-08/ARCADE-IMPROVEMENT-PLAN.md`](../../play/docs/archive/2026-08/ARCADE-IMPROVEMENT-PLAN.md).
 The reusable admission gate for future games remains
-[`play/NEW-GAME-SCORECARD.md`](play/NEW-GAME-SCORECARD.md). This plan is
+[`play/NEW-GAME-SCORECARD.md`](../../play/NEW-GAME-SCORECARD.md). This plan is
 deliberately *not* more arcade polish — the three items at the top were found by
 auditing the property outside `/play/`, and each outranks another guide.
 
