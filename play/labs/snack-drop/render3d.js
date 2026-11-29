@@ -188,8 +188,9 @@ const BUILD = {
 };
 
 export class Renderer {
-  constructor(canvas, { strongerGuides = false } = {}) {
+  constructor(canvas, { strongerGuides = false, hudPreview = false } = {}) {
     this.canvas = canvas;
+    this.hudPreview = hudPreview;
     this.guideOpacity = strongerGuides ? 0.8 : 0.55;
     this.dangerOpacity = strongerGuides ? 0.7 : 0.35;
     this.ghostOpacity = strongerGuides ? 0.36 : 0.22;
@@ -622,7 +623,7 @@ export class Renderer {
     this.nextShow.scale.setScalar(ns);
     this.nextShow.position.set(0, CRATE.height + 2.9, 0);
     this.nextShow.rotation.y = Math.sin(performance.now() / 700) * 0.45;
-    this.nextShow.visible = g.status === "playing" && !(g.rules && g.rules.hideNext);
+    this.nextShow.visible = !this.hudPreview && g.status === "playing" && !(g.rules && g.rules.hideNext);
     // The line sits where this game's rules put it (Pro is lower).
     if (this.line.position.y !== g.line) this.setDangerLine(g.line);
     // Fever: the trim glows warm gold and pulses.
