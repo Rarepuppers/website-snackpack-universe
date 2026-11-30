@@ -26,10 +26,23 @@
   var DEFAULT_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/funnel-modal/braingames/";
   var DEFAULT_PLAY_LABEL = "Get the free app on Android";
   function playUrl() { return window.SP_PLAY_URL || DEFAULT_PLAY_URL; }
+  // Apps that are also on the App Store. Their /go/ pages send iPhone and iPad
+  // visitors to Apple (scripts/build-go-links.mjs), so on those devices the
+  // prompt names the App Store instead of promising an Android app.
+  var IOS_APPS = /\/go\/[^/]+\/[^/]+\/(braingames|abcalphabet|snackhaul|sentencesspelling)\/$/;
+  // iPadOS reports a Mac user agent; touch points tell the two apart.
+  var APPLE_DEVICE = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function onAppStore() { return APPLE_DEVICE && IOS_APPS.test(playUrl()); }
+  function onStore() { return onAppStore() ? "on the App Store" : "on Android"; }
   // The soccer and World Cup games point the funnel at /world-cup/ rather than
   // a Play listing, so they need an honest label — the default promises an
   // Android app the link doesn't lead to.
-  function playLabel() { return window.SP_PLAY_LABEL || DEFAULT_PLAY_LABEL; }
+  function playLabel() {
+    // A page label can say "{store}" to get "on the App Store" or "on Android".
+    if (window.SP_PLAY_LABEL) return window.SP_PLAY_LABEL.replace("{store}", onStore());
+    return onAppStore() ? "Get the free app on the App Store" : DEFAULT_PLAY_LABEL;
+  }
   // Only send users off-site in a new tab; internal links should stay put.
   function playTarget() { return /^https?:/i.test(playUrl()) ? ' target="_blank" rel="noopener"' : ""; }
   var DWELL_MS = 10 * 60 * 1000; // 10 minutes of continuous play
@@ -142,6 +155,8 @@
 
   // ── Public API ───────────────────────────────────
   window.SnackPack = window.SnackPack || {};
+  // "on the App Store" or "on Android", for pages that write their own prompt text.
+  window.SnackPack.onStore = onStore;
 
   // Call on a win / milestone. Fires the prompt after a short beat so the
   // player can enjoy the win first.
@@ -151,7 +166,8 @@
       openModal(
         opts.title || "Nice win! 🎉",
         opts.body ||
-          "Glad you're having fun. We build these calm, ad-free games as a tiny studio — a small tip helps, or get the full bundle free on Android to play offline with saved stats and streaks."
+          "Glad you're having fun. We build these calm, ad-free games as a tiny studio — a small tip helps, or get the full bundle free " +
+            onStore() + " to play offline with saved stats and streaks."
       );
     }, opts.delay != null ? opts.delay : 900);
   };

@@ -84,6 +84,12 @@ const FREE_TRUCKS = ["pickup", "tuktuk"];
 const fullWeb = !nativeApp && (params.get("full") === "1" || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]) || save.webFull);
 if (fullWeb && !nativeApp) save.webFull = true;
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.snackhaul&referrer=utm_source%3Dwebsite%26utm_medium%3Dweb-demo%26utm_campaign%3Dsnack-haul";
+// Website demo only: iPhone and iPad visitors get the App Store listing instead.
+// iPadOS reports a Mac user agent; touch points tell the two apart.
+const APP_STORE_URL = "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643";
+const appleDevice = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+const STORE_URL = appleDevice ? APP_STORE_URL : PLAY_URL;
+const STORE_NAME = appleDevice ? "the App Store" : "Google Play";
 const paywalled = () => !fullWeb && !save.pro;
 // All of Bakery Hills is free (routes, Special Orders, Long Haul); elsewhere only the free routes.
 const routePaid = (d) => paywalled() && d.region > 0 && !d.daily && !d.winter && !SH.isFree(d.id);
@@ -969,8 +975,8 @@ function offerCard(r, d) {
   else if (!SH.FREE_ROUTES.some((id) => !save.stars[id]) && !d.daily) title = "You've driven every free road. " + c.routes + " more are waiting";
   if (!title) return "";
   state.offerShown = true;
-  return `<div class="offer"><b>${esc(title)}</b>${nativeApp ? "One payment. No ads. Every future road included." : "The full game is on Google Play."}
-    <button class="btn primary" data-unlock="results">${nativeApp ? "See the full game" : "Get it on Google Play"}</button></div>`;
+  return `<div class="offer"><b>${esc(title)}</b>${nativeApp ? "One payment. No ads. Every future road included." : "The full game is on " + STORE_NAME + "."}
+    <button class="btn primary" data-unlock="results">${nativeApp ? "See the full game" : "Get it on " + STORE_NAME}</button></div>`;
 }
 const regionStrip = () => `<div class="strip">${SH.REGIONS.slice(1).map((r) => `<i style="background-image:url('${artUrl("region_" + r.id)}')"><span>${esc(r.name)}</span></i>`).join("")}</div>`;
 function unlockSheet() {
@@ -994,8 +1000,8 @@ function unlockSheet() {
     </ul>`;
   if (!nativeApp) {
     sheet.innerHTML = `<h2>${esc(title)}</h2>${regionStrip()}${list}
-      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="play">Get it on Google Play</button><button class="btn" data-act="unlock-close">Not now</button></div>
-      <p class="note">This web demo has the free part of the game. The full game is on Google Play: one payment, no ads.</p>`;
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="play">Get it on ${STORE_NAME}</button><button class="btn" data-act="unlock-close">Not now</button></div>
+      <p class="note">This web demo has the free part of the game. The full game is on ${STORE_NAME}: one payment, no ads.</p>`;
     return;
   }
   const unavailable = !billing.ready && billing.waited;
@@ -1074,7 +1080,7 @@ sheet.addEventListener("click", (e) => {
   if (a === "garage") { state.unlockOpen = false; toMenu("garage"); }
   if (a === "home") { state.unlockOpen = false; toMenu("home"); }
   if (a === "settings") { state.unlockOpen = false; toMenu("settings"); }
-  if (a === "play") { state.unlockOpen = false; return location.assign(PLAY_URL); }
+  if (a === "play") { state.unlockOpen = false; return location.assign(STORE_URL); }
   if (a === "skip") return startDelivery(SH.findDelivery("bakery-3"));
   // Long Haul: the same road again, or a new one.
   if (a === "retry") startDelivery(state.delivery);
@@ -1244,7 +1250,7 @@ function routesScreen() {
   ui.innerHTML = `<section class="panel">${panelHead("Routes")}<div class="tabs">${tabs}</div>
     ${artUrl("region_" + region.id) ? `<div class="banner" style="background-image:url('${artUrl("region_" + region.id)}')"><span>${(region.kinds || SH.CARGO_TYPES).map((k) => ico("cargo_" + k)).join("")}</span></div>` : ""}
     <p class="sub">${esc(region.blurb)} ${regionStars(state.regionTab)} of 24 stars here. ${SH.BALANCE.regionStars} open the next region.</p><div class="routes">${cells}</div>
-    ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the full game on Google Play."}</p>` : ""}</section>`;
+    ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the full game on " + STORE_NAME + "."}</p>` : ""}</section>`;
 }
 
 function winterScreen() {
