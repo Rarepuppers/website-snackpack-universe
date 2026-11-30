@@ -39,7 +39,7 @@ test("the hero changes at local midnight in an open tab even with Classic select
   await expect(page).toHaveURL(/\/read\/events\/christmas\/$/);
 });
 
-test("the iOS announcement sits below the Christmas banner and links only the published app to Apple", async ({ page }) => {
+test("the iOS lineup sits below the Christmas banner and links all four apps to Apple", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-11-29T18:00:00Z"));
   await page.goto("/");
@@ -47,8 +47,11 @@ test("the iOS announcement sits below the Christmas banner and links only the pu
   const ios = page.getByRole("region", { name: "SnackPack on iOS" });
   await expect(christmas).toBeVisible();
   await expect(ios.locator("li")).toHaveCount(4);
-  await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(3);
-  await expect(ios.locator('a[href^="https://apps.apple.com/"]')).toHaveAttribute("href", "https://apps.apple.com/app/id6837927540");
+  await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(0);
+  await expect(ios.getByText("Available now", { exact: true })).toHaveCount(4);
+  const apple = ios.locator('a[href^="https://apps.apple.com/"]');
+  await expect(apple).toHaveCount(4);
+  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual(["6837927540", "6839158143", "6839986643", "6840190050"]);
   expect((await ios.boundingBox()).y).toBeGreaterThan((await christmas.boundingBox()).y);
 });
 

@@ -25,7 +25,6 @@
   --on-ink: #fffdf8;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
-  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -63,7 +62,6 @@
   --on-ink: #fffdf8;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
-  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -87,7 +85,6 @@
   --on-ink: #14100d;
   --danger-text: #f3a9a9;
   --warn-text: #e6c780;
-  --pill-warm-bg: #3a2f1a;
   --success-text: #5ad3b4;
 }
 
@@ -109,7 +106,6 @@
   --on-ink: #ffffff;
   --danger-text: #a72c2c;
   --warn-text: #8a6a1a;
-  --pill-warm-bg: #fdf3dc;
   --success-text: #17705f;
 }
 
@@ -418,8 +414,8 @@ a {
 
 .home-ios-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -428,9 +424,10 @@ a {
 .home-ios-card {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -439,62 +436,38 @@ a {
 }
 
 .home-ios-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
-.home-ios-card:not(.home-ios-card--live) .home-ios-icon { opacity: 0.9; }
-
-/* The one app people can install today gets the whole left column. */
-.home-ios-card--live {
-  grid-row: span 3;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
-  padding: clamp(20px, 3vw, 30px);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background:
-    radial-gradient(120% 90% at 0% 0%, var(--accent-soft), transparent 70%),
-    var(--surface-strong);
-}
 
 .home-ios-icon {
   display: block;
-  width: 64px;
-  height: 64px;
-  border-radius: 15px;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 17px;
   box-shadow: 0 6px 16px rgba(32, 23, 19, 0.12);
 }
 
-.home-ios-card--live .home-ios-icon { width: 96px; height: 96px; border-radius: 22px; }
-.home-ios-body { min-width: 0; }
-.home-ios-card h3 { margin: 0; font-size: 1.08rem; line-height: 1.25; }
-.home-ios-card--live h3 { font-family: var(--serif); font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.02em; }
+.home-ios-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
 .home-ios-link { color: inherit; text-decoration: none; }
-/* Whole card is the link target; the App Store badge stays above it. */
+/* Whole card opens the app page; the App Store badge sits above that link. */
 .home-ios-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .home-ios-link:focus-visible { outline: none; }
 .home-ios-card:has(.home-ios-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
-.home-ios-pitch { margin: 8px 0 0; color: var(--muted); max-width: 34ch; }
+.home-ios-pitch { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
 
 .home-ios-status {
-  display: inline-block;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--pill-warm-bg);
-  color: var(--warn-text);
+  background: var(--accent-soft);
+  color: var(--success-text);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
-.home-ios-status--live { margin: 0 0 8px; background: var(--accent-soft); color: var(--success-text); }
-.home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; }
+.home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; padding-top: 12px; }
 .home-ios-store img { display: block; }
 .home-ios-note { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; }
-
-@media (max-width: 760px) {
-  .home-ios-grid { grid-template-columns: 1fr; }
-  .home-ios-card--live { grid-row: auto; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .home-ios-card { transition: none; }
