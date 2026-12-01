@@ -49,6 +49,13 @@
     hopper:    { id: "hopper",    name: "Vending Hopper", free: false, line: 8.6, floor: 0.22, wall: 0.01, grip: 0.12, baseHalf: 2.1, blurb: "Narrow base, taller stacks" }
   };
   var CONTAINER_ORDER = ["pantry", "toybox", "icecooler", "market", "hopper"];
+  var CHRISTMAS_CONTAINERS = ["elf_toybox", "christmas_stocking"];
+  CONTAINERS.elf_toybox = Object.assign({}, CONTAINERS.toybox, {
+    id: "elf_toybox", name: "Elf's Toy Box", blurb: "Rounded corners, bouncy little snacks"
+  });
+  CONTAINERS.christmas_stocking = Object.assign({}, CONTAINERS.hopper, {
+    id: "christmas_stocking", name: "Christmas Stocking", free: true, blurb: "Narrow toe, taller stacks"
+  });
   function wallSlope(box) { return (CRATE.half - (box.baseHalf || CRATE.half)) / CRATE.height; }
   function wallHalfAt(box, y) { return CRATE.half + wallSlope(box) * (y - CRATE.height); }
 
@@ -62,6 +69,7 @@
     daily:   { id: "daily",   name: "Daily Drop", tools: true, specials: true, helpers: true },
     rush:    { id: "rush",    name: "Rush" }
   };
+  MODES.christmas = Object.assign({}, MODES.arcade, { id: "christmas", name: "Christmas Stack" });
   // Fever (PLAN 5): one drop that sets off 3 or more merges.
   var FEVER = { merges: 3, time: 8, extend: 3, max: 15, mult: 1.5 };
   var MAX_MULT = 4;  // Chain x Fever never goes over this
@@ -711,7 +719,7 @@
   }
 
   return {
-    STEP: STEP, RULES_VERSION: RULES_VERSION, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, wallHalfAt: wallHalfAt, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
+    STEP: STEP, RULES_VERSION: RULES_VERSION, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, wallHalfAt: wallHalfAt, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, CHRISTMAS_CONTAINERS: CHRISTMAS_CONTAINERS, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
     DROP_TIERS: DROP_TIERS, createGame: createGame, botAim: botAim, botTool: botTool, TOOLS: TOOLS, TOOL_ORDER: TOOL_ORDER, TOOL_EARN: TOOL_EARN, SHAKE: SHAKE, hash: hash, rng: rng
   };
 });

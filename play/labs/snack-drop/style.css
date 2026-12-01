@@ -35,6 +35,9 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .sheet p { margin: 8px 0 14px; color: var(--soft); font-weight: 600; line-height: 1.35; }
 .sheet .big { font-family: var(--serif); font-size: 2.6rem; color: var(--ink); margin: 4px 0; }
 .stack { display: flex; flex-direction: column; gap: 9px; }
+.btn.christmas-entry { background: #dbeadd; border-color: #9cbca5; color: #214b36; }
+.christmas-box { padding: 11px 13px; border-color: #e1d3bf; }
+.christmas-box b .art-icon img { width: 40px; height: 40px; }
 .btn { background: #f1e2cc; border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px; font-weight: 800; min-height: 48px; }
 .btn small { display: block; font-weight: 600; opacity: .75; font-size: .78rem; }
 .btn.primary { background: var(--sun); color: #33210a; border-color: transparent; box-shadow: 0 4px 0 #b57d16; font-size: 1.1rem; }
