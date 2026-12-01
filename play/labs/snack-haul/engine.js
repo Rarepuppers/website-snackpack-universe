@@ -15,6 +15,7 @@
   var CARGO_BIT = 0x0002;
   // Recorded pedal inputs need the tuning they were recorded with.
   var LEGACY_DRIVE = { topSpeed: 9, airTorque: 7, passShare: 0.5 };
+  var FIRST_CREST_DRIVE = { topSpeed: 9.7, airTorque: 14, wheelieTorque: 4 };
 
   // ════ Balance: every tunable number lives here ═══════════════════
   var BALANCE = {
@@ -22,7 +23,7 @@
     torque: 15,
     topSpeed: 9.7,
     airTorque: 14,
-    wheelieTorque: 4,
+    wheelieTorque: 1.75,
     tankSeconds: 32,
     canSeconds: 22,
     canEvery: 110,
@@ -603,6 +604,8 @@
   function createGame(opts) {
     var d = opts.delivery || findDelivery(opts.id);
     var legacyDrive = opts.legacyDrivePhysics === true;
+    var drivePhysics = legacyDrive ? 0 : opts.drivePhysics === 1 ? 1 : 2;
+    var driveTuning = [LEGACY_DRIVE, FIRST_CREST_DRIVE, BALANCE][drivePhysics];
     var spec = truckSpec(opts.truck);
     var D = dimsFor(spec);
     var up = Object.assign({ engine: 0, suspension: 0, tyres: 0, straps: 0, tank: 0 }, opts.upgrades || {});
@@ -693,7 +696,7 @@
       delivery: d, region: region, regionIndex: d.region, terrain: terrain, world: world, truck: truck, wheels: wheels,
       cargo: cargo, coins: pick.coins, cans: pick.cans, rocks: pick.rocks, rail: rail, upgrades: up, spec: spec, dim: D,
       cargoPhysics: cargoPhysics, tailgateFall: null,
-      drivePhysics: legacyDrive ? 0 : 1,
+      drivePhysics: drivePhysics,
       status: "driving", reason: null, time: 0, coinsTaken: 0, par: parTime(d), medals: medalTimes(d),
       fuel: BALANCE.tankSeconds + 9 * up.tank, maxFuel: BALANCE.tankSeconds + 9 * up.tank,
       dropoffs: deliveries, homes: 0, given: {},
@@ -701,7 +704,6 @@
       total: d.load.length, pending: pending, pickup: pickupZone, pickupState: pickupZone ? "ahead" : "none", wind: 0, zone: null, rec: [],
       brakeUsed: false, featMax: {}
     };
-    var driveTuning = legacyDrive ? LEGACY_DRIVE : BALANCE;
     var topSpeed = (driveTuning.topSpeed + spec.top + 1.15 * up.engine) * (spec.runners && sleighGrip < 1 ? .80 : 1) / D.wheelR;
     var torque = BALANCE.torque * spec.torque * (1 + 0.2 * up.engine);
     var thirst = spec.thirst || 1;
@@ -912,7 +914,7 @@
         var nose = normalAngle(truck.getAngle());
         if (!legacyDrive && !spec.runners && gas && !brake && vx > 4.8 && nose > 0.06 && nose < 0.36 &&
             wheels[0].getUserData().touching && !wheels[1].getUserData().touching) {
-          truck.applyTorque(BALANCE.wheelieTorque);
+          truck.applyTorque(driveTuning.wheelieTorque);
         }
         if (!wasGrounded && g.airTime > 0.22) {
           var wp = wheels[0].getPosition();
