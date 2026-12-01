@@ -5,13 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "../vendor/three.module.min.js";
 import { parseGlb } from "../assets.js";
+import { CHRISTMAS_EVENT, christmasSnack } from "../christmas.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const assets = path.join(here, "../assets");
-const { TIERS, CRATE } = createRequire(import.meta.url)("../engine.js");
+const { TIERS, CRATE, CHRISTMAS_CONTAINERS } = createRequire(import.meta.url)("../engine.js");
 const selection = process.argv.slice(2);
-if (selection.length !== 2 || selection[0] !== "--batch" || !/^d[1-6]$/.test(selection[1])) {
-  console.error("Usage: node dev/check-assets.mjs --batch d1|d2|d3|d4|d5|d6");
+if (selection.length !== 2 || selection[0] !== "--batch" || !/^(d[1-6]|christmas)$/.test(selection[1])) {
+  console.error("Usage: node dev/check-assets.mjs --batch d1|d2|d3|d4|d5|d6|christmas");
   process.exit(2);
 }
 
@@ -32,12 +33,22 @@ for (const tier of TIERS) {
   const batch = ["cookie", "cheese", "donut", "pizza", "cake"].includes(tier.id) ? 1 : 2;
   glb(batch, "snacks", `snack_${tier.id}`, tier.tier <= 4 ? 60000 : 120000, tier.tier <= 4 ? 600 : 1500);
   icon(batch, `snack_${tier.id}`, 96, 12000);
+  const seasonal = christmasSnack(tier);
+  if (seasonal) {
+    glb(7, "snacks", `snack_${seasonal.id}`, tier.tier <= 4 ? 60000 : 120000, tier.tier <= 4 ? 600 : 1500);
+    icon(7, `snack_${seasonal.id}`, 96, 12000);
+  }
 }
 for (const [id, batch] of [["pantry", 1], ["toybox", 2], ["icecooler", 2], ["market", 2], ["hopper", 6]]) {
   glb(batch, "containers", `container_${id}`, 200000, 3000);
   glb(batch, "backdrops", `backdrop_${id}`, 400000, 6000);
   icon(Math.max(batch, 2), `container_${id}`, 160, 20000);
 }
+for (const id of CHRISTMAS_CONTAINERS) {
+  glb(7, "containers", `container_${id}`, 200000, 3000);
+  icon(7, `container_${id}`, 160, 20000);
+}
+glb(7, "backdrops", `backdrop_${CHRISTMAS_EVENT.backdrop}`, 400000, 6000);
 for (const name of ["pause", "sound_on", "sound_off"]) icon(1, name, 128, 16000);
 for (const name of ["swap", "spatula", "levelup", "rumble", "bump", "earthquake"]) icon(3, `tool_${name}`, 128, 16000);
 glb(3, "tools", "tool_spatula", Infinity, 800);
@@ -106,7 +117,8 @@ function empty(root, name, file) {
 }
 
 function snack(file, root, data, bounds) {
-  const tier = TIERS.find(({ id }) => file.endsWith(`snack_${id}.glb`));
+  const stem = path.basename(file, ".glb");
+  const tier = TIERS.find(t => stem === "snack_" + t.id || stem === "snack_" + christmasSnack(t)?.id);
   const { min, max } = bounds;
   const width = tier.r ? 2 * tier.r : tier.w;
   const height = tier.r ? 2 * tier.r : tier.h;
@@ -114,7 +126,7 @@ function snack(file, root, data, bounds) {
     `${file} has front bounds ${(max.x - min.x).toFixed(4)} × ${(max.y - min.y).toFixed(4)}, expected ${width} × ${height}`);
   const xShare = tier.shape === "wedge" ? 1 / 3 : 1 / 2;
   const centroid = v(min.x + (max.x - min.x) * xShare, min.y + (max.y - min.y) * xShare, 0);
-  const origin = root.getObjectByName(`snack_${tier.id}`);
+  const origin = root.getObjectByName(stem);
   expect(origin && origin.getWorldPosition(v()).length() < .02 && centroid.length() < .02,
     `${file} has an origin or silhouette centre offset of 0.02 m or more`);
   expect(min.z >= -.900001 && max.z <= .900001, `${file} depth is outside ±0.9 m (${min.z.toFixed(3)} to ${max.z.toFixed(3)})`);
@@ -132,8 +144,10 @@ function snack(file, root, data, bounds) {
 
 function container(file, root, data) {
   const id = path.basename(file, ".glb").slice("container_".length);
-  const wallAt = (y) => id === "hopper" ? 2.10 + y * (3.30 - 2.10) / CRATE.height
-    : id === "toybox" && y < .6 ? 2.70 + Math.sqrt(.6 ** 2 - (y - .6) ** 2) : CRATE.half;
+  const fillet = id === "toybox" || id === "elf_toybox";
+  const tapered = id === "hopper" || id === "christmas_stocking";
+  const wallAt = (y) => tapered ? 2.10 + y * (3.30 - 2.10) / CRATE.height
+    : fillet && y < .6 ? 2.70 + Math.sqrt(.6 ** 2 - (y - .6) ** 2) : CRATE.half;
   for (const name of ["back", "floor", "side_l", "side_r", "post_l", "post_r"]) {
     expect(root.getObjectByName(name), `${file} lacks ${name}`);
   }
@@ -143,7 +157,7 @@ function container(file, root, data) {
       const at = anchor.getWorldPosition(v());
       expect(at.x * sign >= CRATE.half && at.y >= CRATE.height && at.y <= 10.85001, `${file} misplaced rim anchor ${side}`);
     }
-    const levels = id === "toybox" ? [.04, .15, .30, .45, .5, .59, 5, 10] : [.5, 5, 10];
+    const levels = fillet ? [.04, .15, .30, .45, .5, .59, 5, 10] : [.5, 5, 10];
     for (const y of levels) {
       const half = wallAt(y);
       for (const z of [-.8, 0, .8]) {
@@ -298,9 +312,11 @@ const listed = new Set(manifest.files);
 expect(listed.size === manifest.files.length, "Manifest repeats one or more files");
 const registered = new Set();
 const audioLengths = new Map();
-const totals = Array(7).fill(0);
-const batch = Number(selection[1][1]);
-const batchLimits = [0, 1600000, 3000000, 1000000, 2500000, 4000000, 1500000];
+const totals = Array(8).fill(0);
+const batch = selection[1] === "christmas" ? 7 : Number(selection[1][1]);
+const firstBatch = batch === 7 ? 7 : 1;
+const batchName = i => i === 7 ? "Christmas" : `D${i}`;
+const batchLimits = [0, 1600000, 3000000, 1000000, 2500000, 4000000, 1500000, 600000];
 
 for (const relative of fs.readdirSync(assets, { recursive: true })) {
   const file = relative.replaceAll(path.sep, "/");
@@ -313,7 +329,7 @@ for (const relative of fs.readdirSync(assets, { recursive: true })) {
   registered.add(file);
   expect(spec, `Unexpected asset path ${file}`);
   expect(listed.has(file), `Missing manifest entry for ${file}`);
-  if (!spec || spec.batch > batch) continue;
+  if (!spec || spec.batch < firstBatch || spec.batch > batch) continue;
   const full = path.join(assets, file);
   const bytes = fs.readFileSync(full);
   totals[spec.batch] += bytes.length;
@@ -338,7 +354,7 @@ for (const relative of fs.readdirSync(assets, { recursive: true })) {
 
 for (const file of listed) expect(registered.has(file), `Manifest entry ${file} does not exist on disk`);
 for (const [file, spec] of specs) {
-  if (spec.batch <= batch) expect(registered.has(file), `D${spec.batch} is missing ${file}`);
+  if (spec.batch >= firstBatch && spec.batch <= batch) expect(registered.has(file), `${batchName(spec.batch)} is missing ${file}`);
 }
 const stems = ["play", "fever", "danger"].map((id) => audioLengths.get(`audio/music/music_${id}.ogg`));
 if (stems.every(Number.isFinite)) {
@@ -349,11 +365,11 @@ if (modelFiles.length) {
   expect(info.status === 0, info.error?.message || info.stderr || "Snack Haul GLB report failed");
   if (info.stdout) console.log(info.stdout.trim());
 }
-for (let i = 1; i <= batch; i++) {
-  expect(totals[i] <= batchLimits[i], `D${i} exceeds its size budget`);
-  console.log(`D${i}: ${totals[i].toLocaleString()} of ${batchLimits[i].toLocaleString()} bytes`);
+for (let i = firstBatch; i <= batch; i++) {
+  expect(totals[i] <= batchLimits[i], `${batchName(i)} exceeds its size budget`);
+  console.log(`${batchName(i)}: ${totals[i].toLocaleString()} of ${batchLimits[i].toLocaleString()} bytes`);
 }
 if (issues.length) {
   for (const message of issues) console.error(message);
   process.exitCode = 1;
-} else console.log(`Asset checks passed through D${batch}.`);
+} else console.log(`Asset checks passed for ${batchName(batch)}.`);

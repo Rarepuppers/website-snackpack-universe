@@ -4,6 +4,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { model, hasModel } from "./assets.js";
 import { SnackFaces } from "./faces.js";
+import { CHRISTMAS_EVENT, christmasSnack } from "./christmas.js";
 
 const SD = window.SnackDrop;
 const { CRATE, TIERS } = SD;
@@ -52,8 +53,34 @@ const LOOKS = {
   toybox:    { bg: "#f1e4f4", wall: "#efe1f3", tile: "#dcc7e6", counter: "#8fb8de", side: "#e98080", cap: "#4f8fd6", boards: ["#f6d55c", "#7cc6e8"], floor: "#4f8fd6", rough: 0.55, fillet: "#f6d55c" },
   icecooler: { bg: "#dcf0f8", wall: "#d9eef7", tile: "#bcdcea", counter: "#e7cf9f", side: "#f4f8fb", cap: "#5ab0e6", boards: ["#dff1fb", "#c9e7f7"], floor: "#bfe3f5", rough: 0.25 },
   hopper:    { bg: "#e8dde8", wall: "#dfd2e3", tile: "#cbb8d0", counter: "#745577", side: "#ae9ab8", cap: "#edac73", boards: ["#bdaac6", "#c9b9cd"], floor: "#a88aac", rough: 0.42 },
+  elf_toybox: { bg: "#efe0ce", wall: "#e1cbb7", tile: "#c6ad98", counter: "#9d775e", side: "#a43d4e", cap: "#ffd07a", boards: ["#3a7761", "#41846d"], floor: "#346654", fillet: "#ffd07a", rough: 0.74 },
+  christmas_stocking: { bg: "#efe0ce", wall: "#e1cbb7", tile: "#c6ad98", counter: "#9d775e", side: "#9c3449", cap: "#fff1d5", boards: ["#9d4858", "#a74c5c"], floor: "#732739", rough: 0.88 },
   market:    { bg: "#dcebe7", wall: "#d7eae6", tile: "#b9d6d0", counter: "#8a6a4a", side: "#b98a57", cap: "#8d6438", boards: ["#b98a57", "#a37445"], floor: "#8d6438", rough: 0.95, slats: true }
 };
+
+function christmasFallback(t, seasonal) {
+  const group = new THREE.Group();
+  const cream = mat("#fff0d4"), red = mat("#c72c59"), color = mat(seasonal.color);
+  if (t.id === "cracker") {
+    group.add(rounded(0.63, 0.63, 0.3, 0.08, color));
+    const icing = rounded(0.48, 0.48, 0.03, 0.1, cream);
+    icing.position.z = 0.16; group.add(icing);
+  } else if (t.id === "cookie") {
+    group.add(disc(t.r, 0.45, color));
+    const jam = disc(0.235, 0.05, red);
+    jam.position.z = 0.23; group.add(jam);
+  } else if (t.id === "donut") {
+    group.add(mesh(new THREE.TorusGeometry(0.50, 0.24, 12, 24), color));
+    for (const angle of [0.4, 2.5, 4.7]) {
+      group.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), red, 0.5 * Math.cos(angle), 0.5 * Math.sin(angle), 0.23));
+    }
+  } else {
+    group.add(rounded(2.76, 2.16, 1.38, 0.22, color));
+    group.add(mesh(new THREE.BoxGeometry(0.43, 2.17, 0.055), red, 0, 0, 0.71));
+    group.add(mesh(new THREE.BoxGeometry(2.72, 0.40, 0.055), cream, 0, 0.01, 0.74));
+  }
+  return group;
+}
 
 const BUILD = {
   crumb(t) {
@@ -206,6 +233,8 @@ export class Renderer {
     this.camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
     this.faces = new SnackFaces(this.scene);
     this.fromModel = TIERS.map(() => false);
+    this.templateKeys = [];
+    this.templateCache = new Map();
     this.templates = TIERS.map((t, i) => this.buildTemplate(i));
     this.meshes = new Map();
     this.pops = new Map();
@@ -360,6 +389,8 @@ export class Renderer {
     if (id === this.containerId) return;
     this.containerId = id;
     const s = this.scene, H = CRATE.half, Wl = CRATE.wall, ht = CRATE.height, depth = 2.0, L = LOOKS[id];
+    for (const group of [this.kitchenGroup, this.crateGroup]) group?.traverse((o) => o.geometry?.dispose());
+    for (const material of this.trimMats || []) material.dispose();
     for (const o of [this.kitchenGroup, this.crateGroup, this.crateModel, this.kitchenModel]) if (o) s.remove(o);
     this.crateModel = this.kitchenModel = null;
     s.background = new THREE.Color(L.bg);
@@ -429,12 +460,26 @@ export class Renderer {
   }
 
   // A tier's template: the authored model when it has loaded, otherwise the code-built one.
-  buildTemplate(i) {
-    const t = TIERS[i], authored = model("snacks/snack_" + t.id);
-    this.fromModel[i] = !!authored;
-    const m = authored || BUILD[t.id](t);
+  templateInfo(i) {
+    const t = TIERS[i];
+    const seasonal = SD.CHRISTMAS_CONTAINERS.includes(this.containerId) ? christmasSnack(t) : null;
+    const id = seasonal?.id || t.id;
+    const asset = "snacks/snack_" + id;
+    const authored = hasModel(asset);
+    return { seasonal, asset, authored, key: authored ? asset : id };
+  }
+
+  buildTemplate(i, info = this.templateInfo(i)) {
+    const t = TIERS[i], { seasonal, asset, authored, key } = info;
+    this.fromModel[i] = authored;
+    this.templateKeys[i] = key;
+    let m = this.templateCache.get(key);
+    if (!m) {
+      m = authored ? model(asset) : seasonal ? christmasFallback(t, seasonal) : BUILD[t.id](t);
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      this.templateCache.set(key, m);
+    }
     this.faces.setAnchor(i, m, t);
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return m;
   }
   buildGhost(i) {
@@ -447,9 +492,10 @@ export class Renderer {
   // arrived. Snacks on screen rebuild on the next frame in the same places.
   refreshAssets() {
     let changed = false;
-    TIERS.forEach((t, i) => {
-      if (this.fromModel[i] || !hasModel("snacks/snack_" + t.id)) return;
-      this.templates[i] = this.buildTemplate(i); this.ghosts[i] = this.buildGhost(i); changed = true;
+    TIERS.forEach((_, i) => {
+      const info = this.templateInfo(i);
+      if (this.templateKeys[i] === info.key) return;
+      this.templates[i] = this.buildTemplate(i, info); this.ghosts[i] = this.buildGhost(i); changed = true;
       for (const [id, m] of this.meshes) if (m.userData.tier === i) { this.scene.remove(m); this.meshes.delete(id); }
     });
     if (changed) this.heldTier = this.nextTier = this.ghostTier = -1;
@@ -462,11 +508,15 @@ export class Renderer {
         // An authored container's Fever glow is its material named "trim".
         const trims = [];
         m.traverse((o) => { if (o.isMesh && o.material && o.material.name === "trim") { o.material = o.material.clone(); trims.push(o.material); } });
-        if (trims.length) this.trimMats = trims;
+        if (trims.length) {
+          for (const material of this.trimMats) material.dispose();
+          this.trimMats = trims;
+        }
       }
     };
     swap("containers/container_" + this.containerId, this.crateGroup, "crateModel");
-    swap("backdrops/backdrop_" + this.containerId, this.kitchenGroup, "kitchenModel");
+    const backdrop = SD.CHRISTMAS_CONTAINERS.includes(this.containerId) ? CHRISTMAS_EVENT.backdrop : this.containerId;
+    swap("backdrops/backdrop_" + backdrop, this.kitchenGroup, "kitchenModel");
   }
 
   buildRunner() {
