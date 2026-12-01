@@ -548,9 +548,9 @@ function makeGhost(delivery) {
   const rival = SH.rivalFor(delivery.id), saved = save.ghost[delivery.id];
   try {
     if (rival && save.stars[delivery.id] && !save.rival[delivery.id]) {
-      return { kind: "rival", rival, game: SH.createGame({ delivery, upgrades: SH.rivalUpgrades(rival.L), truck: "pickup", legacyCargoPhysics: true }) };
+      return { kind: "rival", rival, game: SH.createGame({ delivery, upgrades: SH.rivalUpgrades(rival.L), truck: "pickup", legacyDrivePhysics: true, legacyCargoPhysics: true }) };
     }
-    if (saved && saved.v === 2 && (saved.rev || 1) === (delivery.rev || 1)) return { kind: "mine", time: saved.time, game: SH.createGame({ delivery, upgrades: saved.upgrades, truck: saved.truck, legacyCargoPhysics: !saved.cargoPhysics }), rec: saved.rec, i: 0, k: 0 };
+    if (saved && saved.v === 2 && (saved.rev || 1) === (delivery.rev || 1)) return { kind: "mine", time: saved.time, game: SH.createGame({ delivery, upgrades: saved.upgrades, truck: saved.truck, legacyDrivePhysics: !saved.drivePhysics, legacyCargoPhysics: !saved.cargoPhysics }), rec: saved.rec, i: 0, k: 0 };
   } catch (e) { /* the run goes on without a ghost */ }
   return null;
 }
@@ -766,7 +766,7 @@ function finishDelivery(g) {
           }
         });
       } else if (d.cup) cupLine = "Cup legs count with two stars and a clean stop.";
-      if (save.best[d.id] === Math.round(r.time * 10) / 10 && g.rec.length < 6000) save.ghost[d.id] = { v: 2, rev: d.rev || 1, cargoPhysics: g.cargoPhysics, truck: r.truck, upgrades: Object.assign({}, save.upgrades), rec: g.rec.slice(), time: r.time };
+      if (save.best[d.id] === Math.round(r.time * 10) / 10 && g.rec.length < 6000) save.ghost[d.id] = { v: 2, rev: d.rev || 1, drivePhysics: g.drivePhysics, cargoPhysics: g.cargoPhysics, truck: r.truck, upgrades: Object.assign({}, save.upgrades), rec: g.rec.slice(), time: r.time };
     }
     // Bakery Hills 4 is the first route where a bare truck loses its load, so the farm hands over spare straps first.
     if (d.id === "bakery-3" && !save.gifts.straps) gift = giveStraps();
@@ -808,6 +808,7 @@ function finishDelivery(g) {
   }
   // Fast lane: three stars on the very first try at route 1 offers route 3 straight away.
   const fastLane = d.id === "bakery-1" && r.stars === 3 && !save.stars["bakery-2"] && !save.stars["bakery-3"] && s.deliveries === 1;
+  const offer = offerCard(r, d);
   askForReview(r, d);
   const stageNow = depotStage(), stageUp = d.order && orderPay && DEPOT_PARTS[stageNow - 1] === save.parts && stageNow > 1 ? stageNow : 0;
   r.beatRival = rivalPay > 0; r.beatGhost = beatGhost; r.challengeDone = chPay > 0; r.orderDone = !!d.order && r.status === "done" && r.stars >= 2;
@@ -817,7 +818,7 @@ function finishDelivery(g) {
   const newRegion = maxRegion() > beforeRegion ? SH.REGIONS[maxRegion()].name : null;
   persist();
 
-  const why = { load: "Too much of the load is gone. You need " + g.need + " of " + r.total + " to make the delivery.", flip: "The truck ended up on its roof.", fuel: "You ran out of fuel." }[r.reason] || "";
+  const why = { empty: "You reached the depot empty. You keep your road coins. Deliver at least one item to clear the route.", porches: "Make at least one porch delivery to clear this route.", flip: "The truck ended up on its roof.", fuel: "You ran out of fuel." }[r.reason] || "";
   const list = r.lines.map((l) => `<li><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join("");
   const next = d.daily || d.long || d.order || d.cup ? null : following(d);
   const medalName = ["", "Bronze", "Silver", "Gold"][r.medal];
@@ -853,7 +854,7 @@ function finishDelivery(g) {
     ${done.map((c) => `<div class="unlocked">${ico("contracts", "📋")} ${esc(c.text)} +${c.pay}</div>`).join("")}
     ${goals.map((g2) => `<div class="unlocked">${ico("goal_" + g2.id, g2.icon)} ${esc(g2.name)} +${g2.coins}</div>`).join("")}
     ${r.status !== "done" && !d.long ? `<p>${esc(failTip(r))}</p>` : ""}
-    ${offerCard(r, d)}
+    ${offer}
     ${d.daily ? `<p class="nextbest">${ico("daily", "📅")} Tomorrow: ${esc(SH.REGIONS[SH.dailyRegion(localDate(new Date(Date.now() + 864e5)))].name)}.</p>` : ""}
     ${fastLane ? `<div class="unlocked">Three stars first time. You can skip ahead to Egg Farm Drop. <button class="btn" data-act="skip" style="margin-top:6px">Skip ahead</button></div>` : ""}
     ${nextBest(r, d) ? `<p class="nextbest">${esc(nextBest(r, d))}</p>` : ""}
@@ -964,19 +965,16 @@ function paidCounts() {
   const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length;
   return { routes, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => o.region > 0).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
 }
-// The offer on the results card, at the moments it helps: the last free Dunes road,
-// all 24 Bakery stars, and the free roads all driven. At most once a session.
+// A single optional offer after completing every Bakery Hills career route.
 function offerCard(r, d) {
-  if (!paywalled() || r.status !== "done" || state.offerShown) return "";
-  const c = paidCounts(), bakery = regionStars(0);
-  let title = "";
-  if (d.id === "dunes-2") title = totalStars() + " stars so far. " + c.routes + " more roads are open with the full game";
-  else if (d.region === 0 && bakery === 24 && !save.gifts.bakery24) { save.gifts.bakery24 = true; title = "All 24 Bakery stars! Dairy Dunes and four more regions are next"; }
-  else if (!SH.FREE_ROUTES.some((id) => !save.stars[id]) && !d.daily) title = "You've driven every free road. " + c.routes + " more are waiting";
-  if (!title) return "";
+  if (!nativeApp || !paywalled() || r.status !== "done" || d.region !== 0 ||
+      d.daily || d.order || d.cup || d.long || state.offerShown || save.gifts.bakeryProOffer) return "";
+  if (!SH.DELIVERIES.filter(route => route.region === 0).every(route => save.stars[route.id])) return "";
+  save.gifts.bakeryProOffer = true;
   state.offerShown = true;
-  return `<div class="offer"><b>${esc(title)}</b>${nativeApp ? "One payment. No ads. Every future road included." : "The full game is on " + STORE_NAME + "."}
-    <button class="btn primary" data-unlock="results">${nativeApp ? "See the full game" : "Get it on " + STORE_NAME}</button></div>`;
+  const count = paidCounts().routes;
+  return `<div class="offer"><b>Bakery Hills complete!</b> Keep driving for free in Dairy Dunes or explore ${count} more roads with Pro.
+    <button class="btn" data-unlock="results">See what Pro includes</button></div>`;
 }
 const regionStrip = () => `<div class="strip">${SH.REGIONS.slice(1).map((r) => `<i style="background-image:url('${artUrl("region_" + r.id)}')"><span>${esc(r.name)}</span></i>`).join("")}</div>`;
 function unlockSheet() {
@@ -990,7 +988,7 @@ function unlockSheet() {
     return;
   }
   const c = paidCounts(), from = state.unlockFrom;
-  const title = from === "truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Unlock the full game";
+  const title = from === "truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Unlock Pro";
   const list = `<ul class="lines">
       <li><span>${c.regions} more regions and ${c.routes} more routes</span><b>✓</b></li>
       <li><span>${c.orders} Special Orders from ${c.regions} customers</span><b>✓</b></li>
@@ -1025,6 +1023,7 @@ function askForPrice() {
 }
 function showUnlock(from) {
   if (!paywalled()) return;
+  if (state.mode === "result" && !state.unlockOpen) state.unlockResult = sheet.innerHTML;
   state.unlockOpen = true; state.unlockFrom = from; state.offerShown = true;
   billing.note = "";
   if (nativeApp && !billing.ready) askForPrice();
@@ -1033,8 +1032,15 @@ function showUnlock(from) {
 }
 function closeUnlock() {
   state.unlockOpen = false;
+  if (state.mode === "result" && state.unlockResult) {
+    sheet.innerHTML = state.unlockResult;
+    state.unlockResult = null;
+    if (save.pro) sheet.querySelector(".offer")?.remove();
+    sheet.scrollTop = sheet.scrollHeight;
+    return;
+  }
   veil.classList.remove("on");
-  if (state.mode === "result") toMenu("home"); else if (state.mode === "menu") renderScreen();
+  if (state.mode === "menu") renderScreen();
 }
 // The app answers with { ready, price, pro, busy, note }.
 window.SnackHaulBilling = (b) => {
@@ -1170,13 +1176,14 @@ function homeScreen() {
       <button class="btn" data-nav="long">${ico("long_haul")} Long Haul<small>${Object.keys(save.longBest).length ? "Best " + Math.max(...Object.values(save.longBest)) + " m" : "How far can you get?"}</small></button>
       <button class="btn" data-nav="orders">${ico("contracts", "📋")} Special Orders<small>${ordersReady() ? '<i class="dot"></i> ' + esc(SH.CUSTOMERS[SH.ORDERS.find((o) => orderOpen(o) && !save.orders[o.id]).customer].name) + " has an order" : Object.keys(save.orders).length + " of " + SH.ORDERS.length + " done"}</small></button>
       ${currentEvent() ? `<button class="btn winter-entry"${artUrl("event_winter") ? ` style="--winter-art:url('${artUrl("event_winter")}')"` : ""} data-nav="winter">${ico("event_winter","❄")} Winter Haul<small>North Pole · Advent calendar</small></button>` : ""}
-      <div class="dock">
-        <button class="btn" data-nav="routes">${ico("routes")} Routes</button>
-        <button class="btn" data-nav="garage">${ico("garage")} Garage</button>
-        <button class="btn" data-nav="goals">${ico("goals")} Goals</button>
-        <button class="btn" data-nav="settings" aria-label="Settings">${ico("settings", "⚙️")}</button>
-      </div>
-    </div></div>`;
+    </div>
+    <nav class="dock" aria-label="Depot">
+      <button class="btn" data-nav="routes">${ico("routes")} Routes</button>
+      <button class="btn" data-nav="garage">${ico("garage")} Garage</button>
+      <button class="btn" data-nav="goals">${ico("goals")} Goals</button>
+      <button class="btn" data-nav="settings">${ico("settings", "⚙️")} Settings</button>
+      ${paywalled() ? `<button class="btn dock-pro" data-unlock="home">${ico("lock", "🔒")} Unlock Pro</button>` : ""}
+    </nav></div>`;
 }
 
 // ════ Customers and Special Orders ════════════════════════════════
