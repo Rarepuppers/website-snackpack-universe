@@ -347,7 +347,9 @@ function christmasSheet() {
     </div>`);
 }
 
-function christmasPickerOpen() { return Boolean($("sheet").querySelector("[data-christmas-picker]")); }
+function christmasPickerOpen() {
+  return $("veil").classList.contains("on") && Boolean($("sheet").querySelector("[data-christmas-picker]"));
+}
 
 function home(keepStarterOpen = false) {
   paused = true;
