@@ -8,3 +8,10 @@ export function abcReadEdition(slug, { short = false } = {}) {
   const label = short ? "Featured in ABC Read" : "Read a shorter, illustrated edition in ABC Read";
   return `<p class="read-event-meta"><a class="text-link" href="${abcReadPath}">${label}</a></p>`;
 }
+
+export function countingEdition(slug) {
+  const state = editions[slug]?.counting;
+  if (state !== "planned" && state !== "live") return "";
+  const label = state === "live" ? "Featured in SnackPack 123" : "Coming to SnackPack 123";
+  return `<p class="read-event-meta"><a class="text-link" href="/apps/snackpack-2-123s-counting/">${label}</a></p>`;
+}
