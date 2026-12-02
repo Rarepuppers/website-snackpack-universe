@@ -169,12 +169,12 @@
     "frost-1": { rev: 2, seed: "frost-1-r2-B105", len: 130, heat: 0.73, load: "cccc", shapes: [{type: "rollers", at: 71, w: 30, n: 2, h: 1.9}], feats: [{type: "slick", at: 33, len: 27}], feat: 0 },
     "frost-2": { rev: 2, seed: "frost-2-r2-B10", len: 170, heat: 0.82, load: "ccccc", ramps: [{at: 139, h: 0.42}], shapes: [{type: "drop", at: 85, w: 42, h: 5}], feats: [{type: "slick", at: 36, len: 20}], feat: 0 },
     "frost-3": { rev: 2, seed: "frost-3-r2-B210", len: 200, heat: 0.75, load: "cacac", ramps: [{at: 31, h: 0.45}], feats: [{type: "slick", at: 63, len: 47}], feat: 0 },
-    "chilli-1": { rev: 2, seed: "chilli-1-r2-B57", len: 130, heat: 0.83, load: "cccc", ramps: [{at: 29, h: 0.57}, {at: 84, h: 0.62}], feat: 0 },
+    "chilli-1": { rev: 3, seed: "chilli-1-r3-B9", len: 130, heat: 0.83, load: "cccc", ramps: [{at: 29, h: 0.57}, {at: 84, h: 0.62}], feat: 0 },
     "chilli-2": { rev: 2, seed: "chilli-2-r2-B75", len: 170, heat: 0.74, load: "ccccc", ramps: [{at: 33, h: 0.67}, {at: 111, h: 0.62}], shapes: [{type: "hill", at: 63, w: 36, h: 4.1}], feat: 0 },
-    "chilli-3": { rev: 2, seed: "chilli-3-r2-B616", len: 200, heat: 1.02, load: "cacac", ramps: [{at: 28, h: 0.58}, {at: 144, h: 0.76}], shapes: [{type: "drop", at: 74, w: 52, h: 11.8}], feat: 0 },
-    "market-1": { rev: 2, seed: "market-1-r2-C261", len: 130, heat: 0.76, load: "cccc", feats: [{type: "bump", at: 31}, {type: "bump", at: 63}], ramps: [{at: 94, h: 0.45}], feat: 0 },
+    "chilli-3": { rev: 3, seed: "chilli-3-r2-B616", len: 200, heat: 1.02, load: "cacac", ramps: [{at: 28, h: 0.58}, {at: 185, h: 0.55}], shapes: [{type: "drop", at: 74, w: 52, h: 11.8}], feat: 0 },
+    "market-1": { rev: 3, seed: "market-1-r2-C261", len: 130, heat: 0.76, load: "cccc", feats: [{type: "bump", at: 31}, {type: "bump", at: 63}], ramps: [{at: 80, h: 0.45}], feat: 0 },
     "market-2": { rev: 2, seed: "market-2-r2-B44", len: 170, heat: 0.85, load: "ccccc", feats: [{type: "bump", at: 31}, {type: "slick", at: 71, len: 23}, {type: "bump", at: 133}], feat: 0 },
-    "market-3": { rev: 2, seed: "market-3-r2-B194", len: 200, heat: 0.9, load: "cacac", ramps: [{at: 165, h: 0.41}], shapes: [{type: "hill", at: 55, w: 65, h: 6.3}], feats: [{type: "bump", at: 30}], feat: 0 }
+    "market-3": { rev: 3, seed: "market-3-r3-B12", len: 200, heat: 0.9, load: "cacac", ramps: [{at: 182, h: 0.41}], shapes: [{type: "hill", at: 55, w: 65, h: 6.3}], feats: [{type: "bump", at: 30}], feat: 0 }
   };
   var DELIVERIES = [];
   REGIONS.forEach(function (region, r) {
@@ -677,8 +677,8 @@
   var TEST_DRIVE_ROADS = [
     { id: "test-harbour", name: "Pier Review", region: 2, at: 6, truck: "van", level: 2, len: 160, load: "ccacb", seed: "test-harbour-B164", feats: [{type: "bridge", at: 32}, {type: "ford", at: 80}], ramps: [], feat: 0, heat: 0.51 },
     { id: "test-frost", name: "Ice to Meet You", region: 3, at: 12, truck: "hauler", level: 2, len: 170, load: "cccac", seed: "test-frost-A260", feats: [{type: "slick", at: 32, len: 28}], ramps: [{at: 125, h: 0.44}], feat: 0, heat: 0.68 },
-    { id: "test-chilli", name: "Hot Stuff", region: 4, at: 18, truck: "pickup", level: 3, len: 160, load: "ccacc", seed: "test-chilli-A75", ramps: [{at: 34, h: 0.51}, {at: 109, h: 0.58}], feat: 0, heat: 0.63 },
-    { id: "test-market", name: "Last Orders, First Taste", region: 5, at: 24, truck: "monster", level: 2, len: 150, load: "ccacc", seed: "test-market-A159", feats: [{type: "bump", at: 24}, {type: "slick", at: 81, len: 21}], feat: 0, heat: 0.73 }
+    { id: "test-chilli", name: "Hot Stuff", region: 4, at: 18, truck: "pickup", level: 4, len: 160, load: "ccacc", seed: "test-chilli-A75", ramps: [{at: 34, h: 0.51}, {at: 109, h: 0.58}], feat: 0, heat: 0.63 },
+    { id: "test-market", name: "Last Orders, First Taste", region: 5, at: 24, truck: "monster", level: 2, len: 150, load: "ccacc", seed: "test-market-A159", feats: [{type: "bump", at: 24}, {type: "slick", at: 81, len: 21}], feat: 0, heat: 0.55 }
   ];
   // TESTDRIVES-END
   var TEST_DRIVES = TEST_DRIVE_ROADS.map(function (t) {
@@ -692,8 +692,8 @@
   // take turns (a fresh order every six days). The roads come from a pool the bots
   // have driven, written by `node dev/sim.js daily --write`.
   // DAILY-BEGIN
-  var DAILY_TRUCK = ["pickup","van","hauler","monster","hauler","hauler"],
-    DAILY_POOL = [[0,1,2,3,6,7,8,12,13,14,16,18,19,20,21,22,24,25,26,27,30,31,32,33],[0,1,3,4,6,7,8,9,12,13,14,16,18,19,21,22,24,25,27,30,31,32,36,37],[0,1,4,6,7,8,10,12,13,14,16,18,19,20,24,25,26,30,31,32,36,37,38,39],[0,1,3,6,12,18,20,24,27,30,36,42,43,48,54,60,61,66,67,70,72,73,78,80],[0,6,8,12,18,20,24,30,32,42,45,66,72,78,90,96,102,114,138,144,150,156,168,176],[0,6,12,18,24,26,30,32,36,44,48,54,55,60,66,72,78,84,90,96,97,102,104,108]];
+  var DAILY_TRUCK = ["pickup","hauler","hauler","hauler","hauler","hauler"],
+    DAILY_POOL = [[0,1,2,3,6,7,8,12,13,14,15,18,19,20,22,24,25,26,27,30,31,32,36,37],[0,1,2,3,6,7,8,12,13,14,18,19,20,21,24,25,26,27,28,30,31,32,34,36],[0,1,6,8,9,10,12,13,14,15,16,18,19,20,24,25,26,30,31,32,33,36,37,38],[0,1,3,6,7,9,12,13,14,18,19,22,24,25,30,31,33,34,36,37,38,42,44,46],[0,6,12,18,19,20,25,30,36,37,51,61,66,72,78,84,90,96,102,109,114,115,121,127],[0,1,3,6,7,12,13,15,18,24,26,30,36,43,48,54,55,60,66,72,78,84,85,90]];
   // DAILY-END
   var DAILY_LEVEL = [2, 2, 3, 3, 4, 4];
   function dayNumber(date) { var p = String(date).split("-"); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
@@ -762,7 +762,7 @@
   // clean bot run at the upgrade level expected there, and never looser than the old
   // time. A route missing here keeps the length-based time.
   // MEDALS-BEGIN
-  var MEDALS = {"bakery-1": 23, "bakery-2": 29, "bakery-3": 38, "bakery-4": 41, "bakery-5": 49, "bakery-6": 49, "bakery-7": 62, "dunes-1": 23, "dunes-2": 30, "dunes-3": 34, "harbour-1": 23, "harbour-2": 32, "harbour-3": 29, "harbour-5": 54, "harbour-6": 63, "frost-1": 26, "frost-2": 24, "frost-3": 28, "frost-5": 57, "chilli-1": 23, "chilli-2": 33, "chilli-3": 32, "market-1": 24, "market-2": 28, "market-3": 29, "market-4": 47, "market-7": 76, "back-1": 30, "back-2": 28, "back-3": 29, "back-4": 32, "back-5": 38, "bakery-9": 30, "bakery-10": 34, "bakery-11": 42, "bakery-12": 54};
+  var MEDALS = {"bakery-1": 23, "bakery-2": 29, "bakery-3": 33, "bakery-4": 37, "bakery-5": 47, "bakery-6": 48, "bakery-7": 66, "dunes-1": 26, "dunes-2": 31, "dunes-3": 35, "harbour-1": 21, "harbour-2": 33, "harbour-3": 28, "harbour-5": 54, "frost-1": 24, "frost-2": 23, "frost-3": 28, "frost-4": 38, "frost-5": 56, "chilli-1": 22, "chilli-2": 33, "market-1": 23, "market-2": 32, "market-3": 37, "market-4": 50, "market-7": 79, "back-1": 26, "back-2": 27, "back-3": 30, "back-4": 33, "back-5": 34, "bakery-9": 32, "bakery-10": 33, "bakery-11": 43, "bakery-12": 59};
   // MEDALS-END
   // What the route sheet shows before a drive: the features in road order (each
   // kind once), the authored shapes, and the medal times.
@@ -1521,63 +1521,63 @@
   // route, written by `node dev/sim.js rivals --write`. t is Dash's time.
   // RIVALS-BEGIN
   var RIVALS = {
-    "bakery-1": {"v":9,"L":1,"t":25.4},
+    "bakery-1": {"v":9,"L":1,"t":25.3},
     "bakery-2": {"v":8,"L":1,"t":32.4},
-    "bakery-3": {"v":7,"L":1,"t":42.9},
-    "bakery-4": {"v":8,"L":1,"t":48.6},
+    "bakery-3": {"v":8,"L":1,"t":38.1},
+    "bakery-4": {"v":9,"L":1,"t":43.3},
     "bakery-5": {"v":8,"L":1,"t":59.1},
-    "bakery-6": {"v":8,"L":1,"t":60.4},
-    "bakery-7": {"v":7,"L":1,"t":83.8},
-    "bakery-8": {"v":4.5,"L":1,"t":114.3},
-    "dunes-1": {"v":10,"L":2,"t":28.8},
-    "dunes-2": {"v":9,"L":2,"t":34.5},
+    "bakery-6": {"v":8,"L":1,"t":60.3},
+    "bakery-7": {"v":7,"L":1,"t":84},
+    "bakery-8": {"v":6,"L":1,"t":88.6},
+    "dunes-1": {"v":10,"L":2,"t":28.6},
+    "dunes-2": {"v":9,"L":2,"t":34.6},
     "dunes-3": {"v":9,"L":2,"t":38.3},
     "dunes-4": {"v":7,"L":2,"t":57.3},
-    "dunes-5": {"v":7,"L":3,"t":68.2},
-    "dunes-6": {"v":6.5,"L":3,"t":81.7},
-    "dunes-7": {"v":7,"L":4,"t":95.9},
-    "dunes-8": {"v":7,"L":3,"t":84.5},
-    "harbour-1": {"v":10,"L":3,"t":27.4},
-    "harbour-2": {"v":10,"L":3,"t":35.7},
-    "harbour-3": {"v":10,"L":3,"t":34.8},
-    "harbour-4": {"v":6.5,"L":3,"t":62.8},
-    "harbour-5": {"v":10,"L":3,"t":56.2},
+    "dunes-5": {"v":6.5,"L":3,"t":73.1},
+    "dunes-6": {"v":7,"L":3,"t":76.6},
+    "dunes-7": {"v":8,"L":3,"t":85.1},
+    "dunes-8": {"v":6.5,"L":3,"t":88.5},
+    "harbour-1": {"v":10,"L":3,"t":26.9},
+    "harbour-2": {"v":10,"L":3,"t":36.4},
+    "harbour-3": {"v":10,"L":3,"t":34.7},
+    "harbour-4": {"v":7,"L":3,"t":59.4},
+    "harbour-5": {"v":9,"L":3,"t":61},
     "harbour-6": {"v":7.5,"L":3,"t":72.9},
-    "harbour-7": {"v":4,"L":3,"t":162.1},
-    "harbour-8": {"v":4,"L":5,"t":137.9},
-    "frost-1": {"v":9,"L":4,"t":29.2},
-    "frost-2": {"v":10,"L":4,"t":32.5},
-    "frost-3": {"v":10,"L":4,"t":35.1},
-    "frost-4": {"v":6.5,"L":4,"t":64.8},
-    "frost-5": {"v":8,"L":4,"t":64},
-    "frost-6": {"v":7.5,"L":5,"t":72},
-    "frost-7": {"v":7,"L":4,"t":100.3},
-    "frost-8": {"v":8,"L":4,"t":80},
-    "chilli-1": {"v":10,"L":5,"t":29.5},
+    "harbour-7": {"v":4,"L":3,"t":162.5},
+    "harbour-8": {"v":8,"L":3,"t":81.7},
+    "frost-1": {"v":10,"L":4,"t":27},
+    "frost-2": {"v":10,"L":4,"t":32.6},
+    "frost-3": {"v":10,"L":4,"t":35.2},
+    "frost-4": {"v":7,"L":4,"t":61},
+    "frost-5": {"v":8,"L":4,"t":64.2},
+    "frost-6": {"v":7,"L":4,"t":77.7},
+    "frost-7": {"v":7.5,"L":4,"t":95},
+    "frost-8": {"v":7.5,"L":4,"t":81},
+    "chilli-1": {"v":10,"L":5,"t":28.4},
     "chilli-2": {"v":9,"L":5,"t":36.5},
-    "chilli-3": {"v":8,"L":5,"t":46.2},
-    "chilli-4": {"v":8,"L":5,"t":57.3},
-    "chilli-5": {"v":7,"L":5,"t":70.7},
-    "chilli-6": {"v":5.5,"L":5,"t":92.5},
-    "chilli-7": {"v":6,"L":5,"t":119},
-    "chilli-8": {"v":5,"L":5,"t":113.5},
+    "chilli-3": {"v":7,"L":5,"t":51.5},
+    "chilli-4": {"v":8,"L":5,"t":57.1},
+    "chilli-5": {"v":7,"L":5,"t":70.6},
+    "chilli-6": {"v":8,"L":5,"t":67.2},
+    "chilli-7": {"v":6,"L":5,"t":119.3},
+    "chilli-8": {"v":5,"L":5,"t":114.5},
     "market-1": {"v":10,"L":5,"t":29.6},
-    "market-2": {"v":10,"L":5,"t":36.4},
-    "market-3": {"v":10,"L":5,"t":37.7},
+    "market-2": {"v":10,"L":5,"t":35.4},
+    "market-3": {"v":8,"L":5,"t":44.1},
     "market-4": {"v":9,"L":5,"t":50.6},
-    "market-6": {"v":7.5,"L":5,"t":72},
-    "market-7": {"v":9,"L":5,"t":83},
-    "market-8": {"v":8,"L":5,"t":85.3},
+    "market-6": {"v":7.5,"L":5,"t":73.8},
+    "market-7": {"v":8,"L":5,"t":90.9},
+    "market-8": {"v":7.5,"L":5,"t":82.1},
     "back-1": {"v":7.5,"L":1,"t":34.6},
     "back-2": {"v":8,"L":1,"t":36.4},
-    "back-3": {"v":10,"L":1,"t":32.9},
+    "back-3": {"v":9,"L":1,"t":35},
     "back-4": {"v":9,"L":1,"t":36.7},
-    "back-5": {"v":10,"L":1,"t":43.5},
-    "back-6": {"v":6.5,"L":1,"t":69.6},
+    "back-5": {"v":10,"L":1,"t":43.4},
+    "back-6": {"v":6,"L":1,"t":84.9},
     "bakery-9": {"v":10,"L":2,"t":35.8},
-    "bakery-10": {"v":10,"L":2,"t":38.5},
-    "bakery-11": {"v":10,"L":2,"t":57.5},
-    "bakery-12": {"v":10,"L":2,"t":65.2}
+    "bakery-10": {"v":10,"L":2,"t":38.6},
+    "bakery-11": {"v":10,"L":2,"t":59.2},
+    "bakery-12": {"v":10,"L":2,"t":65.1}
   };
   // RIVALS-END
   function rivalFor(id) { return RIVALS[id] || null; }
@@ -1644,26 +1644,26 @@
     "dunes-3": {"kind":"flat","n":0.4},
     "dunes-4": {"kind":"truck","truck":"buggy"},
     "dunes-5": {"kind":"flat","n":0.4},
-    "dunes-6": {"kind":"air","n":0.6},
+    "dunes-6": {"kind":"coins","n":29},
     "dunes-7": {"kind":"fuel","n":0.75},
     "dunes-8": {"kind":"coins","n":42},
     "harbour-1": {"kind":"coins","n":14},
-    "harbour-2": {"kind":"calm","feature":"bridge","n":5},
+    "harbour-2": {"kind":"calm","feature":"bridge","n":5.5},
     "harbour-3": {"kind":"speed","n":13},
     "harbour-4": {"kind":"calm","feature":"ford","n":4},
     "harbour-5": {"kind":"truck","truck":"van"},
     "harbour-6": {"kind":"flat","n":0.4},
-    "harbour-7": {"kind":"fuel","n":0.75},
+    "harbour-7": {"kind":"truck","truck":"hauler"},
     "harbour-8": {"kind":"calm","feature":"bridge","n":4.5},
     "frost-1": {"kind":"coins","n":16},
     "frost-2": {"kind":"calm","feature":"slick","n":4},
     "frost-3": {"kind":"coins","n":23},
     "frost-4": {"kind":"fuel","n":0.8},
     "frost-5": {"kind":"truck","truck":"hauler"},
-    "frost-6": {"kind":"calm","feature":"slick","n":7.5},
+    "frost-6": {"kind":"calm","feature":"slick","n":8.5},
     "frost-7": {"kind":"flat","n":0.4},
     "frost-8": {"kind":"coins","n":34},
-    "chilli-1": {"kind":"air","n":0.9},
+    "chilli-1": {"kind":"air","n":0.7},
     "chilli-2": {"kind":"coins","n":10},
     "chilli-3": {"kind":"flat","n":0.4},
     "chilli-4": {"kind":"coins","n":24},
@@ -1673,12 +1673,12 @@
     "chilli-8": {"kind":"coins","n":38},
     "market-1": {"kind":"coins","n":14},
     "market-2": {"kind":"calm","feature":"bump","n":5.5},
-    "market-3": {"kind":"air","n":0.9},
-    "market-4": {"kind":"calm","feature":"slick","n":7.5,"wet":true},
-    "market-5": {"kind":"truck","truck":"hauler"},
-    "market-6": {"kind":"flat","n":0.5},
+    "market-3": {"kind":"air","n":0.8},
+    "market-4": {"kind":"calm","feature":"slick","n":10,"wet":true},
+    "market-5": {"kind":"coins","n":27},
+    "market-6": {"kind":"flat","n":0.6},
     "market-7": {"kind":"fuel","n":0.75},
-    "market-8": {"kind":"coins","n":37},
+    "market-8": {"kind":"speed","n":10},
     "back-1": {"kind":"coins","n":21},
     "back-2": {"kind":"calm","feature":"hay","n":3.5},
     "back-3": {"kind":"calm","feature":"seesaw","n":4.5},
