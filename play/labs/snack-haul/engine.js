@@ -46,7 +46,8 @@
     stopSpeed: 0.7,
     dockSpeed: 2,                  // hitting the depot wall faster than this costs the medal
     bonusEvery: 1.0,               // Hold for more: one bonus load per second waited at a pickup stop
-    bonusMax: 3,                   // bonus loads per stop (Top-Up Run: one fewer, after its usual load)
+    bonusMax: 3,                   // bonus loads per stop on Back Roads and the Extra Mile (Top-Up Run: one fewer, after its usual load)
+    bonusCareer: 2,                // bonus loads per career stop: three toppled too often under drive version 2
     bonusPay: 1.5,                 // a delivered bonus load pays this times its cargo value
     spotRadius: 0.6,               // Parking Spots: how close the front wheel must stop to a spot
     spotDeep: 2.0,                 // the deep spot's distance from the depot wall
@@ -752,6 +753,7 @@
     return d.region > 0 && r.kinds ? r.kinds[0] : "crate";
   }
   // The stall model's key: road/stall_<key>.glb (bakery, dunes, harbour, frost, chilli, market, mill).
+  function bonusCapFor(d) { return d.topup ? BALANCE.bonusMax - 1 : d.side || d.track ? BALANCE.bonusMax : BALANCE.bonusCareer; }
   function stopKey(d) { return d.track ? "mill" : (REGIONS[d.region] || REGIONS[0]).id; }
   function stopName(d) {
     if (d.track) return "Mill Shop";
@@ -933,7 +935,7 @@
     };
     // Hold for more: switched on per run (opts.bonus), so older ghosts and the rival replay exactly.
     var bonusOn = !!opts.bonus && !d.dropoffs && (!d.long || d.topup), bonusTimer = 0;
-    var bonusCap = d.topup ? BALANCE.bonusMax - 1 : BALANCE.bonusMax;
+    var bonusCap = bonusCapFor(d);
     var topSpeed = (driveTuning.topSpeed + spec.top + 1.15 * up.engine) * (spec.runners && sleighGrip < 1 ? .80 : 1) / D.wheelR;
     var torque = BALANCE.torque * spec.torque * (1 + 0.2 * up.engine);
     var thirst = spec.thirst || 1;
@@ -1091,7 +1093,7 @@
       var top = D.bedHeight, type = bonusType(), size = cargoSize(type);
       cargo.forEach(function (c) { var l = !c.lost && !c.broken && !c.delivered && onBed(c); if (l) top = Math.max(top, l.y + c.h / 2); });
       var col = g.bonusHere % spec.perRow;
-      var c = addCargo(type, truck.getWorldPoint({ x: D.bedRight - D.crate * (col + 0.55) - col * 0.015, y: top + 0.25 + size.h / 2 }), truck.getAngle());
+      var c = addCargo(type, truck.getWorldPoint({ x: D.bedRight - D.crate * (col + 0.55) - col * 0.015, y: top + 0.12 + size.h / 2 }), truck.getAngle());
       if (!d.topup) c.bonus = true;
       g.bonusHere += 1; g.bonusTaken += 1; g.settle = 0.6;
       g.events.push({ type: "bonus", n: g.bonusHere, max: bonusCap, cargo: type, x: truck.getPosition().x, y: truck.getPosition().y });
@@ -1794,7 +1796,7 @@
   return {
     STEP: STEP, BALANCE: BALANCE, REGIONS: REGIONS, ROUTES: ROUTES, DELIVERIES: DELIVERIES, UPGRADES: UPGRADES, MAX_LEVEL: MAX_LEVEL,
     EVENTS: EVENTS, activeEvent: activeEvent, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
-    TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
+    TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, bonusCapFor: bonusCapFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
     cargoSize: cargoSize, NEW_CARGO: NEW_CARGO, createGame: createGame, report: report, upgradeCost: upgradeCost, isOpen: isOpen, regionStars: regionStars,
     findDelivery: findDelivery, dailyDelivery: dailyDelivery, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
     contractsFor: contractsFor, weeklyFor: weeklyFor, cupFor: cupFor, WEEKLY: WEEKLY, ghostPath: ghostPath, ghostGap: ghostGap, featureAt: featureAt,

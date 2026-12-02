@@ -464,7 +464,7 @@ function side() {
 function bonus() {
   const full = { engine: 5, suspension: 5, tyres: 5, straps: 5, tank: 5 };
   const roads = SH.DELIVERIES.filter((d) => d.pickup).concat(SH.SIDE.filter((d) => d.pickup));
-  let bad = 0, same = 0, taken = 0, kept = 0, starsLost = 0, n = 0;
+  let bad = 0, same = 0, taken = 0, kept = 0, starsLost = 0, n = 0, fTaken = 0, fKept = 0;
   for (const d of roads) {
     const fails = [];
     for (const speed of [5, 7]) {
@@ -477,10 +477,11 @@ function bonus() {
       const plain = drive(null, up, 6, 200, "pickup", d);
       const r = drive(null, up, 6, 260, "pickup", d, false, { bonus: true, bot: { greedy: true } });
       n++; taken += r.bonusTaken; kept += r.bonusKept;
+      if (plain.status === "done") { fTaken += r.bonusTaken; fKept += r.bonusKept; }
       if (r.stars < plain.stars) starsLost++;
       if ((r.reason || "").startsWith("timeout")) fails.push(label + " greedy stuck");
-      // A greedy driver that waits and still reaches the depot must have been handed all three.
-      if (r.status === "done" && r.bonusTaken > 0 && r.bonusTaken !== 3) fails.push(label + " took " + r.bonusTaken);
+      // A greedy driver that waits and still reaches the depot must have been handed the full stack.
+      if (r.status === "done" && r.bonusTaken > 0 && r.bonusTaken !== SH.bonusCapFor(d)) fails.push(label + " took " + r.bonusTaken);
       row.push(label + " " + cell(plain, 9) + "-> " + cell(r, 9) + " bonus " + r.bonusKept + "/" + r.bonusTaken);
     }
     // Ghost replay of a greedy run.
@@ -492,6 +493,10 @@ function bonus() {
     console.log(d.id.padEnd(13), row.join("   "), fails.join(", "));
   }
   console.log(`roads ${roads.length}, failing ${bad}; normal runs unchanged ${same}/${roads.length * 2}; greedy bonus kept ${kept}/${taken}; greedy runs with fewer stars ${starsLost}/${n}`);
+  // Target (ideas review 6.3 A2): on roads the truck finishes anyway, a driver who waits keeps at least 40%.
+  const share = fTaken ? fKept / fTaken : 1;
+  console.log(`finishable roads: greedy bonus kept ${fKept}/${fTaken} (${Math.round(share * 100)}%), target 40% ${share >= 0.4 ? "ok" : "BELOW"}`);
+  if (share < 0.4) bad++;
   // Top-Up Run: the greedy bot stacks higher than the plain one.
   for (const L of [0, 5]) {
     const t = SH.topUpRun(0, "2026-12-01"), up = SH.rivalUpgrades(L);
