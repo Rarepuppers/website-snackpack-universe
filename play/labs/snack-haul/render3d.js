@@ -1814,14 +1814,18 @@ export class World3D {
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(sp.x, y + 0.05, 1.0);
       const far = ring.clone(); far.material = ring.material; far.position.z = -1.0;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 8), new THREE.MeshStandardMaterial({ color: "#d8d2c6" }));
-      post.position.set(sp.x, y + 0.65, -2.7);
+      // Told apart without colour: the deep spot has a second, inner ring and a "P+" sign.
+      const inner = deep ? [1.0, -1.0].map((z) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.32, 32), ring.material); m.rotation.x = -Math.PI / 2; m.position.set(sp.x, y + 0.05, z); return m; }) : [];
+      // The deep post stands taller, so its sign clears the depot and a parked cab at the side camera.
+      const tall = deep ? 3.0 : 1.3;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, tall, 8), new THREE.MeshStandardMaterial({ color: "#d8d2c6" }));
+      post.position.set(sp.x, y + tall / 2, -2.7);
       const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w, h) => {
         c.fillStyle = tint; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#2a2a2e"; c.font = "900 74px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("P", w / 2, h / 2 + 4);
+        c.fillStyle = "#2a2a2e"; c.font = (deep ? "900 60px" : "900 74px") + " sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(deep ? "P+" : "P", w / 2, h / 2 + 4);
       }) }));
-      disc.position.set(sp.x, y + 1.55, -2.66);
-      [ring, far, post, disc].forEach((o) => this.scene.add(o));
+      disc.position.set(sp.x, y + tall + 0.25, -2.66);
+      [ring, far, ...inner, post, disc].forEach((o) => this.scene.add(o));
       this.spotMeshes.push({ kind: sp.kind, mat: ring.material, base: col(tint), lit: col("#ffffff") });
     });
   }

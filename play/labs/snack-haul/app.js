@@ -70,7 +70,7 @@ function persist() {
 }
 function buzz(kind) { if (save.haptics) tellApp({ type: "haptic", kind }); }
 // Vibration in the app: losses and hard hits, never coins (too often).
-const BUZZ = { lost: "warning", broken: "warning", ruined: "warning", dock: "heavy", pickup: "light" };
+const BUZZ = { lost: "warning", broken: "warning", ruined: "warning", dock: "heavy", pickup: "light", bonus: "light" };
 function buzzFor(ev) { if (BUZZ[ev.type]) buzz(BUZZ[ev.type]); else if (ev.type === "land" && ev.air > 0.6) buzz("medium"); }
 
 function localDate(d = new Date()) {
@@ -573,7 +573,7 @@ function drainEvents(g) {
       if (ev.air > 0.3 && aboard("melon")) play("melon_roll", 0.5);
       if (ev.air > 0.3 && aboard("popcorn")) play("popcorn_pop", 0.5, 0.95 + Math.random() * 0.1);
     }
-    else if (ev.type === "pickup") { play("pickup_load", 0.8) || (beep(660, 0.12, "triangle", 0.08), beep(880, 0.16, "triangle", 0.08, 0.1)); toast("Loaded " + ev.items.length + " more!", 1100); }
+    else if (ev.type === "pickup") { play("pickup_load", 0.8) || (beep(660, 0.12, "triangle", 0.08), beep(880, 0.16, "triangle", 0.08, 0.1)); toast("Loaded " + ev.items.length + " more!", 1100); if (g.bonusOn && !g.delivery.topup) firstTip("bonus", "Stay on the mat for bonus loads. They pay extra, but only your own loads count for stars."); }
     else if (ev.type === "dropoff") { play("present_drop",.75) || (beep(680,.14,"sine",.08),beep(910,.18,"triangle",.06,.05)); toast("Porch delivered!",1000); }
     else if (ev.type === "missedDrop") { beep(247,.22,"triangle",.06); toast("Passed a porch",950); }
     else if (ev.type === "missed") { beep(247, 0.3, "triangle", 0.07); toast("Missed the pickup!", 1200); }
@@ -649,7 +649,7 @@ function startDelivery(delivery) {
   const game = SH.createGame({ delivery, upgrades: delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades, truck: truckId, lasso, bonus: true });
   state.logs = null; state.melted = false; state.losses = [];
   document.querySelectorAll(".progress b").forEach((el) => el.remove());
-  state.game = game; state.acc = 0; state.endTimer = 0; state.hints = {}; state.mile = 0; state.slow = 0;
+  state.game = game; state.acc = 0; state.endTimer = 0; state.hints = {}; state.hudExtra = -1; state.mile = 0; state.slow = 0;
   state.input.gas = state.input.brake = false;
   syncPedals();
   engineLoops(truckId);
@@ -688,6 +688,14 @@ function startDelivery(delivery) {
 }
 
 function toast(text, ms) { $("toast").textContent = text; $("toast").classList.add("on"); state.toastUntil = performance.now() + (ms || 1200); }
+// Once per save, and never for players who have already used the feature.
+function firstTip(key, text) {
+  const tips = save.tips || (save.tips = {}), s = save.stats;
+  if (tips[key]) return;
+  tips[key] = 1;
+  if (key === "bonus" ? s.bonusLoads : s.deepParks || s.nearParks) return;
+  hint(text, 5200);
+}
 function hint(text, ms) { $("hint").textContent = text; $("hint").classList.add("on"); state.hintUntil = performance.now() + (ms || 3800); }
 
 // Teaches by doing, on the first deliveries only.
@@ -703,6 +711,8 @@ function coach(g) {
     if (!h.brake && x > g.terrain.zoneStart - 26) { h.brake = true; hint("Depot ahead. Brake early and stop in the arrows", 5000); }
   }
   if (save.tutorial < 2 && !g.grounded() && g.airTime > 0.3 && !h.air && performance.now() > state.hintUntil) { h.air = true; hint("In the air: GAS tips the nose up, BRAKE tips it down"); }
+  // Not on the very first road, which already has its own depot hint.
+  if (save.tutorial >= 1 && g.parkable && g.inZone()) firstTip("park", "Stop with your front wheel in a ring for bonus coins.");
   if (g.stuckTime > 3.5 && !h.stuck) { h.stuck = true; hint("Stuck? Hold BRAKE to back up, then take a run at it", 5000); }
   if (!h.fuel && g.fuel / g.maxFuel < 0.22) { h.fuel = true; toast("Low fuel!", 1100); play("low_fuel", 0.7) || beep(330, 0.2, "square", 0.04); }
 }
@@ -714,6 +724,9 @@ function hud(g) {
   if (state.hudLoad !== loadText) { state.hudLoad = loadText; $("load").innerHTML = ico("load", "📦") + " " + loadText; }
   // Warnings carry a shape as well as a colour (Q19).
   $("load").className = !g.delivery.winter && live + g.pending.length - 1 < g.need && g.total > 1 ? "chip warn" : "chip";
+  // Hold for more: bonus loads get their own chip, so they never mix with the route's loads.
+  const extra = g.bonusOn && !g.delivery.topup ? g.bonusLive() : 0;
+  if (state.hudExtra !== extra) { state.hudExtra = extra; $("extra").hidden = !extra; $("extra").textContent = "+" + extra + " extra"; $("extra").setAttribute("aria-label", extra + " bonus load" + (extra > 1 ? "s" : "") + " on board"); }
   if (state.hudCoins !== g.coinsTaken) { state.hudCoins = g.coinsTaken; $("coins").innerHTML = ico("coin", "🪙") + " " + g.coinsTaken; }
   if (g.delivery.topup) {
     $("clock").textContent = "Stop " + (g.stops || 0) + " · " + g.live() + " on board";
@@ -756,7 +769,7 @@ function hud(g) {
   $("stop").hidden = !showStop;
   const spot = !bonus && g.status === "driving" && g.inZone() && g.spotAt();
   $("stop").firstElementChild.textContent = dropping ? "Stop on the doormat" : loading ? "Stop to load" : bonus ? "Stay for more: +" + bonus.n + " of " + bonus.max : g.delivery.winter ? "Stop at the depot" : spot ? "Stop here: " + spot + " spot" : "Stop to unload";
-  if (spot && spot !== state.lastSpot && g.speed() < 2) play("spot_ring", 0.6) || play("stop_tick", 0.5, 1.5) || beep(1320, 0.08, "triangle", 0.06);
+  if (spot && spot !== state.lastSpot && g.speed() < 2) { play("spot_ring", 0.6) || play("stop_tick", 0.5, 1.5) || beep(1320, 0.08, "triangle", 0.06); buzz("selection"); }
   state.lastSpot = spot;
   if (showStop) {
     const progress = bonus ? bonus.progress : g.stopProgress();
@@ -1457,6 +1470,7 @@ function routeSheet(d) {
   sheet.innerHTML = `<h2>${esc(d.name || "")}</h2>
     <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + esc(ahead.join(", ")) : ""}.</p>
     <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
+    ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
     <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
     ${ch ? `<p class="challenge">${ico("challenge", "🎯")} ${esc(SH.challengeText(ch))}${save.challenge[d.id] ? " ✓" : ""}</p>` : ""}
     <p class="sub">${best ? "Your best " + best + "s" : "Not driven yet"}${rival ? " · Dash Dalloway " + rival.t + "s" : ""}</p>
