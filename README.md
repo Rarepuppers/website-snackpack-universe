@@ -2,7 +2,7 @@
 
 **Live site:** [www.snackpackuniverse.com](https://www.snackpackuniverse.com)  
 **Hosted:** GitHub Pages (free tier)  
-**What shipped:** [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) · **Plans:** `*-PLAN.md` at the root (finished ones in [`docs/archive/`](docs/archive/README.md)) · **Scripts:** [`scripts/README.md`](scripts/README.md)
+**What shipped:** [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) · **Plans:** [Arcade and telemetry](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md), [iOS apps](IOS-APPS-PLAN-2026-12.md), [Reads](READ-PLAN-2026-10.md), [search discovery](AI-DISCOVERY-AND-SEARCH-PLAN.md), and [link building](LINK-BUILDING-PLAN.md). [Archive](docs/archive/README.md) · **Scripts:** [`scripts/README.md`](scripts/README.md)
 
 ---
 

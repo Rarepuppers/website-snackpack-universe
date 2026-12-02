@@ -36,15 +36,17 @@ async function stub(page, { beacon }) {
   return events;
 }
 
-test("a /go/ page reports the view to Cloudflare before it leaves for Play", async ({ page }) => {
-  const events = await stub(page, { beacon: "ok" });
-  await page.goto(GO, { waitUntil: "commit" });
-  await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
-  expect(events).toEqual(["rum", "play"]);
-  // The Play referrer the interstitial carries must survive the hop.
-  expect(page.url()).toContain("id=com.snackpackuniverse.braingames2");
-  expect(page.url()).toContain("utm_campaign%3Dthirteen");
-});
+for (const campaign of ["thirteen", "thirteen-qr", "thirteen-reminder"]) {
+  test(`${campaign} reports the view to Cloudflare and preserves its Play campaign`, async ({ page }) => {
+    const events = await stub(page, { beacon: "ok" });
+    await page.goto(`/go/arcade/${campaign}/braingames2/`, { waitUntil: "commit" });
+    await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
+    expect(events).toEqual(["rum", "play"]);
+    const playUrl = new URL(page.url());
+    expect(playUrl.searchParams.get("id")).toBe("com.snackpackuniverse.braingames2");
+    expect(new URLSearchParams(playUrl.searchParams.get("referrer")).get("utm_campaign")).toBe(campaign);
+  });
+}
 
 test("a blocked beacon does not strand the visitor", async ({ page }) => {
   const events = await stub(page, { beacon: "blocked" });
@@ -64,4 +66,58 @@ test("the page shows a working link while it waits", async ({ page }) => {
   const link = page.locator("#go-link");
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.snackpackuniverse\.braingames2&referrer=/);
+});
+
+// Apps on the App Store: their interstitials send iPhone and iPad visitors to
+// Apple and everyone else to Play (build-go-links.mjs APP_STORE).
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+const IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+async function device(browser, ua, touch) {
+  const context = await browser.newContext({ userAgent: ua, hasTouch: touch, isMobile: touch && ua !== IPAD });
+  if (ua === IPAD) {
+    // iPadOS Safari reports a Mac; the page tells them apart by touch points.
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
+      Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
+    });
+  }
+  const page = await context.newPage();
+  await page.route("https://apps.apple.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>App Store stub</title>" }));
+  await stub(page, { beacon: "ok" });
+  return { context, page };
+}
+
+for (const [name, ua, touch, expected] of [
+  ["iPhone", IPHONE, true, /^https:\/\/apps\.apple\.com\/us\/app\/snackpack-brain-games\/id6837927540$/],
+  ["iPad", IPAD, true, /^https:\/\/apps\.apple\.com\/us\/app\/snackpack-brain-games\/id6837927540$/],
+  ["Android", ANDROID, true, /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.snackpackuniverse\.braingames&/],
+]) {
+  test(`an ${name} visitor goes to the right store for an app on both`, async ({ browser }) => {
+    const { context, page } = await device(browser, ua, touch);
+    await page.goto("/go/arcade/hearts/braingames/", { waitUntil: "commit" });
+    await page.waitForURL(expected, { timeout: 5_000 });
+    await context.close();
+  });
+}
+
+test("an iPhone visitor stays on Play for an app that is not on the App Store", async ({ browser }) => {
+  const { context, page } = await device(browser, IPHONE, true);
+  await page.goto(GO, { waitUntil: "commit" });
+  await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
+  await context.close();
+});
+
+test("the arcade prompt names the App Store on an iPhone only when the app is there", async ({ browser }) => {
+  const { context, page } = await device(browser, IPHONE, true);
+  // The prompt waits out weekday school hours, so play on a Saturday evening.
+  await page.clock.setFixedTime(new Date("2026-12-05T19:00:00"));
+  await page.goto("/play/hearts/");
+  await page.evaluate(() => window.SnackPack.celebrate({ delay: 0 }));
+  await expect(page.getByRole("link", { name: "Get the free app on the App Store" })).toBeVisible();
+  await expect(page.getByText("get the full bundle free on the App Store")).toBeVisible();
+  await page.goto("/play/flappy-snacky/");
+  expect(await page.evaluate(() => window.SnackPack.onStore())).toBe("on Android");
+  await context.close();
 });

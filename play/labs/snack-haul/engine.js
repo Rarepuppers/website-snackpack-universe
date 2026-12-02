@@ -13,17 +13,20 @@
   var STEP = 1 / 60;
   // Wheels ignore cargo: a fallen crate wedged against a tyre used to jam the wheel.
   var CARGO_BIT = 0x0002;
+  // Recorded pedal inputs need the tuning they were recorded with.
+  var LEGACY_DRIVE = { topSpeed: 9, airTorque: 7, passShare: 0.5 };
+  var FIRST_CREST_DRIVE = { topSpeed: 9.7, airTorque: 14, wheelieTorque: 4 };
 
   // ════ Balance: every tunable number lives here ═══════════════════
   var BALANCE = {
     gravity: 10,
     torque: 15,
-    topSpeed: 9,
-    airTorque: 7,
+    topSpeed: 9.7,
+    airTorque: 14,
+    wheelieTorque: 1.75,
     tankSeconds: 32,
     canSeconds: 22,
     canEvery: 110,
-    passShare: 0.5,
     coinValue: 1,
     cargoPay: { crate: 6, eggs: 10, jelly: 8, milk: 8, melon: 9, cake: 14, popcorn: 7, icecream: 12, baguette: 9, cheese: 12, pizza: 7, soda: 9 },
     baguetteDensity: 0.45,         // light, long loaves
@@ -780,6 +783,9 @@
   // ════ A delivery in progress ═════════════════════════════════════
   function createGame(opts) {
     var d = opts.delivery || findDelivery(opts.id);
+    var legacyDrive = opts.legacyDrivePhysics === true;
+    var drivePhysics = legacyDrive ? 0 : opts.drivePhysics === 1 ? 1 : 2;
+    var driveTuning = [LEGACY_DRIVE, FIRST_CREST_DRIVE, BALANCE][drivePhysics];
     var spec = truckSpec(opts.truck);
     var D = dimsFor(spec);
     var up = Object.assign({ engine: 0, suspension: 0, tyres: 0, straps: 0, tank: 0 }, opts.upgrades || {});
@@ -915,6 +921,7 @@
       delivery: d, region: region, regionIndex: d.region, terrain: terrain, world: world, truck: truck, wheels: wheels,
       cargo: cargo, coins: pick.coins, cans: pick.cans, rocks: pick.rocks, rail: rail, upgrades: up, spec: spec, dim: D,
       cargoPhysics: cargoPhysics, tailgateFall: null,
+      drivePhysics: drivePhysics,
       status: "driving", reason: null, time: 0, coinsTaken: 0, par: parTime(d), medals: medalTimes(d),
       fuel: BALANCE.tankSeconds + 9 * up.tank, maxFuel: BALANCE.tankSeconds + 9 * up.tank,
       dropoffs: deliveries, homes: 0, given: {},
@@ -927,11 +934,11 @@
     // Hold for more: switched on per run (opts.bonus), so older ghosts and the rival replay exactly.
     var bonusOn = !!opts.bonus && !d.dropoffs && (!d.long || d.topup), bonusTimer = 0;
     var bonusCap = d.topup ? BALANCE.bonusMax - 1 : BALANCE.bonusMax;
-    var topSpeed = (BALANCE.topSpeed + spec.top + 1.15 * up.engine) * (spec.runners && sleighGrip < 1 ? .80 : 1) / D.wheelR;
+    var topSpeed = (driveTuning.topSpeed + spec.top + 1.15 * up.engine) * (spec.runners && sleighGrip < 1 ? .80 : 1) / D.wheelR;
     var torque = BALANCE.torque * spec.torque * (1 + 0.2 * up.engine);
     var thirst = spec.thirst || 1;
     var flipTimer = 0, stallTimer = 0, stopTimer = 0, loadTimer = 0, splash = 0;
-    var need = d.long ? 1 : Math.ceil(g.total * BALANCE.passShare);
+    var need = legacyDrive && !d.long ? Math.ceil(g.total * LEGACY_DRIVE.passShare) : Math.min(1, g.total);
     var wasGrounded = true, dropTimer = 0;
 
     function tagged(contact, kind) {
@@ -1106,6 +1113,9 @@
             g.events.push({ type: "ruined", cargo: c.type, x: c.body.getPosition().x, y: c.body.getPosition().y });
           }
         });
+        if (!legacyDrive && !d.dropoffs && liveCargo() < need) {
+          status = "failed"; reason = "empty";
+        }
       }
       // Parking Spots: the front wheel's resting place pays a bonus at a clean stop.
       if (status === "done" && !d.dropoffs && !d.long && !d.topup && !g.dockHit) {
@@ -1184,11 +1194,20 @@
       }
       var isGrounded = grounded();
       if (!isGrounded) {
-        if (gas && !brake) truck.applyTorque(BALANCE.airTorque * (spec.air || 1));
-        else if (brake) truck.applyTorque(-BALANCE.airTorque * (spec.air || 1));
+        var pitchSpeed = truck.getAngularVelocity();
+        var airTorque = driveTuning.airTorque * (spec.air || 1);
+        if (gas && !brake && (legacyDrive || pitchSpeed < 6.4)) truck.applyTorque(airTorque);
+        else if (brake && (legacyDrive || pitchSpeed > -6.4)) truck.applyTorque(-airTorque);
         g.airTime += STEP; g.airTotal += STEP;
         g.bestAir = Math.max(g.bestAir, g.airTime);
       } else {
+        // Gas can extend a front-wheel lift over a crest while the rear wheel
+        // still has grip. Level driving and braking don't apply lift.
+        var nose = normalAngle(truck.getAngle());
+        if (!legacyDrive && !spec.runners && gas && !brake && vx > 4.8 && nose > 0.06 && nose < 0.36 &&
+            wheels[0].getUserData().touching && !wheels[1].getUserData().touching) {
+          truck.applyTorque(driveTuning.wheelieTorque);
+        }
         if (!wasGrounded && g.airTime > 0.22) {
           var wp = wheels[0].getPosition();
           g.events.push({ type: "land", air: g.airTime, x: wp.x, y: wp.y });
@@ -1368,7 +1387,9 @@
         // Three loads gone in all ends the run; it always ends as a run, never a failure.
         var gone = cargo.filter(function (c) { return c.lost || c.broken; }).length;
         if (gone >= 3) { finish("failed", "load"); return; }
-      } else if (!d.dropoffs && liveCargo() + pending.length < need) { finish("failed", "load"); return; }
+      } else if (!d.dropoffs && (legacyDrive || d.long) && liveCargo() + pending.length < need) {
+        finish("failed", "load"); return;
+      }
 
       flipTimer = angle > 2 && speedNow < 3 ? flipTimer + STEP : 0;
       if (flipTimer > BALANCE.flipSeconds) { finish("failed", "flip"); return; }

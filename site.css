@@ -412,6 +412,68 @@ a {
   font-size: 0.98rem;
 }
 
+.home-ios-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-ios-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.home-ios-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+
+.home-ios-icon {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 17px;
+  box-shadow: 0 6px 16px rgba(32, 23, 19, 0.12);
+}
+
+.home-ios-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.home-ios-link { color: inherit; text-decoration: none; }
+/* Whole card opens the app page; the App Store badge sits above that link. */
+.home-ios-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.home-ios-link:focus-visible { outline: none; }
+.home-ios-card:has(.home-ios-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.home-ios-pitch { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+.home-ios-status {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--success-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; padding-top: 12px; }
+.home-ios-store img { display: block; }
+.home-ios-note { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-ios-card { transition: none; }
+  .home-ios-card:hover { transform: none; }
+}
+
 .hero-quick a {
   display: inline-flex;
   align-items: center;
@@ -1133,6 +1195,14 @@ main section {
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.4;
+}
+
+.store-qr-list {
+  margin-top: 16px;
+}
+
+.store-qr-list .featured-qr {
+  margin-top: 0;
 }
 
 .featured-qr img {

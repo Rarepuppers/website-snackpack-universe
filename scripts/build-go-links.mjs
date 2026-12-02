@@ -56,6 +56,18 @@ const BEACON = '{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}';
 const GO_AFTER_LOAD_MS = 1000;
 const GO_FALLBACK_MS = 2500;
 
+// Apps that are also on the App Store. Their interstitials send iPhone and
+// iPad visitors to the App Store listing (the trackViewUrl from
+// https://itunes.apple.com/lookup?id=<id>) and everyone else to Google Play,
+// so an iPhone tap on "get the app" no longer ends on a Play page it cannot
+// install from. The Cloudflare page view counts the click either way.
+const APP_STORE = new Map([
+  ["com.snackpackuniverse.braingames", "https://apps.apple.com/us/app/snackpack-brain-games/id6837927540"],
+  ["com.snackpackuniverse.abcalphabet", "https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143"],
+  ["com.snackpackuniverse.snackhaul", "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643"],
+  ["com.snackpackuniverse.sentencesspelling", "https://apps.apple.com/us/app/spelling-sentence-games/id6840190050"],
+]);
+
 const SKIP_DIRS = new Set([
   ".git", "node_modules", "dev", "desktop", "release", "stage", "art",
   "scripts", "last-bastion",
@@ -153,13 +165,28 @@ let repointed = 0;
 function interstitial({ surface, campaign, pkg, from }) {
   const name = nameFor(pkg);
   const playUrl = `${PLAY_HOST}?id=${pkg}&referrer=${referrerFor({ surface, campaign })}`;
+  const appStoreUrl = APP_STORE.get(pkg);
+  const where = appStoreUrl ? "the store" : "Google Play";
+  // With an App Store listing, both links are on the page: the redirect picks
+  // one, and without JavaScript the visitor picks.
+  const links = appStoreUrl
+    ? `  <p><a id="go-link" href="${playUrl}" rel="noopener">Continue to ${name} on Google Play</a></p>
+  <p><a id="go-link-ios" href="${appStoreUrl}" rel="noopener">Continue to ${name} on the App Store</a></p>`
+    : `  <p><a id="go-link" href="${playUrl}" rel="noopener">Continue to ${name} on Google Play</a></p>`;
+  // iPadOS reports a Mac user agent; touch points tell the two apart.
+  const pick = appStoreUrl
+    ? `
+    var ios = document.getElementById("go-link-ios");
+    if (ios && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) a = ios;`
+    : "";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Opening Google Play — ${name}</title>
+<title>Opening ${where === "the store" ? "the app store" : "Google Play"} — ${name}</title>
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh;
@@ -169,11 +196,11 @@ function interstitial({ surface, campaign, pkg, from }) {
 </head>
 <body>
 <main>
-  <p>Taking you to Google Play…</p>
+  <p>Taking you to ${where}…</p>
   <!-- Single source of truth for the URL: the redirect below reads this
        anchor, so build-play-links.mjs tagging it tags the redirect too. It is
        also the no-JavaScript path -- without it this page is a dead end. -->
-  <p><a id="go-link" href="${playUrl}" rel="noopener">Continue to ${name} on Google Play</a></p>
+${links}
   <p><a href="${from}">Go back</a></p>
 </main>
 <!-- Cloudflare Web Analytics -->
@@ -192,7 +219,7 @@ function interstitial({ surface, campaign, pkg, from }) {
   // straight forward again and trap them.
   (function () {
     var a = document.getElementById("go-link");
-    if (!a) return;
+    if (!a) return;${pick}
     var gone = false;
     function go() {
       if (gone) return;
@@ -228,10 +255,13 @@ for (const file of walkHtml(root)) {
         problems.push(`${rel}: cannot tell which app "${href}" is for`);
         return match;
       }
-      const dest = `/go/${surface}/${campaign}/${shortName(pkg)}/`;
+      const linkCampaign = rel === "play/thirteen/index.html" && href === "/go/arcade/thirteen-reminder/braingames2/"
+        ? "thirteen-reminder"
+        : campaign;
+      const dest = `/go/${surface}/${linkCampaign}/${shortName(pkg)}/`;
       wanted.set(
-        `go/${surface}/${campaign}/${shortName(pkg)}/index.html`,
-        interstitial({ surface, campaign, pkg, from })
+        `go/${surface}/${linkCampaign}/${shortName(pkg)}/index.html`,
+        interstitial({ surface, campaign: linkCampaign, pkg, from })
       );
       repointed += 1;
       return `${open}${dest}${close}`;
@@ -316,7 +346,7 @@ for (const file of walkHtml(root)) {
 // ---------------------------------------------------------------------------
 
 // The printed payload in the Thirteen QR image has no HTML anchor to collect.
-// Keep scan arrivals and their Play campaign separate from the badge and modal.
+// Keep scan arrivals and their Play campaign separate from the badge and reminder.
 const thirteenQr = {
   surface: "arcade",
   campaign: "thirteen-qr",

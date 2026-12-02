@@ -1,16 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-// Snack Haul went live on Google Play on 2026-11-26 (a96d1293): the launch-email
-// spotlight became a Play link plus "See the game".
-test('home spotlight sits below the holiday feature and leads to Play and the game page', async ({ page }) => {
+// Snack Haul went live on Google Play on 2026-11-26 (a96d1293) and on the App Store
+// by 2026-11-30: the spotlight carries both store badges plus "See the game".
+test('home spotlight sits below the holiday feature and leads to both stores and the game page', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.clock.setFixedTime(new Date('2026-11-23T12:00:00Z'));
   await page.goto('/');
   const holiday = page.locator('[data-home-feature="thanksgiving"]');
   await expect(holiday).toBeVisible();
   const spotlight = page.getByRole('region', { name: 'Snack Haul' });
-  await expect(spotlight).toContainText('Now live on Google Play');
-  await expect(spotlight.getByRole('link', { name: 'Get it on Google Play' })).toHaveAttribute('href', '/go/home/home/snackhaul/');
+  await expect(spotlight).toContainText('Now live on the App Store and Google Play');
+  await expect(spotlight.getByRole('link', { name: 'Get Snack Haul on Google Play' })).toHaveAttribute('href', '/go/home/home/snackhaul/');
+  await expect(spotlight.getByRole('link', { name: 'Download Snack Haul on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643');
   const [holidayBox, spotlightBox] = await Promise.all([holiday.boundingBox(), spotlight.boundingBox()]);
   expect(spotlightBox.y).toBeGreaterThan(holidayBox.y + holidayBox.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

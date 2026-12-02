@@ -11,7 +11,7 @@ Shipped changes are in [release notes](docs/RELEASE-NOTES.md).
 pages).** The 15 web-only books (Reading Trail 7–8, the Copán pair and the
 Thanksgiving, Christmas and New Year event books) source from
 `data/web-books.json`; their publication records are in
-`docs/CHRISTMAS-READS-PUBLICATION.md` and the book briefs under `docs/`. The
+[the Christmas publication guide](docs/CHRISTMAS-READS-PUBLICATION.md) and the [archived book briefs](docs/archive/README.md). The
 paragraph and group table below are the 20 October app-book audit
 (then 54 books, 307 story pages, 379 printed pages).
 

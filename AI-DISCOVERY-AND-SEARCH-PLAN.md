@@ -3,7 +3,7 @@
 Written 2026-09-19, from a full re-measure of Cloudflare Web Analytics, Google
 Search Console and the Bing Webmaster API. Companion to `LINK-BUILDING-PLAN.md`
 (why links are the bottleneck), `READ-PLAN-2026-10.md` (the `/read/` plan; the original August build plan is archived in `docs/archive/`)
-and `SITE-IMPROVEMENT-PLAN.md` (the running log).
+and the [August site audit](docs/archive/SITE-IMPROVEMENT-PLAN.md).
 
 ## Why this doc exists
 
@@ -222,7 +222,7 @@ water-sort surfaces.
 
 The consequence is what matters: **CI currently provides no signal.** A genuine
 regression pushed today would land in a run that was already red and be
-indistinguishable from the existing 27. `SITE-IMPROVEMENT-PLAN.md` already notes
+indistinguishable from the existing 27. The [August site audit](docs/archive/SITE-IMPROVEMENT-PLAN.md) already notes
 the game-ui bootstrap work needs to land *with* refreshed baselines; until that
 happens, nobody can trust a green or a red here.
 

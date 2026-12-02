@@ -1,6 +1,6 @@
 # Arcade + classroom plan (plan of record)
 
-Started 21 November 2026, rewritten 26 November 2026, updated 27 November 2026. This is the live plan for
+Started 21 November 2026, rewritten 26 November 2026, updated 29 November 2026. This is the live plan for
 `/play/`, the classroom audience and the site's event counts. It replaces
 `ARCADE-NEXT-PLAN-2026-10-20.md`, `ARCADE-AUDIT-2026-10-17.md` and
 `ARCADE-QUALITY-PLAN-2026-09.md` (all now in `docs/archive/`); their open items are carried
@@ -21,6 +21,39 @@ is archived. This plan stays open for the measurements in section 5. The
 November readings already settled the immediate release decisions. Reopen
 feature work only if the longer measurements meet the recorded decision
 rules.
+
+### 28 November delivery
+
+- [Classic Felt](https://github.com/Rarepuppers/website-snackpack-universe/commit/61f4956b10d48c4dff37168fc301120c367f8232) is live on Solitaire, FreeCell, TriPeaks, Hearts and Spades. The Vol. 1 app page leads its gallery with the library and links to the five browser games. FreeCell fits all eight columns at 320 CSS pixels.
+- The [Thirteen reminder](https://github.com/Rarepuppers/website-snackpack-universe/commit/4635cc4f5d176b936a328c73efc26539b92ed66b) appears once per browser after three completed solo games. A click opens Google Play under `thirteen-reminder`, alongside the existing `thirteen` badge and `thirteen-qr` campaigns.
+- The rules guide now uses “How to Play the 13 Card Game (Tiến Lên Rules)”. Its Search Console baseline for 29 October–25 November was 3 clicks from 1,364 impressions. [Title and breadcrumb](https://github.com/Rarepuppers/website-snackpack-universe/commit/767c8193af483ae6ec7fbbf8643107b161650e18)
+- For future small visual changes, check the affected board and live page. Reuse matching CI results and add broader checks only for shared behavior or a specific regression risk.
+
+### 29 November deal verification
+
+- Replayed Klondike deal 2167 to a win in Draw 1 and Draw 3 through the browser. Restart deal resets the current board, and the game checks the accessible stock cards before suggesting a restart.
+- FreeCell serves verified starting deals for four, two and one free cell. The reduced pools contain 1,047 two-cell and 182 one-cell deals. Four-cell Daily keeps its existing schedule. Older saves can still be resumed.
+- Regenerate the reduced pools with `node scripts/gen-freecell-seeds.js --reduced --write`. Check the changed pools with `node scripts/verify-freecell-deals.js --reduced-only`.
+- The arcade’s Jump back in links open the latest saved Solitaire draw mode or FreeCell difficulty and Daily date. Explicit link options take priority over the browser’s saved preferences. Expired saves use the ordinary Play again link.
+- The arcade describes which starting deals are checked and links to the relevant browser and Android privacy policies.
+
+### Thirteen, 2048 and Killer Sudoku follow-up, 29 November 2026
+
+Google Search Console ranked Thirteen first and 2048 second for 30 October–26 November (135 and 10 clicks). Cloudflare ranked Thirteen and Killer Sudoku first and second by visits for 31 October–27 November UTC after excluding ChromeHeadless (about 150 and 100). Measure board actions before moving Killer Sudoku into the featured row.
+
+1. **Thirteen continuity.** Reproduce leaving a linked Daily while its resume prompt is open. Save the Daily separately, remove its URL parameters on return to casual play, and offer the casual save if one exists. Re-selecting the same casual rule should keep the live hand. Leave Standard and Classic rules, CPU levels and friend tables alone. Count the existing reminder when it is revealed after the third completed solo deal. The existing `thirteen-reminder` Google Play campaign measures outbound traffic separately from the badge and QR.
+2. **2048 continuity.** Keep independent saves for 3×3, 4×4, 5×5 and Daily. Offer the destination save on a switch, and only discard progress through an explicit reset or Start fresh. Save a board after its first successful move, even before a merge earns points. On a resumed Daily, reconstruct the random stream from the saved spawn counter so the same next move produces the same tiles. Keep the existing Daily seed, save keys and no-undo rule. Reaching a 2048 tile remains a milestone, and the Daily records completion when no moves remain. Count the first successful slide or merge once per page visit.
+3. **Killer Sudoku editing.** Ignore repeated digits, erasing an already empty cell, and adding notes to a filled cell before touching the timer or undo history. Erase candidate notes when erasing a notes-only cell. Retain real progress across reload, mode changes and a second reload immediately after resuming. Count the first change to a committed grid digit once per page visit. Keep past Daily puzzles playable and record a daily streak only for today's solution. Preserve the puzzle bank, cage validation and keyboard controls.
+4. **Reporting and privacy.** Keep the old start counter for trend continuity. Report first moves and reminder displays as separate fixed GoatCounter events. Check the published disclosure, the existing opt-outs, and the store campaign destination. Compare first moves with same-window starts and use Play Console for tagged installs. Give the events 28 days before using them to reorder the hub or reconsider the reminder.
+5. **Release checks.** Exercise the saved-mode transitions, the resumed Daily against an uninterrupted run, and real versus no-op puzzle inputs. Check one reminder display across four completed deals and confirm analytics are suppressed under Global Privacy Control. Run the targeted browser checks and verify the published game pages after deployment.
+
+
+
+The Thirteen rules guide now opens with a quick rules summary and a worked trick. The guides index describes the example, and the existing search title stays in place. Search Console’s 13–19 November and 20–26 November comparisons were 167 to 1,676 impressions and 2 to 4 clicks. The larger period predates the 28 November title edit. At the late December review, compare clicks and CTR for the same rules queries and check the mobile segment. Compare guide traffic and `arcade/thirteen/guide-to-play` over matching dates. This event counts the first click to the game per guide page visit.
+
+The arcade’s text contrast fix is live in `209453b`. FreeCell help and deal notes use theme-aware text, and shared game statuses use accessible palette colors. Focused checks covered 54 arcade pages in Cream, Light, and Dark.
+
+Thirteen already has one optional donation badge in its footer, verified on the live page. The Android reminder remains a separate, one-time prompt after three completed solo deals. The homepage Christmas and iOS rollout is recorded in the [release notes](docs/RELEASE-NOTES.md#2026-11-29---christmas-reads-and-ios-apps).
 
 Data sources and how to read them:
 - **GoatCounter** (anonymous event counts): `node scripts/read-site-events.mjs --from YYYY-MM-DD [--to …]`.
@@ -496,6 +529,7 @@ Name: **Fact Sprint**. "Snack Sums" was rejected: too close to Math Snacks
 | ~11 Dec | Sokoban + Chess Puzzles day 28 (separate plan) | Search Console |
 | ~16 Dec | 14-school-day classroom practice follow-up, including the new teacher-link counts (R3/R16) | GoatCounter |
 | ~24 Dec | Snack Typer at 28 days in search | Search Console |
+| Late Dec, after 28 days of data | Compare 2048 and Killer Sudoku first moves with starts before changing featured order. Compare Thirteen reminder displays with tagged Play traffic, and compare guide query CTR and guide-to-game clicks with the baseline. | GoatCounter, Cloudflare, Play Console, Search Console |
 
 ---
 

@@ -5,15 +5,16 @@
   const key = "snackpack.seasonal-appearance.v1";
   const choices = { auto: "Automatic", winter: "Winter", classic: "Classic" };
   const day = 86400000;
-  // The automatic winter palette starts with the Christmas homepage feature.
+  // The palette follows its own dates, independently of the homepage story banners.
   const seasonStart = (year) => Date.UTC(year, 11, 2);
   const seasonEnd = (year) => Date.UTC(year, 11, 31);
 
   function homeEvent(date, year) {
     const novemberFirst = new Date(Date.UTC(year, 10, 1));
     const thanksgivingDay = 22 + (4 - novemberFirst.getUTCDay() + 7) % 7;
-    if (date >= Date.UTC(year, 10, thanksgivingDay - 7) && date < seasonStart(year)) return "thanksgiving";
-    if (date >= seasonStart(year) && date <= Date.UTC(year, 11, 25)) return "christmas";
+    const christmasStart = Date.UTC(year, 10, thanksgivingDay + 1);
+    if (date >= Date.UTC(year, 10, thanksgivingDay - 7) && date < christmasStart) return "thanksgiving";
+    if (date >= christmasStart && date <= Date.UTC(year, 11, 25)) return "christmas";
     if (date >= Date.UTC(year, 11, 26) || date <= Date.UTC(year, 0, 7)) return "new-year";
     return "";
   }

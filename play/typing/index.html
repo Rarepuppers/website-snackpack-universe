@@ -154,7 +154,7 @@
 </script>
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
-<script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/typing/sentencesspelling/"; window.SP_PLAY_LABEL = "Get the free spelling app on Android";</script>
+<script>window.SP_PLAY_URL = "https://www.snackpackuniverse.com/go/arcade/typing/sentencesspelling/"; window.SP_PLAY_LABEL = "Get the free spelling app {store}";</script>
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <!-- breadcrumbs:generated -->
@@ -603,7 +603,7 @@
     if (st > 0) {
       if (window.SnackPack) window.SnackPack.celebrate({
         title: st === 3 ? "Three stars! ⌨️" : "Lesson done! ⌨️",
-        body: speed + " words per minute at " + acc + "% accuracy. We make these calm, ad-free games as a tiny studio. A small tip helps, or try our spelling app on Android."
+        body: speed + " words per minute at " + acc + "% accuracy. We make these calm, ad-free games as a tiny studio. A small tip helps, or try our spelling app " + window.SnackPack.onStore() + "."
       });
       // After celebrate, always — the share card must not be able to suppress the funnel.
       if (window.SnackPackShare) window.SnackPackShare.result({

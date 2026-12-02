@@ -5,6 +5,27 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-03 - All four iOS apps linked across the site
+
+Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).
+
+- [2bd4119](https://github.com/Rarepuppers/website-snackpack-universe/commit/2bd4119) (#71): ABC, Snack Haul and Spelling went live on the App Store. Their app pages, the apps index and the homepage carry App Store badges, App Store QR codes and updated copy and schema; the homepage iOS section became four equal "Available now" cards.
+- [a0c8b67](https://github.com/Rarepuppers/website-snackpack-universe/commit/a0c8b67) (#72): `/go/` pages, the arcade prompt and the Snack Haul web demo send iPhone and iPad visitors to the App Store for those four apps.
+- [57990dc](https://github.com/Rarepuppers/website-snackpack-universe/commit/57990dc) (#79): Snack Haul's in-app purchase text names the App Store on iOS (reaches players with the next app builds).
+- This release: Smart App Banners on the Brain Games, ABC, Snack Haul and Spelling app pages, and the iOS plan of record.
+
+## 2026-11-29 - Christmas reads and iOS apps
+
+Shipped in [78aa591](https://github.com/Rarepuppers/website-snackpack-universe/commit/78aa591). The homepage switches from Thanksgiving to Christmas on the day after US Thanksgiving in the visitor’s time zone. The Thanksgiving shelf remains available year-round. The Christmas banner links to the existing collection and uses its published illustration.
+
+The iOS section sits below the homepage hero. Brain Games Vol. 1 has its official icon and App Store download badge. ABC Learn to Read, Snack Haul and ABC Sentences & Spelling are listed as coming soon. Verify each public Apple listing before promoting it to available.
+
+## 2026-11-29 - Arcade accessibility, game saves and Thirteen guide
+
+- [209453b](https://github.com/Rarepuppers/website-snackpack-universe/commit/209453b) improved FreeCell help and shared game-status contrast.
+- [6551629](https://github.com/Rarepuppers/website-snackpack-universe/commit/6551629) fixed Thirteen, 2048 and Killer Sudoku save and input behavior and added reminder displays and first-move counts.
+- [b942795](https://github.com/Rarepuppers/website-snackpack-universe/commit/b942795) added quick rules, a worked opening trick and a guide-to-game count. See the [arcade plan](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md#5-measurement-calendar) for the late-December review. Live browser checks verified the event requests. GoatCounter receipt was unverified.
+
 ## 2026-11-26 - Credit footer on every printed book page
 
 Plan: [`READ-PLAN-2026-10.md`](../READ-PLAN-2026-10.md) "Printable credit footer".

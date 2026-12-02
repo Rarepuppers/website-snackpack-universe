@@ -27,7 +27,6 @@ test("a game page counts start, one time band, and a win — not the page view",
   expect(await events(page)).toEqual([]);
 
   await page.locator(".game-stage").first().click({ position: { x: 20, y: 20 } });
-  await page.keyboard.press("ArrowLeft");
   await page.evaluate(() => window.SnackPack.celebrate({ delay: 999999 }));
   await page.evaluate(() => window.SnackPack.celebrate({ delay: 999999 })); // within 5 s: one win
   await hide(page);
@@ -53,12 +52,40 @@ test("today's daily puzzle is counted once", async ({ page }) => {
 
 test("Global Privacy Control sends nothing", async ({ page }) => {
   await debugPage(page, { gpc: true });
+  await page.addInitScript(() => { Math.random = () => 0.999; });
   await page.goto("/play/2048/");
   await page.waitForTimeout(300);
   await page.locator(".game-stage").first().click({ position: { x: 20, y: 20 } });
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#g-tiles .g2048-tile")).toHaveCount(3);
   await page.evaluate(() => window.SnackPack.celebrate({ delay: 999999 }));
   await hide(page);
   expect(await events(page)).toEqual([]);
+  await page.goto("/guides/thirteen-tien-len-rules/");
+  await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
+  await page.getByRole("link", { name: "Play Thirteen free", exact: true }).first().click();
+  expect(await events(page)).toEqual([]);
+});
+
+test("the Thirteen guide puts the quick rules first and counts one play click", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await debugPage(page);
+  await page.goto("/guides/thirteen-tien-len-rules/");
+  await page.waitForFunction(() => window.__spGameEvents === true);
+  await expect(page).toHaveTitle("How to Play the 13 Card Game (Tiến Lên Rules)");
+  const rules = page.getByRole("heading", { name: "Thirteen rules at a glance" });
+  await expect(rules).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Example opening trick" })).toBeVisible();
+  expect(await events(page)).toEqual([]);
+  await page.getByRole("link", { name: "Jump to the combinations" }).click();
+  expect(await events(page)).toEqual([]);
+  await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
+  const play = page.getByRole("link", { name: "Play Thirteen free", exact: true }).first();
+  await expect(play).toHaveAttribute("href", "../../play/thirteen/");
+  await play.focus();
+  await play.press("Enter");
+  await play.click();
+  expect(await events(page)).toEqual(["/arcade/thirteen/guide-to-play"]);
 });
 
 test("off the production host, nothing is sent", async ({ page }) => {

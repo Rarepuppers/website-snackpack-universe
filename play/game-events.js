@@ -6,6 +6,8 @@
  *
  * On a game page (loaded by funnel.js):
  *   start             first real input in the game area (a page view is not a game)
+ *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku)
+ *   app-reminder-shown  the one-time Thirteen Android reminder was displayed
  *   win               SnackPack.celebrate was called (losses are not counted)
  *   daily             today's daily puzzle completed (daily-state.js)
  *   class-start      play began after opening a teacher link
@@ -16,6 +18,9 @@
  * On the /play/ hub (loaded by hub.js):
  *   hub/<slug>        a game tile was opened
  *   hub-position/<p>  where that tile sat: 1-5, 6-12, 13-plus, recent, or together
+ *
+ * On the Thirteen rules guide:
+ *   guide-to-play     first click to the browser game in a guide page visit
  *
  * Browsers that send Global Privacy Control or Do Not Track, and automated
  * browsers, send nothing. Keep /privacy/arcade/ in step with anything sent here.
@@ -35,12 +40,31 @@
   var automated = nav.webdriver === true || /HeadlessChrome|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   if (optedOut || (automated && !debug)) return;
 
-  function send(path, title) {
+  function send(path, title, keepalive) {
     path = "/arcade/" + path;
     if (debug) { debug.push(path); return; }
     var query = "p=" + encodeURIComponent(path) + "&t=" + encodeURIComponent(title) +
       "&e=true&rnd=" + Math.random().toString(36).slice(2);
-    new Image().src = ENDPOINT + "?" + query;
+    var url = ENDPOINT + "?" + query;
+    if (keepalive && window.fetch) {
+      window.fetch(url, { mode: "no-cors", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer" }).catch(function () {});
+    } else {
+      new Image().src = url;
+    }
+  }
+
+  if (location.pathname === "/guides/thirteen-tien-len-rules/") {
+    var guidePlaySent = false;
+    function countGuidePlay(event) {
+      if (guidePlaySent || (event.type === "auxclick" && event.button !== 1)) return;
+      var link = event.target?.closest?.("main a[href]");
+      if (!link || link.origin !== location.origin || link.pathname !== "/play/thirteen/") return;
+      guidePlaySent = true;
+      send("thirteen/guide-to-play", "Thirteen rules guide to game", true);
+    }
+    document.addEventListener("click", countGuidePlay);
+    document.addEventListener("auxclick", countGuidePlay);
+    return;
   }
 
   window.SnackPack = window.SnackPack || {};
@@ -96,6 +120,24 @@
     if (document.hidden) onHide();
   });
   window.addEventListener("pagehide", onHide);
+
+  // Keep the established start count separately from these gameplay milestones.
+  if (game === "2048" || game === "killer-sudoku") {
+    var firstMoveSent = false;
+    window.SnackPack.countFirstMove = function () {
+      if (firstMoveSent) return;
+      firstMoveSent = true;
+      count("first-move");
+    };
+  }
+  if (game === "thirteen") {
+    var reminderSent = false;
+    window.SnackPack.countAppReminderShown = function () {
+      if (reminderSent) return;
+      reminderSent = true;
+      count("app-reminder-shown");
+    };
+  }
 
   // ── friends, daily ──
   window.SnackPack.countFriends = function () { count("friends"); };

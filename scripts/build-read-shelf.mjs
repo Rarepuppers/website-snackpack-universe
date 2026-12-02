@@ -29,6 +29,7 @@ import { isVariant, sourceTag } from "./lib/read-srcset.mjs";
 import { READ_COLLECTIONS } from "./lib/read-collections.mjs";
 import { READ_EVENTS, eventForBook, eventIcon, eventIconPath, releasedEventBooks } from "./lib/read-events.mjs";
 import {printable,printableLabel} from './lib/read-printables.mjs';
+import { abcReadEdition } from "./lib/read-app-editions.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://www.snackpackuniverse.com";
@@ -390,7 +391,7 @@ SHELF.forEach((b, i) => {
   let html = ensureShareTopMarker(fs.readFileSync(path.join(ROOT, rel), "utf8"), rel);
   const ev = eventForBook(b.slug);
   const chip = b.group === "summer-christmas" ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/christmas/#summer-christmas">${eventIcon(ev)}Summer Christmas</a></p>` : ev ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/${ev.id}/">${eventIcon(ev)}${ev.heading} · book ${ev.timeline.findIndex((t) => t.slug === b.slug) + 1} of ${ev.timeline.length}</a></p>` : "";
-  html = splice(html, "read-share-top:generated", chip + shareTopBlock() + printInfo(b) + `\n<div class="read-offline" data-offline-book="${b.slug}" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save this book for offline</button><button class="text-link" type="button" data-read-remove hidden>Remove saved book</button><button class="text-link" type="button" data-read-cancel hidden>Cancel saving</button><p class="read-offline-status" data-read-offline-status role="status"></p></div><script defer src="/read/offline.js"></script>`, rel);
+  html = splice(html, "read-share-top:generated", chip + abcReadEdition(b.slug) + shareTopBlock() + printInfo(b) + `\n<div class="read-offline" data-offline-book="${b.slug}" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save this book for offline</button><button class="text-link" type="button" data-read-remove hidden>Remove saved book</button><button class="text-link" type="button" data-read-cancel hidden>Cancel saving</button><p class="read-offline-status" data-read-offline-status role="status"></p></div><script defer src="/read/offline.js"></script>`, rel);
   html = bookSchema(html, b, rel);
   html = html.replace(/\n<!-- cast-links:start -->[\s\S]*?<!-- cast-links:end -->\n/g, "");
   write(rel, splice(html, "read-next:generated", nextBlock(i), rel));

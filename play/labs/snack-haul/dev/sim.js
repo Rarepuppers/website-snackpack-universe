@@ -479,8 +479,8 @@ function bonus() {
       n++; taken += r.bonusTaken; kept += r.bonusKept;
       if (r.stars < plain.stars) starsLost++;
       if ((r.reason || "").startsWith("timeout")) fails.push(label + " greedy stuck");
-      // A greedy driver that reaches the stop must be handed all three.
-      if (r.bonusTaken !== 3 && r.bonusTaken + (r.missedPickup ? 1 : 0) > 0) fails.push(label + " took " + r.bonusTaken);
+      // A greedy driver that waits and still reaches the depot must have been handed all three.
+      if (r.status === "done" && r.bonusTaken > 0 && r.bonusTaken !== 3) fails.push(label + " took " + r.bonusTaken);
       row.push(label + " " + cell(plain, 9) + "-> " + cell(r, 9) + " bonus " + r.bonusKept + "/" + r.bonusTaken);
     }
     // Ghost replay of a greedy run.

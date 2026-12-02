@@ -22,7 +22,7 @@ version below is NOT published.
 - **New character:** Rosa, a scarlet macaw and an exchange student from Honduras at Wise
   Owl's school. Readers in Honduras get a character from home, and her school clothes and
   backpack set her apart from Polly.
-- **Older companion:** `docs/BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md`.
+- **Older companion:** [Rosa’s Copán Report brief](BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md).
 - **Length:** six pages, matching the Talk together and end-question format of the shelf.
 - **Theme:** people and birds looking after a place together.
 - **Phonics focus:** -ing, -ed and -er endings; vowel teams ee, ea, ai, oa.

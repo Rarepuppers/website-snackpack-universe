@@ -24,6 +24,7 @@ import { READ_EVENTS, eventDates, eventBooks, eventEntries, publishedEvents, eve
 
 import { renderReadEventActivity } from "./lib/read-event-activities.mjs";
 import { aboutPath, isPublishedAbout, renderEventAbout } from "./lib/read-event-about.mjs";
+import { abcReadEdition, countingEdition } from "./lib/read-app-editions.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://www.snackpackuniverse.com";
@@ -161,7 +162,7 @@ ${sharedHead}</head><body>${header}<main>${body}</main><footer class="foot"><div
 function eventPage(e) {
   const renderBooks = (entries, numbered) => entries.map((t, i) => {
     const c = CARDS.get(t.slug);
-    return `<li class="read-event-book"><a href="../../${c.slug}/">${relPicture(c, "../../", "(max-width: 760px) 40vw, 220px")}</a><div><span class="read-event-step">${numbered ? `${i + 1} · ` : ""}${esc(t.when)}</span><h3><a href="../../${c.slug}/">${c.title}</a></h3><p class="read-event-meta">${ages(c)} · ${pagesLabel(c)} · <a class="text-link" href="../../${c.slug}/${c.slug}.pdf" download>PDF</a></p><p>${c.blurb}</p></div></li>`;
+    return `<li class="read-event-book"><a href="../../${c.slug}/">${relPicture(c, "../../", "(max-width: 760px) 40vw, 220px")}</a><div><span class="read-event-step">${numbered ? `${i + 1} · ` : ""}${esc(t.when)}</span><h3><a href="../../${c.slug}/">${c.title}</a></h3><p class="read-event-meta">${ages(c)} · ${pagesLabel(c)} · <a class="text-link" href="../../${c.slug}/${c.slug}.pdf" download>PDF</a></p>${abcReadEdition(c.slug, { short: true })}${countingEdition(c.slug)}<p>${c.blurb}</p></div></li>`;
   }).join("\n");
   const books = renderBooks(e.timeline, true);
   const summer = e.summer?.length
