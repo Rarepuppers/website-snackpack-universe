@@ -75,7 +75,7 @@ const menuMusic = () => decemberDressing() ? "music_winter_menu" : "music_menu";
 function weekKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return localDate(d); }
 const level = (id) => save.upgrades[id] || 0;
 const totalStars = () => Object.values(save.stars).reduce((n, v) => n + v, 0);
-// ════ The full-game unlock (Android app only) ═══════════════════════
+// ════ The full-game unlock (in the apps only) ═══════════════════════
 // The unlisted web labs page stays fully free. In the app, Bakery Hills, the daily,
 // the Weekly Cup, the Pickup and the Tuk-Tuk are free; one purchase opens the rest.
 const FREE_TRUCKS = ["pickup", "tuktuk"];
@@ -84,7 +84,8 @@ const FREE_TRUCKS = ["pickup", "tuktuk"];
 const fullWeb = !nativeApp && (params.get("full") === "1" || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]) || save.webFull);
 if (fullWeb && !nativeApp) save.webFull = true;
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.snackhaul&referrer=utm_source%3Dwebsite%26utm_medium%3Dweb-demo%26utm_campaign%3Dsnack-haul";
-// Website demo only: iPhone and iPad visitors get the App Store listing instead.
+// iPhone and iPad get the App Store: the website demo links to its listing, and
+// the iOS app (a WKWebView, whose user agent says iPhone or iPad) names it while buying.
 // iPadOS reports a Mac user agent; touch points tell the two apart.
 const APP_STORE_URL = "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643";
 const appleDevice = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -1003,7 +1004,7 @@ function unlockSheet() {
     return;
   }
   const unavailable = !billing.ready && billing.waited;
-  const buy = billing.busy ? "Waiting for Google Play…" : unavailable ? "Try again" : !billing.ready ? "Loading the store…" : "Unlock" + (price ? " for " + price : "");
+  const buy = billing.busy ? "Waiting for " + STORE_NAME + "…" : unavailable ? "Try again" : !billing.ready ? "Loading the store…" : "Unlock" + (price ? " for " + price : "");
   sheet.innerHTML = `${artUrl("unlock_hero") ? `<div class="unlock-hero" style="background-image:url('${artUrl("unlock_hero")}')"><span class="badge-one">One-time</span></div>` : ""}
     <h2>${esc(title)}</h2>${regionStrip()}${list}
     ${billing.note ? `<p class="challenge">${esc(billing.note)}</p>` : unavailable ? `<p class="challenge">The store price isn't available right now. You can keep playing and try again later.</p>` : ""}
