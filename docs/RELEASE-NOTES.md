@@ -5,6 +5,14 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-03 - Homepage names both app stores
+
+Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).
+
+- The homepage hero says "15 apps on Google Play, 4 on the App Store", the stats row gains a "Live on the App Store" card, and the app section eyebrow names both stores.
+- Homepage app schema marks ABC, Brain Games and Spelling as iOS and Android.
+- The apps index intro mentions iPhone and iPad, and its app list marks Brain Games, ABC and Spelling as also on iPhone.
+
 ## 2026-12-03 - All four iOS apps linked across the site
 
 Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).
@@ -12,7 +20,7 @@ Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).
 - [2bd4119](https://github.com/Rarepuppers/website-snackpack-universe/commit/2bd4119) (#71): ABC, Snack Haul and Spelling went live on the App Store. Their app pages, the apps index and the homepage carry App Store badges, App Store QR codes and updated copy and schema; the homepage iOS section became four equal "Available now" cards.
 - [a0c8b67](https://github.com/Rarepuppers/website-snackpack-universe/commit/a0c8b67) (#72): `/go/` pages, the arcade prompt and the Snack Haul web demo send iPhone and iPad visitors to the App Store for those four apps.
 - [57990dc](https://github.com/Rarepuppers/website-snackpack-universe/commit/57990dc) (#79): Snack Haul's in-app purchase text names the App Store on iOS (reaches players with the next app builds).
-- This release: Smart App Banners on the Brain Games, ABC, Snack Haul and Spelling app pages, and the iOS plan of record.
+- [cf8cfe7](https://github.com/Rarepuppers/website-snackpack-universe/commit/cf8cfe7) (#80): Smart App Banners on the Brain Games, ABC, Snack Haul and Spelling app pages, and the iOS plan of record.
 
 ## 2026-11-29 - Christmas reads and iOS apps
 

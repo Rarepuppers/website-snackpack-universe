@@ -412,6 +412,8 @@ a {
   font-size: 0.98rem;
 }
 
+.app-directory-ios { color: var(--muted); font-size: 0.85em; }
+
 .home-ios-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
