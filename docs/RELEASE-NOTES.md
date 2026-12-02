@@ -5,6 +5,15 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-03 - All four iOS apps linked across the site
+
+Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).
+
+- [2bd4119](https://github.com/Rarepuppers/website-snackpack-universe/commit/2bd4119) (#71): ABC, Snack Haul and Spelling went live on the App Store. Their app pages, the apps index and the homepage carry App Store badges, App Store QR codes and updated copy and schema; the homepage iOS section became four equal "Available now" cards.
+- [a0c8b67](https://github.com/Rarepuppers/website-snackpack-universe/commit/a0c8b67) (#72): `/go/` pages, the arcade prompt and the Snack Haul web demo send iPhone and iPad visitors to the App Store for those four apps.
+- [57990dc](https://github.com/Rarepuppers/website-snackpack-universe/commit/57990dc) (#79): Snack Haul's in-app purchase text names the App Store on iOS (reaches players with the next app builds).
+- This release: Smart App Banners on the Brain Games, ABC, Snack Haul and Spelling app pages, and the iOS plan of record.
+
 ## 2026-11-29 - Christmas reads and iOS apps
 
 Shipped in [78aa591](https://github.com/Rarepuppers/website-snackpack-universe/commit/78aa591). The homepage switches from Thanksgiving to Christmas on the day after US Thanksgiving in the visitor’s time zone. The Thanksgiving shelf remains available year-round. The Christmas banner links to the existing collection and uses its published illustration.
