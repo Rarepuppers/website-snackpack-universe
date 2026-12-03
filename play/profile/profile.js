@@ -49,7 +49,10 @@
     });
   }
 
+  var googleLoading = false;
   function loadGoogle() {
+    if (googleLoading) return;
+    googleLoading = true;
     status("Loading Google sign-in…", "pf-signin-status");
     var script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -70,9 +73,10 @@
         context: "signin",
         itp_support: true
       });
+      $("pf-google-button").innerHTML = "";
       google.accounts.id.renderButton($("pf-google-button"), { theme: "outline", size: "large", text: "signin_with", shape: "pill" });
     };
-    script.onerror = function () { status("Google sign-in couldn't load. Check your connection and try again.", "pf-signin-status"); };
+    script.onerror = function () { googleLoading = false; status("Google sign-in couldn't load. Check your connection and try again.", "pf-signin-status"); };
     document.head.appendChild(script);
   }
 
