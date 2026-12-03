@@ -1,11 +1,22 @@
 // End-to-end flow through the real page and pedals. Run: node play/labs/snack-haul/dev/flow.mjs
-import { chromium } from "playwright";
+import path from "node:path";
+import { createRequire } from "node:module";
+const { chromium } = process.env.PLAYWRIGHT_HOME
+  ? createRequire(path.join(process.env.PLAYWRIGHT_HOME, "package.json"))("playwright")
+  : await import("playwright");
 const URL = process.env.SH_URL || "http://localhost:4179/play/labs/snack-haul/";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 812, height: 375 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error" && !/cloudflareinsights|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+// Start on Home after a previous attempt, so this covers the main menu flow.
+await page.addInitScript(() => {
+  if (!localStorage.getItem("sp_snackhaul_v1")) {
+    localStorage.setItem("sp_snackhaul_v1", JSON.stringify({ stats: { failed: 1 } }));
+  }
+});
+await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
 await page.goto(URL);
 await page.waitForFunction(() => window.__snackHaul);
 await page.waitForTimeout(600);
@@ -58,3 +69,4 @@ await page.reload(); await page.waitForFunction(() => window.__snackHaul); await
 log("after reload", await page.evaluate(() => { const s = window.__snackHaul.save(); return { truck: s.truck, stars: s.stars, coins: s.coins, deliveries: s.stats.deliveries }; }));
 await browser.close();
 console.log("errors:", errors.length ? errors : "none");
+process.exitCode = errors.length ? 1 : 0;

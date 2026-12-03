@@ -418,7 +418,18 @@ if (!WINTER) {
     art("ridge_" + id + "_near", 2048, 512, 250);
     art("postcard_" + id, 800, 500, 90);
   }
-  audio("sfx", "crate_knock", 60);
+  for (const sound of [
+    "crate_knock", "crate_knock_1", "crate_knock_2", "crate_knock_3", "milk_clink_soft", "egg_tick",
+    "jelly_wobble", "tin_rattle", "box_slide", "cheese_roll", "baguette_clatter", "soda_fizz", "soda_pop", "pizza_slide",
+    "suspension_creak_1", "suspension_creak_2", "suspension_creak_3", "spring_bounce", "strap_strain", "gear_clunk",
+    "reverse_beep", "tyre_chirp", "plank_rattle", "mud_squelch", "hay_crash", "seesaw_groan", "awning_boing", "gravel_spray",
+    "ducks", "chickens", "sheep", "gulls", "crickets", "church_bell", "tram_bell", "market_chatter",
+    "driver_whoop", "driver_gasp", "driver_uhoh", "star_1", "star_2", "star_3", "crumb", "near_miss", "stamp",
+    "gate_open", "tick", "open", "close", "denied", "equip", "spray_can", "page_turn",
+  ]) audio("sfx", sound, 60);
+  for (let i = 1; i <= 5; i++) audio("sfx", "coin_combo_" + i, 60);
+  for (const c of SH.CUSTOMERS) for (const mood of ["happy", "worried", "delighted"]) audio("sfx", c.id + "_" + mood, 60);
+  for (const loop of ["wind_speed", "engine_strain"]) audio("road", loop, 260);
 }
 
 // ── Totals ────────────────────────────────────────────────────────
