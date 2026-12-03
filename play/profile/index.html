@@ -116,6 +116,28 @@
   </div></section>
 
   <div id="pf-signed-in" hidden>
+    <section id="pf-welcome" class="pf-welcome-section" hidden><div class="shell"><div class="pf-welcome">
+      <span class="eyebrow">Welcome</span>
+      <h2 class="section-title">You're <span id="pf-welcome-name"></span></h2>
+      <p class="section-copy">This is your name at online Thirteen tables. Keep it, shuffle for another, or pick the words yourself below.</p>
+      <div class="stack-inline"><button class="btn btn-primary" type="button" id="pf-welcome-keep">Keep this name</button><button class="btn btn-secondary" type="button" id="pf-welcome-shuffle">Shuffle</button><a class="btn btn-secondary" href="#pf-name-form" id="pf-welcome-pick">Pick my own words</a></div>
+    </div></div></section>
+
+    <section><div class="shell">
+      <span class="eyebrow">At the table</span><h2 class="section-title">How other players see you</h2>
+      <div class="pf-seats" aria-label="A Thirteen table, with you in the first seat">
+        <div class="pf-seat pf-seat-you"><strong id="pf-seat-you"></strong><span>13 cards · playing…</span></div>
+        <div class="pf-seat"><strong>👤 Player 2</strong><span>11 cards</span></div>
+        <div class="pf-seat"><strong>💻 Computer 3</strong><span>9 cards · passed</span></div>
+      </div>
+      <p class="section-copy">Players who aren't signed in show as Player, and empty seats as Computer.</p>
+    </div></section>
+
+    <section id="pf-recent-section" hidden><div class="shell">
+      <span class="eyebrow">New for you</span><h2 class="section-title">Recently unlocked</h2>
+      <div class="pf-recent" id="pf-recent"></div>
+    </div></section>
+
     <section><div class="shell">
       <span class="eyebrow">Nickname</span><h2 class="section-title">Pick your nickname</h2>
       <p class="section-copy">Nicknames are made from our word lists, so everyone at a table sees a friendly name.</p>

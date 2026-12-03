@@ -7,6 +7,10 @@ export const ADJECTIVES = [
   "Cosmic", "Golden", "Silver", "Crimson", "Misty", "Merry", "Nimble", "Jolly", "Calm", "Bright",
   "Daring", "Gentle", "Keen", "Noble", "Rapid", "Royal", "Snappy", "Sparky", "Steady", "Witty",
   "Zesty", "Breezy", "Frosty", "Fuzzy", "Plucky", "Starry", "Thunder", "Velvet", "Wild", "Cheery",
+  "Amber", "Arctic", "Atomic", "Blazing", "Bouncy", "Bubbly", "Cozy", "Crafty", "Dreamy", "Eager",
+  "Epic", "Fancy", "Fearless", "Fizzy", "Gallant", "Giddy", "Glowing", "Grand", "Humble", "Icy",
+  "Jumpy", "Kind", "Lively", "Loyal", "Lunar", "Magic", "Mellow", "Mystic", "Neon", "Peppy",
+  "Polar", "Proud", "Quick", "Radiant", "Solar", "Speedy", "Stellar", "Turbo", "Zippy", "Sneaky",
 ];
 
 export const NOUNS = [
@@ -14,7 +18,13 @@ export const NOUNS = [
   "Rabbit", "Turtle", "Whale", "Wolf", "Badger", "Beaver", "Comet", "Dumpling", "Mango", "Noodle",
   "Pepper", "Pretzel", "Taco", "Waffle", "Biscuit", "Cookie", "Muffin", "Pickle", "Lotus", "Bamboo",
   "Lantern", "Ace", "Joker", "King", "Queen", "Spade", "Heart", "Diamond", "Club", "Rocket",
+  "Alpaca", "Bison", "Camel", "Cheetah", "Dolphin", "Gecko", "Hedgehog", "Jaguar", "Kitten", "Lemur",
+  "Llama", "Moose", "Narwhal", "Parrot", "Puffin", "Raccoon", "Robin", "Sloth", "Squirrel", "Toucan",
+  "Walrus", "Yak", "Zebra", "Bagel", "Cupcake", "Donut", "Nacho", "Pancake", "Popcorn", "Sushi",
+  "Toffee", "Meteor", "Planet", "Pebble", "Pixel", "Wizard", "Knight", "Rook", "Domino", "Puzzle",
 ];
+// Words are only ever added. Removing one would leave players holding a name
+// the server no longer accepts when they next change it.
 
 // Numbers with known hateful or crude readings are never offered.
 const BLOCKED_NUMBERS = new Set([14, 18, 69, 88]);

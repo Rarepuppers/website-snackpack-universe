@@ -113,6 +113,20 @@ updates. Sign-in stays hidden ("Profiles open soon") until `GOOGLE_CLIENT_ID` is
 Mark creates a Web OAuth client in Google Cloud (authorised JavaScript origins
 `https://www.snackpackuniverse.com` and `http://localhost:4191`), then the ID goes in
 `workers/arcade-rooms/wrangler.toml` and the Worker is redeployed.
+Sign-in went live the same day (Web client in the Snackpack Universe Google project,
+consent screen published, Mark signed in on www).
+
+**Built 2026-12-03 (second pass):**
+- Header chip on /play/ pages only (never /read/ or the rest of the site): "Sign in" when
+  signed out (hidden on devices that said under 13), avatar and nickname when signed in,
+  avatar only below 1100 px. It links to the profile.
+- Profile: a welcome box after the first sign-in (keep, shuffle or pick the words), a
+  "how other players see you" seat preview, a "Recently unlocked" row (starting items left
+  out), and progress on every locked avatar and badge ("6 of 10", "Day 3 of 7").
+- Nickname words grew from 40 to 80 of each kind, listed A-Z. Words are only ever added,
+  never removed, so no saved name stops being valid.
+- Names stay picked, not typed: children play here, and a typed name can carry a real
+  name, a school or a disguised rude word that no filter catches.
 
 ### 4b. Profile ideas, reviewed 2026-12-03
 
@@ -241,7 +255,7 @@ improves the page.
 - **Win share card:** a picture of the winning hand with nickname, avatar and badge,
   shared through the existing `share-result.js`.
 - **Weekly wins board** of nicknames (signed-in players only), reset every Monday.
-- **Profile everywhere in the arcade:** a small avatar chip on every game page, and
+- **Profile everywhere in the arcade:** the header chip is built (see 4a). Still to do:
   per-game best scores shown on the profile as games report them.
 - **More rule toggles for hosts:** Northern rules, 3♠ must lead every deal, and no 2
   as the last card. These change the shared rules file, so each needs its own tests

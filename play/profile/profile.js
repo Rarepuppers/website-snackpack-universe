@@ -4,6 +4,10 @@
   var A = window.SPAccount;
   var $ = function (id) { return document.getElementById(id); };
   var cat = null, data = null;
+  var WELCOME_KEY = "sp_arcade_welcome";
+  function welcomePending(on) {
+    try { if (on === undefined) return localStorage.getItem(WELCOME_KEY) === "1"; if (on) localStorage.setItem(WELCOME_KEY, "1"); else localStorage.removeItem(WELCOME_KEY); } catch (e) { return false; }
+  }
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   function status(text, id) { $(id || "pf-status").textContent = text || ""; }
@@ -66,7 +70,9 @@
           A.signInWithGoogle(response.credential).then(function (result) {
             status("", "pf-signin-status");
             data = result;
+            if (result.created) welcomePending(true);
             showSignedIn();
+            if (result.created) window.scrollTo({ top: $("pf-signed-in").offsetTop - 80, behavior: "smooth" });
           }).catch(function (error) { status(error.message, "pf-signin-status"); });
         },
         auto_select: false,
@@ -84,7 +90,52 @@
   function showSignedIn() {
     show("pf-signin", false); show("pf-soon", false); show("pf-blocked", false);
     show("pf-signed-in", true);
-    renderHeader(); renderName(); renderItems("avatar"); renderItems("badge"); renderProgress();
+    renderHeader(); renderWelcome(); renderSeat(); renderRecent(); renderName(); renderItems("avatar"); renderItems("badge"); renderProgress();
+  }
+
+  // First visit after making a profile: offer to keep or shuffle the starting name.
+  var welcomeName = null;
+  function renderWelcome() {
+    var on = welcomePending();
+    show("pf-welcome", on);
+    if (!on) return;
+    if (!welcomeName) welcomeName = { adj: data.profile.adj, noun: data.profile.noun, num: data.profile.num };
+    $("pf-welcome-name").textContent = nickname(welcomeName.adj, welcomeName.noun, welcomeName.num);
+  }
+
+  function identityText(p) {
+    var avatar = cat.avatars.find(function (a) { return a.id === p.avatar; });
+    var badge = cat.badges.find(function (b) { return b.id === p.badge; });
+    return (avatar ? avatar.icon + " " : "") + p.nickname + (badge ? " " + badge.icon : "");
+  }
+  function renderSeat() { $("pf-seat-you").textContent = identityText(data.profile); }
+
+  function findItem(key) {
+    var parts = key.split(":"), list = parts[0] === "avatar" ? cat.avatars : cat.badges;
+    var item = list.find(function (x) { return x.id === parts[1]; });
+    return item ? { kind: parts[0] === "avatar" ? "Avatar" : "Badge", item: item } : null;
+  }
+  function renderRecent() {
+    var box = $("pf-recent"), rows = (data.recent || []).map(function (r) { var f = findItem(r.item); return f && { f: f, at: r.at }; }).filter(Boolean);
+    show("pf-recent-section", rows.length > 0);
+    box.innerHTML = "";
+    rows.forEach(function (r) {
+      var span = document.createElement("span");
+      span.className = "pf-recent-item";
+      span.innerHTML = '<span class="pf-icon" aria-hidden="true"></span><span></span><small></small>';
+      span.children[0].textContent = r.f.item.icon;
+      span.children[1].textContent = r.f.item.name;
+      span.children[2].textContent = r.f.kind + " · " + new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      box.appendChild(span);
+    });
+  }
+
+  // How far along a locked item is, for example "6 of 10" or "Day 3 of 7".
+  function progressFor(item) {
+    var rule = item.unlock, have = (data.progress && data.progress[rule.key]) || 0;
+    if (rule.key === "supporter" || rule.key === "signedIn") return null;
+    var done = Math.min(have, rule.at);
+    return { pct: Math.round((done / rule.at) * 100), text: rule.key === "memberDays" ? "Day " + done + " of " + rule.at : done + " of " + rule.at };
   }
 
   function renderHeader() {
@@ -99,8 +150,8 @@
   function renderName() {
     var p = data.profile, adj = $("pf-adj"), noun = $("pf-noun"), num = $("pf-num");
     if (!adj.options.length) {
-      cat.adjectives.forEach(function (w) { option(adj, w, w); });
-      cat.nouns.forEach(function (w) { option(noun, w, w); });
+      cat.adjectives.slice().sort().forEach(function (w) { option(adj, w, w); });
+      cat.nouns.slice().sort().forEach(function (w) { option(noun, w, w); });
       option(num, "0", "None");
       cat.numbers.forEach(function (n) { option(num, String(n), String(n)); });
       [adj, noun, num].forEach(function (s) { s.addEventListener("change", preview); });
@@ -127,7 +178,19 @@
       b.querySelector(".pf-icon").textContent = item.icon;
       b.querySelector("strong").textContent = item.name;
       b.querySelector("small").textContent = open ? (item.id === chosen ? "Chosen" : "Unlocked") : "Locked · " + item.unlock.text;
-      b.setAttribute("aria-label", item.name + (open ? "" : ", locked: " + item.unlock.text));
+      var step = open ? null : progressFor(item);
+      if (step) {
+        var count = document.createElement("span");
+        count.className = "pf-count";
+        count.textContent = step.text;
+        var bar = document.createElement("span");
+        bar.className = "pf-bar";
+        bar.setAttribute("aria-hidden", "true");
+        bar.innerHTML = "<i></i>";
+        bar.firstChild.style.width = step.pct + "%";
+        b.appendChild(bar); b.appendChild(count);
+      }
+      b.setAttribute("aria-label", item.name + (open ? "" : ", locked: " + item.unlock.text + (step ? ", " + step.text : "")));
       if (open) b.addEventListener("click", function () { save(kind === "avatar" ? { avatar: item.id } : { badge: item.id }, item.name + " chosen."); });
       box.appendChild(b);
     });
@@ -180,6 +243,21 @@
     event.preventDefault();
     save({ adj: $("pf-adj").value, noun: $("pf-noun").value, num: Number($("pf-num").value) }, "Nickname saved.");
   });
+  function randomName() {
+    var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
+    return { adj: pick(cat.adjectives), noun: pick(cat.nouns), num: pick(cat.numbers) };
+  }
+  $("pf-welcome-shuffle").addEventListener("click", function () {
+    welcomeName = randomName();
+    renderWelcome();
+  });
+  $("pf-welcome-keep").addEventListener("click", function () {
+    var w = welcomeName, p = data.profile;
+    welcomePending(false); welcomeName = null;
+    if (w && (w.adj !== p.adj || w.noun !== p.noun || Number(w.num) !== Number(p.num))) save({ adj: w.adj, noun: w.noun, num: Number(w.num) }, "Nickname saved.");
+    else { show("pf-welcome", false); status("Nickname kept."); }
+  });
+  $("pf-welcome-pick").addEventListener("click", function () { welcomePending(false); welcomeName = null; show("pf-welcome", false); });
   $("pf-shuffle").addEventListener("click", function () {
     var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
     $("pf-adj").value = pick(cat.adjectives);
@@ -188,11 +266,12 @@
     preview();
   });
   $("pf-signout").addEventListener("click", function () {
+    welcomePending(false);
     A.signOut().then(function () { data = null; status("Signed out."); showSignedOut(); });
   });
   $("pf-delete").addEventListener("click", function () {
     if (!window.confirm("Delete your profile? Your nickname, avatar, badges and play counts are removed for good.")) return;
-    A.deleteProfile().then(function () { data = null; status("Your profile has been deleted."); showSignedOut(); })
+    A.deleteProfile().then(function () { welcomePending(false); data = null; status("Your profile has been deleted."); showSignedOut(); })
       .catch(function (error) { status(error.message); });
   });
 

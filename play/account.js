@@ -59,7 +59,8 @@
       return catalogPromise;
     },
     remember: function (data) {
-      if (data && data.profile) set(CACHE_KEY, JSON.stringify({ profile: data.profile, unlocked: data.unlocked }));
+      if (data && data.profile) set(CACHE_KEY, JSON.stringify({ profile: data.profile, unlocked: data.unlocked, at: Date.now() }));
+      renderChip();
       return data;
     },
     signInWithGoogle: function (credential) {
@@ -71,10 +72,10 @@
     me: function () { return request("/me").then(api.remember); },
     update: function (changes) { return request("/me", { method: "POST", body: changes }).then(api.remember); },
     signOut: function () {
-      return request("/auth/logout", { method: "POST" }).catch(function () {}).then(function () { set(SESSION_KEY, null); set(CACHE_KEY, null); });
+      return request("/auth/logout", { method: "POST" }).catch(function () {}).then(function () { set(SESSION_KEY, null); set(CACHE_KEY, null); renderChip(); });
     },
     deleteProfile: function () {
-      return request("/me/delete", { method: "POST" }).then(function () { set(SESSION_KEY, null); set(CACHE_KEY, null); });
+      return request("/me/delete", { method: "POST" }).then(function () { set(SESSION_KEY, null); set(CACHE_KEY, null); renderChip(); });
     },
     report: function (game, action) {
       if (!get(SESSION_KEY)) return Promise.resolve(null);
@@ -85,6 +86,55 @@
     }
   };
   window.SPAccount = api;
+
+  // ── header chip on arcade pages: "Sign in", or your avatar and nickname ──
+  // Only under /play/ (never /read/ or the rest of the site), and not shown to a
+  // device that said its player is under 13. Styles live in site.css.
+  var chip = null;
+  function renderChip() {
+    if (!chip) return;
+    var cached = api.cached(), p = cached && cached.profile;
+    chip.innerHTML = "";
+    if (api.signedIn() && p) {
+      chip.classList.add("is-signed-in");
+      var icon = document.createElement("span");
+      icon.className = "sp-account-chip-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = p.avatarIcon || "👤";
+      var name = document.createElement("span");
+      name.className = "sp-account-chip-name";
+      name.textContent = p.nickname + (p.badgeIcon ? " " + p.badgeIcon : "");
+      chip.appendChild(icon); chip.appendChild(name);
+      chip.setAttribute("aria-label", "Your arcade profile: " + p.nickname);
+      chip.hidden = false;
+    } else {
+      chip.classList.remove("is-signed-in");
+      chip.textContent = "Sign in";
+      chip.setAttribute("aria-label", "Sign in to your arcade profile");
+      // The profile page is the sign-in page; a link to itself would be noise.
+      chip.hidden = api.ageBlocked() || /^\/play\/profile\//.test(location.pathname);
+    }
+  }
+  function mountChip() {
+    var bar = document.querySelector(".topbar-inner");
+    if (!bar || bar.querySelector(".sp-account-chip")) return;
+    chip = document.createElement("a");
+    chip.className = "sp-account-chip";
+    chip.href = "/play/profile/";
+    bar.classList.add("has-account-chip");
+    bar.appendChild(chip);
+    renderChip();
+    // Refresh the cached name and avatar now and then (or when an older cache lacks the icon).
+    var cached = api.cached();
+    if (api.signedIn() && (!cached || !cached.profile || !cached.profile.avatarIcon || Date.now() - (cached.at || 0) > 30 * 60 * 1000) &&
+        !/^\/play\/profile\//.test(location.pathname)) {
+      api.me().catch(function () { renderChip(); });
+    }
+  }
+  if (/^\/play\//.test(location.pathname)) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountChip);
+    else mountChip();
+  }
 
   // A small note when something new unlocks, linking to the profile.
   function announce(items) {

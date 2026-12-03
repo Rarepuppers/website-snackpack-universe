@@ -44,8 +44,8 @@ async function handle(request, env, url) {
     const { credential } = await body(request);
     let payload;
     try { payload = await verifyGoogleToken(credential, env.GOOGLE_CLIENT_ID); } catch { return json({ error: "Google sign-in didn't work. Try again." }, 401); }
-    const { token, user } = await signIn(env.DB, payload.sub, env.SUB_SALT);
-    return json({ session: token, ...(await profile(env.DB, user)) });
+    const { token, user, created } = await signIn(env.DB, payload.sub, env.SUB_SALT);
+    return json({ session: token, created, ...(await profile(env.DB, user)) });
   }
   const token = bearer(request);
   if (method === "POST" && path === "/auth/logout") { await signOut(env.DB, token); return json({}); }

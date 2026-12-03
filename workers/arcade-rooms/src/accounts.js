@@ -94,6 +94,7 @@ export async function userForSession(db, token, now = Date.now()) {
 export async function signIn(db, sub, salt, now = Date.now()) {
   const subHash = await sha256((salt || "") + ":" + sub);
   let user = await db.prepare("SELECT * FROM users WHERE sub_hash = ?").bind(subHash).first();
+  const created = !user;
   if (!user) {
     const name = randomNickname();
     const id = randomHex(12);
@@ -105,7 +106,7 @@ export async function signIn(db, sub, salt, now = Date.now()) {
   await db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
     .bind(await sha256(token), user.id, now + SESSION_DAYS * DAY).run();
   await db.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?").bind(user.id, now).run();
-  return { token, user };
+  return { token, user, created };
 }
 
 export async function signOut(db, token) {
@@ -130,6 +131,11 @@ export async function markPlayed(db, user, now = Date.now()) {
   return { ...user, last_day: today, days_played: (user.days_played || 0) + 1 };
 }
 
+function findCatalogItem(key) {
+  const [kind, id] = key.split(":");
+  return (kind === "avatar" ? AVATARS : BADGES).find((x) => x.id === id);
+}
+
 export async function profile(db, user, now = Date.now()) {
   const stats = (await db.prepare("SELECT game, starts, wins FROM stats WHERE user_id = ? ORDER BY wins DESC, starts DESC").bind(user.id).all()).results;
   const progress = progressFrom(user, stats, now);
@@ -139,13 +145,18 @@ export async function profile(db, user, now = Date.now()) {
     await db.batch(fresh.map((item) => db.prepare("INSERT OR IGNORE INTO unlocks (user_id, item, at) VALUES (?, ?, ?)").bind(user.id, item, now)));
     fresh.forEach((item) => have.add(item));
   }
+  // Earned unlocks, newest first. The sign-in freebies are left out.
+  const recent = (await db.prepare("SELECT item, at FROM unlocks WHERE user_id = ? ORDER BY at DESC LIMIT 40").bind(user.id).all()).results
+    .filter((r) => { const item = findCatalogItem(r.item); return item && item.unlock.key !== "signedIn"; }).slice(0, 6);
+  const avatar = AVATARS.find((a) => a.id === user.avatar), badge = BADGES.find((b) => b.id === user.badge);
   return {
     profile: {
       adj: user.adj, noun: user.noun, num: user.num, avatar: user.avatar, badge: user.badge,
+      avatarIcon: avatar ? avatar.icon : "👤", badgeIcon: badge ? badge.icon : "",
       nickname: nicknameText(user.adj, user.noun, user.num),
       memberSince: user.created_at, daysPlayed: user.days_played || 0,
     },
-    progress, unlocked: [...have], newlyUnlocked: fresh, stats,
+    progress, unlocked: [...have], newlyUnlocked: fresh, recent, stats,
   };
 }
 

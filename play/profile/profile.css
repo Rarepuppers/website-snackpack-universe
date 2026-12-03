@@ -34,4 +34,20 @@
 .pf-table { width: 100%; min-width: 300px; border-collapse: collapse; }
 .pf-table th, .pf-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 .pf-table td:not(:first-child), .pf-table th:not(:first-child) { text-align: right; }
+.pf-welcome { padding: 18px 20px; border: 2px solid var(--accent); border-radius: 18px; background: rgba(31, 143, 119, 0.08); }
+.pf-welcome .section-title { margin-top: 4px; }
+.pf-seats { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.pf-seat { display: grid; gap: 2px; min-width: 150px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.66); }
+.pf-seat span { color: var(--muted); font-size: 0.85rem; }
+.pf-seat-you { border: 2px solid var(--accent); }
+.pf-recent { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.pf-recent-item { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, 0.66); font-weight: 700; }
+.pf-recent-item .pf-icon { font-size: 22px; }
+.pf-recent-item small { color: var(--muted); font-weight: 600; }
+.pf-bar { display: block; width: 84%; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.pf-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.pf-item .pf-count { font-weight: 700; color: var(--ink); font-size: 0.78rem; }
+[data-theme="dark"] .pf-seat, [data-theme="dark"] .pf-recent-item,
 [data-theme="dark"] .pf-item, [data-theme="dark"] .pf-stat, [data-theme="dark"] .pf-avatar { background: rgba(255, 255, 255, 0.06); }
+/* <button class="btn"> otherwise takes the browser's 13px Arial; match the link buttons. */
+main button.btn { font-family: inherit; font-size: inherit; }
