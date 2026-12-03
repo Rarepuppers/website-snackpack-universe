@@ -13,7 +13,7 @@ import path from "node:path";
 // These specs check the claims against the page that makes them.
 
 const PLAY = path.resolve("play");
-const RESERVED = new Set(["daily", "stats", "last-bastion", "shared-assets", "social", "sprites", "tiles", "docs"]);
+const RESERVED = new Set(["daily", "stats", "profile", "last-bastion", "shared-assets", "social", "sprites", "tiles", "docs"]);
 
 const games = fs.readdirSync(PLAY, { withFileTypes: true })
   .filter((e) => e.isDirectory() && !RESERVED.has(e.name) && fs.existsSync(path.join(PLAY, e.name, "index.html")))

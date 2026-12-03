@@ -45,6 +45,7 @@ function countArcadeGames() {
     "social",
     "tiles",
     "assets",
+    "profile",        // optional profile page, not a game
     "daily"           // the hub, not a game
   ]);
   return fs

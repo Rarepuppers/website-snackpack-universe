@@ -1,13 +1,31 @@
-# Friend rooms for the SnackPack arcade. Deploy with `npx wrangler@4 deploy` from
-# this folder, then follow the go-live steps in README.md.
+# Thirteen tables and optional arcade profiles for the SnackPack arcade.
+# Deploy with `npx wrangler@4 deploy` from this folder; see README.md.
 name = "snackpack-arcade-rooms"
 main = "src/worker.js"
 compatibility_date = "2025-06-01"
+
+[vars]
+# Public OAuth client ID from Google Cloud (Web application). Empty = sign-in hidden.
+GOOGLE_CLIENT_ID = ""
 
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "Room"
 
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "snackpack-arcade-profiles"
+database_id = "5b3d7c0a-18c0-49a5-b9a5-eddb5b5a48f1"
+migrations_dir = "migrations"

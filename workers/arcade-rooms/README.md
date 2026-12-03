@@ -1,28 +1,39 @@
-# Thirteen friend rooms
+# Thirteen tables and arcade profiles
 
-A Cloudflare Worker with one Durable Object per table. The rules run here, so each
-browser receives only its own hand. Rooms store a random seat token and the game, with
-no names, accounts or chat, and delete themselves after two idle hours. Empty seats are
-played by the computer. A disconnected player has 30 seconds to return, and an idle
-player is moved on after 60 seconds.
+A Cloudflare Worker (free plan) with:
+
+- **Room**: one Durable Object per Thirteen table. The rules run here, so each browser
+  receives only its own hand. Friend tables have a host who starts each deal; open
+  tables (Play online) deal by themselves, and someone who arrives mid-deal takes a
+  computer seat at the next deal. Empty seats are played by the computer. A
+  disconnected player has 30 seconds to return; idle players are moved on after the
+  turn limit (25 s at open tables, 30/60/90 s chosen by a friend-table host). Chat is
+  the preset list in `src/catalog.js` only. Tables delete themselves after two idle
+  hours.
+- **Lobby**: one Durable Object (`locationHint: "enam"`) that hands Play online
+  players an open table with a free seat, or makes one.
+- **DB**: D1 `snackpack-arcade-profiles` for optional profiles (`src/accounts.js`):
+  a salted hash of the Google account ID, a nickname picked from word lists, avatar,
+  badge, unlocks, days played and per-game counts. No email, name or photo.
 
 ## Test
 
-    node --test workers/arcade-rooms/test/rooms.test.mjs
+    node --test workers/arcade-rooms/test/
 
-For a local run, use `npx wrangler@4 dev --local --port 8791 --persist-to <short path>`.
-A long path makes the local database fail on Windows with "internal error". Then open
-`http://localhost:4191/play/thirteen/?roomsUrl=http://localhost:8791`.
+For a local run, apply the migration and start the Worker with a short persist path:
 
-## Go live
+    npx wrangler@4 d1 migrations apply snackpack-arcade-profiles --local --persist-to <short path>
+    npx wrangler@4 dev --local --port 8791 --persist-to <short path>
 
-1. From this folder, run `npx wrangler@4 deploy` and note the workers.dev URL.
-2. Set `ROOMS_URL` in `play/thirteen/rooms.js` to that URL and bump `CACHE` in `sw.js`.
-3. Add this section to `privacy/arcade/index.html`, and the bullet "You can invite
-   friends to a table with a link" to its summary:
-   "Friend tables: when you open a table link, your browser connects to a server run
-   on Cloudflare. It holds the cards, whose turn it is and a random seat code stored in
-   your browser. There are no names and no chat. Tables are deleted after two idle hours."
-4. Set `"playMode"` to `["SinglePlayer", "MultiPlayer"]` in the Thirteen page's schema,
-   and add a "Can I play with friends?" FAQ entry.
-5. Publish, then play a full game between two devices on the live site.
+Then open `http://localhost:4191/play/thirteen/?roomsUrl=http://localhost:8791`
+(the site served on port 4191; the roomsUrl is remembered for the tab, so
+`/play/profile/` uses the local Worker too).
+
+## Deploy
+
+    npx wrangler@4 d1 migrations apply snackpack-arcade-profiles --remote
+    npx wrangler@4 deploy
+
+`SUB_SALT` is a Worker secret (`wrangler secret put SUB_SALT`); never change it, or
+every profile becomes unreachable. Sign-in stays hidden until `GOOGLE_CLIENT_ID` in
+`wrangler.toml` holds the Web OAuth client ID from Google Cloud.

@@ -1,9 +1,16 @@
-// Friend rooms for the SnackPack arcade: one Durable Object per table.
+// Thirteen tables and optional arcade profiles for the SnackPack arcade.
+//   Room:  one Durable Object per table (friend tables and open tables).
+//   Lobby: one Durable Object that sends Play online players to an open table.
+//   DB:    D1 database of optional profiles (src/accounts.js).
 import { DurableObject } from "cloudflare:workers";
-import { createRoom, expired, join, leave, passTurn, playCards, sortHand, start, tick, viewFor } from "./room-logic.js";
+import { createRoom, expired, identify, join, leave, openStatus, passTurn, playCards, say, sortHand, start, tick, viewFor } from "./room-logic.js";
+import { catalog } from "./catalog.js";
+import { deleteUser, markPlayed, profile, publicIdentity, recordEvent, recordOnlineWin, signIn, signOut, updateProfile, userForSession, verifyGoogleToken } from "./accounts.js";
 
-const ORIGINS = new Set(["https://www.snackpackuniverse.com", "https://snackpackuniverse.com", "http://localhost:4191"]);
+const ORIGINS = new Set(["https://www.snackpackuniverse.com", "https://snackpackuniverse.com", "http://localhost:4191", "http://127.0.0.1:4173"]);
 const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
+const PLACE = { locationHint: "enam" }; // most Thirteen players are in the US
+const OPEN_TABLE_HOLD_MS = 20_000;
 
 function makeCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
@@ -11,28 +18,115 @@ function makeCode() {
 }
 
 function cors(origin, response) {
-  if (ORIGINS.has(origin)) response.headers.set("Access-Control-Allow-Origin", origin);
+  if (ORIGINS.has(origin)) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Vary", "Origin");
+  }
   return response;
+}
+
+const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+const bearer = (request) => (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+async function body(request) { try { return await request.json(); } catch { return {}; } }
+
+async function handle(request, env, url) {
+  const path = url.pathname, method = request.method;
+
+  if (method === "POST" && path === "/rooms") return json({ code: makeCode() });
+  if (method === "POST" && path === "/lobby") {
+    return json(await env.LOBBY.get(env.LOBBY.idFromName("main"), PLACE).find());
+  }
+  if (method === "GET" && path === "/catalog") return json({ ...catalog(), googleClientId: env.GOOGLE_CLIENT_ID || "" });
+
+  // ── profiles ──
+  if (!env.DB) return json({ error: "Profiles are not available." }, 503);
+  if (method === "POST" && path === "/auth/google") {
+    const { credential } = await body(request);
+    let payload;
+    try { payload = await verifyGoogleToken(credential, env.GOOGLE_CLIENT_ID); } catch { return json({ error: "Google sign-in didn't work. Try again." }, 401); }
+    const { token, user } = await signIn(env.DB, payload.sub, env.SUB_SALT);
+    return json({ session: token, ...(await profile(env.DB, user)) });
+  }
+  const token = bearer(request);
+  if (method === "POST" && path === "/auth/logout") { await signOut(env.DB, token); return json({}); }
+  const user = await userForSession(env.DB, token);
+  if (!user) return json({ error: "Signed out." }, 401);
+  if (method === "GET" && path === "/me") return json(await profile(env.DB, user));
+  if (method === "POST" && path === "/me") {
+    const result = await updateProfile(env.DB, user, await body(request));
+    if (result.error) return json({ error: result.error }, 400);
+    return json(await profile(env.DB, result.user));
+  }
+  if (method === "POST" && path === "/me/event") {
+    const { game, action } = await body(request);
+    const result = await recordEvent(env.DB, user, game, action);
+    if (result.error) return json(result, 400);
+    const fresh = await userForSession(env.DB, token);
+    return json({ newlyUnlocked: (await profile(env.DB, fresh)).newlyUnlocked });
+  }
+  if (method === "POST" && path === "/me/delete") { await deleteUser(env.DB, user.id); return json({ deleted: true }); }
+  return json({ error: "Not found" }, 404);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    if (request.method === "OPTIONS") return cors(origin, new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "POST" } }));
-    if (!ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
-    if (request.method === "POST" && url.pathname === "/rooms") {
-      return cors(origin, Response.json({ code: makeCode() }));
+    if (request.method === "OPTIONS") {
+      return cors(origin, new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } }));
     }
+    if (!ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
     const match = /^\/rooms\/([A-Z]{6})$/.exec(url.pathname);
     if (match && request.headers.get("Upgrade") === "websocket") {
-      return env.ROOM.get(env.ROOM.idFromName(match[1])).fetch(request);
+      return env.ROOM.get(env.ROOM.idFromName(match[1]), PLACE).fetch(request);
     }
-    return new Response("Not found", { status: 404 });
+    try {
+      return cors(origin, await handle(request, env, url));
+    } catch (error) {
+      console.error(error);
+      return cors(origin, json({ error: "Something went wrong. Try again." }, 500));
+    }
   },
 };
 
+export class Lobby extends DurableObject {
+  // Returns an open table with a free seat, or makes a new one. A table handed out
+  // in the last 20 s counts as taken even before its player connects, so two people
+  // arriving together sit at the same table.
+  async find() {
+    const now = Date.now();
+    const tables = (await this.ctx.storage.get("tables")) || [];
+    const kept = [];
+    let chosen = null;
+    for (const table of tables) {
+      const status = await this.env.ROOM.get(this.env.ROOM.idFromName(table.code), PLACE).status();
+      const held = now - table.handedOut < OPEN_TABLE_HOLD_MS;
+      if (!status.alive && !held) continue;
+      kept.push(table);
+      if (!chosen && (status.usable || (held && status.people < 4))) chosen = table;
+    }
+    if (!chosen) {
+      chosen = { code: makeCode(), handedOut: now };
+      await this.env.ROOM.get(this.env.ROOM.idFromName(chosen.code), PLACE).openTable();
+      kept.unshift(chosen);
+    }
+    chosen.handedOut = now;
+    await this.ctx.storage.put("tables", kept.slice(0, 12));
+    return { code: chosen.code };
+  }
+}
+
 export class Room extends DurableObject {
+  async openTable() {
+    if (!(await this.ctx.storage.get("room"))) await this.ctx.storage.put("room", createRoom(Date.now(), true));
+  }
+
+  async status() {
+    const room = await this.ctx.storage.get("room");
+    const now = Date.now();
+    return { alive: !!room && !expired(room, now), ...openStatus(room, now) };
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const code = url.pathname.split("/").pop();
@@ -60,13 +154,27 @@ export class Room extends DurableObject {
     try { message = JSON.parse(raw); } catch { return; }
     const now = Date.now();
     let result = {};
-    if (message.t === "start") result = start(room, token, message.mode, now, message.scoring, message.revision);
+    if (message.t === "start") result = start(room, token, message.mode, now, message.scoring, message.revision, message.turnLimit);
     else if (message.t === "play") result = playCards(room, token, message.ids, now, message.revision);
     else if (message.t === "pass") result = passTurn(room, token, now, message.revision);
     else if (message.t === "sort") sortHand(room, token);
+    else if (message.t === "say") result = say(room, token, message.id, now);
+    else if (message.t === "hello") result = await this.hello(room, token, message.session);
     else return;
+    if (result.ignored) return;
     if (result.error) { socket.send(JSON.stringify({ t: "error", message: result.error })); return; }
     await this.save(room);
+  }
+
+  // A signed-in player sends their session once connected; guests send nothing.
+  async hello(room, token, session) {
+    if (!session || !this.env.DB) return { ignored: true };
+    let user = null;
+    try { user = await userForSession(this.env.DB, session); } catch (error) { console.error(error); }
+    if (!user) return { ignored: true };
+    identify(room, token, publicIdentity(user), user.id);
+    try { await markPlayed(this.env.DB, user); } catch (error) { console.error(error); }
+    return {};
   }
 
   async webSocketClose(socket) { await this.dropped(socket); }
@@ -96,12 +204,20 @@ export class Room extends DurableObject {
   }
 
   async save(room) {
+    if (room.settle) {
+      const { userId } = room.settle;
+      room.settle = null;
+      if (this.env.DB) {
+        try { await recordOnlineWin(this.env.DB, userId); } catch (error) { console.error(error); }
+      }
+    }
     await this.ctx.storage.put("room", room);
     const wake = room.deadline ?? room.touched + 2 * 60 * 60 * 1000 + 1000;
     await this.ctx.storage.setAlarm(wake);
+    const now = Date.now();
     for (const socket of this.ctx.getWebSockets()) {
       const { token, code } = socket.deserializeAttachment();
-      try { socket.send(JSON.stringify(viewFor(room, token, code))); } catch { /* the close handler tidies up */ }
+      try { socket.send(JSON.stringify(viewFor(room, token, code, now))); } catch { /* the close handler tidies up */ }
     }
   }
 }

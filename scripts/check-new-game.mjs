@@ -4,7 +4,7 @@ import path from "node:path";
 const root = path.resolve(".");
 const play = path.join(root, "play");
 const baseline = new Set(JSON.parse(fs.readFileSync(path.join(root, "data", "arcade-baseline.json"), "utf8")));
-const reserved = new Set(["daily", "stats", "last-bastion", "shared-assets", "social", "sprites", "tiles"]);
+const reserved = new Set(["daily", "stats", "profile", "last-bastion", "shared-assets", "social", "sprites", "tiles"]);
 const candidates = fs.readdirSync(play, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && !reserved.has(entry.name) && fs.existsSync(path.join(play, entry.name, "index.html")))
   .map((entry) => entry.name)
