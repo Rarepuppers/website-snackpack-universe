@@ -1453,6 +1453,107 @@ const MATE_IN_THREE_PRO = [
         "fact": "The knight reaches squares the queen cannot, so bring it close before the final check."
     }
 ];
+// Original two-move finishes verified with the mate-in-two solver.
+const TACTICS_CHECKS = [
+    {
+        "id": "tactic-1",
+        "fen": "8/K7/2r5/8/8/3r4/8/3k4 b - - 0 1",
+        "toMove": "b",
+        "theme": "Two rooks",
+        "mateIn": 2,
+        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+    },
+    {
+        "id": "tactic-2",
+        "fen": "2Q5/1B2p2K/8/3p4/8/8/8/k7 w - - 0 1",
+        "toMove": "w",
+        "theme": "Queen and bishop",
+        "mateIn": 2,
+        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+    },
+    {
+        "id": "tactic-3",
+        "fen": "4k3/8/8/7K/4r3/8/4r3/8 b - - 0 1",
+        "toMove": "b",
+        "theme": "Two rooks",
+        "mateIn": 2,
+        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+    },
+    {
+        "id": "tactic-4",
+        "fen": "3K2k1/5ppp/6QR/3p4/8/8/5PPP/8 w - - 0 1",
+        "toMove": "w",
+        "theme": "Back rank",
+        "mateIn": 2,
+        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+    },
+    {
+        "id": "tactic-5",
+        "fen": "8/8/8/8/4R3/8/k7/2K5 w - - 0 1",
+        "toMove": "w",
+        "theme": "King and rook",
+        "mateIn": 2,
+        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+    },
+    {
+        "id": "tactic-6",
+        "fen": "8/8/8/3k4/8/K7/5r2/8 b - - 0 1",
+        "toMove": "b",
+        "theme": "King and rook",
+        "mateIn": 2,
+        "fact": "A lone rook needs its king: put the kings opposite each other, then check along the edge."
+    }
+];
+const TACTICS_QUIET = [
+    {
+        "id": "tactic-p1",
+        "fen": "6k1/4Kppp/2p5/6R1/7Q/8/5PPP/8 w - - 0 1",
+        "toMove": "w",
+        "theme": "Back rank",
+        "mateIn": 2,
+        "fact": "A king hemmed in by its own pawns is in danger on the back rank: deflect or overload the piece guarding it."
+    },
+    {
+        "id": "tactic-p2",
+        "fen": "2R1K1k1/8/8/4R3/8/8/8/8 w - - 0 1",
+        "toMove": "w",
+        "theme": "Two rooks",
+        "mateIn": 2,
+        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+    },
+    {
+        "id": "tactic-p3",
+        "fen": "8/8/8/2R5/5K2/5R2/k7/8 w - - 0 1",
+        "toMove": "w",
+        "theme": "Two rooks",
+        "mateIn": 2,
+        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+    },
+    {
+        "id": "tactic-p4",
+        "fen": "8/6K1/4k3/8/8/8/1R6/3R4 w - - 0 1",
+        "toMove": "w",
+        "theme": "Two rooks",
+        "mateIn": 2,
+        "fact": "Two rooks work like a ladder: one guards a rank or file while the other gives check on the next one."
+    },
+    {
+        "id": "tactic-p5",
+        "fen": "8/7K/8/5n2/1q6/3P4/2Pk4/8 b - - 0 1",
+        "toMove": "b",
+        "theme": "Queen and knight",
+        "mateIn": 2,
+        "fact": "The knight covers squares the queen cannot reach, so look for a queen check landing next to the king with knight support."
+    },
+    {
+        "id": "tactic-p6",
+        "fen": "k6K/q7/8/8/3P4/bP6/8/8 b - - 0 1",
+        "toMove": "b",
+        "theme": "Queen and bishop",
+        "mateIn": 2,
+        "fact": "A bishop behind the queen on the same diagonal turns a simple check into a protected one the king cannot capture."
+    }
+];
 const PUZZLE_SETS = [
     {
         key: 'starter',
@@ -1697,6 +1798,16 @@ PUZZLE_SETS.push({
     sub: '24 longer hunts that start with one exact move · Pro',
     pro: true,
     puzzles: MATE_IN_THREE_PRO,
+}, {
+    key: 'tactics-forcing',
+    title: 'Forcing Moves',
+    sub: 'Six positions to practise finding a two-move mate',
+    puzzles: TACTICS_CHECKS,
+}, {
+    key: 'tactics-quiet',
+    title: 'Quiet Threats',
+    sub: 'Six two-move mates that start without a check',
+    puzzles: TACTICS_QUIET,
 });
 function getPuzzleSet(key) {
     return PUZZLE_SETS.find((s) => s.key === key);
