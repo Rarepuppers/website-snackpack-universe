@@ -88,6 +88,28 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   expect(await events(page)).toEqual(["/arcade/thirteen/guide-to-play"]);
 });
 
+test("Thirteen counts the store badge and reminder separately", async ({ page }) => {
+  await debugPage(page);
+  await page.goto("/play/thirteen/");
+  await page.waitForFunction(() => window.__spGameEvents === true);
+  const badge = page.locator('a[href="/go/arcade/thirteen/braingames2/"]');
+  const reminder = page.locator('a[href="/go/arcade/thirteen-reminder/braingames2/"]');
+  await expect(badge).toBeVisible();
+  await expect(reminder).toBeHidden();
+  await page.evaluate(() => {
+    document.getElementById("t-app-reminder").hidden = false;
+    window.addEventListener("click", (event) => event.preventDefault());
+    window.addEventListener("auxclick", (event) => event.preventDefault());
+  });
+  await badge.click({ button: "middle" });
+  await badge.click();
+  await reminder.press("Enter");
+  expect(await events(page)).toEqual([
+    "/arcade/thirteen/store-badge-click",
+    "/arcade/thirteen/store-reminder-click",
+  ]);
+});
+
 test("off the production host, nothing is sent", async ({ page }) => {
   const hits = [];
   page.on("request", (r) => { if (r.url().includes("goatcounter")) hits.push(r.url()); });
@@ -151,6 +173,25 @@ test("the book shelf sends nothing", async ({ page }) => {
   expect(await events(page)).toEqual([]);
 });
 
+test("the bookshelf and printable guide send readers to distinct ABC campaigns", async ({ page }) => {
+  await page.route("https://static.cloudflareinsights.com/**", (route) => route.abort());
+  await page.route("https://play.google.com/**", (route) => route.fulfill({ body: "Google Play" }));
+  for (const [path, campaign] of [
+    ["/read/", "read-shelf"],
+    ["/guides/free-printable-decodable-readers/", "free-printable-decodable-readers"],
+  ]) {
+    await page.goto(path);
+    const listing = page.waitForURL("https://play.google.com/store/apps/details?**");
+    await page.getByRole("link", { name: "Try SnackPack ABC", exact: true }).click();
+    await listing;
+    const url = new URL(page.url());
+    expect(url.searchParams.get("id")).toBe("com.snackpackuniverse.abcalphabet");
+    const referrer = new URLSearchParams(url.searchParams.get("referrer"));
+    expect(referrer.get("utm_source")).toBe("website");
+    expect(referrer.get("utm_campaign")).toBe(campaign);
+  }
+});
+
 test("the hub leads with the played games and offers a friend row", async ({ page }) => {
   await debugPage(page);
   await page.goto("/play/");
@@ -171,10 +212,15 @@ test("the hub leads with the played games and offers a friend row", async ({ pag
   expect(shown).not.toContain("/play/chess/");
 });
 
-test("the homepage links straight to a story and a game", async ({ page }) => {
+test("the homepage leads with free games and books on fresh and returning visits", async ({ page }) => {
+  const games = page.locator(".hero-actions").getByRole("link", { name: "Play free games" });
+  const books = page.locator(".hero-actions").getByRole("link", { name: "Read free books" });
   await page.goto("/");
-  await expect(page.locator('.hero-quick a[href="/read/"]')).toBeVisible();
-  await expect(page.locator('.hero-quick a[href="/play/"]')).toBeVisible();
+  await expect(games).toHaveAttribute("href", "/play/");
+  await expect(books).toHaveAttribute("href", "/read/");
+  await page.reload();
+  await expect(games).toBeVisible();
+  await expect(books).toBeVisible();
   await expect(page.locator('.hero-quick a[href="/play/typing/"]')).toBeVisible();
   await expect(page.locator('.hero-quick a[href="/play/math-facts/"]')).toBeVisible();
 });

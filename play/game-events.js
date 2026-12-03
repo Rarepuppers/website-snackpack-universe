@@ -8,6 +8,8 @@
  *   start             first real input in the game area (a page view is not a game)
  *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku)
  *   app-reminder-shown  the one-time Thirteen Android reminder was displayed
+ *   store-badge-click   the Thirteen Google Play badge was opened
+ *   store-reminder-click  the Thirteen reminder's Google Play link was opened
  *   win               SnackPack.celebrate was called (losses are not counted)
  *   daily             today's daily puzzle completed (daily-state.js)
  *   class-start      play began after opening a teacher link
@@ -133,6 +135,22 @@
     };
   }
   if (game === "thirteen") {
+    var storeLinks = new Map([
+      ["/go/arcade/thirteen/braingames2/", "store-badge-click"],
+      ["/go/arcade/thirteen-reminder/braingames2/", "store-reminder-click"],
+    ]);
+    var storeClicks = new Set();
+    function countStoreClick(event) {
+      if (event.type === "auxclick" && event.button !== 1) return;
+      var link = event.target?.closest?.("main a[href]");
+      if (!link || link.origin !== location.origin) return;
+      var action = storeLinks.get(link.pathname);
+      if (!action || storeClicks.has(action)) return;
+      storeClicks.add(action);
+      send("thirteen/" + action, "Thirteen " + action, true);
+    }
+    document.addEventListener("click", countStoreClick);
+    document.addEventListener("auxclick", countStoreClick);
     var reminderSent = false;
     window.SnackPack.countAppReminderShown = function () {
       if (reminderSent) return;
