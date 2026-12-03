@@ -206,8 +206,8 @@
       "pack": "card-decks",
       "sourcePath": "card-decks/deck-registry.json",
       "targetPath": "card-decks/deck-registry.json",
-      "sourceHash": "3b674e0f07d23ffa9e2eab9f631546a82f27e4f554ea66166b078846b0663b4a",
-      "outputHash": "3b674e0f07d23ffa9e2eab9f631546a82f27e4f554ea66166b078846b0663b4a",
+      "sourceHash": "42feb2b143ecd65ea4cf15f155f809c1c202a834a818b7c71a1e1ee336edc44f",
+      "outputHash": "42feb2b143ecd65ea4cf15f155f809c1c202a834a818b7c71a1e1ee336edc44f",
       "dimensions": null,
       "psnrDb": null,
       "candidatePsnrDb": null,
@@ -217,8 +217,8 @@
       "pack": "card-decks",
       "sourcePath": "card-decks/manifest.json",
       "targetPath": "card-decks/manifest.json",
-      "sourceHash": "e655ffe8df13fa6009845cd0c5e43d8a9967dbf059f75fcd1caf710d395bd543",
-      "outputHash": "e655ffe8df13fa6009845cd0c5e43d8a9967dbf059f75fcd1caf710d395bd543",
+      "sourceHash": "1b4409c1b0cc1db53e8eed2f1415a5acf321b8c49c44ca6736a1a4d1e529178f",
+      "outputHash": "1b4409c1b0cc1db53e8eed2f1415a5acf321b8c49c44ca6736a1a4d1e529178f",
       "dimensions": null,
       "psnrDb": null,
       "candidatePsnrDb": null,
@@ -4392,6 +4392,50 @@
       "psnrDb": 38.431,
       "candidatePsnrDb": null,
       "deliveryMode": "webp"
+    },
+    {
+      "pack": "card-decks",
+      "sourcePath": "card-decks/backs/christmas-star.png",
+      "targetPath": "card-decks/backs/christmas-star.png",
+      "sourceHash": "454e7d673dbbd19c45b3ccc60598e3d19c36617c56606245438e2397109d41c9",
+      "outputHash": "454e7d673dbbd19c45b3ccc60598e3d19c36617c56606245438e2397109d41c9",
+      "dimensions": "512x716",
+      "psnrDb": 120.0,
+      "candidatePsnrDb": null,
+      "deliveryMode": "copy"
+    },
+    {
+      "pack": "card-decks",
+      "sourcePath": "card-decks/backs/christmas-star.png",
+      "targetPath": "card-decks/backs/christmas-star.webp",
+      "sourceHash": "454e7d673dbbd19c45b3ccc60598e3d19c36617c56606245438e2397109d41c9",
+      "outputHash": "9a99c96338b72582dc0b82867718f6e547f2bd51f2f17de2e7241a94c3a76e1c",
+      "dimensions": "275x384",
+      "psnrDb": 120.0,
+      "candidatePsnrDb": null,
+      "deliveryMode": "webp-lossless"
+    },
+    {
+      "pack": "pro-hand-painted/card-decks",
+      "sourcePath": "pro-hand-painted/card-decks/backs/christmas-bauble.png",
+      "targetPath": "pro-hand-painted/card-decks/backs/christmas-bauble.png",
+      "sourceHash": "bbe487475d2994fdce76151944e8a69c224f90e07eff006496f2ba5f98d1fdd2",
+      "outputHash": "bbe487475d2994fdce76151944e8a69c224f90e07eff006496f2ba5f98d1fdd2",
+      "dimensions": "512x716",
+      "psnrDb": 120.0,
+      "candidatePsnrDb": null,
+      "deliveryMode": "copy"
+    },
+    {
+      "pack": "pro-hand-painted/card-decks",
+      "sourcePath": "pro-hand-painted/card-decks/backs/christmas-bauble.png",
+      "targetPath": "pro-hand-painted/card-decks/backs/christmas-bauble.webp",
+      "sourceHash": "bbe487475d2994fdce76151944e8a69c224f90e07eff006496f2ba5f98d1fdd2",
+      "outputHash": "ab06e7cbcf7af4d11cef856978e94a712c5161d6029c67487bd5f3ca49a6f970",
+      "dimensions": "275x384",
+      "psnrDb": 120.0,
+      "candidatePsnrDb": null,
+      "deliveryMode": "webp-lossless"
     }
   ]
 }
