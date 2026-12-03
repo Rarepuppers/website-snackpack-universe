@@ -472,6 +472,22 @@ function wheelModel(r, chunky) {
 
 // ════ Cargo ═══════════════════════════════════════════════════════
 const texCache = {};
+// Contact shadows (graphics wave 1): one soft dark disc, shared by every blob.
+function contactTexture() {
+  if (texCache.contact) return texCache.contact;
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.6, "rgba(0,0,0,0.8)"); g.addColorStop(0.85, "rgba(0,0,0,0.3)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return (texCache.contact = new THREE.CanvasTexture(c));
+}
+function contactBlob(scene) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTexture(), color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  // Laid flat on the road, then tilted to the slope: z is applied last.
+  mesh.rotation.order = "ZXY"; mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 1;
+  scene.add(mesh);
+  return mesh;
+}
 function crateTexture() {
   return (texCache.crate ||= canvasTex(256, 256, (x, w, h) => {
     x.fillStyle = "#eab765"; x.fillRect(0, 0, w, h);
@@ -1137,6 +1153,8 @@ export class World3D {
     this.truckModel = model;
     this.buildGhost(q);
     this.cargo = game.cargo.map((c) => { const g = buildCargo(c.type, q, c.id); scene.add(g); return { info: c, group: g, age: 0, wob: 0 }; });
+    // Soft contact shadow under the truck on every tier; on Low it is the only shadow.
+    this.truckBlob = contactBlob(scene);
 
     // Coins
     const coin = new Kit();
@@ -1614,6 +1632,20 @@ export class World3D {
     if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2;
     return { x: b.px + (p.x - b.px) * t, y: b.py + (p.y - b.py) * t, a: b.pa + da * t };
   }
+  // Sets a contact blob on the road under x. lift = height of the object's base above
+  // the road; the blob fades and spreads as it rises, gone by 3 m.
+  placeBlob(mesh, game, x, lift, length, depth, strength, z = 0) {
+    const t = game.terrain, h = SH.heightAt(t, x), slope = Math.atan2(SH.heightAt(t, x + 0.6) - SH.heightAt(t, x - 0.6), 1.2);
+    const k = Math.max(0, 1 - Math.max(0, lift) / 3);
+    mesh.visible = k > 0.02;
+    if (!mesh.visible) return;
+    const spread = 1 + (1 - k) * 0.5;
+    mesh.position.set(x, h + 0.03, z);
+    mesh.rotation.z = slope;
+    mesh.scale.set(length * spread, depth * spread, 1);
+    mesh.material.opacity = strength * k * k;
+  }
+
   syncActors(game, dt) {
     const gm = this.ghostModel, gg = this.ghostGame;
     if (gm && gg) {
@@ -1635,6 +1667,13 @@ export class World3D {
       g.rotation.z = wp.a;
     });
     model.brakes.forEach((b) => { b.material.emissiveIntensity = game.brakeOn ? 3.4 : 0.8; });
+    if (this.truckBlob) {
+      // Centred between the tail and the front tyre; lift from the lower wheel.
+      const D = game.dim, front = D.frontX + D.wheelR, mid = (front - D.bedHalf) / 2, cx = p.x + Math.cos(p.a) * mid;
+      let lift = Infinity;
+      game.wheels.forEach((w) => { const wp = w.getPosition(); lift = Math.min(lift, wp.y - D.wheelR - SH.heightAt(game.terrain, wp.x)); });
+      this.placeBlob(this.truckBlob, game, cx, lift, (front + D.bedHalf) * 1.15, 3.2, this.quality.shadows ? 0.35 : 0.75, 0.45);
+    }
     if (this.headlight) this.headlight.position.set(p.x + 5, p.y + 2.2, 1.5);
     this.syncSideActors(game);
     // Lantern Lane: the light fades as the drive goes on.
@@ -1673,6 +1712,12 @@ export class World3D {
         c.swapped = true;
         const type = c.group.userData.type;
         if (DAMAGED[type]) fillCargo(c.group, "cargo/cargo_" + type + DAMAGED[type], this.quality);
+      }
+      if (c.info.lost) {
+        // A load on the road gets its own contact shadow.
+        if (!c.blob) c.blob = contactBlob(this.scene);
+        const sz = SH.cargoSize(c.info.type);
+        this.placeBlob(c.blob, game, cp.x, cp.y - sz.h / 2 - SH.heightAt(game.terrain, cp.x), sz.w * 1.6, 1.4, (this.quality.shadows ? 0.35 : 0.65) * Math.min(1, c.group.scale.y), 0.2);
       }
       if (c.info.lost || c.info.broken) {
         c.age += dt;
