@@ -1,5 +1,6 @@
 // Graphics wave 1 review: one road per region on Low and High, driven by the bot to
 // a set distance with the camera settled, plus the time each route takes to build.
+// SHOTS_DATE=2027-01-15 previews another date (Bakery Hills is snowy in December).
 // Writes <out>/<tier>-<road>.png and sheet-<tier>.png (needs ffmpeg).
 //   node play/labs/snack-haul/dev/wave1-shots.mjs <out-dir> [road,road,...] [steps]
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ for (const home of [process.env.PLAYWRIGHT_HOME, path.join(repo, "website-keepin
 }
 if (!chromium) { console.error("Playwright not found. Set PLAYWRIGHT_HOME."); process.exit(2); }
 const out = path.resolve(process.argv[2] || "wave1-shots");
-const W = Number(process.argv[3] || 996), H = Number(process.argv[4] || 448);
+const W = 996, H = 448;
 fs.mkdirSync(out, { recursive: true });
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".ogg": "audio/ogg", ".png": "image/png", ".webp": "image/webp" };
@@ -34,10 +35,10 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error" && !/cloudflareinsights|CORS/.test(m.text())) errors.push(m.text()); });
 await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-await page.goto(`http://127.0.0.1:${server.address().port}/play/labs/snack-haul/index.html?full=1`);
+await page.goto(`http://127.0.0.1:${server.address().port}/play/labs/snack-haul/index.html?full=1${process.env.SHOTS_DATE ? "&date=" + process.env.SHOTS_DATE : ""}`);
 await page.waitForFunction(() => window.__snackHaul && window.__snackHaul.assets.done, null, { timeout: 30000 });
-const roads = (process.argv[5] || "bakery-2,dunes-3,harbour-3,frost-3,chilli-2,market-2").split(",");
-const steps = Number(process.argv[6] || 700);
+const roads = (process.argv[3] || "bakery-2,dunes-3,harbour-3,frost-3,chilli-2,market-2").split(",");
+const steps = Number(process.argv[4] || 700);
 const builds = {};
 for (const q of ["low", "high"]) for (const id of roads) {
   const ms = await page.evaluate(([q, id, steps]) => {

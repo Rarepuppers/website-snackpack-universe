@@ -1037,6 +1037,53 @@ export class World3D {
     const roadTex = roadTexture(theme.id, this.renderer.capabilities.getMaxAnisotropy ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1);
     sheet(rp, rc, ruv, roadTex);
 
+    // Graphics wave 1: grass tufts on the verges and the land behind the road, one
+    // instanced mesh, swaying in the vertex shader. Off on Low. Green in Bakery Hills,
+    // pale dry grass in the dunes and on Harbour's sand; none on snow, rock or the
+    // night market.
+    this.tuftClock = null;
+    const tuftKind = theme.snowy ? null : theme.id === "bakery" ? "green" : theme.id === "dunes" || theme.id === "harbour" ? "dry" : null;
+    if (q.level > 0 && tuftKind) {
+      const blades = [], normals = [];
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.898 + 0.3, h = 0.3 + (k % 3) * 0.1, lean = 0.09 * (k % 2 ? 1 : -1), w = 0.075;
+        const cx = Math.cos(a), sz = Math.sin(a), ox = Math.cos(a + 1.57) * 0.05, oz = Math.sin(a + 1.57) * 0.05;
+        const A = [ox - cx * w, 0, oz - sz * w], B = [ox + cx * w, 0, oz + sz * w], T = [ox + Math.cos(a + 1.57) * lean, h, oz + Math.sin(a + 1.57) * lean];
+        // Both windings, both lit from above: a back face would flip the normal and go black.
+        blades.push(...A, ...B, ...T, ...B, ...A, ...T);
+        for (let v = 0; v < 6; v++) normals.push(0, 1, 0);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(blades, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+      const mat = new THREE.MeshLambertMaterial();
+      const clock = { value: 0 }, amp = { value: this.reduceMotion ? 0 : 0.35 };
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = clock; sh.uniforms.uAmp = amp;
+        sh.vertexShader = "uniform float uTime; uniform float uAmp;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec4 tuftAt = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float bend = position.y * uAmp * (sin(uTime * 1.7 + tuftAt.x * 0.45 + tuftAt.z * 0.3) + 0.35 * sin(uTime * 3.1 + tuftAt.x * 1.3));
+          transformed.x += bend; transformed.z += bend * 0.3;`);
+      };
+      const tr = SH.rng(SH.hash(seed + "tufts")), dry = tuftKind === "dry";
+      const every = (dry ? 0.5 : 0.22) / q.density, list = [], straw = col("#c8b56a"), meadow = col("#5f9a35");
+      for (let x = x0 + 4; x < x1 - 4; x += every * (0.5 + tr())) {
+        const z = tr() < 0.25 ? 3.0 + tr() * 2.2 : -(3.0 + Math.pow(tr(), 1.6) * 10);
+        const kc = this.keepClear;
+        if ((kc && x > kc.x0 && x < kc.x1 && z > kc.z) || Math.abs(noise(x * 0.11, z * 0.11)) < 0.08) continue;
+        list.push([x, z, 1 + tr() * 0.9, tr() * 6.28]);
+      }
+      const tufts = new THREE.InstancedMesh(geo, mat, list.length), dummy = new THREE.Object3D(), tone = new THREE.Color();
+      list.forEach(([x, z, sc, turn], i) => {
+        dummy.position.set(x, surface(x, z) - 0.02, z); dummy.scale.set(sc, sc * (dry ? 0.8 : 1), sc); dummy.rotation.set(0, turn, 0); dummy.updateMatrix();
+        tufts.setMatrixAt(i, dummy.matrix);
+        tufts.setColorAt(i, tone.copy(grass[i % grass.length]).lerp(dry ? straw : meadow, 0.55).offsetHSL(0, 0, (tr() - 0.5) * 0.08));
+      });
+      tufts.castShadow = false; tufts.receiveShadow = q.shadows;
+      this.scene.add(tufts);
+      this.tuftClock = clock; this.tuftAmp = amp;
+    }
+
     // Far mountains, soft with distance.
     const mountains = new Kit(), r = SH.rng(SH.hash(seed + "peaks"));
     for (let x = x0 - 200; x < x1 + 200; x += 46 + r() * 40) {
@@ -1836,6 +1883,7 @@ export class World3D {
   }
 
   animateSky(dt) {
+    if (this.tuftClock) { this.tuftClock.value = this.time; this.tuftAmp.value = this.reduceMotion ? 0 : 0.35; }
     if (this.cloudMesh) {
       const d = new THREE.Object3D();
       this.cloudData.forEach((c, i) => {
