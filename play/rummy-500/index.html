@@ -520,17 +520,18 @@ function endRound(state, wentOutIdx) {
     const tiedAtTarget = high >= state.target && scores.filter((score) => score === high).length > 1;
     const winnerReached = high >= state.target && !tiedAtTarget;
     const message = winnerReached
-        ? gameOverMessage(state.players, scores)
+        ? gameOverMessage(state, scores)
         : tiedAtTarget
             ? `Leaders tied at ${high} -- play another round`
             : wentOutIdx === null
                 ? `Stock exhausted -- round ${state.round} complete; unplayed cards deducted`
-                : `${state.players[wentOutIdx].name} went out -- round ${state.round} complete`;
+                : `${playerName(state, wentOutIdx)} went out -- round ${state.round} complete`;
     return { ...state, scores, phase: winnerReached ? 'gameover' : 'roundover', message };
 }
-function gameOverMessage(players, scores) {
-    const best = players.reduce((bestI, _, i) => (scores[i] > scores[bestI] ? i : bestI), 0);
-    return players[best].name === 'You' ? `You win with ${scores[best]}!` : `${players[best].name} wins with ${scores[best]}!`;
+function gameOverMessage(state, scores) {
+    const best = state.players.reduce((bestI, _, i) => (scores[i] > scores[bestI] ? i : bestI), 0);
+    const name = playerName(state, best);
+    return name === 'You' ? `You win with ${scores[best]}!` : `${name} wins with ${scores[best]}!`;
 }
 function combinations(arr, k) {
     const out = [];
@@ -702,6 +703,9 @@ function cpuPlayTurn(state) {
     var names = n === 2 ? ["You", "CPU"] : ["You", "CPU 1", "CPU 2", "CPU 3"];
     return names.map(function (name, i) { return { name: name, isHuman: i === 0, difficulty: level }; });
   }
+  // The generated endRound/gameOverMessage name seats through the app's
+  // playerName; the page only plays mode "web", so it is the seat name.
+  function playerName(state, index) { return state.players[index].name; }
   // The app's initialState reads its own mode table; the page builds the same
   // shape from its three settings.
   function webInitialState(n, level, target, rng) {
