@@ -6,7 +6,7 @@ compatibility_date = "2025-06-01"
 
 [vars]
 # Public OAuth client ID from Google Cloud (Web application). Empty = sign-in hidden.
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "650928604349-43lfl7s91nj4c2j4bsf1hbvtn6rsba7b.apps.googleusercontent.com"
 
 [[durable_objects.bindings]]
 name = "ROOM"
