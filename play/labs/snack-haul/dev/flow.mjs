@@ -8,6 +8,8 @@ const URL = process.env.SH_URL || "http://localhost:4179/play/labs/snack-haul/";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 812, height: 375 } });
 const errors = [];
+const aborted = [];
+page.on("requestfailed", (r) => aborted.push({ url: r.url(), reason: r.failure()?.errorText }));
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error" && !/cloudflareinsights|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
 // Start on Home after a previous attempt, so this covers the main menu flow.
@@ -18,7 +20,7 @@ await page.addInitScript(() => {
 });
 await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
 await page.goto(URL);
-await page.waitForFunction(() => window.__snackHaul);
+await page.waitForFunction(() => window.__snackHaul?.assets.done);
 await page.waitForTimeout(600);
 const log = (k, v) => console.log(k.padEnd(20), JSON.stringify(v));
 const finish = (target, maxX) => page.evaluate(({ target, maxX }) => {
@@ -55,18 +57,21 @@ await page.click(".back"); await page.click("[data-nav=garage]"); await page.wai
 await page.click("[data-up=straps]");
 await page.click("[data-truck=van]"); await page.waitForTimeout(400);
 log("bought", await page.evaluate(() => { const s = window.__snackHaul.save(); return { coins: s.coins, trucks: s.trucks, truck: s.truck, up: s.upgrades, achieved: Object.keys(s.achieved) }; }));
-await page.click(".back"); await page.click("[data-nav=daily]"); await page.waitForTimeout(400);
+await page.click(".back"); await page.click("[data-nav=events]"); await page.click("[data-nav=daily]"); await page.waitForTimeout(400);
 log("daily", await page.evaluate(() => { const g = window.__snackHaul.state.game; return { id: g.delivery.id, truck: g.spec.id }; }));
 await finish(4); await veilOn(); log("daily done", await sheet());
 await page.click("[data-act=garage]"); await page.click(".back"); await page.waitForTimeout(200);
-log("home daily", await page.evaluate(() => document.querySelector("[data-nav=daily]").innerText.replace(/\n/g, " | ")));
+log("home daily", await page.evaluate(() => document.querySelector("[data-nav=events]").innerText.replace(/\n/g, " | ")));
 for (const q of ["low", "medium", "high", "auto"]) {
   await page.click("[data-nav=settings]"); await page.click(`[data-set=quality][data-val=${q}]`); await page.waitForTimeout(350); await page.click(".back");
 }
 log("quality", await page.evaluate(() => window.__snackHaul.world().stats()));
 await page.click("[data-nav=goals]"); log("goals", await page.evaluate(() => document.querySelectorAll(".goal.done").length)); await page.click(".back");
-await page.reload(); await page.waitForFunction(() => window.__snackHaul); await page.waitForTimeout(400);
+await page.reload(); await page.waitForFunction(() => window.__snackHaul?.assets.done); await page.waitForTimeout(400);
 log("after reload", await page.evaluate(() => { const s = window.__snackHaul.save(); return { truck: s.truck, stars: s.stars, coins: s.coins, deliveries: s.stats.deliveries }; }));
+const assetErrors = await page.evaluate(() => window.__snackHaul.assets.failed);
 await browser.close();
+if (errors.length) console.log("failed requests:", JSON.stringify(aborted));
+errors.push(...assetErrors);
 console.log("errors:", errors.length ? errors : "none");
 process.exitCode = errors.length ? 1 : 0;
