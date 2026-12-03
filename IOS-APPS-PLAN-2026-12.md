@@ -16,8 +16,9 @@ Live on the App Store (US lookup, 30 November 2026):
 | Snack Haul: Truck Driving Game | 6839986643 | [listing](https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643) |
 | Spelling & Sentence Games | 6840190050 | [listing](https://apps.apple.com/us/app/spelling-sentence-games/id6840190050) |
 
-Coming next: **Snack Stacker** (privacy page already covers iOS, #77; its
-`billing.tsx` already names the App Store on iOS).
+Coming next: **Snack Stacker: Merge Puzzle** (App Store ID 6841486102; version
+1.1.0 was Waiting for Review on 3 December). Its privacy page covers iOS (#77)
+and its `billing.tsx` names the App Store on iOS.
 
 Done:
 
@@ -31,60 +32,68 @@ Done:
   `play/funnel.js`.
 - Snack Haul's in-app purchase text names the App Store on iOS (#79). Players
   get it with the next Snack Haul app builds.
-- Smart App Banners on the four iOS app pages (this plan's first change).
+- Smart App Banners on the four iOS app pages (#80).
+- Homepage hero and stats name both stores ("15 apps on Google Play, 4 on the
+  App Store", plus an App Store stat card); the homepage app schema marks ABC,
+  Brain Games and Spelling as iOS and Android; the apps index intro and app
+  list mark the iOS apps (3 December).
+- Checked 3 December, nothing to change: the Snack Haul iOS trailer and Short
+  are public with the App Store link; Brain Games and ABC ask for ratings on
+  iOS through `expo-store-review`, as Snack Haul and Spelling do.
 
 ## Remaining work, by priority
 
 ### P1. Do next
 
-1. **Snack Stacker iOS launch (when it is live).** Add its ID to `APP_STORE`
-   and `IOS_APPS`, run `node scripts/build-go-links.mjs`, generate its QR with
-   `generate-app-store-qr.py`, add the badge, QR and Smart App Banner to its app
-   page and apps-index card, and add a fifth homepage iOS card. Update the
-   counts in `tests/visual/homepage-events.spec.mjs`.
-2. **Homepage still says "15 apps on Google Play".** The hero eyebrow and the
-   "Live on Google Play" stat card ignore iOS. Change them to name both stores
-   (for example "15 apps on Google Play, 4 on the App Store"), and recount when
-   Snack Stacker lands.
-3. **YouTube.** The Snack Haul iOS launch trailer and the Keep the Cargo Short
-   are still private. Add the App Store link to both descriptions, then make
-   them public (Mark's call; see `youtube-channel/README.md` in the monorepo).
-4. **Ship the Snack Haul purchase-text fix.** It reaches players only in the
+1. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
+   `APP_STORE` and `IOS_APPS`, run `node scripts/build-go-links.mjs`, generate
+   its QR with `generate-app-store-qr.py`, and add the badge, QR and Smart App
+   Banner to its app page. Its page is still `noindex` and it is not on the apps
+   index yet, so publish the page and its apps-index card first. Add a fifth
+   homepage iOS card and update the App Store count in the hero and stats
+   (the Google Play count must match the live cards on `/apps/`;
+   `check-site.mjs` enforces it), and the counts in
+   `tests/visual/homepage-events.spec.mjs`.
+2. **Snack Haul launch email was never sent.** Brevo campaign 45 is still a
+   draft that says "out on Google Play". Update it to name both stores, then
+   send it to Website Leads and Snack Haul Launch Alerts (Mark approves the
+   send). See [the launch email notes](docs/SNACK-HAUL-LAUNCH-EMAIL.md).
+3. **Ship the Snack Haul purchase-text fix.** It reaches players only in the
    next Snack Haul iOS and Android builds. Nothing extra to do on the website.
 
 ### P2. Worth doing soon
 
-5. **App Store campaign tracking.** Add Apple's `pt` (provider token) and `ct`
+4. **App Store campaign tracking.** Add Apple's `pt` (provider token) and `ct`
    (campaign) parameters to App Store links so App Store Connect → App
    Analytics → Sources shows which pages bring installs. Needs the provider
    token from App Store Connect's campaign link generator. Then extend
    `generate-app-store-qr.py` and `APP_STORE` to carry the same tags, the way
    Play links carry `referrer`.
-6. **Spelling has no iPad screenshots** on its App Store listing (the other
+5. **In-App Events.** Snack Haul's Winter Haul season and the Christmas reading
+   content suit App Store In-App Events, which show on the listing and in
+   search. They need event artwork (Codex) and must be set up in App Store
+   Connect before mid-December.
+6. **App Store featuring nomination.** Nominate the apps through App Store
+   Connect, leading with Snack Haul's Winter Haul and the ABC Christmas books.
+   Free and low effort; Mark submits.
+7. **Spelling has no iPad screenshots** on its App Store listing (the other
    three do). Capture iPad frames and upload them with the next Spelling iOS
    version.
-7. **App Store featuring nomination.** Submit the four apps through App Store
-   Connect's featuring nominations, leading with Snack Haul's Winter Haul and
-   the ABC Christmas books. Free and low effort.
-8. **In-App Events.** Snack Haul's Winter Haul season and the Christmas reading
-   content suit App Store In-App Events, which show on the listing and in
-   search. Create them in App Store Connect before mid-December.
-9. **Tell existing readers.** Send a short Brevo newsletter that the four apps
-   are on iPhone and iPad, with the App Store links (Mark approves the send).
+8. **Newsletter for the other iOS apps.** After the Snack Haul email, one short
+   note to Website Leads that Brain Games, ABC and Spelling are on iPhone and
+   iPad.
 
 ### P3. Polish and later
 
-10. **One name per app.** Spelling is "Sentences & Spelling" on the website and
-    Play, but "Spelling & Sentence Games" on the App Store. ABC is "ABC Read" on
-    Play. The app pages explain this; aligning the names would remove it.
-11. **Review prompts on iOS.** Snack Haul and Spelling ask for a rating;
-    Brain Games and ABC were not found to. Check that each iOS app asks at a
-    good moment, since new App Store listings have no ratings yet.
-12. **Smart App Banner on arcade pages** that promote Brain Games (Hearts,
+9. **One name per app.** Spelling is "Sentences & Spelling" on the website and
+   Play, but "Spelling & Sentence Games" on the App Store. ABC is "ABC Read" on
+   Play. The app pages explain this; aligning the names would remove it.
+10. **Smart App Banner on arcade pages** that promote Brain Games (Hearts,
     Spades, Pinball, Solitaire and others). Try it only after the 10 December
     arcade read, since it adds a bar above games children play in class.
-13. **Apps index lists.** The compact app lists on `/apps/` mark nothing as
-    available on iPhone; a small "iPhone" tag on the four would help scanning.
+11. **Per-app "Live on" tags on the homepage cards** still say Google Play only
+    for the Android-only apps, which is correct; revisit each when its iOS
+    version ships.
 
 ## Traps
 
