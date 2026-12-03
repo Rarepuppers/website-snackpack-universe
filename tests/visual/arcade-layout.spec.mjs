@@ -15,7 +15,7 @@ import { test, expect } from "@playwright/test";
 
 import fs from "node:fs"; import path from "node:path";
 const PLAY = path.resolve("play");
-const RES = new Set(["daily", "stats", "last-bastion", "shared-assets", "social", "sprites", "tiles", "docs"]);
+const RES = new Set(["daily", "stats", "profile", "last-bastion", "shared-assets", "social", "sprites", "tiles", "docs"]);
 const games = fs.readdirSync(PLAY, { withFileTypes: true }).filter(e => e.isDirectory() && !RES.has(e.name) && fs.existsSync(path.join(PLAY, e.name, "index.html"))).map(e => e.name);
 
 // The play surface, in priority order; the first that exists is measured.

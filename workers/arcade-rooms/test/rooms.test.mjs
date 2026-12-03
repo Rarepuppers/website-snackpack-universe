@@ -137,3 +137,114 @@ test("idle players time out, and full games always finish", () => {
     assert.equal(room.game.hands[room.game.winner].length, 0);
   }
 });
+
+// ── open tables, quick-chat, identities ──
+import { OPEN_DEAL_GAP_MS, OPEN_FIRST_DEAL_MS, OPEN_TURN_LIMIT_MS, identify, openStatus, say } from "../src/room-logic.js";
+
+function finishDeal(room, now) {
+  for (let steps = 0; room.game.winner === null; steps++) {
+    assert.ok(steps < 3000, "deal terminates");
+    now = room.deadline;
+    tick(room, now);
+  }
+  return now;
+}
+
+test("open tables deal by themselves and seat late arrivals at the next deal", () => {
+  const room = createRoom(0, true);
+  assert.equal(room.turnLimit, OPEN_TURN_LIMIT_MS);
+  join(room, "a", 0);
+  assert.equal(room.host, null);
+  assert.match(start(room, "a", "standard", 1).error, /deal by themselves/);
+  assert.equal(room.deadline, OPEN_FIRST_DEAL_MS);
+  assert.equal(tick(room, OPEN_FIRST_DEAL_MS), true);
+  assert.ok(room.game && room.game.winner === null);
+
+  const late = join(room, "b", OPEN_FIRST_DEAL_MS + 1);
+  assert.ok(late.seat > 0);
+  const waiting = viewFor(room, "b", "ABCDEF", OPEN_FIRST_DEAL_MS + 1);
+  assert.equal(waiting.pending, true);
+  assert.deepEqual(waiting.hand, []);
+  assert.equal(waiting.seats[late.seat], "joining");
+  assert.match(playCards(room, "b", [room.game.hands[late.seat][0].id], OPEN_FIRST_DEAL_MS + 2).error, /turn/);
+
+  const end = finishDeal(room, OPEN_FIRST_DEAL_MS + 2);
+  assert.equal(room.deadline, end + OPEN_DEAL_GAP_MS);
+  assert.equal(tick(room, end + OPEN_DEAL_GAP_MS), true);
+  assert.equal(room.seats[late.seat].pending, false);
+  assert.equal(viewFor(room, "b", "ABCDEF").hand.length, 13);
+  assert.equal(room.humansAtStart, 2);
+});
+
+test("open tables stop dealing when everyone has gone and free their seats", () => {
+  const room = createRoom(0, true);
+  join(room, "a", 0);
+  tick(room, OPEN_FIRST_DEAL_MS);
+  leave(room, "a", OPEN_FIRST_DEAL_MS + 1);
+  const end = finishDeal(room, OPEN_FIRST_DEAL_MS + 1);
+  assert.equal(room.deadline, null);
+  assert.equal(tick(room, end + OPEN_DEAL_GAP_MS), false);
+  assert.deepEqual(openStatus(room, end + 1), { usable: false, people: 0 });
+});
+
+test("open status reports free seats; friend tables are never offered", () => {
+  const room = createRoom(0, true);
+  join(room, "a", 0);
+  assert.deepEqual(openStatus(room, 1), { usable: true, people: 1 });
+  ["b", "c", "d"].forEach((t) => join(room, t, 1));
+  assert.equal(openStatus(room, 2).usable, false);
+  assert.equal(openStatus(createRoom(0), 1).usable, false);
+});
+
+test("quick-chat relays only preset lines, not too often", () => {
+  const room = createRoom(0);
+  join(room, "a", 0);
+  assert.deepEqual(say(room, "a", "gg", 10), {});
+  assert.deepEqual(say(room, "a", "nice", 11), { ignored: true });
+  assert.match(say(room, "a", "<b>free text</b>", 5000).error, /available/);
+  assert.match(say(room, "zz", "gg", 5000).error, /available/);
+  const view = viewFor(room, "a", "ABCDEF", 20);
+  assert.deepEqual(view.says, [{ seat: 0, id: "gg", at: 10 }]);
+  assert.deepEqual(viewFor(room, "a", "ABCDEF", 10_000).says, []);
+});
+
+test("guests show as Player, computers as Computer, signed-in players by nickname", () => {
+  const room = createRoom(0);
+  join(room, "a", 0); join(room, "b", 0);
+  identify(room, "b", { name: "Jade Tiger 42", icon: "🐯", badge: { icon: "🏅", name: "First win" } }, "user-b");
+  const who = viewFor(room, "a", "ABCDEF").who;
+  assert.equal(who[0].name, "Player");
+  assert.equal(who[0].kind, "guest");
+  assert.equal(who[1].name, "Jade Tiger 42");
+  assert.equal(who[2].name, "Computer");
+  assert.ok(!JSON.stringify(viewFor(room, "a", "ABCDEF")).includes("user-b"), "user IDs never reach browsers");
+});
+
+test("a signed-in winner against another person is settled for the server to record", () => {
+  for (let i = 0; i < 40; i++) {
+    const room = createRoom(0);
+    join(room, "a", 0); join(room, "b", 0);
+    identify(room, "a", { name: "A", icon: "🦊", badge: null }, "user-a");
+    start(room, "a", "standard", 1);
+    finishDeal(room, 1);
+    if (room.game.winner === 0) assert.deepEqual(room.settle, { userId: "user-a" });
+    else assert.equal(room.settle, null);
+  }
+  const solo = createRoom(0);
+  join(solo, "a", 0);
+  identify(solo, "a", { name: "A", icon: "🦊", badge: null }, "user-a");
+  start(solo, "a", "standard", 1);
+  finishDeal(solo, 1);
+  assert.equal(solo.settle, null, "beating three computers is not an online win");
+});
+
+test("hosts can pick a turn timer for friend tables", () => {
+  const room = createRoom(0);
+  join(room, "a", 0);
+  start(room, "a", "standard", 1, null, undefined, 90_000);
+  assert.equal(room.turnLimit, 90_000);
+  const other = createRoom(0);
+  join(other, "a", 0);
+  start(other, "a", "standard", 1, null, undefined, 5);
+  assert.equal(other.turnLimit, TURN_LIMIT_MS);
+});

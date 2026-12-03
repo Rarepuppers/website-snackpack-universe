@@ -3,6 +3,7 @@
 // Run from website-snackpack-universe:
 //   node play/labs/snack-haul/dev/check-assets.mjs [--upto N] [--all]
 //   node play/labs/snack-haul/dev/check-assets.mjs --winter [--upto N] [--all]
+// Set SNACKHAUL_APP to find native store art from a standalone website worktree.
 // --upto N checks milestones 1 to N only (default 6, everything).
 // --winter checks only the Winter Haul batch instead (milestones W1 to W3, so --upto 1 to 3):
 // docs/audit-briefs/2026-11-21-snack-haul-codex-winter-assets.md
@@ -17,7 +18,7 @@ const game = path.resolve(here, "..");
 const repo = path.resolve(game, "../../../..");
 const SH = createRequire(import.meta.url)("../engine.js");
 const A = path.join(game, "assets");
-const APP = path.join(repo, "apps", "snackpack-snack-haul");
+const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) : path.join(repo, "apps", "snackpack-snack-haul");
 const WINTER = process.argv.includes("--winter");
 const upto = Number((process.argv[process.argv.indexOf("--upto") + 1]) || 6) || 6;
 const problems = [], notes = [];
@@ -40,7 +41,7 @@ function readGlb(file) {
   if (b.readUInt32LE(0) !== 0x46546c67) throw new Error("not a binary glTF file");
   return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
 }
-function measure(json) {
+function measure(json, scaledNodes) {
   let tris = 0;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   const names = (json.nodes || []).map((n) => n.name);
@@ -48,7 +49,7 @@ function measure(json) {
   const visit = (index, offset) => {
     const n = json.nodes[index];
     if (n.rotation && n.rotation.some((v, i) => Math.abs(v - (i === 3 ? 1 : 0)) > 1e-4)) bad.push(n.name);
-    if (n.scale && n.scale.some((v) => Math.abs(v - 1) > 1e-4)) bad.push(n.name);
+    if (n.scale && !scaledNodes.includes(n.name) && n.scale.some((v) => Math.abs(v - 1) > 1e-4)) bad.push(n.name);
     const t = n.translation || [0, 0, 0], at = offset.map((v, i) => v + t[i]);
     if (n.mesh != null) {
       for (const p of json.meshes[n.mesh].primitives) {
@@ -62,10 +63,10 @@ function measure(json) {
   (json.scenes[json.scene || 0].nodes || []).forEach((n) => visit(n, [0, 0, 0]));
   return { tris: Math.round(tris), min, max, names, bad, materials: (json.materials || []).map((x) => x.name) };
 }
-function glb(file, { maxTris, maxKB, nodes = [], materials = [], maxMaterials, check }) {
+function glb(file, { maxTris, maxKB, nodes = [], materials = [], maxMaterials, scaledNodes = [], check }) {
   if (!exists(file, maxKB)) return;
   try {
-    const json = readGlb(file), m = measure(json);
+    const json = readGlb(file), m = measure(json, scaledNodes);
     if (m.tris > maxTris) fail(file, `${m.tris} triangles, limit ${maxTris}`);
     if (m.tris === 0) fail(file, "has no geometry");
     if (m.bad.length) fail(file, `unapplied rotation or scale on: ${[...new Set(m.bad)].join(", ")}`);
@@ -176,7 +177,12 @@ road("ice_marker", 150, 20, grounded);
 road("checkpoint_flag", 200, 25, grounded);
 
 // ── Scenery ───────────────────────────────────────────────────────
-const prop = (name, tris, kb) => glb(path.join(A, "models/props", `${name}.glb`), { maxTris: tris, maxKB: kb, check: grounded });
+const sunkLandmarks = new Set(["silo", "lighthouse", "windmill"]);
+const prop = (name, tris, kb) => glb(path.join(A, "models/props", `${name}.glb`), {
+  maxTris: tris, maxKB: kb, check: sunkLandmarks.has(name)
+    ? (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); }
+    : grounded
+});
 stage = 1;
 prop("oak", 700, 80); prop("bush", 300, 80);
 stage = 3;
@@ -348,6 +354,82 @@ if (WINTER) {
   // Store
   image(path.join(APP, "store/winter/feature-graphic-winter.png"), 1024, 500, 1024);
   image(path.join(APP, "store/winter/promo-event-card.png"), 1920, 1080, 2048);
+}
+
+if (!WINTER) {
+  stage = 6;
+  const f2Model = (folder, name, maxTris, options = {}) =>
+    glb(path.join(A, "models", folder, name + ".glb"), { maxTris, maxKB: 90, ...options });
+  for (const [type, suffix, depth] of [["baguette", "_broken", 0.4], ["cheese", "_cut", 0.22],
+    ["pizza", "_squashed", 0.56], ["soda", "_popped", 0.52]]) {
+    const size = SH.cargoSize(type);
+    icon("cargo_" + type);
+    for (const variant of ["", suffix]) f2Model("cargo", "cargo_" + type + variant, 320, {
+      check(m, bad) {
+        const [w, h, d] = m.max.map((v, i) => v - m.min[i]);
+        if (w > size.w + 0.015 || h > size.h + 0.02 || d > depth + 0.025) bad("exceeds the cargo envelope");
+        if (!variant && (!near(w, size.w, 0.02) || !near(h, size.h, 0.02))) bad("does not match the cargo body");
+      }
+    });
+  }
+  const grounded = (m, bad) => { if (!near(m.min[1], 0, 0.01)) bad("origin is not at ground level"); };
+  f2Model("road", "hay_stack", 300, {
+    check(m, bad) {
+      grounded(m, bad);
+      if (!m.max.map((v, i) => v - m.min[i]).every((length, i) => near(length, [1.16, .64, 1.30][i], .02))) bad("does not match the in-game bale");
+    }
+  });
+  f2Model("road", "hay_stack_broken", 300, { check: grounded });
+  f2Model("road", "duck", 250, { nodes: ["head", "body"], check: grounded });
+  for (const [name, budget, nodes] of [
+    ["seesaw_plank", 200, []], ["seesaw_base", 300, []], ["awning", 300, []],
+    ["mill_wheel", 600, ["wheel"]], ["windmill_sails", 500, ["sails"]],
+    ["tray_gate", 400, ["arm"]], ["fair_gate", 1200, []],
+  ]) f2Model("road", name, budget, { nodes });
+  f2Model("toppers", "topper_moonpie", 300, { maxKB: 40, check: grounded });
+  const plinth = (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); };
+  for (const customer of SH.CUSTOMERS) {
+    const file = path.join(A, "models/road", "shop_" + customer.id + ".glb");
+    f2Model("road", "shop_" + customer.id, 4000, { nodes: ["doorway", "sign"], scaledNodes: ["doorway"], check: plinth });
+    if (!fs.existsSync(file)) continue;
+    const door = readGlb(file).nodes.find((n) => n.name === "doorway");
+    if (!door || door.mesh != null || door.translation?.[1] || door.scale?.[0] <= 0 || door.scale?.[1] <= 0
+        || !door.scale || door.translation?.[0] >= 0) fail(file, "doorway must be an empty at the base of the front opening with width and height in its scale");
+  }
+  for (const part of ["wall_a", "wall_b", "wall_window", "door", "roof_red", "roof_thatch",
+    "chimney", "awning", "sign_blank", "fence", "bunting", "lamp"]) {
+    f2Model("props", "kit_" + part, 1500, part === "lamp" ? { materials: ["glow"] } : {});
+  }
+  f2Model("props", "windmill", 1500, { nodes: ["sails"], check: plinth });
+  f2Model("props", "lighthouse", 1500, { nodes: ["beam"], check: plinth });
+  f2Model("props", "silo", 1500, { check: plinth });
+  f2Model("props", "bird", 650, { nodes: ["wing_l", "wing_r"] });
+  for (const name of ["butterfly", "kite", "boat_small", "balloon_hot_air"]) f2Model("props", name, 650);
+  f2Model("props", "firefly", 40, { materials: ["glow"] });
+  for (const variant of "abcdef") f2Model("props", "crowd_" + variant, 650, { nodes: ["arm_l", "arm_r"] });
+  for (const type of ["ramp", "bridge", "ford", "slick", "wind", "bump", "pickup", "ducks", "hay",
+    "seesaw", "sails", "rollers", "drop", "hill"]) icon("feature_" + type);
+  for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "corgi"]) art("customer_" + id, 512, 512, 60);
+  for (const id of ["bakery", "sand", "planks", "snow", "rock", "cobble"]) art("road_texture_" + id, 256, 256, 40);
+  for (const id of ["dawn", "gold", "night"]) art("sky_backroads_" + id, 2048, 1024, 350);
+  for (const id of ["harbour", "frost", "chilli", "market"]) art("testdrive_" + id, 1280, 720, 220);
+  for (const id of ["tab_backroads", "topup"]) art(id, 1280, 400, 150);
+  for (const { id } of SH.REGIONS) {
+    art("ridge_" + id + "_near", 2048, 512, 250);
+    art("postcard_" + id, 800, 500, 90);
+  }
+  for (const sound of [
+    "crate_knock", "crate_knock_1", "crate_knock_2", "crate_knock_3", "milk_clink_soft", "egg_tick",
+    "jelly_wobble", "tin_rattle", "box_slide", "cheese_roll", "baguette_clatter", "soda_fizz", "soda_pop", "pizza_slide",
+    "suspension_creak_1", "suspension_creak_2", "suspension_creak_3", "spring_bounce", "strap_strain", "gear_clunk",
+    "reverse_beep", "tyre_chirp", "plank_rattle", "mud_squelch", "hay_crash", "seesaw_groan", "awning_boing", "gravel_spray",
+    "ducks", "chickens", "sheep", "gulls", "crickets", "church_bell", "tram_bell", "market_chatter",
+    "driver_whoop", "driver_gasp", "driver_uhoh", "star_1", "star_2", "star_3", "crumb", "near_miss", "stamp",
+    "gate_open", "tick", "open", "close", "denied", "equip", "spray_can", "page_turn",
+  ]) audio("sfx", sound, 60);
+  for (let i = 1; i <= 5; i++) audio("sfx", "coin_combo_" + i, 60);
+  for (const c of SH.CUSTOMERS) for (const mood of ["happy", "worried", "delighted"]) audio("sfx", c.id + "_" + mood, 60);
+  for (const loop of ["wind_speed", "engine_strain"]) audio("road", loop, 260);
 }
 
 // ── Totals ────────────────────────────────────────────────────────

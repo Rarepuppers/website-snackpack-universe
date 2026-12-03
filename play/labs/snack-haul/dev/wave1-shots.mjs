@@ -47,7 +47,11 @@ for (const q of ["low", "high"]) for (const id of roads) {
     save.upgrades = { engine: 3, suspension: 3, tyres: 3, straps: 3, tank: 3 };
     w.setQuality(q);
     const t0 = performance.now();
-    Hk.startDelivery(SH.findDelivery(id));
+    const delivery = SH.findDelivery(id) || SH.winterDelivery(id) || SH.findOrder(id);
+    if (!delivery) throw new Error("Unknown road " + id);
+    if (delivery.truck && !save.trucks.includes(delivery.truck)) save.trucks.push(delivery.truck);
+    Hk.startDelivery(delivery);
+    if (st.mode !== "drive" || st.game.delivery.id !== id) throw new Error("Road unavailable " + id);
     const built = performance.now() - t0;
     st.mode = "paused";
     const g = st.game;

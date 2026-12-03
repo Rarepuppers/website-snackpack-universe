@@ -17,7 +17,10 @@
                   "midnight-neon",
                   "marble-rose",
                   "emerald-arcade",
-                  "obsidian-star"
+                  "obsidian-star",
+                  "snowberry-wreath",
+                  "gilded-bell",
+                  "silent-night-star"
               ],
     "backRegistry":  [
                          {
@@ -82,6 +85,27 @@
                              "tier":  "pro",
                              "role":  "premium",
                              "file":  "backs/obsidian-star.png"
+                         },
+                         {
+                             "key":  "snowberry-wreath",
+                             "name":  "Snowberry Wreath",
+                             "tier":  "free",
+                             "role":  "seasonal",
+                             "file":  "backs/snowberry-wreath.png"
+                         },
+                         {
+                             "key":  "gilded-bell",
+                             "name":  "Gilded Bell",
+                             "tier":  "pro",
+                             "role":  "premium",
+                             "file":  "backs/gilded-bell.png"
+                         },
+                         {
+                             "key":  "silent-night-star",
+                             "name":  "Silent Night Star",
+                             "tier":  "pro",
+                             "role":  "premium",
+                             "file":  "backs/silent-night-star.png"
                          }
                      ],
     "faceDecks":  [

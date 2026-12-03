@@ -5,6 +5,14 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-03 - Thirteen online tables and optional arcade profiles
+
+Plan: [`THIRTEEN-ONLINE-PLAN-2026-12.md`](../THIRTEEN-ONLINE-PLAN-2026-12.md).
+
+- [c3f63b3f](https://github.com/Rarepuppers/website-snackpack-universe/commit/c3f63b3f) added Play online to [Thirteen](../play/thirteen/): open tables with computer seats that other people take at the next deal, friend tables with codes and a host turn timer, and preset quick-chat. It also added the optional [arcade profile](../play/profile/) and updated the [arcade privacy page](../privacy/arcade/).
+- [1880f064](https://github.com/Rarepuppers/website-snackpack-universe/commit/1880f064) switched on Google sign-in (13+ only; only a hashed account ID is kept).
+- [9e3e4d6f](https://github.com/Rarepuppers/website-snackpack-universe/commit/9e3e4d6f) added the header sign-in chip on arcade pages, the profile welcome box, seat preview, recently unlocked row and unlock progress, and doubled the nickname words to 80 of each.
+
 ## 2026-12-03 - Homepage names both app stores
 
 Plan: [`IOS-APPS-PLAN-2026-12.md`](../IOS-APPS-PLAN-2026-12.md).

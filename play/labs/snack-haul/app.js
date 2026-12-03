@@ -331,10 +331,11 @@ function source(name, loop, gainValue) {
 }
 // Plays an authored effect. Returns false when there is none, so callers can
 // write play("coin") || beep(...).
-function play(name, vol = 1, rate = 1) {
+function play(name, vol = 1, rate = 1, onEnd) {
   if (!save.sound || !audio.ctx || !audio.buffers["sfx/" + name]) return false;
   const s = source("sfx/" + name, false, vol);
   s.src.playbackRate.value = rate;
+  if (onEnd) s.src.onended = onEnd;
   s.src.start();
   return true;
 }
@@ -398,7 +399,7 @@ function roadLoops(regionId) {
   audio.road = {}; audio.roadRegion = regionId;
   if (!regionId) return;
   const start = (name, level) => { if (!audio.buffers["road/" + name] || audio.road[name]) return; const l = source("road/" + name, true, 0); l.level = level; l.src.start(); audio.road[name] = l; };
-  [SURFACE[regionId], "road_planks", "road_ice"].forEach((name) => start(name, 0));
+  [SURFACE[regionId], "road_planks", "road_ice", "wind_speed", "engine_strain"].forEach((name) => start(name, 0));
   if (AMBIENT[regionId]) { start(AMBIENT[regionId], 0.22); if (audio.road[AMBIENT[regionId]]) audio.road[AMBIENT[regionId]].ambient = true; }
 }
 let lastSkid = 0, lastTick = 0;
@@ -429,11 +430,17 @@ function engineSound(game, on) {
     const rolling = live && game && game.grounded() ? Math.min(0.34, speed * 0.035) : 0;
     Object.keys(audio.road).forEach((name) => {
       const l = audio.road[name];
+      if (name === "wind_speed" || name === "engine_strain") {
+        const gain = name === "wind_speed" ? Math.min(0.17, Math.max(0, speed - 3) * 0.013)
+          : gas ? Math.min(0.16, 0.07 + speed * 0.007) : 0;
+        l.gain.gain.setTargetAtTime(live ? gain : 0, t, 0.15);
+        return;
+      }
       if (!l.ambient) tyres = true;
       l.gain.gain.setTargetAtTime(l.ambient ? (live ? l.level : 0) : name === under ? rolling : 0, t, 0.12);
     });
   }
-  if (live && game && game.brakeOn && speed > 5 && game.grounded() && t - lastSkid > 1.4) { lastSkid = t; play("brake_skid", Math.min(0.5, speed * 0.05)); }
+  if (live && game && game.brakeOn && speed > 5 && game.grounded() && t - lastSkid > 1.4) { lastSkid = t; play("tyre_chirp", Math.min(0.42, speed * 0.047)) || play("brake_skid", Math.min(0.5, speed * 0.05)); }
   audio.o1.frequency.setTargetAtTime(rev, t, 0.08);
   audio.o2.frequency.setTargetAtTime(rev / 2, t, 0.08);
   audio.filter.frequency.setTargetAtTime(gas ? 900 : 420, t, 0.1);
@@ -537,8 +544,27 @@ function snapBodies(g) {
 const LOST_SOUND = { melon: "melon_splat", jelly: "jelly_boing", milk: "milk_clink" };
 // Sounds that follow the road rather than an engine event: logs under the wheels,
 // and ice cream starting to melt once the gold time has gone.
+const ROADSIDE_SOUND = {
+  bakery: ["chickens", "sheep", "church_bell"], dunes: ["sheep"],
+  harbour: ["gulls"], market: ["market_chatter", "tram_bell"],
+};
 function roadSounds(g) {
   const x = g.truck.getPosition().x;
+  if (!state.replay) {
+    const region = SH.regionFor(g.regionIndex).id;
+    const sounds = g.delivery.light === "night" && region === "bakery" ? ["crickets"] : ROADSIDE_SOUND[region];
+    if (sounds && g.clock >= state.nextRoadCue) {
+      play(sounds[state.roadCue++ % sounds.length], 0.2);
+      state.nextRoadCue = g.clock + 13;
+    }
+    const reversing = g.brakeOn && g.speed() < -0.45 && g.grounded();
+    if (reversing && g.clock >= state.nextReverseBeep) {
+      if (!state.reversing) play("gear_clunk", 0.35);
+      play("reverse_beep", 0.22);
+      state.nextReverseBeep = g.clock + 0.85;
+    }
+    state.reversing = reversing;
+  }
   const logs = state.logs || (state.logs = g.rocks.filter((r) => r.kind === "log").map((r) => r.x));
   while (logs.length && logs[0] < x - 1) { logs.shift(); if (g.grounded() && Math.abs(g.speed()) > 1.5) play("log_bump", 0.55, 0.9 + Math.random() * 0.2); }
   if (!state.melted && g.time > g.par && g.cargo.some((c) => c.type === "icecream" && !c.lost && !c.broken)) { state.melted = true; play("icecream_melt", 0.6); toast("The ice cream is melting!", 1100); }
@@ -553,19 +579,51 @@ function markLoss(g, ev) {
   tick.style.left = Math.min(100, (x / t.zoneStart) * 100).toFixed(1) + "%";
   $("prog").parentElement.appendChild(tick);
 }
+let knocksPlaying = 0;
+const LOAD_SOUND = {
+  milk: "milk_clink_soft", eggs: "egg_tick", jelly: "jelly_wobble", popcorn: "tin_rattle",
+  icecream: "box_slide", cake: "box_slide", cheese: "cheese_roll", baguette: "baguette_clatter",
+  soda: "soda_fizz", pizza: "pizza_slide",
+};
+function playKnock(ev) {
+  if (!save.shake || state.replay || knocksPlaying >= 3) return;
+  const vol = Math.min(0.55, 0.11 + ev.impulse * 0.26);
+  const rate = 0.92 + Math.random() * 0.16;
+  const ended = () => { knocksPlaying--; };
+  const sound = LOAD_SOUND[ev.cargo] || ("crate_knock_" + (1 + Math.floor(Math.random() * 3)));
+  if (play(sound, vol, rate, ended) || play("crate_knock", vol, rate, ended)
+      || play("crate_thud", vol * 0.35, rate, ended)) knocksPlaying++;
+}
 function drainEvents(g) {
   g.events.splice(0).forEach((ev) => {
+    if (ev.type === "knock") { playKnock(ev); return; }
     if (ev.type === "done") ev.at = g.truck.getPosition();
     world.react(ev);
     if (!state.replay) buzzFor(ev);
-    if (ev.type === "coin") play("coin", 0.55, 0.94 + Math.random() * 0.12) || beep(1180 + Math.random() * 200, 0.08, "triangle", 0.05);
+    if (ev.type === "coin") {
+      state.coinChain = g.clock - state.lastCoin < 0.72 ? Math.min(5, state.coinChain + 1) : 1;
+      state.lastCoin = g.clock;
+      play("coin_combo_" + state.coinChain, 0.43) || play("coin", 0.55, 0.94 + Math.random() * 0.12) || beep(1180 + Math.random() * 200, 0.08, "triangle", 0.05);
+    }
     else if (ev.type === "bonus") { play("bonus_load_" + Math.min(3, ev.n), 0.8) || play("pickup_load", 0.7, 1 + ev.n * 0.08) || beep(700 + ev.n * 120, 0.12, "triangle", 0.08); toast("+" + ev.n + " bonus load" + (ev.n > 1 ? "s" : "") + (ev.n >= ev.max ? ". Full!" : ""), 900); }
     else if (ev.type === "fuel") { play("fuel", 0.8) || (beep(520, 0.12, "sine", 0.1), beep(780, 0.16, "sine", 0.1, 0.1)); toast("Fuel!", 700); }
     else if (ev.type === "lasso") { play("saved", 0.8) || beep(520, 0.2, "triangle", 0.08); toast("Lassoed! Load saved", 1200); $("lasso").hidden = true; if (!state.replay) buzz("medium"); }
-    else if (ev.type === "lost") { play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6); toast("Cargo lost!", 800); if (!state.replay) markLoss(g, ev); }
+    else if (ev.type === "lost") {
+      play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6);
+      toast("Cargo lost!", 800);
+      if (!state.replay) {
+        if (!state.losses.length) play("driver_uhoh", 0.25);
+        markLoss(g, ev);
+      }
+    }
     else if (ev.type === "broken") { play("egg_crack", 0.8) || beep(900, 0.1, "sawtooth", 0.05); toast("Eggs cracked!", 800); if (!state.replay) markLoss(g, ev); }
     else if (ev.type === "land") {
       thud(Math.min(1, ev.air));
+      if (!state.replay && ev.air > 0.28) {
+        play("suspension_creak_" + (1 + Math.floor(Math.random() * 3)), Math.min(0.32, ev.air * 0.34));
+        if (ev.air > 0.63) { play("spring_bounce", 0.27); play("driver_whoop", 0.23); }
+        if (ev.air > 0.43 && g.upgrades.straps > 0) play("strap_strain", 0.27);
+      }
       if (ev.air > 0.35 && g.live()) {
         play("crate_thud", Math.min(0.7, ev.air * 0.6));
         if (g.cargo.some((c) => c.type === "pudding" && !c.lost && !c.broken)) play("pudding_wobble", Math.min(0.5, ev.air * 0.4));
@@ -576,11 +634,11 @@ function drainEvents(g) {
     }
     else if (ev.type === "pickup") { play("pickup_load", 0.8) || (beep(660, 0.12, "triangle", 0.08), beep(880, 0.16, "triangle", 0.08, 0.1)); toast("Loaded " + ev.items.length + " more!", 1100); if (g.bonusOn && !g.delivery.topup && !state.replay) firstTip("bonus", "Stay on the mat for bonus loads. They pay extra, but only your own loads count for stars."); }
     else if (ev.type === "dropoff") { play("present_drop",.75) || (beep(680,.14,"sine",.08),beep(910,.18,"triangle",.06,.05)); toast("Porch delivered!",1000); }
-    else if (ev.type === "missedDrop") { beep(247,.22,"triangle",.06); toast("Passed a porch",950); }
-    else if (ev.type === "missed") { beep(247, 0.3, "triangle", 0.07); toast("Missed the pickup!", 1200); }
+    else if (ev.type === "missedDrop") { play("denied", 0.36) || beep(247,.22,"triangle",.06); toast("Passed a porch",950); }
+    else if (ev.type === "missed") { play("driver_gasp", 0.3) || beep(247, 0.3, "triangle", 0.07); toast("Missed the pickup!", 1200); }
     else if (ev.type === "ruined") { (ev.cargo === "pudding" && play("pudding_wobble", 0.8)) || play("cake_squash", 0.8); toast(ev.cargo==="pudding" ? "Pudding toppled!" : "Cake toppled!", 900); }
     else if (ev.type === "dock") { thud(1); toast("Bumped the depot!", 1000); }
-    else if (ev.type === "tailgateLoose") { toast("Tailgate loose. Ease over bumps.", 1600); if (!state.replay) buzz("warning"); }
+    else if (ev.type === "tailgateLoose") { play("strap_strain", 0.38); toast("Tailgate loose. Ease over bumps.", 1600); if (!state.replay) buzz("warning"); }
     else if (ev.type === "tailgateLost") { thud(0.7); toast("Tailgate lost! Watch the load.", 1700); if (!state.replay) buzz("warning"); }
     else if (ev.type === "honk") { play("ducks", 0.8) || [740, 620].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.13)); toast("Ducks! +" + SH.BALANCE.duckPenalty + " s", 1100); if (!state.replay) buzz("light"); }
     else if (ev.type === "pop") { play("soda_pop", 0.8) || (beep(1400, 0.05, "square", 0.05), beep(500, 0.2, "sawtooth", 0.04, 0.05)); toast("The soda popped!", 900); if (!state.replay) { markLoss(g, ev); buzz("warning"); } }
@@ -589,8 +647,10 @@ function drainEvents(g) {
     else if (ev.type === "zone") {
       const say = { dropoff:"Stop on the doormat", drift:"Snowdrift: carry your speed", wind: "Gusty! Mind the load", slick: g.regionIndex === 3 || g.delivery.winter ? "Ice! Brake early" : "Wet cobbles!", bridge: "Bridge: take it steady", ford: "Ford: keep your speed up", pickup: "Pickup stop: pull up here", ducks: "Ducks crossing: wait for the gap", hay: "Hay ahead: steady, not fast", seesaw: "Seesaw bridge: ease over the middle" }[ev.feature];
       if (say) hint(say, 2600);
-      const sound = { drift:"snow_drift", bridge: "bridge_creak", wind: "wind_gust", ramp: "ramp_whoosh", bump: "speed_bump" }[ev.feature];
-      if (sound) play(sound, 0.6);
+      const sound = { bridge: "plank_rattle", ford: "mud_squelch", seesaw: "seesaw_groan", sails: "gate_open",
+        awning: "awning_boing", bump: "gravel_spray" }[ev.feature];
+      const fallback = { drift: "snow_drift", bridge: "bridge_creak", wind: "wind_gust", ramp: "ramp_whoosh", bump: "speed_bump" }[ev.feature];
+      if (!(sound && play(sound, 0.45)) && fallback) play(fallback, 0.6);
     }
   });
 }
@@ -616,7 +676,7 @@ function watchReplay() {
   };
   let g;
   try {
-    g = SH.createGame(o);
+    g = SH.createGame({ ...o, cargoAudio: false });
     while (g.status === "driving" && g.time < from - 1e-6) g.step(next());
   } catch (e) { return; }
   g.events.length = 0;
@@ -716,11 +776,13 @@ function startDelivery(delivery) {
   // The lasso: armed on any run that allows it while one is in the Pantry. Never in the
   // Daily, the Weekly Cup, Test Drives or Winter Haul, where everyone drives the same setup.
   const lasso = lassoAllowed(delivery) && save.lassoAuto !== false && (save.lassos || 0) > 0;
-  const opts = { delivery, upgrades: Object.assign({}, delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades), truck: truckId, lasso, bonus: true };
+  const opts = { delivery, upgrades: Object.assign({}, delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades), truck: truckId, lasso, bonus: true, cargoAudio: true };
   const game = SH.createGame(opts);
   // Kept for the replay of a lost run: the same setup plus the recorded pedals rebuild it exactly.
   state.runOpts = opts; state.replay = null;
   state.logs = null; state.melted = false; state.losses = [];
+  state.nextRoadCue = 4; state.roadCue = 0; state.nextReverseBeep = 0; state.reversing = false;
+  state.lastCoin = -Infinity; state.coinChain = 0;
   document.querySelectorAll(".progress b").forEach((el) => el.remove());
   state.game = game; state.acc = 0; state.endTimer = 0; state.hints = {}; state.hudExtra = -1; state.mile = 0; state.slow = 0;
   state.input.gas = state.input.brake = false;
@@ -1052,7 +1114,20 @@ function finishDelivery(g) {
     </div>`;
   veil.classList.add("on");
   engineLoops(null); roadLoops(null);
-  if (r.status === "done" && !d.long) for (let i = 0; i < r.stars; i++) setTimeout(() => play("star", 0.6, 1 + i * 0.08), 500 + i * 170);
+  const resultGame = state.game;
+  const resultSound = (fn, delay) => setTimeout(() => {
+    if (state.game === resultGame && state.mode === "result") fn();
+  }, delay);
+  if (r.status === "done" && !d.long) for (let i = 0; i < r.stars; i++) {
+    resultSound(() => play("star_" + (i + 1), 0.52) || play("star", 0.6, 1 + i * 0.08), 500 + i * 170);
+  }
+  if (d.order) {
+    const voice = SH.CUSTOMERS[d.customer].id + "_" + (orderPay ? "delighted" : r.status === "done" ? "happy" : "worried");
+    resultSound(() => play(voice, 0.34), 1000);
+  }
+  if (chPay) resultSound(() => play("stamp", 0.42), 1250);
+  if (save.crumb[d.id] && r.medal === 3 && r.stars === 3) resultSound(() => play("crumb", 0.52), 1450);
+  if (r.dockHit) resultSound(() => play("near_miss", 0.33), 380);
   if (r.medal) setTimeout(() => play("medal", 0.7), 1150);
   if (goals.length) setTimeout(() => play("goal", 0.7), 1500);
   if (done.length) setTimeout(() => play("contract_done", 0.7), 1800);
@@ -1434,6 +1509,16 @@ function orderOpen(o) {
   if (o.track) return SH.sideStars(o.track, save.stars) >= o.at;
   return regionFull(o.region) && SH.repLevel(o.region, save.stars) > o.slot;
 }
+function customerFace(customer) {
+  const portrait = artUrl("customer_" + customer.id);
+  return portrait
+    ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt="" data-portrait-fallback="${esc(customer.icon)}"></span>`
+    : `<span class="face" aria-hidden="true">${customer.icon}</span>`;
+}
+ui.addEventListener("error", (ev) => {
+  const icon = ev.target.dataset?.portraitFallback;
+  if (icon) ev.target.replaceWith(document.createTextNode(icon));
+}, true);
 function ordersReady() { return SH.ORDERS.some((o) => orderOpen(o) && !save.orders[o.id]); }
 function ordersScreen() {
   const cards = SH.CUSTOMERS.map((c, r) => {
@@ -1447,7 +1532,7 @@ function ordersScreen() {
       const why = !open ? "Reputation " + (o.slot + 1) : needTruck ? "Needs the " + SH.truckSpec(o.truck).name : done ? "Done ✓" : SH.orderText(o);
       return `<button class="order${done ? " done" : ""}" data-order="${o.id}"${open && !needTruck ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
     }).join("");
-    return `<div class="customer"><div class="who"><span class="face" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${esc(region.name)}</small></div>
+    return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${esc(region.name)}</small></div>
       <div class="rep" aria-label="Reputation ${lvl} of 5">${"★".repeat(lvl)}${"☆".repeat(5 - lvl)}<small>${next ? next - stars + " more stars here for the next order" : "Top reputation"}</small></div></div>
       <div class="orders">${list}</div></div>`;
   }).join("");
@@ -1465,7 +1550,7 @@ function sideCustomer(c, r) {
     return `<button class="order${done ? " done" : ""}" data-order="${o.id}"${open ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
   }).join("");
   const next = SH.ORDERS.filter((o) => o.customer === r && o.track === c.track && got < o.at)[0];
-  return `<div class="customer"><div class="who"><span class="face" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b><small>${esc(c.role)}, Back Roads</small></div>
+  return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, Back Roads</small></div>
     <div class="rep" aria-label="${got} of ${total} Back Roads stars">${got}/${total} ★<small>${next ? next.at - got + " more Back Roads stars for the next order" : "Every order open"}</small></div></div>
     <div class="orders">${list}</div></div>`;
 }
@@ -1483,7 +1568,9 @@ function longScreen() {
     if (i > 0 && paywalled()) return `<button class="order" data-unlock="long"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
     return `<button class="order" data-long="${i}"${open ? "" : " disabled"}><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${open ? (best ? "Best " + best + " m. " : "") + "Next milestone " + (mile + 1) * 250 + " m, +" + Math.round(20 * (mile + 1) * r.pay) : "Not reached yet"}</small></button>`;
   }).join("");
-  ui.innerHTML = `<section class="panel">${panelHead("Long Haul")}<h3 class="small">Top-Up Run</h3><p class="sub">Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
+  const banner = artUrl("topup");
+  ui.innerHTML = `<section class="panel">${panelHead("Long Haul")}<h3 class="small">Top-Up Run</h3>
+    ${banner ? `<div class="banner open-road-banner" style="background-image:url('${banner}')"></div>` : ""}<p class="sub">Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
     <h3 class="small">Long Haul</h3><p class="sub">One long road that keeps getting steeper. Go as far as you can. Every 250 m pays a bonus the first time you pass it in a region.</p><div class="customer"><div class="orders">${rows}</div></div></section>`;
 }
 
@@ -1516,7 +1603,9 @@ function eventsScreen() {
 function routesScreen() {
   const tabs = SH.REGIONS.map((r, i) => `<button class="tab" ${regionPaid(i) ? 'data-unlock="routes"' : `data-region="${i}"`} aria-pressed="${state.regionTab === i}"${regionOpen(i) || regionPaid(i) ? "" : " disabled"}>${ico("region_" + r.id)} ${esc(r.name)}${regionOpen(i) ? "" : " " + ico("lock", "🔒")}</button>`).join("");
   const region = SH.REGIONS[state.regionTab];
-  const cells = SH.DELIVERIES.filter((d) => d.region === state.regionTab).map((d) => {
+  const routes = SH.DELIVERIES.filter((d) => d.region === state.regionTab);
+  const postcard = routes.every((d) => save.stars[d.id] === 3) && (artUrl("postcard_" + region.id) || artUrl("region_" + region.id));
+  const cells = routes.map((d) => {
     const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, md = save.medal[d.id] || 0, exp = md === 3, crumb = save.crumb[d.id];
     const ch = SH.challengeFor(d.id), chDone = !!save.challenge[d.id];
     if (routePaid(d)) return `<button class="route paid" data-unlock="routes" aria-label="${esc(d.name)}, full game"><b>${d.index + 1}</b><i class="rname">${esc(d.name || "")}</i><small>${ico("lock", "🔒")}</small><em>Full game</em></button>`;
@@ -1526,10 +1615,22 @@ function routesScreen() {
   ui.innerHTML = `<section class="panel">${panelHead("Routes")}<div class="tabs">${tabs}</div>
     ${artUrl("region_" + region.id) ? `<div class="banner" style="background-image:url('${artUrl("region_" + region.id)}')"><span>${(region.kinds || SH.CARGO_TYPES).map((k) => ico("cargo_" + k)).join("")}</span></div>` : ""}
     <p class="sub">${esc(region.blurb)} ${regionStars(state.regionTab)} of 24 stars here. ${SH.BALANCE.regionStars} open the next region.</p><div class="routes">${cells}</div>
+    ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
     ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
-    ${paywalled() && SH.TEST_DRIVES.length ? `<h3 class="small">Test Drives</h3><p class="sub">A free taste of each region in a truck from the full game. One opens every 6 Bakery Hills stars.</p><div class="customer"><div class="orders">${SH.TEST_DRIVES.map((t) => `<button class="order" data-test="${t.id}"${testOpen(t) ? "" : " disabled"}><b>${esc(t.name)}</b><small>${esc(SH.REGIONS[t.region].name)} · ${esc(SH.truckSpec(t.truck).name)} · ${testOpen(t) ? ((save.testDrives || {})[t.id] ? "★".repeat(save.testDrives[t.id]) : "Ready") : t.at + " Bakery stars"}</small></button>`).join("")}</div></div>` : ""}
+    ${paywalled() ? testDriveCards() : ""}
     ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the full game on " + STORE_NAME + "."}</p>` : ""}</section>`;
+}
+
+function testDriveCards() {
+  if (!SH.TEST_DRIVES.length) return "";
+  const cards = SH.TEST_DRIVES.map((d) => {
+    const region = SH.REGIONS[d.region], image = artUrl("testdrive_" + region.id);
+    const stars = save.testDrives?.[d.id], unlocked = testOpen(d);
+    const status = unlocked ? (stars ? "★".repeat(stars) : "Ready") : d.at + " Bakery stars";
+    return `<button class="order${image ? " test-drive-art" : ""}"${image ? ` style="--test-drive-image:url('${image}')"` : ""} data-test="${d.id}"${unlocked ? "" : " disabled"}><b>${esc(d.name)}</b><small>${esc(region.name)} · ${esc(SH.truckSpec(d.truck).name)} · ${status}</small></button>`;
+  }).join("");
+  return `<h3 class="small">Test Drives</h3><p class="sub">A free taste of each region in a truck from the full game. One opens every 6 Bakery Hills stars.</p><div class="customer"><div class="orders">${cards}</div></div>`;
 }
 
 // ════ Route sheet (Q2): what's ahead, the targets, and your times, then Drive ═
@@ -1539,11 +1640,14 @@ const AHEAD_NAMES = { ramp: "ramps", bridge: "plank bridges", ford: "a ford", sl
 function routeSheet(d) {
   if (!d) return;
   const p = SH.routePreview(d), m = p.medals, ch = SH.challengeFor(d.id), rival = SH.rivalFor(d.id), best = save.best[d.id];
-  const ahead = p.ahead.map((k) => (k === "slick" && d.region === 5 ? "wet cobbles" : AHEAD_NAMES[k] || k));
+  const ahead = p.ahead.map((k) => {
+    const label = k === "slick" && d.region === 5 ? "wet cobbles" : AHEAD_NAMES[k] || k;
+    return `<span class="route-feature">${ico("feature_" + k)}${esc(label)}</span>`;
+  });
   const loads = p.load.map((k, i) => `<span class="ld${i >= p.load.length - p.pickup ? " later" : ""}">${ico("cargo_" + k, CARGO_EMOJI[k] || "📦")}</span>`).join("");
   const trucks = Object.entries((save.truckBest || {})[d.id] || {}).sort((a, b) => a[1] - b[1]).map(([id, t]) => esc(SH.truckSpec(id).name) + " " + t + "s").join(" · ");
   sheet.innerHTML = `<h2>${esc(d.name || "")}</h2>
-    <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + esc(ahead.join(", ")) : ""}.</p>
+    <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
     <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
     <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
@@ -1566,7 +1670,8 @@ function sideSection(track, title, blurb) {
     const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
     return `<button class="route${exp ? " express" : ""}" data-go="${d.id}"${open ? "" : " disabled"} aria-label="${esc(title)} ${k + 1}, ${esc(d.name)}, ${st} stars"><b>${k + 1}</b><i class="rname">${esc(d.name)}</i><small>${"★".repeat(st)}${"☆".repeat(3 - st)}</small></button>`;
   }).join("");
-  return `${head}<p class="sub">${esc(blurb)} ${SH.sideStars(track, save.stars)} of ${list.length * 3} stars.</p><div class="routes">${cells}</div>`;
+  const art = track === "back" && artUrl("tab_backroads");
+  return `${head}${art ? `<div class="banner open-road-banner" style="background-image:url('${art}')"></div>` : ""}<p class="sub">${esc(blurb)} ${SH.sideStars(track, save.stars)} of ${list.length * 3} stars.</p><div class="routes">${cells}</div>`;
 }
 
 function winterScreen() {
@@ -1619,7 +1724,7 @@ function garageScreen() {
     // The Moon Pie comes from the Night Baker goal, and has a code-built stand-in.
     const have = list.filter(([id]) => id === "" || save.winterRewards[id] || (id === "moonpie" ? !!save.achieved.nightbaker : hasModel(folder + id + suffix)));
     if (have.length < 2) return "";
-    return `<div class="set"><b>${ico(kind)} ${kind === "driver" ? "Driver" : "Roof topper"}</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="${kind}" data-val="${id}" aria-pressed="${save[kind] === id}">${esc(name)}</button>`).join("")}</div></div>`;
+    return `<div class="set"><b>${ico(kind)} ${kind === "driver" ? "Driver" : "Roof topper"}</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="${kind}" data-val="${id}" aria-pressed="${save[kind] === id}">${kind === "driver" && artUrl("customer_" + id) ? `<img class="ico" src="${artUrl("customer_" + id)}" alt=""> ` : ""}${esc(name)}</button>`).join("")}</div></div>`;
   };
   const paintRow = `<div class="set paintset"><b>${ico("paint", "🎨")} Paint for the ${esc(SH.truckSpec(save.truck).name)}</b><div class="swatches">
     <button class="swatch" data-paint="" aria-pressed="${!save.paint[save.truck]}" title="Factory"><i style="background:#888"></i>Factory</button>
@@ -1676,7 +1781,12 @@ ui.addEventListener("click", (e) => {
   const t = (s) => e.target.closest(s);
   let b;
   ensureAudio();
-  if ((b = t("button")) && !b.disabled) play("button", 0.45);
+  if ((b = t("button")) && !b.disabled) {
+    const sound = b.matches(".back") ? "close" : b.matches("[data-look]") ? "equip"
+      : b.matches("[data-paint]") ? "spray_can" : b.matches("[data-region]") ? "page_turn"
+      : b.matches("[data-nav]") ? "open" : "tick";
+    play(sound, 0.35) || play("button", 0.45);
+  }
   if ((b = t("[data-unlock]"))) return showUnlock(b.dataset.unlock);
   if ((b = t("[data-restore]"))) return restoreFullGame();
   if ((b = t("[data-look]"))) { save[b.dataset.look] = b.dataset.val; persist(); return renderScreen(); }
