@@ -3,6 +3,7 @@
 // Run from website-snackpack-universe:
 //   node play/labs/snack-haul/dev/check-assets.mjs [--upto N] [--all]
 //   node play/labs/snack-haul/dev/check-assets.mjs --winter [--upto N] [--all]
+// Set SNACKHAUL_APP to find native store art from a standalone website worktree.
 // --upto N checks milestones 1 to N only (default 6, everything).
 // --winter checks only the Winter Haul batch instead (milestones W1 to W3, so --upto 1 to 3):
 // docs/audit-briefs/2026-11-21-snack-haul-codex-winter-assets.md
@@ -17,7 +18,7 @@ const game = path.resolve(here, "..");
 const repo = path.resolve(game, "../../../..");
 const SH = createRequire(import.meta.url)("../engine.js");
 const A = path.join(game, "assets");
-const APP = path.join(repo, "apps", "snackpack-snack-haul");
+const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) : path.join(repo, "apps", "snackpack-snack-haul");
 const WINTER = process.argv.includes("--winter");
 const upto = Number((process.argv[process.argv.indexOf("--upto") + 1]) || 6) || 6;
 const problems = [], notes = [];
@@ -348,6 +349,35 @@ if (WINTER) {
   // Store
   image(path.join(APP, "store/winter/feature-graphic-winter.png"), 1024, 500, 1024);
   image(path.join(APP, "store/winter/promo-event-card.png"), 1920, 1080, 2048);
+}
+
+if (!WINTER) {
+  stage = 6;
+  const checkpointModel = (folder, name, maxTris, options = {}) =>
+    glb(path.join(A, "models", folder, name + ".glb"), { maxTris, maxKB: 90, ...options });
+  for (const [type, suffix, depth] of [["baguette", "_broken", 0.4], ["cheese", "_cut", 0.22]]) {
+    const size = SH.cargoSize(type);
+    for (const variant of ["", suffix]) checkpointModel("cargo", "cargo_" + type + variant, 320, {
+      check(m, bad) {
+        const [w, h, d] = m.max.map((v, i) => v - m.min[i]);
+        if (w > size.w + 0.015 || h > size.h + 0.02 || d > depth + 0.025) bad("exceeds the cargo envelope");
+        if (!variant && (!near(w, size.w, 0.02) || !near(h, size.h, 0.02))) bad("does not match the cargo body");
+      }
+    });
+  }
+  const grounded = (m, bad) => { if (!near(m.min[1], 0, 0.01)) bad("origin is not at ground level"); };
+  checkpointModel("road", "hay_stack", 300, {
+    check(m, bad) {
+      grounded(m, bad);
+      if (!m.max.map((v, i) => v - m.min[i]).every((length, i) => near(length, [1.16, .64, 1.30][i], .02))) bad("does not match the in-game bale");
+    }
+  });
+  checkpointModel("road", "hay_stack_broken", 300, { check: grounded });
+  checkpointModel("road", "duck", 250, { nodes: ["head", "body"], check: grounded });
+  art("customer_crust", 512, 512, 60);
+  art("road_texture_bakery", 256, 256, 40);
+  art("sky_backroads_dawn", 2048, 1024, 350);
+  audio("sfx", "crate_knock", 60);
 }
 
 // ── Totals ────────────────────────────────────────────────────────

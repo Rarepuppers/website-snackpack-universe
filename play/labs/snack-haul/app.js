@@ -331,10 +331,11 @@ function source(name, loop, gainValue) {
 }
 // Plays an authored effect. Returns false when there is none, so callers can
 // write play("coin") || beep(...).
-function play(name, vol = 1, rate = 1) {
+function play(name, vol = 1, rate = 1, onEnd) {
   if (!save.sound || !audio.ctx || !audio.buffers["sfx/" + name]) return false;
   const s = source("sfx/" + name, false, vol);
   s.src.playbackRate.value = rate;
+  if (onEnd) s.src.onended = onEnd;
   s.src.start();
   return true;
 }
@@ -553,8 +554,17 @@ function markLoss(g, ev) {
   tick.style.left = Math.min(100, (x / t.zoneStart) * 100).toFixed(1) + "%";
   $("prog").parentElement.appendChild(tick);
 }
+let knocksPlaying = 0;
+function playKnock(ev) {
+  if (!save.shake || state.replay || knocksPlaying >= 3) return;
+  const vol = Math.min(0.55, 0.11 + ev.impulse * 0.26);
+  const rate = 0.92 + Math.random() * 0.16;
+  const ended = () => { knocksPlaying--; };
+  if (play("crate_knock", vol, rate, ended) || play("crate_thud", vol * 0.35, rate, ended)) knocksPlaying++;
+}
 function drainEvents(g) {
   g.events.splice(0).forEach((ev) => {
+    if (ev.type === "knock") { playKnock(ev); return; }
     if (ev.type === "done") ev.at = g.truck.getPosition();
     world.react(ev);
     if (!state.replay) buzzFor(ev);
@@ -616,7 +626,7 @@ function watchReplay() {
   };
   let g;
   try {
-    g = SH.createGame(o);
+    g = SH.createGame({ ...o, cargoAudio: false });
     while (g.status === "driving" && g.time < from - 1e-6) g.step(next());
   } catch (e) { return; }
   g.events.length = 0;
@@ -716,7 +726,7 @@ function startDelivery(delivery) {
   // The lasso: armed on any run that allows it while one is in the Pantry. Never in the
   // Daily, the Weekly Cup, Test Drives or Winter Haul, where everyone drives the same setup.
   const lasso = lassoAllowed(delivery) && save.lassoAuto !== false && (save.lassos || 0) > 0;
-  const opts = { delivery, upgrades: Object.assign({}, delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades), truck: truckId, lasso, bonus: true };
+  const opts = { delivery, upgrades: Object.assign({}, delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades), truck: truckId, lasso, bonus: true, cargoAudio: true };
   const game = SH.createGame(opts);
   // Kept for the replay of a lost run: the same setup plus the recorded pedals rebuild it exactly.
   state.runOpts = opts; state.replay = null;
@@ -1434,6 +1444,12 @@ function orderOpen(o) {
   if (o.track) return SH.sideStars(o.track, save.stars) >= o.at;
   return regionFull(o.region) && SH.repLevel(o.region, save.stars) > o.slot;
 }
+function customerFace(customer) {
+  const portrait = artUrl("customer_" + customer.id);
+  return portrait
+    ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt=""></span>`
+    : `<span class="face" aria-hidden="true">${customer.icon}</span>`;
+}
 function ordersReady() { return SH.ORDERS.some((o) => orderOpen(o) && !save.orders[o.id]); }
 function ordersScreen() {
   const cards = SH.CUSTOMERS.map((c, r) => {
@@ -1447,7 +1463,7 @@ function ordersScreen() {
       const why = !open ? "Reputation " + (o.slot + 1) : needTruck ? "Needs the " + SH.truckSpec(o.truck).name : done ? "Done ✓" : SH.orderText(o);
       return `<button class="order${done ? " done" : ""}" data-order="${o.id}"${open && !needTruck ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
     }).join("");
-    return `<div class="customer"><div class="who"><span class="face" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${esc(region.name)}</small></div>
+    return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${esc(region.name)}</small></div>
       <div class="rep" aria-label="Reputation ${lvl} of 5">${"★".repeat(lvl)}${"☆".repeat(5 - lvl)}<small>${next ? next - stars + " more stars here for the next order" : "Top reputation"}</small></div></div>
       <div class="orders">${list}</div></div>`;
   }).join("");
@@ -1465,7 +1481,7 @@ function sideCustomer(c, r) {
     return `<button class="order${done ? " done" : ""}" data-order="${o.id}"${open ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
   }).join("");
   const next = SH.ORDERS.filter((o) => o.customer === r && o.track === c.track && got < o.at)[0];
-  return `<div class="customer"><div class="who"><span class="face" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b><small>${esc(c.role)}, Back Roads</small></div>
+  return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, Back Roads</small></div>
     <div class="rep" aria-label="${got} of ${total} Back Roads stars">${got}/${total} ★<small>${next ? next.at - got + " more Back Roads stars for the next order" : "Every order open"}</small></div></div>
     <div class="orders">${list}</div></div>`;
 }

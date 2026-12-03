@@ -1040,8 +1040,21 @@
       c.setFriction(f && f.type === "slick" ? mixedGrip * BALANCE.slick * (1 + 0.12 * up.tyres) : f && f.type === "ford" ? mixedGrip * 0.8 : mixedGrip);
       c.setRestitution(f && f.type === "bridge" ? BALANCE.bridgeBounce : 0);
     });
+    // Contact audio is opt-in for the local driver. It observes the solver and
+    // has no say in physics, recording or the replayed outcome.
+    var knockCount = 0, lastKnock = Object.create(null);
     world.on("post-solve", function (c, impulse) {
       var hit = tagged(c, "cargo");
+      if (opts.cargoAudio && knockCount < 3 && g.status === "driving" && g.settle <= 0
+          && hit && !hit.self.lost && !hit.self.broken && !hit.self.delivered
+          && g.clock - (lastKnock[hit.self.id] || 0) > 0.12) {
+        var strength = Math.max.apply(null, impulse.normalImpulses);
+        if (strength >= 0.28) {
+          lastKnock[hit.self.id] = g.clock;
+          knockCount++;
+          g.events.push({ type: "knock", cargo: hit.self.type, impulse: strength });
+        }
+      }
       // Soda takes shake from every knock; enough and the crate pops.
       if (hit && hit.self.type === "soda" && !hit.self.broken && !hit.self.lost && g.settle <= 0) {
         hit.self.fizz = (hit.self.fizz || 0) + Math.max(0, Math.max.apply(null, impulse.normalImpulses) - BALANCE.fizzFrom) * BALANCE.fizzGain;
@@ -1273,6 +1286,7 @@
           g.events.push({ type: "honk", what: f.type, x: (f.x0 + f.x1) / 2, y: heightAt(terrain, f.x0) });
         }
       });
+      knockCount = 0;
       world.step(STEP);
       applyGateWear();
       // A stack the truck has hit bursts: its bales stop touching the truck and fly

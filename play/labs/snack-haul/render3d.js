@@ -586,12 +586,13 @@ function fillCargo(group, name, quality) {
   CARGO_Z.forEach((z) => {
     const unit = model(name);
     unit.position.z = z;
+    if (group.userData.type === "baguette") unit.position.x = -0.15;
     unit.traverse((o) => { if (o.isMesh) o.castShadow = quality.shadows; });
     group.add(unit);
   });
   return true;
 }
-const DAMAGED = { eggs: "_broken", cake: "_ruined", icecream: "_melted", present: "_crushed", pudding: "_ruined" };
+const DAMAGED = { baguette: "_broken", cheese: "_cut", pizza: "_squashed", soda: "_popped", eggs: "_broken", cake: "_ruined", icecream: "_melted", present: "_crushed", pudding: "_ruined" };
 
 function buildCargo(type, quality, id = 0) {
   const group = new THREE.Group(), S = SH.DIM.crate - 0.02, zs = [-0.29, 0.29];
@@ -970,9 +971,18 @@ export class World3D {
     this.theme = theme;
     this.renderer.toneMappingExposure = theme.exposure;
     this.scene.background = skyGradient(theme.skyTop, theme.skyMid, theme.skyLow);
+    this.lightBlend = null;
     // The painted sky replaces the gradient once its image is in.
-    const skyArt = theme.painted === false ? null : texture("art/sky_" + theme.id + ".webp");
-    if (skyArt) whenReady(skyArt, () => { if (this.theme === theme) this.scene.background = skyArt; });
+    const backSky = theme.id === "bakery" && { dawn: "dawn", golden: "gold", night: "night" }[light];
+    const skyArt = theme.painted === false
+      ? (backSky && texture("art/sky_backroads_" + backSky + ".webp"))
+      : texture("art/sky_" + theme.id + ".webp");
+    if (skyArt) whenReady(skyArt, () => {
+      if (this.theme !== theme) return;
+      this.scene.background.dispose();
+      this.scene.background = skyArt;
+      if (this.lightBlend) this.lightBlend.sky = false;
+    });
     this.scene.fog = new THREE.Fog(theme.fog, 70, theme.fogFar);
     const hemi = new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], theme.hemi[2]);
     this.scene.add(hemi);
@@ -981,11 +991,10 @@ export class World3D {
     const rim = new THREE.DirectionalLight(theme.night ? "#9fb4ff" : "#cfe2ff", theme.night ? 0.7 : 0.9);
     rim.position.set(-4, 2.5, -14);
     this.scene.add(rim);
-    this.lightBlend = null;
     if (lit && NEXT_LIGHT[light] && terrain.total >= 250) {
       const to = { ...THEMES[regionIndex], ...LIGHTS[NEXT_LIGHT[light]] }, c3 = (a, b) => [col(a), col(b)];
       this.lightBlend = {
-        u: -1, skyU: -1, sky: theme.painted === false, hemi,
+        u: -1, skyU: -1, sky: theme.painted === false && !(skyArt && skyArt.image), hemi,
         sun: c3(theme.sun, to.sun), sunI: [theme.sunI, to.sunI], exposure: [theme.exposure, to.exposure],
         hemiSky: c3(theme.hemi[0], to.hemi[0]), hemiGround: c3(theme.hemi[1], to.hemi[1]), hemiI: [theme.hemi[2], to.hemi[2]],
         fog: c3(theme.fog, to.fog), top: c3(theme.skyTop, to.skyTop), mid: c3(theme.skyMid, to.skyMid), low: c3(theme.skyLow, to.skyLow)
@@ -1114,7 +1123,16 @@ export class World3D {
     };
     sheet(lp, lc);
     const roadTex = roadTexture(theme.id, this.renderer.capabilities.getMaxAnisotropy ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1);
-    sheet(rp, rc, ruv, roadTex);
+    const roadMesh = sheet(rp, rc, ruv, roadTex);
+    const surfaceId = { bakery: "bakery", dunes: "sand", harbour: "cobble", frost: "snow", northpole: "snow", chilli: "rock", market: "cobble" }[theme.id];
+    const authoredRoad = texture("art/road_texture_" + surfaceId + ".webp");
+    if (authoredRoad) whenReady(authoredRoad, () => {
+      if (roadMesh.parent !== this.scene) return;
+      authoredRoad.wrapS = authoredRoad.wrapT = THREE.RepeatWrapping;
+      authoredRoad.anisotropy = roadTex.anisotropy;
+      authoredRoad.needsUpdate = true;
+      roadMesh.material.map = authoredRoad;
+    });
 
     // The water sheet: level in its channel, and where the land falls away towards
     // the camera it follows the ground down like a stream. Depth tints it.
@@ -1731,18 +1749,44 @@ export class World3D {
       [f.x0 - 3.5, f.x1 + 3.5].forEach((x) => { post(x, 1.6, "#e8e0cc", -3.1); kit.add(box(0.62, 0.62, 0.06), "#f4c430", m(x, SH.heightAt(t, x) + 1.85, -3.06, 0, 0, Math.PI / 4)); });
       const y = SH.heightAt(t, (f.x0 + f.x1) / 2), list = [];
       for (let k = 0; k < 6; k++) {
-        const big = k === 0, d = new Kit(), s = big ? 1 : 0.6;
+        const big = k === 0, s = big ? 1 : 0.6;
+        const authored = model("road/duck"), dx = (f.x1 - f.x0) * (0.15 + 0.14 * k) + f.x0;
+        if (authored) {
+          authored.scale.setScalar(s);
+          authored.traverse((o) => { if (o.isMesh) o.castShadow = shadows; });
+          this.scene.add(authored);
+          list.push({ mesh: authored, head: authored.getObjectByName("head"), k, dx, y });
+          continue;
+        }
+        const d = new Kit();
         d.add(blob(0.32 * s, 1), big ? "#f4f1ea" : "#ffd84a", m(0, 0.3 * s, 0, 0, 0, 0, 1.25, 0.95, 0.9));
         d.add(blob(0.2 * s, 1), big ? "#f4f1ea" : "#ffd84a", m(0, 0.62 * s, 0.22 * s));
         d.add(box(0.12 * s, 0.07 * s, 0.18 * s), "#f08a24", m(0, 0.6 * s, 0.44 * s));
         d.add(blob(0.04 * s, 0), "#1c1a1a", m(0.11 * s, 0.68 * s, 0.33 * s));
         d.add(blob(0.04 * s, 0), "#1c1a1a", m(-0.11 * s, 0.68 * s, 0.33 * s));
         const mesh = solid(d.build());
-        list.push({ mesh, k, dx: (f.x1 - f.x0) * (0.15 + 0.14 * k) + f.x0, y });
+        list.push({ mesh, k, dx, y });
       }
       actors.ducks.push({ f, list });
     });
     (game.hay || []).forEach((body) => {
+      const author = (name) => {
+        const bale = model("road/hay_stack" + name);
+        if (bale) {
+          bale.position.y = -0.32;
+          bale.traverse((o) => { if (o.isMesh) o.castShadow = shadows; });
+        }
+        return bale;
+      };
+      const intact = author(""), broken = author("_broken");
+      if (intact) {
+        const mesh = new THREE.Group();
+        mesh.add(intact);
+        if (broken) { broken.visible = false; mesh.add(broken); }
+        this.scene.add(mesh);
+        actors.bales.push({ body, mesh, intact, broken });
+        return;
+      }
       const h = new Kit();
       h.add(box(1.16, 0.64, 1.3), "#e3c25a");
       h.add(box(1.18, 0.05, 1.32), "#b8923a", m(0, 0.12, 0)); h.add(box(1.18, 0.05, 1.32), "#b8923a", m(0, -0.12, 0));
@@ -1771,6 +1815,12 @@ export class World3D {
     a.bales.forEach((b) => {
       b.mesh.visible = b.body.isActive();
       if (!b.mesh.visible) return;
+      const stack = b.body.getUserData().stack;
+      if (b.broken) {
+        b.broken.visible = stack.hitAt != null;
+        b.intact.visible = !b.broken.visible;
+        if (b.broken.visible) b.broken.scale.setScalar(Math.max(0.01, Math.min(1, (stack.hitAt + 3 - game.clock) * 2)));
+      }
       const p = this.pose(b.body);
       b.mesh.position.set(p.x, p.y, 0); b.mesh.rotation.z = p.a;
     });
@@ -1781,7 +1831,7 @@ export class World3D {
       hub.rotation.z = Math.PI - turns * Math.PI / 2;
     });
     a.ducks.forEach(({ f, list }) => {
-      const st = SH.duckState(f, game.clock || 0), wob = Math.sin(this.time * 14);
+      const st = SH.duckState(f, game.clock || 0), wob = this.reduceMotion ? 0 : Math.sin(this.time * 14);
       list.forEach((d) => {
         // Waiting on the far verge, crossing towards the camera, then gone into the grass.
         const lag = d.k * 0.08, u = st.active ? Math.max(0, Math.min(1, (st.u - lag) / (1 - 0.5))) : 0;
@@ -1789,6 +1839,7 @@ export class World3D {
         d.mesh.visible = st.active || st.warn;
         d.mesh.position.set(d.dx, d.y + (st.active ? Math.abs(wob) * 0.05 : 0), z);
         d.mesh.rotation.set(0, st.active ? 0 : Math.PI / 2, wob * 0.12);
+        if (d.head) d.head.rotation.x = wob * 0.14;
       });
     });
   }
