@@ -281,3 +281,7 @@ html.big-text .sheet, html.big-text .panel { font-size: 1.05em; }
 .winter-doors.with-art .route:disabled { background: #2b1d14b3; }
 .back .ico { width: 18px; height: 18px; vertical-align: -3px; }
 .customer h4 .ico { width: 46px; height: 46px; vertical-align: middle; margin-right: 6px; }
+
+/* Q14 replay: the road and its messages, no controls. */
+#drive.replaying .hud, #drive.replaying .pedal, #drive.replaying .stop, #drive.replaying .progress { display: none; }
+#drive.replaying { pointer-events: none; }

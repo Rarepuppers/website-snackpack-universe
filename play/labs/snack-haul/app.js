@@ -500,6 +500,7 @@ function tick(now) {
     return;
   }
   if (state.mode === "paused") return;
+  if (state.mode === "replay") return replayFrame(dt);
   const g = state.game;
   if (state.slow > 0) { state.slow -= dt; state.acc += dt * 0.4; } else state.acc += dt;
   while (state.acc >= SH.STEP) {
@@ -556,13 +557,13 @@ function drainEvents(g) {
   g.events.splice(0).forEach((ev) => {
     if (ev.type === "done") ev.at = g.truck.getPosition();
     world.react(ev);
-    buzzFor(ev);
+    if (!state.replay) buzzFor(ev);
     if (ev.type === "coin") play("coin", 0.55, 0.94 + Math.random() * 0.12) || beep(1180 + Math.random() * 200, 0.08, "triangle", 0.05);
     else if (ev.type === "bonus") { play("bonus_load_" + Math.min(3, ev.n), 0.8) || play("pickup_load", 0.7, 1 + ev.n * 0.08) || beep(700 + ev.n * 120, 0.12, "triangle", 0.08); toast("+" + ev.n + " bonus load" + (ev.n > 1 ? "s" : "") + (ev.n >= ev.max ? ". Full!" : ""), 900); }
     else if (ev.type === "fuel") { play("fuel", 0.8) || (beep(520, 0.12, "sine", 0.1), beep(780, 0.16, "sine", 0.1, 0.1)); toast("Fuel!", 700); }
-    else if (ev.type === "lasso") { play("saved", 0.8) || beep(520, 0.2, "triangle", 0.08); toast("Lassoed! Load saved", 1200); $("lasso").hidden = true; buzz("medium"); }
-    else if (ev.type === "lost") { play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6); toast("Cargo lost!", 800); markLoss(g, ev); }
-    else if (ev.type === "broken") { play("egg_crack", 0.8) || beep(900, 0.1, "sawtooth", 0.05); toast("Eggs cracked!", 800); markLoss(g, ev); }
+    else if (ev.type === "lasso") { play("saved", 0.8) || beep(520, 0.2, "triangle", 0.08); toast("Lassoed! Load saved", 1200); $("lasso").hidden = true; if (!state.replay) buzz("medium"); }
+    else if (ev.type === "lost") { play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6); toast("Cargo lost!", 800); if (!state.replay) markLoss(g, ev); }
+    else if (ev.type === "broken") { play("egg_crack", 0.8) || beep(900, 0.1, "sawtooth", 0.05); toast("Eggs cracked!", 800); if (!state.replay) markLoss(g, ev); }
     else if (ev.type === "land") {
       thud(Math.min(1, ev.air));
       if (ev.air > 0.35 && g.live()) {
@@ -573,16 +574,16 @@ function drainEvents(g) {
       if (ev.air > 0.3 && aboard("melon")) play("melon_roll", 0.5);
       if (ev.air > 0.3 && aboard("popcorn")) play("popcorn_pop", 0.5, 0.95 + Math.random() * 0.1);
     }
-    else if (ev.type === "pickup") { play("pickup_load", 0.8) || (beep(660, 0.12, "triangle", 0.08), beep(880, 0.16, "triangle", 0.08, 0.1)); toast("Loaded " + ev.items.length + " more!", 1100); if (g.bonusOn && !g.delivery.topup) firstTip("bonus", "Stay on the mat for bonus loads. They pay extra, but only your own loads count for stars."); }
+    else if (ev.type === "pickup") { play("pickup_load", 0.8) || (beep(660, 0.12, "triangle", 0.08), beep(880, 0.16, "triangle", 0.08, 0.1)); toast("Loaded " + ev.items.length + " more!", 1100); if (g.bonusOn && !g.delivery.topup && !state.replay) firstTip("bonus", "Stay on the mat for bonus loads. They pay extra, but only your own loads count for stars."); }
     else if (ev.type === "dropoff") { play("present_drop",.75) || (beep(680,.14,"sine",.08),beep(910,.18,"triangle",.06,.05)); toast("Porch delivered!",1000); }
     else if (ev.type === "missedDrop") { beep(247,.22,"triangle",.06); toast("Passed a porch",950); }
     else if (ev.type === "missed") { beep(247, 0.3, "triangle", 0.07); toast("Missed the pickup!", 1200); }
     else if (ev.type === "ruined") { (ev.cargo === "pudding" && play("pudding_wobble", 0.8)) || play("cake_squash", 0.8); toast(ev.cargo==="pudding" ? "Pudding toppled!" : "Cake toppled!", 900); }
     else if (ev.type === "dock") { thud(1); toast("Bumped the depot!", 1000); }
-    else if (ev.type === "tailgateLoose") { toast("Tailgate loose. Ease over bumps.", 1600); buzz("warning"); }
-    else if (ev.type === "tailgateLost") { thud(0.7); toast("Tailgate lost! Watch the load.", 1700); buzz("warning"); }
-    else if (ev.type === "honk") { play("ducks", 0.8) || [740, 620].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.13)); toast("Ducks! +" + SH.BALANCE.duckPenalty + " s", 1100); buzz("light"); }
-    else if (ev.type === "pop") { play("soda_pop", 0.8) || (beep(1400, 0.05, "square", 0.05), beep(500, 0.2, "sawtooth", 0.04, 0.05)); toast("The soda popped!", 900); markLoss(g, ev); buzz("warning"); }
+    else if (ev.type === "tailgateLoose") { toast("Tailgate loose. Ease over bumps.", 1600); if (!state.replay) buzz("warning"); }
+    else if (ev.type === "tailgateLost") { thud(0.7); toast("Tailgate lost! Watch the load.", 1700); if (!state.replay) buzz("warning"); }
+    else if (ev.type === "honk") { play("ducks", 0.8) || [740, 620].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.13)); toast("Ducks! +" + SH.BALANCE.duckPenalty + " s", 1100); if (!state.replay) buzz("light"); }
+    else if (ev.type === "pop") { play("soda_pop", 0.8) || (beep(1400, 0.05, "square", 0.05), beep(500, 0.2, "sawtooth", 0.04, 0.05)); toast("The soda popped!", 900); if (!state.replay) { markLoss(g, ev); buzz("warning"); } }
     else if (ev.type === "hay") { play("hay_crash", 0.7) || thud(0.5); toast("Hay! +1 coin", 700); }
     else if (ev.type === "splash") play("splash", 0.6) || beep(300 + Math.random() * 200, 0.12, "sine", 0.04);
     else if (ev.type === "zone") {
@@ -593,6 +594,75 @@ function drainEvents(g) {
     }
   });
 }
+
+// ════ Replay (Q14): the last 3 seconds before a loss ════════════════
+// A lost run is rebuilt from its setup and recorded pedals, the way a ghost is,
+// fast-forwarded to 3 s before the end and shown at 70% speed. Results are untouched:
+// the card comes back exactly as it was. Tap the road to skip.
+const REPLAY_SECONDS = 3, REPLAY_SPEED = 0.7;
+function canReplay(g, r) {
+  return r.status !== "done" && !g.delivery.long && !g.delivery.winter && !!state.runOpts && g.rec.length > 0 && g.time > 0.5;
+}
+function watchReplay() {
+  const g0 = state.game, o = state.runOpts;
+  if (!g0 || !o || state.mode !== "result" || !g0.rec.length) return;
+  const rec = g0.rec, end = g0.time, from = Math.max(0, end - REPLAY_SECONDS);
+  let i = 0, k = 0;
+  const next = () => {
+    if (i >= rec.length) return { gas: false, brake: false };
+    const bits = rec[i];
+    if (++k >= rec[i + 1]) { i += 2; k = 0; }
+    return { gas: !!(bits & 1), brake: !!(bits & 2) };
+  };
+  let g;
+  try {
+    g = SH.createGame(o);
+    while (g.status === "driving" && g.time < from - 1e-6) g.step(next());
+  } catch (e) { return; }
+  g.events.length = 0;
+  state.replay = { game: g, next, end, acc: 0, after: 0, card: sheet.innerHTML };
+  state.mode = "replay";
+  world.ghostGame = null; world.ghostKind = null; world.ghostLabel = "";
+  world.buildRoute(g);
+  veil.classList.remove("on");
+  driveEl.hidden = false; driveEl.classList.add("replaying");
+  engineLoops(o.truck); roadLoops(SH.regionFor(o.delivery.region).id);
+  hint("Replay: the last 3 seconds. Tap to skip", 2600);
+  kick();
+}
+function replayFrame(dt) {
+  const R = state.replay, g = R.game;
+  R.acc += dt * REPLAY_SPEED;
+  while (R.acc >= SH.STEP) {
+    snapBodies(g);
+    const driving = g.status === "driving";
+    g.step(driving ? R.next() : { gas: false, brake: false });
+    if (!driving) R.after += SH.STEP;
+    R.acc -= SH.STEP;
+  }
+  world.alpha = Math.min(1, R.acc / SH.STEP);
+  drainEvents(g);
+  if (g.status === "driving") roadSounds(g);
+  const now = performance.now();
+  if (now > state.toastUntil) $("toast").classList.remove("on");
+  if (now > state.hintUntil) $("hint").classList.remove("on");
+  engineSound(g, g.status === "driving");
+  world.frameGame(g, dt);
+  // A run that ended in mid-air settles for a moment; a replay that somehow kept going stops anyway.
+  if (R.after > 1.2 || g.time > R.end + 1.5) endReplay();
+}
+function endReplay() {
+  const R = state.replay;
+  if (!R) return;
+  state.replay = null;
+  state.mode = "result";
+  engineSound(null, false); engineLoops(null); roadLoops(null);
+  $("toast").classList.remove("on"); $("hint").classList.remove("on");
+  driveEl.classList.remove("replaying"); driveEl.hidden = true;
+  sheet.innerHTML = R.card;
+  veil.classList.add("on");
+}
+canvas.addEventListener("pointerdown", () => { if (state.mode === "replay") endReplay(); });
 
 // ════ Ghost: your best run, replayed through a second copy of the physics ═
 // Until you beat him on a route, the ghost is Dash Dalloway, the rival: the bot
@@ -646,7 +716,10 @@ function startDelivery(delivery) {
   // The lasso: armed on any run that allows it while one is in the Pantry. Never in the
   // Daily, the Weekly Cup, Test Drives or Winter Haul, where everyone drives the same setup.
   const lasso = lassoAllowed(delivery) && save.lassoAuto !== false && (save.lassos || 0) > 0;
-  const game = SH.createGame({ delivery, upgrades: delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades, truck: truckId, lasso, bonus: true });
+  const opts = { delivery, upgrades: Object.assign({}, delivery.loan ? SH.rivalUpgrades(delivery.level) : save.upgrades), truck: truckId, lasso, bonus: true };
+  const game = SH.createGame(opts);
+  // Kept for the replay of a lost run: the same setup plus the recorded pedals rebuild it exactly.
+  state.runOpts = opts; state.replay = null;
   state.logs = null; state.melted = false; state.losses = [];
   document.querySelectorAll(".progress b").forEach((el) => el.remove());
   state.game = game; state.acc = 0; state.endTimer = 0; state.hints = {}; state.hudExtra = -1; state.mile = 0; state.slow = 0;
@@ -973,6 +1046,7 @@ function finishDelivery(g) {
     <div class="row" style="margin-top:8px">
       ${canAdvance ? '<button class="btn primary" data-act="next">Next delivery</button>' : ""}
       <button class="btn${canAdvance || toGarage ? "" : " primary"}" data-act="retry">${d.long ? "Same road" : "Try again"}</button>
+      ${canReplay(g, r) ? '<button class="btn" data-act="replay">Watch the last 3 s</button>' : ""}
       ${d.long && !d.topup ? '<button class="btn" data-act="newroad">New road</button>' : ""}
       <button class="btn${toGarage && !canAdvance ? " primary" : ""}" data-act="garage">${toGarage && bestNext() ? "Garage: " + esc(bestNext().name) + " next" : "Garage"}</button>
     </div>`;
@@ -1211,6 +1285,7 @@ sheet.addEventListener("click", (e) => {
   if (a === "skip") return startDelivery(SH.findDelivery("bakery-3"));
   // Long Haul: the same road again, or a new one.
   if (a === "retry") startDelivery(state.delivery);
+  if (a === "replay") return watchReplay();
   if (a === "newroad") startDelivery(SH.longHaul(state.delivery.region, Date.now().toString(36)));
   if (a === "next") startDelivery(following(state.delivery));
   if (a === "resume") { veil.classList.remove("on"); state.mode = "drive"; kick(); }
@@ -1243,7 +1318,7 @@ $("horn").addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAud
 // Restart at once in the first seconds of a run; after that, through the pause sheet.
 $("restart").addEventListener("click", () => { if (state.mode !== "drive") return; if (state.game.time < 5) startDelivery(state.delivery); else pause(); });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pause();
+  if (document.hidden) { if (state.mode === "replay") endReplay(); pause(); }
   else if (state.mode==="menu" && world) renderScreen();
 });
 
