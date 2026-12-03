@@ -5,6 +5,7 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [`THIRTEEN-ONLINE-PLAN-2026-12-03-build.md`](THIRTEEN-ONLINE-PLAN-2026-12-03-build.md) | 2026-12-03 | Build-day snapshot: the review of the outside Thirteen Royale plan, the original phases and what shipped. The current plan is the [root Thirteen plan](../../THIRTEEN-ONLINE-PLAN-2026-12.md). |
 | [`SITE-IMPROVEMENT-PLAN.md`](SITE-IMPROVEMENT-PLAN.md) | 2026-11-29 | August whole-site audit and release history. Use the current root plans and release notes for follow-up. |
 | [`BOOK-BRIEF-POLLY-ROGER-COPAN-2026-11-06.md`](BOOK-BRIEF-POLLY-ROGER-COPAN-2026-11-06.md) and [`BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md`](BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md) | 2026-11-29 | Published briefs. The outstanding Honduran read-through is tracked in the [Reads plan](../../READ-PLAN-2026-10.md). |
 | [`BOOK-BRIEF-READING-TRAIL-7-8-2026-11-06.md`](BOOK-BRIEF-READING-TRAIL-7-8-2026-11-06.md) | 2026-11-29 | Published Nutmeg and Panda-Cake books. Their source is in `data/web-books.json`. |
