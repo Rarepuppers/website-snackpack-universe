@@ -80,7 +80,8 @@ export class Renderer {
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    // 1.5 is sharp on phones and much cheaper than 2 or 3 on a full-screen canvas.
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(COLORS.bg);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
@@ -296,6 +297,9 @@ export class Renderer {
     this.scene.add(this.bits);
     this.bitState = Array.from({ length: MAX_BITS }, () => ({ live: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 0, rot: 0 }));
     this.bitNext = 0;
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < MAX_BITS; i++) this.bits.setMatrixAt(i, zero);
+    this.zero = zero;
     this.color = new THREE.Color();
   }
 
@@ -354,18 +358,25 @@ export class Renderer {
   }
 
   // ── per-frame drawing ───────────────────────────────────────────
+  // opts.alpha (0..1) is how far the clock is between the last two engine
+  // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
+  // second, instead of the hero holding still on frames with no step.
   render(g, frameDt, opts = {}) {
     this.clock += frameDt;
     const t = this.clock, o = this.tmp, p = g.player;
+    const a = opts.alpha == null ? 1 : opts.alpha;
+    const lx = (q) => sx(q.px == null ? q.x : q.px + (q.x - q.px) * a);
+    const lz = (q) => sz(q.py == null ? q.y : q.py + (q.y - q.py) * a);
 
     // Player.
-    this.player.position.set(sx(p.x), 0, sz(p.y));
+    this.player.position.set(lx(p), 0, lz(p));
     const heading = Math.atan2(p.hy, p.hx);
     this.playerBody.rotation.y = heading;
     const speed = Math.hypot(p.vx, p.vy);
     const lateral = (-p.ax * p.hy + p.ay * p.hx) / 60;
     this.playerBody.rotation.x = THREE.MathUtils.clamp(-lateral, -0.35, 0.35);
-    this.playerBody.position.y = Math.abs(Math.sin(t * 14)) * 0.05 * Math.min(1, speed / 3);
+    // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
+    this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.018 * Math.min(1, speed / 3);
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
     this.tail.rotation.x = Math.sin(t * 20) * 0.4;
     this.player.visible = g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
@@ -382,7 +393,7 @@ export class Renderer {
       if (counts[c.type] >= m.instanceMatrix.count) continue;
       const spawning = c.state === "spawn";
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.min(1, c.t / BALANCE.spawnTime)) : 1;
-      o.position.set(sx(c.x), c.r * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - c.t / BALANCE.spawnTime) : 0), sz(c.y));
+      o.position.set(lx(c), c.r * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - c.t / BALANCE.spawnTime) : 0), lz(c));
       o.scale.setScalar(grow);
       if (c.type === "roll") {
         o.rotation.set(t * 3 + c.id, c.id * 1.7, t * 2.2 + c.id * 0.3);
@@ -394,7 +405,7 @@ export class Renderer {
       o.updateMatrix();
       m.setMatrixAt(counts[c.type]++, o.matrix);
       if (spawning && rings < MAX_CRUMBS) {
-        o.position.set(sx(c.x), 0.02, sz(c.y));
+        o.position.set(lx(c), 0.02, lz(c));
         const k = c.type === "arrow" ? 1 + Math.sin(t * 18) * 0.1 : 1.6 - 0.6 * Math.min(1, c.t / BALANCE.spawnTime);
         o.scale.setScalar(k); o.rotation.set(0, 0, 0);
         o.updateMatrix();
@@ -403,7 +414,7 @@ export class Renderer {
       if (c.type === "sprinkle" && c.mode === "aim" && lines < this.lines.length) {
         const l = this.lines[lines++];
         l.visible = true;
-        l.position.set(sx(c.x), 0.02, sz(c.y));
+        l.position.set(lx(c), 0.02, lz(c));
         l.rotation.y = Math.atan2(c.dy, c.dx);
         l.scale.set(9.5 * 0.55 + 0.6, 1, 0.34);
         l.material.opacity = c.mt > 0.42 ? 0.18 : 0.45 + Math.sin(t * 40) * 0.15;
@@ -442,7 +453,7 @@ export class Renderer {
     let ne = 0;
     for (const e of g.embers) {
       if (ne >= MAX_EMBERS) break;
-      o.position.set(sx(e.x), 0.25, sz(e.y)); o.rotation.set(t * 8, t * 6, 0);
+      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(t * 8, t * 6, 0);
       o.scale.setScalar(1 - 0.5 * (e.t / e.life)); o.updateMatrix();
       this.embers.setMatrixAt(ne++, o.matrix);
     }
@@ -457,7 +468,7 @@ export class Renderer {
         const ty = dy > 0 ? (H - p.y) / dy : dy < 0 ? -p.y / dy : 1e9;
         const len = Math.min(s.len, tx, ty) * Math.min(1, s.t / 0.15);
         b.visible = len > 0.05;
-        b.position.set(sx(p.x), 0.3, sz(p.y));
+        b.position.set(lx(p), 0.3, lz(p));
         b.rotation.y = Math.atan2(dy, dx);
         b.scale.set(Math.max(0.05, len), 1, (s.w * 2) * (0.8 + Math.sin(t * 40) * 0.2));
       });
@@ -477,9 +488,9 @@ export class Renderer {
     let nb = 0;
     for (let i = 0; i < MAX_BITS; i++) {
       const b = this.bitState[i];
-      if (!b.live) { o.scale.setScalar(0); o.updateMatrix(); this.bits.setMatrixAt(i, o.matrix); continue; }
+      if (!b.live) continue;
       b.t += frameDt;
-      if (b.t >= b.life) { b.live = false; continue; }
+      if (b.t >= b.life) { b.live = false; this.bits.setMatrixAt(i, this.zero); continue; }
       b.vy -= 14 * frameDt;
       b.x += b.vx * frameDt; b.y = Math.max(0.05, b.y + b.vy * frameDt); b.z += b.vz * frameDt;
       o.position.set(b.x, b.y, b.z); o.rotation.set(b.rot + b.t * 10, b.rot, 0);

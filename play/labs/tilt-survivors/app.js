@@ -7,11 +7,12 @@ const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
+const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
 
 // ════ Save ════════════════════════════════════════════════════════
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
-  return { v: 1, control: "drag", difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0 };
+  return { v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0 };
 }
 const save = (() => {
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.v === 1) return Object.assign(blankSave(), d); } catch (e) { /* fresh */ }
@@ -19,6 +20,14 @@ const save = (() => {
   d.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return d;
 })();
+// Tilt is the game's name, so phones with a motion sensor start on Tilt.
+// Drag stays one tap away; desktops start on Drag. A player's own pick sticks.
+if (!save.controlChosen) {
+  const phone = matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
+  save.control = phone ? "tilt" : "drag";
+}
+// Bests are kept per control and difficulty: Drag is easier, so they never share a board.
+for (const k of ["cozy", "standard"]) if (save.bests[k]) { save.bests["drag:" + k] ??= save.bests[k]; delete save.bests[k]; }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 
 // ════ Sound ═══════════════════════════════════════════════════════
@@ -181,13 +190,15 @@ function frame(now) {
         if (game.status !== "playing") break;
       }
       if (steps === 5) acc = 0;
+      if (DEV) devLine();
       if (events.length) react(events);
     }
     hud();
   } else if (state === "calibrate") {
     meter();
   }
-  renderer.render(game, dt, { reduceMotion: save.reduceMotion });
+  renderer.render(game, dt, { reduceMotion: save.reduceMotion, alpha: state === "play" && hitStop <= 0 ? Math.min(1, acc / TS.DT) : 1 });
+  if (DEV) devFps(dt);
   tickPops(dt);
   requestAnimationFrame(frame);
 }
@@ -224,6 +235,15 @@ function react(events) {
         if (!save.reduceMotion) hitStop = 0.1;
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
+      case "level":
+        if (e.level > 1) toast(`Level ${e.level}: ${e.text}`, "level");
+        break;
+      case "chain":
+        toast(`Chain ${e.n}! +${e.bonus}`);
+        break;
+      case "ring":
+        Sound.dash();
+        break;
       case "over":
         setTimeout(gameOver, 700);
         break;
@@ -240,7 +260,7 @@ function hud() {
   if (key === lastHud) return;
   lastHud = key;
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = mmss(g.time);
+  $("clock").textContent = `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   let h = "";
@@ -286,12 +306,14 @@ const veil = $("veil"), sheet = $("sheet");
 function show(html) { sheet.innerHTML = html; veil.classList.remove("off"); const b = sheet.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); }
 function hide() { veil.classList.add("off"); }
 
-function bestFor(diff) { return save.bests[diff] || null; }
+const boardKey = (control, diff) => `${control}:${diff}`;
+function bestFor(control, diff) { return save.bests[boardKey(control, diff)] || null; }
+let runControl = save.control;
 
 function menu() {
   state = "menu";
   $("hud").hidden = true;
-  const best = bestFor(save.difficulty);
+  const best = bestFor(save.control, save.difficulty);
   const seg = (name, value, label, sub) =>
     `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}">${label}<small>${sub}</small></button>`;
   show(`
@@ -307,13 +329,13 @@ function menu() {
       ${seg("difficulty", "standard", "Standard", "1 heart + shield")}
     </div></div>
     <button type="button" class="btn primary" id="play">Play</button>
-    <p class="note">${best ? `Best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)}` : "Graze close to crumbs to raise your multiplier."}</p>
+    <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)}` : "Graze close to crumbs to raise your multiplier."}</p>
     <div class="toggles">
       <button type="button" id="mute">${save.mute ? "Sound off" : "Sound on"}</button>
       <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
       ${save.control === "tilt" ? `<button type="button" id="sens">Tilt sensitivity ${save.sens.toFixed(2).replace(/0$/, "")}x</button><button type="button" id="invert">${save.invert ? "Invert on" : "Invert off"}</button>` : ""}
     </div>`);
-  sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; persist(); menu(); });
+  sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   sheet.querySelectorAll("[data-difficulty]").forEach((b) => b.onclick = () => { save.difficulty = b.dataset.difficulty; persist(); menu(); });
   $("play").onclick = () => { Sound.init(); Sound.resume(); save.control === "tilt" && !BOT ? calibrateScreen(start) : start(); };
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
@@ -361,6 +383,7 @@ function start() {
   acc = 0; hitStop = 0; lastHud = "";
   state = "play";
   $("hud").hidden = false;
+  runControl = BOT ? "bot" : save.control;
   save.runs++; persist();
   if (!BOT && save.runs <= 3) {
     coach(save.control === "tilt" ? "Tilt to steer. Touch snack trays to clear crumbs." : "Drag anywhere to steer. Touch snack trays to clear crumbs.");
@@ -388,18 +411,20 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && sta
 function gameOver() {
   if (state !== "play") return;
   state = "over";
-  const g = game, prev = bestFor(g.difficulty);
-  const isBest = !prev || g.score > prev.score;
-  if (isBest) { save.bests[g.difficulty] = { score: Math.floor(g.score), time: Math.floor(g.time) }; persist(); }
   if (BOT) { setTimeout(start, 1500); return; }
+  const g = game, prev = bestFor(runControl, g.difficulty);
+  const isBest = !prev || g.score > prev.score;
+  if (isBest) { save.bests[boardKey(runControl, g.difficulty)] = { score: Math.floor(g.score), time: Math.floor(g.time), level: g.level }; persist(); }
   show(`
-    <p class="kicker">${TS.DIFFICULTY[g.difficulty].name}</p>
+    <p class="kicker">${runControl === "tilt" ? "Tilt" : "Drag"} · ${TS.DIFFICULTY[g.difficulty].name}</p>
     <h2 id="sheet-title">${isBest ? "New best!" : "Table's full!"}</h2>
     <div class="stats">
       <div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div>
       <div><b>${mmss(g.time)}</b><small>Survived</small></div>
       <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
       <div><b>x${g.bestMult}</b><small>Best graze</small></div>
+      <div><b>${g.level}</b><small>Level reached</small></div>
+      <div><b>${Math.max(g.bestChain, g.chain)}</b><small>Best chain</small></div>
     </div>
     <p class="note">${isBest ? "" : `Best ${Math.floor(prev.score).toLocaleString()} · ${mmss(prev.time)}`}</p>
     <button type="button" class="btn primary" id="again">Play again</button>
@@ -412,3 +437,15 @@ if (BOT) start(); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
 window.__ts = { get game() { return game; }, get state() { return state; }, renderer, save };
+
+// ════ Dev overlay (?dev=1) ════════════════════════════════════════
+let devEl = null, fpsAcc = 0, fpsN = 0, fpsShown = 0;
+function devFps(dt) {
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc >= 0.5) { fpsShown = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; devLine(); }
+}
+function devLine() {
+  if (!devEl) { devEl = document.createElement("div"); devEl.className = "dev"; document.body.appendChild(devEl); }
+  const g = game, st = g.stats;
+  devEl.textContent = `${fpsShown} fps · Lv ${g.level} · crumbs ${g.crumbs.length}/${st.cap} · speed ${st.rollSpeed.toFixed(2)} · spawn ${st.gap.toFixed(2)}s · trays ${g.trays.length}`;
+}

@@ -16,14 +16,18 @@
 
   // Tuning lives in one place so dev/sim.js can override it (BAL='{...}').
   const BALANCE = {
-    rollSpeed0: 1.45, rollSpeedGrow: 0.005, rollSpeedMax: 3.1,
-    rollGap0: 2.6, rollGapRamp: 0.01, rollGapMin: 0.85,
-    clusterBase: 3, clusterGrow: 1 / 22, clusterMax: 9,
-    maxAlive0: 22, maxAliveGrow: 0.6, maxAliveCap: 160,
-    arrowFrom: 16, arrowGap0: 13, arrowGapMin: 7, arrowSpeed0: 5.2, arrowSpeedMax: 7.2,
-    sprinkleFrom: 32, sprinkleGap: 15, sprinkleMax: 6,
+    rollSpeed0: 1.3, rollSpeedGrow: 0.004, rollSpeedMax: 3.1,
+    rollGap0: 3.2, rollGapRamp: 0.01, rollGapMin: 0.85,
+    clusterBase: 3, clusterGrow: 0.035, clusterMax: 9,
+    maxAlive0: 14, maxAliveGrow: 0.45, maxAliveCap: 160,
+    // A new level every 30 s. Each level unlocks the next threat (see LEVELS).
+    levelEvery: 30,
+    arrowFrom: 30, arrowGap0: 13, arrowGapMin: 7, arrowSpeed0: 5.2, arrowSpeedMax: 7.2,
+    sprinkleFrom: 60, sprinkleGap: 15, sprinkleMax: 6,
+    ringFrom: 90, ringGap: 32, ringSize0: 14, ringSizeMax: 22, ringRadius: 4.6, ringClose: 1.5, ringTime: 2.6,
     spawnTime: 0.75, arrowWarn: 1.1,
-    trayFirst: 1.2, trayEvery: 5.0, trayCap0: 1, trayCapLate: 2, trayCapAt: 50,
+    trayFirst: 2, trayEvery: 5, trayCap0: 1, trayCapLate: 2, trayCapAt: 60,
+    chainGap: 0.8, chainMin: 8, chainPoints: 3,
     grazeBand: 0.75, grazeRate: 0.55, grazeDecay: 0.3, grazePoints: 6,
     hitInvuln: 2.0, hitClear: 2.4, shieldInvuln: 1.5,
     safeSpawn: 3.4
@@ -48,6 +52,15 @@
     vortex: { name: "Syrup Vortex" }
   };
   const TRAY_KINDS = Object.keys(TRAYS);
+  // Weapon strength. Before 0.1 a Soda Fountain cleared the whole table (29
+  // crumbs a use with 16 alive on average), so trays did almost all the work.
+  const WEAPONS = {
+    chili: { R: 2.8, embers: 6, emberSpeed: 7, emberLife: 1.3 },
+    soda: { life: 3, len: 4.2, w: 0.26 },
+    vortex: { life: 3.0, R: 4.5, core: 2.1 }
+  };
+  // What each level adds, shown as a banner. Speed and crowd keep rising too.
+  const LEVELS = ["", "", "Crumble Arrows join", "Dashing Sprinkles join", "Crumb rings close in"];
 
   // mulberry32: small, fast and the same everywhere.
   function rng(seed) {
@@ -80,13 +93,17 @@
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
       hearts: diff.hearts, maxHearts: diff.hearts, shield: diff.shield, invuln: 1.2,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
-      player: { x: W / 2, y: H * 0.4, vx: 0, vy: 0, hx: 0, hy: 1, r: ch.r, ax: 0, ay: 0 },
+      level: 1, chain: 0, chainT: 0, bestChain: 0,
+      stats: { rollSpeed: 0, cap: 0, gap: 0 },
+      // px/py on the player, crumbs and embers hold the previous step, so the
+      // renderer can draw between steps on any screen rate.
+      player: { x: W / 2, y: H * 0.4, px: W / 2, py: H * 0.4, vx: 0, vy: 0, hx: 0, hy: 1, r: ch.r, ax: 0, ay: 0 },
       crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null,
       events: [],
       step
     };
 
-    const timers = { roll: 0.6, arrow: B.arrowFrom, sprinkle: B.sprinkleFrom, tray: B.trayFirst };
+    const timers = { roll: 0.6, arrow: B.arrowFrom, sprinkle: B.sprinkleFrom, ring: B.ringFrom, tray: B.trayFirst };
     let lastTray = null, lastTray2 = null;
 
     // ── helpers ───────────────────────────────────────────────────
@@ -94,7 +111,7 @@
 
     function makeCrumb(type, x, y) {
       const c = pool.pop() || {};
-      c.id = nextId++; c.type = type; c.x = x; c.y = y; c.vx = 0; c.vy = 0;
+      c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = CRUMBS[type].r; c.state = "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.stuck = false;
       g.crumbs.push(c);
@@ -107,6 +124,7 @@
       if (scored) {
         const pts = CRUMBS[c.type].points * g.mult;
         g.score += pts; g.kills++;
+        g.chain++; g.chainT = B.chainGap;
         emit("kill", { x: c.x, y: c.y, crumb: c.type, pts, by });
       } else {
         emit("poof", { x: c.x, y: c.y, crumb: c.type });
@@ -181,6 +199,23 @@
       c.mode = "wander"; c.mt = 1.5 + rand() * 1.5;
     }
 
+    // A ring of crumbs around the player with one gap, closing in before the
+    // crumbs go back to chasing. Points outside the table are left out.
+    function spawnRing() {
+      const p = g.player;
+      const n = Math.min(B.ringSizeMax, B.ringSize0 + 2 * Math.floor((g.time - B.ringFrom) / B.ringGap));
+      const gapAt = Math.floor(rand() * n), rr = B.ringRadius;
+      for (let i = 0; i < n; i++) {
+        if (i === gapAt || i === (gapAt + 1) % n || i === (gapAt + n - 1) % n) continue;
+        const a = (i / n) * Math.PI * 2;
+        const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr;
+        if (x < 0.4 || x > W - 0.4 || y < 0.4 || y > H - 0.4) continue;
+        const c = makeCrumb("roll", x, y);
+        c.mode = "ring"; c.mt = B.ringTime; c.cx = p.x; c.cy = p.y;
+      }
+      emit("ring", { x: p.x, y: p.y });
+    }
+
     function spawnTray() {
       const p = g.player;
       const cap = g.time >= B.trayCapAt ? B.trayCapLate : B.trayCap0;
@@ -204,18 +239,20 @@
       g.traysUsed++;
       emit("tray", { x: tray.x, y: tray.y, kind: tray.kind });
       if (tray.kind === "chili") {
-        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.32, R: 3.3, r: 0 });
+        const C = WEAPONS.chili;
+        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0 });
         const off = rand() * Math.PI * 2;
-        for (let i = 0; i < 8; i++) {
-          const a = off + (i / 8) * Math.PI * 2;
-          g.embers.push({ x: p.x, y: p.y, vx: Math.cos(a) * 7.5, vy: Math.sin(a) * 7.5, t: 0, life: 1.8, r: 0.22 });
+        for (let i = 0; i < C.embers; i++) {
+          const a = off + (i / C.embers) * Math.PI * 2;
+          g.embers.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * C.emberSpeed, vy: Math.sin(a) * C.emberSpeed, t: 0, life: C.emberLife, r: 0.22 });
         }
         emit("blast", { x: p.x, y: p.y, big: true });
       } else if (tray.kind === "soda") {
-        g.soda = { t: 0, life: 5, len: 7.5, w: 0.3 };
+        g.soda = { t: 0, life: WEAPONS.soda.life, len: WEAPONS.soda.len, w: WEAPONS.soda.w };
         emit("soda", {});
       } else if (tray.kind === "vortex") {
-        g.vortices.push({ x: tray.x, y: tray.y, t: 0, life: 3.2, R: 6, core: 2.6 });
+        const V = WEAPONS.vortex;
+        g.vortices.push({ x: tray.x, y: tray.y, t: 0, life: V.life, R: V.R, core: V.core });
         emit("vortex", { x: tray.x, y: tray.y });
       }
     }
@@ -285,6 +322,20 @@
       const dt = DT, p = g.player;
       g.time += dt; g.frame++;
       if (g.invuln > 0) g.invuln = Math.max(0, g.invuln - dt);
+      p.px = p.x; p.py = p.y;
+      for (const c of g.crumbs) { c.px = c.x; c.py = c.y; }
+      for (const e of g.embers) { e.px = e.x; e.py = e.y; }
+      const level = 1 + Math.floor(g.time / B.levelEvery);
+      if (level > g.level) { g.level = level; emit("level", { level, text: LEVELS[level] || "Crumbs speed up" }); }
+      if (g.chainT > 0 && (g.chainT -= dt) <= 0) {
+        if (g.chain >= B.chainMin) {
+          const bonus = g.chain * B.chainPoints * g.mult;
+          g.score += bonus;
+          emit("chain", { n: g.chain, bonus });
+        }
+        if (g.chain > g.bestChain) g.bestChain = g.chain;
+        g.chain = 0;
+      }
 
       // Player movement.
       p.ax = 0; p.ay = 0;
@@ -327,10 +378,14 @@
         timers.arrow = Math.max(B.arrowGapMin, B.arrowGap0 - (g.time - B.arrowFrom) * 0.03) / sm;
       }
       if ((timers.sprinkle -= dt) <= 0) { spawnSprinkle(); timers.sprinkle = B.sprinkleGap / sm; }
+      if ((timers.ring -= dt) <= 0) { spawnRing(); timers.ring = B.ringGap / sm; }
       if ((timers.tray -= dt) <= 0) { spawnTray(); timers.tray = B.trayEvery; }
 
       // Crumbs.
       const rollSpeed = Math.min(B.rollSpeedMax, B.rollSpeed0 + g.time * B.rollSpeedGrow);
+      g.stats.rollSpeed = rollSpeed;
+      g.stats.cap = Math.round(Math.min(B.maxAliveCap, B.maxAlive0 + g.time * B.maxAliveGrow));
+      g.stats.gap = Math.max(B.rollGapMin, B.rollGap0 - g.time * B.rollGapRamp) / sm;
       for (const c of g.crumbs) {
         if (c.state === "dead") continue;
         c.t += dt;
@@ -341,7 +396,11 @@
           if (c.type !== "arrow") continue;
           if (c.state === "spawn") continue;
         }
-        if (c.type === "roll") {
+        if (c.type === "roll" && c.mode === "ring") {
+          const dx = c.cx - c.x, dy = c.cy - c.y, d = hyp(dx, dy) || 1;
+          c.vx = (dx / d) * B.ringClose; c.vy = (dy / d) * B.ringClose;
+          if ((c.mt -= dt) <= 0 || d < 1.2) c.mode = "";
+        } else if (c.type === "roll") {
           const dx = p.x - c.x, dy = p.y - c.y, d = hyp(dx, dy) || 1;
           const s = rollSpeed * c.speedVar, k = Math.min(1, 3 * dt);
           c.vx += ((dx / d) * s - c.vx) * k; c.vy += ((dy / d) * s - c.vy) * k;
@@ -507,7 +566,7 @@
     return { kind: "steer", tx: p.x + pick[0] * 2.2, ty: p.y + pick[1] * 2.2 };
   }
 
-  const api = { DT, ARENA, BALANCE, CHARACTERS, DIFFICULTY, CRUMBS, TRAYS, rng, createGame, botInput };
+  const api = { DT, ARENA, BALANCE, WEAPONS, LEVELS, CHARACTERS, DIFFICULTY, CRUMBS, TRAYS, rng, createGame, botInput };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);
