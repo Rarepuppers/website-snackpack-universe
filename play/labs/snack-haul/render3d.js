@@ -111,6 +111,16 @@ function sideShape(points, d) {
   return g;
 }
 
+function skyGradient(top, mid, low) {
+  return canvasTex(32, 512, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, top); g.addColorStop(0.5, mid); g.addColorStop(0.82, low); g.addColorStop(1, low);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  });
+}
+// Graphics wave 1: on a long road with a time of day, the light drifts most of the
+// way towards the next one by the stop (golden hour into dusk, and so on).
+const NEXT_LIGHT = { dawn: "morning", morning: "midday", midday: "golden", golden: "dusk", dusk: "night" };
 function canvasTex(w, h, paint) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
@@ -950,16 +960,28 @@ export class World3D {
       far:THEMES[3].far, edge:"#d5e5f2", dust:"#eef4fb" } : baseTheme;
     this.theme = theme;
     this.renderer.toneMappingExposure = theme.exposure;
-    this.scene.background = canvasTex(32, 512, (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, theme.skyTop); g.addColorStop(0.5, theme.skyMid); g.addColorStop(0.82, theme.skyLow); g.addColorStop(1, theme.skyLow);
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
+    this.scene.background = skyGradient(theme.skyTop, theme.skyMid, theme.skyLow);
     // The painted sky replaces the gradient once its image is in.
     const skyArt = theme.painted === false ? null : texture("art/sky_" + theme.id + ".webp");
     if (skyArt) whenReady(skyArt, () => { if (this.theme === theme) this.scene.background = skyArt; });
     this.scene.fog = new THREE.Fog(theme.fog, 70, theme.fogFar);
-    this.scene.add(new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], theme.hemi[2]));
+    const hemi = new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], theme.hemi[2]);
+    this.scene.add(hemi);
+    // Graphics wave 1: a cool rim from behind the road picks the truck and props out
+    // of the land; the sun stays the warm key. No shadow, so it costs nothing.
+    const rim = new THREE.DirectionalLight(theme.night ? "#9fb4ff" : "#cfe2ff", theme.night ? 0.7 : 0.9);
+    rim.position.set(-4, 2.5, -14);
+    this.scene.add(rim);
+    this.lightBlend = null;
+    if (lit && NEXT_LIGHT[light] && terrain.total >= 250) {
+      const to = { ...THEMES[regionIndex], ...LIGHTS[NEXT_LIGHT[light]] }, c3 = (a, b) => [col(a), col(b)];
+      this.lightBlend = {
+        u: -1, skyU: -1, sky: theme.painted === false, hemi,
+        sun: c3(theme.sun, to.sun), sunI: [theme.sunI, to.sunI], exposure: [theme.exposure, to.exposure],
+        hemiSky: c3(theme.hemi[0], to.hemi[0]), hemiGround: c3(theme.hemi[1], to.hemi[1]), hemiI: [theme.hemi[2], to.hemi[2]],
+        fog: c3(theme.fog, to.fog), top: c3(theme.skyTop, to.skyTop), mid: c3(theme.skyMid, to.skyMid), low: c3(theme.skyLow, to.skyLow)
+      };
+    }
     const sun = new THREE.DirectionalLight(theme.sun, theme.sunI);
     sun.castShadow = q.shadows;
     sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
@@ -1915,6 +1937,7 @@ export class World3D {
     this.syncSideActors(game);
     // Lantern Lane: the light fades as the drive goes on.
     if (this.theme.fall && this.sun) this.sun.intensity = this.theme.sunI * (1 - 0.6 * Math.min(1, p.x / game.terrain.total));
+    if (this.lightBlend) this.blendLight(0.65 * Math.max(0, Math.min(1, p.x / game.terrain.total)));
     if (this.rope) {
       // A sagging rope from the cab roof to the roped load, fading out.
       const r = this.rope, cab = { x: p.x + Math.cos(p.a) * game.dim.cabX - Math.sin(p.a) * 1.2, y: p.y + Math.sin(p.a) * game.dim.cabX + Math.cos(p.a) * 1.2 };
@@ -1984,6 +2007,24 @@ export class World3D {
     }
   }
 
+  blendLight(u) {
+    const b = this.lightBlend;
+    if (Math.abs(u - b.u) < 0.004) return;
+    b.u = u;
+    const mix = (pair, out) => out.copy(pair[0]).lerp(pair[1], u), num = (pair) => pair[0] + (pair[1] - pair[0]) * u;
+    if (this.sun) { mix(b.sun, this.sun.color); this.sun.intensity = num(b.sunI); }
+    mix(b.hemiSky, b.hemi.color); mix(b.hemiGround, b.hemi.groundColor); b.hemi.intensity = num(b.hemiI);
+    this.renderer.toneMappingExposure = num(b.exposure);
+    // The gradient sky (not the painted one) and the fog follow, redrawn in steps.
+    if (b.sky && this.scene.fog) mix(b.fog, this.scene.fog.color);
+    if (b.sky && Math.abs(u - b.skyU) > 0.04) {
+      b.skyU = u;
+      const c = new THREE.Color(), hex = (pair) => "#" + mix(pair, c).getHexString();
+      const old = this.scene.background;
+      this.scene.background = skyGradient(hex(b.top), hex(b.mid), hex(b.low));
+      if (old && old.isCanvasTexture) old.dispose();
+    }
+  }
   animateSky(dt) {
     if (this.tuftClock) { this.tuftClock.value = this.time; this.tuftAmp.value = this.reduceMotion ? 0 : 0.35; }
     if (!this.reduceMotion) {
