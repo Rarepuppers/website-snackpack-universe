@@ -3,7 +3,7 @@
 // here needs a download. An authored GLB from assets.js replaces a code-built
 // model wherever one has been delivered; rails are always drawn here.
 import * as THREE from "./vendor/three.module.min.js";
-import { model, instanceGeometry, instanceGlow, hasModel, texture } from "./assets.js";
+import { assetResources, model, instanceGeometry, instanceGlow, hasModel, texture } from "./assets.js";
 
 const SH = window.SnackHaul;
 // buildRoute keeps the truck in a local called "model", so it reaches the loader by this name.
@@ -999,8 +999,13 @@ export class World3D {
     if (bg && bg.isTexture && bg.isCanvasTexture) bg.dispose();
     this.scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
-      if (o.geometry && o.geometry !== BOX) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mat) => { if (mat.map && !Object.values(texCache).includes(mat.map)) mat.map.dispose(); if (mat !== texCache.crateMat) mat.dispose(); });
+      if (o.geometry && o.geometry !== BOX && !assetResources.has(o.geometry)) o.geometry.dispose();
+      const materials = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of materials) {
+        if (!mat) continue;
+        if (mat.map && !assetResources.has(mat.map) && !Object.values(texCache).includes(mat.map)) mat.map.dispose();
+        if (mat !== texCache.crateMat && !assetResources.has(mat)) mat.dispose();
+      }
     });
     this.scene.clear();
     this.sideActors = null; this.crowd = []; this.landmarkMovers = []; this.scenicLife = [];
