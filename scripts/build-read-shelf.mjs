@@ -56,7 +56,7 @@ for (const [slug, event] of publishedOriginals(new URL("../", import.meta.url)))
 // Reading-path groups, in order. `intro` is shown under the group heading.
 const GROUPS = [
   { id: "alphabet", title: "Alphabet books · all the letters", intro: "Meet A to Z in a complete illustrated picture book. Read together, name the letters and look for familiar things in every picture." },
-  { id: "stage-1", title: "Stage 1 · first sounds", intro: "Start with s, a, t, p, i and n. Prepare the tricky words and word endings together before these supported first reads." },
+  { id: "stage-1", title: "Stage 1 · first sounds", intro: 'Start with s, a, t, p, i and n. Prepare the tricky words and word endings together before these supported first reads. For more practice with these letters, <a class="text-link" href="/go/read/read-shelf/abcalphabet/">Try SnackPack ABC</a> with six free First Letters sessions.' },
   { id: "stage-2", title: "Stage 2 · six more sounds", intro: "Adds c, e, h, r, m and d. Ready when Stage 1 words feel easy." },
   { id: "stage-3", title: "Stage 3 · short o and u", intro: "Adds g, o, u, l, f and b, so every short vowel is covered." },
   { id: "trail", title: "Reading Trail · next steps", intro: "Eight read-together stories for focused phonics practice, rather than controlled independent decodables: short-vowel review, sh/ch/th/wh, blends, magic e, vowel teams, word endings, ar/or/er/ir/ur, and y and -le endings." },
