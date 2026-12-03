@@ -481,6 +481,26 @@ function contactTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return (texCache.contact = new THREE.CanvasTexture(c));
 }
+// Water (graphics wave 1, D13): a tiling normal map drawn in code from whole-number
+// waves, scrolled in animateSky. Low gets flat colour with no lighting detail.
+function waterNormals() {
+  if (texCache.water) return texCache.water;
+  const n = 128, c = document.createElement("canvas"); c.width = c.height = n;
+  const x = c.getContext("2d"), img = x.createImageData(n, n), T = (Math.PI * 2) / n;
+  const h = (i, j) => Math.sin(i * T * 3 + Math.sin(j * T * 2) * 1.5) * 0.5 + Math.sin((i + j) * T * 5) * 0.3 + Math.sin((i * 2 - j * 3) * T * 2) * 0.35 + Math.sin((j * 7 + i) * T) * 0.15;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const dx = (h(i + 1, j) - h(i - 1, j)) * 3, dy = (h(i, j + 1) - h(i, j - 1)) * 3, l = Math.hypot(dx, dy, 1), o = (j * n + i) * 4;
+    img.data[o] = (-dx / l * 0.5 + 0.5) * 255; img.data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return (texCache.water = t);
+}
+function waterMaterial(q) {
+  if (!q.level) return new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
+  return new THREE.MeshStandardMaterial({ vertexColors: true, normalMap: waterNormals(), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.16, metalness: 0.05, transparent: true, opacity: 0.88 });
+}
 // Road detail (graphics wave 1): a 256 px greyscale tile per region, multiplied over
 // the road's vertex colours. Drawn in code from a fixed seed, so it costs no download.
 function roadTexture(id, aniso) {
@@ -952,7 +972,32 @@ export class World3D {
     const pts = terrain.pts, S = SH.SAMPLE, last = pts[pts.length - 1];
     const base = (x) => (x <= 0 ? pts[0].y : x >= last.x ? last.y : SH.heightAt(terrain, x));
     const hillRise = theme.id === "dunes" || theme.id === "harbour" || theme.id === "market" ? 0.1 : theme.id === "frost" ? 0.2 : theme.id === "chilli" ? 0.22 : 0.13;
+    // Graphics wave 1 (D13): bridges and fords cross water. Beside the road the land
+    // drops into a channel that widens with distance, and one water sheet fills it.
+    const waters = (terrain.features || []).filter((f) => f.type === "bridge" || f.type === "ford").map((f) => {
+      const bridge = f.type === "bridge", lo = Math.min(base(f.x0), base(f.x1));
+      return { x0: f.x0, x1: f.x1, bridge, level: lo - (bridge ? 1.25 : 0.12), bed: lo - (bridge ? 2.7 : 0.75) };
+    });
+    // How far into a channel a point is, 0 (dry) to 1, and which channel.
+    const wetAt = (x, z) => {
+      let k = 0, at = null;
+      const az = Math.abs(z);
+      for (const w of waters) {
+        const mg = (w.bridge ? 2.5 : 1.5) + Math.max(0, az - 3) * 0.12;
+        const kx = sat(Math.min(x - (w.x0 - mg), w.x1 + mg - x) / mg), kz = w.bridge ? sat((az - 2.45) / 0.7) : sat((az - 2.7) / 1.2);
+        let v = kx * kz; v = v * v * (3 - 2 * v);
+        if (v > k) { k = v; at = w; }
+      }
+      return { k, at };
+    };
+    this.wetAt = wetAt;
     const surface = (x, z) => {
+      const y = dryLand(x, z);
+      if (!waters.length) return y;
+      const { k, at } = wetAt(x, z);
+      return k > 0 ? Math.min(y, lerp(y, at.bed, k)) : y;
+    };
+    const dryLand = (x, z) => {
       const b = base(x), az = Math.abs(z);
       if (az <= 2.7) return b;
       const t = az - 2.7;
@@ -1003,12 +1048,15 @@ export class World3D {
       vcol.push(row);
     }
     const roadRow = (r) => Math.abs(zs[r]) <= 2.45 && Math.abs(zs[r + 1]) <= 2.45;
+    // The road and its verge stop under a bridge, so the water shows between the planks.
+    const underBridge = (xa, xb, r) => Math.abs(zs[r]) <= 2.9 && Math.abs(zs[r + 1]) <= 2.9 && waters.some((w) => w.bridge && xa >= w.x0 + 0.2 && xb <= w.x1 - 0.2);
     const lp = [], lc = [], rp = [], rc = [], ruv = [];
     for (let i = 0; i < cols; i++) {
       const xa = x0 + i * S, xb = xa + S;
       for (let r = 0; r < zs.length - 1; r++) {
         const za = zs[r], zb = zs[r + 1];
         const a = [xa, H[i][r], za], b = [xb, H[i + 1][r], za], d = [xa, H[i][r + 1], zb], e = [xb, H[i + 1][r + 1], zb];
+        if (underBridge(xa, xb, r)) continue;
         if (roadRow(r)) {
           const paint = roadPaint(xa + S / 2, (za + zb) / 2);
           rp.push(...a, ...b, ...e, ...a, ...e, ...d);
@@ -1036,6 +1084,56 @@ export class World3D {
     sheet(lp, lc);
     const roadTex = roadTexture(theme.id, this.renderer.capabilities.getMaxAnisotropy ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1);
     sheet(rp, rc, ruv, roadTex);
+
+    // The water sheet: level in its channel, and where the land falls away towards
+    // the camera it follows the ground down like a stream. Depth tints it.
+    this.foams = [];
+    const shallow = col(theme.night ? "#3b7aa3" : "#74c9df"), deep = col(theme.night ? "#163a5c" : "#2477a8");
+    waters.forEach((w) => {
+      const wz = [42, 24, 14, 9, 6, 4, 2.7, 1.2, -1.2, -2.7, -4, -6, -9, -14, -22, -34, -52, -80];
+      const xs = [], pad = 12;
+      for (let x = w.x0 - pad; x <= w.x1 + pad + 0.01; x += S) xs.push(x);
+      const Y = xs.map((x) => wz.map((z) => Math.min(w.level, surface(x, z) + 0.06))), K = xs.map((x) => wz.map((z) => wetAt(x, z).k));
+      const tint = xs.map((x, i) => wz.map((z, r) => { const k = sat((w.level - surface(x, z)) / 1.6); return shallow.clone().lerp(deep, k); }));
+      const wp = [], wc = [], wu = [];
+      for (let i = 0; i < xs.length - 1; i++) for (let r = 0; r < wz.length - 1; r++) {
+        if (Math.max(K[i][r], K[i + 1][r], K[i][r + 1], K[i + 1][r + 1]) < 0.25) continue;
+        [[i, r], [i + 1, r], [i + 1, r + 1], [i, r], [i + 1, r + 1], [i, r + 1]].forEach(([a, b]) => {
+          wp.push(xs[a], Y[a][b], wz[b]); wc.push(tint[a][b].r, tint[a][b].g, tint[a][b].b); wu.push(xs[a] / 5, wz[b] / 5);
+        });
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(wp, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(wc, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(wu, 2));
+      geo.computeVertexNormals();
+      const water = new THREE.Mesh(geo, waterMaterial(q));
+      water.receiveShadow = q.shadows;
+      this.scene.add(water);
+      // Foam: rings round the bridge piles, and a wash line where the ford road meets the water.
+      const foam = (x, z, sx, sz) => {
+        const f = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.62, 18), new THREE.MeshBasicMaterial({ color: "#f4fbff", transparent: true, opacity: 0.55, depthWrite: false }));
+        f.rotation.x = -Math.PI / 2; f.position.set(x, w.level + 0.03, z); f.scale.set(sx, sz, 1);
+        f.userData.phase = x * 0.7 + z; f.userData.sx = sx; this.foams.push(f); this.scene.add(f);
+      };
+      if (w.bridge) {
+        const kit = new Kit();
+        [1 / 3, 2 / 3].forEach((u) => [-2.45, 2.45].forEach((z) => {
+          const x = lerp(w.x0, w.x1, u), top = SH.heightAt(terrain, x) - 0.1, h = top - w.bed;
+          kit.add(cyl(0.17, 0.2, h, 8), "#5b3d24", m(x, w.bed + h / 2, z));
+          foam(x, z, 1, 1);
+        }));
+        const piles = new THREE.Mesh(kit.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+        piles.castShadow = q.shadows; this.scene.add(piles);
+      } else {
+        [w.x0, w.x1].forEach((end) => {
+          // Walk in from the ford's end to where the road dips under the water.
+          let x = end; const dir = end === w.x0 ? 1 : -1;
+          for (let n = 0; n < 40 && SH.heightAt(terrain, x) > w.level; n++) x += dir * 0.15;
+          foam(x, 0, 0.5, 4.4);
+        });
+      }
+    });
 
     // Graphics wave 1: grass tufts on the verges and the land behind the road, one
     // instanced mesh, swaying in the vertex shader. Off on Low. Green in Bakery Hills,
@@ -1070,7 +1168,7 @@ export class World3D {
       for (let x = x0 + 4; x < x1 - 4; x += every * (0.5 + tr())) {
         const z = tr() < 0.25 ? 3.0 + tr() * 2.2 : -(3.0 + Math.pow(tr(), 1.6) * 10);
         const kc = this.keepClear;
-        if ((kc && x > kc.x0 && x < kc.x1 && z > kc.z) || Math.abs(noise(x * 0.11, z * 0.11)) < 0.08) continue;
+        if ((kc && x > kc.x0 && x < kc.x1 && z > kc.z) || wetAt(x, z).k > 0.05 || Math.abs(noise(x * 0.11, z * 0.11)) < 0.08) continue;
         list.push([x, z, 1 + tr() * 0.9, tr() * 6.28]);
       }
       const tufts = new THREE.InstancedMesh(geo, mat, list.length), dummy = new THREE.Object3D(), tone = new THREE.Color();
@@ -1152,7 +1250,7 @@ export class World3D {
     const span = x1 - x0;
     // The menu keeps the ground around the parked truck clear, so no rock or
     // building sits in front of it or right behind its cab.
-    const keep = this.keepClear, blocked = (x, z) => !!keep && x > keep.x0 && x < keep.x1 && z > keep.z;
+    const keep = this.keepClear, blocked = (x, z) => (!!keep && x > keep.x0 && x < keep.x1 && z > keep.z) || wetAt(x, z).k > 0.05;
     // Buildings stand on the lowest corner of their footprint, so none floats over
     // a slope, and a spot steeper than 0.35 is skipped.
     const BUILT = new Set(["big_tree", "house_b", "house_c", "igloo", "cottage", "hut", "townhouse", "stall", "barn", "silo", "cabin", "ski_lodge", "honey_shop", "lighthouse", "clock_tower", "windmill", "chilli_stall", "chilli_shrine", "crate_stack", "planter", "boat"]);
@@ -1444,7 +1542,7 @@ export class World3D {
         strip(glow, f.x0, f.x1, this.theme.night ? "#7fd0ff" : "#c8f0ff", 0.035, 4.7);
         [f.x0, f.x1].forEach((x) => { if (!stand("road/ice_marker", x, -3.0)) { post(x, 2.2, "#2f7fd0", -3.0); kit.add(blob(0.3, 0), "#9fe0ff", m(x, SH.heightAt(t, x) + 2.4, -3.0)); } });
       } else if (f.type === "ford") {
-        strip(glow, f.x0, f.x1, "#3fb6d8", 0.3, 9);
+        // The water sheet (built with the ground) shows the ford now.
       } else if (f.type === "bridge") {
         if (plankGeo) for (let x = f.x0; x < f.x1 - 0.1; x += 1.5) { const ya = SH.heightAt(t, x), yb = SH.heightAt(t, x + 1.5); planks.push(m(x + 0.75, (ya + yb) / 2 - 0.08, 0, 0, 0, Math.atan2(yb - ya, 1.5), 1, 1, 1.68)); }
         else for (let x = f.x0; x < f.x1; x += 0.75) kit.add(box(0.66, 0.1, 5), Math.round(x / 0.75) % 2 ? "#a9773f" : "#8f6233", m(x + 0.375, SH.heightAt(t, x + 0.375) + 0.03, 0, 0, 0, 0));
@@ -1550,7 +1648,11 @@ export class World3D {
       p.add(box(half * 2, 0.08, 0.12), "#6b4a2c", m(0, SH.SEESAW.thick + 0.03, 1.62)); p.add(box(half * 2, 0.08, 0.12), "#6b4a2c", m(0, SH.SEESAW.thick + 0.03, -1.62));
       actors.planks.push({ body, mesh: solid(p.build()) });
       // The mill stream under it, and the hinge posts either side of the road.
-      const water = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + 0.6, 9), new THREE.MeshStandardMaterial({ color: this.theme.night ? "#2d5f8a" : "#4fa6d8", roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }));
+      const wgeo = new THREE.PlaneGeometry(half * 2 + 0.6, 9, 1, 4), tint = col(this.theme.night ? "#2d5f8a" : "#4fa6d8"), wc = [], wu = wgeo.attributes.uv.array;
+      for (let i = 0; i < wgeo.attributes.position.count; i++) wc.push(tint.r, tint.g, tint.b);
+      for (let i = 0; i < wu.length; i += 2) { wu[i] *= (half * 2 + 0.6) / 5; wu[i + 1] *= 9 / 5; }
+      wgeo.setAttribute("color", new THREE.Float32BufferAttribute(wc, 3));
+      const water = new THREE.Mesh(wgeo, waterMaterial(this.quality));
       water.rotation.x = -Math.PI / 2; water.position.set(f.xc, f.level - 1.15, 0); this.scene.add(water);
       const py = body.getPosition().y;
       [-1.9, 1.9].forEach((z) => kit.add(box(0.3, py - (f.level - 1.6) + 0.2, 0.3), "#6b4a2c", m(f.xc, (py + f.level - 1.6) / 2, z)));
@@ -1884,6 +1986,10 @@ export class World3D {
 
   animateSky(dt) {
     if (this.tuftClock) { this.tuftClock.value = this.time; this.tuftAmp.value = this.reduceMotion ? 0 : 0.35; }
+    if (!this.reduceMotion) {
+      if (texCache.water) texCache.water.offset.set(this.time * 0.045, this.time * 0.018);
+      (this.foams || []).forEach((f) => { const p = Math.sin(this.time * 1.6 + f.userData.phase); f.material.opacity = 0.42 + 0.16 * p; f.scale.x = f.userData.sx * (1 + 0.06 * p); });
+    }
     if (this.cloudMesh) {
       const d = new THREE.Object3D();
       this.cloudData.forEach((c, i) => {
