@@ -481,6 +481,44 @@ function contactTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return (texCache.contact = new THREE.CanvasTexture(c));
 }
+// Road detail (graphics wave 1): a 256 px greyscale tile per region, multiplied over
+// the road's vertex colours. Drawn in code from a fixed seed, so it costs no download.
+function roadTexture(id, aniso) {
+  const key = "road_" + id;
+  if (texCache[key]) return texCache[key];
+  const N = 256, cv = document.createElement("canvas"); cv.width = cv.height = N;
+  const x = cv.getContext("2d"), rnd = SH.rng(SH.hash("road-tex-" + id));
+  x.fillStyle = "#f2f2f2"; x.fillRect(0, 0, N, N);
+  const dot = (cx, cy, r, shade, a) => { x.fillStyle = `rgba(${shade},${shade},${shade},${a})`; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+  // Every region: fine grain.
+  for (let i = 0; i < 2600; i++) dot(rnd() * N, rnd() * N, 0.6 + rnd() * 1.3, rnd() > 0.5 ? 255 : 150, 0.18 + rnd() * 0.22);
+  if (id === "market" || id === "harbour") {
+    // Cobbles: offset rows of rounded stones with dark joints.
+    x.fillStyle = "#b9b9b9"; x.fillRect(0, 0, N, N);
+    const rows = 8, h = N / rows;
+    for (let r = 0; r < rows; r++) for (let cx = (r % 2) * 16 - 16; cx < N + 32; cx += 32) {
+      const w = 28 + rnd() * 3, shade = 222 + Math.floor(rnd() * 30);
+      x.fillStyle = `rgb(${shade},${shade},${shade})`;
+      x.beginPath(); x.roundRect(cx + 2, r * h + 2, w - 3, h - 4, 7); x.fill();
+      x.fillStyle = "rgba(255,255,255,0.25)"; x.beginPath(); x.roundRect(cx + 5, r * h + 4, w - 12, 5, 3); x.fill();
+    }
+  } else if (id === "dunes") {
+    // Wind ripples across the track.
+    for (let i = 0; i < 22; i++) { const cx = i * (N / 22) + rnd() * 3; x.strokeStyle = `rgba(150,150,150,${0.22 + rnd() * 0.12})`; x.lineWidth = 2 + rnd() * 2; x.beginPath(); x.moveTo(cx, 0); for (let y = 0; y <= N; y += 16) x.lineTo(cx + Math.sin(y * 0.05 + i) * 4, y); x.stroke(); }
+  } else if (id === "frost" || id === "northpole") {
+    // Packed snow: soft blotches and tyre-polished streaks.
+    for (let i = 0; i < 40; i++) dot(rnd() * N, rnd() * N, 6 + rnd() * 16, 200, 0.12);
+    for (let i = 0; i < 6; i++) { x.fillStyle = "rgba(255,255,255,0.35)"; x.fillRect(0, 30 + i * 38 + rnd() * 8, N, 3 + rnd() * 3); }
+  } else {
+    // Packed earth: pebbles and long ruts along the road.
+    for (let i = 0; i < 160; i++) dot(rnd() * N, rnd() * N, 1.5 + rnd() * 2.5, 120 + Math.floor(rnd() * 60), 0.35);
+    for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(120,120,120,${0.1 + rnd() * 0.08})`; x.fillRect(0, 40 + i * 44 + rnd() * 10, N, 2 + rnd() * 4); }
+    if (id === "chilli") { x.strokeStyle = "rgba(110,110,110,0.35)"; x.lineWidth = 1.2; for (let i = 0; i < 14; i++) { let px = rnd() * N, py = rnd() * N; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (rnd() - 0.5) * 30; py += (rnd() - 0.5) * 30; x.lineTo(px, py); } x.stroke(); } }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso || 1;
+  return (texCache[key] = t);
+}
 function contactBlob(scene) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contactTexture(), color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   // Laid flat on the road, then tilted to the slope: z is applied last.
@@ -930,36 +968,74 @@ export class World3D {
     const x0 = -60, x1 = terrain.total + 70, cols = Math.ceil((x1 - x0) / S);
     const pos = [], colors = [];
     const c = new THREE.Color(), grass = theme.grass.map(col), road = col(theme.road), rut = col(theme.rut), edge = col(theme.edge), far = theme.far.map(col);
-    const colourFor = (x, zm) => {
+    // Graphics wave 1: the road band keeps a colour per quad (so the ruts stay crisp)
+    // under a tiled detail texture; the land around it takes a colour per vertex,
+    // blended through the region's palette with noise and darkened toward the verge
+    // colour on steep faces, so there is no chequered patchwork.
+    const roadPaint = (x, zm) => {
       const az = Math.abs(zm), n = noise(x * 0.09, zm * 0.09);
-      if (az < 2.45) {
-        c.copy(az > 0.45 && az < 1.25 ? rut : road);
-        c.offsetHSL(0, 0, n * 0.022 + Math.sin(x * 2.3) * 0.006);
-      } else if (az < 2.9) c.copy(edge).offsetHSL(0, 0, n * 0.03);
-      else {
-        const pick = grass[Math.abs(Math.floor(n * 7 + x * 0.4 + zm * 0.3)) % grass.length];
-        c.copy(pick).offsetHSL(0, 0, n * 0.03);
-        if (zm < -16) c.lerp(far[n > 0 ? 0 : 1], sat((-zm - 16) / 40));
-      }
+      c.copy(az > 0.45 && az < 1.25 ? rut : road);
+      return c.offsetHSL(0, 0, n * 0.022 + Math.sin(x * 2.3) * 0.006);
+    };
+    const landPaint = (x, z, slope) => {
+      const az = Math.abs(z);
+      if (az <= 2.9) return c.copy(edge).offsetHSL(0, 0, noise(x * 0.09, z * 0.09) * 0.03);
+      const f = sat(noise(x * 0.045, z * 0.045 + 11) * 0.5 + 0.5) * (grass.length - 1), i0 = Math.min(grass.length - 2, Math.floor(f));
+      c.copy(grass[i0]).lerp(grass[i0 + 1], f - i0).offsetHSL(0, 0, noise(x * 0.23, z * 0.23) * 0.025);
+      // Verge to grass over the first metre, and bare earth on steep banks.
+      c.lerp(edge, sat(1 - (az - 2.9) / 1.2) * 0.6 + sat((slope - 0.45) * 0.8) * 0.45);
+      if (z < -16) c.lerp(c2.copy(far[0]).lerp(far[1], sat(noise(x * 0.02, z * 0.02) * 0.5 + 0.5)), sat((-z - 16) / 40));
       return c;
     };
+    const c2 = new THREE.Color();
+    // Heights on the grid, shared by both meshes and by the slope estimate.
+    const H = [];
+    for (let i = 0; i <= cols; i++) { const row = []; for (let r = 0; r < zs.length; r++) row.push(surface(x0 + i * S, zs[r])); H.push(row); }
+    const vcol = [];
+    for (let i = 0; i <= cols; i++) {
+      const row = [];
+      for (let r = 0; r < zs.length; r++) {
+        const dx = (H[Math.min(cols, i + 1)][r] - H[Math.max(0, i - 1)][r]) / (2 * S);
+        const ra = Math.max(0, r - 1), rb = Math.min(zs.length - 1, r + 1), dz = (H[i][rb] - H[i][ra]) / ((zs[rb] - zs[ra]) || 1);
+        const k = landPaint(x0 + i * S, zs[r], Math.hypot(dx, dz));
+        row.push([k.r, k.g, k.b]);
+      }
+      vcol.push(row);
+    }
+    const roadRow = (r) => Math.abs(zs[r]) <= 2.45 && Math.abs(zs[r + 1]) <= 2.45;
+    const lp = [], lc = [], rp = [], rc = [], ruv = [];
     for (let i = 0; i < cols; i++) {
       const xa = x0 + i * S, xb = xa + S;
       for (let r = 0; r < zs.length - 1; r++) {
         const za = zs[r], zb = zs[r + 1];
-        const a = [xa, surface(xa, za), za], b = [xb, surface(xb, za), za], d = [xa, surface(xa, zb), zb], e = [xb, surface(xb, zb), zb];
-        const paint = colourFor(xa + S / 2, (za + zb) / 2);
-        pos.push(...a, ...b, ...e, ...a, ...e, ...d);
-        for (let v = 0; v < 6; v++) colors.push(paint.r, paint.g, paint.b);
+        const a = [xa, H[i][r], za], b = [xb, H[i + 1][r], za], d = [xa, H[i][r + 1], zb], e = [xb, H[i + 1][r + 1], zb];
+        if (roadRow(r)) {
+          const paint = roadPaint(xa + S / 2, (za + zb) / 2);
+          rp.push(...a, ...b, ...e, ...a, ...e, ...d);
+          for (let v = 0; v < 6; v++) rc.push(paint.r, paint.g, paint.b);
+          // The texture tiles every 3 m along the road and once across it.
+          const u0 = xa / 3, u1 = xb / 3, va = (za + 2.45) / 4.9, vb = (zb + 2.45) / 4.9;
+          ruv.push(u0, va, u1, va, u1, vb, u0, va, u1, vb, u0, vb);
+        } else {
+          lp.push(...a, ...b, ...e, ...a, ...e, ...d);
+          [vcol[i][r], vcol[i + 1][r], vcol[i + 1][r + 1], vcol[i][r], vcol[i + 1][r + 1], vcol[i][r + 1]].forEach((k) => lc.push(k[0], k[1], k[2]));
+        }
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
-    ground.receiveShadow = q.shadows;
-    this.scene.add(ground);
+    const sheet = (positions, colours, uvs, map) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+      if (uvs) geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, map: map || null }));
+      mesh.receiveShadow = q.shadows;
+      this.scene.add(mesh);
+      return mesh;
+    };
+    sheet(lp, lc);
+    const roadTex = roadTexture(theme.id, this.renderer.capabilities.getMaxAnisotropy ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1);
+    sheet(rp, rc, ruv, roadTex);
 
     // Far mountains, soft with distance.
     const mountains = new Kit(), r = SH.rng(SH.hash(seed + "peaks"));
@@ -976,12 +1052,24 @@ export class World3D {
       if (this.theme !== theme || !peaks.parent) return;
       const wide = x1 - x0 + 700, tall = 120;
       ridgeArt.wrapS = THREE.RepeatWrapping; ridgeArt.repeat.set(Math.round(wide / (tall * 4)), 1); ridgeArt.needsUpdate = true;
-      const ridge = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshBasicMaterial({ map: ridgeArt, transparent: true, fog: false, depthWrite: false }));
-      ridge.position.set((x0 + x1) / 2, tall / 2 - 24, -240);
-      ridge.renderOrder = -1;
+      // Graphics wave 1 parallax: the same painted ridge three times at three depths,
+      // each shifted along so the outlines never line up. The far one fades toward
+      // the sky's horizon colour, the near one is a touch darker.
+      const haze = col(theme.skyLow);
+      [[-330, 1.25, 0.37, 0.55, 2], [-240, 1, 0, 0, 1], [-175, 0.72, 0.71, -0.12, 0]].forEach(([z, k, shift, tint, order]) => {
+        const map = shift ? ridgeArt.clone() : ridgeArt, h = tall * k;
+        if (shift) { map.offset.x = shift; map.needsUpdate = true; }
+        const mat = new THREE.MeshBasicMaterial({ map, transparent: true, fog: false, depthWrite: false });
+        if (tint > 0) mat.color.copy(new THREE.Color(1, 1, 1).lerp(haze, tint));
+        else if (tint < 0) mat.color.setScalar(1 + tint);
+        const ridge = new THREE.Mesh(new THREE.PlaneGeometry(wide, h), mat);
+        ridge.position.set((x0 + x1) / 2, h / 2 - 24 * k, z);
+        ridge.renderOrder = -1 - order;
+        this.scene.add(ridge);
+      });
       this.scene.remove(peaks);
-      this.scene.add(ridge);
     });
+
 
     // Clouds
     const cloud = new Kit();
