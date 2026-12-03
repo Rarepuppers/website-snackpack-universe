@@ -99,3 +99,44 @@
 .th-quick-start li + li {
   margin-top: 8px;
 }
+
+/* Online tables (rooms.js) */
+.th-friends-dialog {
+  max-width: 420px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  background: var(--surface-strong, #fffdf8);
+  color: inherit;
+}
+.th-friends-dialog::backdrop { background: rgba(20, 16, 10, 0.45); }
+.th-friends-dialog h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.35rem; }
+.th-friends-dialog h3 { margin: 18px 0 4px; font-family: var(--serif); font-size: 1.1rem; }
+.th-friends-dialog p { margin: 0 0 12px; }
+.th-code-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 4px; }
+.th-code-form label { font-weight: 700; flex-basis: 100%; }
+.th-code-form input {
+  flex: 1 1 140px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.th-seat-list li + li { margin-top: 4px; }
+.th-badge-name { color: var(--muted); font-size: 0.85em; }
+.th-chat { min-height: 1.6em; display: grid; gap: 4px; justify-items: center; margin: 8px 0; }
+.th-say-line {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(31, 143, 119, 0.12);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.th-quick-chat { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.th-quick-chat .btn-game { min-height: 36px; padding: 4px 10px; font-size: 0.86rem; }

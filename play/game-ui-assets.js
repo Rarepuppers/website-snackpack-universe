@@ -16,7 +16,10 @@
     { key: "midnight-neon", name: "Midnight Neon", tier: "pro", src: PRO + "card-decks/backs/midnight-neon.png" },
     { key: "marble-rose", name: "Marble Rose", tier: "pro", src: PRO + "card-decks/backs/marble-rose.png" },
     { key: "emerald-arcade", name: "Emerald Arcade", tier: "pro", src: PRO + "card-decks/backs/emerald-arcade.png" },
-    { key: "obsidian-star", name: "Obsidian Star", tier: "pro", src: PRO + "card-decks/backs/obsidian-star.png" }
+    { key: "obsidian-star", name: "Obsidian Star", tier: "pro", src: PRO + "card-decks/backs/obsidian-star.png" },
+    { key: "snowberry-wreath", name: "Snowberry Wreath", tier: "free", src: BASE + "card-decks/backs/snowberry-wreath.png" },
+    { key: "gilded-bell", name: "Gilded Bell", tier: "pro", src: PRO + "card-decks/backs/gilded-bell.png" },
+    { key: "silent-night-star", name: "Silent Night Star", tier: "pro", src: PRO + "card-decks/backs/silent-night-star.png" }
   ];
 
   // A CSS image value for a shared-art PNG: WebP with the PNG as fallback where

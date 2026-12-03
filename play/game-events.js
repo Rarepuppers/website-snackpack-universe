@@ -13,6 +13,8 @@
  *   class-start      play began after opening a teacher link
  *   class-daily      today's daily was completed after opening a teacher link
  *   friends           a Thirteen friend table was used (rooms.js)
+ *   online            "Join an open table" was chosen on Thirteen (rooms.js)
+ *   together          a Thirteen online deal started with 2+ people seated (rooms.js)
  *   time-<bucket>     after a start, how long the page was in view, sent once
  *                     when the page is hidden: under-1m, 1-5m, 5-15m, 15m-plus
  * On the /play/ hub (loaded by hub.js):
@@ -72,7 +74,7 @@
   if (location.pathname === "/play/") { hub(); return; }
 
   var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);
-  var RESERVED = { daily: 1, stats: 1, "last-bastion": 1, docs: 1 };
+  var RESERVED = { daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1 };
   if (!match || RESERVED[match[1]]) return;
   var game = match[1];
   var query = new URLSearchParams(location.search);
@@ -141,6 +143,8 @@
 
   // ── friends, daily ──
   window.SnackPack.countFriends = function () { count("friends"); };
+  window.SnackPack.countOnline = function () { count("online"); };
+  window.SnackPack.countTogether = function () { count("together"); };
   var dailySent = false;
   window.SnackPack.countDaily = function () {
     if (dailySent) return;

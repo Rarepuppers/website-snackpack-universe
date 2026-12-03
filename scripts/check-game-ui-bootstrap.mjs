@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const playRoot = join(root, "play");
-const utilityPages = new Set(["daily", "stats"]);
+const utilityPages = new Set(["daily", "stats", "profile"]);
 const entries = await readdir(playRoot, { withFileTypes: true });
 const failures = [];
 let playable = 0;

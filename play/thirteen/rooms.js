@@ -1,21 +1,35 @@
-/* rooms.js -- play Thirteen with friends through a shared link.
+/* rooms.js -- play Thirteen online: open tables and friend tables.
  *
  * The rules run on the server (workers/arcade-rooms), so each browser only ever
- * receives its own hand. There are no names, accounts or chat. The button stays
- * hidden until ROOMS_URL is set, so this file does nothing before the Worker is live.
+ * receives its own hand.
+ *   Play online:       sit at an open table straight away with computer players;
+ *                      other people who tap Play online take a computer seat at the
+ *                      next deal.
+ *   Play with friends: make a table and share its link or 6-letter code.
+ * Both start from one Play online button, which opens a small dialog.
+ * Players who have signed in (see /play/profile/) appear by their picked nickname,
+ * avatar and badge; everyone else appears as "Player". Chat is preset lines only.
  */
 (function () {
   "use strict";
 
   var ROOMS_URL = "https://snackpack-arcade-rooms.snackpackuniverse.workers.dev";
-  if (/^localhost$/.test(location.hostname)) ROOMS_URL = new URLSearchParams(location.search).get("roomsUrl") || ROOMS_URL;
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ROOMS_URL = (window.SPAccount && window.SPAccount.url) || new URLSearchParams(location.search).get("roomsUrl") || ROOMS_URL;
   if (!ROOMS_URL) return;
 
   var SUIT_SYMBOLS = ["spade", "club", "diamond", "heart"];
   var SUIT_NAMES = ["spades", "clubs", "diamonds", "hearts"];
+  // Same IDs as workers/arcade-rooms/src/catalog.js; the server relays only these.
+  var SAYINGS = [
+    { id: "hi", text: "Hi! 👋" }, { id: "gl", text: "Good luck!" }, { id: "nice", text: "Nice play!" },
+    { id: "bomb", text: "Bomb! 💣" }, { id: "close", text: "So close!" }, { id: "oops", text: "Oops 😅" },
+    { id: "thinking", text: "Thinking… 🤔" }, { id: "gg", text: "Good game!" }, { id: "again", text: "One more?" },
+    { id: "thanks", text: "Thanks! 🙏" }
+  ];
   var params = new URLSearchParams(location.search);
   var code = (params.get("room") || "").toUpperCase();
   var stage = document.querySelector(".game-stage");
+  var account = window.SPAccount || null;
 
   function roomLink(c) {
     var q = new URLSearchParams();
@@ -24,34 +38,78 @@
     return location.origin + location.pathname + "?" + q.toString();
   }
 
-  function createRoom(button) {
+  function post(path) {
+    return fetch(ROOMS_URL + path, { method: "POST" }).then(function (r) {
+      if (!r.ok) throw new Error("rooms");
+      return r.json();
+    });
+  }
+
+  function go(button, path) {
     button.disabled = true;
-    fetch(ROOMS_URL + "/rooms", { method: "POST" }).then(function (r) { return r.json(); }).then(function (data) {
-      location.href = roomLink(data.code);
-    }).catch(function () {
+    post(path).then(function (data) { location.href = roomLink(data.code); }).catch(function () {
       button.disabled = false;
       button.textContent = "Couldn't connect. Try again";
     });
   }
 
+  // ── Entry: one Play online button, opening a choice of open or friend table ──
   if (!/^[A-Z]{6}$/.test(code)) {
     var controls = document.querySelector(".game-controls");
-    var open = document.createElement("button");
-    open.className = "btn-game";
-    open.type = "button";
-    open.textContent = "Play with friends";
-    open.addEventListener("click", function () { createRoom(open); });
-    controls.insertBefore(open, controls.firstChild);
+    var online = document.createElement("button");
+    online.className = "btn-game primary"; // "primary" keeps it out of the phone Options fold (game-ui-controls.js)
+    online.type = "button";
+    online.textContent = "Play online";
+    online.setAttribute("aria-haspopup", "dialog");
+    var dialog = document.createElement("dialog");
+    dialog.className = "th-friends-dialog";
+    dialog.setAttribute("aria-labelledby", "th-online-title");
+    dialog.innerHTML =
+      '<h2 id="th-online-title">Play online</h2>' +
+      '<p>Sit at an open table now. Computer players fill the empty seats, and other people who choose Play online take a seat at the next deal.</p>' +
+      '<div class="th-actions"><button class="btn-game btn-game--primary" type="button" data-open>Join an open table</button></div>' +
+      '<h3>Play with friends</h3>' +
+      '<p>Start a table and send the link or code to up to three friends.</p>' +
+      '<div class="th-actions"><button class="btn-game" type="button" data-new>Start a friend table</button></div>' +
+      '<form class="th-code-form" data-join><label for="th-code">Have a code?</label>' +
+      '<input id="th-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="6 letters" required>' +
+      '<button class="btn-game" type="submit">Join</button></form>' +
+      '<p class="game-hint" data-error role="alert"></p>' +
+      '<p class="game-hint">Want a nickname, avatar and badge at the table? <a class="text-link" href="/play/profile/">Make a profile</a> (optional).</p>' +
+      '<div class="th-actions"><button class="btn-game" type="button" data-close>Close</button></div>';
+    document.body.appendChild(dialog);
+    online.addEventListener("click", function () {
+      if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+    });
+    dialog.querySelector("[data-close]").addEventListener("click", function () {
+      if (dialog.close) dialog.close(); else dialog.removeAttribute("open");
+    });
+    var openTable = dialog.querySelector("[data-open]");
+    openTable.addEventListener("click", function () {
+      if (window.SnackPack && window.SnackPack.countOnline) window.SnackPack.countOnline();
+      go(openTable, "/lobby");
+    });
+    var startNew = dialog.querySelector("[data-new]");
+    startNew.addEventListener("click", function () { go(startNew, "/rooms"); });
+    dialog.querySelector("[data-join]").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var value = dialog.querySelector("#th-code").value.replace(/\s+/g, "").toUpperCase();
+      if (!/^[A-Z]{6}$/.test(value)) { dialog.querySelector("[data-error]").textContent = "Codes are 6 letters."; return; }
+      location.href = roomLink(value);
+    });
+
+    // After New game: on phones New game sits alone on its row, so this adds no height.
+    controls.appendChild(online);
     return;
   }
 
-  // ── Room view ──
+  // ── Table view ──
   var panel = document.createElement("div");
   panel.className = "game-stage thirteen-table";
   try { panel.classList.toggle("th-high-contrast", localStorage.getItem("sp_thirteen_contrast") === "true"); } catch (e) {}
   panel.innerHTML =
-    '<div class="game-toolbar"><div class="game-readout"><span class="readout-chip"><span>Table</span><b>' + code + '</b></span></div>' +
-    '<div class="game-controls"><button class="btn-game" id="r-copy" type="button">Copy invite link</button><a class="btn-game" href="' + location.pathname + '">Leave table</a></div></div>' +
+    '<div class="game-toolbar"><div class="game-readout"><span class="readout-chip"><span id="r-kind">Table</span><b>' + code + '</b></span><span class="readout-chip" id="r-me-chip" hidden></span></div>' +
+    '<div class="game-controls"><button class="btn-game" id="r-copy" type="button">Invite</button><a class="btn-game" href="/play/profile/">Profile</a><a class="btn-game" href="' + location.pathname + '">Leave table</a></div></div>' +
     '<p class="game-status" id="r-status" aria-live="polite">Connecting…</p>' +
     '<p class="game-hint" id="r-series" role="status"></p>' +
     '<div id="r-lobby"></div>' +
@@ -59,14 +117,33 @@
     '<div class="th-table"><div class="th-table-label" id="r-tablelabel">Table</div><div class="th-table-cards" id="r-tablecards"></div><div class="th-table-by" id="r-tableby"></div></div>' +
     '<div class="th-hand-wrap"><div class="th-hand" id="r-hand" aria-label="Your hand"></div></div>' +
     '<div class="th-actions"><button class="btn-game btn-game--primary" id="r-play" type="button" disabled>Play</button><button class="btn-game" id="r-pass" type="button" disabled>Pass</button><button class="btn-game" id="r-sort" type="button">Sort</button></div></div>' +
-    '<p class="game-hint" id="r-timer" aria-live="off"></p><p class="game-hint" id="r-hint"></p>';
+    '<p class="game-hint" id="r-timer" aria-live="off"></p><p class="game-hint" id="r-hint"></p>' +
+    '<div class="th-chat" id="r-chat-log" aria-live="polite"></div>' +
+    '<div class="th-quick-chat" role="group" aria-label="Quick chat" id="r-quick"></div>';
   stage.parentNode.insertBefore(panel, stage);
   stage.hidden = true;
 
   var el = function (id) { return document.getElementById(id); };
   var statusEl = el("r-status"), lobbyEl = el("r-lobby"), gameEl = el("r-game"), handEl = el("r-hand");
-  var view = null, selected = [], socket = null, retries = 0, closed = false, counted = false;
-  var TURN_SECONDS = 60, turnKey = "", turnStarted = 0;
+  var view = null, selected = [], socket = null, retries = 0, closed = false, counted = false, togetherCounted = false;
+  var turnKey = "", turnStarted = 0, shownSays = {};
+
+  SAYINGS.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-game th-say";
+    b.dataset.say = s.id;
+    b.textContent = s.text;
+    el("r-quick").appendChild(b);
+  });
+  el("r-quick").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-say]");
+    if (!b) return;
+    send({ t: "say", id: b.dataset.say });
+    var buttons = el("r-quick").querySelectorAll("button");
+    buttons.forEach(function (x) { x.disabled = true; });
+    setTimeout(function () { buttons.forEach(function (x) { x.disabled = false; }); }, 2600);
+  });
 
   function token() {
     var key = "sp_thirteen_room_" + code, value = null;
@@ -80,9 +157,20 @@
   var seatToken = token();
 
   function send(message) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(message)); }
+  function who(seat) {
+    return (view.who && view.who[seat]) || { name: view.seats[seat] === "cpu" ? "Computer" : "Player", icon: "", badge: null, kind: view.seats[seat] === "cpu" ? "computer" : "guest" };
+  }
   function seatName(seat) {
     if (seat === view.seat) return "You";
-    return (view.seats[seat] === "cpu" ? "Computer " : "Player ") + (seat + 1);
+    var w = who(seat);
+    return w.kind === "player" ? w.name : w.name + " " + (seat + 1);
+  }
+  function seatLabel(seat) {
+    var w = who(seat);
+    return (w.icon ? w.icon + " " : "") + seatName(seat) + (w.badge ? " " + w.badge.icon : "");
+  }
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
   }
 
   function cardEl(c, button) {
@@ -96,20 +184,35 @@
     return b;
   }
 
+  function renderSeats() {
+    var html = '<ul class="list-clean th-seat-list">';
+    view.seats.forEach(function (s, i) {
+      var state = s === "cpu" ? (view.open ? "computer, until an online player takes the seat" : "open, the computer plays if nobody joins")
+        : s === "away" ? "reconnecting" : s === "joining" ? "joins at the next deal" : "ready";
+      var badge = who(i).badge;
+      html += "<li>" + escapeHtml(seatLabel(i)) + " · " + state + (i === view.host ? " · host" : "") +
+        (badge ? ' <span class="th-badge-name">(' + escapeHtml(badge.name) + ")</span>" : "") + "</li>";
+    });
+    return html + "</ul>";
+  }
+
   function renderLobby() {
+    if (view.open) {
+      var wait = view.nextDealAt ? Math.max(0, Math.ceil((view.nextDealAt - Date.now()) / 1000)) : null;
+      lobbyEl.innerHTML = renderSeats() + '<p class="game-hint">' + (wait === null ? "Waiting for a player…" : "Next deal in about " + wait + " seconds.") + "</p>";
+      return;
+    }
     var previousMode = lobbyEl.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode || view.mode || "standard";
     var previousScoring = el("r-scoring")?.value || "";
-    var isHost = view.seat === view.host, html = '<ul class="list-clean">';
-    view.seats.forEach(function (s, i) {
-      html += "<li>" + (i === view.seat ? "You" : "Seat " + (i + 1)) + (s === "cpu" ? " · open, the computer plays if nobody joins" : s === "away" ? " · reconnecting" : " · ready") + (i === view.host ? " · host" : "") + "</li>";
-    });
-    html += "</ul>";
+    var previousTimer = el("r-turn")?.value || String(view.turnLimit || 60000);
+    var isHost = view.seat === view.host, html = renderSeats();
     if (isHost) {
       var nextDeal = view.series && !view.series.finished;
       html += '<div class="th-actions">';
       if (!nextDeal) {
         html += '<div class="seg" role="group" aria-label="Rules"><button type="button" data-mode="standard">Standard</button><button type="button" data-mode="classic">Classic</button></div>';
         if (view.supportsSeries) html += '<label>Table format <select id="r-scoring"><option value="">Single deal</option><option value="wins">Series · Deals Won</option><option value="cards">Series · Cards Left</option></select></label>';
+        html += '<label>Turn timer <select id="r-turn"><option value="30000">30 seconds</option><option value="60000">60 seconds</option><option value="90000">90 seconds</option></select></label>';
       }
       html += '<button class="btn-game btn-game--primary" id="r-start" type="button">' +
         (nextDeal ? "Next deal" : view.winner == null ? "Start game" : "Deal again") + "</button></div>";
@@ -122,10 +225,11 @@
       });
     });
     if (el("r-scoring")) el("r-scoring").value = previousScoring;
+    if (el("r-turn")) el("r-turn").value = previousTimer;
     var startBtn = el("r-start");
     if (startBtn) startBtn.addEventListener("click", function () {
       var mode = lobbyEl.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode || view.mode;
-      send({ t: "start", mode: mode, scoring: el("r-scoring")?.value, revision: view.revision });
+      send({ t: "start", mode: mode, scoring: el("r-scoring")?.value, turnLimit: el("r-turn") ? Number(el("r-turn").value) : undefined, revision: view.revision });
       if (!counted && window.SnackPack && window.SnackPack.countFriends) { counted = true; window.SnackPack.countFriends(); }
     });
   }
@@ -137,7 +241,7 @@
       var seat = (view.seat + i) % 4, turn = view.playing && view.turn === seat, passed = view.passed.indexOf(seat) >= 0;
       var d = document.createElement("div");
       d.className = "th-opp" + (turn ? " is-turn" : "") + (passed ? " is-passed" : "");
-      d.innerHTML = "<strong>" + seatName(seat) + "</strong><span>" + view.counts[seat] + " cards" + (passed ? " · passed" : turn ? " · playing…" : "") + "</span>";
+      d.innerHTML = "<strong>" + escapeHtml(seatLabel(seat)) + "</strong><span>" + view.counts[seat] + " cards" + (view.seats[seat] === "joining" ? " · joins next deal" : passed ? " · passed" : turn ? " · playing…" : "") + "</span>";
       opp.appendChild(d);
     }
     var tableCards = el("r-tablecards");
@@ -151,10 +255,7 @@
       el("r-tableby").textContent = "";
     }
     handEl.innerHTML = "";
-    (view.hand || []).forEach(function (c) {
-      var card = cardEl(c, true);
-      handEl.appendChild(card);
-    });
+    (view.hand || []).forEach(function (c) { handEl.appendChild(cardEl(c, true)); });
     syncSelection();
   }
 
@@ -164,36 +265,71 @@
       button.classList.toggle("is-selected", pressed);
       button.setAttribute("aria-pressed", String(pressed));
     });
-    var mine = view.playing && view.turn === view.seat;
+    var mine = view.playing && view.turn === view.seat && !view.pending;
     el("r-play").disabled = !mine || !selected.length;
     el("r-pass").disabled = !mine || !view.table || view.table.seat === view.seat;
   }
 
+  function renderChat() {
+    var log = el("r-chat-log");
+    (view.says || []).forEach(function (s) {
+      var key = s.seat + ":" + s.at;
+      if (shownSays[key]) return;
+      shownSays[key] = true;
+      var line = SAYINGS.find(function (x) { return x.id === s.id; });
+      if (!line) return;
+      var p = document.createElement("p");
+      p.className = "th-say-line";
+      p.textContent = seatLabel(s.seat) + ": " + line.text;
+      log.appendChild(p);
+      while (log.children.length > 4) log.removeChild(log.firstChild);
+      setTimeout(function () { p.remove(); }, 8000);
+    });
+  }
+
+  function renderMe() {
+    var chip = el("r-me-chip");
+    if (view.seat < 0) { chip.hidden = true; return; }
+    var w = who(view.seat);
+    chip.hidden = false;
+    chip.innerHTML = "<span>You</span><b>" + escapeHtml((w.icon ? w.icon + " " : "") + (w.kind === "player" ? w.name : "Player") + (w.badge ? " " + w.badge.icon : "")) + "</b>";
+    chip.title = w.kind === "player" ? "Your profile nickname" : "Sign in on your profile page to show a nickname, avatar and badge";
+  }
+
   function render() {
     var finished = view.winner !== null && view.winner !== undefined;
+    el("r-kind").textContent = view.open ? "Open table" : "Table";
     lobbyEl.hidden = view.playing;
     gameEl.hidden = !view.playing && !finished;
     if (!view.playing) renderLobby();
     if (view.playing || finished) renderGame();
+    renderChat();
+    renderMe();
     var summary = "";
     if (view.series) {
       var format = view.series.scoring === "cards" ? "Cards Left" : "Deals Won";
-      var scores = view.series.points.map((points, seat) => seatName(seat) + " " + points).join(" · ");
+      var scores = view.series.points.map(function (points, seat) { return seatName(seat) + " " + points; }).join(" · ");
       summary = (view.series.finished ? "Series complete" : "Deal " + view.series.deal + " of 3") + " · " + format + " · " + scores;
       if (view.series.finished) summary += (view.series.leaders.length > 1 ? " · Shared win: " : " · Winner: ") + view.series.leaders.map(seatName).join(", ");
     }
     el("r-series").textContent = summary;
     statusEl.className = "game-status";
-    if (finished) {
+    if (view.pending) statusEl.textContent = "You're seated. You'll be dealt in at the next deal; the computer finishes this one.";
+    else if (finished && !view.playing) {
       statusEl.textContent = view.winner === view.seat ? "You win! 🏆 Hand cleared." : seatName(view.winner) + " wins this deal.";
       statusEl.className = "game-status game-status--" + (view.winner === view.seat ? "win" : "lose");
-    } else if (!view.playing) statusEl.textContent = view.seat === view.host ? "Share the invite link, then start when everyone's here." : "Waiting for the host to start.";
+    } else if (!view.playing) statusEl.textContent = view.open ? "Dealing soon. Other online players can join this table." : view.seat === view.host ? "Share the invite link or code, then start when everyone's here." : "Waiting for the host to start.";
     else if (view.turn === view.seat) statusEl.textContent = view.firstTurn ? "Your move — you have 3♠, lead the round." : view.table ? "Your move — beat it or pass." : "Your move — lead the round.";
     else statusEl.textContent = seatName(view.turn) + " is playing…";
+
+    if (view.playing && !togetherCounted) {
+      var people = view.seats.filter(function (s) { return s === "here" || s === "away"; }).length;
+      if (people >= 2 && window.SnackPack && window.SnackPack.countTogether) { togetherCounted = true; window.SnackPack.countTogether(); }
+    }
   }
 
-  // The server moves an idle player on after a minute. Count from when this browser
-  // saw the turn start, because player clocks can differ from the server's.
+  // The server moves an idle player on after the table's turn limit. Count from when
+  // this browser saw the turn start, because player clocks can differ from the server's.
   function trackTurn() {
     var key = view.playing ? [view.turn, view.counts.join(), view.passed.length].join("|") : "";
     if (key !== turnKey) { turnKey = key; turnStarted = Date.now(); }
@@ -202,9 +338,11 @@
 
   function showTimer() {
     var timer = el("r-timer");
+    if (view && view.open && !view.playing && view.nextDealAt && !lobbyEl.hidden) renderLobby();
     if (!view || !view.playing || view.seats[view.turn] !== "here") { timer.textContent = ""; return; }
-    var left = Math.max(0, TURN_SECONDS - Math.floor((Date.now() - turnStarted) / 1000));
-    if (view.turn === view.seat) timer.textContent = left <= 20 ? left + " seconds left, then your turn is played for you." : left + " seconds left.";
+    var limit = Math.round((view.turnLimit || 60000) / 1000);
+    var left = Math.max(0, limit - Math.floor((Date.now() - turnStarted) / 1000));
+    if (view.turn === view.seat) timer.textContent = left <= 10 ? left + " seconds left, then your turn is played for you." : left + " seconds left.";
     else timer.textContent = seatName(view.turn) + " has " + left + " seconds left.";
   }
   setInterval(showTimer, 1000);
@@ -212,7 +350,11 @@
   function connect() {
     var url = ROOMS_URL.replace(/^http/, "ws") + "/rooms/" + code + "?token=" + seatToken;
     socket = new WebSocket(url);
-    socket.addEventListener("open", function () { retries = 0; });
+    socket.addEventListener("open", function () {
+      retries = 0;
+      var session = account && account.session();
+      if (session) send({ t: "hello", session: session });
+    });
     socket.addEventListener("message", function (event) {
       var message = JSON.parse(event.data);
       if (message.t === "error") {
@@ -246,7 +388,7 @@
 
   handEl.addEventListener("click", function (e) {
     var card = e.target.closest(".th-card");
-    if (!card || !view || !view.playing || view.turn !== view.seat) return;
+    if (!card || !view || !view.playing || view.turn !== view.seat || view.pending) return;
     var id = card.dataset.id, at = selected.indexOf(id);
     if (at >= 0) selected.splice(at, 1); else selected.push(id);
     syncSelection();
@@ -256,7 +398,11 @@
   el("r-sort").addEventListener("click", function () { send({ t: "sort" }); });
   el("r-copy").addEventListener("click", function () {
     var button = el("r-copy"), link = roomLink(code);
-    function done() { button.textContent = "Link copied"; setTimeout(function () { button.textContent = "Copy invite link"; }, 2000); }
+    function done() { button.textContent = "Link copied"; setTimeout(function () { button.textContent = "Invite"; }, 2000); }
+    if (navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+      navigator.share({ title: "Thirteen", text: "Join my Thirteen table, code " + code, url: link }).catch(function () {});
+      return;
+    }
     if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { window.prompt("Copy this link", link); });
     else window.prompt("Copy this link", link);
   });

@@ -2952,3 +2952,20 @@ body:not(.reader-mode) .story-page-card[data-advent-locked]:not([data-advent-nex
 .read-advent-board a[aria-current="date"] { border-color: #fff3c4; background: #84283b; color: #fff; }
 .read-advent-board small { margin-block-start: .14em; font-size: clamp(.47rem, 1.3vw, .75rem); white-space: nowrap; }
 .read-advent-board a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Arcade profile chip in the header (play/account.js). */
+.topbar-inner.has-account-chip>nav{margin-left:auto}
+.sp-account-chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:230px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface-strong);color:var(--ink);font-size:.92rem;font-weight:700;line-height:1.1;text-decoration:none;white-space:nowrap}
+.sp-account-chip[hidden]{display:none}
+.sp-account-chip:hover,.sp-account-chip:focus-visible{border-color:var(--brand)}
+.sp-account-chip.is-signed-in{padding-left:5px}
+.sp-account-chip-icon{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);font-size:18px;line-height:1}
+.sp-account-chip-name{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1100px){
+  .sp-account-chip.is-signed-in{padding:2px}
+  .sp-account-chip.is-signed-in .sp-account-chip-name{display:none}
+}
+@media (max-width:720px){
+  .sp-account-chip{min-height:34px;padding:3px 11px;font-size:.85rem}
+  .sp-account-chip-icon{width:28px;height:28px}
+}

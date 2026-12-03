@@ -177,4 +177,10 @@
   events.src = "/play/game-events.js";
   events.async = false;
   document.head.appendChild(events);
+
+  // Optional profiles: does nothing unless the player has signed in. See account.js.
+  var account = document.createElement("script");
+  account.src = "/play/account.js";
+  account.async = false;
+  document.head.appendChild(account);
 })();

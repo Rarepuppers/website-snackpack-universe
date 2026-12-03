@@ -14,7 +14,7 @@ import { test, expect } from "@playwright/test";
 
 import fs from "node:fs"; import path from "node:path";
 const PLAY = path.resolve("play");
-const RES = new Set(["daily","stats","last-bastion","shared-assets","social","sprites","tiles","docs"]);
+const RES = new Set(["daily","stats","profile","last-bastion","shared-assets","social","sprites","tiles","docs"]);
 const games = fs.readdirSync(PLAY,{withFileTypes:true}).filter(e=>e.isDirectory()&&!RES.has(e.name)&&fs.existsSync(path.join(PLAY,e.name,"index.html"))).map(e=>e.name);
 test("no game overflows horizontally on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
