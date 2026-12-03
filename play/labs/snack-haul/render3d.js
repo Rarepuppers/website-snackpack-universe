@@ -491,6 +491,15 @@ function contactTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return (texCache.contact = new THREE.CanvasTexture(c));
 }
+// A soft white dot for glowing points (fireflies).
+function glowTexture() {
+  if (texCache.glow) return texCache.glow;
+  const c = document.createElement("canvas"); c.width = c.height = 32;
+  const x = c.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,255,255,0.7)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return (texCache.glow = new THREE.CanvasTexture(c));
+}
 // Water (graphics wave 1, D13): a tiling normal map drawn in code from whole-number
 // waves, scrolled in animateSky. Low gets flat colour with no lighting detail.
 function waterNormals() {
@@ -1248,6 +1257,64 @@ export class World3D {
     this.cloudMesh = clouds;
     this.scene.add(clouds);
 
+    // Graphics wave 1: life. Birds cross the sky, butterflies work the verges by day
+    // and fireflies the country roads by night. Wing beats and drift run in the vertex shader on one
+    // shared clock; only the birds' slow crossing moves on the CPU, like the clouds.
+    this.lifeClock = { value: 0 };
+    const lr = SH.rng(SH.hash(seed + "life"));
+    const blockedLife = (x, z) => { const k = this.keepClear; return (!!k && x > k.x0 && x < k.x1 && z > k.z) || wetAt(x, z).k > 0.05; };
+    const clock = this.lifeClock, flap = (mat, body) => {
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = clock;
+        sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" +
+          "vec4 lifeAt = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float ph = lifeAt.x * 1.7 + lifeAt.z * 0.9;\n" + body);
+      };
+      return mat;
+    };
+    this.birds = null;
+    if (!theme.night && theme.id !== "chilli") {
+      const wings = new THREE.BufferGeometry();
+      // Two wings in a shallow V, tips at x = +-1; the shader beats them by |x|.
+      wings.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.25, 0, 0, 0.25, -1, 0.15, 0, 0, 0, 0.25, 0, 0, -0.25, 1, 0.15, 0], 3));
+      wings.computeVertexNormals();
+      const nb = Math.max(3, Math.round(8 * q.density));
+      const birds = new THREE.InstancedMesh(wings, flap(new THREE.MeshBasicMaterial({ color: theme.id === "frost" || theme.snowy ? "#4a5468" : "#3d3a40", side: THREE.DoubleSide, fog: true }),
+        "transformed.y += abs(position.x) * 0.7 * sin(uTime * 7.0 + ph);"), nb);
+      birds.frustumCulled = false;
+      this.birdData = [];
+      const flock = x0 + lr() * 60;
+      for (let i = 0; i < nb; i++) this.birdData.push({ x: flock + (i % 4) * 2.4 + lr() * 3, y: 8 + lr() * 5 + (i % 3) * 1.2, z: -30 - lr() * 20, s: 0.55 + lr() * 0.3, v: 5 + lr() * 1.2 });
+      this.birds = birds; this.scene.add(birds);
+    }
+    if (q.level > 0 && !theme.night && (theme.id === "bakery" || theme.id === "market") && !theme.snowy) {
+      const wing = new THREE.BufferGeometry();
+      wing.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, -0.22, 0.03, -0.16, -0.22, 0.03, 0.16, 0, 0, 0, 0.22, 0.03, 0.16, 0.22, 0.03, -0.16], 3));
+      wing.computeVertexNormals();
+      const list = [], span = x1 - x0, nf = Math.round((span / 100) * 7 * q.density);
+      for (let i = 0; i < nf; i++) { const x = x0 + lr() * span, z = lr() < 0.3 ? 3.2 + lr() * 2 : -(3.4 + lr() * 7); if (!blockedLife(x, z)) list.push([x, z]); }
+      const flies = new THREE.InstancedMesh(wing, flap(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+        "transformed.y += abs(position.x) * 1.6 * sin(uTime * 16.0 + ph);\n" +
+        "transformed += vec3(sin(uTime * 0.6 + ph) * 1.4, 0.35 * sin(uTime * 1.9 + ph * 2.0) + 0.2 * sin(uTime * 3.3 + ph), cos(uTime * 0.5 + ph) * 0.8);"), list.length);
+      const d = new THREE.Object3D(), tones = ["#ffd84a", "#ffffff", "#ff9b3d", "#b7d8ff"].map(col);
+      list.forEach(([x, z], i) => { d.position.set(x, surface(x, z) + 0.7 + lr() * 0.7, z); d.rotation.set(0, lr() * 6.3, 0); d.updateMatrix(); flies.setMatrixAt(i, d.matrix); flies.setColorAt(i, tones[i % tones.length]); });
+      this.scene.add(flies);
+    }
+    if (theme.night && theme.id === "bakery") {
+      const pos = [], span = x1 - x0, nf = Math.round((span / 100) * 45 * Math.max(0.5, q.density));
+      for (let i = 0; i < nf; i++) { const x = x0 + lr() * span, z = -(3.2 + lr() * 9); if (!blockedLife(x, z)) pos.push(x, surface(x, z) + 0.5 + lr() * 1.8, z); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: "#f0ff9a", size: 1.6, map: glowTexture(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = clock;
+        sh.vertexShader = "uniform float uTime; varying float vGlow;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" +
+          "float ph = position.x * 2.3 + position.z * 1.1; transformed += vec3(sin(uTime * 0.7 + ph) * 0.6, sin(uTime * 0.9 + ph * 1.3) * 0.35, cos(uTime * 0.6 + ph) * 0.4);\n" +
+          "vGlow = 0.35 + 0.65 * pow(max(0.0, sin(uTime * 1.3 + ph * 3.0)), 2.0);");
+        sh.fragmentShader = "varying float vGlow;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.a *= vGlow;");
+      };
+      this.scene.add(new THREE.Points(geo, mat));
+    }
+
     // Scatter: instanced, so a whole forest is a handful of draw calls.
     const kitTheme = Object.assign({}, scenery, { snowTrees: scenery.snowTrees });
     const place = (kind, list, shadows) => {
@@ -1472,7 +1539,8 @@ export class World3D {
       scene.add(o);
       return true;
     };
-    if (!place("road/depot", t.total + 4.5, zy, 0)) {
+    const authoredDepot = place("road/depot", t.total + 4.5, zy, 0);
+    if (!authoredDepot) {
       depot.add(box(12, 6.4, 10), "#efe2c6", m(dx, zy + 3.2, 0));
       depot.add(box(12.6, 0.5, 10.6), "#b5482f", m(dx, zy + 6.6, 0));
       depot.add(box(0.9, 5.4, 7), "#463225", m(dx - 6, zy + 2.7, 0));
@@ -1493,6 +1561,22 @@ export class World3D {
       }
     } else place("road/start_shop", 3, SH.heightAt(t, 3), -7.2);
     if (depot.pos.length) this.scene.add(new THREE.Mesh(depot.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })));
+    // Graphics wave 1: a roll-up door over the depot doorway, rolling up as the stop
+    // bar fills (frameGame), with a dark inside behind it.
+    this.depotDoor = null;
+    if (!theme.id.startsWith("north")) {
+      const dd = authoredDepot ? { x: t.total + 4.5 - 2.76, w: 4.0, h: 3.0 } : { x: t.total + 0.5, w: 6, h: 4.6 };
+      const inside = new THREE.Mesh(new THREE.PlaneGeometry(dd.w, dd.h), new THREE.MeshBasicMaterial({ color: "#2a2119" }));
+      inside.rotation.y = -Math.PI / 2; inside.position.set(dd.x + 0.025, zy + dd.h / 2, 0); scene.add(inside);
+      const slats = new Kit(), n = 9;
+      for (let i = 0; i < n; i++) slats.add(box(0.05, dd.h / n - 0.035, dd.w), i % 2 ? "#e9e3d6" : "#d6cfc0", m(0, -(i + 0.5) * dd.h / n, 0));
+      slats.add(box(0.08, 0.12, dd.w + 0.04), "#8d8577", m(-0.01, -dd.h + 0.06, 0));
+      const door = new THREE.Mesh(slats.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
+      door.position.set(dd.x, zy + dd.h, 0); scene.add(door);
+      const housing = new THREE.Mesh(cyl(0.2, 0.2, dd.w + 0.2, 10), new THREE.MeshStandardMaterial({ color: "#b9b2a3", roughness: 0.5 }));
+      housing.rotation.x = Math.PI / 2; housing.position.set(dd.x - 0.12, zy + dd.h + 0.12, 0); scene.add(housing);
+      this.depotDoor = { door, open: 0 };
+    }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(512, 96, (x, w, h) => {
       x.fillStyle = "#e0483c"; x.fillRect(0, 0, w, h);
       x.fillStyle = "#fff"; x.font = "800 62px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("UNLOAD HERE", w / 2, h / 2 + 4);
@@ -2026,6 +2110,17 @@ export class World3D {
     }
   }
   animateSky(dt) {
+    if (this.lifeClock && !this.reduceMotion) this.lifeClock.value = this.time;
+    if (this.birds && !this.reduceMotion) {
+      const d = new THREE.Object3D();
+      this.birdData.forEach((b, i) => {
+        b.x += dt * b.v; if (b.x > this.camX + 90) b.x -= 180;
+        if (b.x < this.camX - 90) b.x += 180;
+        d.position.set(b.x, (this.camY || 0) + b.y + Math.sin(this.time * 0.5 + i) * 0.6, b.z); d.rotation.set(0, 0, 0); d.scale.setScalar(b.s); d.updateMatrix();
+        this.birds.setMatrixAt(i, d.matrix);
+      });
+      this.birds.instanceMatrix.needsUpdate = true;
+    }
     if (this.tuftClock) { this.tuftClock.value = this.time; this.tuftAmp.value = this.reduceMotion ? 0 : 0.35; }
     if (!this.reduceMotion) {
       if (texCache.water) texCache.water.offset.set(this.time * 0.045, this.time * 0.018);
@@ -2180,6 +2275,11 @@ export class World3D {
       this.puff(p.x + c * bx, p.y + s * bx - 0.1, 0.5, -1 - Math.random(), 0.5, 0, 0.1, 0.5, game.spec.runners ? (this.sparkle ||= col("#ffcd54")) : (this.smoke ||= col("#8d8a86")));
     }
     if (this.zoneMesh) this.zoneMesh.material.opacity = 0.72 + Math.sin(this.time * 4) * 0.25;
+    if (this.depotDoor) {
+      const d = this.depotDoor, want = game.status === "done" ? 1 : game.inZone() ? Math.min(1, game.stopProgress() * 1.5) : 0;
+      d.open += (want - d.open) * (1 - Math.exp(-dt * 5));
+      d.door.scale.y = 1 - 0.94 * d.open;
+    }
     if (this.spotMeshes && this.spotMeshes.length) {
       const on = game.spotAt();
       this.spotMeshes.forEach((sp) => { sp.mat.color.copy(on === sp.kind ? sp.lit : sp.base); sp.mat.opacity = on === sp.kind ? 0.95 : 0.7; });

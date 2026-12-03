@@ -41,7 +41,7 @@ const roads = (process.argv[3] || "bakery-2,dunes-3,harbour-3,frost-3,chilli-2,m
 const steps = Number(process.argv[4] || 700);
 const builds = {};
 for (const q of ["low", "high"]) for (const id of roads) {
-  const ms = await page.evaluate(([q, id, steps]) => {
+  const ms = await page.evaluate(([q, id, steps, atX]) => {
     const Hk = window.__snackHaul, SH = Hk.SH, save = Hk.save(), st = Hk.state, w = Hk.world();
     Object.assign(save, { ghostOn: false, lassos: 0, truck: "pickup", tutorial: 5, quality: q });
     save.upgrades = { engine: 3, suspension: 3, tyres: 3, straps: 3, tank: 3 };
@@ -51,10 +51,12 @@ for (const q of ["low", "high"]) for (const id of roads) {
     const built = performance.now() - t0;
     st.mode = "paused";
     const g = st.game;
+    // SHOTS_X=<metres> drives on until the truck reaches that point instead (steps caps it).
+    if (atX) { let n = 0; while (n++ < 30000 && g.status === "driving" && g.truck.getPosition().x < atX) g.step(SH.botInput(g, 6)); steps = 150; }
     for (let n = 0; n < steps && g.status === "driving"; n++) { g.step(SH.botInput(g, 6)); if (n > steps - 150 && n % 2) { g.events.length = 0; w.frameGame(g, 1 / 30); } }
     document.getElementById("toast").classList.remove("on"); document.getElementById("hint").classList.remove("on");
     return Math.round(built);
-  }, [q, id, steps]);
+  }, [q, id, steps, Number(process.env.SHOTS_X || 0)]);
   builds[q + " " + id] = ms;
   await page.waitForTimeout(250);
   await page.screenshot({ path: path.join(out, q + "-" + id + ".png") });
