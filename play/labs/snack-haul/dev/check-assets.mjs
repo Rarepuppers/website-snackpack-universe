@@ -41,7 +41,7 @@ function readGlb(file) {
   if (b.readUInt32LE(0) !== 0x46546c67) throw new Error("not a binary glTF file");
   return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
 }
-function measure(json) {
+function measure(json, scaledNodes) {
   let tris = 0;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   const names = (json.nodes || []).map((n) => n.name);
@@ -49,7 +49,7 @@ function measure(json) {
   const visit = (index, offset) => {
     const n = json.nodes[index];
     if (n.rotation && n.rotation.some((v, i) => Math.abs(v - (i === 3 ? 1 : 0)) > 1e-4)) bad.push(n.name);
-    if (n.scale && n.scale.some((v) => Math.abs(v - 1) > 1e-4)) bad.push(n.name);
+    if (n.scale && !scaledNodes.includes(n.name) && n.scale.some((v) => Math.abs(v - 1) > 1e-4)) bad.push(n.name);
     const t = n.translation || [0, 0, 0], at = offset.map((v, i) => v + t[i]);
     if (n.mesh != null) {
       for (const p of json.meshes[n.mesh].primitives) {
@@ -63,10 +63,10 @@ function measure(json) {
   (json.scenes[json.scene || 0].nodes || []).forEach((n) => visit(n, [0, 0, 0]));
   return { tris: Math.round(tris), min, max, names, bad, materials: (json.materials || []).map((x) => x.name) };
 }
-function glb(file, { maxTris, maxKB, nodes = [], materials = [], maxMaterials, check }) {
+function glb(file, { maxTris, maxKB, nodes = [], materials = [], maxMaterials, scaledNodes = [], check }) {
   if (!exists(file, maxKB)) return;
   try {
-    const json = readGlb(file), m = measure(json);
+    const json = readGlb(file), m = measure(json, scaledNodes);
     if (m.tris > maxTris) fail(file, `${m.tris} triangles, limit ${maxTris}`);
     if (m.tris === 0) fail(file, "has no geometry");
     if (m.bad.length) fail(file, `unapplied rotation or scale on: ${[...new Set(m.bad)].join(", ")}`);
@@ -177,7 +177,12 @@ road("ice_marker", 150, 20, grounded);
 road("checkpoint_flag", 200, 25, grounded);
 
 // ── Scenery ───────────────────────────────────────────────────────
-const prop = (name, tris, kb) => glb(path.join(A, "models/props", `${name}.glb`), { maxTris: tris, maxKB: kb, check: grounded });
+const sunkLandmarks = new Set(["silo", "lighthouse", "windmill"]);
+const prop = (name, tris, kb) => glb(path.join(A, "models/props", `${name}.glb`), {
+  maxTris: tris, maxKB: kb, check: sunkLandmarks.has(name)
+    ? (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); }
+    : grounded
+});
 stage = 1;
 prop("oak", 700, 80); prop("bush", 300, 80);
 stage = 3;
@@ -376,6 +381,32 @@ if (!WINTER) {
   });
   f2Model("road", "hay_stack_broken", 300, { check: grounded });
   f2Model("road", "duck", 250, { nodes: ["head", "body"], check: grounded });
+  for (const [name, budget, nodes] of [
+    ["seesaw_plank", 200, []], ["seesaw_base", 300, []], ["awning", 300, []],
+    ["mill_wheel", 600, ["wheel"]], ["windmill_sails", 500, ["sails"]],
+    ["tray_gate", 400, ["arm"]], ["fair_gate", 1200, []],
+  ]) f2Model("road", name, budget, { nodes });
+  f2Model("toppers", "topper_moonpie", 300, { maxKB: 40, check: grounded });
+  const plinth = (m, bad) => { if (!near(m.min[1], -1, 0.12)) bad("expected a one-metre ground plinth"); };
+  for (const customer of SH.CUSTOMERS) {
+    const file = path.join(A, "models/road", "shop_" + customer.id + ".glb");
+    f2Model("road", "shop_" + customer.id, 4000, { nodes: ["doorway", "sign"], scaledNodes: ["doorway"], check: plinth });
+    if (!fs.existsSync(file)) continue;
+    const door = readGlb(file).nodes.find((n) => n.name === "doorway");
+    if (!door || door.mesh != null || door.translation?.[1] || door.scale?.[0] <= 0 || door.scale?.[1] <= 0
+        || !door.scale || door.translation?.[0] >= 0) fail(file, "doorway must be an empty at the base of the front opening with width and height in its scale");
+  }
+  for (const part of ["wall_a", "wall_b", "wall_window", "door", "roof_red", "roof_thatch",
+    "chimney", "awning", "sign_blank", "fence", "bunting", "lamp"]) {
+    f2Model("props", "kit_" + part, 1500, part === "lamp" ? { materials: ["glow"] } : {});
+  }
+  f2Model("props", "windmill", 1500, { nodes: ["sails"], check: plinth });
+  f2Model("props", "lighthouse", 1500, { nodes: ["beam"], check: plinth });
+  f2Model("props", "silo", 1500, { check: plinth });
+  f2Model("props", "bird", 650, { nodes: ["wing_l", "wing_r"] });
+  for (const name of ["butterfly", "kite", "boat_small", "balloon_hot_air"]) f2Model("props", name, 650);
+  f2Model("props", "firefly", 40, { materials: ["glow"] });
+  for (const variant of "abcdef") f2Model("props", "crowd_" + variant, 650, { nodes: ["arm_l", "arm_r"] });
   for (const type of ["ramp", "bridge", "ford", "slick", "wind", "bump", "pickup", "ducks", "hay",
     "seesaw", "sails", "rollers", "drop", "hill"]) icon("feature_" + type);
   for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "corgi"]) art("customer_" + id, 512, 512, 60);

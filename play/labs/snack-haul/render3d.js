@@ -64,15 +64,16 @@ function noiseFn(seed) {
 // Merges many coloured shapes into one geometry: one draw call for a whole model.
 class Kit {
   constructor() { this.pos = []; this.nor = []; this.colors = []; }
-  add(geo, color, matrix, flat) {
+  add(geo, color, matrix, flat, keepColors = false) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     if (matrix) g.applyMatrix4(matrix);
     if (flat) g.computeVertexNormals();
     const p = g.attributes.position.array, n = g.attributes.normal.array, c = col(color);
+    const colors = keepColors && g.attributes.color?.array;
     for (let i = 0; i < p.length; i += 3) {
       this.pos.push(p[i], p[i + 1], p[i + 2]);
       this.nor.push(n[i], n[i + 1], n[i + 2]);
-      this.colors.push(c.r, c.g, c.b);
+      this.colors.push(colors ? colors[i] : c.r, colors ? colors[i + 1] : c.g, colors ? colors[i + 2] : c.b);
     }
     g.dispose();
     return this;
@@ -781,6 +782,21 @@ function propKit(kind, theme) {
       k.add(box(1.5, 2.0, 0.12), "#8e2f22", m(0, 1.05, 1.95));
       break;
     }
+    case "silo":
+      k.add(cyl(1.6, 1.7, 5.2, 12), "#ac845c", m(0, 2.6, 0));
+      k.add(blob(1.75, 1), "#688a83", m(0, 5.2, 0, 0, 0, 0, 1.06, 0.42, 1.06));
+      break;
+    case "lighthouse":
+      k.add(cyl(1.02, 1.6, 6.5, 12), "#f2dfc5", m(0, 3.25, 0));
+      k.add(cyl(1.24, 1.44, 1.05, 12), "#ba584a", m(0, 2.2, 0));
+      k.add(cyl(0.74, 0.79, 1, 12), "#f4e3a6", m(0, 6.9, 0));
+      k.add(new THREE.ConeGeometry(1.05, 0.85, 12), "#567c82", m(0, 7.72, 0));
+      break;
+    case "windmill":
+      k.add(cyl(1.2, 1.7, 5.7, 10), "#e7d0a5", m(0, 2.85, 0));
+      k.add(new THREE.ConeGeometry(1.8, 1.5, 12), "#b5533c", m(0, 6.05, 0));
+      [0, Math.PI / 2].forEach((a) => k.add(box(0.23, 6.3, 0.2), "#e8d6b7", m(0, 4.55, 1.83, 0, 0, a)));
+      break;
     case "cabin": {
       k.add(box(3.6, 2.2, 3), "#7a5234", m(0, 1.1, 0));
       k.add(sideShape([[-2.2, 0], [2.2, 0], [0, 1.6]], 3.5), "#f6faff", m(0, 2.2, 0), true);
@@ -849,7 +865,7 @@ function propKit(kind, theme) {
 // Scenery kinds and the authored files that replace them.
 const PROP_FILES = { chilliPlant: "chilli_plant", hut: "beach_hut", lamp: "lantern_post", stall: "market_stall" };
 // Kinds propKit() can draw. Any other kind appears only once its model is delivered.
-const CODE_KINDS = new Set(["oak", "bush", "rock", "fence", "cottage", "cactus", "hay", "barn", "pine", "cabin", "crag", "chilliPlant", "palm", "hut", "lamp", "townhouse", "stall", "log"]);
+const CODE_KINDS = new Set(["oak", "bush", "rock", "fence", "cottage", "cactus", "hay", "barn", "pine", "cabin", "crag", "chilliPlant", "palm", "hut", "lamp", "townhouse", "stall", "log", "silo", "lighthouse", "windmill"]);
 function usable(kind, region) { return CODE_KINDS.has(kind) || hasModel(propFile(kind, region)); }
 // The North Pole swaps in the Winter Haul set (W2) wherever a model exists.
 const NORTHPOLE_FILES = { pine: "winter/pine_snow", rock: "winter/ice_rock", fence: "winter/fence_candy", snowman: "winter/snowman", igloo: "winter/igloo",
@@ -857,6 +873,36 @@ const NORTHPOLE_FILES = { pine: "winter/pine_snow", rock: "winter/ice_rock", fen
 function propFile(kind, region) {
   if (region === "northpole" && NORTHPOLE_FILES[kind] && hasModel(NORTHPOLE_FILES[kind])) return NORTHPOLE_FILES[kind];
   return "props/" + (kind === "rock" ? "rock_" + region : PROP_FILES[kind] || kind);
+}
+
+function villageGeometry(market = false) {
+  const kit = new Kit(), lamps = new Kit();
+  const components = [
+    ["wall_a", [-1.5, 0, 1.5]], ["wall_window", [-0.5, 0, 1.5]],
+    ["wall_b", [0.5, 0, 1.5]], ["wall_window", [1.5, 0, 1.5]], ["door", [0.5, 0, 1.65]],
+    [market ? "roof_red" : "roof_thatch", [0, 3, 0, 0, 0, 0, 4.1, 2.2, 3.2]],
+    ["chimney", [-1.5, 3.2, -0.6]], ["awning", [-0.48, 1.72, 1.95]],
+    ["sign_blank", [0.5, 2.53, 1.66]], ["lamp", [2.28, 0, 1.4]],
+    ["fence", [-2.5, 0, 1.85]], ["bunting", [-0.1, 2.28, 1.71, 0, 0, 0, 3, 1, 1]]
+  ];
+  for (const n of [-1.5, -0.5, 0.5, 1.5]) components.push(["wall_b", [n, 0, -1.5]]);
+  for (const x of [-2, 2]) for (const z of [-1, 0, 1]) components.push(["wall_a", [x, 0, z, 0, Math.PI / 2]]);
+  for (const [part, at] of components) {
+    const file = "props/kit_" + part, geo = instanceGeometry(file), glow = instanceGlow(file);
+    if (!geo) return null;
+    kit.add(geo, "#fff", m(...at), false, true);
+    if (glow) lamps.add(glow, "#fff", m(...at), false, true);
+  }
+  return { geo: kit.build(), glow: lamps.pos.length ? lamps.build() : null };
+}
+
+function propMaterial() {
+  // Three diffuse bands keep painted edges distinct in the shade.
+  if (!texCache.propRamp) {
+    texCache.propRamp = new THREE.DataTexture(new Uint8Array([112, 177, 245]), 3, 1, THREE.RedFormat);
+    texCache.propRamp.needsUpdate = true;
+  }
+  return new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: texCache.propRamp });
 }
 
 const SCENERY = {
@@ -957,7 +1003,7 @@ export class World3D {
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mat) => { if (mat.map && !Object.values(texCache).includes(mat.map)) mat.map.dispose(); if (mat !== texCache.crateMat) mat.dispose(); });
     });
     this.scene.clear();
-    this.sideActors = null;
+    this.sideActors = null; this.crowd = []; this.landmarkMovers = []; this.scenicLife = [];
     this.cargo = []; this.rope = null; this.truckModel = null; this.ghostModel = null; this.coinMesh = null; this.canMesh = null; this.weather = null;
   }
 
@@ -1300,15 +1346,17 @@ export class World3D {
       };
       return mat;
     };
-    this.birds = null;
+    this.birds = null; this.birdsReady = false;
     if (!theme.night && theme.id !== "chilli") {
       const wings = new THREE.BufferGeometry();
       // Two wings in a shallow V, tips at x = +-1; the shader beats them by |x|.
       wings.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.25, 0, 0, 0.25, -1, 0.15, 0, 0, 0, 0.25, 0, 0, -0.25, 1, 0.15, 0], 3));
       wings.computeVertexNormals();
       const nb = Math.max(3, Math.round(8 * q.density));
-      const birds = new THREE.InstancedMesh(wings, flap(new THREE.MeshBasicMaterial({ color: theme.id === "frost" || theme.snowy ? "#4a5468" : "#3d3a40", side: THREE.DoubleSide, fog: true }),
+      const bird = instanceGeometry("props/bird");
+      const birds = new THREE.InstancedMesh(bird || wings, flap(new THREE.MeshBasicMaterial({ color: theme.id === "frost" || theme.snowy ? "#4a5468" : "#3d3a40", side: THREE.DoubleSide, fog: true }),
         "transformed.y += abs(position.x) * 0.7 * sin(uTime * 7.0 + ph);"), nb);
+      if (bird) wings.dispose();
       birds.frustumCulled = false;
       this.birdData = [];
       const flock = x0 + lr() * 60;
@@ -1321,9 +1369,11 @@ export class World3D {
       wing.computeVertexNormals();
       const list = [], span = x1 - x0, nf = Math.round((span / 100) * 7 * q.density);
       for (let i = 0; i < nf; i++) { const x = x0 + lr() * span, z = lr() < 0.3 ? 3.2 + lr() * 2 : -(3.4 + lr() * 7); if (!blockedLife(x, z)) list.push([x, z]); }
-      const flies = new THREE.InstancedMesh(wing, flap(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+      const butterfly = instanceGeometry("props/butterfly");
+      const flies = new THREE.InstancedMesh(butterfly || wing, flap(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
         "transformed.y += abs(position.x) * 1.6 * sin(uTime * 16.0 + ph);\n" +
         "transformed += vec3(sin(uTime * 0.6 + ph) * 1.4, 0.35 * sin(uTime * 1.9 + ph * 2.0) + 0.2 * sin(uTime * 3.3 + ph), cos(uTime * 0.5 + ph) * 0.8);"), list.length);
+      if (butterfly) wing.dispose();
       const d = new THREE.Object3D(), tones = ["#ffd84a", "#ffffff", "#ff9b3d", "#b7d8ff"].map(col);
       list.forEach(([x, z], i) => { d.position.set(x, surface(x, z) + 0.7 + lr() * 0.7, z); d.rotation.set(0, lr() * 6.3, 0); d.updateMatrix(); flies.setMatrixAt(i, d.matrix); flies.setColorAt(i, tones[i % tones.length]); });
       this.scene.add(flies);
@@ -1349,10 +1399,22 @@ export class World3D {
     const place = (kind, list, shadows) => {
       if (!list.length) return;
       const file = propFile(kind, theme.id);
-      const mesh = new THREE.InstancedMesh(instanceGeometry(file) || propKit(kind, kitTheme), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), list.length);
+      const node = { windmill: "sails", lighthouse: "beam" }[kind];
+      if (node && hasModel(file)) {
+        for (const matrix of list) {
+          const object = model(file), pivot = object.getObjectByName(node);
+          matrix.decompose(object.position, object.quaternion, object.scale);
+          object.traverse((o) => { if (o.isMesh) o.castShadow = shadows && q.shadows; });
+          this.scene.add(object);
+          if (pivot) this.landmarkMovers.push({ pivot, axis: node === "sails" ? "z" : "y", rate: node === "sails" ? 0.82 : 0.3 });
+        }
+        return;
+      }
+      const village = kind === "cottage" || kind === "townhouse" ? villageGeometry(kind === "townhouse") : null;
+      const mesh = new THREE.InstancedMesh(village?.geo || instanceGeometry(file) || propKit(kind, kitTheme), propMaterial(), list.length);
       list.forEach((t, i) => mesh.setMatrixAt(i, t));
       // Lanterns and lit windows are drawn unlit, so they shine at night.
-      const lit = instanceGlow(file);
+      const lit = village ? village.glow : instanceGlow(file);
       if (lit) {
         const glowMesh = new THREE.InstancedMesh(lit, new THREE.MeshBasicMaterial({ vertexColors: true }), list.length);
         glowMesh.material.color.setScalar(theme.night ? 1.7 : 1);
@@ -1424,8 +1486,45 @@ export class World3D {
       }
       this.scene.add(new THREE.Mesh(lava.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
     }
+    this.buildScenicLife(theme, terrain, surface, waters, wetAt, lr);
     this.buildParticles(theme);
     this.buildWeather(theme, blizzard);
+  }
+
+  buildScenicLife(theme, terrain, surface, waters, wetAt, random) {
+    if (theme.id === "northpole") return;
+    const q = this.quality, scene = this.scene;
+    const spawn = (name, position, fallback, float = false) => {
+      const object = model("props/" + name) || kitMesh(fallback(), false);
+      object.position.set(...position);
+      scene.add(object);
+      this.scenicLife.push({ object, origin: object.position.clone(), phase: random() * 6.28, float });
+      return object;
+    };
+    if (theme.id === "bakery" || theme.id === "dunes") {
+      for (let i = 0; i < (q.level === 2 ? 2 : 1); i++) {
+        const x = 16 + i * 75 + random() * 18, z = -12 - random() * 8;
+        spawn("kite", [x, surface(x, z) + 5.7, z], () => new Kit()
+          .add(sideShape([[0, 0.65], [0.47, 0.15], [0, -0.47], [-0.47, 0.15]], 0.04), "#db6a52")
+          .add(box(0.035, 0.66, 0.035), "#f7ce8a", m(-0.14, -0.62, 0, 0, 0, -0.43)));
+      }
+    }
+    if (theme.id === "harbour") {
+      const channels = waters.slice(0, q.level === 2 ? 2 : 1);
+      channels.forEach(({ x0, x1 }) => {
+        const x = (x0 + x1) / 2, z = -5;
+        const water = wetAt(x, z);
+        if (water.k < 0.05) return;
+        spawn("boat_small", [x, water.at.level, z], () => new Kit()
+          .add(box(2.35, 0.38, 0.83), "#659287")
+          .add(box(0.65, 0.41, 0.68), "#f2dbc3", m(-0.4, 0.39, 0)), true);
+      });
+    }
+    if (theme.night || theme.snowy) return;
+    const x = Math.min(terrain.total * 0.36, 68), z = -42;
+    spawn("balloon_hot_air", [x, surface(x, z) + 8.8, z], () => new Kit()
+      .add(blob(1.5, 1), "#cd6650", m(0, 2.04, 0, 0, 0, 0, 0.97, 1.2, 0.97))
+      .add(box(0.58, 0.49, 0.53), "#ad7950", m(0, 0.3, 0)));
   }
 
   // ─── Pooled effects ─────────────────────────────────────────────
@@ -1568,7 +1667,28 @@ export class World3D {
       scene.add(o);
       return true;
     };
-    const authoredDepot = place("road/depot", t.total + 4.5, zy, 0);
+    const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.customer] : null;
+    const shop = customer && authoredModel("road/shop_" + customer.id);
+    const doorway = shop && shop.getObjectByName("doorway");
+    if (doorway) {
+      shop.position.set(t.total + 6, zy, 0);
+      shop.traverse((o) => { if (o.isMesh) o.castShadow = q.shadows; });
+      scene.add(shop);
+      const board = shop.getObjectByName("sign");
+      if (board) {
+        const map = canvasTex(512, 128, (x, w, h) => {
+          x.clearRect(0, 0, w, h);
+          x.fillStyle = "#fff1d9"; x.font = "800 56px sans-serif";
+          x.textAlign = "center"; x.textBaseline = "middle";
+          x.fillText(customer.name, w / 2, h / 2, w - 38);
+        });
+        const lettering = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+        lettering.position.copy(board.getWorldPosition(new THREE.Vector3()));
+        lettering.position.z += 0.09;
+        scene.add(lettering);
+      }
+    }
+    const authoredDepot = doorway || place("road/depot", t.total + 4.5, zy, 0);
     if (!authoredDepot) {
       depot.add(box(12, 6.4, 10), "#efe2c6", m(dx, zy + 3.2, 0));
       depot.add(box(12.6, 0.5, 10.6), "#b5482f", m(dx, zy + 6.6, 0));
@@ -1577,7 +1697,8 @@ export class World3D {
     }
     // The candy-cane arch is modelled across X, so it turns to span the road.
     const caneArch = theme.id === "northpole" && place("winter/cane_arch", t.zoneStart, zy, 0, Math.PI / 2);
-    if (!caneArch && !place("road/zone_gate", t.zoneStart, zy, 0)) {
+    const fairArch = game.delivery.id === "bakery-12" && place("road/fair_gate", t.zoneStart, zy, 0, Math.PI / 2);
+    if (!fairArch && !caneArch && !place("road/zone_gate", t.zoneStart, zy, 0)) {
       depot.add(box(0.26, 11, 0.26), "#d8d2c6", m(t.zoneStart, zy + 5.5, -3.2));
       depot.add(box(0.26, 11, 0.26), "#d8d2c6", m(t.zoneStart, zy + 5.5, 3.2));
       depot.add(box(0.5, 1, 6.6), "#e0483c", m(t.zoneStart, zy + 10.6, 0));
@@ -1594,23 +1715,28 @@ export class World3D {
     // bar fills (frameGame), with a dark inside behind it.
     this.depotDoor = null;
     if (!theme.id.startsWith("north")) {
-      const dd = authoredDepot ? { x: t.total + 4.5 - 2.76, w: 4.0, h: 3.0 } : { x: t.total + 0.5, w: 6, h: 4.6 };
+      const at = doorway && doorway.getWorldPosition(new THREE.Vector3());
+      const size = doorway && doorway.getWorldScale(new THREE.Vector3());
+      const dd = at && size ? { x: at.x, y: at.y, z: at.z, w: size.x, h: size.y }
+        : { x: authoredDepot ? t.total + 4.5 - 2.76 : t.total + 0.5, y: zy, z: 0,
+            w: authoredDepot ? 4 : 6, h: authoredDepot ? 3 : 4.6 };
       const inside = new THREE.Mesh(new THREE.PlaneGeometry(dd.w, dd.h), new THREE.MeshBasicMaterial({ color: "#2a2119" }));
-      inside.rotation.y = -Math.PI / 2; inside.position.set(dd.x + 0.025, zy + dd.h / 2, 0); scene.add(inside);
+      inside.rotation.y = -Math.PI / 2; inside.position.set(dd.x + 0.025, dd.y + dd.h / 2, dd.z); scene.add(inside);
       const slats = new Kit(), n = 9;
       for (let i = 0; i < n; i++) slats.add(box(0.05, dd.h / n - 0.035, dd.w), i % 2 ? "#e9e3d6" : "#d6cfc0", m(0, -(i + 0.5) * dd.h / n, 0));
       slats.add(box(0.08, 0.12, dd.w + 0.04), "#8d8577", m(-0.01, -dd.h + 0.06, 0));
       const door = new THREE.Mesh(slats.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
-      door.position.set(dd.x, zy + dd.h, 0); scene.add(door);
+      door.position.set(dd.x, dd.y + dd.h, dd.z); scene.add(door);
       const housing = new THREE.Mesh(cyl(0.2, 0.2, dd.w + 0.2, 10), new THREE.MeshStandardMaterial({ color: "#b9b2a3", roughness: 0.5 }));
-      housing.rotation.x = Math.PI / 2; housing.position.set(dd.x - 0.12, zy + dd.h + 0.12, 0); scene.add(housing);
+      housing.rotation.x = Math.PI / 2; housing.position.set(dd.x - 0.12, dd.y + dd.h + 0.12, dd.z); scene.add(housing);
       this.depotDoor = { door, open: 0 };
+      this.buildCrowd(game, dd, customer);
     }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(512, 96, (x, w, h) => {
       x.fillStyle = "#e0483c"; x.fillRect(0, 0, w, h);
       x.fillStyle = "#fff"; x.font = "800 62px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("UNLOAD HERE", w / 2, h / 2 + 4);
     }) }));
-    sign.position.set(t.zoneStart, zy + 10.6, 3.3);
+    sign.position.set(t.zoneStart, zy + (fairArch ? 4.6 : 10.6), fairArch ? 4.04 : 3.3);
     scene.add(sign);
     this.buildSpots(game);
 
@@ -1618,6 +1744,27 @@ export class World3D {
     this.camX = p.x + 2; this.camY = p.y; this.shake = 0; this.zoomOut = 0;
     this.syncActors(game, 0);
     this.updateCamera(game, 1);
+  }
+
+  buildCrowd(game, doorway, customer) {
+    const count = this.quality.level + 1, bothSides = [-1, 1];
+    for (let i = 0; i < count; i++) {
+      const guide = i === 0;
+      const ordinal = (customer ? game.delivery.customer : game.regionIndex) + i;
+      let figure = model("props/crowd_" + "abcdef"[ordinal % 6]);
+      if (!figure) {
+        const shade = ["#dc9660", "#779f72", "#9b8fb9"][i];
+        figure = kitMesh(new Kit().add(blob(0.23, 1), shade, m(0, 0.47, 0, 0, 0, 0, 1, 1.3, 0.83))
+          .add(blob(0.22, 1), "#e1b78b", m(0, 0.97, 0))
+          .add(box(0.37, 0.14, 0.26), "#67534b", m(0, 0.09, 0)), false);
+      }
+      const x = doorway.x - (guide ? 0.35 : 2.4), z = doorway.z + (guide ? 1.52 : bothSides[i - 1] * 3.4);
+      const ground = SH.heightAt(game.terrain, x);
+      figure.position.set(x, ground, z);
+      this.scene.add(figure);
+      this.crowd.push({ figure, arms: ["arm_l", "arm_r"].map((name) => figure.getObjectByName(name)),
+        x, z, ground, guide, phase: i * 1.71 });
+    }
   }
 
   // ─── Road features: bridges, fords, ice, wind, bumps, ramps, pickup stops ─
@@ -1692,6 +1839,13 @@ export class World3D {
         if (game.bonusOn) this.stopSign(game.delivery, cx, y);
         // The region's own stall stands behind the stop (when Codex has made it); the stand still marks the mat.
         if (game.bonusOn) stand("road/stall_" + SH.stopKey(game.delivery), cx, -8.2);
+        if (this.theme.id === "market") {
+          const canopy = model("road/awning");
+          if (canopy) {
+            canopy.position.set(cx + 2.1, y + 2.58, -3.68);
+            this.scene.add(canopy);
+          }
+        }
         if (stand("road/pickup_stand", cx, -5.8)) return;
         kit.add(box(6, 3.2, 3), "#efe2c6", m(cx, y + 1.6, -6.5));
         kit.add(box(6.6, 0.4, 3.6), "#3f9a5a", m(cx, y + 3.4, -6.5));
@@ -1747,7 +1901,7 @@ export class World3D {
   // Code-built stand-ins until authored models arrive (Codex brief, Back Roads).
   // Bales and planks follow their physics bodies; ducks follow SH.duckState.
   buildSideActors(game, kit, post) {
-    const t = game.terrain, actors = { ducks: [], bales: [], planks: [], sails: [] }, shadows = this.quality.shadows;
+    const t = game.terrain, actors = { ducks: [], bales: [], planks: [], sails: [], gates: [] }, shadows = this.quality.shadows;
     const solid = (geo) => { const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); mesh.castShadow = shadows; this.scene.add(mesh); return mesh; };
     (game.crossings || []).filter((f) => f.type === "sails").forEach((f) => {
       // A windmill behind the road whose sails sweep down over it: a blade points
@@ -1760,21 +1914,32 @@ export class World3D {
       kit.add(box(0.8, 1.3, 0.1), "#7a4a2c", m(cx, y + 0.65, -8));
       this.scene.add(solid(tower.build()));
       const hub = new THREE.Group(), blades = new Kit();
-      for (let k = 0; k < 4; k++) {
+      const rotor = model("road/windmill_sails");
+      if (rotor) hub.add(rotor);
+      else for (let k = 0; k < 4; k++) {
         const a = k * Math.PI / 2, c = Math.cos(a), sn = Math.sin(a);
         blades.add(box(0.18, 5.2, 0.1), "#6b4a2c", m(c * 0 - sn * 2.6, c * 2.6, 0, 0, 0, a));
         blades.add(box(1.1, 4.2, 0.05), k % 2 ? "#f4efe4" : "#e9dcc4", m(-sn * 3.0 + c * 0.6, c * 3.0 + sn * 0.6, 0.04, 0, 0, a));
       }
-      blades.add(blob(0.4, 1), "#6b4a2c");
-      hub.add(solid(blades.build()));
+      if (!rotor) {
+        blades.add(blob(0.4, 1), "#6b4a2c");
+        hub.add(solid(blades.build()));
+      }
       hub.position.set(cx, y + 5.6, -1.5);
       this.scene.add(hub);
-      actors.sails.push({ f, hub });
+      actors.sails.push({ f, pivot: rotor?.getObjectByName("sails") || hub });
     });
     (game.crossings || []).filter((f) => f.type !== "sails").forEach((f) => {
       // A yellow diamond sign on each side, and a mother duck with five ducklings.
       [f.x0 - 3.5, f.x1 + 3.5].forEach((x) => { post(x, 1.6, "#e8e0cc", -3.1); kit.add(box(0.62, 0.62, 0.06), "#f4c430", m(x, SH.heightAt(t, x) + 1.85, -3.06, 0, 0, Math.PI / 4)); });
       const y = SH.heightAt(t, (f.x0 + f.x1) / 2), list = [];
+      const gate = model("road/tray_gate");
+      if (gate) {
+        gate.position.set(f.x0 - 2.8, y, -4.7);
+        this.scene.add(gate);
+        const pivot = gate.getObjectByName("arm");
+        if (pivot) actors.gates.push({ f, pivot });
+      }
       for (let k = 0; k < 6; k++) {
         const big = k === 0, s = big ? 1 : 0.6;
         const authored = model("road/duck"), dx = (f.x1 - f.x0) * (0.15 + 0.14 * k) + f.x0;
@@ -1823,7 +1988,12 @@ export class World3D {
       const f = body.getUserData().seesaw, half = SH.SEESAW.half, p = new Kit();
       for (let i = 0; i < 9; i++) p.add(box(half * 2 / 9 - 0.04, SH.SEESAW.thick * 2, 3.4), i % 2 ? "#a87a4c" : "#b98a58", m(-half + (i + 0.5) * half * 2 / 9, 0, 0));
       p.add(box(half * 2, 0.08, 0.12), "#6b4a2c", m(0, SH.SEESAW.thick + 0.03, 1.62)); p.add(box(half * 2, 0.08, 0.12), "#6b4a2c", m(0, SH.SEESAW.thick + 0.03, -1.62));
-      actors.planks.push({ body, mesh: solid(p.build()) });
+      let plank = model("road/seesaw_plank");
+      if (plank) {
+        plank.scale.set(half * 2 / 10, SH.SEESAW.thick * 2 / 0.22, 1);
+        this.scene.add(plank);
+      } else plank = solid(p.build());
+      actors.planks.push({ body, mesh: plank });
       // The mill stream under it, and the hinge posts either side of the road.
       const wgeo = new THREE.PlaneGeometry(half * 2 + 0.6, 9, 1, 4), tint = col(this.theme.night ? "#2d5f8a" : "#4fa6d8"), wc = [], wu = wgeo.attributes.uv.array;
       for (let i = 0; i < wgeo.attributes.position.count; i++) wc.push(tint.r, tint.g, tint.b);
@@ -1831,8 +2001,20 @@ export class World3D {
       wgeo.setAttribute("color", new THREE.Float32BufferAttribute(wc, 3));
       const water = new THREE.Mesh(wgeo, waterMaterial(this.quality));
       water.rotation.x = -Math.PI / 2; water.position.set(f.xc, f.level - 1.15, 0); this.scene.add(water);
-      const py = body.getPosition().y;
-      [-1.9, 1.9].forEach((z) => kit.add(box(0.3, py - (f.level - 1.6) + 0.2, 0.3), "#6b4a2c", m(f.xc, (py + f.level - 1.6) / 2, z)));
+      const py = body.getPosition().y, base = model("road/seesaw_base");
+      if (base) {
+        base.position.set(f.xc, py - 1.34, 0);
+        this.scene.add(base);
+      } else {
+        [-1.9, 1.9].forEach((z) => kit.add(box(0.3, py - (f.level - 1.6) + 0.2, 0.3), "#6b4a2c", m(f.xc, (py + f.level - 1.6) / 2, z)));
+      }
+      const mill = model("road/mill_wheel");
+      if (mill) {
+        mill.position.set(f.xc + 2.8, f.level + 0.95, -5.5);
+        this.scene.add(mill);
+        const pivot = mill.getObjectByName("wheel");
+        if (pivot) this.landmarkMovers.push({ pivot, axis: "z", rate: -0.47 });
+      }
     });
     this.sideActors = actors;
   }
@@ -1852,10 +2034,15 @@ export class World3D {
       b.mesh.position.set(p.x, p.y, 0); b.mesh.rotation.z = p.a;
     });
     a.planks.forEach((b) => { const p = this.pose(b.body); b.mesh.position.set(p.x, p.y, 0); b.mesh.rotation.z = p.a; });
-    a.sails.forEach(({ f, hub }) => {
+    a.sails.forEach(({ f, pivot }) => {
       // Blade 0 hangs straight down at the middle of each closed spell.
       const turns = ((game.clock || 0) + (f.phase || 0)) / f.period - f.cross / (2 * f.period);
-      hub.rotation.z = Math.PI - turns * Math.PI / 2;
+      pivot.rotation.z = Math.PI - turns * Math.PI / 2;
+    });
+    a.gates.forEach(({ f, pivot }) => {
+      if (this.reduceMotion) return;
+      const st = SH.duckState(f, game.clock || 0);
+      pivot.rotation.z = lerp(pivot.rotation.z, st.active || st.warn ? 0.12 : 1.22, 0.14);
     });
     a.ducks.forEach(({ f, list }) => {
       const st = SH.duckState(f, game.clock || 0), wob = this.reduceMotion ? 0 : Math.sin(this.time * 14);
@@ -2190,15 +2377,25 @@ export class World3D {
   }
   animateSky(dt) {
     if (this.lifeClock && !this.reduceMotion) this.lifeClock.value = this.time;
-    if (this.birds && !this.reduceMotion) {
+    if (!this.reduceMotion) {
+      for (const { pivot, axis, rate } of this.landmarkMovers) pivot.rotation[axis] += dt * rate;
+      for (const { object, origin, phase, float } of this.scenicLife) {
+        const beat = this.time * (float ? 0.62 : 0.3) + phase;
+        object.position.x = origin.x + Math.sin(beat) * (float ? 0.62 : 2.9);
+        object.position.y = origin.y + Math.cos(beat) * (float ? 0.10 : 0.72);
+        object.rotation.z = Math.cos(beat) * (float ? 0.075 : 0.13);
+      }
+    }
+    if (this.birds && (!this.birdsReady || !this.reduceMotion)) {
       const d = new THREE.Object3D();
       this.birdData.forEach((b, i) => {
-        b.x += dt * b.v; if (b.x > this.camX + 90) b.x -= 180;
+        b.x += this.reduceMotion ? 0 : dt * b.v; if (b.x > this.camX + 90) b.x -= 180;
         if (b.x < this.camX - 90) b.x += 180;
         d.position.set(b.x, (this.camY || 0) + b.y + Math.sin(this.time * 0.5 + i) * 0.6, b.z); d.rotation.set(0, 0, 0); d.scale.setScalar(b.s); d.updateMatrix();
         this.birds.setMatrixAt(i, d.matrix);
       });
       this.birds.instanceMatrix.needsUpdate = true;
+      this.birdsReady = true;
     }
     if (this.tuftClock) { this.tuftClock.value = this.time; this.tuftAmp.value = this.reduceMotion ? 0 : 0.35; }
     if (!this.reduceMotion) {
@@ -2356,8 +2553,18 @@ export class World3D {
     if (this.zoneMesh) this.zoneMesh.material.opacity = 0.72 + Math.sin(this.time * 4) * 0.25;
     if (this.depotDoor) {
       const d = this.depotDoor, want = game.status === "done" ? 1 : game.inZone() ? Math.min(1, game.stopProgress() * 1.5) : 0;
-      d.open += (want - d.open) * (1 - Math.exp(-dt * 5));
-      d.door.scale.y = 1 - 0.94 * d.open;
+      d.open = this.reduceMotion ? want : lerp(d.open, want, 1 - Math.exp(-dt * 5));
+      d.door.visible = !this.reduceMotion || want < 0.8;
+      d.door.scale.y = this.reduceMotion ? 1 : 1 - 0.94 * d.open;
+      for (const person of this.crowd) {
+        const { figure, arms, x, z, ground, phase, guide } = person;
+        if (this.reduceMotion) continue;
+        const walk = guide ? sat((d.open - 0.8) / 0.2) : 0;
+        figure.position.set(x - walk * 1.65, ground + 0.017 * walk * Math.abs(Math.sin(this.time * 12)), z + walk * 0.9);
+        arms.forEach((arm, i) => {
+          if (arm) arm.rotation.z = (i ? 1 : -1) * (0.35 + 0.62 * (0.5 + 0.5 * Math.sin(this.time * 4 + phase)));
+        });
+      }
     }
     if (this.spotMeshes && this.spotMeshes.length) {
       const on = game.spotAt();
