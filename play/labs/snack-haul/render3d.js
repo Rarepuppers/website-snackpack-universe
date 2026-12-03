@@ -1240,30 +1240,41 @@ export class World3D {
     }
     const peaks = new THREE.Mesh(mountains.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     this.scene.add(peaks);
-    // The painted ridge line tiles along the whole route and replaces the cones.
+    // The painted ridge line tiles along the route and replaces the cones.
     const ridgeArt = texture("art/ridge_" + theme.id + ".webp");
     if (ridgeArt) whenReady(ridgeArt, () => {
       if (this.theme !== theme || !peaks.parent) return;
-      const wide = x1 - x0 + 700, tall = 120;
-      ridgeArt.wrapS = THREE.RepeatWrapping; ridgeArt.repeat.set(Math.round(wide / (tall * 4)), 1); ridgeArt.needsUpdate = true;
-      // Graphics wave 1 parallax: the same painted ridge three times at three depths,
-      // each shifted along so the outlines never line up. The far one fades toward
-      // the sky's horizon colour, the near one is a touch darker.
-      const haze = col(theme.skyLow);
+      const wide = x1 - x0 + 700, tall = 120, haze = col(theme.skyLow);
+      const nearArt = texture("art/ridge_" + theme.id + "_near.webp");
+      const ridgeMap = (source, shift) => {
+        const map = source.clone();
+        map.wrapS = THREE.RepeatWrapping;
+        map.repeat.set(Math.max(1, Math.round(wide / (tall * 4))), 1);
+        map.offset.x = shift;
+        map.needsUpdate = true;
+        return map;
+      };
       [[-330, 1.25, 0.37, 0.55, 2], [-240, 1, 0, 0, 1], [-175, 0.72, 0.71, -0.12, 0]].forEach(([z, k, shift, tint, order]) => {
-        const map = shift ? ridgeArt.clone() : ridgeArt, h = tall * k;
-        if (shift) { map.offset.x = shift; map.needsUpdate = true; }
-        const mat = new THREE.MeshBasicMaterial({ map, transparent: true, fog: false, depthWrite: false });
-        if (tint > 0) mat.color.copy(new THREE.Color(1, 1, 1).lerp(haze, tint));
+        const h = tall * k;
+        const mat = new THREE.MeshBasicMaterial({ map: ridgeMap(ridgeArt, shift), transparent: true, fog: false, depthWrite: false });
+        if (tint > 0) mat.color.lerp(haze, tint);
         else if (tint < 0) mat.color.setScalar(1 + tint);
         const ridge = new THREE.Mesh(new THREE.PlaneGeometry(wide, h), mat);
         ridge.position.set((x0 + x1) / 2, h / 2 - 24 * k, z);
         ridge.renderOrder = -1 - order;
         this.scene.add(ridge);
+        if (order === 0 && nearArt) whenReady(nearArt, () => {
+          if (this.theme !== theme || !ridge.parent) return;
+          mat.map.dispose();
+          mat.map = ridgeMap(nearArt, shift);
+          mat.color.setScalar(1);
+          if (theme.night) mat.color.lerp(haze, 0.42);
+        });
       });
       this.scene.remove(peaks);
+      peaks.geometry.dispose();
+      peaks.material.dispose();
     });
-
 
     // Clouds
     const cloud = new Kit();
@@ -1695,7 +1706,23 @@ export class World3D {
     });
     [[plankGeo, planks], [postGeo, posts], [humpGeo, humps]].forEach(([geo, list]) => {
       if (!geo || !list.length) return;
-      const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), list.length);
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+      const plankArt = geo === plankGeo && texture("art/road_texture_planks.webp");
+      let geometry = geo;
+      if (plankArt) {
+        geometry = geo.clone();
+        const uv = [], positions = geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; i++) uv.push(positions.getX(i) / 3 + 0.5, positions.getZ(i) * 1.68 / 3);
+        geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      }
+      const mesh = new THREE.InstancedMesh(geometry, mat, list.length);
+      if (plankArt) whenReady(plankArt, () => {
+        if (mesh.parent !== this.scene) return;
+        plankArt.wrapS = plankArt.wrapT = THREE.RepeatWrapping;
+        plankArt.needsUpdate = true;
+        mat.map = plankArt;
+        mat.needsUpdate = true;
+      });
       list.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
       mesh.castShadow = this.quality.shadows; mesh.frustumCulled = false;
       this.scene.add(mesh);
@@ -2103,9 +2130,10 @@ export class World3D {
         const s = 1 + Math.sin(c.wob) * Math.min(0.09, 0.02 + v * 0.008);
         c.group.scale.set(1 / s, s, 1 / s);
       }
-      if ((c.info.broken || c.info.ruined) && !c.swapped) {
+      const type = c.group.userData.type;
+      const dropped = c.info.lost && (type === "baguette" || type === "cheese" || type === "pizza");
+      if ((c.info.broken || c.info.ruined || dropped) && !c.swapped) {
         c.swapped = true;
-        const type = c.group.userData.type;
         if (DAMAGED[type]) fillCargo(c.group, "cargo/cargo_" + type + DAMAGED[type], this.quality);
       }
       if (c.info.lost) {

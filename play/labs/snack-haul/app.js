@@ -1447,9 +1447,13 @@ function orderOpen(o) {
 function customerFace(customer) {
   const portrait = artUrl("customer_" + customer.id);
   return portrait
-    ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt=""></span>`
+    ? `<span class="face" aria-hidden="true"><img src="${portrait}" alt="" data-portrait-fallback="${esc(customer.icon)}"></span>`
     : `<span class="face" aria-hidden="true">${customer.icon}</span>`;
 }
+ui.addEventListener("error", (ev) => {
+  const icon = ev.target.dataset?.portraitFallback;
+  if (icon) ev.target.replaceWith(document.createTextNode(icon));
+}, true);
 function ordersReady() { return SH.ORDERS.some((o) => orderOpen(o) && !save.orders[o.id]); }
 function ordersScreen() {
   const cards = SH.CUSTOMERS.map((c, r) => {
@@ -1499,7 +1503,9 @@ function longScreen() {
     if (i > 0 && paywalled()) return `<button class="order" data-unlock="long"><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${ico("lock", "🔒")} Full game</small></button>`;
     return `<button class="order" data-long="${i}"${open ? "" : " disabled"}><b>${ico("region_" + r.id)} ${esc(r.name)}</b><small>${open ? (best ? "Best " + best + " m. " : "") + "Next milestone " + (mile + 1) * 250 + " m, +" + Math.round(20 * (mile + 1) * r.pay) : "Not reached yet"}</small></button>`;
   }).join("");
-  ui.innerHTML = `<section class="panel">${panelHead("Long Haul")}<h3 class="small">Top-Up Run</h3><p class="sub">Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
+  const banner = artUrl("topup");
+  ui.innerHTML = `<section class="panel">${panelHead("Long Haul")}<h3 class="small">Top-Up Run</h3>
+    ${banner ? `<div class="banner open-road-banner" style="background-image:url('${banner}')"></div>` : ""}<p class="sub">Start with two crates. Every stop on the way adds one more, and the road keeps climbing. Three loads lost ends the run.</p><div class="customer"><div class="orders">${tops}</div></div>
     <h3 class="small">Long Haul</h3><p class="sub">One long road that keeps getting steeper. Go as far as you can. Every 250 m pays a bonus the first time you pass it in a region.</p><div class="customer"><div class="orders">${rows}</div></div></section>`;
 }
 
@@ -1532,7 +1538,9 @@ function eventsScreen() {
 function routesScreen() {
   const tabs = SH.REGIONS.map((r, i) => `<button class="tab" ${regionPaid(i) ? 'data-unlock="routes"' : `data-region="${i}"`} aria-pressed="${state.regionTab === i}"${regionOpen(i) || regionPaid(i) ? "" : " disabled"}>${ico("region_" + r.id)} ${esc(r.name)}${regionOpen(i) ? "" : " " + ico("lock", "🔒")}</button>`).join("");
   const region = SH.REGIONS[state.regionTab];
-  const cells = SH.DELIVERIES.filter((d) => d.region === state.regionTab).map((d) => {
+  const routes = SH.DELIVERIES.filter((d) => d.region === state.regionTab);
+  const postcard = routes.every((d) => save.stars[d.id] === 3) && (artUrl("postcard_" + region.id) || artUrl("region_" + region.id));
+  const cells = routes.map((d) => {
     const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, md = save.medal[d.id] || 0, exp = md === 3, crumb = save.crumb[d.id];
     const ch = SH.challengeFor(d.id), chDone = !!save.challenge[d.id];
     if (routePaid(d)) return `<button class="route paid" data-unlock="routes" aria-label="${esc(d.name)}, full game"><b>${d.index + 1}</b><i class="rname">${esc(d.name || "")}</i><small>${ico("lock", "🔒")}</small><em>Full game</em></button>`;
@@ -1542,10 +1550,22 @@ function routesScreen() {
   ui.innerHTML = `<section class="panel">${panelHead("Routes")}<div class="tabs">${tabs}</div>
     ${artUrl("region_" + region.id) ? `<div class="banner" style="background-image:url('${artUrl("region_" + region.id)}')"><span>${(region.kinds || SH.CARGO_TYPES).map((k) => ico("cargo_" + k)).join("")}</span></div>` : ""}
     <p class="sub">${esc(region.blurb)} ${regionStars(state.regionTab)} of 24 stars here. ${SH.BALANCE.regionStars} open the next region.</p><div class="routes">${cells}</div>
+    ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
     ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
-    ${paywalled() && SH.TEST_DRIVES.length ? `<h3 class="small">Test Drives</h3><p class="sub">A free taste of each region in a truck from the full game. One opens every 6 Bakery Hills stars.</p><div class="customer"><div class="orders">${SH.TEST_DRIVES.map((t) => `<button class="order" data-test="${t.id}"${testOpen(t) ? "" : " disabled"}><b>${esc(t.name)}</b><small>${esc(SH.REGIONS[t.region].name)} · ${esc(SH.truckSpec(t.truck).name)} · ${testOpen(t) ? ((save.testDrives || {})[t.id] ? "★".repeat(save.testDrives[t.id]) : "Ready") : t.at + " Bakery stars"}</small></button>`).join("")}</div></div>` : ""}
+    ${paywalled() ? testDriveCards() : ""}
     ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the full game on " + STORE_NAME + "."}</p>` : ""}</section>`;
+}
+
+function testDriveCards() {
+  if (!SH.TEST_DRIVES.length) return "";
+  const cards = SH.TEST_DRIVES.map((d) => {
+    const region = SH.REGIONS[d.region], image = artUrl("testdrive_" + region.id);
+    const stars = save.testDrives?.[d.id], unlocked = testOpen(d);
+    const status = unlocked ? (stars ? "★".repeat(stars) : "Ready") : d.at + " Bakery stars";
+    return `<button class="order${image ? " test-drive-art" : ""}"${image ? ` style="--test-drive-image:url('${image}')"` : ""} data-test="${d.id}"${unlocked ? "" : " disabled"}><b>${esc(d.name)}</b><small>${esc(region.name)} · ${esc(SH.truckSpec(d.truck).name)} · ${status}</small></button>`;
+  }).join("");
+  return `<h3 class="small">Test Drives</h3><p class="sub">A free taste of each region in a truck from the full game. One opens every 6 Bakery Hills stars.</p><div class="customer"><div class="orders">${cards}</div></div>`;
 }
 
 // ════ Route sheet (Q2): what's ahead, the targets, and your times, then Drive ═
@@ -1555,11 +1575,14 @@ const AHEAD_NAMES = { ramp: "ramps", bridge: "plank bridges", ford: "a ford", sl
 function routeSheet(d) {
   if (!d) return;
   const p = SH.routePreview(d), m = p.medals, ch = SH.challengeFor(d.id), rival = SH.rivalFor(d.id), best = save.best[d.id];
-  const ahead = p.ahead.map((k) => (k === "slick" && d.region === 5 ? "wet cobbles" : AHEAD_NAMES[k] || k));
+  const ahead = p.ahead.map((k) => {
+    const label = k === "slick" && d.region === 5 ? "wet cobbles" : AHEAD_NAMES[k] || k;
+    return `<span class="route-feature">${ico("feature_" + k)}${esc(label)}</span>`;
+  });
   const loads = p.load.map((k, i) => `<span class="ld${i >= p.load.length - p.pickup ? " later" : ""}">${ico("cargo_" + k, CARGO_EMOJI[k] || "📦")}</span>`).join("");
   const trucks = Object.entries((save.truckBest || {})[d.id] || {}).sort((a, b) => a[1] - b[1]).map(([id, t]) => esc(SH.truckSpec(id).name) + " " + t + "s").join(" · ");
   sheet.innerHTML = `<h2>${esc(d.name || "")}</h2>
-    <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + esc(ahead.join(", ")) : ""}.</p>
+    <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
     <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
     <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
@@ -1582,7 +1605,8 @@ function sideSection(track, title, blurb) {
     const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
     return `<button class="route${exp ? " express" : ""}" data-go="${d.id}"${open ? "" : " disabled"} aria-label="${esc(title)} ${k + 1}, ${esc(d.name)}, ${st} stars"><b>${k + 1}</b><i class="rname">${esc(d.name)}</i><small>${"★".repeat(st)}${"☆".repeat(3 - st)}</small></button>`;
   }).join("");
-  return `${head}<p class="sub">${esc(blurb)} ${SH.sideStars(track, save.stars)} of ${list.length * 3} stars.</p><div class="routes">${cells}</div>`;
+  const art = track === "back" && artUrl("tab_backroads");
+  return `${head}${art ? `<div class="banner open-road-banner" style="background-image:url('${art}')"></div>` : ""}<p class="sub">${esc(blurb)} ${SH.sideStars(track, save.stars)} of ${list.length * 3} stars.</p><div class="routes">${cells}</div>`;
 }
 
 function winterScreen() {
@@ -1635,7 +1659,7 @@ function garageScreen() {
     // The Moon Pie comes from the Night Baker goal, and has a code-built stand-in.
     const have = list.filter(([id]) => id === "" || save.winterRewards[id] || (id === "moonpie" ? !!save.achieved.nightbaker : hasModel(folder + id + suffix)));
     if (have.length < 2) return "";
-    return `<div class="set"><b>${ico(kind)} ${kind === "driver" ? "Driver" : "Roof topper"}</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="${kind}" data-val="${id}" aria-pressed="${save[kind] === id}">${esc(name)}</button>`).join("")}</div></div>`;
+    return `<div class="set"><b>${ico(kind)} ${kind === "driver" ? "Driver" : "Roof topper"}</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="${kind}" data-val="${id}" aria-pressed="${save[kind] === id}">${kind === "driver" && artUrl("customer_" + id) ? `<img class="ico" src="${artUrl("customer_" + id)}" alt=""> ` : ""}${esc(name)}</button>`).join("")}</div></div>`;
   };
   const paintRow = `<div class="set paintset"><b>${ico("paint", "🎨")} Paint for the ${esc(SH.truckSpec(save.truck).name)}</b><div class="swatches">
     <button class="swatch" data-paint="" aria-pressed="${!save.paint[save.truck]}" title="Factory"><i style="background:#888"></i>Factory</button>

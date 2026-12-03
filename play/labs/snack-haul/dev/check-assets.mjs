@@ -353,11 +353,13 @@ if (WINTER) {
 
 if (!WINTER) {
   stage = 6;
-  const checkpointModel = (folder, name, maxTris, options = {}) =>
+  const f2Model = (folder, name, maxTris, options = {}) =>
     glb(path.join(A, "models", folder, name + ".glb"), { maxTris, maxKB: 90, ...options });
-  for (const [type, suffix, depth] of [["baguette", "_broken", 0.4], ["cheese", "_cut", 0.22]]) {
+  for (const [type, suffix, depth] of [["baguette", "_broken", 0.4], ["cheese", "_cut", 0.22],
+    ["pizza", "_squashed", 0.56], ["soda", "_popped", 0.52]]) {
     const size = SH.cargoSize(type);
-    for (const variant of ["", suffix]) checkpointModel("cargo", "cargo_" + type + variant, 320, {
+    icon("cargo_" + type);
+    for (const variant of ["", suffix]) f2Model("cargo", "cargo_" + type + variant, 320, {
       check(m, bad) {
         const [w, h, d] = m.max.map((v, i) => v - m.min[i]);
         if (w > size.w + 0.015 || h > size.h + 0.02 || d > depth + 0.025) bad("exceeds the cargo envelope");
@@ -366,17 +368,25 @@ if (!WINTER) {
     });
   }
   const grounded = (m, bad) => { if (!near(m.min[1], 0, 0.01)) bad("origin is not at ground level"); };
-  checkpointModel("road", "hay_stack", 300, {
+  f2Model("road", "hay_stack", 300, {
     check(m, bad) {
       grounded(m, bad);
       if (!m.max.map((v, i) => v - m.min[i]).every((length, i) => near(length, [1.16, .64, 1.30][i], .02))) bad("does not match the in-game bale");
     }
   });
-  checkpointModel("road", "hay_stack_broken", 300, { check: grounded });
-  checkpointModel("road", "duck", 250, { nodes: ["head", "body"], check: grounded });
-  art("customer_crust", 512, 512, 60);
-  art("road_texture_bakery", 256, 256, 40);
-  art("sky_backroads_dawn", 2048, 1024, 350);
+  f2Model("road", "hay_stack_broken", 300, { check: grounded });
+  f2Model("road", "duck", 250, { nodes: ["head", "body"], check: grounded });
+  for (const type of ["ramp", "bridge", "ford", "slick", "wind", "bump", "pickup", "ducks", "hay",
+    "seesaw", "sails", "rollers", "drop", "hill"]) icon("feature_" + type);
+  for (const id of ["mabel", "dot", "comb", "yolanda", "pepper", "nora", "crust", "corgi"]) art("customer_" + id, 512, 512, 60);
+  for (const id of ["bakery", "sand", "planks", "snow", "rock", "cobble"]) art("road_texture_" + id, 256, 256, 40);
+  for (const id of ["dawn", "gold", "night"]) art("sky_backroads_" + id, 2048, 1024, 350);
+  for (const id of ["harbour", "frost", "chilli", "market"]) art("testdrive_" + id, 1280, 720, 220);
+  for (const id of ["tab_backroads", "topup"]) art(id, 1280, 400, 150);
+  for (const { id } of SH.REGIONS) {
+    art("ridge_" + id + "_near", 2048, 512, 250);
+    art("postcard_" + id, 800, 500, 90);
+  }
   audio("sfx", "crate_knock", 60);
 }
 
