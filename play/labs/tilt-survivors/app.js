@@ -3,7 +3,7 @@
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
-import { assetURL } from "./assets.js";
+import { assetURL, heroPortraits, tableArt } from "./assets.js";
 import { recordedAudio } from "./audio.js";
 import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
@@ -23,7 +23,8 @@ function blankSave() {
   return {
     v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
-    table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0
+    table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
+    tod: "", bistroCard: false
   };
 }
 const save = (() => {
@@ -58,18 +59,93 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 function fullGame() { return DEV_UNLOCK || !!(window.TiltSurvivorsNative && window.TiltSurvivorsNative.fullGame); }
 const isFree = { table: (id) => TS.TABLES[id].free, character: (id) => TS.CHARACTERS[id].free, difficulty: (id) => TS.DIFFICULTY[id].free };
 const open = (kind, id) => fullGame() || isFree[kind](id);
-function askFullGame() {
+// What the unlock adds, read from the engine data so copy never drifts.
+const PAID = {
+  tables: TS.TABLE_IDS.filter((id) => !TS.TABLES[id].free),
+  heroes: TS.CHARACTER_IDS.filter((id) => !TS.CHARACTERS[id].free)
+};
+const names = (list, from) => list.map((id) => from[id].name);
+const andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+// The app counts these on the device. It shares rounded totals with its
+// purchase service only after the grown-up question, or on an owning device.
+function track(event, data) {
   const native = window.TiltSurvivorsNative;
-  if (native && native.sellsFullGame) { native.send("full-game"); return; }
+  if (native && native.send) native.send("stat", Object.assign({ event }, data));
+}
+// source says which button opened the offer: menu, locked_table,
+// locked_character, locked_difficulty, bistro_clear or table_of_day.
+function askFullGame(source) {
+  const native = window.TiltSurvivorsNative;
+  if (native && native.sellsFullGame) {
+    native.send("full-game", { source, tables: names(PAID.tables, TS.TABLES), heroes: names(PAID.heroes, TS.CHARACTERS) });
+    return;
+  }
   const back = menuPage;
   show(`
     <p class="kicker">Full game</p>
     <h2 id="sheet-title">More tables and heroes</h2>
-    <p>One US$2.99 purchase in the Tilt Survivors app adds Picnic Blanket and Frosty Freezer, Panda-Cake, Pork-ulele and Foxy Lox, and Pro difficulty. No ads, no coin packs.</p>
-    <p class="note">${native ? "Coming in an update." : "The app is on its way to Google Play and the App Store. All of Classic, and Survivors on Bistro Counter, stay free here."}</p>
+    <p><b>One purchase · no ads · no subscription.</b></p>
+    <p>The Tilt Survivors app adds ${esc(andList(names(PAID.tables, TS.TABLES)))}, ${esc(andList(names(PAID.heroes, TS.CHARACTERS)))}, and Pro difficulty.</p>
+    <p class="note">${native ? "Coming in an update." : "The app is on its way to Google Play and the App Store. All of Classic, Survivors on Bistro Counter and a free table each day stay free here."}</p>
     ${native ? "" : `<a class="btn" href="/apps/tilt-survivors/">About the app</a>`}
     <button type="button" class="btn primary" id="up-back">Back</button>`);
   $("up-back").onclick = () => menu(back);
+}
+
+// Table of the day: one free Standard run a day on a paid table, alternating
+// Picnic Blanket and Frosty Freezer by local date, with a rotating paid hero.
+function tableOfDay() {
+  const date = dayKey(), [y, m, d] = date.split("-").map(Number);
+  const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  return { date, table: PAID.tables[n % PAID.tables.length], character: PAID.heroes[n % PAID.heroes.length], played: save.tod === date };
+}
+// What a paid table adds over Bistro Counter, from the engine data.
+function tableNews(id) {
+  const T = TS.TABLES[id], B = TS.TABLES.bistro;
+  const known = new Set([...Object.keys(B.threats), ...B.special]);
+  const crumbs = [...new Set([...Object.keys(T.threats), ...T.special])].filter((k) => !known.has(k)).map((k) => TS.CRUMBS[k].name);
+  return { crumbs, bosses: [TS.BOSSES[T.mid].name, TS.BOSSES[T.final].name] };
+}
+const countWord = (n) => ["no", "one", "two", "three", "four", "five"][n] || String(n);
+function heroChips(field, selected) {
+  return TS.CHARACTER_IDS.map((id) => {
+    const locked = !open("character", id);
+    return `<button type="button" data-${field}="${id}" aria-pressed="${selected === id}"${locked ? ' class="locked"' : ""}>
+      <img class="hero-chip-art" src="${esc(assetURL(heroPortraits[id]))}" width="40" height="40" alt="">
+      <span>${esc(TS.CHARACTERS[id].name)}${locked ? " 🔒" : ""}</span>
+    </button>`;
+  }).join("");
+}
+// A locked table or hero: show it on the board first, then offer the unlock.
+function lockedPreview(kind, id) {
+  const back = menuPage;
+  let title, body;
+  if (kind === "table") {
+    const news = tableNews(id), T = TS.TABLES[id];
+    renderer.setTable(id);
+    title = T.name;
+    body = `New crumbs: ${andList(news.crumbs)}. Bosses: ${andList(news.bosses)}.${T.grip < 1 ? " The table is slippery." : ""}`;
+  } else {
+    const C = TS.CHARACTERS[id];
+    renderer.setHero(id, null);
+    title = C.name;
+    body = `${C.style}. ${C.special}`;
+  }
+  const tod = tableOfDay();
+  const free = !tod.played && (kind === "table" ? tod.table === id : tod.character === id);
+  const isTable = kind === "table";
+  const art = isTable ? tableArt[id]?.card : heroPortraits[id];
+  show(`
+    <p class="kicker">Full game <span aria-label="locked">🔒</span></p>
+    ${art ? `<img class="preview-art ${isTable ? "preview-table" : "preview-hero"}"
+      src="${esc(assetURL(art))}" width="${isTable ? 1200 : 512}" height="${isTable ? 800 : 512}" alt="">` : ""}
+    <h2 id="sheet-title">${esc(title)}</h2>
+    <p>${esc(body)}</p>
+    ${free ? `<p class="note">Free to try today as the table of the day.</p>` : ""}
+    <button type="button" class="btn primary" id="lp-full">See the full game</button>
+    <button type="button" class="btn" id="lp-back">Back</button>`);
+  $("lp-full").onclick = () => askFullGame(kind === "table" ? "locked_table" : "locked_character");
+  $("lp-back").onclick = () => menu(back);
 }
 
 // ════ Sound ═══════════════════════════════════════════════════════
@@ -233,7 +309,7 @@ window.addEventListener("resize", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
-let acc = 0, last = performance.now(), hitStop = 0, runDaily = null;
+let acc = 0, last = performance.now(), hitStop = 0, runDaily = null, runTod = false;
 let runControl = save.control;
 
 function input() {
@@ -492,7 +568,7 @@ function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
-  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-look="${id}" aria-pressed="${save.look === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const heroes = heroChips("look", save.look);
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
   show(`
     <p class="kicker">Classic</p>
@@ -509,7 +585,7 @@ function classicPage() {
     <button type="button" class="btn" id="goals">Goals ${save.goals.length}/${GOALS.length} · paints ${paintsUnlocked(save).length}</button>
     <button type="button" class="btn" id="back">Back</button>`);
   sheet.querySelectorAll("[data-practice]").forEach((b) => b.onclick = () => { save.practice = b.dataset.practice === "1"; persist(); menu(); });
-  sheet.querySelectorAll("[data-look]").forEach((b) => b.onclick = () => { if (!open("character", b.dataset.look)) return askFullGame(); save.look = b.dataset.look; persist(); menu(); });
+  sheet.querySelectorAll("[data-look]").forEach((b) => b.onclick = () => { if (!open("character", b.dataset.look)) return lockedPreview("character", b.dataset.look); save.look = b.dataset.look; persist(); menu(); });
   sheet.querySelectorAll("[data-paint]").forEach((b) => b.onclick = () => { save.paint = b.dataset.paint; persist(); menu(); });
   $("play").onclick = () => playButton(() => startClassic(false));
   $("daily").onclick = () => playButton(() => startClassic(true));
@@ -535,8 +611,9 @@ function survivorsPage() {
   const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
   const rec = save.records[recordKey()];
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
-  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-character="${id}" aria-pressed="${save.character === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const heroes = heroChips("character", save.character);
   const nextM = MASTERY[ml];
+  const tod = fullGame() ? null : tableOfDay();
   show(`
     <p class="kicker">Survivors</p>
     <h2 id="sheet-title">Survive 10 minutes</h2>
@@ -550,13 +627,15 @@ function survivorsPage() {
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
     </div></div>
     <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
+    ${tod ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
     <p class="note">${rec ? `Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}` : "Beat the final boss to clear the table."}</p>
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return askFullGame(); save[k] = v; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return k === "difficulty" ? askFullGame("locked_difficulty") : lockedPreview(k, v); save[k] = v; persist(); menu(); });
   }
-  $("play").onclick = () => playButton(startSurvivors);
+  $("play").onclick = () => playButton(() => startSurvivors(false));
+  if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => menu("shop");
   $("back").onclick = () => menu("home");
 }
@@ -599,7 +678,8 @@ async function calibrateScreen(then) {
   };
   $("cal-back").onclick = () => {
     if (prev === "paused") { state = "paused"; pause(); return; }
-    save.control = "drag"; persist(); hide(); then();
+    // Choosing Drag here is the player's pick, so it sticks across launches.
+    save.control = "drag"; save.controlChosen = true; persist(); hide(); then();
   };
 }
 
@@ -633,16 +713,24 @@ function startClassic(daily) {
   }
 }
 
-function startSurvivors() {
+function startSurvivors(todRun) {
   runDaily = null;
   for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
-  const opts = BOT
+  const tod = todRun === true && !BOT && !fullGame() ? tableOfDay() : null;
+  if (tod && tod.played) return menu("survivors");
+  runTod = !!tod;
+  if (tod) save.tod = tod.date;
+  const opts = tod
+    ? { mode: "survivors", table: tod.table, character: tod.character, difficulty: "standard",
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, tod.character) }
+    : BOT
     ? { mode: "survivors", table: TS.TABLES[query.get("table")] ? query.get("table") : "bistro", character: "corgi", difficulty: "standard" }
     : { mode: "survivors", table: save.table, character: save.character, difficulty: save.difficulty,
       perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, save.character) };
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   begin(TS.createGame(Object.assign({ seed: (Date.now() & 0x7fffffff) || 1 }, opts)));
   save.survRuns++; persist();
+  if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
   if (!BOT && save.survRuns <= 2) {
     coach("Touch trays to clear crumbs. Collect pink Sugar Cubes to pick cards.");
     setTimeout(() => state === "play" && coach("Golden champions take extra hits. Bosses come at 5:00 and 10:00."), 7000);
@@ -720,7 +808,7 @@ document.addEventListener("visibilitychange", () => {
 function gameOver() {
   if (state !== "play") return;
   state = "over";
-  if (BOT) { setTimeout(BOT_MODE === "survivors" ? startSurvivors : () => startClassic(false), 1500); return; }
+  if (BOT) { setTimeout(BOT_MODE === "survivors" ? () => startSurvivors(false) : () => startClassic(false), 1500); return; }
   if (game.mode === "survivors") return survivorsOver();
   const g = game, daily = runDaily;
   let isBest = false, prev = null, title = "Table's full!", note = "";
@@ -746,6 +834,7 @@ function gameOver() {
     fresh = checkGoals(save, { score: g.score, time: g.time, level: g.level, kills: g.kills, bestChain: Math.max(g.bestChain, g.chain), bestMult: g.bestMult, track: g.track, control: runControl });
   }
   persist();
+  track("classic_end", { daily: !!daily, practice: !!g.practice });
   Sound.play(isBest ? "new_best" : "run_end");
   if (fresh.length) Sound.play("goal_earned");
   show(`
@@ -782,8 +871,19 @@ function survivorsOver() {
   const isBest = g.score > rec.bestScore;
   rec.bestScore = Math.max(rec.bestScore, Math.floor(g.score));
   save.records[key] = rec;
+  const tod = runTod, owner = fullGame();
+  runTod = false;
+  // The first Bistro clear shows a one-time look at the next table.
+  const nextCard = !owner && g.cleared && g.table === "bistro" && !save.bistroCard;
+  if (nextCard) save.bistroCard = true;
   persist();
+  track("survivors_end", { table: g.table, cleared: !!g.cleared, minutes: Math.floor(Math.min(600, g.clock) / 60), tod });
   const unlockedNow = MASTERY.slice(before, after);
+  const next = PAID.tables[0], news = tableNews(next);
+  const offer = nextCard
+    ? `<div class="next-card" id="next-card"><b>Bistro cleared! ${esc(TS.TABLES[next].name)} is next</b><span>${countWord(news.crumbs.length)[0].toUpperCase() + countWord(news.crumbs.length).slice(1)} new crumbs (${esc(andList(news.crumbs))}) and two new bosses (${esc(andList(news.bosses))}).</span>
+        <div class="pair"><button type="button" class="btn" id="next-full">See the full game</button><button type="button" class="btn" id="next-later">Not now</button></div></div>`
+    : tod && !owner ? `<div class="next-card"><b>Today's free table</b><span>${esc(TS.TABLES[g.table].name)} and ${esc(TS.CHARACTERS[g.character].name)} are part of the full game. A different free table comes tomorrow.</span></div>` : "";
   show(`
     <p class="kicker">${esc(TS.TABLES[g.table].name)} · ${esc(TS.DIFFICULTY[g.difficulty].name)} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
     <h2 id="sheet-title">${g.cleared ? (g.overtime ? "Overtime over!" : "Table cleared!") : isBest ? "New best score!" : "Out of hearts!"}</h2>
@@ -796,17 +896,21 @@ function survivorsOver() {
       <div><b>+${coins}</b><small>Coins</small></div>
     </div>
     ${unlockedNow.length ? `<div class="won"><b>${esc(TS.CHARACTERS[g.character].name)} mastery</b>${unlockedNow.map((m) => `<span>✓ ${esc(m.name)}: ${esc(m.text)}</span>`).join("")}</div>` : ""}
+    ${offer}
     <p class="note">${g.overtime ? `Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}` : g.cleared ? "" : `Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}`}</p>
-    <button type="button" class="btn primary" id="again">Play again</button>
+    ${tod && !owner ? `<button type="button" class="btn primary" id="tod-full">See the full game</button>` : `<button type="button" class="btn primary" id="again">Play again</button>`}
     <button type="button" class="btn" id="tomenu">Menu</button>`);
-  $("again").onclick = () => playButton(startSurvivors);
+  if ($("again")) $("again").onclick = () => playButton(() => startSurvivors(false));
+  if ($("tod-full")) $("tod-full").onclick = () => askFullGame("table_of_day");
+  if ($("next-full")) $("next-full").onclick = () => askFullGame("bistro_clear");
+  if ($("next-later")) $("next-later").onclick = () => $("next-card").remove();
   $("tomenu").onclick = () => menu("survivors");
 }
 
-if (BOT) BOT_MODE === "survivors" ? startSurvivors() : startClassic(false); else menu();
+if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
-window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save, get audioReady() { return Sound.ready; } };
+window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save, get audioReady() { return Sound.ready; }, endRun: () => gameOver() };
 
 // ════ Dev overlay (?dev=1) ════════════════════════════════════════
 let devEl = null, fpsAcc = 0, fpsN = 0, fpsShown = 0;

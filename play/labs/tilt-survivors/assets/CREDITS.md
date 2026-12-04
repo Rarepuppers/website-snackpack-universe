@@ -19,3 +19,17 @@ The `audio/compat/` AAC copies are alternate encodings of the same original loop
 The Corgi-on-the-Cob Bistro illustration was created for Tilt Survivors with
 OpenAI ImageGen, using the launcher artwork as a reference. The original is
 kept in the Tilt Survivors app's `_incoming/` folder in the monorepo.
+
+## Locked previews
+
+The Picnic Blanket and Frosty Freezer cards and board textures were made with
+OpenAI ImageGen for Tilt Survivors. The full-resolution originals and prompts are
+in the Tilt Survivors app's `_incoming/locked-preview-art-2026-12-05/` folder in
+the SnackPack Universe monorepo.
+
+The Corgi-on-the-Cob portrait was rendered from the Tilt Survivors hero GLB.
+The Ted-E-Bear, Belgian-Waffle and Pork-ulele portraits were rendered from the
+SnackPack Studios Snack Drop cameo GLBs. The Panda-Cake and Foxy Lox portraits
+use the SnackPack Studios canon illustrations approved for these previews by
+Mark Nguyen. The render scenes and full-resolution renders are in
+`shared-assets/art-source/tilt-survivors/` in the monorepo.

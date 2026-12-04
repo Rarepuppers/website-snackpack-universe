@@ -1,9 +1,10 @@
 // Screenshots of the real page on a phone-sized portrait screen: the menus, a
 // Classic drag run steered with the mouse, the Classic bot mid-run, a Survivors
-// card pick and boss fight (fast-forwarded with the bot), and game over.
+// card pick and boss fight (fast-forwarded with the bot), locked previews and game over.
 //   node play/labs/tilt-survivors/dev/shots.mjs <out-dir>
 // Needs Playwright from a website checkout with node_modules (PLAYWRIGHT_HOME overrides).
 import { createRequire } from "node:module";
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -19,7 +20,7 @@ if (!chromium) { console.error("Playwright not found. Set PLAYWRIGHT_HOME."); pr
 const out = path.resolve(process.argv[2] || "shots");
 fs.mkdirSync(out, { recursive: true });
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".webp": "image/webp" };
 const server = http.createServer((req, res) => {
   const file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
   if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -41,11 +42,32 @@ async function open(url) {
   return page;
 }
 
+async function checkPortraitChips(page, field) {
+  const chips = await page.locator(`[data-${field}] img`).evaluateAll(async (images) => {
+    await Promise.all(images.map((img) => img.decode()));
+    return images.map((img) => ({
+      width: img.getBoundingClientRect().width,
+      locked: img.closest("button").classList.contains("locked"),
+      opacity: Number(getComputedStyle(img.closest("button")).opacity)
+    }));
+  });
+  assert.equal(chips.length, 6, `Portrait count in ${field} chips`);
+  for (const chip of chips) {
+    assert.equal(chip.width, 40);
+    assert.equal(chip.opacity, chip.locked ? 0.6 : 1);
+  }
+}
+
 // Menu, then a real Classic drag run.
 let page = await open(base);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "1-menu.png") });
 await page.click("#go-classic");
+await checkPortraitChips(page, "look");
+await page.click("[data-look=pork]");
+assert.equal(await page.locator("#sheet-title").textContent(), "Pork-ulele");
+await page.locator(".preview-hero").evaluate((img) => img.decode());
+await page.click("#lp-back");
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(out, "2-classic-menu.png") });
 await page.click("#play");
@@ -73,12 +95,32 @@ await page.close();
 // the bot to its first card pick and on to the mid boss.
 page = await open(base);
 await page.click("#go-survivors");
+await checkPortraitChips(page, "character");
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(out, "5-survivors-menu.png") });
-await page.click("[data-character=panda]");
-const upsell = await page.evaluate(() => document.getElementById("sheet-title").textContent);
-console.log("locked hero opens:", upsell);
-await page.click("#up-back");
+const previews = [
+  ["table", "picnic", "Picnic Blanket", "table_picnic_blanket_board.webp"],
+  ["table", "freezer", "Frosty Freezer", "table_frosty_freezer_board.webp"],
+  ["character", "panda", "Panda-Cake"],
+  ["character", "pork", "Pork-ulele"],
+  ["character", "fox", "Foxy Lox"]
+];
+for (const [kind, id, title, board] of previews) {
+  await page.click(`[data-${kind}=${id}]`);
+  assert.equal(await page.locator("#sheet-title").textContent(), title);
+  await page.locator(".preview-art").evaluate((img) => img.decode());
+  if (board) {
+    const actual = await page.evaluate(async () => {
+      const renderer = window.__ts.renderer;
+      await renderer.artReady;
+      return renderer.boardMat.map.image.src;
+    });
+    assert.ok(actual.endsWith(`/${board}`), `${title} uses the illustrated board`);
+  }
+  await page.screenshot({ path: path.join(out, `preview-${id}.png`) });
+  await page.click("#lp-back");
+}
+console.log(`verified and captured ${previews.length} locked previews`);
 await page.click("#play");
 const ff = (until) => page.evaluate((until) => {
   const TS = window.TiltSurvivors, g = window.__ts.game;

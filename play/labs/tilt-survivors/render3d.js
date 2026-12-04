@@ -6,7 +6,7 @@
 // garbage.
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
-import { assetBytes, assetURL, crumbModels, trayModels } from "./assets.js";
+import { assetBytes, assetURL, crumbModels, tableArt, trayModels } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE } = TS;
@@ -335,8 +335,7 @@ export class Renderer {
       this.setHero(this.heroId, this.heroPaint);
     });
 
-    // Keep the procedural table until both the model and its external board
-    // texture are ready. Picnic and Freezer keep their own procedural looks.
+    // Keep the procedural table until both the model and its board are ready.
     add("models/tables/table_bistro_counter.glb", glb, async (scene) => {
       const board = await tex("art/table_bistro_counter_board.webp");
       board.flipY = false;
@@ -356,6 +355,17 @@ export class Renderer {
       this.scene.add(scene);
       this.updateBistroArt();
     });
+
+    for (const [id, { board }] of Object.entries(tableArt)) {
+      add(board, tex, (texture) => {
+        this.boardTex[id]?.dispose();
+        this.boardTex[id] = texture;
+        if (this.tableId === id) {
+          this.boardMat.map = texture;
+          this.boardMat.needsUpdate = true;
+        }
+      });
+    }
 
     for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
       add(`art/fx/${id}.webp`, tex, (texture) => {
@@ -1011,7 +1021,10 @@ export class Renderer {
       if (!tr) return;
       slot.group.position.set(sx(tr.x), 0, sz(tr.y));
       const pop = Math.min(1, tr.t / 0.25);
-      slot.group.scale.setScalar(0.4 + 0.6 * pop);
+      // Shrinks over its last 2.5 s before it leaves the table.
+      const left = tr.life - tr.t;
+      const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
+      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade);
       const art = slot.art[tr.kind];
       slot.fallbackPlate.visible = !art;
       for (const model of Object.values(slot.art)) model.visible = model === art;
