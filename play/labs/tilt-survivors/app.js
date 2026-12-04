@@ -3,7 +3,7 @@
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
-import { assetURL } from "./assets.js";
+import { assetURL, heroPortraits, tableArt } from "./assets.js";
 import { recordedAudio } from "./audio.js";
 import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
@@ -107,6 +107,15 @@ function tableNews(id) {
   return { crumbs, bosses: [TS.BOSSES[T.mid].name, TS.BOSSES[T.final].name] };
 }
 const countWord = (n) => ["no", "one", "two", "three", "four", "five"][n] || String(n);
+function heroChips(field, selected) {
+  return TS.CHARACTER_IDS.map((id) => {
+    const locked = !open("character", id);
+    return `<button type="button" data-${field}="${id}" aria-pressed="${selected === id}"${locked ? ' class="locked"' : ""}>
+      <img class="hero-chip-art" src="${esc(assetURL(heroPortraits[id]))}" width="40" height="40" alt="">
+      <span>${esc(TS.CHARACTERS[id].name)}${locked ? " 🔒" : ""}</span>
+    </button>`;
+  }).join("");
+}
 // A locked table or hero: show it on the board first, then offer the unlock.
 function lockedPreview(kind, id) {
   const back = menuPage;
@@ -124,8 +133,12 @@ function lockedPreview(kind, id) {
   }
   const tod = tableOfDay();
   const free = !tod.played && (kind === "table" ? tod.table === id : tod.character === id);
+  const isTable = kind === "table";
+  const art = isTable ? tableArt[id]?.card : heroPortraits[id];
   show(`
     <p class="kicker">Full game <span aria-label="locked">🔒</span></p>
+    ${art ? `<img class="preview-art ${isTable ? "preview-table" : "preview-hero"}"
+      src="${esc(assetURL(art))}" width="${isTable ? 1200 : 512}" height="${isTable ? 800 : 512}" alt="">` : ""}
     <h2 id="sheet-title">${esc(title)}</h2>
     <p>${esc(body)}</p>
     ${free ? `<p class="note">Free to try today as the table of the day.</p>` : ""}
@@ -555,7 +568,7 @@ function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
-  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-look="${id}" aria-pressed="${save.look === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const heroes = heroChips("look", save.look);
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
   show(`
     <p class="kicker">Classic</p>
@@ -598,7 +611,7 @@ function survivorsPage() {
   const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
   const rec = save.records[recordKey()];
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
-  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-character="${id}" aria-pressed="${save.character === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const heroes = heroChips("character", save.character);
   const nextM = MASTERY[ml];
   const tod = fullGame() ? null : tableOfDay();
   show(`
