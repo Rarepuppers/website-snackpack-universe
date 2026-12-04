@@ -1,5 +1,5 @@
 {
- "version": "d577bb4093",
+ "version": "a722ae17b0",
  "files": [
   "art/card_frame.webp",
   "art/fx/dust.webp",
@@ -8,6 +8,9 @@
   "art/fx/levelup_burst.webp",
   "art/fx/puff.webp",
   "art/fx/sparkle.webp",
+  "art/menu/garland.webp",
+  "art/menu/pantry-display.webp",
+  "art/menu/storefront.webp",
   "audio/music/music_danger.ogg",
   "audio/music/music_fever.ogg",
   "audio/music/music_menu.ogg",
