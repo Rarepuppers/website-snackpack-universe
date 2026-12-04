@@ -236,3 +236,9 @@ a.btn { text-decoration: none; text-align: center; }
   .home-panel { padding-inline: 13px; }
   .home-panel .mode b { font-size: 1.15rem; }
 }
+/* Table of the day and the one-time next-table card */
+.btn.tod small { display: block; font-weight: 700; font-size: .78rem; opacity: .8; margin-top: 2px; }
+.btn.tod:disabled { opacity: .6; }
+.next-card { display: grid; gap: 4px; background: #fff3d6; border-radius: 14px; padding: 10px 12px; margin-top: 8px; text-align: left; font-size: .9rem; }
+.next-card .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.next-card .pair .btn { margin-top: 4px; font-size: 1rem; }
