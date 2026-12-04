@@ -508,6 +508,18 @@ function finishRun() {
   return { prev, isBest };
 }
 
+function resultStats(isBest) {
+  const biggest = mode === "christmas" ? christmasSave()?.biggest ?? 0 : save.biggest;
+  const next = biggest + 1;
+  const milestone = next < SD.TIERS.length ? snackAppearance(next).name : "Top snack reached";
+  return `<dl class="result-stats${isBest ? " result-stats--best" : ""}">
+    <div><dt>Final score</dt><dd>${game.score.toLocaleString("en-US")}</dd></div>
+    <div><dt>Best chain</dt><dd>${game.maxChain ? "×" + game.maxChain : "None"}</dd></div>
+    <div><dt>Largest snack</dt><dd>${snackAppearance(game.best).name}</dd></div>
+    <div><dt>Next milestone</dt><dd>${milestone}</dd></div>
+  </dl>`;
+}
+
 function overSheet() {
   if (mode === "rush") {
     const { prev, isBest } = rushResult;
@@ -521,7 +533,7 @@ function overSheet() {
       </div>`);
     return;
   }
-  const { prev, isBest } = runResult ?? finishRun();
+  const { prev, isBest } = runResult ??= finishRun();
   view.release();
   const card = makeCard(isBest);
   if (cardUrl) URL.revokeObjectURL(cardUrl);
@@ -532,12 +544,15 @@ function overSheet() {
     ${mode === "christmas" ? `<p class="daily-result"><strong>${game.score} points</strong><span>${BOXES[game.container].name} · Best ${Math.max(prev, game.score)}</span></p>
       ${CHRISTMAS_BOXES.every(id => christmasSave()?.results[id]) ? "<p>Both Christmas crates completed</p>" : ""}` : ""}
     ${NATIVE && mode === "daily" ? `<p class="daily-result"><strong>${game.score} points</strong><span>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</span></p>` : ""}
+    ${resultStats(isBest)}
     <img class="card" id="card" alt="Score card: ${game.score} points, best snack ${snackAppearance(game.best).name}">
-    <p class="sr">${game.score} points. Best snack ${snackAppearance(game.best).name}. ${game.drops} drops.${isBest ? "" : " Best " + prev + "."}</p>
     <div class="stack">
       ${mode !== "christmas" || christmasAvailable()
         ? `<button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : ""}
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
+      <button class="btn" data-act="result-scores" aria-expanded="false" aria-controls="result-scores">Scores</button>
+      <p id="result-scores" hidden>${BOXES[game.container].name} · ${SD.MODES[mode].name}<br>
+        ${mode === "daily" ? "Daily best" : "Personal best"} ${Math.max(prev, game.score).toLocaleString("en-US")}</p>
       <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
     </div>
     ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
@@ -578,6 +593,11 @@ $("sheet").addEventListener("click", (e) => {
   if (act === "continue-daily") { const r = savedGame("daily"); if (r) start(r.mode, r); return; }
   if (act === "continue-rush") { const r = savedRush(); if (r) start("rush", r); return; }
   if (act === "code" && navigator.clipboard) navigator.clipboard.writeText(gameCode()).then(() => { b.textContent = "Copied"; });
+  if (act === "result-scores") {
+    const scores = $("result-scores");
+    scores.hidden = !scores.hidden;
+    b.setAttribute("aria-expanded", String(!scores.hidden));
+  }
   if (act === "home") return leaveRun();
   if (act === "share") {
     const text = shareText();
@@ -949,7 +969,7 @@ function handle(ev) {
     if (worst) { const p = worst.body.getPosition(); view.pushTo(p.x, p.y, 0.55); }
     feverEl.classList.remove("on"); $("score").classList.remove("hot");
     disarm(); tray.hidden = true; updatePreview();
-    sound.over();
+    if (!runResult?.isBest || !sample("sfx/new_best", 1, 0.18)) sound.over();
   }
 }
 
