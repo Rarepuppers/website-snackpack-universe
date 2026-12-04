@@ -6,7 +6,7 @@
 <title>Tilt Survivors</title>
 <!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Tilt Survivors is a tilt-and-dodge arcade prototype from SnackPack Studios.">
+<meta name="description" content="Tilt Survivors is a tilt-and-dodge arcade game from SnackPack Studios: Classic one-touch runs and 10-minute Survivors tables.">
 <meta name="theme-color" content="#f3dfc4">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/tilt-survivors/">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
@@ -26,7 +26,12 @@
     <span class="hearts" id="hearts" aria-label="Hearts"></span>
     <button class="icon" id="pause" aria-label="Pause">II</button>
   </div>
+  <div class="xp" id="xp" hidden aria-label="Sugar Cubes to the next card"><i><em id="xp-fill"></em></i></div>
+  <div class="bossbar" id="boss" hidden><span id="boss-name"></span><i><em id="boss-fill"></em></i></div>
+  <div class="next" id="next" hidden></div>
 </div>
+<button type="button" class="act" id="act" hidden aria-label="Use your stored tray or special"></button>
+<div class="count" id="count" hidden aria-hidden="true">Ready…</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="coach" id="coach" aria-hidden="true"></div>
 <div class="pops" id="pops" aria-hidden="true"></div>

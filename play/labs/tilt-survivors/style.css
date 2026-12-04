@@ -63,3 +63,50 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 }
 .toast.level { background: #6a4bc4; }
 .dev { position: fixed; left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); font: 600 11px/1.3 ui-monospace, monospace; background: #000a; color: #fff; padding: 4px 8px; border-radius: 8px; pointer-events: none; z-index: 5; }
+
+/* Phase 1: modes, Survivors HUD, cards and progress screens. */
+.hud { grid-template-rows: auto auto; }
+.xp { grid-column: 1 / -1; padding: 2px 4px 0; }
+.xp i, .bossbar i { display: block; height: 7px; border-radius: 999px; background: #3a241422; overflow: hidden; }
+.xp em { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb7dc, #ff7fbf); transition: width .15s; }
+.bossbar { grid-column: 1 / -1; display: grid; gap: 2px; justify-items: center; font-weight: 800; font-size: .85rem; }
+.bossbar i { width: min(320px, 80vw); height: 9px; background: #3a241433; }
+.bossbar em { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ee6b5f, #f7b73d); }
+.next { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: center; align-items: center; font-weight: 800; font-size: .75rem; color: var(--soft); }
+.chip { display: inline-block; background: #fff; border-radius: 999px; padding: 2px 8px; font-weight: 800; font-size: .75rem; box-shadow: 0 1px 0 var(--line); color: var(--ink); }
+.chip.chili { background: #ffd9d2; } .chip.soda { background: #d4eeff; } .chip.vortex { background: #ffe6c2; }
+.chip.freeze { background: #e0f6ff; } .chip.popcorn { background: #fff6d8; } .chip.shock { background: #ffd8c2; }
+.act { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--sun); box-shadow: 0 4px 0 #c98a1c; font-weight: 900; font-size: .9rem; touch-action: none; }
+.act:disabled { opacity: .45; }
+.count { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 2.4rem; font-weight: 800; color: var(--ink); text-shadow: 0 2px 0 #fff; pointer-events: none; }
+.toast.boss { background: #b8322a; }
+.toast.freeze { background: #2a8ac0; } .toast.popcorn { background: #c98a1c; } .toast.shock { background: #b8452a; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.mode { border: 0; border-radius: 18px; padding: 14px 10px; background: var(--sun); box-shadow: 0 4px 0 #c98a1c; text-align: center; }
+.mode + .mode { background: #ff9fc7; box-shadow: 0 4px 0 #c9608d; }
+.mode b { display: block; font-family: var(--serif); font-size: 1.35rem; }
+.mode small { display: block; font-weight: 700; font-size: .78rem; color: var(--ink); opacity: .8; margin-top: 2px; }
+.seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.seg button.locked, .chips button.locked { opacity: .6; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chips button { border: 2px solid transparent; border-radius: 999px; padding: 6px 10px; background: #fff; box-shadow: 0 2px 0 var(--line); font-weight: 800; font-size: .8rem; }
+.chips button[aria-pressed="true"] { border-color: var(--sun); background: #fff4d6; }
+.paints button i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--paint, conic-gradient(#e39a4b, #8a5a3a, #3f7fd6, #e2a94a, #f4a7b6, #e2622b, #e39a4b)); box-shadow: inset 0 0 0 1px #3a241433; }
+.chips.owned { justify-content: center; margin: 8px 0; }
+.hero-note { text-align: left; font-size: .85rem; margin: 8px 2px 0 !important; }
+.goals { list-style: none; padding: 0; margin: 10px 0; text-align: left; display: grid; gap: 4px; }
+.goals li { background: #fff; border-radius: 12px; padding: 7px 10px; font-weight: 700; font-size: .85rem; box-shadow: 0 1px 0 var(--line); color: var(--soft); }
+.goals li.done { color: var(--ink); background: #eaf8ef; }
+.shop-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; text-align: left; background: #fff; border-radius: 14px; padding: 8px 10px; margin-top: 6px; box-shadow: 0 2px 0 var(--line); }
+.shop-row small { display: block; color: var(--soft); font-weight: 600; font-size: .75rem; }
+.shop-row button { border: 0; border-radius: 999px; padding: 7px 10px; background: var(--sun); font-weight: 800; white-space: nowrap; }
+.shop-row button:disabled { background: #eee; color: #9a8a7a; }
+.cards { display: grid; gap: 8px; margin: 12px 0 4px; }
+.card { border: 0; border-radius: 18px; padding: 12px; background: #fff; box-shadow: 0 4px 0 var(--line); text-align: left; display: grid; gap: 2px; border-left: 8px solid var(--sun); }
+.card.helper { border-left-color: var(--go); } .card.stat { border-left-color: #8f7ad8; }
+.card small { color: var(--soft); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; }
+.card b { font-family: var(--serif); font-size: 1.25rem; }
+.card span { font-weight: 600; color: var(--soft); }
+.won { display: grid; gap: 3px; background: #eaf8ef; border-radius: 14px; padding: 8px 10px; margin-top: 8px; text-align: left; font-size: .85rem; font-weight: 700; }
+a.btn { text-decoration: none; text-align: center; }
+.hearts .count-h { font-size: 1rem; margin-left: 2px; font-variant-numeric: tabular-nums; }

@@ -1,21 +1,39 @@
 // Tilt Survivors page: menus, Drag and Tilt input, the fixed-step loop,
-// hit-stop, sound, vibration and saved bests.
-// ?bot=1 lets the test bot play (for screenshots and quick checks).
+// hit-stop, sound, vibration and saved progress, for Classic and Survivors.
+// ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
+// ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
+import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
 const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
+const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
+// ?dev=1 on a local server also opens the full game, for testing locked content.
+const DEV_UNLOCK = DEV && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ════ Save ════════════════════════════════════════════════════════
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
-  return { v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0 };
+  return {
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0,
+    practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
+    table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0
+  };
 }
 const save = (() => {
-  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.v === 1) return Object.assign(blankSave(), d); } catch (e) { /* fresh */ }
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (d && d.v === 1) {
+      const s = Object.assign(blankSave(), d);
+      s.totals = Object.assign(blankSave().totals, d.totals);
+      s.shop = Object.assign(blankSave().shop, d.shop);
+      return s;
+    }
+  } catch (e) { /* fresh */ }
   const d = blankSave();
   d.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return d;
@@ -26,9 +44,31 @@ if (!save.controlChosen) {
   const phone = matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
   save.control = phone ? "tilt" : "drag";
 }
-// Bests are kept per control and difficulty: Drag is easier, so they never share a board.
-for (const k of ["cozy", "standard"]) if (save.bests[k]) { save.bests["drag:" + k] ??= save.bests[k]; delete save.bests[k]; }
+// Prototype bests were set with hearts and a shield, so Classic starts its
+// boards fresh. They are kept aside rather than deleted.
+for (const k of Object.keys(save.bests)) if (/:(cozy|standard)$/.test(k)) { save.legacyBests = Object.assign(save.legacyBests || {}, { [k]: save.bests[k] }); delete save.bests[k]; }
+if (!TS.DIFFICULTY[save.difficulty]) save.difficulty = "standard";
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
+
+// ════ The full game ═══════════════════════════════════════════════
+// Free: all of Classic, and Survivors on Bistro Counter with three heroes.
+// The US$2.99 unlock (in the app) adds the rest.
+function fullGame() { return DEV_UNLOCK || !!(window.TiltSurvivorsNative && window.TiltSurvivorsNative.fullGame); }
+const isFree = { table: (id) => TS.TABLES[id].free, character: (id) => TS.CHARACTERS[id].free, difficulty: (id) => TS.DIFFICULTY[id].free };
+const open = (kind, id) => fullGame() || isFree[kind](id);
+function askFullGame() {
+  const native = window.TiltSurvivorsNative;
+  if (native && native.sellsFullGame) { native.send("full-game"); return; }
+  const back = menuPage;
+  show(`
+    <p class="kicker">Full game</p>
+    <h2 id="sheet-title">More tables and heroes</h2>
+    <p>One US$2.99 purchase in the Tilt Survivors app adds Picnic Blanket and Frosty Freezer, Panda-Cake, Pork-ulele and Foxy Lox, and Pro difficulty. No ads, no coin packs.</p>
+    <p class="note">${native ? "Coming in an update." : "The app is on its way to Google Play and the App Store. All of Classic, and Survivors on Bistro Counter, stay free here."}</p>
+    ${native ? "" : `<a class="btn" href="/apps/tilt-survivors/">About the app</a>`}
+    <button type="button" class="btn primary" id="up-back">Back</button>`);
+  $("up-back").onclick = () => menu(back);
+}
 
 // ════ Sound ═══════════════════════════════════════════════════════
 // Synthesized placeholders until phase 2 audio lands. Every sound has a voice
@@ -36,7 +76,7 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 const Sound = (() => {
   let ctx = null, sfx = null, noise = null;
   const playing = {};
-  const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1 };
+  const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
   function init() {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -55,8 +95,8 @@ const Sound = (() => {
     playing[name].push(now + len);
     return true;
   }
-  function tone(type, f0, f1, len, vol) {
-    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  function tone(type, f0, f1, len, vol, delay = 0) {
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g); g.connect(sfx); o.start(t); o.stop(t + len + 0.02);
@@ -77,7 +117,11 @@ const Sound = (() => {
     shield() { if (voice("hit", 0.3)) { tone("sine", 900, 300, 0.3, 0.3); } },
     mult() { if (voice("mult", 0.25)) { tone("sine", 660, 1320, 0.2, 0.18); } },
     dash() { if (voice("dash", 0.2)) { hiss(0.18, 2400, 0.25, 2); } },
-    soda() { if (voice("soda", 0.5)) { hiss(0.5, 3200, 0.35, 0.8); } }
+    soda() { if (voice("soda", 0.5)) { hiss(0.5, 3200, 0.35, 0.8); } },
+    cube() { if (voice("cube", 0.06)) { tone("sine", 1400 + Math.random() * 300, 1800, 0.06, 0.08); } },
+    card() { if (voice("card", 0.3)) { tone("triangle", 520, 1040, 0.12, 0.2); tone("triangle", 780, 1560, 0.15, 0.16, 0.1); } },
+    boss() { if (voice("boss", 0.8)) { tone("sawtooth", 110, 70, 0.7, 0.25); } },
+    chime() { if (voice("chime", 1)) { [523, 659, 784, 1046].forEach((f, i) => tone("triangle", f, f, 0.25, 0.2, i * 0.12)); } }
   };
 })();
 
@@ -128,6 +172,7 @@ function syncKeys() {
 }
 window.addEventListener("keydown", (e) => {
   if (keyMap[e.key]) { held.add(e.key); syncKeys(); if (state === "play") e.preventDefault(); }
+  if (e.key === " " && state === "play") { tapQueued = true; e.preventDefault(); }
   if ((e.key === "Escape" || e.key === "p") && state === "play") pause();
 });
 window.addEventListener("keyup", (e) => { held.delete(e.key); syncKeys(); });
@@ -135,11 +180,15 @@ window.addEventListener("keyup", (e) => { held.delete(e.key); syncKeys(); });
 // ════ Drag ════════════════════════════════════════════════════════
 // Relative drag: the hero moves by how far the finger moves, from wherever it
 // touches down. Lifting the finger leaves the hero where it was heading.
+// With Tilt, a tap anywhere is the action (stored tray or special).
 const Drag = { id: null, sx: 0, sy: 0, ax: 0, ay: 0, tx: null, ty: null, gain: 1.3 };
+let tapQueued = false;
 const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
   Sound.init(); Sound.resume();
-  if (state !== "play" || Drag.id !== null) return;
+  if (state !== "play") return;
+  if (runControl === "tilt") { tapQueued = true; return; }
+  if (Drag.id !== null) return;
   Drag.id = e.pointerId; Drag.sx = e.clientX; Drag.sy = e.clientY;
   Drag.ax = game.player.x; Drag.ay = game.player.y;
   Drag.tx = Drag.ax; Drag.ty = Drag.ay;
@@ -159,19 +208,23 @@ canvas.addEventListener("pointermove", (e) => {
 const endDrag = (e) => { if (e.pointerId === Drag.id) Drag.id = null; };
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
+$("act").addEventListener("pointerdown", (e) => { e.stopPropagation(); if (state === "play") tapQueued = true; });
 
 // ════ Game loop ═══════════════════════════════════════════════════
 const renderer = new Renderer(canvas);
 window.addEventListener("resize", () => renderer.resize());
-let game = TS.createGame({ seed: 1, difficulty: save.difficulty });
-let state = "menu";            // menu | calibrate | play | paused | over
-let acc = 0, last = performance.now(), hitStop = 0;
+let game = TS.createGame({ seed: 1 });
+let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
+let menuPage = "home";         // home | classic | survivors | goals | shop | look
+let acc = 0, last = performance.now(), hitStop = 0, runDaily = null;
+let runControl = save.control;
 
 function input() {
+  const tap = tapQueued; tapQueued = false;
   if (BOT) return TS.botInput(game, 1);
-  if (save.control === "tilt") { const t = Tilt.read(); return { kind: "tilt", x: t.x, y: t.y }; }
-  if (Drag.tx == null) return null;
-  return { kind: "steer", tx: Drag.tx, ty: Drag.ty };
+  if (runControl === "tilt") { const t = Tilt.read(); return { kind: "tilt", x: t.x, y: t.y, tap }; }
+  if (Drag.tx == null) return tap ? { kind: "coast", tap } : null;
+  return { kind: "steer", tx: Drag.tx, ty: Drag.ty, tap };
 }
 
 function frame(now) {
@@ -187,11 +240,13 @@ function frame(now) {
         game.step(input());
         for (const e of game.events) events.push(e);
         acc -= TS.DT; steps++;
-        if (game.status !== "playing") break;
+        if (game.status !== "playing" && game.status !== "countdown") break;
       }
       if (steps === 5) acc = 0;
       if (DEV) devLine();
       if (events.length) react(events);
+      if (game.status === "cards" && state === "play") cardsScreen();
+      else if (game.status === "cleared" && state === "play") clearedScreen();
     }
     hud();
   } else if (state === "calibrate") {
@@ -216,12 +271,14 @@ function react(events) {
         Sound.tray();
         toast(TS.TRAYS[e.kind].name + "!", e.kind);
         break;
-      case "blast": case "implode":
+      case "blast": case "implode": case "shock":
         Sound.blast(); buzz(25);
         if (!save.reduceMotion) hitStop = Math.max(hitStop, 0.045);
         break;
+      case "freeze": Sound.soda(); break;
+      case "popcorn": Sound.tray(); break;
       case "soda": Sound.soda(); break;
-      case "dash": Sound.dash(); break;
+      case "dash": case "spit": case "popper-fire": Sound.dash(); break;
       case "mult":
         Sound.mult(); toast("Graze x" + e.mult + "!");
         $("mult").classList.add("up"); setTimeout(() => $("mult").classList.remove("up"), 200);
@@ -230,6 +287,7 @@ function react(events) {
         Sound.shield(); buzz(40); toast("Lucky shield popped!");
         if (!save.reduceMotion) hitStop = 0.08;
         break;
+      case "shield-up": toast("Lucky Button ready"); break;
       case "hit":
         Sound.hit(); buzz(80);
         if (!save.reduceMotion) hitStop = 0.1;
@@ -238,12 +296,22 @@ function react(events) {
       case "level":
         if (e.level > 1) toast(`Level ${e.level}: ${e.text}`, "level");
         break;
+      case "banner": toast(e.text, e.boss ? "boss" : "level"); if (e.boss) Sound.boss(); break;
+      case "boss": Sound.boss(); buzz(60); break;
+      case "boss-part": Sound.blast(); buzz(30); break;
+      case "boss-down": Sound.chime(); buzz(90); toast(`${e.name} beaten! +${e.pts}`, "level"); break;
       case "chain":
         toast(`Chain ${e.n}! +${e.bonus}`);
         break;
       case "ring":
         Sound.dash();
         break;
+      case "cube": Sound.cube(); break;
+      case "backpack": toast(TS.TRAYS[e.kind].name + " in your backpack"); break;
+      case "flip": buzz(20); break;
+      case "lap": pop(e.x, e.y, "Lap +" + e.pts); break;
+      case "pattern": toast(`Pattern bonus! +${e.pts}`); break;
+      case "go": toast("Go!"); break;
       case "over":
         setTimeout(gameOver, 700);
         break;
@@ -256,18 +324,36 @@ const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart
 let lastHud = "";
 function hud() {
   const g = game;
-  const key = `${Math.floor(g.score)}|${Math.floor(g.time)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}`;
+  const boss = g.bosses && g.bosses[0];
+  const key = `${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
   if (key === lastHud) return;
   lastHud = key;
+  const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = `${mmss(g.time)} · Level ${g.level}`;
+  $("clock").textContent = surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   let h = "";
-  for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
+  // More than five hearts (Picnic Heart cards) shows as a count, so the pause button keeps its place.
+  if (g.maxHearts > 5) h = `<span>♥</span><b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
+  else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
   if (g.shield) h += `<span class="shield" title="Lucky shield">◆</span>`;
   $("hearts").innerHTML = h;
   $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
+  // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
+  $("xp").hidden = !surv;
+  if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
+  $("boss").hidden = !boss;
+  if (boss) { $("boss-name").textContent = TS.BOSSES[boss.kind].name; $("boss-fill").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%"; }
+  const act = surv && (g.backpack || g.character === "panda");
+  $("act").hidden = !act || runControl === "tilt";
+  if (act) {
+    $("act").textContent = g.backpack ? TS.TRAYS[g.backpack].name.split(" ").pop() : g.special.ready ? "Flip" : "…";
+    $("act").disabled = !g.backpack && !g.special.ready;
+  }
+  $("next").hidden = !(surv && g.character === "fox");
+  if (surv && g.character === "fox") $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.TRAYS[k].name.split(" ").pop())}</span>`).join("");
+  $("count").hidden = g.status !== "countdown";
 }
 
 let toastTimer = 0;
@@ -275,7 +361,7 @@ function toast(text, kind = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = "toast"; }, 1100);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : 1100);
 }
 
 function coach(text, ms = 3500) {
@@ -303,45 +389,149 @@ function tickPops(dt) {
 
 // ════ Screens ═════════════════════════════════════════════════════
 const veil = $("veil"), sheet = $("sheet");
-function show(html) { sheet.innerHTML = html; veil.classList.remove("off"); const b = sheet.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); }
+function show(html) { sheet.innerHTML = html; veil.classList.remove("off"); const b = sheet.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); sheet.scrollTop = 0; }
 function hide() { veil.classList.add("off"); }
 
-const boardKey = (control, diff) => `${control}:${diff}`;
-function bestFor(control, diff) { return save.bests[boardKey(control, diff)] || null; }
-let runControl = save.control;
+function bestFor(control) { return save.bests["classic:" + control] || null; }
+const recordKey = () => `${save.table}:${save.control}:${save.difficulty}`;
+const seg = (name, value, label, sub, locked) =>
+  `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}"${locked ? ' class="locked"' : ""}>${label}${locked ? ' <span aria-label="locked">🔒</span>' : ""}<small>${sub}</small></button>`;
 
-function menu() {
+// The menu redraws the page it is on, so the app can refresh it after a purchase.
+function menu(page) {
   state = "menu";
+  if (page) menuPage = page;
   $("hud").hidden = true;
-  const best = bestFor(save.control, save.difficulty);
-  const seg = (name, value, label, sub) =>
-    `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}">${label}<small>${sub}</small></button>`;
+  if (menuPage === "classic") return classicPage();
+  if (menuPage === "survivors") return survivorsPage();
+  if (menuPage === "goals") return goalsPage();
+  if (menuPage === "shop") return shopPage();
+  menuPage = "home";
+  renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   show(`
     <p class="kicker">SnackPack Studios prototype</p>
     <h1 id="sheet-title">Tilt Survivors</h1>
     <p>The crumbs escaped the Bistro. Weave through them and smash snack trays to clear the table.</p>
+    <div class="modes">
+      <button type="button" class="mode" id="go-classic"><b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
+      <button type="button" class="mode" id="go-survivors"><b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
+    </div>
     <div class="choose"><span>Controls</span><div class="seg">
       ${seg("control", "drag", "Drag", "Thumb anywhere")}
       ${seg("control", "tilt", "Tilt", "Calibrate first")}
     </div></div>
-    <div class="choose"><span>Difficulty</span><div class="seg">
-      ${seg("difficulty", "cozy", "Cozy", "3 hearts")}
-      ${seg("difficulty", "standard", "Standard", "1 heart + shield")}
-    </div></div>
-    <button type="button" class="btn primary" id="play">Play</button>
-    <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)}` : "Graze close to crumbs to raise your multiplier."}</p>
     <div class="toggles">
       <button type="button" id="mute">${save.mute ? "Sound off" : "Sound on"}</button>
       <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
       ${save.control === "tilt" ? `<button type="button" id="sens">Tilt sensitivity ${save.sens.toFixed(2).replace(/0$/, "")}x</button><button type="button" id="invert">${save.invert ? "Invert on" : "Invert off"}</button>` : ""}
     </div>`);
+  $("go-classic").onclick = () => menu("classic");
+  $("go-survivors").onclick = () => menu("survivors");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
-  sheet.querySelectorAll("[data-difficulty]").forEach((b) => b.onclick = () => { save.difficulty = b.dataset.difficulty; persist(); menu(); });
-  $("play").onclick = () => { Sound.init(); Sound.resume(); save.control === "tilt" && !BOT ? calibrateScreen(start) : start(); };
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; persist(); menu(); };
   if ($("sens")) $("sens").onclick = () => { const s = [0.75, 1, 1.25, 1.5]; save.sens = s[(s.indexOf(save.sens) + 1) % s.length]; persist(); menu(); };
   if ($("invert")) $("invert").onclick = () => { save.invert = !save.invert; persist(); menu(); };
+}
+// Android Back on a menu page goes up a level; true when it did.
+function menuBack() {
+  if (state !== "menu" || menuPage === "home") return false;
+  menu(menuPage === "goals" || menuPage === "look" ? "classic" : menuPage === "shop" ? "survivors" : "home");
+  return true;
+}
+function playButton(start) {
+  Sound.init(); Sound.resume();
+  save.control === "tilt" && !BOT ? calibrateScreen(start) : start();
+}
+
+function classicPage() {
+  if (!open("character", save.look)) save.look = "corgi";
+  renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
+  const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
+  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-look="${id}" aria-pressed="${save.look === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
+  show(`
+    <p class="kicker">Classic</p>
+    <h2 id="sheet-title">One touch ends it</h2>
+    <p>No hearts and no upgrades: trays are your only weapons. Every hero plays the same here, so scores compare.</p>
+    <div class="choose"><span>Rules</span><div class="seg">
+      <button type="button" data-practice="0" aria-pressed="${!save.practice}">Classic<small>One touch, on the board</small></button>
+      <button type="button" data-practice="1" aria-pressed="${save.practice}">Practice<small>3 hearts, no board</small></button>
+    </div></div>
+    <button type="button" class="btn primary" id="play">Play</button>
+    <button type="button" class="btn" id="daily">Daily Classic · ${d && d.official != null ? `today ${Math.floor(d.official).toLocaleString()}${d.best > d.official ? ` · best ${Math.floor(d.best).toLocaleString()}` : ""}` : "not played today"}</button>
+    <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)} · level ${best.level}` : "Graze close to crumbs to raise your multiplier."}</p>
+    <div class="choose"><span>Look</span><div class="chips">${heroes}</div><div class="chips paints">${paints}</div></div>
+    <button type="button" class="btn" id="goals">Goals ${save.goals.length}/${GOALS.length} · paints ${paintsUnlocked(save).length}</button>
+    <button type="button" class="btn" id="back">Back</button>`);
+  sheet.querySelectorAll("[data-practice]").forEach((b) => b.onclick = () => { save.practice = b.dataset.practice === "1"; persist(); menu(); });
+  sheet.querySelectorAll("[data-look]").forEach((b) => b.onclick = () => { if (!open("character", b.dataset.look)) return askFullGame(); save.look = b.dataset.look; persist(); menu(); });
+  sheet.querySelectorAll("[data-paint]").forEach((b) => b.onclick = () => { save.paint = b.dataset.paint; persist(); menu(); });
+  $("play").onclick = () => playButton(() => startClassic(false));
+  $("daily").onclick = () => playButton(() => startClassic(true));
+  $("goals").onclick = () => menu("goals");
+  $("back").onclick = () => menu("home");
+}
+
+function goalsPage() {
+  const list = GOALS.map((g) => `<li class="${save.goals.includes(g.id) ? "done" : ""}">${save.goals.includes(g.id) ? "✓" : "○"} ${esc(g.text)}</li>`).join("");
+  const next = PAINTS.find((p) => save.goals.length < p.need);
+  show(`
+    <p class="kicker">Classic goals</p>
+    <h2 id="sheet-title">${save.goals.length} of ${GOALS.length} goals</h2>
+    <p class="note">Every three goals earn a paint for your hero. ${next ? `Next: ${esc(next.name)} at ${next.need}.` : "Every paint earned!"} Practice runs do not count.</p>
+    <ul class="goals">${list}</ul>
+    <button type="button" class="btn primary" id="back">Back</button>`);
+  $("back").onclick = () => menu("classic");
+}
+
+function survivorsPage() {
+  for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
+  renderer.setTable(save.table); renderer.setHero(save.character, paintColor(save));
+  const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
+  const rec = save.records[recordKey()];
+  const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
+  const heroes = TS.CHARACTER_IDS.map((id) => `<button type="button" data-character="${id}" aria-pressed="${save.character === id}"${open("character", id) ? "" : ' class="locked"'}>${esc(TS.CHARACTERS[id].name)}${open("character", id) ? "" : " 🔒"}</button>`).join("");
+  const nextM = MASTERY[ml];
+  show(`
+    <p class="kicker">Survivors</p>
+    <h2 id="sheet-title">Survive 10 minutes</h2>
+    <p>Collect Sugar Cubes to pick cards. A mid boss comes at 5:00 and the final boss at 10:00.</p>
+    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
+    <div class="choose"><span>Hero</span><div class="chips">${heroes}</div>
+      <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
+    <div class="choose"><span>Difficulty</span><div class="seg three">
+      ${seg("difficulty", "cozy", "Cozy", "5 hearts")}
+      ${seg("difficulty", "standard", "Standard", "3 hearts")}
+      ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
+    </div></div>
+    <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
+    <p class="note">${rec ? `Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}` : "Beat the final boss to clear the table."}</p>
+    <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
+    <button type="button" class="btn" id="back">Back</button>`);
+  for (const k of ["table", "character", "difficulty"]) {
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return askFullGame(); save[k] = v; persist(); menu(); });
+  }
+  $("play").onclick = () => playButton(startSurvivors);
+  $("shop").onclick = () => menu("shop");
+  $("back").onclick = () => menu("home");
+}
+
+function shopPage() {
+  const rows = SHOP.map((item, i) => {
+    const lv = shopLevel(save, item), cost = item.costs[lv];
+    const name = item.tray ? `Start with ${TS.CARDS[item.tray].name}` : item.name;
+    return `<div class="shop-row"><div><b>${esc(name)}</b><small>${esc(item.text)}${item.costs.length > 1 ? ` · level ${lv}/${item.costs.length}` : ""}</small></div>
+      <button type="button" data-buy="${i}" ${cost == null || save.coins < cost ? "disabled" : ""}>${cost == null ? "Owned" : cost + " coins"}</button></div>`;
+  }).join("");
+  show(`
+    <p class="kicker">Survivors shop</p>
+    <h2 id="sheet-title">${save.coins.toLocaleString()} coins</h2>
+    <p class="note">Coins come from Survivors runs: crumbs, champions, bosses and clears. Small upgrades only: the cards you pick stay the main power.</p>
+    ${rows}
+    <button type="button" class="btn primary" id="back">Back</button>`);
+  sheet.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { if (buy(save, SHOP[Number(b.dataset.buy)])) { persist(); Sound.card(); } menu(); });
+  $("back").onclick = () => menu("survivors");
 }
 
 async function calibrateScreen(then) {
@@ -365,7 +555,7 @@ async function calibrateScreen(then) {
   };
   $("cal-back").onclick = () => {
     if (prev === "paused") { state = "paused"; pause(); return; }
-    save.control = "drag"; persist(); hide(); start();
+    save.control = "drag"; persist(); hide(); then();
   };
 }
 
@@ -376,34 +566,105 @@ function meter() {
   dot.style.transform = `translate(${live.x * 46}px, ${live.y * 46}px)`;
 }
 
-function start() {
+function begin(g) {
   hide();
-  game = TS.createGame({ seed: (Date.now() & 0x7fffffff) || 1, difficulty: save.difficulty });
-  Drag.id = null; Drag.tx = null; Drag.ty = null;
+  game = g;
+  Drag.id = null; Drag.tx = null; Drag.ty = null; tapQueued = false;
   acc = 0; hitStop = 0; lastHud = "";
   state = "play";
   $("hud").hidden = false;
   runControl = BOT ? "bot" : save.control;
   save.runs++; persist();
-  if (!BOT && save.runs <= 3) {
+}
+
+function startClassic(daily) {
+  runDaily = daily ? dayKey() : null;
+  const seed = daily ? TS.dailySeed(runDaily) : (Date.now() & 0x7fffffff) || 1;
+  renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
+  begin(TS.createGame({ seed, mode: "classic", practice: !daily && save.practice }));
+  if (daily) coach(save.daily.date === runDaily && save.daily.official != null ? "Daily Classic retry: only your best counts now." : "Daily Classic: the same table for everyone today. This first run is your official one.");
+  else if (!BOT && save.runs <= 3) {
     coach(save.control === "tilt" ? "Tilt to steer. Touch snack trays to clear crumbs." : "Drag anywhere to steer. Touch snack trays to clear crumbs.");
     setTimeout(() => state === "play" && coach("Brush past crumbs without touching to build your Graze multiplier."), 6000);
   }
+}
+
+function startSurvivors() {
+  runDaily = null;
+  for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
+  const opts = BOT
+    ? { mode: "survivors", table: TS.TABLES[query.get("table")] ? query.get("table") : "bistro", character: "corgi", difficulty: "standard" }
+    : { mode: "survivors", table: save.table, character: save.character, difficulty: save.difficulty,
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, save.character) };
+  renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
+  begin(TS.createGame(Object.assign({ seed: (Date.now() & 0x7fffffff) || 1 }, opts)));
+  save.survRuns++; persist();
+  if (!BOT && save.survRuns <= 2) {
+    coach("Touch trays to clear crumbs. Collect pink Sugar Cubes to pick cards.");
+    setTimeout(() => state === "play" && coach("Golden champions take extra hits. Bosses come at 5:00 and 10:00."), 7000);
+  }
+}
+
+// A full Sugar Cube bar pauses the run and offers three cards.
+function cardsScreen() {
+  state = "cards";
+  Drag.id = null;
+  Sound.card();
+  if (BOT) { setTimeout(() => { game.pick(TS.botPick(game)); state = "play"; last = performance.now(); }, 250); return; }
+  const g = game;
+  const cards = g.offer.map((id) => {
+    if (id === "treat") return `<button type="button" class="card" data-card="treat"><small>Snack</small><b>Picnic Treat</b><span>Heal a heart and 20 coins</span></button>`;
+    const C = TS.CARDS[id], r = g.cards[id] || 0;
+    return `<button type="button" class="card ${C.group}" data-card="${id}"><small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · rank ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span></button>`;
+  }).join("");
+  show(`
+    <p class="kicker">Sugar rush! Card ${g.cardsTaken + 1}</p>
+    <h2 id="sheet-title">Pick a card</h2>
+    <div class="cards">${cards}</div>
+    ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">Reroll (${g.rerolls} left)</button>` : ""}`);
+  sheet.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => {
+    if (!game.pick(b.dataset.card)) return;
+    Sound.card(); hide(); last = performance.now(); state = "play";
+  });
+  if ($("reroll")) $("reroll").onclick = () => { if (game.reroll()) cardsScreen(); };
+}
+
+// After the final boss: Overtime for score, or finish with the clear.
+function clearedScreen() {
+  state = "cleared";
+  Sound.chime(); buzz(120);
+  if (BOT) { setTimeout(() => { game.finish(); state = "play"; gameOver(); }, 800); return; }
+  const g = game;
+  show(`
+    <p class="kicker">${esc(TS.TABLES[g.table].name)} · ${esc(TS.DIFFICULTY[g.difficulty].name)}</p>
+    <h2 id="sheet-title">Table cleared!</h2>
+    <div class="stats">
+      <div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div>
+      <div><b>${g.bossesBeaten}</b><small>Bosses beaten</small></div>
+    </div>
+    <p>Keep going in Overtime for score, or finish here.</p>
+    <button type="button" class="btn primary" id="ot">Play Overtime</button>
+    <button type="button" class="btn" id="fin">Finish</button>`);
+  $("ot").onclick = () => { game.overtimeStart(); hide(); last = performance.now(); state = "play"; };
+  $("fin").onclick = () => { game.finish(); state = "play"; gameOver(); };
 }
 
 function pause() {
   if (state !== "play" && state !== "paused") return;
   state = "paused";
   Drag.id = null;
+  const g = game, surv = g.mode === "survivors";
+  const owned = surv ? Object.keys(g.cards).map((id) => `<span class="chip">${esc(TS.CARDS[id].name)} ${g.cards[id]}</span>`).join("") : "";
   show(`
     <h2 id="sheet-title">Paused</h2>
-    <div class="stats"><div><b>${Math.floor(game.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(game.time)}</b><small>Time</small></div></div>
+    <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
+    ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
   $("resume").onclick = () => { hide(); last = performance.now(); state = "play"; };
   if ($("recal")) $("recal").onclick = () => calibrateScreen(() => { last = performance.now(); state = "play"; });
-  $("quit").onclick = menu;
+  $("quit").onclick = () => menu(g.mode === "survivors" ? "survivors" : "classic");
 }
 $("pause").onclick = pause;
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play" && !BOT) pause(); });
@@ -411,13 +672,35 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && sta
 function gameOver() {
   if (state !== "play") return;
   state = "over";
-  if (BOT) { setTimeout(start, 1500); return; }
-  const g = game, prev = bestFor(runControl, g.difficulty);
-  const isBest = !prev || g.score > prev.score;
-  if (isBest) { save.bests[boardKey(runControl, g.difficulty)] = { score: Math.floor(g.score), time: Math.floor(g.time), level: g.level }; persist(); }
+  if (BOT) { setTimeout(BOT_MODE === "survivors" ? startSurvivors : () => startClassic(false), 1500); return; }
+  if (game.mode === "survivors") return survivorsOver();
+  const g = game, daily = runDaily;
+  let isBest = false, prev = null, title = "Table's full!", note = "";
+  if (daily) {
+    if (save.daily.date !== daily) save.daily = { date: daily, official: null, best: null };
+    const first = save.daily.official == null;
+    if (first) save.daily.official = Math.floor(g.score);
+    isBest = save.daily.best == null || g.score > save.daily.best;
+    if (isBest) save.daily.best = Math.floor(g.score);
+    if (!save.totals.dailyDays.includes(daily)) save.totals.dailyDays = save.totals.dailyDays.concat(daily).slice(-60);
+    title = first ? "Daily Classic done!" : isBest ? "New daily best!" : "Daily retry";
+    note = `Today's official ${save.daily.official.toLocaleString()} · best ${save.daily.best.toLocaleString()}`;
+  } else if (!g.practice) {
+    prev = bestFor(runControl);
+    isBest = !prev || g.score > prev.score;
+    if (isBest) save.bests["classic:" + runControl] = { score: Math.floor(g.score), time: Math.floor(g.time), level: g.level };
+    title = isBest ? "New best!" : "Table's full!";
+    note = isBest ? "" : `Best ${Math.floor(prev.score).toLocaleString()} · ${mmss(prev.time)}`;
+  } else note = "Practice: no board.";
+  let fresh = [];
+  if (!g.practice) {
+    save.totals.kills += g.kills; save.totals.runs++;
+    fresh = checkGoals(save, { score: g.score, time: g.time, level: g.level, kills: g.kills, bestChain: Math.max(g.bestChain, g.chain), bestMult: g.bestMult, track: g.track, control: runControl });
+  }
+  persist();
   show(`
-    <p class="kicker">${runControl === "tilt" ? "Tilt" : "Drag"} · ${TS.DIFFICULTY[g.difficulty].name}</p>
-    <h2 id="sheet-title">${isBest ? "New best!" : "Table's full!"}</h2>
+    <p class="kicker">${daily ? "Daily Classic" : g.practice ? "Practice" : "Classic"} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
+    <h2 id="sheet-title">${title}</h2>
     <div class="stats">
       <div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div>
       <div><b>${mmss(g.time)}</b><small>Survived</small></div>
@@ -426,17 +709,54 @@ function gameOver() {
       <div><b>${g.level}</b><small>Level reached</small></div>
       <div><b>${Math.max(g.bestChain, g.chain)}</b><small>Best chain</small></div>
     </div>
-    <p class="note">${isBest ? "" : `Best ${Math.floor(prev.score).toLocaleString()} · ${mmss(prev.time)}`}</p>
-    <button type="button" class="btn primary" id="again">Play again</button>
+    ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ ${esc(f.text)}</span>`).join("")}</div>` : ""}
+    <p class="note">${esc(note)}</p>
+    <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Play again"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
-  $("again").onclick = () => save.control === "tilt" && !save.calib ? calibrateScreen(start) : start();
-  $("tomenu").onclick = menu;
+  $("again").onclick = () => playButton(() => startClassic(!!daily));
+  $("tomenu").onclick = () => menu("classic");
 }
 
-if (BOT) start(); else menu();
+function survivorsOver() {
+  const g = game;
+  const coins = Math.floor(g.coins);
+  save.coins += coins;
+  const before = masteryLevel(save, g.character);
+  save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);
+  const after = masteryLevel(save, g.character);
+  const key = `${g.table}:${runControl}:${g.difficulty}`;
+  const rec = save.records[key] || { clears: 0, bestTime: 0, bestOvertime: 0, bestScore: 0 };
+  if (g.cleared) rec.clears++;
+  rec.bestTime = Math.max(rec.bestTime, Math.floor(Math.min(600, g.clock)));
+  if (g.overtime) rec.bestOvertime = Math.max(rec.bestOvertime, Math.floor(g.overtimeScore));
+  const isBest = g.score > rec.bestScore;
+  rec.bestScore = Math.max(rec.bestScore, Math.floor(g.score));
+  save.records[key] = rec;
+  persist();
+  const unlockedNow = MASTERY.slice(before, after);
+  show(`
+    <p class="kicker">${esc(TS.TABLES[g.table].name)} · ${esc(TS.DIFFICULTY[g.difficulty].name)} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
+    <h2 id="sheet-title">${g.cleared ? (g.overtime ? "Overtime over!" : "Table cleared!") : isBest ? "New best score!" : "Out of hearts!"}</h2>
+    <div class="stats">
+      <div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div>
+      <div><b>${mmss(Math.min(600, g.clock))}</b><small>On the clock</small></div>
+      <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
+      <div><b>${g.cardsTaken}</b><small>Cards picked</small></div>
+      <div><b>${g.bossesBeaten}</b><small>Bosses beaten</small></div>
+      <div><b>+${coins}</b><small>Coins</small></div>
+    </div>
+    ${unlockedNow.length ? `<div class="won"><b>${esc(TS.CHARACTERS[g.character].name)} mastery</b>${unlockedNow.map((m) => `<span>✓ ${esc(m.name)}: ${esc(m.text)}</span>`).join("")}</div>` : ""}
+    <p class="note">${g.overtime ? `Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}` : g.cleared ? "" : `Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}`}</p>
+    <button type="button" class="btn primary" id="again">Play again</button>
+    <button type="button" class="btn" id="tomenu">Menu</button>`);
+  $("again").onclick = () => playButton(startSurvivors);
+  $("tomenu").onclick = () => menu("survivors");
+}
+
+if (BOT) BOT_MODE === "survivors" ? startSurvivors() : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
-window.__ts = { get game() { return game; }, get state() { return state; }, renderer, save };
+window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save };
 
 // ════ Dev overlay (?dev=1) ════════════════════════════════════════
 let devEl = null, fpsAcc = 0, fpsN = 0, fpsShown = 0;
@@ -447,5 +767,5 @@ function devFps(dt) {
 function devLine() {
   if (!devEl) { devEl = document.createElement("div"); devEl.className = "dev"; document.body.appendChild(devEl); }
   const g = game, st = g.stats;
-  devEl.textContent = `${fpsShown} fps · Lv ${g.level} · crumbs ${g.crumbs.length}/${st.cap} · speed ${st.rollSpeed.toFixed(2)} · spawn ${st.gap.toFixed(2)}s · trays ${g.trays.length}`;
+  devEl.textContent = `${fpsShown} fps · Lv ${g.level} · crumbs ${g.crumbs.length}/${st.cap} · speed ${st.rollSpeed.toFixed(2)} · spawn ${st.gap.toFixed(2)}s · trays ${g.trays.length}${g.mode === "survivors" ? ` · xp ${Math.floor(g.xp)}/${g.xpNeed} · cards ${g.cardsTaken}` : ""}`;
 }
