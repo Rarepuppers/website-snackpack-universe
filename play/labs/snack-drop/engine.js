@@ -581,7 +581,7 @@
         if (s.over > worst) worst = s.over;
       }
       g.danger = Math.min(1, worst / g.overLimit);
-      if (worst >= g.overLimit) {
+      if (worst >= g.overLimit || (setup && g.overLimit - worst < 1e-8)) {
         g.status = "over";
         g.events.push({ type: "over", score: g.score });
       }
