@@ -11,3 +11,5 @@ Editable originals and the proof sheets live under `shared-assets/art-source/til
 ## T2 Classic
 
 The Splitting Biscuit, Mini Crumb, Jelly Roller, Flapjack Flyer and three Classic trays were modelled for Tilt Survivors. The six transparent decals, twenty effects and original marimba menu loop were also made for this game. The menu loop uses synthesized instruments and contains no external samples.
+
+The `audio/compat/` AAC copies are alternate encodings of the same original loops and effects for WebKit versions without Vorbis support.
