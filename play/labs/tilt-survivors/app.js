@@ -3,6 +3,7 @@
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
+import { recordedAudio } from "./audio.js";
 import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
 const TS = window.TiltSurvivors;
@@ -71,10 +72,9 @@ function askFullGame() {
 }
 
 // ════ Sound ═══════════════════════════════════════════════════════
-// Synthesized placeholders until phase 2 audio lands. Every sound has a voice
-// cap, so ten kills in one frame never stack into a roar.
+// Recorded cues use shared voice caps. Procedural effects cover missing audio.
 const Sound = (() => {
-  let ctx = null, sfx = null, noise = null;
+  let ctx = null, sfx = null, noise = null, recorded = null, popIndex = 0;
   const playing = {};
   const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
   function init() {
@@ -83,6 +83,7 @@ const Sound = (() => {
     if (!AC) return;
     ctx = new AC();
     sfx = ctx.createGain(); sfx.gain.value = 0.5; sfx.connect(ctx.destination);
+    recorded = recordedAudio(ctx, sfx);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.6, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -109,7 +110,20 @@ const Sound = (() => {
   }
   return {
     init,
-    resume() { if (ctx && ctx.state === "suspended") ctx.resume(); },
+    resume() { if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {}); },
+    play(name, fallback) {
+      if (save.mute) return;
+      if (!recorded?.play(name) && fallback) this[fallback]();
+    },
+    sync(track, soda) { recorded?.sync(save.mute ? null : track, !save.mute && soda); },
+    get ready() { return recorded?.ready; },
+    crumb(crumb) {
+      if (save.mute) return;
+      if (crumb === "biscuit") { this.play("biscuit_split", "pop"); return; }
+      if (crumb === "flap") { this.play("flapjack_flip", "pop"); return; }
+      const sample = "crumb_pop_" + (popIndex++ % 3 + 1);
+      if (!recorded?.play(sample, "crumb_pop", 4)) this.pop();
+    },
     pop() { if (voice("pop", 0.08)) { tone("triangle", 700 + Math.random() * 500, 260, 0.08, 0.18); } },
     blast() { if (voice("blast", 0.5)) { hiss(0.5, 300, 0.9, 0.6); tone("sine", 140, 40, 0.4, 0.6); } },
     tray() { if (voice("tray", 0.2)) { tone("square", 440, 990, 0.15, 0.12); } },
@@ -124,6 +138,8 @@ const Sound = (() => {
     chime() { if (voice("chime", 1)) { [523, 659, 784, 1046].forEach((f, i) => tone("triangle", f, f, 0.25, 0.2, i * 0.12)); } }
   };
 })();
+
+document.addEventListener("pointerdown", () => { Sound.init(); Sound.resume(); }, { once: true });
 
 function buzz(ms) { if (navigator.vibrate && !BOT) { try { navigator.vibrate(ms); } catch (e) { /* ignore */ } } }
 
@@ -253,6 +269,10 @@ function frame(now) {
     meter();
   }
   renderer.render(game, dt, { reduceMotion: save.reduceMotion, alpha: state === "play" && hitStop <= 0 ? Math.min(1, acc / TS.DT) : 1 });
+  const running = state === "play";
+  const audible = !document.hidden && window.TiltSurvivorsNative?.active !== false;
+  Sound.sync(BOT || !audible ? null : running ? "play" : state === "menu" ? "menu" : null,
+    audible && running && !!game.soda);
   if (DEV) devFps(dt);
   tickPops(dt);
   requestAnimationFrame(frame);
@@ -264,32 +284,37 @@ function react(events) {
   for (const e of events) {
     switch (e.type) {
       case "kill":
-        Sound.pop();
+        Sound.crumb(e.crumb);
         if (pops++ < 6) pop(e.x, e.y, "+" + e.pts);
         break;
       case "tray":
-        Sound.tray();
+        Sound.play("tray_pickup", "tray");
         toast(TS.TRAYS[e.kind].name + "!", e.kind);
         break;
       case "blast": case "implode": case "shock":
-        Sound.blast(); buzz(25);
+        Sound.play({ blast: "chili_blast", implode: "vortex_implode", shock: "shockwave" }[e.type], "blast"); buzz(25);
         if (!save.reduceMotion) hitStop = Math.max(hitStop, 0.045);
         break;
-      case "freeze": Sound.soda(); break;
-      case "popcorn": Sound.tray(); break;
-      case "soda": Sound.soda(); break;
-      case "dash": case "spit": case "popper-fire": Sound.dash(); break;
+      case "freeze": Sound.play("freeze_burst", "soda"); break;
+      case "popcorn": Sound.play("popcorn_scatter", "tray"); break;
+      case "soda": Sound.play("soda_start", "soda"); break;
+      case "soda-end": Sound.play("soda_stop"); break;
+      case "shatter": Sound.play("ice_shatter"); break;
+      case "hurt": if (e.crumb === "jelly") Sound.play("jelly_ping"); break;
+      case "arrows": Sound.play("dash_warn"); break;
+      case "tray-spawn": Sound.play("spawn_warn"); break;
+      case "dash": case "spit": case "popper-fire": Sound.play("dash", "dash"); break;
       case "mult":
-        Sound.mult(); toast("Graze x" + e.mult + "!");
+        Sound.play(e.mult === 5 ? "graze_max" : "graze_up", "mult"); toast("Graze x" + e.mult + "!");
         $("mult").classList.add("up"); setTimeout(() => $("mult").classList.remove("up"), 200);
         break;
       case "shield":
-        Sound.shield(); buzz(40); toast("Lucky shield popped!");
+        Sound.play("shield", "shield"); buzz(40); toast("Lucky shield popped!");
         if (!save.reduceMotion) hitStop = 0.08;
         break;
       case "shield-up": toast("Lucky Button ready"); break;
       case "hit":
-        Sound.hit(); buzz(80);
+        Sound.play("hit", "hit"); buzz(80);
         if (!save.reduceMotion) hitStop = 0.1;
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
@@ -301,6 +326,7 @@ function react(events) {
       case "boss-part": Sound.blast(); buzz(30); break;
       case "boss-down": Sound.chime(); buzz(90); toast(`${e.name} beaten! +${e.pts}`, "level"); break;
       case "chain":
+        Sound.play("chain_bonus");
         toast(`Chain ${e.n}! +${e.bonus}`);
         break;
       case "ring":
@@ -667,7 +693,11 @@ function pause() {
   $("quit").onclick = () => menu(g.mode === "survivors" ? "survivors" : "classic");
 }
 $("pause").onclick = pause;
-document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play" && !BOT) pause(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  Sound.sync(null, false);
+  if (state === "play" && !BOT) pause();
+});
 
 function gameOver() {
   if (state !== "play") return;
@@ -698,6 +728,8 @@ function gameOver() {
     fresh = checkGoals(save, { score: g.score, time: g.time, level: g.level, kills: g.kills, bestChain: Math.max(g.bestChain, g.chain), bestMult: g.bestMult, track: g.track, control: runControl });
   }
   persist();
+  Sound.play(isBest ? "new_best" : "run_end");
+  if (fresh.length) Sound.play("goal_earned");
   show(`
     <p class="kicker">${daily ? "Daily Classic" : g.practice ? "Practice" : "Classic"} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
     <h2 id="sheet-title">${title}</h2>
@@ -756,7 +788,7 @@ function survivorsOver() {
 if (BOT) BOT_MODE === "survivors" ? startSurvivors() : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
-window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save };
+window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save, get audioReady() { return Sound.ready; } };
 
 // ════ Dev overlay (?dev=1) ════════════════════════════════════════
 let devEl = null, fpsAcc = 0, fpsN = 0, fpsShown = 0;

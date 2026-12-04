@@ -5,6 +5,8 @@
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
 import * as THREE from "./vendor/three.module.min.js";
+import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
+import { assetBytes, assetURL, crumbModels, trayModels } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE } = TS;
@@ -265,6 +267,145 @@ export class Renderer {
     this.buildBosses();
     this.setTable("classic");
     this.resize();
+    this.artReady = this.loadArt();
+  }
+
+  async loadArt() {
+    const model = new GLTFLoader();
+    const textures = new THREE.TextureLoader();
+    const results = [];
+    const add = (file, load, install) => {
+      results.push(load(file).then(install).then(() => file, () => null));
+    };
+    const glb = async (file) => {
+      const { scene } = await model.parseAsync(await assetBytes(file), "");
+      scene.traverse((node) => {
+        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+      });
+      scene.updateMatrixWorld(true);
+      return scene;
+    };
+    const tex = async (file) => {
+      const texture = await textures.loadAsync(assetURL(file));
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    };
+
+    this.crumbArt = {};
+    this.fxTextures = {};
+    this.fxQuad = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+
+    for (const id of crumbModels) add(`models/crumbs/crumb_${id}.glb`, glb, (scene) => {
+      const pieces = [];
+      scene.traverse((node) => { if (node.isMesh) pieces.push(node); });
+      if (pieces.length !== 1 || Array.isArray(pieces[0].material)) throw new Error("Expected one crumb primitive");
+      const [shape] = pieces;
+      const instanced = this.inst[id];
+      instanced.geometry.dispose();
+      instanced.material.dispose();
+      instanced.geometry = shape.geometry.clone().applyMatrix4(shape.matrixWorld);
+      shape.geometry.dispose();
+      instanced.material = shape.material;
+      instanced.boundingSphere = null;
+      this.crumbArt[id] = true;
+    });
+
+    for (const id of trayModels) add(`models/trays/tray_${id}.glb`, glb, (scene) => {
+      for (const slot of this.trayPool) {
+        const tray = scene.clone();
+        tray.visible = false;
+        tray.userData.snack = tray.getObjectByName("snack");
+        slot.art[id] = tray;
+        slot.group.add(tray);
+      }
+    });
+
+    add("models/heroes/hero_corgi-on-the-cob.glb", glb, (scene) => {
+      this.corgiArt = {
+        g: scene,
+        legs: ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name)),
+        tail: scene.getObjectByName("tail"),
+        puppet: true
+      };
+      if (!this.corgiArt.tail || this.corgiArt.legs.some((joint) => !joint)) {
+        this.corgiArt = null;
+        throw new Error("Missing Corgi puppet joints");
+      }
+      this.player.add(scene);
+      this.setHero(this.heroId, this.heroPaint);
+    });
+
+    // Keep the procedural table until both the model and its external board
+    // texture are ready. Picnic and Freezer keep their own procedural looks.
+    add("models/tables/table_bistro_counter.glb", glb, async (scene) => {
+      const board = await tex("art/table_bistro_counter_board.webp");
+      board.flipY = false;
+      scene.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = false;
+        for (const material of [].concat(node.material)) {
+          if (material.name === "board") {
+            // The board image already includes its soft wood shading.
+            material.vertexColors = false;
+            material.map = board;
+            material.needsUpdate = true;
+          }
+        }
+      });
+      this.bistroArt = scene;
+      this.scene.add(scene);
+      this.updateBistroArt();
+    });
+
+    for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
+      add(`art/fx/${id}.webp`, tex, (texture) => {
+        this.fxTextures[id] = texture;
+        if (id === "spawn_ring") {
+          this.rings.geometry.dispose();
+          this.rings.geometry = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
+          this.rings.material.map = texture;
+          this.rings.material.color.set(0xffffff);
+          this.rings.material.needsUpdate = true;
+        }
+        if (id === "dash_line") {
+          texture.repeat.y = 0.18;
+          texture.offset.y = 0.41;
+          for (const line of this.lines) {
+            line.material.map = texture;
+            line.material.color.set(0xffffff);
+            line.material.needsUpdate = true;
+          }
+        }
+        if (id === "ember") {
+          this.embers.geometry.dispose();
+          this.embers.material.dispose();
+          this.embers.geometry = new THREE.PlaneGeometry(0.48, 0.48).rotateX(-Math.PI / 2);
+          this.embers.material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+        }
+        if (id === "soda_droplet") {
+          this.droplets.material.map = texture;
+          this.droplets.material.needsUpdate = true;
+        }
+      });
+    }
+    return (await Promise.all(results)).filter(Boolean);
+  }
+
+  setEffectDecal(mesh, texture, fallbackGeometry, color) {
+    const map = texture || null;
+    if (mesh.material.map !== map) {
+      mesh.material.map = map;
+      mesh.material.needsUpdate = true;
+      mesh.geometry = map ? this.fxQuad : fallbackGeometry;
+    }
+    mesh.material.color.set(map ? 0xffffff : color);
+  }
+
+  updateBistroArt() {
+    if (!this.bistroArt) return;
+    const show = this.tableId === "classic" || this.tableId === "bistro";
+    this.bistroArt.visible = show;
+    this.proceduralTable.visible = !show;
   }
 
   // ── scene building ──────────────────────────────────────────────
@@ -280,13 +421,15 @@ export class Renderer {
     sun.shadow.bias = -0.0008;
     s.add(sun);
     this.sun = sun;
+    this.proceduralTable = new THREE.Group();
+    s.add(this.proceduralTable);
 
     this.wallMat = std(COLORS.wall);
     this.boardMat = std("#ffffff", { roughness: 0.8 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), [this.wallMat, this.wallMat, this.boardMat, this.wallMat, this.wallMat, this.wallMat]);
     board.position.y = -0.2;
     board.receiveShadow = true;
-    s.add(board);
+    this.proceduralTable.add(board);
 
     // Raised rim, so it reads as a tray on the counter.
     this.rimMat = std(COLORS.wall, { roughness: 0.6 }); this.capMat = std(COLORS.wallTop, { roughness: 0.5 });
@@ -298,10 +441,10 @@ export class Renderer {
     for (const [w, d, x, z] of pieces) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.rimMat);
       m.position.set(x, h / 2 - 0.2, z); m.castShadow = true; m.receiveShadow = true;
-      s.add(m);
+      this.proceduralTable.add(m);
       const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04), this.capMat);
       top.position.set(x, h - 0.2 + 0.04, z);
-      s.add(top);
+      this.proceduralTable.add(top);
     }
     this.counterMat = std("#e9cfa9", { roughness: 0.9 });
     const counter = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.5, H + 30), this.counterMat);
@@ -322,6 +465,7 @@ export class Renderer {
     this.wallMat.color.set(look.wall); this.rimMat.color.set(look.wall); this.capMat.color.set(look.top);
     this.counterMat.color.set(look.counter);
     this.scene.background.set(look.bg);
+    this.updateBistroArt();
   }
 
   buildPlayer() {
@@ -351,9 +495,12 @@ export class Renderer {
 
   // Which hero to draw, and an earned paint for its fur (null keeps canon colours).
   setHero(id, paint) {
-    const h = this.heroes[id] || this.heroes.corgi;
+    this.heroId = id;
+    this.heroPaint = paint;
+    const h = (id === "corgi" && !paint && this.corgiArt) || this.heroes[id] || this.heroes.corgi;
     for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
-    h.fur.color.set(paint || h.base);
+    if (this.corgiArt) this.corgiArt.g.visible = h === this.corgiArt;
+    if (h.fur) h.fur.color.set(paint || h.base);
     this.hero = h;
     this.playerBody = h.g;
     this.legs = h.legs; this.tail = h.tail;
@@ -474,15 +621,16 @@ export class Renderer {
       for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, snacks });
+      this.trayPool.push({ group, glow, snacks, fallbackPlate: p, art: {} });
     }
   }
 
   buildEffects() {
     // Blast rings (chili, freeze).
     this.blastPool = [];
+    this.blastRingGeometry = new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2);
     for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2),
+      const ring = new THREE.Mesh(this.blastRingGeometry,
         new THREE.MeshBasicMaterial({ color: "#ffb347", transparent: true, opacity: 0.9, depthWrite: false }));
       ring.position.y = 0.05; ring.visible = false;
       this.scene.add(ring);
@@ -490,8 +638,9 @@ export class Renderer {
     }
     // Pulse rings from events: Pop-Pulse, Pepper Puff, beats, shockwaves.
     this.pulses = [];
+    this.pulseRingGeometry = new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2);
     for (let i = 0; i < 6; i++) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2),
+      const ring = new THREE.Mesh(this.pulseRingGeometry,
         new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0, depthWrite: false }));
       ring.position.y = 0.06; ring.visible = false;
       this.scene.add(ring);
@@ -526,6 +675,11 @@ export class Renderer {
     const sodaMat = std("#bfe8ff", { emissive: "#58c0ff", emissiveIntensity: 0.9, transparent: true, opacity: 0.75, depthWrite: false });
     this.soda = [new THREE.Mesh(sodaGeo, sodaMat), new THREE.Mesh(sodaGeo, sodaMat)];
     for (const b of this.soda) { b.visible = false; this.scene.add(b); }
+    this.droplets = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.30, 0.30).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 12);
+    this.droplets.count = 0;
+    this.droplets.frustumCulled = false;
+    this.scene.add(this.droplets);
     // Syrup Vortex discs.
     const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
     this.vortexPool = [];
@@ -672,7 +826,7 @@ export class Renderer {
       else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
       else if (e.type === "puff") this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
       else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
-      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8);
+      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
         if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.22);
@@ -683,10 +837,9 @@ export class Renderer {
 
   shake(amp) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.3; }
 
-  pulse(x, y, R, color, life) {
+  pulse(x, y, R, color, life, texture = null) {
     const p = this.pulses.reduce((a, b) => (b.t / b.life > a.t / a.life ? b : a));
-    Object.assign(p, { x, y, R, t: 0, life });
-    p.ring.material.color.set(color);
+    Object.assign(p, { x, y, R, t: 0, life, color, texture });
   }
 
   burst(x, y, color, n) {
@@ -735,7 +888,7 @@ export class Renderer {
     if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
     else this.playerBody.rotation.z = 0;
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
-    if (this.tail) this.tail.rotation.x = Math.sin(t * 20) * 0.4;
+    if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
     this.shieldMesh.visible = g.shield;
@@ -753,13 +906,15 @@ export class Renderer {
       if (!m || counts[c.type] >= CAPS[c.type]) continue;
       const spawning = c.state === "spawn";
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
-      const lift = c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
+      const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
       o.position.set(lx(c), lift * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - Math.max(0, c.t) / BALANCE.spawnTime) : 0), lz(c));
       let scale = grow * (c.champ ? 1.2 : 1);
       if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + Math.sin(t * 30) * 0.05;
       if (c.type === "jelly") scale *= 1 + Math.sin(t * 6 + c.id) * 0.04;
       o.scale.setScalar(scale);
-      if (c.type === "roll" || c.type === "mini" || c.type === "shot") {
+      if (this.crumbArt[c.type] && (c.type === "roll" || c.type === "mini")) {
+        o.rotation.set(0, t * 2 + c.id, 0);
+      } else if (c.type === "roll" || c.type === "mini" || c.type === "shot") {
         o.rotation.set(t * 3 + c.id, c.id * 1.7, t * 2.2 + c.id * 0.3);
       } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly" || c.type === "blob") {
         o.rotation.set(0, t * (c.type === "flap" ? 2 : 0.6) + c.id, 0);
@@ -771,7 +926,7 @@ export class Renderer {
       o.updateMatrix();
       const slot = counts[c.type]++;
       m.setMatrixAt(slot, o.matrix);
-      base.set(COLORS[c.type]);
+      base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
       if (c.champ) base.lerp(gold, 0.65);
       if (c.frozen > 0) base.lerp(frost, 0.75);
       else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
@@ -857,9 +1012,16 @@ export class Renderer {
       slot.group.position.set(sx(tr.x), 0, sz(tr.y));
       const pop = Math.min(1, tr.t / 0.25);
       slot.group.scale.setScalar(0.4 + 0.6 * pop);
+      const art = slot.art[tr.kind];
+      slot.fallbackPlate.visible = !art;
+      for (const model of Object.values(slot.art)) model.visible = model === art;
+      if (art) {
+        const snack = art.userData.snack;
+        if (snack) snack.rotation.y = t * 2;
+      }
       for (const k of Object.keys(slot.snacks)) {
         const s = slot.snacks[k];
-        s.visible = k === tr.kind;
+        s.visible = !art && k === tr.kind;
         if (s.visible) { s.rotation.y = t * 2; s.position.y = 0.34 + Math.sin(t * 3 + tr.id) * 0.06; }
       }
       slot.glow.material.color.set(COLORS[tr.kind]);
@@ -871,7 +1033,8 @@ export class Renderer {
       const b = g.blasts[i];
       ring.visible = !!b;
       if (!b) return;
-      ring.material.color.set(b.by === "freeze" ? "#9adcff" : "#ffb347");
+      const frostTexture = b.by === "freeze" ? this.fxTextures.freeze_frost : null;
+      this.setEffectDecal(ring, frostTexture, this.blastRingGeometry, b.by === "freeze" ? "#9adcff" : "#ffb347");
       ring.position.set(sx(b.x), 0.05, sz(b.y));
       ring.scale.setScalar(Math.max(0.05, b.r));
       ring.material.opacity = 0.95 * (1 - b.t / b.life);
@@ -881,6 +1044,7 @@ export class Renderer {
       const e = pl.t / pl.life;
       pl.ring.visible = e < 1;
       if (e >= 1) continue;
+      this.setEffectDecal(pl.ring, pl.texture, this.pulseRingGeometry, pl.color);
       pl.ring.position.set(sx(pl.x), 0.06, sz(pl.y));
       pl.ring.scale.setScalar(Math.max(0.05, pl.R * (1 - (1 - e) * (1 - e))));
       pl.ring.material.opacity = 0.85 * (1 - e);
@@ -888,7 +1052,7 @@ export class Renderer {
     let ne = 0;
     for (const e of g.embers) {
       if (ne >= MAX_EMBERS) break;
-      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(t * 8, t * 6, 0);
+      o.position.set(lx(e), 0.25, lz(e)); o.rotation.set(this.fxTextures.ember ? 0 : t * 8, t * 6, 0);
       o.scale.setScalar(1 - 0.5 * (e.t / e.life)); o.updateMatrix();
       this.embers.setMatrixAt(ne++, o.matrix);
     }
@@ -930,6 +1094,7 @@ export class Renderer {
       d.material.color.set(q.kind === "fire" ? "#ff7a2a" : "#e0607a");
       d.material.opacity = (q.kind === "fire" ? 0.35 + Math.sin(t * 12) * 0.08 : 0.4) * Math.min(1, (q.life - q.t) / 0.6);
     });
+    let droplets = 0;
     if (g.soda) {
       const s = g.soda;
       const fade = Math.min(1, (s.life - s.t) / 0.4, s.t / 0.15);
@@ -943,9 +1108,21 @@ export class Renderer {
         b.position.set(lx(p), 0.3, lz(p));
         b.rotation.y = Math.atan2(dy, dx);
         b.scale.set(Math.max(0.05, len), 1, (s.w * 2) * (0.8 + Math.sin(t * 40) * 0.2));
+        if (b.visible && this.fxTextures.soda_droplet) {
+          for (let j = 0; j < 6; j++) {
+            const distance = len * ((t * 2 + j / 6) % 1);
+            o.position.set(lx(p) + dx * distance, 0.39, lz(p) - dy * distance);
+            o.rotation.set(0, Math.atan2(dy, dx), 0);
+            o.scale.setScalar(0.45 + 0.55 * fade);
+            o.updateMatrix();
+            this.droplets.setMatrixAt(droplets++, o.matrix);
+          }
+        }
       });
       this.soda[0].material.opacity = 0.75 * fade;
     } else for (const b of this.soda) b.visible = false;
+    this.droplets.count = droplets;
+    if (droplets) this.droplets.instanceMatrix.needsUpdate = true;
     this.vortexPool.forEach((d, i) => {
       const v = g.vortices[i];
       d.visible = !!v;
