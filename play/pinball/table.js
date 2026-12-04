@@ -361,13 +361,14 @@ export const DOCKSIDE_TABLE = {
     ...RAMPS.map((ramp) => ramp.id === 'orbit-left' ? {
       ...ramp,
       approach: 'up',
-      entry: { x: 197, y: 470, r: 28 },
-      path: [{ x: 197, y: 470 }, ...ramp.path.slice(1)],
+      entry: { x: 205, y: 511, r: 34 },
+      path: [{ x: 205, y: 511 }, ...ramp.path.slice(1)],
     } : ramp.id === 'ramp-right' ? {
       ...ramp,
       approach: 'up',
+      entry: { x: 287, y: 521, r: 28 },
       path: [
-        { x: 296, y: 470 }, { x: 380, y: 427 }, { x: 405, y: 300 },
+        { x: 287, y: 521 }, { x: 380, y: 427 }, { x: 405, y: 300 },
         { x: 338, y: 218 }, { x: 286, y: 276 }, { x: 330, y: 430 },
         { x: 402, y: 610 }, { x: 412, y: 782 },
       ],
@@ -388,7 +389,7 @@ export const DOCKSIDE_TABLE = {
     },
   ],
   saucers: SAUCERS.map((saucer) => saucer.id === 'lock'
-    ? { ...saucer, x: 316, y: 548, r: 19, kick: { vx: 230, vy: 600 } }
+    ? { ...saucer, x: 334, y: 559, r: 23, kick: { vx: 230, vy: 600 } }
     : saucer),
   rollovers: [
     ...ROLLOVERS,

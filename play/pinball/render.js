@@ -24,7 +24,7 @@
 import {
   W, H, BALL_R, WALLS, BUMPERS, SPINNER, ROLLOVERS, RAMPS, KICKBACK, SAUCERS,
   DROP_TARGETS,
-} from './table.js?v=30b35f1de2';
+} from './table.js?v=072b6a2b41';
 
 const INK = {
   cloth: '#1d2230',
