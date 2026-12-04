@@ -1,0 +1,13 @@
+# Tilt Survivors art and audio
+
+## T1 proof
+
+The Corgi-on-the-Cob model derives from the SnackPack Studios [Snack Drop cameo](../../snack-drop/assets/models/cameos/cameo_corgi-on-the-cob.glb), reused within SnackPack Universe. Its Tilt Survivors variant has an overhead pose and a popcorn tail.
+
+The Bistro Counter, board grain, crumbs and trays were made for Tilt Survivors. The eight effects and original play loop were synthesized for this game. No external recordings, music, textures or models are included.
+
+Editable originals and the proof sheets live under `shared-assets/art-source/tilt-survivors/` in the SnackPack Universe monorepo.
+
+## T2 Classic
+
+The Splitting Biscuit, Mini Crumb, Jelly Roller, Flapjack Flyer and three Classic trays were modelled for Tilt Survivors. The six transparent decals, twenty effects and original marimba menu loop were also made for this game. The menu loop uses synthesized instruments and contains no external samples.
