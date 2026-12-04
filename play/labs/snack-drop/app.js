@@ -357,9 +357,12 @@ function home(keepStarterOpen = false) {
   const rush = savedRush();
   renderRush();
   const daily = today ? (NATIVE ? `First score ${today.first} · best ${today.best}` : today.first === today.best ? "Today " + today.best : "First try " + today.first + " · best " + today.best) : "";
+  const featured = dailyRun?.snap.container || dailyContainer();
+  const trial = featured === "icecooler" || featured === "market"
+    ? '<small class="daily-trial">Try this crate in Daily Drop</small>' : "";
   const dailyButton = dailyRun
-    ? `<button class="btn${resume ? "" : " primary"}" data-act="continue-daily">Continue Daily Drop<small>${BOXES[dailyRun.snap.container].name} · ${dailyRun.snap.score} points</small></button>`
-    : `<button class="btn" data-go="daily">Daily Drop<small>${daily || "Today in the " + BOXES[dailyContainer()].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small></button>`;
+    ? `<button class="btn${resume ? "" : " primary"}" data-act="continue-daily">Continue Daily Drop<small>${BOXES[featured].name} · ${dailyRun.snap.score} points</small>${trial}</button>`
+    : `<button class="btn" data-go="daily">Daily Drop<small>${daily ? BOXES[featured].name + " · " + daily : "Today in the " + BOXES[featured].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small>${trial}</button>`;
   const starter = playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : "";
   openSheet(`
     <h1 id="sheet-title">Snack Drop</h1>
@@ -512,11 +515,17 @@ function resultStats(isBest) {
   const biggest = mode === "christmas" ? christmasSave()?.biggest ?? 0 : save.biggest;
   const next = biggest + 1;
   const milestone = next < SD.TIERS.length ? snackAppearance(next).name : "Top snack reached";
+  const crate = game.container;
+  const classicBest = mode === "classic" ? Math.max(bestOf("classic", crate), oldBest("classic", crate)) : PRO_GATE;
+  const proTarget = classicBest < PRO_GATE
+    ? `${classicBest.toLocaleString("en-US")} / ${PRO_GATE.toLocaleString("en-US")} for Pro in ${BOXES[crate].name}`
+    : "";
+  const fullGameRequired = proTarget && NATIVE && !window.SnackDropNative.fullGame;
   return `<dl class="result-stats${isBest ? " result-stats--best" : ""}">
     <div><dt>Final score</dt><dd>${game.score.toLocaleString("en-US")}</dd></div>
     <div><dt>Best chain</dt><dd>${game.maxChain ? "×" + game.maxChain : "None"}</dd></div>
     <div><dt>Largest snack</dt><dd>${snackAppearance(game.best).name}</dd></div>
-    <div><dt>Next milestone</dt><dd>${milestone}</dd></div>
+    <div><dt>Next milestone</dt><dd>${proTarget || milestone}${fullGameRequired ? '<small class="pro-requirement">Full Game required</small>' : ""}</dd></div>
   </dl>`;
 }
 

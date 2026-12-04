@@ -191,4 +191,6 @@ body.arming #view { cursor: crosshair; }
 }
 .result-stats dt { font-size: 0.75rem; }
 .result-stats dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.result-stats .pro-requirement { display: block; font-weight: 500; }
+.btn .daily-trial { font-weight: 700; }
 .result-stats--best > div:first-child { background: #f8e0a4; color: #523308; }
