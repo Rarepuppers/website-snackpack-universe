@@ -234,6 +234,7 @@
     var g = {
       mode: rules.id, rules: rules, seed: opts.seed, world: world, container: box.id,
       proSetup: setup,
+      guideOff: rules.id === "arcade" && (restore ? restore.guideOff : opts.guideOff) === true,
       line: box.line - (rules.lineDrop || 0), overLimit: rules.overLimit || BALANCE.overLimit,
       fever: 0, fevers: 0, dropMerges: 0, maxChain: 0,
       tray: [], toolsUsed: 0, nextToolAt: TOOL_EARN.first, quakeGiven: false,
@@ -609,6 +610,7 @@
         snap.proVersion = PRO_VERSION;
         snap.proSetup = { ...g.proSetup };
       }
+      if (g.guideOff) snap.guideOff = true;
       return snap;
     }
     if (restore) {
