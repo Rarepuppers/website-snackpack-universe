@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { createSurvival } from "./rush-survival.mjs";
+
+const SD = createRequire(import.meta.url)("../engine.js");
+let run = createSurvival(SD, { seed: 31 });
+for (let i = 0; i < 299; i++) run.step();
+assert.equal(run.state.left, 1);
+run.setPaused(true);
+run.step();
+assert.equal(run.state.left, 1);
+run = createSurvival(SD, { seed: 31, stash: run.snapshot() });
+run.step({ manual: true, aim: 1.2 });
+assert.deepEqual([run.state.manual, run.state.auto, run.state.left], [1, 0, 300]);
+assert.equal(run.game.drops, 1);
+run.game.wait = 9000;
+for (let i = 0; i < 300; i++) run.step();
+assert.equal(run.state.left, 0);
+assert.equal(run.state.auto, 0);
+run.game.wait = 0;
+run.step();
+assert.equal(run.state.auto, 1);
+
+for (const start of [4, 5, 7]) {
+  const ramp = createSurvival(SD, { seed: 31, start });
+  ramp.game.wait = 9000;
+  ramp.state.elapsed = 1799;
+  ramp.step();
+  assert.equal(ramp.state.interval, start * 60);
+  ramp.game.wait = 0;
+  ramp.step({ manual: true });
+  assert.equal(ramp.state.interval, start * 60 - 30);
+  ramp.state.elapsed = 60 * 300;
+  ramp.game.wait = 0;
+  ramp.step({ manual: true });
+  assert.equal(ramp.state.interval, 120);
+}
+
+let basket = createSurvival(SD, { seed: 32, variant: "basket" });
+assert(basket.armBasket(1));
+const preview = basket.pendingBasket;
+basket.cancelBasket();
+assert(basket.armBasket(1));
+assert.deepEqual(basket.pendingBasket, preview);
+basket = createSurvival(SD, { seed: 32, variant: "basket", stash: basket.snapshot() });
+assert.deepEqual(basket.pendingBasket, preview);
+const queue = [basket.game.current, basket.game.next];
+assert(basket.confirmBasket());
+basket.step();
+assert.equal(basket.state.charge, 0);
+basket = createSurvival(SD, { seed: 32, variant: "basket", stash: basket.snapshot() });
+for (let i = 0; i < 80 && basket.state.action; i++) basket.step();
+assert.equal(basket.state.action, null);
+assert.equal(basket.state.charge, 0);
+assert.equal(basket.game.snapshot().nextId, 4);
+assert.deepEqual([basket.game.current, basket.game.next], queue);
+assert.equal(basket.state.left, 300);
+assert(basket.state.elapsed > 0);
+
+const blocked = createSurvival(SD, { seed: 32, variant: "basket" });
+blocked.game.survivalPrototype.spawn = () => false;
+assert(blocked.armBasket(2));
+assert(blocked.confirmBasket());
+for (let i = 0; i < 17; i++) blocked.step();
+assert.equal(blocked.state.action, null);
+assert.equal(blocked.state.charge, 1);
+
+let cyclone = createSurvival(SD, { seed: 33, variant: "cyclone" });
+assert.equal(cyclone.cyclone(), false);
+assert(cyclone.game.drop(0));
+const piece = cyclone.game.snacks[0];
+piece.body.setPosition({ x: 0, y: 8.8 });
+piece.body.setLinearVelocity({ x: 0, y: 0 });
+piece.landed = true;
+piece.over = 0.8;
+assert(cyclone.cyclone());
+const mid = cyclone.snapshot();
+cyclone = createSurvival(SD, { seed: 33, variant: "cyclone", stash: mid });
+assert.equal(cyclone.state.charge, 0);
+assert.equal(cyclone.cyclone(), false);
+assert.deepEqual(cyclone.snapshot().game.snacks, mid.game.snacks);
+for (let i = 0; i < 120 && cyclone.state.action; i++) cyclone.step();
+assert.equal(cyclone.state.action, null);
+assert.equal(cyclone.game.guard, 0);
+assert(cyclone.game.snacks.every(s => Math.abs(s.body.getPosition().x) <= SD.CRATE.half));
+assert.deepEqual([cyclone.game.current, cyclone.game.next], [mid.game.current, mid.game.next]);
+console.log("Rush expiry priority, blocked drops, pause and resume, ramp floor, basket spends and Cyclone resume passed");
