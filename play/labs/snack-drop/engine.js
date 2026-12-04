@@ -14,6 +14,10 @@
   // Bump whenever a change alters how a game plays out (physics, rules, scoring).
   // Saves, bests and share cards carry it, so old results are never mixed with new ones.
   var RULES_VERSION = 2;  // 2: Fever and the x4 cap on multipliers (28 Nov 2026)
+  var PRO_VERSION = 1;
+  var PRO_DEFAULT = Object.freeze({ recovery: 3, previews: 3 });
+  var PRO_RECOVERY_BONUS = Object.freeze({ 5: 0, 3: 8, 1: 16 });
+  var PRO_PREVIEW_BONUS = Object.freeze({ 3: 0, 2: 5, 1: 10, 0: 15 });
   var RUSH_VERSION = 1;
   var RUSH = { stock: 2, earnEvery: 8, interval: 12, maxBlocked: 15,
     maxBodies: 40, lanes: [-2.3, -1.15, 0, 1.15, 2.3] };
@@ -70,6 +74,21 @@
     rush:    { id: "rush",    name: "Rush" }
   };
   MODES.christmas = Object.assign({}, MODES.arcade, { id: "christmas", name: "Christmas Stack" });
+  function validProSetup(setup) {
+    return setup != null && typeof setup.recovery === "number" && typeof setup.previews === "number" &&
+      Object.prototype.hasOwnProperty.call(PRO_RECOVERY_BONUS, setup.recovery) &&
+      Object.prototype.hasOwnProperty.call(PRO_PREVIEW_BONUS, setup.previews);
+  }
+  function proSetup(setup) {
+    return validProSetup(setup) ? { recovery: setup.recovery, previews: setup.previews } : { ...PRO_DEFAULT };
+  }
+  function proBonus(setup) {
+    return PRO_RECOVERY_BONUS[setup.recovery] + PRO_PREVIEW_BONUS[setup.previews];
+  }
+  function proResult(base, setup) {
+    var bonus = setup ? Math.floor(base * proBonus(setup) / 100) : 0;
+    return { base: base, bonus: bonus, total: base + bonus };
+  }
   // Fever (PLAN 5): one drop that sets off 3 or more merges.
   var FEVER = { merges: 3, time: 8, extend: 3, max: 15, mult: 1.5 };
   var MAX_MULT = 4;  // Chain x Fever never goes over this
@@ -169,6 +188,11 @@
     opts = opts || {};
     var rules = MODES[opts.mode] || MODES.classic;
     var isRush = rules.id === "rush", restore = opts.restore;
+    var setup = null;
+    if (rules.id === "pro" && (!restore || restore.proVersion === PRO_VERSION)) {
+      setup = Object.freeze(proSetup(restore ? restore.proSetup : opts.proSetup));
+      rules = Object.assign({}, rules, { overLimit: setup.recovery, hideNext: setup.previews === 0 });
+    }
     if (restore && isRush !== (restore.mode === "rush")) restore = null;
     if (restore && isRush && (restore.rules !== RUSH_VERSION || !restore.rush)) restore = null;
     var box = isRush ? CONTAINERS.pantry : CONTAINERS[opts.container] || CONTAINERS.pantry;
@@ -209,6 +233,7 @@
 
     var g = {
       mode: rules.id, rules: rules, seed: opts.seed, world: world, container: box.id,
+      proSetup: setup,
       line: box.line - (rules.lineDrop || 0), overLimit: rules.overLimit || BALANCE.overLimit,
       fever: 0, fevers: 0, dropMerges: 0, maxChain: 0,
       tray: [], toolsUsed: 0, nextToolAt: TOOL_EARN.first, quakeGiven: false,
@@ -556,7 +581,7 @@
         if (s.over > worst) worst = s.over;
       }
       g.danger = Math.min(1, worst / g.overLimit);
-      if (worst >= g.overLimit) {
+      if (worst >= g.overLimit || (setup && g.overLimit - worst < 1e-8)) {
         g.status = "over";
         g.events.push({ type: "over", score: g.score });
       }
@@ -580,6 +605,10 @@
         active: g.rush.active ? Object.assign({}, g.rush.active) : null,
         rand: rushRand.get(), dropMerges: g.dropMerges
       });
+      if (g.proSetup) {
+        snap.proVersion = PRO_VERSION;
+        snap.proSetup = { ...g.proSetup };
+      }
       return snap;
     }
     if (restore) {
@@ -719,7 +748,8 @@
   }
 
   return {
-    STEP: STEP, RULES_VERSION: RULES_VERSION, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, wallHalfAt: wallHalfAt, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, CHRISTMAS_CONTAINERS: CHRISTMAS_CONTAINERS, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
+    STEP: STEP, RULES_VERSION: RULES_VERSION, PRO_VERSION: PRO_VERSION, proSetup: proSetup, validProSetup: validProSetup,
+    proBonus: proBonus, proResult: proResult, RUSH_VERSION: RUSH_VERSION, RUSH: RUSH, CRATE: CRATE, wallHalfAt: wallHalfAt, CONTAINERS: CONTAINERS, CONTAINER_ORDER: CONTAINER_ORDER, CHRISTMAS_CONTAINERS: CHRISTMAS_CONTAINERS, MODES: MODES, FEVER: FEVER, MAX_MULT: MAX_MULT, BALANCE: BALANCE, TIERS: TIERS, TOP: TOP, SCORE: SCORE, HAMPER_BONUS: HAMPER_BONUS,
     DROP_TIERS: DROP_TIERS, createGame: createGame, botAim: botAim, botTool: botTool, TOOLS: TOOLS, TOOL_ORDER: TOOL_ORDER, TOOL_EARN: TOOL_EARN, SHAKE: SHAKE, hash: hash, rng: rng
   };
 });

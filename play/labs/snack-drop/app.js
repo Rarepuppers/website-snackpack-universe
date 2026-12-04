@@ -63,15 +63,18 @@ function rushSave() {
   if (!save.rush || typeof save.rush !== "object" || Array.isArray(save.rush)) save.rush = {};
   return save.rush;
 }
+function proBestKey(c) { return c + ":pro:" + SD.PRO_VERSION; }
+function legacyProBest(c) { return save.bests[c + ":pro"]?.score ?? 0; }
 function bestOf(m, c = containerFor(m)) {
   if (m === "rush") return save.rush?.best?.rules === SD.RUSH_VERSION ? save.rush.best.score : 0;
   if (m === "christmas") return christmasSave()?.results?.[c]?.best ?? 0;
   if (m === "daily") { const d = save.daily[dayKey()]; return d && d.rules === SD.RULES_VERSION ? d.best : 0; }
-  const b = save.bests[c + ":" + m]; return b && b.rules === SD.RULES_VERSION ? b.score : 0;
+  const b = save.bests[m === "pro" ? proBestKey(c) : c + ":" + m];
+  return b && b.rules === SD.RULES_VERSION ? b.score : 0;
 }
 // A best from older rules is kept and shown as such, never mixed with new ones.
 function oldBest(m, c) { const b = save.bests[c + ":" + m]; return b && b.rules !== SD.RULES_VERSION ? b.score : 0; }
-function bestLabel(m, c) { const b = bestOf(m, c), o = oldBest(m, c); return b ? "best " + b : o ? "best " + o + " (old rules)" : "no best yet"; }
+function bestLabel(m, c) { const b = bestOf(m, c), o = m === "pro" ? legacyProBest(c) : oldBest(m, c); return b ? "best " + b : o ? "best " + o + (m === "pro" ? " (Legacy Pro)" : " (old rules)") : "no best yet"; }
 // Pro opens in a container once you score this much in Classic there (PLAN 4b).
 const PRO_GATE = 2500;
 function proOpen(c) { return DEV || Math.max(bestOf("classic", c), oldBest("classic", c)) >= PRO_GATE; }
@@ -200,9 +203,9 @@ function updateLadder(newTier) {
 }
 
 function updatePreview() {
-  if (!NATIVE) return;
+  if (!NATIVE && mode !== "pro" && $("next-preview").hidden) return;
   const count = !realGame || game.status !== "playing" || game.rules.hideNext ? 0
-    : mode === "daily" ? 1 : 3;
+    : mode === "pro" ? game.proSetup?.previews ?? 0 : NATIVE ? mode === "daily" ? 1 : 3 : 0;
   $("next-preview").hidden = !count;
   const row = $("next-snacks");
   row.innerHTML = game.peekUpcoming(count).map((id) => {
@@ -218,7 +221,7 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 1200);
 }
 
-function start(m, resume, christmasBox) {
+function start(m, resume, christmasBox, proOptions) {
   if (m === "rush" && !RUSH_ENABLED) return;
   if (m === "christmas" && !resume && (!christmasAvailable() || !CHRISTMAS_BOXES.includes(christmasBox))) {
     return christmasSheet();
@@ -235,8 +238,8 @@ function start(m, resume, christmasBox) {
     steps = resume.steps; dropLog = resume.log.slice();
   } else {
     const seed = m === "daily" ? SD.hash("snackdrop-" + runDay) : (Math.random() * 2 ** 31) | 0;
-    const container = m === "christmas" ? christmasBox : m === "daily" ? dailyContainer(runDay) : containerFor(m);
-    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool });
+    const container = m === "christmas" ? christmasBox : m === "daily" ? dailyContainer(runDay) : proOptions?.container ?? containerFor(m);
+    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool, proSetup: proOptions?.setup });
     steps = 0; dropLog = [];
     if (!BOT && m !== "rush") {
       const c = save.counters, d = dayKey();
@@ -244,8 +247,9 @@ function start(m, resume, christmasBox) {
       if (!c.days.includes(d)) { c.days.push(d); if (c.days.length > 90) c.days.shift(); }
     }
   }
-  if (!NATIVE && m !== "rush" && m !== "christmas") { save.resume = null; writeSave(); }
+  if (!NATIVE && !resume && m !== "rush" && m !== "christmas") { save.resume = null; writeSave(); }
   view.reset(game);
+  view.hudPreview = NATIVE || m === "pro";
   view.setContainer(game.container);
   aimX = (NATIVE || m === "rush") && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
   dirty = false;
@@ -259,13 +263,14 @@ function start(m, resume, christmasBox) {
   $("score").textContent = String(game.score);
   $("bestline").textContent = NATIVE && m === "daily"
     ? dailyPractice ? "Practice best " + dailyResult(runDay).best : "First finish counts"
-    : (m === "rush" ? "Rush best " : m === "daily" ? "Today's best " : "Best ") + bestOf(m, game.container);
+    : (m === "rush" ? "Rush best " : m === "daily" ? "Today's best " : "Best ") +
+      (m === "pro" && !game.proSetup ? legacyProBest(game.container) : bestOf(m, game.container));
   if (appearanceChanged) buildLadder();
   updateLadder();
   updatePreview();
   closeSheet();
   updateTip();
-  if (m === "rush" || ((NATIVE || m === "christmas") && !resume)) saveGame();
+  if (m === "rush" || ((NATIVE || m === "christmas" || m === "pro") && !resume)) saveGame();
   renderRush();
   sound.wake();
 }
@@ -282,7 +287,7 @@ function saveGame() {
   } else {
     // A shake has moving fixtures the snapshot cannot restore. Keep the last
     // stable checkpoint until the guard ends, then save the settled result.
-    if ((!NATIVE && mode !== "christmas" && !game.drops) || game.shake || game.guard > 0) return;
+    if ((!NATIVE && mode !== "christmas" && mode !== "pro" && !game.drops) || game.shake || game.guard > 0) return;
     const record = { mode, day: NATIVE && mode === "daily" || mode === "christmas" ? runDay : dayKey(),
       steps, log: dropLog.slice(), snap: game.snapshot() };
     if (mode === "christmas") record.eventId = CHRISTMAS_EVENT.id;
@@ -294,6 +299,8 @@ function saveGame() {
 function checkpoint(m) {
   const r = resumeOwner(m)?.[resumeSlot(m)];
   if (!r || !r.snap || r.snap.rules !== SD.RULES_VERSION) return null;
+  if (r.mode === "pro" && r.snap.proVersion !== undefined &&
+      (r.snap.proVersion !== SD.PRO_VERSION || !SD.validProSetup(r.snap.proSetup))) return null;
   if (m === "christmas" && (r.eventId !== CHRISTMAS_EVENT.id || r.mode !== m || r.snap.mode !== m ||
       !CHRISTMAS_BOXES.includes(r.snap.container) || !Array.isArray(r.log))) return null;
   if (r.mode === "daily" && r.day !== dayKey()) return null;  // yesterday's Daily Drop is over
@@ -309,7 +316,10 @@ function savedRush() {
     r.snap.rush && Array.isArray(r.log) ? r : null;
 }
 // Dev only (?dev=1): the seed and every drop, which replays this exact game in dev/sim.js.
-function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container, steps, log: dropLog }); }
+function gameCode() {
+  return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container,
+    ...(game.proSetup ? { proVersion: SD.PRO_VERSION, proSetup: game.proSetup } : {}), steps, log: dropLog });
+}
 
 // ════ Sheets ══════════════════════════════════════════════════════
 function openSheet(html, shop = false) {
@@ -418,7 +428,7 @@ function home(keepStarterOpen = false) {
       <div class="shop-heading">Mode</div>
       <div class="modes" role="radiogroup" aria-label="Mode">${["classic", "arcade", "pro"].map((m) => {
         const locked = m === "pro" && !proOpen(save.container);
-        return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}>${artIcon("mode_" + m)}<b>${SD.MODES[m].name}</b><small>${m === "classic" ? "Merge and chain" : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Lower line, 1 second, no preview"}</small></button>`;
+        return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}>${artIcon("mode_" + m)}<b>${SD.MODES[m].name}</b><small>${m === "classic" ? "Merge and chain" : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Choose recovery and previews"}</small></button>`;
       }).join("")}</div>
       ${NATIVE && starter ? `<details class="starter"${keepStarterOpen ? " open" : ""}><summary>${toolGlyph(save.startTool)}<span>Starting tool: ${SD.TOOLS[save.startTool].name}</span><span class="shop-change" aria-hidden="true">Change ›</span></summary>${starter}</details>` : starter}
       <div class="shop-heading">Pick a crate</div>
@@ -462,14 +472,16 @@ function pauseSheet() {
 }
 
 let restartRequest = null;
-function requestStart(m, fromPause, christmasBox) {
+function requestStart(m, fromPause, christmasBox, proOptions) {
+  if (m === "pro" && !proOptions && !fromPause) return proSetupSheet();
+  if (m === "pro" && fromPause && game.proSetup) proOptions = { container: game.container, setup: game.proSetup };
   if (m === "christmas") {
     if (!christmasAvailable()) return fromPause ? pauseSheet() : leaveRun();
     christmasBox ??= game.container;
   }
   const previous = (NATIVE || m === "christmas") && m !== "rush" && checkpoint(m);
-  if (!previous) return start(m, null, christmasBox);
-  restartRequest = { mode: m, fromPause, christmasBox };
+  if (!previous) return start(m, null, christmasBox, proOptions);
+  restartRequest = { mode: m, fromPause, christmasBox, proOptions };
   openSheet(`
     <h2 id="sheet-title">Replace saved run?</h2>
     <p>${SD.MODES[previous.mode].name} · ${BOXES[previous.snap.container || "pantry"].name} · ${previous.snap.score} points</p>
@@ -479,12 +491,42 @@ function requestStart(m, fromPause, christmasBox) {
     </div>`);
 }
 
+const PRO_PRESETS = {
+  'More time': { recovery: 5, previews: 3 },
+  Standard: { recovery: 3, previews: 3 },
+  Expert: { recovery: 1, previews: 0 },
+};
+
+function proSetupSheet() {
+  const crate = containerFor("pro");
+  if (!proOpen(crate) || (NATIVE && !window.SnackDropNative.fullGame)) return home();
+  const setup = SD.proSetup(save.proSetup);
+  const options = (key, values) => values.map(value => `<button class="chip${setup[key] === value ? " on" : ""}"
+    role="radio" aria-checked="${setup[key] === value}" data-pro-setting="${key}" data-pro-value="${value}">
+    ${key === "recovery" ? value + (value === 1 ? " second" : " seconds") : value}</button>`).join("");
+  openSheet(`
+    <h2 id="sheet-title">Pro difficulty</h2>
+    <p>${BOXES[crate].name}</p>
+    <div class="pro-setup">
+      <div class="pro-options" aria-label="Quick picks">${Object.keys(PRO_PRESETS).map(name =>
+        `<button class="chip" data-pro-preset="${name}">${name}</button>`).join("")}</div>
+      <fieldset><legend>Recovery time</legend><div class="pro-options" role="radiogroup" aria-label="Recovery time">${options("recovery", [5, 3, 1])}</div></fieldset>
+      <fieldset><legend>Next snacks shown</legend><div class="pro-options" role="radiogroup" aria-label="Next snacks shown">${options("previews", [3, 2, 1, 0])}</div></fieldset>
+      <p role="status">Score bonus +${SD.proBonus(setup)}%</p>
+    </div>
+    <div class="stack">
+      <button class="btn primary" data-act="start-configured-pro">Play Pro</button>
+      <button class="btn" data-act="home">Back</button>
+    </div>`);
+}
+
 function cancelRestart() {
   if (!restartRequest) return false;
-  const { fromPause, mode } = restartRequest;
+  const { fromPause, mode, proOptions } = restartRequest;
   restartRequest = null;
   if (fromPause) pauseSheet();
   else if (mode === "christmas") christmasSheet();
+  else if (mode === "pro" && proOptions && !realGame) proSetupSheet();
   else home();
   return true;
 }
@@ -513,10 +555,10 @@ function makeCard(isBest) {
   x.textAlign = "center"; x.fillStyle = "#3a2414";
   x.font = "700 64px Fraunces, Georgia, serif"; x.fillText("Snack Drop", W / 2, 110);
   x.font = "700 34px 'DM Sans', system-ui, sans-serif"; x.fillStyle = "#7a5a40";
-  const dailyLabel = dailyPractice ? "Daily practice" : SD.MODES[mode].name;
+  const dailyLabel = dailyPractice ? "Daily practice" : mode === "pro" && !game.proSetup ? "Legacy Pro" : SD.MODES[mode].name;
   x.fillText(dailyLabel + " · " + BOXES[game.container].name + " · " + (NATIVE && mode === "daily" || mode === "christmas" ? runDay : dayKey()), W / 2, 170, W - 100);
   if (isBest) { x.fillStyle = "#f7b73d"; roundRect(x, W / 2 - 150, 196, 300, 48, 24); x.fill(); x.fillStyle = "#33210a"; x.font = "800 28px 'DM Sans', system-ui, sans-serif"; x.fillText("New best!", W / 2, 230); }
-  x.fillStyle = "#3a2414"; x.font = "700 150px Fraunces, Georgia, serif"; x.fillText(String(game.score), W / 2, 1120);
+  x.fillStyle = "#3a2414"; x.font = "700 150px Fraunces, Georgia, serif"; x.fillText(String(runResult?.score ?? game.score), W / 2, 1120);
   const stats = [["Best snack", snackAppearance(game.best).name], ["Longest chain", game.maxChain >= 2 ? "×" + game.maxChain : "—"], ["Fevers", String(game.fevers)], ["Drops", String(game.drops)]];
   stats.forEach(([label, value], i) => {
     const cx = [190, 450, 690, 900][i];
@@ -530,19 +572,22 @@ function makeCard(isBest) {
 function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
 
 function shareText() {
-  return `Snack Drop ${mode === "daily" ? (dailyPractice ? "Daily practice " : "Daily ") + (NATIVE ? runDay : dayKey()) : SD.MODES[mode].name} in the ${BOXES[game.container].name}: ${game.score} points, made a ${snackAppearance(game.best).name}${game.maxChain >= 2 ? ", chain ×" + game.maxChain : ""}${game.fevers ? ", " + game.fevers + " Fever" + (game.fevers > 1 ? "s" : "") : ""}. https://www.snackpackuniverse.com/play/labs/snack-drop/`;
+  return `Snack Drop ${mode === "daily" ? (dailyPractice ? "Daily practice " : "Daily ") + (NATIVE ? runDay : dayKey()) : mode === "pro" && !game.proSetup ? "Legacy Pro" : SD.MODES[mode].name} in the ${BOXES[game.container].name}: ${runResult?.score ?? game.score} points, made a ${snackAppearance(game.best).name}${game.maxChain >= 2 ? ", chain ×" + game.maxChain : ""}${game.fevers ? ", " + game.fevers + " Fever" + (game.fevers > 1 ? "s" : "") : ""}. https://www.snackpackuniverse.com/play/labs/snack-drop/`;
 }
 
 function finishRun() {
-  const prev = NATIVE && mode === "daily" ? dailyResult(runDay)?.best ?? 0 : bestOf(mode, game.container);
-  const isBest = game.score > prev && game.score > 0;
+  const legacy = mode === "pro" && !game.proSetup;
+  const prev = legacy ? legacyProBest(game.container) :
+    NATIVE && mode === "daily" ? dailyResult(runDay)?.best ?? 0 : bestOf(mode, game.container);
+  const { base, bonus, total: score } = SD.proResult(game.score, game.proSetup);
+  const isBest = score > prev && score > 0;
   if (mode === "christmas") {
     const event = christmasSave(true);
     event.results[game.container] = { best: Math.max(prev, game.score) };
     event.biggest = Math.max(event.biggest, game.best);
     event.resume = null;
     writeSave();
-    return { prev, isBest };
+    return { prev, isBest, score, base, bonus };
   }
   if (mode === "daily") {
     // The first finished game of the day is the one that counts; replays are practice.
@@ -551,13 +596,16 @@ function finishRun() {
     if (!d) d = save.daily[day] = { best: 0, first: NATIVE ? game.score : 0, rules: SD.RULES_VERSION };
     if (!NATIVE && !d.first) d.first = game.score;
     d.best = Math.max(d.best, game.score);
-  } else if (isBest) save.bests[game.container + ":" + mode] = { score: game.score, rules: SD.RULES_VERSION };
+  } else if (isBest) {
+    const key = game.proSetup ? proBestKey(game.container) : game.container + ":" + mode;
+    save.bests[key] = { score, rules: SD.RULES_VERSION };
+  }
   if (game.best > save.biggest) save.biggest = game.best;
   save.counters.finished++; save[resumeSlot(mode)] = null; writeSave();
-  return { prev, isBest };
+  return { prev, isBest, score, base, bonus };
 }
 
-function resultStats(isBest) {
+function resultStats({ isBest, score, base, bonus }) {
   const biggest = mode === "christmas" ? christmasSave()?.biggest ?? 0 : save.biggest;
   const next = biggest + 1;
   const milestone = next < SD.TIERS.length ? snackAppearance(next).name : "Top snack reached";
@@ -568,10 +616,12 @@ function resultStats(isBest) {
     : "";
   const fullGameRequired = proTarget && NATIVE && !window.SnackDropNative.fullGame;
   return `<dl class="result-stats${isBest ? " result-stats--best" : ""}">
-    <div><dt>Final score</dt><dd>${game.score.toLocaleString("en-US")}</dd></div>
+    <div><dt>Final score</dt><dd>${score.toLocaleString("en-US")}</dd></div>
     <div><dt>Best chain</dt><dd>${game.maxChain ? "×" + game.maxChain : "None"}</dd></div>
     <div><dt>Largest snack</dt><dd>${snackAppearance(game.best).name}</dd></div>
     <div><dt>Next milestone</dt><dd>${proTarget || milestone}${fullGameRequired ? '<small class="pro-requirement">Full Game required</small>' : ""}</dd></div>
+    ${game.proSetup ? `<div><dt>Base score</dt><dd>${base.toLocaleString("en-US")}</dd></div>
+      <div><dt>Pro bonus (+${SD.proBonus(game.proSetup)}%)</dt><dd>${bonus.toLocaleString("en-US")}</dd></div>` : ""}
   </dl>`;
 }
 
@@ -588,26 +638,27 @@ function overSheet() {
       </div>`);
     return;
   }
-  const { prev, isBest } = runResult ??= finishRun();
+  const { prev, isBest, score } = runResult ??= finishRun();
   view.release();
   const card = makeCard(isBest);
   if (cardUrl) URL.revokeObjectURL(cardUrl);
   cardUrl = ""; cardBlob = null;
   card.toBlob((b) => { cardBlob = b; if (b) { cardUrl = URL.createObjectURL(b); const img = $("card"); if (img) img.src = cardUrl; } }, "image/png");
   openSheet(`
-    <h2 id="sheet-title">${mode === "christmas" ? "Christmas Stack complete" : NATIVE && mode === "daily" ? dailyPractice ? "Daily practice" : "Daily Drop complete" : isBest ? "New best!" : "Crate's full"}</h2>
+    <h2 id="sheet-title">${mode === "pro" && !game.proSetup ? "Legacy Pro" : mode === "christmas" ? "Christmas Stack complete" : NATIVE && mode === "daily" ? dailyPractice ? "Daily practice" : "Daily Drop complete" : isBest ? "New best!" : "Crate's full"}</h2>
+    ${game.proSetup ? `<p>${game.proSetup.recovery} s recovery · ${game.proSetup.previews} next snacks</p>` : ""}
     ${mode === "christmas" ? `<p class="daily-result"><strong>${game.score} points</strong><span>${BOXES[game.container].name} · Best ${Math.max(prev, game.score)}</span></p>
       ${CHRISTMAS_BOXES.every(id => christmasSave()?.results[id]) ? "<p>Both Christmas crates completed</p>" : ""}` : ""}
     ${NATIVE && mode === "daily" ? `<p class="daily-result"><strong>${game.score} points</strong><span>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</span></p>` : ""}
-    ${resultStats(isBest)}
-    <img class="card" id="card" alt="Score card: ${game.score} points, best snack ${snackAppearance(game.best).name}">
+    ${resultStats(runResult)}
+    <img class="card" id="card" alt="Score card: ${score} points, best snack ${snackAppearance(game.best).name}">
     <div class="stack">
-      ${mode !== "christmas" || christmasAvailable()
+      ${game.proSetup ? '<button class="btn primary" data-act="retry-configured-pro">Retry same settings</button>' : mode !== "christmas" || christmasAvailable()
         ? `<button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : ""}
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
       <button class="btn" data-act="result-scores" aria-expanded="false" aria-controls="result-scores">Scores</button>
       <p id="result-scores" hidden>${BOXES[game.container].name} · ${SD.MODES[mode].name}<br>
-        ${mode === "daily" ? "Daily best" : "Personal best"} ${Math.max(prev, game.score).toLocaleString("en-US")}</p>
+        ${mode === "daily" ? "Daily best" : "Personal best"} ${Math.max(prev, score).toLocaleString("en-US")}</p>
       <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
     </div>
     ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
@@ -623,12 +674,29 @@ $("sheet").addEventListener("click", (e) => {
   const act = b.dataset.act;
   if (act === "cancel-restart") return cancelRestart();
   if (act === "confirm-restart" && restartRequest) {
-    const { mode, fromPause, christmasBox } = restartRequest;
+    const { mode, fromPause, christmasBox, proOptions } = restartRequest;
     restartRequest = null;
     if (mode === "christmas" && !christmasAvailable()) return fromPause ? pauseSheet() : christmasSheet();
-    return start(mode, null, christmasBox);
+    return start(mode, null, christmasBox, proOptions);
   }
   if (act === "christmas") return christmasSheet();
+  if (b.dataset.proPreset || b.dataset.proSetting) {
+    const setup = b.dataset.proPreset ? PRO_PRESETS[b.dataset.proPreset] :
+      { ...SD.proSetup(save.proSetup), [b.dataset.proSetting]: Number(b.dataset.proValue) };
+    save.proSetup = SD.proSetup(setup);
+    writeSave();
+    proSetupSheet();
+    const selector = b.dataset.proPreset ? `[data-pro-preset="${b.dataset.proPreset}"]` :
+      `[data-pro-setting="${b.dataset.proSetting}"][data-pro-value="${b.dataset.proValue}"]`;
+    $("sheet").querySelector(selector)?.focus();
+    return;
+  }
+  if (act === "start-configured-pro") {
+    return requestStart("pro", false, null, { container: containerFor("pro"), setup: SD.proSetup(save.proSetup) });
+  }
+  if (act === "retry-configured-pro" && game.proSetup) {
+    return requestStart("pro", false, null, { container: game.container, setup: game.proSetup });
+  }
   if (act === "continue-christmas") {
     const r = checkpoint("christmas");
     return r ? start("christmas", r) : christmasSheet();
