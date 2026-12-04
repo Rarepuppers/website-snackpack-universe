@@ -19,3 +19,9 @@ files from Snack Haul.
 | `models/cameos/truck_van.glb` | [Delivery van](../../snack-haul/assets/models/trucks/truck_van.glb) |
 | `models/cameos/wheel_van.glb` | [Van wheel](../../snack-haul/assets/models/wheels/wheel_van.glb) |
 | `audio/sfx/truck_honk.ogg` | [Pickup horn](../../snack-haul/assets/audio/sfx/horn_pickup.ogg) |
+
+### Corner Snack Shop menu
+
+- `art/menu/storefront.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.
+- `art/menu/pantry-display.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.
+- `art/menu/garland.webp` — original, SnackPack Universe, ImageGen, 2026-12-04.

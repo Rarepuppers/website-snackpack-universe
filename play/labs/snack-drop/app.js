@@ -312,9 +312,19 @@ function savedRush() {
 function gameCode() { return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container, steps, log: dropLog }); }
 
 // ════ Sheets ══════════════════════════════════════════════════════
-function openSheet(html) { $("sheet").innerHTML = html; $("veil").removeAttribute("inert"); $("veil").classList.add("on"); const b = $("sheet").querySelector("button"); if (b) b.focus(); applyIcons($("sheet")); if (NATIVE) $("coach").hidden = true; }
+function openSheet(html, shop = false) {
+  const sheet = $("sheet"), veil = $("veil");
+  const scroll = shop && veil.classList.contains("on") && veil.classList.contains("shop") ? sheet.scrollTop : 0;
+  veil.classList.toggle("shop", shop);
+  sheet.innerHTML = html;
+  veil.removeAttribute("inert");
+  veil.classList.add("on");
+  sheet.querySelector(shop ? "#sheet-title" : "button")?.focus({ preventScroll: shop });
+  if (shop) sheet.scrollTop = scroll;
+  applyIcons(sheet);
+  if (NATIVE) $("coach").hidden = true;
+}
 function closeSheet() { $("veil").classList.remove("on"); if (NATIVE) $("veil").setAttribute("inert", ""); }
-function tiersHtml() { return `<div class="tiers">${SD.TIERS.map((t, i) => `<span style="--c:${TIER_COLORS[i]}">${t.name}</span>`).join("")}</div>`; }
 
 // The mode the Play button starts: the last one picked, if open in this container.
 function playMode() { return save.mode === "pro" ? (proOpen(save.container) ? "pro" : "arcade") : save.mode; }
@@ -351,6 +361,29 @@ function christmasPickerOpen() {
   return $("veil").classList.contains("on") && Boolean($("sheet").querySelector("[data-christmas-picker]"));
 }
 
+function shopHero(best) {
+  const festive = christmasAvailable();
+  const cookie = festive ? "christmas_cookie" : "cookie";
+  const pile = ["pizza", "burger", festive ? "christmas_hamper" : "pie", "sandwich",
+    festive ? "christmas_donut" : "donut", "cheese", festive ? "christmas_cracker" : "cracker", cookie];
+  return `<header class="shop-hero">
+    <span class="shop-scene" data-art="art/menu/storefront.webp" aria-hidden="true"></span>
+    ${festive ? '<span class="shop-garland" data-art="art/menu/garland.webp" aria-hidden="true"></span>' : ""}
+    <h1 id="sheet-title" tabindex="-1">Snack Stacker</h1>
+    <div class="shop-intro">
+      <p>Merge matching snacks. Keep the pile below the line.</p>
+      <p class="shop-best">${artIcon("star_on")} ${best}</p>
+    </div>
+    <div class="shop-crate" aria-hidden="true">
+      <span class="shop-crate-back" data-art="art/menu/pantry-display.webp"></span>
+      <div class="shop-danger">Keep it below</div>
+      <div class="shop-pile">${pile.map((snack) => artIcon("snack_" + snack)).join("")}</div>
+      <span class="shop-drop">${artIcon("snack_" + cookie)}</span>
+      <span class="shop-crate-label">Pantry Box</span>
+    </div>
+  </header>`;
+}
+
 function home(keepStarterOpen = false) {
   paused = true;
   const today = dailyResult(), resume = savedGame(), dailyRun = NATIVE ? savedGame("daily") : null;
@@ -360,29 +393,38 @@ function home(keepStarterOpen = false) {
   const featured = dailyRun?.snap.container || dailyContainer();
   const trial = featured === "icecooler" || featured === "market"
     ? '<small class="daily-trial">Try this crate in Daily Drop</small>' : "";
-  const dailyButton = dailyRun
-    ? `<button class="btn${resume ? "" : " primary"}" data-act="continue-daily">Continue Daily Drop<small>${BOXES[featured].name} · ${dailyRun.snap.score} points</small>${trial}</button>`
-    : `<button class="btn" data-go="daily">Daily Drop<small>${daily ? BOXES[featured].name + " · " + daily : "Today in the " + BOXES[featured].name + (NATIVE ? " · free daily challenge" : ", same snacks for everyone")}</small>${trial}</button>`;
+  const dailyButton = `<button class="btn shop-daily" ${dailyRun ? 'data-act="continue-daily"' : 'data-go="daily"'}>
+    <span class="shop-daily-stub">${artIcon("daily")}</span>
+    <span><span class="shop-special" aria-hidden="true">Today’s special</span><strong>${dailyRun ? "Continue Daily Drop" : "Daily Drop"}</strong>
+    <small>${dailyRun ? `${BOXES[featured].name} · ${dailyRun.snap.score} points` : daily ? BOXES[featured].name + " · " + daily : BOXES[featured].name + (NATIVE ? " · free daily challenge" : " · same snacks for everyone")}</small>${trial}</span>
+  </button>`;
   const starter = playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : "";
   openSheet(`
-    <h1 id="sheet-title">Snack Drop</h1>
-    ${NATIVE ? "<p>Merge matching snacks. Keep the pile below the line.</p>" : `<p>Drop snacks in the crate. Two of the same make the next snack up. Keep the pile under the red line.</p>${tiersHtml()}`}
-    <div class="stack">
+    ${shopHero(bestLabel(playMode(), save.container))}
+    <main class="shop-ticket">
+      <div class="shop-heading">Order up</div>
+      <div class="stack">
       ${resume ? `<button class="btn primary" data-act="continue">Continue<small>${SD.MODES[resume.mode].name} · ${BOXES[resume.snap.container || "pantry"].name} · ${resume.snap.score} points</small></button>` : ""}
-      <button class="btn${resume || dailyRun ? "" : " primary"}" data-go="${playMode()}">${resume ? "New game" : "Play"}<small>${SD.MODES[playMode()].name} · ${BOXES[save.container].name} · ${bestLabel(playMode(), save.container)}</small></button>
-      ${NATIVE ? dailyButton : ""}
-      ${NATIVE ? christmasEntry() : ""}
+      <button class="btn shop-play" data-go="${playMode()}"><span class="shop-play-icon">${artIcon("play")}</span>
+        <span><strong>${resume ? "New game" : "Play"}</strong><small>${SD.MODES[playMode()].name} · ${BOXES[save.container].name}</small></span>
+        <span class="shop-arrow" aria-hidden="true">›</span>
+      </button>
+      ${dailyButton}
+      </div>
+      <div class="shop-heading">Mode</div>
       <div class="modes" role="radiogroup" aria-label="Mode">${["classic", "arcade", "pro"].map((m) => {
         const locked = m === "pro" && !proOpen(save.container);
-        return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}><b>${SD.MODES[m].name}</b><small>${m === "classic" ? (NATIVE ? "Merge and chain" : "Pure: drops, merges, chains") : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Lower line, 1 second, no preview"}</small></button>`;
+        return `<button class="mode${m === playMode() ? " on" : ""}" role="radio" aria-checked="${m === playMode()}" data-mode="${m}"${locked ? " disabled" : ""}>${artIcon("mode_" + m)}<b>${SD.MODES[m].name}</b><small>${m === "classic" ? "Merge and chain" : m === "arcade" ? "With tools" : locked ? "Score " + PRO_GATE.toLocaleString("en-US") + " in Classic here to open" : "Lower line, 1 second, no preview"}</small></button>`;
       }).join("")}</div>
-      ${NATIVE && starter ? `<details class="starter"${keepStarterOpen ? " open" : ""}><summary>Starting tool · ${SD.TOOLS[save.startTool].name}</summary>${starter}</details>` : starter}
-      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><b>${artIcon("container_" + id)}${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>
-      ${NATIVE ? "" : dailyButton}
-      ${NATIVE ? "" : christmasEntry()}
+      ${NATIVE && starter ? `<details class="starter"${keepStarterOpen ? " open" : ""}><summary>${toolGlyph(save.startTool)}<span>Starting tool: ${SD.TOOLS[save.startTool].name}</span><span class="shop-change" aria-hidden="true">Change ›</span></summary>${starter}</details>` : starter}
+      <div class="shop-heading">Pick a crate</div>
+      <div class="boxes" role="radiogroup" aria-label="Container">${ORDER.map((id) => `<button class="box${id === save.container ? " on" : ""}" role="radio" aria-checked="${id === save.container}" data-box="${id}"><span class="shop-box-art">${artIcon("container_" + id)}</span><b>${BOXES[id].name}</b><small>${BOXES[id].blurb}</small>${BOXES[id].free ? "" : '<i>Full game</i>'}</button>`).join("")}</div>
+      <div class="stack">
+      ${christmasEntry()}
       ${RUSH_ENABLED ? `${rush ? `<button class="btn" data-act="continue-rush">Continue Rush<small>${rush.snap.score} points</small></button>` : ""}<button class="btn" data-go="rush">${rush ? "New Rush game" : "Play Rush"}<small>Rapid Drop · Pantry Box · Best ${bestOf("rush")}</small></button>` : ""}
     </div>
-    <p class="how">Prototype. Move to aim, let go to drop. Keyboard: ← → and Space.</p>`);
+    <p class="how">Prototype. Move to aim, let go to drop. Keyboard: ← → and Space.</p>
+    </main>`, true);
 }
 
 function leaveRun() {

@@ -11,8 +11,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const assets = path.join(here, "../assets");
 const { TIERS, CRATE, CHRISTMAS_CONTAINERS } = createRequire(import.meta.url)("../engine.js");
 const selection = process.argv.slice(2);
-if (selection.length !== 2 || selection[0] !== "--batch" || !/^(d[1-6]|christmas)$/.test(selection[1])) {
-  console.error("Usage: node dev/check-assets.mjs --batch d1|d2|d3|d4|d5|d6|christmas");
+if (selection.length !== 2 || selection[0] !== "--batch" || !/^(d[1-6]|christmas|menu)$/.test(selection[1])) {
+  console.error("Usage: node dev/check-assets.mjs --batch d1|d2|d3|d4|d5|d6|christmas|menu");
   process.exit(2);
 }
 
@@ -79,6 +79,9 @@ for (const name of ["menu", "play", "fever", "danger"]) audio(5, `music_${name}`
 for (const name of ["play", "daily", "orders", "album", "settings", "share", "home", "star_on", "star_off",
   "lock", "chef_hat", "fever", "mode_classic", "mode_arcade", "mode_pro"]) icon(6, name, 128, 16000);
 art(6, "card_frame", 1080, 1350, 150000);
+add(8, "art/menu/storefront.webp", 120000, { width: 1254, height: 1254, alpha: false });
+art(8, "menu/pantry-display", 640, 640, 70000);
+art(8, "menu/garland", 1170, 252, 90000);
 
 function meshData(root) {
   const data = [];
@@ -312,11 +315,12 @@ const listed = new Set(manifest.files);
 expect(listed.size === manifest.files.length, "Manifest repeats one or more files");
 const registered = new Set();
 const audioLengths = new Map();
-const totals = Array(8).fill(0);
-const batch = selection[1] === "christmas" ? 7 : Number(selection[1][1]);
-const firstBatch = batch === 7 ? 7 : 1;
-const batchName = i => i === 7 ? "Christmas" : `D${i}`;
-const batchLimits = [0, 1600000, 3000000, 1000000, 2500000, 4000000, 1500000, 600000];
+const totals = Array(9).fill(0);
+const namedBatches = { christmas: 7, menu: 8 };
+const batch = namedBatches[selection[1]] ?? Number(selection[1][1]);
+const firstBatch = batch >= 7 ? batch : 1;
+const batchName = i => i === 8 ? "Corner Snack Shop" : i === 7 ? "Christmas" : `D${i}`;
+const batchLimits = [0, 1600000, 3000000, 1000000, 2500000, 4000000, 1500000, 600000, 650000];
 
 for (const relative of fs.readdirSync(assets, { recursive: true })) {
   const file = relative.replaceAll(path.sep, "/");
@@ -343,6 +347,7 @@ for (const relative of fs.readdirSync(assets, { recursive: true })) {
       expect(spec.sizes ? spec.sizes.includes(width) && height === width
         : width === spec.width && (spec.height === undefined || height === spec.height), `${file} has incorrect dimensions ${width} × ${height}`);
       expect(!spec.alpha || alpha, `${file} lacks transparency`);
+      expect(spec.alpha !== false || !alpha, `${file} should be opaque`);
     } else {
       checkAudio(file, full, spec);
       if (spec.music) audioLengths.set(file, oggFrameCount(bytes));
