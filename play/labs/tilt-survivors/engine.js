@@ -3,11 +3,18 @@
 // Node (dev/sim.js). Fixed 60 Hz step and a seeded random source: the same seed
 // and the same inputs always give the same game.
 //
+// Two modes share this engine:
+//   classic    one touch ends the run (Practice gives 3 hearts), fixed trays,
+//              a formation director, no upgrades
+//   survivors  hearts, hit points, Sugar Cubes and cards, champions, specials,
+//              a mid and a final boss on a 10-minute table, then Overtime
+//
 // Units are metres-ish. x grows to the right, y grows up the screen.
 // step(input) takes one of:
-//   { kind: "steer", tx, ty }  drag: the player chases a target point
-//   { kind: "tilt", x, y }     tilt: x and y in -1..1 accelerate the player
-//   null                       no input (the player coasts)
+//   { kind: "steer", tx, ty, tap }  drag: the player chases a target point
+//   { kind: "tilt", x, y, tap }     tilt: x and y in -1..1 accelerate the player
+//   null                            no input (the player coasts)
+// tap (Survivors) fires the stored Backpack tray, or Panda-Cake's flip.
 (function (root) {
   "use strict";
 
@@ -22,45 +29,161 @@
     maxAlive0: 14, maxAliveGrow: 0.45, maxAliveCap: 160,
     // A new level every 30 s. Each level unlocks the next threat (see LEVELS).
     levelEvery: 30,
-    arrowFrom: 30, arrowGap0: 13, arrowGapMin: 7, arrowSpeed0: 5.2, arrowSpeedMax: 7.2,
-    sprinkleFrom: 60, sprinkleGap: 15, sprinkleMax: 6,
-    ringFrom: 90, ringGap: 32, ringSize0: 14, ringSizeMax: 22, ringRadius: 4.6, ringClose: 1.5, ringTime: 2.6,
-    spawnTime: 0.75, arrowWarn: 1.1,
+    arrowGap0: 13, arrowGapMin: 7, arrowSpeed0: 5.2, arrowSpeedMax: 7.2,
+    sprinkleGap: 15, sprinkleMax: 6,
+    flapGap: 11, flapMax: 4, biscuitShare: 0.2, jellyShare: 0.12,
+    formGap0: 30, formGapMin: 18,
+    ringSize0: 14, ringSizeMax: 22, ringRadius: 4.6, ringClose: 1.5, ringTime: 2.6,
+    spawnTime: 0.75, arrowWarn: 1.1, miniWarn: 0.4,
     trayFirst: 2, trayEvery: 5, trayCap0: 1, trayCapLate: 2, trayCapAt: 60,
+    shockFrom: 60, shockGap: 90,
     chainGap: 0.8, chainMin: 8, chainPoints: 3,
     grazeBand: 0.75, grazeRate: 0.55, grazeDecay: 0.3, grazePoints: 6,
-    hitInvuln: 2.0, hitClear: 2.4, shieldInvuln: 1.5,
-    safeSpawn: 3.4
+    startSafe: 1.0, hitInvuln: 2.0, hitClear: 2.4, shieldInvuln: 1.5,
+    safeSpawn: 3.4, hitCd: 0.2, bossHitCd: 0.4
   };
 
-  // Phase 0 has one stand-in character. Phase 1 adds the canon six.
+  // Survivors runs 10 minutes, so its pressure climbs more slowly, and the
+  // player grows stronger through cards. These replace BALANCE values.
+  const SURVIVORS = {
+    rollSpeed0: 1.2, rollSpeedGrow: 0.0022, rollSpeedMax: 2.6,
+    rollGap0: 3.0, rollGapRamp: 0.0036, rollGapMin: 1.0,
+    clusterBase: 3, clusterGrow: 0.012, clusterMax: 9,
+    maxAlive0: 15, maxAliveGrow: 0.15, maxAliveCap: 110,
+    arrowGap0: 19, arrowGapMin: 12, arrowSpeed0: 5.0, arrowSpeedMax: 6.6,
+    sprinkleGap: 17, sprinkleMax: 4, flapGap: 12, flapMax: 4,
+    formGap0: 34, formGapMin: 24,
+    trayEvery: 4.6, bossTrayEvery: 3.2, trayCapAt: 45,
+    champFrom: 150, champChance0: 0.12, champChanceGrow: 0.0006, champChanceMax: 0.35,
+    specialFrom: 60, specialGap: 10, specialMax: 3,
+    midAt: 300, packAt: 450, finalAt: 600,
+    xpNeed0: 6, xpNeedGrow: 1.4, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5
+  };
+
+  // In Classic every hero is a look: one shared body, so scores compare.
+  const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
+
+  // Survivors heroes. Each has its own feel and special (see PLAN Characters).
   const CHARACTERS = {
-    corgi: { name: "Corgi-on-the-Cob", r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 }
+    corgi: { name: "Corgi-on-the-Cob", free: true, r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75,
+      style: "Balanced, bouncy", special: "Pop-Pulse: pushes nearby crumbs away every 5 seconds." },
+    ted: { name: "Ted-E-Bear", free: true, r: 0.37, maxSpeed: 5.9, accel: 24, grip: 1.9, steerAccel: 72,
+      style: "Balanced, careful", special: "Lucky Button: blocks the first hit of each run." },
+    waffle: { name: "Belgian-Waffle", free: true, r: 0.34, maxSpeed: 6.9, accel: 30, grip: 1.1, steerAccel: 82,
+      style: "Fast, slippery", special: "Syrup Trail slows anything chasing her. Circle the table for a lap bonus." },
+    panda: { name: "Panda-Cake", free: false, r: 0.41, maxSpeed: 5.1, accel: 21, grip: 1.7, steerAccel: 64, heart: 1,
+      style: "Heavy tank", special: "Pancake Flip (tap): 1 second of invincibility. One extra heart." },
+    pork: { name: "Pork-ulele", free: false, r: 0.37, maxSpeed: 6.1, accel: 26, grip: 1.5, steerAccel: 75,
+      style: "Rhythm", special: "A shockwave on every 4th beat of the music." },
+    fox: { name: "Foxy Lox", free: false, r: 0.35, maxSpeed: 6.3, accel: 27, grip: 1.5, steerAccel: 76,
+      style: "Score and utility", special: "Pattern Predictor: shows the next trays. Collect them in order for a bonus." }
   };
+  const CHARACTER_IDS = Object.keys(CHARACTERS);
+
   const DIFFICULTY = {
-    cozy: { name: "Cozy", hearts: 3, shield: false, spawn: 0.85 },
-    standard: { name: "Standard", hearts: 1, shield: true, spawn: 1 }
+    cozy: { name: "Cozy", hearts: 5, spawn: 0.85, free: true },
+    standard: { name: "Standard", hearts: 3, spawn: 1, free: true },
+    pro: { name: "Pro", hearts: 1, spawn: 1.12, free: false }
   };
+
+  // hp is the number of damage points a crumb takes. Most trays deal 1 to 3.
+  // cube is the chance a cleared crumb drops a Sugar Cube (Survivors).
   const CRUMBS = {
-    roll: { name: "Rolling Crumb", r: 0.26, points: 10 },
-    arrow: { name: "Crumble Arrow", r: 0.24, points: 15 },
-    sprinkle: { name: "Dashing Sprinkle", r: 0.3, points: 40 }
+    roll: { name: "Rolling Crumb", r: 0.26, points: 10, hp: 1, speed: 1, cube: 0.4 },
+    arrow: { name: "Crumble Arrow", r: 0.24, points: 15, hp: 1, cube: 0.3 },
+    sprinkle: { name: "Dashing Sprinkle", r: 0.3, points: 40, hp: 1, cube: 1 },
+    biscuit: { name: "Splitting Biscuit", r: 0.32, points: 25, hp: 1, speed: 0.85, cube: 1 },
+    mini: { name: "Mini Crumb", r: 0.17, points: 5, hp: 1, speed: 1.75, cube: 0.15 },
+    jelly: { name: "Jelly Roller", r: 0.42, points: 60, hp: 2, speed: 0.62, cube: 1 },
+    flap: { name: "Flapjack Flyer", r: 0.38, points: 30, hp: 1, cube: 1 },
+    kernel: { name: "Popping Kernel", r: 0.28, points: 30, hp: 1, cube: 1 },
+    spitter: { name: "Syrup Spitter", r: 0.34, points: 40, hp: 2, cube: 1 },
+    shot: { name: "Popped kernel", r: 0.14, points: 0, hp: 1, proj: true },
+    blob: { name: "Syrup blob", r: 0.22, points: 0, hp: 1, proj: true }
   };
+  const CRUMB_TYPES = Object.keys(CRUMBS);
+
   const TRAYS = {
     chili: { name: "Spicy Chili Bomb" },
     soda: { name: "Soda Fountain" },
-    vortex: { name: "Syrup Vortex" }
+    vortex: { name: "Syrup Vortex" },
+    freeze: { name: "Brain Freeze" },
+    popcorn: { name: "Popcorn Scatter" },
+    shock: { name: "Spice Shockwave" }
   };
   const TRAY_KINDS = Object.keys(TRAYS);
+
   // Weapon strength. Before 0.1 a Soda Fountain cleared the whole table (29
   // crumbs a use with 16 alive on average), so trays did almost all the work.
+  // Each game copies this and Survivors cards raise its own copy.
   const WEAPONS = {
-    chili: { R: 2.8, embers: 6, emberSpeed: 7, emberLife: 1.3 },
-    soda: { life: 3, len: 4.2, w: 0.26 },
-    vortex: { life: 3.0, R: 4.5, core: 2.1 }
+    chili: { R: 2.8, embers: 6, emberSpeed: 7, emberLife: 1.3, blastDmg: 3, emberDmg: 1, patch: 0 },
+    soda: { life: 3, len: 4.2, w: 0.26, dmg: 1 },
+    vortex: { life: 3.0, R: 4.5, core: 2.1, dmg: 3, cores: 1, coinX: 1 },
+    freeze: { R: 3.6, life: 3.2, shatter: 2, chain: false },
+    popcorn: { n: 8, speed: 6.5, life: 1.8, pierce: 0, dmg: 1, turn: 7 },
+    shock: { dmg: 6, boss: 4, weight: 0.35, gap: 90 }
   };
-  // What each level adds, shown as a banner. Speed and crowd keep rising too.
-  const LEVELS = ["", "", "Crumble Arrows join", "Dashing Sprinkles join", "Crumb rings close in"];
+
+  // Classic: what each level adds, shown as a banner. Speed and crowd keep rising too.
+  const LEVELS = ["", "", "Crumble Arrows join", "Dashing Sprinkles join", "Crumb rings close in",
+    "Splitting Biscuits and sweeping lines", "Jelly Rollers and corner bursts",
+    "Flapjack Flyers and spirals", "Crossfire!"];
+  const CLASSIC_PLAN = {
+    threats: { arrow: 30, sprinkle: 60, biscuit: 120, jelly: 150, flap: 180 },
+    forms: { ring: 90, sweep: 120, corner: 150, spiral: 180, crossfire: 210 }
+  };
+
+  // Survivors tables. threats and forms are the table-clock second each one
+  // starts. 1.0 ships three; Food Truck and Midnight Kitchen follow in 1.1.
+  const TABLES = {
+    bistro: { name: "Bistro Counter", free: true, grip: 1,
+      threats: { arrow: 30, sprinkle: 100, biscuit: 200 }, special: ["kernel"],
+      forms: { ring: 90, corner: 210, crossfire: 360 }, late: "ring", mid: "donut", final: "meatball" },
+    picnic: { name: "Picnic Blanket", free: false, grip: 1,
+      threats: { arrow: 30, flap: 70, biscuit: 170, sprinkle: 260 }, special: ["spitter"],
+      forms: { sweep: 90, ring: 200, crossfire: 360 }, late: "sweep", mid: "centipede", final: "noodle" },
+    freezer: { name: "Frosty Freezer", free: false, grip: 0.75,
+      threats: { sprinkle: 30, jelly: 90, flap: 160, arrow: 250 }, special: ["kernel", "spitter"],
+      forms: { spiral: 90, corner: 200, ring: 360 }, late: "spiral", mid: "mould", final: "popper" }
+  };
+  const TABLE_IDS = Object.keys(TABLES);
+
+  // Bosses: hp in damage points, parts break off as hp falls.
+  const BOSSES = {
+    donut: { name: "Runaway Donut", hp: 12, parts: 4, r: 0.8 },
+    meatball: { name: "Giant Meatball", hp: 20, parts: 5, r: 0.95 },
+    centipede: { name: "Licorice Centipede", hp: 16, parts: 8, r: 0.48 },
+    noodle: { name: "Noodle Tangle", hp: 18, parts: 6, r: 0.85 },
+    mould: { name: "Jelly Mould", hp: 13, parts: 4, r: 0.85 },
+    popper: { name: "Popcorn Machine", hp: 20, parts: 4, r: 0.9 }
+  };
+
+  // Survivors cards: 18 at 1.0, up to 3 ranks each. text[i] describes rank i+1.
+  const CARDS = {
+    chili: { group: "tray", name: "Chili", text: ["More embers", "Bigger blast", "Leaves a hot patch"] },
+    soda: { group: "tray", name: "Soda", text: ["Longer spray", "Wider spray", "Sprays for longer"] },
+    vortex: { group: "tray", name: "Vortex", text: ["Wider pull", "Double coins", "A second core"] },
+    freeze: { group: "tray", name: "Brain Freeze", text: ["Longer freeze", "Shatters chain", "Wider freeze"] },
+    popcorn: { group: "tray", name: "Popcorn Scatter", text: ["More kernels", "Kernels pierce", "Faster kernels"] },
+    shock: { group: "tray", name: "Spice Shockwave", text: ["Shows up more", "Shows up even more", "Shows up most"] },
+    orbit: { group: "helper", name: "Popcorn Orbit", text: ["2 kernels circle you", "3 kernels", "4 kernels"] },
+    puff: { group: "helper", name: "Pepper Puff", text: ["A pulse every 4 s", "Every 3.2 s, wider", "Every 2.5 s, widest"] },
+    syrup: { group: "helper", name: "Syrup Trail", text: ["Slows crumbs behind you", "A longer trail", "Slows them more"] },
+    magnet: { group: "helper", name: "Crumb Magnet", text: ["Pull Sugar Cubes from further", "Further", "Furthest"] },
+    lucky: { group: "helper", name: "Lucky Button", text: ["A shield every 45 s", "Every 35 s", "Every 25 s"] },
+    radar: { group: "helper", name: "Tray Radar", text: ["Trays appear nearer you", "Nearer and sooner", "Nearest and soonest"] },
+    speed: { group: "stat", name: "Quick Paws", text: ["+7% speed", "+14% speed", "+21% speed"] },
+    grip: { group: "stat", name: "Grip", text: ["Steadier steering", "Steadier", "Steadiest"] },
+    graze: { group: "stat", name: "Close Shave", text: ["Wider graze band", "Wider", "Widest"] },
+    heart: { group: "stat", name: "Picnic Heart", text: ["+1 heart", "+1 heart", "+1 heart"] },
+    trayfreq: { group: "stat", name: "Fresh Trays", text: ["Trays come sooner", "Sooner, one more on the table", "Soonest"] },
+    sugar: { group: "stat", name: "Sweet Tooth", text: ["+30% Sugar Cubes", "+60%", "+90%"] }
+  };
+  const CARD_IDS = Object.keys(CARDS);
+  // The bot's card order: survival first, then trays that clear crowds.
+  const BOT_CARD_ORDER = ["heart", "lucky", "chili", "orbit", "soda", "puff", "trayfreq", "radar", "speed",
+    "popcorn", "vortex", "freeze", "magnet", "sugar", "graze", "syrup", "grip", "shock"];
 
   // mulberry32: small, fast and the same everywhere.
   function rng(seed) {
@@ -74,61 +197,143 @@
     };
   }
 
+  // The Daily Classic seed: the same for everyone on a local day.
+  function dailySeed(dateKey) {
+    let h = 2166136261;
+    for (let i = 0; i < dateKey.length; i++) { h ^= dateKey.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) || 1;
+  }
+
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const hyp = Math.hypot;
+  const TAU = Math.PI * 2;
 
   function createGame(opts = {}) {
-    const B = BALANCE;
+    const survivors = opts.mode === "survivors";
+    const B = survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
     const rand = rng(seed);
-    const ch = CHARACTERS[opts.character] || CHARACTERS.corgi;
-    const diff = DIFFICULTY[opts.difficulty] || DIFFICULTY.standard;
+    const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
+    const table = survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
+    const T = table ? TABLES[table] : null;
+    const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
+    const practice = !survivors && !!opts.practice;
+    const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
+    const perks = survivors ? (opts.perks || {}) : {};
+    const mastery = survivors ? (opts.mastery || {}) : {};
+    const plan = survivors ? T : CLASSIC_PLAN;
     const W = ARENA.w, H = ARENA.h;
+    const spawnMul = survivors ? DIFFICULTY[diffId].spawn : 1;
     let nextId = 1;
     const pool = [];        // dead crumb objects, reused so play makes no garbage
 
+    const hearts = survivors ? DIFFICULTY[diffId].hearts + (base.heart || 0) : practice ? 3 : 1;
     const g = {
-      seed, character: opts.character || "corgi", difficulty: opts.difficulty || "standard",
-      status: "playing", time: 0, frame: 0,
+      seed, mode: survivors ? "survivors" : "classic", practice, table, character: charId, difficulty: survivors ? diffId : "classic",
+      status: "playing", time: 0, clock: 0, frame: 0,
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
-      hearts: diff.hearts, maxHearts: diff.hearts, shield: diff.shield, invuln: 1.2,
+      hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
       level: 1, chain: 0, chainT: 0, bestChain: 0,
       stats: { rollSpeed: 0, cap: 0, gap: 0 },
       // px/py on the player, crumbs and embers hold the previous step, so the
       // renderer can draw between steps on any screen rate.
-      player: { x: W / 2, y: H * 0.4, px: W / 2, py: H * 0.4, vx: 0, vy: 0, hx: 0, hy: 1, r: ch.r, ax: 0, ay: 0 },
-      crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null,
-      events: [],
-      step
+      player: { x: W / 2, y: H * 0.4, px: W / 2, py: H * 0.4, vx: 0, vy: 0, hx: 0, hy: 1, r: base.r, ax: 0, ay: 0, sticky: 0 },
+      crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null, pops: [], patches: [], waves: [],
+      trayQueue: [], events: [],
+      // What happened in the run, for goals and the end screen.
+      track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0 },
+      // Survivors only.
+      cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
+      xp: 0, xpNeed: B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false,
+      clearTime: 0, overtimeScore: 0, backpack: null, backpackOn: !!mastery.backpack, trayMagnet: !!mastery.magnet,
+      special: { t: 0, ready: true }, orbit: { a: 0, pts: [] }, trail: [], lap: 0, foxStreak: 0, beat: 0,
+      W: JSON.parse(JSON.stringify(WEAPONS)),
+      step, pick, reroll, overtimeStart, finish
     };
+    const track = g.track;
+    // Character and perk stats, raised by stat cards.
+    const hero = { maxSpeed: base.maxSpeed * (1 + 0.03 * (perks.speed || 0)), accel: base.accel * (1 + 0.03 * (perks.speed || 0)),
+      grip: base.grip * (T ? T.grip : 1), steerAccel: base.steerAccel, grazeBand: B.grazeBand };
 
-    const timers = { roll: 0.6, arrow: B.arrowFrom, sprinkle: B.sprinkleFrom, ring: B.ringFrom, tray: B.trayFirst };
-    let lastTray = null, lastTray2 = null;
+    const first = (k) => (plan.threats[k] == null ? Infinity : plan.threats[k]);
+    const formFrom = Math.min(...Object.values(plan.forms));
+    // Threat timers count down only once their threat has started.
+    const timers = { roll: 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
+      puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0 };
+    let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
+    const banners = {};
+    for (let i = 0; i < 3; i++) g.trayQueue.push(nextTrayKind());
+
+    // Survivors starts with the ranks bought between runs.
+    if (survivors && opts.ranks) for (const k of Object.keys(opts.ranks)) for (let i = 0; i < Math.min(3, opts.ranks[k] | 0); i++) applyCard(k);
 
     // ── helpers ───────────────────────────────────────────────────
     function emit(type, data) { g.events.push(Object.assign({ type }, data)); }
+    function rank(id) { return g.cards[id] || 0; }
+    // The clock that drives difficulty: real time in Classic, the table clock
+    // (paused for bosses) in Survivors.
+    function tnow() { return survivors ? g.clock : g.time; }
+    function unlocked(kind) { return plan.threats[kind] != null && tnow() >= plan.threats[kind]; }
 
-    function makeCrumb(type, x, y) {
+    function makeCrumb(type, x, y, champ) {
       const c = pool.pop() || {};
+      const C = CRUMBS[type];
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
-      c.r = CRUMBS[type].r; c.state = "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
-      c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.stuck = false;
+      c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
+      c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
+      c.champ = false; c.frozen = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
+    }
+
+    function damage(c, amt, by) {
+      if (c.state === "dead") return;
+      if (c.cd > 0 && by !== "shock") return;
+      c.hp -= amt; c.cd = B.hitCd;
+      if (c.hp <= 0) kill(c, true, by);
+      else emit("hurt", { x: c.x, y: c.y, crumb: c.type, champ: c.champ });
     }
 
     function kill(c, scored, by) {
       if (c.state === "dead") return;
       c.state = "dead";
-      if (scored) {
-        const pts = CRUMBS[c.type].points * g.mult;
+      const C = CRUMBS[c.type];
+      if (scored && !C.proj) {
+        const pts = C.points * (c.champ ? 3 : 1) * g.mult * (by === "shatter" ? 1.5 : 1);
         g.score += pts; g.kills++;
         g.chain++; g.chainT = B.chainGap;
-        emit("kill", { x: c.x, y: c.y, crumb: c.type, pts, by });
+        track.kinds[c.type] = (track.kinds[c.type] || 0) + 1;
+        if (by) {
+          const k = by === "ember" || by === "blast" || by === "patch" ? "chili" : by === "shatter" ? "freeze" : by;
+          track.killsBy[k] = (track.killsBy[k] || 0) + 1;
+          if (g.useKills[k] != null) { g.useKills[k]++; if (g.useKills[k] > (track.bestUse[k] || 0)) track.bestUse[k] = g.useKills[k]; }
+        }
+        if (survivors) {
+          const n = c.champ ? 5 : rand() < C.cube ? 1 : 0;
+          for (let i = 0; i < n; i++) dropCube(c.x + (rand() - 0.5) * 0.5 * (n > 1), c.y + (rand() - 0.5) * 0.5 * (n > 1));
+          g.coins += (c.champ ? 2 : 0.1) * (by === "vortex" ? 2 * g.W.vortex.coinX : 1);
+        }
+        emit("kill", { x: c.x, y: c.y, crumb: c.type, pts: Math.round(pts), by, champ: c.champ });
+        // A Splitting Biscuit breaks into three fast minis (not on a shockwave).
+        if (c.type === "biscuit" && by !== "shock") {
+          const off = rand() * TAU;
+          for (let i = 0; i < 3; i++) {
+            const a = off + (i / 3) * TAU;
+            const m = makeCrumb("mini", clamp(c.x + Math.cos(a) * 0.35, 0.3, W - 0.3), clamp(c.y + Math.sin(a) * 0.35, 0.3, H - 0.3));
+            m.t = B.spawnTime - B.miniWarn; m.vx = Math.cos(a) * 2; m.vy = Math.sin(a) * 2;
+          }
+        }
       } else {
         emit("poof", { x: c.x, y: c.y, crumb: c.type });
       }
+    }
+    g.useKills = {};
+
+    function dropCube(x, y) {
+      if (g.cubes.length >= 120) g.cubes.shift();
+      g.cubes.push({ id: nextId++, x: clamp(x, 0.3, W - 0.3), y: clamp(y, 0.3, H - 0.3), px: x, py: y, t: 0 });
     }
 
     function edgePoint(minDist) {
@@ -146,35 +351,53 @@
 
     function liveCount() {
       let n = 0;
-      for (const c of g.crumbs) if (c.state !== "dead" && c.type !== "arrow") n++;
+      for (const c of g.crumbs) if (c.state !== "dead" && c.type !== "arrow" && !CRUMBS[c.type].proj) n++;
       return n;
+    }
+    function countType(type) {
+      let n = 0;
+      for (const c of g.crumbs) if (c.type === type && c.state !== "dead") n++;
+      return n;
+    }
+    function champChance() {
+      if (!survivors || tnow() < B.champFrom) return 0;
+      return Math.min(B.champChanceMax, B.champChance0 + (tnow() - B.champFrom) * B.champChanceGrow);
     }
 
     // ── spawning ──────────────────────────────────────────────────
     function spawnCluster() {
-      const t = g.time;
-      const n = Math.min(B.clusterMax, Math.floor(B.clusterBase + t * B.clusterGrow));
+      const t = tnow();
+      let n = Math.min(B.clusterMax, Math.floor(B.clusterBase + t * B.clusterGrow));
       const cap = Math.min(B.maxAliveCap, B.maxAlive0 + t * B.maxAliveGrow);
       if (liveCount() + n > cap) return;
       const at = edgePoint(B.safeSpawn);
       if (!at) return;
+      let type = "roll";
+      const r = rand();
+      if (unlocked("jelly") && r < B.jellyShare) { type = "jelly"; n = Math.min(3, 1 + Math.floor(t / 150)); }
+      else if (unlocked("biscuit") && r < B.jellyShare + B.biscuitShare) { type = "biscuit"; n = Math.max(2, Math.ceil(n / 2)); }
+      const champs = rand() < champChance() ? 1 : 0;
       for (let i = 0; i < n; i++) {
-        const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 0.95;
-        makeCrumb("roll", clamp(at.x + Math.cos(a) * d, 0.3, W - 0.3), clamp(at.y + Math.sin(a) * d, 0.3, H - 0.3));
+        const a = rand() * TAU, d = Math.sqrt(rand()) * 0.95;
+        makeCrumb(type, clamp(at.x + Math.cos(a) * d, 0.3, W - 0.3), clamp(at.y + Math.sin(a) * d, 0.3, H - 0.3), i < champs);
       }
     }
 
-    function spawnArrows() {
-      const p = g.player, t = g.time;
-      const n = Math.min(9, 5 + Math.floor((t - B.arrowFrom) / 40) * 2);
-      // Come from one of the two sides farthest from the player.
-      const sides = [
-        { side: 0, d: p.x }, { side: 1, d: W - p.x }, { side: 2, d: p.y }, { side: 3, d: H - p.y }
-      ].sort((a, b) => b.d - a.d);
-      const side = sides[rand() < 0.65 ? 0 : 1].side;
+    function spawnArrows(forceSide) {
+      const p = g.player, t = tnow();
+      const from = first("arrow") === Infinity ? t : first("arrow");
+      const n = Math.min(9, 5 + Math.floor(Math.max(0, t - from) / 40) * 2);
+      let side = forceSide;
+      if (side == null) {
+        // Come from one of the two sides farthest from the player.
+        const sides = [
+          { side: 0, d: p.x }, { side: 1, d: W - p.x }, { side: 2, d: p.y }, { side: 3, d: H - p.y }
+        ].sort((a, b) => b.d - a.d);
+        side = sides[rand() < 0.65 ? 0 : 1].side;
+      }
       const m = 0.6;
-      let ax = side === 0 ? m : side === 1 ? W - m : clamp(p.x + (rand() - 0.5) * 3, 1.5, W - 1.5);
-      let ay = side === 2 ? m : side === 3 ? H - m : clamp(p.y + (rand() - 0.5) * 3, 1.5, H - 1.5);
+      const ax = side === 0 ? m : side === 1 ? W - m : clamp(p.x + (rand() - 0.5) * 3, 1.5, W - 1.5);
+      const ay = side === 2 ? m : side === 3 ? H - m : clamp(p.y + (rand() - 0.5) * 3, 1.5, H - 1.5);
       let dx = p.x - ax, dy = p.y - ay;
       const len = hyp(dx, dy) || 1; dx /= len; dy /= len;
       const rows = Math.ceil((n - 1) / 2), gap = 0.55;
@@ -189,87 +412,233 @@
     }
 
     function spawnSprinkle() {
-      let n = 0;
-      for (const c of g.crumbs) if (c.type === "sprinkle" && c.state !== "dead") n++;
-      const allowed = Math.min(B.sprinkleMax, 1 + Math.floor((g.time - B.sprinkleFrom) / 30));
-      if (n >= allowed) return;
+      const allowed = Math.min(B.sprinkleMax, 1 + Math.floor((tnow() - first("sprinkle")) / 30));
+      if (countType("sprinkle") >= allowed) return;
       const at = edgePoint(4);
       if (!at) return;
-      const c = makeCrumb("sprinkle", at.x, at.y);
+      const c = makeCrumb("sprinkle", at.x, at.y, rand() < champChance() * 0.5);
       c.mode = "wander"; c.mt = 1.5 + rand() * 1.5;
+    }
+
+    function spawnFlap() {
+      const allowed = Math.min(B.flapMax, 1 + Math.floor((tnow() - first("flap")) / 45));
+      if (countType("flap") >= allowed) return;
+      const at = edgePoint(4);
+      if (!at) return;
+      const c = makeCrumb("flap", at.x, at.y, rand() < champChance() * 0.5);
+      flapTurn(c, true);
+    }
+    function flapTurn(c, toCentre) {
+      const p = g.player;
+      let a;
+      if (toCentre) a = Math.atan2(H / 2 - c.y, W / 2 - c.x) + (rand() - 0.5);
+      else if (rand() < 0.5) a = Math.atan2(p.y - c.y, p.x - c.x) + (rand() - 0.5) * 1.2;
+      else a = rand() * TAU;
+      c.dx = Math.cos(a); c.dy = Math.sin(a); c.mt = 1.6 + rand();
+    }
+
+    function spawnSpecial() {
+      const kinds = T.special;
+      let alive = 0;
+      for (const c of g.crumbs) if ((c.type === "kernel" || c.type === "spitter") && c.state !== "dead") alive++;
+      const allowed = Math.min(B.specialMax, 1 + Math.floor((tnow() - B.specialFrom) / 120));
+      if (alive >= allowed) return;
+      const kind = kinds[Math.floor(rand() * kinds.length)];
+      const at = edgePoint(4.5);
+      if (!at) return;
+      const c = makeCrumb(kind, at.x, at.y, rand() < champChance() * 0.4);
+      c.mt = kind === "kernel" ? 3.5 + rand() * 1.5 : 2 + rand();
+    }
+
+    // ── formations ────────────────────────────────────────────────
+    // A director picks from the formations the level has unlocked, never the
+    // same one twice running.
+    function spawnFormation(force) {
+      let kind = force;
+      if (!kind) {
+        const open = Object.keys(plan.forms).filter((k) => tnow() >= plan.forms[k] && k !== lastForm);
+        if (!open.length) return;
+        kind = open[Math.floor(rand() * open.length)];
+      }
+      lastForm = kind;
+      if (kind === "ring") formRing();
+      else if (kind === "sweep") formSweep();
+      else if (kind === "spiral") formSpiral();
+      else if (kind === "corner") formCorner();
+      else if (kind === "crossfire") { const lr = rand() < 0.7; spawnArrows(lr ? 0 : 2); spawnArrows(lr ? 1 : 3); emit("formation", { kind }); return; }
+      emit("formation", { kind });
     }
 
     // A ring of crumbs around the player with one gap, closing in before the
     // crumbs go back to chasing. Points outside the table are left out.
-    function spawnRing() {
+    function formRing() {
       const p = g.player;
-      const n = Math.min(B.ringSizeMax, B.ringSize0 + 2 * Math.floor((g.time - B.ringFrom) / B.ringGap));
+      const n = Math.min(B.ringSizeMax, B.ringSize0 + 2 * Math.floor(Math.max(0, tnow() - plan.forms.ring) / 32));
       const gapAt = Math.floor(rand() * n), rr = B.ringRadius;
       for (let i = 0; i < n; i++) {
         if (i === gapAt || i === (gapAt + 1) % n || i === (gapAt + n - 1) % n) continue;
-        const a = (i / n) * Math.PI * 2;
+        const a = (i / n) * TAU;
         const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr;
         if (x < 0.4 || x > W - 0.4 || y < 0.4 || y > H - 0.4) continue;
         const c = makeCrumb("roll", x, y);
         c.mode = "ring"; c.mt = B.ringTime; c.cx = p.x; c.cy = p.y;
       }
+      g.ringWatch = { t: 0, x: p.x, y: p.y };
       emit("ring", { x: p.x, y: p.y });
     }
 
+    // A line of crumbs across the table from the far end, with one gap.
+    function formSweep() {
+      const p = g.player;
+      const up = p.y > H / 2;            // start at the bottom and move up
+      const slots = 14, sp = (W - 0.9) / (slots - 1);
+      const gap = 1 + Math.floor(rand() * (slots - 4));
+      for (let i = 0; i < slots; i++) {
+        if (i >= gap && i < gap + 3) continue;
+        const c = makeCrumb("roll", 0.45 + i * sp, up ? 0.6 : H - 0.6);
+        c.mode = "line"; c.mt = 10; c.vx = 0; c.vy = up ? 1.7 : -1.7;
+      }
+    }
+
+    // Two arms of crumbs that wind in from the rim around the player.
+    function formSpiral() {
+      const p = g.player;
+      const per = Math.min(12, 8 + Math.floor(Math.max(0, tnow() - plan.forms.spiral) / 60));
+      const a0 = rand() * TAU, dir = rand() < 0.5 ? 1 : -1;
+      for (let arm = 0; arm < 2; arm++) for (let i = 0; i < per; i++) {
+        const a = a0 + arm * Math.PI + i * 0.32 * dir;
+        const ex = W / 2 + Math.cos(a) * (W / 2 - 0.5), ey = H / 2 + Math.sin(a) * (H / 2 - 0.5);
+        if (hyp(ex - p.x, ey - p.y) < 2.6) continue;
+        const c = makeCrumb("roll", ex, ey);
+        c.t = -i * 0.07;
+        c.mode = "spiral"; c.cx = p.x; c.cy = p.y; c.ang = Math.atan2(ey - p.y, ex - p.x); c.rad = hyp(ex - p.x, ey - p.y);
+        c.mt = 9; c.dx = dir;
+      }
+    }
+
+    // A cluster pours out of the corner farthest from the player.
+    function formCorner() {
+      const p = g.player;
+      const cx = p.x < W / 2 ? W - 0.8 : 0.8, cy = p.y < H / 2 ? H - 0.8 : 0.8;
+      const n = Math.min(18, 11 + Math.floor(Math.max(0, tnow() - plan.forms.corner) / 45));
+      const toward = Math.atan2(H / 2 - cy, W / 2 - cx);
+      for (let i = 0; i < n; i++) {
+        const a = rand() * TAU, d = Math.sqrt(rand()) * 0.8;
+        const c = makeCrumb("roll", clamp(cx + Math.cos(a) * d, 0.3, W - 0.3), clamp(cy + Math.sin(a) * d, 0.3, H - 0.3));
+        const out = toward + (rand() - 0.5) * 1.4;
+        c.mode = "burst"; c.mt = 1.4; c.vx = Math.cos(out) * 3.2; c.vy = Math.sin(out) * 3.2;
+      }
+      emit("corner", { x: cx, y: cy });
+    }
+
+    // ── trays ─────────────────────────────────────────────────────
+    // Spice Shockwave is rare: never before its start time or inside its gap.
+    function shockAllowed() {
+      return g.time >= (survivors ? 30 : B.shockFrom) && g.time - lastShock >= g.W.shock.gap;
+    }
+    function nextTrayKind() {
+      const wt = (k) => (k === "shock" ? g.W.shock.weight : 1);
+      for (let tries = 0; tries < 12; tries++) {
+        let sum = 0;
+        for (const k of TRAY_KINDS) sum += wt(k);
+        let r = rand() * sum, kind = TRAY_KINDS[0];
+        for (const k of TRAY_KINDS) { r -= wt(k); if (r <= 0) { kind = k; break; } }
+        if (kind === lastTray && kind === lastTray2) continue;
+        lastTray2 = lastTray; lastTray = kind;
+        return kind;
+      }
+      return "chili";
+    }
     function spawnTray() {
       const p = g.player;
-      const cap = g.time >= B.trayCapAt ? B.trayCapLate : B.trayCap0;
+      const capLate = B.trayCapLate + (rank("trayfreq") >= 2 ? 1 : 0);
+      const cap = g.time >= B.trayCapAt ? capLate : B.trayCap0;
       if (g.trays.length >= cap) return;
-      let kind;
-      do { kind = TRAY_KINDS[Math.floor(rand() * TRAY_KINDS.length)]; } while (kind === lastTray && kind === lastTray2);
-      lastTray2 = lastTray; lastTray = kind;
-      for (let i = 0; i < 24; i++) {
-        const x = 1.1 + rand() * (W - 2.2), y = 1.1 + rand() * (H - 2.2);
+      // The queue is what Foxy Lox's Pattern Predictor shows. A shockwave that
+      // is not allowed yet swaps for the next kind.
+      let kind = g.trayQueue.shift();
+      g.trayQueue.push(nextTrayKind());
+      if (kind === "shock" && !shockAllowed()) kind = TRAY_KINDS[Math.floor(rand() * (TRAY_KINDS.length - 1))];
+      if (kind === "shock") lastShock = g.time;
+      const near = rank("radar") ? 5.2 - rank("radar") * 0.8 : 0;
+      for (let i = 0; i < 30; i++) {
+        let x, y;
+        if (near) { const a = rand() * TAU, d = 2.6 + rand() * (near - 2.6 + 0.6); x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d; }
+        else { x = 1.1 + rand() * (W - 2.2); y = 1.1 + rand() * (H - 2.2); }
+        if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
-        g.trays.push({ id: nextId++, kind, x, y, t: 0 });
+        g.trays.push({ id: nextId++, kind, x, y, t: 0, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
         return;
       }
     }
 
     // ── weapons ───────────────────────────────────────────────────
-    function fire(tray) {
-      const p = g.player;
+    function fire(kind, at) {
+      const p = g.player, Wp = g.W;
       g.traysUsed++;
-      emit("tray", { x: tray.x, y: tray.y, kind: tray.kind });
-      if (tray.kind === "chili") {
-        const C = WEAPONS.chili;
-        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0 });
-        const off = rand() * Math.PI * 2;
+      track.used = track.used || {};
+      track.used[kind] = (track.used[kind] || 0) + 1;
+      g.useKills[kind] = 0;
+      emit("tray", { x: at.x, y: at.y, kind });
+      if (kind === "chili") {
+        const C = Wp.chili;
+        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0, dmg: C.blastDmg, by: "blast" });
+        const off = rand() * TAU;
         for (let i = 0; i < C.embers; i++) {
-          const a = off + (i / C.embers) * Math.PI * 2;
+          const a = off + (i / C.embers) * TAU;
           g.embers.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * C.emberSpeed, vy: Math.sin(a) * C.emberSpeed, t: 0, life: C.emberLife, r: 0.22 });
         }
+        if (C.patch) g.patches.push({ kind: "fire", x: p.x, y: p.y, r: 1.4, t: 0, life: 3, tick: 0 });
         emit("blast", { x: p.x, y: p.y, big: true });
-      } else if (tray.kind === "soda") {
-        g.soda = { t: 0, life: WEAPONS.soda.life, len: WEAPONS.soda.len, w: WEAPONS.soda.w };
+      } else if (kind === "soda") {
+        g.soda = { t: 0, life: Wp.soda.life, len: Wp.soda.len, w: Wp.soda.w };
         emit("soda", {});
-      } else if (tray.kind === "vortex") {
-        const V = WEAPONS.vortex;
-        g.vortices.push({ x: tray.x, y: tray.y, t: 0, life: V.life, R: V.R, core: V.core });
-        emit("vortex", { x: tray.x, y: tray.y });
+      } else if (kind === "vortex") {
+        const V = Wp.vortex;
+        g.vortices.push({ x: at.x, y: at.y, t: 0, life: V.life, R: V.R, core: V.core });
+        if (V.cores > 1) {
+          const x2 = clamp(W - at.x, 1, W - 1), y2 = clamp(H - at.y, 1, H - 1);
+          g.vortices.push({ x: x2, y: y2, t: 0, life: V.life, R: V.R * 0.8, core: V.core });
+        }
+        emit("vortex", { x: at.x, y: at.y });
+      } else if (kind === "freeze") {
+        const F = Wp.freeze;
+        let n = 0;
+        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < F.R) { c.frozen = F.life; c.vx = 0; c.vy = 0; n++; }
+        g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.35, R: F.R, r: 0, dmg: 0, by: "freeze" });
+        emit("freeze", { x: p.x, y: p.y, R: F.R, n });
+      } else if (kind === "popcorn") {
+        const P = Wp.popcorn, off = rand() * TAU;
+        for (let i = 0; i < P.n; i++) {
+          const a = off + (i / P.n) * TAU;
+          g.pops.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, t: 0, life: P.life, pierce: P.pierce, r: 0.15 });
+        }
+        emit("popcorn", { x: p.x, y: p.y });
+      } else if (kind === "shock") {
+        track.shockUsed++;
+        g.waves.push({ x: p.x, y: p.y, t: 0, life: 0.9, r: 0 });
+        for (const c of g.crumbs) if (c.state !== "dead") damage(c, Wp.shock.dmg, "shock");
+        for (const b of g.bosses) hurtBoss(b, Wp.shock.boss, "shock");
+        emit("shock", { x: p.x, y: p.y });
       }
     }
 
-    function hit(c) {
+    function hit(src) {
+      const p = g.player;
       if (g.shield) {
-        g.shield = false; g.invuln = B.shieldInvuln;
-        emit("shield", { x: g.player.x, y: g.player.y });
+        g.shield = false; g.invuln = B.shieldInvuln; timers.shieldCd = luckyEvery();
+        emit("shield", { x: p.x, y: p.y });
         clearAround(B.hitClear);
         return;
       }
       g.hearts--; g.hits++;
       g.graze = 0; g.mult = 1;
-      emit("hit", { x: g.player.x, y: g.player.y, crumb: c.type, hearts: g.hearts });
+      emit("hit", { x: p.x, y: p.y, crumb: src, hearts: g.hearts });
       if (g.hearts <= 0) {
-        g.status = "over"; g.cause = c.type;
-        emit("over", { cause: c.type });
+        g.status = "over"; g.cause = src;
+        emit("over", { cause: src });
         return;
       }
       g.invuln = B.hitInvuln;
@@ -281,13 +650,250 @@
       for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < R) kill(c, false);
     }
 
+    // ── Survivors: cards ──────────────────────────────────────────
+    function luckyEvery() { const r = rank("lucky"); return r ? [45, 35, 25][r - 1] : 45; }
+    function applyCard(id) {
+      if (id === "treat") { g.hearts = Math.min(g.maxHearts, g.hearts + 1); g.coins += 20; return; }
+      const r = (g.cards[id] || 0) + 1;
+      if (r > 3) return;
+      g.cards[id] = r;
+      const Wp = g.W;
+      switch (id) {
+        case "chili": if (r === 1) Wp.chili.embers = 9; else if (r === 2) Wp.chili.R = 3.6; else Wp.chili.patch = 1; break;
+        case "soda": if (r === 1) Wp.soda.len = 5.4; else if (r === 2) Wp.soda.w = 0.4; else Wp.soda.life = 4.5; break;
+        case "vortex": if (r === 1) Wp.vortex.R = 5.6; else if (r === 2) Wp.vortex.coinX = 2; else Wp.vortex.cores = 2; break;
+        case "freeze": if (r === 1) Wp.freeze.life = 4.6; else if (r === 2) Wp.freeze.chain = true; else Wp.freeze.R = 4.8; break;
+        case "popcorn": if (r === 1) Wp.popcorn.n = 12; else if (r === 2) Wp.popcorn.pierce = 1; else { Wp.popcorn.speed = 9; Wp.popcorn.life = 2.2; } break;
+        case "shock": Wp.shock.weight = [0.7, 1.1, 1.5][r - 1]; Wp.shock.gap = [70, 50, 35][r - 1]; break;
+        case "lucky": if (r === 1 && !g.shield) timers.shieldCd = 45; break;
+        case "speed": hero.maxSpeed *= 1.07; hero.accel *= 1.07; hero.steerAccel *= 1.05; break;
+        case "grip": hero.grip *= 1.25; break;
+        case "graze": hero.grazeBand += 0.2; break;
+        case "heart": g.maxHearts++; g.hearts++; break;
+        case "trayfreq": timers.tray = Math.min(timers.tray, 1); break;
+      }
+    }
+    function makeOffer() {
+      const open = CARD_IDS.filter((id) => rank(id) < 3);
+      const offer = [];
+      while (offer.length < 3 && open.length) offer.push(open.splice(Math.floor(rand() * open.length), 1)[0]);
+      while (offer.length < 3) offer.push("treat");
+      return offer;
+    }
+    function pick(id) {
+      if (g.status !== "cards" || !g.offer || g.offer.indexOf(id) < 0) return false;
+      applyCard(id);
+      g.cardsTaken++;
+      g.offer = null;
+      g.status = "countdown"; g.countdown = 1;
+      emit("card", { id, rank: rank(id) });
+      return true;
+    }
+    function reroll() {
+      if (g.status !== "cards" || g.rerolls <= 0) return false;
+      g.rerolls--;
+      g.offer = makeOffer();
+      return true;
+    }
+    function gainXp(v) {
+      g.xp += v * (1 + 0.3 * rank("sugar"));
+      if (g.xp >= g.xpNeed && g.status === "playing") {
+        g.xp -= g.xpNeed;
+        g.xpNeed = Math.round(B.xpNeed0 + B.xpNeedGrow * (g.cardsTaken + 1));
+        g.offer = makeOffer();
+        g.status = "cards";
+        emit("cards", {});
+      }
+    }
+
+    // ── Survivors: bosses ─────────────────────────────────────────
+    function spawnBoss(kind, final) {
+      const Bd = BOSSES[kind], p = g.player;
+      const at = edgePoint(5) || { x: W / 2, y: p.y > H / 2 ? 1.5 : H - 1.5 };
+      const b = { id: nextId++, kind, final, x: clamp(at.x, 1.2, W - 1.2), y: clamp(at.y, 1.2, H - 1.2), px: 0, py: 0, vx: 0, vy: 0,
+        r: Bd.r, hp: Bd.hp, maxHp: Bd.hp, parts: Bd.parts, partsLeft: Bd.parts, state: "enter", t: 0, mode: "", mt: 0, cd: 0,
+        dx: 0, dy: 0, a: 0, segs: [], trail: [], arms: [], rot: 0, z: 0, tx: 0, ty: 0, targets: [] };
+      b.px = b.x; b.py = b.y;
+      if (kind === "donut") { b.a = Math.atan2(b.y - H / 2, b.x - W / 2); b.mt = 5; }
+      if (kind === "meatball") b.mt = 6;
+      if (kind === "centipede") { b.a = Math.atan2(p.y - b.y, p.x - b.x); for (let i = 0; i < Bd.parts - 1; i++) b.segs.push({ x: b.x, y: b.y, r: 0.38 }); }
+      if (kind === "noodle") for (let i = 0; i < Bd.parts; i++) b.arms.push({ alive: true, pts: [] });
+      if (kind === "mould") { b.mode = "sit"; b.mt = 1.6; }
+      if (kind === "popper") { b.ty = p.y > H / 2 ? 1.6 : H - 1.6; b.y = b.ty; b.py = b.y; b.mt = 2.4; }
+      g.bosses.push(b);
+      updateTargets(b);
+      emit("boss", { kind, final, name: Bd.name, x: b.x, y: b.y });
+    }
+
+    function hurtBoss(b, amt, by, part) {
+      if (b.state !== "live" || b.hp <= 0) return;
+      if (b.cd > 0 && by !== "shock") return;
+      if (b.kind === "mould" && b.mode === "air") return;
+      b.hp -= amt; b.cd = B.bossHitCd;
+      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind });
+      const left = Math.max(0, Math.ceil((b.hp / b.maxHp) * b.parts));
+      while (b.partsLeft > left) {
+        b.partsLeft--;
+        let px = b.x, py = b.y;
+        if (b.kind === "centipede" && b.segs.length) { const s = b.segs.pop(); px = s.x; py = s.y; }
+        if (b.kind === "noodle") {
+          let idx = -1;
+          if (part != null && b.arms[part] && b.arms[part].alive) idx = part;
+          else for (let i = b.arms.length - 1; i >= 0; i--) if (b.arms[i].alive) { idx = i; break; }
+          if (idx >= 0) { b.arms[idx].alive = false; const tip = b.arms[idx].pts[b.arms[idx].pts.length - 1]; if (tip) { px = tip.x; py = tip.y; } }
+        }
+        if (b.kind === "meatball") for (let i = 0; i < 3; i++) { const m = makeCrumb("roll", clamp(b.x + (rand() - 0.5) * 2, 0.4, W - 0.4), clamp(b.y + (rand() - 0.5) * 2, 0.4, H - 0.4)); m.t = 0.2; }
+        if (b.partsLeft > 0) emit("boss-part", { x: px, y: py, kind: b.kind, left: b.partsLeft });
+      }
+      if (b.hp <= 0) bossDown(b);
+    }
+
+    function bossDown(b) {
+      b.state = "dead";
+      g.bossesBeaten++;
+      const pts = (b.final ? 2500 : 1000) * g.mult;
+      g.score += pts;
+      g.coins += b.final ? 50 : 25;
+      for (let i = 0; i < 12; i++) dropCube(b.x + (rand() - 0.5) * 2.4, b.y + (rand() - 0.5) * 2.4);
+      for (const c of g.crumbs) if (c.state !== "dead" && CRUMBS[c.type].proj) kill(c, false);
+      g.patches = g.patches.filter((q) => q.kind !== "sticky");
+      emit("boss-down", { x: b.x, y: b.y, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
+      if (b.final && !g.cleared) {
+        g.cleared = true; g.clearTime = g.time; g.coins += 100;
+        g.status = "cleared";
+        emit("cleared", {});
+      }
+    }
+
+    function updateTargets(b) {
+      const tg = b.targets;
+      tg.length = 0;
+      if (b.kind === "centipede") {
+        tg.push({ x: b.x, y: b.y, r: b.r, part: null });
+        for (const s of b.segs) tg.push({ x: s.x, y: s.y, r: s.r, part: null });
+      } else if (b.kind === "noodle") {
+        tg.push({ x: b.x, y: b.y, r: b.r, part: null });
+        b.arms.forEach((arm, i) => { if (arm.alive) for (const q of arm.pts) tg.push({ x: q.x, y: q.y, r: 0.2, part: i }); });
+      } else tg.push({ x: b.x, y: b.y, r: b.r, part: null });
+    }
+
+    function stepBoss(b, dt) {
+      const p = g.player, lost = b.parts - b.partsLeft;
+      b.px = b.x; b.py = b.y; b.t += dt;
+      if (b.cd > 0) b.cd -= dt;
+      if (b.state === "enter") { if (b.t >= 1.6) { b.state = "live"; b.t = 0; } updateTargets(b); return; }
+      const toP = Math.atan2(p.y - b.y, p.x - b.x);
+      if (b.kind === "donut") {
+        // Laps the table near the rim, and now and then cuts across at you.
+        const ex = W / 2 - 1.1, ey = H / 2 - 1.3;
+        if (b.mode === "") {
+          b.a += ((3.2 + 0.45 * lost) / ((ex + ey) / 2)) * dt;
+          b.x = W / 2 + Math.cos(b.a) * ex; b.y = H / 2 + Math.sin(b.a) * ey;
+          if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 1.0; }
+        } else if (b.mode === "aim") {
+          if (b.mt > 0.45) { b.dx = Math.cos(toP); b.dy = Math.sin(toP); }
+          if ((b.mt -= dt) <= 0) { b.mode = "dash"; b.mt = 1.4; emit("dash", { x: b.x, y: b.y }); }
+        } else if (b.mode === "dash") {
+          b.x += b.dx * 8.5 * dt; b.y += b.dy * 8.5 * dt;
+          if ((b.mt -= dt) <= 0 || b.x < b.r || b.x > W - b.r || b.y < b.r || b.y > H - b.r) { b.mode = "back"; b.a = Math.atan2(b.y - H / 2, b.x - W / 2); }
+        } else if (b.mode === "back") {
+          const tx = W / 2 + Math.cos(b.a) * ex, ty = H / 2 + Math.sin(b.a) * ey, d = hyp(tx - b.x, ty - b.y);
+          if (d < 0.2) { b.mode = ""; b.mt = Math.max(3, 5.5 - lost * 0.6); }
+          else { b.x += ((tx - b.x) / d) * Math.min(d, 5 * dt); b.y += ((ty - b.y) / d) * Math.min(d, 5 * dt); }
+        }
+      } else if (b.kind === "meatball") {
+        // Chases slowly and charges now and then. Sheds crumbs as it breaks.
+        if (b.mode === "") {
+          const s = 1.45 + 0.28 * lost, k = Math.min(1, 2 * dt);
+          b.vx += (Math.cos(toP) * s - b.vx) * k; b.vy += (Math.sin(toP) * s - b.vy) * k;
+          if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 1.0; b.vx = 0; b.vy = 0; }
+        } else if (b.mode === "aim") {
+          if (b.mt > 0.45) { b.dx = Math.cos(toP); b.dy = Math.sin(toP); }
+          if ((b.mt -= dt) <= 0) { b.mode = "roll"; b.mt = 1.1; b.vx = b.dx * 7; b.vy = b.dy * 7; emit("dash", { x: b.x, y: b.y }); }
+        } else if (b.mode === "roll") {
+          if ((b.mt -= dt) <= 0) { b.mode = ""; b.mt = Math.max(3.5, 6.5 - lost * 0.6); b.vx *= 0.2; b.vy *= 0.2; }
+        }
+        b.x += b.vx * dt; b.y += b.vy * dt;
+      } else if (b.kind === "centipede") {
+        // Crawls toward you in a wiggle; segments follow its path.
+        const want = toP + Math.sin(b.t * 1.7) * 0.9;
+        let da = want - b.a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        b.a += clamp(da, -1.5 * dt, 1.5 * dt);
+        const s = 2.2 + 0.16 * lost;
+        b.x += Math.cos(b.a) * s * dt; b.y += Math.sin(b.a) * s * dt;
+        if (b.x < b.r || b.x > W - b.r) b.a = Math.PI - b.a;
+        if (b.y < b.r || b.y > H - b.r) b.a = -b.a;
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 260) b.trail.shift();
+        let need = 0.62, acc = 0, i = b.trail.length - 1;
+        for (const sg of b.segs) {
+          while (i > 0 && acc + hyp(b.trail[i].x - b.trail[i - 1].x, b.trail[i].y - b.trail[i - 1].y) < need) { acc += hyp(b.trail[i].x - b.trail[i - 1].x, b.trail[i].y - b.trail[i - 1].y); i--; }
+          sg.x = b.trail[i].x; sg.y = b.trail[i].y; need += 0.62;
+        }
+      } else if (b.kind === "noodle") {
+        // A bowl drifts after you with noodle arms sweeping round it.
+        const k = Math.min(1, 1.5 * dt);
+        b.vx += (Math.cos(toP) * 0.7 - b.vx) * k; b.vy += (Math.sin(toP) * 0.7 - b.vy) * k;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        const flip = Math.floor(b.t / 8) % 2 ? -1 : 1;
+        b.rot += flip * (0.55 + 0.1 * lost) * dt;
+        b.arms.forEach((arm, i) => {
+          const a = b.rot + (i / b.arms.length) * TAU + Math.sin(b.t * 2 + i) * 0.15;
+          arm.pts.length = 0;
+          for (const d of [1.05, 1.55, 2.05, 2.55]) arm.pts.push({ x: b.x + Math.cos(a + d * 0.12 * flip) * d, y: b.y + Math.sin(a + d * 0.12 * flip) * d });
+        });
+      } else if (b.kind === "mould") {
+        // Hops to where you are heading and leaves a sticky patch.
+        if (b.mode === "sit") {
+          if ((b.mt -= dt) <= 0) {
+            b.mode = "air"; b.mt = 0.95;
+            b.tx = clamp(p.x + p.vx * 0.5, 1, W - 1); b.ty = clamp(p.y + p.vy * 0.5, 1, H - 1);
+            b.dx = b.x; b.dy = b.y;
+            emit("mould-jump", { x: b.tx, y: b.ty });
+          }
+          b.z = 0;
+        } else if (b.mode === "air") {
+          b.mt -= dt;
+          const e = 1 - Math.max(0, b.mt) / 0.95;
+          b.x = b.dx + (b.tx - b.dx) * e; b.y = b.dy + (b.ty - b.dy) * e; b.z = Math.sin(e * Math.PI) * 2.2;
+          if (b.mt <= 0) {
+            b.mode = "sit"; b.mt = Math.max(0.7, 1.6 - lost * 0.25); b.z = 0;
+            g.patches.push({ kind: "sticky", x: b.x, y: b.y, r: 1.15, t: 0, life: 7, tick: 0 });
+            if (g.patches.length > 10) g.patches.shift();
+            emit("mould-land", { x: b.x, y: b.y });
+          }
+        }
+      } else if (b.kind === "popper") {
+        // Sits at one end and fires spreads of popped kernels.
+        b.y += clamp(b.ty - b.y, -1.2 * dt, 1.2 * dt);
+        b.x += clamp(p.x - b.x, -(1.4 + 0.2 * lost) * dt, (1.4 + 0.2 * lost) * dt);
+        if (b.mode === "") {
+          if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 0.7; b.a = toP; }
+        } else if (b.mode === "aim") {
+          if (b.mt > 0.3) b.a = toP;
+          if ((b.mt -= dt) <= 0) {
+            const n = 5 + Math.min(2, lost);
+            for (let i = 0; i < n; i++) {
+              const a = b.a + (i - (n - 1) / 2) * 0.22;
+              const s = makeCrumb("shot", b.x + Math.cos(a) * b.r, b.y + Math.sin(a) * b.r);
+              s.vx = Math.cos(a) * 4.2; s.vy = Math.sin(a) * 4.2; s.life = 5;
+            }
+            emit("popper-fire", { x: b.x, y: b.y });
+            b.mode = ""; b.mt = Math.max(1.2, 2.5 - lost * 0.3);
+          }
+        }
+      }
+      b.x = clamp(b.x, b.r, W - b.r); b.y = clamp(b.y, b.r, H - b.r);
+      updateTargets(b);
+    }
+
     // ── crumb grid for crowd separation ───────────────────────────
     const GW = Math.ceil(W), GH = Math.ceil(H);
     const grid = Array.from({ length: GW * GH }, () => []);
     function buildGrid() {
       for (const cell of grid) cell.length = 0;
       for (const c of g.crumbs) {
-        if (c.state === "dead" || c.type === "arrow") continue;
+        if (c.state === "dead" || c.type === "arrow" || CRUMBS[c.type].proj || c.mode === "line") continue;
         const gx = clamp(Math.floor(c.x), 0, GW - 1), gy = clamp(Math.floor(c.y), 0, GH - 1);
         grid[gy * GW + gx].push(c);
       }
@@ -307,26 +913,63 @@
               const d2 = dx * dx + dy * dy;
               if (d2 >= min * min || d2 === 0) continue;
               const d = Math.sqrt(d2), push = (min - d) * 0.5;
-              a.x -= (dx / d) * push; a.y -= (dy / d) * push;
-              b.x += (dx / d) * push; b.y += (dy / d) * push;
+              const fa = a.frozen > 0 ? 0 : 1, fb = b.frozen > 0 ? 0 : 1;
+              a.x -= (dx / d) * push * fa * (fb ? 1 : 2); a.y -= (dy / d) * push * fa * (fb ? 1 : 2);
+              b.x += (dx / d) * push * fb * (fa ? 1 : 2); b.y += (dy / d) * push * fb * (fa ? 1 : 2);
             }
           }
         }
       }
     }
 
+    // Shattering a frozen crumb (by touching it) can chain to frozen neighbours.
+    function shatter(c) {
+      const queue = [c];
+      while (queue.length) {
+        const q = queue.shift();
+        if (q.state === "dead" || q.frozen <= 0) continue;
+        track.shatters++;
+        q.cd = 0;
+        damage(q, survivors ? g.W.freeze.shatter : 99, "shatter");
+        if (q.state !== "dead") { q.frozen = 0; continue; }
+        emit("shatter", { x: q.x, y: q.y });
+        if (g.W.freeze.chain) for (const o of g.crumbs) if (o !== q && o.state !== "dead" && o.frozen > 0 && hyp(o.x - q.x, o.y - q.y) < 1.1) queue.push(o);
+      }
+    }
+
+    // Weapon contact with every boss target.
+    function hitBosses(x, y, r, amt, by) {
+      for (const b of g.bosses) {
+        if (b.state !== "live") continue;
+        for (const tg of b.targets) if (hyp(tg.x - x, tg.y - y) < tg.r + r) { hurtBoss(b, amt, by, tg.part); break; }
+      }
+    }
+
     // ── the step ──────────────────────────────────────────────────
     function step(input) {
       g.events.length = 0;
+      if (g.status === "countdown") {
+        if ((g.countdown -= DT) <= 0) { g.status = "playing"; emit("go", {}); }
+        return g;
+      }
       if (g.status !== "playing") return g;
       const dt = DT, p = g.player;
       g.time += dt; g.frame++;
+      const bossLive = g.bosses.some((b) => b.state !== "dead");
+      if (survivors && !(bossLive && !g.overtime && g.clock >= B.midAt - 0.01)) g.clock += dt;
+      if (!survivors) g.clock = g.time;
+      if (g.overtime) g.overtimeScore = g.score - g.scoreAtClear;
       if (g.invuln > 0) g.invuln = Math.max(0, g.invuln - dt);
       p.px = p.x; p.py = p.y;
-      for (const c of g.crumbs) { c.px = c.x; c.py = c.y; }
+      for (const c of g.crumbs) { c.px = c.x; c.py = c.y; if (c.cd > 0) c.cd -= dt; }
       for (const e of g.embers) { e.px = e.x; e.py = e.y; }
-      const level = 1 + Math.floor(g.time / B.levelEvery);
-      if (level > g.level) { g.level = level; emit("level", { level, text: LEVELS[level] || "Crumbs speed up" }); }
+      for (const k of g.pops) { k.px = k.x; k.py = k.y; }
+      for (const q of g.cubes) { q.px = q.x; q.py = q.y; }
+      const level = 1 + Math.floor(tnow() / B.levelEvery);
+      if (level > g.level) {
+        g.level = level;
+        if (!survivors) emit("level", { level, text: LEVELS[level] || "Crumbs speed up" });
+      }
       if (g.chainT > 0 && (g.chainT -= dt) <= 0) {
         if (g.chain >= B.chainMin) {
           const bonus = g.chain * B.chainPoints * g.mult;
@@ -337,55 +980,148 @@
         g.chain = 0;
       }
 
+      // Survivors timeline.
+      if (survivors) {
+        const c = g.clock, once = (key, fn) => { if (!banners[key]) { banners[key] = true; fn(); } };
+        if (c >= B.specialFrom) once("special", () => emit("banner", { text: CRUMBS[T.special[0]].name + "s arrive" }));
+        if (c >= B.champFrom) once("champ", () => emit("banner", { text: "Golden champions! They take more hits" }));
+        if (c >= B.midAt - 3) once("midwarn", () => emit("banner", { text: BOSSES[T.mid].name + " incoming!", boss: true }));
+        if (c >= B.midAt) once("mid", () => spawnBoss(T.mid, false));
+        if (c >= B.packAt) once("pack", () => {
+          emit("banner", { text: "Champion pack!" });
+          const at = edgePoint(4);
+          if (at) for (let i = 0; i < 5; i++) makeCrumb("roll", clamp(at.x + (rand() - 0.5) * 1.6, 0.4, W - 0.4), clamp(at.y + (rand() - 0.5) * 1.6, 0.4, H - 0.4), true);
+          spawnFormation(T.late);
+        });
+        if (c >= B.finalAt - 3) once("finalwarn", () => emit("banner", { text: BOSSES[T.final].name + " incoming!", boss: true }));
+        if (c >= B.finalAt) once("final", () => spawnBoss(T.final, true));
+      }
+
       // Player movement.
+      const tap = !!(input && input.tap);
+      let maxSp = hero.maxSpeed;
+      if (p.sticky > 0) maxSp *= 0.55;
       p.ax = 0; p.ay = 0;
       if (input && input.kind === "tilt") {
-        p.ax = clamp(input.x, -1, 1) * ch.accel; p.ay = clamp(input.y, -1, 1) * ch.accel;
+        p.ax = clamp(input.x, -1, 1) * hero.accel; p.ay = clamp(input.y, -1, 1) * hero.accel;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
-        const k = Math.exp(-ch.grip * dt); p.vx *= k; p.vy *= k;
+        const k = Math.exp(-hero.grip * dt); p.vx *= k; p.vy *= k;
       } else if (input && input.kind === "steer") {
         let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
-        const ws = hyp(wx, wy), cap = ch.maxSpeed * 1.15;
+        const ws = hyp(wx, wy), cap = maxSp * 1.15;
         if (ws > cap) { wx *= cap / ws; wy *= cap / ws; }
         let dvx = wx - p.vx, dvy = wy - p.vy;
-        const dv = hyp(dvx, dvy), lim = ch.steerAccel * dt;
+        const dv = hyp(dvx, dvy), lim = hero.steerAccel * (T ? T.grip : 1) * dt;
         if (dv > lim) { dvx *= lim / dv; dvy *= lim / dv; }
         p.vx += dvx; p.vy += dvy; p.ax = dvx / dt; p.ay = dvy / dt;
       } else {
-        const k = Math.exp(-ch.grip * 2 * dt); p.vx *= k; p.vy *= k;
+        const k = Math.exp(-hero.grip * 2 * dt); p.vx *= k; p.vy *= k;
       }
-      const sp = hyp(p.vx, p.vy), max = input && input.kind === "steer" ? ch.maxSpeed * 1.15 : ch.maxSpeed;
+      const sp = hyp(p.vx, p.vy), max = input && input.kind === "steer" ? maxSp * 1.15 : maxSp;
       if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.35; }
       if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.35; }
       if (p.y < p.r) { p.y = p.r; p.vy = -p.vy * 0.35; }
       if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.35; }
+      const prevH = Math.atan2(p.hy, p.hx);
       if (sp > 0.4) {
         const k = Math.min(1, 12 * dt);
         p.hx += (p.vx / sp - p.hx) * k; p.hy += (p.vy / sp - p.hy) * k;
         const h = hyp(p.hx, p.hy) || 1; p.hx /= h; p.hy /= h;
       }
+      p.sticky = 0;
+
+      // Survivors: tap, character specials and helpers.
+      if (survivors) {
+        g.special.t = Math.max(0, g.special.t - dt);
+        if (tap) {
+          if (g.backpack) { const kind = g.backpack; g.backpack = null; fire(kind, p); emit("backpack-use", { kind }); }
+          else if (charId === "panda" && g.special.t <= 0) { g.invuln = Math.max(g.invuln, 1); g.special.t = 10; emit("flip", { x: p.x, y: p.y }); }
+        }
+        g.special.ready = charId === "panda" ? g.special.t <= 0 : false;
+        if (charId === "corgi" && (timers.pulse -= dt) <= 0) {
+          timers.pulse = 5;
+          for (const c of g.crumbs) {
+            if (c.state === "dead" || c.frozen > 0) continue;
+            const dx = c.x - p.x, dy = c.y - p.y, d = hyp(dx, dy);
+            if (d < 1.9 && d > 0.01) { c.x = clamp(c.x + (dx / d) * (2.1 - d), c.r, W - c.r); c.y = clamp(c.y + (dy / d) * (2.1 - d), c.r, H - c.r); c.vx = (dx / d) * 2; c.vy = (dy / d) * 2; if (c.type === "sprinkle" && c.mode === "dash") { c.mode = "wander"; c.mt = 1.5; } }
+          }
+          emit("pulse", { x: p.x, y: p.y, R: 1.9 });
+        }
+        if (charId === "pork" && (timers.beat -= dt) <= 0) {
+          timers.beat = 0.6; g.beat = (g.beat + 1) % 4;
+          if (g.beat === 0) {
+            for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < 1.6 + c.r) damage(c, 1, "beat");
+            hitBosses(p.x, p.y, 1.6, 1, "beat");
+            emit("beat", { x: p.x, y: p.y, R: 1.6 });
+          }
+        }
+        if (charId === "waffle") {
+          // Lap bonus: a full turn of heading while moving.
+          const nh = Math.atan2(p.hy, p.hx);
+          let d = nh - prevH; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+          g.lap = sp > 2 ? g.lap + d : g.lap * Math.exp(-0.5 * dt);
+          if (Math.abs(g.lap) >= TAU) { g.lap = 0; g.score += 50 * g.mult; gainXp(1); emit("lap", { x: p.x, y: p.y, pts: 50 * g.mult }); }
+        }
+        const trailRank = rank("syrup") + (charId === "waffle" ? 1 : 0);
+        if (trailRank) {
+          if ((timers.trail -= dt) <= 0 && sp > 1) { timers.trail = 0.12; g.trail.push({ x: p.x, y: p.y, t: 0 }); }
+          const life = 1.4 + 0.7 * Math.min(2, trailRank - 1);
+          for (const q of g.trail) q.t += dt;
+          while (g.trail.length && g.trail[0].t > life) g.trail.shift();
+        } else g.trail.length = 0;
+        if (rank("lucky") && !g.shield && (timers.shieldCd -= dt) <= 0) { g.shield = true; emit("shield-up", {}); }
+        if (rank("puff") && (timers.puff -= dt) <= 0) {
+          const r = rank("puff"), R = 1.3 + 0.25 * r;
+          timers.puff = [4, 3.2, 2.5][r - 1];
+          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < R + c.r) damage(c, 1, "puff");
+          hitBosses(p.x, p.y, R, 1, "puff");
+          emit("puff", { x: p.x, y: p.y, R });
+        }
+        const orb = rank("orbit");
+        g.orbit.pts.length = 0;
+        if (orb) {
+          g.orbit.a += 3.3 * dt;
+          for (let i = 0; i <= orb; i++) {
+            const a = g.orbit.a + (i / (orb + 1)) * TAU, ox = p.x + Math.cos(a) * 1.05, oy = p.y + Math.sin(a) * 1.05;
+            g.orbit.pts.push({ x: ox, y: oy });
+            for (const c of g.crumbs) if (c.state !== "dead" && Math.abs(c.x - ox) < 0.6 && hyp(c.x - ox, c.y - oy) < c.r + 0.17) damage(c, 1, "orbit");
+            hitBosses(ox, oy, 0.17, 1, "orbit");
+          }
+        }
+      }
 
       // Spawning.
-      const sm = DIFFICULTY[g.difficulty].spawn;
+      const tt = tnow();
+      const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1);
       if ((timers.roll -= dt) <= 0) {
         spawnCluster();
-        timers.roll = Math.max(B.rollGapMin, B.rollGap0 - g.time * B.rollGapRamp) / sm;
+        timers.roll = Math.max(B.rollGapMin, B.rollGap0 - tt * B.rollGapRamp) / sm;
       }
-      if ((timers.arrow -= dt) <= 0) {
+      if (unlocked("arrow") && (timers.arrow -= dt) <= 0) {
         spawnArrows();
-        timers.arrow = Math.max(B.arrowGapMin, B.arrowGap0 - (g.time - B.arrowFrom) * 0.03) / sm;
+        timers.arrow = Math.max(B.arrowGapMin, B.arrowGap0 - (tt - first("arrow")) * 0.03) / sm;
       }
-      if ((timers.sprinkle -= dt) <= 0) { spawnSprinkle(); timers.sprinkle = B.sprinkleGap / sm; }
-      if ((timers.ring -= dt) <= 0) { spawnRing(); timers.ring = B.ringGap / sm; }
-      if ((timers.tray -= dt) <= 0) { spawnTray(); timers.tray = B.trayEvery; }
+      if (unlocked("sprinkle") && (timers.sprinkle -= dt) <= 0) { spawnSprinkle(); timers.sprinkle = B.sprinkleGap / sm; }
+      if (unlocked("flap") && (timers.flap -= dt) <= 0) { spawnFlap(); timers.flap = B.flapGap / sm; }
+      if (survivors && tt >= B.specialFrom && (timers.special -= dt) <= 0) { spawnSpecial(); timers.special = B.specialGap / sm; }
+      if (tt >= formFrom && (timers.form -= dt) <= 0) {
+        spawnFormation();
+        timers.form = Math.max(B.formGapMin, B.formGap0 - (tt - 90) * 0.04) / sm;
+      }
+      if ((timers.tray -= dt) <= 0) {
+        spawnTray();
+        const every = bossLive && survivors ? B.bossTrayEvery : B.trayEvery;
+        timers.tray = Math.max(2.2, every - 0.6 * rank("trayfreq") - 0.4 * rank("radar"));
+      }
 
       // Crumbs.
-      const rollSpeed = Math.min(B.rollSpeedMax, B.rollSpeed0 + g.time * B.rollSpeedGrow);
+      const rollSpeed = Math.min(B.rollSpeedMax, B.rollSpeed0 + tt * B.rollSpeedGrow);
       g.stats.rollSpeed = rollSpeed;
-      g.stats.cap = Math.round(Math.min(B.maxAliveCap, B.maxAlive0 + g.time * B.maxAliveGrow));
-      g.stats.gap = Math.max(B.rollGapMin, B.rollGap0 - g.time * B.rollGapRamp) / sm;
+      g.stats.cap = Math.round(Math.min(B.maxAliveCap, B.maxAlive0 + tt * B.maxAliveGrow));
+      g.stats.gap = Math.max(B.rollGapMin, B.rollGap0 - tt * B.rollGapRamp) / sm;
+      const trail = g.trail, slowTo = rank("syrup") >= 3 ? 0.4 : 0.55;
       for (const c of g.crumbs) {
         if (c.state === "dead") continue;
         c.t += dt;
@@ -396,15 +1132,32 @@
           if (c.type !== "arrow") continue;
           if (c.state === "spawn") continue;
         }
-        if (c.type === "roll" && c.mode === "ring") {
+        if (c.frozen > 0) { c.frozen -= dt; c.vx = 0; c.vy = 0; continue; }
+        c.slow = 1;
+        if (trail.length && c.type !== "arrow" && !CRUMBS[c.type].proj) {
+          for (const q of trail) if (Math.abs(q.x - c.x) < 0.85 && hyp(q.x - c.x, q.y - c.y) < 0.85) { c.slow = slowTo; break; }
+        }
+        const ty = c.type;
+        if ((ty === "roll" || ty === "mini" || ty === "biscuit" || ty === "jelly") && c.mode === "ring") {
           const dx = c.cx - c.x, dy = c.cy - c.y, d = hyp(dx, dy) || 1;
           c.vx = (dx / d) * B.ringClose; c.vy = (dy / d) * B.ringClose;
           if ((c.mt -= dt) <= 0 || d < 1.2) c.mode = "";
-        } else if (c.type === "roll") {
+        } else if (ty === "roll" && c.mode === "line") {
+          if ((c.mt -= dt) <= 0 || (c.vy > 0 && c.y > H - 0.7) || (c.vy < 0 && c.y < 0.7)) c.mode = "";
+        } else if (ty === "roll" && c.mode === "spiral") {
+          c.ang += 0.6 * c.dx * dt; c.rad = Math.max(0, c.rad - 0.95 * dt);
+          const nx = c.cx + Math.cos(c.ang) * c.rad, ny = c.cy + Math.sin(c.ang) * c.rad;
+          c.vx = (nx - c.x) / dt; c.vy = (ny - c.y) / dt;
+          const vs = hyp(c.vx, c.vy);
+          if (vs > 4) { c.vx *= 4 / vs; c.vy *= 4 / vs; }
+          if ((c.mt -= dt) <= 0 || c.rad < 1.2) c.mode = "";
+        } else if (ty === "roll" && c.mode === "burst") {
+          if ((c.mt -= dt) <= 0) c.mode = "";
+        } else if (ty === "roll" || ty === "mini" || ty === "biscuit" || ty === "jelly") {
           const dx = p.x - c.x, dy = p.y - c.y, d = hyp(dx, dy) || 1;
-          const s = rollSpeed * c.speedVar, k = Math.min(1, 3 * dt);
+          const s = rollSpeed * c.speedVar * CRUMBS[ty].speed * (c.champ ? 1.08 : 1), k = Math.min(1, 3 * dt);
           c.vx += ((dx / d) * s - c.vx) * k; c.vy += ((dy / d) * s - c.vy) * k;
-        } else if (c.type === "sprinkle") {
+        } else if (ty === "sprinkle") {
           c.mt -= dt;
           if (c.mode === "wander") {
             const dx = p.x - c.x, dy = p.y - c.y, d = hyp(dx, dy) || 1;
@@ -420,9 +1173,51 @@
           } else if (c.mode === "dash") {
             if (c.mt <= 0) { c.mode = "wander"; c.mt = 2.4 + rand() * 1.4; c.vx *= 0.1; c.vy *= 0.1; }
           }
+        } else if (ty === "flap") {
+          // Wanders in straight lines, switching direction on a timer.
+          if ((c.mt -= dt) <= 0) flapTurn(c, false);
+          c.vx = c.dx * 2.1; c.vy = c.dy * 2.1;
+          if ((c.x < c.r + 0.05 && c.dx < 0) || (c.x > W - c.r - 0.05 && c.dx > 0)) c.dx = -c.dx;
+          if ((c.y < c.r + 0.05 && c.dy < 0) || (c.y > H - c.r - 0.05 && c.dy > 0)) c.dy = -c.dy;
+        } else if (ty === "kernel") {
+          // Drifts toward you, swells (the warning), then pops in a ring.
+          c.mt -= dt;
+          if (c.mode === "") {
+            const dx = p.x - c.x, dy = p.y - c.y, d = hyp(dx, dy) || 1, k = Math.min(1, 2 * dt);
+            c.vx += ((dx / d) * 0.9 - c.vx) * k; c.vy += ((dy / d) * 0.9 - c.vy) * k;
+            if (c.mt <= 1) { c.mode = "swell"; c.vx = 0; c.vy = 0; emit("swell", { x: c.x, y: c.y }); }
+          } else if (c.mt <= 0) {
+            const n = 8, off = rand() * TAU;
+            for (let i = 0; i < n; i++) {
+              const a = off + (i / n) * TAU, s = makeCrumb("shot", c.x + Math.cos(a) * 0.3, c.y + Math.sin(a) * 0.3);
+              s.vx = Math.cos(a) * 4.4; s.vy = Math.sin(a) * 4.4; s.life = 4;
+            }
+            kill(c, false);
+            emit("kernel-pop", { x: c.x, y: c.y });
+            continue;
+          }
+        } else if (ty === "spitter") {
+          // Keeps its distance and lobs slow syrup blobs after a warning line.
+          const dx = p.x - c.x, dy = p.y - c.y, d = hyp(dx, dy) || 1;
+          c.mt -= dt;
+          if (c.mode === "") {
+            const want = d > 4.6 ? 1 : d < 3.4 ? -1 : 0, k = Math.min(1, 2 * dt);
+            c.vx += ((dx / d) * want * 1.4 + (-dy / d) * 0.6 - c.vx) * k; c.vy += ((dy / d) * want * 1.4 + (dx / d) * 0.6 - c.vy) * k;
+            if (c.mt <= 0) { c.mode = "aim"; c.mt = 0.8; c.vx = 0; c.vy = 0; }
+          } else if (c.mode === "aim") {
+            if (c.mt > 0.35) { c.dx = dx / d; c.dy = dy / d; }
+            if (c.mt <= 0) {
+              const s = makeCrumb("blob", c.x + c.dx * 0.4, c.y + c.dy * 0.4);
+              s.vx = c.dx * 3.2; s.vy = c.dy * 3.2; s.life = 5;
+              c.mode = ""; c.mt = 3 + rand();
+              emit("spit", { x: c.x, y: c.y });
+            }
+          }
+        } else if (CRUMBS[ty].proj) {
+          if ((c.life -= dt) <= 0) { kill(c, false); continue; }
         }
-        c.x += c.vx * dt; c.y += c.vy * dt;
-        if (c.type === "arrow") {
+        c.x += c.vx * c.slow * dt; c.y += c.vy * c.slow * dt;
+        if (ty === "arrow" || CRUMBS[ty].proj) {
           if (c.x < -1 || c.x > W + 1 || c.y < -1 || c.y > H + 1) { c.state = "dead"; }
         } else {
           c.x = clamp(c.x, c.r, W - c.r); c.y = clamp(c.y, c.r, H - c.r);
@@ -430,6 +1225,10 @@
       }
       buildGrid();
       separate();
+
+      // Bosses.
+      for (const b of g.bosses) if (b.state !== "dead") stepBoss(b, dt);
+      g.bosses = g.bosses.filter((b) => b.state !== "dead");
 
       // Weapons.
       for (const v of g.vortices) {
@@ -444,7 +1243,8 @@
           if (c.type === "sprinkle" && c.mode === "dash") { c.mode = "wander"; c.mt = 1.5; }
         }
         if (v.t >= v.life) {
-          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) kill(c, true, "vortex");
+          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) { c.cd = 0; damage(c, g.W.vortex.dmg, "vortex"); }
+          hitBosses(v.x, v.y, v.core, g.W.vortex.dmg, "vortex");
           emit("implode", { x: v.x, y: v.y, big: true });
         }
       }
@@ -454,9 +1254,14 @@
         b.t += dt;
         const e = Math.min(1, b.t / b.life);
         b.r = b.R * (1 - (1 - e) * (1 - e));
-        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - b.x, c.y - b.y) < b.r + c.r) kill(c, true, "chili");
+        if (b.dmg) {
+          for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - b.x, c.y - b.y) < b.r + c.r) { if (!c.blastHit || c.blastHit !== b) { c.blastHit = b; c.cd = 0; damage(c, b.dmg, b.by); } }
+          hitBosses(b.x, b.y, b.r, b.dmg, b.by);
+        }
       }
       g.blasts = g.blasts.filter((b) => b.t < b.life);
+      for (const w of g.waves) { w.t += dt; w.r = 18 * Math.min(1, w.t / w.life); }
+      g.waves = g.waves.filter((w) => w.t < w.life);
 
       for (const e of g.embers) {
         e.t += dt; e.x += e.vx * dt; e.y += e.vy * dt;
@@ -464,37 +1269,123 @@
         if (e.x > W - e.r) { e.x = W - e.r; e.vx = -Math.abs(e.vx); }
         if (e.y < e.r) { e.y = e.r; e.vy = Math.abs(e.vy); }
         if (e.y > H - e.r) { e.y = H - e.r; e.vy = -Math.abs(e.vy); }
-        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - e.x, c.y - e.y) < e.r + c.r) kill(c, true, "chili");
+        for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - e.x, c.y - e.y) < e.r + c.r) damage(c, g.W.chili.emberDmg, "ember");
+        hitBosses(e.x, e.y, e.r, g.W.chili.emberDmg, "ember");
       }
       g.embers = g.embers.filter((e) => e.t < e.life);
+
+      for (const k of g.pops) {
+        // Popcorn kernels home on the nearest crumb or boss part.
+        k.t += dt;
+        let tx = null, ty2 = null, bd = 36;
+        for (const c of g.crumbs) {
+          if (c.state === "dead" || CRUMBS[c.type].proj) continue;
+          const d2 = (c.x - k.x) ** 2 + (c.y - k.y) ** 2;
+          if (d2 < bd) { bd = d2; tx = c.x; ty2 = c.y; }
+        }
+        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) { const d2 = (tg.x - k.x) ** 2 + (tg.y - k.y) ** 2; if (d2 < bd) { bd = d2; tx = tg.x; ty2 = tg.y; } }
+        const P = g.W.popcorn;
+        if (tx != null && k.t > 0.12) {
+          const d = Math.sqrt(bd) || 1, s = hyp(k.vx, k.vy) || P.speed, turn = Math.min(1, P.turn * dt);
+          k.vx += ((tx - k.x) / d * s - k.vx) * turn; k.vy += ((ty2 - k.y) / d * s - k.vy) * turn;
+        }
+        k.x += k.vx * dt; k.y += k.vy * dt;
+        if (k.x < 0 || k.x > W || k.y < 0 || k.y > H) k.t = k.life;
+        for (const c of g.crumbs) {
+          if (c.state === "dead" || c.cd > 0 || hyp(c.x - k.x, c.y - k.y) >= k.r + c.r) continue;
+          damage(c, P.dmg, "popcorn");
+          if (k.pierce-- <= 0) { k.t = k.life; break; }
+        }
+        for (const b of g.bosses) {
+          if (b.state !== "live" || k.t >= k.life) continue;
+          for (const tg of b.targets) if (hyp(tg.x - k.x, tg.y - k.y) < tg.r + k.r) { hurtBoss(b, P.dmg, "popcorn", tg.part); k.t = k.life; break; }
+        }
+      }
+      g.pops = g.pops.filter((k) => k.t < k.life);
 
       if (g.soda) {
         const s = g.soda;
         s.t += dt;
-        for (const c of g.crumbs) {
-          if (c.state === "dead") continue;
-          const rx = c.x - p.x, ry = c.y - p.y;
+        const inBeam = (x, y, r) => {
+          const rx = x - p.x, ry = y - p.y;
           const along = rx * p.hx + ry * p.hy, across = Math.abs(-rx * p.hy + ry * p.hx);
-          if (Math.abs(along) < s.len && across < s.w + c.r) kill(c, true, "soda");
-        }
+          return Math.abs(along) < s.len && across < s.w + r;
+        };
+        for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) damage(c, g.W.soda.dmg, "soda");
+        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg.part); break; }
         if (s.t >= s.life) { g.soda = null; emit("soda-end", {}); }
       }
+
+      for (const q of g.patches) {
+        q.t += dt;
+        if (q.kind === "fire") {
+          if ((q.tick -= dt) <= 0) {
+            q.tick = 0.4;
+            for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - q.x, c.y - q.y) < q.r + c.r) damage(c, 1, "patch");
+            hitBosses(q.x, q.y, q.r, 1, "patch");
+          }
+        } else if (q.kind === "sticky" && hyp(p.x - q.x, p.y - q.y) < q.r) p.sticky = 1;
+      }
+      g.patches = g.patches.filter((q) => q.t < q.life);
 
       // Trays.
       for (let i = g.trays.length - 1; i >= 0; i--) {
         const tr = g.trays[i];
         tr.t += dt;
-        if (hyp(tr.x - p.x, tr.y - p.y) < p.r + 0.5) { g.trays.splice(i, 1); fire(tr); }
+        if (g.trayMagnet) {
+          const dx = p.x - tr.x, dy = p.y - tr.y, d = hyp(dx, dy);
+          if (d < 5 && d > 0.6) { tr.x += (dx / d) * 0.7 * dt; tr.y += (dy / d) * 0.7 * dt; }
+        }
+        if (hyp(tr.x - p.x, tr.y - p.y) < p.r + 0.5) {
+          g.trays.splice(i, 1);
+          if (survivors && charId === "fox") {
+            const oldest = g.trays.every((o) => o.order > tr.order);
+            g.foxStreak = oldest ? g.foxStreak + 1 : 0;
+            if (g.foxStreak >= 3) { g.foxStreak = 0; const pts = 300 * g.mult; g.score += pts; for (let k = 0; k < 4; k++) dropCube(p.x + (rand() - 0.5) * 1.5, p.y + (rand() - 0.5) * 1.5); emit("pattern", { x: p.x, y: p.y, pts }); }
+          }
+          if (g.backpackOn && !g.backpack) { g.backpack = tr.kind; emit("backpack", { kind: tr.kind, x: tr.x, y: tr.y }); }
+          else fire(tr.kind, tr);
+        }
       }
 
-      // Hits and grazing.
+      // Sugar Cubes.
+      if (survivors) {
+        const R = B.magnet0 + 0.9 * rank("magnet");
+        for (let i = g.cubes.length - 1; i >= 0; i--) {
+          const q = g.cubes[i];
+          q.t += dt;
+          const dx = p.x - q.x, dy = p.y - q.y, d = hyp(dx, dy);
+          if (d < p.r + 0.2) { g.cubes.splice(i, 1); emit("cube", { x: q.x, y: q.y }); gainXp(1); continue; }
+          if (d < R) { const s = Math.min(d, (4 + 6 * (1 - d / R)) * dt); q.x += (dx / d) * s; q.y += (dy / d) * s; }
+          else if (q.t > B.cubeLife) g.cubes.splice(i, 1);
+        }
+      }
+
+      // Hits, shatters and grazing.
       let grazers = 0;
+      const band = hero.grazeBand;
       for (const c of g.crumbs) {
         if (c.state !== "live") continue;
         const d = hyp(c.x - p.x, c.y - p.y), touch = p.r + c.r * 0.85;
+        if (c.frozen > 0) { if (d < touch + 0.05) shatter(c); continue; }
         if (d < touch) {
-          if (g.invuln <= 0) { hit(c); if (g.status !== "playing") break; }
-        } else if (d < p.r + c.r + B.grazeBand && g.invuln <= 0) grazers++;
+          if (g.invuln <= 0) {
+            hit(c.type);
+            if (CRUMBS[c.type].proj && c.state !== "dead") kill(c, false);
+            if (g.status !== "playing") break;
+          }
+        } else if (d < p.r + c.r + band && g.invuln <= 0) grazers++;
+      }
+      if (g.status === "playing") {
+        for (const b of g.bosses) {
+          if (b.state !== "live" || (b.kind === "mould" && b.mode === "air")) continue;
+          for (const tg of b.targets) {
+            const d = hyp(tg.x - p.x, tg.y - p.y);
+            if (d < p.r + tg.r * 0.85) { if (g.invuln <= 0) hit(b.kind); break; }
+            if (d < p.r + tg.r + band && g.invuln <= 0) grazers++;
+          }
+          if (g.status !== "playing") break;
+        }
       }
       g.grazing = grazers > 0;
       if (g.grazing) {
@@ -508,15 +1399,28 @@
       if (mult > g.mult) emit("mult", { mult, x: p.x, y: p.y });
       g.mult = mult;
       if (mult > g.bestMult) g.bestMult = mult;
+      if (mult >= 5) { track.x5Hold += dt; if (track.x5Hold > track.x5Best) track.x5Best = track.x5Hold; } else track.x5Hold = 0;
+      if (g.ringWatch && (g.ringWatch.t += dt) >= B.ringTime + 0.5) { if (g.status === "playing") track.ringsEscaped++; g.ringWatch = null; }
 
       // Drop the dead into the pool.
       let w = 0;
       for (let i = 0; i < g.crumbs.length; i++) {
         const c = g.crumbs[i];
-        if (c.state === "dead") pool.push(c); else g.crumbs[w++] = c;
+        if (c.state === "dead") { c.blastHit = null; pool.push(c); } else g.crumbs[w++] = c;
       }
       g.crumbs.length = w;
       return g;
+    }
+
+    // After the final boss: keep playing for score, or finish.
+    function overtimeStart() {
+      if (g.status !== "cleared") return;
+      g.overtime = true; g.scoreAtClear = g.score; g.status = "playing"; g.invuln = 2;
+      clearAround(3);
+      emit("banner", { text: "Overtime! Play on for score" });
+    }
+    function finish() {
+      if (g.status === "cleared" || g.status === "playing") { g.status = "over"; g.cause = g.cleared ? "finish" : "quit"; }
     }
 
     return g;
@@ -525,15 +1429,27 @@
   // ── the test bot ────────────────────────────────────────────────
   // Tries 24 headings and picks the one whose path stays farthest from where
   // the crumbs will be (fast ones and dash lines count extra), away from walls,
-  // with a pull toward the nearest tray. `skill` 0..1 shortens how far ahead it
-  // looks and adds a little dither, so a lower skill plays more like a beginner.
+  // with a pull toward the nearest tray (then Sugar Cubes). `skill` 0..1
+  // shortens how far ahead it looks and adds a little dither, so a lower skill
+  // plays more like a beginner.
   function botInput(g, skill = 1) {
     const p = g.player, W = ARENA.w, H = ARENA.h;
-    const live = g.crumbs.filter((c) => c.state !== "dead" && hyp(c.x - p.x, c.y - p.y) < 6);
+    const live = [];
+    for (const c of g.crumbs) {
+      if (c.state === "dead" || c.frozen > 0 || hyp(c.x - p.x, c.y - p.y) >= 6) continue;
+      live.push(c);
+    }
+    for (const b of g.bosses) {
+      if (b.state === "dead" || (b.kind === "mould" && b.mode === "air")) continue;
+      const aim = b.mode === "aim" || b.mode === "dash" || b.mode === "roll";
+      for (const tg of b.targets) if (hyp(tg.x - p.x, tg.y - p.y) < 7) live.push({ type: "boss", x: tg.x, y: tg.y, r: tg.r + (aim ? 0.35 : 0.1), vx: b.vx || (b.x - b.px) * 60, vy: b.vy || (b.y - b.py) * 60, mode: "" });
+    }
     let best = null, bd = 1e9;
     for (const tr of g.trays) { const d = hyp(tr.x - p.x, tr.y - p.y); if (d < bd) { bd = d; best = tr; } }
+    if (!best && g.cubes && g.cubes.length) for (const q of g.cubes) { const d = hyp(q.x - p.x, q.y - p.y); if (d < Math.min(bd, 4)) { bd = d; best = q; } }
     const reach = 0.9 + 1.1 * skill;
-    let pick = null, pickScore = -1e9;
+    let pick = null, pickScore = -1e9, crowd = 0;
+    for (const c of live) if (hyp(c.x - p.x, c.y - p.y) < 2.5) crowd++;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2 + (g.frame % 7) * 0.01 * (1 - skill);
       const ux = Math.cos(a), uy = Math.sin(a);
@@ -544,17 +1460,18 @@
         let clear = 9;
         for (const c of live) {
           let cx = c.x + c.vx * t, cy = c.y + c.vy * t;
-          if (c.type === "sprinkle" && c.mode === "aim") {
+          if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim") {
             const along = Math.max(0, (x - c.x) * c.dx + (y - c.y) * c.dy);
             cx = c.x + c.dx * Math.min(along, 6); cy = c.y + c.dy * Math.min(along, 6);
           }
-          const d = hyp(x - cx, y - cy) - c.r - p.r - (c.type === "roll" ? 0 : 0.25);
+          const d = hyp(x - cx, y - cy) - c.r - p.r - (c.type === "roll" ? 0 : 0.25) - (c.type === "kernel" && c.mode === "swell" ? 1.2 : 0);
           if (d < clear) clear = d;
         }
         score += Math.min(clear, 2.5) * (s === 0.45 ? 3 : 1.5);
         if (clear < 0.15) score -= 6;
         const edge = Math.min(x, W - x, y, H - y);
         if (edge < 1.6) score -= (1.6 - edge) * 2.5;
+        for (const q of g.patches || []) if (q.kind === "sticky" && hyp(x - q.x, y - q.y) < q.r) score -= 1.5;
       }
       if (best && !g.soda) score += ((ux * (best.x - p.x) + uy * (best.y - p.y)) / bd) * 1.6;
       else score += ((ux * (W / 2 - p.x) + uy * (H / 2 - p.y)) / (hyp(W / 2 - p.x, H / 2 - p.y) + 1)) * 0.4;
@@ -563,10 +1480,19 @@
       if (sp > 0.5) score += ((ux * p.vx + uy * p.vy) / sp) * 1.2; // keep going: no dithering
       if (score > pickScore) { pickScore = score; pick = [ux, uy]; }
     }
-    return { kind: "steer", tx: p.x + pick[0] * 2.2, ty: p.y + pick[1] * 2.2 };
+    const tap = (g.backpack && crowd >= 5) || (g.character === "panda" && g.special && g.special.ready && crowd >= 4);
+    return { kind: "steer", tx: p.x + pick[0] * 2.2, ty: p.y + pick[1] * 2.2, tap };
   }
 
-  const api = { DT, ARENA, BALANCE, WEAPONS, LEVELS, CHARACTERS, DIFFICULTY, CRUMBS, TRAYS, rng, createGame, botInput };
+  // The bot's card pick: the first card in its order that is offered.
+  function botPick(g) {
+    if (!g.offer) return null;
+    for (const id of BOT_CARD_ORDER) if (g.offer.indexOf(id) >= 0) return id;
+    return g.offer[0];
+  }
+
+  const api = { DT, ARENA, BALANCE, SURVIVORS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
+    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);

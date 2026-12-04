@@ -1,50 +1,70 @@
-// Tilt Survivors renderer: draws the flat 2D game as a Bistro tabletop diorama.
-// Every model is code-built for phase 0. Blender GLBs replace them in phase 2.
-// Crumbs, embers and crumb bits are instanced, one draw call per kind, and every
-// effect comes from a fixed pool, so a busy screen makes no garbage.
+// Tilt Survivors renderer: draws the flat 2D game as a tabletop diorama.
+// Every model is code-built for now. Codex's Blender GLBs replace them in
+// phase 2, and these stay as the fallback while art is missing.
+// Crumbs, embers, kernels and crumb bits are instanced, one draw call per
+// kind, and every effect comes from a fixed pool, so a busy screen makes no
+// garbage.
 import * as THREE from "./vendor/three.module.min.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE } = TS;
 const W = ARENA.w, H = ARENA.h;
-const MAX_CRUMBS = 220, MAX_BITS = 360, MAX_EMBERS = 24;
+const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
+const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
 
 // Engine (x, y) to scene (X, Z): y grows up the screen, so it maps to -Z.
 const sx = (x) => x - W / 2;
 const sz = (y) => -(y - H / 2);
 
 const COLORS = {
-  bg: "#f3dfc4", board: "#c98f57", wall: "#8a5a33", wallTop: "#b57a45",
-  roll: "#6e3b1c", arrow: "#f08a24", sprinkle: "#ef5f9c",
-  chili: "#e8412c", soda: "#4fb3f0", vortex: "#e8a33a",
-  corgi: "#e39a4b", belly: "#fff4e2", corn: "#f6cf3f", warn: "#ee4d3a"
+  bg: "#f3dfc4", wall: "#8a5a33", wallTop: "#b57a45",
+  roll: "#6e3b1c", arrow: "#f08a24", sprinkle: "#ef5f9c", biscuit: "#b8742f", mini: "#7d4420",
+  jelly: "#8e44b8", flap: "#8f5228", kernel: "#d98a1a", spitter: "#6b2f0e", shot: "#f2d36b", blob: "#c56a12",
+  champ: "#ffc93c", frozen: "#bfe9ff",
+  chili: "#e8412c", soda: "#4fb3f0", vortex: "#e8a33a", freeze: "#7fd3ff", popcorn: "#f7e7a8", shock: "#d9572b",
+  warn: "#ee4d3a"
+};
+
+// Table looks. Board colours tint the plank texture.
+const TABLE_LOOKS = {
+  classic: { planks: ["#f0d9b2", "#ead1a6", "#f3ddb9", "#ecd4ab", "#f1dbb4", "#e9cfa3"], wall: "#8a5a33", top: "#b57a45", bg: "#f3dfc4", counter: "#e9cfa9" },
+  bistro: { planks: ["#f0d9b2", "#ead1a6", "#f3ddb9", "#ecd4ab", "#f1dbb4", "#e9cfa3"], wall: "#8a5a33", top: "#b57a45", bg: "#f3dfc4", counter: "#e9cfa9" },
+  picnic: { check: ["#f6e9d8", "#f3c5b6"], wall: "#a8763f", top: "#c99353", bg: "#d9ecc2", counter: "#9fcf7f" },
+  freezer: { planks: ["#eaf6fb", "#e3f1f8", "#eef8fc", "#e6f3f9", "#ecf7fb", "#e1eff6"], wall: "#7d9bb0", top: "#a9c4d4", bg: "#dbeaf2", counter: "#c7dce8" }
 };
 
 function std(color, opts = {}) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, opts));
 }
 
-// Wood planks with a little grain, drawn once into a canvas.
-function boardTexture() {
+// Wood planks, a picnic check or freezer frost, drawn once into a canvas.
+function boardTexture(look) {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 1024;
   const x = c.getContext("2d");
-  const planks = 6, pw = c.width / planks;
-  const tones = ["#f0d9b2", "#ead1a6", "#f3ddb9", "#ecd4ab", "#f1dbb4", "#e9cfa3"];
-  for (let i = 0; i < planks; i++) {
-    x.fillStyle = tones[i % tones.length];
-    x.fillRect(i * pw, 0, pw, c.height);
-    x.strokeStyle = "rgba(150,100,50,0.10)";
-    for (let k = 0; k < 14; k++) {
-      x.beginPath();
-      const ox = i * pw + 6 + ((k * 37) % (pw - 12));
-      x.moveTo(ox, 0);
-      for (let y = 0; y <= c.height; y += 64) x.lineTo(ox + Math.sin((y + k * 50) / 90) * 4, y);
-      x.lineWidth = 1 + (k % 3);
-      x.stroke();
+  if (look.check) {
+    const n = 8, s = c.width / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n * 2; j++) { x.fillStyle = look.check[(i + j) % 2]; x.fillRect(i * s, j * s, s, s); }
+    x.fillStyle = "rgba(220,120,100,0.18)";
+    for (let i = 0; i < n; i++) { x.fillRect(i * s + s * 0.45, 0, s * 0.1, c.height); }
+    for (let j = 0; j < n * 2; j++) { x.fillRect(0, j * s + s * 0.45, c.width, s * 0.1); }
+  } else {
+    const planks = 6, pw = c.width / planks;
+    for (let i = 0; i < planks; i++) {
+      x.fillStyle = look.planks[i % look.planks.length];
+      x.fillRect(i * pw, 0, pw, c.height);
+      x.strokeStyle = "rgba(150,100,50,0.10)";
+      for (let k = 0; k < 14; k++) {
+        x.beginPath();
+        const ox = i * pw + 6 + ((k * 37) % (pw - 12));
+        x.moveTo(ox, 0);
+        for (let y = 0; y <= c.height; y += 64) x.lineTo(ox + Math.sin((y + k * 50) / 90) * 4, y);
+        x.lineWidth = 1 + (k % 3);
+        x.stroke();
+      }
+      x.fillStyle = "rgba(140,90,45,0.35)";
+      x.fillRect(i * pw, 0, 3, c.height);
     }
-    x.fillStyle = "rgba(140,90,45,0.35)";
-    x.fillRect(i * pw, 0, 3, c.height);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -73,6 +93,153 @@ function swirlTexture() {
   return t;
 }
 
+// ── heroes ─────────────────────────────────────────────────────────
+// Code-built stand-ins for the six canon heroes, each facing +X. `fur` is the
+// material an earned paint recolours.
+const ball = new THREE.SphereGeometry(1, 20, 14);
+function heroBuilder() {
+  const g = new THREE.Group();
+  const add = (geo, m, x, y, z, s1 = 1, s2 = 1, s3 = 1) => {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(s1, s2, s3);
+    o.castShadow = true; g.add(o); return o;
+  };
+  return { g, add };
+}
+const dark = std("#2b1a10", { roughness: 0.3 });
+const HEROES = {
+  corgi(fur) {
+    // Orange body, white chest, corn-cob earmuffs, popcorn tail.
+    const { g, add } = heroBuilder();
+    const white = std("#fff4e2"), corn = std("#f6cf3f", { roughness: 0.5 });
+    add(ball, fur, -0.05, 0.3, 0, 0.42, 0.28, 0.3);
+    add(ball, white, 0.12, 0.25, 0, 0.26, 0.2, 0.22);
+    add(ball, fur, 0.36, 0.46, 0, 0.21, 0.19, 0.2);
+    add(ball, white, 0.52, 0.42, 0, 0.1, 0.08, 0.1);
+    add(ball, dark, 0.61, 0.45, 0, 0.035, 0.03, 0.035);
+    add(ball, dark, 0.5, 0.53, 0.09, 0.03, 0.035, 0.03);
+    add(ball, dark, 0.5, 0.53, -0.09, 0.03, 0.035, 0.03);
+    const ear = new THREE.ConeGeometry(0.08, 0.2, 12);
+    add(ear, fur, 0.3, 0.68, 0.11).rotation.x = -0.35;
+    add(ear, fur, 0.3, 0.68, -0.11).rotation.x = 0.35;
+    const muff = new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14);
+    add(muff, corn, 0.34, 0.5, 0.2).rotation.x = Math.PI / 2;
+    add(muff, corn, 0.34, 0.5, -0.2).rotation.x = Math.PI / 2;
+    const tail = new THREE.Group();
+    const kernel = new THREE.IcosahedronGeometry(0.07, 0);
+    for (const [x, y, z] of [[0, 0, 0], [-0.06, 0.06, 0.04], [-0.05, 0.03, -0.05], [-0.1, 0.1, 0]]) {
+      const k = new THREE.Mesh(kernel, white); k.position.set(x, y, z); k.castShadow = true; tail.add(k);
+    }
+    tail.position.set(-0.46, 0.42, 0); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8);
+    const legs = [[0.18, 0.12], [0.18, -0.12], [-0.25, 0.12], [-0.25, -0.12]].map(([x, z]) => add(legGeo, fur, x, 0.08, z));
+    return { g, legs, tail };
+  },
+  ted(fur) {
+    // Round brown bear, cream apron, honey lucky button.
+    const { g, add } = heroBuilder();
+    const apron = std("#f5ead2"), honey = std("#f2b134", { emissive: "#7a4a00", emissiveIntensity: 0.3 }), snout = std("#d9a877");
+    add(ball, fur, -0.04, 0.32, 0, 0.36, 0.3, 0.32);
+    add(ball, apron, 0.14, 0.3, 0, 0.22, 0.24, 0.26);
+    add(ball, honey, 0.3, 0.42, 0.1, 0.045, 0.045, 0.045);
+    add(ball, fur, 0.3, 0.56, 0, 0.23, 0.21, 0.22);
+    add(ball, snout, 0.48, 0.52, 0, 0.09, 0.07, 0.09);
+    add(ball, dark, 0.56, 0.55, 0, 0.035, 0.03, 0.035);
+    add(ball, dark, 0.44, 0.62, 0.09, 0.03, 0.035, 0.03);
+    add(ball, dark, 0.44, 0.62, -0.09, 0.03, 0.035, 0.03);
+    add(ball, fur, 0.24, 0.75, 0.15, 0.08, 0.08, 0.05);
+    add(ball, fur, 0.24, 0.75, -0.15, 0.08, 0.08, 0.05);
+    const tail = new THREE.Group();
+    const t = new THREE.Mesh(ball, fur); t.scale.setScalar(0.07); tail.add(t); tail.position.set(-0.38, 0.32, 0); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.14, 8);
+    const legs = [[0.14, 0.14], [0.14, -0.14], [-0.2, 0.14], [-0.2, -0.14]].map(([x, z]) => add(legGeo, fur, x, 0.07, z));
+    return { g, legs, tail };
+  },
+  waffle(fur) {
+    // Blue jay with golden waffle-grid wings and a crest.
+    const { g, add } = heroBuilder();
+    const white = std("#f4f7fb"), gold = std("#e8b04a", { roughness: 0.6 }), beak = std("#3a3230");
+    add(ball, fur, -0.05, 0.32, 0, 0.36, 0.24, 0.24);
+    add(ball, white, 0.12, 0.28, 0, 0.2, 0.17, 0.18);
+    add(ball, fur, 0.3, 0.46, 0, 0.18, 0.17, 0.17);
+    add(new THREE.ConeGeometry(0.06, 0.16, 10).rotateZ(-Math.PI / 2), beak, 0.5, 0.45, 0);
+    add(ball, dark, 0.38, 0.52, 0.09, 0.03, 0.035, 0.03);
+    add(ball, dark, 0.38, 0.52, -0.09, 0.03, 0.035, 0.03);
+    add(new THREE.ConeGeometry(0.07, 0.2, 8), fur, 0.22, 0.66, 0).rotation.z = 0.6;
+    const wingGeo = new THREE.BoxGeometry(0.34, 0.04, 0.2);
+    const w1 = add(wingGeo, gold, -0.04, 0.4, 0.24); w1.rotation.x = -0.4;
+    const w2 = add(wingGeo, gold, -0.04, 0.4, -0.24); w2.rotation.x = 0.4;
+    const tail = new THREE.Group();
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.16), fur); t.castShadow = true; tail.add(t);
+    tail.position.set(-0.42, 0.36, 0); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6);
+    const legs = [[0.06, 0.08], [0.06, -0.08]].map(([x, z]) => add(legGeo, beak, x, 0.08, z));
+    return { g, legs, tail, wings: [w1, w2] };
+  },
+  panda(fur) {
+    // Panda head on a golden pancake-stack body.
+    const { g, add } = heroBuilder();
+    const white = std("#fbf8f1"), black = std("#1e1a1a", { roughness: 0.5 }), butter = std("#ffe27a");
+    const cake = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 22);
+    for (let i = 0; i < 3; i++) add(cake, fur, -0.04, 0.08 + i * 0.11, 0);
+    add(new THREE.BoxGeometry(0.12, 0.04, 0.12), butter, -0.04, 0.42, 0);
+    add(ball, white, 0.26, 0.55, 0, 0.24, 0.22, 0.24);
+    add(ball, black, 0.34, 0.6, 0.1, 0.06, 0.07, 0.05);
+    add(ball, black, 0.34, 0.6, -0.1, 0.06, 0.07, 0.05);
+    add(ball, black, 0.48, 0.54, 0, 0.04, 0.035, 0.04);
+    add(ball, black, 0.18, 0.76, 0.16, 0.07, 0.07, 0.05);
+    add(ball, black, 0.18, 0.76, -0.16, 0.07, 0.07, 0.05);
+    const tail = new THREE.Group(); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8);
+    const legs = [[0.18, 0.18], [0.18, -0.18], [-0.24, 0.18], [-0.24, -0.18]].map(([x, z]) => add(legGeo, black, x, 0.05, z));
+    return { g, legs, tail };
+  },
+  pork(fur) {
+    // Pink pig with a ukulele whose sound-hole is a pretzel.
+    const { g, add } = heroBuilder();
+    const snout = std("#f59fb0"), wood = std("#b06a2c"), pretzel = std("#7a3f12");
+    add(ball, fur, -0.04, 0.32, 0, 0.4, 0.28, 0.3);
+    add(ball, fur, 0.32, 0.44, 0, 0.21, 0.2, 0.21);
+    add(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 14).rotateZ(Math.PI / 2), snout, 0.52, 0.42, 0);
+    add(ball, dark, 0.42, 0.52, 0.09, 0.03, 0.035, 0.03);
+    add(ball, dark, 0.42, 0.52, -0.09, 0.03, 0.035, 0.03);
+    const ear = new THREE.ConeGeometry(0.07, 0.14, 4);
+    add(ear, fur, 0.26, 0.64, 0.12).rotation.x = -0.5;
+    add(ear, fur, 0.26, 0.64, -0.12).rotation.x = 0.5;
+    const uke = add(ball, wood, -0.1, 0.48, 0.24, 0.16, 0.05, 0.12); uke.rotation.y = 0.3;
+    add(new THREE.TorusGeometry(0.04, 0.012, 6, 14).rotateX(Math.PI / 2), pretzel, -0.1, 0.53, 0.24);
+    add(new THREE.BoxGeometry(0.26, 0.03, 0.04), wood, 0.12, 0.5, 0.3).rotation.y = 0.3;
+    const tail = new THREE.Group();
+    const t = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 12), fur); tail.add(t); tail.position.set(-0.45, 0.38, 0); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.16, 8);
+    const legs = [[0.18, 0.13], [0.18, -0.13], [-0.24, 0.13], [-0.24, -0.13]].map(([x, z]) => add(legGeo, fur, x, 0.08, z));
+    return { g, legs, tail };
+  },
+  fox(fur) {
+    // Red fox, white chest, big tail with a white tip, bagel palette.
+    const { g, add } = heroBuilder();
+    const white = std("#fff4e8"), bagel = std("#d9a35b");
+    add(ball, fur, -0.05, 0.3, 0, 0.38, 0.24, 0.26);
+    add(ball, white, 0.12, 0.26, 0, 0.22, 0.17, 0.2);
+    add(ball, fur, 0.34, 0.46, 0, 0.19, 0.17, 0.18);
+    add(new THREE.ConeGeometry(0.08, 0.2, 10).rotateZ(-Math.PI / 2), white, 0.52, 0.43, 0);
+    add(ball, dark, 0.62, 0.43, 0, 0.03, 0.03, 0.03);
+    add(ball, dark, 0.44, 0.52, 0.08, 0.03, 0.035, 0.03);
+    add(ball, dark, 0.44, 0.52, -0.08, 0.03, 0.035, 0.03);
+    const ear = new THREE.ConeGeometry(0.07, 0.22, 4);
+    add(ear, fur, 0.3, 0.66, 0.1).rotation.x = -0.3;
+    add(ear, fur, 0.3, 0.66, -0.1).rotation.x = 0.3;
+    add(new THREE.TorusGeometry(0.07, 0.03, 8, 16).rotateX(Math.PI / 2), bagel, 0.0, 0.48, -0.2);
+    const tail = new THREE.Group();
+    const t1 = new THREE.Mesh(ball, fur); t1.scale.set(0.24, 0.12, 0.13); t1.position.x = -0.12; t1.castShadow = true; tail.add(t1);
+    const t2 = new THREE.Mesh(ball, white); t2.scale.set(0.09, 0.08, 0.09); t2.position.x = -0.33; tail.add(t2);
+    tail.position.set(-0.36, 0.34, 0); g.add(tail);
+    const legGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8);
+    const legs = [[0.18, 0.11], [0.18, -0.11], [-0.24, 0.11], [-0.24, -0.11]].map(([x, z]) => add(legGeo, dark, x, 0.08, z));
+    return { g, legs, tail };
+  }
+};
+const HERO_FUR = { corgi: "#e39a4b", ted: "#8a5a3a", waffle: "#3f7fd6", panda: "#e2a94a", pork: "#f4a7b6", fox: "#e2622b" };
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -88,11 +255,15 @@ export class Renderer {
     this.shakeT = 0; this.shakeAmp = 0;
     this.clock = 0;
     this.frameMs = []; this.qualityStep = 0;
+    this.color = new THREE.Color();
+    this.tmp = new THREE.Object3D();
     this.buildTable();
     this.buildPlayer();
     this.buildCrumbs();
     this.buildTrays();
     this.buildEffects();
+    this.buildBosses();
+    this.setTable("classic");
     this.resize();
   }
 
@@ -110,72 +281,62 @@ export class Renderer {
     s.add(sun);
     this.sun = sun;
 
-    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), [
-      std(COLORS.wall), std(COLORS.wall), std("#ffffff", { map: boardTexture(), roughness: 0.8 }), std(COLORS.wall), std(COLORS.wall), std(COLORS.wall)
-    ]);
+    this.wallMat = std(COLORS.wall);
+    this.boardMat = std("#ffffff", { roughness: 0.8 });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), [this.wallMat, this.wallMat, this.boardMat, this.wallMat, this.wallMat, this.wallMat]);
     board.position.y = -0.2;
     board.receiveShadow = true;
     s.add(board);
 
-    // Raised rim, so it reads as a tray on the Bistro counter.
-    const rim = std(COLORS.wall, { roughness: 0.6 }), cap = std(COLORS.wallTop, { roughness: 0.5 });
+    // Raised rim, so it reads as a tray on the counter.
+    this.rimMat = std(COLORS.wall, { roughness: 0.6 }); this.capMat = std(COLORS.wallTop, { roughness: 0.5 });
     const t = 0.36, h = 0.5;
     const pieces = [
       [W + 2 * t, t, 0, H / 2 + t / 2], [W + 2 * t, t, 0, -H / 2 - t / 2],
       [t, H, -W / 2 - t / 2, 0], [t, H, W / 2 + t / 2, 0]
     ];
     for (const [w, d, x, z] of pieces) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), rim);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.rimMat);
       m.position.set(x, h / 2 - 0.2, z); m.castShadow = true; m.receiveShadow = true;
       s.add(m);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04), cap);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04), this.capMat);
       top.position.set(x, h - 0.2 + 0.04, z);
       s.add(top);
     }
-    // Counter under the tray.
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.5, H + 30), std("#e9cfa9", { roughness: 0.9 }));
+    this.counterMat = std("#e9cfa9", { roughness: 0.9 });
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.5, H + 30), this.counterMat);
     counter.position.y = -0.66;
     counter.receiveShadow = true;
     s.add(counter);
+    this.boardTex = {};
+  }
+
+  // Classic and Bistro Counter share the wood; Picnic and Freezer have their own.
+  setTable(id) {
+    const key = TABLE_LOOKS[id] ? id : "classic";
+    if (this.tableId === key) return;
+    this.tableId = key;
+    const look = TABLE_LOOKS[key];
+    if (!this.boardTex[key]) this.boardTex[key] = boardTexture(look);
+    this.boardMat.map = this.boardTex[key]; this.boardMat.needsUpdate = true;
+    this.wallMat.color.set(look.wall); this.rimMat.color.set(look.wall); this.capMat.color.set(look.top);
+    this.counterMat.color.set(look.counter);
+    this.scene.background.set(look.bg);
   }
 
   buildPlayer() {
-    // Corgi-on-the-Cob stand-in: orange body, white chest, corn-cob earmuffs,
-    // popcorn tail. Built facing +X.
-    const g = new THREE.Group();
-    const fur = std(COLORS.corgi, { roughness: 0.65 }), white = std(COLORS.belly), corn = std(COLORS.corn, { roughness: 0.5 });
-    const dark = std("#2b1a10", { roughness: 0.3 });
-    const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => {
-      const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz);
-      o.castShadow = true; g.add(o); return o;
-    };
-    const ball = new THREE.SphereGeometry(1, 20, 14);
-    add(ball, fur, -0.05, 0.3, 0, 0.42, 0.28, 0.3);           // body
-    add(ball, white, 0.12, 0.25, 0, 0.26, 0.2, 0.22);          // chest
-    add(ball, fur, 0.36, 0.46, 0, 0.21, 0.19, 0.2);            // head
-    add(ball, white, 0.52, 0.42, 0, 0.1, 0.08, 0.1);           // muzzle
-    add(ball, dark, 0.61, 0.45, 0, 0.035, 0.03, 0.035);        // nose
-    add(ball, dark, 0.5, 0.53, 0.09, 0.03, 0.035, 0.03);       // eyes
-    add(ball, dark, 0.5, 0.53, -0.09, 0.03, 0.035, 0.03);
-    const ear = new THREE.ConeGeometry(0.08, 0.2, 12);
-    const e1 = add(ear, fur, 0.3, 0.68, 0.11); e1.rotation.x = -0.35;
-    const e2 = add(ear, fur, 0.3, 0.68, -0.11); e2.rotation.x = 0.35;
-    const muff = new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14);
-    const m1 = add(muff, corn, 0.34, 0.5, 0.2); m1.rotation.x = Math.PI / 2;
-    const m2 = add(muff, corn, 0.34, 0.5, -0.2); m2.rotation.x = Math.PI / 2;
-    const kernel = new THREE.IcosahedronGeometry(0.07, 0);
-    this.tail = new THREE.Group();
-    for (const [x, y, z] of [[0, 0, 0], [-0.06, 0.06, 0.04], [-0.05, 0.03, -0.05], [-0.1, 0.1, 0]]) {
-      const k = new THREE.Mesh(kernel, white); k.position.set(x, y, z); k.castShadow = true; this.tail.add(k);
-    }
-    this.tail.position.set(-0.46, 0.42, 0);
-    g.add(this.tail);
-    const legGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8);
-    this.legs = [[0.18, 0.12], [0.18, -0.12], [-0.25, 0.12], [-0.25, -0.12]].map(([x, z]) => add(legGeo, fur, x, 0.08, z));
     this.player = new THREE.Group();
-    this.player.add(g);
-    this.playerBody = g;
-    // Lucky shield bubble (Standard starts with one).
+    this.heroes = {};
+    for (const id of Object.keys(HEROES)) {
+      const fur = std(HERO_FUR[id], { roughness: 0.65 });
+      const h = HEROES[id](fur);
+      h.fur = fur; h.base = HERO_FUR[id];
+      h.g.visible = false;
+      this.player.add(h.g);
+      this.heroes[id] = h;
+    }
+    this.setHero("corgi", null);
+    // Lucky shield bubble.
     this.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16),
       std("#ffd86b", { transparent: true, opacity: 0.28, emissive: "#ffc93c", emissiveIntensity: 0.4, depthWrite: false }));
     this.shieldMesh.position.y = 0.35;
@@ -188,34 +349,60 @@ export class Renderer {
     this.scene.add(this.player);
   }
 
+  // Which hero to draw, and an earned paint for its fur (null keeps canon colours).
+  setHero(id, paint) {
+    const h = this.heroes[id] || this.heroes.corgi;
+    for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
+    h.fur.color.set(paint || h.base);
+    this.hero = h;
+    this.playerBody = h.g;
+    this.legs = h.legs; this.tail = h.tail;
+  }
+
   buildCrumbs() {
-    const mk = (geo, color, count, extra = {}) => {
-      const m = new THREE.InstancedMesh(geo, std(color, Object.assign({ flatShading: true, roughness: 0.8 }, extra)), count);
+    // Each crumb kind is one instanced mesh, coloured per instance so
+    // champions show golden crust and frozen crumbs show frost.
+    const mk = (geo, count, extra = {}) => {
+      const m = new THREE.InstancedMesh(geo, std("#ffffff", Object.assign({ flatShading: true, roughness: 0.8 }, extra)), count);
       m.castShadow = true; m.count = 0;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+      m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(m);
       return m;
     };
     const R = CRUMBS;
     this.inst = {
-      roll: mk(new THREE.IcosahedronGeometry(R.roll.r, 0), COLORS.roll, MAX_CRUMBS),
-      arrow: mk(new THREE.ConeGeometry(R.arrow.r, R.arrow.r * 2.8, 4).rotateZ(-Math.PI / 2), COLORS.arrow, 60, { emissive: "#7a2c00", emissiveIntensity: 0.25 }),
-      sprinkle: mk(new THREE.CapsuleGeometry(R.sprinkle.r * 0.6, R.sprinkle.r * 1.7, 4, 10).rotateZ(Math.PI / 2), COLORS.sprinkle, 12, { flatShading: false, roughness: 0.4 })
+      roll: mk(new THREE.IcosahedronGeometry(R.roll.r, 0), CAPS.roll),
+      arrow: mk(new THREE.ConeGeometry(R.arrow.r, R.arrow.r * 2.8, 4).rotateZ(-Math.PI / 2), CAPS.arrow, { emissive: "#7a2c00", emissiveIntensity: 0.25 }),
+      sprinkle: mk(new THREE.CapsuleGeometry(R.sprinkle.r * 0.6, R.sprinkle.r * 1.7, 4, 10).rotateZ(Math.PI / 2), CAPS.sprinkle, { flatShading: false, roughness: 0.4 }),
+      biscuit: mk(new THREE.CylinderGeometry(R.biscuit.r, R.biscuit.r * 0.95, R.biscuit.r * 0.7, 8), CAPS.biscuit),
+      mini: mk(new THREE.TetrahedronGeometry(R.mini.r * 1.2, 0), CAPS.mini),
+      jelly: mk(new THREE.SphereGeometry(R.jelly.r, 16, 10).scale(1, 0.75, 1), CAPS.jelly, { flatShading: false, roughness: 0.2, transparent: true, opacity: 0.88 }),
+      flap: mk(new THREE.CylinderGeometry(R.flap.r, R.flap.r, 0.12, 18), CAPS.flap, { flatShading: false }),
+      kernel: mk(new THREE.SphereGeometry(R.kernel.r, 10, 8).scale(1, 0.8, 0.8), CAPS.kernel, { flatShading: false, roughness: 0.35 }),
+      spitter: mk(new THREE.ConeGeometry(R.spitter.r, R.spitter.r * 1.6, 7), CAPS.spitter, { flatShading: false, roughness: 0.3 }),
+      shot: mk(new THREE.IcosahedronGeometry(R.shot.r * 1.1, 0), CAPS.shot, { emissive: "#6b4a00", emissiveIntensity: 0.2 }),
+      blob: mk(new THREE.SphereGeometry(R.blob.r, 10, 8), CAPS.blob, { flatShading: false, roughness: 0.15, emissive: "#5a2a00", emissiveIntensity: 0.25 })
     };
     // Spawn rings: a crumb is harmless while its ring shows.
-    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.36, 24).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.55, depthWrite: false }), MAX_CRUMBS);
+    const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.55, depthWrite: false });
+    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.36, 24).rotateX(-Math.PI / 2), ringMat, 260);
     this.rings.count = 0;
     this.scene.add(this.rings);
-    // Dash warning lines for sprinkles.
+    // Champion rings: one gold ring per hit a champion still needs.
+    this.champRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#e0a800", transparent: true, opacity: 0.85, depthWrite: false }), 120);
+    this.champRings.count = 0;
+    this.scene.add(this.champRings);
+    // Warning lines: sprinkle and boss dashes, spitter and Popcorn Machine aims.
     this.lines = [];
     const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 18; i++) {
       const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
       l.position.y = 0.02; l.visible = false;
       this.scene.add(l); this.lines.push(l);
     }
-    this.tmp = new THREE.Object3D();
   }
 
   buildTrays() {
@@ -247,6 +434,34 @@ export class Renderer {
         const swirl = new THREE.Mesh(new THREE.TorusKnotGeometry(0.13, 0.05, 48, 8, 2, 3), std(COLORS.vortex, { emissive: "#a5600c", emissiveIntensity: 0.5, roughness: 0.2 }));
         swirl.castShadow = true; g.add(swirl);
         return g;
+      },
+      freeze: () => {
+        // An ice-blue slush cup with a frosty dome.
+        const g = new THREE.Group();
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 16), std("#9adcff", { emissive: "#2a8ac0", emissiveIntensity: 0.45, roughness: 0.25 }));
+        cup.castShadow = true; g.add(cup);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std("#e8f8ff", { emissive: "#8fd8ff", emissiveIntensity: 0.4, roughness: 0.2 }));
+        dome.position.y = 0.13; g.add(dome);
+        return g;
+      },
+      popcorn: () => {
+        // A striped bucket heaped with popcorn.
+        const g = new THREE.Group();
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.3, 12), std("#e8412c", { emissive: "#7a1408", emissiveIntensity: 0.3 }));
+        bucket.castShadow = true; g.add(bucket);
+        const pop = std("#fff3cf", { emissive: "#d9b45a", emissiveIntensity: 0.25 });
+        const k = new THREE.IcosahedronGeometry(0.07, 0);
+        for (const [x, z] of [[0, 0], [0.08, 0.05], [-0.07, 0.06], [0.04, -0.08], [-0.06, -0.05]]) { const m = new THREE.Mesh(k, pop); m.position.set(x, 0.18, z); g.add(m); }
+        return g;
+      },
+      shock: () => {
+        // A spice jar with a red lid.
+        const g = new THREE.Group();
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 14), std("#d9572b", { emissive: "#8a2a08", emissiveIntensity: 0.5 }));
+        jar.castShadow = true; g.add(jar);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 14), std("#5a2a14"));
+        lid.position.y = 0.2; g.add(lid);
+        return g;
       }
     };
     for (let i = 0; i < 4; i++) {
@@ -264,7 +479,7 @@ export class Renderer {
   }
 
   buildEffects() {
-    // Blast rings and flashes.
+    // Blast rings (chili, freeze).
     this.blastPool = [];
     for (let i = 0; i < 4; i++) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2),
@@ -273,9 +488,38 @@ export class Renderer {
       this.scene.add(ring);
       this.blastPool.push(ring);
     }
+    // Pulse rings from events: Pop-Pulse, Pepper Puff, beats, shockwaves.
+    this.pulses = [];
+    for (let i = 0; i < 6; i++) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0, depthWrite: false }));
+      ring.position.y = 0.06; ring.visible = false;
+      this.scene.add(ring);
+      this.pulses.push({ ring, t: 1, life: 1, R: 1, x: 0, y: 0 });
+    }
     this.embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), std("#ff7a2a", { emissive: "#ff4a12", emissiveIntensity: 1.2 }), MAX_EMBERS);
     this.embers.count = 0;
     this.scene.add(this.embers);
+    // Popcorn kernels from the tray, and the Popcorn Orbit helper.
+    this.pops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), std("#fff6d8", { emissive: "#e8c060", emissiveIntensity: 0.5 }), MAX_POPS);
+    this.pops.count = 0;
+    this.scene.add(this.pops);
+    // Sugar Cubes.
+    this.cubeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), std("#fff7fb", { emissive: "#ff9fd0", emissiveIntensity: 0.35, roughness: 0.4 }), MAX_CUBES);
+    this.cubeMesh.count = 0;
+    this.scene.add(this.cubeMesh);
+    // Syrup Trail drops.
+    this.trailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 14).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
+    this.trailMesh.count = 0;
+    this.scene.add(this.trailMesh);
+    // Patches: chili hot patches and Jelly Mould sticky patches.
+    this.patchPool = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff7a2a", transparent: true, opacity: 0.35, depthWrite: false }));
+      d.position.y = 0.012; d.visible = false;
+      this.scene.add(d); this.patchPool.push(d);
+    }
     // Soda spray: one long beam through the player, front and back.
     // Built along +X from the player, so it can be cut off at the wall.
     const sodaGeo = new THREE.BoxGeometry(1, 0.16, 1).translate(0.5, 0, 0);
@@ -285,11 +529,15 @@ export class Renderer {
     // Syrup Vortex discs.
     const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
     this.vortexPool = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), swirlMat);
       d.position.y = 0.03; d.visible = false;
       this.scene.add(d); this.vortexPool.push(d);
     }
+    // Landing ring for the Jelly Mould.
+    this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
+    this.landRing.position.y = 0.025; this.landRing.visible = false;
+    this.scene.add(this.landRing);
     // Crumb bits from kills: instanced, colour per instance.
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), std("#ffffff", { flatShading: true }), MAX_BITS);
     this.bits.count = 0;
@@ -300,7 +548,89 @@ export class Renderer {
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < MAX_BITS; i++) this.bits.setMatrixAt(i, zero);
     this.zero = zero;
-    this.color = new THREE.Color();
+  }
+
+  // ── bosses ──────────────────────────────────────────────────────
+  // One group per boss. Breakable parts are separate meshes hidden as they go.
+  buildBosses() {
+    const add = (grp, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; grp.add(o); return o; };
+    this.bossModels = {};
+    const make = (kind, build) => { const grp = new THREE.Group(); grp.visible = false; const parts = build(grp); this.scene.add(grp); this.bossModels[kind] = { grp, parts }; };
+    make("donut", (g) => {
+      add(g, new THREE.TorusGeometry(0.55, 0.26, 12, 28).rotateX(Math.PI / 2), std("#c98a4b"), 0, 0.3, 0);
+      add(g, new THREE.TorusGeometry(0.55, 0.2, 10, 28, Math.PI * 2).rotateX(Math.PI / 2), std("#f48fb8", { roughness: 0.35 }), 0, 0.42, 0);
+      const cols = ["#5ec4f0", "#ffe14a", "#7be08a", "#ffffff"];
+      return cols.map((c, i) => {
+        const part = new THREE.Group();
+        const geo = new THREE.CapsuleGeometry(0.035, 0.12, 3, 6).rotateZ(Math.PI / 2);
+        for (let k = 0; k < 4; k++) { const a = i * Math.PI / 2 + k * 0.35; const m = add(part, geo, std(c), Math.cos(a) * 0.55, 0.62, Math.sin(a) * 0.55); m.rotation.y = a * 2; }
+        g.add(part); return part;
+      });
+    });
+    make("meatball", (g) => {
+      add(g, new THREE.IcosahedronGeometry(0.95, 1), std("#7a3a1e", { flatShading: true }), 0, 0.9, 0);
+      add(g, ball, std("#2b1a10"), 0.55, 1.3, 0.3).scale.setScalar(0.08);
+      add(g, ball, std("#2b1a10"), 0.55, 1.3, -0.3).scale.setScalar(0.08);
+      const parts = [];
+      const sauce = std("#d6362a", { roughness: 0.3 }), basil = std("#3e9a3a");
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const p = add(g, i % 2 ? new THREE.SphereGeometry(0.32, 10, 6).scale(1, 0.35, 1) : new THREE.ConeGeometry(0.18, 0.06, 5), i % 2 ? sauce : basil,
+          Math.cos(a) * 0.45, 1.65 - (i % 2) * 0.05, Math.sin(a) * 0.45);
+        parts.push(p);
+      }
+      return parts;
+    });
+    make("centipede", (g) => {
+      add(g, new THREE.SphereGeometry(0.48, 16, 10), std("#2a1416", { roughness: 0.35 }), 0, 0.42, 0);
+      add(g, ball, std("#ffffff"), 0.32, 0.6, 0.18).scale.setScalar(0.1);
+      add(g, ball, std("#ffffff"), 0.32, 0.6, -0.18).scale.setScalar(0.1);
+      const ant = new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5);
+      add(g, ant, std("#c2283a"), 0.3, 0.9, 0.15).rotation.x = -0.5;
+      add(g, ant, std("#c2283a"), 0.3, 0.9, -0.15).rotation.x = 0.5;
+      this.segMeshes = [];
+      const segGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.5, 12);
+      for (let i = 0; i < 8; i++) {
+        const m = new THREE.Mesh(segGeo, std(i % 2 ? "#c2283a" : "#2a1416", { roughness: 0.3 }));
+        m.castShadow = true; m.visible = false; this.scene.add(m); this.segMeshes.push(m);
+      }
+      return [];
+    });
+    make("noodle", (g) => {
+      add(g, new THREE.CylinderGeometry(0.85, 0.6, 0.5, 24, 1, true), std("#ffffff", { side: THREE.DoubleSide }), 0, 0.25, 0);
+      add(g, new THREE.TorusGeometry(0.85, 0.05, 6, 28).rotateX(Math.PI / 2), std("#3c78d8"), 0, 0.5, 0);
+      add(g, new THREE.TorusKnotGeometry(0.4, 0.09, 64, 8, 3, 4), std("#f2cf5b"), 0, 0.45, 0);
+      add(g, ball, std("#7a3a1e"), 0.25, 0.65, 0.2).scale.setScalar(0.13);
+      add(g, ball, std("#7a3a1e"), 0.25, 0.65, -0.2).scale.setScalar(0.13);
+      this.armMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 10, 8), std("#f2cf5b"), 24);
+      this.armMesh.castShadow = true; this.armMesh.count = 0; this.scene.add(this.armMesh);
+      return [];
+    });
+    make("mould", (g) => {
+      const parts = [];
+      const cols = ["#e0475f", "#f07a8a", "#d63b55", "#f59aa8"];
+      for (let i = 0; i < 4; i++) {
+        const r = 0.85 - i * 0.16;
+        parts.push(add(g, new THREE.CylinderGeometry(r - 0.06, r, 0.28, 18), std(cols[i], { roughness: 0.15, transparent: true, opacity: 0.9 }), 0, 0.14 + i * 0.28, 0));
+      }
+      return parts.reverse();
+    });
+    make("popper", (g) => {
+      add(g, new THREE.BoxGeometry(1.4, 0.4, 1.2), std("#d6362a"), 0, 0.2, 0);
+      // Open frame on top, so the popcorn inside reads from above.
+      for (const [w, d, x, z] of [[1.4, 0.1, 0, 0.55], [1.4, 0.1, 0, -0.55], [0.1, 1.2, 0.65, 0], [0.1, 1.2, -0.65, 0]]) add(g, new THREE.BoxGeometry(w, 0.1, d), std("#d6362a"), x, 1.4, z);
+      add(g, new THREE.BoxGeometry(0.7, 0.08, 0.3), std("#ffd23f", { emissive: "#7a5a00", emissiveIntensity: 0.3 }), 0, 1.5, 0);
+      const pop = std("#fff3cf");
+      const k = new THREE.IcosahedronGeometry(0.1, 0);
+      for (let i = 0; i < 26; i++) add(g, k, pop, ((i * 37) % 10) / 10 - 0.5, 0.5 + ((i * 13) % 7) / 10, ((i * 23) % 9) / 9 - 0.45);
+      const glass = std("#cfefff", { transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false });
+      const parts = [];
+      for (const [x, z, ry] of [[0.7, 0, Math.PI / 2], [-0.7, 0, Math.PI / 2], [0, 0.6, 0], [0, -0.6, 0]]) {
+        const p = add(g, new THREE.PlaneGeometry(ry ? 1.2 : 1.4, 1.0), glass, x, 0.9, z);
+        p.rotation.y = ry; p.castShadow = false; parts.push(p);
+      }
+      return parts;
+    });
   }
 
   // ── sizing and coordinates ──────────────────────────────────────
@@ -334,15 +664,30 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
-      if (e.type === "kill" || e.type === "poof") this.burst(e.x, e.y, COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? 5 : 3);
+      if (e.type === "kill" || e.type === "poof") this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 9 : 5) : 3);
+      else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
+      else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 12);
+      else if (e.type === "boss-down") this.burst(e.x, e.y, "#ffb347", 30);
+      else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
+      else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
+      else if (e.type === "puff") this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+      else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
+      else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8);
+      else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
-        if (e.type === "blast" || e.type === "implode") this.shake(0.22);
-        if (e.type === "hit" || e.type === "shield") this.shake(0.3);
+        if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.22);
+        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.3);
       }
     }
   }
 
   shake(amp) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.3; }
+
+  pulse(x, y, R, color, life) {
+    const p = this.pulses.reduce((a, b) => (b.t / b.life > a.t / a.life ? b : a));
+    Object.assign(p, { x, y, R, t: 0, life });
+    p.ring.material.color.set(color);
+  }
 
   burst(x, y, color, n) {
     this.color.set(color);
@@ -355,6 +700,16 @@ export class Renderer {
       this.bits.setColorAt(slot, this.color);
     }
     this.bits.instanceColor.needsUpdate = true;
+  }
+
+  // A warning line from scene point (X, Z) along engine direction (dx, dy).
+  line(i, X, Z, dx, dy, len, width, opacity) {
+    const l = this.lines[i];
+    l.visible = true;
+    l.position.set(X, 0.02, Z);
+    l.rotation.y = Math.atan2(dy, dx);
+    l.scale.set(len, 1, width);
+    l.material.opacity = opacity;
   }
 
   // ── per-frame drawing ───────────────────────────────────────────
@@ -377,8 +732,11 @@ export class Renderer {
     this.playerBody.rotation.x = THREE.MathUtils.clamp(-lateral, -0.35, 0.35);
     // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
     this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.018 * Math.min(1, speed / 3);
+    if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
+    else this.playerBody.rotation.z = 0;
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
-    this.tail.rotation.x = Math.sin(t * 20) * 0.4;
+    if (this.tail) this.tail.rotation.x = Math.sin(t * 20) * 0.4;
+    if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
@@ -386,42 +744,109 @@ export class Renderer {
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
-    const counts = { roll: 0, arrow: 0, sprinkle: 0 };
-    let rings = 0, lines = 0;
+    const counts = {};
+    for (const k of Object.keys(this.inst)) counts[k] = 0;
+    let rings = 0, lines = 0, champ = 0;
+    const base = new THREE.Color(), gold = new THREE.Color(COLORS.champ), frost = new THREE.Color(COLORS.frozen);
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
-      if (counts[c.type] >= m.instanceMatrix.count) continue;
+      if (!m || counts[c.type] >= CAPS[c.type]) continue;
       const spawning = c.state === "spawn";
-      const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.min(1, c.t / BALANCE.spawnTime)) : 1;
-      o.position.set(lx(c), c.r * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - c.t / BALANCE.spawnTime) : 0), lz(c));
-      o.scale.setScalar(grow);
-      if (c.type === "roll") {
+      const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
+      const lift = c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
+      o.position.set(lx(c), lift * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - Math.max(0, c.t) / BALANCE.spawnTime) : 0), lz(c));
+      let scale = grow * (c.champ ? 1.2 : 1);
+      if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + Math.sin(t * 30) * 0.05;
+      if (c.type === "jelly") scale *= 1 + Math.sin(t * 6 + c.id) * 0.04;
+      o.scale.setScalar(scale);
+      if (c.type === "roll" || c.type === "mini" || c.type === "shot") {
         o.rotation.set(t * 3 + c.id, c.id * 1.7, t * 2.2 + c.id * 0.3);
+      } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly" || c.type === "blob") {
+        o.rotation.set(0, t * (c.type === "flap" ? 2 : 0.6) + c.id, 0);
       } else {
         const dx = c.dx || c.vx, dy = c.dy || c.vy;
         o.rotation.set(0, Math.atan2(dy, dx), 0);
-        if (c.type === "sprinkle" && c.mode === "aim") o.position.y += Math.abs(Math.sin(t * 30)) * 0.08;
+        if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim") o.position.y += Math.abs(Math.sin(t * 30)) * 0.08;
       }
       o.updateMatrix();
-      m.setMatrixAt(counts[c.type]++, o.matrix);
-      if (spawning && rings < MAX_CRUMBS) {
+      const slot = counts[c.type]++;
+      m.setMatrixAt(slot, o.matrix);
+      base.set(COLORS[c.type]);
+      if (c.champ) base.lerp(gold, 0.65);
+      if (c.frozen > 0) base.lerp(frost, 0.75);
+      else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
+      m.setColorAt(slot, base);
+      if (spawning && rings < 260) {
         o.position.set(lx(c), 0.02, lz(c));
-        const k = c.type === "arrow" ? 1 + Math.sin(t * 18) * 0.1 : 1.6 - 0.6 * Math.min(1, c.t / BALANCE.spawnTime);
-        o.scale.setScalar(k); o.rotation.set(0, 0, 0);
+        const k = c.type === "arrow" ? 1 + Math.sin(t * 18) * 0.1 : 1.6 - 0.6 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime));
+        o.scale.setScalar(k * (c.r / 0.26)); o.rotation.set(0, 0, 0);
         o.updateMatrix();
         this.rings.setMatrixAt(rings++, o.matrix);
       }
-      if (c.type === "sprinkle" && c.mode === "aim" && lines < this.lines.length) {
-        const l = this.lines[lines++];
-        l.visible = true;
-        l.position.set(lx(c), 0.02, lz(c));
-        l.rotation.y = Math.atan2(c.dy, c.dx);
-        l.scale.set(9.5 * 0.55 + 0.6, 1, 0.34);
-        l.material.opacity = c.mt > 0.42 ? 0.18 : 0.45 + Math.sin(t * 40) * 0.15;
+      if (c.champ && !spawning) {
+        for (let i = 0; i < Math.min(3, c.hp - 1) && champ < 120; i++) {
+          o.position.set(lx(c), 0.03, lz(c)); o.rotation.set(0, 0, 0);
+          o.scale.setScalar(c.r + 0.12 + i * 0.1); o.updateMatrix();
+          this.champRings.setMatrixAt(champ++, o.matrix);
+        }
+      }
+      if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
+        const lock = c.type === "sprinkle" ? 0.42 : 0.35;
+        this.line(lines++, lx(c), lz(c), c.dx, c.dy, c.type === "sprinkle" ? 9.5 * 0.55 + 0.6 : 6, 0.34, c.mt > lock ? 0.18 : 0.45 + Math.sin(t * 40) * 0.15);
       }
     }
-    for (const k of Object.keys(this.inst)) { this.inst[k].count = counts[k]; this.inst[k].instanceMatrix.needsUpdate = true; }
+    for (const k of Object.keys(this.inst)) {
+      const m = this.inst[k];
+      m.count = counts[k]; m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
     this.rings.count = rings; this.rings.instanceMatrix.needsUpdate = true;
+    this.champRings.count = champ; this.champRings.instanceMatrix.needsUpdate = true;
+
+    // Bosses.
+    this.landRing.visible = false;
+    for (const k of Object.keys(this.bossModels)) this.bossModels[k].grp.visible = false;
+    for (const s of this.segMeshes) s.visible = false;
+    this.armMesh.count = 0;
+    for (const b of g.bosses || []) {
+      const model = this.bossModels[b.kind];
+      if (!model) continue;
+      const entering = b.state === "enter";
+      model.grp.visible = !entering || Math.floor(t * 10) % 2 === 0;
+      model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
+      model.grp.scale.setScalar(entering ? 0.5 + 0.5 * (b.t / 1.6) : 1);
+      model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
+      if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
+      if (b.kind === "donut") model.grp.rotation.y = -t * 3;
+      else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
+      else if (b.kind === "centipede") {
+        model.grp.rotation.y = -b.a;
+        b.segs.forEach((s, i) => { const m = this.segMeshes[i]; m.visible = !entering; m.position.set(sx(s.x), 0.3 + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(s.y)); m.rotation.set(Math.PI / 2, 0, t + i); });
+      } else if (b.kind === "noodle") {
+        model.grp.rotation.y = -b.rot;
+        let n = 0;
+        for (const arm of b.arms) if (arm.alive) for (const q of arm.pts) {
+          if (n >= 24) break;
+          o.position.set(sx(q.x), 0.25, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix();
+          this.armMesh.setMatrixAt(n++, o.matrix);
+        }
+        this.armMesh.count = n; this.armMesh.instanceMatrix.needsUpdate = true;
+      } else if (b.kind === "mould") {
+        model.grp.scale.y *= b.mode === "sit" ? 1 - Math.max(0, 0.3 - b.mt) * 0.4 : 1;
+        if (b.mode === "air") { this.landRing.visible = true; this.landRing.position.set(sx(b.tx), 0.025, sz(b.ty)); this.landRing.scale.setScalar(1.1 + Math.sin(t * 20) * 0.08); }
+      } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
+      // Dash and aim warnings.
+      if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
+        this.line(lines++, lx(b), lz(b), b.dx, b.dy, 10, b.r * 1.6, b.mt > 0.45 ? 0.2 : 0.45 + Math.sin(t * 40) * 0.15);
+      }
+      if (b.kind === "popper" && b.mode === "aim") {
+        const n = 5 + Math.min(2, b.parts - b.partsLeft);
+        for (let i = 0; i < n && lines < this.lines.length; i++) {
+          const ang = b.a + (i - (n - 1) / 2) * 0.22;
+          this.line(lines++, lx(b), lz(b), Math.cos(ang), Math.sin(ang), 5, 0.16, b.mt > 0.3 ? 0.18 : 0.4);
+        }
+      }
+    }
     for (let i = lines; i < this.lines.length; i++) this.lines[i].visible = false;
 
     // Trays.
@@ -446,10 +871,20 @@ export class Renderer {
       const b = g.blasts[i];
       ring.visible = !!b;
       if (!b) return;
+      ring.material.color.set(b.by === "freeze" ? "#9adcff" : "#ffb347");
       ring.position.set(sx(b.x), 0.05, sz(b.y));
       ring.scale.setScalar(Math.max(0.05, b.r));
       ring.material.opacity = 0.95 * (1 - b.t / b.life);
     });
+    for (const pl of this.pulses) {
+      pl.t += frameDt;
+      const e = pl.t / pl.life;
+      pl.ring.visible = e < 1;
+      if (e >= 1) continue;
+      pl.ring.position.set(sx(pl.x), 0.06, sz(pl.y));
+      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (1 - (1 - e) * (1 - e))));
+      pl.ring.material.opacity = 0.85 * (1 - e);
+    }
     let ne = 0;
     for (const e of g.embers) {
       if (ne >= MAX_EMBERS) break;
@@ -458,6 +893,43 @@ export class Renderer {
       this.embers.setMatrixAt(ne++, o.matrix);
     }
     this.embers.count = ne; this.embers.instanceMatrix.needsUpdate = true;
+    let np = 0;
+    for (const k of g.pops || []) {
+      if (np >= MAX_POPS) break;
+      o.position.set(lx(k), 0.3, lz(k)); o.rotation.set(t * 9, t * 7, 0); o.scale.setScalar(1); o.updateMatrix();
+      this.pops.setMatrixAt(np++, o.matrix);
+    }
+    for (const q of (g.orbit && g.orbit.pts) || []) {
+      if (np >= MAX_POPS) break;
+      o.position.set(sx(q.x), 0.35, sz(q.y)); o.rotation.set(t * 5, t * 3, 0); o.scale.setScalar(1.15); o.updateMatrix();
+      this.pops.setMatrixAt(np++, o.matrix);
+    }
+    this.pops.count = np; this.pops.instanceMatrix.needsUpdate = true;
+    let nc = 0;
+    for (const q of g.cubes || []) {
+      if (nc >= MAX_CUBES) break;
+      const blink = q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
+      o.position.set(lx(q), 0.16 + Math.sin(t * 4 + q.id) * 0.04, lz(q)); o.rotation.set(0.6, t * 2 + q.id, 0.6);
+      o.scale.setScalar(blink ? 0.6 : 1); o.updateMatrix();
+      this.cubeMesh.setMatrixAt(nc++, o.matrix);
+    }
+    this.cubeMesh.count = nc; this.cubeMesh.instanceMatrix.needsUpdate = true;
+    let nt = 0;
+    for (const q of g.trail || []) {
+      if (nt >= MAX_TRAIL) break;
+      o.position.set(sx(q.x), 0.011, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(Math.max(0.3, 1 - q.t * 0.4)); o.updateMatrix();
+      this.trailMesh.setMatrixAt(nt++, o.matrix);
+    }
+    this.trailMesh.count = nt; this.trailMesh.instanceMatrix.needsUpdate = true;
+    this.patchPool.forEach((d, i) => {
+      const q = (g.patches || [])[i];
+      d.visible = !!q;
+      if (!q) return;
+      d.position.set(sx(q.x), 0.012, sz(q.y));
+      d.scale.setScalar(q.r * Math.min(1, q.t / 0.2));
+      d.material.color.set(q.kind === "fire" ? "#ff7a2a" : "#e0607a");
+      d.material.opacity = (q.kind === "fire" ? 0.35 + Math.sin(t * 12) * 0.08 : 0.4) * Math.min(1, (q.life - q.t) / 0.6);
+    });
     if (g.soda) {
       const s = g.soda;
       const fade = Math.min(1, (s.life - s.t) / 0.4, s.t / 0.15);
@@ -485,7 +957,6 @@ export class Renderer {
     });
 
     // Crumb bits.
-    let nb = 0;
     for (let i = 0; i < MAX_BITS; i++) {
       const b = this.bitState[i];
       if (!b.live) continue;
@@ -495,7 +966,7 @@ export class Renderer {
       b.x += b.vx * frameDt; b.y = Math.max(0.05, b.y + b.vy * frameDt); b.z += b.vz * frameDt;
       o.position.set(b.x, b.y, b.z); o.rotation.set(b.rot + b.t * 10, b.rot, 0);
       o.scale.setScalar(1 - b.t / b.life); o.updateMatrix();
-      this.bits.setMatrixAt(i, o.matrix); nb++;
+      this.bits.setMatrixAt(i, o.matrix);
     }
     this.bits.count = MAX_BITS; this.bits.instanceMatrix.needsUpdate = true;
 
@@ -504,8 +975,8 @@ export class Renderer {
     cam.position.copy(this.camBase);
     if (this.shakeT > 0 && !opts.reduceMotion) {
       this.shakeT -= frameDt;
-      const a = this.shakeAmp * Math.max(0, this.shakeT / 0.3);
-      cam.position.x += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
+      const amp = this.shakeAmp * Math.max(0, this.shakeT / 0.3);
+      cam.position.x += (Math.random() - 0.5) * amp; cam.position.z += (Math.random() - 0.5) * amp;
     } else this.shakeAmp = 0;
     cam.lookAt(this.camLook);
 

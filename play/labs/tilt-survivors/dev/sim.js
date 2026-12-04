@@ -1,19 +1,25 @@
 // Plays whole runs with the test bot through the real engine.
-// node play/labs/tilt-survivors/dev/sim.js [games] [difficulty]   survival read (default 40, standard)
-// node play/labs/tilt-survivors/dev/sim.js same                   same seed and inputs must give the same run
-// BAL='{"rollSpeed0":1.7}' overrides BALANCE for tuning.
-// Phase 0 gate: the bot's median run should land between 2 and 4 minutes.
+// node play/labs/tilt-survivors/dev/sim.js [games] classic [practice]          Classic survival read (default 40)
+// node play/labs/tilt-survivors/dev/sim.js [games] survivors [table] [difficulty] [character]
+// node play/labs/tilt-survivors/dev/sim.js same                                same seed and inputs must give the same run
+// BAL='{"rollSpeed0":1.7}' overrides BALANCE (Classic); SBAL='{...}' overrides SURVIVORS.
+// Gates: Classic is a bot read (phase 0 aimed for a 2 to 4 minute median);
+// Survivors: the bot clears Bistro Counter on Standard in 30 to 60% of runs.
 const TS = require("../engine.js");
 if (process.env.BAL) Object.assign(TS.BALANCE, JSON.parse(process.env.BAL));
+if (process.env.SBAL) Object.assign(TS.SURVIVORS, JSON.parse(process.env.SBAL));
 
-function play(seed, difficulty = "standard", skill = 1, cap = 15 * 60) {
-  const g = TS.createGame({ seed, difficulty });
-  let peak = 0;
-  while (g.status === "playing" && g.time < cap) {
+function play(seed, opts, skill = 1, cap = 15 * 60) {
+  const g = TS.createGame(Object.assign({ seed }, opts));
+  let peak = 0, bossAt = {};
+  while ((g.status === "playing" || g.status === "cards" || g.status === "countdown") && g.time < cap) {
+    if (g.status === "cards") g.pick(TS.botPick(g));
     g.step(TS.botInput(g, skill));
+    for (const e of g.events) if (e.type === "boss" || e.type === "boss-down") bossAt[e.type + ":" + e.kind] = Math.round(g.time);
     if (g.crumbs.length > peak) peak = g.crumbs.length;
   }
-  return { time: g.time, score: Math.round(g.score), kills: g.kills, trays: g.traysUsed, cause: g.cause, bestMult: g.bestMult, peak, grazeTime: g.grazeTime };
+  return { time: g.time, clock: g.clock, score: Math.round(g.score), kills: g.kills, trays: g.traysUsed, cause: g.cause, bestMult: g.bestMult,
+    peak, cleared: g.cleared, cards: g.cardsTaken, bosses: g.bossesBeaten, coins: Math.floor(g.coins), bossAt };
 }
 
 function pct(list, p) { const s = [...list].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
@@ -21,21 +27,32 @@ const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart
 
 const arg = process.argv[2];
 if (arg === "same") {
-  const a = play(7), b = play(7);
-  const ok = JSON.stringify(a) === JSON.stringify(b);
-  console.log(ok ? "same: OK" : "same: FAILED", JSON.stringify(a));
+  let ok = true;
+  for (const opts of [{ mode: "classic" }, { mode: "survivors", table: "freezer", character: "pork" }]) {
+    const a = play(7, opts, 1, 240), b = play(7, opts, 1, 240);
+    const same = JSON.stringify(a) === JSON.stringify(b);
+    ok = ok && same;
+    console.log(`${opts.mode}: ${same ? "same: OK" : "same: FAILED"}`, JSON.stringify(a));
+  }
   process.exit(ok ? 0 : 1);
 }
 
-const games = Number(arg) || 40, difficulty = process.argv[3] || "standard";
-for (const skill of [1, 0.4]) {
+const games = Number(arg) || 40, mode = process.argv[3] || "classic";
+const opts = mode === "survivors"
+  ? { mode, table: process.argv[4] || "bistro", difficulty: process.argv[5] || "standard", character: process.argv[6] || "corgi" }
+  : { mode, practice: process.argv[4] === "practice" };
+for (const skill of mode === "survivors" ? [1] : [1, 0.4]) {
   const runs = [];
   const t0 = Date.now();
-  for (let i = 1; i <= games; i++) runs.push(play(i * 101, difficulty, skill));
-  const times = runs.map((r) => r.time), causes = {};
+  for (let i = 1; i <= games; i++) runs.push(play(i * 101, opts, skill));
+  const times = runs.map((r) => r.clock), causes = {};
   for (const r of runs) causes[r.cause || "timeout"] = (causes[r.cause || "timeout"] || 0) + 1;
-  console.log(`${difficulty} skill ${skill}: ${games} runs in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  console.log(`${JSON.stringify(opts)} skill ${skill}: ${games} runs in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   console.log(`  survival p25 ${mmss(pct(times, 0.25))}  median ${mmss(pct(times, 0.5))}  p75 ${mmss(pct(times, 0.75))}  max ${mmss(Math.max(...times))}`);
   console.log(`  median score ${pct(runs.map((r) => r.score), 0.5)}  kills ${pct(runs.map((r) => r.kills), 0.5)}  trays ${pct(runs.map((r) => r.trays), 0.5)}  best graze x${pct(runs.map((r) => r.bestMult), 0.5)}  peak crumbs ${pct(runs.map((r) => r.peak), 0.5)}`);
+  if (mode === "survivors") {
+    const cleared = runs.filter((r) => r.cleared).length;
+    console.log(`  cleared ${cleared}/${games} (${Math.round((100 * cleared) / games)}%)  mid boss beaten ${runs.filter((r) => r.bosses >= 1).length}  median cards ${pct(runs.map((r) => r.cards), 0.5)}  coins ${pct(runs.map((r) => r.coins), 0.5)}`);
+  }
   console.log(`  ended by ${JSON.stringify(causes)}`);
 }
