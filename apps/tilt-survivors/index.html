@@ -17,6 +17,31 @@
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/site.css">
+<style>
+  .tilt-trailer { width: min(100%, 900px); margin: 0 auto; }
+  .tilt-trailer-player { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 18px; background: #271527; }
+  .tilt-trailer-player button, .tilt-trailer-player img, .tilt-trailer-player iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .tilt-trailer-player button { padding: 0; cursor: pointer; background: transparent; }
+  .tilt-trailer-player button:focus-visible { outline: 3px solid #ffd982; outline-offset: -4px; }
+  .tilt-trailer-player img { object-fit: cover; }
+  .tilt-trailer-play { position: absolute; inset: auto 5% 8% auto; display: grid; place-items: center; width: clamp(44px, 9vw, 64px); aspect-ratio: 1; border-radius: 50%; background: #271527; color: #fff0d1; border: 2px solid #fff0d1; font-size: 24px; }
+  .tilt-trailer-player button:hover .tilt-trailer-play { background: #57304e; }
+  .tilt-trailer figcaption { margin-top: 12px; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Tilt Survivors: Tilt to Dodge, Smash Snack Trays | Launch Trailer",
+  "description": "See Classic dodges, Survivors card picks and bosses, and the Picnic Blanket and Frosty Freezer tables in Tilt Survivors.",
+  "thumbnailUrl": [
+    "https://www.snackpackuniverse.com/apps/tilt-survivors/assets/trailer-poster.webp"
+  ],
+  "uploadDate": "2026-12-05",
+  "duration": "PT45S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/4qwkH4KFVK8"
+}
+</script>
 <!-- theme:generated -->
 <script>
   (function () {
@@ -79,6 +104,22 @@
       </article>
     </div>
   </section>
+  <section id="trailer" aria-labelledby="tilt-trailer-heading">
+    <div class="shell">
+      <article class="content-card">
+        <h2 class="section-title" id="tilt-trailer-heading">Launch trailer</h2>
+        <figure class="tilt-trailer">
+          <div class="tilt-trailer-player" data-yt="4qwkH4KFVK8">
+            <button type="button" aria-label="Play the Tilt Survivors launch trailer">
+              <img src="./assets/trailer-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="">
+              <span class="tilt-trailer-play" aria-hidden="true">▶</span>
+            </button>
+          </div>
+          <figcaption><a class="text-link" href="https://www.youtube.com/watch?v=4qwkH4KFVK8">Watch on YouTube</a></figcaption>
+        </figure>
+      </article>
+    </div>
+  </section>
 <!-- newsletter:generated -->
   <section>
     <div class="shell">
@@ -115,5 +156,17 @@
     </div>
   </div>
 </footer>
+<script>
+  document.querySelector(".tilt-trailer-player button").addEventListener("click", function () {
+    var player = this.parentElement;
+    var frame = document.createElement("iframe");
+    frame.title = "Tilt Survivors launch trailer";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.src = "https://www.youtube-nocookie.com/embed/" + player.dataset.yt + "?autoplay=1&rel=0";
+    this.replaceWith(frame);
+    frame.focus();
+  }, { once: true });
+</script>
 </body>
 </html>
