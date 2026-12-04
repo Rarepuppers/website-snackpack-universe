@@ -354,6 +354,50 @@ export const FLIPPER_MOTOR = {
   downAccel: 260,
 };
 
+// The optional Dockside table keeps the existing cabinet and adds a low
+// crossing tunnel. The default table is still used by the arcade page.
+export const DOCKSIDE_TABLE = {
+  ramps: [
+    ...RAMPS.map((ramp) => ramp.id === 'orbit-left' ? {
+      ...ramp,
+      approach: 'up',
+      entry: { x: 205, y: 511, r: 34 },
+      path: [{ x: 205, y: 511 }, ...ramp.path.slice(1)],
+    } : ramp.id === 'ramp-right' ? {
+      ...ramp,
+      approach: 'up',
+      entry: { x: 287, y: 521, r: 28 },
+      path: [
+        { x: 287, y: 521 }, { x: 380, y: 427 }, { x: 405, y: 300 },
+        { x: 338, y: 218 }, { x: 286, y: 276 }, { x: 330, y: 430 },
+        { x: 402, y: 610 }, { x: 412, y: 782 },
+      ],
+      exit: { x: 412, y: 782, vx: 0, vy: 300 },
+    } : ramp),
+    {
+      id: 'service-tunnel',
+      entry: { x: 160, y: 720, r: 33 },
+      minSpeed: 1050,
+      approach: 'up-left',
+      silentReject: true,
+      path: [
+        { x: 160, y: 720 }, { x: 142, y: 678 }, { x: 163, y: 648 },
+        { x: 260, y: 658 }, { x: 362, y: 704 }, { x: 412, y: 782 },
+      ],
+      exit: { x: 412, y: 782, vx: 0, vy: 280 },
+      travelMs: 650,
+    },
+  ],
+  saucers: SAUCERS.map((saucer) => saucer.id === 'lock'
+    ? { ...saucer, x: 334, y: 559, r: 23, kick: { vx: 230, vy: 600 } }
+    : saucer),
+  rollovers: [
+    ...ROLLOVERS,
+    { id: 'return-left', x: 75, y: 804, r: 14 },
+    { id: 'return-right', x: 411, y: 804, r: 14 },
+  ],
+};
+
 /** Drain: anything past this y with no ball left is lost. */
 export const DRAIN_Y = H;
 

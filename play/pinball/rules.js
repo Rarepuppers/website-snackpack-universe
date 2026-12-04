@@ -15,7 +15,7 @@
  * them is a bug.
  */
 
-import { mulberry32 } from './engine.js?v=77e88eb10f';
+import { mulberry32 } from './engine.js?v=072b6a2b41';
 
 // ---------------------------------------------------------------------------
 // Tables
@@ -113,13 +113,14 @@ function countedRandom(seed, startAt) {
   return box;
 }
 
-export function createRules(seed, modeId) {
+export function createRules(seed, modeId, tableId) {
   const rng = countedRandom(seed, 0);
   return {
     seed: seed >>> 0,
     rng,
     rand: rng.next,
     modeId: modeId || 'classic',
+    ...(tableId === 'dockside' ? { dockside: { assignment: null, finale: null, finaleStarted: false, rescued: false, jackpot: false, crates: [], returns: [], bestCombo: 0, launched: false } } : {}),
 
     score: 0,
     ball: 1,
@@ -424,7 +425,8 @@ function armSkillShot(r) {
   const options = ['orbit-left', 'ramp-right', 'saucer'];
   const shot = options[Math.floor(r.rand() * options.length) % options.length];
   r.skillShot = { shot, timeLeft: SKILL_WINDOW, flips: 0 };
-  note(r, `Skill shot: ${shot === 'orbit-left' ? 'left orbit' : shot === 'ramp-right' ? 'right ramp' : 'the hatch'}`, 'skill');
+  const label = r.dockside ? DOCKSIDE_SHOTS[shot] : shot === 'orbit-left' ? 'left orbit' : shot === 'ramp-right' ? 'right ramp' : 'the hatch';
+  note(r, `Skill shot: ${label}`, 'skill');
 }
 
 function resolveSkillShot(r, kind) {
@@ -455,6 +457,12 @@ function resolveSkillShot(r, kind) {
 function majorShot(r, kind, basePoints) {
   bumpCombo(r);
   add(r, basePoints * comboMultiplier(r));
+  if (r.dockside) {
+    r.dockside.bestCombo = Math.max(r.dockside.bestCombo, r.combo);
+    resolveSkillShot(r, kind);
+    docksideProgress(r, kind);
+    return;
+  }
 
   if (r.wizard) {
     if (!r.wizard.shots.includes(kind)) r.wizard.shots.push(kind);
@@ -480,6 +488,162 @@ function majorShot(r, kind, basePoints) {
   missionProgress(r, kind);
 }
 
+export const DOCKSIDE_ASSIGNMENTS = [
+  { id: 1, name: 'Cargo Transfer', time: 40, shots: ['ramp-right', 'ramp-right', 'saucer'], award: 200000 },
+  { id: 2, name: 'Rescue Nutmeg', time: 30, shots: ['service-tunnel', 'orbit-left'], award: 260000 },
+  { id: 3, name: 'Supply Run', time: 40, shots: ['bank', 'lock'], award: 300000 },
+];
+export const DOCKSIDE_SHOTS = {
+  'orbit-left': 'Signal Orbit',
+  'ramp-right': 'Cargo Lift',
+  'service-tunnel': 'Service Tunnel',
+  saucer: 'Dispatch Hatch',
+  bank: 'Supply Bank',
+  lock: 'Cargo Lock',
+};
+const DOCKSIDE_FINALE_SHOTS = ['ramp-right', 'service-tunnel', 'orbit-left'];
+
+function docksideAssignment(r) {
+  return DOCKSIDE_ASSIGNMENTS.find((entry) => entry.id === r.dockside.assignment?.id);
+}
+
+function docksideProgress(r, shot) {
+  const d = r.dockside;
+  if (r.multiball) {
+    const jackpotShot = r.jackpotsCollected === 0 ? 'ramp-right' : r.jackpotsCollected === 1 ? 'orbit-left' : null;
+    if (shot === jackpotShot) {
+      add(r, r.jackpot);
+      r.jackpotsCollected += 1;
+      r.jackpot += POINTS.jackpotStep;
+      d.jackpot = true;
+      note(r, 'JACKPOT', 'jackpot');
+      push(r, 'sound', { name: 'jackpot' });
+    } else if (r.jackpotsCollected === 2 && shot === 'saucer') {
+      add(r, POINTS.superJackpot);
+      r.jackpotsCollected += 1;
+      note(r, 'SUPER JACKPOT', 'jackpot');
+      push(r, 'sound', { name: 'super-jackpot' });
+    }
+    return;
+  }
+  if (d.finale) {
+    if (DOCKSIDE_FINALE_SHOTS.includes(shot) && !d.finale.shots.includes(shot)) {
+      d.finale.shots.push(shot);
+      add(r, POINTS.wizardShot);
+    } else if (shot === 'saucer' && d.finale.shots.length === DOCKSIDE_FINALE_SHOTS.length) {
+      add(r, POINTS.wizardComplete);
+      d.finale = null;
+      d.rescued = true;
+      note(r, 'DOCKSIDE RESCUE COMPLETE', 'wizard-done');
+      push(r, 'sound', { name: 'wizard-complete' });
+      push(r, 'music', { bed: 'calm' });
+    }
+    return;
+  }
+  if (d.assignment) {
+    const assignment = docksideAssignment(r);
+    if (assignment.shots[d.assignment.index] !== shot) return;
+    d.assignment.index += 1;
+    if (d.assignment.index < assignment.shots.length) return;
+    r.missionsDone.push(assignment.id);
+    add(r, assignment.award);
+    d.assignment = null;
+    updateRank(r);
+    note(r, assignment.name + ' complete', 'mission-done');
+    push(r, 'sound', { name: 'mission-complete' });
+    return;
+  }
+  if (shot !== 'saucer') return;
+  if (!d.rescued && r.missionsDone.length >= 2 && d.jackpot) {
+    d.finale = { timeLeft: 45, shots: [] };
+    d.finaleStarted = true;
+    note(r, 'DOCKSIDE RESCUE', 'wizard');
+    push(r, 'sound', { name: 'wizard-start' });
+    push(r, 'music', { bed: 'intense' });
+    return;
+  }
+  const next = DOCKSIDE_ASSIGNMENTS.find((assignment) => !r.missionsDone.includes(assignment.id));
+  if (next) {
+    d.assignment = { id: next.id, timeLeft: next.time, index: next.id === 3 && r.lockLit ? 1 : 0 };
+    note(r, next.name, 'mission-start');
+    push(r, 'sound', { name: 'mission-start' });
+  }
+}
+
+function docksideShotHints(r) {
+  const d = r.dockside;
+  if (r.multiball) {
+    const shot = ['ramp-right', 'orbit-left', 'saucer'][r.jackpotsCollected];
+    return { title: 'Dockside Multiball', detail: shot ? (r.jackpotsCollected === 2 ? 'Super jackpot' : 'Jackpot') : 'Keep both balls in play', shots: shot ? [shot] : [] };
+  }
+  if (d.finale) {
+    const shots = DOCKSIDE_FINALE_SHOTS.filter((shot) => !d.finale.shots.includes(shot));
+    return { title: 'Dockside Rescue', detail: `${d.finale.shots.length}/3 routes · ${Math.ceil(d.finale.timeLeft)}s`, shots: shots.length ? [shots[0]] : ['saucer'] };
+  }
+  if (d.assignment) {
+    const assignment = docksideAssignment(r);
+    const shot = assignment.shots[d.assignment.index];
+    const time = Math.ceil(d.assignment.timeLeft);
+    const progress = shot === 'bank'
+      ? `${d.crates.length}/3 targets`
+      : `${d.assignment.index}/${assignment.shots.length} steps`;
+    return { title: assignment.name, detail: `${progress} · ${time}s`, shots: [shot === 'lock' && !r.lockLit ? 'bank' : shot] };
+  }
+  if (!d.rescued && r.missionsDone.length >= 2 && d.jackpot) {
+    return { title: 'Rescue is ready', detail: 'Start the finale', shots: ['saucer'] };
+  }
+  if (r.lockLit) {
+    return { title: 'Lock is ready', detail: `${r.locks}/2 balls locked`, shots: ['lock'] };
+  }
+  if (r.missionsDone.length < DOCKSIDE_ASSIGNMENTS.length) {
+    return { title: 'Dispatch', detail: 'Start an assignment', shots: ['saucer'] };
+  }
+  return { title: d.rescued ? 'Rescue complete' : 'Multiball route', detail: `${d.crates.length}/3 targets · ${r.locks}/2 locks`, shots: ['bank'] };
+}
+
+export function docksideObjective(r) {
+  if (r.tilted) return { title: 'Tilted', instruction: 'Flippers return on the next ball', progress: '', shots: [] };
+  const hint = docksideShotHints(r);
+  const shot = hint.shots[0];
+  return {
+    title: hint.title,
+    instruction: shot ? `Shoot ${DOCKSIDE_SHOTS[shot]}` : hint.detail,
+    progress: shot ? hint.detail : '',
+    shots: hint.shots,
+  };
+}
+
+function docksideCapture(r, id) {
+  if (id !== 'lock') {
+    majorShot(r, 'saucer', POINTS.saucer);
+    return;
+  }
+  if (!r.lockLit || r.multiball || r.dockside.finale) {
+    push(r, 'release-saucer', { id, delay: 0.55 });
+    return;
+  }
+  // Count the lock shot before changing multiball state. Supply Run can
+  // complete on either physical lock.
+  majorShot(r, 'lock', POINTS.saucer);
+  r.lockLit = false;
+  r.locks += 1;
+  push(r, 'sound', { name: 'lock' });
+  if (r.locks === 1) {
+    note(r, 'Ball locked · Launch again', 'lock');
+    push(r, 'lock-ball', { id });
+  } else {
+    r.multiball = true;
+    r.jackpot = POINTS.jackpot;
+    r.jackpotsCollected = 0;
+    r.locks = 0;
+    note(r, 'DOCKSIDE MULTIBALL', 'multiball');
+    push(r, 'release-saucer', { id });
+    push(r, 'add-balls', { count: 1 });
+    push(r, 'sound', { name: 'multiball-start' });
+    push(r, 'music', { bed: 'intense' });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Event intake
 // ---------------------------------------------------------------------------
@@ -489,6 +653,10 @@ export function applyEvent(r, e) {
 
   switch (e.type) {
     case 'plunge':
+      if (r.dockside && !r.dockside.launched) {
+        r.dockside.launched = true;
+        armBallSave(r);
+      }
       armSkillShot(r);
       break;
 
@@ -526,6 +694,15 @@ export function applyEvent(r, e) {
 
     case 'rollover':
       add(r, POINTS.rollover);
+      if (r.dockside && (e.id === 'return-left' || e.id === 'return-right')) {
+        if (!r.dockside.returns.includes(e.id)) r.dockside.returns.push(e.id);
+        if (r.dockside.returns.length === 2) {
+          r.dockside.returns = [];
+          if (r.modeId === 'classic' || r.modeId === 'endless') push(r, 'arm-kickback');
+          note(r, r.modeId === 'expert' ? 'Both returns lit' : 'Return lanes complete', 'bonus');
+        }
+        break;
+      }
       if (!r.rolloversThisSet.includes(e.id)) {
         r.rolloversThisSet.push(e.id);
         if (r.rolloversThisSet.length >= 3) {
@@ -539,6 +716,7 @@ export function applyEvent(r, e) {
     case 'target':
       add(r, POINTS.target);
       r.bonus.targets += 1;
+      if (r.dockside && e.id && !r.dockside.crates.includes(e.id)) r.dockside.crates.push(e.id);
       missionProgress(r, 'target');
       break;
 
@@ -556,9 +734,11 @@ export function applyEvent(r, e) {
       r.bonus.ramps += 1;
       if (e.id === 'orbit-left') majorShot(r, 'orbit-left', POINTS.orbit);
       else if (e.id === 'ramp-right') majorShot(r, 'ramp-right', POINTS.ramp);
+      else if (r.dockside && e.id === 'service-tunnel') majorShot(r, 'service-tunnel', 6500);
       break;
 
     case 'saucer':
+      if (r.dockside) { docksideCapture(r, e.id); break; }
       if (e.id === 'lock') {
         if (r.lockLit && !r.multiball) {
           r.locks += 1;
@@ -600,6 +780,11 @@ export function applyEvent(r, e) {
       r.tilted = true;
       r.bonus = { bumpers: 0, ramps: 0, targets: 0 };
       if (r.mission) failMission(r);
+      if (r.dockside) {
+        r.dockside.assignment = null;
+        if (r.dockside.finale) push(r, 'music', { bed: 'calm' });
+        r.dockside.finale = null;
+      }
       note(r, 'TILT', 'tilt');
       push(r, 'voice', { name: 'voice/voice-tilt' });
       break;
@@ -655,6 +840,25 @@ export function tick(r, dt) {
     }
   }
 
+  if (r.dockside && !r.multiball) {
+    const d = r.dockside;
+    if (d.assignment) {
+      d.assignment.timeLeft -= dt;
+      if (d.assignment.timeLeft <= 0) {
+        d.assignment = null;
+        note(r, 'Assignment expired · Retry at Dispatch Hatch', 'mission-fail');
+        push(r, 'sound', { name: 'mission-fail' });
+      }
+    }
+    if (d.finale) {
+      d.finale.timeLeft -= dt;
+      if (d.finale.timeLeft <= 0) {
+        d.finale = null;
+        note(r, 'Rescue time expired · Retry at Dispatch Hatch', 'mission-fail');
+        push(r, 'music', { bed: 'calm' });
+      }
+    }
+  }
   if (r.wizard) {
     r.wizard.timeLeft -= dt;
     if (r.wizard.timeLeft <= 0) endWizard(r, false);
@@ -686,7 +890,17 @@ export function nextBall(r) {
   r.bonus = { bumpers: 0, ramps: 0, targets: 0 };
   r.tilted = false;
   r.multiball = false;
-  r.locks = 0;
+  if (r.dockside) {
+    r.ballSave = 0;
+    r.dockside.launched = false;
+    r.dockside.crates = [];
+    r.dockside.returns = [];
+    r.dockside.assignment = null;
+    if (r.dockside.finale) push(r, 'music', { bed: 'calm' });
+    r.dockside.finale = null;
+  } else {
+    r.locks = 0;
+  }
   r.lockLit = false;
   r.skillShot = null;
   r.mission = null;
