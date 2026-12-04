@@ -1011,7 +1011,10 @@ export class Renderer {
       if (!tr) return;
       slot.group.position.set(sx(tr.x), 0, sz(tr.y));
       const pop = Math.min(1, tr.t / 0.25);
-      slot.group.scale.setScalar(0.4 + 0.6 * pop);
+      // Shrinks over its last 2.5 s before it leaves the table.
+      const left = tr.life - tr.t;
+      const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
+      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade);
       const art = slot.art[tr.kind];
       slot.fallbackPlate.visible = !art;
       for (const model of Object.values(slot.art)) model.visible = model === art;

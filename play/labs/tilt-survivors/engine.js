@@ -36,6 +36,9 @@
     ringSize0: 14, ringSizeMax: 22, ringRadius: 4.6, ringClose: 1.5, ringTime: 2.6,
     spawnTime: 0.75, arrowWarn: 1.1, miniWarn: 0.4,
     trayFirst: 2, trayEvery: 5, trayCap0: 1, trayCapLate: 2, trayCapAt: 60,
+    // An uncollected tray leaves after trayLife seconds, so one stranded in a
+    // crowd or corner cannot hold the table's tray slots for the whole run.
+    trayLife: 14, trayRespawn: 1.2,
     shockFrom: 60, shockGap: 90,
     chainGap: 0.8, chainMin: 8, chainPoints: 3,
     grazeBand: 0.75, grazeRate: 0.55, grazeDecay: 0.3, grazePoints: 6,
@@ -57,7 +60,9 @@
     champFrom: 150, champChance0: 0.12, champChanceGrow: 0.0006, champChanceMax: 0.35,
     specialFrom: 60, specialGap: 10, specialMax: 3,
     midAt: 300, packAt: 450, finalAt: 600,
-    xpNeed0: 6, xpNeedGrow: 1.4, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5
+    // Card n costs xpNeed0 + xpNeedGrow*n + xpNeedCurve*n*n cubes: the first
+    // cards come about every 12 s, then the gap settles near 15 to 20 s.
+    xpNeed0: 1, xpNeedGrow: 1.2, xpNeedCurve: 0.04, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5
   };
 
   // In Classic every hero is a look: one shared body, so scores compare.
@@ -142,7 +147,7 @@
       forms: { ring: 90, corner: 210, crossfire: 360 }, late: "ring", mid: "donut", final: "meatball" },
     picnic: { name: "Picnic Blanket", free: false, grip: 1,
       threats: { arrow: 30, flap: 70, biscuit: 170, sprinkle: 260 }, special: ["spitter"],
-      forms: { sweep: 90, ring: 200, crossfire: 360 }, late: "sweep", mid: "centipede", final: "noodle" },
+      forms: { sweep: 90, ring: 200, crossfire: 480 }, late: "sweep", mid: "centipede", final: "noodle" },
     freezer: { name: "Frosty Freezer", free: false, grip: 0.75,
       threats: { sprinkle: 30, jelly: 90, flap: 160, arrow: 250 }, special: ["kernel", "spitter"],
       forms: { spiral: 90, corner: 200, ring: 360 }, late: "spiral", mid: "mould", final: "popper" }
@@ -568,7 +573,7 @@
         if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
-        g.trays.push({ id: nextId++, kind, x, y, t: 0, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
+        g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
         return;
       }
@@ -699,7 +704,8 @@
       g.xp += v * (1 + 0.3 * rank("sugar"));
       if (g.xp >= g.xpNeed && g.status === "playing") {
         g.xp -= g.xpNeed;
-        g.xpNeed = Math.round(B.xpNeed0 + B.xpNeedGrow * (g.cardsTaken + 1));
+        const n = g.cardsTaken + 1;
+        g.xpNeed = Math.round(B.xpNeed0 + B.xpNeedGrow * n + (B.xpNeedCurve || 0) * n * n);
         g.offer = makeOffer();
         g.status = "cards";
         emit("cards", {});
@@ -1332,6 +1338,12 @@
       for (let i = g.trays.length - 1; i >= 0; i--) {
         const tr = g.trays[i];
         tr.t += dt;
+        if (tr.t >= tr.life) {
+          g.trays.splice(i, 1);
+          emit("tray-expire", { x: tr.x, y: tr.y, kind: tr.kind });
+          timers.tray = Math.min(timers.tray, B.trayRespawn);
+          continue;
+        }
         if (g.trayMagnet) {
           const dx = p.x - tr.x, dy = p.y - tr.y, d = hyp(dx, dy);
           if (d < 5 && d > 0.6) { tr.x += (dx / d) * 0.7 * dt; tr.y += (dy / d) * 0.7 * dt; }
@@ -1462,7 +1474,10 @@
           let cx = c.x + c.vx * t, cy = c.y + c.vy * t;
           if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim") {
             const along = Math.max(0, (x - c.x) * c.dx + (y - c.y) * c.dy);
-            cx = c.x + c.dx * Math.min(along, 6); cy = c.y + c.dy * Math.min(along, 6);
+            // A Sprinkle dashes the whole line; a spitter's blob only covers
+            // about 2 units in the half second the bot looks ahead.
+            const reachLine = c.type === "spitter" ? 2 : 6;
+            cx = c.x + c.dx * Math.min(along, reachLine); cy = c.y + c.dy * Math.min(along, reachLine);
           }
           const d = hyp(x - cx, y - cy) - c.r - p.r - (c.type === "roll" ? 0 : 0.25) - (c.type === "kernel" && c.mode === "swell" ? 1.2 : 0);
           if (d < clear) clear = d;
