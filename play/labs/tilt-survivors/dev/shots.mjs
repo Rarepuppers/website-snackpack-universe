@@ -78,7 +78,7 @@ await page.screenshot({ path: path.join(out, "5-survivors-menu.png") });
 await page.click("[data-character=panda]");
 const upsell = await page.evaluate(() => document.getElementById("sheet-title").textContent);
 console.log("locked hero opens:", upsell);
-await page.click("#up-back");
+await page.click("#lp-back");
 await page.click("#play");
 const ff = (until) => page.evaluate((until) => {
   const TS = window.TiltSurvivors, g = window.__ts.game;
