@@ -2,7 +2,7 @@
 // Every model is code-built for the prototype. Blender GLBs replace them in
 // phase 2 through the same per-tier template, so nothing else has to change.
 import * as THREE from "./vendor/three.module.min.js";
-import { model, hasModel } from "./assets.js";
+import { model, hasModel, url } from "./assets.js";
 import { SnackFaces } from "./faces.js";
 import { CHRISTMAS_EVENT, christmasSnack } from "./christmas.js";
 
@@ -308,6 +308,7 @@ export class Renderer {
     // The Bump runner: Codex's Corgi puppet when it has loaded, otherwise a
     // code-built stand-in with the same node names (body, head, legs, tail).
     this.runner = null; this.run = null;
+    this.bumpImpact = null;
     this.nextShow = new THREE.Group(); s.add(this.nextShow);
     this.heldTier = -1; this.nextTier = -1;
   }
@@ -540,31 +541,61 @@ export class Renderer {
     return g;
   }
   startRunner(side, lead) {
+    const dir = side === "l" ? 1 : -1;
+    const wall = SD.wallHalfAt(SD.CONTAINERS[this.containerId], 1.25);
+    const hit = -dir * (wall + CRATE.wall * 2 + 1.0);
+    if (this.reduced) {
+      if (!this.bumpImpact) {
+        this.bumpImpact = document.createElement("img");
+        this.bumpImpact.className = "bump-impact";
+        this.bumpImpact.alt = "";
+        this.canvas.after(this.bumpImpact);
+      }
+      this.bumpImpact.hidden = true;
+      this.bumpImpact.src = url("art/fx/corgi_bump.webp");
+      this.run = { dir, lead, hit, t: 0 };
+      return;
+    }
     if (!this.runner || (!this.runnerAuthored && hasModel("cameos/cameo_corgi-on-the-cob"))) {
       if (this.runner) this.scene.remove(this.runner);
       this.runner = this.buildRunner();
       this.scene.add(this.runner);
     }
     // From the hit-side backdrop anchor, into the crate's side, then back out.
-    const dir = side === "l" ? 1 : -1;
     const anchor = this.kitchenModel?.getObjectByName("anchor_run_" + side);
     const from = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(-dir * 9.5, -0.6, 1.4);
-    const wall = SD.wallHalfAt(SD.CONTAINERS[this.containerId], 1.25);
-    this.run = { dir, t: 0, lead, from, hit: -dir * (wall + CRATE.wall * 2 + 1.0) };
+    this.run = { dir, t: 0, lead, from, hit };
     this.runner.position.copy(from);
     this.runner.visible = true;
   }
   stepRunner(dt) {
     const R = this.run;
-    if (!R || !this.runner) return;
+    if (!R) return;
     R.t += dt;
-    const out = 0.7, t = R.t;
+    const t = R.t;
+    if (this.reduced) {
+      const active = t >= R.lead && t < R.lead + 0.32;
+      this.bumpImpact.hidden = !active;
+      if (active) {
+        const point = this.toScreen(R.hit, 1.25);
+        this.bumpImpact.style.left = Math.max(22, Math.min(window.innerWidth - 22, point.x)) + "px";
+        this.bumpImpact.style.top = point.y + "px";
+        this.bumpImpact.style.scale = R.dir + " 1";
+      }
+      if (t >= R.lead + 0.32) this.run = null;
+      return;
+    }
+    const out = 0.45;
     let x;
     if (t < R.lead) x = R.from.x + (R.hit - R.from.x) * (t / R.lead);
     else if (t < R.lead + 0.15) x = R.hit + R.dir * 0.25 * Math.sin(((t - R.lead) / 0.15) * Math.PI);
     else x = R.hit + (R.from.x - R.hit) * Math.min(1, (t - R.lead - 0.15) / out);
     const back = t >= R.lead + 0.15;
-    this.runner.position.set(x, R.from.y, R.from.z);
+    const approach = Math.min(1, t / R.lead);
+    const exit = back ? Math.min(1, (t - R.lead - 0.15) / out) : 0;
+    const edge = 0.7 + 0.64 * Math.sin(Math.PI * approach);
+    const height = R.from.y + edge * approach * (1 - exit);
+    this.runner.position.set(x, height, R.from.z);
     // The stand-in is built facing +X; an authored puppet faces +Z (the brief),
     // so it turns a quarter more and its legs swing about its own X axis.
     const A = this.runnerAuthored, axis = A ? "x" : "z";
@@ -661,12 +692,12 @@ export class Renderer {
     const halfHeight = TIERS[g.current].halfH;
     if (g.sideContactHeight) floor = Math.max(floor, g.sideContactHeight(aim, g.current) - halfHeight);
     const top = CRATE.dropY - halfHeight;
-    this.guide.visible = ready;
+    this.guide.visible = ready && !g.guideOff;
     this.guide.scale.y = Math.max(0.01, top - floor);
     this.guide.position.set(aim, (top + floor) / 2, 0.9);
     // Landing ghost: the held snack at its real size where it first meets the pile.
     if (this.ghostTier !== g.current) { this.ghostTier = g.current; this.ghost.clear(); this.ghost.add(this.ghosts[g.current]); }
-    this.ghost.visible = ready && top - floor > TIERS[g.current].halfH * 2.2;
+    this.ghost.visible = ready && !g.guideOff && top - floor > TIERS[g.current].halfH * 2.2;
     this.ghost.position.set(aim, floor + halfHeight, 0);
     this.ghostMat.opacity = this.ghostOpacity + 0.06 * Math.sin(performance.now() / 260);
     const ns = 0.55 / Math.max(0.55, TIERS[g.next].halfW);
@@ -747,6 +778,7 @@ export class Renderer {
     for (const c of this.crumbData) c.life = 0;
     this.push.amount = this.push.target = 0; this.shake = 0; this.quake = 0;
     this.run = null; if (this.runner) this.runner.visible = false;
+    if (this.bumpImpact) this.bumpImpact.hidden = true;
     this.heldTier = this.nextTier = -1;
   }
 }

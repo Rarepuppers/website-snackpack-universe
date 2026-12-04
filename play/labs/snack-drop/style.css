@@ -11,6 +11,8 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 [hidden] { display: none !important; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
+.bump-impact { position: fixed; width: 44px; height: auto; translate: -50% -50%; pointer-events: none; }
+
 .hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; }
 .hud button { pointer-events: auto; }
 .score b { display: block; font-family: var(--serif); font-size: clamp(1.9rem, 6vh, 2.8rem); line-height: 1; text-shadow: 0 2px 0 #fff; }
@@ -376,6 +378,8 @@ body.arming #view { cursor: crosshair; }
 .shop-change { margin-inline-start: auto; color: var(--shop-teal); white-space: nowrap; font-size: .73rem; }
 .shop .starter[open] .shop-change { visibility: hidden; }
 .shop .starter .start-tool { margin-top: 0; }
+.aim-choice { margin: 9px 0; color: var(--soft); }
+.aim-choice small { display: block; margin-top: 4px; }
 .shop .boxes { gap: 8px; margin-bottom: 15px; }
 .shop .box { padding: 8px; text-align: center; }
 .shop .box b { display: block; margin-top: 4px; }
