@@ -33,7 +33,7 @@ import {
   WALLS, BUMPERS, BUMPER_KICK, SLING_KICK, SLING_THRESHOLD,
   DROP_TARGETS, SPINNER, SAUCERS, ROLLOVERS, RAMPS, KICKBACK,
   FLIPPERS, FLIPPER_MOTOR, MODES, MAT,
-} from './table.js?v=77e88eb10f';
+} from './table.js?v=30b35f1de2';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -276,11 +276,14 @@ function makeBall(x, y, vx, vy) {
   };
 }
 
-export function createWorld(modeId, seed) {
+const DEFAULT_TABLE = { ramps: RAMPS, saucers: SAUCERS, rollovers: ROLLOVERS };
+
+export function createWorld(modeId, seed, table = DEFAULT_TABLE) {
   const mode = MODES[modeId] || MODES.classic;
   return {
     modeId: modeId in MODES ? modeId : 'classic',
     mode,
+    table,
     seed: seed >>> 0,
     rand: mulberry32(seed >>> 0),
 
@@ -294,7 +297,7 @@ export function createWorld(modeId, seed) {
     },
 
     dropTargets: DROP_TARGETS.map((t) => ({ ...t, up: true })),
-    saucers: SAUCERS.map((s) => ({ ...s, ball: null })),
+    saucers: table.saucers.map((s) => ({ ...s, ball: null })),
     kickbackArmed: mode.kickback === 'always',
 
     plunger: { charging: false, power: 0 },
@@ -452,7 +455,7 @@ function splineAt(path, t) {
 }
 
 function stepRamp(ball, world, dt) {
-  const ramp = RAMPS.find((r) => r.id === ball.inRamp);
+  const ramp = world.table.ramps.find((r) => r.id === ball.inRamp);
   if (!ramp || !ramp.path) {
     ball.inRamp = null;
     return;
@@ -526,7 +529,7 @@ function checkTriggers(ball, world, dt) {
 
   // Ramp entries.
   if (ball._rampCool > 0) ball._rampCool -= dt;
-  for (const r of RAMPS) {
+  for (const r of world.table.ramps) {
     if (r.oneWay) {
       // The plunger lane's one-way gate. table.js has declared this device
       // since the table was laid out, but nothing ever read the flag and the
@@ -570,6 +573,8 @@ function checkTriggers(ball, world, dt) {
       continue;
     }
     if (!r.path) continue;
+    if (r.approach && ball.vy >= 0) continue;
+    if (r.approach === 'up-left' && ball.vx >= 0) continue;
     if (Math.hypot(ball.x - r.entry.x, ball.y - r.entry.y) > r.entry.r) continue;
     // A ball loitering near an entrance must not re-fire the reject every
     // step -- that turns one weak shot into a burst of events and sound.
@@ -594,7 +599,7 @@ function checkTriggers(ball, world, dt) {
   }
 
   // Rollover lanes.
-  for (const r of ROLLOVERS) {
+  for (const r of world.table.rollovers) {
     if (Math.hypot(ball.x - r.x, ball.y - r.y) < r.r) {
       if (ball._lastRollover !== r.id) {
         ball._lastRollover = r.id;
@@ -789,6 +794,18 @@ export function addBall(world, x, y, vx, vy) {
   return ball;
 }
 
+// Store the captured ball as a rules lock and serve a replacement without
+// advancing the ball number or clearing tilt/kickback state.
+export function replaceLockedBall(world, saucerId) {
+  const saucer = world.saucers.find((entry) => entry.id === saucerId);
+  if (!saucer?.ball || world.ballsInPlay !== 1) return;
+  saucer.ball = null;
+  world.balls = [makeBall(BALL_REST.x, BALL_REST.y, 0, 0)];
+  world.phase = 'ready';
+  world.plunger = { charging: false, power: 0 };
+  for (const target of world.dropTargets) target.up = true;
+}
+
 /** Reset for the next ball: one ball, back in the lane, targets and tilt reset. */
 export function serveBall(world) {
   world.balls = [makeBall(BALL_REST.x, BALL_REST.y, 0, 0)];
@@ -796,7 +813,7 @@ export function serveBall(world) {
   world.phase = 'ready';
   world.plunger = { charging: false, power: 0 };
   world.dropTargets = DROP_TARGETS.map((t) => ({ ...t, up: true }));
-  world.saucers = SAUCERS.map((s) => ({ ...s, ball: null }));
+  world.saucers = world.table.saucers.map((s) => ({ ...s, ball: null }));
   world.tilt = 0;
   world.tilted = false;
   world.tiltWarnings = 0;
