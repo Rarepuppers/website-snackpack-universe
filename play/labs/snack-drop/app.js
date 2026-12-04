@@ -398,17 +398,21 @@ function home(keepStarterOpen = false) {
     <span><span class="shop-special" aria-hidden="true">Today’s special</span><strong>${dailyRun ? "Continue Daily Drop" : "Daily Drop"}</strong>
     <small>${dailyRun ? `${BOXES[featured].name} · ${dailyRun.snap.score} points` : daily ? BOXES[featured].name + " · " + daily : BOXES[featured].name + (NATIVE ? " · free daily challenge" : " · same snacks for everyone")}</small>${trial}</span>
   </button>`;
+  const playLine = `${SD.MODES[playMode()].name} · ${BOXES[save.container].name}`;
   const starter = playMode() === "arcade" ? `<div class="start-tool" role="radiogroup" aria-label="Starting tool"><span>Start with</span>${SD.TOOL_ORDER.map((t) => `<button class="chip${t === save.startTool ? " on" : ""}" role="radio" aria-checked="${t === save.startTool}" data-start="${t}">${toolGlyph(t)} ${SD.TOOLS[t].name}</button>`).join("")}</div>` : "";
   openSheet(`
     ${shopHero(bestLabel(playMode(), save.container))}
     <main class="shop-ticket">
       <div class="shop-heading">Order up</div>
       <div class="stack">
-      ${resume ? `<button class="btn primary" data-act="continue">Continue<small>${SD.MODES[resume.mode].name} · ${BOXES[resume.snap.container || "pantry"].name} · ${resume.snap.score} points</small></button>` : ""}
-      <button class="btn shop-play" data-go="${playMode()}"><span class="shop-play-icon">${artIcon("play")}</span>
-        <span><strong>${resume ? "New game" : "Play"}</strong><small>${SD.MODES[playMode()].name} · ${BOXES[save.container].name}</small></span>
+      ${resume ? `<button class="btn shop-play" data-act="continue"><span class="shop-play-icon">${artIcon("play")}</span>
+        <span><strong>Continue</strong><small>${SD.MODES[resume.mode].name} · ${BOXES[resume.snap.container || "pantry"].name} · ${resume.snap.score} points</small></span>
         <span class="shop-arrow" aria-hidden="true">›</span>
       </button>
+      <button class="btn" data-go="${playMode()}">New game<small>${playLine}</small></button>` : `<button class="btn shop-play" data-go="${playMode()}"><span class="shop-play-icon">${artIcon("play")}</span>
+        <span><strong>Play</strong><small>${playLine}</small></span>
+        <span class="shop-arrow" aria-hidden="true">›</span>
+      </button>`}
       ${dailyButton}
       </div>
       <div class="shop-heading">Mode</div>
