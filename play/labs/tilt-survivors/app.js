@@ -3,6 +3,7 @@
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
+import { assetURL } from "./assets.js";
 import { recordedAudio } from "./audio.js";
 import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
@@ -415,7 +416,19 @@ function tickPops(dt) {
 
 // ════ Screens ═════════════════════════════════════════════════════
 const veil = $("veil"), sheet = $("sheet");
-function show(html) { sheet.innerHTML = html; veil.classList.remove("off"); const b = sheet.querySelector(".primary"); if (b) b.focus({ preventScroll: true }); sheet.scrollTop = 0; }
+function show(html, home = false) {
+  const keepPosition = home && veil.classList.contains("home-menu") && !veil.classList.contains("off");
+  const scroll = keepPosition ? sheet.scrollTop : 0;
+  const active = keepPosition && sheet.contains(document.activeElement) ? document.activeElement : null;
+  const control = active?.dataset.control;
+  sheet.innerHTML = html;
+  veil.classList.toggle("home-menu", home);
+  veil.classList.remove("off");
+  const next = control ? sheet.querySelector(`[data-control="${control}"]`)
+    : active?.id ? $(active.id) : sheet.querySelector(".primary");
+  next?.focus({ preventScroll: true });
+  sheet.scrollTop = scroll;
+}
 function hide() { veil.classList.add("off"); }
 
 function bestFor(control) { return save.bests["classic:" + control] || null; }
@@ -435,22 +448,27 @@ function menu(page) {
   menuPage = "home";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   show(`
-    <p class="kicker">SnackPack Studios prototype</p>
-    <h1 id="sheet-title">Tilt Survivors</h1>
-    <p>The crumbs escaped the Bistro. Weave through them and smash snack trays to clear the table.</p>
-    <div class="modes">
-      <button type="button" class="mode" id="go-classic"><b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
-      <button type="button" class="mode" id="go-survivors"><b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
-    </div>
-    <div class="choose"><span>Controls</span><div class="seg">
-      ${seg("control", "drag", "Drag", "Thumb anywhere")}
-      ${seg("control", "tilt", "Tilt", "Calibrate first")}
-    </div></div>
-    <div class="toggles">
-      <button type="button" id="mute">${save.mute ? "Sound off" : "Sound on"}</button>
-      <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
-      ${save.control === "tilt" ? `<button type="button" id="sens">Tilt sensitivity ${save.sens.toFixed(2).replace(/0$/, "")}x</button><button type="button" id="invert">${save.invert ? "Invert on" : "Invert off"}</button>` : ""}
-    </div>`);
+    <header class="home-hero">
+      <img src="${assetURL("art/bistro-menu.webp")}" alt="" width="1200" height="800">
+      <h1 id="sheet-title"><span>Tilt</span><br>Survivors</h1>
+    </header>
+    <div class="home-panel">
+      <p class="home-blurb">Dodge runaway crumbs and smash snack trays to clear the Bistro.</p>
+      <div class="modes">
+        <button type="button" class="mode" id="go-classic"><b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
+        <button type="button" class="mode" id="go-survivors"><b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
+      </div>
+      <div class="choose"><span>Controls</span><div class="seg">
+        ${seg("control", "drag", "Drag", "Thumb anywhere")}
+        ${seg("control", "tilt", "Tilt", "Calibrate first")}
+      </div></div>
+      <div class="toggles">
+        <button type="button" id="mute">${save.mute ? "Sound off" : "Sound on"}</button>
+        <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
+        ${save.control === "tilt" ? `<button type="button" id="sens">Tilt sensitivity ${save.sens}×</button><button type="button" id="invert">${save.invert ? "Invert on" : "Invert off"}</button>` : ""}
+      </div>
+      <!-- Native menu actions -->
+    </div>`, true);
   $("go-classic").onclick = () => menu("classic");
   $("go-survivors").onclick = () => menu("survivors");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });

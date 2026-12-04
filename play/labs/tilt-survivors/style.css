@@ -110,3 +110,129 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .won { display: grid; gap: 3px; background: #eaf8ef; border-radius: 14px; padding: 8px 10px; margin-top: 8px; text-align: left; font-size: .85rem; font-weight: 700; }
 a.btn { text-decoration: none; text-align: center; }
 .hearts .count-h { font-size: 1rem; margin-left: 2px; font-variant-numeric: tabular-nums; }
+
+/* Bistro home menu. Other dialogs stay on the gameplay sheet. */
+.home-menu {
+  --home-ink: #392431;
+  --home-panel: #f5e8d7;
+  --home-plum: #563351;
+  padding: 0;
+  background: #321d35;
+}
+.home-menu .sheet {
+  width: min(100%, 440px);
+  max-height: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: var(--home-panel);
+  color: var(--home-ink);
+  box-shadow: none;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.home-hero {
+  position: relative;
+  min-height: clamp(275px, 45svh, 352px);
+  overflow: hidden;
+  background: var(--home-plum);
+}
+.home-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+.home-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #32182f90, #32182f1a 53%, transparent 69%);
+}
+.home-menu .home-hero h1 {
+  position: relative;
+  z-index: 1;
+  padding: max(28px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+  color: #fff0d5;
+  font-size: clamp(2.45rem, 12vw, 3.25rem);
+  font-weight: 900;
+  line-height: .91;
+  letter-spacing: -.06em;
+  text-align: left;
+  text-shadow: 0 3px #43203a;
+}
+.home-hero h1 span { color: #ffd982; }
+.home-panel {
+  position: relative;
+  margin-top: -25px;
+  border-radius: 25px 25px 0 0;
+  padding: 20px max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: var(--home-panel);
+  box-shadow: 0 -1px #fffaed;
+}
+.home-panel .home-blurb {
+  max-width: 305px;
+  margin: 0 auto 16px;
+  color: #604b51;
+  font-size: .875rem;
+}
+.home-panel .modes { gap: 10px; margin-top: 0; }
+.home-panel .mode {
+  min-height: 84px;
+  border: 1px solid #ba8537;
+  border-radius: 14px;
+  background: #f8d58c;
+  box-shadow: 0 3px #b67b35;
+  padding: 9px 10px;
+  text-align: left;
+}
+.home-panel .mode + .mode {
+  border-color: var(--home-plum);
+  background: var(--home-plum);
+  color: #fff1e2;
+  box-shadow: 0 3px #312032;
+}
+.home-panel .mode b { font-size: 1.3rem; line-height: 1.05; letter-spacing: -.035em; }
+.home-panel .mode small { color: inherit; font-size: .75rem; opacity: 1; }
+.home-panel .choose { margin-top: 18px; }
+.home-panel .seg { gap: 10px; }
+.home-panel .seg button {
+  min-height: 48px;
+  padding: 5px 6px;
+  border: 1px solid #cdb7ac;
+  background: #fff8ef;
+  box-shadow: none;
+}
+.home-panel .seg button[aria-pressed="true"] {
+  border-color: #80557b;
+  background: #eedde9;
+  box-shadow: inset 0 0 0 1px #80557b;
+}
+.home-panel .seg small { color: var(--home-ink); }
+.home-panel .toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+  margin-top: 8px;
+}
+.home-panel .toggles button,
+.home-actions button {
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: .8125rem;
+}
+.home-panel .toggles button { border-bottom: 1px solid #dccbbb; border-radius: 0; }
+.home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; margin-top: 4px; }
+.home-actions button { color: var(--home-plum); font-weight: 800; }
+.home-panel button:focus-visible { outline-color: var(--home-plum); }
+@media (max-width: 440px) {
+  .home-menu .sheet { height: 100%; }
+}
+@media (max-width: 350px) {
+  .home-panel { padding-inline: 13px; }
+  .home-panel .mode b { font-size: 1.15rem; }
+}

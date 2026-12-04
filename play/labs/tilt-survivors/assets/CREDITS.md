@@ -13,3 +13,9 @@ Editable originals and the proof sheets live under `shared-assets/art-source/til
 The Splitting Biscuit, Mini Crumb, Jelly Roller, Flapjack Flyer and three Classic trays were modelled for Tilt Survivors. The six transparent decals, twenty effects and original marimba menu loop were also made for this game. The menu loop uses synthesized instruments and contains no external samples.
 
 The `audio/compat/` AAC copies are alternate encodings of the same original loops and effects for WebKit versions without Vorbis support.
+
+## Bistro home menu
+
+The Corgi-on-the-Cob Bistro illustration was created for Tilt Survivors with
+OpenAI ImageGen, using the launcher artwork as a reference. The original is
+kept in the Tilt Survivors app's `_incoming/` folder in the monorepo.
