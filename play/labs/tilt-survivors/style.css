@@ -91,6 +91,11 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips button { border: 2px solid transparent; border-radius: 999px; padding: 6px 10px; background: #fff; box-shadow: 0 2px 0 var(--line); font-weight: 800; font-size: .8rem; }
 .chips button[aria-pressed="true"] { border-color: var(--sun); background: #fff4d6; }
+.chips :is(button[data-character], button[data-look]) { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 3px; }
+.hero-chip-art { flex: 0 0 40px; object-fit: contain; }
+.preview-art { display: block; height: auto; margin: 10px auto; }
+.preview-table { width: 100%; border-radius: 14px; }
+.preview-hero { width: min(160px, 100%); }
 .paints button i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--paint, conic-gradient(#e39a4b, #8a5a3a, #3f7fd6, #e2a94a, #f4a7b6, #e2622b, #e39a4b)); box-shadow: inset 0 0 0 1px #3a241433; }
 .chips.owned { justify-content: center; margin: 8px 0; }
 .hero-note { text-align: left; font-size: .85rem; margin: 8px 2px 0 !important; }
