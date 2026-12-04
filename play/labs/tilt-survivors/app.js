@@ -599,7 +599,8 @@ async function calibrateScreen(then) {
   };
   $("cal-back").onclick = () => {
     if (prev === "paused") { state = "paused"; pause(); return; }
-    save.control = "drag"; persist(); hide(); then();
+    // Choosing Drag here is the player's pick, so it sticks across launches.
+    save.control = "drag"; save.controlChosen = true; persist(); hide(); then();
   };
 }
 
