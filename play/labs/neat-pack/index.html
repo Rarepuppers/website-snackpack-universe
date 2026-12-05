@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fff8ee">
+  <title>Neat Pack: Cozy 3D Puzzle · Controls prototype</title>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css">
+  <link rel="stylesheet" href="./assets/ui-tokens.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main class="game">
+    <header class="head">
+      <div>
+        <p class="series">Neat Pack · Controls prototype</p>
+        <h1 id="title">Morning Bento</h1>
+      </div>
+      <button type="button" id="sound" class="icon-only" aria-label="Sound" aria-pressed="false">
+        <img width="26" height="26" src="./assets/webp/ui/sound_off.webp" alt="">
+      </button>
+    </header>
+    <div class="host">
+      <img src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
+      <p id="tip">Loading the packing table…</p>
+    </div>
+    <div class="board-wrap">
+      <canvas id="board" tabindex="0" aria-label="Packing board"
+        aria-describedby="board-help"></canvas>
+      <p id="board-help" class="sr-only">Select an item. Use the arrow keys to move its outline and Enter to place it. Escape cancels selection.</p>
+      <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
+      <section id="complete" class="completion" hidden aria-labelledby="completion-title">
+        <div>
+          <img width="44" height="44" src="./assets/webp/ui/star_on.webp" alt="">
+          <h2 id="completion-title">All packed!</h2>
+          <p id="completion-message"></p>
+          <button id="continue" class="primary" type="button">Next level</button>
+        </div>
+      </section>
+    </div>
+    <section class="packing" aria-label="Packing tools and tray">
+      <div class="toolbar" role="group" aria-label="Packing tools">
+        <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
+        <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
+        <button type="button" id="tip-item"><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
+        <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
+      </div>
+      <div class="tray-head">
+        <h2>Packing tray</h2>
+        <div class="tray-status"><span id="remaining"></span>
+          <button type="button" id="cancel" hidden>Cancel selection</button></div>
+      </div>
+      <ul id="tray" class="tray"></ul>
+    </section>
+    <footer class="levels" aria-label="Level navigation">
+      <button type="button" id="previous" aria-label="Previous level"><img src="./assets/webp/ui/back.webp" alt=""></button>
+      <label class="sr-only" for="level">Level</label>
+      <select id="level"></select>
+      <button type="button" id="next" aria-label="Next level"><img src="./assets/webp/ui/next.webp" alt=""></button>
+      <button type="button" id="restart">Restart</button>
+    </footer>
+  </main>
+</body>
+</html>

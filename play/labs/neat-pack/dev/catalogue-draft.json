@@ -21,7 +21,7 @@
   "melon": {"milestone": "m3", "cells": [2, 2, 2], "shape": null, "material": "soft", "tags": ["heavy"], "variants": []},
   "jam": {"milestone": "m3", "cells": [1, 1, 2], "shape": null, "material": "glass", "tags": ["upright"], "variants": []},
   "butter": {"milestone": "m3", "cells": [2, 1, 1], "shape": null, "material": "paper", "tags": [], "variants": []},
-  "wedge": {"milestone": "m3", "cells": [2, 2, 1], "shape": [[0, 0, 0], [1, 0, 0], [0, 0, 1]], "material": "soft", "tags": [], "variants": []},
+  "wedge": {"milestone": "m3", "cells": [2, 2, 1], "shape": [[0, 0, 0], [1, 0, 0], [0, 1, 0]], "material": "soft", "tags": [], "variants": []},
   "soda": {"milestone": "m3", "cells": [1, 1, 2], "shape": null, "material": "glass", "tags": [], "variants": []},
   "pickles": {"milestone": "m3", "cells": [2, 2, 2], "shape": null, "material": "glass", "tags": ["upright"], "variants": []},
   "lettuce": {"milestone": "m3", "cells": [2, 2, 1], "shape": null, "material": "soft", "tags": [], "variants": []},

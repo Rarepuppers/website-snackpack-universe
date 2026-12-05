@@ -1,12 +1,13 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readGLB } from './gallery.mjs';
+import { readGLB } from '../glb.js';
+import { validateCatalogue } from '../catalogue.js';
 
 const assetRoot = new URL('../assets/', import.meta.url);
 const readJSON = (url) => JSON.parse(readFileSync(url, 'utf8'));
 const manifest = readJSON(new URL('manifest.json', assetRoot));
-const draft = readJSON(new URL('catalogue-draft.json', import.meta.url));
+const draft = validateCatalogue(readJSON(new URL('catalogue-draft.json', import.meta.url)));
 const milestone = (process.argv[3] ?? 'm1').toLowerCase();
 if ((process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--upto')) ||
     !/^m[1-5]$/.test(milestone)) {

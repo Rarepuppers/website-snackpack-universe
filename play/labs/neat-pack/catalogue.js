@@ -1,0 +1,78 @@
+/**
+ * The Phase 0 catalogue is also the art checker’s source. Coordinates and
+ * extents share the same order: [width/X, depth/Z, height/Y].
+ */
+export const catalogueURL = new URL('./dev/catalogue-draft.json', import.meta.url);
+const materials = new Set(['soft', 'paper', 'wood', 'glass']);
+const tags = new Set(['fragile', 'heavy', 'upright', 'cold', 'dry', 'fresh']);
+const names = {
+  onigiri: 'Onigiri', cheese: 'Cheese', muffin: 'Muffin', yoghurt: 'Yoghurt',
+  apple: 'Apple', sandwich: 'Sandwich', carrots: 'Carrot sticks', granola: 'Granola',
+  grapes: 'Grapes', banana: 'Banana', wrap: 'Wrap', cookiebox: 'Cookies',
+  sushi: 'Maki tray', croissant: 'Croissant', pretzel: 'Pretzel', juice: 'Juice',
+};
+
+export function boxCells([width, depth, height]) {
+  const cells = [];
+  for (let y = 0; y < height; y++) {
+    for (let z = 0; z < depth; z++) {
+      for (let x = 0; x < width; x++) cells.push([x, z, y]);
+    }
+  }
+  return cells;
+}
+
+function validateShape(id, limits, shape) {
+  if (shape === null) return;
+  if (!Array.isArray(shape) || !shape.length || shape.some((cell) =>
+    !Array.isArray(cell) || cell.length !== 3 || cell.some((n, axis) =>
+      !Number.isInteger(n) || n < 0 || n >= limits[axis]))) {
+    throw new Error(`${id}: invalid [x,z,y] footprint`);
+  }
+  const all = new Set(shape.map(String));
+  if (all.size !== shape.length ||
+      limits.some((limit, axis) => !shape.some((cell) => cell[axis] === 0) ||
+        !shape.some((cell) => cell[axis] === limit - 1))) {
+    throw new Error(`${id}: footprint must be unique and match its declared extents`);
+  }
+  const connected = new Set();
+  const open = [shape[0]];
+  for (let i = 0; i < open.length; i++) {
+    const cell = open[i];
+    if (connected.has(String(cell))) continue;
+    connected.add(String(cell));
+    for (let axis = 0; axis < 3; axis++) {
+      for (const step of [-1, 1]) {
+        const next = [...cell];
+        next[axis] += step;
+        const key = String(next);
+        if (all.has(key) && !connected.has(key)) open.push(next);
+      }
+    }
+  }
+  if (connected.size !== all.size) throw new Error(`${id}: disconnected footprint`);
+}
+
+export function validateCatalogue(entries) {
+  for (const [id, entry] of Object.entries(entries)) {
+    if (!Array.isArray(entry.cells) || entry.cells.length !== 3 ||
+        entry.cells.some((n) => !Number.isInteger(n) || n < 1)) {
+      throw new Error(`${id}: expected positive integer [w,d,h]`);
+    }
+    if (!materials.has(entry.material) || !Array.isArray(entry.tags) ||
+        entry.tags.some((tag) => !tags.has(tag)) || new Set(entry.tags).size !== entry.tags.length ||
+        entry.tags.filter((tag) => ['cold', 'dry', 'fresh'].includes(tag)).length > 1) {
+      throw new Error(`${id}: invalid material or rule tags`);
+    }
+    validateShape(id, entry.cells, entry.shape);
+  }
+  return entries;
+}
+
+export async function loadCatalogue() {
+  const response = await fetch(catalogueURL);
+  if (!response.ok) throw new Error(`Could not load the catalogue (${response.status}).`);
+  return validateCatalogue(await response.json());
+}
+
+export const itemName = (id) => names[id] ?? id;
