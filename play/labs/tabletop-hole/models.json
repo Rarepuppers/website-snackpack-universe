@@ -44,10 +44,20 @@
     "figurine_waffle": { "file": "assets/models/figurine_waffle.glb", "groundY": 0 },
     "figurine_booklava": { "file": "assets/models/figurine_booklava.glb", "groundY": 0 },
     "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" },
-    "van": { "file": "assets/models/truck_van.glb", "prototype": true },
-    "monster": { "file": "assets/models/truck_monster.glb", "prototype": true },
-    "boat": { "file": "assets/models/boat.glb", "prototype": true },
-    "lighthouse": { "file": "assets/models/lighthouse.glb", "prototype": true }
+    "van": { "file": "assets/models/truck_van.glb", "paidWorld": true },
+    "monster": { "file": "assets/models/truck_monster.glb", "paidWorld": true },
+    "boat": { "file": "assets/models/boat.glb", "paidWorld": true },
+    "lighthouse": { "file": "assets/models/lighthouse_harbour.glb", "paidWorld": true },
+    "pretzel": { "file": "assets/models/pretzel.glb", "paidWorld": true },
+    "honeypot": { "file": "assets/models/honeypot.glb", "paidWorld": true },
+    "tea_case": { "file": "assets/models/tea_case.glb", "paidWorld": true },
+    "float_crate": { "file": "assets/models/float_crate.glb", "paidWorld": true },
+    "popcorn": { "file": "assets/models/popcorn.glb", "paidWorld": true },
+    "chilli": { "file": "assets/models/chilli.glb", "paidWorld": true },
+    "lime": { "file": "assets/models/lime.glb", "paidWorld": true },
+    "pepper_crate": { "file": "assets/models/pepper_crate.glb", "paidWorld": true },
+    "pepper_stall": { "file": "assets/models/pepper_stall.glb", "paidWorld": true },
+    "grill": { "file": "assets/models/grill.glb", "paidWorld": true }
   },
   "world1": {
     "town_bakery_hills": "assets/models/town_bakery_hills.glb",
@@ -60,6 +70,16 @@
     "figurine_booklava": "assets/models/figurine_booklava.glb",
     "host_mabel": "assets/art/host_mabel.webp",
     "crumb_cellar": "assets/art/crumb_cellar.webp"
+  },
+  "worlds": {
+    "harbour": {
+      "counter": "assets/models/counter_harbour.glb",
+      "board": "assets/models/board_harbour.glb"
+    },
+    "ridge": {
+      "counter": "assets/models/counter_ridge.glb",
+      "board": "assets/models/board_ridge.glb"
+    }
   },
   "proof": {
     "crumb_b": "assets/models/crumb_b.glb",
@@ -106,11 +126,17 @@
       "tap": "assets/audio/sfx/tap.ogg",
       "star_1": "assets/audio/sfx/star_1.ogg",
       "star_2": "assets/audio/sfx/star_2.ogg",
-      "star_3": "assets/audio/sfx/star_3.ogg"
+      "star_3": "assets/audio/sfx/star_3.ogg",
+      "honey_release": "assets/audio/sfx/honey_release.ogg",
+      "chilli_boost": "assets/audio/sfx/chilli_boost.ogg",
+      "harbour_reveal": "assets/audio/sfx/harbour_reveal.ogg",
+      "ridge_reveal": "assets/audio/sfx/ridge_reveal.ogg"
     },
     "music": {
       "bakery_hills": "assets/audio/music/bakery_hills.ogg",
-      "menu": "assets/audio/music/menu.ogg"
+      "menu": "assets/audio/music/menu.ogg",
+      "honey_harbour": "assets/audio/music/honey_harbour.ogg",
+      "chilli_ridge": "assets/audio/music/chilli_ridge.ogg"
     }
   }
 }

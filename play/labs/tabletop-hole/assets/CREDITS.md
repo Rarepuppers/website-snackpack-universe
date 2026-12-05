@@ -29,3 +29,13 @@ The delivery van, monster truck, lighthouse and boat are copies of the
 existing SnackPack Studios Snack Haul models. The test levels use
 procedural board colours, a chilli and a smoker grill with the existing
 Tabletop Hole props, mascot, icons and audio.
+
+## Honey Harbour and Chilli Ridge production art
+
+SnackPack Studios created the two counter dioramas, finale boards, mechanic and
+food models, host and map cards, and Snack-opedia stickers for Tabletop Hole.
+The two loops and four mechanic and finale cues are original synthesized audio.
+Editable Blender sources, original renders, and lossless audio masters are in
+`apps/tabletop-hole/_incoming/paid-worlds-2026-12-06/` in the SnackPack monorepo.
+The production harbour uses a new lighthouse model. The boat, delivery van
+and monster truck continue to use the Snack Haul models listed above.

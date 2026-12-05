@@ -6,8 +6,8 @@ import { promisify } from "node:util";
 const command = promisify(execFile);
 const expected = {
   sfx: ("swallow_tiny swallow_small swallow_medium swallow_big swallow_huge size_up frenzy " +
-    "soda_burst golden target town_reveal win lose tap star_1 star_2 star_3").split(" "),
-  music: ["bakery_hills","menu"],
+    "soda_burst golden target town_reveal win lose tap star_1 star_2 star_3 honey_release chilli_boost harbour_reveal ridge_reveal").split(" "),
+  music: ["bakery_hills","menu","honey_harbour","chilli_ridge"],
 };
 
 function requireValue(test,message) {
