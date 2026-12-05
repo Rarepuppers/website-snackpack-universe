@@ -26,12 +26,11 @@ try {
   await page.waitForFunction(() => Boolean(window.__th?.view));
   await page.evaluate(() => window.__th.view.modelsReady);
   const assets = await page.evaluate(() => ({
-    props:Object.keys(window.__th.view.models),
+    props:Object.keys(window.__th.view.models).sort(),
+    expected:Object.keys(window.__th.view.manifest.models).sort(),
     decor:Object.keys(window.__th.view.decor)
   }));
-  for (const id of ["popcorn","chilli","lighthouse","grill","float_crate","pepper_crate","van","monster"]) {
-    assert.ok(assets.props.includes(id),id);
-  }
+  assert.deepEqual(assets.props,assets.expected,"the playtest route loads both paid-world model sets");
   for (const id of ["harbour_counter","ridge_counter","harbour_board","ridge_board"]) {
     assert.ok(assets.decor.includes(id),id);
   }
