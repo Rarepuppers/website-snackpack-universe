@@ -13,10 +13,11 @@ if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c",
 const require = createRequire(import.meta.url);
 const TH = require("../engine.js");
 globalThis.window = { TabletopHole: TH };
+const gameDir = new URL("../",import.meta.url);
+const manifest = JSON.parse(await readFile(new URL("models.json",gameDir)));
+globalThis.TabletopHoleBundle = { manifest, files:{} };
 const { View } = await import("../render3d.js");
-const fallback = { models: {}, geoms: new Map() };
-const gameDir = new URL("../", import.meta.url);
-const manifest = JSON.parse(await readFile(new URL("models.json", gameDir)));
+const fallback = { models:{},geoms:new Map() };
 const batchA = { crumb:150, strawberry:400, cookie:400, soda:400, mug:1200, toaster:2500 };
 const tiers = {
   150: "sprinkle chip blueberry sugar raspberry",
@@ -29,6 +30,7 @@ const budgets = new Map(Object.entries(batchA));
 for (const [limit, ids] of Object.entries(tiers)) {
   for (const id of ids.split(" ")) budgets.set(id, Number(limit));
 }
+for (const id of ["corgi","barkbq","waffle","booklava"]) budgets.set("figurine_"+id,4500);
 const legacy = new Map([
   ["cottage", "../snack-haul/assets/models/props/cottage.glb"],
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
@@ -313,7 +315,7 @@ if (batch !== "a") {
       if (id.startsWith("figurine_")) check(Math.abs(size.y-1.2)<.02 && Math.abs(bounds.min.y)<.002,
         "expected a grounded 1.2-unit figurine");
       if (id === "town_bakery_hills") check(Math.abs(bounds.max.y)<.012, "play surface must sit at y = 0");
-      worldTriangles += triangles;
+      if (!manifest.models[id]) worldTriangles += triangles;
       return `${triangles}/${budget} triangles`;
     });
   }

@@ -84,7 +84,8 @@ await page.close();
 
 page = await open("?level=3&bot=expert&all=1");
 const models = await page.evaluate(() => Object.keys(window.__th.view.models).sort().join(","));
-assert.equal(models, "cottage,oak,tuktuk,windmill", "Snack Haul GLBs load through models.json");
+const manifest = JSON.parse(fs.readFileSync(path.join(here,"../models.json")));
+assert.equal(models,Object.keys(manifest.models).sort().join(","),"every shipped prop GLB loads through models.json");
 await page.waitForTimeout(800);
 await page.screenshot({ path: path.join(out, "6-level3-counter.png") });
 await ffwd(page, "g.stage > 0");

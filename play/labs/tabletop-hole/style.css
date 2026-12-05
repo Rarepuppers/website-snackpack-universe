@@ -304,3 +304,11 @@ h1, h2 { font-family: var(--serif); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.skin-link { width: 100%; margin-top: 10px; }
+.skin-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin-bottom: 11px; }
+.skin-tile { display: grid; justify-items: center; gap: 2px; align-content: start;
+  padding: 5px 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .72rem; }
+.skin-tile[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.skin-tile:disabled img { opacity: .61; }
+.skin-tile small { color: var(--soft); }

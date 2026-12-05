@@ -39,6 +39,10 @@
     "oak": { "file": "assets/models/oak.glb", "groundY": 0 },
     "cottage": { "file": "assets/models/cottage.glb", "groundY": 0 },
     "windmill": { "file": "assets/models/windmill.glb", "groundY": 0, "fit": "z", "footprintRadius": 1.8 },
+    "figurine_corgi": { "file": "assets/models/figurine_corgi.glb", "groundY": 0 },
+    "figurine_barkbq": { "file": "assets/models/figurine_barkbq.glb", "groundY": 0 },
+    "figurine_waffle": { "file": "assets/models/figurine_waffle.glb", "groundY": 0 },
+    "figurine_booklava": { "file": "assets/models/figurine_booklava.glb", "groundY": 0 },
     "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" }
   },
   "world1": {

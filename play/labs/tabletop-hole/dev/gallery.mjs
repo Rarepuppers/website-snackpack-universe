@@ -17,18 +17,8 @@ async function renderGallery() {
   if (group || townProof) document.querySelector("header p").textContent = "Tabletop Hole / Bakery Hills / Batch B";
   if (skinProof) document.querySelector("header p").textContent = "Tabletop Hole / Launch identity / Batch D";
   const canvas = Object.assign(document.createElement("canvas"), { width: 540, height: 430 });
-  // Give the proof-only crumbs the same fitting and baking path used by the shipped crumb.
-  const variants = ["crumb_b", "crumb_c"];
-  const originalFetch = window.fetch;
-  for (const type of variants) window.TabletopHole.PROPS[type] = window.TabletopHole.PROPS.crumb;
-  window.fetch = (resource, options) => {
-    if (String(resource) !== new URL("../models.json", import.meta.url).href) return originalFetch(resource, options);
-    const models = { ...manifest.models };
-    for (const type of variants) models[type] = { file: manifest.proof[type], groundY: 0 };
-    return Promise.resolve(Response.json({ models }));
-  };
-  const view = new View(canvas, "mid");
-  window.fetch = originalFetch;
+  const variants = ["crumb_b","crumb_c"];
+  const view = new View(canvas,"mid");
   await view.modelsReady;
 
   const { scene, renderer, sun } = view;
@@ -39,7 +29,7 @@ async function renderGallery() {
   scene.add(ground);
 
   function prop(type, x, z, rotation = 0, tint = "#ffffff") {
-    const geometry = view.models[type];
+    const geometry = view.models[type] || view.variants?.[type];
     if (!geometry) throw new Error(`The game loader did not load ${type}`);
     const object = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
       vertexColors: true, color: tint,
@@ -236,10 +226,10 @@ async function renderGallery() {
       }[group];
       labels.length = 0;
       for (const id of groups[group].split(" ")) {
-        const radius = view.models[id].boundingSphere.radius;
+        const radius = view.geometry(id).boundingSphere.radius;
         const wide = radius*pxPerUnit*8 > 530;
         const frame = Math.max(107,Math.ceil(radius*pxPerUnit*8+22));
-        labels.push([id,TH.PROPS[id].name + ({ crumb_b:" B",crumb_c:" C" }[id] || ""),frame,wide]);
+        labels.push([id,(TH.PROPS[id] || TH.PROPS.crumb).name + ({ crumb_b:" B",crumb_c:" C" }[id] || ""),frame,wide]);
       }
     }
     for (const [type, name, height, wide] of labels) {
@@ -388,10 +378,9 @@ async function captureProofs() {
         await phone.waitForFunction(() => window.__th?.game);
         const count = await phone.evaluate(async () => {
           await window.__th.view.modelsReady;
-          const { installPreview } = await import("./dev/world1-proof.mjs");
-          return installPreview();
+          return Object.keys(window.__th.view.models).length;
         });
-        assert.equal(count,39);
+        assert.equal(count,Object.keys(JSON.parse(await readFile(path.join(site,"play/labs/tabletop-hole/models.json"))).models).length);
         await phone.click("#go");
         const state = await phone.evaluate(({ tier, level }) => {
           const { TH,game } = window.__th;
