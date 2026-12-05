@@ -1,6 +1,8 @@
 const assetRoot = new URL('../assets/', import.meta.url);
 
 import { readGLB } from '../glb.js';
+import { loadCatalogue } from '../catalogue.js';
+import { createGame, drop } from '../engine.js';
 
 const poses = ['Rest', 'Turned 90°', 'Tipped'];
 const sizes = [[3, 3, 1], [4, 4, 1], [6, 4, 2]];
@@ -21,14 +23,69 @@ const displayNames = {
   wrap: 'Wrap', cookiebox: 'Cookie box', sushi: 'Maki tray', pretzel: 'Pretzel braid',
 };
 
+const m3Models = {
+  eggs: 'Egg carton', cupcakes: 'Cupcake carrier', milk: 'Upright milk carton', melon: 'Watermelon',
+  jam: 'Berry jam', butter: 'Butter in folded paper', wedge: 'Alpine cheese wedge', soda: 'Soda can',
+  pickles: 'Pickle jar', lettuce: 'Head of lettuce', carrotbag: 'Carrot sack',
+  leftovers: 'Ceramic leftovers tub', ketchup: 'Ketchup bottle', cereal: 'Cereal carton',
+  c_bread: 'Baker’s bread crate', c_eggs: 'Fresh egg crate', c_icecream: 'Ice-cream tub',
+  c_honey: 'Honey jar', c_chilli: 'Chilli sack', c_cheese: 'Cheese wheel', c_popcorn: 'Popcorn carton',
+  c_lantern: 'Lantern box', c_milk: 'Bottled milk crate', c_melon: 'Depot watermelon',
+};
+const worldTitles = { 1: 'Morning Bento', 2: 'Fridge and Pantry', 3: 'Depot Dispatch' };
+
+const m3Fixtures = {
+  fridge: {
+    name: 'Mint fridge', size: [5,4,3], items: [
+      ['eggs',0,0],['milk',4,0],['jam',3,0],['melon',0,2],
+      ['butter',2,2],['soda',4,2],['ketchup',3,1],
+    ],
+  },
+  pantry: {
+    name: 'Pull-out pantry drawer', size:[4,4,1], items: [
+      ['carrotbag',0,0],['wedge',0,1],['butter',2,1],['lettuce',2,2],
+    ],
+  },
+  crate: {
+    name: 'Dry crate · Wheat', size:[5,4,2], items: [
+      ['c_bread',0,0],['c_popcorn',2,0],['c_honey',3,0],
+      ['c_lantern',3,1],['parcel_212',0,2],['parcel_221',2,2],
+    ],
+  },
+  crate_cold: {
+    name: 'Cold crate · Snowflake', size:[5,4,2], items: [
+      ['c_milk',0,0],['c_icecream',1,0],['c_cheese',2,1],
+    ],
+  },
+  crate_fresh: {
+    name: 'Fresh crate · Leaf', size:[5,4,2], items: [
+      ['c_eggs',0,0],['c_melon',2,1],
+    ],
+  },
+  sidetable: {
+    name: 'Side-table cutting board', size:[4,3,1], items: [
+      ['parcel_111',0,0],['c_chilli',1,0],['c_bread',0,1],
+    ],
+  },
+};
+
 async function gallery() {
   const THREE = await import('../vendor/three.module.min.js');
   const response = await fetch(new URL('manifest.json', assetRoot));
   if (!response.ok) throw new Error(`Manifest HTTP ${response.status}`);
   const manifest = await response.json();
-  const models = Object.fromEntries(Object.entries(manifest.models).flatMap(([id, entry]) => [
-    [id, entry], ...entry.variants.map((file) => [file.split('/').at(-1).replace('.glb', ''), { ...entry, file }]),
-  ]));
+  const catalogue = await loadCatalogue();
+  const models = Object.fromEntries(Object.entries(manifest.models).flatMap(([id, definition]) => {
+    const entry = { ...definition, world: catalogue[id].world };
+    return [[id, entry], ...entry.variants.map((file) =>
+      [file.split('/').at(-1).replace('.glb', ''), { ...entry, file }])];
+  }));
+  const kits = { ...manifest.containers,
+    crate_cold: manifest.containers.crate?.colourways?.cold,
+    crate_fresh: manifest.containers.crate?.colourways?.fresh };
+  const params = new URLSearchParams(location.search);
+  const requestedWorld = Number(params.get('world') || 1);
+  const world = [1,2,3].includes(requestedWorld) ? requestedWorld : 1;
   const cache = new Map();
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -63,7 +120,7 @@ async function gallery() {
 
   async function bento([width, depth, height], id = 'bento') {
     const group = new THREE.Group();
-    const { parts } = manifest.containers[id];
+    const { parts, layout, endMark } = kits[id];
     const prototypes = Object.fromEntries(await Promise.all(Object.entries(parts)
       .map(async ([part, file]) => [part, await load(file)])));
     function add(part, x, y, z, turn = 0) {
@@ -75,10 +132,11 @@ async function gallery() {
     for (let x = 0; x < width; x++) {
       for (let z = 0; z < depth; z++) add('floor', x, 0, z);
     }
+    if (layout === 'floor_only') return group;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         add('wall', x, y, 0);
-        add('wall', x + 1, y, depth, 2);
+        if (layout !== 'back_and_sides') add('wall', x + 1, y, depth, 2);
       }
       for (let z = 0; z < depth; z++) {
         add('wall', 0, y, z + 1, 1);
@@ -88,6 +146,11 @@ async function gallery() {
       add('corner', 0, y, depth, 1);
       add('corner', width, y, depth, 2);
       add('corner', width, y, 0, -1);
+    }
+    if (endMark) {
+      prototypes.endMark = await load(endMark);
+      add('endMark',width/2-.5,height-1,0);
+      add('endMark',width/2+.5,height-1,depth,2);
     }
     return group;
   }
@@ -146,9 +209,12 @@ async function gallery() {
 
   async function showProps() {
     const section = document.querySelector('#props');
+    section.querySelector('h2').textContent = `${worldTitles[world]} props`;
     for (const [id, item] of Object.entries(models)) {
+      if (item.world !== world) continue;
       const row = label('article', '');
-      row.append(label('h2', displayNames[id]));
+      const name = displayNames[id] ?? m3Models[id] ?? `Dry parcel · ${item.cells.join(' × ')}`;
+      row.append(label('h2', name));
       const stats = label('p', `${item.cells.join(' × ')} cells · ${item.material}${item.tags.length ? ' · ' + item.tags.join(', ') : ''}`);
       stats.className = 'meta';
       row.append(stats);
@@ -173,7 +239,7 @@ async function gallery() {
           ? 'Tipped · inspection only' : poses[pose]));
         const small = snapshot(group, 340, 248, 70, focus);
         small.className = 'phone-size';
-        figure.append(small, snapshot(group, 695, 674, 210, focus));
+        figure.append(small, snapshot(group, world === 1 ? 695 : 810, world === 1 ? 674 : 910, 210, focus));
         grid.append(figure);
       }
       row.append(grid);
@@ -253,6 +319,121 @@ async function gallery() {
     box.position.set(2, 0, 2);
     model.add(box);
     document.querySelector('#bakery').append(snapshot(model, 1400, 1050, 68, new THREE.Vector3(4, .75, 3.2)));
+  }
+
+  async function stockedFixture(id) {
+    const { size, items } = m3Fixtures[id];
+    const box = await bento(size,id);
+    const state = createGame({ container:{size}, items:items.map(([prop]) => prop) },catalogue);
+    for (const [index,[prop,x,z]] of items.entries()) {
+      const category = kits[id].category;
+      if (category && !catalogue[prop].tags.includes(category)) {
+        throw new Error(`${prop} is not ${category} cargo`);
+      }
+      if (!drop(state,index,x,z)) throw new Error(`${id} proof fixture collides at ${prop}`);
+      const item = await load(models[prop].file);
+      item.position.set(x,state.placements.get(index).y,z);
+      box.add(item);
+    }
+    return box;
+  }
+
+  async function showM3Kits() {
+    const section = document.querySelector('#kits');
+    for (const [id, { name, size }] of Object.entries(m3Fixtures)) {
+      if (!kits[id]) continue;
+      const row = label('article','');
+      row.append(label('h2',name));
+      const grid = label('div','');
+      grid.className = 'views';
+      const empty = await load(kits[id].example);
+      const biggest = await bento(kits[id].maxSize,id);
+      const packed = await stockedFixture(id);
+      if (id === 'fridge') {
+        const bracket = await load(kits[id].parts.blocked);
+        bracket.position.set(2,0,2);
+        empty.add(bracket);
+      } else if (id === 'pantry') {
+        const divider = await load(kits[id].parts.divider);
+        divider.position.set(1,0,2);
+        empty.add(divider);
+      }
+      const proof = [
+        [empty,kits[id].exampleSize,'Kit example'],
+        [packed,size,'Packed'],
+        [biggest,kits[id].maxSize,'Largest assembly'],
+      ];
+      for (const [model, [w,d,h], caption] of proof) {
+        const figure = label('figure','');
+        figure.append(label('figcaption',`${caption} · ${w} × ${d} × ${h}`),
+          snapshot(model,535,476,Math.min(80,485/((w+d)*.75),430/((w+d)*.60+h*.62)),
+            new THREE.Vector3(w/2,h*.51,d/2),false,[5,11,7]));
+        grid.append(figure);
+      }
+      const hardware = new THREE.Group();
+      for (const [part,x] of [['lid',0],['blocked',1.2],['divider',2.4]]) {
+        const object = await load(kits[id].parts[part]);
+        object.position.set(x,0,0);
+        hardware.add(object);
+      }
+      if (kits[id].endMark) {
+        const wall = await load(kits[id].parts.wall);
+        const mark = await load(kits[id].endMark);
+        const plaque = new THREE.Group();
+        plaque.add(wall,mark);
+        plaque.rotation.y = Math.PI;
+        plaque.position.set(4.58,0,.04);
+        hardware.add(plaque);
+      }
+      const hardwareView = label('figure','');
+      hardwareView.append(label('figcaption', kits[id].endMark
+        ? 'Lid, stop, divider and category stamp' : 'Lid, shelf stop and divider'),
+      snapshot(hardware,535,476,kits[id].endMark ? 89 : 115,
+        new THREE.Vector3(kits[id].endMark ? 2.32 : 1.7,.40,.37),false,[2,7,8]));
+      grid.append(hardwareView);
+      row.append(grid);
+      section.append(row);
+    }
+  }
+
+  async function showRooms() {
+    const section = document.querySelector('#rooms');
+    const scenes = [
+      ['farmhouse_kitchen','fridge','Farmer Dot’s farmhouse', [3.8,1.13,2.18],[4.55,13.65,8.4]],
+      ['depot','crate','Captain Comb’s loading bay', [2.5,.63,3.26],[4.3,14.0,8.8]],
+    ];
+    for (const [set,kit,name,focus,angle] of scenes) {
+      if (!manifest.sets[set]) continue;
+      const scene = await load(manifest.sets[set]);
+      const box = await stockedFixture(kit);
+      box.position.set(1.45,0,1.36);
+      scene.add(box);
+      const figure = label('figure','');
+      figure.append(label('figcaption',name),snapshot(scene,1420,1040,65,
+        new THREE.Vector3(...focus),false,angle));
+      section.append(figure);
+    }
+  }
+
+  async function showHosts() {
+    const section = document.querySelector('#hosts');
+    const row = label('article','');
+    row.className = 'views';
+    for (const [id,name,role] of [
+      ['farmer_dot','Farmer Dot','Dairy Dunes farmer'],
+      ['captain_comb','Captain Comb','Snack Haul harbour master'],
+    ]) {
+      if (!manifest.hosts[id]) continue;
+      const figure = label('figure','');
+      const portrait = document.createElement('img');
+      portrait.src = new URL(manifest.hosts[id],assetRoot);
+      portrait.width = portrait.height = 320;
+      portrait.alt = `${name}, ${role}`;
+      await portrait.decode();
+      figure.append(label('figcaption',`${name} · ${role}`),portrait);
+      row.append(figure);
+    }
+    section.append(row);
   }
 
   const drivers = {
@@ -422,12 +603,16 @@ async function gallery() {
     }
   }
 
-  const sheet = new URLSearchParams(location.search).get('sheet');
+  const sheet = params.get('sheet');
   const sections = { props: showProps, containers: showBentos, bakery: showSet,
-    figures: showFigures, audio: showAudio, design: showDesign };
-  if (!sheet) delete sections.design;
+    figures: showFigures, audio: showAudio, design: showDesign,
+    kits: showM3Kits, rooms: showRooms, hosts: showHosts };
+  const worlds = world === 1 ? ['props','containers','bakery','figures','audio'] : ['props','kits','rooms','hosts'];
+  for (const link of document.querySelectorAll('nav a[data-section]')) {
+    link.hidden = !worlds.includes(link.dataset.section);
+  }
   for (const [id, render] of Object.entries(sections)) {
-    if (!sheet || sheet === id) await render();
+    if (sheet === id || (!sheet && worlds.includes(id))) await render();
     else document.querySelector(`#${id}`).hidden = true;
   }
   if (sheet) document.querySelector('nav').hidden = true;
@@ -442,7 +627,8 @@ if (typeof document !== 'undefined') {
   });
 }
 
-async function writeSheets(destination, design) {
+async function writeSheets(destination, mode) {
+  const design = mode === '--design';
   const { createServer } = await import('node:http');
   const { mkdir, mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
   const { createRequire } = await import('node:module');
@@ -473,15 +659,21 @@ async function writeSheets(destination, design) {
   try {
     await mkdir(destination, { recursive: true });
     browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    const jobs = design ? [['design', null, 1024]] : [
+    const jobs = design ? [['design', null, 1024]] : mode === '--m3' ? [
+      ['props', 'sheet_world2_props.png', 2620, 2],
+      ['props', 'sheet_world3_props.png', 2620, 3],
+      ['kits', 'sheet_containers.png', 2350, 2],
+      ['rooms', 'sheet_sets.png', 1540, 2],
+      ['hosts', 'sheet_hosts.png', 820, 2],
+    ] : [
       ['props', 'sheet_props.png', 2250],
       ['containers', 'sheet_container.png', 1500],
       ['figures', 'sheet_figurines.png', 1520],
       ['bakery', 'sheet_set.png', 1520],
     ];
-    for (const [sheet, file, width] of jobs) {
+    for (const [sheet, file, width, world = 1] of jobs) {
       const page = await browser.newPage({ viewport: { width, height: 980 } });
-      await page.goto(`http://127.0.0.1:${server.address().port}/play/labs/neat-pack/dev/gallery.html?sheet=${sheet}`);
+      await page.goto(`http://127.0.0.1:${server.address().port}/play/labs/neat-pack/dev/gallery.html?sheet=${sheet}&world=${world}`);
       await page.waitForFunction(() => document.documentElement.dataset.ready);
       if (await page.locator('html').getAttribute('data-ready') !== 'true') {
         throw new Error(await page.locator('#error').textContent());
@@ -527,8 +719,8 @@ async function writeSheets(destination, design) {
 if (typeof process !== 'undefined' && process.argv[1] &&
     new URL(import.meta.url).pathname === process.argv[1]) {
   if (process.argv.length < 3 || process.argv.length > 4 ||
-      (process.argv[3] && process.argv[3] !== '--design')) {
-    throw new Error('Usage: node gallery.mjs OUTPUT_DIRECTORY [--design]');
+      (process.argv[3] && !['--design','--m3'].includes(process.argv[3]))) {
+    throw new Error('Usage: node gallery.mjs OUTPUT_DIRECTORY [--design|--m3]');
   }
-  await writeSheets(process.argv[2], process.argv[3] === '--design');
+  await writeSheets(process.argv[2], process.argv[3]);
 }

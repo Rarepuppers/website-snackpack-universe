@@ -219,12 +219,87 @@ function checkContainer(id, container) {
     if (!bentoParts.includes(part)) failures.push(`${id} ${part}: Unknown part`);
   }
 }
-const containerIds = milestone === 'm1' ? ['bento'] : ['bento','bento_small','lunchbox'];
+const m3Kits = ['fridge','pantry','crate','sidetable'];
+const m2Kits = ['bento','bento_small','lunchbox'];
+const m3Layouts = {
+  fridge: ['back_and_sides',[6,4,3],2],
+  pantry: ['perimeter',[6,4,2],1],
+  crate: ['perimeter',[6,5,4],2],
+  sidetable: ['floor_only',[6,5,1],1],
+};
+const expectM3 = milestone >= 'm3';
+
+function checkM3Kit(id, entry, rootId, category) {
+  const { parts, layout, example, exampleSize, maxSize } = entry;
+  const [expectedLayout, expectedMaximum, exampleHeight] = m3Layouts[rootId];
+  requireThat(layout === expectedLayout, 'Incorrect container wall layout');
+  span(maxSize, expectedMaximum, 'Largest supported container');
+  span(exampleSize, [4,4,exampleHeight], 'Proof example size');
+  requireThat(Object.keys(parts).length === bentoParts.length, 'Incomplete or unknown kit parts');
+  const meshes = {};
+  for (const name of bentoParts) {
+    inspect(`${id} ${name}`, () => { meshes[name] = model(parts[name],800); });
+  }
+  inspect(`${id} example`, () => model(example,3000));
+  const { floor, wall, corner, divider, lid, blocked } = meshes;
+  if (!bentoParts.every((name) => meshes[name])) return;
+  span(floor.low,[0,-.06,0],'Floor origin');
+  span(floor.high,[1,0,1],'Floor top');
+  tileFaces(floor,[1,2],0,[0,1],[-.06,0],[.048,1]);
+  tileFaces(floor,[0,1],2,[0,1],[0,-.06],[1,.048]);
+  span(wall.low,[0,0,category ? -.08 : -.084],'Wall decorative envelope');
+  span(wall.high,[1,1,0],'Wall length and height');
+  tileFaces(wall,[1,2],0,[0,1],[0,-.08],[1,.08]);
+  tileFaces(wall,[0,2],1,[0,1],[0,-.08],[1,.08]);
+  span(corner.low,[-.08,0,-.08],'Corner low');
+  span(corner.high,[0,1,0],'Corner high');
+  tileFaces(corner,[1,2],0,[-.08,0],[0,-.08],[1,.08]);
+  tileFaces(corner,[0,1],2,[-.08,0],[-.08,0],[.08,1]);
+  span(divider.low,[0,0,-.015],'Divider low');
+  span(divider.high,[1,.84,.015],'Divider high');
+  requireThat(lid.low[0] >= -1e-6 && lid.low[2] >= -1e-6 &&
+    lid.high[0] <= 1.000001 && lid.high[2] <= 1.000001, 'Lid exceeds the 1 × 1 cell envelope');
+  requireThat(blocked.low.every((value) => value >= 0) && blocked.high.every((value) => value <= 1),
+    'Shelf stop protrudes outside its blocked cell');
+  let endTriangles = 0;
+  if (category) {
+    requireThat(entry.category === category, 'Incorrect category for crate colourway');
+    for (const [z,sign] of [[-.08,-1],[0,1]]) {
+      const mask = raster(wall,[0,1],[16,16],[0,0],[1/16,1/16],([a,b,c]) => {
+        const orientation = (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+        return orientation*sign > 0 && [a,b,c].every((v) => Math.abs(v[2]-z) < 1e-5);
+      });
+      requireThat(mask.every(Boolean), `Crate wall faces the wrong direction at Z=${z}`);
+    }
+    const stamp = model(entry.endMark,800);
+    requireThat(stamp.low[0] >= 0 && stamp.low[1] >= 0 && stamp.high[0] <= 1 &&
+      stamp.high[1] <= 1 && stamp.high[2] < -.084 && stamp.low[2] > -.1,
+    'Crate symbol must fit its end mount outside the wall');
+    endTriangles = stamp.triangles * 2;
+  } else requireThat(!entry.endMark, 'Unexpected crate symbol');
+  const [w,d,h] = maxSize;
+  const walls = layout === 'floor_only' ? 0 : h * (2*d+(layout === 'perimeter' ? 2*w : w));
+  const corners = layout === 'floor_only' ? 0 : 4*h;
+  const triangles = w*d*floor.triangles + walls*wall.triangles + corners*corner.triangles + endTriangles;
+  requireThat(triangles <= 3000, `Largest assembly has ${triangles} triangles (limit 3000)`);
+}
+
+const containerIds = milestone === 'm1' ? ['bento'] : [...m2Kits, ...(expectM3 ? m3Kits : [])];
 for (const id of new Set([...containerIds, ...Object.keys(manifest.containers)])) {
   inspect(id, () => {
-    requireThat(['bento','bento_small','lunchbox'].includes(id), 'Unknown M2 container');
-    requireThat(manifest.containers[id], 'Missing container');
-    checkContainer(id, manifest.containers[id]);
+    requireThat([...m2Kits,...m3Kits].includes(id), 'Unknown container');
+    const entry = manifest.containers[id];
+    requireThat(entry, 'Missing container');
+    if (m2Kits.includes(id)) checkContainer(id,entry);
+    else {
+      checkM3Kit(id,entry,id,id === 'crate' ? 'dry' : undefined);
+      if (id === 'crate') {
+        requireThat(Object.keys(entry.colourways ?? {}).sort().join(',') === 'cold,fresh',
+          'Expected cold and fresh crate colourways');
+        for (const category of ['cold','fresh']) inspect(`${id} ${category}`, () =>
+          checkM3Kit(`${id}_${category}`,entry.colourways[category],id,category));
+      }
+    }
   });
 }
 if (milestone > 'm1' || manifest.containers.bento?.dividerVariants) inspect('leaf divider', () => {
@@ -233,14 +308,15 @@ if (milestone > 'm1' || manifest.containers.bento?.dividerVariants) inspect('lea
     leaf.low[1] >= -1e-6 && leaf.high[1] <= 1 && leaf.high[2]-leaf.low[2] <= .06,
     'Leaf divider is outside the one-cell divider envelope');
 });
-inspect('bakery table', () => {
-  const geometry = model(manifest.sets.bakery_table, 20000);
-  const inside = raster(geometry, [0,2], [128,128], [0,0], [1/16,1/16],
-    (triangle) => triangle.some((vertex) => vertex[1] > 1e-6));
-  requireThat(!inside.some(Boolean), 'Bakery scenery covers the 8 × 8 play area');
-});
-for (const id of Object.keys(manifest.sets)) {
-  if (id !== 'bakery_table') failures.push(`${id}: Unrecognised M1 set`);
+const setIds = ['bakery_table', ...(expectM3 ? ['farmhouse_kitchen','depot'] : [])];
+for (const id of new Set([...setIds,...Object.keys(manifest.sets)])) {
+  inspect(id, () => {
+    requireThat(['bakery_table','farmhouse_kitchen','depot'].includes(id), 'Unknown room set');
+    const geometry = model(manifest.sets[id],20000);
+    const inside = raster(geometry, [0,2], [128,128], [0,0], [1/16,1/16],
+      (triangle) => triangle.some((vertex) => vertex[1] > 1e-6));
+    requireThat(!inside.some(Boolean), 'Scenery covers the 8 × 8 play area');
+  });
 }
 
 function audio(file, music) {
@@ -324,8 +400,13 @@ for (const id of new Set([...(expectM2 ? figurines : []), ...Object.keys(manifes
       'Figurine must stand on its base and be about two cells tall');
   });
 }
-if (expectM2 || manifest.hosts) inspect('mabel', () =>
-  checkWebP(manifest.hosts?.mabel, 512, 512, 60000, true));
+const hosts = [...(expectM2 ? ['mabel'] : []), ...(expectM3 ? ['farmer_dot','captain_comb'] : [])];
+for (const id of new Set([...hosts,...Object.keys(manifest.hosts ?? {})])) {
+  inspect(id, () => {
+    requireThat(['mabel','farmer_dot','captain_comb'].includes(id), 'Unknown host');
+    checkWebP(manifest.hosts?.[id],512,512,60000,true);
+  });
+}
 if (expectM2 || manifest.art) {
   inspect('title logo', () => checkWebP(manifest.art?.title_logo, 1200, 600, 120000, true));
   inspect('menu backdrop', () => checkWebP(manifest.art?.menu_bg, 1080, 1920, 200000, false));
@@ -335,7 +416,7 @@ if (expectM2) inspect('UI tokens', () => {
   requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&
     css.includes('--np-shadow-') && css.includes('--np-text-'), 'Missing Neat Pack token groups');
 });
-if (milestone > 'm2') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
+if (milestone > 'm3') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
 for (const folder of ['glb', 'ogg', 'webp']) {
   const url = new URL(folder + '/', assetRoot);
   let names;
