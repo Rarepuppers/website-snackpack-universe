@@ -5,6 +5,7 @@
 import { View, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
 import { SKIN_STARS, skinName } from "./skins.js";
+import { FACES } from "./faces.js";
 
 const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
@@ -33,6 +34,7 @@ function load() {
     const s = JSON.parse(window.TabletopHoleHost?.save ?? localStorage.getItem(SAVE_KEY));
     if (s && s.v === 1) {
       s.settings ??= {};
+      s.stars ??= {};
       s.zen ??= {};
       s.blitzBest ??= 0;
       s.paidBlitz ??= {};
@@ -40,7 +42,7 @@ function load() {
       return s;
     }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial" } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true } };
 }
 const save = load();
 function store() {
@@ -66,6 +68,7 @@ function buzz(ms) {
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
 const view = new View($("view"), tierSetting(), worldMap || Q.has("worlds"));
 const selectedSkin = () => save.settings.skin === "golden" && !fullGame ? "classic" : save.settings.skin || "classic";
+const eyesVisible = () => save.settings.mascotEyes !== false;
 view.setSkin(selectedSkin());
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
 let acc = 0, last = performance.now(), paused = true, levelIndex = 0, ended = false;
@@ -237,7 +240,7 @@ function frame(now) {
     if (!ended) hud();
   }
   const fitOpacity = fitHintOpacity();
-  const blocked = view.frame(game, dt, fitOpacity);
+  const blocked = view.frame(game, dt, fitOpacity,!paused);
   if (blocked != null && blockedProp == null && fitOpacity === 1 &&
       game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
     growCueAt = game.time;
@@ -285,6 +288,17 @@ const blitzMedal = (level, score) => {
   const { gold,silver,bronze } = medalsFor(level);
   return score >= gold ? "Gold" : score >= silver ? "Silver" : score >= bronze ? "Bronze" : "";
 };
+const faceAccess = () => fullGame || (!host && campaignPreview);
+const faceUnlocked = id => {
+  const face = FACES[id];
+  return Boolean(face && (!face.paid || faceAccess()) &&
+    (!face.earned || face.earned(save,TH.LEVELS,TH.PAID_LEVELS.harbour,blitzMedals.bakery.bronze)));
+};
+const selectedFace = () => Object.hasOwn(FACES,save.settings.face) && faceUnlocked(save.settings.face)
+  ? save.settings.face : "googly";
+const applyFace = () => view.setFace(selectedFace(),eyesVisible());
+const unlockedFaces = () => Object.keys(FACES).filter(faceUnlocked);
+applyFace();
 
 function showStickers() {
   const entries = worldStickers[campaignWorld];
@@ -364,7 +378,7 @@ function home() {
   $("settings").addEventListener("click", settings);
   onWorldMap = true;
   $("full-game")?.addEventListener("click", openFullGame);
-  $("skins")?.addEventListener("click", showSkins);
+  $("skins")?.addEventListener("click", () => showSkins());
   $("stickers")?.addEventListener("click",showStickers);
   sheet.querySelectorAll("[data-world]").forEach(button => button.addEventListener("click",() => {
     campaignWorld = button.dataset.world;
@@ -428,17 +442,54 @@ function showWorldTests() {
   $("sheet-title").focus({preventScroll:true});
 }
 
-function showSkins() {
+function showSkins(tab = "rim") {
   const total = Object.values(save.stars).reduce((sum, value) => sum + value, 0);
   const selected = selectedSkin();
-  const tiles = [...Object.entries(SKIN_STARS),["golden",fullGame ? 0 : Infinity]].map(([id,need]) =>
+  const currentFace = selectedFace();
+  const rimTiles = () => [...Object.entries(SKIN_STARS),["golden",fullGame ? 0 : Infinity]].map(([id,need]) =>
     `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${total < need ? "disabled" : ""}>
       <img src="assets/ui/skin_${id}.webp" width="64" height="64" alt=""><strong>${skinName(id)}</strong>
       ${total < need ? `<small>${id === "golden" ? "Full Game" : need + " stars"}</small>` : ""}
     </button>`).join("");
+  const faceTiles = () => Object.entries(FACES).map(([id,face]) => {
+    const owned = faceUnlocked(id);
+    return `<li class="skin-tile face-tile">
+      <img src="assets/ui/face_${id}.webp" width="72" height="72" alt="">
+      <strong>${face.name}</strong>
+      ${owned ? `<button type="button" class="btn" data-face="${id}" aria-pressed="${id === currentFace}"
+        aria-label="${id === currentFace ? "Equipped" : "Equip"} ${face.name}">${id === currentFace ? "Equipped" : "Equip"}</button>`
+        : `<small>${face.paid && !faceAccess() ? "Full Game · " : ""}${face.hint}</small>`}
+    </li>`;
+  }).join("");
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Skins</h2>
-    <p>${total} stars earned</p></header><div class="skin-grid">${tiles}</div>
+    ${tab === "rim" ? `<p>${total} stars earned</p>` : ""}</header>
+    <div class="seg skin-tabs" role="group" aria-label="Skin type">
+      <button type="button" data-skin-tab="rim" aria-pressed="${tab === "rim"}">Rim</button>
+      <button type="button" data-skin-tab="face" aria-pressed="${tab === "face"}">Face</button>
+    </div>
+    ${tab === "rim" ? `<div class="skin-grid">${rimTiles()}</div>` :
+      `${eyesVisible() ? "" : '<p class="how">Mascot eyes are off in Settings.</p>'}
+       <ul class="skin-grid face-grid">${faceTiles()}</ul>`}
     <div class="actions"><button class="btn primary" id="skin-done">Done</button></div>`);
+  sheet.querySelectorAll("[data-skin-tab]").forEach(button => button.addEventListener("click", () => {
+    showSkins(button.dataset.skinTab);
+    sheet.querySelector('[data-skin-tab][aria-pressed="true"]')?.focus({preventScroll:true});
+  }));
+  sheet.querySelectorAll("[data-face]").forEach(button => button.addEventListener("click", () => {
+    const id = button.dataset.face;
+    if (!faceUnlocked(id)) return;
+    save.settings.face = id;
+    applyFace();
+    store();
+    sound.play("tap");
+    sheet.querySelectorAll("[data-face]").forEach(choice => {
+      const active = choice === button;
+      const label = active ? "Equipped" : "Equip";
+      choice.textContent = label;
+      choice.setAttribute("aria-pressed",String(active));
+      choice.setAttribute("aria-label",`${label} ${FACES[choice.dataset.face].name}`);
+    });
+  }));
   sheet.querySelectorAll("[data-skin]:enabled").forEach(button => button.addEventListener("click", () => {
     save.settings.skin = button.dataset.skin;
     view.setSkin(save.settings.skin);
@@ -453,7 +504,7 @@ function showSkins() {
 function settings() {
   const s = save.settings;
   const seg = (key, name, opts) => `<span class="seg" role="group" aria-label="${name}" data-key="${key}">${opts.map(([v, label]) =>
-    `<button type="button" data-v="${v}" aria-pressed="${String(s[key]) === String(v)}">${label}</button>`).join("")}</span>`;
+    `<button type="button" data-v="${v}" aria-pressed="${String(key === "mascotEyes" ? eyesVisible() : s[key]) === String(v)}">${label}</button>`).join("")}</span>`;
   show(`<header class="sheet-head">
       <span class="panel-icon"><img class="glyph" src="assets/ui/settings.webp" alt=""></span>
       <h2 id="sheet-title" tabindex="-1">Settings</h2>
@@ -463,6 +514,8 @@ function settings() {
         ${seg("sound", "Sound", [[true, "On"], [false, "Off"]])}</div>
       <div class="row"><span><img class="glyph" src="assets/ui/vibe_${s.vibe ? "on" : "off"}.webp" alt="">Vibration</span>
         ${seg("vibe", "Vibration", [[true, "On"], [false, "Off"]])}</div>
+      <div class="row"><span>Mascot eyes</span>
+        ${seg("mascotEyes", "Mascot eyes", [[true, "On"], [false, "Off"]])}</div>
       <div class="row row-wrap"><span><img class="glyph" src="assets/ui/graphics.webp" alt="">Graphics</span>
         ${seg("gfx", "Graphics", [["auto", "Auto"], ["low", "Low"], ["mid", "Mid"], ["high", "High"]])}</div>
       <div class="row row-wrap"><span>Fit hints</span>
@@ -480,6 +533,7 @@ function settings() {
     if (key === "gfx") view.setTier(tierSetting());
     if (key === "sound") sound.setEnabled(s.sound);
     if (key === "vibe" && s.vibe) buzz(20);
+    if (key === "mascotEyes") applyFace();
     settings();
     sheet.querySelector(`[data-key="${key}"] [aria-pressed="true"]`)?.focus();
   }));
@@ -644,12 +698,22 @@ function finishPlaytest(r) {
   }, 600);
 }
 
+function faceReward(previous) {
+  const earned = unlockedFaces().filter(id => !previous.includes(id));
+  return earned.length ? `<div class="face-reward">
+    <p><strong>${earned.map(id => FACES[id].name).join(" and ")}</strong> unlocked</p>
+    <button type="button" class="btn" id="reward-skins">View Skins</button>
+  </div>` : "";
+}
+
 function finishMode(r) {
   const level = game.level, zen = level.mode === "zen";
+  const before = unlockedFaces();
   const previous = zen ? 0 : bestBlitz(level);
   if (zen) save.zen[level.id] = true;
   else if (level.world) save.paidBlitz[level.world] = Math.max(previous,r.score);
   else save.blitzBest = Math.max(previous,r.score);
+  const reward = faceReward(before);
   store();
   sound.select("menu");
   sound.play("win");
@@ -666,6 +730,7 @@ function finishMode(r) {
         ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
       </header>
       <ul class="checks results">${score}</ul>
+      ${reward}
       <div class="actions split">
         <button class="btn primary" id="again">Play again</button>
         <button class="btn" id="menu">Levels</button>
@@ -673,6 +738,7 @@ function finishMode(r) {
     $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click",() => start(levelIndex,level.mode));
     $("menu").addEventListener("click",home);
+    $("reward-skins")?.addEventListener("click",() => showSkins("face"));
   },600);
 }
 
@@ -689,9 +755,11 @@ function finish(r) {
     return;
   }
   const L = level, prev = save.stars[L.id] || 0;
+  const before = unlockedFaces();
   save.stars[L.id] = Math.max(prev, r.stars);
   save.best[L.id] = Math.max(save.best[L.id] || 0, r.goal ? r.goal.progress : r.mass);
   save.rules = TH.RULES_VERSION;
+  const reward = faceReward(before);
   store();
   sound.select("menu");
   sound.play(r.stars ? "win" : "lose");
@@ -718,6 +786,7 @@ function finish(r) {
         <li class="${r.targetAt != null && r.targetAt <= r.par ? "ok" : ""}"><span>Par time</span><b>${r.targetAt != null ? r.targetAt.toFixed(1) + " / " : ""}${r.par} s</b></li>
         <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.golden ? "Found" : "Missed"}</b></li>
       </ul>
+      ${reward}
       <div class="stats">
         <span><b>${r.eaten}/${r.total}</b> swallowed</span>
         <span><b>${r.tier + 1}</b> size</span>
@@ -736,6 +805,7 @@ function finish(r) {
     $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
     $("menu").addEventListener("click", home);
+    $("reward-skins")?.addEventListener("click",() => showSkins("face"));
     $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));
     if (next) $("next").addEventListener("click", () => start(levelIndex + 1));
     $("next-world")?.addEventListener("click",() => { campaignWorld = nextWorld; home(); });
@@ -751,6 +821,7 @@ if (host) {
     if (fullGame === (unlocked === true)) return;
     fullGame = unlocked === true;
     void view.setSkin(selectedSkin());
+    applyFace();
     if (onWorldMap || (!fullGame && game?.level.world)) {
       if (!fullGame && game?.level.world) {
         paused = true;
@@ -759,7 +830,7 @@ if (host) {
         view.build(game);
       }
       home();
-    } else if ($("skin-done")) showSkins();
+    } else if ($("skin-done")) showSkins(sheet.querySelector('[data-skin-tab][aria-pressed="true"]')?.dataset.skinTab);
   };
   host.send("ready", { paidLevels:Object.values(TH.PAID_LEVELS).flat().length });
 }

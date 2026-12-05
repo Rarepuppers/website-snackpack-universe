@@ -7,6 +7,7 @@ import { assets, assetURL } from "./assets.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
+import { MascotFace } from "./mascot-face.js";
 
 const TH = window.TabletopHole;
 const { PROPS } = TH;
@@ -192,6 +193,8 @@ export class View {
     this.decor = {};
     this.skin = "classic";
     this.skinModels = new Map();
+    this.mascotFace = new MascotFace();
+    this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.loader = new GLTFLoader();
     this.level = null;
     this.setTier(tier);
@@ -292,9 +295,16 @@ export class View {
     this.mascot?.removeFromParent();
     this.mascot = skin.clone(true);
     this.holeGroup.add(this.mascot);
-    this.face = ["eye_l","eye_r","brow_l","brow_r","lip"].map(name => this.mascot.getObjectByName(name));
-    this.rim.visible = this.eyes.visible = false;
+    // The baked eyes include static pupils. Keep the rim and lip from the
+    // original skin and use the shared face rig for every rim.
+    for (const name of ["eye_l","eye_r","brow_l","brow_r"]) {
+      this.mascot.getObjectByName(name)?.removeFromParent();
+    }
+    this.mascotLip = this.mascot.getObjectByName("lip");
+    this.rim.visible = false;
   }
+
+  setFace(id, visible) { this.mascotFace.set(id,visible); }
 
   mountWindmill() {
     if (!this.windmillSource || !this.meshes?.has("windmill") || this.windmill) return;
@@ -505,15 +515,11 @@ export class View {
     this.rim.rotation.x = Math.PI / 2;
     this.next = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5, depthWrite: false }));
     this.next.rotation.x = -Math.PI / 2;
-    this.eyes = new THREE.Group();
-    for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshLambertMaterial({ color: "#ffffff" }));
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), new THREE.MeshBasicMaterial({ color: "#1d1d1d" }));
-      eye.position.set(side * 0.2, 0.12, 0); pupil.position.set(side * 0.2, 0.15, 0.12);
-      this.eyes.add(eye, pupil);
-    }
+    this.mascotFace.reset();
+    this.mascotLip = null;
+    this.faceGrew = false;
     this.holeGroup = new THREE.Group();
-    this.holeGroup.add(this.holeMask, this.pit, this.pitFloor, this.rim, this.next, this.eyes);
+    this.holeGroup.add(this.holeMask, this.pit, this.pitFloor, this.rim, this.next, this.mascotFace.root);
     this.root.add(this.holeGroup);
 
     // Props: one instanced mesh per type.
@@ -564,7 +570,7 @@ export class View {
   fx(events) {
     for (const e of events) {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
-      if (e.type === "tier") this.pulse = 1;
+      if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
       if (e.type === "stage") this.pullBack = 1;
       if (e.type === "swallow") this.gulp = 1;
     }
@@ -578,7 +584,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0) {
+  frame(game, dt, fitHintOpacity = 0, moving = true) {
     const h = game.hole, r = h.r, now = game.time;
     game.sync();
     // Hole.
@@ -596,18 +602,13 @@ export class View {
     const nextR = game.nextMass() != null ? TH.tierRadius(h.tier + 1) : null;
     this.next.visible = nextR != null;
     if (nextR) { this.next.scale.setScalar(nextR); this.next.position.y = 0.012; this.next.material.opacity = game.frenzy > 0 ? 0.8 : 0.4; }
-    // The mascot's eyes sit on the far rim and look where the hole is going.
-    const es = Math.max(0.5, r * 1.1);
-    this.eyes.scale.setScalar(es);
-    this.eyes.position.set(0, 0.02, -r - 0.05 * es);
-    const look = Math.hypot(h.vx, h.vy) > 0.05 ? Math.atan2(h.vx, -h.vy) * 0.25 : 0;
-    this.eyes.rotation.y = -look;
+    this.mascotFace.root.scale.setScalar(r);
+    this.mascotFace.update(moving ? h.vx : 0,moving ? h.vy : 0,dt,this.reduceMotion.matches,this.faceGrew);
+    this.faceGrew = false;
     if (this.mascot) {
       this.mascot.scale.setScalar(r);
       this.gulp = Math.max(0,(this.gulp || 0) - dt*5);
-      for (let i=0;i<2;i++) if (this.face[i]) this.face[i].rotation.y = -look;
-      for (let i=2;i<4;i++) if (this.face[i]) this.face[i].rotation.z = this.gulp * .14;
-      if (this.face[4]) this.face[4].scale.y = .78 + this.gulp*.42;
+      if (this.mascotLip) this.mascotLip.scale.y = .78 + this.gulp*.42;
     }
 
     const sceneOpen = game.stage > 0;
