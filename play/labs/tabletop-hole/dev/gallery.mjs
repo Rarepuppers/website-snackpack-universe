@@ -12,8 +12,10 @@ async function renderGallery() {
   const query = new URLSearchParams(location.search);
   const diorama = query.has("diorama");
   const townProof = query.has("town");
+  const skinProof = query.has("skins");
   const group = query.get("group");
   if (group || townProof) document.querySelector("header p").textContent = "Tabletop Hole / Bakery Hills / Batch B";
+  if (skinProof) document.querySelector("header p").textContent = "Tabletop Hole / Launch identity / Batch D";
   const canvas = Object.assign(document.createElement("canvas"), { width: 540, height: 430 });
   // Give the proof-only crumbs the same fitting and baking path used by the shipped crumb.
   const variants = ["crumb_b", "crumb_c"];
@@ -49,7 +51,54 @@ async function renderGallery() {
     return object;
   }
 
-  if (townProof) {
+  if (skinProof) {
+    document.querySelector("h1").textContent = "Googly rim in game light";
+    const grid = document.querySelector("section");
+    grid.classList.add("skin-proof");
+    scene.fog = null;
+    ground.geometry.dispose();
+    ground.geometry = new THREE.RingGeometry(1,16,64);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(1,.82,.5,48,1,true),
+      new THREE.MeshLambertMaterial({color:"#1d120b",side:THREE.BackSide}));
+    wall.position.y = -.25;
+    const pit = new THREE.Mesh(new THREE.CircleGeometry(.83,48),
+      new THREE.MeshBasicMaterial({color:"#120a07",side:THREE.DoubleSide}));
+    pit.rotation.x = -Math.PI/2;
+    pit.position.y = -.495;
+    scene.add(wall,pit);
+    const camera = new THREE.OrthographicCamera(-1.45,1.45,1.45,-1.45,.1,50);
+    camera.position.set(.48,3.2,1.50);
+    camera.lookAt(0,.055,0);
+    renderer.setPixelRatio(1);
+    renderer.setSize(252,252,false);
+    const loader = new GLTFLoader();
+    for (const [id,entry] of Object.entries(manifest.skins)) {
+      const { scene: model } = await loader.loadAsync(new URL(`../${entry.model}`,import.meta.url).href);
+      for (const node of ["eye_l","eye_r","brow_l","brow_r","lip"]) {
+        if (!model.getObjectByName(node)) throw new Error(`${id} is missing its ${node} node`);
+      }
+      scene.add(model);
+      renderer.render(scene,camera);
+      const card = document.createElement("article");
+      const label = id === "golden" ? "Golden Vortex" : id[0].toUpperCase()+id.slice(1);
+      const title = Object.assign(document.createElement("h2"),{textContent:label});
+      const previews = Object.assign(document.createElement("div"),{className:"skin-samples"});
+      for (const [src,name,size] of [
+        [canvas.toDataURL(),"GLB",184],
+        [new URL(`../${entry.icon}`,import.meta.url).href,"Icon",64],
+      ]) {
+        const figure = document.createElement("figure");
+        const image = Object.assign(document.createElement("img"),{src,width:size,height:size,alt:`${label} ${name}`});
+        await image.decode();
+        figure.append(image,Object.assign(document.createElement("figcaption"),{textContent:name}));
+        previews.append(figure);
+      }
+      card.append(title,previews);
+      grid.append(card);
+      scene.remove(model);
+    }
+    document.querySelector("#note").textContent = "Each GLB uses a 1-unit opening and separate eyes, brows and lip.";
+  } else if (townProof) {
     const { loadWorld, placeMiniature } = await import("./world1-proof.mjs");
     const assets = await loadWorld(manifest);
     document.querySelector("h1").textContent = "Bakery Hills in miniature";
@@ -239,6 +288,7 @@ async function captureProofs() {
   const { chromium } = require("playwright");
   const out = path.resolve(process.argv[2] || "proof");
   const batchB = process.argv.includes("--batch-b");
+  const batchD = process.argv.includes("--batch-d");
   await mkdir(out, { recursive: true });
   const types = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json",
     ".css":"text/css", ".glb":"model/gltf-binary", ".png":"image/png", ".woff2":"font/woff2" };
@@ -270,7 +320,7 @@ async function captureProofs() {
       await page.goto(`${base}/${file}`);
       return page;
     };
-    const gallerySheets = batchB ? [
+    const gallerySheets = batchD ? [["?skins","sheet_skins_game.png"]] : batchB ? [
       ["?group=bakes","sheet_bakes.png"],["?group=counter","sheet_counter.png"],
       ["?group=village","sheet_town_props.png"],["?town","sheet_town_diorama.png"],
     ] : [["", "sheet_props.png"], ["?diorama", "sheet_diorama.png"]];
@@ -281,6 +331,11 @@ async function captureProofs() {
       });
       await page.screenshot({ path: path.join(out,name), fullPage:true });
       await page.close();
+    }
+    if (batchD) {
+      assert.deepEqual(errors,[]);
+      console.log(`Batch D skin proof: ${out}`);
+      return;
     }
     if (batchB) {
       await captureWorld();

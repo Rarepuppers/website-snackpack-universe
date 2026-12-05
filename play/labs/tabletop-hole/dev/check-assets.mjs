@@ -1,12 +1,12 @@
-/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b|c] */
+/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b|c|d] */
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { Box3, Matrix4, Quaternion, Vector3 } from "../vendor/three.module.min.js";
 
 const args = process.argv.slice(2);
-const batch = args[1] ?? "c";
-if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c"].includes(batch))) {
-  console.error("Usage: node dev/check-assets.mjs [--batch a|b|c]");
+const batch = args[1] ?? "d";
+if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c","d"].includes(batch))) {
+  console.error("Usage: node dev/check-assets.mjs [--batch a|b|c|d]");
   process.exit(1);
 }
 
@@ -105,7 +105,7 @@ function nodeMatrix(node) {
   );
 }
 
-function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false } = {}) {
+function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false, rimModel } = {}) {
   const file = decodeGlb(data);
   const { gltf } = file;
   const scene = gltf.scenes?.[gltf.scene ?? 0];
@@ -114,6 +114,10 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
   let triangles = 0;
   let neutralGlaze = false;
   let sails = false;
+  const rimNodes = new Set();
+  let aperture = Infinity;
+  let outside = 0;
+  let sole = Infinity;
   function visit(index, parent, ancestors, sailPart = false) {
     check(!ancestors.has(index), "cyclic node hierarchy");
     const node = gltf.nodes?.[index];
@@ -126,6 +130,11 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
       check(Math.abs(pivot.x) < .01 && pivot.y > 2 && pivot.y < 4 && pivot.z > 1, "sail pivot is off the hub");
       sails = true;
       sailPart = true;
+    }
+    if (rimModel && ["eye_l","eye_r","brow_l","brow_r","lip"].includes(node.name)) {
+      check(!rimNodes.has(node.name) && node.children?.some(child => gltf.nodes[child]?.mesh !== undefined),
+        `${node.name} must have a dedicated pivot and child geometry`);
+      rimNodes.add(node.name);
     }
     if (node.mesh !== undefined) {
       const mesh = gltf.meshes?.[node.mesh];
@@ -143,6 +152,12 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
           const vertex = new Vector3(pos.value(i,0),pos.value(i,1),pos.value(i,2)).applyMatrix4(transform);
           check(vertex.toArray().every(Number.isFinite), "invalid transformed position");
           if (!sailPart) bounds.expandByPoint(vertex);
+          if (rimModel && node.name === rimModel) {
+            const radius = Math.hypot(vertex.x,vertex.z);
+            if (vertex.y < .13) aperture = Math.min(aperture,radius);
+            outside = Math.max(outside,radius);
+            sole = Math.min(sole,vertex.y);
+          }
           return vertex;
         });
         if (tint) {
@@ -177,6 +192,11 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
   check(triangles > 0, "empty mesh");
   if (tint) check(neutralGlaze, "no unoccluded pure-white vertices for tinting");
   if (separateSails) check(sails, "windmill has no separate sails node");
+  if (rimModel) {
+    check(rimNodes.size === 5, "expected separate eye, brow and lip nodes");
+    check(Math.abs(aperture-1) <= .0001 && Math.abs(outside-1.12) <= .025 && Math.abs(sole) <= .0002,
+      `rim dimensions out of range (${aperture.toFixed(4)} inner / ${outside.toFixed(4)} outer / ${sole.toFixed(4)} y)`);
+  }
   return { triangles,bounds };
 }
 
@@ -301,7 +321,7 @@ if (batch !== "a") {
   await validated("crumb_cellar",manifest.world1?.crumb_cellar,data => webp(data,1024,768,150000));
 }
 
-if (batch === "c") {
+if (batch === "c" || batch === "d") {
   const ui = manifest.interface;
   const icons = ("star_on star_off pause play restart home settings sound_on sound_off vibe_on vibe_off " +
     "graphics lock clock golden size frenzy soda target back next skins stickers daily blitz zen full_game " +
@@ -318,6 +338,21 @@ if (batch === "c") {
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
   await validated("menu_bg",ui?.menu_bg,data => webp(data,1080,1920,200000));
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
+}
+
+if (batch === "d") {
+  const ids = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
+  if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push("expected 13 skin entries");
+  for (const id of ids) {
+    const item = manifest.skins?.[id];
+    const stem = `rim_${id}`;
+    await validated(stem,item?.model,data => {
+      const { triangles } = inspect(data,{rimModel:stem});
+      check(triangles <= 1500,`${triangles} triangles exceeds 1500`);
+      return `${triangles}/1500 triangles, 1-unit aperture, five rig nodes`;
+    });
+    await validated(`skin_${id}`,item?.icon,data => webp(data,128,128,16000,true));
+  }
 }
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
