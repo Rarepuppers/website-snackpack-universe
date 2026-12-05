@@ -284,9 +284,9 @@ export class Renderer {
   async loadArt() {
     const model = new GLTFLoader();
     const textures = new THREE.TextureLoader();
-    const results = [];
+    const jobs = [];
     const add = (file, load, install) => {
-      results.push(load(file).then(install).then(() => file, () => null));
+      jobs.push(() => load(file).then(install).then(() => file, () => null));
     };
     const glb = async (file) => {
       const { scene } = await model.parseAsync(await assetBytes(file), "");
@@ -410,7 +410,15 @@ export class Renderer {
         }
       });
     }
-    return (await Promise.all(results)).filter(Boolean);
+    const batches = await Promise.all(Array.from({ length: 4 }, async () => {
+      const loaded = [];
+      while (jobs.length) {
+        const file = await jobs.shift()();
+        if (file) loaded.push(file);
+      }
+      return loaded;
+    }));
+    return batches.flat();
   }
 
   setEffectDecal(mesh, texture, fallbackGeometry, color) {
