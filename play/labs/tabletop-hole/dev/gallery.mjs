@@ -9,7 +9,11 @@ async function renderGallery() {
   const { View } = await import("../render3d.js");
   const { GLTFLoader } = await import("../vendor/loaders/GLTFLoader.js");
   const manifest = await fetch("../models.json").then(response => response.json());
-  const diorama = new URLSearchParams(location.search).has("diorama");
+  const query = new URLSearchParams(location.search);
+  const diorama = query.has("diorama");
+  const townProof = query.has("town");
+  const group = query.get("group");
+  if (group || townProof) document.querySelector("header p").textContent = "Tabletop Hole / Bakery Hills / Batch B";
   const canvas = Object.assign(document.createElement("canvas"), { width: 540, height: 430 });
   // Give the proof-only crumbs the same fitting and baking path used by the shipped crumb.
   const variants = ["crumb_b", "crumb_c"];
@@ -45,7 +49,73 @@ async function renderGallery() {
     return object;
   }
 
-  if (diorama) {
+  if (townProof) {
+    const { loadWorld, placeMiniature } = await import("./world1-proof.mjs");
+    const assets = await loadWorld(manifest);
+    document.querySelector("h1").textContent = "Bakery Hills in miniature";
+    document.querySelector("section").remove();
+    canvas.id = "scene";
+    document.querySelector("main").insertBefore(canvas, document.querySelector("#note"));
+    const width = canvas.clientWidth;
+    const height = Math.round(width*.82);
+    renderer.setPixelRatio(1);
+    renderer.setSize(width,height,false);
+    renderer.shadowMap.enabled = true;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048,2048);
+    Object.assign(sun.shadow.camera,{left:-30,right:30,bottom:-30,top:30,far:120});
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.position.set(-21,48,23);
+    scene.remove(ground);
+    scene.background.set("#e9e1ce");
+    scene.fog = null;
+    placeMiniature(scene,assets);
+    const TH = window.TabletopHole;
+    const level = TH.LEVELS[2];
+    for (const [type,x,z,yaw] of level.town.pieces) {
+      prop(type,x,z,-yaw,type === "cottage" ? "#fff4e0" : undefined);
+    }
+    for (const [type,x,z,yaw] of level.pieces) {
+      const object = prop(type,x*.35-7, z*.35+1.55,-yaw,type === "mug" ? "#a8d8f0" : undefined);
+      object.scale.setScalar(.35);
+      object.position.y = .59;
+    }
+    const camera = new THREE.PerspectiveCamera(42,width/height,.1,190);
+    camera.position.set(0,61,25.62);
+    camera.lookAt(0,0,-3.66);
+    renderer.render(scene,camera);
+    document.querySelector("#note").textContent =
+      "The cutaway bakery, counter, pond and wooden tableau seen from the prototype’s camera pitch.";
+    const legend = document.createElement("section");
+    legend.setAttribute("aria-label","Driver figurines");
+    for (const [id,name] of [
+      ["figurine_corgi","Corgi-on-the-Cob"], ["figurine_barkbq","Bark-B-Q"],
+      ["figurine_waffle","Belgian Waffle"], ["figurine_booklava","Booklava"],
+    ]) {
+      const plate = Object.assign(document.createElement("figure"),{ className:"figurine" });
+      const preview = document.createElement("canvas");
+      preview.width = 520;
+      preview.height = 360;
+      const itemScene = new THREE.Scene();
+      itemScene.background = new THREE.Color("#e2bf8f");
+      itemScene.add(new THREE.HemisphereLight("#fff6e8","#b08a5a",1.6));
+      const key = new THREE.DirectionalLight("#fff2dc",1.9);
+      key.position.set(-4,10,6);
+      itemScene.add(key,assets[id]);
+      const portrait = new THREE.OrthographicCamera(-1.10,1.10,.76,-.76,.1,40);
+      portrait.position.set(1.4,1.55,3);
+      portrait.lookAt(0,.58,0);
+      const sample = new THREE.WebGLRenderer({ canvas:preview, antialias:true });
+      sample.setSize(520,360,false);
+      sample.render(itemScene,portrait);
+      plate.append(Object.assign(document.createElement("img"),{ alt:name, src:preview.toDataURL() }),
+        Object.assign(document.createElement("figcaption"),{textContent:name}));
+      sample.dispose();
+      sample.forceContextLoss();
+      legend.append(plate);
+    }
+    document.querySelector("main").append(legend);
+  } else if (diorama) {
     document.querySelector("h1").textContent = "Mabel Crumb’s bakery";
     document.querySelector("section").remove();
     canvas.id = "scene";
@@ -97,15 +167,36 @@ async function renderGallery() {
     const camera = new THREE.OrthographicCamera();
     camera.position.set(0, 10, 4.2);
     camera.lookAt(0, 0, -.60);
+    const TH = window.TabletopHole;
     const labels = [
       ["crumb", "Crumb", 125], ["crumb_b", "Crumb B", 125], ["crumb_c", "Crumb C", 220],
       ["strawberry", "Strawberry", 220], ["cookie", "Chocolate-chip cookie", 390],
       ["soda", "Fizzy red soda", 390], ["mug", "Diner mug", 515, true], ["toaster", "Two-slot toaster", 965, true],
     ];
-    const gameHeight = view.cameraHeight(window.TabletopHole.tierRadius(0));
+    const groups = {
+      bakes: "crumb crumb_b crumb_c sprinkle chip blueberry sugar raspberry strawberry egg macaron cookie cupcake scone donut muffin croissant golden",
+      counter: "soda jam cream mug butter teapot loaf cake bowl pin toaster",
+      village: "flowers barrel crate lamp hay bench bush fence oak cottage windmill tuktuk",
+    };
+    const gameHeight = view.cameraHeight(TH.tierRadius(group === "village" ? 11 : group === "counter" ? 4 : 0));
     const pxPerUnit = 860 / (Math.hypot(gameHeight, gameHeight*.42) * 2 * Math.tan(54*Math.PI/360));
+    if (group) {
+      if (!groups[group]) throw new Error(`Unknown proof group ${group}`);
+      document.querySelector("h1").textContent = {
+        bakes:"Bakes, berries and crumbs", counter:"Mabel’s counter props", village:"Bakery Hills town props",
+      }[group];
+      labels.length = 0;
+      for (const id of groups[group].split(" ")) {
+        const radius = view.models[id].boundingSphere.radius;
+        const wide = radius*pxPerUnit*8 > 530;
+        const frame = Math.max(107,Math.ceil(radius*pxPerUnit*8+22));
+        labels.push([id,TH.PROPS[id].name + ({ crumb_b:" B",crumb_c:" C" }[id] || ""),frame,wide]);
+      }
+    }
     for (const [type, name, height, wide] of labels) {
-      const object = prop(type, 0, 0, -.16, type === "mug" ? "#a8d8f0" : undefined);
+      const tints = { mug:"#a8d8f0", macaron:"#f7a8c4", cupcake:"#fff3c4", bowl:"#7fb6e8",
+        teapot:"#f29bb8", cottage:"#fff4e0", flowers:"#ff6f91", sprinkle:"#8be07a" };
+      const object = prop(type,0,0,-.16,tints[type]);
       const card = document.createElement("article");
       if (wide) card.classList.add("wide");
       const title = Object.assign(document.createElement("h2"), { textContent: name });
@@ -131,7 +222,7 @@ async function renderGallery() {
       scene.remove(object);
       object.material.dispose();
     }
-    document.querySelector("#note").textContent = "Prop geometry and lighting come from the game. The mug uses a sample glaze tint.";
+    document.querySelector("#note").textContent = "Geometry and lighting come from the game. Tintable pieces show a sample colour.";
   }
   document.documentElement.dataset.ready = "true";
 }
@@ -147,6 +238,7 @@ async function captureProofs() {
   const require = createRequire(path.join(process.env.PLAYWRIGHT_HOME || site, "package.json"));
   const { chromium } = require("playwright");
   const out = path.resolve(process.argv[2] || "proof");
+  const batchB = process.argv.includes("--batch-b");
   await mkdir(out, { recursive: true });
   const types = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json",
     ".css":"text/css", ".glb":"model/gltf-binary", ".png":"image/png", ".woff2":"font/woff2" };
@@ -178,11 +270,53 @@ async function captureProofs() {
       await page.goto(`${base}/${file}`);
       return page;
     };
-    for (const [query, name] of [["", "sheet_props.png"], ["?diorama", "sheet_diorama.png"]]) {
+    const gallerySheets = batchB ? [
+      ["?group=bakes","sheet_bakes.png"],["?group=counter","sheet_counter.png"],
+      ["?group=village","sheet_town_props.png"],["?town","sheet_town_diorama.png"],
+    ] : [["", "sheet_props.png"], ["?diorama", "sheet_diorama.png"]];
+    for (const [query, name] of gallerySheets) {
       const page = await open(`dev/gallery.html${query}`, { width: 1520, height: 1200 });
-      await page.waitForSelector("html[data-ready=true]");
+      await page.waitForSelector("html[data-ready=true]").catch(error => {
+        throw new Error(`Gallery ${query || "default"}: ${errors.join(" | ") || error.message}`,{cause:error});
+      });
       await page.screenshot({ path: path.join(out,name), fullPage:true });
       await page.close();
+    }
+    if (batchB) {
+      await captureWorld();
+      assert.deepEqual(errors, []);
+      console.log(`Batch B proof sheets: ${out}`);
+      return;
+    }
+    async function captureWorld() {
+      for (const [level,tier,file] of [
+        [1,3,"level_1_breakfast.png"],[2,4,"level_2_wedding.png"],
+        [3,7,"level_3_reveal.png"],[3,12,"level_3_town.png"],
+      ]) {
+        const phone = await open(`index.html?level=${level}&all=1&gfx=high`,{width:412,height:860});
+        await phone.waitForFunction(() => window.__th?.game);
+        const count = await phone.evaluate(async () => {
+          await window.__th.view.modelsReady;
+          const { installPreview } = await import("./dev/world1-proof.mjs");
+          return installPreview();
+        });
+        assert.equal(count,39);
+        await phone.click("#go");
+        const state = await phone.evaluate(({ tier, level }) => {
+          const { TH,game } = window.__th;
+          const rand = TH.rng(7);
+          const memory = {};
+          while (game.status === "playing" && (game.hole.tier+1 < tier || (level === 3 && game.stage === 0))) {
+            game.step(TH.botInput(game,"expert",rand,memory));
+          }
+          return { time:game.time,tier:game.hole.tier+1,stage:game.stage };
+        },{tier,level});
+        assert.ok(state.tier >= tier && (level < 3 || state.stage > 0), JSON.stringify(state));
+        await phone.waitForTimeout(1200);
+        await phone.screenshot({path:path.join(out,file),animations:"disabled"});
+        console.log(`${file}: ${count} models, ${JSON.stringify(state)}`);
+        await phone.close();
+      }
     }
     const phone = await open("index.html?level=1&bot=expert&gfx=high",{width:412,height:860});
     await phone.waitForFunction(() => window.__th?.game);
@@ -190,7 +324,8 @@ async function captureProofs() {
       await window.__th.view.modelsReady;
       return Object.keys(window.__th.view.models).sort();
     });
-    assert.deepEqual(loaded, ["cookie","cottage","crumb","mug","oak","soda","strawberry","toaster","tuktuk","windmill"]);
+    const expected = Object.keys(JSON.parse(await readFile(path.join(site,"play/labs/tabletop-hole/models.json"))).models).sort();
+    assert.deepEqual(loaded, expected);
     const firstState = await phone.evaluate(() => ({ time:window.__th.game.time,tier:window.__th.game.hole.tier+1 }));
     assert.ok(firstState.time < 3 && firstState.tier === 1, JSON.stringify(firstState));
     const start = await phone.screenshot({ animations:"disabled" });

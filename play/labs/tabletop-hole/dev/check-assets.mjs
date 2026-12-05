@@ -1,11 +1,12 @@
-/* Run with Node 22+: node dev/check-assets.mjs [--batch a] */
+/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b] */
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { Box3, Matrix4, Quaternion, Vector3 } from "../vendor/three.module.min.js";
 
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--batch" || args[1] !== "a")) {
-  console.error("Usage: node dev/check-assets.mjs [--batch a]");
+const batch = args[1] ?? "b";
+if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b"].includes(batch))) {
+  console.error("Usage: node dev/check-assets.mjs [--batch a|b]");
   process.exit(1);
 }
 
@@ -37,6 +38,7 @@ const legacy = new Map([
 const errors = [];
 const totals = new Map();
 let dioramaTriangles = 0;
+let worldTriangles = 0;
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -103,7 +105,7 @@ function nodeMatrix(node) {
   );
 }
 
-function inspect(data, { keepClear = false, rotY = 0, tint = false } = {}) {
+function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false } = {}) {
   const file = decodeGlb(data);
   const { gltf } = file;
   const scene = gltf.scenes?.[gltf.scene ?? 0];
@@ -111,12 +113,20 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false } = {}) {
   const bounds = new Box3();
   let triangles = 0;
   let neutralGlaze = false;
-  function visit(index, parent, ancestors) {
+  let sails = false;
+  function visit(index, parent, ancestors, sailPart = false) {
     check(!ancestors.has(index), "cyclic node hierarchy");
     const node = gltf.nodes?.[index];
     check(node && node.camera === undefined && node.skin === undefined && !node.weights,
       "invalid scene node");
     const transform = parent.clone().multiply(nodeMatrix(node));
+    if (separateSails && node.name === "sails") {
+      check(!sails && node.children?.length, "sails must have a dedicated pivot node");
+      const pivot = new Vector3().setFromMatrixPosition(transform);
+      check(Math.abs(pivot.x) < .01 && pivot.y > 2 && pivot.y < 4 && pivot.z > 1, "sail pivot is off the hub");
+      sails = true;
+      sailPart = true;
+    }
     if (node.mesh !== undefined) {
       const mesh = gltf.meshes?.[node.mesh];
       check(mesh?.primitives?.length && !mesh.weights, "missing mesh or unexpected morph weights");
@@ -132,7 +142,7 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false } = {}) {
         const vertices = Array.from({length:pos.count}, (_,i) => {
           const vertex = new Vector3(pos.value(i,0),pos.value(i,1),pos.value(i,2)).applyMatrix4(transform);
           check(vertex.toArray().every(Number.isFinite), "invalid transformed position");
-          bounds.expandByPoint(vertex);
+          if (!sailPart) bounds.expandByPoint(vertex);
           return vertex;
         });
         if (tint) {
@@ -161,11 +171,12 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false } = {}) {
       }
     }
     const next = new Set([...ancestors,index]);
-    for (const child of node.children || []) visit(child,transform,next);
+    for (const child of node.children || []) visit(child,transform,next,sailPart);
   }
   for (const index of scene.nodes) visit(index,new Matrix4().makeRotationY(rotY),new Set());
   check(triangles > 0, "empty mesh");
-  if (tint) check(neutralGlaze, "no unoccluded pure-white glaze vertices for tinting");
+  if (tint) check(neutralGlaze, "no unoccluded pure-white vertices for tinting");
+  if (separateSails) check(sails, "windmill has no separate sails node");
   return { triangles,bounds };
 }
 
@@ -195,12 +206,22 @@ async function validated(id, file, verify) {
 for (const id of Object.keys(batchA)) {
   if (manifest.models[id]?.file !== `assets/models/${id}.glb`) errors.push(`${id}: expected Batch A model in models.json`);
 }
+const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
+if (batch === "b") {
+  for (const id of Object.keys(TH.PROPS)) {
+    const expected = id === "tuktuk" ? legacy.get(id) : `assets/models/${id}.glb`;
+    if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
+  }
+}
 for (const [id,entry] of Object.entries(manifest.models)) {
   await validated(id,entry.file,(data) => {
     check(TH.PROPS[id] && budgets.has(id),"ID has no engine prop or triangle budget");
-    const { triangles,bounds } = inspect(data,{ rotY:entry.rotY,tint:id === "mug" });
+    const { triangles,bounds } = inspect(data,{
+      rotY:entry.rotY, tint:tinted.has(id) && legacy.get(id) !== entry.file,
+      separateSails:id === "windmill" && entry.file !== legacy.get(id),
+    });
     totals.set(id,triangles);
-    if (id === "crumb") check(triangles >= 40, "crumb must have at least 40 triangles");
+    if (budgets.get(id) === 150) check(triangles >= 40, "tiny prop must have at least 40 triangles");
     check(triangles <= budgets.get(id),`${triangles} triangles exceeds ${budgets.get(id)}`);
     let note = "";
     if (legacy.get(id) === entry.file) {
@@ -231,8 +252,57 @@ await validated("hole_concepts",manifest.proof?.hole_concepts,data => {
   return `${dimensions.join(" × ")} PNG`;
 });
 
+function webp(data, width, height, limit, transparent = false) {
+  check(data.length < limit && data.length >= 30 && data.toString("ascii",0,4) === "RIFF" &&
+    data.toString("ascii",8,12) === "WEBP" && data.readUInt32LE(4)+8 === data.length,
+    "expected a WebP within its byte budget");
+  const format = data.toString("ascii",12,16);
+  let actualWidth, actualHeight, alpha = false;
+  if (format === "VP8X") {
+    actualWidth = data.readUIntLE(24,3)+1;
+    actualHeight = data.readUIntLE(27,3)+1;
+    alpha = Boolean(data[20] & 0x10);
+    check(!(data[20] & 0x02), "animated WebP is outside the Batch B contract");
+  } else if (format === "VP8 ") {
+    check(data.subarray(23,26).equals(Buffer.from([0x9d,0x01,0x2a])), "invalid VP8 frame");
+    actualWidth = data.readUInt16LE(26) & 0x3fff;
+    actualHeight = data.readUInt16LE(28) & 0x3fff;
+  } else {
+    check(format === "VP8L" && data[20] === 0x2f, "unknown WebP encoding");
+    const bits = data.readUInt32LE(21);
+    actualWidth = (bits & 0x3fff)+1;
+    actualHeight = ((bits >>> 14) & 0x3fff)+1;
+    alpha = Boolean(bits & 0x10000000);
+  }
+  check(actualWidth === width && actualHeight === height && (!transparent || alpha),
+    `expected ${width} × ${height}${transparent ? " with alpha" : ""}`);
+  return `${width} × ${height} WebP${alpha ? " with alpha" : ""}`;
+}
+
+if (batch === "b") {
+  for (const [id, budget, dimensions, tolerance] of [
+    ["town_bakery_hills",8000,[26,38],.015], ["bakery_shop",6000,[8,12],.08],
+    ...["corgi","barkbq","waffle","booklava"].map(name => [`figurine_${name}`,4500,[.72,.66],.02]),
+  ]) {
+    await validated(id,manifest.world1?.[id],data => {
+      const { triangles,bounds } = inspect(data);
+      const size = bounds.getSize(new Vector3());
+      check(triangles <= budget, `${triangles} triangles exceeds ${budget}`);
+      check([size.x,size.z].every((n,i) => Math.abs(n/dimensions[i]-1) <= tolerance),
+        "footprint is outside tolerance");
+      if (id.startsWith("figurine_")) check(Math.abs(size.y-1.2)<.02 && Math.abs(bounds.min.y)<.002,
+        "expected a grounded 1.2-unit figurine");
+      if (id === "town_bakery_hills") check(Math.abs(bounds.max.y)<.012, "play surface must sit at y = 0");
+      worldTriangles += triangles;
+      return `${triangles}/${budget} triangles`;
+    });
+  }
+  await validated("host_mabel",manifest.world1?.host_mabel,data => webp(data,512,512,60000,true));
+  await validated("crumb_cellar",manifest.world1?.crumb_cellar,data => webp(data,1024,768,150000));
+}
+
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
-console.log(`Code-built until Batch B (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
+if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
 for (const [index,level] of TH.LEVELS.entries()) {
   let triangles = 0;
   const { props } = TH.createGame({ level:index });
@@ -240,12 +310,12 @@ for (const [index,level] of TH.LEVELS.entries()) {
     const geometry = totals.has(type) ? null : View.prototype.geometry.call(fallback,type);
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }
-  const withBackdrop = triangles+dioramaTriangles;
-  console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with proof diorama`);
+  const withBackdrop = triangles+dioramaTriangles+(level.town ? worldTriangles : 0);
+  console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }
 
 if (errors.length) {
-  console.error(`Batch A failed:\n- ${errors.join("\n- ")}`);
+  console.error(`Batch ${batch.toUpperCase()} failed:\n- ${errors.join("\n- ")}`);
   process.exitCode = 1;
-} else console.log("Batch A passed.");
+} else console.log(`Batch ${batch.toUpperCase()} passed.`);
