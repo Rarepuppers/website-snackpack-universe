@@ -35,7 +35,7 @@ const save = (() => {
       const s = Object.assign(blankSave(), d);
       s.totals = Object.assign(blankSave().totals, d.totals);
       s.shop = Object.assign(blankSave().shop, d.shop);
-      delete s.calib; // A neutral pose belongs to this session and mounting position.
+      delete s.calib; // Older versions stored calibration in a different format.
       return s;
     }
   } catch (e) { /* fresh */ }
@@ -252,6 +252,8 @@ function buzz(ms) { if (navigator.vibrate && !BOT) { try { navigator.vibrate(ms)
 const tilt = new TiltInput();
 let motionSettings = tiltSettings(save);
 let motionActive = true;
+const tiltAngle = () => screen.orientation?.angle ?? window.orientation ?? 0;
+const rememberedTilt = () => save.tiltNeutral?.angle === tiltAngle() ? save.tiltNeutral.neutral : null;
 const Tilt = {
   keys: { x: 0, y: 0 },
   read(now) { return this.keys.x || this.keys.y ? this.keys : tilt.read(now, motionSettings); }
@@ -671,7 +673,7 @@ function menu(page) {
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; persist(); menu(); };
-  if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), true);
+  if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), { practice: true });
   $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
   $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
 }
@@ -681,7 +683,8 @@ function menuBack() {
 }
 function playButton(start) {
   Sound.init(); Sound.resume();
-  save.control === "tilt" && !BOT ? calibrateScreen(start) : start();
+  if (save.control !== "tilt" || BOT || tilt.restore(rememberedTilt(), tilt.stableNeutral(performance.now()), motionSettings.dead)) start();
+  else calibrateScreen(start, { reuse: true });
 }
 
 function classicPage() {
@@ -809,7 +812,7 @@ function shopDetail(item, back, purchased = false) {
   };
 }
 
-function calibrateScreen(then, practice = false) {
+function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   const prev = state, parent = menuPage;
   const back = () => {
     if (prev === "paused") pause();
@@ -818,12 +821,13 @@ function calibrateScreen(then, practice = false) {
   tilt.resetSamples();
   meterCheckAt = 0;
   state = "calibrate";
+  const remembered = reuse && rememberedTilt();
   const allowed = requestTilt();
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
     <p>Hold the phone in your playing position and keep it still for a moment.</p>
     <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
-    <p class="note" id="cal-note" role="status">Waiting for a steady phone…</p>
+    <p class="note" id="cal-note" role="status">${remembered ? "Checking saved calibration…" : "Waiting for a steady phone…"}</p>
     <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
     <button type="button" class="btn" id="cal-continue" hidden>${practice ? "Done" : "Play"}</button>
     <button type="button" class="btn" id="cal-drag">Use Drag instead</button>
@@ -838,15 +842,32 @@ function calibrateScreen(then, practice = false) {
       <button type="button" class="btn" id="tilt-reset">Reset tilt settings</button>
     </details>`, false, back);
   const note = $("cal-note"), cal = $("cal");
-  allowed.then((ok) => { if (note.isConnected && !ok) note.textContent = "Tilt data is unavailable. Check motion permissions or use Drag."; });
+  trySavedTilt = null;
+  allowed.then((ok) => {
+    if (!note.isConnected) return;
+    if (!ok) note.textContent = "Tilt data is unavailable. Check motion permissions or use Drag.";
+    else if (remembered) trySavedTilt = (sample) => {
+      if (tilt.restore(rememberedTilt(), sample, motionSettings.dead)) {
+        trySavedTilt = null;
+        hide(); then();
+        return true;
+      }
+      if (note.textContent.startsWith("Checking")) note.textContent = "Hold your saved position or tap Calibrate for this one.";
+      return false;
+    };
+  });
   cal.onclick = () => {
     if (!tilt.calibrate(performance.now())) return;
+    trySavedTilt = null;
+    save.tiltNeutral = { angle: tiltAngle(), neutral: tilt.neutral };
+    persist();
     note.textContent = "Calibrated. Nudge the dot toward either target, then tilt farther to see it move faster.";
     $("cal-continue").hidden = false;
     $("cal-continue").focus();
   };
   $("cal-continue").onclick = () => { if (!tilt.needsCalibration) { hide(); then(); } };
   $("cal-drag").onclick = () => {
+    trySavedTilt = null;
     save.control = "drag"; save.controlChosen = true; persist();
     if (prev === "paused") runControl = "drag";
     hide(); then();
@@ -867,17 +888,23 @@ function calibrateScreen(then, practice = false) {
   $("tilt-show-diagnostics").onchange = (e) => { save.tiltDiagnostics = e.target.checked; update(); };
   $("tilt-reset").onclick = () => {
     save.tiltPreset = "standard"; save.sens = save.tiltDead = null; save.invert = false;
+    delete save.tiltNeutral;
+    trySavedTilt = null;
+    tilt.needsCalibration = true;
+    $("cal-continue").hidden = true;
+    note.textContent = "Waiting for a steady phone…";
     $("tilt-preset").value = "standard"; $("tilt-invert").checked = false; update();
   };
 }
 
-let meterCheckAt = 0;
+let meterCheckAt = 0, trySavedTilt = null;
 function meter(now) {
   const el = $("dot");
   if (!el) return;
   if (now >= meterCheckAt) {
     const sample = tilt.stableNeutral(now);
     const ready = !!sample && Math.abs(sample.x) < 0.96;
+    if (ready && trySavedTilt?.(sample)) return;
     $("cal").disabled = !ready;
     if (ready && $("cal-note").textContent.startsWith("Waiting")) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
     meterCheckAt = now + 80;
@@ -961,7 +988,7 @@ function cardsScreen() {
     if (save.instantUpgrade) toast("Upgrade ready");
     if (renewTiltIfNeeded()) {
       state = "paused";
-      calibrateScreen(resumeRun);
+      calibrateScreen(resumeRun, { reuse: true });
     } else {
       resumeRun();
     }
@@ -1002,7 +1029,7 @@ function pause() {
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
-  $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun) : resumeRun();
+  $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   $("quit").onclick = () => menu(g.mode === "survivors" ? "survivors" : "classic");
 }
@@ -1059,10 +1086,7 @@ function gameOver() {
     <p class="note">${esc(note)}</p>
     <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
-  $("again").onclick = () => {
-    if (renewTiltIfNeeded()) playButton(() => startClassic(!!daily));
-    else startClassic(!!daily);
-  };
+  $("again").onclick = () => playButton(() => startClassic(!!daily));
   $("tomenu").onclick = () => menu("classic");
 }
 

@@ -18,6 +18,17 @@ for (const beta of [0, 35, 80, 91]) {
   assert(tilt.calibrate(now));
   now = feed(tilt, beta, -4.12, now + 30);
   assert.deepEqual(tilt.read(now, settings), { x: 0, y: 0 });
+  const saved = JSON.parse(JSON.stringify(tilt.neutral));
+  const restarted = new TiltInput();
+  assert(!restarted.restore(saved, restarted.stableNeutral(0), settings.dead));
+  let restartAt = feed(restarted, beta, -7, 0);
+  assert(!restarted.restore(saved, restarted.stableNeutral(restartAt), settings.dead));
+  restartAt = feed(restarted, beta, -4.12, restartAt + 30, 18);
+  for (const invalid of [null, { x: 0, y: 0, z: 0 }, { x: 0, y: "0", z: 1 }]) {
+    assert(!restarted.restore(invalid, restarted.stableNeutral(restartAt), settings.dead));
+  }
+  assert(restarted.restore(saved, restarted.stableNeutral(restartAt), settings.dead));
+  assert.deepEqual(restarted.read(restartAt, settings), { x: 0, y: 0 });
   now = feed(tilt, beta, 1, now + 30);
   const small = tilt.read(now, settings);
   assert(small.x > 0.03 && small.x < 0.22, JSON.stringify({ beta, small }));
