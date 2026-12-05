@@ -1,0 +1,324 @@
+import * as THREE from './vendor/three.module.min.js';
+import { readGLB } from './glb.js';
+
+const assets = new URL('./assets/', import.meta.url);
+const axisToScene = [0, 2, 1]; // X, Z, Y to Three's X, Y, Z
+const lighting = { warm: '#fff1d5', fill: '#fff4de', bounce: '#d7b38d' };
+const food = {
+  sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
+  juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
+};
+const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e' };
+
+async function glbMesh(file) {
+  const response = await fetch(new URL(file, assets));
+  if (!response.ok) throw new Error(`${file} (${response.status})`);
+  const { json, accessor } = readGLB(await response.arrayBuffer());
+  const group = new THREE.Group();
+  for (const node of json.nodes) {
+    if (node.mesh === undefined) continue;
+    for (const primitive of json.meshes[node.mesh].primitives) {
+      const geometry = new THREE.BufferGeometry();
+      for (const [key, field] of [['POSITION','position'], ['NORMAL','normal'], ['COLOR_0','color']]) {
+        const attribute = accessor(primitive.attributes[key]);
+        geometry.setAttribute(field, new THREE.BufferAttribute(attribute.data, attribute.size, attribute.normalized));
+      }
+      geometry.setIndex(new THREE.BufferAttribute(accessor(primitive.indices).data, 1));
+      const pbr = json.materials[primitive.material]?.pbrMetallicRoughness;
+      group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: pbr?.roughnessFactor ?? .64,
+      })));
+    }
+  }
+  return group;
+}
+
+function turnMatrix({ axes, minimum }) {
+  const matrix = new THREE.Matrix4();
+  const e = matrix.elements;
+  for (const destination of axisToScene) for (const source of axisToScene) e[source * 4 + destination] = 0;
+  for (const [axis, [source, sign]] of axes.entries()) {
+    e[axisToScene[source] * 4 + axisToScene[axis]] = sign;
+    e[12 + axisToScene[axis]] = -minimum[axis];
+  }
+  return matrix;
+}
+
+function ghostMaterial(kind) {
+  const bitmap = document.createElement('canvas');
+  bitmap.width = bitmap.height = 48;
+  const context = bitmap.getContext('2d');
+  const ink = ghostColors[kind];
+  context.fillStyle = { fit: '#d1e8b6', blocked: '#f3b2a5', rule: '#f8dea2' }[kind];
+  context.fillRect(0, 0, 48, 48);
+  context.fillStyle = context.strokeStyle = ink;
+  context.lineWidth = 2;
+  context.strokeRect(1, 1, 46, 46);
+  if (kind === 'fit') {
+    for (const a of [10, 24, 38]) for (const b of [10, 24, 38]) {
+      context.beginPath();
+      context.arc(a, b, 2.7, 0, Math.PI * 2);
+      context.fill();
+    }
+  } else if (kind === 'blocked') {
+    context.save();
+    context.beginPath();
+    context.rect(2, 2, 44, 44);
+    context.clip();
+    for (let n = -48; n <= 48; n += 8) {
+      context.beginPath();
+      context.moveTo(n, 48);
+      context.lineTo(n + 48, 0);
+      context.stroke();
+    }
+    context.restore();
+  } else {
+    for (const a of [6, 19, 32]) for (const b of [12, 24, 36]) context.fillRect(a, b, 8, 2);
+  }
+  const map = new THREE.CanvasTexture(bitmap);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: .93,
+    side: THREE.DoubleSide, depthWrite: false, polygonOffset: true,
+    polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+export class PackingView {
+  constructor(canvas, manifest) {
+    this.canvas = canvas;
+    this.manifest = manifest;
+    this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    this.webgl.outputColorSpace = THREE.SRGBColorSpace;
+    this.webgl.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#f4dfc4');
+    this.camera = new THREE.OrthographicCamera(-4,4,4,-4,.1,90);
+    this.scene.add(new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.05));
+    const sun = new THREE.DirectionalLight(lighting.warm, 2.1);
+    sun.position.set(-4, 9, -2);
+    this.scene.add(sun);
+    this.surface = new THREE.Group();
+    this.placed = new THREE.Group();
+    this.ghost = new THREE.Group();
+    this.scene.add(this.surface, this.placed, this.ghost);
+    this.raycaster = new THREE.Raycaster();
+    this.floor = new THREE.Plane(new THREE.Vector3(0,1,0));
+    this.point = new THREE.Vector3();
+    this.pointer = new THREE.Vector2();
+    this.assetCache = new Map();
+    this.thumbnailCache = new Map();
+    this.turn = 0;
+    this.ghostMaterials = Object.fromEntries(Object.keys(ghostColors).map((kind) => [kind, ghostMaterial(kind)]));
+    this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
+    this.ghostPlane.rotateX(-Math.PI/2);
+    this.cube = new THREE.BoxGeometry(1,1,1);
+    this.paint = new Map();
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(canvas);
+  }
+
+  material(color) {
+    if (!this.paint.has(color)) this.paint.set(color, new THREE.MeshStandardMaterial({ color, roughness: .72 }));
+    return this.paint.get(color);
+  }
+
+  box(group, at, size, color) {
+    const mesh = new THREE.Mesh(this.cube, this.material(color));
+    mesh.position.set(...at);
+    mesh.scale.set(...size);
+    group.add(mesh);
+    return mesh;
+  }
+
+  getAsset(file) {
+    if (!file) return Promise.resolve(null);
+    if (!this.assetCache.has(file)) this.assetCache.set(file, glbMesh(file).catch(() => null));
+    return this.assetCache.get(file);
+  }
+
+  thumbnail(prop) {
+    if (!this.thumbnailCache.has(prop)) {
+      const file = this.manifest.models?.[prop]?.file;
+      const thumbnail = this.getAsset(file).then((asset) => {
+        if (!asset) return null;
+        if (!this.thumbnailRenderer) {
+          this.thumbnailRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          this.thumbnailRenderer.setSize(104, 72);
+          this.thumbnailRenderer.setClearColor(0, 0);
+        }
+        const renderer = this.thumbnailRenderer;
+        const scene = new THREE.Scene();
+        const object = asset.clone();
+        scene.add(object, new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.15));
+        const lamp = new THREE.DirectionalLight(lighting.warm, 2.1);
+        lamp.position.set(-4, 8, -2);
+        scene.add(lamp);
+        const bounds = new THREE.Box3().setFromObject(object);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const size = bounds.getSize(new THREE.Vector3());
+        const half = Math.max(.94, Math.max(size.x,size.y,size.z)*.53);
+        const camera = new THREE.OrthographicCamera(-half*104/72,half*104/72,half,-half,.1,40);
+        camera.position.copy(center).add(new THREE.Vector3(4,6,6));
+        camera.lookAt(center);
+        renderer.render(scene,camera);
+        return renderer.domElement.toDataURL();
+      }).catch(() => null);
+      this.thumbnailCache.set(prop, thumbnail);
+    }
+    return this.thumbnailCache.get(prop);
+  }
+
+  setLevel(state) {
+    this.state = state;
+    this.turn = 0;
+    this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
+    this.placed.clear();
+    this.ghost.clear();
+    this.surface.clear();
+    const [w,d] = state.size;
+    const scenery = new THREE.Group();
+    this.surface.add(scenery);
+    this.box(scenery,[w/2,-.23,d/2],[w+14,.32,d+14],'#e2bf8f');
+    this.getAsset(this.manifest.sets?.bakery_table).then((asset) => {
+      if (!asset || this.state !== state) return;
+      const room = asset.clone();
+      room.position.set(w/2-4,0,d/2-4);
+      // Keep the fallback worktop beyond the edge of the authored room.
+      scenery.add(room);
+      this.draw();
+    });
+    const kit = this.manifest.containers?.bento?.parts ?? {};
+    const specs = [];
+    for (let x=0; x<w; x++) for (let z=0; z<d; z++) {
+      const fallback = this.box(this.surface,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
+      specs.push({ file: kit.floor, at: [x,0,z], angle: 0, scaleY: 1, fallback });
+    }
+    const edge = (at, angle, size, center) => {
+      const fallback = this.box(this.surface, center, size, '#ef927e');
+      specs.push({ file: kit.wall, at, angle, scaleY: .49, fallback });
+    };
+    for (let x=0; x<w; x++) {
+      edge([x,0,0],0,[1,.49,.08],[x+.5,.245,-.04]);
+      edge([x+1,0,d],Math.PI,[1,.49,.08],[x+.5,.245,d+.04]);
+    }
+    for (let z=0; z<d; z++) {
+      edge([0,0,z+1],Math.PI/2,[.08,.49,1],[-.04,.245,z+.5]);
+      edge([w,0,z],-Math.PI/2,[.08,.49,1],[w+.04,.245,z+.5]);
+    }
+    for (const [x,y,z,angle] of [[0,0,0,0],[0,0,d,Math.PI/2],
+      [w,0,d,Math.PI],[w,0,0,-Math.PI/2]]) {
+      specs.push({ file: kit.corner, at:[x,y,z], angle, scaleY:.49 });
+    }
+    for (const {file, at, angle, scaleY, fallback} of specs) {
+      this.getAsset(file).then((asset) => {
+        if (!asset || this.state !== state) return;
+        fallback?.removeFromParent();
+        const object = asset.clone();
+        object.position.set(...at);
+        object.rotation.y = angle;
+        object.scale.y = scaleY;
+        this.surface.add(object);
+        this.draw();
+      });
+    }
+    for (const [x,z,y] of state.blocked) {
+      this.box(this.surface,[x+.5,y+.5,z+.5],[.92,.92,.92],'#986b54');
+    }
+    this.resize();
+  }
+
+  swivel(direction) {
+    this.turn = (this.turn + direction + 4) % 4;
+    this.canvas.setAttribute('aria-label', `Packing board, view ${this.turn + 1} of 4`);
+    this.resize();
+  }
+
+  resize() {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (!this.state || !width || !height) return;
+    const [w,d,h] = this.state.size;
+    const aspect = width / height;
+    const half = Math.max((w+d)*.37/aspect, (w+d)*.34 + .36*h);
+    const target = new THREE.Vector3(w/2, (h-1)*.20+.16, d/2);
+    const offset = new THREE.Vector3(5.4,11.2,5.9)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.turn * Math.PI/2);
+    this.camera.position.copy(target).add(offset);
+    this.camera.lookAt(target);
+    this.camera.left = -half*aspect;
+    this.camera.right = half*aspect;
+    this.camera.top = half;
+    this.camera.bottom = -half;
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.webgl.setSize(width,height,false);
+    this.draw();
+  }
+
+  sync(state) {
+    this.placed.clear();
+    for (const [id, placement] of state.placements) {
+      const { prop } = state.items[id];
+      const instance = new THREE.Group();
+      instance.userData.id = id;
+      instance.position.set(placement.x, placement.y, placement.z);
+      this.placed.add(instance);
+      for (const [x,z,y] of placement.pose.cells) {
+        this.box(instance,[x+.5,y+.5,z+.5],[.88,.88,.88], food[prop] ?? '#e7b786');
+      }
+      const file = this.manifest.models?.[prop]?.file;
+      this.getAsset(file).then((asset) => {
+        if (!asset || instance.parent !== this.placed) return;
+        instance.clear();
+        const object = asset.clone();
+        object.applyMatrix4(turnMatrix(placement.pose));
+        instance.add(object);
+        this.draw();
+      });
+    }
+    this.draw();
+  }
+
+  showGhost(proposal) {
+    this.ghost.clear();
+    if (proposal) {
+      const exposed = new Map();
+      for (const cell of proposal.cells) {
+        const [x,z,y] = cell;
+        const column = `${x},${z}`;
+        if (!exposed.has(column) || exposed.get(column)[2] > y) exposed.set(column, cell);
+      }
+      for (const [x,z,y] of exposed.values()) {
+        const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
+        g.position.set(x+.5, y+.035, z+.5);
+        this.ghost.add(g);
+      }
+    }
+    this.draw();
+  }
+
+  cast(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return false;
+    this.pointer.set((clientX-rect.left)/rect.width*2-1, 1-(clientY-rect.top)/rect.height*2);
+    this.raycaster.setFromCamera(this.pointer,this.camera);
+    return true;
+  }
+
+  cellAt(x,y) {
+    if (!this.cast(x,y) || !this.raycaster.ray.intersectPlane(this.floor, this.point)) return null;
+    return [Math.floor(this.point.x), Math.floor(this.point.z)];
+  }
+
+  itemAt(x,y) {
+    if (!this.cast(x,y)) return null;
+    let mesh = this.raycaster.intersectObjects(this.placed.children,true)[0]?.object;
+    while (mesh && mesh.parent !== this.placed) mesh = mesh.parent;
+    return mesh?.userData.id ?? null;
+  }
+
+  draw() {
+    if (!this.pending) this.pending = requestAnimationFrame(() => {
+      this.pending = 0;
+      this.webgl.render(this.scene,this.camera);
+    });
+  }
+}
