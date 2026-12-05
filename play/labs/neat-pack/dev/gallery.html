@@ -24,6 +24,8 @@
     .meta { margin: 0 0 14px; }
     .sound-row { margin: 20px 0; }
     .sound-row audio { margin: 4px 8px 4px 0; max-width: 100%; }
+    .theme-tokens { display: flex; gap: 8px; margin: 9px 0; }
+    .theme-tokens span { padding: 5px 12px; border: 1px solid; border-radius: 8px; }
   </style>
   <script type="module" src="./gallery.mjs"></script>
 </head>
@@ -31,11 +33,13 @@
   <header>
     <h1>Neat Pack</h1>
     <nav aria-label="Gallery sections">
-      <a href="?world=1">Morning Bento</a><a href="?world=2">Fridge and Pantry</a><a href="?world=3">Depot Dispatch</a>
+      <a href="?world=1">Morning Bento</a><a href="?world=2">Fridge and Pantry</a><a href="?world=3">Depot Dispatch</a><a href="?world=4">Cozy Shelf and themes</a>
       <a href="#props" data-section="props">Props</a><a href="#containers" data-section="containers">Bento kits</a>
       <a href="#bakery" data-section="bakery">Bakery table</a><a href="#figures" data-section="figures">Figurines and Mabel</a>
       <a href="#audio" data-section="audio">Listen</a><a href="#kits" data-section="kits">Container kits</a>
       <a href="#rooms" data-section="rooms">Room sets</a><a href="#hosts" data-section="hosts">Hosts</a>
+      <a href="#cozy-shelf" data-section="cozy-shelf">Shelf</a><a href="#secrets" data-section="secrets">Secret Box</a>
+      <a href="#themes" data-section="themes">Themes</a><a href="#music" data-section="music">Music and stings</a>
     </nav>
     <p id="error" role="alert"></p>
   </header>
@@ -48,6 +52,10 @@
     <section id="kits"><h2>World 2 and 3 container kits</h2></section>
     <section id="rooms"><h2>Farmhouse and loading bay</h2></section>
     <section id="hosts"><h2>Farmer Dot and Captain Comb</h2></section>
+    <section id="cozy-shelf"><h2>My Cozy Shelf</h2></section>
+    <section id="secrets"><h2>Secret Box keepsakes</h2></section>
+    <section id="themes"><h2>Earned themes</h2></section>
+    <section id="music"><h2>M4 music and stings</h2></section>
     <section id="design"></section>
   </main>
 </body>

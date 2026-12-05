@@ -887,7 +887,8 @@
   "sets": {
     "bakery_table": "glb/set_bakery_table.glb",
     "farmhouse_kitchen": "glb/set_farmhouse_kitchen.glb",
-    "depot": "glb/set_depot.glb"
+    "depot": "glb/set_depot.glb",
+    "shelf": "glb/set_shelf.glb"
   },
   "audio": {
     "soft_pickup": [
@@ -964,7 +965,16 @@
     ],
     "box_full": "ogg/box_full.ogg",
     "lid_close": "ogg/lid_close.ogg",
-    "music_world1_sketch": "ogg/music_world1_sketch.ogg"
+    "music_world1_sketch": "ogg/music_world1_sketch.ogg",
+    "music_world1": "ogg/music_world1.ogg",
+    "music_world2": "ogg/music_world2.ogg",
+    "music_world3": "ogg/music_world3.ogg",
+    "music_menu": "ogg/music_menu.ogg",
+    "star_1": "ogg/star_1.ogg",
+    "star_2": "ogg/star_2.ogg",
+    "star_3": "ogg/star_3.ogg",
+    "secret_found": "ogg/secret_found.ogg",
+    "unlock": "ogg/unlock.ogg"
   },
   "ui": {
     "back": "webp/ui/back.webp",
@@ -1048,5 +1058,191 @@
   "art": {
     "title_logo": "webp/art/title_logo.webp",
     "menu_bg": "webp/art/menu_bg.webp"
+  },
+  "shelf": {
+    "trophies": {
+      "trophy_01": {
+        "file": "glb/trophy_01.glb",
+        "name": "Miniature Bento"
+      },
+      "trophy_02": {
+        "file": "glb/trophy_02.glb",
+        "name": "Berry Jam"
+      },
+      "trophy_03": {
+        "file": "glb/trophy_03.glb",
+        "name": "Ribbon Parcel"
+      },
+      "trophy_04": {
+        "file": "glb/trophy_04.glb",
+        "name": "Onigiri Bento"
+      },
+      "trophy_05": {
+        "file": "glb/trophy_05.glb",
+        "name": "Milk Bottle"
+      },
+      "trophy_06": {
+        "file": "glb/trophy_06.glb",
+        "name": "Cupcake Case"
+      },
+      "trophy_07": {
+        "file": "glb/trophy_07.glb",
+        "name": "Honey Pot"
+      },
+      "trophy_08": {
+        "file": "glb/trophy_08.glb",
+        "name": "Bread Crate"
+      },
+      "trophy_09": {
+        "file": "glb/trophy_09.glb",
+        "name": "Picnic Tin"
+      },
+      "trophy_10": {
+        "file": "glb/trophy_10.glb",
+        "name": "Orchard Basket"
+      },
+      "trophy_11": {
+        "file": "glb/trophy_11.glb",
+        "name": "Tea Caddy"
+      },
+      "trophy_12": {
+        "file": "glb/trophy_12.glb",
+        "name": "Grand Bento"
+      }
+    },
+    "slots": {
+      "trophies": [
+        [
+          -4.55,
+          2.77,
+          0.59
+        ],
+        [
+          -1.52,
+          2.77,
+          0.59
+        ],
+        [
+          1.52,
+          2.77,
+          0.59
+        ],
+        [
+          4.55,
+          2.77,
+          0.59
+        ],
+        [
+          -4.55,
+          4.4,
+          0.59
+        ],
+        [
+          -1.52,
+          4.4,
+          0.59
+        ],
+        [
+          1.52,
+          4.4,
+          0.59
+        ],
+        [
+          4.55,
+          4.4,
+          0.59
+        ],
+        [
+          -4.55,
+          6.03,
+          0.59
+        ],
+        [
+          -1.52,
+          6.03,
+          0.59
+        ],
+        [
+          1.52,
+          6.03,
+          0.59
+        ],
+        [
+          4.55,
+          6.03,
+          0.59
+        ]
+      ],
+      "figurines": [
+        [
+          -4.55,
+          0.35,
+          0.59
+        ],
+        [
+          -1.52,
+          0.35,
+          0.59
+        ],
+        [
+          1.52,
+          0.35,
+          0.59
+        ],
+        [
+          4.55,
+          0.35,
+          0.59
+        ]
+      ]
+    }
+  },
+  "secrets": {
+    "items": {
+      "secret_pick": {
+        "file": "glb/secret_pick.glb",
+        "name": "Pork-ulele\u2019s pick",
+        "world": 1,
+        "cells": [
+          1,
+          1,
+          1
+        ]
+      },
+      "secret_feather": {
+        "file": "glb/secret_feather.glb",
+        "name": "Professor Hooten\u2019s feather",
+        "world": 2,
+        "cells": [
+          1,
+          1,
+          1
+        ]
+      },
+      "secret_button": {
+        "file": "glb/secret_button.glb",
+        "name": "Ted-E-Bear\u2019s lucky button",
+        "world": 3,
+        "cells": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "box": {
+      "file": "glb/secret_box.glb",
+      "cells": [
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "themes": {
+    "matcha_cafe": "themes/matcha_cafe.json",
+    "retro_diner": "themes/retro_diner.json",
+    "sakura_picnic": "themes/sakura_picnic.json",
+    "midnight_neon": "themes/midnight_neon.json"
   }
 }

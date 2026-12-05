@@ -15,3 +15,8 @@
 - The Dairy Dunes food, warehouse cargo additions, modular shelves and crates, and room sets were made for Neat Pack. The locked item table is `catalogue.json`.
 - Depot bread, eggs, ice cream, bottled milk, melon, and popcorn build from the original Snack Haul cargo scripts. The chilli sack uses the Snack Haul GLB geometry. The dock pickup adapts the Snack Haul pickup’s model and builder for a parked, opaque open-bed truck. The shared originals are unchanged.
 - Farmer Dot and Captain Comb use the existing Snack Haul portrait masters. The Neat Pack versions are resized transparent WebP derivatives. There are no new character designs in M3.
+
+## M4
+
+- The My Cozy Shelf diorama, 12 trophies, four bakery recolours, and the Secret Box models are original SnackPack Universe artwork. The three keepsakes use the shared canon references for Pork-ulele, Professor Hooten, and Ted-E-Bear.
+- `music_world1`, `music_world2`, `music_world3`, and `music_menu` are original synthesized music. `star_1`, `star_2`, `star_3`, `secret_found`, and `unlock` were also synthesized for Neat Pack. All nine are dedicated to [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the WAV masters and original composition and synthesis source under `shared-assets/art-source/neat-pack/audio/m4/` in the monorepo.

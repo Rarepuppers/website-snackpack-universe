@@ -85,7 +85,7 @@ async function gallery() {
     crate_fresh: manifest.containers.crate?.colourways?.fresh };
   const params = new URLSearchParams(location.search);
   const requestedWorld = Number(params.get('world') || 1);
-  const world = [1,2,3].includes(requestedWorld) ? requestedWorld : 1;
+  const world = [1,2,3,4].includes(requestedWorld) ? requestedWorld : 1;
   const cache = new Map();
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -585,17 +585,158 @@ async function gallery() {
     output('home-shelf', shelf, 870, 640, 93, V(0,2.32,0), true, [2.8,4.3,12]);
   }
 
-  function showAudio() {
-    const section = document.querySelector('#audio');
+  async function showShelf() {
+    const section = document.querySelector('#cozy-shelf');
+    const shelfData = manifest.shelf;
+    if (!shelfData) return;
+    const preview = label('article','');
+    preview.className = 'views';
+    const empty = await load(manifest.sets.shelf);
+    const filled = empty.clone();
+    const add = async (file,location,turn) => {
+      const model = await load(file);
+      model.position.set(...location);
+      model.rotation.y = turn;
+      filled.add(model);
+    };
+    const trophies = Object.values(shelfData.trophies);
+    for (const [i, entry] of trophies.entries()) await add(entry.file,shelfData.slots.trophies[i],.10);
+    for (const [i, file] of Object.values(manifest.figurines).entries()) {
+      await add(file,shelfData.slots.figurines[i],.20);
+    }
+    for (const [model,name] of [[empty,'Empty shelf · 16 mounts'],[filled,'Filled shelf · 12 trophies and four drivers']]) {
+      const figure = label('figure','');
+      figure.append(label('figcaption',name),snapshot(model,965,777,63,
+        new THREE.Vector3(0,3.5,.05),false,[3.3,5.4,15]));
+      preview.append(figure);
+    }
+    section.append(preview);
+    const row = label('article','');
+    row.className = 'views';
+    for (const [index,entry] of trophies.entries()) {
+      const model = await load(entry.file);
+      const figure = label('figure','');
+      figure.append(label('figcaption',`${String(index+1).padStart(2,'0')} · ${entry.name}`),
+        snapshot(model,288,275,226,new THREE.Vector3(0,.38,0),false,[3.5,5,8]));
+      row.append(figure);
+    }
+    section.append(row);
+  }
+
+  async function showSecrets() {
+    const section = document.querySelector('#secrets');
+    if (!manifest.secrets) return;
+    const entries = [...Object.values(manifest.secrets.items),
+      { ...manifest.secrets.box,name:'The Secret Box' }];
+    for (const entry of entries) {
+      const row = label('article','');
+      row.append(label('h2',entry.name));
+      row.append(label('p',entry.world ? `World ${entry.world} · One-cell keepsake` : 'Two-cell gift box'));
+      const views = label('div','');
+      views.className = 'views';
+      const [w,d,h] = entry.cells;
+      for (const [i,name] of poses.entries()) {
+        const piece = await load(entry.file);
+        const group = new THREE.Group();
+        group.add(piece);
+        if (i===1) group.rotation.y=Math.PI/2;
+        if (i===2) {
+          piece.rotation.z=Math.PI/2;
+          piece.position.x=h;
+        }
+        group.add(cellOutline({ cells:i===2 ? [h,d,w] : entry.cells }));
+        const center = new THREE.Vector3(w/2,h/2,d/2).applyEuler(group.rotation);
+        const figure=label('figure','');
+        figure.append(label('figcaption',name),
+          snapshot(group,490,425,entry.world ? 200 : 115,center,false,[4,8,6]));
+        views.append(figure);
+      }
+      row.append(views);
+      section.append(row);
+    }
+  }
+
+  function recolourBento(model, palette) {
+    const remap = palette.vertexColors.remap;
+    const choices = palette.vertexColors.containerSwatches.bento.map((id) => {
+      const source = new THREE.Color(id);
+      return { source, target:new THREE.Color(remap[id]), norm:source.r**2+source.g**2+source.b**2 };
+    });
+    model.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.geometry = mesh.geometry.clone();
+      const colors = mesh.geometry.getAttribute('color');
+      const result = new Float32Array(colors.count*colors.itemSize);
+      for (let i=0; i<colors.count; i++) {
+        const rgb = [colors.getX(i),colors.getY(i),colors.getZ(i)];
+        let best, distance=Infinity, shade=1;
+        for (const {source,target,norm} of choices) {
+          const level = Math.max(.385,Math.min(1.006,(rgb[0]*source.r+rgb[1]*source.g+rgb[2]*source.b)/norm));
+          const error=(rgb[0]-source.r*level)**2+(rgb[1]-source.g*level)**2+(rgb[2]-source.b*level)**2;
+          if (error < distance) { best=target; distance=error; shade=level; }
+        }
+        const n=i*colors.itemSize;
+        result.set(distance < .012 ? [best.r*shade,best.g*shade,best.b*shade] : rgb,n);
+        if (colors.itemSize===4) result[n+3]=colors.getW(i);
+      }
+      mesh.geometry.setAttribute('color',new THREE.BufferAttribute(result,colors.itemSize));
+    });
+  }
+
+  async function showThemes() {
+    const section=document.querySelector('#themes');
+    for (const file of Object.values(manifest.themes ?? {})) {
+      const response=await fetch(new URL(file,assetRoot));
+      if (!response.ok) throw new Error(`Theme palette HTTP ${response.status}`);
+      const theme=await response.json();
+      const row=label('article','');
+      row.append(label('h2',theme.name),label('p',`Unlocks at ${theme.unlockStars} stars`));
+      const room=await load(theme.set);
+      const box=await bento(sizes[1]);
+      recolourBento(box,theme);
+      for (const [id,x,z] of placements[4]) {
+        const prop=await load(models[id].file);
+        prop.position.set(x,0,z);
+        box.add(prop);
+      }
+      box.position.set(2,0,2);
+      room.add(box);
+      row.append(snapshot(room,950,579,67,new THREE.Vector3(4,1,3.25),false,[4.7,10,6.15]));
+      const tokens=label('div','');
+      tokens.className='theme-tokens';
+      for (const [token,name] of [['--np-paper','Panel'],['--np-gold','Button'],['--np-cell','Tray cell']]) {
+        const swatch=label('span',name);
+        const isButton=token==='--np-gold';
+        swatch.style.backgroundColor=theme.ui[token];
+        swatch.style.color=theme.ui[isButton ? '--np-button-ink' : '--np-ink'];
+        swatch.style.borderColor=theme.ui['--np-line'];
+        tokens.append(swatch);
+      }
+      row.append(tokens);
+      section.append(row);
+    }
+  }
+
+  const fullLoops = ['music_world1','music_world2','music_world3','music_menu'];
+  const m4Cues = new Set([...fullLoops,'star_1','star_2','star_3','secret_found','unlock']);
+  const cueTitles = {
+    music_world1:'Morning on the Maple Counter', music_world2:'Dairy Dunes Window',
+    music_world3:'Last Crate at the Depot', music_menu:'My Cozy Shelf',
+    star_1:'One star', star_2:'Two stars', star_3:'Three stars', secret_found:'Secret found', unlock:'Unlock',
+  };
+  function showAudio(sectionId = 'audio') {
+    const section = document.querySelector(`#${sectionId}`);
     for (const [name, files] of Object.entries(manifest.audio)) {
+      if (m4Cues.has(name) !== (sectionId === 'music')) continue;
       const row = label('div', '');
       row.className = 'sound-row';
-      row.append(label('h2', name.replaceAll('_', ' ')));
+      row.append(label('h2', cueTitles[name] ?? name.replaceAll('_', ' ')));
       for (const file of [files].flat()) {
         const player = document.createElement('audio');
         player.src = new URL(file, assetRoot);
         player.controls = true;
         player.preload = 'none';
+        player.loop = fullLoops.includes(name);
         player.setAttribute('aria-label', file.split('/').at(-1));
         row.append(player);
       }
@@ -606,8 +747,10 @@ async function gallery() {
   const sheet = params.get('sheet');
   const sections = { props: showProps, containers: showBentos, bakery: showSet,
     figures: showFigures, audio: showAudio, design: showDesign,
-    kits: showM3Kits, rooms: showRooms, hosts: showHosts };
-  const worlds = world === 1 ? ['props','containers','bakery','figures','audio'] : ['props','kits','rooms','hosts'];
+    kits: showM3Kits, rooms: showRooms, hosts: showHosts, 'cozy-shelf':showShelf,
+    secrets:showSecrets, themes:showThemes, music:() => showAudio('music') };
+  const worlds = world === 4 ? ['cozy-shelf','secrets','themes','music'] :
+    world === 1 ? ['props','containers','bakery','figures','audio'] : ['props','kits','rooms','hosts'];
   for (const link of document.querySelectorAll('nav a[data-section]')) {
     link.hidden = !worlds.includes(link.dataset.section);
   }
@@ -641,7 +784,7 @@ async function writeSheets(destination, mode) {
   const require = createRequire(join(process.env.PLAYWRIGHT_HOME ?? website, 'package.json'));
   const { chromium } = require('playwright');
   const types = { html: 'text/html', mjs: 'text/javascript', js: 'text/javascript',
-    json: 'application/json', glb: 'model/gltf-binary', css: 'text/css', woff2: 'font/woff2' };
+    json: 'application/json', glb: 'model/gltf-binary', css: 'text/css', woff2: 'font/woff2', ogg: 'audio/ogg' };
   const server = createServer(async (request, response) => {
     const path = resolve(website, '.' + new URL(request.url, 'http://localhost').pathname);
     try {
@@ -659,7 +802,11 @@ async function writeSheets(destination, mode) {
   try {
     await mkdir(destination, { recursive: true });
     browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    const jobs = design ? [['design', null, 1024]] : mode === '--m3' ? [
+    const jobs = design ? [['design', null, 1024]] : mode === '--m4' ? [
+      ['cozy-shelf','sheet_cozy_shelf.png',2050,4],
+      ['secrets','sheet_secrets.png',1620,4],
+      ['themes','sheet_theme_palettes.png',1050,4],
+    ] : mode === '--m3' ? [
       ['props', 'sheet_world2_props.png', 2620, 2],
       ['props', 'sheet_world3_props.png', 2620, 3],
       ['kits', 'sheet_containers.png', 2350, 2],
@@ -719,8 +866,8 @@ async function writeSheets(destination, mode) {
 if (typeof process !== 'undefined' && process.argv[1] &&
     new URL(import.meta.url).pathname === process.argv[1]) {
   if (process.argv.length < 3 || process.argv.length > 4 ||
-      (process.argv[3] && !['--design','--m3'].includes(process.argv[3]))) {
-    throw new Error('Usage: node gallery.mjs OUTPUT_DIRECTORY [--design|--m3]');
+      (process.argv[3] && !['--design','--m3','--m4'].includes(process.argv[3]))) {
+    throw new Error('Usage: node gallery.mjs OUTPUT_DIRECTORY [--design|--m3|--m4]');
   }
   await writeSheets(process.argv[2], process.argv[3]);
 }
