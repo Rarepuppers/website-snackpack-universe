@@ -26,6 +26,25 @@
     .sound-row audio { margin: 4px 8px 4px 0; max-width: 100%; }
     .theme-tokens { display: flex; gap: 8px; margin: 9px 0; }
     .theme-tokens span { padding: 5px 12px; border: 1px solid; border-radius: 8px; }
+    .final-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 16px; max-width: 650px; }
+    .feature-graphics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(390px, 100%), 1fr)); gap: 20px; max-width: 1400px; }
+    .final-icons img, .feature-graphics img { display: block; width: 100%; height: auto; border-radius: 14px; }
+    .final-icons img.themed-icon { background: #383640; }
+    .final-icons figcaption, .feature-graphics figcaption { margin: 6px 0 14px; }
+    #launch-identity details { margin-top: 24px; }
+    #launch-identity summary { cursor: pointer; margin-bottom: 16px; font-weight: 700; }
+    .icon-concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(344px, 100%), 1fr)); gap: 24px; }
+    .icon-concepts article { margin: 0; }
+    .icon-concepts h3 { margin: 0 0 4px; }
+    .icon-concepts p { margin: 0 0 12px; }
+    .icon-concept-art { display: block; width: 100%; height: auto; border-radius: 12px; }
+    .icon-previews { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; }
+    .icon-previews p { flex-basis: 100%; margin: 0; font-weight: 700; }
+    .icon-previews figcaption { margin: 4px 0 0; font-size: .9rem; }
+    .icon-previews.ios { background: white; }
+    .icon-previews.ios img { border-radius: 22.5%; }
+    .icon-previews.android { background: #262324; color: #fff8ee; }
+    .icon-previews.android img { border-radius: 50%; }
   </style>
   <script type="module" src="./gallery.mjs"></script>
 </head>
@@ -33,7 +52,7 @@
   <header>
     <h1>Neat Pack</h1>
     <nav aria-label="Gallery sections">
-      <a href="?world=1">Morning Bento</a><a href="?world=2">Fridge and Pantry</a><a href="?world=3">Depot Dispatch</a><a href="?world=4">Cozy Shelf and themes</a>
+      <a href="?world=1">Morning Bento</a><a href="?world=2">Fridge and Pantry</a><a href="?world=3">Depot Dispatch</a><a href="?world=4">Cozy Shelf and themes</a><a href="?world=5">Launch art</a>
       <a href="#props" data-section="props">Props</a><a href="#containers" data-section="containers">Bento kits</a>
       <a href="#bakery" data-section="bakery">Bakery table</a><a href="#figures" data-section="figures">Figurines and Mabel</a>
       <a href="#audio" data-section="audio">Listen</a><a href="#kits" data-section="kits">Container kits</a>
@@ -56,6 +75,15 @@
     <section id="secrets"><h2>Secret Box keepsakes</h2></section>
     <section id="themes"><h2>Earned themes</h2></section>
     <section id="music"><h2>M4 music and stings</h2></section>
+    <section id="launch-identity" hidden>
+      <h2>Launch art</h2>
+      <div class="final-icons" hidden></div>
+      <div class="feature-graphics" hidden></div>
+      <details>
+        <summary>Compare the three icon concepts</summary>
+        <div class="icon-concepts"></div>
+      </details>
+    </section>
     <section id="design"></section>
   </main>
 </body>

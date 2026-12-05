@@ -69,11 +69,91 @@ const m3Fixtures = {
   },
 };
 
+function showLaunchIdentity({ approvedConcept, finals, iconConcepts }) {
+  const section = document.querySelector('#launch-identity');
+  for (const other of document.querySelectorAll('main > section')) other.hidden = other !== section;
+  for (const link of document.querySelectorAll('nav a[data-section]')) link.hidden = true;
+  document.querySelector('nav a[href="?world=5"]').setAttribute('aria-current', 'page');
+  const approved = iconConcepts.find(({ id }) => id === approvedConcept);
+  section.querySelector('h2').textContent = approved ? `${approved.title} · Launch art` : 'App icon concepts';
+  const artItems = [
+    ['launcher_icon', 'Google Play icon', 512, 512],
+    ['launcher_adaptive', 'Android adaptive icon', 432, 432],
+    ['launcher_monochrome', 'Android themed icon', 432, 432],
+    ['feature_graphic', 'Feature graphic with title', 1024, 500],
+    ['feature_graphic_notext', 'Feature graphic without text', 1024, 500],
+  ];
+  for (const [id, title, width, height] of artItems) {
+    if (!finals?.[id]) continue;
+    const target = section.querySelector(width === height ? '.final-icons' : '.feature-graphics');
+    target.hidden = false;
+    const figure = document.createElement('figure');
+    const caption = document.createElement('figcaption');
+    caption.textContent = title;
+    const link = document.createElement('a');
+    link.href = new URL(finals[id], assetRoot).href;
+    const image = document.createElement('img');
+    image.src = link.href;
+    image.alt = title;
+    image.width = width;
+    image.height = height;
+    if (id === 'launcher_monochrome') image.className = 'themed-icon';
+    link.append(image);
+    figure.append(link, caption);
+    target.append(figure);
+  }
+  const grid = section.querySelector('.icon-concepts');
+  for (const [index, { id, title, description, file }] of iconConcepts.entries()) {
+    const card = document.createElement('article');
+    const heading = document.createElement('h3');
+    heading.textContent = `${'ABC'[index]} · ${title}${id === approvedConcept ? ' (approved)' : ''}`;
+    const summary = document.createElement('p');
+    summary.textContent = description;
+    const url = new URL(file, assetRoot).href;
+    const fullSize = document.createElement('a');
+    fullSize.href = url;
+    const art = document.createElement('img');
+    art.className = 'icon-concept-art';
+    art.src = url;
+    art.alt = `Full-size ${title} launch icon concept`;
+    art.width = art.height = 1024;
+    fullSize.append(art);
+    card.append(heading, summary, fullSize);
+    for (const [device, style] of [['iOS', 'ios'], ['Android', 'android']]) {
+      const previews = document.createElement('div');
+      previews.className = `icon-previews ${style}`;
+      const label = document.createElement('p');
+      label.textContent = device;
+      previews.append(label);
+      for (const size of [180, 96, 48]) {
+        const figure = document.createElement('figure');
+        const thumbnail = document.createElement('img');
+        thumbnail.src = url;
+        thumbnail.alt = '';
+        thumbnail.width = thumbnail.height = size;
+        const caption = document.createElement('figcaption');
+        caption.textContent = `${size} px`;
+        figure.append(thumbnail, caption);
+        previews.append(figure);
+      }
+      card.append(previews);
+    }
+    grid.append(card);
+  }
+  document.documentElement.dataset.ready = 'true';
+}
+
 async function gallery() {
-  const THREE = await import('../vendor/three.module.min.js');
   const response = await fetch(new URL('manifest.json', assetRoot));
   if (!response.ok) throw new Error(`Manifest HTTP ${response.status}`);
   const manifest = await response.json();
+  const params = new URLSearchParams(location.search);
+  if (params.get('world') === '5') {
+    showLaunchIdentity(manifest.launchIdentity);
+    return;
+  }
+  document.querySelector('#launch-identity').hidden = true;
+  const THREE = await import('../vendor/three.module.min.js');
   const catalogue = await loadCatalogue();
   const models = Object.fromEntries(Object.entries(manifest.models).flatMap(([id, definition]) => {
     const entry = { ...definition, world: catalogue[id].world };
@@ -83,7 +163,6 @@ async function gallery() {
   const kits = { ...manifest.containers,
     crate_cold: manifest.containers.crate?.colourways?.cold,
     crate_fresh: manifest.containers.crate?.colourways?.fresh };
-  const params = new URLSearchParams(location.search);
   const requestedWorld = Number(params.get('world') || 1);
   const world = [1,2,3,4].includes(requestedWorld) ? requestedWorld : 1;
   const cache = new Map();
