@@ -1,12 +1,12 @@
-/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b] */
+/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b|c] */
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { Box3, Matrix4, Quaternion, Vector3 } from "../vendor/three.module.min.js";
 
 const args = process.argv.slice(2);
-const batch = args[1] ?? "b";
-if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b"].includes(batch))) {
-  console.error("Usage: node dev/check-assets.mjs [--batch a|b]");
+const batch = args[1] ?? "c";
+if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c"].includes(batch))) {
+  console.error("Usage: node dev/check-assets.mjs [--batch a|b|c]");
   process.exit(1);
 }
 
@@ -207,7 +207,7 @@ for (const id of Object.keys(batchA)) {
   if (manifest.models[id]?.file !== `assets/models/${id}.glb`) errors.push(`${id}: expected Batch A model in models.json`);
 }
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
-if (batch === "b") {
+if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
     const expected = id === "tuktuk" ? legacy.get(id) : `assets/models/${id}.glb`;
     if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
@@ -279,7 +279,7 @@ function webp(data, width, height, limit, transparent = false) {
   return `${width} × ${height} WebP${alpha ? " with alpha" : ""}`;
 }
 
-if (batch === "b") {
+if (batch !== "a") {
   for (const [id, budget, dimensions, tolerance] of [
     ["town_bakery_hills",8000,[26,38],.015], ["bakery_shop",6000,[8,12],.08],
     ...["corgi","barkbq","waffle","booklava"].map(name => [`figurine_${name}`,4500,[.72,.66],.02]),
@@ -299,6 +299,25 @@ if (batch === "b") {
   }
   await validated("host_mabel",manifest.world1?.host_mabel,data => webp(data,512,512,60000,true));
   await validated("crumb_cellar",manifest.world1?.crumb_cellar,data => webp(data,1024,768,150000));
+}
+
+if (batch === "c") {
+  const ui = manifest.interface;
+  const icons = ("star_on star_off pause play restart home settings sound_on sound_off vibe_on vibe_off " +
+    "graphics lock clock golden size frenzy soda target back next skins stickers daily blitz zen full_game " +
+    "world_bakery world_harbour world_chilli").split(" ");
+  let iconBytes = 0;
+  for (const id of icons) {
+    await validated(`ui/${id}`,ui?.icons && `${ui.icons}${id}.webp`,data => {
+      iconBytes += data.length;
+      return webp(data,128,128,16000,true);
+    });
+  }
+  if (iconBytes >= 1000000) errors.push(`Interface icons total ${iconBytes} bytes, limit 1 MB`);
+  console.log(`Interface icons: ${icons.length} / ${iconBytes} bytes`);
+  await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
+  await validated("menu_bg",ui?.menu_bg,data => webp(data,1080,1920,200000));
+  await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
