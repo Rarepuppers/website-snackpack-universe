@@ -3,7 +3,8 @@
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer } from "./render3d.js";
-import { assetURL, heroPortraits, tableArt } from "./assets.js";
+import { assetURL, heroPortraits, portraitFallback, homeArt, proArt, upgradeArt, tableArt } from "./assets.js";
+import { TiltInput, orientationGravity, tiltPresets, tiltSettings } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
 import { GOALS, PAINTS, MASTERY, SHOP, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey } from "./meta.js";
 
@@ -21,7 +22,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
-    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: 1, invert: false, calib: null, runs: 0,
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
     tod: "", bistroCard: false
@@ -34,6 +35,7 @@ const save = (() => {
       const s = Object.assign(blankSave(), d);
       s.totals = Object.assign(blankSave().totals, d.totals);
       s.shop = Object.assign(blankSave().shop, d.shop);
+      delete s.calib; // A neutral pose belongs to this session and mounting position.
       return s;
     }
   } catch (e) { /* fresh */ }
@@ -74,13 +76,12 @@ function track(event, data) {
 }
 // source says which button opened the offer: menu, locked_table,
 // locked_character, locked_difficulty, bistro_clear or table_of_day.
-function askFullGame(source) {
+function askFullGame(source, returnTo = rememberMenu()) {
   const native = window.TiltSurvivorsNative;
   if (native && native.sellsFullGame) {
     native.send("full-game", { source, tables: names(PAID.tables, TS.TABLES), heroes: names(PAID.heroes, TS.CHARACTERS) });
     return;
   }
-  const back = menuPage;
   show(`
     <p class="kicker">Full game</p>
     <h2 id="sheet-title">More tables and heroes</h2>
@@ -88,8 +89,8 @@ function askFullGame(source) {
     <p>The Tilt Survivors app adds ${esc(andList(names(PAID.tables, TS.TABLES)))}, ${esc(andList(names(PAID.heroes, TS.CHARACTERS)))}, and Pro difficulty.</p>
     <p class="note">${native ? "Coming in an update." : "The app is on its way to Google Play and the App Store. All of Classic, Survivors on Bistro Counter and a free table each day stay free here."}</p>
     ${native ? "" : `<a class="btn" href="/apps/tilt-survivors/">About the app</a>`}
-    <button type="button" class="btn primary" id="up-back">Back</button>`);
-  $("up-back").onclick = () => menu(back);
+    <button type="button" class="btn primary" id="up-back">Back</button>`, false, returnTo);
+  $("up-back").onclick = returnTo;
 }
 
 // Table of the day: one free Standard run a day on a paid table, alternating
@@ -107,45 +108,70 @@ function tableNews(id) {
   return { crumbs, bosses: [TS.BOSSES[T.mid].name, TS.BOSSES[T.final].name] };
 }
 const countWord = (n) => ["no", "one", "two", "three", "four", "five"][n] || String(n);
+function illustration(file, fallback, width, height, className) {
+  if (!file) return "";
+  const backup = fallback ? ` data-art-fallback="${esc(assetURL(fallback))}"` : "";
+  return `<img class="${className}" src="${esc(assetURL(file))}"${backup} width="${width}" height="${height}" alt="">`;
+}
+document.addEventListener("error", ({ target }) => {
+  if (target.tagName !== "IMG" || !target.closest("#sheet")) return;
+  if (target.dataset.artFallback && target.src !== target.dataset.artFallback) {
+    const fallback = target.dataset.artFallback;
+    delete target.dataset.artFallback;
+    target.src = fallback;
+  } else {
+    target.removeAttribute("src");
+    target.classList.add("art-unavailable");
+  }
+  if (save.tiltDiagnostics) console.debug("Tilt Survivors art unavailable", target.className);
+}, true);
+
 function heroChips(field, selected) {
   return TS.CHARACTER_IDS.map((id) => {
     const locked = !open("character", id);
     return `<button type="button" data-${field}="${id}" aria-pressed="${selected === id}"${locked ? ' class="locked"' : ""}>
-      <img class="hero-chip-art" src="${esc(assetURL(heroPortraits[id]))}" width="40" height="40" alt="">
+      ${illustration(heroPortraits[id], portraitFallback(id), 40, 40, "hero-chip-art")}
       <span>${esc(TS.CHARACTERS[id].name)}${locked ? " 🔒" : ""}</span>
     </button>`;
   }).join("");
 }
 // A locked table or hero: show it on the board first, then offer the unlock.
 function lockedPreview(kind, id) {
-  const back = menuPage;
-  let title, body;
+  const back = rememberMenu();
+  const daily = tableOfDay();
+  let title, description, art, fallback, free = false;
   if (kind === "table") {
-    const news = tableNews(id), T = TS.TABLES[id];
+    const info = tableNews(id), table = TS.TABLES[id];
     renderer.setTable(id);
-    title = T.name;
-    body = `New crumbs: ${andList(news.crumbs)}. Bosses: ${andList(news.bosses)}.${T.grip < 1 ? " The table is slippery." : ""}`;
-  } else {
-    const C = TS.CHARACTERS[id];
+    title = table.name;
+    description = `New crumbs: ${andList(info.crumbs)}. Bosses: ${andList(info.bosses)}.${table.grip < 1 ? " The table is slippery." : ""}`;
+    ({ card: art, board: fallback } = tableArt[id]);
+    free = !daily.played && daily.table === id;
+  } else if (kind === "character") {
+    const hero = TS.CHARACTERS[id];
     renderer.setHero(id, null);
-    title = C.name;
-    body = `${C.style}. ${C.special}`;
+    title = hero.name;
+    description = `${hero.style}. ${hero.special}`;
+    art = heroPortraits[id]; fallback = portraitFallback(id);
+    free = !daily.played && daily.character === id;
+  } else {
+    title = TS.DIFFICULTY.pro.name;
+    description = "One heart for the whole run. Dodge crumbs, build your cards and beat both bosses without taking a hit.";
+    art = proArt;
+    fallback = tableArt.bistro.board;
   }
-  const tod = tableOfDay();
-  const free = !tod.played && (kind === "table" ? tod.table === id : tod.character === id);
-  const isTable = kind === "table";
-  const art = isTable ? tableArt[id]?.card : heroPortraits[id];
+  const square = kind === "character";
   show(`
     <p class="kicker">Full game <span aria-label="locked">🔒</span></p>
-    ${art ? `<img class="preview-art ${isTable ? "preview-table" : "preview-hero"}"
-      src="${esc(assetURL(art))}" width="${isTable ? 1200 : 512}" height="${isTable ? 800 : 512}" alt="">` : ""}
+    ${illustration(art, fallback, square ? 512 : 1200, square ? 512 : 800, `preview-art ${square ? "preview-hero" : "preview-table"}`)}
     <h2 id="sheet-title">${esc(title)}</h2>
-    <p>${esc(body)}</p>
-    ${free ? `<p class="note">Free to try today as the table of the day.</p>` : ""}
+    <p>${esc(description)}</p>
+    ${free ? '<p class="note">Free to try today as the table of the day.</p>' : ""}
     <button type="button" class="btn primary" id="lp-full">See the full game</button>
-    <button type="button" class="btn" id="lp-back">Back</button>`);
-  $("lp-full").onclick = () => askFullGame(kind === "table" ? "locked_table" : "locked_character");
-  $("lp-back").onclick = () => menu(back);
+    <button type="button" class="btn" id="lp-back">Back</button>`, false, back);
+  const reopen = () => { back(); lockedPreview(kind, id); };
+  $("lp-full").onclick = () => askFullGame({ table: "locked_table", character: "locked_character", difficulty: "locked_difficulty" }[kind], reopen);
+  $("lp-back").onclick = back;
 }
 
 // ════ Sound ═══════════════════════════════════════════════════════
@@ -223,40 +249,43 @@ function buzz(ms) { if (navigator.vibrate && !BOT) { try { navigator.vibrate(ms)
 // ════ Tilt ════════════════════════════════════════════════════════
 // Device orientation gives the same angles on Android and iOS. Calibrate
 // stores how the player holds the phone, and tilt is measured from there.
+const tilt = new TiltInput();
+let motionSettings = tiltSettings(save);
+let motionActive = true;
 const Tilt = {
-  beta: null, gamma: null, listening: false, seen: false, keys: { x: 0, y: 0 },
-  start() {
-    if (this.listening) return;
-    this.listening = true;
-    window.addEventListener("deviceorientation", (e) => {
-      if (e.beta == null || e.gamma == null) return;
-      this.beta = e.beta; this.gamma = e.gamma; this.seen = true;
-    });
-  },
-  async permission() {
-    const D = window.DeviceOrientationEvent;
-    if (D && typeof D.requestPermission === "function") {
-      try { return (await D.requestPermission()) === "granted"; } catch (e) { return false; }
-    }
-    return true;
-  },
-  calibrate() {
-    if (!this.seen) return false;
-    save.calib = { beta: this.beta, gamma: this.gamma };
-    persist();
-    return true;
-  },
-  read() {
-    // Keyboard arrows stand in for tilt on a desktop.
-    if (this.keys.x || this.keys.y) return { x: this.keys.x, y: this.keys.y };
-    if (!this.seen || !save.calib) return { x: 0, y: 0 };
-    const max = 22 / save.sens, dead = 2;
-    const shape = (deg) => { const a = Math.abs(deg); return a < dead ? 0 : Math.sign(deg) * Math.min(1, (a - dead) / (max - dead)); };
-    let dg = this.gamma - save.calib.gamma, db = this.beta - save.calib.beta;
-    if (db > 180) db -= 360; if (db < -180) db += 360;
-    return { x: shape(dg), y: shape(-db) * (save.invert ? -1 : 1) };
-  }
+  keys: { x: 0, y: 0 },
+  read(now) { return this.keys.x || this.keys.y ? this.keys : tilt.read(now, motionSettings); }
 };
+function receiveTilt(x, y, z) {
+  if (motionActive && !document.hidden) tilt.sample(x, y, z, performance.now());
+}
+window.addEventListener("deviceorientation", (event) => {
+  if (window.TiltSurvivorsNative?.motionSource === "native") return;
+  if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+  const v = orientationGravity(event.beta, event.gamma);
+  receiveTilt(v.x, v.y, v.z);
+});
+function requestTilt() {
+  const native = window.TiltSurvivorsNative;
+  if (native?.motionSource === "native") {
+    native.send("motion", true);
+    return Promise.resolve(true);
+  }
+  const request = window.DeviceOrientationEvent?.requestPermission;
+  return typeof request === "function"
+    ? request.call(window.DeviceOrientationEvent).then((r) => r === "granted", () => false)
+    : Promise.resolve("DeviceOrientationEvent" in window);
+}
+function setMotionActive(active) {
+  if (motionActive === active) return;
+  motionActive = active;
+  tilt.resetSamples({ checkPose: true });
+  resetInputs();
+  if (!active) {
+    Sound.sync(null, false);
+    if (state === "play" && !BOT) pause();
+  }
+}
 const keyMap = { ArrowLeft: ["x", -1], ArrowRight: ["x", 1], ArrowUp: ["y", 1], ArrowDown: ["y", -1], a: ["x", -1], d: ["x", 1], w: ["y", 1], s: ["y", -1] };
 const held = new Set();
 function syncKeys() {
@@ -264,7 +293,7 @@ function syncKeys() {
   for (const k of held) { const m = keyMap[k]; if (m) Tilt.keys[m[0]] += m[1]; }
 }
 window.addEventListener("keydown", (e) => {
-  if (keyMap[e.key]) { held.add(e.key); syncKeys(); if (state === "play") e.preventDefault(); }
+  if (keyMap[e.key] && state === "play") { held.add(e.key); syncKeys(); e.preventDefault(); }
   if (e.key === " " && state === "play") { tapQueued = true; e.preventDefault(); }
   if ((e.key === "Escape" || e.key === "p") && state === "play") pause();
 });
@@ -282,20 +311,21 @@ canvas.addEventListener("pointerdown", (e) => {
   if (state !== "play") return;
   if (runControl === "tilt") { tapQueued = true; return; }
   if (Drag.id !== null) return;
-  Drag.id = e.pointerId; Drag.sx = e.clientX; Drag.sy = e.clientY;
+  const ground = renderer.groundAt(e.clientX, e.clientY);
+  Drag.id = e.pointerId; Drag.sx = ground.x; Drag.sy = ground.y;
   Drag.ax = game.player.x; Drag.ay = game.player.y;
   Drag.tx = Drag.ax; Drag.ty = Drag.ay;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 });
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerId !== Drag.id) return;
-  const ppu = renderer.pxPerUnit() / Drag.gain;
-  const rx = Drag.ax + (e.clientX - Drag.sx) / ppu, ry = Drag.ay - (e.clientY - Drag.sy) / ppu;
+  const ground = renderer.groundAt(e.clientX, e.clientY);
+  const rx = Drag.ax + (ground.x - Drag.sx) * Drag.gain, ry = Drag.ay + (ground.y - Drag.sy) * Drag.gain;
   const { w, h } = TS.ARENA, r = game.player.r;
   const cx = Math.min(w - r, Math.max(r, rx)), cy = Math.min(h - r, Math.max(r, ry));
   // Pushing past a wall moves the anchor, so turning back responds at once.
-  if (cx !== rx) Drag.sx += (rx - cx) * ppu;
-  if (cy !== ry) Drag.sy -= (ry - cy) * ppu;
+  if (cx !== rx) Drag.sx += (rx - cx) / Drag.gain;
+  if (cy !== ry) Drag.sy += (ry - cy) / Drag.gain;
   Drag.tx = cx; Drag.ty = cy;
 });
 const endDrag = (e) => { if (e.pointerId === Drag.id) Drag.id = null; };
@@ -305,17 +335,45 @@ $("act").addEventListener("pointerdown", (e) => { e.stopPropagation(); if (state
 
 // ════ Game loop ═══════════════════════════════════════════════════
 const renderer = new Renderer(canvas);
-window.addEventListener("resize", () => renderer.resize());
+window.addEventListener("resize", () => { resetInputs(); renderer.resize(); });
+window.addEventListener("tilt-safe-area", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
 let acc = 0, last = performance.now(), hitStop = 0, runDaily = null, runTod = false;
-let runControl = save.control;
+let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
+let diagnosticAt = 0, liveRunSince = last;
 
-function input() {
+function resetInputs() {
+  held.clear(); syncKeys();
+  const id = Drag.id;
+  Drag.id = Drag.tx = Drag.ty = null;
+  tapQueued = false;
+  if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+}
+window.addEventListener("blur", resetInputs);
+window.addEventListener("orientationchange", () => {
+  tilt.needsCalibration = true;
+  tilt.resetSamples();
+  resetInputs();
+});
+function resumeRun() {
+  resetInputs();
+  hide();
+  last = lastRender = liveRunSince = performance.now();
+  lastHudAt = -Infinity;
+  acc = 0;
+  state = "play";
+}
+function renewTiltIfNeeded() {
+  if (runControl !== "tilt") return false;
+  return tilt.needsCalibration || performance.now() - tilt.lastSample > 180;
+}
+
+function input(now) {
   const tap = tapQueued; tapQueued = false;
   if (BOT) return TS.botInput(game, 1);
-  if (runControl === "tilt") { const t = Tilt.read(); return { kind: "tilt", x: t.x, y: t.y, tap }; }
+  if (runControl === "tilt") { const t = Tilt.read(now); return { kind: "tilt", x: t.x, y: t.y, tap }; }
   if (Drag.tx == null) return tap ? { kind: "coast", tap } : null;
   return { kind: "steer", tx: Drag.tx, ty: Drag.ty, tap };
 }
@@ -323,6 +381,7 @@ function input() {
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (state === "play" && !BOT && runControl === "tilt" && tilt.needsCalibration) pause();
   if (state === "play") {
     if (hitStop > 0) hitStop -= dt;
     else {
@@ -330,28 +389,42 @@ function frame(now) {
       let steps = 0;
       const events = [];
       while (acc >= TS.DT && steps < 5) {
-        game.step(input());
+        game.step(input(now));
         for (const e of game.events) events.push(e);
         acc -= TS.DT; steps++;
         if (game.status !== "playing" && game.status !== "countdown") break;
       }
-      if (steps === 5) acc = 0;
+      if (steps === 5 && acc >= TS.DT) acc %= TS.DT;
       if (DEV) devLine();
       if (events.length) react(events);
       if (game.status === "cards" && state === "play") cardsScreen();
       else if (game.status === "cleared" && state === "play") clearedScreen();
     }
-    hud();
+    if (now - lastHudAt >= 31) { hud(); lastHudAt = now; }
   } else if (state === "calibrate") {
-    meter();
+    meter(now);
   }
-  renderer.render(game, dt, { reduceMotion: save.reduceMotion, alpha: state === "play" && hitStop <= 0 ? Math.min(1, acc / TS.DT) : 1 });
+  const live = state === "play";
+  if (motionActive && !document.hidden && (live || now - lastRender >= 1000 / 24)) {
+    renderer.render(game, Math.min(0.1, (now - lastRender) / 1000), {
+      reduceMotion: save.reduceMotion, trackQuality: live && now - liveRunSince > 1000,
+      alpha: live && hitStop <= 0 ? Math.min(1, acc / TS.DT) : 1
+    });
+    lastRender = now;
+  }
+  if (motionActive && save.tiltDiagnostics && now >= diagnosticAt) {
+    diagnosticAt = now + 200;
+    const raw = tilt.raw, movement = Tilt.read(now);
+    $("tilt-diagnostics").textContent = raw
+      ? `Tilt ${Math.round(now - tilt.lastSample)} ms · raw ${[raw.x, raw.y, raw.z].map(n => n.toFixed(2)).join(" ")} · input ${movement.x.toFixed(2)} ${movement.y.toFixed(2)} · speed ${Math.hypot(game.player.vx, game.player.vy).toFixed(2)}`
+      : "Waiting for tilt data";
+  }
   const running = state === "play";
   const audible = !document.hidden && window.TiltSurvivorsNative?.active !== false;
   Sound.sync(BOT || !audible ? null : running ? "play" : state === "menu" ? "menu" : null,
     audible && running && !!game.soda);
   if (DEV) devFps(dt);
-  tickPops(dt);
+  if (live || !document.hidden) tickPops(dt);
   requestAnimationFrame(frame);
 }
 
@@ -424,7 +497,7 @@ function react(events) {
 
 // ════ HUD, toasts and pops ════════════════════════════════════════
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-let lastHud = "";
+let lastHud = "", lastHearts = "", lastQueue = "";
 function hud() {
   const g = game;
   const boss = g.bosses && g.bosses[0];
@@ -436,13 +509,17 @@ function hud() {
   $("clock").textContent = surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
-  let h = "";
-  // More than five hearts (Picnic Heart cards) shows as a count, so the pause button keeps its place.
-  if (g.maxHearts > 5) h = `<span>♥</span><b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
-  else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
-  if (g.shield) h += `<span class="shield" title="Lucky shield">◆</span>`;
-  $("hearts").innerHTML = h;
-  $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
+  const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
+  if (hearts !== lastHearts) {
+    lastHearts = hearts;
+    let h = "";
+    // More than five hearts (Picnic Heart cards) shows as a count, so the pause button keeps its place.
+    if (g.maxHearts > 5) h = `<span>♥</span><b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
+    else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
+    if (g.shield) h += `<span class="shield" title="Lucky shield">◆</span>`;
+    $("hearts").innerHTML = h;
+    $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
+  }
   // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
   $("xp").hidden = !surv;
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
@@ -455,7 +532,11 @@ function hud() {
     $("act").disabled = !g.backpack && !g.special.ready;
   }
   $("next").hidden = !(surv && g.character === "fox");
-  if (surv && g.character === "fox") $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.TRAYS[k].name.split(" ").pop())}</span>`).join("");
+  const queue = g.trayQueue.join();
+  if (surv && g.character === "fox" && queue !== lastQueue) {
+    lastQueue = queue;
+    $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.TRAYS[k].name.split(" ").pop())}</span>`).join("");
+  }
   $("count").hidden = g.status !== "countdown";
 }
 
@@ -492,12 +573,51 @@ function tickPops(dt) {
 
 // ════ Screens ═════════════════════════════════════════════════════
 const veil = $("veil"), sheet = $("sheet");
-function show(html, home = false) {
+let screenBack = null, shopReturn = null;
+function rememberMenu() {
+  const page = menuPage, scroll = sheet.scrollTop;
+  const selected = sheet.contains(document.activeElement) ? document.activeElement : null;
+  const target = selected && (selected.id || Object.entries(selected.dataset)[0]);
+  return () => {
+    menu(page);
+    sheet.scrollTop = scroll;
+    const el = typeof target === "string" ? $(target) : target && Array.from(sheet.querySelectorAll("button")).find(button => button.dataset[target[0]] === target[1]);
+    el?.focus({ preventScroll: true });
+  };
+}
+function parentMenu() {
+  if (menuPage === "shop" && shopReturn) { shopReturn(); return; }
+  menu(menuPage === "goals" || menuPage === "look" ? "classic" : menuPage === "shop" ? "survivors" : "home");
+}
+function requestBack() {
+  if (!screenBack || veil.classList.contains("off")) return false;
+  screenBack();
+  return true;
+}
+let backTouch = null;
+veil.addEventListener("touchstart", (e) => {
+  const t = e.touches[0];
+  backTouch = screenBack && e.touches.length === 1 && t.clientX < 34 && !e.target.closest("input, select, button")
+    ? { x: t.clientX, y: t.clientY } : null;
+}, { passive: true });
+veil.addEventListener("touchend", (e) => {
+  const start = backTouch, t = e.changedTouches[0];
+  backTouch = null;
+  if (start && t.clientX - start.x > 60 && Math.abs(t.clientY - start.y) < (t.clientX - start.x) / 2) requestBack();
+}, { passive: true });
+veil.addEventListener("touchcancel", () => { backTouch = null; }, { passive: true });
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && requestBack()) e.preventDefault();
+});
+function show(html, home = false, back = !home && state === "menu" && menuPage !== "home" ? parentMenu : null) {
   const keepPosition = home && veil.classList.contains("home-menu") && !veil.classList.contains("off");
   const scroll = keepPosition ? sheet.scrollTop : 0;
   const active = keepPosition && sheet.contains(document.activeElement) ? document.activeElement : null;
   const control = active?.dataset.control;
-  sheet.innerHTML = html;
+  screenBack = back;
+  sheet.classList.toggle("shop-sheet", state === "menu" && menuPage === "shop");
+  sheet.innerHTML = (back ? '<div class="sheet-nav"><button class="sheet-back" type="button" aria-label="Back">‹ Back</button></div>' : "") + html;
+  if (back) sheet.querySelector(".sheet-back").onclick = requestBack;
   veil.classList.toggle("home-menu", home);
   veil.classList.remove("off");
   const next = control ? sheet.querySelector(`[data-control="${control}"]`)
@@ -505,7 +625,7 @@ function show(html, home = false) {
   next?.focus({ preventScroll: true });
   sheet.scrollTop = scroll;
 }
-function hide() { veil.classList.add("off"); }
+function hide() { screenBack = null; veil.classList.add("off"); }
 
 function bestFor(control) { return save.bests["classic:" + control] || null; }
 const recordKey = () => `${save.table}:${save.control}:${save.difficulty}`;
@@ -525,7 +645,7 @@ function menu(page) {
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   show(`
     <header class="home-hero">
-      <img src="${assetURL("art/bistro-menu.webp")}" alt="" width="1200" height="800">
+      ${illustration(homeArt.card, homeArt.board, 1200, 800, "home-art")}
       <h1 id="sheet-title"><span>Tilt</span><br>Survivors</h1>
     </header>
     <div class="home-panel">
@@ -541,7 +661,8 @@ function menu(page) {
       <div class="toggles">
         <button type="button" id="mute">${save.mute ? "Sound off" : "Sound on"}</button>
         <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
-        ${save.control === "tilt" ? `<button type="button" id="sens">Tilt sensitivity ${save.sens}×</button><button type="button" id="invert">${save.invert ? "Invert on" : "Invert off"}</button>` : ""}
+        ${save.control === "tilt" ? '<button type="button" id="tilt-setup">Tilt controls</button>' : ""}
+        <button type="button" id="upgrade-resume" aria-pressed="${save.instantUpgrade}">Instant resume after upgrades ${save.instantUpgrade ? "on" : "off"}</button>
       </div>
       <!-- Native menu actions -->
     </div>`, true);
@@ -550,14 +671,13 @@ function menu(page) {
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; persist(); menu(); };
-  if ($("sens")) $("sens").onclick = () => { const s = [0.75, 1, 1.25, 1.5]; save.sens = s[(s.indexOf(save.sens) + 1) % s.length]; persist(); menu(); };
-  if ($("invert")) $("invert").onclick = () => { save.invert = !save.invert; persist(); menu(); };
+  if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), true);
+  $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
+  $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
 }
 // Android Back on a menu page goes up a level; true when it did.
 function menuBack() {
-  if (state !== "menu" || menuPage === "home") return false;
-  menu(menuPage === "goals" || menuPage === "look" ? "classic" : menuPage === "shop" ? "survivors" : "home");
-  return true;
+  return requestBack();
 }
 function playButton(start) {
   Sound.init(); Sound.resume();
@@ -632,70 +752,150 @@ function survivorsPage() {
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return k === "difficulty" ? askFullGame("locked_difficulty") : lockedPreview(k, v); save[k] = v; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; persist(); menu(); });
   }
   $("play").onclick = () => playButton(() => startSurvivors(false));
   if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
-  $("shop").onclick = () => menu("shop");
+  $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
   $("back").onclick = () => menu("home");
 }
 
+const coinArt = (size) => illustration(upgradeArt.coin, null, size, size, "coin-art");
+const itemName = (item) => item.tray ? TS.TRAYS[item.tray].name : item.name;
+const itemArt = (item, size) => illustration(item.tray ? upgradeArt.trays[item.tray] : upgradeArt[item.id], null, size, size, "upgrade-art");
+function itemState(item) {
+  const level = shopLevel(save, item), cost = item.costs[level], canBuy = cost != null && save.coins >= cost;
+  const status = cost == null ? "Owned" : canBuy ? `${cost} coins` : `${cost} coins · need ${cost - save.coins} more`;
+  return { level, cost, canBuy, status };
+}
 function shopPage() {
-  const rows = SHOP.map((item, i) => {
-    const lv = shopLevel(save, item), cost = item.costs[lv];
-    const name = item.tray ? `Start with ${TS.CARDS[item.tray].name}` : item.name;
-    return `<div class="shop-row"><div><b>${esc(name)}</b><small>${esc(item.text)}${item.costs.length > 1 ? ` · level ${lv}/${item.costs.length}` : ""}</small></div>
-      <button type="button" data-buy="${i}" ${cost == null || save.coins < cost ? "disabled" : ""}>${cost == null ? "Owned" : cost + " coins"}</button></div>`;
+  const rows = (trays) => SHOP.filter(item => !!item.tray === trays).map(item => {
+    const { level, status } = itemState(item);
+    const detail = item.tray ? "Starting card · Rank 1" : item.id === "speed" ? `Run speed · Level ${level}/${item.costs.length}` : "One extra card reroll";
+    return `<button type="button" class="shop-item" data-shop-item="${esc(item.id)}">
+      ${itemArt(item, 58)}<span class="shop-item-text"><b>${esc(itemName(item))}</b><small>${detail}</small><small class="shop-price">${coinArt(18)} ${status}</small></span>
+    </button>`;
   }).join("");
   show(`
-    <p class="kicker">Survivors shop</p>
-    <h2 id="sheet-title">${save.coins.toLocaleString()} coins</h2>
-    <p class="note">Coins come from Survivors runs: crumbs, champions, bosses and clears. Small upgrades only: the cards you pick stay the main power.</p>
-    ${rows}
-    <button type="button" class="btn primary" id="back">Back</button>`);
-  sheet.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { if (buy(save, SHOP[Number(b.dataset.buy)])) { persist(); Sound.card(); } menu(); });
-  $("back").onclick = () => menu("survivors");
+    <h2 id="sheet-title">Bistro Upgrade Counter</h2>
+    <div class="shop-wallet">${coinArt(42)}<strong>${save.coins.toLocaleString()} coins</strong></div>
+    <p class="note">Earn coins by playing Survivors.</p>
+    <section class="shop-group" aria-labelledby="run-perks"><h3 id="run-perks">Run perks</h3><div class="shop-grid">${rows(false)}</div></section>
+    <section class="shop-group" aria-labelledby="start-trays"><h3 id="start-trays">Starting trays</h3><div class="shop-grid">${rows(true)}</div></section>
+  `);
+  for (const button of sheet.querySelectorAll("[data-shop-item]")) {
+    button.onclick = () => shopDetail(SHOP.find(item => item.id === button.dataset.shopItem), rememberMenu());
+  }
 }
-
-async function calibrateScreen(then) {
-  const prev = state;
-  state = "calibrate";
-  const ok = await Tilt.permission();
-  Tilt.start();
+function shopDetail(item, back, purchased = false) {
+  const { level, cost, canBuy, status } = itemState(item);
+  const details = item.id === "speed"
+    ? `Current speed bonus +${level * 3}%. ${cost == null ? "Fully upgraded." : `Next level +${(level + 1) * 3}%.`}`
+    : item.text;
   show(`
-    <h2 id="sheet-title">Calibrate tilt</h2>
-    <p>Hold your phone the way you want to play: upright, lying back or flat on a table. Then tap Calibrate.</p>
-    <div class="tilt-meter" aria-hidden="true"><i id="dot"></i></div>
-    <button type="button" class="btn primary" id="cal">Calibrate</button>
-    <p class="note" id="cal-note">${ok ? "" : "Motion access was not allowed. Use Drag, or allow motion in your browser settings."}</p>
-    <button type="button" class="btn" id="cal-back">${prev === "paused" ? "Back" : "Use Drag instead"}</button>`);
-  $("cal").onclick = () => {
-    if (Tilt.calibrate()) { hide(); then(); return; }
-    // No sensor (a desktop): arrow keys still work, so let the player go on.
-    if (!save.calib) save.calib = { beta: 0, gamma: 0 };
-    $("cal-note").textContent = "No tilt sensor found. Arrow keys work here. Tap again to play.";
-    $("cal").onclick = () => { hide(); then(); };
-  };
-  $("cal-back").onclick = () => {
-    if (prev === "paused") { state = "paused"; pause(); return; }
-    // Choosing Drag here is the player's pick, so it sticks across launches.
-    save.control = "drag"; save.controlChosen = true; persist(); hide(); then();
+    ${itemArt(item, 116)}
+    <h2 id="sheet-title">${esc(itemName(item))}</h2>
+    <p>${esc(details)}</p>
+    <div class="shop-wallet">${coinArt(34)}<strong>${save.coins.toLocaleString()} coins</strong></div>
+    ${purchased ? '<p role="status" class="shop-receipt">Upgrade added</p>' : ""}
+    <p>${status}</p>
+    ${canBuy ? `<button type="button" class="btn primary" id="shop-purchase">Spend ${cost} coins</button>` : ""}
+  `, false, back);
+  const button = $("shop-purchase");
+  if (button) button.onclick = () => {
+    if (!button.isConnected || shopLevel(save, item) !== level) return;
+    button.disabled = true;
+    if (buy(save, item)) { persist(); Sound.card(); shopDetail(item, back, true); }
   };
 }
 
-function meter() {
-  const dot = $("dot");
-  if (!dot) return;
-  const live = Tilt.seen ? { x: Math.max(-1, Math.min(1, Tilt.gamma / 30)), y: Math.max(-1, Math.min(1, (Tilt.beta - 45) / 45)) } : { x: 0, y: 0 };
-  dot.style.transform = `translate(${live.x * 46}px, ${live.y * 46}px)`;
+function calibrateScreen(then, practice = false) {
+  const prev = state, parent = menuPage;
+  const back = () => {
+    if (prev === "paused") pause();
+    else menu(parent);
+  };
+  tilt.resetSamples();
+  meterCheckAt = 0;
+  state = "calibrate";
+  const allowed = requestTilt();
+  show(`
+    <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
+    <p>Hold the phone in your playing position and keep it still for a moment.</p>
+    <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
+    <p class="note" id="cal-note" role="status">Waiting for a steady phone…</p>
+    <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
+    <button type="button" class="btn" id="cal-continue" hidden>${practice ? "Done" : "Play"}</button>
+    <button type="button" class="btn" id="cal-drag">Use Drag instead</button>
+    <details class="tilt-options" ${practice ? "open" : ""}>
+      <summary>Tilt settings</summary>
+      <label>Preset <select id="tilt-preset">${Object.keys(tiltPresets).map((id) =>
+        `<option value="${id}" ${save.tiltPreset === id ? "selected" : ""}>${id[0].toUpperCase() + id.slice(1)}</option>`).join("")}</select></label>
+      <label>Sensitivity <input id="tilt-sensitivity" type="range" min="0.6" max="1.6" step="0.05" value="${motionSettings.sensitivity}"><output id="tilt-sensitivity-value">${motionSettings.sensitivity}×</output></label>
+      <label>Dead zone <input id="tilt-dead" type="range" min="1.5" max="5" step="0.1" value="${motionSettings.dead}"><output id="tilt-dead-value">${motionSettings.dead}°</output></label>
+      <label><input id="tilt-invert" type="checkbox" ${save.invert ? "checked" : ""}> Invert vertical tilt</label>
+      <label><input id="tilt-show-diagnostics" type="checkbox" ${save.tiltDiagnostics ? "checked" : ""}> Show local tilt diagnostics</label>
+      <button type="button" class="btn" id="tilt-reset">Reset tilt settings</button>
+    </details>`, false, back);
+  const note = $("cal-note"), cal = $("cal");
+  allowed.then((ok) => { if (note.isConnected && !ok) note.textContent = "Tilt data is unavailable. Check motion permissions or use Drag."; });
+  cal.onclick = () => {
+    if (!tilt.calibrate(performance.now())) return;
+    note.textContent = "Calibrated. Nudge the dot toward either target, then tilt farther to see it move faster.";
+    $("cal-continue").hidden = false;
+    $("cal-continue").focus();
+  };
+  $("cal-continue").onclick = () => { if (!tilt.needsCalibration) { hide(); then(); } };
+  $("cal-drag").onclick = () => {
+    save.control = "drag"; save.controlChosen = true; persist();
+    if (prev === "paused") runControl = "drag";
+    hide(); then();
+  };
+  const update = () => {
+    motionSettings = tiltSettings(save);
+    $("tilt-sensitivity").value = motionSettings.sensitivity;
+    $("tilt-dead").value = motionSettings.dead;
+    $("tilt-sensitivity-value").value = `${motionSettings.sensitivity}×`;
+    $("tilt-dead-value").value = `${motionSettings.dead}°`;
+    $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
+    persist();
+  };
+  $("tilt-preset").onchange = (e) => { save.tiltPreset = e.target.value; save.sens = save.tiltDead = null; update(); };
+  $("tilt-sensitivity").oninput = (e) => { save.sens = Number(e.target.value); update(); };
+  $("tilt-dead").oninput = (e) => { save.tiltDead = Number(e.target.value); update(); };
+  $("tilt-invert").onchange = (e) => { save.invert = e.target.checked; update(); };
+  $("tilt-show-diagnostics").onchange = (e) => { save.tiltDiagnostics = e.target.checked; update(); };
+  $("tilt-reset").onclick = () => {
+    save.tiltPreset = "standard"; save.sens = save.tiltDead = null; save.invert = false;
+    $("tilt-preset").value = "standard"; $("tilt-invert").checked = false; update();
+  };
+}
+
+let meterCheckAt = 0;
+function meter(now) {
+  const el = $("dot");
+  if (!el) return;
+  if (now >= meterCheckAt) {
+    const sample = tilt.stableNeutral(now);
+    const ready = !!sample && Math.abs(sample.x) < 0.96;
+    $("cal").disabled = !ready;
+    if (ready && $("cal-note").textContent.startsWith("Waiting")) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
+    meterCheckAt = now + 80;
+  }
+  if (!$("cal-continue").hidden && tilt.needsCalibration) {
+    $("cal-continue").hidden = true;
+    $("cal-note").textContent = "Phone position changed. Calibrate again.";
+  }
+  const live = Tilt.read(now);
+  el.style.transform = `translate(${live.x * 49}px, ${-live.y * 49}px)`;
 }
 
 function begin(g) {
   hide();
   game = g;
   Drag.id = null; Drag.tx = null; Drag.ty = null; tapQueued = false;
-  acc = 0; hitStop = 0; lastHud = "";
-  state = "play";
+  acc = 0; hitStop = 0; lastHud = lastHearts = lastQueue = "";
+  resumeRun();
   $("hud").hidden = false;
   runControl = BOT ? "bot" : save.control;
   save.runs++; persist();
@@ -740,7 +940,7 @@ function startSurvivors(todRun) {
 // A full Sugar Cube bar pauses the run and offers three cards.
 function cardsScreen() {
   state = "cards";
-  Drag.id = null;
+  resetInputs();
   Sound.card();
   if (BOT) { setTimeout(() => { game.pick(TS.botPick(game)); state = "play"; last = performance.now(); }, 250); return; }
   const g = game;
@@ -755,8 +955,16 @@ function cardsScreen() {
     <div class="cards">${cards}</div>
     ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">Reroll (${g.rerolls} left)</button>` : ""}`);
   sheet.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => {
-    if (!game.pick(b.dataset.card)) return;
-    Sound.card(); hide(); last = performance.now(); state = "play";
+    if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
+    if (!game.pick(b.dataset.card, save.instantUpgrade)) return;
+    Sound.card();
+    if (save.instantUpgrade) toast("Upgrade ready");
+    if (renewTiltIfNeeded()) {
+      state = "paused";
+      calibrateScreen(resumeRun);
+    } else {
+      resumeRun();
+    }
   });
   if ($("reroll")) $("reroll").onclick = () => { if (game.reroll()) cardsScreen(); };
 }
@@ -784,7 +992,7 @@ function clearedScreen() {
 function pause() {
   if (state !== "play" && state !== "paused") return;
   state = "paused";
-  Drag.id = null;
+  resetInputs();
   const g = game, surv = g.mode === "survivors";
   const owned = surv ? Object.keys(g.cards).map((id) => `<span class="chip">${esc(TS.CARDS[id].name)} ${g.cards[id]}</span>`).join("") : "";
   show(`
@@ -794,16 +1002,12 @@ function pause() {
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
-  $("resume").onclick = () => { hide(); last = performance.now(); state = "play"; };
-  if ($("recal")) $("recal").onclick = () => calibrateScreen(() => { last = performance.now(); state = "play"; });
+  $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun) : resumeRun();
+  if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   $("quit").onclick = () => menu(g.mode === "survivors" ? "survivors" : "classic");
 }
 $("pause").onclick = pause;
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) return;
-  Sound.sync(null, false);
-  if (state === "play" && !BOT) pause();
-});
+document.addEventListener("visibilitychange", () => setMotionActive(!document.hidden && window.TiltSurvivorsNative?.active !== false));
 
 function gameOver() {
   if (state !== "play") return;
@@ -815,7 +1019,10 @@ function gameOver() {
   if (daily) {
     if (save.daily.date !== daily) save.daily = { date: daily, official: null, best: null };
     const first = save.daily.official == null;
-    if (first) save.daily.official = Math.floor(g.score);
+    if (first) {
+      save.daily.official = Math.floor(g.score);
+      save.daily.officialRuleset = runControl === "tilt" ? "tilt-v2" : "classic-v1";
+    }
     isBest = save.daily.best == null || g.score > save.daily.best;
     if (isBest) save.daily.best = Math.floor(g.score);
     if (!save.totals.dailyDays.includes(daily)) save.totals.dailyDays = save.totals.dailyDays.concat(daily).slice(-60);
@@ -850,9 +1057,12 @@ function gameOver() {
     </div>
     ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ ${esc(f.text)}</span>`).join("")}</div>` : ""}
     <p class="note">${esc(note)}</p>
-    <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Play again"}</button>
+    <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
-  $("again").onclick = () => playButton(() => startClassic(!!daily));
+  $("again").onclick = () => {
+    if (renewTiltIfNeeded()) playButton(() => startClassic(!!daily));
+    else startClassic(!!daily);
+  };
   $("tomenu").onclick = () => menu("classic");
 }
 
@@ -893,7 +1103,7 @@ function survivorsOver() {
       <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
       <div><b>${g.cardsTaken}</b><small>Cards picked</small></div>
       <div><b>${g.bossesBeaten}</b><small>Bosses beaten</small></div>
-      <div><b>+${coins}</b><small>Coins</small></div>
+      <div><b>+${coins}</b><small class="coins-earned">${coinArt(18)} Coins</small></div>
     </div>
     ${unlockedNow.length ? `<div class="won"><b>${esc(TS.CHARACTERS[g.character].name)} mastery</b>${unlockedNow.map((m) => `<span>✓ ${esc(m.name)}: ${esc(m.text)}</span>`).join("")}</div>` : ""}
     ${offer}

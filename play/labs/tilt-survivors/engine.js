@@ -685,12 +685,13 @@
       while (offer.length < 3) offer.push("treat");
       return offer;
     }
-    function pick(id) {
+    function pick(id, instant = false) {
       if (g.status !== "cards" || !g.offer || g.offer.indexOf(id) < 0) return false;
       applyCard(id);
       g.cardsTaken++;
       g.offer = null;
-      g.status = "countdown"; g.countdown = 1;
+      g.status = instant ? "playing" : "countdown";
+      g.countdown = instant ? 0 : 1;
       emit("card", { id, rank: rank(id) });
       return true;
     }
@@ -1011,7 +1012,8 @@
       if (input && input.kind === "tilt") {
         p.ax = clamp(input.x, -1, 1) * hero.accel; p.ay = clamp(input.y, -1, 1) * hero.accel;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
-        const k = Math.exp(-hero.grip * dt); p.vx *= k; p.vy *= k;
+        const grip = !survivors && !p.ax && !p.ay ? hero.grip * 5 : hero.grip;
+        const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
       } else if (input && input.kind === "steer") {
         let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
         const ws = hyp(wx, wy), cap = maxSp * 1.15;
