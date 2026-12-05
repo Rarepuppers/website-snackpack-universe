@@ -1,0 +1,18 @@
+export const FACES = {
+  googly: { name: "Googly Eyes" },
+  frames: { name: "Rounded Frames", hint: "Clear Bakery Order in Classic", earned: s => s.stars["bakery-order"] >= 1,
+    glasses: { shape: "round", frame: "#76402a", detail: "#e6b579" } },
+  big: { name: "Big Eyes", hint: "Complete any Bakery Zen clear",
+    earned: (s, bakery) => bakery.some(level => s.zen[level.id] === true), scale: 1.24 },
+  bobble: { name: "Bobble Eyes", hint: "Earn Bronze or better in Bakery Blitz",
+    earned: (s, _bakery, _harbour, bronze) => s.blitzBest >= bronze, bobble: true },
+  picnic: { name: "Picnic Shades", hint: "Clear Bakery Hills in Miniature in Classic",
+    earned: s => s.stars["town-3"] >= 1,
+    glasses: { shape: "round", wide: true, frame: "#bc6e32", lens: "#663525", detail: "#eaa95d" } },
+  goggles: { name: "Harbour Goggles", hint: "Complete three different Honey Harbour Zen clears", paid: true,
+    earned: (s, _bakery, harbour) => harbour.filter(level => s.zen[level.id] === true).length >= 3,
+    glasses: { shape: "round", thick: true, frame: "#28776b", detail: "#fde5b9" } },
+  stars: { name: "Chilli Star Shades", hint: "Clear The Ridge Monster Run in Classic", paid: true,
+    earned: s => s.stars["ridge-finale"] >= 1,
+    glasses: { shape: "star", frame: "#ad2e34", lens: "#442738", detail: "#f29763" } },
+};
