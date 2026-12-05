@@ -16,8 +16,9 @@
   --serif: "Fraunces", Georgia, serif;
   --sans: "DM Sans", system-ui, sans-serif;
 }
+:root[data-theme="cream"] { color-scheme: only light; }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="cream"]) {
     --bg: #29241e;
     --ink: #fff4e3;
     --soft: #dbc1a5;
@@ -147,7 +148,7 @@ h1, h2 { font-family: var(--serif); }
   background: linear-gradient(180deg,#422a1b40,#38241865), url("assets/art/menu_bg.webp") center 53% / cover;
 }
 @media (prefers-color-scheme: dark) {
-  .veil:has(.home-screen) {
+  :root:not([data-theme="cream"]) .veil:has(.home-screen) {
     background-image: linear-gradient(180deg,#2a1c13a6,#1f130fbd),url("assets/art/menu_bg.webp");
   }
 }
