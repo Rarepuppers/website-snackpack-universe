@@ -81,6 +81,23 @@ export class TiltInput {
     const n = this.stableNeutral(now);
     // A phone resting on its side has no useful horizontal tilt axis.
     if (!n || Math.abs(n.x) > 0.96) return false;
+    this.setNeutral(n);
+    return true;
+  }
+
+  restore(saved, stable, dead) {
+    if (!saved || !stable) return false;
+    const { x, y, z } = saved;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+    if (Math.abs(Math.hypot(x, y, z) - 1) > 0.01) return false;
+    const neutral = normalise(x, y, z);
+    // A reused pose must start inside the dead zone even after a small wobble.
+    if (Math.abs(neutral.x) > 0.96 || dot(neutral, stable) < Math.cos((dead - 0.35) * RAD)) return false;
+    this.setNeutral(neutral);
+    return true;
+  }
+
+  setNeutral(n) {
     this.neutral = n;
     this.east = normalise(1 - n.x * n.x, -n.x * n.y, -n.x * n.z);
     const e = this.east;
@@ -88,7 +105,6 @@ export class TiltInput {
     this.filtered = n;
     this.engaged = false;
     this.needsCalibration = this.checkPose = false;
-    return true;
   }
 
   read(now, { sensitivity, dead, invert }) {
