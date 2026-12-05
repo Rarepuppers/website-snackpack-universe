@@ -2,9 +2,10 @@
  * The Phase 0 catalogue is also the art checker’s source. Coordinates and
  * extents share the same order: [width/X, depth/Z, height/Y].
  */
-export const catalogueURL = new URL('./dev/catalogue-draft.json', import.meta.url);
+export const catalogueURL = new URL('./catalogue.json', import.meta.url);
 const materials = new Set(['soft', 'paper', 'wood', 'glass']);
-const tags = new Set(['fragile', 'heavy', 'upright', 'cold', 'dry', 'fresh']);
+const categories = new Set(['cold', 'dry', 'fresh']);
+const tags = new Set(['fragile', 'heavy', 'upright', ...categories]);
 const names = {
   onigiri: 'Onigiri', cheese: 'Cheese', muffin: 'Muffin', yoghurt: 'Yoghurt',
   apple: 'Apple', sandwich: 'Sandwich', carrots: 'Carrot sticks', granola: 'Granola',
@@ -61,7 +62,7 @@ export function validateCatalogue(entries) {
     }
     if (!materials.has(entry.material) || !Array.isArray(entry.tags) ||
         entry.tags.some((tag) => !tags.has(tag)) || new Set(entry.tags).size !== entry.tags.length ||
-        entry.tags.filter((tag) => ['cold', 'dry', 'fresh'].includes(tag)).length > 1) {
+        entry.tags.filter((tag) => categories.has(tag)).length > 1) {
       throw new Error(`${id}: invalid material or rule tags`);
     }
     validateShape(id, entry.cells, entry.shape);
@@ -69,10 +70,31 @@ export function validateCatalogue(entries) {
   return entries;
 }
 
+export function parseCatalogue({ worlds, items }) {
+  if (worlds?.[1]?.status !== 'prototype' || [2,3].some((world) =>
+    worlds?.[world]?.status !== 'locked' || !Number.isInteger(worlds[world].revision) ||
+    worlds[world].revision < 1)) {
+    throw new Error('Expected the Phase 0 catalogue and versioned World 2/3 locks');
+  }
+  const entries = validateCatalogue(items);
+  for (const [id, entry] of Object.entries(entries)) {
+    const { world, milestone } = entry;
+    if (!Number.isInteger(world) || !worlds[world] ||
+        (world === 1 ? !['m1','m2'].includes(milestone) : milestone !== 'm3')) {
+      throw new Error(`${id}: invalid world and asset milestone`);
+    }
+    const matches = entry.tags.filter((tag) => categories.has(tag));
+    if (world === 3 && matches.length !== 1) {
+      throw new Error(`${id}: Depot Dispatch requires exactly one category`);
+    }
+  }
+  return entries;
+}
+
 export async function loadCatalogue() {
   const response = await fetch(catalogueURL);
   if (!response.ok) throw new Error(`Could not load the catalogue (${response.status}).`);
-  return validateCatalogue(await response.json());
+  return parseCatalogue(await response.json());
 }
 
 export const itemName = (id) => names[id] ?? id;

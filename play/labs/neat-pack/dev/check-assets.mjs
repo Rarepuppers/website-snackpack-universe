@@ -2,12 +2,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readGLB } from '../glb.js';
-import { validateCatalogue } from '../catalogue.js';
+import { catalogueURL, parseCatalogue } from '../catalogue.js';
 
 const assetRoot = new URL('../assets/', import.meta.url);
 const readJSON = (url) => JSON.parse(readFileSync(url, 'utf8'));
 const manifest = readJSON(new URL('manifest.json', assetRoot));
-const draft = validateCatalogue(readJSON(new URL('catalogue-draft.json', import.meta.url)));
+const catalogue = parseCatalogue(readJSON(catalogueURL));
 const milestone = (process.argv[3] ?? 'm1').toLowerCase();
 if ((process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--upto')) ||
     !/^m[1-5]$/.test(milestone)) {
@@ -166,7 +166,7 @@ function tileFaces(geometry, axes, fixed, planes, start, extent) {
   }
 }
 
-for (const [id, item] of Object.entries(draft)) {
+for (const [id, item] of Object.entries(catalogue)) {
   if (item.milestone > milestone && !manifest.models[id]) continue;
   inspect(id, () => {
     const entry = manifest.models[id];
@@ -182,7 +182,7 @@ for (const [id, item] of Object.entries(draft)) {
   });
 }
 for (const id of Object.keys(manifest.models)) {
-  if (!Object.hasOwn(draft, id)) failures.push(`${id}: Manifest model missing from catalogue`);
+  if (!Object.hasOwn(catalogue, id)) failures.push(`${id}: Manifest model missing from catalogue`);
 }
 
 const bentoParts = ['floor','wall','corner','divider','lid','blocked'];

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogueURL, validateCatalogue } from '../catalogue.js';
+import { catalogueURL, parseCatalogue, validateCatalogue } from '../catalogue.js';
 import { canLift, complete, createGame, drop, lift, orient, preview, undo } from '../engine.js';
 import { levels } from '../levels.js';
 
-const catalogue = validateCatalogue(JSON.parse(readFileSync(catalogueURL, 'utf8')));
+const document = JSON.parse(readFileSync(catalogueURL, 'utf8'));
+const catalogue = parseCatalogue(document);
 const wedge = catalogue.wedge;
 assert.deepEqual(wedge.shape, [[0,0,0],[1,0,0],[0,1,0]]);
 assert.deepEqual(orient(wedge).size,[2,2,1]);
@@ -60,10 +61,13 @@ const dimensions = {
 const groups = { 2: [], 3: [] };
 for (const [id, item] of Object.entries(catalogue)) {
   if (item.milestone !== 'm3') continue;
-  const world = id.startsWith('c_') || id.startsWith('parcel_') ? 3 : 2;
+  const { world } = item;
   const last = dimensions[world].at(-1);
-  const options = [orient(item), orient(item,1), orient(item,0,true), orient(item,1,true)].filter(Boolean);
-  const fits = (box) => options.some(({ size }) => size.every((length, axis) => length <= box[axis]));
+  const options = [[0,false],[1,false],[0,true],[1,true]];
+  const fits = (size) => {
+    const board = createGame({ container:{size}, items:[id] }, catalogue);
+    return options.some(([rotation,tipped]) => preview(board,0,0,0,rotation,tipped)?.kind === 'fit');
+  };
   assert.ok(fits(last), `${id} cannot fit its world's largest planned container`);
   groups[world].push({ id, earliestFixture: dimensions[world].find((box) => fits(box)) });
 }
@@ -73,5 +77,13 @@ assert.deepEqual(groups[2].filter(({earliestFixture}) => earliestFixture[2] > 2)
   ['milk'],'Only the upright milk requires a taller World 2 slot; cereal may lie down');
 
 console.log('PASS · 10 Phase 0 drop sequences, orientation, support surfaces, lift, blocked cells and undo');
-console.log('PASS · 29 draft World 2/3 items, valid shapes/tags and individual fit in planned containers');
+assert.ok(catalogue.c_milk.tags.includes('cold'));
+assert.ok(catalogue.c_melon.tags.includes('fresh'));
+assert.ok(orient(catalogue.cereal,0,true),'Cereal remains tippable');
+assert.equal(Object.entries(catalogue).filter(([id,entry]) => id.startsWith('parcel_') &&
+  entry.tags.includes('dry')).length,5);
+assert.throws(() => parseCatalogue({ ...document, items: {
+  ...document.items, parcel_111: { ...document.items.parcel_111, tags: [] },
+} }),/requires exactly one category/);
+console.log('PASS · 29 locked World 2/3 items, valid categories and individual gravity fit in planned containers');
 console.log('World 2 upright milk first fits 5 × 4 × 3. World 3 fixture check uses 6 × 5 × 4.');

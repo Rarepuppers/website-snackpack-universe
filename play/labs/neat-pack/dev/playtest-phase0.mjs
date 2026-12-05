@@ -24,8 +24,11 @@ const server = createServer(async (request, response) => {
     response.end(body);
   } catch { response.writeHead(404).end(); }
 });
-server.listen(0,'127.0.0.1');
-await once(server,'listening');
+const remote = process.env.NEAT_PACK_PLAYTEST_URL;
+if (!remote) {
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+}
 let browser;
 try {
   browser = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
@@ -34,7 +37,10 @@ try {
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/play/labs/neat-pack/index.html`);
+  const url = remote ?? `http://127.0.0.1:${server.address().port}/play/labs/neat-pack/index.html`;
+  const response = await page.goto(url);
+  assert.equal(response.status(),200);
+  if (remote) assert.match(response.headers()['x-robots-tag'] ?? '',/noindex/i);
   await page.waitForFunction(() => document.documentElement.dataset.ready);
   assert.equal(await page.locator('html').getAttribute('data-ready'),'true',
     await page.locator('#feedback').textContent());
@@ -133,5 +139,5 @@ try {
   console.log('PASS · 10 levels via the UI, touch drop/cancel/swivel, lift/undo, and 412 × 915 / 360 × 640 layouts');
 } finally {
   await browser?.close();
-  server.close();
+  if (server.listening) server.close();
 }
