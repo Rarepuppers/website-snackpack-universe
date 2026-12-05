@@ -1,12 +1,12 @@
-/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b|c|d] */
+/* Run with Node 22+: node dev/check-assets.mjs [--batch a|b|c|d|e] */
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { Box3, Matrix4, Quaternion, Vector3 } from "../vendor/three.module.min.js";
 
 const args = process.argv.slice(2);
-const batch = args[1] ?? "d";
-if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c","d"].includes(batch))) {
-  console.error("Usage: node dev/check-assets.mjs [--batch a|b|c|d]");
+const batch = args[1] ?? "e";
+if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c","d","e"].includes(batch))) {
+  console.error("Usage: node dev/check-assets.mjs [--batch a|b|c|d|e]");
   process.exit(1);
 }
 
@@ -321,7 +321,7 @@ if (batch !== "a") {
   await validated("crumb_cellar",manifest.world1?.crumb_cellar,data => webp(data,1024,768,150000));
 }
 
-if (batch === "c" || batch === "d") {
+if (["c","d","e"].includes(batch)) {
   const ui = manifest.interface;
   const icons = ("star_on star_off pause play restart home settings sound_on sound_off vibe_on vibe_off " +
     "graphics lock clock golden size frenzy soda target back next skins stickers daily blitz zen full_game " +
@@ -340,7 +340,7 @@ if (batch === "c" || batch === "d") {
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
-if (batch === "d") {
+if (batch === "d" || batch === "e") {
   const ids = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
   if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push("expected 13 skin entries");
   for (const id of ids) {
@@ -353,6 +353,11 @@ if (batch === "d") {
     });
     await validated(`skin_${id}`,item?.icon,data => webp(data,128,128,16000,true));
   }
+}
+
+if (batch === "e") {
+  const { verifyAudio } = await import("./check-audio.mjs");
+  await verifyAudio(manifest.audio,validated,errors,gameDir);
 }
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);

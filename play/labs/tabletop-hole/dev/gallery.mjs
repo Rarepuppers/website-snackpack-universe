@@ -289,9 +289,10 @@ async function captureProofs() {
   const out = path.resolve(process.argv[2] || "proof");
   const batchB = process.argv.includes("--batch-b");
   const batchD = process.argv.includes("--batch-d");
+  const batchE = process.argv.includes("--batch-e");
   await mkdir(out, { recursive: true });
   const types = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".json":"application/json",
-    ".css":"text/css", ".glb":"model/gltf-binary", ".png":"image/png", ".woff2":"font/woff2" };
+    ".css":"text/css", ".glb":"model/gltf-binary", ".png":"image/png", ".woff2":"font/woff2", ".ogg":"audio/ogg" };
   const server = createServer(async (request, response) => {
     try {
       const local = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
@@ -320,6 +321,41 @@ async function captureProofs() {
       await page.goto(`${base}/${file}`);
       return page;
     };
+    if (batchE) {
+      const page = await open("dev/audio-preview.html",{width:780,height:900});
+      await page.waitForSelector('[data-audio="bakery_hills"]');
+      const clips = await page.evaluate(async () => {
+        const manifest = await fetch("../models.json").then(res => res.json());
+        const audioContext = new OfflineAudioContext(2,1,44100);
+        const clips = [];
+        for (const [group,files] of Object.entries(manifest.audio)) {
+          for (const [id,file] of Object.entries(files)) {
+            const bytes = await fetch(new URL(`../${file}`,location.href)).then(res => res.arrayBuffer());
+            const decoded = await audioContext.decodeAudioData(bytes);
+            clips.push({group,id,channels:decoded.numberOfChannels,seconds:decoded.duration,rate:decoded.sampleRate});
+          }
+        }
+        return clips;
+      });
+      assert.equal(clips.length,19);
+      assert.ok(clips.every(clip => clip.rate === 44100 && (clip.group === "music" ?
+        clip.channels === 2 && clip.seconds >= 60 && clip.seconds <= 90 :
+        clip.channels === 1 && clip.seconds > 0 && clip.seconds < 1.5)));
+      await page.click('[data-audio="bakery_hills"]');
+      await page.waitForFunction(() => {
+        const audio = document.querySelector("audio");
+        return audio.loop && !audio.paused && audio.currentTime > .12;
+      });
+      await page.click('[data-audio="swallow_small"]');
+      await page.waitForFunction(() => {
+        const audio = document.querySelector("audio");
+        return !audio.loop && !audio.paused && audio.currentTime > .035;
+      });
+      await page.close();
+      assert.deepEqual(errors,[]);
+      console.log("Batch E browser proof: decoded 17 mono cues and 2 stereo loops; playback and loop toggle passed.");
+      return;
+    }
     const gallerySheets = batchD ? [["?skins","sheet_skins_game.png"]] : batchB ? [
       ["?group=bakes","sheet_bakes.png"],["?group=counter","sheet_counter.png"],
       ["?group=village","sheet_town_props.png"],["?town","sheet_town_diorama.png"],
