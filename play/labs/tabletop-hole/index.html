@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Tabletop Hole: Eat It All (prototype)</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Tabletop Hole: Eat It All is a hole-swallowing arcade game prototype from SnackPack Studios.">
+<meta name="theme-color" content="#f6e3c8">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/tabletop-hole/">
+<link rel="icon" type="image/png" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Mabel's bakery counter. Drag anywhere to move the hole."></canvas>
+
+<div class="hud" id="hud" hidden>
+  <div class="clock"><b id="clock">60</b><small id="lvlname"></small></div>
+  <div class="goal" aria-label="Progress to the target">
+    <div class="bar"><i id="bar"></i><span class="par" id="parmark" title="Par"></span></div>
+    <small id="goal-text"></small>
+  </div>
+  <div class="hud-right">
+    <span class="gold-chip" id="gold-chip" title="Golden Croissant">🥐</span>
+    <button class="icon" id="pause" aria-label="Pause">II</button>
+  </div>
+</div>
+<div class="sizebar" id="sizebar" hidden><span id="size-label">Size 1</span><div class="bar small"><i id="sizefill"></i></div></div>
+<div class="frenzy" id="frenzy" aria-hidden="true"><b>Snack Frenzy!</b><i id="frenzy-fill"></i></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="stick" id="stick" aria-hidden="true"><i></i></div>
+<div class="fps" id="fps" hidden></div>
+
+<div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div></div>
+
+<script src="vendor/planck-1.5.1.min.js"></script>
+<script src="engine.js"></script>
+<script type="module" src="app.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
