@@ -1,6 +1,6 @@
 export const FACES = {
   googly: { name: "Googly Eyes" },
-  frames: { name: "Rounded Frames", hint: "Clear Bakery Order in Classic", earned: s => s.stars["bakery-order"] >= 1,
+  frames: { name: "Rounded Frames", hint: "Clear Bakery Order in Classic", earned: s => s.stars["bakery-first-order"] >= 1,
     glasses: { shape: "round", frame: "#76402a", detail: "#e6b579" } },
   big: { name: "Big Eyes", hint: "Complete any Bakery Zen clear",
     earned: (s, bakery) => bakery.some(level => s.zen[level.id] === true), scale: 1.24 },
