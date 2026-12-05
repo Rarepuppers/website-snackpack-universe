@@ -200,6 +200,112 @@
     })
   };
 
+  // Campaign IDs from the first preview stay stable for existing saves.
+  var opening = LEVELS[0], wedding = LEVELS[1], finale = LEVELS[2];
+  function bakery(def) {
+    return Object.assign({
+      host: "Mabel Crumb", table: {w: 8, h: 12}, start: {x: 0, y: 4.6},
+      time: 80, par: 45
+    }, def);
+  }
+
+  LEVELS = [
+    opening,
+    bakery(Object.assign({}, PLAYTESTS.order, {
+      id: "bakery-first-order", par: 24,
+      pieces: PLAYTESTS.order.pieces.concat([["golden", 2.4, -4.12]])
+    })),
+    wedding,
+    bakery(Object.assign({}, PLAYTESTS.chain, {
+      id: "bakery-fizz", par: 19,
+      pieces: PLAYTESTS.chain.pieces.concat([["golden", 1.6, -3.25],
+        ["macaron", -.9, -3.3], ["egg", .4, -3.75], ["cookie", -1.8, -4.05]])
+    })),
+    bakery({
+      id: "bakery-two-trays", name: "Two Trays to Clear", seed: 505, target: 9, par: 32,
+      line: "Berry tray on the left, biscuit tray on the right. Pick a side to grow, then swing across.",
+      pieces: [["crumb",0,4.6],["soda",-.2,.15],["mug",-2.9,-4.75],["golden",2.6,-4.8]],
+      groups: [["crumb",58,0,4,1.2],["blueberry",28,-2.1,2.1,.86],["sugar",34,2,2,1],
+        ["strawberry",20,-2.3,-.65,1.05],["cookie",12,2.2,-1.3,1.15],
+        ["macaron",12,-1.6,-3,1],["muffin",9,1.4,-3.7,1.1]],
+      fill: [["crumb",32],["egg",8],["croissant",5],["cupcake",6]]
+    }),
+    bakery({
+      id: "bakery-picnic-order", name: "Picnic Boxes", seed: 606, goal: "order",
+      order: { blueberry: 5, macaron: 3, cookie: 5 }, time: 60, par: 30,
+      line: "Fill the picnic boxes with blueberries, macarons, and cookies. The cookies need a bigger hole.",
+      pieces: [["crumb",0,4.6],["golden",-.9,-4.72],["mug",2,-3],["soda",-2.5,-2]],
+      groups: [["crumb",63,0,4.1,1.1],["blueberry",17,-1.9,2.05,.9],["sugar",19,1.7,1.7,1.1],
+        ["macaron",9,1.9,-.85,1.1],["cookie",10,-1.8,-3.05,1.15]],
+      fill: [["raspberry",14],["egg",10],["strawberry",12]]
+    }),
+    bakery({
+      id: "bakery-rush", name: "Rush Hour", seed: 707, target: 19, time: 85, par: 36,
+      line: "The counter is packed. Follow the little snacks to build a Frenzy before the big bakes.",
+      pieces: [["crumb",0,4.6],["golden",3.05,-4.8],["soda",-.5,.25],["soda",2.45,-2.3],["cake",-2.55,-4.4]],
+      groups: [["crumb",75,0,4.2,1.18],["chip",30,-1.75,2,.78],["sugar",32,1.8,1.6,.84],
+        ["macaron",18,-1.5,-.65,1],["cookie",20,1.65,-1.5,1.15],["muffin",12,0,-3.9,1.2]],
+      fill: [["crumb",36],["scone",9],["croissant",8],["egg",12],["cupcake",8]]
+    }),
+    bakery({
+      id: "bakery-pantry-sweep", name: "The Big Bake", seed: 808, target: 21, time: 100, par: 43,
+      line: "Clear a path through the small bakes, then tuck away the loaves and the five-tier cake.",
+      pieces: [["crumb",0,4.6],["loaf",-2.6,-1.45],["loaf",2.55,-.9],["cake",0,-4.7],
+        ["cake",2.55,-4.2],["golden",-2.6,-4.93],["soda",0,-.5]],
+      groups: [["crumb",66,0,4,1.27],["sugar",30,1.78,2.4,.85],["blueberry",32,-1.8,2.25,1],
+        ["macaron",15,-1.8,.2,.8],["cookie",14,1.8,.15,1],["muffin",14,.1,-2.55,1.15]],
+      fill: [["crumb",30],["egg",12],["strawberry",16],["cupcake",10],["scone",10],["croissant",8]]
+    }),
+    bakery({
+      id: "bakery-bistro", name: "Bistro After Hours", host: "Mabel Crumb", seed: 909, target: 22, par: 35,
+      counter: "bistro", table: {w: 7.5,h: 12}, time: 80,
+      line: "The Bistro has closed. Finish the sugar, then clear the pastries and the last cups of tea.",
+      pieces: [["crumb",0,4.6],["golden",2.75,-4.9],["teapot",-2.4,-4.2],["mug",1.9,-2.2],["mug",-1.95,-1.2]],
+      groups: [["crumb",57,0,4.3,1.15],["sugar",61,-1.7,2.35,.93],["chip",32,1.75,2.4,1.09],
+        ["cookie",19,-1.5,-1.6,1.2],["croissant",12,1.6,-3.6,1.18],["donut",12,0,-3.3,1]],
+      fill: [["egg",12],["macaron",13],["scone",12],["muffin",11]]
+    }),
+    bakery({
+      id: "bakery-double-fizz", name: "Double Fizz", seed: 1010, goal: "chain", time: 90, par: 33,
+      line: "Each soda is beside a cookie stack. Pop both cans and catch all six cookies.",
+      stacks: [[-2,-2.75],[2,-2.85]],
+      pieces: [["crumb",0,4.6],["soda",-2,-1.79],["soda",2,-1.9],["golden",.1,-4.93],["muffin",.5,-3.3]],
+      groups: [["crumb",60,0,4.2,1.12],["chip",32,-1.65,2.58,.95],["blueberry",34,1.65,2.22,.93],
+        ["sugar",25,-1.5,.25,.86],["macaron",16,1.5,.1,.92]],
+      fill: [["raspberry",15],["egg",12],["strawberry",16],["donut",8]]
+    }),
+    bakery({
+      id: "bakery-last-delivery", name: "The Last Delivery", seed: 1111, target: 25, time: 105, par: 45,
+      line: "Empty the counter before the tuk-tuk leaves. Start at the near end and work up to the toaster.",
+      pieces: [["crumb",0,4.6],["golden",2.72,-5.35],["toaster",-2.6,-4.32,.1],
+        ["teapot",2.7,-3.9],["cake",.35,-4.1],["bowl",-2.5,-1.8],["soda",-1.2,.35],["mug",1.72,-1.6]],
+      groups: [["crumb",73,0,4.2,1.3],["sprinkle",36,1.93,3.1,.79],["sugar",42,-1.6,2.38,.91],
+        ["macaron",16,-1.7,.05,.8],["cookie",20,1.7,-.35,1.12],["muffin",16,0,-2.25,1.32]],
+      fill: [["egg",14],["blueberry",18],["cupcake",10],["scone",12],["croissant",10],["loaf",5]]
+    }),
+    finale
+  ];
+
+  LEVELS.forEach(function (level) { level.campaign = true; });
+
+  var BAKERY_BLITZ = bakery({
+    id: "bakery-blitz", name: "Bakery Blitz", mode: "blitz", seed: 1213,
+    time: 90, table: {w: 10,h: 16}, start: {x: 0,y: 6.5},
+    line: "Eat as much as you can in 90 seconds. Every run starts with the same counter.",
+    pieces: [["crumb",0,6.5],["toaster",-3.6,-6.35,.1],["cake",2.9,-5.7],["bowl",-3,-3.75],
+      ["soda",-2,1.45],["soda",2.2,-.65],["soda",-.3,-4.7],["loaf",1.1,-3.1],["teapot",3.6,-2.6]],
+    groups: [["crumb",77,0,5.8,1.3],["chip",24,-2.5,4.2,.8],["sugar",38,2.4,3.7,1],
+      ["blueberry",33,-2.55,1.85,.85],["macaron",21,2.15,1.1,1.08],["cookie",21,-2.8,-.8,1.25],
+      ["muffin",19,2.3,-2.65,1.15],["croissant",14,-.34,-5.8,1.12]],
+    fill: [["crumb",45],["strawberry",22],["cupcake",11],["scone",9],["donut",8],["jam",6],["loaf",5]]
+  });
+
+  function zenLevel(level) {
+    return Object.assign({}, level, { mode: "zen", name: level.name, goal: "clear",
+      order: null, time: null, target: null, par: null,
+      line: "Take your time. Swallow every prop to clear the table." });
+  }
+
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -275,6 +381,7 @@
   function createGame(opts) {
     opts = opts || {};
     var level = typeof opts.level === "object" ? opts.level : levelById(opts.level == null ? 0 : opts.level);
+    if (opts.mode === "zen") level = zenLevel(level);
     var seed = opts.seed == null ? level.seed : opts.seed;
     var world = new planck.World({ gravity: { x: 0, y: 0 }, allowSleep: true });
     var W = level.table.w / 2, H = level.table.h / 2;
@@ -367,7 +474,23 @@
         g.tierAt.push(g.time);
         emit({ type: "tier", tier: g.hole.tier });
       }
-      if (g.targetAt == null && g.mass >= level.target) { g.targetAt = g.time; emit({ type: "target" }); }
+      if (g.targetAt == null && (level.goal && level.goal !== "clear"
+        ? g.goal.progress === g.goal.total : level.target != null && g.mass >= level.target)) {
+        g.targetAt = g.time;
+        emit({ type: "target" });
+      }
+    }
+
+    function releaseCookie(p, sideX, sideY) {
+      p.stacked = false;
+      p.toppledAt = g.time;
+      p.body.setType("dynamic");
+      if (p.stackIndex > 0) {
+        var pos = p.body.getPosition();
+        var side = (p.stackIndex === 1 ? 1 : -1) * p.t.r * 1.15;
+        p.body.setTransform({x: pos.x + sideX * side, y: pos.y + sideY * side}, p.body.getAngle());
+        p.body.setActive(true);
+      }
     }
 
     // The soda can bursts: everything nearby is pushed outward from the hole.
@@ -380,16 +503,8 @@
         var pos = p.body.getPosition(), dx = pos.x - x, dy = pos.y - y, d = Math.hypot(dx, dy);
         if (d > R || d < 1e-4) continue;
         if (p.stacked) {
-          p.stacked = false;
-          p.toppledAt = g.time;
+          releaseCookie(p,-dy / d,dx / d);
           toppled = true;
-          p.body.setType("dynamic");
-          if (p.stackIndex > 0) {
-            // Release the upper cookies to either side of the blast direction.
-            var side = (p.stackIndex === 1 ? 1 : -1) * p.t.r * 1.15;
-            p.body.setTransform({ x: pos.x - dy / d * side, y: pos.y + dx / d * side }, p.body.getAngle());
-            p.body.setActive(true);
-          }
         }
         var k = BALANCE.sodaPush * p.body.getMass() * (1 - d / R);
         p.body.applyLinearImpulse({ x: dx / d * k, y: dy / d * k }, pos, true);
@@ -430,6 +545,35 @@
       if (level.town && g.stage === 0) return true;
       var max = tierRadius(g.hole.tier);
       return props.some(function (prop) { return prop.alive && !prop.stacked && prop.t.minRadius <= max; });
+    }
+
+    // In Zen, the last few props must stay reachable even if the timed layout
+    // normally ends with the hole one size too small.
+    function makeRoomInZen() {
+      if (level.goal !== "clear" || g.goal.progress === g.goal.total) return;
+      var remainingSize = Infinity, radius = tierRadius(g.hole.tier);
+      for (var i = 0; i < props.length; i++) {
+        var p = props[i];
+        if (!p.alive || p.stage > g.stage || p.stacked) continue;
+        if (p.t.minRadius <= radius) return;
+        remainingSize = Math.min(remainingSize,p.t.minRadius);
+      }
+      if (!Number.isFinite(remainingSize)) {
+        // A soda can burst out of range of a stack. In Zen, let any final
+        // standing cookies tumble once the loose food has all been cleared.
+        for (var j = 0; j < props.length; j++) {
+          var cookie = props[j];
+          if (!cookie.alive || !cookie.stacked || cookie.stage > g.stage) continue;
+          releaseCookie(cookie,1,0);
+          remainingSize = Math.min(remainingSize,cookie.t.minRadius);
+        }
+        if (!Number.isFinite(remainingSize)) return;
+        emit({ type: "zen_stack" });
+      }
+      if (radius >= remainingSize) return;
+      while (g.hole.tier < BALANCE.tiers - 1 && tierRadius(g.hole.tier) < remainingSize) g.hole.tier++;
+      g.tierAt[g.hole.tier] = g.time;
+      emit({ type: "tier", tier: g.hole.tier });
     }
 
     // One fixed step. input = { x, y } stick, length up to 1, in table axes.
@@ -474,20 +618,25 @@
       if (level.time != null) g.left = Math.max(0, level.time - g.time);
       if (level.town && g.stage === 0 && g.mass >= level.town.opensAt) openTown();
 
-      var goalMet = g.goal && g.goal.progress === g.goal.total;
-      if (goalMet || g.finale || g.left === 0 || (level.goal !== "clear" && !canContinue())) {
+      var goalMet = g.goal && g.goal.progress === g.goal.total &&
+        (level.goal === "clear" || !level.campaign || g.golden);
+      if (goalMet || (g.finale && level.goal !== "clear") || g.left === 0 ||
+          (level.goal !== "clear" && !canContinue())) {
         g.status = "over";
         g.result = result();
         emit({ type: "end", result: g.result });
+      } else if (level.goal === "clear" && g.lastSwallow != null && g.lastSwallow >= g.time - STEP * 1.01) {
+        makeRoomInZen();
       }
     };
 
     function result() {
+      var score = level.mode === "blitz" ? Math.round(g.mass * 100 + (g.eaten === props.length ? g.left * 20 : 0)) : null;
       var hit = g.targetAt != null, par = hit && g.targetAt <= level.par;
       var stars = !hit ? 0 : 1 + (par ? 1 : 0) + (par && g.golden ? 1 : 0);
       return { stars: stars, mass: g.mass, target: level.target, targetAt: g.targetAt, par: level.par, golden: g.golden,
         eaten: g.eaten, total: props.length, cleared: g.eaten / props.length, tier: g.hole.tier, time: g.time,
-        frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal };
+        frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal, score: score };
     }
     g.stars = function () { return result().stars; };
 
@@ -556,7 +705,9 @@
       var p = g.props[i];
       if (!p.alive || !g.fits(p) || p.stage > g.stage) continue;
       var pos = p.body.getPosition();
-      list.push({ p: p, x: pos.x, y: pos.y, m: p.t.mass * (p.t.special === "golden" ? 30 : 1) });
+      var wanted = g.level.order?.[p.type] > (g.goal?.collected[p.type] || 0);
+      var chainProp = g.goal?.kind === "chain" && (p.type === "soda" || p.stackIndex != null);
+      list.push({ p: p, x: pos.x, y: pos.y, m: p.t.mass * (p.t.special === "golden" ? 30 : wanted || chainProp ? 8 : 1) });
     }
     if (!list.length) return null;
     // Cluster value: mass near each candidate, on a coarse grid.
@@ -577,7 +728,7 @@
   }
 
   return {
-    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS,
+    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
   };
 });

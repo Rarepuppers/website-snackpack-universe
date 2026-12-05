@@ -79,13 +79,13 @@ await page.waitForTimeout(1200);
 await page.screenshot({ path: path.join(out, "4-level1-mid.png") });
 await page.close();
 
-page = await open("?level=2&bot=expert&all=1");
+page = await open("?level=3&bot=expert&all=1");
 await ffwd(page, "g.hole.tier >= 6");
 await page.waitForTimeout(1200);
 await page.screenshot({ path: path.join(out, "5-level2-mid.png") });
 await page.close();
 
-page = await open("?level=3&bot=expert&all=1");
+page = await open("?level=12&bot=expert&all=1");
 const models = await page.evaluate(() => Object.keys(window.__th.view.models).sort().join(","));
 const manifest = JSON.parse(fs.readFileSync(path.join(here,"../models.json")));
 assert.equal(models,Object.keys(manifest.models).sort().join(","),"every shipped prop GLB loads through models.json");
@@ -196,6 +196,48 @@ for (const [id, heading] of [
 assert.equal(await page.evaluate(() => localStorage.getItem("th_proto_v1")),labSaveBefore);
 await page.close();
 console.log("bakery playtest: order checklist, stack reaction, untimed Zen and isolated results OK");
+
+// Use the normal progression menu and save path for Zen and Blitz.
+page = await open("",legacy);
+assert.equal(await page.locator("[data-level]").count(),12);
+assert.equal(await page.locator("[data-level]:enabled").count(),1);
+assert.equal(await page.locator("[data-zen]:enabled").count(),0);
+await page.click("[data-level='0']");
+await page.click("#go");
+await ffwd(page,"false");
+await page.click("#try-zen");
+await page.click("#go");
+assert.equal(await page.locator("#clock-panel").isVisible(),false);
+await ffwd(page,"false");
+await page.getByRole("heading",{name:"Counter cleared!",exact:true}).waitFor();
+await page.click("#menu");
+assert.equal(await page.locator("[data-level]:enabled").count(),2);
+assert.equal(await page.locator("[data-zen]:enabled").count(),1);
+assert.equal(await page.locator("[data-zen='0']").textContent().then(t => t.trim()),"Cleared");
+await page.click("#blitz");
+await page.click("#go");
+await ffwd(page,"false");
+await page.getByRole("heading",{name:/medal|Blitz finished/}).waitFor();
+const records = await page.evaluate(() => JSON.parse(localStorage.getItem("th_proto_v1")));
+assert.deepEqual(Object.keys(records.stars),["counter-1"]);
+assert.equal(records.zen["counter-1"],true);
+assert.ok(records.blitzBest > 0);
+await page.screenshot({path:path.join(out,"14-blitz-result.png")});
+await page.reload();
+assert.equal(await page.locator("[data-zen='0']").textContent().then(t => t.trim()),"Cleared");
+await page.click("#blitz");
+await page.getByText("Personal best " + records.blitzBest.toLocaleString()).waitFor();
+await page.close();
+
+page = await open("?all=1");
+assert.equal(await page.locator("[data-level]:enabled").count(),12);
+assert.equal(await page.locator("[data-zen]:enabled").count(),0);
+await page.click("[data-level='8']");
+await page.click("#go");
+assert.ok(await page.evaluate(() => Boolean(window.__th.view.bistro)));
+await page.screenshot({path:path.join(out,"15-bistro.png")});
+await page.close();
+console.log("Bakery Hills: 12 campaign levels, earned Zen clear, saved Blitz best and Bistro model OK");
 
 await browser.close();
 server.close();

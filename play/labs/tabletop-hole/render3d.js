@@ -237,9 +237,24 @@ export class View {
           counter:this.manifest.proof?.counter_bakery,
           board:this.manifest.world1?.town_bakery_hills,
           shop:this.manifest.world1?.bakery_shop,
+          bistro:this.manifest.world1?.bistro_counter,
         }).map(async ([id,file]) => {
           if (!file) return;
-          try { this.decor[id] = (await this.loader.loadAsync(assetURL(file))).scene; }
+          try {
+            const scene = (await this.loader.loadAsync(assetURL(file))).scene;
+            if (id === "bistro") {
+              const board = await new THREE.TextureLoader().loadAsync("assets/art/bistro_counter_board.webp");
+              board.flipY = false;
+              board.colorSpace = THREE.SRGBColorSpace;
+              scene.traverse(node => {
+                if (node.isMesh && node.material.name === "board") {
+                  node.material.vertexColors = false;
+                  node.material.map = board;
+                }
+              });
+            }
+            this.decor[id] = scene;
+          }
           catch (error) { console.warn("model",id,error.message); }
         }),
         this.setSkin(this.skin),
@@ -278,7 +293,7 @@ export class View {
 
   mountScenery() {
     if (!this.root || this.scenery) return;
-    const { table,town } = this.game.level;
+    const { table,town,counter } = this.game.level;
     this.scenery = new THREE.Group();
     this.root.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
@@ -297,8 +312,9 @@ export class View {
       parent.add(model);
       return model;
     };
-    this.counter = mount("counter");
-    this.counter?.scale.set(table.w/9,1,table.h/14);
+    this.bistro = counter === "bistro" ? mount("bistro",this.scenery,true) : null;
+    this.counter = this.bistro || mount("counter");
+    this.counter?.scale.set(table.w/9,1,table.h/(this.bistro ? 15 : 14));
     if (this.counter) this.counterSides.visible = false;
     if (!town) return;
     this.board = mount("board",this.scenery,true);
@@ -324,6 +340,7 @@ export class View {
   build(game) {
     this.game = game;
     if (this.root) this.scene.remove(this.root);
+    this.bistro = null;
     this.scenery = this.mascot = this.windmill = this.counter = this.board = this.shop = this.miniCounter = null;
     this.root = new THREE.Group();
     this.scene.add(this.root);
@@ -511,7 +528,7 @@ export class View {
     const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
     const shrink = reveal*reveal*(3-2*reveal);
     const bakery = TH.TOWN_BAKERY;
-    this.tabletop.visible = reveal < 1;
+    this.tabletop.visible = !this.bistro && reveal < 1;
     if (game.level.town) {
       this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
       this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
