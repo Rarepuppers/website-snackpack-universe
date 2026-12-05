@@ -1,0 +1,9 @@
+{
+  "note": "Real models by prop type. Paths are relative to this folder; a missing or broken file keeps the code-built prop. groundY = the model's height that sits on the table (default: its lowest point). fit: z = size by depth only (the windmill's sails are wider than its footprint).",
+  "models": {
+    "cottage": { "file": "../snack-haul/assets/models/props/cottage.glb", "groundY": 0 },
+    "windmill": { "file": "../snack-haul/assets/models/props/windmill.glb", "groundY": 0, "fit": "z" },
+    "oak": { "file": "../snack-haul/assets/models/props/oak.glb", "groundY": 0 },
+    "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" }
+  }
+}
