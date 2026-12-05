@@ -327,3 +327,15 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 
 .world-test-menu > .world + .world { margin-top: 10px; }
 .goal .world-status { color: var(--accent); font-weight: 800; }
+
+.world-tabs { display:flex; flex-wrap:wrap; gap:.35rem; margin:0 0 .8rem; }
+.world-tabs .btn { flex:1; min-width:6.8rem; min-height:2.75rem; padding:.35rem .5rem; font-size:.8rem; }
+.world-tabs [aria-pressed="true"] { background:#244f4b; color:#fff8e7; border-color:#244f4b; }
+.world-map[data-map="harbour"] { background-image:url("assets/art/world_harbour_map.webp"); }
+.world-map[data-map="ridge"] { background-image:url("assets/art/world_ridge_map.webp"); }
+.world-map:is([data-map="harbour"],[data-map="ridge"]) { aspect-ratio:2.85; background-color:#aac6bf; }
+.world-map[data-map="ridge"] { background-color:#d6a77f; }
+.world-stickers { list-style:none; margin:.7rem 0; padding:0; display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem; }
+.world-stickers li { display:grid; justify-items:center; align-content:start; text-align:center; padding:.5rem; border-radius:.8rem; background:#f9ecce; min-height:7rem; }
+.world-stickers img { width:4rem; height:4rem; object-fit:contain; }
+.world-stickers small { padding-top:.25rem; }

@@ -172,7 +172,7 @@ function yawTip(out, yaw, ux, uz, tip) {
 }
 
 export class View {
-  constructor(canvas, tier, loadPrototypes = false) {
+  constructor(canvas, tier, loadPaidWorlds = false) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier !== "low", stencil: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -197,7 +197,7 @@ export class View {
     this.setTier(tier);
     this.resize();
     addEventListener("resize", () => this.resize());
-    this.modelsReady = this.loadModels(loadPrototypes);
+    this.modelsReady = this.loadModels(loadPaidWorlds);
   }
 
   setTier(tier) {
@@ -220,7 +220,7 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  async loadModels(loadPrototypes) {
+  async loadModels(loadPaidWorlds) {
     try {
       this.manifest = await assets;
       const entries = { ...this.manifest.models };
@@ -228,9 +228,16 @@ export class View {
         const file = this.manifest.proof?.[id];
         if (file) entries[id] = {file,groundY:0};
       }
+      const decor = {
+        counter:this.manifest.proof?.counter_bakery, board:this.manifest.world1?.town_bakery_hills,
+        shop:this.manifest.world1?.bakery_shop, bistro:this.manifest.world1?.bistro_counter
+      };
+      if (loadPaidWorlds) for (const [world, items] of Object.entries(this.manifest.worlds || {})) {
+        for (const [key, path] of Object.entries(items)) decor[world + "_" + key] = path;
+      }
       await Promise.all([
         ...Object.entries(entries).map(async ([type,entry]) => {
-          if (entry.prototype && !loadPrototypes) return;
+          if (entry.paidWorld && !loadPaidWorlds) return;
           if (!PROPS[type] && !type.startsWith("crumb_")) return;
           try {
             const gltf = await this.loader.loadAsync(assetURL(entry.file));
@@ -244,12 +251,7 @@ export class View {
             if (type === "windmill") this.mountWindmill();
           } catch (error) { console.warn("model",type,error.message); }
         }),
-        ...Object.entries({
-          counter:this.manifest.proof?.counter_bakery,
-          board:this.manifest.world1?.town_bakery_hills,
-          shop:this.manifest.world1?.bakery_shop,
-          bistro:this.manifest.world1?.bistro_counter,
-        }).map(async ([id,file]) => {
+        ...Object.entries(decor).map(async ([id,file]) => {
           if (!file) return;
           try {
             const scene = (await this.loader.loadAsync(assetURL(file))).scene;
@@ -303,8 +305,8 @@ export class View {
   }
 
   mountScenery() {
-    if (!this.root || this.scenery || this.game.level.world) return;
-    const { table,town,counter } = this.game.level;
+    if (!this.root || this.scenery) return;
+    const { table,town,counter,world } = this.game.level;
     this.scenery = new THREE.Group();
     this.root.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
@@ -314,7 +316,9 @@ export class View {
         if (!node.isMesh) return;
         node.receiveShadow = true;
         if (stencil) {
-          node.material = node.material.clone();
+          node.material = world ? new THREE.MeshLambertMaterial({
+            vertexColors:true,color:this.game.level.night ? "#dfc8da" : "#ffffff"
+          }) : node.material.clone();
           Object.assign(node.material,{stencilWrite:true,stencilRef:1,
             stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,
             stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
@@ -323,6 +327,23 @@ export class View {
       parent.add(model);
       return model;
     };
+    if (world) {
+      this.counter = mount(world + "_counter",this.scenery,true);
+      this.counter?.scale.set(table.w/8,1,table.h/12);
+      if (this.counter) {
+        this.counterSides.visible = false;
+        this.tableSurface.visible = false;
+        if (this.lip) this.lip.visible = false;
+      }
+      if (town) {
+        this.board = mount(world + "_board",this.scenery,true);
+        this.miniCounter = mount(world + "_counter",this.scenery,true);
+        this.miniCounter?.position.set(TH.TOWN_BAKERY.x,.038,TH.TOWN_BAKERY.y);
+        this.miniCounter?.scale.setScalar(TH.TOWN_BAKERY.scale);
+        if (this.board) this.townFallback.visible = false;
+      }
+      return;
+    }
     this.bistro = counter === "bistro" ? mount("bistro",this.scenery,true) : null;
     this.counter = this.bistro || mount("counter");
     this.counter?.scale.set(table.w/9,1,table.h/(this.bistro ? 15 : 14));
@@ -385,10 +406,25 @@ export class View {
     const W = L.table.w, H = L.table.h;
     this.counterSides = new THREE.Group();
     this.tabletop = new THREE.Group();
+    this.tableSurface = new THREE.Group();
+    this.tabletop.add(this.tableSurface);
     this.townFallback = new THREE.Group();
     this.root.add(this.counterSides,this.tabletop,this.townFallback);
     const harbour = L.world === "harbour", ridge = L.world === "ridge";
     const wood = harbour ? "#c6a477" : ridge ? "#df9b69" : "#e2bf8f";
+    for (const prop of game.drifters || []) {
+      const { x,y,width } = prop.drift;
+      const lane = new THREE.Shape();
+      const half = width + .29;
+      lane.moveTo(-half,-.27);
+      lane.lineTo(half,-.27);
+      lane.quadraticCurveTo(half+.32,0,half,.27);
+      lane.lineTo(-half,.27);
+      lane.quadraticCurveTo(-half-.32,0,-half,-.27);
+      const water = new THREE.Mesh(new THREE.ShapeGeometry(lane,6).rotateX(-Math.PI/2),ground("#7eb4ac"));
+      water.position.set(x,.012,y);
+      this.tabletop.add(water);
+    }
     this.honeyMarks = (game.honey || []).map(patch => {
       const group = new THREE.Group();
       const pool = new THREE.Mesh(new THREE.CircleGeometry(patch.r,32),ground("#ad641c"));
@@ -412,7 +448,7 @@ export class View {
       plane(2.2, TH2, ground("#e9d3a1"), -0.015,this.townFallback).position.x = 0;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = -11;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = 11;
-      plane(W,H,ground(L.world ? wood : "#d9b48a"),0,this.tabletop);
+      plane(W,H,ground(L.world ? wood : "#d9b48a"),0,this.tableSurface);
       if (L.world) sides(W,H,harbour ? "#59868b" : "#a55e38",0,1.2,this.counterSides);
       // The counter's lip, lifted away when the town opens.
       this.lip = new THREE.Group();
@@ -425,13 +461,29 @@ export class View {
       this.root.add(this.lip);
       this.scene.background.set("#cfe8f5"); this.scene.fog.color.set("#cfe8f5");
     } else {
-      plane(W,H,ground(wood),0,this.tabletop);
+      plane(W,H,ground(wood),0,this.tableSurface);
       // Wood grain stripes, drawn as thin planes so they share the stencil cut.
-      for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001,this.tabletop).position.x = i;
+      for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001,this.tableSurface).position.x = i;
       sides(W,H,"#8a5a33",0,1.2,this.counterSides);
       this.lip = null;
       this.scene.background.set("#f6e3c8"); this.scene.fog.color.set("#f6e3c8");
     }
+    if (L.night) {
+      this.scene.background.set("#6f566a"); this.scene.fog.color.set("#6f566a");
+      for (const x of [-3.5,3.5]) for (const z of [-4.9,0,4.9]) {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),
+          new THREE.MeshBasicMaterial({color:"#ffd590"}));
+        lamp.position.set(x,.4,z);
+        this.root.add(lamp);
+      }
+    }
+    if (L.world === "ridge") {
+      this.boostWake = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+        new THREE.MeshBasicMaterial({color:"#eb7a39",transparent:true,depthWrite:false,opacity:.24}));
+      this.boostWake.rotation.x = -Math.PI/2;
+      this.boostWake.visible = false;
+      this.root.add(this.boostWake);
+    } else this.boostWake = null;
     this.scene.fog.near = 20; this.scene.fog.far = L.town ? 90 : 45;
 
     // The hole: stencil disc, pit and rim with the mascot's eyes.
@@ -560,8 +612,8 @@ export class View {
     const sceneOpen = game.stage > 0;
     for (let i = 0; i < this.honeyMarks.length; i++) this.honeyMarks[i].visible = !sceneOpen && !game.honey[i].cleared;
     if (game.level.world && game.level.town) {
-      this.townFallback.visible = sceneOpen;
-      this.counterSides.visible = !sceneOpen;
+      this.townFallback.visible = sceneOpen && !this.board;
+      this.counterSides.visible = !sceneOpen && !this.counter;
     }
     const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
     const shrink = reveal*reveal*(3-2*reveal);
@@ -573,12 +625,23 @@ export class View {
       if (this.counter) {
         this.counter.visible = reveal < 1;
         this.counter.position.copy(this.tabletop.position);
-        this.counter.scale.set(game.level.table.w/9,1,game.level.table.h/14)
-          .multiplyScalar(this.tabletop.scale.x);
+        this.counter.scale.set(game.level.table.w/(game.level.world ? 8 : 9),1,
+          game.level.table.h/(game.level.world ? 12 : 14)).multiplyScalar(this.tabletop.scale.x);
       }
       if (this.board) this.board.visible = sceneOpen;
       if (this.shop) this.shop.visible = reveal >= 1;
       if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
+    }
+
+    if (this.boostWake) {
+      const speed = Math.hypot(h.vx,h.vy);
+      this.boostWake.visible = game.boostLeft > 0 && speed > .15;
+      if (this.boostWake.visible) {
+        const tail = Math.min(.6,speed*.12);
+        this.boostWake.position.set(h.x - h.vx/speed*tail,.018,h.y - h.vy/speed*tail);
+        this.boostWake.rotation.z = Math.atan2(h.vx,h.vy);
+        this.boostWake.scale.set(r*.64,tail*2,1);
+      }
     }
 
     // Only the nearest fitting props get marks. An attempted swallow can

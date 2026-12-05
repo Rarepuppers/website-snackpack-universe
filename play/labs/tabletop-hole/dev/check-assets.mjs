@@ -20,10 +20,10 @@ const { View } = await import("../render3d.js");
 const fallback = { models:{},geoms:new Map() };
 const batchA = { crumb:150, strawberry:400, cookie:400, soda:400, mug:1200, toaster:2500 };
 const tiers = {
-  150: "sprinkle chip blueberry sugar raspberry",
-  400: "egg macaron cupcake scone donut muffin croissant golden",
-  1200: "jam cream butter teapot loaf cake bowl pin flowers barrel crate lamp hay bench bush fence boat lighthouse",
-  2500: "oak cottage windmill",
+  150: "sprinkle chip blueberry sugar raspberry popcorn",
+  400: "egg macaron cupcake scone donut muffin croissant golden lime pretzel",
+  1200: "jam cream butter teapot loaf cake bowl pin flowers barrel crate lamp hay bench bush fence boat lighthouse float_crate honeypot chilli pepper_crate tea_case",
+  2500: "oak cottage windmill grill pepper_stall",
   6000: "tuktuk van monster",
 };
 const budgets = new Map(Object.entries(batchA));
@@ -39,7 +39,6 @@ const legacy = new Map([
   ["van", "assets/models/truck_van.glb"],
   ["monster", "assets/models/truck_monster.glb"],
   ["boat", "assets/models/boat.glb"],
-  ["lighthouse", "assets/models/lighthouse.glb"],
 ]);
 const errors = [];
 const totals = new Map();
@@ -235,8 +234,8 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
-    if (["chilli","float_crate","grill"].includes(id)) continue;
-    const expected = id === "tuktuk" || manifest.models[id]?.prototype ? legacy.get(id) : `assets/models/${id}.glb`;
+    const expected = legacy.get(id) && (id === "tuktuk" || manifest.models[id]?.paidWorld)
+      ? legacy.get(id) : id === "lighthouse" ? "assets/models/lighthouse_harbour.glb" : `assets/models/${id}.glb`;
     if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
   }
 }
@@ -367,20 +366,35 @@ if (batch === "e") {
   await verifyAudio(manifest.audio,validated,errors,gameDir);
 }
 
+const paidScenery = {};
+for (const world of Object.keys(TH.PAID_LEVELS)) {
+  const counts = paidScenery[world] = {};
+  for (const [kind,limit] of [["counter",12000],["board",8000]]) {
+    await validated(`${world}_${kind}`,manifest.worlds?.[world]?.[kind],data => {
+      const { triangles } = inspect(data);
+      counts[kind] = triangles;
+      check(triangles <= limit,`exceeds ${limit} triangles`);
+      return `${triangles}/${limit} triangles`;
+    });
+  }
+  await validated(`host_${world}`,`assets/art/host_${world}.webp`,data => webp(data,384,384,45000));
+  await validated(`map_${world}`,`assets/art/world_${world}_map.webp`,data => webp(data,900,440,150000));
+}
+for (const id of ["honeypot","float_crate","tea_case","lighthouse_harbour","popcorn","chilli","pepper_crate","grill"]) {
+  await validated(`sticker_${id}`,`assets/art/sticker_${id}.webp`,data => webp(data,256,256,20000,true));
+}
+
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
 if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
-for (const level of [...TH.LEVELS,...Object.values(TH.WORLD_TESTS)]) {
+for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ)]) {
   let triangles = 0;
   const { props } = TH.createGame({ level });
   for (const { type } of props) {
-    if (type === "float_crate" && !manifest.models[type]) {
-      triangles += totals.get("crate");
-      continue;
-    }
     const geometry = totals.has(type) ? null : View.prototype.geometry.call(fallback,type);
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }
-  const withBackdrop = triangles+dioramaTriangles+(level.town ? worldTriangles : 0);
+  const scenery = paidScenery[level.world];
+  const withBackdrop = triangles+(scenery?.counter ?? dioramaTriangles)+(level.town ? (scenery?.board ?? worldTriangles) : 0);
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }

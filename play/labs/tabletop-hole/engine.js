@@ -85,6 +85,13 @@
     figurine_barkbq: { name: "Bark-B-Q figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
     figurine_waffle: { name: "Belgian Waffle figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
     figurine_booklava: { name: "Booklava figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
+    pretzel: { name: "Pretzel", shape: "box", w: .38, h: .24, height: .085 },
+    honeypot: { name: "Honey jar", shape: "circle", r: .3, height: .57 },
+    tea_case: { name: "Tea display case", shape: "box", w: 1.42, h: .90, height: .79 },
+    popcorn: { name: "Popcorn", shape: "circle", r: .07, height: .08 },
+    lime: { name: "Lime", shape: "box", w: .42, h: .3, height: .25 },
+    pepper_crate: { name: "Market crate", shape: "box", w: .9, h: .9, height: .9 },
+    pepper_stall: { name: "Chilli stall", shape: "box", w: 2.76, h: 1.88, height: 2.22, town: true },
     chilli:     { name: "Chilli", shape: "box", w: .36, h: .14, height: .12, special: "chilli" },
     float_crate: { name: "Floating crate", shape: "box", w: .66, h: .6, height: .52 },
     grill:      { name: "Smoker grill", shape: "box", w: 3.1, h: 2.4, height: 2.4, town: true },
@@ -309,7 +316,7 @@
 
   function zenLevel(level) {
     return Object.assign({}, level, { mode: "zen", name: level.name, goal: "clear",
-      order: null, time: null, target: null, par: null,
+      order: null, time: null, target: null, par: null, clearHoney: null, useChilli: false,
       line: "Take your time. Swallow every prop to clear the table." });
   }
 
@@ -397,6 +404,229 @@
           ["oak",8.3,-5.2],["oak",-9.6,-3.55],["hay",-.4,-12.4]],
         groups: [["hay",12,-6,6,2.2],["crate",16,5,-10,2.3],["barrel",14,-5,-14,1.8]],
         fill: [["flowers",17],["lamp",12],["crate",12],["hay",12],["bench",7],["bush",10],["oak",8]] }
+    })
+  };
+
+  // Production chapters reuse the six approved routes and add nine tables per world.
+  function chapterLevel(make, def) {
+    return make(Object.assign({ campaign: true, time: 90, par: 38 }, def, {
+      pieces: (def.pieces || []).concat([["golden", ...(def.golden || [2.65,-4.85])]])
+    }));
+  }
+
+  function harbourTable(def) { return chapterLevel(harbour,def); }
+  function ridgeTable(def) { return chapterLevel(ridge,def); }
+
+  var PAID_LEVELS = {
+    harbour: [
+      harbourTable(Object.assign({},WORLD_TESTS["harbour-honey"],{par:25})),
+      harbourTable({
+        id:"harbour-lee", name:"Sheltered Side", seed:1312, target:15, par:28,
+        line:"The boards on the left stay dry. Grow on the pier or take the sticky shortcut to the pretzels.",
+        honey:[[.85,1.55,1.42,.38],[1.35,-1.28,1.18,.54]],
+        pieces:[["crumb",0,4.65],["honeypot",2.32,-1.5],["mug",-2.45,-3.8],["tea_case",1.55,-4.2]],
+        groups:[["crumb",54,-.4,4.3,1.08],["sugar",36,-2.18,2.5,.83],["macaron",19,-1.92,.6,1.05],
+          ["pretzel",27,1.62,.32,1.16],["blueberry",24,2.15,2.65,.75],["cookie",20,.7,-3.36,1.07]],
+        fill:[["egg",9],["muffin",10],["croissant",8]]
+      }),
+      harbourTable({
+        id:"harbour-mooring", name:"Loose at the Mooring", seed:1313, goal:"order", order:{float_crate:1,pretzel:5},
+        line:"Start on the dry pier. When the crate fits, meet it as it comes back around.",
+        drifts:[[-.5,-3.45,2.45]],
+        pieces:[["crumb",0,4.65],["honeypot",-2.6,-4.55],["teapot",2.15,-3.0]],
+        groups:[["crumb",59,0,4.2,1.2],["sugar",34,-1.9,2.5,1],["pretzel",24,1.9,1.7,1.12],
+          ["macaron",21,-1.65,-.65,1.03],["cookie",16,1.6,-1.3,1.05]],
+        fill:[["egg",12],["strawberry",19],["scone",9]]
+      }),
+      harbourTable(Object.assign({},WORLD_TESTS["harbour-tide"],{par:41})),
+      harbourTable({
+        id:"harbour-honey-tea", name:"Honey for Tea", seed:1315, goal:"order", order:{honeypot:2,pretzel:7,teapot:1},
+        line:"Two honey jars, a teapot and seven pretzels. Fill the order before the kettle cools.",
+        pieces:[["crumb",0,4.65],["honeypot",-2.6,1.2],["honeypot",2.42,-2.9],["teapot",-1.3,-4.18],
+          ["mug",2.6,-.7],["tea_case",.58,-4.72]],
+        honey:[[0,1,.98,.45]],
+        groups:[["crumb",63,0,4.15,1.16],["blueberry",35,1.96,2.5,1],["pretzel",29,-1.9,2.55,1.05],
+          ["macaron",20,-1.8,-1.08,1.25],["cookie",20,1.96,-1.43,1.08]],
+        fill:[["strawberry",14],["cupcake",11],["scone",8],["muffin",7]]
+      }),
+      harbourTable({
+        id:"harbour-jar-trail", name:"The Runaway Jar Trail", seed:1316, goal:"order", order:{honeypot:3}, clearHoney:2,
+        line:"Clear two spills and collect three jars. The far spill needs a larger hole.",
+        honey:[[-1.45,1.25,1.25,.39],[1.42,-.98,1.4,.61]],
+        pieces:[["crumb",0,4.65],["honeypot",-1.42,.3],["honeypot",1.42,-2.1],["honeypot",-.3,-4.5],
+          ["soda",-2.65,-1.2],["tea_case",1.9,-3.92]],
+        groups:[["crumb",68,0,4.2,1.28],["sugar",41,-2.08,2.5,.9],["pretzel",34,1.77,2.2,1.04],
+          ["cookie",22,-1.73,-2.9,1.14],["macaron",23,2.1,-.2,1.15]],
+        fill:[["egg",13],["muffin",11],["donut",9],["scone",10]]
+      }),
+      harbourTable({
+        id:"harbour-three-berths", name:"Three Berths", seed:1317, goal:"order", order:{float_crate:3,macaron:5},
+        line:"Three crates are drifting at different berths. Start with the near one and work down the pier.",
+        drifts:[[-1.5,.54,1.35],[1.45,-1.75,1.58],[-.3,-4.28,2.45]],
+        honey:[[2.05,1.2,.68,.44]],
+        pieces:[["crumb",0,4.65],["mug",2.9,-3.2],["honeypot",-2.68,-4.8]],
+        groups:[["crumb",62,0,4.23,1.28],["pretzel",34,-1.9,2.56,.92],["macaron",22,1.8,2.14,1.08],
+          ["cookie",14,-2.44,-1.4,1.03],["scone",15,.22,-3.28,1.17]],
+        fill:[["sugar",27],["cupcake",13],["egg",9],["muffin",8]]
+      }),
+      harbourTable({
+        id:"harbour-pier-sweep", name:"Pier Sweep", seed:1318,target:28,time:105,par:45,
+        line:"Work up through both tea trays so the cases and cargo on the far pier fit.",
+        drifts:[[-1.7,-2.28,1.36],[1.52,-3.16,1.45]],
+        honey:[[-1.13,.78,.98,.39],[1.37,-1.22,.88,.57]],
+        pieces:[["crumb",0,4.65],["honeypot",2.1,-.3],["tea_case",-2.35,-4.45],["tea_case",1.2,-4.54],["teapot",2.7,-2.04]],
+        groups:[["crumb",73,0,4.16,1.3],["blueberry",32,-1.83,2.4,1],["pretzel",29,1.83,2.36,1.1],
+          ["macaron",23,-2.07,-.48,1.18],["cookie",24,1.22,-1.26,1.28]],
+        fill:[["egg",13],["donut",13],["muffin",13],["loaf",8],["scone",12]]
+      }),
+      harbourTable({
+        id:"harbour-pantry", name:"Captain’s Pantry", seed:1319,goal:"order",order:{jam:2,cream:2,butter:2},time:95,
+        counter:"pantry",table:{w:7.5,h:11.4},golden:[1.6,-4.52],
+        line:"A smaller pantry with two of everything for the tea service. Start on the sugar shelf.",
+        pieces:[["crumb",0,4.65],["jam",-2.1,1.08],["cream",2,1.25],["butter",-2.05,-1.8],
+          ["jam",1.85,-2.28],["cream",-1.56,-4.31],["butter",2.45,-3.37],["teapot",.22,-3.1]],
+        groups:[["crumb",63,0,4.12,1.07],["sugar",37,-1.82,2.6,.89],["pretzel",27,1.78,2.81,1.1],
+          ["macaron",20,-1.76,-.5,.81],["cookie",17,1.54,-.36,.95]],
+        fill:[["egg",13],["scone",13],["muffin",9],["croissant",10]]
+      }),
+      harbourTable({
+        id:"harbour-neap", name:"Neap Tide", seed:1320,goal:"order",order:{float_crate:2,tea_case:1},clearHoney:1,par:45,
+        line:"Two drifting crates and a display case. The tight middle lane opens when you can clear honey.",
+        honey:[[.05,.3,1.63,.6]],drifts:[[-1.3,-2.3,1.47],[1.38,-3.6,1.56]],
+        pieces:[["crumb",0,4.65],["honeypot",-2.72,-.5],["tea_case",-1.34,-4.9],["mug",2.65,-1.66]],
+        groups:[["crumb",68,0,4.16,1.27],["sugar",42,-1.84,2.56,.9],["pretzel",35,1.82,2.38,.94],
+          ["macaron",22,-2,-.83,.96],["cookie",25,1.91,-.98,1.07]],
+        fill:[["scone",13],["strawberry",14],["egg",10],["muffin",11],["croissant",8]]
+      }),
+      harbourTable({
+        id:"harbour-last-loading", name:"Last Loading Call", seed:1321, target:24, time:115, par:52,
+        line:"Load the last trays before the van leaves. The small pier crates will help you reach the big cases.",
+        drifts:[[-1.5,-.45,1.52],[1.4,-2.2,1.35]],honey:[[.24,1.85,1.22,.49]],
+        pieces:[["crumb",0,4.65],["honeypot",2.67,.48],["tea_case",-2.1,-4.82],["tea_case",.63,-4.52],
+          ["teapot",2.51,-3.6],["soda",-2.6,1.3]],
+        groups:[["crumb",66,0,4.17,1.17],["pretzel",32,-1.78,2.38,1.1],["macaron",29,1.98,2.36,1.12],
+          ["cookie",26,-2.01,-1.9,1.16],["scone",19,1.7,-1.3,1.04]],
+        fill:[["egg",14],["cupcake",14],["donut",11],["croissant",11],["muffin",14],["loaf",7]]
+      }),
+      harbourTable(Object.assign({},WORLD_TESTS["harbour-finale"],{par:88}))
+    ],
+    ridge: [
+      ridgeTable(Object.assign({},WORLD_TESTS["ridge-chilli"],{par:23})),
+      ridgeTable({
+        id:"ridge-long-lane",name:"Across the Cart",seed:1412,goal:"order",order:{chilli:2,lime:6},
+        line:"Take the first chilli through the long lane. The second gets you back around the far baskets.",
+        pieces:[["crumb",0,4.65],["chilli",-.38,2.91],["chilli",2.38,-2.17],["mug",-2.62,-3.28]],
+        groups:[["crumb",54,0,4.3,1],["popcorn",36,-1.72,2.63,.98],["lime",24,1.52,-2.64,1.1],
+          ["macaron",22,-1.76,.72,1.15],["cookie",18,2.0,-.69,1.12]],
+        fill:[["egg",10],["sugar",20],["cupcake",12],["scone",8]]
+      }),
+      ridgeTable({
+        id:"ridge-first-stack",name:"Crate Practice",seed:1413,goal:"chain",stacks:[[-.85,-2.62,"pepper_crate"]],
+        line:"Get big enough for the soda first. It will topple the whole stack when it pops.",
+        pieces:[["crumb",0,4.65],["soda",-.85,-1.39],["lime",-2.68,.65],["chilli",1.93,2.48],["bowl",2.54,-3.6]],
+        groups:[["crumb",58,0,4.21,1.2],["popcorn",36,1.83,2.39,1.04],["sugar",31,-1.93,2.44,.91],
+          ["cookie",20,1.59,-.79,1.12],["macaron",21,-2.06,-.85,1.03]],
+        fill:[["egg",11],["strawberry",16],["muffin",11],["scone",10]]
+      }),
+      ridgeTable({
+        id:"ridge-two-stalls",name:"Two Stall Shuffle",seed:1414,goal:"chain",
+        stacks:[[-2.1,-1.65,"pepper_crate"],[1.99,-3.69,"pepper_crate"]],par:47,
+        line:"Each stall has a soda by its crates. Pick a stack and open a route to the other.",
+        pieces:[["crumb",0,4.65],["soda",-2.1,-.37],["soda",1.98,-2.48],["chilli",.38,1.28],["mug",-2.42,-4.41]],
+        groups:[["crumb",63,0,4.11,1.2],["popcorn",48,-1.87,2.48,1.02],["lime",29,1.81,2.1,1],
+          ["cookie",19,1.62,-.74,1.08],["macaron",22,-1.5,-2.96,1.04]],
+        fill:[["egg",12],["strawberry",18],["muffin",12],["scone",10],["croissant",6]]
+      }),
+      ridgeTable({
+        id:"ridge-popcorn-order",name:"Popcorn and Lime",seed:1415,goal:"order",order:{popcorn:12,lime:8,chilli:2},
+        line:"Twelve pieces of popcorn, eight limes and two chillies. Start at the near corner.",
+        pieces:[["crumb",0,4.65],["chilli",-2.28,2.61],["chilli",1.88,-3.21],["chilli",-.26,-4.49],
+          ["soda",.1,-.56],["bowl",-2.58,-3.62]],
+        groups:[["crumb",50,0,4.2,1.05],["popcorn",46,-1.92,2.63,1],["popcorn",27,2.16,-.86,1.06],
+          ["lime",32,1.91,2.03,1.06],["lime",20,-1.56,-2.36,1.05],["macaron",19,.2,-3.2,1.3]],
+        fill:[["egg",11],["cookie",14],["muffin",8],["scone",8]]
+      }),
+      ridgeTable(Object.assign({},WORLD_TESTS["ridge-stack"],{
+        par:43,stacks:[[0,-3.45,"pepper_crate"]]
+      })),
+      ridgeTable({
+        id:"ridge-sampler",name:"Four Corners",seed:1417,target:24,time:95,
+        line:"Snack pockets sit in each corner. Take a chilli across the middle when you are ready to switch sides.",
+        pieces:[["crumb",0,4.65],["chilli",-.48,2.25],["chilli",.39,-1.35],["soda",2.56,-1.06],
+          ["bowl",-2.49,-4.44],["loaf",2.24,-3.06]],
+        groups:[["crumb",56,0,4.25,1.15],["popcorn",50,-2.2,2.72,.91],["lime",36,2.1,2.31,1.03],
+          ["cookie",25,-2.05,-2.15,1.29],["scone",25,2.17,-3.78,1.15]],
+        fill:[["sugar",30],["strawberry",16],["egg",14],["muffin",11],["cupcake",10]]
+      }),
+      ridgeTable({
+        id:"ridge-rattle",name:"Market Rattle",seed:1418,goal:"chain",time:108,par:50,useChilli:true,
+        stacks:[[-2.54,-.5,"pepper_crate"],[2.27,-1.8,"pepper_crate"],[-.95,-4.27,"pepper_crate"]],
+        line:"Three stacks, three sodas. Work up the market and take a chilli for the middle crossing.",
+        pieces:[["crumb",0,4.65],["soda",-2.54,.79],["soda",2.27,-.51],["soda",-.95,-2.94],
+          ["chilli",-.1,2.55],["chilli",1.55,1.36],["mug",2.59,-4.2]],
+        groups:[["crumb",65,0,4.12,1.25],["popcorn",43,-1.94,2.46,.93],["lime",32,2.08,2.25,1.12],
+          ["macaron",24,-1.8,-2.21,1.07],["cookie",24,1.6,-3.16,1.12]],
+        fill:[["egg",14],["strawberry",18],["muffin",12],["scone",11],["croissant",8],["loaf",5]]
+      }),
+      ridgeTable({
+        id:"ridge-lanterns",name:"Night Market",seed:1419,night:true,goal:"order",order:{popcorn:15,lime:10,mug:2},par:43,
+        line:"Follow the lanterns for popcorn, limes and the last mugs of the night.",
+        pieces:[["crumb",0,4.65],["chilli",-1.18,2.74],["chilli",1.51,-2.33],["mug",-2.32,-2.76],
+          ["mug",2.6,-4.59],["mug",0,-3.65],["soda",-.31,-.45]],
+        groups:[["crumb",63,0,4.22,1.15],["popcorn",58,-1.91,2.15,1.17],["lime",35,1.88,1.97,1.02],
+          ["macaron",24,-1.71,-1.28,1.17],["cookie",23,1.8,-1.45,1.11]],
+        fill:[["egg",13],["scone",10],["croissant",10],["strawberry",18],["muffin",9]]
+      }),
+      ridgeTable({
+        id:"ridge-switchback",name:"Pepper Switchback",seed:1420,table:{w:6.7,h:12.7},goal:"order",
+        order:{chilli:3,lime:8,loaf:2},time:105,par:45,golden:[1.8,-5.53],
+        line:"Use the short boosts between tight bends. Grow through the limes before heading for the far loaves.",
+        pieces:[["crumb",0,4.65],["chilli",-.58,3.18],["chilli",1.73,.64],["chilli",-1.86,-2.45],["chilli",-.55,-3.64],
+          ["loaf",-1.8,-4.75],["loaf",1.75,-4.17],["chilli",.25,-4.75]],
+        groups:[["crumb",62,0,4.12,1.1],["popcorn",41,-1.58,2.62,.91],["lime",34,1.36,1.93,1],
+          ["cookie",20,-1.49,-.59,.87],["macaron",24,1.38,-1.15,1.12]],
+        fill:[["egg",12],["strawberry",14],["donut",11],["muffin",11],["scone",10]]
+      }),
+      ridgeTable({
+        id:"ridge-loading",name:"Last Cart Out",seed:1421,target:33,time:112,par:48,stacks:[[1.35,-3.47,"pepper_crate"]],
+        line:"Clear the cart for the monster run. Pop the soda when you can reach the last stack.",
+        pieces:[["crumb",0,4.65],["chilli",-.35,2.84],["chilli",2.34,1.36],["soda",1.35,-2.23],["loaf",-2.34,-4.39],
+          ["bowl",-2.63,-2.29],["cake",-.1,-4.66]],
+        groups:[["crumb",62,0,4.11,1.24],["popcorn",45,-1.88,2.47,1.17],["lime",33,1.98,2.25,1.06],
+          ["cookie",23,-1.87,-.54,1.15],["macaron",25,1.83,-.74,1.11]],
+        fill:[["egg",14],["strawberry",19],["scone",12],["croissant",12],["muffin",12],["loaf",7]]
+      }),
+      ridgeTable(Object.assign({},WORLD_TESTS["ridge-finale"],{
+        par:91,town:Object.assign({},WORLD_TESTS["ridge-finale"].town,{
+          pieces:WORLD_TESTS["ridge-finale"].town.pieces.concat([["pepper_stall",8.8,-.7],["pepper_stall",-8.3,1.6]])
+        })
+      }))
+    ]
+  };
+
+  var BLITZ = {
+    bakery: BAKERY_BLITZ,
+    harbour: harbour({
+      id:"harbour-blitz",name:"Harbour Blitz",mode:"blitz",seed:1330,time:90,
+      table:{w:10,h:16},start:{x:0,y:6.5},
+      line:"Fill your score in 90 seconds. Grow around the honey, then sweep the far end of the pier.",
+      honey:[[-1.45,2.6,1.45,.43],[1.45,-1.75,1.68,.59]],drifts:[[-2.1,-2.82,1.9],[1.9,-4.7,2.17]],
+      pieces:[["crumb",0,6.5],["honeypot",-3.3,1.3],["soda",-.55,-2.1],["tea_case",-3.27,-5.55],
+        ["tea_case",.45,-6.15],["teapot",2.58,-3.51],["mug",3.12,1.21]],
+      groups:[["crumb",81,0,5.7,1.3],["sugar",55,-2.85,4.1,1.05],["pretzel",42,2.35,4.02,1.3],
+        ["macaron",31,-2.35,.33,1.31],["cookie",28,2.44,-1.23,1.39],["muffin",21,-1.78,-4.58,1.45]],
+      fill:[["egg",17],["strawberry",24],["scone",17],["donut",12],["loaf",8],["croissant",14]]
+    }),
+    ridge: ridge({
+      id:"ridge-blitz",name:"Ridge Blitz",mode:"blitz",seed:1430,time:90,
+      table:{w:10,h:16},start:{x:0,y:6.5},
+      line:"Score what you can in 90 seconds. Use the chillies to cross between crate stacks.",
+      stacks:[[-2.84,-2.41,"pepper_crate"],[2.48,-4.21,"pepper_crate"]],
+      pieces:[["crumb",0,6.5],["chilli",-.28,4.65],["chilli",2.38,2.32],["chilli",-2.31,-.12],
+        ["soda",-2.82,-1.18],["soda",2.48,-2.88],["cake",-2.69,-5.81],["bowl",1.8,-6.15],["loaf",.5,-4.63]],
+      groups:[["crumb",80,0,5.82,1.3],["popcorn",49,-2.45,3.88,1.14],["lime",43,2.5,3.52,1.12],
+        ["macaron",27,-2.21,-.04,1.34],["cookie",25,2.27,-.57,1.3],["muffin",23,-1.6,-4.5,1.45]],
+      fill:[["egg",17],["sugar",26],["strawberry",25],["scone",17],["croissant",14],["loaf",9],["cupcake",14]]
     })
   };
 
@@ -591,7 +821,7 @@
       }
       if (level.town?.landmark === p.type && !g.landmark) {
         g.landmark = true;
-        g.goal.progress++;
+        if (level.goal === "finale") g.goal.progress++;
         emit({ type: "landmark" });
       }
       if (p.t.special === "finale") {
@@ -718,8 +948,10 @@
           g.slowed = true;
         } else {
           patch.cleared = true;
-          if (g.goal.spills == null) g.goal.spills = 0;
-          if (g.goal.spills < level.clearHoney) { g.goal.spills++; g.goal.progress++; }
+          if (level.clearHoney && (g.goal.spills || 0) < level.clearHoney) {
+            g.goal.spills = (g.goal.spills || 0) + 1;
+            g.goal.progress++;
+          }
           emit({ type: "honey" });
         }
       }
@@ -895,7 +1127,7 @@
   }
 
   return {
-    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, BAKERY_BLITZ: BAKERY_BLITZ,
+    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
   };
 });
