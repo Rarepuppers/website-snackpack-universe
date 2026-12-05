@@ -104,6 +104,161 @@
       ],
       "tris": 600,
       "variants": []
+    },
+    "muffin": {
+      "file": "glb/muffin.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [
+        "glb/muffin_b.glb"
+      ],
+      "tris": 1372
+    },
+    "yoghurt": {
+      "file": "glb/yoghurt.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 740
+    },
+    "apple": {
+      "file": "glb/apple.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [
+        "glb/apple_b.glb"
+      ],
+      "tris": 712
+    },
+    "carrots": {
+      "file": "glb/carrots.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 744
+    },
+    "granola": {
+      "file": "glb/granola.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 998
+    },
+    "grapes": {
+      "file": "glb/grapes.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 1248
+    },
+    "wrap": {
+      "file": "glb/wrap.glb",
+      "cells": [
+        3,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 1016
+    },
+    "cookiebox": {
+      "file": "glb/cookiebox.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 1628
+    },
+    "sushi": {
+      "file": "glb/sushi.glb",
+      "cells": [
+        3,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 2268
+    },
+    "pretzel": {
+      "file": "glb/pretzel.glb",
+      "cells": [
+        3,
+        2,
+        1
+      ],
+      "shape": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          0
+        ]
+      ],
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 2452
     }
   },
   "containers": {
@@ -116,7 +271,32 @@
         "lid": "glb/bento_lid.glb",
         "blocked": "glb/bento_blocked.glb"
       },
-      "example": "glb/bento_example_4x4.glb"
+      "example": "glb/bento_example_4x4.glb",
+      "dividerVariants": {
+        "leaf": "glb/bento_divider_leaf.glb"
+      }
+    },
+    "lunchbox": {
+      "parts": {
+        "floor": "glb/lunchbox_floor.glb",
+        "wall": "glb/lunchbox_wall.glb",
+        "corner": "glb/lunchbox_corner.glb",
+        "divider": "glb/lunchbox_divider.glb",
+        "lid": "glb/lunchbox_lid.glb",
+        "blocked": "glb/lunchbox_blocked.glb"
+      },
+      "example": "glb/lunchbox_example_4x4.glb"
+    },
+    "bento_small": {
+      "parts": {
+        "floor": "glb/bento_small_floor.glb",
+        "wall": "glb/bento_small_wall.glb",
+        "corner": "glb/bento_small_corner.glb",
+        "divider": "glb/bento_small_divider.glb",
+        "lid": "glb/bento_small_lid.glb",
+        "blocked": "glb/bento_small_blocked.glb"
+      },
+      "example": "glb/bento_small_example_4x4.glb"
     }
   },
   "sets": {
@@ -199,5 +379,85 @@
     "lid_close": "ogg/lid_close.ogg",
     "music_world1_sketch": "ogg/music_world1_sketch.ogg"
   },
-  "ui": {}
+  "ui": {
+    "back": "webp/ui/back.webp",
+    "button": {
+      "file": "webp/ui/button.webp",
+      "slice": {
+        "top": 34,
+        "right": 34,
+        "bottom": 34,
+        "left": 34
+      }
+    },
+    "daily": "webp/ui/daily.webp",
+    "eye": "webp/ui/eye.webp",
+    "full_game": "webp/ui/full_game.webp",
+    "hand_left": "webp/ui/hand_left.webp",
+    "hand_right": "webp/ui/hand_right.webp",
+    "hint": "webp/ui/hint.webp",
+    "home": "webp/ui/home.webp",
+    "lift": "webp/ui/lift.webp",
+    "lock": "webp/ui/lock.webp",
+    "music_off": "webp/ui/music_off.webp",
+    "music_on": "webp/ui/music_on.webp",
+    "next": "webp/ui/next.webp",
+    "panel": {
+      "file": "webp/ui/panel.webp",
+      "slice": {
+        "top": 34,
+        "right": 34,
+        "bottom": 34,
+        "left": 34
+      }
+    },
+    "pause": "webp/ui/pause.webp",
+    "play": "webp/ui/play.webp",
+    "replay": "webp/ui/replay.webp",
+    "rotate": "webp/ui/rotate.webp",
+    "rule_cold": "webp/ui/rule_cold.webp",
+    "rule_dry": "webp/ui/rule_dry.webp",
+    "rule_fragile": "webp/ui/rule_fragile.webp",
+    "rule_fresh": "webp/ui/rule_fresh.webp",
+    "rule_heavy": "webp/ui/rule_heavy.webp",
+    "rule_upright": "webp/ui/rule_upright.webp",
+    "secret": "webp/ui/secret.webp",
+    "settings": "webp/ui/settings.webp",
+    "shelf": "webp/ui/shelf.webp",
+    "sound_off": "webp/ui/sound_off.webp",
+    "sound_on": "webp/ui/sound_on.webp",
+    "star_off": "webp/ui/star_off.webp",
+    "star_on": "webp/ui/star_on.webp",
+    "swivel": "webp/ui/swivel.webp",
+    "theme": "webp/ui/theme.webp",
+    "tip": "webp/ui/tip.webp",
+    "tray": {
+      "file": "webp/ui/tray.webp",
+      "slice": {
+        "top": 34,
+        "right": 34,
+        "bottom": 34,
+        "left": 34
+      }
+    },
+    "undo": "webp/ui/undo.webp",
+    "vibe_off": "webp/ui/vibe_off.webp",
+    "vibe_on": "webp/ui/vibe_on.webp",
+    "world_bakery": "webp/ui/world_bakery.webp",
+    "world_depot": "webp/ui/world_depot.webp",
+    "world_farm": "webp/ui/world_farm.webp"
+  },
+  "figurines": {
+    "corgi_on_the_cob": "glb/fig_corgi_on_the_cob.glb",
+    "belgian_waffle": "glb/fig_belgian_waffle.glb",
+    "bark_b_q": "glb/fig_bark_b_q.glb",
+    "booklava": "glb/fig_booklava.glb"
+  },
+  "hosts": {
+    "mabel": "webp/hosts/mabel.webp"
+  },
+  "art": {
+    "title_logo": "webp/art/title_logo.webp",
+    "menu_bg": "webp/art/menu_bg.webp"
+  }
 }

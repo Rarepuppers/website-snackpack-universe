@@ -185,33 +185,52 @@ for (const id of Object.keys(manifest.models)) {
 }
 
 const bentoParts = ['floor','wall','corner','divider','lid','blocked'];
-const fitted = {};
-for (const part of bentoParts) {
-  inspect(`bento ${part}`, () => { fitted[part] = model(manifest.containers.bento.parts[part], 800); });
+function checkContainer(id, container) {
+  const fitted = {};
+  for (const part of bentoParts) {
+    inspect(`${id} ${part}`, () => { fitted[part] = model(container.parts[part], 800); });
+  }
+  inspect(`${id} example`, () => model(container.example, 3000));
+  inspect(`${id} tiling`, () => {
+    const { floor, wall, corner, divider, lid, blocked } = fitted;
+    span(floor.low, [0, -.06, 0], 'Floor low');
+    span(floor.high, [1, 0, 1], 'Floor high');
+    tileFaces(floor, [1,2], 0, [0,1], [-.06,0], [.048,1]);
+    tileFaces(floor, [0,1], 2, [0,1], [0,-.06], [1,.048]);
+    span(wall.low, [0, 0, -.08], 'Wall low');
+    span(wall.high, [1, 1, .0055], 'Wall high');
+    tileFaces(wall, [1,2], 0, [0,1], [0,-.08], [1,.08]);
+    tileFaces(wall, [0,2], 1, [0,1], [0,-.08], [1,.08]);
+    span(corner.low, [-.08, 0, -.08], 'Corner low');
+    span(corner.high, [0, 1, 0], 'Corner high');
+    tileFaces(corner, [1,2], 0, [-.08,0], [0,-.08], [1,.08]);
+    tileFaces(corner, [0,1], 2, [-.08,0], [-.08,0], [.08,1]);
+    span(divider.low, [0,0,-.015], 'Divider low');
+    span(divider.high, [1,.84,.015], 'Divider high');
+    requireThat(lid.low[0] >= -1e-6 && lid.low[2] >= -1e-6 && lid.high[0] <= 1.000001 &&
+      lid.high[2] <= 1.000001, 'Lid must scale from a 1 × 1 cell envelope');
+    requireThat(blocked.low.every((value) => value >= 0) && blocked.high.every((value) => value <= 1),
+      'Sauce pot protrudes outside its blocked cell');
+    requireThat(24*floor.triangles + 40*wall.triangles + 8*corner.triangles <= 3000,
+      '6 × 4 × 2 assembled bento exceeds 3000 triangles');
+  });
+  for (const part of Object.keys(container.parts)) {
+    if (!bentoParts.includes(part)) failures.push(`${id} ${part}: Unknown part`);
+  }
 }
-inspect('bento example', () => model(manifest.containers.bento.example, 3000));
-inspect('bento tiling', () => {
-  const { floor, wall, corner, divider, lid, blocked } = fitted;
-  span(floor.low, [0, -.06, 0], 'Floor low');
-  span(floor.high, [1, 0, 1], 'Floor high');
-  tileFaces(floor, [1,2], 0, [0,1], [-.06,0], [.048,1]);
-  tileFaces(floor, [0,1], 2, [0,1], [0,-.06], [1,.048]);
-  span(wall.low, [0, 0, -.08], 'Wall low');
-  span(wall.high, [1, 1, .0055], 'Wall high');
-  tileFaces(wall, [1,2], 0, [0,1], [0,-.08], [1,.08]);
-  tileFaces(wall, [0,2], 1, [0,1], [0,-.08], [1,.08]);
-  span(corner.low, [-.08, 0, -.08], 'Corner low');
-  span(corner.high, [0, 1, 0], 'Corner high');
-  tileFaces(corner, [1,2], 0, [-.08,0], [0,-.08], [1,.08]);
-  tileFaces(corner, [0,1], 2, [-.08,0], [-.08,0], [.08,1]);
-  span(divider.low, [0,0,-.015], 'Divider low');
-  span(divider.high, [1,.84,.015], 'Divider high');
-  requireThat(lid.low[0] >= -1e-6 && lid.low[2] >= -1e-6 && lid.high[0] <= 1.000001 &&
-    lid.high[2] <= 1.000001, 'Lid must scale from a 1 × 1 cell envelope');
-  requireThat(blocked.low.every((value) => value >= 0) && blocked.high.every((value) => value <= 1),
-    'Sauce pot protrudes outside its blocked cell');
-  requireThat(24*floor.triangles + 40*wall.triangles + 8*corner.triangles <= 3000,
-    '6 × 4 × 2 assembled bento exceeds 3000 triangles');
+const containerIds = milestone === 'm1' ? ['bento'] : ['bento','bento_small','lunchbox'];
+for (const id of new Set([...containerIds, ...Object.keys(manifest.containers)])) {
+  inspect(id, () => {
+    requireThat(['bento','bento_small','lunchbox'].includes(id), 'Unknown M2 container');
+    requireThat(manifest.containers[id], 'Missing container');
+    checkContainer(id, manifest.containers[id]);
+  });
+}
+if (milestone > 'm1' || manifest.containers.bento?.dividerVariants) inspect('leaf divider', () => {
+  const leaf = model(manifest.containers.bento.dividerVariants.leaf, 800);
+  requireThat(leaf.low[0] >= -1e-6 && leaf.high[0] <= 1.000001 &&
+    leaf.low[1] >= -1e-6 && leaf.high[1] <= 1 && leaf.high[2]-leaf.low[2] <= .06,
+    'Leaf divider is outside the one-cell divider envelope');
 });
 inspect('bakery table', () => {
   const geometry = model(manifest.sets.bakery_table, 20000);
@@ -219,12 +238,6 @@ inspect('bakery table', () => {
     (triangle) => triangle.some((vertex) => vertex[1] > 1e-6));
   requireThat(!inside.some(Boolean), 'Bakery scenery covers the 8 × 8 play area');
 });
-for (const [id, container] of Object.entries(manifest.containers)) {
-  if (id !== 'bento') failures.push(`${id}: Unrecognised M1 container`);
-  else for (const part of Object.keys(container.parts)) {
-    if (!bentoParts.includes(part)) failures.push(`bento ${part}: Unknown part`);
-  }
-}
 for (const id of Object.keys(manifest.sets)) {
   if (id !== 'bakery_table') failures.push(`${id}: Unrecognised M1 set`);
 }
@@ -274,18 +287,54 @@ for (const key of Object.keys(manifest.audio)) {
   if (!cues.includes(key)) failures.push(`${key}: Unknown M1 audio cue`);
 }
 
-function checkWebP(file, side, maxBytes) {
+function checkWebP(file, expectedWidth, expectedHeight, maxBytes, transparent) {
   const path = pathOf(file);
   const size = statSync(path).size;
-  const probe = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',path]));
-  const { codec_name: codec, width, height } = probe.streams[0];
-  requireThat(codec === 'webp' && width === side && height === side && size < maxBytes,
-    `Expected ${side}px WebP below ${maxBytes} bytes`);
+  const [width, height, format, opaque] = execFileSync(
+    'magick', ['identify','-format','%w %h %m %[opaque]',path], { encoding: 'utf8' }).trim().split(/\s+/);
+  requireThat(format === 'WEBP' && Number(width) === expectedWidth &&
+    Number(height) === expectedHeight && size < maxBytes && (!transparent || opaque === 'False'),
+    `Expected ${expectedWidth} × ${expectedHeight} WebP below ${maxBytes} bytes` +
+    (transparent ? ' with transparency' : ''));
+  inventory.push(`${file}\t${width} × ${height}\t${size}`);
 }
-for (const [id, entry] of Object.entries(manifest.ui ?? {})) {
-  inspect(id, () => checkWebP(typeof entry === 'string' ? entry : entry.file, 128, 16000));
+const requiredIcons = ('undo hint eye swivel rotate tip lift star_on star_off lock play pause home settings ' +
+  'back next replay sound_on sound_off music_on music_off vibe_on vibe_off hand_left hand_right daily ' +
+  'shelf theme full_game secret world_bakery world_farm world_depot rule_fragile rule_heavy rule_upright ' +
+  'rule_cold rule_dry rule_fresh panel button tray').split(' ');
+const figurines = ['corgi_on_the_cob','belgian_waffle','bark_b_q','booklava'];
+const surfaces = ['panel','button','tray'];
+const expectM2 = milestone > 'm1';
+for (const id of new Set([...(expectM2 ? requiredIcons : []), ...Object.keys(manifest.ui ?? {})])) {
+  inspect(id, () => {
+    const entry = manifest.ui[id];
+    requireThat(entry, 'Missing UI asset');
+    if (surfaces.includes(id)) {
+      const slice = ['top','right','bottom','left'].map((edge) => entry.slice?.[edge]);
+      requireThat(slice.every(n => Number.isInteger(n) && n > 0 && n < 64), 'Invalid 9-slice insets');
+    }
+    checkWebP(typeof entry === 'string' ? entry : entry.file, 128, 128, 16000, true);
+  });
 }
-if (milestone > 'm1') failures.push(`${milestone}: Later-milestone section 6–11 assets are pending approval and delivery`);
+for (const id of new Set([...(expectM2 ? figurines : []), ...Object.keys(manifest.figurines ?? {})])) {
+  inspect(id, () => {
+    const figure = model(manifest.figurines?.[id], 3000);
+    requireThat(figure.low[1] >= -1e-6 && Math.abs(figure.high[1]-2) < .12,
+      'Figurine must stand on its base and be about two cells tall');
+  });
+}
+if (expectM2 || manifest.hosts) inspect('mabel', () =>
+  checkWebP(manifest.hosts?.mabel, 512, 512, 60000, true));
+if (expectM2 || manifest.art) {
+  inspect('title logo', () => checkWebP(manifest.art?.title_logo, 1200, 600, 120000, true));
+  inspect('menu backdrop', () => checkWebP(manifest.art?.menu_bg, 1080, 1920, 200000, false));
+}
+if (expectM2) inspect('UI tokens', () => {
+  const css = readFileSync(new URL('ui-tokens.css', assetRoot), 'utf8');
+  requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&
+    css.includes('--np-shadow-') && css.includes('--np-text-'), 'Missing Neat Pack token groups');
+});
+if (milestone > 'm2') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
 for (const folder of ['glb', 'ogg', 'webp']) {
   const url = new URL(folder + '/', assetRoot);
   let names;
@@ -300,7 +349,7 @@ for (const folder of ['glb', 'ogg', 'webp']) {
     if (/\.(glb|ogg|webp)$/.test(name) && !listed.has(file)) failures.push(`${file}: Unlisted file`);
   }
 }
-console.log('File\tTriangles or duration\tBytes\tLoudness');
+console.log('File\tTriangles, duration or dimensions\tBytes\tLoudness');
 console.log(inventory.join('\n'));
 if (failures.length) {
   console.error(failures.map((failure) => `FAIL ${failure}`).join('\n'));
