@@ -1,0 +1,310 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { readGLB } from './gallery.mjs';
+
+const assetRoot = new URL('../assets/', import.meta.url);
+const readJSON = (url) => JSON.parse(readFileSync(url, 'utf8'));
+const manifest = readJSON(new URL('manifest.json', assetRoot));
+const draft = readJSON(new URL('catalogue-draft.json', import.meta.url));
+const milestone = (process.argv[3] ?? 'm1').toLowerCase();
+if ((process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--upto')) ||
+    !/^m[1-5]$/.test(milestone)) {
+  console.error('Usage: node check-assets.mjs [--upto m1|m2|m3|m4|m5]');
+  process.exit(1);
+}
+
+const failures = [];
+const listed = new Set();
+const inventory = [];
+function requireThat(condition, message) {
+  if (!condition) throw new Error(message);
+}
+function inspect(id, callback) {
+  try { return callback(); } catch (error) { failures.push(`${id}: ${error.message}`); }
+}
+function pathOf(file) {
+  requireThat(typeof file === 'string' && /^(glb|ogg|webp)\/[\w./-]+$/.test(file) &&
+    !file.split('/').includes('..'), `Invalid asset path ${file}`);
+  listed.add(file);
+  const path = fileURLToPath(new URL(file, assetRoot));
+  requireThat(statSync(path).isFile(), `Not a file: ${file}`);
+  return path;
+}
+
+function model(file, maximum) {
+  const path = pathOf(file);
+  const bytes = readFileSync(path);
+  const { json, accessor } = readGLB(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  requireThat(json.asset?.version === '2.0' && json.buffers?.length === 1 && !json.buffers[0].uri,
+    'Expected glTF 2.0 with embedded binary data');
+  for (const key of ['animations', 'skins', 'cameras', 'images', 'textures', 'extensionsRequired', 'extensionsUsed']) {
+    requireThat(!json[key]?.length, `Unsupported ${key}`);
+  }
+  requireThat(json.nodes?.length === 1 && json.nodes[0].mesh === 0 && json.meshes?.length === 1,
+    'Expected a single mesh at the grid origin');
+  const node = json.nodes[0];
+  for (const [key, identity] of Object.entries({
+    translation: [0, 0, 0], scale: [1, 1, 1], rotation: [0, 0, 0, 1],
+    matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+  })) {
+    requireThat(!node[key] || identity.every((value, index) => Math.abs(node[key][index] - value) < 1e-6),
+      `Non-identity node ${key}`);
+  }
+  for (const material of json.materials ?? []) {
+    requireThat(!Object.keys(material).some((key) => key.startsWith('emissive') || key === 'extensions') &&
+      (!material.alphaMode || material.alphaMode === 'OPAQUE') &&
+      (material.pbrMetallicRoughness?.metallicFactor ?? 1) === 0 &&
+      !Object.keys(material.pbrMetallicRoughness ?? {}).some((key) => key.endsWith('Texture')),
+    'Expected matte opaque vertex-colour material');
+  }
+  const meshes = [];
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  let triangles = 0;
+  for (const p of json.meshes[0].primitives) {
+    requireThat((p.mode ?? 4) === 4 && !p.targets && !p.extensions && p.attributes.COLOR_0 !== undefined &&
+      !Object.keys(p.attributes).some((key) => /^TEXCOORD|^JOINTS|^WEIGHTS/.test(key)),
+    'Expected uncompressed vertex-colour triangle geometry without UVs or rigging');
+    const positions = accessor(p.attributes.POSITION).data;
+    const indices = accessor(p.indices).data;
+    const color = accessor(p.attributes.COLOR_0);
+    requireThat((color.size === 3 || color.size === 4) &&
+      color.data.length / color.size === positions.length / 3, 'Malformed vertex colours');
+    requireThat(indices.length % 3 === 0, 'Malformed triangle indices');
+    if (color.size === 4) {
+      requireThat(color.data.every((value, i) => i % 4 !== 3 || value === color.limit),
+        'Unexpected vertex alpha');
+    }
+    for (let i = 0; i < positions.length; i++) {
+      requireThat(Number.isFinite(positions[i]), 'Non-finite position');
+      low[i % 3] = Math.min(low[i % 3], positions[i]);
+      high[i % 3] = Math.max(high[i % 3], positions[i]);
+    }
+    requireThat(indices.every((index) => index * 3 + 2 < positions.length), 'Index outside position buffer');
+    triangles += indices.length / 3;
+    meshes.push({ positions, indices });
+  }
+  requireThat(triangles > 0 && triangles <= maximum, `${triangles} triangles exceeds ${maximum} or is empty`);
+  inventory.push(`${file}\t${triangles}\t${bytes.length}`);
+  return { low, high, meshes, triangles };
+}
+
+function visitTriangles(geometry, callback) {
+  for (const { positions, indices } of geometry.meshes) {
+    for (let n = 0; n < indices.length; n += 3) {
+      callback([0, 1, 2].map((i) => Array.from(positions.subarray(indices[n + i] * 3, indices[n + i] * 3 + 3))));
+    }
+  }
+}
+
+function edge(a, b, x, z) {
+  return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+}
+function raster(geometry, axes, steps, origin, pitch, accept = () => true) {
+  const [width, depth] = steps;
+  const mask = new Uint8Array(width * depth);
+  visitTriangles(geometry, (triangle) => {
+    if (!accept(triangle)) return;
+    const points = triangle.map((v) => [v[axes[0]], v[axes[1]]]);
+    const [a, b, c] = points;
+    const orientation = Math.sign(edge(a, b, c[0], c[1]));
+    if (!orientation) return;
+    const range = (axis, limit) => [
+      Math.max(0, Math.floor((Math.min(...points.map((p) => p[axis])) - origin[axis]) / pitch[axis])),
+      Math.min(limit - 1, Math.floor((Math.max(...points.map((p) => p[axis])) - origin[axis]) / pitch[axis])),
+    ];
+    const [x0, x1] = range(0, width);
+    const [z0, z1] = range(1, depth);
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
+        const px = origin[0] + (x + .5) * pitch[0];
+        const pz = origin[1] + (z + .5) * pitch[1];
+        if ([edge(a,b,px,pz), edge(b,c,px,pz), edge(c,a,px,pz)]
+          .every((distance) => distance * orientation >= -1e-8)) mask[z * width + x] = 1;
+      }
+    }
+  });
+  return mask;
+}
+
+function footprint(geometry, item) {
+  const [w, d, h] = item.cells;
+  for (const [axis, size] of [w, h, d].entries()) {
+    requireThat(Math.abs(geometry.low[axis] - .04) <= .020001 &&
+      Math.abs(geometry.high[axis] - (size - .04)) <= .020001 &&
+      geometry.low[axis] >= 0 && geometry.high[axis] <= size,
+    `Axis ${axis} outside inset envelope: ${geometry.low[axis]}–${geometry.high[axis]}`);
+  }
+  const mask = raster(geometry, [0, 2], [w * 16, d * 16], [0, 0], [1 / 16, 1 / 16]);
+  const allowed = item.shape ? new Set(item.shape.map(([x, z]) => `${x},${z}`)) : null;
+  for (let z = 0; z < d; z++) {
+    for (let x = 0; x < w; x++) {
+      let hits = 0;
+      for (let j = 0; j < 16; j++) {
+        for (let i = 0; i < 16; i++) hits += mask[(z * 16 + j) * w * 16 + x * 16 + i];
+      }
+      if (allowed && !allowed.has(`${x},${z}`)) {
+        requireThat(hits === 0, `Silhouette covers ${hits} samples outside shape at (${x},${z})`);
+      } else {
+        requireThat(hits >= 70, `Footprint too sparse at (${x},${z}): ${hits}/256 samples`);
+      }
+    }
+  }
+}
+
+function span(actual, expected, description) {
+  requireThat(actual.every((value, i) => Math.abs(value - expected[i]) < 1e-5),
+    `${description}: expected ${expected}, got ${actual}`);
+}
+function tileFaces(geometry, axes, fixed, planes, start, extent) {
+  for (const plane of planes) {
+    const mask = raster(geometry, axes, [16,16], start, extent.map((n) => n / 16),
+      (triangle) => triangle.every((v) => Math.abs(v[fixed] - plane) < 1e-5));
+    requireThat(mask.every(Boolean), `Gap in mating face at axis ${fixed}, ${plane}`);
+  }
+}
+
+for (const [id, item] of Object.entries(draft)) {
+  if (item.milestone > milestone && !manifest.models[id]) continue;
+  inspect(id, () => {
+    const entry = manifest.models[id];
+    requireThat(entry, 'Catalogue item missing from manifest');
+    for (const key of ['cells', 'shape', 'material', 'tags', 'variants']) {
+      requireThat(JSON.stringify(item[key]) === JSON.stringify(entry[key]), `Manifest mismatch for ${key}`);
+    }
+    const maximum = (entry.shape?.length ?? entry.cells.reduce((a, n) => a * n, 1)) <= 2 ? 1500 : 3000;
+    const geometry = model(entry.file, maximum);
+    requireThat(entry.tris === geometry.triangles, 'Incorrect manifest triangle count');
+    footprint(geometry, item);
+    for (const file of entry.variants) inspect(file, () => footprint(model(file, maximum), item));
+  });
+}
+for (const id of Object.keys(manifest.models)) {
+  if (!Object.hasOwn(draft, id)) failures.push(`${id}: Manifest model missing from catalogue`);
+}
+
+const bentoParts = ['floor','wall','corner','divider','lid','blocked'];
+const fitted = {};
+for (const part of bentoParts) {
+  inspect(`bento ${part}`, () => { fitted[part] = model(manifest.containers.bento.parts[part], 800); });
+}
+inspect('bento example', () => model(manifest.containers.bento.example, 3000));
+inspect('bento tiling', () => {
+  const { floor, wall, corner, divider, lid, blocked } = fitted;
+  span(floor.low, [0, -.06, 0], 'Floor low');
+  span(floor.high, [1, 0, 1], 'Floor high');
+  tileFaces(floor, [1,2], 0, [0,1], [-.06,0], [.048,1]);
+  tileFaces(floor, [0,1], 2, [0,1], [0,-.06], [1,.048]);
+  span(wall.low, [0, 0, -.08], 'Wall low');
+  span(wall.high, [1, 1, .0055], 'Wall high');
+  tileFaces(wall, [1,2], 0, [0,1], [0,-.08], [1,.08]);
+  tileFaces(wall, [0,2], 1, [0,1], [0,-.08], [1,.08]);
+  span(corner.low, [-.08, 0, -.08], 'Corner low');
+  span(corner.high, [0, 1, 0], 'Corner high');
+  tileFaces(corner, [1,2], 0, [-.08,0], [0,-.08], [1,.08]);
+  tileFaces(corner, [0,1], 2, [-.08,0], [-.08,0], [.08,1]);
+  span(divider.low, [0,0,-.015], 'Divider low');
+  span(divider.high, [1,.84,.015], 'Divider high');
+  requireThat(lid.low[0] >= -1e-6 && lid.low[2] >= -1e-6 && lid.high[0] <= 1.000001 &&
+    lid.high[2] <= 1.000001, 'Lid must scale from a 1 × 1 cell envelope');
+  requireThat(blocked.low.every((value) => value >= 0) && blocked.high.every((value) => value <= 1),
+    'Sauce pot protrudes outside its blocked cell');
+  requireThat(24*floor.triangles + 40*wall.triangles + 8*corner.triangles <= 3000,
+    '6 × 4 × 2 assembled bento exceeds 3000 triangles');
+});
+inspect('bakery table', () => {
+  const geometry = model(manifest.sets.bakery_table, 20000);
+  const inside = raster(geometry, [0,2], [128,128], [0,0], [1/16,1/16],
+    (triangle) => triangle.some((vertex) => vertex[1] > 1e-6));
+  requireThat(!inside.some(Boolean), 'Bakery scenery covers the 8 × 8 play area');
+});
+for (const [id, container] of Object.entries(manifest.containers)) {
+  if (id !== 'bento') failures.push(`${id}: Unrecognised M1 container`);
+  else for (const part of Object.keys(container.parts)) {
+    if (!bentoParts.includes(part)) failures.push(`bento ${part}: Unknown part`);
+  }
+}
+for (const id of Object.keys(manifest.sets)) {
+  if (id !== 'bakery_table') failures.push(`${id}: Unrecognised M1 set`);
+}
+
+function audio(file, music) {
+  const path = pathOf(file);
+  const meta = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-show_format','-of','json',path]));
+  const stream = meta.streams[0];
+  const size = Number(meta.format.size);
+  const duration = Number(meta.format.duration);
+  requireThat(meta.format.format_name === 'ogg' && meta.streams.length === 1 &&
+    stream.codec_name === 'vorbis' && Number(stream.sample_rate) === 48000 &&
+    stream.channels === (music ? 2 : 1), 'Expected 48 kHz Ogg Vorbis with correct channel count');
+  requireThat(music ? duration >= 30 && duration <= 45 && size < 1200000 : duration < 1.2 && size < 60000,
+    `Audio duration or size out of budget: ${duration} s, ${size} bytes`);
+  const output = execFileSync('ffmpeg', ['-v','error','-i',path,'-af',
+    'apad=whole_dur=0.4,ebur128=metadata=1,ametadata=print:file=-','-f','null','-'], { encoding: 'utf8' });
+  // One- to three-second short-term windows are unavailable for these
+  // effects. Use the loudest 400 ms momentary window, padding short clips.
+  const metric = music ? 'I' : 'M';
+  const measured = [...output.matchAll(new RegExp(`lavfi\\.r128\\.${metric}=(-?[\\d.]+)`, 'g'))]
+    .map((match) => Number(match[1]));
+  const lufs = music ? measured.at(-1) : Math.max(...measured);
+  requireThat(Math.abs(lufs + 16) <= 3.5, `Loudness ${lufs.toFixed(1)} LUFS (${metric})`);
+  inventory.push(`${file}\t${duration.toFixed(3)} s\t${size}\t${lufs.toFixed(1)} LUFS ${metric}`);
+}
+const cues = ['box_full','lid_close','music_world1_sketch'];
+for (const material of ['soft','paper','wood','glass']) {
+  for (const action of ['pickup','drop','slide']) {
+    const key = `${material}_${action}`;
+    cues.push(key);
+    inspect(key, () => {
+      const files = manifest.audio[key];
+      requireThat(Array.isArray(files) && files.length === 4 && new Set(files).size === 4, 'Expected four variants');
+      files.forEach((file, index) => inspect(file, () => {
+        requireThat(file === `ogg/${key}_${index+1}.ogg`, 'Incorrect variant filename');
+        audio(file, false);
+      }));
+    });
+  }
+}
+for (const key of cues.slice(0,3)) inspect(key, () => {
+  requireThat(manifest.audio[key] === `ogg/${key}.ogg`, 'Missing or incorrect audio filename');
+  audio(manifest.audio[key], key === 'music_world1_sketch');
+});
+for (const key of Object.keys(manifest.audio)) {
+  if (!cues.includes(key)) failures.push(`${key}: Unknown M1 audio cue`);
+}
+
+function checkWebP(file, side, maxBytes) {
+  const path = pathOf(file);
+  const size = statSync(path).size;
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',path]));
+  const { codec_name: codec, width, height } = probe.streams[0];
+  requireThat(codec === 'webp' && width === side && height === side && size < maxBytes,
+    `Expected ${side}px WebP below ${maxBytes} bytes`);
+}
+for (const [id, entry] of Object.entries(manifest.ui ?? {})) {
+  inspect(id, () => checkWebP(typeof entry === 'string' ? entry : entry.file, 128, 16000));
+}
+if (milestone > 'm1') failures.push(`${milestone}: Later-milestone section 6–11 assets are pending approval and delivery`);
+for (const folder of ['glb', 'ogg', 'webp']) {
+  const url = new URL(folder + '/', assetRoot);
+  let names;
+  try { names = readdirSync(fileURLToPath(url), { recursive: true }); }
+  catch (error) {
+    if (error.code === 'ENOENT' && folder === 'webp') continue;
+    failures.push(error.message);
+    continue;
+  }
+  for (const name of names) {
+    const file = `${folder}/${name}`;
+    if (/\.(glb|ogg|webp)$/.test(name) && !listed.has(file)) failures.push(`${file}: Unlisted file`);
+  }
+}
+console.log('File\tTriangles or duration\tBytes\tLoudness');
+console.log(inventory.join('\n'));
+if (failures.length) {
+  console.error(failures.map((failure) => `FAIL ${failure}`).join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log(`PASS ${milestone}: ${inventory.length} files checked`);
+}

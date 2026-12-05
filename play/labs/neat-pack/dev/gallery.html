@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neat Pack · M1 review</title>
+  <link rel="stylesheet" href="../../../../assets/fonts/fonts.css">
+  <style>
+    :root { color-scheme: light; background: #fff8ee; color: #3a2414; font: 17px "DM Sans", sans-serif; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: 38px clamp(16px, 4vw, 60px); }
+    h1, h2 { font-family: Fraunces, Georgia, serif; margin: 0 0 .3em; }
+    h1 { font-size: 3rem; }
+    section { margin-top: 40px; }
+    section > h2 { font-size: 2rem; }
+    article { margin: 26px 0 40px; }
+    nav { display: flex; flex-wrap: wrap; gap: 18px; }
+    a { color: #70442e; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { margin: 0 0 8px; font-weight: 700; }
+    canvas { display: block; max-width: 100%; height: auto; border-radius: 16px; }
+    .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 18px; }
+    .phone-size { margin-bottom: 8px; }
+    .meta { margin: 0 0 14px; }
+    .sound-row { margin: 20px 0; }
+    .sound-row audio { margin: 4px 8px 4px 0; max-width: 100%; }
+  </style>
+  <script type="module" src="./gallery.mjs"></script>
+</head>
+<body>
+  <header>
+    <h1>Neat Pack</h1>
+    <nav aria-label="Gallery sections">
+      <a href="#props">World 1 props</a><a href="#containers">Coral bento</a>
+      <a href="#bakery">Bakery packing table</a><a href="#audio">Listen</a>
+    </nav>
+    <p id="error" role="alert"></p>
+  </header>
+  <main>
+    <section id="props"><h2>Morning Bento props</h2><p>Game size above each 3× study.</p></section>
+    <section id="containers"><h2>Coral bento</h2></section>
+    <section id="bakery"><h2>Mabel’s packing table</h2></section>
+    <section id="audio"><h2>Foley and music</h2></section>
+  </main>
+</body>
+</html>
