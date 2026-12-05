@@ -42,6 +42,16 @@ const TINTS = {
 };
 
 const BUILD = {
+  chilli: (L) => {
+    part(L,sph(.13,10,8),"#d63228",{x:-.055,y:.076,sx:1.4,sy:.53,sz:.57});
+    part(L,cyl(.022,.031,.10,6),"#418045",{x:.13,y:.076,rz:Math.PI/2});
+  },
+  grill: (L) => {
+    part(L,box(2.85,1.15,2.2),"#4b3b32",{y:.97});
+    part(L,cyl(.77,.77,2.8,12),"#6b5341",{y:1.33,rz:Math.PI/2,sz:.9});
+    part(L,cyl(.18,.22,1,8),"#573d30",{x:.92,y:1.9});
+    for (const x of [-1,1]) for (const z of [-.7,.7]) part(L,box(.16,.6,.16),"#624137",{x,y:.30,z});
+  },
   crumb: (L) => part(L, new THREE.DodecahedronGeometry(0.06), "#c98a4b", { sy: 0.55, y: 0.025 }),
   sprinkle: (L) => part(L, cyl(0.025, 0.025, 0.16, 6), "#ffffff", { rz: Math.PI / 2, y: 0.025 }),
   chip: (L) => part(L, new THREE.ConeGeometry(0.07, 0.08, 8), "#4a2a17", { y: 0.04 }),
@@ -162,7 +172,7 @@ function yawTip(out, yaw, ux, uz, tip) {
 }
 
 export class View {
-  constructor(canvas, tier) {
+  constructor(canvas, tier, loadPrototypes = false) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier !== "low", stencil: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -187,7 +197,7 @@ export class View {
     this.setTier(tier);
     this.resize();
     addEventListener("resize", () => this.resize());
-    this.modelsReady = this.loadModels();
+    this.modelsReady = this.loadModels(loadPrototypes);
   }
 
   setTier(tier) {
@@ -210,7 +220,7 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  async loadModels() {
+  async loadModels(loadPrototypes) {
     try {
       this.manifest = await assets;
       const entries = { ...this.manifest.models };
@@ -220,6 +230,7 @@ export class View {
       }
       await Promise.all([
         ...Object.entries(entries).map(async ([type,entry]) => {
+          if (entry.prototype && !loadPrototypes) return;
           if (!PROPS[type] && !type.startsWith("crumb_")) return;
           try {
             const gltf = await this.loader.loadAsync(assetURL(entry.file));
@@ -292,7 +303,7 @@ export class View {
   }
 
   mountScenery() {
-    if (!this.root || this.scenery) return;
+    if (!this.root || this.scenery || this.game.level.world) return;
     const { table,town,counter } = this.game.level;
     this.scenery = new THREE.Group();
     this.root.add(this.scenery);
@@ -332,7 +343,10 @@ export class View {
     if (this.variants?.[type]) return this.variants[type];
     if (type === "crumb_b" || type === "crumb_c") return this.geometry("crumb");
     if (this.models[type]) return this.models[type];
-    if (!this.geoms.has(type)) this.geoms.set(type, buildGeometry(type));
+    if (!this.geoms.has(type)) {
+      const geometry = type === "float_crate" ? this.geometry("crate").clone().scale(.733,.578,.667) : buildGeometry(type);
+      this.geoms.set(type,geometry);
+    }
     return this.geoms.get(type);
   }
 
@@ -373,14 +387,33 @@ export class View {
     this.tabletop = new THREE.Group();
     this.townFallback = new THREE.Group();
     this.root.add(this.counterSides,this.tabletop,this.townFallback);
+    const harbour = L.world === "harbour", ridge = L.world === "ridge";
+    const wood = harbour ? "#c6a477" : ridge ? "#df9b69" : "#e2bf8f";
+    this.honeyMarks = (game.honey || []).map(patch => {
+      const group = new THREE.Group();
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(patch.r,32),ground("#ad641c"));
+      pool.rotation.x = -Math.PI / 2;
+      group.add(pool);
+      const gloss = new THREE.Mesh(new THREE.CircleGeometry(patch.r*.65,26),ground("#e8a323"));
+      gloss.rotation.x = -Math.PI / 2;
+      gloss.position.set(patch.r*.11,.002,-patch.r*.06);
+      gloss.scale.y = .9;
+      group.add(gloss);
+      group.position.set(patch.x,.014,patch.y);
+      this.tabletop.add(group);
+      return group;
+    });
     if (L.town) {
       const TW = L.town.w, TH2 = L.town.h;
-      plane(TW, TH2, ground("#9ccf6e"), -0.02,this.townFallback);
+      plane(TW, TH2, ground(harbour ? "#70b6bd" : ridge ? "#d9a06c" : "#9ccf6e"), -0.02,this.townFallback);
+      if (harbour) plane(TW * .62, TH2, ground("#c29d72"), -.018,this.townFallback).position.x = 3;
+      if (ridge) plane(TW*.64, TH2*.68, ground("#c68b58"),-.018,this.townFallback).position.set(0,-.018,1);
       sides(TW, TH2, "#7a5a3a", -0.02, 2,this.townFallback);
       plane(2.2, TH2, ground("#e9d3a1"), -0.015,this.townFallback).position.x = 0;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = -11;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = 11;
-      plane(W,H,ground("#d9b48a"),0,this.tabletop);
+      plane(W,H,ground(L.world ? wood : "#d9b48a"),0,this.tabletop);
+      if (L.world) sides(W,H,harbour ? "#59868b" : "#a55e38",0,1.2,this.counterSides);
       // The counter's lip, lifted away when the town opens.
       this.lip = new THREE.Group();
       const lipMat = new THREE.MeshLambertMaterial({ color: "#8a5a33" });
@@ -392,7 +425,7 @@ export class View {
       this.root.add(this.lip);
       this.scene.background.set("#cfe8f5"); this.scene.fog.color.set("#cfe8f5");
     } else {
-      plane(W,H,ground("#e2bf8f"),0,this.tabletop);
+      plane(W,H,ground(wood),0,this.tabletop);
       // Wood grain stripes, drawn as thin planes so they share the stencil cut.
       for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001,this.tabletop).position.x = i;
       sides(W,H,"#8a5a33",0,1.2,this.counterSides);
@@ -525,6 +558,11 @@ export class View {
     }
 
     const sceneOpen = game.stage > 0;
+    for (let i = 0; i < this.honeyMarks.length; i++) this.honeyMarks[i].visible = !sceneOpen && !game.honey[i].cleared;
+    if (game.level.world && game.level.town) {
+      this.townFallback.visible = sceneOpen;
+      this.counterSides.visible = !sceneOpen;
+    }
     const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
     const shrink = reveal*reveal*(3-2*reveal);
     const bakery = TH.TOWN_BAKERY;
@@ -576,11 +614,11 @@ export class View {
         const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
         if (nearby && !p.stacked && p.stage <= game.stage) {
-          if (p.t.minRadius <= r) {
+          if (game.fits(p)) {
             if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
               nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});
             }
-          } else if (d < blockedDistance && d < r + p.t.minRadius * .55 &&
+          } else if (p.t.minRadius > r && d < blockedDistance && d < r + p.t.minRadius * .55 &&
                      dx * h.vx + dz * h.vy > .35) {
             blocked = p.i;
             blockedDistance = d;

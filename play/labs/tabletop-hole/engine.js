@@ -85,6 +85,13 @@
     figurine_barkbq: { name: "Bark-B-Q figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
     figurine_waffle: { name: "Belgian Waffle figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
     figurine_booklava: { name: "Booklava figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
+    chilli:     { name: "Chilli", shape: "box", w: .36, h: .14, height: .12, special: "chilli" },
+    float_crate: { name: "Floating crate", shape: "box", w: .66, h: .6, height: .52 },
+    grill:      { name: "Smoker grill", shape: "box", w: 3.1, h: 2.4, height: 2.4, town: true },
+    lighthouse: { name: "Lighthouse", shape: "circle", r: 1.6, height: 5.5, town: true },
+    boat:       { name: "Boat", shape: "box", w: 2.8, h: 1.45, height: 1.15, town: true },
+    van:        { name: "Delivery van", shape: "box", w: 4.3, h: 2.3, height: 2.5, town: true, special: "finale" },
+    monster:    { name: "Monster truck", shape: "box", w: 4.7, h: 2.6, height: 2.9, town: true, special: "finale" },
     tuktuk:     { name: "Mabel's tuk-tuk", shape: "box", w: 4.4, h: 2.3, height: 2.4, town: true, special: "finale" }
   };
   Object.keys(PROPS).forEach(function (id) {
@@ -306,6 +313,93 @@
       line: "Take your time. Swallow every prop to clear the table." });
   }
 
+  function harbour(def) {
+    return Object.assign({ world: "harbour", host: "Captain Comb", time: 75,
+      table: {w: 8,h: 12}, start: {x: 0,y: 4.65} },def);
+  }
+
+  function ridge(def) {
+    return Object.assign({ world: "ridge", host: "Pepper Pete", time: 75,
+      table: {w: 8,h: 12}, start: {x: 0,y: 4.65} },def);
+  }
+
+  var WORLD_TESTS = {
+    "harbour-honey": harbour({
+      id: "harbour-honey", name: "The Sticky Shortcut", seed: 1301,
+      line: "Honey slows you down. Start with the tea snacks, then grow big enough to swallow the honey spill.",
+      goal: "order", order: { macaron: 3 }, clearHoney: 1,
+      honey: [[0, .65, 1.2, .35]],
+      pieces: [["crumb",0,4.65],["macaron",-2.05,2.25],["macaron",1.65,1.55],["macaron",.05,-1.5],
+        ["egg",-1.5,-.3],["cookie",1.62,-1.25],["cookie",-1.45,-1.8]],
+      groups: [["crumb",58,0,4.125,1.15],["blueberry",38,-1.75,2.66,1.02],
+        ["sugar",40,1.75,2.37,.92],["strawberry",18,-1.7,-.85,.85]],
+      fill: [["egg",7],["macaron",8],["cookie",7]]
+    }),
+    "harbour-tide": harbour({
+      id: "harbour-tide", name: "Tea at High Tide", seed: 1302, time: 90,
+      line: "Gather the tea snacks on dry boards, clear the sticky shortcut, then catch the crates on their drift paths.",
+      goal: "order", order: { macaron: 4, float_crate: 2 }, clearHoney: 1,
+      honey: [[.75,.05,1.3,.39],[-2.1,-1.85,1.06,.42]],
+      pieces: [["crumb",0,4.65],["jam",2.55,-2.9],["soda",-2.1,-.8],["mug",1.1,-3.9]],
+      drifts: [[-1.4,-3.9,1.55],[1.3,-4.9,1.45]],
+      groups: [["crumb",64,0,4.18,1.16],["sugar",41,-1.75,2.45,.97],
+        ["blueberry",35,1.7,2.45,.96],["macaron",15,-1,1.45,.95],["cookie",13,1.8,-1.4,1.1]],
+      fill: [["strawberry",12],["egg",12],["cupcake",10],["muffin",6]]
+    }),
+    "harbour-finale": harbour({
+      id: "harbour-finale", name: "Last Van at the Lighthouse", seed: 1303, time: 150,
+      line: "Eat enough to reveal the whole harbour. Swallow the lighthouse to open the route to my van.",
+      goal: "finale", honey: [[0,-.35,1.06,.45]],
+      pieces: [["crumb",0,4.65],["soda",-1.3,.2],["loaf",2.7,-3.75],["teapot",-2.5,-4.25],
+        ["mug",2,-1.15],["jam",-1.8,-2.6]],
+      groups: [["crumb",65,0,4.15,1.25],["sugar",43,-1.8,2.4,1.13],
+        ["blueberry",36,1.7,2.1,1.02],["macaron",22,-1.9,-.8,1.17],["cookie",16,2.05,-1.55,1.04]],
+      fill: [["egg",12],["cupcake",12],["muffin",11],["croissant",9],["scone",10]],
+      town: { w:26,h:38,opensAt:12,landmark:"lighthouse",
+        pieces: [["lighthouse",8,-9],["van",-.2,-15,.4],["boat",-9,-11,1.15],["boat",-9,-4,.8],
+          ["boat",-9,5,.45],["cottage",8,3],["cottage",8.5,9],["cottage",7,14],["cottage",3.1,-9],
+          ["oak",4,-5],["oak",7,-3],["oak",-3,-13],["oak",10,5]],
+        groups: [["crate",17,5,7,2.3],["barrel",16,-5,-11,2.5],["hay",11,-6,9,2.2]],
+        fill: [["flowers",20],["lamp",12],["crate",15],["hay",12],["bench",6],["bush",9],["oak",7]] }
+    }),
+    "ridge-chilli": ridge({
+      id: "ridge-chilli", name: "Pepper Pete’s Dash", seed: 1401,
+      line: "Swallow a chilli to speed up for five seconds. Use the long lane to reach the snacks at the far end.",
+      goal: "order", order: { chilli: 1, cookie: 3 },
+      pieces: [["crumb",0,4.65],["chilli",0,2.6],["cookie",-1.65,-3.2],["cookie",.05,-4.1],["cookie",1.65,-3.35],
+        ["mug",2.45,-4.25]],
+      groups: [["crumb",69,0,4.25,1.13],["chip",34,-1.55,2.15,.79],["sugar",39,1.68,2.15,.81],
+        ["macaron",18,-1.7,-.65,.91],["blueberry",27,1.55,-1.0,.87]],
+      fill: [["egg",6],["strawberry",18],["macaron",8]]
+    }),
+    "ridge-stack": ridge({
+      id: "ridge-stack", name: "Hot Cart, Cold Soda", seed: 1402, time: 90,
+      line: "Eat a chilli to cross the cart quickly. Swallow the soda by the wooden stack, then grow to catch all three crates.",
+      goal: "chain", useChilli: true, stacks: [[0,-3.45,"crate"]],
+      pieces: [["crumb",0,4.65],["chilli",.3,2.6],["soda",.15,-2.10],["muffin",-2.7,-3.1],["mug",2.68,-4.66]],
+      groups: [["crumb",72,0,4,1.24],["sugar",48,-1.74,2.16,1.12],
+        ["macaron",19,1.65,.48,1.05],["cookie",15,-1.67,-.85,1.15],
+        ["strawberry",20,2.49,-2.01,1.06]],
+      fill: [["egg",12],["cupcake",11],["scone",9],["donut",4],["muffin",8]]
+    }),
+    "ridge-finale": ridge({
+      id: "ridge-finale", name: "The Ridge Monster Run", seed: 1403, time: 150,
+      line: "Grow on the popcorn cart, then clear the grill on the Ridge to open a route to the monster truck.",
+      goal: "finale",
+      pieces: [["crumb",0,4.65],["chilli",-.25,2.35],["chilli",1.2,-1.95],["soda",-2.1,.05],
+        ["mug",2.6,-2.1],["cake",-2.7,-3.9],["loaf",2.6,-4.5]],
+      groups: [["crumb",68,0,4.12,1.25],["sugar",44,1.76,2.34,1],
+        ["chip",44,-1.8,2.39,1],["macaron",21,-1.83,-1.45,1.15],["cookie",19,1.75,-.72,1.05]],
+      fill: [["egg",12],["scone",12],["cupcake",11],["croissant",8],["muffin",9]],
+      town: { w:26,h:38,opensAt:13,landmark:"grill",
+        pieces: [["grill",-6.7,-9.8],["monster",7.7,-15.4,.31],["chilli",-.3,-5.3],["chilli",-6.5,5.9],
+          ["chilli",5.4,-6.1],["cottage",-8.8,4.4],["cottage",9.2,3.5],["cottage",-8.1,12],["cottage",7.8,13],
+          ["oak",8.3,-5.2],["oak",-9.6,-3.55],["hay",-.4,-12.4]],
+        groups: [["hay",12,-6,6,2.2],["crate",16,5,-10,2.3],["barrel",14,-5,-14,1.8]],
+        fill: [["flowers",17],["lamp",12],["crate",12],["hay",12],["bench",7],["bush",10],["oak",8]] }
+    })
+  };
+
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -342,9 +436,15 @@
       (def.pieces || []).forEach(function (p) { put(p[0], p[1], p[2], p[3] || 0, stage); });
       (def.stacks || []).forEach(function (xy) {
         for (var i = 0; i < COOKIE_STACK_SIZE; i++) {
-          put("cookie", xy[0], xy[1], i * .24, stage);
+          put(xy[2] || "cookie", xy[0], xy[1], i * .24, stage);
           placed[placed.length - 1].stackIndex = i;
         }
+      });
+      (def.drifts || []).forEach(function (drift) {
+        put("float_crate", drift[0], drift[1], 0, stage);
+        var p = placed[placed.length - 1];
+        p.drift = { x: p.x, y: p.y, width: drift[2] };
+        p.rr += drift[2];
       });
       (def.groups || []).forEach(function (g) {
         var t = PROPS[g[0]];
@@ -405,14 +505,14 @@
     var props = layout(level, seed).map(function (p, i) {
       var t = PROPS[p.type];
       var stacked = p.stackIndex != null;
-      var body = world.createBody({ type: stacked ? "static" : "dynamic",
+      var body = world.createBody({ type: stacked ? "static" : p.drift ? "kinematic" : "dynamic",
         position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
       if (p.stackIndex > 0) body.setActive(false);
       fixture(body,t);
       body.setSleepingAllowed(true);
       body.setAwake(false);
       return { i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
-        stackIndex: p.stackIndex, stacked: stacked, toppledAt: null };
+        stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift };
     });
     var edible = 0, goldenIn = false;
     props.forEach(function (p) { edible += p.t.mass; if (p.t.special === "golden") goldenIn = true; });
@@ -426,18 +526,34 @@
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
 
+    if (level.world) {
+      g.honey = (level.honey || []).map(function (patch) {
+        return { x: patch[0], y: patch[1], r: patch[2], fitsAt: patch[3], cleared: false };
+      });
+      g.slowed = false;
+      g.boostLeft = 0;
+      g.landmark = false;
+      g.drifters = props.filter(function (p) { return p.drift; });
+    }
     if (level.goal) {
       var counts = level.order ? Object.keys(level.order) : [];
       var total = counts.reduce(function (sum, type) { return sum + level.order[type]; }, 0);
       if (level.goal === "chain") total = props.filter(function (p) { return p.stacked; }).length;
       if (level.goal === "clear") total = props.length;
+      if (level.goal === "finale") total = 2;
+      total += (level.clearHoney || 0) + (level.useChilli ? 1 : 0);
       g.goal = { kind: level.goal, total: total, progress: 0, collected: {}, toppled: false };
     }
 
     function reach(r) { return r * BALANCE.reach * (g.frenzy > 0 ? BALANCE.frenzyPull : 1) + BALANCE.reachAbs; }
     g.reach = function () { return reach(g.hole.r); };
-    g.fits = function (p) { return !p.stacked && p.t.minRadius <= g.hole.r; };
-    g.speed = function () { return BALANCE.speed + BALANCE.speedPerR * g.hole.r; };
+    g.fits = function (p) {
+      return !p.stacked && p.t.minRadius <= g.hole.r &&
+        (p.t.special !== "finale" || !level.town?.landmark || g.landmark);
+    };
+    g.speed = function () {
+      return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
+    };
     g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? tierMass(g.hole.tier + 1) : null; };
     g.tierMass = function () { return tierMass(g.hole.tier); };
 
@@ -468,7 +584,20 @@
       emit({ type: "swallow", i: p.i, prop: p.type, x: p.x, y: p.y, mass: p.t.mass, size: p.t.minRadius / g.hole.r });
       if (p.t.special === "golden") { g.golden = true; emit({ type: "golden" }); }
       if (p.t.special === "soda") burst(p.x, p.y);
-      if (p.t.special === "finale") g.finale = true;
+      if (p.t.special === "chilli") {
+        g.boostLeft = 5;
+        if (level.useChilli && !g.goal.usedChilli) { g.goal.usedChilli = true; g.goal.progress++; }
+        emit({ type: "chilli" });
+      }
+      if (level.town?.landmark === p.type && !g.landmark) {
+        g.landmark = true;
+        g.goal.progress++;
+        emit({ type: "landmark" });
+      }
+      if (p.t.special === "finale") {
+        g.finale = true;
+        if (level.goal === "finale") g.goal.progress++;
+      }
       while (g.hole.tier < BALANCE.tiers - 1 && g.mass >= tierMass(g.hole.tier + 1)) {
         g.hole.tier++;
         g.tierAt.push(g.time);
@@ -487,7 +616,7 @@
       p.body.setType("dynamic");
       if (p.stackIndex > 0) {
         var pos = p.body.getPosition();
-        var side = (p.stackIndex === 1 ? 1 : -1) * p.t.r * 1.15;
+        var side = (p.stackIndex === 1 ? 1 : -1) * (p.t.r || p.t.w / 2) * 1.15;
         p.body.setTransform({x: pos.x + sideX * side, y: pos.y + sideY * side}, p.body.getAngle());
         p.body.setActive(true);
       }
@@ -499,7 +628,7 @@
       var R = BALANCE.sodaRadius + g.hole.r, toppled = false;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive) continue;
+        if (!p.alive || p.drift) continue;
         var pos = p.body.getPosition(), dx = pos.x - x, dy = pos.y - y, d = Math.hypot(dx, dy);
         if (d > R || d < 1e-4) continue;
         if (p.stacked) {
@@ -539,6 +668,9 @@
     }
 
     function canContinue() {
+      if (level.clearHoney && (g.goal.spills || 0) < level.clearHoney && g.honey.some(function (patch) {
+        return !patch.cleared && patch.fitsAt <= tierRadius(g.hole.tier);
+      })) return true;
       if (!props.some(function (prop) { return prop.alive; })) return false;
       // A later town reveal can change the remaining footprints. During play,
       // the current tier's destination radius is reachable even while it eases.
@@ -576,12 +708,36 @@
       emit({ type: "tier", tier: g.hole.tier });
     }
 
+    function updateWorldMechanic() {
+      g.boostLeft = Math.max(0, g.boostLeft - STEP);
+      g.slowed = false;
+      if (g.stage === 0) for (var i = 0; i < g.honey.length; i++) {
+        var patch = g.honey[i], dx = g.hole.x - patch.x, dy = g.hole.y - patch.y;
+        if (patch.cleared || dx * dx + dy * dy > patch.r * patch.r) continue;
+        if (g.hole.r < patch.fitsAt) {
+          g.slowed = true;
+        } else {
+          patch.cleared = true;
+          if (g.goal.spills == null) g.goal.spills = 0;
+          if (g.goal.spills < level.clearHoney) { g.goal.spills++; g.goal.progress++; }
+          emit({ type: "honey" });
+        }
+      }
+      for (var j = 0; j < g.drifters.length; j++) {
+        var p = g.drifters[j];
+        if (!p.alive) continue;
+        var x = p.drift.x + Math.sin(g.time * 1.3) * p.drift.width;
+        p.body.setLinearVelocity({ x: (x - p.body.getPosition().x) / STEP, y: 0 });
+      }
+    }
+
     // One fixed step. input = { x, y } stick, length up to 1, in table axes.
     g.step = function (input) {
       if (g.status !== "playing") return;
       var h = g.hole, ix = input ? input.x || 0 : 0, iy = input ? input.y || 0 : 0;
       var len = Math.hypot(ix, iy);
       if (len > 1) { ix /= len; iy /= len; }
+      if (level.world) updateWorldMechanic();
       var sp = g.speed();
       h.vx = ix * sp; h.vy = iy * sp;
       var inset = h.r; // the pit never pokes past the table edge
@@ -618,6 +774,10 @@
       if (level.time != null) g.left = Math.max(0, level.time - g.time);
       if (level.town && g.stage === 0 && g.mass >= level.town.opensAt) openTown();
 
+      if (g.targetAt == null && g.goal && level.goal !== "clear" && g.goal.progress === g.goal.total) {
+        g.targetAt = g.time;
+        emit({ type: "target" });
+      }
       var goalMet = g.goal && g.goal.progress === g.goal.total &&
         (level.goal === "clear" || !level.campaign || g.golden);
       if (goalMet || (g.finale && level.goal !== "clear") || g.left === 0 ||
@@ -671,6 +831,13 @@
       if (h.x <= -bx && Math.cos(mem.dir) < 0 || h.x >= bx && Math.cos(mem.dir) > 0) mem.dir = Math.PI - mem.dir;
       if (h.y <= -by && Math.sin(mem.dir) < 0 || h.y >= by && Math.sin(mem.dir) > 0) mem.dir = -mem.dir;
       return { x: Math.cos(mem.dir) * 0.45, y: Math.sin(mem.dir) * 0.45 };
+    }
+    if (g.level.clearHoney && (g.goal.spills || 0) < g.level.clearHoney) {
+      var patch = g.honey.find(function (p) { return !p.cleared && p.fitsAt <= h.r; });
+      if (patch) {
+        var px = patch.x - h.x, py = patch.y - h.y, pd = Math.hypot(px,py) || 1;
+        return { x: px / pd, y: py / pd };
+      }
     }
     var think = style === "expert" ? 0.1 : 0.45;
     var target = mem.target;
@@ -728,7 +895,7 @@
   }
 
   return {
-    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, BAKERY_BLITZ: BAKERY_BLITZ,
+    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
   };
 });
