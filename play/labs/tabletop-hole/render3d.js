@@ -536,7 +536,7 @@ export class View {
       if (p.alive) {
         let y = 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
-        if (d < r + p.t.reachR * 0.6) {
+        if (!p.stacked && d < r + p.t.reachR * 0.6) {
           ux = -dx / d; uz = -dz / d;
           if (p.t.minRadius <= r) {
             // Over the rim: tip toward the hole and start to sink.
@@ -549,12 +549,16 @@ export class View {
           }
         }
         yawTip(q, -p.a, ux, uz, tip);
+        if (p.stackIndex > 0) {
+          const height = p.stackIndex * p.t.height * 1.04;
+          y += p.stacked ? height : height * Math.max(0,1 - (now - p.toppledAt) / .18);
+        }
         if (p.t.special === "golden") { y += 0.08 + 0.05 * Math.sin(now * 3); yawTip(q, -p.a + now * 1.5, ux, uz, tip); }
         const from = p.revealFrom;
         const x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
         const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
-        if (nearby && p.stage <= game.stage) {
+        if (nearby && !p.stacked && p.stage <= game.stage) {
           if (p.t.minRadius <= r) {
             if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
               nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});

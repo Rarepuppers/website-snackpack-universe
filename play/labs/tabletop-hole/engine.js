@@ -167,6 +167,39 @@
     }
   ];
 
+  var COOKIE_STACK_SIZE = 3;
+  var PLAYTESTS = {
+    order: {
+      id: "bakery-order", name: "Bakery Order", host: "Mabel Crumb",
+      line: "I need three strawberries, two sugar cubes and a muffin. Eat some crumbs first so the muffin fits.",
+      goal: "order", order: { strawberry: 3, sugar: 2, muffin: 1 },
+      time: 85, seed: 401, table: { w: 7, h: 10 }, start: { x: 0, y: 3.7 },
+      pieces: [["crumb", 0, 3.7], ["strawberry", -1.5, 1.8], ["strawberry", -.9, 1.5],
+        ["strawberry", -1.35, .95], ["sugar", 1.65, .15], ["sugar", 2.1, -.15], ["muffin", .25, -3.5],
+        ["macaron", -1.6, -1.6], ["macaron", -1.2, -2.15], ["egg", 1.75, -2.3],
+        ["egg", 2.4, -2.1], ["cupcake", -2.3, -3.3], ["cookie", 1.5, -3.4],
+        ["cookie", -1.5, -3.7], ["macaron", -.4, -1.7], ["macaron", .2, -1.8],
+        ["egg", -.7, -3.1], ["egg", 1.02, -2.4]],
+      groups: [["crumb", 48, 0, 3.1, 1.05], ["chip", 26, -1.3, 2.05, .76],
+        ["sprinkle", 22, 1.3, 1.3, .69], ["blueberry", 22, .75, -.85, .71],
+        ["raspberry", 16, -.7, -2.45, .8]]
+    },
+    chain: {
+      id: "soda-chain", name: "Soda Chain Reaction", host: "Mabel Crumb",
+      line: "Grow on the snacks, then swallow the soda by the stack. Catch the three cookies when it tumbles.",
+      goal: "chain", time: 75, seed: 402, table: { w: 7, h: 10 }, start: { x: 0, y: 3.5 },
+      stacks: [[.25, -2.3]],
+      pieces: [["crumb", 0, 3.5], ["soda", 0, -1.35], ["macaron", -1.1, .4],
+        ["macaron", -.7, -.05], ["macaron", -1.6, .1], ["egg", 1.45, .55], ["egg", 1.7, -.1]],
+      groups: [["crumb", 48, 0, 3.1, 1.02], ["chip", 28, -.8, 2, .78],
+        ["blueberry", 22, .85, 1.25, .72], ["sugar", 13, .42, -.65, .55]]
+    },
+    zen: Object.assign({}, LEVELS[0], {
+      id: "bakery-zen", name: "Zen Clear", goal: "clear", time: null,
+      line: "Take your time and leave the breakfast counter completely clear."
+    })
+  };
+
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -201,6 +234,12 @@
     function put(type, x, y, a, stage) { placed.push({ type: type, x: x, y: y, a: a, stage: stage, rr: PROPS[type].reachR }); }
     function section(def, area, stage) {
       (def.pieces || []).forEach(function (p) { put(p[0], p[1], p[2], p[3] || 0, stage); });
+      (def.stacks || []).forEach(function (xy) {
+        for (var i = 0; i < COOKIE_STACK_SIZE; i++) {
+          put("cookie", xy[0], xy[1], i * .24, stage);
+          placed[placed.length - 1].stackIndex = i;
+        }
+      });
       (def.groups || []).forEach(function (g) {
         var t = PROPS[g[0]];
         for (var n = 0, tries = 0; n < g[1] && tries < g[1] * 60; tries++) {
@@ -258,11 +297,15 @@
     }
     var props = layout(level, seed).map(function (p, i) {
       var t = PROPS[p.type];
-      var body = world.createDynamicBody({ position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
+      var stacked = p.stackIndex != null;
+      var body = world.createBody({ type: stacked ? "static" : "dynamic",
+        position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
+      if (p.stackIndex > 0) body.setActive(false);
       fixture(body,t);
       body.setSleepingAllowed(true);
       body.setAwake(false);
-      return { i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null };
+      return { i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+        stackIndex: p.stackIndex, stacked: stacked, toppledAt: null };
     });
     var edible = 0, goldenIn = false;
     props.forEach(function (p) { edible += p.t.mass; if (p.t.special === "golden") goldenIn = true; });
@@ -276,9 +319,17 @@
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
 
+    if (level.goal) {
+      var counts = level.order ? Object.keys(level.order) : [];
+      var total = counts.reduce(function (sum, type) { return sum + level.order[type]; }, 0);
+      if (level.goal === "chain") total = props.filter(function (p) { return p.stacked; }).length;
+      if (level.goal === "clear") total = props.length;
+      g.goal = { kind: level.goal, total: total, progress: 0, collected: {}, toppled: false };
+    }
+
     function reach(r) { return r * BALANCE.reach * (g.frenzy > 0 ? BALANCE.frenzyPull : 1) + BALANCE.reachAbs; }
     g.reach = function () { return reach(g.hole.r); };
-    g.fits = function (p) { return p.t.minRadius <= g.hole.r; };
+    g.fits = function (p) { return !p.stacked && p.t.minRadius <= g.hole.r; };
     g.speed = function () { return BALANCE.speed + BALANCE.speedPerR * g.hole.r; };
     g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? tierMass(g.hole.tier + 1) : null; };
     g.tierMass = function () { return tierMass(g.hole.tier); };
@@ -295,6 +346,12 @@
       p.body = null;
       g.mass += p.t.mass;
       g.eaten++;
+      if (level.order && level.order[p.type] > (g.goal.collected[p.type] || 0)) {
+        g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
+        g.goal.progress++;
+      } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null)) {
+        g.goal.progress++;
+      }
       g.lastSwallow = g.time;
       // Frenzy: 8 swallows in 2.5 s widens the pull for a few seconds.
       g.recent.push(g.time);
@@ -316,17 +373,30 @@
     // The soda can bursts: everything nearby is pushed outward from the hole.
     function burst(x, y) {
       g.sodas++;
-      var R = BALANCE.sodaRadius + g.hole.r;
+      var R = BALANCE.sodaRadius + g.hole.r, toppled = false;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
         if (!p.alive) continue;
         var pos = p.body.getPosition(), dx = pos.x - x, dy = pos.y - y, d = Math.hypot(dx, dy);
         if (d > R || d < 1e-4) continue;
+        if (p.stacked) {
+          p.stacked = false;
+          p.toppledAt = g.time;
+          toppled = true;
+          p.body.setType("dynamic");
+          if (p.stackIndex > 0) {
+            // Release the upper cookies to either side of the blast direction.
+            var side = (p.stackIndex === 1 ? 1 : -1) * p.t.r * 1.15;
+            p.body.setTransform({ x: pos.x - dy / d * side, y: pos.y + dx / d * side }, p.body.getAngle());
+            p.body.setActive(true);
+          }
+        }
         var k = BALANCE.sodaPush * p.body.getMass() * (1 - d / R);
         p.body.applyLinearImpulse({ x: dx / d * k, y: dy / d * k }, pos, true);
         p.body.applyAngularImpulse((((i * 7) % 5) - 2) * 0.02 * k, true);
       }
-      emit({ type: "soda", x: x, y: y, r: R });
+      if (toppled && g.goal?.kind === "chain") g.goal.toppled = true;
+      emit({ type: "soda", x: x, y: y, r: R, toppled: toppled });
     }
 
     function openTown() {
@@ -359,7 +429,7 @@
       // the current tier's destination radius is reachable even while it eases.
       if (level.town && g.stage === 0) return true;
       var max = tierRadius(g.hole.tier);
-      return props.some(function (prop) { return prop.alive && prop.t.minRadius <= max; });
+      return props.some(function (prop) { return prop.alive && !prop.stacked && prop.t.minRadius <= max; });
     }
 
     // One fixed step. input = { x, y } stick, length up to 1, in table axes.
@@ -381,7 +451,7 @@
       var r = h.r, rr = reach(r), pullK = g.frenzy > 0 ? BALANCE.frenzyPull : 1;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive || p.t.minRadius > r) continue;
+        if (!p.alive || !g.fits(p)) continue;
         var pos = p.body.getPosition(), dx = h.x - pos.x, dy = h.y - pos.y;
         var lim = r + rr + p.t.reachR;
         if (dx > lim || dx < -lim || dy > lim || dy < -lim) continue;
@@ -401,10 +471,11 @@
       world.step(STEP, 6, 2);
       g.time += STEP;
       g.steps++;
-      g.left = Math.max(0, level.time - g.time);
+      if (level.time != null) g.left = Math.max(0, level.time - g.time);
       if (level.town && g.stage === 0 && g.mass >= level.town.opensAt) openTown();
 
-      if (g.finale || g.left <= 0 || !canContinue()) {
+      var goalMet = g.goal && g.goal.progress === g.goal.total;
+      if (goalMet || g.finale || g.left === 0 || (level.goal !== "clear" && !canContinue())) {
         g.status = "over";
         g.result = result();
         emit({ type: "end", result: g.result });
@@ -416,7 +487,7 @@
       var stars = !hit ? 0 : 1 + (par ? 1 : 0) + (par && g.golden ? 1 : 0);
       return { stars: stars, mass: g.mass, target: level.target, targetAt: g.targetAt, par: level.par, golden: g.golden,
         eaten: g.eaten, total: props.length, cleared: g.eaten / props.length, tier: g.hole.tier, time: g.time,
-        frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION };
+        frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal };
     }
     g.stars = function () { return result().stars; };
 
@@ -473,7 +544,7 @@
     var h = g.hole, best = null, bd = Infinity;
     for (var i = 0; i < g.props.length; i++) {
       var p = g.props[i];
-      if (!p.alive || p.t.minRadius > h.r || p.stage > g.stage) continue;
+      if (!p.alive || !g.fits(p) || p.stage > g.stage) continue;
       var pos = p.body.getPosition(), d = (pos.x - h.x) * (pos.x - h.x) + (pos.y - h.y) * (pos.y - h.y);
       if (d < bd) { bd = d; best = p; }
     }
@@ -483,7 +554,7 @@
     var h = g.hole, list = [];
     for (var i = 0; i < g.props.length; i++) {
       var p = g.props[i];
-      if (!p.alive || p.t.minRadius > h.r || p.stage > g.stage) continue;
+      if (!p.alive || !g.fits(p) || p.stage > g.stage) continue;
       var pos = p.body.getPosition();
       list.push({ p: p, x: pos.x, y: pos.y, m: p.t.mass * (p.t.special === "golden" ? 30 : 1) });
     }
@@ -506,7 +577,7 @@
   }
 
   return {
-    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS,
+    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
   };
 });

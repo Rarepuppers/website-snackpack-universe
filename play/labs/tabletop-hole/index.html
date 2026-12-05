@@ -18,10 +18,11 @@
 <canvas id="view" aria-label="Mabel's bakery counter. Drag anywhere to move the hole."></canvas>
 
 <div class="hud" id="hud" hidden>
-  <div class="clock"><img class="glyph" src="assets/ui/clock.webp" alt=""><b id="clock">60</b></div>
+  <div class="clock" id="clock-panel"><img class="glyph" src="assets/ui/clock.webp" alt=""><b id="clock">60</b></div>
   <div class="goal" aria-label="Progress to the target">
     <div class="bar"><i id="bar"></i><span class="par" id="parmark" title="Par"></span></div>
     <small id="goal-text"></small><span id="lvlname"></span>
+    <ul class="order-counts" id="order-counts" aria-label="Ingredients collected" hidden></ul>
   </div>
   <div class="hud-right">
     <span class="gold-chip" id="gold-chip" role="img" aria-label="Golden Croissant to find"><img class="glyph" src="assets/ui/golden.webp" alt=""></span>
