@@ -755,7 +755,8 @@ if (host) {
       if (!fullGame && game?.level.world) {
         paused = true;
         ended = true;
-        game = null;
+        game = TH.createGame({ level: 0 });
+        view.build(game);
       }
       home();
     } else if ($("skin-done")) showSkins();
