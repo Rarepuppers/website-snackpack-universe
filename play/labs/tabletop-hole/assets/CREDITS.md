@@ -1,0 +1,18 @@
+# Tabletop Hole asset credits
+
+## Batch E audio
+
+All 17 sound effects and both tracks are original work made for Tabletop Hole.
+The compositions, instruments and effects were synthesized from scratch with
+Python. They contain no external recordings, samples, soundfonts or
+third-party music. SnackPack Studios can use and modify the delivered audio
+without third-party attribution.
+
+The reproducible sources and 24-bit WAV masters are in
+`shared-assets/art-source/tabletop-hole/audio/e/` in the SnackPack monorepo.
+
+| Location | Credits |
+|---|---|
+| `audio/sfx/` | Original pastry swallows, feedback, fizz and reward cues, synthesized by Codex for SnackPack Studios |
+| `audio/music/bakery_hills.ogg` | Original 32-bar Bakery Hills theme with a free-reed lead and pizzicato strings, composed and synthesized by Codex |
+| `audio/music/menu.ogg` | Original quieter arrangement of the Bakery Hills theme, composed and synthesized by Codex |

@@ -77,5 +77,30 @@
     "toast": { "model": "assets/models/rim_toast.glb", "icon": "assets/ui/skin_toast.webp" },
     "picnic": { "model": "assets/models/rim_picnic.glb", "icon": "assets/ui/skin_picnic.webp" },
     "golden": { "model": "assets/models/rim_golden.glb", "icon": "assets/ui/skin_golden.webp" }
+  },
+  "audio": {
+    "sfx": {
+      "swallow_tiny": "assets/audio/sfx/swallow_tiny.ogg",
+      "swallow_small": "assets/audio/sfx/swallow_small.ogg",
+      "swallow_medium": "assets/audio/sfx/swallow_medium.ogg",
+      "swallow_big": "assets/audio/sfx/swallow_big.ogg",
+      "swallow_huge": "assets/audio/sfx/swallow_huge.ogg",
+      "size_up": "assets/audio/sfx/size_up.ogg",
+      "frenzy": "assets/audio/sfx/frenzy.ogg",
+      "soda_burst": "assets/audio/sfx/soda_burst.ogg",
+      "golden": "assets/audio/sfx/golden.ogg",
+      "target": "assets/audio/sfx/target.ogg",
+      "town_reveal": "assets/audio/sfx/town_reveal.ogg",
+      "win": "assets/audio/sfx/win.ogg",
+      "lose": "assets/audio/sfx/lose.ogg",
+      "tap": "assets/audio/sfx/tap.ogg",
+      "star_1": "assets/audio/sfx/star_1.ogg",
+      "star_2": "assets/audio/sfx/star_2.ogg",
+      "star_3": "assets/audio/sfx/star_3.ogg"
+    },
+    "music": {
+      "bakery_hills": "assets/audio/music/bakery_hills.ogg",
+      "menu": "assets/audio/music/menu.ogg"
+    }
   }
 }

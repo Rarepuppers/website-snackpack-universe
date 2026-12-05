@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabletop Hole | Batch E audio</title>
+<style>
+  :root { background: #eee0ce; color: #392619; font: 16px system-ui,sans-serif; }
+  * { box-sizing: border-box; }
+  body { max-width: 780px; margin: 0 auto; background: #fff8ee; min-height: 100dvh; }
+  main { padding: clamp(18px,5vw,44px); }
+  h1,h2 { font-family: Georgia,serif; margin: 0; }
+  h1 { font-size: clamp(28px,6vw,47px); letter-spacing: -.03em; }
+  h2 { font-size: 24px; margin: 22px 0 10px; }
+  .player { position: sticky; top: 0; background: #fbecd8; padding: 12px;
+    margin-top: 18px; border: 1px solid #dfc8ac; border-radius: 12px; }
+  .player p { margin: 0 0 6px; font-weight: 700; }
+  audio { width: 100%; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr)); gap: 7px; }
+  button { font: inherit; color: inherit; background: #f8ebd8; border: 1px solid #dfc8ac;
+    border-radius: 8px; min-height: 44px; padding: 6px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #f7b73d; border-color: #845824; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tabletop Hole audio</h1>
+  <div class="player">
+    <p id="selected" role="status">Choose a track or sound effect</p>
+    <audio controls preload="none" aria-labelledby="selected"></audio>
+  </div>
+  <section aria-labelledby="music-heading"><h2 id="music-heading">Music loops</h2><div class="grid" id="music"></div></section>
+  <section aria-labelledby="sfx-heading"><h2 id="sfx-heading">Sound effects</h2><div class="grid" id="sfx"></div></section>
+</main>
+<script type="module" src="audio-preview.mjs"></script>
+</body>
+</html>
