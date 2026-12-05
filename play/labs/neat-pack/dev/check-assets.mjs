@@ -8,10 +8,11 @@ const assetRoot = new URL('../assets/', import.meta.url);
 const readJSON = (url) => JSON.parse(readFileSync(url, 'utf8'));
 const manifest = readJSON(new URL('manifest.json', assetRoot));
 const catalogue = parseCatalogue(readJSON(catalogueURL));
-const milestone = (process.argv[3] ?? 'm1').toLowerCase();
-if ((process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--upto')) ||
-    !/^m[1-5]$/.test(milestone)) {
-  console.error('Usage: node check-assets.mjs [--upto m1|m2|m3|m4|m5]');
+const conceptGate = process.argv.length === 3 && process.argv[2] === '--m5-concepts';
+const milestone = conceptGate ? 'm4' : (process.argv[3] ?? 'm1').toLowerCase();
+if (!conceptGate && ((process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--upto')) ||
+    !/^m[1-5]$/.test(milestone))) {
+  console.error('Usage: node check-assets.mjs [--upto m1|m2|m3|m4|m5 | --m5-concepts]');
   process.exit(1);
 }
 
@@ -491,15 +492,16 @@ if (expectM4 || manifest.themes) {
   }
 }
 
-function checkWebP(file, expectedWidth, expectedHeight, maxBytes, transparent) {
+function checkWebP(file, expectedWidth, expectedHeight, maxBytes, transparent, mustBeOpaque = false) {
   const path = pathOf(file);
   const size = statSync(path).size;
   const [width, height, format, opaque] = execFileSync(
     'magick', ['identify','-format','%w %h %m %[opaque]',path], { encoding: 'utf8' }).trim().split(/\s+/);
   requireThat(format === 'WEBP' && Number(width) === expectedWidth &&
-    Number(height) === expectedHeight && size < maxBytes && (!transparent || opaque === 'False'),
+    Number(height) === expectedHeight && size < maxBytes && (!transparent || opaque === 'False') &&
+    (!mustBeOpaque || opaque === 'True'),
     `Expected ${expectedWidth} × ${expectedHeight} WebP below ${maxBytes} bytes` +
-    (transparent ? ' with transparency' : ''));
+    (transparent ? ' with transparency' : mustBeOpaque ? ' and fully opaque' : ''));
   inventory.push(`${file}\t${width} × ${height}\t${size}`);
 }
 const requiredIcons = ('undo hint eye swivel rotate tip lift star_on star_off lock play pause home settings ' +
@@ -543,7 +545,18 @@ if (expectM2) inspect('UI tokens', () => {
   requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&
     css.includes('--np-shadow-') && css.includes('--np-text-'), 'Missing Neat Pack token groups');
 });
-if (milestone > 'm4') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
+if (conceptGate || milestone === 'm5' || manifest.launchIdentity) inspect('M5 icon concepts', () => {
+  const concepts = manifest.launchIdentity?.iconConcepts;
+  requireThat(Array.isArray(concepts) && concepts.length === 3 &&
+    new Set(concepts.map(concept => concept.id)).size === 3, 'Expected three distinct icon concepts');
+  for (const { id, title, description, background, file } of concepts) inspect(id, () => {
+    requireThat(/^[a-z]+(?:_[a-z]+)*$/.test(id) && title?.trim() && description?.trim() &&
+      /^#[0-9a-f]{6}$/i.test(background) && file === `webp/launch/${id}.webp`,
+    'Invalid icon concept metadata');
+    checkWebP(file, 1024, 1024, 240000, false, true);
+  });
+});
+if (milestone === 'm5') failures.push('m5: Final launch art is pending icon concept approval');
 for (const folder of ['glb', 'ogg', 'webp', 'themes']) {
   const url = new URL(folder + '/', assetRoot);
   let names;
@@ -564,5 +577,5 @@ if (failures.length) {
   console.error(failures.map((failure) => `FAIL ${failure}`).join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`PASS ${milestone}: ${inventory.length} files checked`);
+  console.log(`PASS ${conceptGate ? 'm5-concepts' : milestone}: ${inventory.length} files checked`);
 }

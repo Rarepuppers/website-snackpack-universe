@@ -1244,5 +1244,30 @@
     "retro_diner": "themes/retro_diner.json",
     "sakura_picnic": "themes/sakura_picnic.json",
     "midnight_neon": "themes/midnight_neon.json"
+  },
+  "launchIdentity": {
+    "iconConcepts": [
+      {
+        "id": "last_piece",
+        "title": "Last Piece",
+        "description": "Coral lacquer · close crop",
+        "background": "#2B6259",
+        "file": "webp/launch/last_piece.webp"
+      },
+      {
+        "id": "morning_bento",
+        "title": "Morning Bento",
+        "description": "Sage lacquer · lifted pastry",
+        "background": "#655074",
+        "file": "webp/launch/morning_bento.webp"
+      },
+      {
+        "id": "diagonal_drop",
+        "title": "Diagonal Drop",
+        "description": "Sky-blue tin · diagonal view",
+        "background": "#964A3D",
+        "file": "webp/launch/diagonal_drop.webp"
+      }
+    ]
   }
 }
