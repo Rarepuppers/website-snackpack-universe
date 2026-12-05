@@ -106,9 +106,16 @@ try {
           return page.evaluate(() => window.__th.game.time);
         }
         async function take(name) {
+          const ready = {
+            "01-home":"[data-level='0']", "02-settings":"#done", "03-start":"#go",
+            "04-hud":"#pause", "05-hud-frenzy":"#frenzy.on", "06-pause":"#quit", "07-results":"#menu",
+          };
+          await page.locator(ready[name]).waitFor({state:"visible"});
           await page.evaluate(async () => {
             await document.fonts.ready;
             await Promise.all([...document.images].map(image => image.decode()));
+            // Give freshly decoded glyphs and newly mounted dialog controls a composited frame.
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           });
           if (variant === "after") {
             const problems = await page.evaluate(() => {
