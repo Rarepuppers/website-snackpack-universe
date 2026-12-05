@@ -312,3 +312,16 @@ h1, h2 { font-family: var(--serif); }
 .skin-tile[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .skin-tile:disabled img { opacity: .61; }
 .skin-tile small { color: var(--soft); }
+
+/* The playtest reuses the campaign HUD and cards. */
+.hud.no-clock { grid-template-columns: minmax(0,1fr) auto; }
+.order-counts {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 7px;
+  margin: 5px 0 0; padding: 0; list-style: none;
+  font-size: .7rem; font-variant-numeric: tabular-nums;
+}
+.order-counts li { display: inline-flex; gap: 3px; white-space: nowrap; }
+.order-counts b { color: var(--soft); }
+.order-counts .ok b { color: var(--ink); text-decoration: underline; }
+.objectives li > b { margin-left: auto; }
+a.skin-link { color: var(--ink); text-decoration: none; }

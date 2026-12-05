@@ -163,6 +163,40 @@ async function fitSettingFor(page, mode) {
   await page.click("#done");
 }
 
+// The playtest has its own menu and leaves campaign progress alone.
+page = await open("?playtest=1",legacy);
+await page.screenshot({ path: path.join(out, "10-bakery-playtest.png") });
+const labSaveBefore = await page.evaluate(() => localStorage.getItem("th_proto_v1"));
+
+for (const [id, heading] of [
+  ["order", "Order filled!"], ["chain", "Cookie stack cleared!"], ["zen", "Counter cleared!"]
+]) {
+  await page.click(`[data-playtest="${id}"]`);
+  await page.click("#go");
+  if (id === "order") {
+    assert.equal(await page.locator("#order-counts li").count(),3);
+    await page.screenshot({ path: path.join(out,"11-bakery-order.png") });
+  } else if (id === "chain") {
+    assert.equal(await page.locator("#goal-text").textContent(),"Swallow the soda");
+    assert.equal(await page.evaluate(() => window.__th.game.props.filter(p => p.stacked).length),3);
+    await ffwd(page,"g.goal.toppled");
+    assert.equal(await page.evaluate(() => window.__th.game.props.some(p => p.stacked)),false);
+    await page.screenshot({ path: path.join(out,"12-soda-chain.png") });
+  } else {
+    assert.equal(await page.locator("#clock-panel").isVisible(),false);
+    await page.click("#pause");
+    assert.doesNotMatch(await page.locator("#sheet").textContent(),/s left/);
+    await page.click("#resume");
+    await page.screenshot({ path: path.join(out,"13-zen-clear.png") });
+  }
+  await ffwd(page,"false");
+  await page.getByRole("heading",{name:heading,exact:true}).waitFor();
+  await page.click("#menu");
+}
+assert.equal(await page.evaluate(() => localStorage.getItem("th_proto_v1")),labSaveBefore);
+await page.close();
+console.log("bakery playtest: order checklist, stack reaction, untimed Zen and isolated results OK");
+
 await browser.close();
 server.close();
 if (errors.length) { console.error("page errors:\n" + errors.join("\n")); process.exit(1); }
