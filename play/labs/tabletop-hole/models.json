@@ -49,6 +49,7 @@
     "town_bakery_hills": "assets/models/town_bakery_hills.glb",
     "bakery_shop": "assets/models/bakery_shop.glb",
     "bistro_counter": "assets/models/bistro_counter.glb",
+    "bistro_board": "assets/art/bistro_counter_board.webp",
     "figurine_corgi": "assets/models/figurine_corgi.glb",
     "figurine_barkbq": "assets/models/figurine_barkbq.glb",
     "figurine_waffle": "assets/models/figurine_waffle.glb",

@@ -243,7 +243,7 @@ export class View {
           try {
             const scene = (await this.loader.loadAsync(assetURL(file))).scene;
             if (id === "bistro") {
-              const board = await new THREE.TextureLoader().loadAsync("assets/art/bistro_counter_board.webp");
+              const board = await new THREE.TextureLoader().loadAsync(assetURL(this.manifest.world1.bistro_board));
               board.flipY = false;
               board.colorSpace = THREE.SRGBColorSpace;
               scene.traverse(node => {
