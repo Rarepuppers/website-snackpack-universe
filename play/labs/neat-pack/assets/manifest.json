@@ -1,0 +1,203 @@
+{
+  "models": {
+    "onigiri": {
+      "file": "glb/onigiri.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "tris": 822,
+      "variants": [
+        "glb/onigiri_b.glb"
+      ]
+    },
+    "cheese": {
+      "file": "glb/cheese.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "tris": 648,
+      "variants": [
+        "glb/cheese_b.glb"
+      ]
+    },
+    "sandwich": {
+      "file": "glb/sandwich.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "tris": 1356,
+      "variants": []
+    },
+    "banana": {
+      "file": "glb/banana.glb",
+      "cells": [
+        3,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "tris": 800,
+      "variants": []
+    },
+    "croissant": {
+      "file": "glb/croissant.glb",
+      "cells": [
+        3,
+        2,
+        1
+      ],
+      "shape": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "material": "soft",
+      "tags": [],
+      "tris": 1028,
+      "variants": []
+    },
+    "juice": {
+      "file": "glb/juice.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "upright"
+      ],
+      "tris": 600,
+      "variants": []
+    }
+  },
+  "containers": {
+    "bento": {
+      "parts": {
+        "floor": "glb/bento_floor.glb",
+        "wall": "glb/bento_wall.glb",
+        "corner": "glb/bento_corner.glb",
+        "divider": "glb/bento_divider.glb",
+        "lid": "glb/bento_lid.glb",
+        "blocked": "glb/bento_blocked.glb"
+      },
+      "example": "glb/bento_example_4x4.glb"
+    }
+  },
+  "sets": {
+    "bakery_table": "glb/set_bakery_table.glb"
+  },
+  "audio": {
+    "soft_pickup": [
+      "ogg/soft_pickup_1.ogg",
+      "ogg/soft_pickup_2.ogg",
+      "ogg/soft_pickup_3.ogg",
+      "ogg/soft_pickup_4.ogg"
+    ],
+    "soft_drop": [
+      "ogg/soft_drop_1.ogg",
+      "ogg/soft_drop_2.ogg",
+      "ogg/soft_drop_3.ogg",
+      "ogg/soft_drop_4.ogg"
+    ],
+    "soft_slide": [
+      "ogg/soft_slide_1.ogg",
+      "ogg/soft_slide_2.ogg",
+      "ogg/soft_slide_3.ogg",
+      "ogg/soft_slide_4.ogg"
+    ],
+    "paper_pickup": [
+      "ogg/paper_pickup_1.ogg",
+      "ogg/paper_pickup_2.ogg",
+      "ogg/paper_pickup_3.ogg",
+      "ogg/paper_pickup_4.ogg"
+    ],
+    "paper_drop": [
+      "ogg/paper_drop_1.ogg",
+      "ogg/paper_drop_2.ogg",
+      "ogg/paper_drop_3.ogg",
+      "ogg/paper_drop_4.ogg"
+    ],
+    "paper_slide": [
+      "ogg/paper_slide_1.ogg",
+      "ogg/paper_slide_2.ogg",
+      "ogg/paper_slide_3.ogg",
+      "ogg/paper_slide_4.ogg"
+    ],
+    "wood_pickup": [
+      "ogg/wood_pickup_1.ogg",
+      "ogg/wood_pickup_2.ogg",
+      "ogg/wood_pickup_3.ogg",
+      "ogg/wood_pickup_4.ogg"
+    ],
+    "wood_drop": [
+      "ogg/wood_drop_1.ogg",
+      "ogg/wood_drop_2.ogg",
+      "ogg/wood_drop_3.ogg",
+      "ogg/wood_drop_4.ogg"
+    ],
+    "wood_slide": [
+      "ogg/wood_slide_1.ogg",
+      "ogg/wood_slide_2.ogg",
+      "ogg/wood_slide_3.ogg",
+      "ogg/wood_slide_4.ogg"
+    ],
+    "glass_pickup": [
+      "ogg/glass_pickup_1.ogg",
+      "ogg/glass_pickup_2.ogg",
+      "ogg/glass_pickup_3.ogg",
+      "ogg/glass_pickup_4.ogg"
+    ],
+    "glass_drop": [
+      "ogg/glass_drop_1.ogg",
+      "ogg/glass_drop_2.ogg",
+      "ogg/glass_drop_3.ogg",
+      "ogg/glass_drop_4.ogg"
+    ],
+    "glass_slide": [
+      "ogg/glass_slide_1.ogg",
+      "ogg/glass_slide_2.ogg",
+      "ogg/glass_slide_3.ogg",
+      "ogg/glass_slide_4.ogg"
+    ],
+    "box_full": "ogg/box_full.ogg",
+    "lid_close": "ogg/lid_close.ogg",
+    "music_world1_sketch": "ogg/music_world1_sketch.ogg"
+  },
+  "ui": {}
+}
