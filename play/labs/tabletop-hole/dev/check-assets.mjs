@@ -22,9 +22,9 @@ const batchA = { crumb:150, strawberry:400, cookie:400, soda:400, mug:1200, toas
 const tiers = {
   150: "sprinkle chip blueberry sugar raspberry",
   400: "egg macaron cupcake scone donut muffin croissant golden",
-  1200: "jam cream butter teapot loaf cake bowl pin flowers barrel crate lamp hay bench bush fence",
+  1200: "jam cream butter teapot loaf cake bowl pin flowers barrel crate lamp hay bench bush fence boat lighthouse",
   2500: "oak cottage windmill",
-  6000: "tuktuk",
+  6000: "tuktuk van monster",
 };
 const budgets = new Map(Object.entries(batchA));
 for (const [limit, ids] of Object.entries(tiers)) {
@@ -36,6 +36,10 @@ const legacy = new Map([
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
   ["oak", "../snack-haul/assets/models/props/oak.glb"],
   ["tuktuk", "../snack-haul/assets/models/trucks/truck_tuktuk.glb"],
+  ["van", "assets/models/truck_van.glb"],
+  ["monster", "assets/models/truck_monster.glb"],
+  ["boat", "assets/models/boat.glb"],
+  ["lighthouse", "assets/models/lighthouse.glb"],
 ]);
 const errors = [];
 const totals = new Map();
@@ -231,7 +235,8 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
-    const expected = id === "tuktuk" ? legacy.get(id) : `assets/models/${id}.glb`;
+    if (["chilli","float_crate","grill"].includes(id)) continue;
+    const expected = id === "tuktuk" || manifest.models[id]?.prototype ? legacy.get(id) : `assets/models/${id}.glb`;
     if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
   }
 }
@@ -364,10 +369,14 @@ if (batch === "e") {
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
 if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
-for (const [index,level] of TH.LEVELS.entries()) {
+for (const level of [...TH.LEVELS,...Object.values(TH.WORLD_TESTS)]) {
   let triangles = 0;
-  const { props } = TH.createGame({ level:index });
+  const { props } = TH.createGame({ level });
   for (const { type } of props) {
+    if (type === "float_crate" && !manifest.models[type]) {
+      triangles += totals.get("crate");
+      continue;
+    }
     const geometry = totals.has(type) ? null : View.prototype.geometry.call(fallback,type);
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }

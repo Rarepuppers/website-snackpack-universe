@@ -43,7 +43,11 @@
     "figurine_barkbq": { "file": "assets/models/figurine_barkbq.glb", "groundY": 0 },
     "figurine_waffle": { "file": "assets/models/figurine_waffle.glb", "groundY": 0 },
     "figurine_booklava": { "file": "assets/models/figurine_booklava.glb", "groundY": 0 },
-    "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" }
+    "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" },
+    "van": { "file": "assets/models/truck_van.glb", "prototype": true },
+    "monster": { "file": "assets/models/truck_monster.glb", "prototype": true },
+    "boat": { "file": "assets/models/boat.glb", "prototype": true },
+    "lighthouse": { "file": "assets/models/lighthouse.glb", "prototype": true }
   },
   "world1": {
     "town_bakery_hills": "assets/models/town_bakery_hills.glb",

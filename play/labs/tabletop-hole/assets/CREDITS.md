@@ -22,3 +22,10 @@ The reproducible sources and 24-bit WAV masters are in
 Bistro After Hours reuses SnackPack Studios’ Tilt Survivors
 `table_bistro_counter.glb` and `table_bistro_counter_board.webp`. Copies
 live in the Tabletop Hole runtime bundle for offline play.
+
+## Honey Harbour and Chilli Ridge prototypes
+
+The delivery van, monster truck, lighthouse and boat are copies of the
+existing SnackPack Studios Snack Haul models. The test levels use
+procedural board colours, a chilli and a smoker grill with the existing
+Tabletop Hole props, mascot, icons and audio.

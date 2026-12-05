@@ -324,3 +324,6 @@ h1, h2 { font-family: var(--serif); }
 .order-counts .ok b { color: var(--ink); text-decoration: underline; }
 .objectives li > b { margin-left: auto; }
 a.skin-link { color: var(--ink); text-decoration: none; }
+
+.world-test-menu > .world + .world { margin-top: 10px; }
+.goal .world-status { color: var(--accent); font-weight: 800; }

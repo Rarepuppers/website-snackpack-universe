@@ -10,6 +10,9 @@ const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const SAVE_KEY = "th_proto_v1";
+const worldNames = { harbour: "Honey Harbour", ridge: "Chilli Ridge" };
+const worldIcons = { harbour: "world_harbour", ridge: "world_chilli" };
+const prototypeStep = ["Mechanic introduction", "Combination puzzle", "Town finale"];
 
 // ---------- save ----------
 function load() {
@@ -47,7 +50,7 @@ function buzz(ms) {
 
 // ---------- view ----------
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
-const view = new View($("view"), tierSetting());
+const view = new View($("view"), tierSetting(), Q.has("worlds"));
 view.setSkin(save.settings.skin || "classic");
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
 let acc = 0, last = performance.now(), paused = true, levelIndex = 0, ended = false;
@@ -140,10 +143,19 @@ function hud() {
   $("bar").classList.toggle("done", f >= 1);
   if (goal) {
     const count = `${goal.progress}/${goal.total}`;
-    $("goal-text").textContent = goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
+    $("goal-text").textContent = goal.kind === "finale"
+      ? game.stage === 0 ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`
+        : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
+      : goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
       : goal.kind === "order" ? `${count} for the order`
-      : goal.kind === "chain" ? `${count} stack cookies`
+      : goal.kind === "chain" ? L.world
+        ? `${goal.progress - (goal.usedChilli ? 1 : 0)}/${goal.total - (L.useChilli ? 1 : 0)} stack crates`
+        : `${count} stack cookies`
       : `${count} props cleared`;
+    const status = $("world-status");
+    status.textContent = game.slowed ? "Sticky honey · slowed"
+      : game.boostLeft > 0 ? `Chilli boost · ${Math.ceil(game.boostLeft)} s` : "";
+    status.hidden = !status.textContent;
   } else if (L.mode === "blitz") {
     $("goal-text").textContent = `${points.toLocaleString()} points`;
   } else {
@@ -177,14 +189,19 @@ function onEvents(events) {
       sound.play("size_up"); buzz(25); toast("Size up!");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
-    else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
+    else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
     else if (e.type === "zen_stack") toast("The last cookies rolled free");
+    else if (e.type === "honey") { sound.play("target"); toast("Honey cleared"); }
+    else if (e.type === "chilli") { sound.play("frenzy"); toast("Chilli boost!"); }
+    else if (e.type === "landmark") { sound.play("target"); toast("Delivery vehicle unlocked!"); }
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
     else if (e.type === "target") {
       sound.play("target");
-      toast(game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain" ? "Stack cookies collected!" : "Target reached! Keep eating");
+      toast(game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
+        ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
+        : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
-    else if (e.type === "stage") { sound.play("town_reveal"); toast("Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
+    else if (e.type === "stage") { sound.play("town_reveal"); toast(game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
     else if (e.type === "end") finish(e.result);
   }
 }
@@ -249,6 +266,10 @@ function home() {
   clearTimeout(resultsTimer);
   paused = true; bot = null;
   sound.select("menu");
+  if (Q.has("worlds")) {
+    showWorldTests();
+    return;
+  }
   if (Q.has("playtest")) {
     showPlaytests();
     return;
@@ -328,6 +349,30 @@ function showPlaytests() {
     button.addEventListener("click", () => start(button.dataset.playtest)));
   $("settings").addEventListener("click", settings);
   $("sheet-title").focus({ preventScroll: true });
+}
+
+function showWorldTests() {
+  const worlds = Object.entries(worldNames).map(([world,name]) => `
+    <section class="world" aria-labelledby="world-${world}">
+      <div class="world-title"><img class="world-symbol" src="assets/ui/${worldIcons[world]}.webp" alt="">
+        <h2 id="world-${world}">${name}</h2></div>
+      <div class="level-list">${Object.entries(TH.WORLD_TESTS).filter(([,level]) => level.world === world)
+        .map(([id,level],index) => `<button type="button" class="level" data-world-test="${id}">
+          <span class="level-copy"><strong>${level.name}</strong><small>${prototypeStep[index]}</small></span>
+        </button>`).join("")}</div>
+    </section>`).join("");
+  show(`<div class="home-screen world-test-menu">
+    <div class="home-top">
+      <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
+      <button class="icon" id="settings" aria-label="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
+    </div>
+    ${worlds}
+    <a class="btn skin-link" href="./">Bakery Hills levels</a>
+  </div>`);
+  sheet.querySelectorAll("[data-world-test]").forEach(button =>
+    button.addEventListener("click",() => start(button.dataset.worldTest)));
+  $("settings").addEventListener("click",settings);
+  $("sheet-title").focus({preventScroll:true});
 }
 
 function showSkins() {
@@ -416,16 +461,21 @@ function objectives(L) {
     check("target", `Bronze ${blitzMedals.bronze.toLocaleString()} · Silver ${blitzMedals.silver.toLocaleString()} · Gold ${blitzMedals.gold.toLocaleString()}`) +
     (save.blitzBest ? check("star_on", `Personal best ${save.blitzBest.toLocaleString()}`) : "");
   const deadline = check("clock", `${L.time} seconds`);
-  if (L.order) return orderItems(L.order) + deadline + (L.campaign ? mastery : "");
-  if (L.goal === "chain") return check("frenzy", "Topple the stacks with soda bursts") +
-    check("target", `Collect all ${game.goal.total} stack cookies`) + deadline + (L.campaign ? mastery : "");
+  if (L.goal === "finale") return check("target", `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`) +
+    check("play", "Finish with the delivery vehicle") + deadline;
+  if (L.order) return orderItems(L.order) + (L.clearHoney ? check("target","Clear a honey spill") : "") +
+    deadline + (L.campaign ? mastery : "");
+  if (L.goal === "chain") return (L.useChilli ? check("play","Swallow a chilli") : "") +
+    check("frenzy", "Topple the stacks with soda bursts") +
+    check("target", `Collect ${game.goal.total - (L.useChilli ? 1 : 0)} stack ${L.world ? "crates" : "cookies"}`) +
+    deadline + (L.campaign ? mastery : "");
   return check("target", `Reach the target in ${L.time} s`) + mastery;
 }
 
 function start(i, mode) {
   clearTimeout(resultsTimer);
   levelIndex = i;
-  const level = i === "blitz" ? TH.BAKERY_BLITZ : TH.PLAYTESTS[i] || TH.LEVELS[i];
+  const level = i === "blitz" ? TH.BAKERY_BLITZ : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || TH.LEVELS[i];
   game = TH.createGame({ level, mode });
   const L = game.level;
   tutorialRun = i === 0 && !mode && !save.fitTutorialDone && !save.stars[L.id];
@@ -443,16 +493,17 @@ function start(i, mode) {
   $("gold-chip").hidden = !L.campaign || L.mode === "zen";
   $("parmark").hidden = !L.campaign || Boolean(L.goal);
   $("order-counts").hidden = !L.order;
+  $("world-status").hidden = true;
   if (L.order) updateOrderCounts();
   if (L.campaign && !L.mode) { save.plays++; store(); }
   const heading = L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Free arena"
-    : L.campaign ? `Bakery Hills · Level ${i + 1}` : "Bakery playtest";
+    : L.campaign ? `Bakery Hills · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<header class="sheet-head">
       <span class="eyebrow">${heading}</span>
       <h2 id="sheet-title" tabindex="-1">${L.name}</h2>
     </header>
     <div class="host-note">
-      <img src="assets/art/host_mabel.webp" alt="" width="64" height="64">
+      <img src="${L.world ? `assets/ui/${worldIcons[L.world]}.webp` : "assets/art/host_mabel.webp"}" alt="" width="64" height="64">
       <div><strong>${L.host}</strong><p>“${L.line}”</p></div>
     </div>
     <ul class="checks objectives">${objectives(L)}</ul>
@@ -504,11 +555,15 @@ if (window.TabletopHoleHost) {
 
 function finishPlaytest(r) {
   const goal = r.goal, win = goal.progress === goal.total;
-  const headlines = { order: "Order filled!", chain: "Cookie stack cleared!", clear: "Counter cleared!" };
+  const level = game.level;
+  const headlines = { order: "Order filled!", chain: level.world ? "Crate stack cleared!" : "Cookie stack cleared!",
+    clear: "Counter cleared!", finale: "Delivery complete!" };
   const headline = win ? headlines[goal.kind] : game.left === 0 ? "Time’s up" : "Try another route";
   sound.play(win ? "win" : "lose");
   buzz(win ? [20, 40, 20] : 60);
-  const summary = goal.kind === "order" ? orderItems(game.level.order, goal.collected)
+  const summary = goal.kind === "order" ? orderItems(level.order, goal.collected) +
+      (level.clearHoney ? `<li class="${goal.spills ? "ok" : ""}"><span>Honey cleared</span><b>${goal.spills || 0}/1</b></li>` : "")
+    : level.world ? `<li class="${win ? "ok" : ""}"><span>${goal.kind === "finale" ? "Finale goals" : "Objectives completed"}</span><b>${goal.progress}/${goal.total}</b></li>`
     : goal.kind === "chain" ? `<li class="${goal.toppled ? "ok" : ""}"><span>Stack</span><b>${goal.toppled ? "Toppled" : "Still standing"}</b></li>
       <li class="${win ? "ok" : ""}"><span>Stack cookies</span><b>${goal.progress}/${goal.total}</b></li>`
     : `<li class="ok"><span>Props cleared</span><b>${goal.progress}/${goal.total}</b></li>`;
