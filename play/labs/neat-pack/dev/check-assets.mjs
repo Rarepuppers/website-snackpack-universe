@@ -25,7 +25,7 @@ function inspect(id, callback) {
   try { return callback(); } catch (error) { failures.push(`${id}: ${error.message}`); }
 }
 function pathOf(file) {
-  requireThat(typeof file === 'string' && /^(glb|ogg|webp)\/[\w./-]+$/.test(file) &&
+  requireThat(typeof file === 'string' && /^(glb|ogg|webp|themes)\/[\w./-]+$/.test(file) &&
     !file.split('/').includes('..'), `Invalid asset path ${file}`);
   listed.add(file);
   const path = fileURLToPath(new URL(file, assetRoot));
@@ -308,18 +308,23 @@ if (milestone > 'm1' || manifest.containers.bento?.dividerVariants) inspect('lea
     leaf.low[1] >= -1e-6 && leaf.high[1] <= 1 && leaf.high[2]-leaf.low[2] <= .06,
     'Leaf divider is outside the one-cell divider envelope');
 });
-const setIds = ['bakery_table', ...(expectM3 ? ['farmhouse_kitchen','depot'] : [])];
+const expectM4 = milestone >= 'm4';
+const setIds = ['bakery_table', ...(expectM3 ? ['farmhouse_kitchen','depot'] : []), ...(expectM4 ? ['shelf'] : [])];
+const checkedSets = {};
 for (const id of new Set([...setIds,...Object.keys(manifest.sets)])) {
   inspect(id, () => {
-    requireThat(['bakery_table','farmhouse_kitchen','depot'].includes(id), 'Unknown room set');
-    const geometry = model(manifest.sets[id],20000);
+    requireThat(['bakery_table','farmhouse_kitchen','depot','shelf'].includes(id), 'Unknown room set');
+    const geometry = model(manifest.sets[id],id === 'shelf' ? 15000 : 20000);
+    checkedSets[id] = geometry;
+    if (id === 'shelf') return;
     const inside = raster(geometry, [0,2], [128,128], [0,0], [1/16,1/16],
       (triangle) => triangle.some((vertex) => vertex[1] > 1e-6));
     requireThat(!inside.some(Boolean), 'Scenery covers the 8 × 8 play area');
   });
 }
 
-function audio(file, music) {
+function audio(file, mode = 'effect') {
+  const music = mode !== 'effect';
   const path = pathOf(file);
   const meta = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-show_format','-of','json',path]));
   const stream = meta.streams[0];
@@ -328,7 +333,10 @@ function audio(file, music) {
   requireThat(meta.format.format_name === 'ogg' && meta.streams.length === 1 &&
     stream.codec_name === 'vorbis' && Number(stream.sample_rate) === 48000 &&
     stream.channels === (music ? 2 : 1), 'Expected 48 kHz Ogg Vorbis with correct channel count');
-  requireThat(music ? duration >= 30 && duration <= 45 && size < 1200000 : duration < 1.2 && size < 60000,
+  const durationOK = mode === 'loop' ? duration >= 60 && duration <= 90
+    : mode === 'sketch' ? duration >= 30 && duration <= 45
+    : duration > 0 && duration < 1.2;
+  requireThat(durationOK && size < (music ? 1200000 : 60000),
     `Audio duration or size out of budget: ${duration} s, ${size} bytes`);
   const output = execFileSync('ffmpeg', ['-v','error','-i',path,'-af',
     'apad=whole_dur=0.4,ebur128=metadata=1,ametadata=print:file=-','-f','null','-'], { encoding: 'utf8' });
@@ -339,6 +347,24 @@ function audio(file, music) {
     .map((match) => Number(match[1]));
   const lufs = music ? measured.at(-1) : Math.max(...measured);
   requireThat(Math.abs(lufs + 16) <= 3.5, `Loudness ${lufs.toFixed(1)} LUFS (${metric})`);
+  if (mode === 'loop') {
+    const pcm = execFileSync('ffmpeg', ['-v','error','-i',path,'-f','s16le','-'],
+      { maxBuffer: 24_000_000 });
+    const frames = pcm.length / 4;
+    requireThat(Math.abs(frames - Math.round(duration * 48000)) <= 1, 'Decoded loop has extra or missing frames');
+    const near = 96;
+    for (let channel = 0; channel < 2; channel++) {
+      const sample = (frame) => pcm.readInt16LE(frame * 4 + channel * 2);
+      let adjacent = 0;
+      for (let i = 0; i < near; i++) {
+        adjacent = Math.max(adjacent, Math.abs(sample(i + 1) - sample(i)),
+          Math.abs(sample(frames - 1 - i) - sample(frames - 2 - i)));
+      }
+      const seam = Math.abs(sample(0) - sample(frames - 1));
+      requireThat(seam <= adjacent + 32 && seam < 768,
+        `Unnatural PCM step over loop boundary: ${seam}/32768`);
+    }
+  }
   inventory.push(`${file}\t${duration.toFixed(3)} s\t${size}\t${lufs.toFixed(1)} LUFS ${metric}`);
 }
 const cues = ['box_full','lid_close','music_world1_sketch'];
@@ -351,17 +377,118 @@ for (const material of ['soft','paper','wood','glass']) {
       requireThat(Array.isArray(files) && files.length === 4 && new Set(files).size === 4, 'Expected four variants');
       files.forEach((file, index) => inspect(file, () => {
         requireThat(file === `ogg/${key}_${index+1}.ogg`, 'Incorrect variant filename');
-        audio(file, false);
+        audio(file);
       }));
     });
   }
 }
 for (const key of cues.slice(0,3)) inspect(key, () => {
   requireThat(manifest.audio[key] === `ogg/${key}.ogg`, 'Missing or incorrect audio filename');
-  audio(manifest.audio[key], key === 'music_world1_sketch');
+  audio(manifest.audio[key], key === 'music_world1_sketch' ? 'sketch' : 'effect');
 });
+const loops = ['music_world1','music_world2','music_world3','music_menu'];
+const stings = ['star_1','star_2','star_3','secret_found','unlock'];
+for (const key of [...loops,...stings]) {
+  if (expectM4 || Object.hasOwn(manifest.audio,key)) inspect(key, () => {
+    requireThat(manifest.audio[key] === `ogg/${key}.ogg`, 'Missing or incorrect M4 audio filename');
+    audio(manifest.audio[key], loops.includes(key) ? 'loop' : 'effect');
+  });
+}
 for (const key of Object.keys(manifest.audio)) {
-  if (!cues.includes(key)) failures.push(`${key}: Unknown M1 audio cue`);
+  if (![...cues,...loops,...stings].includes(key)) failures.push(`${key}: Unknown audio cue`);
+}
+
+const trophyIds = Array.from({length:12},(_,i) => `trophy_${String(i+1).padStart(2,'0')}`);
+if (expectM4 || manifest.shelf) {
+  inspect('shelf sockets', () => {
+    const { slots } = manifest.shelf;
+    const shelf = checkedSets.shelf;
+    for (const [type,count] of [['trophies',12],['figurines',4]]) {
+      requireThat(slots?.[type]?.length === count && new Set(slots[type].map(String)).size === count,
+        `Expected ${count} distinct ${type} positions`);
+      for (const point of slots[type]) {
+        requireThat(point.length === 3 && point.every((n,i) => Number.isFinite(n) &&
+          n >= shelf.low[i] && n <= shelf.high[i]), 'A mounting spot is outside the shelf');
+      }
+    }
+  });
+  for (const id of trophyIds) inspect(id, () => {
+    const entry = manifest.shelf.trophies[id];
+    requireThat(entry?.file === `glb/${id}.glb` && entry.name, 'Missing trophy or display name');
+    const g = model(entry.file,1200);
+    requireThat(Math.abs(g.low[1]) < 1e-5 && g.high[1] <= 1.12 && Math.max(...[0,2].map((axis) =>
+      Math.max(Math.abs(g.low[axis]),Math.abs(g.high[axis])))) <= .54, 'Trophy must fit its shelf mount');
+  });
+  for (const id of Object.keys(manifest.shelf?.trophies ?? {})) {
+    if (!trophyIds.includes(id)) failures.push(`${id}: Unknown trophy`);
+  }
+}
+
+const secretIds = ['secret_pick','secret_feather','secret_button'];
+if (expectM4 || manifest.secrets) {
+  for (const [index,id] of secretIds.entries()) inspect(id, () => {
+    const entry = manifest.secrets.items[id];
+    requireThat(entry?.file === `glb/${id}.glb` && entry.world === index+1 && !!entry.name,
+      'Missing canon item or incorrect world');
+    span(entry.cells,[1,1,1],'Secret item box');
+    footprint(model(entry.file,1500),entry);
+  });
+  inspect('secret box', () => {
+    const entry = manifest.secrets.box;
+    requireThat(entry?.file === 'glb/secret_box.glb', 'Missing Secret Box');
+    span(entry.cells,[2,2,2],'Secret Box footprint');
+    footprint(model(entry.file,3000),entry);
+  });
+}
+
+const themes = { matcha_cafe:20, retro_diner:60, sakura_picnic:100, midnight_neon:150 };
+function luminance(hex) {
+  const color = [1,3,5].map((offset) => Number.parseInt(hex.slice(offset,offset+2),16)/255)
+    .map((component) => component < .04045 ? component/12.92 : ((component+.055)/1.055)**2.4);
+  return color[0]*.2126 + color[1]*.7152 + color[2]*.0722;
+}
+function contrast(ink, paper) {
+  const [a,b] = [luminance(ink),luminance(paper)].sort((x,y) => y-x);
+  return (a+.05)/(b+.05);
+}
+if (expectM4 || manifest.themes) {
+  const color = /^#[a-fA-F0-9]{6}$/;
+  const uiTokens = new Set([...readFileSync(new URL('ui-tokens.css',assetRoot),'utf8')
+    .matchAll(/(--np-[a-z-]+):/g)].map((match) => match[1]));
+  for (const [id,stars] of Object.entries(themes)) inspect(id, () => {
+    const file = manifest.themes[id];
+    requireThat(file === `themes/${id}.json`, 'Missing theme palette');
+    const path = pathOf(file);
+    const theme = readJSON(path);
+    requireThat(theme.id === id && theme.unlockStars === stars && theme.name &&
+      theme.set === `glb/set_bakery_table_${id}.glb`, 'Invalid theme ID, star gate or room variant');
+    const set = model(theme.set,20000);
+    const original = checkedSets.bakery_table;
+    span(set.low,original.low,'Themed room origin and bounds');
+    span(set.high,original.high,'Themed room extent');
+    requireThat(set.triangles === original.triangles, 'A recolour must preserve the original room geometry');
+    const { space, remap, containerSwatches } = theme.vertexColors;
+    requireThat(space === 'srgb' && Object.keys(remap).length >= 28 &&
+      Object.entries(remap).every(([a,b]) => color.test(a) && color.test(b)), 'Invalid colour remap');
+    for (const container of ['bento','bento_small','lunchbox']) {
+      const swatches = containerSwatches[container];
+      requireThat(swatches?.length >= 5 && swatches.every((swatch) => Object.hasOwn(remap,swatch)),
+        `Incomplete remap for ${container}`);
+    }
+    const ui = theme.ui;
+    requireThat(Object.keys(ui).length >= 12 && Object.entries(ui).every(([name,value]) =>
+      uiTokens.has(name) && /^#[a-fA-F0-9]{6}([a-fA-F0-9]{2})?$/.test(value)),
+    'Unknown or invalid UI token');
+    for (const [foreground,background] of [['ink','paper'],['muted','paper'],['button-ink','gold']]) {
+      requireThat(color.test(ui[`--np-${foreground}`]) && color.test(ui[`--np-${background}`]) &&
+        contrast(ui[`--np-${foreground}`],ui[`--np-${background}`]) >= 4.5,
+      `The ${foreground} token needs stronger contrast on ${background}`);
+    }
+    inventory.push(`${file}\tpalette\t${statSync(path).size}`);
+  });
+  for (const id of Object.keys(manifest.themes ?? {})) {
+    if (!Object.hasOwn(themes,id)) failures.push(`${id}: Unknown theme`);
+  }
 }
 
 function checkWebP(file, expectedWidth, expectedHeight, maxBytes, transparent) {
@@ -416,19 +543,19 @@ if (expectM2) inspect('UI tokens', () => {
   requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&
     css.includes('--np-shadow-') && css.includes('--np-text-'), 'Missing Neat Pack token groups');
 });
-if (milestone > 'm3') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
-for (const folder of ['glb', 'ogg', 'webp']) {
+if (milestone > 'm4') failures.push(`${milestone}: Later assets are pending milestone approval and delivery`);
+for (const folder of ['glb', 'ogg', 'webp', 'themes']) {
   const url = new URL(folder + '/', assetRoot);
   let names;
   try { names = readdirSync(fileURLToPath(url), { recursive: true }); }
   catch (error) {
-    if (error.code === 'ENOENT' && folder === 'webp') continue;
+    if (error.code === 'ENOENT' && (folder === 'webp' || (folder === 'themes' && !expectM4))) continue;
     failures.push(error.message);
     continue;
   }
   for (const name of names) {
     const file = `${folder}/${name}`;
-    if (/\.(glb|ogg|webp)$/.test(name) && !listed.has(file)) failures.push(`${file}: Unlisted file`);
+    if (/\.(glb|ogg|webp|json)$/.test(name) && !listed.has(file)) failures.push(`${file}: Unlisted file`);
   }
 }
 console.log('File\tTriangles, duration or dimensions\tBytes\tLoudness');
