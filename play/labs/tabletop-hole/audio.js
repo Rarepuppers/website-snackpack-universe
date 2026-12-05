@@ -13,6 +13,7 @@ export class GameAudio {
   }
 
   unlock() {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (!this.enabled) return;
     if (!this.context) {
       const Context = window.AudioContext || window.webkitAudioContext;

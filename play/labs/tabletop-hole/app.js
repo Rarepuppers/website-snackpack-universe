@@ -27,11 +27,11 @@ function store() {
 }
 
 const sound = new GameAudio(save.settings.sound);
-window.addEventListener("pointerdown",() => sound.unlock());
+window.addEventListener("pointerup",() => sound.unlock());
 window.addEventListener("keydown",() => sound.unlock());
 let lastBuzz = 0;
 function buzz(ms) {
-  if (!save.settings.vibe || (!window.TabletopHoleHost && !navigator.vibrate)) return;
+  if (!save.settings.vibe || (navigator.userActivation && !navigator.userActivation.hasBeenActive) || (!window.TabletopHoleHost && !navigator.vibrate)) return;
   const now = performance.now();
   if (now - lastBuzz < 70 && !Array.isArray(ms)) return;
   lastBuzz = now;
