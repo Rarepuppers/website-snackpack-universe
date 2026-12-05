@@ -629,8 +629,12 @@ function show(html, home = false, back = !home && state === "menu" && menuPage !
 }
 function hide() { screenBack = null; veil.classList.add("off"); }
 
-function bestFor(control) { return save.bests["classic:" + control] || null; }
-const recordKey = () => `${save.table}:${save.control}:${save.difficulty}`;
+const tiltRuleset = "tilt-v3";
+const scoreControl = (control) => control === "tilt" ? tiltRuleset : control;
+const classicBestKey = (control) => "classic:" + scoreControl(control);
+function bestFor(control) { return save.bests[classicBestKey(control)] || null; }
+const dailyBestKey = (control) => control === "tilt" ? "tiltBestV3" : "best";
+const recordKey = () => `${save.table}:${scoreControl(save.control)}:${save.difficulty}`;
 const seg = (name, value, label, sub, locked) =>
   `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}"${locked ? ' class="locked"' : ""}>${label}${locked ? ' <span aria-label="locked">🔒</span>' : ""}<small>${sub}</small></button>`;
 
@@ -691,6 +695,8 @@ function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
+  const previous = save.control === "tilt" ? save.bests["classic:tilt"] : null;
+  const dailyBest = d?.[dailyBestKey(save.control)];
   const heroes = heroChips("look", save.look);
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
   show(`
@@ -702,8 +708,9 @@ function classicPage() {
       <button type="button" data-practice="1" aria-pressed="${save.practice}">Practice<small>3 hearts, no board</small></button>
     </div></div>
     <button type="button" class="btn primary" id="play">Play</button>
-    <button type="button" class="btn" id="daily">Daily Classic · ${d && d.official != null ? `today ${Math.floor(d.official).toLocaleString()}${d.best > d.official ? ` · best ${Math.floor(d.best).toLocaleString()}` : ""}` : "not played today"}</button>
+    <button type="button" class="btn" id="daily">Daily Classic · ${d && d.official != null ? `today ${Math.floor(d.official).toLocaleString()}${dailyBest != null && dailyBest !== d.official ? ` · best ${Math.floor(dailyBest).toLocaleString()}` : ""}` : "not played today"}</button>
     <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)} · level ${best.level}` : "Graze close to crumbs to raise your multiplier."}</p>
+    ${previous ? `<p class="note">Previous tilt rules · best ${Math.floor(previous.score).toLocaleString()}</p>` : ""}
     <div class="choose"><span>Look</span><div class="chips">${heroes}</div><div class="chips paints">${paints}</div></div>
     <button type="button" class="btn" id="goals">Goals ${save.goals.length}/${GOALS.length} · paints ${paintsUnlocked(save).length}</button>
     <button type="button" class="btn" id="back">Back</button>`);
@@ -1048,17 +1055,18 @@ function gameOver() {
     const first = save.daily.official == null;
     if (first) {
       save.daily.official = Math.floor(g.score);
-      save.daily.officialRuleset = runControl === "tilt" ? "tilt-v2" : "classic-v1";
+      save.daily.officialRuleset = runControl === "tilt" ? tiltRuleset : "classic-v1";
     }
-    isBest = save.daily.best == null || g.score > save.daily.best;
-    if (isBest) save.daily.best = Math.floor(g.score);
+    const key = dailyBestKey(runControl);
+    isBest = save.daily[key] == null || g.score > save.daily[key];
+    if (isBest) save.daily[key] = Math.floor(g.score);
     if (!save.totals.dailyDays.includes(daily)) save.totals.dailyDays = save.totals.dailyDays.concat(daily).slice(-60);
     title = first ? "Daily Classic done!" : isBest ? "New daily best!" : "Daily retry";
-    note = `Today's official ${save.daily.official.toLocaleString()} · best ${save.daily.best.toLocaleString()}`;
+    note = `Today's official ${save.daily.official.toLocaleString()} · best ${save.daily[key].toLocaleString()}`;
   } else if (!g.practice) {
     prev = bestFor(runControl);
     isBest = !prev || g.score > prev.score;
-    if (isBest) save.bests["classic:" + runControl] = { score: Math.floor(g.score), time: Math.floor(g.time), level: g.level };
+    if (isBest) save.bests[classicBestKey(runControl)] = { score: Math.floor(g.score), time: Math.floor(g.time), level: g.level };
     title = isBest ? "New best!" : "Table's full!";
     note = isBest ? "" : `Best ${Math.floor(prev.score).toLocaleString()} · ${mmss(prev.time)}`;
   } else note = "Practice: no board.";
@@ -1097,7 +1105,7 @@ function survivorsOver() {
   const before = masteryLevel(save, g.character);
   save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);
   const after = masteryLevel(save, g.character);
-  const key = `${g.table}:${runControl}:${g.difficulty}`;
+  const key = `${g.table}:${scoreControl(runControl)}:${g.difficulty}`;
   const rec = save.records[key] || { clears: 0, bestTime: 0, bestOvertime: 0, bestScore: 0 };
   if (g.cleared) rec.clears++;
   rec.bestTime = Math.max(rec.bestTime, Math.floor(Math.min(600, g.clock)));

@@ -67,6 +67,8 @@
 
   // In Classic every hero is a look: one shared body, so scores compare.
   const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
+  const TILT_ACCEL_SCALE = 0.88;
+  const TILT_SPEED_SCALE = 0.94;
 
   // Survivors heroes. Each has its own feel and special (see PLAN Characters).
   const CHARACTERS = {
@@ -1010,7 +1012,11 @@
       if (p.sticky > 0) maxSp *= 0.55;
       p.ax = 0; p.ay = 0;
       if (input && input.kind === "tilt") {
-        p.ax = clamp(input.x, -1, 1) * hero.accel; p.ay = clamp(input.y, -1, 1) * hero.accel;
+        maxSp *= TILT_SPEED_SCALE;
+        const ax = clamp(input.x, -1, 1), ay = clamp(input.y, -1, 1);
+        // Budget less acceleration when gaining speed and keep the original braking force.
+        const scale = ax * p.vx + ay * p.vy < 0 ? 1 : TILT_ACCEL_SCALE;
+        p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
         const grip = !survivors && !p.ax && !p.ay ? hero.grip * 5 : hero.grip;
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;

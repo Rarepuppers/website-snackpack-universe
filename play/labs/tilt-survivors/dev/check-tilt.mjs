@@ -52,6 +52,14 @@ const tiltClassic = TS.createGame({ seed: 42, mode: "classic", practice: true })
 for (let i = 0; i < 90; i++) tiltClassic.step({ kind: "tilt", x: 0.4, y: 0 });
 for (let i = 0; i < 75; i++) tiltClassic.step({ kind: "tilt", x: 0, y: 0 });
 assert(Math.abs(tiltClassic.player.vx) < 0.025);
+const movement = TS.createGame({ seed: 42, mode: "classic", practice: true });
+movement.step({ kind: "tilt", x: 1, y: 0 });
+assert.equal(movement.player.ax, TS.CLASSIC_HERO.accel * 0.88);
+for (let i = 0; i < 24; i++) movement.step({ kind: "tilt", x: 1, y: 0 });
+assert(Math.abs(movement.player.vx - TS.CLASSIC_HERO.maxSpeed * 0.94) < 1e-6);
+assert(movement.player.x > 6, "full tilt can still move the hero 1.5 units in under half a second");
+movement.step({ kind: "tilt", x: -1, y: 0 });
+assert.equal(movement.player.ax, -TS.CLASSIC_HERO.accel);
 for (const instant of [false, true]) {
   const run = TS.createGame({ seed: 42, mode: "survivors" });
   run.status = "cards";

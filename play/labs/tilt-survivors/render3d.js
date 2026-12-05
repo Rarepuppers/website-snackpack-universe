@@ -826,12 +826,15 @@ export class Renderer {
     this.gl.setSize(w, h, false);
     const css = getComputedStyle(document.documentElement);
     const safe = (side) => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0;
-    const l = Math.max(6, safe("left")), r = Math.max(6, safe("right"));
+    const portrait = h > w;
+    const edge = portrait ? Math.max(6, w * 0.022) : 12;
+    const l = Math.max(edge, safe("left")), r = Math.max(edge, safe("right"));
     const top = Math.min(h * 0.25, safe("top") + (this.tableId === "classic" ? 63 : 97));
     const bottom = Math.min(h * 0.15, Math.max(12, safe("bottom") + 6));
     const cam = this.camera;
-    cam.setViewOffset(w, h, (r - l) / 2, (bottom - top) / 2, w, h);
-    const tilt = THREE.MathUtils.degToRad(10);
+    const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
+    cam.setViewOffset(w, h, viewX, viewY, w, h);
+    const tilt = THREE.MathUtils.degToRad(portrait ? 5 : 10);
     this.camLook = new THREE.Vector3(0, 0, 0);
     const corner = new THREE.Vector3();
     const frame = (distance) => {
@@ -840,15 +843,18 @@ export class Renderer {
       cam.updateMatrixWorld();
     };
     let min = 2, max = 165;
-    // Include the physical rim at every edge. Keep the playable dimensions
-    // fixed and the resulting corners clear of system chrome and the HUD.
+    const margin = portrait ? 0 : 0.36;
+    const cornerHeight = portrait ? 0 : 0.5;
+    const sides = [-W / 2 - margin, W / 2 + margin];
+    const ends = [-H / 2 - 0.36, H / 2 + 0.36];
+    // Fit the playable sides on phones and account for the rim near the HUD.
     for (let i = 0; i < 17; i++) {
       const distance = (min + max) / 2;
       frame(distance);
       let fits = true;
-      for (const x of [-W / 2 - 0.36, W / 2 + 0.36]) {
-        for (const z of [-H / 2 - 0.36, H / 2 + 0.36]) {
-          corner.set(x, 0.5, z).project(cam);
+      for (const x of sides) {
+        for (const z of ends) {
+          corner.set(x, cornerHeight, z).project(cam);
           const px = (corner.x + 1) * w / 2, py = (1 - corner.y) * h / 2;
           fits &&= px >= l && px <= w - r && py >= top && py <= h - bottom;
         }
@@ -856,6 +862,12 @@ export class Renderer {
       if (fits) max = distance; else min = distance;
     }
     frame(max);
+    if (portrait) {
+      corner.set(0, cornerHeight, ends[0]).project(cam);
+      const spareTop = (1 - corner.y) * h / 2 - top;
+      const raise = Math.max(0, Math.min(18, spareTop / 2));
+      cam.setViewOffset(w, h, viewX, viewY + raise, w, h);
+    }
     this.camBase = cam.position.clone();
     this.layoutCamera.copy(cam);
     this.layoutCamera.updateMatrixWorld();
