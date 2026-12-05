@@ -15,9 +15,13 @@ const SAVE_KEY = "th_proto_v1";
 function load() {
   try {
     const s = JSON.parse(window.TabletopHoleHost?.save ?? localStorage.getItem(SAVE_KEY));
-    if (s && s.v === 1) return s;
+    if (s && s.v === 1) {
+      s.settings ??= {};
+      if (!["off", "tutorial", "always"].includes(s.settings.fitHints)) s.settings.fitHints = "tutorial";
+      return s;
+    }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial" } };
 }
 const save = load();
 function store() {
@@ -107,7 +111,14 @@ function input() {
 }
 
 // ---------- HUD ----------
-let toastTimer = 0;
+let toastTimer = 0, growCueAt = -Infinity, blockedProp = null;
+let tutorialRun = false, tutorialFadeAt = null;
+function fitHintOpacity() {
+  if (paused) return 0;
+  if (save.settings.fitHints === "always") return 1;
+  if (save.settings.fitHints === "off" || !tutorialRun) return 0;
+  return tutorialFadeAt == null ? 1 : Math.max(0, 1 - (game.time - tutorialFadeAt) / .45);
+}
 function toast(text, cls = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + cls;
@@ -140,7 +151,14 @@ function onEvents(events) {
   for (const e of events) {
     if (e.type === "swallow") {
       sound.swallow(e.prop,e.size,e.mass); buzz(e.mass > 2 ? 18 : 6);
-    } else if (e.type === "tier") { sound.play("size_up"); buzz(25); toast("Size up!"); }
+    } else if (e.type === "tier") {
+      if (levelIndex === 0 && e.tier === 1 && !save.fitTutorialDone) {
+        save.fitTutorialDone = true;
+        tutorialFadeAt = game.time;
+        store();
+      }
+      sound.play("size_up"); buzz(25); toast("Size up!");
+    }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast("Fizz! The soda burst"); }
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
@@ -165,7 +183,14 @@ function frame(now) {
     onEvents(game.drain());
     if (!ended) hud();
   }
-  view.frame(game, dt);
+  const fitOpacity = fitHintOpacity();
+  const blocked = view.frame(game, dt, fitOpacity);
+  if (blocked != null && blockedProp == null && fitOpacity === 1 &&
+      game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
+    growCueAt = game.time;
+    toast("Grow to swallow this");
+  }
+  blockedProp = blocked;
   if (Q.has("perf") && !paused && game.status === "playing") {
     perf.push({ ms: performance.now() - t0, dt: dt * 1000 });
     if (!window.__th.perfSummary && game.time >= perfSeconds) summarise();
@@ -224,7 +249,7 @@ function home() {
       <div class="level-list">${cards}</div>
     </section>
     <button class="btn skin-link" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
-    <p class="how">Drag to steer. Green rings show what fits.</p>
+    <p class="how">Drag to steer.</p>
   </div>`);
   sheet.querySelectorAll("[data-level], [data-map-stop]").forEach((b) =>
     b.addEventListener("click", () => start(Number(b.dataset.level ?? b.dataset.mapStop))));
@@ -270,6 +295,8 @@ function settings() {
         ${seg("vibe", "Vibration", [[true, "On"], [false, "Off"]])}</div>
       <div class="row row-wrap"><span><img class="glyph" src="assets/ui/graphics.webp" alt="">Graphics</span>
         ${seg("gfx", "Graphics", [["auto", "Auto"], ["low", "Low"], ["mid", "Mid"], ["high", "High"]])}</div>
+      <div class="row row-wrap"><span>Fit hints</span>
+        ${seg("fitHints", "Fit hints", [["off", "Off"], ["tutorial", "Tutorial"], ["always", "Always"]])}</div>
       <div class="row"><span><img class="glyph" src="assets/ui/clock.webp" alt="">Frame meter</span>
         ${seg("fps", "Frame meter", [[true, "On"], [false, "Off"]])}</div>
     </div>
@@ -295,6 +322,12 @@ function start(i) {
   levelIndex = i;
   const L = TH.LEVELS[i];
   game = TH.createGame({ level: i });
+  tutorialRun = i === 0 && !save.fitTutorialDone && !save.stars[L.id];
+  tutorialFadeAt = null;
+  blockedProp = null;
+  growCueAt = -Infinity;
+  clearTimeout(toastTimer);
+  $("toast").classList.remove("on");
   view.build(game);
   ended = false; acc = 0; botMem = {}; botRand = TH.rng(save.plays * 31 + 7);
   stick.on = false; stick.x = stick.y = 0;

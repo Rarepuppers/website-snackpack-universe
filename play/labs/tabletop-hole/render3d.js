@@ -151,7 +151,7 @@ export function autoTier() {
 
 const FALL_TIME = 0.6;
 const HIDDEN = new THREE.Matrix4().makeScale(0,0,0);
-const FIT_COLORS = { yes:new THREE.Color("#327c60"), no:new THREE.Color("#847b72") };
+const FIT_MARK_LIMIT = 3;
 // Yaw about the table normal, then tip by `tip` radians toward (ux, uz).
 const qYaw = new THREE.Quaternion(), qTip = new THREE.Quaternion(), axisY = new THREE.Vector3(0, 1, 0), axisT = new THREE.Vector3();
 function yawTip(out, yaw, ux, uz, tip) {
@@ -439,11 +439,12 @@ export class View {
       return k;
     });
     for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    this.fitRings = new THREE.InstancedMesh(new THREE.RingGeometry(.91,1,22).rotateX(-Math.PI/2),
-      new THREE.MeshBasicMaterial({transparent:true,opacity:.82,depthWrite:false}),12);
-    this.fitRings.frustumCulled = false;
-    this.fitRings.count = 0;
-    this.root.add(this.fitRings);
+    this.fitMarks = new THREE.InstancedMesh(
+      new THREE.RingGeometry(.91,1,12,1,Math.PI * 1.22,Math.PI * .56).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
+    this.fitMarks.frustumCulled = false;
+    this.fitMarks.count = 0;
+    this.root.add(this.fitMarks);
     this.waves = [];
     if (Object.keys(this.decor).length) this.mountScenery();
     this.mountWindmill();
@@ -474,7 +475,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt) {
+  frame(game, dt, fitHintOpacity = 0) {
     const h = game.hole, r = h.r, now = game.time;
     game.sync();
     // Hole.
@@ -525,9 +526,10 @@ export class View {
       if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
     }
 
-    // Props. Nearby fit markers share one draw call.
-    const rings = this.fitRings;
-    let marked = 0;
+    // Only the nearest fitting props get marks. An attempted swallow can
+    // report one oversized prop to the UI.
+    const nearby = fitHintOpacity > 0 ? [] : null;
+    let blocked = null, blockedDistance = Infinity;
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
@@ -552,11 +554,16 @@ export class View {
         const x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
         const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
-        if (marked < 12 && p.t.reachR >= .13 && d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
-          m4.makeScale(p.t.reachR*1.09,1,p.t.reachR*1.09).setPosition(x,.007,z);
-          rings.setMatrixAt(marked,m4);
-          rings.setColorAt(marked,p.t.minRadius <= r ? FIT_COLORS.yes : FIT_COLORS.no);
-          marked++;
+        if (nearby && p.stage <= game.stage) {
+          if (p.t.minRadius <= r) {
+            if (p.t.reachR >= .13 && d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
+              nearby.push({x,z,d,radius:p.t.reachR * 1.09});
+            }
+          } else if (d < blockedDistance && d < r + p.t.minRadius * .55 &&
+                     dx * h.vx + dz * h.vy > .35) {
+            blocked = p.i;
+            blockedDistance = d;
+          }
         }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
@@ -579,10 +586,18 @@ export class View {
       } else mesh.setMatrixAt(k,m4);
     }
     for (const mesh of this.meshes.values()) mesh.instanceMatrix.needsUpdate = true;
-    rings.count = marked;
-    if (marked) {
-      rings.instanceMatrix.needsUpdate = true;
-      rings.instanceColor.needsUpdate = true;
+    const marks = this.fitMarks;
+    marks.count = 0;
+    if (nearby?.length) {
+      nearby.sort((a,b) => a.d - b.d);
+      marks.count = Math.min(nearby.length,FIT_MARK_LIMIT);
+      marks.material.opacity = fitHintOpacity * .8;
+      for (let i = 0; i < marks.count; i++) {
+        const {x,z,radius} = nearby[i];
+        m4.makeScale(radius,1,radius).setPosition(x,.007,z);
+        marks.setMatrixAt(i,m4);
+      }
+      marks.instanceMatrix.needsUpdate = true;
     }
 
     // Soda waves.
@@ -619,5 +634,6 @@ export class View {
       this.sun.position.set(this.camX - H * 0.5, H * 2 + 6, this.camZ + H * 0.7);
     }
     this.renderer.render(this.scene, this.camera);
+    return blocked;
   }
 }

@@ -32,11 +32,14 @@ const base = `http://127.0.0.1:${server.address().port}/play/labs/tabletop-hole/
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
-async function open(query = "") {
+async function open(query = "", save = null) {
   const page = await browser.newPage({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("GL Driver Message")) errors.push(m.text()); });
   await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  if (save) await page.addInitScript((data) => {
+    if (!localStorage.getItem("th_proto_v1")) localStorage.setItem("th_proto_v1",JSON.stringify(data));
+  },save);
   await page.goto(base + query);
   await page.waitForFunction(() => window.__th && window.__th.game);
   await page.evaluate(() => window.__th.view.modelsReady);
@@ -102,6 +105,63 @@ console.log(`level 3 bot: ${result.stars} stars, finale ${result.finale}, ${resu
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("th_proto_v1")));
 assert.equal(saved.stars["town-3"], result.stars, "the result is saved");
 await page.close();
+
+// Fit hints use the same save path as the native preview. Seed a save from
+// before the setting existed, then switch modes using the real Settings UI.
+const legacy = { v:1, stars:{}, best:{}, plays:0, settings:{ sound:false, vibe:false, gfx:"mid", fps:false } };
+page = await open("",legacy);
+const fitSetting = page.locator('[data-key="fitHints"]');
+await page.click("#settings");
+assert.equal(await fitSetting.locator('[aria-pressed="true"]').textContent(),"Tutorial");
+await page.click("#done");
+await page.click("[data-level='0']");
+await page.click("#go");
+
+await page.waitForFunction(() => window.__th.view.fitMarks.count > 0);
+assert.ok(await page.evaluate(() => window.__th.view.fitMarks.count <= 3));
+await page.evaluate(() => {
+  const g = window.__th.game;
+  const p = g.props.find(p => p.alive && p.t.minRadius > g.hole.r + .1 && Math.abs(p.x) < 2 && Math.abs(p.y) < 4);
+  g.hole.x = p.x - g.hole.r - p.t.minRadius * .36;
+  g.hole.y = p.y;
+});
+await page.keyboard.down("d");
+await page.waitForFunction(() => {
+  const cue = document.querySelector("#toast.on");
+  return cue?.textContent === "Grow to swallow this";
+});
+await page.keyboard.up("d");
+await ffwd(page,"g.hole.tier >= 1");
+await page.waitForFunction(() => window.__th.view.fitMarks.count === 0 &&
+  JSON.parse(localStorage.getItem("th_proto_v1")).fitTutorialDone === true);
+await page.close();
+
+page = await open("",{ ...legacy, fitTutorialDone:true });
+await page.click("#settings");
+await fitSettingFor(page,"off");
+await page.reload();
+await page.click("#settings");
+assert.equal(await page.locator('[data-key="fitHints"] [aria-pressed="true"]').textContent(),"Off");
+await page.click("#done");
+await page.click("[data-level='0']");
+await page.click("#go");
+assert.equal(await page.evaluate(() => window.__th.view.fitMarks.count),0);
+await page.close();
+
+page = await open("",{ ...legacy, fitTutorialDone:true });
+await page.click("#settings");
+await fitSettingFor(page,"always");
+await page.click("[data-level='0']");
+await page.click("#go");
+await page.waitForFunction(() => window.__th.view.fitMarks.count > 0);
+console.log("fit hints: legacy default, grow cue, first-size-up fade, persistent Off, and Always OK");
+await page.close();
+
+async function fitSettingFor(page, mode) {
+  await page.click(`[data-key="fitHints"] [data-v="${mode}"]`);
+  assert.equal(await page.locator('[data-key="fitHints"] [aria-pressed="true"]').getAttribute("data-v"),mode);
+  await page.click("#done");
+}
 
 await browser.close();
 server.close();
