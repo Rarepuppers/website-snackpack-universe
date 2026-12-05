@@ -272,6 +272,7 @@ export class View {
         }),
         this.setSkin(this.skin),
       ]);
+      this.decorReady = true;
       this.mountScenery();
     } catch (error) { console.warn("models.json",error.message); }
   }
@@ -548,7 +549,7 @@ export class View {
     this.fitMarks.count = 0;
     this.root.add(this.fitMarks);
     this.waves = [];
-    if (Object.keys(this.decor).length) this.mountScenery();
+    if (this.decorReady) this.mountScenery();
     this.mountWindmill();
     void this.setSkin(this.skin);
     this.camH = this.cameraHeight(game.hole.r);

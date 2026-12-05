@@ -22,9 +22,24 @@ try {
   const shot = async name => {
     if (proof) await page.screenshot({path:path.join(proof,name + ".png")});
   };
+  let releaseCounter;
+  const counterReady = new Promise(resolve => { releaseCounter = resolve; });
+  await page.route("**/assets/models/counter_harbour.glb",async route => {
+    await counterReady;
+    await route.continue();
+  });
   await page.goto(new URL("?campaign=1&world=harbour",base).href);
-  await page.waitForFunction(() => Boolean(window.__th?.view));
+  await page.waitForFunction(() => Boolean(window.__th?.view.decor.counter));
+  try {
+    await page.locator('[data-level="0"]').tap();
+    assert.ok(await page.evaluate(() => window.__th.view.tableSurface.visible));
+  } finally {
+    releaseCounter();
+  }
   await page.evaluate(() => window.__th.view.modelsReady);
+  assert.ok(await page.evaluate(() => Boolean(window.__th.view.counter) && !window.__th.view.tableSurface.visible),
+    "the real counter replaces the fallback after a late model download");
+  await page.locator("#back").tap();
   const assets = await page.evaluate(() => ({
     props:Object.keys(window.__th.view.models).sort(),
     expected:Object.keys(window.__th.view.manifest.models).sort(),
