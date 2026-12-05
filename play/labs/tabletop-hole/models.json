@@ -56,5 +56,11 @@
     "crumb_c": "assets/models/crumb_c.glb",
     "counter_bakery": "assets/models/counter_bakery.glb",
     "hole_concepts": "assets/art/hole_concepts.png"
+  },
+  "interface": {
+    "icons": "assets/ui/",
+    "title_logo": "assets/art/title_logo.webp",
+    "menu_bg": "assets/art/menu_bg.webp",
+    "world_bakery_map": "assets/art/world_bakery_map.webp"
   }
 }

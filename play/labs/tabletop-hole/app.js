@@ -144,6 +144,11 @@ function hud() {
   $("size-label").textContent = "Size " + (game.hole.tier + 1);
   $("sizefill").style.width = nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
+  const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
+  if ($("gold-chip").getAttribute("aria-label") !== goldenLabel) {
+    $("gold-chip").setAttribute("aria-label", goldenLabel);
+    $("gold-chip").title = goldenLabel;
+  }
   $("frenzy").classList.toggle("on", game.frenzy > 0);
   $("frenzy-fill").style.width = Math.min(100, (game.frenzy / 4) * 100) + "%";
 }
@@ -212,30 +217,57 @@ function home() {
   paused = true; bot = null;
   const cards = TH.LEVELS.map((L, i) => {
     const open = unlocked(i), s = save.stars[L.id] || 0;
-    return `<button class="btn level" data-level="${i}" ${open ? "" : "disabled"}>
-      <span>${i + 1}. ${L.name}<small>${open ? (save.best[L.id] ? "Best " + Math.round(save.best[L.id] / L.target * 100) + "%" : L.time + " s") : "Earn a star on level " + i + " to open"}</small></span>
-      <span class="stars">${stars(s)}</span></button>`;
+    return `<button class="level" data-level="${i}" ${open ? "" : "disabled"}>
+      <span class="level-number">${i + 1}</span>
+      <span class="level-copy"><strong>${L.name}</strong><small>${open ? (save.best[L.id] ? "Best " + Math.round(save.best[L.id] / L.target * 100) + "%" : L.time + " s") : "Earn a star on level " + i + " to open"}</small></span>
+      ${open ? `<span class="stars" aria-label="${s} of 3 stars">${stars(s)}</span>` :
+                '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
+      </button>`;
   }).join("");
-  show(`<span class="tag">Prototype</span>
-    <h1 id="sheet-title">Tabletop Hole<small>Eat It All</small></h1>
-    <p class="host">World 1 · Bakery Hills, hosted by Mabel Crumb</p>
-    <div class="stack">${cards}
-      <button class="btn" id="settings">Settings</button></div>
-    <p class="how">Drag anywhere to move the hole. Swallow what fits, grow, and reach the target before time runs out.</p>`);
-  sheet.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("click", () => start(Number(b.dataset.level))));
+  const stops = TH.LEVELS.map((L, i) =>
+    `<button type="button" class="map-stop" data-map-stop="${i}" aria-label="${L.name}"
+       ${unlocked(i) ? "" : "disabled"}><span>${i + 1}</span></button>`).join("");
+  show(`<div class="home-screen">
+    <div class="home-top">
+      <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
+      <button class="icon" id="settings" aria-label="Settings" title="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
+    </div>
+    <section class="world" aria-labelledby="world-title">
+      <div class="world-title">
+        <img class="world-symbol" src="assets/ui/world_bakery.webp" alt="">
+        <div><span class="eyebrow">World 1</span><h2 id="world-title">Bakery Hills</h2></div>
+      </div>
+      <div class="world-map" aria-label="Bakery Hills map">${stops}</div>
+      <div class="level-list">${cards}</div>
+    </section>
+    <p class="how">Drag to steer. Swallow what fits and grow.</p>
+  </div>`);
+  sheet.querySelectorAll("[data-level], [data-map-stop]").forEach((b) =>
+    b.addEventListener("click", () => start(Number(b.dataset.level ?? b.dataset.mapStop))));
   $("settings").addEventListener("click", settings);
+  $("sheet-title").focus({ preventScroll: true });
 }
 
 function settings() {
   const s = save.settings;
-  const seg = (key, opts) => `<span class="seg" data-key="${key}">${opts.map(([v, label]) => `<button data-v="${v}" class="${String(s[key]) === String(v) ? "on" : ""}">${label}</button>`).join("")}</span>`;
-  show(`<h2 id="sheet-title">Settings</h2>
-    <div class="row">Sound ${seg("sound", [[true, "On"], [false, "Off"]])}</div>
-    <div class="row">Vibration ${seg("vibe", [[true, "On"], [false, "Off"]])}</div>
-    <div class="row">Graphics ${seg("gfx", [["auto", "Auto"], ["low", "Low"], ["mid", "Mid"], ["high", "High"]])}</div>
-    <div class="row">Frame meter ${seg("fps", [[true, "On"], [false, "Off"]])}</div>
-    <p class="how">Graphics now: ${view.tier}. Auto picks from your device and steps down if a level runs slow.</p>
-    <div class="stack"><button class="btn primary" id="done">Done</button></div>`);
+  const seg = (key, name, opts) => `<span class="seg" role="group" aria-label="${name}" data-key="${key}">${opts.map(([v, label]) =>
+    `<button type="button" data-v="${v}" aria-pressed="${String(s[key]) === String(v)}">${label}</button>`).join("")}</span>`;
+  show(`<header class="sheet-head">
+      <span class="panel-icon"><img class="glyph" src="assets/ui/settings.webp" alt=""></span>
+      <h2 id="sheet-title" tabindex="-1">Settings</h2>
+    </header>
+    <div class="setting-list">
+      <div class="row"><span><img class="glyph" src="assets/ui/sound_${s.sound ? "on" : "off"}.webp" alt="">Sound</span>
+        ${seg("sound", "Sound", [[true, "On"], [false, "Off"]])}</div>
+      <div class="row"><span><img class="glyph" src="assets/ui/vibe_${s.vibe ? "on" : "off"}.webp" alt="">Vibration</span>
+        ${seg("vibe", "Vibration", [[true, "On"], [false, "Off"]])}</div>
+      <div class="row row-wrap"><span><img class="glyph" src="assets/ui/graphics.webp" alt="">Graphics</span>
+        ${seg("gfx", "Graphics", [["auto", "Auto"], ["low", "Low"], ["mid", "Mid"], ["high", "High"]])}</div>
+      <div class="row"><span><img class="glyph" src="assets/ui/clock.webp" alt="">Frame meter</span>
+        ${seg("fps", "Frame meter", [[true, "On"], [false, "Off"]])}</div>
+    </div>
+    <p class="how">Graphics now: ${view.tier}. Auto lowers detail if play slows down.</p>
+    <div class="actions"><button class="btn primary" id="done">Done</button></div>`);
   sheet.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     const key = b.parentElement.dataset.key, raw = b.dataset.v;
     s[key] = raw === "true" ? true : raw === "false" ? false : raw;
@@ -243,7 +275,9 @@ function settings() {
     if (key === "gfx") view.setTier(tierSetting());
     if (key === "vibe" && s.vibe) buzz(20);
     settings();
+    sheet.querySelector(`[data-key="${key}"] [aria-pressed="true"]`)?.focus();
   }));
+  $("sheet-title").focus({ preventScroll: true });
   $("done").addEventListener("click", home);
 }
 
@@ -257,10 +291,24 @@ function start(i) {
   $("lvlname").textContent = L.name;
   $("parmark").style.left = "100%";
   save.plays++; store();
-  show(`<span class="tag">Level ${i + 1}</span><h2 id="sheet-title">${L.name}</h2>
-    <p class="host">${L.host}: "${L.line}"</p>
-    <ul class="checks"><li>Eat ${L.target >= 100 ? "the town" : "the counter"} to the target in ${L.time} s</li><li>Reach it within ${L.par} s</li><li>Find the Golden Croissant</li></ul>
-    <div class="stack"><button class="btn primary" id="go">Start</button><button class="btn" id="back">Back</button></div>`);
+  show(`<header class="sheet-head">
+      <span class="eyebrow">Bakery Hills · Level ${i + 1}</span>
+      <h2 id="sheet-title" tabindex="-1">${L.name}</h2>
+    </header>
+    <div class="host-note">
+      <img src="assets/art/host_mabel.webp" alt="" width="64" height="64">
+      <div><strong>${L.host}</strong><p>“${L.line}”</p></div>
+    </div>
+    <ul class="checks objectives">
+      <li><img class="glyph" src="assets/ui/target.webp" alt="">Reach the target in ${L.time} s</li>
+      <li><img class="glyph" src="assets/ui/clock.webp" alt="">Beat par in ${L.par} s</li>
+      <li><img class="glyph" src="assets/ui/golden.webp" alt="">Find the Golden Croissant</li>
+    </ul>
+    <div class="actions split">
+      <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
+      <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
+    </div>`);
+  $("sheet-title").focus({ preventScroll: true });
   $("go").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); hud(); audio(); });
   $("back").addEventListener("click", home);
   if (Q.get("bot")) { bot = Q.get("bot"); $("go").click(); }
@@ -269,8 +317,19 @@ function start(i) {
 function pause() {
   if (paused || ended) return;
   paused = true;
-  show(`<h2 id="sheet-title">Paused</h2><p>${game.level.name} · ${Math.ceil(game.left)} s left</p>
-    <div class="stack"><button class="btn primary" id="resume">Resume</button><button class="btn" id="restart">Restart</button><button class="btn" id="quit">Levels</button></div>`);
+  show(`<header class="sheet-head">
+      <span class="panel-icon"><img class="glyph" src="assets/ui/pause.webp" alt=""></span>
+      <h2 id="sheet-title" tabindex="-1">Paused</h2>
+      <p>${game.level.name} · ${Math.ceil(game.left)} s left</p>
+    </header>
+    <div class="actions">
+      <button class="btn primary" id="resume"><img class="glyph" src="assets/ui/play.webp" alt="">Resume</button>
+      <div class="actions split">
+        <button class="btn" id="restart"><img class="glyph" src="assets/ui/restart.webp" alt="">Restart</button>
+        <button class="btn" id="quit"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
+      </div>
+    </div>`);
+  $("sheet-title").focus({ preventScroll: true });
   $("resume").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); });
   $("restart").addEventListener("click", () => start(levelIndex));
   $("quit").addEventListener("click", home);
@@ -290,15 +349,30 @@ function finish(r) {
   const next = levelIndex + 1 < TH.LEVELS.length && unlocked(levelIndex + 1);
   const headline = r.finale ? "You ate Bakery Hills!" : r.stars === 0 ? "Not quite!" : r.cleared >= 0.999 ? "Counter cleared!" : "Time!";
   setTimeout(() => {
-    show(`<h2 id="sheet-title">${headline}</h2>
-      <div class="big-stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}">★</span>`).join("")}</div>
-      <ul class="checks"><li class="${r.targetAt != null ? "ok" : ""}">Target ${Math.round(Math.min(1, r.mass / r.target) * 100)}%</li>
-        <li class="${r.targetAt != null && r.targetAt <= r.par ? "ok" : ""}">Within par (${r.targetAt != null ? r.targetAt.toFixed(1) + " s of " : ""}${r.par} s)</li>
-        <li class="${r.golden ? "ok" : ""}">Golden Croissant</li></ul>
-      <p class="stats">Ate ${r.eaten} of ${r.total} things · size ${r.tier + 1} · ${r.frenzies} frenz${r.frenzies === 1 ? "y" : "ies"}${prev < r.stars && prev > 0 ? " · new best!" : ""}</p>
-      <p class="how">Swallowed things drop into Crumb Cellar, under the bakery.</p>
-      <div class="stack">${next ? `<button class="btn primary" id="next">Next level</button>` : ""}
-        <button class="btn ${next ? "" : "primary"}" id="again">Play again</button><button class="btn" id="menu">Levels</button></div>`);
+    show(`<header class="sheet-head result-head">
+        <span class="eyebrow">${L.name}</span>
+        <h2 id="sheet-title" tabindex="-1">${headline}</h2>
+        <div class="big-stars" aria-label="${r.stars} of 3 stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}"><img alt="" src="assets/ui/star_${k < r.stars ? "on" : "off"}.webp"></span>`).join("")}</div>
+      </header>
+      <ul class="checks results">
+        <li class="${r.targetAt != null ? "ok" : ""}"><span>Target</span><b>${Math.round(Math.min(1, r.mass / r.target) * 100)}%</b></li>
+        <li class="${r.targetAt != null && r.targetAt <= r.par ? "ok" : ""}"><span>Par time</span><b>${r.targetAt != null ? r.targetAt.toFixed(1) + " / " : ""}${r.par} s</b></li>
+        <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.golden ? "Found" : "Missed"}</b></li>
+      </ul>
+      <div class="stats">
+        <span><b>${r.eaten}/${r.total}</b> swallowed</span>
+        <span><b>${r.tier + 1}</b> size</span>
+        <span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>
+      </div>
+      ${prev < r.stars && prev > 0 ? '<p class="personal-best">New best!</p>' : ""}
+      <figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>
+      <div class="actions">${next ? `<button class="btn primary" id="next">Next level<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
+        <div class="actions split">
+          <button class="btn ${next ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">Play again</button>
+          <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
+        </div>
+      </div>`);
+    $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click", () => start(levelIndex));
     $("menu").addEventListener("click", home);
     if (next) $("next").addEventListener("click", () => start(levelIndex + 1));
