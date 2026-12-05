@@ -1,9 +1,21 @@
 {
   "note": "Real models by prop type. Paths are relative to this folder; a missing or broken file keeps the code-built prop. groundY = the model's height that sits on the table (default: its lowest point). fit: z = size by depth only (the windmill's sails are wider than its footprint).",
   "models": {
+    "crumb": { "file": "assets/models/crumb.glb", "groundY": 0 },
+    "strawberry": { "file": "assets/models/strawberry.glb", "groundY": 0 },
+    "cookie": { "file": "assets/models/cookie.glb", "groundY": 0 },
+    "mug": { "file": "assets/models/mug.glb", "groundY": 0 },
+    "toaster": { "file": "assets/models/toaster.glb", "groundY": 0 },
+    "soda": { "file": "assets/models/soda.glb", "groundY": 0 },
     "cottage": { "file": "../snack-haul/assets/models/props/cottage.glb", "groundY": 0 },
     "windmill": { "file": "../snack-haul/assets/models/props/windmill.glb", "groundY": 0, "fit": "z" },
     "oak": { "file": "../snack-haul/assets/models/props/oak.glb", "groundY": 0 },
     "tuktuk": { "file": "../snack-haul/assets/models/trucks/truck_tuktuk.glb" }
+  },
+  "proof": {
+    "crumb_b": "assets/models/crumb_b.glb",
+    "crumb_c": "assets/models/crumb_c.glb",
+    "counter_bakery": "assets/models/counter_bakery.glb",
+    "hole_concepts": "assets/art/hole_concepts.png"
   }
 }
