@@ -556,8 +556,8 @@ export class View {
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
         if (nearby && p.stage <= game.stage) {
           if (p.t.minRadius <= r) {
-            if (p.t.reachR >= .13 && d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
-              nearby.push({x,z,d,radius:p.t.reachR * 1.09});
+            if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
+              nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});
             }
           } else if (d < blockedDistance && d < r + p.t.minRadius * .55 &&
                      dx * h.vx + dz * h.vy > .35) {

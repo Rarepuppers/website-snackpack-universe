@@ -121,7 +121,7 @@ await page.waitForFunction(() => window.__th.view.fitMarks.count > 0);
 assert.ok(await page.evaluate(() => window.__th.view.fitMarks.count <= 3));
 await page.evaluate(() => {
   const g = window.__th.game;
-  const p = g.props.find(p => p.alive && p.t.minRadius > g.hole.r + .1 && Math.abs(p.x) < 2 && Math.abs(p.y) < 4);
+  const p = g.props.find(p => p.type === "mug" && p.y > 0);
   g.hole.x = p.x - g.hole.r - p.t.minRadius * .36;
   g.hole.y = p.y;
 });
