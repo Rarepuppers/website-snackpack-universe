@@ -81,6 +81,10 @@
     oak:        { name: "Oak tree", shape: "circle", r: 1.25, height: 3.2, town: true },
     cottage:    { name: "Cottage", shape: "box", w: 3.2, h: 2.5, height: 3.0, town: true },
     windmill:   { name: "Windmill", shape: "circle", r: 1.8, height: 6, town: true },
+    figurine_corgi: { name: "Corgi-on-the-Cob figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
+    figurine_barkbq: { name: "Bark-B-Q figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
+    figurine_waffle: { name: "Belgian Waffle figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
+    figurine_booklava: { name: "Booklava figurine", shape: "box", w: .72, h: .66, height: 1.2, town: true },
     tuktuk:     { name: "Mabel's tuk-tuk", shape: "box", w: 4.4, h: 2.3, height: 2.4, town: true, special: "finale" }
   };
   Object.keys(PROPS).forEach(function (id) {
@@ -100,6 +104,7 @@
   // [prop, count, x, y, spread] (a plate of berries); fill = [prop, count]
   // seeded anywhere free. target = mass for 1 star; par = seconds to reach it
   // for 2 stars; the third star also needs the Golden Croissant.
+  var TOWN_BAKERY = { x: 0, y: 1.5, scale: .22 };
   var LEVELS = [
     {
       id: "counter-1", name: "Breakfast Rush", host: "Mabel Crumb",
@@ -136,7 +141,9 @@
       // Stage 2: the counter's lip lifts and the camera pulls back to show the
       // counter stands in a model of the whole town.
       town: { w: 26, h: 38, opensAt: 16,
-        pieces: [["windmill", -8, -13, 0], ["tuktuk", 7, -15.5, 0.25], ["cottage", -8.5, -5, 0.1], ["cottage", 8.5, -6, -0.1],
+        pieces: [["windmill", -8, -13, 0],
+          ["figurine_corgi", -3.25, -8.6, .34], ["figurine_barkbq", 3.52, -8.24, -.46],
+          ["figurine_waffle", -5.98, 2.89, .21], ["figurine_booklava", 5.96, 1.78, -.26], ["tuktuk", 7, -15.5, 0.25], ["cottage", -8.5, -5, 0.1], ["cottage", 8.5, -6, -0.1],
           ["cottage", -9, 4, 0], ["cottage", 9, 5, 0.15], ["cottage", -7, 13, -0.1], ["cottage", 7.5, 14, 0.05],
           ["oak", -2.5, -13, 0], ["oak", 2.8, -10.5, 0], ["oak", -11, -10, 0], ["oak", 11, -1, 0], ["oak", -11.2, 9.5, 0],
           ["oak", 11, 10, 0], ["oak", -3, 15.5, 0], ["oak", 3.5, 17, 0], ["oak", -10.5, 16.5, 0], ["oak", 10.5, -12, 0],
@@ -246,10 +253,13 @@
     var lip = walls(W, H);
     if (level.town) walls(level.town.w / 2, level.town.h / 2);
 
+    function fixture(body, shape) {
+      body.createFixture({ shape: shape.shape === "circle" ? new planck.Circle(shape.r) : new planck.Box(shape.w / 2, shape.h / 2), density: 1, friction: .3, restitution: .05 });
+    }
     var props = layout(level, seed).map(function (p, i) {
       var t = PROPS[p.type];
       var body = world.createDynamicBody({ position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
-      body.createFixture({ shape: t.shape === "circle" ? new planck.Circle(t.r) : new planck.Box(t.w / 2, t.h / 2), density: 1, friction: 0.3, restitution: 0.05 });
+      fixture(body,t);
       body.setSleepingAllowed(true);
       body.setAwake(false);
       return { i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null };
@@ -280,7 +290,7 @@
       p.alive = false;
       var pos = p.body.getPosition();
       p.x = pos.x; p.y = pos.y; p.a = p.body.getAngle();
-      p.fall = { t0: g.time, x: p.x, y: p.y, a: p.a };
+      p.fall = { t0: g.time, x: p.x, y: p.y, a: p.a, scale: p.scale || 1 };
       world.destroyBody(p.body);
       p.body = null;
       g.mass += p.t.mass;
@@ -320,12 +330,36 @@
     }
 
     function openTown() {
+      var size = TOWN_BAKERY.scale;
+      for (var i = 0; i < props.length; i++) {
+        var p = props[i];
+        if (!p.alive || p.stage !== 0) continue;
+        var pos = p.body.getPosition(), a = p.body.getAngle(), t = p.t;
+        p.revealFrom = { x:pos.x, y:pos.y };
+        p.scale = size;
+        p.t = Object.assign({},t,{ r:t.r*size, w:t.w*size, h:t.h*size,
+          height:t.height*size, minRadius:t.minRadius*size, reachR:t.reachR*size });
+        p.body.destroyFixture(p.body.getFixtureList());
+        fixture(p.body,p.t);
+        p.body.setTransform({ x:TOWN_BAKERY.x+pos.x*size, y:TOWN_BAKERY.y+pos.y*size },a);
+        p.body.setLinearVelocity({x:0,y:0});
+        p.body.setAngularVelocity(0);
+      }
       g.stage = 1;
       g.stageAt = g.time;
       world.destroyBody(lip);
       lip = null;
       g.bounds = { w: level.town.w / 2, h: level.town.h / 2 };
       emit({ type: "stage", stage: 1 });
+    }
+
+    function canContinue() {
+      if (!props.some(function (prop) { return prop.alive; })) return false;
+      // A later town reveal can change the remaining footprints. During play,
+      // the current tier's destination radius is reachable even while it eases.
+      if (level.town && g.stage === 0) return true;
+      var max = tierRadius(g.hole.tier);
+      return props.some(function (prop) { return prop.alive && prop.t.minRadius <= max; });
     }
 
     // One fixed step. input = { x, y } stick, length up to 1, in table axes.
@@ -370,9 +404,7 @@
       g.left = Math.max(0, level.time - g.time);
       if (level.town && g.stage === 0 && g.mass >= level.town.opensAt) openTown();
 
-      var anyLeft = false;
-      for (var j = 0; j < props.length; j++) if (props[j].alive) { anyLeft = true; break; }
-      if (g.finale || !anyLeft || g.left <= 0) {
+      if (g.finale || g.left <= 0 || !canContinue()) {
         g.status = "over";
         g.result = result();
         emit({ type: "end", result: g.result });
@@ -474,7 +506,7 @@
   }
 
   return {
-    STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS,
+    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
   };
 });

@@ -3,6 +3,7 @@
 // is a stencil cutout in the table with a dark pit mesh underneath, so props
 // really drop through it. Real GLBs swap in per prop type through models.json
 // (the finale already borrows Snack Haul's cottage, windmill, oak and tuk-tuk).
+import { assets, assetURL } from "./assets.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
@@ -88,7 +89,12 @@ function croissant(L, color) {
 
 function buildGeometry(type) {
   const L = [];
-  BUILD[type](L);
+  const builder = BUILD[type] || ((parts) => {
+    part(parts,cyl(.28,.33,.12,12),"#9b6238",{y:.06});
+    part(parts,sph(.30),"#d3a56f",{y:.53});
+    part(parts,sph(.29),"#e4bd82",{y:.85});
+  });
+  builder(L);
   const g = mergeGeometries(L);
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -97,7 +103,7 @@ function buildGeometry(type) {
 
 // Bake a GLB scene into one geometry with vertex colours, fitted to the prop's footprint.
 function bakeGLB(scene, type, entry) {
-  const t = PROPS[type], list = [];
+  const t = PROPS[type] || PROPS.crumb, list = [];
   scene.updateMatrixWorld(true);
   scene.traverse((node) => {
     if (!node.isMesh) return;
@@ -119,6 +125,7 @@ function bakeGLB(scene, type, entry) {
   });
   if (!list.length) return null;
   const g = mergeGeometries(list);
+  list.forEach(geometry => geometry.dispose());
   if (entry.rotY) g.rotateY(entry.rotY);
   g.computeBoundingBox();
   const bb = g.boundingBox, ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z;
@@ -143,6 +150,8 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const HIDDEN = new THREE.Matrix4().makeScale(0,0,0);
+const FIT_MARK_LIMIT = 3;
 // Yaw about the table normal, then tip by `tip` radians toward (ux, uz).
 const qYaw = new THREE.Quaternion(), qTip = new THREE.Quaternion(), axisY = new THREE.Vector3(0, 1, 0), axisT = new THREE.Vector3();
 function yawTip(out, yaw, ux, uz, tip) {
@@ -170,6 +179,10 @@ export class View {
     this.scene.add(this.sun, this.sun.target);
     this.geoms = new Map();
     this.models = {};
+    this.decor = {};
+    this.skin = "classic";
+    this.skinModels = new Map();
+    this.loader = new GLTFLoader();
     this.level = null;
     this.setTier(tier);
     this.resize();
@@ -197,26 +210,111 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  // Real models by prop type, from models.json. Missing files keep the code-built prop.
   async loadModels() {
     try {
-      const res = await fetch(new URL("models.json", import.meta.url));
-      if (!res.ok) return;
-      const manifest = await res.json(), loader = new GLTFLoader();
-      await Promise.all(Object.entries(manifest.models || {}).map(async ([type, entry]) => {
-        if (!PROPS[type]) return;
-        try {
-          const gltf = await loader.loadAsync(new URL(entry.file, import.meta.url).href);
-          const g = bakeGLB(gltf.scene, type, entry);
-          if (g) this.models[type] = g;
-        } catch (e) { console.warn("model", type, e.message); }
-      }));
-      // Swap the loaded models into a level that is already running.
-      if (this.meshes) for (const [type, g] of Object.entries(this.models)) { const m = this.meshes.get(type); if (m) m.geometry = g; }
-    } catch (e) { console.warn("models.json", e.message); }
+      this.manifest = await assets;
+      const entries = { ...this.manifest.models };
+      for (const id of ["crumb_b","crumb_c"]) {
+        const file = this.manifest.proof?.[id];
+        if (file) entries[id] = {file,groundY:0};
+      }
+      await Promise.all([
+        ...Object.entries(entries).map(async ([type,entry]) => {
+          if (!PROPS[type] && !type.startsWith("crumb_")) return;
+          try {
+            const gltf = await this.loader.loadAsync(assetURL(entry.file));
+            const geometry = bakeGLB(gltf.scene,type,entry);
+            if (!geometry) return;
+            if (type === "windmill" && gltf.scene.getObjectByName("sails")) this.windmillSource = gltf.scene;
+            if (PROPS[type]) this.models[type] = geometry;
+            else (this.variants ||= {})[type] = geometry;
+            const mesh = this.meshes?.get(type);
+            if (mesh) mesh.geometry = geometry;
+            if (type === "windmill") this.mountWindmill();
+          } catch (error) { console.warn("model",type,error.message); }
+        }),
+        ...Object.entries({
+          counter:this.manifest.proof?.counter_bakery,
+          board:this.manifest.world1?.town_bakery_hills,
+          shop:this.manifest.world1?.bakery_shop,
+        }).map(async ([id,file]) => {
+          if (!file) return;
+          try { this.decor[id] = (await this.loader.loadAsync(assetURL(file))).scene; }
+          catch (error) { console.warn("model",id,error.message); }
+        }),
+        this.setSkin(this.skin),
+      ]);
+      this.mountScenery();
+    } catch (error) { console.warn("models.json",error.message); }
+  }
+
+  async setSkin(id) {
+    this.skin = id;
+    if (!this.manifest?.skins?.[id]) return;
+    if (!this.skinModels.has(id)) {
+      this.skinModels.set(id,this.loader.loadAsync(assetURL(this.manifest.skins[id].model))
+        .then(asset => asset.scene).catch(error => {
+          console.warn("model",id,error.message);
+          return null;
+        }));
+    }
+    const skin = await this.skinModels.get(id);
+    if (!skin || this.skin !== id || !this.holeGroup) return;
+    this.mascot?.removeFromParent();
+    this.mascot = skin.clone(true);
+    this.holeGroup.add(this.mascot);
+    this.face = ["eye_l","eye_r","brow_l","brow_r","lip"].map(name => this.mascot.getObjectByName(name));
+    this.rim.visible = this.eyes.visible = false;
+  }
+
+  mountWindmill() {
+    if (!this.windmillSource || !this.meshes?.has("windmill") || this.windmill) return;
+    this.windmill = this.windmillSource.clone(true);
+    this.sails = this.windmill.getObjectByName("sails");
+    this.windmill.visible = false;
+    this.root.add(this.windmill);
+    this.meshes.get("windmill").visible = false;
+  }
+
+  mountScenery() {
+    if (!this.root || this.scenery) return;
+    const { table,town } = this.game.level;
+    this.scenery = new THREE.Group();
+    this.root.add(this.scenery);
+    const mount = (id,parent = this.scenery, stencil = false) => {
+      const model = this.decor[id]?.clone(true);
+      if (!model) return null;
+      model.traverse(node => {
+        if (!node.isMesh) return;
+        node.receiveShadow = true;
+        if (stencil) {
+          node.material = node.material.clone();
+          Object.assign(node.material,{stencilWrite:true,stencilRef:1,
+            stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,
+            stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
+        }
+      });
+      parent.add(model);
+      return model;
+    };
+    this.counter = mount("counter");
+    this.counter?.scale.set(table.w/9,1,table.h/14);
+    if (this.counter) this.counterSides.visible = false;
+    if (!town) return;
+    this.board = mount("board",this.scenery,true);
+    this.shop = mount("shop");
+    const bakery = TH.TOWN_BAKERY;
+    this.shop?.position.set(bakery.x,.002,bakery.y - .38);
+    this.shop?.scale.setScalar(.34);
+    if (this.board) this.townFallback.visible = false;
+    this.miniCounter = mount("counter");
+    this.miniCounter?.position.set(bakery.x,.27,bakery.y);
+    this.miniCounter?.scale.setScalar(bakery.scale);
   }
 
   geometry(type) {
+    if (this.variants?.[type]) return this.variants[type];
+    if (type === "crumb_b" || type === "crumb_c") return this.geometry("crumb");
     if (this.models[type]) return this.models[type];
     if (!this.geoms.has(type)) this.geoms.set(type, buildGeometry(type));
     return this.geoms.get(type);
@@ -226,6 +324,7 @@ export class View {
   build(game) {
     this.game = game;
     if (this.root) this.scene.remove(this.root);
+    this.scenery = this.mascot = this.windmill = this.counter = this.board = this.shop = this.miniCounter = null;
     this.root = new THREE.Group();
     this.scene.add(this.root);
     const L = game.level, shadows = TIERS[this.tier].shadows;
@@ -238,29 +337,33 @@ export class View {
       this.groundMats.push(m);
       return m;
     };
-    const plane = (w, h, mat, y = 0) => {
+    const plane = (w, h, mat, y = 0, parent = this.root) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true;
-      this.root.add(m);
+      parent.add(m);
       return m;
     };
-    const sides = (w, h, color, y0 = 0, depth = 1.2) => {
+    const sides = (w, h, color, y0 = 0, depth = 1.2, parent = this.root) => {
       const mat = new THREE.MeshLambertMaterial({ color });
       for (const [sx, sz, rw, ry] of [[0, h / 2, w, 0], [0, -h / 2, w, Math.PI], [w / 2, 0, h, Math.PI / 2], [-w / 2, 0, h, -Math.PI / 2]]) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(rw, depth), mat);
         m.position.set(sx, y0 - depth / 2, sz); m.rotation.y = ry;
-        this.root.add(m);
+        parent.add(m);
       }
     };
     const W = L.table.w, H = L.table.h;
+    this.counterSides = new THREE.Group();
+    this.tabletop = new THREE.Group();
+    this.townFallback = new THREE.Group();
+    this.root.add(this.counterSides,this.tabletop,this.townFallback);
     if (L.town) {
       const TW = L.town.w, TH2 = L.town.h;
-      plane(TW, TH2, ground("#9ccf6e"), -0.02);
-      sides(TW, TH2, "#7a5a3a", -0.02, 2);
-      plane(2.2, TH2, ground("#e9d3a1"), -0.015).position.x = 0;
-      plane(TW, 2.2, ground("#e9d3a1"), -0.014).position.z = -11;
-      plane(TW, 2.2, ground("#e9d3a1"), -0.014).position.z = 11;
-      plane(W, H, ground("#d9b48a"));
+      plane(TW, TH2, ground("#9ccf6e"), -0.02,this.townFallback);
+      sides(TW, TH2, "#7a5a3a", -0.02, 2,this.townFallback);
+      plane(2.2, TH2, ground("#e9d3a1"), -0.015,this.townFallback).position.x = 0;
+      plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = -11;
+      plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = 11;
+      plane(W,H,ground("#d9b48a"),0,this.tabletop);
       // The counter's lip, lifted away when the town opens.
       this.lip = new THREE.Group();
       const lipMat = new THREE.MeshLambertMaterial({ color: "#8a5a33" });
@@ -272,10 +375,10 @@ export class View {
       this.root.add(this.lip);
       this.scene.background.set("#cfe8f5"); this.scene.fog.color.set("#cfe8f5");
     } else {
-      plane(W, H, ground("#e2bf8f"));
+      plane(W,H,ground("#e2bf8f"),0,this.tabletop);
       // Wood grain stripes, drawn as thin planes so they share the stencil cut.
-      for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001).position.x = i;
-      sides(W, H, "#8a5a33");
+      for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001,this.tabletop).position.x = i;
+      sides(W,H,"#8a5a33",0,1.2,this.counterSides);
       this.lip = null;
       this.scene.background.set("#f6e3c8"); this.scene.fog.color.set("#f6e3c8");
     }
@@ -313,10 +416,11 @@ export class View {
     // Props: one instanced mesh per type.
     this.meshes = new Map();
     const counts = {};
-    game.props.forEach((p) => { counts[p.type] = (counts[p.type] || 0) + 1; });
+    this.keys = game.props.map(p => p.type === "crumb" ? ["crumb","crumb_b","crumb_c"][p.i%3] : p.type);
+    this.keys.forEach(type => { counts[type] = (counts[type] || 0) + 1; });
     const color = new THREE.Color();
     for (const type of Object.keys(counts)) {
-      const golden = PROPS[type].special === "golden";
+      const golden = PROPS[type]?.special === "golden";
       const mat = golden
         ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
         : new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -328,14 +432,23 @@ export class View {
       this.meshes.set(type, mesh);
       this.root.add(mesh);
     }
-    this.slot = game.props.map((p) => {
-      const mesh = this.meshes.get(p.type), k = mesh.count++;
+    this.slot = game.props.map((p,i) => {
+      const mesh = this.meshes.get(this.keys[i]), k = mesh.count++;
       const tints = TINTS[p.type];
       if (tints) mesh.setColorAt(k, color.set(tints[(p.i * 7 + 3) % tints.length]));
       return k;
     });
     for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    this.fitMarks = new THREE.InstancedMesh(
+      new THREE.RingGeometry(.91,1,12,1,Math.PI * 1.22,Math.PI * .56).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
+    this.fitMarks.frustumCulled = false;
+    this.fitMarks.count = 0;
+    this.root.add(this.fitMarks);
     this.waves = [];
+    if (Object.keys(this.decor).length) this.mountScenery();
+    this.mountWindmill();
+    void this.setSkin(this.skin);
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
     this.pullBack = 0;
@@ -350,6 +463,7 @@ export class View {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") this.pulse = 1;
       if (e.type === "stage") this.pullBack = 1;
+      if (e.type === "swallow") this.gulp = 1;
     }
   }
 
@@ -361,7 +475,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt) {
+  frame(game, dt, fitHintOpacity = 0) {
     const h = game.hole, r = h.r, now = game.time;
     game.sync();
     // Hole.
@@ -385,12 +499,40 @@ export class View {
     this.eyes.position.set(0, 0.02, -r - 0.05 * es);
     const look = Math.hypot(h.vx, h.vy) > 0.05 ? Math.atan2(h.vx, -h.vy) * 0.25 : 0;
     this.eyes.rotation.y = -look;
+    if (this.mascot) {
+      this.mascot.scale.setScalar(r);
+      this.gulp = Math.max(0,(this.gulp || 0) - dt*5);
+      for (let i=0;i<2;i++) if (this.face[i]) this.face[i].rotation.y = -look;
+      for (let i=2;i<4;i++) if (this.face[i]) this.face[i].rotation.z = this.gulp * .14;
+      if (this.face[4]) this.face[4].scale.y = .78 + this.gulp*.42;
+    }
 
-    // Props.
+    const sceneOpen = game.stage > 0;
+    const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
+    const shrink = reveal*reveal*(3-2*reveal);
+    const bakery = TH.TOWN_BAKERY;
+    this.tabletop.visible = reveal < 1;
+    if (game.level.town) {
+      this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
+      this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
+      if (this.counter) {
+        this.counter.visible = reveal < 1;
+        this.counter.position.copy(this.tabletop.position);
+        this.counter.scale.set(game.level.table.w/9,1,game.level.table.h/14)
+          .multiplyScalar(this.tabletop.scale.x);
+      }
+      if (this.board) this.board.visible = sceneOpen;
+      if (this.shop) this.shop.visible = reveal >= 1;
+      if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
+    }
+
+    // Only the nearest fitting props get marks. An attempted swallow can
+    // report one oversized prop to the UI.
+    const nearby = fitHintOpacity > 0 ? [] : null;
+    let blocked = null, blockedDistance = Infinity;
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
-    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < game.props.length; i++) {
-      const p = game.props[i], mesh = this.meshes.get(p.type), k = this.slot[i];
+      const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive) {
         let y = 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
@@ -408,23 +550,55 @@ export class View {
         }
         yawTip(q, -p.a, ux, uz, tip);
         if (p.t.special === "golden") { y += 0.08 + 0.05 * Math.sin(now * 3); yawTip(q, -p.a + now * 1.5, ux, uz, tip); }
-        m4.compose(pos.set(p.x, y, p.y), q, scl.set(1, 1, 1));
-        mesh.setMatrixAt(k, m4);
-      } else if (p.fall) {
+        const from = p.revealFrom;
+        const x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
+        const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
+        const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
+        if (nearby && p.stage <= game.stage) {
+          if (p.t.minRadius <= r) {
+            if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
+              nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});
+            }
+          } else if (d < blockedDistance && d < r + p.t.minRadius * .55 &&
+                     dx * h.vx + dz * h.vy > .35) {
+            blocked = p.i;
+            blockedDistance = d;
+          }
+        }
+        m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
+      } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
         const t = (now - p.fall.t0) / FALL_TIME;
-        if (t >= 1) { mesh.setMatrixAt(k, hidden); continue; }
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
         const pull = 1 - Math.pow(1 - Math.min(1, t * 1.4), 2);
         const x = p.fall.x + (h.x - p.fall.x) * pull * 0.85, z = p.fall.y + (h.y - p.fall.y) * pull * 0.85;
         const y = -t * t * (depth * 0.95) - p.t.height * 0.3 * t;
         const dx = h.x - p.fall.x, dz = h.y - p.fall.y, dd = Math.hypot(dx, dz) || 1;
         yawTip(q, -p.fall.a - t * 2, dx / dd, dz / dd, 0.9 + t * 1.2);
-        const s = 1 - t * 0.25;
+        const s = (1 - t * 0.25) * (p.fall.scale || 1);
         m4.compose(pos.set(x, y, z), q, scl.set(s, s, s));
-        mesh.setMatrixAt(k, m4);
-      } else mesh.setMatrixAt(k, hidden);
+      } else m4.copy(HIDDEN);
+      if (p.type === "windmill" && this.windmill) {
+        this.windmill.visible = p.alive || Boolean(p.fall && now-p.fall.t0 < FALL_TIME);
+        if (this.windmill.visible) {
+          m4.decompose(this.windmill.position,this.windmill.quaternion,this.windmill.scale);
+          this.sails.rotation.z = now*.72;
+        }
+      } else mesh.setMatrixAt(k,m4);
     }
     for (const mesh of this.meshes.values()) mesh.instanceMatrix.needsUpdate = true;
+    const marks = this.fitMarks;
+    marks.count = 0;
+    if (nearby?.length) {
+      nearby.sort((a,b) => a.d - b.d);
+      marks.count = Math.min(nearby.length,FIT_MARK_LIMIT);
+      marks.material.opacity = fitHintOpacity * .8;
+      for (let i = 0; i < marks.count; i++) {
+        const {x,z,radius} = nearby[i];
+        m4.makeScale(radius,1,radius).setPosition(x,.007,z);
+        marks.setMatrixAt(i,m4);
+      }
+      marks.instanceMatrix.needsUpdate = true;
+    }
 
     // Soda waves.
     for (let i = this.waves.length - 1; i >= 0; i--) {
@@ -460,5 +634,6 @@ export class View {
       this.sun.position.set(this.camX - H * 0.5, H * 2 + 6, this.camZ + H * 0.7);
     }
     this.renderer.render(this.scene, this.camera);
+    return blocked;
   }
 }

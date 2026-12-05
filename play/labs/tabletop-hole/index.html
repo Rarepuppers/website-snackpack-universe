@@ -7,7 +7,8 @@
 <!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Tabletop Hole: Eat It All is a hole-swallowing arcade game prototype from SnackPack Studios.">
-<meta name="theme-color" content="#f6e3c8">
+<meta name="theme-color" content="#f6e3c8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#29241e" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/tabletop-hole/">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
@@ -17,18 +18,18 @@
 <canvas id="view" aria-label="Mabel's bakery counter. Drag anywhere to move the hole."></canvas>
 
 <div class="hud" id="hud" hidden>
-  <div class="clock"><b id="clock">60</b><small id="lvlname"></small></div>
+  <div class="clock"><img class="glyph" src="assets/ui/clock.webp" alt=""><b id="clock">60</b></div>
   <div class="goal" aria-label="Progress to the target">
     <div class="bar"><i id="bar"></i><span class="par" id="parmark" title="Par"></span></div>
-    <small id="goal-text"></small>
+    <small id="goal-text"></small><span id="lvlname"></span>
   </div>
   <div class="hud-right">
-    <span class="gold-chip" id="gold-chip" title="Golden Croissant">🥐</span>
-    <button class="icon" id="pause" aria-label="Pause">II</button>
+    <span class="gold-chip" id="gold-chip" role="img" aria-label="Golden Croissant to find"><img class="glyph" src="assets/ui/golden.webp" alt=""></span>
+    <button class="icon" id="pause" aria-label="Pause"><img class="glyph" src="assets/ui/pause.webp" alt=""></button>
   </div>
 </div>
-<div class="sizebar" id="sizebar" hidden><span id="size-label">Size 1</span><div class="bar small"><i id="sizefill"></i></div></div>
-<div class="frenzy" id="frenzy" aria-hidden="true"><b>Snack Frenzy!</b><i id="frenzy-fill"></i></div>
+<div class="sizebar" id="sizebar" hidden><img class="glyph" src="assets/ui/size.webp" alt=""><span id="size-label">Size 1</span><div class="bar small"><i id="sizefill"></i></div></div>
+<div class="frenzy" id="frenzy" aria-hidden="true"><img class="glyph" src="assets/ui/frenzy.webp" alt=""><b>Snack Frenzy!</b><i id="frenzy-fill"></i></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="stick" id="stick" aria-hidden="true"><i></i></div>
 <div class="fps" id="fps" hidden></div>
