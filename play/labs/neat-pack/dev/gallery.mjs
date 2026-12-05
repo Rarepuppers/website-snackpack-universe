@@ -69,16 +69,44 @@ const m3Fixtures = {
   },
 };
 
-function showIconConcepts(concepts) {
+function showLaunchIdentity({ approvedConcept, finals, iconConcepts }) {
   const section = document.querySelector('#launch-identity');
   for (const other of document.querySelectorAll('main > section')) other.hidden = other !== section;
   for (const link of document.querySelectorAll('nav a[data-section]')) link.hidden = true;
   document.querySelector('nav a[href="?world=5"]').setAttribute('aria-current', 'page');
+  const approved = iconConcepts.find(({ id }) => id === approvedConcept);
+  section.querySelector('h2').textContent = approved ? `${approved.title} · Launch art` : 'App icon concepts';
+  const artItems = [
+    ['launcher_icon', 'Google Play icon', 512, 512],
+    ['launcher_adaptive', 'Android adaptive icon', 432, 432],
+    ['launcher_monochrome', 'Android themed icon', 432, 432],
+    ['feature_graphic', 'Feature graphic with title', 1024, 500],
+    ['feature_graphic_notext', 'Feature graphic without text', 1024, 500],
+  ];
+  for (const [id, title, width, height] of artItems) {
+    if (!finals?.[id]) continue;
+    const target = section.querySelector(width === height ? '.final-icons' : '.feature-graphics');
+    target.hidden = false;
+    const figure = document.createElement('figure');
+    const caption = document.createElement('figcaption');
+    caption.textContent = title;
+    const link = document.createElement('a');
+    link.href = new URL(finals[id], assetRoot).href;
+    const image = document.createElement('img');
+    image.src = link.href;
+    image.alt = title;
+    image.width = width;
+    image.height = height;
+    if (id === 'launcher_monochrome') image.className = 'themed-icon';
+    link.append(image);
+    figure.append(link, caption);
+    target.append(figure);
+  }
   const grid = section.querySelector('.icon-concepts');
-  for (const [index, { title, description, file }] of concepts.entries()) {
+  for (const [index, { id, title, description, file }] of iconConcepts.entries()) {
     const card = document.createElement('article');
     const heading = document.createElement('h3');
-    heading.textContent = `${'ABC'[index]} · ${title}`;
+    heading.textContent = `${'ABC'[index]} · ${title}${id === approvedConcept ? ' (approved)' : ''}`;
     const summary = document.createElement('p');
     summary.textContent = description;
     const url = new URL(file, assetRoot).href;
@@ -121,7 +149,7 @@ async function gallery() {
   const manifest = await response.json();
   const params = new URLSearchParams(location.search);
   if (params.get('world') === '5') {
-    showIconConcepts(manifest.launchIdentity.iconConcepts);
+    showLaunchIdentity(manifest.launchIdentity);
     return;
   }
   document.querySelector('#launch-identity').hidden = true;

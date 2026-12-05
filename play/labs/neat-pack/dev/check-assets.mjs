@@ -556,7 +556,22 @@ if (conceptGate || milestone === 'm5' || manifest.launchIdentity) inspect('M5 ic
     checkWebP(file, 1024, 1024, 240000, false, true);
   });
 });
-if (milestone === 'm5') failures.push('m5: Final launch art is pending icon concept approval');
+if (milestone === 'm5' || manifest.launchIdentity?.finals) inspect('M5 final launch art', () => {
+  const { approvedConcept, iconConcepts, finals } = manifest.launchIdentity ?? {};
+  requireThat(iconConcepts?.some(({ id }) => id === approvedConcept), 'Missing approved icon concept');
+  const sizes = {
+    launcher_icon: [512, 512], launcher_adaptive: [432, 432], launcher_monochrome: [432, 432],
+    feature_graphic: [1024, 500], feature_graphic_notext: [1024, 500],
+  };
+  requireThat(finals && Object.keys(finals).length === Object.keys(sizes).length,
+    'Expected three launcher previews and two feature graphics');
+  for (const [id, [width, height]] of Object.entries(sizes)) inspect(id, () => {
+    const file = finals[id];
+    requireThat(file === `webp/launch/${id}.webp`, 'Invalid launch asset path');
+    const mono = id === 'launcher_monochrome';
+    checkWebP(file, width, height, 240000, mono, !mono);
+  });
+});
 for (const folder of ['glb', 'ogg', 'webp', 'themes']) {
   const url = new URL(folder + '/', assetRoot);
   let names;

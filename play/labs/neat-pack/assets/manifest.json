@@ -1268,6 +1268,14 @@
         "background": "#964A3D",
         "file": "webp/launch/diagonal_drop.webp"
       }
-    ]
+    ],
+    "approvedConcept": "morning_bento",
+    "finals": {
+      "launcher_icon": "webp/launch/launcher_icon.webp",
+      "launcher_adaptive": "webp/launch/launcher_adaptive.webp",
+      "launcher_monochrome": "webp/launch/launcher_monochrome.webp",
+      "feature_graphic": "webp/launch/feature_graphic.webp",
+      "feature_graphic_notext": "webp/launch/feature_graphic_notext.webp"
+    }
   }
 }
