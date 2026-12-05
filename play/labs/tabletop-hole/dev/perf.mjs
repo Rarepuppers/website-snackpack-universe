@@ -5,7 +5,7 @@
 // because headless Chrome draws in software).
 // Fails if more than 2% of frames take over 16 ms of main-thread time.
 //   node play/labs/tabletop-hole/dev/perf.mjs [seconds]
-// For a real device open ?level=3&all=1&bot=careful&perf=20 on the phone: after
+// For a real device open ?level=12&all=1&bot=careful&perf=20 on the phone: after
 // 20 s the frame meter shows average fps, 1% low and the props still on the table.
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const url = `http://127.0.0.1:${server.address().port}/play/labs/tabletop-hole/index.html?level=3&all=1&bot=careful&perf=${seconds}`;
+const url = `http://127.0.0.1:${server.address().port}/play/labs/tabletop-hole/index.html?level=12&all=1&bot=careful&perf=${seconds}`;
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();

@@ -176,24 +176,23 @@ h1, h2 { font-family: var(--serif); }
 .world-title h2 { font-size: 1.32rem; line-height: 1.1; letter-spacing: -.026em; }
 .world-symbol { width: 38px; height: 38px; }
 .world-map {
-  position: relative; min-height: 104px; aspect-ratio: 3.2;
+  min-height: 78px; aspect-ratio: 4;
   background: #a6b77d url("assets/art/world_bakery_map.webp") center / cover;
   border-block: 1px solid var(--line);
 }
-.map-stop {
-  position: absolute; top: 51%; left: 18%; transform: translate(-50%,-50%);
-  padding: 0; width: 44px; display: grid; place-items: center;
-  border: 0; background: transparent; border-radius: 50%;
+.world-progress { font-size: .75rem; color: var(--soft); }
+.world-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 8px 9px; }
+.world-actions .btn { font-size: .82rem; }
+.level-note { margin: 2px 11px 8px; color: var(--soft); font-size: .72rem; }
+.level-entry { display: grid; grid-template-columns: minmax(0,1fr) 57px; border-top: 1px solid var(--line); }
+.level-entry .level { border-bottom: 0; }
+.zen-entry {
+  display: grid; place-content: center; justify-items: center; gap: 2px; min-height: 44px;
+  border: 0; border-left: 1px solid var(--line); background: transparent; font-size: .64rem;
 }
-.map-stop:nth-child(2) { left: 51%; top: 44%; }
-.map-stop:nth-child(3) { left: 82%; top: 48%; }
-.map-stop span {
-  width: 31px; height: 31px; display: grid; place-items: center;
-  background: #fff4dd; border: 2px solid #66462b; border-radius: 50%;
-  box-shadow: 0 2px 0 #4c372faa; color: #392615; font-size: .9rem; font-weight: 900;
-}
-.map-stop:enabled:hover span, .map-stop:focus-visible span { background: var(--sun); }
-.map-stop:disabled span { background: #dbc6ac; color: #604b38; }
+.zen-entry .glyph { width: 20px; height: 20px; }
+.zen-entry:disabled { color: var(--soft); }
+.zen-entry:enabled:hover { background: var(--well); }
 .level-list { display: grid; }
 .level {
   display: flex; align-items: center; gap: 8px;

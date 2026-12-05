@@ -65,8 +65,8 @@ try {
             assert.ok(await label.isVisible(),`Level label is visible: ${name}`);
             assert.ok((await label.boundingBox()).width > 85,`Level label has room to render: ${name}`);
           }
-          assert.equal(await page.locator("[data-map-stop]").count(),3);
-          assert.equal(await page.locator("[data-map-stop]:disabled").count(),2);
+          assert.equal(await page.locator("[data-level]").count(),12);
+          assert.equal(await page.locator("[data-level]:disabled").count(),11);
           assert.ok(await page.locator("#settings").isVisible());
         }
         await take("01-home");
@@ -76,7 +76,7 @@ try {
         const sound = await page.evaluate(() => JSON.parse(localStorage.getItem("th_proto_v1")).settings.sound);
         assert.equal(sound,false);
         await page.click("#done");
-        await page.click(variant === "after" ? "[data-map-stop='0']" : "[data-level='0']");
+        await page.click("[data-level='0']");
         await take("03-start");
         await page.click("#go");
         await page.waitForSelector("#hud:not([hidden])");

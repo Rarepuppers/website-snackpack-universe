@@ -16,3 +16,9 @@ The reproducible sources and 24-bit WAV masters are in
 | `audio/sfx/` | Original pastry swallows, feedback, fizz and reward cues, synthesized by Codex for SnackPack Studios |
 | `audio/music/bakery_hills.ogg` | Original 32-bar Bakery Hills theme with a free-reed lead and pizzicato strings, composed and synthesized by Codex |
 | `audio/music/menu.ogg` | Original quieter arrangement of the Bakery Hills theme, composed and synthesized by Codex |
+
+## Bakery Hills Bistro
+
+Bistro After Hours reuses SnackPack Studios’ Tilt Survivors
+`table_bistro_counter.glb` and `table_bistro_counter_board.webp`. Copies
+live in the Tabletop Hole runtime bundle for offline play.

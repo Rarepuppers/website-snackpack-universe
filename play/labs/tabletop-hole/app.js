@@ -1,5 +1,5 @@
 // Tabletop Hole phase 0: menus, one-thumb stick, HUD, results, save and settings.
-// URL options: ?level=1..3 starts that level, ?bot=careful|expert|lazy plays it
+// URL options: ?level=1..12 starts that level, ?bot=careful|expert|lazy plays it
 // for you, ?all=1 unlocks every level, ?fps=1 shows the frame meter,
 // ?perf=1 = fps meter plus frame timings in window.__th.perf (dev/perf.mjs).
 import { View, autoTier } from "./render3d.js";
@@ -17,11 +17,13 @@ function load() {
     const s = JSON.parse(window.TabletopHoleHost?.save ?? localStorage.getItem(SAVE_KEY));
     if (s && s.v === 1) {
       s.settings ??= {};
+      s.zen ??= {};
+      s.blitzBest ??= 0;
       if (!["off", "tutorial", "always"].includes(s.settings.fitHints)) s.settings.fitHints = "tutorial";
       return s;
     }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial" } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial" } };
 }
 const save = load();
 function store() {
@@ -132,7 +134,8 @@ function hud() {
     $("clock").textContent = left;
     $("clock").classList.toggle("low", left <= 10);
   }
-  const f = goal ? goal.progress / goal.total : Math.min(1, game.mass / L.target);
+  const points = Math.round(game.mass * 100);
+  const f = goal ? goal.progress / goal.total : Math.min(1, L.mode === "blitz" ? points / blitzMedals.gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
   if (goal) {
@@ -141,6 +144,8 @@ function hud() {
       : goal.kind === "order" ? `${count} for the order`
       : goal.kind === "chain" ? `${count} stack cookies`
       : `${count} props cleared`;
+  } else if (L.mode === "blitz") {
+    $("goal-text").textContent = `${points.toLocaleString()} points`;
   } else {
     $("goal-text").textContent = game.targetAt != null ? "Target reached!" : `Eat ${Math.round(f * 100)}% · par ${L.par} s`;
   }
@@ -173,8 +178,12 @@ function onEvents(events) {
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
+    else if (e.type === "zen_stack") toast("The last cookies rolled free");
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
-    else if (e.type === "target") { sound.play("target"); toast("Target reached! Keep eating"); }
+    else if (e.type === "target") {
+      sound.play("target");
+      toast(game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain" ? "Stack cookies collected!" : "Target reached! Keep eating");
+    }
     else if (e.type === "stage") { sound.play("town_reveal"); toast("Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
     else if (e.type === "end") finish(e.result);
   }
@@ -227,10 +236,14 @@ requestAnimationFrame(frame);
 
 // ---------- sheets ----------
 const veil = $("veil"), sheet = $("sheet");
-function show(html) { sheet.innerHTML = html; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("frenzy").classList.remove("on"); }
+function show(html) { sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("frenzy").classList.remove("on"); }
 function hide() { veil.classList.remove("on"); }
 const stars = (n, max = 3) => Array.from({ length: max }, (_, i) => `<span class="${i < n ? "" : "off"}">★</span>`).join("");
-const unlocked = (i) => Q.has("all") || i === 0 || (save.stars[TH.LEVELS[i - 1].id] || 0) >= 1;
+const hasStar = (level) => (save.stars[level.id] || 0) >= 1;
+const unlocked = (i) => Q.has("all") || hasStar(TH.LEVELS[i]) || TH.LEVELS.slice(0,i).every(hasStar);
+const blitzMedals = { bronze: 1500, silver: 3500, gold: 5650 };
+const blitzMedal = (score) => score >= blitzMedals.gold ? "Gold"
+  : score >= blitzMedals.silver ? "Silver" : score >= blitzMedals.bronze ? "Bronze" : "";
 
 function home() {
   clearTimeout(resultsTimer);
@@ -240,18 +253,25 @@ function home() {
     showPlaytests();
     return;
   }
+  const completed = TH.LEVELS.filter(hasStar).length;
   const cards = TH.LEVELS.map((L, i) => {
-    const open = unlocked(i), s = save.stars[L.id] || 0;
-    return `<button class="level" data-level="${i}" ${open ? "" : "disabled"}>
-      <span class="level-number">${i + 1}</span>
-      <span class="level-copy"><strong>${L.name}</strong><small>${open ? (save.best[L.id] ? "Best " + Math.round(save.best[L.id] / L.target * 100) + "%" : L.time + " s") : "Earn a star on level " + i + " to open"}</small></span>
-      ${open ? `<span class="stars" aria-label="${s} of 3 stars">${stars(s)}</span>` :
-                '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
-      </button>`;
+    const open = unlocked(i), earned = save.stars[L.id] || 0, zen = hasStar(L);
+    const detail = !open ? "Complete the earlier levels to open"
+      : L.goal === "order" ? "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
+    return `<div class="level-entry">
+      <button class="level" data-level="${i}" ${open ? "" : "disabled"}>
+        <span class="level-number">${i + 1}</span>
+        <span class="level-copy"><strong>${L.name}</strong><small>${detail}</small></span>
+        ${open ? `<span class="stars" aria-label="${earned} of 3 stars">${stars(earned)}</span>` :
+                  '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
+      </button>
+      <button type="button" class="zen-entry" data-zen="${i}" ${zen ? "" : "disabled"}
+        aria-label="Zen · ${L.name}${zen ? save.zen[L.id] ? " · Cleared" : "" : " · Earn a star to unlock"}">
+        <img class="glyph" src="assets/ui/${zen ? "zen" : "lock"}.webp" alt="">
+        <span>${save.zen[L.id] ? "Cleared" : "Zen"}</span>
+      </button>
+    </div>`;
   }).join("");
-  const stops = TH.LEVELS.map((L, i) =>
-    `<button type="button" class="map-stop" data-map-stop="${i}" aria-label="${L.name}"
-       ${unlocked(i) ? "" : "disabled"}><span>${i + 1}</span></button>`).join("");
   show(`<div class="home-screen">
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
@@ -260,18 +280,24 @@ function home() {
     <section class="world" aria-labelledby="world-title">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/world_bakery.webp" alt="">
-        <div><span class="eyebrow">World 1</span><h2 id="world-title">Bakery Hills</h2></div>
+        <div><h2 id="world-title">Bakery Hills</h2><small class="world-progress">${completed}/${TH.LEVELS.length} levels cleared</small></div>
       </div>
-      <div class="world-map" aria-label="Bakery Hills map">${stops}</div>
+      <div class="world-map" aria-hidden="true"></div>
+      <div class="world-actions">
+        <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">Bakery Blitz</button>
+        <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
+      </div>
+      <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
       <div class="level-list">${cards}</div>
     </section>
-    <button class="btn skin-link" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
-    <p class="how">Drag to steer.</p>
   </div>`);
-  sheet.querySelectorAll("[data-level], [data-map-stop]").forEach((b) =>
-    b.addEventListener("click", () => start(Number(b.dataset.level ?? b.dataset.mapStop))));
+  sheet.querySelectorAll("[data-level]").forEach(button =>
+    button.addEventListener("click", () => start(Number(button.dataset.level))));
+  sheet.querySelectorAll("[data-zen]").forEach(button =>
+    button.addEventListener("click", () => start(Number(button.dataset.zen),"zen")));
   $("settings").addEventListener("click", settings);
   $("skins").addEventListener("click", showSkins);
+  $("blitz").addEventListener("click", () => start("blitz"));
   $("sheet-title").focus({ preventScroll: true });
 }
 
@@ -384,20 +410,25 @@ function updateOrderCounts() {
 
 function objectives(L) {
   const check = (icon, label) => `<li><img class="glyph" src="assets/ui/${icon}.webp" alt="">${label}</li>`;
-  if (L.order) return orderItems(L.order) + check("clock", `${L.time} seconds`);
-  if (L.goal === "chain") return check("frenzy", "Topple the stack with a soda burst") +
-    check("target", `Collect all ${game.goal.total} stack cookies`) + check("clock", `${L.time} seconds`);
+  const mastery = check("clock", `Beat par in ${L.par} s`) + check("golden", "Find the Golden Croissant");
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
-  return check("target", `Reach the target in ${L.time} s`) +
-    check("clock", `Beat par in ${L.par} s`) + check("golden", "Find the Golden Croissant");
+  if (L.mode === "blitz") return check("clock", "Score as much as you can in 90 seconds") +
+    check("target", `Bronze ${blitzMedals.bronze.toLocaleString()} · Silver ${blitzMedals.silver.toLocaleString()} · Gold ${blitzMedals.gold.toLocaleString()}`) +
+    (save.blitzBest ? check("star_on", `Personal best ${save.blitzBest.toLocaleString()}`) : "");
+  const deadline = check("clock", `${L.time} seconds`);
+  if (L.order) return orderItems(L.order) + deadline + (L.campaign ? mastery : "");
+  if (L.goal === "chain") return check("frenzy", "Topple the stacks with soda bursts") +
+    check("target", `Collect all ${game.goal.total} stack cookies`) + deadline + (L.campaign ? mastery : "");
+  return check("target", `Reach the target in ${L.time} s`) + mastery;
 }
 
-function start(i) {
+function start(i, mode) {
   clearTimeout(resultsTimer);
   levelIndex = i;
-  const L = TH.PLAYTESTS[i] || TH.LEVELS[i];
-  game = TH.createGame({ level: L });
-  tutorialRun = i === 0 && !save.fitTutorialDone && !save.stars[L.id];
+  const level = i === "blitz" ? TH.BAKERY_BLITZ : TH.PLAYTESTS[i] || TH.LEVELS[i];
+  game = TH.createGame({ level, mode });
+  const L = game.level;
+  tutorialRun = i === 0 && !mode && !save.fitTutorialDone && !save.stars[L.id];
   tutorialFadeAt = null;
   blockedProp = null;
   growCueAt = -Infinity;
@@ -409,13 +440,15 @@ function start(i) {
   $("lvlname").textContent = L.name;
   $("hud").classList.toggle("no-clock", L.time == null);
   $("clock-panel").hidden = L.time == null;
-  $("parmark").hidden = Boolean(L.goal);
-  $("gold-chip").hidden = Boolean(L.goal);
+  $("gold-chip").hidden = !L.campaign || L.mode === "zen";
+  $("parmark").hidden = !L.campaign || Boolean(L.goal);
   $("order-counts").hidden = !L.order;
   if (L.order) updateOrderCounts();
-  if (!L.goal) { save.plays++; store(); }
+  if (L.campaign && !L.mode) { save.plays++; store(); }
+  const heading = L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Free arena"
+    : L.campaign ? `Bakery Hills · Level ${i + 1}` : "Bakery playtest";
   show(`<header class="sheet-head">
-      <span class="eyebrow">${L.goal ? "Bakery playtest" : `Bakery Hills · Level ${i + 1}`}</span>
+      <span class="eyebrow">${heading}</span>
       <h2 id="sheet-title" tabindex="-1">${L.name}</h2>
     </header>
     <div class="host-note">
@@ -451,7 +484,7 @@ function pause() {
     </div>`);
   $("sheet-title").focus({ preventScroll: true });
   $("resume").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); sound.select("bakery_hills"); });
-  $("restart").addEventListener("click", () => start(levelIndex));
+  $("restart").addEventListener("click", () => start(levelIndex,game.level.mode));
   $("quit").addEventListener("click", home);
 }
 $("pause").addEventListener("click", pause);
@@ -490,21 +523,57 @@ function finishPlaytest(r) {
         <button class="btn" id="menu">Playtest menu</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
-    $("again").addEventListener("click", () => start(levelIndex));
+    $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
     $("menu").addEventListener("click", home);
   }, 600);
 }
 
+function finishMode(r) {
+  const level = game.level, zen = level.mode === "zen";
+  const previous = save.blitzBest;
+  if (zen) save.zen[level.id] = true;
+  else save.blitzBest = Math.max(previous,r.score);
+  store();
+  sound.select("menu");
+  sound.play("win");
+  buzz([20,40,20]);
+  const medal = zen ? "" : blitzMedal(r.score);
+  const score = zen ? `<li class="ok"><span>Props cleared</span><b>${r.eaten}/${r.total}</b></li>`
+    : `<li><span>Score</span><b>${r.score.toLocaleString()}</b></li>
+      ${r.eaten === r.total ? '<li class="ok"><span>Table clear</span><b>Time bonus earned</b></li>' : ""}
+      <li><span>Personal best</span><b>${save.blitzBest.toLocaleString()}</b></li>`;
+  resultsTimer = setTimeout(() => {
+    show(`<header class="sheet-head result-head">
+        <span class="eyebrow">${zen ? level.name : "Bakery Blitz"}</span>
+        <h2 id="sheet-title" tabindex="-1">${zen ? "Counter cleared!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
+        ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
+      </header>
+      <ul class="checks results">${score}</ul>
+      <div class="actions split">
+        <button class="btn primary" id="again">Play again</button>
+        <button class="btn" id="menu">Bakery Hills</button>
+      </div>`);
+    $("sheet-title").focus({ preventScroll: true });
+    $("again").addEventListener("click",() => start(levelIndex,level.mode));
+    $("menu").addEventListener("click",home);
+  },600);
+}
+
 function finish(r) {
   ended = true; paused = true;
-  if (r.goal) {
+  const level = game.level;
+  if (level.mode) {
+    finishMode(r);
+    return;
+  }
+  if (!level.campaign) {
     sound.select("menu");
     finishPlaytest(r);
     return;
   }
-  const L = game.level, prev = save.stars[L.id] || 0;
+  const L = level, prev = save.stars[L.id] || 0;
   save.stars[L.id] = Math.max(prev, r.stars);
-  save.best[L.id] = Math.max(save.best[L.id] || 0, r.mass);
+  save.best[L.id] = Math.max(save.best[L.id] || 0, r.goal ? r.goal.progress : r.mass);
   save.rules = TH.RULES_VERSION;
   store();
   sound.select("menu");
@@ -512,7 +581,12 @@ function finish(r) {
   if (r.stars) sound.play("star_"+r.stars,1,640);
   buzz(r.stars > 0 ? [20, 40, 20, 40, 60] : 60);
   const next = levelIndex + 1 < TH.LEVELS.length && unlocked(levelIndex + 1);
-  const headline = r.finale ? "You ate Bakery Hills!" : r.stars === 0 ? "Not quite!" : r.cleared >= 0.999 ? "Counter cleared!" : "Time!";
+  const headline = r.finale ? "You ate Bakery Hills!" : r.stars === 0 ? "Not quite!"
+    : r.goal?.kind === "order" ? "Order filled!" : r.goal?.kind === "chain" ? "Cookie stacks cleared!"
+    : r.cleared >= 0.999 ? "Counter cleared!" : "Time!";
+  const objective = L.order ? orderItems(L.order,r.goal.collected)
+    : r.goal ? `<li class="${r.targetAt != null ? "ok" : ""}"><span>Stack cookies</span><b>${r.goal.progress}/${r.goal.total}</b></li>`
+    : `<li class="${r.targetAt != null ? "ok" : ""}"><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target) * 100)}%</b></li>`;
   resultsTimer = setTimeout(() => {
     show(`<header class="sheet-head result-head">
         <span class="eyebrow">${L.name}</span>
@@ -520,7 +594,7 @@ function finish(r) {
         <div class="big-stars" aria-label="${r.stars} of 3 stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}"><img alt="" src="assets/ui/star_${k < r.stars ? "on" : "off"}.webp"></span>`).join("")}</div>
       </header>
       <ul class="checks results">
-        <li class="${r.targetAt != null ? "ok" : ""}"><span>Target</span><b>${Math.round(Math.min(1, r.mass / r.target) * 100)}%</b></li>
+        ${objective}
         <li class="${r.targetAt != null && r.targetAt <= r.par ? "ok" : ""}"><span>Par time</span><b>${r.targetAt != null ? r.targetAt.toFixed(1) + " / " : ""}${r.par} s</b></li>
         <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.golden ? "Found" : "Missed"}</b></li>
       </ul>
@@ -531,15 +605,17 @@ function finish(r) {
       </div>
       ${prev < r.stars && prev > 0 ? '<p class="personal-best">New best!</p>' : ""}
       <figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>
-      <div class="actions">${next ? `<button class="btn primary" id="next">Next level<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
+      <div class="actions">${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
+        ${next ? `<button class="btn primary" id="next">Next level<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
         <div class="actions split">
           <button class="btn ${next ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">Play again</button>
           <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
         </div>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
-    $("again").addEventListener("click", () => start(levelIndex));
+    $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
     $("menu").addEventListener("click", home);
+    $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));
     if (next) $("next").addEventListener("click", () => start(levelIndex + 1));
   }, r.finale ? 1400 : 700);
 }

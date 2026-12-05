@@ -110,7 +110,7 @@ async function renderGallery() {
     scene.fog = null;
     placeMiniature(scene,assets);
     const TH = window.TabletopHole;
-    const level = TH.LEVELS[2];
+    const level = TH.LEVELS.at(-1);
     for (const [type,x,z,yaw] of level.town.pieces) {
       prop(type,x,z,-yaw,type === "cottage" ? "#fff4e0" : undefined);
     }
@@ -371,8 +371,8 @@ async function captureProofs() {
     }
     async function captureWorld() {
       for (const [level,tier,file] of [
-        [1,3,"level_1_breakfast.png"],[2,4,"level_2_wedding.png"],
-        [3,7,"level_3_reveal.png"],[3,12,"level_3_town.png"],
+        [1,3,"level_1_breakfast.png"],[3,4,"level_3_wedding.png"],
+        [12,7,"level_12_reveal.png"],[12,12,"level_12_town.png"],
       ]) {
         const phone = await open(`index.html?level=${level}&all=1&gfx=high`,{width:412,height:860});
         await phone.waitForFunction(() => window.__th?.game);
@@ -386,12 +386,12 @@ async function captureProofs() {
           const { TH,game } = window.__th;
           const rand = TH.rng(7);
           const memory = {};
-          while (game.status === "playing" && (game.hole.tier+1 < tier || (level === 3 && game.stage === 0))) {
+          while (game.status === "playing" && (game.hole.tier+1 < tier || (game.level.town && game.stage === 0))) {
             game.step(TH.botInput(game,"expert",rand,memory));
           }
           return { time:game.time,tier:game.hole.tier+1,stage:game.stage };
         },{tier,level});
-        assert.ok(state.tier >= tier && (level < 3 || state.stage > 0), JSON.stringify(state));
+        assert.ok(state.tier >= tier && (level !== 12 || state.stage > 0), JSON.stringify(state));
         await phone.waitForTimeout(1200);
         await phone.screenshot({path:path.join(out,file),animations:"disabled"});
         console.log(`${file}: ${count} models, ${JSON.stringify(state)}`);
