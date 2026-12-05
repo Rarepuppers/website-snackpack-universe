@@ -8,6 +8,9 @@ import * as THREE from "./vendor/three.module.min.js";
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams("");
 const BASE = (query.get("assets") || "assets/").replace(/[^a-z0-9_\-./]/gi, "").replace(/\/?$/, "/");
 
+// Model clones and instances share these GPU resources across scene rebuilds.
+export const assetResources = new WeakSet();
+
 export const Assets = { base: BASE, files: new Set(), models: {}, sounds: {}, failed: [], done: false, version: "" };
 
 function request(url, type) {
@@ -127,6 +130,12 @@ export function parseGlb(buffer) {
   const scene = (json.scenes || [])[json.scene || 0] || { nodes: [] };
   (scene.nodes || []).forEach((n) => root.add(build(n)));
   root.updateMatrixWorld(true);
+  root.traverse((node) => {
+    if (!node.isMesh) return;
+    assetResources.add(node.geometry);
+    assetResources.add(node.material);
+    if (node.material.map) assetResources.add(node.material.map);
+  });
   return root;
 }
 
@@ -152,6 +161,7 @@ function mergeForInstancing(root, part) {
   out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  assetResources.add(out);
   return out;
 }
 
