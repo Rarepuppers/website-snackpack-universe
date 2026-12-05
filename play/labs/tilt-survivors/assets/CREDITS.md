@@ -33,3 +33,9 @@ SnackPack Studios Snack Drop cameo GLBs. The Panda-Cake and Foxy Lox portraits
 use the SnackPack Studios canon illustrations approved for these previews by
 Mark Nguyen. The render scenes and full-resolution renders are in
 `shared-assets/art-source/tilt-survivors/` in the monorepo.
+
+### Bistro Upgrade Counter
+
+- Pro preview, gold paw coin, Sugar Cube reroll and Quick Feet footwear are original SnackPack art generated for Tilt Survivors using the Bistro illustration as a style reference. The Pro preview also uses the shipped Corgi portrait as a character reference.
+- Starting tray thumbnails are renders of the six bundled Tilt Survivors tray models, with matching camera and light. Original renders and new illustrations are preserved in the app’s `_incoming/bistro-upgrade-counter-2026-12-05/` folder.
+- The smaller portrait fallbacks are derivatives of the corresponding bundled hero portraits.

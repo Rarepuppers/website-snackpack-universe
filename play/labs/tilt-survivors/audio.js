@@ -23,10 +23,18 @@ export function recordedAudio(context, effectsGain) {
     }
     return null;
   };
-  const ready = Promise.all([
-    ...EFFECTS.map((name) => load(name, "sfx")),
-    load("menu", "music"), load("play", "music")
-  ]).then((loaded) => loaded.filter(Boolean));
+  // Prioritize the two tracks and early cues, then decode the rest in
+  // bounded batches so starting a run does not launch thirty decoders.
+  const pending = [["menu", "music"], ["play", "music"], ...EFFECTS.map((name) => [name, "sfx"])];
+  const ready = Promise.all(Array.from({ length: 3 }, async () => {
+    const loaded = [];
+    while (pending.length) {
+      const [name, folder] = pending.shift();
+      const result = await load(name, folder);
+      if (result) loaded.push(result);
+    }
+    return loaded;
+  })).then((parts) => parts.flat());
   let music = null, spray = null;
 
   function source(name, gain, loop = false) {

@@ -254,9 +254,20 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(COLORS.bg);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
+    this.layoutCamera = this.camera.clone();
     this.shakeT = 0; this.shakeAmp = 0;
     this.clock = 0;
-    this.frameMs = []; this.qualityStep = 0;
+    this.frameWindow = 0; this.slowFrames = 0; this.qualityStep = 0;
+    this.maxPixelRatio = this.pixelRatio;
+    this.crumbKinds = Object.keys(CAPS);
+    this.crumbCounts = {};
+    this.crumbColor = new THREE.Color();
+    this.championColor = new THREE.Color(COLORS.champ);
+    this.frostColor = new THREE.Color(COLORS.frozen);
+    this.pointerRay = new THREE.Raycaster();
+    this.pointerNdc = new THREE.Vector2();
+    this.pointerHit = new THREE.Vector3();
+    this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.color = new THREE.Color();
     this.tmp = new THREE.Object3D();
     this.buildTable();
@@ -273,9 +284,9 @@ export class Renderer {
   async loadArt() {
     const model = new GLTFLoader();
     const textures = new THREE.TextureLoader();
-    const results = [];
+    const jobs = [];
     const add = (file, load, install) => {
-      results.push(load(file).then(install).then(() => file, () => null));
+      jobs.push(() => load(file).then(install).then(() => file, () => null));
     };
     const glb = async (file) => {
       const { scene } = await model.parseAsync(await assetBytes(file), "");
@@ -357,6 +368,7 @@ export class Renderer {
     });
 
     for (const [id, { board }] of Object.entries(tableArt)) {
+      if (id === "bistro") continue; // The Bistro model already loads its board map.
       add(board, tex, (texture) => {
         this.boardTex[id]?.dispose();
         this.boardTex[id] = texture;
@@ -398,7 +410,15 @@ export class Renderer {
         }
       });
     }
-    return (await Promise.all(results)).filter(Boolean);
+    const batches = await Promise.all(Array.from({ length: 4 }, async () => {
+      const loaded = [];
+      while (jobs.length) {
+        const file = await jobs.shift()();
+        if (file) loaded.push(file);
+      }
+      return loaded;
+    }));
+    return batches.flat();
   }
 
   setEffectDecal(mesh, texture, fallbackGeometry, color) {
@@ -476,6 +496,7 @@ export class Renderer {
     this.counterMat.color.set(look.counter);
     this.scene.background.set(look.bg);
     this.updateBistroArt();
+    if (this.camBase) this.resize();
   }
 
   buildPlayer() {
@@ -705,13 +726,12 @@ export class Renderer {
     // Crumb bits from kills: instanced, colour per instance.
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), std("#ffffff", { flatShading: true }), MAX_BITS);
     this.bits.count = 0;
-    this.bits.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BITS * 3), 3);
+    this.bits.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BITS * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.bits.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.bits.frustumCulled = false;
     this.scene.add(this.bits);
     this.bitState = Array.from({ length: MAX_BITS }, () => ({ live: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 0, rot: 0 }));
     this.bitNext = 0;
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < MAX_BITS; i++) this.bits.setMatrixAt(i, zero);
-    this.zero = zero;
   }
 
   // ── bosses ──────────────────────────────────────────────────────
@@ -799,30 +819,58 @@ export class Renderer {
 
   // ── sizing and coordinates ──────────────────────────────────────
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    this.gl.setPixelRatio(this.pixelRatio);
+    const w = this.viewportWidth = window.innerWidth, h = this.viewportHeight = window.innerHeight;
+    const effectiveDpr = Math.max(0.8, Math.min(this.pixelRatio, Math.sqrt(1_450_000 / (w * h))));
+    // setPixelRatio reallocates at the old size, so update it only when needed.
+    if (this.gl.getPixelRatio() !== effectiveDpr) this.gl.setPixelRatio(effectiveDpr);
     this.gl.setSize(w, h, false);
-    const cam = this.camera, aspect = w / h;
-    cam.aspect = aspect;
-    const half = THREE.MathUtils.degToRad(cam.fov / 2);
-    // Leave room for the HUD at the top.
-    const needH = (H + 1.5) * 1.12, needW = (W + 1.2) * 1.04;
-    const dist = Math.max(needH / 2 / Math.tan(half), needW / 2 / (Math.tan(half) * aspect));
-    const tilt = THREE.MathUtils.degToRad(10);   // about 80 degrees from the table
-    this.camBase = new THREE.Vector3(0, Math.cos(tilt) * dist, Math.sin(tilt) * dist);
-    this.camLook = new THREE.Vector3(0, 0, -0.55);
-    cam.position.copy(this.camBase);
-    cam.lookAt(this.camLook);
-    cam.updateProjectionMatrix();
-    this.dist = dist;
+    const css = getComputedStyle(document.documentElement);
+    const safe = (side) => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0;
+    const l = Math.max(6, safe("left")), r = Math.max(6, safe("right"));
+    const top = Math.min(h * 0.25, safe("top") + (this.tableId === "classic" ? 63 : 97));
+    const bottom = Math.min(h * 0.15, Math.max(12, safe("bottom") + 6));
+    const cam = this.camera;
+    cam.setViewOffset(w, h, (r - l) / 2, (bottom - top) / 2, w, h);
+    const tilt = THREE.MathUtils.degToRad(10);
+    this.camLook = new THREE.Vector3(0, 0, 0);
+    const corner = new THREE.Vector3();
+    const frame = (distance) => {
+      cam.position.set(0, Math.cos(tilt) * distance, Math.sin(tilt) * distance);
+      cam.lookAt(this.camLook);
+      cam.updateMatrixWorld();
+    };
+    let min = 2, max = 165;
+    // Include the physical rim at every edge. Keep the playable dimensions
+    // fixed and the resulting corners clear of system chrome and the HUD.
+    for (let i = 0; i < 17; i++) {
+      const distance = (min + max) / 2;
+      frame(distance);
+      let fits = true;
+      for (const x of [-W / 2 - 0.36, W / 2 + 0.36]) {
+        for (const z of [-H / 2 - 0.36, H / 2 + 0.36]) {
+          corner.set(x, 0.5, z).project(cam);
+          const px = (corner.x + 1) * w / 2, py = (1 - corner.y) * h / 2;
+          fits &&= px >= l && px <= w - r && py >= top && py <= h - bottom;
+        }
+      }
+      if (fits) max = distance; else min = distance;
+    }
+    frame(max);
+    this.camBase = cam.position.clone();
+    this.layoutCamera.copy(cam);
+    this.layoutCamera.updateMatrixWorld();
   }
 
-  // Screen pixels per table unit, for turning a drag into table movement.
-  pxPerUnit() { return window.innerHeight / (2 * this.dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))); }
+  groundAt(x, y) {
+    this.pointerNdc.set(2 * x / this.viewportWidth - 1, 1 - 2 * y / this.viewportHeight);
+    this.pointerRay.setFromCamera(this.pointerNdc, this.layoutCamera);
+    this.pointerRay.ray.intersectPlane(this.ground, this.pointerHit);
+    return { x: this.pointerHit.x, y: -this.pointerHit.z };
+  }
 
   project(x, y, lift = 0.6) {
     const v = new THREE.Vector3(sx(x), lift, sz(y)).project(this.camera);
-    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+    return { x: (v.x + 1) * this.viewportWidth / 2, y: (1 - v.y) * this.viewportHeight / 2 };
   }
 
   // ── events from the engine ──────────────────────────────────────
@@ -853,16 +901,14 @@ export class Renderer {
   }
 
   burst(x, y, color, n) {
-    this.color.set(color);
+    if (this.qualityStep >= 2) n = Math.ceil(n * 0.65);
+    const tint = this.color.set(color).getHex(THREE.LinearSRGBColorSpace);
     for (let i = 0; i < n; i++) {
       const b = this.bitState[this.bitNext];
-      const slot = this.bitNext;
       this.bitNext = (this.bitNext + 1) % MAX_BITS;
       const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 2.5;
-      Object.assign(b, { live: true, x: sx(x), y: 0.25, z: sz(y), vx: Math.cos(a) * s, vy: 2 + Math.random() * 2.5, vz: Math.sin(a) * s, t: 0, life: 0.45 + Math.random() * 0.25, rot: Math.random() * 6 });
-      this.bits.setColorAt(slot, this.color);
+      Object.assign(b, { live: true, x: sx(x), y: 0.25, z: sz(y), vx: Math.cos(a) * s, vy: 2 + Math.random() * 2.5, vz: Math.sin(a) * s, t: 0, life: 0.45 + Math.random() * 0.25, rot: Math.random() * 6, tint });
     }
-    this.bits.instanceColor.needsUpdate = true;
   }
 
   // A warning line from scene point (X, Z) along engine direction (dx, dy).
@@ -872,7 +918,7 @@ export class Renderer {
     l.position.set(X, 0.02, Z);
     l.rotation.y = Math.atan2(dy, dx);
     l.scale.set(len, 1, width);
-    l.material.opacity = opacity;
+    l.material.opacity = this.quietEffects ? Math.max(0.42, opacity) : opacity;
   }
 
   // ── per-frame drawing ───────────────────────────────────────────
@@ -880,6 +926,7 @@ export class Renderer {
   // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
   // second, instead of the hero holding still on frames with no step.
   render(g, frameDt, opts = {}) {
+    this.quietEffects = opts.reduceMotion;
     this.clock += frameDt;
     const t = this.clock, o = this.tmp, p = g.player;
     const a = opts.alpha == null ? 1 : opts.alpha;
@@ -900,17 +947,17 @@ export class Renderer {
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
     if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
-    this.player.visible = g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
+    this.player.visible = opts.reduceMotion || g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
     this.grazeRing.material.opacity = g.grazing ? 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
-    const counts = {};
-    for (const k of Object.keys(this.inst)) counts[k] = 0;
+    const counts = this.crumbCounts;
+    for (const k of this.crumbKinds) counts[k] = 0;
     let rings = 0, lines = 0, champ = 0;
-    const base = new THREE.Color(), gold = new THREE.Color(COLORS.champ), frost = new THREE.Color(COLORS.frozen);
+    const base = this.crumbColor, gold = this.championColor, frost = this.frostColor;
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
       if (!m || counts[c.type] >= CAPS[c.type]) continue;
@@ -957,16 +1004,12 @@ export class Renderer {
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
-        this.line(lines++, lx(c), lz(c), c.dx, c.dy, c.type === "sprinkle" ? 9.5 * 0.55 + 0.6 : 6, 0.34, c.mt > lock ? 0.18 : 0.45 + Math.sin(t * 40) * 0.15);
+        this.line(lines++, lx(c), lz(c), c.dx, c.dy, c.type === "sprinkle" ? 9.5 * 0.55 + 0.6 : 6, 0.34, c.mt > lock ? 0.18 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
       }
     }
-    for (const k of Object.keys(this.inst)) {
-      const m = this.inst[k];
-      m.count = counts[k]; m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
-    this.rings.count = rings; this.rings.instanceMatrix.needsUpdate = true;
-    this.champRings.count = champ; this.champRings.instanceMatrix.needsUpdate = true;
+    for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
+    this.flushInstances(this.rings, rings);
+    this.flushInstances(this.champRings, champ);
 
     // Bosses.
     this.landRing.visible = false;
@@ -1002,7 +1045,7 @@ export class Renderer {
       } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
       // Dash and aim warnings.
       if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
-        this.line(lines++, lx(b), lz(b), b.dx, b.dy, 10, b.r * 1.6, b.mt > 0.45 ? 0.2 : 0.45 + Math.sin(t * 40) * 0.15);
+        this.line(lines++, lx(b), lz(b), b.dx, b.dy, 10, b.r * 1.6, b.mt > 0.45 ? 0.2 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
       }
       if (b.kind === "popper" && b.mode === "aim") {
         const n = 5 + Math.min(2, b.parts - b.partsLeft);
@@ -1146,19 +1189,21 @@ export class Renderer {
       d.rotation.y = -t * 5;
     });
 
-    // Crumb bits.
+    // Keep only moving crumb bits in the instance buffers.
+    let bits = 0;
     for (let i = 0; i < MAX_BITS; i++) {
       const b = this.bitState[i];
       if (!b.live) continue;
       b.t += frameDt;
-      if (b.t >= b.life) { b.live = false; this.bits.setMatrixAt(i, this.zero); continue; }
+      if (b.t >= b.life) { b.live = false; continue; }
       b.vy -= 14 * frameDt;
       b.x += b.vx * frameDt; b.y = Math.max(0.05, b.y + b.vy * frameDt); b.z += b.vz * frameDt;
       o.position.set(b.x, b.y, b.z); o.rotation.set(b.rot + b.t * 10, b.rot, 0);
       o.scale.setScalar(1 - b.t / b.life); o.updateMatrix();
-      this.bits.setMatrixAt(i, o.matrix);
+      this.bits.setMatrixAt(bits, o.matrix);
+      this.bits.setColorAt(bits++, this.color.setHex(b.tint, THREE.LinearSRGBColorSpace));
     }
-    this.bits.count = MAX_BITS; this.bits.instanceMatrix.needsUpdate = true;
+    this.flushInstances(this.bits, bits);
 
     // Camera shake.
     const cam = this.camera;
@@ -1171,19 +1216,39 @@ export class Renderer {
     cam.lookAt(this.camLook);
 
     this.gl.render(this.scene, cam);
-    this.adaptQuality(frameDt);
+    if (opts.trackQuality !== false) this.adaptQuality(frameDt);
   }
 
-  // Slow phone: drop resolution, then shadows. Never raises it again in a run.
+  flushInstances(mesh, count) {
+    mesh.count = count;
+    if (!count) return;
+    const matrix = mesh.instanceMatrix, color = mesh.instanceColor;
+    matrix.clearUpdateRanges(); matrix.addUpdateRange(0, count * 16); matrix.needsUpdate = true;
+    if (color) {
+      color.clearUpdateRanges(); color.addUpdateRange(0, count * 3); color.needsUpdate = true;
+    }
+  }
+
+  // Only live gameplay contributes to this window. A single slow frame,
+  // backgrounding or a deliberately low-rate menu cannot lower quality.
   adaptQuality(frameDt) {
-    if (frameDt <= 0 || frameDt > 0.5) return;
-    this.frameMs.push(frameDt * 1000);
-    if (this.frameMs.length < 120) return;
-    const avg = this.frameMs.reduce((a, b) => a + b, 0) / this.frameMs.length;
-    this.frameMs.length = 0;
-    if (avg < 22 || this.qualityStep >= 2) return;
+    if (frameDt <= 0 || this.qualityStep >= 2) return;
+    this.frameWindow += frameDt;
+    if (frameDt > 0.024) this.slowFrames += frameDt;
+    if (this.frameWindow < 1.25) return;
+    const sustained = this.slowFrames >= this.frameWindow * 0.48;
+    this.frameWindow = this.slowFrames = 0;
+    if (!sustained) return;
     this.qualityStep++;
-    if (this.qualityStep === 1) { this.pixelRatio = Math.max(1, this.pixelRatio * 0.7); this.resize(); }
-    else { this.gl.shadowMap.enabled = false; this.sun.castShadow = false; }
+    if (this.qualityStep === 1) {
+      this.pixelRatio = Math.max(0.8, this.maxPixelRatio * 0.76);
+      this.sun.shadow.mapSize.set(512, 512);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.resize();
+    } else {
+      this.gl.shadowMap.enabled = false;
+      this.sun.castShadow = false;
+    }
   }
 }

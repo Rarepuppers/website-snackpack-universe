@@ -1,0 +1,109 @@
+// Device-space coordinates: right, up and out of the screen in portrait.
+const RAD = Math.PI / 180;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const normalise = (x, y, z) => {
+  const length = Math.hypot(x, y, z);
+  return { x: x / length, y: y / length, z: z / length };
+};
+const zero = Object.freeze({ x: 0, y: 0 });
+
+export const tiltPresets = Object.freeze({
+  calm: { sensitivity: 0.75, dead: 3 },
+  standard: { sensitivity: 1, dead: 2.4 },
+  quick: { sensitivity: 1.25, dead: 2 }
+});
+
+export function orientationGravity(beta, gamma) {
+  const b = beta * RAD, g = gamma * RAD;
+  return { x: Math.sin(g), y: -Math.sin(b) * Math.cos(g), z: Math.cos(b) * Math.cos(g) };
+}
+
+export function tiltSettings(save) {
+  const preset = tiltPresets[save.tiltPreset] || tiltPresets.standard;
+  const sensitivity = Number.isFinite(save.sens) ? clamp(save.sens, 0.6, 1.6) : preset.sensitivity;
+  const dead = Number.isFinite(save.tiltDead) ? clamp(save.tiltDead, 1.5, 5) : preset.dead;
+  return { sensitivity, dead, invert: save.invert === true };
+}
+
+export class TiltInput {
+  constructor() {
+    this.raw = null;
+    this.filtered = null;
+    this.neutral = null;
+    this.samples = [];
+    this.lastSample = -Infinity;
+    this.engaged = false;
+    this.needsCalibration = true;
+    this.checkPose = false;
+  }
+
+  sample(x, y, z, now) {
+    const length = Math.hypot(x, y, z);
+    if (!Number.isFinite(length) || length < 0.5 || length > 1.5) return;
+    const raw = normalise(x, y, z);
+    const gap = now - this.lastSample;
+    if (gap <= 0) return;
+    this.lastSample = now;
+    this.raw = raw;
+    const mix = 1 - Math.exp(-gap / 38);
+    const prev = this.filtered || raw;
+    this.filtered = normalise(
+      prev.x + (raw.x - prev.x) * mix, prev.y + (raw.y - prev.y) * mix, prev.z + (raw.z - prev.z) * mix
+    );
+    this.samples.push({ ...raw, now });
+    while (this.samples[0].now < now - 460) this.samples.shift();
+    if (this.checkPose && this.neutral) {
+      this.checkPose = false;
+      if (dot(this.neutral, raw) < Math.cos(20 * RAD)) this.needsCalibration = true;
+    }
+  }
+
+  resetSamples({ checkPose = false } = {}) {
+    this.raw = this.filtered = null;
+    this.samples.length = 0;
+    this.lastSample = -Infinity;
+    this.engaged = false;
+    this.checkPose ||= checkPose;
+  }
+
+  stableNeutral(now) {
+    const first = this.samples[0];
+    if (!first || this.lastSample - first.now < 240 || now - this.lastSample > 140 || this.samples.length < 5) return null;
+    let x = 0, y = 0, z = 0;
+    for (const v of this.samples) { x += v.x; y += v.y; z += v.z; }
+    if (Math.hypot(x, y, z) < this.samples.length * 0.9) return null;
+    const neutral = normalise(x, y, z);
+    return this.samples.every((v) => dot(v, neutral) >= Math.cos(1.8 * RAD)) ? neutral : null;
+  }
+
+  calibrate(now) {
+    const n = this.stableNeutral(now);
+    // A phone resting on its side has no useful horizontal tilt axis.
+    if (!n || Math.abs(n.x) > 0.96) return false;
+    this.neutral = n;
+    this.east = normalise(1 - n.x * n.x, -n.x * n.y, -n.x * n.z);
+    const e = this.east;
+    this.north = { x: n.y * e.z - n.z * e.y, y: n.z * e.x - n.x * e.z, z: n.x * e.y - n.y * e.x };
+    this.filtered = n;
+    this.engaged = false;
+    this.needsCalibration = this.checkPose = false;
+    return true;
+  }
+
+  read(now, { sensitivity, dead, invert }) {
+    if (!this.filtered || this.needsCalibration || now - this.lastSample > 180) {
+      this.engaged = false;
+      return zero;
+    }
+    const x = dot(this.filtered, this.east);
+    const y = dot(this.filtered, this.north);
+    const length = Math.hypot(x, y);
+    const degrees = Math.atan2(length, dot(this.filtered, this.neutral)) / RAD;
+    this.engaged = degrees >= dead + (this.engaged ? -0.35 : 0.35);
+    if (!this.engaged || length < 1e-6) return zero;
+    const linear = clamp((degrees - (dead - 0.35)) / (22 / sensitivity - (dead - 0.35)), 0, 1);
+    const response = linear * (0.38 + 0.62 * linear);
+    return { x: x / length * response, y: y / length * response * (invert ? -1 : 1) };
+  }
+}
