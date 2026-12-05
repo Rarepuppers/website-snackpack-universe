@@ -9,3 +9,9 @@
 - The World 1 props and UI kit are original SnackPack Universe assets. The shelf figurines adapt the Snack Haul driver build scripts and use new Neat Pack meshes and pedestals.
 - Mabel Crumb reuses the shared Bakery Hills portrait. Neat Pack’s WebP is derived from the shared master in the SnackPack Universe monorepo under `shared-assets/art-source/characters/mabel-crumb/`.
 - The wordmark and backdrop use Neat Pack’s own Blender renders and the website’s Fraunces and DM Sans fonts.
+
+## M3
+
+- The Dairy Dunes food, warehouse cargo additions, modular shelves and crates, and room sets were made for Neat Pack. The locked item table is `catalogue.json`.
+- Depot bread, eggs, ice cream, bottled milk, melon, and popcorn build from the original Snack Haul cargo scripts. The chilli sack uses the Snack Haul GLB geometry. The dock pickup adapts the Snack Haul pickup’s model and builder for a parked, opaque open-bed truck. The shared originals are unchanged.
+- Farmer Dot and Captain Comb use the existing Snack Haul portrait masters. The Neat Pack versions are resized transparent WebP derivatives. There are no new character designs in M3.

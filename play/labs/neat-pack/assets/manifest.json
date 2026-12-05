@@ -259,6 +259,451 @@
       "tags": [],
       "variants": [],
       "tris": 2452
+    },
+    "eggs": {
+      "file": "glb/eggs.glb",
+      "cells": [
+        3,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "fragile"
+      ],
+      "variants": [],
+      "tris": 1736
+    },
+    "cupcakes": {
+      "file": "glb/cupcakes.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "fragile"
+      ],
+      "variants": [],
+      "tris": 1900
+    },
+    "milk": {
+      "file": "glb/milk.glb",
+      "cells": [
+        1,
+        1,
+        3
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "heavy",
+        "upright"
+      ],
+      "variants": [],
+      "tris": 1084
+    },
+    "melon": {
+      "file": "glb/melon.glb",
+      "cells": [
+        2,
+        2,
+        2
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [
+        "heavy"
+      ],
+      "variants": [],
+      "tris": 612
+    },
+    "jam": {
+      "file": "glb/jam.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [
+        "upright"
+      ],
+      "variants": [],
+      "tris": 1460
+    },
+    "butter": {
+      "file": "glb/butter.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 716
+    },
+    "wedge": {
+      "file": "glb/wedge.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 708
+    },
+    "soda": {
+      "file": "glb/soda.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [],
+      "variants": [],
+      "tris": 792
+    },
+    "pickles": {
+      "file": "glb/pickles.glb",
+      "cells": [
+        2,
+        2,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [
+        "upright"
+      ],
+      "variants": [],
+      "tris": 1648
+    },
+    "lettuce": {
+      "file": "glb/lettuce.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "tris": 2876
+    },
+    "carrotbag": {
+      "file": "glb/carrotbag.glb",
+      "cells": [
+        3,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 612
+    },
+    "leftovers": {
+      "file": "glb/leftovers.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [],
+      "variants": [],
+      "tris": 648
+    },
+    "ketchup": {
+      "file": "glb/ketchup.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [
+        "upright"
+      ],
+      "variants": [],
+      "tris": 664
+    },
+    "cereal": {
+      "file": "glb/cereal.glb",
+      "cells": [
+        2,
+        1,
+        3
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [],
+      "variants": [],
+      "tris": 900
+    },
+    "c_bread": {
+      "file": "glb/c_bread.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "wood",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 1008
+    },
+    "c_eggs": {
+      "file": "glb/c_eggs.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "fragile",
+        "fresh"
+      ],
+      "variants": [],
+      "tris": 460
+    },
+    "c_icecream": {
+      "file": "glb/c_icecream.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "cold",
+        "upright"
+      ],
+      "variants": [],
+      "tris": 340
+    },
+    "c_honey": {
+      "file": "glb/c_honey.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [
+        "dry",
+        "upright"
+      ],
+      "variants": [],
+      "tris": 1220
+    },
+    "c_chilli": {
+      "file": "glb/c_chilli.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 692
+    },
+    "c_cheese": {
+      "file": "glb/c_cheese.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [
+        "cold",
+        "heavy"
+      ],
+      "variants": [],
+      "tris": 726
+    },
+    "c_popcorn": {
+      "file": "glb/c_popcorn.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 492
+    },
+    "c_lantern": {
+      "file": "glb/c_lantern.glb",
+      "cells": [
+        2,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
+    },
+    "c_milk": {
+      "file": "glb/c_milk.glb",
+      "cells": [
+        1,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "glass",
+      "tags": [
+        "cold",
+        "heavy",
+        "upright"
+      ],
+      "variants": [],
+      "tris": 772
+    },
+    "c_melon": {
+      "file": "glb/c_melon.glb",
+      "cells": [
+        2,
+        2,
+        2
+      ],
+      "shape": null,
+      "material": "soft",
+      "tags": [
+        "fresh",
+        "heavy"
+      ],
+      "variants": [],
+      "tris": 272
+    },
+    "parcel_111": {
+      "file": "glb/parcel_111.glb",
+      "cells": [
+        1,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
+    },
+    "parcel_211": {
+      "file": "glb/parcel_211.glb",
+      "cells": [
+        2,
+        1,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
+    },
+    "parcel_221": {
+      "file": "glb/parcel_221.glb",
+      "cells": [
+        2,
+        2,
+        1
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
+    },
+    "parcel_212": {
+      "file": "glb/parcel_212.glb",
+      "cells": [
+        2,
+        1,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
+    },
+    "parcel_322": {
+      "file": "glb/parcel_322.glb",
+      "cells": [
+        3,
+        2,
+        2
+      ],
+      "shape": null,
+      "material": "paper",
+      "tags": [
+        "dry"
+      ],
+      "variants": [],
+      "tris": 732
     }
   },
   "containers": {
@@ -297,10 +742,152 @@
         "blocked": "glb/bento_small_blocked.glb"
       },
       "example": "glb/bento_small_example_4x4.glb"
+    },
+    "fridge": {
+      "parts": {
+        "floor": "glb/fridge_floor.glb",
+        "wall": "glb/fridge_wall.glb",
+        "corner": "glb/fridge_corner.glb",
+        "divider": "glb/fridge_divider.glb",
+        "lid": "glb/fridge_lid.glb",
+        "blocked": "glb/fridge_blocked.glb"
+      },
+      "layout": "back_and_sides",
+      "example": "glb/fridge_example_4x4.glb",
+      "exampleSize": [
+        4,
+        4,
+        2
+      ],
+      "maxSize": [
+        6,
+        4,
+        3
+      ]
+    },
+    "pantry": {
+      "parts": {
+        "floor": "glb/pantry_floor.glb",
+        "wall": "glb/pantry_wall.glb",
+        "corner": "glb/pantry_corner.glb",
+        "divider": "glb/pantry_divider.glb",
+        "lid": "glb/pantry_lid.glb",
+        "blocked": "glb/pantry_blocked.glb"
+      },
+      "layout": "perimeter",
+      "example": "glb/pantry_example_4x4.glb",
+      "exampleSize": [
+        4,
+        4,
+        1
+      ],
+      "maxSize": [
+        6,
+        4,
+        2
+      ]
+    },
+    "crate": {
+      "parts": {
+        "floor": "glb/crate_floor.glb",
+        "wall": "glb/crate_wall.glb",
+        "corner": "glb/crate_corner.glb",
+        "divider": "glb/crate_divider.glb",
+        "lid": "glb/crate_lid.glb",
+        "blocked": "glb/crate_blocked.glb"
+      },
+      "layout": "perimeter",
+      "example": "glb/crate_example_4x4.glb",
+      "exampleSize": [
+        4,
+        4,
+        2
+      ],
+      "category": "dry",
+      "endMark": "glb/crate_end_mark.glb",
+      "colourways": {
+        "cold": {
+          "parts": {
+            "floor": "glb/crate_cold_floor.glb",
+            "wall": "glb/crate_cold_wall.glb",
+            "corner": "glb/crate_cold_corner.glb",
+            "divider": "glb/crate_cold_divider.glb",
+            "lid": "glb/crate_cold_lid.glb",
+            "blocked": "glb/crate_cold_blocked.glb"
+          },
+          "layout": "perimeter",
+          "example": "glb/crate_cold_example_4x4.glb",
+          "exampleSize": [
+            4,
+            4,
+            2
+          ],
+          "category": "cold",
+          "endMark": "glb/crate_cold_end_mark.glb",
+          "maxSize": [
+            6,
+            5,
+            4
+          ]
+        },
+        "fresh": {
+          "parts": {
+            "floor": "glb/crate_fresh_floor.glb",
+            "wall": "glb/crate_fresh_wall.glb",
+            "corner": "glb/crate_fresh_corner.glb",
+            "divider": "glb/crate_fresh_divider.glb",
+            "lid": "glb/crate_fresh_lid.glb",
+            "blocked": "glb/crate_fresh_blocked.glb"
+          },
+          "layout": "perimeter",
+          "example": "glb/crate_fresh_example_4x4.glb",
+          "exampleSize": [
+            4,
+            4,
+            2
+          ],
+          "category": "fresh",
+          "endMark": "glb/crate_fresh_end_mark.glb",
+          "maxSize": [
+            6,
+            5,
+            4
+          ]
+        }
+      },
+      "maxSize": [
+        6,
+        5,
+        4
+      ]
+    },
+    "sidetable": {
+      "parts": {
+        "floor": "glb/sidetable_floor.glb",
+        "wall": "glb/sidetable_wall.glb",
+        "corner": "glb/sidetable_corner.glb",
+        "divider": "glb/sidetable_divider.glb",
+        "lid": "glb/sidetable_lid.glb",
+        "blocked": "glb/sidetable_blocked.glb"
+      },
+      "layout": "floor_only",
+      "example": "glb/sidetable_example_4x4.glb",
+      "exampleSize": [
+        4,
+        4,
+        1
+      ],
+      "maxSize": [
+        6,
+        5,
+        1
+      ]
     }
   },
   "sets": {
-    "bakery_table": "glb/set_bakery_table.glb"
+    "bakery_table": "glb/set_bakery_table.glb",
+    "farmhouse_kitchen": "glb/set_farmhouse_kitchen.glb",
+    "depot": "glb/set_depot.glb"
   },
   "audio": {
     "soft_pickup": [
@@ -454,7 +1041,9 @@
     "booklava": "glb/fig_booklava.glb"
   },
   "hosts": {
-    "mabel": "webp/hosts/mabel.webp"
+    "mabel": "webp/hosts/mabel.webp",
+    "farmer_dot": "webp/hosts/farmer_dot.webp",
+    "captain_comb": "webp/hosts/captain_comb.webp"
   },
   "art": {
     "title_logo": "webp/art/title_logo.webp",
