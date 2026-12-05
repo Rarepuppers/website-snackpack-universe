@@ -8,9 +8,14 @@ import { SKIN_STARS, skinName } from "./skins.js";
 
 const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
-const Q = new URLSearchParams(location.search);
+const host = window.TabletopHoleHost;
+const Q = new URLSearchParams(host ? "" : location.search);
+let fullGame = host?.fullGame === true;
+const accessible = world => !host || !world || world === "bakery" || fullGame;
+const openFullGame = () => host?.send("full-game");
 const SAVE_KEY = "th_proto_v1";
-const campaignPreview = Q.has("campaign") && !window.TabletopHoleHost;
+const campaignPreview = Q.has("campaign");
+const worldMap = campaignPreview || !!host;
 let campaignWorld = campaignPreview && ["harbour","ridge"].includes(Q.get("world")) ? Q.get("world") : "bakery";
 const campaignLevels = () => TH.PAID_LEVELS[campaignWorld] || TH.LEVELS;
 const worldNames = { bakery:"Bakery Hills", harbour: "Honey Harbour", ridge: "Chilli Ridge" };
@@ -59,8 +64,9 @@ function buzz(ms) {
 
 // ---------- view ----------
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
-const view = new View($("view"), tierSetting(), campaignPreview || Q.has("worlds"));
-view.setSkin(save.settings.skin || "classic");
+const view = new View($("view"), tierSetting(), worldMap || Q.has("worlds"));
+const selectedSkin = () => save.settings.skin === "golden" && !fullGame ? "classic" : save.settings.skin || "classic";
+view.setSkin(selectedSkin());
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
 let acc = 0, last = performance.now(), paused = true, levelIndex = 0, ended = false;
 const perf = [], perfSeconds = Number(Q.get("perf")) || 20;
@@ -262,7 +268,8 @@ requestAnimationFrame(frame);
 
 // ---------- sheets ----------
 const veil = $("veil"), sheet = $("sheet");
-function show(html) { sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("frenzy").classList.remove("on"); }
+let onWorldMap = false;
+function show(html) { onWorldMap = false; sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("frenzy").classList.remove("on"); }
 function hide() { veil.classList.remove("on"); }
 const stars = (n, max = 3) => Array.from({ length: max }, (_, i) => `<span class="${i < n ? "" : "off"}">★</span>`).join("");
 const hasStar = (level) => (save.stars[level.id] || 0) >= 1;
@@ -306,10 +313,11 @@ function home() {
   }
   const levels = campaignLevels();
   const completed = levels.filter(hasStar).length;
-  const tabs = campaignPreview ? `<nav class="world-tabs" aria-label="Playtest worlds">
+  const locked = !accessible(campaignWorld);
+  const tabs = worldMap ? `<nav class="world-tabs" aria-label="Worlds">
     ${Object.entries(worldNames).map(([id,name]) => `<button type="button" class="btn" data-world="${id}"
-      aria-pressed="${id === campaignWorld}">${name}</button>`).join("")}</nav>` : "";
-  const cards = levels.map((L, i) => {
+      aria-pressed="${id === campaignWorld}">${name}${accessible(id) ? "" : '<img class="glyph" src="assets/ui/lock.webp" alt="Locked">'}</button>`).join("")}</nav>` : "";
+  const cards = locked ? "" : levels.map((L, i) => {
     const open = unlocked(i), earned = save.stars[L.id] || 0, zen = hasStar(L);
     const detail = !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
@@ -336,16 +344,17 @@ function home() {
     <section class="world" aria-labelledby="world-title">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/${worldIcons[campaignWorld]}.webp" alt="">
-        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${completed}/${levels.length} levels cleared</small></div>
+        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} levels cleared`}</small></div>
       </div>
       <div class="world-map" data-map="${campaignWorld}" aria-hidden="true"></div>
+      ${locked ? '<div class="actions"><button type="button" class="btn primary" id="full-game">View Full Game</button></div>' : `
       <div class="world-actions">
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
         ${worldStickers[campaignWorld] ? '<button class="btn" id="stickers">Snack-opedia</button>' : ""}
       </div>
       <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
-      <div class="level-list">${cards}</div>
+      <div class="level-list">${cards}</div>`}
     </section>
   </div>`);
   sheet.querySelectorAll("[data-level]").forEach(button =>
@@ -353,14 +362,16 @@ function home() {
   sheet.querySelectorAll("[data-zen]").forEach(button =>
     button.addEventListener("click", () => start(Number(button.dataset.zen),"zen")));
   $("settings").addEventListener("click", settings);
-  $("skins").addEventListener("click", showSkins);
+  onWorldMap = true;
+  $("full-game")?.addEventListener("click", openFullGame);
+  $("skins")?.addEventListener("click", showSkins);
   $("stickers")?.addEventListener("click",showStickers);
   sheet.querySelectorAll("[data-world]").forEach(button => button.addEventListener("click",() => {
     campaignWorld = button.dataset.world;
     home();
     sheet.querySelector('[aria-pressed="true"]')?.focus();
   }));
-  $("blitz").addEventListener("click", () => start("blitz"));
+  $("blitz")?.addEventListener("click", () => start("blitz"));
   $("sheet-title").focus({ preventScroll: true });
 }
 
@@ -419,8 +430,8 @@ function showWorldTests() {
 
 function showSkins() {
   const total = Object.values(save.stars).reduce((sum, value) => sum + value, 0);
-  const selected = save.settings.skin || "classic";
-  const tiles = [...Object.entries(SKIN_STARS),["golden",Infinity]].map(([id,need]) =>
+  const selected = selectedSkin();
+  const tiles = [...Object.entries(SKIN_STARS),["golden",fullGame ? 0 : Infinity]].map(([id,need]) =>
     `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${total < need ? "disabled" : ""}>
       <img src="assets/ui/skin_${id}.webp" width="64" height="64" alt=""><strong>${skinName(id)}</strong>
       ${total < need ? `<small>${id === "golden" ? "Full Game" : need + " stars"}</small>` : ""}
@@ -461,7 +472,7 @@ function settings() {
     </div>
     <p class="how">Graphics now: ${view.tier}. Auto lowers detail if play slows down.</p>
     <div class="actions"><button class="btn primary" id="done">Done</button>
-      ${window.TabletopHoleHost ? '<button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div>`);
+      ${host ? '<button class="btn" id="settings-full-game">Full Game and Restore Purchases</button><button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div>`);
   sheet.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     const key = b.parentElement.dataset.key, raw = b.dataset.v;
     s[key] = raw === "true" ? true : raw === "false" ? false : raw;
@@ -474,7 +485,8 @@ function settings() {
   }));
   $("sheet-title").focus({ preventScroll: true });
   $("done").addEventListener("click", home);
-  $("privacy")?.addEventListener("click",() => window.TabletopHoleHost.send("privacy"));
+  $("privacy")?.addEventListener("click",() => host.send("privacy"));
+  $("settings-full-game")?.addEventListener("click",openFullGame);
 }
 
 function orderName(type, quantity) {
@@ -519,9 +531,12 @@ function objectives(L) {
 }
 
 function start(i, mode) {
+  if (host && typeof i !== "number" && i !== "blitz") return;
+  const level = i === "blitz" ? TH.BLITZ[campaignWorld] : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
+  if (!level || !accessible(level.world)) return;
+  if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
   clearTimeout(resultsTimer);
   levelIndex = i;
-  const level = i === "blitz" ? TH.BLITZ[campaignWorld] : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   game = TH.createGame({ level, mode });
   const L = game.level;
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
@@ -683,7 +698,7 @@ function finish(r) {
   if (r.stars) sound.play("star_"+r.stars,1,640);
   buzz(r.stars > 0 ? [20, 40, 20, 40, 60] : 60);
   const next = levelIndex + 1 < campaignLevels().length && unlocked(levelIndex + 1);
-  const nextWorld = campaignPreview && r.finale ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
+  const nextWorld = worldMap && r.finale ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
   const headline = r.finale ? `You ate ${worldNames[campaignWorld]}!` : r.stars === 0 ? "Not quite!"
     : r.goal?.kind === "order" ? "Order filled!" : r.goal?.kind === "chain" ? L.world ? "Crate stacks cleared!" : "Cookie stacks cleared!"
     : r.cleared >= 0.999 ? "Counter cleared!" : "Time!";
@@ -731,4 +746,19 @@ const want = Number(Q.get("level"));
 if (want >= 1 && want <= campaignLevels().length) start(want - 1);
 else home();
 
-window.TabletopHoleHost?.send("ready");
+if (host) {
+  host.updateAccess = unlocked => {
+    if (fullGame === (unlocked === true)) return;
+    fullGame = unlocked === true;
+    void view.setSkin(selectedSkin());
+    if (onWorldMap || (!fullGame && game?.level.world)) {
+      if (!fullGame && game?.level.world) {
+        paused = true;
+        ended = true;
+        game = null;
+      }
+      home();
+    } else if ($("skin-done")) showSkins();
+  };
+  host.send("ready", { paidLevels:Object.values(TH.PAID_LEVELS).flat().length });
+}
