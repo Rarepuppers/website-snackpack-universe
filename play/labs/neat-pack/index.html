@@ -19,10 +19,13 @@
   <main class="game">
     <header class="head">
       <div>
-        <p class="series">Neat Pack · Morning Bento</p>
+        <p id="series" class="series">Neat Pack · Morning Bento</p>
         <h1 id="title">Morning Bento</h1>
       </div>
       <div class="settings-actions">
+      <button id="hub" type="button" class="icon-only" aria-label="Worlds and Cozy Shelf">
+        <img width="26" height="26" src="./assets/webp/ui/home.webp" alt="">
+      </button>
       <button type="button" id="sound" class="icon-only" aria-label="Sound" aria-pressed="false">
         <img width="26" height="26" src="./assets/webp/ui/sound_off.webp" alt="">
       </button>
@@ -39,13 +42,15 @@
       </div>
     </header>
     <div class="host">
-      <img src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
+      <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
       <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
     </div>
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
       <p id="board-help" class="sr-only">Select an item. Use the arrow keys to move its outline and Enter to place it. Escape cancels selection.</p>
+      <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
+      <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
       <section id="complete" class="completion" hidden aria-labelledby="completion-title">
         <div>
@@ -57,9 +62,14 @@
       </section>
     </div>
     <section class="packing" aria-label="Packing tools and tray">
+      <div id="dispatch" class="dispatch" hidden>
+        <button id="incoming" type="button" aria-pressed="false">Incoming crate</button>
+        <span id="parking" aria-live="polite"></span>
+      </div>
       <div class="toolbar" role="group" aria-label="Packing tools">
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
         <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
+        <button type="button" id="tip-item" aria-pressed="false" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
         <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
         <button type="button" id="peek" aria-pressed="false" hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
         <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
@@ -70,6 +80,7 @@
           <button type="button" id="cancel" hidden>Cancel selection</button></div>
       </div>
       <ul id="tray" class="tray"></ul>
+      <ul id="unload" class="tray" aria-label="Incoming cargo" hidden></ul>
     </section>
     <footer class="levels" aria-label="Level navigation">
       <button type="button" id="previous" aria-label="Previous level"><img src="./assets/webp/ui/back.webp" alt=""></button>
@@ -79,5 +90,25 @@
       <button type="button" id="restart">Restart</button>
     </footer>
   </main>
+  <dialog id="hub-panel" aria-labelledby="hub-title">
+    <header class="hub-head">
+      <h2 id="hub-title">Neat Pack</h2>
+      <form method="dialog"><button class="icon-only" aria-label="Close">&#215;</button></form>
+    </header>
+    <div id="world-map" class="world-map" aria-label="Worlds"></div>
+    <button id="daily" class="primary" type="button">Daily Puzzle</button>
+    <section aria-labelledby="shelf-title">
+      <h3 id="shelf-title">My Cozy Shelf</h3>
+      <img id="shelf-view" alt="" hidden>
+      <p id="shelf-progress"></p>
+    </section>
+    <label for="theme">Room theme</label>
+    <select id="theme"></select>
+    <section aria-labelledby="secret-title">
+      <h3 id="secret-title">Secret Box</h3>
+      <p id="secret-progress"></p>
+      <button id="bonus" class="primary" type="button" hidden>Open the Secret Box</button>
+    </section>
+  </dialog>
 </body>
 </html>

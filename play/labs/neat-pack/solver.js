@@ -1,4 +1,4 @@
-import { canLift, drop, orient, preview, score } from './engine.js';
+import { acceptsCargo, canLift, drop, orient, preview, score } from './engine.js';
 
 const inputCache = new WeakMap();
 
@@ -11,12 +11,16 @@ function catalogPlacements(state) {
   const encode = (cells) => {
     let above = 0n;
     let below = 0n;
+    let onTop = 0n;
+    let under = 0n;
     for (const [x,z,y] of cells) {
       for (let k = y + 1; k < h; k++) above |= bit(x,z,k);
       for (let k = 0; k < y; k++) below |= bit(x,z,k);
+      if (y+1<h) onTop |= bit(x,z,y+1);
+      if (y>0) under |= bit(x,z,y-1);
     }
     const shape = mask(cells);
-    return { mask: shape, above: above & ~shape, below: below & ~shape };
+    return { mask:shape, above:above & ~shape, below:below & ~shape, onTop:onTop & ~shape, under:under & ~shape };
   };
   const byProp = new Map();
   for (const { prop, item } of state.items) {
@@ -34,7 +38,8 @@ function catalogPlacements(state) {
             for (let x=0; x<=w-pose.size[0]; x++) {
               const cells = pose.cells.map(([a,b,c]) => [a+x,b+z,c+y]);
               const bounds = encode(cells);
-              if (((bounds.mask | bounds.above) & blockers) || seen.has(bounds.mask)) continue;
+              if (((bounds.mask | bounds.above) & blockers) || seen.has(bounds.mask) ||
+                  !acceptsCargo(state.level.container,item,cells)) continue;
               seen.add(bounds.mask);
               options.push({ x,z,y,rotation,tipped,cells,...bounds });
             }
@@ -47,7 +52,7 @@ function catalogPlacements(state) {
 }
 
 function replay(state, targets) {
-  const trial = { ...state, history: [], placements: new Map(state.placements), parked: new Map(state.parked) };
+  const trial = { ...state, source:null, history: [], placements: new Map(state.placements), parked: new Map(state.parked) };
   const remaining = [...targets];
   const moves = [];
   while (remaining.length) {
@@ -71,7 +76,18 @@ function catalogFor(state) {
 export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, maxNodes = Infinity, unturned = false } = {}) {
   const { blockers, all, encode, byProp } = catalogFor(state);
   let fixed = blockers;
-  for (const entry of state.placements.values()) fixed |= encode(entry.cells).mask;
+  let fragileCaps = 0n, heavyFeet = 0n, lightCells = 0n, fixedItems = 0n;
+  const restrictFragile = state.rules.has('fragile');
+  const restrictHeavy = state.rules.has('heavy');
+  for (const [id,entry] of state.placements) {
+    const shape = encode(entry.cells);
+    const tags = state.items[id].item.tags;
+    fixed |= shape.mask;
+    fixedItems |= shape.mask;
+    if (restrictFragile && tags.includes('fragile')) fragileCaps |= shape.onTop;
+    if (restrictHeavy && tags.includes('heavy')) heavyFeet |= shape.under;
+    else lightCells |= shape.mask;
+  }
   const pending = state.items.filter(({ id }) => !state.placements.has(id));
   const uncovers = state.size.reduce((product, n) => product*n, 1) -
     state.blocked.length -
@@ -87,7 +103,7 @@ export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, max
     .filter((candidate) => !((candidate.mask | candidate.above) & fixed) &&
       (!unturned || (!candidate.rotation && !candidate.tipped)))]));
 
-  function search(occupied, rest) {
+  function search(occupied, rest, caps, feet, light, occupiedItems) {
     nodes++;
     if (nodes > maxNodes || ((nodes & 31) === 1 && performance.now() >= deadline)) {
       timedOut = true;
@@ -105,10 +121,14 @@ export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, max
     let choices;
     const fit = new Map();
     const props = new Set();
-    for (const { id, prop } of rest) {
+    for (const { id, prop, item } of rest) {
       if (props.has(prop)) continue;
       props.add(prop);
-      const available = options.get(id).filter(({ mask }) => !(mask & occupied));
+      const fragile = restrictFragile && item.tags.includes('fragile');
+      const heavy = restrictHeavy && item.tags.includes('heavy');
+      const available = options.get(id).filter(({mask,onTop,under}) =>
+        !(mask & (occupied | caps)) && (!fragile || !(onTop & occupiedItems)) &&
+        (heavy ? !(under & light) : !(mask & feet)));
       if (!available.length) { deadEnds++; return; }
       fit.set(id, available);
       if (!choices || available.length < choices.length) choices = available.map((option) => [id, option]);
@@ -126,13 +146,18 @@ export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, max
       }
     }
     for (const [id, option] of choices) {
+      const tags = state.items[id].item.tags;
+      const fragile = restrictFragile && tags.includes('fragile');
+      const heavy = restrictHeavy && tags.includes('heavy');
       targets.push({ id, ...option });
-      search(occupied | option.mask, rest.filter((entry) => entry.id !== id));
+      search(occupied | option.mask, rest.filter((entry) => entry.id!==id),
+        fragile ? caps | option.onTop : caps, heavy ? feet | option.under : feet,
+        heavy ? light : light | option.mask, occupiedItems | option.mask);
       targets.pop();
       if (timedOut || solutions.length >= limit) break;
     }
   }
-  search(fixed, pending);
+  search(fixed,pending,fragileCaps,heavyFeet,lightCells,fixedItems);
   return { solutions, nodes, deadEnds, timedOut };
 }
 

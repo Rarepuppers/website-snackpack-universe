@@ -30,8 +30,21 @@ export function createGame(level, catalogue) {
     if (!catalogue[prop]) throw new Error(`Missing catalogue item ${prop}`);
     return { id, prop, item: catalogue[prop] };
   });
-  return { level, size, blocked, items, rules: new Set(level.rules),
-    placements: new Map(), parked: new Map(), history: [] };
+  const state = { level, size, blocked, items, rules: new Set(level.rules),
+    placements: new Map(), parked: new Map(), history: [], source: null };
+  if (level.inbound) {
+    const { size: crateSize, layout } = level.inbound;
+    const source = createGame({ ...level, container:{ id:'crate',size:crateSize }, inbound:null,
+      sideTable:null },catalogue);
+    for (const { id,x,z,y,rotation,tipped } of layout) {
+      if (!drop(source,id,x,z,rotation,tipped) || source.placements.get(id).y!==y) {
+        throw new Error(`Invalid incoming stack in ${level.id}`);
+      }
+    }
+    source.history.length = 0;
+    state.source = source;
+  }
+  return state;
 }
 
 export function findItem(state, id) { return state.items[id]; }
@@ -44,9 +57,28 @@ function occupancy(state, except) {
   return occupied;
 }
 
+export function acceptsCargo(container, item, cells) {
+  if (container.category && !item.tags.includes(container.category)) return false;
+  if (!container.zones) return true;
+  return container.zones.some(({ x,width,category }) => item.tags.includes(category) &&
+    cells.every(([column]) => column>=x && column<x+width));
+}
+
 export function preview(state, id, x, z, rotation = 0, tipped = false) {
+  return probe(state,id,x,z,rotation,tipped);
+}
+
+// Reuse one occupancy map while evaluating a batch of placements. Callers
+// make a fresh probe after modifying the board.
+export function placementProbe(state) {
+  const occupied = occupancy(state);
+  return (id,x,z,rotation=0,tipped=false) => probe(state,id,x,z,rotation,tipped,occupied);
+}
+
+function probe(state,id,x,z,rotation,tipped,occupied) {
   const entry = findItem(state, id);
   if (!entry || state.placements.has(id) || !Number.isInteger(x) || !Number.isInteger(z)) return null;
+  if (state.source?.placements.has(id)) return { kind:'rule', reason:'Lift this item out of the incoming crate first.', cells:[] };
   if (tipped && state.level.world === 1) {
     return { kind: 'rule', reason: 'Tipping unlocks after Morning Bento.', cells: [] };
   }
@@ -58,7 +90,7 @@ export function preview(state, id, x, z, rotation = 0, tipped = false) {
     return { kind: 'blocked', reason: 'Move the whole item inside the box.',
       cells: placedCells(pose, [x, z, 0]) };
   }
-  const occupied = occupancy(state);
+  occupied ??= occupancy(state);
   let y = ceiling;
   while (y > 0 && !placedCells(pose, [x, z, y - 1]).some((cell) => occupied.has(key(cell)))) y--;
   const cells = placedCells(pose, [x, z, y]);
@@ -67,8 +99,11 @@ export function preview(state, id, x, z, rotation = 0, tipped = false) {
     return { kind: 'blocked', reason: 'There is no room above these items.', cells };
   }
   const fail = (reason) => ({ kind: 'rule', reason, cells });
-  const category = state.level.container.category;
-  if (category && !entry.item.tags.includes(category)) return fail(`Only ${category} cargo goes in this crate.`);
+  const container = state.level.container;
+  if (!acceptsCargo(container,entry.item,cells)) {
+    const category = container.category ?? entry.item.tags.find((tag) => ['dry','cold','fresh'].includes(tag));
+    return fail(`Only ${category} cargo belongs in that crate.`);
+  }
   if (y > 0) {
     const own = new Set(cells.map(key));
     const base = cells.filter(([a,b,c]) => !own.has(key([a,b,c-1])));
@@ -121,24 +156,42 @@ export function lift(state, id) {
   return true;
 }
 
-// Depot boards can require an available side-table position before unpacking.
-export function park(state, id) {
+// The table reserves the whole horizontal footprint, including overhangs.
+function parkingSpot(state, pose) {
   const size = state.level.sideTable;
-  if (!size || !canLift(state, id)) return false;
-  const placement = state.placements.get(id);
+  if (!size) return null;
   const used = new Set([...state.parked.values()].flatMap(({ cells }) => cells.map(key)));
-  const { pose } = placement;
   for (let z = 0; z <= size[1] - pose.size[1]; z++) {
     for (let x = 0; x <= size[0] - pose.size[0]; x++) {
       const cells = placedCells(pose, [x,z,0]).map(([a,b]) => [a,b,0]);
-      if (cells.some((cell) => used.has(key(cell)))) continue;
-      state.placements.delete(id);
-      state.parked.set(id, { x, z, cells });
-      state.history.push({ type: 'park', id, placement });
-      return true;
+      if (cells.every((cell) => !used.has(key(cell)))) return { x,z,cells };
     }
   }
-  return false;
+  return null;
+}
+
+function moveToTable(state, board, id, type) {
+  if (!board || !canLift(board,id)) return false;
+  const placement = board.placements.get(id);
+  const spot = parkingSpot(state,placement.pose);
+  if (!spot) return false;
+  board.placements.delete(id);
+  state.parked.set(id,spot);
+  state.history.push({ type,id,placement });
+  return true;
+}
+
+export function park(state, id) {
+  return moveToTable(state,state,id,'park');
+}
+
+export function unpack(state, id) {
+  return moveToTable(state,state.source,id,'unpack');
+}
+
+export function canUnpack(state, id) {
+  return !!(state.source && canLift(state.source,id) &&
+    parkingSpot(state,state.source.placements.get(id).pose));
 }
 
 export function undo(state) {
@@ -149,7 +202,8 @@ export function undo(state) {
     if (action.parked) state.parked.set(action.id, action.parked);
   } else {
     state.parked.delete(action.id);
-    state.placements.set(action.id, action.placement);
+    const board = action.type==='unpack' ? state.source : state;
+    board.placements.set(action.id,action.placement);
   }
   return action;
 }

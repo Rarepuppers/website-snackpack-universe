@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { catalogueURL, parseCatalogue } from '../catalogue.js';
-import { complete, createGame, drop, orient, preview } from '../engine.js';
+import { complete, createGame, drop, orient, preview, unpack } from '../engine.js';
 import { solve } from '../solver.js';
 import { levels } from '../levels.js';
 
@@ -15,6 +15,7 @@ export function greedy(level) {
     orient(a.item).cells.length || a.prop.localeCompare(b.prop) || a.id-b.id);
   const [w,d] = state.size;
   for (const { id } of pieces) {
+    if (state.source && !unpack(state,id)) return { complete:false, packed:state.placements.size };
     let choice;
     for (let rotation=0; rotation<4 && !choice; rotation++) {
       for (let z=0; z<d && !choice; z++) {

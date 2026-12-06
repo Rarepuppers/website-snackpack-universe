@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
+import { recolourBento } from './theme-asset.js';
 
 const assets = new URL('./assets/', import.meta.url);
 const axisToScene = [0, 2, 1]; // X, Z, Y to Three's X, Y, Z
@@ -108,6 +109,7 @@ export class PackingView {
     this.pointer = new THREE.Vector2();
     this.assetCache = new Map();
     this.thumbnailCache = new Map();
+    this.themedCache = new Map();
     this.turn = 0;
     this.ghostMaterials = Object.fromEntries(Object.keys(ghostColors).map((kind) => [kind, ghostMaterial(kind)]));
     this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
@@ -146,8 +148,9 @@ export class PackingView {
     return files[copiesBefore % files.length];
   }
 
-  thumbnail(id) {
-    const file = this.itemFile(id);
+  thumbnail(id) { return this.assetThumbnail(this.itemFile(id)); }
+
+  assetThumbnail(file) {
     if (!this.thumbnailCache.has(file)) {
       const thumbnail = this.getAsset(file).then((asset) => {
         if (!asset) return null;
@@ -157,6 +160,7 @@ export class PackingView {
           this.thumbnailRenderer.setClearColor(0, 0);
         }
         const renderer = this.thumbnailRenderer;
+        renderer.setSize(104,72);
         const scene = new THREE.Scene();
         const object = asset.clone();
         scene.add(object, new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.15));
@@ -178,8 +182,57 @@ export class PackingView {
     return this.thumbnailCache.get(file);
   }
 
-  setLevel(state) {
+  containerAsset(file) {
+    if (!file || !this.theme) return this.getAsset(file);
+    const palette = this.theme;
+    const kit = this.state.level.container.id;
+    if (!palette.vertexColors.containerSwatches[kit]) return this.getAsset(file);
+    const key = `${palette.id}/${kit}/${file}`;
+    if (!this.themedCache.has(key)) this.themedCache.set(key,this.getAsset(file).then((asset) => {
+      if (!asset) return null;
+      const model = asset.clone();
+      recolourBento(model,palette,kit);
+      return model;
+    }));
+    return this.themedCache.get(key);
+  }
+
+  async shelfImage(progress) {
+    const data = this.manifest.shelf;
+    const room = await this.getAsset(this.manifest.sets?.shelf);
+    if (!room || !data) return null;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f6e5cd');
+    scene.add(room.clone(), new THREE.HemisphereLight(lighting.fill,lighting.bounce,1.7));
+    const lamp = new THREE.DirectionalLight(lighting.warm,1.7);
+    lamp.position.set(-4,8,4);
+    scene.add(lamp);
+    const add = async (file,location) => {
+      const model = (await this.getAsset(file))?.clone();
+      if (!model) return;
+      model.position.set(...location);
+      model.rotation.y = .14;
+      scene.add(model);
+    };
+    await Promise.all([
+      ...Object.values(data.trophies).slice(0,progress.trophies).map(({file},i) => add(file,data.slots.trophies[i])),
+      ...progress.figures.map(({key,index}) => add(this.manifest.figurines[key],data.slots.figurines[index])),
+    ]);
+    if (!this.thumbnailRenderer) {
+      this.thumbnailRenderer = new THREE.WebGLRenderer({ antialias:true,alpha:true });
+      this.thumbnailRenderer.setClearColor(0,0);
+    }
+    const camera = new THREE.OrthographicCamera(-7.7,7.7,5.6,-5.6,.1,60);
+    camera.position.set(3.3,8.9,15.05);
+    camera.lookAt(0,3.5,.05);
+    this.thumbnailRenderer.setSize(700,510);
+    this.thumbnailRenderer.render(scene,camera);
+    return this.thumbnailRenderer.domElement.toDataURL();
+  }
+
+  setLevel(state, theme = null) {
     this.state = state;
+    this.theme = state.level.world===1 ? theme : null;
     this.peeking = false;
     this.showObstruction(null);
     this.turn = 0;
@@ -189,11 +242,18 @@ export class PackingView {
     this.held.clear();
     this.lid.clear();
     this.surface.clear();
+    this.containerVisual = new THREE.Group();
+    this.containerVisual.name = 'Packing container';
+    this.surface.add(this.containerVisual);
+    this.placed.position.set(0,0,0);
+    this.lid.position.set(0,0,0);
     const [w,d] = state.size;
     const scenery = new THREE.Group();
     this.surface.add(scenery);
-    this.box(scenery,[w/2,-.23,d/2],[w+14,.32,d+14],'#e2bf8f');
-    this.getAsset(this.manifest.sets?.bakery_table).then((asset) => {
+    this.box(scenery,[w/2,-.23,d/2],[w+14,.32,d+14],
+      this.theme?.vertexColors.remap['#E2BF8F'] ?? '#e2bf8f');
+    const roomKey = { 1:'bakery_table',2:'farmhouse_kitchen',3:'depot' }[state.level.world] ?? 'bakery_table';
+    this.getAsset(this.theme?.set ?? this.manifest.sets?.[roomKey]).then((asset) => {
       if (!asset || this.state !== state) return;
       const room = asset.clone();
       room.position.set(w/2-4,0,d/2-4);
@@ -203,48 +263,62 @@ export class PackingView {
     });
     const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
     this.lidFile = kit.lid;
-    this.getAsset(this.lidFile);
+    this.containerAsset(this.lidFile);
     const specs = [];
-    for (let x=0; x<w; x++) for (let z=0; z<d; z++) {
-      const fallback = this.box(this.surface,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
-      specs.push({ file: kit.floor, at: [x,0,z], angle: 0, scaleY: 1, fallback });
-    }
-    const edge = (at, angle, size, center) => {
-      const fallback = this.box(this.surface, center, size, '#ef927e');
-      specs.push({ file: kit.wall, at, angle, scaleY: .49, fallback });
-    };
-    for (let x=0; x<w; x++) {
-      edge([x,0,0],0,[1,.49,.08],[x+.5,.245,-.04]);
-      edge([x+1,0,d],Math.PI,[1,.49,.08],[x+.5,.245,d+.04]);
-    }
-    for (let z=0; z<d; z++) {
-      edge([0,0,z+1],Math.PI/2,[.08,.49,1],[-.04,.245,z+.5]);
-      edge([w,0,z],-Math.PI/2,[.08,.49,1],[w+.04,.245,z+.5]);
-    }
-    for (const [x,y,z,angle] of [[0,0,0,0],[0,0,d,Math.PI/2],
-      [w,0,d,Math.PI],[w,0,0,-Math.PI/2]]) {
-      specs.push({ file: kit.corner, at:[x,y,z], angle, scaleY:.49 });
+    const zones = state.level.container.zones ?? [{x:0,width:w}];
+    const partFor = ({category}) => this.manifest.containers?.crate?.colourways?.[category]?.parts ?? kit;
+    const zoneColors = { dry:'#e4b879',cold:'#a6d0e7',fresh:'#b7d99d' };
+    for (const zone of zones) {
+      const { x: left,width,category } = zone;
+      const right = left+width;
+      const parts = partFor(zone);
+      if (category) {
+        const mark = this.manifest.containers?.crate?.colourways?.[category]?.endMark ??
+          this.manifest.containers?.crate?.endMark;
+        specs.push({ file:mark,at:[left+width/2+.5,0,d],angle:Math.PI,scaleY:.49 });
+      }
+      const edge = (at, angle, size, center) => {
+        const fallback = this.box(this.containerVisual,center,size,'#c3996b');
+        specs.push({ file:parts.wall,at,angle,scaleY:.49,fallback });
+      };
+      for (let x=left;x<right;x++) {
+        for (let z=0;z<d;z++) {
+          const fallback = this.box(this.containerVisual,[x+.5,-.034,z+.5],[.98,.066,.98],
+            zoneColors[category] ?? '#fff0d6');
+          specs.push({ file:parts.floor,at:[x,0,z],angle:0,scaleY:1,fallback });
+        }
+        edge([x,0,0],0,[1,.49,.08],[x+.5,.245,-.04]);
+        edge([x+1,0,d],Math.PI,[1,.49,.08],[x+.5,.245,d+.04]);
+      }
+      for (let z=0;z<d;z++) {
+        if (!left) edge([left,0,z+1],Math.PI/2,[.08,.49,1],[left-.04,.245,z+.5]);
+        if (right===w) edge([right,0,z],-Math.PI/2,[.08,.49,1],[right+.04,.245,z+.5]);
+        else this.box(this.containerVisual,[right,.225,z+.5],[.065,.45,1],'#976340');
+      }
+      for (const [x,z,angle] of [[left,0,0],[left,d,Math.PI/2],[right,d,Math.PI],[right,0,-Math.PI/2]]) {
+        if (x===0 || x===w) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49 });
+      }
     }
     for (const {file, at, angle, scaleY, fallback} of specs) {
-      this.getAsset(file).then((asset) => {
+      this.containerAsset(file).then((asset) => {
         if (!asset || this.state !== state) return;
         fallback?.removeFromParent();
         const object = asset.clone();
         object.position.set(...at);
         object.rotation.y = angle;
         object.scale.y = scaleY;
-        this.surface.add(object);
+        this.containerVisual.add(object);
         this.draw();
       });
     }
     for (const [x,z,y] of state.blocked) {
-      const fallback = this.box(this.surface,[x+.5,y+.34,z+.5],[.83,.68,.83],'#986b54');
-      this.getAsset(kit.blocked).then((asset) => {
+      const fallback = this.box(this.containerVisual,[x+.5,y+.34,z+.5],[.83,.68,.83],'#986b54');
+      this.containerAsset(kit.blocked).then((asset) => {
         if (!asset || this.state !== state) return;
         fallback.removeFromParent();
         const object = asset.clone();
         object.position.set(x,y,z);
-        this.surface.add(object);
+        this.containerVisual.add(object);
         this.draw();
       });
     }
@@ -281,6 +355,7 @@ export class PackingView {
   sync(state) {
     this.showObstruction(null);
     this.lid.clear();
+    for (const group of [this.containerVisual,this.placed,this.lid]) group.position.set(0,0,0);
     this.placed.clear();
     this.columnHeights = new Map();
     const markColumns = (cells) => {
@@ -370,12 +445,28 @@ export class PackingView {
     this.draw();
   }
 
+  loadTruck(duration) {
+    const board = this.state;
+    const start = performance.now();
+    const move = (now) => {
+      if (this.state!==board || !this.lid.children.length) return;
+      const t = duration ? Math.min(1,(now-start)/duration) : 1;
+      const distance = t*t*6.8;
+      for (const group of [this.containerVisual,this.placed,this.lid]) {
+        group.position.set(-distance,.22*t,.6*t);
+      }
+      this.draw();
+      if (t<1) requestAnimationFrame(move);
+    };
+    move(start);
+  }
+
   closeLid(duration, settled = () => {}) {
     this.lid.clear();
     const holder = new THREE.Group();
     const [w,d,h] = this.state.size;
     this.lid.add(holder);
-    this.getAsset(this.lidFile).then((asset) => {
+    this.containerAsset(this.lidFile).then((asset) => {
       if (holder.parent !== this.lid) return;
       if (!asset) { settled(); return; }
       const lid = asset.clone();
