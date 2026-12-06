@@ -145,7 +145,7 @@ function playSound(name,pitch=1) {
 
 function saveNow(force=false) {
   if (dev || !view || (!force && state.tick===persistedTick)) return;
-  const other=native ? null : read();
+  const other=read();
   if (other && saved && other.revision>saved.revision) {
     const fresh=hydrate(other);
     state=fresh.state; settings=fresh.settings; saved=other;
@@ -154,8 +154,8 @@ function saveNow(force=false) {
     return;
   }
   const next=snapshot(state,settings,saved);
+  write(next);
   if (native) bridge('save',next);
-  else write(next);
   saved=next;
   previousSave=Date.now();
   persistedTick=state.tick;
@@ -475,7 +475,9 @@ try {
   const entries = await Promise.all(Object.entries(manifest.models).map(async ([key, entry]) => [key, await loadModel(entry)]));
   view=new BakeryView(canvas,manifest,Object.fromEntries(entries),{manager});
   if (!dev) {
-    saved=native ? decode(globalThis.OVEN_SAVED) : read();
+    const mirror=read();
+    const nativeSave=native ? decode(globalThis.OVEN_SAVED) : null;
+    saved=nativeSave && nativeSave.revision>=(mirror?.revision ?? 0) ? nativeSave : mirror;
     const restored=hydrate(saved);
     state=restored.state; settings=restored.settings; away=restored.away;
     saveNow(true);
