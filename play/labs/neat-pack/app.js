@@ -903,6 +903,7 @@ async function start() {
   for (const event of ['pointerup','pointercancel','lostpointercapture']) {
     ui.peek.addEventListener(event,endPeekPress);
   }
+  ui.peek.addEventListener('contextmenu', (event) => event.preventDefault());
   ui.peek.addEventListener('click', (event) => {
     if (event.detail && skipPeekClick) return;
     peekLatched = !peekLatched;

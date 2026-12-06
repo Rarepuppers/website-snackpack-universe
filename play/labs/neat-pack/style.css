@@ -156,7 +156,8 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .host .goals { font-size: 11px; margin-top: 3px; }
 .toolbar button { min-width: 0; }
 .piece-tools button[aria-pressed="true"], .toolbar button[aria-pressed="true"] { background: var(--np-fit-fill); }
-#peek { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+#peek { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#peek img { pointer-events: none; }
 #peek[aria-pressed="true"] { color: var(--np-fit); border-color: currentColor; }
 .tray { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
 .tray button img { max-width: 100%; }
