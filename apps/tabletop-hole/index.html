@@ -11,18 +11,42 @@
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/tabletop-hole/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/tabletop-hole/assets/tabletop-hole.webp">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/tabletop-hole/assets/feature-graphic.webp">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/site.css">
 <style>
+  .tabletop-feature {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
+  .tabletop-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 24px;
+  }
+  .tabletop-gallery figure { min-width: 0; margin: 0; }
+  .tabletop-gallery img, .tabletop-gallery video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    background: #f6e3c8;
+  }
+  .tabletop-gallery figcaption { margin-top: 8px; font-weight: 700; }
+  @media (max-width: 680px) {
+    .tabletop-gallery { grid-template-columns: minmax(0, 1fr); }
+  }
   .tabletop-trailer { max-width: 900px; margin: 0 auto; }
   .tabletop-trailer-player { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #30251e; }
   .tabletop-trailer-player > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .tabletop-trailer-player button { border: 0; padding: 0; cursor: pointer; background: transparent; }
   .tabletop-trailer-player button:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
-  .tabletop-trailer-player img { display: block; width: 100%; height: 100%; }
+  .tabletop-trailer-player img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .tabletop-trailer-player span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 14px; background: #402d20; color: #fff6e8; padding: .7em 1.1em; font: 700 1.25rem system-ui; }
   .tabletop-trailer-links { margin: 12px 0 0; }
 </style>
@@ -34,7 +58,7 @@
   "description": "See Tabletop Hole gameplay from Bakery Hills, Honey Harbour, Chilli Ridge and Bakery Blitz.",
   "thumbnailUrl": "https://www.snackpackuniverse.com/apps/tabletop-hole/assets/trailer-poster.webp",
   "uploadDate": "2026-12-06",
-  "duration": "PT35S",
+  "duration": "PT36S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/wJFvbq6dVk4"
 }
 </script>
@@ -107,7 +131,7 @@
             <a class="btn btn-primary" href="/play/labs/tabletop-hole/">Play the browser preview</a>
           </div>
         </div>
-        <img src="/apps/tabletop-hole/assets/tabletop-hole.webp" width="1024" height="500" decoding="async" alt="Bakery Hills illustrated as a miniature town around a hungry hole.">
+        <img class="tabletop-feature" src="./assets/feature-graphic.webp" width="1024" height="500" decoding="async" alt="A tiny hole beside crumbs and a larger hole swallowing a truck.">
       </div>
     </div>
   </section>
@@ -121,6 +145,16 @@
           <li>Race the clock in Bakery Blitz and earn skins through play.</li>
           <li>The mobile app offers Honey Harbour and Chilli Ridge through the optional Full Game unlock. Both tiers are ad-free.</li>
         </ul>
+        <div class="tabletop-gallery">
+          <figure>
+            <img src="./assets/bakery-hills-map.webp" width="1120" height="373" loading="lazy" decoding="async" alt="The Bakery Hills world map with winding paths, bakery cottages and a windmill.">
+            <figcaption>Bakery Hills map</figcaption>
+          </figure>
+          <figure>
+            <video src="./assets/breakfast-rush.mp4" poster="./assets/breakfast-rush-poster.webp" width="960" height="444" controls playsinline preload="none" aria-label="Breakfast Rush gameplay. The hole swallows snacks and grows bigger."></video>
+            <figcaption>Breakfast Rush gameplay</figcaption>
+          </figure>
+        </div>
       </article>
     </div>
   </section>
