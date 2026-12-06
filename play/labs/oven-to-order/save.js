@@ -6,7 +6,7 @@ export const defaults={
   music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,
 };
 const maxAway=4*60*60*1000;
-const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed',
+const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers'];
 const stationFields=['inputs','ready','cycleAt','baking','stock'];
 

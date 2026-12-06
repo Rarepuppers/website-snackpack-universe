@@ -495,7 +495,7 @@ try {
     const panels={upgrades:'upgrade','daily-result':'daily'};
     openPanel(panels[review] ?? review);
   } else if (!dev && away) openPanel('offline');
-  else if (!dev && !state.paid && !state.firstPickup) openPanel('map');
+  else if (!dev && state.tick===0 && !state.paid && !state.player.count) openPanel('map');
   bridge('ready',undefined,'webgl');
   requestAnimationFrame(frame);
 } catch (error) {

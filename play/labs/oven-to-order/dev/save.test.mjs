@@ -52,6 +52,7 @@ test('version zero fixture preserves upgraded stock, progress, carry and prefere
   const state=createGame();
   state.paid=5;
   state.wallet=125;
+  state.firstPickup=.4;
   state.player.item='butter';
   state.player.count=3;
   state.stations.pastry.inputs.dough=2;
@@ -62,6 +63,7 @@ test('version zero fixture preserves upgraded stock, progress, carry and prefere
   assert.equal(restored.state.wallet,125);
   assert.equal(restored.state.stations.pastry.inputs.dough,2);
   assert.equal(restored.state.player.count,3);
+  assert.equal(restored.state.firstPickup,.4);
   assert.equal(restored.settings.bigText,true);
   assert.equal(decode('corrupt'),null);
 });
