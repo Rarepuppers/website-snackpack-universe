@@ -53,9 +53,10 @@ export class TiltInput {
     );
     this.samples.push({ ...raw, now });
     while (this.samples[0].now < now - 460) this.samples.shift();
-    if (this.checkPose && this.neutral) {
+    const resumedPose = this.checkPose && this.neutral && this.stableNeutral(now);
+    if (resumedPose) {
       this.checkPose = false;
-      if (dot(this.neutral, raw) < Math.cos(20 * RAD)) this.needsCalibration = true;
+      if (dot(this.neutral, resumedPose) < Math.cos(20 * RAD)) this.needsCalibration = true;
     }
   }
 
@@ -108,7 +109,7 @@ export class TiltInput {
   }
 
   read(now, { sensitivity, dead, centre, invert }) {
-    if (!this.filtered || this.needsCalibration || now - this.lastSample > 180) {
+    if (!this.filtered || this.needsCalibration || this.checkPose || now - this.lastSample > 180) {
       this.engaged = false;
       return zero;
     }

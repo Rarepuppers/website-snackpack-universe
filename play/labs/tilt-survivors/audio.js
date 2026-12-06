@@ -36,6 +36,7 @@ export function recordedAudio(context, effectsGain) {
     return loaded;
   })).then((parts) => parts.flat());
   let music = null, spray = null;
+  let activeEffects = 0;
 
   function source(name, gain, loop = false) {
     const buffer = buffers.get(name);
@@ -51,12 +52,15 @@ export function recordedAudio(context, effectsGain) {
   const play = (name, group = name, limit = 2) => {
     if (!buffers.has(name)) return false;
     const count = voices.get(group) || 0;
-    if (count >= limit) return true;
+    const important = group === "hit" || group === "boss";
+    if (count >= limit || activeEffects >= (important ? 12 : 9)) return true;
     const node = source(name, effectsGain);
     if (!node) return false;
     voices.set(group, count + 1);
+    activeEffects++;
     node.onended = () => {
       voices.set(group, Math.max(0, (voices.get(group) || 0) - 1));
+      activeEffects--;
       node.disconnect();
     };
     return true;
@@ -66,6 +70,14 @@ export function recordedAudio(context, effectsGain) {
   return {
     ready,
     play,
+    duck() {
+      const now = context.currentTime, gain = musicGain.gain;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(gain.value, now);
+      gain.linearRampToValueAtTime(0.19, now + 0.06);
+      gain.setValueAtTime(0.19, now + 0.5);
+      gain.linearRampToValueAtTime(0.43, now + 0.95);
+    },
     sync(track, soda) {
       if (music && music.name !== track) { stop(music.node); music = null; }
       if (track && !music) {

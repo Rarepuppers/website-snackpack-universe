@@ -129,7 +129,7 @@ await page.evaluate(() => {
   window.dispatchEvent(new Event("tilt-safe-area"));
 });
 await page.click("#play");
-assert.match(await page.locator("#bistro-guide").textContent(), /Drag to steer/);
+assert.match(await page.locator("#bistro-guide").textContent(), /Drag to dodge/);
 const fits = await page.evaluate(() => {
   const { renderer } = window.__ts;
   const { w, h } = window.TiltSurvivors.ARENA;

@@ -45,6 +45,17 @@ for (const beta of [0, 35, 80, 91]) {
 const unstable = new TiltInput();
 for (let i = 0; i < 15; i++) feed(unstable, 0, i % 2 ? 5 : -5, i * 30, 1);
 assert(!unstable.calibrate(420));
+
+const wake = new TiltInput();
+let wakeAt = feed(wake, 30, 0, 0);
+assert(wake.calibrate(wakeAt));
+wake.resetSamples({ checkPose: true });
+wakeAt = feed(wake, 60, 0, wakeAt + 30, 1);
+assert(wake.checkPose && !wake.needsCalibration, "one wake sample cannot invalidate calibration");
+assert.deepEqual(wake.read(wakeAt, settings), { x: 0, y: 0 });
+wakeAt = feed(wake, 30, 0, wakeAt + 30, 20);
+assert(!wake.checkPose && !wake.needsCalibration, "stable original posture resumes after wake");
+assert.deepEqual(wake.read(wakeAt, settings), { x: 0, y: 0 });
 assert.equal(tiltSettings({ tiltPreset: "calm" }).sensitivity, 0.75);
 assert.equal(tiltSettings({ tiltPreset: "calm", sens: 1.4, tiltDead: 2 }).sensitivity, 1.4);
 const presetCheck = new TiltInput();
