@@ -91,7 +91,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   background: var(--np-paper); color: var(--np-muted); font-size: 11px; font-weight: 750; }
 .tray-status button[hidden] { display: block !important; visibility: hidden; }
 .tray {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(53px,1fr)); gap: 4px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(54px,1fr)); gap: 4px;
   list-style: none; margin: 0; padding: 0;
 }
 .tray li { min-width: 0; }
@@ -159,7 +159,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .host .goals { font-size: 11px; margin-top: 3px; }
 .intro-goals { margin-top: 3px; }
 .intro-goals summary { width: fit-content; font-size: 11px; color: var(--np-muted); cursor: pointer; }
-#practise-next, #replay-result { margin-top: 6px; }
+.result-secondary { width: 100%; margin-top: 6px; }
 #delivery-note:not([hidden]) { display: flex; align-items: center; gap: 8px; color: var(--np-ink); background: var(--np-cream); padding: 6px; border-radius: var(--np-radius-sm); }
 #delivery-note img { flex: none; object-fit: contain; }
 .toolbar button { min-width: 0; }
@@ -167,7 +167,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 #peek { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #peek img { pointer-events: none; }
 #peek[aria-pressed="true"] { color: var(--np-fit); border-color: currentColor; }
-.tray { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
+.large-text .tray:not(.wide-board-tray) { grid-template-columns: repeat(auto-fit,minmax(62px,1fr)); }
 .tray.wide-board-tray {
   grid-template-columns: repeat(5,minmax(0,1fr));
   grid-auto-rows: minmax(56px,auto);
