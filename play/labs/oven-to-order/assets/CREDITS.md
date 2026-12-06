@@ -1,0 +1,13 @@
+# Oven to Order M1 assets
+
+Oven to Order’s segmented figures, proof kit and audio were modelled or
+synthesised for SnackPack Universe. The Blender sources and 48 kHz WAV
+masters live in the monorepo under `shared-assets/art-source/oven-to-order/`.
+
+Mabel Crumb’s portrait comes from
+`shared-assets/art-source/characters/mabel-crumb/portrait.png`.
+The two carried loaves are reduced and reshaped copies of SnackPack’s
+Tabletop Hole `play/labs/tabletop-hole/assets/models/loaf.glb`. The figures
+use original models, with 3D Mabel based on her shared portrait. No external
+samples or voices are used in the M1 audio. See `vendor/three-LICENSE.txt`
+for Three.js.
