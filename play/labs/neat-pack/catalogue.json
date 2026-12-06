@@ -21,6 +21,8 @@
     "cookiebox": {"world": 1, "milestone": "m2", "cells": [2, 2, 1], "shape": null, "material": "paper", "tags": [], "variants": []},
     "sushi": {"world": 1, "milestone": "m2", "cells": [3, 2, 1], "shape": null, "material": "soft", "tags": [], "variants": []},
     "pretzel": {"world": 1, "milestone": "m2", "cells": [3, 2, 1], "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [1, 1, 0]], "material": "soft", "tags": [], "variants": []},
+    "fried_egg": {"world": 1, "milestone": "m2", "cells": [3, 2, 1], "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0]], "material": "soft", "tags": [], "variants": []},
+    "doughnut": {"world": 1, "milestone": "m2", "cells": [3, 3, 1], "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0]], "material": "soft", "tags": [], "variants": []},
     "eggs": {"world": 2, "milestone": "m3", "cells": [3, 2, 1], "shape": null, "material": "paper", "tags": ["fragile"], "variants": []},
     "cupcakes": {"world": 2, "milestone": "m3", "cells": [2, 2, 1], "shape": null, "material": "paper", "tags": ["fragile"], "variants": []},
     "milk": {"world": 2, "milestone": "m3", "cells": [1, 1, 3], "shape": null, "material": "paper", "tags": ["heavy", "upright"], "variants": []},

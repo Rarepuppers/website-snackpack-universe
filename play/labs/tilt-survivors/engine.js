@@ -20,6 +20,7 @@
 
   const DT = 1 / 60;
   const ARENA = { w: 9, h: 15 };
+  const contactRadius = (playerRadius, threatRadius) => playerRadius + threatRadius * 0.85;
 
   // Tuning lives in one place so dev/sim.js can override it (BAL='{...}').
   const BALANCE = {
@@ -1018,7 +1019,8 @@
         const scale = ax * p.vx + ay * p.vy < 0 ? 1 : TILT_ACCEL_SCALE;
         p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
-        const grip = !survivors && !p.ax && !p.ay ? hero.grip * 5 : hero.grip;
+        // Neutral is a stop command. The table's grip still governs the slide.
+        const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? 3 : 5);
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
       } else if (input && input.kind === "steer") {
         let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
@@ -1386,7 +1388,7 @@
       const band = hero.grazeBand;
       for (const c of g.crumbs) {
         if (c.state !== "live") continue;
-        const d = hyp(c.x - p.x, c.y - p.y), touch = p.r + c.r * 0.85;
+        const d = hyp(c.x - p.x, c.y - p.y), touch = contactRadius(p.r, c.r);
         if (c.frozen > 0) { if (d < touch + 0.05) shatter(c); continue; }
         if (d < touch) {
           if (g.invuln <= 0) {
@@ -1401,7 +1403,7 @@
           if (b.state !== "live" || (b.kind === "mould" && b.mode === "air")) continue;
           for (const tg of b.targets) {
             const d = hyp(tg.x - p.x, tg.y - p.y);
-            if (d < p.r + tg.r * 0.85) { if (g.invuln <= 0) hit(b.kind); break; }
+            if (d < contactRadius(p.r, tg.r)) { if (g.invuln <= 0) hit(b.kind); break; }
             if (d < p.r + tg.r + band && g.invuln <= 0) grazers++;
           }
           if (g.status !== "playing") break;
@@ -1514,7 +1516,7 @@
     return g.offer[0];
   }
 
-  const api = { DT, ARENA, BALANCE, SURVIVORS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
+  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
     TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;

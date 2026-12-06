@@ -9,7 +9,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { assetBytes, assetURL, crumbModels, tableArt, trayModels } from "./assets.js";
 
 const TS = window.TiltSurvivors;
-const { ARENA, CRUMBS, BALANCE } = TS;
+const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
 const W = ARENA.w, H = ARENA.h;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
@@ -564,8 +564,8 @@ export class Renderer {
       blob: mk(new THREE.SphereGeometry(R.blob.r, 10, 8), CAPS.blob, { flatShading: false, roughness: 0.15, emissive: "#5a2a00", emissiveIntensity: 0.25 })
     };
     // Spawn rings: a crumb is harmless while its ring shows.
-    const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.55, depthWrite: false });
-    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.36, 24).rotateX(-Math.PI / 2), ringMat, 260);
+    const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.72, depthWrite: false });
+    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.88, 1, 24).rotateX(-Math.PI / 2), ringMat, 260);
     this.rings.count = 0;
     this.scene.add(this.rings);
     // Champion rings: one gold ring per hit a champion still needs.
@@ -824,13 +824,21 @@ export class Renderer {
     // setPixelRatio reallocates at the old size, so update it only when needed.
     if (this.gl.getPixelRatio() !== effectiveDpr) this.gl.setPixelRatio(effectiveDpr);
     this.gl.setSize(w, h, false);
+    this.fitBoard();
+  }
+
+  fitBoard() {
+    const w = this.viewportWidth, h = this.viewportHeight;
     const css = getComputedStyle(document.documentElement);
     const safe = (side) => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0;
     const portrait = h > w;
-    const edge = portrait ? Math.max(6, w * 0.022) : 12;
+    const edge = portrait ? Math.max(7, w * 0.022) : 12;
     const l = Math.max(edge, safe("left")), r = Math.max(edge, safe("right"));
-    const top = Math.min(h * 0.25, safe("top") + (this.tableId === "classic" ? 63 : 97));
-    const bottom = Math.min(h * 0.15, Math.max(12, safe("bottom") + 6));
+    const classic = this.tableId === "classic";
+    const hud = document.getElementById("hud").getBoundingClientRect();
+    const spaceAbove = safe("top") + (classic ? 60 : portrait ? 76 : 97);
+    const top = Math.max(Math.min(h * 0.25, spaceAbove), hud.bottom + 6);
+    const bottom = Math.max(8, safe("bottom") + 4);
     const cam = this.camera;
     const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
     cam.setViewOffset(w, h, viewX, viewY, w, h);
@@ -846,8 +854,8 @@ export class Renderer {
     const margin = portrait ? 0 : 0.36;
     const cornerHeight = portrait ? 0 : 0.5;
     const sides = [-W / 2 - margin, W / 2 + margin];
-    const ends = [-H / 2 - 0.36, H / 2 + 0.36];
-    // Fit the playable sides on phones and account for the rim near the HUD.
+    const ends = [-H / 2 - margin, H / 2 + margin];
+    // Fit the playable surface on phones. The decorative rim can use the gutter.
     for (let i = 0; i < 17; i++) {
       const distance = (min + max) / 2;
       frame(distance);
@@ -865,7 +873,7 @@ export class Renderer {
     if (portrait) {
       corner.set(0, cornerHeight, ends[0]).project(cam);
       const spareTop = (1 - corner.y) * h / 2 - top;
-      const raise = Math.max(0, Math.min(18, spareTop / 2));
+      const raise = Math.max(0, Math.min(40, spareTop / 2));
       cam.setViewOffset(w, h, viewX, viewY + raise, w, h);
     }
     this.camBase = cam.position.clone();
@@ -895,12 +903,13 @@ export class Renderer {
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
       else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
       else if (e.type === "puff") this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+      else if (e.type === "hit") this.pulse(e.x, e.y, 0.85, "#752e4b", 0.28);
       else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
       else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
-        if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.22);
-        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.3);
+        if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.11);
+        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.16);
       }
     }
   }
@@ -933,6 +942,12 @@ export class Renderer {
     l.material.opacity = this.quietEffects ? Math.max(0.42, opacity) : opacity;
   }
 
+  dashLine(i, x, z, dx, dy, range, radius, opacity) {
+    const edgeX = dx ? (Math.sign(dx) * W / 2 - x) / dx : Infinity;
+    const edgeZ = dy ? (Math.sign(dy) * H / 2 + z) / dy : Infinity;
+    this.line(i, x, z, dx, dy, Math.max(0, Math.min(range, edgeX, edgeZ)), radius * 2, opacity);
+  }
+
   // ── per-frame drawing ───────────────────────────────────────────
   // opts.alpha (0..1) is how far the clock is between the last two engine
   // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
@@ -959,10 +974,10 @@ export class Renderer {
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
     if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
-    this.player.visible = opts.reduceMotion || g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
+    this.player.visible = true;
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
-    this.grazeRing.material.opacity = g.grazing ? 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
+    this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
@@ -1002,8 +1017,7 @@ export class Renderer {
       m.setColorAt(slot, base);
       if (spawning && rings < 260) {
         o.position.set(lx(c), 0.02, lz(c));
-        const k = c.type === "arrow" ? 1 + Math.sin(t * 18) * 0.1 : 1.6 - 0.6 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime));
-        o.scale.setScalar(k * (c.r / 0.26)); o.rotation.set(0, 0, 0);
+        o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
         o.updateMatrix();
         this.rings.setMatrixAt(rings++, o.matrix);
       }
@@ -1016,7 +1030,9 @@ export class Renderer {
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
-        this.line(lines++, lx(c), lz(c), c.dx, c.dy, c.type === "sprinkle" ? 9.5 * 0.55 + 0.6 : 6, 0.34, c.mt > lock ? 0.18 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
+        const opacity = c.mt > lock ? 0.25 : 0.58;
+        if (c.type === "sprinkle") this.dashLine(lines++, lx(c), lz(c), c.dx, c.dy, 9.5 * 0.55, contactRadius(p.r, c.r), opacity);
+        else this.line(lines++, lx(c), lz(c), c.dx, c.dy, 6, 0.34, opacity);
       }
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
@@ -1032,7 +1048,7 @@ export class Renderer {
       const model = this.bossModels[b.kind];
       if (!model) continue;
       const entering = b.state === "enter";
-      model.grp.visible = !entering || Math.floor(t * 10) % 2 === 0;
+      model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
       model.grp.scale.setScalar(entering ? 0.5 + 0.5 * (b.t / 1.6) : 1);
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
@@ -1057,7 +1073,8 @@ export class Renderer {
       } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
       // Dash and aim warnings.
       if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
-        this.line(lines++, lx(b), lz(b), b.dx, b.dy, 10, b.r * 1.6, b.mt > 0.45 ? 0.2 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
+        this.dashLine(lines++, lx(b), lz(b), b.dx, b.dy, b.kind === "donut" ? 8.5 * 1.4 : 7 * 1.1,
+          contactRadius(p.r, b.r), b.mt > 0.45 ? 0.25 : 0.58);
       }
       if (b.kind === "popper" && b.mode === "aim") {
         const n = 5 + Math.min(2, b.parts - b.partsLeft);

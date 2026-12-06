@@ -8,8 +8,9 @@ const lighting = { warm: '#fff1d5', fill: '#fff4de', bounce: '#d7b38d' };
 const food = {
   sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
   juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
+  fried_egg: '#fff6dc', doughnut: '#ecb19e',
 };
-const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e' };
+const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e', origin: '#675347' };
 
 async function glbMesh(file) {
   const response = await fetch(new URL(file, assets));
@@ -50,8 +51,12 @@ function ghostMaterial(kind) {
   bitmap.width = bitmap.height = 48;
   const context = bitmap.getContext('2d');
   const ink = ghostColors[kind];
-  context.fillStyle = { fit: '#d1e8b6', blocked: '#f3b2a5', rule: '#f8dea2' }[kind];
-  context.fillRect(0, 0, 48, 48);
+  if (kind === 'origin') {
+    context.setLineDash([5, 4]);
+  } else {
+    context.fillStyle = { fit: '#d1e8b6', blocked: '#f3b2a5', rule: '#f8dea2' }[kind];
+    context.fillRect(0, 0, 48, 48);
+  }
   context.fillStyle = context.strokeStyle = ink;
   context.lineWidth = 2;
   context.strokeRect(1, 1, 46, 46);
@@ -73,14 +78,24 @@ function ghostMaterial(kind) {
       context.stroke();
     }
     context.restore();
-  } else {
+  } else if (kind === 'rule') {
     for (const a of [6, 19, 32]) for (const b of [12, 24, 36]) context.fillRect(a, b, 8, 2);
   }
   const map = new THREE.CanvasTexture(bitmap);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: .93,
+  return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: kind === 'origin' ? .45 : .93,
     side: THREE.DoubleSide, depthWrite: false, polygonOffset: true,
     polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+function footprint(cells) {
+  const columns = new Map();
+  for (const cell of cells) {
+    const [x,z,y] = cell;
+    const key = `${x},${z}`;
+    if (!columns.has(key) || columns.get(key)[2] > y) columns.set(key,cell);
+  }
+  return columns.values();
 }
 
 export class PackingView {
@@ -100,10 +115,11 @@ export class PackingView {
     this.scene.add(sun);
     this.surface = new THREE.Group();
     this.placed = new THREE.Group();
+    this.moveOrigin = new THREE.Group();
     this.ghost = new THREE.Group();
     this.held = new THREE.Group();
     this.lid = new THREE.Group();
-    this.scene.add(this.surface, this.placed, this.ghost, this.held, this.lid);
+    this.scene.add(this.surface, this.placed, this.moveOrigin, this.ghost, this.held, this.lid);
     this.raycaster = new THREE.Raycaster();
     this.dropPlane = new THREE.Plane(new THREE.Vector3(0,1,0));
     this.point = new THREE.Vector3();
@@ -209,16 +225,18 @@ export class PackingView {
     const lamp = new THREE.DirectionalLight(lighting.warm,1.7);
     lamp.position.set(-4,8,4);
     scene.add(lamp);
-    const add = async (file,location) => {
+    const add = async (file,location,scale = 1) => {
       const model = (await this.getAsset(file))?.clone();
       if (!model) return;
       model.position.set(...location);
+      model.scale.setScalar(scale);
       model.rotation.y = .14;
       scene.add(model);
     };
     await Promise.all([
       ...Object.values(data.trophies).slice(0,progress.trophies).map(({file},i) => add(file,data.slots.trophies[i])),
-      ...progress.keepsakes.map(({id,slot}) => add(this.manifest.secrets.items[id].file,[(slot-1)*3.03,.35,.82])),
+      ...progress.keepsakes.map(({file,slot}) =>
+        add(file,[(slot-1)*3.03,.35,.82],progress.milestonePage ? .60 : 1)),
       ...progress.figures.map(({key,index}) => add(this.manifest.figurines[key],data.slots.figurines[index])),
     ]);
     if (!this.thumbnailRenderer) {
@@ -238,10 +256,12 @@ export class PackingView {
     this.theme = state.level.world===1 ? theme : null;
     this.peeking = false;
     this.moving = null;
+    this.camera.zoom = 1;
     this.showObstruction(null);
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
     this.placed.clear();
+    this.moveOrigin.clear();
     this.ghost.clear();
     this.held.clear();
     this.lid.clear();
@@ -267,7 +287,13 @@ export class PackingView {
       scenery.add(room);
       this.draw();
     });
-    const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
+    const container = state.level.container;
+    const kit = this.manifest.containers?.[container.id]?.parts ?? {};
+    if (container.clipped) {
+      this.buildClippedBento(w,d,state.blocked,kit);
+      this.resize();
+      return;
+    }
     this.lidAsset = this.containerAsset(kit.lid);
     const specs = [];
     const zones = state.level.container.zones ?? [{x:0,width:w}];
@@ -330,9 +356,58 @@ export class PackingView {
     this.resize();
   }
 
+  buildClippedBento(width, depth, blocked, kit) {
+    const state = this.state;
+    const cutouts = new Set(blocked.map(([x,z]) => `${x},${z}`));
+    const hasFloor = (x,z) => x >= 0 && x < width && z >= 0 && z < depth && !cutouts.has(`${x},${z}`);
+    const lid = new THREE.Group();
+    const lidColor = this.theme?.vertexColors.remap['#BE5D52'] ?? '#be5d52';
+    const edges = [
+      { dx:0,dz:-1,at:[0,0],angle:0,size:[1,.49,.08] },
+      { dx:1,dz:0,at:[1,0],angle:-Math.PI/2,size:[.08,.49,1] },
+      { dx:0,dz:1,at:[1,1],angle:Math.PI,size:[1,.49,.08] },
+      { dx:-1,dz:0,at:[0,1],angle:Math.PI/2,size:[.08,.49,1] },
+    ];
+    for (let z=0;z<depth;z++) {
+      for (let x=0;x<width;x++) {
+        if (!hasFloor(x,z)) continue;
+        const floor = this.box(this.containerVisual,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
+        this.containerAsset(kit.floor).then((asset) => {
+          if (!asset || this.state !== state) return;
+          const tile = asset.clone();
+          tile.position.set(x,0,z);
+          floor.removeFromParent();
+          this.containerVisual.add(tile);
+          this.draw();
+        });
+        this.box(lid,[x+.5,.08,z+.5],[1,.16,1],lidColor);
+        for (const { dx,dz,at,angle,size } of edges) {
+          if (hasFloor(x+dx,z+dz)) continue;
+          const wall = this.box(this.rim,[x+.5+.5*dx,.245,z+.5+.5*dz],size,'#c3996b');
+          this.containerAsset(kit.wall).then((asset) => {
+            if (!asset || this.state !== state) return;
+            const segment = asset.clone();
+            segment.position.set(x+at[0],0,z+at[1]);
+            segment.rotation.y = angle;
+            segment.scale.y = .49;
+            wall.removeFromParent();
+            this.rim.add(segment);
+            this.draw();
+          });
+        }
+      }
+    }
+    this.lidAsset = Promise.resolve(lid);
+  }
+
   swivel(direction) {
     this.turn = (this.turn + direction + 4) % 4;
     this.canvas.setAttribute('aria-label', `Packing board, view ${this.turn + 1} of 4`);
+    this.resize();
+  }
+
+  zoomBoard(on) {
+    this.camera.zoom = on ? 1.08 : 1;
     this.resize();
   }
 
@@ -366,22 +441,31 @@ export class PackingView {
     this.draw();
   }
 
-  sync(state) {
+  sync(state, settleId = null) {
     this.showObstruction(null);
     this.lid.clear();
     this.rim.scale.y = 1;
     for (const group of [this.containerVisual,this.placed,this.lid]) group.position.set(0,0,0);
-    this.placed.clear();
+    const previous = new Map(this.placed.children.map((object) => [object.userData.id,object]));
+    for (const [id,object] of previous) {
+      if (state.placements.get(id)!==object.userData.placement) {
+        object.removeFromParent();
+        previous.delete(id);
+      }
+    }
     for (const [id, placement] of state.placements) {
+      if (previous.has(id)) continue;
       const { prop } = state.items[id];
       const instance = new THREE.Group();
       instance.userData.id = id;
       instance.userData.layer = placement.y;
+      instance.userData.placement = placement;
       instance.visible = id !== this.moving && (!this.peeking || placement.y === 0);
       instance.position.set(placement.x, placement.y, placement.z);
       this.placed.add(instance);
+      const visualHeight = this.manifest.models?.[prop]?.modelHeight ?? 1;
       for (const [x,z,y] of placement.pose.cells) {
-        this.box(instance,[x+.5,y+.5,z+.5],[.88,.88,.88], food[prop] ?? '#e7b786');
+        this.box(instance,[x+.5,y+visualHeight/2,z+.5],[.88,.88*visualHeight,.88], food[prop] ?? '#e7b786');
       }
       const file = this.itemFile(id);
       this.getAsset(file).then((asset) => {
@@ -392,28 +476,52 @@ export class PackingView {
         instance.add(object);
         this.draw();
       });
+      if (settleId===id) this.settlePlacement(instance);
     }
     this.measureColumns();
     this.draw();
   }
 
+  settlePlacement(instance) {
+    const started = performance.now();
+    const animate = (time) => {
+      if (instance.parent!==this.placed) return;
+      const remaining = Math.max(0,1-(time-started)/115);
+      instance.scale.y = instance.visible ? 1 + .05*remaining*remaining : 1;
+      this.draw();
+      if (remaining && instance.visible) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
+
   measureColumns() {
     this.columnHeights = new Map();
-    const markColumns = (cells) => {
+    const markColumns = (cells, visualHeight = 1) => {
       for (const [x,z,y] of cells) {
         const key = `${x},${z}`;
-        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+1));
+        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+visualHeight));
       }
     };
-    markColumns(this.state.blocked);
+    if (!this.state.level.container.clipped) markColumns(this.state.blocked);
     for (const [id, placement] of this.state.placements) {
-      if (id !== this.moving) markColumns(placement.cells);
+      const { prop } = this.state.items[id];
+      if (id !== this.moving) markColumns(placement.cells,this.manifest.models?.[prop]?.modelHeight);
     }
+    this.aimHeights = [...new Set([...this.columnHeights.values(),0])].sort((a,b) => b-a);
   }
 
   setMoving(id) {
     if (this.moving === id) return;
     this.moving = id;
+    this.moveOrigin.clear();
+    const original = this.state.placements.get(id);
+    if (original) {
+      for (const [x,z,y] of footprint(original.cells)) {
+        const mark = new THREE.Mesh(this.ghostPlane,this.ghostMaterials.origin);
+        mark.position.set(x+.5,y+.02,z+.5);
+        this.moveOrigin.add(mark);
+      }
+    }
     this.measureColumns();
     this.peek(this.peeking);
   }
@@ -446,14 +554,12 @@ export class PackingView {
   showGhost(proposal) {
     this.ghost.clear();
     this.held.clear();
+    const column = proposal?.cells[0]?.[0];
+    for (const [i,zone] of (this.state.level.container.zones ?? []).entries()) {
+      this.bays.children[i]?.toggleAttribute('data-target',column>=zone.x && column<zone.x+zone.width);
+    }
     if (proposal) {
-      const exposed = new Map();
-      for (const cell of proposal.cells) {
-        const [x,z,y] = cell;
-        const column = `${x},${z}`;
-        if (!exposed.has(column) || exposed.get(column)[2] > y) exposed.set(column, cell);
-      }
-      for (const [x,z,y] of exposed.values()) {
+      for (const [x,z,y] of footprint(proposal.cells)) {
         const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
         g.position.set(x+.5, y+.035, z+.5);
         this.ghost.add(g);
@@ -497,13 +603,14 @@ export class PackingView {
     this.lid.clear();
     const holder = new THREE.Group();
     const [w,d] = this.state.size;
+    const clipped = this.state.level.container.clipped;
     const packedHeight = Math.max(.49,...this.columnHeights.values());
     this.lid.add(holder);
     this.lidAsset.then((asset) => {
       if (holder.parent !== this.lid) return;
       if (!asset) { settled(); return; }
       const lid = asset.clone();
-      lid.scale.set(w+.16,1,d+.16);
+      if (!clipped) lid.scale.set(w+.16,1,d+.16);
       holder.add(lid);
       const start = performance.now();
       const animate = (now) => {
@@ -512,7 +619,8 @@ export class PackingView {
         const remaining = (1-t)**2;
         const rimProgress = Math.max(0,(t-.32)/.68);
         this.rim.scale.y = 1+(packedHeight/.49-1)*rimProgress;
-        holder.position.set(-.08,packedHeight+.015+.75*remaining,-.08-.2*remaining);
+        const overhang = clipped ? 0 : -.08;
+        holder.position.set(overhang,packedHeight+.015+.75*remaining,overhang-.2*remaining);
         holder.rotation.z = -.08*remaining;
         this.draw();
         if (t<1) requestAnimationFrame(animate);
@@ -530,11 +638,12 @@ export class PackingView {
     return true;
   }
 
-  cellAt(x,y) {
+  cellAt(x,y,aboveFinger = false) {
     if (!this.cast(x,y)) return null;
+    if (aboveFinger) this.cast(x,y-14);
     // Use the visible top of a stack before falling through to the floor.
     // A touch on the upper layer then targets the column under the finger.
-    for (let height=this.state.size[2]; height>=0; height--) {
+    for (const height of this.aimHeights) {
       this.dropPlane.constant = -height;
       if (!this.raycaster.ray.intersectPlane(this.dropPlane,this.point)) continue;
       const column = [Math.floor(this.point.x),Math.floor(this.point.z)];

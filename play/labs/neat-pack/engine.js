@@ -102,6 +102,9 @@ function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
   const container = state.level.container;
   if (!acceptsCargo(container,entry.item,cells)) {
     const category = container.category ?? entry.item.tags.find((tag) => ['dry','cold','fresh'].includes(tag));
+    if (container.zones && category) {
+      return fail(`Use the ${category[0].toUpperCase() + category.slice(1)} bay for this item.`);
+    }
     return fail(`Only ${category} cargo belongs in that crate.`);
   }
   if (y > 0) {
@@ -151,12 +154,12 @@ export function canLift(state, id) {
   return state.placements.has(id) && liftBlocker(state, id) === undefined;
 }
 
-export function previewMove(state, id, x, z, rotation, tipped) {
+export function previewMove(state, id, x, z, rotation = 0, tipped = false) {
   if (!canLift(state, id)) return null;
   return probe(state,id,x,z,rotation,tipped,occupancy(state,id),true);
 }
 
-export function movePlaced(state, id, x, z, rotation, tipped) {
+export function movePlaced(state, id, x, z, rotation = 0, tipped = false) {
   const placement = previewMove(state,id,x,z,rotation,tipped);
   if (placement?.kind !== 'fit') return false;
   const previous = state.placements.get(id);
@@ -239,6 +242,13 @@ export function touches(a, b) {
     from.reduce((distance, value, axis) => distance + Math.abs(value - to[axis]), 0) === 1));
 }
 
+function sitsInOpening(placement, ring) {
+  if (placement.cells.length !== 1) return false;
+  const [x,z,y] = placement.cells[0];
+  const surround = new Set(ring.cells.map(key));
+  return [[x-1,z,y],[x+1,z,y],[x,z-1,y],[x,z+1,y]].every((cell) => surround.has(key(cell)));
+}
+
 export function houseMet(state) {
   const house = state.level.house;
   if (!house) return false;
@@ -254,6 +264,7 @@ export function houseMet(state) {
       }
       case 'layer': return placement.y === house.layer;
       case 'touch': return matching(house.with).some((other) => other !== placement && touches(placement, other));
+      case 'inside': return matching(house.with).some((ring) => sitsInOpening(placement, ring));
       default: return false;
     }
   });

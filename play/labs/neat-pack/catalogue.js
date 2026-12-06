@@ -11,6 +11,7 @@ const names = {
   apple: 'Apple', sandwich: 'Sandwich', carrots: 'Carrot sticks', granola: 'Granola',
   grapes: 'Grapes', banana: 'Banana', wrap: 'Wrap', cookiebox: 'Cookies',
   sushi: 'Maki tray', croissant: 'Croissant', pretzel: 'Pretzel', juice: 'Juice',
+  fried_egg: 'Fried egg', doughnut: 'Doughnut',
   eggs: 'Egg carton', cupcakes: 'Cupcakes', milk: 'Milk', melon: 'Melon',
   jam: 'Jam', butter: 'Butter', wedge: 'Cheese wedge', soda: 'Soda', pickles: 'Pickles',
   lettuce: 'Lettuce', carrotbag: 'Bag of carrots', leftovers: 'Leftovers', ketchup: 'Ketchup', cereal: 'Cereal',
