@@ -28,10 +28,10 @@ try {
   const page = await browser.newPage({viewport:{width:1120,height:900}});
   const errors = [];
   page.on('pageerror',error => errors.push(error.message));
-  for (const name of ['characters','mabel','items','machines','kit']) {
+  for (const name of process.argv.includes('--phase3') ? ['diner','depot','wardrobe'] : ['characters','mabel','items','machines','kit']) {
     await page.goto('http://127.0.0.1:'+server.address().port+'/dev/gallery.html?sheet='+name);
     try {
-      await page.locator('body[data-ready=true]').waitFor({ timeout: 12000 });
+      await page.locator('body[data-ready=true]').waitFor({ timeout: 45000 });
     } catch (error) {
       throw new Error(errors.join('\n') || error.message);
     }

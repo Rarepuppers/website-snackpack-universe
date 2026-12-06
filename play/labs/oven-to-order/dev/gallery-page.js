@@ -92,6 +92,15 @@ function card(title, detail, url) {
   document.querySelector('#cards').append(node);
 }
 
+const phase3Sections={
+  diner:id=>models[id].milestone===3 && !isDepot(id),
+  depot:id=>models[id].milestone===3 && isDepot(id),
+  wardrobe:id=>models[id].milestone===4,
+};
+function isDepot(id) {
+  return /^(?:depot_|driver_|item_(?:box_|pallet_|wrapped_)|inbound_bay|sort_table|pallet_station|wrap_machine|forklift|dock_bay|dispatch_board)/.test(id);
+}
+
 const front = [0,.13,5];
 const turn = [4,1.55,5];
 const game = [3,7,6];
@@ -160,6 +169,25 @@ if (sheet === 'characters' || sheet === 'mabel') {
     card(id.replaceAll('_',' '), entry.tris.toLocaleString() + ' triangles · ' +
       ((entry.anchors ?? []).join(', ') || 'floor origin'),
     cameraImage(group,game,320,200));
+  }
+} else if (phase3Sections[sheet]) {
+  document.querySelector('#title').textContent={diner:'Pete’s Popcorn Diner',depot:'Snack Haul Depot',wardrobe:'Wardrobe and rewards'}[sheet];
+  document.querySelector('#intro').textContent='Runtime models from Oven to Order’s camera';
+  for (const id of Object.keys(models).filter(phase3Sections[sheet])) {
+    const entry=models[id];
+    if (entry.group==='rig') {
+      await characterCard(id,id.replaceAll('_',' '));
+      continue;
+    }
+    let model=copy(id);
+    if (sheet==='wardrobe' && id!=='arcade_cabinet' && id!=='star_badge') {
+      const manager=figure('char_manager');
+      const slot=/toque|hat|beanie|crown/.test(id) ? 'hat' : /tray/.test(id) ? 'hand' : 'back';
+      manager.getObjectByName(slot).add(model);
+      model.scale.setScalar(.84);
+      model=manager;
+    }
+    card(id.replaceAll('_',' '),entry.tris.toLocaleString()+' triangles',cameraImage(model,game,320,200));
   }
 } else {
   document.querySelector('#title').textContent = 'Mabel’s Bakery room kit';

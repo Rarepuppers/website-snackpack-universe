@@ -612,6 +612,871 @@
       "stackH": 0.14,
       "tris": 200,
       "bytes": 11244
+    },
+    "owner_pete": {
+      "file": "glb/owner_pete.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2620,
+      "bytes": 104268
+    },
+    "shopper_critic": {
+      "file": "glb/shopper_critic.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2552,
+      "bytes": 112228
+    },
+    "shopper_trucker": {
+      "file": "glb/shopper_trucker.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2336,
+      "bytes": 99228
+    },
+    "shopper_biker": {
+      "file": "glb/shopper_biker.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2552,
+      "bytes": 113196
+    },
+    "driver_corgi": {
+      "file": "glb/driver_corgi.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2424,
+      "bytes": 115164
+    },
+    "driver_waffle": {
+      "file": "glb/driver_waffle.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2224,
+      "bytes": 101636
+    },
+    "driver_barkbq": {
+      "file": "glb/driver_barkbq.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2444,
+      "bytes": 110772
+    },
+    "driver_booklava": {
+      "file": "glb/driver_booklava.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 3,
+      "tris": 2132,
+      "bytes": 105432
+    },
+    "diner_floor": {
+      "file": "glb/diner_floor.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 108,
+      "bytes": 8572
+    },
+    "diner_floor_b": {
+      "file": "glb/diner_floor_b.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 108,
+      "bytes": 8576
+    },
+    "diner_wall": {
+      "file": "glb/diner_wall.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 540,
+      "bytes": 38820
+    },
+    "diner_corner": {
+      "file": "glb/diner_corner.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 864,
+      "bytes": 60736
+    },
+    "diner_window": {
+      "file": "glb/diner_window.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 864,
+      "bytes": 60736
+    },
+    "diner_door": {
+      "file": "glb/diner_door.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 864,
+      "bytes": 60736
+    },
+    "crate_corn": {
+      "file": "glb/crate_corn.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 472,
+      "bytes": 22132
+    },
+    "crate_patties": {
+      "file": "glb/crate_patties.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 328,
+      "bytes": 21016
+    },
+    "crate_buns": {
+      "file": "glb/crate_buns.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 472,
+      "bytes": 22132
+    },
+    "crate_potatoes": {
+      "file": "glb/crate_potatoes.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 472,
+      "bytes": 22136
+    },
+    "crate_milk": {
+      "file": "glb/crate_milk.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 440,
+      "bytes": 25780
+    },
+    "popper": {
+      "file": "glb/popper.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 1296,
+      "bytes": 89620
+    },
+    "grill": {
+      "file": "glb/grill.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 516,
+      "bytes": 35016
+    },
+    "fryer": {
+      "file": "glb/fryer.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 648,
+      "bytes": 46564
+    },
+    "shake_machine": {
+      "file": "glb/shake_machine.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 356,
+      "bytes": 22284
+    },
+    "assembly_table": {
+      "file": "glb/assembly_table.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "in_slot_b",
+        "out_slot"
+      ],
+      "tris": 540,
+      "bytes": 39108
+    },
+    "counter_diner": {
+      "file": "glb/counter_diner.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        3,
+        1
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 492,
+      "bytes": 30924
+    },
+    "drive_thru": {
+      "file": "glb/drive_thru.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 648,
+      "bytes": 46260
+    },
+    "booth": {
+      "file": "glb/booth.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 676,
+      "bytes": 47640
+    },
+    "critic_table": {
+      "file": "glb/critic_table.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 1060,
+      "bytes": 56480
+    },
+    "sign_petes": {
+      "file": "glb/sign_petes.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        3,
+        1
+      ],
+      "anchors": [],
+      "tris": 1308,
+      "bytes": 55204
+    },
+    "depot_floor": {
+      "file": "glb/depot_floor.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 108,
+      "bytes": 8572
+    },
+    "depot_floor_b": {
+      "file": "glb/depot_floor_b.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 108,
+      "bytes": 8576
+    },
+    "depot_wall": {
+      "file": "glb/depot_wall.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 540,
+      "bytes": 38820
+    },
+    "depot_corner": {
+      "file": "glb/depot_corner.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 864,
+      "bytes": 60736
+    },
+    "depot_rollerdoor": {
+      "file": "glb/depot_rollerdoor.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        3,
+        1
+      ],
+      "anchors": [],
+      "tris": 1790,
+      "bytes": 138108
+    },
+    "inbound_bay": {
+      "file": "glb/inbound_bay.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 1636,
+      "bytes": 94596
+    },
+    "sort_table": {
+      "file": "glb/sort_table.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 864,
+      "bytes": 61672
+    },
+    "pallet_station": {
+      "file": "glb/pallet_station.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 1188,
+      "bytes": 81300
+    },
+    "wrap_machine": {
+      "file": "glb/wrap_machine.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 920,
+      "bytes": 61580
+    },
+    "forklift": {
+      "file": "glb/forklift.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "hand"
+      ],
+      "tris": 884,
+      "bytes": 56960
+    },
+    "dock_bay": {
+      "file": "glb/dock_bay.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        3,
+        4
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 1512,
+      "bytes": 102896
+    },
+    "dispatch_board": {
+      "file": "glb/dispatch_board.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 408,
+      "bytes": 20556
+    },
+    "depot_canteen": {
+      "file": "glb/depot_canteen.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "cells": [
+        3,
+        2
+      ],
+      "anchors": [],
+      "tris": 768,
+      "bytes": 50228
+    },
+    "arcade_cabinet": {
+      "file": "glb/arcade_cabinet.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 772,
+      "bytes": 34008
+    },
+    "item_corn": {
+      "file": "glb/item_corn.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.1,
+      "tris": 64,
+      "bytes": 2480
+    },
+    "item_popcorn": {
+      "file": "glb/item_popcorn.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.16,
+      "tris": 292,
+      "bytes": 14836
+    },
+    "item_patty_raw": {
+      "file": "glb/item_patty_raw.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.04,
+      "tris": 28,
+      "bytes": 2208
+    },
+    "item_patty": {
+      "file": "glb/item_patty.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.04,
+      "tris": 28,
+      "bytes": 2204
+    },
+    "item_bun": {
+      "file": "glb/item_bun.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.08,
+      "tris": 64,
+      "bytes": 2480
+    },
+    "item_burger": {
+      "file": "glb/item_burger.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.12,
+      "tris": 228,
+      "bytes": 11668
+    },
+    "item_burger_b": {
+      "file": "glb/item_burger_b.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.12,
+      "tris": 292,
+      "bytes": 16536
+    },
+    "item_potato": {
+      "file": "glb/item_potato.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.08,
+      "tris": 64,
+      "bytes": 2484
+    },
+    "item_fries": {
+      "file": "glb/item_fries.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.12,
+      "tris": 292,
+      "bytes": 24400
+    },
+    "item_meal": {
+      "file": "glb/item_meal.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.14,
+      "tris": 292,
+      "bytes": 21072
+    },
+    "item_milk": {
+      "file": "glb/item_milk.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.14,
+      "tris": 56,
+      "bytes": 3396
+    },
+    "item_shake": {
+      "file": "glb/item_shake.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.16,
+      "tris": 84,
+      "bytes": 4592
+    },
+    "item_box_bakery": {
+      "file": "glb/item_box_bakery.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 292,
+      "bytes": 21016
+    },
+    "item_box_popcorn": {
+      "file": "glb/item_box_popcorn.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 292,
+      "bytes": 21016
+    },
+    "item_box_mixed": {
+      "file": "glb/item_box_mixed.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 292,
+      "bytes": 21016
+    },
+    "item_pallet_load": {
+      "file": "glb/item_pallet_load.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.6,
+      "tris": 284,
+      "bytes": 20772
+    },
+    "item_wrapped_pallet": {
+      "file": "glb/item_wrapped_pallet.glb",
+      "group": "item",
+      "maxTris": 300,
+      "milestone": 3,
+      "stackH": 0.6,
+      "tris": 278,
+      "bytes": 20548
+    },
+    "toque": {
+      "file": "glb/toque.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 156,
+      "bytes": 5148
+    },
+    "diner_hat": {
+      "file": "glb/diner_hat.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 156,
+      "bytes": 5152
+    },
+    "hard_hat": {
+      "file": "glb/hard_hat.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 156,
+      "bytes": 5148
+    },
+    "beanie": {
+      "file": "glb/beanie.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 156,
+      "bytes": 5148
+    },
+    "flower_crown": {
+      "file": "glb/flower_crown.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 512,
+      "bytes": 12796
+    },
+    "basket": {
+      "file": "glb/basket.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 540,
+      "bytes": 36516
+    },
+    "wooden_tray": {
+      "file": "glb/wooden_tray.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 216,
+      "bytes": 16140
+    },
+    "crate_pack": {
+      "file": "glb/crate_pack.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 216,
+      "bytes": 16136
+    },
+    "jetpack_crate": {
+      "file": "glb/jetpack_crate.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 272,
+      "bytes": 18528
+    },
+    "delivery_bag": {
+      "file": "glb/delivery_bag.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 216,
+      "bytes": 16140
+    },
+    "golden_tray": {
+      "file": "glb/golden_tray.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 216,
+      "bytes": 16140
+    },
+    "star_badge": {
+      "file": "glb/star_badge.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 4,
+      "tris": 384,
+      "bytes": 9848
+    },
+    "depot_truck_pickup": {
+      "file": "glb/depot_truck_pickup.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1792,
+      "bytes": 118640
+    },
+    "depot_truck_van": {
+      "file": "glb/depot_truck_van.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1791,
+      "bytes": 118824
+    },
+    "depot_truck_tuktuk": {
+      "file": "glb/depot_truck_tuktuk.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1792,
+      "bytes": 118780
+    },
+    "depot_truck_buggy": {
+      "file": "glb/depot_truck_buggy.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1792,
+      "bytes": 114572
+    },
+    "depot_truck_hauler": {
+      "file": "glb/depot_truck_hauler.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1792,
+      "bytes": 117800
+    },
+    "depot_truck_monster": {
+      "file": "glb/depot_truck_monster.glb",
+      "group": "prop",
+      "maxTris": 1800,
+      "milestone": 3,
+      "tris": 1792,
+      "bytes": 116108
     }
   },
   "audio": {
@@ -635,7 +1500,36 @@
     "register_bell": "ogg/register_bell.ogg",
     "shopper_happy": "ogg/shopper_happy.ogg",
     "shopper_sad": "ogg/shopper_sad.ogg",
-    "music_bakery_sketch": "ogg/music_bakery_sketch.ogg"
+    "music_bakery_sketch": "ogg/music_bakery_sketch.ogg",
+    "music_bakery": "ogg/music_bakery.ogg",
+    "music_diner": "ogg/music_diner.ogg",
+    "music_depot": "ogg/music_depot.ogg",
+    "music_menu": "ogg/music_menu.ogg",
+    "shop_complete": "ogg/shop_complete.ogg",
+    "star_1": "ogg/star_1.ogg",
+    "star_2": "ogg/star_2.ogg",
+    "star_3": "ogg/star_3.ogg",
+    "rush_hour_bell": "ogg/rush_hour_bell.ogg",
+    "unlock": "ogg/unlock.ogg",
+    "helper_hired": "ogg/helper_hired.ogg",
+    "truck_dispatch": "ogg/truck_dispatch.ogg",
+    "drive_thru_chime": "ogg/drive_thru_chime.ogg",
+    "critic_happy": "ogg/critic_happy.ogg",
+    "assembly_click": "ogg/assembly_click.ogg",
+    "sort_batch": "ogg/sort_batch.ogg",
+    "wrap_finish": "ogg/wrap_finish.ogg",
+    "honk_1": "ogg/honk_1.ogg",
+    "honk_2": "ogg/honk_2.ogg",
+    "honk_3": "ogg/honk_3.ogg",
+    "honk_4": "ogg/honk_4.ogg",
+    "honk_5": "ogg/honk_5.ogg",
+    "honk_6": "ogg/honk_6.ogg",
+    "grill_loop": "ogg/grill_loop.ogg",
+    "fryer_loop": "ogg/fryer_loop.ogg",
+    "popper_loop": "ogg/popper_loop.ogg",
+    "forklift_loop": "ogg/forklift_loop.ogg",
+    "wrap_loop": "ogg/wrap_loop.ogg",
+    "conveyor_loop": "ogg/conveyor_loop.ogg"
   },
   "aac": {
     "pop_1": "aac/pop_1.m4a",
@@ -658,7 +1552,36 @@
     "register_bell": "aac/register_bell.m4a",
     "shopper_happy": "aac/shopper_happy.m4a",
     "shopper_sad": "aac/shopper_sad.m4a",
-    "music_bakery_sketch": "aac/music_bakery_sketch.m4a"
+    "music_bakery_sketch": "aac/music_bakery_sketch.m4a",
+    "music_bakery": "aac/music_bakery.m4a",
+    "music_diner": "aac/music_diner.m4a",
+    "music_depot": "aac/music_depot.m4a",
+    "music_menu": "aac/music_menu.m4a",
+    "shop_complete": "aac/shop_complete.m4a",
+    "star_1": "aac/star_1.m4a",
+    "star_2": "aac/star_2.m4a",
+    "star_3": "aac/star_3.m4a",
+    "rush_hour_bell": "aac/rush_hour_bell.m4a",
+    "unlock": "aac/unlock.m4a",
+    "helper_hired": "aac/helper_hired.m4a",
+    "truck_dispatch": "aac/truck_dispatch.m4a",
+    "drive_thru_chime": "aac/drive_thru_chime.m4a",
+    "critic_happy": "aac/critic_happy.m4a",
+    "assembly_click": "aac/assembly_click.m4a",
+    "sort_batch": "aac/sort_batch.m4a",
+    "wrap_finish": "aac/wrap_finish.m4a",
+    "honk_1": "aac/honk_1.m4a",
+    "honk_2": "aac/honk_2.m4a",
+    "honk_3": "aac/honk_3.m4a",
+    "honk_4": "aac/honk_4.m4a",
+    "honk_5": "aac/honk_5.m4a",
+    "honk_6": "aac/honk_6.m4a",
+    "grill_loop": "aac/grill_loop.m4a",
+    "fryer_loop": "aac/fryer_loop.m4a",
+    "popper_loop": "aac/popper_loop.m4a",
+    "forklift_loop": "aac/forklift_loop.m4a",
+    "wrap_loop": "aac/wrap_loop.m4a",
+    "conveyor_loop": "aac/conveyor_loop.m4a"
   },
   "webp": {
     "webp/ui/cash.webp": {
@@ -1021,10 +1944,84 @@
         512
       ],
       "maxBytes": 60000
+    },
+    "webp/owners/pete.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "maxBytes": 60000,
+      "milestone": 3
+    },
+    "webp/owners/drivers.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "maxBytes": 60000,
+      "milestone": 3
+    },
+    "webp/fx/confetti_1.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/confetti_2.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/confetti_3.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/confetti_4.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/confetti_5.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/confetti_6.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
+    },
+    "webp/fx/truck_dust.webp": {
+      "size": [
+        64,
+        64
+      ],
+      "maxBytes": 5000,
+      "milestone": 4
     }
   },
   "portraits": {
     "mabel": "mabel.webp",
-    "mabelM2": "webp/owners/mabel.webp"
+    "mabelM2": "webp/owners/mabel.webp",
+    "pete": "webp/owners/pete.webp",
+    "drivers": "webp/owners/drivers.webp"
   }
 }

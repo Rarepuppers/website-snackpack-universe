@@ -82,3 +82,28 @@ test('mixed recipes consume the right inputs and the oven keeps all output types
   assert.deepEqual(state.stations.oven.ready,['bread','croissant','cake_plain']);
   assert.deepEqual(state.stations.decorator.ready,['cake']);
 });
+
+test('G2 saves default to Bakery and parked shop saves keep their own cargo',()=>{
+  const bakery=createGame();
+  bakery.paid=5;
+  bakery.stations.oven.ready=['bread'];
+  const previous=snapshot(bakery,defaults,null,date);
+  delete previous.game.shopId;
+  assert.equal(hydrate(previous,date).state.shopId,'bakery');
+
+  const diner=createGame(12,false,'diner');
+  diner.paid=3;
+  Object.assign(diner.player,{item:'patty',count:2,pouch:{item:'bun',count:1}});
+  const first=snapshot(diner,defaults,{...previous,otherShops:{bakery:previous.game}},date);
+  const depot=createGame(12,false,'depot');
+  depot.paid=3;
+  depot.stations.dock.stock=1;
+  depot.stations.dock.cycleAt=4.5;
+  const open=snapshot(depot,defaults,{...first,otherShops:{...first.otherShops,diner:first.game}},date);
+  const saved=decode(JSON.stringify(open));
+  const returned=hydrate(saved,date+12_000).state;
+  assert.equal(returned.dispatches,1);
+  assert.equal(returned.wallet,88);
+  assert.deepEqual(saved.otherShops.diner.player.pouch,{item:'bun',count:1});
+  assert.deepEqual(saved.otherShops.bakery.stations.oven.ready,['bread']);
+});

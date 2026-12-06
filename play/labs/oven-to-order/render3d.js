@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
-import { approach, bakery } from './data/shops.js';
+import { approach, bakery, recipes } from './data/shops.js';
 import { activeStation, order } from './engine.js';
 
 import { asset } from './resources.js';
@@ -120,9 +120,14 @@ export function pose(toy, walking, carrying, now, offset = 0) {
   toy.rightArm.rotation.x = carrying ? -1.36 : stride * .40;
 }
 
+function shopUsesLift(shop,item) {
+  return shop.dispatch && (item==='pallet_load' || item==='wrapped_pallet');
+}
+
 export class BakeryView {
-  constructor(canvas, manifest, models, { pixelRatio, manager = 'char_manager' } = {}) {
+  constructor(canvas, manifest, models, { pixelRatio, manager = 'char_manager', shop = bakery } = {}) {
     this.canvas = canvas;
+    this.shop=shop;
     this.models = models;
     this.manifest = manifest;
     this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -141,21 +146,31 @@ export class BakeryView {
     this.helpers = new Map();
     this.planted = new Map();
     this.notes = instances(this.world, this.copy('cash_note'), 40);
-    this.items = Object.fromEntries(Object.keys(manifest.models).filter(id => id.startsWith('item_') && !id.endsWith('_b')).map(id => id.slice(5)).map(name => [
-      name, instances(this.world, this.copy('item_'+name), 120),
+    const itemNames=new Set(shop.stations.flatMap(station=>[
+      station.supply,station.sells,...(station.dispatch ? ['wrapped_pallet'] : []),
+      ...(recipes[station.recipe] ?? []).flatMap(recipe=>[recipe.output,...recipe.needs]),
+    ]).filter(Boolean));
+    this.items=Object.fromEntries([...itemNames].map(name=>[
+      name,instances(this.world,this.copy('item_'+name),120),
     ]));
-    this.effects = [];
+    this.effects=[];
+    this.spriteEffects=[];
+    this.effectTextures=new Map();
     this.circles = new Map();
     this.shadowGeometry = new THREE.CircleGeometry(.46, 16);
     this.shadowGeometry.rotateX(-Math.PI / 2);
     this.shadowMaterial = new THREE.MeshBasicMaterial({ color: '#734e34', opacity: .16, transparent: true, depthWrite: false });
-    this.room();
+    if (shop.id==='bakery') this.room();
+    else this.expansionRoom();
 
     this.manager = rig(this.copy(manager), 1.18);
-    this.owner = rig(this.copy('char_mabel'), 1.13);
-    this.owner.model.position.set(-3.2, 0, 6.1);
+    this.owner = rig(this.copy({bakery:'char_mabel',diner:'owner_pete',depot:'driver_corgi'}[shop.id]), 1.13);
+    this.owner.model.position.set(shop.register.x+1,0,shop.register.z-.25);
     this.owner.model.rotation.y = 1.04;
     this.world.add(this.manager.model, this.owner.model);
+    this.wearables=new Map();
+    this.badge=this.models.star_badge && this.place('star_badge',0,0);
+    if (this.badge) this.badge.visible=false;
     this.pad = this.copy('pad');
     this.world.add(this.pad);
     this.payRing = new THREE.Mesh(new THREE.RingGeometry(.70, .80, 36), new THREE.MeshBasicMaterial({
@@ -168,7 +183,17 @@ export class BakeryView {
   }
 
   copy(id) {
-    return this.models[id].clone();
+    const alias=id.replace('item_sorted_','item_box_');
+    if (this.models[alias]) return this.models[alias].clone();
+    if (id.startsWith('shopper_')) return this.models.shopper_jogger.clone();
+    if (id.startsWith('driver_') || id.startsWith('owner_')) return this.models.char_mabel.clone();
+    const mesh=new THREE.Group();
+    if (id.startsWith('item_')) block(mesh,0,.07,0,.29,.14,.25,'#d68a46');
+    else {
+      block(mesh,0,.31,0,1.0,.62,.86,'#7996a2');
+      block(mesh,0,.65,0,1.1,.10,.96,'#eccca5');
+    }
+    return mesh;
   }
 
   place(id, x, z, yaw = 0) {
@@ -251,6 +276,157 @@ export class BakeryView {
     }
   }
 
+  dispose() {
+    for (const fx of this.spriteEffects) fx.sprite.material.dispose();
+    for (const texture of this.effectTextures.values()) texture.dispose();
+    this.webgl.dispose();
+    this.shadowGeometry.dispose();
+    this.shadowMaterial.dispose();
+    this.payRing.geometry.dispose();
+    this.payRing.material.dispose();
+    if (this.sign) {
+      const face=this.sign.children[0];
+      face.geometry.dispose();
+      face.material.map.dispose();
+      face.material.dispose();
+    }
+    if (this.signFace) {
+      this.signFace.geometry.dispose();
+      this.signFace.material.map.dispose();
+      this.signFace.material.dispose();
+    }
+    this.world.traverse(object=>{ if (object.isInstancedMesh) object.dispose(); });
+  }
+
+  expansionRoom() {
+    const shop=this.shop;
+    const diner=shop.id==='diner';
+    const backdrop=diner ? '#f0d9cd' : '#dce8ed';
+    this.scene.background.set(backdrop);
+    this.scene.fog.color.set(backdrop);
+    block(this.world,0,-.55,0,14.4,.85,20.4,diner ? '#bf655b' : '#5a7480');
+    block(this.world,0,-.90,0,15,.24,20.9,diner ? '#812c3d' : '#344857');
+    block(this.world,0,-1.10,0,120,.10,120,backdrop);
+    const tiles=[[],[]];
+    for (let x=-7;x<7;x+=1) for (let z=-10;z<10;z+=1) tiles[(x+z+20)%2].push([x+.5,0,z+.5]);
+    const colors=diner ? ['#fae8d5','#9bc9c8'] : ['#9eafba','#8b9eaa'];
+    for (const [index,placements] of tiles.entries()) {
+      const id=shop.id+'_floor'+(index ? '_b' : '');
+      const tile=this.models[id] ? this.copy(id) : block(new THREE.Group(),0,-.045,0,1,.09,1,colors[index]);
+      instances(this.world,tile,placements.length).set(placements);
+    }
+    const wall=shop.id+'_wall';
+    for (let x=-6.5;x<7;x+=1) {
+      if (this.models[wall]) this.place(wall,x,-9.79);
+      else block(this.world,x,.80,-9.79,1,1.6,.19,diner ? '#bf655b' : '#5a7480');
+    }
+    if (this.models[shop.id+'_corner']) this.place(shop.id+'_corner',6.54,-9.60,Math.PI/2);
+    for (const z of [-8.35,-7.08,-5.81]) if (diner && this.models.diner_window) this.place('diner_window',-6.9,z,Math.PI/2);
+    if (diner && this.models.diner_door) this.place('diner_door',.25,9.35);
+    if (!diner && this.models.depot_rollerdoor) this.place('depot_rollerdoor',3.2,-9.52);
+    for (const station of shop.stations) this.stationModels.set(station.id,this.place(station.model,station.x,station.z));
+    for (const spec of shop.decor) this.planted.set(spec,this.place(spec.id,spec.x,spec.z));
+    this.place('register',shop.register.x,shop.register.z,.27);
+    this.place('bin',shop.bin.x,shop.bin.z);
+    if (!diner) for (const x of [3.65,5.9]) block(this.world,x,.015,7.85,.075,.03,3.7,'#f4c263');
+    this.displayTreats=[];
+    if (diner && this.models.sign_petes) {
+      const marquee=shop.decor.find(spec=>spec.id==='sign_petes');
+      const sign=document.createElement('canvas');
+      sign.width=512; sign.height=108;
+      const ink=sign.getContext('2d');
+      ink.fillStyle='#ffe4a0';
+      ink.textAlign='center';
+      ink.font='bold 82px Georgia';
+      ink.fillText('Pete’s',256,78);
+      const texture=new THREE.CanvasTexture(sign);
+      texture.colorSpace=THREE.SRGBColorSpace;
+      this.signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.36),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
+      this.signFace.position.set(0,1.40,.309);
+      this.planted.get(marquee).add(this.signFace);
+    }
+    this.vehicleNames=['pickup','van','tuktuk','buggy','hauler','monster'];
+    if (!diner && this.models.depot_truck_pickup) {
+      this.trucks=shop.stations.filter(station=>station.dispatch).map(station=>({
+        station,
+        models:this.vehicleNames.map(name=>this.place('depot_truck_'+name,station.x,station.z+1.46,Math.PI/2)),
+      }));
+    }
+    this.lamps=shop.stations.filter(station=>station.model==='drive_thru').map(station=>{
+      const lamp=block(this.world,station.x+.64,1.65,station.z+.43,.18,.12,.11,'#fbda6a');
+      return {id:station.id,lamp};
+    });
+    this.lift=this.models.forklift && !diner ? this.place('forklift',0,0) : null;
+  }
+
+  drawTrucks(state,events,now) {
+    for (const truck of this.trucks ?? []) {
+      const station=state.stations[truck.station.id];
+      const dispatched=events.find(event=>event.kind==='truck_dispatch' && event.station===station.id);
+      if (dispatched) {
+        truck.departedAt=now;
+        truck.departing=truck.index;
+        this.sprite('truck_dust',station.x-.45,.2,station.z+1.0,now,.75,1.10,.85);
+        this.sprite('truck_dust',station.x+.68,.2,station.z+1.0,now,.90,.91,1.20);
+      }
+      const phase=truck.departedAt===undefined || this.reduced ? Infinity : now-truck.departedAt;
+      const variety=state.paid>=19 ? 6 : state.paid>=15 ? 4 : 2;
+      truck.index=phase<1.25 && truck.departing!==undefined ? truck.departing : (state.dispatches+Number(station.id==='dock2'))%variety;
+      for (const [index,model] of truck.models.entries()) {
+        model.visible=index===truck.index && activeStation(state,station);
+        const slide=phase<1.25 ? phase*3.3 : phase<2.6 ? (2.6-phase)*3.05 : 0;
+        model.position.set(station.x,.06,station.z+1.30+slide);
+      }
+    }
+  }
+
+  sprite(name,x,y,z,now,duration,size,drift) {
+    const file='webp/fx/'+name+'.webp';
+    if (this.reduced || !this.manifest.webp[file]) return;
+    if (!this.effectTextures.has(name)) {
+      const texture=new THREE.TextureLoader().load(asset(file));
+      texture.colorSpace=THREE.SRGBColorSpace;
+      this.effectTextures.set(name,texture);
+    }
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:this.effectTextures.get(name),transparent:true,depthWrite:false,
+    }));
+    this.world.add(sprite);
+    this.spriteEffects.push({sprite,x,y,z,started:now,duration,size,drift});
+  }
+
+  updateSprites(now) {
+    this.spriteEffects=this.spriteEffects.filter(fx=>{
+      const t=(now-fx.started)/fx.duration;
+      if (this.reduced || t>=1) {
+        fx.sprite.removeFromParent();
+        fx.sprite.material.dispose();
+        return false;
+      }
+      fx.sprite.position.set(fx.x+t*fx.drift,fx.y+Math.sin(Math.PI*t)*.7,fx.z+t*.85);
+      fx.sprite.scale.setScalar(fx.size*(.54+t*.75));
+      fx.sprite.material.opacity=Math.min(1,(1-t)*2);
+      return true;
+    });
+  }
+
+  dress(state) {
+    for (const slot of ['hat','back','hand']) {
+      const id=state.outfit?.[slot];
+      const existing=this.wearables.get(slot);
+      if (existing?.id===id) continue;
+      existing?.model.removeFromParent();
+      this.wearables.delete(slot);
+      if (!this.models[id]) continue;
+      const model=this.copy(id);
+      model.scale.setScalar(slot==='hat' ? .76 : .86);
+      if (slot==='hand') model.position.y=-.15;
+      if (slot==='hat') model.position.y=-.045;
+      this.manager.model.getObjectByName(slot).add(model);
+      this.wearables.set(slot,{id,model});
+    }
+  }
+
   resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return false;
@@ -297,7 +473,11 @@ export class BakeryView {
 
   drawActor(id, toy, actor, now) {
     toy.model.position.set(actor.x, actor.moving ? Math.abs(Math.sin(now*13))*.035 : 0, actor.z);
-    toy.model.rotation.y = actor.heading;
+    const angle=Math.atan2(Math.sin(actor.heading-toy.model.rotation.y),Math.cos(actor.heading-toy.model.rotation.y));
+    const smoothing=this.reduced ? 1 : 1-Math.exp(-this.visualDelta*26);
+    toy.model.rotation.y+=angle*smoothing;
+    toy.sway=(toy.sway ?? 0)+(actor.moving ? angle*.22 : -(toy.sway ?? 0))*smoothing;
+    toy.sway*=Math.exp(-this.visualDelta*10);
     pose(toy, actor.moving, actor.count > 0, now, typeof id === 'number' ? id : 0);
     this.shadow(id, toy.model);
   }
@@ -305,6 +485,7 @@ export class BakeryView {
   arc(event, now) {
     if (!event.station || !event.item || this.reduced) return;
     const machine = this.stationModels.get(event.station);
+    if (!machine || !this.items[event.item] || shopUsesLift(this.shop,event.item)) return;
     const anchorName = event.kind === 'pickup' ? 'out_slot' : 'in_slot';
     const start = (machine.getObjectByName(anchorName) ?? machine).getWorldPosition(new THREE.Vector3());
     const hand = this.manager.hand.getWorldPosition(new THREE.Vector3());
@@ -312,30 +493,42 @@ export class BakeryView {
     this.effects.push({
       start: event.kind === 'pickup' ? start : hand,
       end: event.kind === 'pickup' ? hand : start,
-      item: event.item, since: now,
+      item: event.item, since: now, duration:event.kind==='pickup' ? .19 : .23,
     });
   }
 
   update(state, now, events) {
-    this.nextWidth = state.player.count >= 15 ? 18.1 : 16.9;
+    this.visualDelta=Math.min(.05,Math.max(.001,now-(this.lastVisual ?? now-.016)));
+    this.lastVisual=now;
+    this.nextWidth = state.player.count >= 15 && !this.reduced ? 18.1 : 16.9;
     this.cameraWidth += (this.nextWidth - this.cameraWidth) * .09;
     if (!this.resize()) return;
     const stacks = Object.fromEntries(Object.keys(this.items).map(item=>[item,[]]));
     const stack = (toy, actor, count = actor.count, scale = 1) => {
-      if (!count || !actor.item) return;
+      if (!count || !this.items[actor.item]) return;
       const hand = toy.hand.getWorldPosition(new THREE.Vector3());
-      const gap = this.manifest.models['item_'+actor.item].stackH * scale;
+      const gap = this.manifest.models['item_'+actor.item.replace('sorted_','box_')]?.stackH ?? .14;
       for (let i = 0; i < count; i += 1) {
-        const swing = this.reduced ? 0 : Math.sin(now*5.2-i*.25) * Math.min(.12, i*.0045);
-        stacks[actor.item].push([hand.x+swing, hand.y+gap*i, hand.z, actor.heading + swing, swing*.6, scale]);
+        const swing=this.reduced ? 0 : Math.min(.19,i*.015)*(toy.sway ?? 0)*3 +
+          (actor.moving ? Math.sin(now*7-i*.4)*Math.min(.047,i*.003) : 0);
+        stacks[actor.item].push([hand.x+swing+(actor.offset ?? 0), hand.y+gap*scale*i, hand.z, actor.heading + swing, swing*.6, scale]);
       }
     };
 
+    this.dress(state);
+    this.drawTrucks(state,events,now);
+    if (this.lift) this.lift.visible=false;
+    const steeringLift=shopUsesLift(this.shop,state.player.item);
+    if (this.lift && steeringLift) {
+      this.lift.visible=true;
+      this.lift.position.set(state.player.x,0,state.player.z);
+      this.lift.rotation.y=state.player.heading-Math.PI/2;
+    }
     this.drawActor('manager', this.manager, state.player, now);
     this.shadow('mabel', this.owner.model);
     pose(this.owner, false, false, now);
     for (const worker of state.helpers) {
-      const model = worker.role==='bake' ? 'helper_baker' : 'helper_stocker';
+      const model = worker.model ?? (worker.role==='bake' ? 'helper_baker' : 'helper_stocker');
       if (!this.helpers.has(worker.id)) this.helpers.set(worker.id,rig(this.place(model,0,0),1.08));
       const toy=this.helpers.get(worker.id);
       toy.model.visible=true;
@@ -346,12 +539,17 @@ export class BakeryView {
       toy.model.visible=false;
       if (this.circles.has(id)) this.circles.get(id).visible=false;
     }
-    if (state.paid >= 3 && !this.cashier) {
-      this.cashier = rig(this.place('helper_cashier', bakery.register.x, bakery.register.z+1.0, Math.PI), 1.05);
+    if (state.paid >= this.shop.cashierPad && !this.cashier) {
+      this.cashier = rig(this.place('helper_cashier', this.shop.register.x, this.shop.register.z+1.0, Math.PI), 1.05);
       this.shadow('cashier', this.cashier.model);
     }
-    if (this.cashier) this.cashier.model.visible=state.paid>=3;
-    stack(this.manager, state.player);
+    if (this.cashier) this.cashier.model.visible=state.paid>=this.shop.cashierPad;
+    if (this.lift?.visible && steeringLift) {
+      const position=this.lift.getObjectByName('hand').getWorldPosition(new THREE.Vector3());
+      const piles=Math.min(2,state.player.count);
+      for (let i=0;i<piles;i+=1) stacks[state.player.item].push([position.x,position.y+i*.45,position.z,state.player.heading]);
+    } else stack(this.manager,state.player);
+    if (state.player.pouch) stack(this.manager,{...state.player,...state.player.pouch,offset:.46},state.player.pouch.count,.86);
     const activeIds = new Set(state.shoppers.map(person => person.id));
     for (const [id, toy] of this.shoppers) {
       if (activeIds.has(id)) continue;
@@ -366,39 +564,66 @@ export class BakeryView {
       this.drawActor(person.id, toy, person, now);
       stack(toy, person, person.count, .72);
     }
+    for (const {id,lamp} of this.lamps ?? []) lamp.visible=state.stations[id].stock>0;
     for (const station of Object.values(state.stations)) {
       const shell = this.stationModels.get(station.id);
       shell.visible = activeStation(state, station);
       if (!shell.visible) continue;
-      const contents=station.sells ? Array.from({length:station.stock},()=>station.sells) : station.ready;
+      const contents=station.sells || station.dispatch ?
+        Array.from({length:station.stock},()=>station.sells ?? 'wrapped_pallet') : station.ready;
       const port=shell.getObjectByName('out_slot')?.getWorldPosition(new THREE.Vector3());
+      if (station.recipe==='pallet' && !station.ready.length) {
+        const input=Object.entries(station.inputs).flatMap(([item,count])=>Array(Math.min(count,3)).fill(item));
+        for (const [index,item] of input.slice(0,3).entries()) {
+          stacks[item].push([station.x-.36+.35*index,.30,station.z,0,0,1.41]);
+        }
+      }
       for (const [i,item] of contents.entries()) {
         if (!stacks[item]) continue;
-        const x=station.sells ? station.x-.58+.39*(i%4) : (port?.x ?? station.x);
-        const y=station.sells ? .19+.34*Math.floor(i/4) : (port?.y ?? .5)+i*.09;
-        const z=station.sells ? station.z+.13 : (port?.z ?? station.z);
+        const x=station.dispatch ? station.x-.37+.37*(i%3) : station.model==='counter_diner' ? station.x-.83+.45*(i%4) : station.sells ? station.x-.58+.39*(i%4) : (port?.x ?? station.x);
+        const y=station.dispatch ? .24 : station.model==='counter_diner' ? .93+.14*Math.floor(i/4) : station.sells ? .19+.34*Math.floor(i/4) : (port?.y ?? .5)+i*.09;
+        const z=station.dispatch ? station.z+.05 : station.sells ? station.z+.13 : (port?.z ?? station.z);
         stacks[item].push([x,y,z,i*.13]);
       }
     }
-    for (const spec of bakery.decor) this.planted.get(spec.id).visible=(!spec.pad || state.paid>=spec.pad) && (!spec.until || state.paid<spec.until);
+    for (const spec of this.shop.decor) this.planted.get(this.shop.id==='bakery' ? spec.id : spec).visible=(!spec.pad || state.paid>=spec.pad) && (!spec.until || state.paid<spec.until);
     for (const treat of this.displayTreats) treat.visible=state.paid>=18;
-    for (const event of events) this.arc(event, now);
-    this.effects = this.effects.filter(fx => now-fx.since < .24);
+    for (const event of events) {
+      this.arc(event, now);
+      if (event.kind==='pad_build' && event.pad===this.shop.pads.length) {
+        this.celebratedAt=now;
+        for (let i=0;i<18;i+=1) {
+          this.sprite('confetti_'+(i%6+1),(i%6-2.5)*.64,1.7+(i%3)*.62,
+            (Math.floor(i/6)-1)*.74,now,1.22+(i%5)*.15,.29,Math.sin(i)*1.08);
+        }
+      }
+    }
+    if (this.badge) {
+      const age=now-(this.celebratedAt ?? -10);
+      this.badge.visible=age<2.8 && !this.reduced;
+      if (this.badge.visible) {
+        this.badge.position.set(0,2.1+Math.min(1,age*.9),0);
+        this.badge.scale.setScalar(Math.min(1.8,age*5));
+        this.badge.rotation.y=Math.sin(age*3)*.27;
+      }
+    }
+    this.updateSprites(now);
+    this.effects = this.effects.filter(fx => now-fx.since < fx.duration);
     for (const fx of this.effects) {
-      const t = (now-fx.since)/.24;
+      const t = (now-fx.since)/fx.duration;
       const pos = new THREE.Vector3().lerpVectors(fx.start, fx.end, t);
       stacks[fx.item].push([pos.x, pos.y+Math.sin(Math.PI*t)*.49, pos.z, t*Math.PI]);
     }
     for (const [item, locations] of Object.entries(stacks)) this.items[item].set(locations);
     const cash=state.tills.flatMap((value,lane)=>{
-      const at=lane ? bakery.cash2 : bakery.cash;
+      const at=lane ? this.shop.cash2 : this.shop.cash;
       return Array.from({length:Math.min(20,Math.ceil(value/2))},(_,i)=>[
         at.x+.21*(i%4),.024+.027*Math.floor(i/4),at.z+.17*(i%3),i*.11,0,1.55,
       ]);
     });
     this.notes.set(cash);
-    this.sign.visible = state.paid >= 19;
-    const pad = order(state.paid);
+    if (this.sign) this.sign.visible = state.paid >= 19;
+    const pad = order(state.paid,state);
     this.pad.visible = Boolean(pad);
     if (pad) {
       this.pad.position.set(pad.x, 0, pad.z);

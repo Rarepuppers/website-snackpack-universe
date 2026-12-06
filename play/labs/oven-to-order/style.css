@@ -159,7 +159,7 @@ dialog .secondary { background: #f0e3ca; color: var(--ink); }
   .owner img { width: 32px; height: 32px; }
 }
 
-.quick { position: absolute; top: max(113px, calc(env(safe-area-inset-top) + 100px)); left: 50%; transform: translateX(-50%);
+.quick { position: absolute; top: var(--toolbar-top,113px); left: 50%; transform: translateX(-50%);
   display:flex; gap: 5px; width:max-content; max-width: calc(100% - 20px); }
 .quick button { padding: 7px 13px; border-radius: 999px; border: 1px solid #cab895; background: #fff7e8; color: #473527; font-size: 12px; font-weight: 750; min-height: 32px; }
 .quick button:hover { background:#ffebbd; }
@@ -189,4 +189,10 @@ body.big-text .task span { font-size:13px; }
 body[data-hand="left"] .tray .stack-counter { grid-column:1; grid-row:1; }
 body[data-hand="left"] .tray .owner { grid-column:3; grid-row:1; }
 body[data-hand="left"] .tray .task { grid-column:2; grid-row:1; }
-@media (max-height:650px) { .quick {top:93px} dialog {padding:14px} .sheet-heading h2 {font-size:27px} }
+@media (max-height:650px) { .quick {top:var(--toolbar-top,93px)} dialog {padding:14px} .sheet-heading h2 {font-size:27px} }
+
+body[data-shop='diner'] h1 { font-size: clamp(20px,5.45vw,32px); }
+body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
+#panel.review-map .map-art { height:clamp(110px,17vh,165px); }
+#panel .shop-actions { display:flex; gap:8px; }
+#panel .shop-actions button { flex:1; width:auto; }

@@ -1,4 +1,4 @@
-import { approach, bakery, recipes } from '../data/shops.js';
+import { approach, shopFor, recipes } from '../data/shops.js';
 import { activeStation, assignTask, buyUpgrade, capacity, distance, freeSpace, inputsFor, order, stepSeconds, upgradeCost } from '../engine.js';
 
 export function createBot(mode='focused') {
@@ -8,13 +8,14 @@ export function createBot(mode='focused') {
 
   function choose(state) {
     const {stations,player,wallet,padSpend,tills,paid}=state;
-    const pad=order(paid);
+    const shop=shopFor(state);
+    const pad=order(paid,state);
     const active=Object.values(stations).filter(station=>activeStation(state,station));
     if (pad && wallet+padSpend>=pad.cost-.001) return {point:pad,duration:1.64};
     if (tills[0] && (tills[0]+wallet+padSpend>=(pad?.cost ?? 15)-.001 || !player.count)) {
-      return {point:bakery.cash,duration:.10};
+      return {point:shop.cash,duration:.10};
     }
-    if (paid>=4 && wallet>upgradeCost(state,'capacity')+24 && state.upgrades.capacity<1 && !player.count) {
+    if (paid>=shop.upgradePad && wallet>upgradeCost(state,'capacity')+24 && state.upgrades.capacity<1 && !player.count) {
       buyUpgrade(state,'capacity');
     }
     if (player.count) {
@@ -23,16 +24,16 @@ export function createBot(mode='focused') {
         const priority=station=>station.sells ? 30 : station.recipe==='pastry' && paid>=6 && player.item==='dough' ? 10 : 0;
         return priority(b)-priority(a) || distance(approach(a),player)-distance(approach(b),player);
       })[0];
-      if (!target) return {point:bakery.bin,duration:.16};
+      if (!target) return {point:shop.bin,duration:.16};
       return {point:approach(target),duration:Math.min(player.count,freeSpace(target,player.item))*.14+.06};
     }
     const bread=active.find(s=>s.recipe==='oven' && s.ready.length>=2 && s.ready[0]==='bread');
-    if (paid<5 && bread && [stations.shelf,stations.shelf2].some(s=>activeStation(state,s)&&freeSpace(s,'bread')>0)) {
+    if (state.shopId==='bakery' && paid<5 && bread && [stations.shelf,stations.shelf2].some(s=>activeStation(state,s)&&freeSpace(s,'bread')>0)) {
       return {point:approach(bread),duration:Math.min(bread.ready.length,capacity(state))*.14+.16};
     }
     const fallback=active.find(station=>station.ready.length>0 && station.ready.some(item=>active.some(target=>target!==station &&
       inputsFor(target).includes(item) && freeSpace(target,item)>0 &&
-      (target.sells || recipes[target.recipe].some(recipe=>recipe.needs.includes(item))))));
+      (target.sells || target.dispatch || (recipes[target.recipe] ?? []).some(recipe=>recipe.needs.includes(item))))));
     const task=assignTask(state);
     const source=task?.source ?? fallback;
     if (!source) return null;
@@ -53,7 +54,7 @@ export function createBot(mode='focused') {
       return;
     }
     const speed=mode==='casual' ? .77 : 1;
-    const moveBy=Math.max(gap,stepSeconds*bakery.speed);
+    const moveBy=Math.max(gap,stepSeconds*shopFor(state).speed);
     return {x:speed*(destination.point.x-state.player.x)/moveBy,z:speed*(destination.point.z-state.player.z)/moveBy};
   };
 }

@@ -1,13 +1,16 @@
-import { bakery, goods, upgrades } from './data/shops.js';
+import { goods, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { upgradeCost } from './engine.js';
+import { earned, outfits } from './data/rewards.js';
 import { asset } from './resources.js';
 
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
 
 export function showPanel(name,context) {
-  const {state,settings,open,close,change,claim,upgrade,away,review,reset}=context;
+  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,selectShop,progress,equip,previewShop,endPreview,previewing}=context;
+  const shop=shopFor(state);
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
+  panel.classList.toggle('review-map',name==='map' && reviewShops);
   panel.replaceChildren();
   function heading(text) { title.textContent=text; }
   function paragraph(text,css='') {
@@ -28,21 +31,43 @@ export function showPanel(name,context) {
     node.append(text); panel.append(node); return node;
   }
   if (name==='pause') {
-    heading('Bakery paused');
-    button('Resume baking',close);
-    button('Bakery map',()=>open('map'),true);
+    heading(shop.title+' paused');
+    button('Resume shift',close);
+    button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
     if (!globalThis.OVEN_NATIVE) button('Run the 20-second performance check',()=>{
-      const url=new URL(location.href); url.search='?perf=20'; location.href=url;
+      const url=new URL(location.href); url.search='?perf=20&shop='+shop.id; location.href=url;
     },true);
-    if (review) button('Open a new review shift',()=>open('reset'),true);
+    if (previewing) button('Return to saved shift',endPreview,true);
+    else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
   } else if (name==='map') {
-    heading('Bakery Hills');
+    heading(reviewShops ? 'Shop map' : 'Bakery Hills');
+    if (previewing) {
+      paragraph('Built-shop preview. Your saved shift is paused.');
+      button('Return to saved shift',endPreview);
+    }
     const now=new Image(); now.className='map-art'; now.alt='The road winds through the farms of Bakery Hills';
     now.src=asset('webp/art/map.webp'); panel.append(now);
-    row('Mabel’s Bakery',state.paid+' of '+bakery.pads.length+' improvements','shop_bakery');
-    button(state.paid ? 'Return to the Bakery' : 'Open Mabel’s Bakery',close);
+    for (const id of reviewShops ? shopOrder : ['bakery']) {
+      const venue=shops[id], saved=progress(id);
+      row(venue.title,venue.region+' · '+(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+
+        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),'shop_'+id);
+      const shiftLabel=id===shop.id && state.paid ? 'Return to '+venue.title : 'Open '+venue.title;
+      if (reviewShops) {
+        const actions=document.createElement('div');
+        actions.className='shop-actions';
+        panel.append(actions);
+        if (!previewing) {
+          const shift=button(id===shop.id && state.paid ? 'Return to shop' : 'Open shop',()=>selectShop(id),id!==shop.id,actions);
+          shift.setAttribute('aria-label',shiftLabel);
+        }
+        const preview=button('Preview built shop',()=>previewShop(id),true,actions);
+        preview.setAttribute('aria-label','Preview built '+venue.title);
+      } else {
+        button(state.paid ? 'Return to the Bakery' : shiftLabel,()=>selectShop(id));
+      }
+    }
     button('Daily order',()=>open('daily'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
@@ -60,27 +85,52 @@ export function showPanel(name,context) {
     heading('While you were away');
     paragraph(price(away)+' earned','lead');
     paragraph('Your crew kept working with the supplies and stations you left them.');
-    button('Back to the Bakery',close);
+    button('Back to '+shop.title,close);
   } else if (name==='daily') {
     const order=state.order;
     heading('Daily order');
-    paragraph(order.count+' '+goods[order.item]+' for Bakery Hills','lead');
+    paragraph(order.count+' '+goods[order.item]+' for '+shop.region,'lead');
     row('Orders filled',Math.min(order.progress,order.count)+' / '+order.count,'daily');
     row('Reward',price(order.reward),'cash');
     button(order.claimed ? 'Reward collected' : 'Collect reward',claim).disabled=order.claimed || order.progress<order.count;
   } else if (name==='complete') {
-    heading('Mabel’s Bakery complete');
+    heading(shop.title+' complete');
     paragraph('★'.repeat(state.stars)+'☆'.repeat(3-state.stars),'stars').setAttribute('aria-label',state.stars+' out of 3 stars');
-    row('Shop bonus','Sales earn 25% more in the completed Bakery','star_on');
-    row('Bakery rating','Earn $310 per minute and sustain it for 60 seconds for the third star.','shop_bakery');
-    button('Keep baking',close);
+    row('Shop bonus',shop.dispatch ? 'Completed shop bonus applies to dispatch earnings' : 'Sales earn 25% more in the completed shop','star_on');
+    row('Shop rating','Sustain '+price(shop.bonusTarget)+' per minute for 60 seconds for the third star.','shop_'+shop.id);
+    button('Keep playing',close);
+    const next=shopOrder[shopOrder.indexOf(shop.id)+1];
+    if (reviewShops && next) button('Next shop · '+shops[next].title,()=>selectShop(next));
     button('Back to the map',()=>open('map'),true);
     if (review) button('Preview the Full Game sheet',()=>open('unlock'),true);
   } else if (name==='wardrobe') {
     heading('Wardrobe');
-    row('Sunny apron','Equipped','wardrobe');
-    row('Wooden tray','Equipped','stack');
+    for (const [id,item] of Object.entries(outfits)) {
+      if (!reviewShops && (item.shop!=='bakery' || item.stars)) continue;
+      const enabled=earned(id,progress);
+      const equipped=state.outfit?.[item.slot]===id;
+      const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.stars ?
+        'Earn two Depot stars in this review' : shops[item.shop].title+' · improvement '+item.pad;
+      const cell=row(item.title,detail,item.slot==='hat' ? 'wardrobe' : 'stack');
+      button(equipped ? 'Remove' : 'Equip',()=>equip(id),true,cell).disabled=!enabled;
+    }
     button('Back to the map',()=>open('map'),true);
+  } else if (name==='arcade' && reviewShops) {
+    heading('More Games');
+    for (const [name,description,icon,slug] of [
+      ['Snack Haul','Deliver cargo behind the wheel of the Snack Haul trucks.','shop_depot','snack-haul'],
+      ['Tabletop Hole','Fit objects and food through matching holes.','cake','tabletop-hole'],
+      ['Neat Pack','Make everything fit in a puzzle about packing.','stack','neat-pack'],
+    ]) {
+      const cell=row(name,description,icon);
+      const link=document.createElement('a');
+      link.className='action-link';
+      link.textContent='Play';
+      link.href='https://www.snackpackuniverse.com/play/labs/'+slug+'/';
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      cell.append(link);
+    }
   } else if (name==='settings') {
     heading('Settings');
     for (const [key,label,icon] of [
@@ -128,9 +178,9 @@ export function showPanel(name,context) {
         panel.querySelector('input').focus();
       }
     });
-  } else if (name==='reset' && review) {
+  } else if (name==='reset' && (review || reviewShops)) {
     heading('Start a new shift?');
-    paragraph('This replaces the Bakery progress saved by this review file.');
+    paragraph('This replaces this shop’s progress saved by this review file.');
     button('Start a new shift',reset);
     button('Keep this shift',()=>open('pause'),true);
   }

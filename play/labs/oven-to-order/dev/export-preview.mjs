@@ -5,7 +5,7 @@ import { posix } from 'node:path';
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
 const dataUrl = (type, contents) => 'data:'+type+';base64,'+Buffer.from(contents).toString('base64');
-const modules = ['app.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','dev/bot.js','vendor/three.module.min.js'];
+const modules = ['app.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','data/diner.js','data/depot.js','data/rewards.js','dev/bot.js','vendor/three.module.min.js'];
 const imports = {};
 for (const file of modules) {
   const source = read(file).toString().replace(/((?:from|import)\s*)(['"])(\.\.?\/[^'"]+)\2/g,
@@ -23,7 +23,7 @@ const page = read('index.html').toString()
   .replace('<link rel="stylesheet" href="./style.css">', '<style>'+read('style.css')+'</style>')
   .replace('src="./assets/webp/owners/mabel.webp"','src="'+assets['webp/owners/mabel.webp']+'"')
   .replace('<script type="module" src="./app.js"></script>',
-    '<script>globalThis.OVEN_ASSETS='+JSON.stringify(assets)+'</script>\n'+
+    '<script>globalThis.OVEN_REVIEW_SHOPS='+process.argv.includes('--review-shops')+';globalThis.OVEN_ASSETS='+JSON.stringify(assets)+'</script>\n'+
     '<script type="importmap">'+JSON.stringify({ imports })+'</script>\n'+
     '<script type="module">import "@oven/app.js";</script>');
 if (!process.argv[2]) throw new Error('Expected an output HTML path');

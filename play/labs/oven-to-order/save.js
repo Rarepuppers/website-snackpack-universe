@@ -1,4 +1,4 @@
-import { bakery } from './data/shops.js';
+import { shopFor } from './data/shops.js';
 import { createGame, step } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
@@ -7,7 +7,7 @@ export const defaults={
 };
 const maxAway=4*60*60*1000;
 const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
-  'nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers'];
+  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers'];
 const stationFields=['inputs','ready','cycleAt','baking','stock'];
 
 export function dayKey(now) {
@@ -18,7 +18,8 @@ export function dayKey(now) {
 export function daily(state,now) {
   const key=dayKey(now);
   if (state.order?.key>=key) return state.order;
-  const menu=state.paid>=12 ? ['bread','croissant','cake'] : state.paid>=6 ? ['bread','croissant'] : ['bread'];
+  const menu=state.shopId==='depot' ? ['wrapped_pallet'] :
+    state.shopId==='diner' ? ['popcorn',...(state.paid>=5 ? ['burger'] : []),...(state.paid>=9 ? ['fries'] : [])] : state.paid>=12 ? ['bread','croissant','cake'] : state.paid>=6 ? ['bread','croissant'] : ['bread'];
   const seed=Number(key.replaceAll('-',''));
   state.order={key,item:menu[seed%menu.length],count:10+2*(seed%5),progress:0,reward:45+5*(seed%5),claimed:false};
   return state.order;
@@ -36,6 +37,7 @@ export function snapshot(game,settings,previous,now=Date.now()) {
   return {
     version:1,revision:(previous?.revision ?? 0)+1,savedAt:Math.max(now,previous?.savedAt ?? now),
     settings:{...settings},
+    otherShops:previous?.otherShops ?? {},
     game:structuredClone({
       ...Object.fromEntries(persisted.map(key=>[key,game[key]===Infinity ? null : game[key]])),
       stations:Object.fromEntries(Object.entries(game.stations).map(([id,station])=>[
@@ -59,18 +61,18 @@ export function decode(value) {
   catch { return null; }
 }
 
-export function read() {
-  try { return decode(localStorage.getItem(saveKey)); } catch { return null; }
+export function read(key=saveKey) {
+  try { return decode(localStorage.getItem(key)); } catch { return null; }
 }
 
-export function write(value) {
-  try { localStorage.setItem(saveKey,JSON.stringify(value)); return true; }
+export function write(value,key=saveKey) {
+  try { localStorage.setItem(key,JSON.stringify(value)); return true; }
   catch { return false; }
 }
 
 export function hydrate(value,now=Date.now()) {
   const saved=migrate(value);
-  const state=createGame();
+  const state=createGame(12,false,saved?.game.shopId);
   const settings={...defaults,...saved?.settings};
   if (!saved) {
     daily(state,now);
@@ -79,7 +81,7 @@ export function hydrate(value,now=Date.now()) {
   for (const field of persisted) {
     if (saved.game[field]!==undefined) state[field]=structuredClone(saved.game[field]);
   }
-  state.paid=Math.max(0,Math.min(bakery.pads.length,state.paid));
+  state.paid=Math.max(0,Math.min(shopFor(state).pads.length,state.paid));
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;
@@ -90,7 +92,7 @@ export function hydrate(value,now=Date.now()) {
   }
   const seconds=Math.floor(Math.max(0,Math.min(maxAway,now-saved.savedAt))/1000);
   const before=state.wallet;
-  if (seconds>=10 && state.paid>=3) {
+  if (seconds>=10 && state.paid>=shopFor(state).cashierPad) {
     const order=state.order;
     state.order=null;
     const endTick=state.tick+seconds*30;
@@ -99,6 +101,7 @@ export function hydrate(value,now=Date.now()) {
     state.events.length=0;
   }
   state.player.moving=false;
+  state.player.vx=state.player.vz=0;
   daily(state,now);
   return {state,settings,away:Math.floor(Math.max(0,state.wallet-before)),saved};
 }

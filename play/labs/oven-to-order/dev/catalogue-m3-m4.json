@@ -1,0 +1,711 @@
+{
+  "owner_pete": {
+    "file": "glb/owner_pete.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "shopper_critic": {
+    "file": "glb/shopper_critic.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "shopper_trucker": {
+    "file": "glb/shopper_trucker.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "shopper_biker": {
+    "file": "glb/shopper_biker.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "driver_corgi": {
+    "file": "glb/driver_corgi.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "driver_waffle": {
+    "file": "glb/driver_waffle.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "driver_barkbq": {
+    "file": "glb/driver_barkbq.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "driver_booklava": {
+    "file": "glb/driver_booklava.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 3
+  },
+  "diner_floor": {
+    "file": "glb/diner_floor.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "diner_floor_b": {
+    "file": "glb/diner_floor_b.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "diner_wall": {
+    "file": "glb/diner_wall.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "diner_corner": {
+    "file": "glb/diner_corner.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "diner_window": {
+    "file": "glb/diner_window.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "diner_door": {
+    "file": "glb/diner_door.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "crate_corn": {
+    "file": "glb/crate_corn.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "crate_patties": {
+    "file": "glb/crate_patties.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "crate_buns": {
+    "file": "glb/crate_buns.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "crate_potatoes": {
+    "file": "glb/crate_potatoes.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "crate_milk": {
+    "file": "glb/crate_milk.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "popper": {
+    "file": "glb/popper.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "grill": {
+    "file": "glb/grill.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "fryer": {
+    "file": "glb/fryer.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "shake_machine": {
+    "file": "glb/shake_machine.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "assembly_table": {
+    "file": "glb/assembly_table.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "in_slot_b",
+      "out_slot"
+    ]
+  },
+  "counter_diner": {
+    "file": "glb/counter_diner.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      3,
+      1
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "drive_thru": {
+    "file": "glb/drive_thru.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "booth": {
+    "file": "glb/booth.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "critic_table": {
+    "file": "glb/critic_table.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "sign_petes": {
+    "file": "glb/sign_petes.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      3,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_floor": {
+    "file": "glb/depot_floor.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_floor_b": {
+    "file": "glb/depot_floor_b.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_wall": {
+    "file": "glb/depot_wall.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_corner": {
+    "file": "glb/depot_corner.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_rollerdoor": {
+    "file": "glb/depot_rollerdoor.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      3,
+      1
+    ],
+    "anchors": []
+  },
+  "inbound_bay": {
+    "file": "glb/inbound_bay.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "sort_table": {
+    "file": "glb/sort_table.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "pallet_station": {
+    "file": "glb/pallet_station.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "wrap_machine": {
+    "file": "glb/wrap_machine.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "forklift": {
+    "file": "glb/forklift.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "hand"
+    ]
+  },
+  "dock_bay": {
+    "file": "glb/dock_bay.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      3,
+      4
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "dispatch_board": {
+    "file": "glb/dispatch_board.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "depot_canteen": {
+    "file": "glb/depot_canteen.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3,
+    "cells": [
+      3,
+      2
+    ],
+    "anchors": []
+  },
+  "arcade_cabinet": {
+    "file": "glb/arcade_cabinet.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "item_corn": {
+    "file": "glb/item_corn.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.1
+  },
+  "item_popcorn": {
+    "file": "glb/item_popcorn.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.16
+  },
+  "item_patty_raw": {
+    "file": "glb/item_patty_raw.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.04
+  },
+  "item_patty": {
+    "file": "glb/item_patty.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.04
+  },
+  "item_bun": {
+    "file": "glb/item_bun.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.08
+  },
+  "item_burger": {
+    "file": "glb/item_burger.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.12
+  },
+  "item_burger_b": {
+    "file": "glb/item_burger_b.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.12
+  },
+  "item_potato": {
+    "file": "glb/item_potato.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.08
+  },
+  "item_fries": {
+    "file": "glb/item_fries.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.12
+  },
+  "item_meal": {
+    "file": "glb/item_meal.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.14
+  },
+  "item_milk": {
+    "file": "glb/item_milk.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.14
+  },
+  "item_shake": {
+    "file": "glb/item_shake.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.16
+  },
+  "item_box_bakery": {
+    "file": "glb/item_box_bakery.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "item_box_popcorn": {
+    "file": "glb/item_box_popcorn.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "item_box_mixed": {
+    "file": "glb/item_box_mixed.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "item_pallet_load": {
+    "file": "glb/item_pallet_load.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.6
+  },
+  "item_wrapped_pallet": {
+    "file": "glb/item_wrapped_pallet.glb",
+    "group": "item",
+    "maxTris": 300,
+    "milestone": 3,
+    "stackH": 0.6
+  },
+  "toque": {
+    "file": "glb/toque.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "diner_hat": {
+    "file": "glb/diner_hat.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "hard_hat": {
+    "file": "glb/hard_hat.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "beanie": {
+    "file": "glb/beanie.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "flower_crown": {
+    "file": "glb/flower_crown.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "basket": {
+    "file": "glb/basket.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "wooden_tray": {
+    "file": "glb/wooden_tray.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "crate_pack": {
+    "file": "glb/crate_pack.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "jetpack_crate": {
+    "file": "glb/jetpack_crate.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "delivery_bag": {
+    "file": "glb/delivery_bag.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "golden_tray": {
+    "file": "glb/golden_tray.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "star_badge": {
+    "file": "glb/star_badge.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 4
+  },
+  "depot_truck_pickup": {
+    "file": "glb/depot_truck_pickup.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  },
+  "depot_truck_van": {
+    "file": "glb/depot_truck_van.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  },
+  "depot_truck_tuktuk": {
+    "file": "glb/depot_truck_tuktuk.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  },
+  "depot_truck_buggy": {
+    "file": "glb/depot_truck_buggy.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  },
+  "depot_truck_hauler": {
+    "file": "glb/depot_truck_hauler.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  },
+  "depot_truck_monster": {
+    "file": "glb/depot_truck_monster.glb",
+    "group": "prop",
+    "maxTris": 1800,
+    "milestone": 3
+  }
+}

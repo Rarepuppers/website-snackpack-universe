@@ -1,10 +1,17 @@
+import { diner, dinerGoods, dinerRecipes } from './diner.js';
+import { depot, depotGoods, depotRecipes } from './depot.js';
+
 export const goods = {
+  ...dinerGoods,
+  ...depotGoods,
   flour: 'flour', dough: 'dough', bread: 'bread', butter: 'butter',
   pastry: 'unbaked croissants', croissant: 'croissants', eggs: 'cake kits',
   batter: 'batter', cake_plain: 'plain cakes', cake: 'cakes',
 };
 
 export const recipes = {
+  ...dinerRecipes,
+  ...depotRecipes,
   mixer: [{ needs: ['flour'], output: 'dough', seconds: .78 }],
   oven: [
     { needs: ['dough'], output: 'bread', seconds: .94 },
@@ -17,9 +24,18 @@ export const recipes = {
 };
 
 export const bakery = {
+  id:'bakery',title:'Mabel’s Bakery',region:'Bakery Hills',owner:'Mabel Crumb',portrait:'mabel',
+  start:{x:-4.7,z:-3.7},cashierPad:3,upgradePad:4,rushPad:12,lanePad:14,displayPad:18,
+  cafePad:16,bonusTarget:310,
+  helpers:[
+    {id:'stocker',role:'stock',pad:7,x:-4,z:-4},
+    {id:'baker',role:'bake',pad:13,x:-2,z:-3},
+    {id:'stocker2',role:'stock',pad:17,x:-4,z:-3},
+  ],
   width: 14,
   depth: 20,
   speed: 5.8,
+  movement: { acceleration: .63, braking: .82, deadZone: .075 },
   carryInterval: .13,
   initialCapacity: 6,
   orderInterval: 6.9,
@@ -79,6 +95,10 @@ export const bakery = {
     { title:'Mabel’s Bakery sign', cost:11400, x:.1, z:7.78 },
   ],
 };
+
+export const shops={bakery,diner,depot};
+export const shopOrder=Object.keys(shops);
+export function shopFor(state) { return shops[state?.shopId] ?? bakery; }
 
 export const upgrades = {
   speed: { title: 'Walking speed', base: 38, max: 10 },
