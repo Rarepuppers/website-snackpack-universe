@@ -43,7 +43,7 @@ try {
   assert.equal(response.status(),200);
   if (remote) assert.match(response.headers()['x-robots-tag'] ?? '',/noindex/);
   await page.waitForFunction(() => document.documentElement.dataset.ready);
-  assert.equal(await page.locator('#level optgroup:not(#extras) option').count(),60);
+  assert.equal(await page.locator('#level optgroup').filter({has:page.locator('option[value="0"],option[value="20"],option[value="40"]')}).locator('option').count(),60);
 
   // Select, rotate, tip, and place through the same browser event handlers
   // used by a player, without the overhead of CDP calls for each arrow key.
@@ -173,7 +173,7 @@ try {
   assert.ok(await page.locator('#hint').isHidden());
   await page.locator('#finish-free').click();
   assert.ok(await page.locator('#hub-panel').isVisible());
-  await page.locator('#hub-panel button[aria-label="Close"]').click();
+  await page.locator('#hub-play').click();
   await page.locator('#restart').click();
   assert.match(await page.locator('#remaining').textContent(),/^0 \/ /);
 

@@ -7,6 +7,7 @@ import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orie
 import { hint } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
 import { freePackBoards, replayBoards, sharedSideTable } from './replay.js';
+import { lunchboxClub } from './lunchbox-club.js';
 import { nativeSession } from './native.js';
 import { PackingView } from './render3d.js';
 
@@ -19,9 +20,18 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
-  'full-game','restore-game','privacy','finale-offer','native-home-actions','hub-play','hub-shelf',
+  'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
   'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
-  'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','replay-boards','free-pack','finish-free'].map((id) => [id, byId(id)]));
+  'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','replay-boards','free-pack','finish-free',
+  'home-world','home-board','home-progress','home-trophies','home-settings','home-settings-panel','home-sound',
+  'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
+  'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
+const stackingLesson = {
+  id:'stacking-lesson', world:2, host:'farmer_dot', title:'Practise stacking',
+  line:'Try an overhang, then aim the maki tray over the cookie box. Place it when it fits.',
+  container:{id:'fridge',size:[4,2,2]}, items:['cookiebox','sushi'], rules:['fit','support'],
+};
+const lessonBase = [['drop',0,0,0,0]];
 const trayPrompt = 'Tap or drag a tray piece.';
 const boardPrompt = 'Tap to lift. Drag to move.';
 const placementPrompt = 'Tap the box to place.';
@@ -54,8 +64,9 @@ async function start() {
   const levels = [...story,dailyLevel(dates[0],catalogue),secretLevel,
     ...dates.slice(1).map((date) => dailyLevel(date,catalogue))];
   const bonusIndex = levels.indexOf(secretLevel);
-  const extras = [...replayBoards,...freePackBoards,...(labs ? [sharedSideTable] : [])];
-  levels.push(...extras);
+  const extras = [...lunchboxClub,...replayBoards,...freePackBoards,...(labs ? [sharedSideTable] : [])];
+  levels.push(...extras,stackingLesson);
+  const lessonIndex = levels.indexOf(stackingLesson);
   const themes = (await Promise.all(Object.values(manifest.themes ?? {}).map(async (path) => {
     try {
       const response = await fetch(new URL(`./assets/${path}`,location.href));
@@ -68,6 +79,7 @@ async function start() {
   let activeTheme = null;
   let index = 0;
   let state;
+  let lessonReturn = null;
   let selected = null;
   let moving = null;
   let rotation = 0;
@@ -102,7 +114,9 @@ async function start() {
       } else updateMusic();
     } else if (event==='back') {
       if (ui['help-panel'].open) ui['help-panel'].close();
+      else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
       else if (ui['hub-panel'].open) ui['hub-panel'].close();
+      else if (lessonReturn) exitLesson();
       else if (selected!==null) cancelSelection();
       else ui.hub.click();
     }
@@ -223,7 +237,14 @@ async function start() {
     ui.defer.hidden = finished || !story.includes(state.level);
     ui.cancel.hidden = selected === null;
     ui.hint.disabled = finished;
-    ui.hint.hidden = state.level.freePack;
+    const learning = state.level===stackingLesson;
+    ui['learn-stacking'].hidden = state.level.id!=='w1-16' || finished;
+    ui['lesson-tools'].hidden = !learning;
+    ui['lesson-overhang'].disabled = finished;
+    ui['lesson-support'].disabled = finished;
+    ui['lesson-exit'].textContent = finished ? 'Finish practice' : 'Exit practice';
+    ui.hint.hidden = Boolean(state.level.freePack || learning);
+    selectLevel.hidden = learning;
     ui['finish-free'].hidden = !state.level.freePack;
     ui.restart.textContent = state.level.freePack ? 'Reset' : 'Restart';
     ui['tip-item'].hidden = state.level.world===1 || showingInbound;
@@ -314,6 +335,13 @@ async function start() {
   }
 
   function saveProgress(board = true, setting, theme = false, shelf = false) {
+    if (state.level===stackingLesson) {
+      if (setting) {
+        writeSave(storage,save,levels,{setting});
+        native?.send('save',JSON.stringify(save));
+      }
+      return;
+    }
     saveBoard(save,state);
     const deferred = finished && save.deferred===state.level.id;
     if (deferred) save.deferred = null;
@@ -324,7 +352,7 @@ async function start() {
 
   function levelLabel(level) {
     const best = (level.date ? save.daily[level.date] : save.stars[level.id]) ?? 0;
-    return `${level.n ? `${level.n}. ` : ''}${level.title}${level.date ? ` · ${level.date}` : ''}${best ? ` · ${best}★` : ''}`;
+    return `${level.n && !level.date ? `${level.n}. ` : ''}${level.title}${level.date ? ` · ${level.date}` : ''}${best ? ` · ${best}★` : ''}`;
   }
 
   function applySettings() {
@@ -332,6 +360,7 @@ async function start() {
     document.body.classList.toggle('reduce-motion',settings.reducedMotion);
     document.body.classList.toggle('large-text',settings.largeText);
     ui.sound.setAttribute('aria-pressed',String(settings.sound));
+    ui['home-sound'].setAttribute('aria-pressed',String(settings.sound));
     ui.sound.firstElementChild.src = `./assets/webp/ui/sound_${settings.sound ? 'on' : 'off'}.webp`;
   }
 
@@ -378,7 +407,8 @@ async function start() {
   function nextIndex(delta) {
     const next = levels[index+delta];
     if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
-        next.world===state.level.world) return index+delta;
+        next.world===state.level.world && next.collection===state.level.collection &&
+        (story.includes(next) || lunchboxClub.includes(next))) return index+delta;
     return null;
   }
 
@@ -497,14 +527,38 @@ async function start() {
     }));
   }
 
+  function homeTarget() {
+    if (!finished) return index;
+    const next = nextIndex(1);
+    if (next!==null) return next;
+    if (!story.includes(state.level)) return index;
+    const unplayed = story.findIndex((level) => allowed(level) && !save.stars[level.id]);
+    return unplayed >= 0 ? unplayed : index;
+  }
+
+  function updateHomeHero() {
+    const target = levels[Math.max(0,homeTarget())];
+    const returning = Boolean(Object.keys(save.boards).length || Object.keys(save.stars).length);
+    const club = lunchboxClub.includes(target);
+    ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' : phases[target.world].name;
+    ui['home-board'].textContent = target.title;
+    ui['home-progress'].textContent = target.n ? `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` :
+      target.date ?? '';
+    ui['hub-play'].firstElementChild.textContent = returning ? (finished && homeTarget()===index ? 'Replay' : 'Continue') : 'Start packing';
+  }
+
   function refreshHub() {
+    updateHomeHero();
     refreshDaily();
     renderPackList(ui['replay-boards'],labs ? [...replayBoards,sharedSideTable] : replayBoards);
     renderPackList(ui['free-pack'],freePackBoards);
+    renderPackList(ui['club-list'],lunchboxClub);
+    ui['club-progress'].textContent = `${lunchboxClub.filter(({id}) => save.stars[id]).length} of ${lunchboxClub.length} packed`;
     const stars = totalStars();
     const trophies = Math.floor(story.filter(({id}) => save.stars[id]).length/5);
     const figures = Object.keys(manifest.figurines ?? {}).flatMap((key,index) =>
       save.stars[figureAt[index]] ? [{ key,index }] : []);
+    ui['home-trophies'].textContent = trophies ? `${trophies} ${trophies===1 ? 'trophy' : 'trophies'} earned` : 'Trophies and keepsakes';
     ui['shelf-progress'].textContent = `${stars} / 180 stars · ${trophies} / 12 trophies · ${figures.length} / 4 drivers`;
     const request = ++shelfRequest;
     const occupied = new Set();
@@ -573,9 +627,28 @@ async function start() {
       image.src = `./assets/webp/ui/${icon}.webp`;
       const detail = document.createElement('small');
       detail.textContent = native && !native.fullGame && Number(world)>1 ?
-        (Number(world)===2 ? 'Level 1 preview' : 'Full Game') :
-        `${matching.filter(({level}) => save.stars[level.id]).length}/${matching.length} packed`;
-      button.append(image,name,detail);
+        (Number(world)===2 ? 'First puzzle free' : 'Full Game') :
+         `${matching.filter(({level}) => save.stars[level.id]).length} of ${matching.length} packed`;
+      const frame = document.createElement('span');
+      frame.className = 'world-icon';
+      frame.append(image);
+      const label = document.createElement('span');
+      const title = document.createElement('strong');
+      title.textContent = name;
+      label.append(title,detail);
+      const end = document.createElement('span');
+      end.className = 'world-end';
+      const locked = !allowed(first.level);
+      if (locked) {
+        const lock = new Image();
+        lock.src = './assets/webp/ui/lock.webp';
+        lock.alt = 'Locked';
+        end.append(lock);
+      } else {
+        end.textContent = '›';
+        end.setAttribute('aria-hidden','true');
+      }
+      button.append(frame,label,end);
       return button;
     }));
   }
@@ -628,7 +701,9 @@ async function start() {
     const level = levels[index];
     endSlide();
     clearTimeout(chimeTimer);
-    state = restoreBoard(level,catalogue,restart ? undefined : save.boards[level.id]);
+    const learning = level===stackingLesson;
+    state = restoreBoard(level,catalogue,learning ? lessonBase : restart ? undefined : save.boards[level.id]);
+    if (learning) state.history.length = 0;
     pointer = null;
     multi = null;
     touches.clear();
@@ -638,7 +713,7 @@ async function start() {
     ui.previous.disabled = nextIndex(-1)===null;
     ui.next.disabled = nextIndex(1)===null;
     ui.title.textContent = level.title;
-    ui.series.textContent = `Neat Pack · ${level.date ? 'Daily Puzzle' : phases[level.world].name}`;
+    ui.series.textContent = `Neat Pack · ${learning ? 'How to play' : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
     ui['host-portrait'].src = `./assets/${manifest.hosts[level.host]}`;
     ui.tip.textContent = level.line;
     ui.goals.textContent = level.house ? `${level.house.text} Let ${groupText(level.group)} touch.` : '';
@@ -652,6 +727,11 @@ async function start() {
     syncBoard(inbound,true);
     resetSelection();
     updateKeepsake();
+    if (learning) {
+      message('The cookie box is your base piece. Try placing the maki tray above it.');
+      updateAccess();
+      return;
+    }
     if (!state.level.freePack && complete(state)) {
       view.closeLid(0);
       showResult();
@@ -803,6 +883,11 @@ async function start() {
     const proposal = at(target, true);
     const repositioning = moving !== null;
     const place = repositioning ? movePlaced : drop;
+    const learning = state.level===stackingLesson;
+    if (learning && proposal?.kind==='fit' && proposal.y===0) {
+      message('Aim above the cookie box for this lesson.','rule');
+      return false;
+    }
     if (proposal?.kind !== 'fit' || !place(state, selected, ...target, rotation,tipped)) return false;
     const { prop, item } = state.items[selected];
     endSlide();
@@ -816,7 +901,12 @@ async function start() {
       if (native) native.send('haptic');
       else navigator.vibrate?.(12);
     }
-    if (!state.level.freePack && complete(state)) {
+    if (learning && complete(state)) {
+      finished = true;
+      message('You stacked it! Tap Peek to see the base piece.','fit');
+      tools();
+      ui.peek.focus({ preventScroll:true });
+    } else if (!state.level.freePack && complete(state)) {
       recordResult();
       tools();
       message('Closing the box…');
@@ -827,6 +917,10 @@ async function start() {
   }
 
   function checkLift(id) {
+    if (state.level===stackingLesson && id===0) {
+      message('The cookie box stays in place as your base for this lesson.');
+      return false;
+    }
     const blocker = liftBlocker(state,id);
     if (blocker === undefined) return true;
     view.showObstruction(blocker);
@@ -1058,7 +1152,10 @@ async function start() {
   }
   ui['finish-free'].addEventListener('click',() => ui.hub.click());
   ui.restart.addEventListener('click', () => loadLevel(index,true));
-  ui.continue.addEventListener('click', () => nextIndex(1)===null ? loadLevel(index,true) : loadLevel(nextIndex(1)));
+  ui.continue.addEventListener('click', () => {
+    if (lessonReturn) exitLesson();
+    else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
+  });
   ui.sound.addEventListener('click', () => {
     settings.sound = !settings.sound;
     if (!settings.sound) {
@@ -1068,6 +1165,7 @@ async function start() {
     applySettings();
     saveProgress(false,'sound');
   });
+  ui['home-sound'].addEventListener('click',() => ui.sound.click());
   for (const checkbox of document.querySelectorAll('[data-setting]')) {
     const name = checkbox.dataset.setting;
     checkbox.checked = settings[name];
@@ -1085,19 +1183,34 @@ async function start() {
     if (event.target.open) cancelGesture();
   });
   ui.hub.addEventListener('click', () => {
+    if (lessonReturn) { exitLesson(); return; }
     cancelGesture();
     ui['hub-panel'].showModal();
     ui['hub-panel'].scrollTop = 0;
     refreshHub();
+    if (lunchboxClub.includes(state.level)) {
+      ui['lunchbox-club'].open = true;
+      ui['lunchbox-club'].scrollIntoView({ block:'nearest' });
+    }
     updateMusic();
   });
-  ui['hub-play'].addEventListener('click', () => ui['hub-panel'].close());
+  ui['hub-play'].addEventListener('click', () => {
+    const target = homeTarget();
+    ui['hub-panel'].close();
+    if (target!==index || finished) loadLevel(target,target===index);
+  });
+  ui['open-free-pack'].addEventListener('click', () => {
+    const section = ui['free-pack-section'];
+    section.open = true;
+    section.querySelector('summary').focus({ preventScroll:true });
+    section.scrollIntoView({ block:'start' });
+  });
   ui['hub-shelf'].addEventListener('click', () => {
     ui['shelf-section'].focus({ preventScroll:true });
     ui['shelf-section'].scrollIntoView({ block:'start' });
   });
   ui['hub-panel'].addEventListener('close',updateMusic);
-  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack']]) {
+  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list']]) {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
@@ -1115,13 +1228,50 @@ async function start() {
     if (date) openDaily(date);
   });
   const settingsPanel = document.querySelector('.settings');
-  ui.help.addEventListener('click', () => {
+  const settingsControls = settingsPanel.querySelector('.settings-panel');
+  ui['home-settings'].addEventListener('click', () => {
+    ui['home-settings-panel'].append(settingsControls);
+    ui['home-settings-panel'].showModal();
+  });
+  ui['home-settings-panel'].addEventListener('close',() => settingsPanel.append(settingsControls));
+  function showHelp() {
     settingsPanel.open = false;
     ui['context-tip'].textContent = state.source ? 'Unload exposed cargo to the side table before packing it.' :
       state.size[2]>1 ? 'Place stackable pieces first. Peek helps you see the lower ones.' :
         'Use the item’s outline to check how it will fit before you pack it.';
     ui['help-panel'].showModal();
-  });
+  }
+  ui.help.addEventListener('click',showHelp);
+  ui['home-help'].addEventListener('click',showHelp);
+
+  function enterLesson() {
+    if (lessonReturn) return;
+    lessonReturn = { index,home:ui['hub-panel'].open };
+    ui['help-panel'].close();
+    ui['home-settings-panel'].close();
+    ui['hub-panel'].close();
+    loadLevel(lessonIndex,true);
+  }
+  function exitLesson() {
+    if (!lessonReturn) return;
+    const { index:previous, home } = lessonReturn;
+    lessonReturn = null;
+    loadLevel(previous);
+    if (home) ui.hub.click();
+    else canvas.focus({ preventScroll:true });
+  }
+  ui['start-stacking'].addEventListener('click',enterLesson);
+  ui['learn-stacking'].addEventListener('click',enterLesson);
+  ui['lesson-exit'].addEventListener('click',exitLesson);
+  for (const [name,x] of [['lesson-overhang',1],['lesson-support',0]]) {
+    ui[name].addEventListener('click', () => {
+      if (finished || state.level!==stackingLesson) return;
+      choose(1);
+      rotation = 0;
+      at([x,0],true);
+      tools();
+    });
+  }
   ui.defer.addEventListener('click', () => {
     const next = nextIndex(1);
     if (finished || !story.includes(state.level)) return;
@@ -1178,7 +1328,8 @@ async function start() {
   });
   for (const [label, choices] of [
     ...Object.entries(phases).map(([world,{name}]) => [name,story.filter((level) => level.world===Number(world))]),
-    ['Extras',levels.slice(story.length)],
+    ['Lunchbox Club',lunchboxClub],
+    ['Extras',levels.slice(story.length).filter((level) => level!==stackingLesson && !lunchboxClub.includes(level))],
   ]) {
     const group = document.createElement('optgroup');
     group.label = label;
@@ -1201,10 +1352,7 @@ async function start() {
   loadLevel(dailyTarget>=0 ? dailyTarget : params.has('secret') ? bonusIndex :
     pack ? levels.indexOf(pack) : requested>=0 ? requested : resume,false,false);
   nativeReady = true;
-  if (native) {
-    ui['native-home-actions'].hidden = false;
-    if (requested<0 && !dailyParam && !params.has('secret') && !pack) ui.hub.click();
-  }
+  if (native && requested<0 && !dailyParam && !params.has('secret') && !pack) ui.hub.click();
   document.documentElement.dataset.ready = 'true';
 }
 

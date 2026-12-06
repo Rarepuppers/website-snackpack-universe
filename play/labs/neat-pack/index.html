@@ -49,6 +49,12 @@
       <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
       <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
     </div>
+    <div id="lesson-tools" class="lesson-tools" hidden>
+      <button id="lesson-overhang" type="button">Try overhang</button>
+      <button id="lesson-support" type="button">Try full support</button>
+      <button id="lesson-exit" type="button">Exit practice</button>
+    </div>
+    <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
@@ -114,17 +120,30 @@
     </footer>
   </main>
   <dialog id="hub-panel" aria-labelledby="hub-title">
-    <header class="hub-head">
-      <h2 id="hub-title">Neat Pack</h2>
-      <form method="dialog"><button class="icon-only" aria-label="Close">&#215;</button></form>
+    <div class="home-inner">
+    <header class="home-masthead">
+      <img class="home-brand" src="./assets/webp/launch/launcher_icon.webp" alt="">
+      <div><h2 id="hub-title">Neat Pack</h2><p>Cozy 3D Puzzle</p></div>
+      <button id="home-settings" type="button" class="icon-only" aria-label="Settings"><img src="./assets/webp/ui/settings.webp" alt=""></button>
     </header>
-    <div id="native-home-actions" class="hub-actions" hidden>
-      <button id="hub-play" class="primary" type="button">Play</button>
-      <button id="hub-shelf" type="button">My Cozy Shelf</button>
+    <section class="home-hero" aria-labelledby="home-board">
+      <img src="./assets/webp/launch/home_bento.webp" alt="">
+      <div class="home-hero-copy"><p id="home-world">Morning Bento</p><h3 id="home-board">First Lunchbox</h3><p id="home-progress">Puzzle 1 of 20</p></div>
+      <button id="hub-play" type="button" autofocus><span>Start packing</span><span aria-hidden="true">›</span></button>
+    </section>
+    <div class="home-shortcuts">
+      <button id="daily" type="button"><img src="./assets/webp/ui/daily.webp" alt=""><span><strong>Daily Puzzle</strong><small>Today’s box &amp; archive</small></span></button>
+      <button id="open-free-pack" type="button"><img src="./assets/webp/launch/home_bento.webp" alt=""><span><strong>Free Pack</strong><small>Relaxed packing</small></span></button>
     </div>
     <button id="resume-deferred" type="button" hidden></button>
+    <h3 class="home-worlds-title">Worlds</h3>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
-    <button id="daily" class="primary" type="button">Daily Puzzle</button>
+    <details id="lunchbox-club">
+      <summary>Lunchbox Club <small id="club-progress"></small></summary>
+      <ul id="club-list" class="hub-list"></ul>
+    </details>
+    <button id="hub-shelf" class="home-shelf" type="button"><img src="./assets/webp/ui/shelf.webp" alt=""><span><strong>My Cozy Shelf</strong><small id="home-trophies">Trophies and keepsakes</small></span><span aria-hidden="true">›</span></button>
+    <div class="home-footer"><button id="home-help" type="button">How to play</button></div>
     <details>
       <summary>Daily Puzzle archive</summary>
       <ul id="daily-archive" class="hub-list"></ul>
@@ -133,7 +152,7 @@
       <summary>Bonus boards</summary>
       <ul id="replay-boards" class="hub-list"></ul>
     </details>
-    <details>
+    <details id="free-pack-section">
       <summary>Free Pack</summary>
       <ul id="free-pack" class="hub-list"></ul>
     </details>
@@ -151,6 +170,13 @@
       <p id="secret-progress"></p>
       <button id="bonus" class="primary" type="button" hidden>Open the Secret Box</button>
     </section>
+    </div>
+  </dialog>
+  <dialog id="home-settings-panel" aria-labelledby="home-settings-title">
+    <header class="hub-head"><h2 id="home-settings-title">Settings</h2>
+      <form method="dialog"><button class="icon-only" aria-label="Close">×</button></form>
+    </header>
+    <button id="home-sound" type="button">Sound effects</button>
   </dialog>
   <dialog id="help-panel" aria-labelledby="help-title">
     <header class="hub-head">
@@ -158,6 +184,15 @@
       <form method="dialog"><button class="icon-only" aria-label="Close">×</button></form>
     </header>
     <p id="context-tip"></p>
+    <section class="stacking-guide" aria-labelledby="stacking-title">
+      <h3 id="stacking-title">How stacking works</h3>
+      <div class="stacking-examples">
+        <figure><div aria-hidden="true"><span>Upper piece</span><span>Base piece</span></div><figcaption>Supported</figcaption></figure>
+        <figure class="overhang"><div aria-hidden="true"><span>Upper piece</span><span>Base piece</span></div><figcaption>Too much overhang</figcaption></figure>
+      </div>
+      <p>Fridge and Depot boards need at least half the upper piece supported. Leave space above fragile pieces and place heavy items on the floor or another heavy item.</p>
+      <button id="start-stacking" class="primary" type="button">Practise stacking</button>
+    </section>
     <ul>
       <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
       <li>With no piece selected, tap an exposed piece to lift it or drag it to move it.</li>
