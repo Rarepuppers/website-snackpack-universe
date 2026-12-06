@@ -48,12 +48,19 @@
     <div class="board-intro">
       <div class="host">
         <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
-        <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
+        <div>
+          <p id="tip">Loading the packing table…</p>
+          <p id="goals" class="goals"></p>
+          <details id="intro-goals" class="intro-goals" hidden>
+            <summary>Extra stars (optional)</summary>
+            <p id="intro-goal-text" class="goals"></p>
+          </details>
+        </div>
       </div>
       <div id="lesson-tools" class="lesson-tools" hidden>
-        <button id="lesson-overhang" type="button">Try overhang</button>
-        <button id="lesson-support" type="button">Try supported fit</button>
-        <button id="lesson-exit" type="button">Exit practice</button>
+        <button id="lesson-overhang" type="button">Try the overhang</button>
+        <button id="lesson-support" type="button">Aim above the cookies</button>
+        <button id="lesson-exit" type="button">Back to puzzle</button>
       </div>
       <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     </div>
@@ -70,6 +77,7 @@
           <div id="rating" class="rating" aria-label="Stars earned"></div>
           <p id="completion-message"></p>
           <button id="continue" class="primary" type="button">Next level</button>
+          <button id="practise-next" type="button" class="primary" hidden>Try a quick stack first</button>
           <button id="finale-offer" class="primary" type="button" hidden>Explore the next worlds</button>
         </div>
       </section>

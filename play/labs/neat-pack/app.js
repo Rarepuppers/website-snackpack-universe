@@ -27,10 +27,11 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','shelf-page','replay-boards','free-pack','finish-free',
   'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
+  'intro-goals','intro-goal-text','practise-next',
   'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
 const stackingLesson = {
   id:'stacking-lesson', world:2, host:'farmer_dot', title:'Practise stacking',
-  line:'Try an overhang, then aim the maki tray over the cookie box. Place it when it fits.',
+  line:'Stack the maki tray on the cookie box. Then use Peek to see the base.',
   container:{id:'fridge',size:[4,2,2]}, items:['cookiebox','sushi'], rules:['fit','support'],
 };
 const lessonBase = [['drop',0,0,0,0]];
@@ -38,6 +39,14 @@ const trayPrompt = 'Tap or drag a tray piece.';
 const boardPrompt = 'Tap or drag a packed piece to move it.';
 const placementPrompt = 'Tap the box to place.';
 const repositionPrompt = 'Tap a new spot or use Place.';
+const bananaTurnPrompt = 'Tap Turn to line up the banana with the middle strip.';
+const firstSessionTips = {
+  'w1-01':'Tap a snack, then tap the box. You can also drag it from the tray.',
+  'w1-02':'Pick the banana and tap Turn. A long gap runs down the middle.',
+  'w1-03':'Try a spot. Undo takes back one move, and Move lets you rearrange a packed snack.',
+  'w1-04':'Start with the wide maki tray. Use the edges for the long snacks.',
+  'w1-05':'Start with the cookies. Leave a long, clear strip for the wrap.',
+};
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -275,9 +284,10 @@ async function start() {
       (lunchboxClub.includes(state.level) && state.size[2]>1);
     ui['learn-stacking'].hidden = !teachesStacking || finished;
     ui['lesson-tools'].hidden = !learning;
-    ui['lesson-overhang'].disabled = finished;
-    ui['lesson-support'].disabled = finished;
-    ui['lesson-exit'].textContent = finished ? 'Finish practice' : 'Exit practice';
+    ui['lesson-overhang'].hidden = finished;
+    ui['lesson-support'].hidden = finished;
+    ui['lesson-exit'].textContent = finished ?
+      (lessonReturn?.next != null ? 'Start the stacking puzzle' : 'Finish practice') : 'Back to puzzle';
     ui.hint.hidden = Boolean(state.level.freePack || learning);
     selectLevel.hidden = learning;
     ui.previous.hidden = learning;
@@ -739,11 +749,20 @@ async function start() {
     ui.rating.setAttribute('aria-label',`${rating.stars} of 3 stars`);
     ui['completion-title'].textContent = state.source ? 'Loaded for dispatch' : 'All packed!';
     const requests = save.requests[state.level.id] ?? 0;
-    ui['completion-message'].textContent = replayBoards.includes(state.level) ?
+    const intro = Object.hasOwn(firstSessionTips,state.level.id);
+    const missed = [!rating.house && state.level.house?.text,
+      !rating.tidy && state.level.group && `Let ${groupText(state.level.group)} touch.`].filter(Boolean);
+    ui['completion-message'].textContent = intro ?
+      (missed.length ? `Ready for the next box. Extra stars on replay · ${missed.join(' ')}` :
+        'Box packed and both extra goals met.') : replayBoards.includes(state.level) ?
       `${requests & 1 ? 'Done' : 'Try next'} · ${state.level.house.text} ${requests & 2 ? 'Done' : 'Try next'} · Let ${groupText(state.level.group)} touch.` :
       ['Box packed',rating.house ? 'house rule met' : 'house rule missed',
         rating.tidy ? 'tidy group met' : 'tidy group missed'].join(' · ');
-    ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
+    const next = nextIndex(1);
+    const stackingNext = next!==null && levels[next].id==='w1-16';
+    ui['practise-next'].hidden = !stackingNext;
+    ui.continue.textContent = next===null ? 'Replay this box' :
+      (intro || stackingNext ? `Next · ${levels[next].title}` : 'Next level');
     ui.complete.hidden = false;
     message('Box packed.');
     updateAccess();
@@ -785,8 +804,14 @@ async function start() {
     ui.title.textContent = level.title;
     ui.series.textContent = `Neat Pack · ${learning ? 'How to play' : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
     ui['host-portrait'].src = `./assets/${manifest.hosts[level.host]}`;
-    ui.tip.textContent = level.line;
-    ui.goals.textContent = level.house ? `${level.house.text} Let ${groupText(level.group)} touch.` : '';
+    const intro = firstSessionTips[level.id];
+    ui.tip.textContent = intro ?? (level.id==='w1-16' ?
+      'Aim over a packed snack to stack on it. Peek shows the lower layer.' : level.line);
+    const goals = level.house ? `${level.house.text} Let ${groupText(level.group)} touch.` : '';
+    ui.goals.textContent = intro ? '' : goals;
+    ui['intro-goals'].hidden = !intro;
+    ui['intro-goals'].open = false;
+    ui['intro-goal-text'].textContent = intro ? goals : '';
     ui.bays.replaceChildren(...(level.container.zones ?? []).map(({category}) => {
       const item = document.createElement('li');
       item.dataset.category = category;
@@ -797,7 +822,7 @@ async function start() {
     syncBoard(inbound,true);
     updateKeepsake();
     if (learning) {
-      message('The cookie box is your base piece. Try placing the maki tray above it.');
+      message('Tap Aim above the cookies, or drag the maki tray onto them.');
       updateAccess();
       return;
     }
@@ -806,7 +831,7 @@ async function start() {
       showResult();
     }
     else message(inbound ? 'Lift cargo out of the incoming crate.' :
-      state.placements.size ? boardPrompt : trayPrompt);
+      state.placements.size ? boardPrompt : level.id==='w1-01' ? 'Start with the sandwich.' : trayPrompt);
     saveProgress(restart);
     const url = new URL(location.href);
     url.searchParams.delete('daily');
@@ -844,8 +869,18 @@ async function start() {
     clearHint();
     view.showGhost(null);
     tools();
-    message(moving === null ? placementPrompt : repositionPrompt);
+    message(selectionPrompt());
     play(`${state.items[id].item.material}_pickup`, 'pickup');
+  }
+
+  function selectionPrompt() {
+    if (moving !== null) return repositionPrompt;
+    return bananaNeedsTurn() ? bananaTurnPrompt : placementPrompt;
+  }
+
+  function bananaNeedsTurn() {
+    return moving===null && state.level.id==='w1-02' &&
+      state.items[selected]?.prop==='banana' && rotation%2===0;
   }
 
   function at(target, force = false) {
@@ -859,9 +894,10 @@ async function start() {
       probe(state,selected,...target,rotation,tipped);
     view.showGhost(result);
     if (result) {
-      message(result.kind === 'fit' ? (result.y ? `Fits on layer ${result.y + 1}` : 'Fits') : result.reason, result.kind);
+      const fit = result.y ? `Fits on layer ${result.y + 1}` : 'Fits';
+      message(result.kind==='fit' ? fit : bananaNeedsTurn() ? bananaTurnPrompt : result.reason,result.kind);
     } else if (selected !== null) {
-      message(moving === null ? placementPrompt : repositionPrompt);
+      message(selectionPrompt());
     }
     return result;
   }
@@ -939,6 +975,10 @@ async function start() {
     const on = peekLatched || peekPress !== null;
     ui.peek.setAttribute('aria-pressed',String(on));
     view.peek(on);
+    if (state?.level===stackingLesson && finished) {
+      message(on ? 'You’re looking at the base. Tap Peek again to see the stack.' :
+        'Stack complete. You can move on when you’re ready.','fit');
+    }
   }
 
   function endPeekPress(event) {
@@ -959,7 +999,8 @@ async function start() {
       return false;
     }
     if (proposal?.kind !== 'fit') {
-      if (proposal && ++badDrops >= 2 && !ui.hint.hidden && !ui.hint.disabled) {
+      if (proposal && ++badDrops >= 2 && !ui.hint.hidden && !ui.hint.disabled &&
+          !bananaNeedsTurn()) {
         message(`${proposal.reason} Tap Hint for a clue.`,proposal.kind);
       }
       return false;
@@ -976,8 +1017,10 @@ async function start() {
     else resetSelection();
     view.sync(state);
     trayContents();
+    const nextTip = state.level.id==='w1-03' ? 'Try Undo or pack another snack.' :
+      state.level.id==='w1-01' ? 'Now pick another snack.' : boardPrompt;
     message(repositioning ? `${itemName(prop)} moved.${selected !== null ? ' Tap the box to place your snack.' : ''}` :
-      state.history.length === 1 ? `${itemName(prop)} packed. ${boardPrompt}` : `${itemName(prop)} packed.`);
+      state.history.length === 1 ? `${itemName(prop)} packed. ${nextTip}` : `${itemName(prop)} packed.`);
     if (settings.haptics) {
       if (native) native.send('haptic');
       else navigator.vibrate?.(12);
@@ -1401,31 +1444,33 @@ async function start() {
   ui.help.addEventListener('click',showHelp);
   ui['home-help'].addEventListener('click',showHelp);
 
-  function enterLesson() {
+  function enterLesson(next = null) {
     if (lessonReturn) return;
-    lessonReturn = { index,home:ui['hub-panel'].open };
+    lessonReturn = { index,next,home:ui['hub-panel'].open };
     ui['help-panel'].close();
     ui['home-settings-panel'].close();
     ui['hub-panel'].close();
     loadLevel(lessonIndex,true);
   }
-  function exitLesson() {
+  function exitLesson(advance = false) {
     if (!lessonReturn) return;
-    const { index:previous, home } = lessonReturn;
+    const { index:previous,next,home } = lessonReturn;
     lessonReturn = null;
-    loadLevel(previous);
+    loadLevel((advance && next!==null) ? next : previous);
     if (home) ui.hub.click();
     else canvas.focus({ preventScroll:true });
   }
-  ui['start-stacking'].addEventListener('click',enterLesson);
-  ui['learn-stacking'].addEventListener('click',enterLesson);
-  ui['lesson-exit'].addEventListener('click',exitLesson);
+  ui['start-stacking'].addEventListener('click',() => enterLesson());
+  ui['learn-stacking'].addEventListener('click',() => enterLesson());
+  ui['practise-next'].addEventListener('click',() => enterLesson(nextIndex(1)));
+  ui['lesson-exit'].addEventListener('click',() => exitLesson(finished));
   for (const [name,x] of [['lesson-overhang',1],['lesson-support',0]]) {
     ui[name].addEventListener('click', () => {
       if (finished || state.level!==stackingLesson) return;
       choose(1);
       rotation = 0;
       at([x,0],true);
+      if (x===0) message('Fits on layer 2. Tap Place to stack it.','fit');
       tools();
     });
   }

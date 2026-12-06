@@ -154,6 +154,9 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .settings-panel input { width: 18px; height: 18px; }
 .goals { color: var(--np-muted); }
 .host .goals { font-size: 11px; margin-top: 3px; }
+.intro-goals { margin-top: 3px; }
+.intro-goals summary { width: fit-content; font-size: 11px; color: var(--np-muted); cursor: pointer; }
+#practise-next { margin-top: 6px; }
 .toolbar button { min-width: 0; }
 .piece-tools button[aria-pressed="true"], .toolbar button[aria-pressed="true"] { background: var(--np-fit-fill); }
 #peek { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
