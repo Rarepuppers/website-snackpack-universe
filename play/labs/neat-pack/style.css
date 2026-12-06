@@ -239,8 +239,11 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .cell-controls button { min-width: 44px; min-height: 44px; }
 #help-panel { max-width: min(420px,90vw); color: var(--np-ink); }
-#move-panel { width: min(360px,90vw); max-height: 80vh; color: var(--np-ink); }
-#move-panel h2 { margin-top: 0; }
+#move-panel, #reset-panel { width: min(360px,90vw); max-height: 80vh; color: var(--np-ink); }
+#move-panel h2, #reset-panel h2 { margin-top: 0; }
+#reset-panel form { display: inline-block; }
+#shelf-keepsakes small { display: block; color: var(--np-muted); }
+.bays [data-target] { outline: 2px dashed currentColor; outline-offset: 2px; }
 #help-panel li { margin-block: 7px; }
 .hub-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0 0 9px; }
 .hub-list button, #resume-deferred {

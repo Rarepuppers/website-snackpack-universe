@@ -128,6 +128,12 @@
     <ul id="packed-pieces" class="hub-list"></ul>
     <form method="dialog"><button class="primary" type="submit">Cancel</button></form>
   </dialog>
+  <dialog id="reset-panel" aria-labelledby="reset-title">
+    <h2 id="reset-title">Start this box over?</h2>
+    <p>Your current arrangement will be cleared.</p>
+    <form method="dialog"><button class="primary" type="submit" autofocus>Keep packing</button></form>
+    <button class="primary" id="reset-confirm" type="button">Start over</button>
+  </dialog>
   <dialog id="hub-panel" aria-labelledby="hub-title">
     <div class="home-inner">
     <header class="home-masthead">
@@ -170,6 +176,10 @@
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
       <p id="shelf-progress"></p>
+      <select id="shelf-page" aria-label="Choose a keepsake display" hidden>
+        <option value="found">Found keepsakes</option>
+        <option value="milestones">Milestone keepsakes</option>
+      </select>
       <div id="shelf-keepsakes" hidden></div>
     </section>
     <label for="theme">Room theme</label>

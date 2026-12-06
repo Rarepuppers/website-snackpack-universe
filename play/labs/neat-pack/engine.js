@@ -102,6 +102,9 @@ function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
   const container = state.level.container;
   if (!acceptsCargo(container,entry.item,cells)) {
     const category = container.category ?? entry.item.tags.find((tag) => ['dry','cold','fresh'].includes(tag));
+    if (container.zones && category) {
+      return fail(`Use the ${category[0].toUpperCase() + category.slice(1)} bay for this item.`);
+    }
     return fail(`Only ${category} cargo belongs in that crate.`);
   }
   if (y > 0) {

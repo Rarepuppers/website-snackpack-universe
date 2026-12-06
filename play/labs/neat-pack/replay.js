@@ -1,5 +1,11 @@
 import { levels } from './levels.js';
 import { contentLevels } from './content-levels.js';
+import { lunchboxClub } from './lunchbox-club.js';
+import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
+
+const picnic = lunchboxClub.find(({id}) => id==='club-15');
+const pantry = fridgeExpansion[0];
+const display = depotExpansion[0];
 
 export const replayBoards = [
   {
@@ -32,10 +38,24 @@ export const replayBoards = [
     solution:[{id:0,x:0,z:0,y:0,rotation:0},{id:2,x:1,z:0,y:0,rotation:0},
       {id:1,x:0,z:1,y:0,rotation:0},{id:4,x:2,z:0,y:0,rotation:0},{id:3,x:2,z:1,y:0,rotation:0}],
   },
+  {
+    ...picnic,id:'picnic-requests',n:0,collection:'bonus',title:'Mabel’s Picnic Requests',
+    line:'Pack the clipped tin. You can fulfil either request and come back for the other.',
+  },
+  {
+    ...pantry,id:'pantry-requests',n:0,collection:'bonus',title:'Farmer Dot’s Pantry Requests',
+    container:{...pantry.container,size:[5,3,1]},
+    line:'Fill the door rack. Keep the long bag by the edge or put the butter blocks side by side.',
+  },
+  {
+    ...display,id:'market-requests',n:0,collection:'bonus',title:'Captain Comb’s Market Requests',
+    container:{...display.container,size:[4,4,2]},
+    line:'Stock the Dry and Cold bays. Try to keep the milk and ice cream together and pair the parcels.',
+  },
 ];
 
-export const freePackBoards = [levels[0],levels[3],contentLevels[0]].map((level) => ({
-  ...level, id:`free-${level.id}`, n:0, freePack:true,
+export const freePackBoards = [levels[0],levels[3],contentLevels[0],picnic,pantry,display].map((level) => ({
+  ...level, id:`free-${level.id}`, n:0, freePack:true, collection:'free-pack',
   title:`Free Pack · ${level.title}`,
   line:'Place as many pieces as you like. Finish whenever you’re happy with the box.',
   house:null, group:null,

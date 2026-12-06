@@ -1,7 +1,8 @@
 import { itemName, loadCatalogue } from './catalogue.js';
 import { levels as worldOne } from './levels.js';
 import { contentLevels } from './content-levels.js';
-import { dailyLevel, dateKey, recentDates, secretLevel } from './daily.js';
+import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
+import { dailyLevel, dailyRecipeStart, dateKey, recentDates, secretLevel } from './daily.js';
 import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orient, preview,
   previewMove, score, undo, unpack } from './engine.js';
 import { hint } from './solver.js';
@@ -22,8 +23,8 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
   'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
   'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
-  'move-packed','return-to-tray','move-panel','packed-pieces',
-  'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','replay-boards','free-pack','finish-free',
+  'move-packed','return-to-tray','move-panel','packed-pieces','reset-panel','reset-confirm',
+  'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','shelf-page','replay-boards','free-pack','finish-free',
   'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
   'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
@@ -58,7 +59,8 @@ async function start() {
     2:{ name:'Fridge and Pantry', icon:'world_farm' },
     3:{ name:'Depot Dispatch', icon:'world_depot' },
   };
-  const story = [...worldOne,...contentLevels];
+  const story = [...worldOne,...contentLevels,...fridgeExpansion,...depotExpansion]
+    .sort((a,b) => a.world-b.world || a.n-b.n);
   const dates = recentDates();
   const params = new URL(location.href).searchParams;
   const labs = params.get('lab')==='1';
@@ -75,6 +77,14 @@ async function start() {
     } catch { return null; }
   }))).filter(Boolean);
   const secrets = ['secret_pick','secret_feather','secret_button'];
+  const milestones = [
+    { id:'milestone_picnic',name:'Picnic egg',file:'glb/fried_egg.glb',
+      note:'Mabel saved a sunny-side keepsake for your next picnic.',boards:lunchboxClub.slice(-6) },
+    { id:'milestone_pantry',name:'Marmalade jar',file:'glb/jam.glb',
+      note:'Farmer Dot tucked away one last jar from the morning delivery.',boards:fridgeExpansion },
+    { id:'milestone_dispatch',name:'Dispatch lantern',file:'glb/c_lantern.glb',
+      note:'Captain Comb left the lantern lit for your return to the depot.',boards:depotExpansion },
+  ];
   const secretAt = ['w1-07','w2-09','w3-11'];
   const figureAt = ['w1-20','w1-10','w2-20','w3-20'];
   let activeTheme = null;
@@ -96,6 +106,8 @@ async function start() {
   let peekPress = null;
   let skipPeekClick = false;
   let muteClickUntil = 0;
+  let badDrops = 0;
+  let homeScroll = null;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   let appActive = true;
@@ -113,9 +125,13 @@ async function start() {
         endPeekPress();
         music?.pause();
         for (const player of players.values()) player.pause();
-      } else updateMusic();
+      } else {
+        if (ui['hub-panel'].open) refreshDaily();
+        updateMusic();
+      }
     } else if (event==='back') {
-      if (ui['move-panel'].open) ui['move-panel'].close();
+      if (ui['reset-panel'].open) ui['reset-panel'].close();
+      else if (ui['move-panel'].open) ui['move-panel'].close();
       else if (ui['help-panel'].open) ui['help-panel'].close();
       else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
       else if (ui['hub-panel'].open) ui['hub-panel'].close();
@@ -125,6 +141,10 @@ async function start() {
     }
   });
   const save = readSave(storage, levels);
+  save.dailyRecipeStart ??= dailyRecipeStart(save,dates[0]);
+  for (const [i,level] of levels.entries()) {
+    if (level.date) levels[i] = dailyLevel(level.date,catalogue,save.dailyRecipeStart);
+  }
   const settings = save.settings;
   let music;
   let musicFile;
@@ -134,7 +154,8 @@ async function start() {
   const touches = new Map();
   const players = new Map();
   const cueTurns = new Map();
-  const gains = { pickup:.42, slide:.22, drop:.56, box_full:.48, lid_close:.48, secret_found:.5, unlock:.45 };
+  const gains = { pickup:.36, slide:.16, drop:.48, box_full:.46, lid_close:.38, secret_found:.5, unlock:.45 };
+  const dropGain = { soft:.46, paper:.48, wood:.45, glass:.39 };
   let lastSlide = -Infinity;
   let sliding;
   let chimeTimer;
@@ -148,7 +169,7 @@ async function start() {
     cueTurns.set(name,turn+1);
     if (!players.has(file)) {
       const audio = new Audio(new URL(`./assets/${file}`, location.href));
-      audio.volume = gains[cue];
+      audio.volume = cue==='drop' ? dropGain[name.split('_',1)[0]] ?? gains.drop : gains[cue];
       players.set(file,audio);
     }
     const player = players.get(file);
@@ -424,6 +445,7 @@ async function start() {
 
   function nextIndex(delta) {
     const next = levels[index+delta];
+    if (replayBoards.includes(state.level)) return replayBoards.includes(next) ? index+delta : null;
     if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
         next.world===state.level.world && next.collection===state.level.collection &&
         (story.includes(next) || lunchboxClub.includes(next))) return index+delta;
@@ -512,7 +534,7 @@ async function start() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) return -1;
     const found = levels.findIndex((level) => level.date===date);
     if (found>=0) return found;
-    const level = dailyLevel(date,catalogue);
+    const level = dailyLevel(date,catalogue,save.dailyRecipeStart);
     const number = levels.push(level)-1;
     selectLevel.querySelector('#extras').append(new Option(levelLabel(level),String(number)));
     return number;
@@ -539,7 +561,10 @@ async function start() {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.levelIndex = levels.indexOf(level);
-      button.textContent = levelLabel(level);
+      const flags = save.requests[level.id] ?? 0;
+      const requests = replayBoards.includes(level) && save.stars[level.id] ?
+        ` · ${Number(Boolean(flags & 1)) + Number(Boolean(flags & 2))}/2 requests` : '';
+      button.textContent = levelLabel(level) + requests;
       item.append(button);
       return item;
     }));
@@ -559,11 +584,14 @@ async function start() {
     const target = levels[number];
     const returning = Boolean(Object.keys(save.boards).length || Object.keys(save.stars).length);
     const club = lunchboxClub.includes(target);
-    ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' : phases[target.world].name;
+    ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' :
+      target.freePack ? 'Free Pack' : replayBoards.includes(target) ? 'Bonus boards' : phases[target.world].name;
     ui['home-board'].textContent = target.title;
     ui['home-progress'].textContent = target.date ?? (target.n ?
       `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` : '');
-    ui['hub-play'].firstElementChild.textContent = returning ? (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
+    const extra = target.date || target.freePack || replayBoards.includes(target) || club;
+    ui['hub-play'].firstElementChild.textContent = returning || extra ?
+      (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
   }
 
   function refreshHub() {
@@ -574,27 +602,34 @@ async function start() {
     renderPackList(ui['club-list'],lunchboxClub);
     ui['club-progress'].textContent = `${lunchboxClub.filter(({id}) => save.stars[id]).length} of ${lunchboxClub.length} packed`;
     const stars = totalStars();
-    const trophies = Math.floor(story.filter(({id}) => save.stars[id]).length/5);
+    const slots = manifest.shelf?.slots.trophies.length ?? 12;
+    const trophies = Math.min(slots,Math.floor(story.filter(({id}) => save.stars[id]).length/5));
     const figures = Object.keys(manifest.figurines ?? {}).flatMap((key,index) =>
       save.stars[figureAt[index]] ? [{ key,index }] : []);
     ui['home-trophies'].textContent = trophies ? `${trophies} ${trophies===1 ? 'trophy' : 'trophies'} earned` : 'Trophies and keepsakes';
-    ui['shelf-progress'].textContent = `${stars} / 180 stars · ${trophies} / 12 trophies · ${figures.length} / 4 drivers`;
+    ui['shelf-progress'].textContent = `${stars} / ${story.length*3} stars · ${trophies} / ${slots} trophies · ${figures.length} / ${figureAt.length} drivers`;
+    const earned = milestones.filter(({boards}) => boards.every(({id}) => save.stars[id]));
+    ui['shelf-page'].hidden = !earned.length;
+    const milestonePage = earned.length && ui['shelf-page'].value==='milestones';
+    const entries = milestonePage ? earned : secrets.filter((id) => save.secret.includes(id)).map((id) =>
+      ({id,...manifest.secrets.items[id]}));
     const request = ++shelfRequest;
     const occupied = new Set();
     const keepsakes = [];
-    for (const id of secrets) {
+    for (const entry of entries) {
+      const { id } = entry;
       const slot = save.shelf[id];
-      if (!save.secret.includes(id) || slot===undefined || occupied.has(slot)) continue;
-      keepsakes.push({ id,slot });
+      if (slot===undefined || occupied.has(slot)) continue;
+      keepsakes.push({ ...entry,slot });
       occupied.add(slot);
     }
-    for (const id of secrets) {
-      if (!save.secret.includes(id) || keepsakes.some((entry) => entry.id===id)) continue;
+    for (const entry of entries) {
+      if (keepsakes.some(({id}) => id===entry.id)) continue;
       const slot = secrets.findIndex((_,position) => !occupied.has(position));
-      keepsakes.push({ id,slot });
+      keepsakes.push({ ...entry,slot });
       occupied.add(slot);
     }
-    view.shelfImage({trophies,figures,keepsakes}).then((src) => {
+    view.shelfImage({trophies,figures,keepsakes,milestonePage}).then((src) => {
       if (!src || request!==shelfRequest || !ui['hub-panel'].open) return;
       ui['shelf-view'].src = src;
       ui['shelf-view'].alt = `Cozy Shelf with ${trophies} trophies and ${figures.length} driver figurines. ${keepsakes.length} keepsakes displayed.`;
@@ -602,7 +637,7 @@ async function start() {
     }).catch(() => {});
     const shelfControls = ui['shelf-keepsakes'];
     shelfControls.hidden = !keepsakes.length;
-    shelfControls.replaceChildren(...keepsakes.map(({id,slot}) => {
+    shelfControls.replaceChildren(...keepsakes.map(({id,slot,name,note}) => {
       const label = document.createElement('label');
       const position = document.createElement('select');
       position.dataset.keepsake = id;
@@ -611,8 +646,13 @@ async function start() {
         position.add(new Option(name,String(i)));
       }
       position.value = save.shelf[id]===slot ? String(slot) : '';
-      label.append(manifest.secrets.items[id].name,position);
-      return label;
+      label.append(name,position);
+      if (!note) return label;
+      const entry = document.createElement('div');
+      const copy = document.createElement('small');
+      copy.textContent = note;
+      entry.append(label,copy);
+      return entry;
     }));
     ui.theme.replaceChildren(new Option('Bakery Hills',''));
     for (const {id,name,unlockStars} of themes) {
@@ -681,6 +721,10 @@ async function start() {
     const record = state.level.date ? save.daily : save.stars;
     const key = state.level.date ?? state.level.id;
     record[key] = Math.max(record[key] ?? 0,rating.stars);
+    if (replayBoards.includes(state.level)) {
+      const flags = Number(rating.house) | (Number(rating.tidy) << 1);
+      if (flags) save.requests[key] = (save.requests[key] ?? 0) | flags;
+    }
     return rating;
   }
 
@@ -694,10 +738,10 @@ async function start() {
     }));
     ui.rating.setAttribute('aria-label',`${rating.stars} of 3 stars`);
     ui['completion-title'].textContent = state.source ? 'Loaded for dispatch' : 'All packed!';
-    ui['completion-message'].textContent = [
-      'Box packed', rating.house ? 'house rule met' : 'house rule missed',
-      rating.tidy ? 'tidy group met' : 'tidy group missed',
-    ].join(' · ');
+    ui['completion-message'].textContent = replayBoards.includes(state.level) ?
+      `${rating.house ? 'Done' : 'Try'}: ${state.level.house.text} ${rating.tidy ? 'Done' : 'Try'}: Let ${groupText(state.level.group)} touch.` :
+      ['Box packed',rating.house ? 'house rule met' : 'house rule missed',
+        rating.tidy ? 'tidy group met' : 'tidy group missed'].join(' · ');
     ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
     ui.complete.hidden = false;
     message('Box packed.');
@@ -719,6 +763,8 @@ async function start() {
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
     ui['move-panel'].close();
+    ui['reset-panel'].close();
+    badDrops = 0;
     endSlide();
     clearTimeout(chimeTimer);
     const learning = level===stackingLesson;
@@ -909,12 +955,18 @@ async function start() {
       message('Aim above the cookie box for this lesson.','rule');
       return false;
     }
-    if (proposal?.kind !== 'fit') return false;
+    if (proposal?.kind !== 'fit') {
+      if (proposal && ++badDrops >= 2 && !ui.hint.hidden && !ui.hint.disabled) {
+        message(`${proposal.reason} Tap Hint for a clue.`,proposal.kind);
+      }
+      return false;
+    }
     if (!place(state, selected, ...target, rotation,tipped)) {
       if (repositioning) message('Piece stayed in its original spot.');
       return false;
     }
     const { prop, item } = state.items[selected];
+    badDrops = 0;
     endSlide();
     play(`${item.material}_drop`, 'drop');
     if (repositioning) endMove();
@@ -1083,7 +1135,9 @@ async function start() {
           pointer.drag = pointer.placed !== null && beginMove(pointer.placed) ? 'move' : 'ignored';
         }
       }
-      if (pointer.drag === 'tray' || pointer.drag === 'move') slide(view.cellAt(x,y));
+      if (pointer.drag === 'tray' || pointer.drag === 'move') {
+        slide(view.cellAt(x,y,pointer.drag==='move' && event.pointerType==='touch'));
+      }
     } else if (!pointer && event.pointerType === 'mouse' && selected !== null && event.target === canvas) {
       at(view.cellAt(x,y));
     }
@@ -1109,7 +1163,7 @@ async function start() {
     if (prior.drag) {
       muteClickUntil = performance.now() + 350;
       if (prior.drag === 'ignored') return;
-      if (!commit(view.cellAt(x,y)) && prior.drag === 'move') {
+      if (!commit(view.cellAt(x,y,prior.drag==='move' && event.pointerType==='touch')) && prior.drag === 'move') {
         const kind = feedback.dataset.kind;
         const reason = feedback.textContent;
         endMove();
@@ -1231,7 +1285,16 @@ async function start() {
     });
   }
   ui['finish-free'].addEventListener('click',() => ui.hub.click());
-  ui.restart.addEventListener('click', () => loadLevel(index,true));
+  ui.restart.addEventListener('click', () => {
+    if (!finished && state.history.length) {
+      cancelGesture();
+      ui['reset-panel'].showModal();
+    } else loadLevel(index,true);
+  });
+  ui['reset-confirm'].addEventListener('click', () => {
+    ui['reset-panel'].close();
+    loadLevel(index,true);
+  });
   ui.continue.addEventListener('click', () => {
     if (lessonReturn) exitLesson();
     else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
@@ -1266,11 +1329,19 @@ async function start() {
     if (lessonReturn) { exitLesson(); return; }
     cancelGesture();
     ui['hub-panel'].showModal();
-    ui['hub-panel'].scrollTop = 0;
     refreshHub();
-    if (restoreCollection && lunchboxClub.includes(state.level)) {
-      ui['lunchbox-club'].open = true;
-      ui['lunchbox-club'].scrollIntoView({ block:'nearest' });
+    ui['hub-panel'].scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
+    if (restoreCollection) {
+      const list = lunchboxClub.includes(state.level) ? ui['club-list'] :
+        replayBoards.includes(state.level) ? ui['replay-boards'] :
+          state.level.freePack ? ui['free-pack'] : state.level.date ? ui['daily-archive'] : null;
+      const button = state.level.date ? list?.querySelector(`[data-daily-date="${state.level.date}"]`) :
+        list?.querySelector(`[data-level-index="${index}"]`);
+      if (button) {
+        list.closest('details').open = true;
+        button.scrollIntoView({ block:'nearest' });
+        button.focus({ preventScroll:true });
+      }
     }
     updateMusic();
   }
@@ -1295,11 +1366,13 @@ async function start() {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
+      homeScroll = ui['hub-panel'].scrollTop;
       ui['hub-panel'].close();
       loadLevel(Number(button.dataset.levelIndex));
     });
   }
   function openDaily(date) {
+    homeScroll = ui['hub-panel'].scrollTop;
     ui['hub-panel'].close();
     loadLevel(dailyIndex(date));
   }
@@ -1376,6 +1449,7 @@ async function start() {
     ui['hub-panel'].close();
     loadLevel(bonusIndex);
   });
+  ui['shelf-page'].addEventListener('change',refreshHub);
   ui['shelf-keepsakes'].addEventListener('change',(event) => {
     const position = event.target.closest('[data-keepsake]');
     if (!position || !save.secret.includes(position.dataset.keepsake)) return;
@@ -1383,7 +1457,8 @@ async function start() {
     if (position.value==='') delete save.shelf[id];
     else {
       const slot = Number(position.value);
-      const other = secrets.find((item) => item!==id && save.shelf[item]===slot);
+      const display = ui['shelf-page'].value==='milestones' ? milestones.map(({id}) => id) : secrets;
+      const other = display.find((item) => item!==id && save.shelf[item]===slot);
       if (other) delete save.shelf[other];
       save.shelf[id] = slot;
     }

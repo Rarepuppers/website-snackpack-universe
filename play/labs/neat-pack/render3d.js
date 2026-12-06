@@ -225,16 +225,18 @@ export class PackingView {
     const lamp = new THREE.DirectionalLight(lighting.warm,1.7);
     lamp.position.set(-4,8,4);
     scene.add(lamp);
-    const add = async (file,location) => {
+    const add = async (file,location,scale = 1) => {
       const model = (await this.getAsset(file))?.clone();
       if (!model) return;
       model.position.set(...location);
+      model.scale.setScalar(scale);
       model.rotation.y = .14;
       scene.add(model);
     };
     await Promise.all([
       ...Object.values(data.trophies).slice(0,progress.trophies).map(({file},i) => add(file,data.slots.trophies[i])),
-      ...progress.keepsakes.map(({id,slot}) => add(this.manifest.secrets.items[id].file,[(slot-1)*3.03,.35,.82])),
+      ...progress.keepsakes.map(({file,slot}) =>
+        add(file,[(slot-1)*3.03,.35,.82],progress.milestonePage ? .60 : 1)),
       ...progress.figures.map(({key,index}) => add(this.manifest.figurines[key],data.slots.figurines[index])),
     ]);
     if (!this.thumbnailRenderer) {
@@ -525,6 +527,10 @@ export class PackingView {
   showGhost(proposal) {
     this.ghost.clear();
     this.held.clear();
+    const column = proposal?.cells[0]?.[0];
+    for (const [i,zone] of (this.state.level.container.zones ?? []).entries()) {
+      this.bays.children[i]?.toggleAttribute('data-target',column>=zone.x && column<zone.x+zone.width);
+    }
     if (proposal) {
       for (const [x,z,y] of footprint(proposal.cells)) {
         const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
@@ -605,8 +611,9 @@ export class PackingView {
     return true;
   }
 
-  cellAt(x,y) {
+  cellAt(x,y,aboveFinger = false) {
     if (!this.cast(x,y)) return null;
+    if (aboveFinger) this.cast(x,y-14);
     // Use the visible top of a stack before falling through to the floor.
     // A touch on the upper layer then targets the column under the finger.
     for (const height of this.aimHeights) {
