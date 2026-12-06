@@ -122,20 +122,20 @@
   var LEVELS = [
     {
       id: "counter-1", name: "Breakfast Rush", host: "Mabel Crumb",
-      line: "Clear my counter before the Breakfast Rush!",
+      line: "Start with the crumbs. Each size-up lets you swallow bigger snacks.",
       time: 60, par: 25, target: 11, seed: 101,
       table: { w: 7, h: 11 }, start: { x: 0, y: 3.6 },
       pieces: [["mug", -2.3, -4.1, 0], ["mug", 2.2, -1.0, 0], ["mug", -2.0, 2.0, 0], ["butter", 1.9, -4.4, 0.2],
         ["jam", -0.4, -4.6, 0], ["jam", 2.6, 2.6, 0], ["soda", 0.3, -1.6, 0], ["soda", -2.5, -0.4, 0], ["golden", 3.0, -5.1, 0.4],
         ["cream", -2.9, -2.6, 0]],
-      groups: [["crumb", 60, 0, 3.0, 1.2], ["blueberry", 18, -1.4, -2.2, 0.5], ["raspberry", 14, 1.1, 0.6, 0.45],
+      groups: [["crumb", 60, 0, 3.17, 1.05], ["blueberry", 18, -1.4, -2.2, 0.5], ["raspberry", 14, 1.1, 0.6, 0.45],
         ["sprinkle", 30, 1.6, 3.8, 0.6], ["chip", 24, -2.0, 3.6, 0.55], ["sugar", 16, 1.9, -2.9, 0.45],
         ["strawberry", 10, -2.4, -1.4, 0.5], ["crumb", 30, 0.4, -3.3, 0.9]],
       fill: [["crumb", 40], ["cookie", 8], ["macaron", 8], ["egg", 5], ["cupcake", 5], ["donut", 4], ["croissant", 3], ["scone", 4], ["muffin", 4]]
     },
     {
       id: "counter-2", name: "The Wedding Bake", host: "Mabel Crumb",
-      line: "The wedding cake is done. Now tidy everything else away!",
+      line: "Start with crumbs, then work up to the bigger bakes. They fill the goal bar faster!",
       time: 90, par: 42, target: 24, seed: 202,
       table: { w: 9, h: 14 }, start: { x: 0, y: 5.2 },
       pieces: [["toaster", -2.8, -5.6, 0.15], ["cake", 2.6, -2.2, 0], ["teapot", -2.6, -1.0, 0], ["bowl", 2.7, -5.6, 0],
@@ -799,7 +799,8 @@
       p.body = null;
       g.mass += p.t.mass;
       g.eaten++;
-      if (level.order && level.order[p.type] > (g.goal.collected[p.type] || 0)) {
+      var orderItem = Boolean(level.order && level.order[p.type] > (g.goal.collected[p.type] || 0));
+      if (orderItem) {
         g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
         g.goal.progress++;
       } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null)) {
@@ -811,7 +812,7 @@
       while (g.recent.length && g.recent[0] < g.time - BALANCE.frenzyWindow) g.recent.shift();
       if (g.frenzy > 0) g.frenzy = Math.min(BALANCE.frenzyMax, g.frenzy + BALANCE.frenzyExtend);
       else if (g.recent.length >= BALANCE.frenzyCount) { g.frenzy = BALANCE.frenzyTime; g.frenzies++; g.recent.length = 0; emit({ type: "frenzy" }); }
-      emit({ type: "swallow", i: p.i, prop: p.type, x: p.x, y: p.y, mass: p.t.mass, size: p.t.minRadius / g.hole.r });
+      emit({ type: "swallow", i: p.i, prop: p.type, x: p.x, y: p.y, mass: p.t.mass, size: p.t.minRadius / g.hole.r, orderItem: orderItem });
       if (p.t.special === "golden") { g.golden = true; emit({ type: "golden" }); }
       if (p.t.special === "soda") burst(p.x, p.y);
       if (p.t.special === "chilli") {
