@@ -349,3 +349,35 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .world-stickers li { display:grid; justify-items:center; align-content:start; text-align:center; padding:.5rem; border-radius:.8rem; background:#f9ecce; min-height:7rem; }
 .world-stickers img { width:4rem; height:4rem; object-fit:contain; }
 .world-stickers small { padding-top:.25rem; }
+
+@media (orientation: landscape) and (min-width: 570px) {
+  .hud { grid-template-columns: 1fr minmax(210px,360px) 1fr; }
+  .hud.no-clock { grid-template-columns: 1fr minmax(210px,360px) 1fr; }
+  .clock { justify-self: start; }
+  .goal { grid-column: 2; }
+  .hud-right { grid-column: 3; justify-self: end; }
+  .sizebar { bottom: max(10px,env(safe-area-inset-bottom)); }
+  .toast { top: calc(max(10px,env(safe-area-inset-top)) + 110px); }
+
+  .sheet:has(.campaign-home, .level-intro, .settings-screen) { width: min(760px,100%); padding: 14px; }
+  .campaign-home .home-top { margin-bottom: 4px; }
+  .campaign-home .home-top h1 { width: min(100%,160px); }
+  .campaign-home .world-tabs { margin-bottom: 8px; }
+  .campaign-home .world-tabs .btn { flex-basis: 0; }
+  .campaign-world:has(.campaign-levels) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .campaign-world .world-map { aspect-ratio: auto; height: clamp(72px,26vh,145px); }
+  .campaign-world-summary { min-width: 0; }
+  .campaign-levels { min-width: 0; border-left: 1px solid var(--line); }
+  .campaign-levels .level-note { padding-top: 9px; }
+  .campaign-levels .level-list { max-height: 44vh; overflow: auto; }
+
+  .level-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .level-intro .sheet-head, .level-intro .actions { grid-column: 1 / -1; }
+  .level-intro .sheet-head, .level-intro .host-note, .level-intro .checks { margin-bottom: 0; }
+  .level-intro .host-note { grid-template-columns: 42px 1fr; }
+  .level-intro .host-note img { width: 42px; height: 42px; }
+
+  .settings-screen .sheet-head { grid-auto-flow: column; justify-content: center; align-items: center; }
+  .settings-screen .setting-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px; }
+  .settings-screen .actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

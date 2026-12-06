@@ -97,7 +97,7 @@ const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
 const R = 56;
 const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused) return;
+  if (paused || stick.on) return;
   stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
   canvas.setPointerCapture(e.pointerId);
   const el = $("stick"); el.style.left = e.clientX + "px"; el.style.top = e.clientY + "px"; el.classList.add("on");
@@ -113,9 +113,17 @@ canvas.addEventListener("pointermove", (e) => {
   const el = $("stick"); el.style.left = stick.ox + "px"; el.style.top = stick.oy + "px";
   el.firstElementChild.style.transform = `translate(${dx * 0.6}px, ${dy * 0.6}px)`;
 });
-const release = (e) => { if (e.pointerId !== stick.id) return; stick.on = false; stick.x = stick.y = 0; $("stick").classList.remove("on"); };
+function resetStick() {
+  stick.on = false;
+  stick.id = null;
+  stick.x = stick.y = 0;
+  $("stick").classList.remove("on");
+}
+const release = (e) => { if (e.pointerId === stick.id) resetStick(); };
 canvas.addEventListener("pointerup", release);
 canvas.addEventListener("pointercancel", release);
+canvas.addEventListener("lostpointercapture", release);
+addEventListener("resize", resetStick);
 const keys = new Set();
 addEventListener("keydown", (e) => { keys.add(e.key.toLowerCase()); if (e.key === "Escape" && !paused) pause(); });
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
@@ -349,13 +357,14 @@ function home() {
       </button>
     </div>`;
   }).join("");
-  show(`<div class="home-screen">
+  show(`<div class="home-screen campaign-home">
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
       <button class="icon" id="settings" aria-label="Settings" title="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
     </div>
     ${tabs}
-    <section class="world" aria-labelledby="world-title">
+    <section class="world campaign-world" aria-labelledby="world-title">
+      <div class="campaign-world-summary">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/${worldIcons[campaignWorld]}.webp" alt="">
         <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} levels cleared`}</small></div>
@@ -366,9 +375,12 @@ function home() {
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
         ${worldStickers[campaignWorld] ? '<button class="btn" id="stickers">Snack-opedia</button>' : ""}
+      </div>`}
       </div>
-      <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
-      <div class="level-list">${cards}</div>`}
+      ${locked ? "" : `<div class="campaign-levels">
+        <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
+        <div class="level-list">${cards}</div>
+      </div>`}
     </section>
   </div>`);
   sheet.querySelectorAll("[data-level]").forEach(button =>
@@ -505,7 +517,7 @@ function settings() {
   const s = save.settings;
   const seg = (key, name, opts) => `<span class="seg" role="group" aria-label="${name}" data-key="${key}">${opts.map(([v, label]) =>
     `<button type="button" data-v="${v}" aria-pressed="${String(key === "mascotEyes" ? eyesVisible() : s[key]) === String(v)}">${label}</button>`).join("")}</span>`;
-  show(`<header class="sheet-head">
+  show(`<div class="settings-screen"><header class="sheet-head">
       <span class="panel-icon"><img class="glyph" src="assets/ui/settings.webp" alt=""></span>
       <h2 id="sheet-title" tabindex="-1">Settings</h2>
     </header>
@@ -525,7 +537,7 @@ function settings() {
     </div>
     <p class="how">Graphics now: ${view.tier}. Auto lowers detail if play slows down.</p>
     <div class="actions"><button class="btn primary" id="done">Done</button>
-      ${host ? '<button class="btn" id="settings-full-game">Full Game and Restore Purchases</button><button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div>`);
+      ${host ? '<button class="btn" id="settings-full-game">Full Game and Restore Purchases</button><button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div></div>`);
   sheet.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     const key = b.parentElement.dataset.key, raw = b.dataset.v;
     s[key] = raw === "true" ? true : raw === "false" ? false : raw;
@@ -601,7 +613,7 @@ function start(i, mode) {
   $("toast").classList.remove("on");
   view.build(game);
   ended = false; acc = 0; botMem = {}; botRand = TH.rng(save.plays * 31 + 7);
-  stick.on = false; stick.x = stick.y = 0;
+  resetStick();
   $("lvlname").textContent = L.name;
   $("hud").classList.toggle("no-clock", L.time == null);
   $("clock-panel").hidden = L.time == null;
@@ -613,7 +625,7 @@ function start(i, mode) {
   if (L.campaign && !L.mode) { save.plays++; store(); }
   const heading = L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
-  show(`<header class="sheet-head">
+  show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
       <h2 id="sheet-title" tabindex="-1">${L.name}</h2>
     </header>
@@ -625,7 +637,7 @@ function start(i, mode) {
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
-    </div>`);
+    </div></div>`);
   $("sheet-title").focus({ preventScroll: true });
   $("go").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); hud(); sound.unlock(); sound.select(worldMusic[game.level.world || "bakery"]); });
   $("back").addEventListener("click", home);
