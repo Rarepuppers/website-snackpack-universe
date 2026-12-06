@@ -1,0 +1,187 @@
+:root {
+  color-scheme: dark;
+  font: 500 16px/1.4 ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+  color: #fff8e8;
+  background: #37261f;
+  --cream: #fff3d7;
+  --ink: #37251c;
+  --warm: #ffd37c;
+  --panel: #34241ff2;
+  --line: #e5ba8a56;
+  --margin: clamp(12px, 3vw, 28px);
+}
+* { box-sizing: border-box; }
+html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+button, select, input { font: inherit; }
+button, select { min-height: 44px; }
+button {
+  color: var(--ink);
+  background: var(--warm);
+  border: 1px solid #ffdf9d;
+  border-radius: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+button:active { filter: brightness(.88); }
+[hidden] { display: none !important; }
+#game { position: relative; isolation: isolate; }
+#race { width: 100%; height: 100%; display: block; touch-action: none; }
+.hud {
+  position: absolute;
+  top: max(var(--margin), env(safe-area-inset-top));
+  left: max(var(--margin), env(safe-area-inset-left));
+  right: max(var(--margin), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: stretch;
+  pointer-events: none;
+}
+.cluster, #pause {
+  min-width: 58px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--cream);
+  background: #30211bea;
+  text-align: center;
+}
+.cluster strong { display: block; font-size: clamp(13px, 3.8vw, 19px); font-variant-numeric: tabular-nums; }
+.hud-label { display: block; font-size: 9px; letter-spacing: .10em; color: #f4c784; }
+#pause { pointer-events: auto; min-width: 44px; font-size: 20px; }
+.race-message {
+  position: absolute;
+  inset: 29% 0 auto;
+  pointer-events: none;
+  text-align: center;
+  font-size: clamp(56px, 13vw, 114px);
+  font-weight: 950;
+  color: #fff2c6;
+  text-shadow: 0 4px 0 #6b3828, 0 0 16px #381e16;
+}
+.wrong {
+  position: absolute;
+  inset: 20% 0 auto;
+  margin: auto;
+  padding: 7px 22px;
+  width: max-content;
+  border-radius: 999px;
+  background: #762d25;
+  color: #fff7d9;
+  pointer-events: none;
+  font-weight: 900;
+}
+#drive { pointer-events: none; position: absolute; inset: auto 0 0; }
+.pedals {
+  position: absolute;
+  width: 100%;
+  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px);
+  display: flex;
+  justify-content: space-between;
+  padding-inline: max(17px, env(safe-area-inset-left)) max(17px, env(safe-area-inset-right));
+}
+.pedals button {
+  background: #34251de8;
+  color: var(--cream);
+  border-color: var(--line);
+  width: clamp(62px, 16vw, 100px);
+  height: clamp(58px, 12vh, 78px);
+  pointer-events: auto;
+  touch-action: none;
+  font-size: 38px;
+  line-height: 1;
+}
+.drift-meter {
+  width: 122px;
+  margin: 0 auto 7px;
+  padding: 5px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #37261fe8;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 850;
+}
+.segments { display: flex; gap: 4px; margin-top: 4px; }
+.segments i { height: 5px; flex: 1; border-radius: 4px; background: #f3c79a4a; }
+[data-tier="1"] i:first-child, [data-tier="2"] i:first-child, [data-tier="3"] i:first-child { background: #80caff; }
+[data-tier="2"] i:nth-child(2), [data-tier="3"] i:nth-child(2) { background: #ffa34c; }
+[data-tier="3"] i:nth-child(3) { background: #ca92ff; }
+.control-tip {
+  display: block;
+  padding-bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 2px);
+  min-height: 24px;
+  color: #fff4d9;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #20120d, 0 0 5px #20120d;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(110deg,#28191091,#2619131a 78%), #281a1046;
+}
+.panel {
+  width: min(100%, 438px);
+  margin-block: auto;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid #e4b48269;
+  border-radius: 23px;
+  background: var(--panel);
+  box-shadow: 0 16px 40px #2b150980;
+}
+.brand { margin: 0 0 3px; color: #ffd889; font-weight: 900; font-size: 14px; }
+h1 { margin: 0; color: #fff2cd; font-size: clamp(30px, 7vw, 45px); line-height: 1.05; letter-spacing: -.045em; }
+#intro, #loading { color: #f4dec1; font-size: 14px; margin: 9px 0 15px; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.options label, .toggles label { color: #ffedce; font-size: 12px; font-weight: 750; }
+select {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #594037;
+  color: white;
+  font-size: clamp(12px, 3.35vw, 15px);
+}
+.toggles { display: flex; flex-wrap: wrap; gap: 1px 13px; margin-top: 7px; }
+.toggles label { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
+input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
+.guide { color: #f4dfc5; margin: 0 0 13px; min-height: 32px; font-size: 12px; }
+.actions { display: flex; gap: 8px; }
+.actions button { flex: 1; padding: 7px 13px; }
+#resume, #benchmark { color: var(--cream); background: #584137; border-color: var(--line); }
+.perf-report {
+  position: absolute;
+  left: 8px;
+  bottom: 3px;
+  background: #241a18e8;
+  color: #fff4d8;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  font-size: 11px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .panel { width: min(100%, 530px); padding: 13px 16px; }
+  .brand { font-size: 12px; margin: 0; }
+  h1 { font-size: 32px; }
+  #intro, #loading { margin: 4px 0 7px; }
+  .options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  select { font-size: 12px; }
+  .toggles { margin-top: 1px; }
+  .toggles label { min-height: 34px; }
+  .guide { min-height: 0; margin-bottom: 7px; }
+  .hud { right: auto; }
+}

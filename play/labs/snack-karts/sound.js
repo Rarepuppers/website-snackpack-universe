@@ -1,0 +1,79 @@
+import { loadAsset } from './assets.js';
+
+const NAMES = ['engine_loop', 'drift_squeal', 'drift_tier_1', 'drift_tier_2', 'drift_tier_3'];
+
+export function createSound() {
+  let context;
+  let gain;
+  let engine;
+  let squeal;
+  let squealLevel;
+  let loading;
+  let muted = false;
+  let playing = false;
+  const buffers = {};
+
+  function source(name, output, loop = false) {
+    const node = context.createBufferSource();
+    node.buffer = buffers[name];
+    node.loop = loop;
+    node.connect(output);
+    node.start();
+    return node;
+  }
+
+  function applyVolume() {
+    if (!gain) return;
+    gain.gain.setTargetAtTime(playing && !muted ? 0.39 : 0, context.currentTime, 0.045);
+  }
+
+  function prepare() {
+    if (loading) {
+      if (context.state !== 'running') void context.resume().catch(() => {});
+      return loading;
+    }
+    const Audio = window.AudioContext ?? window.webkitAudioContext;
+    if (!Audio) return undefined;
+    context = new Audio();
+    gain = context.createGain();
+    gain.gain.value = 0;
+    gain.connect(context.destination);
+    void context.resume().catch(() => {});
+    const supportsOgg = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
+    const extension = supportsOgg ? 'ogg' : 'm4a';
+    loading = Promise.all(NAMES.map(async name => {
+      const data = await loadAsset(`assets/audio/${name}.${extension}`);
+      buffers[name] = await context.decodeAudioData(data);
+    })).then(() => {
+      const engineLevel = context.createGain();
+      engineLevel.gain.value = 0.43;
+      engineLevel.connect(gain);
+      engine = source('engine_loop', engineLevel, true);
+      squealLevel = context.createGain();
+      squealLevel.gain.value = 0;
+      squealLevel.connect(gain);
+      squeal = source('drift_squeal', squealLevel, true);
+      applyVolume();
+    }).catch(() => {});
+    return loading;
+  }
+
+  return {
+    prepare,
+    mute(value) { muted = value; applyVolume(); },
+    play(value) { playing = value; applyVolume(); },
+    tick(kart) {
+      if (!engine) return;
+      engine.playbackRate.setTargetAtTime(0.77 + kart.speed * 0.046, context.currentTime, 0.065);
+      squeal.playbackRate.setTargetAtTime(0.88 + Math.abs(kart.slip) * 0.45, context.currentTime, 0.1);
+      squealLevel.gain.setTargetAtTime(kart.drift > 0.12 ? 0.26 : 0, context.currentTime, 0.075);
+    },
+    cue(event) {
+      if (!engine || muted || !playing) return;
+      if (event.type === 'tier') source(`drift_tier_${event.tier}`, gain);
+      if (event.type === 'boost' || event.type === 'pad') {
+        source(`drift_tier_${event.tier}`, gain).playbackRate.value = 1.19;
+      }
+    },
+  };
+}

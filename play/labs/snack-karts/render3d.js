@@ -1,0 +1,414 @@
+import * as T from './vendor/three.module.min.js';
+import { assetURL, loadAsset } from './assets.js';
+import { readGLB } from './glb.js';
+import { angleDelta, clamp, wrap } from './track.js';
+
+const BODY_MODELS = ['corn_cob_cruiser', 'waffle_iron_racer'];
+const PROP_NAMES = ['toaster', 'mug', 'teapot', 'bowl', 'butter', 'jam', 'loaf', 'croissant',
+  'egg', 'cake', 'crumb', 'crumb_b', 'crumb_c', 'cookie', 'scone'];
+const TIER_COLORS = ['blue', 'orange', 'purple'];
+const TIER_LIGHT = [0, 0x72c9ff, 0xffa64c, 0xcc88ff];
+const FIXED_ANGLE = -0.48;
+
+function loadTexture(name) {
+  return new T.TextureLoader().loadAsync(assetURL(`assets/effects/${name}.png`)).then(texture => {
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.anisotropy = 2;
+    return texture;
+  });
+}
+
+async function loadModel(name) {
+  const { json, accessor } = readGLB(await loadAsset(`assets/models/${name}.glb`));
+  const materials = (json.materials ?? []).map(data => {
+    const pbr = data.pbrMetallicRoughness ?? {};
+    const [r, g, b] = pbr.baseColorFactor ?? [1, 1, 1];
+    return new T.MeshStandardMaterial({
+      color: new T.Color(r, g, b), roughness: pbr.roughnessFactor ?? 0.68,
+      metalness: Math.min(0.2, pbr.metallicFactor ?? 0),
+    });
+  });
+  const defaultMaterial = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+  const converted = new Map();
+  const attributes = { POSITION: 'position', NORMAL: 'normal', COLOR_0: 'color' };
+  const meshes = json.meshes.map(data => data.primitives.map(primitive => {
+    const geometry = new T.BufferGeometry();
+    for (const [key, label] of Object.entries(attributes)) {
+      if (primitive.attributes[key] === undefined) continue;
+      const { data, size, normalized } = accessor(primitive.attributes[key]);
+      geometry.setAttribute(label, new T.BufferAttribute(data, size, normalized));
+    }
+    const indices = accessor(primitive.indices);
+    geometry.setIndex(new T.BufferAttribute(indices.data, 1));
+    if (!geometry.attributes.normal) geometry.computeVertexNormals();
+    const vertexColors = !!geometry.attributes.color;
+    const key = `${primitive.material}-${vertexColors}`;
+    if (!converted.has(key)) {
+      const material = (materials[primitive.material] ?? defaultMaterial).clone();
+      material.vertexColors = vertexColors;
+      converted.set(key, material);
+    }
+    return new T.Mesh(geometry, converted.get(key));
+  }));
+  function node(index) {
+    const data = json.nodes[index];
+    const obj = new T.Group();
+    obj.name = data.name ?? '';
+    if (data.translation) obj.position.fromArray(data.translation);
+    if (data.rotation) obj.quaternion.fromArray(data.rotation);
+    if (data.scale) obj.scale.fromArray(data.scale);
+    if (data.matrix) obj.applyMatrix4(new T.Matrix4().fromArray(data.matrix));
+    for (const mesh of meshes[data.mesh] ?? []) obj.add(mesh.clone());
+    for (const child of data.children ?? []) obj.add(node(child));
+    return obj;
+  }
+  const root = new T.Group();
+  for (const index of json.scenes[json.scene ?? 0].nodes) root.add(node(index));
+  return root;
+}
+
+function strip(track, sections, width, y, color, offset = 0) {
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i <= sections; i++) {
+    const s = i * track.length / sections;
+    for (const side of [-1, 1]) {
+      const point = track.at(s, offset + side * width / 2);
+      positions.push(point.x, point.y + y, point.z);
+    }
+    const at = i * 2;
+    if (i) indices.push(at - 2, at, at + 1, at - 2, at + 1, at - 1);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness: 0.91, side: T.DoubleSide }));
+}
+
+function batch(scene, prototype, positions) {
+  prototype.updateMatrixWorld(true);
+  const transform = new T.Object3D();
+  const matrix = new T.Matrix4();
+  prototype.traverse(obj => {
+    if (!obj.isMesh || positions.length === 0) return;
+    const mesh = new T.InstancedMesh(obj.geometry, obj.material, positions.length);
+    positions.forEach(([point, angle, scale], index) => {
+      transform.position.set(point.x, point.y, point.z);
+      transform.rotation.set(0, angle, 0);
+      transform.scale.setScalar(scale);
+      transform.updateMatrix();
+      mesh.setMatrixAt(index, matrix.multiplyMatrices(transform.matrix, obj.matrixWorld));
+    });
+    mesh.computeBoundingSphere();
+    scene.add(mesh);
+  });
+}
+
+function setPiece(scene, prototype, point, angle, size = 1) {
+  const instance = prototype.clone(true);
+  instance.position.set(point.x, point.y, point.z);
+  instance.rotation.y = angle;
+  instance.scale.setScalar(size);
+  scene.add(instance);
+}
+
+function buildCourse(scene, track, models) {
+  // Mesh generated from exactly the same centre line used by collision.
+  scene.add(strip(track, 280, track.width + 1.3, -0.11, 0xc99a63));
+  scene.add(strip(track, 280, track.width, -0.025, 0x615052));
+  for (const side of [-1, 1]) {
+    scene.add(strip(track, 280, 0.046, -0.023, 0xc7a48b, side * (track.width / 2 - 0.31)));
+  }
+  const table = new T.Mesh(new T.BoxGeometry(105, 1.4, 106),
+    new T.MeshStandardMaterial({ color: 0xbe8557, roughness: 0.85 }));
+  table.position.y = -0.83;
+  scene.add(table);
+  const kitchen = new T.Mesh(new T.PlaneGeometry(950, 950),
+    new T.MeshStandardMaterial({ color: 0xd4cac0, roughness: 0.9 }));
+  kitchen.rotation.x = -Math.PI / 2;
+  kitchen.position.y = -2.1;
+  scene.add(kitchen);
+
+  const segmentLength = track.length / 12;
+  for (let area = 0; area < 12; area++) {
+    const origin = area * segmentLength;
+    const edges = [];
+    for (let s = origin; s < origin + segmentLength - 0.35; s += 1.57) {
+      for (const side of [-1, 1]) {
+        const point = track.at(s, side * track.width * 0.5);
+        edges.push([point, point.angle, 1]);
+      }
+    }
+    batch(scene, models.edge_straight, edges);
+
+    // Split scenery into twelve frustum-cullable groups. 150 placements,
+    // with repeats drawn through instancing inside each group.
+    for (let i = 0; i < PROP_NAMES.length; i++) {
+      const placements = [];
+      for (let index = 0; index < (area % 2 ? 12 : 13); index++) {
+        const prop = (index + area * 4) % PROP_NAMES.length;
+        if (i !== prop) continue;
+        const side = (index + area) % 2 ? -1 : 1;
+        const s = origin + segmentLength * (index + 0.42) / 13;
+        const landmark = ['toaster', 'teapot', 'mug', 'bowl'].includes(PROP_NAMES[prop]);
+        const verge = landmark ? 0.95 : 1.55 + ((index * 13 + area) % 5) * 0.73;
+        const point = track.at(s, side * (track.width / 2 + verge));
+        placements.push([point, point.angle + index * 0.37, landmark ? 2.0 + (area % 3) * 0.29 : 1 + (index % 4) * 0.18]);
+      }
+      batch(scene, models[`prop_${PROP_NAMES[i]}`], placements);
+    }
+  }
+
+  const checker = [[], []];
+  for (let column = -8; column < 8; column++) {
+    for (let row = 0; row < 2; row++) {
+      const points = [[row, column], [row + 1, column], [row + 1, column + 1], [row, column + 1]]
+        .map(([s, offset]) => track.at(s * 0.42, offset * 0.42))
+        .map(p => [p.x, p.y - 0.017, p.z]);
+      checker[(column + row + 8) % 2].push(...[0, 1, 2, 0, 2, 3].flatMap(i => points[i]));
+    }
+  }
+  for (const [index, positions] of checker.entries()) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    scene.add(new T.Mesh(geometry, new T.MeshBasicMaterial({
+      color: index ? 0x382732 : 0xffebbb, side: T.DoubleSide,
+    })));
+  }
+  const gate = track.at(0.45);
+  setPiece(scene, models.start_gate, gate, gate.angle + Math.PI);
+  for (const pad of track.boostPads) {
+    const p = track.at(pad.s, pad.offset);
+    setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
+  }
+  for (const s of [14, 81, 153, 216]) {
+    const p = track.at(s, (s % 2 ? 1 : -1) * (track.width / 2 + 1.08));
+    setPiece(scene, models.item_box, p, p.angle + 0.16, 0.8);
+  }
+  for (const patch of track.crumbs) {
+    const p = track.at(patch.s, patch.side * (track.width / 2 - 0.72));
+    setPiece(scene, models.prop_crumb_b, p, p.angle, 0.65);
+  }
+}
+
+function makeParticles(scene, textures) {
+  const marks = [];
+  const geometry = new T.PlaneGeometry(0.62, 0.125);
+  const material = new T.MeshBasicMaterial({
+    map: textures.skid, color: 0x513b37, transparent: true, opacity: 0.31, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide,
+  });
+  const decals = new T.InstancedMesh(geometry, material, 256);
+  decals.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  decals.count = 0;
+  decals.frustumCulled = false;
+  scene.add(decals);
+  const dummy = new T.Object3D();
+  let cursor = 0;
+  let dirty = false;
+  return {
+    clear() {
+      marks.length = 0;
+      decals.count = 0;
+      cursor = 0;
+      dirty = false;
+    },
+    mark(kart, tick) {
+      if (tick % 3 !== 0 || Math.abs(kart.slip) < 0.09 || kart.speed < 7) return;
+      for (const side of [-1, 1]) {
+        const hx = Math.sin(kart.heading);
+        const hz = Math.cos(kart.heading);
+        marks[cursor] = {
+          x: kart.x - 0.36 * hx + 0.29 * side * hz,
+          z: kart.z - 0.36 * hz - 0.29 * side * hx,
+          y: kart.y - 0.014, angle: kart.heading, tick,
+        };
+        cursor = (cursor + 1) % decals.instanceMatrix.count;
+      }
+      dirty = true;
+    },
+    update(tick) {
+      if (!marks.length || (!dirty && tick % 6 !== 0)) return;
+      decals.count = marks.length;
+      for (let i = 0; i < marks.length; i++) {
+        const mark = marks[i];
+        const scale = clamp(1 - (tick - mark.tick) / 190, 0, 1);
+        dummy.position.set(mark.x, mark.y, mark.z);
+        dummy.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - mark.angle);
+        dummy.scale.setScalar(scale);
+        dummy.updateMatrix();
+        decals.setMatrixAt(i, dummy.matrix);
+      }
+      decals.instanceMatrix.needsUpdate = true;
+      dirty = false;
+    },
+  };
+}
+
+function makeKart(scene, models, textures, racer, low) {
+  const root = models[BODY_MODELS[racer.model] + (low ? '_low' : '')].clone(true);
+  const shadow = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({
+    color: 0x36242a, opacity: 0.28, transparent: true, depthWrite: false, polygonOffset: true,
+    polygonOffsetFactor: -1,
+  }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(0.40, 0.63, 1);
+  scene.add(shadow);
+
+  const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(name => root.getObjectByName(name));
+  const driver = root.getObjectByName('Driver');
+  const head = root.getObjectByName('Head');
+  const badge = new T.Mesh(new T.SphereGeometry(0.055, 8, 6),
+    new T.MeshBasicMaterial({ color: racer.color }));
+  badge.position.set(0, 0.19, -0.62);
+  root.add(badge);
+  const sparks = [];
+  for (const side of [-1, 1]) {
+    const material = new T.MeshBasicMaterial({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    });
+    const effect = new T.Mesh(new T.PlaneGeometry(1.25, 0.38), material);
+    effect.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+    effect.position.set(side * 0.30, 0.15, -0.91);
+    effect.visible = false;
+    root.add(effect);
+    sparks.push(effect);
+  }
+  const glow = new T.Mesh(new T.SphereGeometry(0.07, 8, 6),
+    new T.MeshBasicMaterial({ color: 0xffea9a }));
+  glow.position.set(0, 0.19, -0.55);
+  glow.visible = false;
+  root.add(glow);
+  scene.add(root);
+
+  let wheelAngle = 0;
+  return {
+    root, shadow,
+    racePose(kart, pose, clock, frame) {
+      root.position.set(pose.x, pose.y, pose.z);
+      root.rotation.y = pose.heading;
+      root.rotation.x = kart.boostTier === 3 && kart.boost > kart.boostSource - 0.25
+        ? -0.12 * clamp((kart.boost - kart.boostSource + 0.25) / 0.25, 0, 1) : 0;
+      shadow.position.set(pose.x, pose.y - 0.008, pose.z);
+      shadow.rotation.z = -pose.heading;
+      wheelAngle -= kart.speed * frame / 0.143;
+      for (const wheel of wheels) wheel.rotation.x = wheelAngle;
+      driver.rotation.z = kart.slip * 0.68;
+      head.rotation.y = -kart.slip * 0.48;
+      const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
+      for (const spark of sparks) {
+        spark.visible = tier > 0;
+        if (tier) {
+          spark.material.map = textures.spark[tier - 1];
+          spark.material.color.setHex(TIER_LIGHT[tier]);
+          spark.material.opacity = (0.79 + 0.20 * Math.sin(clock * 32 + spark.position.x * 8));
+          spark.scale.x = (kart.boost > 0 ? 1.18 : 0.64) + tier * 0.16;
+        }
+      }
+      glow.visible = kart.boost > 0;
+    },
+  };
+}
+
+export async function createView(canvas, track, low) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.setClearColor(0xd7c2aa);
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0xd7c2aa, 0.024);
+  scene.add(new T.HemisphereLight(0xfff1d9, 0xa27d85, 2.25));
+  const key = new T.DirectionalLight(0xffecd0, 1.75);
+  key.position.set(-15, 25, -8);
+  scene.add(key);
+  const camera = new T.PerspectiveCamera(48, 1, 0.15, 160);
+  const names = [...BODY_MODELS.flatMap(model => [model, model + '_low']),
+    'edge_straight', 'start_gate', 'butter_boost_pad', 'item_box', ...PROP_NAMES.map(name => `prop_${name}`)];
+  const [models, spark, skid] = await Promise.all([
+    Promise.all(names.map(async name => [name, await loadModel(name)])).then(Object.fromEntries),
+    Promise.all(TIER_COLORS.map(name => loadTexture(`spark_ribbon_${name}`))),
+    loadTexture('skid_decal'),
+  ]);
+  buildCourse(scene, track, models);
+  const textures = { spark, skid };
+  const effects = makeParticles(scene, textures);
+  let actors = [];
+  let angle = 0;
+  let width = 0;
+  let height = 0;
+  let pixelRatio = 1;
+  let lastTick = -Infinity;
+  const look = new T.Vector3();
+
+  function reset(race, scheme) {
+    for (const actor of actors) scene.remove(actor.root, actor.shadow);
+    actors = race.karts.map(racer => makeKart(scene, models, textures, racer, low));
+    angle = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading;
+    lastTick = -Infinity;
+    effects.clear();
+  }
+
+  function render(race, previous, blend, frame, scheme, reducedMotion) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.55);
+    if (w !== width || h !== height || ratio !== pixelRatio) {
+      width = w;
+      height = h;
+      pixelRatio = ratio;
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      camera.fov = w < h ? 56 : 48;
+      camera.updateProjectionMatrix();
+    }
+    const clock = race.tick / 60;
+    for (const kart of race.karts) {
+      const from = previous[kart.id] ?? kart;
+      const pose = {
+        x: from.x + (kart.x - from.x) * blend,
+        y: from.y + (kart.y - from.y) * blend,
+        z: from.z + (kart.z - from.z) * blend,
+        heading: from.heading + angleDelta(kart.heading, from.heading) * blend,
+      };
+      actors[kart.id].racePose(kart, pose, clock, frame);
+      if (race.tick !== lastTick) effects.mark(kart, race.tick);
+    }
+    if (race.tick !== lastTick) effects.update(race.tick);
+    lastTick = race.tick;
+
+    const player = actors[0].root.position;
+    const want = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading + race.player.slip * 0.23;
+    angle += angleDelta(want, angle) * (scheme === 'fixed' ? 1 : 1 - Math.exp(-frame * 7));
+    const ax = Math.sin(angle);
+    const az = Math.cos(angle);
+    const portrait = width < height;
+    const zoom = scheme === 'fixed' ? 1.27 : 1;
+    const cameraHeight = (portrait ? 11.2 : 8.3) * zoom;
+    const trailing = (portrait ? 8.4 : 7.0) * zoom;
+    const boost = !reducedMotion && race.player.boost > 0 ? (race.player.boostTier * 0.10) : 0;
+    const lead = scheme === 'chase'
+      ? (portrait ? 4.2 : 3.0) + race.player.speed * 0.075
+      : 0.8;
+    camera.position.set(player.x - ax * (trailing + boost), player.y + cameraHeight,
+      player.z - az * (trailing + boost));
+    look.set(player.x + Math.sin(race.player.heading) * lead, player.y, player.z + Math.cos(race.player.heading) * lead);
+    camera.lookAt(look);
+    renderer.render(scene, camera);
+  }
+
+  function screenDirection(dx, dy) {
+    const forward = new T.Vector3();
+    camera.getWorldDirection(forward);
+    forward.y = 0;
+    forward.normalize();
+    const right = new T.Vector3(-forward.z, 0, forward.x);
+    return Math.atan2(dx * right.x - dy * forward.x, dx * right.z - dy * forward.z);
+  }
+
+  return {
+    reset, render, screenDirection,
+    setQuality(value) { low = value; },
+    counts: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
+  };
+}
