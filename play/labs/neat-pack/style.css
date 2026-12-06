@@ -24,6 +24,8 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .host img { flex: none; object-fit: contain; width: 42px; height: 42px; }
 .host p { margin: 0; font-size: 13px; }
+[data-world="2"] .host { background: #eef0e3; }
+[data-world="3"] .host { background: #f3e7d7; }
 .board-wrap { position: relative; min-height: 0; background: var(--np-tray); overflow: hidden; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #board:focus-visible { outline-offset: -3px; }
@@ -74,7 +76,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .piece-copy strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .piece-copy small { font-size: 11px; color: var(--np-muted); }
 .toolbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 5px; }
-.piece-tools button, .toolbar button, .levels button, .levels select, .icon-only, .primary {
+.piece-tools button, .toolbar button, .levels button, .levels select, .icon-only, .primary, .result-secondary {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px;
   border-radius: var(--np-radius-sm); border: 1px solid var(--np-line); background: var(--np-paper);
   box-shadow: var(--np-shadow-button); font-size: 12px; font-weight: 750; padding: 4px 6px;
@@ -89,7 +91,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   background: var(--np-paper); color: var(--np-muted); font-size: 11px; font-weight: 750; }
 .tray-status button[hidden] { display: block !important; visibility: hidden; }
 .tray {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(53px,1fr)); gap: 4px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(54px,1fr)); gap: 4px;
   list-style: none; margin: 0; padding: 0;
 }
 .tray li { min-width: 0; }
@@ -152,14 +154,26 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .settings-panel label { display: flex; gap: 7px; align-items: center; min-height: 26px; }
 .settings-panel input { width: 18px; height: 18px; }
+#home-settings-panel :is(#favorite-board, #zoom-board) { display: none; }
 .goals { color: var(--np-muted); }
 .host .goals { font-size: 11px; margin-top: 3px; }
+.intro-goals { margin-top: 3px; }
+.intro-goals summary { width: fit-content; font-size: 11px; color: var(--np-muted); cursor: pointer; }
+.result-secondary { width: 100%; margin-top: 6px; }
+#delivery-note:not([hidden]) { display: flex; align-items: center; gap: 8px; color: var(--np-ink); background: var(--np-cream); padding: 6px; border-radius: var(--np-radius-sm); }
+#delivery-note img { flex: none; object-fit: contain; }
 .toolbar button { min-width: 0; }
 .piece-tools button[aria-pressed="true"], .toolbar button[aria-pressed="true"] { background: var(--np-fit-fill); }
 #peek { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #peek img { pointer-events: none; }
 #peek[aria-pressed="true"] { color: var(--np-fit); border-color: currentColor; }
-.tray { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
+.large-text .tray:not(.wide-board-tray) { grid-template-columns: repeat(auto-fit,minmax(62px,1fr)); }
+.tray.wide-board-tray {
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-auto-rows: minmax(56px,auto);
+  align-content: start;
+  min-block-size: 116px;
+}
 .tray button img { max-width: 100%; }
 .tray button[data-hint] { border: 2px dashed var(--np-fit); }
 .rating { display: flex; justify-content: center; gap: 5px; }
@@ -239,6 +253,11 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .cell-controls button { min-width: 44px; min-height: 44px; }
 #help-panel { max-width: min(420px,90vw); color: var(--np-ink); }
+#move-panel, #reset-panel { width: min(360px,90vw); max-height: 80vh; color: var(--np-ink); }
+#move-panel h2, #reset-panel h2 { margin-top: 0; }
+#reset-panel form { display: inline-block; }
+#shelf-keepsakes small { display: block; color: var(--np-muted); }
+.bays [data-target] { outline: 2px dashed currentColor; outline-offset: 2px; }
 #help-panel li { margin-block: 7px; }
 .hub-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0 0 9px; }
 .hub-list button, #resume-deferred {
