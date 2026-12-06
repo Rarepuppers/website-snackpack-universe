@@ -40,7 +40,7 @@ const repositionPrompt = 'Tap a new spot or use Place.';
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
-  pretzel:'🥨', juice:'🧃',
+  pretzel:'🥨', juice:'🧃', fried_egg:'🍳', doughnut:'🍩',
 };
 
 function message(text, kind = '') {

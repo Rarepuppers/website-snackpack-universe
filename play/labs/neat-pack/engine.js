@@ -239,6 +239,13 @@ export function touches(a, b) {
     from.reduce((distance, value, axis) => distance + Math.abs(value - to[axis]), 0) === 1));
 }
 
+function sitsInOpening(placement, ring) {
+  if (placement.cells.length !== 1) return false;
+  const [x,z,y] = placement.cells[0];
+  const surround = new Set(ring.cells.map(key));
+  return [[x-1,z,y],[x+1,z,y],[x,z-1,y],[x,z+1,y]].every((cell) => surround.has(key(cell)));
+}
+
 export function houseMet(state) {
   const house = state.level.house;
   if (!house) return false;
@@ -254,6 +261,7 @@ export function houseMet(state) {
       }
       case 'layer': return placement.y === house.layer;
       case 'touch': return matching(house.with).some((other) => other !== placement && touches(placement, other));
+      case 'inside': return matching(house.with).some((ring) => sitsInOpening(placement, ring));
       default: return false;
     }
   });

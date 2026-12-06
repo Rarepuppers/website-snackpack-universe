@@ -130,11 +130,14 @@ function raster(geometry, axes, steps, origin, pitch, accept = () => true) {
   return mask;
 }
 
-function footprint(geometry, item) {
+function footprint(geometry, item, modelHeight) {
   const [w, d, h] = item.cells;
+  requireThat(modelHeight === undefined || (modelHeight > .08 && modelHeight <= h),
+    'Visual height must fit inside the logical height');
   for (const [axis, size] of [w, h, d].entries()) {
+    const top = axis === 1 && modelHeight !== undefined ? modelHeight : size - .04;
     requireThat(Math.abs(geometry.low[axis] - .04) <= .020001 &&
-      Math.abs(geometry.high[axis] - (size - .04)) <= .020001 &&
+      Math.abs(geometry.high[axis] - top) <= .020001 &&
       geometry.low[axis] >= 0 && geometry.high[axis] <= size,
     `Axis ${axis} outside inset envelope: ${geometry.low[axis]}–${geometry.high[axis]}`);
   }
@@ -178,8 +181,8 @@ for (const [id, item] of Object.entries(catalogue)) {
     const maximum = (entry.shape?.length ?? entry.cells.reduce((a, n) => a * n, 1)) <= 2 ? 1500 : 3000;
     const geometry = model(entry.file, maximum);
     requireThat(entry.tris === geometry.triangles, 'Incorrect manifest triangle count');
-    footprint(geometry, item);
-    for (const file of entry.variants) inspect(file, () => footprint(model(file, maximum), item));
+    footprint(geometry, item, entry.modelHeight);
+    for (const file of entry.variants) inspect(file, () => footprint(model(file, maximum), item, entry.modelHeight));
   });
 }
 for (const id of Object.keys(manifest.models)) {

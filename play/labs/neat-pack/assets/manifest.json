@@ -260,6 +260,26 @@
       "variants": [],
       "tris": 2452
     },
+    "fried_egg": {
+      "file": "glb/fried_egg.glb",
+      "cells": [3, 2, 1],
+      "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0]],
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "modelHeight": 0.41,
+      "tris": 952
+    },
+    "doughnut": {
+      "file": "glb/doughnut.glb",
+      "cells": [3, 3, 1],
+      "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0]],
+      "material": "soft",
+      "tags": [],
+      "variants": [],
+      "modelHeight": 0.44,
+      "tris": 1008
+    },
     "eggs": {
       "file": "glb/eggs.glb",
       "cells": [

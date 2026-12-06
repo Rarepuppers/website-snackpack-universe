@@ -8,6 +8,7 @@ const lighting = { warm: '#fff1d5', fill: '#fff4de', bounce: '#d7b38d' };
 const food = {
   sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
   juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
+  fried_egg: '#fff6dc', doughnut: '#ecb19e',
 };
 const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e', origin: '#675347' };
 
@@ -283,7 +284,13 @@ export class PackingView {
       scenery.add(room);
       this.draw();
     });
-    const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
+    const container = state.level.container;
+    const kit = this.manifest.containers?.[container.id]?.parts ?? {};
+    if (container.clipped) {
+      this.buildClippedBento(w,d,state.blocked,kit);
+      this.resize();
+      return;
+    }
     this.lidAsset = this.containerAsset(kit.lid);
     const specs = [];
     const zones = state.level.container.zones ?? [{x:0,width:w}];
@@ -346,6 +353,50 @@ export class PackingView {
     this.resize();
   }
 
+  buildClippedBento(width, depth, blocked, kit) {
+    const state = this.state;
+    const cutouts = new Set(blocked.map(([x,z]) => `${x},${z}`));
+    const hasFloor = (x,z) => x >= 0 && x < width && z >= 0 && z < depth && !cutouts.has(`${x},${z}`);
+    const lid = new THREE.Group();
+    const lidColor = this.theme?.vertexColors.remap['#BE5D52'] ?? '#be5d52';
+    const edges = [
+      { dx:0,dz:-1,at:[0,0],angle:0,size:[1,.49,.08] },
+      { dx:1,dz:0,at:[1,0],angle:-Math.PI/2,size:[.08,.49,1] },
+      { dx:0,dz:1,at:[1,1],angle:Math.PI,size:[1,.49,.08] },
+      { dx:-1,dz:0,at:[0,1],angle:Math.PI/2,size:[.08,.49,1] },
+    ];
+    for (let z=0;z<depth;z++) {
+      for (let x=0;x<width;x++) {
+        if (!hasFloor(x,z)) continue;
+        const floor = this.box(this.containerVisual,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
+        this.containerAsset(kit.floor).then((asset) => {
+          if (!asset || this.state !== state) return;
+          const tile = asset.clone();
+          tile.position.set(x,0,z);
+          floor.removeFromParent();
+          this.containerVisual.add(tile);
+          this.draw();
+        });
+        this.box(lid,[x+.5,.08,z+.5],[1,.16,1],lidColor);
+        for (const { dx,dz,at,angle,size } of edges) {
+          if (hasFloor(x+dx,z+dz)) continue;
+          const wall = this.box(this.rim,[x+.5+.5*dx,.245,z+.5+.5*dz],size,'#c3996b');
+          this.containerAsset(kit.wall).then((asset) => {
+            if (!asset || this.state !== state) return;
+            const segment = asset.clone();
+            segment.position.set(x+at[0],0,z+at[1]);
+            segment.rotation.y = angle;
+            segment.scale.y = .49;
+            wall.removeFromParent();
+            this.rim.add(segment);
+            this.draw();
+          });
+        }
+      }
+    }
+    this.lidAsset = Promise.resolve(lid);
+  }
+
   swivel(direction) {
     this.turn = (this.turn + direction + 4) % 4;
     this.canvas.setAttribute('aria-label', `Packing board, view ${this.turn + 1} of 4`);
@@ -396,8 +447,9 @@ export class PackingView {
       instance.visible = id !== this.moving && (!this.peeking || placement.y === 0);
       instance.position.set(placement.x, placement.y, placement.z);
       this.placed.add(instance);
+      const visualHeight = this.manifest.models?.[prop]?.modelHeight ?? 1;
       for (const [x,z,y] of placement.pose.cells) {
-        this.box(instance,[x+.5,y+.5,z+.5],[.88,.88,.88], food[prop] ?? '#e7b786');
+        this.box(instance,[x+.5,y+visualHeight/2,z+.5],[.88,.88*visualHeight,.88], food[prop] ?? '#e7b786');
       }
       const file = this.itemFile(id);
       this.getAsset(file).then((asset) => {
@@ -415,16 +467,18 @@ export class PackingView {
 
   measureColumns() {
     this.columnHeights = new Map();
-    const markColumns = (cells) => {
+    const markColumns = (cells, visualHeight = 1) => {
       for (const [x,z,y] of cells) {
         const key = `${x},${z}`;
-        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+1));
+        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+visualHeight));
       }
     };
-    markColumns(this.state.blocked);
+    if (!this.state.level.container.clipped) markColumns(this.state.blocked);
     for (const [id, placement] of this.state.placements) {
-      if (id !== this.moving) markColumns(placement.cells);
+      const { prop } = this.state.items[id];
+      if (id !== this.moving) markColumns(placement.cells,this.manifest.models?.[prop]?.modelHeight);
     }
+    this.aimHeights = [...new Set([...this.columnHeights.values(),0])].sort((a,b) => b-a);
   }
 
   setMoving(id) {
@@ -516,13 +570,14 @@ export class PackingView {
     this.lid.clear();
     const holder = new THREE.Group();
     const [w,d] = this.state.size;
+    const clipped = this.state.level.container.clipped;
     const packedHeight = Math.max(.49,...this.columnHeights.values());
     this.lid.add(holder);
     this.lidAsset.then((asset) => {
       if (holder.parent !== this.lid) return;
       if (!asset) { settled(); return; }
       const lid = asset.clone();
-      lid.scale.set(w+.16,1,d+.16);
+      if (!clipped) lid.scale.set(w+.16,1,d+.16);
       holder.add(lid);
       const start = performance.now();
       const animate = (now) => {
@@ -531,7 +586,8 @@ export class PackingView {
         const remaining = (1-t)**2;
         const rimProgress = Math.max(0,(t-.32)/.68);
         this.rim.scale.y = 1+(packedHeight/.49-1)*rimProgress;
-        holder.position.set(-.08,packedHeight+.015+.75*remaining,-.08-.2*remaining);
+        const overhang = clipped ? 0 : -.08;
+        holder.position.set(overhang,packedHeight+.015+.75*remaining,overhang-.2*remaining);
         holder.rotation.z = -.08*remaining;
         this.draw();
         if (t<1) requestAnimationFrame(animate);
@@ -553,7 +609,7 @@ export class PackingView {
     if (!this.cast(x,y)) return null;
     // Use the visible top of a stack before falling through to the floor.
     // A touch on the upper layer then targets the column under the finger.
-    for (let height=this.state.size[2]; height>=0; height--) {
+    for (const height of this.aimHeights) {
       this.dropPlane.constant = -height;
       if (!this.raycaster.ray.intersectPlane(this.dropPlane,this.point)) continue;
       const column = [Math.floor(this.point.x),Math.floor(this.point.z)];
