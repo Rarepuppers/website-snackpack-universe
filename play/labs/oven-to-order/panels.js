@@ -1,12 +1,12 @@
 import { goods, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { upgradeCost } from './engine.js';
-import { earned, outfits } from './data/rewards.js';
+import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
 
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
 
 export function showPanel(name,context) {
-  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,selectShop,progress,equip,previewShop,endPreview,previewing}=context;
+  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing}=context;
   const shop=shopFor(state);
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
@@ -36,23 +36,24 @@ export function showPanel(name,context) {
     button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
-    if (!globalThis.OVEN_NATIVE) button('Run the 20-second performance check',()=>{
+    if (!native && !globalThis.OVEN_PUBLIC) button('Run the 20-second performance check',()=>{
       const url=new URL(location.href); url.search='?perf=20&shop='+shop.id; location.href=url;
     },true);
     if (previewing) button('Return to saved shift',endPreview,true);
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
   } else if (name==='map') {
-    heading(reviewShops ? 'Shop map' : 'Bakery Hills');
+    heading(reviewShops || native ? 'Shop map' : 'Bakery Hills');
     if (previewing) {
       paragraph('Built-shop preview. Your saved shift is paused.');
       button('Return to saved shift',endPreview);
     }
     const now=new Image(); now.className='map-art'; now.alt='The road winds through the farms of Bakery Hills';
     now.src=asset('webp/art/map.webp'); panel.append(now);
-    for (const id of reviewShops ? shopOrder : ['bakery']) {
+    for (const id of reviewShops || native ? shopOrder : ['bakery']) {
       const venue=shops[id], saved=progress(id);
-      row(venue.title,venue.region+' · '+(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+
-        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),'shop_'+id);
+      const locked=native && !shopAccess(id);
+      row(venue.title,locked ? venue.region+' · Full Game' : venue.region+' · '+(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+
+        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),locked ? 'lock' : 'shop_'+id);
       const shiftLabel=id===shop.id && state.paid ? 'Return to '+venue.title : 'Open '+venue.title;
       if (reviewShops) {
         const actions=document.createElement('div');
@@ -65,7 +66,8 @@ export function showPanel(name,context) {
         const preview=button('Preview built shop',()=>previewShop(id),true,actions);
         preview.setAttribute('aria-label','Preview built '+venue.title);
       } else {
-        button(state.paid ? 'Return to the Bakery' : shiftLabel,()=>selectShop(id));
+        button(locked ? 'See '+venue.title : native ? shiftLabel : state.paid ? 'Return to the Bakery' : shiftLabel,
+          ()=>selectShop(id),id!==shop.id);
       }
     }
     button('Daily order',()=>open('daily'),true);
@@ -100,14 +102,16 @@ export function showPanel(name,context) {
     row('Shop rating','Sustain '+price(shop.bonusTarget)+' per minute for 60 seconds for the third star.','shop_'+shop.id);
     button('Keep playing',close);
     const next=shopOrder[shopOrder.indexOf(shop.id)+1];
-    if (reviewShops && next) button('Next shop · '+shops[next].title,()=>selectShop(next));
+    if ((native || reviewShops) && next) {
+      button(shopAccess(next) ? 'Next shop · '+shops[next].title : 'See Full Game',()=>selectShop(next));
+    }
     button('Back to the map',()=>open('map'),true);
     if (review) button('Preview the Full Game sheet',()=>open('unlock'),true);
   } else if (name==='wardrobe') {
     heading('Wardrobe');
     for (const [id,item] of Object.entries(outfits)) {
-      if (!reviewShops && (item.shop!=='bakery' || item.stars)) continue;
-      const enabled=earned(id,progress);
+      if (!reviewShops && !fullGame && (item.shop!=='bakery' || item.stars)) continue;
+      const enabled=canEquip(id);
       const equipped=state.outfit?.[item.slot]===id;
       const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.stars ?
         'Earn two Depot stars in this review' : shops[item.shop].title+' · improvement '+item.pad;
@@ -115,7 +119,7 @@ export function showPanel(name,context) {
       button(equipped ? 'Remove' : 'Equip',()=>equip(id),true,cell).disabled=!enabled;
     }
     button('Back to the map',()=>open('map'),true);
-  } else if (name==='arcade' && reviewShops) {
+  } else if (name==='arcade' && (reviewShops || fullGame)) {
     heading('More Games');
     for (const [name,description,icon,slug] of [
       ['Snack Haul','Deliver cargo behind the wheel of the Snack Haul trucks.','shop_depot','snack-haul'],
@@ -127,7 +131,8 @@ export function showPanel(name,context) {
       link.className='action-link';
       link.textContent='Play';
       link.href='https://www.snackpackuniverse.com/play/labs/'+slug+'/';
-      link.target='_blank';
+      if (native) link.onclick=event=>{ event.preventDefault(); promo(slug); };
+      else link.target='_blank';
       link.rel='noopener noreferrer';
       cell.append(link);
     }
@@ -145,18 +150,36 @@ export function showPanel(name,context) {
       toggle.setAttribute('aria-label',label+' '+toggle.textContent.toLowerCase());
       if (typeof value==='boolean') toggle.setAttribute('aria-pressed',String(value));
     }
-    if (globalThis.OVEN_NATIVE || review) {
+    const graphics=row('Graphics','','settings');
+    button(settings.graphics==='low' ? 'Lower' : 'Auto',
+      ()=>change('graphics',settings.graphics==='low' ? 'auto' : 'low'),true,graphics).setAttribute('aria-label','Graphics '+settings.graphics);
+    if (native) {
+      if (!fullGame) button('Full Game',()=>open('unlock'),true);
+      button('Restore Purchases',()=>store('restore'),true);
+    } else if (review) {
       const restore=button('Restore purchase',()=>{},true);
       restore.disabled=true;
     }
     const link=document.createElement('a');
     link.className='action-link'; link.textContent='Privacy';
     link.href='https://www.snackpackuniverse.com/privacy/oven-to-order/';
-    if (globalThis.OVEN_NATIVE) link.onclick=event=>{
+    if (native) link.onclick=event=>{
       event.preventDefault();
       globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type:'privacy'}));
     };
     panel.append(link);
+  } else if (name==='unlock' && native) {
+    heading('Full Game');
+    const preview=new Image();
+    preview.className='shop-preview';
+    preview.alt='A view of Pete’s Popcorn Diner with the burger counter and drive-thru';
+    preview.src=asset('previews/diner.png');
+    panel.append(preview);
+    row('Pete’s Popcorn Diner','Build burgers and run a drive-thru.','shop_diner');
+    row('Snack Haul Depot','Sort freight and send out the trucks.','shop_depot');
+    paragraph('One purchase unlocks both shops and the Golden Tray.');
+    button('See store price',()=>store('buy'));
+    button('Restore Purchases',()=>store('restore'),true);
   } else if (name==='unlock' && review) {
     heading('Full Game');
     paragraph('One purchase. No ads. No subscription.');

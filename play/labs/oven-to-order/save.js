@@ -3,7 +3,7 @@ import { createGame, step } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
 export const defaults={
-  music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,
+  music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
 const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',

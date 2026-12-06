@@ -10,13 +10,13 @@ import { price as currency, showPanel } from './panels.js';
 const element = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const perfDuration = Math.min(60, Math.max(5, Number(query.get('perf')) || 20));
-const stressed=query.has('perf') && !globalThis.OVEN_NATIVE;
+const stressed=query.has('perf') && !globalThis.OVEN_NATIVE && !globalThis.OVEN_PUBLIC;
 const review=query.get('review');
-const playableReview=Boolean(review) && !globalThis.OVEN_NATIVE;
-const reviewShops=!globalThis.OVEN_NATIVE && (globalThis.OVEN_REVIEW_SHOPS || query.get('phase3')==='1');
+const playableReview=Boolean(review) && !globalThis.OVEN_NATIVE && !globalThis.OVEN_PUBLIC;
+const reviewShops=!globalThis.OVEN_PUBLIC && !globalThis.OVEN_NATIVE && (globalThis.OVEN_REVIEW_SHOPS || query.get('phase3')==='1');
 const initialShop=reviewShops && shops[query.get('shop')] ? query.get('shop') : 'bakery';
 const lastPadReview=reviewShops && review==='last-pad';
-const botMode = ['focused', 'casual'].includes(query.get('bot')) && query.get('bot');
+const botMode = !globalThis.OVEN_NATIVE && !globalThis.OVEN_PUBLIC && ['focused', 'casual'].includes(query.get('bot')) && query.get('bot');
 const manager = ['char_manager_alt1', 'char_manager_alt2'].includes(query.get('manager')) ? query.get('manager') : 'char_manager';
 const canvas = element('scene');
 const sheet = element('pause-sheet');
@@ -61,6 +61,9 @@ let hiddenAt=0;
 let announcedCashier=false;
 let audioAcknowledged=false;
 const native=Boolean(globalThis.OVEN_NATIVE);
+let fullGame=native && globalThis.OVEN_ACCESS===true;
+const routesFor=id=>id==='bakery' || (Object.hasOwn(shops,id) && (reviewShops || fullGame));
+const canEquip=id=>native && id==='golden_tray' ? fullGame : earned(id,progress);
 const storageKey=reviewShops ? saveKey+'_phase3' : saveKey;
 const dev=Boolean(stressed || botMode || playableReview);
 const bridge=(type,data,detail)=>globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type,data,detail}));
@@ -167,7 +170,7 @@ function playSound(name,pitch=1) {
 function saveNow(force=false) {
   if (dev || savedShift || !view || (!force && state.tick===persistedTick)) return;
   const other=read(storageKey);
-  if (other && saved && other.revision>saved.revision) {
+  if (!native && other && saved && other.revision>saved.revision && routesFor(other.game.shopId ?? 'bakery')) {
     const fresh=hydrate(other);
     state=fresh.state; settings=fresh.settings; saved=other;
     if (shop.id!==state.shopId) setupScene();
@@ -184,7 +187,11 @@ function saveNow(force=false) {
 }
 
 function reflectSettings() {
-  if (view) view.reduced=settings.reduced || prefersReduced;
+  if (view) {
+    view.reduced=settings.reduced || prefersReduced;
+    const resolution=settings.graphics==='low' ? 1 : Math.min(1.6,window.devicePixelRatio || 1);
+    if (view.webgl.getPixelRatio()!==resolution) view.webgl.setPixelRatio(resolution);
+  }
   document.body.dataset.hand=settings.handed;
   document.body.classList.toggle('big-text',settings.bigText);
   if (!settings.music) music?.pause();
@@ -202,13 +209,14 @@ function openPanel(name) {
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
-    state,settings,away,reviewShops,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
+    state,settings,away,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
+    shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
     equip:id=>{
-      if (!earned(id,progress)) return;
+      if (!canEquip(id)) return;
       const slot=outfits[id].slot;
       state.outfit={...state.outfit,[slot]:state.outfit?.[slot]===id ? null : id};
       saveNow(true);
-      view.update(state,performance.now()/1000,[]);
+      view.update(appearance(),performance.now()/1000,[]);
       openPanel('wardrobe');
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
     change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
@@ -222,7 +230,7 @@ function openPanel(name) {
 function resumeFromPause() {
   if (!view || !hiddenAt || dev || savedShift) return;
   hiddenAt=0;
-  const restored=hydrate(saved);
+  const restored=hydrate(allowedSave(saved));
   state=restored.state; settings=restored.settings; away=restored.away;
   if (shop.id!==state.shopId) setupScene();
   reflectSettings();
@@ -492,7 +500,7 @@ function frame(now) {
     daily(state,Date.now());
     saveNow();
   }
-  view.update(state, seconds, events);
+  view.update(appearance(), seconds, events);
   hud();
   meter(now, delta);
   requestAnimationFrame(frame);
@@ -617,9 +625,14 @@ async function loadShopModels(current) {
   }));
 }
 
+function appearance() {
+  if (!native || fullGame || state.outfit?.hand!=='golden_tray') return state;
+  return {...state,outfit:{...state.outfit,hand:null}};
+}
+
 function drawShop() {
   setupScene();
-  view.update(state,performance.now()/1000,[]);
+  view.update(appearance(),performance.now()/1000,[]);
   hud();
 }
 
@@ -658,14 +671,45 @@ async function previewShop(id) {
   } finally { selecting=false; }
 }
 
+function allowedSave(source) {
+  if (!source || routesFor(source.game.shopId ?? 'bakery')) return source;
+  const otherShops={...source.otherShops,[source.game.shopId]:source.game};
+  const game=otherShops.bakery ?? snapshot(createGame(),defaults,null,source.savedAt).game;
+  delete otherShops.bakery;
+  return {...source,game,otherShops,savedAt:Date.now()};
+}
+
+window.addEventListener('oven-access',()=>{
+  if (!native) return;
+  fullGame=globalThis.OVEN_ACCESS===true;
+  if (!view) return;
+  if (!routesFor(state.shopId)) {
+    saved=allowedSave(snapshot(state,settings,saved));
+    state=hydrate(saved).state;
+    destination=null;
+    away=0;
+    setMusic('bakery');
+    drawShop();
+    saveNow(true);
+    openPanel('map');
+    toast('Full Game access has changed. Your other shops are saved.');
+  } else if (sheet.open && panelName) openPanel(panelName);
+});
+
 async function selectShop(id) {
-  if (selecting) return;
+  if (selecting || !Object.hasOwn(shops,id)) return;
+  if (!routesFor(id)) {
+    if (native) openPanel('unlock');
+    return;
+  }
   if (savedShift) return previewShop(id);
-  if (id!==shop.id && reviewShops) {
+  if (id!==shop.id) {
     selecting=true;
     try { await loadShopModels({shopId:id}); }
     catch (error) { console.error(error); toast('Could not open this shop. Try again.'); return; }
     finally { selecting=false; }
+    if (!routesFor(id)) return;
+    destination=null;
     const previous=snapshot(state,settings,saved);
     const otherShops={...previous.otherShops,[state.shopId]:previous.game};
     const game=otherShops[id];
@@ -697,6 +741,7 @@ try {
     const nativeSave=native ? decode(globalThis.OVEN_SAVED) : null;
     saved=nativeSave && nativeSave.revision>=(mirror?.revision ?? 0) ? nativeSave : mirror;
     if (!saved && reviewShops) saved=read();
+    saved=allowedSave(saved);
     const restored=hydrate(saved);
     state=restored.state; settings=restored.settings; away=restored.away;
   } else if (playableReview && state.shopId==='bakery' && !lastPadReview) stageReview(review);
@@ -708,12 +753,18 @@ try {
   if (reviewShops && query.get('stage')==='finale' && dev) {
     stageFinished();
   }
+  if (native && state.shopId!=='bakery') await loadShopModels({shopId:'bakery'});
   await loadShopModels(state);
+  if (!routesFor(state.shopId)) {
+    saved=allowedSave(saved);
+    const restored=hydrate(saved);
+    state=restored.state; away=restored.away;
+  }
   setupScene();
   if (!dev) saveNow(true);
   daily(state,Date.now());
   reflectSettings();
-  view.update(state,0,[]);
+  view.update(appearance(),0,[]);
   hud();
   if (stressed) {
     element('meter').hidden = false;
