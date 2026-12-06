@@ -272,8 +272,8 @@ async function start() {
     if (music.paused) music.play().catch(() => {});
   }
 
-  const premium = (level) => level===secretLevel || level.world>1;
-  const allowed = (level) => !native || native.fullGame || !premium(level) || level.id==='w2-01';
+  const premium = (level) => level===secretLevel || (level.world>1 && level.id!=='w2-01');
+  const allowed = (level) => !native || native.fullGame || !premium(level);
   function offer(restore = false) {
     if (!native) return;
     const worlds = Object.values(phases).slice(1).map(({name}) => name);
