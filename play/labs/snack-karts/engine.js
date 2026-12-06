@@ -1,4 +1,5 @@
 import { botInput } from './ai.js';
+import { resolveKartContacts } from './contacts.js';
 import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -11,6 +12,7 @@ const ARCHETYPES = [
   { speed: 1, steering: 1, tiers: 1 },
   { speed: 0.97, steering: 1.10, tiers: 0.85 },
 ];
+const GRID_LANES = [[-1, 0, 1], [-1, 1, 0], [0, -1, 1], [0, 1, -1], [1, -1, 0], [1, 0, -1]];
 const RIVALS = [
   [1, 'Waffle', 'good', '#7cc5ff'],
   [0, 'Mint', 'casual', '#8adca8'],
@@ -31,12 +33,12 @@ function seeded(seed) {
 export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
   items = !solo, catchUp = true, gridSlot = 0, tutorial = false, rivalSkill } = {}) {
   const random = seeded(seed);
-  const gridSide = seeded(seed ^ 0x5f374a93)() < 0.5 ? -1 : 1;
+  const lanes = GRID_LANES[Math.floor(seeded(seed ^ 0x5f374a93)() * GRID_LANES.length)];
   const roster = [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : RIVALS)];
   const karts = roster.map(([model, name, skill, color], id) => {
     const slot = (id + gridSlot) % 6;
-    const lane = solo ? 0 : (slot % 2 ? 1 : -1) * 1.35 * gridSide;
-    const progress = -2 - Math.floor(slot / 2) * 1.38;
+    const lane = solo ? 0 : lanes[slot % 3] * 1.35;
+    const progress = -2 - Math.floor(slot / 3) * 1.65;
     const pos = track.at(progress, lane);
     return {
       id, model, name, skill: id > 0 ? (rivalSkill ?? (tutorial ? "casual" : skill)) : skill, color, lane, variation: random() * 6.28,
@@ -44,7 +46,7 @@ export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
       s: wrap(progress, track.length), progress, lap: 0, checkpoint: 0,
       drift: 0, driftHold: 0, tier: 0, boost: 0, boostTier: 0, boostSource: 0, lastPad: -1,
       wrongWay: 0, offTime: 0, wallHits: 0, respawns: 0, purples: 0, finish: null,
-      item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
+      bumpCooldown: 0, contactX: 0, contactZ: 0, item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
     };
   });
   return { track, karts, tick: -COUNTDOWN, player: karts[0], cc, events: [], done: false,
@@ -87,6 +89,9 @@ function move(race, kart, input) {
   kart.boost = Math.max(0, kart.boost - DT);
   kart.spin = Math.max(0, kart.spin - DT);
   kart.sugar = Math.max(0, kart.sugar - DT);
+  kart.bumpCooldown = Math.max(0, kart.bumpCooldown - DT);
+  kart.contactX *= 0.89;
+  kart.contactZ *= 0.89;
   kart.shove = Math.max(0, kart.shove - DT);
   kart.immunity = Math.max(0, kart.immunity - DT);
   kart.driftHold = steering > 0.70 ? kart.driftHold + DT : 0;
@@ -136,8 +141,8 @@ function move(race, kart, input) {
   const slipTarget = drifting ? -steer * 0.42 : 0;
   kart.slip += (slipTarget - kart.slip) * (drifting ? 0.13 : 0.22);
   const travel = kart.heading + kart.slip;
-  kart.x += Math.sin(travel) * kart.speed * DT;
-  kart.z += Math.cos(travel) * kart.speed * DT;
+  kart.x += (Math.sin(travel) * kart.speed + kart.contactX) * DT;
+  kart.z += (Math.cos(travel) * kart.speed + kart.contactZ) * DT;
 
   const point = track.project(kart.x, kart.z, kart.index);
   const wall = track.width / 2 - 0.29;
@@ -185,7 +190,7 @@ export function resetKart(race, kart = race.player) {
   const pose = track.at(s);
   Object.assign(kart, pose, {
     s, heading: pose.angle, speed: 4, slip: 0, offset: 0,
-    drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0,
+    drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0, bumpCooldown: 0,
     progress: kart.lap * track.length + s, respawns: kart.respawns + 1,
   });
 }
@@ -205,6 +210,7 @@ export function stepRace(race, control = {}) {
     if (kart.finish === null) move(race, kart, controls[kart.id]);
   }
   if (race.items) updateItems(race, DT, controls, standings(race));
+  if (race.karts.length > 1) resolveKartContacts(race);
   if (race.player.finish !== null || race.tick >= 60 * 155) race.done = true;
 }
 
@@ -218,5 +224,5 @@ export function fixtureState(race) {
   return race.karts.map(kart =>
     [kart.lap, kart.checkpoint, kart.finish, kart.purples, kart.wallHits, kart.respawns,
       round(kart.x), round(kart.z), round(kart.speed), round(kart.heading), kart.item,
-      kart.shield, round(kart.spin), round(kart.sugar)]);
+      kart.shield, round(kart.spin), round(kart.sugar), round(kart.contactX), round(kart.contactZ)]);
 }

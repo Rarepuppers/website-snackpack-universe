@@ -125,7 +125,28 @@ function setPiece(scene, prototype, point, angle, size = 1) {
   return instance;
 }
 
+function vergePosition(track, s, side, verge, radius) {
+  const clearance = track.width / 2 + radius + 0.12;
+  for (const extra of [0, 0.5, 1, 1.9]) {
+    const point = track.at(s, side * (track.width / 2 + Math.max(verge, radius + 0.23) + extra));
+    if (track.samples.every(sample => (sample.x - point.x) ** 2 + (sample.z - point.z) ** 2 > clearance ** 2)) {
+      return point;
+    }
+  }
+  return null;
+}
+
 function buildCourse(scene, track, models) {
+  const footprints = new Map();
+  const bound = new T.Box3();
+  function footprint(name) {
+    if (footprints.has(name)) return footprints.get(name);
+    bound.setFromObject(models[name]);
+    const radius = Math.hypot(Math.max(Math.abs(bound.min.x), Math.abs(bound.max.x)),
+      Math.max(Math.abs(bound.min.z), Math.abs(bound.max.z)));
+    footprints.set(name, radius);
+    return radius;
+  }
   const theme = THEMES[track.theme] ?? THEMES.breakfast;
   // Mesh generated from exactly the same centre line used by collision.
   scene.add(strip(track, 280, track.width + 1.3, -0.11, 0xc99a63));
@@ -168,8 +189,9 @@ function buildCourse(scene, track, models) {
         const s = origin + segmentLength * (index + 0.42) / 13;
         const landmark = ['toaster', 'teapot', 'mug', 'bowl'].includes(PROP_NAMES[prop]);
         const verge = landmark ? 0.95 : 1.55 + ((index * 13 + area) % 5) * 0.73;
-        const point = track.at(s, side * (track.width / 2 + verge));
-        placements.push([point, point.angle + index * 0.37, landmark ? 2.0 + (area % 3) * 0.29 : 1 + (index % 4) * 0.18]);
+        const scale = landmark ? 2.0 + (area % 3) * 0.29 : 1 + (index % 4) * 0.18;
+        const point = vergePosition(track, s, side, verge, footprint(`prop_${PROP_NAMES[prop]}`) * scale);
+        if (point) placements.push([point, point.angle + index * 0.37, scale]);
       }
       batch(scene, models[`prop_${PROP_NAMES[i]}`], placements);
     }
@@ -200,8 +222,8 @@ function buildCourse(scene, track, models) {
     setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
   }
   for (const mark of track.landmarks) {
-    const p = track.at(mark.s, mark.side * (track.width / 2 + 2.7));
-    setPiece(scene, models[mark.model], p, p.angle + Math.PI * 0.35, mark.size);
+    const p = vergePosition(track, mark.s, mark.side, 2.7, footprint(mark.model) * mark.size);
+    if (p) setPiece(scene, models[mark.model], p, p.angle + Math.PI * 0.35, mark.size);
   }
   const hazards = track.hazards.map(mark => {
     const instances = [];
@@ -329,7 +351,15 @@ function makeKart(scene, models, textures, racer, low) {
 
   let wheelAngle = 0;
   return {
-    root, shadow,
+    root,
+    dispose() {
+      scene.remove(root, shadow);
+      for (const mesh of [shadow, badge, glow, ...sparks]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      shield.traverse(mesh => { if (mesh.isMesh) mesh.material.dispose(); });
+    },
     racePose(kart, pose, clock, frame) {
       root.position.set(pose.x, pose.y, pose.z);
       root.rotation.y = pose.heading + (kart.spin > 0 ? (1 - kart.spin / 0.9) * Math.PI * 4 : 0);
@@ -383,6 +413,9 @@ export async function createView(canvas, track, low) {
   let currentTrack = track;
   let boxes = [];
   const tokens = new Map();
+  const pickupGeometry = new T.RingGeometry(0.63, 0.73, 20);
+  const pickupMaterial = new T.MeshBasicMaterial({ color: 0xffd76d, side: T.DoubleSide,
+    transparent: true, opacity: 0.72, depthWrite: false });
   const textures = { spark, skid };
   const effects = makeParticles(scene, textures);
   let actors = [];
@@ -394,7 +427,7 @@ export async function createView(canvas, track, low) {
   const look = new T.Vector3();
 
   function reset(race, scheme) {
-    for (const actor of actors) scene.remove(actor.root, actor.shadow);
+    for (const actor of actors) actor.dispose();
     if (race.track !== currentTrack) {
       course.traverse(node => {
         if (node.userData.owned) { node.geometry.dispose(); node.material.dispose(); }
@@ -408,7 +441,12 @@ export async function createView(canvas, track, low) {
     tokens.clear();
     boxes = race.boxes.map(box => {
       const p = race.track.at(box.s, box.offset);
-      return setPiece(items, models.item_box, p, p.angle, 0.74);
+      const tin = setPiece(items, models.item_box, p, p.angle, 0.74);
+      const halo = new T.Mesh(pickupGeometry, pickupMaterial);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.set(p.x, p.y + 0.012, p.z);
+      items.add(halo);
+      return { tin, halo, y: p.y };
     });
     actors = race.karts.map(racer => makeKart(scene, models, textures, racer, low));
     angle = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading;
@@ -432,9 +470,16 @@ export async function createView(canvas, track, low) {
     }
     const clock = race.tick / 60;
     for (const [index, box] of race.boxes.entries()) {
-      const node = boxes[index];
-      node.visible = race.tick >= box.readyAt || race.tick < 0;
-      node.rotation.y += frame;
+      const { tin, halo, y } = boxes[index];
+      const ready = race.tick >= box.readyAt || race.tick < 0;
+      const flash = (race.tick - box.readyAt + 180) / 16;
+      tin.visible = ready;
+      halo.visible = ready || (flash >= 0 && flash < 1);
+      const motion = reducedMotion ? 0 : Math.sin(clock * 5 + index);
+      const scale = ready ? 1 + motion * 0.05 : 1 + Math.max(0, flash) * 0.8;
+      halo.scale.setScalar(scale);
+      tin.position.y = y + 0.07 + motion * 0.045;
+      tin.rotation.y += reducedMotion ? 0 : frame;
     }
     for (const [token, node] of tokens) {
       if (!race.objects.includes(token)) { items.remove(node); tokens.delete(token); }

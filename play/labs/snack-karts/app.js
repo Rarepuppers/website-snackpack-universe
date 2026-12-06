@@ -80,8 +80,8 @@ function readSettings() {
 
 function guide() {
   setText('guide', $('controls').value === 'buttons'
-    ? 'Hold a button to turn and drift. Release to boost. Tap the item to use it.'
-    : 'Slide left or right to steer. Hold a turn to drift. Lift to boost. Tap to use an item.');
+    ? 'Hold to turn and drift. Release to boost. Drive through the glowing tins, then tap to use the item.'
+    : 'Slide to steer. Hold a turn to drift, then lift to boost. Drive through glowing tins to collect items.');
 }
 
 function takeSnapshot() {
@@ -224,10 +224,12 @@ function raceEvents(events) {
       introFlags.boost = true;
       announce('Nice boost! Hold a longer drift for a stronger one.');
     }
-    if (event.type === 'item' && introFlags && !introFlags.item) {
-      introFlags.item = true;
-      announce('Item ready · Tap the item to use it');
+    if (event.type === 'item') {
+      const first = introFlags && !introFlags.item;
+      if (introFlags) introFlags.item = true;
+      announce(first ? 'Item ready · Tap to use it' : `${ITEMS[event.item].name} ready`, 112);
     }
+    if (event.type === 'bump' && settings.haptics) bridge({ type: 'haptic', tier: 1 });
     if (event.type === 'hit') announce('Spun out · Steer back onto your line', 95);
   }
 }

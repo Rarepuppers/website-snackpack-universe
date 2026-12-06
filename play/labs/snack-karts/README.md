@@ -3,7 +3,9 @@
 Kitchen Counter Cup is the unlisted Phase 1 review lab. It uses Chase
 steering and a portrait play area. The four tracks are Breakfast Dash,
 Sink Spiral, Toaster Alley and Stovetop Circuit. The review build has
-five race items, both M1 karts, and the M2 kitchen art and sound.
+five race items, physical kart contact, both M1 karts, and the M2 kitchen
+art and sound. Drive through a glowing tin to collect its item. The kerbs
+define the playable road, with scenery beyond them.
 
 Select **Start Cup** for the opening guide, four races and a podium.
 Results save between races. **Resume Cup** opens the next race and
@@ -13,6 +15,7 @@ to boost. Tap to use the held item. Two-button steering and steering
 assists are available in the menu. A/D or arrow keys steer on desktop,
 Space drifts while turning, F fires and Escape pauses.
 
+- `node dev/contacts.mjs` checks direct contact, wall clamping and pickup behaviour.
 - `node dev/sim.mjs` runs the Phase 1 checks. Pass one or more mode names
   for focused checks. The ghost mode writes the cup's fixed developer
   benchmarks and replay trajectories for later Time Trial integration.

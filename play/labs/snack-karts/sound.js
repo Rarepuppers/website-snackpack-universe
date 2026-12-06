@@ -87,6 +87,14 @@ export function createSound() {
       if (event.type === 'boost' || event.type === 'pad') {
         source(`drift_tier_${event.tier}`, cueLevel).playbackRate.value = 1.19;
       }
+      if (event.type === 'bump') {
+        const level = context.createGain();
+        level.gain.value = 0.39;
+        level.connect(cueLevel);
+        const bump = source('item-hit', level);
+        bump.playbackRate.value = 1.26;
+        bump.addEventListener('ended', () => level.disconnect(), { once: true });
+      }
       const track = { item: 'item-ready', fire: 'item-fire', hit: 'item-hit', podium: 'podium' }[event.type];
       if (track) source(track, cueLevel);
     },
