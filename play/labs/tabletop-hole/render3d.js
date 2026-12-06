@@ -161,6 +161,8 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const BITE_RIM = new THREE.Color("#f7ca91");
+const GROWTH_RIM = new THREE.Color("#cbe99a");
 const HIDDEN = new THREE.Matrix4().makeScale(0,0,0);
 const FIT_MARK_LIMIT = 3;
 // Yaw about the table normal, then tip by `tip` radians toward (ux, uz).
@@ -387,6 +389,7 @@ export class View {
 
   // Build the scene for a new game.
   build(game) {
+    this.biteFlash = 0;
     this.game = game;
     if (this.root) this.scene.remove(this.root);
     this.bistro = null;
@@ -575,7 +578,10 @@ export class View {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
       if (e.type === "stage") this.pullBack = 1;
-      if (e.type === "swallow") this.gulp = 1;
+      if (e.type === "swallow") {
+        this.gulp = 1;
+        this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
+      }
     }
   }
 
@@ -587,7 +593,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true) {
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false) {
     const h = game.hole, r = h.r, now = game.time;
     game.sync();
     // Hole.
@@ -598,10 +604,13 @@ export class View {
     this.pit.scale.set(r, depth, r); this.pit.position.y = -depth / 2 + 0.001;
     this.pitFloor.scale.setScalar(r * 0.85); this.pitFloor.position.y = -depth + 0.01;
     this.pulse = Math.max(0, (this.pulse || 0) - dt * 2.5);
-    const ring = r * (1 + 0.06 * Math.sin(this.pulse * Math.PI));
+    this.biteFlash = Math.max(0, this.biteFlash - dt * 4);
+    const ring = this.reduceMotion.matches ? r : r * (1 + 0.06 * Math.sin(this.pulse * Math.PI));
     this.rim.scale.set(ring, ring, r * 1.4);
     this.rim.position.y = 0.01;
     this.rim.material.color.set(game.frenzy > 0 ? "#ff8a1f" : "#3a2416");
+    if (this.pulse) this.rim.material.color.lerp(GROWTH_RIM, this.pulse * .85);
+    else if (!this.reduceMotion.matches && this.biteFlash) this.rim.material.color.lerp(BITE_RIM, this.biteFlash);
     const nextR = game.nextMass() != null ? TH.tierRadius(h.tier + 1) : null;
     this.next.visible = nextR != null;
     if (nextR) { this.next.scale.setScalar(nextR); this.next.position.y = 0.012; this.next.material.opacity = game.frenzy > 0 ? 0.8 : 0.4; }
@@ -685,8 +694,9 @@ export class View {
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
         if (nearby && !p.stacked && p.stage <= game.stage) {
           if (game.fits(p)) {
-            if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
-              nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});
+            const needed = showOrderIngredients && game.level.order[p.type] > (game.goal.collected[p.type] || 0);
+            if (d > r * .9 && d < r + (needed ? 2.5 : .82) + Math.min(p.t.reachR,.65)) {
+              nearby.push({x,z,d,needed,radius:Math.max(.13,p.t.reachR * 1.09)});
             }
           } else if (p.t.minRadius > r && d < blockedDistance && d < r + p.t.minRadius * .55 &&
                      dx * h.vx + dz * h.vy > .35) {
@@ -718,7 +728,7 @@ export class View {
     const marks = this.fitMarks;
     marks.count = 0;
     if (nearby?.length) {
-      nearby.sort((a,b) => a.d - b.d);
+      nearby.sort((a,b) => Number(b.needed) - Number(a.needed) || a.d - b.d);
       marks.count = Math.min(nearby.length,FIT_MARK_LIMIT);
       marks.material.opacity = fitHintOpacity * .8;
       for (let i = 0; i < marks.count; i++) {
