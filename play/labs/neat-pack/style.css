@@ -194,3 +194,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   from { opacity:0; }
   to { opacity:1; }
 }
+
+.settings-panel button { color:inherit; border:1px solid var(--np-line); border-radius:var(--np-radius-sm);
+  background:var(--np-paper); padding:6px; text-align:left; }
+#full-game, #finale-offer { margin-top:6px; }
