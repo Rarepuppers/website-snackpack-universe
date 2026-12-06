@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { contentLevels } from '../content-levels.js';
 import { dailyLevel, dateKey, secretLevel } from '../daily.js';
-import { canLift, canUnpack, createGame, drop, preview, score, undo, unpack } from '../engine.js';
+import { canLift, canUnpack, createGame, drop, movePlaced, preview, previewMove, score, undo, unpack } from '../engine.js';
 import { hint, solve } from '../solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from '../save.js';
 import { levels } from '../levels.js';
@@ -82,6 +82,19 @@ assert.ok(unpack(live,move.id));
 const wrong = sample.container.zones.find(({category}) => !catalogue[sample.items[move.id]].tags.includes(category));
 assert.equal(preview(live,move.id,wrong.x,0).kind,'rule');
 place(live,move);
+const placed = live.placements.get(move.id);
+const journal = live.history.length;
+assert.ok(!movePlaced(live,move.id,wrong.x,0,placed.rotation,placed.tipped));
+assert.ok(!movePlaced(live,move.id,placed.x,placed.z,placed.rotation,placed.tipped));
+assert.equal(live.history.length,journal);
+assert.equal(live.placements.get(move.id),placed);
+const nextRow = Array.from({length:live.size[1]},(_,z) => z).find((z) => z !== placed.z &&
+  previewMove(live,move.id,placed.x,z,placed.rotation,placed.tipped)?.kind === 'fit');
+assert.notEqual(nextRow,undefined);
+assert.ok(movePlaced(live,move.id,placed.x,nextRow,placed.rotation,placed.tipped));
+assert.equal(live.parked.size,0);
+assert.equal(undo(live).type,'move');
+assert.equal(live.placements.get(move.id),placed);
 assert.ok(undo(live));
 assert.ok(live.parked.has(move.id));
 assert.ok(undo(live));

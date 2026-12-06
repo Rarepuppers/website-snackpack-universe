@@ -50,7 +50,7 @@
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
-      <p id="board-help" class="sr-only">Select an item. Use the arrow keys to move its outline and Enter to place it. Escape cancels selection.</p>
+      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter to place it and Escape to cancel.</p>
       <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
       <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
@@ -69,10 +69,16 @@
         <button id="incoming" type="button" aria-pressed="false">Incoming crate</button>
         <span id="parking" aria-live="polite"></span>
       </div>
+      <div class="piece-tools">
+        <div class="piece-preview" role="status">
+          <span id="piece-grid" class="piece-grid" aria-hidden="true"></span>
+          <span class="piece-copy"><strong id="piece-name">Choose a piece</strong><small id="piece-pose"></small></span>
+        </div>
+        <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
+        <button type="button" id="tip-item" aria-pressed="false" aria-describedby="piece-pose" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
+      </div>
       <div class="toolbar" role="group" aria-label="Packing tools">
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
-        <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
-        <button type="button" id="tip-item" aria-pressed="false" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
         <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
         <button type="button" id="peek" aria-pressed="false" hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
         <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>

@@ -1,4 +1,4 @@
-import { createGame, drop, lift, unpack } from './engine.js';
+import { createGame, drop, lift, movePlaced, unpack } from './engine.js';
 
 export const SAVE_KEY = 'neatpack_save_v1';
 const defaults = { sound: false, music: false, haptics: false, leftHanded: false,
@@ -37,9 +37,14 @@ export function restoreBoard(level, catalogue, moves) {
   for (const move of moves) {
     if (!Array.isArray(move)) return createGame(level,catalogue);
     const [action,id,x,z,rotation,tipped = false] = move;
-    const ok = Number.isInteger(id) && id>=0 && (action==='unpack' ? unpack(state,id) :
-      action==='lift' ? lift(state,id) : action==='drop' && typeof tipped==='boolean' &&
-      Number.isInteger(rotation) && rotation>=0 && rotation<4 && drop(state,id,x,z,rotation,tipped));
+    if (!Number.isInteger(id) || id < 0) return createGame(level,catalogue);
+    let ok;
+    if (action === 'unpack') ok = unpack(state,id);
+    else if (action === 'lift') ok = lift(state,id);
+    else if (typeof tipped === 'boolean' && Number.isInteger(rotation) && rotation >= 0 && rotation < 4) {
+      if (action === 'drop') ok = drop(state,id,x,z,rotation,tipped);
+      if (action === 'move') ok = movePlaced(state,id,x,z,rotation,tipped);
+    }
     if (!ok) return createGame(level,catalogue);
   }
   return state;
@@ -48,8 +53,8 @@ export function restoreBoard(level, catalogue, moves) {
 export function saveBoard(save, state) {
   const id = state.level.id;
   save.active = id;
-  const moves = state.history.map(({ type, id: item, placement }) => type==='drop'
-    ? ['drop',item,placement.x,placement.z,placement.rotation,placement.tipped] :
+  const moves = state.history.map(({ type, id: item, placement }) => type==='drop' || type==='move'
+    ? [type,item,placement.x,placement.z,placement.rotation,placement.tipped] :
     [type==='unpack' ? 'unpack' : 'lift',item]);
   if (moves.length) save.boards[id] = moves;
   else delete save.boards[id];

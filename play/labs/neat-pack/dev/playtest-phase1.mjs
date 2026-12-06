@@ -118,6 +118,54 @@ try {
 
   console.log('PASS · touch release, cancellation, and two-finger gesture suppress unintended drops');
 
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  const activeBoard = await board.boundingBox();
+  const boardPoint = async (position) => {
+    const point = await project(position);
+    return { x:activeBoard.x + point.x, y:activeBoard.y + point.y };
+  };
+  const footprint = () => page.locator('#piece-grid').evaluate((grid) => grid.style.gridTemplateColumns);
+  const moves = () => page.evaluate(() => JSON.parse(localStorage.getItem('neatpack_save_v1')).boards['w1-01']);
+  await page.locator('[data-item="0"]').tap();
+  assert.match(await page.locator('#piece-pose').textContent(), /0°/);
+  assert.equal(await footprint(),'repeat(2, 9px)');
+  await page.locator('#turn').click();
+  assert.match(await page.locator('#piece-pose').textContent(), /90°/);
+  assert.equal(await footprint(),'repeat(1, 9px)');
+  assert.deepEqual(await board.boundingBox(),activeBoard);
+  for (let i = 0; i < 3; i++) await page.locator('#turn').click();
+  const initialSpot = await boardPoint([.5,0,.5]);
+  await touch('touchStart',[initialSpot]);
+  await touch('touchEnd');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  const before = await moves();
+  const piece = await boardPoint([.85,.43,.5]);
+  const valid = await boardPoint([1.5,0,1.5]);
+  const invalid = await boardPoint([2.5,0,2.5]);
+  for (const [destination, end] of [[invalid,'touchEnd'],[valid,'touchCancel']]) {
+    await touch('touchStart',[piece]);
+    await touch('touchMove',[destination]);
+    assert.deepEqual(await moves(),before);
+    await touch(end);
+    assert.deepEqual(await moves(),before);
+  }
+  await touch('touchStart',[piece]);
+  await touch('touchMove',[valid]);
+  await touch('touchEnd');
+  assert.deepEqual(await moves(),[...before,['move',0,1,1,0,false]]);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  await page.locator('#undo').click();
+  assert.deepEqual(await moves(),before);
+  await touch('touchStart',[piece]);
+  await touch('touchEnd');
+  assert.equal(await page.locator('#remaining').textContent(),'0 / 5 packed');
+  assert.match(await page.locator('#piece-name').textContent(),/sandwich/i);
+  await page.locator('#restart').click();
+  console.log('PASS · shape and turn preview, tap-to-place and lift, transactional board drag, cancel and Undo after reload');
+
   await page.locator('#hint').click();
   await page.waitForFunction(() => /^Try .+ on the dotted cells/.test(document.querySelector('#feedback').textContent));
   assert.equal(await page.locator('#tray [data-hint]').count(),1);
@@ -204,6 +252,7 @@ try {
   const restart = await page.locator('#restart').boundingBox();
   assert.ok(restart && restart.y + restart.height <= 640);
   if (process.env.NEAT_PACK_SCREENSHOT) {
+    await page.locator('#tray [data-item]').first().press('Enter');
     await page.screenshot({ path:process.env.NEAT_PACK_SCREENSHOT });
   }
   await page.setViewportSize({width:412,height:915});

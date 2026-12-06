@@ -78,6 +78,20 @@ try {
   assert.match(await page.locator('#feedback').textContent(),/onto the side table/i);
   await selected(2,1);
   assert.match(await page.locator('#host-portrait').getAttribute('src'),/farmer_dot/);
+  await page.locator('#tray [data-item="0"]').click();
+  assert.match(await page.locator('#piece-pose').textContent(),/0° · 1 high/);
+  await page.locator('#tip-item').click();
+  assert.match(await page.locator('#piece-pose').textContent(),/Tipped · 0° · 2 high/);
+  await selected(3,16);
+  assert.ok(await page.locator('#bays').isHidden());
+  await page.locator('#incoming').click();
+  const labels = page.locator('#bays li');
+  assert.deepEqual(await labels.allTextContents(),['Dry','Cold','Fresh']);
+  const dry = await labels.first().boundingBox();
+  await page.locator('#swivel').click();
+  assert.notDeepEqual(await labels.first().boundingBox(),dry);
+  await page.locator('#incoming').click();
+  assert.ok(await page.locator('#bays').isHidden());
 
   for (let i=0;i<contentLevels.length;i++) {
     const level=contentLevels[i];

@@ -75,9 +75,9 @@ export function placementProbe(state) {
   return (id,x,z,rotation=0,tipped=false) => probe(state,id,x,z,rotation,tipped,occupied);
 }
 
-function probe(state,id,x,z,rotation,tipped,occupied) {
+function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
   const entry = findItem(state, id);
-  if (!entry || state.placements.has(id) || !Number.isInteger(x) || !Number.isInteger(z)) return null;
+  if (!entry || (!moving && state.placements.has(id)) || !Number.isInteger(x) || !Number.isInteger(z)) return null;
   if (state.source?.placements.has(id)) return { kind:'rule', reason:'Lift this item out of the incoming crate first.', cells:[] };
   if (tipped && state.level.world === 1) {
     return { kind: 'rule', reason: 'Tipping unlocks after Morning Bento.', cells: [] };
@@ -134,17 +134,37 @@ export function drop(state, id, x, z, rotation = 0, tipped = false) {
   return true;
 }
 
-export function canLift(state, id) {
+export function liftBlocker(state, id) {
   const placement = state.placements.get(id);
-  if (!placement) return false;
+  if (!placement) return undefined;
   const occupied = occupancy(state, id);
   // An overhanging piece in a higher layer also blocks a vertical lift.
-  return placement.cells.every(([x, z, y]) => {
+  for (const [x, z, y] of placement.cells) {
     for (let above = y + 1; above < state.size[2]; above++) {
-      if (occupied.has(key([x, z, above]))) return false;
+      const blocker = occupied.get(key([x, z, above]));
+      if (blocker !== undefined) return blocker;
     }
-    return true;
-  });
+  }
+}
+
+export function canLift(state, id) {
+  return state.placements.has(id) && liftBlocker(state, id) === undefined;
+}
+
+export function previewMove(state, id, x, z, rotation, tipped) {
+  if (!canLift(state, id)) return null;
+  return probe(state,id,x,z,rotation,tipped,occupancy(state,id),true);
+}
+
+export function movePlaced(state, id, x, z, rotation, tipped) {
+  const placement = previewMove(state,id,x,z,rotation,tipped);
+  if (placement?.kind !== 'fit') return false;
+  const previous = state.placements.get(id);
+  if (previous.x === x && previous.z === z && previous.y === placement.y &&
+      previous.rotation === rotation && previous.tipped === tipped) return false;
+  state.placements.set(id, placement);
+  state.history.push({ type:'move', id, placement, previous });
+  return true;
 }
 
 export function lift(state, id) {
@@ -200,6 +220,8 @@ export function undo(state) {
   if (action.type === 'drop') {
     state.placements.delete(action.id);
     if (action.parked) state.parked.set(action.id, action.parked);
+  } else if (action.type === 'move') {
+    state.placements.set(action.id, action.previous);
   } else {
     state.parked.delete(action.id);
     const board = action.type==='unpack' ? state.source : state;
