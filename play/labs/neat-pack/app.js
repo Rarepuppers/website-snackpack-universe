@@ -2,7 +2,8 @@ import { itemName, loadCatalogue } from './catalogue.js';
 import { levels as worldOne } from './levels.js';
 import { contentLevels } from './content-levels.js';
 import { dailyLevel, dateKey, secretLevel } from './daily.js';
-import { canLift, canUnpack, complete, drop, lift, preview, score, undo, unpack } from './engine.js';
+import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orient, preview,
+  previewMove, score, undo, unpack } from './engine.js';
 import { hint } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
 import { nativeSession } from './native.js';
@@ -18,7 +19,11 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
   'full-game','restore-game','privacy','finale-offer','native-home-actions','hub-play','hub-shelf',
-  'shelf-section'].map((id) => [id, byId(id)]));
+  'shelf-section','piece-name','piece-pose','piece-grid'].map((id) => [id, byId(id)]));
+const trayPrompt = 'Tap or drag a tray piece.';
+const boardPrompt = 'Tap to lift. Drag to move.';
+const placementPrompt = 'Tap the box to place.';
+const repositionPrompt = 'Drag to a new spot.';
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -34,7 +39,7 @@ async function start() {
   const catalogue = await loadCatalogue();
   const manifest = await fetch('./assets/manifest.json')
     .then((response) => response.ok ? response.json() : {}).catch(() => ({}));
-  const view = new PackingView(canvas, manifest);
+  const view = new PackingView(canvas, manifest, ui.bays);
   const phases = {
     1:{ name:'Morning Bento', icon:'world_bakery' },
     2:{ name:'Fridge and Pantry', icon:'world_farm' },
@@ -56,6 +61,7 @@ async function start() {
   let index = 0;
   let state;
   let selected = null;
+  let moving = null;
   let rotation = 0;
   let tipped = false;
   let showingInbound = false;
@@ -63,6 +69,9 @@ async function start() {
   let proposalKey = '';
   let pointer = null;
   let multi = null;
+  let peekLatched = false;
+  let peekPress = null;
+  let skipPeekClick = false;
   let muteClickUntil = 0;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
@@ -77,6 +86,8 @@ async function start() {
       if (ui['hub-panel'].open) refreshHub();
     } else if (event==='active') {
       if (!appActive) {
+        cancelGesture();
+        endPeekPress();
         music?.pause();
         for (const player of players.values()) player.pause();
       } else updateMusic();
@@ -149,6 +160,36 @@ async function start() {
     });
   }
 
+  function updatePiecePreview() {
+    const grid = ui['piece-grid'];
+    const entry = state.items[selected];
+    if (!entry) {
+      ui['piece-name'].textContent = showingInbound ? 'Lift exposed cargo' : 'Choose a piece';
+      ui['piece-pose'].textContent = '';
+      grid.replaceChildren();
+      return;
+    }
+    const facing = (rotation - view.turn + 4) % 4;
+    const { size:[width,depth,height], cells } = orient(entry.item,facing,tipped);
+    const upright = entry.item.tags.includes('upright') && state.level.world > 1;
+    const tilt = upright ? 'Upright only · ' : tipped ? 'Tipped · ' : '';
+    ui['piece-name'].textContent = itemName(entry.prop);
+    ui['piece-pose'].textContent = `${tilt}${facing * 90}° · ${height} high`;
+    grid.style.gridTemplateColumns = `repeat(${width},9px)`;
+    const squares = [];
+    for (let z = 0; z < depth; z++) {
+      for (let x = 0; x < width; x++) {
+        const square = document.createElement('span');
+        const column = cells.filter(([a,b]) => a === x && b === z);
+        square.classList.toggle('occupied',column.length > 0);
+        square.classList.toggle('raised',column.some(([, ,y]) => y > 0));
+        square.classList.toggle('anchor',x === 0 && z === 0);
+        squares.push(square);
+      }
+    }
+    grid.replaceChildren(...squares);
+  }
+
   function tools() {
     ui.undo.disabled = !state.history.length;
     ui.turn.disabled = selected === null;
@@ -166,6 +207,7 @@ async function start() {
       ui.parking.textContent = `Side table ${occupied}/${state.level.sideTable[0]*state.level.sideTable[1]} cells`;
     }
     ui.bays.hidden = showingInbound || !state.level.container.zones;
+    updatePiecePreview();
     ui.remaining.textContent = `${state.placements.size} / ${state.items.length} packed`;
     for (const button of tray.querySelectorAll('[data-item]')) {
       const id = Number(button.dataset.item);
@@ -221,6 +263,8 @@ async function start() {
 
   function resetSelection() {
     selected = null;
+    moving = null;
+    view.setMoving(null);
     rotation = 0;
     tipped = false;
     cell = null;
@@ -276,6 +320,7 @@ async function start() {
   const allowed = (level) => !native || native.fullGame || !premium(level);
   function offer(restore = false) {
     if (!native) return;
+    cancelGesture();
     const worlds = Object.values(phases).slice(1).map(({name}) => name);
     const count = story.filter(premium).length;
     native.send(restore ? 'restore' : 'billing',{ worlds,count });
@@ -303,18 +348,22 @@ async function start() {
     const changed = showingInbound!==mode;
     showingInbound = mode;
     const board = mode ? state.source : state;
-    if (changed || rebuild) view.setLevel(board,activeTheme);
+    if (changed || rebuild) {
+      view.setLevel(board,activeTheme);
+      peekLatched = false;
+      endPeekPress();
+      updatePeek();
+    }
     view.sync(board);
     trayContents();
   }
 
   function inspectCrate(mode) {
     if (!state.source || finished) return;
-    endSlide();
+    cancelGesture();
     resetSelection();
     syncBoard(mode);
-    message(mode ? 'Tap exposed cargo to lift it onto the side table.' :
-      'Pack cargo from the side table into its matching bay.');
+    message(mode ? 'Tap exposed cargo to lift it.' : 'Match cargo to its bay.');
   }
 
   function liftIncoming(id) {
@@ -489,12 +538,11 @@ async function start() {
     ui.bays.replaceChildren(...(level.container.zones ?? []).map(({category}) => {
       const item = document.createElement('li');
       item.dataset.category = category;
-      item.textContent = `${category[0].toUpperCase()}${category.slice(1)} crate`;
+      item.textContent = category[0].toUpperCase() + category.slice(1);
       return item;
     }));
     const inbound = Boolean(state.source?.placements.size && !state.placements.size && !state.parked.size);
     syncBoard(inbound,true);
-    setPeek(false);
     resetSelection();
     updateKeepsake();
     if (complete(state)) {
@@ -502,7 +550,7 @@ async function start() {
       showResult();
     }
     else message(inbound ? 'Lift cargo out of the incoming crate.' :
-      state.placements.size ? 'Your box is right where you left it.' : 'Choose or drag an item.');
+      state.placements.size ? boardPrompt : trayPrompt);
     saveProgress(restart);
     const url = new URL(location.href);
     url.searchParams.delete('daily');
@@ -524,15 +572,19 @@ async function start() {
     if (!state.items[id] || state.placements.has(id) || state.source?.placements.has(id) || finished) return;
     if (showingInbound) inspectCrate(false);
     if (selected === id) return;
+    selectPiece(id);
+  }
+
+  function selectPiece(id, pose) {
     selected = id;
-    rotation = 0;
-    tipped = false;
+    rotation = pose?.rotation ?? 0;
+    tipped = pose?.tipped ?? false;
     cell = null;
     proposalKey = '';
     clearHint();
     view.showGhost(null);
     tools();
-    message(`${itemName(state.items[id].prop)} selected. Choose a spot in the box.`);
+    message(moving === null ? placementPrompt : repositionPrompt);
     play(`${state.items[id].item.material}_pickup`, 'pickup');
   }
 
@@ -541,12 +593,14 @@ async function start() {
     const key = `${selected}/${target}/${rotation}/${tipped}`;
     if (key === proposalKey && !force) return null;
     proposalKey = key;
-    const result = showingInbound || selected === null || !target ? null : preview(state, selected, ...target, rotation,tipped);
+    const probe = moving === null ? preview : previewMove;
+    const result = showingInbound || selected === null || !target ? null :
+      probe(state,selected,...target,rotation,tipped);
     view.showGhost(result);
     if (result) {
       message(result.kind === 'fit' ? (result.y ? `Fits on layer ${result.y + 1}` : 'Fits') : result.reason, result.kind);
     } else if (selected !== null) {
-      message(`${itemName(state.items[selected].prop)} selected. Choose a spot in the box.`);
+      message(moving === null ? placementPrompt : repositionPrompt);
     }
     return result;
   }
@@ -554,11 +608,13 @@ async function start() {
   function turn() {
     if (selected === null) return;
     rotation = (rotation + 1) % 4;
+    updatePiecePreview();
     at(cell, true);
   }
 
   function showHint() {
     if (finished) return;
+    cancelGesture();
     const result = hint(state);
     let preferred = result.move?.id;
     if (state.source?.placements.has(preferred)) {
@@ -607,21 +663,33 @@ async function start() {
     }
   }
 
-  function setPeek(on) {
+  function updatePeek() {
+    const on = peekLatched || peekPress !== null;
     ui.peek.setAttribute('aria-pressed',String(on));
     view.peek(on);
   }
 
+  function endPeekPress(event) {
+    if (!peekPress || (event && event.pointerId !== peekPress.id)) return;
+    // A quick press is handled by click. A hold ends on release.
+    skipPeekClick = !event || event.type !== 'pointerup' || event.timeStamp - peekPress.started >= 350;
+    peekPress = null;
+    updatePeek();
+  }
+
   function commit(target) {
     const proposal = at(target, true);
-    if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation,tipped)) return;
+    const repositioning = moving !== null;
+    const place = repositioning ? movePlaced : drop;
+    if (proposal?.kind !== 'fit' || !place(state, selected, ...target, rotation,tipped)) return false;
     const { prop, item } = state.items[selected];
     endSlide();
     play(`${item.material}_drop`, 'drop');
     resetSelection();
     view.sync(state);
     trayContents();
-    message(`${itemName(prop)} packed.`);
+    message(repositioning ? `${itemName(prop)} moved.` :
+      state.history.length === 1 ? `${itemName(prop)} packed. ${boardPrompt}` : `${itemName(prop)} packed.`);
     if (settings.haptics) {
       if (native) native.send('haptic');
       else navigator.vibrate?.(12);
@@ -631,26 +699,34 @@ async function start() {
       settleBox();
     }
     saveProgress();
+    return true;
   }
 
-  function liftAt(x, y) {
-    const id = view.itemAt(x, y);
+  function checkLift(id) {
+    const blocker = liftBlocker(state,id);
+    if (blocker === undefined) return true;
+    view.showObstruction(blocker);
+    message('Lift the piece above it first.','rule');
+    return false;
+  }
+
+  function liftAt(id) {
     if (id === null) return;
     if (showingInbound) { liftIncoming(id); return; }
+    if (!checkLift(id)) return;
+    const pose = state.placements.get(id);
     if (!lift(state, id)) {
-      message(state.source ? 'Clear the space above this item and leave room on the side table.' :
-        'Lift the snacks above this one first.', 'rule');
+      message('The side table is full. Pack a parked item first.', 'rule');
       return;
     }
-    resetSelection();
-    trayContents();
     view.sync(state);
-    play(`${state.items[id].item.material}_pickup`, 'pickup');
-    message(`${itemName(state.items[id].prop)} returned to the tray.`);
+    trayContents();
+    selectPiece(id,pose);
     saveProgress();
   }
 
   function undoAction() {
+    cancelGesture();
     const action = undo(state);
     if (!action) return;
     endSlide();
@@ -659,17 +735,28 @@ async function start() {
     ui.complete.hidden = true;
     resetSelection();
     syncBoard(action.type==='unpack');
-    message('Placement undone.');
+    message(action.type === 'move' ? 'Move undone.' : 'Placement undone.');
     saveProgress();
   }
 
   function cancelSelection() {
+    cancelGesture();
     resetSelection();
-    message('Choose or drag a snack.');
+    message(state.placements.size ? boardPrompt : trayPrompt);
+  }
+
+  function cancelGesture() {
+    pointer = null;
+    multi = null;
+    touches.clear();
+    endSlide();
+    if (moving !== null) resetSelection();
+    else if (selected !== null) at(null,true);
   }
 
   function swivel(direction = 1) {
     view.swivel(direction);
+    updatePiecePreview();
     at(null, true);
   }
 
@@ -690,12 +777,14 @@ async function start() {
         if (!multi) multi = { start: centroid(), turned: false };
         pointer = null;
         endSlide();
-        at(null, true);
+        if (moving !== null) resetSelection();
+        else at(null, true);
         return;
       }
     }
     if (!pointer) pointer = { id: event.pointerId, x: event.clientX, y: event.clientY,
-      item: source ? Number(source.dataset.item) : null, drag: false, board };
+      item: source ? Number(source.dataset.item) : null, drag: false, board,
+      placed: board && selected === null ? view.itemAt(event.clientX,event.clientY) : null };
   }
 
   function pointerMove(event) {
@@ -715,6 +804,11 @@ async function start() {
       if (!pointer.drag && Math.hypot(x-pointer.x,y-pointer.y) >= 7) {
         pointer.drag = true;
         if (pointer.item !== null) choose(pointer.item);
+        else if (pointer.placed !== null && !showingInbound && checkLift(pointer.placed)) {
+          moving = pointer.placed;
+          selectPiece(moving,state.placements.get(moving));
+          view.setMoving(moving);
+        }
       }
       if (pointer.drag && (pointer.item !== null || pointer.board)) slide(view.cellAt(x,y));
     } else if (!pointer && event.pointerType === 'mouse' && selected !== null && event.target === canvas) {
@@ -734,16 +828,23 @@ async function start() {
     const prior = pointer;
     pointer = null;
     if (canceled) {
-      at(null, true);
+      if (moving !== null) cancelSelection();
+      else at(null, true);
       return;
     }
     const [x,y] = [event.clientX,event.clientY];
     if (prior.drag) {
       muteClickUntil = performance.now() + 350;
-      if (selected !== null) commit(view.cellAt(x,y));
+      if (selected !== null && !commit(view.cellAt(x,y)) && moving !== null) {
+        const kind = feedback.dataset.kind;
+        const reason = feedback.textContent;
+        resetSelection();
+        if (kind === 'blocked' || kind === 'rule') message(reason,kind);
+        else message('Piece stayed in its original spot.');
+      }
     } else if (prior.board) {
       if (selected !== null) commit(view.cellAt(x,y));
-      else liftAt(x,y);
+      else liftAt(prior.placed);
     }
   }
 
@@ -758,12 +859,10 @@ async function start() {
   document.addEventListener('pointermove', pointerMove);
   document.addEventListener('pointerup', pointerEnd);
   document.addEventListener('pointercancel', (event) => pointerEnd(event, true));
+  canvas.addEventListener('lostpointercapture', (event) => pointerEnd(event,true));
   window.addEventListener('blur', () => {
-    pointer = null;
-    multi = null;
-    touches.clear();
-    setPeek(false);
-    if (selected !== null) at(null,true);
+    cancelGesture();
+    endPeekPress();
   });
   canvas.addEventListener('pointerleave', () => { if (!pointer && selected !== null) at(null); });
   canvas.addEventListener('keydown', (event) => {
@@ -795,14 +894,20 @@ async function start() {
     if (button && showingInbound) liftIncoming(Number(button.dataset.unpack));
   });
   ui.peek.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    peekPress = { id:event.pointerId, started:event.timeStamp };
+    skipPeekClick = false;
     ui.peek.setPointerCapture(event.pointerId);
-    setPeek(true);
+    updatePeek();
   });
-  for (const event of ['pointerup','pointercancel','lostpointercapture','keyup','blur']) {
-    ui.peek.addEventListener(event, () => setPeek(false));
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+    ui.peek.addEventListener(event,endPeekPress);
   }
-  ui.peek.addEventListener('keydown',(event) => {
-    if (event.key===' ' || event.key==='Enter') setPeek(true);
+  ui.peek.addEventListener('contextmenu', (event) => event.preventDefault());
+  ui.peek.addEventListener('click', (event) => {
+    if (event.detail && skipPeekClick) return;
+    peekLatched = !peekLatched;
+    updatePeek();
   });
   ui.swivel.addEventListener('click', () => swivel());
   ui.cancel.addEventListener('click', cancelSelection);
@@ -836,7 +941,11 @@ async function start() {
   applySettings();
   setTheme(save.theme);
   document.addEventListener('click', updateMusic, { passive:true });
+  document.querySelector('.settings').addEventListener('toggle', (event) => {
+    if (event.target.open) cancelGesture();
+  });
   ui.hub.addEventListener('click', () => {
+    cancelGesture();
     ui['hub-panel'].showModal();
     ui['hub-panel'].scrollTop = 0;
     refreshHub();

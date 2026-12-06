@@ -84,7 +84,8 @@ function ghostMaterial(kind) {
 }
 
 export class PackingView {
-  constructor(canvas, manifest) {
+  constructor(canvas, manifest, bays) {
+    this.bays = bays;
     this.canvas = canvas;
     this.manifest = manifest;
     this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
@@ -111,6 +112,7 @@ export class PackingView {
     this.thumbnailCache = new Map();
     this.themedCache = new Map();
     this.turn = 0;
+    this.moving = null;
     this.ghostMaterials = Object.fromEntries(Object.keys(ghostColors).map((kind) => [kind, ghostMaterial(kind)]));
     this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
     this.ghostPlane.rotateX(-Math.PI/2);
@@ -234,6 +236,7 @@ export class PackingView {
     this.state = state;
     this.theme = state.level.world===1 ? theme : null;
     this.peeking = false;
+    this.moving = null;
     this.showObstruction(null);
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
@@ -348,6 +351,15 @@ export class PackingView {
     this.camera.bottom = -half;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    const zones = this.state.level.container.zones ?? [];
+    for (const [i, zone] of zones.entries()) {
+      const label = this.bays.children[i];
+      if (!label) continue;
+      const anchor = new THREE.Vector3(zone.x + zone.width / 2, .5, offset.z > 0 ? 0 : d)
+        .project(this.camera);
+      label.style.left = `${(anchor.x + 1) * 50}%`;
+      label.style.top = `${(1 - anchor.y) * 50}%`;
+    }
     this.webgl.setSize(width,height,false);
     this.draw();
   }
@@ -357,21 +369,12 @@ export class PackingView {
     this.lid.clear();
     for (const group of [this.containerVisual,this.placed,this.lid]) group.position.set(0,0,0);
     this.placed.clear();
-    this.columnHeights = new Map();
-    const markColumns = (cells) => {
-      for (const [x,z,y] of cells) {
-        const key = `${x},${z}`;
-        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+1));
-      }
-    };
-    markColumns(state.blocked);
     for (const [id, placement] of state.placements) {
-      markColumns(placement.cells);
       const { prop } = state.items[id];
       const instance = new THREE.Group();
       instance.userData.id = id;
       instance.userData.layer = placement.y;
-      instance.visible = !this.peeking || placement.y===0;
+      instance.visible = id !== this.moving && (!this.peeking || placement.y === 0);
       instance.position.set(placement.x, placement.y, placement.z);
       this.placed.add(instance);
       for (const [x,z,y] of placement.pose.cells) {
@@ -387,12 +390,36 @@ export class PackingView {
         this.draw();
       });
     }
+    this.measureColumns();
     this.draw();
+  }
+
+  measureColumns() {
+    this.columnHeights = new Map();
+    const markColumns = (cells) => {
+      for (const [x,z,y] of cells) {
+        const key = `${x},${z}`;
+        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+1));
+      }
+    };
+    markColumns(this.state.blocked);
+    for (const [id, placement] of this.state.placements) {
+      if (id !== this.moving) markColumns(placement.cells);
+    }
+  }
+
+  setMoving(id) {
+    if (this.moving === id) return;
+    this.moving = id;
+    this.measureColumns();
+    this.peek(this.peeking);
   }
 
   peek(on) {
     this.peeking = on;
-    for (const object of this.placed.children) object.visible = !on || object.userData.layer===0;
+    for (const object of this.placed.children) {
+      object.visible = object.userData.id !== this.moving && (!on || object.userData.layer === 0);
+    }
     this.draw();
   }
 

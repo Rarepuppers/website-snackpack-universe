@@ -118,6 +118,54 @@ try {
 
   console.log('PASS · touch release, cancellation, and two-finger gesture suppress unintended drops');
 
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  const activeBoard = await board.boundingBox();
+  const boardPoint = async (position) => {
+    const point = await project(position);
+    return { x:activeBoard.x + point.x, y:activeBoard.y + point.y };
+  };
+  const footprint = () => page.locator('#piece-grid').evaluate((grid) => grid.style.gridTemplateColumns);
+  const moves = () => page.evaluate(() => JSON.parse(localStorage.getItem('neatpack_save_v1')).boards['w1-01']);
+  await page.locator('[data-item="0"]').tap();
+  assert.match(await page.locator('#piece-pose').textContent(), /0°/);
+  assert.equal(await footprint(),'repeat(2, 9px)');
+  await page.locator('#turn').click();
+  assert.match(await page.locator('#piece-pose').textContent(), /90°/);
+  assert.equal(await footprint(),'repeat(1, 9px)');
+  assert.deepEqual(await board.boundingBox(),activeBoard);
+  for (let i = 0; i < 3; i++) await page.locator('#turn').click();
+  const initialSpot = await boardPoint([.5,0,.5]);
+  await touch('touchStart',[initialSpot]);
+  await touch('touchEnd');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  const before = await moves();
+  const piece = await boardPoint([.85,.43,.5]);
+  const valid = await boardPoint([1.5,0,1.5]);
+  const invalid = await boardPoint([2.5,0,2.5]);
+  for (const [destination, end] of [[invalid,'touchEnd'],[valid,'touchCancel']]) {
+    await touch('touchStart',[piece]);
+    await touch('touchMove',[destination]);
+    assert.deepEqual(await moves(),before);
+    await touch(end);
+    assert.deepEqual(await moves(),before);
+  }
+  await touch('touchStart',[piece]);
+  await touch('touchMove',[valid]);
+  await touch('touchEnd');
+  assert.deepEqual(await moves(),[...before,['move',0,1,1,0,false]]);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  await page.locator('#undo').click();
+  assert.deepEqual(await moves(),before);
+  await touch('touchStart',[piece]);
+  await touch('touchEnd');
+  assert.equal(await page.locator('#remaining').textContent(),'0 / 5 packed');
+  assert.match(await page.locator('#piece-name').textContent(),/sandwich/i);
+  await page.locator('#restart').click();
+  console.log('PASS · shape and turn preview, tap-to-place and lift, transactional board drag, cancel and Undo after reload');
+
   await page.locator('#hint').click();
   await page.waitForFunction(() => /^Try .+ on the dotted cells/.test(document.querySelector('#feedback').textContent));
   assert.equal(await page.locator('#tray [data-hint]').count(),1);
@@ -173,6 +221,24 @@ try {
   assert.equal(await page.locator('#remaining').textContent(),`${topIndex+1} / ${layered.items.length} packed`);
   console.log('PASS · touch targets the visible top surface when stacking');
 
+  const peek = page.locator('#peek');
+  await peek.tap();
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await peek.tap();
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  const peekBounds = await peek.boundingBox();
+  await page.mouse.move(peekBounds.x + peekBounds.width/2,peekBounds.y + peekBounds.height/2);
+  await page.mouse.down();
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  await peek.press('Space');
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await page.locator('#level').selectOption('16');
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  console.log('PASS · Layer Peek toggles by touch and keyboard, holds momentarily, and resets on a new board');
+
   // Play every board through the shipped controls.
   for (const [index,level] of levels.entries()) {
     await page.locator('#level').selectOption(String(index));
@@ -195,6 +261,8 @@ try {
   assert.equal(await page.locator('#level').inputValue(),'19');
   assert.ok(await page.locator('#complete').isHidden());
   await page.locator('#peek').press('Space');
+  assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'true');
+  await page.locator('#peek').press('Space');
   assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'false');
   assert.ok(await page.locator('#peek').isVisible());
 
@@ -203,7 +271,9 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),360);
   const restart = await page.locator('#restart').boundingBox();
   assert.ok(restart && restart.y + restart.height <= 640);
+  assert.ok((await board.boundingBox()).height >= 175,'Long titles and a full tray still leave at least 175 px for the board');
   if (process.env.NEAT_PACK_SCREENSHOT) {
+    await page.locator('#tray [data-item]').first().press('Enter');
     await page.screenshot({ path:process.env.NEAT_PACK_SCREENSHOT });
   }
   await page.setViewportSize({width:412,height:915});
