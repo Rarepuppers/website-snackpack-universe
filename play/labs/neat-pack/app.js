@@ -771,6 +771,8 @@ async function start() {
     if (state) resetSelection();
     const learning = level===stackingLesson;
     state = restoreBoard(level,catalogue,learning ? lessonBase : restart ? undefined : save.boards[level.id]);
+    const [width,depth,layers] = state.size;
+    tray.classList.toggle('wide-board-tray',width >= 6 && depth >= 5 && layers === 1);
     if (learning) state.history.length = 0;
     pointer = null;
     multi = null;
