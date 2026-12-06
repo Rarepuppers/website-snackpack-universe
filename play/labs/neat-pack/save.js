@@ -27,6 +27,8 @@ export function readSave(storage, levels) {
     dailyRecipeStart: valid && datePattern.test(raw.dailyRecipeStart) ? raw.dailyRecipeStart : null,
     requests: Object.fromEntries(valid && record(raw.requests) ? Object.entries(raw.requests)
       .filter(([id,flags]) => ids.has(id) && Number.isInteger(flags) && flags > 0 && flags <= 3) : []),
+    favorites: valid && Array.isArray(raw.favorites) ?
+      [...new Set(raw.favorites.filter((id) => ids.has(id)))]: [],
     secret: valid && Array.isArray(raw.secret) ? [...new Set(raw.secret.filter((id) =>
       keepsakes.includes(id)))] : [],
     shelf: Object.fromEntries(valid && record(raw.shelf) ? Object.entries(raw.shelf)
@@ -71,7 +73,7 @@ export function saveBoard(save, state) {
   else delete save.boards[id];
 }
 
-export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false } = {}) {
+export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false, favorite } = {}) {
   save.savedAt = Date.now();
   if (!storage) return;
   try {
@@ -94,6 +96,12 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     if (theme) latest.theme = save.theme;
     if (deferred) latest.deferred = save.deferred;
     if (shelf) latest.shelf = save.shelf;
+    if (favorite) {
+      const saved = new Set(latest.favorites);
+      if (save.favorites.includes(favorite)) saved.add(favorite);
+      else saved.delete(favorite);
+      latest.favorites = [...saved];
+    }
     if (board) {
       if (save.boards[save.active]) latest.boards[save.active] = save.boards[save.active];
       else delete latest.boards[save.active];
@@ -105,6 +113,7 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     save.daily = latest.daily;
     save.dailyRecipeStart = latest.dailyRecipeStart;
     save.requests = latest.requests;
+    save.favorites = latest.favorites;
     save.secret = latest.secret;
     save.deferred = latest.deferred;
     save.shelf = latest.shelf;

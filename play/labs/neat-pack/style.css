@@ -24,6 +24,8 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .host img { flex: none; object-fit: contain; width: 42px; height: 42px; }
 .host p { margin: 0; font-size: 13px; }
+[data-world="2"] .host { background: #eef0e3; }
+[data-world="3"] .host { background: #f3e7d7; }
 .board-wrap { position: relative; min-height: 0; background: var(--np-tray); overflow: hidden; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #board:focus-visible { outline-offset: -3px; }
@@ -156,7 +158,9 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .host .goals { font-size: 11px; margin-top: 3px; }
 .intro-goals { margin-top: 3px; }
 .intro-goals summary { width: fit-content; font-size: 11px; color: var(--np-muted); cursor: pointer; }
-#practise-next { margin-top: 6px; }
+#practise-next, #replay-result { margin-top: 6px; }
+#delivery-note:not([hidden]) { display: flex; align-items: center; gap: 8px; color: var(--np-ink); background: var(--np-cream); padding: 6px; border-radius: var(--np-radius-sm); }
+#delivery-note img { flex: none; object-fit: contain; }
 .toolbar button { min-width: 0; }
 .piece-tools button[aria-pressed="true"], .toolbar button[aria-pressed="true"] { background: var(--np-fit-fill); }
 #peek { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

@@ -256,6 +256,7 @@ export class PackingView {
     this.theme = state.level.world===1 ? theme : null;
     this.peeking = false;
     this.moving = null;
+    this.camera.zoom = 1;
     this.showObstruction(null);
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
@@ -405,6 +406,11 @@ export class PackingView {
     this.resize();
   }
 
+  zoomBoard(on) {
+    this.camera.zoom = on ? 1.08 : 1;
+    this.resize();
+  }
+
   resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!this.state || !width || !height) return;
@@ -435,17 +441,25 @@ export class PackingView {
     this.draw();
   }
 
-  sync(state) {
+  sync(state, settleId = null) {
     this.showObstruction(null);
     this.lid.clear();
     this.rim.scale.y = 1;
     for (const group of [this.containerVisual,this.placed,this.lid]) group.position.set(0,0,0);
-    this.placed.clear();
+    const previous = new Map(this.placed.children.map((object) => [object.userData.id,object]));
+    for (const [id,object] of previous) {
+      if (state.placements.get(id)!==object.userData.placement) {
+        object.removeFromParent();
+        previous.delete(id);
+      }
+    }
     for (const [id, placement] of state.placements) {
+      if (previous.has(id)) continue;
       const { prop } = state.items[id];
       const instance = new THREE.Group();
       instance.userData.id = id;
       instance.userData.layer = placement.y;
+      instance.userData.placement = placement;
       instance.visible = id !== this.moving && (!this.peeking || placement.y === 0);
       instance.position.set(placement.x, placement.y, placement.z);
       this.placed.add(instance);
@@ -462,9 +476,22 @@ export class PackingView {
         instance.add(object);
         this.draw();
       });
+      if (settleId===id) this.settlePlacement(instance);
     }
     this.measureColumns();
     this.draw();
+  }
+
+  settlePlacement(instance) {
+    const started = performance.now();
+    const animate = (time) => {
+      if (instance.parent!==this.placed) return;
+      const remaining = Math.max(0,1-(time-started)/115);
+      instance.scale.y = instance.visible ? 1 + .05*remaining*remaining : 1;
+      this.draw();
+      if (remaining && instance.visible) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
   }
 
   measureColumns() {

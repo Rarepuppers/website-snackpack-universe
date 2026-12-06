@@ -28,6 +28,8 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
   'intro-goals','intro-goal-text','practise-next',
+  'favorite-board','favorites-section','favorites-list','shuffle-replay','zoom-board','shelf-next',
+  'replay-result','delivery-note',
   'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
 const stackingLesson = {
   id:'stacking-lesson', world:2, host:'farmer_dot', title:'Practise stacking',
@@ -168,6 +170,8 @@ async function start() {
   let lastSlide = -Infinity;
   let sliding;
   let chimeTimer;
+  let earnedNote;
+  const trayCards = new Map();
 
   function play(name, cue = name) {
     if (!settings.sound || !appActive) return;
@@ -206,7 +210,7 @@ async function start() {
 
   function settleBox() {
     const closingState = state;
-    const reduced = settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reduceMotion();
     const reveal = () => {
       if (state !== closingState || !finished) return;
       play('box_full');
@@ -229,6 +233,10 @@ async function start() {
       if (closingState.source) view.loadTruck(420,reveal);
       else chimeTimer = setTimeout(reveal,150);
     });
+  }
+
+  function reduceMotion() {
+    return settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   function updatePiecePreview() {
@@ -319,6 +327,11 @@ async function start() {
     const entries = [];
     for (const { id, prop } of state.items) {
       if (state.placements.has(id) || (state.source && !state.parked.has(id))) continue;
+      const existing = trayCards.get(id);
+      if (existing) {
+        entries.push(existing);
+        continue;
+      }
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -331,9 +344,10 @@ async function start() {
       glyph.textContent = glyphs[prop] ?? '◼';
       button.append(glyph, label);
       li.append(button);
+      trayCards.set(id,li);
       entries.push(li);
       view.thumbnail(id).then((src) => {
-        if (!src || !glyph.isConnected) return;
+        if (!src || trayCards.get(id)!==li) return;
         const image = new Image();
         image.alt = '';
         image.draggable = false;
@@ -341,7 +355,13 @@ async function start() {
         glyph.replaceWith(image);
       });
     }
-    tray.replaceChildren(...entries);
+    const visible = new Set(entries);
+    for (const card of Array.from(tray.children)) {
+      if (!visible.has(card)) card.remove();
+    }
+    for (const [i,card] of entries.entries()) {
+      if (tray.children[i]!==card) tray.insertBefore(card,tray.children[i] ?? null);
+    }
     tray.hidden = showingInbound;
     ui.unload.hidden = !showingInbound;
     if (showingInbound) {
@@ -382,7 +402,7 @@ async function start() {
     view.showObstruction(null);
   }
 
-  function saveProgress(board = true, setting, theme = false, shelf = false) {
+  function saveProgress(board = true, setting, theme = false, shelf = false, favorite) {
     if (state.level===stackingLesson) {
       if (setting) {
         writeSave(storage,save,levels,{setting});
@@ -393,7 +413,7 @@ async function start() {
     saveBoard(save,state);
     const deferred = finished && save.deferred===state.level.id;
     if (deferred) save.deferred = null;
-    writeSave(storage,save,levels,{ board,setting,theme,deferred,shelf });
+    writeSave(storage,save,levels,{ board,setting,theme,deferred,shelf,favorite });
     native?.send('save',JSON.stringify(save));
     optionAt(index).textContent = levelLabel(levels[index]);
   }
@@ -539,7 +559,49 @@ async function start() {
     });
   }
 
-  let shelfRequest = 0;
+  let shelfProgress;
+  let shelfKey;
+  let shelfRendered;
+  let shelfRequest;
+  let shelfVisible = false;
+  function renderShelfPreview() {
+    if (!ui['hub-panel'].open || !shelfProgress || shelfRendered===shelfKey || shelfRequest===shelfKey) return;
+    const key = shelfKey;
+    const progress = shelfProgress;
+    shelfRequest = key;
+    view.shelfImage(progress).then((src) => {
+      if (!src || shelfKey!==key) return;
+      ui['shelf-view'].src = src;
+      ui['shelf-view'].alt = `Cozy Shelf with ${progress.trophies} trophies and ${progress.figures.length} driver figurines. ${progress.keepsakes.length} keepsakes displayed.`;
+      ui['shelf-view'].hidden = false;
+      shelfRendered = key;
+    }).catch(() => {}).finally(() => {
+      if (shelfRequest===key) shelfRequest = undefined;
+    });
+  }
+
+  if (typeof IntersectionObserver==='function') {
+    new IntersectionObserver(([entry]) => {
+      shelfVisible = entry.isIntersecting;
+      if (shelfVisible) renderShelfPreview();
+    },{root:ui['hub-panel']}).observe(ui['shelf-section']);
+  }
+
+  function canFavorite(level) {
+    return story.includes(level) || lunchboxClub.includes(level) || replayBoards.includes(level) ||
+      freePackBoards.includes(level);
+  }
+
+  function updateFavoriteButton() {
+    const saved = save.favorites.includes(state.level.id);
+    ui['favorite-board'].hidden = !canFavorite(state.level);
+    ui['favorite-board'].textContent = saved ? 'Remove from favourites' : 'Save to favourites';
+  }
+
+  function replayChoices() {
+    return [...replayBoards,...lunchboxClub,...story]
+      .filter((level) => level!==state.level && allowed(level) && save.stars[level.id]);
+  }
   function dailyIndex(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) return -1;
     const found = levels.findIndex((level) => level.date===date);
@@ -610,6 +672,10 @@ async function start() {
     renderPackList(ui['replay-boards'],labs ? [...replayBoards,sharedSideTable] : replayBoards);
     renderPackList(ui['free-pack'],freePackBoards);
     renderPackList(ui['club-list'],lunchboxClub);
+    const favorites = levels.filter((level) => save.favorites.includes(level.id) && allowed(level) && canFavorite(level));
+    renderPackList(ui['favorites-list'],favorites);
+    ui['favorites-section'].hidden = !favorites.length;
+    ui['shuffle-replay'].hidden = !replayChoices().length;
     ui['club-progress'].textContent = `${lunchboxClub.filter(({id}) => save.stars[id]).length} of ${lunchboxClub.length} packed`;
     const stars = totalStars();
     const slots = manifest.shelf?.slots.trophies.length ?? 12;
@@ -619,11 +685,17 @@ async function start() {
     ui['home-trophies'].textContent = trophies ? `${trophies} ${trophies===1 ? 'trophy' : 'trophies'} earned` : 'Trophies and keepsakes';
     ui['shelf-progress'].textContent = `${stars} / ${story.length*3} stars · ${trophies} / ${slots} trophies · ${figures.length} / ${figureAt.length} drivers`;
     const earned = milestones.filter(({boards}) => boards.every(({id}) => save.stars[id]));
+    const nextKeepsake = milestones.find((milestone) => !earned.includes(milestone) &&
+      milestone.boards.some((level) => allowed(level)));
+    ui['shelf-next'].hidden = !nextKeepsake;
+    if (nextKeepsake) {
+      const packed = nextKeepsake.boards.filter(({id}) => save.stars[id]).length;
+      ui['shelf-next'].textContent = `Next keepsake · ${nextKeepsake.name} · ${packed} of ${nextKeepsake.boards.length} boxes packed`;
+    }
     ui['shelf-page'].hidden = !earned.length;
     const milestonePage = earned.length && ui['shelf-page'].value==='milestones';
     const entries = milestonePage ? earned : secrets.filter((id) => save.secret.includes(id)).map((id) =>
       ({id,...manifest.secrets.items[id]}));
-    const request = ++shelfRequest;
     const occupied = new Set();
     const keepsakes = [];
     for (const entry of entries) {
@@ -639,12 +711,10 @@ async function start() {
       keepsakes.push({ ...entry,slot });
       occupied.add(slot);
     }
-    view.shelfImage({trophies,figures,keepsakes,milestonePage}).then((src) => {
-      if (!src || request!==shelfRequest || !ui['hub-panel'].open) return;
-      ui['shelf-view'].src = src;
-      ui['shelf-view'].alt = `Cozy Shelf with ${trophies} trophies and ${figures.length} driver figurines. ${keepsakes.length} keepsakes displayed.`;
-      ui['shelf-view'].hidden = false;
-    }).catch(() => {});
+    shelfProgress = {trophies,figures,keepsakes,milestonePage};
+    shelfKey = JSON.stringify([trophies,figures,keepsakes.map(({id,slot}) => [id,slot]),milestonePage]);
+    ui['shelf-view'].hidden = shelfRendered!==shelfKey;
+    if (shelfVisible || typeof IntersectionObserver!=='function') renderShelfPreview();
     const shelfControls = ui['shelf-keepsakes'];
     shelfControls.hidden = !keepsakes.length;
     shelfControls.replaceChildren(...keepsakes.map(({id,slot,name,note}) => {
@@ -730,6 +800,10 @@ async function start() {
     finished = true;
     const record = state.level.date ? save.daily : save.stars;
     const key = state.level.date ?? state.level.id;
+    if (!state.level.date && !record[key]) {
+      earnedNote = milestones.find(({boards}) => boards.includes(state.level) &&
+        boards.every(({id}) => id===key || save.stars[id]));
+    }
     record[key] = Math.max(record[key] ?? 0,rating.stars);
     if (replayBoards.includes(state.level)) {
       const flags = Number(rating.house) | (Number(rating.tidy) << 1);
@@ -756,13 +830,21 @@ async function start() {
       (missed.length ? `Ready for the next box. Extra stars on replay · ${missed.join(' ')}` :
         'Box packed and both extra goals met.') : replayBoards.includes(state.level) ?
       `${requests & 1 ? 'Done' : 'Try next'} · ${state.level.house.text} ${requests & 2 ? 'Done' : 'Try next'} · Let ${groupText(state.level.group)} touch.` :
-      ['Box packed',rating.house ? 'house rule met' : 'house rule missed',
-        rating.tidy ? 'tidy group met' : 'tidy group missed'].join(' · ');
+      (missed.length ? `Box packed. Extra stars on replay · ${missed.join(' ')}` :
+        state.level.house && state.level.group ? 'Box packed and both extra goals met.' : 'Box packed.');
+    ui['delivery-note'].hidden = !earnedNote;
+    if (earnedNote) {
+      ui['delivery-note'].querySelector('img').src = `./assets/${manifest.hosts[state.level.host]}`;
+      ui['delivery-note'].querySelector('p').textContent =
+        `${earnedNote.name} added to My Cozy Shelf. ${earnedNote.note}`;
+    }
     const next = nextIndex(1);
     const stackingNext = next!==null && levels[next].id==='w1-16';
+    const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
-    ui.continue.textContent = next===null ? 'Replay this box' :
-      (intro || stackingNext ? `Next · ${levels[next].title}` : 'Next level');
+    ui['replay-result'].hidden = (next===null && !daily) || stackingNext;
+    ui.continue.textContent = daily ? 'Daily archive' : next===null ? 'Replay this box' :
+      `Next · ${levels[next].title}`;
     ui.complete.hidden = false;
     message('Box packed.');
     updateAccess();
@@ -785,13 +867,18 @@ async function start() {
     ui['move-panel'].close();
     ui['reset-panel'].close();
     badDrops = 0;
+    earnedNote = undefined;
     endSlide();
     clearTimeout(chimeTimer);
     if (state) resetSelection();
     const learning = level===stackingLesson;
     state = restoreBoard(level,catalogue,learning ? lessonBase : restart ? undefined : save.boards[level.id]);
     const [width,depth,layers] = state.size;
+    trayCards.clear();
+    document.body.dataset.world = level.world;
     tray.classList.toggle('wide-board-tray',width >= 6 && depth >= 5 && layers === 1);
+    ui['zoom-board'].hidden = width < 6 || depth < 5 || layers !== 1;
+    ui['zoom-board'].setAttribute('aria-pressed','false');
     if (learning) state.history.length = 0;
     pointer = null;
     multi = null;
@@ -820,6 +907,7 @@ async function start() {
     }));
     const inbound = Boolean(state.source?.placements.size && !state.placements.size && !state.parked.size);
     syncBoard(inbound,true);
+    updateFavoriteButton();
     updateKeepsake();
     if (learning) {
       message('Tap Aim above the cookies, or drag the maki tray onto them.');
@@ -1009,13 +1097,14 @@ async function start() {
       if (repositioning) message('Piece stayed in its original spot.');
       return false;
     }
+    const placedId = selected;
     const { prop, item } = state.items[selected];
     badDrops = 0;
     endSlide();
     play(`${item.material}_drop`, 'drop');
     if (repositioning) endMove();
     else resetSelection();
-    view.sync(state);
+    view.sync(state,reduceMotion() ? null : placedId);
     trayContents();
     const nextTip = state.level.id==='w1-03' ? 'Try Undo or pack another snack.' :
       state.level.id==='w1-01' ? 'Now pick another snack.' : boardPrompt;
@@ -1343,7 +1432,30 @@ async function start() {
   });
   ui.continue.addEventListener('click', () => {
     if (lessonReturn) exitLesson();
+    else if (state.level.date) {
+      openHome();
+      const archive = ui['daily-archive'].closest('details');
+      archive.open = true;
+      archive.scrollIntoView({block:'start'});
+      archive.querySelector('summary').focus({preventScroll:true});
+    }
     else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
+  });
+  ui['replay-result'].addEventListener('click',() => loadLevel(index,true));
+  ui['favorite-board'].addEventListener('click', () => {
+    const {id} = state.level;
+    if (!canFavorite(state.level)) return;
+    save.favorites = save.favorites.includes(id) ? save.favorites.filter((saved) => saved!==id) :
+      [...save.favorites,id];
+    saveProgress(false,undefined,false,false,id);
+    updateFavoriteButton();
+    if (ui['hub-panel'].open) refreshHub();
+  });
+  ui['zoom-board'].addEventListener('click', () => {
+    settingsPanel.open = false;
+    const zoomed = ui['zoom-board'].getAttribute('aria-pressed')!=='true';
+    ui['zoom-board'].setAttribute('aria-pressed',String(zoomed));
+    view.zoomBoard(zoomed);
   });
   ui.sound.addEventListener('click', () => {
     settings.sound = !settings.sound;
@@ -1406,9 +1518,10 @@ async function start() {
   ui['hub-shelf'].addEventListener('click', () => {
     ui['shelf-section'].focus({ preventScroll:true });
     ui['shelf-section'].scrollIntoView({ block:'start' });
+    renderShelfPreview();
   });
   ui['hub-panel'].addEventListener('close',updateMusic);
-  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list']]) {
+  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list']]) {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
@@ -1417,6 +1530,15 @@ async function start() {
       loadLevel(Number(button.dataset.levelIndex));
     });
   }
+  ui['shuffle-replay'].addEventListener('click', () => {
+    const choices = replayChoices();
+    if (!choices.length) return;
+    const choice = choices[Math.floor(Math.random()*choices.length)];
+    const moves = save.boards[choice.id];
+    const restart = !moves || complete(restoreBoard(choice,catalogue,moves));
+    ui['hub-panel'].close();
+    loadLevel(levels.indexOf(choice),restart);
+  });
   function openDaily(date) {
     homeScroll = ui['hub-panel'].scrollTop;
     ui['hub-panel'].close();

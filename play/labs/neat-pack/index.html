@@ -38,6 +38,8 @@
           <label><input type="checkbox" data-setting="reducedMotion"> Reduce motion</label>
           <label><input type="checkbox" data-setting="largeText"> Large text</label>
           <button id="help" type="button">Controls help</button>
+          <button id="favorite-board" type="button" hidden>Save to favourites</button>
+          <button id="zoom-board" type="button" aria-pressed="false" hidden>Zoom board</button>
           <button id="defer" type="button">Come back later</button>
           <button id="restore-game" type="button" hidden>Restore purchase</button>
           <button id="privacy" type="button" hidden>Privacy policy</button>
@@ -76,7 +78,12 @@
           <h2 id="completion-title">All packed!</h2>
           <div id="rating" class="rating" aria-label="Stars earned"></div>
           <p id="completion-message"></p>
+          <div id="delivery-note" hidden>
+            <img alt="" width="36" height="36">
+            <p></p>
+          </div>
           <button id="continue" class="primary" type="button">Next level</button>
+          <button id="replay-result" type="button" class="primary" hidden>Replay this box</button>
           <button id="practise-next" type="button" class="primary" hidden>Try a quick stack first</button>
           <button id="finale-offer" class="primary" type="button" hidden>Explore the next worlds</button>
         </div>
@@ -165,6 +172,10 @@
       <summary>Lunchbox Club <small id="club-progress"></small></summary>
       <ul id="club-list" class="hub-list"></ul>
     </details>
+    <details id="favorites-section" hidden>
+      <summary>Favourites</summary>
+      <ul id="favorites-list" class="hub-list"></ul>
+    </details>
     <button id="hub-shelf" class="home-shelf" type="button"><img src="./assets/webp/ui/shelf.webp" alt=""><span><strong>My Cozy Shelf</strong><small id="home-trophies">Trophies and keepsakes</small></span><span aria-hidden="true">›</span></button>
     <div class="home-footer"><button id="home-help" type="button">How to play</button></div>
     <details>
@@ -174,6 +185,7 @@
     <details>
       <summary>Bonus boards</summary>
       <ul id="replay-boards" class="hub-list"></ul>
+      <button id="shuffle-replay" type="button" class="primary" hidden>Shuffle a replay</button>
     </details>
     <details id="free-pack-section">
       <summary>Free Pack</summary>
@@ -184,6 +196,7 @@
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
       <p id="shelf-progress"></p>
+      <p id="shelf-next" hidden></p>
       <select id="shelf-page" aria-label="Choose a keepsake display" hidden>
         <option value="found">Found keepsakes</option>
         <option value="milestones">Milestone keepsakes</option>
