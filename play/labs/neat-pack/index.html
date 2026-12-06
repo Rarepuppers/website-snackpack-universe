@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#fff8ee">
-  <title>Neat Pack: Cozy 3D Puzzle · Controls prototype</title>
+  <title>Neat Pack: Cozy 3D Puzzle · Morning Bento</title>
   <link rel="icon" type="image/webp" sizes="512x512" href="./assets/webp/launch/launcher_icon.webp">
   <meta property="og:title" content="Neat Pack: Cozy 3D Puzzle">
   <meta property="og:image" content="https://neat-pack-playtest-e56a02.pages.dev/play/labs/neat-pack/assets/webp/launch/feature_graphic.webp">
@@ -19,16 +19,28 @@
   <main class="game">
     <header class="head">
       <div>
-        <p class="series">Neat Pack · Controls prototype</p>
+        <p class="series">Neat Pack · Morning Bento</p>
         <h1 id="title">Morning Bento</h1>
       </div>
+      <div class="settings-actions">
       <button type="button" id="sound" class="icon-only" aria-label="Sound" aria-pressed="false">
         <img width="26" height="26" src="./assets/webp/ui/sound_off.webp" alt="">
       </button>
+      <details class="settings">
+        <summary aria-label="Settings"><img width="26" height="26" src="./assets/webp/ui/settings.webp" alt=""></summary>
+        <div class="settings-panel">
+          <label><input type="checkbox" data-setting="music"> Music</label>
+          <label><input type="checkbox" data-setting="haptics"> Haptics</label>
+          <label><input type="checkbox" data-setting="leftHanded"> Left-handed tray</label>
+          <label><input type="checkbox" data-setting="reducedMotion"> Reduce motion</label>
+          <label><input type="checkbox" data-setting="largeText"> Large text</label>
+        </div>
+      </details>
+      </div>
     </header>
     <div class="host">
       <img src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
-      <p id="tip">Loading the packing table…</p>
+      <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
     </div>
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
@@ -37,8 +49,8 @@
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
       <section id="complete" class="completion" hidden aria-labelledby="completion-title">
         <div>
-          <img width="44" height="44" src="./assets/webp/ui/star_on.webp" alt="">
           <h2 id="completion-title">All packed!</h2>
+          <div id="rating" class="rating" aria-label="Stars earned"></div>
           <p id="completion-message"></p>
           <button id="continue" class="primary" type="button">Next level</button>
         </div>
@@ -48,7 +60,8 @@
       <div class="toolbar" role="group" aria-label="Packing tools">
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
         <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
-        <button type="button" id="tip-item"><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
+        <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
+        <button type="button" id="peek" aria-pressed="false" hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
         <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
       </div>
       <div class="tray-head">

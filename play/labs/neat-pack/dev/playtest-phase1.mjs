@@ -55,17 +55,20 @@ try {
   const finger = await page.context().newCDPSession(page);
   const source = await page.locator('[data-item="0"]').boundingBox();
   const start = { x:source.x+source.width/2, y:source.y+source.height/2 };
-  const project = async (position) => page.evaluate(async ({ width,height, position }) => {
+  const project = async (position, size = [3,3,1]) => page.evaluate(async ({ position,size }) => {
     const THREE = await import('/play/labs/neat-pack/vendor/three.module.min.js');
+    const { width,height } = document.querySelector('#board').getBoundingClientRect();
+    const [w,d,h] = size;
     const aspect = width/height;
-    const half = Math.max(5*.37/aspect,5*.34+.36);
+    const half = Math.max((w+d)*.37/aspect,(w+d)*.34+.36*h);
     const camera = new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,90);
-    camera.position.set(6.9,11.36,6.9);
-    camera.lookAt(1.5,.16,1);
+    const target = new THREE.Vector3(w/2,(h-1)*.20+.16,d/2);
+    camera.position.copy(target).add(new THREE.Vector3(5.4,11.2,5.9));
+    camera.lookAt(target);
     camera.updateMatrixWorld();
     const cell = new THREE.Vector3(...position).project(camera);
     return { x:(cell.x+1)*width/2, y:(1-cell.y)*height/2 };
-  },{ ...css,position });
+  },{ position,size });
   const target = await project([.5,0,.5]);
   const point = { x:css.x+target.x, y:css.y+target.y };
   const touch = (type,touchPoints=[]) => finger.send('Input.dispatchTouchEvent',{type,touchPoints});
@@ -105,38 +108,96 @@ try {
 
   console.log('PASS · touch release, cancellation, and two-finger gesture suppress unintended drops');
 
-  // Solve every board through the shipped controls, independent of pointer
-  // projection. The engine check separately verifies each landing height.
-  for (const [index, level] of levels.entries()) {
-    await page.locator('#level').selectOption(String(index));
-    for (const { id,x,z,rotation,tipped } of level.solution) {
-      await page.locator(`[data-item="${id}"]`).press('Enter');
-      for (let i=0; i<rotation; i++) await page.locator('#turn').click();
-      if (tipped) await page.locator('#tip-item').click();
-      await board.focus();
-      await page.keyboard.press('ArrowLeft');
-      for (let i=0; i<x; i++) await page.keyboard.press('ArrowRight');
-      for (let i=0; i<z; i++) await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
-      assert.equal(await page.locator('#remaining').textContent(),
-        `${id+1} / ${level.items.length} packed`, `Level ${index+1}, item ${id}`);
-    }
-    assert.ok(await page.locator('#complete').isVisible());
-    await page.locator('#undo').click();
-    assert.ok(await page.locator('#complete').isHidden());
+  await page.locator('#hint').click();
+  await page.waitForFunction(() => /^Try .+ on the dotted cells/.test(document.querySelector('#feedback').textContent));
+  assert.equal(await page.locator('#tray [data-hint]').count(),1);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  await page.locator('#sound').click();
+  await page.locator('.settings summary').click();
+  await page.locator('[data-setting="leftHanded"]').check();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 5 packed');
+  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'true');
+  assert.ok(await page.locator('body').evaluate((body) => body.classList.contains('left-handed')));
+  await page.locator('#undo').click();
+  assert.equal(await page.locator('#remaining').textContent(),'0 / 5 packed');
+  await page.locator('#sound').click();
+
+  async function place({ id,x,z,rotation }) {
+    await page.locator(`[data-item="${id}"]`).press('Enter');
+    for (let i=0; i<rotation; i++) await page.locator('#turn').click();
+    await board.focus();
+    await page.keyboard.press('ArrowLeft');
+    for (let i=0; i<x; i++) await page.keyboard.press('ArrowRight');
+    for (let i=0; i<z; i++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
   }
 
+  await page.locator('#level').selectOption('1');
+  await place({id:2,x:1,z:0,rotation:0});
+  await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/lifting the outlined onigiri/i);
+  assert.equal(await page.locator('#remaining').textContent(),'1 / 3 packed');
+  await page.locator('#undo').click();
+  await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/dotted cells/i);
+  console.log('PASS · placement and obstruction hints, mid-box save, settings, and undo after reload');
+
+  await page.locator('#level').selectOption('15');
+  const layered = levels[15];
+  const topIndex = layered.solution.findIndex(({y}) => y===1);
+  for (const move of layered.solution.slice(0,topIndex)) await place(move);
+  const upperMove = layered.solution[topIndex];
+  const upperButton = page.locator(`[data-item="${upperMove.id}"]`);
+  await upperButton.press('Enter');
+  for (let i=0; i<upperMove.rotation; i++) await page.locator('#turn').click();
+  const upperSource = await upperButton.boundingBox();
+  const upperBoard = await board.boundingBox();
+  const upperTarget = await project([upperMove.x+.5,1,upperMove.z+.5],layered.container.size);
+  await touch('touchStart',[{x:upperSource.x+upperSource.width/2,y:upperSource.y+upperSource.height/2}]);
+  await touch('touchMove',[{x:upperBoard.x+upperTarget.x,y:upperBoard.y+upperTarget.y}]);
+  assert.equal(await page.locator('#feedback').textContent(),'Fits on layer 2');
+  await touch('touchEnd');
+  assert.equal(await page.locator('#remaining').textContent(),`${topIndex+1} / ${layered.items.length} packed`);
+  console.log('PASS · touch targets the visible top surface when stacking');
+
+  // Play every board through the shipped controls.
+  for (const [index,level] of levels.entries()) {
+    await page.locator('#level').selectOption(String(index));
+    await page.locator('#restart').click();
+    for (const [turn,move] of level.solution.entries()) {
+      await place(move);
+      assert.equal(await page.locator('#remaining').textContent(),
+        `${turn+1} / ${level.items.length} packed`, `Level ${index+1}, item ${move.id}`);
+    }
+    assert.ok(await page.locator('#complete').isVisible());
+    assert.equal(await page.locator('#rating').getAttribute('aria-label'),'3 of 3 stars');
+    if (index<levels.length-1) await page.locator('#undo').click();
+  }
+  await page.goto(url);
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  assert.equal(await page.locator('#level').inputValue(),'19');
+  assert.equal(await page.locator('#rating').getAttribute('aria-label'),'3 of 3 stars');
+  assert.match(await page.locator('#level option:checked').textContent(),/3★/);
+  await page.locator('#continue').click();
+  assert.equal(await page.locator('#level').inputValue(),'19');
+  assert.ok(await page.locator('#complete').isHidden());
+  await page.locator('#peek').press('Space');
+  assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'false');
+  assert.ok(await page.locator('#peek').isVisible());
+
   await page.setViewportSize({width:360,height:640});
-  await page.locator('#level').selectOption('9');
+  await page.locator('#level').selectOption('19');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),360);
   const restart = await page.locator('#restart').boundingBox();
   assert.ok(restart && restart.y + restart.height <= 640);
   if (process.env.NEAT_PACK_SCREENSHOT) {
-    await page.locator('#level').selectOption('5');
     await page.screenshot({ path:process.env.NEAT_PACK_SCREENSHOT });
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS · 10 levels via the UI, touch drop/cancel/swivel, lift/undo, and 412 × 915 / 360 × 640 layouts');
+  console.log('PASS · 20 levels at three stars through the UI, saved results, replay, Peek, and 412 × 915 / 360 × 640 layouts');
 } finally {
   await browser?.close();
   if (server.listening) server.close();

@@ -1,0 +1,188 @@
+import { canLift, drop, orient, preview, score } from './engine.js';
+
+const inputCache = new WeakMap();
+
+function catalogPlacements(state) {
+  const [w, d, h] = state.size;
+  const bit = (x, z, y) => 1n << BigInt(x + w * (z + d * y));
+  const mask = (cells) => cells.reduce((sum, cell) => sum | bit(...cell), 0n);
+  const blockers = mask(state.blocked);
+  const all = (1n << BigInt(w*d*h)) - 1n;
+  const encode = (cells) => {
+    let above = 0n;
+    let below = 0n;
+    for (const [x,z,y] of cells) {
+      for (let k = y + 1; k < h; k++) above |= bit(x,z,k);
+      for (let k = 0; k < y; k++) below |= bit(x,z,k);
+    }
+    const shape = mask(cells);
+    return { mask: shape, above: above & ~shape, below: below & ~shape };
+  };
+  const byProp = new Map();
+  for (const { prop, item } of state.items) {
+    if (byProp.has(prop)) continue;
+    const options = [];
+    const seen = new Set();
+    const category = state.level.container.category;
+    byProp.set(prop, options);
+    if (category && !item.tags.includes(category)) continue;
+    for (const tipped of state.level.world === 1 || item.tags.includes('upright') ? [false] : [false,true]) {
+      for (let rotation = 0; rotation < 4; rotation++) {
+        const pose = orient(item,rotation,tipped);
+        for (let y=0; y<=h-pose.size[2]; y++) {
+          for (let z=0; z<=d-pose.size[1]; z++) {
+            for (let x=0; x<=w-pose.size[0]; x++) {
+              const cells = pose.cells.map(([a,b,c]) => [a+x,b+z,c+y]);
+              const bounds = encode(cells);
+              if (((bounds.mask | bounds.above) & blockers) || seen.has(bounds.mask)) continue;
+              seen.add(bounds.mask);
+              options.push({ x,z,y,rotation,tipped,cells,...bounds });
+            }
+          }
+        }
+      }
+    }
+  }
+  return { blockers, all, encode, byProp };
+}
+
+function replay(state, targets) {
+  const trial = { ...state, history: [], placements: new Map(state.placements), parked: new Map(state.parked) };
+  const remaining = [...targets];
+  const moves = [];
+  while (remaining.length) {
+    const index = remaining.findIndex((target) => remaining.every((other) =>
+      target === other || !(target.below & other.mask)));
+    if (index < 0) return null;
+    const [{ id, x, z, y, rotation, tipped }] = remaining.splice(index, 1);
+    if (preview(trial,id,x,z,rotation,tipped)?.y !== y || !drop(trial,id,x,z,rotation,tipped)) return null;
+    moves.push({ id, x, z, y, rotation, tipped });
+  }
+  return { moves, stars: score(trial).stars };
+}
+
+function catalogFor(state) {
+  if (!inputCache.has(state)) inputCache.set(state, catalogPlacements(state));
+  return inputCache.get(state);
+}
+
+// Search geometric layouts with item/cell constraints, then replay each leaf
+// through the same gravity and hard rules used by the interactive board.
+export function solve(state, { limit = 1, minStars = 1, deadline = Infinity, maxNodes = Infinity, unturned = false } = {}) {
+  const { blockers, all, encode, byProp } = catalogFor(state);
+  let fixed = blockers;
+  for (const entry of state.placements.values()) fixed |= encode(entry.cells).mask;
+  const pending = state.items.filter(({ id }) => !state.placements.has(id));
+  const uncovers = state.size.reduce((product, n) => product*n, 1) -
+    state.blocked.length -
+    [...state.placements.values()].reduce((n, entry) => n + entry.cells.length, 0);
+  const exact = pending.reduce((n, { item }) => n + (item.shape?.length ?? item.cells.reduce((a,b) => a*b)), 0) === uncovers;
+  const solutions = [];
+  const unique = new Set();
+  let nodes = 0;
+  let deadEnds = 0;
+  let timedOut = false;
+  const targets = [];
+  const options = new Map(pending.map(({ id, prop }) => [id, byProp.get(prop)
+    .filter((candidate) => !((candidate.mask | candidate.above) & fixed) &&
+      (!unturned || (!candidate.rotation && !candidate.tipped)))]));
+
+  function search(occupied, rest) {
+    nodes++;
+    if (nodes > maxNodes || ((nodes & 31) === 1 && performance.now() >= deadline)) {
+      timedOut = true;
+      return;
+    }
+    if (!rest.length) {
+      const signature = targets.map(({ id, mask }) => `${state.items[id].prop}:${mask}`).sort().join('|');
+      if (unique.has(signature)) return;
+      unique.add(signature);
+      const solution = replay(state, targets);
+      if (solution && solution.stars >= minStars) solutions.push(solution.moves);
+      else deadEnds++;
+      return;
+    }
+    let choices;
+    const fit = new Map();
+    const props = new Set();
+    for (const { id, prop } of rest) {
+      if (props.has(prop)) continue;
+      props.add(prop);
+      const available = options.get(id).filter(({ mask }) => !(mask & occupied));
+      if (!available.length) { deadEnds++; return; }
+      fit.set(id, available);
+      if (!choices || available.length < choices.length) choices = available.map((option) => [id, option]);
+    }
+    if (exact && choices.length > 1) {
+      for (let empty = all & ~occupied; empty; empty &= empty-1n) {
+        const cell = empty & -empty;
+        const covers = [];
+        for (const [id, available] of fit) {
+          for (const option of available) if (option.mask & cell) covers.push([id, option]);
+        }
+        if (!covers.length) { deadEnds++; return; }
+        if (covers.length < choices.length) choices = covers;
+        if (choices.length === 1) break;
+      }
+    }
+    for (const [id, option] of choices) {
+      targets.push({ id, ...option });
+      search(occupied | option.mask, rest.filter((entry) => entry.id !== id));
+      targets.pop();
+      if (timedOut || solutions.length >= limit) break;
+    }
+  }
+  search(fixed, pending);
+  return { solutions, nodes, deadEnds, timedOut };
+}
+
+function fromKnownLayout(state) {
+  const solution = state.level.solution;
+  if (!solution) return null;
+  const used = new Set();
+  const targets = [];
+  const { encode } = catalogFor(state);
+  const candidates = solution.map((move) => {
+    const { id,x,z,y,rotation,tipped } = move;
+    const pose = orient(state.items[id].item,rotation,tipped);
+    return { ...move, ...encode(pose.cells.map(([a,b,c]) => [a+x,b+z,c+y])) };
+  });
+  for (const [id, placement] of state.placements) {
+    const mask = encode(placement.cells).mask;
+    const match = candidates.find((move) => !used.has(move.id) && move.mask===mask &&
+      state.items[move.id].prop===state.items[id].prop);
+    if (!match) return null;
+    used.add(match.id);
+  }
+  const remaining = state.items.filter(({id}) => !state.placements.has(id));
+  for (const move of candidates) {
+    if (used.has(move.id)) continue;
+    const index = remaining.findIndex(({prop}) => prop===state.items[move.id].prop);
+    if (index < 0) return null;
+    targets.push({ ...move, id: remaining.splice(index,1)[0].id });
+  }
+  return replay(state,targets)?.moves;
+}
+
+export function hint(state, budget = 160) {
+  const deadline = performance.now() + budget;
+  const known = fromKnownLayout(state);
+  if (known?.length) return { move: known[0] };
+  const { solutions, timedOut } = solve(state, { deadline });
+  if (solutions.length) return { move: solutions[0][0] };
+  if (timedOut) return { busy: true };
+  // Try a single accessible lift first, in packing order. If none is
+  // sufficient, point to the first liftable item along a replay to a solution.
+  const movable = [...state.placements.keys()].filter((id) => canLift(state, id));
+  for (const id of movable) {
+    const placements = new Map(state.placements);
+    placements.delete(id);
+    const test = { ...state, placements };
+    inputCache.set(test,catalogFor(state));
+    if (fromKnownLayout(test)) return { lift: id };
+    const retry = solve(test, { deadline });
+    if (retry.solutions.length) return { lift: id };
+    if (retry.timedOut) break;
+  }
+  return movable.length ? { lift: movable.at(-1) } : { busy: true };
+}

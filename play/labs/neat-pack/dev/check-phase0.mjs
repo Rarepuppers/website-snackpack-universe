@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogueURL, parseCatalogue, validateCatalogue } from '../catalogue.js';
 import { canLift, complete, createGame, drop, lift, orient, preview, undo } from '../engine.js';
-import { levels } from '../levels.js';
+import { levels } from './phase0-fixtures.mjs';
 
 const document = JSON.parse(readFileSync(catalogueURL, 'utf8'));
 const catalogue = parseCatalogue(document);

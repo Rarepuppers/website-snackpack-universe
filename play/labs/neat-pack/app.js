@@ -1,6 +1,8 @@
 import { itemName, loadCatalogue } from './catalogue.js';
 import { levels } from './levels.js';
-import { complete, createGame, drop, lift, orient, preview, undo } from './engine.js';
+import { complete, drop, lift, preview, score, undo } from './engine.js';
+import { hint } from './solver.js';
+import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
 import { PackingView } from './render3d.js';
 
 const byId = (id) => document.getElementById(id);
@@ -8,8 +10,8 @@ const canvas = byId('board');
 const tray = byId('tray');
 const feedback = byId('feedback');
 const selectLevel = byId('level');
-const ui = Object.fromEntries(['title','tip','undo','turn','tip-item','swivel','previous','next',
-  'restart','remaining','cancel','sound','complete','completion-message','continue'].map((id) => [id, byId(id)]));
+const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek','swivel','previous','next',
+  'restart','remaining','cancel','sound','complete','rating','completion-message','continue'].map((id) => [id, byId(id)]));
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -30,19 +32,23 @@ async function start() {
   let state;
   let selected = null;
   let rotation = 0;
-  let tipped = false;
   let cell = null;
   let proposalKey = '';
   let pointer = null;
   let multi = null;
   let muteClickUntil = 0;
-  let sound = false;
+  let storage;
+  try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
+  const save = readSave(storage, levels);
+  const settings = save.settings;
+  let music;
+  let hinted = null;
   let finished = false;
   const touches = new Map();
   const players = new Map();
 
   function play(name, id) {
-    if (!sound) return;
+    if (!settings.sound) return;
     const entry = manifest.audio?.[name];
     const file = Array.isArray(entry) ? entry[(id ?? 0) % entry.length] : entry;
     if (!file) return;
@@ -60,11 +66,13 @@ async function start() {
     ui.undo.disabled = !state.history.length;
     ui.turn.disabled = selected === null;
     ui.cancel.hidden = selected === null;
-    ui['tip-item'].disabled = selected === null || state.items[selected].item.tags.includes('upright');
-    ui['tip-item'].setAttribute('aria-pressed', String(tipped));
+    ui.hint.disabled = finished;
+    ui.peek.hidden = state.size[2] < 2;
     ui.remaining.textContent = `${state.placements.size} / ${state.items.length} packed`;
     for (const button of tray.querySelectorAll('[data-item]')) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.item) === selected));
+      const id = Number(button.dataset.item);
+      button.setAttribute('aria-pressed', String(id === selected));
+      button.toggleAttribute('data-hint', id === hinted);
     }
   }
 
@@ -101,16 +109,75 @@ async function start() {
   function resetSelection() {
     selected = null;
     rotation = 0;
-    tipped = false;
     cell = null;
     proposalKey = '';
+    clearHint();
     view.showGhost(null);
     tools();
   }
 
-  function loadLevel(number) {
+  function clearHint() {
+    hinted = null;
+    view.showObstruction(null);
+  }
+
+  function saveProgress(board = true, setting) {
+    saveBoard(save,state);
+    writeSave(storage,save,levels,{ board,setting });
+    selectLevel.options[index].textContent = levelLabel(levels[index]);
+  }
+
+  function levelLabel(level) {
+    const best = save.stars[level.id] ?? 0;
+    return `${level.n}. ${level.title}${best ? ` · ${best}★` : ''}`;
+  }
+
+  function applySettings() {
+    document.body.classList.toggle('left-handed',settings.leftHanded);
+    document.body.classList.toggle('reduce-motion',settings.reducedMotion);
+    document.body.classList.toggle('large-text',settings.largeText);
+    ui.sound.setAttribute('aria-pressed',String(settings.sound));
+    ui.sound.firstElementChild.src = `./assets/webp/ui/sound_${settings.sound ? 'on' : 'off'}.webp`;
+  }
+
+  function updateMusic() {
+    if (!settings.music) { music?.pause(); return; }
+    if (!music && manifest.audio?.music_world1) {
+      music = new Audio(new URL(`./assets/${manifest.audio.music_world1}`,location.href));
+      music.loop = true;
+      music.volume = .22;
+    }
+    if (music?.paused) music.play().catch(() => {});
+  }
+
+  const groupText = (group) => group[0] === group[1] ? `matching ${itemName(group[0]).toLowerCase()} pieces` :
+    `${itemName(group[0]).toLowerCase()} and ${itemName(group[1]).toLowerCase()}`;
+
+  function showResult(focus = false) {
+    const rating = score(state);
+    finished = true;
+    save.stars[state.level.id] = Math.max(save.stars[state.level.id] ?? 0,rating.stars);
+    ui.rating.replaceChildren(...['packed','house','tidy'].map((key) => {
+      const star = new Image(29,29);
+      star.src = `./assets/webp/ui/star_${rating[key] ? 'on' : 'off'}.webp`;
+      star.alt = '';
+      return star;
+    }));
+    ui.rating.setAttribute('aria-label',`${rating.stars} of 3 stars`);
+    ui['completion-message'].textContent = [
+      'Box packed', rating.house ? 'house rule met' : 'house rule missed',
+      rating.tidy ? 'tidy group met' : 'tidy group missed',
+    ].join(' · ');
+    ui.continue.textContent = index < levels.length-1 ? 'Next level' : 'Replay this box';
+    ui.complete.hidden = false;
+    if (focus) ui.continue.focus();
+    tools();
+  }
+
+  function loadLevel(number, restart = false) {
     index = Math.max(0, Math.min(levels.length - 1, number));
-    state = createGame(levels[index], catalogue);
+    const level = levels[index];
+    state = restoreBoard(level,catalogue,restart ? undefined : save.boards[level.id]);
     pointer = null;
     multi = null;
     touches.clear();
@@ -121,10 +188,15 @@ async function start() {
     ui.next.disabled = index === levels.length - 1;
     ui.title.textContent = state.level.title;
     ui.tip.textContent = state.level.line;
+    ui.goals.textContent = `${state.level.house.text} Let ${groupText(state.level.group)} touch.`;
     view.setLevel(state);
+    setPeek(false);
+    view.sync(state);
     resetSelection();
     trayContents();
-    message('Choose or drag a snack.');
+    if (complete(state)) showResult();
+    else message(state.placements.size ? 'Your box is right where you left it.' : 'Choose or drag a snack.');
+    saveProgress(restart);
     const url = new URL(location.href);
     url.searchParams.set('level', String(index + 1));
     history.replaceState(null, '', url);
@@ -135,9 +207,9 @@ async function start() {
     if (selected === id) return;
     selected = id;
     rotation = 0;
-    tipped = false;
     cell = null;
     proposalKey = '';
+    clearHint();
     view.showGhost(null);
     tools();
     message(`${itemName(state.items[id].prop)} selected. Choose a spot in the box.`);
@@ -146,10 +218,10 @@ async function start() {
 
   function at(target, force = false) {
     cell = target;
-    const key = `${selected}/${target}/${rotation}/${tipped}`;
+    const key = `${selected}/${target}/${rotation}`;
     if (key === proposalKey && !force) return null;
     proposalKey = key;
-    const result = selected === null || !target ? null : preview(state, selected, ...target, rotation, tipped);
+    const result = selected === null || !target ? null : preview(state, selected, ...target, rotation);
     view.showGhost(result);
     if (result) {
       message(result.kind === 'fit' ? (result.y ? `Fits on layer ${result.y + 1}` : 'Fits') : result.reason, result.kind);
@@ -165,31 +237,49 @@ async function start() {
     at(cell, true);
   }
 
-  function tip() {
-    if (selected === null || !orient(state.items[selected].item, rotation, !tipped)) return;
-    tipped = !tipped;
-    at(cell, true);
-    tools();
+  function showHint() {
+    if (finished) return;
+    const result = hint(state);
+    if (result.move) {
+      const move = result.move;
+      choose(move.id);
+      hinted = move.id;
+      rotation = move.rotation;
+      at([move.x,move.z],true);
+      tools();
+      const snack = itemName(state.items[move.id].prop);
+      message(`Try ${snack} on the dotted cells${move.y ? ' on the top layer' : ''}.`, 'fit');
+      canvas.focus({ preventScroll: true });
+    } else if (result.lift !== undefined) {
+      resetSelection();
+      view.showObstruction(result.lift);
+      const snack = itemName(state.items[result.lift].prop);
+      message(`Try lifting the outlined ${snack} to make room.`, 'rule');
+    } else {
+      message('That layout needs more searching. Try lifting a snack or undoing the last move.');
+    }
+  }
+
+  function setPeek(on) {
+    ui.peek.setAttribute('aria-pressed',String(on));
+    view.peek(on);
   }
 
   function commit(target) {
     const proposal = at(target, true);
-    if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation, tipped)) return;
+    if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation)) return;
     const { id, prop, item } = state.items[selected];
     play(`${item.material}_drop`, id);
     resetSelection();
     view.sync(state);
     trayContents();
     message(`${itemName(prop)} packed.`);
+    if (settings.haptics) navigator.vibrate?.(12);
     if (complete(state)) {
-      finished = true;
-      ui['completion-message'].textContent = index < levels.length - 1
-        ? `Level ${index + 1} of ${levels.length} complete.` : 'You packed the last box.';
-      ui.continue.textContent = index < levels.length - 1 ? 'Next level' : 'Play again';
-      ui.complete.hidden = false;
-      ui.continue.focus();
+      showResult(true);
       play('box_full');
     }
+    saveProgress();
   }
 
   function liftAt(x, y) {
@@ -203,6 +293,7 @@ async function start() {
     trayContents();
     view.sync(state);
     message(`${itemName(state.items[id].prop)} returned to the tray.`);
+    saveProgress();
   }
 
   function undoAction() {
@@ -213,6 +304,7 @@ async function start() {
     view.sync(state);
     trayContents();
     message('Placement undone.');
+    saveProgress();
   }
 
   function cancelSelection() {
@@ -312,6 +404,7 @@ async function start() {
     pointer = null;
     multi = null;
     touches.clear();
+    setPeek(false);
     if (selected !== null) at(null,true);
   });
   canvas.addEventListener('pointerleave', () => { if (!pointer && selected !== null) at(null); });
@@ -331,22 +424,45 @@ async function start() {
   });
   ui.undo.addEventListener('click', undoAction);
   ui.turn.addEventListener('click', turn);
-  ui['tip-item'].addEventListener('click', tip);
+  ui.hint.addEventListener('click', showHint);
+  ui.peek.addEventListener('pointerdown', (event) => {
+    ui.peek.setPointerCapture(event.pointerId);
+    setPeek(true);
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture','keyup','blur']) {
+    ui.peek.addEventListener(event, () => setPeek(false));
+  }
+  ui.peek.addEventListener('keydown',(event) => {
+    if (event.key===' ' || event.key==='Enter') setPeek(true);
+  });
   ui.swivel.addEventListener('click', () => swivel());
   ui.cancel.addEventListener('click', cancelSelection);
   ui.previous.addEventListener('click', () => loadLevel(index-1));
   ui.next.addEventListener('click', () => loadLevel(index+1));
-  ui.restart.addEventListener('click', () => loadLevel(index));
-  ui.continue.addEventListener('click', () => loadLevel((index+1)%levels.length));
+  ui.restart.addEventListener('click', () => loadLevel(index,true));
+  ui.continue.addEventListener('click', () => index+1 < levels.length ? loadLevel(index+1) : loadLevel(index,true));
   ui.sound.addEventListener('click', () => {
-    sound = !sound;
-    ui.sound.setAttribute('aria-pressed', String(sound));
-    ui.sound.firstElementChild.src = `./assets/webp/ui/sound_${sound ? 'on' : 'off'}.webp`;
+    settings.sound = !settings.sound;
+    applySettings();
+    saveProgress(false,'sound');
   });
-  levels.forEach((level, i) => selectLevel.add(new Option(`${i+1}. ${level.title}`, String(i))));
+  for (const checkbox of document.querySelectorAll('[data-setting]')) {
+    const name = checkbox.dataset.setting;
+    checkbox.checked = settings[name];
+    checkbox.addEventListener('change', () => {
+      settings[name] = checkbox.checked;
+      applySettings();
+      if (name==='music') updateMusic();
+      saveProgress(false,name);
+    });
+  }
+  applySettings();
+  document.addEventListener('click', updateMusic, { passive: true });
+  levels.forEach((level, i) => selectLevel.add(new Option(levelLabel(level), String(i))));
   selectLevel.addEventListener('change', () => loadLevel(Number(selectLevel.value)));
   const requested = Number(new URL(location.href).searchParams.get('level'));
-  loadLevel(Number.isInteger(requested) && requested > 0 ? requested-1 : 0);
+  const resume = levels.findIndex(({id}) => id===save.active);
+  loadLevel(Number.isInteger(requested) && requested>0 && requested<=levels.length ? requested-1 : resume);
   document.documentElement.dataset.ready = 'true';
 }
 
