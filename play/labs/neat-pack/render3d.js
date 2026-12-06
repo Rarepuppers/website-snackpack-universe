@@ -218,6 +218,7 @@ export class PackingView {
     };
     await Promise.all([
       ...Object.values(data.trophies).slice(0,progress.trophies).map(({file},i) => add(file,data.slots.trophies[i])),
+      ...progress.keepsakes.map(({id,slot}) => add(this.manifest.secrets.items[id].file,[(slot-1)*3.03,.35,.82])),
       ...progress.figures.map(({key,index}) => add(this.manifest.figurines[key],data.slots.figurines[index])),
     ]);
     if (!this.thumbnailRenderer) {
@@ -265,8 +266,7 @@ export class PackingView {
       this.draw();
     });
     const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
-    this.lidFile = kit.lid;
-    this.containerAsset(this.lidFile);
+    this.lidAsset = this.containerAsset(kit.lid);
     const specs = [];
     const zones = state.level.container.zones ?? [{x:0,width:w}];
     const partFor = ({category}) => this.manifest.containers?.crate?.colourways?.[category]?.parts ?? kit;
@@ -472,11 +472,12 @@ export class PackingView {
     this.draw();
   }
 
-  loadTruck(duration) {
+  loadTruck(duration, settled = () => {}) {
     const board = this.state;
+    const closing = this.lid.children[0];
     const start = performance.now();
     const move = (now) => {
-      if (this.state!==board || !this.lid.children.length) return;
+      if (this.state!==board || this.lid.children[0]!==closing) return;
       const t = duration ? Math.min(1,(now-start)/duration) : 1;
       const distance = t*t*6.8;
       for (const group of [this.containerVisual,this.placed,this.lid]) {
@@ -484,6 +485,7 @@ export class PackingView {
       }
       this.draw();
       if (t<1) requestAnimationFrame(move);
+      else settled();
     };
     move(start);
   }
@@ -493,7 +495,7 @@ export class PackingView {
     const holder = new THREE.Group();
     const [w,d,h] = this.state.size;
     this.lid.add(holder);
-    this.containerAsset(this.lidFile).then((asset) => {
+    this.lidAsset.then((asset) => {
       if (holder.parent !== this.lid) return;
       if (!asset) { settled(); return; }
       const lid = asset.clone();

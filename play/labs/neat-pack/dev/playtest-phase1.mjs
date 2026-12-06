@@ -167,6 +167,9 @@ try {
   console.log('PASS · shape and turn preview, tap-to-place and lift, transactional board drag, cancel and Undo after reload');
 
   await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/footprint/i);
+  assert.equal(await page.locator('#tray [data-hint]').count(),0);
+  await page.locator('#hint').click();
   await page.waitForFunction(() => /^Try .+ on the dotted cells/.test(document.querySelector('#feedback').textContent));
   assert.equal(await page.locator('#tray [data-hint]').count(),1);
   await page.keyboard.press('Enter');
@@ -196,9 +199,13 @@ try {
   await page.locator('#level').selectOption('1');
   await place({id:2,x:1,z:0,rotation:0});
   await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/onigiri is taking up space/i);
+  await page.locator('#hint').click();
   assert.match(await page.locator('#feedback').textContent(),/lifting the outlined onigiri/i);
   assert.equal(await page.locator('#remaining').textContent(),'1 / 3 packed');
   await page.locator('#undo').click();
+  await page.locator('#hint').click();
+  assert.equal(await page.locator('#hint').textContent(),'Show move');
   await page.locator('#hint').click();
   assert.match(await page.locator('#feedback').textContent(),/dotted cells/i);
   console.log('PASS · placement and obstruction hints, mid-box save, settings, and undo after reload');
@@ -248,7 +255,7 @@ try {
       assert.equal(await page.locator('#remaining').textContent(),
         `${turn+1} / ${level.items.length} packed`, `Level ${index+1}, item ${move.id}`);
     }
-    assert.ok(await page.locator('#complete').isVisible());
+    await page.locator('#complete').waitFor({state:'visible'});
     assert.equal(await page.locator('#rating').getAttribute('aria-label'),'3 of 3 stars');
     if (index<levels.length-1) await page.locator('#undo').click();
   }
@@ -297,12 +304,20 @@ try {
   if (process.env.NEAT_PACK_ART_PROOF) {
     await place(levels[0].solution[0]);
     await page.locator('#hint').click();
+    await page.locator('#hint').click();
     await page.screenshot({path:process.env.NEAT_PACK_ART_PROOF});
     await page.locator('#restart').click();
   }
   for (const move of levels[0].solution) await place(move);
+  assert.ok(await page.locator('#complete').isHidden());
+  assert.match(await page.locator('#feedback').textContent(),/closing the box/i);
   await heard('lid_close.');
+  await page.locator('#complete').waitFor({state:'visible'});
   await heard('box_full.');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('#restart').click();
+  for (const move of levels[0].solution) await place(move);
+  assert.ok(await page.locator('#complete').isVisible());
   console.log('PASS · browser played pickup, slide, drop, lid and box-full cues');
   assert.deepEqual(errors,[]);
   console.log('PASS · 20 levels at three stars through the UI, saved results, replay, Peek, and 412 × 915 / 360 × 640 layouts');

@@ -71,9 +71,14 @@ try {
   }
 
   const selected = (world,n) => page.locator('#level').selectOption(String((world-1)*20+n-1));
-  const threeStars = () => page.locator('#rating').getAttribute('aria-label');
+  const threeStars = async () => {
+    await page.locator('#complete').waitFor({state:'visible'});
+    return page.locator('#rating').getAttribute('aria-label');
+  };
   await selected(3,1);
   assert.equal(await page.locator('#incoming').getAttribute('aria-pressed'),'true');
+  await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/exposed cargo/i);
   await page.locator('#hint').click();
   assert.match(await page.locator('#feedback').textContent(),/onto the side table/i);
   await selected(2,1);
@@ -119,7 +124,7 @@ try {
   assert.equal(await threeStars(),'3 of 3 stars');
   await page.reload();
   await page.locator('#complete').waitFor({state:'visible'});
-  assert.match(page.url(),/daily=1/);
+  assert.equal(new URL(page.url()).searchParams.get('daily'),today.date);
   assert.equal(await threeStars(),'3 of 3 stars');
 
   for (const [world,n] of [[1,7],[2,9],[3,11]]) {

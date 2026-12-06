@@ -37,6 +37,8 @@
           <label><input type="checkbox" data-setting="leftHanded"> Left-handed tray</label>
           <label><input type="checkbox" data-setting="reducedMotion"> Reduce motion</label>
           <label><input type="checkbox" data-setting="largeText"> Large text</label>
+          <button id="help" type="button">Controls help</button>
+          <button id="defer" type="button">Come back later</button>
           <button id="restore-game" type="button" hidden>Restore purchase</button>
           <button id="privacy" type="button" hidden>Privacy policy</button>
         </div>
@@ -50,7 +52,7 @@
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
-      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter to place it and Escape to cancel.</p>
+      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter or Place to pack and Escape to cancel. Open Cell controls to aim without dragging or arrow keys.</p>
       <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
       <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
@@ -76,6 +78,7 @@
         </div>
         <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
         <button type="button" id="tip-item" aria-pressed="false" aria-describedby="piece-pose" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
+        <button type="button" id="place" disabled>Place</button>
       </div>
       <div class="toolbar" role="group" aria-label="Packing tools">
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
@@ -86,7 +89,17 @@
       <div class="tray-head">
         <h2>Packing tray</h2>
         <div class="tray-status"><span id="remaining"></span>
-          <button type="button" id="cancel" hidden>Cancel selection</button></div>
+          <details id="cell-controls" class="cell-controls" hidden>
+            <summary>Cell controls</summary>
+            <div role="group" aria-label="Aim the selected piece">
+              <span id="aim-position" class="sr-only" aria-live="polite"></span>
+              <button type="button" data-step="-1,0" aria-label="Aim left">←</button>
+              <button type="button" data-step="0,-1" aria-label="Aim back">↑</button>
+              <button type="button" data-step="0,1" aria-label="Aim forward">↓</button>
+              <button type="button" data-step="1,0" aria-label="Aim right">→</button>
+            </div>
+          </details>
+          <button type="button" id="cancel" aria-label="Cancel selection" hidden>Cancel</button></div>
       </div>
       <ul id="tray" class="tray"></ul>
       <ul id="unload" class="tray" aria-label="Incoming cargo" hidden></ul>
@@ -97,6 +110,7 @@
       <select id="level"></select>
       <button type="button" id="next" aria-label="Next level"><img src="./assets/webp/ui/next.webp" alt=""></button>
       <button type="button" id="restart">Restart</button>
+      <button type="button" id="finish-free" hidden>Finish</button>
     </footer>
   </main>
   <dialog id="hub-panel" aria-labelledby="hub-title">
@@ -108,13 +122,27 @@
       <button id="hub-play" class="primary" type="button">Play</button>
       <button id="hub-shelf" type="button">My Cozy Shelf</button>
     </div>
+    <button id="resume-deferred" type="button" hidden></button>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
     <button id="daily" class="primary" type="button">Daily Puzzle</button>
+    <details>
+      <summary>Daily Puzzle archive</summary>
+      <ul id="daily-archive" class="hub-list"></ul>
+    </details>
+    <details>
+      <summary>Bonus boards</summary>
+      <ul id="replay-boards" class="hub-list"></ul>
+    </details>
+    <details>
+      <summary>Free Pack</summary>
+      <ul id="free-pack" class="hub-list"></ul>
+    </details>
     <button id="full-game" class="primary" type="button" hidden>Unlock Full Game</button>
     <section id="shelf-section" aria-labelledby="shelf-title" tabindex="-1">
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
       <p id="shelf-progress"></p>
+      <div id="shelf-keepsakes" hidden></div>
     </section>
     <label for="theme">Room theme</label>
     <select id="theme"></select>
@@ -123,6 +151,20 @@
       <p id="secret-progress"></p>
       <button id="bonus" class="primary" type="button" hidden>Open the Secret Box</button>
     </section>
+  </dialog>
+  <dialog id="help-panel" aria-labelledby="help-title">
+    <header class="hub-head">
+      <h2 id="help-title">Packing controls</h2>
+      <form method="dialog"><button class="icon-only" aria-label="Close">×</button></form>
+    </header>
+    <p id="context-tip"></p>
+    <ul>
+      <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
+      <li>With no piece selected, tap an exposed piece to lift it or drag it to move it.</li>
+      <li>Use Turn, Tip and the shape preview to check the fit. Undo reverses your last move.</li>
+      <li>Tap Peek to toggle the layer view. Hold it for a quick look.</li>
+      <li>Hint gives a clue. Show move marks the exact spot or piece.</li>
+    </ul>
   </dialog>
 </body>
 </html>

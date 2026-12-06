@@ -81,10 +81,10 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .piece-tools img, .toolbar img, .levels img { width: 24px; height: 24px; }
 .icon-only { width: 44px; min-height: 44px; flex: none; }
-.tray-head { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 4px; }
+.tray-head { display: flex; justify-content: space-between; align-items: center; min-height: 22px; margin: 8px 0 4px; }
 .tray-head h2 { font: 700 17px/1.1 var(--np-font-heading); margin: 0; }
 .tray-head span { color: var(--np-muted); font-size: 12px; }
-.tray-status { display: flex; align-items: center; gap: 7px; }
+.tray-status { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .tray-status button { padding: 1px 6px; border: 1px solid var(--np-line); border-radius: var(--np-radius-xs);
   background: var(--np-paper); color: var(--np-muted); font-size: 11px; font-weight: 750; }
 .tray-status button[hidden] { display: block !important; visibility: hidden; }
@@ -227,16 +227,19 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 
 
 #bonus img { object-fit:contain; }
-@media (prefers-reduced-motion:no-preference) {
-  body:not(.reduce-motion) .completion[data-dispatch] {
-    animation: dispatch-result 150ms ease-out 710ms both;
-  }
-}
-@keyframes dispatch-result {
-  from { opacity:0; }
-  to { opacity:1; }
-}
-
 .settings-panel button { color:inherit; border:1px solid var(--np-line); border-radius:var(--np-radius-sm);
   background:var(--np-paper); padding:6px; text-align:left; }
 #full-game, #finale-offer { margin-top:6px; }
+
+.cell-controls { position: relative; }
+.cell-controls summary { cursor: pointer; font-size: 11px; line-height: 18px; }
+.cell-controls > div {
+  position: absolute; bottom: calc(100% + 5px); right: 0; z-index: 4;
+  display: flex; gap: 4px; padding: 5px; border-radius: var(--np-radius-sm);
+  background: var(--np-paper); box-shadow: 0 2px 10px #35271944;
+}
+.cell-controls button { min-width: 44px; min-height: 44px; }
+#help-panel { max-width: min(420px,90vw); color: var(--np-ink); }
+#help-panel li { margin-block: 7px; }
+.hub-list { list-style: none; display: grid; gap: 5px; padding: 0; }
+#shelf-keepsakes label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block: 6px; }

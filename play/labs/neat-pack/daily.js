@@ -7,7 +7,15 @@ export function dateKey(date = new Date()) {
     .map((value,index) => String(value).padStart(index ? 2 : 4,'0')).join('-');
 }
 
+export function recentDates(date = new Date()) {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
+  return Array.from({length:7}, (_,offset) => dateKey(new Date(year,month,day-offset,12)));
+}
+
 export function dailyLevel(key, catalogue) {
+  // Version 1 is the permanent recipe for the original date keys and saved boards.
   let seed = 123751;
   for (const character of key) seed = (Math.imul(seed,751) + character.charCodeAt(0)) >>> 0;
   seed = Math.imul(seed ^ (seed >>> 16),0x45d9f3b) >>> 0;
@@ -56,7 +64,7 @@ export function dailyLevel(key, catalogue) {
   }
   return {
     ...base, id:`daily-${key}`, date:key, title:'Daily Bento',
-    line:`Mabel packed a fresh challenge for ${key}. Come back tomorrow for a new box.`,
+    line:`Mabel packed this Daily Puzzle for ${key}.`,
     container:{ ...base.container,size:turns%2 ? [depth,width,height] : [width,depth,height],
       blocked:base.container.blocked.map(([x,z,y]) => [...xy(x,z),y]) },
     items:ids.map((id) => rename(base.items[id])), house, group:base.group.map(rename), solution,
