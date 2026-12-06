@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve, join, extname } from 'node:path';
+import { resolve, join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -10,6 +10,8 @@ if (!output) throw new Error('Usage: node dev/bundle.mjs <output.html> [query]')
 const target = resolve(output);
 const nativeFlag = process.argv.indexOf('--native');
 const nativeRoot = nativeFlag >= 0 ? resolve(process.argv[nativeFlag + 1]) : null;
+const splitNative = process.argv.includes('--split-native');
+if (splitNative && !nativeRoot) throw new Error('--split-native requires --native');
 const query = process.argv[3] && process.argv[3] !== '--native' ? process.argv[3] : '';
 const temp = mkdtempSync(join(tmpdir(), 'snack-karts-bundle-'));
 const esbuild = process.env.SNACK_KARTS_ESBUILD ?? 'esbuild';
@@ -37,7 +39,7 @@ try {
       for (const path of files(directory,nativeRoot)) entries.push([`data/${path}`,join(nativeRoot,path)]);
     }
   }
-  const assets = Object.fromEntries(entries.filter(([path]) => mime[extname(path)]).map(([path,file]) => {
+  const filesByPath = entries.filter(([path]) => mime[extname(path)]).map(([path,file]) => {
     const bytes = readFileSync(file);
     const payload = path.startsWith('data/ghosts/')
       ? Buffer.from(JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(bytes)).map(([mode,ghost]) => {
@@ -45,15 +47,31 @@ try {
           return [mode,display];
         }))))
       : bytes;
-    return [path, `data:${mime[extname(path)]};base64,${payload.toString('base64')}`];
-  }));
+    return [path, payload];
+  });
   const css = readFileSync(join(root, 'style.css'), 'utf8');
-  const code = readFileSync(outfile, 'utf8').replaceAll('</script', '<\\/script');
-  const page = readFileSync(join(root, 'index.html'), 'utf8')
-    .replace('<link rel="stylesheet" href="./style.css">', () => `<style>${css}</style>`)
-    .replace('<script type="module" src="./app.js"></script>', () =>
-      `<script>globalThis.snackKartsQuery=${JSON.stringify(query).replaceAll('<', '\\u003c')};globalThis.snackKartsEdition='${nativeRoot ? 'native' : 'web'}';globalThis.snackKartsAssets=${JSON.stringify(assets)};\n${code}</script>`);
-  writeFileSync(target, page);
+  const code = readFileSync(outfile, 'utf8');
+  const source = readFileSync(join(root, 'index.html'), 'utf8');
+  const scriptTag = '<script type="module" src="./app.js"></script>';
+  const boot = `globalThis.snackKartsQuery=${JSON.stringify(query).replaceAll('<','\\u003c')};globalThis.snackKartsEdition='${nativeRoot ? 'native' : 'web'}';`;
+  if (splitNative) {
+    const directory = dirname(target);
+    for (const [path, payload] of filesByPath) {
+      const file = join(directory,path);
+      mkdirSync(dirname(file),{recursive:true});
+      writeFileSync(file,payload);
+    }
+    writeFileSync(join(directory,'app.js'),`${boot}\n${code}`);
+    writeFileSync(join(directory,'style.css'),css);
+    writeFileSync(target,source.replace(scriptTag,'<script defer src="./app.js"></script>'));
+  } else {
+    const assets = Object.fromEntries(filesByPath.map(([path,payload]) =>
+      [path, `data:${mime[extname(path)]};base64,${payload.toString('base64')}`]));
+    const page = source
+      .replace('<link rel="stylesheet" href="./style.css">', () => `<style>${css}</style>`)
+      .replace(scriptTag, () => `<script>${boot}globalThis.snackKartsAssets=${JSON.stringify(assets)};\n${code.replaceAll('</script','<\\/script')}</script>`);
+    writeFileSync(target, page);
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
