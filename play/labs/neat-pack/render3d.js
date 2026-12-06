@@ -248,6 +248,8 @@ export class PackingView {
     this.surface.clear();
     this.containerVisual = new THREE.Group();
     this.containerVisual.name = 'Packing container';
+    this.rim = new THREE.Group();
+    this.containerVisual.add(this.rim);
     this.surface.add(this.containerVisual);
     this.placed.position.set(0,0,0);
     this.lid.position.set(0,0,0);
@@ -281,8 +283,8 @@ export class PackingView {
         specs.push({ file:mark,at:[left+width/2+.5,0,d],angle:Math.PI,scaleY:.49 });
       }
       const edge = (at, angle, size, center) => {
-        const fallback = this.box(this.containerVisual,center,size,'#c3996b');
-        specs.push({ file:parts.wall,at,angle,scaleY:.49,fallback });
+        const fallback = this.box(this.rim,center,size,'#c3996b');
+        specs.push({ file:parts.wall,at,angle,scaleY:.49,fallback,rim:true });
       };
       for (let x=left;x<right;x++) {
         for (let z=0;z<d;z++) {
@@ -299,10 +301,10 @@ export class PackingView {
         else this.box(this.containerVisual,[right,.225,z+.5],[.065,.45,1],'#976340');
       }
       for (const [x,z,angle] of [[left,0,0],[left,d,Math.PI/2],[right,d,Math.PI],[right,0,-Math.PI/2]]) {
-        if (x===0 || x===w) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49 });
+        if (x===0 || x===w) specs.push({ file:parts.corner,at:[x,0,z],angle,scaleY:.49,rim:true });
       }
     }
-    for (const {file, at, angle, scaleY, fallback} of specs) {
+    for (const {file, at, angle, scaleY, fallback, rim} of specs) {
       this.containerAsset(file).then((asset) => {
         if (!asset || this.state !== state) return;
         fallback?.removeFromParent();
@@ -310,7 +312,7 @@ export class PackingView {
         object.position.set(...at);
         object.rotation.y = angle;
         object.scale.y = scaleY;
-        this.containerVisual.add(object);
+        (rim ? this.rim : this.containerVisual).add(object);
         this.draw();
       });
     }
@@ -367,6 +369,7 @@ export class PackingView {
   sync(state) {
     this.showObstruction(null);
     this.lid.clear();
+    this.rim.scale.y = 1;
     for (const group of [this.containerVisual,this.placed,this.lid]) group.position.set(0,0,0);
     this.placed.clear();
     for (const [id, placement] of state.placements) {
@@ -493,7 +496,8 @@ export class PackingView {
   closeLid(duration, settled = () => {}) {
     this.lid.clear();
     const holder = new THREE.Group();
-    const [w,d,h] = this.state.size;
+    const [w,d] = this.state.size;
+    const packedHeight = Math.max(.49,...this.columnHeights.values());
     this.lid.add(holder);
     this.lidAsset.then((asset) => {
       if (holder.parent !== this.lid) return;
@@ -506,7 +510,9 @@ export class PackingView {
         if (holder.parent !== this.lid) return;
         const t = duration ? Math.max(0, Math.min(1,(now-start)/duration)) : 1;
         const remaining = (1-t)**2;
-        holder.position.set(-.08,h+.03+.75*remaining,-.08-.2*remaining);
+        const rimProgress = Math.max(0,(t-.32)/.68);
+        this.rim.scale.y = 1+(packedHeight/.49-1)*rimProgress;
+        holder.position.set(-.08,packedHeight+.015+.75*remaining,-.08-.2*remaining);
         holder.rotation.z = -.08*remaining;
         this.draw();
         if (t<1) requestAnimationFrame(animate);

@@ -608,6 +608,7 @@ async function start() {
     ].join(' · ');
     ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
     ui.complete.hidden = false;
+    message('Box packed.');
     updateAccess();
     tools();
   }
