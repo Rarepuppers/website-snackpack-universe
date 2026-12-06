@@ -96,6 +96,9 @@ view.build(game);
 // ---------- input: drag anywhere, keyboard on desktop ----------
 const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
 const usingTilt = () => !!host && save.settings.controls === "tilt";
+// The Android phone playtest needed less travel to reach the same full speed.
+const tiltRange = host?.platform === "android" ? 2.25 : 3.2;
+const tiltResponse = host?.platform === "android" ? .36 : .28;
 let tilt = null, tiltStarted = 0;
 function syncMotion(playing) {
   tilt = null;
@@ -110,9 +113,8 @@ if (host) {
       tilt = { ox:x, oy:y, x:0, y:0, last:now, orientation };
       return;
     }
-    // At roughly 19 degrees from neutral, the stick reaches full speed.
-    tilt.x += ((x - tilt.ox) / 3.2 - tilt.x) * .28;
-    tilt.y += ((y - tilt.oy) / 3.2 - tilt.y) * .28;
+    tilt.x += ((x - tilt.ox) / tiltRange - tilt.x) * tiltResponse;
+    tilt.y += ((y - tilt.oy) / tiltRange - tilt.y) * tiltResponse;
     tilt.last = now;
   };
   host.motionUnavailable = () => {
