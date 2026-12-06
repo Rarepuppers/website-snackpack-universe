@@ -252,7 +252,9 @@ function printInfo(b) {
   if (!fs.existsSync(file)) return '';
   const info=printable(ROOT,b.slug);
   const range=info.questionStart===info.pages ? `page ${info.pages}` : `pages ${info.questionStart}-${info.pages}`;
-  return `<p class="read-print-info">${printableLabel(info)} · A4 or US Letter. <a class="text-link" href="./${b.slug}.pdf" download>Download PDF</a> · <a class="text-link" href="./${b.slug}.pdf" target="_blank" rel="noopener">Open PDF to print</a><span class="read-print-help">Opens in a new tab. Use the PDF viewer's Print control.${info.questionStart<=info.pages ? ` To use less ink, read online and choose only the questions on ${range} in Print.` : ''}</span></p>`;
+  const inlinePrint = b.slug === "pip-sits" ? "" : ` · <a class="text-link" href="./${b.slug}.pdf" target="_blank" rel="noopener">Open PDF to print</a>`;
+  const printHelp = inlinePrint ? "Opens in a new tab." : "The print button opens the PDF in a new tab.";
+  return `<p class="read-print-info">${printableLabel(info)} · A4 or US Letter. <a class="text-link" href="./${b.slug}.pdf" download>Download PDF</a>${inlinePrint}<span class="read-print-help">${printHelp} Use the PDF viewer's Print control.${info.questionStart<=info.pages ? ` To use less ink, read online and choose only the questions on ${range} in Print.` : ''}</span></p>`;
 }
 
 function nextBlock(i) {
@@ -271,7 +273,13 @@ function nextBlock(i) {
   const escapeName = name => name.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const castLinks = selection.map(({ id }) => `<a href="/characters/${id}/">${escapeName(castNames.get(id))}</a>`).join(" · ");
   const cast = castLinks ? `\n<p class="story-cast"><strong>Meet the cast</strong> · ${castLinks}</p>` : "";
-  return choices.map(({book:next,label}) => `<p class="story-next"><span class="eyebrow">${label}</span><a class="story-next-link" href="../${next.slug}/">${next.title} <span aria-hidden="true">→</span></a></p>`).join("\n") + partOf + activityLink + cast + `\n${share}`;
+  const nextLinks = choices.map(({ book: next, label }, index) => {
+    if (book.slug === "pip-sits" && index === 0) {
+      return `<p class="story-next"><span class="eyebrow">${label}</span><span class="stack-inline"><a class="btn btn-primary" href="../${next.slug}/">Read ${next.title} next</a><a class="btn btn-secondary" href="./${book.slug}.pdf" target="_blank" rel="noopener">Print this book (PDF)</a></span></p>`;
+    }
+    return `<p class="story-next"><span class="eyebrow">${label}</span><a class="story-next-link" href="../${next.slug}/">${next.title} <span aria-hidden="true">→</span></a></p>`;
+  });
+  return nextLinks.join("\n") + partOf + activityLink + cast + `\n${share}`;
 }
 
 // The homepage section: a few books spread across the reading path, so the
