@@ -833,14 +833,15 @@ function finish(r) {
   const nextWorld = worldMap && r.finale ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
   const headline = r.finale ? `You ate ${worldNames[campaignWorld]}!` : r.stars === 0 ? "Not quite!"
     : r.goal?.kind === "order" ? "Order filled!" : r.goal?.kind === "chain" ? L.world ? "Crate stacks cleared!" : "Cookie stacks cleared!"
-    : r.cleared >= 0.999 ? "Counter cleared!" : "Time!";
+    : r.cleared >= 0.999 ? "Counter cleared!" : "Target reached!";
   const objective = L.order ? orderItems(L.order,r.goal.collected) + (L.clearHoney
       ? `<li class="${r.goal.spills === L.clearHoney ? "ok" : ""}"><span>Honey cleared</span><b>${r.goal.spills || 0}/${L.clearHoney}</b></li>` : "")
     : r.goal ? `<li class="${r.targetAt != null ? "ok" : ""}"><span>${r.goal.kind === "finale" ? "Delivery goals"
       : L.world ? "Stack objectives" : "Stack cookies"}</span><b>${r.goal.progress}/${r.goal.total}</b></li>`
     : `<li class="${r.targetAt != null ? "ok" : ""}"><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target) * 100)}%</b></li>`;
   resultsTimer = setTimeout(() => {
-    show(`<header class="sheet-head result-head">
+    show(`<div class="campaign-result-details" tabindex="0" role="region" aria-label="Level results">
+      <header class="sheet-head result-head">
         <span class="eyebrow">${L.name}</span>
         <h2 id="sheet-title" tabindex="-1">${headline}</h2>
         <div class="big-stars" aria-label="${r.stars} of 3 stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}"><img alt="" src="assets/ui/star_${k < r.stars ? "on" : "off"}.webp"></span>`).join("")}</div>
@@ -858,13 +859,13 @@ function finish(r) {
       </div>
       ${prev < r.stars && prev > 0 ? '<p class="personal-best">New best!</p>' : ""}
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
-      <div class="actions">${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
+      ${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
+      </div>
+      <div class="campaign-result-actions">
         ${next ? `<button class="btn primary" id="next">Next level<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
         ${nextWorld ? `<button class="btn primary" id="next-world">Visit ${worldNames[nextWorld]}</button>` : ""}
-        <div class="actions split">
-          <button class="btn ${next ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">Play again</button>
-          <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
-        </div>
+        <button class="btn ${next || nextWorld ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">Play again</button>
+        <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click", () => start(levelIndex,game.level.mode));

@@ -158,6 +158,13 @@ h1, h2 { font-family: var(--serif); }
   padding: 22px; box-shadow: 0 17px 45px var(--shadow); text-align: center;
 }
 .sheet:has(.home-screen) { padding: 15px; }
+.sheet:has(> .campaign-result-details) { display: flex; flex-direction: column; overflow: hidden; }
+.campaign-result-details { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.campaign-result-actions {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  flex-shrink: 0; gap: 8px; margin-top: 9px; padding: 9px 0 4px; border-top: 1px solid var(--line);
+}
+.campaign-result-actions .btn { padding-inline: 6px; }
 #sheet-title:focus:not(:focus-visible), #sheet-title:focus-visible { outline: none; }
 .sheet-head { display: grid; justify-items: center; gap: 7px; margin-bottom: 17px; }
 .sheet-head h2 { font-size: clamp(1.9rem,7vw,2.45rem); line-height: 1.07; letter-spacing: -.034em; }

@@ -765,6 +765,10 @@ function overSheet() {
   if (cardUrl) URL.revokeObjectURL(cardUrl);
   cardUrl = ""; cardBlob = null;
   card.toBlob((b) => { cardBlob = b; if (b) { cardUrl = URL.createObjectURL(b); const img = $("card"); if (img) img.src = cardUrl; } }, "image/png");
+  const retry = game.proSetup ? '<button class="btn primary" data-act="retry-configured-pro">Retry same settings</button>' : game.guideOff
+    ? '<button class="btn primary" data-act="retry-guide-off">Play Guide Off again</button>'
+    : mode !== "christmas" || christmasAvailable()
+    ? `<button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : "";
   openSheet(`
     <h2 id="sheet-title">${mode === "pro" && !game.proSetup ? "Legacy Pro" : mode === "christmas" ? "Christmas Stack complete" : mode === "daily" ? dailyPractice ? "Practice" : "Daily" : isBest ? "New best!" : "Crate's full"}</h2>
     ${game.guideOff ? "<p>Arcade · Aim guide Off</p>" : ""}
@@ -774,12 +778,9 @@ function overSheet() {
     ${mode === "daily" ? `<p class="daily-result"><strong>${game.score} points</strong><span>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</span><small>${runDay} · ${BOXES[game.container].name}</small></p>` : ""}
     ${resultStats(runResult)}
     ${initialsForm(initialsTarget)}
+    ${retry ? `<div class="stack result-retry">${retry}</div>` : ""}
     <img class="card" id="card" alt="Score card: ${score} points, best snack ${snackAppearance(game.best).name}">
     <div class="stack">
-      ${game.proSetup ? '<button class="btn primary" data-act="retry-configured-pro">Retry same settings</button>' : game.guideOff
-        ? '<button class="btn primary" data-act="retry-guide-off">Play Guide Off again</button>'
-        : mode !== "christmas" || christmasAvailable()
-        ? `<button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : ""}
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
       ${SCORE_MODES.includes(mode) ? '<button class="btn" data-act="result-scores">Scores</button>' :
         `<p>Personal best ${Math.max(prev, score).toLocaleString("en-US")}</p>`}

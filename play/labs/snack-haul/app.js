@@ -828,7 +828,8 @@ function finishDelivery(g) {
   const toGarage = (r.status !== "done" && !d.long && r.reason !== "flip" && cheapestUpgrade() && save.coins >= cheapestUpgrade().cost) ||
     (d.id === "bakery-2" && r.status === "done" && !save.gifts.garageTip && bestNext() && save.coins >= bestNext().cost && (save.gifts.garageTip = true));
   const stars = "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
-  sheet.innerHTML = `<h2>${d.long ? "Long Haul: " + r.metres + " m" : r.status === "done" ? "Delivered!" : "Delivery failed"}</h2>
+  sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
+    <h2>${d.long ? "Long Haul: " + r.metres + " m" : r.status === "done" ? "Delivered!" : "Delivery failed"}</h2>
     ${d.long ? `<p>Score ${r.score}${longBest ? ". New best for this truck!" : ", best " + (save.long[r.truck] || 0) + "."} Best distance in ${esc(SH.REGIONS[d.region].name)}: ${save.longBest[d.region] || 0} m</p>` : `<div class="stars" aria-label="${r.stars} stars">${[...stars].map((c) => `<span>${c === "★" ? ico("star_on", c, "ico star") : ico("star_off", c, "ico star")}</span>`).join("")}</div>`}
     ${why && !d.long ? `<p>${esc(why)}</p>` : ""}
     ${r.dockHit && r.status === "done" && !d.long ? "<p>You hit the depot wall, so no medal this time. Brake and stop inside the arrows.</p>" : ""}
@@ -859,7 +860,8 @@ function finishDelivery(g) {
     ${d.daily ? `<p class="nextbest">${ico("daily", "📅")} Tomorrow: ${esc(SH.REGIONS[SH.dailyRegion(localDate(new Date(Date.now() + 864e5)))].name)}.</p>` : ""}
     ${fastLane ? `<div class="unlocked">Three stars first time. You can skip ahead to Egg Farm Drop. <button class="btn" data-act="skip" style="margin-top:6px">Skip ahead</button></div>` : ""}
     ${nextBest(r, d) ? `<p class="nextbest">${esc(nextBest(r, d))}</p>` : ""}
-    <div class="row" style="margin-top:8px">
+    </div>
+    <div class="row delivery-actions">
       ${canAdvance ? '<button class="btn primary" data-act="next">Next delivery</button>' : ""}
       <button class="btn${canAdvance || toGarage ? "" : " primary"}" data-act="retry">${d.long ? "Same road" : "Try again"}</button>
       ${d.long ? '<button class="btn" data-act="newroad">New road</button>' : ""}
@@ -884,13 +886,15 @@ function finishWinterRun(report, delivery) {
   const next=delivery.orderKind==="route" && SH.WINTER_ROUTES[delivery.index+1];
   const event=currentEvent();
   const canAdvance=done && next && event && canStartWinter(event,seasonProgress(save,event.key),next,sleighOwned());
-  sheet.innerHTML = `<h2>${done ? "Present round complete" : "Delivery failed"}</h2>
+  sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
+    <h2>${done ? "Present round complete" : "Delivery failed"}</h2>
     <div class="stars" aria-label="${report.stars} stars">${"★".repeat(report.stars)}${"☆".repeat(3-report.stars)}</div>
     <p>${report.kept} of ${report.total} homes visited · ${coins} coins</p>
     ${reason ? `<p>${esc(reason)}</p>` : ""}
     ${rewards.map((reward)=>`<div class="unlocked">${esc(reward)}</div>`).join("")}
     ${delivery.orderKind==="workshop" && report.stars<2 ? "<p>Earn two stars to complete this order.</p>" : ""}
-    <div class="row">
+    </div>
+    <div class="row delivery-actions">
       ${canAdvance ? '<button class="btn primary" data-act="winter-next">Next route</button>' : ""}
       <button class="btn" data-act="retry">Try again</button>
       <button class="btn" data-act="winter">Back to Winter Haul</button>
