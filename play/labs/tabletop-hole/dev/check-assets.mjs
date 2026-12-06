@@ -341,6 +341,9 @@ if (["c","d","e"].includes(batch)) {
   }
   if (iconBytes >= 1000000) errors.push(`Interface icons total ${iconBytes} bytes, limit 1 MB`);
   console.log(`Interface icons: ${icons.length} / ${iconBytes} bytes`);
+  for (const id of ["strawberry","sugar","muffin"]) {
+    await validated(`ingredient_${id}`,`assets/ui/ingredient_${id}.webp`,data => webp(data,72,72,6000,true));
+  }
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
   await validated("menu_bg",ui?.menu_bg,data => webp(data,1080,1920,200000));
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));

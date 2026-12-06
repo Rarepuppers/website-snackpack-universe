@@ -237,11 +237,11 @@
     })),
     bakery({
       id: "bakery-two-trays", name: "Two Trays to Clear", seed: 505, target: 9, par: 32,
-      line: "Start with the berries or the biscuits. Grow on one tray, then swing across to the other.",
+      line: "Follow berries to the macaron tray, or sugar to the biscuit tray. Cross over when the bigger bites fit.",
       pieces: [["crumb",0,4.6],["soda",-.2,.15],["mug",-2.9,-4.75],["golden",2.6,-4.8]],
-      groups: [["crumb",58,0,4,1.2],["blueberry",28,-2.1,2.1,.86],["sugar",34,2,2,1],
-        ["strawberry",20,-2.3,-.65,1.05],["cookie",12,2.2,-1.3,1.15],
-        ["macaron",12,-1.6,-3,1],["muffin",9,1.4,-3.7,1.1]],
+      groups: [["crumb",58,0,4,1.2],["blueberry",28,-2.05,2.45,.84],["sugar",34,2.04,2.2,.88],
+        ["strawberry",20,-2.12,.15,.85],["cookie",12,2.07,-.75,.98],
+        ["macaron",12,-2.04,-2.35,.9],["muffin",9,2.03,-2.85,.99]],
       fill: [["crumb",32],["egg",8],["croissant",5],["cupcake",6]]
     }),
     bakery({
@@ -314,6 +314,27 @@
     fill: [["crumb",45],["strawberry",22],["cupcake",11],["scone",9],["donut",8],["jam",6],["loaf",5]]
   });
 
+  // The prototype reuses the campaign's authored routes with a one-minute
+  // score goal. Each plate has its own seed and personal best.
+  var DAILY_PLATES = [
+    [0, "Morning Crumbs", 2501], [1, "Berry Basket", 2502], [3, "Cookie Fizz", 2503],
+    [4, "Pick a Tray", 2504], [5, "Picnic Spread", 2505], [8, "Bistro Shift", 2506],
+    [2, "Wedding Leftovers", 2507]
+  ].map(function (plate, i) {
+    var source = LEVELS[plate[0]];
+    return Object.assign({}, source, {
+      id: "daily-" + i, name: plate[1], seed: plate[2], time: 60,
+      mode: "blitz", daily: true, campaign: false, goal: null, target: null,
+      order: null, par: null, pieces: source.pieces.filter(function (piece) { return piece[0] !== "golden"; }),
+      line: "Swallow as much as you can in one minute. Beat your best when this plate comes back."
+    });
+  });
+
+  function dailyPlate(date) {
+    var day = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / 86400000;
+    return DAILY_PLATES[(day % DAILY_PLATES.length + DAILY_PLATES.length) % DAILY_PLATES.length];
+  }
+
   function zenLevel(level) {
     return Object.assign({}, level, { mode: "zen", name: level.name, goal: "clear",
       order: null, time: null, target: null, par: null, clearHoney: null, useChilli: false,
@@ -344,9 +365,9 @@
     }),
     "harbour-tide": harbour({
       id: "harbour-tide", name: "Tea at High Tide", seed: 1302, time: 90,
-      line: "Gather the tea snacks on dry boards, clear the sticky shortcut, then catch the crates on their drift paths.",
+      line: "Grow with macarons on the dry boards. Clear either honey spill and meet both crates on the marked water lanes.",
       goal: "order", order: { macaron: 4, float_crate: 2 }, clearHoney: 1,
-      honey: [[.75,.05,1.3,.39],[-2.1,-1.85,1.06,.42]],
+      honey: [[.65,.05,1.3,.39],[-2.52,-1.85,1.06,.42]],
       pieces: [["crumb",0,4.65],["jam",2.55,-2.9],["soda",-2.1,-.8],["mug",1.1,-3.9]],
       drifts: [[-1.4,-3.9,1.55],[1.3,-4.9,1.45]],
       groups: [["crumb",64,0,4.18,1.16],["sugar",41,-1.75,2.45,.97],
@@ -381,9 +402,9 @@
     }),
     "ridge-stack": ridge({
       id: "ridge-stack", name: "Hot Cart, Cold Soda", seed: 1402, time: 90,
-      line: "Eat a chilli to cross the cart quickly. Swallow the soda by the wooden stack, then grow to catch all three crates.",
+      line: "Eat a chilli, pop the marked soda by the stack, then swallow three crates. There’s another chilli by the far edge.",
       goal: "chain", useChilli: true, stacks: [[0,-3.45,"crate"]],
-      pieces: [["crumb",0,4.65],["chilli",.3,2.6],["soda",.15,-2.10],["muffin",-2.7,-3.1],["mug",2.68,-4.66]],
+      pieces: [["crumb",0,4.65],["chilli",.3,2.6],["chilli",2.58,-2.89],["soda",.15,-2.10],["muffin",-2.7,-3.1],["mug",2.68,-4.66]],
       groups: [["crumb",72,0,4,1.24],["sugar",48,-1.74,2.16,1.12],
         ["macaron",19,1.65,.48,1.05],["cookie",15,-1.67,-.85,1.15],
         ["strawberry",20,2.49,-2.01,1.06]],
@@ -1129,6 +1150,7 @@
 
   return {
     TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
-    tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng
+    tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
+    dailyPlate: dailyPlate
   };
 });
