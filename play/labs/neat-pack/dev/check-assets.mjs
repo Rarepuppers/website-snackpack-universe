@@ -543,6 +543,9 @@ if (expectM2 || manifest.art) {
   inspect('title logo', () => checkWebP(manifest.art?.title_logo, 1200, 600, 120000, true));
   inspect('menu backdrop', () => checkWebP(manifest.art?.menu_bg, 1080, 1920, 200000, false));
 }
+if (manifest.art?.home_bento) {
+  inspect('Home bento artwork', () => checkWebP(manifest.art.home_bento, 650, 641, 60000, true));
+}
 if (expectM2) inspect('UI tokens', () => {
   const css = readFileSync(new URL('ui-tokens.css', assetRoot), 'utf8');
   requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&

@@ -1077,7 +1077,8 @@
   },
   "art": {
     "title_logo": "webp/art/title_logo.webp",
-    "menu_bg": "webp/art/menu_bg.webp"
+    "menu_bg": "webp/art/menu_bg.webp",
+    "home_bento": "webp/launch/home_bento.webp"
   },
   "shelf": {
     "trophies": {

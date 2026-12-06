@@ -738,8 +738,9 @@ async function start() {
     }));
     ui.rating.setAttribute('aria-label',`${rating.stars} of 3 stars`);
     ui['completion-title'].textContent = state.source ? 'Loaded for dispatch' : 'All packed!';
+    const requests = save.requests[state.level.id] ?? 0;
     ui['completion-message'].textContent = replayBoards.includes(state.level) ?
-      `${rating.house ? 'Done' : 'Try'}: ${state.level.house.text} ${rating.tidy ? 'Done' : 'Try'}: Let ${groupText(state.level.group)} touch.` :
+      `${requests & 1 ? 'Done' : 'Try next'} · ${state.level.house.text} ${requests & 2 ? 'Done' : 'Try next'} · Let ${groupText(state.level.group)} touch.` :
       ['Box packed',rating.house ? 'house rule met' : 'house rule missed',
         rating.tidy ? 'tidy group met' : 'tidy group missed'].join(' · ');
     ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
@@ -767,6 +768,7 @@ async function start() {
     badDrops = 0;
     endSlide();
     clearTimeout(chimeTimer);
+    if (state) resetSelection();
     const learning = level===stackingLesson;
     state = restoreBoard(level,catalogue,learning ? lessonBase : restart ? undefined : save.boards[level.id]);
     if (learning) state.history.length = 0;
@@ -791,7 +793,6 @@ async function start() {
     }));
     const inbound = Boolean(state.source?.placements.size && !state.placements.size && !state.parked.size);
     syncBoard(inbound,true);
-    resetSelection();
     updateKeepsake();
     if (learning) {
       message('The cookie box is your base piece. Try placing the maki tray above it.');

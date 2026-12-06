@@ -154,12 +154,12 @@ export function canLift(state, id) {
   return state.placements.has(id) && liftBlocker(state, id) === undefined;
 }
 
-export function previewMove(state, id, x, z, rotation, tipped) {
+export function previewMove(state, id, x, z, rotation = 0, tipped = false) {
   if (!canLift(state, id)) return null;
   return probe(state,id,x,z,rotation,tipped,occupancy(state,id),true);
 }
 
-export function movePlaced(state, id, x, z, rotation, tipped) {
+export function movePlaced(state, id, x, z, rotation = 0, tipped = false) {
   const placement = previewMove(state,id,x,z,rotation,tipped);
   if (placement?.kind !== 'fit') return false;
   const previous = state.placements.get(id);
