@@ -545,8 +545,8 @@ async function start() {
     const club = lunchboxClub.includes(target);
     ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' : phases[target.world].name;
     ui['home-board'].textContent = target.title;
-    ui['home-progress'].textContent = target.n ? `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` :
-      target.date ?? '';
+    ui['home-progress'].textContent = target.date ?? (target.n ?
+      `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` : '');
     ui['hub-play'].firstElementChild.textContent = returning ? (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
   }
 
@@ -1185,18 +1185,19 @@ async function start() {
   document.querySelector('.settings').addEventListener('toggle', (event) => {
     if (event.target.open) cancelGesture();
   });
-  ui.hub.addEventListener('click', () => {
+  function openHome(restoreCollection = true) {
     if (lessonReturn) { exitLesson(); return; }
     cancelGesture();
     ui['hub-panel'].showModal();
     ui['hub-panel'].scrollTop = 0;
     refreshHub();
-    if (lunchboxClub.includes(state.level)) {
+    if (restoreCollection && lunchboxClub.includes(state.level)) {
       ui['lunchbox-club'].open = true;
       ui['lunchbox-club'].scrollIntoView({ block:'nearest' });
     }
     updateMusic();
-  });
+  }
+  ui.hub.addEventListener('click', () => openHome());
   ui['hub-play'].addEventListener('click', () => {
     const target = homeTarget();
     ui['hub-panel'].close();
@@ -1355,7 +1356,7 @@ async function start() {
   loadLevel(dailyTarget>=0 ? dailyTarget : params.has('secret') ? bonusIndex :
     pack ? levels.indexOf(pack) : requested>=0 ? requested : resume,false,false);
   nativeReady = true;
-  if (native && requested<0 && !dailyParam && !params.has('secret') && !pack) ui.hub.click();
+  if (native && requested<0 && !dailyParam && !params.has('secret') && !pack) openHome(false);
   document.documentElement.dataset.ready = 'true';
 }
 
