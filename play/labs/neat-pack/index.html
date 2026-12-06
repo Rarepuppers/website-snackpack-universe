@@ -60,7 +60,7 @@
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
-      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter or Place to pack and Escape to cancel. Open Cell controls to aim without dragging or arrow keys.</p>
+      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Choose Move packed piece to select an item already in the box. Use the arrow keys or Cell controls to aim, Enter or Place to confirm and Escape to cancel.</p>
       <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
       <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
@@ -93,6 +93,8 @@
         <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
         <button type="button" id="peek" aria-pressed="false" aria-description="Tap to toggle the layer view. Hold for a momentary peek." hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
         <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
+        <button type="button" id="move-packed" aria-haspopup="dialog" aria-label="Move packed piece" hidden>Move</button>
+        <button type="button" id="return-to-tray" hidden>Return to tray</button>
       </div>
       <div class="tray-head">
         <h2>Packing tray</h2>
@@ -121,6 +123,11 @@
       <button type="button" id="finish-free" hidden>Finish</button>
     </footer>
   </main>
+  <dialog id="move-panel" aria-labelledby="move-title">
+    <h2 id="move-title">Move packed piece</h2>
+    <ul id="packed-pieces" class="hub-list"></ul>
+    <form method="dialog"><button class="primary" type="submit">Cancel</button></form>
+  </dialog>
   <dialog id="hub-panel" aria-labelledby="hub-title">
     <div class="home-inner">
     <header class="home-masthead">
@@ -197,7 +204,8 @@
     </section>
     <ul>
       <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
-      <li>With no piece selected, tap an exposed piece to lift it or drag it to move it.</li>
+      <li>Drag an exposed packed piece to a new spot, even while a tray piece is selected.</li>
+      <li>For tap-only moves, choose Move and pick a packed piece, then tap its new spot or use Cell controls and Place. With an empty hand, you can also tap the packed piece directly.</li>
       <li>Use Turn, Tip and the shape preview to check the fit. Undo reverses your last move.</li>
       <li>Tap Peek to toggle the layer view. Hold it for a quick look.</li>
       <li>Hint gives a clue. Show move marks the exact spot or piece.</li>

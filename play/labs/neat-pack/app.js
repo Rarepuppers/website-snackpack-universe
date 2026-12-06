@@ -22,6 +22,7 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
   'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
   'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
+  'move-packed','return-to-tray','move-panel','packed-pieces',
   'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','replay-boards','free-pack','finish-free',
   'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
@@ -33,9 +34,9 @@ const stackingLesson = {
 };
 const lessonBase = [['drop',0,0,0,0]];
 const trayPrompt = 'Tap or drag a tray piece.';
-const boardPrompt = 'Tap to lift. Drag to move.';
+const boardPrompt = 'Tap or drag a packed piece to move it.';
 const placementPrompt = 'Tap the box to place.';
-const repositionPrompt = 'Drag to a new spot.';
+const repositionPrompt = 'Tap a new spot or use Place.';
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -82,6 +83,7 @@ async function start() {
   let lessonReturn = null;
   let selected = null;
   let moving = null;
+  let suspendedSelection = null;
   let rotation = 0;
   let tipped = false;
   let showingInbound = false;
@@ -113,7 +115,8 @@ async function start() {
         for (const player of players.values()) player.pause();
       } else updateMusic();
     } else if (event==='back') {
-      if (ui['help-panel'].open) ui['help-panel'].close();
+      if (ui['move-panel'].open) ui['move-panel'].close();
+      else if (ui['help-panel'].open) ui['help-panel'].close();
       else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
       else if (ui['hub-panel'].open) ui['hub-panel'].close();
       else if (lessonReturn) exitLesson();
@@ -211,8 +214,12 @@ async function start() {
     const { size:[width,depth,height], cells } = orient(entry.item,facing,tipped);
     const upright = entry.item.tags.includes('upright') && state.level.world > 1;
     const tilt = upright ? 'Upright only · ' : tipped ? 'Tipped · ' : '';
+    const heightLabel = `${tilt}${height} ${height === 1 ? 'layer' : 'layers'} high`;
     ui['piece-name'].textContent = itemName(entry.prop);
-    ui['piece-pose'].textContent = `${tilt}${facing * 90}° · ${height} high`;
+    const facingLabel = document.createElement('span');
+    facingLabel.className = 'sr-only';
+    facingLabel.textContent = `, rotated ${facing * 90} degrees relative to the view`;
+    ui['piece-pose'].replaceChildren(heightLabel,facingLabel);
     grid.style.gridTemplateColumns = `repeat(${width},9px)`;
     const squares = [];
     for (let z = 0; z < depth; z++) {
@@ -232,6 +239,11 @@ async function start() {
     ui.undo.disabled = !state.history.length;
     ui.turn.disabled = selected === null;
     ui.place.disabled = selected === null || finished;
+    ui['move-packed'].hidden = finished || showingInbound || moving !== null ||
+      !state.placements.size || state.level === stackingLesson;
+    ui['return-to-tray'].hidden = finished || moving === null;
+    ui['return-to-tray'].textContent = state.source ? 'Park item' : 'Return to tray';
+    ui.cancel.setAttribute('aria-label',moving === null ? 'Cancel selection' : 'Cancel move');
     ui['cell-controls'].hidden = ui.place.disabled;
     if (ui.place.disabled) ui['cell-controls'].open = false;
     ui.defer.hidden = finished || !story.includes(state.level);
@@ -320,6 +332,7 @@ async function start() {
   function resetSelection() {
     selected = null;
     moving = null;
+    suspendedSelection = null;
     view.setMoving(null);
     rotation = 0;
     tipped = false;
@@ -705,6 +718,7 @@ async function start() {
     index = Math.max(0, Math.min(levels.length - 1, number));
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
+    ui['move-panel'].close();
     endSlide();
     clearTimeout(chimeTimer);
     const learning = level===stackingLesson;
@@ -766,6 +780,7 @@ async function start() {
   function choose(id) {
     if (!state.items[id] || state.placements.has(id) || state.source?.placements.has(id) || finished) return;
     if (showingInbound) inspectCrate(false);
+    if (moving !== null) endMove();
     if (selected === id) return;
     selectPiece(id);
   }
@@ -865,7 +880,7 @@ async function start() {
       resetSelection();
       view.showObstruction(id);
       message(action==='unpack' ? `Lift the outlined ${name} onto the side table.` :
-        `Try lifting the outlined ${name} to make room.`,'rule');
+        `Move the outlined ${name} or return it to the tray to make room.`,'rule');
     }
     hintStep = advice;
     ui.hint.lastChild.textContent = 'Show move';
@@ -894,14 +909,19 @@ async function start() {
       message('Aim above the cookie box for this lesson.','rule');
       return false;
     }
-    if (proposal?.kind !== 'fit' || !place(state, selected, ...target, rotation,tipped)) return false;
+    if (proposal?.kind !== 'fit') return false;
+    if (!place(state, selected, ...target, rotation,tipped)) {
+      if (repositioning) message('Piece stayed in its original spot.');
+      return false;
+    }
     const { prop, item } = state.items[selected];
     endSlide();
     play(`${item.material}_drop`, 'drop');
-    resetSelection();
+    if (repositioning) endMove();
+    else resetSelection();
     view.sync(state);
     trayContents();
-    message(repositioning ? `${itemName(prop)} moved.` :
+    message(repositioning ? `${itemName(prop)} moved.${selected !== null ? ' Tap the box to place your snack.' : ''}` :
       state.history.length === 1 ? `${itemName(prop)} packed. ${boardPrompt}` : `${itemName(prop)} packed.`);
     if (settings.haptics) {
       if (native) native.send('haptic');
@@ -930,22 +950,51 @@ async function start() {
     const blocker = liftBlocker(state,id);
     if (blocker === undefined) return true;
     view.showObstruction(blocker);
-    message('Lift the piece above it first.','rule');
+    message(blocker < 0 ? 'A divider blocks this piece.' :
+      `Move ${itemName(state.items[blocker].prop)} first.`,'rule');
     return false;
   }
 
-  function liftAt(id) {
-    if (id === null) return;
-    if (showingInbound) { liftIncoming(id); return; }
-    if (!checkLift(id)) return;
+  function beginMove(id) {
+    if (finished || showingInbound || moving !== null || !state.placements.has(id) || !checkLift(id)) return false;
+    if (selected !== null) suspendedSelection = { selected, rotation, tipped, cursor };
+    moving = id;
+    view.setMoving(id);
+    selectPiece(id,state.placements.get(id));
+    return true;
+  }
+
+  function endMove() {
+    const previous = suspendedSelection;
+    resetSelection();
+    if (previous) {
+      ({ selected, rotation, tipped, cursor } = previous);
+      tools();
+    }
+  }
+
+  function stageMove(id) {
+    if (!beginMove(id)) return;
+    const { x,z } = state.placements.get(id);
+    at([x,z],true);
+    message(repositionPrompt);
+  }
+
+  function returnToTray() {
+    const id = moving;
+    if (id === null || !checkLift(id)) return;
     const pose = state.placements.get(id);
+    const resumeSelection = suspendedSelection !== null;
     if (!lift(state, id)) {
       message('The side table is full. Pack a parked item first.', 'rule');
       return;
     }
+    endMove();
     view.sync(state);
     trayContents();
-    selectPiece(id,pose);
+    if (!resumeSelection) selectPiece(id,pose);
+    message(`${itemName(state.items[id].prop)} returned to ${state.source ? 'the side table' : 'the tray'}.`);
+    canvas.focus({ preventScroll:true });
     saveProgress();
   }
 
@@ -957,16 +1006,17 @@ async function start() {
     clearTimeout(chimeTimer);
     finished = false;
     ui.complete.hidden = true;
-    resetSelection();
+    if (action.type !== 'move') resetSelection();
     syncBoard(action.type==='unpack');
     message(action.type === 'move' ? 'Move undone.' : 'Placement undone.');
     saveProgress();
   }
 
   function cancelSelection() {
+    const repositioning = moving !== null;
     cancelGesture();
-    resetSelection();
-    message(state.placements.size ? boardPrompt : trayPrompt);
+    if (!repositioning) resetSelection();
+    message(selected !== null ? placementPrompt : state.placements.size ? boardPrompt : trayPrompt);
   }
 
   function cancelGesture() {
@@ -974,7 +1024,7 @@ async function start() {
     multi = null;
     touches.clear();
     endSlide();
-    if (moving !== null) resetSelection();
+    if (moving !== null) endMove();
     else if (selected !== null) at(null,true);
   }
 
@@ -1001,14 +1051,14 @@ async function start() {
         if (!multi) multi = { start: centroid(), turned: false };
         pointer = null;
         endSlide();
-        if (moving !== null) resetSelection();
+        if (moving !== null) endMove();
         else at(null, true);
         return;
       }
     }
     if (!pointer) pointer = { id: event.pointerId, x: event.clientX, y: event.clientY,
-      item: source ? Number(source.dataset.item) : null, drag: false, board,
-      placed: board && selected === null ? view.itemAt(event.clientX,event.clientY) : null };
+      item: source ? Number(source.dataset.item) : null, drag: null, board,
+      placed: board ? view.itemAt(event.clientX,event.clientY) : null };
   }
 
   function pointerMove(event) {
@@ -1026,15 +1076,14 @@ async function start() {
     }
     if (pointer?.id === event.pointerId) {
       if (!pointer.drag && Math.hypot(x-pointer.x,y-pointer.y) >= 7) {
-        pointer.drag = true;
-        if (pointer.item !== null) choose(pointer.item);
-        else if (pointer.placed !== null && !showingInbound && checkLift(pointer.placed)) {
-          moving = pointer.placed;
-          selectPiece(moving,state.placements.get(moving));
-          view.setMoving(moving);
+        if (pointer.item !== null) {
+          choose(pointer.item);
+          pointer.drag = 'tray';
+        } else {
+          pointer.drag = pointer.placed !== null && beginMove(pointer.placed) ? 'move' : 'ignored';
         }
       }
-      if (pointer.drag && (pointer.item !== null || pointer.board)) slide(view.cellAt(x,y));
+      if (pointer.drag === 'tray' || pointer.drag === 'move') slide(view.cellAt(x,y));
     } else if (!pointer && event.pointerType === 'mouse' && selected !== null && event.target === canvas) {
       at(view.cellAt(x,y));
     }
@@ -1059,16 +1108,20 @@ async function start() {
     const [x,y] = [event.clientX,event.clientY];
     if (prior.drag) {
       muteClickUntil = performance.now() + 350;
-      if (selected !== null && !commit(view.cellAt(x,y)) && moving !== null) {
+      if (prior.drag === 'ignored') return;
+      if (!commit(view.cellAt(x,y)) && prior.drag === 'move') {
         const kind = feedback.dataset.kind;
         const reason = feedback.textContent;
-        resetSelection();
+        endMove();
         if (kind === 'blocked' || kind === 'rule') message(reason,kind);
         else message('Piece stayed in its original spot.');
       }
     } else if (prior.board) {
       if (selected !== null) commit(view.cellAt(x,y));
-      else liftAt(prior.placed);
+      else if (prior.placed !== null) {
+        if (showingInbound) liftIncoming(prior.placed);
+        else stageMove(prior.placed);
+      }
     }
   }
 
@@ -1076,8 +1129,7 @@ async function start() {
     const button = event.target.closest('[data-item]');
     if (!button || (event.detail && performance.now() < muteClickUntil)) return;
     const id = Number(button.dataset.item);
-    if (selected === id) turn();
-    else choose(id);
+    choose(id);
   });
   document.addEventListener('pointerdown', pointerDown);
   document.addEventListener('pointermove', pointerMove);
@@ -1114,6 +1166,28 @@ async function start() {
     }
   });
   ui.place.addEventListener('click',placeAtCursor);
+  ui['move-packed'].addEventListener('click', () => {
+    ui['packed-pieces'].replaceChildren(...[...state.placements].map(([id,{ x,z,y }]) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.packed = id;
+      const name = itemName(state.items[id].prop);
+      button.textContent = `${name} · row ${z+1}, column ${x+1}, layer ${y+1}`;
+      button.disabled = !canLift(state,id);
+      li.append(button);
+      return li;
+    }));
+    ui['move-panel'].showModal();
+  });
+  ui['packed-pieces'].addEventListener('click', (event) => {
+    const button = event.target.closest('[data-packed]');
+    if (!button) return;
+    ui['move-panel'].close();
+    stageMove(Number(button.dataset.packed));
+    ui.place.focus({ preventScroll:true });
+  });
+  ui['return-to-tray'].addEventListener('click',returnToTray);
   ui['cell-controls'].addEventListener('click',(event) => {
     const direction = event.target.closest('[data-step]');
     if (direction) aim(...direction.dataset.step.split(',').map(Number));

@@ -9,7 +9,7 @@ const food = {
   sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
   juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
 };
-const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e' };
+const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e', origin: '#675347' };
 
 async function glbMesh(file) {
   const response = await fetch(new URL(file, assets));
@@ -50,8 +50,12 @@ function ghostMaterial(kind) {
   bitmap.width = bitmap.height = 48;
   const context = bitmap.getContext('2d');
   const ink = ghostColors[kind];
-  context.fillStyle = { fit: '#d1e8b6', blocked: '#f3b2a5', rule: '#f8dea2' }[kind];
-  context.fillRect(0, 0, 48, 48);
+  if (kind === 'origin') {
+    context.setLineDash([5, 4]);
+  } else {
+    context.fillStyle = { fit: '#d1e8b6', blocked: '#f3b2a5', rule: '#f8dea2' }[kind];
+    context.fillRect(0, 0, 48, 48);
+  }
   context.fillStyle = context.strokeStyle = ink;
   context.lineWidth = 2;
   context.strokeRect(1, 1, 46, 46);
@@ -73,14 +77,24 @@ function ghostMaterial(kind) {
       context.stroke();
     }
     context.restore();
-  } else {
+  } else if (kind === 'rule') {
     for (const a of [6, 19, 32]) for (const b of [12, 24, 36]) context.fillRect(a, b, 8, 2);
   }
   const map = new THREE.CanvasTexture(bitmap);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: .93,
+  return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: kind === 'origin' ? .45 : .93,
     side: THREE.DoubleSide, depthWrite: false, polygonOffset: true,
     polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+function footprint(cells) {
+  const columns = new Map();
+  for (const cell of cells) {
+    const [x,z,y] = cell;
+    const key = `${x},${z}`;
+    if (!columns.has(key) || columns.get(key)[2] > y) columns.set(key,cell);
+  }
+  return columns.values();
 }
 
 export class PackingView {
@@ -100,10 +114,11 @@ export class PackingView {
     this.scene.add(sun);
     this.surface = new THREE.Group();
     this.placed = new THREE.Group();
+    this.moveOrigin = new THREE.Group();
     this.ghost = new THREE.Group();
     this.held = new THREE.Group();
     this.lid = new THREE.Group();
-    this.scene.add(this.surface, this.placed, this.ghost, this.held, this.lid);
+    this.scene.add(this.surface, this.placed, this.moveOrigin, this.ghost, this.held, this.lid);
     this.raycaster = new THREE.Raycaster();
     this.dropPlane = new THREE.Plane(new THREE.Vector3(0,1,0));
     this.point = new THREE.Vector3();
@@ -242,6 +257,7 @@ export class PackingView {
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
     this.placed.clear();
+    this.moveOrigin.clear();
     this.ghost.clear();
     this.held.clear();
     this.lid.clear();
@@ -414,6 +430,15 @@ export class PackingView {
   setMoving(id) {
     if (this.moving === id) return;
     this.moving = id;
+    this.moveOrigin.clear();
+    const original = this.state.placements.get(id);
+    if (original) {
+      for (const [x,z,y] of footprint(original.cells)) {
+        const mark = new THREE.Mesh(this.ghostPlane,this.ghostMaterials.origin);
+        mark.position.set(x+.5,y+.02,z+.5);
+        this.moveOrigin.add(mark);
+      }
+    }
     this.measureColumns();
     this.peek(this.peeking);
   }
@@ -447,13 +472,7 @@ export class PackingView {
     this.ghost.clear();
     this.held.clear();
     if (proposal) {
-      const exposed = new Map();
-      for (const cell of proposal.cells) {
-        const [x,z,y] = cell;
-        const column = `${x},${z}`;
-        if (!exposed.has(column) || exposed.get(column)[2] > y) exposed.set(column, cell);
-      }
-      for (const [x,z,y] of exposed.values()) {
+      for (const [x,z,y] of footprint(proposal.cells)) {
         const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
         g.position.set(x+.5, y+.035, z+.5);
         this.ghost.add(g);
