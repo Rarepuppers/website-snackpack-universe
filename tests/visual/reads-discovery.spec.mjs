@@ -48,6 +48,33 @@ test('stage preparation preserves audited exceptions and Trail support',async({p
  await page.goto('/read/hen-berrys-digraph-dash/');await expect(page.locator('.read-preparation')).toContainText('not a controlled independent decodable stage');
  await page.goto('/read/');await expect(page.locator('#stage-1')).not.toContainText('Every word uses only');await expect(page.locator('#stage-2')).not.toContainText('sound out alone');
 });
+
+test('the first phonics collection leads to Pip’s print, next story and app links', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/read/');
+  const firstPhonics = page.getByRole('link', { name: 'Start with first phonics readers' });
+  await expect(firstPhonics).toBeInViewport();
+  await firstPhonics.click();
+  await expect(page).toHaveURL(/\/read\/collections\/first-phonics\/$/);
+  await page.getByRole('link', { name: 'Pip Sits', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pip Sits', exact: true })).toBeVisible();
+
+  const openPrint = page.getByRole('link', { name: 'Open PDF to print' });
+  await expect(openPrint).toBeInViewport();
+  await expect(openPrint).toHaveAttribute('href', './pip-sits.pdf');
+  await expect(openPrint).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: 'Download PDF', exact: true })).toHaveAttribute('download', '');
+  const finish = page.locator('.story-finish-card');
+  await expect(finish.getByRole('link', { name: 'Print this book (PDF)' })).toHaveAttribute('href', './pip-sits.pdf');
+  await expect(finish.getByRole('link', { name: 'Get the app on Google Play' }))
+    .toHaveAttribute('href', '/go/read/pip-sits/abcalphabet/');
+  await expect(finish.getByRole('link', { name: 'Get the app on the App Store' }))
+    .toHaveAttribute('href', 'https://apps.apple.com/app/id6839158143');
+  await finish.getByRole('link', { name: 'Read Nan and Pip next' }).click();
+  await expect(page.getByRole('heading', { name: 'Nan and Pip', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/read\/pip-sits\/$/);
+});
 test('recommendations avoid quiet-pair trap and preserve stage progression',()=>{
  const shelf=[{slug:'a',group:'stage-1'},{slug:'b',group:'stage-2'},{slug:'c',group:'stage-3'},{slug:'t',group:'trail'},{slug:'quiet1',group:'short'},{slug:'quiet2',group:'short'},{slug:'numbers',group:'numbers'}];
  const collections=[{id:'bedtime',books:['quiet1','quiet2']}];
