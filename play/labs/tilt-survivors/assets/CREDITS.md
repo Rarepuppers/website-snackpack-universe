@@ -39,3 +39,20 @@ Mark Nguyen. The render scenes and full-resolution renders are in
 - Pro preview, gold paw coin, Sugar Cube reroll and Quick Feet footwear are original SnackPack art generated for Tilt Survivors using the Bistro illustration as a style reference. The Pro preview also uses the shipped Corgi portrait as a character reference.
 - Starting tray thumbnails are renders of the six bundled Tilt Survivors tray models, with matching camera and light. Original renders and new illustrations are preserved in the app’s `_incoming/bistro-upgrade-counter-2026-12-05/` folder.
 - The smaller portrait fallbacks are derivatives of the corresponding bundled hero portraits.
+
+## Survivors tabletop set
+
+Ted-E-Bear, Belgian-Waffle and Pork-ulele are adapted from Snack Drop's
+SnackPack cameo models. Panda-Cake, Foxy Lox and Professor Hooten are new
+models made for this set from their SnackPack canon sheets. The hero menu
+portraits and pickup illustrations are renders from those Blender models.
+
+The six food bosses, special crumbs, pickups, Picnic Blanket and Frosty
+Freezer rims and the pictogram set were made for Tilt Survivors. The table
+surfaces reuse the approved Picnic and Freezer boards above. The six tray
+card icons reuse the shipped tray model renders.
+
+The character, card and boss cues and the Picnic, Freezer and boss music
+were synthesized for Tilt Survivors. AAC files are compatibility encodes of
+the same material. Editable `.blend`, PNG and WAV masters and their generators
+are in `shared-assets/art-source/tilt-survivors/` in the monorepo.
