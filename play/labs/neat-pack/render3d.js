@@ -101,7 +101,7 @@ export class PackingView {
     this.ghost = new THREE.Group();
     this.scene.add(this.surface, this.placed, this.ghost);
     this.raycaster = new THREE.Raycaster();
-    this.floor = new THREE.Plane(new THREE.Vector3(0,1,0));
+    this.dropPlane = new THREE.Plane(new THREE.Vector3(0,1,0));
     this.point = new THREE.Vector3();
     this.pointer = new THREE.Vector2();
     this.assetCache = new Map();
@@ -169,6 +169,8 @@ export class PackingView {
 
   setLevel(state) {
     this.state = state;
+    this.peeking = false;
+    this.showObstruction(null);
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
     this.placed.clear();
@@ -186,7 +188,7 @@ export class PackingView {
       scenery.add(room);
       this.draw();
     });
-    const kit = this.manifest.containers?.bento?.parts ?? {};
+    const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
     const specs = [];
     for (let x=0; x<w; x++) for (let z=0; z<d; z++) {
       const fallback = this.box(this.surface,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
@@ -221,7 +223,15 @@ export class PackingView {
       });
     }
     for (const [x,z,y] of state.blocked) {
-      this.box(this.surface,[x+.5,y+.5,z+.5],[.92,.92,.92],'#986b54');
+      const fallback = this.box(this.surface,[x+.5,y+.34,z+.5],[.83,.68,.83],'#986b54');
+      this.getAsset(kit.blocked).then((asset) => {
+        if (!asset || this.state !== state) return;
+        fallback.removeFromParent();
+        const object = asset.clone();
+        object.position.set(x,y,z);
+        this.surface.add(object);
+        this.draw();
+      });
     }
     this.resize();
   }
@@ -254,11 +264,23 @@ export class PackingView {
   }
 
   sync(state) {
+    this.showObstruction(null);
     this.placed.clear();
+    this.columnHeights = new Map();
+    const markColumns = (cells) => {
+      for (const [x,z,y] of cells) {
+        const key = `${x},${z}`;
+        this.columnHeights.set(key,Math.max(this.columnHeights.get(key) ?? 0,y+1));
+      }
+    };
+    markColumns(state.blocked);
     for (const [id, placement] of state.placements) {
+      markColumns(placement.cells);
       const { prop } = state.items[id];
       const instance = new THREE.Group();
       instance.userData.id = id;
+      instance.userData.layer = placement.y;
+      instance.visible = !this.peeking || placement.y===0;
       instance.position.set(placement.x, placement.y, placement.z);
       this.placed.add(instance);
       for (const [x,z,y] of placement.pose.cells) {
@@ -273,6 +295,29 @@ export class PackingView {
         instance.add(object);
         this.draw();
       });
+    }
+    this.draw();
+  }
+
+  peek(on) {
+    this.peeking = on;
+    for (const object of this.placed.children) object.visible = !on || object.userData.layer===0;
+    this.draw();
+  }
+
+  showObstruction(id) {
+    if (this.obstruction) {
+      this.obstruction.removeFromParent();
+      this.obstruction.geometry.dispose();
+      this.obstruction.material.dispose();
+      this.obstruction = null;
+    }
+    const object = this.placed.children.find((entry) => entry.userData.id===id);
+    if (object) {
+      this.obstruction = new THREE.BoxHelper(object,ghostColors.rule);
+      this.obstruction.material.depthTest = false;
+      this.obstruction.renderOrder = 3;
+      this.scene.add(this.obstruction);
     }
     this.draw();
   }
@@ -304,13 +349,21 @@ export class PackingView {
   }
 
   cellAt(x,y) {
-    if (!this.cast(x,y) || !this.raycaster.ray.intersectPlane(this.floor, this.point)) return null;
-    return [Math.floor(this.point.x), Math.floor(this.point.z)];
+    if (!this.cast(x,y)) return null;
+    // Use the visible top of a stack before falling through to the floor.
+    // A touch on the upper layer then targets the column under the finger.
+    for (let height=this.state.size[2]; height>=0; height--) {
+      this.dropPlane.constant = -height;
+      if (!this.raycaster.ray.intersectPlane(this.dropPlane,this.point)) continue;
+      const column = [Math.floor(this.point.x),Math.floor(this.point.z)];
+      if (!height || this.columnHeights?.get(String(column))===height) return column;
+    }
+    return null;
   }
 
   itemAt(x,y) {
     if (!this.cast(x,y)) return null;
-    let mesh = this.raycaster.intersectObjects(this.placed.children,true)[0]?.object;
+    let mesh = this.raycaster.intersectObjects(this.placed.children.filter(({visible}) => visible),true)[0]?.object;
     while (mesh && mesh.parent !== this.placed) mesh = mesh.parent;
     return mesh?.userData.id ?? null;
   }
