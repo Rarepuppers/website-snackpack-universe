@@ -4612,6 +4612,79 @@
       "pdf_sha256": "c454080e9f62b240902725aff0a879a8f533f3165053e63d78b11ec608fc8029"
     },
     {
+      "slug": "pip-and-the-red-hat",
+      "source_id": "pip-and-the-red-hat",
+      "source_art": {
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-1.webp": "5eb6e1af301086402d4c28a670dfc00b8480781e4df95e3cf45125ec6f87c2b5",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-2.webp": "01e7c5ff858ec5dc91ba5b76c12a1a598eb1f12ed6d5a30f44e33928578615b0",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-3.webp": "467df0b8ef99c6f3ea60b02ad9c37ec829574f03b18566ae8e669f492cb6d24a",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-4.webp": "6bb7153f631f621bfa3ced5822523ec2a979b2426a6c5af13899fe7911743a37",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-5.webp": "d44f611f10bd9ae6f45b683dc1a4e5aa85333b944b188fa0bb926e4ab865a91c",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-6.webp": "3001fed756c6cc444c8a261cfe1817c74009b4c95778e68885a2e05bf7dae27b",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-7.webp": "ea1385d3ae3a21d419234a90e57fbe011cb2ce9a936a4b40668078573a62f4ea",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-page-8.webp": "0f8df3cfcc19bf9bd97befabe04dbbd0b2ebd469436a826cc0ef8f6b16f34570",
+        "../../apps/snackpack-1-abcs-alphabet/assets/decodable/pip-and-the-red-hat-cover.webp": "0be20fe284c107406c49ad309abbe3c1ed525287a1d53669499c5695f94b8399"
+      },
+      "text": [
+        "Pip had a red hat.",
+        "Pip sat. The hat hid.",
+        "Pip ran.",
+        "Pip met Nan.",
+        "Nan had a tin.",
+        "Tap, tap, tap!",
+        "The hat is in the tin!",
+        "Pip and Nan pat the hat."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [],
+      "quizzes": [],
+      "art": {
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-1.jpg": "014e934f28db0a9cd972336aa450d8b4f0e608f7bf841ccf9f306024deba6662",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-2.jpg": "daf3042c156638de7cbe055d0f000f4c8d922ad0158ed9272cbcf466648727f1",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-3.jpg": "bcd6129dd87eb24de28eb0d26054566f19e6a0c3352ad96626b905d9dbf7a235",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-4.jpg": "b8c441239e683cec102a08f5fadc289aecaacf35dd843c060dfadd4706525bb3",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-5.jpg": "953e64f4b69b2e813e5c6cd0ec1616538b5296487515ad5064700166fae61f18",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-6.jpg": "c4a67c2bd52d4fa3da247a557bb426c7a8cee7bcce828da20b8aa4922f270c09",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.jpg": "28aa983f89da9946ba2593c9687b710d46eb8dcf7e904916d03b92a84b66d341",
+        "read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.jpg": "ab29656bd3d1470af20dfacc27447a640e4e94c0fad26699150ad769c856d4e3"
+      },
+      "pdf": "read/pip-and-the-red-hat/pip-and-the-red-hat.pdf",
+      "pdf_sha256": "9c653bfdfce80e8d71c7810be0d6df8fcd4909b520419fb8a5fcfc8a77140362"
+    },
+    {
       "slug": "pip-sits",
       "source_id": "pip-sits",
       "source_art": {
@@ -5718,6 +5791,65 @@
       },
       "pdf": "read/sub-zeros-magic-e-lantern/sub-zeros-magic-e-lantern.pdf",
       "pdf_sha256": "f8c31d3cf3a178aee824020e36f30ace3be700a01c64edf9e416bdafdef880ba"
+    },
+    {
+      "slug": "tap-pip",
+      "source_id": "web-tap-pip",
+      "source_art": {
+        "../shared-assets/reads/tap-pip/page-1.png": "9dae0caaf21d92249709bbee8031260a6dd1f45ca235ee94f9ce2f29ca937d9c",
+        "../shared-assets/reads/tap-pip/page-2.png": "c3921e40d210353d7cbee5ef73255e455b0986bf08ca54ecbd4e12df4cd66b4f",
+        "../shared-assets/reads/tap-pip/page-3.png": "637f439488a19e2741d8ada73070664184cb91a47752624511a6c0d8514e1c9f",
+        "../shared-assets/reads/tap-pip/page-4.png": "29615d70e2a100451c367c4f1c35917f09162b5ce13585e8726106cc66dfb73a",
+        "../shared-assets/reads/tap-pip/page-5.png": "aa8cff3dc1bf6f6df349d4c3974747b1b47f12c4103ea0b17711261124dd1a97",
+        "../shared-assets/reads/tap-pip/page-6.png": "2f8d64c07edfe82d4dd0ac10d39aaee5f908351896b8d2b477837a77fe595449",
+        "../shared-assets/reads/tap-pip/cover.png": "8f198433f9c74b5662c11b171e474961a021ab272c509acb1b4888a1aa438171"
+      },
+      "text": [
+        "Pip sat.",
+        "Nan sat.",
+        "Tap, tap!",
+        "Tap, Pip!",
+        "Pat, Nan!",
+        "Pip, nap."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [],
+      "quizzes": [],
+      "art": {
+        "read/tap-pip/pages/tap-pip-page-1.jpg": "bba17322519b0992466c60074bd1f132025b540287e1988ab1318858b768a31e",
+        "read/tap-pip/pages/tap-pip-page-2.jpg": "03cbd2c67f498214991acbc0f32c5da8de3c868763ab6da2d9ffa8107a180dd2",
+        "read/tap-pip/pages/tap-pip-page-3.jpg": "144f054f8d70995e8b43f209d61b146ca21174e243cf1a51fac3b6cbe2913bfa",
+        "read/tap-pip/pages/tap-pip-page-4.jpg": "f9395db47902da38b746fb024f671a913dd861ca641f0fccfd589d81ee5c8e96",
+        "read/tap-pip/pages/tap-pip-page-5.jpg": "b0a4fdb00fa957684c47770ee57dcc959007c325c9a800f28b001fb9ff295349",
+        "read/tap-pip/pages/tap-pip-page-6.jpg": "31433d62c85ecd96922239dc2b2d468664387716715f951f8b9eb540f6b15055"
+      },
+      "pdf": "read/tap-pip/tap-pip.pdf",
+      "pdf_sha256": "b04844f35540a8430c862cab576a37add7021c4a540da0573cabbcc7f5a1c669"
     },
     {
       "slug": "ted-e-bear-and-the-button-trail",

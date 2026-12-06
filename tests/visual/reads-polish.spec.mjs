@@ -28,7 +28,12 @@ test('guide counts and audience wording agree across visible copy and metadata',
  await expect(page.locator('#read h2')).toContainText(`${bookCount} illustrated readers`);
  await page.goto('/read/');
  await expect(page.locator('.read-library-card')).toHaveCount(bookCount);
- await page.goto('/guides/free-printable-decodable-readers/');await expect(page.locator('h1')).toContainText('Fourteen');
+ const staged = await page.locator('[id^="stage-"] .read-library-card').count();
+ const trail = await page.locator('#trail .read-library-card').count();
+ await page.goto('/guides/free-printable-decodable-readers/');
+ await expect(page.locator('h1')).toContainText('free printable readers for early phonics practice');
+ await expect(page).toHaveTitle(new RegExp(`${staged} Decodable Readers and ${trail} Reading Trail Stories`));
+ await expect(page.locator('main .lead').first()).toContainText(`${staged + trail} phonics books`);
  await expect(page.locator('main .lead').first()).toContainText(`${bookCount}-book`);
  expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain(`${bookCount} free illustrated books`);
  for(const path of ['/guides/','/guides/phonics-sound-order-satpin/','/guides/decodable-vs-levelled-readers/']){

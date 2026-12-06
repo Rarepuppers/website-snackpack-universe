@@ -1,50 +1,57 @@
 [
   {
     "id": "first-phonics",
-    "pages": 57,
-    "bytes": 13644621,
-    "sha256": "73e09cf8225d315fd2e824c664f8c504fcb22ffaea7eaf808be952b7bbf13803",
+    "pages": 65,
+    "bytes": 15408584,
+    "sha256": "5a84de7cf25f5021e5cd69bb55573e4accba277854bce4de463ca2f6a886e089",
     "sources": [
+      {
+        "slug": "tap-pip",
+        "title": "Tap, Pip!",
+        "pages": 8,
+        "start": 2,
+        "sha256": "b04844f35540a8430c862cab576a37add7021c4a540da0573cabbcc7f5a1c669"
+      },
       {
         "slug": "pip-sits",
         "title": "Pip Sits",
         "pages": 8,
-        "start": 2,
+        "start": 10,
         "sha256": "69ea3f857c112d8b12be0c634d9e73865fe56ca22b351d987cf8d140978187c9"
       },
       {
         "slug": "nan-and-pip",
         "title": "Nan and Pip",
         "pages": 8,
-        "start": 10,
+        "start": 18,
         "sha256": "1daeb2db6c7334749733e3c414f4ffc77069f869b0d4068b724acb7aa88a1f2a"
       },
       {
         "slug": "ten-red-hens",
         "title": "Ten Red Hens",
         "pages": 10,
-        "start": 18,
+        "start": 26,
         "sha256": "9cb3d41371109307998da39f0a40fd955bb060c2049e6feca667a93956173746"
       },
       {
         "slug": "the-cat-and-the-rat",
         "title": "The Cat and the Rat",
         "pages": 10,
-        "start": 28,
+        "start": 36,
         "sha256": "3d00dbdd95dab6a01e569e4f99888f91131d22142c9a50822ff8ee8d1c712840"
       },
       {
         "slug": "bug-in-a-cup",
         "title": "Bug in a Cup",
         "pages": 10,
-        "start": 38,
+        "start": 46,
         "sha256": "a3fb9469dfa768c2b499b0f732ae713fd38746248fecbc81a832ef48d1f8bf8d"
       },
       {
         "slug": "dog-in-the-fog",
         "title": "Dog in the Fog",
         "pages": 10,
-        "start": 48,
+        "start": 56,
         "sha256": "118c495cf432e2b3cede9d8a1f28659148e8d2b9f48ff45a1118f572b12d1bbb"
       }
     ]

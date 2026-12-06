@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 const bookCount = JSON.parse(fs.readFileSync(new URL('../../data/read-publication-evidence.json', import.meta.url), 'utf8')).books.length;
+const collections = JSON.parse(fs.readFileSync(new URL('../../data/read-collections.json', import.meta.url), 'utf8'));
 
 const key = 'snackpack.reading.position.v1';
 const book = '/read/ted-e-bears-blanket-fort/';
@@ -129,12 +130,13 @@ test('200 percent text remains readable on a narrow reader',async({page})=>{
 });
 
 test('collections keep individual downloads and truthful page counts',async({page})=>{
+  const firstPhonics = collections.find(({ id }) => id === 'first-phonics');
   await page.goto('/read/collections/');
-  await expect(page.locator('main .app-card')).toHaveCount(3);
+  await expect(page.locator('main .app-card')).toHaveCount(collections.length);
   await page.goto('/read/collections/first-phonics/');
-  await expect(page.locator('main li')).toHaveCount(6);
-  await expect(page.locator('main')).toContainText('57 printed pages');
-  await expect(page.locator('a[download]')).toHaveCount(7);
+  await expect(page.locator('main li')).toHaveCount(firstPhonics.sources.length);
+  await expect(page.locator('main')).toContainText(`${firstPhonics.pages} printed pages`);
+  await expect(page.locator('a[download]')).toHaveCount(firstPhonics.sources.length + 1);
   await page.setViewportSize({width:320,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

@@ -14,6 +14,8 @@ const APP_ROOT = path.resolve(ROOT, '../apps');
 const EVIDENCE = path.join(ROOT, 'data/read-publication-evidence.json');
 const WRITE = process.argv.includes('--write-evidence');
 const REQUIRE_APPS = process.argv.includes('--require-apps');
+const selected = process.argv.filter(arg => arg.startsWith('--book=')).map(arg => arg.slice('--book='.length));
+if (selected.length && !WRITE) throw new Error('--book requires --write-evidence; verification always checks the full shelf.');
 const sha = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const norm = s => String(s ?? '').replace(/<[^>]*>/g, '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&#39;|&apos;|&lsquo;|&rsquo;/g, "'").replace(/&nbsp;/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‑–—−]/g, '-').replace(/\s+/g, ' ').trim();
 const hasApps = fs.existsSync(path.join(APP_ROOT, 'snackpack-3-spelling-sentences/constants/books.ts'));
@@ -66,6 +68,11 @@ const webOriginals = fs.existsSync(webOriginalsFile) ? JSON.parse(fs.readFileSyn
 if (!WRITE && !prior) throw new Error('No publication evidence; run locally with --require-apps --write-evidence after review.');
 const records = [];
 for (const slug of fs.readdirSync(path.join(ROOT, 'read')).sort()) {
+  if (selected.length && !selected.includes(slug)) {
+    const previous = prior?.books.find(book => book.slug === slug);
+    if (previous) records.push(previous);
+    continue;
+  }
   const file = path.join(ROOT, 'read', slug, 'index.html');
   if (!fs.existsSync(file)) continue;
   const html = fs.readFileSync(file, 'utf8');
@@ -140,6 +147,7 @@ for (const slug of fs.readdirSync(path.join(ROOT, 'read')).sort()) {
   records.push(record);
 }
 if (!WRITE) assert.deepEqual(records.map(b => b.slug), prior.books.map(b => b.slug), 'Published books differ from evidence');
+for (const slug of selected) assert(records.some(book => book.slug === slug), `No published book named ${slug}`);
 const shelf = fs.readFileSync(path.join(ROOT, 'read/index.html'), 'utf8');
 assert.equal((shelf.match(/class="read-library-card"/g) || []).length, records.length, 'Shelf/book count mismatch');
 for (const pin of JSON.parse(fs.readFileSync(path.join(ROOT, 'data/decodable-art-pins.json'), 'utf8'))) {

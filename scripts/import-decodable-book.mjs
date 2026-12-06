@@ -52,6 +52,7 @@ const QUESTIONS = {
   "nan-and-pip": ["What did Nan tap?", "A pan. Can you sound out p-a-n?"],
   "ten-red-hens": ["Where did the hens hide?", "In the pen. Can you sound out p-e-n?"],
   "the-cat-and-the-rat": ["Where did the rat hide?", "In a can. Can you sound out c-a-n?"],
+  "pip-and-the-red-hat": ["Where did Pip find the red hat?", "In the tin. Can you sound out t-i-n?"],
   "bug-in-a-cup": ["What did Pip get?", "A big cup. Can you sound out c-u-p?"],
   "dog-in-the-fog": ["How did the dog find Nan in the fog?", "Nan hit a hot pot: bam, bam, bam! Can you sound out p-o-t?"],
 };
