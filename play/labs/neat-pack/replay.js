@@ -46,6 +46,7 @@ export const sharedSideTable = {
   line:'Unload to the shared side table, then pack each piece in its labelled tray.',
   items:['c_cheese','c_bread','c_milk','c_honey'],
   sideTable:[2,2],
+  house:{type:'touch',prop:'c_milk',with:'c_cheese',text:'Put the milk beside the cheese.'},
   solution:[{id:2,x:1,z:0,y:0,rotation:0},{id:0,x:0,z:1,y:0,rotation:0},
     {id:3,x:2,z:0,y:0,rotation:0},{id:1,x:2,z:1,y:0,rotation:0}],
   inbound:{size:[4,3,2],layout:[
