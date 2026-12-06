@@ -138,8 +138,10 @@ export class BakeryView {
 
     this.stationModels = new Map();
     this.shoppers = new Map();
+    this.helpers = new Map();
+    this.planted = new Map();
     this.notes = instances(this.world, this.copy('cash_note'), 40);
-    this.items = Object.fromEntries(['flour', 'dough', 'bread'].map(name => [
+    this.items = Object.fromEntries(Object.keys(manifest.models).filter(id => id.startsWith('item_') && !id.endsWith('_b')).map(id => id.slice(5)).map(name => [
       name, instances(this.world, this.copy('item_'+name), 120),
     ]));
     this.effects = [];
@@ -212,7 +214,7 @@ export class BakeryView {
     block(this.world, -5.20, .98, -.36, .47, .44, .42, '#c68464');
     block(this.world, -5.62, .053, .7, 1.75, .07, 3.1, '#a6b5a3');
     this.sign = new THREE.Group();
-    this.sign.position.set(.2, 1.9, -9.67);
+    this.sign.position.set(.2, 1.48, -9.13);
     const sign = document.createElement('canvas');
     sign.width = 640; sign.height = 160;
     const context = sign.getContext('2d');
@@ -227,7 +229,7 @@ export class BakeryView {
     context.fillText('Mabel’s Bakery',320,106);
     const texture = new THREE.CanvasTexture(sign);
     texture.colorSpace = THREE.SRGBColorSpace;
-    this.sign.add(new THREE.Mesh(new THREE.PlaneGeometry(4.1,1.025), new THREE.MeshBasicMaterial({map:texture})));
+    this.sign.add(new THREE.Mesh(new THREE.PlaneGeometry(2.0,.43), new THREE.MeshBasicMaterial({map:texture})));
     this.world.add(this.sign);
 
     for (const [x, z] of [[-5.9, 7.55], [5.75, 6.8], [6.1, -8.6], [-5.6, -8.7]]) {
@@ -238,6 +240,11 @@ export class BakeryView {
         leaves.rotation.z = yaw;
       }
     }
+    block(this.world,-4.50,-.17,-10.75,5.0,.24,2.75,'#c6ad90');
+    for (const spec of bakery.decor) this.planted.set(spec.id,this.place(spec.id,spec.x,spec.z));
+
+    this.displayTreats = ['display_muffin','display_scone','display_cupcake','display_cookie'].map((id,index)=>
+      this.place(id,-1.3+index*.40,8.76).translateY(.54));
     for (const station of bakery.stations) {
       const model = this.place(station.model, station.x, station.z);
       this.stationModels.set(station.id, model);
@@ -285,6 +292,7 @@ export class BakeryView {
       this.circles.set(id, circle);
     }
     this.circles.get(id).position.set(model.position.x, .02, model.position.z);
+    this.circles.get(id).visible=model.visible;
   }
 
   drawActor(id, toy, actor, now) {
@@ -312,7 +320,7 @@ export class BakeryView {
     this.nextWidth = state.player.count >= 15 ? 18.1 : 16.9;
     this.cameraWidth += (this.nextWidth - this.cameraWidth) * .09;
     if (!this.resize()) return;
-    const stacks = { flour: [], dough: [], bread: [] };
+    const stacks = Object.fromEntries(Object.keys(this.items).map(item=>[item,[]]));
     const stack = (toy, actor, count = actor.count, scale = 1) => {
       if (!count || !actor.item) return;
       const hand = toy.hand.getWorldPosition(new THREE.Vector3());
@@ -326,15 +334,23 @@ export class BakeryView {
     this.drawActor('manager', this.manager, state.player, now);
     this.shadow('mabel', this.owner.model);
     pose(this.owner, false, false, now);
-    if (state.stocker) {
-      this.stocker ??= rig(this.place('char_manager_alt2', 0, 0), 1.05);
-      this.drawActor('stocker', this.stocker, state.stocker, now);
-      stack(this.stocker, state.stocker, state.stocker.count, .84);
+    for (const worker of state.helpers) {
+      const model = worker.role==='bake' ? 'helper_baker' : 'helper_stocker';
+      if (!this.helpers.has(worker.id)) this.helpers.set(worker.id,rig(this.place(model,0,0),1.08));
+      const toy=this.helpers.get(worker.id);
+      toy.model.visible=true;
+      this.drawActor(worker.id,toy,worker,now);
+      stack(toy,worker,worker.count,.85);
+    }
+    for (const [id,toy] of this.helpers) if (!state.helpers.some(worker=>worker.id===id)) {
+      toy.model.visible=false;
+      if (this.circles.has(id)) this.circles.get(id).visible=false;
     }
     if (state.paid >= 3 && !this.cashier) {
-      this.cashier = rig(this.place('char_manager_alt1', bakery.register.x, bakery.register.z+1.0, Math.PI), 1.05);
+      this.cashier = rig(this.place('helper_cashier', bakery.register.x, bakery.register.z+1.0, Math.PI), 1.05);
       this.shadow('cashier', this.cashier.model);
     }
+    if (this.cashier) this.cashier.model.visible=state.paid>=3;
     stack(this.manager, state.player);
     const activeIds = new Set(state.shoppers.map(person => person.id));
     for (const [id, toy] of this.shoppers) {
@@ -354,16 +370,18 @@ export class BakeryView {
       const shell = this.stationModels.get(station.id);
       shell.visible = activeStation(state, station);
       if (!shell.visible) continue;
-      const showStock = station.id.startsWith('shelf');
-      const count = showStock ? station.stock : Math.min(station.ready, 8);
-      const output = showStock ? 'bread' : station.output;
-      for (let i = 0; output && i < count; i += 1) {
-        const x = showStock ? station.x-.60+.39*(i%4) : station.x + (station.id.startsWith('oven') ? .66 : -.35);
-        const y = showStock ? .18+.34*Math.floor(i/4) : .51+i*.09;
-        const z = station.z + (showStock ? .11 : .39);
-        stacks[output].push([x, y, z, i * .13]);
+      const contents=station.sells ? Array.from({length:station.stock},()=>station.sells) : station.ready;
+      const port=shell.getObjectByName('out_slot')?.getWorldPosition(new THREE.Vector3());
+      for (const [i,item] of contents.entries()) {
+        if (!stacks[item]) continue;
+        const x=station.sells ? station.x-.58+.39*(i%4) : (port?.x ?? station.x);
+        const y=station.sells ? .19+.34*Math.floor(i/4) : (port?.y ?? .5)+i*.09;
+        const z=station.sells ? station.z+.13 : (port?.z ?? station.z);
+        stacks[item].push([x,y,z,i*.13]);
       }
     }
+    for (const spec of bakery.decor) this.planted.get(spec.id).visible=(!spec.pad || state.paid>=spec.pad) && (!spec.until || state.paid<spec.until);
+    for (const treat of this.displayTreats) treat.visible=state.paid>=18;
     for (const event of events) this.arc(event, now);
     this.effects = this.effects.filter(fx => now-fx.since < .24);
     for (const fx of this.effects) {
@@ -372,12 +390,14 @@ export class BakeryView {
       stacks[fx.item].push([pos.x, pos.y+Math.sin(Math.PI*t)*.49, pos.z, t*Math.PI]);
     }
     for (const [item, locations] of Object.entries(stacks)) this.items[item].set(locations);
-    const count = Math.min(40, Math.ceil(state.till/2));
-    this.notes.set(Array.from({ length: count }, (_, i) => [
-      bakery.cash.x + .21*(i%4), .024+.027*Math.floor(i/4), bakery.cash.z + .17*(i%3), i*.11, 0, 1.55,
-    ]));
-
-    this.sign.visible = state.paid >= 6;
+    const cash=state.tills.flatMap((value,lane)=>{
+      const at=lane ? bakery.cash2 : bakery.cash;
+      return Array.from({length:Math.min(20,Math.ceil(value/2))},(_,i)=>[
+        at.x+.21*(i%4),.024+.027*Math.floor(i/4),at.z+.17*(i%3),i*.11,0,1.55,
+      ]);
+    });
+    this.notes.set(cash);
+    this.sign.visible = state.paid >= 19;
     const pad = order(state.paid);
     this.pad.visible = Boolean(pad);
     if (pad) {

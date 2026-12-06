@@ -1,0 +1,312 @@
+{
+  "helper_cashier": {
+    "file": "glb/helper_cashier.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "helper_stocker": {
+    "file": "glb/helper_stocker.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "helper_baker": {
+    "file": "glb/helper_baker.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "shopper_jogger": {
+    "file": "glb/shopper_jogger.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "shopper_painter": {
+    "file": "glb/shopper_painter.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "shopper_chef": {
+    "file": "glb/shopper_chef.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "shopper_explorer": {
+    "file": "glb/shopper_explorer.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "shopper_mrs_claus": {
+    "file": "glb/shopper_mrs_claus.glb",
+    "group": "rig",
+    "maxTris": 3000,
+    "milestone": 2
+  },
+  "crate_butter": {
+    "file": "glb/crate_butter.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "crate_eggs": {
+    "file": "glb/crate_eggs.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "pastry_bench": {
+    "file": "glb/pastry_bench.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "shelf_pastry": {
+    "file": "glb/shelf_pastry.glb",
+    "group": "prop",
+    "maxTris": 1900,
+    "milestone": 2,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "cake_mixer": {
+    "file": "glb/cake_mixer.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "decorating_bench": {
+    "file": "glb/decorating_bench.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "cake_case": {
+    "file": "glb/cake_case.glb",
+    "group": "prop",
+    "maxTris": 1900,
+    "milestone": 2,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "upgrade_desk": {
+    "file": "glb/upgrade_desk.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "cafe_table": {
+    "file": "glb/cafe_table.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "window_display": {
+    "file": "glb/window_display.glb",
+    "group": "prop",
+    "maxTris": 1900,
+    "milestone": 2,
+    "cells": [
+      3,
+      1
+    ],
+    "anchors": []
+  },
+  "sign_mabels": {
+    "file": "glb/sign_mabels.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      3,
+      1
+    ],
+    "anchors": []
+  },
+  "backroom_wall": {
+    "file": "glb/backroom_wall.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "tuktuk_drop": {
+    "file": "glb/tuktuk_drop.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      3,
+      2
+    ],
+    "anchors": []
+  },
+  "packing_corner": {
+    "file": "glb/packing_corner.glb",
+    "group": "prop",
+    "maxTris": 2800,
+    "milestone": 2,
+    "cells": [
+      3,
+      2
+    ],
+    "anchors": []
+  },
+  "item_butter": {
+    "file": "glb/item_butter.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.08
+  },
+  "item_pastry": {
+    "file": "glb/item_pastry.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.09
+  },
+  "item_croissant": {
+    "file": "glb/item_croissant.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.1
+  },
+  "item_croissant_b": {
+    "file": "glb/item_croissant_b.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.1
+  },
+  "item_cake_plain": {
+    "file": "glb/item_cake_plain.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.14
+  },
+  "item_cake": {
+    "file": "glb/item_cake.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.18
+  },
+  "item_cake_b": {
+    "file": "glb/item_cake_b.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.18
+  },
+  "display_muffin": {
+    "file": "glb/display_muffin.glb",
+    "group": "prop",
+    "maxTris": 790,
+    "milestone": 2
+  },
+  "display_cupcake": {
+    "file": "glb/display_cupcake.glb",
+    "group": "prop",
+    "maxTris": 790,
+    "milestone": 2
+  },
+  "display_scone": {
+    "file": "glb/display_scone.glb",
+    "group": "prop",
+    "maxTris": 790,
+    "milestone": 2
+  },
+  "display_cookie": {
+    "file": "glb/display_cookie.glb",
+    "group": "prop",
+    "maxTris": 790,
+    "milestone": 2
+  },
+  "item_eggs": {
+    "file": "glb/item_eggs.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.08
+  },
+  "item_batter": {
+    "file": "glb/item_batter.glb",
+    "group": "item",
+    "maxTris": 290,
+    "milestone": 2,
+    "stackH": 0.14
+  }
+}

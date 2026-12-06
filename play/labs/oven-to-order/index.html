@@ -6,10 +6,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#e9eedc">
   <title>Oven to Order: Idle Tycoon</title>
+  <link rel="stylesheet" href="./assets/ui-tokens.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<main id="game" aria-label="Oven to Order Bakery prototype">
+<main id="game" aria-label="Oven to Order Bakery">
   <canvas id="scene" aria-label="Mabel’s Bakery floor"></canvas>
   <header class="masthead">
     <div class="heading">
@@ -21,31 +22,29 @@
       <button class="icon-button pause" id="pause" aria-label="Pause"><span></span><span></span></button>
     </div>
     <div class="progress-row">
-      <progress id="progress" max="8" value="0" aria-label="Bakery improvements"></progress>
-      <span id="progress-label">0 / 8 built</span>
+      <progress id="progress" max="19" value="0" aria-label="Bakery improvements"></progress>
+      <span id="progress-label">0 / 19 built</span>
     </div>
   </header>
   <div id="world-labels" aria-label="Walk to a station"></div>
   <div id="joystick" hidden aria-hidden="true"><div></div></div>
   <aside class="meter" id="meter" hidden aria-live="off"></aside>
   <footer class="tray">
-    <div id="owner" class="owner"><img src="./assets/mabel.webp" alt=""><span>Mabel Crumb</span></div>
+    <div id="owner" class="owner"><img src="./assets/webp/owners/mabel.webp" alt=""><span>Mabel Crumb</span></div>
     <div class="task">
       <strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
       <span id="detail">Walk to workstations to pick up or unload.</span>
     </div>
     <div class="stack-counter"><span>Tray</span><strong id="stack">0 / 6</strong></div>
   </footer>
-  <dialog id="pause-sheet">
-    <h2>Bakery paused</h2>
-    <p>Drag anywhere on the floor or use the arrow keys. Tap a station to walk straight to it.</p>
-    <div class="dialog-actions">
-      <button id="music" type="button" aria-pressed="true" class="secondary">Music on</button>
-      <button id="sounds" type="button" aria-pressed="true" class="secondary">Sounds on</button>
-    </div>
-    <button id="resume" autofocus>Resume baking</button>
-    <button id="restart" class="secondary">Start a new shift</button>
-    <button id="run-perf" class="secondary">Run the 20-second performance check</button>
+  <nav class="quick" aria-label="Bakery menus">
+    <button id="map-open" type="button">Map</button>
+    <button id="daily-open" type="button">Daily order</button>
+    <button id="upgrades-open" type="button" hidden>Upgrades</button>
+  </nav>
+  <dialog id="pause-sheet" aria-labelledby="sheet-title">
+    <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
+    <div id="panel"></div>
   </dialog>
   <div id="notice" class="notice" hidden role="status"></div>
 </main>

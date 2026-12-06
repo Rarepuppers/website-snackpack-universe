@@ -1,259 +1,341 @@
-import { approach, bakery } from './data/shops.js';
+import { approach, bakery, recipes, upgrades } from './data/shops.js';
 
-export const stepSeconds = 1 / 30;
-const start = { x: -4.7, z: -3.7 };
-const names = ['shopper_postie', 'shopper_gran', 'shopper_kid'];
+export const stepSeconds = 1/30;
+export const start = { x:-4.7, z:-3.7 };
+const cast = ['shopper_postie','shopper_gran','shopper_kid','shopper_jogger','shopper_painter','shopper_chef','shopper_explorer','shopper_mrs_claus'];
+const helperRules = [
+  { id:'stocker', role:'stock', pad:7, x:-4, z:-4 },
+  { id:'baker', role:'bake', pad:13, x:-2, z:-3 },
+  { id:'stocker2', role:'stock', pad:17, x:-4, z:-3 },
+];
 
-export function random(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+function random(state) {
+  state.rng = (Math.imul(state.rng,1664525) + 1013904223) >>> 0;
+  return state.rng/4294967296;
 }
 
 function actor(x, z) {
-  return { x, z, heading: 0, moving: false, item: null, count: 0, nextTransfer: 0 };
+  return { x,z,heading:0,moving:false,item:null,count:0,nextTransfer:0 };
 }
 
-export function createGame(seed = 12, stress = false) {
+export function createGame(seed=12, stress=false) {
   const state = {
-    tick: 0,
-    elapsed: 0,
-    seed,
-    random: random(seed),
-    stress,
-    wallet: stress ? 220 : 0,
-    till: 0,
-    sold: 0,
-    paid: 0,
-    padSpend: 0,
-    completed: [],
-    firstPickup: null,
-    events: [],
-    player: actor(start.x, start.z),
-    stocker: null,
-    shoppers: [],
-    nextShopper: .5,
-    shopperSerial: 0,
-    stations: Object.fromEntries(bakery.stations.map(data => [
-      data.id, { ...data, stock: 0, ready: 0, cycleAt: 0 },
+    tick:0, elapsed:0, rng:seed >>> 0, stress,
+    wallet:stress ? 220 : 0, tills:[0,0], sold:0, revenue:0, paid:0, padSpend:0,
+    completed:[], firstPickup:null, events:[], player:actor(start.x,start.z), helpers:[],
+    shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
+    sales:[], stars:0, incomeTargetSince:null, order:null,
+    upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
+    stations:Object.fromEntries(bakery.stations.map(data => [
+      data.id,{...data, inputs:{}, ready:[], cycleAt:0, baking:null, stock:0},
     ])),
   };
   if (stress) {
     state.player.item = 'bread';
     state.player.count = 40;
-    for (let index = 0; index < 30; index += 1) spawnShopper(state);
+    for (let index=0; index<30; index+=1) spawnShopper(state);
   }
   return state;
 }
 
-export function activeStation(state, station) {
-  return !station.pad || state.paid >= station.pad;
+export const activeStation = (state, station) => !station.pad || state.paid >= station.pad;
+export const capacity = state => state.stress ? 40 : bakery.initialCapacity + 2*state.upgrades.capacity;
+export const order = stage => bakery.pads[stage];
+export const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+export const inputsFor = station => station.sells ? [station.sells] :
+  [...new Set((recipes[station.recipe] ?? []).flatMap(recipe => recipe.needs))];
+export function freeSpace(station,item) {
+  return station.sells ? station.capacity-station.stock : inputsFor(station).includes(item) ? 8-(station.inputs[item] ?? 0) : 0;
+}
+export const upgradeCost = (state,id) => Math.round(upgrades[id].base * 1.18**state.upgrades[id]);
+export function buyUpgrade(state,id) {
+  const entry = upgrades[id];
+  if (!entry || state.paid < 4 || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
+  state.wallet -= upgradeCost(state,id);
+  state.upgrades[id] += 1;
+  return true;
 }
 
-export function capacity(state) {
-  return state.stress ? 40 : state.paid >= 4 ? 10 : bakery.initialCapacity;
+function event(state,kind,details={}) {
+  state.events.push({kind,...details});
 }
 
-export function order(stage) {
-  return bakery.pads[stage];
-}
-
-export function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
-function event(state, kind, details = {}) {
-  state.events.push({ kind, ...details });
-}
-
-function move(person, direction, speed) {
-  const length = Math.hypot(direction.x, direction.z);
+function move(person,direction,speed) {
+  const length = Math.hypot(direction.x,direction.z);
   person.moving = length > .01;
   if (!person.moving) return;
-  const scale = stepSeconds * speed / Math.max(length, 1);
-  person.x = Math.max(-6.55, Math.min(6.55, person.x + direction.x * scale));
-  person.z = Math.max(-8.5, Math.min(9.1, person.z + direction.z * scale));
-  person.heading = Math.atan2(direction.x, direction.z);
+  const scale = stepSeconds*speed/Math.max(length,1);
+  person.x = Math.max(-6.55,Math.min(6.55,person.x+direction.x*scale));
+  person.z = Math.max(-8.5,Math.min(9.1,person.z+direction.z*scale));
+  person.heading = Math.atan2(direction.x,direction.z);
 }
 
-function toward(person, destination, speed) {
-  const x = destination.x - person.x;
-  const z = destination.z - person.z;
-  if (Math.hypot(x, z) <= stepSeconds * speed) {
-    person.x = destination.x;
-    person.z = destination.z;
-    person.moving = false;
+function toward(person,destination,speed) {
+  const x=destination.x-person.x,z=destination.z-person.z;
+  const length=Math.hypot(x,z);
+  if (length <= stepSeconds*speed) {
+    person.x=destination.x;
+    person.z=destination.z;
+    person.moving=false;
     return true;
   }
-  const length = Math.hypot(x, z);
-  move(person, { x: x / length, z: z / length }, speed);
+  move(person,{x:x/length,z:z/length},speed);
   return false;
 }
 
-function transfer(state, person, station) {
+function transfer(state,person,station,collect=null,deliver=true,limit=capacity(state)) {
   if (state.elapsed < person.nextTransfer) return;
-  const room = person.count < capacity(state);
-  const fits = !person.count || person.item === station.output;
-  if (station.output && fits && room && (station.id === 'flour' || station.ready > 0)) {
-    if (station.id !== 'flour') station.ready -= 1;
-    person.item = station.output;
-    person.count += 1;
-    person.nextTransfer = state.elapsed + bakery.carryInterval;
-    if (person === state.player) {
-      state.firstPickup ??= state.elapsed;
-      event(state, 'pickup', { station: station.id, item: person.item, count: person.count });
-    }
-  } else if (person.count && station.input === person.item && station.stock < (station.capacity ?? 8)) {
-    const item = person.item;
-    station.stock += 1;
-    person.count -= 1;
-    if (!person.count) person.item = null;
-    person.nextTransfer = state.elapsed + bakery.carryInterval;
-    if (person === state.player) event(state, 'drop', { station: station.id, item, count: person.count });
+  const player = person === state.player;
+  let item=person.item;
+  let kind;
+  if (deliver && person.count && inputsFor(station).includes(item) && freeSpace(station,item)>0) {
+    if (station.sells) station.stock+=1;
+    else station.inputs[item]=(station.inputs[item] ?? 0)+1;
+    person.count-=1;
+    if (!person.count) person.item=null;
+    kind='drop';
+  } else {
+    item=station.supply ?? (collect ? station.ready.find(value=>value===collect) : person.item ? station.ready.find(value=>value===person.item) : station.ready[0]);
+    if (!item || (collect && item!==collect) || (person.count && item!==person.item) || person.count>=limit) return;
+    if (!station.supply) station.ready.splice(station.ready.indexOf(item),1);
+    person.item=item;
+    person.count+=1;
+    kind='pickup';
+  }
+  person.nextTransfer=state.elapsed+bakery.carryInterval;
+  if (player) {
+    if (kind==='pickup') state.firstPickup ??= state.elapsed;
+    event(state,kind,{station:station.id,item,count:person.count});
   }
 }
 
-function updateMachines(state) {
-  for (const station of Object.values(state.stations)) {
-    if (!station.cycle || !activeStation(state, station)) continue;
-    if (station.cycleAt && state.elapsed >= station.cycleAt) {
-      station.cycleAt = 0;
-      station.ready += 1;
-      if (station.output === 'bread') event(state, 'oven_ding', { station: station.id });
+function updateMachines(state,active) {
+  for (const station of active) {
+    const options=recipes[station.recipe];
+    if (!options) continue;
+    if (station.cycleAt && state.elapsed>=station.cycleAt) {
+      station.cycleAt=0;
+      station.ready.push(station.baking);
+      station.baking=null;
+      if (station.recipe==='oven') event(state,'oven_ding',{station:station.id});
     }
-    if (!station.cycleAt && station.stock > 0 && station.ready < 8) {
-      station.stock -= 1;
-      const multiplier = station.id === 'mixer' && state.paid >= 5 ? .65 : 1;
-      station.cycleAt = state.elapsed + station.cycle * multiplier;
-    }
+    if (station.cycleAt || station.ready.length>=8) continue;
+    const next=options.find(recipe=>recipe.needs.every(item=>station.inputs[item]>0));
+    if (!next) continue;
+    for (const item of next.needs) station.inputs[item]-=1;
+    station.baking=next.output;
+    station.cycleAt=state.elapsed+next.seconds/((station.speed ?? 1)*(1+.11*state.upgrades.machine));
   }
 }
 
 function spawnShopper(state) {
-  const index = state.shopperSerial++;
-  const quantity = index === 0 ? 1 : 1 + Math.floor(state.random() * 3);
-  const offset = state.stress ? index * .21 : (state.random() - .5) * .9;
-  const person = actor(bakery.door.x + offset, bakery.door.z);
-  Object.assign(person, { id: index, model: names[index % names.length], phase: 'enter', quantity, since: state.elapsed });
+  const id=state.shopperSerial++;
+  const quantity=id===0 ? 1 : 1+Math.floor(random(state)*3);
+  const person=actor(bakery.door.x+(random(state)-.5)*.9,bakery.door.z);
+  Object.assign(person,{id,model:cast[id%cast.length],phase:'enter',quantity,since:state.elapsed});
   if (state.stress) {
-    person.x = (index % 6 - 2.5) * 1.65;
-    person.z = (Math.floor(index / 6) - 1) * 2.8;
+    person.x=(id%6-2.5)*1.65;
+    person.z=(Math.floor(id/6)-1)*2.8;
   }
   state.shoppers.push(person);
 }
 
-function updateShoppers(state) {
+function recordSale(state,person) {
+  const perItem=bakery.prices[person.item];
+  let price=Math.round(person.count*perItem*(state.paid>=18 ? 1.2 : 1)*(state.paid>=19 ? 1.25 : 1));
+  if (state.paid>=16 && person.id%3===0) price+=7;
+  state.sold+=person.count;
+  state.revenue+=price;
+  state.sales.push({at:state.elapsed,price});
+  if (state.order && !state.order.claimed && state.order.item===person.item) state.order.progress+=person.count;
+  if (state.paid>=3) state.wallet+=price;
+  else state.tills[person.lane]+=price;
+  event(state,'register_bell',{amount:price});
+}
+
+function updateShoppers(state,active) {
   if (state.stress) {
     for (const person of state.shoppers) {
-      const angle = state.elapsed * (.5 + (person.id % 3) * .12) + person.id;
-      toward(person, { x: Math.cos(angle) * (2 + person.id % 5 * .85), z: Math.sin(angle) * (2 + person.id % 7 * .7) }, 3);
+      const angle=state.elapsed*(.5+(person.id%3)*.12)+person.id;
+      toward(person,{x:Math.cos(angle)*(2+person.id%5*.85),z:Math.sin(angle)*(2+person.id%7*.7)},3);
     }
     return;
   }
-  if (state.elapsed >= state.nextShopper && state.shoppers.length < 10) {
-    spawnShopper(state);
-    state.nextShopper = state.elapsed + bakery.orderInterval * (.82 + state.random() * .36) * (state.paid >= 6 ? .72 : 1);
+  if (state.paid>=12 && state.elapsed>=state.nextRush) {
+    state.rushUntil=state.elapsed+45;
+    state.nextRush=state.elapsed+210;
+    event(state,'rush');
   }
-  const queues = state.shoppers.filter(person => person.phase === 'checkout');
-  const shelves = [state.stations.shelf, state.stations.shelf2].filter(station => activeStation(state, station));
-  state.shoppers = state.shoppers.filter(person => {
-    if (person.phase === 'exit') {
-      return !toward(person, bakery.door, 3.2);
+  if (state.elapsed>=state.nextShopper && state.shoppers.length<10) {
+    spawnShopper(state);
+    const multiplier=(state.elapsed<state.rushUntil ? .59 : 1)*(state.paid>=14 ? .79 : 1);
+    state.nextShopper=state.elapsed+bakery.orderInterval*(.82+random(state)*.36)*multiplier;
+  }
+  const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane));
+  const shelves=active.filter(station=>station.sells);
+  state.shoppers=state.shoppers.filter(person=>{
+    if (person.phase==='exit') return !toward(person,bakery.door,3.2);
+    if (person.phase==='cafe') {
+      if (toward(person,{x:6.0,z:7.8},3.0) && state.elapsed>=person.since+3) person.phase='exit';
+      return true;
     }
-    if (person.phase === 'checkout') {
-      const slot = queues.indexOf(person);
-      if (toward(person, { x: bakery.cash.x + .8 + slot * .55, z: 5.3 + slot * .18 }, 3.1) &&
-        slot === 0 && state.elapsed >= person.since + 1) {
-        const amount = person.count * (bakery.salePrice + (state.paid >= 6 ? 2 : 0));
-        state.sold += person.count;
-        if (state.paid >= 3) state.wallet += amount;
-        else state.till += amount;
-        event(state, 'register_bell', { amount });
-        person.phase = 'exit';
+    if (person.phase==='checkout') {
+      const slot=queues[person.lane].indexOf(person);
+      const till=person.lane ? bakery.cash2 : bakery.cash;
+      if (toward(person,{x:till.x+slot*.55,z:till.z+.8+slot*.2},3.1) && slot===0 && state.elapsed>=person.since+.9) {
+        recordSale(state,person);
+        person.phase=state.paid>=16 && person.id%3===0 ? 'cafe' : 'exit';
+        person.since=state.elapsed;
       }
       return true;
     }
-    const shelf = shelves.find(candidate => candidate.stock > 0) ?? shelves[0];
-    const reached = toward(person, { x: shelf.x - 1.4, z: shelf.z + .2 }, 3.2);
-    if (reached && shelf.stock) {
-      person.count = Math.min(shelf.stock, person.quantity);
-      shelf.stock -= person.count;
-      person.item = 'bread';
-      person.phase = 'checkout';
-      person.since = state.elapsed;
-      event(state, 'shopper_happy');
-    } else if (state.elapsed - person.since > 20) {
-      person.phase = 'exit';
-      event(state, 'shopper_sad');
+    const products=[...new Set(shelves.map(shelf=>shelf.sells))];
+    const preferred=products[person.id%products.length];
+    const shelf=shelves.find(candidate=>candidate.sells===preferred && candidate.stock) ??
+      shelves.find(candidate=>candidate.stock>=person.quantity) ?? shelves.find(candidate=>candidate.stock) ?? shelves[0];
+    if (toward(person,approach(shelf),3.2) && shelf.stock) {
+      person.count=Math.min(shelf.stock,person.quantity);
+      person.item=shelf.sells;
+      shelf.stock-=person.count;
+      person.phase='checkout';
+      person.lane=state.paid>=14 ? person.id%2 : 0;
+      person.since=state.elapsed;
+      event(state,'shopper_happy');
+    } else if (state.elapsed-person.since>20) {
+      person.phase='exit';
+      event(state,'shopper_sad');
     }
     return true;
   });
 }
 
-function updateStocker(state) {
-  if (state.paid < 7) return;
-  const worker = state.stocker ??= actor(-4, -4);
-  let station = state.stations[worker.destination];
-  if (!station || (worker.count === 0 && worker.destination !== 'flour') ||
-    (worker.count === 4 && worker.destination === 'flour')) {
-    station = state.stations[worker.count ? 'mixer' : 'flour'];
-    worker.destination = station.id;
-  }
-  if (worker.destination === 'mixer' && station.stock >= 8) {
-    worker.moving = false;
-    return;
-  }
-  if (toward(worker, approach(station), 3.4)) transfer(state, worker, station);
+function productionTasks(state,active) {
+  const sells=new Set(active.filter(s=>s.sells).map(s=>s.sells));
+  const needsCake=sells.has('cake');
+  const needsPastry=sells.has('croissant');
+  const links=[
+    ['bread','oven','bread',1],
+    ['dough','mixer','oven',1],
+    ['flour','flour','mixer',1],
+  ];
+  if (needsPastry) links.unshift(
+    ['croissant','oven','croissant',6],['pastry','pastry','oven',5],
+    ['butter','butter','pastry',4],['dough','mixer','pastry',4],
+  );
+  if (needsCake) links.unshift(
+    ['cake','decorate','cake',10],['cake_plain','oven','decorate',8],
+    ['batter','cakeMix','oven',7],['eggs','eggs','cakeMix',6],
+  );
+  const matches=(s,id)=>s.id===id || s.recipe===id || s.sells===id;
+  return links.flatMap(([item,from,to,priority])=>active.filter(s=>matches(s,from)).flatMap(source=>{
+    const available=source.supply===item ? 8 : source.ready.filter(value=>value===item).length;
+    if (!available) return [];
+    return active.filter(s=>s!==source && matches(s,to) && freeSpace(s,item)>0).map(target=>({
+      source,target,item,count:Math.min(available,freeSpace(target,item)),
+      score:priority*3+Math.min(available,freeSpace(target,item)),
+    }));
+  }));
 }
 
-export function step(state, direction = { x: 0, z: 0 }) {
-  state.events.length = 0;
-  state.tick += 1;
-  state.elapsed = state.tick * stepSeconds;
-  const player = state.player;
-  move(player, direction, bakery.speed);
-  let closest = null;
-  let range = .84;
-  for (const station of Object.values(state.stations)) {
-    if (!activeStation(state, station)) continue;
-    const gap = distance(player, approach(station));
-    if (gap < range) {
-      closest = station;
-      range = gap;
+export function assignTask(state,role='all') {
+  const active=Object.values(state.stations).filter(station=>activeStation(state,station));
+  const claimed=new Set(state.helpers.filter(person=>person.job && !person.count).map(person=>person.job.source+':'+person.job.item));
+  return productionTasks(state,active).filter(task=>
+    (role==='all' || (role==='stock' ? Boolean(task.source.supply) || !task.target.sells : !task.source.supply)) &&
+    (!claimed.has(task.source.id+':'+task.item) || role==='all')
+  ).sort((a,b)=>b.score-a.score)[0];
+}
+
+function helpers(state,active) {
+  for (const rule of helperRules) {
+    if (state.paid<rule.pad) continue;
+    if (!state.helpers.some(person=>person.id===rule.id)) {
+      state.helpers.push({...actor(rule.x,rule.z),id:rule.id,role:rule.role,nextJob:0,job:null});
     }
   }
-  if (closest) transfer(state, player, closest);
-  if (player.count && distance(player, bakery.bin) < .7) {
-    player.item = null;
-    player.count = 0;
-    event(state, 'drop');
-  }
-  if (state.till && distance(player, bakery.cash) < .88) {
-    state.wallet += state.till;
-    event(state, 'cash_sweep', { amount: state.till });
-    state.till = 0;
-  }
-  const pad = order(state.paid);
-  if (pad && distance(player, pad) < .78 && state.wallet > 0) {
-    const payment = Math.min(state.wallet, pad.cost - state.padSpend, pad.cost * stepSeconds / 1.5);
-    if (payment > 0) {
-      if (state.padSpend === 0 || Math.floor(state.padSpend / (pad.cost / 6)) !== Math.floor((state.padSpend + payment) / (pad.cost / 6))) {
-        event(state, 'pad_tick');
-      }
-      state.wallet -= payment;
-      state.padSpend += payment;
-      if (pad.cost - state.padSpend < 1e-6) {
-        state.padSpend = 0;
-        state.paid += 1;
-        state.completed.push(state.elapsed);
-        event(state, 'pad_build', { pad: state.paid });
-      }
+  for (const person of state.helpers) {
+    if (!person.job && state.elapsed>=person.nextJob) {
+      const task=assignTask(state,person.role);
+      person.nextJob=state.elapsed+.48;
+      if (task) person.job={source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};
+    }
+    if (!person.job) { person.moving=false; continue; }
+    const job=person.job;
+    let station=state.stations[job.picking ? job.source : job.target];
+    const speed=3.25*(1+.16*state.upgrades.helperSpeed);
+    if (job.picking && (person.count>=job.limit || (!station.supply && !station.ready.includes(job.item)))) {
+      if (person.count) job.picking=false;
+      else person.job=null;
+      continue;
+    }
+    if (!job.picking && freeSpace(station,job.item)<=0) {
+      station=active.find(candidate=>inputsFor(candidate).includes(job.item) && freeSpace(candidate,job.item)>0);
+      if (!station) { person.moving=false; continue; }
+      job.target=station.id;
+    }
+    if (toward(person,approach(station),speed)) {
+      transfer(state,person,station,job.picking ? job.item : '__deliver__',!job.picking,job.limit);
+      if (!job.picking && !person.count) person.job=null;
     }
   }
-  updateMachines(state);
-  updateShoppers(state);
-  updateStocker(state);
+}
+
+function updatePlayer(state,direction,active) {
+  const player=state.player;
+  move(player,direction,bakery.speed*(1+.075*state.upgrades.speed));
+  let range=.84;
+  let closest;
+  for (const station of active) {
+    if (station.desk) continue;
+    const gap=distance(player,approach(station));
+    if (gap<range) { closest=station; range=gap; }
+  }
+  if (closest) transfer(state,player,closest);
+  if (player.count && distance(player,bakery.bin)<.69) {
+    player.item=null;
+    player.count=0;
+    event(state,'drop');
+  }
+  for (const [lane,point] of [bakery.cash,bakery.cash2].entries()) {
+    if (state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
+      state.wallet+=state.tills[lane];
+      event(state,'cash_sweep',{amount:state.tills[lane]});
+      state.tills[lane]=0;
+    }
+  }
+  const pad=order(state.paid);
+  if (pad && distance(player,pad)<.78 && state.wallet>0) {
+    const payment=Math.min(state.wallet,pad.cost-state.padSpend,pad.cost*stepSeconds/1.5);
+    if (payment<=0) return;
+    if (state.padSpend===0 || Math.floor(state.padSpend/(pad.cost/6))!==Math.floor((state.padSpend+payment)/(pad.cost/6))) event(state,'pad_tick');
+    state.wallet-=payment;
+    state.padSpend+=payment;
+    if (pad.cost-state.padSpend<1e-6) {
+      state.padSpend=0;
+      state.paid+=1;
+      state.completed.push(state.elapsed);
+      if (state.paid===12) state.nextRush=state.elapsed+5;
+      event(state,'pad_build',{pad:state.paid});
+    }
+  }
+}
+
+export function step(state,direction={x:0,z:0},automated=false) {
+  state.events.length=0;
+  state.tick+=1;
+  state.elapsed=state.tick*stepSeconds;
+  const active=Object.values(state.stations).filter(station=>activeStation(state,station));
+  if (!automated && !state.stress) updatePlayer(state,direction,active);
+  updateMachines(state,active);
+  updateShoppers(state,active);
+  helpers(state,active);
+  while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
+  if (state.paid>=bakery.pads.length) {
+    const income=state.sales.reduce((sum,sale)=>sum+sale.price,0);
+    if (income>=310) state.incomeTargetSince ??= state.elapsed;
+    else state.incomeTargetSince=null;
+    const sustained=state.incomeTargetSince!==null && state.elapsed-state.incomeTargetSince>=60;
+    state.stars=Math.max(state.stars,sustained ? 3 : state.helpers.length===3 ? 2 : 1);
+  }
   return state.events;
 }

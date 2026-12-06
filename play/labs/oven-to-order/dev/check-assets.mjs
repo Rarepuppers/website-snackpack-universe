@@ -8,7 +8,13 @@ import { bakery } from '../data/shops.js';
 
 const root = new URL('../assets/', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
-const catalogue = JSON.parse(readFileSync(new URL('./catalogue-draft.json', import.meta.url)));
+const m1=JSON.parse(readFileSync(new URL('./catalogue-draft.json', import.meta.url)));
+const m2=JSON.parse(readFileSync(new URL('./catalogue-m2.json', import.meta.url)));
+const webp=JSON.parse(readFileSync(new URL('./webp-m2.json', import.meta.url)));
+const catalogue={...m1,...m2};
+const upto=process.argv.includes('--upto') ? process.argv[process.argv.indexOf('--upto')+1] : 'm2';
+assert.ok(['m1','m2'].includes(upto),'Expected --upto m1 or --upto m2');
+assert.ok(upto==='m2' || !process.argv.includes('--write'),'Manifest generation verifies both milestones');
 const kinds = ['arm_l', 'arm_r', 'body', 'head', 'leg_l', 'leg_r'];
 const attachments = ['hand', 'hat', 'back'];
 const models = {};
@@ -19,7 +25,7 @@ const allAudio = [
 ];
 const pos = new THREE.Vector3();
 
-for (const [name, spec] of Object.entries(catalogue)) {
+for (const [name, spec] of Object.entries(upto==='m1' ? m1 : catalogue)) {
   const buf = read(spec.file);
   const { json, accessor } = readGLB(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   try {
@@ -86,9 +92,12 @@ for (const [name, spec] of Object.entries(catalogue)) {
   }
 }
 
-for (const id of ['register', 'bin', 'pad', ...bakery.stations.map(station => station.model)]) assert.ok(models[id], id);
+if (upto==='m2') {
+  for (const id of ['register','bin','pad',...bakery.stations.map(station=>station.model),...bakery.decor.map(spec=>spec.id)]) assert.ok(models[id],id);
+}
 assert.deepEqual(readdirSync(new URL('glb/', root)).sort(), Object.values(catalogue).map(entry => entry.file.slice(4)).sort());
 const audio = {};
+const aac = {};
 for (const id of allAudio) {
   const file = 'ogg/'+id+'.ogg';
   const path = fileURLToPath(new URL(file, root));
@@ -106,12 +115,32 @@ for (const id of allAudio) {
   const lufs = Number(measured.stderr.match(/"input_i"\s*:\s*"([\d.-]+)"/)?.[1]);
   if (duration >= .40) assert.ok(lufs >= -22 && lufs <= -12, id+' loudness '+lufs);
   audio[id] = file;
+  if (upto==='m2') {
+    const fallback='aac/'+id+'.m4a';
+    const fallbackPath=fileURLToPath(new URL(fallback,root));
+    const track=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',fallbackPath])).streams[0];
+    assert.equal(track.codec_name,'aac',id);
+    assert.equal(track.sample_rate,'48000',id);
+    assert.equal(track.channels,music ? 2 : 1,id);
+    aac[id]=fallback;
+  }
 }
 assert.deepEqual(readdirSync(new URL('ogg/', root)).sort(), allAudio.map(id => id + '.ogg').sort());
 const portrait = read('mabel.webp');
 assert.equal(portrait.subarray(8,12).toString(), 'WEBP');
 assert.ok(portrait.byteLength < 60_000);
-const expected = JSON.stringify({ models, audio, portraits: { mabel: 'mabel.webp' } }, null, 2)+'\n';
-if (process.argv.includes('--write')) writeFileSync(new URL('manifest.json', root), expected);
-else assert.equal(read('manifest.json').toString(), expected, 'manifest differs from verified assets');
-console.log(Object.keys(models).length+' vertex-colour GLBs, '+allAudio.length+' Ogg files and 1 WebP checked');
+if (upto==='m1') {
+  console.log(Object.keys(models).length+' M1 models and '+allAudio.length+' audio originals checked');
+  process.exit(0);
+}
+for (const [file,spec] of Object.entries(webp)) {
+  const path=fileURLToPath(new URL(file,root));
+  assert.ok(statSync(path).size<=spec.maxBytes,file);
+  const [format,width,height]=execFileSync('magick',['identify','-format','%m %w %h',path],{encoding:'utf8'}).split(' ');
+  assert.equal(format,'WEBP',file);
+  assert.deepEqual([Number(width),Number(height)],spec.size,file);
+}
+const expected=JSON.stringify({models,audio,aac,webp,portraits:{mabel:'mabel.webp',mabelM2:'webp/owners/mabel.webp'}},null,2)+'\n';
+if (process.argv.includes('--write')) writeFileSync(new URL('manifest.json',root),expected);
+else assert.equal(read('manifest.json').toString(),expected,'manifest differs from verified assets');
+console.log(Object.keys(models).length+' GLBs, '+allAudio.length+' audio pairs and '+(Object.keys(webp).length+1)+' WebP files checked');

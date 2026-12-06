@@ -1,53 +1,59 @@
-import { approach, bakery } from '../data/shops.js';
-import { capacity, distance, order, stepSeconds } from '../engine.js';
+import { approach, bakery, recipes } from '../data/shops.js';
+import { activeStation, assignTask, buyUpgrade, capacity, distance, freeSpace, inputsFor, order, stepSeconds, upgradeCost } from '../engine.js';
 
-export function createBot(mode = 'focused') {
-  let destination = null;
-  let stationaryUntil = 0;
-  let nextDecision = 0;
+export function createBot(mode='focused') {
+  let destination=null;
+  let stationaryUntil=0;
+  let nextDecision=0;
 
   function choose(state) {
-    const { stations, player, wallet, padSpend, till, paid } = state;
-    const pad = order(paid);
-    const ovens = [stations.oven, stations.oven2, stations.oven3].slice(0, paid >= 8 ? 3 : paid >= 2 ? 2 : 1);
-    const shelves = [stations.shelf, stations.shelf2].slice(0, paid >= 1 ? 2 : 1);
-    const available = shelves.find(shelf => shelf.stock < shelf.capacity);
-    if (pad && wallet + padSpend >= pad.cost - .001) return { point: pad, duration: 1.65 };
-    if (till && (till + wallet + padSpend >= (pad?.cost ?? 15) - .001 || !player.count)) return { point: bakery.cash, duration: .10 };
+    const {stations,player,wallet,padSpend,tills,paid}=state;
+    const pad=order(paid);
+    const active=Object.values(stations).filter(station=>activeStation(state,station));
+    if (pad && wallet+padSpend>=pad.cost-.001) return {point:pad,duration:1.64};
+    if (tills[0] && (tills[0]+wallet+padSpend>=(pad?.cost ?? 15)-.001 || !player.count)) {
+      return {point:bakery.cash,duration:.10};
+    }
+    if (paid>=4 && wallet>upgradeCost(state,'capacity')+24 && state.upgrades.capacity<1 && !player.count) {
+      buyUpgrade(state,'capacity');
+    }
     if (player.count) {
-      const targets = { flour: [stations.mixer], dough: ovens, bread: shelves };
-      const target = targets[player.item].find(candidate => candidate.stock < (candidate.capacity ?? 8));
-      if (!target) return { point: bakery.bin, duration: .11 };
-      return { point: approach(target), duration: Math.min(player.count, (target.capacity ?? 8)-target.stock)*.14+.07 };
+      const candidates=active.filter(station=>inputsFor(station).includes(player.item) && freeSpace(station,player.item)>0);
+      const target=candidates.sort((a,b)=>{
+        const priority=station=>station.sells ? 30 : station.recipe==='pastry' && paid>=6 && player.item==='dough' ? 10 : 0;
+        return priority(b)-priority(a) || distance(approach(a),player)-distance(approach(b),player);
+      })[0];
+      if (!target) return {point:bakery.bin,duration:.16};
+      return {point:approach(target),duration:Math.min(player.count,freeSpace(target,player.item))*.14+.06};
     }
-    const bread = ovens.find(candidate => candidate.ready >= 2);
-    if (available && bread) return { point: approach(bread), duration: Math.min(bread.ready, capacity(state))*.14+.16 };
-    if (stations.mixer.ready >= 2 && ovens.some(candidate => candidate.stock < 7)) {
-      return { point: approach(stations.mixer), duration: Math.min(stations.mixer.ready, capacity(state))*.14+.08 };
+    const bread=active.find(s=>s.recipe==='oven' && s.ready.length>=2 && s.ready[0]==='bread');
+    if (paid<5 && bread && [stations.shelf,stations.shelf2].some(s=>activeStation(state,s)&&freeSpace(s,'bread')>0)) {
+      return {point:approach(bread),duration:Math.min(bread.ready.length,capacity(state))*.14+.16};
     }
-    if (paid < 7 && stations.mixer.stock < 4 && stations.mixer.ready < 5) {
-      return { point: approach(stations.flour), duration: capacity(state)*.14+.10 };
-    }
-    return null;
+    const fallback=active.find(station=>station.ready.length>0 && station.ready.some(item=>active.some(target=>target!==station &&
+      inputsFor(target).includes(item) && freeSpace(target,item)>0 &&
+      (target.sells || recipes[target.recipe].some(recipe=>recipe.needs.includes(item))))));
+    const task=assignTask(state);
+    const source=task?.source ?? fallback;
+    if (!source) return null;
+    return {point:approach(source),duration:Math.min(task?.count ?? source.ready.length,capacity(state))*.14+.12};
   }
 
-  return state => {
-    if (!destination && state.elapsed >= nextDecision) {
-      destination = choose(state);
-      nextDecision = state.elapsed + (mode === 'casual' ? .60 : .10);
-      stationaryUntil = 0;
+  return state=>{
+    if (!destination && state.elapsed>=nextDecision) {
+      destination=choose(state);
+      nextDecision=state.elapsed+(mode==='casual' ? .75 : .11);
+      stationaryUntil=0;
     }
     if (!destination) return;
-    const gap = distance(destination.point, state.player);
-    if (gap < .22) {
-      stationaryUntil ||= state.elapsed + destination.duration;
-      if (state.elapsed >= stationaryUntil) destination = null;
+    const gap=distance(destination.point,state.player);
+    if (gap<.22) {
+      stationaryUntil ||= state.elapsed+destination.duration;
+      if (state.elapsed>=stationaryUntil) destination=null;
       return;
     }
-    const dx = destination.point.x - state.player.x;
-    const dz = destination.point.z - state.player.z;
-    const moveBy = Math.max(gap, stepSeconds * bakery.speed);
-    const speed = mode === 'casual' ? .76 : 1;
-    return { x: speed*dx/moveBy, z: speed*dz/moveBy };
+    const speed=mode==='casual' ? .77 : 1;
+    const moveBy=Math.max(gap,stepSeconds*bakery.speed);
+    return {x:speed*(destination.point.x-state.player.x)/moveBy,z:speed*(destination.point.z-state.player.z)/moveBy};
   };
 }

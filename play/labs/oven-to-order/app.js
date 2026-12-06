@@ -1,24 +1,30 @@
-import { approach, bakery } from './data/shops.js';
-import { activeStation, capacity, createGame, distance, order, step, stepSeconds } from './engine.js';
+import { approach, bakery, goods } from './data/shops.js';
+import { activeStation, buyUpgrade, capacity, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds } from './engine.js';
 import { BakeryView, loadModel } from './render3d.js';
 import { createBot } from './dev/bot.js';
 import { asset } from './resources.js';
+import { claimDaily, daily, decode, defaults, hydrate, read, saveKey, snapshot, write } from './save.js';
+import { price as currency, showPanel } from './panels.js';
 
 const element = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const perfDuration = Math.min(60, Math.max(5, Number(query.get('perf')) || 20));
-const stressed = query.has('perf');
+const stressed=query.has('perf') && !globalThis.OVEN_NATIVE;
+const review=query.get('review');
+const playableReview=Boolean(review) && !globalThis.OVEN_NATIVE;
 const botMode = ['focused', 'casual'].includes(query.get('bot')) && query.get('bot');
 const manager = ['char_manager_alt1', 'char_manager_alt2'].includes(query.get('manager')) ? query.get('manager') : 'char_manager';
 const canvas = element('scene');
 const sheet = element('pause-sheet');
 const padElement = addLabel('Build', true);
 const cashElement = addLabel('Collect cash');
+const binElement = addLabel('Empty tray');
 const joystick = element('joystick');
 
-const stationNames = {
-  flour: 'Flour', mixer: 'Mixer', oven: 'Oven', shelf: 'Stock bread',
-  shelf2: 'Stock bread', oven2: 'Oven 2', oven3: 'Oven 3',
+const stationNames={
+  flour:'Flour',mixer:'Mixer',oven:'Oven',shelf:'Bread shelf',shelf2:'Bread shelf 2',oven2:'Oven 2',oven3:'Oven 3',
+  desk:'Upgrade desk',butter:'Butter',pastry:'Pastry bench',pastryShelf:'Pastry shelf',eggs:'Cake kits',cakeMix:'Cake mixer',
+  decorator:'Decorating bench',cakeShelf:'Cake case',register2:'Register 2',mixer2:'Mixer 2',
 };
 const labels = Object.fromEntries(bakery.stations.map(station => [
   station.id, addLabel(stationNames[station.id]),
@@ -32,11 +38,23 @@ let pointer = null;
 let destination = null;
 let control = botMode && createBot(botMode);
 let previous = 0;
+const labelRects=[];
 let accumulator = 0;
 let hintCleared = false;
 let used = false;
-let musicOn = true;
-let soundsOn = true;
+let settings={...defaults};
+let saved=null;
+let away=0;
+let panelName=null;
+let previousSave=0;
+let persistedTick=-1;
+let hiddenAt=0;
+let announcedCashier=false;
+let audioAcknowledged=false;
+const native=Boolean(globalThis.OVEN_NATIVE);
+const dev=Boolean(stressed || botMode || playableReview);
+const bridge=(type,data,detail)=>globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type,data,detail}));
+const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastStep = 0;
 let music;
 let mix;
@@ -47,7 +65,7 @@ let samples = [];
 let meterDone = false;
 const sounds = new Map();
 const pressed = new Set();
-const currency = value => '$' + Math.floor(value+1e-6).toLocaleString('en-US');
+
 
 function addLabel(label, pad = false) {
   const button = document.createElement('button');
@@ -56,22 +74,36 @@ function addLabel(label, pad = false) {
   button.hidden = true;
   button.textContent = label;
   button.addEventListener('click', () => {
-    if (!button.point || stressed) return;
+    if (stressed) return;
     startAudio();
-    destination = button.point;
+    if (button.action) { button.action(); return; }
+    if (settings.tapToMove && button.point) destination=button.point;
   });
   element('world-labels').append(button);
   return button;
 }
 
-function layoutLabel(button, point, y, text, target = point) {
-  const screen = view.screen(point, y);
-  button.hidden = screen.x < 4 || screen.x > canvas.clientWidth-4 || screen.y < 70 || screen.y > canvas.clientHeight-70;
+function layoutLabel(button,point,y,text,target=point) {
+  const screen=view.screen(point,y);
+  const safeTop=canvas.clientHeight<650 ? 121 : 150;
+  const safeBottom=canvas.clientHeight-76;
+  button.hidden=screen.x<1 || screen.x>canvas.clientWidth-1 || screen.y<safeTop-18 || screen.y>safeBottom+12;
   if (button.hidden) return;
-  button.style.left = screen.x + 'px';
-  button.style.top = screen.y + 'px';
-  if (button.textContent !== text) button.textContent = text;
-  button.point = target;
+  const half=Math.max(40,text.length*(settings.bigText ? 7.15 : 6.45)+15)/2;
+  const x=Math.max(half+4,Math.min(canvas.clientWidth-half-4,screen.x));
+  const start=Math.max(safeTop,Math.min(safeBottom,screen.y));
+  const offset=[0,-24,24,-46,46].find(delta=>{
+    const y=start+delta;
+    return y>=safeTop && y<=safeBottom && !labelRects.some(rect=>
+      x-half<rect.right && x+half>rect.left && y-15<rect.bottom && y+15>rect.top);
+  });
+  if (offset===undefined) { button.hidden=true; return; }
+  const at=start+offset;
+  labelRects.push({left:x-half,right:x+half,top:at-15,bottom:at+15});
+  button.style.left=x+'px';
+  button.style.top=at+'px';
+  if (button.textContent!==text) button.textContent=text;
+  button.point=target;
 }
 
 function resetPointer() {
@@ -80,26 +112,105 @@ function resetPointer() {
   joystick.hidden = true;
 }
 
-function startAudio() {
-  if (!manifest || used) return;
-  used = true;
-  music = new Audio(asset(manifest.audio.music_bakery_sketch));
-  music.loop = true;
-  music.volume = .19;
-  if (musicOn && !sheet.open) music.play().catch(() => {});
-  mix = new Audio(asset(manifest.audio.mixer_loop));
-  mix.loop = true;
-  mix.volume = .065;
+function audioSource(name) {
+  const supportsOgg=Boolean(new Audio().canPlayType('audio/ogg; codecs="vorbis"'));
+  return asset(supportsOgg ? manifest.audio[name] : manifest.aac[name]);
 }
 
-function playSound(name, pitch = 1) {
-  if (!used || !soundsOn || !manifest.audio[name]) return;
-  if (!sounds.has(name)) sounds.set(name, new Audio(asset(manifest.audio[name])));
-  const voice = sounds.get(name);
-  voice.currentTime = 0;
-  voice.volume = name.startsWith('step') ? .065 : name.startsWith('pop') || name.startsWith('drop') ? .16 : .25;
-  voice.playbackRate = pitch;
-  voice.play().catch(() => {});
+function startAudio() {
+  if (!manifest || used) return;
+  used=true;
+  music=new Audio(audioSource('music_bakery_sketch'));
+  music.loop=true; music.volume=.19;
+  if (settings.music && !sheet.open) playVoice(music);
+  mix=new Audio(audioSource('mixer_loop'));
+  mix.loop=true; mix.volume=.065;
+}
+
+function playVoice(voice) {
+  voice.play().then(()=>{
+    if (!audioAcknowledged) { audioAcknowledged=true; bridge('audio',undefined,'playing'); }
+  }).catch(()=>{});
+}
+
+function playSound(name,pitch=1) {
+  if (!used || !settings.sounds || !manifest.audio[name]) return;
+  if (!sounds.has(name)) sounds.set(name,new Audio(audioSource(name)));
+  const voice=sounds.get(name);
+  voice.currentTime=0;
+  voice.volume=name.startsWith('step') ? .065 : name.startsWith('pop') || name.startsWith('drop') ? .16 : .25;
+  voice.playbackRate=pitch;
+  playVoice(voice);
+}
+
+function saveNow(force=false) {
+  if (dev || !view || (!force && state.tick===persistedTick)) return;
+  const other=native ? null : read();
+  if (other && saved && other.revision>saved.revision) {
+    const fresh=hydrate(other);
+    state=fresh.state; settings=fresh.settings; saved=other;
+    reflectSettings();
+    persistedTick=state.tick;
+    return;
+  }
+  const next=snapshot(state,settings,saved);
+  if (native) bridge('save',next);
+  else write(next);
+  saved=next;
+  previousSave=Date.now();
+  persistedTick=state.tick;
+}
+
+function reflectSettings() {
+  if (view) view.reduced=settings.reduced || prefersReduced;
+  document.body.dataset.hand=settings.handed;
+  document.body.classList.toggle('big-text',settings.bigText);
+  if (!settings.music) music?.pause();
+  else if (music && !sheet.open && !document.hidden) playVoice(music);
+  if (!settings.sounds) {
+    mix?.pause();
+    for (const sound of sounds.values()) sound.pause();
+  }
+}
+
+function openPanel(name) {
+  panelName=name;
+  if (name==='daily') daily(state,Date.now());
+  pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
+  if (!sheet.open) sheet.showModal();
+  showPanel(name,{
+    state,settings,away,review:playableReview,open:openPanel,close:()=>sheet.close(),
+    change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
+    claim:()=>{ if (claimDaily(state,Date.now())) saveNow(true); openPanel('daily'); },
+    upgrade:id=>{ if (buyUpgrade(state,id)) saveNow(true); openPanel('upgrade'); },
+    reset:()=>{ state=createGame(); daily(state,Date.now()); saveNow(true); sheet.close(); },
+  });
+  element('sheet-close').focus({preventScroll:true});
+}
+
+function resumeFromPause() {
+  if (!view || !hiddenAt || dev) return;
+  hiddenAt=0;
+  const restored=hydrate(saved);
+  state=restored.state; settings=restored.settings; away=restored.away;
+  reflectSettings();
+  saveNow(true);
+  if (away) openPanel('offline');
+}
+
+function background() {
+  if (hiddenAt || !view) return;
+  if (dev) { music?.pause(); mix?.pause(); previous=0; return; }
+  saveNow(true);
+  hiddenAt=Date.now();
+  music?.pause(); mix?.pause(); previous=0;
+}
+
+function toast(text) {
+  element('notice').textContent=text;
+  element('notice').hidden=false;
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>{ element('notice').hidden=true; },5000);
 }
 
 function react(events, t) {
@@ -108,23 +219,29 @@ function react(events, t) {
     const variant = soundIndex % 3 + 1;
     if (event.kind === 'pickup' || event.kind === 'drop') {
       playSound((event.kind === 'pickup' ? 'pop_' : 'drop_') + variant, 1 + Math.min(event.count ?? 0, 16)*.03);
-      if (navigator.vibrate && event.kind === 'pickup' && event.count % 2 === 0) navigator.vibrate(12);
+      if (settings.haptics && used && event.kind==='pickup' && event.count%2===0) {
+        if (native) bridge('haptic');
+        else navigator.vibrate?.(12);
+      }
     } else if (event.kind === 'cash_sweep') {
       playSound('cash_sweep_' + variant);
     } else {
       playSound(event.kind);
     }
-    if (event.kind === 'pad_build' && state.paid === 8) {
-      element('notice').textContent = 'All eight improvements built. The Bakery stays open.';
-      element('notice').hidden = false;
+    if (event.kind==='rush') toast('Rush Hour · more shoppers for 45 seconds');
+    if (event.kind==='pad_build') {
+      saveNow(true);
+      if (event.pad===3 && !announcedCashier) { toast('Mabel: The cashier collects your sales for you now.'); announcedCashier=true; }
+      if (event.pad===12) toast('Mabel: Cakes are on sale. Rush Hour starts in five seconds.');
+      if (event.pad===bakery.pads.length && !dev) openPanel('complete');
     }
   }
   if (state.player.moving && t - lastStep > .29) {
     lastStep = t;
     playSound('step_' + (Math.floor(t*10)%4+1));
   }
-  if (mix && soundsOn && state.stations.mixer.cycleAt) {
-    if (mix.paused) mix.play().catch(() => {});
+  if (mix && settings.sounds && state.stations.mixer.cycleAt) {
+    if (mix.paused) playVoice(mix);
   } else if (mix && !mix.paused) {
     mix.pause();
   }
@@ -153,50 +270,75 @@ function handleControls() {
 }
 
 function nextInstruction() {
-  if (stressed) return ['Stress test running', '30 shoppers and a 40-loaf stack'];
-  const { player, stations, till, paid } = state;
-  const pad = order(paid);
-  if (pad && state.wallet + state.padSpend + .001 >= pad.cost) return ['Build ' + pad.title.toLowerCase(), 'Walk onto the green pad and stay while it fills.'];
-  if (player.item === 'flour') return ['Take flour to the mixer', 'The mixer turns flour into dough.'];
-  if (player.item === 'dough') return ['Take dough to an oven', 'Come back for the finished bread.'];
-  if (player.item === 'bread') return ['Stock a bread shelf', 'Shoppers pay for loaves at the counter.'];
-  if (till) return ['Collect your cash', 'Walk over the notes near the register.'];
-  if ([stations.oven, stations.oven2, stations.oven3].some(station => station.ready)) return ['Pick up the bread', 'Finished loaves are waiting at an oven.'];
-  if (stations.mixer.ready) return ['Pick up dough', 'The mixer has a batch ready.'];
-  if (paid >= 7) return ['Keep the bread coming', 'Your stocker feeds the mixer. Check for finished dough.'];
-  if (!hintCleared) return ['Start at the flour crate', 'Drag on the floor or tap Flour to move.'];
-  return ['Pick up more flour', 'Keep the mixer working while shoppers browse.'];
+  if (stressed) return ['Stress test running','30 shoppers and a 40-loaf stack'];
+  const { player,stations,paid }=state;
+  const pad=order(paid);
+  if (pad && state.wallet+state.padSpend+.001>=pad.cost) return ['Build '+pad.title.toLowerCase(),'Stand on the mint pad while it fills.'];
+  const active=Object.values(stations).filter(station=>activeStation(state,station));
+  if (player.item) {
+    const target=active.find(station=>inputsFor(station).includes(player.item) && freeSpace(station,player.item)>0);
+    if (target) {
+      const instructions={
+        flour:['Take flour to the mixer','The mixer turns flour into dough.'],
+        dough:[paid>=6 && target.recipe==='pastry' ? 'Take dough to the pastry bench' : 'Take dough to an oven','Butter and dough make croissants once you have a pastry station.'],
+        bread:['Stock a bread shelf','Shoppers pay for loaves at the counter.'],
+        butter:['Take butter to the pastry bench','The bench needs one butter and one dough per batch.'],
+        pastry:['Bake the croissants','Pick up the finished croissants and stock the pastry shelf.'],
+        croissant:['Stock the pastry shelf','Shoppers can now order croissants.'],
+        eggs:['Take cake kits to the cake mixer','Mix eggs and sugar into batter.'],
+        batter:['Bake the batter','Pick up the plain cakes from the oven.'],
+        cake_plain:['Take cakes to the decorating bench','Finish them before stocking the cake case.'],
+        cake:['Stock the cake case','The Bakery’s highest-value orders are ready to sell.'],
+      };
+      return instructions[player.item];
+    }
+    return ['Make room on your tray','Wait for a free slot, or use the bin to empty the tray.'];
+  }
+  if (state.tills[0]) return ['Collect your cash','Walk over the notes near the register.'];
+  const output=active.find(station=>station.ready.length)?.ready[0];
+  if (output) return ['Pick up '+goods[output],'Finished items are waiting at a station.'];
+  if (paid>=7) return ['Keep the shelves stocked','Your crew can move ingredients. Deliver finished orders or build the next pad.'];
+  return hintCleared ? ['Pick up more flour','Keep the mixer working while shoppers browse.'] :
+    ['Start at the flour crate',settings.tapToMove ? 'Drag on the floor or tap Flour to move.' : 'Drag on the floor or use the arrow keys.'];
+}
+
+function replaceText(id,value) {
+  const node=element(id);
+  if (node.textContent!==value) node.textContent=value;
 }
 
 function hud() {
-  element('cash').textContent = currency(state.wallet);
-  element('stack').textContent = state.player.count + ' / ' + capacity(state);
-  element('progress').value = state.paid;
-  element('progress-label').textContent = state.paid + ' / 8 built';
-  const [title, detail] = nextInstruction();
-  if (element('instruction').textContent !== title) {
-    element('instruction').textContent = title;
-    element('detail').textContent = detail;
-  }
-  for (const [stationId, label] of Object.entries(labels)) {
-    const station = state.stations[stationId];
-    label.hidden = !activeStation(state, station);
-    if (label.hidden) continue;
-    const shelf = station.id.startsWith('shelf');
-    const stock = shelf ? ' · ' + station.stock : station.ready ? ' · ' + station.ready + ' ready' : '';
-    const full = !shelf && station.ready >= 8 ? ' · Full' : stock;
-    label.classList.toggle('suggested', !hintCleared && station.id === 'flour');
-    layoutLabel(label, station, shelf ? 1.34 : 1.38, stationNames[stationId]+full, approach(station));
-  }
-  const pad = order(state.paid);
-  padElement.hidden = !pad;
+  replaceText('cash',currency(state.wallet));
+  replaceText('stack',state.player.count+' / '+capacity(state));
+  if (element('progress').value!==state.paid) element('progress').value=state.paid;
+  replaceText('progress-label',state.paid+' / '+bakery.pads.length+' built');
+  element('upgrades-open').hidden=state.paid<4;
+  const [title,detail]=nextInstruction();
+  replaceText('instruction',title);
+  replaceText('detail',detail);
+  labelRects.length=0;
+  binElement.hidden=!state.player.count;
+  if (state.player.count) layoutLabel(binElement,bakery.bin,.8,'Bin',bakery.bin);
+  const pad=order(state.paid);
+  padElement.hidden=!pad;
   if (pad) {
-    const amount = pad.cost - state.padSpend;
-    padElement.classList.toggle('ready', state.wallet + .001 >= amount);
-    layoutLabel(padElement, pad, .35, pad.title + ' · ' + currency(Math.ceil(amount - 1e-6)));
+    const amount=pad.cost-state.padSpend;
+    padElement.classList.toggle('ready',state.wallet+.001>=amount);
+    layoutLabel(padElement,pad,.35,pad.title+' · '+currency(Math.ceil(amount-1e-6)));
   }
-  cashElement.hidden = !state.till;
-  if (state.till) layoutLabel(cashElement, bakery.cash, .52, 'Collect ' + currency(state.till));
+  cashElement.hidden=!state.tills[0];
+  if (state.tills[0]) layoutLabel(cashElement,bakery.cash,.52,'Collect '+currency(state.tills[0]));
+  for (const [stationId,label] of Object.entries(labels)) {
+    const station=state.stations[stationId];
+    label.hidden=!activeStation(state,station) || stationId==='register2';
+    if (label.hidden) continue;
+    const stock=station.sells ? ' · '+station.stock : station.ready.length===8 ? ' · Full' : station.ready.length ? ' · '+station.ready.length+' ready' : '';
+    label.classList.toggle('suggested',!hintCleared && station.id==='flour');
+    const early=state.paid<5;
+    const relevant=station.desk || !state.player.count || inputsFor(station).includes(state.player.item) || distance(state.player,station)<2.1;
+    if (!early && !relevant) { label.hidden=true; continue; }
+    layoutLabel(label,station,station.sells ? 1.34 : 1.32,stationNames[stationId]+stock,approach(station));
+  }
 }
 
 function meter(now, delta) {
@@ -228,7 +370,7 @@ function meter(now, delta) {
 function frame(now) {
   const delta = previous ? now - previous : 0;
   previous = now;
-  if (document.hidden || sheet.open) {
+  if (document.hidden || hiddenAt || sheet.open) {
     accumulator = 0;
     requestAnimationFrame(frame);
     return;
@@ -242,7 +384,11 @@ function frame(now) {
     accumulator -= stepSeconds;
   }
   const seconds = now / 1000;
-  react(events, seconds);
+  react(events,seconds);
+  if (!stressed && Date.now()-previousSave>=10_000) {
+    daily(state,Date.now());
+    saveNow();
+  }
   view.update(state, seconds, events);
   hud();
   meter(now, delta);
@@ -277,58 +423,78 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => pressed.delete(event.key));
 window.addEventListener('blur', () => { pressed.clear(); resetPointer(); });
-document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange',()=>{
   if (document.hidden) {
-    music?.pause();
-    mix?.pause();
-    previous = 0;
-    if (stressed && !meterDone) { meterStart = performance.now(); samples = []; }
-  } else if (musicOn && !sheet.open) music?.play().catch(() => {});
+    background();
+    if (stressed && !meterDone) { meterStart=performance.now(); samples=[]; }
+  } else {
+    resumeFromPause();
+    if (settings.music && !sheet.open && music) playVoice(music);
+  }
+});
+window.addEventListener('pagehide',background);
+window.addEventListener('oven-save',background);
+window.addEventListener('oven-resume',resumeFromPause);
+window.addEventListener('oven-back',()=>sheet.open ? sheet.close() : openPanel('pause'));
+element('pause').onclick=()=>openPanel('pause');
+element('map-open').onclick=()=>openPanel('map');
+element('daily-open').onclick=()=>openPanel('daily');
+element('upgrades-open').onclick=()=>openPanel('upgrade');
+element('sheet-close').onclick=()=>sheet.close();
+labels.desk.action=()=>openPanel('upgrade');
+sheet.addEventListener('close',()=>{
+  accumulator=0;
+  if (music && settings.music) playVoice(music);
+  if (stressed && !meterDone) { meterStart=performance.now(); samples=[]; }
+  if (panelName==='map') startAudio();
+  panelName=null;
 });
 
-element('pause').onclick = () => {
-  pressed.clear();
-  resetPointer();
-  music?.pause();
-  mix?.pause();
-  sheet.showModal();
-};
-element('resume').onclick = () => sheet.close();
-element('restart').onclick = () => {
-  const url = new URL(location.href);
-  url.searchParams.delete('perf');
-  location.href = url;
-};
-element('run-perf').onclick = () => {
-  const url = new URL(location.href);
-  url.search = '?perf=20';
-  location.href = url;
-};
-sheet.addEventListener('close', () => {
-  accumulator = 0;
-  if (musicOn) music?.play().catch(() => {});
-  if (stressed && !meterDone) { meterStart = performance.now(); samples = []; }
-});
-for (const [id, label] of [['music', 'Music'], ['sounds', 'Sounds']]) {
-  element(id).onclick = () => {
-    const isOn = id === 'music' ? (musicOn = !musicOn) : (soundsOn = !soundsOn);
-    element(id).textContent = label + (isOn ? ' on' : ' off');
-    element(id).setAttribute('aria-pressed', String(isOn));
-  };
+function stageReview(name) {
+  const ready={ shop:12,upgrades:9,settings:10,wardrobe:19,complete:19,offline:13,daily:6,
+    'daily-result':10,unlock:19,parent:19 };
+  state.paid=ready[name] ?? 0;
+  state.wallet=780;
+  if (state.paid>=12) state.nextRush=state.elapsed+25;
+  if (state.paid>=6) state.stations.pastryShelf.stock=7;
+  if (state.paid>=12) state.stations.cakeShelf.stock=5;
+  state.stations.shelf.stock=7;
+  state.order=null;
+  daily(state,Date.now());
+  if (name==='complete') state.stars=3;
+  if (name==='offline') away=325;
+  if (name==='daily-result') {
+    state.order.progress=state.order.count;
+    claimDaily(state,Date.now());
+  }
 }
-
 try {
   const response = await fetch(asset('manifest.json'));
   if (!response.ok) throw new Error('Manifest unavailable');
   manifest = await response.json();
   const entries = await Promise.all(Object.entries(manifest.models).map(async ([key, entry]) => [key, await loadModel(entry)]));
-  view = new BakeryView(canvas, manifest, Object.fromEntries(entries), { manager });
-  view.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view=new BakeryView(canvas,manifest,Object.fromEntries(entries),{manager});
+  if (!dev) {
+    saved=native ? decode(globalThis.OVEN_SAVED) : read();
+    const restored=hydrate(saved);
+    state=restored.state; settings=restored.settings; away=restored.away;
+    saveNow(true);
+  } else if (playableReview) stageReview(review);
+  daily(state,Date.now());
+  reflectSettings();
+  view.update(state,0,[]);
+  hud();
   if (stressed) {
     element('meter').hidden = false;
     element('meter').textContent = 'Warming up the stress test…';
     meterStart = performance.now();
   }
+  if (playableReview && review!=='shop') {
+    const panels={upgrades:'upgrade','daily-result':'daily'};
+    openPanel(panels[review] ?? review);
+  } else if (!dev && away) openPanel('offline');
+  else if (!dev && !state.paid && !state.firstPickup) openPanel('map');
+  bridge('ready',undefined,'webgl');
   requestAnimationFrame(frame);
 } catch (error) {
   console.error(error);

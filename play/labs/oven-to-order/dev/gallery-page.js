@@ -111,6 +111,9 @@ const rigs = [
   ['shopper_gran','The shopper with a basket'],
   ['shopper_kid','The shopper in a raincoat'],
   ['char_mabel','Mabel Crumb'],
+  ['helper_cashier','Cashier'],['helper_stocker','Stocker'],['helper_baker','Baker'],
+  ['shopper_jogger','Jogger'],['shopper_painter','Painter'],['shopper_chef','Chef'],
+  ['shopper_explorer','Explorer'],['shopper_mrs_claus','Mrs Claus'],
 ];
 
 if (sheet === 'characters' || sheet === 'mabel') {
@@ -118,7 +121,7 @@ if (sheet === 'characters' || sheet === 'mabel') {
   document.querySelector('#intro').textContent = sheet === 'mabel'
     ? 'First 3D figure · canonical cream apron, silver curls and gold earrings'
     : 'Three manager concepts and the Bakery shoppers · enlarged rest pose and smaller walk pose';
-  for (const [id,title] of sheet === 'mabel' ? rigs.slice(-1) : rigs) await characterCard(id,title);
+  for (const [id,title] of sheet === 'mabel' ? rigs.filter(([id])=>id==='char_mabel') : rigs) await characterCard(id,title);
   if (sheet === 'characters') for (const count of [1,8,20]) {
     card('Carry pose · '+count, 'Code-driven arms and a stack on the hand anchor',
       cameraImage(figure('char_manager',count,true),game,320,220));
@@ -130,7 +133,8 @@ if (sheet === 'characters' || sheet === 'mabel') {
 } else if (sheet === 'items') {
   document.querySelector('#title').textContent = 'Carry items';
   document.querySelector('#intro').textContent = 'Single item at two scales, then a ten-item stack';
-  for (const [id,title] of [['item_flour','Flour sack'],['item_dough','Dough'],['item_bread','Bloomer'],['item_bread_b','Round loaf']]) {
+  for (const [id] of Object.entries(models).filter(([,entry])=>entry.group==='item')) {
+    const title=id.replace(/^item_/,'').replaceAll('_',' ');
     const group = new THREE.Group();
     for (let i = 0; i < 10; i += 1) group.add(copy(id,0,i*models[id].stackH,0));
     const shots = [cameraImage(copy(id),turn,100,203),cameraImage(copy(id),game,100,203,1.9),cameraImage(group,game,130,203)];
@@ -166,7 +170,7 @@ if (sheet === 'characters' || sheet === 'mabel') {
   room.add(copy('crate_flour',-2.7,0,-2.3),copy('mixer',-.8,0,-2.5),copy('oven',2.05,0,-2.4),copy('shelf_bread',2,0,.8),copy('register',-1.9,0,2.4),copy('bin',2.7,0,3.2),copy('pad',.30,0,1.15));
   const manager = figure('char_manager',8,true);
   manager.position.set(-.9,0,-.3);
-  room.add(manager);
+  room.add(manager,copy('pastry_bench',.9,0,-3.4),copy('cake_mixer',-2.1,0,-3.6),copy('cake_case',2.3,0,2.35));
   card('Room assembly', 'M1 machines at their production footprints', cameraImage(room,game,1040,640));
 }
 document.body.dataset.ready = 'true';

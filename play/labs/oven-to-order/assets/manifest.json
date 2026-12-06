@@ -232,6 +232,386 @@
       "stackH": 0.12,
       "tris": 274,
       "bytes": 7900
+    },
+    "helper_cashier": {
+      "file": "glb/helper_cashier.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2400,
+      "bytes": 99472
+    },
+    "helper_stocker": {
+      "file": "glb/helper_stocker.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2444,
+      "bytes": 105564
+    },
+    "helper_baker": {
+      "file": "glb/helper_baker.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2620,
+      "bytes": 104204
+    },
+    "shopper_jogger": {
+      "file": "glb/shopper_jogger.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2336,
+      "bytes": 97172
+    },
+    "shopper_painter": {
+      "file": "glb/shopper_painter.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2336,
+      "bytes": 97104
+    },
+    "shopper_chef": {
+      "file": "glb/shopper_chef.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2492,
+      "bytes": 102488
+    },
+    "shopper_explorer": {
+      "file": "glb/shopper_explorer.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2552,
+      "bytes": 114292
+    },
+    "shopper_mrs_claus": {
+      "file": "glb/shopper_mrs_claus.glb",
+      "group": "rig",
+      "maxTris": 3000,
+      "milestone": 2,
+      "tris": 2272,
+      "bytes": 96860
+    },
+    "crate_butter": {
+      "file": "glb/crate_butter.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 540,
+      "bytes": 38148
+    },
+    "crate_eggs": {
+      "file": "glb/crate_eggs.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 540,
+      "bytes": 38148
+    },
+    "pastry_bench": {
+      "file": "glb/pastry_bench.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 1228,
+      "bytes": 74964
+    },
+    "shelf_pastry": {
+      "file": "glb/shelf_pastry.glb",
+      "group": "prop",
+      "maxTris": 1900,
+      "milestone": 2,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 1188,
+      "bytes": 81588
+    },
+    "cake_mixer": {
+      "file": "glb/cake_mixer.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 480,
+      "bytes": 28000
+    },
+    "decorating_bench": {
+      "file": "glb/decorating_bench.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "in_slot",
+        "out_slot"
+      ],
+      "tris": 1040,
+      "bytes": 67936
+    },
+    "cake_case": {
+      "file": "glb/cake_case.glb",
+      "group": "prop",
+      "maxTris": 1900,
+      "milestone": 2,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "out_slot"
+      ],
+      "tris": 1188,
+      "bytes": 81584
+    },
+    "upgrade_desk": {
+      "file": "glb/upgrade_desk.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        2,
+        1
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 1280,
+      "bytes": 86152
+    },
+    "cafe_table": {
+      "file": "glb/cafe_table.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        2,
+        2
+      ],
+      "anchors": [
+        "queue"
+      ],
+      "tris": 608,
+      "bytes": 37576
+    },
+    "window_display": {
+      "file": "glb/window_display.glb",
+      "group": "prop",
+      "maxTris": 1900,
+      "milestone": 2,
+      "cells": [
+        3,
+        1
+      ],
+      "anchors": [],
+      "tris": 972,
+      "bytes": 67848
+    },
+    "sign_mabels": {
+      "file": "glb/sign_mabels.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        3,
+        1
+      ],
+      "anchors": [],
+      "tris": 816,
+      "bytes": 40096
+    },
+    "backroom_wall": {
+      "file": "glb/backroom_wall.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        1,
+        1
+      ],
+      "anchors": [],
+      "tris": 324,
+      "bytes": 22932
+    },
+    "tuktuk_drop": {
+      "file": "glb/tuktuk_drop.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        3,
+        2
+      ],
+      "anchors": [],
+      "tris": 2800,
+      "bytes": 183236
+    },
+    "packing_corner": {
+      "file": "glb/packing_corner.glb",
+      "group": "prop",
+      "maxTris": 2800,
+      "milestone": 2,
+      "cells": [
+        3,
+        2
+      ],
+      "anchors": [],
+      "tris": 2792,
+      "bytes": 183668
+    },
+    "item_butter": {
+      "file": "glb/item_butter.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.08,
+      "tris": 289,
+      "bytes": 13888
+    },
+    "item_pastry": {
+      "file": "glb/item_pastry.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.09,
+      "tris": 290,
+      "bytes": 11220
+    },
+    "item_croissant": {
+      "file": "glb/item_croissant.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.1,
+      "tris": 289,
+      "bytes": 11224
+    },
+    "item_croissant_b": {
+      "file": "glb/item_croissant_b.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.1,
+      "tris": 289,
+      "bytes": 11224
+    },
+    "item_cake_plain": {
+      "file": "glb/item_cake_plain.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.14,
+      "tris": 290,
+      "bytes": 9324
+    },
+    "item_cake": {
+      "file": "glb/item_cake.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.18,
+      "tris": 290,
+      "bytes": 9228
+    },
+    "item_cake_b": {
+      "file": "glb/item_cake_b.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.18,
+      "tris": 290,
+      "bytes": 9296
+    },
+    "display_muffin": {
+      "file": "glb/display_muffin.glb",
+      "group": "prop",
+      "maxTris": 790,
+      "milestone": 2,
+      "tris": 362,
+      "bytes": 10596
+    },
+    "display_cupcake": {
+      "file": "glb/display_cupcake.glb",
+      "group": "prop",
+      "maxTris": 790,
+      "milestone": 2,
+      "tris": 356,
+      "bytes": 10080
+    },
+    "display_scone": {
+      "file": "glb/display_scone.glb",
+      "group": "prop",
+      "maxTris": 790,
+      "milestone": 2,
+      "tris": 392,
+      "bytes": 9904
+    },
+    "display_cookie": {
+      "file": "glb/display_cookie.glb",
+      "group": "prop",
+      "maxTris": 790,
+      "milestone": 2,
+      "tris": 372,
+      "bytes": 13624
+    },
+    "item_eggs": {
+      "file": "glb/item_eggs.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.08,
+      "tris": 282,
+      "bytes": 14172
+    },
+    "item_batter": {
+      "file": "glb/item_batter.glb",
+      "group": "item",
+      "maxTris": 290,
+      "milestone": 2,
+      "stackH": 0.14,
+      "tris": 200,
+      "bytes": 11244
     }
   },
   "audio": {
@@ -257,7 +637,394 @@
     "shopper_sad": "ogg/shopper_sad.ogg",
     "music_bakery_sketch": "ogg/music_bakery_sketch.ogg"
   },
+  "aac": {
+    "pop_1": "aac/pop_1.m4a",
+    "pop_2": "aac/pop_2.m4a",
+    "pop_3": "aac/pop_3.m4a",
+    "drop_1": "aac/drop_1.m4a",
+    "drop_2": "aac/drop_2.m4a",
+    "drop_3": "aac/drop_3.m4a",
+    "cash_sweep_1": "aac/cash_sweep_1.m4a",
+    "cash_sweep_2": "aac/cash_sweep_2.m4a",
+    "cash_sweep_3": "aac/cash_sweep_3.m4a",
+    "step_1": "aac/step_1.m4a",
+    "step_2": "aac/step_2.m4a",
+    "step_3": "aac/step_3.m4a",
+    "step_4": "aac/step_4.m4a",
+    "pad_tick": "aac/pad_tick.m4a",
+    "pad_build": "aac/pad_build.m4a",
+    "oven_ding": "aac/oven_ding.m4a",
+    "mixer_loop": "aac/mixer_loop.m4a",
+    "register_bell": "aac/register_bell.m4a",
+    "shopper_happy": "aac/shopper_happy.m4a",
+    "shopper_sad": "aac/shopper_sad.m4a",
+    "music_bakery_sketch": "aac/music_bakery_sketch.m4a"
+  },
+  "webp": {
+    "webp/ui/cash.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/pause.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/play.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/home.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/settings.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/back.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/close.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/star_on.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/star_off.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/lock.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/daily.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/wardrobe.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/map.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/upgrade.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/speed.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/stack.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/machine_speed.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/magnet.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/helper.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/sound_on.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/sound_off.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/music_on.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/music_off.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/vibe_on.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/vibe_off.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/hand_left.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/hand_right.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/full_game.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/rush.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/offline.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/shop_bakery.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/shop_diner.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/shop_depot.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/bread.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/croissant.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/cake.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/popcorn.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/burger.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/fries.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/pallet.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/pin_open.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/pin_locked.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000
+    },
+    "webp/ui/panel.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000,
+      "slice": [
+        22,
+        22,
+        22,
+        22
+      ]
+    },
+    "webp/ui/button.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000,
+      "slice": [
+        22,
+        22,
+        22,
+        22
+      ]
+    },
+    "webp/ui/card.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 16000,
+      "slice": [
+        22,
+        22,
+        22,
+        22
+      ]
+    },
+    "webp/art/map.webp": {
+      "size": [
+        1080,
+        1920
+      ],
+      "maxBytes": 300000
+    },
+    "webp/art/menu_bg.webp": {
+      "size": [
+        1080,
+        1920
+      ],
+      "maxBytes": 200000
+    },
+    "webp/art/title_logo.webp": {
+      "size": [
+        1200,
+        600
+      ],
+      "maxBytes": 120000
+    },
+    "webp/owners/mabel.webp": {
+      "size": [
+        512,
+        512
+      ],
+      "maxBytes": 60000
+    }
+  },
   "portraits": {
-    "mabel": "mabel.webp"
+    "mabel": "mabel.webp",
+    "mabelM2": "webp/owners/mabel.webp"
   }
 }
