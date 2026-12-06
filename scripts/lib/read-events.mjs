@@ -61,7 +61,7 @@ export const READ_EVENTS = [
       { when: "Christmas lunch", slug: "bark-b-q-and-the-long-christmas-table", added: "2026-11-21" },
       { when: "Summer market", slug: "foxy-lox-and-the-postcard-present", added: "2026-12-11" },
     ]),
-    alsoGood: ["sub-zero-and-the-snowflake-post", "sub-zeros-magic-e-lantern", "nutmegs-four-seasons"],
+    alsoGood: ["pip-and-the-red-hat", "sub-zero-and-the-snowflake-post", "sub-zeros-magic-e-lantern", "nutmegs-four-seasons"],
     extras: [{ href: "/winter/", label: "Winter in the Woods: two short winter stories and two winter games" }],
     printables: [
       ...(originalRegistry["twenty-four-letters-before-christmas"] ? [

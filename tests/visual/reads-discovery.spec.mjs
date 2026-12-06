@@ -86,6 +86,42 @@ test('recommendations avoid quiet-pair trap and preserve stage progression',()=>
  expect(nextChoices([{slug:'x'},{slug:'y'}],'x').map(x=>x.book.slug)).toEqual(['y']);
  expect(nextChoices([{slug:'x'}],'x')).toEqual([]);expect(nextChoices(shelf,'missing')).toEqual([]);
 });
+
+test('first-sound readers keep the printable sequence and offer an ordered blending activity', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/read/');
+  await expect(page.locator('#stage-1 .read-library-card').first()).toHaveAttribute('href', './tap-pip/');
+  await page.getByRole('link', { name: 'Start with first phonics readers' }).click();
+  const firstBook = page.locator('main ol').first().getByRole('heading').first();
+  await expect(firstBook).toHaveText('Tap, Pip!');
+  await firstBook.getByRole('link').click();
+  const words = (await page.locator('.story-page-copy > p').allTextContents()).join(' ').toLowerCase().match(/[a-z]+/g);
+  expect(words).toBeTruthy();
+  expect(words.every(word => /^[satpin]{3}$/.test(word))).toBe(true);
+
+  const exercise = page.getByRole('region', { name: 'Blend three sounds' });
+  const letters = exercise.getByRole('group', { name: 'Letters to sound out' }).getByRole('button');
+  const status = exercise.getByRole('status');
+  await letters.nth(1).click();
+  await expect(status).toContainText('left to right');
+  for (const word of ['tap', 'pat', 'sit']) {
+    for (const [i, letter] of [...word].entries()) {
+      await expect(letters.nth(i)).toHaveText(letter);
+      await letters.nth(i).click();
+    }
+    await expect(status).toContainText('Read: ' + word);
+    await exercise.getByRole('button', { name: word === 'sit' ? 'Start again' : 'Next word' }).click();
+    await expect(letters.first()).toBeFocused();
+  }
+  await expect(status).toContainText('Word 1 of 3');
+  await page.locator('.story-finish-card').getByRole('link', { name: 'Pip Sits' }).click();
+  await expect(page.getByRole('heading', { name: 'Pip Sits', exact: true })).toBeVisible();
+
+  await page.goto('/read/events/christmas/');
+  await page.getByRole('link', { name: /Pip and the Red Hat/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pip and the Red Hat', exact: true })).toBeVisible();
+  await expect(page.locator('.story-page-card')).toHaveCount(8);
+});
 test('homepage features six shelf books with full images and usable phone/zoom layout',async({page})=>{
  for(const width of [320,390,1280]){
   await page.setViewportSize({width,height:900});await page.goto('/');const grid=page.locator('.storybook-grid');await grid.scrollIntoViewIfNeeded();

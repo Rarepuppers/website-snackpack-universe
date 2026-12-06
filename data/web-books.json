@@ -2,6 +2,55 @@
   "about": "Books written for the website and not taken from an app. This file is their source of truth, in the same shape as the app exports, so check-read-publication.mjs compares the published pages with it as it compares app books with the apps. Manuscripts: docs/BOOK-BRIEF-READING-TRAIL-7-8-2026-11-06.md, docs/BOOK-BRIEF-POLLY-ROGER-COPAN-2026-11-06.md and docs/BOOK-BRIEF-ROSAS-COPAN-REPORT-2026-11-06.md. Art: monorepo docs/art-incoming/2026-11-06/, reviewed 2026-11-09.",
   "books": [
     {
+      "id": "web-tap-pip",
+      "title": "Tap, Pip!",
+      "stage": 1,
+      "taughtLetters": [
+        "s",
+        "a",
+        "t",
+        "p",
+        "i",
+        "n"
+      ],
+      "targetWords": [
+        "sat",
+        "tap",
+        "pat",
+        "nap"
+      ],
+      "trickyWords": [],
+      "art": [
+        "shared-assets/reads/tap-pip/page-1.png",
+        "shared-assets/reads/tap-pip/page-2.png",
+        "shared-assets/reads/tap-pip/page-3.png",
+        "shared-assets/reads/tap-pip/page-4.png",
+        "shared-assets/reads/tap-pip/page-5.png",
+        "shared-assets/reads/tap-pip/page-6.png",
+        "shared-assets/reads/tap-pip/cover.png"
+      ],
+      "pages": [
+        {
+          "text": "Pip sat."
+        },
+        {
+          "text": "Nan sat."
+        },
+        {
+          "text": "Tap, tap!"
+        },
+        {
+          "text": "Tap, Pip!"
+        },
+        {
+          "text": "Pat, Nan!"
+        },
+        {
+          "text": "Pip, nap."
+        }
+      ]
+    },
+    {
       "id": "web-reading-trail-nutmeg-stormy-barn",
       "step": 7,
       "title": "Nutmeg's Stormy Barn",

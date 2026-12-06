@@ -1,7 +1,7 @@
 {
  "version": 2,
- "books": 75,
- "bytes": 220134738,
+ "books": 77,
+ "bytes": 222343874,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
@@ -14,6 +14,7 @@
   "/theme.js",
   "/read/share.js",
   "/read/reader.js",
+  "/read/first-sounds.js",
   "/read/reading-position.js",
   "/read/offline.js",
   "/read/shelf-filter.js",
@@ -1539,6 +1540,40 @@
    ],
    "html_sha256": "a2fae8d1de15889d99ea03ecadfaf34fe1d4014e450f578b9c55894adc04cf56",
    "bytes": 11426006
+  },
+  {
+   "slug": "tap-pip",
+   "title": "Tap, Pip!",
+   "urls": [
+    "/read/tap-pip/",
+    "/read/tap-pip/pages/cover.webp",
+    "/read/tap-pip/pages/tap-pip-page-1.webp",
+    "/read/tap-pip/pages/tap-pip-page-2.webp",
+    "/read/tap-pip/pages/tap-pip-page-3.webp",
+    "/read/tap-pip/pages/tap-pip-page-4.webp",
+    "/read/tap-pip/pages/tap-pip-page-5.webp",
+    "/read/tap-pip/pages/tap-pip-page-6.webp"
+   ],
+   "html_sha256": "e6ffcc123a65477d979b585f9cda1d3f3280c110258ba7c05a83093ee6567455",
+   "bytes": 1317028
+  },
+  {
+   "slug": "pip-and-the-red-hat",
+   "title": "Pip and the Red Hat",
+   "urls": [
+    "/read/pip-and-the-red-hat/",
+    "/read/pip-and-the-red-hat/pages/cover.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-1.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-2.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-3.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-4.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-5.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-6.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
+    "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp"
+   ],
+   "html_sha256": "5693e51cbea219c9971e4223750f10212037ff2727729acb18be9a4f022dfea6",
+   "bytes": 892108
   }
  ],
  "urls": [
@@ -2455,10 +2490,29 @@
   "/read/bark-b-q-and-the-long-christmas-table/pages/p30.webp",
   "/read/bark-b-q-and-the-long-christmas-table/pages/p31.webp",
   "/read/bark-b-q-and-the-long-christmas-table/pages/p32.webp",
+  "/read/tap-pip/",
+  "/read/tap-pip/pages/cover.webp",
+  "/read/tap-pip/pages/tap-pip-page-1.webp",
+  "/read/tap-pip/pages/tap-pip-page-2.webp",
+  "/read/tap-pip/pages/tap-pip-page-3.webp",
+  "/read/tap-pip/pages/tap-pip-page-4.webp",
+  "/read/tap-pip/pages/tap-pip-page-5.webp",
+  "/read/tap-pip/pages/tap-pip-page-6.webp",
+  "/read/pip-and-the-red-hat/",
+  "/read/pip-and-the-red-hat/pages/cover.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-1.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-2.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-3.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-4.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-5.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-6.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
+  "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp",
   "/site.css",
   "/theme.js",
   "/read/share.js",
   "/read/reader.js",
+  "/read/first-sounds.js",
   "/read/reading-position.js",
   "/read/offline.js",
   "/read/shelf-filter.js",

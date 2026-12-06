@@ -30,6 +30,9 @@ export function nextChoices(shelf, slug, collections = []) {
   const excluded = new Set([slug, ...(peers?.books || [])]);
   const ordered = shelf.slice(index + 1).concat(shelf.slice(0, index));
   const phonics = /^stage-/.test(book.group) || book.group === 'trail';
+  const firstPhonics = collections.find(c => c.id === 'first-phonics')?.books ?? [];
+  const collectionIndex = firstPhonics.indexOf(slug);
+  const nextPhonics = book.nextPhonics || (collectionIndex >= 0 ? firstPhonics[collectionIndex + 1] : undefined);
   const appropriate = b => !book.age || !b.age || (b.age[0] <= book.age[1] && b.age[1] >= book.age[0]);
   const event = eventForBook(book.slug);
   const paired = christmasPair.includes(slug) && shelf.find(b => b.slug !== slug && christmasPair.includes(b.slug));
@@ -39,7 +42,7 @@ export function nextChoices(shelf, slug, collections = []) {
     const entryIndex = timeline.indexOf(book);
     seriesOrder = timeline.slice(entryIndex + 1).concat(book.seasonalRelease ? [] : timeline.slice(0, entryIndex));
   }
-  const next = phonics ? shelf.slice(index + 1).find(b => /^stage-/.test(b.group) || b.group === 'trail') :
+  const next = phonics ? shelf.find(b => b.slug === nextPhonics) ?? shelf.slice(index + 1).find(b => b.group === 'trail' || (book.group !== 'trail' && /^stage-/.test(b.group))) :
     paired ||
     ordered.find(b => peers?.books.includes(b.slug)) ||
     seriesOrder.find(b => b.group === book.group && (book.group !== 'christmas' || appropriate(b)));

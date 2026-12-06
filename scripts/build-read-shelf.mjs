@@ -56,7 +56,7 @@ for (const [slug, event] of publishedOriginals(new URL("../", import.meta.url)))
 // Reading-path groups, in order. `intro` is shown under the group heading.
 const GROUPS = [
   { id: "alphabet", title: "Alphabet books · all the letters", intro: "Meet A to Z in a complete illustrated picture book. Read together, name the letters and look for familiar things in every picture." },
-  { id: "stage-1", title: "Stage 1 · first sounds", intro: 'Start with s, a, t, p, i and n. Prepare the tricky words and word endings together before these supported first reads. For more practice with these letters, <a class="text-link" href="/go/read/read-shelf/abcalphabet/">Try SnackPack ABC</a> with six free First Letters sessions.' },
+  { id: "stage-1", title: "Stage 1 · first sounds", intro: 'Start with s, a, t, p, i and n. Read Tap, Pip! first, then use the preparation notes for tricky words and endings in the next two books. For more practice with these letters, <a class="text-link" href="/go/read/read-shelf/abcalphabet/">Try SnackPack ABC</a> with six free First Letters sessions.' },
   { id: "stage-2", title: "Stage 2 · six more sounds", intro: "Adds c, e, h, r, m and d. Ready when Stage 1 words feel easy." },
   { id: "stage-3", title: "Stage 3 · short o and u", intro: "Adds g, o, u, l, f and b, so every short vowel is covered." },
   { id: "trail", title: "Reading Trail · next steps", intro: "Eight read-together stories for focused phonics practice, rather than controlled independent decodables: short-vowel review, sh/ch/th/wh, blends, magic e, vowel teams, word endings, ar/or/er/ir/ur, and y and -le endings." },
@@ -149,6 +149,8 @@ const SHELF = [
   // scripts/import-abc-story.py. Ages follow the app's preschool-to-Year-1 audience.
   { slug: "ted-e-bear-and-the-pocketful-of-sounds", group: "more", age: [4, 6], added: "2026-10-17", title: "Ted‑E‑Bear and the Pocketful of Sounds", eyebrow: "Read-aloud · first sounds · 8 pages", blurb: "Ted must read the picnic welcome, and every word looks enormous. Corgi helps him listen for the first sound.", cover: "pages/cover", ext: "jpg", alt: "Ted-E-Bear and Corgi-on-the-Cob on a sunny path with the welcome card.", w: 768, h: 1152 },
   ...releasedEventBooks(),
+  { slug: "tap-pip", group: "stage-1", age: [4, 5], added: "2026-12-06", title: "Tap, Pip!", eyebrow: "Stage 1 · first six sounds · 6 pages", blurb: "Nan and Pip make a quiet rhythm on a tin. Every story word uses only s, a, t, p, i and n.", cover: "pages/cover", ext: "jpg", alt: "Nan and Pip sit around a little silver tin on a patchwork cushion.", w: 1024, h: 1536 },
+  { slug: "pip-and-the-red-hat", group: "stage-2", nextPhonics: "bug-in-a-cup", age: [4, 5], added: "2026-12-06", title: "Pip and the Red Hat", eyebrow: "Stage 2 · Christmas first reader · 8 pages", blurb: "Where did Pip’s red hat go? Practise short e and short a as Pip and Nan follow the clues.", cover: "pages/cover", ext: "jpg", alt: "Pip holds a red hat beside Nan and a green tin.", w: 640, h: 960 },
 ];
 
 const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
@@ -206,6 +208,11 @@ function shelfBlock() {
   for (const g of GROUPS) {
     const books = SHELF.filter((b) => b.group === g.id);
     if (!books.length) continue;
+    if (g.id === "stage-1") {
+      const firstPhonics = READ_COLLECTIONS.find(({ id }) => id === "first-phonics").books;
+      const rank = new Map(firstPhonics.map((slug, i) => [slug, i]));
+      books.sort((a, b) => (rank.get(a.slug) ?? Infinity) - (rank.get(b.slug) ?? Infinity));
+    }
     const event = READ_EVENTS.find((e) => e.id === g.id);
     if (event) {
       const seasonOrder = new Map(event.timeline.map(({ slug }, i) => [slug, i]));
@@ -425,7 +432,7 @@ function offlineManifest() {
       html_sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,'read',b.slug,'index.html'),'utf8').replace(/\r\n/g,'\n')).digest('hex'),
       bytes: resources.filter(u => /\.(webp|png)$/.test(u)).reduce((n,u) => n + fs.statSync(path.join(ROOT,u)).size,0) });
   }
-  urls.push("/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
+  urls.push("/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
     "/assets/fonts/fonts.css", "/assets/favicon-32.png", "/assets/snackpack-mark-96.png");
   urls.push(...READ_EVENTS.map(eventIconPath));
   for (const f of fs.readdirSync(path.join(ROOT, "assets/fonts")).filter((f) => f.endsWith(".woff2")).sort()) urls.push(`/assets/fonts/${f}`);
@@ -453,7 +460,7 @@ function offlineManifest() {
 // the shelf, plus the sound cards, is generated below them, and every stated
 // count follows the shelf so the page can never again say "eight" for 17 books.
 const GUIDE = "guides/free-printable-decodable-readers/index.html";
-const GUIDE_FIXED = new Set(["pip-sits", "nan-and-pip", "the-cat-and-the-rat", "ten-red-hens", "dog-in-the-fog", "bug-in-a-cup", "ted-e-bears-short-vowel-kit", "ted-e-bear-and-the-button-trail"]);
+const GUIDE_FIXED = new Set(["tap-pip", "pip-and-the-red-hat", "pip-sits", "nan-and-pip", "the-cat-and-the-rat", "ten-red-hens", "dog-in-the-fog", "bug-in-a-cup", "ted-e-bears-short-vowel-kit", "ted-e-bear-and-the-button-trail"]);
 function guideMoreBlock() {
   const card = (index, title, blurb, tags, read, pdf) =>
     `<article class="app-card"><div class="app-card-top"><span class="app-index">${index}</span><h2>${title}</h2><p>${blurb}</p><div class="tag-row">${tags.map((t) => `<span class="tag">${t}</span>`).join("")}</div><div class="app-actions"><a class="text-link" href="${read}">${pdf ? "Read online" : "Open and print"}</a>${pdf ? `<a class="text-link" href="${pdf}" download>Download PDF</a>` : ""}</div></div></article>`;
