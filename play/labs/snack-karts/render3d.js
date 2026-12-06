@@ -1,9 +1,14 @@
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
 import { readGLB } from './glb.js';
+import { RACERS } from './data/racers.js';
+import { edition } from './data/content.js';
+import { SURFACES } from './surfaces.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
-const BODY_MODELS = ['corn_cob_cruiser', 'waffle_iron_racer'];
+const BODY_MODELS = RACERS.map(racer => racer.model);
+const GARAGE_BODIES = ['toaster_turbo','milk_carton_buggy','shopping_cart_cruiser','boba_cup_capsule'];
+const PAID_PROPS = ['prop_picnic','prop_plate','prop_melon','prop_ant_hill','prop_sandwich','prop_fountain','prop_market_shelf','prop_basket','prop_slushie','prop_checkout','hazard_scanner'];
 const PROP_NAMES = ['toaster', 'mug', 'teapot', 'bowl', 'butter', 'jam', 'loaf', 'croissant',
   'egg', 'cake', 'crumb', 'crumb_b', 'crumb_c', 'cookie', 'scone'];
 const TIER_COLORS = ['blue', 'orange', 'purple'];
@@ -14,6 +19,10 @@ const THEMES = {
   sink: { road: 0x4d5863, table: 0x92a2a0 },
   toaster: { road: 0x644c4b, table: 0xb67d47 },
   stove: { road: 0x504952, table: 0x827577 },
+  picnic: { road: 0x716454, table: 0x8ca464 }, melon: { road: 0x70644e, table: 0x94aa67 },
+  ant: { road: 0x705941, table: 0xb99863 }, fountain: { road: 0x5b695b, table: 0x84a984 },
+  market: { road: 0x4c516c, table: 0x796b8a }, freezer: { road: 0x536279, table: 0x8fa9c3 },
+  shelf: { road: 0x5c4d65, table: 0x886c8e }, checkout: { road: 0x504563, table: 0x88628a },
 };
 const PHASE_MODELS = ['prop_sink', 'prop_sponge', 'prop_pan',
   'hazard_bubbles', 'hazard_milk', 'hazard_toast', 'hazard_burner',
@@ -76,11 +85,11 @@ async function loadModel(name) {
   return root;
 }
 
-function strip(track, sections, width, y, color, offset = 0) {
+function strip(track, sections, width, y, color, offset = 0, start = 0, length = track.length) {
   const positions = [];
   const indices = [];
   for (let i = 0; i <= sections; i++) {
-    const s = i * track.length / sections;
+    const s = start + i * length / sections;
     for (const side of [-1, 1]) {
       const point = track.at(s, offset + side * width / 2);
       positions.push(point.x, point.y + y, point.z);
@@ -154,6 +163,13 @@ function buildCourse(scene, track, models) {
   for (const side of [-1, 1]) {
     scene.add(strip(track, 280, 0.046, -0.023, 0xc7a48b, side * (track.width / 2 - 0.31)));
   }
+  for (const zone of track.zones) {
+    scene.add(strip(track, Math.max(4, Math.ceil(zone.length)), zone.width, -0.015, SURFACES[zone.type].color,
+      zone.offset, zone.s - zone.length / 2, zone.length));
+  }
+  if (track.verge && track.verge !== 'curb') {
+    for (const side of [-1,1]) scene.add(strip(track,280,0.69,-0.020,SURFACES[track.verge].color,side * (track.width / 2 - 0.39)));
+  }
   const table = new T.Mesh(new T.BoxGeometry(105, 1.4, 106),
     new T.MeshStandardMaterial({ color: theme.table, roughness: 0.85 }));
   table.position.y = -0.83;
@@ -166,6 +182,9 @@ function buildCourse(scene, track, models) {
   kitchen.position.y = -2.1;
   scene.add(kitchen);
 
+  const paidTheme = ['picnic','melon','ant','fountain'].includes(track.theme) ? PAID_PROPS.slice(0,6)
+    : ['market','freezer','shelf','checkout'].includes(track.theme) ? PAID_PROPS.slice(6,10) : [];
+  const props = paidTheme.length ? [...paidTheme, ...PROP_NAMES.slice(2,11).map(name=>`prop_${name}`)] : PROP_NAMES.map(name=>`prop_${name}`);
   const segmentLength = track.length / 12;
   for (let area = 0; area < 12; area++) {
     const origin = area * segmentLength;
@@ -180,20 +199,20 @@ function buildCourse(scene, track, models) {
 
     // Split scenery into twelve frustum-cullable groups. 150 placements,
     // with repeats drawn through instancing inside each group.
-    for (let i = 0; i < PROP_NAMES.length; i++) {
+    for (let i = 0; i < props.length; i++) {
       const placements = [];
       for (let index = 0; index < (area % 2 ? 12 : 13); index++) {
-        const prop = (index + area * 4) % PROP_NAMES.length;
+        const prop = (index + area * 4) % props.length;
         if (i !== prop) continue;
         const side = (index + area) % 2 ? -1 : 1;
         const s = origin + segmentLength * (index + 0.42) / 13;
-        const landmark = ['toaster', 'teapot', 'mug', 'bowl'].includes(PROP_NAMES[prop]);
+        const landmark = ['toaster', 'teapot', 'mug', 'bowl'].some(name => props[prop] === `prop_${name}`);
         const verge = landmark ? 0.95 : 1.55 + ((index * 13 + area) % 5) * 0.73;
         const scale = landmark ? 2.0 + (area % 3) * 0.29 : 1 + (index % 4) * 0.18;
-        const point = vergePosition(track, s, side, verge, footprint(`prop_${PROP_NAMES[prop]}`) * scale);
+        const point = vergePosition(track, s, side, verge, footprint(props[prop]) * scale);
         if (point) placements.push([point, point.angle + index * 0.37, scale]);
       }
-      batch(scene, models[`prop_${PROP_NAMES[i]}`], placements);
+      batch(scene, models[props[i]], placements);
     }
   }
 
@@ -304,7 +323,27 @@ function makeParticles(scene, textures) {
 }
 
 function makeKart(scene, models, textures, racer, low) {
-  const root = models[BODY_MODELS[racer.model] + (low ? '_low' : '')].clone(true);
+  const suffix = low ? '_low' : '';
+  const root = models[BODY_MODELS[racer.model] + suffix].clone(true);
+  const ownedMaterials = [];
+  let body = root.getObjectByName('Body');
+  const replacement = models[(racer.body ?? '') + suffix]?.getObjectByName('Body');
+  if (replacement) {
+    const parent = body.parent;
+    parent.remove(body);
+    body = replacement.clone(true);
+    parent.add(body);
+  }
+  function tint(node,color) {
+    if (!color) return;
+    node.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.material = mesh.material.clone();
+      mesh.material.color.set(color);
+      ownedMaterials.push(mesh.material);
+    });
+  }
+  tint(body,racer.livery);
   const shadow = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({
     color: 0x36242a, opacity: 0.28, transparent: true, depthWrite: false, polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -314,6 +353,7 @@ function makeKart(scene, models, textures, racer, low) {
   scene.add(shadow);
 
   const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(name => root.getObjectByName(name));
+  for (const wheel of wheels) tint(wheel,racer.wheels);
   const driver = root.getObjectByName('Driver');
   const head = root.getObjectByName('Head');
   const badge = new T.Mesh(new T.SphereGeometry(0.055, 8, 6),
@@ -359,6 +399,7 @@ function makeKart(scene, models, textures, racer, low) {
         mesh.material.dispose();
       }
       shield.traverse(mesh => { if (mesh.isMesh) mesh.material.dispose(); });
+      for (const material of ownedMaterials) material.dispose();
     },
     racePose(kart, pose, clock, frame) {
       root.position.set(pose.x, pose.y, pose.z);
@@ -378,7 +419,7 @@ function makeKart(scene, models, textures, racer, low) {
         spark.visible = tier > 0;
         if (tier) {
           spark.material.map = textures.spark[tier - 1];
-          spark.material.color.setHex(TIER_LIGHT[tier]);
+          spark.material.color.set(racer.trail ?? TIER_LIGHT[tier]);
           spark.material.opacity = (0.79 + 0.20 * Math.sin(clock * 32 + spark.position.x * 8));
           spark.scale.x = (kart.boost > 0 ? 1.18 : 0.64) + tier * 0.16;
         }
@@ -399,7 +440,9 @@ export async function createView(canvas, track, low) {
   key.position.set(-15, 25, -8);
   scene.add(key);
   const camera = new T.PerspectiveCamera(48, 1, 0.15, 160);
-  const names = [...BODY_MODELS.flatMap(model => [model, model + '_low']),
+  const native = edition() === 'native';
+  const bodies = native ? [...BODY_MODELS, ...GARAGE_BODIES] : BODY_MODELS.slice(0,2);
+  const names = [...bodies.flatMap(model => [model, model + '_low']), ...(native ? PAID_PROPS : []),
     'edge_straight', 'start_gate', 'butter_boost_pad', 'item_box', ...PROP_NAMES.map(name => `prop_${name}`), ...PHASE_MODELS];
   const [models, spark, skid] = await Promise.all([
     Promise.all(names.map(async name => [name, await loadModel(name)])).then(Object.fromEntries),
@@ -413,6 +456,13 @@ export async function createView(canvas, track, low) {
   let currentTrack = track;
   let boxes = [];
   const tokens = new Map();
+  const ghost = models.corn_cob_cruiser_low.clone(true);
+  ghost.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    mesh.material = new T.MeshBasicMaterial({ color: 0x80e0ff, transparent:true, opacity:0.26, depthWrite:false });
+  });
+  ghost.visible = false;
+  scene.add(ghost);
   const pickupGeometry = new T.RingGeometry(0.63, 0.73, 20);
   const pickupMaterial = new T.MeshBasicMaterial({ color: 0xffd76d, side: T.DoubleSide,
     transparent: true, opacity: 0.72, depthWrite: false });
@@ -469,6 +519,12 @@ export async function createView(canvas, track, low) {
       camera.updateProjectionMatrix();
     }
     const clock = race.tick / 60;
+    const ghostFrame = race.ghost?.poses[Math.floor(Math.max(0, race.tick) / 6)];
+    ghost.visible = !!ghostFrame && race.tick >= 0;
+    if (ghostFrame) {
+      ghost.position.set(ghostFrame[0], ghostFrame[1], ghostFrame[2]);
+      ghost.rotation.y = ghostFrame[3];
+    }
     for (const [index, box] of race.boxes.entries()) {
       const { tin, halo, y } = boxes[index];
       const ready = race.tick >= box.readyAt || race.tick < 0;
@@ -498,7 +554,7 @@ export async function createView(canvas, track, low) {
     }
     for (const { mark, instances } of hazardViews) {
       const cycle = (Math.max(0, race.tick) + mark.phase);
-      if (mark.type === 'burner') {
+      if (['burner','scanner'].includes(mark.type)) {
         const active = cycle % 240 >= 142;
         const warning = cycle % 240 >= 104;
         for (const { mesh } of instances) {

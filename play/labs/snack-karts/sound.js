@@ -1,10 +1,13 @@
 import { loadAsset } from './assets.js';
+import { edition } from './data/content.js';
 
 const NAMES = ['engine_loop', 'drift_squeal', 'drift_tier_1', 'drift_tier_2', 'drift_tier_3',
   'kitchen-counter-loop', 'item-ready', 'item-fire', 'item-hit', 'podium'];
 
 export function createSound() {
   let context;
+  let selected = 'kitchen-counter-loop';
+  let musicSource;
   let gain;
   let engine;
   let cueLevel;
@@ -33,6 +36,13 @@ export function createSound() {
     musicLevel.gain.setTargetAtTime(playing && !musicMuted ? 0.32 : 0, context.currentTime, 0.11);
   }
 
+  function startMusic() {
+    if (!buffers[selected]) return;
+    musicSource?.stop();
+    musicSource?.disconnect();
+    musicSource = source(selected,musicLevel,true);
+  }
+
   function prepare() {
     if (loading) {
       if (context.state !== 'running') void context.resume().catch(() => {});
@@ -53,7 +63,8 @@ export function createSound() {
     void context.resume().catch(() => {});
     const supportsOgg = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
     const extension = supportsOgg ? 'ogg' : 'm4a';
-    loading = Promise.all(NAMES.map(async name => {
+    const names = edition() === 'native' ? [...NAMES,'picnic-cup-loop','midnight-cup-loop'] : NAMES;
+    loading = Promise.all(names.map(async name => {
       const data = await loadAsset(`assets/audio/${name}.${extension}`);
       buffers[name] = await context.decodeAudioData(data);
     })).then(() => {
@@ -65,7 +76,7 @@ export function createSound() {
       squealLevel.gain.value = 0;
       squealLevel.connect(gain);
       squeal = source('drift_squeal', squealLevel, true);
-      source('kitchen-counter-loop', musicLevel, true);
+      startMusic();
       applyVolume();
     }).catch(() => {});
     return loading;
@@ -73,6 +84,13 @@ export function createSound() {
 
   return {
     prepare,
+    setTrack(theme) {
+      const next = ['picnic','melon','ant','fountain'].includes(theme) ? 'picnic-cup-loop'
+        : ['market','freezer','shelf','checkout'].includes(theme) ? 'midnight-cup-loop' : 'kitchen-counter-loop';
+      if (next === selected) return;
+      selected = next;
+      if (musicSource) startMusic();
+    },
     mute(effects, music) { muted = effects; musicMuted = music; applyVolume(); },
     play(value) { playing = value; applyVolume(); },
     tick(kart) {

@@ -213,3 +213,11 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   .toggles { gap: 0 8px; }
   .actions { flex-wrap: wrap; }
 }
+
+.extra-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.extra-actions button { background:#4b3429; color:#ffe8bd; border-color:#795542; padding:4px 9px; font-size:12px; min-height:44px; }
+.garage { display:grid; gap:6px; max-height: min(46vh,360px); overflow:auto; }
+.garage button { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 6px;
+  text-align:left; padding:6px 11px; background:#523c30; border-color:#806044; color:#ffefce; font-size:13px; }
+.garage button:disabled { opacity:.68; }
+.garage button small { color:#ffda97; }

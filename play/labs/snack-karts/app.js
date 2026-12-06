@@ -1,6 +1,10 @@
 import { assetURL, loadAsset } from './assets.js';
 import { botInput } from './ai.js';
-import { CUP_POINTS, TRACK_IDS, TROPHIES, cupStandings } from './data/cup.js';
+import { CUP_POINTS, TROPHIES, cupStandings } from './data/cup.js';
+import { CUPS, TRACK_NAMES, canEnter, dailyDay, dailyTrack, edition } from './data/content.js';
+import { RACERS } from './data/racers.js';
+import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progress.js';
+import { SURFACES } from './surfaces.js';
 import { DT, makeRace, standings, stepRace } from './engine.js';
 import { ITEMS } from './items.js';
 import { createView } from './render3d.js';
@@ -11,10 +15,16 @@ import { clamp, makeTrack } from './track.js';
 const params = new URLSearchParams(location.search || globalThis.snackKartsQuery || '');
 const $ = id => document.getElementById(id);
 const canvas = $('race');
-const save = loadSave();
+let save = loadSave();
+const native = edition() === 'native';
+let paid = native && globalThis.snackKartsFullGame === true;
+let cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,native ? 2 : 0) : 0;
+let raceClass = '100';
+let trial = null;
+const developers = new Map();
 const sound = createSound();
-const settings = {
-  racer: save.settings.racer === 1 ? 1 : 0,
+const savedSettings = () => ({
+  racer: Number.isInteger(save.settings.racer) ? clamp(save.settings.racer,0,native ? 7 : 1) : 0,
   control: save.settings.control === 'buttons' ? 'buttons' : 'slide',
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
@@ -24,7 +34,8 @@ const settings = {
   motion: save.settings.motion ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
   bigText: save.settings.bigText === true,
   haptics: save.settings.haptics !== false,
-};
+});
+const settings = savedSettings();
 const labels = {
   assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
   'big-text': 'bigText', haptics: 'haptics',
@@ -57,7 +68,7 @@ function setText(id, value) {
 }
 
 function persist() {
-  save.settings = { ...settings };
+  save.settings = { ...settings, cupIndex };
   saveFailed = !writeSave(save);
 }
 
@@ -69,7 +80,7 @@ function clearInput() {
 }
 
 function readSettings() {
-  settings.racer = Number($('racer').value);
+  settings.racer = Number($('racer').value) || 0;
   settings.control = $('controls').value;
   settings.quality = $('graphics').value;
   for (const [id, field] of Object.entries(labels)) settings[field] = $(id).checked;
@@ -136,6 +147,10 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('drive').hidden = state !== 'race' || !!perf;
   $('setup').hidden = state !== 'menu' && state !== 'pause';
   $('practice-setting').hidden = state !== 'menu';
+  $('cup-setting').hidden = state !== 'menu' || !native;
+  $('class-setting').hidden = state !== 'menu' || !native;
+  $('extra-actions').hidden = state !== 'menu' || !!perf;
+  $('garage').hidden = state !== 'garage';
   $('racer').disabled = state === 'pause';
   $('host').hidden = state !== 'menu' && state !== 'podium';
   $('loading').hidden = state !== 'loading';
@@ -154,16 +169,84 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   sound.play(state === 'race' && !perf && race.tick >= 0);
 }
 
+function goldFor(cup) {
+  return save.trophies[`${cup}:100`] === 0;
+}
+
+function applicable(mode, { cup = cupIndex, track, classId = raceClass, racer = settings.racer, day } = {}) {
+  return canEnter({ native, paid, mode, cup, track, day, raceClass: classId, racer, gold: goldFor(cup) });
+}
+
+function syncSelectors() {
+  const currentRacer = settings.racer;
+  const picker = $('racer');
+  picker.replaceChildren(...RACERS.slice(0,native ? 8 : 2).map(driver =>
+    new Option(`${driver.name} · ${driver.kart}${driver.id > 1 && !paid ? ' · Full Game' : ''}`, driver.id)));
+  picker.value = currentRacer;
+  const cupSelect = $('cup');
+  cupSelect.replaceChildren(...CUPS.slice(0,native ? 3 : 1)
+    .map((cup,index) => new Option(cup.name+(index && !paid ? ' · Full Game' : ''),index)));
+  cupSelect.value = cupIndex;
+  $('race-class').replaceChildren(...[['100','100cc'],['150','150cc'],['mirror','Mirror']].map(([value,title]) =>
+    new Option(title+(value !== '100' && (!paid || !goldFor(cupIndex)) ? ' · Locked' : ''),value)));
+  $('race-class').value = raceClass;
+  const selected = $('practice-track').value;
+  $('practice-track').replaceChildren(...CUPS[cupIndex].tracks.map(track => new Option(TRACK_NAMES[track],track)));
+  if (CUPS[cupIndex].tracks.includes(selected)) $('practice-track').value = selected;
+  $('restore').hidden = !native;
+  $('privacy').hidden = !native;
+}
+
 function menu() {
-  const active = save.cup && save.cup.results.length < TRACK_IDS.length;
-  const finished = save.cup && save.cup.results.length === TRACK_IDS.length;
-  const details = active ? `Cup saved · Race ${save.cup.results.length + 1} of ${TRACK_IDS.length} next.`
-    : 'Four races on Mabel Crumb’s kitchen counter.';
-  const best = save.best === null ? '' : `Cup best · ${TROPHIES[save.best]}`;
-  const entries = active ? [['Resume Cup', playNext], ['Practice', practice]]
-    : [['Start Cup', startCup], ['Practice', practice]];
-  if (finished) entries.push(['Results', completedCup]);
-  panel('menu', 'Kitchen Counter Cup', details, entries, [], best);
+  syncSelectors();
+  const cup = save.cup;
+  const active = cup?.results.length < 4;
+  const finished = cup?.results.length === 4;
+  const locked = !applicable('cup');
+  const details = locked ? 'Full Game unlocks this selection. Win Gold at 100cc to earn the other classes.'
+    : active ? `Saved · ${CUPS[cup.cupIndex].name} · Race ${cup.results.length + 1} next.`
+    : 'Four races, six karts, one podium.';
+  const medal = save.trophies[`${cupIndex}:${raceClass}`];
+  const status = `${save.coins} coins · ${starTotal(save)} stars${medal === undefined ? '' : ` · ${TROPHIES[medal]}`}`;
+  const entries = [[locked ? 'Full Game' : 'Start Cup', locked ? openOffer : startCup], ['Practice', practice]];
+  if (active) entries.unshift(['Resume Cup',playNext]);
+  else if (finished) entries.push(['Results',completedCup]);
+  panel('menu', CUPS[cupIndex].name, details, entries, [], status);
+}
+
+function openOffer() {
+  if (!native) return;
+  if (paid) {
+    setText('intro','Win Gold at 100cc in this cup to unlock 150cc and Mirror.');
+    return;
+  }
+  bridge({ type: 'billing', data: { worlds: CUPS.slice(1).map(cup => cup.name),
+    count: CUPS.slice(1).flatMap(cup => cup.tracks).length } });
+}
+
+function showGarage(message = '') {
+  panel('garage','Garage','Spend earned coins or equip a cosmetic.',[['Menu',menu]],[],
+    message || `${save.coins} coins · ${starTotal(save)} stars`);
+  const rows = GARAGE.filter(item => native || !item.native && !item.paid).map(item => {
+    const button = document.createElement('button');
+    const equipped = save.equipped[item.slot] === item.id;
+    const owned = item.free || (item.paid && paid) || save.owned.includes(item.id);
+    const available = garageAvailable(save,item,native,paid);
+    button.disabled = equipped || (!available && !item.paid) || (!owned && !item.paid && save.coins < item.price);
+    const name = document.createElement('span'); name.textContent = item.name;
+    const state = document.createElement('small'); state.textContent = equipped ? 'Equipped' : item.paid && !paid ? 'Full Game' :
+      !available ? `${item.stars} stars` : owned ? 'Equip' : `${item.price} coins`;
+    button.append(name,state);
+    button.onclick = () => {
+      if (!available && item.paid) { openOffer(); return; }
+      if (!owned) { save.coins -= item.price; save.owned.push(item.id); }
+      save.equipped[item.slot] = item.id;
+      persist();
+      showGarage(`${item.name} equipped`);
+    };
+    return button;
+  });
+  $('garage').replaceChildren(...rows);
 }
 
 function announce(text, ticks = 155) {
@@ -192,7 +275,9 @@ function hud() {
   setText('item-name', item?.name ?? 'No item');
   $('fire').setAttribute('aria-label', item ? `Use ${item.name}` : 'No item');
   const hint = settings.control === 'buttons' ? 'Hold to turn and drift' : 'Slide to steer · Lift to boost';
-  setText('control-tip', race.tick < announceUntil ? announcement : hint);
+  const surface = race.player.surface;
+  setText('control-tip', race.tick < announceUntil ? announcement : surface !== 'road'
+    ? `${SURFACES[surface].label} · ${surface === 'oil' || surface === 'ice' ? 'Low grip' : 'Reduced traction'}` : hint);
   if (perf) return;
   setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
 }
@@ -234,11 +319,29 @@ function raceEvents(events) {
   }
 }
 
+function showLock() {
+  if (native) openOffer();
+  else panel('result','Full Game','Additional cups are available in the app.',[['Menu',menu]]);
+}
+
+function trackFor(id,classId) {
+  return tracks.get(`${id}:${classId === 'mirror' ? 'mirror' : 'normal'}`);
+}
+
 function startRace(track, kind, options = {}) {
   readSettings();
-  sound.prepare();
+  if (kind !== 'benchmark') {
+    sound.setTrack(track.theme);
+    sound.prepare();
+  }
   view.setQuality(settings.quality === 'low');
-  race = makeRace(track, options);
+  const gear = equipment(save,native,paid);
+  race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options });
+  if (kind === 'trial' || kind === 'daily') {
+    const developer = developers.get(trial.key);
+    race.ghost = (kind === 'trial' ? save.ghosts[trial.key] : null) ?? developer;
+    race.recorded = [];
+  }
   raceKind = kind;
   introFlags = options.tutorial ? { turn: false, drift: false, boost: false, item: false } : null;
   announcement = '';
@@ -251,8 +354,20 @@ function startRace(track, kind, options = {}) {
 
 function startCup() {
   readSettings();
+  if (!applicable('cup')) { showLock(); return; }
+  const cup = save.cup;
+  if (cup?.results.length < 4) {
+    panel('result','Start a new cup?','The saved cup will be replaced. Trophies and coins stay in your garage.',
+      [['Start new cup', createCup], ['Keep saved cup', menu]]);
+    return;
+  }
+  createCup();
+}
+
+function createCup() {
   const previousSeed = save.cup?.seed ?? 0;
-  save.cup = { seed: (Math.max(Date.now() % 2147483647, previousSeed + 1)) | 0, racer: settings.racer, results: [] };
+  save.cup = { seed: (Math.max(Date.now() % 2147483647, previousSeed + 1)) | 0,
+    cupIndex, raceClass, racer: settings.racer, results: [] };
   persist();
   playNext();
 }
@@ -260,30 +375,84 @@ function startCup() {
 function playNext() {
   const cup = save.cup;
   const round = cup.results.length;
-  if (round >= TRACK_IDS.length) { completedCup(); return; }
-  startRace(tracks[round], 'cup', { seed: cup.seed + round * 173, racer: cup.racer,
-    gridSlot: round % 3, tutorial: round === 0 && !save.tutorial });
+  if (round >= 4) { completedCup(); return; }
+  const track = CUPS[cup.cupIndex].tracks[round];
+  if (!applicable('cup',{ cup:cup.cupIndex, classId:cup.raceClass, racer:cup.racer, track })) { showLock(); return; }
+  startRace(trackFor(track,cup.raceClass), 'cup', { seed: cup.seed + round * 173, racer: cup.racer,
+    cc:cup.raceClass === '150' ? 150 : 100, gridSlot: round % 3,
+    tutorial: cup.cupIndex === 0 && cup.raceClass === '100' && round === 0 && !save.tutorial });
 }
 
 function practice() {
   readSettings();
+  if (!applicable('practice')) { showLock(); return; }
   persist();
-  const track = tracks[Number($('practice-track').value)] ?? tracks[0];
-  startRace(track, 'practice', { seed: 187, racer: settings.racer });
+  const id = $('practice-track').value;
+  startRace(trackFor(id,raceClass), 'practice', { seed:187, racer:settings.racer, cc:raceClass === '150' ? 150 : 100 });
+}
+
+function timeTrial(daily = false, sameDay = null) {
+  const day = sameDay ?? dailyDay();
+  const id = daily ? dailyTrack(day,native) : $('practice-track').value;
+  const cup = CUPS.findIndex(entry => entry.tracks.includes(id));
+  const racer = daily && !paid ? Math.min(settings.racer,1) : settings.racer;
+  const classId = daily ? '100' : raceClass;
+  const mode = daily ? 'daily' : 'trial';
+  if (!applicable(mode,{cup,track:id,classId,day,racer})) { showLock(); return; }
+  trial = { day,id,cup,classId,racer,key:`${id}:${classId}` };
+  startRace(trackFor(id,classId),mode,{solo:true,racer,cc:classId === '150' ? 150 : 100,seed:187});
 }
 
 function completedCup() {
-  const table = cupStandings(save.cup.results);
+  const cup = save.cup;
+  const table = cupStandings(cup.results);
   const finish = table.findIndex(entry => entry.id === 0);
+  const actions = [['Race Cup again',() => {
+    cupIndex = cup.cupIndex;
+    raceClass = cup.raceClass;
+    syncSelectors();
+    startCup();
+  }], ['Menu',menu]];
+  if (native && !paid && cup.cupIndex === 0) actions.push(['Full Game',openOffer]);
   panel('podium', finish < 3 ? `${TROPHIES[finish]} trophy` : 'Cup complete',
-    'Kitchen Counter Cup · Final standings', [['Race Cup again', startCup], ['Menu', menu]],
-    table.map(entry => ({ id: entry.id, value: `${entry.points} pts` })));
+    `${CUPS[cup.cupIndex].name} · Final standings`, actions,
+    table.map(entry => ({ id:entry.id,value:`${entry.points} pts` })));
+}
+
+function trialResult() {
+  const tick = race.player.finish;
+  const developed = developers.get(trial.key);
+  if (tick !== null) {
+    if (raceKind === 'daily') {
+      if (save.daily?.day !== trial.day || tick < save.daily.tick) save.daily = { day:trial.day,id:trial.id,tick };
+    } else {
+      if (tick < (save.times[trial.key] ?? Infinity)) {
+        save.times[trial.key] = tick;
+        save.ghosts[trial.key] = { revision:2,poses:race.recorded.slice(0,850) };
+      }
+      addStars(save,trial.id,[false,race.player.purples >= 5,!!developed && tick < developed.tick]);
+    }
+    persist();
+  }
+  const daily = raceKind === 'daily';
+  const entries = [['Retry',() => timeTrial(daily,trial.day)], ['Menu',menu]];
+  if (daily && trial.cup > 0 && !paid) entries.push(['Full Game',openOffer]);
+  const best = daily ? save.daily?.day === trial.day && save.daily?.tick : save.times[trial.key];
+  const detail = tick === null ? 'Time expired' : `Finish · ${formatTime(tick)}`;
+  const status = [best && `Best ${formatTime(best)}`, developed && `Developer ${formatTime(developed.tick)}`].filter(Boolean).join(' · ');
+  panel('result',daily ? `Daily · ${race.track.name}` : race.track.name,detail,entries,[],status);
 }
 
 function raceFinished() {
   if (raceKind === 'benchmark') { menu(); return; }
+  if (raceKind === 'trial' || raceKind === 'daily') { trialResult(); return; }
   const order = standings(race);
   const position = order.indexOf(race.player);
+  if (race.player.finish !== null) {
+    save.coins += [24,22,20,18,17,16][position];
+    addStars(save,race.track.id,[position === 0,race.player.purples >= 5,false]);
+    persist();
+  }
   if (raceKind === 'practice') {
     panel('result', race.track.name, `Place ${position + 1} of 6 · ${formatTime(race.tick)}`,
       [['Race again', practice], ['Menu', menu]], order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })));
@@ -292,16 +461,17 @@ function raceFinished() {
   const cup = save.cup;
   cup.results.push(order.map(kart => kart.id));
   if (introFlags) save.tutorial = true;
-  const last = cup.results.length === TRACK_IDS.length;
+  const last = cup.results.length === 4;
   if (last) {
     const rank = cupStandings(cup.results).findIndex(entry => entry.id === 0);
-    if (rank < 3 && (save.best === null || rank < save.best)) save.best = rank;
+    const key = `${cup.cupIndex}:${cup.raceClass}`;
+    if (rank < 3 && (save.trophies[key] === undefined || rank < save.trophies[key])) save.trophies[key] = rank;
   }
   persist();
-  panel('result', race.track.name, `Race ${cup.results.length} of ${TRACK_IDS.length} · ${formatTime(race.tick)}`,
+  panel('result', race.track.name, `Race ${cup.results.length} of 4 · ${formatTime(race.tick)}`,
     [[last ? 'Podium' : 'Next race', last ? completedCup : playNext], ['Menu', menu]],
     order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })),
-    last ? 'All four results saved.' : `Next · ${tracks[cup.results.length].name}`);
+    last ? 'All four results saved.' : `Next · ${TRACK_NAMES[CUPS[cup.cupIndex].tracks[cup.results.length]]}`);
   sound.cue({ type: 'podium' });
 }
 
@@ -312,6 +482,12 @@ function pause() {
 
 function resume() {
   readSettings();
+  const cup = CUPS.findIndex(entry => entry.tracks.includes(race.track.id));
+  const selected = raceKind === 'cup' ? save.cup?.raceClass : raceKind === 'trial' || raceKind === 'daily'
+    ? trial.classId : raceClass;
+  if (!applicable(raceKind, {cup,track:race.track.id,classId:selected,racer:race.player.model,day:trial?.day})) {
+    menu(); showLock(); return;
+  }
   persist();
   sound.prepare();
   view.setQuality(settings.quality === 'low');
@@ -356,6 +532,10 @@ function frame(timestamp) {
       takeSnapshot();
       stepRace(race, perf ? botInput(race.track, race.player, race.tick) : currentInput());
       raceEvents(race.events);
+      if (race.recorded && race.tick >= 0 && race.tick % 6 === 0) {
+        const { x,y,z,heading } = race.player;
+        if (race.recorded.length < 850) race.recorded.push([x,y,z,heading].map(value=>Math.round(value*1000)/1000));
+      }
       if (introFlags && !introFlags.turn && race.tick === 135 && !introFlags.drift && !introFlags.item) {
         announce('Hold your turn to start a drift');
         introFlags.turn = true;
@@ -420,7 +600,7 @@ window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.snackKartsVisibility = visible => { if (!visible) pause(); };
 for (const control of document.querySelectorAll('#setup input, #setup select')) {
-  if (control.id === 'practice-track') continue;
+  if (['practice-track','cup','race-class'].includes(control.id)) continue;
   control.addEventListener('change', () => {
     readSettings();
     guide();
@@ -433,20 +613,66 @@ for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
   $(id).addEventListener('click', () => action[index]?.());
 }
 
+$('cup').addEventListener('change',() => {
+  cupIndex = Number($('cup').value);
+  raceClass = '100';
+  persist();
+  menu();
+});
+$('race-class').addEventListener('change',() => { raceClass = $('race-class').value; menu(); });
+$('trial').addEventListener('click',() => timeTrial());
+$('daily').addEventListener('click',() => timeTrial(true));
+$('garage-open').addEventListener('click',() => showGarage());
+$('restore').addEventListener('click',() => bridge({type:'restore'}));
+$('privacy').addEventListener('click',() => bridge({type:'privacy'}));
+window.snackKartsEntitlement = value => {
+  paid = native && value === true;
+  if (!paid && mode === 'race' && (race.player.model > 1 || (raceKind !== 'daily' &&
+      !CUPS[0].tracks.includes(race.track.id)) || race.cc > 100 || race.track.mirror)) menu();
+  else if (mode === 'menu') menu();
+  else if (mode === 'garage') showGarage();
+};
+
+let nativeHydrated;
+window.snackKartsInitialize = ({ save: nativeSave, fullGame }) => {
+  globalThis.snackKartsNativeSave = nativeSave;
+  paid = native && fullGame === true;
+  nativeHydrated?.();
+};
+
 async function boot() {
+  if (native && window.ReactNativeWebView) {
+    await new Promise(resolve => {
+      const fallback = setTimeout(resolve,3000);
+      nativeHydrated = () => { clearTimeout(fallback); nativeHydrated = null; resolve(); };
+      bridge({type:'hydrate'});
+    });
+    save = loadSave();
+    Object.assign(settings,savedSettings());
+    cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,2) : 0;
+  }
   for (const [id, field] of Object.entries(labels)) $(id).checked = settings[field];
-  $('racer').value = settings.racer;
+  syncSelectors();
   $('controls').value = settings.control;
   $('graphics').value = settings.quality;
   $('host').src = assetURL('assets/icons/mabel-crumb.webp');
   guide();
   readSettings();
   try {
-    tracks = await Promise.all(TRACK_IDS.map(id => loadAsset(`data/tracks/${id}.json`, 'json').then(makeTrack)));
-    for (const [i, track] of tracks.entries()) $('practice-track').add(new Option(track.name, i));
-    const setupTrack = tracks.find(track => track.id === params.get('track')) ?? tracks[0];
+    const ids = (native ? CUPS : CUPS.slice(0,1)).flatMap(cup => cup.tracks);
+    const data = await Promise.all(ids.map(id => loadAsset(`data/tracks/${id}.json`, 'json')));
+    tracks = new Map(data.flatMap(track => [[`${track.id}:normal`,makeTrack(track)], [`${track.id}:mirror`,makeTrack(track,true)]]));
+    await Promise.all(ids.map(async id => {
+      try {
+        const benchmarks = await loadAsset(`data/ghosts/${id}.json`,'json');
+        for (const [classId,ghost] of Object.entries(benchmarks)) {
+          if (ghost.revision === 2) developers.set(`${id}:${classId}`,ghost);
+        }
+      } catch {}
+    }));
+    const setupTrack = trackFor(params.get('track'),'100') ?? trackFor(ids[0],'100');
     view = await createView(canvas, setupTrack, settings.quality === 'low');
-    race = makeRace(setupTrack, { racer: settings.racer });
+    race = makeRace(setupTrack, { racer: paid ? settings.racer : Math.min(settings.racer,1) });
     view.reset(race, 'chase');
     takeSnapshot();
     requestAnimationFrame(frame);

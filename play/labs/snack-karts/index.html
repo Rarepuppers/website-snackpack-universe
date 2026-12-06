@@ -49,9 +49,12 @@
       <p id="intro">Four races on Mabel Crumb’s kitchen counter.</p>
       <p id="status" role="status" hidden></p>
       <ol id="results" class="results" hidden></ol>
+      <div id="garage" class="garage" hidden></div>
       <p id="loading" aria-live="polite">Setting the grid…</p>
       <div id="setup" hidden>
         <div class="options">
+          <label id="cup-setting">Cup<select id="cup"></select></label>
+          <label id="class-setting">Class<select id="race-class"></select></label>
           <label>Kart
             <select id="racer"><option value="0">Corn-Cob Cruiser</option><option value="1">Waffle-Iron Racer</option></select>
           </label>
@@ -81,6 +84,13 @@
         <button type="button" id="secondary" hidden>Practice</button>
         <button type="button" id="tertiary" hidden>Menu</button>
       </div>
+      <nav id="extra-actions" class="extra-actions" hidden>
+        <button id="trial" type="button">Time Trial</button>
+        <button id="daily" type="button">Daily Trial</button>
+        <button id="garage-open" type="button">Garage</button>
+        <button id="restore" type="button" hidden>Restore purchases</button>
+        <button id="privacy" type="button" hidden>Privacy</button>
+      </nav>
     </div>
   </section>
   <output id="perf-report" class="perf-report" hidden></output>

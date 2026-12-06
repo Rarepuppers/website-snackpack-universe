@@ -9,7 +9,15 @@ function curve(a, b, c, d, t) {
   return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
-export function makeTrack(data) {
+export function makeTrack(original, mirror = false) {
+  const data = mirror ? { ...original,
+    points: original.points.map(point => ({ ...point, x: -point.x })),
+    hazards: original.hazards.map(hazard => ({ ...hazard, offset: -hazard.offset })),
+    landmarks: original.landmarks.map(mark => ({ ...mark, side: -mark.side })),
+    boostPads: original.boostPads.map(pad => ({ ...pad, offset: -pad.offset })),
+    crumbs: original.crumbs.map(patch => ({ ...patch, side: -patch.side })),
+    surfaces: (original.surfaces ?? []).map(zone => ({ ...zone, offset: -zone.offset })),
+  } : original;
   const { points } = data;
   const samples = [];
   let length = 0;
@@ -93,15 +101,29 @@ export function makeTrack(data) {
   const itemBoxes = [0.11, 0.32, 0.56, 0.78].flatMap(fraction => {
     const start = length * fraction;
     return [0, 1.35].flatMap((distance, row) =>
-      (row === 0 ? [-1.85, 0, 1.85] : [-1.17, 0.62]).map(offset => ({ s: start + distance, offset, readyAt: 0 })));
+      (row === 0 ? [-1.85, 0, 1.85] : [-1.17, 0.62]).map(offset => ({ s: start + distance, offset: mirror ? -offset : offset, readyAt: 0 })));
   });
+  const zones = (data.surfaces ?? []).map(zone => ({ ...zone, s: pointDistance(zone.point) }));
+  const crumbs = data.crumbs.map(patch => ({ s: pointDistance(patch.point), side: patch.side }));
+  const hazards = (data.hazards ?? []).map((hazard, index) =>
+    ({ ...hazard, s: pointDistance(hazard.point), phase: 39 + 71 * index }));
+  function surfaceAt(s, offset) {
+    const zone = zones.find(entry => Math.abs(distanceBetween(s, entry.s)) < entry.length / 2 &&
+      Math.abs(offset - entry.offset) < entry.width / 2);
+    if (zone) return zone.type;
+    if (hazards.some(mark => mark.type === 'milk' && Math.abs(distanceBetween(s, mark.s)) < mark.span / 2 &&
+      Math.abs(offset - mark.offset) < 1.02)) return 'milk';
+    if (crumbs.some(patch => Math.abs(distanceBetween(s, patch.s)) < 2.3 && offset * patch.side > data.width * 0.30))
+      return 'crumbs';
+    if (Math.abs(offset) > data.width / 2 - 0.78) return data.verge ?? 'curb';
+    return 'road';
+  }
   return {
-    ...data, samples, length, at, project, distanceBetween, itemBoxes,
-    hazards: (data.hazards ?? []).map((hazard, index) =>
-      ({ ...hazard, s: pointDistance(hazard.point), phase: 39 + 71 * index })),
+    ...data, mirror, samples, length, at, project, distanceBetween, itemBoxes, zones, surfaceAt,
+    hazards,
     landmarks: (data.landmarks ?? []).map(mark => ({ ...mark, s: pointDistance(mark.point) })),
     checkpoints: data.checkpoints.map(pointDistance),
     boostPads: data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset })),
-    crumbs: data.crumbs.map(patch => ({ s: pointDistance(patch.point), side: patch.side })),
+    crumbs,
   };
 }

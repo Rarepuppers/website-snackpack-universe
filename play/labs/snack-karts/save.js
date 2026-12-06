@@ -1,29 +1,47 @@
-import { TRACK_IDS } from './data/cup.js';
-
 const KEY = 'snackkarts_save_v1';
+const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cup.racer) &&
+  cup.racer >= 0 && cup.racer < 8 && Array.isArray(cup.results) && cup.results.length <= 4 &&
+  cup.results.every(order => Array.isArray(order) && order.length === 6 && new Set(order).size === 6 &&
+    order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
+const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+const filtered = (value, predicate) => Object.fromEntries(Object.entries(entries(value)).filter(([, entry]) => predicate(entry)));
 
-export function loadSave() {
-  const base = { schema: 1, settings: {}, cup: null, best: null, tutorial: false };
+function parsedSave(raw) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY));
-    if (!parsed || parsed.schema !== 1) return base;
-    const cup = parsed.cup;
-    const validCup = cup && Number.isInteger(cup.seed) && [0, 1].includes(cup.racer) &&
-      Array.isArray(cup.results) && cup.results.length <= TRACK_IDS.length &&
-      cup.results.every(order => Array.isArray(order) && order.length === 6 &&
-        new Set(order).size === 6 && order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
-    return { ...base, settings: parsed.settings ?? {}, cup: validCup ? cup : null,
-      best: [0, 1, 2].includes(parsed.best) ? parsed.best : null, tutorial: parsed.tutorial === true };
-  } catch {
-    return base;
-  }
+    const value = JSON.parse(raw);
+    if (value?.schema === 1 || value?.schema === 2) return value;
+  } catch {}
+  return null;
+}
+export function loadSave() {
+  let cached;
+  try { cached = parsedSave(localStorage.getItem(KEY)); } catch {}
+  const native = parsedSave(globalThis.snackKartsNativeSave);
+  const value = (native && (native.savedAt ?? 0) >= (cached?.savedAt ?? 0) ? native : cached) ?? {};
+  const cup = cupValid(value.cup) ? { ...value.cup, cupIndex: [0,1,2].includes(value.cup.cupIndex) ? value.cup.cupIndex : 0,
+    raceClass: ['100','150','mirror'].includes(value.cup.raceClass) ? value.cup.raceClass : '100' } : null;
+  const trophies = filtered(value.trophies, item => Number.isInteger(item) && item >= 0 && item <= 2);
+  if (Number.isInteger(value.best) && value.best >= 0 && value.best < 3 && trophies['0:100'] === undefined)
+    trophies['0:100'] = value.best;
+  return {
+    schema: 2, savedAt: Number.isFinite(value.savedAt) ? value.savedAt : 0, settings: entries(value.settings),
+    cup, trophies, tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
+    stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),
+    times: filtered(value.times, time => Number.isFinite(time) && time > 0),
+    ghosts: filtered(value.ghosts, ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) && ghost.poses.length <= 850),
+    daily: value.daily && Number.isInteger(value.daily.day) && Number.isFinite(value.daily.tick) ? value.daily : null,
+    owned: Array.isArray(value.owned) ? value.owned.filter(id => typeof id === 'string') : [], equipped: entries(value.equipped),
+  };
 }
 
 export function writeSave(save) {
+  save.savedAt = Math.max(Date.now(), save.savedAt + 1);
+  const value = JSON.stringify(save);
   try {
-    localStorage.setItem(KEY, JSON.stringify(save));
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'save', data: value }));
+    localStorage.setItem(KEY, value);
     return true;
   } catch {
-    return false;
+    return !!window.ReactNativeWebView;
   }
 }

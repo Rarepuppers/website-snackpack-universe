@@ -1,9 +1,9 @@
-# Snack Karts G2 review
+# Snack Karts Cup 1 review
 
-Kitchen Counter Cup is the unlisted Phase 1 review lab. It uses Chase
+Kitchen Counter Cup is the unlisted free web edition. It uses Chase
 steering and a portrait play area. The four tracks are Breakfast Dash,
 Sink Spiral, Toaster Alley and Stovetop Circuit. The review build has
-five race items, physical kart contact, both M1 karts, and the M2 kitchen
+five race items, a Daily Time Trial restricted to Cup 1, physical kart contact, both M1 karts, and the M2 kitchen
 art and sound. Drive through a glowing tin to collect its item. The kerbs
 define the playable road, with scenery beyond them.
 
@@ -26,3 +26,6 @@ Space drifts while turning, F fires and Escape pauses.
 - The Three.js vendor is r170 under its MIT licence. M1 and M2 authorship,
   editable sources and per-asset hashes are in the app's monorepo incoming
   folders.
+
+The native build reads a separate content directory during compilation. The
+public lab contains no paid track geometry, ghost data, or paid meshes.
