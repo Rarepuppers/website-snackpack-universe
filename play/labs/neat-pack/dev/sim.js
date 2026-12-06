@@ -144,3 +144,5 @@ for (const level of levels.slice(15)) {
 }
 
 console.log(`PASS · rules, dead-end recovery, alternate boards and saves · worst sampled hint ${worst.toFixed(1)} ms`);
+
+await import('./sim-phase3.mjs');

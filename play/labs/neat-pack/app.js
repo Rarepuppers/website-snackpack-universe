@@ -1,6 +1,8 @@
 import { itemName, loadCatalogue } from './catalogue.js';
-import { levels } from './levels.js';
-import { complete, drop, lift, preview, score, undo } from './engine.js';
+import { levels as worldOne } from './levels.js';
+import { contentLevels } from './content-levels.js';
+import { dailyLevel, dateKey, secretLevel } from './daily.js';
+import { canLift, canUnpack, complete, drop, lift, preview, score, undo, unpack } from './engine.js';
 import { hint } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
 import { PackingView } from './render3d.js';
@@ -11,7 +13,9 @@ const tray = byId('tray');
 const feedback = byId('feedback');
 const selectLevel = byId('level');
 const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek','swivel','previous','next',
-  'restart','remaining','cancel','sound','complete','rating','completion-message','continue'].map((id) => [id, byId(id)]));
+  'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
+  'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
+  'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress'].map((id) => [id, byId(id)]));
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -28,10 +32,30 @@ async function start() {
   const manifest = await fetch('./assets/manifest.json')
     .then((response) => response.ok ? response.json() : {}).catch(() => ({}));
   const view = new PackingView(canvas, manifest);
+  const phases = {
+    1:{ name:'Morning Bento', icon:'world_bakery' },
+    2:{ name:'Fridge and Pantry', icon:'world_farm' },
+    3:{ name:'Depot Dispatch', icon:'world_depot' },
+  };
+  const story = [...worldOne,...contentLevels];
+  let daily = dailyLevel(dateKey(),catalogue);
+  const levels = [...story,daily,secretLevel];
+  const themes = (await Promise.all(Object.values(manifest.themes ?? {}).map(async (path) => {
+    try {
+      const response = await fetch(new URL(`./assets/${path}`,location.href));
+      return response.ok ? await response.json() : null;
+    } catch { return null; }
+  }))).filter(Boolean);
+  const secrets = ['secret_pick','secret_feather','secret_button'];
+  const secretAt = ['w1-07','w2-09','w3-11'];
+  const figureAt = ['w1-20','w1-10','w2-20','w3-20'];
+  let activeTheme = null;
   let index = 0;
   let state;
   let selected = null;
   let rotation = 0;
+  let tipped = false;
+  let showingInbound = false;
   let cell = null;
   let proposalKey = '';
   let pointer = null;
@@ -42,12 +66,13 @@ async function start() {
   const save = readSave(storage, levels);
   const settings = save.settings;
   let music;
+  let musicFile;
   let hinted = null;
   let finished = false;
   const touches = new Map();
   const players = new Map();
   const cueTurns = new Map();
-  const gains = { pickup:.42, slide:.22, drop:.56, box_full:.48, lid_close:.48 };
+  const gains = { pickup:.42, slide:.22, drop:.56, box_full:.48, lid_close:.48, secret_found:.5, unlock:.45 };
   let lastSlide = -Infinity;
   let sliding;
   let chimeTimer;
@@ -77,6 +102,7 @@ async function start() {
   }
 
   function slide(target) {
+    if (showingInbound) return;
     const moved = cell && target && (cell[0]!==target[0] || cell[1]!==target[1]);
     const result = at(target);
     const now = performance.now();
@@ -92,6 +118,7 @@ async function start() {
     view.closeLid(reduced ? 0 : 280, () => {
       if (state !== closingState || !finished) return;
       play('lid_close');
+      if (state.level.world===3) view.loadTruck(reduced ? 0 : 420);
       clearTimeout(chimeTimer);
       chimeTimer = setTimeout(() => {
         if (state === closingState && finished) play('box_full');
@@ -104,7 +131,18 @@ async function start() {
     ui.turn.disabled = selected === null;
     ui.cancel.hidden = selected === null;
     ui.hint.disabled = finished;
-    ui.peek.hidden = state.size[2] < 2;
+    ui['tip-item'].hidden = state.level.world===1 || showingInbound;
+    ui['tip-item'].disabled = selected === null || state.items[selected].item.tags.includes('upright');
+    ui['tip-item'].setAttribute('aria-pressed',String(tipped));
+    ui.peek.hidden = (showingInbound ? state.source : state).size[2] < 2;
+    ui.dispatch.hidden = !state.source || finished;
+    ui.incoming.setAttribute('aria-pressed',String(showingInbound));
+    ui.incoming.textContent = showingInbound ? 'View destination' : `Incoming crate (${state.source?.placements.size ?? 0})`;
+    if (state.source) {
+      const occupied = new Set([...state.parked.values()].flatMap(({cells}) => cells.map(String))).size;
+      ui.parking.textContent = `Side table ${occupied}/${state.level.sideTable[0]*state.level.sideTable[1]} cells`;
+    }
+    ui.bays.hidden = showingInbound || !state.level.container.zones;
     ui.remaining.textContent = `${state.placements.size} / ${state.items.length} packed`;
     for (const button of tray.querySelectorAll('[data-item]')) {
       const id = Number(button.dataset.item);
@@ -116,7 +154,7 @@ async function start() {
   function trayContents() {
     const entries = [];
     for (const { id, prop } of state.items) {
-      if (state.placements.has(id)) continue;
+      if (state.placements.has(id) || (state.source && !state.parked.has(id))) continue;
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -140,12 +178,28 @@ async function start() {
       });
     }
     tray.replaceChildren(...entries);
+    tray.hidden = showingInbound;
+    ui.unload.hidden = !showingInbound;
+    if (showingInbound) {
+      ui.unload.replaceChildren(...[...state.source.placements.keys()].map((id) => {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.unpack = id;
+        button.textContent = itemName(state.items[id].prop);
+        button.disabled = !canLift(state.source,id);
+        button.setAttribute('aria-label',`Lift ${itemName(state.items[id].prop)}`);
+        li.append(button);
+        return li;
+      }));
+    }
     tools();
   }
 
   function resetSelection() {
     selected = null;
     rotation = 0;
+    tipped = false;
     cell = null;
     proposalKey = '';
     clearHint();
@@ -158,15 +212,15 @@ async function start() {
     view.showObstruction(null);
   }
 
-  function saveProgress(board = true, setting) {
+  function saveProgress(board = true, setting, theme = false) {
     saveBoard(save,state);
-    writeSave(storage,save,levels,{ board,setting });
+    writeSave(storage,save,levels,{ board,setting,theme });
     selectLevel.options[index].textContent = levelLabel(levels[index]);
   }
 
   function levelLabel(level) {
-    const best = save.stars[level.id] ?? 0;
-    return `${level.n}. ${level.title}${best ? ` · ${best}★` : ''}`;
+    const best = (level.date ? save.daily[level.date] : save.stars[level.id]) ?? 0;
+    return `${level.n ? `${level.n}. ` : ''}${level.title}${best ? ` · ${best}★` : ''}`;
   }
 
   function applySettings() {
@@ -178,13 +232,154 @@ async function start() {
   }
 
   function updateMusic() {
-    if (!settings.music) { music?.pause(); return; }
-    if (!music && manifest.audio?.music_world1) {
-      music = new Audio(new URL(`./assets/${manifest.audio.music_world1}`,location.href));
+    const cue = ui['hub-panel'].open ? 'music_menu' : `music_world${state.level.world}`;
+    const file = manifest.audio?.[cue];
+    if (file !== musicFile) {
+      music?.pause();
+      music = null;
+      musicFile = file;
+    }
+    if (!settings.music || !file) { music?.pause(); return; }
+    if (!music) {
+      music = new Audio(new URL(`./assets/${file}`,location.href));
       music.loop = true;
       music.volume = .22;
     }
-    if (music?.paused) music.play().catch(() => {});
+    if (music.paused) music.play().catch(() => {});
+  }
+
+  function nextIndex(delta) {
+    const next = levels[index+delta];
+    if (next && !next.date && next.n && state.level.n && !state.level.date &&
+        next.world===state.level.world) return index+delta;
+    return null;
+  }
+
+  function syncBoard(mode = showingInbound, rebuild = false) {
+    const changed = showingInbound!==mode;
+    showingInbound = mode;
+    const board = mode ? state.source : state;
+    if (changed || rebuild) view.setLevel(board,activeTheme);
+    view.sync(board);
+    trayContents();
+  }
+
+  function inspectCrate(mode) {
+    if (!state.source || finished) return;
+    endSlide();
+    resetSelection();
+    syncBoard(mode);
+    message(mode ? 'Tap exposed cargo to lift it onto the side table.' :
+      'Pack cargo from the side table into its matching bay.');
+  }
+
+  function liftIncoming(id) {
+    if (!canLift(state.source,id)) {
+      message('Lift the cargo above this item first.','rule');
+      return;
+    }
+    if (!unpack(state,id)) {
+      message('The side table is full. Pack a parked item first.','rule');
+      return;
+    }
+    resetSelection();
+    syncBoard();
+    play(`${state.items[id].item.material}_pickup`,'pickup');
+    message(`${itemName(state.items[id].prop)} is on the side table.`);
+    saveProgress();
+  }
+
+  const totalStars = () => story.reduce((sum,level) => sum+(save.stars[level.id] ?? 0),0);
+
+  function setTheme(choice, shouldSave = false) {
+    const next = themes.find(({id,unlockStars}) => id===choice && totalStars()>=unlockStars) ?? null;
+    for (const token of Object.keys(activeTheme?.ui ?? {})) document.documentElement.style.removeProperty(token);
+    activeTheme = next;
+    for (const [token,value] of Object.entries(next?.ui ?? {})) {
+      if (token.startsWith('--np-')) document.documentElement.style.setProperty(token,value);
+    }
+    save.theme = next?.id ?? '';
+    if (shouldSave) {
+      resetSelection();
+      syncBoard(showingInbound,true);
+      if (finished) view.closeLid(0);
+      saveProgress(false,undefined,true);
+    }
+  }
+
+  function updateKeepsake() {
+    const secret = secrets[secretAt.indexOf(state.level.id)];
+    const entry = manifest.secrets?.items?.[secret];
+    ui.keepsake.hidden = !entry || save.secret.includes(secret);
+    ui.keepsake.replaceChildren();
+    ui.keepsake.dataset.secret = secret ?? '';
+    if (!entry || ui.keepsake.hidden) return;
+    ui.keepsake.textContent = '✧';
+    view.assetThumbnail(entry.file).then((src) => {
+      if (!src || ui.keepsake.dataset.secret!==secret) return;
+      const image = new Image();
+      image.src = src;
+      image.alt = '';
+      ui.keepsake.replaceChildren(image);
+    });
+  }
+
+  let shelfRequest = 0;
+  function refreshDaily() {
+    const today = dateKey();
+    if (daily.date===today) return;
+    daily = dailyLevel(today,catalogue);
+    levels[story.length] = daily;
+    selectLevel.options[story.length].textContent = levelLabel(daily);
+  }
+
+  function refreshHub() {
+    refreshDaily();
+    const stars = totalStars();
+    const trophies = Math.floor(story.filter(({id}) => save.stars[id]).length/5);
+    const figures = Object.keys(manifest.figurines ?? {}).flatMap((key,index) =>
+      save.stars[figureAt[index]] ? [{ key,index }] : []);
+    ui['shelf-progress'].textContent = `${stars} / 180 stars · ${trophies} / 12 trophies · ${figures.length} / 4 drivers`;
+    const request = ++shelfRequest;
+    view.shelfImage({trophies,figures}).then((src) => {
+      if (!src || request!==shelfRequest || !ui['hub-panel'].open) return;
+      ui['shelf-view'].src = src;
+      ui['shelf-view'].alt = `Cozy Shelf with ${trophies} trophies and ${figures.length} driver figurines`;
+      ui['shelf-view'].hidden = false;
+    }).catch(() => {});
+    ui.theme.replaceChildren(new Option('Bakery Hills',''));
+    for (const {id,name,unlockStars} of themes) {
+      const option = new Option(stars>=unlockStars ? name : `${name} · ${unlockStars} stars`,id);
+      option.disabled = stars<unlockStars;
+      ui.theme.add(option);
+    }
+    ui.theme.value = save.theme;
+    ui.daily.textContent = save.daily[daily.date] ? `Daily Puzzle · ${save.daily[daily.date]}★` : 'Daily Puzzle';
+    ui['secret-progress'].textContent = `${save.secret.length} / 3 keepsakes found`;
+    ui.bonus.hidden = save.secret.length!==secrets.length;
+    if (!ui.bonus.hidden && !ui.bonus.querySelector('img')) {
+      view.assetThumbnail(manifest.secrets?.box?.file).then((src) => {
+        if (!src || ui.bonus.querySelector('img')) return;
+        const image = new Image(38,28);
+        image.alt = '';
+        image.src = src;
+        ui.bonus.prepend(image);
+      });
+    }
+    ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon}]) => {
+      const matching = story.map((level,i)=>({level,i})).filter(({level}) => level.world===Number(world));
+      const first = matching.find(({level}) => !save.stars[level.id]) ?? matching.at(-1);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.levelIndex = first.i;
+      const image = new Image(29,29);
+      image.alt = '';
+      image.src = `./assets/webp/ui/${icon}.webp`;
+      const detail = document.createElement('small');
+      detail.textContent = `${matching.filter(({level}) => save.stars[level.id]).length}/20 packed`;
+      button.append(image,name,detail);
+      return button;
+    }));
   }
 
   const groupText = (group) => group[0] === group[1] ? `matching ${itemName(group[0]).toLowerCase()} pieces` :
@@ -193,7 +388,9 @@ async function start() {
   function showResult(focus = false) {
     const rating = score(state);
     finished = true;
-    save.stars[state.level.id] = Math.max(save.stars[state.level.id] ?? 0,rating.stars);
+    const record = state.level.date ? save.daily : save.stars;
+    const key = state.level.date ?? state.level.id;
+    record[key] = Math.max(record[key] ?? 0,rating.stars);
     ui.rating.replaceChildren(...['packed','house','tidy'].map((key) => {
       const star = new Image(29,29);
       star.src = `./assets/webp/ui/star_${rating[key] ? 'on' : 'off'}.webp`;
@@ -201,11 +398,13 @@ async function start() {
       return star;
     }));
     ui.rating.setAttribute('aria-label',`${rating.stars} of 3 stars`);
+    ui['completion-title'].textContent = state.level.world===3 ? 'Loaded for dispatch' : 'All packed!';
+    ui.complete.toggleAttribute('data-dispatch',focus && state.level.world===3);
     ui['completion-message'].textContent = [
       'Box packed', rating.house ? 'house rule met' : 'house rule missed',
       rating.tidy ? 'tidy group met' : 'tidy group missed',
     ].join(' · ');
-    ui.continue.textContent = index < levels.length-1 ? 'Next level' : 'Replay this box';
+    ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
     ui.complete.hidden = false;
     if (focus) ui.continue.focus();
     tools();
@@ -213,6 +412,7 @@ async function start() {
 
   function loadLevel(number, restart = false) {
     index = Math.max(0, Math.min(levels.length - 1, number));
+    if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
     endSlide();
     clearTimeout(chimeTimer);
@@ -223,32 +423,53 @@ async function start() {
     finished = false;
     ui.complete.hidden = true;
     selectLevel.value = String(index);
-    ui.previous.disabled = index === 0;
-    ui.next.disabled = index === levels.length - 1;
-    ui.title.textContent = state.level.title;
-    ui.tip.textContent = state.level.line;
+    ui.previous.disabled = nextIndex(-1)===null;
+    ui.next.disabled = nextIndex(1)===null;
+    ui.title.textContent = level.title;
+    ui.series.textContent = `Neat Pack · ${level.date ? 'Daily Puzzle' : phases[level.world].name}`;
+    ui['host-portrait'].src = `./assets/${manifest.hosts[level.host]}`;
+    ui.tip.textContent = level.line;
     ui.goals.textContent = `${state.level.house.text} Let ${groupText(state.level.group)} touch.`;
-    view.setLevel(state);
+    ui.bays.replaceChildren(...(level.container.zones ?? []).map(({category}) => {
+      const item = document.createElement('li');
+      item.dataset.category = category;
+      item.textContent = `${category[0].toUpperCase()}${category.slice(1)} crate`;
+      return item;
+    }));
+    const inbound = Boolean(state.source?.placements.size && !state.placements.size && !state.parked.size);
+    syncBoard(inbound,true);
     setPeek(false);
-    view.sync(state);
     resetSelection();
-    trayContents();
+    updateKeepsake();
     if (complete(state)) {
       view.closeLid(0);
       showResult();
     }
-    else message(state.placements.size ? 'Your box is right where you left it.' : 'Choose or drag a snack.');
+    else message(inbound ? 'Lift cargo out of the incoming crate.' :
+      state.placements.size ? 'Your box is right where you left it.' : 'Choose or drag an item.');
     saveProgress(restart);
     const url = new URL(location.href);
-    url.searchParams.set('level', String(index + 1));
+    url.searchParams.delete('daily');
+    url.searchParams.delete('secret');
+    url.searchParams.delete('world');
+    url.searchParams.delete('level');
+    if (level.date) url.searchParams.set('daily','1');
+    else if (level===secretLevel) url.searchParams.set('secret','1');
+    else {
+      if (level.world!==1) url.searchParams.set('world',String(level.world));
+      url.searchParams.set('level',String(level.n));
+    }
     history.replaceState(null, '', url);
+    if (music) updateMusic();
   }
 
   function choose(id) {
-    if (!state.items[id] || state.placements.has(id) || finished) return;
+    if (!state.items[id] || state.placements.has(id) || state.source?.placements.has(id) || finished) return;
+    if (showingInbound) inspectCrate(false);
     if (selected === id) return;
     selected = id;
     rotation = 0;
+    tipped = false;
     cell = null;
     proposalKey = '';
     clearHint();
@@ -260,10 +481,10 @@ async function start() {
 
   function at(target, force = false) {
     cell = target;
-    const key = `${selected}/${target}/${rotation}`;
+    const key = `${selected}/${target}/${rotation}/${tipped}`;
     if (key === proposalKey && !force) return null;
     proposalKey = key;
-    const result = selected === null || !target ? null : preview(state, selected, ...target, rotation);
+    const result = showingInbound || selected === null || !target ? null : preview(state, selected, ...target, rotation,tipped);
     view.showGhost(result);
     if (result) {
       message(result.kind === 'fit' ? (result.y ? `Fits on layer ${result.y + 1}` : 'Fits') : result.reason, result.kind);
@@ -282,21 +503,48 @@ async function start() {
   function showHint() {
     if (finished) return;
     const result = hint(state);
-    if (result.move) {
-      const move = result.move;
+    let preferred = result.move?.id;
+    if (state.source?.placements.has(preferred)) {
+      const {prop} = state.items[preferred];
+      preferred = [...state.parked.keys()].find((id) => state.items[id].prop===prop) ?? preferred;
+    }
+    if (state.source?.placements.size && !state.parked.size) {
+      if (!showingInbound) inspectCrate(true);
+      const id = canUnpack(state,preferred) ? preferred :
+        [...state.source.placements.keys()].find((item) => canUnpack(state,item));
+      if (id !== undefined) {
+        view.showObstruction(id);
+        message(`Lift the outlined ${itemName(state.items[id].prop)} onto the side table.`, 'rule');
+      }
+      return;
+    }
+    if (result.move && !state.source?.placements.has(preferred)) {
+      const move = { ...result.move,id:preferred };
       choose(move.id);
       hinted = move.id;
       rotation = move.rotation;
+      tipped = !!move.tipped;
       at([move.x,move.z],true);
       tools();
       const snack = itemName(state.items[move.id].prop);
       message(`Try ${snack} on the dotted cells${move.y ? ' on the top layer' : ''}.`, 'fit');
       canvas.focus({ preventScroll: true });
     } else if (result.lift !== undefined) {
+      if (showingInbound) inspectCrate(false);
       resetSelection();
       view.showObstruction(result.lift);
       const snack = itemName(state.items[result.lift].prop);
       message(`Try lifting the outlined ${snack} to make room.`, 'rule');
+    } else if (state.source?.placements.size) {
+      const id = canUnpack(state,preferred) ? preferred :
+        [...state.source.placements.keys()].find((item) => canUnpack(state,item));
+      if (id !== undefined) {
+        if (!showingInbound) inspectCrate(true);
+        view.showObstruction(id);
+        message(`Try lifting the outlined ${itemName(state.items[id].prop)} next.`, 'rule');
+        return;
+      }
+      message('Make space on the side table by packing an item or undoing a lift.');
     } else {
       message('That layout needs more searching. Try lifting a snack or undoing the last move.');
     }
@@ -309,7 +557,7 @@ async function start() {
 
   function commit(target) {
     const proposal = at(target, true);
-    if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation)) return;
+    if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation,tipped)) return;
     const { prop, item } = state.items[selected];
     endSlide();
     play(`${item.material}_drop`, 'drop');
@@ -328,8 +576,10 @@ async function start() {
   function liftAt(x, y) {
     const id = view.itemAt(x, y);
     if (id === null) return;
+    if (showingInbound) { liftIncoming(id); return; }
     if (!lift(state, id)) {
-      message('Lift the snacks above this one first.', 'rule');
+      message(state.source ? 'Clear the space above this item and leave room on the side table.' :
+        'Lift the snacks above this one first.', 'rule');
       return;
     }
     resetSelection();
@@ -341,14 +591,14 @@ async function start() {
   }
 
   function undoAction() {
-    if (!undo(state)) return;
+    const action = undo(state);
+    if (!action) return;
     endSlide();
     clearTimeout(chimeTimer);
     finished = false;
     ui.complete.hidden = true;
     resetSelection();
-    view.sync(state);
-    trayContents();
+    syncBoard(action.type==='unpack');
     message('Placement undone.');
     saveProgress();
   }
@@ -473,6 +723,17 @@ async function start() {
   ui.undo.addEventListener('click', undoAction);
   ui.turn.addEventListener('click', turn);
   ui.hint.addEventListener('click', showHint);
+  ui['tip-item'].addEventListener('click', () => {
+    if (selected===null || ui['tip-item'].disabled) return;
+    tipped = !tipped;
+    at(cell,true);
+    tools();
+  });
+  ui.incoming.addEventListener('click', () => inspectCrate(!showingInbound));
+  ui.unload.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-unpack]');
+    if (button && showingInbound) liftIncoming(Number(button.dataset.unpack));
+  });
   ui.peek.addEventListener('pointerdown', (event) => {
     ui.peek.setPointerCapture(event.pointerId);
     setPeek(true);
@@ -485,10 +746,14 @@ async function start() {
   });
   ui.swivel.addEventListener('click', () => swivel());
   ui.cancel.addEventListener('click', cancelSelection);
-  ui.previous.addEventListener('click', () => loadLevel(index-1));
-  ui.next.addEventListener('click', () => loadLevel(index+1));
+  for (const [button,step] of [[ui.previous,-1],[ui.next,1]]) {
+    button.addEventListener('click', () => {
+      const next = nextIndex(step);
+      if (next!==null) loadLevel(next);
+    });
+  }
   ui.restart.addEventListener('click', () => loadLevel(index,true));
-  ui.continue.addEventListener('click', () => index+1 < levels.length ? loadLevel(index+1) : loadLevel(index,true));
+  ui.continue.addEventListener('click', () => nextIndex(1)===null ? loadLevel(index,true) : loadLevel(nextIndex(1)));
   ui.sound.addEventListener('click', () => {
     settings.sound = !settings.sound;
     if (!settings.sound) {
@@ -509,12 +774,61 @@ async function start() {
     });
   }
   applySettings();
-  document.addEventListener('click', updateMusic, { passive: true });
-  levels.forEach((level, i) => selectLevel.add(new Option(levelLabel(level), String(i))));
+  setTheme(save.theme);
+  document.addEventListener('click', updateMusic, { passive:true });
+  ui.hub.addEventListener('click', () => {
+    ui['hub-panel'].showModal();
+    refreshHub();
+    updateMusic();
+  });
+  ui['hub-panel'].addEventListener('close',updateMusic);
+  ui['world-map'].addEventListener('click', (event) => {
+    const button = event.target.closest('[data-level-index]');
+    if (!button) return;
+    ui['hub-panel'].close();
+    loadLevel(Number(button.dataset.levelIndex));
+  });
+  ui.daily.addEventListener('click', () => {
+    refreshDaily();
+    ui['hub-panel'].close();
+    loadLevel(story.length);
+  });
+  ui.bonus.addEventListener('click', () => {
+    ui['hub-panel'].close();
+    loadLevel(levels.length-1);
+  });
+  ui.theme.addEventListener('change', () => setTheme(ui.theme.value,true));
+  ui.keepsake.addEventListener('click', () => {
+    const secret = ui.keepsake.dataset.secret;
+    if (!secrets.includes(secret) || save.secret.includes(secret)) return;
+    save.secret.push(secret);
+    updateKeepsake();
+    saveProgress(false);
+    selectLevel.options[levels.length-1].hidden = save.secret.length!==secrets.length;
+    play(save.secret.length===secrets.length ? 'unlock' : 'secret_found');
+    message(save.secret.length===secrets.length ? 'All three keepsakes found. The Secret Box is on the Cozy Shelf.' :
+      `You found ${manifest.secrets.items[secret].name}.`,'fit');
+  });
+  for (const [label, choices] of [
+    ...Object.entries(phases).map(([world,{name}]) => [name,story.filter((level) => level.world===Number(world))]),
+    ['Extras',[daily,secretLevel]],
+  ]) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const level of choices) {
+      const option = new Option(levelLabel(level),String(levels.indexOf(level)));
+      if (level===secretLevel && save.secret.length!==secrets.length) option.hidden = true;
+      group.append(option);
+    }
+    selectLevel.append(group);
+  }
   selectLevel.addEventListener('change', () => loadLevel(Number(selectLevel.value)));
-  const requested = Number(new URL(location.href).searchParams.get('level'));
-  const resume = levels.findIndex(({id}) => id===save.active);
-  loadLevel(Number.isInteger(requested) && requested>0 && requested<=levels.length ? requested-1 : resume);
+  const params = new URL(location.href).searchParams;
+  const requested = params.has('level') ? story.findIndex((level) =>
+    level.world===Number(params.get('world') ?? 1) && level.n===Number(params.get('level'))) : -1;
+  const resume = Math.max(0,levels.findIndex(({id}) => id===save.active));
+  loadLevel(params.has('daily') ? story.length : params.has('secret') ? levels.length-1 :
+    requested>=0 ? requested : resume);
   document.documentElement.dataset.ready = 'true';
 }
 

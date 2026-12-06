@@ -11,6 +11,13 @@ const names = {
   apple: 'Apple', sandwich: 'Sandwich', carrots: 'Carrot sticks', granola: 'Granola',
   grapes: 'Grapes', banana: 'Banana', wrap: 'Wrap', cookiebox: 'Cookies',
   sushi: 'Maki tray', croissant: 'Croissant', pretzel: 'Pretzel', juice: 'Juice',
+  eggs: 'Egg carton', cupcakes: 'Cupcakes', milk: 'Milk', melon: 'Melon',
+  jam: 'Jam', butter: 'Butter', wedge: 'Cheese wedge', soda: 'Soda', pickles: 'Pickles',
+  lettuce: 'Lettuce', carrotbag: 'Bag of carrots', leftovers: 'Leftovers', ketchup: 'Ketchup', cereal: 'Cereal',
+  c_bread: 'Bread crate', c_eggs: 'Egg tray', c_icecream: 'Ice cream', c_honey: 'Honey',
+  c_chilli: 'Chilli sack', c_cheese: 'Cheese wheel', c_popcorn: 'Popcorn', c_lantern: 'Lantern box',
+  c_milk: 'Bottled milk', c_melon: 'Depot melon', parcel_111: 'Small parcel', parcel_211: 'Long parcel',
+  parcel_221: 'Square parcel', parcel_212: 'Tall parcel', parcel_322: 'Large parcel',
 };
 
 export function boxCells([width, depth, height]) {
