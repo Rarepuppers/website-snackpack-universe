@@ -240,9 +240,6 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .cell-controls button { min-width: 44px; min-height: 44px; }
 #help-panel { max-width: min(420px,90vw); color: var(--np-ink); }
 #help-panel li { margin-block: 7px; }
-#hub-panel > details > summary {
-  min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 750;
-}
 .hub-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0 0 9px; }
 .hub-list button, #resume-deferred {
   width: 100%; min-height: 44px; padding: 7px 10px; text-align: left;
@@ -252,7 +249,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 #shelf-keepsakes label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block: 6px; }
 
 #hub-panel {
-  width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
   background:#faf4e8;color:#292e1f;
 }
 #hub-panel::backdrop { background:#faf4e8; }

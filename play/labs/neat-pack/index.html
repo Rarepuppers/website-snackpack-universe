@@ -45,16 +45,18 @@
       </details>
       </div>
     </header>
-    <div class="host">
-      <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
-      <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
+    <div class="board-intro">
+      <div class="host">
+        <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
+        <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
+      </div>
+      <div id="lesson-tools" class="lesson-tools" hidden>
+        <button id="lesson-overhang" type="button">Try overhang</button>
+        <button id="lesson-support" type="button">Try full support</button>
+        <button id="lesson-exit" type="button">Exit practice</button>
+      </div>
+      <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     </div>
-    <div id="lesson-tools" class="lesson-tools" hidden>
-      <button id="lesson-overhang" type="button">Try overhang</button>
-      <button id="lesson-support" type="button">Try full support</button>
-      <button id="lesson-exit" type="button">Exit practice</button>
-    </div>
-    <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
