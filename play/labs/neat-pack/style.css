@@ -154,6 +154,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 }
 .settings-panel label { display: flex; gap: 7px; align-items: center; min-height: 26px; }
 .settings-panel input { width: 18px; height: 18px; }
+#home-settings-panel :is(#favorite-board, #zoom-board) { display: none; }
 .goals { color: var(--np-muted); }
 .host .goals { font-size: 11px; margin-top: 3px; }
 .intro-goals { margin-top: 3px; }

@@ -119,6 +119,7 @@ async function start() {
   let muteClickUntil = 0;
   let badDrops = 0;
   let homeScroll = null;
+  let favoriteReturn = null;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   let appActive = true;
@@ -864,6 +865,7 @@ async function start() {
     index = Math.max(0, Math.min(levels.length - 1, number));
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
+    if (favoriteReturn!==level.id) favoriteReturn = null;
     ui['move-panel'].close();
     ui['reset-panel'].close();
     badDrops = 0;
@@ -1490,7 +1492,8 @@ async function start() {
     refreshHub();
     ui['hub-panel'].scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
     if (restoreCollection) {
-      const list = lunchboxClub.includes(state.level) ? ui['club-list'] :
+      const fromFavorite = favoriteReturn===state.level.id && save.favorites.includes(favoriteReturn);
+      const list = fromFavorite ? ui['favorites-list'] : lunchboxClub.includes(state.level) ? ui['club-list'] :
         replayBoards.includes(state.level) ? ui['replay-boards'] :
           state.level.freePack ? ui['free-pack'] : state.level.date ? ui['daily-archive'] : null;
       const button = state.level.date ? list?.querySelector(`[data-daily-date="${state.level.date}"]`) :
@@ -1527,6 +1530,7 @@ async function start() {
       if (!button) return;
       homeScroll = ui['hub-panel'].scrollTop;
       ui['hub-panel'].close();
+      favoriteReturn = list===ui['favorites-list'] ? levels[Number(button.dataset.levelIndex)]?.id : null;
       loadLevel(Number(button.dataset.levelIndex));
     });
   }
