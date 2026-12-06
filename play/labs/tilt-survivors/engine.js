@@ -150,7 +150,7 @@
       forms: { ring: 90, corner: 210, crossfire: 360 }, late: "ring", mid: "donut", final: "meatball" },
     picnic: { name: "Picnic Blanket", free: false, grip: 1,
       threats: { arrow: 30, flap: 70, biscuit: 170, sprinkle: 260 }, special: ["spitter"],
-      forms: { sweep: 90, ring: 200, crossfire: 480 }, late: "sweep", mid: "centipede", final: "noodle" },
+      forms: { sweep: 90, ring: 200, crossfire: 510 }, late: "sweep", mid: "centipede", final: "noodle", courseVersion: 2 },
     freezer: { name: "Frosty Freezer", free: false, grip: 0.75,
       threats: { sprinkle: 30, jelly: 90, flap: 160, arrow: 250 }, special: ["kernel", "spitter"],
       forms: { spiral: 90, corner: 200, ring: 360 }, late: "spiral", mid: "mould", final: "popper" }

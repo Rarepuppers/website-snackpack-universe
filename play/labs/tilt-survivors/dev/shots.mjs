@@ -96,6 +96,19 @@ await page.close();
 page = await open(base);
 await page.click("#go-survivors");
 await checkPortraitChips(page, "character");
+const customModels = await page.evaluate(async () => {
+  const { renderer } = window.__ts;
+  const files = await renderer.artReady;
+  return { heroes: Object.keys(renderer.heroArt), tables: Object.keys(renderer.tableModels), files };
+});
+assert.deepEqual(customModels.heroes.sort(), ["corgi", "fox", "panda", "pork", "ted", "waffle"]);
+assert.deepEqual(customModels.tables.sort(), ["bistro", "freezer", "picnic"]);
+for (const id of ["donut", "meatball", "centipede", "noodle", "mould", "popper"]) {
+  assert(customModels.files.includes(`models/bosses/boss_${id}.glb`), `${id} art installed over the fallback`);
+}
+for (const id of ["sugar_cube", "orbit_kernel", "pepper_puff"]) {
+  assert(customModels.files.includes(`models/pickups/${id}.glb`), `${id} art installed over the fallback`);
+}
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(out, "5-survivors-menu.png") });
 const previews = [
@@ -168,6 +181,7 @@ const ff = (until) => page.evaluate((until) => {
 console.log("to cards:", JSON.stringify(await ff("cards")));
 await page.locator("#sheet-title").filter({ hasText: "Pick a card" }).waitFor();
 assert.match(await page.locator("#sheet .note").textContent(), /Tray cards improve a pickup/);
+await page.locator(".card-art").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
 await page.screenshot({ path: path.join(out, "6-survivors-cards.png") });
 await page.locator(".card").first().click();
 assert.equal(await page.locator("#bistro-guide").isVisible(), false);

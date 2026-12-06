@@ -84,6 +84,37 @@ export function masteryOpts(save, id) {
   return { backpack: n >= 1, magnet: n >= 2, shield: n >= 3 };
 }
 
+// Table stamps record a play style, a mid-boss win, and a full table clear.
+// They grant a visible badge on the table without changing the run's power.
+export const TABLE_ROUTE = {
+  bistro: { hint: "Use open lanes to turn snack trays into safe routes.",
+    task: "Use six snack trays in one run", reached: (run) => run.traysUsed >= 6 },
+  picnic: { hint: "Slip through gaps and lead crumbs across the blanket for big chains.",
+    task: "Build a chain of eight", reached: (run) => Math.max(run.bestChain, run.chain) >= 8 },
+  freezer: { hint: "Steer early and leave room to brake on the ice.",
+    task: "Graze crumbs for eight seconds in one run", reached: (run) => run.grazeTime >= 8 }
+};
+
+export function tableStamps(save, table) {
+  const stamps = { ...save.tableStamps[table] };
+  for (const [key, record] of Object.entries(save.records)) {
+    if (!key.startsWith(table + ":")) continue;
+    if (record.bestTime > 300 || record.clears > 0) stamps.mid = true;
+    if (record.clears > 0) stamps.clear = true;
+  }
+  return stamps;
+}
+
+export function creditTableStamps(save, run) {
+  const before = tableStamps(save, run.table);
+  const after = { ...before };
+  if (TABLE_ROUTE[run.table].reached(run)) after.route = true;
+  if (run.bossesBeaten > 0) after.mid = true;
+  if (run.cleared) after.clear = true;
+  save.tableStamps[run.table] = after;
+  return Object.keys(after).filter((key) => after[key] && !before[key]);
+}
+
 // The coin shop: small, capped permanent upgrades. Cards stay the main power.
 export const SHOP = [
   { id: "reroll", name: "Extra reroll", text: "One more card reroll each run", costs: [300] },

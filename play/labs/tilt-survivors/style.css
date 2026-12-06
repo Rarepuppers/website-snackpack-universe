@@ -112,6 +112,15 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .card small { color: var(--soft); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; }
 .card b { font-family: var(--serif); font-size: 1.25rem; }
 .card span { font-weight: 600; color: var(--soft); }
+.card { grid-template-columns: minmax(0, 1fr) 48px; }
+.card .card-art { grid-column: 2; grid-row: 1 / 4; width: 48px; height: 48px; align-self: center; object-fit: contain; }
+.table-brief { display: flex; gap: 8px; align-items: center; text-align: left; }
+.guide-host { flex: none; object-fit: contain; }
+.table-stamps { margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: #f9ecd4; text-align: left; font-size: .83rem; }
+.table-stamps summary { cursor: pointer; font-weight: 800; }
+.table-stamps ul { margin: 7px 0 2px; padding: 0; list-style: none; }
+.table-stamps li { padding: 2px 0; }
+.label-icon { display: inline-block; margin-right: 4px; vertical-align: -.23em; object-fit: contain; }
 .won { display: grid; gap: 3px; background: #eaf8ef; border-radius: 14px; padding: 8px 10px; margin-top: 8px; text-align: left; font-size: .85rem; font-weight: 700; }
 a.btn { text-decoration: none; text-align: center; }
 .hearts .count-h { font-size: 1rem; margin-left: 2px; font-variant-numeric: tabular-nums; }
@@ -232,6 +241,7 @@ a.btn { text-decoration: none; text-align: center; }
 }
 .home-panel .toggles button { border-bottom: 1px solid #dccbbb; border-radius: 0; }
 .home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; margin-top: 4px; }
+.mode .mode-art { display: block; width: 100%; height: clamp(58px, 11vh, 96px); object-fit: cover; object-position: center 56%; border-radius: 12px; margin-bottom: 5px; }
 .home-actions button { color: var(--home-plum); font-weight: 800; }
 .home-panel button:focus-visible { outline-color: var(--home-plum); }
 @media (max-width: 440px) {

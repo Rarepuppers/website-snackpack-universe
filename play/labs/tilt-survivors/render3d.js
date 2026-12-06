@@ -1,12 +1,11 @@
 // Tilt Survivors renderer: draws the flat 2D game as a tabletop diorama.
-// Every model is code-built for now. Codex's Blender GLBs replace them in
-// phase 2, and these stay as the fallback while art is missing.
+// Blender models load over the code-built fallback meshes.
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
-import { assetBytes, assetURL, crumbModels, tableArt, trayModels } from "./assets.js";
+import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
@@ -306,18 +305,63 @@ export class Renderer {
     this.fxTextures = {};
     this.fxQuad = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 
-    for (const id of crumbModels) add(`models/crumbs/crumb_${id}.glb`, glb, (scene) => {
+    const installInstance = (mesh, scene) => {
       const pieces = [];
       scene.traverse((node) => { if (node.isMesh) pieces.push(node); });
-      if (pieces.length !== 1 || Array.isArray(pieces[0].material)) throw new Error("Expected one crumb primitive");
+      if (pieces.length !== 1 || Array.isArray(pieces[0].material)) throw new Error("Expected one instanced primitive");
       const [shape] = pieces;
-      const instanced = this.inst[id];
-      instanced.geometry.dispose();
-      instanced.material.dispose();
-      instanced.geometry = shape.geometry.clone().applyMatrix4(shape.matrixWorld);
+      const geometry = shape.geometry.clone().applyMatrix4(shape.matrixWorld);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.geometry = geometry;
       shape.geometry.dispose();
-      instanced.material = shape.material;
-      instanced.boundingSphere = null;
+      mesh.material = shape.material;
+      mesh.boundingSphere = null;
+    };
+
+    for (const [id, slug] of Object.entries(heroModels)) add(`models/heroes/hero_${slug}.glb`, glb, (scene) => {
+      const legs = ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name));
+      const tail = scene.getObjectByName("tail");
+      if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true };
+      this.player.add(scene);
+      this.setHero(this.heroId, this.heroPaint);
+    });
+
+    for (const [id, { board, model: file }] of Object.entries(tableArt)) {
+      const boardReady = tex(board).then((texture) => {
+        this.boardTex[id]?.dispose();
+        this.boardTex[id] = texture;
+        if (this.tableId === id) {
+          this.boardMat.map = texture;
+          this.boardMat.needsUpdate = true;
+        }
+        return texture;
+      }, () => null);
+      add(file, glb, async (scene) => {
+        const texture = await boardReady;
+        if (!texture) throw new Error(`Missing ${id} board`);
+        const map = texture.clone();
+        map.flipY = false;
+        map.needsUpdate = true;
+        scene.traverse((node) => {
+          if (!node.isMesh) return;
+          node.castShadow = false;
+          for (const material of [].concat(node.material)) {
+            if (material.name !== "board") continue;
+            material.vertexColors = false;
+            material.map = map;
+            material.needsUpdate = true;
+          }
+        });
+        this.tableModels[id] = scene;
+        this.scene.add(scene);
+        this.updateTableArt();
+      });
+    }
+
+    for (const id of crumbModels) add(`models/crumbs/crumb_${id}.glb`, glb, (scene) => {
+      installInstance(this.inst[id], scene);
       this.crumbArt[id] = true;
     });
 
@@ -331,67 +375,52 @@ export class Renderer {
       }
     });
 
-    add("models/heroes/hero_corgi-on-the-cob.glb", glb, (scene) => {
-      this.corgiArt = {
-        g: scene,
-        legs: ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name)),
-        tail: scene.getObjectByName("tail"),
-        puppet: true
-      };
-      if (!this.corgiArt.tail || this.corgiArt.legs.some((joint) => !joint)) {
-        this.corgiArt = null;
-        throw new Error("Missing Corgi puppet joints");
-      }
-      this.player.add(scene);
-      this.setHero(this.heroId, this.heroPaint);
-    });
-
-    // Keep the procedural table until both the model and its board are ready.
-    add("models/tables/table_bistro_counter.glb", glb, async (scene) => {
-      const board = await tex("art/table_bistro_counter_board.webp");
-      board.flipY = false;
-      scene.traverse((node) => {
-        if (!node.isMesh) return;
-        node.castShadow = false;
-        for (const material of [].concat(node.material)) {
-          if (material.name === "board") {
-            // The board image already includes its soft wood shading.
-            material.vertexColors = false;
-            material.map = board;
-            material.needsUpdate = true;
-          }
-        }
-      });
-      this.bistroArt = scene;
+    add("models/pickups/sugar_cube.glb", glb, (scene) => installInstance(this.cubeMesh, scene));
+    add("models/pickups/orbit_kernel.glb", glb, (scene) => installInstance(this.pops, scene));
+    add("models/pickups/pepper_puff.glb", glb, (scene) => {
+      this.puffArt = scene;
+      scene.visible = false;
       this.scene.add(scene);
-      this.updateBistroArt();
     });
 
-    for (const [id, { board }] of Object.entries(tableArt)) {
-      if (id === "bistro") continue; // The Bistro model already loads its board map.
-      add(board, tex, (texture) => {
-        this.boardTex[id]?.dispose();
-        this.boardTex[id] = texture;
-        if (this.tableId === id) {
-          this.boardMat.map = texture;
-          this.boardMat.needsUpdate = true;
+    for (const [kind, boss] of Object.entries(TS.BOSSES)) add(`models/bosses/boss_${kind}.glb`, glb, (scene) => {
+      const parts = Array.from({ length: boss.parts }, (_, i) => scene.getObjectByName(`part_${i}`));
+      if (parts.some((part) => !part)) throw new Error(`Missing ${kind} breakaway parts`);
+      if (kind === "noodle") {
+        const strand = scene.getObjectByName("noodle_segment");
+        if (!strand) throw new Error("Missing noodle strand");
+        installInstance(this.armMesh, strand);
+        strand.removeFromParent();
+      }
+      if (kind === "centipede") {
+        for (const segment of this.segMeshes) segment.removeFromParent();
+        this.segMeshes = parts.splice(0);
+        for (const segment of this.segMeshes) {
+          segment.userData.tabletopSegment = true;
+          segment.visible = false;
+          this.scene.add(segment);
         }
-      });
-    }
+      }
+      this.bossModels[kind].grp.removeFromParent();
+      scene.visible = false;
+      this.scene.add(scene);
+      this.bossModels[kind] = { grp: scene, parts };
+    });
 
     for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
       add(`art/fx/${id}.webp`, tex, (texture) => {
         this.fxTextures[id] = texture;
         if (id === "spawn_ring") {
           this.rings.geometry.dispose();
-          this.rings.geometry = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
+          // The original painted ring spans 378 of the 512 master pixels.
+          this.rings.geometry = new THREE.PlaneGeometry(2.71, 2.71).rotateX(-Math.PI / 2);
           this.rings.material.map = texture;
           this.rings.material.color.set(0xffffff);
           this.rings.material.needsUpdate = true;
         }
         if (id === "dash_line") {
-          texture.repeat.y = 0.18;
-          texture.offset.y = 0.41;
+          texture.repeat.set(0.906, 0.112);
+          texture.offset.set(0.047, 0.444);
           for (const line of this.lines) {
             line.material.map = texture;
             line.material.color.set(0xffffff);
@@ -431,11 +460,10 @@ export class Renderer {
     mesh.material.color.set(map ? 0xffffff : color);
   }
 
-  updateBistroArt() {
-    if (!this.bistroArt) return;
-    const show = this.tableId === "classic" || this.tableId === "bistro";
-    this.bistroArt.visible = show;
-    this.proceduralTable.visible = !show;
+  updateTableArt() {
+    const selected = this.tableId === "classic" ? "bistro" : this.tableId;
+    for (const [id, model] of Object.entries(this.tableModels)) model.visible = id === selected;
+    this.proceduralTable.visible = !this.tableModels[selected];
   }
 
   // ── scene building ──────────────────────────────────────────────
@@ -482,6 +510,7 @@ export class Renderer {
     counter.receiveShadow = true;
     s.add(counter);
     this.boardTex = {};
+    this.tableModels = {};
   }
 
   // Classic and Bistro Counter share the wood; Picnic and Freezer have their own.
@@ -495,13 +524,14 @@ export class Renderer {
     this.wallMat.color.set(look.wall); this.rimMat.color.set(look.wall); this.capMat.color.set(look.top);
     this.counterMat.color.set(look.counter);
     this.scene.background.set(look.bg);
-    this.updateBistroArt();
+    this.updateTableArt();
     if (this.camBase) this.resize();
   }
 
   buildPlayer() {
     this.player = new THREE.Group();
     this.heroes = {};
+    this.heroArt = {};
     for (const id of Object.keys(HEROES)) {
       const fur = std(HERO_FUR[id], { roughness: 0.65 });
       const h = HEROES[id](fur);
@@ -528,9 +558,9 @@ export class Renderer {
   setHero(id, paint) {
     this.heroId = id;
     this.heroPaint = paint;
-    const h = (id === "corgi" && !paint && this.corgiArt) || this.heroes[id] || this.heroes.corgi;
+    const h = (!paint && this.heroArt[id]) || this.heroes[id] || this.heroes.corgi;
     for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
-    if (this.corgiArt) this.corgiArt.g.visible = h === this.corgiArt;
+    for (const art of Object.values(this.heroArt)) art.g.visible = h === art;
     if (h.fur) h.fur.color.set(paint || h.base);
     this.hero = h;
     this.playerBody = h.g;
@@ -899,10 +929,16 @@ export class Renderer {
       if (e.type === "kill" || e.type === "poof") this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 9 : 5) : 3);
       else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
       else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 12);
-      else if (e.type === "boss-down") this.burst(e.x, e.y, "#ffb347", 30);
+      else if (e.type === "boss-down") {
+        this.burst(e.x, e.y, "#ffb347", 30);
+        this.bossFall = { kind: e.kind, x: e.x, y: e.y, at: this.clock };
+      }
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
       else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
-      else if (e.type === "puff") this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+      else if (e.type === "puff") {
+        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+        this.lastPuff = { x: e.x, y: e.y, at: this.clock };
+      }
       else if (e.type === "hit") this.pulse(e.x, e.y, 0.85, "#752e4b", 0.28);
       else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
       else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
@@ -1057,7 +1093,15 @@ export class Renderer {
       else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
       else if (b.kind === "centipede") {
         model.grp.rotation.y = -b.a;
-        b.segs.forEach((s, i) => { const m = this.segMeshes[i]; m.visible = !entering; m.position.set(sx(s.x), 0.3 + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(s.y)); m.rotation.set(Math.PI / 2, 0, t + i); });
+        b.segs.forEach((segment, i) => {
+          const mesh = this.segMeshes[i], tabletop = mesh.userData.tabletopSegment;
+          mesh.visible = !entering;
+          mesh.position.set(sx(segment.x), (tabletop ? 0 : 0.3) + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(segment.y));
+          if (tabletop) {
+            const ahead = b.segs[i - 1] || b;
+            mesh.rotation.set(0, Math.atan2(ahead.y - segment.y, ahead.x - segment.x), 0);
+          } else mesh.rotation.set(Math.PI / 2, 0, t + i);
+        });
       } else if (b.kind === "noodle") {
         model.grp.rotation.y = -b.rot;
         let n = 0;
@@ -1083,6 +1127,15 @@ export class Renderer {
           this.line(lines++, lx(b), lz(b), Math.cos(ang), Math.sin(ang), 5, 0.16, b.mt > 0.3 ? 0.18 : 0.4);
         }
       }
+    }
+    if (this.bossFall && t - this.bossFall.at < 0.65) {
+      const fall = this.bossFall, model = this.bossModels[fall.kind];
+      const age = (t - fall.at) / 0.65;
+      const size = 1 - age * 0.38;
+      model.grp.visible = true;
+      model.grp.position.set(sx(fall.x), 0.01, sz(fall.y));
+      model.grp.scale.set(size, opts.reduceMotion ? size * 0.4 : size * (0.65 - age * 0.27), size);
+      for (const part of model.parts) part.visible = false;
     }
     for (let i = lines; i < this.lines.length; i++) this.lines[i].visible = false;
 
@@ -1114,6 +1167,14 @@ export class Renderer {
     });
 
     // Weapons.
+    if (this.puffArt) {
+      const puff = this.lastPuff;
+      this.puffArt.visible = !!puff && t - puff.at < 0.22;
+      if (this.puffArt.visible) {
+        this.puffArt.position.set(sx(puff.x), 0.24, sz(puff.y));
+        this.puffArt.scale.setScalar(opts.reduceMotion ? 1 : 1 + (t - puff.at) * 4);
+      }
+    }
     this.blastPool.forEach((ring, i) => {
       const b = g.blasts[i];
       ring.visible = !!b;
