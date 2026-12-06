@@ -824,13 +824,21 @@ export class Renderer {
     // setPixelRatio reallocates at the old size, so update it only when needed.
     if (this.gl.getPixelRatio() !== effectiveDpr) this.gl.setPixelRatio(effectiveDpr);
     this.gl.setSize(w, h, false);
+    this.fitBoard();
+  }
+
+  fitBoard() {
+    const w = this.viewportWidth, h = this.viewportHeight;
     const css = getComputedStyle(document.documentElement);
     const safe = (side) => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0;
     const portrait = h > w;
-    const edge = portrait ? Math.max(6, w * 0.022) : 12;
+    const edge = portrait ? Math.max(7, w * 0.022) : 12;
     const l = Math.max(edge, safe("left")), r = Math.max(edge, safe("right"));
-    const top = Math.min(h * 0.25, safe("top") + (this.tableId === "classic" ? 63 : 97));
-    const bottom = Math.min(h * 0.15, Math.max(12, safe("bottom") + 6));
+    const classic = this.tableId === "classic";
+    const hud = document.getElementById("hud").getBoundingClientRect();
+    const spaceAbove = safe("top") + (classic ? 60 : portrait ? 76 : 97);
+    const top = Math.max(Math.min(h * 0.25, spaceAbove), hud.bottom + 6);
+    const bottom = Math.max(8, safe("bottom") + 4);
     const cam = this.camera;
     const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
     cam.setViewOffset(w, h, viewX, viewY, w, h);
@@ -846,8 +854,8 @@ export class Renderer {
     const margin = portrait ? 0 : 0.36;
     const cornerHeight = portrait ? 0 : 0.5;
     const sides = [-W / 2 - margin, W / 2 + margin];
-    const ends = [-H / 2 - 0.36, H / 2 + 0.36];
-    // Fit the playable sides on phones and account for the rim near the HUD.
+    const ends = [-H / 2 - margin, H / 2 + margin];
+    // Fit the playable surface on phones. The decorative rim can use the gutter.
     for (let i = 0; i < 17; i++) {
       const distance = (min + max) / 2;
       frame(distance);
@@ -865,7 +873,7 @@ export class Renderer {
     if (portrait) {
       corner.set(0, cornerHeight, ends[0]).project(cam);
       const spareTop = (1 - corner.y) * h / 2 - top;
-      const raise = Math.max(0, Math.min(18, spareTop / 2));
+      const raise = Math.max(0, Math.min(40, spareTop / 2));
       cam.setViewOffset(w, h, viewX, viewY + raise, w, h);
     }
     this.camBase = cam.position.clone();

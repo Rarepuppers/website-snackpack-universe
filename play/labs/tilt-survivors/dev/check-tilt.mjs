@@ -47,6 +47,14 @@ for (let i = 0; i < 15; i++) feed(unstable, 0, i % 2 ? 5 : -5, i * 30, 1);
 assert(!unstable.calibrate(420));
 assert.equal(tiltSettings({ tiltPreset: "calm" }).sensitivity, 0.75);
 assert.equal(tiltSettings({ tiltPreset: "calm", sens: 1.4, tiltDead: 2 }).sensitivity, 1.4);
+const presetCheck = new TiltInput();
+let now = feed(presetCheck, 35, -4, 0);
+assert(presetCheck.calibrate(now));
+now = feed(presetCheck, 35, 2, now + 30);
+const calm = presetCheck.read(now, tiltSettings({ tiltPreset: "calm" })).x;
+const standard = presetCheck.read(now, settings).x;
+const quick = presetCheck.read(now, tiltSettings({ tiltPreset: "quick" })).x;
+assert(0 < calm && calm < standard && standard < quick);
 
 const tiltClassic = TS.createGame({ seed: 42, mode: "classic", practice: true });
 for (let i = 0; i < 90; i++) tiltClassic.step({ kind: "tilt", x: 0.4, y: 0 });
@@ -60,6 +68,15 @@ assert(Math.abs(movement.player.vx - TS.CLASSIC_HERO.maxSpeed * 0.94) < 1e-6);
 assert(movement.player.x > 6, "full tilt can still move the hero 1.5 units in under half a second");
 movement.step({ kind: "tilt", x: -1, y: 0 });
 assert.equal(movement.player.ax, -TS.CLASSIC_HERO.accel);
+
+for (const table of ["bistro", "freezer"]) {
+  const run = TS.createGame({ seed: 42, mode: "survivors", table });
+  run.player.vx = 3;
+  const x = run.player.x;
+  for (let i = 0; i < 30; i++) run.step({ kind: "tilt", x: 0, y: 0 });
+  assert(run.player.vx < 0.6, `${table}: neutral brakes to below 0.6 units/s in half a second`);
+  assert(run.player.x - x < 0.75, `${table}: neutral overshoot is below 0.75 units`);
+}
 for (const instant of [false, true]) {
   const run = TS.createGame({ seed: 42, mode: "survivors" });
   run.status = "cards";

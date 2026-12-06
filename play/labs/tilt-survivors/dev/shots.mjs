@@ -121,7 +121,40 @@ for (const [kind, id, title, board] of previews) {
   await page.click("#lp-back");
 }
 console.log(`verified and captured ${previews.length} locked previews`);
+await page.setViewportSize({ width: 320, height: 568 });
+await page.evaluate(() => {
+  Date.now = () => 7;
+  document.documentElement.style.setProperty("--safe-top", "20px");
+  document.documentElement.style.setProperty("--safe-bottom", "12px");
+  window.dispatchEvent(new Event("tilt-safe-area"));
+});
 await page.click("#play");
+assert.match(await page.locator("#bistro-guide").textContent(), /Drag to steer/);
+const fits = await page.evaluate(() => {
+  const { renderer } = window.__ts;
+  const { w, h } = window.TiltSurvivors.ARENA;
+  const hudBottom = document.getElementById("hud").getBoundingClientRect().bottom;
+  return [0, w].every(x => [0, h].every(y => {
+    const p = renderer.project(x, y, 0);
+    const hit = renderer.groundAt(p.x, p.y);
+    return p.x >= 0 && p.x <= innerWidth && p.y >= hudBottom && p.y <= innerHeight - 12
+      && Math.abs(hit.x - (x - w / 2)) < .01 && Math.abs(hit.y - (y - h / 2)) < .01;
+  }));
+});
+assert(fits, "all four corners fit outside the HUD and unsafe bottom area and map to Drag");
+await page.waitForFunction(() => window.__ts.game.trays.length > 0);
+const route = await page.evaluate(() => {
+  const { game: { player, trays }, renderer } = window.__ts;
+  const tray = trays[0];
+  return [renderer.project(player.x, player.y, 0),
+    renderer.project(player.x + (tray.x - player.x) / 1.3, player.y + (tray.y - player.y) / 1.3, 0)];
+});
+await page.mouse.move(route[0].x, route[0].y);
+await page.mouse.down();
+await page.mouse.move(route[1].x, route[1].y, { steps: 5 });
+await page.mouse.up();
+await page.waitForFunction(() => window.__ts.game.traysUsed > 0);
+assert.match(await page.locator("#bistro-guide").textContent(), /Collect pink Sugar Cubes/);
 const ff = (until) => page.evaluate((until) => {
   const TS = window.TiltSurvivors, g = window.__ts.game;
   for (let i = 0; i < 60 * 900 && g.status !== "over"; i++) {
@@ -133,9 +166,12 @@ const ff = (until) => page.evaluate((until) => {
   return { status: g.status, clock: Math.round(g.clock), cards: g.cardsTaken, hearts: g.hearts, boss: g.bosses[0] && g.bosses[0].kind };
 }, until);
 console.log("to cards:", JSON.stringify(await ff("cards")));
-await page.waitForTimeout(400);
+await page.locator("#sheet-title").filter({ hasText: "Pick a card" }).waitFor();
+assert.match(await page.locator("#sheet .note").textContent(), /Tray cards improve a pickup/);
 await page.screenshot({ path: path.join(out, "6-survivors-cards.png") });
-await page.click(".card");
+await page.locator(".card").first().click();
+assert.equal(await page.locator("#bistro-guide").isVisible(), false);
+assert(await page.evaluate(() => JSON.parse(localStorage.getItem("sp_tiltsurvivors_v1")).bistroGuideDone));
 await page.waitForTimeout(1500);
 console.log("to boss:", JSON.stringify(await ff("boss")));
 await page.waitForTimeout(500);

@@ -1018,7 +1018,8 @@
         const scale = ax * p.vx + ay * p.vy < 0 ? 1 : TILT_ACCEL_SCALE;
         p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
-        const grip = !survivors && !p.ax && !p.ay ? hero.grip * 5 : hero.grip;
+        // Neutral is a stop command. The table's grip still governs the slide.
+        const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? 3 : 5);
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
       } else if (input && input.kind === "steer") {
         let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
