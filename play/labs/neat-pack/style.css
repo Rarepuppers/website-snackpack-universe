@@ -241,5 +241,13 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .cell-controls button { min-width: 44px; min-height: 44px; }
 #help-panel { max-width: min(420px,90vw); color: var(--np-ink); }
 #help-panel li { margin-block: 7px; }
-.hub-list { list-style: none; display: grid; gap: 5px; padding: 0; }
+#hub-panel > details > summary {
+  min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 750;
+}
+.hub-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0 0 9px; }
+.hub-list button, #resume-deferred {
+  width: 100%; min-height: 44px; padding: 7px 10px; text-align: left;
+  color: inherit; font: inherit; border: 1px solid var(--np-line);
+  border-radius: var(--np-radius-sm); background: var(--np-paper);
+}
 #shelf-keepsakes label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block: 6px; }
