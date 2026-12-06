@@ -23,7 +23,7 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
   'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
   'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','replay-boards','free-pack','finish-free',
-  'home-world','home-board','home-progress','home-trophies','home-settings','home-settings-panel','home-sound',
+  'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
   'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
 const stackingLesson = {
@@ -245,6 +245,8 @@ async function start() {
     ui['lesson-exit'].textContent = finished ? 'Finish practice' : 'Exit practice';
     ui.hint.hidden = Boolean(state.level.freePack || learning);
     selectLevel.hidden = learning;
+    ui.previous.hidden = learning;
+    ui.next.hidden = learning;
     ui['finish-free'].hidden = !state.level.freePack;
     ui.restart.textContent = state.level.freePack ? 'Reset' : 'Restart';
     ui['tip-item'].hidden = state.level.world===1 || showingInbound;
@@ -503,7 +505,7 @@ async function start() {
   function refreshDaily() {
     const [today,...past] = recentDates();
     dailyIndex(today);
-    ui.daily.textContent = save.daily[today] ? `Daily Puzzle · ${save.daily[today]}★` : 'Daily Puzzle';
+    ui['home-daily-label'].textContent = save.daily[today] ? `Daily Puzzle · ${save.daily[today]}★` : 'Daily Puzzle';
     ui['daily-archive'].replaceChildren(...past.map((date) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
@@ -537,14 +539,15 @@ async function start() {
   }
 
   function updateHomeHero() {
-    const target = levels[Math.max(0,homeTarget())];
+    const number = homeTarget();
+    const target = levels[number];
     const returning = Boolean(Object.keys(save.boards).length || Object.keys(save.stars).length);
     const club = lunchboxClub.includes(target);
     ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' : phases[target.world].name;
     ui['home-board'].textContent = target.title;
     ui['home-progress'].textContent = target.n ? `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` :
       target.date ?? '';
-    ui['hub-play'].firstElementChild.textContent = returning ? (finished && homeTarget()===index ? 'Replay' : 'Continue') : 'Start packing';
+    ui['hub-play'].firstElementChild.textContent = returning ? (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
   }
 
   function refreshHub() {

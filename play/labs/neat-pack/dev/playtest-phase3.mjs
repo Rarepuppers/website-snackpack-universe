@@ -145,7 +145,7 @@ try {
   await page.locator('.settings summary').click();
   await page.locator('#help').click();
   assert.ok(await page.locator('#help-panel').isVisible());
-  await page.locator('#help-panel button').click();
+  await page.locator('#help-panel button[aria-label=Close]').click();
   await page.locator('#tray [data-item="0"]').click();
   await page.locator('#cell-controls summary').click();
   await page.getByRole('button',{name:'Aim forward'}).click();

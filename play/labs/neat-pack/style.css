@@ -320,3 +320,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 
 #home-settings-panel #defer { display:none; }
 html:has(meta[name="neat-pack-native"]):not([data-ready]) .game { visibility:hidden; }
+
+.levels:has(#level[hidden]) { display:flex;justify-content:flex-end; }
+#help-panel { background:var(--np-paper);border:1px solid var(--np-line);border-radius:20px;padding:16px; }
+#help-panel::backdrop { background:#292e1f84; }
