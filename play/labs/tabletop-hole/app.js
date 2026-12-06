@@ -669,11 +669,13 @@ function start(i, mode) {
       <div><strong>${L.host}</strong><p>“${L.line}”</p></div>
     </div>
     <ul class="checks objectives">${objectives(L)}</ul>
+    </div>
+    <footer class="level-intro-actions">
     ${usingTilt() ? '<p class="how">Hold the device at a comfortable angle, then tap Start.</p>' : ""}
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
-    </div></div>`);
+    </div></footer>`);
   $("sheet-title").focus({ preventScroll: true });
   $("go").addEventListener("click", () => { resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);
