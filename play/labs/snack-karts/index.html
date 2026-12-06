@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#33251c">
-  <title>Snack Karts · Breakfast Dash</title>
+  <title>Snack Karts · Kitchen Counter Cup</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -34,22 +34,29 @@
       <span id="drift-label">Drift</span>
       <div class="segments"><i></i><i></i><i></i></div>
     </div>
+    <button type="button" id="fire" class="item-button" disabled>
+      <img id="item-icon" alt="" hidden><span id="item-name">No item</span>
+    </button>
     <span id="control-tip" class="control-tip"></span>
   </div>
 
   <section id="overlay" class="overlay">
     <div class="panel" id="panel">
-      <p class="brand">Snack Karts</p>
-      <h1 id="panel-title">Breakfast Dash</h1>
-      <p id="intro">Pick a kart and compare the two steering schemes on the same starting grid.</p>
+      <div class="panel-heading">
+        <div><p class="brand">Snack Karts</p><h1 id="panel-title">Kitchen Counter Cup</h1></div>
+        <img id="host" alt="Mabel Crumb" width="68" height="68" hidden>
+      </div>
+      <p id="intro">Four races on Mabel Crumb’s kitchen counter.</p>
+      <p id="status" role="status" hidden></p>
+      <ol id="results" class="results" hidden></ol>
       <p id="loading" aria-live="polite">Setting the grid…</p>
       <div id="setup" hidden>
         <div class="options">
           <label>Kart
             <select id="racer"><option value="0">Corn-Cob Cruiser</option><option value="1">Waffle-Iron Racer</option></select>
           </label>
-          <label>Camera
-            <select id="camera"><option value="chase">Chase</option><option value="fixed">Fixed isometric</option></select>
+          <label id="practice-setting">Practice track
+            <select id="practice-track"></select>
           </label>
           <label>Controls
             <select id="controls"><option value="slide">Thumb slide</option><option value="buttons">Two buttons</option></select>
@@ -60,15 +67,19 @@
         </div>
         <div class="toggles">
           <label><input id="assist" type="checkbox"> Auto-drift</label>
+          <label><input id="steering-assist" type="checkbox"> Steering assist</label>
           <label><input id="sound" type="checkbox" checked> Sound</label>
+          <label><input id="music" type="checkbox" checked> Music</label>
           <label><input id="motion" type="checkbox"> Reduce motion</label>
+          <label><input id="big-text" type="checkbox"> Big text</label>
+          <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
         <p id="guide" class="guide"></p>
-        <div class="actions">
-          <button type="button" id="start">Race</button>
-          <button type="button" id="resume" hidden>Resume</button>
-          <button type="button" id="benchmark">Benchmark</button>
-        </div>
+      </div>
+      <div class="actions" id="actions" hidden>
+        <button type="button" id="primary">Start Cup</button>
+        <button type="button" id="secondary" hidden>Practice</button>
+        <button type="button" id="tertiary" hidden>Menu</button>
       </div>
     </div>
   </section>

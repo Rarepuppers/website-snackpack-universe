@@ -1,27 +1,25 @@
-# Snack Karts G1 review
+# Snack Karts G2 review
 
-Breakfast Dash is an unlisted, noindex Phase 0 lab. Run locally for review.
-The race, six drivers, two camera schemes, both steering controls and M1
-assets work without a network connection after bundling. There are no
-race items or progression in this phase.
+Kitchen Counter Cup is the unlisted Phase 1 review lab. It uses Chase
+steering and a portrait play area. The four tracks are Breakfast Dash,
+Sink Spiral, Toaster Alley and Stovetop Circuit. The review build has
+five race items, both M1 karts, and the M2 kitchen art and sound.
 
-Keyboard: A/D or arrow keys to steer, Space to initiate drift while
-turning, Escape to pause. On a phone, slide horizontally with Chase,
-or drag toward your intended direction with Fixed. Turn the device to
-compare portrait and landscape. Race and Restart use the same grid
-and rival seed.
+Select **Start Cup** for the opening guide, four races and a podium.
+Results save between races. **Resume Cup** opens the next race and
+**Practice** starts the selected track without changing cup progress.
+On a touch screen, slide left or right, hold the turn to drift and lift
+to boost. Tap to use the held item. Two-button steering and steering
+assists are available in the menu. A/D or arrow keys steer on desktop,
+Space drifts while turning, F fires and Escape pauses.
 
-- `?cam=chase` or `?cam=fixed` sets the initial camera.
-- `?perf=20` runs the six-kart benchmark after warm-up. The same check is
-  available from the Benchmark button. A report prints median and p95
-  frame time, visible triangles and draw calls.
-- `?fixture=1` exposes the repeatable headless race state to local QA.
-- `node dev/sim.mjs` runs determinism, laps, drift and walls checks.
-- `node dev/bundle.mjs /absolute/path/Breakfast-Dash-G1.html` creates one
-  offline HTML file. Set `SNACK_KARTS_ESBUILD` to an esbuild binary if
-  it is not in PATH.
-
-The M1 masters, licences and source hashes are in the monorepo at
-`apps/snack-karts/_incoming/m1-2026-12-07/`. This lab copies the checked
-runtime exports without modification. The Three.js vendor is r170, the
-same file used by Neat Pack. See `vendor/three-LICENSE.txt`.
+- `node dev/sim.mjs` runs the Phase 1 checks. Pass one or more mode names
+  for focused checks. The ghost mode writes the cup's fixed developer
+  benchmarks and replay trajectories for later Time Trial integration.
+- `node dev/bundle.mjs /absolute/path/Kitchen-Counter-Cup-G2.html` packages
+  one offline file. Set `SNACK_KARTS_ESBUILD` when esbuild is outside PATH.
+- `?perf=20&track=stovetop-circuit` runs the 20-second benchmark after warm-up
+  using the expert bot. The race HUD displays the result.
+- The Three.js vendor is r170 under its MIT licence. M1 and M2 authorship,
+  editable sources and per-asset hashes are in the app's monorepo incoming
+  folders.

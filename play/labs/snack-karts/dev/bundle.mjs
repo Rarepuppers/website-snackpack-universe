@@ -11,7 +11,7 @@ const target = resolve(output);
 const temp = mkdtempSync(join(tmpdir(), 'snack-karts-bundle-'));
 const esbuild = process.env.SNACK_KARTS_ESBUILD ?? 'esbuild';
 const mime = { '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4',
-  '.png': 'image/png', '.json': 'application/json' };
+  '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
 
 function files(directory) {
   return readdirSync(join(root, directory), { withFileTypes: true }).flatMap(entry => {
@@ -26,7 +26,7 @@ try {
     `--outfile=${outfile}`], { cwd: root, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error('esbuild failed');
-  const assets = Object.fromEntries([...files('assets'), ...files('data')].filter(path => mime[extname(path)]).map(path => [
+  const assets = Object.fromEntries([...files('assets'), ...files('data/tracks')].filter(path => mime[extname(path)]).map(path => [
     path, `data:${mime[extname(path)]};base64,${readFileSync(join(root, path)).toString('base64')}`,
   ]));
   const css = readFileSync(join(root, 'style.css'), 'utf8');

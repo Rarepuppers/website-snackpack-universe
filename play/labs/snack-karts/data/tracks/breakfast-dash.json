@@ -95,5 +95,15 @@
       "point": 10,
       "side": -1
     }
+  ],
+  "theme": "breakfast",
+  "hazards": [],
+  "landmarks": [
+    {
+      "point": 2,
+      "side": 1,
+      "model": "prop_toaster",
+      "size": 2.7
+    }
   ]
 }

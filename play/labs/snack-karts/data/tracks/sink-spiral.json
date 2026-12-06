@@ -1,0 +1,135 @@
+{
+  "id": "sink-spiral",
+  "name": "Sink Spiral",
+  "theme": "sink",
+  "laps": 3,
+  "width": 7.3,
+  "startIndex": 0,
+  "checkpoints": [
+    3,
+    6,
+    9
+  ],
+  "points": [
+    {
+      "x": -26,
+      "z": -35,
+      "y": 0
+    },
+    {
+      "x": -3,
+      "z": -39,
+      "y": 0
+    },
+    {
+      "x": 20,
+      "z": -35,
+      "y": 0
+    },
+    {
+      "x": 35,
+      "z": -21,
+      "y": 0.2
+    },
+    {
+      "x": 40,
+      "z": 1,
+      "y": 0.48
+    },
+    {
+      "x": 29,
+      "z": 18,
+      "y": 0.28
+    },
+    {
+      "x": 14,
+      "z": 18,
+      "y": 0
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "y": 0
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "y": 0
+    },
+    {
+      "x": -18,
+      "z": 13,
+      "y": 0
+    },
+    {
+      "x": -17,
+      "z": 33,
+      "y": 0.16
+    },
+    {
+      "x": -35,
+      "z": 27,
+      "y": 0
+    },
+    {
+      "x": -44,
+      "z": 4,
+      "y": 0
+    },
+    {
+      "x": -40,
+      "z": -19,
+      "y": 0
+    }
+  ],
+  "boostPads": [
+    {
+      "point": 1,
+      "offset": -1.55
+    },
+    {
+      "point": 8,
+      "offset": 1.45
+    }
+  ],
+  "crumbs": [
+    {
+      "point": 4,
+      "side": 1
+    }
+  ],
+  "hazards": [
+    {
+      "point": 3,
+      "offset": 1.8,
+      "type": "bubbles",
+      "span": 4.8
+    },
+    {
+      "point": 6,
+      "offset": -1.4,
+      "type": "milk",
+      "span": 5
+    },
+    {
+      "point": 11,
+      "offset": 0.25,
+      "type": "bubbles",
+      "span": 5.8
+    }
+  ],
+  "landmarks": [
+    {
+      "point": 4,
+      "side": 1,
+      "model": "prop_sink",
+      "size": 3.8
+    },
+    {
+      "point": 8,
+      "side": -1,
+      "model": "prop_sponge",
+      "size": 2.5
+    }
+  ]
+}

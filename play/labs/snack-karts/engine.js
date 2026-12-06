@@ -1,4 +1,5 @@
 import { botInput } from './ai.js';
+import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
 export const DT = 1 / 60;
@@ -13,7 +14,7 @@ const ARCHETYPES = [
 const RIVALS = [
   [1, 'Waffle', 'good', '#7cc5ff'],
   [0, 'Mint', 'casual', '#8adca8'],
-  [1, 'Berry', 'expert', '#e390aa'],
+  [1, 'Berry', 'good', '#e390aa'],
   [0, 'Maple', 'good', '#f1b372'],
   [1, 'Lilac', 'casual', '#c9abfa'],
 ];
@@ -27,29 +28,33 @@ function seeded(seed) {
   };
 }
 
-export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100 } = {}) {
+export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
+  items = !solo, catchUp = true, gridSlot = 0, tutorial = false, rivalSkill } = {}) {
   const random = seeded(seed);
+  const gridSide = seeded(seed ^ 0x5f374a93)() < 0.5 ? -1 : 1;
   const roster = [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : RIVALS)];
   const karts = roster.map(([model, name, skill, color], id) => {
-    const lane = solo ? 0 : (id % 2 ? 1 : -1) * 1.35;
-    const progress = -2 - Math.floor(id / 2) * 2.8;
+    const slot = (id + gridSlot) % 6;
+    const lane = solo ? 0 : (slot % 2 ? 1 : -1) * 1.35 * gridSide;
+    const progress = -2 - Math.floor(slot / 2) * 1.38;
     const pos = track.at(progress, lane);
     return {
-      id, model, name, skill, color, lane, variation: random() * 6.28,
+      id, model, name, skill: id > 0 ? (rivalSkill ?? (tutorial ? "casual" : skill)) : skill, color, lane, variation: random() * 6.28,
       ...pos, heading: pos.angle, speed: 0, slip: 0, offset: lane,
       s: wrap(progress, track.length), progress, lap: 0, checkpoint: 0,
       drift: 0, driftHold: 0, tier: 0, boost: 0, boostTier: 0, boostSource: 0, lastPad: -1,
       wrongWay: 0, offTime: 0, wallHits: 0, respawns: 0, purples: 0, finish: null,
+      item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
     };
   });
-  return { track, karts, tick: -COUNTDOWN, player: karts[0], cc, events: [], done: false };
+  return { track, karts, tick: -COUNTDOWN, player: karts[0], cc, events: [], done: false,
+    items, catchUp, matchedRivals: !!rivalSkill, itemRandom: seeded(seed ^ 0x392f1d09),
+    boxes: items ? track.itemBoxes.map(box => ({ ...box })) : [], objects: [] };
 }
 
 function releaseDrift(race, kart) {
   if (kart.tier) {
-    kart.boost = BOOST_TIME[kart.tier];
-    kart.boostSource = kart.boost;
-    kart.boostTier = kart.tier;
+    boost(kart, kart.tier, BOOST_TIME[kart.tier]);
     if (kart.tier === 3) kart.purples++;
     if (kart.id === 0) race.events.push({ type: 'boost', tier: kart.tier });
   }
@@ -80,9 +85,13 @@ function move(race, kart, input) {
   const steer = clamp(input.steer ?? 0, -1, 1);
   const steering = Math.abs(steer);
   kart.boost = Math.max(0, kart.boost - DT);
+  kart.spin = Math.max(0, kart.spin - DT);
+  kart.sugar = Math.max(0, kart.sugar - DT);
+  kart.shove = Math.max(0, kart.shove - DT);
+  kart.immunity = Math.max(0, kart.immunity - DT);
   kart.driftHold = steering > 0.70 ? kart.driftHold + DT : 0;
 
-  const drifting = kart.speed > 6.5 && (input.autoDrift
+  const drifting = kart.spin === 0 && kart.speed > 6.5 && (input.autoDrift
     ? steering > 0.20
     : input.drift || (kart.drift > 0 ? steering > 0.22 : kart.driftHold >= 0.25));
   if (drifting) {
@@ -97,13 +106,33 @@ function move(race, kart, input) {
   const onCrumbs = track.crumbs.some(patch =>
     Math.abs(wrap(kart.s - patch.s + track.length / 2, track.length) - track.length / 2) < 2.3 &&
     kart.offset * patch.side > track.width * 0.30);
-  const surface = onCrumbs && !(kart.boost > 0 && kart.boostTier === 3) ? 0.8 : 1;
+  const hazard = track.hazards.find(mark => Math.abs(track.distanceBetween(kart.s, mark.s)) < mark.span / 2 &&
+    Math.abs(kart.offset - mark.offset) < (mark.type === 'toast' ? 0.82 : 1.02));
+  const purple = kart.boost > 0 && kart.boostTier === 3;
+  const surface = !purple && hazard?.type === 'milk' ? 0.65 : onCrumbs && !purple ? 0.8 : 1;
+  if (hazard !== kart.lastHazard && hazard) {
+    if (hazard.type === 'toast') {
+      boost(kart, 2, 0.62);
+      if (kart.id === 0) race.events.push({ type: 'pad', tier: 2 });
+    }
+    if (hazard.type === 'bubbles' && (race.tick + hazard.phase) % 210 < 105) hit(race, kart, 'bubbles');
+  }
+  if (hazard?.type === 'burner' && (race.tick + hazard.phase) % 240 >= 142 && kart.spin === 0 &&
+      (hazard !== kart.lastHazard || (race.tick + hazard.phase) % 240 === 142)) hit(race, kart, 'burner');
+  kart.lastHazard = hazard;
   const topSpeed = (race.cc === 150 ? 21 : 18) * stats.speed;
-  const boost = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : 1;
-  const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * boost * surface * (drifting ? 0.96 : 1);
-  kart.speed += clamp(targetSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * boost);
+  const multiplier = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : 1;
+  const gap = race.player.progress - kart.progress;
+  const band = kart.id === 0 || !race.catchUp ? 1 : 1 + clamp(gap / 560, -0.04, 0.06);
+  const rush = kart.sugar > 0 ? 1.25 : 1;
+  const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * multiplier * surface * band * rush *
+    (drifting ? 0.96 : 1) * (kart.spin > 0 ? 0.30 : 1);
+  kart.speed += clamp(targetSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * multiplier);
+  const assist = input.steeringAssist && kart.offset !== 0 && Math.abs(kart.offset) > track.width * 0.31
+    ? clamp(angleDelta(track.at(kart.s + 7).angle, kart.heading) * 0.42 - kart.offset * 0.045, -0.26, 0.26)
+    : 0;
   const turnRate = (2.4 - 0.9 * clamp(kart.speed / topSpeed, 0, 1)) * stats.steering;
-  kart.heading += steer * turnRate * (drifting ? 1.2 : 1) * DT;
+  kart.heading += clamp(steer + assist, -1, 1) * turnRate * (drifting ? 1.2 : 1) * DT * (kart.spin > 0 ? 0.15 : 1);
   const slipTarget = drifting ? -steer * 0.42 : 0;
   kart.slip += (slipTarget - kart.slip) * (drifting ? 0.13 : 0.22);
   const travel = kart.heading + kart.slip;
@@ -138,11 +167,7 @@ function move(race, kart, input) {
     const onPad = Math.abs(wrap(kart.s - pad.s + track.length / 2, track.length) - track.length / 2) < 0.6 &&
       Math.abs(kart.offset - pad.offset) < 0.75;
     if (onPad && kart.lastPad !== index) {
-      if (kart.boostTier < 2 || kart.boost <= 0) {
-        kart.boost = 0.9;
-        kart.boostSource = 0.9;
-        kart.boostTier = 2;
-      }
+      boost(kart, 2, 0.9);
       kart.lastPad = index;
       if (kart.id === 0) race.events.push({ type: 'pad', tier: 2 });
     } else if (!onPad && kart.lastPad === index) {
@@ -170,12 +195,16 @@ export function stepRace(race, control = {}) {
   if (race.done) return;
   race.tick++;
   if (race.tick <= 0) return;
+  const controls = race.karts.map(kart => {
+    if (kart === race.player) return control;
+    const next = botInput(race.track, kart, race.tick);
+    if (!race.matchedRivals) next.throttle *= kart.skill === 'casual' ? 0.98 : 0.94;
+    return next;
+  });
   for (const kart of race.karts) {
-    if (kart.finish === null) {
-      const input = kart === race.player ? control : botInput(race.track, kart, race.tick);
-      move(race, kart, input);
-    }
+    if (kart.finish === null) move(race, kart, controls[kart.id]);
   }
+  if (race.items) updateItems(race, DT, controls, standings(race));
   if (race.player.finish !== null || race.tick >= 60 * 155) race.done = true;
 }
 
@@ -188,5 +217,6 @@ export function fixtureState(race) {
   const round = value => Math.round(value * 10000);
   return race.karts.map(kart =>
     [kart.lap, kart.checkpoint, kart.finish, kart.purples, kart.wallHits, kart.respawns,
-      round(kart.x), round(kart.z), round(kart.speed), round(kart.heading)]);
+      round(kart.x), round(kart.z), round(kart.speed), round(kart.heading), kart.item,
+      kart.shield, round(kart.spin), round(kart.sugar)]);
 }

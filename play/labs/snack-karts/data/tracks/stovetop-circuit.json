@@ -1,0 +1,136 @@
+{
+  "id": "stovetop-circuit",
+  "name": "Stovetop Circuit",
+  "theme": "stove",
+  "laps": 3,
+  "width": 6.95,
+  "startIndex": 0,
+  "checkpoints": [
+    3,
+    6,
+    9
+  ],
+  "points": [
+    {
+      "x": -16,
+      "z": -39,
+      "y": 0
+    },
+    {
+      "x": 8,
+      "z": -38,
+      "y": 0
+    },
+    {
+      "x": 26,
+      "z": -31,
+      "y": 0
+    },
+    {
+      "x": 39,
+      "z": -15,
+      "y": 0
+    },
+    {
+      "x": 35,
+      "z": 4,
+      "y": 0
+    },
+    {
+      "x": 19,
+      "z": 18,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "z": 33,
+      "y": 0.76
+    },
+    {
+      "x": 11,
+      "z": 42,
+      "y": 0.55
+    },
+    {
+      "x": -10,
+      "z": 35,
+      "y": 0
+    },
+    {
+      "x": -28,
+      "z": 25,
+      "y": 0
+    },
+    {
+      "x": -38,
+      "z": 8,
+      "y": 0
+    },
+    {
+      "x": -31,
+      "z": -10,
+      "y": 0.32
+    },
+    {
+      "x": -35,
+      "z": -29,
+      "y": 0
+    }
+  ],
+  "boostPads": [
+    {
+      "point": 1,
+      "offset": -1.55
+    },
+    {
+      "point": 8,
+      "offset": 1.45
+    }
+  ],
+  "crumbs": [
+    {
+      "point": 4,
+      "side": 1
+    }
+  ],
+  "hazards": [
+    {
+      "point": 3,
+      "offset": 1.5,
+      "type": "burner",
+      "span": 5.2
+    },
+    {
+      "point": 5,
+      "offset": -1.55,
+      "type": "burner",
+      "span": 5.8
+    },
+    {
+      "point": 8,
+      "offset": 0.4,
+      "type": "burner",
+      "span": 4.4
+    },
+    {
+      "point": 10,
+      "offset": 1.6,
+      "type": "milk",
+      "span": 5
+    }
+  ],
+  "landmarks": [
+    {
+      "point": 3,
+      "side": 1,
+      "model": "prop_pan",
+      "size": 4.1
+    },
+    {
+      "point": 8,
+      "side": -1,
+      "model": "prop_pan",
+      "size": 3.8
+    }
+  ]
+}

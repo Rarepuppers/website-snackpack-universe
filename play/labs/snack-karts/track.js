@@ -1,5 +1,5 @@
 const SUBDIVISIONS = 24;
-const MAX_SEARCH_DISTANCE = 28;
+const MAX_SEARCH_DISTANCE = 12;
 
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const wrap = (n, length) => ((n % length) + length) % length;
@@ -61,31 +61,45 @@ export function makeTrack(data) {
   }
 
   function project(x, z, previousIndex) {
-    let nearest;
-    // Follow the previously validated section at overlapping elevations.
+    let nearestIndex = previousIndex;
+    let progress = 0;
+    let error = Infinity;
+    let offset = 0;
+    let bestSpan = 0;
+    // Search the previous route section rather than a competing crossing deck.
     for (let step = -MAX_SEARCH_DISTANCE; step <= MAX_SEARCH_DISTANCE; step++) {
       const index = wrap(previousIndex + step, samples.length);
       const a = samples[index];
       const b = samples[(index + 1) % samples.length];
       const dx = b.x - a.x;
       const dz = b.z - a.z;
-      const span = Math.hypot(dx, dz);
-      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (span * span), 0, 1);
+      const spanSquared = dx * dx + dz * dz;
+      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / spanSquared, 0, 1);
       const ox = x - a.x - dx * t;
       const oz = z - a.z - dz * t;
-      const error = ox * ox + oz * oz;
-      if (nearest && error >= nearest.error) continue;
-      nearest = {
-        ...pose(index, t), error,
-        offset: (ox * dz - oz * dx) / span,
-        s: wrap(a.s + t * span - start, length),
-      };
+      const squared = ox * ox + oz * oz;
+      if (squared >= error) continue;
+      nearestIndex = index;
+      progress = t;
+      error = squared;
+      bestSpan = Math.sqrt(spanSquared);
+      offset = (ox * dz - oz * dx) / bestSpan;
     }
-    return nearest;
+    return { ...pose(nearestIndex, progress), error, offset,
+      s: wrap(samples[nearestIndex].s + progress * bestSpan - start, length) };
   }
 
+  const distanceBetween = (a, b) => wrap(a - b + length / 2, length) - length / 2;
+  const itemBoxes = [0.11, 0.32, 0.56, 0.78].flatMap(fraction => {
+    const start = length * fraction;
+    return [0, 1.35].flatMap((distance, row) =>
+      (row === 0 ? [-1.85, 0, 1.85] : [-1.17, 0.62]).map(offset => ({ s: start + distance, offset, readyAt: 0 })));
+  });
   return {
-    ...data, samples, length, at, project,
+    ...data, samples, length, at, project, distanceBetween, itemBoxes,
+    hazards: (data.hazards ?? []).map((hazard, index) =>
+      ({ ...hazard, s: pointDistance(hazard.point), phase: 39 + 71 * index })),
+    landmarks: (data.landmarks ?? []).map(mark => ({ ...mark, s: pointDistance(mark.point) })),
     checkpoints: data.checkpoints.map(pointDistance),
     boostPads: data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset })),
     crumbs: data.crumbs.map(patch => ({ s: pointDistance(patch.point), side: patch.side })),

@@ -1,15 +1,19 @@
 import { loadAsset } from './assets.js';
 
-const NAMES = ['engine_loop', 'drift_squeal', 'drift_tier_1', 'drift_tier_2', 'drift_tier_3'];
+const NAMES = ['engine_loop', 'drift_squeal', 'drift_tier_1', 'drift_tier_2', 'drift_tier_3',
+  'kitchen-counter-loop', 'item-ready', 'item-fire', 'item-hit', 'podium'];
 
 export function createSound() {
   let context;
   let gain;
   let engine;
+  let cueLevel;
+  let musicLevel;
   let squeal;
   let squealLevel;
   let loading;
   let muted = false;
+  let musicMuted = false;
   let playing = false;
   const buffers = {};
 
@@ -24,7 +28,9 @@ export function createSound() {
 
   function applyVolume() {
     if (!gain) return;
-    gain.gain.setTargetAtTime(playing && !muted ? 0.39 : 0, context.currentTime, 0.045);
+    gain.gain.setTargetAtTime(playing && !muted ? 0.41 : 0, context.currentTime, 0.045);
+    cueLevel.gain.setTargetAtTime(muted ? 0 : 0.51, context.currentTime, 0.03);
+    musicLevel.gain.setTargetAtTime(playing && !musicMuted ? 0.32 : 0, context.currentTime, 0.11);
   }
 
   function prepare() {
@@ -38,6 +44,12 @@ export function createSound() {
     gain = context.createGain();
     gain.gain.value = 0;
     gain.connect(context.destination);
+    cueLevel = context.createGain();
+    cueLevel.gain.value = 0;
+    cueLevel.connect(context.destination);
+    musicLevel = context.createGain();
+    musicLevel.gain.value = 0;
+    musicLevel.connect(context.destination);
     void context.resume().catch(() => {});
     const supportsOgg = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
     const extension = supportsOgg ? 'ogg' : 'm4a';
@@ -53,6 +65,7 @@ export function createSound() {
       squealLevel.gain.value = 0;
       squealLevel.connect(gain);
       squeal = source('drift_squeal', squealLevel, true);
+      source('kitchen-counter-loop', musicLevel, true);
       applyVolume();
     }).catch(() => {});
     return loading;
@@ -60,7 +73,7 @@ export function createSound() {
 
   return {
     prepare,
-    mute(value) { muted = value; applyVolume(); },
+    mute(effects, music) { muted = effects; musicMuted = music; applyVolume(); },
     play(value) { playing = value; applyVolume(); },
     tick(kart) {
       if (!engine) return;
@@ -69,11 +82,13 @@ export function createSound() {
       squealLevel.gain.setTargetAtTime(kart.drift > 0.12 ? 0.26 : 0, context.currentTime, 0.075);
     },
     cue(event) {
-      if (!engine || muted || !playing) return;
-      if (event.type === 'tier') source(`drift_tier_${event.tier}`, gain);
+      if (!engine || muted || (!playing && event.type !== 'podium')) return;
+      if (event.type === 'tier') source(`drift_tier_${event.tier}`, cueLevel);
       if (event.type === 'boost' || event.type === 'pad') {
-        source(`drift_tier_${event.tier}`, gain).playbackRate.value = 1.19;
+        source(`drift_tier_${event.tier}`, cueLevel).playbackRate.value = 1.19;
       }
+      const track = { item: 'item-ready', fire: 'item-fire', hit: 'item-hit', podium: 'podium' }[event.type];
+      if (track) source(track, cueLevel);
     },
   };
 }

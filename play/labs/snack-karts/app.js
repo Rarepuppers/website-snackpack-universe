@@ -1,360 +1,458 @@
-import { loadAsset } from './assets.js';
+import { assetURL, loadAsset } from './assets.js';
 import { botInput } from './ai.js';
-import { DT, fixtureState, makeRace, standings, stepRace } from './engine.js';
+import { CUP_POINTS, TRACK_IDS, TROPHIES, cupStandings } from './data/cup.js';
+import { DT, makeRace, standings, stepRace } from './engine.js';
+import { ITEMS } from './items.js';
 import { createView } from './render3d.js';
+import { loadSave, writeSave } from './save.js';
 import { createSound } from './sound.js';
-import { angleDelta, clamp, makeTrack } from './track.js';
+import { clamp, makeTrack } from './track.js';
 
 const params = new URLSearchParams(location.search || globalThis.snackKartsQuery || '');
 const $ = id => document.getElementById(id);
 const canvas = $('race');
-const input = { anchor: null, pedals: new Map(), keys: new Set() };
+const save = loadSave();
 const sound = createSound();
-const raceOptions = {
-  seed: 187,
-  racer: params.get('racer') === 'waffle' ? 1 : 0,
-  cc: params.get('cc') === '150' ? 150 : 100,
-};
 const settings = {
-  scheme: params.get('cam') === 'fixed' ? 'fixed' : 'chase',
-  control: params.get('controls') === 'buttons' ? 'buttons' : 'slide',
-  low: params.get('quality') === 'low',
-  assist: params.get('assist') === '1',
-  mute: false,
-  motion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  racer: save.settings.racer === 1 ? 1 : 0,
+  control: save.settings.control === 'buttons' ? 'buttons' : 'slide',
+  quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
+  assist: save.settings.assist === true,
+  steeringAssist: save.settings.steeringAssist === true,
+  sound: save.settings.sound !== false,
+  music: save.settings.music !== false,
+  motion: save.settings.motion ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
+  bigText: save.settings.bigText === true,
+  haptics: save.settings.haptics !== false,
 };
-function makeBenchmark(seconds) {
-  return { duration: seconds, frames: [], triangles: 0, calls: 0, start: null };
-}
-let perf = params.has('perf') ? makeBenchmark(clamp(Number(params.get('perf')) || 20, 2, 30)) : null;
-const prototypeInput = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space']);
-let track;
+const labels = {
+  assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
+  'big-text': 'bigText', haptics: 'haptics',
+};
+const controls = { anchor: null, pedals: new Map(), keys: new Set(), fire: false };
+const keyboard = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyF']);
+const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) || 20, 2, 30),
+  frames: [], triangles: 0, calls: 0, start: null } : null;
+const previous = [];
+let tracks;
 let race;
 let view;
-let previous = [];
 let mode = 'loading';
+let raceKind = 'practice';
+let previousFrame = null;
 let accumulator = 0;
-let lastFrame = null;
-let lastMessage = '';
-let loading = false;
+let action = [];
+let introFlags = null;
+let announcement = '';
+let announceUntil = 0;
+let saveFailed = false;
 
 function bridge(message) {
   window.ReactNativeWebView?.postMessage(JSON.stringify(message));
 }
 
-function write(id, value) {
-  const element = $(id);
-  if (element.textContent !== value) element.textContent = value;
+function setText(id, value) {
+  const target = $(id);
+  if (target.textContent !== value) target.textContent = value;
 }
 
-function renderMessage(value) {
-  if (lastMessage !== value) {
-    lastMessage = value;
-    write('race-message', value);
-  }
-}
-
-function snapshot() {
-  for (const kart of race.karts) {
-    previous[kart.id] ??= {};
-    const pose = previous[kart.id];
-    pose.x = kart.x;
-    pose.y = kart.y;
-    pose.z = kart.z;
-    pose.heading = kart.heading;
-  }
+function persist() {
+  save.settings = { ...settings };
+  saveFailed = !writeSave(save);
 }
 
 function clearInput() {
-  input.anchor = null;
-  input.pedals.clear();
-  input.keys.clear();
-}
-
-function keyboardSteer() {
-  const left = input.keys.has('ArrowLeft') || input.keys.has('KeyA');
-  const right = input.keys.has('ArrowRight') || input.keys.has('KeyD');
-  return Number(left) - Number(right);
-}
-
-function playerInput() {
-  let steer = keyboardSteer();
-  for (const pedal of input.pedals.values()) steer += pedal;
-  if (input.anchor && settings.control === 'slide') {
-    const { dx, dy } = input.anchor;
-    const length = Math.hypot(dx, dy);
-    const sensitivity = clamp(canvas.clientWidth * 0.115, 38, 80);
-    if (settings.scheme === 'chase') steer += -dx / sensitivity;
-    if (settings.scheme === 'fixed' && length > 9) {
-      const target = view.screenDirection(dx, dy);
-      const error = angleDelta(target, race.player.heading);
-      steer += clamp(error * 1.62, -1, 1) * clamp(length / sensitivity, 0.32, 1);
-    }
-  }
-  return {
-    steer: clamp(steer, -1, 1),
-    autoDrift: settings.assist,
-    drift: input.keys.has('Space') && Math.abs(steer) > 0.1,
-  };
-}
-
-function guide() {
-  const scheme = $('camera').value;
-  const method = $('controls').value;
-  const steering = method === 'buttons'
-    ? 'Hold a button to turn.'
-    : scheme === 'chase' ? 'Slide left or right to turn.' : 'Drag toward the direction you want to drive.';
-  write('guide', `${steering} Hold a turn to drift. Straighten or lift to boost.`);
-  write('control-tip', method === 'buttons' ? 'Hold to turn and drift'
-    : scheme === 'chase' ? 'Slide to steer · Lift to boost' : 'Drag toward your line · Lift to boost');
-}
-
-function applyControls() {
-  $('pedals').hidden = settings.control !== 'buttons' || !!perf;
-  guide();
-}
-
-function overlay(state) {
-  mode = state;
-  $('overlay').hidden = state === 'race';
-  $('hud').hidden = state === 'menu' || state === 'loading';
-  $('drive').hidden = state !== 'race' || !!perf;
-  $('perf-report').hidden = !perf || state !== 'race';
-  $('resume').hidden = state !== 'pause';
-  $('benchmark').hidden = state === 'pause';
-  $('loading').hidden = state !== 'loading';
-  $('setup').hidden = state === 'loading';
-  sound.play(state === 'race' && !perf && race.tick >= 0);
-  clearInput();
-  accumulator = 0;
-  renderMessage('');
-  if (state === 'menu' || state === 'loading') {
-    write('panel-title', 'Breakfast Dash');
-    write('intro', 'Pick a kart and compare the two steering schemes on the same starting grid.');
-    write('start', 'Race');
-  } else if (state === 'pause') {
-    write('panel-title', 'Paused');
-    write('intro', 'Change controls and resume, or restart from the same grid.');
-    write('start', 'Restart');
-  } else if (state === 'finish') {
-    const place = standings(race).indexOf(race.player) + 1;
-    write('panel-title', race.player.finish === null ? 'Time’s up' : 'Race complete');
-    write('intro', `Place ${place} of 6 · ${formatTime(race.tick)} · ${race.player.purples} purple boosts`);
-    write('start', 'Race again');
-  }
+  controls.anchor = null;
+  controls.pedals.clear();
+  controls.keys.clear();
+  controls.fire = false;
 }
 
 function readSettings() {
-  settings.scheme = $('camera').value;
+  settings.racer = Number($('racer').value);
   settings.control = $('controls').value;
-  settings.low = $('graphics').value === 'low';
-  settings.assist = $('assist').checked;
-  settings.mute = !$('sound').checked;
-  settings.motion = $('motion').checked;
-  sound.mute(settings.mute);
-  applyControls();
+  settings.quality = $('graphics').value;
+  for (const [id, field] of Object.entries(labels)) settings[field] = $(id).checked;
+  sound.mute(!settings.sound, !settings.music);
+  document.documentElement.classList.toggle('big-text', settings.bigText);
+  $('pedals').hidden = settings.control !== 'buttons' || !!perf;
+}
+
+function guide() {
+  setText('guide', $('controls').value === 'buttons'
+    ? 'Hold a button to turn and drift. Release to boost. Tap the item to use it.'
+    : 'Slide left or right to steer. Hold a turn to drift. Lift to boost. Tap to use an item.');
+}
+
+function takeSnapshot() {
+  for (const kart of race.karts) {
+    previous[kart.id] ??= {};
+    const snapshot = previous[kart.id];
+    snapshot.x = kart.x;
+    snapshot.y = kart.y;
+    snapshot.z = kart.z;
+    snapshot.heading = kart.heading;
+  }
 }
 
 function formatTime(tick) {
-  const centiseconds = Math.max(0, Math.floor(tick * 100 / 60));
-  const minutes = Math.floor(centiseconds / 6000);
-  return `${minutes}:${((centiseconds % 6000) / 100).toFixed(2).padStart(5, '0')}`;
+  const hundredths = Math.max(0, Math.floor(tick * 100 / 60));
+  return `${Math.floor(hundredths / 6000)}:${((hundredths % 6000) / 100).toFixed(2).padStart(5, '0')}`;
+}
+
+function driverName(id) {
+  return id === 0 ? 'You' : race.karts[id].name;
+}
+
+function showRows(rows) {
+  const list = $('results');
+  list.replaceChildren();
+  for (const [position, { id, value }] of rows.entries()) {
+    const item = document.createElement('li');
+    if (id === 0) item.dataset.player = '';
+    for (const text of [String(position + 1), driverName(id), value]) {
+      const field = document.createElement('span');
+      field.textContent = text;
+      item.append(field);
+    }
+    list.append(item);
+  }
+  list.hidden = rows.length === 0;
+}
+
+function showActions(entries) {
+  action = entries.map(([, run]) => run);
+  $('actions').hidden = entries.length === 0;
+  for (const [i, id] of ['primary', 'secondary', 'tertiary'].entries()) {
+    $(id).hidden = !entries[i];
+    if (entries[i]) setText(id, entries[i][0]);
+  }
+}
+
+function panel(state, heading, details, entries, rows = [], status = '') {
+  mode = state;
+  $('overlay').hidden = state === 'race';
+  $('hud').hidden = state !== 'race';
+  $('drive').hidden = state !== 'race' || !!perf;
+  $('setup').hidden = state !== 'menu' && state !== 'pause';
+  $('practice-setting').hidden = state !== 'menu';
+  $('racer').disabled = state === 'pause';
+  $('host').hidden = state !== 'menu' && state !== 'podium';
+  $('loading').hidden = state !== 'loading';
+  $('perf-report').hidden = !perf || state !== 'race';
+  $('wrong').hidden = true;
+  $('overlay').scrollTop = 0;
+  clearInput();
+  accumulator = 0;
+  setText('race-message', '');
+  setText('panel-title', heading);
+  setText('intro', details);
+  $('status').hidden = !(status || saveFailed);
+  setText('status', status || (saveFailed ? 'Progress could not be saved on this device.' : ''));
+  showRows(rows);
+  showActions(entries);
+  sound.play(state === 'race' && !perf && race.tick >= 0);
+}
+
+function menu() {
+  const active = save.cup && save.cup.results.length < TRACK_IDS.length;
+  const finished = save.cup && save.cup.results.length === TRACK_IDS.length;
+  const details = active ? `Cup saved · Race ${save.cup.results.length + 1} of ${TRACK_IDS.length} next.`
+    : 'Four races on Mabel Crumb’s kitchen counter.';
+  const best = save.best === null ? '' : `Cup best · ${TROPHIES[save.best]}`;
+  const entries = active ? [['Resume Cup', playNext], ['Practice', practice]]
+    : [['Start Cup', startCup], ['Practice', practice]];
+  if (finished) entries.push(['Results', completedCup]);
+  panel('menu', 'Kitchen Counter Cup', details, entries, [], best);
+}
+
+function announce(text, ticks = 155) {
+  announcement = text;
+  announceUntil = race.tick + ticks;
 }
 
 function hud() {
   const player = race.player;
   const place = standings(race).indexOf(player) + 1;
-  write('place', `${place} / ${race.karts.length}`);
-  write('lap', `${Math.min(track.laps, player.lap + 1)} / ${track.laps}`);
-  write('time', formatTime(race.tick));
+  setText('place', `${place} / ${race.karts.length}`);
+  setText('lap', `${Math.min(race.track.laps, player.lap + 1)} / ${race.track.laps}`);
+  setText('time', formatTime(race.tick));
   $('wrong').hidden = player.wrongWay < 1.5 || mode !== 'race';
   const tier = player.tier || (player.boost > 0 ? player.boostTier : 0);
   $('drift-meter').dataset.tier = tier;
-  write('drift-label', player.boost > 0 ? 'Boost' : (['Drift', 'Blue drift', 'Orange drift', 'Purple drift'][tier]));
-  if (mode !== 'race' || perf) return;
-  renderMessage(race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : (race.tick < 38 ? 'Go!' : ''));
+  setText('drift-label', player.boost > 0 ? 'Boost' : (['Drift', 'Blue drift', 'Orange drift', 'Purple drift'][tier]));
+  const item = ITEMS[player.item];
+  const icon = $('item-icon');
+  if (icon.dataset.item !== (player.item ?? '')) {
+    icon.dataset.item = player.item ?? '';
+    if (item) icon.src = assetURL(`assets/icons/item_${player.item}.png`);
+  }
+  icon.hidden = !item;
+  $('fire').disabled = !item;
+  setText('item-name', item?.name ?? 'No item');
+  $('fire').setAttribute('aria-label', item ? `Use ${item.name}` : 'No item');
+  const hint = settings.control === 'buttons' ? 'Hold to turn and drift' : 'Slide to steer · Lift to boost';
+  setText('control-tip', race.tick < announceUntil ? announcement : hint);
+  if (perf) return;
+  setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
 }
 
-function perfSample(timestamp, ms, steps) {
-  if (race.tick < 180) return;
+function currentInput() {
+  const { keys, pedals, anchor } = controls;
+  const left = keys.has('ArrowLeft') || keys.has('KeyA');
+  const right = keys.has('ArrowRight') || keys.has('KeyD');
+  let steer = Number(left) - Number(right);
+  for (const pedal of pedals.values()) steer += pedal;
+  if (anchor && settings.control === 'slide') steer -= anchor.dx / clamp(canvas.clientWidth * 0.115, 38, 80);
+  const fire = controls.fire;
+  controls.fire = false;
+  return { steer: clamp(steer, -1, 1), autoDrift: settings.assist, steeringAssist: settings.steeringAssist,
+    drift: keys.has('Space') && Math.abs(steer) > 0.1, fire };
+}
+
+function raceEvents(events) {
+  for (const event of events) {
+    sound.cue(event);
+    if (event.type === 'tier') {
+      if (settings.haptics) bridge({ type: 'haptic', tier: event.tier });
+      if (introFlags && !introFlags.drift) {
+        introFlags.drift = true;
+        announce('Lift or straighten to boost');
+      }
+    }
+    if (event.type === 'boost' && introFlags && !introFlags.boost) {
+      introFlags.boost = true;
+      announce('Nice boost! Hold a longer drift for a stronger one.');
+    }
+    if (event.type === 'item' && introFlags && !introFlags.item) {
+      introFlags.item = true;
+      announce('Item ready · Tap the item to use it');
+    }
+    if (event.type === 'hit') announce('Spun out · Steer back onto your line', 95);
+  }
+}
+
+function startRace(track, kind, options = {}) {
+  readSettings();
+  sound.prepare();
+  view.setQuality(settings.quality === 'low');
+  race = makeRace(track, options);
+  raceKind = kind;
+  introFlags = options.tutorial ? { turn: false, drift: false, boost: false, item: false } : null;
+  announcement = '';
+  announceUntil = 0;
+  view.reset(race, 'chase');
+  takeSnapshot();
+  panel('race', '', '', []);
+  hud();
+}
+
+function startCup() {
+  readSettings();
+  const previousSeed = save.cup?.seed ?? 0;
+  save.cup = { seed: (Math.max(Date.now() % 2147483647, previousSeed + 1)) | 0, racer: settings.racer, results: [] };
+  persist();
+  playNext();
+}
+
+function playNext() {
+  const cup = save.cup;
+  const round = cup.results.length;
+  if (round >= TRACK_IDS.length) { completedCup(); return; }
+  startRace(tracks[round], 'cup', { seed: cup.seed + round * 173, racer: cup.racer,
+    gridSlot: round % 3, tutorial: round === 0 && !save.tutorial });
+}
+
+function practice() {
+  readSettings();
+  persist();
+  const track = tracks[Number($('practice-track').value)] ?? tracks[0];
+  startRace(track, 'practice', { seed: 187, racer: settings.racer });
+}
+
+function completedCup() {
+  const table = cupStandings(save.cup.results);
+  const finish = table.findIndex(entry => entry.id === 0);
+  panel('podium', finish < 3 ? `${TROPHIES[finish]} trophy` : 'Cup complete',
+    'Kitchen Counter Cup · Final standings', [['Race Cup again', startCup], ['Menu', menu]],
+    table.map(entry => ({ id: entry.id, value: `${entry.points} pts` })));
+}
+
+function raceFinished() {
+  if (raceKind === 'benchmark') { menu(); return; }
+  const order = standings(race);
+  const position = order.indexOf(race.player);
+  if (raceKind === 'practice') {
+    panel('result', race.track.name, `Place ${position + 1} of 6 · ${formatTime(race.tick)}`,
+      [['Race again', practice], ['Menu', menu]], order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })));
+    return;
+  }
+  const cup = save.cup;
+  cup.results.push(order.map(kart => kart.id));
+  if (introFlags) save.tutorial = true;
+  const last = cup.results.length === TRACK_IDS.length;
+  if (last) {
+    const rank = cupStandings(cup.results).findIndex(entry => entry.id === 0);
+    if (rank < 3 && (save.best === null || rank < save.best)) save.best = rank;
+  }
+  persist();
+  panel('result', race.track.name, `Race ${cup.results.length} of ${TRACK_IDS.length} · ${formatTime(race.tick)}`,
+    [[last ? 'Podium' : 'Next race', last ? completedCup : playNext], ['Menu', menu]],
+    order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })),
+    last ? 'All four results saved.' : `Next · ${tracks[cup.results.length].name}`);
+  sound.cue({ type: 'podium' });
+}
+
+function pause() {
+  if (mode !== 'race' || perf) return;
+  panel('pause', 'Paused', race.track.name, [['Resume', resume], ['Menu', () => { readSettings(); persist(); menu(); }]]);
+}
+
+function resume() {
+  readSettings();
+  persist();
+  sound.prepare();
+  view.setQuality(settings.quality === 'low');
+  view.reset(race, 'chase');
+  takeSnapshot();
+  panel('race', '', '', []);
+}
+
+function samplePerformance(timestamp, ms) {
+  if (!perf || perf.complete || race.tick < 180) return;
   if (perf.start === null) perf.start = timestamp;
   const elapsed = (timestamp - perf.start) / 1000;
-  if (perf.complete) return;
-  if (elapsed > perf.duration) {
+  if (elapsed >= perf.duration) {
     perf.complete = true;
-    const sorted = perf.frames.sort((a, b) => a - b);
-    const percentile = fraction => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))];
+    const values = perf.frames.sort((a, b) => a - b);
     const report = {
-      frames: sorted.length, medianMs: percentile(0.5), p95Ms: percentile(0.95),
-      stalls: sorted.filter(ms => ms > 50).length,
-      maxTriangles: perf.triangles, maxDrawCalls: perf.calls, longSimulationFrames: perf.longSimulationFrames || 0,
-      scene: 'Breakfast Dash, 6 karts, 150 prop placements', quality: settings.low ? 'low' : 'high',
-      camera: settings.scheme, width: canvas.clientWidth, height: canvas.clientHeight, dpr: devicePixelRatio,
+      medianMs: values[Math.floor(values.length * 0.5)], p95Ms: values[Math.floor(values.length * 0.95)],
+      stalls: values.filter(value => value > 50).length, frames: values.length,
+      maxTriangles: perf.triangles, maxDrawCalls: perf.calls, track: race.track.id, quality: settings.quality,
     };
     window.snackKartsPerf = report;
-    write('perf-report', `Median ${report.medianMs.toFixed(1)} ms · p95 ${report.p95Ms.toFixed(1)} ms · ${report.maxTriangles.toLocaleString()} tris · ${report.maxDrawCalls} draws`);
+    setText('perf-report', `Median ${report.medianMs.toFixed(1)} ms · p95 ${report.p95Ms.toFixed(1)} ms`);
     bridge({ type: 'perf', report });
     return;
   }
   if (ms > 0) perf.frames.push(ms);
-  const counts = view.counts();
-  perf.triangles = Math.max(perf.triangles, counts.triangles);
-  perf.calls = Math.max(perf.calls, counts.calls);
-  if (steps > 3) perf.longSimulationFrames = (perf.longSimulationFrames || 0) + 1;
-  write('perf-report', `Performance · ${Math.floor(elapsed)} / ${perf.duration} s`);
+  const { triangles, calls } = view.counts();
+  perf.triangles = Math.max(perf.triangles, triangles);
+  perf.calls = Math.max(perf.calls, calls);
+  setText('perf-report', `Performance · ${Math.floor(elapsed)} / ${perf.duration} s`);
 }
 
 function frame(timestamp) {
   requestAnimationFrame(frame);
-  if (!view || !race || document.hidden || loading) {
-    lastFrame = null;
-    return;
-  }
-  const ms = lastFrame === null ? 0 : timestamp - lastFrame;
-  lastFrame = timestamp;
-  const dt = Math.min(0.12, ms / 1000);
-  let steps = 0;
+  if (document.hidden || !view || !race) { previousFrame = null; return; }
+  const ms = previousFrame === null ? 0 : timestamp - previousFrame;
+  previousFrame = timestamp;
+  const delta = Math.min(0.12, ms / 1000);
   if (mode === 'race') {
-    accumulator += dt;
-    const control = perf ? null : playerInput();
+    accumulator += delta;
     while (accumulator >= DT && !race.done) {
-      snapshot();
-      stepRace(race, control ?? botInput(track, race.player, race.tick));
-      for (const event of race.events) {
-        sound.cue(event);
-        if (event.type === 'tier') bridge({ type: 'haptic', tier: event.tier });
+      takeSnapshot();
+      stepRace(race, perf ? botInput(race.track, race.player, race.tick) : currentInput());
+      raceEvents(race.events);
+      if (introFlags && !introFlags.turn && race.tick === 135 && !introFlags.drift && !introFlags.item) {
+        announce('Hold your turn to start a drift');
+        introFlags.turn = true;
       }
+      if (race.player.lap === race.track.laps - 1 && race.player.lap !== race.lastLapAnnounced) {
+        race.lastLapAnnounced = race.player.lap;
+        announce('Final lap');
+      }
+      if (race.tick === 1 && !perf) sound.play(true);
       accumulator -= DT;
-      steps++;
-      if (race.tick === 1) sound.play(!perf);
     }
     sound.tick(race.player);
     hud();
-    if (race.done) overlay('finish');
+    if (race.done) raceFinished();
   }
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
-  view.render(race, previous, blend, dt, settings.scheme, settings.motion);
-  if (perf && mode === 'race') perfSample(timestamp, ms, steps);
+  view.render(race, previous, blend, delta, 'chase', settings.motion);
+  if (mode === 'race') samplePerformance(timestamp, ms);
 }
 
-async function start(reset) {
-  if (loading || !track) return;
-  loading = true;
-  readSettings();
-  if (!settings.mute && !perf) sound.prepare();
-  try {
-    view.setQuality(settings.low);
-    if (reset || !race) {
-      raceOptions.racer = Number($('racer').value);
-      race = makeRace(track, raceOptions);
-    }
-    view.reset(race, settings.scheme);
-    snapshot();
-    hud();
-    overlay('race');
-    if (perf) $('perf-report').hidden = false;
-  } catch (error) {
-    overlay('loading');
-    write('loading', error.message);
-  } finally {
-    loading = false;
+function pointerEnd(event, released) {
+  const pointer = controls.anchor;
+  if (pointer?.id === event.pointerId) {
+    if (released && pointer.movement < 10 && performance.now() - pointer.started < 260) controls.fire = true;
+    controls.anchor = null;
   }
-}
-
-function pointerEnd(event) {
-  if (input.anchor?.id === event.pointerId) input.anchor = null;
-  input.pedals.delete(event.pointerId);
+  controls.pedals.delete(event.pointerId);
 }
 
 canvas.addEventListener('pointerdown', event => {
-  if (mode !== 'race' || settings.control !== 'slide' || input.anchor || perf) return;
+  if (mode !== 'race' || settings.control !== 'slide' || controls.anchor || perf) return;
   canvas.setPointerCapture(event.pointerId);
-  input.anchor = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+  controls.anchor = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, movement: 0, started: performance.now() };
 });
 canvas.addEventListener('pointermove', event => {
-  if (input.anchor?.id !== event.pointerId) return;
-  input.anchor.dx = event.clientX - input.anchor.x;
-  input.anchor.dy = event.clientY - input.anchor.y;
+  const pointer = controls.anchor;
+  if (pointer?.id !== event.pointerId) return;
+  pointer.dx = event.clientX - pointer.x;
+  pointer.movement = Math.max(pointer.movement, Math.hypot(pointer.dx, event.clientY - pointer.y));
 });
-for (const name of ['pointercancel', 'pointerup', 'lostpointercapture']) canvas.addEventListener(name, pointerEnd);
+canvas.addEventListener('pointerup', event => pointerEnd(event, true));
+for (const name of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(name, event => pointerEnd(event, false));
 for (const button of document.querySelectorAll('[data-steer]')) {
   button.addEventListener('pointerdown', event => {
     button.setPointerCapture(event.pointerId);
-    input.pedals.set(event.pointerId, Number(button.dataset.steer));
+    controls.pedals.set(event.pointerId, Number(button.dataset.steer));
   });
-  for (const name of ['pointercancel', 'pointerup', 'lostpointercapture']) button.addEventListener(name, pointerEnd);
+  for (const name of ['pointercancel', 'pointerup', 'lostpointercapture']) {
+    button.addEventListener(name, event => pointerEnd(event, false));
+  }
 }
 window.addEventListener('keydown', event => {
-  if (event.code === 'Escape' && mode === 'race') overlay('pause');
-  if (mode !== 'race' || !prototypeInput.has(event.code)) return;
+  if (event.code === 'Escape') pause();
+  if (mode !== 'race' || !keyboard.has(event.code)) return;
   event.preventDefault();
-  input.keys.add(event.code);
+  controls.keys.add(event.code);
+  if (event.code === 'KeyF' && !event.repeat) controls.fire = true;
 });
-window.addEventListener('keyup', event => input.keys.delete(event.code));
-function pauseWhenHidden() {
-  if (mode !== 'race') return;
-  if (perf && perf.start !== null && !perf.complete) {
-    perf.frames.length = 0;
-    perf.start = null;
-    perf.triangles = 0;
-    perf.calls = 0;
-    perf.longSimulationFrames = 0;
-  }
-  overlay('pause');
-}
+window.addEventListener('keyup', event => controls.keys.delete(event.code));
 window.addEventListener('blur', clearInput);
-window.addEventListener('pagehide', pauseWhenHidden);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseWhenHidden();
-});
-window.snackKartsVisibility = visible => {
-  if (!visible) pauseWhenHidden();
-};
-$('camera').addEventListener('change', guide);
-$('controls').addEventListener('change', guide);
-$('start').addEventListener('click', () => {
-  perf = null;
-  void start(true);
-});
-$('benchmark').addEventListener('click', () => {
-  perf = makeBenchmark(20);
-  window.snackKartsPerf = null;
-  write('perf-report', 'Warming up…');
-  void start(true);
-});
-$('resume').addEventListener('click', () => start(false));
-$('pause').addEventListener('click', () => overlay('pause'));
+window.addEventListener('pagehide', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.snackKartsVisibility = visible => { if (!visible) pause(); };
+for (const control of document.querySelectorAll('#setup input, #setup select')) {
+  if (control.id === 'practice-track') continue;
+  control.addEventListener('change', () => {
+    readSettings();
+    guide();
+    persist();
+  });
+}
+$('pause').addEventListener('click', pause);
+$('fire').addEventListener('click', () => { controls.fire = true; });
+for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
+  $(id).addEventListener('click', () => action[index]?.());
+}
 
 async function boot() {
-  $('camera').value = settings.scheme;
+  for (const [id, field] of Object.entries(labels)) $(id).checked = settings[field];
+  $('racer').value = settings.racer;
   $('controls').value = settings.control;
-  $('graphics').value = settings.low ? 'low' : 'high';
-  $('racer').value = raceOptions.racer;
-  $('assist').checked = settings.assist;
-  $('motion').checked = settings.motion;
+  $('graphics').value = settings.quality;
+  $('host').src = assetURL('assets/icons/mabel-crumb.webp');
   guide();
+  readSettings();
   try {
-    track = makeTrack(await loadAsset('data/tracks/breakfast-dash.json', 'json'));
-    if (params.has('fixture')) {
-      const reference = makeRace(track, { solo: false });
-      const states = [];
-      while (!reference.done) {
-        stepRace(reference, botInput(track, reference.player, reference.tick, 'expert'));
-        if (reference.tick % 60 === 0) states.push(fixtureState(reference));
-      }
-      window.snackKartsFixture = { states, finish: reference.player.finish };
-      bridge({ type: 'fixture', finish: reference.player.finish });
-    }
-    view = await createView(canvas, track, settings.low);
-    race = makeRace(track, raceOptions);
-    view.reset(race, settings.scheme);
-    snapshot();
+    tracks = await Promise.all(TRACK_IDS.map(id => loadAsset(`data/tracks/${id}.json`, 'json').then(makeTrack)));
+    for (const [i, track] of tracks.entries()) $('practice-track').add(new Option(track.name, i));
+    const setupTrack = tracks.find(track => track.id === params.get('track')) ?? tracks[0];
+    view = await createView(canvas, setupTrack, settings.quality === 'low');
+    race = makeRace(setupTrack, { racer: settings.racer });
+    view.reset(race, 'chase');
+    takeSnapshot();
     requestAnimationFrame(frame);
-    overlay('menu');
-    if (perf) await start(true);
+    menu();
+    if (perf) startRace(setupTrack, 'benchmark');
     bridge({ type: 'ready' });
   } catch (error) {
-    write('loading', `The track could not open. ${error.message}`);
+    setText('loading', `The cup could not open. ${error.message}`);
     bridge({ type: 'error', message: error.message });
     throw error;
   }
