@@ -46,20 +46,57 @@ async function start() {
   let finished = false;
   const touches = new Map();
   const players = new Map();
+  const cueTurns = new Map();
+  const gains = { pickup:.42, slide:.22, drop:.56, box_full:.48, lid_close:.48 };
+  let lastSlide = -Infinity;
+  let sliding;
+  let chimeTimer;
 
-  function play(name, id) {
+  function play(name, cue = name) {
     if (!settings.sound) return;
     const entry = manifest.audio?.[name];
-    const file = Array.isArray(entry) ? entry[(id ?? 0) % entry.length] : entry;
+    const turn = cueTurns.get(name) ?? 0;
+    const file = Array.isArray(entry) ? entry[turn % entry.length] : entry;
     if (!file) return;
+    cueTurns.set(name,turn+1);
     if (!players.has(file)) {
       const audio = new Audio(new URL(`./assets/${file}`, location.href));
-      audio.volume = .55;
-      players.set(file, audio);
+      audio.volume = gains[cue];
+      players.set(file,audio);
     }
     const player = players.get(file);
     player.currentTime = 0;
     player.play().catch(() => {});
+    return player;
+  }
+
+  function endSlide() {
+    sliding?.pause();
+    sliding = undefined;
+    lastSlide = -Infinity;
+  }
+
+  function slide(target) {
+    const moved = cell && target && (cell[0]!==target[0] || cell[1]!==target[1]);
+    const result = at(target);
+    const now = performance.now();
+    if (!moved || result?.kind!=='fit' || now-lastSlide<220) return;
+    sliding?.pause();
+    sliding = play(`${state.items[selected].item.material}_slide`, 'slide');
+    lastSlide = now;
+  }
+
+  function settleBox() {
+    const closingState = state;
+    const reduced = settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    view.closeLid(reduced ? 0 : 280, () => {
+      if (state !== closingState || !finished) return;
+      play('lid_close');
+      clearTimeout(chimeTimer);
+      chimeTimer = setTimeout(() => {
+        if (state === closingState && finished) play('box_full');
+      }, 140);
+    });
   }
 
   function tools() {
@@ -93,7 +130,7 @@ async function start() {
       button.append(glyph, label);
       li.append(button);
       entries.push(li);
-      view.thumbnail(prop).then((src) => {
+      view.thumbnail(id).then((src) => {
         if (!src || !glyph.isConnected) return;
         const image = new Image();
         image.alt = '';
@@ -177,6 +214,8 @@ async function start() {
   function loadLevel(number, restart = false) {
     index = Math.max(0, Math.min(levels.length - 1, number));
     const level = levels[index];
+    endSlide();
+    clearTimeout(chimeTimer);
     state = restoreBoard(level,catalogue,restart ? undefined : save.boards[level.id]);
     pointer = null;
     multi = null;
@@ -194,7 +233,10 @@ async function start() {
     view.sync(state);
     resetSelection();
     trayContents();
-    if (complete(state)) showResult();
+    if (complete(state)) {
+      view.closeLid(0);
+      showResult();
+    }
     else message(state.placements.size ? 'Your box is right where you left it.' : 'Choose or drag a snack.');
     saveProgress(restart);
     const url = new URL(location.href);
@@ -213,7 +255,7 @@ async function start() {
     view.showGhost(null);
     tools();
     message(`${itemName(state.items[id].prop)} selected. Choose a spot in the box.`);
-    play(`${state.items[id].item.material}_pickup`, id);
+    play(`${state.items[id].item.material}_pickup`, 'pickup');
   }
 
   function at(target, force = false) {
@@ -268,8 +310,9 @@ async function start() {
   function commit(target) {
     const proposal = at(target, true);
     if (proposal?.kind !== 'fit' || !drop(state, selected, ...target, rotation)) return;
-    const { id, prop, item } = state.items[selected];
-    play(`${item.material}_drop`, id);
+    const { prop, item } = state.items[selected];
+    endSlide();
+    play(`${item.material}_drop`, 'drop');
     resetSelection();
     view.sync(state);
     trayContents();
@@ -277,7 +320,7 @@ async function start() {
     if (settings.haptics) navigator.vibrate?.(12);
     if (complete(state)) {
       showResult(true);
-      play('box_full');
+      settleBox();
     }
     saveProgress();
   }
@@ -292,12 +335,15 @@ async function start() {
     resetSelection();
     trayContents();
     view.sync(state);
+    play(`${state.items[id].item.material}_pickup`, 'pickup');
     message(`${itemName(state.items[id].prop)} returned to the tray.`);
     saveProgress();
   }
 
   function undoAction() {
     if (!undo(state)) return;
+    endSlide();
+    clearTimeout(chimeTimer);
     finished = false;
     ui.complete.hidden = true;
     resetSelection();
@@ -333,6 +379,7 @@ async function start() {
       if (touches.size >= 2) {
         if (!multi) multi = { start: centroid(), turned: false };
         pointer = null;
+        endSlide();
         at(null, true);
         return;
       }
@@ -359,7 +406,7 @@ async function start() {
         pointer.drag = true;
         if (pointer.item !== null) choose(pointer.item);
       }
-      if (pointer.drag && (pointer.item !== null || pointer.board)) at(view.cellAt(x,y));
+      if (pointer.drag && (pointer.item !== null || pointer.board)) slide(view.cellAt(x,y));
     } else if (!pointer && event.pointerType === 'mouse' && selected !== null && event.target === canvas) {
       at(view.cellAt(x,y));
     }
@@ -367,6 +414,7 @@ async function start() {
 
   function pointerEnd(event, canceled = false) {
     touches.delete(event.pointerId);
+    endSlide();
     if (multi) {
       muteClickUntil = performance.now() + 350;
       if (!touches.size) multi = null;
@@ -443,6 +491,10 @@ async function start() {
   ui.continue.addEventListener('click', () => index+1 < levels.length ? loadLevel(index+1) : loadLevel(index,true));
   ui.sound.addEventListener('click', () => {
     settings.sound = !settings.sound;
+    if (!settings.sound) {
+      endSlide();
+      for (const player of players.values()) player.pause();
+    }
     applySettings();
     saveProgress(false,'sound');
   });

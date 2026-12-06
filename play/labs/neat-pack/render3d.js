@@ -92,14 +92,16 @@ export class PackingView {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#f4dfc4');
     this.camera = new THREE.OrthographicCamera(-4,4,4,-4,.1,90);
-    this.scene.add(new THREE.HemisphereLight(lighting.fill, lighting.bounce, 2.05));
-    const sun = new THREE.DirectionalLight(lighting.warm, 2.1);
+    this.scene.add(new THREE.HemisphereLight(lighting.fill, lighting.bounce, 1.65));
+    const sun = new THREE.DirectionalLight(lighting.warm, 1.65);
     sun.position.set(-4, 9, -2);
     this.scene.add(sun);
     this.surface = new THREE.Group();
     this.placed = new THREE.Group();
     this.ghost = new THREE.Group();
-    this.scene.add(this.surface, this.placed, this.ghost);
+    this.held = new THREE.Group();
+    this.lid = new THREE.Group();
+    this.scene.add(this.surface, this.placed, this.ghost, this.held, this.lid);
     this.raycaster = new THREE.Raycaster();
     this.dropPlane = new THREE.Plane(new THREE.Vector3(0,1,0));
     this.point = new THREE.Vector3();
@@ -135,9 +137,18 @@ export class PackingView {
     return this.assetCache.get(file);
   }
 
-  thumbnail(prop) {
-    if (!this.thumbnailCache.has(prop)) {
-      const file = this.manifest.models?.[prop]?.file;
+  itemFile(id) {
+    const { prop } = this.state.items[id];
+    const definition = this.manifest.models?.[prop];
+    if (!definition) return null;
+    const files = [definition.file,...(definition.variants ?? [])];
+    const copiesBefore = this.state.items.slice(0,id).filter((entry) => entry.prop===prop).length;
+    return files[copiesBefore % files.length];
+  }
+
+  thumbnail(id) {
+    const file = this.itemFile(id);
+    if (!this.thumbnailCache.has(file)) {
       const thumbnail = this.getAsset(file).then((asset) => {
         if (!asset) return null;
         if (!this.thumbnailRenderer) {
@@ -162,9 +173,9 @@ export class PackingView {
         renderer.render(scene,camera);
         return renderer.domElement.toDataURL();
       }).catch(() => null);
-      this.thumbnailCache.set(prop, thumbnail);
+      this.thumbnailCache.set(file, thumbnail);
     }
-    return this.thumbnailCache.get(prop);
+    return this.thumbnailCache.get(file);
   }
 
   setLevel(state) {
@@ -175,6 +186,8 @@ export class PackingView {
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
     this.placed.clear();
     this.ghost.clear();
+    this.held.clear();
+    this.lid.clear();
     this.surface.clear();
     const [w,d] = state.size;
     const scenery = new THREE.Group();
@@ -189,6 +202,8 @@ export class PackingView {
       this.draw();
     });
     const kit = this.manifest.containers?.[state.level.container.id]?.parts ?? {};
+    this.lidFile = kit.lid;
+    this.getAsset(this.lidFile);
     const specs = [];
     for (let x=0; x<w; x++) for (let z=0; z<d; z++) {
       const fallback = this.box(this.surface,[x+.5,-.034,z+.5],[.98,.066,.98],'#fff0d6');
@@ -247,7 +262,7 @@ export class PackingView {
     if (!this.state || !width || !height) return;
     const [w,d,h] = this.state.size;
     const aspect = width / height;
-    const half = Math.max((w+d)*.37/aspect, (w+d)*.34 + .36*h);
+    const half = Math.max((w+d)*.43/aspect, (w+d)*.34 + .36*h);
     const target = new THREE.Vector3(w/2, (h-1)*.20+.16, d/2);
     const offset = new THREE.Vector3(5.4,11.2,5.9)
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.turn * Math.PI/2);
@@ -265,6 +280,7 @@ export class PackingView {
 
   sync(state) {
     this.showObstruction(null);
+    this.lid.clear();
     this.placed.clear();
     this.columnHeights = new Map();
     const markColumns = (cells) => {
@@ -286,7 +302,7 @@ export class PackingView {
       for (const [x,z,y] of placement.pose.cells) {
         this.box(instance,[x+.5,y+.5,z+.5],[.88,.88,.88], food[prop] ?? '#e7b786');
       }
-      const file = this.manifest.models?.[prop]?.file;
+      const file = this.itemFile(id);
       this.getAsset(file).then((asset) => {
         if (!asset || instance.parent !== this.placed) return;
         instance.clear();
@@ -324,6 +340,7 @@ export class PackingView {
 
   showGhost(proposal) {
     this.ghost.clear();
+    this.held.clear();
     if (proposal) {
       const exposed = new Map();
       for (const cell of proposal.cells) {
@@ -336,8 +353,47 @@ export class PackingView {
         g.position.set(x+.5, y+.035, z+.5);
         this.ghost.add(g);
       }
+      if (proposal.kind==='fit') {
+        const {id,x,y,z,pose} = proposal;
+        const holder = new THREE.Group();
+        holder.position.set(x,y+.65,z);
+        this.held.add(holder);
+        this.getAsset(this.itemFile(id)).then((asset) => {
+          if (!asset || holder.parent !== this.held) return;
+          const object = asset.clone();
+          object.applyMatrix4(turnMatrix(pose));
+          holder.add(object);
+          this.draw();
+        });
+      }
     }
     this.draw();
+  }
+
+  closeLid(duration, settled = () => {}) {
+    this.lid.clear();
+    const holder = new THREE.Group();
+    const [w,d,h] = this.state.size;
+    this.lid.add(holder);
+    this.getAsset(this.lidFile).then((asset) => {
+      if (holder.parent !== this.lid) return;
+      if (!asset) { settled(); return; }
+      const lid = asset.clone();
+      lid.scale.set(w+.16,1,d+.16);
+      holder.add(lid);
+      const start = performance.now();
+      const animate = (now) => {
+        if (holder.parent !== this.lid) return;
+        const t = duration ? Math.max(0, Math.min(1,(now-start)/duration)) : 1;
+        const remaining = (1-t)**2;
+        holder.position.set(-.08,h+.03+.75*remaining,-.08-.2*remaining);
+        holder.rotation.z = -.08*remaining;
+        this.draw();
+        if (t<1) requestAnimationFrame(animate);
+        else settled();
+      };
+      animate(start);
+    });
   }
 
   cast(clientX, clientY) {
