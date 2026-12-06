@@ -5,6 +5,7 @@ import { dailyLevel, dateKey, secretLevel } from './daily.js';
 import { canLift, canUnpack, complete, drop, lift, preview, score, undo, unpack } from './engine.js';
 import { hint } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
+import { nativeSession } from './native.js';
 import { PackingView } from './render3d.js';
 
 const byId = (id) => document.getElementById(id);
@@ -15,7 +16,8 @@ const selectLevel = byId('level');
 const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek','swivel','previous','next',
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
-  'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress'].map((id) => [id, byId(id)]));
+  'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
+  'full-game','restore-game','privacy','finale-offer'].map((id) => [id, byId(id)]));
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -63,6 +65,26 @@ async function start() {
   let muteClickUntil = 0;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
+  let appActive = true;
+  let nativeReady = false;
+  const native = await nativeSession(storage, (event,value) => {
+    if (event==='active') appActive = value===true;
+    if (!nativeReady) return;
+    if (event==='access') {
+      updateAccess();
+      if (!allowed(state.level)) loadLevel(0,false,false);
+      if (ui['hub-panel'].open) refreshHub();
+    } else if (event==='active') {
+      if (!appActive) {
+        music?.pause();
+        for (const player of players.values()) player.pause();
+      } else updateMusic();
+    } else if (event==='back') {
+      if (ui['hub-panel'].open) ui['hub-panel'].close();
+      else if (selected!==null) cancelSelection();
+      else ui.hub.click();
+    }
+  });
   const save = readSave(storage, levels);
   const settings = save.settings;
   let music;
@@ -78,7 +100,7 @@ async function start() {
   let chimeTimer;
 
   function play(name, cue = name) {
-    if (!settings.sound) return;
+    if (!settings.sound || !appActive) return;
     const entry = manifest.audio?.[name];
     const turn = cueTurns.get(name) ?? 0;
     const file = Array.isArray(entry) ? entry[turn % entry.length] : entry;
@@ -215,6 +237,7 @@ async function start() {
   function saveProgress(board = true, setting, theme = false) {
     saveBoard(save,state);
     writeSave(storage,save,levels,{ board,setting,theme });
+    native?.send('save',JSON.stringify(save));
     selectLevel.options[index].textContent = levelLabel(levels[index]);
   }
 
@@ -239,7 +262,7 @@ async function start() {
       music = null;
       musicFile = file;
     }
-    if (!settings.music || !file) { music?.pause(); return; }
+    if (!settings.music || !file || !appActive) { music?.pause(); return; }
     if (!music) {
       music = new Audio(new URL(`./assets/${file}`,location.href));
       music.loop = true;
@@ -248,9 +271,29 @@ async function start() {
     if (music.paused) music.play().catch(() => {});
   }
 
+  const premium = (level) => level===secretLevel || level.world>1;
+  const allowed = (level) => !native || native.fullGame || !premium(level) || level.id==='w2-01';
+  function offer(restore = false) {
+    if (!native) return;
+    const worlds = Object.values(phases).slice(1).map(({name}) => name);
+    const count = story.filter(premium).length;
+    native.send(restore ? 'restore' : 'billing',{ worlds,count });
+  }
+
+  function updateAccess() {
+    for (const [i,level] of levels.entries()) {
+      const option = selectLevel.options[i];
+      if (option) option.textContent = `${levelLabel(level)}${allowed(level) ? '' : ' · Full Game'}`;
+    }
+    ui['full-game'].hidden = !native || native.fullGame;
+    ui['restore-game'].hidden = !native;
+    ui.privacy.hidden = !native;
+    ui['finale-offer'].hidden = !native || native.fullGame || !['w1-20','w2-01'].includes(state?.level?.id);
+  }
+
   function nextIndex(delta) {
     const next = levels[index+delta];
-    if (next && !next.date && next.n && state.level.n && !state.level.date &&
+    if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
         next.world===state.level.world) return index+delta;
     return null;
   }
@@ -368,7 +411,7 @@ async function start() {
     }
     ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon}]) => {
       const matching = story.map((level,i)=>({level,i})).filter(({level}) => level.world===Number(world));
-      const first = matching.find(({level}) => !save.stars[level.id]) ?? matching.at(-1);
+      const first = matching.find(({level}) => allowed(level) && !save.stars[level.id]) ?? matching[0];
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.levelIndex = first.i;
@@ -376,7 +419,9 @@ async function start() {
       image.alt = '';
       image.src = `./assets/webp/ui/${icon}.webp`;
       const detail = document.createElement('small');
-      detail.textContent = `${matching.filter(({level}) => save.stars[level.id]).length}/20 packed`;
+      detail.textContent = native && !native.fullGame && Number(world)>1 ?
+        (Number(world)===2 ? 'Level 1 preview' : 'Full Game') :
+        `${matching.filter(({level}) => save.stars[level.id]).length}/${matching.length} packed`;
       button.append(image,name,detail);
       return button;
     }));
@@ -406,11 +451,21 @@ async function start() {
     ].join(' · ');
     ui.continue.textContent = nextIndex(1)!==null ? 'Next level' : 'Replay this box';
     ui.complete.hidden = false;
+    updateAccess();
     if (focus) ui.continue.focus();
     tools();
   }
 
-  function loadLevel(number, restart = false) {
+  function loadLevel(number, restart = false, prompt = true) {
+    const target = Math.max(0,Math.min(levels.length-1,number));
+    if (!allowed(levels[target])) {
+      if (prompt) offer();
+      if (state) {
+        selectLevel.value = String(index);
+        return;
+      }
+      number = 0;
+    }
     index = Math.max(0, Math.min(levels.length - 1, number));
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
@@ -461,6 +516,7 @@ async function start() {
     }
     history.replaceState(null, '', url);
     if (music) updateMusic();
+    updateAccess();
   }
 
   function choose(id) {
@@ -565,7 +621,10 @@ async function start() {
     view.sync(state);
     trayContents();
     message(`${itemName(prop)} packed.`);
-    if (settings.haptics) navigator.vibrate?.(12);
+    if (settings.haptics) {
+      if (native) native.send('haptic');
+      else navigator.vibrate?.(12);
+    }
     if (complete(state)) {
       showResult(true);
       settleBox();
@@ -798,6 +857,10 @@ async function start() {
     loadLevel(levels.length-1);
   });
   ui.theme.addEventListener('change', () => setTheme(ui.theme.value,true));
+  ui['full-game'].addEventListener('click',() => offer());
+  ui['finale-offer'].addEventListener('click',() => offer());
+  ui['restore-game'].addEventListener('click',() => offer(true));
+  ui.privacy.addEventListener('click',() => native?.send('privacy'));
   ui.keepsake.addEventListener('click', () => {
     const secret = ui.keepsake.dataset.secret;
     if (!secrets.includes(secret) || save.secret.includes(secret)) return;
@@ -828,7 +891,8 @@ async function start() {
     level.world===Number(params.get('world') ?? 1) && level.n===Number(params.get('level'))) : -1;
   const resume = Math.max(0,levels.findIndex(({id}) => id===save.active));
   loadLevel(params.has('daily') ? story.length : params.has('secret') ? levels.length-1 :
-    requested>=0 ? requested : resume);
+    requested>=0 ? requested : resume,false,false);
+  nativeReady = true;
   document.documentElement.dataset.ready = 'true';
 }
 

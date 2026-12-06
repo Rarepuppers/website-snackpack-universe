@@ -37,6 +37,8 @@
           <label><input type="checkbox" data-setting="leftHanded"> Left-handed tray</label>
           <label><input type="checkbox" data-setting="reducedMotion"> Reduce motion</label>
           <label><input type="checkbox" data-setting="largeText"> Large text</label>
+          <button id="restore-game" type="button" hidden>Restore purchase</button>
+          <button id="privacy" type="button" hidden>Privacy policy</button>
         </div>
       </details>
       </div>
@@ -58,6 +60,7 @@
           <div id="rating" class="rating" aria-label="Stars earned"></div>
           <p id="completion-message"></p>
           <button id="continue" class="primary" type="button">Next level</button>
+          <button id="finale-offer" class="primary" type="button" hidden>Explore the next worlds</button>
         </div>
       </section>
     </div>
@@ -97,6 +100,7 @@
     </header>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
     <button id="daily" class="primary" type="button">Daily Puzzle</button>
+    <button id="full-game" class="primary" type="button" hidden>Unlock Full Game</button>
     <section aria-labelledby="shelf-title">
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
