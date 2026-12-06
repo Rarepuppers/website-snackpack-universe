@@ -1,0 +1,124 @@
+{
+  "id": "toaster-alley",
+  "name": "Toaster Alley",
+  "theme": "toaster",
+  "laps": 3,
+  "width": 6.95,
+  "startIndex": 0,
+  "checkpoints": [
+    3,
+    6,
+    9
+  ],
+  "points": [
+    {
+      "x": -31,
+      "z": -36,
+      "y": 0
+    },
+    {
+      "x": -8,
+      "z": -36,
+      "y": 0
+    },
+    {
+      "x": 15,
+      "z": -32,
+      "y": 0.2
+    },
+    {
+      "x": 32,
+      "z": -27,
+      "y": 1.8
+    },
+    {
+      "x": 38,
+      "z": -9,
+      "y": 0.45
+    },
+    {
+      "x": 26,
+      "z": 8,
+      "y": 0
+    },
+    {
+      "x": 37,
+      "z": 24,
+      "y": 0
+    },
+    {
+      "x": 21,
+      "z": 39,
+      "y": 1.2
+    },
+    {
+      "x": -1,
+      "z": 40,
+      "y": 0.2
+    },
+    {
+      "x": -19,
+      "z": 31,
+      "y": 0
+    },
+    {
+      "x": -30,
+      "z": 16,
+      "y": 0
+    },
+    {
+      "x": -24,
+      "z": -1,
+      "y": 0
+    },
+    {
+      "x": -39,
+      "z": -17,
+      "y": 0
+    }
+  ],
+  "boostPads": [
+    {
+      "point": 1,
+      "offset": -1.55
+    },
+    {
+      "point": 8,
+      "offset": 1.45
+    }
+  ],
+  "crumbs": [
+    {
+      "point": 4,
+      "side": 1
+    }
+  ],
+  "hazards": [
+    {
+      "point": 3,
+      "offset": 1.75,
+      "type": "toast",
+      "span": 4.8
+    },
+    {
+      "point": 7,
+      "offset": -1.35,
+      "type": "toast",
+      "span": 5.1
+    }
+  ],
+  "landmarks": [
+    {
+      "point": 3,
+      "side": 1,
+      "model": "prop_toaster",
+      "size": 4.6
+    },
+    {
+      "point": 7,
+      "side": -1,
+      "model": "prop_toaster",
+      "size": 3.2
+    }
+  ]
+}
