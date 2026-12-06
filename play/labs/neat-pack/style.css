@@ -170,6 +170,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .hub-head h2, #hub-panel h3 { font-family:var(--np-font-heading); }
 .hub-head h2 { margin:0; }
 .hub-head button { font-size:24px; }
+.hub-actions:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px; }
 .world-map { display:grid; gap:6px; margin:10px 0; }
 .world-map button { display:flex; align-items:center; gap:8px; min-height:47px; text-align:left; }
 .world-map img { width:29px; height:29px; object-fit:contain; }
