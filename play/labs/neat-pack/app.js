@@ -238,7 +238,9 @@ async function start() {
     ui.cancel.hidden = selected === null;
     ui.hint.disabled = finished;
     const learning = state.level===stackingLesson;
-    ui['learn-stacking'].hidden = state.level.id!=='w1-16' || finished;
+    const teachesStacking = state.level.id==='w1-16' ||
+      (lunchboxClub.includes(state.level) && state.size[2]>1);
+    ui['learn-stacking'].hidden = !teachesStacking || finished;
     ui['lesson-tools'].hidden = !learning;
     ui['lesson-overhang'].disabled = finished;
     ui['lesson-support'].disabled = finished;
@@ -354,7 +356,8 @@ async function start() {
 
   function levelLabel(level) {
     const best = (level.date ? save.daily[level.date] : save.stars[level.id]) ?? 0;
-    return `${level.n && !level.date ? `${level.n}. ` : ''}${level.title}${level.date ? ` · ${level.date}` : ''}${best ? ` · ${best}★` : ''}`;
+    const detail = level.date ?? (lunchboxClub.includes(level) && level.container.size[2]>1 ? '2 layers' : '');
+    return `${level.n && !level.date ? `${level.n}. ` : ''}${level.title}${detail ? ` · ${detail}` : ''}${best ? ` · ${best}★` : ''}`;
   }
 
   function applySettings() {
