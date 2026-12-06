@@ -1,0 +1,74 @@
+{
+  "webp/owners/pete.webp": {
+    "size": [
+      512,
+      512
+    ],
+    "maxBytes": 60000,
+    "milestone": 3
+  },
+  "webp/owners/drivers.webp": {
+    "size": [
+      512,
+      512
+    ],
+    "maxBytes": 60000,
+    "milestone": 3
+  },
+  "webp/fx/confetti_1.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/confetti_2.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/confetti_3.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/confetti_4.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/confetti_5.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/confetti_6.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  },
+  "webp/fx/truck_dust.webp": {
+    "size": [
+      64,
+      64
+    ],
+    "maxBytes": 5000,
+    "milestone": 4
+  }
+}

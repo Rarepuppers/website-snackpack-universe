@@ -9,9 +9,9 @@ const normalise = (x, y, z) => {
 const zero = Object.freeze({ x: 0, y: 0 });
 
 export const tiltPresets = Object.freeze({
-  calm: { sensitivity: 0.75, dead: 3 },
-  standard: { sensitivity: 1, dead: 2.4 },
-  quick: { sensitivity: 1.25, dead: 2 }
+  calm: { sensitivity: 0.75, dead: 3, centre: 0.22 },
+  standard: { sensitivity: 1, dead: 2.4, centre: 0.26 },
+  quick: { sensitivity: 1.25, dead: 2, centre: 0.38 }
 });
 
 export function orientationGravity(beta, gamma) {
@@ -23,7 +23,7 @@ export function tiltSettings(save) {
   const preset = tiltPresets[save.tiltPreset] || tiltPresets.standard;
   const sensitivity = Number.isFinite(save.sens) ? clamp(save.sens, 0.6, 1.6) : preset.sensitivity;
   const dead = Number.isFinite(save.tiltDead) ? clamp(save.tiltDead, 1.5, 5) : preset.dead;
-  return { sensitivity, dead, invert: save.invert === true };
+  return { sensitivity, dead, centre: preset.centre, invert: save.invert === true };
 }
 
 export class TiltInput {
@@ -53,9 +53,10 @@ export class TiltInput {
     );
     this.samples.push({ ...raw, now });
     while (this.samples[0].now < now - 460) this.samples.shift();
-    if (this.checkPose && this.neutral) {
+    const resumedPose = this.checkPose && this.neutral && this.stableNeutral(now);
+    if (resumedPose) {
       this.checkPose = false;
-      if (dot(this.neutral, raw) < Math.cos(20 * RAD)) this.needsCalibration = true;
+      if (dot(this.neutral, resumedPose) < Math.cos(20 * RAD)) this.needsCalibration = true;
     }
   }
 
@@ -107,8 +108,8 @@ export class TiltInput {
     this.needsCalibration = this.checkPose = false;
   }
 
-  read(now, { sensitivity, dead, invert }) {
-    if (!this.filtered || this.needsCalibration || now - this.lastSample > 180) {
+  read(now, { sensitivity, dead, centre, invert }) {
+    if (!this.filtered || this.needsCalibration || this.checkPose || now - this.lastSample > 180) {
       this.engaged = false;
       return zero;
     }
@@ -119,7 +120,8 @@ export class TiltInput {
     this.engaged = degrees >= dead + (this.engaged ? -0.35 : 0.35);
     if (!this.engaged || length < 1e-6) return zero;
     const linear = clamp((degrees - (dead - 0.35)) / (22 / sensitivity - (dead - 0.35)), 0, 1);
-    const response = linear * (0.38 + 0.62 * linear);
+    // Make small nudges deliberate while keeping the same full-tilt response.
+    const response = linear * (centre + (1 - centre) * linear);
     return { x: x / length * response, y: y / length * response * (invert ? -1 : 1) };
   }
 }

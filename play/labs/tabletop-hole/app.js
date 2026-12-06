@@ -18,10 +18,17 @@ const SAVE_KEY = "th_proto_v1";
 const campaignPreview = Q.has("campaign");
 const worldMap = campaignPreview || !!host;
 let campaignWorld = campaignPreview && ["harbour","ridge"].includes(Q.get("world")) ? Q.get("world") : "bakery";
+const dailyPreview = Q.has("daily");
+let dailyRun;
 const campaignLevels = () => TH.PAID_LEVELS[campaignWorld] || TH.LEVELS;
+const lastTableByWorld = new Map();
 const worldNames = { bakery:"Bakery Hills", harbour: "Honey Harbour", ridge: "Chilli Ridge" };
 const worldIcons = { bakery:"world_bakery", harbour: "world_harbour", ridge: "world_chilli" };
 const worldMusic = { bakery:"bakery_hills", harbour:"honey_harbour", ridge:"chilli_ridge" };
+const worldHighlights = {
+  harbour: "Fill tea orders, take sticky shortcuts and catch drifting crates.",
+  ridge: "Link chilli boosts, topple market stacks and chase the monster truck."
+};
 const worldStickers = {
   harbour: [[0,"honeypot","Honey for Tea"],[3,"float_crate","High Tide"],[8,"tea_case","Captain’s Pantry"],[11,"lighthouse_harbour","Last Van"]],
   ridge: [[0,"chilli","Pepper Pete’s Dash"],[4,"popcorn","Popcorn and Lime"],[7,"pepper_crate","Market Rattle"],[11,"grill","Monster Run"]]
@@ -35,17 +42,22 @@ function load() {
     if (s && s.v === 1) {
       s.settings ??= {};
       s.stars ??= {};
+      s.best ??= {};
       s.zen ??= {};
       s.blitzBest ??= 0;
       s.paidBlitz ??= {};
+      s.dailyBests ??= {};
       if (!["off", "tutorial", "always"].includes(s.settings.fitHints)) s.settings.fitHints = "tutorial";
       if (!host || s.settings.controls !== "tilt") s.settings.controls = "touch";
       return s;
     }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, dailyBests: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
 }
 const save = load();
+if (worldMap && !Q.has("world") && Object.hasOwn(worldNames,save.lastWorld) && accessible(save.lastWorld)) {
+  campaignWorld = save.lastWorld;
+}
 function store() {
   const data = JSON.stringify(save);
   try { localStorage.setItem(SAVE_KEY,data); } catch { /* private mode */ }
@@ -61,7 +73,7 @@ function buzz(ms) {
   const now = performance.now();
   if (now - lastBuzz < 70 && !Array.isArray(ms)) return;
   lastBuzz = now;
-  if (window.TabletopHoleHost) window.TabletopHoleHost.send("haptic",Array.isArray(ms) ? "reward" : "tick");
+  if (host) host.send("haptic",Array.isArray(ms) ? "reward" : ms === 18 ? "bite" : "tick");
   else try { navigator.vibrate(ms); } catch { /* not allowed */ }
 }
 
@@ -96,6 +108,7 @@ view.build(game);
 // ---------- input: drag anywhere, keyboard on desktop ----------
 const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
 const usingTilt = () => !!host && save.settings.controls === "tilt";
+const tiltTimeout = 350;
 // The Android phone playtest needed less travel to reach the same full speed.
 const tiltRange = host?.platform === "android" ? 2.25 : 3.2;
 const tiltResponse = host?.platform === "android" ? .36 : .28;
@@ -109,12 +122,27 @@ if (host) {
   host.motion = (x, y, orientation) => {
     if (paused || !usingTilt() || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const now = performance.now();
-    if (!tilt || tilt.orientation !== orientation || now - tilt.last > 350) {
-      tilt = { ox:x, oy:y, x:0, y:0, last:now, orientation };
+    if (!tilt || tilt.orientation !== orientation || now - tilt.last > tiltTimeout) {
+      tilt = { ox:x, oy:y, x:0, y:0, last:now, orientation, samples:1, started:now };
       return;
     }
-    tilt.x += ((x - tilt.ox) / tiltRange - tilt.x) * tiltResponse;
-    tilt.y += ((y - tilt.oy) / tiltRange - tilt.y) * tiltResponse;
+    const dx = x - tilt.ox, dy = y - tilt.oy;
+    if (tilt.samples < 3) {
+      if (now - tilt.started >= 240) {
+        tilt.ox = x; tilt.oy = y; tilt.samples = 3;
+      } else if (Math.hypot(dx, dy) <= .22) {
+        tilt.samples++;
+        tilt.ox += dx / tilt.samples; tilt.oy += dy / tilt.samples;
+      } else {
+        tilt.ox = x; tilt.oy = y; tilt.samples = 1;
+      }
+    } else if (Math.hypot(dx, dy) <= tiltRange * .12) {
+      tilt.x = tilt.y = 0;
+    } else {
+      const response = 1 - (1 - tiltResponse) ** (Math.min(now - tilt.last, 100) / 33);
+      tilt.x += (dx / tiltRange - tilt.x) * response;
+      tilt.y += (dy / tiltRange - tilt.y) * response;
+    }
     tilt.last = now;
   };
   host.motionUnavailable = () => {
@@ -125,13 +153,14 @@ if (host) {
     toast("Tilt is unavailable. Touch controls are on.");
   };
 }
-const R = 56;
+const R = 48;
 const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused || stick.on || usingTilt()) return;
+  if (paused || stick.on || usingTilt() || e.button !== 0) return;
   stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
   canvas.setPointerCapture(e.pointerId);
   const el = $("stick"); el.style.left = e.clientX + "px"; el.style.top = e.clientY + "px"; el.classList.add("on");
+  el.firstElementChild.style.transform = "";
   sound.unlock();
 });
 canvas.addEventListener("pointermove", (e) => {
@@ -158,31 +187,33 @@ addEventListener("resize", resetStick);
 const keys = new Set();
 addEventListener("keydown", (e) => { keys.add(e.key.toLowerCase()); if (e.key === "Escape" && !paused) pause(); });
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => { keys.clear(); resetStick(); });
 function input() {
   if (bot) return TH.botInput(game, bot, botRand, botMem);
   const now = performance.now();
   if (usingTilt() && now - (tilt?.last ?? tiltStarted) > 1800) host.motionUnavailable();
-  const motion = usingTilt() ? tilt && now - tilt.last <= 350 ? tilt : {x:0,y:0} : stick;
+  const motion = usingTilt() ? tilt && now - tilt.last <= tiltTimeout ? tilt : {x:0,y:0} : stick;
   let { x,y } = motion;
   if (keys.has("arrowleft") || keys.has("a")) x -= 1;
   if (keys.has("arrowright") || keys.has("d")) x += 1;
   if (keys.has("arrowup") || keys.has("w")) y -= 1;
   if (keys.has("arrowdown") || keys.has("s")) y += 1;
   // A small dead zone, then a curve so small moves stay precise.
-  const len = Math.hypot(x, y);
-  if (len < 0.12) return { x: 0, y: 0 };
-  const k = Math.min(1, (len - 0.12) / 0.88) ** 1.2 / len;
+  const len = Math.hypot(x, y), deadZone = usingTilt() ? .12 : .08;
+  if (len <= deadZone) return { x: 0, y: 0 };
+  const k = Math.min(1, (len - deadZone) / (1 - deadZone)) ** (usingTilt() ? 1.2 : 1.1) / len;
+  steered = true;
   return view.screenToTable(x * k,y * k);
 }
 
 // ---------- HUD ----------
 let resultsTimer = 0;
 let toastTimer = 0, growCueAt = -Infinity, blockedProp = null;
-let tutorialRun = false, tutorialFadeAt = null;
+let tutorialRun = false, tutorialFadeAt = null, openingTable = false, steered = false;
 function fitHintOpacity() {
   if (paused) return 0;
   if (save.settings.fitHints === "always") return 1;
-  if (save.settings.fitHints === "off" || !tutorialRun) return 0;
+  if (save.settings.fitHints === "off" || (!tutorialRun && !(openingTable && game.level.order && game.targetAt == null))) return 0;
   return tutorialFadeAt == null ? 1 : Math.max(0, 1 - (game.time - tutorialFadeAt) / .45);
 }
 function toast(text, cls = "") {
@@ -191,34 +222,56 @@ function toast(text, cls = "") {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("on"), 1500);
 }
+function setText(id, text) {
+  const el = $(id);
+  if (el.textContent !== text) el.textContent = text;
+}
+function coach() {
+  const cue = $("steering");
+  const centring = usingTilt() && (!tilt || tilt.samples < 3 || performance.now() - tilt.last > tiltTimeout);
+  const showCue = centring || (tutorialRun && !steered && game.time < 6);
+  cue.hidden = !showCue;
+  if (showCue) {
+    const message = centring ? "Hold steady to centre Tilt" : usingTilt() ? "Tilt to move"
+      : "Drag anywhere on the table to move";
+    setText("steering",message);
+  }
+}
 function hud() {
   const L = game.level, left = Math.ceil(game.left), goal = game.goal;
   if (game.left != null) {
-    $("clock").textContent = left;
+    setText("clock",String(left));
     $("clock").classList.toggle("low", left <= 10);
   }
   const points = Math.round(game.mass * 100);
-  const f = goal ? goal.progress / goal.total : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
+  const f = goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
+    : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
-  if (goal) {
+  if (openingTable && L.order) {
+    setText("goal-text",game.targetAt == null ? orderCue(L.order, goal.collected)
+      : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
+  } else if (goal) {
     const count = `${goal.progress}/${goal.total}`;
-    $("goal-text").textContent = goal.kind === "finale"
+    setText("goal-text",goal.kind === "finale"
       ? game.stage === 0 ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`
         : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
+      : goal.kind === "chain" && L.useChilli && !goal.usedChilli ? "Swallow a chilli"
       : goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
       : goal.kind === "order" ? `${count} for the order`
       : goal.kind === "chain" ? L.world
         ? `${goal.progress - (goal.usedChilli ? 1 : 0)}/${goal.total - (L.useChilli ? 1 : 0)} stack crates`
         : `${count} stack cookies`
-      : `${count} props cleared`;
+      : `${count} props cleared`);
   } else if (L.mode === "blitz") {
-    $("goal-text").textContent = `${points.toLocaleString()} points`;
+    setText("goal-text",`${points.toLocaleString()} points`);
   } else {
-    $("goal-text").textContent = game.targetAt != null ? "Target reached!" : `Eat ${Math.round(f * 100)}% · par ${L.par} s`;
+    setText("goal-text",game.targetAt != null ? openingTable && !game.golden ? "Target reached · hunt the Golden Croissant" : "Target reached!"
+      : openingTable ? `${game.hole.tier === 0 ? "Eat crumbs to grow" : "Swallow bigger bites"} · ${Math.round(f * 100)}%`
+      : `Eat ${Math.round(f * 100)}% · par ${L.par} s`);
   }
   const nm = game.nextMass(), cur = game.tierMass();
-  $("size-label").textContent = "Size " + (game.hole.tier + 1);
+  setText("size-label",`Size ${game.hole.tier + 1}${openingTable && nm != null ? ` → ${game.hole.tier + 2}` : ""}`);
   $("sizefill").style.width = nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
   const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
@@ -227,26 +280,29 @@ function hud() {
     $("gold-chip").title = goldenLabel;
   }
   const status = $("world-status");
-  status.textContent = game.slowed ? "Sticky honey · slowed"
-    : game.boostLeft > 0 ? `Chilli boost · ${Math.ceil(game.boostLeft)} s` : "";
+  setText("world-status",game.slowed ? "Sticky honey · slowed"
+    : game.boostLeft > 0 ? `Chilli boost · ${Math.ceil(game.boostLeft)} s` : "");
   status.hidden = !status.textContent;
   $("frenzy").classList.toggle("on", game.frenzy > 0);
   $("frenzy-fill").style.width = Math.min(100, (game.frenzy / 4) * 100) + "%";
+  coach();
 }
 
 function onEvents(events) {
   view.fx(events);
+  let bite, orderChanged = false, majorCue = false;
   for (const e of events) {
     if (e.type === "swallow") {
-      sound.swallow(e.prop,e.size,e.mass); buzz(e.mass > 2 ? 18 : 6);
-      if (game.level.order?.[e.prop]) updateOrderCounts();
+      if (!bite || (e.orderItem && !bite.orderItem) || (e.orderItem === bite.orderItem && e.mass > bite.mass)) bite = e;
+      orderChanged ||= e.orderItem;
     } else if (e.type === "tier") {
       if (tutorialRun && e.tier === 1 && !save.fitTutorialDone) {
         save.fitTutorialDone = true;
         tutorialFadeAt = game.time;
         store();
       }
-      sound.play("size_up"); buzz(25); toast("Size up!");
+      sound.play("size_up"); buzz([18, 24, 24]);
+      toast(openingTable ? `Size ${e.tier + 1} · bigger bites fit` : "Size up!", "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
@@ -263,6 +319,12 @@ function onEvents(events) {
     }
     else if (e.type === "stage") { sound.play(game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
     else if (e.type === "end") finish(e.result);
+    if (e.type !== "swallow") majorCue = true;
+  }
+  if (orderChanged) updateOrderCounts();
+  if (bite && !majorCue) {
+    sound.swallow(bite.prop,bite.size,bite.mass);
+    buzz(bite.orderItem || bite.mass > 2 ? 18 : 6);
   }
 }
 
@@ -270,27 +332,28 @@ function onEvents(events) {
 let fpsFrames = 0, fpsT = performance.now(), fpsShow = 0, slowFor = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const frameMs = now - last;
+  const dt = Math.min(0.1, frameMs / 1000);
   last = now;
   const t0 = performance.now();
   if (!paused) {
     acc += dt;
     let n = 0;
-    while (game.status === "playing" && acc >= TH.STEP && n < 6) { game.step(input()); acc -= TH.STEP; n++; onEvents(game.drain()); }
+    while (game.status === "playing" && acc >= TH.STEP && n < 6) { game.step(input()); acc -= TH.STEP; n++; }
     if (n === 6) acc = 0;
     onEvents(game.drain());
     if (!ended) hud();
   }
   const fitOpacity = fitHintOpacity();
-  const blocked = view.frame(game, dt, fitOpacity,!paused);
+  const blocked = view.frame(game, dt, fitOpacity, !paused, openingTable && Boolean(game.level.order));
   if (blocked != null && blockedProp == null && fitOpacity === 1 &&
       game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
     growCueAt = game.time;
-    toast("Grow to swallow this");
+    toast("Eat smaller bites to grow");
   }
   blockedProp = blocked;
   if (Q.has("perf") && !paused && game.status === "playing") {
-    perf.push({ ms: performance.now() - t0, dt: dt * 1000 });
+    perf.push({ ms: performance.now() - t0, dt: frameMs });
     if (!window.__th.perfSummary && game.time >= perfSeconds) summarise();
   }
   fpsFrames++;
@@ -314,11 +377,12 @@ requestAnimationFrame(frame);
 // ---------- sheets ----------
 const veil = $("veil"), sheet = $("sheet");
 let onWorldMap = false;
-function show(html) { onWorldMap = false; sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("frenzy").classList.remove("on"); }
+function show(html) { onWorldMap = false; sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("steering").hidden = true; $("frenzy").classList.remove("on"); }
 function hide() { veil.classList.remove("on"); }
 const stars = (n, max = 3) => Array.from({ length: max }, (_, i) => `<span class="${i < n ? "" : "off"}">★</span>`).join("");
 const hasStar = (level) => (save.stars[level.id] || 0) >= 1;
 const unlocked = (i) => Q.has("all") || hasStar(campaignLevels()[i]) || campaignLevels().slice(0,i).every(hasStar);
+const totalStars = () => Object.values(save.stars).reduce((sum, value) => sum + value, 0);
 const blitzMedals = {
   bakery:{bronze:1500,silver:3500,gold:5650},
   harbour:{bronze:1600,silver:3450,gold:5500},
@@ -326,6 +390,7 @@ const blitzMedals = {
 };
 const medalsFor = (level) => blitzMedals[level.world || "bakery"];
 const bestBlitz = (level) => level.world ? (save.paidBlitz[level.world] || 0) : save.blitzBest;
+const bestDaily = (level) => save.dailyBests[level.id] || 0;
 const blitzMedal = (level, score) => {
   const { gold,silver,bronze } = medalsFor(level);
   return score >= gold ? "Gold" : score >= silver ? "Silver" : score >= bronze ? "Bronze" : "";
@@ -370,6 +435,8 @@ function home() {
   const levels = campaignLevels();
   const completed = levels.filter(hasStar).length;
   const locked = !accessible(campaignWorld);
+  const nextIndex = levels.findIndex((level, i) => !hasStar(level) && unlocked(i));
+  const worldStars = levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0);
   const tabs = worldMap ? `<nav class="world-tabs" aria-label="Worlds">
     ${Object.entries(worldNames).map(([id,name]) => `<button type="button" class="btn" data-world="${id}"
       aria-pressed="${id === campaignWorld}">${name}${accessible(id) ? "" : '<img class="glyph" src="assets/ui/lock.webp" alt="Locked">'}</button>`).join("")}</nav>` : "";
@@ -377,10 +444,10 @@ function home() {
     const open = unlocked(i), earned = save.stars[L.id] || 0, zen = hasStar(L);
     const detail = !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
-    return `<div class="level-entry">
+    return `<div class="level-entry${i === nextIndex ? " next-table" : ""}">
       <button class="level" data-level="${i}" ${open ? "" : "disabled"}>
         <span class="level-number">${i + 1}</span>
-        <span class="level-copy"><strong>${L.name}</strong><small>${detail}</small></span>
+        <span class="level-copy"><strong>${L.name}</strong><small>${i === nextIndex && completed ? "Up next · " : ""}${detail}</small></span>
         ${open ? `<span class="stars" aria-label="${earned} of 3 stars">${stars(earned)}</span>` :
                   '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
       </button>
@@ -401,12 +468,13 @@ function home() {
       <div class="campaign-world-summary">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/${worldIcons[campaignWorld]}.webp" alt="">
-        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} levels cleared`}</small></div>
+        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars`}</small></div>
       </div>
       <div class="world-map" data-map="${campaignWorld}" aria-hidden="true"></div>
-      ${locked ? '<div class="actions"><button type="button" class="btn primary" id="full-game">View Full Game</button></div>' : `
+      ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p><div class="actions"><button type="button" class="btn primary" id="full-game">View Full Game</button></div>` : `
       <div class="world-actions">
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
+        ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
         ${worldStickers[campaignWorld] ? '<button class="btn" id="stickers">Snack-opedia</button>' : ""}
       </div>`}
@@ -432,7 +500,13 @@ function home() {
     sheet.querySelector('[aria-pressed="true"]')?.focus();
   }));
   $("blitz")?.addEventListener("click", () => start("blitz"));
+  $("daily")?.addEventListener("click", () => {
+    dailyRun = TH.dailyPlate(new Date());
+    start("daily");
+  });
   $("sheet-title").focus({ preventScroll: true });
+  const mapIndex = lastTableByWorld.get(campaignWorld) ?? nextIndex;
+  if (mapIndex > 0) sheet.querySelector(`[data-level="${mapIndex}"]`)?.scrollIntoView({block:"nearest"});
 }
 
 function showPlaytests() {
@@ -489,7 +563,8 @@ function showWorldTests() {
 }
 
 function showSkins(tab = "rim") {
-  const total = Object.values(save.stars).reduce((sum, value) => sum + value, 0);
+  const total = totalStars();
+  const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > total);
   const selected = selectedSkin();
   const currentFace = selectedFace();
   const rimTiles = () => [...Object.entries(SKIN_STARS),["golden",fullGame ? 0 : Infinity]].map(([id,need]) =>
@@ -508,7 +583,7 @@ function showSkins(tab = "rim") {
     </li>`;
   }).join("");
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Skins</h2>
-    ${tab === "rim" ? `<p>${total} stars earned</p>` : ""}</header>
+    ${tab === "rim" ? `<p>${total} stars earned${nextRim ? ` · ${skinName(nextRim[0])} at ${nextRim[1]}` : ""}</p>` : ""}</header>
     <div class="seg skin-tabs" role="group" aria-label="Skin type">
       <button type="button" data-skin-tab="rim" aria-pressed="${tab === "rim"}">Rim</button>
       <button type="button" data-skin-tab="face" aria-pressed="${tab === "face"}">Face</button>
@@ -600,9 +675,25 @@ function orderItems(order, collected) {
   return Object.entries(order).map(([type, quantity]) => {
     const count = collected?.[type] || 0;
     const name = orderName(type, quantity);
-    if (!collected) return `<li><span>${name}</span><b>${quantity}</b></li>`;
-    return `<li class="${count === quantity ? "ok" : ""}"><span>${name}</span><b>${count}/${quantity}</b></li>`;
+    const icon = ["strawberry","sugar","muffin"].includes(type)
+      ? `<img class="ingredient" alt="" src="assets/ui/ingredient_${type}.webp" width="22" height="22">` : "";
+    if (!collected) return `<li>${icon}<span>${name}</span><b>${quantity}</b></li>`;
+    return `<li class="${count === quantity ? "ok" : ""}">${icon}<span>${name}</span><b>${count}/${quantity}</b></li>`;
   }).join("");
+}
+
+function missingIngredients(order, collected) {
+  return Object.entries(order).filter(([type, quantity]) => (collected[type] || 0) < quantity);
+}
+
+function orderCue(order, collected) {
+  const missing = missingIngredients(order, collected);
+  const ready = missing.filter(([type]) => TH.PROPS[type].minRadius <= game.hole.r);
+  if (!ready.length) return "Eat smaller bites to grow for the order";
+  if (ready.length > 1) return "Collect the ingredients below";
+  const [[type, quantity]] = ready;
+  const left = quantity - (collected[type] || 0);
+  return `Collect ${left} ${orderName(type,left).toLowerCase()}`;
 }
 
 function updateOrderCounts() {
@@ -613,6 +704,11 @@ function objectives(L) {
   const check = (icon, label) => `<li><img class="glyph" src="assets/ui/${icon}.webp" alt="">${label}</li>`;
   const mastery = check("clock", `Beat par in ${L.par} s`) + check("golden", "Find the Golden Croissant");
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
+  if (L.daily) {
+    const best = bestDaily(L);
+    return check("clock","Score as much as you can in 60 seconds") +
+      (best ? check("star_on", `Personal best ${best.toLocaleString()}`) : "");
+  }
   if (L.mode === "blitz") {
     const { bronze,silver,gold } = medalsFor(L), best = bestBlitz(L);
     return check("clock","Score as much as you can in 90 seconds") +
@@ -628,18 +724,22 @@ function objectives(L) {
     check("frenzy", "Topple the stacks with soda bursts") +
     check("target", `Collect ${game.goal.total - (L.useChilli ? 1 : 0)} stack ${L.world ? "crates" : "cookies"}`) +
     deadline + (L.campaign ? mastery : "");
-  return check("target", `Reach the target in ${L.time} s`) + mastery;
+  return check("target", openingTable ? `Swallow enough food to fill the goal bar in ${L.time} s` : `Reach the target in ${L.time} s`) + mastery;
 }
 
 function start(i, mode) {
   if (host && typeof i !== "number" && i !== "blitz") return;
-  const level = i === "blitz" ? TH.BLITZ[campaignWorld] : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
+  const level = i === "daily" ? dailyRun : i === "blitz" ? TH.BLITZ[campaignWorld]
+    : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   if (!level || !accessible(level.world)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
   clearTimeout(resultsTimer);
   levelIndex = i;
   game = TH.createGame({ level, mode });
   const L = game.level;
+  if (typeof i === "number") lastTableByWorld.set(campaignWorld,i);
+  openingTable = typeof i === "number" && i < 3 && !L.world && !mode;
+  steered = false;
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
   tutorialFadeAt = null;
   blockedProp = null;
@@ -657,8 +757,12 @@ function start(i, mode) {
   $("order-counts").hidden = !L.order;
   $("world-status").hidden = true;
   if (L.order) updateOrderCounts();
-  if (L.campaign && !L.mode) { save.plays++; store(); }
-  const heading = L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  if (L.campaign && !L.mode) {
+    save.plays++;
+    save.lastWorld = campaignWorld;
+    store();
+  }
+  const heading = L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -689,6 +793,7 @@ function resumePlay() {
   paused = false;
   last = performance.now();
   syncMotion(true);
+  coach();
   sound.select(worldMusic[game.level.world || "bakery"]);
 }
 
@@ -773,8 +878,9 @@ function faceReward(previous) {
 function finishMode(r) {
   const level = game.level, zen = level.mode === "zen";
   const before = unlockedFaces();
-  const previous = zen ? 0 : bestBlitz(level);
-  if (zen) save.zen[level.id] = true;
+  const previous = zen ? 0 : level.daily ? bestDaily(level) : bestBlitz(level);
+  if (level.daily) save.dailyBests[level.id] = Math.max(previous,r.score);
+  else if (zen) save.zen[level.id] = true;
   else if (level.world) save.paidBlitz[level.world] = Math.max(previous,r.score);
   else save.blitzBest = Math.max(previous,r.score);
   const reward = faceReward(before);
@@ -782,15 +888,15 @@ function finishMode(r) {
   sound.select("menu");
   sound.play("win");
   buzz([20,40,20]);
-  const medal = zen ? "" : blitzMedal(level,r.score);
+  const medal = zen || level.daily ? "" : blitzMedal(level,r.score);
   const score = zen ? `<li class="ok"><span>Props cleared</span><b>${r.eaten}/${r.total}</b></li>`
     : `<li><span>Score</span><b>${r.score.toLocaleString()}</b></li>
       ${r.eaten === r.total ? '<li class="ok"><span>Table clear</span><b>Time bonus earned</b></li>' : ""}
-      <li><span>Personal best</span><b>${bestBlitz(level).toLocaleString()}</b></li>`;
+      <li><span>Personal best</span><b>${(level.daily ? bestDaily(level) : bestBlitz(level)).toLocaleString()}</b></li>`;
   resultsTimer = setTimeout(() => {
     show(`<header class="sheet-head result-head">
         <span class="eyebrow">${level.name}</span>
-        <h2 id="sheet-title" tabindex="-1">${zen ? "Counter cleared!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
+        <h2 id="sheet-title" tabindex="-1">${zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
         ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
       </header>
       <ul class="checks results">${score}</ul>
@@ -832,6 +938,8 @@ function finish(r) {
   if (r.stars) sound.play("star_"+r.stars,1,640);
   buzz(r.stars > 0 ? [20, 40, 20, 40, 60] : 60);
   const next = levelIndex + 1 < campaignLevels().length && unlocked(levelIndex + 1);
+  const showNext = next && r.stars > 0;
+  const nextTable = showNext ? campaignLevels()[levelIndex + 1].name : "";
   const nextWorld = worldMap && r.finale ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
   const headline = r.finale ? `You ate ${worldNames[campaignWorld]}!` : r.stars === 0 ? "Not quite!"
     : r.goal?.kind === "order" ? "Order filled!" : r.goal?.kind === "chain" ? L.world ? "Crate stacks cleared!" : "Cookie stacks cleared!"
@@ -841,11 +949,22 @@ function finish(r) {
     : r.goal ? `<li class="${r.targetAt != null ? "ok" : ""}"><span>${r.goal.kind === "finale" ? "Delivery goals"
       : L.world ? "Stack objectives" : "Stack cookies"}</span><b>${r.goal.progress}/${r.goal.total}</b></li>`
     : `<li class="${r.targetAt != null ? "ok" : ""}"><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target) * 100)}%</b></li>`;
+  const missing = L.order ? missingIngredients(L.order,r.goal.collected).map(([type, quantity]) => {
+      const left = quantity - (r.goal.collected[type] || 0);
+      return `${left} ${orderName(type,left).toLowerCase()}`;
+    }) : [];
+  if (L.clearHoney && (r.goal.spills || 0) < L.clearHoney) missing.push("clear the remaining honey");
+  const resultTip = r.stars === 0 ? missing.length ? `Still needed · ${missing.join(", ")}`
+    : L.goal === "chain" ? !r.goal.toppled ? "Grow until the soda fits, then pop it by the stack." : "Grow a little more to swallow the loose pieces."
+    : L.town ? "Grow on the table to reach the final delivery." : "Start with crumbs, then swallow bigger bites to fill the goal bar."
+    : r.stars === 1 ? `Beat ${r.par} s to earn a second star.`
+    : r.stars === 2 ? "Beat par and find the Golden Croissant in one run for three stars." : "";
   resultsTimer = setTimeout(() => {
     show(`<div class="campaign-result-details" tabindex="0" role="region" aria-label="Level results">
       <header class="sheet-head result-head">
         <span class="eyebrow">${L.name}</span>
         <h2 id="sheet-title" tabindex="-1">${headline}</h2>
+        ${resultTip ? `<p>${resultTip}</p>` : ""}
         <div class="big-stars" aria-label="${r.stars} of 3 stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}"><img alt="" src="assets/ui/star_${k < r.stars ? "on" : "off"}.webp"></span>`).join("")}</div>
       </header>
       <ul class="checks results">
@@ -863,10 +982,10 @@ function finish(r) {
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
       ${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
       </div>
-      <div class="campaign-result-actions">
-        ${next ? `<button class="btn primary" id="next">Next level<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
+      <div class="campaign-result-actions${nextTable ? " opening-next" : ""}">
+        ${showNext ? `<button class="btn primary" id="next">${nextTable ? `<span>Next<small>${nextTable}</small></span>` : "Next level"}<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
         ${nextWorld ? `<button class="btn primary" id="next-world">Visit ${worldNames[nextWorld]}</button>` : ""}
-        <button class="btn ${next || nextWorld ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">Play again</button>
+        <button class="btn ${showNext || nextWorld ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">${r.stars ? "Play again" : "Retry"}</button>
         <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
@@ -874,7 +993,7 @@ function finish(r) {
     $("menu").addEventListener("click", home);
     $("reward-skins")?.addEventListener("click",() => showSkins("face"));
     $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));
-    if (next) $("next").addEventListener("click", () => start(levelIndex + 1));
+    if (showNext) $("next").addEventListener("click", () => start(levelIndex + 1));
     $("next-world")?.addEventListener("click",() => { campaignWorld = nextWorld; home(); });
   }, r.finale ? 1400 : 700);
 }

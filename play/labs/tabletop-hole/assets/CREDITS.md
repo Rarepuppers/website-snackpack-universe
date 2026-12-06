@@ -39,3 +39,11 @@ Editable Blender sources, original renders, and lossless audio masters are in
 `apps/tabletop-hole/_incoming/paid-worlds-2026-12-06/` in the SnackPack monorepo.
 The production harbour uses a new lighthouse model. The boat, delivery van
 and monster truck continue to use the Snack Haul models listed above.
+
+## Bakery Hills polish proof
+
+SnackPack Studios revised the strawberry, muffin, mug, toaster, soda, cookie
+and counter. The recipe icons use renders of the game models. The six additional
+swallow sounds are original syntheses made with the Batch E tools. Blender and
+WAV masters and generation sources are in
+`apps/tabletop-hole/_incoming/bakery-polish-2026-12-07/` in the SnackPack monorepo.

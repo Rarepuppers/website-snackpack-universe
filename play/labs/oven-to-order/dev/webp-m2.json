@@ -1,0 +1,363 @@
+{
+  "webp/ui/cash.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/pause.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/play.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/home.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/settings.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/back.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/close.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/star_on.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/star_off.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/lock.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/daily.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/wardrobe.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/map.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/upgrade.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/speed.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/stack.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/machine_speed.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/magnet.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/helper.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/sound_on.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/sound_off.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/music_on.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/music_off.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/vibe_on.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/vibe_off.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/hand_left.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/hand_right.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/full_game.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/rush.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/offline.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/shop_bakery.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/shop_diner.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/shop_depot.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/bread.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/croissant.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/cake.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/popcorn.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/burger.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/fries.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/pallet.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/pin_open.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/pin_locked.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000
+  },
+  "webp/ui/panel.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000,
+    "slice": [
+      22,
+      22,
+      22,
+      22
+    ]
+  },
+  "webp/ui/button.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000,
+    "slice": [
+      22,
+      22,
+      22,
+      22
+    ]
+  },
+  "webp/ui/card.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 16000,
+    "slice": [
+      22,
+      22,
+      22,
+      22
+    ]
+  },
+  "webp/art/map.webp": {
+    "size": [
+      1080,
+      1920
+    ],
+    "maxBytes": 300000
+  },
+  "webp/art/menu_bg.webp": {
+    "size": [
+      1080,
+      1920
+    ],
+    "maxBytes": 200000
+  },
+  "webp/art/title_logo.webp": {
+    "size": [
+      1200,
+      600
+    ],
+    "maxBytes": 120000
+  },
+  "webp/owners/mabel.webp": {
+    "size": [
+      512,
+      512
+    ],
+    "maxBytes": 60000
+  }
+}

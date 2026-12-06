@@ -1,5 +1,11 @@
 import { levels } from './levels.js';
 import { contentLevels } from './content-levels.js';
+import { lunchboxClub } from './lunchbox-club.js';
+import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
+
+const picnic = lunchboxClub.find(({id}) => id==='club-15');
+const pantry = fridgeExpansion[0];
+const display = depotExpansion[0];
 
 export const replayBoards = [
   {
@@ -32,10 +38,52 @@ export const replayBoards = [
     solution:[{id:0,x:0,z:0,y:0,rotation:0},{id:2,x:1,z:0,y:0,rotation:0},
       {id:1,x:0,z:1,y:0,rotation:0},{id:4,x:2,z:0,y:0,rotation:0},{id:3,x:2,z:1,y:0,rotation:0}],
   },
+  {
+    ...picnic,id:'picnic-requests',n:0,collection:'bonus',title:'Mabel’s Picnic Requests',
+    line:'Pack the clipped tin. You can fulfil either request and come back for the other.',
+  },
+  {
+    ...pantry,id:'pantry-requests',n:0,collection:'bonus',title:'Farmer Dot’s Pantry Requests',
+    container:{...pantry.container,size:[5,3,1]},
+    line:'Fill the door rack. Keep the long bag by the edge or put the butter blocks side by side.',
+  },
+  {
+    ...display,id:'market-requests',n:0,collection:'bonus',title:'Captain Comb’s Market Requests',
+    container:{...display.container,size:[4,4,2]},
+    line:'Stock the Dry and Cold bays. Try to keep the milk and ice cream together and pair the parcels.',
+  },
+  {
+    id:'one-more-snack',world:1,host:'mabel',title:'Room for One More',
+    line:'Mabel has one last snack to send. Move a packed piece if you need a clear strip for the wrap.',
+    container:{id:'bento_small',size:[3,3,1]},items:['wrap','sandwich','carrots','cheese','apple'],
+    rules:['fit'],
+    house:{type:'touch',prop:'wrap',with:'carrots',text:'Keep the wrap beside the carrots.'},group:['cheese','apple'],
+    solution:[{id:1,x:0,z:0,y:0,rotation:0},{id:2,x:0,z:1,y:0,rotation:0},
+      {id:0,x:0,z:2,y:0,rotation:0},{id:3,x:2,z:0,y:0,rotation:0},{id:4,x:2,z:1,y:0,rotation:0}],
+  },
+  {
+    id:'cupcake-cushion',world:2,host:'farmer_dot',title:'Cupcake Cushion',
+    line:'Farmer Dot is bringing cupcakes to the picnic. Find them a flat base and keep the space above clear.',
+    container:{id:'pantry',size:[4,3,2]},items:['leftovers','cupcakes','butter','lettuce'],
+    rules:['fit','support','fragile'],
+    house:{type:'layer',prop:'cupcakes',layer:1,text:'Put the cupcakes on layer 2.'},group:['butter','lettuce'],
+    solution:[{id:0,x:0,z:0,y:0,rotation:0},{id:1,x:0,z:0,y:1,rotation:0},
+      {id:2,x:2,z:0,y:0,rotation:0},{id:3,x:2,z:1,y:0,rotation:0}],
+  },
+  {
+    id:'two-delivery-notes',world:3,host:'captain_comb',title:'Two Delivery Notes',
+    line:'Captain Comb can take the order once both bays are packed. Try either request, or fit them both into one load.',
+    container:{id:'crate',size:[4,4,2],zones:[{category:'dry',x:0,width:2},{category:'cold',x:2,width:2}]},
+    items:['c_bread','parcel_111','c_milk','c_icecream','c_cheese'],rules:['fit','support','heavy'],
+    house:{type:'touch',prop:'c_milk',with:'c_icecream',text:'Keep the milk beside the ice cream.'},
+    group:['c_bread','parcel_111'],
+    solution:[{id:0,x:0,z:0,y:0,rotation:0},{id:1,x:0,z:2,y:0,rotation:0},
+      {id:2,x:2,z:0,y:0,rotation:0},{id:3,x:3,z:0,y:0,rotation:0},{id:4,x:2,z:2,y:0,rotation:0}],
+  },
 ];
 
-export const freePackBoards = [levels[0],levels[3],contentLevels[0]].map((level) => ({
-  ...level, id:`free-${level.id}`, n:0, freePack:true,
+export const freePackBoards = [levels[0],levels[3],contentLevels[0],picnic,pantry,display].map((level) => ({
+  ...level, id:`free-${level.id}`, n:0, freePack:true, collection:'free-pack',
   title:`Free Pack · ${level.title}`,
   line:'Place as many pieces as you like. Finish whenever you’re happy with the box.',
   house:null, group:null,

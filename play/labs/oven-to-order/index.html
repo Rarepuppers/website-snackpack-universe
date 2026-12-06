@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#e9eedc">
+  <title>Oven to Order: Idle Tycoon</title>
+  <link rel="stylesheet" href="./assets/ui-tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="game" aria-label="Oven to Order Bakery">
+  <canvas id="scene" aria-label="Mabel’s Bakery floor"></canvas>
+  <header class="masthead">
+    <div class="heading">
+      <span class="location">Oven to Order</span>
+      <h1>Mabel’s Bakery</h1>
+    </div>
+    <div class="top-actions">
+      <div class="money"><span>Cash</span><strong id="cash">$0</strong></div>
+      <button class="icon-button pause" id="pause" aria-label="Pause"><span></span><span></span></button>
+    </div>
+    <div class="progress-row">
+      <progress id="progress" max="19" value="0" aria-label="Bakery improvements"></progress>
+      <span id="progress-label">0 / 19 built</span>
+    </div>
+  </header>
+  <div id="world-labels" aria-label="Walk to a station"></div>
+  <div id="joystick" hidden aria-hidden="true"><div></div></div>
+  <aside class="meter" id="meter" hidden aria-live="off"></aside>
+  <footer class="tray">
+    <div id="owner" class="owner"><img src="./assets/webp/owners/mabel.webp" alt=""><span>Mabel Crumb</span></div>
+    <div class="task">
+      <strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
+      <span id="detail">Walk to workstations to pick up or unload.</span>
+    </div>
+    <div class="stack-counter"><span>Tray</span><strong id="stack">0 / 6</strong></div>
+  </footer>
+  <nav class="quick" aria-label="Shop menus">
+    <button id="map-open" type="button">Map</button>
+    <button id="daily-open" type="button">Daily order</button>
+    <button id="upgrades-open" type="button" hidden>Upgrades</button>
+  </nav>
+  <dialog id="pause-sheet" aria-labelledby="sheet-title">
+    <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
+    <div id="panel"></div>
+  </dialog>
+  <div id="notice" class="notice" hidden role="status"></div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

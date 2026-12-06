@@ -2,6 +2,8 @@ import { createGame, drop, lift, movePlaced, unpack } from './engine.js';
 
 export const SAVE_KEY = 'neatpack_save_v1';
 const keepsakes = ['secret_pick','secret_feather','secret_button'];
+const shelfItems = [...keepsakes,'milestone_picnic','milestone_pantry','milestone_dispatch'];
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const defaults = { sound: false, music: false, haptics: false, leftHanded: false,
   reducedMotion: false, largeText: false };
 const matchingStoryLevel = (levels,id) => levels.some((level) => level.n && !level.date && level.id===id);
@@ -22,10 +24,16 @@ export function readSave(storage, levels) {
       .filter(([id,n]) => ids.has(id) && Number.isInteger(n) && n>=1 && n<=3) : []),
     daily: Object.fromEntries(valid && record(raw.daily) ? Object.entries(raw.daily)
       .filter(([key,n]) => isDaily(`daily-${key}`) && best(n)) : []),
+    dailyRecipeStart: valid && datePattern.test(raw.dailyRecipeStart) ? raw.dailyRecipeStart : null,
+    requests: Object.fromEntries(valid && record(raw.requests) ? Object.entries(raw.requests)
+      .filter(([id,flags]) => ids.has(id) && Number.isInteger(flags) && flags > 0 && flags <= 3) : []),
+    favorites: valid && Array.isArray(raw.favorites) ?
+      [...new Set(raw.favorites.filter((id) => ids.has(id)))]: [],
     secret: valid && Array.isArray(raw.secret) ? [...new Set(raw.secret.filter((id) =>
       keepsakes.includes(id)))] : [],
     shelf: Object.fromEntries(valid && record(raw.shelf) ? Object.entries(raw.shelf)
-      .filter(([id,slot]) => keepsakes.includes(id) && Number.isInteger(slot) && slot>=0 && slot<keepsakes.length) : []),
+      .filter(([id,slot]) => shelfItems.includes(id) && Number.isInteger(slot) &&
+        slot >= 0 && slot < 3) : []),
     theme: valid && typeof raw.theme==='string' ? raw.theme : '',
     boards: Object.fromEntries(valid && record(raw.boards) ? Object.entries(raw.boards)
       .filter(([id,moves]) => (ids.has(id) || isDaily(id)) && Array.isArray(moves)) : []),
@@ -65,7 +73,7 @@ export function saveBoard(save, state) {
   else delete save.boards[id];
 }
 
-export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false } = {}) {
+export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false, favorite } = {}) {
   save.savedAt = Date.now();
   if (!storage) return;
   try {
@@ -80,10 +88,20 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     for (const [date,stars] of Object.entries(save.daily)) {
       latest.daily[date] = Math.max(stars,latest.daily[date] ?? 0);
     }
+    latest.dailyRecipeStart ??= save.dailyRecipeStart;
+    for (const [id,flags] of Object.entries(save.requests)) {
+      latest.requests[id] = (latest.requests[id] ?? 0) | flags;
+    }
     latest.secret = [...new Set([...latest.secret,...save.secret])];
     if (theme) latest.theme = save.theme;
     if (deferred) latest.deferred = save.deferred;
     if (shelf) latest.shelf = save.shelf;
+    if (favorite) {
+      const saved = new Set(latest.favorites);
+      if (save.favorites.includes(favorite)) saved.add(favorite);
+      else saved.delete(favorite);
+      latest.favorites = [...saved];
+    }
     if (board) {
       if (save.boards[save.active]) latest.boards[save.active] = save.boards[save.active];
       else delete latest.boards[save.active];
@@ -93,6 +111,9 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     save.boards = latest.boards;
     save.stars = latest.stars;
     save.daily = latest.daily;
+    save.dailyRecipeStart = latest.dailyRecipeStart;
+    save.requests = latest.requests;
+    save.favorites = latest.favorites;
     save.secret = latest.secret;
     save.deferred = latest.deferred;
     save.shelf = latest.shelf;

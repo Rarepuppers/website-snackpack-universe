@@ -1,0 +1,183 @@
+{
+  "char_manager": {
+    "file": "glb/char_manager.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "char_manager_alt1": {
+    "file": "glb/char_manager_alt1.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "char_manager_alt2": {
+    "file": "glb/char_manager_alt2.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "shopper_postie": {
+    "file": "glb/shopper_postie.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "shopper_gran": {
+    "file": "glb/shopper_gran.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "shopper_kid": {
+    "file": "glb/shopper_kid.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "char_mabel": {
+    "file": "glb/char_mabel.glb",
+    "group": "rig",
+    "maxTris": 3000
+  },
+  "bakery_floor": {
+    "file": "glb/bakery_floor.glb",
+    "group": "kit",
+    "maxTris": 150
+  },
+  "bakery_floor_b": {
+    "file": "glb/bakery_floor_b.glb",
+    "group": "kit",
+    "maxTris": 150
+  },
+  "bakery_wall": {
+    "file": "glb/bakery_wall.glb",
+    "group": "kit",
+    "maxTris": 400
+  },
+  "bakery_corner": {
+    "file": "glb/bakery_corner.glb",
+    "group": "kit",
+    "maxTris": 400
+  },
+  "bakery_window": {
+    "file": "glb/bakery_window.glb",
+    "group": "kit",
+    "maxTris": 400
+  },
+  "bakery_door": {
+    "file": "glb/bakery_door.glb",
+    "group": "kit",
+    "maxTris": 400
+  },
+  "crate_flour": {
+    "file": "glb/crate_flour.glb",
+    "group": "prop",
+    "maxTris": 3000,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "mixer": {
+    "file": "glb/mixer.glb",
+    "group": "prop",
+    "maxTris": 3000,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "oven": {
+    "file": "glb/oven.glb",
+    "group": "prop",
+    "maxTris": 3000,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "in_slot",
+      "out_slot"
+    ]
+  },
+  "shelf_bread": {
+    "file": "glb/shelf_bread.glb",
+    "group": "prop",
+    "maxTris": 2000,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "out_slot"
+    ]
+  },
+  "register": {
+    "file": "glb/register.glb",
+    "group": "prop",
+    "maxTris": 2000,
+    "cells": [
+      2,
+      1
+    ],
+    "anchors": [
+      "queue"
+    ]
+  },
+  "bin": {
+    "file": "glb/bin.glb",
+    "group": "prop",
+    "maxTris": 800,
+    "cells": [
+      1,
+      1
+    ],
+    "anchors": []
+  },
+  "pad": {
+    "file": "glb/pad.glb",
+    "group": "prop",
+    "maxTris": 800,
+    "cells": [
+      2,
+      2
+    ],
+    "anchors": []
+  },
+  "cash_note": {
+    "file": "glb/cash_note.glb",
+    "group": "prop",
+    "maxTris": 40
+  },
+  "cash_bundle": {
+    "file": "glb/cash_bundle.glb",
+    "group": "prop",
+    "maxTris": 800
+  },
+  "item_flour": {
+    "file": "glb/item_flour.glb",
+    "group": "item",
+    "maxTris": 300,
+    "stackH": 0.14
+  },
+  "item_dough": {
+    "file": "glb/item_dough.glb",
+    "group": "item",
+    "maxTris": 300,
+    "stackH": 0.1
+  },
+  "item_bread": {
+    "file": "glb/item_bread.glb",
+    "group": "item",
+    "maxTris": 300,
+    "stackH": 0.12
+  },
+  "item_bread_b": {
+    "file": "glb/item_bread_b.glb",
+    "group": "item",
+    "maxTris": 300,
+    "stackH": 0.12
+  }
+}

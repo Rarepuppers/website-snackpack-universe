@@ -1,6 +1,18 @@
 import { itemName } from './catalogue.js';
 import { orient } from './engine.js';
 import { levels } from './levels.js';
+import { lunchboxClub } from './lunchbox-club.js';
+
+const curatedNumbers = [1,2,5,6,7,8,10];
+const oneDay = 86400000;
+
+export function dailyRecipeStart(save, today) {
+  const dates = [today,...Object.keys(save.daily),...Object.keys(save.boards)
+    .filter((id) => id.startsWith('daily-')).map((id) => id.slice(6))];
+  if (save.active.startsWith('daily-')) dates.push(save.active.slice(6));
+  const latest = Math.max(...dates.map((date) => Date.parse(date)).filter(Number.isFinite));
+  return new Date(latest + oneDay).toISOString().slice(0,10);
+}
 
 export function dateKey(date = new Date()) {
   return [date.getFullYear(), date.getMonth()+1, date.getDate()]
@@ -14,8 +26,17 @@ export function recentDates(date = new Date()) {
   return Array.from({length:7}, (_,offset) => dateKey(new Date(year,month,day-offset,12)));
 }
 
-export function dailyLevel(key, catalogue) {
-  // Version 1 is the permanent recipe for the original date keys and saved boards.
+export function dailyLevel(key, catalogue, curatedFrom) {
+  const day = Math.floor(Date.parse(key)/oneDay);
+  const slot = ((day % 14) + 14) % 14;
+  if (curatedFrom && key >= curatedFrom && slot < curatedNumbers.length) {
+    const recipe = lunchboxClub.find(({n}) => n===curatedNumbers[slot]);
+    return {
+      ...recipe, id:`daily-${key}`, date:key, n:0, collection:'daily', title:'Daily Bento',
+      line:`${recipe.title} · Mabel’s Daily Puzzle for ${key}.`,
+    };
+  }
+  // Version 1 remains the recipe for dates before this installation's cutoff.
   let seed = 123751;
   for (const character of key) seed = (Math.imul(seed,751) + character.charCodeAt(0)) >>> 0;
   seed = Math.imul(seed ^ (seed >>> 16),0x45d9f3b) >>> 0;

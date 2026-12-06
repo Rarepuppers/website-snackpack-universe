@@ -1,13 +1,21 @@
 // Paths shared by the website and the offline app build.
 const embeddedAssets = null;
 
-export const crumbModels = ["roll", "arrow", "sprinkle", "biscuit", "mini", "jelly", "flap"];
+export const crumbModels = ["roll", "arrow", "sprinkle", "biscuit", "mini", "jelly", "flap", "kernel", "spitter", "blob", "shot"];
 export const trayModels = ["chili", "soda", "vortex", "freeze", "popcorn", "shock"];
-export const tableArt = {
-  bistro: { card: "art/bistro-menu.webp", board: "art/table_bistro_counter_board.webp" },
-  picnic: { card: "art/picnic-menu.webp", board: "art/table_picnic_blanket_board.webp" },
-  freezer: { card: "art/freezer-menu.webp", board: "art/table_frosty_freezer_board.webp" }
+export const heroModels = {
+  corgi: "corgi-on-the-cob", ted: "ted-e-bear", waffle: "belgian-waffle",
+  panda: "panda-cake", pork: "pork-ulele", fox: "foxy-lox"
 };
+export const tableArt = {
+  bistro: { card: "art/bistro-menu.webp", board: "art/table_bistro_counter_board.webp", model: "models/tables/table_bistro_counter.glb" },
+  picnic: { card: "art/picnic-menu.webp", board: "art/table_picnic_blanket_board.webp", model: "models/tables/table_picnic_blanket.glb" },
+  freezer: { card: "art/freezer-menu.webp", board: "art/table_frosty_freezer_board.webp", model: "models/tables/table_frosty_freezer.glb" }
+};
+
+export const cardIllustration = (id) => `ui/cards/card_${id}.webp`;
+export const menuIcon = (id) => `ui/${id}.webp`;
+export const tabletopPortrait = (id) => `art/portraits/tabletop/${id}.webp`;
 export const heroPortraits = {
   corgi: "art/portraits/corgi.webp",
   ted: "art/portraits/ted.webp",

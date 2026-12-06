@@ -1,15 +1,14 @@
 // Tilt Survivors renderer: draws the flat 2D game as a tabletop diorama.
-// Every model is code-built for now. Codex's Blender GLBs replace them in
-// phase 2, and these stay as the fallback while art is missing.
+// Blender models load over the code-built fallback meshes.
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
-import { assetBytes, assetURL, crumbModels, tableArt, trayModels } from "./assets.js";
+import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } from "./assets.js";
 
 const TS = window.TiltSurvivors;
-const { ARENA, CRUMBS, BALANCE } = TS;
+const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
 const W = ARENA.w, H = ARENA.h;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
@@ -306,18 +305,63 @@ export class Renderer {
     this.fxTextures = {};
     this.fxQuad = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 
-    for (const id of crumbModels) add(`models/crumbs/crumb_${id}.glb`, glb, (scene) => {
+    const installInstance = (mesh, scene) => {
       const pieces = [];
       scene.traverse((node) => { if (node.isMesh) pieces.push(node); });
-      if (pieces.length !== 1 || Array.isArray(pieces[0].material)) throw new Error("Expected one crumb primitive");
+      if (pieces.length !== 1 || Array.isArray(pieces[0].material)) throw new Error("Expected one instanced primitive");
       const [shape] = pieces;
-      const instanced = this.inst[id];
-      instanced.geometry.dispose();
-      instanced.material.dispose();
-      instanced.geometry = shape.geometry.clone().applyMatrix4(shape.matrixWorld);
+      const geometry = shape.geometry.clone().applyMatrix4(shape.matrixWorld);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.geometry = geometry;
       shape.geometry.dispose();
-      instanced.material = shape.material;
-      instanced.boundingSphere = null;
+      mesh.material = shape.material;
+      mesh.boundingSphere = null;
+    };
+
+    for (const [id, slug] of Object.entries(heroModels)) add(`models/heroes/hero_${slug}.glb`, glb, (scene) => {
+      const legs = ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name));
+      const tail = scene.getObjectByName("tail");
+      if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true };
+      this.player.add(scene);
+      this.setHero(this.heroId, this.heroPaint);
+    });
+
+    for (const [id, { board, model: file }] of Object.entries(tableArt)) {
+      const boardReady = tex(board).then((texture) => {
+        this.boardTex[id]?.dispose();
+        this.boardTex[id] = texture;
+        if (this.tableId === id) {
+          this.boardMat.map = texture;
+          this.boardMat.needsUpdate = true;
+        }
+        return texture;
+      }, () => null);
+      add(file, glb, async (scene) => {
+        const texture = await boardReady;
+        if (!texture) throw new Error(`Missing ${id} board`);
+        const map = texture.clone();
+        map.flipY = false;
+        map.needsUpdate = true;
+        scene.traverse((node) => {
+          if (!node.isMesh) return;
+          node.castShadow = false;
+          for (const material of [].concat(node.material)) {
+            if (material.name !== "board") continue;
+            material.vertexColors = false;
+            material.map = map;
+            material.needsUpdate = true;
+          }
+        });
+        this.tableModels[id] = scene;
+        this.scene.add(scene);
+        this.updateTableArt();
+      });
+    }
+
+    for (const id of crumbModels) add(`models/crumbs/crumb_${id}.glb`, glb, (scene) => {
+      installInstance(this.inst[id], scene);
       this.crumbArt[id] = true;
     });
 
@@ -331,67 +375,52 @@ export class Renderer {
       }
     });
 
-    add("models/heroes/hero_corgi-on-the-cob.glb", glb, (scene) => {
-      this.corgiArt = {
-        g: scene,
-        legs: ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name)),
-        tail: scene.getObjectByName("tail"),
-        puppet: true
-      };
-      if (!this.corgiArt.tail || this.corgiArt.legs.some((joint) => !joint)) {
-        this.corgiArt = null;
-        throw new Error("Missing Corgi puppet joints");
-      }
-      this.player.add(scene);
-      this.setHero(this.heroId, this.heroPaint);
-    });
-
-    // Keep the procedural table until both the model and its board are ready.
-    add("models/tables/table_bistro_counter.glb", glb, async (scene) => {
-      const board = await tex("art/table_bistro_counter_board.webp");
-      board.flipY = false;
-      scene.traverse((node) => {
-        if (!node.isMesh) return;
-        node.castShadow = false;
-        for (const material of [].concat(node.material)) {
-          if (material.name === "board") {
-            // The board image already includes its soft wood shading.
-            material.vertexColors = false;
-            material.map = board;
-            material.needsUpdate = true;
-          }
-        }
-      });
-      this.bistroArt = scene;
+    add("models/pickups/sugar_cube.glb", glb, (scene) => installInstance(this.cubeMesh, scene));
+    add("models/pickups/orbit_kernel.glb", glb, (scene) => installInstance(this.pops, scene));
+    add("models/pickups/pepper_puff.glb", glb, (scene) => {
+      this.puffArt = scene;
+      scene.visible = false;
       this.scene.add(scene);
-      this.updateBistroArt();
     });
 
-    for (const [id, { board }] of Object.entries(tableArt)) {
-      if (id === "bistro") continue; // The Bistro model already loads its board map.
-      add(board, tex, (texture) => {
-        this.boardTex[id]?.dispose();
-        this.boardTex[id] = texture;
-        if (this.tableId === id) {
-          this.boardMat.map = texture;
-          this.boardMat.needsUpdate = true;
+    for (const [kind, boss] of Object.entries(TS.BOSSES)) add(`models/bosses/boss_${kind}.glb`, glb, (scene) => {
+      const parts = Array.from({ length: boss.parts }, (_, i) => scene.getObjectByName(`part_${i}`));
+      if (parts.some((part) => !part)) throw new Error(`Missing ${kind} breakaway parts`);
+      if (kind === "noodle") {
+        const strand = scene.getObjectByName("noodle_segment");
+        if (!strand) throw new Error("Missing noodle strand");
+        installInstance(this.armMesh, strand);
+        strand.removeFromParent();
+      }
+      if (kind === "centipede") {
+        for (const segment of this.segMeshes) segment.removeFromParent();
+        this.segMeshes = parts.splice(0);
+        for (const segment of this.segMeshes) {
+          segment.userData.tabletopSegment = true;
+          segment.visible = false;
+          this.scene.add(segment);
         }
-      });
-    }
+      }
+      this.bossModels[kind].grp.removeFromParent();
+      scene.visible = false;
+      this.scene.add(scene);
+      this.bossModels[kind] = { grp: scene, parts };
+    });
 
     for (const id of ["spawn_ring", "dash_line", "freeze_frost", "shockwave_ring", "ember", "soda_droplet"]) {
       add(`art/fx/${id}.webp`, tex, (texture) => {
         this.fxTextures[id] = texture;
         if (id === "spawn_ring") {
           this.rings.geometry.dispose();
-          this.rings.geometry = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
+          // The original painted ring spans 378 of the 512 master pixels.
+          this.rings.geometry = new THREE.PlaneGeometry(2.71, 2.71).rotateX(-Math.PI / 2);
           this.rings.material.map = texture;
           this.rings.material.color.set(0xffffff);
           this.rings.material.needsUpdate = true;
         }
         if (id === "dash_line") {
-          texture.repeat.y = 0.18;
-          texture.offset.y = 0.41;
+          texture.repeat.set(0.906, 0.112);
+          texture.offset.set(0.047, 0.444);
           for (const line of this.lines) {
             line.material.map = texture;
             line.material.color.set(0xffffff);
@@ -431,11 +460,10 @@ export class Renderer {
     mesh.material.color.set(map ? 0xffffff : color);
   }
 
-  updateBistroArt() {
-    if (!this.bistroArt) return;
-    const show = this.tableId === "classic" || this.tableId === "bistro";
-    this.bistroArt.visible = show;
-    this.proceduralTable.visible = !show;
+  updateTableArt() {
+    const selected = this.tableId === "classic" ? "bistro" : this.tableId;
+    for (const [id, model] of Object.entries(this.tableModels)) model.visible = id === selected;
+    this.proceduralTable.visible = !this.tableModels[selected];
   }
 
   // ── scene building ──────────────────────────────────────────────
@@ -482,6 +510,7 @@ export class Renderer {
     counter.receiveShadow = true;
     s.add(counter);
     this.boardTex = {};
+    this.tableModels = {};
   }
 
   // Classic and Bistro Counter share the wood; Picnic and Freezer have their own.
@@ -495,13 +524,14 @@ export class Renderer {
     this.wallMat.color.set(look.wall); this.rimMat.color.set(look.wall); this.capMat.color.set(look.top);
     this.counterMat.color.set(look.counter);
     this.scene.background.set(look.bg);
-    this.updateBistroArt();
+    this.updateTableArt();
     if (this.camBase) this.resize();
   }
 
   buildPlayer() {
     this.player = new THREE.Group();
     this.heroes = {};
+    this.heroArt = {};
     for (const id of Object.keys(HEROES)) {
       const fur = std(HERO_FUR[id], { roughness: 0.65 });
       const h = HEROES[id](fur);
@@ -528,9 +558,9 @@ export class Renderer {
   setHero(id, paint) {
     this.heroId = id;
     this.heroPaint = paint;
-    const h = (id === "corgi" && !paint && this.corgiArt) || this.heroes[id] || this.heroes.corgi;
+    const h = (!paint && this.heroArt[id]) || this.heroes[id] || this.heroes.corgi;
     for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
-    if (this.corgiArt) this.corgiArt.g.visible = h === this.corgiArt;
+    for (const art of Object.values(this.heroArt)) art.g.visible = h === art;
     if (h.fur) h.fur.color.set(paint || h.base);
     this.hero = h;
     this.playerBody = h.g;
@@ -564,8 +594,8 @@ export class Renderer {
       blob: mk(new THREE.SphereGeometry(R.blob.r, 10, 8), CAPS.blob, { flatShading: false, roughness: 0.15, emissive: "#5a2a00", emissiveIntensity: 0.25 })
     };
     // Spawn rings: a crumb is harmless while its ring shows.
-    const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.55, depthWrite: false });
-    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.36, 24).rotateX(-Math.PI / 2), ringMat, 260);
+    const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.72, depthWrite: false });
+    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.88, 1, 24).rotateX(-Math.PI / 2), ringMat, 260);
     this.rings.count = 0;
     this.scene.add(this.rings);
     // Champion rings: one gold ring per hit a champion still needs.
@@ -824,13 +854,21 @@ export class Renderer {
     // setPixelRatio reallocates at the old size, so update it only when needed.
     if (this.gl.getPixelRatio() !== effectiveDpr) this.gl.setPixelRatio(effectiveDpr);
     this.gl.setSize(w, h, false);
+    this.fitBoard();
+  }
+
+  fitBoard() {
+    const w = this.viewportWidth, h = this.viewportHeight;
     const css = getComputedStyle(document.documentElement);
     const safe = (side) => parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0;
     const portrait = h > w;
-    const edge = portrait ? Math.max(6, w * 0.022) : 12;
+    const edge = portrait ? Math.max(7, w * 0.022) : 12;
     const l = Math.max(edge, safe("left")), r = Math.max(edge, safe("right"));
-    const top = Math.min(h * 0.25, safe("top") + (this.tableId === "classic" ? 63 : 97));
-    const bottom = Math.min(h * 0.15, Math.max(12, safe("bottom") + 6));
+    const classic = this.tableId === "classic";
+    const hud = document.getElementById("hud").getBoundingClientRect();
+    const spaceAbove = safe("top") + (classic ? 60 : portrait ? 76 : 97);
+    const top = Math.max(Math.min(h * 0.25, spaceAbove), hud.bottom + 6);
+    const bottom = Math.max(8, safe("bottom") + 4);
     const cam = this.camera;
     const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
     cam.setViewOffset(w, h, viewX, viewY, w, h);
@@ -846,8 +884,8 @@ export class Renderer {
     const margin = portrait ? 0 : 0.36;
     const cornerHeight = portrait ? 0 : 0.5;
     const sides = [-W / 2 - margin, W / 2 + margin];
-    const ends = [-H / 2 - 0.36, H / 2 + 0.36];
-    // Fit the playable sides on phones and account for the rim near the HUD.
+    const ends = [-H / 2 - margin, H / 2 + margin];
+    // Fit the playable surface on phones. The decorative rim can use the gutter.
     for (let i = 0; i < 17; i++) {
       const distance = (min + max) / 2;
       frame(distance);
@@ -865,7 +903,7 @@ export class Renderer {
     if (portrait) {
       corner.set(0, cornerHeight, ends[0]).project(cam);
       const spareTop = (1 - corner.y) * h / 2 - top;
-      const raise = Math.max(0, Math.min(18, spareTop / 2));
+      const raise = Math.max(0, Math.min(40, spareTop / 2));
       cam.setViewOffset(w, h, viewX, viewY + raise, w, h);
     }
     this.camBase = cam.position.clone();
@@ -891,16 +929,23 @@ export class Renderer {
       if (e.type === "kill" || e.type === "poof") this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 9 : 5) : 3);
       else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
       else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 12);
-      else if (e.type === "boss-down") this.burst(e.x, e.y, "#ffb347", 30);
+      else if (e.type === "boss-down") {
+        this.burst(e.x, e.y, "#ffb347", 30);
+        this.bossFall = { kind: e.kind, x: e.x, y: e.y, at: this.clock };
+      }
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
       else if (e.type === "pulse") this.pulse(e.x, e.y, e.R, "#ffe8a0", 0.35);
-      else if (e.type === "puff") this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+      else if (e.type === "puff") {
+        this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
+        this.lastPuff = { x: e.x, y: e.y, at: this.clock };
+      }
+      else if (e.type === "hit") this.pulse(e.x, e.y, 0.85, "#752e4b", 0.28);
       else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
       else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
-        if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.22);
-        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.3);
+        if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.11);
+        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.16);
       }
     }
   }
@@ -933,6 +978,12 @@ export class Renderer {
     l.material.opacity = this.quietEffects ? Math.max(0.42, opacity) : opacity;
   }
 
+  dashLine(i, x, z, dx, dy, range, radius, opacity) {
+    const edgeX = dx ? (Math.sign(dx) * W / 2 - x) / dx : Infinity;
+    const edgeZ = dy ? (Math.sign(dy) * H / 2 + z) / dy : Infinity;
+    this.line(i, x, z, dx, dy, Math.max(0, Math.min(range, edgeX, edgeZ)), radius * 2, opacity);
+  }
+
   // ── per-frame drawing ───────────────────────────────────────────
   // opts.alpha (0..1) is how far the clock is between the last two engine
   // steps. Drawing there keeps motion smooth at 30, 60, 90 or 120 frames a
@@ -959,10 +1010,10 @@ export class Renderer {
     this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
     if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
-    this.player.visible = opts.reduceMotion || g.invuln <= 0 || g.status !== "playing" || Math.floor(t * 12) % 2 === 0;
+    this.player.visible = true;
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
-    this.grazeRing.material.opacity = g.grazing ? 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
+    this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
@@ -1002,8 +1053,7 @@ export class Renderer {
       m.setColorAt(slot, base);
       if (spawning && rings < 260) {
         o.position.set(lx(c), 0.02, lz(c));
-        const k = c.type === "arrow" ? 1 + Math.sin(t * 18) * 0.1 : 1.6 - 0.6 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime));
-        o.scale.setScalar(k * (c.r / 0.26)); o.rotation.set(0, 0, 0);
+        o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
         o.updateMatrix();
         this.rings.setMatrixAt(rings++, o.matrix);
       }
@@ -1016,7 +1066,9 @@ export class Renderer {
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
-        this.line(lines++, lx(c), lz(c), c.dx, c.dy, c.type === "sprinkle" ? 9.5 * 0.55 + 0.6 : 6, 0.34, c.mt > lock ? 0.18 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
+        const opacity = c.mt > lock ? 0.25 : 0.58;
+        if (c.type === "sprinkle") this.dashLine(lines++, lx(c), lz(c), c.dx, c.dy, 9.5 * 0.55, contactRadius(p.r, c.r), opacity);
+        else this.line(lines++, lx(c), lz(c), c.dx, c.dy, 6, 0.34, opacity);
       }
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
@@ -1032,7 +1084,7 @@ export class Renderer {
       const model = this.bossModels[b.kind];
       if (!model) continue;
       const entering = b.state === "enter";
-      model.grp.visible = !entering || Math.floor(t * 10) % 2 === 0;
+      model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
       model.grp.scale.setScalar(entering ? 0.5 + 0.5 * (b.t / 1.6) : 1);
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
@@ -1041,7 +1093,15 @@ export class Renderer {
       else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
       else if (b.kind === "centipede") {
         model.grp.rotation.y = -b.a;
-        b.segs.forEach((s, i) => { const m = this.segMeshes[i]; m.visible = !entering; m.position.set(sx(s.x), 0.3 + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(s.y)); m.rotation.set(Math.PI / 2, 0, t + i); });
+        b.segs.forEach((segment, i) => {
+          const mesh = this.segMeshes[i], tabletop = mesh.userData.tabletopSegment;
+          mesh.visible = !entering;
+          mesh.position.set(sx(segment.x), (tabletop ? 0 : 0.3) + Math.abs(Math.sin(t * 6 + i)) * 0.05, sz(segment.y));
+          if (tabletop) {
+            const ahead = b.segs[i - 1] || b;
+            mesh.rotation.set(0, Math.atan2(ahead.y - segment.y, ahead.x - segment.x), 0);
+          } else mesh.rotation.set(Math.PI / 2, 0, t + i);
+        });
       } else if (b.kind === "noodle") {
         model.grp.rotation.y = -b.rot;
         let n = 0;
@@ -1057,7 +1117,8 @@ export class Renderer {
       } else if (b.kind === "popper") model.grp.rotation.y = Math.sin(t * 2) * 0.1;
       // Dash and aim warnings.
       if ((b.kind === "donut" || b.kind === "meatball") && b.mode === "aim" && lines < this.lines.length) {
-        this.line(lines++, lx(b), lz(b), b.dx, b.dy, 10, b.r * 1.6, b.mt > 0.45 ? 0.2 : opts.reduceMotion ? 0.55 : 0.45 + Math.sin(t * 40) * 0.15);
+        this.dashLine(lines++, lx(b), lz(b), b.dx, b.dy, b.kind === "donut" ? 8.5 * 1.4 : 7 * 1.1,
+          contactRadius(p.r, b.r), b.mt > 0.45 ? 0.25 : 0.58);
       }
       if (b.kind === "popper" && b.mode === "aim") {
         const n = 5 + Math.min(2, b.parts - b.partsLeft);
@@ -1066,6 +1127,15 @@ export class Renderer {
           this.line(lines++, lx(b), lz(b), Math.cos(ang), Math.sin(ang), 5, 0.16, b.mt > 0.3 ? 0.18 : 0.4);
         }
       }
+    }
+    if (this.bossFall && t - this.bossFall.at < 0.65) {
+      const fall = this.bossFall, model = this.bossModels[fall.kind];
+      const age = (t - fall.at) / 0.65;
+      const size = 1 - age * 0.38;
+      model.grp.visible = true;
+      model.grp.position.set(sx(fall.x), 0.01, sz(fall.y));
+      model.grp.scale.set(size, opts.reduceMotion ? size * 0.4 : size * (0.65 - age * 0.27), size);
+      for (const part of model.parts) part.visible = false;
     }
     for (let i = lines; i < this.lines.length; i++) this.lines[i].visible = false;
 
@@ -1097,6 +1167,14 @@ export class Renderer {
     });
 
     // Weapons.
+    if (this.puffArt) {
+      const puff = this.lastPuff;
+      this.puffArt.visible = !!puff && t - puff.at < 0.22;
+      if (this.puffArt.visible) {
+        this.puffArt.position.set(sx(puff.x), 0.24, sz(puff.y));
+        this.puffArt.scale.setScalar(opts.reduceMotion ? 1 : 1 + (t - puff.at) * 4);
+      }
+    }
     this.blastPool.forEach((ring, i) => {
       const b = g.blasts[i];
       ring.visible = !!b;

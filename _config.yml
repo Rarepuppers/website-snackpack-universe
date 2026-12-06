@@ -4,3 +4,6 @@
 exclude:
   - play/last-bastion/art
   - play/last-bastion/.qa-runtime
+
+  # Native game sources and paid assets are built offline, outside GitHub Pages.
+  - play/labs/oven-to-order

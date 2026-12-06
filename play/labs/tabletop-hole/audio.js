@@ -1,6 +1,7 @@
 import { assets, assetURL } from "./assets.js";
 
 const swallows = ["tiny","small","medium","big","huge"];
+const swallowVariations = ["", "_a", "_b"];
 export class GameAudio {
   constructor(enabled) {
     this.enabled = enabled;
@@ -8,6 +9,7 @@ export class GameAudio {
     this.buffers = new Map();
     this.loading = new Map();
     this.lastPop = -Infinity;
+    this.swallowCount = 0;
     this.musicPosition = 0;
     this.suspended = document.hidden;
   }
@@ -119,6 +121,9 @@ export class GameAudio {
     this.lastPop = now;
     const tier = ({ tuktuk:4, windmill:4, cottage:3, oak:3 })[type] ??
       (mass > 3 ? 3 : mass > .7 ? 2 : mass > .07 ? 1 : 0);
-    this.play("swallow_"+swallows[tier], 1.18 - Math.min(1,size)*.36);
+    const base = "swallow_" + swallows[tier];
+    const suffix = tier > 0 && tier < 4 ? swallowVariations[this.swallowCount++ % swallowVariations.length] : "";
+    const sample = this.buffers.get("sfx/" + base + suffix) || this.buffers.get("sfx/" + base);
+    if (sample) this.start(sample,[.45,.55,.65,.75,.79][tier],1.18 - Math.min(1,size)*.36);
   }
 }

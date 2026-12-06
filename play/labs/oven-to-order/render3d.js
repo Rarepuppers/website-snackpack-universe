@@ -1,0 +1,639 @@
+import * as THREE from './vendor/three.module.min.js';
+import { readGLB } from './glb.js';
+import { approach, bakery, recipes } from './data/shops.js';
+import { activeStation, order } from './engine.js';
+
+import { asset } from './resources.js';
+const vertexPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .79 });
+const tan = '#eccca5';
+const brown = '#896347';
+const green = '#729277';
+const CREAM_TINT = '#fff0d5';
+const dot = new THREE.Vector3();
+const palette = new Map();
+const cube = new THREE.BoxGeometry();
+
+function paint(color) {
+  if (!palette.has(color)) palette.set(color, new THREE.MeshStandardMaterial({ color, roughness: .84 }));
+  return palette.get(color);
+}
+
+function block(group, x, y, z, w, h, d, color) {
+  const mesh = new THREE.Mesh(cube, paint(color));
+  mesh.position.set(x, y, z);
+  mesh.scale.set(w, h, d);
+  group.add(mesh);
+  return mesh;
+}
+
+export async function loadModel(entry) {
+  const response = await fetch(asset(entry.file));
+  if (!response.ok) throw new Error('Could not load ' + entry.file);
+  const { json, accessor } = readGLB(await response.arrayBuffer());
+  const nodes = json.nodes.map(node => {
+    const group = new THREE.Group();
+    group.name = node.name ?? '';
+    if (node.translation) group.position.fromArray(node.translation);
+    if (node.rotation) group.quaternion.fromArray(node.rotation);
+    if (node.scale) group.scale.fromArray(node.scale);
+    if (node.matrix) group.applyMatrix4(new THREE.Matrix4().fromArray(node.matrix));
+    if (node.mesh !== undefined) {
+      for (const primitive of json.meshes[node.mesh].primitives) {
+        const geometry = new THREE.BufferGeometry();
+        for (const [source, target] of [['POSITION', 'position'], ['NORMAL', 'normal'], ['COLOR_0', 'color']]) {
+          const attribute = accessor(primitive.attributes[source]);
+          geometry.setAttribute(target, new THREE.BufferAttribute(attribute.data, attribute.size, attribute.normalized));
+        }
+        if (primitive.indices !== undefined) geometry.setIndex(new THREE.BufferAttribute(accessor(primitive.indices).data, 1));
+        group.add(new THREE.Mesh(geometry, vertexPaint));
+      }
+    }
+    return group;
+  });
+  for (const [index, node] of json.nodes.entries()) {
+    for (const child of node.children ?? []) nodes[index].add(nodes[child]);
+  }
+  const root = new THREE.Group();
+  root.add(...json.scenes[json.scene ?? 0].nodes.map(index => nodes[index]));
+  return root;
+}
+
+export function light(scene) {
+  scene.add(new THREE.HemisphereLight('#fff7e7', '#bd947b', 1.45));
+  const sun = new THREE.DirectionalLight('#fff2d9', 1.65);
+  sun.position.set(-4, 10, 5);
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight('#d7e9ff', .60);
+  fill.position.set(6, 4, -4);
+  scene.add(fill);
+}
+
+function instances(group, source, limit) {
+  source.updateMatrixWorld(true);
+  const layers = [];
+  source.traverse(node => {
+    if (!node.isMesh) return;
+    const batch = new THREE.InstancedMesh(node.geometry, node.material, limit);
+    batch.count = 0;
+    batch.frustumCulled = false;
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    group.add(batch);
+    layers.push({ batch, transform: node.matrixWorld.clone() });
+  });
+  const placement = new THREE.Object3D();
+  const matrix = new THREE.Matrix4();
+  return {
+    set(placements) {
+      for (const { batch, transform } of layers) {
+        batch.count = Math.min(placements.length, limit);
+        for (let index = 0; index < batch.count; index += 1) {
+          const [x, y, z, yaw = 0, tilt = 0, size = 1] = placements[index];
+          placement.position.set(x, y, z);
+          placement.rotation.set(0, yaw, tilt);
+          placement.scale.setScalar(size);
+          placement.updateMatrix();
+          batch.setMatrixAt(index, matrix.multiplyMatrices(placement.matrix, transform));
+        }
+        batch.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
+}
+
+function rig(model, scale = 1) {
+  model.scale.setScalar(scale);
+  return {
+    model,
+    leftArm: model.getObjectByName('arm_l'),
+    rightArm: model.getObjectByName('arm_r'),
+    leftLeg: model.getObjectByName('leg_l'),
+    rightLeg: model.getObjectByName('leg_r'),
+    hand: model.getObjectByName('hand'),
+  };
+}
+
+export function pose(toy, walking, carrying, now, offset = 0) {
+  const stride = walking ? Math.sin(now * 13 + offset) : 0;
+  toy.leftLeg.rotation.x = stride * .56;
+  toy.rightLeg.rotation.x = -stride * .56;
+  toy.leftArm.rotation.x = carrying ? -1.36 : -stride * .40;
+  toy.rightArm.rotation.x = carrying ? -1.36 : stride * .40;
+}
+
+function shopUsesLift(shop,item) {
+  return shop.dispatch && (item==='pallet_load' || item==='wrapped_pallet');
+}
+
+export class BakeryView {
+  constructor(canvas, manifest, models, { pixelRatio, manager = 'char_manager', shop = bakery } = {}) {
+    this.canvas = canvas;
+    this.shop=shop;
+    this.models = models;
+    this.manifest = manifest;
+    this.webgl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.webgl.setPixelRatio(pixelRatio ?? Math.min(1.6, window.devicePixelRatio || 1));
+    this.webgl.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#e6ebd3');
+    this.camera = new THREE.OrthographicCamera();
+    this.world = new THREE.Group();
+    this.scene.add(this.world);
+    light(this.scene);
+    this.scene.fog = new THREE.Fog('#e6ebd3', 55, 90);
+
+    this.stationModels = new Map();
+    this.shoppers = new Map();
+    this.helpers = new Map();
+    this.planted = new Map();
+    this.notes = instances(this.world, this.copy('cash_note'), 40);
+    const itemNames=new Set(shop.stations.flatMap(station=>[
+      station.supply,station.sells,...(station.dispatch ? ['wrapped_pallet'] : []),
+      ...(recipes[station.recipe] ?? []).flatMap(recipe=>[recipe.output,...recipe.needs]),
+    ]).filter(Boolean));
+    this.items=Object.fromEntries([...itemNames].map(name=>[
+      name,instances(this.world,this.copy('item_'+name),120),
+    ]));
+    this.effects=[];
+    this.spriteEffects=[];
+    this.effectTextures=new Map();
+    this.circles = new Map();
+    this.shadowGeometry = new THREE.CircleGeometry(.46, 16);
+    this.shadowGeometry.rotateX(-Math.PI / 2);
+    this.shadowMaterial = new THREE.MeshBasicMaterial({ color: '#734e34', opacity: .16, transparent: true, depthWrite: false });
+    if (shop.id==='bakery') this.room();
+    else this.expansionRoom();
+
+    this.manager = rig(this.copy(manager), 1.18);
+    this.owner = rig(this.copy({bakery:'char_mabel',diner:'owner_pete',depot:'driver_corgi'}[shop.id]), 1.13);
+    this.owner.model.position.set(shop.register.x+1,0,shop.register.z-.25);
+    this.owner.model.rotation.y = 1.04;
+    this.world.add(this.manager.model, this.owner.model);
+    this.wearables=new Map();
+    this.badge=this.models.star_badge && this.place('star_badge',0,0);
+    if (this.badge) this.badge.visible=false;
+    this.pad = this.copy('pad');
+    this.world.add(this.pad);
+    this.payRing = new THREE.Mesh(new THREE.RingGeometry(.70, .80, 36), new THREE.MeshBasicMaterial({
+      color: '#287961', side: THREE.DoubleSide,
+    }));
+    this.payRing.rotation.x = -Math.PI / 2;
+    this.pad.add(this.payRing);
+    this.nextWidth = 16.9;
+    this.cameraWidth = 16.9;
+  }
+
+  copy(id) {
+    const alias=id.replace('item_sorted_','item_box_');
+    if (this.models[alias]) return this.models[alias].clone();
+    if (id.startsWith('shopper_')) return this.models.shopper_jogger.clone();
+    if (id.startsWith('driver_') || id.startsWith('owner_')) return this.models.char_mabel.clone();
+    const mesh=new THREE.Group();
+    if (id.startsWith('item_')) block(mesh,0,.07,0,.29,.14,.25,'#d68a46');
+    else {
+      block(mesh,0,.31,0,1.0,.62,.86,'#7996a2');
+      block(mesh,0,.65,0,1.1,.10,.96,'#eccca5');
+    }
+    return mesh;
+  }
+
+  place(id, x, z, yaw = 0) {
+    const model = this.copy(id);
+    model.position.set(x, 0, z);
+    model.rotation.y = yaw;
+    this.world.add(model);
+    return model;
+  }
+
+  room() {
+    block(this.world, 0, -.55, 0, 14.4, .85, 20.4, '#c49469');
+    block(this.world, 0, -.91, 0, 15, .24, 20.9, '#a77558');
+    block(this.world, 0, -1.10, 0, 120, .10, 120, '#e6ebd3');
+
+    const tiles = { bakery_floor: [], bakery_floor_b: [] };
+    for (let x = -7; x < 7; x += 1) {
+      for (let z = -10; z < 10; z += 1) {
+        const type = (x + z) % 2 === 0 ? 'bakery_floor' : 'bakery_floor_b';
+        tiles[type].push([x+.5, 0, z+.5]);
+      }
+    }
+    for (const [name, placements] of Object.entries(tiles)) instances(this.world, this.copy(name), placements.length).set(placements);
+    const wall = Array.from({ length: 12 }, (_, index) => [index-5.5, 0, -9.8]);
+    instances(this.world, this.copy('bakery_wall'), wall.length).set(wall);
+    this.place('bakery_corner', 6.5, -9.8);
+    this.place('bakery_window', -6.5, -9.8);
+    for (const z of [-8.7, -7.7, -6.7, -5.7, -4.7]) this.place('bakery_window', -6.92, z, Math.PI / 2);
+    this.place('bakery_door', .2, 9.35);
+    this.place('register', bakery.register.x, bakery.register.z, .27);
+    this.place('bin', bakery.bin.x, bakery.bin.z);
+    block(this.world, -.25, .013, 7.53, 4.3, .025, 1.35, '#b2c096');
+    block(this.world, -.25, .023, 7.53, 3.93, .025, 1.04, '#ced9a8');
+    block(this.world, 2.6, .294, -8.72, 5.6, .58, .81, tan);
+    block(this.world, 2.6, .65, -8.72, 5.8, .13, .91, brown);
+    for (const x of [.3, 2.6, 4.9]) {
+      block(this.world, x, .49, -8.26, 1.48, .59, .07, '#be9e72');
+      block(this.world, x, .60, -8.20, .28, .045, .10, CREAM_TINT);
+    }
+    block(this.world, -5.13, .33, .36, 1.23, .66, 2.1, '#d7b08a');
+    block(this.world, -5.13, .71, .36, 1.34, .14, 2.22, '#966a48');
+    block(this.world, -5.13, .82, .68, .72, .08, .81, '#e8c995');
+    block(this.world, -5.20, .98, -.36, .47, .44, .42, '#c68464');
+    block(this.world, -5.62, .053, .7, 1.75, .07, 3.1, '#a6b5a3');
+    this.sign = new THREE.Group();
+    this.sign.position.set(.2, 1.48, -9.13);
+    const sign = document.createElement('canvas');
+    sign.width = 640; sign.height = 160;
+    const context = sign.getContext('2d');
+    context.fillStyle = '#664a35';
+    context.fillRect(0,0,640,160);
+    context.strokeStyle = '#e1ae66';
+    context.lineWidth = 9;
+    context.strokeRect(8,8,624,144);
+    context.font = 'bold 65px Georgia';
+    context.fillStyle = '#fff3d6';
+    context.textAlign = 'center';
+    context.fillText('Mabel’s Bakery',320,106);
+    const texture = new THREE.CanvasTexture(sign);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    this.sign.add(new THREE.Mesh(new THREE.PlaneGeometry(2.0,.43), new THREE.MeshBasicMaterial({map:texture})));
+    this.world.add(this.sign);
+
+    for (const [x, z] of [[-5.9, 7.55], [5.75, 6.8], [6.1, -8.6], [-5.6, -8.7]]) {
+      block(this.world, x, .28, z, .59, .56, .59, '#c08166');
+      block(this.world, x, .56, z, .65, .12, .64, '#dc9a77');
+      for (const [dx, dz, h, yaw] of [[0, 0, .78, -.16], [.17, .10, .58, .44], [-.15, -.11, .6, -.45]]) {
+        const leaves = block(this.world, x+dx, .54+h*.45, z+dz, .31, h, .26, green);
+        leaves.rotation.z = yaw;
+      }
+    }
+    block(this.world,-4.50,-.17,-10.75,5.0,.24,2.75,'#c6ad90');
+    for (const spec of bakery.decor) this.planted.set(spec.id,this.place(spec.id,spec.x,spec.z));
+
+    this.displayTreats = ['display_muffin','display_scone','display_cupcake','display_cookie'].map((id,index)=>
+      this.place(id,-1.3+index*.40,8.76).translateY(.54));
+    for (const station of bakery.stations) {
+      const model = this.place(station.model, station.x, station.z);
+      this.stationModels.set(station.id, model);
+    }
+  }
+
+  dispose() {
+    for (const fx of this.spriteEffects) fx.sprite.material.dispose();
+    for (const texture of this.effectTextures.values()) texture.dispose();
+    this.webgl.dispose();
+    this.shadowGeometry.dispose();
+    this.shadowMaterial.dispose();
+    this.payRing.geometry.dispose();
+    this.payRing.material.dispose();
+    if (this.sign) {
+      const face=this.sign.children[0];
+      face.geometry.dispose();
+      face.material.map.dispose();
+      face.material.dispose();
+    }
+    if (this.signFace) {
+      this.signFace.geometry.dispose();
+      this.signFace.material.map.dispose();
+      this.signFace.material.dispose();
+    }
+    this.world.traverse(object=>{ if (object.isInstancedMesh) object.dispose(); });
+  }
+
+  expansionRoom() {
+    const shop=this.shop;
+    const diner=shop.id==='diner';
+    const backdrop=diner ? '#f0d9cd' : '#dce8ed';
+    this.scene.background.set(backdrop);
+    this.scene.fog.color.set(backdrop);
+    block(this.world,0,-.55,0,14.4,.85,20.4,diner ? '#bf655b' : '#5a7480');
+    block(this.world,0,-.90,0,15,.24,20.9,diner ? '#812c3d' : '#344857');
+    block(this.world,0,-1.10,0,120,.10,120,backdrop);
+    const tiles=[[],[]];
+    for (let x=-7;x<7;x+=1) for (let z=-10;z<10;z+=1) tiles[(x+z+20)%2].push([x+.5,0,z+.5]);
+    const colors=diner ? ['#fae8d5','#9bc9c8'] : ['#9eafba','#8b9eaa'];
+    for (const [index,placements] of tiles.entries()) {
+      const id=shop.id+'_floor'+(index ? '_b' : '');
+      const tile=this.models[id] ? this.copy(id) : block(new THREE.Group(),0,-.045,0,1,.09,1,colors[index]);
+      instances(this.world,tile,placements.length).set(placements);
+    }
+    const wall=shop.id+'_wall';
+    for (let x=-6.5;x<7;x+=1) {
+      if (this.models[wall]) this.place(wall,x,-9.79);
+      else block(this.world,x,.80,-9.79,1,1.6,.19,diner ? '#bf655b' : '#5a7480');
+    }
+    if (this.models[shop.id+'_corner']) this.place(shop.id+'_corner',6.54,-9.60,Math.PI/2);
+    for (const z of [-8.35,-7.08,-5.81]) if (diner && this.models.diner_window) this.place('diner_window',-6.9,z,Math.PI/2);
+    if (diner && this.models.diner_door) this.place('diner_door',.25,9.35);
+    if (!diner && this.models.depot_rollerdoor) this.place('depot_rollerdoor',3.2,-9.52);
+    for (const station of shop.stations) this.stationModels.set(station.id,this.place(station.model,station.x,station.z));
+    for (const spec of shop.decor) this.planted.set(spec,this.place(spec.id,spec.x,spec.z));
+    this.place('register',shop.register.x,shop.register.z,.27);
+    this.place('bin',shop.bin.x,shop.bin.z);
+    if (!diner) for (const x of [3.65,5.9]) block(this.world,x,.015,7.85,.075,.03,3.7,'#f4c263');
+    this.displayTreats=[];
+    if (diner && this.models.sign_petes) {
+      const marquee=shop.decor.find(spec=>spec.id==='sign_petes');
+      const sign=document.createElement('canvas');
+      sign.width=512; sign.height=108;
+      const ink=sign.getContext('2d');
+      ink.fillStyle='#ffe4a0';
+      ink.textAlign='center';
+      ink.font='bold 82px Georgia';
+      ink.fillText('Pete’s',256,78);
+      const texture=new THREE.CanvasTexture(sign);
+      texture.colorSpace=THREE.SRGBColorSpace;
+      this.signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.36),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
+      this.signFace.position.set(0,1.40,.309);
+      this.planted.get(marquee).add(this.signFace);
+    }
+    this.vehicleNames=['pickup','van','tuktuk','buggy','hauler','monster'];
+    if (!diner && this.models.depot_truck_pickup) {
+      this.trucks=shop.stations.filter(station=>station.dispatch).map(station=>({
+        station,
+        models:this.vehicleNames.map(name=>this.place('depot_truck_'+name,station.x,station.z+1.46,Math.PI/2)),
+      }));
+    }
+    this.lamps=shop.stations.filter(station=>station.model==='drive_thru').map(station=>{
+      const lamp=block(this.world,station.x+.64,1.65,station.z+.43,.18,.12,.11,'#fbda6a');
+      return {id:station.id,lamp};
+    });
+    this.lift=this.models.forklift && !diner ? this.place('forklift',0,0) : null;
+  }
+
+  drawTrucks(state,events,now) {
+    for (const truck of this.trucks ?? []) {
+      const station=state.stations[truck.station.id];
+      const dispatched=events.find(event=>event.kind==='truck_dispatch' && event.station===station.id);
+      if (dispatched) {
+        truck.departedAt=now;
+        truck.departing=truck.index;
+        this.sprite('truck_dust',station.x-.45,.2,station.z+1.0,now,.75,1.10,.85);
+        this.sprite('truck_dust',station.x+.68,.2,station.z+1.0,now,.90,.91,1.20);
+      }
+      const phase=truck.departedAt===undefined || this.reduced ? Infinity : now-truck.departedAt;
+      const variety=state.paid>=19 ? 6 : state.paid>=15 ? 4 : 2;
+      truck.index=phase<1.25 && truck.departing!==undefined ? truck.departing : (state.dispatches+Number(station.id==='dock2'))%variety;
+      for (const [index,model] of truck.models.entries()) {
+        model.visible=index===truck.index && activeStation(state,station);
+        const slide=phase<1.25 ? phase*3.3 : phase<2.6 ? (2.6-phase)*3.05 : 0;
+        model.position.set(station.x,.06,station.z+1.30+slide);
+      }
+    }
+  }
+
+  sprite(name,x,y,z,now,duration,size,drift) {
+    const file='webp/fx/'+name+'.webp';
+    if (this.reduced || !this.manifest.webp[file]) return;
+    if (!this.effectTextures.has(name)) {
+      const texture=new THREE.TextureLoader().load(asset(file));
+      texture.colorSpace=THREE.SRGBColorSpace;
+      this.effectTextures.set(name,texture);
+    }
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:this.effectTextures.get(name),transparent:true,depthWrite:false,
+    }));
+    this.world.add(sprite);
+    this.spriteEffects.push({sprite,x,y,z,started:now,duration,size,drift});
+  }
+
+  updateSprites(now) {
+    this.spriteEffects=this.spriteEffects.filter(fx=>{
+      const t=(now-fx.started)/fx.duration;
+      if (this.reduced || t>=1) {
+        fx.sprite.removeFromParent();
+        fx.sprite.material.dispose();
+        return false;
+      }
+      fx.sprite.position.set(fx.x+t*fx.drift,fx.y+Math.sin(Math.PI*t)*.7,fx.z+t*.85);
+      fx.sprite.scale.setScalar(fx.size*(.54+t*.75));
+      fx.sprite.material.opacity=Math.min(1,(1-t)*2);
+      return true;
+    });
+  }
+
+  dress(state) {
+    for (const slot of ['hat','back','hand']) {
+      const id=state.outfit?.[slot];
+      const existing=this.wearables.get(slot);
+      if (existing?.id===id) continue;
+      existing?.model.removeFromParent();
+      this.wearables.delete(slot);
+      if (!this.models[id]) continue;
+      const model=this.copy(id);
+      model.scale.setScalar(slot==='hat' ? .76 : .86);
+      if (slot==='hand') model.position.y=-.15;
+      if (slot==='hat') model.position.y=-.045;
+      this.manager.model.getObjectByName(slot).add(model);
+      this.wearables.set(slot,{id,model});
+    }
+  }
+
+  resize() {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (!width || !height) return false;
+    if (width !== this.width || height !== this.height) {
+      this.width = width;
+      this.height = height;
+      this.webgl.setSize(width, height, false);
+    }
+    const ratio = width / height;
+    const halfX = Math.max(this.cameraWidth / 2, 7.4 * ratio);
+    const halfY = halfX / ratio;
+    this.camera.left = -halfX;
+    this.camera.right = halfX;
+    this.camera.top = halfY;
+    this.camera.bottom = -halfY;
+    this.camera.near = .1;
+    this.camera.far = 100;
+    this.camera.position.set(8.05, 24, 20.4);
+    this.camera.lookAt(0, 0, -.1);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    return true;
+  }
+
+  worldDirection(x, y) {
+    const yaw = Math.atan2(this.camera.position.x, this.camera.position.z);
+    return { x: x*Math.cos(yaw) + y*Math.sin(yaw), z: y*Math.cos(yaw) - x*Math.sin(yaw) };
+  }
+
+  screen(world, y = 0) {
+    const pos = dot.set(world.x, y, world.z).project(this.camera);
+    return { x: (pos.x*.5+.5)*this.width, y: (.5-pos.y*.5)*this.height };
+  }
+
+  shadow(id, model) {
+    if (!this.circles.has(id)) {
+      const circle = new THREE.Mesh(this.shadowGeometry, this.shadowMaterial);
+      this.world.add(circle);
+      this.circles.set(id, circle);
+    }
+    this.circles.get(id).position.set(model.position.x, .02, model.position.z);
+    this.circles.get(id).visible=model.visible;
+  }
+
+  drawActor(id, toy, actor, now) {
+    toy.model.position.set(actor.x, actor.moving ? Math.abs(Math.sin(now*13))*.035 : 0, actor.z);
+    const angle=Math.atan2(Math.sin(actor.heading-toy.model.rotation.y),Math.cos(actor.heading-toy.model.rotation.y));
+    const smoothing=this.reduced ? 1 : 1-Math.exp(-this.visualDelta*26);
+    toy.model.rotation.y+=angle*smoothing;
+    toy.sway=(toy.sway ?? 0)+(actor.moving ? angle*.22 : -(toy.sway ?? 0))*smoothing;
+    toy.sway*=Math.exp(-this.visualDelta*10);
+    pose(toy, actor.moving, actor.count > 0, now, typeof id === 'number' ? id : 0);
+    this.shadow(id, toy.model);
+  }
+
+  arc(event, now) {
+    if (!event.station || !event.item || this.reduced) return;
+    const machine = this.stationModels.get(event.station);
+    if (!machine || !this.items[event.item] || shopUsesLift(this.shop,event.item)) return;
+    const anchorName = event.kind === 'pickup' ? 'out_slot' : 'in_slot';
+    const start = (machine.getObjectByName(anchorName) ?? machine).getWorldPosition(new THREE.Vector3());
+    const hand = this.manager.hand.getWorldPosition(new THREE.Vector3());
+    hand.y += Math.min(event.count, 15)*.085;
+    this.effects.push({
+      start: event.kind === 'pickup' ? start : hand,
+      end: event.kind === 'pickup' ? hand : start,
+      item: event.item, since: now, duration:event.kind==='pickup' ? .19 : .23,
+    });
+  }
+
+  update(state, now, events) {
+    this.visualDelta=Math.min(.05,Math.max(.001,now-(this.lastVisual ?? now-.016)));
+    this.lastVisual=now;
+    this.nextWidth = state.player.count >= 15 && !this.reduced ? 18.1 : 16.9;
+    this.cameraWidth += (this.nextWidth - this.cameraWidth) * .09;
+    if (!this.resize()) return;
+    const stacks = Object.fromEntries(Object.keys(this.items).map(item=>[item,[]]));
+    const stack = (toy, actor, count = actor.count, scale = 1) => {
+      if (!count || !this.items[actor.item]) return;
+      const hand = toy.hand.getWorldPosition(new THREE.Vector3());
+      const gap = this.manifest.models['item_'+actor.item.replace('sorted_','box_')]?.stackH ?? .14;
+      for (let i = 0; i < count; i += 1) {
+        const swing=this.reduced ? 0 : Math.min(.19,i*.015)*(toy.sway ?? 0)*3 +
+          (actor.moving ? Math.sin(now*7-i*.4)*Math.min(.047,i*.003) : 0);
+        stacks[actor.item].push([hand.x+swing+(actor.offset ?? 0), hand.y+gap*scale*i, hand.z, actor.heading + swing, swing*.6, scale]);
+      }
+    };
+
+    this.dress(state);
+    this.drawTrucks(state,events,now);
+    if (this.lift) this.lift.visible=false;
+    const steeringLift=shopUsesLift(this.shop,state.player.item);
+    if (this.lift && steeringLift) {
+      this.lift.visible=true;
+      this.lift.position.set(state.player.x,0,state.player.z);
+      this.lift.rotation.y=state.player.heading-Math.PI/2;
+    }
+    this.drawActor('manager', this.manager, state.player, now);
+    this.shadow('mabel', this.owner.model);
+    pose(this.owner, false, false, now);
+    for (const worker of state.helpers) {
+      const model = worker.model ?? (worker.role==='bake' ? 'helper_baker' : 'helper_stocker');
+      if (!this.helpers.has(worker.id)) this.helpers.set(worker.id,rig(this.place(model,0,0),1.08));
+      const toy=this.helpers.get(worker.id);
+      toy.model.visible=true;
+      this.drawActor(worker.id,toy,worker,now);
+      stack(toy,worker,worker.count,.85);
+    }
+    for (const [id,toy] of this.helpers) if (!state.helpers.some(worker=>worker.id===id)) {
+      toy.model.visible=false;
+      if (this.circles.has(id)) this.circles.get(id).visible=false;
+    }
+    if (state.paid >= this.shop.cashierPad && !this.cashier) {
+      this.cashier = rig(this.place('helper_cashier', this.shop.register.x, this.shop.register.z+1.0, Math.PI), 1.05);
+      this.shadow('cashier', this.cashier.model);
+    }
+    if (this.cashier) this.cashier.model.visible=state.paid>=this.shop.cashierPad;
+    if (this.lift?.visible && steeringLift) {
+      const position=this.lift.getObjectByName('hand').getWorldPosition(new THREE.Vector3());
+      const piles=Math.min(2,state.player.count);
+      for (let i=0;i<piles;i+=1) stacks[state.player.item].push([position.x,position.y+i*.45,position.z,state.player.heading]);
+    } else stack(this.manager,state.player);
+    if (state.player.pouch) stack(this.manager,{...state.player,...state.player.pouch,offset:.46},state.player.pouch.count,.86);
+    const activeIds = new Set(state.shoppers.map(person => person.id));
+    for (const [id, toy] of this.shoppers) {
+      if (activeIds.has(id)) continue;
+      toy.model.removeFromParent();
+      this.circles.get(id).removeFromParent();
+      this.circles.delete(id);
+      this.shoppers.delete(id);
+    }
+    for (const person of state.shoppers) {
+      if (!this.shoppers.has(person.id)) this.shoppers.set(person.id, rig(this.place(person.model, 0, 0), 1.09));
+      const toy = this.shoppers.get(person.id);
+      this.drawActor(person.id, toy, person, now);
+      stack(toy, person, person.count, .72);
+    }
+    for (const {id,lamp} of this.lamps ?? []) lamp.visible=state.stations[id].stock>0;
+    for (const station of Object.values(state.stations)) {
+      const shell = this.stationModels.get(station.id);
+      shell.visible = activeStation(state, station);
+      if (!shell.visible) continue;
+      const contents=station.sells || station.dispatch ?
+        Array.from({length:station.stock},()=>station.sells ?? 'wrapped_pallet') : station.ready;
+      const port=shell.getObjectByName('out_slot')?.getWorldPosition(new THREE.Vector3());
+      if (station.recipe==='pallet' && !station.ready.length) {
+        const input=Object.entries(station.inputs).flatMap(([item,count])=>Array(Math.min(count,3)).fill(item));
+        for (const [index,item] of input.slice(0,3).entries()) {
+          stacks[item].push([station.x-.36+.35*index,.30,station.z,0,0,1.41]);
+        }
+      }
+      for (const [i,item] of contents.entries()) {
+        if (!stacks[item]) continue;
+        const x=station.dispatch ? station.x-.37+.37*(i%3) : station.model==='counter_diner' ? station.x-.83+.45*(i%4) : station.sells ? station.x-.58+.39*(i%4) : (port?.x ?? station.x);
+        const y=station.dispatch ? .24 : station.model==='counter_diner' ? .93+.14*Math.floor(i/4) : station.sells ? .19+.34*Math.floor(i/4) : (port?.y ?? .5)+i*.09;
+        const z=station.dispatch ? station.z+.05 : station.sells ? station.z+.13 : (port?.z ?? station.z);
+        stacks[item].push([x,y,z,i*.13]);
+      }
+    }
+    for (const spec of this.shop.decor) this.planted.get(this.shop.id==='bakery' ? spec.id : spec).visible=(!spec.pad || state.paid>=spec.pad) && (!spec.until || state.paid<spec.until);
+    for (const treat of this.displayTreats) treat.visible=state.paid>=18;
+    for (const event of events) {
+      this.arc(event, now);
+      if (event.kind==='pad_build' && event.pad===this.shop.pads.length) {
+        this.celebratedAt=now;
+        for (let i=0;i<18;i+=1) {
+          this.sprite('confetti_'+(i%6+1),(i%6-2.5)*.64,1.7+(i%3)*.62,
+            (Math.floor(i/6)-1)*.74,now,1.22+(i%5)*.15,.29,Math.sin(i)*1.08);
+        }
+      }
+    }
+    if (this.badge) {
+      const age=now-(this.celebratedAt ?? -10);
+      this.badge.visible=age<2.8 && !this.reduced;
+      if (this.badge.visible) {
+        this.badge.position.set(0,2.1+Math.min(1,age*.9),0);
+        this.badge.scale.setScalar(Math.min(1.8,age*5));
+        this.badge.rotation.y=Math.sin(age*3)*.27;
+      }
+    }
+    this.updateSprites(now);
+    this.effects = this.effects.filter(fx => now-fx.since < fx.duration);
+    for (const fx of this.effects) {
+      const t = (now-fx.since)/fx.duration;
+      const pos = new THREE.Vector3().lerpVectors(fx.start, fx.end, t);
+      stacks[fx.item].push([pos.x, pos.y+Math.sin(Math.PI*t)*.49, pos.z, t*Math.PI]);
+    }
+    for (const [item, locations] of Object.entries(stacks)) this.items[item].set(locations);
+    const cash=state.tills.flatMap((value,lane)=>{
+      const at=lane ? this.shop.cash2 : this.shop.cash;
+      return Array.from({length:Math.min(20,Math.ceil(value/2))},(_,i)=>[
+        at.x+.21*(i%4),.024+.027*Math.floor(i/4),at.z+.17*(i%3),i*.11,0,1.55,
+      ]);
+    });
+    this.notes.set(cash);
+    if (this.sign) this.sign.visible = state.paid >= 19;
+    const pad = order(state.paid,state);
+    this.pad.visible = Boolean(pad);
+    if (pad) {
+      this.pad.position.set(pad.x, 0, pad.z);
+      const progress = Math.min(1, state.padSpend / pad.cost);
+      const vertices = this.payRing.geometry.index.count;
+      this.payRing.geometry.setDrawRange(0, Math.max(3, Math.floor(vertices*progress/6)*6));
+      this.payRing.position.y = .14;
+    }
+    this.webgl.render(this.scene, this.camera);
+  }
+}
+
+export { approach };

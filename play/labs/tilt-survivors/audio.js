@@ -5,7 +5,9 @@ const EFFECTS = [
   "vortex_implode", "hit", "spawn_warn", "dash_warn", "dash", "biscuit_split", "jelly_ping",
   "flapjack_flip", "soda_start", "soda_stop", "freeze_burst", "ice_shatter", "popcorn_scatter",
   "shockwave", "shield", "graze_up", "graze_max", "chain_bonus", "level_up", "goal_earned",
-  "run_end", "new_best"
+  "run_end", "new_best", "card_open", "card_pick", "cube_collect", "level_bar_full",
+  "champion_hit", "table_cleared", "boss_warn", "boss_hit", "boss_part_off", "boss_defeat",
+  "corgi_pop", "ted_boop", "waffle_chirp", "panda_flip", "pork_strum", "fox_yip"
 ];
 
 export function recordedAudio(context, effectsGain) {
@@ -25,7 +27,9 @@ export function recordedAudio(context, effectsGain) {
   };
   // Prioritize the two tracks and early cues, then decode the rest in
   // bounded batches so starting a run does not launch thirty decoders.
-  const pending = [["menu", "music"], ["play", "music"], ...EFFECTS.map((name) => [name, "sfx"])];
+  const opening = ["tray_pickup", "hit", "cube_collect", "level_bar_full", "card_pick"];
+  const pending = [["menu", "music"], ["play", "music"],
+    ...[...new Set([...opening, ...EFFECTS])].map((name) => [name, "sfx"])];
   const ready = Promise.all(Array.from({ length: 3 }, async () => {
     const loaded = [];
     while (pending.length) {
@@ -36,6 +40,13 @@ export function recordedAudio(context, effectsGain) {
     return loaded;
   })).then((parts) => parts.flat());
   let music = null, spray = null;
+  let activeEffects = 0;
+  const sceneTracks = new Map();
+
+  function warm(track) {
+    if (track === "menu" || track === "play" || sceneTracks.has(track)) return;
+    sceneTracks.set(track, load(track, "music"));
+  }
 
   function source(name, gain, loop = false) {
     const buffer = buffers.get(name);
@@ -51,12 +62,15 @@ export function recordedAudio(context, effectsGain) {
   const play = (name, group = name, limit = 2) => {
     if (!buffers.has(name)) return false;
     const count = voices.get(group) || 0;
-    if (count >= limit) return true;
+    const important = group === "hit" || group === "boss" || group === "bossPart";
+    if (count >= limit || activeEffects >= (important ? 12 : 9)) return true;
     const node = source(name, effectsGain);
     if (!node) return false;
     voices.set(group, count + 1);
+    activeEffects++;
     node.onended = () => {
       voices.set(group, Math.max(0, (voices.get(group) || 0) - 1));
+      activeEffects--;
       node.disconnect();
     };
     return true;
@@ -66,11 +80,22 @@ export function recordedAudio(context, effectsGain) {
   return {
     ready,
     play,
+    warm,
+    duck() {
+      const now = context.currentTime, gain = musicGain.gain;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(gain.value, now);
+      gain.linearRampToValueAtTime(0.19, now + 0.06);
+      gain.setValueAtTime(0.19, now + 0.5);
+      gain.linearRampToValueAtTime(0.43, now + 0.95);
+    },
     sync(track, soda) {
-      if (music && music.name !== track) { stop(music.node); music = null; }
-      if (track && !music) {
-        const node = source(track, musicGain, true);
-        if (node) music = { name: track, node };
+      if (track) warm(track);
+      const best = track && !buffers.has(track) && track !== "menu" ? "play" : track;
+      if (music && music.name !== best) { stop(music.node); music = null; }
+      if (best && !music) {
+        const node = source(best, musicGain, true);
+        if (node) music = { name: best, node };
       }
       if (!soda && spray) { stop(spray); spray = null; }
       if (soda && !spray) spray = source("soda_spray", effectsGain, true);

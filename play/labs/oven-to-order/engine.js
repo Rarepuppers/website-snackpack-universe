@@ -1,0 +1,413 @@
+import { approach, bakery, recipes, shopFor, upgrades } from './data/shops.js';
+
+export const stepSeconds = 1/30;
+export const start = { x:-4.7, z:-3.7 };
+const cast = ['shopper_postie','shopper_gran','shopper_kid','shopper_jogger','shopper_painter','shopper_chef','shopper_explorer','shopper_mrs_claus'];
+
+
+function random(state) {
+  state.rng = (Math.imul(state.rng,1664525) + 1013904223) >>> 0;
+  return state.rng/4294967296;
+}
+
+function actor(x, z) {
+  return { x,z,heading:0,moving:false,item:null,count:0,nextTransfer:0 };
+}
+
+export function createGame(seed=12, stress=false, shopId='bakery') {
+  const shop=shopFor({shopId});
+  const state = {
+    shopId:shop.id, tick:0, elapsed:0, rng:seed >>> 0, stress,
+    wallet:stress ? 220 : 0, tills:[0,0], sold:0, revenue:0, paid:0, padSpend:0,
+    completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
+    shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
+    sales:[], stars:0, incomeTargetSince:null, order:null,
+    upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
+    stations:Object.fromEntries(shop.stations.map(data => [
+      data.id,{...data, inputs:{}, ready:[], cycleAt:0, baking:null, stock:0},
+    ])),
+  };
+  if (stress) {
+    state.player.item = shop.stressItem ?? 'bread';
+    state.player.count = 40;
+    for (let index=0; index<30; index+=1) spawnShopper(state);
+  }
+  return state;
+}
+
+export const activeStation = (state, station) => !station.pad || state.paid >= station.pad;
+export const capacity = state => state.stress ? 40 : shopFor(state).initialCapacity + 2*state.upgrades.capacity;
+export const trayCount = actor => actor.count+(actor.pouch?.count ?? 0);
+export const order = (stage, state) => shopFor(state).pads[stage];
+export const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+const optionsFor=station=>{
+  const options=recipes[station.recipe] ?? [];
+  return station.outputs ? options.filter(recipe=>station.outputs.includes(recipe.output)) : options;
+};
+export const inputsFor = station => station.dispatch ? ['wrapped_pallet'] : station.sells ? [station.sells] :
+  [...new Set(optionsFor(station).flatMap(recipe=>recipe.needs))];
+export function freeSpace(station,item) {
+  return station.dispatch ? (item==='wrapped_pallet' ? Math.max(0,station.capacity-station.stock) : 0) :
+    station.sells ? (item===station.sells ? station.capacity-station.stock : 0) : inputsFor(station).includes(item) ? 8-(station.inputs[item] ?? 0) : 0;
+}
+export const upgradeCost = (state,id) => Math.round(upgrades[id].base * 1.18**state.upgrades[id]);
+export function buyUpgrade(state,id) {
+  const entry = upgrades[id];
+  if (!entry || state.paid < shopFor(state).upgradePad || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
+  state.wallet -= upgradeCost(state,id);
+  state.upgrades[id] += 1;
+  return true;
+}
+
+function event(state,kind,details={}) {
+  state.events.push({kind,...details});
+}
+
+function move(person,direction,speed) {
+  const length = Math.hypot(direction.x,direction.z);
+  person.moving = length > .01;
+  if (!person.moving) return;
+  const scale = stepSeconds*speed/Math.max(length,1);
+  person.x = Math.max(-6.55,Math.min(6.55,person.x+direction.x*scale));
+  person.z = Math.max(-8.5,Math.min(9.1,person.z+direction.z*scale));
+  person.heading = Math.atan2(direction.x,direction.z);
+}
+
+function toward(person,destination,speed) {
+  const x=destination.x-person.x,z=destination.z-person.z;
+  const length=Math.hypot(x,z);
+  if (length <= stepSeconds*speed) {
+    person.x=destination.x;
+    person.z=destination.z;
+    person.moving=false;
+    return true;
+  }
+  move(person,{x:x/length,z:z/length},speed);
+  return false;
+}
+
+function transfer(state,person,station,collect=null,deliver=true,limit=capacity(state)) {
+  if (state.elapsed < person.nextTransfer) return;
+  const player=person===state.player;
+  const doubleTray=player && state.shopId==='diner' && state.paid>=3;
+  const canDeliver=slot=>slot?.count && inputsFor(station).includes(slot.item) && freeSpace(station,slot.item)>0;
+  let slot=person;
+  let item=person.item;
+  let kind;
+  if (deliver && (canDeliver(person) || canDeliver(person.pouch))) {
+    if (!canDeliver(person)) slot=person.pouch;
+    item=slot.item;
+    if (station.sells || station.dispatch) station.stock+=1;
+    else station.inputs[item]=(station.inputs[item] ?? 0)+1;
+    slot.count-=1;
+    if (!slot.count) {
+      slot.item=null;
+      if (slot===person && person.pouch?.count) {
+        person.item=person.pouch.item;
+        person.count=person.pouch.count;
+        person.pouch=null;
+      } else if (slot!==person) person.pouch=null;
+    }
+    kind='drop';
+  } else {
+    const remembered=person.item && station.ready.includes(person.item) ? person.item : null;
+    item=station.supply ?? (collect ? station.ready.find(value=>value===collect) :
+      remembered ?? (person.item && !doubleTray ? null : station.ready[0]));
+    if (!item || (collect && item!==collect) || trayCount(person)>=limit) return;
+    if (person.count && item!==person.item) {
+      if (!doubleTray || (person.pouch?.count && person.pouch.item!==item)) return;
+      slot=person.pouch ??= {item,count:0};
+    }
+    if (!station.supply) station.ready.splice(station.ready.indexOf(item),1);
+    slot.item=item;
+    slot.count+=1;
+    kind='pickup';
+  }
+  person.nextTransfer=state.elapsed+shopFor(state).carryInterval;
+  if (player) {
+    if (kind==='pickup') state.firstPickup ??= state.elapsed;
+    event(state,kind,{station:station.id,item,count:trayCount(person)});
+  }
+}
+
+function updateMachines(state,active) {
+  for (const station of active) {
+    const options=optionsFor(station);
+    if (!options.length) continue;
+    if (station.cycleAt && state.elapsed>=station.cycleAt) {
+      station.cycleAt=0;
+      station.ready.push(station.baking);
+      station.baking=null;
+      state.batches+=1;
+      event(state,'batch',{station:station.id});
+      if (station.recipe==='oven') event(state,'oven_ding',{station:station.id});
+    }
+    if (station.cycleAt || station.ready.length>=8) continue;
+    const next=options.find(recipe=>recipe.needs.every(item=>station.inputs[item]>=(recipe.batch ?? 1)));
+    if (!next) continue;
+    for (const item of next.needs) station.inputs[item]-=next.batch ?? 1;
+    station.baking=next.output;
+    station.cycleAt=state.elapsed+next.seconds/((station.speed ?? 1)*(1+.11*state.upgrades.machine));
+  }
+}
+
+function spawnShopper(state) {
+  const shop=shopFor(state);
+  const lineup=shop.cast ?? cast;
+  const id=state.shopperSerial++;
+  const quantity=id===0 ? 1 : 1+Math.floor(random(state)*3);
+  const person=actor(shop.door.x+(random(state)-.5)*.9,shop.door.z);
+  const critic=shop.criticPad && state.paid>=shop.criticPad && id%7===0;
+  const drive=shop.specials && state.paid>=shop.lanePad && id%3===0 && !critic;
+  Object.assign(person,{id,model:critic ? 'shopper_critic' : lineup[id%lineup.length],phase:'enter',
+    quantity,since:state.elapsed,special:critic ? 'critic' : drive ? 'driveThru' : null});
+  if (state.stress) {
+    person.x=(id%6-2.5)*1.65;
+    person.z=(Math.floor(id/6)-1)*2.8;
+  }
+  state.shoppers.push(person);
+}
+
+function earn(state,price,count,item,lane=0) {
+  const shop=shopFor(state);
+  state.firstSale ??= state.elapsed;
+  state.sold+=count;
+  state.revenue+=price;
+  state.sales.push({at:state.elapsed,price});
+  if (state.order && !state.order.claimed && state.order.item===item) state.order.progress+=count;
+  if (state.paid>=shop.cashierPad) state.wallet+=price;
+  else state.tills[lane]+=price;
+}
+
+function recordSale(state,person) {
+  const shop=shopFor(state);
+  const perItem=shop.prices[person.item];
+  const correctCriticOrder=person.special==='critic' && person.item===shop.specials.critic;
+  let price=Math.round(person.count*perItem*(state.paid>=shop.displayPad ? 1.2 : 1)*
+    (state.paid>=shop.pads.length ? 1.25 : 1)*(correctCriticOrder ? 1.45 : 1));
+  if (shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
+  earn(state,price,person.count,person.item,person.lane);
+  event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',{amount:price});
+}
+
+function updateDispatch(state,active) {
+  const shop=shopFor(state);
+  for (const station of active) {
+    if (!station.dispatch || !station.stock) continue;
+    if (!station.cycleAt) station.cycleAt=state.elapsed+(state.paid>=22 ? 2.5 : 4.5);
+    if (state.elapsed<station.cycleAt) continue;
+    const load=station.stock;
+    const multiplier=(state.paid>=24 ? 1.25 : 1)*(state.paid>=15 ? 1.18 : 1)*(state.paid>=19 ? 1.20 : 1)*(state.paid>=20 ? 1.12 : 1);
+    const price=Math.round(load*shop.prices.wrapped_pallet*multiplier)+(load>=2 ? 28 : 0);
+    station.stock=0;
+    station.cycleAt=0;
+    state.dispatches+=1;
+    state.lastDispatch=state.elapsed;
+    earn(state,price,load,'wrapped_pallet');
+    event(state,'truck_dispatch',{amount:price,station:station.id,dispatch:state.dispatches});
+  }
+}
+
+function updateShoppers(state,active) {
+  const shop=shopFor(state);
+  if (state.stress) {
+    for (const person of state.shoppers) {
+      const angle=state.elapsed*(.5+(person.id%3)*.12)+person.id;
+      toward(person,{x:Math.cos(angle)*(2+person.id%5*.85),z:Math.sin(angle)*(2+person.id%7*.7)},3);
+    }
+    return;
+  }
+  if (shop.dispatch) return;
+  if (state.paid>=shop.rushPad && state.elapsed>=state.nextRush) {
+    state.rushUntil=state.elapsed+45;
+    state.nextRush=state.elapsed+210;
+    event(state,'rush');
+  }
+  if (state.elapsed>=state.nextShopper && state.shoppers.length<10) {
+    spawnShopper(state);
+    const multiplier=(state.elapsed<state.rushUntil ? .59 : 1)*(state.paid>=shop.lanePad ? .79 : 1);
+    state.nextShopper=state.elapsed+shop.orderInterval*(.82+random(state)*.36)*multiplier;
+  }
+  const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane));
+  const shelves=active.filter(station=>station.sells);
+  state.shoppers=state.shoppers.filter(person=>{
+    if (person.phase==='exit') return !toward(person,shop.door,3.2);
+    if (person.phase==='cafe') {
+      if (toward(person,{x:6.0,z:7.8},3.0) && state.elapsed>=person.since+3) person.phase='exit';
+      return true;
+    }
+    if (person.phase==='checkout') {
+      const slot=queues[person.lane].indexOf(person);
+      const till=person.lane ? shop.cash2 : shop.cash;
+      if (toward(person,{x:till.x+slot*.55,z:till.z+.8+slot*.2},3.1) && slot===0 && state.elapsed>=person.since+.9) {
+        recordSale(state,person);
+        person.phase=shop.cafePad && state.paid>=shop.cafePad && person.id%3===0 ? 'cafe' : 'exit';
+        person.since=state.elapsed;
+      }
+      return true;
+    }
+    const products=[...new Set(shelves.map(shelf=>shelf.sells))];
+    const preferred=shop.specials?.[person.special] ?? products[person.id%products.length];
+    const shelf=shelves.find(candidate=>candidate.sells===preferred && candidate.stock) ??
+      (person.special && state.elapsed-person.since<8 ? shelves.find(candidate=>candidate.sells===preferred) : null) ??
+      shelves.find(candidate=>candidate.stock>=person.quantity) ?? shelves.find(candidate=>candidate.stock) ?? shelves[0];
+    if (toward(person,approach(shelf),3.2) && shelf.stock) {
+      person.count=Math.min(shelf.stock,person.quantity);
+      person.item=shelf.sells;
+      shelf.stock-=person.count;
+      person.phase='checkout';
+      person.lane=shop.specials ? Number(person.special==='driveThru') : state.paid>=shop.lanePad ? person.id%2 : 0;
+      person.since=state.elapsed;
+      event(state,'shopper_happy');
+    } else if (state.elapsed-person.since>20) {
+      person.phase='exit';
+      event(state,'shopper_sad');
+    }
+    return true;
+  });
+}
+
+function productionTasks(state,active) {
+  const sells=new Set(active.filter(s=>s.sells).map(s=>s.sells));
+  const needsCake=sells.has('cake');
+  const needsPastry=sells.has('croissant');
+  const links=shopFor(state).links ?? [
+    ['bread','oven','bread',1],
+    ['dough','mixer','oven',1],
+    ['flour','flour','mixer',1],
+  ];
+  if (needsPastry) links.unshift(
+    ['croissant','oven','croissant',6],['pastry','pastry','oven',5],
+    ['butter','butter','pastry',4],['dough','mixer','pastry',4],
+  );
+  if (needsCake) links.unshift(
+    ['cake','decorate','cake',10],['cake_plain','oven','decorate',8],
+    ['batter','cakeMix','oven',7],['eggs','eggs','cakeMix',6],
+  );
+  const matches=(s,id)=>s.id===id || s.recipe===id || s.sells===id;
+  return links.filter(link=>state.paid>=(link[4] ?? 0)).flatMap(([item,from,to,priority])=>active.filter(s=>matches(s,from)).flatMap(source=>{
+    const available=source.supply===item ? 8 : source.ready.filter(value=>value===item).length;
+    if (!available) return [];
+    return active.filter(s=>s!==source && matches(s,to) && freeSpace(s,item)>0).map(target=>({
+      source,target,item,count:Math.min(available,freeSpace(target,item)),
+      score:priority*3+Math.min(available,freeSpace(target,item)),
+    }));
+  }));
+}
+
+export function assignTask(state,role='all') {
+  const active=Object.values(state.stations).filter(station=>activeStation(state,station));
+  const claimed=new Set(state.helpers.filter(person=>person.job && !person.count).map(person=>person.job.source+':'+person.job.item));
+  return productionTasks(state,active).filter(task=>
+    (role==='all' || (role==='stock' ? Boolean(task.source.supply) || !task.target.sells : !task.source.supply)) &&
+    (!claimed.has(task.source.id+':'+task.item) || role==='all')
+  ).sort((a,b)=>b.score-a.score)[0];
+}
+
+function helpers(state,active) {
+  for (const rule of shopFor(state).helpers) {
+    if (state.paid<rule.pad) continue;
+    if (!state.helpers.some(person=>person.id===rule.id)) {
+      state.helpers.push({...actor(rule.x,rule.z),id:rule.id,role:rule.role,model:rule.model,nextJob:0,job:null});
+      event(state,'helper_hired');
+    }
+  }
+  for (const person of state.helpers) {
+    if (!person.job && state.elapsed>=person.nextJob) {
+      const task=assignTask(state,person.role);
+      person.nextJob=state.elapsed+.48;
+      if (task) person.job={source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};
+    }
+    if (!person.job) { person.moving=false; continue; }
+    const job=person.job;
+    let station=state.stations[job.picking ? job.source : job.target];
+    const speed=3.25*(1+.16*state.upgrades.helperSpeed);
+    if (job.picking && (person.count>=job.limit || (!station.supply && !station.ready.includes(job.item)))) {
+      if (person.count) job.picking=false;
+      else person.job=null;
+      continue;
+    }
+    if (!job.picking && freeSpace(station,job.item)<=0) {
+      station=active.find(candidate=>inputsFor(candidate).includes(job.item) && freeSpace(candidate,job.item)>0);
+      if (!station) { person.moving=false; continue; }
+      job.target=station.id;
+    }
+    if (toward(person,approach(station),speed)) {
+      transfer(state,person,station,job.picking ? job.item : '__deliver__',!job.picking,job.limit);
+      if (!job.picking && !person.count) person.job=null;
+    }
+  }
+}
+
+function updatePlayer(state,direction,active) {
+  const player=state.player;
+  const shop=shopFor(state);
+  const {acceleration,braking,deadZone}=shop.movement ?? bakery.movement;
+  const magnitude=Math.hypot(direction.x,direction.z);
+  const steering=magnitude>=deadZone;
+  const gain=steering ? acceleration : braking;
+  const normalize=Math.max(1,magnitude);
+  const x=steering ? direction.x/normalize : 0;
+  const z=steering ? direction.z/normalize : 0;
+  player.vx=(player.vx ?? 0)+(x-(player.vx ?? 0))*gain;
+  player.vz=(player.vz ?? 0)+(z-(player.vz ?? 0))*gain;
+  move(player,{x:player.vx,z:player.vz},shop.speed*(1+.075*state.upgrades.speed));
+  let range=.84;
+  let closest;
+  for (const station of active) {
+    if (station.desk) continue;
+    const gap=distance(player,approach(station));
+    if (gap<range) { closest=station; range=gap; }
+  }
+  if (closest) transfer(state,player,closest);
+  if (player.count && distance(player,shop.bin)<.69) {
+    player.item=null;
+    player.count=0;
+    player.pouch=null;
+    event(state,'drop');
+  }
+  for (const [lane,point] of [shop.cash,shop.cash2].entries()) {
+    if (state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
+      state.wallet+=state.tills[lane];
+      event(state,'cash_sweep',{amount:state.tills[lane]});
+      state.tills[lane]=0;
+    }
+  }
+  const pad=order(state.paid,state);
+  if (pad && distance(player,pad)<.78 && state.wallet>0) {
+    const payment=Math.min(state.wallet,pad.cost-state.padSpend,pad.cost*stepSeconds/1.5);
+    if (payment<=0) return;
+    if (state.padSpend===0 || Math.floor(state.padSpend/(pad.cost/6))!==Math.floor((state.padSpend+payment)/(pad.cost/6))) event(state,'pad_tick');
+    state.wallet-=payment;
+    state.padSpend+=payment;
+    if (pad.cost-state.padSpend<1e-6) {
+      state.padSpend=0;
+      state.paid+=1;
+      state.completed.push(state.elapsed);
+      if (state.paid===shop.rushPad) state.nextRush=state.elapsed+5;
+      event(state,'pad_build',{pad:state.paid});
+    }
+  }
+}
+
+export function step(state,direction={x:0,z:0},automated=false) {
+  state.events.length=0;
+  state.tick+=1;
+  state.elapsed=state.tick*stepSeconds;
+  const active=Object.values(state.stations).filter(station=>activeStation(state,station));
+  if (!automated && !state.stress) updatePlayer(state,direction,active);
+  updateMachines(state,active);
+  if (shopFor(state).dispatch) updateDispatch(state,active);
+  if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active);
+  helpers(state,active);
+  while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
+  const shop=shopFor(state);
+  if (state.paid>=shop.pads.length) {
+    const income=state.sales.reduce((sum,sale)=>sum+sale.price,0);
+    if (income>=shop.bonusTarget) state.incomeTargetSince ??= state.elapsed;
+    else state.incomeTargetSince=null;
+    const sustained=state.incomeTargetSince!==null && state.elapsed-state.incomeTargetSince>=60;
+    state.stars=Math.max(state.stars,sustained ? 3 : state.helpers.length===shop.helpers.length ? 2 : 1);
+  }
+  return state.events;
+}
