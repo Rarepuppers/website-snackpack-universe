@@ -49,6 +49,7 @@ let tracks;
 let race;
 let view;
 let mode = 'loading';
+let loadingRace = false;
 let raceKind = 'practice';
 let previousFrame = null;
 let accumulator = 0;
@@ -328,11 +329,31 @@ function trackFor(id,classId) {
   return tracks.get(`${id}:${classId === 'mirror' ? 'mirror' : 'normal'}`);
 }
 
-function startRace(track, kind, options = {}) {
+async function startRace(track, kind, options = {}) {
+  if (loadingRace) return;
+  loadingRace = true;
+  const priorMode = mode;
   readSettings();
   if (kind !== 'benchmark') {
     sound.setTrack(track.theme);
     sound.prepare();
+  }
+  try {
+    await view.prepareTrack(track);
+  } catch (error) {
+    panel('result', 'Track unavailable', error.message, [['Menu', menu]]);
+    return;
+  } finally {
+    loadingRace = false;
+  }
+  if (mode !== priorMode) return;
+  const route = CUPS.findIndex(cup => cup.tracks.includes(track.id));
+  const selectedClass = kind === 'cup' ? save.cup?.raceClass
+    : kind === 'trial' || kind === 'daily' ? trial.classId : raceClass;
+  if (kind !== 'benchmark' && !applicable(kind, { cup:route, track:track.id, classId:selectedClass,
+    racer:options.racer, day:trial?.day })) {
+    showLock();
+    return;
   }
   view.setQuality(settings.quality === 'low');
   const gear = equipment(save,native,paid);
@@ -353,6 +374,7 @@ function startRace(track, kind, options = {}) {
 }
 
 function startCup() {
+  if (loadingRace) return;
   readSettings();
   if (!applicable('cup')) { showLock(); return; }
   const cup = save.cup;
@@ -373,6 +395,7 @@ function createCup() {
 }
 
 function playNext() {
+  if (loadingRace) return;
   const cup = save.cup;
   const round = cup.results.length;
   if (round >= 4) { completedCup(); return; }
@@ -384,6 +407,7 @@ function playNext() {
 }
 
 function practice() {
+  if (loadingRace) return;
   readSettings();
   if (!applicable('practice')) { showLock(); return; }
   persist();
@@ -392,6 +416,7 @@ function practice() {
 }
 
 function timeTrial(daily = false, sameDay = null) {
+  if (loadingRace) return;
   const day = sameDay ?? dailyDay();
   const id = daily ? dailyTrack(day,native) : $('practice-track').value;
   const cup = CUPS.findIndex(entry => entry.tracks.includes(id));
@@ -462,6 +487,10 @@ function raceFinished() {
   cup.results.push(order.map(kart => kart.id));
   if (introFlags) save.tutorial = true;
   const last = cup.results.length === 4;
+  if (!last) {
+    const next = CUPS[cup.cupIndex].tracks[cup.results.length];
+    void view.prepareTrack(trackFor(next, cup.raceClass)).catch(() => {});
+  }
   if (last) {
     const rank = cupStandings(cup.results).findIndex(entry => entry.id === 0);
     const key = `${cup.cupIndex}:${cup.raceClass}`;
