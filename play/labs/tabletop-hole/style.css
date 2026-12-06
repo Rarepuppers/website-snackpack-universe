@@ -101,6 +101,12 @@ h1, h2 { font-family: var(--serif); }
 .sizebar .glyph { width: 19px; height: 19px; }
 .bar.small { width: clamp(75px,22vw,137px); height: 8px; }
 .bar.small i { background: #59a780; }
+.steering {
+  position: fixed; left: 50%; bottom: calc(max(14px,env(safe-area-inset-bottom)) + 40px);
+  transform: translateX(-50%); max-width: 85vw; width: max-content; pointer-events: none;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  padding: 5px 10px; border-radius: 10px; font-size: .78rem; font-weight: 800;
+}
 .frenzy, .toast {
   position: fixed; left: 50%; transform: translate(-50%,-5px);
   border-radius: 14px; pointer-events: none; opacity: 0;
@@ -121,9 +127,10 @@ h1, h2 { font-family: var(--serif); }
   font-size: .85rem; font-weight: 800; border: 1px solid #a07754;
 }
 .toast.gold { background: #ffda80; color: #412600; border-color: #a46d24; }
+.toast.growth { background: #d8efc8; color: #183921; border-color: #527447; }
 
 .stick {
-  position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+  position: fixed; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
   border: 3px solid #3a241433; background: #ffffff22; pointer-events: none; opacity: 0; transition: opacity .15s;
 }
 .stick.on { opacity: 1; }
@@ -165,6 +172,8 @@ h1, h2 { font-family: var(--serif); }
   flex-shrink: 0; gap: 8px; margin-top: 9px; padding: 9px 0 4px; border-top: 1px solid var(--line);
 }
 .campaign-result-actions .btn { padding-inline: 6px; }
+.campaign-result-actions.opening-next { grid-template-columns: minmax(0,1.45fr) repeat(2,minmax(0,1fr)); }
+.opening-next #next small { display: block; margin-top: 2px; font-size: .73rem; }
 .level-intro-actions {
   position: sticky; bottom: 0;
   margin-top: 9px; padding: 9px 0 4px; border-top: 1px solid var(--line);
@@ -342,9 +351,13 @@ h1, h2 { font-family: var(--serif); }
   margin: 5px 0 0; padding: 0; list-style: none;
   font-size: .7rem; font-variant-numeric: tabular-nums;
 }
-.order-counts li { display: inline-flex; gap: 3px; white-space: nowrap; }
+.order-counts li { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 1px 4px; border-radius: 4px; }
+.ingredient { width: 22px; height: 22px; object-fit: contain; }
+.order-counts .ingredient { width: 17px; height: 17px; }
+.next-table .level { border-color: var(--accent); }
 .order-counts b { color: var(--soft); }
-.order-counts .ok b { color: var(--ink); text-decoration: underline; }
+.order-counts .ok { background: var(--accent-soft); }
+.order-counts .ok b { color: var(--ink); }
 .objectives li > b { margin-left: auto; }
 a.skin-link { color: var(--ink); text-decoration: none; }
 

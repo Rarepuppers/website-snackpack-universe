@@ -35,3 +35,20 @@ test("Blitz plays an exact window when food remains and scores a fast clear", ()
   assert.ok(fast.score > Math.round(fast.mass * 100));
   assert.equal(fast.stars,0);
 });
+
+test("Daily Plate uses seven fixed local-date layouts with isolated score IDs", () => {
+  const plates = Array.from({length:8}, (_,day) => TH.dailyPlate(new Date(2026,11,28 + day)));
+  assert.equal(new Set(plates.slice(0,7).map(plate => plate.id)).size,7);
+  assert.equal(plates[0],plates[7]);
+  assert.equal(TH.dailyPlate(new Date(2026,11,28,23,59)),plates[0]);
+  for (const plate of plates.slice(0,7)) {
+    assert.equal(plate.campaign,false);
+    assert.equal(plate.time,60);
+    const game = TH.createGame({level:plate});
+    assert.equal(game.fingerprint(),TH.createGame({level:plate}).fingerprint());
+    const result = play(game,"expert",42);
+    assert.ok(result.score > 0);
+    assert.equal(result.stars,0);
+  }
+  assert.equal(TH.BAKERY_BLITZ.time,90);
+});

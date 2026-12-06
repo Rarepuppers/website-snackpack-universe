@@ -161,6 +161,8 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const BITE_RIM = new THREE.Color("#f7ca91");
+const GROWTH_RIM = new THREE.Color("#cbe99a");
 const HIDDEN = new THREE.Matrix4().makeScale(0,0,0);
 const FIT_MARK_LIMIT = 3;
 // Yaw about the table normal, then tip by `tip` radians toward (ux, uz).
@@ -333,6 +335,7 @@ export class View {
           node.material = world ? new THREE.MeshLambertMaterial({
             vertexColors:true,color:this.game.level.night ? "#dfc8da" : "#ffffff"
           }) : node.material.clone();
+          this.sceneryMaterials.add(node.material);
           Object.assign(node.material,{stencilWrite:true,stencilRef:1,
             stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,
             stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp});
@@ -385,16 +388,44 @@ export class View {
     return this.geoms.get(type);
   }
 
+  disposeTable() {
+    if (!this.root) return;
+    // Loaded GLBs and the eye rig are reused on the next table.
+    this.scenery?.removeFromParent();
+    this.windmill?.removeFromParent();
+    this.mascot?.removeFromParent();
+    this.mascotFace.root.removeFromParent();
+    for (const material of this.sceneryMaterials) material.dispose();
+    for (const mesh of this.meshes.values()) {
+      mesh.dispose();
+      mesh.material.dispose();
+      mesh.removeFromParent();
+    }
+    const geometries = new Set(), materials = new Set();
+    this.root.traverse(node => {
+      if (!node.isMesh) return;
+      if (node.isInstancedMesh) node.dispose();
+      geometries.add(node.geometry);
+      materials.add(node.material);
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+    this.root.removeFromParent();
+  }
+
   // Build the scene for a new game.
   build(game) {
+    this.disposeTable();
+    this.biteFlash = 0;
+    this.pulse = this.gulp = 0;
     this.game = game;
-    if (this.root) this.scene.remove(this.root);
     this.bistro = null;
     this.scenery = this.mascot = this.windmill = this.counter = this.board = this.shop = this.miniCounter = null;
     this.root = new THREE.Group();
     this.scene.add(this.root);
     const L = game.level, shadows = TIERS[this.tier].shadows;
     this.groundMats = [];
+    this.sceneryMaterials = new Set();
 
     // Stencil: the hole disc marks its pixels, and the table skips them.
     const ground = (color) => {
@@ -438,6 +469,18 @@ export class View {
       const water = new THREE.Mesh(new THREE.ShapeGeometry(lane,6).rotateX(-Math.PI/2),ground("#7eb4ac"));
       water.position.set(x,.012,y);
       this.tabletop.add(water);
+      if (L.id === "harbour-tide") {
+        for (const side of [-1,1]) {
+          const arrow = new THREE.Shape();
+          arrow.moveTo(0,-.16);
+          arrow.lineTo(side*.25,0);
+          arrow.lineTo(0,.16);
+          arrow.closePath();
+          const marker = new THREE.Mesh(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI/2),ground("#e7f6ee"));
+          marker.position.set(x + side*(width + .08),.016,y);
+          this.tabletop.add(marker);
+        }
+      }
     }
     this.honeyMarks = (game.honey || []).map(patch => {
       const group = new THREE.Group();
@@ -482,6 +525,20 @@ export class View {
       this.lip = null;
       this.scene.background.set("#f6e3c8"); this.scene.fog.color.set("#f6e3c8");
     }
+    if (L.id === "bakery-two-trays") {
+      // Thin painted liners leave the collision surface flat.
+      for (const [x,color,edge] of [[-2.04,"#f2c1b5","#aa5259"],[2.04,"#e8cb99","#94643d"]]) {
+        plane(2.82,6.3,ground(edge),.004,this.tableSurface).position.set(x,.004,-.45);
+        plane(2.7,6.18,ground(color),.006,this.tableSurface).position.set(x,.006,-.45);
+      }
+    }
+    if (L.id === "ridge-stack") {
+      for (const y of [-2.1,-3.45]) {
+        const marker = new THREE.Mesh(new THREE.RingGeometry(.46,.55,24).rotateX(-Math.PI/2),ground("#fff0b9"));
+        marker.position.set(y === -2.1 ? .15 : 0,.022,y);
+        this.tabletop.add(marker);
+      }
+    }
     if (L.night) {
       this.scene.background.set("#6f566a"); this.scene.fog.color.set("#6f566a");
       for (const x of [-3.5,3.5]) for (const z of [-4.9,0,4.9]) {
@@ -518,11 +575,15 @@ export class View {
     this.rim.rotation.x = Math.PI / 2;
     this.next = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5, depthWrite: false }));
     this.next.rotation.x = -Math.PI / 2;
+    this.biteCue = new THREE.Mesh(new THREE.RingGeometry(.97,1.08,48).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:BITE_RIM,transparent:true,depthWrite:false}));
+    this.biteCue.position.y = .025;
+    this.biteCue.visible = false;
     this.mascotFace.reset();
     this.mascotLip = null;
     this.faceGrew = false;
     this.holeGroup = new THREE.Group();
-    this.holeGroup.add(this.holeMask, this.pit, this.pitFloor, this.rim, this.next, this.mascotFace.root);
+    this.holeGroup.add(this.holeMask, this.pit, this.pitFloor, this.rim, this.next, this.biteCue, this.mascotFace.root);
     this.root.add(this.holeGroup);
 
     // Props: one instanced mesh per type.
@@ -575,7 +636,10 @@ export class View {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
       if (e.type === "stage") this.pullBack = 1;
-      if (e.type === "swallow") this.gulp = 1;
+      if (e.type === "swallow") {
+        this.gulp = 1;
+        this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
+      }
     }
   }
 
@@ -587,7 +651,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true) {
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false) {
     const h = game.hole, r = h.r, now = game.time;
     game.sync();
     // Hole.
@@ -598,10 +662,20 @@ export class View {
     this.pit.scale.set(r, depth, r); this.pit.position.y = -depth / 2 + 0.001;
     this.pitFloor.scale.setScalar(r * 0.85); this.pitFloor.position.y = -depth + 0.01;
     this.pulse = Math.max(0, (this.pulse || 0) - dt * 2.5);
-    const ring = r * (1 + 0.06 * Math.sin(this.pulse * Math.PI));
+    this.biteFlash = Math.max(0, this.biteFlash - dt * 4);
+    const ring = this.reduceMotion.matches ? r : r * (1 + 0.06 * Math.sin(this.pulse * Math.PI));
     this.rim.scale.set(ring, ring, r * 1.4);
     this.rim.position.y = 0.01;
     this.rim.material.color.set(game.frenzy > 0 ? "#ff8a1f" : "#3a2416");
+    if (this.pulse) this.rim.material.color.lerp(GROWTH_RIM, this.pulse * .85);
+    else if (!this.reduceMotion.matches && this.biteFlash) this.rim.material.color.lerp(BITE_RIM, this.biteFlash);
+    const cue = this.pulse || (!this.reduceMotion.matches ? this.biteFlash : 0);
+    this.biteCue.visible = cue > 0;
+    if (cue) {
+      this.biteCue.scale.setScalar(r * 1.08);
+      this.biteCue.material.opacity = cue;
+      this.biteCue.material.color.copy(this.pulse ? GROWTH_RIM : BITE_RIM);
+    }
     const nextR = game.nextMass() != null ? TH.tierRadius(h.tier + 1) : null;
     this.next.visible = nextR != null;
     if (nextR) { this.next.scale.setScalar(nextR); this.next.position.y = 0.012; this.next.material.opacity = game.frenzy > 0 ? 0.8 : 0.4; }
@@ -685,8 +759,9 @@ export class View {
         const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
         if (nearby && !p.stacked && p.stage <= game.stage) {
           if (game.fits(p)) {
-            if (d > r * .9 && d < r + .82 + Math.min(p.t.reachR,.65)) {
-              nearby.push({x,z,d,radius:Math.max(.13,p.t.reachR * 1.09)});
+            const needed = showOrderIngredients && game.level.order[p.type] > (game.goal.collected[p.type] || 0);
+            if (d > r * .9 && d < r + (needed ? 2.5 : .82) + Math.min(p.t.reachR,.65)) {
+              nearby.push({x,z,d,needed,radius:Math.max(.13,p.t.reachR * 1.09)});
             }
           } else if (p.t.minRadius > r && d < blockedDistance && d < r + p.t.minRadius * .55 &&
                      dx * h.vx + dz * h.vy > .35) {
@@ -718,7 +793,7 @@ export class View {
     const marks = this.fitMarks;
     marks.count = 0;
     if (nearby?.length) {
-      nearby.sort((a,b) => a.d - b.d);
+      nearby.sort((a,b) => Number(b.needed) - Number(a.needed) || a.d - b.d);
       marks.count = Math.min(nearby.length,FIT_MARK_LIMIT);
       marks.material.opacity = fitHintOpacity * .8;
       for (let i = 0; i < marks.count; i++) {
@@ -746,7 +821,7 @@ export class View {
 
     // Camera: height follows the radius; the town reveal adds a pull-back.
     this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
-    const boost = 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
+    const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
     const want = this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
