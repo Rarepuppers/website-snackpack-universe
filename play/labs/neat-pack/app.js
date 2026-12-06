@@ -17,7 +17,8 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
-  'full-game','restore-game','privacy','finale-offer'].map((id) => [id, byId(id)]));
+  'full-game','restore-game','privacy','finale-offer','native-home-actions','hub-play','hub-shelf',
+  'shelf-section'].map((id) => [id, byId(id)]));
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -837,8 +838,14 @@ async function start() {
   document.addEventListener('click', updateMusic, { passive:true });
   ui.hub.addEventListener('click', () => {
     ui['hub-panel'].showModal();
+    ui['hub-panel'].scrollTop = 0;
     refreshHub();
     updateMusic();
+  });
+  ui['hub-play'].addEventListener('click', () => ui['hub-panel'].close());
+  ui['hub-shelf'].addEventListener('click', () => {
+    ui['shelf-section'].focus({ preventScroll:true });
+    ui['shelf-section'].scrollIntoView({ block:'start' });
   });
   ui['hub-panel'].addEventListener('close',updateMusic);
   ui['world-map'].addEventListener('click', (event) => {
@@ -893,6 +900,10 @@ async function start() {
   loadLevel(params.has('daily') ? story.length : params.has('secret') ? levels.length-1 :
     requested>=0 ? requested : resume,false,false);
   nativeReady = true;
+  if (native) {
+    ui['native-home-actions'].hidden = false;
+    if (requested<0 && !params.has('daily') && !params.has('secret')) ui.hub.click();
+  }
   document.documentElement.dataset.ready = 'true';
 }
 

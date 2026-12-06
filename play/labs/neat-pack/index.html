@@ -98,10 +98,14 @@
       <h2 id="hub-title">Neat Pack</h2>
       <form method="dialog"><button class="icon-only" aria-label="Close">&#215;</button></form>
     </header>
+    <div id="native-home-actions" class="hub-actions" hidden>
+      <button id="hub-play" class="primary" type="button">Play</button>
+      <button id="hub-shelf" type="button">My Cozy Shelf</button>
+    </div>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
     <button id="daily" class="primary" type="button">Daily Puzzle</button>
     <button id="full-game" class="primary" type="button" hidden>Unlock Full Game</button>
-    <section aria-labelledby="shelf-title">
+    <section id="shelf-section" aria-labelledby="shelf-title" tabindex="-1">
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
       <p id="shelf-progress"></p>
