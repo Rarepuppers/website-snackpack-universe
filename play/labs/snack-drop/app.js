@@ -784,9 +784,11 @@ function overSheet() {
       ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
       ${SCORE_MODES.includes(mode) ? '<button class="btn" data-act="result-scores">Scores</button>' :
         `<p>Personal best ${Math.max(prev, score).toLocaleString("en-US")}</p>`}
-      <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
     </div>
-    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
+    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}
+    <div class="stack result-menu">
+      <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
+    </div>`);
 }
 
 $("sheet").addEventListener("click", (e) => {
