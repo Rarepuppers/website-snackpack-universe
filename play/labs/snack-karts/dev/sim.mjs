@@ -1,4 +1,6 @@
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { botInput } from '../ai.js';
 import { TRACK_IDS, cupStandings } from '../data/cup.js';
@@ -9,7 +11,6 @@ import { makeTrack } from '../track.js';
 const tracks = TRACK_IDS.map(id => makeTrack(JSON.parse(
   readFileSync(new URL(`../data/tracks/${id}.json`, import.meta.url)),
 )));
-const samples = 50;
 
 function drive(track, { seed = 187, skill = 'expert', cc = 100, solo = true, racer = 0,
   gridSlot = 0, record = false, replay, trainingLine = false, rivalSkill, catchUp = true } = {}) {
@@ -131,32 +132,27 @@ for (const mode of modes) {
     console.log(`fairness · starting-slot wins ${gridWins.join('/')} · last-slot recovery ${recovery.map(n => (n/1000).toFixed(2)).join(' with vs ')} without full catch-up`);
     assert(Math.max(...gridWins) <= 350);
   } else if (mode === 'ghost') {
-    for (const track of tracks) {
-      const calibration = Array.from({length: samples}, (_,i) => 210 + i*181);
-      const trials = Array.from({length: samples}, (_,i) => 38312 + i*233);
-      const ranked = calibration.map(seed => ({ seed, finish: finishing(drive(track, { seed, skill:'good' })) }))
-        .sort((a,b) => a.finish-b.finish);
-      const benchmark = ranked[Math.floor(samples * 0.32)];
-      const reference = drive(track, { seed: benchmark.seed, skill: 'good', record: true });
-      const replay = drive(track, { seed: benchmark.seed, record: true, replay: reference.inputs });
-      assert.deepEqual(reference.states, replay.states);
-      const goodRate = fraction(trials, seed => finishing(drive(track, { seed, skill:'good' })) < benchmark.finish);
-      const expertRate = fraction(trials, seed => finishing(drive(track, { seed })) < benchmark.finish);
-      console.log(`ghost ${track.id} · ${benchmark.finish} ticks · good ${goodRate} · expert ${expertRate}`);
-      assert(goodRate >= 0.2 && goodRate <= 0.4 && expertRate > 0.8);
-      const destination = new URL('../data/ghosts/', import.meta.url);
-      mkdirSync(destination, { recursive: true });
-      const inputs = [];
-      for (const control of reference.inputs) {
-        const key = [control.steer, control.throttle, Number(control.drift), Number(control.fire)];
-        if (inputs.at(-1)?.slice(1).every((input,i) => input === key[i])) inputs.at(-1)[0]++;
-        else inputs.push([1, ...key]);
+    const publicData = new URL('../data/', import.meta.url);
+    const nativePath = process.env.SNACK_KARTS_NATIVE_CONTENT;
+    const sources = nativePath ? [publicData, pathToFileURL(resolve(nativePath) + sep)] : [publicData];
+    for (const root of sources) {
+      const files = readdirSync(new URL('tracks/', root)).filter(name => name.endsWith('.json'));
+      for (const filename of files) {
+        const track = makeTrack(JSON.parse(readFileSync(new URL(`tracks/${filename}`, root))));
+        const ghost = JSON.parse(readFileSync(new URL(`ghosts/${filename}`, root)))['100'];
+        const inputs = ghost.inputs.flatMap(([count, steer, throttle, drift]) =>
+          Array.from({ length: count }, () => ({ steer, throttle, drift: Boolean(drift) })));
+        const reference = drive(track, { seed: ghost.seed, skill: 'good', record: true });
+        const replay = drive(track, { seed: ghost.seed, record: true, replay: inputs });
+        assert.deepEqual(reference.states, replay.states);
+        assert.equal(JSON.stringify(replay.trajectory), JSON.stringify(ghost.poses));
+        assert.equal(finishing(replay), ghost.tick);
+        const trials = Array.from({ length: 200 }, (_, i) => 61721 + i * 241);
+        const goodRate = fraction(trials, seed => finishing(drive(track, { seed, skill: 'good' })) < ghost.tick);
+        const expertRate = fraction(trials, seed => finishing(drive(track, { seed })) < ghost.tick);
+        console.log(`ghost ${track.id} · ${ghost.tick} ticks · good ${goodRate} · expert ${expertRate}`);
+        assert(goodRate >= 0.2 && goodRate <= 0.4 && expertRate > 0.8);
       }
-      writeFileSync(new URL(`${track.id}.json`, destination), JSON.stringify({
-        revision: 1, track: track.id, cc: 100, seed: benchmark.seed, rules: 'cup1-g2',
-        mode: 'time-trial', racer: 0, assist: false, tick: benchmark.finish,
-        inputFormat: '[count,steer,throttle,drift,fire]', inputs, framesPerSecond: 10, trajectory: reference.trajectory,
-      })+'\n');
     }
   } else throw new Error(`Unknown mode: ${mode}`);
 }
