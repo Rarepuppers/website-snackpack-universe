@@ -237,7 +237,7 @@
     })),
     bakery({
       id: "bakery-two-trays", name: "Two Trays to Clear", seed: 505, target: 9, par: 32,
-      line: "Berry tray on the left, biscuit tray on the right. Pick a side to grow, then swing across.",
+      line: "Start with the berries or the biscuits. Grow on one tray, then swing across to the other.",
       pieces: [["crumb",0,4.6],["soda",-.2,.15],["mug",-2.9,-4.75],["golden",2.6,-4.8]],
       groups: [["crumb",58,0,4,1.2],["blueberry",28,-2.1,2.1,.86],["sugar",34,2,2,1],
         ["strawberry",20,-2.3,-.65,1.05],["cookie",12,2.2,-1.3,1.15],
@@ -422,7 +422,7 @@
       harbourTable(Object.assign({},WORLD_TESTS["harbour-honey"],{par:25})),
       harbourTable({
         id:"harbour-lee", name:"Sheltered Side", seed:1312, target:15, par:28,
-        line:"The boards on the left stay dry. Grow on the pier or take the sticky shortcut to the pretzels.",
+        line:"The boards beside the spill stay dry. Grow on the pier or take the sticky shortcut to the pretzels.",
         honey:[[.85,1.55,1.42,.38],[1.35,-1.28,1.18,.54]],
         pieces:[["crumb",0,4.65],["honeypot",2.32,-1.5],["mug",-2.45,-3.8],["tea_case",1.55,-4.2]],
         groups:[["crumb",54,-.4,4.3,1.08],["sugar",36,-2.18,2.5,.83],["macaron",19,-1.92,.6,1.05],

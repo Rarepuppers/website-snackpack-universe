@@ -39,10 +39,11 @@ function load() {
       s.blitzBest ??= 0;
       s.paidBlitz ??= {};
       if (!["off", "tutorial", "always"].includes(s.settings.fitHints)) s.settings.fitHints = "tutorial";
+      if (!host || s.settings.controls !== "tilt") s.settings.controls = "touch";
       return s;
     }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
 }
 const save = load();
 function store() {
@@ -94,10 +95,38 @@ view.build(game);
 
 // ---------- input: drag anywhere, keyboard on desktop ----------
 const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
+const usingTilt = () => !!host && save.settings.controls === "tilt";
+let tilt = null, tiltStarted = 0;
+function syncMotion(playing) {
+  tilt = null;
+  tiltStarted = playing && usingTilt() ? performance.now() : 0;
+  if (usingTilt()) host.send("motion", playing);
+}
+if (host) {
+  host.motion = (x, y, orientation) => {
+    if (paused || !usingTilt() || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    const now = performance.now();
+    if (!tilt || tilt.orientation !== orientation || now - tilt.last > 350) {
+      tilt = { ox:x, oy:y, x:0, y:0, last:now, orientation };
+      return;
+    }
+    // At roughly 19 degrees from neutral, the stick reaches full speed.
+    tilt.x += ((x - tilt.ox) / 3.2 - tilt.x) * .28;
+    tilt.y += ((y - tilt.oy) / 3.2 - tilt.y) * .28;
+    tilt.last = now;
+  };
+  host.motionUnavailable = () => {
+    if (paused || !usingTilt()) return;
+    syncMotion(false);
+    save.settings.controls = "touch";
+    store();
+    toast("Tilt is unavailable. Touch controls are on.");
+  };
+}
 const R = 56;
 const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused || stick.on) return;
+  if (paused || stick.on || usingTilt()) return;
   stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
   canvas.setPointerCapture(e.pointerId);
   const el = $("stick"); el.style.left = e.clientX + "px"; el.style.top = e.clientY + "px"; el.classList.add("on");
@@ -129,7 +158,10 @@ addEventListener("keydown", (e) => { keys.add(e.key.toLowerCase()); if (e.key ==
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 function input() {
   if (bot) return TH.botInput(game, bot, botRand, botMem);
-  let x = stick.x, y = stick.y;
+  const now = performance.now();
+  if (usingTilt() && now - (tilt?.last ?? tiltStarted) > 1800) host.motionUnavailable();
+  const motion = usingTilt() ? tilt && now - tilt.last <= 350 ? tilt : {x:0,y:0} : stick;
+  let { x,y } = motion;
   if (keys.has("arrowleft") || keys.has("a")) x -= 1;
   if (keys.has("arrowright") || keys.has("d")) x += 1;
   if (keys.has("arrowup") || keys.has("w")) y -= 1;
@@ -138,7 +170,7 @@ function input() {
   const len = Math.hypot(x, y);
   if (len < 0.12) return { x: 0, y: 0 };
   const k = Math.min(1, (len - 0.12) / 0.88) ** 1.2 / len;
-  return { x: x * k, y: y * k };
+  return view.screenToTable(x * k,y * k);
 }
 
 // ---------- HUD ----------
@@ -526,6 +558,7 @@ function settings() {
         ${seg("sound", "Sound", [[true, "On"], [false, "Off"]])}</div>
       <div class="row"><span><img class="glyph" src="assets/ui/vibe_${s.vibe ? "on" : "off"}.webp" alt="">Vibration</span>
         ${seg("vibe", "Vibration", [[true, "On"], [false, "Off"]])}</div>
+      ${host ? `<div class="row"><span>Controls</span>${seg("controls", "Controls", [["touch", "Touch"], ["tilt", "Tilt"]])}</div>` : ""}
       <div class="row"><span>Mascot eyes</span>
         ${seg("mascotEyes", "Mascot eyes", [[true, "On"], [false, "Off"]])}</div>
       <div class="row row-wrap"><span><img class="glyph" src="assets/ui/graphics.webp" alt="">Graphics</span>
@@ -634,24 +667,39 @@ function start(i, mode) {
       <div><strong>${L.host}</strong><p>“${L.line}”</p></div>
     </div>
     <ul class="checks objectives">${objectives(L)}</ul>
+    ${usingTilt() ? '<p class="how">Hold the device at a comfortable angle, then tap Start.</p>' : ""}
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
     </div></div>`);
   $("sheet-title").focus({ preventScroll: true });
-  $("go").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); hud(); sound.unlock(); sound.select(worldMusic[game.level.world || "bakery"]); });
+  $("go").addEventListener("click", () => { resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);
   if (Q.get("bot")) { bot = Q.get("bot"); $("go").click(); }
+}
+
+function resumePlay() {
+  hide();
+  $("hud").hidden = false;
+  $("sizebar").hidden = false;
+  paused = false;
+  last = performance.now();
+  syncMotion(true);
+  sound.select(worldMusic[game.level.world || "bakery"]);
 }
 
 function pause() {
   if (paused || ended) return;
   paused = true;
+  resetStick();
+  keys.clear();
+  syncMotion(false);
   sound.select("menu");
   show(`<header class="sheet-head">
       <span class="panel-icon"><img class="glyph" src="assets/ui/pause.webp" alt=""></span>
       <h2 id="sheet-title" tabindex="-1">Paused</h2>
       <p>${game.level.name}${game.left == null ? "" : ` · ${Math.ceil(game.left)} s left`}</p>
+      ${usingTilt() ? '<p>Hold the device steady to recenter when you resume.</p>' : ""}
     </header>
     <div class="actions">
       <button class="btn primary" id="resume"><img class="glyph" src="assets/ui/play.webp" alt="">Resume</button>
@@ -661,7 +709,7 @@ function pause() {
       </div>
     </div>`);
   $("sheet-title").focus({ preventScroll: true });
-  $("resume").addEventListener("click", () => { hide(); $("hud").hidden = false; $("sizebar").hidden = false; paused = false; last = performance.now(); sound.select(worldMusic[game.level.world || "bakery"]); });
+  $("resume").addEventListener("click", resumePlay);
   $("restart").addEventListener("click", () => start(levelIndex,game.level.mode));
   $("quit").addEventListener("click", home);
 }
@@ -756,6 +804,8 @@ function finishMode(r) {
 
 function finish(r) {
   ended = true; paused = true;
+  resetStick();
+  syncMotion(false);
   const level = game.level;
   if (level.mode) {
     finishMode(r);
@@ -837,6 +887,7 @@ if (host) {
     if (onWorldMap || (!fullGame && game?.level.world)) {
       if (!fullGame && game?.level.world) {
         paused = true;
+        syncMotion(false);
         ended = true;
         game = TH.createGame({ level: 0 });
         view.build(game);

@@ -218,10 +218,13 @@ export class View {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // Keep a similar width of table in view on wide and narrow screens.
-    this.camera.fov = w / h < 0.75 ? 54 : 42;
+    this.wide = this.camera.aspect >= 1.25;
+    this.camera.fov = this.camera.aspect < 0.75 ? 54 : 42;
     this.camera.updateProjectionMatrix();
+    this.mascotFace.root.rotation.y = this.wide ? Math.PI / 2 : 0;
   }
+
+  screenToTable(x, y) { return this.wide ? { x: y, y: -x } : { x, y }; }
 
   async loadModels(loadPaidWorlds) {
     try {
@@ -603,7 +606,9 @@ export class View {
     this.next.visible = nextR != null;
     if (nextR) { this.next.scale.setScalar(nextR); this.next.position.y = 0.012; this.next.material.opacity = game.frenzy > 0 ? 0.8 : 0.4; }
     this.mascotFace.root.scale.setScalar(r);
-    this.mascotFace.update(moving ? h.vx : 0,moving ? h.vy : 0,dt,this.reduceMotion.matches,this.faceGrew);
+    const gazeX = this.wide ? -h.vy : h.vx;
+    const gazeY = this.wide ? h.vx : h.vy;
+    this.mascotFace.update(moving ? gazeX : 0,moving ? gazeY : 0,dt,this.reduceMotion.matches,this.faceGrew);
     this.faceGrew = false;
     if (this.mascot) {
       this.mascot.scale.setScalar(r);
@@ -745,11 +750,24 @@ export class View {
     const want = this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
-    this.camX += (h.x - this.camX) * (1 - Math.exp(-dt * 8));
-    this.camZ += (h.y - this.camZ) * (1 - Math.exp(-dt * 8));
     const H = this.camH;
-    this.camera.position.set(this.camX, H, this.camZ + H * 0.42);
-    this.camera.lookAt(this.camX, 0, this.camZ - H * 0.06);
+    let targetX = h.x, targetZ = h.y;
+    if (this.wide) {
+      // Present the long edge of the board across the screen. Keep the camera
+      // on the table near the two ends instead of following into empty space.
+      const bounds = sceneOpen && game.level.town ? game.level.town : game.level.table;
+      const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
+      const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
+      const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);
+      targetX = THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
+      targetZ = THREE.MathUtils.clamp(h.y,-travel,travel);
+    }
+    const follow = 1 - Math.exp(-dt * 8);
+    this.camX += (targetX - this.camX) * follow;
+    this.camZ += (targetZ - this.camZ) * follow;
+    const cameraX = this.wide ? 1 : 0, cameraZ = this.wide ? 0 : 1;
+    this.camera.position.set(this.camX + cameraX * H * .42,H,this.camZ + cameraZ * H * .42);
+    this.camera.lookAt(this.camX - cameraX * H * .06,0,this.camZ - cameraZ * H * .06);
     if (this.sun.castShadow) {
       const s = H * 1.2;
       const sc = this.sun.shadow.camera;
