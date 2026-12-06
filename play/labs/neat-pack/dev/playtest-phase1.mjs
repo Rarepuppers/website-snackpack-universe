@@ -221,6 +221,24 @@ try {
   assert.equal(await page.locator('#remaining').textContent(),`${topIndex+1} / ${layered.items.length} packed`);
   console.log('PASS · touch targets the visible top surface when stacking');
 
+  const peek = page.locator('#peek');
+  await peek.tap();
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await peek.tap();
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  const peekBounds = await peek.boundingBox();
+  await page.mouse.move(peekBounds.x + peekBounds.width/2,peekBounds.y + peekBounds.height/2);
+  await page.mouse.down();
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  await peek.press('Space');
+  assert.equal(await peek.getAttribute('aria-pressed'),'true');
+  await page.locator('#level').selectOption('16');
+  assert.equal(await peek.getAttribute('aria-pressed'),'false');
+  console.log('PASS · Layer Peek toggles by touch and keyboard, holds momentarily, and resets on a new board');
+
   // Play every board through the shipped controls.
   for (const [index,level] of levels.entries()) {
     await page.locator('#level').selectOption(String(index));
@@ -243,6 +261,8 @@ try {
   assert.equal(await page.locator('#level').inputValue(),'19');
   assert.ok(await page.locator('#complete').isHidden());
   await page.locator('#peek').press('Space');
+  assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'true');
+  await page.locator('#peek').press('Space');
   assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'false');
   assert.ok(await page.locator('#peek').isVisible());
 
@@ -251,6 +271,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),360);
   const restart = await page.locator('#restart').boundingBox();
   assert.ok(restart && restart.y + restart.height <= 640);
+  assert.ok((await board.boundingBox()).height >= 175,'Long titles and a full tray still leave at least 175 px for the board');
   if (process.env.NEAT_PACK_SCREENSHOT) {
     await page.locator('#tray [data-item]').first().press('Enter');
     await page.screenshot({ path:process.env.NEAT_PACK_SCREENSHOT });

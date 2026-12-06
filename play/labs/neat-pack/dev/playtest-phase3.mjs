@@ -90,7 +90,10 @@ try {
   const dry = await labels.first().boundingBox();
   await page.locator('#swivel').click();
   assert.notDeepEqual(await labels.first().boundingBox(),dry);
+  await page.locator('#peek').tap();
+  assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'true');
   await page.locator('#incoming').click();
+  assert.equal(await page.locator('#peek').getAttribute('aria-pressed'),'false');
   assert.ok(await page.locator('#bays').isHidden());
 
   for (let i=0;i<contentLevels.length;i++) {

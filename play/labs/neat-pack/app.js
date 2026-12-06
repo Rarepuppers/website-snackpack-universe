@@ -20,8 +20,10 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
   'full-game','restore-game','privacy','finale-offer','native-home-actions','hub-play','hub-shelf',
   'shelf-section','piece-name','piece-pose','piece-grid'].map((id) => [id, byId(id)]));
-const trayPrompt = 'Tap or drag a piece from the tray.';
-const boardPrompt = 'Tap a packed piece to lift it, or drag it to move it.';
+const trayPrompt = 'Tap or drag a tray piece.';
+const boardPrompt = 'Tap to lift. Drag to move.';
+const placementPrompt = 'Tap the box to place.';
+const repositionPrompt = 'Drag to a new spot.';
 const glyphs = {
   onigiri:'🍙', cheese:'🧀', muffin:'🧁', yoghurt:'🥣', apple:'🍎', sandwich:'🥪', carrots:'🥕',
   granola:'🌾', grapes:'🍇', banana:'🍌', wrap:'🌯', cookiebox:'🍪', sushi:'🍣', croissant:'🥐',
@@ -67,6 +69,9 @@ async function start() {
   let proposalKey = '';
   let pointer = null;
   let multi = null;
+  let peekLatched = false;
+  let peekPress = null;
+  let skipPeekClick = false;
   let muteClickUntil = 0;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
@@ -82,6 +87,7 @@ async function start() {
     } else if (event==='active') {
       if (!appActive) {
         cancelGesture();
+        endPeekPress();
         music?.pause();
         for (const player of players.values()) player.pause();
       } else updateMusic();
@@ -342,7 +348,12 @@ async function start() {
     const changed = showingInbound!==mode;
     showingInbound = mode;
     const board = mode ? state.source : state;
-    if (changed || rebuild) view.setLevel(board,activeTheme);
+    if (changed || rebuild) {
+      view.setLevel(board,activeTheme);
+      peekLatched = false;
+      endPeekPress();
+      updatePeek();
+    }
     view.sync(board);
     trayContents();
   }
@@ -352,8 +363,7 @@ async function start() {
     cancelGesture();
     resetSelection();
     syncBoard(mode);
-    message(mode ? 'Tap exposed cargo to lift it onto the side table.' :
-      'Pack cargo from the side table into its matching bay.');
+    message(mode ? 'Tap exposed cargo to lift it.' : 'Match cargo to its bay.');
   }
 
   function liftIncoming(id) {
@@ -533,7 +543,6 @@ async function start() {
     }));
     const inbound = Boolean(state.source?.placements.size && !state.placements.size && !state.parked.size);
     syncBoard(inbound,true);
-    setPeek(false);
     resetSelection();
     updateKeepsake();
     if (complete(state)) {
@@ -575,7 +584,7 @@ async function start() {
     clearHint();
     view.showGhost(null);
     tools();
-    message(moving === null ? 'Tap a spot in the box to place it.' : 'Drag to a new spot and release.');
+    message(moving === null ? placementPrompt : repositionPrompt);
     play(`${state.items[id].item.material}_pickup`, 'pickup');
   }
 
@@ -591,7 +600,7 @@ async function start() {
     if (result) {
       message(result.kind === 'fit' ? (result.y ? `Fits on layer ${result.y + 1}` : 'Fits') : result.reason, result.kind);
     } else if (selected !== null) {
-      message(moving === null ? 'Tap a spot in the box to place it.' : 'Drag to a new spot and release.');
+      message(moving === null ? placementPrompt : repositionPrompt);
     }
     return result;
   }
@@ -654,9 +663,18 @@ async function start() {
     }
   }
 
-  function setPeek(on) {
+  function updatePeek() {
+    const on = peekLatched || peekPress !== null;
     ui.peek.setAttribute('aria-pressed',String(on));
     view.peek(on);
+  }
+
+  function endPeekPress(event) {
+    if (!peekPress || (event && event.pointerId !== peekPress.id)) return;
+    // A quick press is handled by click. A hold ends on release.
+    skipPeekClick = !event || event.type !== 'pointerup' || event.timeStamp - peekPress.started >= 350;
+    peekPress = null;
+    updatePeek();
   }
 
   function commit(target) {
@@ -844,7 +862,7 @@ async function start() {
   canvas.addEventListener('lostpointercapture', (event) => pointerEnd(event,true));
   window.addEventListener('blur', () => {
     cancelGesture();
-    setPeek(false);
+    endPeekPress();
   });
   canvas.addEventListener('pointerleave', () => { if (!pointer && selected !== null) at(null); });
   canvas.addEventListener('keydown', (event) => {
@@ -876,14 +894,19 @@ async function start() {
     if (button && showingInbound) liftIncoming(Number(button.dataset.unpack));
   });
   ui.peek.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    peekPress = { id:event.pointerId, started:event.timeStamp };
+    skipPeekClick = false;
     ui.peek.setPointerCapture(event.pointerId);
-    setPeek(true);
+    updatePeek();
   });
-  for (const event of ['pointerup','pointercancel','lostpointercapture','keyup','blur']) {
-    ui.peek.addEventListener(event, () => setPeek(false));
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+    ui.peek.addEventListener(event,endPeekPress);
   }
-  ui.peek.addEventListener('keydown',(event) => {
-    if (event.key===' ' || event.key==='Enter') setPeek(true);
+  ui.peek.addEventListener('click', (event) => {
+    if (event.detail && skipPeekClick) return;
+    peekLatched = !peekLatched;
+    updatePeek();
   });
   ui.swivel.addEventListener('click', () => swivel());
   ui.cancel.addEventListener('click', cancelSelection);
