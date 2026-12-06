@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contentLevels } from '../content-levels.js';
+import { replayBoards, sharedSideTable } from '../replay.js';
 import { dateKey, dailyLevel, secretLevel } from '../daily.js';
 import { levels } from '../levels.js';
 import { catalogue } from './solve.mjs';
@@ -42,7 +43,7 @@ try {
   assert.equal(response.status(),200);
   if (remote) assert.match(response.headers()['x-robots-tag'] ?? '',/noindex/);
   await page.waitForFunction(() => document.documentElement.dataset.ready);
-  assert.equal(await page.locator('#level option').count(),62);
+  assert.equal(await page.locator('#level optgroup').filter({has:page.locator('option[value="0"],option[value="20"],option[value="40"]')}).locator('option').count(),60);
 
   // Select, rotate, tip, and place through the same browser event handlers
   // used by a player, without the overhead of CDP calls for each arrow key.
@@ -71,9 +72,14 @@ try {
   }
 
   const selected = (world,n) => page.locator('#level').selectOption(String((world-1)*20+n-1));
-  const threeStars = () => page.locator('#rating').getAttribute('aria-label');
+  const threeStars = async () => {
+    await page.locator('#complete').waitFor({state:'visible'});
+    return page.locator('#rating').getAttribute('aria-label');
+  };
   await selected(3,1);
   assert.equal(await page.locator('#incoming').getAttribute('aria-pressed'),'true');
+  await page.locator('#hint').click();
+  assert.match(await page.locator('#feedback').textContent(),/exposed cargo/i);
   await page.locator('#hint').click();
   assert.match(await page.locator('#feedback').textContent(),/onto the side table/i);
   await selected(2,1);
@@ -119,8 +125,57 @@ try {
   assert.equal(await threeStars(),'3 of 3 stars');
   await page.reload();
   await page.locator('#complete').waitFor({state:'visible'});
-  assert.match(page.url(),/daily=1/);
+  assert.equal(new URL(page.url()).searchParams.get('daily'),today.date);
   assert.equal(await threeStars(),'3 of 3 stars');
+
+  await page.locator('#hub').click();
+  await page.getByText('Daily Puzzle archive',{exact:true}).click();
+  const archive = page.locator('#daily-archive [data-daily-date]');
+  assert.equal(await archive.count(),6);
+  const yesterday = await archive.first().getAttribute('data-daily-date');
+  await archive.first().click();
+  const archivedBoard = dailyLevel(yesterday,catalogue);
+  await pack(archivedBoard.solution[0],false);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  assert.equal(new URL(page.url()).searchParams.get('daily'),yesterday);
+  assert.match(await page.locator('#remaining').textContent(),/^1 \/ /);
+
+  await selected(1,1);
+  await page.locator('.settings summary').click();
+  await page.locator('#help').click();
+  assert.ok(await page.locator('#help-panel').isVisible());
+  await page.locator('#help-panel button[aria-label=Close]').click();
+  await page.locator('#tray [data-item="0"]').click();
+  await page.locator('#cell-controls summary').click();
+  await page.getByRole('button',{name:'Aim forward'}).click();
+  await page.locator('#place').click();
+  assert.match(await page.locator('#remaining').textContent(),/^1 \/ /);
+  await page.locator('.settings summary').click();
+  await page.locator('#defer').click();
+  assert.equal(await page.locator('#title').textContent(),'Turn for the tray');
+  await page.locator('#hub').click();
+  await page.locator('#resume-deferred').click();
+  assert.match(await page.locator('#remaining').textContent(),/^1 \/ /);
+
+  for (const board of replayBoards) {
+    await page.goto(`${url}?pack=${board.id}`);
+    await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+    for (const move of board.solution) await pack(move,false);
+    assert.equal(await threeStars(),'3 of 3 stars',board.id);
+  }
+  await page.goto(`${url}?lab=1&pack=${sharedSideTable.id}`);
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  for (const move of sharedSideTable.solution) await pack(move,true);
+  assert.equal(await threeStars(),'3 of 3 stars');
+  await page.goto(`${url}?pack=free-w1-01`);
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  assert.ok(await page.locator('#hint').isHidden());
+  await page.locator('#finish-free').click();
+  assert.ok(await page.locator('#hub-panel').isVisible());
+  await page.locator('#hub-play').click();
+  await page.locator('#restart').click();
+  assert.match(await page.locator('#remaining').textContent(),/^0 \/ /);
 
   for (const [world,n] of [[1,7],[2,9],[3,11]]) {
     await selected(world,n);
@@ -129,6 +184,12 @@ try {
   }
   await page.locator('#hub').click();
   assert.match(await page.locator('#secret-progress').textContent(),/3 \/ 3/);
+  const position = page.locator('#shelf-keepsakes [data-keepsake="secret_pick"]');
+  await position.selectOption('2');
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready==='true');
+  await page.locator('#hub').click();
+  assert.equal(await position.inputValue(),'2');
   await page.locator('#bonus').click();
   for (const move of secretLevel.solution) await pack(move,false);
   assert.equal(await threeStars(),'3 of 3 stars');

@@ -1,8 +1,10 @@
 import { createGame, drop, lift, movePlaced, unpack } from './engine.js';
 
 export const SAVE_KEY = 'neatpack_save_v1';
+const keepsakes = ['secret_pick','secret_feather','secret_button'];
 const defaults = { sound: false, music: false, haptics: false, leftHanded: false,
   reducedMotion: false, largeText: false };
+const matchingStoryLevel = (levels,id) => levels.some((level) => level.n && !level.date && level.id===id);
 const record = (value) => value && typeof value === 'object' && !Array.isArray(value);
 
 export function readSave(storage, levels) {
@@ -21,11 +23,14 @@ export function readSave(storage, levels) {
     daily: Object.fromEntries(valid && record(raw.daily) ? Object.entries(raw.daily)
       .filter(([key,n]) => isDaily(`daily-${key}`) && best(n)) : []),
     secret: valid && Array.isArray(raw.secret) ? [...new Set(raw.secret.filter((id) =>
-      ['secret_pick','secret_feather','secret_button'].includes(id)))] : [],
+      keepsakes.includes(id)))] : [],
+    shelf: Object.fromEntries(valid && record(raw.shelf) ? Object.entries(raw.shelf)
+      .filter(([id,slot]) => keepsakes.includes(id) && Number.isInteger(slot) && slot>=0 && slot<keepsakes.length) : []),
     theme: valid && typeof raw.theme==='string' ? raw.theme : '',
     boards: Object.fromEntries(valid && record(raw.boards) ? Object.entries(raw.boards)
       .filter(([id,moves]) => (ids.has(id) || isDaily(id)) && Array.isArray(moves)) : []),
-    active: valid && ids.has(raw.active) ? raw.active : levels[0].id,
+    active: valid && (ids.has(raw.active) || isDaily(raw.active)) ? raw.active : levels[0].id,
+    deferred: valid && matchingStoryLevel(levels,raw.deferred) ? raw.deferred : null,
     settings,
     savedAt: valid && Number.isFinite(raw.savedAt) ? raw.savedAt : 0,
   };
@@ -60,7 +65,7 @@ export function saveBoard(save, state) {
   else delete save.boards[id];
 }
 
-export function writeSave(storage, save, levels, { board = false, setting, theme = false } = {}) {
+export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false } = {}) {
   save.savedAt = Date.now();
   if (!storage) return;
   try {
@@ -77,6 +82,8 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     }
     latest.secret = [...new Set([...latest.secret,...save.secret])];
     if (theme) latest.theme = save.theme;
+    if (deferred) latest.deferred = save.deferred;
+    if (shelf) latest.shelf = save.shelf;
     if (board) {
       if (save.boards[save.active]) latest.boards[save.active] = save.boards[save.active];
       else delete latest.boards[save.active];
@@ -87,5 +94,7 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     save.stars = latest.stars;
     save.daily = latest.daily;
     save.secret = latest.secret;
+    save.deferred = latest.deferred;
+    save.shelf = latest.shelf;
   } catch { /* Keep the in-memory board playable. */ }
 }

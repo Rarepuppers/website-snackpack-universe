@@ -37,20 +37,30 @@
           <label><input type="checkbox" data-setting="leftHanded"> Left-handed tray</label>
           <label><input type="checkbox" data-setting="reducedMotion"> Reduce motion</label>
           <label><input type="checkbox" data-setting="largeText"> Large text</label>
+          <button id="help" type="button">Controls help</button>
+          <button id="defer" type="button">Come back later</button>
           <button id="restore-game" type="button" hidden>Restore purchase</button>
           <button id="privacy" type="button" hidden>Privacy policy</button>
         </div>
       </details>
       </div>
     </header>
-    <div class="host">
-      <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
-      <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
+    <div class="board-intro">
+      <div class="host">
+        <img id="host-portrait" src="./assets/webp/hosts/mabel.webp" alt="" width="49" height="49">
+        <div><p id="tip">Loading the packing table…</p><p id="goals" class="goals"></p></div>
+      </div>
+      <div id="lesson-tools" class="lesson-tools" hidden>
+        <button id="lesson-overhang" type="button">Try overhang</button>
+        <button id="lesson-support" type="button">Try supported fit</button>
+        <button id="lesson-exit" type="button">Exit practice</button>
+      </div>
+      <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     </div>
     <div class="board-wrap">
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
-      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter to place it and Escape to cancel.</p>
+      <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Tap a packed item to lift it when the tray has no selection. Use the arrow keys to move a selected item's outline, Enter or Place to pack and Escape to cancel. Open Cell controls to aim without dragging or arrow keys.</p>
       <button id="keepsake" class="keepsake" type="button" aria-label="Inspect the keepsake" hidden></button>
       <ul id="bays" class="bays" aria-label="Destination crates" hidden></ul>
       <p id="feedback" class="feedback" aria-live="polite">Loading…</p>
@@ -76,6 +86,7 @@
         </div>
         <button type="button" id="turn"><img src="./assets/webp/ui/rotate.webp" alt="">Turn</button>
         <button type="button" id="tip-item" aria-pressed="false" aria-describedby="piece-pose" hidden><img src="./assets/webp/ui/tip.webp" alt="">Tip</button>
+        <button type="button" id="place" disabled>Place</button>
       </div>
       <div class="toolbar" role="group" aria-label="Packing tools">
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
@@ -86,7 +97,17 @@
       <div class="tray-head">
         <h2>Packing tray</h2>
         <div class="tray-status"><span id="remaining"></span>
-          <button type="button" id="cancel" hidden>Cancel selection</button></div>
+          <details id="cell-controls" class="cell-controls" hidden>
+            <summary>Cell controls</summary>
+            <div role="group" aria-label="Aim the selected piece">
+              <span id="aim-position" class="sr-only" aria-live="polite"></span>
+              <button type="button" data-step="-1,0" aria-label="Aim left">←</button>
+              <button type="button" data-step="0,-1" aria-label="Aim back">↑</button>
+              <button type="button" data-step="0,1" aria-label="Aim forward">↓</button>
+              <button type="button" data-step="1,0" aria-label="Aim right">→</button>
+            </div>
+          </details>
+          <button type="button" id="cancel" aria-label="Cancel selection" hidden>Cancel</button></div>
       </div>
       <ul id="tray" class="tray"></ul>
       <ul id="unload" class="tray" aria-label="Incoming cargo" hidden></ul>
@@ -97,24 +118,52 @@
       <select id="level"></select>
       <button type="button" id="next" aria-label="Next level"><img src="./assets/webp/ui/next.webp" alt=""></button>
       <button type="button" id="restart">Restart</button>
+      <button type="button" id="finish-free" hidden>Finish</button>
     </footer>
   </main>
   <dialog id="hub-panel" aria-labelledby="hub-title">
-    <header class="hub-head">
-      <h2 id="hub-title">Neat Pack</h2>
-      <form method="dialog"><button class="icon-only" aria-label="Close">&#215;</button></form>
+    <div class="home-inner">
+    <header class="home-masthead">
+      <img class="home-brand" src="./assets/webp/launch/launcher_icon.webp" alt="">
+      <div><h2 id="hub-title">Neat Pack</h2><p>Cozy 3D Puzzle</p></div>
+      <button id="home-settings" type="button" class="icon-only" aria-label="Settings"><img src="./assets/webp/ui/settings.webp" alt=""></button>
     </header>
-    <div id="native-home-actions" class="hub-actions" hidden>
-      <button id="hub-play" class="primary" type="button">Play</button>
-      <button id="hub-shelf" type="button">My Cozy Shelf</button>
+    <section class="home-hero" aria-labelledby="home-board">
+      <img src="./assets/webp/launch/home_bento.webp" alt="">
+      <div class="home-hero-copy"><p id="home-world">Morning Bento</p><h3 id="home-board">First Lunchbox</h3><p id="home-progress">Puzzle 1 of 20</p></div>
+      <button id="hub-play" type="button" autofocus><span>Start packing</span><span aria-hidden="true">›</span></button>
+    </section>
+    <div class="home-shortcuts">
+      <button id="daily" type="button"><img src="./assets/webp/ui/daily.webp" alt=""><span><strong id="home-daily-label">Daily Puzzle</strong><small>Today’s box &amp; archive</small></span></button>
+      <button id="open-free-pack" type="button"><img src="./assets/webp/launch/home_bento.webp" alt=""><span><strong>Free Pack</strong><small>Relaxed packing</small></span></button>
     </div>
+    <button id="resume-deferred" type="button" hidden></button>
+    <h3 class="home-worlds-title">Worlds</h3>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
-    <button id="daily" class="primary" type="button">Daily Puzzle</button>
+    <details id="lunchbox-club">
+      <summary>Lunchbox Club <small id="club-progress"></small></summary>
+      <ul id="club-list" class="hub-list"></ul>
+    </details>
+    <button id="hub-shelf" class="home-shelf" type="button"><img src="./assets/webp/ui/shelf.webp" alt=""><span><strong>My Cozy Shelf</strong><small id="home-trophies">Trophies and keepsakes</small></span><span aria-hidden="true">›</span></button>
+    <div class="home-footer"><button id="home-help" type="button">How to play</button></div>
+    <details>
+      <summary>Daily Puzzle archive</summary>
+      <ul id="daily-archive" class="hub-list"></ul>
+    </details>
+    <details>
+      <summary>Bonus boards</summary>
+      <ul id="replay-boards" class="hub-list"></ul>
+    </details>
+    <details id="free-pack-section">
+      <summary>Free Pack</summary>
+      <ul id="free-pack" class="hub-list"></ul>
+    </details>
     <button id="full-game" class="primary" type="button" hidden>Unlock Full Game</button>
     <section id="shelf-section" aria-labelledby="shelf-title" tabindex="-1">
       <h3 id="shelf-title">My Cozy Shelf</h3>
       <img id="shelf-view" alt="" hidden>
       <p id="shelf-progress"></p>
+      <div id="shelf-keepsakes" hidden></div>
     </section>
     <label for="theme">Room theme</label>
     <select id="theme"></select>
@@ -123,6 +172,36 @@
       <p id="secret-progress"></p>
       <button id="bonus" class="primary" type="button" hidden>Open the Secret Box</button>
     </section>
+    </div>
+  </dialog>
+  <dialog id="home-settings-panel" aria-labelledby="home-settings-title">
+    <header class="hub-head"><h2 id="home-settings-title">Settings</h2>
+      <form method="dialog"><button class="icon-only" aria-label="Close">×</button></form>
+    </header>
+    <button id="home-sound" type="button">Sound effects</button>
+  </dialog>
+  <dialog id="help-panel" aria-labelledby="help-title">
+    <header class="hub-head">
+      <h2 id="help-title">Packing controls</h2>
+      <form method="dialog"><button class="icon-only" aria-label="Close">×</button></form>
+    </header>
+    <p id="context-tip"></p>
+    <section class="stacking-guide" aria-labelledby="stacking-title">
+      <h3 id="stacking-title">How stacking works</h3>
+      <div class="stacking-examples">
+        <figure><div aria-hidden="true"><span>Upper piece</span><span>Base piece</span></div><figcaption>Supported</figcaption></figure>
+        <figure class="overhang"><div aria-hidden="true"><span>Upper piece</span><span>Base piece</span></div><figcaption>Too much overhang</figcaption></figure>
+      </div>
+      <p>Layered Lunchbox Club, Fridge and Depot boards need at least half the upper piece supported. Leave space above fragile pieces and place heavy items on the floor or another heavy item.</p>
+      <button id="start-stacking" class="primary" type="button">Practise stacking</button>
+    </section>
+    <ul>
+      <li>Pick a tray piece, then tap the box or use Cell controls and Place.</li>
+      <li>With no piece selected, tap an exposed piece to lift it or drag it to move it.</li>
+      <li>Use Turn, Tip and the shape preview to check the fit. Undo reverses your last move.</li>
+      <li>Tap Peek to toggle the layer view. Hold it for a quick look.</li>
+      <li>Hint gives a clue. Show move marks the exact spot or piece.</li>
+    </ul>
   </dialog>
 </body>
 </html>
