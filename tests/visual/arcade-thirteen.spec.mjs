@@ -133,7 +133,7 @@ test("Thirteen offers the Android app once after three completed solo deals", as
       },
     }));
   });
-  const reminder = page.getByRole("region", { name: "Play Thirteen offline" });
+  const reminder = page.getByRole("region", { name: "Play Thirteen offline on Android" });
   await page.goto("/play/thirteen/?fresh");
   await page.getByRole("button", { name: "New game" }).click();
   await expect(reminder).toBeHidden();
@@ -151,9 +151,15 @@ test("Thirteen offers the Android app once after three completed solo deals", as
     expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 3 ? 1 : 0);
     if (deal === 3) {
       await expect(reminder).toBeVisible();
-      const link = reminder.getByRole("link", { name: "View on Google Play" });
+      const link = reminder.getByRole("link", { name: "Get Brain Games Vol 2 on Google Play" });
       await expect(link).toHaveAttribute("href", "/go/arcade/thirteen-reminder/braingames2/");
       await expect(link).toHaveAttribute("target", "_blank");
+      await page.context().route("**/go/arcade/thirteen-reminder/braingames2/", (route) => route.fulfill({ body: "Store handoff" }));
+      const [handoff] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+      await expect(handoff).toHaveURL(/\/go\/arcade\/thirteen-reminder\/braingames2\/$/);
+      expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event.includes("/store-"))))
+        .toEqual(["/arcade/thirteen/store-reminder-click"]);
+      await handoff.close();
       await reminder.getByRole("button", { name: "Dismiss" }).click();
       await expect(page.getByRole("button", { name: "New game" })).toBeFocused();
     }
