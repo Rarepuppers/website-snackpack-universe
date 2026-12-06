@@ -76,7 +76,7 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .piece-copy strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .piece-copy small { font-size: 11px; color: var(--np-muted); }
 .toolbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 5px; }
-.piece-tools button, .toolbar button, .levels button, .levels select, .icon-only, .primary {
+.piece-tools button, .toolbar button, .levels button, .levels select, .icon-only, .primary, .result-secondary {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px;
   border-radius: var(--np-radius-sm); border: 1px solid var(--np-line); background: var(--np-paper);
   box-shadow: var(--np-shadow-button); font-size: 12px; font-weight: 750; padding: 4px 6px;
