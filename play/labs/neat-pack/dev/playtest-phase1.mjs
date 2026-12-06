@@ -35,6 +35,16 @@ try {
   const page = await browser.newPage({
     viewport:{width:412,height:915}, deviceScaleFactor:1, isMobile:true, hasTouch:true,
   });
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    window.playedCues = [];
+    HTMLMediaElement.prototype.play = function () {
+      const file = this.src;
+      const result = play.call(this);
+      result.then(() => window.playedCues.push(file.split('/').at(-1)), () => {});
+      return result;
+    };
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const url = remote ?? `http://127.0.0.1:${server.address().port}/play/labs/neat-pack/index.html`;
@@ -60,7 +70,7 @@ try {
     const { width,height } = document.querySelector('#board').getBoundingClientRect();
     const [w,d,h] = size;
     const aspect = width/height;
-    const half = Math.max((w+d)*.37/aspect,(w+d)*.34+.36*h);
+    const half = Math.max((w+d)*.43/aspect,(w+d)*.34+.36*h);
     const camera = new THREE.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,90);
     const target = new THREE.Vector3(w/2,(h-1)*.20+.16,d/2);
     camera.position.copy(target).add(new THREE.Vector3(5.4,11.2,5.9));
@@ -196,6 +206,34 @@ try {
   if (process.env.NEAT_PACK_SCREENSHOT) {
     await page.screenshot({ path:process.env.NEAT_PACK_SCREENSHOT });
   }
+  await page.setViewportSize({width:412,height:915});
+  await page.locator('#level').selectOption('0');
+  await page.locator('#restart').click();
+  await page.locator('#sound').click();
+  const bounds = await board.boundingBox();
+  const from = await page.locator('[data-item="0"]').boundingBox();
+  const floorA = await project([.5,0,.5]);
+  const floorB = await project([1.5,0,.5]);
+  await touch('touchStart',[{x:from.x+from.width/2,y:from.y+from.height/2}]);
+  await touch('touchMove',[{x:bounds.x+floorA.x,y:bounds.y+floorA.y}]);
+  await touch('touchMove',[{x:bounds.x+floorB.x,y:bounds.y+floorB.y}]);
+  const heard = (cue) => page.waitForFunction((name) =>
+    window.playedCues.some((file) => file.startsWith(name)),cue);
+  await heard('soft_pickup_');
+  await heard('soft_slide_');
+  await touch('touchEnd');
+  await heard('soft_drop_');
+  await page.locator('#restart').click();
+  if (process.env.NEAT_PACK_ART_PROOF) {
+    await place(levels[0].solution[0]);
+    await page.locator('#hint').click();
+    await page.screenshot({path:process.env.NEAT_PACK_ART_PROOF});
+    await page.locator('#restart').click();
+  }
+  for (const move of levels[0].solution) await place(move);
+  await heard('lid_close.');
+  await heard('box_full.');
+  console.log('PASS · browser played pickup, slide, drop, lid and box-full cues');
   assert.deepEqual(errors,[]);
   console.log('PASS · 20 levels at three stars through the UI, saved results, replay, Peek, and 412 × 915 / 360 × 640 layouts');
 } finally {
