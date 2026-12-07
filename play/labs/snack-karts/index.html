@@ -24,6 +24,7 @@
     <button type="button" id="pause" aria-label="Pause race">Ⅱ</button>
   </header>
   <div id="race-message" class="race-message" aria-live="polite"></div>
+  <p id="ghost-label" class="ghost-label" hidden></p>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
   <div id="drive" hidden>
     <div class="pedals" id="pedals" hidden>
@@ -35,7 +36,7 @@
       <div class="segments"><i></i><i></i><i></i></div>
     </div>
     <button type="button" id="fire" class="item-button" disabled>
-      <img id="item-icon" alt="" hidden><span id="item-name">No item</span>
+      <img id="item-icon" alt="" hidden><span id="item-name">No item</span><small id="item-cue" hidden></small>
     </button>
     <span id="control-tip" class="control-tip"></span>
   </div>
@@ -100,6 +101,7 @@
         </div>
         <p id="guide" class="guide"></p>
       </details>
+      <footer id="build-version" class="build-version" hidden>Web</footer>
     </div>
   </section>
   <output id="perf-report" class="perf-report" hidden></output>

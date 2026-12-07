@@ -234,3 +234,23 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .records article { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin: 6px 0; }
 .records p, .records li { font-size: .91em; margin: 4px 0; }
 .records ul { list-style: none; padding: 0; margin: 6px 0; }
+
+.ghost-label {
+  position: absolute;
+  top: max(62px, calc(env(safe-area-inset-top) + 62px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  margin: 0;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #35251dea;
+  color: #a8f0ff;
+  font-size: 13px;
+  pointer-events: none;
+}
+.item-button { outline: 2px solid transparent; outline-offset: 2px; }
+.item-button:focus-visible { outline-color: var(--cream); }
+#item-cue { display: block; color: #fff0c2; font-size: 0.9em; }
+.build-version { margin-top: 5px; text-align: right; color: #ebd8c1; font-size: 12px; }
+.build-version:empty { display: none; }

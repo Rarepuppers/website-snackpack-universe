@@ -6,6 +6,7 @@ import { RACERS } from './data/racers.js';
 import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progress.js';
 import { SURFACES } from './surfaces.js';
 import { DT, makeRace, standings, stepRace } from './engine.js';
+import { GHOST_HZ, recordGhost } from './ghost.js';
 import { ITEMS } from './items.js';
 import { createView } from './render3d.js';
 import { loadSave, writeSave } from './save.js';
@@ -46,6 +47,7 @@ const controls = { anchor: null, pedals: new Map(), keys: new Set(), fire: false
 const CLASS_NAMES = { '100': '100cc', '150': '150cc', mirror: 'Mirror' };
 const STAR_GOALS = ['Win a race', 'Release 5 purple boosts', 'Beat the developer time'];
 const FINISH_COINS = [24, 22, 20, 18, 17, 16];
+let keyboardActive = false;
 const keyboard = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyF']);
 const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) || 20, 2, 30),
   frames: [], triangles: 0, calls: 0, start: null } : null;
@@ -98,7 +100,7 @@ function readSettings() {
 function guide() {
   setText('guide', $('controls').value === 'buttons'
     ? 'Hold to turn and drift. Release to boost. Drive through the glowing tins, then tap to use the item.'
-    : 'Slide to steer. Hold a turn to drift, then lift to boost. Drive through glowing tins to collect items.');
+    : 'Slide to steer. Hold a turn to drift, then lift to boost. Drive through glowing tins and tap to use the item.');
 }
 
 function takeSnapshot() {
@@ -109,6 +111,9 @@ function takeSnapshot() {
     snapshot.y = kart.y;
     snapshot.z = kart.z;
     snapshot.heading = kart.heading;
+    snapshot.speed = kart.speed;
+    snapshot.slip = kart.slip;
+    snapshot.respawns = kart.respawns;
   }
 }
 
@@ -160,6 +165,7 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('class-setting').hidden = state !== 'menu' || !native;
   $('extra-actions').hidden = state !== 'menu' || !!perf;
   $('garage').hidden = state !== 'garage';
+  $('build-version').hidden = state !== 'menu';
   $('racer').disabled = state === 'pause';
   $('host').hidden = state !== 'menu' && state !== 'podium';
   $('loading').hidden = state !== 'loading';
@@ -350,11 +356,17 @@ function hud() {
   const icon = $('item-icon');
   if (icon.dataset.item !== (player.item ?? '')) {
     icon.dataset.item = player.item ?? '';
+    if (item && !settings.motion) $('fire').animate([{ outlineColor: '#ffda8a' },
+      { outlineColor: 'transparent' }], { duration: 330 });
     if (item) icon.src = assetURL(`assets/icons/item_${player.item}.png`);
   }
   icon.hidden = !item;
   $('fire').disabled = !item;
   setText('item-name', item?.name ?? 'No item');
+  $('item-cue').hidden = !item;
+  setText('item-cue', keyboardActive ? 'F to use' : 'Tap to use');
+  $('ghost-label').hidden = !race.ghostLabel || race.tick > 180;
+  if (race.ghostLabel) setText('ghost-label', race.ghostLabel);
   $('fire').setAttribute('aria-label', item ? `Use ${item.name}` : 'No item');
   const hint = settings.control === 'buttons' ? 'Hold to turn and drift' : 'Slide to steer · Lift to boost';
   const surface = race.player.surface;
@@ -394,7 +406,7 @@ function raceEvents(events) {
     if (event.type === 'item') {
       const first = introFlags && !introFlags.item;
       if (introFlags) introFlags.item = true;
-      announce(first ? 'Item ready · Tap to use it' : `${ITEMS[event.item].name} ready`, 112);
+      announce(first ? 'Item ready' : `${ITEMS[event.item].name} ready`, 112);
     }
     if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
       bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
@@ -445,6 +457,7 @@ async function startRace(track, kind, options = {}) {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
     race.ghost = personal?.poses.length ? personal : developer;
+    race.ghostLabel = race.ghost ? (race.ghost === personal ? 'Your ghost' : 'Developer ghost') : '';
     race.recorded = [];
   }
   raceKind = kind;
@@ -558,7 +571,7 @@ function trialResult() {
     } else {
       if (tick < (previous ?? Infinity)) {
         save.times[trial.key] = tick;
-        save.ghosts[trial.key] = { revision:2,poses:race.recorded.slice(0,850) };
+        save.ghosts[trial.key] = recordGhost(race.recorded);
       }
       stars = earnedStars(trial.id,[false,race.player.purples >= 5,!!developed && tick < developed.tick]);
     }
@@ -681,9 +694,9 @@ function frame(timestamp) {
       takeSnapshot();
       stepRace(race, perf ? botInput(race.track, race.player, race.tick) : currentInput());
       raceEvents(race.events);
-      if (race.recorded && race.tick >= 0 && race.tick % 6 === 0) {
+      if (race.recorded && race.tick >= 0 && race.tick % (1 / (DT * GHOST_HZ)) === 0) {
         const { x,y,z,heading } = race.player;
-        if (race.recorded.length < 850) race.recorded.push([x,y,z,heading].map(value=>Math.round(value*1000)/1000));
+        race.recorded.push([x,y,z,heading].map(value=>Math.round(value*1000)/1000));
       }
       if (introFlags && !introFlags.turn && race.tick === 135 && !introFlags.drift && !introFlags.item) {
         announce('Hold your turn to start a drift');
@@ -701,7 +714,7 @@ function frame(timestamp) {
     if (race.done) raceFinished();
   }
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
-  view.render(race, previous, blend, delta, 'chase', settings.motion);
+  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion);
   if (mode === 'race') samplePerformance(timestamp, ms);
 }
 
@@ -716,6 +729,7 @@ function pointerEnd(event, released) {
 
 canvas.addEventListener('pointerdown', event => {
   if (mode !== 'race' || settings.control !== 'slide' || controls.anchor || perf) return;
+  keyboardActive = false;
   canvas.setPointerCapture(event.pointerId);
   controls.anchor = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, movement: 0, started: performance.now() };
 });
@@ -729,6 +743,7 @@ canvas.addEventListener('pointerup', event => pointerEnd(event, true));
 for (const name of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(name, event => pointerEnd(event, false));
 for (const button of document.querySelectorAll('[data-steer]')) {
   button.addEventListener('pointerdown', event => {
+    keyboardActive = false;
     button.setPointerCapture(event.pointerId);
     controls.pedals.set(event.pointerId, Number(button.dataset.steer));
   });
@@ -740,6 +755,7 @@ window.addEventListener('keydown', event => {
   if (event.code === 'Escape') pause();
   if (mode !== 'race' || !keyboard.has(event.code)) return;
   event.preventDefault();
+  keyboardActive = true;
   controls.keys.add(event.code);
   if (event.code === 'KeyF' && !event.repeat) controls.fire = true;
 });
@@ -757,6 +773,7 @@ for (const control of document.querySelectorAll('#setup input, #setup select')) 
   });
 }
 $('pause').addEventListener('click', pause);
+$('fire').addEventListener('pointerdown', () => { keyboardActive = false; });
 $('fire').addEventListener('click', () => { controls.fire = true; });
 for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
   $(id).addEventListener('click', () => action[index]?.());
@@ -793,13 +810,16 @@ window.snackKartsEntitlement = value => {
 };
 
 let nativeHydrated;
-window.snackKartsInitialize = ({ save: nativeSave, fullGame }) => {
+window.snackKartsInitialize = ({ save: nativeSave, fullGame, buildInfo }) => {
   globalThis.snackKartsNativeSave = nativeSave;
+  const { version, build } = buildInfo ?? {};
+  if (version && build) setText('build-version', `v${version} (${build})`);
   paid = native && fullGame === true;
   nativeHydrated?.();
 };
 
 async function boot() {
+  if (native) setText('build-version', '');
   if (native && window.ReactNativeWebView) {
     await new Promise(resolve => {
       const fallback = setTimeout(resolve,3000);
