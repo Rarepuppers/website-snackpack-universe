@@ -4,6 +4,9 @@ const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cu
   cup.results.every(order => Array.isArray(order) && order.length === 6 && new Set(order).size === 6 &&
     order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
 const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+const validGhost = ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) &&
+  ghost.poses.length > 0 && ghost.poses.length <= 850 && ghost.poses.every(pose =>
+    Array.isArray(pose) && pose.length === 4 && pose.every(Number.isFinite));
 const filtered = (value, predicate) => Object.fromEntries(Object.entries(entries(value)).filter(([, entry]) => predicate(entry)));
 
 function parsedSave(raw) {
@@ -28,7 +31,7 @@ export function loadSave() {
     cup, trophies, tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
     stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),
     times: filtered(value.times, time => Number.isFinite(time) && time > 0),
-    ghosts: filtered(value.ghosts, ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) && ghost.poses.length <= 850),
+    ghosts: filtered(value.ghosts, validGhost),
     daily: value.daily && Number.isInteger(value.daily.day) && Number.isFinite(value.daily.tick) ? value.daily : null,
     owned: Array.isArray(value.owned) ? value.owned.filter(id => typeof id === 'string') : [], equipped: entries(value.equipped),
   };

@@ -148,7 +148,7 @@ function move(race, kart, input) {
   kart.z += (Math.cos(travel) * kart.speed + kart.contactZ) * DT;
 
   const point = track.project(kart.x, kart.z, kart.index);
-  const wall = track.width / 2 - 0.29;
+  const wall = track.edgeLimit;
   if (Math.abs(point.offset) > wall) {
     const sign = Math.sign(point.offset);
     const tangent = Math.cos(angleDelta(travel, point.angle));
@@ -167,6 +167,7 @@ function move(race, kart, input) {
   kart.s = point.s;
   kart.index = point.index;
   kart.offset = clamp(point.offset, -wall, wall);
+  kart.surface = track.surfaceAt(kart.s, kart.offset);
   kart.wrongWay = Math.abs(angleDelta(kart.heading, point.angle)) > Math.PI * 0.60
     ? kart.wrongWay + DT : 0;
   updateRoute(race, kart, point, oldS);

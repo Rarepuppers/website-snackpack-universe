@@ -48,11 +48,13 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 }
 {
   const { race, a, b } = pair({ together: true });
-  const edge = track.width / 2 - 0.32;
+  const edge = track.edgeLimit - 0.12;
   position(a, 12, edge, 10);
   position(b, 12, edge - 0.3, 10);
   resolveKartContacts(race);
-  assert(Math.abs(track.project(a.x, a.z, a.index).offset) <= track.width / 2 - 0.34);
+  const offset = Math.abs(track.project(a.x, a.z, a.index).offset);
+  assert(offset <= track.edgeLimit + 1e-8);
+  assert(offset > track.curbEnd, 'kart contact keeps the kart on the shoulder');
 }
 
 {
@@ -66,4 +68,4 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
   assert.equal(race.boxes[0].readyAt, 240);
   assert(race.events.some(event => event.type === 'item'));
 }
-console.log('Kart knockback, contact cooldown, coincident bodies, stacked roads, kerb clamp and pass-through item collection passed.');
+console.log('Kart knockback, contact cooldown, coincident bodies, stacked roads, shoulder boundary and pass-through item collection passed.');

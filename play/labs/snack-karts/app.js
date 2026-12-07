@@ -21,6 +21,8 @@ let paid = native && globalThis.snackKartsFullGame === true;
 let cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,native ? 2 : 0) : 0;
 let raceClass = '100';
 let trial = null;
+let recordClass = '100';
+let recordCup = 0;
 const developers = new Map();
 const sound = createSound();
 const savedSettings = () => ({
@@ -41,6 +43,9 @@ const labels = {
   'big-text': 'bigText', haptics: 'haptics',
 };
 const controls = { anchor: null, pedals: new Map(), keys: new Set(), fire: false };
+const CLASS_NAMES = { '100': '100cc', '150': '150cc', mirror: 'Mirror' };
+const STAR_GOALS = ['Win a race', 'Release 5 purple boosts', 'Beat the developer time'];
+const FINISH_COINS = [24, 22, 20, 18, 17, 16];
 const keyboard = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyF']);
 const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) || 20, 2, 30),
   frames: [], triangles: 0, calls: 0, start: null } : null;
@@ -147,6 +152,9 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('hud').hidden = state !== 'race';
   $('drive').hidden = state !== 'race' || !!perf;
   $('setup').hidden = state !== 'menu' && state !== 'pause';
+  if (state !== 'menu') $('setup').open = state === 'pause';
+  setText('setup-title', state === 'pause' ? 'Controls and settings' : 'Race setup and settings');
+  $('records').hidden = state !== 'records';
   $('practice-setting').hidden = state !== 'menu';
   $('cup-setting').hidden = state !== 'menu' || !native;
   $('class-setting').hidden = state !== 'menu' || !native;
@@ -182,7 +190,7 @@ function syncSelectors() {
   const currentRacer = settings.racer;
   const picker = $('racer');
   picker.replaceChildren(...RACERS.slice(0,native ? 8 : 2).map(driver =>
-    new Option(`${driver.name} · ${driver.kart}${driver.id > 1 && !paid ? ' · Full Game' : ''}`, driver.id)));
+    new Option(`${driver.name}${driver.id > 1 && !paid ? ' · Full Game' : ''}`, driver.id)));
   picker.value = currentRacer;
   const cupSelect = $('cup');
   cupSelect.replaceChildren(...CUPS.slice(0,native ? 3 : 1)
@@ -198,21 +206,94 @@ function syncSelectors() {
   $('privacy').hidden = !native;
 }
 
+function garageGoal() {
+  const next = GARAGE.find(item => item.price > 0 && !save.owned.includes(item.id)
+    && garageAvailable(save, item, native, paid));
+  if (!next) return 'Find your next star in Track Records.';
+  const left = next.price - save.coins;
+  return left > 0 ? `${next.name} is ${left} coins away.` : `${next.name} is ready in the Garage.`;
+}
+
 function menu() {
   syncSelectors();
   const cup = save.cup;
-  const active = cup?.results.length < 4;
+  const active = cup?.results.length < 4 && applicable('cup', {
+    cup: cup.cupIndex, classId: cup.raceClass, racer: cup.racer,
+  });
   const finished = cup?.results.length === 4;
   const locked = !applicable('cup');
-  const details = locked ? 'Full Game unlocks this selection. Win Gold at 100cc to earn the other classes.'
-    : active ? `Saved · ${CUPS[cup.cupIndex].name} · Race ${cup.results.length + 1} next.`
+  const details = locked ? 'Choose an open cup or class in Race setup.'
+    : active ? `${CUPS[cup.cupIndex].name} · Race ${cup.results.length + 1} of 4 next.`
     : 'Four races, six karts, one podium.';
   const medal = save.trophies[`${cupIndex}:${raceClass}`];
-  const status = `${save.coins} coins · ${starTotal(save)} stars${medal === undefined ? '' : ` · ${TROPHIES[medal]}`}`;
-  const entries = [[locked ? 'Full Game' : 'Start Cup', locked ? openOffer : startCup], ['Practice', practice]];
+  const status = `${save.coins} coins · ${starTotal(save)} stars${medal === undefined ? '' : ` · ${TROPHIES[medal]}`}. ${garageGoal()}`;
+  const entries = [[locked ? (paid ? 'Track Records' : 'Full Game') : 'Start Cup',
+    locked ? (paid ? showRecords : openOffer) : startCup], ['Practice', practice]];
   if (active) entries.unshift(['Resume Cup',playNext]);
   else if (finished) entries.push(['Results',completedCup]);
   panel('menu', CUPS[cupIndex].name, details, entries, [], status);
+}
+
+function showRecords() {
+  const classes = $('record-class');
+  classes.replaceChildren(...Object.entries(CLASS_NAMES).map(([value, label]) => new Option(label, value)));
+  if (!native) recordClass = '100';
+  classes.value = recordClass;
+  $('record-filters').hidden = !native;
+  const cups = $('record-cup');
+  cups.replaceChildren(...CUPS.map((cup, index) => new Option(cup.name, index)));
+  cups.value = recordCup;
+  panel('records','Track Records','Full-course times, trophies and track stars.',[['Menu',menu]]);
+  const index = recordCup;
+  const cup = CUPS[index];
+  const section = document.createElement('section');
+  const heading = document.createElement('h2');
+  const medal = save.trophies[`${index}:${recordClass}`];
+  heading.textContent = medal === undefined ? cup.name : `${cup.name} · ${TROPHIES[medal]}`;
+  section.append(heading);
+  const accessible = applicable('trial',{cup:index,classId:recordClass,racer:0});
+  if (!accessible) {
+    const requirement = document.createElement('p');
+    requirement.textContent = !paid ? 'Full Game required.' : 'Earn Gold here at 100cc to open this class.';
+    section.append(requirement);
+    $('record-list').replaceChildren(section);
+    return;
+  }
+  for (const track of cup.tracks) {
+    const card = document.createElement('article');
+    const title = document.createElement('h3');
+    title.textContent = TRACK_NAMES[track];
+    const key = `${track}:${recordClass}`;
+    const best = save.times[key];
+    const developer = developers.get(key);
+    const times = document.createElement('p');
+    times.textContent = [best ? `Best ${formatTime(best)}` : 'Set your first time',
+      developer && `Developer ${formatTime(developer.tick)}`].filter(Boolean).join(' · ');
+    const list = document.createElement('ul');
+    const stars = save.stars[track] ?? [];
+    for (const [i, goal] of STAR_GOALS.entries()) {
+      const item = document.createElement('li');
+      item.textContent = `${stars[i] ? '★ Earned' : '☆ Open'} · ${goal}`;
+      list.append(item);
+    }
+    const buttons = document.createElement('div');
+    buttons.className = 'extra-actions';
+    const options = [];
+    if (best && save.ghosts[key]?.poses.length) options.push(['Race my ghost','personal']);
+    if (developer) options.push(['Race developer ghost','developer']);
+    if (!options.length) options.push(['Set a time','auto']);
+    for (const [label, ghost] of options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.setAttribute('aria-label', `${label} on ${TRACK_NAMES[track]}`);
+      button.onclick = () => timeTrial(false,{id:track,classId:recordClass,ghost,fromRecords:true});
+      buttons.append(button);
+    }
+    card.append(title,times,list,buttons);
+    section.append(card);
+  }
+  $('record-list').replaceChildren(section);
 }
 
 function openOffer() {
@@ -360,7 +441,8 @@ async function startRace(track, kind, options = {}) {
   race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options });
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
-    race.ghost = (kind === 'trial' ? save.ghosts[trial.key] : null) ?? developer;
+    const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
+    race.ghost = personal?.poses.length ? personal : developer;
     race.recorded = [];
   }
   raceKind = kind;
@@ -415,16 +497,18 @@ function practice() {
   startRace(trackFor(id,raceClass), 'practice', { seed:187, racer:settings.racer, cc:raceClass === '150' ? 150 : 100 });
 }
 
-function timeTrial(daily = false, sameDay = null) {
+function timeTrial(daily = false, selection = {}) {
   if (loadingRace) return;
-  const day = sameDay ?? dailyDay();
-  const id = daily ? dailyTrack(day,native) : $('practice-track').value;
+  readSettings();
+  const day = selection.day ?? dailyDay();
+  const id = daily ? dailyTrack(day,native) : selection.id ?? $('practice-track').value;
   const cup = CUPS.findIndex(entry => entry.tracks.includes(id));
-  const racer = daily && !paid ? Math.min(settings.racer,1) : settings.racer;
-  const classId = daily ? '100' : raceClass;
+  const racer = !paid ? Math.min(settings.racer,1) : settings.racer;
+  const classId = daily ? '100' : selection.classId ?? raceClass;
   const mode = daily ? 'daily' : 'trial';
   if (!applicable(mode,{cup,track:id,classId,day,racer})) { showLock(); return; }
-  trial = { day,id,cup,classId,racer,key:`${id}:${classId}` };
+  trial = { day,id,cup,classId,racer,key:`${id}:${classId}`,
+    ghost:selection.ghost ?? 'auto',fromRecords:!!selection.fromRecords };
   startRace(trackFor(id,classId),mode,{solo:true,racer,cc:classId === '150' ? 150 : 100,seed:187});
 }
 
@@ -438,34 +522,59 @@ function completedCup() {
     syncSelectors();
     startCup();
   }], ['Menu',menu]];
-  if (native && !paid && cup.cupIndex === 0) actions.push(['Full Game',openOffer]);
+  actions.push(['Garage', () => showGarage()]);
   panel('podium', finish < 3 ? `${TROPHIES[finish]} trophy` : 'Cup complete',
     `${CUPS[cup.cupIndex].name} · Final standings`, actions,
-    table.map(entry => ({ id:entry.id,value:`${entry.points} pts` })));
+    table.map(entry => ({ id:entry.id,value:`${entry.points} pts` })),
+    paid && cup.raceClass === '100' && goldFor(cup.cupIndex)
+      ? '150cc and Mirror are open for this cup.' : garageGoal());
+}
+
+function earnedStars(id, goals) {
+  const previous = save.stars[id] ?? [];
+  addStars(save,id,goals);
+  return STAR_GOALS.filter((_, i) => goals[i] && !previous[i]);
+}
+
+function rewardSummary(coins, stars, next) {
+  return [coins && `+${coins} coins`, ...stars.map(goal => `★ ${goal}`), next].filter(Boolean).join(' · ');
 }
 
 function trialResult() {
   const tick = race.player.finish;
   const developed = developers.get(trial.key);
+  const daily = raceKind === 'daily';
+  const previous = daily
+    ? (save.daily?.day === trial.day ? save.daily.tick : undefined)
+    : save.times[trial.key];
+  let stars = [];
   if (tick !== null) {
-    if (raceKind === 'daily') {
-      if (save.daily?.day !== trial.day || tick < save.daily.tick) save.daily = { day:trial.day,id:trial.id,tick };
+    if (daily) {
+      if (trial.day >= (save.daily?.day ?? -Infinity) && tick < (previous ?? Infinity)) {
+        save.daily = { day:trial.day,id:trial.id,tick };
+      }
     } else {
-      if (tick < (save.times[trial.key] ?? Infinity)) {
+      if (tick < (previous ?? Infinity)) {
         save.times[trial.key] = tick;
         save.ghosts[trial.key] = { revision:2,poses:race.recorded.slice(0,850) };
       }
-      addStars(save,trial.id,[false,race.player.purples >= 5,!!developed && tick < developed.tick]);
+      stars = earnedStars(trial.id,[false,race.player.purples >= 5,!!developed && tick < developed.tick]);
     }
     persist();
   }
-  const daily = raceKind === 'daily';
-  const entries = [['Retry',() => timeTrial(daily,trial.day)], ['Menu',menu]];
+  const retry = { ...trial };
+  const entries = [['Retry',() => timeTrial(daily,retry)], [trial.fromRecords ? 'Records' : 'Menu',trial.fromRecords ? showRecords : menu]];
   if (daily && trial.cup > 0 && !paid) entries.push(['Full Game',openOffer]);
-  const best = daily ? save.daily?.day === trial.day && save.daily?.tick : save.times[trial.key];
-  const detail = tick === null ? 'Time expired' : `Finish · ${formatTime(tick)}`;
-  const status = [best && `Best ${formatTime(best)}`, developed && `Developer ${formatTime(developed.tick)}`].filter(Boolean).join(' · ');
-  panel('result',daily ? `Daily · ${race.track.name}` : race.track.name,detail,entries,[],status);
+  const best = daily ? (save.daily?.day === trial.day ? save.daily.tick : undefined) : save.times[trial.key];
+  let comparison = '';
+  if (tick !== null) {
+    if (previous === undefined) comparison = daily ? 'First time today' : 'First personal best';
+    else if (tick === previous) comparison = 'Matched your best';
+    else comparison = `${tick < previous ? 'New best · Faster by' : 'Behind your best by'} ${formatTime(Math.abs(tick - previous))}`;
+  }
+  const detail = tick === null ? 'Did not finish · Time expired' : `Finish ${formatTime(tick)} · ${comparison}`;
+  const times = [best && `Best ${formatTime(best)}`, developed && `Developer ${formatTime(developed.tick)}`].filter(Boolean).join(' · ');
+  panel('result',daily ? `Daily · ${race.track.name}` : race.track.name,detail,entries,[],rewardSummary(0,stars,times));
 }
 
 function raceFinished() {
@@ -473,34 +582,43 @@ function raceFinished() {
   if (raceKind === 'trial' || raceKind === 'daily') { trialResult(); return; }
   const order = standings(race);
   const position = order.indexOf(race.player);
-  if (race.player.finish !== null) {
-    save.coins += [24,22,20,18,17,16][position];
-    addStars(save,race.track.id,[position === 0,race.player.purples >= 5,false]);
-    persist();
+  const finish = race.player.finish;
+  const coins = finish === null ? 0 : FINISH_COINS[position];
+  let stars = [];
+  if (finish !== null) {
+    save.coins += coins;
+    stars = earnedStars(race.track.id,[position === 0,race.player.purples >= 5,false]);
   }
+  const placing = finish === null ? 'Did not finish · Time expired'
+    : `Place ${position + 1} of ${order.length} · ${formatTime(finish)}`;
   if (raceKind === 'practice') {
-    panel('result', race.track.name, `Place ${position + 1} of 6 · ${formatTime(race.tick)}`,
-      [['Race again', practice], ['Menu', menu]], order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })));
+    persist();
+    panel('result', race.track.name, placing,
+      [['Race again', practice], ['Menu', menu], ['Garage', () => showGarage()]],
+      order.map(kart => ({ id: kart.id, value: kart.finish === null ? '—' : formatTime(kart.finish) })),
+      rewardSummary(coins,stars,garageGoal()));
     return;
   }
   const cup = save.cup;
   cup.results.push(order.map(kart => kart.id));
   if (introFlags) save.tutorial = true;
   const last = cup.results.length === 4;
-  if (!last) {
+  const table = cupStandings(cup.results);
+  const rank = table.findIndex(entry => entry.id === 0);
+  const points = table[rank].points;
+  if (last) {
+    const key = `${cup.cupIndex}:${cup.raceClass}`;
+    if (rank < 3 && (save.trophies[key] === undefined || rank < save.trophies[key])) save.trophies[key] = rank;
+  } else {
     const next = CUPS[cup.cupIndex].tracks[cup.results.length];
     void view.prepareTrack(trackFor(next, cup.raceClass)).catch(() => {});
   }
-  if (last) {
-    const rank = cupStandings(cup.results).findIndex(entry => entry.id === 0);
-    const key = `${cup.cupIndex}:${cup.raceClass}`;
-    if (rank < 3 && (save.trophies[key] === undefined || rank < save.trophies[key])) save.trophies[key] = rank;
-  }
   persist();
-  panel('result', race.track.name, `Race ${cup.results.length} of 4 · ${formatTime(race.tick)}`,
+  const next = last ? 'All four results saved.' : `Next · ${TRACK_NAMES[CUPS[cup.cupIndex].tracks[cup.results.length]]}`;
+  panel('result', race.track.name, `Race ${cup.results.length} of 4 · ${placing}`,
     [[last ? 'Podium' : 'Next race', last ? completedCup : playNext], ['Menu', menu]],
     order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })),
-    last ? 'All four results saved.' : `Next · ${TRACK_NAMES[CUPS[cup.cupIndex].tracks[cup.results.length]]}`);
+    rewardSummary(coins,stars,`Cup standing ${rank + 1} of 6 · ${points} pts · ${next}`));
   sound.cue({ type: 'podium' });
 }
 
@@ -652,6 +770,15 @@ $('race-class').addEventListener('change',() => { raceClass = $('race-class').va
 $('trial').addEventListener('click',() => timeTrial());
 $('daily').addEventListener('click',() => timeTrial(true));
 $('garage-open').addEventListener('click',() => showGarage());
+$('records-open').addEventListener('click',showRecords);
+$('record-cup').addEventListener('change',() => {
+  recordCup = Number($('record-cup').value);
+  showRecords();
+});
+$('record-class').addEventListener('change',() => {
+  recordClass = $('record-class').value;
+  showRecords();
+});
 $('restore').addEventListener('click',() => bridge({type:'restore'}));
 $('privacy').addEventListener('click',() => bridge({type:'privacy'}));
 window.snackKartsEntitlement = value => {
@@ -660,6 +787,7 @@ window.snackKartsEntitlement = value => {
       !CUPS[0].tracks.includes(race.track.id)) || race.cc > 100 || race.track.mirror)) menu();
   else if (mode === 'menu') menu();
   else if (mode === 'garage') showGarage();
+  else if (mode === 'records') showRecords();
 };
 
 let nativeHydrated;

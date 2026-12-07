@@ -107,7 +107,14 @@ export function makeTrack(original, mirror = false) {
   const crumbs = data.crumbs.map(patch => ({ s: pointDistance(patch.point), side: patch.side }));
   const hazards = (data.hazards ?? []).map((hazard, index) =>
     ({ ...hazard, s: pointDistance(hazard.point), phase: 39 + 71 * index }));
+  const roadEdge = data.width / 2;
+  const curbStart = roadEdge - 0.78;
+  const curbEnd = roadEdge + 0.28;
+  const edgeLimit = data.bumperCurbs ? roadEdge - 0.29 : curbEnd + 1.4;
+  const shoulderSurface = data.verge && data.verge !== 'curb' ? data.verge : 'dirt';
+
   function surfaceAt(s, offset) {
+    if (Math.abs(offset) > curbEnd) return shoulderSurface;
     const zone = zones.find(entry => Math.abs(distanceBetween(s, entry.s)) < entry.length / 2 &&
       Math.abs(offset - entry.offset) < entry.width / 2);
     if (zone) return zone.type;
@@ -115,12 +122,12 @@ export function makeTrack(original, mirror = false) {
       Math.abs(offset - mark.offset) < 1.02)) return 'milk';
     if (crumbs.some(patch => Math.abs(distanceBetween(s, patch.s)) < 2.3 && offset * patch.side > data.width * 0.30))
       return 'crumbs';
-    if (Math.abs(offset) > data.width / 2 - 0.78) return data.verge ?? 'curb';
+    if (Math.abs(offset) > curbStart) return 'curb';
     return 'road';
   }
   return {
     ...data, mirror, samples, length, at, project, distanceBetween, itemBoxes, zones, surfaceAt,
-    hazards,
+    hazards, roadEdge, curbStart, curbEnd, edgeLimit, shoulderSurface,
     landmarks: (data.landmarks ?? []).map(mark => ({ ...mark, s: pointDistance(mark.point) })),
     checkpoints: data.checkpoints.map(pointDistance),
     boostPads: data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset })),
