@@ -8,9 +8,9 @@ export const heroModels = {
   panda: "panda-cake", pork: "pork-ulele", fox: "foxy-lox"
 };
 export const tableArt = {
-  bistro: { card: "art/bistro-menu.webp", board: "art/table_bistro_counter_board.webp", model: "models/tables/table_bistro_counter.glb" },
-  picnic: { card: "art/picnic-menu.webp", board: "art/table_picnic_blanket_board.webp", model: "models/tables/table_picnic_blanket.glb" },
-  freezer: { card: "art/freezer-menu.webp", board: "art/table_frosty_freezer_board.webp", model: "models/tables/table_frosty_freezer.glb" }
+  bistro: { card: "art/bistro-menu.webp", board: "art/table_bistro_counter_board.webp", model: "models/tables/table_bistro_counter.glb", scenery: "models/tables/finish_bistro.glb" },
+  picnic: { card: "art/picnic-menu.webp", board: "art/table_picnic_blanket_board.webp", model: "models/tables/table_picnic_blanket.glb", scenery: "models/tables/finish_picnic.glb" },
+  freezer: { card: "art/freezer-menu.webp", board: "art/table_frosty_freezer_board.webp", model: "models/tables/table_frosty_freezer.glb", scenery: "models/tables/finish_freezer.glb" }
 };
 
 export const cardIllustration = (id) => `ui/cards/card_${id}.webp`;

@@ -328,7 +328,7 @@ export class Renderer {
       this.setHero(this.heroId, this.heroPaint);
     });
 
-    for (const [id, { board, model: file }] of Object.entries(tableArt)) {
+    for (const [id, { board, model: file, scenery }] of Object.entries(tableArt)) {
       const boardReady = tex(board).then((texture) => {
         this.boardTex[id]?.dispose();
         this.boardTex[id] = texture;
@@ -355,6 +355,19 @@ export class Renderer {
           }
         });
         this.tableModels[id] = scene;
+        this.scene.add(scene);
+        this.updateTableArt();
+      });
+      add(scenery, glb, (scene) => {
+        const wide = scene.getObjectByName("wide_scenery");
+        const far = scene.getObjectByName("far_landmark");
+        const near = scene.getObjectByName("near_landmark");
+        if (!scene.getObjectByName("core_scenery") || !wide || !far || !near) throw new Error(`Missing ${id} scenery groups`);
+        scene.traverse((node) => {
+          node.castShadow = false;
+          node.receiveShadow = false;
+        });
+        this.tableScenery[id] = { scene, wide, far, near, bounds: new THREE.Box3().setFromObject(far) };
         this.scene.add(scene);
         this.updateTableArt();
       });
@@ -463,7 +476,32 @@ export class Renderer {
   updateTableArt() {
     const selected = this.tableId === "classic" ? "bistro" : this.tableId;
     for (const [id, model] of Object.entries(this.tableModels)) model.visible = id === selected;
+    for (const [id, { scene, wide }] of Object.entries(this.tableScenery)) {
+      scene.visible = id === selected;
+      wide.visible = this.qualityStep < 2;
+    }
+    this.counter.visible = !this.tableScenery[selected];
     this.proceduralTable.visible = !this.tableModels[selected];
+    this.fitLandmark();
+  }
+
+  fitLandmark() {
+    const { far, near, bounds } = this.tableScenery[this.tableId === "classic" ? "bistro" : this.tableId] || {};
+    if (!far) return;
+    const hud = document.getElementById("hud").getBoundingClientRect();
+    const corner = new THREE.Vector3();
+    let top = Infinity;
+    for (const x of [bounds.min.x, bounds.max.x]) {
+      for (const y of [bounds.min.y, bounds.max.y]) {
+        for (const z of [bounds.min.z, bounds.max.z]) {
+          corner.set(x, y, z).project(this.layoutCamera);
+          top = Math.min(top, (1 - corner.y) * this.viewportHeight / 2);
+        }
+      }
+    }
+    // Preserve the arena framing when a short screen has no room below the HUD.
+    far.visible = top >= hud.bottom + 5;
+    near.visible = !far.visible;
   }
 
   // ── scene building ──────────────────────────────────────────────
@@ -505,12 +543,13 @@ export class Renderer {
       this.proceduralTable.add(top);
     }
     this.counterMat = std("#e9cfa9", { roughness: 0.9 });
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.5, H + 30), this.counterMat);
-    counter.position.y = -0.66;
-    counter.receiveShadow = true;
-    s.add(counter);
+    this.counter = new THREE.Mesh(new THREE.BoxGeometry(W + 30, 0.5, H + 30), this.counterMat);
+    this.counter.position.y = -0.66;
+    this.counter.receiveShadow = true;
+    s.add(this.counter);
     this.boardTex = {};
     this.tableModels = {};
+    this.tableScenery = {};
   }
 
   // Classic and Bistro Counter share the wood; Picnic and Freezer have their own.
@@ -909,6 +948,7 @@ export class Renderer {
     this.camBase = cam.position.clone();
     this.layoutCamera.copy(cam);
     this.layoutCamera.updateMatrixWorld();
+    this.fitLandmark();
   }
 
   groundAt(x, y) {
@@ -1339,6 +1379,7 @@ export class Renderer {
     } else {
       this.gl.shadowMap.enabled = false;
       this.sun.castShadow = false;
+      this.updateTableArt();
     }
   }
 }
