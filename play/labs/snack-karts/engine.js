@@ -193,12 +193,14 @@ export function stepRace(race, control = {}) {
   if (race.done) return;
   race.tick++;
   if (race.tick <= 0) return;
+  // Keep the scripted skill fixtures on their reference profile. Race rivals
+  // need less corner braking to compete with the player's automatic throttle.
+  const cornerBraking = race.matchedRivals ? undefined : race.learningPace ? 0.12 : 0.07;
   const controls = race.karts.map(kart => {
     if (kart === race.player) return control;
     if (kart.finish !== null) return {};
-    const next = botInput(race.track, kart, race.tick, kart.skill, race.karts);
-    if (!race.matchedRivals) next.throttle *= kart.skill === 'casual' ? 0.98 : 0.94;
-    return next;
+    return botInput(race.track, kart, race.tick, kart.skill, race.karts,
+      cornerBraking);
   });
   for (const kart of race.karts) {
     if (kart.finish === null) move(race, kart, controls[kart.id]);

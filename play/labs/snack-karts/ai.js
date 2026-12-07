@@ -85,7 +85,7 @@ function trafficLine(track, kart, tick, field, preferred, entryAngle) {
   return { line: kart.passLine ?? preferred, recovering: false, speedLimit };
 }
 
-export function botInput(track, kart, tick, skill = kart.skill, field) {
+export function botInput(track, kart, tick, skill = kart.skill, field, cornerBraking = 0.27) {
   const profile = profiles[skill];
   const pace = kart.solo ? 1 : 1 + Math.sin(kart.variation) * 0.047;
   const aimVariation = kart.solo ? 0 : Math.cos(kart.variation) * 0.28;
@@ -114,6 +114,6 @@ export function botInput(track, kart, tick, skill = kart.skill, field) {
     drift,
     speedLimit: traffic?.speedLimit,
     fire: !!kart.item && (kart.item !== 'peel' || Math.abs(error) < 0.43),
-    throttle: profile.throttle * pace * clamp(1 - 0.27 * tightness / profile.grip, 0.54, 1),
+    throttle: profile.throttle * pace * clamp(1 - cornerBraking * tightness / profile.grip, 0.54, 1),
   };
 }

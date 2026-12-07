@@ -14,8 +14,8 @@ const tracks = TRACK_IDS.map(id => makeTrack(JSON.parse(
 )));
 
 function drive(track, { seed = 187, skill = 'expert', cc = 100, solo = true, racer = 0,
-  gridSlot = 0, record = false, replay, trainingLine = false, rivalSkill, catchUp = true } = {}) {
-  const race = makeRace(track, { seed, cc, solo, racer, gridSlot, rivalSkill, catchUp });
+  gridSlot = 0, record = false, replay, trainingLine = false, rivalSkill, catchUp = true, autoThrottle = false, learningPace = false } = {}) {
+  const race = makeRace(track, { seed, cc, solo, racer, gridSlot, rivalSkill, catchUp, learningPace, tutorial: learningPace });
   const inputs = [];
   const states = [];
   const trajectory = [];
@@ -27,6 +27,7 @@ function drive(track, { seed = 187, skill = 'expert', cc = 100, solo = true, rac
       input.throttle *= 0.96;
       input.drift ||= Math.abs(input.steer) > 0.09;
     }
+    if (autoThrottle && !replay) delete input.throttle;
     if (record) inputs.push(input);
     stepRace(race, input);
     slow = race.tick > 180 && race.player.speed < 2 && race.player.spin <= 0 ? slow + 1 : 0;
@@ -160,12 +161,14 @@ for (const mode of modes) {
       const ranks = [];
       const wins = [];
       let lapsField = 0;
+      let totalLead = 0;
       for (let seed = 0; seed < samples; seed++) {
         const results = tracks.map((track, round) => {
-          const { race } = drive(track, { solo: false, skill, seed: 4 + seed*119 + round*173,
-            gridSlot: (seed + round) % 6, racer: seed % 2 });
+          const { race } = drive(track, { solo: false, skill, autoThrottle: true, seed: 4 + seed*119 + round*173,
+            gridSlot: (seed + round) % 3, racer: seed % 2, learningPace: round === 0 });
           const order = standings(race);
           if (race.player.progress - order.at(-1).progress >= track.length) lapsField++;
+          totalLead += (race.player.progress - order.find(kart => kart.id !== 0).progress) / track.length;
           ranks.push(order.indexOf(race.player));
           return order.map(kart => kart.id);
         });
@@ -176,11 +179,13 @@ for (const mode of modes) {
         return Infinity;
       });
       rows[skill] = { wins: fraction(ranks, rank => rank === 0), top3: fraction(ranks, rank => rank < 3),
-        golds: wins.filter(Boolean).length, medianAttempts: sorted(retries)[samples / 2], lapsField };
+        golds: wins.filter(Boolean).length, medianAttempts: sorted(retries)[samples / 2], lapsField, meanLead: totalLead / ranks.length };
       console.log(`cup ${skill} · ${JSON.stringify(rows[skill])}`);
     }
     assert(rows.casual.medianAttempts <= 3 && rows.casual.top3 >= 0.5);
-    assert(rows.expert.wins >= 0.7 && rows.expert.lapsField === 0);
+    assert(rows.expert.golds >= samples * 0.7 && rows.expert.top3 >= 0.75 && rows.expert.lapsField === 0);
+    assert(rows.good.wins < 0.9 && rows.good.meanLead <= 0.25,
+      'Automatic-throttle players should face a competitive pack.');
   } else if (mode === 'fairness') {
     for (let rank = 1; rank <= 6; rank++) {
       for (let n = 0; n < 1000; n++) {

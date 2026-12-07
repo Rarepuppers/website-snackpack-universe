@@ -9,6 +9,15 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M10 3h4l1 3 3 1 3 3-2 2v3l-2 3-3 0-2 3-3-2-3-1-2-3 1-3-1-3 3-2 2 0z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="icon-kitchen" viewBox="0 0 24 24"><path d="M4 17h16M6 16v-2a6 6 0 1 1 12 0v2M11 6V4h2v2M7 20h10"/></symbol>
+  <symbol id="icon-picnic" viewBox="0 0 24 24"><path d="M3 11h18l-3 9H6zM8 11V8a4 4 0 0 1 8 0v3M9 14v3m6-3v3"/></symbol>
+  <symbol id="icon-midnight" viewBox="0 0 24 24"><path d="M17 3a8 8 0 1 0 4 13A8 8 0 0 1 17 3zM18 7h4m-2-2v4"/></symbol>
+  <symbol id="icon-trial" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M10 3h4m-2 0v4m0 4v3l2 1"/></symbol>
+  <symbol id="icon-records" viewBox="0 0 24 24"><path d="M8 4h8v7a4 4 0 0 1-8 0zM8 6H4v2c0 2 1 3 4 3m8-5h4v2c0 2-1 3-4 3m-4 4v4m-4 1h8"/></symbol>
+  <symbol id="icon-item" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 9-12h-7z"/></symbol>
+</svg>
 <main id="game">
   <canvas id="race" aria-label="Breakfast Dash race"></canvas>
   <header id="hud" class="hud" hidden>
@@ -31,6 +40,7 @@
     <div id="steering-hint" class="steering-hint" hidden>
       <span id="steering-gesture" aria-hidden="true" hidden>⟵ ● ⟶</span>
       <span id="steering-instruction"></span>
+      <small id="practice-throttle" hidden></small>
     </div>
     <div class="pedals" id="pedals">
       <button type="button" data-steer="1" aria-label="Steer left">‹</button>
@@ -51,9 +61,13 @@
 
   <section id="overlay" class="overlay">
     <div class="panel" id="panel">
+      <div id="home-masthead" class="home-masthead" hidden>
+        <span>Snack Karts</span>
+        <button type="button" id="home-settings" aria-label="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
+      </div>
       <div id="home-hero" class="home-hero" hidden>
         <img id="home-art" width="1000" height="488" alt="">
-        <div class="home-brand"><span>Snack Karts</span><small>Mini Drift Racing</small></div>
+        <div class="home-brand"><span>Mini Drift<br>Racing</span></div>
       </div>
       <div class="panel-heading">
         <div><p class="brand">Snack Karts</p><h1 id="panel-title">Kitchen Counter Cup</h1></div>
@@ -72,11 +86,6 @@
       </div>
       <section id="home-races" class="home-races" aria-label="Cup selection" hidden>
         <div id="cup-list" class="cup-list"></div>
-        <button id="change-kart" class="home-row" type="button">
-          <img id="selected-kart-image" alt="">
-          <span class="choice-copy"><strong id="selected-kart"></strong><small id="kart-style"></small></span>
-          <span class="choice-action">Change kart</span>
-        </button>
         <details id="race-options" class="setup">
           <summary>Race options</summary>
           <div class="options">
@@ -103,13 +112,16 @@
         <div><strong id="full-game-title">Full Game</strong><small id="full-game-summary"></small></div>
         <button type="button" id="upgrade" aria-label="Unlock Full Game">Unlock</button>
       </div>
+      <button id="change-kart" class="home-row" type="button" hidden>
+        <img id="selected-kart-image" alt="">
+        <span class="choice-copy"><strong id="selected-kart"></strong><small id="kart-style"></small></span>
+        <span class="choice-action">Karts &amp; Garage</span>
+      </button>
       <nav id="extra-actions" class="extra-actions" hidden>
-        <button id="trial" type="button">Time Trial</button>
-        <button id="daily" type="button">Daily Trial</button>
-        <button id="records-open" type="button">Track Records</button>
-        <button id="garage-open" type="button">Garage</button>
+        <button id="trials-open" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trial"/></svg>Time Trials</button>
+        <button id="records-open" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#icon-records"/></svg>Records</button>
+        <button id="power-ups" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#icon-item"/></svg>Power-ups</button>
       </nav>
-      <button id="power-ups" class="power-ups" type="button" hidden>Power-ups</button>
       <section id="records" class="records" aria-label="Track records" hidden>
         <div id="record-filters">
           <label>Cup<select id="record-cup"></select></label>
@@ -117,41 +129,94 @@
         </div>
         <div id="record-list"></div>
       </section>
-      <button type="button" id="pause-guide" class="guide-button" hidden>How to Drive</button>
-      <details id="setup" class="setup" hidden>
-        <summary id="setup-title">Race setup and settings</summary>
-        <div class="options">
-          <label>Controls
-            <select id="controls"><option value="buttons">Buttons</option><option value="slide">Thumb slide</option></select>
-          </label>
-          <label id="orientation-setting" hidden>Screen orientation
-            <select id="screen-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
-          </label>
-          <label>Camera distance
-            <select id="camera-distance"><option value="standard">Standard</option><option value="close">Close</option></select>
-          </label>
-          <label>Graphics
-            <select id="graphics"><option value="high">High</option><option value="low">Low</option></select>
-          </label>
+      <div id="pause-options" class="pause-options" hidden>
+        <button type="button" id="pause-guide" class="guide-button">How to Drive</button>
+        <button type="button" id="pause-settings" class="guide-button">Settings</button>
+      </div>
+      <section id="setup" class="settings-page" aria-label="Game settings" hidden>
+        <div class="settings-tabs" role="tablist" aria-label="Settings categories">
+          <button type="button" role="tab" id="settings-driving" aria-controls="settings-driving-panel">Driving</button>
+          <button type="button" role="tab" id="settings-display" aria-controls="settings-display-panel">Display</button>
+          <button type="button" role="tab" id="settings-audio" aria-controls="settings-audio-panel">Audio</button>
         </div>
-        <div class="toggles">
-          <label><input id="assist" type="checkbox"> Auto-drift</label>
-          <label><input id="steering-assist" type="checkbox"> Steering assist</label>
-          <label><input id="learning-pace" type="checkbox" checked> Learning pace</label>
-          <label><input id="show-brake" type="checkbox"> Show brake button</label>
-          <label><input id="sound" type="checkbox" checked> Sound</label>
-          <label><input id="music" type="checkbox" checked> Music</label>
-          <label><input id="motion" type="checkbox"> Reduce motion</label>
-          <label><input id="big-text" type="checkbox"> Big text</label>
-          <label><input id="haptics" type="checkbox" checked> Haptics</label>
-        </div>
-        <p class="pace-note">Learning pace slows Kitchen Counter Practice and the opening 100cc Cup race. Takes effect next race.</p>
-        <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
-        <div id="home-utilities" class="home-utilities" hidden>
+        <section id="settings-driving-panel" class="settings-group" role="tabpanel" aria-labelledby="settings-driving" hidden>
+          <fieldset class="setting-choice">
+            <legend>Steering</legend>
+            <div class="segments">
+              <label><input type="radio" name="controls" value="slide"><span>Thumb slide</span></label>
+              <label><input type="radio" name="controls" value="buttons"><span>Turn buttons</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="setting-choice">
+            <legend>Camera distance</legend>
+            <div class="segments">
+              <label><input type="radio" name="camera-distance" value="standard"><span>Standard</span></label>
+              <label><input type="radio" name="camera-distance" value="close"><span>Close</span></label>
+            </div>
+          </fieldset>
+          <p class="setting-note">Standard gives a wider view of corners.</p>
+          <label class="setting-switch">
+            <span>Brake button<small>Hold to slow down. Release to accelerate.</small></span>
+            <input id="show-brake" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Learning pace<small>Gentler speed in Kitchen Practice and the first 100cc Cup race. Applies next race.</small></span>
+            <input id="learning-pace" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Steering assist<small>Helps guide you away from the track edge.</small></span>
+            <input id="steering-assist" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Auto-drift<small>Start drifting automatically while turning.</small></span>
+            <input id="assist" type="checkbox" role="switch">
+          </label>
+          <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
+          <p class="setting-note">Your kart accelerates automatically.</p>
+        </section>
+        <section id="settings-display-panel" class="settings-group" role="tabpanel" aria-labelledby="settings-display" hidden>
+          <fieldset class="setting-choice" id="orientation-setting" hidden>
+            <legend>Screen orientation</legend>
+            <div class="segments">
+              <label><input type="radio" name="screen-orientation" value="portrait"><span>Portrait</span></label>
+              <label><input type="radio" name="screen-orientation" value="landscape"><span>Landscape</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="setting-choice">
+            <legend>Graphics</legend>
+            <div class="segments">
+              <label><input type="radio" name="graphics" value="high"><span>High</span></label>
+              <label><input type="radio" name="graphics" value="low"><span>Low</span></label>
+            </div>
+          </fieldset>
+          <label class="setting-switch">
+            <span>Reduce motion</span>
+            <input id="motion" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Big Text</span>
+            <input id="big-text" type="checkbox" role="switch">
+          </label>
+        </section>
+        <section id="settings-audio-panel" class="settings-group" role="tabpanel" aria-labelledby="settings-audio" hidden>
+          <label class="setting-switch">
+            <span>Music</span>
+            <input id="music" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Sound effects</span>
+            <input id="sound" type="checkbox" role="switch">
+          </label>
+          <label class="setting-switch">
+            <span>Haptics</span>
+            <input id="haptics" type="checkbox" role="switch">
+          </label>
+        </section>
+        <div id="home-utilities" class="home-utilities" aria-label="Purchases and legal" hidden>
           <button id="restore" type="button" hidden>Restore purchases</button>
           <button id="privacy" type="button" role="link" hidden>Privacy policy</button>
         </div>
-      </details>
+      </section>
       <footer id="build-version" class="build-version" hidden>Web</footer>
     </div>
   </section>

@@ -32,7 +32,7 @@ const savedSettings = () => ({
   control: save.settings.control === 'slide' ? 'slide' : 'buttons',
   controlSelected: save.settings.controlSelected ?? ['slide', 'buttons'].includes(save.settings.control),
   orientation: save.settings.orientation === 'landscape' ? 'landscape' : 'portrait',
-  showBrake: save.settings.showBrake === true,
+  showBrake: save.settings.showBrake !== false,
   learningPace: save.settings.learningPace !== false,
   cameraDistance: save.settings.cameraDistance === 'close' ? 'close' : 'standard',
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
@@ -49,6 +49,11 @@ const labels = {
   assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
   'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake', 'learning-pace': 'learningPace',
 };
+const settingChoices = { controls: 'control', graphics: 'quality', 'camera-distance': 'cameraDistance',
+  'screen-orientation': 'orientation' };
+const settingsTabs = [...document.querySelectorAll('#setup [role="tab"]')];
+let settingsBack = null;
+let settingsFromPause = false;
 const controls = { anchor: null, held: new Map(), steer: 0, tapTurn: 0, tapTicks: 0,
   keys: new Set(), fire: false, itemPointer: null };
 const steerButtons = [...document.querySelectorAll('[data-steer]')];
@@ -118,9 +123,6 @@ function clearInput() {
 }
 
 function readSettings() {
-  settings.control = $('controls').value;
-  settings.quality = $('graphics').value;
-  settings.cameraDistance = $('camera-distance').value;
   for (const [id, field] of Object.entries(labels)) settings[field] = $(id).checked;
   sound.mute(!settings.sound, !settings.music);
   document.documentElement.classList.toggle('big-text', settings.bigText);
@@ -128,8 +130,36 @@ function readSettings() {
   $('brake').hidden = !settings.showBrake;
 }
 
+function selectSettingsTab(tab) {
+  for (const button of settingsTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    $(button.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+
+function showSettings(tab = settingsTabs[0]) {
+  panel('settings', 'Settings', '', [['Back', settingsBack]]);
+  selectSettingsTab(tab);
+  tab.focus({ preventScroll: true });
+}
+
+function openSettings() {
+  settingsFromPause = mode === 'pause';
+  const origin = settingsFromPause ? $('pause-settings') : $('home-settings');
+  const position = $('overlay').scrollTop;
+  settingsBack = () => {
+    if (settingsFromPause) showPause();
+    else menu();
+    $('overlay').scrollTop = position;
+    origin.focus({ preventScroll: true });
+  };
+  showSettings();
+}
+
 function showDriveGuide(back) {
-  const paused = mode === 'pause';
+  const paused = mode === 'pause' || (mode === 'settings' && settingsFromPause);
   const entries = paused ? [['Back', back]] : [['Try the lesson', startLesson], ['Back', back]];
   panel('guide', 'How to Drive', 'Your kart accelerates by itself.', entries);
   setText('drive-guide-controls', settings.control === 'buttons'
@@ -193,29 +223,27 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   game.toggleAttribute('data-racing', state === 'race');
   const home = state === 'menu';
   $('overlay').dataset.screen = state;
+  $('home-masthead').hidden = !home;
   $('home-hero').hidden = !home;
   $('full-game-card').hidden = !home || !native;
-  $('home-utilities').hidden = !home || !native;
+  $('home-utilities').hidden = state !== 'settings' || !native || settingsFromPause;
   $('class-note').hidden = !home || !native;
   $('overlay').hidden = state === 'race';
   $('hud').hidden = state !== 'race';
   $('drive').hidden = state !== 'race' || !!perf;
   $('starting-grid').hidden = true;
   $('race-medal').hidden = true;
-  $('setup').hidden = state !== 'menu' && state !== 'pause';
-  $('pause-guide').hidden = state !== 'pause';
-  $('how-to-drive').hidden = !home;
-  $('power-ups').hidden = !home || !!perf;
-  if (state !== 'menu') $('setup').open = state === 'pause';
-  setText('setup-title', state === 'pause' ? 'Controls and settings' : 'Race setup and settings');
+  $('setup').hidden = state !== 'settings';
+  $('pause-options').hidden = state !== 'pause';
   $('records').hidden = state !== 'records';
   $('drive-guide').hidden = state !== 'guide';
   $('item-legend').hidden = state !== 'guide' && state !== 'items';
   $('item-legend-heading').hidden = state === 'items';
   $('home-races').hidden = !home || !!perf;
+  $('change-kart').hidden = !home || !!perf;
   $('kart-picker').hidden = state !== 'karts';
   $('class-setting').hidden = !native;
-  $('extra-actions').hidden = state !== 'menu' || !!perf;
+  $('extra-actions').hidden = !home || !!perf;
   $('garage').hidden = state !== 'garage';
   $('build-version').hidden = state !== 'menu';
   $('host').hidden = state !== 'podium';
@@ -322,7 +350,7 @@ function kartRequirement(driver) {
 }
 
 function showKarts() {
-  panel('karts', 'Choose a kart', 'Earn stars by racing or beating target times.', [['Back', menu]]);
+  panel('karts', 'Choose a kart', 'Earn stars by racing or beating target times.', [['Back', menu], ['Garage', showGarage]]);
   const picker = $('kart-picker');
   picker.replaceChildren();
   for (const [title, drivers] of [['Free karts', freeRacers], ['Full Game karts', native ? paidRacers : []]]) {
@@ -351,11 +379,24 @@ function showKarts() {
   }
 }
 
+const cupIcons = ['kitchen','picnic','midnight'];
+function cupCrest(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  const use = document.createElementNS(ns, 'use');
+  icon.setAttribute('class', 'ui-icon cup-crest');
+  icon.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', `#icon-${name}`);
+  icon.append(use);
+  return icon;
+}
+
 function showHomeRaces() {
   const list = $('cup-list');
   list.replaceChildren(...CUPS.slice(0, native ? CUPS.length : 1).map((cup, index) => {
     const card = document.createElement('div');
     card.className = 'cup-card';
+    card.dataset.cup = cupIcons[index];
     const locked = index > 0 && !paid;
     const selected = index === cupIndex;
     const pick = actionButton('', () => {
@@ -368,7 +409,7 @@ function showHomeRaces() {
     pick.className = 'cup-choice';
     pick.setAttribute('aria-pressed', String(selected));
     const availability = index === 0 ? 'Free' : locked ? '🔒 Full Game' : 'Full Game unlocked';
-    pick.append(choiceCopy(cup.name, `${availability} · ${cup.tracks.length} tracks`));
+    pick.append(cupCrest(cupIcons[index]), choiceCopy(cup.name, `${availability} · ${cup.tracks.length} tracks`));
     card.append(pick);
     if (selected) {
       const actions = document.createElement('div');
@@ -416,7 +457,8 @@ function menu() {
       entries.push(['Cup results', completedCup]);
     }
   }
-  const status = `${save.coins} coins · ${starTotal(save)} stars · ${garageGoal()}`;
+  const stars = starTotal(save);
+  const status = `${save.coins} coins · ${stars} ${stars === 1 ? 'star' : 'stars'} · ${garageGoal()}`;
   panel('menu', 'Choose a cup', '', entries, [], status);
   if (!perf) showHomeRaces();
 }
@@ -541,6 +583,7 @@ function itemReady(item) {
   if (introFlags) introFlags.item = true;
   announce(first ? 'Item ready' : `${ITEMS[item].name} ready`, 112);
   setText('item-announcement', `${ITEMS[item].name} ready`);
+  sound.cue({ type: 'item-ready' });
 }
 
 function showHeldItem() {
@@ -576,6 +619,10 @@ function showSteeringCue() {
   const showArrows = show && practiceCue && settings.control === 'buttons';
   $('pedals').toggleAttribute('data-teaching', showArrows);
   if (!show) return;
+  const throttle = $('practice-throttle');
+  throttle.hidden = raceKind !== 'practice';
+  setText('practice-throttle', settings.showBrake
+    ? 'Auto-accelerates · Hold Brake to slow' : 'Your kart accelerates automatically');
   const showGesture = practiceCue && settings.control === 'slide';
   $('steering-gesture').hidden = !showGesture;
   hint.toggleAttribute('data-gesture', showGesture);
@@ -646,7 +693,7 @@ function currentInput() {
 
 function raceEvents(events) {
   for (const event of events) {
-    sound.cue(event);
+    if (event.type !== 'item' || (!settings.motion && !lesson)) sound.cue(event);
     if (event.type === 'tier') {
       if (settings.haptics) bridge({ type: 'haptic', tier: event.tier });
       if (introFlags && !introFlags.drift) {
@@ -828,7 +875,7 @@ function playNext() {
 }
 
 function chooseControls(track) {
-  panel('controls', 'Choose steering', 'Your kart accelerates on its own. Use Brake to slow down if you enable it in settings.', [
+  panel('controls', 'Choose steering', 'Your kart accelerates automatically. Hold Brake to slow down.', [
     ['Buttons · Hold to turn', () => selectPracticeControl('buttons', track)],
     ['Thumb slide · Swipe to steer', () => selectPracticeControl('slide', track)],
     ['How to Drive', () => showDriveGuide(() => chooseControls(track))],
@@ -836,7 +883,8 @@ function chooseControls(track) {
 }
 
 function selectPracticeControl(control, track) {
-  $('controls').value = control;
+  settings.control = control;
+  document.querySelector(`input[name="controls"][value="${control}"]`).checked = true;
   settings.controlSelected = true;
   startPractice(track);
 }
@@ -1119,7 +1167,8 @@ function frame(timestamp) {
     if (race.done) raceFinished();
   }
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
-  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion, mode === 'menu',
+  const paused = mode === 'pause' || (mode === 'settings' && settingsFromPause);
+  view.render(race, previous, blend, paused ? 0 : delta, 'chase', settings.motion, mode === 'menu',
     raceKind === 'lesson' ? 'standard' : race.cameraDistance);
   if (mode === 'race') samplePerformance(timestamp, ms);
 }
@@ -1186,29 +1235,44 @@ wideView.addEventListener('change', () => {
 window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.snackKartsVisibility = visible => { if (!visible) pause(); };
-for (const control of document.querySelectorAll('#setup input, #setup select')) {
-  if (control.id === 'screen-orientation') continue;
-  control.addEventListener('change', () => {
-    if (control.id === 'controls') settings.controlSelected = true;
-    readSettings();
-    persist();
+$('setup').addEventListener('change', event => {
+  const input = event.target;
+  if (input.name === 'screen-orientation') {
+    if (changingOrientation || !native) return;
+    changingOrientation = true;
+    $('orientation-setting').disabled = true;
+    bridge({ type:'orientation', data:input.value });
+    return;
+  }
+  const field = settingChoices[input.name];
+  if (field) settings[field] = input.value;
+  if (field === 'control') settings.controlSelected = true;
+  readSettings();
+  persist();
+});
+for (const [index, tab] of settingsTabs.entries()) {
+  tab.addEventListener('click', () => selectSettingsTab(tab));
+  tab.addEventListener('keydown', event => {
+    const last = settingsTabs.length - 1;
+    const target = { ArrowLeft: index === 0 ? last : index - 1,
+      ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectSettingsTab(settingsTabs[target]);
+    settingsTabs[target].focus();
   });
 }
 $('pause').addEventListener('click', pause);
-$('how-to-drive').addEventListener('click', () => showDriveGuide(menu));
+$('home-settings').addEventListener('click', openSettings);
+$('pause-settings').addEventListener('click', openSettings);
+$('how-to-drive').addEventListener('click', () => showDriveGuide(showSettings));
 $('pause-guide').addEventListener('click', () => showDriveGuide(showPause));
 $('power-ups').addEventListener('click', () => {
   panel('items', 'Power-ups', '', [['Back', menu]]);
 });
-$('screen-orientation').addEventListener('change', event => {
-  if (!native || changingOrientation || !['menu','pause'].includes(mode)) return;
-  changingOrientation = true;
-  event.target.disabled = true;
-  bridge({ type:'orientation', data:event.target.value });
-});
 window.snackKartsOrientation = (value, accepted) => {
   changingOrientation = false;
-  $('screen-orientation').disabled = false;
+  $('orientation-setting').disabled = false;
   if (accepted && ['portrait','landscape'].includes(value)) {
     settings.orientation = value;
     persist();
@@ -1216,7 +1280,7 @@ window.snackKartsOrientation = (value, accepted) => {
     $('status').hidden = false;
     setText('status', 'This orientation couldn’t be applied.');
   }
-  $('screen-orientation').value = settings.orientation;
+  document.querySelector(`input[name="screen-orientation"][value="${settings.orientation}"]`).checked = true;
 };
 const itemButton = $('fire');
 itemButton.addEventListener('pointerdown', event => {
@@ -1246,9 +1310,10 @@ for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
 
 $('change-kart').addEventListener('click', showKarts);
 $('race-class').addEventListener('change',() => { raceClass = $('race-class').value; menu(); });
-$('trial').addEventListener('click',() => timeTrial());
-$('daily').addEventListener('click',() => timeTrial(true));
-$('garage-open').addEventListener('click',() => showGarage());
+$('trials-open').addEventListener('click', () => {
+  panel('trials', 'Time Trials', `Selected track · ${TRACK_NAMES[$('practice-track').value]}`,
+    [['Time Trial', () => timeTrial()], ['Daily Trial', () => timeTrial(true)], ['Back', menu]]);
+});
 $('records-open').addEventListener('click',showRecords);
 $('record-cup').addEventListener('change',() => {
   recordCup = Number($('record-cup').value);
@@ -1303,10 +1368,9 @@ async function boot() {
   }
   for (const [id, field] of Object.entries(labels)) $(id).checked = settings[field];
   syncSelectors();
-  $('controls').value = settings.control;
-  $('screen-orientation').value = settings.orientation;
-  $('graphics').value = settings.quality;
-  $('camera-distance').value = settings.cameraDistance;
+  for (const [name, field] of Object.entries(settingChoices)) {
+    document.querySelector(`input[name="${name}"][value="${settings[field]}"]`).checked = true;
+  }
   $('host').src = assetURL('assets/icons/mabel-crumb.webp');
   $('drive-guide-items').replaceChildren(...Object.entries(ITEMS).map(([id, item]) => {
     const row = document.createElement('li');

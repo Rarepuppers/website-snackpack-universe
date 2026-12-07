@@ -805,8 +805,8 @@ export async function createView(canvas, track, low) {
     const portrait = width < height;
     const zoom = scheme === 'fixed' ? 1.27 : 1;
     const close = scheme === 'chase' && !menu && cameraDistance === 'close';
-    const cameraHeight = (portrait ? 11.2 : 9.4) * zoom * (close ? (portrait ? 0.92 : 0.94) : 1);
-    const trailing = (portrait ? 8.4 : 8.0) * zoom * (close ? (portrait ? 0.88 : 0.90) : 1);
+    const cameraHeight = (portrait ? 11.2 : 9.4) * zoom * (close ? (portrait ? 0.76 : 0.82) : 1);
+    const trailing = (portrait ? 8.4 : 8.0) * zoom * (close ? (portrait ? 0.80 : 0.84) : 1);
     const staticFraming = reducedMotion || close;
     const boost = player.boost > 0 ? player.boostTier * 0.10 : 0;
     cameraBoost = staticFraming ? 0 : cameraBoost + (boost - cameraBoost) * damp(9, frame);
