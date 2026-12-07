@@ -242,12 +242,12 @@ function buildCourse(scene, track, models, low = false) {
   scene.add(kitchen);
 
   const reflection = track.mirror ? -1 : 1;
-  function placeArt(fraction, handedness, name, size, focus) {
+  function placeArt(fraction, handedness, name, size, setback) {
     const side = handedness * reflection;
     const suggested = fraction * track.length;
     for (const nudge of [0, -2.5, 2.5, -5, 5, -8, 8]) {
       const s = suggested + nudge;
-      const point = vergePosition(track, s, side, focus ? 0.45 : 1.2, footprint(name) * size);
+      const point = vergePosition(track, s, side, setback, footprint(name) * size);
       if (!point) continue;
       const turn = point.angle - side * Math.PI * 0.70;
       const piece = setPiece(scene, models[name], point, turn, size);
@@ -290,10 +290,10 @@ function buildCourse(scene, track, models, low = false) {
       if (detail) setPiece(scene, models[prop], detail, detail.angle - side * 1.65, detailScale);
     }
   } else {
-    hero = placeArt(first, side, name, scale, true);
+    hero = placeArt(first, side, name, scale, 0.45);
   }
   const accents = [hero, ...art.details.map(([distance, handedness, model, size]) =>
-    placeArt(distance, handedness, model, size, false))];
+    placeArt(distance, handedness, model, size, 1.2))];
   for (const placement of accents) {
     if (!placement) continue;
     const { s, side } = placement;
@@ -309,6 +309,11 @@ function buildCourse(scene, track, models, low = false) {
       if (point) trail.push([point, point.angle, size]);
     }
     batch(scene, models.prop_crumb_b, trail);
+  }
+
+  for (const group of art.scenery ?? []) {
+    if (low && group.highOnly) continue;
+    placeArt(group.fraction, group.side, group.model, group.scale, group.setback ?? 1.7);
   }
 
   const checker = [[], []];
@@ -571,8 +576,9 @@ export async function createView(canvas, track, low) {
     return pending.get(name);
   }
   function prepareTrack(track) {
-    const { details } = COURSE_ART[track.theme];
+    const { details, scenery = [] } = COURSE_ART[track.theme];
     const needed = [`landmark_${track.theme}`, ...details.map(detail => detail[2]),
+      ...scenery.map(group => group.model),
       ...track.hazards.map(mark => `hazard_${mark.type}`)];
     return Promise.all([...new Set(needed)].map(requireModel));
   }
@@ -673,7 +679,7 @@ export async function createView(canvas, track, low) {
     effects.clear();
   }
 
-  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false) {
+  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false, cameraDistance = 'standard') {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, menu ? 1.85 : low ? 1 : 1.55);
@@ -798,10 +804,12 @@ export async function createView(canvas, track, low) {
     }
     const portrait = width < height;
     const zoom = scheme === 'fixed' ? 1.27 : 1;
-    const cameraHeight = (portrait ? 11.2 : 9.4) * zoom;
-    const trailing = (portrait ? 8.4 : 8.0) * zoom;
-    const boost = !reducedMotion && player.boost > 0 ? player.boostTier * 0.10 : 0;
-    cameraBoost = reducedMotion ? 0 : cameraBoost + (boost - cameraBoost) * damp(9, frame);
+    const close = scheme === 'chase' && !menu && cameraDistance === 'close';
+    const cameraHeight = (portrait ? 11.2 : 9.4) * zoom * (close ? (portrait ? 0.92 : 0.94) : 1);
+    const trailing = (portrait ? 8.4 : 8.0) * zoom * (close ? (portrait ? 0.88 : 0.90) : 1);
+    const staticFraming = reducedMotion || close;
+    const boost = player.boost > 0 ? player.boostTier * 0.10 : 0;
+    cameraBoost = staticFraming ? 0 : cameraBoost + (boost - cameraBoost) * damp(9, frame);
     const lead = scheme === 'chase' ? (portrait ? 4.2 : 4.0) + cameraSpeed * 0.075 : 0.8;
     camera.position.set(anchor.x - ax * (trailing + cameraBoost), anchor.y + cameraHeight,
       anchor.z - az * (trailing + cameraBoost));

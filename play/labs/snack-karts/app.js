@@ -34,6 +34,7 @@ const savedSettings = () => ({
   orientation: save.settings.orientation === 'landscape' ? 'landscape' : 'portrait',
   showBrake: save.settings.showBrake === true,
   learningPace: save.settings.learningPace !== false,
+  cameraDistance: save.settings.cameraDistance === 'close' ? 'close' : 'standard',
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
   steeringAssist: save.settings.steeringAssist === true,
@@ -119,6 +120,7 @@ function clearInput() {
 function readSettings() {
   settings.control = $('controls').value;
   settings.quality = $('graphics').value;
+  settings.cameraDistance = $('camera-distance').value;
   for (const [id, field] of Object.entries(labels)) settings[field] = $(id).checked;
   sound.mute(!settings.sound, !settings.music);
   document.documentElement.classList.toggle('big-text', settings.bigText);
@@ -768,6 +770,7 @@ async function startRace(track, kind, options = {}) {
     && (kind === 'practice' || kind === 'cup' && save.cup.results.length === 0);
   race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options, learningPace });
   race.classId = selectedClass;
+  race.cameraDistance = settings.cameraDistance;
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
@@ -1046,6 +1049,7 @@ function resume() {
   }
   persist();
   sound.prepare();
+  race.cameraDistance = settings.cameraDistance;
   view.setQuality(settings.quality === 'low');
   view.reset(race, 'chase');
   takeSnapshot();
@@ -1115,7 +1119,8 @@ function frame(timestamp) {
     if (race.done) raceFinished();
   }
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
-  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion, mode === 'menu');
+  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion, mode === 'menu',
+    raceKind === 'lesson' ? 'standard' : race.cameraDistance);
   if (mode === 'race') samplePerformance(timestamp, ms);
 }
 
@@ -1301,6 +1306,7 @@ async function boot() {
   $('controls').value = settings.control;
   $('screen-orientation').value = settings.orientation;
   $('graphics').value = settings.quality;
+  $('camera-distance').value = settings.cameraDistance;
   $('host').src = assetURL('assets/icons/mabel-crumb.webp');
   $('drive-guide-items').replaceChildren(...Object.entries(ITEMS).map(([id, item]) => {
     const row = document.createElement('li');
