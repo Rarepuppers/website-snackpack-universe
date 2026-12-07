@@ -153,6 +153,12 @@ function showActions(entries) {
 
 function panel(state, heading, details, entries, rows = [], status = '') {
   mode = state;
+  const home = state === 'menu';
+  $('overlay').dataset.screen = state;
+  $('home-hero').hidden = !home;
+  $('full-game-card').hidden = !home || !native;
+  $('home-utilities').hidden = !home || !native;
+  $('class-note').hidden = !home || !native;
   $('overlay').hidden = state === 'race';
   $('hud').hidden = state !== 'race';
   $('drive').hidden = state !== 'race' || !!perf;
@@ -167,7 +173,7 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('garage').hidden = state !== 'garage';
   $('build-version').hidden = state !== 'menu';
   $('racer').disabled = state === 'pause';
-  $('host').hidden = state !== 'menu' && state !== 'podium';
+  $('host').hidden = state !== 'podium';
   $('loading').hidden = state !== 'loading';
   $('perf-report').hidden = !perf || state !== 'race';
   $('wrong').hidden = true;
@@ -196,14 +202,14 @@ function syncSelectors() {
   const currentRacer = settings.racer;
   const picker = $('racer');
   picker.replaceChildren(...RACERS.slice(0,native ? 8 : 2).map(driver =>
-    new Option(`${driver.name}${driver.id > 1 && !paid ? ' · Full Game' : ''}`, driver.id)));
+    new Option(`${driver.name}${driver.id > 1 && !paid ? ' · 🔒 Full Game' : ''}`, driver.id)));
   picker.value = currentRacer;
   const cupSelect = $('cup');
   cupSelect.replaceChildren(...CUPS.slice(0,native ? 3 : 1)
-    .map((cup,index) => new Option(cup.name+(index && !paid ? ' · Full Game' : ''),index)));
+    .map((cup,index) => new Option(cup.name+(index && !paid ? ' · 🔒 Full Game' : ''),index)));
   cupSelect.value = cupIndex;
   $('race-class').replaceChildren(...[['100','100cc'],['150','150cc'],['mirror','Mirror']].map(([value,title]) =>
-    new Option(title+(value !== '100' && (!paid || !goldFor(cupIndex)) ? ' · Locked' : ''),value)));
+    new Option(title+(value !== '100' && (!paid || !goldFor(cupIndex)) ? ' · 🔒 Locked' : ''),value)));
   $('race-class').value = raceClass;
   const selected = $('practice-track').value;
   $('practice-track').replaceChildren(...CUPS[cupIndex].tracks.map(track => new Option(TRACK_NAMES[track],track)));
@@ -220,23 +226,41 @@ function garageGoal() {
   return left > 0 ? `${next.name} is ${left} coins away.` : `${next.name} is ready in the Garage.`;
 }
 
+function chooseFreeCup() {
+  cupIndex = 0;
+  raceClass = '100';
+  if (!paid && settings.racer > 1) settings.racer = 0;
+  persist();
+  menu();
+}
+
 function menu() {
   syncSelectors();
+  $('upgrade').hidden = paid;
+  setText('full-game-icon', paid ? '✓' : '🔒');
+  setText('full-game-title', paid ? 'Full Game unlocked' : 'Unlock Full Game');
+  const paidTracks = CUPS.slice(1).reduce((count, cup) => count + cup.tracks.length, 0);
+  setText('full-game-summary', paid ? 'Picnic Cup and Midnight Cup available'
+    : `${paidTracks} more tracks · ${RACERS.length - 2} more racers`);
+  setText('class-note', goldFor(cupIndex) && paid ? '150cc and Mirror are available in this cup.'
+    : paid ? '🔒 150cc and Mirror need Gold at 100cc in this cup.'
+      : '🔒 150cc and Mirror need Full Game and Gold at 100cc.');
   const cup = save.cup;
   const active = cup?.results.length < 4 && applicable('cup', {
     cup: cup.cupIndex, classId: cup.raceClass, racer: cup.racer,
   });
   const finished = cup?.results.length === 4;
   const locked = !applicable('cup');
-  const details = locked ? 'Choose an open cup or class in Race setup.'
+  const details = locked ? (paid ? 'Earn Gold at 100cc to unlock this class.' : '🔒 Full Game required for this selection.')
     : active ? `${CUPS[cup.cupIndex].name} · Race ${cup.results.length + 1} of 4 next.`
     : 'Four races, six karts, one podium.';
   const medal = save.trophies[`${cupIndex}:${raceClass}`];
   const status = `${save.coins} coins · ${starTotal(save)} stars${medal === undefined ? '' : ` · ${TROPHIES[medal]}`}. ${garageGoal()}`;
-  const entries = [[locked ? (paid ? 'Track Records' : 'Full Game') : 'Start Cup',
-    locked ? (paid ? showRecords : openOffer) : startCup], ['Practice', practice]];
-  if (active) entries.unshift(['Resume Cup',playNext]);
-  else if (finished) entries.push(['Results',completedCup]);
+  const entries = locked
+    ? [[paid ? 'Switch to 100cc' : 'Choose free cup', paid ? () => { raceClass = '100'; menu(); } : chooseFreeCup]]
+    : [['Start Cup', startCup], ['Practice', practice]];
+  if (active) entries.unshift(['Resume Cup', playNext]);
+  else if (finished) entries.push(['Results', completedCup]);
   panel('menu', CUPS[cupIndex].name, details, entries, [], status);
 }
 
@@ -714,7 +738,7 @@ function frame(timestamp) {
     if (race.done) raceFinished();
   }
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
-  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion);
+  view.render(race, previous, blend, mode === 'pause' ? 0 : delta, 'chase', settings.motion, mode === 'menu');
   if (mode === 'race') samplePerformance(timestamp, ms);
 }
 
@@ -798,6 +822,7 @@ $('record-class').addEventListener('change',() => {
   recordClass = $('record-class').value;
   showRecords();
 });
+$('upgrade').addEventListener('click', openOffer);
 $('restore').addEventListener('click',() => bridge({type:'restore'}));
 $('privacy').addEventListener('click',() => bridge({type:'privacy'}));
 window.snackKartsEntitlement = value => {
@@ -819,6 +844,7 @@ window.snackKartsInitialize = ({ save: nativeSave, fullGame, buildInfo }) => {
 };
 
 async function boot() {
+  $('home-art').src = assetURL('assets/art/home-hero.webp');
   if (native) setText('build-version', '');
   if (native && window.ReactNativeWebView) {
     await new Promise(resolve => {

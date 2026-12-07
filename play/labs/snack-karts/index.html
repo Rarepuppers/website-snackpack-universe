@@ -43,6 +43,10 @@
 
   <section id="overlay" class="overlay">
     <div class="panel" id="panel">
+      <div id="home-hero" class="home-hero" hidden>
+        <img id="home-art" width="1000" height="488" alt="">
+        <div class="home-brand"><span>Snack Karts</span><small>Mini Drift Racing</small></div>
+      </div>
       <div class="panel-heading">
         <div><p class="brand">Snack Karts</p><h1 id="panel-title">Kitchen Counter Cup</h1></div>
         <img id="host" alt="Mabel Crumb" width="68" height="68" hidden>
@@ -57,13 +61,16 @@
         <button type="button" id="secondary" hidden>Practice</button>
         <button type="button" id="tertiary" hidden>Menu</button>
       </div>
+      <div id="full-game-card" class="full-game-card" hidden>
+        <span id="full-game-icon" class="full-game-icon" aria-hidden="true">🔒</span>
+        <div><strong id="full-game-title">Full Game</strong><small id="full-game-summary"></small></div>
+        <button type="button" id="upgrade" aria-label="Unlock Full Game">Unlock</button>
+      </div>
       <nav id="extra-actions" class="extra-actions" hidden>
         <button id="trial" type="button">Time Trial</button>
         <button id="daily" type="button">Daily Trial</button>
         <button id="records-open" type="button">Track Records</button>
         <button id="garage-open" type="button">Garage</button>
-        <button id="restore" type="button" hidden>Restore purchases</button>
-        <button id="privacy" type="button" hidden>Privacy</button>
       </nav>
       <section id="records" class="records" aria-label="Track records" hidden>
         <div id="record-filters">
@@ -99,7 +106,12 @@
           <label><input id="big-text" type="checkbox"> Big text</label>
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
+        <p id="class-note" class="class-note" hidden></p>
         <p id="guide" class="guide"></p>
+        <div id="home-utilities" class="home-utilities" hidden>
+          <button id="restore" type="button" hidden>Restore purchases</button>
+          <button id="privacy" type="button" role="link" hidden>Privacy policy</button>
+        </div>
       </details>
       <footer id="build-version" class="build-version" hidden>Web</footer>
     </div>

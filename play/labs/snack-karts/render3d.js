@@ -626,6 +626,8 @@ export async function createView(canvas, track, low) {
   let height = 0;
   let pixelRatio = 1;
   let lastTick = -Infinity;
+  let menuElapsed = 0;
+  let showingMenu = false;
   const look = new T.Vector3();
 
   function reset(race) {
@@ -665,11 +667,19 @@ export async function createView(canvas, track, low) {
     effects.clear();
   }
 
-  function render(race, previous, blend, frame, scheme, reducedMotion) {
+  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.55);
-    if (w !== width || h !== height || ratio !== pixelRatio) {
+    const ratio = Math.min(window.devicePixelRatio || 1, menu ? 1.85 : low ? 1 : 1.55);
+    const resize = w !== width || h !== height || ratio !== pixelRatio;
+    if (menu && showingMenu && !resize) {
+      menuElapsed += frame;
+      if (menuElapsed < 1 / 30 - 0.001) return;
+      frame = menuElapsed;
+    }
+    showingMenu = menu;
+    menuElapsed = 0;
+    if (resize) {
       width = w;
       height = h;
       pixelRatio = ratio;
