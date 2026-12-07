@@ -4,6 +4,7 @@
   "theme": "toaster",
   "laps": 3,
   "width": 6.95,
+  "bumperCurbs": true,
   "startIndex": 0,
   "checkpoints": [
     3,

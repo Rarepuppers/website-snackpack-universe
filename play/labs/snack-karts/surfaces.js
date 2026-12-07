@@ -4,6 +4,7 @@ const profile = (label, speed, acceleration, turn, slide, color) =>
 export const SURFACES = Object.freeze({
   road: profile('Road', 1, 1, 1, 1, 0x625056),
   curb: profile('Kerb', 0.95, 0.94, 0.95, 1.1, 0xbc8765),
+  dirt: profile('Dirt', 0.67, 0.63, 0.80, 1.32, 0xc99a63),
   crumbs: profile('Crumbs', 0.8, 0.82, 0.87, 1.2, 0xbf9065),
   milk: profile('Milk', 0.65, 0.72, 0.73, 1.4, 0xeee3cb),
   grass: profile('Grass', 0.72, 0.71, 0.83, 1.16, 0x80985e),

@@ -43,7 +43,7 @@ const sorted = values => [...values].sort((a,b) => a-b);
 const fraction = (values, predicate) => values.filter(predicate).length / values.length;
 const finishing = run => run.race.player.finish ?? Infinity;
 const opts = process.argv.slice(2);
-const modes = opts.length ? opts : ['determinism', 'laps', 'drift', 'walls', 'cup', 'fairness', 'ghost'];
+const modes = opts.length ? opts : ['determinism', 'laps', 'drift', 'walls', 'surfaces', 'cup', 'fairness', 'ghost'];
 
 for (const mode of modes) {
   if (mode === 'determinism') {
@@ -76,14 +76,65 @@ for (const mode of modes) {
       assert(casual.maxSlow < 60);
       for (const angle of [Math.PI / 2, Math.PI / 5]) {
         const impact = makeRace(track, { solo: true });
-        const at = track.at(8, track.width / 2 - 0.35);
-        Object.assign(impact.player, at, { heading: at.angle + angle, s: 8, speed: 16, offset: 3.05 });
+        const offset = track.edgeLimit - 0.18;
+        const at = track.at(8, offset);
+        Object.assign(impact.player, at, { heading: at.angle + angle, s: 8, speed: 16, offset });
         impact.tick = 0;
         for (let step = 0; step < 120; step++) { stepRace(impact, {}); assert(impact.player.speed >= 2); }
         assert(impact.player.wallHits > 0);
       }
       console.log(`walls ${track.id} · ${casual.maxSlow} stuck ticks · no respawn loops`);
     }
+  } else if (mode === 'surfaces') {
+    const data = JSON.parse(readFileSync(new URL('../data/tracks/breakfast-dash.json', import.meta.url)));
+    for (const mirror of [false, true]) {
+      const open = makeTrack(data, mirror);
+      const bumper = makeTrack({ ...data, bumperCurbs: true }, mirror);
+      const straight = 8;
+      for (const side of [-1, 1]) {
+        const offset = side * (open.roadEdge - 0.85);
+        for (const track of [open, bumper]) {
+          const race = makeRace(track, { solo: true });
+          const pose = track.at(straight, offset);
+          Object.assign(race.player, pose, {
+            heading: pose.angle + side * Math.PI / 2, s: straight, offset, speed: 16,
+          });
+          race.tick = 0;
+          const crossed = new Set();
+          for (let tick = 0; tick < 8; tick++) {
+            stepRace(race, {});
+            crossed.add(race.player.surface);
+          }
+          assert(crossed.has('curb'));
+          assert.equal(crossed.has('dirt'), track === open);
+          assert.equal(race.player.wallHits > 0, track === bumper);
+          if (track === open) {
+            race.player.heading = track.at(race.player.s).angle - side * Math.PI / 2;
+            for (let tick = 0; tick < 16; tick++) stepRace(race, {});
+            assert.equal(race.player.surface, 'road');
+            assert.equal(race.player.wallHits, 0);
+            assert.equal(race.player.respawns, 0);
+          }
+        }
+      }
+      for (const speed of [0, 18]) {
+        const velocities = [0, open.roadEdge, open.curbEnd + 0.4].map(offset => {
+          const race = makeRace(open, { solo: true });
+          const pose = open.at(straight, offset);
+          Object.assign(race.player, pose, { s: straight, offset, speed, heading: pose.angle });
+          race.tick = 0;
+          const ticks = speed ? 60 : 1;
+          for (let tick = 0; tick < ticks; tick++) {
+            Object.assign(race.player, pose, { s: straight, offset, heading: pose.angle });
+            stepRace(race, {});
+          }
+          return race.player.speed;
+        });
+        assert(velocities[0] > velocities[1]);
+        assert(velocities[1] > velocities[2]);
+      }
+    }
+    console.log('Road, curb and dirt transitions, acceleration, speed, re-entry and raised curbs passed in both directions.');
   } else if (mode === 'cup') {
     const rows = {};
     for (const skill of ['casual','good','expert']) {

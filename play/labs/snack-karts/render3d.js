@@ -112,7 +112,7 @@ function strip(track, sections, width, y, color, offset = 0, start = 0, length =
   return mesh;
 }
 
-function batch(scene, prototype, positions) {
+function batch(scene, prototype, positions, heightScale = 1) {
   prototype.updateMatrixWorld(true);
   const transform = new T.Object3D();
   const matrix = new T.Matrix4();
@@ -122,7 +122,7 @@ function batch(scene, prototype, positions) {
     positions.forEach(([point, angle, scale], index) => {
       transform.position.set(point.x, point.y, point.z);
       transform.rotation.set(0, angle, 0);
-      transform.scale.setScalar(scale);
+      transform.scale.set(scale, scale * heightScale, scale);
       transform.updateMatrix();
       mesh.setMatrixAt(index, matrix.multiplyMatrices(transform.matrix, obj.matrixWorld));
     });
@@ -141,9 +141,10 @@ function setPiece(scene, prototype, point, angle, size = 1) {
 }
 
 function vergePosition(track, s, side, verge, radius) {
-  const clearance = track.width / 2 + radius + 0.12;
+  const sceneryEdge = Math.max(track.roadEdge, track.edgeLimit);
+  const clearance = sceneryEdge + radius + 0.12;
   for (const extra of [0, 0.5, 1, 1.9]) {
-    const point = track.at(s, side * (track.width / 2 + Math.max(verge, radius + 0.23) + extra));
+    const point = track.at(s, side * (sceneryEdge + Math.max(verge, radius + 0.23) + extra));
     if (track.samples.every(sample => (sample.x - point.x) ** 2 + (sample.z - point.z) ** 2 > clearance ** 2)) {
       return point;
     }
@@ -164,7 +165,8 @@ function buildCourse(scene, track, models, low = false) {
   }
   const theme = THEMES[track.theme] ?? THEMES.breakfast;
   // Mesh generated from exactly the same centre line used by collision.
-  scene.add(strip(track, 280, track.width + 1.3, -0.11, 0xc99a63));
+  const shoulderEdge = track.bumperCurbs ? track.roadEdge + 0.65 : track.edgeLimit + 0.18;
+  scene.add(strip(track, 280, shoulderEdge * 2, -0.07, SURFACES[track.shoulderSurface].color));
   scene.add(strip(track, 280, track.width, -0.025, theme.road));
   for (const side of [-1, 1]) {
     scene.add(strip(track, 280, 0.046, -0.023, 0xc7a48b, side * (track.width / 2 - 0.31)));
@@ -173,8 +175,13 @@ function buildCourse(scene, track, models, low = false) {
     scene.add(strip(track, Math.max(4, Math.ceil(zone.length)), zone.width, -0.015, SURFACES[zone.type].color,
       zone.offset, zone.s - zone.length / 2, zone.length));
   }
-  if (track.verge && track.verge !== 'curb') {
-    for (const side of [-1,1]) scene.add(strip(track,280,0.69,-0.020,SURFACES[track.verge].color,side * (track.width / 2 - 0.39)));
+  for (const side of [-1, 1]) {
+    const curbWidth = track.curbEnd - track.curbStart;
+    scene.add(strip(track, 280, curbWidth, -0.021, theme.road,
+      side * (track.curbStart + curbWidth / 2)));
+    if (!track.bumperCurbs) {
+      scene.add(strip(track, 280, 0.14, -0.055, 0x836448, side * track.edgeLimit));
+    }
   }
   const art = COURSE_ART[track.theme] ?? COURSE_ART.breakfast;
   scene.add(tabletop(art, low));
@@ -191,11 +198,11 @@ function buildCourse(scene, track, models, low = false) {
     const edges = [];
     for (let s = origin; s < origin + segmentLength - 0.35; s += 1.57) {
       for (const side of [-1, 1]) {
-        const point = track.at(s, side * track.width * 0.5);
+        const point = track.at(s, side * track.roadEdge);
         edges.push([point, point.angle, 1]);
       }
     }
-    batch(scene, models.edge_straight, edges);
+    batch(scene, models.edge_straight, edges, track.bumperCurbs ? 1 : 0.12);
   }
 
   const reflection = track.mirror ? -1 : 1;
@@ -256,7 +263,7 @@ function buildCourse(scene, track, models, low = false) {
     const { s, side } = placement;
     const edge = side * (track.width / 2 - 0.28);
     scene.add(strip(track, 8, 0.10, -0.011, art.edge, edge, s - 4.5, 7.8));
-    scene.add(strip(track, 9, 0.65, -0.096, art.colors[1],
+    scene.add(strip(track, 9, 0.65, -0.063, art.colors[1],
       side * (track.width / 2 + 0.99), s - 5.3, 11.4));
     if (low) continue;
     const trail = [];

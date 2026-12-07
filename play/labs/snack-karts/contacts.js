@@ -37,7 +37,7 @@ function moveOffKart(track, kart, x, z) {
   kart.x += x;
   kart.z += z;
   const projection = track.project(kart.x, kart.z, kart.index);
-  const wall = track.width / 2 - 0.35;
+  const wall = track.edgeLimit;
   if (Math.abs(projection.offset) > wall) {
     const edge = track.at(projection.s, clamp(projection.offset, -wall, wall));
     kart.x = edge.x;
