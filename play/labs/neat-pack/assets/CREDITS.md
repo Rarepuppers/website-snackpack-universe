@@ -20,3 +20,7 @@
 
 - The My Cozy Shelf diorama, 12 trophies, four bakery recolours, and the Secret Box models are original SnackPack Universe artwork. The three keepsakes use the shared canon references for Pork-ulele, Professor Hooten, and Ted-E-Bear.
 - `music_world1`, `music_world2`, `music_world3`, and `music_menu` are original synthesized music. `star_1`, `star_2`, `star_3`, `secret_found`, and `unlock` were also synthesized for Neat Pack. All nine are dedicated to [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the WAV masters and original composition and synthesis source under `shared-assets/art-source/neat-pack/audio/m4/` in the monorepo.
+
+## Tabletop art finish
+
+- The bakery cooling rack and woven cloth, farmhouse enamel and produce card, and depot ramp detail and dispatch clipboard are original Blender work for Neat Pack. The Home illustrations are new renders of the original farmhouse and depot assets. See `shared-assets/art-source/neat-pack/blender/finish/` and the app art intake in the monorepo.

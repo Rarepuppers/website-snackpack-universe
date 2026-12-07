@@ -910,6 +910,11 @@
     "depot": "glb/set_depot.glb",
     "shelf": "glb/set_shelf.glb"
   },
+  "accents": {
+    "bakery_table": "glb/accent_bakery.glb",
+    "farmhouse_kitchen": "glb/accent_farmhouse.glb",
+    "depot": "glb/accent_depot.glb"
+  },
   "audio": {
     "soft_pickup": [
       "ogg/soft_pickup_1.ogg",
@@ -1078,7 +1083,9 @@
   "art": {
     "title_logo": "webp/art/title_logo.webp",
     "menu_bg": "webp/art/menu_bg.webp",
-    "home_bento": "webp/launch/home_bento.webp"
+    "home_bento": "webp/launch/home_bento.webp",
+    "home_farmhouse": "webp/launch/home_farmhouse.webp",
+    "home_depot": "webp/launch/home_depot.webp"
   },
   "shelf": {
     "trophies": {

@@ -5,6 +5,11 @@ import { recolourBento } from './theme-asset.js';
 const assets = new URL('./assets/', import.meta.url);
 const axisToScene = [0, 2, 1]; // X, Z, Y to Three's X, Y, Z
 const lighting = { warm: '#fff1d5', fill: '#fff4de', bounce: '#d7b38d' };
+const rooms = {
+  1:{ key:'bakery_table', counter:'#e2bf8f' },
+  2:{ key:'farmhouse_kitchen', counter:'#d8d5bd', worktop:[10.58,9.97] },
+  3:{ key:'depot', counter:'#aa8d73', worktop:[10.58,10.27] },
+};
 const food = {
   sandwich: '#d1974e', rice: '#fff3dc', cheese: '#f7b73d', banana: '#f6c84f',
   juice: '#dd8b74', grapes: '#9970a3', apple: '#d36753', croissant: '#c78248',
@@ -276,15 +281,28 @@ export class PackingView {
     const [w,d] = state.size;
     const scenery = new THREE.Group();
     this.surface.add(scenery);
+    const {key,counter,worktop} = rooms[state.level.world] ?? rooms[1];
     this.box(scenery,[w/2,-.23,d/2],[w+14,.32,d+14],
-      this.theme?.vertexColors.remap['#E2BF8F'] ?? '#e2bf8f');
-    const roomKey = { 1:'bakery_table',2:'farmhouse_kitchen',3:'depot' }[state.level.world] ?? 'bakery_table';
-    this.getAsset(this.theme?.set ?? this.manifest.sets?.[roomKey]).then((asset) => {
+      this.theme?.vertexColors.remap['#E2BF8F'] ?? counter);
+    if (worktop) {
+      // Keep the original rounded wood apron around the refinished surface.
+      this.box(scenery,[w/2,-.059,d/2-.78],[worktop[0],.056,worktop[1]],counter);
+    }
+    this.getAsset(this.theme?.set ?? this.manifest.sets?.[key]).then((asset) => {
       if (!asset || this.state !== state) return;
       const room = asset.clone();
       room.position.set(w/2-4,0,d/2-4);
       // Keep the fallback worktop beyond the edge of the authored room.
       scenery.add(room);
+      this.draw();
+    });
+    const accentFile = !this.theme && this.manifest.accents?.[key];
+    if (accentFile) this.getAsset(accentFile).then((asset) => {
+      if (!asset || this.state!==state) return;
+      const accent = asset.clone();
+      // Keep the scenery outside the rear rim even on shallow racks.
+      accent.position.set(w*.55,0,-.94);
+      scenery.add(accent);
       this.draw();
     });
     const container = state.level.container;

@@ -546,6 +546,19 @@ if (expectM2 || manifest.art) {
 if (manifest.art?.home_bento) {
   inspect('Home bento artwork', () => checkWebP(manifest.art.home_bento, 650, 641, 60000, true));
 }
+for (const room of ['farmhouse','depot']) {
+  if (manifest.art?.[`home_${room}`]) {
+    inspect(`Home ${room} artwork`, () => checkWebP(manifest.art[`home_${room}`], 640, 480, 65000, true));
+  }
+}
+for (const [room,file] of Object.entries(manifest.accents ?? {})) {
+  inspect(`${room} scenery accents`, () => {
+    requireThat(manifest.sets?.[room], 'Accent has no matching room');
+    const {low,high} = model(file,4800);
+    requireThat(low[2]>=-.54 && high[2]<=.54 && high[1]<=.55,
+      'Tabletop scenery must stay within its shallow strip beside the board');
+  });
+}
 if (expectM2) inspect('UI tokens', () => {
   const css = readFileSync(new URL('ui-tokens.css', assetRoot), 'utf8');
   requireThat(css.includes('--np-ink:') && css.includes('--np-radius-') &&
