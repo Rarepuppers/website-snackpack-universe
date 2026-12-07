@@ -15,6 +15,7 @@ import { clamp, makeTrack } from './track.js';
 
 const params = new URLSearchParams(location.search || globalThis.snackKartsQuery || '');
 const $ = id => document.getElementById(id);
+const game = $('game');
 const canvas = $('race');
 let save = loadSave();
 const native = edition() === 'native';
@@ -32,6 +33,7 @@ const savedSettings = () => ({
   controlSelected: save.settings.controlSelected ?? ['slide', 'buttons'].includes(save.settings.control),
   orientation: save.settings.orientation === 'landscape' ? 'landscape' : 'portrait',
   showBrake: save.settings.showBrake === true,
+  learningPace: save.settings.learningPace !== false,
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
   steeringAssist: save.settings.steeringAssist === true,
@@ -44,9 +46,10 @@ const savedSettings = () => ({
 const settings = savedSettings();
 const labels = {
   assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
-  'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake',
+  'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake', 'learning-pace': 'learningPace',
 };
-const controls = { anchor: null, held: new Map(), steer: 0, keys: new Set(), fire: false, itemPointer: null };
+const controls = { anchor: null, held: new Map(), steer: 0, tapTurn: 0, tapTicks: 0,
+  keys: new Set(), fire: false, itemPointer: null };
 const steerButtons = [...document.querySelectorAll('[data-steer]')];
 const holdButtons = [...steerButtons, $('brake')];
 const coarsePointer = matchMedia('(pointer: coarse)');
@@ -101,6 +104,7 @@ function clearInput() {
   controls.anchor = null;
   controls.held.clear();
   controls.steer = 0;
+  controls.tapTicks = 0;
   controls.keys.clear();
   controls.fire = false;
   controls.itemPointer = null;
@@ -123,8 +127,8 @@ function showDriveGuide(back) {
   const entries = paused ? [['Back', back]] : [['Try the lesson', startLesson], ['Back', back]];
   panel('guide', 'How to Drive', 'Your kart accelerates by itself.', entries);
   setText('drive-guide-controls', settings.control === 'buttons'
-    ? 'Hold the left or right arrow to turn. Hold a turn until the drift meter lights up, then release for a boost.'
-    : 'Slide left or right from where you touch. Hold a turn until the drift meter lights up, then straighten or lift for a boost.');
+    ? 'Use the arrows at the bottom. Tap for a small correction or hold to keep turning. After the drift meter lights up, release to boost.'
+    : 'Place your thumb low on the track view. Slide sideways from that spot to turn. Ease back toward your starting point or lift to straighten.');
   setText('drive-guide-brake', settings.showBrake ? 'Hold Brake to slow down. Release to accelerate again.' : '');
   $('drive-guide-brake').hidden = !settings.showBrake;
   $('drive-guide-keys').hidden = native || (coarsePointer.matches && !keyboardActive);
@@ -179,7 +183,11 @@ function showActions(entries) {
 }
 
 function panel(state, heading, details, entries, rows = [], status = '') {
+  const wasRacing = mode === 'race';
   mode = state;
+  const racing = state === 'race';
+  game.toggleAttribute('data-racing', racing);
+  if (racing !== wasRacing) bridge({ type:'race-input', data:racing });
   const home = state === 'menu';
   $('overlay').dataset.screen = state;
   $('home-hero').hidden = !home;
@@ -446,6 +454,11 @@ function hud() {
     : lessonSteps[lesson?.step] ?? '';
   setText('lesson-tip', raceKind === 'lesson' ? lessonHint : '');
   if (perf) return;
+  const hint = $('steering-hint');
+  hint.hidden = keyboardActive || race.tick >= (race.learningPace || lesson ? 180 : 65);
+  if (!hint.hidden) setText('steering-hint', settings.control === 'buttons'
+    ? 'Steer with the arrows at the bottom'
+    : 'Touch low on the track and slide left or right');
   setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
 }
 
@@ -461,16 +474,19 @@ function currentInput() {
     if (button === steerButtons[1]) rightHeld = true;
     if (button === $('brake')) brakeHeld = true;
   }
-  const direction = Number(leftHeld) - Number(rightHeld);
+  const heldTurn = Number(leftHeld) - Number(rightHeld);
+  const direction = leftHeld || rightHeld ? heldTurn : controls.tapTicks > 0 ? controls.tapTurn : 0;
+  if (race.tick < 0 || leftHeld && rightHeld) controls.tapTicks = 0;
+  else if (controls.tapTicks > 0) controls.tapTicks--;
   controls.steer = direction === 0 ? 0 : direction * Math.min(1,
-    Math.max(0.50, controls.steer * direction + DT * 6));
+    Math.max(0.72, controls.steer * direction + DT * 7));
   let steer = Number(left) - Number(right);
   if (settings.control === 'buttons') {
     const turn = race.player.drift > 0 ? clamp(controls.steer, -0.52, 0.52) : controls.steer;
     steer += turn;
   }
   if (anchor && settings.control === 'slide') {
-    const travel = clamp((Math.abs(anchor.dx) - 5) / (clamp(canvas.clientWidth * 0.15, 45, 68) - 5), 0, 1);
+    const travel = clamp((Math.abs(anchor.dx) - 3) / (clamp(canvas.clientWidth * 0.12, 38, 60) - 3), 0, 1);
     steer -= Math.sign(anchor.dx) * travel;
   }
   const fire = controls.fire;
@@ -597,7 +613,9 @@ async function startRace(track, kind, options = {}) {
   }
   view.setQuality(settings.quality === 'low');
   const gear = equipment(save,native,paid);
-  race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options });
+  const learningPace = settings.learningPace && selectedClass === '100' && route === 0
+    && (kind === 'practice' || kind === 'cup' && save.cup.results.length === 0);
+  race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options, learningPace });
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
@@ -931,11 +949,17 @@ function updateHeldButtons() {
 
 function pointerEnd(event) {
   if (controls.anchor?.id === event.pointerId) controls.anchor = null;
-  if (controls.held.delete(event.pointerId)) updateHeldButtons();
+  if (!controls.held.delete(event.pointerId)) return;
+  if (event.type !== 'pointerup') controls.tapTicks = 0;
+  updateHeldButtons();
 }
 
+for (const name of ['contextmenu', 'selectstart', 'dragstart']) {
+  game.addEventListener(name, event => { if (mode === 'race') event.preventDefault(); });
+}
 canvas.addEventListener('pointerdown', event => {
-  if (mode !== 'race' || settings.control !== 'slide' || controls.anchor || perf) return;
+  if (mode !== 'race' || settings.control !== 'slide' || controls.anchor || perf || event.button !== 0) return;
+  event.preventDefault();
   keyboardActive = false;
   canvas.setPointerCapture(event.pointerId);
   controls.anchor = { id: event.pointerId, x: event.clientX, dx: 0 };
@@ -949,9 +973,14 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.
 for (const button of holdButtons) {
   button.addEventListener('pointerdown', event => {
     if (mode !== 'race' || button.hidden || event.button !== 0) return;
+    event.preventDefault();
     keyboardActive = false;
     button.setPointerCapture(event.pointerId);
     controls.held.set(event.pointerId, button);
+    if (button.dataset.steer) {
+      controls.tapTurn = Number(button.dataset.steer);
+      controls.tapTicks = 4;
+    }
     updateHeldButtons();
   });
   for (const name of ['pointercancel', 'pointerup', 'lostpointercapture']) {

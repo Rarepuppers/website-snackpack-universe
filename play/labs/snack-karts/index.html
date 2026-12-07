@@ -28,6 +28,7 @@
   <p id="ghost-label" class="ghost-label" hidden></p>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
   <div id="drive" hidden>
+    <p id="steering-hint" class="steering-hint" hidden></p>
     <div class="pedals" id="pedals">
       <button type="button" data-steer="1" aria-label="Steer left">‹</button>
       <button id="brake" type="button" hidden>Brake</button>
@@ -116,6 +117,7 @@
         <div class="toggles">
           <label><input id="assist" type="checkbox"> Auto-drift</label>
           <label><input id="steering-assist" type="checkbox"> Steering assist</label>
+          <label><input id="learning-pace" type="checkbox" checked> Learning pace</label>
           <label><input id="show-brake" type="checkbox"> Show brake button</label>
           <label><input id="sound" type="checkbox" checked> Sound</label>
           <label><input id="music" type="checkbox" checked> Music</label>
@@ -124,6 +126,7 @@
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
         <p id="class-note" class="class-note" hidden></p>
+        <p class="pace-note">Learning pace slows Kitchen Counter Practice and the opening 100cc Cup race. Takes effect next race.</p>
         <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
         <div id="home-utilities" class="home-utilities" hidden>
           <button id="restore" type="button" hidden>Restore purchases</button>

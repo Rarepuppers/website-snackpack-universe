@@ -28,6 +28,11 @@ button:active { filter: brightness(.88); }
 [hidden] { display: none !important; }
 #game { position: relative; isolation: isolate; }
 #race { width: 100%; height: 100%; display: block; touch-action: none; }
+#game[data-racing], #game[data-racing] * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .hud {
   position: absolute;
   top: max(var(--margin), env(safe-area-inset-top));
@@ -126,7 +131,7 @@ button:active { filter: brightness(.88); }
   background: #34251de8;
   color: var(--cream);
   border-color: var(--line);
-  width: clamp(62px, 16vw, 100px);
+  width: clamp(72px, 20vw, 100px);
   height: 58px;
   pointer-events: auto;
   touch-action: none;
@@ -137,6 +142,22 @@ button:active { filter: brightness(.88); }
 .pedals [data-steer="-1"] { grid-column: 3; grid-row: 1; justify-self: end; }
 .pedals #brake { grid-column: 2; grid-row: 1; width: 68px; height: 44px; font-size: 13px; }
 .pedals button[data-held] { background: #79543c; border-color: #ffd37c; }
+.steering-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 145px);
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #30211bef;
+  text-align: center;
+  font-weight: 800;
+  font-size: 12px;
+}
+.big-text .steering-hint { font-size: 15px; }
+.pace-note { margin: 4px 0 0; color: var(--cream); font-size: 12px; }
 .drift-meter {
   position: absolute;
   bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 89px);
@@ -248,6 +269,7 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   .pedals [data-steer="-1"] { grid-column: 2; }
   .pedals #brake { grid-column: 4; }
   .pedals button { width: 65px; height: 52px; }
+  .steering-hint { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 84px); }
   .drift-meter { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px); }
   .item-button { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 79px); }
   .starting-grid { width: min(470px, calc(100% - 28px)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
