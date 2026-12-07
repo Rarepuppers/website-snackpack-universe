@@ -51,7 +51,28 @@
       <ol id="results" class="results" hidden></ol>
       <div id="garage" class="garage" hidden></div>
       <p id="loading" aria-live="polite">Setting the grid…</p>
-      <div id="setup" hidden>
+      <div class="actions" id="actions" hidden>
+        <button type="button" id="primary">Start Cup</button>
+        <button type="button" id="secondary" hidden>Practice</button>
+        <button type="button" id="tertiary" hidden>Menu</button>
+      </div>
+      <nav id="extra-actions" class="extra-actions" hidden>
+        <button id="trial" type="button">Time Trial</button>
+        <button id="daily" type="button">Daily Trial</button>
+        <button id="records-open" type="button">Track Records</button>
+        <button id="garage-open" type="button">Garage</button>
+        <button id="restore" type="button" hidden>Restore purchases</button>
+        <button id="privacy" type="button" hidden>Privacy</button>
+      </nav>
+      <section id="records" class="records" aria-label="Track records" hidden>
+        <div id="record-filters">
+          <label>Cup<select id="record-cup"></select></label>
+          <label>Class<select id="record-class"></select></label>
+        </div>
+        <div id="record-list"></div>
+      </section>
+      <details id="setup" class="setup" hidden>
+        <summary id="setup-title">Race setup and settings</summary>
         <div class="options">
           <label id="cup-setting">Cup<select id="cup"></select></label>
           <label id="class-setting">Class<select id="race-class"></select></label>
@@ -78,19 +99,7 @@
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
         <p id="guide" class="guide"></p>
-      </div>
-      <div class="actions" id="actions" hidden>
-        <button type="button" id="primary">Start Cup</button>
-        <button type="button" id="secondary" hidden>Practice</button>
-        <button type="button" id="tertiary" hidden>Menu</button>
-      </div>
-      <nav id="extra-actions" class="extra-actions" hidden>
-        <button id="trial" type="button">Time Trial</button>
-        <button id="daily" type="button">Daily Trial</button>
-        <button id="garage-open" type="button">Garage</button>
-        <button id="restore" type="button" hidden>Restore purchases</button>
-        <button id="privacy" type="button" hidden>Privacy</button>
-      </nav>
+      </details>
     </div>
   </section>
   <output id="perf-report" class="perf-report" hidden></output>

@@ -221,3 +221,16 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   text-align:left; padding:6px 11px; background:#523c30; border-color:#806044; color:#ffefce; font-size:13px; }
 .garage button:disabled { opacity:.68; }
 .garage button small { color:#ffda97; }
+
+.setup { margin-top: 14px; }
+.setup summary { cursor: pointer; font-weight: 750; color: var(--cream); padding: 10px 0; }
+.records { display: grid; gap: 10px; margin-bottom: 12px; }
+.records { margin-top: 10px; }
+#record-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+#record-filters label { display: grid; gap: 4px; font-size: .86em; }
+#record-filters select { width: 100%; min-width: 0; }
+.records h2 { margin: 14px 0 7px; font-size: 1.1em; }
+.records h3 { margin: 0; font-size: 1em; }
+.records article { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin: 6px 0; }
+.records p, .records li { font-size: .91em; margin: 4px 0; }
+.records ul { list-style: none; padding: 0; margin: 6px 0; }
