@@ -950,8 +950,8 @@
       if (b && b.kind === kind) return { self: b, other: a, body: contact.getFixtureB().getBody() };
       return null;
     }
-    function closingSpeed(contact) {
-      var manifold = contact.getWorldManifold(null);
+    function closingSpeed(contact, manifold) {
+      manifold = manifold || contact.getWorldManifold(null);
       var a = contact.getFixtureA().getBody(), b = contact.getFixtureB().getBody();
       var n = manifold.normal, fastest = 0;
       for (var i = 0; i < manifold.pointCount; i++) {
@@ -960,6 +960,18 @@
         fastest = Math.max(fastest, (av.x - bv.x) * n.x + (av.y - bv.y) * n.y);
       }
       return fastest;
+    }
+    function lostCargoImpact(contact, cargo, position) {
+      var type = cargo.type;
+      if (type !== "crate" && type !== "eggs" && type !== "jelly") return null;
+      var manifold = contact.getWorldManifold(null);
+      var point = manifold.pointCount ? manifold.points[0] : { x: position.x, y: position.y - cargo.h / 2 };
+      var speed = closingSpeed(contact, manifold);
+      // Derive the look from the contact, for the same effect in a replay.
+      var roll = rng(hash(d.id + ":" + cargo.id + ":" + Math.round(g.clock / STEP)))();
+      var soft = type === "crate" ? speed < 2.2 : type === "jelly" && speed < 1.8;
+      var variant = soft && roll < 1 / 8 ? "intact" : Math.floor(roll * 16) % 2 ? "spread" : "compact";
+      return { x: point.x, y: point.y, speed: speed, variant: variant };
     }
     function checkTailgateContact(contact) {
       if (!breakableGate) return;
@@ -1004,7 +1016,7 @@
     }
     world.on("begin-contact", function (c) {
       var hit = tagged(c, "cargo");
-      if (hit && hit.other && hit.other.kind === "ground" && !hit.self.lost && !hit.self.broken) {
+      if (hit && hit.other && hit.other.kind === "ground" && !hit.self.lost && !hit.self.broken && !hit.self.rescue) {
         if (g.settle <= 0 && g.lassoLeft > 0 && !d.dropoffs && !hit.self.bonus) {
           // The lasso: the first load to hit the ground is roped back onto the bed
           // after this step (a body can't be moved inside a contact callback).
@@ -1012,7 +1024,10 @@
         } else if (g.settle <= 0) {
           hit.self.lost = true;
           var cp = hit.self.body.getPosition();
-          g.events.push({ type: "lost", cargo: hit.self.type, x: cp.x, y: cp.y });
+          var event = { type: "lost", cargo: hit.self.type, x: cp.x, y: cp.y };
+          var impact = lostCargoImpact(c, hit.self, cp);
+          if (impact) hit.self.roadImpact = event.impact = impact;
+          g.events.push(event);
         }
       }
       var w = tagged(c, "wheel");
@@ -1059,7 +1074,7 @@
       if (hit && hit.self.type === "soda" && !hit.self.broken && !hit.self.lost && g.settle <= 0) {
         hit.self.fizz = (hit.self.fizz || 0) + Math.max(0, Math.max.apply(null, impulse.normalImpulses) - BALANCE.fizzFrom) * BALANCE.fizzGain;
       }
-      if (!hit || hit.self.type !== "eggs" || hit.self.broken || hit.self.lost || g.settle > 0) return;
+      if (!hit || hit.self.type !== "eggs" || hit.self.broken || hit.self.lost || hit.self.rescue || g.settle > 0) return;
       var hardest = Math.max.apply(null, impulse.normalImpulses);
       if (hardest > eggBreak) {
         hit.self.broken = true;

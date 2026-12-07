@@ -594,6 +594,10 @@ function fillCargo(group, name, quality) {
   return true;
 }
 const DAMAGED = { baguette: "_broken", cheese: "_cut", pizza: "_squashed", soda: "_popped", eggs: "_broken", cake: "_ruined", icecream: "_melted", present: "_crushed", pudding: "_ruined" };
+const IMPACT_COLOUR = {
+  wood: col("#b77735"), paleWood: col("#edb96d"), tray: col("#bc9457"),
+  shell: col("#fff4dc"), yolk: col("#ffbf28"), jelly: col("#df355f"), jellyLight: col("#ff748c"),
+};
 
 function buildCargo(type, quality, id = 0) {
   const group = new THREE.Group(), S = SH.DIM.crate - 0.02, zs = [-0.29, 0.29];
@@ -1010,6 +1014,7 @@ export class World3D {
     this.scene.clear();
     this.sideActors = null; this.crowd = []; this.landmarkMovers = []; this.scenicLife = [];
     this.cargo = []; this.rope = null; this.truckModel = null; this.ghostModel = null; this.coinMesh = null; this.canMesh = null; this.weather = null;
+    this.impactPieces = null;
   }
 
   // ─── Sky, light, ground and scenery for one region ──────────────
@@ -1578,6 +1583,104 @@ export class World3D {
       fx.mesh.setMatrixAt(i, fx.dummy.matrix);
     });
     fx.mesh.instanceMatrix.needsUpdate = true;
+  }
+  addImpactPiece(piece) {
+    const pools = this.impactPieces ||= {};
+    const shape = piece.shape;
+    if (!pools[shape]) {
+      const limit = this.quality.level === 0 ? 12 : 24;
+      const mesh = new THREE.InstancedMesh(shape === "board" ? BOX : blob(0.5),
+        new THREE.MeshLambertMaterial(), limit);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      this.scene.add(mesh);
+      pools[shape] = { limit, mesh, pieces: [], dummy: new THREE.Object3D() };
+    }
+    const { limit, pieces } = pools[shape];
+    if (pieces.length === limit) pieces.shift();
+    pieces.push(piece);
+  }
+  cargoImpact({ cargo, impact }) {
+    const { x, y, speed, variant } = impact;
+    const still = this.reduceMotion;
+    const spread = variant === "spread";
+    if (!still) {
+      const count = this.quality.level === 0 ? 2 : 4;
+      for (let i = 0; i < count; i++) this.puff(x, y + 0.10, 0.16,
+        (i - (count - 1) / 2) * 0.65, 0.6, 0, 0.18, 0.35);
+    }
+    // A gentle loss can leave the original cargo intact on the road.
+    if (variant === "intact") return;
+
+    const force = Math.min(1.35, 0.7 + speed * 0.1);
+    const part = (shape, color, offset, size, vx = 0, vy = 0, angle = 0, spin = 0, bounce = 0) => {
+      this.addImpactPiece({ shape, color, x: x + offset, y: 0, originX: x, groundY: y,
+        size, vx: still ? 0 : vx * force, vy: still ? 0 : vy * force,
+        angle, spin: still ? 0 : spin, bounce, life: 0.78 });
+    };
+    const c = IMPACT_COLOUR;
+    if (cargo === "crate") {
+      part("board", c.wood, -0.14, [0.39, 0.08, 0.42], -0.55, 0.3, -0.12);
+      part("board", c.paleWood, 0.18, [0.32, 0.07, 0.19], 0.7, 0.7, 0.2, 1.6);
+      if (still) return;
+      if (spread) {
+        part("board", c.paleWood, -0.10, [0.32, 0.08, 0.16], -2.4, 2.4, 0.45, -5.2);
+        part("board", c.wood, 0.10, [0.36, 0.09, 0.19], 2.7, 2.6, -0.5, 5.6);
+      } else {
+        part("board", c.wood, 0.03, [0.33, 0.09, 0.39], 0.5, 1.1, 0.28, 1.8);
+      }
+    } else if (cargo === "eggs") {
+      part("board", c.tray, -0.12, [0.40, 0.065, 0.50], -0.4, 0.3, 0.10);
+      part("round", c.yolk, 0.13, [spread ? 0.66 : 0.41, 0.09, 0.44]);
+      part("round", c.shell, -0.04, [0.17, 0.10, 0.16], -0.45, 0.75, -0.5);
+      if (!still) {
+        part("round", c.shell, 0.14, [0.14, 0.10, 0.12], spread ? 1.9 : 0.6, spread ? 2.0 : 1.1, 0.3, 3.4);
+        part("round", c.shell, -0.17, [0.12, 0.09, 0.12], spread ? -1.6 : -0.5, 1.2, -0.3, -2.7);
+      }
+    } else if (spread) {
+      part("round", c.jelly, -0.21, [0.41, 0.19, 0.43], -1.5, 1.2, -0.10, 0, 0.2);
+      part("round", c.jellyLight, 0.22, [0.31, 0.16, 0.30], 1.75, 1.35, 0.13, 0, 0.2);
+    } else {
+      part("round", c.jelly, 0.03, [0.63, 0.23, 0.46], 0.55, 1.6, 0, 0, 0.36);
+      part("round", c.jellyLight, 0.29, [0.22, 0.085, 0.23]);
+    }
+  }
+  stepImpactPieces(terrain, dt) {
+    if (!this.impactPieces) return;
+    for (const shape in this.impactPieces) {
+      const { mesh, pieces, dummy } = this.impactPieces[shape];
+      let index = 0;
+      for (const piece of pieces) {
+        piece.life -= dt;
+        if (piece.life <= 0) continue;
+        piece.x += piece.vx * dt;
+        piece.vy -= 12 * dt;
+        piece.y += piece.vy * dt;
+        if (piece.y <= 0) {
+          piece.y = 0;
+          piece.vy = -piece.vy * piece.bounce;
+          piece.vx *= Math.exp(-12 * dt);
+          piece.spin *= Math.exp(-9 * dt);
+        }
+        piece.angle += piece.spin * dt;
+        const slope = SH.heightAt(terrain, piece.x) - SH.heightAt(terrain, piece.originX);
+        const fade = Math.min(1, piece.life / 0.23);
+        const [sx, sy, sz] = piece.size;
+        dummy.position.set(piece.x, piece.groundY + slope + piece.y + sy * fade / 2, 0.25);
+        dummy.rotation.z = piece.angle;
+        dummy.scale.set(sx * fade, sy * fade, sz * fade);
+        dummy.updateMatrix();
+        mesh.setColorAt(index, piece.color);
+        mesh.setMatrixAt(index++, dummy.matrix);
+      }
+      mesh.count = index;
+      if (index) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+      }
+      while (pieces.length && pieces[0].life <= 0) pieces.shift();
+    }
   }
   buildWeather(theme, blizzard) {
     const snow = theme.id === "frost" || theme.id === "northpole" || theme.snowy;
@@ -2306,7 +2409,9 @@ export class World3D {
     }
 
     this.cargo.forEach((c) => {
-      c.group.visible = !c.info.delivered;
+      const cameApart = c.info.roadImpact && c.info.roadImpact.variant !== "intact";
+      c.group.visible = !c.info.delivered && !cameApart;
+      if (cameApart && c.blob) c.blob.visible = false;
       if (!c.group.visible) return;
       const b = c.info.body, cp = this.pose(b);
       c.group.position.set(cp.x, cp.y, 0);
@@ -2485,6 +2590,8 @@ export class World3D {
     } else if (ev.type === "broken") {
       const yolk = col("#ffc62e"), shell = col("#fff3dc");
       for (let i = 0; i < 16; i++) this.puff(ev.x, ev.y, z() * 0.4, (Math.random() - 0.5) * 5, 2 + Math.random() * 3, z(), 0.08, 0.7, i % 2 ? yolk : shell, 11);
+    } else if (ev.type === "lost" && ev.impact) {
+      this.cargoImpact(ev);
     } else if (ev.type === "lost") {
       for (let i = 0; i < 7; i++) this.puff(ev.x, ev.y, z(), (Math.random() - 0.5) * 2, 1 + Math.random(), z(), 0.2, 0.6);
     } else if (ev.type === "done") {
@@ -2579,6 +2686,7 @@ export class World3D {
     }
     this.animateSky(dt);
     this.stepParticles(dt);
+    this.stepImpactPieces(game.terrain, dt);
     this.renderer.render(this.scene, this.camera);
     this.watchFrameRate(dt);
   }

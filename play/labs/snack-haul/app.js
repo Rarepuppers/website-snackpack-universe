@@ -604,7 +604,30 @@ function playKnock(ev) {
   if (play(sound, vol, rate, ended) || play("crate_knock", vol, rate, ended)
       || play("crate_thud", vol * 0.35, rate, ended)) knocksPlaying++;
 }
+const CARGO_IMPACT_SOUND = {
+  crate: { intact: "crate_thud", compact: "crate_lost", spread: "crate_knock_3" },
+  eggs: { compact: "egg_crack", spread: "egg_crack" },
+  jelly: { intact: "jelly_wobble", compact: "jelly_wobble", spread: "jelly_boing" },
+};
+const impactAudioWindows = new WeakMap();
+function playLostCargo(g, impacts) {
+  if (!impacts.length) return;
+  let audioWindow = impactAudioWindows.get(g);
+  if (!audioWindow || g.clock >= audioWindow.until) {
+    audioWindow = { until: g.clock + 0.14, left: 2 };
+    impactAudioWindows.set(g, audioWindow);
+  }
+  impacts.sort((a, b) => b.impact.speed - a.impact.speed);
+  for (const { cargo, impact } of impacts.slice(0, audioWindow.left)) {
+    const volume = impact.variant === "intact" ? 0.32 : Math.min(0.82, 0.48 + impact.speed * 0.08);
+    const rate = impact.variant === "spread" ? 1.06 : 0.93;
+    play(CARGO_IMPACT_SOUND[cargo][impact.variant], volume, rate) ||
+      beep(cargo === "eggs" ? 790 : cargo === "jelly" ? 310 : 100, 0.12, cargo === "eggs" ? "sawtooth" : "triangle", volume * 0.15);
+    audioWindow.left--;
+  }
+}
 function drainEvents(g) {
+  const impacts = [];
   g.events.splice(0).forEach((ev) => {
     if (ev.type === "knock") { playKnock(ev); return; }
     if (ev.type === "done") ev.at = g.truck.getPosition();
@@ -619,7 +642,8 @@ function drainEvents(g) {
     else if (ev.type === "fuel") { play("fuel", 0.8) || (beep(520, 0.12, "sine", 0.1), beep(780, 0.16, "sine", 0.1, 0.1)); toast("Fuel!", 700); }
     else if (ev.type === "lasso") { play("saved", 0.8) || beep(520, 0.2, "triangle", 0.08); toast("Lassoed! Load saved", 1200); $("lasso").hidden = true; if (!state.replay) buzz("medium"); }
     else if (ev.type === "lost") {
-      play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6);
+      if (ev.impact) impacts.push(ev);
+      else play(LOST_SOUND[ev.cargo] || "crate_lost", 0.8) || play("crate_lost", 0.8) || thud(0.6);
       toast("Cargo lost!", 800);
       if (!state.replay) {
         if (!state.losses.length) play("driver_uhoh", 0.25);
@@ -663,6 +687,7 @@ function drainEvents(g) {
       if (!(sound && play(sound, 0.45)) && fallback) play(fallback, 0.6);
     }
   });
+  playLostCargo(g, impacts);
 }
 
 // ════ Replay (Q14): the last 3 seconds before a loss ════════════════
