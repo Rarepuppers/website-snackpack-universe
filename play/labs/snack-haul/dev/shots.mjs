@@ -64,6 +64,7 @@ await page.evaluate(() => { const H = window.__snackHaul, g = H.state.game; g.st
 await page.waitForTimeout(900);
 await page.screenshot({ path: path.join(out, "garage.png") });
 // Every truck parked in the garage, each with a different driver and roof topper.
+await page.click('[data-garage-tab="trucks"]');
 const looks = [["pickup", "corgi", ""], ["tuktuk", "barkbq", "croissant"], ["van", "waffle", "cone"], ["buggy", "booklava", "chilli"], ["hauler", "corgi", "crown"], ["monster", "barkbq", "honey"]];
 for (const [truck, driver, topper] of looks) {
   await page.evaluate(([truck, driver, topper]) => {

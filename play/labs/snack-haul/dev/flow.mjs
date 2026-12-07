@@ -1,5 +1,6 @@
 // End-to-end flow through the real page and pedals. Run: node play/labs/snack-haul/dev/flow.mjs
 import path from "node:path";
+import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const { chromium } = process.env.PLAYWRIGHT_HOME
   ? createRequire(path.join(process.env.PLAYWRIGHT_HOME, "package.json"))("playwright")
@@ -46,16 +47,50 @@ const gas = await page.locator("#gas").boundingBox();
 const x0 = await page.evaluate(() => window.__snackHaul.state.game.truck.getPosition().x);
 await page.mouse.move(gas.x + 40, gas.y + 40); await page.mouse.down(); await page.waitForTimeout(1800); await page.mouse.up();
 log("pedal moved", { x0, x1: await page.evaluate(() => window.__snackHaul.state.game.truck.getPosition().x), input: await page.evaluate(() => window.__snackHaul.state.input.gas) });
+await page.keyboard.down("ArrowRight");
+await page.keyboard.down("KeyD");
+await page.keyboard.up("ArrowRight");
+assert.equal(await page.evaluate(() => window.__snackHaul.state.input.gas), true);
+await page.keyboard.down("ArrowLeft");
+assert.deepEqual(await page.evaluate(() => window.__snackHaul.state.input), { gas: true, brake: true });
 await page.click("#pause"); await veilOn(); log("pause", await sheet());
 await page.click("[data-act=resume]");
+assert.deepEqual(await page.evaluate(() => window.__snackHaul.state.input), { gas: false, brake: false });
+await page.keyboard.up("KeyD");
+await page.keyboard.up("ArrowLeft");
 await finish(4.5); await veilOn(); log("delivery 1", await sheet());
+assert.match(await sheet(), /Next delivery: Sourdough Rise/);
+const nextButton = await page.locator(".delivery-actions [data-act=next]").boundingBox();
+assert.ok(nextButton && nextButton.y >= 0 && nextButton.y + nextButton.height <= page.viewportSize().height);
 await page.click("[data-act=next]"); await page.waitForTimeout(300);
 await finish(15); await veilOn(); log("fast delivery", await sheet());
 await page.click("[data-act=garage]"); await page.waitForTimeout(300);
 await page.evaluate(() => { const s = window.__snackHaul.save(); s.coins = 900; });
 await page.click(".back"); await page.click("[data-nav=garage]"); await page.waitForTimeout(200);
 await page.click("[data-up=straps]");
-await page.click("[data-truck=van]"); await page.waitForTimeout(400);
+await page.click("[data-garage-tab=style]");
+const lockedPaint = page.locator(".swatch[data-preview-paint]").first();
+const paint = await lockedPaint.getAttribute("data-preview-paint");
+await lockedPaint.click();
+assert.equal(await page.evaluate(() => window.__snackHaul.state.paintPreview.id), paint);
+assert.equal(await page.evaluate(() => window.__snackHaul.save().paint.pickup), undefined);
+await page.click('[data-preview-paint=""]');
+await page.click("[data-garage-tab=trucks]");
+await page.click("[data-compare=van]");
+const progress = () => page.evaluate(() => {
+  const { autoTier, autoCeiling, savedAt, ...savedProgress } = window.__snackHaul.save();
+  return savedProgress;
+});
+const beforeTrial = await progress();
+await page.click("[data-act=garage-try]");
+assert.equal(await page.evaluate(() => window.__snackHaul.state.game.spec.id), "van");
+assert.equal((await finish(4.5)).status, "done");
+await veilOn();
+assert.match(await sheet(), /Test drive complete/);
+assert.deepEqual(await progress(), beforeTrial);
+await page.click("[data-act=delivery-back]");
+await page.click("[data-compare=van]");
+await page.click("[data-act=garage-buy]"); await page.waitForTimeout(400);
 log("bought", await page.evaluate(() => { const s = window.__snackHaul.save(); return { coins: s.coins, trucks: s.trucks, truck: s.truck, up: s.upgrades, achieved: Object.keys(s.achieved) }; }));
 await page.click(".back"); await page.click("[data-nav=events]"); await page.click("[data-nav=daily]"); await page.waitForTimeout(400);
 log("daily", await page.evaluate(() => { const g = window.__snackHaul.state.game; return { id: g.delivery.id, truck: g.spec.id }; }));
