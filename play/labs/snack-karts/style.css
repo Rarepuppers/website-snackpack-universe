@@ -461,5 +461,59 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   font-size: 13px;
 }
 [data-screen="items"] #intro:empty { display: none; }
+[data-screen="menu"] #intro:empty { display: none; }
+[data-screen="menu"] .home-hero { aspect-ratio: 2.9; }
+.home-races, .cup-list, .kart-picker section { display: grid; gap: 7px; }
+.home-races { margin-top: 8px; }
+.cup-card, .home-row {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #4c3226;
+  color: var(--cream);
+}
+.cup-choice, .home-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 45px;
+  text-align: left;
+}
+.cup-choice {
+  width: 100%;
+  padding: 7px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+}
+.cup-card:has([aria-pressed="true"]) { border-color: #f3bc64; }
+.choice-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.choice-copy strong { font-size: 15px; }
+.choice-copy small, .choice-action { color: #ffdfaa; font-size: 12px; }
+.choice-action { text-align: right; }
+.cup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 8px 8px; }
+.cup-actions button { min-height: 44px; padding-inline: 5px; }
+.cup-actions button + button, #bonus-track .cup-actions button {
+  background: #5c4334;
+  color: var(--cream);
+  border-color: var(--line);
+}
+#bonus-track { display: grid; gap: 7px; padding: 8px 11px; }
+#bonus-track .cup-actions { padding: 0; }
+.home-row img { width: 48px; height: 43px; object-fit: contain; flex: none; }
+button.home-row { padding: 4px 9px; }
+.kart-picker h2 { font-size: 17px; margin: 14px 0 2px; }
+.kart-picker [aria-pressed="true"] { border-color: #f3bc64; background: #67462e; }
+.big-text .choice-copy strong { font-size: 17px; }
+.big-text .choice-copy small, .big-text .choice-action { font-size: 14px; }
+[data-screen="menu"] #race-options { margin-top: 0; border: 0; }
+[data-screen="menu"] #race-options summary { min-height: 36px; padding-block: 8px; }
+[data-screen="menu"] #race-options:not([open]) { margin-top: -4px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-screen="menu"] .panel { width: min(100%, 640px); }
+  [data-screen="menu"] .home-hero { aspect-ratio: 5.4; }
+  .home-races { grid-template-columns: 1.15fr 1fr; align-items: start; }
+  .cup-list { grid-row: span 3; }
+}
 .big-text [data-screen="menu"] #status, .big-text .full-game-card small,
 .big-text [data-screen="menu"] .extra-actions button { font-size: 14px; }

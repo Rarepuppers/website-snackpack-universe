@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
 import { readGhostPose } from './ghost.js';
 import { readGLB } from './glb.js';
-import { RACERS } from './data/racers.js';
+import { CUP_RIVALS, RACERS, STARTER_RACERS } from './data/racers.js';
 import { edition } from './data/content.js';
 import { SURFACES } from './surfaces.js';
 import { courseEdges, edgePoint, walkKerb } from './course-edges.js';
@@ -24,6 +24,7 @@ const LIGHTING = {
   market: [0x918cab, 0xe2e7fa, 0x7f718b, 0.012],
 };
 const THEMES = {
+  lunchbox: { road: 0x5c5b51 },
   breakfast: { road: 0x615052, table: 0xbe8557 },
   sink: { road: 0x4d5863, table: 0x92a2a0 },
   toaster: { road: 0x644c4b, table: 0xb67d47 },
@@ -557,7 +558,8 @@ export async function createView(canvas, track, low) {
   scene.add(key);
   const camera = new T.PerspectiveCamera(48, 1, 0.15, 160);
   const native = edition() === 'native';
-  const bodies = native ? [...BODY_MODELS, ...GARAGE_BODIES] : BODY_MODELS.slice(0,2);
+  const bodies = [...(native ? CUP_RIVALS : STARTER_RACERS).map(racer => racer.model),
+    ...(native ? GARAGE_BODIES : [])];
   const models = Object.create(null);
   const pending = new Map();
   function requireModel(name) {
@@ -573,6 +575,10 @@ export async function createView(canvas, track, low) {
     const needed = [`landmark_${track.theme}`, ...details.map(detail => detail[2]),
       ...track.hazards.map(mark => `hazard_${mark.type}`)];
     return Promise.all([...new Set(needed)].map(requireModel));
+  }
+  function prepareRacer(id) {
+    const model = BODY_MODELS[id];
+    return Promise.all([requireModel(model), requireModel(model + '_low')]);
   }
   const [, spark, skid] = await Promise.all([
     Promise.all([...bodies.flatMap(model => [model, model + '_low']), ...COMMON_MODELS].map(requireModel)),
@@ -814,7 +820,7 @@ export async function createView(canvas, track, low) {
   }
 
   return {
-    reset, render, screenDirection, prepareTrack,
+    reset, render, screenDirection, prepareTrack, prepareRacer,
     setQuality(value) { low = value; },
     counts: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   };

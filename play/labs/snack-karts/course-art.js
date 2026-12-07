@@ -3,6 +3,8 @@ import * as T from './vendor/three.module.min.js';
 // Distances are lap fractions from the start grid. Each setting has a
 // near-grid silhouette and separate points of interest deeper in the lap.
 export const COURSE_ART = {
+  lunchbox: { ground: 'gingham', colors: [0x77998b, 0x527b75], edge: 0xf0d292,
+    hero: [.032, 1, 1.7], details: [[.38,-1,'landmark_lunchbox',1.25], [.71,1,'prop_cookie',2]] },
   breakfast: { ground: 'maple', colors: [0xc99767, 0xaa6e46], edge: 0xf5dfae,
     hero: [.026, 1, 1.35], details: [[.22,1,'prop_butter',1.75], [.73,-1,'prop_crumb_b',1.8]] },
   sink: { ground: 'tile', colors: [0xa8b4ab, 0x82958e], edge: 0xc7eca9,

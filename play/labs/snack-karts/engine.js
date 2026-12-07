@@ -1,7 +1,7 @@
 import { botInput } from './ai.js';
 import { moveAlongBoundary, resolveKartContacts } from './contacts.js';
 import { handling } from './surfaces.js';
-import { RACERS } from './data/racers.js';
+import { CUP_RIVALS, RACERS } from './data/racers.js';
 import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -38,7 +38,7 @@ export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
   rivalSkill, fleet = false, livery, wheels, body, trail } = {}) {
   const random = seeded(seed);
   const lanes = GRID_LANES[Math.floor(seeded(seed ^ 0x5f374a93)() * GRID_LANES.length)];
-  const rivals = fleet ? RACERS.filter(driver => driver.id !== racer).slice(0,5)
+  const rivals = fleet ? CUP_RIVALS.filter(driver => driver.id !== racer).slice(0,5)
     .map((driver, index) => [driver.id, driver.short, index % 2 ? 'good' : 'casual', driver.color]) : RIVALS;
   const roster = [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : rivals)];
   const karts = roster.map(([model, name, skill, color], id) => {

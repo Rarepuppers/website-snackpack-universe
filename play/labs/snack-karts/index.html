@@ -70,6 +70,24 @@
         <button type="button" id="secondary" hidden>Practice</button>
         <button type="button" id="tertiary" hidden>Menu</button>
       </div>
+      <section id="home-races" class="home-races" aria-label="Cup selection" hidden>
+        <div id="cup-list" class="cup-list"></div>
+        <button id="change-kart" class="home-row" type="button">
+          <img id="selected-kart-image" alt="">
+          <span class="choice-copy"><strong id="selected-kart"></strong><small id="kart-style"></small></span>
+          <span class="choice-action">Change kart</span>
+        </button>
+        <details id="race-options" class="setup">
+          <summary>Race options</summary>
+          <div class="options">
+            <label id="class-setting">Class<select id="race-class"></select></label>
+            <label>Practice track<select id="practice-track"></select></label>
+          </div>
+          <p id="class-note" class="class-note" hidden></p>
+        </details>
+        <div id="bonus-track" class="home-row"></div>
+      </section>
+      <div id="kart-picker" class="kart-picker" aria-label="Karts" hidden></div>
       <section id="drive-guide" class="drive-guide" aria-label="Driving guide" hidden>
         <p id="drive-guide-controls"></p>
         <p id="drive-guide-brake"></p>
@@ -109,14 +127,6 @@
           <label id="orientation-setting" hidden>Screen orientation
             <select id="screen-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
           </label>
-          <label id="cup-setting">Cup<select id="cup"></select></label>
-          <label id="class-setting">Class<select id="race-class"></select></label>
-          <label>Kart
-            <select id="racer"><option value="0">Corn-Cob Cruiser</option><option value="1">Waffle-Iron Racer</option></select>
-          </label>
-          <label id="practice-setting">Practice track
-            <select id="practice-track"></select>
-          </label>
           <label>Graphics
             <select id="graphics"><option value="high">High</option><option value="low">Low</option></select>
           </label>
@@ -132,7 +142,6 @@
           <label><input id="big-text" type="checkbox"> Big text</label>
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
-        <p id="class-note" class="class-note" hidden></p>
         <p class="pace-note">Learning pace slows Kitchen Counter Practice and the opening 100cc Cup race. Takes effect next race.</p>
         <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
         <div id="home-utilities" class="home-utilities" hidden>
