@@ -90,6 +90,7 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; align-items: center; font-weight: 800; }
 .chip { background: #fff8ebe6; color: #2d1b0c; border-radius: 10px; padding: 5px 8px; font-size: .86rem; white-space: nowrap; }
 .chip.warn { background: var(--bad); color: #fff; }
+.chip.extra { background: #ffc93a; color: #2d1b0c; font-weight: 700; }
 .chip.gap { font-variant-numeric: tabular-nums; min-width: 3.6em; text-align: center; }
 .chip.gap.ahead { background: #2f9e57; color: #fff; }
 .chip.gap.behind { background: #c9482e; color: #fff; }
@@ -147,6 +148,7 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .customer { background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px; margin: 10px 0; }
 .customer.locked { opacity: .55; } .customer.locked b, .customer.locked small { display: block; }
 .customer .who { display: flex; align-items: center; gap: 10px; }
+.customer .face img { width: 100%; height: 100%; object-fit: contain; }
 .customer .face { font-size: 1.9rem; width: 44px; height: 44px; display: grid; place-items: center; background: rgba(255,255,255,.1); border-radius: 50%; }
 .customer .who small { display: block; color: var(--soft); font-size: .78rem; }
 .customer .rep { margin-left: auto; text-align: right; color: var(--sun); letter-spacing: 1px; }
@@ -197,6 +199,11 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 }
 .delivery-details { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .delivery-actions { flex-shrink: 0; margin-top: 8px; padding: 9px 0 4px; border-top: 1px solid var(--line); }
+.garage-tabs .tab { flex: 1; min-height: 44px; }
+.garage-goals { padding: 8px 12px; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--soft); font-size: .8rem; }
+.garage-goals b { color: var(--sun); }
+.garage-goals ul { margin: 4px 0 0; padding-inline-start: 1.15rem; }
+.garage-goals li + li { margin-top: 2px; }
 @media (max-height: 560px) {
   .unlock-hero { height: 64px; margin-bottom: 6px; }
   .sheet h2 { font-size: 1.3rem; }
@@ -239,6 +246,45 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 .strip i { flex: 0 0 31%; aspect-ratio: 16 / 9; border-radius: 9px; background-size: cover; background-position: center; scroll-snap-align: start; position: relative; }
 .strip i span { position: absolute; left: 6px; bottom: 4px; font-size: .66rem; font-style: normal; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000a; }
 .mapcard { text-align: left; background-size: cover; background-position: center; min-height: 92px; }
+.pause.horn { margin-left: 0; font-size: 1.1rem; }
+.opts.vol { display: flex; gap: 14px; flex-wrap: wrap; }
+.opts.vol label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.opts.vol input[type=range] { width: 140px; accent-color: var(--sun); }
+.pause.horn + .pause { margin-left: 0; }
+/* Larger text option (Settings): every rem-sized label grows by 15%. */
+html.big-text { font-size: 115%; }
+html.big-text .sheet, html.big-text .panel { font-size: 1.05em; }
+.progress b { position: absolute; top: -3px; width: 3px; height: calc(100% + 6px); background: #e0483c; border-radius: 2px; transform: translateX(-1px); }
+
+/* Soda fizz gauge (1.1): a small bar that fills with knocks. */
+.chip.fizz { position: relative; width: 64px; min-height: 26px; padding: 0; overflow: hidden; }
+.chip.fizz::before { content: "🥤"; position: absolute; left: 6px; top: 50%; transform: translateY(-50%); z-index: 1; font-size: .9rem; }
+.chip.fizz i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #8fd0ff, #ff9f4a); transition: width .15s; }
+.chip.fizz.warn i { background: linear-gradient(90deg, #ff9f4a, #e8452c); }
+
+/* Route sheet (Q2) */
+#sheet .loads { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; font-size: 1.25rem; }
+#sheet .loads .ld.later { opacity: .55; }
+#sheet .loads small { font-size: .8rem; margin-left: 6px; }
+
+/* Warnings carry a shape as well as a colour (Q19). */
+.chip.warn::after { content: " ⚠"; }
+.fuel i.low { background: repeating-linear-gradient(135deg, var(--bad) 0 6px, #ffb0a0 6px 9px); }
+/* Pedals (Q11): size, see-through and layout. */
+.pedals-large .pedal { width: min(36vw, 190px); height: min(36vh, 165px); }
+.pedals-clear .pedal { background: #ffffff1a; border-color: #ffffff59; }
+.pedals-clear .pedal b, .pedals-clear .pedal .ico { opacity: .6; }
+.pedals-swap #brake { left: auto; right: max(14px, env(safe-area-inset-right)); }
+.pedals-swap #gas { right: auto; left: max(14px, env(safe-area-inset-left)); }
+.pedals-one #brake { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + min(30vh, 130px) + 10px); height: min(20vh, 86px); min-height: 64px; }
+.pedals-one.pedals-large #brake { bottom: calc(max(14px, env(safe-area-inset-bottom)) + min(36vh, 165px) + 10px); }
+.savecode { width: 100%; font: 12px/1.3 ui-monospace, monospace; border-radius: 10px; padding: 8px; box-sizing: border-box; }
+
+/* Next up (Q16): the three closest rewards, top right under the counters (clear of the truck). */
+.nextup { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 52px); max-width: min(300px, 36vw); background: #2b1d14cc; color: #fff3df; border-radius: 12px; padding: 7px 10px; font-size: .78rem; display: flex; flex-direction: column; gap: 2px; }
+.nextup b { font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: var(--sun); }
+@media (max-height: 380px) { .nextup span:nth-of-type(n+2) { display: none; } }
+@media (max-width: 700px) { .nextup { display: none; } }
 /* Winter Haul art (W3): the home banner, the North Pole card and the advent backdrop. */
 .menu .winter-entry[style*="--winter-art"] { background: linear-gradient(90deg, #263653f0 0 45%, #26365300 80%), var(--winter-art) center / cover; }
 .winter-banner { height: 96px; background-position: center 55%; }
@@ -247,3 +293,15 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 .winter-doors.with-art .route:disabled { background: #2b1d14b3; }
 .back .ico { width: 18px; height: 18px; vertical-align: -3px; }
 .customer h4 .ico { width: 46px; height: 46px; vertical-align: middle; margin-right: 6px; }
+
+/* Q14 replay: the road and its messages, no controls. */
+#drive.replaying .hud, #drive.replaying .pedal, #drive.replaying .stop, #drive.replaying .progress { display: none; }
+#drive.replaying { pointer-events: none; }
+
+.route-feature { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }
+
+.open-road-banner { height: clamp(64px, 18vw, 128px); background-position: center; }
+.order.test-drive-art { min-height: 86px; padding-left: 45%; background: linear-gradient(90deg, transparent 12%, #2b1d1488 37%, #2b1d14 86%), var(--test-drive-image) center / cover; }
+.region-postcard { max-width: 280px; margin: 12px 0; }
+.region-postcard img { display: block; width: 100%; border-radius: 10px; }
+.region-postcard figcaption { color: var(--soft); font-size: .82rem; margin-top: 4px; }
