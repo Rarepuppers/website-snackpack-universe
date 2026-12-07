@@ -1,0 +1,89 @@
+.rare-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.rare-hero h1 {
+  font: 700 clamp(3rem, 7vw, 6.2rem)/.98 var(--serif);
+  letter-spacing: -.06em;
+  margin: 0 0 1.25rem;
+}
+
+.rare-hero .lead { max-width: 30rem; }
+.rare-hero .stack-inline { margin-top: 1.5rem; }
+.rare-feature { margin: 0; min-width: 0; }
+.rare-feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 4.2;
+  object-fit: cover;
+  object-position: center 37%;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.rare-credit {
+  color: var(--muted);
+  font-size: .83rem;
+  line-height: 1.45;
+  margin-top: .65rem;
+}
+
+.rare-credit a { text-decoration: underline; text-underline-offset: .16em; }
+.rare-gallery { padding-block: 2rem 4rem; scroll-margin-top: 6rem; }
+.rare-gallery h2 { margin: 0 0 .65rem; }
+.rare-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: 1rem .35rem; }
+.rare-count { margin: 0 0 1.2rem; color: var(--muted); font-size: .9rem; }
+.rare-filters button {
+  padding: .65rem .95rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font: 600 .95rem var(--sans);
+  background: var(--surface-strong);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rare-filters button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.rare-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.rare-page [hidden] { display: none !important; }
+.rare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.9rem, 2.4vw, 1.6rem);
+}
+
+.rare-card { background: var(--surface-strong); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: clip; }
+.rare-card figure { margin: 0; }
+.rare-card-photo { display: block; }
+.rare-card-photo:focus-visible { outline-offset: -4px; }
+.rare-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 4.15; object-fit: cover; object-position: center 42%; }
+.rare-card figcaption { padding: 1rem 1rem 1.15rem; }
+.rare-card h3 { margin: 0 0 .4rem; font: 700 clamp(1.18rem, 2vw, 1.5rem)/1.13 var(--serif); }
+.rare-card h3 a { text-decoration: none; }
+.rare-card h3 a:hover { text-decoration: underline; text-underline-offset: .15em; }
+.rare-caption { margin: 0; color: var(--muted); }
+.rare-photo { padding-block: 2.5rem 3.5rem; }
+.rare-photo h1 { margin-block: 1.25rem .6rem; }
+.rare-photo figure { max-width: 42rem; margin: 1.4rem 0; }
+.rare-photo img { display: block; width: auto; max-width: 100%; height: auto; max-height: 72vh; border-radius: var(--radius-sm); }
+.rare-photo .stack-inline { margin-block: 1.2rem; }
+.rare-cta { margin-bottom: 3rem; }
+
+@media (max-width: 740px) {
+  .rare-hero { grid-template-columns: 1fr; }
+  .rare-feature { max-width: 34rem; }
+  .rare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .rare-grid { grid-template-columns: 1fr; }
+}
