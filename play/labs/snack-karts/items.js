@@ -14,9 +14,19 @@ const weights = [
   [8, 9, 45, 17, 21],
 ];
 const kinds = Object.keys(ITEMS);
+export const PICKUP_COOLDOWN_TICKS = 180;
+
+function itemWeights(position, catchUp) {
+  return weights[position === 1 ? 0 : position <= 4 || !catchUp ? 1 : 2];
+}
+
+export function itemPool(position, catchUp) {
+  const row = itemWeights(position, catchUp);
+  return kinds.filter((_, index) => row[index] > 0);
+}
 
 export function rollItem(position, random, catchUp = true) {
-  const row = weights[position === 1 ? 0 : position <= 4 || !catchUp ? 1 : 2];
+  const row = itemWeights(position, catchUp);
   let roll = random * 100;
   for (const [index, weight] of row.entries()) {
     roll -= weight;
@@ -74,16 +84,17 @@ function fire(race, kart, order) {
 }
 
 export function updateItems(race, dt, controls, order) {
-  for (const kart of order) {
+  for (const [index, kart] of order.entries()) {
     if (kart.finish !== null) continue;
     if (kart.item && controls[kart.id].fire) fire(race, kart, order);
     for (const box of race.boxes) {
       if (kart.item || box.readyAt > race.tick) continue;
       const difference = race.track.distanceBetween(kart.s, box.s);
       if (Math.abs(difference) > 0.74 || Math.abs(box.offset - kart.offset) > 0.92) continue;
-      kart.item = box.item ?? rollItem(order.indexOf(kart) + 1, race.itemRandom(), race.catchUp);
-      box.readyAt = race.tick + 180;
-      if (kart.id === 0) race.events.push({ type: 'item', item: kart.item });
+      kart.item = box.item ?? rollItem(index + 1, race.itemRandom(), race.catchUp);
+      box.collectedAt = race.tick;
+      box.readyAt = race.tick + PICKUP_COOLDOWN_TICKS;
+      if (kart.id === 0) race.events.push({ type: 'item', item: kart.item, position: index + 1 });
     }
     if (kart.sugar > 0 || kart.shield) {
       for (const other of order) {

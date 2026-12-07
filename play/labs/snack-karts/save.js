@@ -1,8 +1,10 @@
 import { GHOST_HZ, GHOST_POSE_LIMIT } from './ghost.js';
+import { bonusUnlocked } from './data/content.js';
+import { RACERS } from './data/racers.js';
 
 const KEY = 'snackkarts_save_v1';
 const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cup.racer) &&
-  cup.racer >= 0 && cup.racer < 8 && Array.isArray(cup.results) && cup.results.length <= 4 &&
+  !!RACERS[cup.racer] && Array.isArray(cup.results) && cup.results.length <= 4 &&
   cup.results.every(order => Array.isArray(order) && order.length === 6 && new Set(order).size === 6 &&
     order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
 const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -31,7 +33,8 @@ export function loadSave() {
     trophies['0:100'] = value.best;
   return {
     schema: 2, savedAt: Number.isFinite(value.savedAt) ? value.savedAt : 0, settings: entries(value.settings),
-    cup, trophies, tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
+    cup, trophies, kitchenComplete: bonusUnlocked({ ...value, cup, trophies }),
+    tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
     stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),
     times: filtered(value.times, time => Number.isFinite(time) && time > 0),
     ghosts: filtered(value.ghosts, validGhost),

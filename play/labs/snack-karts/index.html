@@ -28,6 +28,10 @@
   <p id="ghost-label" class="ghost-label" hidden></p>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
   <div id="drive" hidden>
+    <div id="steering-hint" class="steering-hint" hidden>
+      <span id="steering-gesture" aria-hidden="true" hidden>⟵ ● ⟶</span>
+      <span id="steering-instruction"></span>
+    </div>
     <div class="pedals" id="pedals">
       <button type="button" data-steer="1" aria-label="Steer left">‹</button>
       <button id="brake" type="button" hidden>Brake</button>
@@ -40,6 +44,7 @@
     <button type="button" id="fire" class="item-button" disabled>
       <img id="item-icon" alt="" hidden><span id="item-name">No item</span><small id="item-cue" hidden></small>
     </button>
+    <span id="item-announcement" class="visually-hidden" role="status"></span>
     <span id="control-tip" class="control-tip"></span>
     <span id="lesson-tip" class="lesson-tip" aria-live="polite"></span>
   </div>
@@ -65,12 +70,32 @@
         <button type="button" id="secondary" hidden>Practice</button>
         <button type="button" id="tertiary" hidden>Menu</button>
       </div>
+      <section id="home-races" class="home-races" aria-label="Cup selection" hidden>
+        <div id="cup-list" class="cup-list"></div>
+        <button id="change-kart" class="home-row" type="button">
+          <img id="selected-kart-image" alt="">
+          <span class="choice-copy"><strong id="selected-kart"></strong><small id="kart-style"></small></span>
+          <span class="choice-action">Change kart</span>
+        </button>
+        <details id="race-options" class="setup">
+          <summary>Race options</summary>
+          <div class="options">
+            <label id="class-setting">Class<select id="race-class"></select></label>
+            <label>Practice track<select id="practice-track"></select></label>
+          </div>
+          <p id="class-note" class="class-note" hidden></p>
+        </details>
+        <div id="bonus-track" class="home-row"></div>
+      </section>
+      <div id="kart-picker" class="kart-picker" aria-label="Karts" hidden></div>
       <section id="drive-guide" class="drive-guide" aria-label="Driving guide" hidden>
         <p id="drive-guide-controls"></p>
-        <p>Drive through a glowing tin. Tap Use item when its icon lights up. You can hold one item.</p>
         <p id="drive-guide-brake"></p>
         <p id="drive-guide-keys" hidden>Keyboard: ←/→ or A/D to steer, Space while turning to drift, F to use an item, Esc to pause.</p>
-        <h2>Items</h2>
+      </section>
+      <section id="item-legend" class="drive-guide" aria-label="Power-up effects" hidden>
+        <h2 id="item-legend-heading">Power-ups</h2>
+        <p>Drive through a glowing tin to fill your one item slot. When the item appears, tap it to use it.</p>
         <ul id="drive-guide-items"></ul>
       </section>
       <div id="full-game-card" class="full-game-card" hidden>
@@ -84,6 +109,7 @@
         <button id="records-open" type="button">Track Records</button>
         <button id="garage-open" type="button">Garage</button>
       </nav>
+      <button id="power-ups" class="power-ups" type="button" hidden>Power-ups</button>
       <section id="records" class="records" aria-label="Track records" hidden>
         <div id="record-filters">
           <label>Cup<select id="record-cup"></select></label>
@@ -101,14 +127,6 @@
           <label id="orientation-setting" hidden>Screen orientation
             <select id="screen-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
           </label>
-          <label id="cup-setting">Cup<select id="cup"></select></label>
-          <label id="class-setting">Class<select id="race-class"></select></label>
-          <label>Kart
-            <select id="racer"><option value="0">Corn-Cob Cruiser</option><option value="1">Waffle-Iron Racer</option></select>
-          </label>
-          <label id="practice-setting">Practice track
-            <select id="practice-track"></select>
-          </label>
           <label>Graphics
             <select id="graphics"><option value="high">High</option><option value="low">Low</option></select>
           </label>
@@ -116,6 +134,7 @@
         <div class="toggles">
           <label><input id="assist" type="checkbox"> Auto-drift</label>
           <label><input id="steering-assist" type="checkbox"> Steering assist</label>
+          <label><input id="learning-pace" type="checkbox" checked> Learning pace</label>
           <label><input id="show-brake" type="checkbox"> Show brake button</label>
           <label><input id="sound" type="checkbox" checked> Sound</label>
           <label><input id="music" type="checkbox" checked> Music</label>
@@ -123,7 +142,7 @@
           <label><input id="big-text" type="checkbox"> Big text</label>
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
-        <p id="class-note" class="class-note" hidden></p>
+        <p class="pace-note">Learning pace slows Kitchen Counter Practice and the opening 100cc Cup race. Takes effect next race.</p>
         <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
         <div id="home-utilities" class="home-utilities" hidden>
           <button id="restore" type="button" hidden>Restore purchases</button>
