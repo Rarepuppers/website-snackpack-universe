@@ -47,3 +47,11 @@ and counter. The recipe icons use renders of the game models. The six additional
 swallow sounds are original syntheses made with the Batch E tools. Blender and
 WAV masters and generation sources are in
 `apps/tabletop-hole/_incoming/bakery-polish-2026-12-07/` in the SnackPack monorepo.
+
+## World art finish
+
+SnackPack Studios created the vertex-painted tabletop finishes, quayside and
+market boards, landmark revisions, and the three world maps rendered from these
+sets. The existing character and vehicle assets are reused. The new Blender
+master, map PNGs and generators are in
+`apps/tabletop-hole/_incoming/world-art-finish-2026-12-07/` in the SnackPack monorepo.

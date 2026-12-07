@@ -161,6 +161,12 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const BAKERY_SURFACE = {
+  "bakery-first-order": "prep",
+  "bakery-order": "prep",
+  "counter-2": "wedding"
+};
+const BAKERY_FINISHES = new Set(["maple","prep","wedding","delivery"]);
 const BITE_RIM = new THREE.Color("#f7ca91");
 const GROWTH_RIM = new THREE.Color("#cbe99a");
 const HIDDEN = new THREE.Matrix4().makeScale(0,0,0);
@@ -238,7 +244,9 @@ export class View {
       }
       const decor = {
         counter:this.manifest.proof?.counter_bakery, board:this.manifest.world1?.town_bakery_hills,
-        shop:this.manifest.world1?.bakery_shop, bistro:this.manifest.world1?.bistro_counter
+        shop:this.manifest.world1?.bakery_shop, bistro:this.manifest.world1?.bistro_counter,
+        maple:this.manifest.world1?.bakery_maple_finish, prep:this.manifest.world1?.bakery_prep_finish,
+        wedding:this.manifest.world1?.bakery_wedding_finish, delivery:this.manifest.world1?.bakery_delivery_finish
       };
       if (loadPaidWorlds) for (const [world, items] of Object.entries(this.manifest.worlds || {})) {
         for (const [key, path] of Object.entries(items)) decor[world + "_" + key] = path;
@@ -322,7 +330,7 @@ export class View {
 
   mountScenery() {
     if (!this.root || this.scenery) return;
-    const { table,town,counter,world } = this.game.level;
+    const { id,table,town,counter,world,night } = this.game.level;
     this.scenery = new THREE.Group();
     this.root.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
@@ -332,9 +340,8 @@ export class View {
         if (!node.isMesh) return;
         node.receiveShadow = true;
         if (stencil) {
-          node.material = world ? new THREE.MeshLambertMaterial({
-            vertexColors:true,color:this.game.level.night ? "#dfc8da" : "#ffffff"
-          }) : node.material.clone();
+          node.material = world || BAKERY_FINISHES.has(id)
+            ? new THREE.MeshLambertMaterial({ vertexColors:true }) : node.material.clone();
           this.sceneryMaterials.add(node.material);
           Object.assign(node.material,{stencilWrite:true,stencilRef:1,
             stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,
@@ -345,7 +352,8 @@ export class View {
       return model;
     };
     if (world) {
-      this.counter = mount(world + "_counter",this.scenery,true);
+      this.counter = night && world === "ridge" ? mount("ridge_counter_night",this.scenery,true) : null;
+      this.counter ||= mount(world + "_counter",this.scenery,true);
       this.counter?.scale.set(table.w/8,1,table.h/12);
       if (this.counter) {
         this.counterSides.visible = false;
@@ -365,8 +373,16 @@ export class View {
     this.counter = this.bistro || mount("counter");
     this.counter?.scale.set(table.w/9,1,table.h/(this.bistro ? 15 : 14));
     if (this.counter) this.counterSides.visible = false;
+    if (!this.bistro) {
+      const surface = mount(BAKERY_SURFACE[id] || "maple",this.tableSurface,true);
+      if (surface) {
+        surface.scale.set(table.w/8,1,table.h/12);
+        this.counterFloor.visible = false;
+      }
+    }
     if (!town) return;
     this.board = mount("board",this.scenery,true);
+    this.delivery = mount("delivery",this.scenery,true);
     this.shop = mount("shop");
     const bakery = TH.TOWN_BAKERY;
     this.shop?.position.set(bakery.x,.002,bakery.y - .38);
@@ -420,7 +436,7 @@ export class View {
     this.pulse = this.gulp = 0;
     this.game = game;
     this.bistro = null;
-    this.scenery = this.mascot = this.windmill = this.counter = this.board = this.shop = this.miniCounter = null;
+    this.scenery = this.mascot = this.windmill = this.counter = this.board = this.delivery = this.shop = this.miniCounter = null;
     this.root = new THREE.Group();
     this.scene.add(this.root);
     const L = game.level, shadows = TIERS[this.tier].shadows;
@@ -484,14 +500,23 @@ export class View {
     }
     this.honeyMarks = (game.honey || []).map(patch => {
       const group = new THREE.Group();
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(patch.r,32),ground("#ad641c"));
-      pool.rotation.x = -Math.PI / 2;
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 40; i++) {
+        const angle = i * Math.PI / 20;
+        const radius = patch.r * (1 + .027 * Math.sin(angle * 5) + .018 * Math.cos(angle * 8));
+        shape[i === 0 ? "moveTo" : "lineTo"](radius * Math.cos(angle),radius * Math.sin(angle));
+      }
+      shape.closePath();
+      const pool = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI/2),ground("#b27137"));
       group.add(pool);
-      const gloss = new THREE.Mesh(new THREE.CircleGeometry(patch.r*.65,26),ground("#e8a323"));
-      gloss.rotation.x = -Math.PI / 2;
-      gloss.position.set(patch.r*.11,.002,-patch.r*.06);
-      gloss.scale.y = .9;
-      group.add(gloss);
+      const gloss = new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2);
+      const highlight = ground("#ebbb70");
+      for (const [x,z,w,d] of [[-.28,-.29,.36,.12],[.17,-.35,.16,.06]]) {
+        const glint = new THREE.Mesh(gloss,highlight);
+        glint.position.set(patch.r*x,.002,patch.r*z);
+        glint.scale.set(patch.r*w,1,patch.r*d);
+        group.add(glint);
+      }
       group.position.set(patch.x,.014,patch.y);
       this.tabletop.add(group);
       return group;
@@ -505,7 +530,7 @@ export class View {
       plane(2.2, TH2, ground("#e9d3a1"), -0.015,this.townFallback).position.x = 0;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = -11;
       plane(TW, 2.2, ground("#e9d3a1"), -0.014,this.townFallback).position.z = 11;
-      plane(W,H,ground(L.world ? wood : "#d9b48a"),0,this.tableSurface);
+      this.counterFloor = plane(W,H,ground(L.world ? wood : "#d9b48a"),0,this.tableSurface);
       if (L.world) sides(W,H,harbour ? "#59868b" : "#a55e38",0,1.2,this.counterSides);
       // The counter's lip, lifted away when the town opens.
       this.lip = new THREE.Group();
@@ -518,9 +543,7 @@ export class View {
       this.root.add(this.lip);
       this.scene.background.set("#cfe8f5"); this.scene.fog.color.set("#cfe8f5");
     } else {
-      plane(W,H,ground(wood),0,this.tableSurface);
-      // Wood grain stripes, drawn as thin planes so they share the stencil cut.
-      for (let i = -W / 2 + 0.9; i < W / 2; i += 1.4) plane(0.04, H, ground("#cf9f6a"), 0.001,this.tableSurface).position.x = i;
+      this.counterFloor = plane(W,H,ground(wood),0,this.tableSurface);
       sides(W,H,"#8a5a33",0,1.2,this.counterSides);
       this.lip = null;
       this.scene.background.set("#f6e3c8"); this.scene.fog.color.set("#f6e3c8");
@@ -530,6 +553,8 @@ export class View {
       for (const [x,color,edge] of [[-2.04,"#f2c1b5","#aa5259"],[2.04,"#e8cb99","#94643d"]]) {
         plane(2.82,6.3,ground(edge),.004,this.tableSurface).position.set(x,.004,-.45);
         plane(2.7,6.18,ground(color),.006,this.tableSurface).position.set(x,.006,-.45);
+        plane(2.56,.035,ground(edge),.008,this.tableSurface).position.set(x,.008,2.52);
+        plane(2.56,.035,ground(edge),.008,this.tableSurface).position.set(x,.008,-3.42);
       }
     }
     if (L.id === "ridge-stack") {
@@ -710,6 +735,7 @@ export class View {
           game.level.table.h/(game.level.world ? 12 : 14)).multiplyScalar(this.tabletop.scale.x);
       }
       if (this.board) this.board.visible = sceneOpen;
+      if (this.delivery) this.delivery.visible = sceneOpen;
       if (this.shop) this.shop.visible = reveal >= 1;
       if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
     }
