@@ -1501,6 +1501,115 @@
       "milestone": 3,
       "tris": 1792,
       "bytes": 116108
+    },
+    "diner_finish_room": {
+      "file": "glb/diner_finish_room.glb",
+      "group": "kit",
+      "maxTris": 9000,
+      "milestone": 3,
+      "tris": 5248,
+      "bytes": 337564
+    },
+    "diner_finish_popper": {
+      "file": "glb/diner_finish_popper.glb",
+      "group": "prop",
+      "maxTris": 1100,
+      "milestone": 3,
+      "tris": 448,
+      "bytes": 11344
+    },
+    "diner_finish_counter": {
+      "file": "glb/diner_finish_counter.glb",
+      "group": "prop",
+      "maxTris": 1300,
+      "milestone": 3,
+      "tris": 624,
+      "bytes": 44728
+    },
+    "diner_finish_prep": {
+      "file": "glb/diner_finish_prep.glb",
+      "group": "prop",
+      "maxTris": 350,
+      "milestone": 3,
+      "tris": 100,
+      "bytes": 5028
+    },
+    "diner_finish_window": {
+      "file": "glb/diner_finish_window.glb",
+      "group": "prop",
+      "maxTris": 850,
+      "milestone": 3,
+      "tris": 516,
+      "bytes": 37168
+    },
+    "depot_finish_room": {
+      "file": "glb/depot_finish_room.glb",
+      "group": "kit",
+      "maxTris": 6500,
+      "milestone": 3,
+      "tris": 2508,
+      "bytes": 175836
+    },
+    "depot_finish_sort": {
+      "file": "glb/depot_finish_sort.glb",
+      "group": "prop",
+      "maxTris": 400,
+      "milestone": 3,
+      "tris": 108,
+      "bytes": 8596
+    },
+    "depot_finish_dock": {
+      "file": "glb/depot_finish_dock.glb",
+      "group": "prop",
+      "maxTris": 550,
+      "milestone": 3,
+      "tris": 432,
+      "bytes": 31288
+    },
+    "depot_finish_item_box_bakery": {
+      "file": "glb/depot_finish_item_box_bakery.glb",
+      "group": "item",
+      "maxTris": 350,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 72,
+      "bytes": 6072
+    },
+    "depot_finish_item_box_popcorn": {
+      "file": "glb/depot_finish_item_box_popcorn.glb",
+      "group": "item",
+      "maxTris": 350,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 72,
+      "bytes": 6076
+    },
+    "depot_finish_item_box_mixed": {
+      "file": "glb/depot_finish_item_box_mixed.glb",
+      "group": "item",
+      "maxTris": 350,
+      "milestone": 3,
+      "stackH": 0.2,
+      "tris": 72,
+      "bytes": 6072
+    },
+    "depot_finish_item_pallet_load": {
+      "file": "glb/depot_finish_item_pallet_load.glb",
+      "group": "item",
+      "maxTris": 350,
+      "milestone": 3,
+      "stackH": 0.6,
+      "tris": 192,
+      "bytes": 14472
+    },
+    "depot_finish_item_wrapped_pallet": {
+      "file": "glb/depot_finish_item_wrapped_pallet.glb",
+      "group": "item",
+      "maxTris": 350,
+      "milestone": 3,
+      "stackH": 0.6,
+      "tris": 312,
+      "bytes": 22880
     }
   },
   "audio": {
@@ -1969,6 +2078,13 @@
       ],
       "maxBytes": 60000
     },
+    "webp/ui/landmark_bakery.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 10000
+    },
     "webp/owners/pete.webp": {
       "size": [
         512,
@@ -2040,6 +2156,30 @@
       ],
       "maxBytes": 5000,
       "milestone": 4
+    },
+    "webp/art/shop_landmarks.webp": {
+      "size": [
+        960,
+        640
+      ],
+      "maxBytes": 100000,
+      "milestone": 3
+    },
+    "webp/ui/landmark_diner.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 10000,
+      "milestone": 3
+    },
+    "webp/ui/landmark_depot.webp": {
+      "size": [
+        128,
+        128
+      ],
+      "maxBytes": 10000,
+      "milestone": 3
     }
   },
   "portraits": {

@@ -35,3 +35,8 @@ The Bakery environment finish adds original vertex-painted Blender geometry
 for the tiled floor, Bakery Hills window, brick oven wall, planted pots,
 flour crate stamp and shelf dividers. Source and editable master live under
 `shared-assets/art-source/oven-to-order/blender/environment-finish/`.
+
+The Diner and Depot environment finish adds vertex-painted room, station
+and freight GLBs modelled for SnackPack Universe. The shop map and row
+thumbnails are derived from the Oven to Order ImageGen landscape master
+under `apps/oven-to-order/_incoming/environment-finish-2026-12-07/`.
