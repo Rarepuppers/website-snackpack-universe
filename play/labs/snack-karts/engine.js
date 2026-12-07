@@ -1,5 +1,5 @@
 import { botInput } from './ai.js';
-import { resolveKartContacts } from './contacts.js';
+import { moveAlongBoundary, resolveKartContacts } from './contacts.js';
 import { handling } from './surfaces.js';
 import { RACERS } from './data/racers.js';
 import { boost, hit, updateItems } from './items.js';
@@ -51,11 +51,13 @@ export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
       s: wrap(progress, track.length), progress, lap: 0, checkpoint: 0,
       drift: 0, driftHold: 0, tier: 0, boost: 0, boostTier: 0, boostSource: 0, lastPad: -1,
       wrongWay: 0, offTime: 0, wallHits: 0, respawns: 0, purples: 0, finish: null,
-      bumpCooldown: 0, contactX: 0, contactZ: 0, item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
+      wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
+      contactX: 0, contactZ: 0, item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
     };
   });
   return { track, karts, tick: -COUNTDOWN, player: karts[0], cc, events: [], done: false,
     items, catchUp, matchedRivals: !!rivalSkill, itemRandom: seeded(seed ^ 0x392f1d09),
+    bumpTicks: new Float64Array(karts.length).fill(-Infinity),
     boxes: items ? track.itemBoxes.map(box => ({ ...box })) : [], objects: [] };
 }
 
@@ -94,7 +96,7 @@ function move(race, kart, input) {
   kart.boost = Math.max(0, kart.boost - DT);
   kart.spin = Math.max(0, kart.spin - DT);
   kart.sugar = Math.max(0, kart.sugar - DT);
-  kart.bumpCooldown = Math.max(0, kart.bumpCooldown - DT);
+  kart.kartScrape = 0;
   kart.contactX *= 0.89;
   kart.contactZ *= 0.89;
   kart.shove = Math.max(0, kart.shove - DT);
@@ -132,7 +134,8 @@ function move(race, kart, input) {
   const gap = race.player.progress - kart.progress;
   const band = kart.id === 0 || !race.catchUp ? 1 : 1 + clamp(gap / 560, -0.04, 0.06);
   const rush = kart.sugar > 0 ? 1.25 : 1;
-  const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * multiplier * grip.speed * band * rush *
+  const wallDrag = kart.wallSide && steer * kart.wallSide >= -0.12 ? 0.90 : 1;
+  const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * multiplier * grip.speed * band * rush * wallDrag *
     (drifting ? 0.96 : 1) * (kart.spin > 0 ? 0.30 : 1);
   kart.speed += clamp(targetSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * multiplier * grip.acceleration);
   const assist = input.steeringAssist && kart.offset !== 0 && Math.abs(kart.offset) > track.width * 0.31
@@ -143,30 +146,11 @@ function move(race, kart, input) {
   const slipTarget = drifting ? clamp(-steer * 0.42 * grip.slide, -0.72, 0.72)
     : -steer * (grip.slide - 1) * 0.2;
   kart.slip += (slipTarget - kart.slip) * (drifting ? 0.13 : 0.22) / grip.slide;
-  const travel = kart.heading + kart.slip;
-  kart.x += (Math.sin(travel) * kart.speed + kart.contactX) * DT;
-  kart.z += (Math.cos(travel) * kart.speed + kart.contactZ) * DT;
-
-  const point = track.project(kart.x, kart.z, kart.index);
-  const wall = track.edgeLimit;
-  if (Math.abs(point.offset) > wall) {
-    const sign = Math.sign(point.offset);
-    const tangent = Math.cos(angleDelta(travel, point.angle));
-    const edge = track.at(point.s, sign * (wall - 0.06));
-    kart.x = edge.x;
-    kart.z = edge.z;
-    kart.speed = Math.max(3.2, kart.speed * Math.max(0.48, Math.abs(tangent) * 0.85));
-    const safeHeading = (tangent >= 0 ? point.angle : point.angle + Math.PI) - sign * (tangent >= 0 ? 0.16 : -0.16);
-    kart.heading += angleDelta(safeHeading, kart.heading) * 0.7;
-    kart.slip *= 0.3;
-    kart.wallHits++;
-    if (kart.id === 0 && race.tick % 8 === 0) race.events.push({ type: 'wall' });
-  }
-
+  const point = moveAlongBoundary(race, kart, steer, DT);
   kart.y = point.y;
   kart.s = point.s;
   kart.index = point.index;
-  kart.offset = clamp(point.offset, -wall, wall);
+  kart.offset = point.offset;
   kart.surface = track.surfaceAt(kart.s, kart.offset);
   kart.wrongWay = Math.abs(angleDelta(kart.heading, point.angle)) > Math.PI * 0.60
     ? kart.wrongWay + DT : 0;
@@ -194,7 +178,8 @@ export function resetKart(race, kart = race.player) {
   const pose = track.at(s);
   Object.assign(kart, pose, {
     s, heading: pose.angle, speed: 4, slip: 0, offset: 0,
-    drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0, bumpCooldown: 0,
+    drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0,
+    wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
     progress: kart.lap * track.length + s, respawns: kart.respawns + 1,
   });
 }

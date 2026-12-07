@@ -396,7 +396,9 @@ function raceEvents(events) {
       if (introFlags) introFlags.item = true;
       announce(first ? 'Item ready · Tap to use it' : `${ITEMS[event.item].name} ready`, 112);
     }
-    if (event.type === 'bump' && settings.haptics) bridge({ type: 'haptic', tier: 1 });
+    if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
+      bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
+    }
     if (event.type === 'hit') announce('Spun out · Steer back onto your line', 95);
   }
 }

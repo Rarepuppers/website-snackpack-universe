@@ -1,30 +1,123 @@
-import { clamp } from './track.js';
+import { angleDelta, clamp } from './track.js';
 
 const HALF_LENGTH = 0.58;
 const HALF_WIDTH = 0.35;
-const MAX_RANGE_SQUARED = 1.9;
-const MAX_KICK = 2.4;
+const BODY_RADIUS = Math.hypot(HALF_LENGTH, HALF_WIDTH);
+const MAX_RANGE_SQUARED = (2 * BODY_RADIUS) ** 2;
+const WALL_SLOP = 0.045;
+const PAIR_SLOP = 0.012;
+const IMPACT_COOLDOWN = 14;
 
-function body(kart) {
-  const forward = [Math.sin(kart.heading), Math.cos(kart.heading)];
-  return { forward, across: [forward[1], -forward[0]] };
+export function kartVelocity(kart) {
+  const heading = kart.heading + kart.slip;
+  return {
+    x: Math.sin(heading) * kart.speed + kart.contactX,
+    z: Math.cos(heading) * kart.speed + kart.contactZ,
+  };
 }
 
-function radius(shape, x, z) {
-  return HALF_LENGTH * Math.abs(shape.forward[0] * x + shape.forward[1] * z) +
-    HALF_WIDTH * Math.abs(shape.across[0] * x + shape.across[1] * z);
+function boundary(track, kart, point) {
+  const barrier = track.bumperCurbs ? track.roadEdge : track.edgeLimit;
+  if (Math.abs(point.offset) < barrier - BODY_RADIUS - WALL_SLOP) return null;
+
+  const side = Math.sign(point.offset);
+  const before = track.at(point.s - 0.65, side * barrier);
+  const after = track.at(point.s + 0.65, side * barrier);
+  const angle = Math.atan2(after.x - before.x, after.z - before.z);
+  const alignment = angleDelta(kart.heading, angle);
+  const radius = HALF_LENGTH * Math.abs(Math.sin(alignment)) + HALF_WIDTH * Math.abs(Math.cos(alignment));
+  const limit = barrier - radius;
+  return { side, angle, limit, depth: Math.abs(point.offset) - limit,
+    nx: side * Math.cos(angle), nz: -side * Math.sin(angle) };
+}
+
+function correctBoundary(track, kart, point, wall) {
+  const offset = wall.side * wall.limit;
+  const edge = track.at(point.s, offset);
+  kart.x = edge.x;
+  kart.z = edge.z;
+  point.offset = offset;
+}
+
+function setVelocity(kart, x, z, speed) {
+  kart.speed = speed;
+  const heading = kart.heading + kart.slip;
+  kart.contactX = x - Math.sin(heading) * speed;
+  kart.contactZ = z - Math.cos(heading) * speed;
+}
+
+export function moveAlongBoundary(race, kart, steer, dt) {
+  const { track } = race;
+  const velocity = kartVelocity(kart);
+  kart.x += velocity.x * dt;
+  kart.z += velocity.z * dt;
+
+  const point = track.project(kart.x, kart.z, kart.index);
+  const wall = boundary(track, kart, point);
+  const into = wall ? velocity.x * wall.nx + velocity.z * wall.nz : 0;
+  kart.wallScrape = 0;
+  if (!wall || wall.depth < -WALL_SLOP || (wall.depth <= 0 && into <= 0)) {
+    kart.wallSide = 0;
+    return point;
+  }
+
+  if (wall.depth > 0) correctBoundary(track, kart, point, wall);
+  const fresh = kart.wallSide !== wall.side;
+  kart.wallSide = wall.side;
+  if (into <= 0) return point;
+
+  const tx = Math.sin(wall.angle);
+  const tz = Math.cos(wall.angle);
+  const along = velocity.x * tx + velocity.z * tz;
+  const hard = fresh && into > 4.2;
+  const friction = (fresh ? 0.12 : 0.07) * into + (fresh ? 0 : 8.8 * dt);
+  const slide = Math.sign(along) * Math.max(0, Math.abs(along) - friction);
+  const rebound = hard ? Math.min(2.8, (into - 3.5) * (track.bumperCurbs ? 0.23 : 0.14)) : 0;
+
+  // Rotate gradually out of sustained contact. Steering away remains immediate.
+  if (steer * wall.side >= -0.12) {
+    const safe = Math.abs(along) < 0.6 || along > 0
+      ? wall.angle - wall.side * 0.10 : wall.angle + Math.PI + wall.side * 0.10;
+    const turn = (fresh ? 1.6 : 4.2) * dt;
+    kart.heading += clamp(angleDelta(safe, kart.heading), -turn, turn);
+  }
+
+  const x = tx * slide - wall.nx * rebound;
+  const z = tz * slide - wall.nz * rebound;
+  const heading = kart.heading + kart.slip;
+  const forward = x * Math.sin(heading) + z * Math.cos(heading);
+  setVelocity(kart, x, z, clamp(forward, 0, kart.speed));
+
+  if (fresh) {
+    kart.wallHits++;
+    if (hard && kart === race.player && race.tick - kart.lastWallImpact >= IMPACT_COOLDOWN) {
+      race.events.push({ type: 'wall', strength: clamp(into / 16, 0, 1) });
+      kart.lastWallImpact = race.tick;
+    }
+  }
+  kart.wallScrape = clamp(Math.abs(slide) / 16, 0, 1);
+  return point;
+}
+
+function axes(kart) {
+  const x = Math.sin(kart.heading);
+  const z = Math.cos(kart.heading);
+  return [[x, z], [z, -x]];
 }
 
 function contact(a, b) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   if (dx * dx + dz * dz > MAX_RANGE_SQUARED || Math.abs(a.y - b.y) > 0.55) return null;
-  const A = body(a);
-  const B = body(b);
+  const [forwardA, acrossA] = axes(a);
+  const [forwardB, acrossB] = axes(b);
   let best = null;
-  for (const [x, z] of [A.forward, A.across, B.forward, B.across]) {
+  for (const [x, z] of [forwardA, acrossA, forwardB, acrossB]) {
+    const width = HALF_LENGTH * (Math.abs(forwardA[0] * x + forwardA[1] * z) +
+      Math.abs(forwardB[0] * x + forwardB[1] * z)) +
+      HALF_WIDTH * (Math.abs(acrossA[0] * x + acrossA[1] * z) + Math.abs(acrossB[0] * x + acrossB[1] * z));
     const separation = dx * x + dz * z;
-    const depth = radius(A, x, z) + radius(B, x, z) - Math.abs(separation);
+    const depth = width - Math.abs(separation);
     if (depth <= 0) return null;
     if (best && depth >= best.depth) continue;
     const sign = separation < 0 ? -1 : 1;
@@ -34,49 +127,80 @@ function contact(a, b) {
 }
 
 function moveOffKart(track, kart, x, z) {
+  const previousX = kart.x;
+  const previousZ = kart.z;
   kart.x += x;
   kart.z += z;
-  const projection = track.project(kart.x, kart.z, kart.index);
-  const wall = track.edgeLimit;
-  if (Math.abs(projection.offset) > wall) {
-    const edge = track.at(projection.s, clamp(projection.offset, -wall, wall));
-    kart.x = edge.x;
-    kart.z = edge.z;
-  }
-  kart.offset = clamp(projection.offset, -wall, wall);
-  kart.y = projection.y;
+  const point = track.project(kart.x, kart.z, kart.index);
+  const wall = boundary(track, kart, point);
+  if (wall?.depth > 0) correctBoundary(track, kart, point, wall);
+  kart.offset = point.offset;
+  kart.y = point.y;
+  kart.surface = track.surfaceAt(point.s, point.offset);
+  return Math.max(0, (kart.x - previousX) * x + (kart.z - previousZ) * z) / Math.hypot(x, z);
+}
+
+function applyImpulse(kart, velocity, dx, dz) {
+  const heading = kart.heading + kart.slip;
+  const slowdown = Math.min(0, dx * Math.sin(heading) + dz * Math.cos(heading));
+  setVelocity(kart, velocity.x + dx, velocity.z + dz, Math.max(0, kart.speed + slowdown));
 }
 
 export function resolveKartContacts(race) {
-  for (const [i, a] of race.karts.entries()) {
-    if (a.finish !== null) continue;
-    for (let j = i + 1; j < race.karts.length; j++) {
-      const b = race.karts[j];
-      if (b.finish !== null) continue;
-      const point = contact(a, b);
-      if (!point) continue;
-      const { x, z, depth } = point;
-      const shareA = a.sugar > 0 && b.sugar <= 0 ? 0.20 : b.sugar > 0 && a.sugar <= 0 ? 0.80 : 0.5;
-      const correction = Math.min(0.38, depth + 0.012);
-      moveOffKart(race.track, a, -x * correction * shareA, -z * correction * shareA);
-      moveOffKart(race.track, b, x * correction * (1 - shareA), z * correction * (1 - shareA));
-      if (a.bumpCooldown > 0 || b.bumpCooldown > 0) continue;
-      const headingA = a.heading + a.slip;
-      const headingB = b.heading + b.slip;
-      const approachA = (Math.sin(headingA) * x + Math.cos(headingA) * z) * a.speed;
-      const approachB = (Math.sin(headingB) * x + Math.cos(headingB) * z) * b.speed;
-      const closing = approachA - approachB;
-      if (closing < 1.5 && depth < 0.16) continue;
-      const kick = clamp(closing * 0.23, 0.65, MAX_KICK);
-      for (const [kart, share, sign, toward] of [
-        [a, shareA, -1, approachA], [b, 1 - shareA, 1, -approachB],
-      ]) {
-        kart.contactX += x * sign * kick * share;
-        kart.contactZ += z * sign * kick * share;
-        kart.speed = Math.max(0, kart.speed - Math.min(1.15, Math.max(0, toward) * 0.055) * share);
-        kart.bumpCooldown = 0.24;
-        if (kart === race.player) race.events.push({ type: 'bump' });
+  for (let pass = 0; pass < 2; pass++) {
+    let overlap = false;
+    for (const [i, a] of race.karts.entries()) {
+      if (a.finish !== null) continue;
+      for (let j = i + 1; j < race.karts.length; j++) {
+        const b = race.karts[j];
+        if (b.finish !== null) continue;
+        const point = contact(a, b);
+        if (!point) continue;
+        const { x, z, depth } = point;
+        const share = a.sugar > 0 && b.sugar <= 0 ? 0.35 : b.sugar > 0 && a.sugar <= 0 ? 0.65 : 0.5;
+        const correction = Math.min(0.40, depth - PAIR_SLOP);
+        if (correction > 0.001) {
+          overlap = true;
+          const moveA = correction * share;
+          const appliedA = moveOffKart(race.track, a, -x * moveA, -z * moveA);
+          const moveB = correction - appliedA;
+          const appliedB = moveB > PAIR_SLOP ? moveOffKart(race.track, b, x * moveB, z * moveB) : 0;
+          const remaining = correction - appliedA - appliedB;
+          if (remaining > PAIR_SLOP) moveOffKart(race.track, a, -x * remaining, -z * remaining);
+        }
+        if (pass === 0) resolveVelocity(race, a, b, x, z, share);
       }
     }
+    if (!overlap) break;
+  }
+}
+
+function resolveVelocity(race, a, b, x, z, share) {
+  const va = kartVelocity(a);
+  const vb = kartVelocity(b);
+  const dx = va.x - vb.x;
+  const dz = va.z - vb.z;
+  const closing = dx * x + dz * z;
+  const playerContact = a === race.player || b === race.player;
+  const sliding = dx * z - dz * x;
+  if (playerContact && closing > -0.3) {
+    const speed = Math.min(a.speed, b.speed);
+    const rub = clamp(speed * 0.013 + (Math.abs(sliding) + Math.max(0, closing)) / 10, 0, 1);
+    race.player.kartScrape = Math.max(race.player.kartScrape, rub);
+  }
+  if (closing <= 0) return;
+
+  const normal = Math.min(4.0, closing * (closing > 2.2 ? 1.12 : 1));
+  const friction = clamp(sliding * 0.2, -normal * 0.18, normal * 0.18);
+  const ix = x * normal + z * friction;
+  const iz = z * normal - x * friction;
+  applyImpulse(a, va, -ix * share, -iz * share);
+  applyImpulse(b, vb, ix * (1 - share), iz * (1 - share));
+  if (!playerContact || closing <= 2.2) return;
+
+  const rival = a === race.player ? b : a;
+  if (race.tick - race.bumpTicks[rival.id] >= IMPACT_COOLDOWN) {
+    race.bumpTicks[rival.id] = race.tick;
+    race.events.push({ type: 'bump', strength: clamp(closing / 10, 0, 1) });
   }
 }

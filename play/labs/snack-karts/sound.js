@@ -13,6 +13,7 @@ export function createSound() {
   let musicLevel;
   let squeal;
   let squealLevel;
+  let scrapeLevel;
   let loading;
   let extension;
   const pending = new Map();
@@ -92,6 +93,13 @@ export function createSound() {
       squealLevel.gain.value = 0;
       squealLevel.connect(gain);
       squeal = source('drift_squeal', squealLevel, true);
+      scrapeLevel = context.createGain();
+      scrapeLevel.gain.value = 0;
+      const scrapeFilter = context.createBiquadFilter();
+      scrapeFilter.type = 'bandpass';
+      scrapeFilter.frequency.value = 700;
+      scrapeFilter.connect(scrapeLevel).connect(gain);
+      source('drift_squeal', scrapeFilter, true).playbackRate.value = 0.65;
       startMusic();
       applyVolume();
     }).catch(() => {});
@@ -113,6 +121,8 @@ export function createSound() {
       if (!engine) return;
       engine.playbackRate.setTargetAtTime(0.77 + kart.speed * 0.046, context.currentTime, 0.065);
       squeal.playbackRate.setTargetAtTime(0.88 + Math.abs(kart.slip) * 0.45, context.currentTime, 0.1);
+      scrapeLevel.gain.setTargetAtTime(Math.max(kart.wallScrape * 0.17, kart.kartScrape * 0.10),
+        context.currentTime, 0.055);
       squealLevel.gain.setTargetAtTime(kart.drift > 0.12 ? 0.26 : 0, context.currentTime, 0.075);
     },
     cue(event) {
@@ -121,12 +131,12 @@ export function createSound() {
       if (event.type === 'boost' || event.type === 'pad') {
         source(`drift_tier_${event.tier}`, cueLevel).playbackRate.value = 1.19;
       }
-      if (event.type === 'bump') {
+      if (event.type === 'bump' || event.type === 'wall') {
         const level = context.createGain();
-        level.gain.value = 0.39;
+        level.gain.value = 0.22 + event.strength * 0.23;
         level.connect(cueLevel);
         const bump = source('item-hit', level);
-        bump.playbackRate.value = 1.26;
+        bump.playbackRate.value = event.type === 'wall' ? 0.90 : 1.26;
         bump.addEventListener('ended', () => level.disconnect(), { once: true });
       }
       const track = { item: 'item-ready', fire: 'item-fire', hit: 'item-hit', podium: 'podium' }[event.type];
