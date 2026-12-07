@@ -14,16 +14,20 @@ const DEV = query.get("dev") === "1";
 const RUSH_ENABLED = DEV && query.get("rush") === "1";
 const PERF = query.get("perf") === "1" ? [] : null;  // ?perf=1: main-thread milliseconds per frame, for dev/perf.mjs
 const NATIVE = Boolean(window.SnackDropNative);
+const feelChoice = query.get("feel");
+const FEEL_PROFILE = DEV && !NATIVE && ["1", "baseline"].includes(feelChoice) ? feelChoice : null;
+const FEEL_TRIAL = FEEL_PROFILE === "1";
 if (NATIVE) document.body.classList.add("native-game");
 
 // ════ Save ════════════════════════════════════════════════════════
 // Everything lives in one versioned entry, so the app shell has one thing to
 // read and back up. Bests and saved games carry the rules version, so results
 // from older rules are never mixed with new ones.
-const SAVE_KEY = "sp_snackdrop_v1";
-function blankSave() { return { v: 1, container: "pantry", mode: "arcade", startTool: "swap", bests: {}, daily: {}, biggest: 0, mute: false, faces: true, resume: null, counters: { games: 0, finished: 0, days: [], first: "" } }; }
+const SAVE_KEY = FEEL_PROFILE ? `sp_snackdrop_feel_v1_${FEEL_PROFILE}` : "sp_snackdrop_v1";
+function blankSave() { return { v: 1, container: "pantry", mode: FEEL_PROFILE ? "classic" : "arcade", startTool: "swap", bests: {}, daily: {}, biggest: 0, mute: false, faces: true, resume: null, counters: { games: 0, finished: 0, days: [], first: "" } }; }
 function loadSave() {
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && d.v === 1) return Object.assign(blankSave(), d); } catch (e) { /* fall through */ }
+  if (FEEL_PROFILE) return blankSave();
   // First run on this version: bring over the prototype's separate keys.
   const d = blankSave(), old = (k) => { try { const v = localStorage.getItem("sp_snackdrop_" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } };
   if (old("best")) d.bests["pantry:classic"] = { score: old("best"), rules: 1 };
@@ -137,7 +141,7 @@ function sample(name, rate = 1, vol = 1) {
   return true;
 }
 const sound = {
-  ctx: null, muted: save.mute,
+  ctx: null, muted: save.mute, lastContact: -Infinity,
   wake() { if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) this.ctx = new C(); } if (this.ctx && this.ctx.state === "suspended") this.ctx.resume(); },
   tone(freq, dur, type = "sine", vol = 0.18, slide = 0) {
     if (this.muted || !this.ctx) return;
@@ -147,7 +151,16 @@ const sound = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
   },
-  drop(tier) { if (!sample(SD.TIERS[tier].shape === "circle" ? "sfx/drop_soft" : "sfx/drop_clack")) this.tone(220, 0.12, "triangle", 0.12, 0.6); },
+  drop(tier) {
+    if (!sample(SD.TIERS[tier].shape === "circle" ? "sfx/drop_soft" : "sfx/drop_clack", 1.15, 0.45)) {
+      this.tone(285, 0.06, "triangle", 0.045, 0.68);
+    }
+  },
+  contact(speed) {
+    if (this.muted || this.ctx?.state !== "running" || this.ctx.currentTime - this.lastContact < 0.09) return;
+    this.lastContact = this.ctx.currentTime;
+    this.tone(127, 0.075, "sine", 0.035 + 0.045 * Math.min(1, speed / 18), 0.53);
+  },
   merge(tier, chain) {
     if (!sample(tier >= 6 ? "sfx/merge_big" : "sfx/merge_small", Math.pow(1.06, tier))) {
       const f = 330 * Math.pow(1.122, tier); this.tone(f, 0.18, "sine", 0.2, 1.5); this.tone(f * 1.5, 0.12, "triangle", 0.08, 1.2);
@@ -242,19 +255,20 @@ function start(m, resume, christmasBox, runOptions) {
   const appearanceChanged = (m === "christmas") !== (mode === "christmas");
   clearTimeout(lessonTimer); lesson = ""; pendingLessons.clear();
   showFirstMergeGoal = !resume && (m === "classic" || m === "arcade");
-  if (NATIVE || m === "rush" || mode === "rush" || m === "order" || mode === "order") clearRunInput();
+  clearRunInput();
   activeOrder = m === "order" ? runOptions.order : null;
   rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
   runDay = resume?.day || dayKey();
   dailyPractice = m === "daily" && (resume?.dailyPractice ?? Boolean(dailyResult(runDay)));
   if (resume) {
-    game = SD.createGame({ seed: resume.snap.seed, mode: m, container: resume.snap.container || "pantry", restore: resume.snap, order: activeOrder });
+    game = SD.createGame({ seed: resume.snap.seed, mode: m, container: resume.snap.container || "pantry", restore: resume.snap, order: activeOrder, feel: FEEL_TRIAL });
     steps = resume.steps; dropLog = resume.log.slice();
   } else {
-    const seed = m === "daily" ? SD.hash("snackdrop-" + runDay) : activeOrder?.seed ?? ((Math.random() * 2 ** 31) | 0);
     const container = m === "christmas" ? christmasBox : m === "daily" ? dailyContainer(runDay) : runOptions?.container ?? containerFor(m);
-    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool, proSetup: runOptions?.setup, guideOff: runOptions?.guideOff ?? save.guideOff, order: activeOrder });
+    const trialSeed = FEEL_PROFILE && m === "classic" && container === "pantry" ? 410 : null;
+    const seed = m === "daily" ? SD.hash("snackdrop-" + runDay) : activeOrder?.seed ?? trialSeed ?? ((Math.random() * 2 ** 31) | 0);
+    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool, proSetup: runOptions?.setup, guideOff: runOptions?.guideOff ?? save.guideOff, order: activeOrder, feel: FEEL_TRIAL });
     steps = 0; dropLog = [];
     if (!BOT && m !== "rush" && m !== "order") {
       const c = save.counters, d = dayKey();
@@ -275,6 +289,7 @@ function start(m, resume, christmasBox, runOptions) {
   $("hud").classList.toggle("no-next", !!game.rules.hideNext);
   disarm(); pendingTool = null; game.events.length = 0; updateTray();
   chainEl.classList.remove("on");
+  for (const cue of [...popPool, ...contactPool]) cue.classList.remove("go");
   $("hud").hidden = false; $("ladder").hidden = false;
   $("milestone").hidden = !NATIVE || m === "order";
   $("score").textContent = String(game.score);
@@ -436,7 +451,7 @@ function finishOrder(outcome) {
 // Dev only (?dev=1): the seed and every drop, which replays this exact game in dev/sim.js.
 function gameCode() {
   return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container,
-    ...(game.proSetup ? { proVersion: SD.PRO_VERSION, proSetup: game.proSetup } : {}), steps, log: dropLog });
+    ...(game.feel ? { feel: true } : {}), ...(game.proSetup ? { proVersion: SD.PRO_VERSION, proSetup: game.proSetup } : {}), steps, log: dropLog });
 }
 
 // ════ Sheets ══════════════════════════════════════════════════════
@@ -543,6 +558,7 @@ function home(keepStarterOpen = false) {
     ${shopHero(bestLabel(playMode(), save.container))}
     <main class="shop-ticket">
       <div class="shop-heading">Order up</div>
+      ${FEEL_PROFILE ? `<p>${FEEL_TRIAL ? "Tuned physics" : "Current physics"} · Classic in Pantry Box · separate saves</p>` : ""}
       <div class="stack">
       ${resume ? `<button class="btn shop-play" data-act="continue"><span class="shop-play-icon">${artIcon("play")}</span>
         <span><strong>Continue</strong><small>${SD.MODES[resume.mode].name} · ${BOXES[resume.snap.container || "pantry"].name} · ${resume.snap.score} points</small></span>
@@ -588,7 +604,7 @@ function leaveRun() {
 
 function pauseSheet() {
   paused = true;
-  if (NATIVE || mode === "order") clearRunInput();
+  clearRunInput();
   if (mode === "rush") { saveGame(); renderRush(); }
   else if (NATIVE || mode === "order") saveGame();
   openSheet(`
@@ -1023,13 +1039,13 @@ muteLabel();
 // Phones would otherwise turn a long press into a context menu (Android) or a
 // callout and text selection (iOS), which cancels the touch mid-hold, so those
 // are switched off and the pointer is captured for the whole press.
-let pressing = false, pendingDrop = false, armedPress = false;
+let pressing = false, armedPress = false, pendingDrop = null;
 const canvas = $("view");
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
   if ((NATIVE && !e.isPrimary) || paused || game?.rush?.active || pendingRush) return;
   // With a tool armed, a press picks a snack and never drops one.
-  if (armed) { armedPress = true; pendingDrop = false; return; }
+  if (armed) { armedPress = true; return; }
   pressing = true; aimX = view.worldX(e.clientX, e.clientY); sound.wake();
   updateTip();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
@@ -1041,14 +1057,22 @@ canvas.addEventListener("pointerup", (e) => {
   if (paused || !pressing) return;
   pressing = false;
   if (game?.rush?.active || pendingRush) return;
-  aimX = view.worldX(e.clientX, e.clientY); pendingDrop = true; });
+  aimX = view.worldX(e.clientX, e.clientY);
+  queueDrop();
+  updateTip();
+});
+function queueDrop() {
+  // Preserve the first release while the previous drop cools down.
+  if (game?.status === "playing") pendingDrop ??= game.clampAim(aimX, game.current);
+}
 canvas.addEventListener("pointercancel", (e) => {
   if (NATIVE && !e.isPrimary) return;
   pressing = false; armedPress = false; updateTip();
 });
 const keys = {};
 function clearRunInput() {
-  pressing = armedPress = pendingDrop = false;
+  pressing = armedPress = false;
+  pendingDrop = null;
   pendingTool = null;
   for (const key of Object.keys(keys)) keys[key] = false;
   if (armed) disarm();
@@ -1065,7 +1089,7 @@ window.addEventListener("keydown", (e) => {
     if (game?.rush && (e.key === " " || e.key === "Enter") &&
       (e.target === $("rush-action") || e.target === $("rush-cancel"))) return;
     e.preventDefault();
-    if (!game?.rush?.active && !pendingRush) pendingDrop = true;
+    if (!game?.rush?.active && !pendingRush) queueDrop();
   }
 });
 window.addEventListener("keyup", (e) => { keys[e.key] = false; });
@@ -1116,7 +1140,7 @@ $("rush-action").addEventListener("click", () => {
   if (paused || pendingRush || !game?.canRush?.()) return;
   if (!rushPreview) rushPreview = game.rushPreview();
   else {
-    rushPreview = null; pendingRush = true; pendingDrop = false; pressing = false;
+    rushPreview = null; pendingRush = true; pendingDrop = null; pressing = false;
     sound.wake();
   }
   renderRush();
@@ -1223,6 +1247,7 @@ function updateTray() {
 }
 function disarm() { armed = null; view.armed = null; hint.classList.remove("on"); cancelTool.hidden = true; document.body.classList.remove("arming"); updateTray(); updateTip(); }
 function arm(id) {
+  pendingDrop = null;
   armed = id; document.body.classList.add("arming");
   hint.textContent = id === "spatula" ? "Tap a snack to lift it out" : id === "bump" ? "Tap the side of the crate to knock" : "Tap a snack to make it one bigger";
   cancelTool.hidden = !NATIVE;
@@ -1266,7 +1291,24 @@ function pickTarget(cx, cy) {
 // ════ Pop-ups and the chain counter ═════════════════════════════════
 const popLayer = $("pops"), chainEl = $("chain");
 const popPool = Array.from({ length: 14 }, () => { const d = document.createElement("div"); d.className = "pop"; popLayer.appendChild(d); return d; });
-let popNext = 0, chainTimer = 0;
+const contactPool = Array.from({ length: 6 }, () => {
+  const cue = document.createElement("span");
+  cue.className = "contact";
+  popLayer.appendChild(cue);
+  return cue;
+});
+let popNext = 0, contactNext = 0, chainTimer = 0;
+function contactPop(ev) {
+  const cue = contactPool[contactNext];
+  contactNext = (contactNext + 1) % contactPool.length;
+  const at = view.toScreen(ev.x, ev.y, 0);
+  cue.style.left = at.x + "px";
+  cue.style.top = at.y + "px";
+  cue.style.setProperty("--contact-size", ev.type === "drop" ? "22px" : (16 + 14 * Math.min(1, ev.speed / 18)) + "px");
+  cue.className = "contact " + ev.type;
+  void cue.offsetWidth;
+  cue.classList.add("go");
+}
 function scorePop(ev) {
   const d = popPool[popNext]; popNext = (popNext + 1) % popPool.length;
   const at = view.toScreen(ev.x, ev.y);
@@ -1295,9 +1337,10 @@ function showChain(n) {
 }
 
 // ════ Loop ════════════════════════════════════════════════════════
-function handle(ev) {
-  view.onEvent(ev);
+function handle(ev, mergeThisStep) {
+  if (ev.type !== "land" || !mergeThisStep) view.onEvent(ev);
   if (ev.type === "drop") {
+    contactPop(ev);
     sound.drop(ev.tier); updateLadder(); dirty = true;
     updatePreview();
     if (NATIVE && !BOT && mode !== "order" && !save.tips.dropped) {
@@ -1305,6 +1348,10 @@ function handle(ev) {
       persistSave();
       updateTip();
     }
+  }
+  if (ev.type === "land" && ev.speed >= 2) {
+    contactPop(ev);
+    if (!mergeThisStep) sound.contact(ev.speed);
   }
   if (ev.type === "rush" && ev.action === "blocked") toast("Conveyor blocked · charge kept");
   if (ev.type === "merge") {
@@ -1390,7 +1437,7 @@ function frame(now) {
       view.beforeStep(game);
       let drop = null;
       if (BOT) { if (game.canDrop() && game.snacks.every((s) => s.landed)) { aimX = SD.botAim(game, "careful", botRand); drop = aimX; } }
-      else if (pendingDrop && game.canDrop()) { drop = aimX; pendingDrop = false; }
+      else if (pendingDrop !== null && game.canDrop()) { drop = pendingDrop; pendingDrop = null; }
       let tool = null;
       if (pendingTool && !BOT) { tool = pendingTool; pendingTool = null; drop = null; dropLog.push([steps, "t", tool.id, tool.target == null ? null : tool.target]); }
       if (drop != null && game.status === "playing") dropLog.push([steps, drop]);
@@ -1399,7 +1446,8 @@ function frame(now) {
       game.step({ aim: aimX, drop, tool, rush });
       steps++;
       aimX = game.aim;
-      for (const ev of game.events) handle(ev);
+      const mergeThisStep = game.events.some((ev) => ev.type === "merge" || ev.type === "packed");
+      for (const ev of game.events) handle(ev, mergeThisStep);
       if (game.rush && (rush || game.events.some((ev) => ev.type === "rush" || ev.type === "drop"))) {
         renderRush();
         saveGame();

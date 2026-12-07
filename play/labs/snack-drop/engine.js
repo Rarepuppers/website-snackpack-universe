@@ -34,6 +34,9 @@
     friction: 0.45,
     restitution: 0.08
   };
+  // Opt-in Pantry Box trial. Keep ranked physics and older saves on their
+  // existing materials while the less slippery, lower-bounce variant is tested.
+  var PANTRY_FEEL = { floor: 0.68, grip: 0.53, restitution: 0.045 };
 
   // Containers (PLAN section 4a). Each changes only a few numbers from the
   // Pantry Box, which is the prototype's crate exactly. Collision walls follow
@@ -198,12 +201,14 @@
     if (restore && isRush !== (restore.mode === "rush")) restore = null;
     if (restore && isRush && (restore.rules !== RUSH_VERSION || !restore.rush)) restore = null;
     var box = isRush ? CONTAINERS.pantry : CONTAINERS[opts.container] || CONTAINERS.pantry;
+    var feel = opts.feel === true && rules.id === "classic" && box.id === "pantry" ? PANTRY_FEEL : null;
+    var grip = feel?.grip ?? box.grip ?? BALANCE.friction;
     var rand = rng(opts.seed == null ? 1 : opts.seed);
     var world = new planck.World({ gravity: { x: 0, y: -BALANCE.gravity }, allowSleep: true });
     var crate = world.createBody();
     var H = CRATE.half, Wl = CRATE.wall;
     var slope = wallSlope(box);
-    crate.createFixture({ shape: new planck.Box((box.baseHalf || H) + Wl, Wl, { x: 0, y: -Wl }, 0), friction: box.floor });
+    crate.createFixture({ shape: new planck.Box((box.baseHalf || H) + Wl, Wl, { x: 0, y: -Wl }, 0), friction: feel?.floor ?? box.floor });
     if (slope) {
       var low = -Wl, high = CRATE.height + Wl;
       var bottom = wallHalfAt(box, low), top = wallHalfAt(box, high);
@@ -235,6 +240,7 @@
 
     var g = {
       mode: rules.id, rules: rules, seed: opts.seed, world: world, container: box.id,
+      feel: Boolean(feel),
       proSetup: setup,
       guideOff: rules.id === "arcade" && (restore ? restore.guideOff : opts.guideOff) === true,
       line: box.line - (rules.lineDrop || 0), overLimit: rules.overLimit || BALANCE.overLimit,
@@ -370,7 +376,9 @@
     function makeBody(tier, x, y, angle, vel) {
       var t = TIERS[tier];
       var body = world.createBody({ type: "dynamic", position: { x: x, y: y }, angle: angle || 0, angularDamping: 0.3, linearDamping: 0.05 });
-      var fixture = body.createFixture({ shape: snackShape(tier), density: 1, friction: (box.grip != null ? box.grip : BALANCE.friction) - (t.shape === "box" ? Math.min(0.1, (box.grip != null ? box.grip : BALANCE.friction) / 3) : 0), restitution: box.lightBounce != null && tier <= 2 ? box.lightBounce : BALANCE.restitution });
+      var fixture = body.createFixture({ shape: snackShape(tier), density: 1,
+        friction: grip - (t.shape === "box" ? Math.min(0.1, grip / 3) : 0),
+        restitution: box.lightBounce != null && tier <= 2 ? box.lightBounce : feel?.restitution ?? BALANCE.restitution });
       if (vel) body.setLinearVelocity(vel);
       var s = { id: g.nextId++, tier: tier, body: body, fixture: fixture, born: g.time, landed: false, over: 0, alive: true };
       body.setUserData(s);
@@ -380,10 +388,19 @@
       return s;
     }
 
+    function land(s, other, contact) {
+      if (s?.tier == null || s.landed) return;
+      s.landed = true;
+      var p = contact.getWorldManifold(null).points[0];
+      var speed = Math.abs(s.body.getLinearVelocity().y - other.getLinearVelocity().y);
+      g.events.push({ type: "land", id: s.id, tier: s.tier, x: p.x, y: p.y, speed: speed });
+    }
+
     world.on("begin-contact", function (c) {
-      var a = c.getFixtureA().getBody().getUserData(), b = c.getFixtureB().getBody().getUserData();
-      if (a && a.tier != null) a.landed = true;
-      if (b && b.tier != null) b.landed = true;
+      var left = c.getFixtureA().getBody(), right = c.getFixtureB().getBody();
+      var a = left.getUserData(), b = right.getUserData();
+      land(a, right, c);
+      land(b, left, c);
       if (a && b && a.tier != null && a.tier === b.tier) pairs.push([a, b]);
     });
 
@@ -420,7 +437,7 @@
       makeBody(tier, x, CRATE.dropY, 0, { x: 0, y: -1 });
       g.drops++;
       g.dropMerges = 0; g.lastDrop = g.time;
-      g.events.push({ type: "drop", tier: tier, x: x });
+      g.events.push({ type: "drop", tier: tier, x: x, y: CRATE.dropY });
       g.current = g.next;
       var next = pick(rand);
       g.next = order?.sequence[g.drops + 1] ?? next;
@@ -500,7 +517,7 @@
         makeBody(slot.tier, x, CRATE.dropY, 0, { x: 0, y: -1 });
         rush.drops++; run.index++;
         g.lastDrop = g.time;
-        g.events.push({ type: "drop", tier: slot.tier, x: x, rapid: true });
+        g.events.push({ type: "drop", tier: slot.tier, x: x, y: CRATE.dropY, rapid: true });
         g.events.push({ type: "rush", action: "drop" });
       }
       run.blockedAt = null;

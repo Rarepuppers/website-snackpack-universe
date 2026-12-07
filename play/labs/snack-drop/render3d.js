@@ -239,7 +239,6 @@ export class Renderer {
     this.meshes = new Map();
     this.pops = new Map();
     this.squash = new Map();   // id -> seconds since it landed
-    this.wasLanded = new Set();
     this.prev = new Map();     // id -> position before the last physics step, for smooth drawing
     this.alpha = 1;
     this.shake = 0;
@@ -353,6 +352,9 @@ export class Renderer {
   // Called by the game on every event so effects line up with the physics.
   onEvent(ev) {
     this.faces.onEvent(ev);
+    if (ev.type === "land" && !this.reduced && ev.speed >= 2) {
+      this.squash.set(ev.id, { time: 0, strength: Math.min(0.11, ev.speed * 0.006) });
+    }
     if (ev.type === "shake") {
       if (ev.kind === "bump") this.startRunner(ev.side, ev.lead);
       if (ev.kind === "quake") {
@@ -363,8 +365,8 @@ export class Renderer {
     if (ev.type === "spatula") this.burst(ev.x, ev.y, "#fff3d6", 14);
     if (ev.type === "levelup") { this.burst(ev.x, ev.y, "#ffd54a", 22); if (ev.newId) this.pops.set(ev.newId, 0); }
     if (ev.type === "swap") { this.heldTier = this.nextTier = this.ghostTier = -1; this.swapPop = 0; }
-    if (ev.type === "merge" || ev.type === "packed") {
-      this.burst(ev.x, ev.y, TIER_COLORS[Math.min(ev.tier, TIER_COLORS.length - 1)], 10 + ev.tier * 3);
+    if (!this.reduced && (ev.type === "merge" || ev.type === "packed")) {
+      this.burst(ev.x, ev.y, TIER_COLORS[Math.min(ev.tier, TIER_COLORS.length - 1)], Math.min(18, 6 + ev.tier * 2));
       if (ev.tier >= 6) this.shake = Math.min(0.35, 0.08 + ev.tier * 0.02);
       if (ev.id) this.pops.set(ev.id, 0);
     }
@@ -631,8 +633,8 @@ export class Renderer {
   release() { this.push.target = 0; }
 
   // Screen position of a point on the game plane, for the score pop-ups.
-  toScreen(x, y) {
-    const v = this.tmpV.set(x, y, 0.8).project(this.camera), r = this.canvas.getBoundingClientRect();
+  toScreen(x, y, z = 0.8) {
+    const v = this.tmpV.set(x, y, z).project(this.camera), r = this.canvas.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   }
 
@@ -646,12 +648,15 @@ export class Renderer {
       const p = s.body.getPosition(), ang = s.body.getAngle(), o = this.prev.get(s.id), al = this.alpha;
       if (o) { m.position.set(o.x + (p.x - o.x) * al, o.y + (p.y - o.y) * al, 0); m.rotation.z = o.a + (ang - o.a) * al; }
       else { m.position.set(p.x, p.y, 0); m.rotation.z = ang; }
-      // Squash on landing: wider and flatter, then a small wobble back.
-      if (s.landed && !this.wasLanded.has(s.id)) { this.wasLanded.add(s.id); if (!this.pops.has(s.id)) this.squash.set(s.id, 0); }
-      if (this.squash.has(s.id)) {
-        const t = this.squash.get(s.id) + dt, d = 0.26;
-        if (t >= d) { this.squash.delete(s.id); m.scale.setScalar(1); }
-        else { const k = Math.sin((t / d) * Math.PI * 2.5) * (1 - t / d) * 0.14; m.scale.set(1 + k, 1 - k, 1); this.squash.set(s.id, t); }
+      const impact = this.squash.get(s.id);
+      if (impact) {
+        impact.time += dt;
+        const phase = impact.time / 0.19;
+        if (phase >= 1) { this.squash.delete(s.id); m.scale.setScalar(1); }
+        else {
+          const k = Math.sin(phase * Math.PI) * impact.strength;
+          m.scale.set(1 + k, 1 - k, 1);
+        }
       }
       if (this.pops.has(s.id)) {
         const t = this.pops.get(s.id) + dt;
@@ -660,7 +665,7 @@ export class Renderer {
         if (t > 0.22) this.pops.delete(s.id); else this.pops.set(s.id, t);
       }
     }
-    for (const [id, m] of this.meshes) if (!seen.has(id)) { this.scene.remove(m); this.meshes.delete(id); this.prev.delete(id); this.squash.delete(id); this.wasLanded.delete(id); }
+    for (const [id, m] of this.meshes) if (!seen.has(id)) { this.scene.remove(m); this.meshes.delete(id); this.prev.delete(id); this.squash.delete(id); }
 
     // Held snack, guide line, next snack.
     if (this.heldTier !== g.current) { this.heldTier = g.current; this.setHeld(this.held, g.current); }
@@ -774,7 +779,7 @@ export class Renderer {
   reset(game) {
     this.faces.reset(game);
     for (const m of this.meshes.values()) this.scene.remove(m);
-    this.meshes.clear(); this.pops.clear(); this.prev.clear(); this.squash.clear(); this.wasLanded.clear();
+    this.meshes.clear(); this.pops.clear(); this.prev.clear(); this.squash.clear();
     for (const c of this.crumbData) c.life = 0;
     this.push.amount = this.push.target = 0; this.shake = 0; this.quake = 0;
     this.run = null; if (this.runner) this.runner.visible = false;
