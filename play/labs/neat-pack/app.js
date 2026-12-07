@@ -25,7 +25,7 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
   'move-packed','return-to-tray','move-panel','packed-pieces','reset-panel','reset-confirm',
   'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','shelf-page','replay-boards','free-pack','finish-free',
-  'home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
+  'home-hero','home-art','home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
   'intro-goals','intro-goal-text','practise-next',
   'favorite-board','favorites-section','favorites-list','shuffle-replay','zoom-board','shelf-next',
@@ -66,9 +66,9 @@ async function start() {
     .then((response) => response.ok ? response.json() : {}).catch(() => ({}));
   const view = new PackingView(canvas, manifest, ui.bays);
   const phases = {
-    1:{ name:'Morning Bento', icon:'world_bakery' },
-    2:{ name:'Fridge and Pantry', icon:'world_farm' },
-    3:{ name:'Depot Dispatch', icon:'world_depot' },
+    1:{ name:'Morning Bento', icon:'world_bakery', art:manifest.art?.home_bento },
+    2:{ name:'Fridge and Pantry', icon:'world_farm', art:manifest.art?.home_farmhouse },
+    3:{ name:'Depot Dispatch', icon:'world_depot', art:manifest.art?.home_depot },
   };
   const story = [...worldOne,...contentLevels,...fridgeExpansion,...depotExpansion]
     .sort((a,b) => a.world-b.world || a.n-b.n);
@@ -655,6 +655,10 @@ async function start() {
   function updateHomeHero() {
     const number = homeTarget();
     const target = levels[number];
+    const art = phases[target.world].art ?? manifest.art?.home_bento ?? 'webp/launch/home_bento.webp';
+    const src = `./assets/${art}`;
+    if (ui['home-art'].getAttribute('src')!==src) ui['home-art'].src = src;
+    ui['home-hero'].dataset.world = target.world;
     const returning = Boolean(Object.keys(save.boards).length || Object.keys(save.stars).length);
     const club = lunchboxClub.includes(target);
     ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' :
@@ -756,7 +760,7 @@ async function start() {
         ui.bonus.prepend(image);
       });
     }
-    ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon}]) => {
+    ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon,art}]) => {
       const matching = story.map((level,i)=>({level,i})).filter(({level}) => level.world===Number(world));
       const first = matching.find(({level}) => allowed(level) && !save.stars[level.id]) ?? matching[0];
       const button = document.createElement('button');
@@ -764,7 +768,9 @@ async function start() {
       button.dataset.levelIndex = first.i;
       const image = new Image(29,29);
       image.alt = '';
-      image.src = `./assets/webp/ui/${icon}.webp`;
+      const sceneArt = world==='1' ? null : art;
+      image.src = sceneArt ? `./assets/${sceneArt}` : `./assets/webp/ui/${icon}.webp`;
+      if (sceneArt) image.loading = 'lazy';
       const detail = document.createElement('small');
       detail.textContent = native && !native.fullGame && Number(world)>1 ?
         (Number(world)===2 ? 'First puzzle free' : 'Full Game') :
@@ -772,6 +778,7 @@ async function start() {
       const frame = document.createElement('span');
       frame.className = 'world-icon';
       frame.append(image);
+      if (sceneArt) frame.classList.add('world-scene');
       const label = document.createElement('span');
       const title = document.createElement('strong');
       title.textContent = name;
