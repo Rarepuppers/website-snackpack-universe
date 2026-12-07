@@ -22,7 +22,7 @@ function drive(track, { seed = 187, skill = 'expert', cc = 100, solo = true, rac
   let slow = 0;
   let maxSlow = 0;
   for (let index = 0; !race.done && index < 9700; index++) {
-    const input = replay?.[index] ?? botInput(track, race.player, race.tick, skill);
+    const input = replay?.[index] ?? botInput(track, race.player, race.tick, skill, solo ? undefined : race.karts);
     if (trainingLine && !replay) {
       input.throttle *= 0.96;
       input.drift ||= Math.abs(input.steer) > 0.09;

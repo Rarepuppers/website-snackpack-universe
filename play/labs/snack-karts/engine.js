@@ -51,7 +51,7 @@ export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
       s: wrap(progress, track.length), progress, lap: 0, checkpoint: 0,
       drift: 0, driftHold: 0, tier: 0, boost: 0, boostTier: 0, boostSource: 0, lastPad: -1,
       wrongWay: 0, offTime: 0, wallHits: 0, respawns: 0, purples: 0, finish: null,
-      wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
+      passLine: null, passUntil: 0, wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
       contactX: 0, contactZ: 0, item: null, shield: false, spin: 0, sugar: 0, shove: 0, immunity: 0, lastHazard: null, slot, solo,
     };
   });
@@ -137,7 +137,8 @@ function move(race, kart, input) {
   const wallDrag = kart.wallSide && steer * kart.wallSide >= -0.12 ? 0.90 : 1;
   const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * multiplier * grip.speed * band * rush * wallDrag *
     (drifting ? 0.96 : 1) * (kart.spin > 0 ? 0.30 : 1);
-  kart.speed += clamp(targetSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * multiplier * grip.acceleration);
+  const clearSpeed = Math.min(targetSpeed, input.speedLimit ?? Infinity);
+  kart.speed += clamp(clearSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * multiplier * grip.acceleration);
   const assist = input.steeringAssist && kart.offset !== 0 && Math.abs(kart.offset) > track.width * 0.31
     ? clamp(angleDelta(track.at(kart.s + 7).angle, kart.heading) * 0.42 - kart.offset * 0.045, -0.26, 0.26)
     : 0;
@@ -179,7 +180,7 @@ export function resetKart(race, kart = race.player) {
   Object.assign(kart, pose, {
     s, heading: pose.angle, speed: 4, slip: 0, offset: 0,
     drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0,
-    wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
+    passLine: null, passUntil: 0, wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
     progress: kart.lap * track.length + s, respawns: kart.respawns + 1,
   });
 }
@@ -191,7 +192,8 @@ export function stepRace(race, control = {}) {
   if (race.tick <= 0) return;
   const controls = race.karts.map(kart => {
     if (kart === race.player) return control;
-    const next = botInput(race.track, kart, race.tick);
+    if (kart.finish !== null) return {};
+    const next = botInput(race.track, kart, race.tick, kart.skill, race.karts);
     if (!race.matchedRivals) next.throttle *= kart.skill === 'casual' ? 0.98 : 0.94;
     return next;
   });
