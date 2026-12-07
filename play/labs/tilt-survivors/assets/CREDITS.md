@@ -56,3 +56,10 @@ The character, card and boss cues and the Picnic, Freezer and boss music
 were synthesized for Tilt Survivors. AAC files are compatibility encodes of
 the same material. Editable `.blend`, PNG and WAV masters and their generators
 are in `shared-assets/art-source/tilt-survivors/` in the monorepo.
+
+## Tabletop surroundings
+
+The Bistro docket, bamboo-tea cup and tiled worktop, the picnic basket,
+stitched cloth and lawn, and the freezer drawer, handle, vent and dial were
+modelled and shaded for Tilt Survivors. Their editable masters are in
+`shared-assets/art-source/tilt-survivors/blender/tabletop-finish/`.
