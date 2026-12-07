@@ -183,11 +183,8 @@ function showActions(entries) {
 }
 
 function panel(state, heading, details, entries, rows = [], status = '') {
-  const wasRacing = mode === 'race';
   mode = state;
-  const racing = state === 'race';
-  game.toggleAttribute('data-racing', racing);
-  if (racing !== wasRacing) bridge({ type:'race-input', data:racing });
+  game.toggleAttribute('data-racing', state === 'race');
   const home = state === 'menu';
   $('overlay').dataset.screen = state;
   $('home-hero').hidden = !home;
