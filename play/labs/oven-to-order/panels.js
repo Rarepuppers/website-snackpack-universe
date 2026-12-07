@@ -10,7 +10,6 @@ export function showPanel(name,context) {
   const shop=shopFor(state);
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
-  panel.classList.toggle('review-map',name==='map' && reviewShops);
   panel.replaceChildren();
   function heading(text) { title.textContent=text; }
   function paragraph(text,css='') {
@@ -47,13 +46,17 @@ export function showPanel(name,context) {
       paragraph('Built-shop preview. Your saved shift is paused.');
       button('Return to saved shift',endPreview);
     }
-    const now=new Image(); now.className='map-art'; now.alt='The road winds through the farms of Bakery Hills';
-    now.src=asset('webp/art/map.webp'); panel.append(now);
-    for (const id of reviewShops || native ? shopOrder : ['bakery']) {
+    const fullMap=reviewShops || native;
+    const map=new Image();
+    map.className=fullMap ? 'map-art full-map-art' : 'map-art';
+    map.alt=fullMap ? 'A delivery road connects the Bakery, Diner and Depot' : 'The road winds through the farms of Bakery Hills';
+    map.src=asset(fullMap ? 'webp/art/shop_landmarks.webp' : 'webp/art/map.webp');
+    panel.append(map);
+    for (const id of fullMap ? shopOrder : ['bakery']) {
       const venue=shops[id], saved=progress(id);
       const locked=native && !shopAccess(id);
       row(venue.title,locked ? venue.region+' · Full Game' : venue.region+' · '+(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+
-        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),locked ? 'lock' : 'shop_'+id);
+        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),'landmark_'+id).classList.add('shop-row');
       const shiftLabel=id===shop.id && state.paid ? 'Return to '+venue.title : 'Open '+venue.title;
       if (reviewShops) {
         const actions=document.createElement('div');

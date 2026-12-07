@@ -193,7 +193,8 @@ body[data-hand="left"] .tray .task { grid-column:2; grid-row:1; }
 
 body[data-shop='diner'] h1 { font-size: clamp(20px,5.45vw,32px); }
 body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
-#panel.review-map .map-art { height:clamp(110px,17vh,165px); }
+#panel .full-map-art { height:auto; aspect-ratio:3 / 2; object-fit:contain; }
+#panel .shop-row img { width:45px; height:45px; border-radius:7px; object-fit:cover; }
 #panel .shop-actions { display:flex; gap:8px; }
 #panel .shop-actions button { flex:1; width:auto; }
 

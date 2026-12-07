@@ -70,5 +70,29 @@
     ],
     "maxBytes": 5000,
     "milestone": 4
+  },
+  "webp/art/shop_landmarks.webp": {
+    "size": [
+      960,
+      640
+    ],
+    "maxBytes": 100000,
+    "milestone": 3
+  },
+  "webp/ui/landmark_diner.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 10000,
+    "milestone": 3
+  },
+  "webp/ui/landmark_depot.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 10000,
+    "milestone": 3
   }
 }

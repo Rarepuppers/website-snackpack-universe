@@ -707,5 +707,88 @@
     "group": "prop",
     "maxTris": 1800,
     "milestone": 3
+  },
+  "diner_finish_room": {
+    "file": "glb/diner_finish_room.glb",
+    "group": "kit",
+    "maxTris": 9000,
+    "milestone": 3
+  },
+  "diner_finish_popper": {
+    "file": "glb/diner_finish_popper.glb",
+    "group": "prop",
+    "maxTris": 1100,
+    "milestone": 3
+  },
+  "diner_finish_counter": {
+    "file": "glb/diner_finish_counter.glb",
+    "group": "prop",
+    "maxTris": 1300,
+    "milestone": 3
+  },
+  "diner_finish_prep": {
+    "file": "glb/diner_finish_prep.glb",
+    "group": "prop",
+    "maxTris": 350,
+    "milestone": 3
+  },
+  "diner_finish_window": {
+    "file": "glb/diner_finish_window.glb",
+    "group": "prop",
+    "maxTris": 850,
+    "milestone": 3
+  },
+  "depot_finish_room": {
+    "file": "glb/depot_finish_room.glb",
+    "group": "kit",
+    "maxTris": 6500,
+    "milestone": 3
+  },
+  "depot_finish_sort": {
+    "file": "glb/depot_finish_sort.glb",
+    "group": "prop",
+    "maxTris": 400,
+    "milestone": 3
+  },
+  "depot_finish_dock": {
+    "file": "glb/depot_finish_dock.glb",
+    "group": "prop",
+    "maxTris": 550,
+    "milestone": 3
+  },
+  "depot_finish_item_box_bakery": {
+    "file": "glb/depot_finish_item_box_bakery.glb",
+    "group": "item",
+    "maxTris": 350,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "depot_finish_item_box_popcorn": {
+    "file": "glb/depot_finish_item_box_popcorn.glb",
+    "group": "item",
+    "maxTris": 350,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "depot_finish_item_box_mixed": {
+    "file": "glb/depot_finish_item_box_mixed.glb",
+    "group": "item",
+    "maxTris": 350,
+    "milestone": 3,
+    "stackH": 0.2
+  },
+  "depot_finish_item_pallet_load": {
+    "file": "glb/depot_finish_item_pallet_load.glb",
+    "group": "item",
+    "maxTris": 350,
+    "milestone": 3,
+    "stackH": 0.6
+  },
+  "depot_finish_item_wrapped_pallet": {
+    "file": "glb/depot_finish_item_wrapped_pallet.glb",
+    "group": "item",
+    "maxTris": 350,
+    "milestone": 3,
+    "stackH": 0.6
   }
 }

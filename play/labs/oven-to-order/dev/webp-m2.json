@@ -359,5 +359,12 @@
       512
     ],
     "maxBytes": 60000
+  },
+  "webp/ui/landmark_bakery.webp": {
+    "size": [
+      128,
+      128
+    ],
+    "maxBytes": 10000
   }
 }
