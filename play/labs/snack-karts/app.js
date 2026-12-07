@@ -30,6 +30,7 @@ const savedSettings = () => ({
   racer: Number.isInteger(save.settings.racer) ? clamp(save.settings.racer,0,native ? 7 : 1) : 0,
   control: save.settings.control === 'slide' ? 'slide' : 'buttons',
   controlSelected: save.settings.controlSelected ?? ['slide', 'buttons'].includes(save.settings.control),
+  orientation: save.settings.orientation === 'landscape' ? 'landscape' : 'portrait',
   showBrake: save.settings.showBrake === true,
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
@@ -49,6 +50,7 @@ const controls = { anchor: null, held: new Map(), steer: 0, keys: new Set(), fir
 const steerButtons = [...document.querySelectorAll('[data-steer]')];
 const holdButtons = [...steerButtons, $('brake')];
 const coarsePointer = matchMedia('(pointer: coarse)');
+const wideView = matchMedia('(orientation: landscape)');
 const lessonSteps = [
   'Steer left',
   'Now steer right',
@@ -70,6 +72,7 @@ let race;
 let view;
 let mode = 'loading';
 let loadingRace = false;
+let changingOrientation = false;
 let raceKind = 'practice';
 let previousFrame = null;
 let accumulator = 0;
@@ -186,6 +189,8 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('overlay').hidden = state === 'race';
   $('hud').hidden = state !== 'race';
   $('drive').hidden = state !== 'race' || !!perf;
+  $('starting-grid').hidden = true;
+  $('race-medal').hidden = true;
   $('setup').hidden = state !== 'menu' && state !== 'pause';
   $('pause-guide').hidden = state !== 'pause';
   $('how-to-drive').hidden = !home;
@@ -395,6 +400,17 @@ function announce(text, ticks = 155) {
   announceUntil = race.tick + ticks;
 }
 
+function showStartingGrid() {
+  const grid = $('starting-grid');
+  const entries = race.karts.length > 1 && !perf ? [...race.karts].sort((a,b) => a.slot - b.slot) : [];
+  grid.replaceChildren(...entries.map(kart => {
+    const entry = document.createElement('li');
+    entry.textContent = kart.id === 0 ? `You · ${RACERS[kart.model].short}` : kart.name;
+    if (kart.id === 0) entry.dataset.player = '';
+    return entry;
+  }));
+}
+
 function hud() {
   const player = race.player;
   const place = standings(race).indexOf(player) + 1;
@@ -402,6 +418,7 @@ function hud() {
   setText('lap', `${Math.min(race.track.laps, player.lap + 1)} / ${race.track.laps}`);
   setText('time', formatTime(race.tick));
   $('wrong').hidden = player.wrongWay < 1.5 || mode !== 'race';
+  $('starting-grid').hidden = race.tick >= 0 || race.karts.length < 2 || !!perf;
   const tier = player.tier || (player.boost > 0 ? player.boostTier : 0);
   $('drift-meter').dataset.tier = tier;
   setText('drift-label', player.boost > 0 ? 'Boost' : (['Drift', 'Blue drift', 'Orange drift', 'Purple drift'][tier]));
@@ -553,7 +570,7 @@ function trackFor(id,classId) {
 }
 
 async function startRace(track, kind, options = {}) {
-  if (loadingRace) return;
+  if (loadingRace || changingOrientation) return;
   loadingRace = true;
   const priorMode = mode;
   readSettings();
@@ -589,6 +606,7 @@ async function startRace(track, kind, options = {}) {
     race.recorded = [];
   }
   raceKind = kind;
+  showStartingGrid();
   lesson = kind === 'lesson' ? { step: 0, turnTicks: 0 } : null;
   if (lesson) race.boxes = [{ s: 12, offset: 0, readyAt: Infinity, item: 'espresso' }];
   introFlags = options.tutorial ? { turn: false, drift: false, boost: false, item: false } : null;
@@ -601,7 +619,7 @@ async function startRace(track, kind, options = {}) {
 }
 
 function startCup() {
-  if (loadingRace) return;
+  if (loadingRace || changingOrientation) return;
   readSettings();
   if (!applicable('cup')) { showLock(); return; }
   const cup = save.cup;
@@ -776,6 +794,7 @@ function raceFinished() {
       [['Race again', practice], ['Menu', menu], ['Garage', () => showGarage()]],
       order.map(kart => ({ id: kart.id, value: kart.finish === null ? '—' : formatTime(kart.finish) })),
       rewardSummary(coins,stars,garageGoal()));
+    showRaceMedal(position, finish);
     return;
   }
   const cup = save.cup;
@@ -798,7 +817,17 @@ function raceFinished() {
     [[last ? 'Podium' : 'Next race', last ? completedCup : playNext], ['Menu', menu]],
     order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })),
     rewardSummary(coins,stars,`Cup standing ${rank + 1} of 6 · ${points} pts · ${next}`));
+  showRaceMedal(position, finish);
   sound.cue({ type: 'podium' });
+}
+
+function showRaceMedal(position, finish) {
+  const label = TROPHIES[position];
+  if (finish === null || !label) return;
+  const medal = $('race-medal');
+  medal.dataset.medal = label.toLowerCase();
+  setText('race-medal', `${label} race medal`);
+  medal.hidden = false;
 }
 
 function pause() {
@@ -817,6 +846,7 @@ function showPause() {
 }
 
 function resume() {
+  if (changingOrientation) return;
   readSettings();
   const cup = CUPS.findIndex(entry => entry.tracks.includes(race.track.id));
   const selected = raceKind === 'lesson' ? '100' : raceKind === 'cup' ? save.cup?.raceClass : raceKind === 'trial' || raceKind === 'daily'
@@ -938,11 +968,15 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => controls.keys.delete(event.code));
 window.addEventListener('blur', clearInput);
+wideView.addEventListener('change', () => {
+  clearInput();
+  pause();
+});
 window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.snackKartsVisibility = visible => { if (!visible) pause(); };
 for (const control of document.querySelectorAll('#setup input, #setup select')) {
-  if (['practice-track','cup','race-class'].includes(control.id)) continue;
+  if (['practice-track','cup','race-class','screen-orientation'].includes(control.id)) continue;
   control.addEventListener('change', () => {
     if (control.id === 'controls') settings.controlSelected = true;
     readSettings();
@@ -952,6 +986,24 @@ for (const control of document.querySelectorAll('#setup input, #setup select')) 
 $('pause').addEventListener('click', pause);
 $('how-to-drive').addEventListener('click', () => showDriveGuide(menu));
 $('pause-guide').addEventListener('click', () => showDriveGuide(showPause));
+$('screen-orientation').addEventListener('change', event => {
+  if (!native || changingOrientation || !['menu','pause'].includes(mode)) return;
+  changingOrientation = true;
+  event.target.disabled = true;
+  bridge({ type:'orientation', data:event.target.value });
+});
+window.snackKartsOrientation = (value, accepted) => {
+  changingOrientation = false;
+  $('screen-orientation').disabled = false;
+  if (accepted && ['portrait','landscape'].includes(value)) {
+    settings.orientation = value;
+    persist();
+  } else {
+    $('status').hidden = false;
+    setText('status', 'This orientation couldn’t be applied.');
+  }
+  $('screen-orientation').value = settings.orientation;
+};
 const itemButton = $('fire');
 itemButton.addEventListener('pointerdown', event => {
   if (mode !== 'race' || itemButton.disabled || controls.itemPointer !== null || event.button !== 0) return;
@@ -1010,30 +1062,36 @@ window.snackKartsEntitlement = value => {
 };
 
 let nativeHydrated;
-window.snackKartsInitialize = ({ save: nativeSave, fullGame, buildInfo }) => {
+window.snackKartsInitialize = ({ save: nativeSave, fullGame, buildInfo, orientation }) => {
   globalThis.snackKartsNativeSave = nativeSave;
   const { version, build } = buildInfo ?? {};
   if (version && build) setText('build-version', `v${version} (${build})`);
   paid = native && fullGame === true;
-  nativeHydrated?.();
+  nativeHydrated?.(orientation);
 };
 
 async function boot() {
+  if (native) document.documentElement.dataset.native = '';
   $('home-art').src = assetURL('assets/art/home-hero.webp');
   if (native) setText('build-version', '');
   if (native && window.ReactNativeWebView) {
-    await new Promise(resolve => {
+    const orientation = await new Promise(resolve => {
       const fallback = setTimeout(resolve,3000);
-      nativeHydrated = () => { clearTimeout(fallback); nativeHydrated = null; resolve(); };
+      nativeHydrated = value => { clearTimeout(fallback); nativeHydrated = null; resolve(value); };
       bridge({type:'hydrate'});
     });
     save = loadSave();
     Object.assign(settings,savedSettings());
+    if (['portrait','landscape'].includes(orientation)) {
+      settings.orientation = orientation;
+      $('orientation-setting').hidden = false;
+    }
     cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,2) : 0;
   }
   for (const [id, field] of Object.entries(labels)) $(id).checked = settings[field];
   syncSelectors();
   $('controls').value = settings.control;
+  $('screen-orientation').value = settings.orientation;
   $('graphics').value = settings.quality;
   $('host').src = assetURL('assets/icons/mabel-crumb.webp');
   $('drive-guide-items').replaceChildren(...Object.entries(ITEMS).map(([id, item]) => {

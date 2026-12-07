@@ -61,6 +61,45 @@ button:active { filter: brightness(.88); }
   color: #fff2c6;
   text-shadow: 0 4px 0 #6b3828, 0 0 16px #381e16;
 }
+.starting-grid {
+  position: absolute;
+  top: calc(max(var(--margin), env(safe-area-inset-top)) + 59px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(310px, calc(100% - 26px));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.starting-grid li {
+  padding: 4px 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #30211bef;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.starting-grid li[data-player] { background: #ffd78a; border-color: #fff1c5; color: #33251c; }
+.big-text .starting-grid li { font-size: 14px; }
+.race-medal {
+  width: fit-content;
+  margin: 4px 0 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: #2d211c;
+  font-size: 13px;
+  font-weight: 900;
+}
+.race-medal[data-medal="gold"] { background: #ffd77e; }
+.race-medal[data-medal="silver"] { background: #e2ebef; }
+.race-medal[data-medal="bronze"] { background: #efae87; }
+.big-text .race-medal { font-size: 16px; }
 .wrong {
   position: absolute;
   inset: 20% 0 auto;
@@ -197,6 +236,23 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 
 @media (min-aspect-ratio: 10/11) {
   #game { max-width: 510px; margin-inline: auto; box-shadow: 0 0 80px #21150c; }
+}
+@media (orientation: landscape) {
+  html[data-native] #game { max-width: none; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #game { max-width: none; }
+  .hud { right: max(var(--margin), env(safe-area-inset-right)); justify-content: start; }
+  #pause { margin-inline-start: auto; }
+  .pedals { grid-template-columns: auto auto 1fr auto; column-gap: 10px; }
+  .pedals [data-steer="-1"] { grid-column: 2; }
+  .pedals #brake { grid-column: 4; }
+  .pedals button { width: 65px; height: 52px; }
+  .drift-meter { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px); }
+  .item-button { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 79px); }
+  .starting-grid { width: min(470px, calc(100% - 28px)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .race-message { inset-block-start: 34%; }
+  [data-screen="menu"] .home-hero { aspect-ratio: 3.3; }
 }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #host { width: 64px; height: 64px; object-fit: cover; border-radius: 16px; border: 1px solid var(--line); }
