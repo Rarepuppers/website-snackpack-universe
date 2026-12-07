@@ -23,6 +23,7 @@
     </div>
     <button type="button" id="pause" aria-label="Pause race">Ⅱ</button>
   </header>
+  <ol id="starting-grid" class="starting-grid" aria-label="Starting grid" hidden></ol>
   <div id="race-message" class="race-message" aria-live="polite"></div>
   <p id="ghost-label" class="ghost-label" hidden></p>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
@@ -54,6 +55,7 @@
         <img id="host" alt="Mabel Crumb" width="68" height="68" hidden>
       </div>
       <p id="intro">Four races on Mabel Crumb’s kitchen counter.</p>
+      <p id="race-medal" class="race-medal" hidden></p>
       <p id="status" role="status" hidden></p>
       <ol id="results" class="results" hidden></ol>
       <div id="garage" class="garage" hidden></div>
@@ -95,6 +97,9 @@
         <div class="options">
           <label>Controls
             <select id="controls"><option value="buttons">Buttons</option><option value="slide">Thumb slide</option></select>
+          </label>
+          <label id="orientation-setting" hidden>Screen orientation
+            <select id="screen-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
           </label>
           <label id="cup-setting">Cup<select id="cup"></select></label>
           <label id="class-setting">Class<select id="race-class"></select></label>

@@ -686,7 +686,7 @@ export async function createView(canvas, track, low) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(1, h);
-      camera.fov = w < h ? 56 : 48;
+      camera.fov = w < h ? 56 : 51;
       camera.updateProjectionMatrix();
     }
     const clock = (race.tick - 1 + blend) / 60;
@@ -791,11 +791,11 @@ export async function createView(canvas, track, low) {
     }
     const portrait = width < height;
     const zoom = scheme === 'fixed' ? 1.27 : 1;
-    const cameraHeight = (portrait ? 11.2 : 8.3) * zoom;
-    const trailing = (portrait ? 8.4 : 7.0) * zoom;
+    const cameraHeight = (portrait ? 11.2 : 9.4) * zoom;
+    const trailing = (portrait ? 8.4 : 8.0) * zoom;
     const boost = !reducedMotion && player.boost > 0 ? player.boostTier * 0.10 : 0;
     cameraBoost = reducedMotion ? 0 : cameraBoost + (boost - cameraBoost) * damp(9, frame);
-    const lead = scheme === 'chase' ? (portrait ? 4.2 : 3.0) + cameraSpeed * 0.075 : 0.8;
+    const lead = scheme === 'chase' ? (portrait ? 4.2 : 4.0) + cameraSpeed * 0.075 : 0.8;
     camera.position.set(anchor.x - ax * (trailing + cameraBoost), anchor.y + cameraHeight,
       anchor.z - az * (trailing + cameraBoost));
     look.set(anchor.x + ax * lead, anchor.y, anchor.z + az * lead);
