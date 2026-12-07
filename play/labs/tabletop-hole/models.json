@@ -62,6 +62,10 @@
   "world1": {
     "town_bakery_hills": "assets/models/town_bakery_hills.glb",
     "bakery_shop": "assets/models/bakery_shop.glb",
+    "bakery_maple_finish": "assets/models/bakery_maple_finish.glb",
+    "bakery_prep_finish": "assets/models/bakery_prep_finish.glb",
+    "bakery_wedding_finish": "assets/models/bakery_wedding_finish.glb",
+    "bakery_delivery_finish": "assets/models/bakery_delivery_finish.glb",
     "bistro_counter": "assets/models/bistro_counter.glb",
     "bistro_board": "assets/art/bistro_counter_board.webp",
     "figurine_corgi": "assets/models/figurine_corgi.glb",
@@ -78,6 +82,7 @@
     },
     "ridge": {
       "counter": "assets/models/counter_ridge.glb",
+      "counter_night": "assets/models/counter_ridge_night.glb",
       "board": "assets/models/board_ridge.glb"
     }
   },

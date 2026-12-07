@@ -270,6 +270,17 @@ await validated("counter_bakery",manifest.proof?.counter_bakery,data => {
   check(triangles <= 12000,"exceeds 12,000 triangles");
   return `${triangles}/12000 triangles, play rectangle clear`;
 });
+let bakeryFinish = 0, bakeryDelivery = 0;
+for (const id of ["maple","prep","wedding","delivery"]) {
+  await validated(`bakery_${id}_finish`,manifest.world1?.[`bakery_${id}_finish`],data => {
+    const { triangles } = inspect(data);
+    const limit = id === "delivery" ? 2500 : 700;
+    check(triangles <= limit,`exceeds ${limit} triangles`);
+    if (id === "delivery") bakeryDelivery = triangles;
+    else bakeryFinish = Math.max(bakeryFinish,triangles);
+    return `${triangles}/${limit} triangles`;
+  });
+}
 await validated("hole_concepts",manifest.proof?.hole_concepts,data => {
   check(data.length >= 33 && data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])) &&
     data.toString("ascii",12,16) === "IHDR", "invalid PNG header");
@@ -383,6 +394,12 @@ for (const world of Object.keys(TH.PAID_LEVELS)) {
   await validated(`host_${world}`,`assets/art/host_${world}.webp`,data => webp(data,384,384,45000));
   await validated(`map_${world}`,`assets/art/world_${world}_map.webp`,data => webp(data,900,440,150000));
 }
+await validated("ridge_counter_night",manifest.worlds?.ridge?.counter_night,data => {
+  const { triangles } = inspect(data);
+  check(triangles <= 12000,"exceeds 12,000 triangles");
+  paidScenery.ridge.night = triangles;
+  return `${triangles}/12000 triangles`;
+});
 for (const id of ["honeypot","float_crate","tea_case","lighthouse_harbour","popcorn","chilli","pepper_crate","grill"]) {
   await validated(`sticker_${id}`,`assets/art/sticker_${id}.webp`,data => webp(data,256,256,20000,true));
 }
@@ -397,7 +414,9 @@ for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Obj
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }
   const scenery = paidScenery[level.world];
-  const withBackdrop = triangles+(scenery?.counter ?? dioramaTriangles)+(level.town ? (scenery?.board ?? worldTriangles) : 0);
+  const counter = (level.night ? scenery?.night : scenery?.counter) ?? dioramaTriangles + bakeryFinish;
+  const board = scenery?.board ?? worldTriangles + bakeryDelivery;
+  const withBackdrop = triangles + counter + (level.town ? board : 0);
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }
