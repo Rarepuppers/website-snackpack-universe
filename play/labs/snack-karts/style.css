@@ -660,45 +660,45 @@ button.home-row { padding: 4px 9px; }
   [data-screen="menu"] .extra-actions button { flex-direction: column; font-size: 12px; }
 }
 
-/* Review palette. Applied only by the explicit menuPreview=cream URL option. */
-[data-menu-preview="cream"] :is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) {
+/* The light menu palette is scoped to the stopped screens. */
+:is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) {
   --cream: #233249;
   --ink: #233249;
   --warm: #f6b95f;
   --line: #bba58e;
 }
-[data-menu-preview="cream"] :is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) .panel {
+:is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) .panel {
   color: #233249;
   background: #fff2dc;
   border-color: #bba58e;
 }
-[data-menu-preview="cream"] :is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) :is(#panel-title,#intro,#status,.brand,.class-note) {
+:is([data-screen="menu"], [data-screen="settings"], [data-screen="pause"]) :is(#panel-title,#intro,#status,.brand,.class-note) {
   color: #43516a;
 }
-[data-menu-preview="cream"] [data-screen="menu"] .cup-card { --cup-accent:#966018; background:#fff0d7; }
-[data-menu-preview="cream"] [data-screen="menu"] .cup-card[data-cup="picnic"] { --cup-accent:#286450; background:#e3f1e5; }
-[data-menu-preview="cream"] [data-screen="menu"] .cup-card[data-cup="midnight"] { --cup-accent:#59417c; background:#eee4fa; }
-[data-menu-preview="cream"] [data-screen="menu"] .cup-crest { background:#fffaf1; }
-[data-menu-preview="cream"] [data-screen="menu"] :is(#change-kart,.extra-actions button,#home-settings,.cup-actions button + button,#bonus-track .cup-actions button,select) {
+[data-screen="menu"] .cup-card { --cup-accent:#966018; background:#fff0d7; }
+[data-screen="menu"] .cup-card[data-cup="picnic"] { --cup-accent:#286450; background:#e3f1e5; }
+[data-screen="menu"] .cup-card[data-cup="midnight"] { --cup-accent:#59417c; background:#eee4fa; }
+[data-screen="menu"] .cup-crest { background:#fffaf1; }
+[data-screen="menu"] :is(#change-kart,.extra-actions button,#home-settings,.cup-actions button + button,#bonus-track .cup-actions button,select) {
   color:#233249;
   background:#dceaf3;
   border-color:#a4b8c7;
 }
-[data-menu-preview="cream"] [data-screen="menu"] :is(#change-kart .choice-action,#change-kart small,#bonus-track small) { color:#43516a; }
-[data-menu-preview="cream"] [data-screen="menu"] #bonus-track { background:#fffaf1; }
-[data-menu-preview="cream"] [data-screen="menu"] .full-game-card { color:#342347; background:#eee4fa; border-color:#b5a0c9; }
-[data-menu-preview="cream"] [data-screen="menu"] .full-game-card small { color:#59417c; }
-[data-menu-preview="cream"] [data-screen="menu"] #build-version { color:#43516a; }
-[data-menu-preview="cream"] :is([data-screen="settings"],[data-screen="pause"]) :is(.settings-tabs button,.setting-choice label span,.setting-switch,.guide-button,#secondary,#tertiary,.home-utilities button),
-[data-menu-preview="cream"] [data-screen="settings"] #primary {
+[data-screen="menu"] :is(#change-kart .choice-action,#change-kart small,#bonus-track small) { color:#43516a; }
+[data-screen="menu"] #bonus-track { background:#fffaf1; }
+[data-screen="menu"] .full-game-card { color:#342347; background:#eee4fa; border-color:#b5a0c9; }
+[data-screen="menu"] .full-game-card small { color:#59417c; }
+[data-screen="menu"] #build-version { color:#43516a; }
+:is([data-screen="settings"],[data-screen="pause"]) :is(.settings-tabs button,.setting-choice label span,.setting-switch,.guide-button,#secondary,#tertiary,.home-utilities button),
+[data-screen="settings"] #primary {
   color:#233249;
   background:#fffaf1;
   border-color:#bba58e;
 }
-[data-menu-preview="cream"] [data-screen="settings"] #setup :is(.setting-choice input:checked + span,.settings-tabs button[aria-selected="true"]) {
+[data-screen="settings"] #setup :is(.setting-choice input:checked + span,.settings-tabs button[aria-selected="true"]) {
   background:#f6b95f;
   border-color:#a57123;
 }
-[data-menu-preview="cream"] [data-screen="settings"] :is(.setting-switch small,.setting-note) { color:#43516a; }
-[data-menu-preview="cream"] :is([data-screen="menu"],[data-screen="settings"],[data-screen="pause"]) :is(button:focus-visible,input:focus-visible,select:focus-visible),
-[data-menu-preview="cream"] [data-screen="settings"] .setting-choice input:focus-visible + span { outline-color:#233249; }
+[data-screen="settings"] :is(.setting-switch small,.setting-note) { color:#43516a; }
+:is([data-screen="menu"],[data-screen="settings"],[data-screen="pause"]) :is(button:focus-visible,input:focus-visible,select:focus-visible),
+[data-screen="settings"] .setting-choice input:focus-visible + span { outline-color:#233249; }

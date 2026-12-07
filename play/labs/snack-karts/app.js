@@ -16,7 +16,6 @@ import { clamp, makeTrack } from './track.js';
 
 const params = new URLSearchParams(location.search || globalThis.snackKartsQuery || '');
 const routePreview = params.get('routePilot') === '1';
-if (params.get('menuPreview') === 'cream') document.documentElement.dataset.menuPreview = 'cream';
 const $ = id => document.getElementById(id);
 const game = $('game');
 const canvas = $('race');
