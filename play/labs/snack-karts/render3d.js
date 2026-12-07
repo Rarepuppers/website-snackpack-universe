@@ -4,16 +4,23 @@ import { readGLB } from './glb.js';
 import { RACERS } from './data/racers.js';
 import { edition } from './data/content.js';
 import { SURFACES } from './surfaces.js';
+import { COURSE_ART, tabletop } from './course-art.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
 const BODY_MODELS = RACERS.map(racer => racer.model);
 const GARAGE_BODIES = ['toaster_turbo','milk_carton_buggy','shopping_cart_cruiser','boba_cup_capsule'];
-const PAID_PROPS = ['prop_picnic','prop_plate','prop_melon','prop_ant_hill','prop_sandwich','prop_fountain','prop_market_shelf','prop_basket','prop_slushie','prop_checkout','hazard_scanner'];
-const PROP_NAMES = ['toaster', 'mug', 'teapot', 'bowl', 'butter', 'jam', 'loaf', 'croissant',
-  'egg', 'cake', 'crumb', 'crumb_b', 'crumb_c', 'cookie', 'scone'];
 const TIER_COLORS = ['blue', 'orange', 'purple'];
 const TIER_LIGHT = [0, 0x72c9ff, 0xffa64c, 0xcc88ff];
 const FIXED_ANGLE = -0.48;
+const LIGHTING = {
+  maple: [0xd7c2aa, 0xfff1d9, 0xa27d85, 0.013],
+  tile: [0xbac9c9, 0xeaf8f8, 0x889cb0, 0.012],
+  enamel: [0xa7a2ae, 0xf0e9ed, 0x96808a, 0.014],
+  gingham: [0xd5c7aa, 0xfff1d6, 0x8c9078, 0.013],
+  grass: [0xc3d09c, 0xf6f2d3, 0x879963, 0.012],
+  soil: [0xccb283, 0xf8e8c8, 0x877b62, 0.012],
+  market: [0x918cab, 0xe2e7fa, 0x7f718b, 0.012],
+};
 const THEMES = {
   breakfast: { road: 0x615052, table: 0xbe8557 },
   sink: { road: 0x4d5863, table: 0x92a2a0 },
@@ -24,8 +31,7 @@ const THEMES = {
   market: { road: 0x4c516c, table: 0x796b8a }, freezer: { road: 0x536279, table: 0x8fa9c3 },
   shelf: { road: 0x5c4d65, table: 0x886c8e }, checkout: { road: 0x504563, table: 0x88628a },
 };
-const PHASE_MODELS = ['prop_sink', 'prop_sponge', 'prop_pan',
-  'hazard_bubbles', 'hazard_milk', 'hazard_toast', 'hazard_burner',
+const COMMON_MODELS = ['edge_straight', 'start_gate', 'butter_boost_pad', 'item_box', 'prop_crumb_b',
   'item_peel', 'item_shield', 'item_espresso', 'item_rocket', 'item_sugar'];
 
 function loadTexture(name) {
@@ -145,7 +151,7 @@ function vergePosition(track, s, side, verge, radius) {
   return null;
 }
 
-function buildCourse(scene, track, models) {
+function buildCourse(scene, track, models, low = false) {
   const footprints = new Map();
   const bound = new T.Box3();
   function footprint(name) {
@@ -170,11 +176,8 @@ function buildCourse(scene, track, models) {
   if (track.verge && track.verge !== 'curb') {
     for (const side of [-1,1]) scene.add(strip(track,280,0.69,-0.020,SURFACES[track.verge].color,side * (track.width / 2 - 0.39)));
   }
-  const table = new T.Mesh(new T.BoxGeometry(105, 1.4, 106),
-    new T.MeshStandardMaterial({ color: theme.table, roughness: 0.85 }));
-  table.position.y = -0.83;
-  table.userData.owned = true;
-  scene.add(table);
+  const art = COURSE_ART[track.theme] ?? COURSE_ART.breakfast;
+  scene.add(tabletop(art, low));
   const kitchen = new T.Mesh(new T.PlaneGeometry(950, 950),
     new T.MeshStandardMaterial({ color: 0xd4cac0, roughness: 0.9 }));
   kitchen.rotation.x = -Math.PI / 2;
@@ -182,9 +185,6 @@ function buildCourse(scene, track, models) {
   kitchen.position.y = -2.1;
   scene.add(kitchen);
 
-  const paidTheme = ['picnic','melon','ant','fountain'].includes(track.theme) ? PAID_PROPS.slice(0,6)
-    : ['market','freezer','shelf','checkout'].includes(track.theme) ? PAID_PROPS.slice(6,10) : [];
-  const props = paidTheme.length ? [...paidTheme, ...PROP_NAMES.slice(2,11).map(name=>`prop_${name}`)] : PROP_NAMES.map(name=>`prop_${name}`);
   const segmentLength = track.length / 12;
   for (let area = 0; area < 12; area++) {
     const origin = area * segmentLength;
@@ -196,24 +196,76 @@ function buildCourse(scene, track, models) {
       }
     }
     batch(scene, models.edge_straight, edges);
+  }
 
-    // Split scenery into twelve frustum-cullable groups. 150 placements,
-    // with repeats drawn through instancing inside each group.
-    for (let i = 0; i < props.length; i++) {
-      const placements = [];
-      for (let index = 0; index < (area % 2 ? 12 : 13); index++) {
-        const prop = (index + area * 4) % props.length;
-        if (i !== prop) continue;
-        const side = (index + area) % 2 ? -1 : 1;
-        const s = origin + segmentLength * (index + 0.42) / 13;
-        const landmark = ['toaster', 'teapot', 'mug', 'bowl'].some(name => props[prop] === `prop_${name}`);
-        const verge = landmark ? 0.95 : 1.55 + ((index * 13 + area) % 5) * 0.73;
-        const scale = landmark ? 2.0 + (area % 3) * 0.29 : 1 + (index % 4) * 0.18;
-        const point = vergePosition(track, s, side, verge, footprint(props[prop]) * scale);
-        if (point) placements.push([point, point.angle + index * 0.37, scale]);
-      }
-      batch(scene, models[props[i]], placements);
+  const reflection = track.mirror ? -1 : 1;
+  function placeArt(fraction, handedness, name, size, focus) {
+    const side = handedness * reflection;
+    const suggested = fraction * track.length;
+    for (const nudge of [0, -2.5, 2.5, -5, 5, -8, 8]) {
+      const s = suggested + nudge;
+      const point = vergePosition(track, s, side, focus ? 0.45 : 1.2, footprint(name) * size);
+      if (!point) continue;
+      const turn = point.angle - side * Math.PI * 0.70;
+      const piece = setPiece(scene, models[name], point, turn, size);
+      piece.name = name;
+      return { s, side };
     }
+    return null;
+  }
+
+  const [first, side, scale] = art.hero;
+  const name = `landmark_${track.theme}`;
+  const grid = track.at(-2);
+  const forward = new T.Vector3(Math.sin(grid.angle), 0, Math.cos(grid.angle));
+  const preview = new T.PerspectiveCamera(56, 390 / 844, 0.15, 160);
+  preview.position.set(grid.x, grid.y + 11.2, grid.z).addScaledVector(forward, -8.4);
+  preview.lookAt(new T.Vector3(grid.x, grid.y, grid.z).addScaledVector(forward, 4.2));
+  preview.updateMatrixWorld();
+  const projected = new T.Vector3();
+  let hero = null;
+  for (const direction of [side, -side]) {
+    for (const delta of [0, 2, 4, 6, 8, 10, 12, 14]) {
+      const s = first * track.length + delta;
+      const handedness = direction * reflection;
+      const point = vergePosition(track, s, handedness, 0.45, footprint(name) * scale);
+      if (!point) continue;
+      projected.set(point.x, point.y + scale * 0.8, point.z).project(preview);
+      const score = Math.abs(projected.x) + Math.abs(projected.y - 0.30) * 0.8 + delta * 0.016;
+      if (!hero || score < hero.score) hero = { point, scale, s, side: handedness, score };
+    }
+  }
+  if (hero) {
+    const { point, side } = hero;
+    setPiece(scene, models[name], point, point.angle - side * Math.PI * 0.77, scale).name = name;
+    // A small composition reads as one scene as the kart passes. Match the
+    // scale and facing across the reflections and keep every item off-road.
+    for (const [index, [, , prop, size]] of art.details.entries()) {
+      const position = hero.s + (index ? 4.8 : -4.4);
+      const detailScale = size * 0.78;
+      const detail = vergePosition(track, position, side, 1.55, footprint(prop) * detailScale);
+      if (detail) setPiece(scene, models[prop], detail, detail.angle - side * 1.65, detailScale);
+    }
+  } else {
+    hero = placeArt(first, side, name, scale, true);
+  }
+  const accents = [hero, ...art.details.map(([distance, handedness, model, size]) =>
+    placeArt(distance, handedness, model, size, false))];
+  for (const placement of accents) {
+    if (!placement) continue;
+    const { s, side } = placement;
+    const edge = side * (track.width / 2 - 0.28);
+    scene.add(strip(track, 8, 0.10, -0.011, art.edge, edge, s - 4.5, 7.8));
+    scene.add(strip(track, 9, 0.65, -0.096, art.colors[1],
+      side * (track.width / 2 + 0.99), s - 5.3, 11.4));
+    if (low) continue;
+    const trail = [];
+    for (const [distance, extra] of [[-7, .30], [-5, .17], [4, .12]]) {
+      const size = 0.68;
+      const point = vergePosition(track, s + distance, side, 0.44 + extra, footprint('prop_crumb_b') * size);
+      if (point) trail.push([point, point.angle, size]);
+    }
+    batch(scene, models.prop_crumb_b, trail);
   }
 
   const checker = [[], []];
@@ -240,9 +292,13 @@ function buildCourse(scene, track, models) {
     const p = track.at(pad.s, pad.offset);
     setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
   }
-  for (const mark of track.landmarks) {
-    const p = vergePosition(track, mark.s, mark.side, 2.7, footprint(mark.model) * mark.size);
-    if (p) setPiece(scene, models[mark.model], p, p.angle + Math.PI * 0.35, mark.size);
+  for (const zone of track.zones) {
+    if (!['water', 'ice', 'oil', 'milk'].includes(zone.type)) continue;
+    for (const side of [-1, 1]) {
+      const edge = zone.offset + side * (zone.width / 2 - 0.10);
+      scene.add(strip(track, Math.max(4, Math.ceil(zone.length)), 0.09, -0.009, art.edge,
+        edge, zone.s - zone.length / 2, zone.length));
+    }
   }
   const hazards = track.hazards.map(mark => {
     const instances = [];
@@ -259,7 +315,12 @@ function buildCourse(scene, track, models) {
     } else {
       for (let i = -1; i <= 1; i++) add(i * mark.span / 3, 0, mark.type === 'milk' ? 0.87 : 0.84);
     }
-    return { mark, instances };
+    const guide = ['burner', 'scanner', 'toast'].includes(mark.type) ? {
+      approach: strip(track, 5, 0.13, -0.006, 0xfac459, mark.offset, mark.s - mark.span / 2 - 3.5, 2.7),
+      boundary: strip(track, 6, 0.18, -0.007, 0xef775c, mark.offset, mark.s - mark.span / 2, mark.span),
+    } : null;
+    if (guide) scene.add(guide.approach, guide.boundary);
+    return { mark, instances, guide };
   });
   for (const patch of track.crumbs) {
     const p = track.at(patch.s, patch.side * (track.width / 2 - 0.72));
@@ -432,28 +493,54 @@ function makeKart(scene, models, textures, racer, low) {
 export async function createView(canvas, track, low) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.setClearColor(0xd7c2aa);
   const scene = new T.Scene();
-  scene.fog = new T.FogExp2(0xd7c2aa, 0.024);
-  scene.add(new T.HemisphereLight(0xfff1d9, 0xa27d85, 2.25));
-  const key = new T.DirectionalLight(0xffecd0, 1.75);
+  scene.fog = new T.FogExp2(0xd7c2aa);
+  const ambient = new T.HemisphereLight(0xfff1d9, 0xa27d85, 1.57);
+  scene.add(ambient);
+  const key = new T.DirectionalLight(0xffecd0, 1.67);
   key.position.set(-15, 25, -8);
   scene.add(key);
   const camera = new T.PerspectiveCamera(48, 1, 0.15, 160);
   const native = edition() === 'native';
   const bodies = native ? [...BODY_MODELS, ...GARAGE_BODIES] : BODY_MODELS.slice(0,2);
-  const names = [...bodies.flatMap(model => [model, model + '_low']), ...(native ? PAID_PROPS : []),
-    'edge_straight', 'start_gate', 'butter_boost_pad', 'item_box', ...PROP_NAMES.map(name => `prop_${name}`), ...PHASE_MODELS];
-  const [models, spark, skid] = await Promise.all([
-    Promise.all(names.map(async name => [name, await loadModel(name)])).then(Object.fromEntries),
+  const models = Object.create(null);
+  const pending = new Map();
+  function requireModel(name) {
+    if (models[name]) return Promise.resolve();
+    if (!pending.has(name)) {
+      pending.set(name, loadModel(name).then(model => { models[name] = model; })
+        .finally(() => pending.delete(name)));
+    }
+    return pending.get(name);
+  }
+  function prepareTrack(track) {
+    const { details } = COURSE_ART[track.theme];
+    const needed = [`landmark_${track.theme}`, ...details.map(detail => detail[2]),
+      ...track.hazards.map(mark => `hazard_${mark.type}`)];
+    return Promise.all([...new Set(needed)].map(requireModel));
+  }
+  const [, spark, skid] = await Promise.all([
+    Promise.all([...bodies.flatMap(model => [model, model + '_low']), ...COMMON_MODELS].map(requireModel)),
     Promise.all(TIER_COLORS.map(name => loadTexture(`spark_ribbon_${name}`))),
     loadTexture('skid_decal'),
+    prepareTrack(track),
   ]);
+  function setLighting(track) {
+    const [sky, top, ground, fog] = LIGHTING[COURSE_ART[track.theme].ground];
+    renderer.setClearColor(sky);
+    scene.fog.color.set(sky);
+    scene.fog.density = fog;
+    ambient.color.set(top);
+    ambient.groundColor.set(ground);
+  }
+
+  setLighting(track);
   const course = new T.Group();
   const items = new T.Group();
   scene.add(course, items);
-  let hazardViews = buildCourse(course, track, models);
+  let hazardViews = buildCourse(course, track, models, low);
   let currentTrack = track;
+  let currentLow = low;
   let boxes = [];
   const tokens = new Map();
   const ghost = models.corn_cob_cruiser_low.clone(true);
@@ -478,14 +565,20 @@ export async function createView(canvas, track, low) {
 
   function reset(race, scheme) {
     for (const actor of actors) actor.dispose();
-    if (race.track !== currentTrack) {
+    if (race.track !== currentTrack || low !== currentLow) {
       course.traverse(node => {
-        if (node.userData.owned) { node.geometry.dispose(); node.material.dispose(); }
+        if (node.userData.owned) {
+          node.geometry.dispose();
+          node.material.map?.dispose();
+          node.material.dispose();
+        }
         if (node.isInstancedMesh) node.dispose();
       });
       course.clear();
+      setLighting(race.track);
       currentTrack = race.track;
-      hazardViews = buildCourse(course, race.track, models);
+      currentLow = low;
+      hazardViews = buildCourse(course, race.track, models, low);
     }
     items.clear();
     tokens.clear();
@@ -552,13 +645,15 @@ export async function createView(canvas, track, low) {
         if (token.type === 'rocket') node.rotation.set(Math.PI / 2, token.angle, 0, 'YXZ');
       }
     }
-    for (const { mark, instances } of hazardViews) {
+    for (const { mark, instances, guide } of hazardViews) {
       const cycle = (Math.max(0, race.tick) + mark.phase);
       if (['burner','scanner'].includes(mark.type)) {
         const active = cycle % 240 >= 142;
         const warning = cycle % 240 >= 104;
+        guide.approach.visible = warning && !active;
+        guide.boundary.visible = active;
         for (const { mesh } of instances) {
-          mesh.scale.y = active ? 1.8 : warning ? 1.2 + Math.sin(clock * 19) * 0.28 : 0.36;
+          mesh.scale.y = active ? 1.8 : warning ? 1.2 + (reducedMotion ? 0 : Math.sin(clock * 19) * 0.28) : 0.36;
         }
       }
       if (mark.type === 'bubbles') {
@@ -613,7 +708,7 @@ export async function createView(canvas, track, low) {
   }
 
   return {
-    reset, render, screenDirection,
+    reset, render, screenDirection, prepareTrack,
     setQuality(value) { low = value; },
     counts: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   };

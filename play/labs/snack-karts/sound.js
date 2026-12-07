@@ -1,8 +1,7 @@
 import { loadAsset } from './assets.js';
-import { edition } from './data/content.js';
 
 const NAMES = ['engine_loop', 'drift_squeal', 'drift_tier_1', 'drift_tier_2', 'drift_tier_3',
-  'kitchen-counter-loop', 'item-ready', 'item-fire', 'item-hit', 'podium'];
+  'item-ready', 'item-fire', 'item-hit', 'podium'];
 
 export function createSound() {
   let context;
@@ -15,6 +14,8 @@ export function createSound() {
   let squeal;
   let squealLevel;
   let loading;
+  let extension;
+  const pending = new Map();
   let muted = false;
   let musicMuted = false;
   let playing = false;
@@ -43,6 +44,25 @@ export function createSound() {
     musicSource = source(selected,musicLevel,true);
   }
 
+  function loadBuffer(name) {
+    if (buffers[name]) return Promise.resolve();
+    if (!pending.has(name)) {
+      const request = loadAsset(`assets/audio/${name}.${extension}`)
+        .then(data => context.decodeAudioData(data))
+        .then(buffer => { buffers[name] = buffer; })
+        .finally(() => pending.delete(name));
+      pending.set(name, request);
+    }
+    return pending.get(name);
+  }
+
+  function loadMusic() {
+    const request = selected;
+    return loadBuffer(request).then(() => {
+      if (engine && request === selected) startMusic();
+    });
+  }
+
   function prepare() {
     if (loading) {
       if (context.state !== 'running') void context.resume().catch(() => {});
@@ -62,12 +82,8 @@ export function createSound() {
     musicLevel.connect(context.destination);
     void context.resume().catch(() => {});
     const supportsOgg = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
-    const extension = supportsOgg ? 'ogg' : 'm4a';
-    const names = edition() === 'native' ? [...NAMES,'picnic-cup-loop','midnight-cup-loop'] : NAMES;
-    loading = Promise.all(names.map(async name => {
-      const data = await loadAsset(`assets/audio/${name}.${extension}`);
-      buffers[name] = await context.decodeAudioData(data);
-    })).then(() => {
+    extension = supportsOgg ? 'ogg' : 'm4a';
+    loading = Promise.all([...NAMES.map(loadBuffer), loadMusic()]).then(() => {
       const engineLevel = context.createGain();
       engineLevel.gain.value = 0.43;
       engineLevel.connect(gain);
@@ -89,7 +105,7 @@ export function createSound() {
         : ['market','freezer','shelf','checkout'].includes(theme) ? 'midnight-cup-loop' : 'kitchen-counter-loop';
       if (next === selected) return;
       selected = next;
-      if (musicSource) startMusic();
+      if (context) void loadMusic().catch(() => {});
     },
     mute(effects, music) { muted = effects; musicMuted = music; applyVolume(); },
     play(value) { playing = value; applyVolume(); },
