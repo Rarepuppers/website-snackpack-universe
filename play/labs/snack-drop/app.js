@@ -239,6 +239,7 @@ function start(m, resume, christmasBox, runOptions) {
   }
   const appearanceChanged = (m === "christmas") !== (mode === "christmas");
   clearTimeout(lessonTimer); lesson = ""; pendingLessons.clear();
+  showFirstMergeGoal = !resume && (m === "classic" || m === "arcade");
   if (NATIVE || m === "rush" || mode === "rush") clearRunInput();
   rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
@@ -768,9 +769,10 @@ function overSheet() {
   const retry = game.proSetup ? '<button class="btn primary" data-act="retry-configured-pro">Retry same settings</button>' : game.guideOff
     ? '<button class="btn primary" data-act="retry-guide-off">Play Guide Off again</button>'
     : mode !== "christmas" || christmasAvailable()
-    ? `<button class="btn primary" data-go="${mode}">${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : "";
+    ? `<button class="btn primary" data-go="${mode}" data-from-result>${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : "";
   openSheet(`
     <h2 id="sheet-title">${mode === "pro" && !game.proSetup ? "Legacy Pro" : mode === "christmas" ? "Christmas Stack complete" : mode === "daily" ? dailyPractice ? "Practice" : "Daily" : isBest ? "New best!" : "Crate's full"}</h2>
+    <p class="how">A snack stayed above the line too long.</p>
     ${game.guideOff ? "<p>Arcade · Aim guide Off</p>" : ""}
     ${game.proSetup ? `<p>${game.proSetup.recovery} s recovery · ${game.proSetup.previews} next snacks</p>` : ""}
     ${mode === "christmas" ? `<p class="daily-result"><strong>${game.score} points</strong><span>${BOXES[game.container].name} · Best ${Math.max(prev, game.score)}</span></p>
@@ -794,7 +796,11 @@ function overSheet() {
 $("sheet").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   sound.wake();
-  if (b.dataset.go) return requestStart(b.dataset.go, b.hasAttribute("data-from-pause"), b.dataset.christmasBox);
+  if (b.dataset.go) {
+    const replayCrate = b.hasAttribute("data-from-result") && (mode === "classic" || mode === "arcade");
+    const runOptions = replayCrate ? { container: game.container, guideOff: game.guideOff } : undefined;
+    return requestStart(b.dataset.go, b.hasAttribute("data-from-pause"), b.dataset.christmasBox, runOptions);
+  }
   if (b.dataset.guide) {
     save.guideOff = b.dataset.guide === "off";
     writeSave();
@@ -1014,6 +1020,7 @@ const TOOL_TIPS = {
   quake: "Tap Earthquake for a big shake."
 };
 let lesson = "", lessonTimer = 0;
+let showFirstMergeGoal = false;
 const pendingLessons = new Map();
 function teach(stage, copy) {
   if (!NATIVE || BOT || save.tips.off || save.tips[stage]) return;
@@ -1037,7 +1044,9 @@ function updateTip() {
       }
       text = lesson;
     }
-    else if (tips.merged) {
+    else if (!tips.merged && showFirstMergeGoal) {
+      text = "Drop matching snacks together. First goal: make a Donut.";
+    } else if (tips.merged) {
       const tool = game.tray.find((id) => !tips.tools.includes(id));
       if (tool) text = TOOL_TIPS[tool];
     }
