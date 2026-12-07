@@ -757,9 +757,12 @@ export async function createView(canvas, track, low) {
     const ahead = track.at(player.s + 0.85);
     const behind = track.at(player.s - 0.85);
     let tangent = Math.atan2(ahead.x - behind.x, ahead.z - behind.z);
-    if (Math.abs(angleDelta(tangent, bodyHeading)) > Math.PI / 2) tangent += Math.PI;
+    const alignment = Math.cos(angleDelta(tangent, bodyHeading));
+    if (alignment < 0) tangent += Math.PI;
+    // The preferred tangent changes direction near a square hit. Ease it out there.
+    const tangentWeight = 0.68 * cameraScrape * Math.abs(alignment) ** 2;
     const want = scheme === 'fixed' ? FIXED_ANGLE
-      : bodyHeading + angleDelta(tangent, bodyHeading) * (0.68 * cameraScrape);
+      : bodyHeading + angleDelta(tangent, bodyHeading) * tangentWeight;
     angle = snap ? want : angle + angleDelta(want, angle) * damp(7 - 2 * cameraScrape, frame);
     const ax = Math.sin(angle);
     const az = Math.cos(angle);
