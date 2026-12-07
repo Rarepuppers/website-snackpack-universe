@@ -1,3 +1,5 @@
+import { GHOST_HZ, GHOST_POSE_LIMIT } from './ghost.js';
+
 const KEY = 'snackkarts_save_v1';
 const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cup.racer) &&
   cup.racer >= 0 && cup.racer < 8 && Array.isArray(cup.results) && cup.results.length <= 4 &&
@@ -5,7 +7,8 @@ const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cu
     order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
 const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const validGhost = ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) &&
-  ghost.poses.length > 0 && ghost.poses.length <= 850 && ghost.poses.every(pose =>
+  (ghost.framesPerSecond === undefined || [GHOST_HZ, GHOST_HZ / 2].includes(ghost.framesPerSecond)) &&
+  ghost.poses.length > 0 && ghost.poses.length <= GHOST_POSE_LIMIT && ghost.poses.every(pose =>
     Array.isArray(pose) && pose.length === 4 && pose.every(Number.isFinite));
 const filtered = (value, predicate) => Object.fromEntries(Object.entries(entries(value)).filter(([, entry]) => predicate(entry)));
 

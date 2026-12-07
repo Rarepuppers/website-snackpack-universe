@@ -1,9 +1,11 @@
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
+import { readGhostPose } from './ghost.js';
 import { readGLB } from './glb.js';
 import { RACERS } from './data/racers.js';
 import { edition } from './data/content.js';
 import { SURFACES } from './surfaces.js';
+import { courseEdges, edgePoint, walkKerb } from './course-edges.js';
 import { COURSE_ART, tabletop } from './course-art.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -31,7 +33,7 @@ const THEMES = {
   market: { road: 0x4c516c, table: 0x796b8a }, freezer: { road: 0x536279, table: 0x8fa9c3 },
   shelf: { road: 0x5c4d65, table: 0x886c8e }, checkout: { road: 0x504563, table: 0x88628a },
 };
-const COMMON_MODELS = ['edge_straight', 'start_gate', 'butter_boost_pad', 'item_box', 'prop_crumb_b',
+const COMMON_MODELS = ['start_gate', 'butter_boost_pad', 'item_box', 'prop_crumb_b',
   'item_peel', 'item_shield', 'item_espresso', 'item_rocket', 'item_sugar'];
 
 function loadTexture(name) {
@@ -103,13 +105,60 @@ function strip(track, sections, width, y, color, offset = 0, start = 0, length =
     const at = i * 2;
     if (i) indices.push(at - 2, at, at + 1, at - 2, at + 1, at - 1);
   }
+  return courseMesh(positions, indices, { color });
+}
+
+function courseMesh(positions, indices, options, colors) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
+  if (indices) geometry.setIndex(indices);
+  if (colors) geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness: 0.91, side: T.DoubleSide }));
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    roughness: 0.91, side: T.DoubleSide, ...options,
+  }));
   mesh.userData.owned = true;
   return mesh;
+}
+
+function courseRibbon(edges, left, right, y, color) {
+  const inner = edges(left);
+  const outer = edges(right);
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i < inner.length; i++) {
+    for (const point of [inner[i], outer[i]]) positions.push(point.x, point.y + y, point.z);
+    const at = i * 2;
+    if (i) indices.push(at - 2, at, at + 1, at - 2, at + 1, at - 1);
+  }
+  return courseMesh(positions, indices, { color });
+}
+
+function kerbMesh(edges, track, side) {
+  const raised = track.bumperCurbs;
+  const innerEdge = raised ? track.roadEdge - 0.12 : track.curbStart;
+  const outerEdge = raised ? track.roadEdge + 0.34 : track.curbEnd;
+  const rings = [edges(side * innerEdge), edges(side * outerEdge)];
+  const sections = raised ? [[0, -0.022], [0.14, 0.21], [0.86, 0.21], [1, -0.022]]
+    : [[0, -0.008], [1, -0.008]];
+  const positions = [];
+  const colors = [];
+  const palette = [new T.Color(0xb9543e), new T.Color(0xf5dfb6)];
+  walkKerb(edges(side * (innerEdge + outerEdge) / 2), (i, from, to, band) => {
+    const start = rings.map(ring => edgePoint(ring, i, from));
+    const end = rings.map(ring => edgePoint(ring, i, to));
+    const color = palette[band];
+    for (let j = 1; j < sections.length; j++) {
+      const [lo, hi] = [sections[j - 1], sections[j]];
+      for (const [edge, section] of [[start, lo], [end, lo], [end, hi], [start, lo], [end, hi], [start, hi]]) {
+        const [u, height] = section;
+        const [a, b] = edge;
+        positions.push(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + height, a.z + (b.z - a.z) * u);
+        colors.push(color.r, color.g, color.b);
+      }
+    }
+  });
+  return courseMesh(positions, null, { vertexColors: true }, colors);
 }
 
 function batch(scene, prototype, positions, heightScale = 1) {
@@ -164,24 +213,23 @@ function buildCourse(scene, track, models, low = false) {
     return radius;
   }
   const theme = THEMES[track.theme] ?? THEMES.breakfast;
-  // Mesh generated from exactly the same centre line used by collision.
+  // Visual ribbons share joins while race projection retains the original course.
+  const edges = courseEdges(track);
   const shoulderEdge = track.bumperCurbs ? track.roadEdge + 0.65 : track.edgeLimit + 0.18;
-  scene.add(strip(track, 280, shoulderEdge * 2, -0.07, SURFACES[track.shoulderSurface].color));
-  scene.add(strip(track, 280, track.width, -0.025, theme.road));
+  scene.add(courseRibbon(edges, -shoulderEdge, shoulderEdge, -0.07, SURFACES[track.shoulderSurface].color));
+  scene.add(courseRibbon(edges, -track.curbEnd, track.curbEnd, -0.025, theme.road));
   for (const side of [-1, 1]) {
-    scene.add(strip(track, 280, 0.046, -0.023, 0xc7a48b, side * (track.width / 2 - 0.31)));
+    const line = side * (track.width / 2 - 1.02);
+    scene.add(courseRibbon(edges, line - 0.023, line + 0.023, -0.020, 0xc7a48b));
+    if (!track.bumperCurbs) {
+      const edge = side * track.edgeLimit;
+      scene.add(courseRibbon(edges, edge - 0.07, edge + 0.07, -0.055, 0x836448));
+    }
+    scene.add(kerbMesh(edges, track, side));
   }
   for (const zone of track.zones) {
     scene.add(strip(track, Math.max(4, Math.ceil(zone.length)), zone.width, -0.015, SURFACES[zone.type].color,
       zone.offset, zone.s - zone.length / 2, zone.length));
-  }
-  for (const side of [-1, 1]) {
-    const curbWidth = track.curbEnd - track.curbStart;
-    scene.add(strip(track, 280, curbWidth, -0.021, theme.road,
-      side * (track.curbStart + curbWidth / 2)));
-    if (!track.bumperCurbs) {
-      scene.add(strip(track, 280, 0.14, -0.055, 0x836448, side * track.edgeLimit));
-    }
   }
   const art = COURSE_ART[track.theme] ?? COURSE_ART.breakfast;
   scene.add(tabletop(art, low));
@@ -191,19 +239,6 @@ function buildCourse(scene, track, models, low = false) {
   kitchen.userData.owned = true;
   kitchen.position.y = -2.1;
   scene.add(kitchen);
-
-  const segmentLength = track.length / 12;
-  for (let area = 0; area < 12; area++) {
-    const origin = area * segmentLength;
-    const edges = [];
-    for (let s = origin; s < origin + segmentLength - 0.35; s += 1.57) {
-      for (const side of [-1, 1]) {
-        const point = track.at(s, side * track.roadEdge);
-        edges.push([point, point.angle, 1]);
-      }
-    }
-    batch(scene, models.edge_straight, edges, track.bumperCurbs ? 1 : 0.12);
-  }
 
   const reflection = track.mirror ? -1 : 1;
   function placeArt(fraction, handedness, name, size, focus) {
@@ -476,6 +511,10 @@ function makeKart(scene, models, textures, racer, low) {
       shield.visible = kart.shield;
       root.rotation.x = kart.boostTier === 3 && kart.boost > kart.boostSource - 0.25
         ? -0.12 * clamp((kart.boost - kart.boostSource + 0.25) / 0.25, 0, 1) : 0;
+      const impactAge = clock - kart.lastWallImpact / 60;
+      if (!reducedMotion && impactAge >= 0 && impactAge < 0.16) {
+        root.rotation.x += 0.12 * Math.sin(Math.PI * impactAge / 0.16) * (1 - impactAge / 0.16);
+      }
       shadow.position.set(pose.x, pose.y - 0.008, pose.z);
       shadow.rotation.z = -pose.heading;
       wheelAngle -= kart.speed * frame / 0.143;
@@ -560,9 +599,11 @@ export async function createView(canvas, track, low) {
   let boxes = [];
   const tokens = new Map();
   const ghost = models.corn_cob_cruiser_low.clone(true);
+  const ghostPose = {};
+  const ghostMaterial = new T.MeshBasicMaterial({ color: 0x80e0ff, transparent:true, opacity:0.26, depthWrite:false });
   ghost.traverse(mesh => {
     if (!mesh.isMesh) return;
-    mesh.material = new T.MeshBasicMaterial({ color: 0x80e0ff, transparent:true, opacity:0.26, depthWrite:false });
+    mesh.material = ghostMaterial;
   });
   ghost.visible = false;
   scene.add(ghost);
@@ -573,13 +614,23 @@ export async function createView(canvas, track, low) {
   const effects = makeParticles(scene, textures);
   let actors = [];
   let angle = 0;
+  let cameraRace;
+  let cameraRespawns = -1;
+  let cameraSpeed = 0;
+  let cameraBoost = 0;
+  let cameraScrape = 0;
+  const anchor = new T.Vector3();
+  const playerPose = {};
+  const damp = (rate, frame) => 1 - Math.exp(-rate * frame);
   let width = 0;
   let height = 0;
   let pixelRatio = 1;
   let lastTick = -Infinity;
+  let menuElapsed = 0;
+  let showingMenu = false;
   const look = new T.Vector3();
 
-  function reset(race, scheme) {
+  function reset(race) {
     for (const actor of actors) actor.dispose();
     if (race.track !== currentTrack || low !== currentLow) {
       course.traverse(node => {
@@ -608,16 +659,27 @@ export async function createView(canvas, track, low) {
       return { tin, halo, y: p.y };
     });
     actors = race.karts.map(racer => makeKart(scene, models, textures, racer, low));
-    angle = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading;
+    if (cameraRace !== race) {
+      cameraRace = race;
+      cameraRespawns = -1;
+    }
     lastTick = -Infinity;
     effects.clear();
   }
 
-  function render(race, previous, blend, frame, scheme, reducedMotion) {
+  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.55);
-    if (w !== width || h !== height || ratio !== pixelRatio) {
+    const ratio = Math.min(window.devicePixelRatio || 1, menu ? 1.85 : low ? 1 : 1.55);
+    const resize = w !== width || h !== height || ratio !== pixelRatio;
+    if (menu && showingMenu && !resize) {
+      menuElapsed += frame;
+      if (menuElapsed < 1 / 30 - 0.001) return;
+      frame = menuElapsed;
+    }
+    showingMenu = menu;
+    menuElapsed = 0;
+    if (resize) {
       width = w;
       height = h;
       pixelRatio = ratio;
@@ -627,12 +689,12 @@ export async function createView(canvas, track, low) {
       camera.fov = w < h ? 56 : 48;
       camera.updateProjectionMatrix();
     }
-    const clock = race.tick / 60;
-    const ghostFrame = race.ghost?.poses[Math.floor(Math.max(0, race.tick) / 6)];
-    ghost.visible = !!ghostFrame && race.tick >= 0;
-    if (ghostFrame) {
-      ghost.position.set(ghostFrame[0], ghostFrame[1], ghostFrame[2]);
-      ghost.rotation.y = ghostFrame[3];
+    const clock = (race.tick - 1 + blend) / 60;
+    ghost.visible = readGhostPose(race.ghost, clock, ghostPose);
+    if (ghost.visible) {
+      ghost.position.set(ghostPose.x, ghostPose.y, ghostPose.z);
+      ghost.rotation.y = ghostPose.heading;
+      ghostMaterial.opacity = ghostPose.opacity;
     }
     for (const [index, box] of race.boxes.entries()) {
       const { tin, halo, y } = boxes[index];
@@ -680,36 +742,63 @@ export async function createView(canvas, track, low) {
       }
     }
     for (const kart of race.karts) {
-      const from = previous[kart.id] ?? kart;
-      const pose = {
-        x: from.x + (kart.x - from.x) * blend,
-        y: from.y + (kart.y - from.y) * blend,
-        z: from.z + (kart.z - from.z) * blend,
-        heading: from.heading + angleDelta(kart.heading, from.heading) * blend,
-      };
+      const snapshot = previous[kart.id];
+      const from = snapshot?.respawns === kart.respawns ? snapshot : kart;
+      const pose = kart === race.player ? playerPose : {};
+      pose.x = from.x + (kart.x - from.x) * blend;
+      pose.y = from.y + (kart.y - from.y) * blend;
+      pose.z = from.z + (kart.z - from.z) * blend;
+      pose.heading = from.heading + angleDelta(kart.heading, from.heading) * blend;
+      if (kart === race.player) {
+        pose.speed = from.speed + (kart.speed - from.speed) * blend;
+        pose.slip = from.slip + (kart.slip - from.slip) * blend;
+      }
       actors[kart.id].racePose(kart, pose, clock, frame, reducedMotion);
       if (race.tick !== lastTick) effects.mark(kart, race.tick);
     }
     if (race.tick !== lastTick) effects.update(race.tick);
     lastTick = race.tick;
 
-    const player = actors[0].root.position;
-    const want = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading + race.player.slip * 0.23;
-    angle += angleDelta(want, angle) * (scheme === 'fixed' ? 1 : 1 - Math.exp(-frame * 7));
+    const { player, track } = race;
+    const snap = cameraRespawns !== player.respawns;
+    const contact = player.wallSide !== 0;
+    cameraScrape = snap ? 0 : cameraScrape + (Number(contact) - cameraScrape) * damp(contact ? 9 : 5, frame);
+    const bodyHeading = playerPose.heading + playerPose.slip * 0.23;
+    const ahead = track.at(player.s + 0.85);
+    const behind = track.at(player.s - 0.85);
+    let tangent = Math.atan2(ahead.x - behind.x, ahead.z - behind.z);
+    const alignment = Math.cos(angleDelta(tangent, bodyHeading));
+    if (alignment < 0) tangent += Math.PI;
+    // The preferred tangent changes direction near a square hit. Ease it out there.
+    const tangentWeight = 0.68 * cameraScrape * Math.abs(alignment) ** 2;
+    const want = scheme === 'fixed' ? FIXED_ANGLE
+      : bodyHeading + angleDelta(tangent, bodyHeading) * tangentWeight;
+    angle = snap ? want : angle + angleDelta(want, angle) * damp(7 - 2 * cameraScrape, frame);
     const ax = Math.sin(angle);
     const az = Math.cos(angle);
+    if (snap) {
+      cameraRespawns = player.respawns;
+      cameraSpeed = playerPose.speed;
+      cameraBoost = 0;
+      anchor.set(playerPose.x, playerPose.y, playerPose.z);
+    } else {
+      const sideways = (playerPose.x - anchor.x) * az - (playerPose.z - anchor.z) * ax;
+      // Keep longitudinal progress responsive while filtering corrections across the road.
+      const lag = clamp(sideways * (1 - damp(8 - 3 * cameraScrape, frame)), -0.75, 0.75);
+      anchor.set(playerPose.x - lag * az,
+        anchor.y + (playerPose.y - anchor.y) * damp(12, frame), playerPose.z + lag * ax);
+      cameraSpeed += (playerPose.speed - cameraSpeed) * damp(6, frame);
+    }
     const portrait = width < height;
     const zoom = scheme === 'fixed' ? 1.27 : 1;
     const cameraHeight = (portrait ? 11.2 : 8.3) * zoom;
     const trailing = (portrait ? 8.4 : 7.0) * zoom;
-    const boost = !reducedMotion && race.player.boost > 0 ? (race.player.boostTier * 0.10) : 0;
-    const lead = scheme === 'chase'
-      ? (portrait ? 4.2 : 3.0) + race.player.speed * 0.075
-      : 0.8;
-    camera.position.set(player.x - ax * (trailing + boost), player.y + cameraHeight,
-      player.z - az * (trailing + boost));
-    const leadHeading = scheme === 'fixed' ? FIXED_ANGLE : race.player.heading;
-    look.set(player.x + Math.sin(leadHeading) * lead, player.y, player.z + Math.cos(leadHeading) * lead);
+    const boost = !reducedMotion && player.boost > 0 ? player.boostTier * 0.10 : 0;
+    cameraBoost = reducedMotion ? 0 : cameraBoost + (boost - cameraBoost) * damp(9, frame);
+    const lead = scheme === 'chase' ? (portrait ? 4.2 : 3.0) + cameraSpeed * 0.075 : 0.8;
+    camera.position.set(anchor.x - ax * (trailing + cameraBoost), anchor.y + cameraHeight,
+      anchor.z - az * (trailing + cameraBoost));
+    look.set(anchor.x + ax * lead, anchor.y, anchor.z + az * lead);
     camera.lookAt(look);
     renderer.render(scene, camera);
   }
