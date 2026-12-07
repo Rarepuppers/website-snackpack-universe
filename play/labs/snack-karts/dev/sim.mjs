@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { kartVelocity } from '../contacts.js';
 import { botInput } from '../ai.js';
 import { TRACK_IDS, cupStandings } from '../data/cup.js';
 import { fixtureState, makeRace, standings, stepRace } from '../engine.js';
@@ -74,15 +75,31 @@ for (const mode of modes) {
       assert.equal(casual.race.player.lap, track.laps);
       assert.equal(casual.race.player.respawns, 0);
       assert(casual.maxSlow < 60);
-      for (const angle of [Math.PI / 2, Math.PI / 5]) {
+      const collision = degrees => {
         const impact = makeRace(track, { solo: true });
-        const offset = track.edgeLimit - 0.18;
+        const side = 1;
+        const offset = (track.bumperCurbs ? track.roadEdge : track.edgeLimit) - 0.27;
         const at = track.at(8, offset);
-        Object.assign(impact.player, at, { heading: at.angle + angle, s: 8, speed: 16, offset });
+        Object.assign(impact.player, at, { heading: at.angle + side * degrees * Math.PI / 180, s: 8, speed: 16, offset });
         impact.tick = 0;
-        for (let step = 0; step < 120; step++) { stepRace(impact, {}); assert(impact.player.speed >= 2); }
-        assert(impact.player.wallHits > 0);
-      }
+        stepRace(impact, { throttle: 0 });
+        const velocity = kartVelocity(impact.player);
+        const speed = Math.hypot(velocity.x, velocity.z);
+        assert.equal(impact.player.wallHits, 1);
+        assert(speed <= 16);
+        return { impact, speed, velocity, at };
+      };
+      const graze = collision(5);
+      assert(graze.speed >= 16 * 0.90);
+      assert.equal(graze.impact.events.filter(event => event.type === 'wall').length, 0);
+      const strike = collision(45);
+      const square = collision(90);
+      assert(strike.speed < graze.speed && square.speed < strike.speed);
+      assert(square.velocity.x * Math.cos(square.at.angle) - square.velocity.z * Math.sin(square.at.angle) < 0);
+      assert.equal(square.impact.events.filter(event => event.type === 'wall').length, 1);
+      for (let step = 0; step < 30; step++) stepRace(square.impact, { steer: -1 });
+      assert(Math.abs(square.impact.player.offset) < Math.abs(square.impact.track.project(square.at.x, square.at.z, square.at.index).offset) - 0.25);
+      assert.equal(square.impact.player.respawns, 0);
       console.log(`walls ${track.id} · ${casual.maxSlow} stuck ticks · no respawn loops`);
     }
   } else if (mode === 'surfaces') {
@@ -104,6 +121,7 @@ for (const mode of modes) {
           for (let tick = 0; tick < 8; tick++) {
             stepRace(race, {});
             crossed.add(race.player.surface);
+            if (race.player.surface === 'dirt') break;
           }
           assert(crossed.has('curb'));
           assert.equal(crossed.has('dirt'), track === open);
@@ -136,6 +154,7 @@ for (const mode of modes) {
     }
     console.log('Road, curb and dirt transitions, acceleration, speed, re-entry and raised curbs passed in both directions.');
   } else if (mode === 'cup') {
+    const samples = 24;
     const rows = {};
     for (const skill of ['casual','good','expert']) {
       const ranks = [];

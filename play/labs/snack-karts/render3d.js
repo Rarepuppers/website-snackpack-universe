@@ -469,7 +469,7 @@ function makeKart(scene, models, textures, racer, low) {
       shield.traverse(mesh => { if (mesh.isMesh) mesh.material.dispose(); });
       for (const material of ownedMaterials) material.dispose();
     },
-    racePose(kart, pose, clock, frame) {
+    racePose(kart, pose, clock, frame, reducedMotion) {
       root.position.set(pose.x, pose.y, pose.z);
       root.rotation.y = pose.heading + (kart.spin > 0 ? (1 - kart.spin / 0.9) * Math.PI * 4 : 0);
       root.scale.setScalar(kart.sugar > 0 ? 1.28 : 1);
@@ -484,12 +484,21 @@ function makeKart(scene, models, textures, racer, low) {
       head.rotation.y = -kart.slip * 0.48;
       const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
       for (const spark of sparks) {
-        spark.visible = tier > 0;
+        const scrape = !tier && !reducedMotion && Math.sign(spark.position.x) === kart.wallSide
+          ? kart.wallScrape : 0;
+        spark.visible = tier > 0 || scrape > 0.15;
         if (tier) {
+          spark.position.z = -0.91;
           spark.material.map = textures.spark[tier - 1];
           spark.material.color.set(racer.trail ?? TIER_LIGHT[tier]);
           spark.material.opacity = (0.79 + 0.20 * Math.sin(clock * 32 + spark.position.x * 8));
           spark.scale.x = (kart.boost > 0 ? 1.18 : 0.64) + tier * 0.16;
+        } else if (spark.visible) {
+          spark.material.map = textures.spark[1];
+          spark.material.color.set(0xffbc68);
+          spark.material.opacity = 0.33 * scrape;
+          spark.position.z = -0.35;
+          spark.scale.x = 0.45;
         }
       }
       glow.visible = kart.boost > 0;
@@ -678,7 +687,7 @@ export async function createView(canvas, track, low) {
         z: from.z + (kart.z - from.z) * blend,
         heading: from.heading + angleDelta(kart.heading, from.heading) * blend,
       };
-      actors[kart.id].racePose(kart, pose, clock, frame);
+      actors[kart.id].racePose(kart, pose, clock, frame, reducedMotion);
       if (race.tick !== lastTick) effects.mark(kart, race.tick);
     }
     if (race.tick !== lastTick) effects.update(race.tick);
