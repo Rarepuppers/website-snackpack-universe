@@ -1,11 +1,11 @@
 import { clamp } from './track.js';
 
 export const ITEMS = {
-  peel: { name: 'Cheese Peel', color: '#ffcf62' },
-  shield: { name: 'Bubblegum Shield', color: '#ffc0e0' },
-  espresso: { name: 'Espresso Shot', color: '#efae84' },
-  rocket: { name: 'Fizzy Soda Rocket', color: '#9de3ff' },
-  sugar: { name: 'Mega Sugar Rush', color: '#e8b6ff' },
+  peel: { name: 'Cheese Peel', color: '#ffcf62', description: 'Drops a hazard behind your kart.' },
+  shield: { name: 'Bubblegum Shield', color: '#ffc0e0', description: 'Absorbs one hit.' },
+  espresso: { name: 'Espresso Shot', color: '#efae84', description: 'Gives a short speed boost.' },
+  rocket: { name: 'Fizzy Soda Rocket', color: '#9de3ff', description: 'Chases the nearest racer ahead.' },
+  sugar: { name: 'Mega Sugar Rush', color: '#e8b6ff', description: 'Speeds up your kart and briefly protects it from hits.' },
 };
 
 const weights = [
@@ -81,7 +81,7 @@ export function updateItems(race, dt, controls, order) {
       if (kart.item || box.readyAt > race.tick) continue;
       const difference = race.track.distanceBetween(kart.s, box.s);
       if (Math.abs(difference) > 0.74 || Math.abs(box.offset - kart.offset) > 0.92) continue;
-      kart.item = rollItem(order.indexOf(kart) + 1, race.itemRandom(), race.catchUp);
+      kart.item = box.item ?? rollItem(order.indexOf(kart) + 1, race.itemRandom(), race.catchUp);
       box.readyAt = race.tick + 180;
       if (kart.id === 0) race.events.push({ type: 'item', item: kart.item });
     }

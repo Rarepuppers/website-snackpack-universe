@@ -48,7 +48,7 @@ button:active { filter: brightness(.88); }
   background: #30211bea;
   text-align: center;
 }
-.cluster strong { display: block; font-size: clamp(13px, 3.8vw, 19px); font-variant-numeric: tabular-nums; }
+.cluster strong { display: block; font-size: clamp(13px, 3.8vw, 19px); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-label { display: block; font-size: 9px; letter-spacing: .10em; color: #f4c784; }
 #pause { pointer-events: auto; min-width: 44px; font-size: 20px; }
 .race-message {
@@ -78,8 +78,9 @@ button:active { filter: brightness(.88); }
   position: absolute;
   width: 100%;
   bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px);
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
   padding-inline: max(17px, env(safe-area-inset-left)) max(17px, env(safe-area-inset-right));
 }
 .pedals button {
@@ -87,13 +88,21 @@ button:active { filter: brightness(.88); }
   color: var(--cream);
   border-color: var(--line);
   width: clamp(62px, 16vw, 100px);
-  height: clamp(58px, 12vh, 78px);
+  height: 58px;
   pointer-events: auto;
   touch-action: none;
   font-size: 38px;
   line-height: 1;
 }
+.pedals [data-steer="1"] { grid-column: 1; grid-row: 1; justify-self: start; }
+.pedals [data-steer="-1"] { grid-column: 3; grid-row: 1; justify-self: end; }
+.pedals #brake { grid-column: 2; grid-row: 1; width: 68px; height: 44px; font-size: 13px; }
+.pedals button[data-held] { background: #79543c; border-color: #ffd37c; }
 .drift-meter {
+  position: absolute;
+  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 89px);
+  left: 50%;
+  transform: translateX(-50%);
   width: 122px;
   margin: 0 auto 7px;
   padding: 5px 10px 8px;
@@ -197,19 +206,44 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .results li { display: grid; grid-template-columns: 2ch 1fr max-content; gap: 9px; align-items: center;
   padding: 6px 8px; border-bottom: 1px solid #f7dca427; font-size: 14px; }
 .results li[data-player] { color: #ffe1a0; border-radius: 9px; background: #76513b; font-weight: 800; }
-.item-button { position: absolute; left: max(12px, env(safe-area-inset-left));
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 28px);
-  min-width: 55px; max-width: 105px; padding: 4px 7px; font-size: 10px;
+.item-button { position: absolute; right: max(17px, env(safe-area-inset-right));
+  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 93px);
+  min-width: 55px; min-height: 44px; max-width: 105px; padding: 4px 7px; font-size: 10px;
   background: #35251dea; border-color: var(--line); color: var(--cream); pointer-events: auto; }
 .item-button img { display: block; width: 35px; height: 35px; margin: auto; object-fit: contain; }
-.item-button:enabled { background: #735639; border-color: #ffd37c; }
-.item-button:disabled { opacity: .65; }
-.pedals:not([hidden]) ~ .item-button { left: auto; right: max(13px, env(safe-area-inset-right)); bottom: 106px; }
+.item-button:enabled { background: #735639; border-color: #ffd37c; touch-action: none; }
+.item-button:disabled { opacity: .55; pointer-events: none; }
+.lesson-tip {
+  position: fixed;
+  top: max(67px, calc(env(safe-area-inset-top) + 53px));
+  inset-inline: 16px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #37261ff2;
+  text-align: center;
+  font-weight: 750;
+  font-size: 14px;
+}
+.lesson-tip:empty { display: none; }
+.guide-button { margin-block: 8px; min-height: 44px; }
+.drive-guide { margin-top: 10px; font-size: 14px; line-height: 1.35; }
+.drive-guide h2 { font-size: 17px; }
+.drive-guide ul { list-style: none; padding: 0; margin: 0; }
+.drive-guide li { display: flex; gap: 10px; align-items: center; margin-block: 8px; }
+.drive-guide img { object-fit: contain; flex: none; }
+.big-text .drive-guide, .big-text .lesson-tip { font-size: 16px; }
 .big-text .cluster strong { font-size: 20px; }
 .big-text #intro,.big-text .guide,.big-text .control-tip { font-size: 15px; }
 .big-text .hud-label, .big-text .options label { font-size: 13px; }
 .big-text .item-button { font-size: 13px; }
 @media (max-width: 350px) {
+  .hud { gap: 5px; }
+  .cluster { padding-inline: 7px; }
+  .drift-meter { width: 106px; }
+  .item-button { max-width: 86px; }
   .toggles { gap: 0 8px; }
   .actions { flex-wrap: wrap; }
 }
