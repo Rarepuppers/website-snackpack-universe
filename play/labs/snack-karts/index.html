@@ -27,8 +27,9 @@
   <p id="ghost-label" class="ghost-label" hidden></p>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
   <div id="drive" hidden>
-    <div class="pedals" id="pedals" hidden>
+    <div class="pedals" id="pedals">
       <button type="button" data-steer="1" aria-label="Steer left">‹</button>
+      <button id="brake" type="button" hidden>Brake</button>
       <button type="button" data-steer="-1" aria-label="Steer right">›</button>
     </div>
     <div id="drift-meter" class="drift-meter" data-tier="0" aria-hidden="true">
@@ -39,6 +40,7 @@
       <img id="item-icon" alt="" hidden><span id="item-name">No item</span><small id="item-cue" hidden></small>
     </button>
     <span id="control-tip" class="control-tip"></span>
+    <span id="lesson-tip" class="lesson-tip" aria-live="polite"></span>
   </div>
 
   <section id="overlay" class="overlay">
@@ -61,6 +63,14 @@
         <button type="button" id="secondary" hidden>Practice</button>
         <button type="button" id="tertiary" hidden>Menu</button>
       </div>
+      <section id="drive-guide" class="drive-guide" aria-label="Driving guide" hidden>
+        <p id="drive-guide-controls"></p>
+        <p>Drive through a glowing tin. Tap Use item when its icon lights up. You can hold one item.</p>
+        <p id="drive-guide-brake"></p>
+        <p id="drive-guide-keys" hidden>Keyboard: ←/→ or A/D to steer, Space while turning to drift, F to use an item, Esc to pause.</p>
+        <h2>Items</h2>
+        <ul id="drive-guide-items"></ul>
+      </section>
       <div id="full-game-card" class="full-game-card" hidden>
         <span id="full-game-icon" class="full-game-icon" aria-hidden="true">🔒</span>
         <div><strong id="full-game-title">Full Game</strong><small id="full-game-summary"></small></div>
@@ -79,9 +89,13 @@
         </div>
         <div id="record-list"></div>
       </section>
+      <button type="button" id="pause-guide" class="guide-button" hidden>How to Drive</button>
       <details id="setup" class="setup" hidden>
         <summary id="setup-title">Race setup and settings</summary>
         <div class="options">
+          <label>Controls
+            <select id="controls"><option value="buttons">Buttons</option><option value="slide">Thumb slide</option></select>
+          </label>
           <label id="cup-setting">Cup<select id="cup"></select></label>
           <label id="class-setting">Class<select id="race-class"></select></label>
           <label>Kart
@@ -90,9 +104,6 @@
           <label id="practice-setting">Practice track
             <select id="practice-track"></select>
           </label>
-          <label>Controls
-            <select id="controls"><option value="slide">Thumb slide</option><option value="buttons">Two buttons</option></select>
-          </label>
           <label>Graphics
             <select id="graphics"><option value="high">High</option><option value="low">Low</option></select>
           </label>
@@ -100,6 +111,7 @@
         <div class="toggles">
           <label><input id="assist" type="checkbox"> Auto-drift</label>
           <label><input id="steering-assist" type="checkbox"> Steering assist</label>
+          <label><input id="show-brake" type="checkbox"> Show brake button</label>
           <label><input id="sound" type="checkbox" checked> Sound</label>
           <label><input id="music" type="checkbox" checked> Music</label>
           <label><input id="motion" type="checkbox"> Reduce motion</label>
@@ -107,7 +119,7 @@
           <label><input id="haptics" type="checkbox" checked> Haptics</label>
         </div>
         <p id="class-note" class="class-note" hidden></p>
-        <p id="guide" class="guide"></p>
+        <button type="button" id="how-to-drive" class="guide-button">How to Drive</button>
         <div id="home-utilities" class="home-utilities" hidden>
           <button id="restore" type="button" hidden>Restore purchases</button>
           <button id="privacy" type="button" role="link" hidden>Privacy policy</button>

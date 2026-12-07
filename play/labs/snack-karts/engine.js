@@ -137,7 +137,8 @@ function move(race, kart, input) {
   const wallDrag = kart.wallSide && steer * kart.wallSide >= -0.12 ? 0.90 : 1;
   const targetSpeed = topSpeed * clamp(input.throttle ?? 1, 0, 1) * multiplier * grip.speed * band * rush * wallDrag *
     (drifting ? 0.96 : 1) * (kart.spin > 0 ? 0.30 : 1);
-  const clearSpeed = Math.min(targetSpeed, input.speedLimit ?? Infinity);
+  const brakeSpeed = kart.id === 0 && input.brake ? topSpeed * grip.speed * 0.43 : Infinity;
+  const clearSpeed = Math.min(targetSpeed, brakeSpeed, input.speedLimit ?? Infinity);
   kart.speed += clamp(clearSpeed - kart.speed, -15 * DT, topSpeed / 2.2 * DT * multiplier * grip.acceleration);
   const assist = input.steeringAssist && kart.offset !== 0 && Math.abs(kart.offset) > track.width * 0.31
     ? clamp(angleDelta(track.at(kart.s + 7).angle, kart.heading) * 0.42 - kart.offset * 0.045, -0.26, 0.26)
