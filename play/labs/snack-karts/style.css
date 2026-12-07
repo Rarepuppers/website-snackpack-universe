@@ -211,7 +211,7 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   min-width: 55px; min-height: 44px; max-width: 105px; padding: 4px 7px; font-size: 10px;
   background: #35251dea; border-color: var(--line); color: var(--cream); pointer-events: auto; }
 .item-button img { display: block; width: 35px; height: 35px; margin: auto; object-fit: contain; }
-.item-button:enabled { background: #735639; border-color: #ffd37c; }
+.item-button:enabled { background: #735639; border-color: #ffd37c; touch-action: none; }
 .item-button:disabled { opacity: .55; pointer-events: none; }
 .lesson-tip {
   position: fixed;

@@ -45,7 +45,7 @@ const labels = {
   assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
   'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake',
 };
-const controls = { anchor: null, held: new Map(), steer: 0, keys: new Set(), fire: false };
+const controls = { anchor: null, held: new Map(), steer: 0, keys: new Set(), fire: false, itemPointer: null };
 const steerButtons = [...document.querySelectorAll('[data-steer]')];
 const holdButtons = [...steerButtons, $('brake')];
 const coarsePointer = matchMedia('(pointer: coarse)');
@@ -100,6 +100,7 @@ function clearInput() {
   controls.steer = 0;
   controls.keys.clear();
   controls.fire = false;
+  controls.itemPointer = null;
   updateHeldButtons();
 }
 
@@ -951,8 +952,28 @@ for (const control of document.querySelectorAll('#setup input, #setup select')) 
 $('pause').addEventListener('click', pause);
 $('how-to-drive').addEventListener('click', () => showDriveGuide(menu));
 $('pause-guide').addEventListener('click', () => showDriveGuide(showPause));
-$('fire').addEventListener('pointerdown', () => { keyboardActive = false; });
-$('fire').addEventListener('click', () => { controls.fire = true; });
+const itemButton = $('fire');
+itemButton.addEventListener('pointerdown', event => {
+  if (mode !== 'race' || itemButton.disabled || controls.itemPointer !== null || event.button !== 0) return;
+  keyboardActive = false;
+  controls.itemPointer = event.pointerId;
+  itemButton.setPointerCapture(event.pointerId);
+});
+itemButton.addEventListener('pointerup', event => {
+  if (controls.itemPointer !== event.pointerId) return;
+  controls.itemPointer = null;
+  const { left, right, top, bottom } = itemButton.getBoundingClientRect();
+  if (!itemButton.disabled && event.clientX >= left && event.clientX <= right
+    && event.clientY >= top && event.clientY <= bottom) controls.fire = true;
+});
+for (const name of ['pointercancel', 'lostpointercapture']) {
+  itemButton.addEventListener(name, event => {
+    if (controls.itemPointer === event.pointerId) controls.itemPointer = null;
+  });
+}
+itemButton.addEventListener('click', event => {
+  if (event.detail === 0 && !itemButton.disabled) controls.fire = true;
+});
 for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
   $(id).addEventListener('click', () => action[index]?.());
 }
