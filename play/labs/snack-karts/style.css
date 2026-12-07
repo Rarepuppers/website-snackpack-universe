@@ -26,6 +26,7 @@ button {
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 button:active { filter: brightness(.88); }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #game { position: relative; isolation: isolate; }
 #race { width: 100%; height: 100%; display: block; touch-action: none; }
 #game[data-racing], #game[data-racing] * {
@@ -142,6 +143,7 @@ button:active { filter: brightness(.88); }
 .pedals [data-steer="-1"] { grid-column: 3; grid-row: 1; justify-self: end; }
 .pedals #brake { grid-column: 2; grid-row: 1; width: 68px; height: 44px; font-size: 13px; }
 .pedals button[data-held] { background: #79543c; border-color: #ffd37c; }
+.pedals[data-teaching] [data-steer] { outline: 2px solid #ffda8a; outline-offset: 2px; }
 .steering-hint {
   position: absolute;
   inset-inline: 0;
@@ -157,6 +159,18 @@ button:active { filter: brightness(.88); }
   font-size: 12px;
 }
 .big-text .steering-hint { font-size: 15px; }
+.steering-hint[data-gesture] {
+  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 182px);
+  padding: 7px 12px;
+  border: 1px dashed #ffda8a;
+  background: #30211bdf;
+}
+#steering-gesture {
+  display: block;
+  margin-bottom: 2px;
+  color: #ffda8a;
+  font-size: 19px;
+}
 .pace-note { margin: 4px 0 0; color: var(--cream); font-size: 12px; }
 .drift-meter {
   position: absolute;
@@ -270,8 +284,9 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
   .pedals #brake { grid-column: 4; }
   .pedals button { width: 65px; height: 52px; }
   .steering-hint { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 84px); }
+  .steering-hint[data-gesture] { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 72px); }
   .drift-meter { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px); }
-  .item-button { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 79px); }
+  #drive .item-button { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 79px); }
   .starting-grid { width: min(470px, calc(100% - 28px)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .race-message { inset-block-start: 34%; }
   [data-screen="menu"] .home-hero { aspect-ratio: 3.3; }
@@ -291,6 +306,8 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .item-button img { display: block; width: 35px; height: 35px; margin: auto; object-fit: contain; }
 .item-button:enabled { background: #735639; border-color: #ffd37c; touch-action: none; }
 .item-button:disabled { opacity: .55; pointer-events: none; }
+.item-button[data-revealing] { opacity: 1; border-color: #ffd37c; }
+.item-button[data-sugar] { border-color: #e8b6ff; background: #543552; }
 .lesson-tip {
   position: fixed;
   top: max(67px, calc(env(safe-area-inset-top) + 53px));
@@ -434,5 +451,15 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .class-note { color: #ffdc9d; font-size: 12px; }
 .home-utilities { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .home-utilities button { flex: 1; font-size: 12px; color: #ffe8bf; border-color: var(--line); background: #4b342a; }
+.power-ups {
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 4px 10px;
+  color: var(--cream);
+  background: transparent;
+  border-color: var(--line);
+  font-size: 13px;
+}
+[data-screen="items"] #intro:empty { display: none; }
 .big-text [data-screen="menu"] #status, .big-text .full-game-card small,
 .big-text [data-screen="menu"] .extra-actions button { font-size: 14px; }

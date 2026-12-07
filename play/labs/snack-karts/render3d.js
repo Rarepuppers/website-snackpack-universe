@@ -698,13 +698,14 @@ export async function createView(canvas, track, low) {
     }
     for (const [index, box] of race.boxes.entries()) {
       const { tin, halo, y } = boxes[index];
-      const ready = race.tick >= box.readyAt || race.tick < 0;
-      const flash = (race.tick - box.readyAt + 180) / 16;
+      const ready = race.tick >= box.readyAt || race.tick < 0 && box.readyAt === 0;
+      const flash = (race.tick - (box.collectedAt ?? -Infinity)) / 16;
+      const refill = box.collectedAt !== undefined && ready ? Math.max(0, 1 - (race.tick - box.readyAt) / 18) : 0;
       tin.visible = ready;
       halo.visible = ready || (flash >= 0 && flash < 1);
       const motion = reducedMotion ? 0 : Math.sin(clock * 5 + index);
-      const scale = ready ? 1 + motion * 0.05 : 1 + Math.max(0, flash) * 0.8;
-      halo.scale.setScalar(scale);
+      const scale = ready ? 1 + motion * 0.05 + refill * 0.42 : 1 + clamp(flash, 0, 1) * 0.8;
+      halo.scale.setScalar(reducedMotion ? 1 : scale);
       tin.position.y = y + 0.07 + motion * 0.045;
       tin.rotation.y += reducedMotion ? 0 : frame;
     }

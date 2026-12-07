@@ -7,7 +7,7 @@ import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progr
 import { SURFACES } from './surfaces.js';
 import { DT, makeRace, resetKart, standings, stepRace } from './engine.js';
 import { GHOST_HZ, recordGhost } from './ghost.js';
-import { ITEMS } from './items.js';
+import { ITEMS, itemPool } from './items.js';
 import { createView } from './render3d.js';
 import { loadSave, writeSave } from './save.js';
 import { createSound } from './sound.js';
@@ -65,6 +65,7 @@ const lessonSteps = [
 const CLASS_NAMES = { '100': '100cc', '150': '150cc', mirror: 'Mirror' };
 const STAR_GOALS = ['Win a race', 'Release 5 purple boosts', 'Beat the developer time'];
 const FINISH_COINS = [24, 22, 20, 18, 17, 16];
+const ITEM_REVEAL_TICKS = 36;
 let keyboardActive = false;
 const keyboard = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyF']);
 const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) || 20, 2, 30),
@@ -82,6 +83,8 @@ let accumulator = 0;
 let action = [];
 let introFlags = null;
 let lesson = null;
+let steeringCueUsed = false;
+let itemReveal = null;
 let announcement = '';
 let announceUntil = 0;
 let saveFailed = false;
@@ -199,10 +202,13 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('setup').hidden = state !== 'menu' && state !== 'pause';
   $('pause-guide').hidden = state !== 'pause';
   $('how-to-drive').hidden = !home;
+  $('power-ups').hidden = !home || !!perf;
   if (state !== 'menu') $('setup').open = state === 'pause';
   setText('setup-title', state === 'pause' ? 'Controls and settings' : 'Race setup and settings');
   $('records').hidden = state !== 'records';
   $('drive-guide').hidden = state !== 'guide';
+  $('item-legend').hidden = state !== 'guide' && state !== 'items';
+  $('item-legend-heading').hidden = state === 'items';
   $('practice-setting').hidden = state !== 'menu';
   $('cup-setting').hidden = state !== 'menu' || !native;
   $('class-setting').hidden = state !== 'menu' || !native;
@@ -416,6 +422,55 @@ function showStartingGrid() {
   }));
 }
 
+function itemReady(item) {
+  const first = introFlags && !introFlags.item;
+  if (introFlags) introFlags.item = true;
+  announce(first ? 'Item ready' : `${ITEMS[item].name} ready`, 112);
+  setText('item-announcement', `${ITEMS[item].name} ready`);
+}
+
+function showHeldItem() {
+  const id = race.player.item;
+  const item = ITEMS[id];
+  const elapsed = itemReveal ? race.tick - itemReveal.start : 0;
+  const iconId = itemReveal
+    ? itemReveal.icons[Math.floor(elapsed / 9) % itemReveal.icons.length]
+    : id;
+  const icon = $('item-icon');
+  if (icon.dataset.item !== (iconId ?? '')) {
+    icon.dataset.item = iconId ?? '';
+    if (iconId) icon.src = assetURL(`assets/icons/item_${iconId}.png`);
+  }
+  icon.hidden = !iconId;
+  const button = $('fire');
+  button.disabled = !item || !!itemReveal;
+  button.toggleAttribute('data-revealing', !!itemReveal);
+  button.toggleAttribute('data-sugar', id === 'sugar' && !itemReveal);
+  setText('item-name', itemReveal ? 'Choosing…' : item?.name ?? 'No item');
+  $('item-cue').hidden = button.disabled;
+  setText('item-cue', keyboardActive ? 'F to use' : 'Tap to use');
+  button.setAttribute('aria-label', itemReveal ? 'Choosing item' : item ? `Use ${item.name}` : 'No item');
+}
+
+function showSteeringCue() {
+  const practiceCue = raceKind === 'practice' || !!lesson;
+  const hint = $('steering-hint');
+  const show = !keyboardActive && (practiceCue
+    ? race.tick < 180 && !steeringCueUsed && (!lesson || lesson.step === 0)
+    : race.tick < (race.learningPace ? 180 : 65));
+  hint.hidden = !show;
+  const showArrows = show && practiceCue && settings.control === 'buttons';
+  $('pedals').toggleAttribute('data-teaching', showArrows);
+  if (!show) return;
+  const showGesture = practiceCue && settings.control === 'slide';
+  $('steering-gesture').hidden = !showGesture;
+  hint.toggleAttribute('data-gesture', showGesture);
+  setText('steering-instruction', showGesture ? 'Touch here and drag to turn'
+    : showArrows ? 'Hold an arrow to turn'
+      : settings.control === 'buttons' ? 'Steer with the arrows at the bottom'
+        : 'Touch low on the track and slide left or right');
+}
+
 function hud() {
   const player = race.player;
   const place = standings(race).indexOf(player) + 1;
@@ -427,22 +482,9 @@ function hud() {
   const tier = player.tier || (player.boost > 0 ? player.boostTier : 0);
   $('drift-meter').dataset.tier = tier;
   setText('drift-label', player.boost > 0 ? 'Boost' : (['Drift', 'Blue drift', 'Orange drift', 'Purple drift'][tier]));
-  const item = ITEMS[player.item];
-  const icon = $('item-icon');
-  if (icon.dataset.item !== (player.item ?? '')) {
-    icon.dataset.item = player.item ?? '';
-    if (item && !settings.motion) $('fire').animate([{ outlineColor: '#ffda8a' },
-      { outlineColor: 'transparent' }], { duration: 330 });
-    if (item) icon.src = assetURL(`assets/icons/item_${player.item}.png`);
-  }
-  icon.hidden = !item;
-  $('fire').disabled = !item;
-  setText('item-name', item?.name ?? 'No item');
-  $('item-cue').hidden = !item;
-  setText('item-cue', keyboardActive ? 'F to use' : 'Tap to use');
+  showHeldItem();
   $('ghost-label').hidden = !race.ghostLabel || race.tick > 180;
   if (race.ghostLabel) setText('ghost-label', race.ghostLabel);
-  $('fire').setAttribute('aria-label', item ? `Use ${item.name}` : 'No item');
   const surface = race.player.surface;
   setText('control-tip', race.tick < announceUntil ? announcement : surface !== 'road'
     ? `${SURFACES[surface].label} · ${surface === 'oil' || surface === 'ice' ? 'Low grip' : 'Reduced traction'}` : '');
@@ -451,11 +493,7 @@ function hud() {
     : lessonSteps[lesson?.step] ?? '';
   setText('lesson-tip', raceKind === 'lesson' ? lessonHint : '');
   if (perf) return;
-  const hint = $('steering-hint');
-  hint.hidden = keyboardActive || race.tick >= (race.learningPace || lesson ? 180 : 65);
-  if (!hint.hidden) setText('steering-hint', settings.control === 'buttons'
-    ? 'Steer with the arrows at the bottom'
-    : 'Touch low on the track and slide left or right');
+  showSteeringCue();
   setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
 }
 
@@ -486,7 +524,7 @@ function currentInput() {
     const travel = clamp((Math.abs(anchor.dx) - 3) / (clamp(canvas.clientWidth * 0.12, 38, 60) - 3), 0, 1);
     steer -= Math.sign(anchor.dx) * travel;
   }
-  const fire = controls.fire;
+  const fire = controls.fire && !itemReveal;
   controls.fire = false;
   return { steer: clamp(steer, -1, 1), autoDrift: settings.assist, steeringAssist: settings.steeringAssist,
     drift: keys.has('Space') && Math.abs(steer) > 0.1, fire, brake: settings.showBrake && brakeHeld };
@@ -507,10 +545,14 @@ function raceEvents(events) {
       announce('Nice boost! Hold a longer drift for a stronger one.');
     }
     if (event.type === 'item') {
-      const first = introFlags && !introFlags.item;
-      if (introFlags) introFlags.item = true;
-      announce(first ? 'Item ready' : `${ITEMS[event.item].name} ready`, 112);
+      if (settings.motion || lesson) itemReady(event.item);
+      else {
+        const pool = itemPool(event.position, race.catchUp);
+        const preview = pool.filter(id => id !== event.item);
+        itemReveal = { start: race.tick, icons: preview };
+      }
     }
+    if (event.type === 'fire') setText('item-announcement', '');
     if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
       bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
     }
@@ -621,6 +663,9 @@ async function startRace(track, kind, options = {}) {
     race.recorded = [];
   }
   raceKind = kind;
+  steeringCueUsed = false;
+  itemReveal = null;
+  setText('item-announcement', '');
   showStartingGrid();
   lesson = kind === 'lesson' ? { step: 0, turnTicks: 0 } : null;
   if (lesson) race.boxes = [{ s: 12, offset: 0, readyAt: Infinity, item: 'espresso' }];
@@ -912,8 +957,13 @@ function frame(timestamp) {
     while (accumulator >= DT && !race.done) {
       takeSnapshot();
       const input = perf ? botInput(race.track, race.player, race.tick) : currentInput();
+      if (race.tick >= 0 && Math.abs(input.steer) >= 0.24) steeringCueUsed = true;
       stepRace(race, input);
       raceEvents(race.events);
+      if (itemReveal && (settings.motion || race.tick - itemReveal.start >= ITEM_REVEAL_TICKS)) {
+        itemReveal = null;
+        if (race.player.item) itemReady(race.player.item);
+      }
       if (raceKind === 'lesson') updateLesson(input);
       if (race.recorded && race.tick >= 0 && race.tick % (1 / (DT * GHOST_HZ)) === 0) {
         const { x,y,z,heading } = race.player;
@@ -990,7 +1040,7 @@ window.addEventListener('keydown', event => {
   event.preventDefault();
   keyboardActive = true;
   controls.keys.add(event.code);
-  if (event.code === 'KeyF' && !event.repeat) controls.fire = true;
+  if (event.code === 'KeyF' && !event.repeat && !$('fire').disabled) controls.fire = true;
 });
 window.addEventListener('keyup', event => controls.keys.delete(event.code));
 window.addEventListener('blur', clearInput);
@@ -1012,6 +1062,9 @@ for (const control of document.querySelectorAll('#setup input, #setup select')) 
 $('pause').addEventListener('click', pause);
 $('how-to-drive').addEventListener('click', () => showDriveGuide(menu));
 $('pause-guide').addEventListener('click', () => showDriveGuide(showPause));
+$('power-ups').addEventListener('click', () => {
+  panel('items', 'Power-ups', '', [['Back', menu]]);
+});
 $('screen-orientation').addEventListener('change', event => {
   if (!native || changingOrientation || !['menu','pause'].includes(mode)) return;
   changingOrientation = true;
