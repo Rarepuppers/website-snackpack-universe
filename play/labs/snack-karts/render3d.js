@@ -99,8 +99,10 @@ function strip(track, sections, width, y, color, offset = 0, start = 0, length =
   const indices = [];
   for (let i = 0; i <= sections; i++) {
     const s = start + i * length / sections;
+    const center = typeof offset === 'function' ? offset(s) : offset;
+    const span = typeof width === 'function' ? width(s) : width;
     for (const side of [-1, 1]) {
-      const point = track.at(s, offset + side * width / 2);
+      const point = track.at(s, center + side * span / 2);
       positions.push(point.x, point.y + y, point.z);
     }
     const at = i * 2;
@@ -191,7 +193,7 @@ function setPiece(scene, prototype, point, angle, size = 1) {
 }
 
 function vergePosition(track, s, side, verge, radius) {
-  const sceneryEdge = Math.max(track.roadEdge, track.edgeLimit);
+  const sceneryEdge = Math.max(track.roadEdge, track.edgeAt(s, side));
   const clearance = sceneryEdge + radius + 0.12;
   for (const extra of [0, 0.5, 1, 1.9]) {
     const point = track.at(s, side * (sceneryEdge + Math.max(verge, radius + 0.23) + extra));
@@ -200,6 +202,97 @@ function vergePosition(track, s, side, verge, radius) {
     }
   }
   return null;
+}
+
+function pilotScenery(scene, track, low) {
+  const kinds = {
+    trunks: [new T.CylinderGeometry(.12,.20,1.1,5),0x806346],
+    canopy: [new T.IcosahedronGeometry(1,0),0x537842],
+    shrubs: [new T.IcosahedronGeometry(1,0),0x6c873f],
+    rock: [new T.DodecahedronGeometry(1,0),0x9d9481],
+    blanket: [new T.BoxGeometry(1,1,1),0xbd674d],
+    seat: [new T.BoxGeometry(1,1,1),0xb68858],
+    body: [new T.CylinderGeometry(.22,.32,.56,6),0x639999],
+    head: [new T.SphereGeometry(.20,7,5),0xd1a079],
+    wheels: [new T.CylinderGeometry(.34,.34,.24,9),0x4d4244],
+  };
+  const placements = new Map();
+  const dummy = new T.Object3D();
+  function put(kind, p, height, sx=1, sy=1, sz=1) {
+    dummy.position.set(p.x,p.y+height,p.z);
+    dummy.scale.set(sx,sy,sz);
+    dummy.rotation.y = p.angle;
+    dummy.updateMatrix();
+    if (!placements.has(kind)) placements.set(kind, []);
+    placements.get(kind).push(dummy.matrix.clone());
+  }
+  for (const [fraction, authoredSide, group] of track.pilot.scenery) {
+    const side = authoredSide * (track.mirror ? -1 : 1);
+    const s = fraction * track.length;
+    if (group === 'trees' || group === 'shrubs' || group === 'rocks') {
+      for (let i=0;i<(low ? 2 : 5);i++) {
+        const spot = vergePosition(track,s + (i-1)*2.3,side,3.3 + (i%2)*1.4,1.1);
+        if (!spot) continue;
+        const scale = .65 + (i%3)*.19;
+        if (group === 'trees') {
+          put('trunks',spot,.52,scale,1.05,scale);
+          put('canopy',spot,1.68,scale*1.05,1.24,scale);
+        } else if (group === 'shrubs') put('shrubs',spot,.40,scale,.50,scale);
+        else put('rock',spot,.28,scale,.37,scale*.8);
+      }
+      continue;
+    }
+    const spot = vergePosition(track,s,side,2.3,1.6);
+    if (!spot) continue;
+    put(group === 'pit' ? 'seat' : 'blanket',spot,.10,2.7,.20,1.45);
+    for (let i=0;i<(low ? 2 : 3);i++) {
+      const shift = (i - 1) * .74;
+      const p = { ...spot, x:spot.x + Math.sin(spot.angle)*shift, z:spot.z + Math.cos(spot.angle)*shift };
+      if (group === 'pit') put('wheels',p,.24 + i*.18);
+      else {
+        put('body',p,.42);
+        put('head',p,.79);
+      }
+    }
+  }
+  for (const [kind, [geometry, color]] of Object.entries(kinds)) {
+    const matrices = placements.get(kind);
+    if (!matrices) { geometry.dispose(); continue; }
+    const mesh = new T.InstancedMesh(geometry,new T.MeshStandardMaterial({color,roughness:.9}),matrices.length);
+    matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+    mesh.computeBoundingSphere();
+    mesh.userData.owned = true;
+    scene.add(mesh);
+  }
+}
+
+function drawPilotRoutes(scene, track) {
+  const { apron, lane } = track.pilot;
+  const side = apron.side * (track.mirror ? -1 : 1);
+  const apronStart = track.length * apron.start;
+  const apronLength = track.length * (apron.end - apron.start);
+  for (const edgeSide of [-1, 1]) {
+    const outside = s => track.edgeAt(s, edgeSide);
+    scene.add(strip(track, Math.ceil(track.length / .65),
+      s => Math.max(0, outside(s) - track.curbEnd), -.061,
+      SURFACES[track.shoulderSurface].color,
+      s => edgeSide * (outside(s) + track.curbEnd) / 2));
+    scene.add(strip(track, Math.ceil(track.length / .65), .13, -.054, 0x836448,
+      s => edgeSide * outside(s)));
+  }
+  scene.add(strip(track, 44, .22, -.049, 0xb2a75f,
+    s => side * track.edgeAt(s, side), apronStart, apronLength));
+  const length = track.length * (lane.end-lane.start);
+  const start = track.length * lane.start;
+  scene.add(strip(track, Math.ceil(length/.55), lane.width, -.004,
+    SURFACES.packedDirt.color, track.laneOffset, start, length));
+  for (let n=1;n<7;n++) {
+    const fraction = n/7;
+    const s = start + fraction * length;
+    const fieldSide = lane.side * (track.mirror ? -1 : 1);
+    scene.add(strip(track, 3, .13, -.001, 0xffdd87,
+      t => track.laneOffset(t)+fieldSide*(lane.width/2-.12), s-.57, 1.14));
+  }
 }
 
 function buildCourse(scene, track, models, low = false) {
@@ -222,7 +315,7 @@ function buildCourse(scene, track, models, low = false) {
   for (const side of [-1, 1]) {
     const line = side * (track.width / 2 - 1.02);
     scene.add(courseRibbon(edges, line - 0.023, line + 0.023, -0.020, 0xc7a48b));
-    if (!track.bumperCurbs) {
+    if (!track.bumperCurbs && !track.pilot) {
       const edge = side * track.edgeLimit;
       scene.add(courseRibbon(edges, edge - 0.07, edge + 0.07, -0.055, 0x836448));
     }
@@ -234,6 +327,10 @@ function buildCourse(scene, track, models, low = false) {
   }
   const art = COURSE_ART[track.theme] ?? COURSE_ART.breakfast;
   scene.add(tabletop(art, low));
+  if (track.pilot) {
+    drawPilotRoutes(scene, track);
+    pilotScenery(scene, track, low);
+  }
   const kitchen = new T.Mesh(new T.PlaneGeometry(950, 950),
     new T.MeshStandardMaterial({ color: 0xd4cac0, roughness: 0.9 }));
   kitchen.rotation.x = -Math.PI / 2;

@@ -9,7 +9,7 @@ function curve(a, b, c, d, t) {
   return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
-export function makeTrack(original, mirror = false) {
+export function makeTrack(original, mirror = false, pilot = null) {
   const data = mirror ? { ...original,
     points: original.points.map(point => ({ ...point, x: -point.x })),
     hazards: original.hazards.map(hazard => ({ ...hazard, offset: -hazard.offset })),
@@ -98,12 +98,23 @@ export function makeTrack(original, mirror = false) {
   }
 
   const distanceBetween = (a, b) => wrap(a - b + length / 2, length) - length / 2;
-  const itemBoxes = [0.11, 0.32, 0.56, 0.78].flatMap(fraction => {
+  const handedness = mirror ? -1 : 1;
+  const straight = pilot?.straight;
+  const itemBoxes = [0.11, 0.32, 0.56, 0.78].flatMap((fraction, index) => {
+    if (index === straight?.replace) {
+      return straight.offsets.map((offset, position) => ({
+        s: straight.pickups * length + straight.spacing * position, offset: offset * handedness, readyAt: 0,
+      }));
+    }
     const start = length * fraction;
     return [0, 1.35].flatMap((distance, row) =>
       (row === 0 ? [-1.85, 0, 1.85] : [-1.17, 0.62]).map(offset => ({ s: start + distance, offset: mirror ? -offset : offset, readyAt: 0 })));
   });
   const zones = (data.surfaces ?? []).map(zone => ({ ...zone, s: pointDistance(zone.point) }));
+  if (straight?.oil) {
+    const oil = straight.oil;
+    zones.push({ type:'oil', s:oil.fraction * length, offset:oil.offset * handedness, width:oil.width, length:oil.length });
+  }
   const crumbs = data.crumbs.map(patch => ({ s: pointDistance(patch.point), side: patch.side }));
   const hazards = (data.hazards ?? []).map((hazard, index) =>
     ({ ...hazard, s: pointDistance(hazard.point), phase: 39 + 71 * index }));
@@ -113,8 +124,35 @@ export function makeTrack(original, mirror = false) {
   const edgeLimit = data.bumperCurbs ? roadEdge - 0.29 : curbEnd + 1.4;
   const shoulderSurface = data.verge && data.verge !== 'curb' ? data.verge : 'dirt';
 
+  function sectionWeight(s, section, fade = 0.025) {
+    const fraction = wrap(s, length) / length;
+    const blend = Math.min((fraction - section.start) / fade, (section.end - fraction) / fade);
+    const t = clamp(blend, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  const apron = pilot?.apron;
+  const lane = pilot?.lane;
+  const laneOffset = lane ? s => {
+    const weight = sectionWeight(s, lane, 0.043);
+    return (lane.offset * weight + (roadEdge - lane.width / 2) * (1 - weight)) * lane.side * handedness;
+  } : null;
+  function apronAt(s, side) {
+    return apron && side === apron.side * handedness ? sectionWeight(s, apron) : 0;
+  }
+  function edgeAt(s, side) {
+    const apronEdge = edgeLimit + (apron ? apronAt(s, side) * apron.extra : 0);
+    const laneEdge = lane && side === lane.side * handedness ? Math.abs(laneOffset(s)) + lane.width / 2 + 0.40 : 0;
+    return Math.max(apronEdge, laneEdge);
+  }
+
   function surfaceAt(s, offset) {
-    if (Math.abs(offset) > curbEnd) return shoulderSurface;
+    if (lane && Math.abs(offset) > curbStart && sectionWeight(s, lane, 0.043) > 0 &&
+      Math.abs(offset - laneOffset(s)) <= lane.width / 2) return 'packedDirt';
+    if (Math.abs(offset) > curbEnd) {
+      if (apronAt(s, Math.sign(offset)) && Math.abs(offset) > edgeLimit) return apron.ground ?? shoulderSurface;
+      return shoulderSurface;
+    }
     const zone = zones.find(entry => Math.abs(distanceBetween(s, entry.s)) < entry.length / 2 &&
       Math.abs(offset - entry.offset) < entry.width / 2);
     if (zone) return zone.type;
@@ -125,12 +163,19 @@ export function makeTrack(original, mirror = false) {
     if (Math.abs(offset) > curbStart) return 'curb';
     return 'road';
   }
+  const boostPads = data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset }));
+  if (straight?.boost) boostPads.push({ s:straight.boost.fraction * length, offset:straight.boost.offset * handedness });
+  if (lane?.boost) {
+    const s = lane.boost * length;
+    boostPads.push({ s, offset:laneOffset(s) + lane.side * handedness * .48 });
+  }
   return {
     ...data, mirror, samples, length, at, project, distanceBetween, itemBoxes, zones, surfaceAt,
+    pilot, edgeAt, apronAt, laneOffset,
     hazards, roadEdge, curbStart, curbEnd, edgeLimit, shoulderSurface,
     landmarks: (data.landmarks ?? []).map(mark => ({ ...mark, s: pointDistance(mark.point) })),
     checkpoints: data.checkpoints.map(pointDistance),
-    boostPads: data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset })),
+    boostPads,
     crumbs,
   };
 }

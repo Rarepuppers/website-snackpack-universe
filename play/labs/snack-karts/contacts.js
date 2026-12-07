@@ -17,12 +17,14 @@ export function kartVelocity(kart) {
 }
 
 function boundary(track, kart, point) {
-  const barrier = track.bumperCurbs ? track.roadEdge : track.edgeLimit;
+  const side = Math.sign(point.offset);
+  if (track.apronAt(point.s, side) >= 0.30) return null;
+  const limitAt = s => track.bumperCurbs ? track.roadEdge : track.edgeAt(s,side);
+  const barrier = limitAt(point.s);
   if (Math.abs(point.offset) < barrier - BODY_RADIUS - WALL_SLOP) return null;
 
-  const side = Math.sign(point.offset);
-  const before = track.at(point.s - 0.65, side * barrier);
-  const after = track.at(point.s + 0.65, side * barrier);
+  const before = track.at(point.s - 0.65, side * limitAt(point.s - 0.65));
+  const after = track.at(point.s + 0.65, side * limitAt(point.s + 0.65));
   const angle = Math.atan2(after.x - before.x, after.z - before.z);
   const alignment = angleDelta(kart.heading, angle);
   const radius = HALF_LENGTH * Math.abs(Math.sin(alignment)) + HALF_WIDTH * Math.abs(Math.cos(alignment));

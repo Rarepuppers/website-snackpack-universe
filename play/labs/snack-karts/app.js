@@ -1,3 +1,4 @@
+import { ROUTE_PILOTS } from './route-pilots.js';
 import { assetURL, loadAsset } from './assets.js';
 import { botInput } from './ai.js';
 import { CUP_POINTS, TROPHIES, cupStandings } from './data/cup.js';
@@ -14,6 +15,8 @@ import { createSound } from './sound.js';
 import { clamp, makeTrack } from './track.js';
 
 const params = new URLSearchParams(location.search || globalThis.snackKartsQuery || '');
+const routePreview = params.get('routePilot') === '1';
+if (params.get('menuPreview') === 'cream') document.documentElement.dataset.menuPreview = 'cream';
 const $ = id => document.getElementById(id);
 const game = $('game');
 const canvas = $('race');
@@ -79,6 +82,7 @@ const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) |
   frames: [], triangles: 0, calls: 0, start: null } : null;
 const previous = [];
 let tracks;
+const routePreviews = new Map();
 let race;
 let view;
 let mode = 'loading';
@@ -108,7 +112,7 @@ function setText(id, value) {
 
 function persist() {
   save.settings = { ...settings, cupIndex };
-  saveFailed = !writeSave(save);
+  if (!routePreview) saveFailed = !writeSave(save);
 }
 
 function clearInput() {
@@ -458,7 +462,7 @@ function menu() {
     }
   }
   const stars = starTotal(save);
-  const status = `${save.coins} coins · ${stars} ${stars === 1 ? 'star' : 'stars'} · ${garageGoal()}`;
+  const status = routePreview ? 'Track preview · progress stays in this session' : `${save.coins} coins · ${stars} ${stars === 1 ? 'star' : 'stars'} · ${garageGoal()}`;
   panel('menu', 'Choose a cup', '', entries, [], status);
   if (!perf) showHomeRaces();
 }
@@ -789,6 +793,9 @@ async function startRace(track, kind, options = {}) {
   if (loadingRace || changingOrientation) return;
   loadingRace = true;
   const priorMode = mode;
+  if (routePreview && ['practice','cup','benchmark'].includes(kind)) {
+    track = routePreviews.get(`${track.id}:${track.mirror ? 'mirror' : 'normal'}`) ?? track;
+  }
   readSettings();
   if (kind !== 'benchmark') {
     sound.setTrack(track.theme);
@@ -1389,6 +1396,14 @@ async function boot() {
     const ids = [...(native ? CUPS : CUPS.slice(0,1)).flatMap(cup => cup.tracks), BONUS_TRACK];
     const data = await Promise.all(ids.map(id => loadAsset(`data/tracks/${id}.json`, 'json')));
     tracks = new Map(data.flatMap(track => [[`${track.id}:normal`,makeTrack(track)], [`${track.id}:mirror`,makeTrack(track,true)]]));
+    if (routePreview) {
+      for (const track of data) {
+        const pilot = ROUTE_PILOTS[track.id];
+        if (!pilot) continue;
+        routePreviews.set(`${track.id}:normal`, makeTrack(track, false, pilot));
+        routePreviews.set(`${track.id}:mirror`, makeTrack(track, true, pilot));
+      }
+    }
     await Promise.all(ids.map(async id => {
       try {
         const benchmarks = await loadAsset(`data/ghosts/${id}.json`,'json');

@@ -158,7 +158,10 @@ function move(race, kart, input) {
   kart.surface = track.surfaceAt(kart.s, kart.offset);
   kart.wrongWay = Math.abs(angleDelta(kart.heading, point.angle)) > Math.PI * 0.60
     ? kart.wrongWay + DT : 0;
-  updateRoute(race, kart, point, oldS);
+  const apronSide = Math.sign(point.offset);
+  const outsideApron = track.apronAt(point.s, apronSide) >= 0.30 &&
+    Math.abs(point.offset) > track.edgeAt(point.s, apronSide);
+  if (!outsideApron) updateRoute(race, kart, point, oldS);
 
   for (const [index, pad] of track.boostPads.entries()) {
     const onPad = Math.abs(wrap(kart.s - pad.s + track.length / 2, track.length) - track.length / 2) < 0.6 &&
@@ -172,8 +175,9 @@ function move(race, kart, input) {
     }
   }
 
-  kart.offTime = point.error > (track.width * 1.8) ** 2 ? kart.offTime + DT : 0;
-  if (kart.offTime >= 3) resetKart(race, kart);
+  const lost = point.error > (track.width * 1.8) ** 2;
+  kart.offTime = outsideApron || lost ? kart.offTime + DT : 0;
+  if (kart.offTime >= (outsideApron ? 0.75 : 3)) resetKart(race, kart);
 }
 
 export function resetKart(race, kart = race.player) {
