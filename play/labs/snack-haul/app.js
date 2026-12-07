@@ -484,7 +484,7 @@ function showcaseRegion() {
 }
 function refreshShowcase() {
   if (!world) return;
-  world.showView = state.screen === "home" ? "home" : "panel";
+  world.showView = state.screen === "home" ? "home" : state.screen === "garage" ? "garage" : "panel";
   world.depot = depotLook();
   const truck=state.screen==="garage" && save.truck==="sleigh" && sleighOwned() ? "sleigh" : drivingTruck();
   world.look=look(truck);
