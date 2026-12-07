@@ -71,7 +71,8 @@
     arcade:  { id: "arcade",  name: "Arcade", tools: true, specials: true, helpers: true },
     pro:     { id: "pro",     name: "Pro", lineDrop: 0.7, overLimit: 1.0, hideNext: true },
     daily:   { id: "daily",   name: "Daily Drop", tools: true, specials: true, helpers: true },
-    rush:    { id: "rush",    name: "Rush" }
+    rush:    { id: "rush",    name: "Rush" },
+    order:   { id: "order",   name: "Order" }
   };
   MODES.christmas = Object.assign({}, MODES.arcade, { id: "christmas", name: "Christmas Stack" });
   function validProSetup(setup) {
@@ -188,6 +189,7 @@
     opts = opts || {};
     var rules = MODES[opts.mode] || MODES.classic;
     var isRush = rules.id === "rush", restore = opts.restore;
+    var order = rules.id === "order" ? opts.order : null;
     var setup = null;
     if (rules.id === "pro" && (!restore || restore.proVersion === PRO_VERSION)) {
       setup = Object.freeze(proSetup(restore ? restore.proSetup : opts.proSetup));
@@ -244,6 +246,10 @@
       current: pick(rand), next: pick(rand), aim: 0, wait: 0,
       chain: 0, lastMerge: -99, danger: 0, events: []
     };
+    if (order) {
+      g.current = order.sequence[0] ?? g.current;
+      g.next = order.sequence[1] ?? g.next;
+    }
     var pairs = [];
     // Tools draw from their own random stream, so the snack queue is the same
     // with or without them, and every Daily Drop player gets the same tools.
@@ -402,7 +408,10 @@
       return Math.max(-lim, Math.min(lim, x));
     }
 
-    function canDrop() { return g.status === "playing" && g.wait <= 0 && (!g.rush || !g.rush.active); }
+    function canDrop() {
+      return g.status === "playing" && g.wait <= 0 && (!g.rush || !g.rush.active) &&
+        (!order?.maxDrops || g.drops < order.maxDrops);
+    }
 
     function drop(x) {
       if (!canDrop()) return false;
@@ -412,7 +421,10 @@
       g.drops++;
       g.dropMerges = 0; g.lastDrop = g.time;
       g.events.push({ type: "drop", tier: tier, x: x });
-      g.current = g.next; g.next = pick(rand); g.wait = BALANCE.dropGap;
+      g.current = g.next;
+      var next = pick(rand);
+      g.next = order?.sequence[g.drops + 1] ?? next;
+      g.wait = BALANCE.dropGap;
       if (g.rush && g.drops % RUSH.earnEvery === 0 && g.rush.charges < RUSH.stock) {
         g.rush.charges++;
         g.events.push({ type: "rush", action: "earned" });
@@ -631,6 +643,10 @@
         rushRand.set(saved.rand);
         g.dropMerges = saved.dropMerges;
       }
+    } else if (order?.pile) {
+      order.pile.forEach(function (snack) {
+        makeBody(snack.tier, snack.x, snack.y, 0).landed = true;
+      });
     }
 
     // The tool a game starts with: the player's choice in Arcade, the same
@@ -640,7 +656,10 @@
     g.peekUpcoming = function (count) {
       if (count < 1) return [];
       var lookahead = rng(rand.get()), upcoming = [g.next];
-      while (upcoming.length < count) upcoming.push(pick(lookahead));
+      while (upcoming.length < count) {
+        var tier = pick(lookahead);
+        upcoming.push(order?.sequence[g.drops + upcoming.length + 1] ?? tier);
+      }
       return upcoming;
     };
     if (g.rush) {

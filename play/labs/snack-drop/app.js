@@ -3,6 +3,7 @@
 import { Renderer, TIER_COLORS } from "./render3d.js";
 import { loadAssets, soundData, has, url } from "./assets.js";
 import { CHRISTMAS_EVENT, christmasOpen, christmasSnack } from "./christmas.js";
+import { ORDERS, ORDERS_VERSION, orderOutcome } from "./orders.js";
 import { regularKey, dailyKey, scoreRows, recordScore, recentDates, trimDaily, cleanInitials, pendingScore } from "./scoreboards.js";
 
 const SD = window.SnackDrop;
@@ -201,7 +202,7 @@ function buildLadder() {
 }
 function updateLadder(newTier) {
   const progress = mode === "christmas" ? christmasSave(true) : save;
-  if (NATIVE && game.drops && game.best > progress.biggest) progress.biggest = game.best;
+  if (NATIVE && mode !== "order" && game.drops && game.best > progress.biggest) progress.biggest = game.best;
   const nextMilestone = progress.biggest + 1;
   [...$("ladder").children].forEach((li, i) => {
     li.classList.toggle("got", i <= game.best);
@@ -214,8 +215,9 @@ function updateLadder(newTier) {
 }
 
 function updatePreview() {
-  if (!NATIVE && mode !== "pro" && $("next-preview").hidden) return;
+  if (!NATIVE && mode !== "pro" && mode !== "order" && $("next-preview").hidden) return;
   const count = !realGame || game.status !== "playing" || game.rules.hideNext ? 0
+    : mode === "order" ? (activeOrder.maxDrops ? Number(game.drops + 1 < activeOrder.maxDrops) : 1)
     : mode === "pro" ? game.proSetup?.previews ?? 0 : NATIVE ? mode === "daily" ? 1 : 3 : 0;
   $("next-preview").hidden = !count;
   const row = $("next-snacks");
@@ -240,20 +242,21 @@ function start(m, resume, christmasBox, runOptions) {
   const appearanceChanged = (m === "christmas") !== (mode === "christmas");
   clearTimeout(lessonTimer); lesson = ""; pendingLessons.clear();
   showFirstMergeGoal = !resume && (m === "classic" || m === "arcade");
-  if (NATIVE || m === "rush" || mode === "rush") clearRunInput();
+  if (NATIVE || m === "rush" || mode === "rush" || m === "order" || mode === "order") clearRunInput();
+  activeOrder = m === "order" ? runOptions.order : null;
   rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
   runDay = resume?.day || dayKey();
   dailyPractice = m === "daily" && (resume?.dailyPractice ?? Boolean(dailyResult(runDay)));
   if (resume) {
-    game = SD.createGame({ seed: resume.snap.seed, mode: m, container: resume.snap.container || "pantry", restore: resume.snap });
+    game = SD.createGame({ seed: resume.snap.seed, mode: m, container: resume.snap.container || "pantry", restore: resume.snap, order: activeOrder });
     steps = resume.steps; dropLog = resume.log.slice();
   } else {
-    const seed = m === "daily" ? SD.hash("snackdrop-" + runDay) : (Math.random() * 2 ** 31) | 0;
+    const seed = m === "daily" ? SD.hash("snackdrop-" + runDay) : activeOrder?.seed ?? ((Math.random() * 2 ** 31) | 0);
     const container = m === "christmas" ? christmasBox : m === "daily" ? dailyContainer(runDay) : runOptions?.container ?? containerFor(m);
-    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool, proSetup: runOptions?.setup, guideOff: runOptions?.guideOff ?? save.guideOff });
+    game = SD.createGame({ seed, mode: m, container, startTool: save.startTool, proSetup: runOptions?.setup, guideOff: runOptions?.guideOff ?? save.guideOff, order: activeOrder });
     steps = 0; dropLog = [];
-    if (!BOT && m !== "rush") {
+    if (!BOT && m !== "rush" && m !== "order") {
       const c = save.counters, d = dayKey();
       c.games++; if (!c.first) c.first = d;
       if (!c.days.includes(d)) { c.days.push(d); if (c.days.length > 90) c.days.shift(); }
@@ -261,11 +264,11 @@ function start(m, resume, christmasBox, runOptions) {
   }
   runId = resume?.runId ?? (resume ? `legacy-${m}-${runDay}-${game.container}-${game.seed}` :
     Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-  if (!NATIVE && !resume && m !== "rush" && m !== "christmas") { save[resumeSlot(m)] = null; writeSave(); }
+  if (!NATIVE && !resume && m !== "rush" && m !== "christmas" && m !== "order") { save[resumeSlot(m)] = null; writeSave(); }
   view.reset(game);
-  view.hudPreview = NATIVE || m === "pro";
+  view.hudPreview = NATIVE || m === "pro" || m === "order";
   view.setContainer(game.container);
-  aimX = (NATIVE || m === "rush") && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
+  aimX = (NATIVE || m === "rush" || m === "order") && resume ? game.aim : 0; acc = 0; overShown = false; paused = false;
   dirty = false;
   timeScale = 1; hitStop = 0; slowFor = 0; overAt = 0;
   feverEl.classList.remove("on"); $("score").classList.remove("hot");
@@ -273,18 +276,19 @@ function start(m, resume, christmasBox, runOptions) {
   disarm(); pendingTool = null; game.events.length = 0; updateTray();
   chainEl.classList.remove("on");
   $("hud").hidden = false; $("ladder").hidden = false;
-  $("milestone").hidden = !NATIVE;
+  $("milestone").hidden = !NATIVE || m === "order";
   $("score").textContent = String(game.score);
   $("bestline").textContent = m === "daily"
     ? dailyPractice ? "Practice best " + (dailyResult(runDay)?.best ?? 0) : "First finish counts"
     : (m === "rush" ? "Rush best " : m === "daily" ? "Today's best " : "Best ") +
       (game.guideOff ? guideBest(game.container) : m === "pro" && !game.proSetup ? legacyProBest(game.container) : bestOf(m, game.container));
+  if (activeOrder) updateOrderHud();
   if (appearanceChanged) buildLadder();
   updateLadder();
   updatePreview();
   closeSheet();
   updateTip();
-  if (m === "rush" || ((NATIVE || m === "christmas" || m === "pro" || m === "daily") && !resume)) saveGame();
+  if (m === "rush" || ((NATIVE || m === "christmas" || m === "pro" || m === "daily" || m === "order") && !resume)) saveGame();
   renderRush();
   sound.wake();
 }
@@ -295,7 +299,10 @@ function resumeSlot(m) { return m === "daily" ? "dailyResume" : "resume"; }
 function resumeOwner(m, create = false) { return m === "christmas" ? christmasSave(create) : save; }
 function saveGame() {
   if (BOT || !realGame || !game || game.status !== "playing") return;
-  if (mode === "rush") {
+  if (mode === "order") {
+    orderProgress(true).runs[activeOrder.id] = { steps, log: dropLog.slice(), snap: game.snapshot() };
+    persistSave();
+  } else if (mode === "rush") {
     rushSave().resume = { mode, steps, log: dropLog, snap: game.snapshot() };
     persistSave();
   } else {
@@ -329,6 +336,103 @@ function savedRush() {
   return r?.mode === "rush" && r.snap?.mode === "rush" && r.snap.rules === SD.RUSH_VERSION &&
     r.snap.rush && Array.isArray(r.log) ? r : null;
 }
+
+let activeOrder = null;
+const DONUT_TIER = SD.TIERS.findIndex((tier) => tier.id === "donut");
+function orderProgress(create = false) {
+  const progress = save.orders;
+  if (progress?.version === ORDERS_VERSION &&
+      progress.completed && typeof progress.completed === "object" && !Array.isArray(progress.completed) &&
+      progress.runs && typeof progress.runs === "object" && !Array.isArray(progress.runs)) return progress;
+  if (create) return save.orders = { version: ORDERS_VERSION, completed: {}, runs: {} };
+  return null;
+}
+
+function savedOrder(order) {
+  const record = orderProgress()?.runs[order.id], snap = record?.snap;
+  if (snap?.mode === "order" && snap.rules === SD.RULES_VERSION && snap.seed === order.seed &&
+      snap.container === order.container && Number.isInteger(record.steps) && Array.isArray(record.log) &&
+      Array.isArray(snap.made) && snap.made.length === SD.TIERS.length && Array.isArray(snap.snacks) &&
+      snap.snacks.every((snack) => Array.isArray(snack) && snack.length === 11 &&
+        Number.isInteger(snack[1]) && SD.TIERS[snack[1]] && snack.every(Number.isFinite))) return record;
+  return null;
+}
+
+function bestOrder(order) {
+  const drops = orderProgress()?.completed[order.id]?.drops;
+  return Number.isInteger(drops) && drops > 0 ? drops : null;
+}
+
+function orderUnlocked(index) {
+  return index === 0 || bestOrder(ORDERS[index - 1]) !== null;
+}
+
+function startOrder(id, fresh = false) {
+  const index = ORDERS.findIndex((order) => order.id === id);
+  if (index < 0 || !orderUnlocked(index)) return;
+  const order = ORDERS[index];
+  start("order", fresh ? null : savedOrder(order), null, { order, container: order.container });
+}
+
+function ordersPickerOpen() {
+  return $("veil").classList.contains("on") && Boolean($("sheet").querySelector(".orders-picker"));
+}
+
+function ordersSheet() {
+  paused = true;
+  openSheet(`
+    <h2 id="sheet-title">Orders</h2>
+    <div class="stack orders-picker">
+      ${ORDERS.map((order, index) => {
+        const unlocked = orderUnlocked(index), resume = unlocked && savedOrder(order);
+        const best = bestOrder(order);
+        const status = !unlocked ? "Finish Make a Donut to unlock" : resume ? "Continue saved Order"
+          : best !== null ? `Best finish: ${best} ${best === 1 ? "drop" : "drops"}` : BOXES[order.container].name;
+        return `<button class="btn${unlocked && best === null ? " primary" : ""}"
+          data-order="${order.id}"${unlocked ? "" : " disabled"}>${order.title}<small>${order.objective}</small><small>${status}</small></button>`;
+      }).join("")}
+      <button class="btn" data-act="home">Menu</button>
+    </div>`);
+}
+
+function updateOrderHud() {
+  const dropsLeft = activeOrder.maxDrops - game.drops;
+  const count = activeOrder.maxDrops ? String(dropsLeft) : `${game.maxChain} / 3`;
+  const goal = activeOrder.maxDrops ? dropsLeft ? "Drops left · Make a Donut" : "Final drop settling" : "Best chain";
+  if ($("score").textContent !== count) $("score").textContent = count;
+  if ($("bestline").textContent !== goal) $("bestline").textContent = goal;
+}
+
+function finishOrder(outcome) {
+  const progress = orderProgress(true);
+  delete progress.runs[activeOrder.id];
+  const complete = outcome === "complete";
+  if (complete) {
+    const best = bestOrder(activeOrder) ?? Infinity;
+    progress.completed[activeOrder.id] = { drops: Math.min(game.drops, best) };
+  }
+  persistSave();
+  game.status = "over";
+  overShown = true;
+  clearRunInput();
+  updatePreview();
+  if (!complete) sound.over();
+  const next = ORDERS[ORDERS.indexOf(activeOrder) + 1];
+  const result = complete
+    ? activeOrder.maxDrops ? `Donut made in ${game.drops} drops.` : `Chain ×${game.maxChain} in ${game.drops} ${game.drops === 1 ? "drop" : "drops"}.`
+    : outcome === "limit" ? "All 20 drops used. Try to merge the Cheese Wedges sooner."
+    : "A snack stayed above the line too long.";
+  openSheet(`
+    <h2 id="sheet-title">${complete ? "Order complete" : "Try this Order again"}</h2>
+    <p>${result}</p>
+    <div class="stack">
+      ${complete && next ? `<button class="btn primary" data-order="${next.id}">Next Order · ${next.title}</button>` : ""}
+      <button class="btn${complete && next ? "" : " primary"}" data-order-retry="${activeOrder.id}">Retry Order</button>
+      <button class="btn" data-act="orders">Orders</button>
+      <button class="btn" data-act="home">Menu</button>
+    </div>`);
+}
+
 // Dev only (?dev=1): the seed and every drop, which replays this exact game in dev/sim.js.
 function gameCode() {
   return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container,
@@ -450,6 +554,7 @@ function home(keepStarterOpen = false) {
       </button>`}
       ${dailyButton}
       ${dailyRun && dailyRun.day !== dayKey() ? '<button class="btn" data-go="daily">Today’s Daily Drop</button>' : ""}
+      <button class="btn" data-act="orders">Orders<small>Short offline challenges</small></button>
       <button class="btn" data-act="scores">Scores</button>
       </div>
       <div class="shop-heading">Mode</div>
@@ -471,8 +576,9 @@ function home(keepStarterOpen = false) {
 
 function leaveRun() {
   const fromChristmas = realGame && mode === "christmas";
+  const fromOrder = realGame && mode === "order";
   saveGame();
-  if (NATIVE || fromChristmas) {
+  if (NATIVE || fromChristmas || fromOrder) {
     demo(containerFor(save.mode));
     $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
   }
@@ -482,18 +588,19 @@ function leaveRun() {
 
 function pauseSheet() {
   paused = true;
-  if (NATIVE) clearRunInput();
+  if (NATIVE || mode === "order") clearRunInput();
   if (mode === "rush") { saveGame(); renderRush(); }
-  else if (NATIVE) saveGame();
+  else if (NATIVE || mode === "order") saveGame();
   openSheet(`
     <h2 id="sheet-title">Paused</h2>
-    <p>Score ${game.score}</p>
+    <p>${activeOrder ? activeOrder.objective : `Score ${game.score}`}</p>
     <div class="stack">
       <button class="btn primary" data-act="resume">Keep going</button>
-      ${mode !== "christmas" || christmasAvailable()
+      ${mode !== "order" && (mode !== "christmas" || christmasAvailable())
         ? `<button class="btn" data-go="${mode}" data-from-pause>Start again</button>` : ""}
       <button class="btn" data-act="faces" aria-pressed="${view.faces.enabled}">Snack faces</button>
       ${NATIVE ? `<button class="btn" data-act="tips" aria-pressed="${!save.tips.off}">Play tips</button>` : ""}
+      ${activeOrder ? '<button class="btn" data-act="orders">Orders</button>' : ""}
       <button class="btn" data-act="home">Menu</button>
       ${DEV ? '<button class="btn" data-act="code">Copy game code</button>' : ""}
     </div>`);
@@ -674,6 +781,8 @@ function showScores(selectedMode = "classic", crate = save.container, date = day
 }
 
 function closeScoreSheet() {
+  // The native Back handler also uses this path for secondary menu sheets.
+  if (ordersPickerOpen()) { home(); return true; }
   if (!scoresState) return false;
   const back = scoresState.back;
   scoresState = null;
@@ -796,6 +905,8 @@ function overSheet() {
 $("sheet").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   sound.wake();
+  if (b.dataset.order) return startOrder(b.dataset.order);
+  if (b.dataset.orderRetry) return startOrder(b.dataset.orderRetry, true);
   if (b.dataset.go) {
     const replayCrate = b.hasAttribute("data-from-result") && (mode === "classic" || mode === "arcade");
     const runOptions = replayCrate ? { container: game.container, guideOff: game.guideOff } : undefined;
@@ -812,6 +923,14 @@ $("sheet").addEventListener("click", (e) => {
   if (b.dataset.mode) { save.mode = b.dataset.mode; writeSave(); home(); const f = $("sheet").querySelector(`[data-mode="${save.mode}"]`); if (f) f.focus(); return; }
   if (b.dataset.box) { save.container = b.dataset.box; writeSave(); demo(save.container); home(); const f = $("sheet").querySelector(`[data-box="${save.container}"]`); if (f) f.focus(); return; }
   const act = b.dataset.act;
+  if (act === "orders") {
+    if (realGame) {
+      saveGame();
+      demo(containerFor(save.mode));
+      $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
+    }
+    return ordersSheet();
+  }
   if (act === "cancel-restart") return cancelRestart();
   if (act === "confirm-restart" && restartRequest) {
     const { mode, fromPause, christmasBox, runOptions } = restartRequest;
@@ -1023,7 +1142,7 @@ let lesson = "", lessonTimer = 0;
 let showFirstMergeGoal = false;
 const pendingLessons = new Map();
 function teach(stage, copy) {
-  if (!NATIVE || BOT || save.tips.off || save.tips[stage]) return;
+  if (!NATIVE || BOT || mode === "order" || save.tips.off || save.tips[stage]) return;
   pendingLessons.set(stage, copy);
   updateTip();
 }
@@ -1031,7 +1150,7 @@ function updateTip() {
   if (!NATIVE) return;
   let text = "";
   const tips = save.tips;
-  if (!BOT && realGame && !paused && game.status === "playing" && !tips.off && !armed) {
+  if (!BOT && mode !== "order" && realGame && !paused && game.status === "playing" && !tips.off && !armed) {
     if (!tips.dropped) text = pressing ? "Let go to drop." : "Touch and drag to aim.";
     else if (lesson || pendingLessons.size) {
       if (!lesson) {
@@ -1181,7 +1300,7 @@ function handle(ev) {
   if (ev.type === "drop") {
     sound.drop(ev.tier); updateLadder(); dirty = true;
     updatePreview();
-    if (NATIVE && !BOT && !save.tips.dropped) {
+    if (NATIVE && !BOT && mode !== "order" && !save.tips.dropped) {
       save.tips.dropped = true;
       persistSave();
       updateTip();
@@ -1236,6 +1355,7 @@ function handle(ev) {
     if (!REDUCED) { hitStop = 0.06; slowFor = 0.3; view.pushTo(ev.x, ev.y, 0.25); }
   }
   if (ev.type === "over") {
+    if (mode === "order") return;
     if (game.rush) {
       const prev = bestOf("rush"), isBest = game.score > prev;
       rushResult = { prev, isBest };
@@ -1286,10 +1406,15 @@ function frame(now) {
       }
       game.events.length = 0;
       acc -= SD.STEP; n++;
+      if (activeOrder) {
+        const outcome = orderOutcome(activeOrder, game, DONUT_TIER);
+        if (outcome) { finishOrder(outcome); break; }
+      }
     }
     if (n === 6) acc = 0;
     view.alpha = Math.min(1, acc / SD.STEP);
-    $("score").textContent = game.score;
+    if (activeOrder) updateOrderHud();
+    else $("score").textContent = game.score;
     feverHud();
     // The shake buttons wait while the last drop is still falling.
     if (game.rules.tools && canShake() !== shakeReady) updateTray();
@@ -1310,7 +1435,8 @@ function frame(now) {
     if (!overShown && overAt > 1.3) { overShown = true; overSheet(); }
   } else view.alpha = 1;
   if (game) {
-    view.draw(game, dt, !paused && !game.rush?.active);
+    const dropsLeft = !activeOrder?.maxDrops || game.drops < activeOrder.maxDrops;
+    view.draw(game, dt, !paused && !game.rush?.active && dropsLeft);
     if (game.rush) positionRushRail();
   }
   else view.renderer.render(view.scene, view.camera);
