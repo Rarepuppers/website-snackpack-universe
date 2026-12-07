@@ -5,10 +5,6 @@ import { activeStation, order } from './engine.js';
 
 import { asset } from './resources.js';
 const vertexPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .79 });
-const tan = '#eccca5';
-const brown = '#896347';
-const green = '#729277';
-const CREAM_TINT = '#fff0d5';
 const dot = new THREE.Vector3();
 const palette = new Map();
 const cube = new THREE.BoxGeometry();
@@ -205,39 +201,11 @@ export class BakeryView {
   }
 
   room() {
-    block(this.world, 0, -.55, 0, 14.4, .85, 20.4, '#c49469');
-    block(this.world, 0, -.91, 0, 15, .24, 20.9, '#a77558');
-    block(this.world, 0, -1.10, 0, 120, .10, 120, '#e6ebd3');
-
-    const tiles = { bakery_floor: [], bakery_floor_b: [] };
-    for (let x = -7; x < 7; x += 1) {
-      for (let z = -10; z < 10; z += 1) {
-        const type = (x + z) % 2 === 0 ? 'bakery_floor' : 'bakery_floor_b';
-        tiles[type].push([x+.5, 0, z+.5]);
-      }
-    }
-    for (const [name, placements] of Object.entries(tiles)) instances(this.world, this.copy(name), placements.length).set(placements);
-    const wall = Array.from({ length: 12 }, (_, index) => [index-5.5, 0, -9.8]);
-    instances(this.world, this.copy('bakery_wall'), wall.length).set(wall);
-    this.place('bakery_corner', 6.5, -9.8);
-    this.place('bakery_window', -6.5, -9.8);
-    for (const z of [-8.7, -7.7, -6.7, -5.7, -4.7]) this.place('bakery_window', -6.92, z, Math.PI / 2);
+    block(this.world, 0, -1.01, 0, 120, .20, 120, '#e6ebd3');
+    this.place('bakery_finish_room', 0, 0);
     this.place('bakery_door', .2, 9.35);
     this.place('register', bakery.register.x, bakery.register.z, .27);
     this.place('bin', bakery.bin.x, bakery.bin.z);
-    block(this.world, -.25, .013, 7.53, 4.3, .025, 1.35, '#b2c096');
-    block(this.world, -.25, .023, 7.53, 3.93, .025, 1.04, '#ced9a8');
-    block(this.world, 2.6, .294, -8.72, 5.6, .58, .81, tan);
-    block(this.world, 2.6, .65, -8.72, 5.8, .13, .91, brown);
-    for (const x of [.3, 2.6, 4.9]) {
-      block(this.world, x, .49, -8.26, 1.48, .59, .07, '#be9e72');
-      block(this.world, x, .60, -8.20, .28, .045, .10, CREAM_TINT);
-    }
-    block(this.world, -5.13, .33, .36, 1.23, .66, 2.1, '#d7b08a');
-    block(this.world, -5.13, .71, .36, 1.34, .14, 2.22, '#966a48');
-    block(this.world, -5.13, .82, .68, .72, .08, .81, '#e8c995');
-    block(this.world, -5.20, .98, -.36, .47, .44, .42, '#c68464');
-    block(this.world, -5.62, .053, .7, 1.75, .07, 3.1, '#a6b5a3');
     this.sign = new THREE.Group();
     this.sign.position.set(.2, 1.48, -9.13);
     const sign = document.createElement('canvas');
@@ -257,21 +225,16 @@ export class BakeryView {
     this.sign.add(new THREE.Mesh(new THREE.PlaneGeometry(2.0,.43), new THREE.MeshBasicMaterial({map:texture})));
     this.world.add(this.sign);
 
-    for (const [x, z] of [[-5.9, 7.55], [5.75, 6.8], [6.1, -8.6], [-5.6, -8.7]]) {
-      block(this.world, x, .28, z, .59, .56, .59, '#c08166');
-      block(this.world, x, .56, z, .65, .12, .64, '#dc9a77');
-      for (const [dx, dz, h, yaw] of [[0, 0, .78, -.16], [.17, .10, .58, .44], [-.15, -.11, .6, -.45]]) {
-        const leaves = block(this.world, x+dx, .54+h*.45, z+dz, .31, h, .26, green);
-        leaves.rotation.z = yaw;
-      }
-    }
-    block(this.world,-4.50,-.17,-10.75,5.0,.24,2.75,'#c6ad90');
     for (const spec of bakery.decor) this.planted.set(spec.id,this.place(spec.id,spec.x,spec.z));
 
     this.displayTreats = ['display_muffin','display_scone','display_cupcake','display_cookie'].map((id,index)=>
       this.place(id,-1.3+index*.40,8.76).translateY(.54));
+    const contact = new THREE.Mesh(this.shadowGeometry, this.shadowMaterial);
+    this.bakeryContactShadows = instances(this.world, contact, bakery.stations.length + 2);
     for (const station of bakery.stations) {
       const model = this.place(station.model, station.x, station.z);
+      if (station.model === 'crate_flour') model.add(this.copy('bakery_finish_flour'));
+      if (station.model === 'shelf_bread') model.add(this.copy('bakery_finish_shelf'));
       this.stationModels.set(station.id, model);
     }
   }
@@ -563,6 +526,14 @@ export class BakeryView {
       const toy = this.shoppers.get(person.id);
       this.drawActor(person.id, toy, person, now);
       stack(toy, person, person.count, .72);
+    }
+    if (this.bakeryContactShadows && this.shadowPad !== state.paid) {
+      this.shadowPad = state.paid;
+      const positions = [bakery.register, bakery.bin, ...bakery.stations.filter(station => activeStation(state, station))];
+      this.bakeryContactShadows.set(positions.map(station => {
+        const width = this.manifest.models[station.model]?.cells?.[0] ?? 1.3;
+        return [station.x, .012, station.z, 0, 0, width * 1.25];
+      }));
     }
     for (const {id,lamp} of this.lamps ?? []) lamp.visible=state.stations[id].stock>0;
     for (const station of Object.values(state.stations)) {

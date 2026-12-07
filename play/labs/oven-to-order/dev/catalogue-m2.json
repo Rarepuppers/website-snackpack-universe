@@ -308,5 +308,23 @@
     "maxTris": 290,
     "milestone": 2,
     "stackH": 0.14
+  },
+  "bakery_finish_room": {
+    "file": "glb/bakery_finish_room.glb",
+    "group": "kit",
+    "maxTris": 5500,
+    "milestone": 2
+  },
+  "bakery_finish_flour": {
+    "file": "glb/bakery_finish_flour.glb",
+    "group": "prop",
+    "maxTris": 850,
+    "milestone": 2
+  },
+  "bakery_finish_shelf": {
+    "file": "glb/bakery_finish_shelf.glb",
+    "group": "prop",
+    "maxTris": 600,
+    "milestone": 2
   }
 }

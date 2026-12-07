@@ -613,6 +613,30 @@
       "tris": 200,
       "bytes": 11244
     },
+    "bakery_finish_room": {
+      "file": "glb/bakery_finish_room.glb",
+      "group": "kit",
+      "maxTris": 5500,
+      "milestone": 2,
+      "tris": 4156,
+      "bytes": 215132
+    },
+    "bakery_finish_flour": {
+      "file": "glb/bakery_finish_flour.glb",
+      "group": "prop",
+      "maxTris": 850,
+      "milestone": 2,
+      "tris": 340,
+      "bytes": 12812
+    },
+    "bakery_finish_shelf": {
+      "file": "glb/bakery_finish_shelf.glb",
+      "group": "prop",
+      "maxTris": 600,
+      "milestone": 2,
+      "tris": 144,
+      "bytes": 11120
+    },
     "owner_pete": {
       "file": "glb/owner_pete.glb",
       "group": "rig",

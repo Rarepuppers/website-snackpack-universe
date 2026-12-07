@@ -30,3 +30,8 @@ foley are original synthesis. Ogg and AAC are compatibility encodes of
 48 kHz PCM. The Blender project, art tools, lossless audio and full-size
 portrait and effect sources live in the monorepo under
 `shared-assets/art-source/oven-to-order/` and `apps/oven-to-order/_incoming/`.
+
+The Bakery environment finish adds original vertex-painted Blender geometry
+for the tiled floor, Bakery Hills window, brick oven wall, planted pots,
+flour crate stamp and shelf dividers. Source and editable master live under
+`shared-assets/art-source/oven-to-order/blender/environment-finish/`.
