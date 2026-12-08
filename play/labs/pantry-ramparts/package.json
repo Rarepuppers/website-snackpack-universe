@@ -1,0 +1,8 @@
+{
+  "name": "pantry-ramparts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node dev/check-assets.mjs && node dev/sim.mjs all"
+  }
+}

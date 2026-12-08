@@ -1,0 +1,254 @@
+{
+  "id": "oven-lane",
+  "kingdom": "bakery",
+  "index": 1,
+  "name": "Oven Lane",
+  "brief": "Barracks hold raiders in Archer range. Select a Barracks to move its rally point.",
+  "startGold": 140,
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": -0.86
+        },
+        {
+          "x": -3.02,
+          "y": 0.04,
+          "z": -0.85
+        },
+        {
+          "x": -2.2,
+          "y": 0.04,
+          "z": -0.25
+        },
+        {
+          "x": -1.38,
+          "y": 0.04,
+          "z": 0.25
+        },
+        {
+          "x": -0.38,
+          "y": 0.04,
+          "z": 0.45
+        },
+        {
+          "x": 0.7,
+          "y": 0.04,
+          "z": 0.38
+        },
+        {
+          "x": 1.58,
+          "y": 0.04,
+          "z": -0.17
+        },
+        {
+          "x": 2.59,
+          "y": 0.04,
+          "z": -0.25
+        }
+      ]
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.29,
+      "z": -1.76
+    },
+    {
+      "id": "p2",
+      "x": -2.55,
+      "z": 0.67
+    },
+    {
+      "id": "p3",
+      "x": -1.71,
+      "z": -1.22
+    },
+    {
+      "id": "p4",
+      "x": -1.23,
+      "z": 1.28
+    },
+    {
+      "id": "p5",
+      "x": 0.94,
+      "z": 1.18
+    },
+    {
+      "id": "p6",
+      "x": 1.91,
+      "z": -0.96
+    }
+  ],
+  "heroSpawn": {
+    "x": 1.25,
+    "z": 0
+  },
+  "keep": {
+    "x": 2.59,
+    "z": -0.25
+  },
+  "hazards": [],
+  "waves": [
+    {
+      "delay": 10,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 2,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 9.95
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 3,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 11.8
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 4,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 8.1
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 4,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 9.95
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 11.8
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 3,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 23.6
+        }
+      ]
+    },
+    {
+      "delay": 19,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 8,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 15.5
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.85,
+          "at": 27.3
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "briefing",
+      "id": "barracks",
+      "when": "briefing"
+    }
+  ],
+  "decor": "oven_lane_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

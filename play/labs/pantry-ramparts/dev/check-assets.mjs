@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir,stat} from 'node:fs/promises';
+import { BATTLE_IDS, ENEMIES, TOWERS } from '../data/content.js';
+import { readGLB } from '../glb.js';
+
+const path=name=>new URL('../'+name,import.meta.url);
+const json=async name=>JSON.parse(await readFile(path(name),'utf8'));
+const finitePoint=point=>['x','y','z'].every(key=>Number.isFinite(point[key]));
+const requiredModels=new Set([
+  'bakery_keep','paver_plot','corgi_shield_charge','arrow','gate_open','gate_closed',
+  ...Object.keys(ENEMIES),...Object.values(TOWERS).map(tower=>tower.model),
+]);
+const jsonNames=await readdir(path('data/battles'));
+assert.deepEqual(jsonNames.sort(),BATTLE_IDS.map(id=>id+'.json').sort(),'Three-battle demo allowlist');
+for (const [i,id] of BATTLE_IDS.entries()) {
+  const battle=await json(`data/battles/${id}.json`);
+  assert.equal(battle.id,id);
+  assert.equal(battle.index,i);
+  assert.equal(battle.kingdom,'bakery');
+  assert(battle.waves.length>=6 && battle.waves.length<=15);
+  assert.equal(battle.plots.length,6);
+  assert.equal(new Set(battle.plots.map(plot=>plot.id)).size,battle.plots.length);
+  assert(battle.plots.every(plot=>Number.isFinite(plot.x) && Number.isFinite(plot.z)));
+  assert(Number.isInteger(battle.startGold) && battle.startGold>=70);
+  const routes=new Map(battle.paths.map(path=>[path.id,path]));
+  assert.equal(routes.size,battle.paths.length);
+  for (const route of routes.values()) {
+    assert(route.points.length>=2 && route.points.every(finitePoint));
+    assert(route.points.slice(1).every((point,j)=>point.x!==route.points[j].x||point.z!==route.points[j].z));
+    const last=route.points.at(-1);
+    assert.deepEqual({x:last.x,z:last.z},battle.keep,`${id} path must reach Keep`);
+  }
+  const gate=battle.routingGate;
+  if (gate) {
+    const a=routes.get(gate.groundPathA), b=routes.get(gate.groundPathB);
+    assert(!a.flying && !b.flying && a.id!==b.id);
+    assert([a.id,b.id].includes(gate.initial));
+    assert.deepEqual(a.points.slice(0,2),b.points.slice(0,2),'Shared gate entrance and fork');
+  }
+  for (const [waveIndex,wave] of battle.waves.entries()) {
+    assert(Number.isFinite(wave.delay)&&wave.delay>=0&&(waveIndex===0||wave.delay<=20));
+    assert(wave.groups.length>0);
+    for (const group of wave.groups) {
+      assert(Number.isInteger(group.count) && group.count>0 && group.at>=0 && group.spacing>0);
+      const enemy=ENEMIES[group.enemy],route=routes.get(group.path);
+      assert(enemy && route && !!enemy.flying===!!route.flying && (!group.useGate || (gate && !enemy.flying)));
+    }
+  }
+  requiredModels.add(battle.decor.replace('.glb',''));
+}
+assert.deepEqual((await readdir(path('assets/models'))).sort(),[...requiredModels].map(m=>m+'.glb').sort());
+for (const name of requiredModels) {
+  const file=await readFile(path(`assets/models/${name}.glb`));
+  const {json,accessor}=readGLB(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength));
+  const primitives=json.meshes.flatMap(mesh=>mesh.primitives);
+  const triangles=primitives.reduce((sum,primitive)=>sum+accessor(primitive.indices).data.length/3,0);
+  assert(triangles>0&&triangles<60000 && file.length<=1_500_000,name);
+  if (name.endsWith('_decor')) assert(primitives.every(p=>p.attributes.COLOR_0!==undefined),'Baked decor color');
+}
+const audio=await readdir(path('assets/audio'));
+for (const filename of audio.filter(item=>item.endsWith('.ogg'))) {
+  for (const name of [filename,filename.replace('.ogg','.m4a')]) {
+    assert((await stat(path(`assets/audio/${name}`))).size>100,name);
+  }
+}
+console.log(`PASS 3 battle definitions and ${requiredModels.size} bundled GLBs; audio format pairs present`);

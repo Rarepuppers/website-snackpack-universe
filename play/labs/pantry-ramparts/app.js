@@ -1,0 +1,412 @@
+import { loadAsset } from './assets.js';
+import { BATTLE_IDS } from './data/content.js';
+import { createBattle,HZ,replay } from './engine.js';
+import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
+import { showBoard } from './render3d.js';
+import { compatible,readSave,writeSave } from './save.js';
+import { createSound } from './sound.js';
+import { battleScreen,button,home,nextPriority,options,plotMenu,results,updateHUD } from './ui.js';
+
+const app=document.querySelector('#app'), dialog=document.querySelector('#overlay');
+const save=readSave();
+const sound=createSound(save.settings);
+const perfSeconds=Number(new URLSearchParams(location.search).get('perf'));
+let game,board,frame,activeBuild=0,screen='home';
+let selected=nextBattle(save), selectedRegion=0, selectedPlot=null, aim=null;
+let stopped=false,resolving=false,firstClear=false,showRestored=false;
+let speed=1,clock=0,carry=0,hudTick=-1,lastWidth=0,lastHeight=0,perf;
+let byBattle=[];
+
+function focusAction(action) {
+  app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
+}
+
+function setScreen(next,html) {
+  screen=next;
+  const classes={home:'home',map:'reserve',atlas:'world',results:'end',battle:'battle live-battle'};
+  app.className=`screen ${classes[next]}`;
+  app.classList.toggle('big',save.settings['Big text']);
+  app.innerHTML=html;
+  app.setAttribute('aria-busy','false');
+}
+
+function leaveBattle(keepCheckpoint=true) {
+  activeBuild++;
+  if (screen==='battle' && game?.state.status==='playing' && keepCheckpoint) remember();
+  cancelAnimationFrame(frame);
+  board?.dispose();
+  board=null;
+  resolving=false;
+  sound.setMusic(false);
+  dialog.close();
+}
+
+function navigate(next) {
+  leaveBattle();
+  const mapState={save,battles:byBattle,button,selected,selectedRegion};
+  if (next==='map') {
+    setScreen('map',chapter(mapState));
+    if (showRestored) {
+      app.querySelector('.chapter-board').classList.add('bridge-reveal');
+      showRestored=false;
+    }
+  } else if (next==='atlas') {
+    setScreen('atlas',atlas(mapState));
+    drawAtlas();
+  } else setScreen('home',home(!!save.battle));
+}
+
+function remember() {
+  save.battle=game.checkpoint();
+  if (!writeSave(save) && screen==='battle') announce('Progress could not be saved on this device.');
+}
+
+function openDialog(title,body) {
+  dialog.innerHTML=`<section class="panel"><header><h2 id="dialog-title">${title}</h2></header>${body}</section>`;
+  if (!dialog.open) dialog.showModal();
+  else dialog.querySelector('button,input')?.focus();
+}
+
+function pause() {
+  if (screen!=='battle' || resolving) return;
+  stopped=true;
+  carry=0;
+  clock=0;
+  if (perf?.frames.length) perf=startPerf();
+  sound.setMusic(false);
+  remember();
+  openDialog('Paused',`<div class="actions">${button('resume','Resume','accent')}
+    ${button('options','Options')}${button('map','Kingdom Map')}${button('restart-dialog','Restart')}</div>`);
+}
+
+function resume() {
+  dialog.close();
+  stopped=false;
+  carry=0;
+  clock=0;
+  sound.setMusic(true);
+}
+
+function announce(message) {
+  const status=app.querySelector('#game-status');
+  if (status) status.textContent=message;
+}
+
+function startPerf() {
+  if (perfSeconds>0 && perfSeconds<=60) return {seconds:perfSeconds,frames:[],ms:0,result:null};
+}
+
+function reportPerf(dt) {
+  if (!perf || perf.result || !game.state.active || speed!==2 || stopped || document.hidden || !dt) return;
+  const field=app.querySelector('#perf-status');
+  field.hidden=false;
+  perf.ms+=dt;
+  if (perf.ms<2000) {
+    field.textContent='Warming up · 2×';
+    return;
+  }
+  perf.frames.push(dt);
+  if (perf.ms<2000+1000*perf.seconds) {
+    field.textContent=`Recording · ${Math.floor((perf.ms-2000)/1000)}s/${perf.seconds}s`;
+    return;
+  }
+  const times=[...perf.frames].sort((a,b)=>a-b);
+  const at=quantile=>Math.round(times[Math.min(times.length-1,Math.floor(times.length*quantile))]*100)/100;
+  perf.result={median:at(.50),p95:at(.95),frames:times.length,graphics:save.settings['High graphics']?'High':'Low',
+    renderer:board.metrics?'WebGL':'fallback',metrics:board.metrics?.()};
+  field.textContent=`Median ${perf.result.median} ms · p95 ${perf.result.p95} ms`;
+  console.info('Pantry Ramparts frame sample',perf.result);
+}
+
+function drawFallback(state,project) {
+  const actors=app.querySelector('#actors');
+  actors.innerHTML=[...state.enemies,...(state.hero.hp>0?[{...state.hero,type:'hero'}]:[])].map(unit=>{
+    const {left,top}=project(unit.x,unit.z,unit.y+.15);
+    return `<span class="fallback-unit ${unit.type}" style="left:${left}%;top:${top}%">${unit.type==='hero'?'♟':'•'}</span>`;
+  }).join('');
+}
+
+function plotControls() {
+  for (const [index,plot] of game.battle.plots.entries()) {
+    const control=app.querySelector(`[data-action="plot-${plot.id}"]`);
+    const pos=board.project(plot.x,plot.z);
+    const tower=game.state.towers.find(item=>item.plotId===plot.id);
+    control.style.left=`${pos.left}%`;
+    control.style.top=`${pos.top}%`;
+    control.classList.toggle('built',!!tower);
+    control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
+    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(tower.tower==='archer'?'Archer Post':'Barracks'):'empty'}`);
+    control.firstElementChild.textContent=tower?(tower.tower==='archer'?'➶':'♜'):'+';
+  }
+}
+
+function closePlot(focus=false) {
+  const plot=selectedPlot;
+  selectedPlot=null;
+  app.querySelector('#plot-menu').innerHTML='';
+  plotControls();
+  if (focus && plot) focusAction(`plot-${plot}`);
+}
+
+function aimAt(action) {
+  aim=action;
+  const field=app.querySelector('#board');
+  field.dataset.aim=action??'';
+  if (!action) {
+    field.removeAttribute('tabindex');
+    delete field.dataset.aim;
+  } else {
+    field.tabIndex=0;
+    field.focus({preventScroll:true});
+  }
+  app.querySelector('#aim-note').textContent=action
+    ? `${action==='rally'?'Select a rally point in range':'Select a point on the board'} · Esc to cancel` : '';
+}
+
+function command(input) {
+  if (stopped || !board || resolving) return false;
+  if (!game.order(input)) {
+    announce(input.type==='rally'?'That point is outside the Barracks range.':'That action is unavailable.');
+    return false;
+  }
+  announce('');
+  sound.events(game.drainEvents());
+  updateHUD(app,game);
+  remember();
+  return true;
+}
+
+function finish() {
+  if (resolving) return;
+  resolving=true;
+  stopped=true;
+  const {battle,state}=game;
+  firstClear=state.status==='won' && !save.stars[battle.id];
+  if (state.status==='won') {
+    save.stars[battle.id]=Math.max(state.stars,save.stars[battle.id]??0);
+    if (battle.id==='bakery-bridge' && firstClear) showRestored=true;
+  }
+  save.battle=null;
+  writeSave(save);
+  leaveBattle(false);
+  setScreen('results',results(game,firstClear));
+  focusAction('map');
+}
+
+function renderFrame(now) {
+  if (screen!=='battle' || !board) return;
+  const dt=clock?now-clock:0;
+  clock=now;
+  const state=game.state;
+  const learning=game.battle.index===0 && state.tick===0 && !state.towers.length && !state.active;
+  const previousWave=state.wave, previousActive=state.active;
+  if (!stopped && !learning && !document.hidden) {
+    carry+=Math.min(dt,120)*speed;
+    const step=1000/HZ;
+    while (carry>=step && state.status==='playing') {
+      game.step();
+      carry-=step;
+    }
+  }
+  const canvas=app.querySelector('#battle-canvas');
+  if (lastWidth!==canvas.clientWidth || lastHeight!==canvas.clientHeight) {
+    lastWidth=canvas.clientWidth;
+    lastHeight=canvas.clientHeight;
+    plotControls();
+  }
+  sound.events(game.drainEvents());
+  board.draw(state,selectedPlot,stopped?1:Math.min(1,carry/(1000/HZ)));
+  if (hudTick!==state.tick && (state.tick%4===0 || previousActive!==state.active)) {
+    updateHUD(app,game);
+    hudTick=state.tick;
+  }
+  if (state.status!=='playing') {
+    finish();
+    return;
+  }
+  if (previousWave!==state.wave || previousActive!==state.active) remember();
+  reportPerf(dt);
+  frame=requestAnimationFrame(renderFrame);
+}
+
+async function openBattle(index,checkpoint=null) {
+  if (!byBattle[index] || !['Under siege','Restored'].includes(status(save,index))) return;
+  leaveBattle();
+  selected=index;
+  selectedPlot=null;
+  aim=null;
+  stopped=false;
+  speed=1;
+  clock=0;
+  carry=0;
+  lastWidth=0;
+  lastHeight=0;
+  hudTick=-1;
+  perf=startPerf();
+  let recovered=false;
+  game=null;
+  if (checkpoint && compatible(checkpoint)) {
+    try {game=replay(byBattle[index],checkpoint)} catch {recovered=true}
+  } else recovered=!!checkpoint;
+  if (!game || game.state.status!=='playing') {
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    game=createBattle(byBattle[index],seed);
+  }
+  sound.reset();
+  sound.setMusic(true);
+  setScreen('battle',battleScreen(game));
+  const token=activeBuild;
+  const canvas=app.querySelector('#battle-canvas');
+  updateHUD(app,game);
+  announce('Setting up the diorama…');
+  const graphics=await showBoard(canvas,game,{
+    high:save.settings['High graphics'],
+    patterns:save.settings['Patterned routes'],
+    fallback:drawFallback,
+    onFallback(){
+      if (token!==activeBuild) return;
+      canvas.classList.add('unavailable-canvas');
+      app.querySelector('#fallback-art').hidden=false;
+    },
+  });
+  if (token!==activeBuild) {
+    graphics.dispose();
+    return;
+  }
+  board=graphics;
+  const startNote=recovered?'The previous checkpoint could not resume. Town progress is saved.':
+    game.battle.index===0 && game.state.tick===0?'Choose a plot to build your first Archer Post.':'';
+  announce(startNote);
+  plotControls();
+  remember();
+  frame=requestAnimationFrame(renderFrame);
+}
+
+function showOptions() {
+  openDialog('Options',options(save.settings)+`<div class="actions">${button('close-options','Back','accent')}</div>`);
+}
+
+function changeRegion(index,action) {
+  if (index<0 || index>2) return;
+  selectedRegion=index;
+  navigate('atlas');
+  if (action==='list') app.querySelector('#region-list').focus();
+  else focusAction(action??`region-${index}`);
+}
+
+function retry() {
+  dialog.close();
+  const index=game.battle.index;
+  save.battle=null;
+  void openBattle(index);
+}
+
+function submitAim(position) {
+  if (command({type:aim,point:position,plotId:selectedPlot??undefined})) {
+    aimAt(null);
+    closePlot();
+  }
+}
+
+const actions={
+  home:()=>navigate('home'), atlas:()=>navigate('atlas'),map:()=>navigate('map'),
+  'previous-region':()=>changeRegion(selectedRegion-1,'previous-region'),
+  'next-region':()=>changeRegion(selectedRegion+1,'next-region'),
+  play:()=>void openBattle(save.battle?BATTLE_IDS.indexOf(save.battle.id):nextBattle(save),save.battle),
+  start:()=>void openBattle(selected),
+  next:()=>void openBattle(nextBattle(save)),
+  retry,pause,resume,
+  'restart-dialog':()=>openDialog('Restart battle?',`<p>This resets the current battle and keeps your town progress.</p>
+    <div class="actions">${button('retry','Restart','accent')}${button('pause','Back')}</div>`),
+  speed:()=>{
+    speed=speed===1?2:1;
+    app.querySelector('[data-action="speed"]').textContent=`${speed}×`;
+    if (!perf?.result) perf=startPerf();
+  },
+  'close-plot':()=>{aimAt(null);closePlot(true)},
+  priority:()=>{
+    if (command({type:'priority',plotId:selectedPlot,priority:nextPriority(game,selectedPlot)})) {
+      app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot);
+      focusAction('priority');
+    }
+  },
+  sell:()=>{if (command({type:'sell',plotId:selectedPlot})) closePlot(true)},
+  wave:()=>{if(command({type:'wave'}) && selectedPlot) closePlot()},
+  options:showOptions,
+  'close-options':()=>screen==='battle'?pause():dialog.close(),
+  'close-dialog':()=>dialog.close(),
+  heroes:()=>openDialog('Heroes','<p>Corgi-on-the-Cob · Shield Charge</p>'+button('close-dialog','Close','accent')),
+  bestiary:()=>openDialog('Bestiary','<p>Rat Raider, armoured Rat Squire, Ant Sapper and Wasp Rider. Archers can hit air targets.</p>'+button('close-dialog','Close','accent')),
+};
+
+document.addEventListener('click',({target,clientX,clientY})=>{
+  const control=target.closest('[data-action]');
+  if (!control) {
+    if (screen==='battle' && aim && board && target.closest('#board') && !target.closest('.radial')) submitAim(board.worldAt(clientX,clientY));
+    return;
+  }
+  if (control.disabled) return;
+  const action=control.dataset.action;
+  if (action.startsWith('town-')) {
+    selected=Number(action.slice(5));
+    navigate('map');
+    focusAction(action);
+  } else if (action.startsWith('region-')) changeRegion(Number(action.slice(7)));
+  else if (action.startsWith('plot-') && board && !stopped) {
+    selectedPlot=action.slice(5);
+    aimAt(null);
+    app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot);
+    plotControls();
+    app.querySelector('.radial button:not([disabled])')?.focus();
+  } else if (action.startsWith('build-')) {
+    if (command({type:'build',tower:action.slice(6),plotId:selectedPlot})) closePlot(true);
+  } else if (action.startsWith('route-')) command({type:'route',route:action.slice(6)});
+  else if (['rally','move-hero','charge','trebuchet'].includes(action) && board && !stopped) {
+    app.querySelector('#plot-menu').innerHTML='';
+    aimAt(action);
+  } else actions[action]?.();
+});
+
+document.addEventListener('change',({target})=>{
+  if (target.id==='region-list') changeRegion(Number(target.value),'list');
+  if (!target.dataset.setting) return;
+  save.settings[target.dataset.setting]=target.checked;
+  app.classList.toggle('big',save.settings['Big text']);
+  board?.settings?.(save.settings['High graphics'],save.settings['Patterned routes']);
+  writeSave(save);
+});
+
+dialog.addEventListener('cancel',event=>{
+  if (screen==='battle' && stopped) {
+    event.preventDefault();
+    resume();
+  }
+});
+document.addEventListener('visibilitychange',()=>{
+  if (screen==='battle' && document.hidden && game?.state.status==='playing') pause();
+});
+window.addEventListener('pagehide',()=>{
+  if (screen==='battle' && game?.state.status==='playing') remember();
+});
+document.addEventListener('keydown',event=>{
+  if (screen!=='battle' || !aim || !board || stopped) return;
+  if (event.key==='Escape') {
+    aimAt(null);
+    closePlot(true);
+  }
+  if (event.key==='Enter' && event.target.id==='board') {
+    const selected=game.state.towers.find(tower=>tower.plotId===selectedPlot);
+    const point=aim==='rally'&&selected ? selected.rally :
+      game.state.enemies[0]??game.paths[game.state.route].at(game.paths[game.state.route].length*.55);
+    submitAim(point);
+  }
+});
+
+try {
+  byBattle=await Promise.all(BATTLE_IDS.map(id=>loadAsset(`data/battles/${id}.json`,'json')));
+  navigate(location.hash==='#map'?'map':location.hash==='#atlas'?'atlas':'home');
+} catch (error) {
+  app.innerHTML='<section class="panel"><h2>Unable to load the demo</h2><p>Reload to try again.</p></section>';
+  app.removeAttribute('aria-busy');
+  console.error(error);
+}
