@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAsset } from './assets.js';
 import { readGLB } from './glb.js';
-import { ENEMIES, TOWERS } from './data/content.js';
+import { ENEMIES, TOWERS, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
-const dynamicTypes=[...Object.keys(ENEMIES),'arrow','trebuchet','soldier'];
+const dynamicTypes=[...Object.keys(ENEMIES),'arrow','spell','trebuchet','soldier'];
 const textureLoader=new T.TextureLoader();
 
 async function loadModel(name,base) {
@@ -175,7 +175,7 @@ export async function showBoard(canvas, game, view) {
     return g;
   }
   const sourceNames=[game.battle.decor.replace('.glb',''),'bakery_keep','paver_plot','corgi_shield_charge',
-    ...Object.values(TOWERS).map(tower=>tower.model),...Object.keys(ENEMIES),'arrow','gate_open','gate_closed'];
+    ...game.kit.towers.flatMap(key=>game.kit.maxTier===2?[TOWERS[key].model,TOWERS[key].tier2.model]:[TOWERS[key].model]),...Object.keys(ENEMIES),'arrow','gate_open','gate_closed'];
   let models;
   try {
     models=new Map(await Promise.all(sourceNames.map(async name=>[name,await model(name,view.base??'')])));
@@ -243,11 +243,11 @@ export async function showBoard(canvas, game, view) {
   const instancePools=new Map();
   const maxInstances=224;
   for (const type of dynamicTypes) {
-    const custom=type==='soldier'||type==='trebuchet';
+    const custom=type==='soldier'||type==='trebuchet'||type==='spell';
     const mesh=new T.InstancedMesh(
       geometry(type==='soldier'?new T.CapsuleGeometry(.07,.13,2,5):
-        type==='trebuchet'?new T.IcosahedronGeometry(.12,0):bakeTint(models.get(type))),
-      custom?material({color:type==='soldier'?0x457d63:0x79533d}):painted,maxInstances,
+        type==='trebuchet'?new T.IcosahedronGeometry(.12,0):type==='spell'?new T.IcosahedronGeometry(.083,0):bakeTint(models.get(type))),
+      custom?material({color:type==='soldier'?0x457d63:type==='spell'?0xa8efcd:0x79533d}):painted,maxInstances,
     );
     mesh.count=0;
     mesh.frustumCulled=false;
@@ -305,13 +305,14 @@ export async function showBoard(canvas, game, view) {
     }
     for (const tower of state.towers) {
       const existing=visuals.get(tower.plotId);
-      if (existing?.type===tower.tower) continue;
+      const name=towerTier(tower.tower,tower.tier).model;
+      if (existing?.name===name) continue;
       if (existing) scene.remove(existing.object);
-      const object=clone(TOWERS[tower.tower].model);
+      const object=clone(name);
       object.position.set(tower.x,.125,tower.z);
       object.scale.setScalar(.81);
       scene.add(object);
-      visuals.set(tower.plotId,{type:tower.tower,object});
+      visuals.set(tower.plotId,{name,object});
     }
     for (const [plot,visual] of visuals) {
       if (state.towers.some(tower=>tower.plotId===plot)) continue;
@@ -331,7 +332,7 @@ export async function showBoard(canvas, game, view) {
     if (selected) {
       const tower=state.towers.find(item=>item.plotId===selected);
       const plot=game.battle.plots.find(item=>item.id===selected);
-      const range=tower?TOWERS[tower.tower].range:TOWERS.archer.range;
+      const range=tower?towerTier(tower.tower,tower.tier).range:TOWERS.archer.range;
       ring.position.set(plot.x,.08,plot.z);
       ring.scale.set(range,range,1);
     }

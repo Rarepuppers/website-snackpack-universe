@@ -1,7 +1,8 @@
-# Pantry Ramparts G1 web prototype
+# Pantry Ramparts Phase 2 development preview
 
-The unlisted three-battle Bakery Hills slice contains Flourmill, Oven Lane
-and Bakery Bridge. Gameplay uses a deterministic 30 Hz simulation. Serve
+The Phase 2 branch adds Cider Turn after Flourmill, Oven Lane and Bakery
+Bridge. This is the development chapter preview. The public three-battle
+demo has a separate pinned branch and ends at Bakery Bridge. Gameplay uses a deterministic 30 Hz simulation. Serve
 this directory over HTTP and open the root page.
 
 ```sh
@@ -21,9 +22,11 @@ npm test
 node dev/sim.mjs routing
 ```
 
-The bot report includes seeds 11, 29 and 47, build orders, leak timing,
-ending hearts and peak counts. Variety, Heroic, Iron and Endless are
-outside the G1 slice. Use [the editor](dev/battle-editor.html) to alter
+The working chapter includes the Tier 1 Mage Tower and Tier 2 upgrades
+at Cider Turn. Granary, Rat King, Heroic, Iron and Endless are later
+Phase 2 work. The bot report includes seeds 11, 29 and 47, build orders,
+leak timing, ending hearts and peak counts. End-of-build device and
+playtest verification is tracked in the monorepo's plan. Use [the editor](dev/battle-editor.html) to alter
 the draft layout and [the gallery](dev/gallery.html) to inspect the
 assembled WebGL boards. Development tools are for the review checkout.
 

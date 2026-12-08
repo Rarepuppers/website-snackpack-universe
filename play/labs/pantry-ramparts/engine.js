@@ -1,4 +1,4 @@
-import { ENEMIES, HERO, POWER, REVISION, TOWERS, entryKit } from './data/content.js';
+import { ENEMIES, HERO, POWER, TOWERS, contentRevision, entryKit, towerTier } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -76,9 +76,11 @@ export function createBattle(battle, seed) {
     return {x:near.x,z:near.z,y:near.y};
   }
 
-  function hit(enemy, damage, trueDamage=false, hero=false) {
+  function hit(enemy, damage, kind='physical', hero=false) {
     if (!alive(enemy)) return;
-    enemy.hp-=damage*(trueDamage ? 1 : 1-ENEMIES[enemy.type].armour);
+    const stats=ENEMIES[enemy.type];
+    const resistance=kind==='true' ? 0 : kind==='magic' ? stats.magicResist : stats.armour;
+    enemy.hp-=damage*(1-resistance);
     if (enemy.hp<=0) {
       state.gold+=ENEMIES[enemy.type].gold;
       state.kills++;
@@ -103,18 +105,28 @@ export function createBattle(battle, seed) {
         const soldiers=rally ? Array.from({length:spec.soldiers},(_,i)=>({
           id:++serial,x:rally.x+(i-1)*.10,z:rally.z,y:rally.y,hp:40,attack:0,respawn:0,block:null,
         })) : [];
-        state.towers.push({...plot,plotId,tower,built:state.tick,attack:0,priority:'first',rally,soldiers});
+        state.towers.push({...plot,plotId,tower,tier:1,investment:spec.cost,built:state.tick,attack:0,priority:'first',rally,soldiers});
         state.gold-=spec.cost;
         event('tower-place',plot);
+        break;
+      }
+      case 'upgrade': {
+        if (!placed || placed.tier>=kit.maxTier) return false;
+        const next=towerTier(placed.tower,2);
+        if (!TOWERS[placed.tower].tier2 || state.gold<next.cost) return false;
+        state.gold-=next.cost;
+        placed.tier=2;
+        placed.investment+=next.cost;
+        event('tower-place',placed);
         break;
       }
       case 'sell':
         if (!placed) return false;
         state.towers=state.towers.filter(item=>item!==placed);
-        state.gold+=Math.floor(TOWERS[placed.tower].cost*(state.tick-placed.built<ticks(3)?1:.7));
+        state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
-        if (!placed || placed.tower!=='archer' || !PRIORITIES.includes(priority)) return false;
+        if (!placed || placed.tower==='barracks' || !PRIORITIES.includes(priority)) return false;
         placed.priority=priority;
         break;
       case 'route':
@@ -128,7 +140,7 @@ export function createBattle(battle, seed) {
         break;
       case 'rally':
         if (placed?.tower!=='barracks' || !finitePoint(point) ||
-            !inRange(placed,point,TOWERS.barracks.range)) return false;
+            !inRange(placed,point,towerTier(placed.tower,placed.tier).range)) return false;
         placed.rally={x:point.x,z:point.z,y:nearestGround(point).y};
         break;
       case 'move-hero':
@@ -177,6 +189,7 @@ export function createBattle(battle, seed) {
     const blockers=new Map();
     for (const tower of state.towers) {
       if (tower.tower!=='barracks') continue;
+      const spec=towerTier(tower.tower,tower.tier);
       for (const soldier of tower.soldiers) {
         if (soldier.hp<=0) {
           if (state.tick<soldier.respawn) continue;
@@ -195,8 +208,8 @@ export function createBattle(battle, seed) {
         blockers.set(target.id,soldier);
         if (!current) event('barracks-block',target);
         if (state.tick>=soldier.attack) {
-          hit(target,TOWERS.barracks.damage);
-          soldier.attack=state.tick+ticks(TOWERS.barracks.rate);
+          hit(target,spec.damage);
+          soldier.attack=state.tick+ticks(spec.rate);
         }
         if (alive(target) && state.tick>=target.attack) {
           soldier.hp-=ENEMIES[target.type].damage;
@@ -228,7 +241,7 @@ export function createBattle(battle, seed) {
       for (const enemy of state.enemies) {
         if (!alive(enemy) || enemy.flying || dash.hit.includes(enemy.id) || !inRange(hero,enemy,.42)) continue;
         dash.hit.push(enemy.id);
-        hit(enemy,20,true,true);
+        hit(enemy,20,'true',true);
         enemy.stunned=state.tick+ticks(.7);
         event('shield-charge-hit',enemy);
       }
@@ -239,7 +252,7 @@ export function createBattle(battle, seed) {
     const enemy=targetAt(hero,state.enemies,HERO.range,'first',true);
     if (!enemy) return;
     if (state.tick>=hero.attack) {
-      hit(enemy,HERO.damage+hero.level*1.4,false,true);
+      hit(enemy,HERO.damage+hero.level*1.4,'physical',true);
       hero.attack=state.tick+ticks(HERO.rate);
     }
     if (alive(enemy) && state.tick>=enemy.attack) {
@@ -249,15 +262,18 @@ export function createBattle(battle, seed) {
     }
   }
 
-  function fireArchers() {
+  function fireRangedTowers() {
     for (const tower of state.towers) {
-      if (tower.tower!=='archer' || tower.attack>state.tick) continue;
-      const spec=TOWERS.archer;
+      if (tower.tower==='barracks' || tower.attack>state.tick) continue;
+      const mage=tower.tower==='mage';
+      const spec=towerTier(tower.tower,tower.tier);
       const target=targetAt(tower,state.enemies,spec.range,tower.priority);
       if (!target) continue;
-      state.projectiles.push({id:++serial,type:'arrow',x:tower.x,z:tower.z,y:.7,target:target.id});
+      state.projectiles.push({
+        id:++serial,type:mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,damage:spec.damage,
+      });
       tower.attack=state.tick+ticks(spec.rate);
-      event('archer-shot',tower);
+      if (!mage) event('archer-shot',tower);
     }
   }
 
@@ -266,7 +282,7 @@ export function createBattle(battle, seed) {
     for (const shot of state.projectiles) {
       if (shot.type==='trebuchet') {
         if (state.tick>=shot.land) {
-          for (const enemy of state.enemies) if (!enemy.flying && inRange(shot,enemy,POWER.radius)) hit(enemy,POWER.damage,true);
+          for (const enemy of state.enemies) if (!enemy.flying && inRange(shot,enemy,POWER.radius)) hit(enemy,POWER.damage,'true');
           event('trebuchet-impact',shot);
         } else {
           shot.y=Math.max(.08,(shot.land-state.tick)/HZ*2.8);
@@ -276,10 +292,11 @@ export function createBattle(battle, seed) {
       }
       const target=state.enemies.find(enemy=>enemy.id===shot.target);
       if (!target || !alive(target)) continue;
-      const done=moveToward(shot,{...target,y:target.y+.20},.26);
+      const magic=shot.type==='spell';
+      const done=moveToward(shot,{...target,y:target.y+.20},magic?.19:.26);
       if (done) {
-        hit(target,TOWERS.archer.damage);
-        event('arrow-hit',target);
+        hit(target,shot.damage,magic?'magic':'physical');
+        event(magic?'spell-hit':'arrow-hit',target);
       } else pending.push(shot);
     }
     state.projectiles=pending;
@@ -310,7 +327,7 @@ export function createBattle(battle, seed) {
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();
     fightHero();
-    fireArchers();
+    fireRangedTowers();
     state.peakProjectiles=Math.max(state.peakProjectiles,state.projectiles.length);
     moveProjectiles();
     moveEnemies(blockers);
@@ -329,7 +346,7 @@ export function createBattle(battle, seed) {
   }
 
   function checkpoint() {
-    return {revision:REVISION,id:battle.id,seed,tick:state.tick,commands:state.log.map(command=>({...command}))};
+    return {revision:contentRevision(battle.id),id:battle.id,seed,tick:state.tick,commands:state.log.map(command=>({...command}))};
   }
 
   function drainEvents() {

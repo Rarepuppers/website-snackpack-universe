@@ -1,4 +1,4 @@
-import {ENEMIES, TOWERS} from './data/content.js';
+import {BATTLE_IDS, ENEMIES, TOWERS, towerTier} from './data/content.js';
 import {HZ} from './engine.js';
 import {PRIORITIES} from './targeting.js';
 
@@ -42,9 +42,12 @@ export function plotMenu(game,id) {
     <p>Choose a tower</p>${game.kit.towers.map(key=>button(`build-${key}`,
       `${TOWERS[key].name} · ${TOWERS[key].cost}`,'',game.state.gold<TOWERS[key].cost?'disabled':'')).join('')}
     ${button('close-plot','Close')}</section>`;
+  const spec=towerTier(placed.tower,placed.tier);
+  const tier2=placed.tier===1 && game.kit.maxTier>=2 && TOWERS[placed.tower].tier2;
   return `<section class="panel radial" aria-label="Tower actions">
-    <p>${TOWERS[placed.tower].name} · ${placed.tower==='archer'?`Priority ${placed.priority}`:'Tier 1'}</p>
-    ${button(placed.tower==='archer'?'priority':'rally',placed.tower==='archer'?'Change priority':'Set rally point')}
+    <p>${spec.name} · Tier ${placed.tier}${placed.tower!=='barracks'?` · Priority ${placed.priority}`:''}</p>
+    ${tier2?button('upgrade',`Tier 2 · ${tier2.cost}`,'',game.state.gold<tier2.cost?'disabled':''):''}
+    ${button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
 
@@ -60,8 +63,9 @@ export function results(game, firstClear) {
     ${won?`<div class="stars" aria-label="${state.stars} stars">${'★'.repeat(state.stars)}${'☆'.repeat(3-state.stars)}</div>`:''}
     <h2>${won?(firstClear?`${battle.name} restored`:`${battle.name} defended`):'The Keep fell'}</h2>
     <p>${won?`${state.hearts} Keep hearts remaining`:'Try a plot with more road coverage or rally Corgi earlier.'}</p>
-    ${won&&battle.index===2?'<p>The gate is open. You cleared the Bakery Hills demo.</p>':''}
-    <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry')}${won&&battle.index<2?button('next','Next battle','accent'):''}</div></section>`;
+    ${won&&battle.id==='bakery-bridge'?'<p>The gate is open. Cider Turn is now available.</p>':''}
+    ${won&&battle.id==='cider-turn'?'<p>Orchard restored · Mage Tower and Tier 2 unlocked.</p>':''}
+    <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry')}${won&&battle.index+1<BATTLE_IDS.length?button('next','Next battle','accent'):''}</div></section>`;
 }
 
 export function options(settings) {

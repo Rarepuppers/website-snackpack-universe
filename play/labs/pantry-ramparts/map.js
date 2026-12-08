@@ -5,7 +5,7 @@ import { BATTLE_IDS } from './data/content.js';
 const names=['Flourmill','Oven Lane','Bakery Bridge','Cider Turn','Granary','Rat King'];
 
 export function status(save,index) {
-  if (index>=BATTLE_IDS.length) return 'Beyond the demo';
+  if (index>=BATTLE_IDS.length) return 'In development';
   if (save.stars[BATTLE_IDS[index]]) return 'Restored';
   if (index===0 || save.stars[BATTLE_IDS[index-1]]) return 'Under siege';
   return 'Locked';
@@ -18,7 +18,7 @@ export function nextBattle(save) {
 
 export function chapter({save,selected,battles,button}) {
   const townStatus=status(save,selected);
-  const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'Beyond the demo':['locked','–']};
+  const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'In development':['locked','–']};
   const pins=names.map((name,index)=>{
     const state=status(save,index);
     const [classes,mark]=tags[state];
@@ -29,13 +29,13 @@ export function chapter({save,selected,battles,button}) {
   const unlocked=['Under siege','Restored'].includes(townStatus);
   const stars=save.stars[BATTLE_IDS[selected]];
   const count=Object.keys(save.stars).length;
-  const note=townStatus==='Beyond the demo'?'The web demo ends at Bakery Bridge.':
+  const note=townStatus==='In development'?'This town is outside the current chapter preview.':
     townStatus==='Locked'?`Save ${names[selected-1]} to open this road.`:battles[selected].brief;
   return `<header class="topbar map-top">${button('home','‹ Home','flat')}<h2>Bakery Hills Shire</h2>${button('atlas','Kingdoms','flat')}</header>
     <div class="map-layout">
       <nav class="chapter-board" data-bridge="${save.stars['bakery-bridge']?'restored':'siege'}" aria-label="Bakery Hills landmarks">${pins}</nav>
       <section class="panel map-brief" aria-labelledby="brief-town">
-        <small class="map-count">${count}/3 demo battles cleared</small><h3 id="brief-town">${names[selected]}</h3>
+        <small class="map-count">${count}/${BATTLE_IDS.length} preview battles cleared</small><h3 id="brief-town">${names[selected]}</h3>
         <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
         <p class="map-note">${note}</p>
         ${button('start',stars?'Replay':'Start battle','accent',unlocked?'':'disabled')}
@@ -45,7 +45,7 @@ export function chapter({save,selected,battles,button}) {
 
 export function atlas({save,selectedRegion,button}) {
   const names=atlasRegions.map(region=>region.name);
-  const status=selectedRegion?'Beyond the demo':`${Object.keys(save.stars).length}/3 demo battles cleared`;
+  const status=selectedRegion?'Outside the Bakery Hills preview':`${Object.keys(save.stars).length}/${BATTLE_IDS.length} preview battles cleared`;
   return `<header class="topbar atlas-top">${button('map','‹ Chapter Map','flat')}<h2>Campaign Atlas</h2>${button('home','Home','flat')}</header>
     <div class="atlas-layout">
       <nav class="atlas-scroll" aria-label="Campaign regions"><div class="atlas-board">

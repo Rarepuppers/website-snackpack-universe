@@ -1,4 +1,4 @@
-import { BATTLE_IDS, REVISION } from './data/content.js';
+import { BATTLE_IDS, contentRevision } from './data/content.js';
 
 const KEY='pantryramparts_save_v1';
 const fresh=()=>({stars:{},settings:{Music:true,Effects:true,Haptics:true,'Big text':false,'High graphics':true,'Patterned routes':true},battle:null});
@@ -30,7 +30,7 @@ export function writeSave(save, storage) {
 }
 
 export function compatible(checkpoint) {
-  return checkpoint?.revision===REVISION &&
+  return BATTLE_IDS.includes(checkpoint?.id) && checkpoint.revision===contentRevision(checkpoint.id) &&
     Number.isSafeInteger(checkpoint.seed) && Number.isSafeInteger(checkpoint.tick) &&
     checkpoint.tick>=0 && checkpoint.tick<=108000 && Array.isArray(checkpoint.commands) &&
     checkpoint.commands.every((cmd,i,commands)=>cmd && Number.isInteger(cmd.tick) &&

@@ -20,6 +20,11 @@ export function runBot(battle, create, {seed,route,strategy='balanced',variant=0
     coverage(b,ground,TOWERS.archer.range)-coverage(a,ground,TOWERS.archer.range));
   const measures=[];
   const start=()=>{
+    if (kit.towers.includes('mage') && strategy!=='specialist' && !state.towers.length) {
+      game.order({type:'build',plotId:bestPlots[0].id,tower:'mage'});
+    }
+    const mage=state.towers.find(tower=>tower.tower==='mage'&&tower.tier<kit.maxTier);
+    if (mage && state.towers.length>=3) game.order({type:'upgrade',plotId:mage.plotId});
     if (openings[route] && !state.towers.length) {
       game.order({type:'build',plotId:openings[route],tower:'archer'});
     }

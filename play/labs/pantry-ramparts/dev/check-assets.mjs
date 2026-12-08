@@ -8,10 +8,10 @@ const json=async name=>JSON.parse(await readFile(path(name),'utf8'));
 const finitePoint=point=>['x','y','z'].every(key=>Number.isFinite(point[key]));
 const requiredModels=new Set([
   'bakery_keep','paver_plot','corgi_shield_charge','arrow','gate_open','gate_closed',
-  ...Object.keys(ENEMIES),...Object.values(TOWERS).map(tower=>tower.model),
+  ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model]),
 ]);
 const jsonNames=await readdir(path('data/battles'));
-assert.deepEqual(jsonNames.sort(),BATTLE_IDS.map(id=>id+'.json').sort(),'Three-battle demo allowlist');
+assert.deepEqual(jsonNames.sort(),BATTLE_IDS.map(id=>id+'.json').sort(),'Bakery Hills preview allowlist');
 for (const [i,id] of BATTLE_IDS.entries()) {
   const battle=await json(`data/battles/${id}.json`);
   assert.equal(battle.id,id);
@@ -58,9 +58,9 @@ for (const name of requiredModels) {
   if (name.endsWith('_decor')) assert(primitives.every(p=>p.attributes.COLOR_0!==undefined),'Baked decor color');
 }
 const audio=await readdir(path('assets/audio'));
-for (const filename of audio.filter(item=>item.endsWith('.ogg'))) {
-  for (const name of [filename,filename.replace('.ogg','.m4a')]) {
+for (const base of new Set(audio.map(filename=>filename.replace(/\.(?:ogg|m4a)$/,'')))) {
+  for (const name of [base+'.ogg',base+'.m4a']) {
     assert((await stat(path(`assets/audio/${name}`))).size>100,name);
   }
 }
-console.log(`PASS 3 battle definitions and ${requiredModels.size} bundled GLBs; audio format pairs present`);
+console.log(`PASS ${BATTLE_IDS.length} battle definitions and ${requiredModels.size} bundled GLBs; audio format pairs present`);

@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BATTLE_IDS } from './data/content.js';
+import { BATTLE_IDS, TOWERS } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -135,8 +135,8 @@ function plotControls() {
     control.style.top=`${pos.top}%`;
     control.classList.toggle('built',!!tower);
     control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
-    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(tower.tower==='archer'?'Archer Post':'Barracks'):'empty'}`);
-    control.firstElementChild.textContent=tower?(tower.tower==='archer'?'➶':'♜'):'+';
+    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(`${TOWERS[tower.tower].name}, tier ${tower.tier}`):'empty'}`);
+    control.firstElementChild.textContent=tower?({archer:'➶',barracks:'♜',mage:'✧'}[tower.tower]):'+';
   }
 }
 
@@ -275,7 +275,8 @@ async function openBattle(index,checkpoint=null) {
   }
   board=graphics;
   const startNote=recovered?'The previous checkpoint could not resume. Town progress is saved.':
-    game.battle.index===0 && game.state.tick===0?'Choose a plot to build your first Archer Post.':'';
+    game.battle.index===0 && game.state.tick===0?'Choose a plot to build your first Archer Post.':
+      game.battle.id==='cider-turn' && game.state.tick===0?'Mage Tower is available. Magic bypasses physical armour.':'';
   announce(startNote);
   plotControls();
   remember();
@@ -314,7 +315,7 @@ const actions={
   'next-region':()=>changeRegion(selectedRegion+1,'next-region'),
   play:()=>void openBattle(save.battle?BATTLE_IDS.indexOf(save.battle.id):nextBattle(save),save.battle),
   start:()=>void openBattle(selected),
-  next:()=>void openBattle(nextBattle(save)),
+  next:()=>void openBattle(game.battle.index+1),
   retry,pause,resume,
   'restart-dialog':()=>openDialog('Restart battle?',`<p>This resets the current battle and keeps your town progress.</p>
     <div class="actions">${button('retry','Restart','accent')}${button('pause','Back')}</div>`),
@@ -330,6 +331,7 @@ const actions={
       focusAction('priority');
     }
   },
+  upgrade:()=>{if (command({type:'upgrade',plotId:selectedPlot})) closePlot(true)},
   sell:()=>{if (command({type:'sell',plotId:selectedPlot})) closePlot(true)},
   wave:()=>{if(command({type:'wave'}) && selectedPlot) closePlot()},
   options:showOptions,
@@ -406,7 +408,7 @@ try {
   byBattle=await Promise.all(BATTLE_IDS.map(id=>loadAsset(`data/battles/${id}.json`,'json')));
   navigate(location.hash==='#map'?'map':location.hash==='#atlas'?'atlas':'home');
 } catch (error) {
-  app.innerHTML='<section class="panel"><h2>Unable to load the demo</h2><p>Reload to try again.</p></section>';
+  app.innerHTML='<section class="panel"><h2>Unable to load the preview</h2><p>Reload to try again.</p></section>';
   app.removeAttribute('aria-busy');
   console.error(error);
 }
