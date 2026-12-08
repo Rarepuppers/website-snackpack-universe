@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {readFile,readdir,stat} from 'node:fs/promises';
-import { BATTLE_IDS, ENEMIES, TOWERS } from '../data/content.js';
+import { ARCHER_BRANCHES, BATTLE_IDS, ENEMIES, HEROES, TOWERS, kingdomFor } from '../data/content.js';
 import { readGLB } from '../glb.js';
 
 const path=name=>new URL('../'+name,import.meta.url);
 const json=async name=>JSON.parse(await readFile(path(name),'utf8'));
 const finitePoint=point=>['x','y','z'].every(key=>Number.isFinite(point[key]));
 const requiredModels=new Set([
-  'bakery_keep','paver_plot','corgi_shield_charge','hero_belgian-waffle','arrow','gate_open','gate_closed',
+  'bakery_keep','paver_plot','arrow','gate_open','gate_closed',
+  ...Object.values(HEROES).map(hero=>hero.model),...Object.values(ARCHER_BRANCHES).map(tower=>tower.model),
   ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model,tower.tier3.model]),
 ]);
 const jsonNames=await readdir(path('data/battles'));
@@ -16,7 +17,7 @@ for (const [i,id] of BATTLE_IDS.entries()) {
   const battle=await json(`data/battles/${id}.json`);
   assert.equal(battle.id,id);
   assert.equal(battle.index,i);
-  assert.equal(battle.kingdom,'bakery');
+  assert.equal(battle.kingdom,kingdomFor(id).id);
   assert(battle.waves.length>=6 && battle.waves.length<=15);
   assert.equal(battle.plots.length,6);
   assert.equal(new Set(battle.plots.map(plot=>plot.id)).size,battle.plots.length);

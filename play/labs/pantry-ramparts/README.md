@@ -1,7 +1,8 @@
-# Pantry Ramparts Phase 2 development preview
+# Pantry Ramparts Phase 3 development preview
 
-The Phase 2 branch extends Bakery Hills through Cider Turn, Granary and
-the Rat King finale. This is the development chapter preview. The public three-battle
+The Phase 3 development branch includes the six Bakery Hills and six
+Honey Harbour battles. Defeat the Rat King, then use the grown-up-gated
+Full Game preview to open Honey Harbour. No stores or purchases are involved. The public three-battle
 demo has a separate pinned branch and ends at Bakery Bridge. Gameplay uses a deterministic 30 Hz simulation. Serve
 this directory over HTTP and open the root page.
 
@@ -41,3 +42,8 @@ The GLBs, atlas, restoration art and original sound cues come from
 `apps/tabletop-siege/_incoming/` in the SnackPack Universe monorepo.
 `vendor/` and the base GLB parser reuse Snack Karts' Three.js r170
 integration. The Three.js license is in `vendor/three-LICENSE.txt`.
+
+Honey Harbour adds the two Archer Tier 4 choices, Bark-B-Q, Call the
+Vanguard, Bombard, Banquet Hall and the Captain Gullbeak finale. The
+preview records the harbour challenges separately. Chilli Ridge assets
+and its six battles are still in development.

@@ -1,0 +1,306 @@
+{
+  "id": "barrel-yard",
+  "kingdom": "honey",
+  "index": 9,
+  "startGold": 265,
+  "name": "Barrel Yard",
+  "brief": "Try Bombard at the barrel yard. Its lob hits grouped ground enemies, while Archers cover the moths.",
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.06,
+          "y": 0.04,
+          "z": 0.11
+        },
+        {
+          "x": -2.76,
+          "y": 0.04,
+          "z": 0.17
+        },
+        {
+          "x": -1.62,
+          "y": 0.04,
+          "z": 0.57
+        },
+        {
+          "x": -0.55,
+          "y": 0.04,
+          "z": 0.29
+        },
+        {
+          "x": 0.58,
+          "y": 0.04,
+          "z": -0.64
+        },
+        {
+          "x": 1.47,
+          "y": 0.04,
+          "z": -0.69
+        },
+        {
+          "x": 2.62,
+          "y": 0.04,
+          "z": -0.22
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.02,
+          "y": 0.77,
+          "z": -1.14
+        },
+        {
+          "x": -2.4,
+          "y": 0.8,
+          "z": -1.88
+        },
+        {
+          "x": 0.12,
+          "y": 0.73,
+          "z": -1.56
+        },
+        {
+          "x": 1.7,
+          "y": 0.67,
+          "z": -0.99
+        },
+        {
+          "x": 2.62,
+          "y": 0.49,
+          "z": -0.22
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.62,
+      "z": -0.72
+    },
+    {
+      "id": "p2",
+      "x": -2.53,
+      "z": 1.17
+    },
+    {
+      "id": "p3",
+      "x": -1.61,
+      "z": -0.5
+    },
+    {
+      "id": "p4",
+      "x": -0.12,
+      "z": 1.14
+    },
+    {
+      "id": "p5",
+      "x": 0.22,
+      "z": -1.38
+    },
+    {
+      "id": "p6",
+      "x": 1.8,
+      "z": 0.39
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.14,
+    "z": -0.29
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "ant_shieldwall",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 11.065
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 10,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 8.622
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 8,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 11,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 6.994
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 15,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 9.596
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 7.772
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 11,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 15,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 7.165
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 8.38
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 14,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 16.76
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 15,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 15,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 9.596
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 19.191
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.62,
+    "z": -0.22
+  },
+  "hazards": [],
+  "decor": "barrel_yard_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "bombard",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

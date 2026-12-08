@@ -7,7 +7,9 @@ export function createSound(settings) {
   const pools=new Map();
   const last=new Map();
   const supportsOgg=!!new Audio().canPlayType('audio/ogg');
-  const music=new Audio(assetURL(`assets/audio/bakery-theme-sketch.${supportsOgg?'ogg':'m4a'}`));
+  const extension=supportsOgg?'ogg':'m4a';
+  let kingdom='bakery';
+  const music=new Audio(assetURL(`assets/audio/bakery-theme-sketch.${extension}`));
   music.loop=true;
   music.volume=.22;
   let playing=false;
@@ -19,6 +21,12 @@ export function createSound(settings) {
   }
   return {
     setMusic,
+    selectKingdom(next) {
+      if (next===kingdom) return;
+      kingdom=next;
+      const name=kingdom==='honey'?'harbour-theme-sketch':'bakery-theme-sketch';
+      music.src=assetURL(`assets/audio/${name}.${extension}`);
+    },
     events(events) {
       if (!settings.Effects) return;
       for (const {name,tick} of events) {
@@ -26,7 +34,6 @@ export function createSound(settings) {
         last.set(name,tick);
         let pool=pools.get(name);
         if (!pool) {
-          const extension=supportsOgg?'ogg':'m4a';
           pool=[0,1].map(()=>{
             const audio=new Audio(assetURL(`assets/audio/${name}.${extension}`));
             audio.volume=loud.includes(name)?.52:quiet.includes(name)?.20:.33;
