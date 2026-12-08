@@ -7,8 +7,8 @@ const path=name=>new URL('../'+name,import.meta.url);
 const json=async name=>JSON.parse(await readFile(path(name),'utf8'));
 const finitePoint=point=>['x','y','z'].every(key=>Number.isFinite(point[key]));
 const requiredModels=new Set([
-  'bakery_keep','paver_plot','corgi_shield_charge','arrow','gate_open','gate_closed',
-  ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model]),
+  'bakery_keep','paver_plot','corgi_shield_charge','hero_belgian-waffle','arrow','gate_open','gate_closed',
+  ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model,tower.tier3.model]),
 ]);
 const jsonNames=await readdir(path('data/battles'));
 assert.deepEqual(jsonNames.sort(),BATTLE_IDS.map(id=>id+'.json').sort(),'Bakery Hills preview allowlist');

@@ -1,0 +1,306 @@
+{
+  "id": "rat-king",
+  "kingdom": "bakery",
+  "index": 5,
+  "startGold": 230,
+  "name": "Rat King",
+  "brief": "Defeat the Rat King before he reaches the Keep. At half health he calls three raiders. Keep coverage near the last bend.",
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.02,
+          "y": 0.04,
+          "z": 0.33
+        },
+        {
+          "x": -3.03,
+          "y": 0.04,
+          "z": 0.32
+        },
+        {
+          "x": -1.96,
+          "y": 0.04,
+          "z": -0.66
+        },
+        {
+          "x": -0.56,
+          "y": 0.04,
+          "z": -1.02
+        },
+        {
+          "x": 0.75,
+          "y": 0.04,
+          "z": -0.75
+        },
+        {
+          "x": 1.42,
+          "y": 0.04,
+          "z": 0.28
+        },
+        {
+          "x": 2.6,
+          "y": 0.04,
+          "z": 0.12
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.0,
+          "y": 0.8,
+          "z": 1.38
+        },
+        {
+          "x": -2.39,
+          "y": 0.76,
+          "z": 1.57
+        },
+        {
+          "x": 0.41,
+          "y": 0.71,
+          "z": 1.02
+        },
+        {
+          "x": 2.6,
+          "y": 0.45,
+          "z": 0.12
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.45,
+      "z": -0.56
+    },
+    {
+      "id": "p2",
+      "x": -2.41,
+      "z": 1.14
+    },
+    {
+      "id": "p3",
+      "x": -1.35,
+      "z": -1.77
+    },
+    {
+      "id": "p4",
+      "x": -0.51,
+      "z": -0.04
+    },
+    {
+      "id": "p5",
+      "x": 0.72,
+      "z": -1.65
+    },
+    {
+      "id": "p6",
+      "x": 1.83,
+      "z": -0.62
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.18,
+    "z": -0.25
+  },
+  "keep": {
+    "x": 2.6,
+    "z": 0.12
+  },
+  "waves": [
+    {
+      "delay": 13,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 10,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 3,
+          "path": "ground",
+          "at": 8.82,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 8,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "ground",
+          "at": 7.146,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 13,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "at": 11.331,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 11,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 7,
+          "path": "air",
+          "at": 9.657,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 8,
+          "path": "ground",
+          "at": 8.56,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 13,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 8,
+          "path": "air",
+          "at": 9.235,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 8,
+          "path": "air",
+          "at": 8.56,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 7,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "rat_king",
+          "count": 1,
+          "path": "ground",
+          "at": 5.181,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "rat_raider",
+          "count": 8,
+          "path": "ground",
+          "at": 6.306,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "at": 12.163,
+          "spacing": 1.09
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mode",
+      "id": "heroic",
+      "when": "victory"
+    },
+    {
+      "type": "mode",
+      "id": "endless",
+      "when": "victory"
+    }
+  ],
+  "hazards": [],
+  "decor": "rat_king_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

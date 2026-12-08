@@ -1,4 +1,4 @@
-import {BATTLE_IDS, ENEMIES, TOWERS, towerTier} from './data/content.js';
+import {BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, towerTier} from './data/content.js';
 import {HZ} from './engine.js';
 import {PRIORITIES} from './targeting.js';
 
@@ -16,8 +16,9 @@ export function battleScreen(game) {
   const plots=game.battle.plots.map((plot,i)=>button(`plot-${plot.id}`,'<span aria-hidden="true">+</span>', 'plot',
     `aria-label="Build plot ${i+1}, empty" aria-pressed="false"`)).join('');
   const gate=game.battle.routingGate;
+  const hero=HEROES[game.kit.hero];
   return `<header class="topbar">${button('speed','1×','flat','aria-label="Change speed"')}
-    <div class="readout"><span class="pill location">${game.battle.name}</span>
+    <div class="readout"><span class="pill location">${game.battle.name}${game.battle.mode?` · ${MODE_LABELS[game.battle.mode]}`:''}</span>
     <span class="pill">♥ <strong id="hearts"></strong></span><span class="pill">Gold <strong id="gold"></strong></span>
     <span class="pill" id="wave-count"></span></div>${button('pause','Pause','flat')}</header>
     <section class="board" id="board" aria-label="Battlefield">
@@ -28,8 +29,8 @@ export function battleScreen(game) {
       <p class="bookmark" id="aim-note"></p><span class="perf-status" id="perf-status" hidden></span>
     </section>
     <footer class="battle-footer">
-      <div class="actions-left">${button('charge','Corgi · Shield','secondary')}
-        ${button(game.kit.trebuchet?'trebuchet':'move-hero',game.kit.trebuchet?'Trebuchet':'Move Corgi')}${game.kit.trebuchet?button('move-hero','Move Corgi','flat'):''}</div>
+      <div class="actions-left">${button('charge',hero.skill,'secondary')}
+        ${button(game.kit.trebuchet?'trebuchet':'move-hero',game.kit.trebuchet?'Trebuchet':'Move hero')}${game.kit.trebuchet?button('move-hero','Move hero','flat'):''}</div>
       <div class="route-box"><div class="pill" id="preview"></div>${gate?`<div class="route-actions" aria-label="Next wave route">
         ${button('route-mill','● Mill Lane','', 'aria-pressed="true"')}${button('route-bridge','┄ Bridge Lane','','aria-pressed="false"')}</div>`:''}</div>
       ${button('wave','Send wave','accent')}
@@ -43,10 +44,11 @@ export function plotMenu(game,id) {
       `${TOWERS[key].name} · ${TOWERS[key].cost}`,'',game.state.gold<TOWERS[key].cost?'disabled':'')).join('')}
     ${button('close-plot','Close')}</section>`;
   const spec=towerTier(placed.tower,placed.tier);
-  const tier2=placed.tier===1 && game.kit.maxTier>=2 && TOWERS[placed.tower].tier2;
+  const nextTier=placed.tier+1;
+  const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
   return `<section class="panel radial" aria-label="Tower actions">
     <p>${spec.name} · Tier ${placed.tier}${placed.tower!=='barracks'?` · Priority ${placed.priority}`:''}</p>
-    ${tier2?button('upgrade',`Tier 2 · ${tier2.cost}`,'',game.state.gold<tier2.cost?'disabled':''):''}
+    ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
@@ -56,16 +58,26 @@ export function nextPriority(game,id) {
   return PRIORITIES[(PRIORITIES.indexOf(current)+1)%PRIORITIES.length];
 }
 
-export function results(game, firstClear) {
+export function results(game, firstClear, bestWave) {
   const {state,battle}=game;
   const won=state.status==='won';
+  const campaign=!battle.mode;
+  const endless=battle.mode==='endless';
+  const winHeading=battle.id==='rat-king'?'Rat King defeated':firstClear?`${battle.name} restored`:`${battle.name} defended`;
+  if (endless) return `<section class="panel">
+    <h2>Endless results</h2><p>Waves cleared · ${state.survived} · Best ${bestWave}</p>
+    <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry','accent')}</div></section>`;
   return `<section class="panel">
     ${won?`<div class="stars" aria-label="${state.stars} stars">${'★'.repeat(state.stars)}${'☆'.repeat(3-state.stars)}</div>`:''}
-    <h2>${won?(firstClear?`${battle.name} restored`:`${battle.name} defended`):'The Keep fell'}</h2>
-    <p>${won?`${state.hearts} Keep hearts remaining`:'Try a plot with more road coverage or rally Corgi earlier.'}</p>
-    ${won&&battle.id==='bakery-bridge'?'<p>The gate is open. Cider Turn is now available.</p>':''}
-    ${won&&battle.id==='cider-turn'?'<p>Orchard restored · Mage Tower and Tier 2 unlocked.</p>':''}
-    <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry')}${won&&battle.index+1<BATTLE_IDS.length?button('next','Next battle','accent'):''}</div></section>`;
+    <h2>${won?(campaign?winHeading:`${MODE_LABELS[battle.mode]} cleared`):'The Keep fell'}</h2>
+    <p>${won?`${state.hearts} Keep hearts remaining`:'Try a plot with more road coverage or move your hero earlier.'}</p>
+    ${won&&campaign&&battle.id==='bakery-bridge'?'<p>The gate is open. Cider Turn is now available.</p>':''}
+    ${won&&campaign&&battle.id==='cider-turn'?'<p>Orchard restored · Mage Tower and Tier 2 unlocked.</p>':''}
+    ${won&&battle.id==='granary'?'<p>Granary supplied · Belgian Waffle and Tier 3 unlocked.</p>':''}
+    ${won&&battle.id==='rat-king'?'<p>Bakery Hills restored · Bakery Bridge challenges and Endless available.</p>':''}
+    <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry')}
+      ${won&&campaign&&battle.index+1<BATTLE_IDS.length?button('next','Next battle','accent'):''}
+      ${won&&battle.id==='rat-king'?button('offer','See Full Game','accent'):''}</div></section>`;
 }
 
 export function options(settings) {
@@ -79,7 +91,9 @@ export function updateHUD(app,game) {
   const control=(action)=>app.querySelector(`[data-action="${action}"]`);
   label('#hearts',String(state.hearts));
   label('#gold',String(state.gold));
-  label('#wave-count',`Wave ${state.active?state.wave:Math.min(state.wave+1,game.battle.waves.length)}/${game.battle.waves.length}`);
+  const endless=game.battle.mode==='endless';
+  const waveNumber=state.active?state.wave:state.wave+1;
+  label('#wave-count',endless?`Wave ${waveNumber} · Endless`:`Wave ${Math.min(waveNumber,game.battle.waves.length)}/${game.battle.waves.length}`);
   const notes=game.preview().map(group=>`${group.count} ${ENEMIES[group.enemy].name}${group.count===1?'':'s'}`).join(' · ');
   const route=state.active?state.waveRoute:state.route;
   const routeTitle=route==='mill'?'Mill Lane · Archer coverage':route==='bridge'?'Bridge Lane · Barracks choke':'Ground lane';
@@ -95,7 +109,7 @@ export function updateHUD(app,game) {
   const seconds=Math.max(0,Math.ceil((state.nextAt-state.tick)/HZ));
   label('[data-action="wave"]',state.active?'Wave active':`Send wave · ${seconds}s`);
   for (const [id,ready,title] of [
-    ['charge',state.hero.charge,'Corgi · Shield'],
+    ['charge',state.hero.charge,HEROES[game.kit.hero].skill],
     ['trebuchet',state.powerReady,'Trebuchet'],
   ]) {
     const item=control(id);
