@@ -1,8 +1,9 @@
 # Pantry Ramparts Phase 3 development preview
 
-The Phase 3 development branch includes the six Bakery Hills and six
-Honey Harbour battles. Defeat the Rat King, then use the grown-up-gated
-Full Game preview to open Honey Harbour. No stores or purchases are involved. The public three-battle
+The Phase 3 development branch includes all 18 battles across Bakery Hills,
+Honey Harbour, and Chilli Ridge. Defeat the Rat King, then use the grown-up-gated
+Full Game preview to open Honey Harbour. Defeat Captain Gullbeak to
+open Chilli Ridge. No stores or purchases are involved. The public three-battle
 demo has a separate pinned branch and ends at Bakery Bridge. Gameplay uses a deterministic 30 Hz simulation. Serve
 this directory over HTTP and open the root page.
 
@@ -45,5 +46,10 @@ integration. The Three.js license is in `vendor/three-LICENSE.txt`.
 
 Honey Harbour adds the two Archer Tier 4 choices, Bark-B-Q, Call the
 Vanguard, Bombard, Banquet Hall and the Captain Gullbeak finale. The
-preview records the harbour challenges separately. Chilli Ridge assets
-and its six battles are still in development.
+preview records the harbour challenges separately.
+
+Chilli Ridge adds Mabel Crumb and Feast, the Ridge/Ravine drawbridge
+decision, Frost Obelisk, Sunbeam Spire and the Stale Baron finale.
+The restored chapter and its two challenge records persist with the
+rest of the campaign. Formal balance, device and player checks are
+tracked for end-of-build QA.

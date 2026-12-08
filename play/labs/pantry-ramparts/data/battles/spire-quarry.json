@@ -1,0 +1,300 @@
+{
+  "id": "spire-quarry",
+  "kingdom": "ridge",
+  "index": 15,
+  "startGold": 290,
+  "name": "Spire Quarry",
+  "brief": "Choose Frost Obelisk to slow clustered ground foes, or Sunbeam Spire to focus one dangerous target.",
+  "paths": [
+    {
+      "id": "ridge",
+      "points": [
+        {
+          "x": -4.01,
+          "y": 0.05,
+          "z": 0.52
+        },
+        {
+          "x": -2.87,
+          "y": 0.05,
+          "z": 0.58
+        },
+        {
+          "x": -1.91,
+          "y": 0.05,
+          "z": -0.17
+        },
+        {
+          "x": -0.74,
+          "y": 0.05,
+          "z": -0.95
+        },
+        {
+          "x": 0.49,
+          "y": 0.05,
+          "z": -0.93
+        },
+        {
+          "x": 1.55,
+          "y": 0.05,
+          "z": -0.19
+        },
+        {
+          "x": 2.62,
+          "y": 0.05,
+          "z": 0.11
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.76,
+          "z": -1.34
+        },
+        {
+          "x": -2.54,
+          "y": 0.78,
+          "z": -1.48
+        },
+        {
+          "x": -0.19,
+          "y": 0.77,
+          "z": -1.55
+        },
+        {
+          "x": 1.46,
+          "y": 0.67,
+          "z": -0.87
+        },
+        {
+          "x": 2.62,
+          "y": 0.44,
+          "z": 0.11
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.57,
+      "z": -0.34
+    },
+    {
+      "id": "p2",
+      "x": -2.32,
+      "z": 1.41
+    },
+    {
+      "id": "p3",
+      "x": -1.64,
+      "z": -1.3
+    },
+    {
+      "id": "p4",
+      "x": -0.77,
+      "z": 0.19
+    },
+    {
+      "id": "p5",
+      "x": 0.91,
+      "z": -1.53
+    },
+    {
+      "id": "p6",
+      "x": 1.91,
+      "z": 0.74
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.04,
+    "z": -0.2
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 8,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 7.83
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.3,
+          "at": 10.794
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 9.312
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 7.328
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 7.904
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 3.298
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 15,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 12,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 9.055
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 15,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 9.055
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 16.384
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.62,
+    "z": 0.11
+  },
+  "hazards": [],
+  "decor": "spire_quarry_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "mage-branches",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

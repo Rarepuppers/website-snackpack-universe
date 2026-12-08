@@ -1,0 +1,307 @@
+{
+  "id": "baron-outpost",
+  "kingdom": "ridge",
+  "index": 16,
+  "startGold": 290,
+  "name": "Baron Outpost",
+  "brief": "Try a defence with no Barracks if you want to practise for Iron. Split your damage between plated brutes and magic-resistant knights.",
+  "paths": [
+    {
+      "id": "ridge",
+      "points": [
+        {
+          "x": -4.04,
+          "y": 0.05,
+          "z": -0.53
+        },
+        {
+          "x": -2.9,
+          "y": 0.05,
+          "z": -0.62
+        },
+        {
+          "x": -1.88,
+          "y": 0.05,
+          "z": -0.17
+        },
+        {
+          "x": -0.86,
+          "y": 0.05,
+          "z": 0.55
+        },
+        {
+          "x": 0.41,
+          "y": 0.05,
+          "z": 0.61
+        },
+        {
+          "x": 1.39,
+          "y": 0.05,
+          "z": 0.09
+        },
+        {
+          "x": 2.6,
+          "y": 0.05,
+          "z": -0.18
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.76,
+          "z": -1.34
+        },
+        {
+          "x": -2.54,
+          "y": 0.78,
+          "z": -1.48
+        },
+        {
+          "x": -0.19,
+          "y": 0.77,
+          "z": -1.55
+        },
+        {
+          "x": 1.46,
+          "y": 0.67,
+          "z": -0.87
+        },
+        {
+          "x": 2.6,
+          "y": 0.44,
+          "z": -0.18
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.48,
+      "z": 0.27
+    },
+    {
+      "id": "p2",
+      "x": -2.67,
+      "z": -1.43
+    },
+    {
+      "id": "p3",
+      "x": -1.94,
+      "z": 0.66
+    },
+    {
+      "id": "p4",
+      "x": -0.68,
+      "z": -0.38
+    },
+    {
+      "id": "p5",
+      "x": 0.66,
+      "z": 1.37
+    },
+    {
+      "id": "p6",
+      "x": 1.89,
+      "z": -0.98
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.04,
+    "z": -0.2
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 9,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.3,
+          "at": 7.089
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 9.312
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 9.312
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 2.723
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 14,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 7.904
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 8.48
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 8.48
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 14,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 11.778
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 16,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 9.631
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 17.535
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.6,
+    "z": -0.18
+  },
+  "hazards": [],
+  "decor": "baron_outpost_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "ridge-iron-preview",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

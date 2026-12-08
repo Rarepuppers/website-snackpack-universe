@@ -1,0 +1,397 @@
+{
+  "id": "drawbridge-pass",
+  "kingdom": "ridge",
+  "index": 13,
+  "startGold": 275,
+  "name": "Drawbridge Pass",
+  "brief": "Choose the upper ridge span for coverage or the lower ravine for blocking. The crows keep their ground route and speed nearby allies.",
+  "paths": [
+    {
+      "id": "ridge",
+      "points": [
+        {
+          "x": -4.01,
+          "y": 0.05,
+          "z": -0.13
+        },
+        {
+          "x": -2.91,
+          "y": 0.05,
+          "z": -0.13
+        },
+        {
+          "x": -2.18,
+          "y": 0.05,
+          "z": -0.92
+        },
+        {
+          "x": -1.12,
+          "y": 0.05,
+          "z": -1.39
+        },
+        {
+          "x": -0.42,
+          "y": 0.11,
+          "z": -1.39
+        },
+        {
+          "x": 0.37,
+          "y": 0.11,
+          "z": -1.39
+        },
+        {
+          "x": 0.55,
+          "y": 0.05,
+          "z": -1.37
+        },
+        {
+          "x": 1.66,
+          "y": 0.05,
+          "z": -0.63
+        },
+        {
+          "x": 2.57,
+          "y": 0.05,
+          "z": -0.24
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "ravine",
+      "points": [
+        {
+          "x": -4.01,
+          "y": 0.05,
+          "z": -0.13
+        },
+        {
+          "x": -2.91,
+          "y": 0.05,
+          "z": -0.13
+        },
+        {
+          "x": -2.23,
+          "y": 0.05,
+          "z": 0.65
+        },
+        {
+          "x": -1.11,
+          "y": 0.05,
+          "z": 1.21
+        },
+        {
+          "x": -0.42,
+          "y": 0.11,
+          "z": 1.21
+        },
+        {
+          "x": 0.37,
+          "y": 0.11,
+          "z": 1.21
+        },
+        {
+          "x": 0.53,
+          "y": 0.05,
+          "z": 1.22
+        },
+        {
+          "x": 1.61,
+          "y": 0.05,
+          "z": 0.78
+        },
+        {
+          "x": 2.57,
+          "y": 0.05,
+          "z": -0.24
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.76,
+          "z": -1.34
+        },
+        {
+          "x": -2.54,
+          "y": 0.78,
+          "z": -1.48
+        },
+        {
+          "x": -0.19,
+          "y": 0.77,
+          "z": -1.55
+        },
+        {
+          "x": 1.46,
+          "y": 0.67,
+          "z": -0.87
+        },
+        {
+          "x": 2.57,
+          "y": 0.44,
+          "z": -0.24
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.49,
+      "z": 0.65
+    },
+    {
+      "id": "p2",
+      "x": -2.28,
+      "z": -1.87
+    },
+    {
+      "id": "p3",
+      "x": -1.89,
+      "z": 1.77
+    },
+    {
+      "id": "p4",
+      "x": -1.4,
+      "z": -0.03
+    },
+    {
+      "id": "p5",
+      "x": 1.53,
+      "z": -1.58
+    },
+    {
+      "id": "p6",
+      "x": 1.05,
+      "z": -0.19
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.04,
+    "z": -0.2
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 7,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 9,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 5.607,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 2,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 8,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 1.902,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 9,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 8,
+          "path": "air",
+          "spacing": 1.3,
+          "at": 7.089
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 3,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 2.147,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 11,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 7,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 6.753,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 11,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 2.723,
+          "useGate": true
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 8,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 9.475
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 8.48,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 3.298,
+          "useGate": true
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 11,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 10.627,
+          "useGate": true
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.57,
+    "z": -0.24
+  },
+  "hazards": [],
+  "decor": "drawbridge_pass_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "ridge-route",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  },
+  "routingGate": {
+    "position": {
+      "x": -0.69,
+      "z": 1.22
+    },
+    "groundPathA": "ridge",
+    "groundPathB": "ravine",
+    "initial": "ridge",
+    "labels": {
+      "ridge": "Ridge Span",
+      "ravine": "Ravine Span"
+    }
+  }
+}

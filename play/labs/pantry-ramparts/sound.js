@@ -1,6 +1,6 @@
 import {assetURL} from './assets.js';
 
-const loud=['keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored'];
+const loud=['keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
 const quiet=['archer-shot','arrow-hit','spell-hit','crumb-poof'];
 
 export function createSound(settings) {
@@ -24,7 +24,7 @@ export function createSound(settings) {
     selectKingdom(next) {
       if (next===kingdom) return;
       kingdom=next;
-      const name=kingdom==='honey'?'harbour-theme-sketch':'bakery-theme-sketch';
+      const name=kingdom==='ridge'?'ridge-theme-sketch':kingdom==='honey'?'harbour-theme-sketch':'bakery-theme-sketch';
       music.src=assetURL(`assets/audio/${name}.${extension}`);
     },
     events(events) {

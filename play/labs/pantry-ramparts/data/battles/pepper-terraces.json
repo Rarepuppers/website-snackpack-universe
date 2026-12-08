@@ -1,0 +1,307 @@
+{
+  "id": "pepper-terraces",
+  "kingdom": "ridge",
+  "index": 12,
+  "startGold": 265,
+  "name": "Pepper Terraces",
+  "brief": "Bring Mabel Crumb. Aim Feast near towers and soldiers to speed up fire and heal nearby allies.",
+  "paths": [
+    {
+      "id": "ridge",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.05,
+          "z": 0.25
+        },
+        {
+          "x": -2.84,
+          "y": 0.05,
+          "z": 0.25
+        },
+        {
+          "x": -1.79,
+          "y": 0.05,
+          "z": -0.51
+        },
+        {
+          "x": -0.65,
+          "y": 0.05,
+          "z": -0.65
+        },
+        {
+          "x": 0.43,
+          "y": 0.05,
+          "z": -0.27
+        },
+        {
+          "x": 1.32,
+          "y": 0.05,
+          "z": 0.48
+        },
+        {
+          "x": 2.64,
+          "y": 0.05,
+          "z": 0.28
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.76,
+          "z": -1.34
+        },
+        {
+          "x": -2.54,
+          "y": 0.78,
+          "z": -1.48
+        },
+        {
+          "x": -0.19,
+          "y": 0.77,
+          "z": -1.55
+        },
+        {
+          "x": 1.46,
+          "y": 0.67,
+          "z": -0.87
+        },
+        {
+          "x": 2.64,
+          "y": 0.44,
+          "z": 0.28
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.38,
+      "z": -0.57
+    },
+    {
+      "id": "p2",
+      "x": -2.54,
+      "z": 1.11
+    },
+    {
+      "id": "p3",
+      "x": -1.39,
+      "z": -1.49
+    },
+    {
+      "id": "p4",
+      "x": -0.44,
+      "z": 0.29
+    },
+    {
+      "id": "p5",
+      "x": 0.96,
+      "z": -1.0
+    },
+    {
+      "id": "p6",
+      "x": 1.94,
+      "z": 1.22
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.04,
+    "z": -0.2
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 6,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 5,
+          "path": "air",
+          "spacing": 1.3,
+          "at": 4.866
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 7,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 8,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 5.607
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 7,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 8,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 5.607
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 3,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 2.147
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 6.177
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 6.177
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 6.177
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 12,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 8.9
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 7.328
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 11,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 13.505
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.64,
+    "z": 0.28
+  },
+  "hazards": [],
+  "decor": "pepper_terraces_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "mabel",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}
