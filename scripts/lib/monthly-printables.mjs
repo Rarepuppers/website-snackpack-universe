@@ -6,7 +6,8 @@ const base = "/read/printables/";
 const formats = [["a4", "A4"], ["letter", "US Letter"]];
 const assets = (sheet) => [
   `${base}${sheet.month}.webp`,
-  ...formats.map(([id]) => `${base}${sheet.month}-${id}.pdf`),
+  `${base}${sheet.month}-stamp.png`,
+  ...formats.flatMap(([id]) => [`${base}${sheet.month}-${id}.pdf`, `${base}${sheet.month}-${id}-sheet.webp`]),
 ];
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
@@ -21,7 +22,8 @@ export function renderMonthlyPrintables(placement, book) {
       `<a class="btn btn-secondary" href="${base}${sheet.month}-${id}.pdf" aria-label="Download ${escape(sheet.label)} ${label} PDF" download>${label} PDF</a>`
     ).join("");
     const story = book ? "" : `<p><a class="text-link" href="/read/${sheet.book}/">Read the story</a></p>`;
-    const details = `<div><span class="read-event-step">${escape(sheet.label)}</span><h3>${escape(sheet.title)}</h3>${story}<div class="stack-inline">${links}</div></div>`;
+    const editor = `<p><a class="text-link" href="${base}editor/?month=${sheet.month}">Add a character</a></p>`;
+    const details = `<div><span class="read-event-step">${escape(sheet.label)}</span><h3>${escape(sheet.title)}</h3>${story}<div class="stack-inline">${links}</div>${editor}</div>`;
     const card = `<article class="read-event-book"><img src="${assets(sheet)[0]}" alt="" width="180" height="180" loading="lazy" decoding="async">${details}</article>`;
     return `<li data-printable-month="${sheet.month}" hidden>${card}</li>`;
   }).join("\n");
