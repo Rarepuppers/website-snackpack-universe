@@ -1,4 +1,4 @@
-import {ARCHER_BRANCHES, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, towerTier} from './data/content.js';
+import {BRANCHES, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, towerTier} from './data/content.js';
 import {HZ,firingAura} from './engine.js';
 import {PRIORITIES} from './targeting.js';
 
@@ -33,7 +33,9 @@ export function battleScreen(game) {
         ${button(game.kit.trebuchet?'trebuchet':'move-hero',game.kit.trebuchet?'Trebuchet':'Move hero')}${game.kit.trebuchet?button('move-hero','Move hero','flat'):''}
         ${game.kit.vanguard?button('vanguard','Vanguard','flat'):''}</div>
       <div class="route-box"><div class="pill" id="preview"></div>${gate?`<div class="route-actions" aria-label="Next wave route">
-        ${button('route-mill','● Mill Lane','', 'aria-pressed="true"')}${button('route-bridge','┄ Bridge Lane','','aria-pressed="false"')}</div>`:''}</div>
+        ${[gate.groundPathA,gate.groundPathB].map((route,index)=>
+          button(`route-${route}`,`${index?'┄':'●'} ${gate.labels?.[route]??(index?'Bridge Lane':'Mill Lane')}`,'',
+            `aria-pressed="${route===gate.initial}"`)).join('')}</div>`:''}</div>
       ${button('wave','Send wave','accent')}
     </footer>`;
 }
@@ -47,16 +49,18 @@ export function plotMenu(game,id) {
   const spec=towerTier(placed.tower,placed.tier,placed.branch);
   const nextTier=placed.tier+1;
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
-  const canSpecialise=game.kit.archerBranches&&placed.tower==='archer'&&placed.tier===3;
-  const aura=firingAura(game.state.towers,placed);
-  const specifics=spec.aura?` · +${Math.round(spec.aura*100)}% nearby firing speed`:
-    aura?` · +${Math.round(aura*100)}% firing speed`:placed.tower!=='barracks'?` · Priority ${placed.priority}`:'';
+  const branchChoice=placed.tier===3 && ((placed.tower==='archer'&&game.kit.archerBranches)||
+    (placed.tower==='mage'&&game.kit.mageBranches))?BRANCHES[placed.tower]:null;
+  const aura=firingAura(game.state.towers,placed,game.state.feast);
+  const branchHint=placed.branch==='sunbeam'?' · Locks on strongest':placed.branch==='frost'?' · Chills ground groups':'';
+  const specifics=branchHint|| (spec.aura?` · +${Math.round(spec.aura*100)}% nearby firing speed`:
+    aura?` · +${Math.round(aura*100)}% firing speed`:placed.tower!=='barracks'?` · Priority ${placed.priority}`:'');
   return `<section class="panel radial" aria-label="Tower actions">
     <p>${spec.name} · Tier ${placed.tier}${specifics}</p>
     ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
-    ${canSpecialise?Object.entries(ARCHER_BRANCHES).map(([key,item])=>
+    ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
       button(`specialise-${key}`,`${item.name} · ${item.cost}`,'',game.state.gold<item.cost?'disabled':'')).join(''):''}
-    ${placed.tower==='banquet'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
+    ${placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
 
@@ -72,6 +76,12 @@ const harbourRewards={
   'barrel-yard':'Barrel yard reopened · Bombard unlocked',
   'market-pier':'Market reopened · Banquet Hall unlocked',
   'gullbeak-road':'Lighthouse lit · Ferry Steps challenges available',
+  'pepper-terraces':'Terraces saved · Mabel Crumb unlocked',
+  'drawbridge-pass':'Crossing reopened · Ridge and Ravine spans secured',
+  'ember-market':'Ember Market restored · Burnt Toast Knight discovered',
+  'spire-quarry':'Quarry restored · Frost Obelisk and Sunbeam Spire unlocked',
+  'baron-outpost':'Outpost reclaimed · Iron challenge preview',
+  'baron-hold':'Chilli Ridge restored · Drawbridge Pass challenges available',
 };
 
 export function results(game, firstClear, bestWave, previewAccess) {
@@ -79,7 +89,7 @@ export function results(game, firstClear, bestWave, previewAccess) {
   const won=state.status==='won';
   const campaign=!battle.mode;
   const endless=battle.mode==='endless';
-  const winHeading=battle.id==='gullbeak-road'?'Captain Gullbeak defeated':battle.id==='rat-king'?'Rat King defeated':firstClear?`${battle.name} restored`:`${battle.name} defended`;
+  const winHeading=battle.id==='baron-hold'?'Stale Baron defeated':battle.id==='gullbeak-road'?'Captain Gullbeak defeated':battle.id==='rat-king'?'Rat King defeated':firstClear?`${battle.name} restored`:`${battle.name} defended`;
   if (endless) return `<section class="panel">
     <h2>Endless results</h2><p>Waves cleared · ${state.survived} · Best ${bestWave}</p>
     <div class="actions">${button('map','Kingdom Map')}${button('retry','Retry','accent')}</div></section>`;
@@ -115,9 +125,10 @@ export function updateHUD(app,game) {
   const bossNote=boss?` · ${ENEMIES[boss.type].name} ${Math.ceil(100*boss.hp/boss.maxHP)}%`:'';
   const notes=game.preview().map(group=>`${group.count} ${ENEMIES[group.enemy].name}${group.count===1?'':'s'}`).join(' · ');
   const route=state.active?state.waveRoute:state.route;
-  const routeTitle=route==='mill'?'Mill Lane · Archer coverage':route==='bridge'?'Bridge Lane · Barracks choke':'Ground lane';
+  const routeTitle=game.battle.routingGate?.labels?.[route]??(route==='mill'?'Mill Lane · Archer coverage':route==='bridge'?'Bridge Lane · Barracks choke':'Ground lane');
   label('#preview',state.active?`${routeTitle} · Wave active${bossNote}`:`${routeTitle} · ${notes}`);
-  for (const id of ['mill','bridge']) {
+  const gate=game.battle.routingGate;
+  for (const id of gate?[gate.groundPathA,gate.groundPathB]:[]) {
     const item=control(`route-${id}`);
     if (!item) continue;
     item.disabled=!game.canSwitch();

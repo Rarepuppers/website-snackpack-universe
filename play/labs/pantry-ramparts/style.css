@@ -270,3 +270,9 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 @media (max-width:470px) {
   .chapter-board[data-kingdom="honey"] {background-image:none}
 }
+
+.chapter-board[data-kingdom="ridge"] {background-image:url("assets/art/ridge-chapter-siege.webp")}
+.chapter-board[data-kingdom="ridge"][data-bridge="cleared"]::before {background-image:url("assets/art/ridge-chapter-restored.webp")}
+@media (max-width:470px) {
+  .chapter-board[data-kingdom="ridge"] {background-image:none}
+}

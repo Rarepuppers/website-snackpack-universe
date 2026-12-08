@@ -1,4 +1,4 @@
-import { ARCHER_BRANCHES, ENEMIES, HEROES, POWER, TOWERS, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { BRANCHES, ENEMIES, HEROES, POWER, TOWERS, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -8,9 +8,9 @@ const inRange = (a,b,r) => distance(a,b)<=r;
 const finitePoint = point => Number.isFinite(point?.x) && Number.isFinite(point?.z);
 const alive = enemy => enemy.hp>0 && !enemy.escaped;
 
-export function firingAura(towers,tower) {
+export function firingAura(towers,tower,feast=null) {
   if (['barracks','banquet'].includes(tower.tower)) return 0;
-  let aura=0;
+  let aura=feast&&inRange(feast,tower,feast.range)?feast.aura:0;
   for (const support of towers) {
     if (support.tower!=='banquet') continue;
     const buff=towerTier(support.tower,support.tier);
@@ -40,7 +40,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
   const state={
     tick:0, wave:0, nextAt:ticks(waveAt(battle,0).delay), route:initialRoute, waveRoute:null, active:false,
     gold:battle.startGold, hearts:battle.startHearts??20, survived:0, towers:[], enemies:[], projectiles:[], queued:[], hero:{...initialHero},
-    powerReady:0, vanguardReady:0, vanguard:null, status:'playing', stars:0, log:[], spawns:[], waves:[], events:[],
+    powerReady:0, vanguardReady:0, vanguard:null, feast:null, status:'playing', stars:0, log:[], spawns:[], waves:[], events:[],
     peakEnemies:0, peakProjectiles:0, kills:0, leaked:0,
   };
   let serial=0;
@@ -99,7 +99,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       enemy.rallied=true;
       for (const gap of [.26,.56,.86]) {
         const path=paths[enemy.route], progress=Math.max(0,enemy.distance-gap);
-        const escort=enemy.flying?'moth_swarm':'rat_raider';
+        const escort=enemy.flying?'moth_swarm':enemy.type==='stale_baron'?'burnt_toast_knight':'rat_raider';
         const ally=ENEMIES[escort];
         state.enemies.push({...path.at(progress),id:++serial,type:escort,route:enemy.route,
           hp:ally.hp,maxHP:ally.hp,flying:!!ally.flying,distance:progress,routeLength:path.length,offset:0,attack:0,stunned:0});
@@ -148,8 +148,10 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         break;
       }
       case 'specialise': {
-        const spec=Object.hasOwn(ARCHER_BRANCHES,branch)?ARCHER_BRANCHES[branch]:null;
-        if (!kit.archerBranches || placed?.tower!=='archer' || placed.tier!==3 || !spec || state.gold<spec.cost) return false;
+        const options=BRANCHES[placed?.tower];
+        const spec=options&&Object.hasOwn(options,branch)?options[branch]:null;
+        const unlocked=placed?.tower==='archer'?kit.archerBranches:placed?.tower==='mage'&&kit.mageBranches;
+        if (!unlocked || placed.tier!==3 || !spec || state.gold<spec.cost) return false;
         placed.tier=4;
         placed.branch=branch;
         placed.investment+=spec.cost;
@@ -163,7 +165,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
-        if (!placed || ['barracks','banquet'].includes(placed.tower) || !PRIORITIES.includes(priority)) return false;
+        if (!placed || ['barracks','banquet'].includes(placed.tower) || placed.branch==='sunbeam' || !PRIORITIES.includes(priority)) return false;
         placed.priority=priority;
         break;
       case 'route':
@@ -196,6 +198,16 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
             id:++serial,type:'feather',x:state.hero.x,z:state.hero.z,y:state.hero.y,target:target.id,damage:22,
           });
           event('archer-shot',state.hero);
+        } else if (heroSpec.support) {
+          const location=nearestGround(point);
+          state.feast={x:location.x,z:location.z,y:location.y,range:1.24,aura:.15,expires:state.tick+ticks(5)};
+          const allies=state.towers.flatMap(tower=>tower.soldiers);
+          if (state.vanguard) allies.push(...state.vanguard.soldiers);
+          for (const soldier of allies) {
+            if (soldier.hp>0 && inRange(state.feast,soldier,state.feast.range)) soldier.hp=Math.min(40,soldier.hp+22);
+          }
+          if (inRange(state.feast,state.hero,state.feast.range)) state.hero.hp=Math.min(heroSpec.hp,state.hero.hp+24);
+          event('feast',location);
         } else if (heroSpec.bomb) {
           const target=nearestGround(point);
           state.projectiles.push({id:++serial,type:'trebuchet',x:target.x,z:target.z,y:1.35,
@@ -320,9 +332,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (!enemy) return;
     if (state.tick>=hero.attack) {
       const damage=heroSpec.damage+hero.level*1.4;
-      if (heroSpec.flying) {
-        state.projectiles.push({id:++serial,type:'feather',x:hero.x,z:hero.z,y:hero.y,target:enemy.id,damage});
-        event('archer-shot',hero);
+      if (heroSpec.flying || heroSpec.support) {
+        state.projectiles.push({id:++serial,type:heroSpec.support?'spell':'feather',x:hero.x,z:hero.z,y:hero.y,target:enemy.id,damage});
+        if (!heroSpec.support) event('archer-shot',hero);
       } else hit(enemy,damage,'physical',true);
       hero.attack=state.tick+ticks(heroSpec.rate);
     }
@@ -335,23 +347,40 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
 
   function fireRangedTowers() {
     for (const tower of state.towers) {
-      if (['barracks','banquet'].includes(tower.tower) || tower.attack>state.tick) continue;
+      if (['barracks','banquet'].includes(tower.tower)) continue;
       const mage=tower.tower==='mage';
       const artillery=tower.tower==='bombard';
       const spec=towerTier(tower.tower,tower.tier,tower.branch);
-      const target=targetAt(tower,state.enemies,spec.range,tower.priority,artillery);
+      let tracked;
+      if (spec.beam && tower.focusId!==undefined) {
+        tracked=state.enemies.find(enemy=>enemy.id===tower.focusId && alive(enemy) && inRange(tower,enemy,spec.range));
+        if (!tracked) {
+          delete tower.focusId;
+          delete tower.focusSince;
+        }
+      }
+      if (tower.attack>state.tick) continue;
+      const target=tracked??targetAt(tower,state.enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill);
       if (!target) continue;
-      if (artillery) {
+      if (spec.beam) {
+        if (!tracked) {
+          tower.focusId=target.id;
+          tower.focusSince=state.tick;
+        }
+        const focus=Math.min(.70,(state.tick-tower.focusSince)/ticks(3)*.70);
+        hit(target,spec.damage*(1+focus),'magic');
+        event('spell-hit',target);
+      } else if (artillery) {
         const aim=paths[target.route].at(target.distance+ENEMIES[target.type].speed*.48);
         state.projectiles.push({id:++serial,type:'trebuchet',x:aim.x,z:aim.z,y:1.2,
           land:state.tick+ticks(.48),radius:spec.splash,damage:spec.damage,physical:true});
       } else {
         state.projectiles.push({
-          id:++serial,type:mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,
-          damage:spec.damage,exposure:spec.exposure,
+          id:++serial,type:spec.chill?'ice':mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,
+          damage:spec.damage,exposure:spec.exposure,chill:spec.chill,chillRadius:spec.chillRadius,
         });
       }
-      const aura=firingAura(state.towers,tower);
+      const aura=firingAura(state.towers,tower,state.feast);
       tower.attack=state.tick+ticks(spec.rate/(1+aura));
       if (!mage && !artillery) event('archer-shot',tower);
     }
@@ -372,11 +401,21 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       }
       const target=state.enemies.find(enemy=>enemy.id===shot.target);
       if (!target || !alive(target)) continue;
-      const magic=shot.type==='spell';
+      const magic=shot.type==='spell'||shot.type==='ice';
       const done=moveToward(shot,{...target,y:target.y+.20},magic?.19:.26);
       if (done) {
         hit(target,shot.damage,shot.type==='feather'?'piercing':magic?'magic':'physical');
         if (shot.exposure && !target.flying && alive(target)) target.exposedUntil=state.tick+ticks(3);
+        if (shot.chill) {
+          for (const enemy of state.enemies) {
+            if (!alive(enemy) || enemy.flying || !inRange(enemy,target,shot.chillRadius)) continue;
+            const strength=Math.min(shot.chill,ENEMIES[enemy.type].boss?.25:.60);
+            if ((enemy.chillUntil??0)<=state.tick || strength>=(enemy.chill??0)) {
+              enemy.chill=strength;
+              enemy.chillUntil=state.tick+ticks(2);
+            }
+          }
+        }
         event(magic?'spell-hit':'arrow-hit',target);
       } else pending.push(shot);
     }
@@ -384,10 +423,14 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
   }
 
   function moveEnemies(blockers) {
+    const drummers=state.enemies.filter(enemy=>alive(enemy) && ENEMIES[enemy.type].haste);
     for (const enemy of state.enemies) {
       if (!alive(enemy) || blockers.has(enemy.id) || state.tick<enemy.stunned) continue;
       const path=paths[enemy.route], stats=ENEMIES[enemy.type];
-      enemy.distance+=stats.speed/HZ;
+      const chill=(enemy.chillUntil??0)>state.tick?enemy.chill:0;
+      const following=enemy.flying?0:drummers.reduce((strongest,drummer)=>
+        enemy!==drummer && inRange(enemy,drummer,.86)?Math.max(strongest,ENEMIES[drummer.type].haste):strongest,0);
+      enemy.distance+=stats.speed*(1-chill)*(1+following)/HZ;
       if (enemy.distance>=path.length) {
         enemy.escaped=true;
         state.hearts=Math.max(0,state.hearts-stats.hearts);
@@ -403,6 +446,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
   function step() {
     if (state.status!=='playing') return;
     state.tick++;
+    if (state.feast && state.tick>=state.feast.expires) state.feast=null;
     if (!state.active && state.tick>=state.nextAt) begin(false);
     spawn();
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);

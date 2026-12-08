@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BAKERY_IDS, BATTLE_IDS, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, TOWERS, heroUnlocked, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TOWERS, heroUnlocked, modeUnlocked } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -192,16 +192,18 @@ function finish() {
   if (battle.mode==='endless') save.endless=Math.max(save.endless,state.survived);
   if (state.status==='won') {
     if (battle.mode==='heroic') {
-      if (battle.kingdom==='honey') save.honeyHeroic=true;
+      if (battle.kingdom==='ridge') save.ridgeHeroic=true;
+      else if (battle.kingdom==='honey') save.honeyHeroic=true;
       else save.heroic=true;
     } else if (battle.mode==='iron') {
-      if (battle.kingdom==='honey') save.honeyIron=true;
+      if (battle.kingdom==='ridge') save.ridgeIron=true;
+      else if (battle.kingdom==='honey') save.honeyIron=true;
       else save.iron=true;
     }
     else if (!battle.mode) {
       save.stars[battle.id]=Math.max(state.stars,save.stars[battle.id]??0);
-      if (['bakery-bridge','rat-king','gullbeak-road'].includes(battle.id) && firstClear) showRestored=true;
-      if (['granary','lamp-shore'].includes(battle.id) && firstClear) save.hero=game.kit.hero;
+      if (['bakery-bridge','rat-king','gullbeak-road','baron-hold'].includes(battle.id) && firstClear) showRestored=true;
+      if (['granary','lamp-shore','pepper-terraces'].includes(battle.id) && firstClear) save.hero=game.kit.hero;
     }
   }
   save.battle=null;
@@ -340,7 +342,7 @@ function submitAim(position) {
 function showOffer() {
   if (!save.stars['rat-king']) return;
   openDialog('Full Game preview',`<p>${FULL_GAME.regions.join(' and ')} · ${FULL_GAME.regions.length*FULL_GAME.battlesPerRegion} planned battles</p>
-    <p>One-time unlock · ${FULL_GAME.usdPrice} in this preview. Honey Harbour is playable. Chilli Ridge is in development.</p>
+    <p>One-time unlock · ${FULL_GAME.usdPrice} in this preview. The preview includes both paid chapters.</p>
     <div class="actions">${button('offer-continue','Preview purchase','accent')}
     ${button('offer-restore','Preview restore')}${button('close-dialog','Close')}</div>`);
 }
@@ -376,6 +378,7 @@ dialog.addEventListener('submit',event=>{
 function suggestedHero(id) {
   if (id==='granary'&&!save.stars.granary) return 'waffle';
   if (id==='lamp-shore'&&!save.stars['lamp-shore']) return 'bark';
+  if (id==='pepper-terraces'&&!save.stars['pepper-terraces']) return 'mabel';
   return heroUnlocked(save,save.hero,id)?save.hero:'corgi';
 }
 
@@ -392,10 +395,11 @@ const actions={
   home:()=>navigate('home'), atlas:()=>navigate('atlas'),map:()=>navigate('map'),
   'chapter-bakery':()=>chooseChapter(BAKERY_IDS),
   'chapter-honey':()=>chooseChapter(HONEY_IDS),
+  'chapter-ridge':()=>chooseChapter(RIDGE_IDS),
   'preview-signout':()=>{
     save.previewFullGame=false;
     save.hero=heroUnlocked(save,save.hero)?save.hero:'corgi';
-    if (HONEY_IDS.includes(save.battle?.id)) save.battle=null;
+    if ([...HONEY_IDS,...RIDGE_IDS].includes(save.battle?.id)) save.battle=null;
     writeSave(save);
     chooseChapter(BAKERY_IDS);
   },
@@ -431,10 +435,10 @@ const actions={
   'close-options':()=>screen==='battle'?pause():dialog.close(),
   'close-dialog':()=>dialog.close(),
   heroes:()=>openDialog('Heroes',Object.entries(HEROES).map(([key,hero])=>
-    `<p><strong>${hero.name}</strong> · ${heroUnlocked(save,key)?hero.skill:key==='bark'?'Available at Lamp Shore':'Available at Granary'}</p>`).join('')+
+    `<p><strong>${hero.name}</strong> · ${heroUnlocked(save,key)?hero.skill:key==='mabel'?'Available at Pepper Terraces':key==='bark'?'Available at Lamp Shore':'Available at Granary'}</p>`).join('')+
     button('close-dialog','Close','accent')),
   bestiary:()=>openDialog('Bestiary',`<p>${save.seen.length} of ${Object.keys(ENEMIES).length} foes discovered</p>
-    ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies raiders at half health':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
+    ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies escorts at half health':enemy.haste?'Speeds nearby ground allies':enemy.magicResist>.40?'Magic resistant · try physical shots':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
     ${button('close-dialog','Close','accent')}`),
   offer:showOffer,
   'offer-continue':()=>enterAdultCheck('purchase'),
@@ -525,8 +529,20 @@ document.addEventListener('keydown',event=>{
   }
 });
 
+async function loadChapter(ids) {
+  return Promise.all(ids.map(async id=>{
+    const path=`data/battles/${id}.json`;
+    try {
+      return await loadAsset(path,'json');
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+      return loadAsset(path,'json');
+    }
+  }));
+}
+
 try {
-  byBattle=await Promise.all(BATTLE_IDS.map(id=>loadAsset(`data/battles/${id}.json`,'json')));
+  for (const region of CAMPAIGN) byBattle.push(...await loadChapter(region.battles));
   const priorDiscoveries=byBattle.filter(battle=>save.stars[battle.id])
     .flatMap(battle=>battle.waves.flatMap(wave=>wave.groups.map(group=>group.enemy)));
   const seen=[...new Set([...save.seen,...priorDiscoveries])];

@@ -2,11 +2,11 @@ import * as T from './vendor/three.module.min.js';
 import { loadAsset } from './assets.js';
 import { readGLB } from './glb.js';
 import { firingAura } from './engine.js';
-import { ARCHER_BRANCHES, ENEMIES, HEROES, towerTier } from './data/content.js';
+import { ARCHER_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
-const dynamicTypes=[...Object.keys(ENEMIES),'arrow','feather','spell','trebuchet','soldier'];
+const dynamicTypes=[...Object.keys(ENEMIES),'arrow','feather','spell','ice','trebuchet','soldier'];
 const textureLoader=new T.TextureLoader();
 
 async function loadModel(name,base) {
@@ -178,11 +178,12 @@ export async function showBoard(canvas, game, view) {
   const heroModel=HEROES[game.kit.hero].model;
   const enemySet=new Set(game.battle.waves.flatMap(wave=>wave.groups.map(group=>group.enemy)));
   if (enemySet.has('captain_gullbeak')) enemySet.add('moth_swarm');
+  if (enemySet.has('stale_baron')) enemySet.add('burnt_toast_knight');
   if (enemySet.has('rat_king')) enemySet.add('rat_raider');
   const enemies=[...enemySet];
   const towers=game.kit.towers.flatMap(key=>Array.from({length:game.kit.maxTier},(_,index)=>towerTier(key,index+1).model));
   const sourceNames=[game.battle.decor.replace('.glb',''),'bakery_keep','paver_plot',heroModel,
-    ...towers,...(game.kit.archerBranches?Object.values(ARCHER_BRANCHES).map(branch=>branch.model):[]),...enemies,'arrow','gate_open','gate_closed'];
+    ...towers,...(game.kit.archerBranches?Object.values(ARCHER_BRANCHES).map(branch=>branch.model):[]),...(game.kit.mageBranches?Object.values(MAGE_BRANCHES).map(branch=>branch.model):[]),...enemies,'arrow','gate_open','gate_closed'];
   let models;
   try {
     models=new Map(await Promise.all(sourceNames.map(async name=>[name,await model(name,view.base??'')])));
@@ -227,10 +228,10 @@ export async function showBoard(canvas, game, view) {
   for (const path of Object.values(game.paths)) {
     if (path.flying || !game.battle.routingGate) continue;
     const line=new T.Group();
-    const markerGeometry=geometry(new T.CircleGeometry(path.id==='mill'?.068:.045,8));
-    const markerMaterial=new T.MeshBasicMaterial({color:path.id==='mill'?0xffd36c:0x8df0dc,side:T.DoubleSide});
+    const markerGeometry=geometry(new T.CircleGeometry(path.id===game.battle.routingGate.groundPathA?.068:.045,8));
+    const markerMaterial=new T.MeshBasicMaterial({color:path.id===game.battle.routingGate.groundPathA?0xffd36c:0x8df0dc,side:T.DoubleSide});
     own.push(markerMaterial);
-    const step=path.id==='mill'?.24:.17;
+    const step=path.id===game.battle.routingGate.groundPathA?.24:.17;
     const count=Math.floor((path.length-1)/step);
     const markers=new T.InstancedMesh(markerGeometry,markerMaterial,count);
     const matrix=new T.Matrix4().makeRotationX(-Math.PI/2);
@@ -250,11 +251,11 @@ export async function showBoard(canvas, game, view) {
   const instancePools=new Map();
   const maxInstances=224;
   for (const type of dynamicTypes.filter(key=>!ENEMIES[key]||enemySet.has(key))) {
-    const custom=type==='soldier'||type==='trebuchet'||type==='spell'||type==='feather';
+    const custom=type==='soldier'||type==='trebuchet'||type==='spell'||type==='feather'||type==='ice';
     const mesh=new T.InstancedMesh(
       geometry(type==='soldier'?new T.CapsuleGeometry(.07,.13,2,5):
-        type==='trebuchet'?new T.IcosahedronGeometry(.12,0):type==='spell'?new T.IcosahedronGeometry(.083,0):type==='feather'?new T.OctahedronGeometry(.095):bakeTint(models.get(type))),
-      custom?material({color:type==='soldier'?0x457d63:type==='spell'?0xa8efcd:type==='feather'?0x9ad4ff:0x79533d}):painted,maxInstances,
+        type==='trebuchet'?new T.IcosahedronGeometry(.12,0):type==='spell'?new T.IcosahedronGeometry(.083,0):['feather','ice'].includes(type)?new T.OctahedronGeometry(.095):bakeTint(models.get(type))),
+      custom?material({color:type==='soldier'?0x457d63:type==='spell'?0xa8efcd:type==='feather'?0x9ad4ff:type==='ice'?0xb8f9ff:0x79533d}):painted,maxInstances,
     );
     mesh.count=0;
     mesh.frustumCulled=false;
@@ -272,7 +273,22 @@ export async function showBoard(canvas, game, view) {
   statuses.frustumCulled=false;
   statuses.count=0;
   scene.add(statuses);
+  const chillMaterial=new T.MeshBasicMaterial({color:0xa9f5ff});
+  const beamMaterial=new T.MeshBasicMaterial({color:0xffc573,transparent:true,opacity:.81});
+  const feastMaterial=new T.MeshBasicMaterial({color:0xffda9b,transparent:true,opacity:.58,side:T.DoubleSide});
+  own.push(chillMaterial,beamMaterial,feastMaterial);
+  const chills=new T.InstancedMesh(geometry(new T.RingGeometry(.069,.089,8)),chillMaterial,120);
+  const beams=new T.InstancedMesh(geometry(new T.CylinderGeometry(.019,.025,1,5)),beamMaterial,14);
+  const feastMark=new T.Mesh(geometry(new T.RingGeometry(.985,1.0,48)),feastMaterial);
+  feastMark.rotation.x=-Math.PI/2;
+  for (const mesh of [chills,beams]) {
+    mesh.frustumCulled=false;
+    mesh.count=0;
+  }
+  scene.add(chills,beams,feastMark);
   const dummy=new T.Object3D();
+  const up=new T.Vector3(0,1,0), direction=new T.Vector3();
+  const from=new T.Vector3(),to=new T.Vector3();
   const visuals=new Map();
   let previous=new Map(), current=new Map();
   let renderedTick=-1;
@@ -311,6 +327,8 @@ export async function showBoard(canvas, game, view) {
 
   function syncStatuses(state) {
     statuses.count=0;
+    chills.count=0;
+    beams.count=0;
     function pair(unit,height,mask) {
       dummy.position.set(unit.x,height,unit.z);
       dummy.quaternion.copy(camera.quaternion);
@@ -326,12 +344,35 @@ export async function showBoard(canvas, game, view) {
     for (const enemy of state.enemies) {
       if (statuses.count>=250) break;
       if ((enemy.exposedUntil??0)>state.tick) pair(enemy,enemy.y+.46,.35);
+      if (chills.count<120 && (enemy.chillUntil??0)>state.tick) {
+        dummy.position.set(enemy.x-.15,enemy.y+.35,enemy.z);
+        dummy.quaternion.copy(camera.quaternion);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        chills.setMatrixAt(chills.count++,dummy.matrix);
+      }
     }
     for (const tower of state.towers) {
       if (statuses.count>=250) break;
-      if (firingAura(state.towers,tower)) pair(tower,1.10,1.02);
+      if (firingAura(state.towers,tower,state.feast)) pair(tower,1.10,1.02);
+      if (tower.branch!=='sunbeam' || beams.count>=14) continue;
+      const target=state.enemies.find(enemy=>enemy.id===tower.focusId);
+      if (!target) continue;
+      from.set(tower.x,.84,tower.z);
+      to.set(target.x,target.y+.24,target.z);
+      direction.subVectors(to,from);
+      dummy.position.lerpVectors(from,to,.5);
+      dummy.scale.set(1,direction.length(),1);
+      dummy.quaternion.setFromUnitVectors(up,direction.normalize());
+      dummy.updateMatrix();
+      beams.setMatrixAt(beams.count++,dummy.matrix);
     }
-    statuses.instanceMatrix.needsUpdate=true;
+    feastMark.visible=!!state.feast;
+    if (state.feast) {
+      feastMark.position.set(state.feast.x,state.feast.y+.063,state.feast.z);
+      feastMark.scale.set(state.feast.range,state.feast.range,1);
+    }
+    for (const mesh of [statuses,chills,beams]) mesh.instanceMatrix.needsUpdate=true;
   }
 
   function draw(state, selected, fraction=1) {
@@ -360,8 +401,8 @@ export async function showBoard(canvas, game, view) {
     }
     const route=state.active?state.waveRoute:state.route;
     if (gates.length) {
-      gates[0].visible=route==='bridge';
-      gates[1].visible=route!=='bridge';
+      gates[0].visible=route===game.battle.routingGate.groundPathB;
+      gates[1].visible=!gates[0].visible;
     }
     for (const [id,trail] of routeTrails) trail.visible=view.patterns && id===route;
     hero.visible=state.hero.hp>0;

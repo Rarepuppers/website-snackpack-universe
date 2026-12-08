@@ -1,7 +1,8 @@
 import { atlasEdges, atlasPanels, atlasRegions } from './atlas-layout.js';
 import { chapterPins } from './chapter-pins.js';
-import { BAKERY_IDS, BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, HEROES, HONEY_CHALLENGE, MODE_LABELS, MODES, campaignAccess, heroUnlocked, kingdomFor, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, HEROES, HONEY_CHALLENGE, MODE_LABELS, MODES, RIDGE_CHALLENGE, campaignAccess, challengeRecord, heroUnlocked, kingdomFor, modeUnlocked } from './data/content.js';
 
+const ridgePins=[[12,65],[24,58],[39,50],[54,65],[70,56],[86,35]];
 const honeyPins=[[12,62],[26,65],[43,69],[57,55],[73,63],[84,40]];
 
 export function status(save,index) {
@@ -19,7 +20,8 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const region=kingdomFor(id);
   const local=region.battles.indexOf(id);
   const honey=region.id==='honey';
-  const positions=honey?honeyPins:chapterPins;
+  const ridge=region.id==='ridge';
+  const positions=ridge?ridgePins:honey?honeyPins:chapterPins;
   const townStatus=status(save,selected);
   const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'In development':['locked','–'],'Full Game':['locked','–']};
   const pins=region.names.map((name,position)=>{
@@ -33,9 +35,9 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const unlocked=['Under siege','Restored'].includes(townStatus);
   const stars=save.stars[BATTLE_IDS[selected]];
   const count=region.battles.filter(key=>save.stars[key]).length;
-  const chapterDone=!!save.stars[honey?'gullbeak-road':'rat-king'];
-  const hasModes=chapterDone && (id===CHALLENGE_BOARD || id===HONEY_CHALLENGE);
-  const choices=honey?MODES.filter(mode=>mode!=='endless'):MODES;
+  const chapterDone=!!save.stars[region.battles.at(-1)];
+  const hasModes=chapterDone && [CHALLENGE_BOARD,HONEY_CHALLENGE,RIDGE_CHALLENGE].includes(id);
+  const choices=region.paid?MODES.filter(mode=>mode!=='endless'):MODES;
   const modes=hasModes?`<div class="map-modes" aria-label="Battle modes">
     ${choices.map(mode=>button(`mode-${mode}`,MODE_LABELS[mode],'',
       `aria-pressed="${mode===selectedMode}" ${modeUnlocked(save,id,mode)?'':'disabled'}`)).join('')}
@@ -46,8 +48,8 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
     </div>`:'';
   const modeHint=selectedMode==='endless'?
     `Best wave ${save.endless} · ${ENDLESS_MEDALS.filter(wave=>save.endless>=wave).length}/3 medals` :
-    selectedMode==='heroic'?`One heart · ${(honey?save.honeyHeroic:save.heroic)?'Cleared':'Six harder waves'}` :
-    selectedMode==='iron'?`One elite wave · ${(honey?save.honeyIron:save.iron)?'Cleared':'Barracks unavailable'}` : '';
+    selectedMode==='heroic'?`One heart · ${challengeRecord(save,id,'heroic')?'Cleared':'Six harder waves'}` :
+    selectedMode==='iron'?`One elite wave · ${challengeRecord(save,id,'iron')?'Cleared':'Barracks unavailable'}` : '';
   const lockHint=hasModes && selectedMode==='campaign' && !modeUnlocked(save,id,'iron') ?
     (stars===3?'Clear Heroic to unlock Iron.':'Earn three stars here to unlock Heroic.') : '';
   const startLabel=selectedMode!=='campaign'?`Start ${MODE_LABELS[selectedMode]}`:stars?'Replay':'Start battle';
@@ -56,7 +58,7 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
     townStatus==='Locked'?`Save ${region.names[local-1]} to open this road.`:battles[selected].brief;
   return `<header class="topbar map-top">${button('home','‹ Home','flat')}<h2>${region.name}</h2>${button('atlas','Kingdoms','flat')}</header>
     <div class="map-layout">
-      <nav class="chapter-board" data-kingdom="${region.id}" data-bridge="${chapterDone?'cleared':!honey&&save.stars['bakery-bridge']?'restored':'siege'}" aria-label="${region.name} landmarks">${pins}</nav>
+      <nav class="chapter-board" data-kingdom="${region.id}" data-bridge="${chapterDone?'cleared':region.id==='bakery'&&save.stars['bakery-bridge']?'restored':'siege'}" aria-label="${region.name} landmarks">${pins}</nav>
       <section class="panel map-brief" aria-labelledby="brief-town">
         <small class="map-count">${count}/${region.battles.length} towns cleared</small><h3 id="brief-town">${region.names[local]}</h3>
         <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
@@ -71,7 +73,7 @@ export function atlas({save,selectedRegion,button}) {
   const names=atlasRegions.map(region=>region.name);
   const status=selectedRegion===0?`${BAKERY_IDS.filter(id=>save.stars[id]).length}/6 towns cleared`:
     !save.stars['rat-king']?'Defeat the Rat King first':!save.previewFullGame?'Full Game · Preview':
-    selectedRegion===1?'Harbour passage open':'In development';
+    selectedRegion===1?'Harbour passage open':save.stars['gullbeak-road']?'Ridge pass open':'Defeat Captain Gullbeak first';
   return `<header class="topbar atlas-top">${button('map','‹ Chapter Map','flat')}<h2>Campaign Atlas</h2>${button('home','Home','flat')}</header>
     <div class="atlas-layout">
       <nav class="atlas-scroll" aria-label="Campaign regions"><div class="atlas-board">
@@ -88,6 +90,7 @@ export function atlas({save,selectedRegion,button}) {
         <div aria-live="polite"><h3>${names[selectedRegion]}</h3><p class="town-state">${status}</p></div>
         ${selectedRegion===0?button('chapter-bakery','Open chapter','accent'):
           selectedRegion===1&&save.previewFullGame&&save.stars['rat-king']?button('chapter-honey','Open harbour','accent'):
+          selectedRegion===2&&save.previewFullGame&&save.stars['gullbeak-road']?button('chapter-ridge','Open ridge','accent'):
           save.stars['rat-king']&&!save.previewFullGame?button('offer','See Full Game','accent'):button('region-0','Bakery Hills')}
       </section>
     </div>`;
