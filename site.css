@@ -2451,14 +2451,67 @@ button:focus-visible {
 .app-upsell-card{display:flex;align-items:center;justify-content:space-between;gap:34px;padding:38px;border-radius:28px;background:var(--surface-strong);border:1px solid rgba(55,43,35,.12);box-shadow:0 18px 50px rgba(55,43,35,.07)}
 .app-upsell-card h2{margin:8px 0 10px;font-family:var(--font-display,Georgia,serif);font-size:clamp(1.8rem,3vw,2.7rem)}
 .app-upsell-card p{max-width:720px;margin:0;color:var(--muted,#675d55);line-height:1.65}
-.pawtrait-photo-wrap{margin:0;padding:16px;border-radius:30px;background:#fff;box-shadow:0 28px 80px rgba(55,43,35,.16);transform:rotate(-1.25deg)}
-.pawtrait-photo{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:20px;background:rgba(31,143,119,.16)}
+.pawtrait-hero {
+  padding: clamp(1.25rem, 5vh, 3rem) 0 2rem;
+}
+.pawtrait-grid {
+  max-width: 68rem;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 3.5rem);
+}
+.pawtrait-photo-wrap {
+  box-sizing: border-box;
+  width: min(100%, 25rem, 45svh);
+  justify-self: center;
+  margin: 0;
+  padding: 16px;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 28px 80px rgba(55,43,35,.16);
+  transform: rotate(-1.25deg);
+}
+.pawtrait-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  background: rgba(31,143,119,.16);
+}
+.pawtrait-follow {
+  display: inline-block;
+  margin-top: .75rem;
+}
 .pawtrait-photo-wrap figcaption{padding:12px 8px 2px;color:#6f665e;font-size:.8rem;text-align:center}
 .pawtrait-photo-wrap a{color:inherit;font-weight:800}
 .pawtrait-copy blockquote{margin:28px 0;padding:22px 24px;border-left:5px solid #1d9e75;border-radius:0 18px 18px 0;background:var(--surface)}
 .pawtrait-copy blockquote p{margin:0 0 8px;font-family:var(--font-display,Georgia,serif);font-size:1.55rem;line-height:1.3}
 .pawtrait-copy cite{color:#5c6a63;font-style:normal;font-weight:700}
-@media (max-width:850px){.free-web-grid,.tool-hero-grid,.pawtrait-grid{grid-template-columns:minmax(0,1fr)}.tool-hero,.pawtrait-hero{padding-top:50px}.pawtrait-photo-wrap{width:min(100%,560px);margin:0 auto;transform:none}.app-upsell-card{align-items:flex-start;flex-direction:column}.certificate-sheet{aspect-ratio:auto;min-height:620px}.certificate-message{max-width:86%}}
+@media (max-width:850px){.free-web-grid,.tool-hero-grid{grid-template-columns:minmax(0,1fr)}.tool-hero{padding-top:50px}.app-upsell-card{align-items:flex-start;flex-direction:column}.certificate-sheet{aspect-ratio:auto;min-height:620px}.certificate-message{max-width:86%}}
+@media (max-width: 850px) {
+  .pawtrait-hero { padding-top: 1.25rem; }
+  .pawtrait-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .pawtrait-photo-wrap {
+    width: min(100%, 14rem, 29svh);
+    padding: 10px;
+    border-radius: 22px;
+    transform: none;
+  }
+  .pawtrait-photo { border-radius: 14px; }
+  .pawtrait-copy h1 {
+    margin: .55rem 0 .75rem;
+    font-size: clamp(2rem, 8vw, 3.25rem);
+  }
+  .pawtrait-copy .lead { margin: 0; }
+  .pawtrait-copy .stack-inline { margin-top: .75rem; }
+  .pawtrait-copy blockquote { margin: .875rem 0; padding: .75rem 1rem; }
+  .pawtrait-copy blockquote p { font-size: 1.2rem; }
+}
+@media (max-width: 850px) and (max-height: 680px) {
+  .pawtrait-hero { padding-top: .875rem; }
+  .pawtrait-grid { gap: .875rem; }
+  .pawtrait-photo-wrap { width: min(100%, 14rem, 26svh); }
+  .pawtrait-copy .lead { line-height: 1.45; }
+}
 @media print{body.maker-page>*:not(main),.maker-page .tool-hero,.maker-page .app-upsell-card{display:none!important}.maker-page main,.certificate-stage{padding:0!important;background:var(--surface-strong)!important}.certificate-stage .shell{max-width:none!important;padding:0!important}.certificate-sheet{width:100vw;max-width:none;height:70.7vw;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:landscape;margin:0}}
 
 /* Mathematics pre-launch page */
