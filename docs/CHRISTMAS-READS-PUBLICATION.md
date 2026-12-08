@@ -59,3 +59,38 @@ node scripts/check-christmas-publication.mjs --write-evidence --source-root=<abs
 ```
 
 The second shelf build refreshes the offline manifest after the social-card and breadcrumb builders change reader HTML. The Summer Christmas section is derived from the released titles in the web-original registry. The six woodland books keep their existing reading order.
+
+## Christmas 2026 and January 2027 decisions
+
+Reviewed 8 December 2026, Sydney time.
+
+### Early readership
+
+| Source and window | Christmas results |
+| --- | --- |
+| Cloudflare Web Analytics, 27 November–7 December | About 50 Christmas shelf loads and 160 book-page loads across the 13 books. The Angel on the Small Tree led with about 50, followed by Twenty-Four Letters Before Christmas with 30 and One More Story Before Santa with 20. The main bookshelf had about 250 loads. |
+| GoatCounter, 27 November–7 December | 82 book-start events, 6 reached-end events, 25 book-PDF clicks and 16 read-aloud uses for the 13 books. Those were 37% of the site's 221 book starts and 46% of its 54 book-PDF clicks. Twenty-Four Letters Before Christmas led with 19 starts. The Angel on the Small Tree and One More Story Before Santa each had 14. |
+| Google Search Console, 27 November–5 December | The Christmas shelf and books received 3 clicks from 21 impressions. The shelf earned 2 clicks and The Angel on the Small Tree earned 1. |
+| Bing Webmaster, weekly rows since 27 November | No Christmas shelf or book rows were returned for this window. |
+
+Cloudflare reports approximate loads. Readers can open a book directly and return more than once. GoatCounter event totals are anonymous and cannot connect starts to ends or count how many books one person read. The 25 PDF clicks are for book downloads. The separate colouring and activity downloads on the event shelf have no dedicated event count.
+
+Christmas is a substantial share of early book activity. The book PDF clicks make print a reasonable format to test. Keep the existing Christmas shelf through its peak and use the New Year shelf to test one printable. The shelf already offers 13 books, a 24-day Advent calendar, six colouring PDFs, two activity sheets and A4 and Letter reading guides. [Christmas shelf](https://www.snackpackuniverse.com/read/events/christmas/)
+
+### Decisions
+
+| Proposal | Decision | Plan |
+| --- | --- | --- |
+| Publish more Christmas stories this month | Defer | Keep the Christmas Eve and Christmas Day picks and the Summer Christmas shelf. In January, use age bands and title-by-title reading data to identify a gap before commissioning another story for Christmas 2027. [Summer Christmas](https://www.snackpackuniverse.com/read/events/christmas/#summer-christmas) |
+| Add an interactive Christmas component | Defer | Use the Advent calendar, story questions, Parcel Puzzle and Twenty-Four Piece Star this season. If January readers use the printable and ask for an on-screen activity, prototype one short story-linked choice or puzzle with keyboard and touch controls and a printable equivalent. Use the existing interactive midnight clocks as the New Year activity. [New Year shelf](https://www.snackpackuniverse.com/read/events/new-year/) |
+| Offer free drawing and colouring pages | Accept a January pilot | Publish one sheet for ages 5–9 with black-line Corgi-on-the-Cob art at the top and space to draw a favourite memory below. Pair it with the existing story and keep its writing sheet available. Ship A4 and US Letter PDFs with a preview and a download on the New Year shelf and the book end card. [Ted-E-Bear and the Jar of Good Things](https://www.snackpackuniverse.com/read/ted-e-bear-and-the-jar-of-good-things/) |
+| Add the colour Corgi logo and website footer | Accept for the pilot | Use the approved colour Corgi logo from `shared-assets/brandingui/SnackPackStudios-logo.png` at a small size. Keep the illustration itself black and white for home printers. Print `snackpackuniverse.com` in the footer and link it to the source shelf in the digital PDF. Keep the art, prompt and footer readable on a grayscale printout. Apply the treatment to existing Christmas printables if the pilot earns demand. |
+| Redirect to apps after two books | Reject the redirect | Keep readers on the story end card with the next book, a return to the same collection and the download in view. If adult interest warrants it, add a secondary, voluntary “For grown-ups: explore SnackPack reading apps” link to the relevant app page. Keep it available without counting how many books a child has read. |
+| Redirect to donations after two books | Reject the redirect and completion prompt | Keep support available through the existing website support area. Adults can choose to go there from the site. Keep the reading, activities and downloads free and available without a donation step. |
+
+### January pilot and review
+
+1. **8 January** — Compare 27 November–23 December, the 24–26 December peak and the 27 December–7 January crossover. Read Cloudflare shelf and book loads alongside GoatCounter starts, reached-end events, book-PDF clicks and read-aloud events. Check Google and Bing once their data settles. Record counts, date windows and average loads and starts per day for each window. Use the book-level signals to decide which titles and age bands to bring forward next Christmas.
+2. **11–17 January** — Prepare the single Corgi sheet from a reviewed character-art master and the existing brand assets. Reuse the printable layout conventions in `scripts/build-read-event-worksheets.mjs` and the event-page output in `scripts/build-read-events.mjs`. Check A4 and Letter at actual size, the printed URL, the PDF link and the download on a phone. Keep the written or drawn memories on paper.
+3. **At publication** — Count only the pilot's anonymous download clicks and the placements that sent them, following the site's existing privacy preferences and event pattern. Keep reading progress on the device and preserve the Next, Back and collection links. Test both download entry points with JavaScript on and off. Review the current reading-path browser tests before publishing.
+4. **14 days after publication** — Record the number of views of each placement and the download clicks. If the sheet earns at least 15 clicks from at least 50 measured placement views, make one companion sheet or finish the Christmas branding pass for 2027. If fewer than 50 views are measured, keep the first sheet available and extend the observation window. If the placement gets at least 50 views and fewer than 15 clicks, keep the single sheet and test its label or placement before making more. Use these working thresholds alongside the raw counts and the January traffic mix.
