@@ -94,3 +94,20 @@ Christmas is a substantial share of early book activity. The book PDF clicks mak
 2. **11–17 January** — Prepare the single Corgi sheet from a reviewed character-art master and the existing brand assets. Reuse the printable layout conventions in `scripts/build-read-event-worksheets.mjs` and the event-page output in `scripts/build-read-events.mjs`. Check A4 and Letter at actual size, the printed URL, the PDF link and the download on a phone. Keep the written or drawn memories on paper.
 3. **At publication** — Count only the pilot's anonymous download clicks and the placements that sent them, following the site's existing privacy preferences and event pattern. Keep reading progress on the device and preserve the Next, Back and collection links. Test both download entry points with JavaScript on and off. Review the current reading-path browser tests before publishing.
 4. **14 days after publication** — Record the number of views of each placement and the download clicks. If the sheet earns at least 15 clicks from at least 50 measured placement views, make one companion sheet or finish the Christmas branding pass for 2027. If fewer than 50 views are measured, keep the first sheet available and extend the observation window. If the placement gets at least 50 views and fewer than 15 clicks, keep the single sheet and test its label or placement before making more. Use these working thresholds alongside the raw counts and the January traffic mix.
+
+## December to February printable release
+
+The 8 December approval brings the printable work forward and expands the January pilot to three sheets. Use the measurement review above for the first series. Publish the December 2026 parcel activity, January 2027 Corgi activity and February 2027 picnic activity in A4 and US Letter. Each uses a reviewed SnackPack line-art master, the colour Corgi logo and a linked website footer.
+
+The Reads bookshelf, Holidays and events index, Christmas shelf and New Year shelf show the current month's sheet and the following month's sheet using the visitor's local calendar. December shows December and January. January shows January and February. February shows February until another month is added. Each companion book also shows its sheet when the sheet is in rotation. Previously saved PDFs and direct PDF links remain usable.
+
+Edit `data/monthly-printables.json` to add a month. From the website checkout, run the PDF builder with ReportLab and Pillow installed. It reads the approved master artwork from the companion checkout by default. Use `--shared-assets` to point it to another copy.
+
+```sh
+python3 scripts/build-monthly-printables.py
+node scripts/build-read-shelf.mjs
+node scripts/build-read-events.mjs
+npx playwright test tests/visual/reads-monthly-printables.spec.mjs
+```
+
+Render and inspect both sizes and verify their book and website links. Use `scripts/read-site-events.mjs` to review anonymous views and download clicks per month and placement. PDF clicks from the monthly sheets are counted separately from book PDFs. The sheets rotate in the browser and the direct PDFs work with scripts disabled.

@@ -71,7 +71,7 @@ async function honduras(pathId) {
 }
 
 const hits = await allHits();
-const games = {}, books = {}, hub = {}, hubPosition = {};
+const games = {}, books = {}, hub = {}, hubPosition = {}, printables = {};
 const BANDS = ["under-1m", "1-5m", "5-15m", "15m-plus"];
 const gamePaths = {};
 const bookPaths = {};
@@ -84,6 +84,9 @@ for (const h of hits) {
     if (p[2].startsWith("time-")) g.bands[p[2].slice(5)] = h.count;
     else g[p[2]] = h.count;
     (gamePaths[p[1]] ||= {})[p[2]] = h.path_id;
+  } else if (p[0] === "printables" && p.length === 4) {
+    const placement = ((printables[p[1]] ||= {})[p[2]] ||= { view: 0, download: 0 });
+    placement[p[3]] = h.count;
   } else if (p[0] === "books" && p.length === 3) {
     const b = (books[p[1]] ||= { start: 0, finish: 0, listen: 0, pdf: 0 });
     b[p[2]] = h.count;
@@ -107,7 +110,7 @@ for (const [slug, b] of Object.entries(books)) {
   if (paths.finish) b.finishWhere = await honduras(paths.finish);
 }
 
-if (JSON_OUT) { console.log(JSON.stringify({ from: FROM, to: TO, games, books, hub, hubPosition }, null, 2)); process.exit(0); }
+if (JSON_OUT) { console.log(JSON.stringify({ from: FROM, to: TO, games, books, hub, hubPosition, printables }, null, 2)); process.exit(0); }
 
 const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
 console.log(`GoatCounter events ${FROM} → ${TO} (time bands, daily, hub and books only exist from 2026-11-26)\n`);
@@ -154,4 +157,13 @@ if (Object.keys(books).length) {
 if (Object.keys(hub).length) {
   console.log("\nHUB TILES: " + Object.entries(hub).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + " " + v).join(", "));
   console.log("HUB POSITION: " + Object.entries(hubPosition).map(([k, v]) => k + " " + v).join(", "));
+}
+
+if (Object.keys(printables).length) {
+  console.log("\nMONTHLY PRINTABLES");
+  for (const [month, placements] of Object.entries(printables).sort()) {
+    for (const [page, counts] of Object.entries(placements).sort()) {
+      console.log(`${month} ${page}: ${counts.view} views, ${counts.download} downloads`);
+    }
+  }
 }

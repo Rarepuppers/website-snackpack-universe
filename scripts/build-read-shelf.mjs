@@ -29,6 +29,7 @@ import { isVariant, sourceTag } from "./lib/read-srcset.mjs";
 import { READ_COLLECTIONS } from "./lib/read-collections.mjs";
 import { READ_EVENTS, eventForBook, eventIcon, eventIconPath, releasedEventBooks } from "./lib/read-events.mjs";
 import {printable,printableLabel} from './lib/read-printables.mjs';
+import { monthlyPreviewPaths, renderMonthlyPrintables } from "./lib/monthly-printables.mjs";
 import { abcReadEdition } from "./lib/read-app-editions.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -286,7 +287,8 @@ function nextBlock(i) {
     }
     return `<p class="story-next"><span class="eyebrow">${label}</span><a class="story-next-link" href="../${next.slug}/">${next.title} <span aria-hidden="true">→</span></a></p>`;
   });
-  return nextLinks.join("\n") + partOf + activityLink + cast + `\n${share}`;
+  const monthlyPrintable = renderMonthlyPrintables("book", book.slug);
+  return nextLinks.join("\n") + partOf + activityLink + cast + `\n${monthlyPrintable ? monthlyPrintable + "\n" : ""}${share}`;
 }
 
 // The homepage section: a few books spread across the reading path, so the
@@ -434,7 +436,7 @@ function offlineManifest() {
   }
   urls.push("/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
     "/assets/fonts/fonts.css", "/assets/favicon-32.png", "/assets/snackpack-mark-96.png");
-  urls.push(...READ_EVENTS.map(eventIconPath));
+  urls.push(...READ_EVENTS.map(eventIconPath), "/read/monthly-printables.js", ...monthlyPreviewPaths);
   for (const f of fs.readdirSync(path.join(ROOT, "assets/fonts")).filter((f) => f.endsWith(".woff2")).sort()) urls.push(`/assets/fonts/${f}`);
   // The size shown to readers counts only the book art (~95% of the download).
   // Counting HTML/CSS too would make this file stale, and CI red, on every
