@@ -250,10 +250,11 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 .perf-status {position:absolute;right:8px;top:8px;padding:4px 7px;background:#151a17dc;color:#e1ffe0;font-size:11px;z-index:2;pointer-events:none}
 .big .game-status,.big .bookmark,.big .route-box .pill,.big .route-actions button {font-size:14px}
 @media (max-width:650px) and (orientation:landscape) {
-  .live-battle .actions-left {flex-direction:column}
+  .live-battle .actions-left {display:grid;grid-template-columns:repeat(2,max-content)}
   .live-battle .actions-left button:nth-child(2) {min-height:48px}
 }
 @media (orientation:portrait) {
+  .live-battle .actions-left {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .live-battle {min-height:580px;height:auto;grid-template-rows:auto minmax(290px,52vh) auto}
 }
 #battle-canvas.unavailable-canvas {opacity:0}
@@ -263,3 +264,9 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 .lab-tool textarea {display:block;width:100%;max-width:100%;margin-top:5px;font:14px/1.3 monospace}
 .lab-tool select {min-height:44px}
 .lab-tool a {color:var(--gold)}
+
+.chapter-board[data-kingdom="honey"] {background-image:url("assets/art/honey-chapter-siege.webp")}
+.chapter-board[data-kingdom="honey"][data-bridge="cleared"]::before {background-image:url("assets/art/honey-chapter-restored.webp")}
+@media (max-width:470px) {
+  .chapter-board[data-kingdom="honey"] {background-image:none}
+}

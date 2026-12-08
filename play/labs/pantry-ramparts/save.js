@@ -1,7 +1,7 @@
-import { BATTLE_IDS, ENEMIES, HEROES, MODES, contentRevision } from './data/content.js';
+import { BATTLE_IDS, CHALLENGE_BOARD, ENEMIES, HONEY_CHALLENGE, MODES, contentRevision, heroUnlocked } from './data/content.js';
 
 const KEY='pantryramparts_save_v1';
-const fresh=()=>({stars:{},heroic:false,iron:false,endless:0,seen:[],hero:'corgi',settings:{Music:true,Effects:true,Haptics:true,'Big text':false,'High graphics':true,'Patterned routes':true},battle:null});
+const fresh=()=>({stars:{},heroic:false,iron:false,honeyHeroic:false,honeyIron:false,previewFullGame:false,previewReceipt:false,endless:0,seen:[],hero:'corgi',settings:{Music:true,Effects:true,Haptics:true,'Big text':false,'High graphics':true,'Patterned routes':true},battle:null});
 export function readSave(storage) {
   const result=fresh();
   try {
@@ -12,9 +12,13 @@ export function readSave(storage) {
     }
     result.heroic=saved?.heroic===true;
     result.iron=saved?.iron===true;
+    result.honeyHeroic=saved?.honeyHeroic===true;
+    result.honeyIron=saved?.honeyIron===true;
+    result.previewReceipt=saved?.previewReceipt===true;
+    result.previewFullGame=result.previewReceipt && saved?.previewFullGame===true;
     if (Number.isSafeInteger(saved?.endless) && saved.endless>=0) result.endless=saved.endless;
     if (Array.isArray(saved?.seen)) result.seen=[...new Set(saved.seen.filter(key=>Object.hasOwn(ENEMIES,key)))];
-    if (Object.hasOwn(HEROES,saved?.hero) && (saved.hero!=='waffle' || result.stars.granary)) result.hero=saved.hero;
+    if (heroUnlocked(result,saved?.hero)) result.hero=saved.hero;
     for (const key of Object.keys(result.settings)) {
       if (typeof saved?.settings?.[key]==='boolean') result.settings[key]=saved.settings[key];
     }
@@ -36,8 +40,9 @@ export function writeSave(save, storage) {
 
 export function compatible(checkpoint) {
   return BATTLE_IDS.includes(checkpoint?.id) && checkpoint.revision===contentRevision(checkpoint.id) &&
-    MODES.includes(checkpoint.mode??'campaign') && Object.hasOwn(HEROES,checkpoint.hero??'corgi') &&
-    (checkpoint.mode===undefined || checkpoint.mode==='campaign' || checkpoint.id==='bakery-bridge') &&
+    MODES.includes(checkpoint.mode??'campaign') && ['corgi','waffle','bark'].includes(checkpoint.hero??'corgi') &&
+    (checkpoint.mode===undefined || checkpoint.mode==='campaign' || checkpoint.id===CHALLENGE_BOARD ||
+      (checkpoint.id===HONEY_CHALLENGE && checkpoint.mode!=='endless')) &&
     Number.isSafeInteger(checkpoint.seed) && Number.isSafeInteger(checkpoint.tick) &&
     checkpoint.tick>=0 && checkpoint.tick<=(checkpoint.mode==='endless'?432000:108000) && Array.isArray(checkpoint.commands) &&
     checkpoint.commands.every((cmd,i,commands)=>cmd && Number.isInteger(cmd.tick) &&

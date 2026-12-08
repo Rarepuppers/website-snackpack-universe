@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import { BATTLE_IDS, TOWERS, entryKit } from '../data/content.js';
+import { BATTLE_IDS, HONEY_CHALLENGE, TOWERS, entryKit } from '../data/content.js';
 import { createBattle, HZ, replay } from '../engine.js';
 import { runBot } from '../ai-bot.js';
 import { groundWalk } from '../paths.js';
@@ -63,9 +63,11 @@ const checks={
       const options=[base[i],...[1,2].map(variant=>runBot(battle,createBattle,{seed,variant,strategy:'best'}))];
       assert(options.some(({game})=>game.state.stars===3),options.map(summary).map(JSON.stringify).join('\n'));
     });
-    for (const mode of ['heroic','iron']) for (const seed of seeds) {
-      const candidates=[0,1,2].flatMap(variant=>['mill','bridge'].map(route=>
-        runBot(bridge,createBattle,{seed,mode,route,variant,strategy:'best'})));
+    const ferry=battles.find(battle=>battle.id===HONEY_CHALLENGE);
+    for (const battle of [bridge,ferry]) for (const mode of ['heroic','iron']) for (const seed of seeds) {
+      const routes=battle.routingGate?['mill','bridge']:[undefined];
+      const candidates=[0,1,2].flatMap(variant=>routes.map(route=>
+        runBot(battle,createBattle,{seed,mode,route,variant,strategy:'best'})));
       assert(candidates.some(({game})=>game.state.status==='won'),candidates.map(summary).map(JSON.stringify).join('\n'));
     }
   },
@@ -78,7 +80,10 @@ const checks={
   curve() {
     seeds.forEach((seed,index)=>{
       const margins=battles.map((_,i)=>base[i*seeds.length+index].game.state.hearts);
-      for (let i=1;i<margins.length-1;i++) assert(Math.abs(margins[i]-margins[i-1])<=4,`${seed}: ${margins}`);
+      for (let i=1;i<margins.length;i++) {
+        if (battles[i].kingdom!==battles[i-1].kingdom || ['rat-king','gullbeak-road'].includes(battles[i].id)) continue;
+        assert(Math.abs(margins[i]-margins[i-1])<=4,`${seed}: ${margins}`);
+      }
     });
   },
   length() {

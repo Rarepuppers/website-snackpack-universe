@@ -1,0 +1,306 @@
+{
+  "id": "gullbeak-road",
+  "kingdom": "honey",
+  "index": 11,
+  "startGold": 285,
+  "name": "Captain Gullbeak",
+  "brief": "Captain Gullbeak approaches by air. At half health he calls three moth escorts. Keep long-range towers on his flight line.",
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.08,
+          "y": 0.04,
+          "z": 0.47
+        },
+        {
+          "x": -2.99,
+          "y": 0.04,
+          "z": 0.48
+        },
+        {
+          "x": -1.92,
+          "y": 0.04,
+          "z": -0.31
+        },
+        {
+          "x": -0.72,
+          "y": 0.04,
+          "z": -0.73
+        },
+        {
+          "x": 0.42,
+          "y": 0.04,
+          "z": -0.58
+        },
+        {
+          "x": 1.44,
+          "y": 0.04,
+          "z": 0.25
+        },
+        {
+          "x": 2.59,
+          "y": 0.04,
+          "z": 0.13
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.02,
+          "y": 0.77,
+          "z": -1.14
+        },
+        {
+          "x": -2.4,
+          "y": 0.8,
+          "z": -1.88
+        },
+        {
+          "x": 0.12,
+          "y": 0.73,
+          "z": -1.56
+        },
+        {
+          "x": 1.7,
+          "y": 0.67,
+          "z": -0.99
+        },
+        {
+          "x": 2.59,
+          "y": 0.49,
+          "z": 0.13
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.57,
+      "z": -0.35
+    },
+    {
+      "id": "p2",
+      "x": -2.5,
+      "z": 1.24
+    },
+    {
+      "id": "p3",
+      "x": -1.32,
+      "z": -1.48
+    },
+    {
+      "id": "p4",
+      "x": -0.42,
+      "z": 0.18
+    },
+    {
+      "id": "p5",
+      "x": 1.13,
+      "z": -1.16
+    },
+    {
+      "id": "p6",
+      "x": 1.94,
+      "z": 1.06
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.14,
+    "z": -0.29
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 5.365
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 10.25
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 11,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 12,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 9.436
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 14,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 7.772
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 11,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 8.38
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 15,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 15,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 9.596
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 14,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 15,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 8.988
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 8,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "captain_gullbeak",
+          "count": 1,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 5.342
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 6.429
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 7,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 12.379
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.59,
+    "z": 0.13
+  },
+  "hazards": [],
+  "decor": "gullbeak_road_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "honey-challenges",
+      "when": "victory"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

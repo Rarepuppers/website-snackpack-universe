@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BATTLE_IDS, ENEMIES, HEROES, TOWERS, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, TOWERS, heroUnlocked, modeUnlocked } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -142,7 +142,7 @@ function plotControls() {
     control.classList.toggle('built',!!tower);
     control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
     control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(`${TOWERS[tower.tower].name}, tier ${tower.tier}`):'empty'}`);
-    control.firstElementChild.textContent=tower?({archer:'➶',barracks:'♜',mage:'✧'}[tower.tower]):'+';
+    control.firstElementChild.textContent=tower?({archer:'➶',barracks:'♜',mage:'✧',bombard:'◉',banquet:'♨'}[tower.tower]):'+';
   }
 }
 
@@ -191,18 +191,23 @@ function finish() {
   firstClear=!battle.mode && state.status==='won' && !save.stars[battle.id];
   if (battle.mode==='endless') save.endless=Math.max(save.endless,state.survived);
   if (state.status==='won') {
-    if (battle.mode==='heroic') save.heroic=true;
-    else if (battle.mode==='iron') save.iron=true;
+    if (battle.mode==='heroic') {
+      if (battle.kingdom==='honey') save.honeyHeroic=true;
+      else save.heroic=true;
+    } else if (battle.mode==='iron') {
+      if (battle.kingdom==='honey') save.honeyIron=true;
+      else save.iron=true;
+    }
     else if (!battle.mode) {
       save.stars[battle.id]=Math.max(state.stars,save.stars[battle.id]??0);
-      if (['bakery-bridge','rat-king'].includes(battle.id) && firstClear) showRestored=true;
-      if (battle.id==='granary' && firstClear) save.hero=game.kit.hero;
+      if (['bakery-bridge','rat-king','gullbeak-road'].includes(battle.id) && firstClear) showRestored=true;
+      if (['granary','lamp-shore'].includes(battle.id) && firstClear) save.hero=game.kit.hero;
     }
   }
   save.battle=null;
   writeSave(save);
   leaveBattle(false);
-  setScreen('results',results(game,firstClear,save.endless));
+  setScreen('results',results(game,firstClear,save.endless,save.previewFullGame));
   focusAction('map');
 }
 
@@ -247,8 +252,8 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
   const savedMode=checkpoint?.mode??'campaign';
   const requestedMode=checkpoint && compatible(checkpoint) && modeUnlocked(save,battle?.id,savedMode)?savedMode:mode;
   if (!battle || !['Under siege','Restored'].includes(status(save,index)) || !modeUnlocked(save,battle.id,requestedMode)) return;
-  const canUseWaffle=battle.id==='granary' || !!save.stars.granary;
-  const requestedHero=(checkpoint?.hero??hero)==='waffle' && canUseWaffle?'waffle':'corgi';
+  const choice=checkpoint?.hero??hero;
+  const requestedHero=heroUnlocked(save,choice,battle.id)?choice:'corgi';
   selectedMode=requestedMode;
   heroChoice=requestedHero;
   leaveBattle();
@@ -273,6 +278,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
     game=createBattle(battle,seed,{mode:requestedMode,hero:requestedHero});
   }
   sound.reset();
+  sound.selectKingdom(battle.kingdom);
   sound.setMusic(true);
   setScreen('battle',battleScreen(game));
   const token=activeBuild;
@@ -304,7 +310,9 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
 }
 
 function showOptions() {
-  openDialog('Options',options(save.settings)+`<div class="actions">${button('close-options','Back','accent')}</div>`);
+  openDialog('Options',options(save.settings)+`<div class="actions">
+    ${save.previewFullGame&&screen!=='battle'?button('preview-signout','Clear preview access'):''}
+    ${button('close-options','Back','accent')}</div>`);
 }
 
 function changeRegion(index,action) {
@@ -331,8 +339,8 @@ function submitAim(position) {
 
 function showOffer() {
   if (!save.stars['rat-king']) return;
-  openDialog('Full Game preview',`<p>Honey Harbour and Chilli Ridge · 12 more battles</p>
-    <p>One-time unlock · US$2.99 in this preview. The store will show your local price.</p>
+  openDialog('Full Game preview',`<p>${FULL_GAME.regions.join(' and ')} · ${FULL_GAME.regions.length*FULL_GAME.battlesPerRegion} planned battles</p>
+    <p>One-time unlock · ${FULL_GAME.usdPrice} in this preview. Honey Harbour is playable. Chilli Ridge is in development.</p>
     <div class="actions">${button('offer-continue','Preview purchase','accent')}
     ${button('offer-restore','Preview restore')}${button('close-dialog','Close')}</div>`);
 }
@@ -353,20 +361,54 @@ dialog.addEventListener('submit',event=>{
     dialog.querySelector('#offer-message').textContent='Try again.';
     return;
   }
-  openDialog(offeredAction==='restore'?'Restore preview':'Purchase preview',
-    `<p>This preview does not use the store or change access.</p>${button('offer-back','Back','accent')}`);
+  if (offeredAction==='restore' && !save.previewReceipt) {
+    openDialog('Restore preview',`<p>No saved preview unlock was found on this device.</p>${button('offer-back','Back','accent')}`);
+    return;
+  }
+  save.previewReceipt=true;
+  save.previewFullGame=true;
+  writeSave(save);
+  openDialog('Honey Harbour preview unlocked',
+    `<p>This development unlock is saved on this browser. No store transaction occurred.</p>
+    <div class="actions">${button('chapter-honey','Open harbour','accent')}${button('close-dialog','Close')}</div>`);
 });
+
+function suggestedHero(id) {
+  if (id==='granary'&&!save.stars.granary) return 'waffle';
+  if (id==='lamp-shore'&&!save.stars['lamp-shore']) return 'bark';
+  return heroUnlocked(save,save.hero,id)?save.hero:'corgi';
+}
+
+function chooseChapter(ids) {
+  const index=nextBattle(save,ids);
+  if (index<0) return;
+  selected=index;
+  selectedMode='campaign';
+  heroChoice=suggestedHero(BATTLE_IDS[index]);
+  navigate('map');
+}
 
 const actions={
   home:()=>navigate('home'), atlas:()=>navigate('atlas'),map:()=>navigate('map'),
+  'chapter-bakery':()=>chooseChapter(BAKERY_IDS),
+  'chapter-honey':()=>chooseChapter(HONEY_IDS),
+  'preview-signout':()=>{
+    save.previewFullGame=false;
+    save.hero=heroUnlocked(save,save.hero)?save.hero:'corgi';
+    if (HONEY_IDS.includes(save.battle?.id)) save.battle=null;
+    writeSave(save);
+    chooseChapter(BAKERY_IDS);
+  },
   'previous-region':()=>changeRegion(selectedRegion-1,'previous-region'),
   'next-region':()=>changeRegion(selectedRegion+1,'next-region'),
   play:()=>{
-    const index=save.battle?BATTLE_IDS.indexOf(save.battle.id):nextBattle(save);
-    void openBattle(index,save.battle,{hero:BATTLE_IDS[index]==='granary'&&!save.stars.granary?'waffle':save.hero});
+    const savedIndex=BATTLE_IDS.indexOf(save.battle?.id);
+    const resume=savedIndex>=0 && ['Under siege','Restored'].includes(status(save,savedIndex));
+    const index=resume?savedIndex:nextBattle(save);
+    void openBattle(index,resume?save.battle:null,{hero:suggestedHero(BATTLE_IDS[index])});
   },
   start:()=>void openBattle(selected,null,{mode:selectedMode,hero:heroChoice}),
-  next:()=>{const index=game.battle.index+1;void openBattle(index,null,{hero:BATTLE_IDS[index]==='granary'&&!save.stars.granary?'waffle':save.hero})},
+  next:()=>{const index=game.battle.index+1;void openBattle(index,null,{hero:suggestedHero(BATTLE_IDS[index])})},
   retry,pause,resume,
   'restart-dialog':()=>openDialog('Restart battle?',`<p>This resets the current battle and keeps your town progress.</p>
     <div class="actions">${button('retry','Restart','accent')}${button('pause','Back')}</div>`),
@@ -388,8 +430,8 @@ const actions={
   options:showOptions,
   'close-options':()=>screen==='battle'?pause():dialog.close(),
   'close-dialog':()=>dialog.close(),
-  heroes:()=>openDialog('Heroes',Object.values(HEROES).map(hero=>
-    `<p><strong>${hero.name}</strong> · ${hero.flying && !save.stars.granary?'Available at Granary':hero.skill}</p>`).join('')+
+  heroes:()=>openDialog('Heroes',Object.entries(HEROES).map(([key,hero])=>
+    `<p><strong>${hero.name}</strong> · ${heroUnlocked(save,key)?hero.skill:key==='bark'?'Available at Lamp Shore':'Available at Granary'}</p>`).join('')+
     button('close-dialog','Close','accent')),
   bestiary:()=>openDialog('Bestiary',`<p>${save.seen.length} of ${Object.keys(ENEMIES).length} foes discovered</p>
     ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies raiders at half health':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
@@ -411,7 +453,7 @@ document.addEventListener('click',({target,clientX,clientY})=>{
   if (action.startsWith('town-')) {
     selected=Number(action.slice(5));
     selectedMode='campaign';
-    heroChoice=BATTLE_IDS[selected]==='granary' && !save.stars.granary?'waffle':save.hero;
+    heroChoice=suggestedHero(BATTLE_IDS[selected]);
     navigate('map');
     focusAction(action);
   } else if (action.startsWith('mode-')) {
@@ -422,9 +464,9 @@ document.addEventListener('click',({target,clientX,clientY})=>{
     focusAction(action);
   } else if (action.startsWith('hero-')) {
     const hero=action.slice(5);
-    if (!Object.hasOwn(HEROES,hero) || (hero==='waffle' && !save.stars.granary && BATTLE_IDS[selected]!=='granary')) return;
+    if (!heroUnlocked(save,hero,BATTLE_IDS[selected])) return;
     heroChoice=hero;
-    if (save.stars.granary) {
+    if (heroUnlocked(save,hero)) {
       save.hero=hero;
       writeSave(save);
     }
@@ -439,8 +481,10 @@ document.addEventListener('click',({target,clientX,clientY})=>{
     app.querySelector('.radial button:not([disabled])')?.focus();
   } else if (action.startsWith('build-')) {
     if (command({type:'build',tower:action.slice(6),plotId:selectedPlot})) closePlot(true);
+  } else if (action.startsWith('specialise-')) {
+    if (command({type:'specialise',plotId:selectedPlot,branch:action.slice(11)})) closePlot(true);
   } else if (action.startsWith('route-')) command({type:'route',route:action.slice(6)});
-  else if (['rally','move-hero','charge','trebuchet'].includes(action) && board && !stopped) {
+  else if (['rally','move-hero','charge','trebuchet','vanguard'].includes(action) && board && !stopped) {
     app.querySelector('#plot-menu').innerHTML='';
     aimAt(action);
   } else actions[action]?.();

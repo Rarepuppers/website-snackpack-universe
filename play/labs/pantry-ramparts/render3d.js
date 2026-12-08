@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAsset } from './assets.js';
 import { readGLB } from './glb.js';
-import { ENEMIES, HEROES, towerTier } from './data/content.js';
+import { firingAura } from './engine.js';
+import { ARCHER_BRANCHES, ENEMIES, HEROES, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
@@ -175,10 +176,13 @@ export async function showBoard(canvas, game, view) {
     return g;
   }
   const heroModel=HEROES[game.kit.hero].model;
-  const enemies=Object.keys(ENEMIES).filter(key=>key!=='rat_king'||game.battle.id==='rat-king');
+  const enemySet=new Set(game.battle.waves.flatMap(wave=>wave.groups.map(group=>group.enemy)));
+  if (enemySet.has('captain_gullbeak')) enemySet.add('moth_swarm');
+  if (enemySet.has('rat_king')) enemySet.add('rat_raider');
+  const enemies=[...enemySet];
   const towers=game.kit.towers.flatMap(key=>Array.from({length:game.kit.maxTier},(_,index)=>towerTier(key,index+1).model));
   const sourceNames=[game.battle.decor.replace('.glb',''),'bakery_keep','paver_plot',heroModel,
-    ...towers,...enemies,'arrow','gate_open','gate_closed'];
+    ...towers,...(game.kit.archerBranches?Object.values(ARCHER_BRANCHES).map(branch=>branch.model):[]),...enemies,'arrow','gate_open','gate_closed'];
   let models;
   try {
     models=new Map(await Promise.all(sourceNames.map(async name=>[name,await model(name,view.base??'')])));
@@ -245,7 +249,7 @@ export async function showBoard(canvas, game, view) {
   scene.add(hero);
   const instancePools=new Map();
   const maxInstances=224;
-  for (const type of dynamicTypes.filter(key=>key!=='rat_king'||enemies.includes(key))) {
+  for (const type of dynamicTypes.filter(key=>!ENEMIES[key]||enemySet.has(key))) {
     const custom=type==='soldier'||type==='trebuchet'||type==='spell'||type==='feather';
     const mesh=new T.InstancedMesh(
       geometry(type==='soldier'?new T.CapsuleGeometry(.07,.13,2,5):
@@ -262,6 +266,12 @@ export async function showBoard(canvas, game, view) {
   hp.count=0;
   own.push(hp.material);
   scene.add(hp);
+  const markerMaterial=new T.MeshBasicMaterial({color:0xffca69});
+  own.push(markerMaterial);
+  const statuses=new T.InstancedMesh(geometry(new T.PlaneGeometry(.085,.023)),markerMaterial,256);
+  statuses.frustumCulled=false;
+  statuses.count=0;
+  scene.add(statuses);
   const dummy=new T.Object3D();
   const visuals=new Map();
   let previous=new Map(), current=new Map();
@@ -271,7 +281,8 @@ export async function showBoard(canvas, game, view) {
   function syncInstances(state,fraction) {
     for (const mesh of instancePools.values()) mesh.count=0;
     hp.count=0;
-    const troops=state.towers.flatMap(tower=>tower.soldiers.filter(soldier=>soldier.hp>0).map(soldier=>({...soldier,type:'soldier'})));
+    const army=state.vanguard?[...state.towers,state.vanguard]:state.towers;
+    const troops=army.flatMap(tower=>tower.soldiers.filter(soldier=>soldier.hp>0).map(soldier=>({...soldier,type:'soldier'})));
     const units=[...state.enemies,...state.projectiles,...troops];
     if (state.tick!==renderedTick) {
       previous=current;
@@ -284,11 +295,11 @@ export async function showBoard(canvas, game, view) {
       const last=previous.get(unit.id)??unit;
       dummy.position.set(T.MathUtils.lerp(last.x,unit.x,fraction),T.MathUtils.lerp(last.y,unit.y,fraction),T.MathUtils.lerp(last.z,unit.z,fraction));
       dummy.rotation.set(0,unit.angle??0,0);
-      dummy.scale.setScalar(unit.type==='rat_king'?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1);
+      dummy.scale.setScalar(ENEMIES[unit.type]?.boss?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1);
       dummy.updateMatrix();
       mesh.setMatrixAt(mesh.count++,dummy.matrix);
       if (ENEMIES[unit.type] && unit.hp<unit.maxHP && hp.count<120) {
-        dummy.position.y+=unit.type==='rat_king'?1.22:.39;
+        dummy.position.y+=ENEMIES[unit.type]?.boss?1.0:.39;
         dummy.quaternion.copy(camera.quaternion);
         dummy.scale.set(Math.max(.12,unit.hp/unit.maxHP),1,1);
         dummy.updateMatrix();
@@ -296,6 +307,31 @@ export async function showBoard(canvas, game, view) {
       }
     }
     for (const mesh of [...instancePools.values(),hp]) mesh.instanceMatrix.needsUpdate=true;
+  }
+
+  function syncStatuses(state) {
+    statuses.count=0;
+    function pair(unit,height,mask) {
+      dummy.position.set(unit.x,height,unit.z);
+      dummy.quaternion.copy(camera.quaternion);
+      for (const side of [-1,1]) {
+        dummy.position.x=unit.x+side*.050;
+        dummy.quaternion.copy(camera.quaternion);
+        dummy.rotateZ(side*mask);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        statuses.setMatrixAt(statuses.count++,dummy.matrix);
+      }
+    }
+    for (const enemy of state.enemies) {
+      if (statuses.count>=250) break;
+      if ((enemy.exposedUntil??0)>state.tick) pair(enemy,enemy.y+.46,.35);
+    }
+    for (const tower of state.towers) {
+      if (statuses.count>=250) break;
+      if (firingAura(state.towers,tower)) pair(tower,1.10,1.02);
+    }
+    statuses.instanceMatrix.needsUpdate=true;
   }
 
   function draw(state, selected, fraction=1) {
@@ -308,7 +344,7 @@ export async function showBoard(canvas, game, view) {
     }
     for (const tower of state.towers) {
       const existing=visuals.get(tower.plotId);
-      const name=towerTier(tower.tower,tower.tier).model;
+      const name=towerTier(tower.tower,tower.tier,tower.branch).model;
       if (existing?.name===name) continue;
       if (existing) scene.remove(existing.object);
       const object=clone(name);
@@ -335,11 +371,12 @@ export async function showBoard(canvas, game, view) {
     if (selected) {
       const tower=state.towers.find(item=>item.plotId===selected);
       const plot=game.battle.plots.find(item=>item.id===selected);
-      const range=tower?towerTier(tower.tower,tower.tier).range:towerTier('archer').range;
+      const range=tower?towerTier(tower.tower,tower.tier,tower.branch).range:towerTier('archer').range;
       ring.position.set(plot.x,.08,plot.z);
       ring.scale.set(range,range,1);
     }
     syncInstances(state,fraction);
+    syncStatuses(state);
     renderer.render(scene,camera);
   }
 
