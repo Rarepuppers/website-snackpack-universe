@@ -111,3 +111,21 @@ npx playwright test tests/visual/reads-monthly-printables.spec.mjs
 ```
 
 Render and inspect both sizes and verify their book and website links. Use `scripts/read-site-events.mjs` to review anonymous views and download clicks per month and placement. PDF clicks from the monthly sheets are counted separately from book PDFs. The sheets rotate in the browser and the direct PDFs work with scripts disabled.
+
+## Monthly drawing cadence and annual colouring book
+
+Reviewed 8 December 2026, after the December through February sheets went live. The November–December book PDF clicks supported trying the format. Use the new printable view and download counts to decide how quickly to expand it.
+
+| Proposal | Decision | Recommendation |
+| --- | --- | --- |
+| Four drawings every month, one for each week | Accept four as a cap. Defer four as the starting commitment. | Keep one sheet per month for December 2026 through February 2027. Review the first series in late January, before the March pack would enter the February shelf. If it reaches the existing pilot threshold, try two different pages as a March pack. Increase to four after two-page packs show sustained demand and both print sizes can be reviewed before the pack enters rotation. |
+| Unlock a new drawing each week | Reject weekly unlocking. | Publish the whole pack together when its month enters the current-and-next-month window so a family or teacher can print it once. A four-page pack can suggest a weekly rhythm with a character portrait, a scene from the month's story, a simple pattern or detail page, and a draw-your-own page. Keep each self-contained. |
+| Accumulate finished pages into a book after their month passes | Accept. | Start a private book layout and running contents list now. When a month rolls off the public shelf, add the reviewed pages in calendar order. Record the character, story URL, source master, edition, release date and page order. Keep the published A4 and US Letter PDFs and their existing direct links usable. |
+| Create and publish all 48 drawings early | Defer the complete book. | Plan themes and make a small internal layout proof from the existing sheets. Build the book from the artwork families actually received, then publish after a full 12-month cycle. Update the final cover and contents with the actual page count. |
+
+### Checkpoints
+
+1. **18–24 January 2027** — Compare the three sheets using `scripts/read-site-events.mjs`. Apply the working pilot threshold of 15 download clicks from at least 50 measured placement views to each sheet once it has sufficient exposure. If the signal is too small to judge, keep one sheet per month while testing placement. Review the source of clicks and both paper formats before expanding.
+2. **March onward** — If the pilot supports a two-page March pack, prepare it by the end of January so it appears on 1 February. Start with a character colouring page and a different drawing prompt tied to the same story. Track the pack by month. Increase to four after at least two two-page packs meet the pilot benchmark and their proofing fits the monthly release schedule. Retain the small colour Corgi logo, black-and-white artwork and linked website footer on the individual sheets.
+3. **At each month change** — Add the completed pages to an internal annual draft and update the contents list with their release and artwork references. Reuse the approved art and original editable layout. Keep a single chronological sequence with one entry per distinct activity, regardless of how many paper sizes it shipped in.
+4. **After November 2027** — The first cycle covers twelve months from December 2026. Review the whole draft in A4 and US Letter, including gutters, page breaks, grayscale readability and link destinations. Publish the collected book once those checks pass. Use “48 drawings” only if all 48 are present. Twelve monthly chapters define the year even if the early packs contain fewer activities.
