@@ -34,28 +34,54 @@
   }
   .stacker-platforms {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: minmax(0, 176px) minmax(0, 184px);
+    gap: 8px;
     padding: 0;
     margin: 12px 0 0;
     list-style: none;
   }
   .stacker-platforms li {
-    display: grid;
-    place-items: center;
-    min-height: 60px;
-    padding: 10px;
-    border: 1px solid #ded8ce;
-    border-radius: 12px;
-    background: #fff;
-    color: #191919;
-    text-align: center;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
   }
-  .stacker-platforms img {
+  .stacker-play-badge {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    border-radius: 10px;
+  }
+  .stacker-play-badge img {
     display: block;
-    width: min(100%, 124px);
+    width: min(100%, 176px);
     height: auto;
+  }
+  .stacker-play-badge:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+  .stacker-ios-status {
+    gap: 8px;
+    min-height: 64px;
+    padding: 8px 10px;
+    border: 1px solid #d7e4da;
+    border-radius: 12px;
+    background: #f1f7f1;
+    color: #204438;
+    line-height: 1.25;
+  }
+  .stacker-ios-status svg {
+    flex: none;
+    width: 20px;
+    height: 25px;
+  }
+  .stacker-ios-status strong,
+  .stacker-ios-status small {
+    display: block;
+  }
+  .stacker-ios-status small {
+    margin-top: 3px;
+    font-size: 0.85rem;
   }
   .stacker-how-to {
     display: grid;
@@ -183,8 +209,14 @@
         <div class="stacker-release">
           <h2 class="section-title">Get Snack Stacker</h2>
           <ul class="stacker-platforms" aria-label="App stores">
-            <li>iOS coming soon</li>
-            <li><a href="/go/app-page/snack-stacker/snackstacker/"><img src="/apps/snack-stacker/assets/google-play-lockup.png" width="300" height="61" alt="Get Snack Stacker on Google Play" decoding="async"></a></li>
+            <li><a class="stacker-play-badge" href="/go/app-page/snack-stacker/snackstacker/"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get Snack Stacker on Google Play" decoding="async"></a></li>
+            <li class="stacker-ios-status">
+              <svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <rect x="4.5" y="1.5" width="15" height="25" rx="3"/>
+                <path d="M10 5h4m-3 18h2"/>
+              </svg>
+              <span><strong>iPhone &amp; iPad</strong><small>Coming soon</small></span>
+            </li>
           </ul>
         </div>
       </div>
