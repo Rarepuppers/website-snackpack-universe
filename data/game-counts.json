@@ -9,12 +9,14 @@
     "source (each app's constants/games.ts) lives in the companion monorepo, which",
     "is not guaranteed to be checked out in CI.",
     "",
-    "When a volume gains a game: update the number here, run the script, commit.",
+    "When a volume gains a game: update the live store count here, run the script, commit.",
+    "Vol 1 tracks each store separately so we can describe staggered releases.",
     "Locally the script cross-checks these against the monorepo and fails on a",
     "mismatch, so a stale entry cannot survive a run on a dev machine."
   ],
   "brainGames": {
     "vol1": 25,
+    "vol1Ios": 26,
     "vol2": 23,
     "vol3": 24
   }

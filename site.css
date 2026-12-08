@@ -450,22 +450,11 @@ a {
 
 .home-ios-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
 .home-ios-link { color: inherit; text-decoration: none; }
-/* Whole card opens the app page; the App Store badge sits above that link. */
+/* Keep the download badge independently clickable within the card. */
 .home-ios-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .home-ios-link:focus-visible { outline: none; }
 .home-ios-card:has(.home-ios-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .home-ios-pitch { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
-
-.home-ios-status {
-  margin: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--success-text);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
 
 .home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; padding-top: 12px; }
 .home-ios-store img { display: block; }
@@ -837,13 +826,31 @@ main section {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-#new-on-ios {
+#new-on-ios,
+#featured-storybooks,
+#game-lineup {
   scroll-margin-top: 96px;
 }
 
-@media (min-width: 981px) {
-  #new-on-ios .app-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.app-index-links { margin-top: 18px; }
+
+@media (max-width: 560px) {
+  #new-on-ios .home-ios-card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 6px 16px;
+    align-items: start;
+  }
+
+  #new-on-ios .home-ios-icon {
+    grid-row: 1 / 4;
+    margin-bottom: 0;
+  }
+
+  #new-on-ios .home-ios-store {
+    grid-column: 2;
+    justify-self: start;
+    padding-top: 4px;
   }
 }
 
@@ -1532,7 +1539,9 @@ main section {
 }
 
 .showcase-tile img {
+  display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 1;
   border-radius: 18px;
   box-shadow: 0 10px 22px rgba(32, 23, 19, 0.14);
@@ -1544,6 +1553,14 @@ main section {
   line-height: 1.15;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.showcase-tile .game-platform {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--sans);
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .animal-gallery-grid {
@@ -2174,6 +2191,8 @@ button:focus-visible {
   box-shadow: 0 16px 34px rgba(32, 23, 19, 0.14);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
+
+#featured-storybooks .storybook-card img { object-fit: cover; }
 
 .storybook-card:hover img,
 .storybook-card:focus-visible img {

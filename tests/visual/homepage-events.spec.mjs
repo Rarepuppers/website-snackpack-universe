@@ -48,10 +48,10 @@ test("the iOS lineup sits below the Christmas banner and links all four apps to 
   await expect(christmas).toBeVisible();
   await expect(ios.locator("li")).toHaveCount(4);
   await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(0);
-  await expect(ios.getByText("Available now", { exact: true })).toHaveCount(4);
+  await expect(ios.getByRole("link", { name: "Tabletop Hole", exact: true })).toHaveAttribute("href", "/apps/tabletop-hole/");
   const apple = ios.locator('a[href^="https://apps.apple.com/"]');
   await expect(apple).toHaveCount(4);
-  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual(["6837927540", "6839158143", "6839986643", "6840190050"]);
+  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual(["6843481209", "6837927540", "6839158143", "6840190050"]);
   expect((await ios.boundingBox()).y).toBeGreaterThan((await christmas.boundingBox()).y);
 });
 

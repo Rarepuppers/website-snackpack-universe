@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snackpack Brain Games | 24+ Offline Games</title>
-<meta name="description" content="Snackpack Brain Games is a calm collection of 24+ offline games including Sudoku, Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Word Search and 2048. No ads. Free on the App Store and Google Play.">
+<title>Snackpack Brain Games | Offline Solitaire, Sudoku &amp; More</title>
+<meta name="description" content="Snackpack Brain Games is a collection of offline games including Sudoku, Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Word Search and 2048. No ads. Free on the App Store and Google Play.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/apps/snackpack-brain-games/">
 <meta name="apple-itunes-app" content="app-id=6837927540">
 <meta name="theme-color" content="#4b62d6">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
-<meta property="og:title" content="Snackpack Brain Games | 24+ Offline Games">
-<meta property="og:description" content="24+ offline games in one calm app: Solitaire, Sudoku, FreeCell, Mahjong Solitaire, Hearts and more. No ads.">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/feature-graphic-24-plus.png">
+<meta property="og:title" content="Snackpack Brain Games | Offline Solitaire, Sudoku &amp; More">
+<meta property="og:description" content="Play Solitaire, Sudoku, FreeCell, Mahjong Solitaire and more offline. Nertz is available on iPhone and iPad. No ads.">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/offline-game-collection.webp">
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/snackpack-brain-games/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,6 +28,10 @@
   .brain-games-player a:focus-visible, .brain-games-player iframe:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
   .brain-games-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 12px 22px; border-radius: 999px; background: #231a14; color: #fff; font-weight: 700; white-space: nowrap; }
   .brain-games-trailer figcaption { margin: 12px 0 26px; }
+  .brain-games-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  @media (max-width: 560px) {
+    .brain-games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   a.showcase-tile:hover span { text-decoration: underline; }
   a.showcase-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
 </style>
@@ -39,8 +43,8 @@
   "name": "Snackpack Brain Games",
   "applicationCategory": "GameApplication",
   "operatingSystem": "iOS, Android",
-  "description": "A calm collection of 24+ offline games, including Sudoku, Kakuro, Memory Match, Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Minesweeper, 2048, Word Search, Checkers, Connect 4, Reversi, Hearts, Spades, Gin Rummy, Mancala, Nine Men's Morris, Cascade, Euchre, Dominoes, Pinball, Photo Jigsaw, Bowling, and Whac-A-Mole, with local stats and daily challenges. No ads.",
-  "image": "https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/feature-graphic-24-plus.png",
+  "description": "A collection of offline games, including Sudoku, Kakuro, Memory Match, Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Minesweeper, 2048, Word Search, Checkers, Connect 4, Reversi, Hearts, Spades, Gin Rummy, Mancala, Nine Men's Morris, Cascade, Euchre, Dominoes, Pinball, Photo Jigsaw, Bowling, and Whac-A-Mole, with local stats and daily challenges. Nertz is available on iPhone and iPad. No ads.",
+  "image": "https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/offline-game-collection.webp",
   "screenshot": "https://www.snackpackuniverse.com/apps/snackpack-brain-games/assets/screenshots/phone-sudoku.webp",
   "url": "https://play.google.com/store/apps/details?id=com.snackpackuniverse.braingames",
   "downloadUrl": [
@@ -77,7 +81,7 @@
       "name": "What games are included?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The collection includes 24+ offline games: Sudoku, Kakuro, Memory Match, Minesweeper, 2048, Word Search, and Photo Jigsaw for puzzles; Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Spades, Gin Rummy, and Euchre for cards and tiles; Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, and Dominoes for strategy; plus Cascade, Pinball, Bowling, and Whac-A-Mole for arcade play."
+        "text": "The games include Sudoku, Kakuro, Memory Match, Minesweeper, 2048, Word Search, and Photo Jigsaw for puzzles; Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Spades, Gin Rummy, and Euchre for cards and tiles; Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, and Dominoes for strategy; plus Cascade, Pinball, Bowling, and Whac-A-Mole for arcade play. Nertz is available on iPhone and iPad."
       }
     },
     {
@@ -204,8 +208,8 @@
     <div class="shell">
       <div class="app-hero-card">
         <span class="eyebrow">Now live on the App Store and Google Play</span>
-        <h1>Brain Games</h1>
-        <p class="lead">Play 24+ offline games, including Solitaire, Sudoku, FreeCell, and Mahjong Solitaire. Snackpack Brain Games brings together card games, puzzles, strategy games, and arcade play with shared SnackPack themes, local stats and streaks, and no ads.</p>
+        <h1>Brain Games Vol. 1</h1>
+        <p class="lead">Play Solitaire, Sudoku, FreeCell and Mahjong Solitaire offline with no ads. Choose from <span data-game-count="vol1Ios">26</span> games on the App Store, including Nertz, or <span data-game-count="vol1">25</span> on Google Play.</p>
         <div class="stack-inline">
           <a class="store-badge-link" href="https://apps.apple.com/us/app/snackpack-brain-games/id6837927540" aria-label="Download Snackpack Brain Games on the App Store">
             <img class="store-badge" src="../../assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40" decoding="async">
@@ -213,6 +217,7 @@
           <a class="store-badge-link" href="/go/app-page/snackpack-brain-games/braingames/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games on Google Play">
             <img class="store-badge store-badge--google-play" src="../../assets/google-play-badge.png" alt="Get it on Google Play" width="646" height="250" loading="lazy" decoding="async">
           </a>
+          <a class="btn btn-secondary" href="#game-lineup">Browse the games</a>
           <a class="btn btn-secondary" href="../../play/">Play free in your browser</a>
           <a class="btn btn-secondary" href="../../privacy/snackpack-brain-games/">Privacy policy</a>
         </div>
@@ -228,18 +233,29 @@
         <h2 class="section-title">Classic cards, puzzles, strategy, and arcade games</h2>
         <p class="section-copy">Snackpack Brain Games is built for people who just want to sit down and play — no ads interrupting a Sudoku, no sign-in before a round, and no connection required. Switch between puzzles, strategy, and arcade games whenever the mood changes, and your stats follow you across all of them.</p>
         <ul class="showcase-points">
-          <li>The collection includes Solitaire, TriPeaks, FreeCell, Sudoku, Kakuro, Mahjong Solitaire, Memory Match, Minesweeper, 2048, Word Search, Photo Jigsaw, Hearts, Spades, Gin Rummy, Euchre, Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, Dominoes, Cascade, Pinball, Bowling, and Whac-A-Mole.</li>
+          <li><strong>New on iPhone and iPad:</strong> race the computer in Nertz or learn in solo practice.</li>
           <li>Plays fully offline once installed — perfect for flights, commutes, and downtime.</li>
           <li>Best scores, times, wins, and a daily streak tracked locally on your device.</li>
           <li>Optional one-time Pro upgrade unlocks extra modes and themes.</li>
         </ul>
       </div>
       <div class="showcase-frame">
-        <picture><source srcset="./assets/feature-graphic-24-plus.webp" type="image/webp"><img class="showcase-feature" src="./assets/feature-graphic-24-plus.png" alt="Brain Games, 24+ offline games. Play free, no ads."></picture>
-        <div class="showcase-tiles">
+        <img class="showcase-feature" src="./assets/offline-game-collection.webp" alt="Playing cards, game tiles, puzzles and books" width="768" height="500" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="game-lineup">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title" id="game-lineup">Browse the games</h2>
+      </div>
+      <div class="showcase-frame">
+        <div class="showcase-tiles brain-games-grid">
+          <div class="showcase-tile"><img src="./assets/game-icons/nertz.webp" width="256" height="256" loading="lazy" decoding="async" alt=""><span>Nertz <small class="game-platform">iPhone &amp; iPad</small></span></div>
           <a class="showcase-tile" href="../../play/solitaire/" aria-label="Play Solitaire in your browser"><picture><source srcset="./assets/game-icons/solitaire.webp" type="image/webp"><img src="./assets/game-icons/solitaire.png" loading="lazy" alt=""></picture><span>Solitaire</span></a>
           <a class="showcase-tile" href="../../play/tripeaks/" aria-label="Play TriPeaks in your browser"><picture><source srcset="./assets/game-icons/tripeaks.webp" type="image/webp"><img src="./assets/game-icons/tripeaks.png" loading="lazy" alt=""></picture><span>TriPeaks</span></a>
-          <a class="showcase-tile" href="../../play/freecell/" aria-label="Play FreeCell in your browser"><picture><img src="./assets/game-icons/freecell.png" loading="lazy" alt=""></picture><span>FreeCell</span></a>
+          <a class="showcase-tile" href="../../play/freecell/" aria-label="Play FreeCell in your browser"><img src="./assets/game-icons/freecell.webp" width="256" height="256" loading="lazy" decoding="async" alt=""><span>FreeCell</span></a>
           <div class="showcase-tile"><picture><source srcset="./assets/game-icons/sudoku.webp" type="image/webp"><img src="./assets/game-icons/sudoku.png" loading="lazy" alt="Sudoku game icon."></picture><span>Sudoku</span></div>
           <div class="showcase-tile"><picture><source srcset="./assets/game-icons/kakuro.webp" type="image/webp"><img src="./assets/game-icons/kakuro.png" loading="lazy" alt="Kakuro game icon."></picture><span>Kakuro</span></div>
           <div class="showcase-tile"><picture><source srcset="./assets/game-icons/mahjong.webp" type="image/webp"><img src="./assets/game-icons/mahjong.png" loading="lazy" alt="Mahjong Solitaire game icon."></picture><span>Mahjong Solitaire</span></div>
@@ -360,7 +376,7 @@
         </details>
         <details class="faq-item">
           <summary>What games are included?</summary>
-          <p>The collection includes 24+ offline games: Sudoku, Kakuro, Memory Match, Minesweeper, 2048, Word Search, and Photo Jigsaw for puzzles; Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Spades, Gin Rummy, and Euchre for cards and tiles; Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, and Dominoes for strategy; plus Cascade, Pinball, Bowling, and Whac-A-Mole for arcade play.</p>
+          <p>The games include Sudoku, Kakuro, Memory Match, Minesweeper, 2048, Word Search, and Photo Jigsaw for puzzles; Solitaire, TriPeaks, FreeCell, Mahjong Solitaire, Hearts, Spades, Gin Rummy, and Euchre for cards and tiles; Checkers, Connect 4, Reversi, Mancala, Nine Men's Morris, and Dominoes for strategy; plus Cascade, Pinball, Bowling, and Whac-A-Mole for arcade play. Nertz is available on iPhone and iPad.</p>
         </details>
         <details class="faq-item">
           <summary>Does it work offline?</summary>
