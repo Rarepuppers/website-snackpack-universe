@@ -58,10 +58,11 @@ small {font-weight:650}
   background:#4b3628 center/100% 100% no-repeat url("assets/art/bakery-hills-atlas-chapter-siege.webp");
   box-shadow:0 4px 12px #1d140d88;
 }
-.chapter-board[data-bridge="restored"]::before {
+.chapter-board:is([data-bridge="restored"],[data-bridge="cleared"])::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   border-radius:inherit;background:center/100% 100% no-repeat url("assets/art/bakery-hills-atlas-chapter-restored.webp");
 }
+.chapter-board[data-bridge="cleared"]::before {background-image:url("assets/art/bakery-hills-chapter-cleared.webp")}
 .chapter-board.bridge-reveal::before {animation:bridge-restored .55s ease-out both}
 @keyframes bridge-restored {from {opacity:0} to {opacity:1}}
 .chapter-pin {
@@ -184,7 +185,7 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
   .map-layout {grid-template-columns:1fr}
   .map-top h2 {font-size:20px;text-align:center}
   .map-top button {padding:5px 8px;font-size:12px}
-  .chapter-board[data-bridge="restored"]::before {display:none}
+  .chapter-board:is([data-bridge="restored"],[data-bridge="cleared"])::before {display:none}
   .chapter-board {background-image:none;background-color:#3a2b21;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-height:0;padding:7px}
   .chapter-pin {position:static;transform:none;width:auto;min-height:58px;height:auto;gap:3px;padding:3px}
   .pin-name {position:static;transform:none;left:auto;bottom:auto}

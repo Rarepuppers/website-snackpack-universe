@@ -1,4 +1,4 @@
-import { ENEMIES, HERO, POWER, REVISION, TOWERS, entryKit } from './data/content.js';
+import { ENEMIES, HEROES, POWER, TOWERS, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -18,15 +18,17 @@ function moveToward(position,target,step) {
   return gap<=step;
 }
 
-export function createBattle(battle, seed) {
+export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}) {
+  const battle=modeBattle(definition,mode);
+  const heroSpec=HEROES[hero]??HEROES.corgi;
   const paths=Object.fromEntries(battle.paths.map(path=>[path.id,makePath(path)]));
   const plots=new Map(battle.plots.map(plot=>[plot.id,plot]));
-  const kit=entryKit(battle);
+  const kit=entryKit(battle,hero);
   const initialRoute=battle.routingGate?.initial ?? battle.paths[0].id;
-  const initialHero={...battle.heroSpawn,y:.04,angle:0,hp:HERO.hp,attack:0,charge:0,xp:0,level:1,respawn:0};
+  const initialHero={...battle.heroSpawn,y:heroSpec.flying?.54:.04,angle:0,hp:heroSpec.hp,attack:0,charge:0,xp:0,level:1,respawn:0};
   const state={
-    tick:0, wave:0, nextAt:ticks(battle.waves[0].delay), route:initialRoute, waveRoute:null, active:false,
-    gold:battle.startGold, hearts:20, towers:[], enemies:[], projectiles:[], queued:[], hero:{...initialHero},
+    tick:0, wave:0, nextAt:ticks(waveAt(battle,0).delay), route:initialRoute, waveRoute:null, active:false,
+    gold:battle.startGold, hearts:battle.startHearts??20, survived:0, towers:[], enemies:[], projectiles:[], queued:[], hero:{...initialHero},
     powerReady:0, status:'playing', stars:0, log:[], spawns:[], waves:[], events:[],
     peakEnemies:0, peakProjectiles:0, kills:0, leaked:0,
   };
@@ -45,19 +47,19 @@ export function createBattle(battle, seed) {
   }
 
   function preview() {
-    const next=battle.waves[state.wave];
+    const next=waveAt(battle,state.wave);
     return next?.groups.map(group=>({...group,route:routeFor(group,state.route)})) ?? [];
   }
 
   function canSwitch() {
-    return state.status==='playing' && !!battle.routingGate && !state.active && state.wave<battle.waves.length;
+    return state.status==='playing' && !!battle.routingGate && !state.active && !!waveAt(battle,state.wave);
   }
 
   function begin(early) {
     if (early) state.gold+=Math.max(0,Math.floor((state.nextAt-state.tick)/HZ));
     state.waveRoute=state.route;
     state.queued=preview().flatMap(group=>Array.from({length:group.count},(_,i)=>({
-      enemy:group.enemy,route:group.route,at:state.tick+ticks(group.at+i*group.spacing),
+      enemy:group.enemy,route:group.route,health:group.health,at:state.tick+ticks(group.at+i*group.spacing),
     }))).sort((a,b)=>a.at-b.at);
     state.wave++;
     state.waves.push({wave:state.wave,tick:state.tick,route:state.waveRoute});
@@ -76,9 +78,22 @@ export function createBattle(battle, seed) {
     return {x:near.x,z:near.z,y:near.y};
   }
 
-  function hit(enemy, damage, trueDamage=false, hero=false) {
+  function hit(enemy, damage, kind='physical', hero=false) {
     if (!alive(enemy)) return;
-    enemy.hp-=damage*(trueDamage ? 1 : 1-ENEMIES[enemy.type].armour);
+    const stats=ENEMIES[enemy.type];
+    const resistance=kind==='true'?0:kind==='magic'?stats.magicResist:kind==='piercing'?stats.armour*.45:stats.armour;
+    enemy.hp-=damage*(1-resistance);
+    if (stats.boss && !enemy.rallied && enemy.hp>0 && enemy.hp<=enemy.maxHP/2) {
+      enemy.rallied=true;
+      for (const gap of [.26,.56,.86]) {
+        const path=paths[enemy.route], progress=Math.max(0,enemy.distance-gap);
+        const raider=ENEMIES.rat_raider;
+        state.enemies.push({...path.at(progress),id:++serial,type:'rat_raider',route:enemy.route,
+          hp:raider.hp,maxHP:raider.hp,flying:false,distance:progress,routeLength:path.length,offset:0,attack:0,stunned:0});
+        state.spawns.push({wave:state.wave,tick:state.tick,type:'rat_raider',route:enemy.route});
+      }
+      event('wave-call',enemy);
+    }
     if (enemy.hp<=0) {
       state.gold+=ENEMIES[enemy.type].gold;
       state.kills++;
@@ -103,18 +118,29 @@ export function createBattle(battle, seed) {
         const soldiers=rally ? Array.from({length:spec.soldiers},(_,i)=>({
           id:++serial,x:rally.x+(i-1)*.10,z:rally.z,y:rally.y,hp:40,attack:0,respawn:0,block:null,
         })) : [];
-        state.towers.push({...plot,plotId,tower,built:state.tick,attack:0,priority:'first',rally,soldiers});
+        state.towers.push({...plot,plotId,tower,tier:1,investment:spec.cost,built:state.tick,attack:0,priority:'first',rally,soldiers});
         state.gold-=spec.cost;
         event('tower-place',plot);
+        break;
+      }
+      case 'upgrade': {
+        if (!placed || placed.tier>=kit.maxTier) return false;
+        const nextTier=placed.tier+1;
+        const next=towerTier(placed.tower,nextTier);
+        if (!TOWERS[placed.tower][`tier${nextTier}`] || state.gold<next.cost) return false;
+        state.gold-=next.cost;
+        placed.tier=nextTier;
+        placed.investment+=next.cost;
+        event('tower-place',placed);
         break;
       }
       case 'sell':
         if (!placed) return false;
         state.towers=state.towers.filter(item=>item!==placed);
-        state.gold+=Math.floor(TOWERS[placed.tower].cost*(state.tick-placed.built<ticks(3)?1:.7));
+        state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
-        if (!placed || placed.tower!=='archer' || !PRIORITIES.includes(priority)) return false;
+        if (!placed || placed.tower==='barracks' || !PRIORITIES.includes(priority)) return false;
         placed.priority=priority;
         break;
       case 'route':
@@ -123,24 +149,35 @@ export function createBattle(battle, seed) {
         event('gate-thunk');
         break;
       case 'wave':
-        if (state.active || state.wave>=battle.waves.length) return false;
+        if (state.active || !waveAt(battle,state.wave)) return false;
         begin(true);
         break;
       case 'rally':
         if (placed?.tower!=='barracks' || !finitePoint(point) ||
-            !inRange(placed,point,TOWERS.barracks.range)) return false;
+            !inRange(placed,point,towerTier(placed.tower,placed.tier).range)) return false;
         placed.rally={x:point.x,z:point.z,y:nearestGround(point).y};
         break;
       case 'move-hero':
         if (state.hero.hp<=0 || !finitePoint(point)) return false;
-        state.hero.walk=groundWalk(paths,state.hero,point);
+        state.hero.walk=heroSpec.flying ? [{
+          x:Math.max(-4.25,Math.min(4.25,point.x)),z:Math.max(-2.8,Math.min(2.8,point.z)),y:.54,
+        }] : groundWalk(paths,state.hero,point);
         break;
       case 'charge':
         if (state.hero.hp<=0 || state.tick<state.hero.charge || state.hero.dash || !finitePoint(point)) return false;
-        state.hero.charge=state.tick+ticks(HERO.cooldown);
-        state.hero.dash={walk:groundWalk(paths,state.hero,point),until:state.tick+ticks(.85),hit:[]};
-        delete state.hero.walk;
-        event('shield-charge-windup',state.hero);
+        state.hero.charge=state.tick+ticks(heroSpec.cooldown);
+        if (heroSpec.flying) {
+          const targets=state.enemies.filter(enemy=>alive(enemy) && inRange(point,enemy,1.16))
+            .sort((a,b)=>Number(b.flying)-Number(a.flying)||b.distance-a.distance).slice(0,5);
+          for (const target of targets) state.projectiles.push({
+            id:++serial,type:'feather',x:state.hero.x,z:state.hero.z,y:state.hero.y,target:target.id,damage:22,
+          });
+          event('archer-shot',state.hero);
+        } else {
+          state.hero.dash={walk:groundWalk(paths,state.hero,point),until:state.tick+ticks(.85),hit:[]};
+          delete state.hero.walk;
+          event('shield-charge-windup',state.hero);
+        }
         break;
       case 'trebuchet':
         if (!kit.trebuchet || state.tick<state.powerReady || !finitePoint(point)) return false;
@@ -162,11 +199,12 @@ export function createBattle(battle, seed) {
 
   function spawn() {
     while (state.queued[0]?.at<=state.tick) {
-      const {enemy,route}=state.queued.shift();
+      const {enemy,route,health}=state.queued.shift();
       const stats=ENEMIES[enemy], path=paths[route];
       const offset=(random()-.5)*.13;
+      const hp=stats.hp*(health??1);
       state.enemies.push({
-        ...path.at(0), id:++serial,type:enemy,route,hp:stats.hp,maxHP:stats.hp,
+        ...path.at(0), id:++serial,type:enemy,route,hp,maxHP:hp,
         flying:!!stats.flying,distance:0,routeLength:path.length,offset,attack:0,stunned:0,
       });
       state.spawns.push({wave:state.wave,tick:state.tick,type:enemy,route});
@@ -177,6 +215,7 @@ export function createBattle(battle, seed) {
     const blockers=new Map();
     for (const tower of state.towers) {
       if (tower.tower!=='barracks') continue;
+      const spec=towerTier(tower.tower,tower.tier);
       for (const soldier of tower.soldiers) {
         if (soldier.hp<=0) {
           if (state.tick<soldier.respawn) continue;
@@ -195,8 +234,8 @@ export function createBattle(battle, seed) {
         blockers.set(target.id,soldier);
         if (!current) event('barracks-block',target);
         if (state.tick>=soldier.attack) {
-          hit(target,TOWERS.barracks.damage);
-          soldier.attack=state.tick+ticks(TOWERS.barracks.rate);
+          hit(target,spec.damage);
+          soldier.attack=state.tick+ticks(spec.rate);
         }
         if (alive(target) && state.tick>=target.attack) {
           soldier.hp-=ENEMIES[target.type].damage;
@@ -228,36 +267,43 @@ export function createBattle(battle, seed) {
       for (const enemy of state.enemies) {
         if (!alive(enemy) || enemy.flying || dash.hit.includes(enemy.id) || !inRange(hero,enemy,.42)) continue;
         dash.hit.push(enemy.id);
-        hit(enemy,20,true,true);
+        hit(enemy,20,'true',true);
         enemy.stunned=state.tick+ticks(.7);
         event('shield-charge-hit',enemy);
       }
       if (!dash.walk.length || state.tick>=dash.until) delete hero.dash;
       return;
     }
-    if (hero.walk?.length && moveToward(hero,hero.walk[0],HERO.speed/HZ)) hero.walk.shift();
-    const enemy=targetAt(hero,state.enemies,HERO.range,'first',true);
+    if (hero.walk?.length && moveToward(hero,hero.walk[0],heroSpec.speed/HZ)) hero.walk.shift();
+    const enemy=targetAt(hero,state.enemies,heroSpec.range,heroSpec.flying?'fliers':'first',!heroSpec.flying);
     if (!enemy) return;
     if (state.tick>=hero.attack) {
-      hit(enemy,HERO.damage+hero.level*1.4,false,true);
-      hero.attack=state.tick+ticks(HERO.rate);
+      const damage=heroSpec.damage+hero.level*1.4;
+      if (heroSpec.flying) {
+        state.projectiles.push({id:++serial,type:'feather',x:hero.x,z:hero.z,y:hero.y,target:enemy.id,damage});
+        event('archer-shot',hero);
+      } else hit(enemy,damage,'physical',true);
+      hero.attack=state.tick+ticks(heroSpec.rate);
     }
-    if (alive(enemy) && state.tick>=enemy.attack) {
-      hero.hp-=ENEMIES[enemy.type].damage;
+    if ((!heroSpec.flying || enemy.flying) && alive(enemy) && state.tick>=enemy.attack) {
+      hero.hp-=enemy.flying?6:ENEMIES[enemy.type].damage;
       enemy.attack=state.tick+ticks(.75);
       if (hero.hp<=0) hero.respawn=state.tick+ticks(15);
     }
   }
 
-  function fireArchers() {
+  function fireRangedTowers() {
     for (const tower of state.towers) {
-      if (tower.tower!=='archer' || tower.attack>state.tick) continue;
-      const spec=TOWERS.archer;
+      if (tower.tower==='barracks' || tower.attack>state.tick) continue;
+      const mage=tower.tower==='mage';
+      const spec=towerTier(tower.tower,tower.tier);
       const target=targetAt(tower,state.enemies,spec.range,tower.priority);
       if (!target) continue;
-      state.projectiles.push({id:++serial,type:'arrow',x:tower.x,z:tower.z,y:.7,target:target.id});
+      state.projectiles.push({
+        id:++serial,type:mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,damage:spec.damage,
+      });
       tower.attack=state.tick+ticks(spec.rate);
-      event('archer-shot',tower);
+      if (!mage) event('archer-shot',tower);
     }
   }
 
@@ -266,7 +312,7 @@ export function createBattle(battle, seed) {
     for (const shot of state.projectiles) {
       if (shot.type==='trebuchet') {
         if (state.tick>=shot.land) {
-          for (const enemy of state.enemies) if (!enemy.flying && inRange(shot,enemy,POWER.radius)) hit(enemy,POWER.damage,true);
+          for (const enemy of state.enemies) if (!enemy.flying && inRange(shot,enemy,POWER.radius)) hit(enemy,POWER.damage,'true');
           event('trebuchet-impact',shot);
         } else {
           shot.y=Math.max(.08,(shot.land-state.tick)/HZ*2.8);
@@ -276,10 +322,11 @@ export function createBattle(battle, seed) {
       }
       const target=state.enemies.find(enemy=>enemy.id===shot.target);
       if (!target || !alive(target)) continue;
-      const done=moveToward(shot,{...target,y:target.y+.20},.26);
+      const magic=shot.type==='spell';
+      const done=moveToward(shot,{...target,y:target.y+.20},magic?.19:.26);
       if (done) {
-        hit(target,TOWERS.archer.damage);
-        event('arrow-hit',target);
+        hit(target,shot.damage,shot.type==='feather'?'piercing':magic?'magic':'physical');
+        event(magic?'spell-hit':'arrow-hit',target);
       } else pending.push(shot);
     }
     state.projectiles=pending;
@@ -310,7 +357,7 @@ export function createBattle(battle, seed) {
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();
     fightHero();
-    fireArchers();
+    fireRangedTowers();
     state.peakProjectiles=Math.max(state.peakProjectiles,state.projectiles.length);
     moveProjectiles();
     moveEnemies(blockers);
@@ -320,16 +367,18 @@ export function createBattle(battle, seed) {
       event('battle-lost');
     } else if (state.active && !state.enemies.length && !state.queued.length) {
       state.active=false;
-      if (state.wave===battle.waves.length) {
+      state.survived=state.wave;
+      const next=waveAt(battle,state.wave);
+      if (!next) {
         state.status='won';
-        state.stars=state.hearts>=18?3:state.hearts>=10?2:1;
+        state.stars=mode!=='campaign'?1:state.hearts>=18?3:state.hearts>=10?2:1;
         event('town-restored');
-      } else state.nextAt=state.tick+ticks(battle.waves[state.wave].delay);
+      } else state.nextAt=state.tick+ticks(next.delay);
     }
   }
 
   function checkpoint() {
-    return {revision:REVISION,id:battle.id,seed,tick:state.tick,commands:state.log.map(command=>({...command}))};
+    return {revision:contentRevision(battle.id),id:battle.id,mode,hero:kit.hero,seed,tick:state.tick,commands:state.log.map(command=>({...command}))};
   }
 
   function drainEvents() {
@@ -340,7 +389,7 @@ export function createBattle(battle, seed) {
 }
 
 export function replay(battle, checkpoint) {
-  const game=createBattle(battle,checkpoint.seed);
+  const game=createBattle(battle,checkpoint.seed,{mode:checkpoint.mode,hero:checkpoint.hero});
   let next=0;
   for (let tick=0;tick<=checkpoint.tick;tick++) {
     if (game.state.tick!==tick) throw new Error('Replay continued past its result');

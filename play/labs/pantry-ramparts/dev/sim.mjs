@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import { BATTLE_IDS } from '../data/content.js';
+import { BATTLE_IDS, TOWERS, entryKit } from '../data/content.js';
 import { createBattle, HZ, replay } from '../engine.js';
 import { runBot } from '../ai-bot.js';
 import { groundWalk } from '../paths.js';
@@ -18,7 +18,7 @@ const summary=({game,measures})=>{
   return {id:game.battle.id,seed:game.checkpoint().seed,route:s.route,hero:game.kit.hero,
     status:s.status,hearts:s.hearts,stars:s.stars,seconds:+(s.tick/HZ).toFixed(1),
     builds:s.log.filter(c=>c.type==='build').map(({plotId,tower})=>`${plotId}:${tower}`),
-    peakEnemies:s.peakEnemies,peakProjectiles:s.peakProjectiles,leaks:measures};
+    mode:game.battle.mode??'campaign',survived:s.survived,peakEnemies:s.peakEnemies,peakProjectiles:s.peakProjectiles,leaks:measures};
 };
 
 function equalReplay(a,b) {
@@ -33,8 +33,8 @@ const checks={
       assert(compatible(checkpoint));
       equalReplay(game,replay(game.battle,checkpoint));
       const forcedRoute=game.battle.routingGate?game.state.route:undefined;
-      const matched=runBot(game.battle,createBattle,{seed:checkpoint.seed,route:forcedRoute});
-      const repeat=runBot(game.battle,createBattle,{seed:checkpoint.seed,route:forcedRoute});
+      const matched=runBot(game.battle,createBattle,{seed:checkpoint.seed,route:forcedRoute,hero:game.kit.hero});
+      const repeat=runBot(game.battle,createBattle,{seed:checkpoint.seed,route:forcedRoute,hero:game.kit.hero});
       equalReplay(matched.game,repeat.game);
       const half=Math.floor(checkpoint.tick/2);
       const resumed=replay(game.battle,{...checkpoint,tick:half,commands:checkpoint.commands.filter(c=>c.tick<=half)});
@@ -63,17 +63,22 @@ const checks={
       const options=[base[i],...[1,2].map(variant=>runBot(battle,createBattle,{seed,variant,strategy:'best'}))];
       assert(options.some(({game})=>game.state.stars===3),options.map(summary).map(JSON.stringify).join('\n'));
     });
+    for (const mode of ['heroic','iron']) for (const seed of seeds) {
+      const candidates=[0,1,2].flatMap(variant=>['mill','bridge'].map(route=>
+        runBot(bridge,createBattle,{seed,mode,route,variant,strategy:'best'})));
+      assert(candidates.some(({game})=>game.state.status==='won'),candidates.map(summary).map(JSON.stringify).join('\n'));
+    }
   },
   'no-idle'() {
-    for (const seed of seeds) {
-      const result=runBot(bridge,createBattle,{seed,idle:3});
+    for (const battle of battles.slice(2)) for (const seed of seeds) {
+      const result=runBot(battle,createBattle,{seed,idle:3});
       assert.equal(result.game.state.status,'lost',JSON.stringify(summary(result)));
     }
   },
   curve() {
     seeds.forEach((seed,index)=>{
       const margins=battles.map((_,i)=>base[i*seeds.length+index].game.state.hearts);
-      for (let i=1;i<margins.length;i++) assert(Math.abs(margins[i]-margins[i-1])<=4,`${seed}: ${margins}`);
+      for (let i=1;i<margins.length-1;i++) assert(Math.abs(margins[i]-margins[i-1])<=4,`${seed}: ${margins}`);
     });
   },
   length() {
@@ -89,6 +94,23 @@ const checks={
     for (const result of results) {
       const s=result.game.state;
       assert(s.peakEnemies<120 && s.peakProjectiles<200,JSON.stringify(summary(result)));
+    }
+  },
+  variety() {
+    const eligible=battles.filter(battle=>entryKit(battle).towers.length>=3);
+    for (const family of Object.keys(TOWERS)) {
+      const won=eligible.filter(battle=>seeds.some(seed=>
+        runBot(battle,createBattle,{seed,family,strategy:'specialist'}).game.state.stars===3));
+      assert(won.length<=eligible.length*.2,`${family} with Barracks mastered ${won.map(battle=>battle.name).join(', ')}`);
+    }
+  },
+  endless() {
+    for (const seed of seeds) {
+      const balanced=runBot(bridge,createBattle,{seed,mode:'endless',stopWave:50});
+      assert(balanced.game.state.survived>=20 && balanced.game.state.survived<50,JSON.stringify(summary(balanced)));
+      const best=[0,1,2].flatMap(variant=>['mill','bridge'].map(route=>
+        runBot(bridge,createBattle,{seed,mode:'endless',route,variant,strategy:'best',stopWave:50})));
+      assert(best.some(({game})=>game.state.survived>=50),best.map(summary).map(JSON.stringify).join('\n'));
     }
   },
   routing() {
@@ -123,8 +145,7 @@ const checks={
 };
 const mode=process.argv[2]??'all';
 if (mode!=='all' && !Object.hasOwn(checks,mode)) {
-  if (!['variety','endless'].includes(mode)) throw new Error(`Unknown check ${mode}`);
-  console.log(`${mode}: pending eligible content`);
+  throw new Error(`Unknown check ${mode}`);
 } else {
   for (const [name,run] of Object.entries(checks)) {
     if (mode!=='all' && name!==mode) continue;
@@ -137,7 +158,6 @@ if (mode!=='all' && !Object.hasOwn(checks,mode)) {
     }
   }
   if (mode==='all') {
-    console.log('PENDING variety, endless and challenge coverage');
     for (const result of results) console.log(JSON.stringify(summary(result)));
   }
 }

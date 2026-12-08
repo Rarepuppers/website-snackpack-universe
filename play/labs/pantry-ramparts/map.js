@@ -1,11 +1,11 @@
 import { atlasEdges, atlasPanels, atlasRegions } from './atlas-layout.js';
 import { chapterPins } from './chapter-pins.js';
-import { BATTLE_IDS } from './data/content.js';
+import { BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, MODE_LABELS, MODES, modeUnlocked } from './data/content.js';
 
 const names=['Flourmill','Oven Lane','Bakery Bridge','Cider Turn','Granary','Rat King'];
 
 export function status(save,index) {
-  if (index>=BATTLE_IDS.length) return 'Beyond the demo';
+  if (index>=BATTLE_IDS.length) return 'In development';
   if (save.stars[BATTLE_IDS[index]]) return 'Restored';
   if (index===0 || save.stars[BATTLE_IDS[index-1]]) return 'Under siege';
   return 'Locked';
@@ -16,9 +16,9 @@ export function nextBattle(save) {
   return next===-1?BATTLE_IDS.length-1:next;
 }
 
-export function chapter({save,selected,battles,button}) {
+export function chapter({save,selected,battles,button,selectedMode,heroChoice}) {
   const townStatus=status(save,selected);
-  const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'Beyond the demo':['locked','–']};
+  const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'In development':['locked','–']};
   const pins=names.map((name,index)=>{
     const state=status(save,index);
     const [classes,mark]=tags[state];
@@ -29,23 +29,43 @@ export function chapter({save,selected,battles,button}) {
   const unlocked=['Under siege','Restored'].includes(townStatus);
   const stars=save.stars[BATTLE_IDS[selected]];
   const count=Object.keys(save.stars).length;
-  const note=townStatus==='Beyond the demo'?'The web demo ends at Bakery Bridge.':
+  const id=BATTLE_IDS[selected];
+  const chapterDone=!!save.stars['rat-king'];
+  const hasModes=id===CHALLENGE_BOARD && chapterDone;
+  const modes=hasModes?`<div class="map-modes" aria-label="Battle modes">
+    ${MODES.map(mode=>button(`mode-${mode}`,MODE_LABELS[mode],'',
+      `aria-pressed="${mode===selectedMode}" ${modeUnlocked(save,id,mode)?'':'disabled'}`)).join('')}
+    </div>`:'';
+  const canChooseHero=unlocked && (save.stars.granary||id==='granary');
+  const heroes=canChooseHero?`<div class="map-modes" aria-label="Choose hero">
+    ${button('hero-corgi','Corgi','',`aria-pressed="${heroChoice==='corgi'}"`)}
+    ${button('hero-waffle','Waffle','',`aria-pressed="${heroChoice==='waffle'}"`)}
+    </div>`:'';
+  const modeHint=selectedMode==='endless'?
+    `Best wave ${save.endless} · ${ENDLESS_MEDALS.filter(wave=>save.endless>=wave).length}/3 medals` :
+    selectedMode==='heroic'?`One heart · ${save.heroic?'Cleared':'Six harder waves'}` :
+    selectedMode==='iron'?`One elite wave · ${save.iron?'Cleared':'Barracks unavailable'}` : '';
+  const lockHint=hasModes && selectedMode==='campaign' && !modeUnlocked(save,id,'iron') ?
+    (stars===3?'Clear Heroic to unlock Iron.':'Earn three stars here to unlock Heroic.') : '';
+  const startLabel=selectedMode!=='campaign'?`Start ${MODE_LABELS[selectedMode]}`:stars?'Replay':'Start battle';
+  const note=townStatus==='In development'?'This town is outside the current chapter preview.':
     townStatus==='Locked'?`Save ${names[selected-1]} to open this road.`:battles[selected].brief;
   return `<header class="topbar map-top">${button('home','‹ Home','flat')}<h2>Bakery Hills Shire</h2>${button('atlas','Kingdoms','flat')}</header>
     <div class="map-layout">
-      <nav class="chapter-board" data-bridge="${save.stars['bakery-bridge']?'restored':'siege'}" aria-label="Bakery Hills landmarks">${pins}</nav>
+      <nav class="chapter-board" data-bridge="${chapterDone?'cleared':save.stars['bakery-bridge']?'restored':'siege'}" aria-label="Bakery Hills landmarks">${pins}</nav>
       <section class="panel map-brief" aria-labelledby="brief-town">
-        <small class="map-count">${count}/3 demo battles cleared</small><h3 id="brief-town">${names[selected]}</h3>
+        <small class="map-count">${count}/${BATTLE_IDS.length} preview battles cleared</small><h3 id="brief-town">${names[selected]}</h3>
         <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
-        <p class="map-note">${note}</p>
-        ${button('start',stars?'Replay':'Start battle','accent',unlocked?'':'disabled')}
+        <p class="map-note">${modeHint||lockHint||note}</p>
+        ${modes}${heroes}
+        ${button('start',startLabel,'accent',unlocked?'':'disabled')}
       </section>
     </div>`;
 }
 
 export function atlas({save,selectedRegion,button}) {
   const names=atlasRegions.map(region=>region.name);
-  const status=selectedRegion?'Beyond the demo':`${Object.keys(save.stars).length}/3 demo battles cleared`;
+  const status=selectedRegion?save.stars['rat-king']?'Full Game · Preview':'Defeat the Rat King first':`${Object.keys(save.stars).length}/${BATTLE_IDS.length} preview battles cleared`;
   return `<header class="topbar atlas-top">${button('map','‹ Chapter Map','flat')}<h2>Campaign Atlas</h2>${button('home','Home','flat')}</header>
     <div class="atlas-layout">
       <nav class="atlas-scroll" aria-label="Campaign regions"><div class="atlas-board">
@@ -60,7 +80,7 @@ export function atlas({save,selectedRegion,button}) {
           <select id="region-list" aria-label="Region list">${atlasRegions.map(({shortName:name},i)=>`<option value="${i}" ${i===selectedRegion?'selected':''}>${name}</option>`).join('')}</select>
           ${button('next-region','›','',`aria-label="Next region" ${selectedRegion===2?'disabled':''}`)}</div>
         <div aria-live="polite"><h3>${names[selectedRegion]}</h3><p class="town-state">${status}</p></div>
-        ${selectedRegion===0?button('map','Open chapter','accent'):button('region-0','Current region')}
+        ${selectedRegion===0?button('map','Open chapter','accent'):save.stars['rat-king']?button('offer','See Full Game','accent'):button('region-0','Current region')}
       </section>
     </div>`;
 }

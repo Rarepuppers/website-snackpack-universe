@@ -1,0 +1,299 @@
+{
+  "id": "cider-turn",
+  "kingdom": "bakery",
+  "index": 3,
+  "name": "Cider Turn",
+  "brief": "Try a Mage Tower against the armoured Rat Squires. Open a built tower to buy Tier 2 before the packed waves.",
+  "startGold": 185,
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": 0.55
+        },
+        {
+          "x": -2.8,
+          "y": 0.04,
+          "z": 0.63
+        },
+        {
+          "x": -1.85,
+          "y": 0.04,
+          "z": -0.02
+        },
+        {
+          "x": -0.93,
+          "y": 0.04,
+          "z": -1.03
+        },
+        {
+          "x": 0.25,
+          "y": 0.04,
+          "z": -1.12
+        },
+        {
+          "x": 1.28,
+          "y": 0.04,
+          "z": -0.52
+        },
+        {
+          "x": 2.54,
+          "y": 0.04,
+          "z": -0.15
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -3.97,
+          "y": 0.76,
+          "z": 0.22
+        },
+        {
+          "x": -1.02,
+          "y": 0.72,
+          "z": -0.15
+        },
+        {
+          "x": 1.04,
+          "y": 0.71,
+          "z": -0.08
+        },
+        {
+          "x": 2.54,
+          "y": 0.52,
+          "z": -0.15
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.28,
+      "z": -0.32
+    },
+    {
+      "id": "p2",
+      "x": -2.51,
+      "z": 1.56
+    },
+    {
+      "id": "p3",
+      "x": -1.67,
+      "z": -1.12
+    },
+    {
+      "id": "p4",
+      "x": -0.24,
+      "z": -0.03
+    },
+    {
+      "id": "p5",
+      "x": 1.19,
+      "z": -1.71
+    },
+    {
+      "id": "p6",
+      "x": 1.87,
+      "z": 0.65
+    }
+  ],
+  "heroSpawn": {
+    "x": 1.25,
+    "z": 0
+  },
+  "keep": {
+    "x": 2.54,
+    "z": -0.15
+  },
+  "hazards": [],
+  "waves": [
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 4,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 4,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 4.575
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 5.49
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 8,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 0
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 4,
+          "path": "air",
+          "spacing": 1.5,
+          "at": 7.32
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 9,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 6,
+          "path": "ground",
+          "spacing": 1.5,
+          "at": 8.235
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 10,
+          "path": "ground",
+          "spacing": 1.05,
+          "at": 0
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "spacing": 1.05,
+          "at": 6.405
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 11,
+          "path": "ground",
+          "spacing": 1.05,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 7,
+          "path": "ground",
+          "spacing": 1.05,
+          "at": 7.046
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "spacing": 1.05,
+          "at": 11.529
+        }
+      ]
+    },
+    {
+      "delay": 18,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.05,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 9,
+          "path": "ground",
+          "spacing": 1.05,
+          "at": 8.326
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 6,
+          "path": "air",
+          "spacing": 1.05,
+          "at": 14.091
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "tower",
+      "id": "mage",
+      "when": "briefing"
+    },
+    {
+      "type": "tier",
+      "id": "tier-2",
+      "when": "briefing"
+    }
+  ],
+  "decor": "cider_turn_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

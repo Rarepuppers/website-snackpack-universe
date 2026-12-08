@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BATTLE_IDS } from './data/content.js';
+import { BATTLE_IDS, ENEMIES, HEROES, TOWERS, modeUnlocked } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -13,6 +13,7 @@ const sound=createSound(save.settings);
 const perfSeconds=Number(new URLSearchParams(location.search).get('perf'));
 let game,board,frame,activeBuild=0,screen='home';
 let selected=nextBattle(save), selectedRegion=0, selectedPlot=null, aim=null;
+let selectedMode='campaign', heroChoice=save.hero, offeredAction=null;
 let stopped=false,resolving=false,firstClear=false,showRestored=false;
 let speed=1,clock=0,carry=0,hudTick=-1,lastWidth=0,lastHeight=0,perf;
 let byBattle=[];
@@ -43,7 +44,7 @@ function leaveBattle(keepCheckpoint=true) {
 
 function navigate(next) {
   leaveBattle();
-  const mapState={save,battles:byBattle,button,selected,selectedRegion};
+  const mapState={save,battles:byBattle,button,selected,selectedRegion,selectedMode,heroChoice};
   if (next==='map') {
     setScreen('map',chapter(mapState));
     if (showRestored) {
@@ -56,7 +57,12 @@ function navigate(next) {
   } else setScreen('home',home(!!save.battle));
 }
 
+function recordDiscovery() {
+  save.seen=[...new Set([...save.seen,...game.state.spawns.map(spawn=>spawn.type)])];
+}
 function remember() {
+  recordDiscovery();
+  if (game.battle.mode==='endless') save.endless=Math.max(save.endless,game.state.survived);
   save.battle=game.checkpoint();
   if (!writeSave(save) && screen==='battle') announce('Progress could not be saved on this device.');
 }
@@ -135,8 +141,8 @@ function plotControls() {
     control.style.top=`${pos.top}%`;
     control.classList.toggle('built',!!tower);
     control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
-    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(tower.tower==='archer'?'Archer Post':'Barracks'):'empty'}`);
-    control.firstElementChild.textContent=tower?(tower.tower==='archer'?'➶':'♜'):'+';
+    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(`${TOWERS[tower.tower].name}, tier ${tower.tier}`):'empty'}`);
+    control.firstElementChild.textContent=tower?({archer:'➶',barracks:'♜',mage:'✧'}[tower.tower]):'+';
   }
 }
 
@@ -181,15 +187,22 @@ function finish() {
   resolving=true;
   stopped=true;
   const {battle,state}=game;
-  firstClear=state.status==='won' && !save.stars[battle.id];
+  recordDiscovery();
+  firstClear=!battle.mode && state.status==='won' && !save.stars[battle.id];
+  if (battle.mode==='endless') save.endless=Math.max(save.endless,state.survived);
   if (state.status==='won') {
-    save.stars[battle.id]=Math.max(state.stars,save.stars[battle.id]??0);
-    if (battle.id==='bakery-bridge' && firstClear) showRestored=true;
+    if (battle.mode==='heroic') save.heroic=true;
+    else if (battle.mode==='iron') save.iron=true;
+    else if (!battle.mode) {
+      save.stars[battle.id]=Math.max(state.stars,save.stars[battle.id]??0);
+      if (['bakery-bridge','rat-king'].includes(battle.id) && firstClear) showRestored=true;
+      if (battle.id==='granary' && firstClear) save.hero=game.kit.hero;
+    }
   }
   save.battle=null;
   writeSave(save);
   leaveBattle(false);
-  setScreen('results',results(game,firstClear));
+  setScreen('results',results(game,firstClear,save.endless));
   focusAction('map');
 }
 
@@ -229,8 +242,15 @@ function renderFrame(now) {
   frame=requestAnimationFrame(renderFrame);
 }
 
-async function openBattle(index,checkpoint=null) {
-  if (!byBattle[index] || !['Under siege','Restored'].includes(status(save,index))) return;
+async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}={}) {
+  const battle=byBattle[index];
+  const savedMode=checkpoint?.mode??'campaign';
+  const requestedMode=checkpoint && compatible(checkpoint) && modeUnlocked(save,battle?.id,savedMode)?savedMode:mode;
+  if (!battle || !['Under siege','Restored'].includes(status(save,index)) || !modeUnlocked(save,battle.id,requestedMode)) return;
+  const canUseWaffle=battle.id==='granary' || !!save.stars.granary;
+  const requestedHero=(checkpoint?.hero??hero)==='waffle' && canUseWaffle?'waffle':'corgi';
+  selectedMode=requestedMode;
+  heroChoice=requestedHero;
   leaveBattle();
   selected=index;
   selectedPlot=null;
@@ -245,12 +265,12 @@ async function openBattle(index,checkpoint=null) {
   perf=startPerf();
   let recovered=false;
   game=null;
-  if (checkpoint && compatible(checkpoint)) {
-    try {game=replay(byBattle[index],checkpoint)} catch {recovered=true}
+  if (checkpoint?.id===battle.id && savedMode===requestedMode && (checkpoint.hero??'corgi')===requestedHero && compatible(checkpoint)) {
+    try {game=replay(battle,checkpoint)} catch {recovered=true}
   } else recovered=!!checkpoint;
   if (!game || game.state.status!=='playing') {
     const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-    game=createBattle(byBattle[index],seed);
+    game=createBattle(battle,seed,{mode:requestedMode,hero:requestedHero});
   }
   sound.reset();
   sound.setMusic(true);
@@ -275,7 +295,8 @@ async function openBattle(index,checkpoint=null) {
   }
   board=graphics;
   const startNote=recovered?'The previous checkpoint could not resume. Town progress is saved.':
-    game.battle.index===0 && game.state.tick===0?'Choose a plot to build your first Archer Post.':'';
+    game.battle.index===0 && game.state.tick===0?'Choose a plot to build your first Archer Post.':
+      game.battle.id==='cider-turn' && game.state.tick===0?'Mage Tower is available. Magic bypasses physical armour.':'';
   announce(startNote);
   plotControls();
   remember();
@@ -298,7 +319,7 @@ function retry() {
   dialog.close();
   const index=game.battle.index;
   save.battle=null;
-  void openBattle(index);
+  void openBattle(index,null,{mode:game.battle.mode,hero:game.kit.hero});
 }
 
 function submitAim(position) {
@@ -308,13 +329,44 @@ function submitAim(position) {
   }
 }
 
+function showOffer() {
+  if (!save.stars['rat-king']) return;
+  openDialog('Full Game preview',`<p>Honey Harbour and Chilli Ridge · 12 more battles</p>
+    <p>One-time unlock · US$2.99 in this preview. The store will show your local price.</p>
+    <div class="actions">${button('offer-continue','Preview purchase','accent')}
+    ${button('offer-restore','Preview restore')}${button('close-dialog','Close')}</div>`);
+}
+
+function enterAdultCheck(action) {
+  if (!save.stars['rat-king']) return;
+  offeredAction=action;
+  openDialog('For grown-ups',`<form id="offer-answer"><label for="answer">What is 27 + 18?</label>
+    <input id="answer" type="number" inputmode="numeric" required>
+    <button class="accent" type="submit">Continue</button>
+    ${button('offer-back','Back')}<p id="offer-message" role="status"></p></form>`);
+}
+
+dialog.addEventListener('submit',event=>{
+  if (event.target.id!=='offer-answer') return;
+  event.preventDefault();
+  if (dialog.querySelector('#answer').value!=='45') {
+    dialog.querySelector('#offer-message').textContent='Try again.';
+    return;
+  }
+  openDialog(offeredAction==='restore'?'Restore preview':'Purchase preview',
+    `<p>This preview does not use the store or change access.</p>${button('offer-back','Back','accent')}`);
+});
+
 const actions={
   home:()=>navigate('home'), atlas:()=>navigate('atlas'),map:()=>navigate('map'),
   'previous-region':()=>changeRegion(selectedRegion-1,'previous-region'),
   'next-region':()=>changeRegion(selectedRegion+1,'next-region'),
-  play:()=>void openBattle(save.battle?BATTLE_IDS.indexOf(save.battle.id):nextBattle(save),save.battle),
-  start:()=>void openBattle(selected),
-  next:()=>void openBattle(nextBattle(save)),
+  play:()=>{
+    const index=save.battle?BATTLE_IDS.indexOf(save.battle.id):nextBattle(save);
+    void openBattle(index,save.battle,{hero:BATTLE_IDS[index]==='granary'&&!save.stars.granary?'waffle':save.hero});
+  },
+  start:()=>void openBattle(selected,null,{mode:selectedMode,hero:heroChoice}),
+  next:()=>{const index=game.battle.index+1;void openBattle(index,null,{hero:BATTLE_IDS[index]==='granary'&&!save.stars.granary?'waffle':save.hero})},
   retry,pause,resume,
   'restart-dialog':()=>openDialog('Restart battle?',`<p>This resets the current battle and keeps your town progress.</p>
     <div class="actions">${button('retry','Restart','accent')}${button('pause','Back')}</div>`),
@@ -330,13 +382,22 @@ const actions={
       focusAction('priority');
     }
   },
+  upgrade:()=>{if (command({type:'upgrade',plotId:selectedPlot})) closePlot(true)},
   sell:()=>{if (command({type:'sell',plotId:selectedPlot})) closePlot(true)},
   wave:()=>{if(command({type:'wave'}) && selectedPlot) closePlot()},
   options:showOptions,
   'close-options':()=>screen==='battle'?pause():dialog.close(),
   'close-dialog':()=>dialog.close(),
-  heroes:()=>openDialog('Heroes','<p>Corgi-on-the-Cob · Shield Charge</p>'+button('close-dialog','Close','accent')),
-  bestiary:()=>openDialog('Bestiary','<p>Rat Raider, armoured Rat Squire, Ant Sapper and Wasp Rider. Archers can hit air targets.</p>'+button('close-dialog','Close','accent')),
+  heroes:()=>openDialog('Heroes',Object.values(HEROES).map(hero=>
+    `<p><strong>${hero.name}</strong> · ${hero.flying && !save.stars.granary?'Available at Granary':hero.skill}</p>`).join('')+
+    button('close-dialog','Close','accent')),
+  bestiary:()=>openDialog('Bestiary',`<p>${save.seen.length} of ${Object.keys(ENEMIES).length} foes discovered</p>
+    ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies raiders at half health':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
+    ${button('close-dialog','Close','accent')}`),
+  offer:showOffer,
+  'offer-continue':()=>enterAdultCheck('purchase'),
+  'offer-restore':()=>enterAdultCheck('restore'),
+  'offer-back':showOffer,
 };
 
 document.addEventListener('click',({target,clientX,clientY})=>{
@@ -349,6 +410,24 @@ document.addEventListener('click',({target,clientX,clientY})=>{
   const action=control.dataset.action;
   if (action.startsWith('town-')) {
     selected=Number(action.slice(5));
+    selectedMode='campaign';
+    heroChoice=BATTLE_IDS[selected]==='granary' && !save.stars.granary?'waffle':save.hero;
+    navigate('map');
+    focusAction(action);
+  } else if (action.startsWith('mode-')) {
+    const mode=action.slice(5);
+    if (!modeUnlocked(save,BATTLE_IDS[selected],mode)) return;
+    selectedMode=mode;
+    navigate('map');
+    focusAction(action);
+  } else if (action.startsWith('hero-')) {
+    const hero=action.slice(5);
+    if (!Object.hasOwn(HEROES,hero) || (hero==='waffle' && !save.stars.granary && BATTLE_IDS[selected]!=='granary')) return;
+    heroChoice=hero;
+    if (save.stars.granary) {
+      save.hero=hero;
+      writeSave(save);
+    }
     navigate('map');
     focusAction(action);
   } else if (action.startsWith('region-')) changeRegion(Number(action.slice(7)));
@@ -404,9 +483,16 @@ document.addEventListener('keydown',event=>{
 
 try {
   byBattle=await Promise.all(BATTLE_IDS.map(id=>loadAsset(`data/battles/${id}.json`,'json')));
+  const priorDiscoveries=byBattle.filter(battle=>save.stars[battle.id])
+    .flatMap(battle=>battle.waves.flatMap(wave=>wave.groups.map(group=>group.enemy)));
+  const seen=[...new Set([...save.seen,...priorDiscoveries])];
+  if (seen.length!==save.seen.length) {
+    save.seen=seen;
+    writeSave(save);
+  }
   navigate(location.hash==='#map'?'map':location.hash==='#atlas'?'atlas':'home');
 } catch (error) {
-  app.innerHTML='<section class="panel"><h2>Unable to load the demo</h2><p>Reload to try again.</p></section>';
+  app.innerHTML='<section class="panel"><h2>Unable to load the preview</h2><p>Reload to try again.</p></section>';
   app.removeAttribute('aria-busy');
   console.error(error);
 }

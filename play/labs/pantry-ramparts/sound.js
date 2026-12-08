@@ -1,7 +1,7 @@
 import {assetURL} from './assets.js';
 
 const loud=['keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored'];
-const quiet=['archer-shot','arrow-hit','crumb-poof'];
+const quiet=['archer-shot','arrow-hit','spell-hit','crumb-poof'];
 
 export function createSound(settings) {
   const pools=new Map();
