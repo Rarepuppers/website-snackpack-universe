@@ -1594,7 +1594,13 @@ window.SnackHaulBilling = (b) => {
     if (b.pro) { toast("Full game unlocked! The Bread Van is in your garage.", 2600); play("unlock", 0.8) || play("goal", 0.7); }
   }
   if (state.unlockOpen) unlockSheet();
-  else if (state.mode === "menu") renderScreen();
+  else if (state.mode === "menu") {
+    const scrollTop = ui.querySelector(".panel")?.scrollTop ?? 0;
+    renderScreen();
+    const panel = ui.querySelector(".panel");
+    if (panel) panel.scrollTop = scrollTop;
+    if (state.screen === "settings" && b.note) panel?.querySelector(".billing-note")?.scrollIntoView({ block: "nearest" });
+  }
 };
 function buyFullGame() { billing.busy = true; billing.note = ""; unlockSheet(); tellApp({ type: "buy" }); }
 function restoreFullGame() { billing.busy = true; billing.note = ""; if (state.unlockOpen) unlockSheet(); tellApp({ type: "restore" }); }
