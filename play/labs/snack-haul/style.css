@@ -105,6 +105,8 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .settings-volume input { width: min(140px, 35vw); accent-color: var(--sun); }
 .settings-reset { margin-top: 10px; }
 .settings-reset .tab { color: var(--bad); }
+.pause-settings { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pause-settings .tab { flex: 0 1 auto; min-height: 44px; }
 
 @media (max-width: 640px) {
   .settings-row { grid-template-columns: minmax(0, 1fr); }
@@ -116,6 +118,10 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 #drive button { pointer-events: auto; }
 .hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; align-items: center; font-weight: 800; }
 .chip { background: #fff8ebe6; color: #2d1b0c; border-radius: 10px; padding: 5px 8px; font-size: .86rem; white-space: nowrap; }
+/* The load count wraps, or drops below the progress bar while loads wait at a stop, so it never pushes Pause off the edge. */
+#load { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.15; }
+.hud > :is(.pause, .chip:not(#load)) { flex-shrink: 0; }
+@media (max-width: 760px) { #load.split { position: absolute; top: 58px; left: 0; white-space: nowrap; } }
 .chip.warn { background: var(--bad); color: #fff; }
 .chip.extra { background: #ffc93a; color: #2d1b0c; font-weight: 700; }
 .chip.gap { font-variant-numeric: tabular-nums; min-width: 3.6em; text-align: center; }

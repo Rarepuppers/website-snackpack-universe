@@ -903,7 +903,7 @@ function startDelivery(delivery) {
   ui.innerHTML = ""; veil.classList.remove("on");
   driveEl.hidden = false;
   const label = delivery.topup ? "Top-Up Run: stop at each mat to load one more" : delivery.testDrive ? "Test Drive: " + delivery.name + " in the " + SH.truckSpec(truckId).name : delivery.long ? "Long Haul" : delivery.daily ? "World Tour Daily: " + SH.REGIONS[delivery.region].name + " in the " + SH.truckSpec(truckId).name : delivery.order ? SH.CUSTOMERS[delivery.customer].name + ": " + delivery.name : delivery.name || SH.REGIONS[delivery.region].name + " " + (delivery.index + 1);
-  toast(label + ": " + (delivery.winter ? delivery.dropoffs + " porches" : game.total + " loads"), 1700);
+  toast(label + ": " + (delivery.winter ? delivery.dropoffs + " porches" : loadSummary(delivery)), 1700);
   const ch = !delivery.long && !delivery.daily && save.stars[delivery.id] && !save.challenge[delivery.id] ? SH.challengeFor(delivery.id) : null;
   if (delivery.winter) hint("Stop on each doormat, then return to the depot",4500);
   else if (delivery.order) hint(SH.orderText(delivery), 4500);
@@ -961,13 +961,25 @@ function coach(g) {
   if (!h.fuel && g.fuel / g.maxFuel < 0.22) { h.fuel = true; toast("Low fuel!", 1100); play("low_fuel", 0.7) || beep(330, 0.2, "square", 0.04); }
 }
 
+// What starts on the truck and what waits at the pickup stop, for the cards and the start message.
+function loadSummary(d) {
+  const n = d.load.length, later = d.pickup || 0;
+  return later ? (n - later) + " loaded · " + later + " to pick up" : n + " load" + (n === 1 ? "" : "s");
+}
+// The same numbers while driving (no-break spaces keep each half whole if the label wraps), counted from the loads really on the truck.
+function loadStatus(g) {
+  const live = g.live(), waiting = g.pending.length;
+  if (waiting) return live + "\u00a0loaded · " + waiting + "\u00a0to\u00a0pick\u00a0up";
+  if (g.delivery.topup) return live + " loaded";
+  return live + "/" + g.total + (g.pickupState === "missed" ? " · " + g.delivery.pickup + "\u00a0missed" : "");
+}
+
 function hud(g) {
   const live = g.live();
-  const loadText = g.delivery.winter ? g.homes + "/" + g.delivery.dropoffs + " porches" :
-    live + "/" + g.total + (g.pending.length ? " +" + g.pending.length : "");
-  if (state.hudLoad !== loadText) { state.hudLoad = loadText; $("load").innerHTML = ico("load", "📦") + " " + loadText; }
+  const loadText = g.delivery.winter ? g.homes + "/" + g.delivery.dropoffs + " porches" : loadStatus(g);
+  if (state.hudLoad !== loadText) { state.hudLoad = loadText; $("load").innerHTML = ico("load", "📦") + "\u00a0" + loadText; $("load").setAttribute("aria-label", g.delivery.winter ? loadText + " visited" : g.pending.length ? loadText : loadText.replace("/", " of ") + " loads on the truck"); }
   // Warnings carry a shape as well as a colour (Q19).
-  $("load").className = !g.delivery.winter && live + g.pending.length - 1 < g.need && g.total > 1 ? "chip warn" : "chip";
+  $("load").className = (!g.delivery.winter && live + g.pending.length - 1 < g.need && g.total > 1 ? "chip warn" : "chip") + (g.pending.length && !g.delivery.winter ? " split" : "");
   // Hold for more: bonus loads get their own chip, so they never mix with the route's loads.
   const extra = g.bonusOn && !g.delivery.topup ? g.bonusLive() : 0;
   if (state.hudExtra !== extra) { state.hudExtra = extra; $("extra").hidden = !extra; $("extra").textContent = "+" + extra + " extra"; $("extra").setAttribute("aria-label", extra + " bonus load" + (extra > 1 ? "s" : "") + " on board"); }
@@ -1615,14 +1627,31 @@ function pause() {
   const what = d.order ? SH.orderText(d) : ch ? "Challenge: " + SH.challengeText(ch) + (save.challenge[d.id] ? " ✓" : "") : "";
   const m = state.game.medals;
   sheet.innerHTML = `<h2>Paused</h2>${what ? `<p class="challenge">${esc(what)}</p>` : ""}${d.long || d.winter ? "" : `<p>Gold ${m.gold}s with the whole load, silver ${m.silver}s, bronze ${m.bronze}s.</p>`}
-    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="resume">Keep driving</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Back to Garage</button>' : '<button class="btn" data-act="home">Home</button>'}<button class="btn" data-act="settings">Settings</button></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="resume">Keep driving</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Back to Garage</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
+    <div class="row pause-settings" role="group" aria-label="Quick settings">${quickSettings()}</div>`;
   veil.classList.add("on");
+}
+// Sound, music and vibration on the pause card: changing them keeps the run going.
+function quickSettings() {
+  const one = (group, label, on) => `<button class="tab" data-quick="${group}" aria-pressed="${on}">${label} ${on ? "on" : "off"}</button>`;
+  return one("sound", "Sound", !!save.sound) + one("music", "Music", save.music !== false) +
+    (nativeApp ? one("haptics", "Vibration", save.haptics !== false) : "");
 }
 sheet.addEventListener("click", (e) => {
   if (e.target.closest("[data-buy]") && !e.target.closest("[data-buy]").disabled) return buyFullGame();
   if (e.target.closest("[data-retry]")) { askForPrice(); return unlockSheet(); }
   if (e.target.closest("[data-restore]") && !e.target.closest("[data-restore]").disabled) return restoreFullGame();
   if (e.target.closest("[data-unlock]")) return showUnlock(e.target.closest("[data-unlock]").dataset.unlock);
+  const quick = e.target.closest("[data-quick]");
+  if (quick) {
+    const group = quick.dataset.quick;
+    applyAudioSetting(group, quick.getAttribute("aria-pressed") !== "true");
+    persist();
+    const row = sheet.querySelector(".pause-settings");
+    row.innerHTML = quickSettings();
+    row.querySelector(`[data-quick="${group}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const b = e.target.closest("[data-act]");
   if (!b) return;
   const a = b.dataset.act;
@@ -1640,7 +1669,6 @@ sheet.addEventListener("click", (e) => {
   }
   if (a === "garage-buy") return selectGarageTruck(b.dataset.truck);
   if (a === "home") { state.unlockOpen = false; toMenu("home"); }
-  if (a === "settings") { state.unlockOpen = false; toMenu("settings"); }
   if (a === "play") { state.unlockOpen = false; return location.assign(STORE_URL); }
   if (a === "skip") return startDelivery(SH.findDelivery("bakery-3"));
   // Long Haul: the same road again, or a new one.
@@ -1704,6 +1732,7 @@ document.addEventListener("visibilitychange", () => {
 // The app calls these for the Android back button and when it goes to the background.
 window.SnackHaulBack = () => {
   if (state.mode === "drive") return pause();
+  if (state.mode === "replay") return endReplay();
   if (state.mode === "paused") { veil.classList.remove("on"); state.mode = "drive"; return kick(); }
   if (state.unlockOpen) return closeUnlock();
   if (state.mode === "result") return backToDeliveries();
@@ -1921,7 +1950,7 @@ function longScreen() {
 
 // ════ Daily and weekly: the daily delivery, the Weekly Cup, contracts ═
 function eventsScreen() {
-  const today = localDate(), doneToday = save.daily.last === today;
+  const today = localDate(), doneToday = save.daily.last === today, tour = SH.dailyDelivery(today);
   // A streak only stands if the last daily was today or yesterday.
   const y = new Date(); y.setDate(y.getDate() - 1);
   const live = save.daily.last === today || save.daily.last === localDate(y) ? save.daily.streak : 0;
@@ -1933,7 +1962,8 @@ function eventsScreen() {
   const w = weekJob();
   ui.innerHTML = `<section class="panel">${panelHead("Daily and weekly")}
     <h3 class="small">${ico("daily_tour", ico("daily"))} World Tour Daily</h3>
-    <p class="sub">Today: ${esc(SH.REGIONS[SH.dailyRegion(today)].name)} in the ${esc(SH.truckSpec(SH.dailyDelivery(today).truck).name)}. The same road and the same loaner truck for everyone, in a different region each day. Day 7 of a streak pays 150 more.</p>
+    <p class="sub">Today: ${esc(SH.REGIONS[SH.dailyRegion(today)].name)} in the ${esc(SH.truckSpec(tour.truck).name)}. The same road and the same loaner truck for everyone, in a different region each day. Day 7 of a streak pays 150 more.</p>
+    <p class="sub" data-daily-load>${ico("load", "📦")} ${esc(loadSummary(tour))}</p>
     <div class="cal">${cal}</div>
     <button class="btn${doneToday ? "" : " primary"}" data-nav="daily">${doneToday ? "Drive it again" : "Drive today's delivery +" + SH.BALANCE.dailyPay}</button>
     <h3 class="small">${ico("medal_gold", "🏆")} Weekly Cup</h3>
@@ -2216,6 +2246,20 @@ function settingsScreen() {
     </section>`;
 }
 
+function applyAudioSetting(group, on) {
+  save[group] = on;
+  if (group === "haptics") { if (on) buzz("light"); return; }
+  const keep = audio.wantMusic;
+  if (on) {
+    ensureAudio();
+    if (group === "music") audio.musicName = "";
+    setMusic(keep || menuMusic());
+  } else {
+    if (group === "sound") engineSound(null, false);
+    setMusic(""); audio.wantMusic = keep;
+  }
+}
+
 ui.addEventListener("click", (e) => {
   const t = (s) => e.target.closest(s);
   if (t("[data-privacy]")) return tellApp({ type: "privacy" });
@@ -2308,9 +2352,7 @@ ui.addEventListener("click", (e) => {
   }
   if ((b = t("[data-set]"))) {
     const group = b.dataset.set, v = b.dataset.val;
-    if (group === "music") { save.music = v === "1"; const keep = audio.wantMusic; if (save.music) { ensureAudio(); audio.musicName = ""; setMusic(keep || menuMusic()); } else { setMusic(""); audio.wantMusic = keep; } }
-    if (group === "haptics") { save.haptics = v === "1"; if (save.haptics) buzz("light"); }
-    if (group === "sound") { save.sound = v === "1"; if (save.sound) { ensureAudio(); setMusic(audio.wantMusic || menuMusic()); } else { engineSound(null, false); const keep = audio.wantMusic; setMusic(""); audio.wantMusic = keep; } }
+    if (["music", "haptics", "sound"].includes(group)) applyAudioSetting(group, v === "1");
     if (group === "shake") {
       save.motionPicked = v !== "device";
       if (save.motionPicked) save.shake = v === "1";
