@@ -235,6 +235,11 @@ const worldCharacter = person => {
   assert(place, person.id);
   return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}<br>${gameLinks(person.appearances)}</li>`;
 };
+for (const id of Object.keys(snackverse.animalAppearances)) assert(byId.has(id), id);
+const worldAnimal = record => {
+  const games = snackverse.animalAppearances[record.id];
+  return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
+};
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
@@ -249,7 +254,7 @@ ${snackverse.people.map(worldCharacter).join("\n")}
 <section class="cast-section"><h2>Other characters</h2><ul>${snackverse.otherCharacters.map(worldCharacter).join("\n")}</ul></section>
 <section class="cast-section" id="animals"><h2>Animal characters</h2>
 <p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
-<ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(record => `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}</li>`).join("\n")}</ul></section>`);
+<ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`);
 output("snackverse/index.html", codex.replace("<title>", `<link rel="canonical" href="https://www.snackpackuniverse.com/snackverse/">\n<meta name="description" content="${escape(codexIntro)}">\n<title>`));
 
 for (const record of characters) {

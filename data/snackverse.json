@@ -24,6 +24,16 @@
     { "id": "snack-haul-depot", "name": "Snack Haul Depot", "description": "Sort crates, load pallets and send the trucks out to the regions in Oven to Order.", "landmarks": ["Dispatch dock"], "appearances": ["oven-to-order"] },
     { "id": "bistro", "name": "The Bistro", "description": "Tabletop Hole visits the Bistro after hours. In Tilt Survivors, runaway crumbs spill onto the tabletop.", "landmarks": ["Bistro tabletop"], "appearances": ["tabletop-hole", "tilt-survivors"] }
   ],
+  "animalAppearances": {
+    "corgi-on-the-cob": ["snack-haul", "tilt-survivors"],
+    "bark-b-q": ["snack-haul"],
+    "belgian-waffle": ["snack-haul", "tilt-survivors"],
+    "booklava": ["snack-haul"],
+    "ted-e-bear": ["tilt-survivors"],
+    "panda-cake": ["tilt-survivors"],
+    "pork-ulele": ["tilt-survivors"],
+    "foxy-lox": ["tilt-survivors"]
+  },
   "games": {
     "snack-haul": "Snack Haul",
     "oven-to-order": "Oven to Order",
