@@ -213,7 +213,7 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 #battle-canvas,#fallback-art {display:block;position:absolute;inset:0;width:100%;height:100%}
 #fallback-art {object-fit:contain}
 #fallback-art[hidden],#battle-canvas[hidden] {display:none}
-#actors,#plots {position:absolute;inset:0;pointer-events:none}
+#fallback-route,#actors,#plots {position:absolute;inset:0;pointer-events:none}
 .live-battle .plot {
   position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
   width:48px;height:48px;min-width:48px;min-height:48px;padding:0;
@@ -227,6 +227,9 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 .bookmark {position:absolute;left:10px;bottom:7px;z-index:1;font-size:12px;color:#fff0cb;background:#2a1b14d9;padding:4px 8px;border-radius:5px;pointer-events:none}
 .bookmark:empty {display:none}
 .fallback-unit {display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;color:white;border:1px solid #251b16;border-radius:50%;background:#a2493a;font-size:10px}
+#fallback-route span { position:absolute; width:7px; height:7px; border:1px solid #513a27; transform:translate(-50%,-50%); }
+#fallback-route .trail-dot { background:#ffd36c; border-radius:50%; }
+#fallback-route .trail-diamond { background:#8df0dc; transform:translate(-50%,-50%) rotate(45deg); }
 .fallback-unit.wasp_rider {background:#b7811d}
 .fallback-unit.hero {background:#2f765e}
 .live-battle .radial {

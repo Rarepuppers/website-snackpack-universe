@@ -24,7 +24,7 @@ export function battleScreen(game) {
     <section class="board" id="board" aria-label="Battlefield">
       <img id="fallback-art" hidden alt="" src="assets/art/${game.battle.id.replaceAll('-','_')}-board.webp">
       <canvas id="battle-canvas" aria-hidden="true"></canvas>
-      <div id="actors" aria-hidden="true"></div><div id="plots">${plots}</div>
+      <div id="fallback-route" aria-hidden="true"></div><div id="actors" aria-hidden="true"></div><div id="plots">${plots}</div>
       <div id="plot-menu"></div><p class="game-status" id="game-status" role="status"></p>
       <p class="bookmark" id="aim-note"></p><span class="perf-status" id="perf-status" hidden></span>
     </section>

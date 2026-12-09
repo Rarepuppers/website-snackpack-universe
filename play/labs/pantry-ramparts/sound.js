@@ -1,11 +1,18 @@
 import {assetURL} from './assets.js';
 
 const loud=['boss-rally','keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
-const quiet=['archer-shot','arrow-hit','spell-hit','crumb-poof'];
+const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof'];
+const variants={
+  'arrow-hit':['arrow-hit','arrow-hit-alt'],
+  'armour-contact':['armour-contact','armour-contact-alt'],
+  'frost-impact':['spell-hit','spell-hit'],
+};
+const priority=['keep-leak','boss-rally','gate-thunk','battle-lost','town-restored'];
 
 export function createSound(settings) {
   const pools=new Map();
   const last=new Map();
+  const alternate=new Map();
   const supportsOgg=!!new Audio().canPlayType('audio/ogg');
   const extension=supportsOgg?'ogg':'m4a';
   let kingdom='bakery';
@@ -33,22 +40,29 @@ export function createSound(settings) {
       music.src=assetURL(`assets/audio/${name}.${extension}`);
     },
     events(events) {
-      if (!settings.Effects) return;
-      for (const {name,tick} of events) {
+      if (!settings.Effects || !events.length) return;
+      const important=[], routine=[];
+      for (const event of events) (priority.includes(event.name)?important:routine).push(event);
+      let routineStarts=0;
+      for (const {name,tick} of [...important,...routine]) {
+        const critical=priority.includes(name);
+        if (!critical && routineStarts>=3) break;
         if (tick-(last.get(name)??-Infinity)<(quiet.includes(name)?5:2)) continue;
         last.set(name,tick);
         let pool=pools.get(name);
         if (!pool) {
-          pool=[0,1].map(()=>{
-            const cue=name==='boss-rally'?'wave-call':name;
+          pool=(variants[name]??[name,name]).map(cue=>{
             const audio=new Audio(assetURL(`assets/audio/${cue}.${extension}`));
             audio.volume=loud.includes(name)?.52:quiet.includes(name)?.20:.33;
             return audio;
           });
           pools.set(name,pool);
         }
-        const audio=pool.find(voice=>voice.paused||voice.ended);
-        if (!audio) continue;
+        const next=alternate.get(name)??0;
+        const audio=pool[next].paused||pool[next].ended?pool[next]:pool[1-next];
+        if (!audio.paused && !audio.ended) continue;
+        alternate.set(name,pool.indexOf(audio)===0?1:0);
+        if (!critical) routineStarts++;
         audio.currentTime=0;
         play(audio);
         if (['keep-leak','boss-rally','town-restored','battle-lost'].includes(name)) {
@@ -58,6 +72,6 @@ export function createSound(settings) {
         }
       }
     },
-    reset() {last.clear(); restoreMusicVolume()},
+    reset() {last.clear(); alternate.clear(); restoreMusicVolume()},
   };
 }

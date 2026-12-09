@@ -405,6 +405,8 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       const magic=shot.type==='spell'||shot.type==='ice';
       const done=moveToward(shot,{...target,y:target.y+.20},magic?.19:.26);
       if (done) {
+        const armourContact=!magic && ENEMIES[target.type].armour>
+          ((target.exposedUntil??0)>state.tick?.15:0);
         hit(target,shot.damage,shot.type==='feather'?'piercing':magic?'magic':'physical');
         if (shot.exposure && !target.flying && alive(target)) target.exposedUntil=state.tick+ticks(3);
         if (shot.chill) {
@@ -417,7 +419,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
             }
           }
         }
-        event(magic?'spell-hit':'arrow-hit',target);
+        event(shot.chill?'frost-impact':magic?'spell-hit':armourContact?'armour-contact':'arrow-hit',target);
       } else pending.push(shot);
     }
     state.projectiles=pending;

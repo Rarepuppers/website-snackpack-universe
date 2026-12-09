@@ -127,6 +127,27 @@ function reportPerf(dt) {
 }
 
 function drawFallback(state,project) {
+  const trail=app.querySelector('#fallback-route');
+  const gate=game.battle.routingGate;
+  const route=state.active?state.waveRoute:state.route;
+  const path=gate && save.settings['Patterned routes']?game.paths[route]:null;
+  const key=path && !path.flying?`${path.id}:${lastWidth}:${lastHeight}`:'hidden';
+  if (trail.dataset.route!==key) {
+    trail.dataset.route=key;
+    trail.innerHTML='';
+    if (key!=='hidden') {
+      const secondary=route===gate.groundPathB;
+      for (let distance=1;distance<path.length;distance+=.29) {
+        const point=path.at(distance);
+        const {left,top}=project(point.x,point.z,point.y+.025);
+        const mark=document.createElement('span');
+        mark.className=secondary?'trail-diamond':'trail-dot';
+        mark.style.left=`${left}%`;
+        mark.style.top=`${top}%`;
+        trail.append(mark);
+      }
+    }
+  }
   const actors=app.querySelector('#actors');
   actors.innerHTML=[...state.enemies,...(state.hero.hp>0?[{...state.hero,type:'hero'}]:[])].map(unit=>{
     const {left,top}=project(unit.x,unit.z,unit.y+.15);
@@ -191,6 +212,7 @@ function deliverFeedback() {
   const events=game.drainEvents();
   haptics.events(events);
   sound.events(events);
+  board?.effects?.(events);
 }
 
 function finish() {

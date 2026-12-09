@@ -301,17 +301,19 @@ export async function showBoard(canvas, game, view) {
   const armour=new T.InstancedMesh(geometry(new T.ShapeGeometry(armourShape)),markerMaterial,120);
   const chills=new T.InstancedMesh(geometry(new T.RingGeometry(.069,.089,8,1,.33,Math.PI*2-.66)),chillMaterial,120);
   const beams=new T.InstancedMesh(geometry(new T.CylinderGeometry(.019,.025,1,5)),beamMaterial,14);
+  const frostShards=new T.InstancedMesh(geometry(new T.OctahedronGeometry(.061)),chillMaterial,72);
+  const bursts=[];
   const dash=geometry(new T.RingGeometry(.978,1,6,1,0,Math.PI/9));
   const feastMark=new T.InstancedMesh(dash,feastMaterial,12);
   const dashMatrix=new T.Matrix4();
   for (let i=0;i<12;i++) feastMark.setMatrixAt(i,dashMatrix.makeRotationZ(i*Math.PI/6));
   feastMark.instanceMatrix.needsUpdate=true;
   feastMark.rotation.x=-Math.PI/2;
-  for (const mesh of [armour,chills,beams]) {
+  for (const mesh of [armour,chills,beams,frostShards]) {
     mesh.frustumCulled=false;
     mesh.count=0;
   }
-  scene.add(armour,chills,beams,feastMark);
+  scene.add(armour,chills,beams,feastMark,frostShards);
   const dummy=new T.Object3D();
   const up=new T.Vector3(0,1,0), direction=new T.Vector3();
   const from=new T.Vector3(),to=new T.Vector3();
@@ -413,6 +415,28 @@ export async function showBoard(canvas, game, view) {
     for (const mesh of [statuses,armour,chills,beams]) mesh.instanceMatrix.needsUpdate=true;
   }
 
+  function syncFrostBursts(tick) {
+    const previousCount=frostShards.count;
+    frostShards.count=0;
+    const duration=HZ*.32;
+    while (bursts.length && tick-bursts[0].tick>=duration) bursts.shift();
+    const amount=view.high?6:3;
+    for (const burst of bursts) {
+      const progress=(tick-burst.tick)/duration;
+      for (let i=0;i<amount;i++) {
+        const angle=i*Math.PI*2/amount+burst.tick*.13;
+        const spread=.10+.34*progress;
+        dummy.position.set(burst.x+Math.cos(angle)*spread,.14+Math.sin(progress*Math.PI)*.21,
+          burst.z+Math.sin(angle)*spread);
+        dummy.rotation.set(progress,angle,0);
+        dummy.scale.set(.70*(1-progress),1.30*(1-progress),.70*(1-progress));
+        dummy.updateMatrix();
+        frostShards.setMatrixAt(frostShards.count++,dummy.matrix);
+      }
+    }
+    if (frostShards.count || previousCount) frostShards.instanceMatrix.needsUpdate=true;
+  }
+
   function draw(state, selected, fraction=1) {
     const w=canvas.clientWidth, h=canvas.clientHeight;
     if (w!==width || h!==height) {
@@ -463,14 +487,24 @@ export async function showBoard(canvas, game, view) {
     }
     syncInstances(state,fraction);
     syncStatuses(state);
+    syncFrostBursts(state.tick);
     renderer.render(scene,camera);
   }
 
   return {
     draw,project,worldAt,
+    effects(events) {
+      if (reduceMotion.matches) return;
+      for (const event of events) {
+        if (event.name!=='frost-impact') continue;
+        if (bursts.length===12) bursts.shift();
+        bursts.push(event);
+      }
+    },
     metrics:()=>({...renderer.info.render}),
     settings(high,patterns) {
       renderer.setPixelRatio(Math.min(high?1.65:1,devicePixelRatio));
+      view.high=high;
       view.patterns=patterns;
       width=0;
     },
