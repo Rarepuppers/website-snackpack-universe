@@ -199,6 +199,94 @@ try {
   await running(daily, "daily-2026-12-10");
   await daily.context().close();
   console.log("Daily-to-Career, first-clear rewards, save isolation and Garage rollover passed");
+  // Daily load counts: the card, the start message and the HUD agree with the truck.
+  // 9 Dec carries five from the start; 27 Dec starts with four and picks up two.
+  for (const [day, viewport, bigText] of [[9, short, false], [27, short, false], [27, { width: 667, height: 320 }, true]]) {
+    const counts = await open({ stars: { "bakery-1": 1 }, bigText }, { viewport });
+    await counts.clock.setFixedTime(new Date(2026, 11, day, 12));
+    const split = day === 27, start = split ? "4 loaded · 2 to pick up" : "5 loads";
+    await counts.locator('[data-nav="events"]').click();
+    await text(counts, "[data-daily-load]", new RegExp(start));
+    await counts.locator('[data-nav="daily"]').click();
+    await text(counts, "#toast", new RegExp(start));
+    await text(counts, "#load", split ? /4\s+loaded\s+·\s+2\s+to\s+pick\s+up/ : /5\/5/);
+    const hud = await counts.evaluate(() => {
+      const bar = document.querySelector(".hud"), items = [...bar.children].filter((e) => !e.hidden && getComputedStyle(e).position !== "absolute").map((e) => e.getBoundingClientRect());
+      return { overflow: items.at(-1).right > innerWidth, overlap: items.some((r, i) => i && r.left < items[i - 1].right - 0.5) };
+    });
+    assert.deepEqual(hud, { overflow: false, overlap: false });
+    if (split && viewport === short) {
+      // The bot drives the real run: stop on the mat with one load lost, then drive past it.
+      for (const want of ["loaded", "missed"]) {
+        const ended = await counts.evaluate((want) => {
+          const { SH, state, startDelivery } = window.__snackHaul;
+          startDelivery(SH.dailyDelivery("2026-12-27"));
+          const g = state.game, blind = Object.create(g, { pickupState: { value: "none" } });
+          g.cargo[0].lost = true;
+          for (let i = 0; i < 12000 && g.status === "driving" && g.pickupState === "ahead"; i++) g.step(SH.botInput(want === "missed" ? blind : g, 6));
+          return g.pickupState;
+        }, want);
+        assert.equal(ended, want);
+        await counts.waitForFunction(() => !/pick\s+up/.test(document.getElementById("load").innerText));
+        const shown = await counts.evaluate(() => {
+          const g = window.__snackHaul.state.game;
+          return { text: document.getElementById("load").innerText.replace(/\s+/g, " ").trim(), live: g.live() };
+        });
+        assert(shown.live < 6);
+        assert.equal(shown.text, `${shown.live}/6` + (want === "missed" ? " · 2 missed" : ""));
+      }
+    }
+    await counts.context().close();
+  }
+  console.log("Daily load counts, pickup and missed-pickup labels passed");
+  // Every badge at once on the smallest screen: one line, clear of the progress bar, Pause on screen.
+  const tiny = await open({ stars: { "bakery-1": 1 }, bigText: true }, { viewport: { width: 667, height: 320 } });
+  await tiny.evaluate(() => window.__snackHaul.startDelivery(window.__snackHaul.SH.dailyDelivery("2026-12-27")));
+  await text(tiny, "#load", /2\s+to\s+pick\s+up/);
+  const badges = await tiny.evaluate(() => {
+    const el = (id) => document.getElementById(id);
+    for (const id of ["extra", "gap", "lasso"]) el(id).hidden = false;
+    el("extra").textContent = "+2 extra"; el("gap").textContent = "+1.2s";
+    return { loadTop: el("load").getBoundingClientRect().top, loadHeight: el("load").getBoundingClientRect().height, barBottom: document.querySelector(".progress").getBoundingClientRect().bottom, pauseRight: el("pause").getBoundingClientRect().right, width: innerWidth };
+  });
+  assert(badges.loadTop >= badges.barBottom && badges.loadHeight < 34 && badges.pauseRight <= badges.width, JSON.stringify(badges));
+  // The pause card changes sound without ending the run.
+  await tiny.evaluate(() => { window.__run = window.__snackHaul.state.game; window.SnackHaulBack(); });
+  await text(tiny, "#sheet", /Leave delivery/);
+  assert.equal(await tiny.locator('#sheet [data-act="settings"]').count(), 0);
+  const before = await tiny.evaluate(() => ({ sound: window.__snackHaul.save().sound, music: window.__snackHaul.save().music, time: window.__run.time }));
+  for (const group of ["sound", "music"]) await tiny.locator(`#sheet [data-quick="${group}"]`).click();
+  const changed = await snapshot(tiny);
+  assert.equal(changed.sound, !before.sound);
+  assert.equal(changed.music, !(before.music !== false));
+  const card = await tiny.locator("#sheet").boundingBox();
+  assert(card.y >= 0 && card.y + card.height <= 320, JSON.stringify(card));
+  assert.equal(await tiny.evaluate(() => window.__run.time), before.time);
+  await tiny.locator('#sheet [data-act="resume"]').click();
+  assert(await tiny.evaluate(() => window.__snackHaul.state.game === window.__run && window.__snackHaul.state.mode === "drive"));
+  await tiny.context().close();
+
+  // Back during the loss replay returns to the result card, wherever the run started.
+  for (const from of ["home", "events"]) {
+    const lost = await open({ stars: { "bakery-1": 1 } });
+    await lost.evaluate((from) => {
+      const { SH, state, startDelivery, finishDelivery } = window.__snackHaul;
+      state.screen = from;
+      startDelivery(SH.findDelivery("bakery-2"));
+      const g = state.game;
+      for (let i = 0; i < 900 && g.status === "driving"; i++) g.step({ gas: true, brake: false });
+      g.fuel = 0;
+      for (let i = 0; i < 9000 && g.status === "driving"; i++) g.step({ gas: false, brake: true });
+      state.mode = "result";
+      finishDelivery(g);
+    }, from);
+    await lost.locator('[data-act="replay"]').click();
+    assert.equal(await lost.evaluate(() => window.__snackHaul.state.mode), "replay");
+    await lost.evaluate(() => window.SnackHaulBack());
+    assert.deepEqual(await lost.evaluate(() => [window.__snackHaul.state.mode, !!window.__snackHaul.state.replay, document.getElementById("veil").classList.contains("on")]), ["result", false, true]);
+    await lost.context().close();
+  }
+  console.log("Small-screen badges, pause settings and replay Back passed");
   for (const [viewport, bigText, lassos] of [
     [{ width: 812, height: 375 }, false, 0],
     [{ width: 667, height: 320 }, true, 3],
