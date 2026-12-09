@@ -1,0 +1,199 @@
+// Fixed three-quarter orthographic renderer. One toon shader draws everything;
+// the same meshes draw an id picture for tap picking and the fairness checker.
+import * as THREE from './vendor/three.module.min.js';
+import * as KIT from './kit3d.js';
+import { SHIRTS, ANIMAL_COLOURS, CAST, OBJECTS } from './data/kit.js';
+import { ELEVATION } from './fairness.js';
+const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
+export const GAG_BASE = 5000;
+export const FX = { jump: 1, wobble: 2, found: 3 };
+
+const VERT = `
+// 13 attribute slots, matrix included. Phones guarantee only 16.
+attribute vec3 color; attribute vec4 oNormal; // oNormal.w is the colour mask
+attribute vec3 aShirt; attribute vec3 aLegs; attribute vec3 aSkin; attribute vec3 aHair;
+attribute vec4 aState; // id, idle phase (-1 for still things), effect, effect start
+uniform float uTime, uOutline, uMotion;
+varying vec3 vColor; varying vec3 vN; varying float vId;
+void main() {
+  vec3 p = position; float aPhase = aState.y, mask = oNormal.w; vec2 aFx = aState.zw;
+  if (aPhase >= 0.) {
+    p.y *= 1. + .035 * sin(uTime * 3. + aPhase) * uMotion;
+    p.x += sin(uTime * 1.7 + aPhase) * .035 * p.y * uMotion;
+  }
+  float t = uTime - aFx.y;
+  if (aFx.x > .5 && t >= 0.) {
+    if (aFx.x < 1.5) { float k = max(0., 1. - t / .9); p.y *= 1. + .25 * sin(t * 14.) * k; p.y += abs(sin(t * 7.)) * .4 * k; }
+    else if (aFx.x < 2.5) { float k = max(0., 1. - t / .5); p.x += sin(t * 32.) * .13 * p.y * k; }
+    else { float k = max(0., 1. - t / 1.2); p.y *= 1. + .3 * sin(t * 13.) * k; p.y += abs(sin(t * 6.)) * (.06 * uMotion + .5 * k); }
+  }
+  vColor = mask < .5 ? color : mask < 1.5 ? aShirt : mask < 2.5 ? aLegs : mask < 3.5 ? aSkin : aHair;
+  vN = normalize(mat3(instanceMatrix) * normal);
+  vId = aState.x;
+  vec4 w = instanceMatrix * vec4(p, 1.);
+  w.xyz += normalize(mat3(instanceMatrix) * oNormal.xyz) * uOutline;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const FRAG = `
+uniform float uMode, uSolo, uFlat;
+varying vec3 vColor; varying vec3 vN; varying float vId;
+void main() {
+  if (uMode > .5) {
+    if (uSolo > .5 && abs(vId - uSolo) > .5) discard;
+    float id = floor(vId + .5);
+    gl_FragColor = vec4(mod(id, 256.) / 255., floor(id / 256.) / 255., 0., 1.);
+    return;
+  }
+  float d = dot(normalize(vN), normalize(vec3(-.45, .8, .55)));
+  float band = uFlat > .5 ? 1. : d > .5 ? 1.04 : d > .05 ? .88 : .7;
+  gl_FragColor = vec4(vColor * band, 1.);
+}`;
+const INK_FRAG = 'void main() { gl_FragColor = vec4(.17, .12, .15, 1.); }';
+
+export function createView(canvas, place) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setClearColor('#6aa552'); renderer.info.autoReset = false;
+  const u = { uTime: { value: 0 }, uOutline: { value: 0 }, uMotion: { value: 1 }, uMode: { value: 0 }, uSolo: { value: 0 }, uFlat: { value: 0 } };
+  const outline = { value: .012 };
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u });
+  const flat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, uFlat: { value: 1 } } });
+  const ink = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: INK_FRAG, uniforms: { ...u, uOutline: outline }, side: THREE.BackSide });
+  const shade = new THREE.MeshBasicMaterial({ color: '#1d3312', transparent: true, opacity: .2, depthWrite: false });
+  const scene = new THREE.Scene(), props = new THREE.Group(), crowd = new THREE.Group(), portraits = new THREE.Scene();
+  scene.add(props, crowd);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120);
+  const view = { x: 0, z: 0, scale: 56, w: 844, h: 390 };
+  let inks = [], shadows = [], slots = new Map(), outlines = true, gagSlots = new Map();
+
+  // items: [{ matrix, id, phase, shirt, legs, skin, hair }]
+  function instanced(geo, items, group, { material = mat, inked = true, register } = {}) {
+    const n = items.length, mesh = new THREE.InstancedMesh(geo, material, n);
+    const vec = (name, key) => { const a = new Float32Array(n * 3), c = new THREE.Color(); items.forEach((it, i) => { c.set(it[key] || '#fff'); a.set([c.r, c.g, c.b], i * 3); }); geo.setAttribute(name, new THREE.InstancedBufferAttribute(a, 3)); };
+    vec('aShirt', 'shirt'); vec('aLegs', 'legs'); vec('aSkin', 'skin'); vec('aHair', 'hair');
+    geo.setAttribute('aState', new THREE.InstancedBufferAttribute(Float32Array.from(items.flatMap(it => [it.id ?? 0, it.phase ?? -1, 0, 0])), 4));
+    items.forEach((it, i) => { mesh.setMatrixAt(i, it.matrix); register?.(it, geo, i); });
+    mesh.frustumCulled = false; group.add(mesh);
+    if (inked) { const line = new THREE.InstancedMesh(geo, ink, n); line.instanceMatrix = mesh.instanceMatrix; line.frustumCulled = false; line.visible = outlines; group.add(line); inks.push(line); }
+    return mesh;
+  }
+  const matrix = (x, y, z, rot = 0, scale = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(scale, scale, scale));
+  const register = map => (it, geo, slot) => { if (!map.has(it.id)) map.set(it.id, []); map.get(it.id).push([geo, slot]); };
+
+  // The place: ground, paths, props and gags never change during a hunt.
+  const b = place.bounds;
+  instanced(KIT.groundMesh(80, 60, '#6aa552'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
+  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, '#8fc866'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
+  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, '#ecd9a6'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
+  for (const type of new Set(place.props.map(p => p[0]))) instanced(KIT.propMesh(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props);
+  place.gags.forEach((g, i) => { const [type, x, z, deg, s] = g.prop; instanced(KIT.propMesh(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) }); });
+  const propInks = inks.length;
+
+  function meshesOf(f) {
+    if (f.kind === 'npc') return [`body/${f.body}/${f.pose}`, `head/${f.head}`, ...(f.held === 'none' ? [] : [`held/${f.held}`])];
+    return [f.kind === 'golden' ? 'golden/' : `${f.kind}/${f.look}`];
+  }
+  function geometry(key) {
+    const [kind, a, c] = key.split('/');
+    return { body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), golden: KIT.goldenMesh }[kind]();
+  }
+  const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : SHIRTS[f.shirt]?.[1], legs: f.legs, skin: f.skin, hair: f.hair });
+  function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
+  function setCrowd(figures) {
+    clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
+    const groups = new Map();
+    for (const f of figures) for (const key of meshesOf(f)) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item(f, matrix(f.x, f.y, f.z, f.rot, f.scale))); }
+    for (const [key, items] of groups) instanced(geometry(key), items, crowd, { register: register(slots) });
+    const disc = new THREE.InstancedMesh(new THREE.CircleGeometry(.2, 8).rotateX(-Math.PI / 2), shade, figures.length);
+    figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x, f.y + .012, f.z, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
+  }
+  function setFx(map, id, kind) { for (const [geo, i] of map.get(id) || []) { geo.attributes.aState.setZ(i, kind).setW(i, u.uTime.value); geo.attributes.aState.needsUpdate = true; } }
+
+  const minScale = () => Math.max(view.w / (b.x1 - b.x0 + 1.5), view.h / ((b.z1 - b.z0 + 1) * S));
+  const MAX = 125;
+  function clampView() {
+    view.scale = Math.max(minScale(), Math.min(MAX, view.scale));
+    const hx = Math.max(0, (b.x1 - b.x0) / 2 + .75 - view.w / 2 / view.scale), hz = Math.max(0, (b.z1 - b.z0) / 2 + .5 - view.h / 2 / (view.scale * S));
+    view.x = Math.max(-hx, Math.min(hx, view.x)); view.z = Math.max(-hz, Math.min(hz, view.z));
+  }
+  function aim(v) {
+    cam.left = -v.w / 2 / v.scale; cam.right = -cam.left; cam.top = v.h / 2 / v.scale; cam.bottom = -cam.top;
+    cam.position.set(v.x, 45 * S + .2, v.z + 45 * C); cam.lookAt(v.x, .2, v.z);
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  function resize() { view.w = canvas.clientWidth || innerWidth; view.h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(view.w, view.h, false); clampView(); }
+
+  // Loupe: the scene again at 2.5x, drawn through a round window.
+  const LR = 78, loupeRT = new THREE.WebGLRenderTarget(LR * 4, LR * 4, { samples: 4 });
+  const loupeScene = new THREE.Scene(), loupeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  loupeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, transparent: true, uniforms: { t: { value: loupeRT.texture } },
+    vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ float r=length(v-.5)*2.; if(r>1.) discard; gl_FragColor = r>.94 ? vec4(1.,.97,.9,1.) : r>.91 ? vec4(.17,.12,.15,1.) : texture2D(t,v); }' })));
+
+  function render(loupe) {
+    renderer.info.reset(); renderer.autoClear = true;
+    outline.value = 1.15 / view.scale; aim(view); renderer.render(scene, cam);
+    if (!loupe) return;
+    const at = toWorld(loupe.x, loupe.y), scale = Math.min(view.scale * 2.5, 170);
+    outline.value = 1.4 / scale; aim({ x: at.x, z: at.z, scale, w: LR * 2, h: LR * 2 });
+    renderer.setRenderTarget(loupeRT); renderer.render(scene, cam); renderer.setRenderTarget(null);
+    const cx = Math.max(LR, Math.min(view.w - LR, loupe.x)), above = loupe.y - 90 - LR, cy = above > LR ? above : loupe.y + 90 + LR > view.h - LR ? view.h / 2 : loupe.y + 90 + LR;
+    const px = Math.abs(cx - loupe.x) < LR && Math.abs(cy - loupe.y) < LR ? (loupe.x > view.w / 2 ? loupe.x - LR - 60 : loupe.x + LR + 60) : cx;
+    renderer.autoClear = false; renderer.setViewport(px - LR, view.h - cy - LR, LR * 2, LR * 2); renderer.render(loupeScene, loupeCam);
+    renderer.setViewport(0, 0, view.w, view.h); renderer.autoClear = true;
+  }
+  const toWorld = (px, py) => ({ x: view.x + (px - view.w / 2) / view.scale, z: view.z + (py - view.h / 2) / (view.scale * S) });
+  const toScreen = (x, y, z) => ({ x: view.w / 2 + (x - view.x) * view.scale, y: view.h / 2 + ((z - view.z) * S - (y - .2) * C) * view.scale });
+
+  // id picture of a square around a screen point, one texel per CSS pixel.
+  let idRT = null;
+  function ids(px, py, size, solo = 0, v = view) {
+    if (!idRT || idRT.width !== size) { idRT?.dispose(); idRT = new THREE.WebGLRenderTarget(size, size); }
+    const at = v === view ? toWorld(px, py) : v;
+    aim({ x: at.x, z: at.z, scale: v.scale, w: size, h: size });
+    for (const l of inks) l.visible = false; for (const d of shadows) d.visible = false;
+    u.uMode.value = 1; u.uSolo.value = solo;
+    const keep = renderer.getClearColor(new THREE.Color()).getHex(); renderer.setClearColor(0);
+    renderer.setRenderTarget(idRT); renderer.clear(); renderer.render(scene, cam);
+    const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(idRT, 0, 0, size, size, buf);
+    renderer.setRenderTarget(null); renderer.setClearColor(keep);
+    u.uMode.value = 0; u.uSolo.value = 0;
+    for (const l of inks) l.visible = outlines; for (const d of shadows) d.visible = true;
+    return buf;
+  }
+  function around(px, py, radius) {
+    const r = Math.ceil(radius), size = r * 2 + 1, buf = ids(px, py, size), seen = new Map();
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = x - r, dy = y - r; if (dx * dx + dy * dy > radius * radius) continue;
+      const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
+      const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy; if (dx * dx + dy * dy <= 9) s.hit = true; seen.set(id, s);
+    }
+    return [...seen].map(([id, s]) => ({ key: id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+  }
+  // Checker: share of a figure's own pixels that show, and its size at a scale.
+  function measure(f, scale) {
+    const size = 200, v = { x: f.x, z: f.z - .25, scale }, count = buf => { let n = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let i = 0; i < size * size; i++) if (buf[i * 4] + buf[i * 4 + 1] * 256 === f.id + 1) { n++; const x = i % size, y = (i / size) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { n, w: Math.max(0, x1 - x0 + 1), h: Math.max(0, y1 - y0 + 1) }; };
+    const all = count(ids(0, 0, size, 0, v)), alone = count(ids(0, 0, size, f.id + 1, v));
+    return { share: alone.n ? all.n / alone.n : 0, w: all.w, h: all.h };
+  }
+  function portrait(f) {
+    const size = 128, rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), before = inks.length;
+    for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? .3 : .15)), phase: -1 }], portraits);
+    for (const l of inks.slice(before)) l.visible = true;
+    const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
+    outline.value = .014; aim({ x: 0, z: small ? -.05 : -.22, scale: small ? 200 : 125, w: size, h: size });
+    renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
+    const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
+    renderer.setRenderTarget(null); renderer.setClearColor('#6aa552'); clear(portraits); inks.length = before; rt.dispose();
+    const out = document.createElement('canvas'); out.width = out.height = size;
+    const ctx = out.getContext('2d'), img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) img.data.set(buf.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    ctx.putImageData(img, 0, 0); return out.toDataURL();
+  }
+  resize();
+  return { view, resize, clampView, minScale, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+    time: t => { u.uTime.value = t; }, motion: on => { u.uMotion.value = on ? 1 : 0; },
+    outlines: on => { outlines = on; for (const l of inks) l.visible = on; },
+    fx: (id, kind) => setFx(slots, id + 1, kind), gagFx: i => setFx(gagSlots, GAG_BASE + i, FX.jump),
+    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };
+}

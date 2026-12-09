@@ -1,0 +1,45 @@
+// Hunt rules. No DOM, no Three.js, no clock: the caller passes time in ms of play.
+export const TRAY = 5, COMPASS_MS = 20000;
+const SPAM = { taps: 5, within: 4000, rest: 1500 };
+export function createHunt(made, saved) {
+  const s = { targets: made.targets.slice(), golden: made.golden, found: [], goldenFound: false, gags: [],
+    wrong: 0, hints: 0, compassAt: -COMPASS_MS, compassOn: {}, recent: [], restUntil: 0, lastBubble: -9999, doneAt: null };
+  if (saved) for (const k of ['found', 'goldenFound', 'gags', 'wrong', 'hints', 'compassOn', 'doneAt']) if (saved[k] !== undefined) s[k] = structuredClone(saved[k]);
+  s.found = s.found.filter(id => s.targets.includes(id));
+  return s;
+}
+export const saveHunt = s => structuredClone({ found: s.found, goldenFound: s.goldenFound, gags: s.gags, wrong: s.wrong, hints: s.hints, compassOn: s.compassOn, doneAt: s.doneAt });
+export const tray = s => s.targets.filter(id => !s.found.includes(id)).slice(0, TRAY);
+// `what` is a figure id, 'gag:<id>' or null for empty ground.
+export function tap(s, what, now) {
+  if (what === null || s.doneAt !== null) return { type: 'none' };
+  if (now < s.restUntil) return { type: 'resting' };
+  if (typeof what === 'string') {
+    const id = what.slice(4), fresh = !s.gags.includes(id);
+    if (fresh) s.gags.push(id);
+    return { type: 'gag', id, fresh };
+  }
+  if (what === s.golden) { if (s.goldenFound) return { type: 'again', id: what }; s.goldenFound = true; return { type: 'golden', id: what }; }
+  if (s.found.includes(what)) return { type: 'again', id: what };
+  // Any target counts, even one still waiting to reach the tray.
+  if (s.targets.includes(what)) {
+    s.found.push(what); s.recent = [];
+    if (s.found.length === s.targets.length) s.doneAt = now;
+    return { type: 'found', id: what, done: s.doneAt !== null };
+  }
+  s.wrong++;
+  s.recent = [...s.recent.filter(t => now - t < SPAM.within), now];
+  if (s.recent.length >= SPAM.taps) { s.restUntil = now + SPAM.rest; s.recent = []; return { type: 'wrong', id: what, bubble: true, rest: true }; }
+  const bubble = now - s.lastBubble >= 4000;
+  if (bubble) s.lastBubble = now;
+  return { type: 'wrong', id: what, bubble };
+}
+export const compassReady = (s, now) => s.doneAt === null && now - s.compassAt >= COMPASS_MS;
+export function compass(s, now) {
+  if (!compassReady(s, now)) return null;
+  const id = tray(s)[0];
+  s.compassAt = now; s.hints++;
+  s.compassOn[id] = (s.compassOn[id] || 0) + 1;
+  return { id, narrow: s.compassOn[id] > 3 };
+}
+export const stars = s => ({ clear: s.doneAt !== null, sharp: s.doneAt !== null && s.hints <= 1, golden: s.doneAt !== null && s.goldenFound });

@@ -1,0 +1,107 @@
+// Deterministic crowd and hunt placement: place + seed + hunt + count in,
+// figures and targets out. Same input, same crowd, on every device.
+import { mulberry32, pick, shuffle, hash } from './rng.js';
+import { BODIES, POSES, HEADS, HELD, HELD_NAMES, HEAD_NAMES, SHIRTS, LEGS, SKINS, HAIRS, ANIMALS, ANIMAL_COLOURS, OBJECTS, CAST } from './data/kit.js';
+import { PROP_DIMS, HUNTS } from './data/bakery-hills.js';
+import { figureRect, propRect, visibility, minVisibleFor, difficulty, keyOf, uniqueProblems, spreadProblems } from './fairness.js';
+
+const MAX_SPOTS = 760;
+const spotCache = new Map();
+export function spotsFor(place) {
+  if (spotCache.has(place.id)) return spotCache.get(place.id);
+  const rng = mulberry32(place.seed), b = place.bounds;
+  const spots = place.stage.spots.map(([x, z]) => ({ x, z, y: place.stage.y }));
+  const solid = [...place.props, ...place.gags.map(g => g.prop)].map(([type, x, z, deg, scale]) => {
+    let [w, d] = PROP_DIMS[type];
+    if (Math.abs(deg % 180) > 45) [w, d] = [d, w];
+    return { x, z, w: w * scale / 2 + .2, d: d * scale / 2 + .2 };
+  });
+  for (let i = 0; i < 60000 && spots.length < MAX_SPOTS; i++) {
+    const x = b.x0 + .5 + rng() * (b.x1 - b.x0 - 1), z = b.z0 + .9 + rng() * (b.z1 - b.z0 - 1.4);
+    if (solid.some(s => Math.abs(x - s.x) < s.w && Math.abs(z - s.z) < s.d)) continue;
+    if (spots.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < .27)) continue;
+    spots.push({ x, z, y: 0 });
+  }
+  spotCache.set(place.id, spots);
+  return spots;
+}
+const round = n => Math.round(n * 1000) / 1000;
+function npc(rng, spot, id) {
+  return { id, kind: 'npc', x: round(spot.x), z: round(spot.z), y: spot.y, rot: round((rng() - .5) * 1.9),
+    scale: rng() < .22 ? .78 : round(.94 + rng() * .14), phase: round(rng() * 6.28), body: pick(rng, BODIES), pose: pick(rng, POSES),
+    head: pick(rng, HEADS), held: rng() < .6 ? 'none' : pick(rng, HELD.slice(1)), shirt: Math.floor(rng() * SHIRTS.length),
+    legs: pick(rng, LEGS), skin: pick(rng, SKINS), hair: pick(rng, HAIRS) };
+}
+const animal = (rng, f) => { f.kind = 'animal'; f.look = pick(rng, ANIMALS); f.colour = Math.floor(rng() * ANIMAL_COLOURS.length); f.scale = 1; };
+
+function attempt(place, huntId, seed, count) {
+  const rng = mulberry32(seed), hunt = HUNTS[huntId], spots = shuffle(rng, spotsFor(place)).slice(0, count);
+  const figures = spots.map((s, i) => { const f = npc(rng, s, i); if (rng() < .07) animal(rng, f); return f; });
+  const rects = [...figures.map(figureRect), ...[...place.props, ...place.gags.map(g => g.prop)].map(propRect)];
+  const wanted = [
+    ...shuffle(rng, CAST).slice(0, hunt.cast).map(c => ({ kind: 'cast', look: c.id })),
+    ...Array.from({ length: hunt.story }, () => ({ kind: 'npc' })),
+    ...shuffle(rng, ANIMALS).slice(0, hunt.animal).map(look => ({ kind: 'animal', look })),
+    ...shuffle(rng, OBJECTS).slice(0, hunt.object).map(o => ({ kind: 'object', look: o.id })),
+  ];
+  const order = shuffle(rng, wanted), b = place.bounds, taken = [];
+  order.push({ kind: 'golden', look: 'golden' });
+  const pool = shuffle(rng, figures.map(f => f.id));
+  const quarter = f => (f.x > (b.x0 + b.x1) / 2 ? 1 : 0) + (f.z > (b.z0 + b.z1) / 2 ? 2 : 0);
+  const clear = f => f.x > b.x0 + 1.2 && f.x < b.x1 - 1.2 && taken.every(t => Math.hypot(t.x - f.x, t.z - f.z) > 2);
+  for (let i = 0; i < order.length; i++) {
+    const want = order[i];
+    let done = false;
+    // Round the four quarters, then anywhere, so the first tray is spread out.
+    for (const wholeMap of [false, true]) {
+      for (const id of pool) {
+        const f = figures[id];
+        if (!wholeMap && quarter(f) !== i % 4) continue;
+        if (taken.includes(f) || !clear(f)) continue;
+        const trial = { ...f, kind: want.kind };
+        if (want.look) trial.look = want.look;
+        if (want.kind === 'animal') trial.colour = Math.floor(rng() * ANIMAL_COLOURS.length);
+        if (want.kind === 'npc') { if (f.kind !== 'npc') continue; trial.held = f.held === 'none' ? pick(rng, HELD.slice(1)) : f.held; }
+        else trial.scale = 1;
+        if (want.kind !== 'npc') trial.rot = round((rng() - .5) * .8);
+        rects[id] = figureRect(trial);
+        const seen = visibility(trial, rects, rects[id]), score = difficulty(trial, figures, seen);
+        if (seen < minVisibleFor(want.kind, hunt.minVisible) || score > hunt.band[1] || (score < hunt.band[0] && !wholeMap)) { rects[id] = figureRect(f); continue; }
+        figures[id] = trial; taken.push(trial); done = true; break;
+      }
+      if (done) break;
+    }
+    if (!done) return null;
+  }
+  const golden = taken.pop().id, targets = taken.map(t => t.id);
+  // Re-roll anyone in the crowd who looks like a target.
+  const keys = new Set(taken.map(keyOf)), special = new Set([...targets, golden]);
+  if (keys.size !== taken.length) return null;
+  for (const f of figures) if (!special.has(f.id)) for (let n = 0; n < 40 && keys.has(keyOf(f)); n++) {
+    if (f.kind === 'animal') { f.look = pick(rng, ANIMALS); f.colour = Math.floor(rng() * ANIMAL_COLOURS.length); }
+    else { f.head = pick(rng, HEADS); f.shirt = Math.floor(rng() * SHIRTS.length); }
+  }
+  if (uniqueProblems(figures, targets).length || spreadProblems(figures, targets, b).length) return null;
+  const scores = {}, seen = {};
+  for (const id of [...targets, golden]) {
+    seen[id] = visibility(figures[id], rects, rects[id]);
+    if (seen[id] < minVisibleFor(figures[id].kind, hunt.minVisible)) return null;
+    scores[id] = difficulty(figures[id], figures, seen[id]);
+  }
+  return { place: place.id, huntId, count, figures, targets, golden, scores, seen };
+}
+export function makeHunt(place, huntId, seed, count) {
+  for (let n = 0; n < 60; n++) {
+    const made = attempt(place, huntId, hash(`${place.id}:${huntId}:${seed}:${n}`), count);
+    if (made) return { ...made, seed, rerolls: n };
+  }
+  throw new Error(`No fair hunt: ${place.id} ${huntId} ${seed} ${count}`);
+}
+export const dailySeed = localDate => hash(`daily:${localDate}`);
+export function cardFor(f) {
+  if (f.kind === 'cast') { const c = CAST.find(c => c.id === f.look); return { name: c.name, clue: c.clue }; }
+  if (f.kind === 'object') { const o = OBJECTS.find(o => o.id === f.look); return { name: o.name, clue: o.clue }; }
+  if (f.kind === 'golden') return { name: 'Golden snack', clue: 'Something shiny' };
+  if (f.kind === 'animal') { const c = ANIMAL_COLOURS[f.colour][0]; return { name: `${c[0].toUpperCase()}${c.slice(1)} ${f.look}`, clue: 'Look low down' }; }
+  return { name: `${SHIRTS[f.shirt][0][0].toUpperCase()}${SHIRTS[f.shirt][0].slice(1)} top`, clue: `${HEAD_NAMES[f.head]}, holding ${HELD_NAMES[f.held]}`.replace(/^a /, 'A ').replace(/^s/, 'S').replace(/^l/, 'L') };
+}

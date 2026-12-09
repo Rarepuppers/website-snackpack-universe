@@ -1,0 +1,76 @@
+// Browser checks with real pixels, at phone size (844 x 390).
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|all] [seeds]
+// Results are meaningful for size, cover and draw counts. Frame times here are
+// software-rendered: use ?perf=20 on a phone for speed.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..');
+const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT_HOME || path.resolve(root, '../../..'), 'package.json'))('@playwright/test');
+const mode = process.argv[2] || 'all', seeds = +process.argv[3] || 10, out = process.env.WH_OUT || path.join(here, 'out');
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
+const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const errors = [];
+async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); }); await p.goto(base + query); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
+let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if (mode === 'all' || mode === 'visible') {
+  const p = await open('?hunt=1'), table = {};
+  for (const count of [150, 300, 600]) for (const id of [1, 2, 4, 'daily']) {
+    const r = await p.evaluate(({ count, id, seeds }) => {
+      const { view, place, makeHunt } = window.WhosHiding, res = [];
+      for (let s = 0; s < seeds; s++) { const m = makeHunt(place, id, s, count); view.setCrowd(m.figures); for (const t of [...m.targets, m.golden]) { const f = m.figures[t]; res.push({ seed: s, what: f.kind === 'npc' ? `npc/${f.head}/${f.held}` : `${f.kind}/${f.look}`, est: m.seen[t], ...view.measure(f, 125), minScale: view.minScale() }); } }
+      return res;
+    }, { count, id, seeds });
+    const bad = r.filter(x => x.share < .4), small = r.filter(x => Math.max(x.w, x.h) < 24 || Math.min(x.w, x.h) < 16), shares = r.map(x => x.share).sort((a, b) => a - b);
+    table[`${count} / ${id}`] = { targets: r.length, 'worst share': +shares[0].toFixed(2), 'median share': +shares[shares.length >> 1].toFixed(2), 'under 40%': bad.length, 'too small': small.length, 'median px tall, whole map': Math.round(r.map(x => x.h * x.minScale / 125).sort((a, b) => a - b)[r.length >> 1]) };
+    for (const x of [...bad, ...small].slice(0, 4)) console.log('  problem', count, id, JSON.stringify(x));
+    if (bad.length || small.length) fails++;
+  }
+  console.table(table); await p.close();
+}
+// The next 365 Daily hunts from 10 December 2026. Slow, so it is not in `all`.
+if (mode === 'daily') {
+  const p = await open('?hunt=1'); let n = 0, worst = 1;
+  for (let d = 0; d < 365; d++) {
+    const date = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
+    const r = await p.evaluate(date => { const { view, place, makeHunt, dailySeed } = window.WhosHiding, m = makeHunt(place, 'daily', dailySeed(date), 600); view.setCrowd(m.figures); return [...m.targets, m.golden].map(t => ({ what: `${m.figures[t].kind}/${m.figures[t].look ?? ''}`, ...view.measure(m.figures[t], 125) })); }, date);
+    for (const x of r) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.max(x.w, x.h) < 24) { fails++; console.log('FAIL', date, JSON.stringify(x)); } }
+  }
+  say(fails === 0, 'daily hunts', `${n} targets, least visible ${(worst * 100).toFixed(0)}%`); await p.close();
+}
+if (mode === 'all' || mode === 'play') {
+  const p = await open('?hunt=1&count=600');
+  const aim = id => p.evaluate(id => { const { view, state } = window.WhosHiding, f = state().made.figures[id]; Object.assign(view.view, { x: f.x, z: f.z, scale: 110 }); view.clampView(); const s = view.toScreen(f.x, f.y + .25, f.z); return [s.x, s.y]; }, id);
+  const state = () => p.evaluate(() => { const s = window.WhosHiding.state(); return { targets: s.made.targets, golden: s.made.golden, found: s.hunt.found, wrong: s.hunt.wrong, gold: s.hunt.goldenFound, gags: s.hunt.gags, playing: s.playing }; });
+  const s0 = await state(); let missed = 0;
+  // Nudge a target out from under the HUD before tapping it, as a player would.
+  const tapAt = async id => { let [x, y] = await aim(id); const covered = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id !== 'view', [x, y]); if (covered) { await p.evaluate(() => { window.WhosHiding.view.view.scale = 70; window.WhosHiding.view.clampView(); }); [x, y] = await p.evaluate(id => { const { view, state } = window.WhosHiding, f = state().made.figures[id]; const s = view.toScreen(f.x, f.y + .25, f.z); return [s.x, s.y]; }, id); } await p.touchscreen.tap(x, y); await p.waitForTimeout(120); };
+  const npc = await p.evaluate(() => { const m = window.WhosHiding.state().made; return m.figures.find(f => f.kind === 'npc' && !m.targets.includes(f.id) && Math.abs(f.x) < 6 && Math.abs(f.z) < 5 && f.y === 0).id; });
+  await tapAt(npc); say((await state()).wrong === 1, 'wrong tap counts');
+  await p.touchscreen.tap(50, 365); await p.waitForTimeout(200); say(await p.evaluate(() => window.WhosHiding.state().hunt.hints === 1), 'compass button');
+  await tapAt(s0.golden); say((await state()).gold, 'golden snack');
+  const g = await p.evaluate(() => { const { view, place } = window.WhosHiding, [, x, z] = place.gags[2].prop; Object.assign(view.view, { x, z, scale: 100 }); view.clampView(); const s = view.toScreen(x, .35, z); return [s.x, s.y]; }); await p.touchscreen.tap(...g); await p.waitForTimeout(150); say((await state()).gags.length === 1, 'gag');
+  for (const id of s0.targets.slice(0, -1)) { await tapAt(id); if (!(await state()).found.includes(id)) { missed++; console.log('  missed', id, await p.evaluate(id => JSON.stringify(window.WhosHiding.state().made.figures[id]), id)); } }
+  say(missed === 0, 'every target can be tapped', `${s0.targets.length - 1} tried`);
+  const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
+  await p.goto(base); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
+  // Drag pans and never taps.
+  const before = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const after = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); say(after.x > before.x && after.wrong === before.wrong, 'drag pans and does not tap');
+  await p.mouse.move(400, 250); await p.mouse.down(); await p.waitForTimeout(450); fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, 'loupe.png') }); await p.mouse.up();
+  // Two-finger pinch.
+  const cdp = await p.context().newCDPSession(p), pts = (a, b) => [{ x: a, y: 200, id: 1 }, { x: b, y: 200, id: 2 }], z0 = await p.evaluate(() => window.WhosHiding.view.view.scale);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(350, 450) }); for (let i = 1; i < 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(350 - i * 8, 450 + i * 8) }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  say(await p.evaluate(() => window.WhosHiding.view.view.scale) > z0 * 1.3, 'pinch zooms'); await p.waitForTimeout(1600);
+  await tapAt(s0.targets.at(-1)); await p.waitForTimeout(1800); say(await p.isVisible('.stars'), 'finish screen'); await p.screenshot({ path: path.join(out, 'finish.png') }); await p.close();
+}
+if (mode === 'all' || mode === 'shots') {
+  fs.mkdirSync(out, { recursive: true });
+  for (const count of [150, 300, 600]) { const p = await open(`?hunt=2&count=${count}`); for (const [n, s] of [['whole', 1], ['default', 56], ['max', 125]]) { await p.evaluate(s => { const { view } = window.WhosHiding; Object.assign(view.view, { x: s === 125 ? -5 : 0, z: s === 125 ? 2.5 : 0, scale: s }); view.clampView(); }, s); await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `${count}-${n}.png`) }); if (n === 'whole') console.log(`${count} figures, whole map:`, JSON.stringify(await p.evaluate(() => window.WhosHiding.view.stats()))); } await p.close(); }
+  const h = await open(''); await h.screenshot({ path: path.join(out, 'home.png') }); await h.close();
+  const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), pp = await open('?hunt=2', pc); await pp.screenshot({ path: path.join(out, 'portrait.png') }); await pc.close();
+}
+say(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '));
+await browser.close(); server.close(); process.exit(fails ? 1 : 0);

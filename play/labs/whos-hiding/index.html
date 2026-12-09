@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#6aa552">
+<title>Who's Hiding? Seek &amp; Find (prototype)</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The Harvest Fair. Drag to look around and tap the characters on your cards."></canvas>
+<div id="glow" aria-hidden="true"></div><div id="arrow" aria-hidden="true">➤</div><div id="bubbles" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div id="top"><button id="menu" aria-label="Pause">Ⅱ</button><b id="count"></b><span id="gold" title="Golden snack">☆</span><span id="secrets"></span></div>
+  <button id="compass" aria-label="Compass hint"><i></i><span>Hint</span></button>
+  <ul id="tray" aria-label="Who to find"></ul>
+</div>
+<p id="clue" role="status" aria-live="polite"></p>
+<pre id="perf" hidden></pre>
+<div id="veil"><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="title"></div></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
