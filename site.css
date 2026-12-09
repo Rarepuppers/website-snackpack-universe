@@ -415,6 +415,7 @@ a {
 .app-directory-ios { color: var(--muted); font-size: 0.85em; }
 
 .home-ios-grid {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 16px;
@@ -458,6 +459,8 @@ a {
 
 .home-ios-store { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; padding-top: 12px; }
 .home-ios-store img { display: block; }
+/* The Google Play artwork has its own clear space; line its edge up with the text. */
+.home-ios-store .store-badge--google-play { margin-left: -8px; }
 .home-ios-note { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -827,6 +830,7 @@ main section {
 }
 
 #new-on-ios,
+#new-on-google-play,
 #featured-storybooks,
 #game-lineup {
   scroll-margin-top: 96px;
@@ -834,20 +838,21 @@ main section {
 
 .app-index-links { margin-top: 18px; }
 
-@media (max-width: 560px) {
-  #new-on-ios .home-ios-card {
+/* A container query, so enlarged text falls back to the stacked card. */
+@container (min-width: 240px) and (max-width: 520px) {
+  .home-ios-card {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 6px 16px;
     align-items: start;
   }
 
-  #new-on-ios .home-ios-icon {
-    grid-row: 1 / 4;
-    margin-bottom: 0;
-  }
+  .home-ios-card > .home-ios-icon,
+  .home-ios-card > picture { grid-row: 1 / 4; }
 
-  #new-on-ios .home-ios-store {
+  .home-ios-icon { margin-bottom: 0; }
+
+  .home-ios-store {
     grid-column: 2;
     justify-self: start;
     padding-top: 4px;

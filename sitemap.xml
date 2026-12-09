@@ -672,7 +672,17 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tilt-survivors/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/snack-stacker/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/snack-karts/</loc>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
