@@ -276,3 +276,7 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 @media (max-width:470px) {
   .chapter-board[data-kingdom="ridge"] {background-image:none}
 }
+
+.live-battle .route-note { margin:0 0 3px; color:#ffe4b5; font-size:11px; }
+.big .live-battle .route-note, .live-battle.big .route-note { font-size:14px; }
+.branch-choice small { display:block; font-size:.86em; line-height:1.25; margin-top:3px; }

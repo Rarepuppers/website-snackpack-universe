@@ -1,6 +1,6 @@
 import {assetURL} from './assets.js';
 
-const loud=['keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
+const loud=['boss-rally','keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
 const quiet=['archer-shot','arrow-hit','spell-hit','crumb-poof'];
 
 export function createSound(settings) {
@@ -13,6 +13,11 @@ export function createSound(settings) {
   music.loop=true;
   music.volume=.22;
   let playing=false;
+  let duckTimer;
+  function restoreMusicVolume() {
+    clearTimeout(duckTimer);
+    music.volume=.22;
+  }
   const play=audio=>void audio.play().catch(()=>{});
   function setMusic(active=playing) {
     playing=active;
@@ -35,7 +40,8 @@ export function createSound(settings) {
         let pool=pools.get(name);
         if (!pool) {
           pool=[0,1].map(()=>{
-            const audio=new Audio(assetURL(`assets/audio/${name}.${extension}`));
+            const cue=name==='boss-rally'?'wave-call':name;
+            const audio=new Audio(assetURL(`assets/audio/${cue}.${extension}`));
             audio.volume=loud.includes(name)?.52:quiet.includes(name)?.20:.33;
             return audio;
           });
@@ -45,9 +51,13 @@ export function createSound(settings) {
         if (!audio) continue;
         audio.currentTime=0;
         play(audio);
-        if (settings.Haptics && loud.includes(name)) navigator.vibrate?.(25);
+        if (['keep-leak','boss-rally','town-restored','battle-lost'].includes(name)) {
+          clearTimeout(duckTimer);
+          music.volume=.09;
+          duckTimer=setTimeout(restoreMusicVolume, name==='keep-leak'?320:650);
+        }
       }
     },
-    reset() {last.clear()},
+    reset() {last.clear(); restoreMusicVolume()},
   };
 }

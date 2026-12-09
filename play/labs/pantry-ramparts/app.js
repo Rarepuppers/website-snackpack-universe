@@ -5,11 +5,13 @@ import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
 import { compatible,readSave,writeSave } from './save.js';
 import { createSound } from './sound.js';
+import { createHaptics } from './haptics.js';
 import { battleScreen,button,home,nextPriority,options,plotMenu,results,updateHUD } from './ui.js';
 
 const app=document.querySelector('#app'), dialog=document.querySelector('#overlay');
 const save=readSave();
 const sound=createSound(save.settings);
+const haptics=createHaptics(save.settings);
 const perfSeconds=Number(new URLSearchParams(location.search).get('perf'));
 let game,board,frame,activeBuild=0,screen='home';
 let selected=nextBattle(save), selectedRegion=0, selectedPlot=null, aim=null;
@@ -172,14 +174,23 @@ function aimAt(action) {
 function command(input) {
   if (stopped || !board || resolving) return false;
   if (!game.order(input)) {
-    announce(input.type==='rally'?'That point is outside the Barracks range.':'That action is unavailable.');
+    const reason={rally:'That point is outside the Barracks range.',
+      route:'The gate is locked until the wave clears.',wave:'Wait for the current wave to clear.'};
+    announce(reason[input.type]??'That action is unavailable.');
     return false;
   }
   announce('');
-  sound.events(game.drainEvents());
+  deliverFeedback();
+  if (['charge','trebuchet','vanguard'].includes(input.type)) haptics.play('hero');
   updateHUD(app,game);
   remember();
   return true;
+}
+
+function deliverFeedback() {
+  const events=game.drainEvents();
+  haptics.events(events);
+  sound.events(events);
 }
 
 function finish() {
@@ -234,7 +245,7 @@ function renderFrame(now) {
     lastHeight=canvas.clientHeight;
     plotControls();
   }
-  sound.events(game.drainEvents());
+  deliverFeedback();
   board.draw(state,selectedPlot,stopped?1:Math.min(1,carry/(1000/HZ)));
   if (hudTick!==state.tick && (state.tick%4===0 || previousActive!==state.active)) {
     updateHUD(app,game);
@@ -249,7 +260,7 @@ function renderFrame(now) {
   frame=requestAnimationFrame(renderFrame);
 }
 
-async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}={}) {
+async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero,restart=false}={}) {
   const battle=byBattle[index];
   const savedMode=checkpoint?.mode??'campaign';
   const requestedMode=checkpoint && compatible(checkpoint) && modeUnlocked(save,battle?.id,savedMode)?savedMode:mode;
@@ -258,8 +269,9 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
   const requestedHero=heroUnlocked(save,choice,battle.id)?choice:'corgi';
   selectedMode=requestedMode;
   heroChoice=requestedHero;
-  leaveBattle();
+  leaveBattle(!restart);
   selected=index;
+  selectedRegion=CAMPAIGN.findIndex(region=>region.battles.includes(battle.id));
   selectedPlot=null;
   aim=null;
   stopped=false;
@@ -280,6 +292,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
     game=createBattle(battle,seed,{mode:requestedMode,hero:requestedHero});
   }
   sound.reset();
+  haptics.reset();
   sound.selectKingdom(battle.kingdom);
   sound.setMusic(true);
   setScreen('battle',battleScreen(game));
@@ -287,6 +300,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero}
   const canvas=app.querySelector('#battle-canvas');
   updateHUD(app,game);
   announce('Setting up the diorama…');
+  if (restart) remember();
   const graphics=await showBoard(canvas,game,{
     high:save.settings['High graphics'],
     patterns:save.settings['Patterned routes'],
@@ -328,8 +342,7 @@ function changeRegion(index,action) {
 function retry() {
   dialog.close();
   const index=game.battle.index;
-  save.battle=null;
-  void openBattle(index,null,{mode:game.battle.mode,hero:game.kit.hero});
+  void openBattle(index,null,{mode:game.battle.mode,hero:game.kit.hero,restart:true});
 }
 
 function submitAim(position) {
@@ -498,6 +511,7 @@ document.addEventListener('change',({target})=>{
   if (target.id==='region-list') changeRegion(Number(target.value),'list');
   if (!target.dataset.setting) return;
   save.settings[target.dataset.setting]=target.checked;
+  if (target.dataset.setting==='Music') sound.setMusic();
   app.classList.toggle('big',save.settings['Big text']);
   board?.settings?.(save.settings['High graphics'],save.settings['Patterned routes']);
   writeSave(save);

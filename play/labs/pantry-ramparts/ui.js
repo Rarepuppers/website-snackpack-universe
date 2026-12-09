@@ -32,13 +32,20 @@ export function battleScreen(game) {
       <div class="actions-left">${button('charge',hero.skill,'secondary')}
         ${button(game.kit.trebuchet?'trebuchet':'move-hero',game.kit.trebuchet?'Trebuchet':'Move hero')}${game.kit.trebuchet?button('move-hero','Move hero','flat'):''}
         ${game.kit.vanguard?button('vanguard','Vanguard','flat'):''}</div>
-      <div class="route-box"><div class="pill" id="preview"></div>${gate?`<div class="route-actions" aria-label="Next wave route">
+      <div class="route-box"><div class="pill" id="preview"></div>${gate?'<div class="route-note" id="route-note"></div>':''}${gate?`<div class="route-actions" role="group" aria-label="Ground route" aria-describedby="route-note">
         ${[gate.groundPathA,gate.groundPathB].map((route,index)=>
-          button(`route-${route}`,`${index?'┄':'●'} ${gate.labels?.[route]??(index?'Bridge Lane':'Mill Lane')}`,'',
+          button(`route-${route}`,`${index?'◆':'●'} ${gate.labels?.[route]??(index?'Bridge Lane':'Mill Lane')}`,'',
             `aria-pressed="${route===gate.initial}"`)).join('')}</div>`:''}</div>
       ${button('wave','Send wave','accent')}
     </footer>`;
 }
+
+const branchRoles={
+  repeater:'Rapid fire exposes ground armour',
+  longbow:'Long reach and heavy hits across bends',
+  frost:'Area chill to hold ground groups in range',
+  sunbeam:'Sustained beam against the strongest foe',
+};
 
 export function plotMenu(game,id) {
   const placed=game.state.towers.find(tower=>tower.plotId===id);
@@ -59,7 +66,8 @@ export function plotMenu(game,id) {
     <p>${spec.name} · Tier ${placed.tier}${specifics}</p>
     ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
-      button(`specialise-${key}`,`${item.name} · ${item.cost}`,'',game.state.gold<item.cost?'disabled':'')).join(''):''}
+      button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${branchRoles[key]}</small>`,'branch-choice',
+        game.state.gold<item.cost?'disabled':'')).join(''):''}
     ${placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
@@ -122,12 +130,18 @@ export function updateHUD(app,game) {
   const waveNumber=state.active?state.wave:state.wave+1;
   label('#wave-count',endless?`Wave ${waveNumber} · Endless`:`Wave ${Math.min(waveNumber,game.battle.waves.length)}/${game.battle.waves.length}`);
   const boss=state.enemies.find(enemy=>ENEMIES[enemy.type].boss);
-  const bossNote=boss?` · ${ENEMIES[boss.type].name} ${Math.ceil(100*boss.hp/boss.maxHP)}%`:'';
+  const bossRally=boss?.rallyTick!=null && state.tick-boss.rallyTick<HZ*2;
+  const bossNote=boss?` · ${ENEMIES[boss.type].name} ${bossRally?'rallies escorts':Math.ceil(100*boss.hp/boss.maxHP)+'%'}`:'';
   const notes=game.preview().map(group=>`${group.count} ${ENEMIES[group.enemy].name}${group.count===1?'':'s'}`).join(' · ');
   const route=state.active?state.waveRoute:state.route;
   const routeTitle=game.battle.routingGate?.labels?.[route]??(route==='mill'?'Mill Lane · Archer coverage':route==='bridge'?'Bridge Lane · Barracks choke':'Ground lane');
-  label('#preview',state.active?`${routeTitle} · Wave active${bossNote}`:`${routeTitle} · ${notes}`);
   const gate=game.battle.routingGate;
+  const laneState=gate?(state.active?'Active: ':'Next: '):'';
+  label('#preview',state.active?`${laneState}${routeTitle}${bossNote}`:`${laneState}${routeTitle} · ${notes}`);
+  if (gate) {
+    const air=game.battle.paths.some(path=>path.flying)?' · Air route stays fixed':'';
+    label('#route-note',state.active?`Gate locked until the wave clears${air}`:`Choose the next ground lane${air}`);
+  }
   for (const id of gate?[gate.groundPathA,gate.groundPathB]:[]) {
     const item=control(`route-${id}`);
     if (!item) continue;

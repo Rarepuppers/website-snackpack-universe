@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAsset } from './assets.js';
 import { readGLB } from './glb.js';
-import { firingAura } from './engine.js';
+import { HZ, firingAura } from './engine.js';
 import { ARCHER_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, towerTier } from './data/content.js';
 
 const modelCache=new Map();
@@ -207,16 +207,19 @@ export async function showBoard(canvas, game, view) {
     paver.scale.set(.78,1,.78);
     scene.add(paver);
   }
-  const gates=[];
-  if (game.battle.routingGate) {
-    for (const name of ['gate_open','gate_closed']) {
-      const gate=clone(name);
-      const pos=game.battle.routingGate.position;
-      gate.position.set(pos.x,.16,pos.z);
-      gate.rotation.y=Math.PI/2;
-      scene.add(gate);
-      gates.push(gate);
-    }
+  const routing=game.battle.routingGate;
+  let gateArm, openPose, closedPose, gateTarget, gateStarted, gateFrom;
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  if (routing) {
+    const gate=clone('gate_closed');
+    const pos=routing.position;
+    gate.position.set(pos.x,.16,pos.z);
+    gate.rotation.y=Math.PI/2;
+    gateArm=gate.getObjectByName('GateArm');
+    closedPose=gateArm.quaternion.clone();
+    openPose=clone('gate_open').getObjectByName('GateArm').quaternion.clone();
+    gateFrom=closedPose.clone();
+    scene.add(gate);
   }
   const rings=new T.Group();
   const ring=new T.Mesh(geometry(new T.RingGeometry(.98,1,64)),new T.MeshBasicMaterial({color:0xffed97,side:T.DoubleSide}));
@@ -226,12 +229,13 @@ export async function showBoard(canvas, game, view) {
   scene.add(rings);
   const routeTrails=new Map();
   for (const path of Object.values(game.paths)) {
-    if (path.flying || !game.battle.routingGate) continue;
+    if (path.flying || !routing || ![routing.groundPathA,routing.groundPathB].includes(path.id)) continue;
     const line=new T.Group();
-    const markerGeometry=geometry(new T.CircleGeometry(path.id===game.battle.routingGate.groundPathA?.068:.045,8));
-    const markerMaterial=new T.MeshBasicMaterial({color:path.id===game.battle.routingGate.groundPathA?0xffd36c:0x8df0dc,side:T.DoubleSide});
+    const primary=path.id===routing.groundPathA;
+    const markerGeometry=geometry(new T.CircleGeometry(primary?.068:.064,primary?8:4));
+    const markerMaterial=new T.MeshBasicMaterial({color:primary?0xffd36c:0x8df0dc,side:T.DoubleSide});
     own.push(markerMaterial);
-    const step=path.id===game.battle.routingGate.groundPathA?.24:.17;
+    const step=primary?.24:.21;
     const count=Math.floor((path.length-1)/step);
     const markers=new T.InstancedMesh(markerGeometry,markerMaterial,count);
     const matrix=new T.Matrix4().makeRotationX(-Math.PI/2);
@@ -277,15 +281,37 @@ export async function showBoard(canvas, game, view) {
   const beamMaterial=new T.MeshBasicMaterial({color:0xffc573,transparent:true,opacity:.81});
   const feastMaterial=new T.MeshBasicMaterial({color:0xffda9b,transparent:true,opacity:.58,side:T.DoubleSide});
   own.push(chillMaterial,beamMaterial,feastMaterial);
-  const chills=new T.InstancedMesh(geometry(new T.RingGeometry(.069,.089,8)),chillMaterial,120);
+  const armourShape=new T.Shape();
+  armourShape.moveTo(-.08,.065);
+  armourShape.lineTo(.08,.065);
+  armourShape.lineTo(.075,-.025);
+  armourShape.lineTo(0,-.085);
+  armourShape.lineTo(-.075,-.025);
+  armourShape.closePath();
+  const split=new T.Path();
+  split.moveTo(-.02,.05);
+  split.lineTo(.014,.05);
+  split.lineTo(-.009,.004);
+  split.lineTo(.025,.004);
+  split.lineTo(-.017,-.062);
+  split.lineTo(-.005,-.015);
+  split.lineTo(-.037,-.015);
+  split.closePath();
+  armourShape.holes.push(split);
+  const armour=new T.InstancedMesh(geometry(new T.ShapeGeometry(armourShape)),markerMaterial,120);
+  const chills=new T.InstancedMesh(geometry(new T.RingGeometry(.069,.089,8,1,.33,Math.PI*2-.66)),chillMaterial,120);
   const beams=new T.InstancedMesh(geometry(new T.CylinderGeometry(.019,.025,1,5)),beamMaterial,14);
-  const feastMark=new T.Mesh(geometry(new T.RingGeometry(.985,1.0,48)),feastMaterial);
+  const dash=geometry(new T.RingGeometry(.978,1,6,1,0,Math.PI/9));
+  const feastMark=new T.InstancedMesh(dash,feastMaterial,12);
+  const dashMatrix=new T.Matrix4();
+  for (let i=0;i<12;i++) feastMark.setMatrixAt(i,dashMatrix.makeRotationZ(i*Math.PI/6));
+  feastMark.instanceMatrix.needsUpdate=true;
   feastMark.rotation.x=-Math.PI/2;
-  for (const mesh of [chills,beams]) {
+  for (const mesh of [armour,chills,beams]) {
     mesh.frustumCulled=false;
     mesh.count=0;
   }
-  scene.add(chills,beams,feastMark);
+  scene.add(armour,chills,beams,feastMark);
   const dummy=new T.Object3D();
   const up=new T.Vector3(0,1,0), direction=new T.Vector3();
   const from=new T.Vector3(),to=new T.Vector3();
@@ -311,7 +337,13 @@ export async function showBoard(canvas, game, view) {
       const last=previous.get(unit.id)??unit;
       dummy.position.set(T.MathUtils.lerp(last.x,unit.x,fraction),T.MathUtils.lerp(last.y,unit.y,fraction),T.MathUtils.lerp(last.z,unit.z,fraction));
       dummy.rotation.set(0,unit.angle??0,0);
-      dummy.scale.setScalar(ENEMIES[unit.type]?.boss?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1);
+      const boss=ENEMIES[unit.type]?.boss;
+      const scale=boss?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1;
+      const phase=(state.tick-(unit.rallyTick??-Infinity))/(HZ*.85);
+      const lift=boss && !reduceMotion.matches && phase>=0 && phase<1?Math.sin(Math.PI*phase):0;
+      dummy.position.y+=lift*(unit.flying?.24:.15);
+      dummy.rotateZ(lift*(unit.flying?.44:-.18));
+      dummy.scale.setScalar(scale*(1+.10*lift));
       dummy.updateMatrix();
       mesh.setMatrixAt(mesh.count++,dummy.matrix);
       if (ENEMIES[unit.type] && unit.hp<unit.maxHP && hp.count<120) {
@@ -327,6 +359,7 @@ export async function showBoard(canvas, game, view) {
 
   function syncStatuses(state) {
     statuses.count=0;
+    armour.count=0;
     chills.count=0;
     beams.count=0;
     function pair(unit,height,mask) {
@@ -342,8 +375,13 @@ export async function showBoard(canvas, game, view) {
       }
     }
     for (const enemy of state.enemies) {
-      if (statuses.count>=250) break;
-      if ((enemy.exposedUntil??0)>state.tick) pair(enemy,enemy.y+.46,.35);
+      if (armour.count<120 && (enemy.exposedUntil??0)>state.tick) {
+        dummy.position.set(enemy.x+.14,enemy.y+.46,enemy.z);
+        dummy.quaternion.copy(camera.quaternion);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        armour.setMatrixAt(armour.count++,dummy.matrix);
+      }
       if (chills.count<120 && (enemy.chillUntil??0)>state.tick) {
         dummy.position.set(enemy.x-.15,enemy.y+.35,enemy.z);
         dummy.quaternion.copy(camera.quaternion);
@@ -372,7 +410,7 @@ export async function showBoard(canvas, game, view) {
       feastMark.position.set(state.feast.x,state.feast.y+.063,state.feast.z);
       feastMark.scale.set(state.feast.range,state.feast.range,1);
     }
-    for (const mesh of [statuses,chills,beams]) mesh.instanceMatrix.needsUpdate=true;
+    for (const mesh of [statuses,armour,chills,beams]) mesh.instanceMatrix.needsUpdate=true;
   }
 
   function draw(state, selected, fraction=1) {
@@ -400,9 +438,16 @@ export async function showBoard(canvas, game, view) {
       visuals.delete(plot);
     }
     const route=state.active?state.waveRoute:state.route;
-    if (gates.length) {
-      gates[0].visible=route===game.battle.routingGate.groundPathB;
-      gates[1].visible=!gates[0].visible;
+    if (gateArm) {
+      const now=performance.now();
+      const target=route===routing.groundPathB?openPose:closedPose;
+      if (target!==gateTarget) {
+        gateFrom.copy(gateTarget?gateArm.quaternion:target);
+        gateTarget=target;
+        gateStarted=now;
+      }
+      const progress=reduceMotion.matches?1:Math.min(1,(now-gateStarted)/220);
+      gateArm.quaternion.slerpQuaternions(gateFrom,gateTarget,T.MathUtils.smoothstep(progress,0,1));
     }
     for (const [id,trail] of routeTrails) trail.visible=view.patterns && id===route;
     hero.visible=state.hero.hp>0;

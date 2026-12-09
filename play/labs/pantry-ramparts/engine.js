@@ -97,6 +97,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     enemy.hp-=damage*(1-resistance);
     if (stats.boss && !enemy.rallied && enemy.hp>0 && enemy.hp<=enemy.maxHP/2) {
       enemy.rallied=true;
+      enemy.rallyTick=state.tick;
       for (const gap of [.26,.56,.86]) {
         const path=paths[enemy.route], progress=Math.max(0,enemy.distance-gap);
         const escort=enemy.flying?'moth_swarm':enemy.type==='stale_baron'?'burnt_toast_knight':'rat_raider';
@@ -105,7 +106,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           hp:ally.hp,maxHP:ally.hp,flying:!!ally.flying,distance:progress,routeLength:path.length,offset:0,attack:0,stunned:0});
         state.spawns.push({wave:state.wave,tick:state.tick,type:escort,route:enemy.route});
       }
-      event('wave-call',enemy);
+      event('boss-rally',enemy);
     }
     if (enemy.hp<=0) {
       state.gold+=ENEMIES[enemy.type].gold;
@@ -170,8 +171,8 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         break;
       case 'route':
         if (!canSwitch() || ![battle.routingGate.groundPathA,battle.routingGate.groundPathB].includes(route)) return false;
+        if (state.route!==route) event('gate-thunk');
         state.route=route;
-        event('gate-thunk');
         break;
       case 'wave':
         if (state.active || !waveAt(battle,state.wave)) return false;
