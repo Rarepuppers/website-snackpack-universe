@@ -185,9 +185,17 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
   .home { gap: 5px; padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
   .home .brand h1 .logo { height: clamp(40px, 15vh, 64px); }
   .home .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(432px, 72%); gap: 6px; }
-  .home .menu > .primary { grid-column: 1 / -1; }
   .home .menu > .btn { min-height: 44px; }
 }
+.home .menu > .career-progress { border-color: #d4a84f; }
+.career-progress small, .garage-continue small { line-height: 1.25; }
+.career-summary, .career-result, .career-next { color: var(--sun); font-weight: 700; }
+.career-next { overflow-wrap: anywhere; }
+.route .route-status { display: block; font-size: .72rem; line-height: 1.2; margin-block: 4px; }
+.route.route-focus { border-color: var(--sun); }
+.route:disabled .route-status { color: #fff3df; }
+.garage-continue { position: sticky; top: 0; z-index: 1; width: 100%; min-height: 44px; text-align: left; margin-bottom: 8px; }
+.garage-continue small { display: block; font-weight: 600; }
 button.customer.locked { display: block; width: 100%; text-align: left; color: inherit; border: 0; font: inherit; cursor: pointer; }
 .unlock-hero { height: 96px; margin: -4px -4px 10px; border-radius: 12px; background-size: cover; background-position: center; position: relative; }
 .unlock-hero .badge-one { position: absolute; top: 8px; left: 8px; background: var(--sun); color: #33210a; font-weight: 800; font-size: .72rem; border-radius: 8px; padding: 3px 8px; }
@@ -245,7 +253,6 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 .strip { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0 4px; scroll-snap-type: x mandatory; }
 .strip i { flex: 0 0 31%; aspect-ratio: 16 / 9; border-radius: 9px; background-size: cover; background-position: center; scroll-snap-align: start; position: relative; }
 .strip i span { position: absolute; left: 6px; bottom: 4px; font-size: .66rem; font-style: normal; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000a; }
-.mapcard { text-align: left; background-size: cover; background-position: center; min-height: 92px; }
 .pause.horn { margin-left: 0; font-size: 1.1rem; }
 .opts.vol { display: flex; gap: 14px; flex-wrap: wrap; }
 .opts.vol label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
