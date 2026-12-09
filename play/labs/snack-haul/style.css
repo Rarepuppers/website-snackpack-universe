@@ -84,6 +84,33 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .set .tab { flex: 0 0 auto; min-height: 40px; }
 .note { color: var(--soft); font-size: .82rem; text-align: center; margin: 12px 0 0; line-height: 1.4; }
 
+/* Settings rows reserve the full width for help and volume sliders. */
+.settings-section { margin: 0 0 18px; }
+.settings-section h3 { margin: 0; padding: 8px 0; color: var(--sun); font-size: .92rem; }
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 5px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.settings-label { overflow-wrap: anywhere; }
+.settings-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.settings-actions .tab { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; }
+.settings-value { color: var(--soft); font-weight: 700; text-align: right; }
+.settings-help { grid-column: 1 / -1; margin: 0; }
+.settings-volume .settings-actions { grid-column: 1 / -1; justify-content: flex-start; gap: 8px 16px; }
+.settings-volume label { display: flex; align-items: center; gap: 8px; max-width: 100%; font-weight: 700; }
+.settings-volume input { width: min(140px, 35vw); accent-color: var(--sun); }
+.settings-reset { margin-top: 10px; }
+.settings-reset .tab { color: var(--bad); }
+
+@media (max-width: 640px) {
+  .settings-row { grid-template-columns: minmax(0, 1fr); }
+}
+.big-text .settings-row { grid-template-columns: minmax(0, 1fr); }
+
 /* ── Driving ── */
 #drive { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: none; }
 #drive button { pointer-events: auto; }
@@ -254,9 +281,6 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 .strip i { flex: 0 0 31%; aspect-ratio: 16 / 9; border-radius: 9px; background-size: cover; background-position: center; scroll-snap-align: start; position: relative; }
 .strip i span { position: absolute; left: 6px; bottom: 4px; font-size: .66rem; font-style: normal; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000a; }
 .pause.horn { margin-left: 0; font-size: 1.1rem; }
-.opts.vol { display: flex; gap: 14px; flex-wrap: wrap; }
-.opts.vol label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.opts.vol input[type=range] { width: 140px; accent-color: var(--sun); }
 .pause.horn + .pause { margin-left: 0; }
 /* Larger text option (Settings): every rem-sized label grows by 15%. */
 html.big-text { font-size: 115%; }

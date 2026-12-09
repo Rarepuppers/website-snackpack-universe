@@ -199,6 +199,62 @@ try {
   await running(daily, "daily-2026-12-10");
   await daily.context().close();
   console.log("Daily-to-Career, first-clear rewards, save isolation and Garage rollover passed");
+  for (const [viewport, bigText, lassos] of [
+    [{ width: 812, height: 375 }, false, 0],
+    [{ width: 667, height: 320 }, true, 3],
+  ]) {
+    const settings = await open({ bigText, lassos, lassoAuto: true }, { viewport });
+    await settings.waitForFunction(() => window.__snackHaul.world().assetStamp);
+    await settings.locator('[data-nav="settings"]').click();
+    const lasso = settings.getByRole("group", { name: "Lucky Lasso" });
+    const bounds = await lasso.evaluate(group => {
+      const row = group.closest(".settings-row");
+      const actions = group.getBoundingClientRect();
+      const help = row.querySelector(".settings-help").getBoundingClientRect();
+      const panel = row.closest(".settings-panel");
+      return { groupBottom: actions.bottom, helpTop: help.top, horizontalOverflow: panel.scrollWidth > panel.clientWidth };
+    });
+    assert(bounds.helpTop >= bounds.groupBottom);
+    assert.equal(bounds.horizontalOverflow, false);
+    await text(settings, ".settings-row:has([data-set=lasso]) .settings-help", new RegExp(`${lassos} of 3`));
+    await lasso.getByRole("button", { name: "Save for later" }).click();
+    assert.equal(await lasso.getByRole("button", { name: "Save for later" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await settings.locator(":focus").getAttribute("data-set"), "lasso");
+    await settings.reload();
+    await settings.locator('[data-nav="settings"]').click();
+    assert.equal(await lasso.getByRole("button", { name: "Save for later" }).getAttribute("aria-pressed"), "true");
+    assert.equal((await snapshot(settings)).lassos, lassos);
+    await settings.context().close();
+  }
+
+  // Preserve a previous explicit choice and let Device default resume live tracking.
+  const motion = await open({ shake: false, motionPicked: true });
+  await motion.waitForFunction(() => window.__snackHaul.world().assetStamp);
+  const cameraX = page => page.evaluate(() => window.__snackHaul.world().camera.position.x);
+  const stopped = await cameraX(motion);
+  await motion.waitForTimeout(180);
+  assert.equal(await cameraX(motion), stopped);
+  await motion.emulateMedia({ reducedMotion: "reduce" });
+  await motion.locator('[data-nav="settings"]').click();
+  const motionControls = motion.getByRole("group", { name: "Motion", exact: true });
+  assert.equal(await motionControls.getByRole("button", { name: "Reduced" }).getAttribute("aria-pressed"), "true");
+  await motionControls.getByRole("button", { name: "Full" }).click();
+  await motion.reload();
+  await motion.waitForFunction(() => window.__snackHaul.world()?.reduceMotion === false);
+  await motion.locator('[data-nav="settings"]').click();
+  await motionControls.getByRole("button", { name: "Device default" }).click();
+  await motion.waitForFunction(() => window.__snackHaul.world().reduceMotion);
+  await motion.emulateMedia({ reducedMotion: "no-preference" });
+  await motion.waitForFunction(() => !window.__snackHaul.world().reduceMotion);
+  await motion.locator('.settings-panel [data-nav="home"]').click();
+  await motion.evaluate(() => window.SnackHaulPause());
+  const suspended = await cameraX(motion);
+  await motion.waitForTimeout(180);
+  assert.equal(await cameraX(motion), suspended);
+  await motion.evaluate(() => window.SnackHaulResume());
+  await motion.waitForFunction(x => Math.abs(window.__snackHaul.world().camera.position.x - x) > 0.015, suspended);
+  await motion.context().close();
+  console.log("Settings geometry, Lasso persistence, motion preferences and native menu pause/resume passed");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

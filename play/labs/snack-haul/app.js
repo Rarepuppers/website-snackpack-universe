@@ -50,8 +50,11 @@ function migrateRoads() {
 const FIRST_MILE = ["bakery-1", "bakery-2", "bakery-3", "bakery-4", "bakery-5", "bakery-6", "bakery-7", "bakery-8", "dunes-1", "dunes-2"];
 migrateRoads();
 if (save.bigText) document.documentElement.classList.add("big-text");
-// Motion follows the phone's reduce-motion setting until the player picks (Q18).
-if (save.motionPicked == null && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) save.shake = false;
+const deviceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+function applyDeviceMotion() {
+  if (!save.motionPicked) save.shake = !deviceMotion?.matches;
+}
+applyDeviceMotion();
 // Pedals: size, see-through and layout (Q11).
 function applyPedals() {
   const c = document.documentElement.classList;
@@ -537,10 +540,20 @@ function refreshShowcase() {
 }
 
 let frameId = 0;
-function kick() { cancelAnimationFrame(frameId); state.last = performance.now(); frameId = requestAnimationFrame(tick); }
 let menuLag = 0;
+let nativeSuspended = false;
+const menuHidden = () => document.hidden || nativeSuspended;
+function kick() {
+  cancelAnimationFrame(frameId);
+  menuLag = 0;
+  state.last = performance.now();
+  if (state.mode !== "menu" || !menuHidden()) frameId = requestAnimationFrame(tick);
+}
+function syncMenuAnimation() {
+  if (state.mode === "menu") kick();
+}
 function tick(now) {
-  if (state.mode === "paused" || state.mode === "result") return;
+  if (state.mode === "paused" || state.mode === "result" || (state.mode === "menu" && menuHidden())) return;
   frameId = requestAnimationFrame(tick);
   // Recording builds only: draw on every other refresh of a 120 Hz screen, so a
   // 60 fps screen capture gets evenly spaced frames (see SnackHaulDebug below).
@@ -1667,9 +1680,19 @@ $("pause").addEventListener("click", pause);
 $("horn").addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAudio(); horn(); });
 // Restart at once in the first seconds of a run; after that, through the pause sheet.
 $("restart").addEventListener("click", () => { if (state.mode !== "drive") return; if (state.game.time < 5) startDelivery(state.delivery); else pause(); });
+deviceMotion?.addEventListener("change", () => {
+  applyDeviceMotion();
+  if (world) world.reduceMotion = !save.shake;
+});
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { if (state.mode === "replay") endReplay(); pause(); }
-  else if (state.mode==="menu" && world) renderScreen();
+  if (document.hidden) {
+    if (state.mode === "replay") endReplay();
+    pause();
+  } else if (state.mode === "menu" && world) {
+    if (state.screen === "settings") refreshShowcase();
+    else renderScreen();
+  }
+  syncMenuAnimation();
 });
 
 // The app calls these for the Android back button and when it goes to the background.
@@ -1695,8 +1718,17 @@ if (window.SNACKHAUL_DEBUG) window.SnackHaulDebug = {
   autopilot: (speed) => { state.autopilot = speed || 0; if (!speed) state.input.gas = state.input.brake = false; },
   fps: (cap) => { state.frameCap = cap ? 1000 / cap : 0; }
 };
-window.SnackHaulPause = () => { pause(); if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend(); };
-window.SnackHaulResume = () => { if (audio.ctx && save.sound) audio.ctx.resume(); };
+window.SnackHaulPause = () => {
+  nativeSuspended = true;
+  pause();
+  syncMenuAnimation();
+  if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend();
+};
+window.SnackHaulResume = () => {
+  nativeSuspended = false;
+  syncMenuAnimation();
+  if (audio.ctx && save.sound) audio.ctx.resume();
+};
 
 // ════ Controls: each pedal tracks its own pointers, so both work together ═
 function syncPedals() {
@@ -2136,28 +2168,51 @@ function goalsScreen() {
 const TIP_URL = "https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=snack-haul";
 function settingsScreen() {
   const opt = (group, value, label, on) => `<button class="tab" data-set="${group}" data-val="${value}" aria-pressed="${on}">${label}</button>`;
-  ui.innerHTML = `<section class="panel">${panelHead("Settings")}
-    <div class="set"><b>Sound</b><div class="opts">${opt("sound", 1, "On", save.sound)}${opt("sound", 0, "Off", !save.sound)}</div></div>
-    <div class="set"><b>Music</b><div class="opts">${opt("music", 1, "On", save.music !== false)}${opt("music", 0, "Off", save.music === false)}</div></div>
-    <div class="set"><b>Volume</b><div class="opts vol"><label>Sound <input type="range" min="0" max="100" step="5" value="${Math.round((save.sfxVol ?? 1) * 100)}" data-vol="sfxVol" aria-label="Sound volume"></label><label>Music <input type="range" min="0" max="100" step="5" value="${Math.round((save.musicVol ?? 1) * 100)}" data-vol="musicVol" aria-label="Music volume"></label></div></div>
-    <div class="set"><b>Text size</b><div class="opts">${opt("text", 0, "Normal", !save.bigText)}${opt("text", 1, "Large", !!save.bigText)}</div></div>
-    <div class="set"><b>Lucky Lasso</b><div class="opts">${opt("lasso", 1, "Use automatically", save.lassoAuto !== false)}${opt("lasso", 0, "Save them", save.lassoAuto === false)}</div><small class="sub">${save.lassos || 0} of ${LASSO_MAX} in the Pantry. Each one ropes the first load that falls off, once. Not used in the Daily, the Weekly Cup or Test Drives.</small></div>
-    <div class="set"><b>Horn button</b><div class="opts">${opt("horn", 1, "Show", save.hornButton !== false)}${opt("horn", 0, "Hide", save.hornButton === false)}</div></div>
-    ${nativeApp ? `<div class="set"><b>Vibration</b><div class="opts">${opt("haptics", 1, "On", save.haptics !== false)}${opt("haptics", 0, "Off", save.haptics === false)}</div></div>` : ""}
-    <div class="set"><b>Graphics</b><div class="opts">${["auto", "high", "medium", "low"].map((q) => opt("quality", q, q[0].toUpperCase() + q.slice(1) + (q === "auto" && save.quality === "auto" && world ? " (" + world.quality.name[0].toUpperCase() + world.quality.name.slice(1) + ")" : ""), save.quality === q)).join("")}</div><small class="sub">Auto picks the best look your phone can run smoothly.</small></div>
-    <div class="set"><b>Ghost and rival</b><div class="opts">${opt("ghost", 1, "On", save.ghostOn !== false)}${opt("ghost", 0, "Off", save.ghostOn === false)}</div></div>
-    <div class="set"><b>Motion</b><div class="opts">${opt("shake", 1, "Full", save.shake)}${opt("shake", 0, "Reduced", !save.shake)}</div><small class="sub">Reduced turns off camera shake and bobbing. It follows your phone's setting until you choose.</small></div>
-    <div class="set"><b>Pedals</b><div class="opts">${opt("pedalSize", "normal", "Normal", save.pedalSize !== "large")}${opt("pedalSize", "large", "Large", save.pedalSize === "large")}${opt("pedalClear", 0, "Solid", save.pedalClear !== true)}${opt("pedalClear", 1, "See-through", save.pedalClear === true)}</div>
-      <div class="opts">${opt("pedalLayout", "std", "Brake left", !save.pedalLayout || save.pedalLayout === "std")}${opt("pedalLayout", "swap", "Brake right", save.pedalLayout === "swap")}${opt("pedalLayout", "one", "One thumb", save.pedalLayout === "one")}</div></div>
-    <div class="set"><b>Save code</b><div class="opts"><button class="tab" data-savecode="copy">Copy my save</button><button class="tab" data-savecode="paste">Load a save</button></div><small class="sub">Move your progress to another phone or browser.</small></div>
-    <div class="set"><b>Progress</b><div class="opts"><button class="tab" data-reset>Reset game</button></div></div>
-    ${nativeApp ? `<div class="set"><b>Full game</b><div class="opts">${save.pro ? '<span class="tab" aria-pressed="true">Unlocked ✓</span>' : '<button class="tab" data-unlock="settings">Unlock</button>'}<button class="tab" data-restore>Restore purchase</button></div></div>${billing.note ? `<p class="note">${esc(billing.note)}</p>` : ""}` : '<p class="note">Playtest build: your progress stays on this device. Turn your phone sideways for the best view. Arrow keys drive on a computer.</p>'}
-    ${nativeApp ? "" : `<p class="note">Enjoying Snack Haul? <a href="${TIP_URL}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Tip the studio</a></p>`}
-    ${nativeApp ? "" : '<p class="note"><a href="../../" style="color:inherit">Back to the arcade</a></p>'}</section>`;
+  const toggle = (group, on) => opt(group, 1, "On", on) + opt(group, 0, "Off", !on);
+  const row = (label, controls, help = "", kind = "") => `<div class="settings-row${kind ? " " + kind : ""}">
+    <b class="settings-label">${label}</b><div class="settings-actions" role="group" aria-label="${label}">${controls}</div>
+    ${help ? `<p class="sub settings-help">${help}</p>` : ""}</div>`;
+  const section = (title, rows) => `<section class="settings-section"><h3>${title}</h3>${rows}</section>`;
+  const motion = save.motionPicked ? (save.shake ? "1" : "0") : "device";
+  const graphics = ["auto", "high", "medium", "low"].map((q) =>
+    opt("quality", q, q[0].toUpperCase() + q.slice(1), save.quality === q)).join("");
+  const proControls = save.pro ? '<span class="settings-value">Unlocked ✓</span>' : '<button class="tab" data-unlock="settings">Unlock</button>';
+  ui.innerHTML = `<section class="panel settings-panel">${panelHead("Settings")}
+    ${section("Audio",
+      row("Sound", toggle("sound", save.sound)) +
+      row("Music", toggle("music", save.music !== false)) +
+      row("Volume", `<label>Sound <input type="range" min="0" max="100" step="5" value="${Math.round((save.sfxVol ?? 1) * 100)}" data-vol="sfxVol" aria-label="Sound volume"></label>
+        <label>Music <input type="range" min="0" max="100" step="5" value="${Math.round((save.musicVol ?? 1) * 100)}" data-vol="musicVol" aria-label="Music volume"></label>`, "", "settings-volume"))}
+    ${section("Driving",
+      row("Lucky Lasso", opt("lasso", 1, "Automatic", save.lassoAuto !== false) + opt("lasso", 0, "Save for later", save.lassoAuto === false),
+        `${save.lassos || 0} of ${LASSO_MAX} in the Pantry. Automatic uses one Lasso on the first eligible falling load. The Daily, Weekly Cup and Test Drives never use one.`) +
+      row("Pedal size", opt("pedalSize", "normal", "Normal", save.pedalSize !== "large") + opt("pedalSize", "large", "Large", save.pedalSize === "large")) +
+      row("Pedal opacity", opt("pedalClear", 0, "Solid", save.pedalClear !== true) + opt("pedalClear", 1, "See-through", save.pedalClear === true)) +
+      row("Pedal layout", opt("pedalLayout", "std", "Brake left", !save.pedalLayout || save.pedalLayout === "std") +
+        opt("pedalLayout", "swap", "Brake right", save.pedalLayout === "swap") + opt("pedalLayout", "one", "One thumb", save.pedalLayout === "one")) +
+      row("Horn button", opt("horn", 1, "Show", save.hornButton !== false) + opt("horn", 0, "Hide", save.hornButton === false)) +
+      (nativeApp ? row("Vibration", toggle("haptics", save.haptics !== false)) : "") +
+      row("Ghost and rival", toggle("ghost", save.ghostOn !== false)))}
+    ${section("Display and accessibility",
+      row("Graphics", graphics, save.quality === "auto" && world ? `Auto is using ${world.quality.name} quality.` : "Auto adjusts graphics for your device.") +
+      row("Text size", opt("text", 0, "Normal", !save.bigText) + opt("text", 1, "Large", !!save.bigText)) +
+      row("Motion", opt("shake", "device", "Device default", motion === "device") + opt("shake", 1, "Full", motion === "1") + opt("shake", 0, "Reduced", motion === "0"),
+        "Device default follows your system setting. Full pans around the truck on Home. Reduced holds the camera still on Home and turns off driving shake and bobbing."))}
+    ${section("Save and support",
+      row("Save code", '<button class="tab" data-savecode="copy">Copy my save</button><button class="tab" data-savecode="paste">Load a save</button>', "Move your progress to another phone or browser.") +
+      (nativeApp ? row("Full Game", `${proControls}<button class="tab" data-restore>Restore purchase</button>`) +
+        (billing.note ? `<p class="note billing-note" role="status">${esc(billing.note)}</p>` : "") +
+        row("Version and build", `<span class="settings-value" data-settings-build>${esc(window.SNACKHAUL_BUILD_LABEL || "Unavailable")}</span>`) +
+        row("Legal", '<button class="tab" data-privacy>Privacy policy</button>') :
+        '<p class="note">Your progress stays on this device. Turn your phone sideways for the best view. Arrow keys drive on a computer.</p>') +
+      row("Progress", '<button class="tab" data-reset>Reset game</button>', "", "settings-reset"))}
+    ${nativeApp ? "" : `<p class="note">Enjoying Snack Haul? <a href="${TIP_URL}" target="_blank" rel="noopener" style="color:inherit">Tip the studio</a> · <a href="../../" style="color:inherit">Back to the arcade</a></p>`}
+    </section>`;
 }
 
 ui.addEventListener("click", (e) => {
   const t = (s) => e.target.closest(s);
+  if (t("[data-privacy]")) return tellApp({ type: "privacy" });
   let b;
   ensureAudio();
   if ((b = t("button")) && !b.disabled) {
@@ -2250,7 +2305,11 @@ ui.addEventListener("click", (e) => {
     if (group === "music") { save.music = v === "1"; const keep = audio.wantMusic; if (save.music) { ensureAudio(); audio.musicName = ""; setMusic(keep || menuMusic()); } else { setMusic(""); audio.wantMusic = keep; } }
     if (group === "haptics") { save.haptics = v === "1"; if (save.haptics) buzz("light"); }
     if (group === "sound") { save.sound = v === "1"; if (save.sound) { ensureAudio(); setMusic(audio.wantMusic || menuMusic()); } else { engineSound(null, false); const keep = audio.wantMusic; setMusic(""); audio.wantMusic = keep; } }
-    if (group === "shake") { save.shake = v === "1"; save.motionPicked = true; }
+    if (group === "shake") {
+      save.motionPicked = v !== "device";
+      if (save.motionPicked) save.shake = v === "1";
+      else applyDeviceMotion();
+    }
     if (group === "pedalSize") save.pedalSize = v;
     if (group === "pedalClear") save.pedalClear = v === "1";
     if (group === "pedalLayout") save.pedalLayout = v;
@@ -2261,7 +2320,15 @@ ui.addEventListener("click", (e) => {
     if (group === "ghost") save.ghostOn = v === "1";
     if (group === "quality") { save.quality = v; world && world.setQuality(v, autoStartTier()); }
     persist();
-    return renderScreen();
+    const settings = state.screen === "settings";
+    const scrollTop = settings ? ui.querySelector(".settings-panel").scrollTop : 0;
+    renderScreen();
+    if (settings) {
+      const panel = ui.querySelector(".settings-panel");
+      panel.scrollTop = scrollTop;
+      panel.querySelector(`[data-set="${group}"][data-val="${v}"]`)?.focus({ preventScroll: true });
+    }
+    return;
   }
   if ((b = t("[data-savecode]"))) {
     if (b.dataset.savecode === "copy") {
