@@ -1,4 +1,4 @@
-// Put an email signup on every app page.
+// Keep the opt-in form current on app pages that offer the newsletter.
 //
 // Why this exists: measured 2026-08-23, the site's only email capture was the
 // Brevo form near the FOOT of the homepage — a page that drew 28 impressions in
@@ -43,6 +43,9 @@ const ACTION =
 // Snack Haul's launch list closed when the game went live on 26 Nov 2026; its page
 // now has the general newsletter block like every other app.
 const releaseAlerts = {};
+
+// This prelaunch app page provides product and support information only.
+const appPagesWithoutSignup = new Set(["pantry-ramparts"]);
 
 function releaseBlock({name, form, privacy}) {
   return `${OPEN}
@@ -119,6 +122,11 @@ for (const slug of fs.readdirSync(appsDir).sort()) {
   const file = path.join(appsDir, slug, "index.html");
   if (!fs.existsSync(file)) continue;
   const original = fs.readFileSync(file, "utf8");
+
+  if (appPagesWithoutSignup.has(slug)) {
+    if (original.includes(OPEN)) stale.push(`apps/${slug}/index.html: unexpected newsletter signup`);
+    continue;
+  }
 
   const title = (original.match(/<title>([^<]*)<\/title>/) || [])[1] || slug;
   const appName = title.split("|")[0].replace(/^SnackPack\s+/i, "").trim() || "this app";
