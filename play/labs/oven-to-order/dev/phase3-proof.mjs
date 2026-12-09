@@ -23,17 +23,12 @@ try {
   await shot('diner-opening');
   await tap('Corn');
   await wait('Take corn to popper');
+  await wait('6 / 6');
   await tap('Popper');
   await wait('Take popcorn to popcorn counter');
+  await page.waitForFunction(()=>parseInt(document.querySelector('#stack').textContent)>=3);
   await tap(/^Popcorn counter/);
   await tap(/^Collect \$/);
-  await page.waitForFunction(()=>Number(document.querySelector('#cash').textContent.slice(1))>0);
-  if (Number((await page.locator('#cash').textContent()).slice(1))<15) {
-    await tap(/^Popper/);
-    await wait('Take popcorn to popcorn counter');
-    await tap(/^Popcorn counter/);
-    await tap(/^Collect \$/);
-  }
   await wait('Build booth service');
   await tap(/^Booth service ·/);
   await wait('1 / 24 built');

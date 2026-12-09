@@ -38,3 +38,26 @@ for(let i=0;i<200;i+=1) step(depot);
 assert.equal(depot.dispatches,1);
 assert.equal(depot.tills[0],shops.depot.prices.wrapped_pallet);
 console.log('Two-item tray and timed dispatch checked using normal station interaction');
+
+const selectedBuns=createGame(12,false,'diner');
+selectedBuns.paid=3;
+selectedBuns.player.item='patty';
+selectedBuns.player.count=1;
+const bunTarget={point:approach(selectedBuns.stations.bun),stationId:'bun'};
+const trayBefore={item:'patty',count:1,pouch:undefined};
+for (const near of [approach(selectedBuns.stations.patty),shops.diner.bin]) {
+  Object.assign(selectedBuns.player,near);
+  step(selectedBuns,undefined,false,bunTarget);
+  const {item,count,pouch}=selectedBuns.player;
+  assert.deepEqual({item,count,pouch},trayBefore,'tap route ignores intermediate station or bin');
+}
+Object.assign(selectedBuns.player,bunTarget.point);
+step(selectedBuns,undefined,false,bunTarget);
+assert.deepEqual(selectedBuns.player.pouch,{item:'bun',count:1},'tapped station transfers');
+
+const manualRoute=createGame(12,false,'diner');
+manualRoute.paid=3;
+Object.assign(manualRoute.player,{item:'patty',count:1},approach(manualRoute.stations.patty));
+step(manualRoute);
+assert.deepEqual(manualRoute.player.pouch,{item:'patty_raw',count:1},'manual steering retains proximity transfers');
+console.log('Tapped ingredient and bin intent verified alongside manual proximity behavior.');
