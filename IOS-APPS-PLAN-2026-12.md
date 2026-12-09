@@ -7,7 +7,7 @@ need around them. Shipped work is logged in [release notes](docs/RELEASE-NOTES.m
 
 ## Where things stand
 
-Live on the App Store (US lookup, 30 November 2026):
+Live on the App Store (US lookup, 10 December 2026):
 
 | App | App Store ID | Listing |
 |---|---|---|
@@ -15,9 +15,13 @@ Live on the App Store (US lookup, 30 November 2026):
 | SnackPack ABC: Learn to Read | 6839158143 | [listing](https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143) |
 | Snack Haul: Truck Driving Game | 6839986643 | [listing](https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643) |
 | Spelling & Sentence Games | 6840190050 | [listing](https://apps.apple.com/us/app/spelling-sentence-games/id6840190050) |
+| Tilt Survivors: Snack Dodge | 6842694663 | [listing](https://apps.apple.com/us/app/tilt-survivors-snack-dodge/id6842694663) |
+| Tabletop Hole: Eat It All | 6843481209 | [listing](https://apps.apple.com/us/app/tabletop-hole-eat-it-all/id6843481209) |
+| Neat Pack: Cozy 3D Puzzle | 6843532176 | [listing](https://apps.apple.com/us/app/neat-pack-cozy-3d-puzzle/id6843532176) |
+| Snack Karts: Mini Drift Racing | 6843791834 | [listing](https://apps.apple.com/us/app/snack-karts-mini-drift-racing/id6843791834) |
 
 Coming next: **Snack Stacker: Merge Puzzle** (App Store ID 6841486102; version
-1.1.0 was Waiting for Review on 3 December). Its privacy page covers iOS (#77)
+1.1.0 was still Waiting for Review on 10 December; live on Google Play). Its privacy page covers iOS (#77)
 and its `billing.tsx` names the App Store on iOS.
 
 Done:
@@ -45,15 +49,14 @@ Done:
 
 ### P1. Do next
 
-1. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
-   `APP_STORE` and `IOS_APPS`, run `node scripts/build-go-links.mjs`, generate
-   its QR with `generate-app-store-qr.py`, and add the badge, QR and Smart App
-   Banner to its app page. Its page is still `noindex` and it is not on the apps
-   index yet, so publish the page and its apps-index card first. Add a fifth
-   homepage iOS card and update the App Store count in the hero and stats
-   (the Google Play count must match the live cards on `/apps/`;
-   `check-site.mjs` enforces it), and the counts in
-   `tests/visual/homepage-events.spec.mjs`.
+1. **Snack Stacker iOS launch, once Apple approves it.** Its page, Google Play
+   links and QR are live (10 December). Add its ID to `APP_STORE`, run
+   `node scripts/build-go-links.mjs`, generate its QR with
+   `generate-app-store-qr.py`, replace "Coming soon" on its page with the badge,
+   QR and Smart App Banner, add a homepage iOS card, and raise the App Store
+   count and `tests/visual/homepage-events.spec.mjs`.
+   **Google Play pending:** Snack Karts, Tabletop Hole and Neat Pack (all 404 on
+   10 December). Add the badge and QR when each goes public.
 2. **Snack Haul launch email was never sent.** Brevo campaign 45 is still a
    draft that says "out on Google Play". Update it to name both stores, then
    send it to Website Leads and Snack Haul Launch Alerts (Mark approves the
@@ -97,6 +100,8 @@ Done:
 
 ## Traps
 
+- `node scripts/build-theme.mjs` and `build-sitemap.mjs` also ignore `--check`.
+  They rewrote about 120 unrelated pages on 10 December.
 - `node scripts/build-pwa.mjs --check` ignores `--check` and rewrites about
   106 pages. It is not a CI step; do not run it to verify.
 - Homepage tests pin text: `homepage-events` (iOS cards, Apple link order) and

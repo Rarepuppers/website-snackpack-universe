@@ -39,19 +39,24 @@ test("the hero changes at local midnight in an open tab even with Classic select
   await expect(page).toHaveURL(/\/read\/events\/christmas\/$/);
 });
 
-test("the iOS lineup sits below the Christmas banner and links all four apps to Apple", async ({ page }) => {
+test("the iOS lineup sits below the Christmas banner and links all eight apps to Apple", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-11-29T18:00:00Z"));
   await page.goto("/");
   const christmas = page.getByRole("link", { name: /Christmas in the Woods/ });
   const ios = page.getByRole("region", { name: "SnackPack on iOS" });
   await expect(christmas).toBeVisible();
-  await expect(ios.locator("li")).toHaveCount(4);
+  await expect(ios.locator("li")).toHaveCount(8);
   await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(0);
   await expect(ios.getByRole("link", { name: "Tabletop Hole", exact: true })).toHaveAttribute("href", "/apps/tabletop-hole/");
   const apple = ios.locator('a[href^="https://apps.apple.com/"]');
-  await expect(apple).toHaveCount(4);
-  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual(["6843481209", "6837927540", "6839158143", "6840190050"]);
+  await expect(apple).toHaveCount(8);
+  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual([
+    "6843791834", "6843481209", "6843532176", "6842694663", "6839986643", "6837927540", "6839158143", "6840190050",
+  ]);
+  const android = page.getByRole("region", { name: "New on Google Play" });
+  await expect(android.getByRole("link", { name: "Get Snack Stacker on Google Play" })).toHaveAttribute("href", "/go/home/home/snackstacker/");
+  await expect(android.getByRole("link", { name: "Get Tilt Survivors on Google Play" })).toHaveAttribute("href", "/go/home/home/tiltsurvivors/");
   expect((await ios.boundingBox()).y).toBeGreaterThan((await christmas.boundingBox()).y);
 });
 

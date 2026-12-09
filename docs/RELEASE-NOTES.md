@@ -5,6 +5,12 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-10 - Snack Karts, Snack Stacker and Tilt Survivors store links
+
+- New [Snack Karts](../apps/snack-karts/) page for its App Store release.
+- [Snack Stacker](../apps/snack-stacker/) is indexed and [Tilt Survivors](../apps/tilt-survivors/) names both stores; both gain Google Play QR codes.
+- The homepage and apps index show the new iOS and Google Play games. The homepage counts are now 18 on Google Play (Snack Haul had been left out) and 8 on the App Store.
+
 ## 2026-12-03 - Thirteen online tables and optional arcade profiles
 
 Plan: [`THIRTEEN-ONLINE-PLAN-2026-12.md`](../THIRTEEN-ONLINE-PLAN-2026-12.md).
