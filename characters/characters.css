@@ -116,3 +116,18 @@ button.cast-card { cursor: pointer; padding: 0; }
 
 .cast-relative { display: inline-flex; align-items: center; gap: .4rem; }
 .cast-relative img { width: 2.25rem; height: 2.25rem; border-radius: .4rem; }
+
+.snackverse-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.snackverse-places article {
+  margin: 0;
+  padding: 1.15rem;
+  border: 1px solid var(--cast-line);
+  border-radius: .9rem;
+  background: var(--cast-wash);
+}
+.snackverse-index { columns: 15rem; }
+.snackverse-index li { break-inside: avoid; }

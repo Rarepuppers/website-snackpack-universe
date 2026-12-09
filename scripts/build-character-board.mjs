@@ -212,13 +212,45 @@ const options = (entries) => entries.map(([id, label]) => `<option value="${id}"
 const cards = characters.map(record => `<li data-cast-search="${escape([record.name, record.kind, ...(record.aliases ?? [])].join(" "))}" data-cast-group="${escape(record.group ?? "")}" data-cast-stories="${(record.appearances ?? []).map(appearance => escape(appearance.id)).join(" ")}"><a class="cast-card" href="${profileHref(record.id)}">${picture(record)}<span><strong>${escape(record.name)}</strong><small>${escape(record.kind)}</small></span></a></li>`).join("\n");
 output("characters/index.html", page("Meet the Characters", `<section class="cast-welcome">
 <div class="cast-welcome-copy">${heading("SnackPack character board", "Hi! Come meet<br>the SnackPack crew.", "Find the friends from your favourite stories. Then see if you can guess who’s behind the library door.")}
-<div class="cast-actions">${button("#crew", "Meet the crew", true)}${button("/characters/clues/", "Play the clue game")}</div></div>
+<div class="cast-actions">${button("#crew", "Meet the crew", true)}${button("/characters/clues/", "Play the clue game")}${button("/snackverse/", "Snackverse Codex")}</div></div>
 <picture class="cast-welcome-art"><source srcset="/characters/media/library-720.webp 720w, /characters/media/library-1200.webp 1200w" sizes="(max-width: 680px) 94vw, 620px"><img src="/characters/media/library-720.webp" alt="Professor Hooten shows Hen-Berry and the twins the library’s five clocks" width="720" height="648" fetchpriority="high"></picture>
 </section>
 <section id="crew" class="cast-section"><div class="cast-section-top"><div><p class="cast-kicker">From the stories and apps</p><h2>Pick a face to say hello</h2></div><p>Find their stories, favourite props and family.</p></div>
 <div class="cast-search" data-cast-filter hidden><label for="cast-search">Find a character</label><input id="cast-search" type="search" placeholder="Name or animal"><label for="cast-group">Animal group</label><select id="cast-group"><option value="">All</option>${options(Object.entries(groups))}</select><label for="cast-story">Explore by story</label><select id="cast-story"><option value="">All stories</option>${options(stories)}</select><p role="status" data-cast-count></p></div>
 <ul class="cast-board">${cards}</ul></section>
 <section aria-label="More to explore" class="cast-extras"><a href="/animals/"><strong>Meet the animals</strong><span>Explore real animals, from quiet owls to swimming penguins.</span></a><a href="/characters/colouring/"><strong>Print and colour</strong><span>Scenes from the SnackPack stories.</span></a></section>`, "\n<script src=\"/characters/board.js\" defer></script>"));
+
+
+const snackverse = JSON.parse(read(local("data/snackverse.json")));
+const placeById = new Map(snackverse.places.map(place => [place.id, place]));
+assert.equal(placeById.size, snackverse.places.length);
+const gameLinks = ids => ids.map(id => {
+  assert(snackverse.games[id] && fs.existsSync(local(`apps/${id}/index.html`)), id);
+  return link(`/apps/${id}/`, snackverse.games[id]);
+}).join(" · ");
+const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(landmark =>
+  `<li>${escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
+const worldCharacter = person => {
+  const place = placeById.get(person.place);
+  assert(place, person.id);
+  return `<li id="${escape(person.id)}"><strong>${escape(person.name)}</strong> · ${escape(person.role)} · ${link(`#${place.id}`, place.name)}<br>${gameLinks(person.appearances)}</li>`;
+};
+const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
+const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
+<section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
+<div class="cast-actions">${button("#places", "Places", true)}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
+<section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
+${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
+</div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="people"><h2>People and seasonal guests</h2><ul>
+${snackverse.people.map(worldCharacter).join("\n")}
+</ul></section>
+<section class="cast-section"><h2>Other characters</h2><ul>${snackverse.otherCharacters.map(worldCharacter).join("\n")}</ul></section>
+<section class="cast-section" id="animals"><h2>Animal characters</h2>
+<p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
+<ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(record => `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}</li>`).join("\n")}</ul></section>`);
+output("snackverse/index.html", codex.replace("<title>", `<link rel="canonical" href="https://www.snackpackuniverse.com/snackverse/">\n<meta name="description" content="${escape(codexIntro)}">\n<title>`));
 
 for (const record of characters) {
   const related = [...new Set([...(record.family ?? []), ...(record.relationships ?? []).map(edge => edge.to)])];

@@ -1,0 +1,34 @@
+{
+  "people": [
+    { "id": "mabel-crumb", "name": "Mabel Crumb", "role": "Baker", "place": "bakery-hills", "appearances": ["snack-haul", "oven-to-order", "tabletop-hole", "neat-pack"] },
+    { "id": "farmer-dot", "name": "Farmer Dot", "role": "Dairy farmer", "place": "dairy-dunes", "appearances": ["snack-haul", "neat-pack"] },
+    { "id": "captain-comb", "name": "Captain Comb", "role": "Harbour master", "place": "honey-harbour", "appearances": ["snack-haul", "tabletop-hole"] },
+    { "id": "yolanda-frost", "name": "Yolanda Frost", "role": "Ice-cream maker", "place": "frosty-pass", "appearances": ["snack-haul"] },
+    { "id": "pepper-pete", "name": "Pepper Pete", "role": "Popcorn seller", "place": "chilli-ridge", "appearances": ["snack-haul", "oven-to-order", "tabletop-hole"] },
+    { "id": "night-owl-nora", "name": "Night Owl Nora", "role": "Market keeper", "place": "midnight-market", "appearances": ["snack-haul"] },
+    { "id": "old-crust", "name": "Old Crust", "role": "Miller", "place": "bakery-hills", "appearances": ["snack-haul"] },
+    { "id": "santa", "name": "Santa", "role": "Winter Haul guest", "place": "north-pole", "appearances": ["snack-haul"] },
+    { "id": "tinsel", "name": "Tinsel", "role": "Winter Haul guest", "place": "north-pole", "appearances": ["snack-haul"] }
+  ],
+  "otherCharacters": [
+    { "id": "runaway-donut", "name": "Runaway Donut", "role": "Bistro boss", "place": "bistro", "appearances": ["tilt-survivors"] }
+  ],
+  "places": [
+    { "id": "bakery-hills", "name": "Bakery Hills", "description": "Mabel’s Bakery receives deliveries in Snack Haul. Make the goods in Oven to Order, visit Mabel’s counter in Tabletop Hole, or pack lunchboxes in Neat Pack.", "landmarks": ["Mabel’s Bakery", "Mabel’s packing table", "Windmill Lane", "Bakery Hills windmill"], "appearances": ["snack-haul", "oven-to-order", "tabletop-hole", "neat-pack"] },
+    { "id": "dairy-dunes", "name": "Dairy Dunes", "description": "Farmer Dot’s milk deliveries cross loose sand and gusty stretches of road. Neat Pack visits Dot’s farmhouse to sort groceries.", "landmarks": ["Farmer Dot’s farmhouse"], "appearances": ["snack-haul", "neat-pack"] },
+    { "id": "honey-harbour", "name": "Honey Harbour", "description": "Captain Comb’s waterfront has plank bridges and shallow crossings. Tabletop Hole takes players from the harbour tables to the lighthouse.", "landmarks": ["Harbour quay", "Honey Harbour lighthouse"], "appearances": ["snack-haul", "tabletop-hole"] },
+    { "id": "frosty-pass", "name": "Frosty Pass", "description": "Yolanda Frost sends ice cream down steep, icy roads where early braking can save the load.", "landmarks": [], "appearances": ["snack-haul"] },
+    { "id": "chilli-ridge", "name": "Chilli Ridge", "description": "Pepper Pete’s popcorn travels over sharp crests. His diner is a shop in Oven to Order, and his cart and grill appear in Tabletop Hole.", "landmarks": ["Pete’s Popcorn Diner", "Pepper Pete’s popcorn cart", "Chilli Ridge grill", "Chilli Ridge Night Market"], "appearances": ["snack-haul", "oven-to-order", "tabletop-hole"] },
+    { "id": "midnight-market", "name": "Midnight Market", "description": "Night Owl Nora tends the lantern-lit market. The roads are wet, with cobbles and speed bumps.", "landmarks": [], "appearances": ["snack-haul"] },
+    { "id": "north-pole", "name": "North Pole", "description": "The seasonal Winter Haul deliveries bring sacks, presents and pudding to Santa and Tinsel.", "landmarks": [], "appearances": ["snack-haul"] },
+    { "id": "snack-haul-depot", "name": "Snack Haul Depot", "description": "Sort crates, load pallets and send the trucks out to the regions in Oven to Order.", "landmarks": ["Dispatch dock"], "appearances": ["oven-to-order"] },
+    { "id": "bistro", "name": "The Bistro", "description": "Tabletop Hole visits the Bistro after hours. In Tilt Survivors, runaway crumbs spill onto the tabletop.", "landmarks": ["Bistro tabletop"], "appearances": ["tabletop-hole", "tilt-survivors"] }
+  ],
+  "games": {
+    "snack-haul": "Snack Haul",
+    "oven-to-order": "Oven to Order",
+    "tabletop-hole": "Tabletop Hole",
+    "neat-pack": "Neat Pack",
+    "tilt-survivors": "Tilt Survivors"
+  }
+}
