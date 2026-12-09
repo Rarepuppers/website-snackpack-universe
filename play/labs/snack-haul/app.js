@@ -1407,7 +1407,10 @@ function showRoutes(region, focus) {
 function focusRoute() {
   if (!state.routeFocus) return;
   const card = Array.from(ui.querySelectorAll("[data-go]")).find((el) => el.dataset.go === state.routeFocus);
-  card?.focus();
+  if (!card) return;
+  card.focus({ preventScroll: true });
+  const panel = card.closest(".panel").getBoundingClientRect();
+  if (card.getBoundingClientRect().top >= panel.bottom) card.scrollIntoView({ block: "nearest" });
 }
 function followAction(action) {
   if (action.kind === "drive" && canDrive(action.road)) return startDelivery(action.road);

@@ -117,6 +117,7 @@ try {
   await text(gate, '[data-nav="play"]', /Earn more stars.*1 star needed.*Dairy Dunes/s);
   await gate.locator('[data-nav="play"]').click();
   await text(gate, ".panel", /8\/8 cleared.*13\/24 stars.*13\/14 stars to Dairy Dunes/s);
+  assert.equal(await gate.locator(".panel").evaluate((panel) => panel.scrollTop), 0);
   await gate.locator('[data-region="1"]').click();
   assert.equal(await gate.locator('[data-go="dunes-1"]').isEnabled(), false);
   await text(gate, '[data-go="dunes-1"]', /1 star needed in Bakery Hills/);
