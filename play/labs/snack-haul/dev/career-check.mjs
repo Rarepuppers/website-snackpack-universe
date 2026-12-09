@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT_HOME || site, "package.json"))("playwright");
+const contentTypes = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+const server = http.createServer((req, res) => {
+  const file = path.join(site, new URL(req.url, "http://localhost").pathname);
+  if (!file.startsWith(site + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, { "content-type": contentTypes[path.extname(file)] || "application/octet-stream" });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const url = `http://127.0.0.1:${server.address().port}/play/labs/snack-haul/index.html`;
+const errors = [];
+const key = "sp_snackhaul_v1";
+const short = { width: 915, height: 412 };
+const garage = '[data-nav="garage-continue"]';
+const next = '[data-act="next"]';
+
+async function open(save, { paid = true, viewport = short } = {}) {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route(/cloudflareinsights/, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.clock.setFixedTime(new Date(2026, 11, 9, 12));
+  await page.addInitScript(([key, seed]) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed));
+  }, [key, { stats: { deliveries: 1 }, coins: 5000, quality: "low", sound: false, ...save }]);
+  await page.goto(url + (paid ? "?full=1" : ""));
+  await page.waitForFunction(() => window.__snackHaul?.world() && document.querySelector(".home"));
+  return page;
+}
+
+async function text(page, selector, pattern) {
+  assert.match(await page.locator(selector).innerText(), pattern);
+}
+async function running(page, id) {
+  assert.equal(await page.evaluate(() => window.__snackHaul.state.delivery.id), id);
+}
+// The real game reports and persists the result. Set the end state directly so
+// the navigation checks do not depend on beating every road in real time.
+async function finish(page, stars) {
+  await page.evaluate((stars) => {
+    const game = window.__snackHaul;
+    const run = game.state.game;
+    run.status = stars ? "done" : "failed";
+    run.reason = stars ? "" : "fuel";
+    run.time = 10;
+    if (stars) run.cargo.forEach((cargo, index) => { cargo.lost = stars === 1 && index > 0; });
+    game.state.mode = "result";
+    game.finishDelivery(run);
+  }, stars);
+}
+async function snapshot(page) {
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
+}
+async function openRoad(page, id) {
+  const card = `[data-go="${id}"]`;
+  await page.locator(card).click();
+  await page.locator('[data-act="drive"]').click();
+  await running(page, id);
+}
+async function oneActionFits(page, selector) {
+  const rect = await page.locator(selector).boundingBox();
+  assert.ok(rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= page.viewportSize().width && rect.y + rect.height <= page.viewportSize().height);
+}
+
+try {
+  const opening = await open({ bigText: true });
+  await text(opening, ".career-progress", /Bakery Hills.*0\/8 cleared.*0\/24 stars/s);
+  await oneActionFits(opening, ".career-progress");
+  await opening.locator(".career-progress").click();
+  await opening.locator('[data-go="bakery-1"]').click();
+  await text(opening, "#sheet", /required loads for 3 stars.*One load at the depot clears/s);
+  await opening.locator('[data-act="close"]').click();
+  assert.equal(await opening.locator(":focus").getAttribute("data-go"), "bakery-1");
+  await openRoad(opening, "bakery-1");
+  await finish(opening, 1);
+  await text(opening, "#sheet", /Route cleared.*Best 1 star.*Bakery Hills 2/s);
+  await oneActionFits(opening, next);
+  await opening.locator('[data-act="garage"]').click();
+  await text(opening, garage, /Next delivery.*Bakery Hills 2/s);
+  await opening.locator('[data-garage-tab="trucks"]').click();
+  await opening.locator('[data-compare]').first().click();
+  await opening.locator('[data-act="garage-try"]').click();
+  const beforeTrial = await snapshot(opening);
+  await finish(opening, 3);
+  await opening.locator('[data-act="delivery-back"]').click();
+  await text(opening, garage, /Bakery Hills 2/);
+  assert.equal(await opening.locator('[data-garage-tab="trucks"]').getAttribute("aria-pressed"), "true");
+  await opening.evaluate(() => window.SnackHaulBack());
+  await text(opening, "#sheet", /Route cleared.*Best 1 star/s);
+  assert.equal((await snapshot(opening)).coins, beforeTrial.coins);
+  await opening.locator(next).click();
+  await running(opening, "bakery-2");
+  await finish(opening, 0);
+  await opening.locator('[data-act="garage"]').click();
+  await text(opening, garage, /Retry Sourdough Rise/);
+  await opening.locator(garage).click();
+  await running(opening, "bakery-2");
+  await opening.reload();
+  await text(opening, ".career-progress", /1\/8 cleared.*1\/24 stars/s);
+  await opening.context().close();
+  console.log("One-star clear, Garage continuation, trial and Back, failed retry, layout and reload passed");
+
+  const thirteen = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bakery-${i + 1}`, i < 5 ? 2 : 1]));
+  const gate = await open({ stars: thirteen, best: { "bakery-1": 30 }, medal: { "bakery-1": 2 }, ghost: { "bakery-1": { v: 2, rev: 100, rec: [1, 5], time: 30 } } });
+  await text(gate, '[data-nav="play"]', /Earn more stars.*1 star needed.*Dairy Dunes/s);
+  await gate.locator('[data-nav="play"]').click();
+  await text(gate, ".panel", /8\/8 cleared.*13\/24 stars.*13\/14 stars to Dairy Dunes/s);
+  assert.equal(await gate.locator(".panel").evaluate((panel) => panel.scrollTop), 0);
+  await gate.locator('[data-region="1"]').click();
+  assert.equal(await gate.locator('[data-go="dunes-1"]').isEnabled(), false);
+  await text(gate, '[data-go="dunes-1"]', /1 star needed in Bakery Hills/);
+  await gate.locator('[data-region="0"]').click();
+  await openRoad(gate, "bakery-1");
+  await finish(gate, 3);
+  await text(gate, "#sheet", /New best.*Dairy Dunes 1/s);
+  await gate.locator(next).click();
+  await running(gate, "dunes-1");
+  await gate.context().close();
+  console.log("13-to-14 region gate, exact lock reason and newly unlocked continuation passed");
+
+  const mastered = await open({ roads: 2, stars: { "bakery-1": 3, "bakery-2": 1 }, best: { "bakery-1": 3 }, medal: { "bakery-1": 3 },
+    ghost: { "bakery-1": { v: 2, rev: 2, rec: [1, 5], time: 3 } } });
+  await mastered.locator(".career-progress").click();
+  await openRoad(mastered, "bakery-1");
+  await finish(mastered, 1);
+  await text(mastered, "#sheet", /Best 3 stars.*Bakery Hills 3/s);
+  await text(mastered, next, /Continue Career/);
+  const existing = await snapshot(mastered);
+  assert.equal(existing.stars["bakery-1"], 3);
+  assert.equal(existing.best["bakery-1"], 3);
+  assert.equal(existing.medal["bakery-1"], 3);
+  assert.deepEqual(existing.ghost["bakery-1"].rec, [1, 5]);
+  await mastered.context().close();
+  console.log("Replaying a mastered road preserved its stars, record, medal and ghost");
+
+  const free = await open({ stars: { ...thirteen, "bakery-1": 3, "dunes-1": 1, "dunes-2": 1 } }, { paid: false, viewport: { width: 996, height: 448 } });
+  await text(free, '[data-nav="play"]', /View Full Game.*Free Career complete.*Dairy Dunes 3/s);
+  await free.locator(".career-progress").click();
+  await text(free, ".panel", /Full Game/);
+  await openRoad(free, "dunes-2");
+  await finish(free, 1);
+  await text(free, next, /View Full Game/);
+  await oneActionFits(free, next);
+  await free.locator(next).click();
+  await text(free, "#sheet", /Unlock Pro/);
+  await free.context().close();
+  console.log("Free Career completion and an explicit Full Game boundary passed");
+
+  const side = await open({ stars: { ...thirteen, "back-5": 1 } });
+  await side.locator(".career-progress").click();
+  await side.locator('[data-region="0"]').click();
+  await openRoad(side, "back-6");
+  await finish(side, 1);
+  await text(side, next, /View Back Roads/);
+  await text(side, '[data-act="career"]', /Continue Career/);
+  await side.locator(next).click();
+  assert.equal(await side.locator(":focus").getAttribute("data-go"), "back-6");
+  await side.context().close();
+  console.log("The last Back Road returns to its own progress with an explicit Career option");
+
+  const allStars = Object.fromEntries(["bakery", "dunes", "harbour", "frost", "chilli", "market"]
+    .flatMap((region) => Array.from({ length: 8 }, (_, i) => [`${region}-${i + 1}`, 3])));
+  const completed = await open({ stars: allStars });
+  await text(completed, '[data-nav="play"]', /View Career progress.*Career mastered/s);
+  await completed.context().close();
+
+  const daily = await open({ stars: { "bakery-1": 1 } });
+  await daily.locator('[data-nav="events"]').click();
+  await daily.locator('[data-nav="daily"]').click();
+  await running(daily, "daily-2026-12-09");
+  await finish(daily, 3);
+  await text(daily, "#sheet", /Daily complete.*1-day streak/s);
+  await text(daily, next, /Continue Career/);
+  assert.equal(await daily.locator('#sheet .lines li').filter({ hasText: "Daily delivery" }).count(), 1);
+  assert.deepEqual((await snapshot(daily)).stars, { "bakery-1": 1 });
+  await daily.locator('[data-act="retry"]').click();
+  await running(daily, "daily-2026-12-09");
+  await finish(daily, 3);
+  assert.equal(await daily.locator('#sheet .lines li').filter({ hasText: "Daily delivery" }).count(), 0);
+  await daily.locator(next).click();
+  await running(daily, "bakery-2");
+  await daily.evaluate(() => window.__snackHaul.startDelivery(window.__snackHaul.SH.dailyDelivery("2026-12-09")));
+  await finish(daily, 0);
+  await daily.locator('[data-act="garage"]').click();
+  await daily.clock.setFixedTime(new Date(2026, 11, 10, 0, 30));
+  await daily.locator(garage).click();
+  await running(daily, "daily-2026-12-10");
+  await daily.context().close();
+  console.log("Daily-to-Career, first-clear rewards, save isolation and Garage rollover passed");
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  server.close();
+}

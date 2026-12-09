@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const { chromium } = process.env.PLAYWRIGHT_HOME
   ? createRequire(path.join(process.env.PLAYWRIGHT_HOME, "package.json"))("playwright")
   : await import("playwright");
-const URL = process.env.SH_URL || "http://localhost:4179/play/labs/snack-haul/";
+const URL = process.env.SH_URL || "http://localhost:4179/play/labs/snack-haul/?full=1";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 812, height: 375 } });
 const errors = [];
@@ -59,14 +59,19 @@ assert.deepEqual(await page.evaluate(() => window.__snackHaul.state.input), { ga
 await page.keyboard.up("KeyD");
 await page.keyboard.up("ArrowLeft");
 await finish(4.5); await veilOn(); log("delivery 1", await sheet());
-assert.match(await sheet(), /Next delivery: Sourdough Rise/);
+assert.match(await sheet(), /Bakery Hills 2 · Sourdough Rise/);
+assert.equal(await page.locator('[data-act="next"]').innerText(), "Next delivery");
 const nextButton = await page.locator(".delivery-actions [data-act=next]").boundingBox();
 assert.ok(nextButton && nextButton.y >= 0 && nextButton.y + nextButton.height <= page.viewportSize().height);
 await page.click("[data-act=next]"); await page.waitForTimeout(300);
-await finish(15); await veilOn(); log("fast delivery", await sheet());
+await finish(15); await veilOn();
+const fastResult = await sheet();
+log("fast delivery", fastResult);
 await page.click("[data-act=garage]"); await page.waitForTimeout(300);
 await page.evaluate(() => { const s = window.__snackHaul.save(); s.coins = 900; });
-await page.click(".back"); await page.click("[data-nav=garage]"); await page.waitForTimeout(200);
+await page.click(".back"); await veilOn();
+assert.equal(await sheet(), fastResult);
+await page.click("[data-act=garage]");
 await page.click("[data-up=straps]");
 await page.click("[data-garage-tab=style]");
 const lockedPaint = page.locator(".swatch[data-preview-paint]").first();
@@ -92,10 +97,12 @@ await page.click("[data-act=delivery-back]");
 await page.click("[data-compare=van]");
 await page.click("[data-act=garage-buy]"); await page.waitForTimeout(400);
 log("bought", await page.evaluate(() => { const s = window.__snackHaul.save(); return { coins: s.coins, trucks: s.trucks, truck: s.truck, up: s.upgrades, achieved: Object.keys(s.achieved) }; }));
-await page.click(".back"); await page.click("[data-nav=events]"); await page.click("[data-nav=daily]"); await page.waitForTimeout(400);
+await page.click(".back"); await page.click("[data-act=delivery-back]"); await page.click(".back");
+await page.click("[data-nav=events]"); await page.click("[data-nav=daily]"); await page.waitForTimeout(400);
 log("daily", await page.evaluate(() => { const g = window.__snackHaul.state.game; return { id: g.delivery.id, truck: g.spec.id }; }));
 await finish(4); await veilOn(); log("daily done", await sheet());
-await page.click("[data-act=garage]"); await page.click(".back"); await page.waitForTimeout(200);
+await page.click("[data-act=garage]"); await page.click(".back");
+await page.click("[data-act=delivery-back]"); await page.click(".back");
 log("home daily", await page.evaluate(() => document.querySelector("[data-nav=events]").innerText.replace(/\n/g, " | ")));
 for (const q of ["low", "medium", "high", "auto"]) {
   await page.click("[data-nav=settings]"); await page.click(`[data-set=quality][data-val=${q}]`); await page.waitForTimeout(350); await page.click(".back");
