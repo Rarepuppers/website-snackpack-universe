@@ -255,7 +255,9 @@ ${snackverse.people.map(worldCharacter).join("\n")}
 <section class="cast-section" id="animals"><h2>Animal characters</h2>
 <p>${link("/characters/", "Browse the illustrated character profiles")} or ${link("/animals/", "learn about the real animals that inspired them")}.</p>
 <ul class="snackverse-index">${[...characters].sort((a, b) => a.name.localeCompare(b.name, "en")).map(worldAnimal).join("\n")}</ul></section>`);
-output("snackverse/index.html", codex.replace("<title>", `<link rel="canonical" href="https://www.snackpackuniverse.com/snackverse/">\n<meta name="description" content="${escape(codexIntro)}">\n<title>`));
+const codexFile = "snackverse/index.html";
+const codexWithMetadata = codex.replace("<title>", `<link rel="canonical" href="https://www.snackpackuniverse.com/snackverse/">\n<meta name="description" content="${escape(codexIntro)}">\n<title>`);
+output(codexFile, withBreadcrumbs(codexWithMetadata, codexFile));
 
 for (const record of characters) {
   const related = [...new Set([...(record.family ?? []), ...(record.relationships ?? []).map(edge => edge.to)])];
