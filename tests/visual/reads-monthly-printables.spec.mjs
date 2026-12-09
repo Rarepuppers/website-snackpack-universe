@@ -26,7 +26,10 @@ test("December and January downloads work from the reading shelves", async ({ pa
 });
 
 test("the shelf rolls forward at local midnight across the year boundary", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-31T23:59:58+11:00") });
+  const beforeMidnight = new Date("2026-12-31T23:59:58+11:00");
+  await page.clock.install({ time: beforeMidnight });
+  // Hold the clock, or a slow page load runs it past midnight.
+  await page.clock.pauseAt(beforeMidnight);
   await page.goto("/read/events/", { waitUntil: "domcontentloaded" });
   await expect(months(page)).toHaveText(["December 2026", "January 2027"]);
   await page.clock.runFor(2500);
