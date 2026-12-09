@@ -7,18 +7,23 @@ const variants={
   'armour-contact':['armour-contact','armour-contact-alt'],
   'frost-impact':['spell-hit','spell-hit'],
 };
+const impacts=new Set(['arrow-hit','armour-contact','spell-hit','frost-impact','trebuchet-impact','shield-charge-hit']);
 const priority=['keep-leak','boss-rally','gate-thunk','battle-lost','town-restored'];
 
 export function createSound(settings) {
   const pools=new Map();
   const last=new Map();
   const alternate=new Map();
+  const impactCells=new Map();
   const supportsOgg=!!new Audio().canPlayType('audio/ogg');
   const extension=supportsOgg?'ogg':'m4a';
   let kingdom='bakery';
   const music=new Audio(assetURL(`assets/audio/bakery-theme-sketch.${extension}`));
   music.loop=true;
   music.volume=.22;
+  const ambience=new Audio(assetURL(`assets/audio/bakery-ambience.${extension}`));
+  ambience.loop=true;
+  ambience.volume=.12;
   let playing=false;
   let duckTimer;
   function restoreMusicVolume() {
@@ -26,29 +31,34 @@ export function createSound(settings) {
     music.volume=.22;
   }
   const play=audio=>void audio.play().catch(()=>{});
-  function setMusic(active=playing) {
+  function setActive(active=playing) {
     playing=active;
     if (playing && settings.Music) play(music);
     else music.pause();
+    if (playing && settings.Effects) play(ambience);
+    else ambience.pause();
   }
   return {
-    setMusic,
+    setActive,
     selectKingdom(next) {
       if (next===kingdom) return;
       kingdom=next;
-      const name=kingdom==='ridge'?'ridge-theme-sketch':kingdom==='honey'?'harbour-theme-sketch':'bakery-theme-sketch';
-      music.src=assetURL(`assets/audio/${name}.${extension}`);
+      const region=kingdom==='honey'?'harbour':kingdom;
+      music.src=assetURL(`assets/audio/${region}-theme-sketch.${extension}`);
+      ambience.src=assetURL(`assets/audio/${region}-ambience.${extension}`);
     },
     events(events) {
       if (!settings.Effects || !events.length) return;
       const important=[], routine=[];
       for (const event of events) (priority.includes(event.name)?important:routine).push(event);
       let routineStarts=0;
-      for (const {name,tick} of [...important,...routine]) {
+      for (const {name,tick,x,z} of [...important,...routine]) {
         const critical=priority.includes(name);
         if (!critical && routineStarts>=3) break;
         if (tick-(last.get(name)??-Infinity)<(quiet.includes(name)?5:2)) continue;
-        last.set(name,tick);
+        const cell=impacts.has(name) && Number.isFinite(x) && Number.isFinite(z)
+          ?`${Math.floor(x/.65)}:${Math.floor(z/.65)}`:null;
+        if (cell!==null && tick-(impactCells.get(cell)??-Infinity)<3) continue;
         let pool=pools.get(name);
         if (!pool) {
           pool=(variants[name]??[name,name]).map(cue=>{
@@ -62,6 +72,8 @@ export function createSound(settings) {
         const audio=pool[next].paused||pool[next].ended?pool[next]:pool[1-next];
         if (!audio.paused && !audio.ended) continue;
         alternate.set(name,pool.indexOf(audio)===0?1:0);
+        last.set(name,tick);
+        if (cell!==null) impactCells.set(cell,tick);
         if (!critical) routineStarts++;
         audio.currentTime=0;
         play(audio);
@@ -72,6 +84,6 @@ export function createSound(settings) {
         }
       }
     },
-    reset() {last.clear(); alternate.clear(); restoreMusicVolume()},
+    reset() {last.clear(); alternate.clear(); impactCells.clear(); restoreMusicVolume()},
   };
 }

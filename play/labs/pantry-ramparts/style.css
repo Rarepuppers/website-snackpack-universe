@@ -232,6 +232,7 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 #fallback-route .trail-diamond { background:#8df0dc; transform:translate(-50%,-50%) rotate(45deg); }
 .fallback-unit.wasp_rider {background:#b7811d}
 .fallback-unit.hero {background:#2f765e}
+.fallback-unit.rallying {background:#88391b;color:#fff4bd;font-weight:800;outline:2px solid #ffd36c}
 .live-battle .radial {
   position:absolute;inset:6px auto auto 50%;transform:translateX(-50%);
   width:min(300px,90%);padding:8px;grid-template-columns:1fr 1fr;gap:4px;

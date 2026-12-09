@@ -40,7 +40,7 @@ function leaveBattle(keepCheckpoint=true) {
   board?.dispose();
   board=null;
   resolving=false;
-  sound.setMusic(false);
+  sound.setActive(false);
   dialog.close();
 }
 
@@ -81,7 +81,7 @@ function pause() {
   carry=0;
   clock=0;
   if (perf?.frames.length) perf=startPerf();
-  sound.setMusic(false);
+  sound.setActive(false);
   remember();
   openDialog('Paused',`<div class="actions">${button('resume','Resume','accent')}
     ${button('options','Options')}${button('map','Kingdom Map')}${button('restart-dialog','Restart')}</div>`);
@@ -92,7 +92,7 @@ function resume() {
   stopped=false;
   carry=0;
   clock=0;
-  sound.setMusic(true);
+  sound.setActive(true);
 }
 
 function announce(message) {
@@ -151,7 +151,8 @@ function drawFallback(state,project) {
   const actors=app.querySelector('#actors');
   actors.innerHTML=[...state.enemies,...(state.hero.hp>0?[{...state.hero,type:'hero'}]:[])].map(unit=>{
     const {left,top}=project(unit.x,unit.z,unit.y+.15);
-    return `<span class="fallback-unit ${unit.type}" style="left:${left}%;top:${top}%">${unit.type==='hero'?'♟':'•'}</span>`;
+    const rally=state.tick-(unit.rallyTick??-Infinity)<HZ*2;
+    return `<span class="fallback-unit ${unit.type}${rally?' rallying':''}" style="left:${left}%;top:${top}%">${unit.type==='hero'?'♟':rally?'!':'•'}</span>`;
   }).join('');
 }
 
@@ -316,7 +317,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero,
   sound.reset();
   haptics.reset();
   sound.selectKingdom(battle.kingdom);
-  sound.setMusic(true);
+  sound.setActive(true);
   setScreen('battle',battleScreen(game));
   const token=activeBuild;
   const canvas=app.querySelector('#battle-canvas');
@@ -533,7 +534,7 @@ document.addEventListener('change',({target})=>{
   if (target.id==='region-list') changeRegion(Number(target.value),'list');
   if (!target.dataset.setting) return;
   save.settings[target.dataset.setting]=target.checked;
-  if (target.dataset.setting==='Music') sound.setMusic();
+  if (['Music','Effects'].includes(target.dataset.setting)) sound.setActive();
   app.classList.toggle('big',save.settings['Big text']);
   board?.settings?.(save.settings['High graphics'],save.settings['Patterned routes']);
   writeSave(save);

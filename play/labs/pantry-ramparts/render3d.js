@@ -56,10 +56,13 @@ async function loadModel(name,base) {
     }
     return new T.Mesh(geometry,variants.get(key));
   }));
+  const rally=json.animations?.find(animation=>animation.name==='Rally');
+  const pivots=new Set(rally?.channels.map(channel=>channel.target.node));
+  const pivotName=index=>`rallyPivot${index}`;
   function node(index) {
     const data=json.nodes[index];
     const obj=new T.Group();
-    obj.name=data.name??'';
+    obj.name=pivots.has(index)?pivotName(index):data.name??'';
     if (data.translation) obj.position.fromArray(data.translation);
     if (data.rotation) obj.quaternion.fromArray(data.rotation);
     if (data.scale) obj.scale.fromArray(data.scale);
@@ -70,6 +73,17 @@ async function loadModel(name,base) {
   }
   const root=new T.Group();
   for (const index of json.scenes[json.scene??0].nodes) root.add(node(index));
+  if (rally) {
+    const tracks=rally.channels.map(({sampler,target})=>{
+      const source=rally.samplers[sampler];
+      if (target.path!=='rotation' || (source.interpolation??'LINEAR')!=='LINEAR') {
+        throw new Error(`Unsupported rally track in ${name}`);
+      }
+      return new T.QuaternionKeyframeTrack(`${pivotName(target.node)}.quaternion`,
+        accessor(source.input).data,accessor(source.output).data);
+    });
+    root.animations=[new T.AnimationClip('Rally',-1,tracks)];
+  }
   return root;
 }
 
@@ -81,31 +95,60 @@ function model(name,base) {
   return modelCache.get(key);
 }
 
-function bakeTint(root) {
+function bakeTint(root,parts) {
   const vertices=[], normals=[], colors=[];
   const pos=new T.Vector3(), normal=new T.Vector3();
   const normalMatrix=new T.Matrix3();
-  root.updateMatrixWorld(true);
-  root.traverse(object=>{
+  root.updateWorldMatrix(true,true);
+  const localBasis=parts?root.matrixWorld.clone().invert():null;
+  const transform=new T.Matrix4();
+  function add(object) {
     if (!object.isMesh) return;
     const {position,normal:sourceNormal,color}=object.geometry.attributes;
     const indices=object.geometry.index;
     const tint=object.material.color;
-    normalMatrix.getNormalMatrix(object.matrixWorld);
+    transform.copy(object.matrixWorld);
+    if (localBasis) transform.premultiply(localBasis);
+    normalMatrix.getNormalMatrix(transform);
     for (let i=0;i<(indices?.count??position.count);i++) {
       const j=indices?indices.getX(i):i;
-      pos.fromBufferAttribute(position,j).applyMatrix4(object.matrixWorld);
+      pos.fromBufferAttribute(position,j).applyMatrix4(transform);
       normal.fromBufferAttribute(sourceNormal,j).applyNormalMatrix(normalMatrix);
       vertices.push(pos.x,pos.y,pos.z);
       normals.push(normal.x,normal.y,normal.z);
       colors.push(tint.r*(color?.getX(j)??1),tint.g*(color?.getY(j)??1),tint.b*(color?.getZ(j)??1));
     }
-  });
+  }
+  if (parts) parts.forEach(add);
+  else root.traverse(add);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   return geometry;
+}
+
+function buildRallyRig(model,material,addGeometry) {
+  const [clip]=model.animations;
+  const root=model.clone(true);
+  const pivotNames=new Set(clip.tracks.map(track=>track.name.split('.')[0]));
+  const groups=new Map();
+  root.traverse(object=>{
+    if (!object.isMesh) return;
+    let pivot=object.parent;
+    while (pivot!==root && !pivotNames.has(pivot.name)) pivot=pivot.parent;
+    if (!groups.has(pivot)) groups.set(pivot,[]);
+    groups.get(pivot).push(object);
+  });
+  for (const [pivot,parts] of groups) {
+    const baked=addGeometry(bakeTint(pivot,parts));
+    parts.forEach(part=>part.removeFromParent());
+    pivot.add(new T.Mesh(baked,material));
+  }
+  root.visible=false;
+  const mixer=new T.AnimationMixer(root);
+  mixer.clipAction(clip).setLoop(T.LoopOnce,1).play();
+  return {root,mixer,duration:clip.duration};
 }
 
 function addLight(scene,color,strength,xyz) {
@@ -227,6 +270,24 @@ export async function showBoard(canvas, game, view) {
   ring.rotation.x=-Math.PI/2;
   rings.add(ring);
   scene.add(rings);
+  const shadowGeometry=geometry(new T.RingGeometry(.28,.61,24,2));
+  const shadowColours=[];
+  const shadowPositions=shadowGeometry.attributes.position;
+  for (let i=0;i<shadowPositions.count;i++) {
+    const radius=Math.hypot(shadowPositions.getX(i),shadowPositions.getY(i));
+    const opacity=.30*(1-T.MathUtils.smoothstep(radius,.30,.60));
+    shadowColours.push(1,1,1,opacity);
+  }
+  shadowGeometry.setAttribute('color',new T.Float32BufferAttribute(shadowColours,4));
+  const shadowMaterial=new T.MeshBasicMaterial({
+    color:game.battle.kingdom==='ridge'?0x4f291d:game.battle.kingdom==='honey'?0x4a5944:0x68503b,
+    vertexColors:true, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1,
+  });
+  own.push(shadowMaterial);
+  const towerShadows=new T.InstancedMesh(shadowGeometry,shadowMaterial,game.battle.plots.length);
+  towerShadows.count=0;
+  towerShadows.frustumCulled=false;
+  scene.add(towerShadows);
   const routeTrails=new Map();
   for (const path of Object.values(game.paths)) {
     if (path.flying || !routing || ![routing.groundPathA,routing.groundPathB].includes(path.id)) continue;
@@ -253,6 +314,14 @@ export async function showBoard(canvas, game, view) {
   hero.scale.setScalar(HEROES[game.kit.hero].flying?.60:.77);
   scene.add(hero);
   const instancePools=new Map();
+  const rallyRigs=new Map();
+  for (const type of enemies) {
+    const model=models.get(type);
+    if (!model.animations.length) continue;
+    const rig=buildRallyRig(model,painted,geometry);
+    scene.add(rig.root);
+    rallyRigs.set(type,rig);
+  }
   const maxInstances=224;
   for (const type of dynamicTypes.filter(key=>!ENEMIES[key]||enemySet.has(key))) {
     const custom=type==='soldier'||type==='trebuchet'||type==='spell'||type==='feather'||type==='ice';
@@ -318,12 +387,14 @@ export async function showBoard(canvas, game, view) {
   const up=new T.Vector3(0,1,0), direction=new T.Vector3();
   const from=new T.Vector3(),to=new T.Vector3();
   const visuals=new Map();
+  let shadowPlots='';
   let previous=new Map(), current=new Map();
   let renderedTick=-1;
   let width=0,height=0;
 
   function syncInstances(state,fraction) {
     for (const mesh of instancePools.values()) mesh.count=0;
+    for (const rig of rallyRigs.values()) rig.root.visible=false;
     hp.count=0;
     const army=state.vanguard?[...state.towers,state.vanguard]:state.towers;
     const troops=army.flatMap(tower=>tower.soldiers.filter(soldier=>soldier.hp>0).map(soldier=>({...soldier,type:'soldier'})));
@@ -341,13 +412,19 @@ export async function showBoard(canvas, game, view) {
       dummy.rotation.set(0,unit.angle??0,0);
       const boss=ENEMIES[unit.type]?.boss;
       const scale=boss?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1;
-      const phase=(state.tick-(unit.rallyTick??-Infinity))/(HZ*.85);
-      const lift=boss && !reduceMotion.matches && phase>=0 && phase<1?Math.sin(Math.PI*phase):0;
-      dummy.position.y+=lift*(unit.flying?.24:.15);
-      dummy.rotateZ(lift*(unit.flying?.44:-.18));
-      dummy.scale.setScalar(scale*(1+.10*lift));
-      dummy.updateMatrix();
-      mesh.setMatrixAt(mesh.count++,dummy.matrix);
+      dummy.scale.setScalar(scale);
+      const rig=rallyRigs.get(unit.type);
+      const phase=(state.tick-(unit.rallyTick??-Infinity))/HZ;
+      if (rig && !rig.root.visible && !reduceMotion.matches && phase>=0 && phase<rig.duration) {
+        rig.root.visible=true;
+        rig.root.position.copy(dummy.position);
+        rig.root.quaternion.copy(dummy.quaternion);
+        rig.root.scale.copy(dummy.scale);
+        rig.mixer.setTime(Math.min(phase+fraction/HZ,rig.duration-.001));
+      } else {
+        dummy.updateMatrix();
+        mesh.setMatrixAt(mesh.count++,dummy.matrix);
+      }
       if (ENEMIES[unit.type] && unit.hp<unit.maxHP && hp.count<120) {
         dummy.position.y+=ENEMIES[unit.type]?.boss?1.0:.39;
         dummy.quaternion.copy(camera.quaternion);
@@ -398,7 +475,9 @@ export async function showBoard(canvas, game, view) {
       if (tower.branch!=='sunbeam' || beams.count>=14) continue;
       const target=state.enemies.find(enemy=>enemy.id===tower.focusId);
       if (!target) continue;
-      from.set(tower.x,.84,tower.z);
+      const muzzle=visuals.get(tower.plotId)?.muzzle;
+      if (muzzle) muzzle.getWorldPosition(from);
+      else from.set(tower.x,.84,tower.z);
       to.set(target.x,target.y+.24,target.z);
       direction.subVectors(to,from);
       dummy.position.lerpVectors(from,to,.5);
@@ -454,12 +533,25 @@ export async function showBoard(canvas, game, view) {
       object.position.set(tower.x,.125,tower.z);
       object.scale.setScalar(.81);
       scene.add(object);
-      visuals.set(tower.plotId,{name,object});
+      visuals.set(tower.plotId,{name,object,muzzle:object.getObjectByName('Muzzle')});
     }
     for (const [plot,visual] of visuals) {
       if (state.towers.some(tower=>tower.plotId===plot)) continue;
       scene.remove(visual.object);
       visuals.delete(plot);
+    }
+    const plots=state.towers.map(tower=>tower.plotId).join(',');
+    if (plots!==shadowPlots) {
+      shadowPlots=plots;
+      towerShadows.count=0;
+      for (const tower of state.towers) {
+        dummy.position.set(tower.x,.094,tower.z);
+        dummy.rotation.set(-Math.PI/2,0,0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        towerShadows.setMatrixAt(towerShadows.count++,dummy.matrix);
+      }
+      towerShadows.instanceMatrix.needsUpdate=true;
     }
     const route=state.active?state.waveRoute:state.route;
     if (gateArm) {
@@ -509,6 +601,10 @@ export async function showBoard(canvas, game, view) {
       width=0;
     },
     dispose() {
+      for (const rig of rallyRigs.values()) {
+        rig.mixer.stopAllAction();
+        rig.mixer.uncacheRoot(rig.root);
+      }
       for (const resource of own) resource.dispose();
       renderer.dispose();
     },
