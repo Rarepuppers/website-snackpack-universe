@@ -34,7 +34,7 @@ export function heroUnlocked(save,hero,id) {
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-5';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-6';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -57,6 +57,11 @@ export const TOWERS = {
 export const ARCHER_BRANCHES={
   repeater:{name:'Repeater Crossbow',model:'repeater_crossbow',cost:170,range:1.52,damage:16,rate:.32,exposure:true},
   longbow:{name:'Longbow Spire',model:'longbow_spire',cost:165,range:2.24,damage:38,rate:1.04},
+};
+
+export const PHYSICAL_ARCHER={
+  longbow_watch:{name:'Longbow Watch',model:'longbow_watch',cost:170,range:2.65,damage:39,rate:1.04,watchAngle:.46},
+  metal_tip:{name:'Metal-Tip Bolts',model:'metal_tip',cost:170,range:1.52,damage:19,rate:.36,penetrates:true},
 };
 
 export const MAGE_BRANCHES={
@@ -91,10 +96,11 @@ export const ELEMENT_GROUPS={
   fire:{name:'Fire',keys:['ember_brand','oven_flare']},
   lightning:{name:'Lightning',keys:['storm_bolt','forked_spark']},
 };
-export const BRANCHES={archer:ARCHER_BRANCHES,mage:{...MAGE_BRANCHES,...ELEMENTAL_MAGE},bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
+export const BRANCHES={archer:{...ARCHER_BRANCHES,...PHYSICAL_ARCHER},mage:{...MAGE_BRANCHES,...ELEMENTAL_MAGE},bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
 export function availableBranches(kit,key) {
   if (!kit[`${key}Branches`]) return null;
   if (key==='mage' && !kit.elementalMage) return MAGE_BRANCHES;
+  if (key==='archer' && !kit.physicalArcher) return ARCHER_BRANCHES;
   return BRANCHES[key];
 }
 export const branchFromTier=key=>key==='bark_tower'?2:3;
@@ -142,7 +148,7 @@ export function entryKit(battle,hero='corgi') {
   if (battle.index>=10) towers.push('banquet');
   if (battle.mode==='two-spans') towers.push('bark_tower');
   return {towers:towers.filter(tower=>tower!==battle.bannedTower),trebuchet:battle.index>=2,
-    vanguard:battle.index>=8,archerBranches:battle.index>=6,mageBranches:battle.index>=15||battle.mode==='two-spans',elementalMage:battle.mode==='two-spans',
+    vanguard:battle.index>=8,archerBranches:battle.index>=6,physicalArcher:battle.mode==='two-spans',mageBranches:battle.index>=15||battle.mode==='two-spans',elementalMage:battle.mode==='two-spans',
     bombardBranches:battle.mode==='two-spans',bark_towerBranches:battle.mode==='two-spans',maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
 }
 

@@ -65,10 +65,16 @@ export function plotMenu(game,id,elementGroup=null) {
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
   const branchChoice=placed.tier===branchFromTier(placed.tower)?availableBranches(game.kit,placed.tower):null;
   const disciplines=branchChoice && placed.tower==='mage' && game.kit.elementalMage;
-  const group=disciplines?ELEMENT_GROUPS[elementGroup]:null;
+  const physical=branchChoice && placed.tower==='archer' && game.kit.physicalArcher;
+  const archerGroups={
+    'archer-classic':{name:'Classic Archer',keys:['repeater','longbow']},
+    'archer-mastery':{name:'Archer Mastery',keys:['longbow_watch','metal_tip']},
+  };
+  const groups=disciplines?ELEMENT_GROUPS:physical?archerGroups:null;
+  const group=groups && Object.hasOwn(groups,elementGroup)?groups[elementGroup]:null;
   const choices=group?group.keys.map(key=>[key,branchChoice[key]]):Object.entries(branchChoice??{});
   const comparison=([key,item])=>button(`specialise-${key}`,
-    `${item.name} · ${item.cost}<small>${towerMarkers[key].role}${disciplines?` · Reach ${item.range.toFixed(2)}`:''}</small>`,'branch-choice',
+    `${item.name} · ${item.cost}<small>${towerMarkers[key].role}${groups?` · Reach ${item.range.toFixed(2)}`:''}</small>`,'branch-choice',
     game.state.gold<item.cost?'disabled':'');
   if (group) return `<section class="panel radial" aria-label="${group.name} paths">
     <p><strong>${group.name} · Tier 4</strong><br>Choose one path for this tower.</p>
@@ -76,8 +82,9 @@ export function plotMenu(game,id,elementGroup=null) {
   return `<section class="panel radial" aria-label="Tower actions">
     <p><strong>${label}</strong><br>${role}${detail?` · ${detail}`:''}</p>
     ${upgrade?button('upgrade',`${upgrade.name??`Tier ${nextTier}`} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
-    ${disciplines?Object.entries(ELEMENT_GROUPS).map(([key,item])=>button(`mage-path-${key}`,item.name)).join(''):
+    ${groups?Object.entries(groups).map(([key,item])=>button(`mage-path-${key}`,item.name)).join(''):
       choices.map(comparison).join('')}
+    ${placed.branch==='longbow_watch'?button('watch-aim','Aim watch arc'):''}
     ${placed.tower==='bark_tower'?
       button('bark-aim','Aim bark')+(placed.tier>=2 && placed.branch!=='bulldog'
         ?button('bark-priority',placed.barkPriority==='strongest'?'Target · Strongest':'Target · Lead','',

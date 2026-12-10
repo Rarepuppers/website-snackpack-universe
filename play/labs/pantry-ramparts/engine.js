@@ -15,9 +15,12 @@ export function barkAngle(origin, point) {
   return Math.atan2(point.z-origin.z,point.x-origin.x);
 }
 
+function inArc(origin,target,facing,range,halfAngle) {
+  return inRange(origin,target,range) && Math.cos(barkAngle(origin,target)-facing)>=Math.cos(halfAngle);
+}
+
 function inGroundCone(origin,target,facing,range,halfAngle) {
-  return !target.flying && inRange(origin,target,range) &&
-    Math.cos(barkAngle(origin,target)-facing)>=Math.cos(halfAngle);
+  return !target.flying && inArc(origin,target,facing,range,halfAngle);
 }
 
 function insideBark(source,target,spec) {
@@ -176,6 +179,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         delete placed.barkCall;
         delete placed.barkPulse;
         placed.branch=branch;
+        if (spec.watchAngle) placed.facing=barkAngle(placed,paths[state.route].nearest(placed));
         placed.investment+=spec.cost;
         state.gold-=spec.cost;
         event('tower-place',placed);
@@ -198,6 +202,10 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         placed.facing=barkAngle(placed,point);
         delete placed.barkCall;
         delete placed.barkPulse;
+        break;
+      case 'watch-aim':
+        if (placed?.branch!=='longbow_watch' || !finitePoint(point) || distance(placed,point)<.05) return false;
+        placed.facing=barkAngle(placed,point);
         break;
       case 'bark-priority':
         if (placed?.tower!=='bark_tower' || placed.tier<2 || placed.branch==='bulldog' ||
@@ -355,7 +363,11 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           tower.soldiers.some(soldier=>soldier.hp>0 && !engaged.has(soldier.block)) &&
           !callFor(tower,post=>post.barkCall.squadPlot===tower.plotId)):[];
         const reaches=(tower,target)=>inRange(tower,target,towerTier(tower.tower,tower.tier,tower.branch).range);
-        const reachable=threats.filter(target=>shooters.some(tower=>reaches(tower,target)) || squads.some(tower=>reaches(tower,target)));
+        const insideWatch=(tower,target)=>{
+          const spec=towerTier(tower.tower,tower.tier,tower.branch);
+          return !spec.watchAngle || inArc(tower,target,tower.facing,spec.range,spec.watchAngle);
+        };
+        const reachable=threats.filter(target=>shooters.some(tower=>reaches(tower,target) && insideWatch(tower,target)) || squads.some(tower=>reaches(tower,target)));
         const target=targetAt(source,reachable,spec.range,source.barkPriority,true);
         if (!target) continue;
         const squad=squads.find(tower=>reaches(tower,target));
@@ -482,6 +494,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     const spec=ELEMENTAL_MAGE[shot.element];
     if (spec.burn) {
       applyBurn(target,spec);
+      elementCue('ember',{origin:pointForCue(target)});
       event('element-fire',target);
       return;
     }
@@ -489,6 +502,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (spec.strip) {
       const path=paths[target.route];
       const start=Math.max(0,Math.min(target.distance-.16,path.length-spec.strip));
+      elementCue('frost',{origin:pointForCue(target)});
       state.frostStrips=state.frostStrips.filter(strip=>strip.plotId!==shot.plotId);
       state.frostStrips.push({plotId:shot.plotId,route:target.route,start,end:start+spec.strip,
         until:state.tick+ticks(spec.zoneSeconds),limit:spec.limit});
@@ -498,6 +512,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       } else {
         target.stunned=state.tick+ticks(spec.hold);
         target.freezeUntil=target.stunned;
+        elementCue('frost',{origin:pointForCue(target)});
         target.hardControlUntil=target.stunned+ticks(BARK_CALL.staggerImmunity);
       }
     }
@@ -590,8 +605,11 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         }
       }
       if (tower.attack>state.tick) continue;
-      const enemies=spec.activeLane?state.enemies.filter(enemy=>enemy.route===state.waveRoute):state.enemies;
-      const called=kit.bark_towerBranches && canFollowBark(tower)?callFor(tower,(_source,enemy)=>inRange(tower,enemy,spec.range)):null;
+      const canWatch=enemy=>!spec.watchAngle || inArc(tower,enemy,tower.facing,spec.range,spec.watchAngle);
+      const enemies=spec.activeLane?state.enemies.filter(enemy=>enemy.route===state.waveRoute):
+        spec.watchAngle?state.enemies.filter(canWatch):state.enemies;
+      const called=kit.bark_towerBranches && canFollowBark(tower)?callFor(tower,(_source,enemy)=>
+        inRange(tower,enemy,spec.range) && canWatch(enemy)):null;
       const target=tracked??called??targetAt(tower,enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill||!!spec.ground);
       if (!target) continue;
       if (spec.windup) {
@@ -621,7 +639,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       } else {
         state.projectiles.push({
           id:++serial,type:spec.chill?'ice':mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,
-          damage:spec.damage,exposure:spec.exposure,chill:spec.chill,chillRadius:spec.chillRadius,
+          damage:spec.damage,exposure:spec.exposure,penetrates:spec.penetrates,chill:spec.chill,chillRadius:spec.chillRadius,
         });
       }
       const aura=firingAura(state.towers,tower,state.feast);
@@ -651,11 +669,12 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         const armourContact=!magic && ENEMIES[target.type].armour>
           ((target.exposedUntil??0)>state.tick?.15:0);
         if (shot.element && ELEMENTAL_MAGE[shot.element].ground && target.flying) continue;
-        hit(target,shot.damage,shot.type==='feather'?'piercing':magic?'magic':'physical');
+        hit(target,shot.damage,(shot.type==='feather'||shot.penetrates)?'piercing':magic?'magic':'physical');
         if (shot.element) {
           resolveElementHit(shot,target);
           continue;
         }
+        if (shot.penetrates) elementCue('pierce',{origin:pointForCue(target)});
         if (shot.exposure && !target.flying && alive(target)) target.exposedUntil=state.tick+ticks(3);
         if (shot.chill) {
           for (const enemy of state.enemies) {

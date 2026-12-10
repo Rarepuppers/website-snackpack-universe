@@ -30,8 +30,10 @@ async function loadModel(name,base) {
   const materials=(json.materials??[]).map(data=>{
     const pbr=data.pbrMetallicRoughness??{};
     const [r,g,b]=pbr.baseColorFactor??[1,1,1];
+    const [er,eg,eb]=data.emissiveFactor??[0,0,0];
     return new T.MeshStandardMaterial({
       color:new T.Color(r,g,b),roughness:pbr.roughnessFactor??.72,
+      emissive:new T.Color(er,eg,eb),emissiveIntensity:data.extensions?.KHR_materials_emissive_strength?.emissiveStrength??1,
       side:data.doubleSided?T.DoubleSide:T.FrontSide,
       map:maps[json.textures?.[pbr.baseColorTexture?.index]?.source]??null,
     });
@@ -561,14 +563,14 @@ export async function showBoard(canvas, game, view) {
       const existing=visuals.get(tower.plotId);
       const name=towerTier(tower.tower,tower.tier,tower.branch).model;
       if (existing?.name===name) {
-        if (tower.tower==='bark_tower') existing.object.rotation.y=Math.PI/2-tower.facing;
+        if (tower.tower==='bark_tower'||tower.branch==='longbow_watch') existing.object.rotation.y=Math.PI/2-tower.facing;
         continue;
       }
       if (existing) scene.remove(existing.object);
       const object=clone(name);
       object.position.set(tower.x,.125,tower.z);
       object.scale.setScalar(.81);
-      if (tower.tower==='bark_tower') object.rotation.y=Math.PI/2-tower.facing;
+      if (tower.tower==='bark_tower'||tower.branch==='longbow_watch') object.rotation.y=Math.PI/2-tower.facing;
       if (tower.branch==='cannon'||tower.branch==='lobber') object.rotation.y=.74;
       scene.add(object);
       visuals.set(tower.plotId,{name,object,muzzle:object.getObjectByName('Muzzle')});
@@ -608,7 +610,7 @@ export async function showBoard(canvas, game, view) {
     hero.position.set(state.hero.x,state.hero.y,state.hero.z);
     hero.rotation.y=state.hero.angle;
     const tower=state.towers.find(item=>item.plotId===selected);
-    ring.visible=!!selected && tower?.tower!=='bark_tower';
+    ring.visible=!!selected && tower?.tower!=='bark_tower' && tower?.branch!=='longbow_watch';
     if (ring.visible) {
       const plot=game.battle.plots.find(item=>item.id===selected);
       const range=tower?towerTier(tower.tower,tower.tier,tower.branch).range:towerTier('archer').range;

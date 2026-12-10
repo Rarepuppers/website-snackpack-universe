@@ -10,6 +10,8 @@ export const towerMarkers={
   shepherd:{face:'#385775',glyph:'⚑',role:'Focuses fire and guides idle Barracks'},
   banquet:{face:'#435642',glyph:'♨',role:'Supports nearby towers'},
   repeater:{face:'#3b5337',glyph:'⇉',role:'Rapid fire exposes ground armour'},
+  longbow_watch:{face:'#325548',glyph:'⌖',role:'Long reach inside an aimed arc · nothing outside it'},
+  metal_tip:{face:'#4b5657',glyph:'➤',role:'Bolts ignore 55% of armour · no team exposure'},
   longbow:{face:'#3b5337',glyph:'⤒',role:'Long reach and heavy hits across bends'},
   frost_patch:{face:'#265567',glyph:'≋',role:'Persistent chill strip on one ground lane'},
   flash_freeze:{face:'#264c74',glyph:'◇',role:'Briefly holds one ground foe · no area effect'},
