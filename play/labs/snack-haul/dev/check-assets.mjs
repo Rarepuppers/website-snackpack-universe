@@ -111,7 +111,7 @@ const audio = (folder, name, kb) => exists(path.join(A, "audio", folder, `${name
 
 if (!WINTER && !CREW) {
 // ── Trucks and wheels: limits come straight from the physics ──────
-const WIDTH = { pickup: 1.8, tuktuk: 1.6, van: 1.8, buggy: 1.8, hauler: 1.95, monster: 2.0 };
+const WIDTH = { pickup: 1.8, tuktuk: 1.6, van: 1.8, buggy: 1.8, hauler: 1.95, monster: 2.0, rooute: 1.8 };
 const TYRE = { tuktuk: 0.26, buggy: 0.44, monster: 0.6 };
 const OPEN_CAB = ["buggy"];
 for (const t of SH.TRUCKS) {
@@ -234,7 +234,8 @@ const SFX = ["crate_lost", "egg_crack", "jelly_boing", "milk_clink", "melon_roll
   "land_soft", "land_hard", "log_bump", "brake_skid", "bridge_creak", "splash", "ramp_whoosh", "speed_bump", "pickup_load", "wind_gust",
   "fuel", "low_fuel", "stop_tick", "failed", "saved", "medal", "contract_done", "button", "buy", "unlock", "goal", "star",
   "horn_pickup", "horn_tuktuk", "horn_monster"];
-for (const t of SH.TRUCKS) { stage = t.id === "pickup" ? 1 : 5; for (const s of ["idle", "drive"]) audio("engine", `${t.id}_${s}`, 260); }
+// The Roo Ute reuses the Pickup's engine loops.
+for (const t of SH.TRUCKS.filter((truck) => truck.id !== "rooute")) { stage = t.id === "pickup" ? 1 : 5; for (const s of ["idle", "drive"]) audio("engine", `${t.id}_${s}`, 260); }
 stage = 1; GOLDEN_SFX.forEach((n) => audio("sfx", n, 60));
 stage = 5; SFX.forEach((n) => audio("sfx", n, 60));
 for (const n of ["road_gravel", "road_sand", "road_snow", "road_planks", "road_cobble", "road_ice", "wind", "waves", "night"]) audio("road", n, 260);
