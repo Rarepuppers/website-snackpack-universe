@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,readdir,stat} from 'node:fs/promises';
-import { ARCHER_BRANCHES, BATTLE_IDS, MAGE_BRANCHES, ENEMIES, HEROES, TOWERS, kingdomFor } from '../data/content.js';
+import { BATTLE_IDS, BRANCHES, ENEMIES, HEROES, TOWERS, kingdomFor } from '../data/content.js';
 import { readGLB } from '../glb.js';
 
 const path=name=>new URL('../'+name,import.meta.url);
@@ -9,7 +9,7 @@ const finitePoint=point=>['x','y','z'].every(key=>Number.isFinite(point[key]));
 const bossRallies=new Set(Object.entries(ENEMIES).filter(([,stats])=>stats.boss).map(([id])=>id));
 const requiredModels=new Set([
   'bakery_keep','paver_plot','arrow','gate_open','gate_closed',
-  ...Object.values(HEROES).map(hero=>hero.model),...Object.values(ARCHER_BRANCHES).map(tower=>tower.model),...Object.values(MAGE_BRANCHES).map(tower=>tower.model),
+  ...Object.values(HEROES).map(hero=>hero.model),...Object.values(BRANCHES).flatMap(paths=>Object.values(paths).map(tower=>tower.model)),
   ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model,tower.tier3.model]),
 ]);
 const jsonNames=await readdir(path('data/battles'));

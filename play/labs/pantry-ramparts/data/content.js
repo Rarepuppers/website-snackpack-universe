@@ -62,8 +62,8 @@ export const MAGE_BRANCHES={
   sunbeam:{name:'Sunbeam Spire',model:'sunbeam_spire',cost:230,range:1.82,damage:32,rate:.54,beam:true},
 };
 export const BOMBARD_BRANCHES={
-  cannon:{name:'Siege Cannon',model:'bombard_t3',cost:155,range:2.18,damage:54,rate:1.12,activeLane:true},
-  lobber:{name:'Stone Lobber',model:'bombard_t3',cost:155,range:1.80,damage:38,rate:1.85,splash:1.05,travel:.82},
+  cannon:{name:'Siege Cannon',model:'siege_cannon',cost:155,range:2.18,damage:54,rate:1.12,activeLane:true},
+  lobber:{name:'Stone Lobber',model:'stone_lobber',cost:155,range:1.80,damage:38,rate:1.85,splash:1.05,travel:.82},
 };
 export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES,bombard:BOMBARD_BRANCHES};
 

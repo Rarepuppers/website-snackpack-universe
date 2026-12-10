@@ -1,5 +1,6 @@
 import { atlasEdges, atlasPanels, atlasRegions } from './atlas-layout.js';
 import { chapterPins } from './chapter-pins.js';
+import { vistaDressing } from './vista-dressing.js';
 import { BAKERY_IDS, BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, HEROES, HONEY_CHALLENGE, MODE_LABELS, MODES, RIDGE_CHALLENGE, TWO_SPANS_GOAL, campaignAccess, challengeRecord, heroUnlocked, kingdomFor, modeUnlocked } from './data/content.js';
 
 const ridgePins=[[12,65],[24,58],[39,50],[54,65],[70,56],[86,35]];
@@ -60,7 +61,7 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
     townStatus==='Locked'?`Save ${region.names[local-1]} to open this road.`:battles[selected].brief;
   return `<header class="topbar map-top">${button('home','‹ Home','flat')}<h2>${region.name}</h2>${button('atlas','Kingdoms','flat')}</header>
     <div class="map-layout">
-      <nav class="chapter-board" data-kingdom="${region.id}" data-bridge="${chapterDone?'cleared':region.id==='bakery'&&save.stars['bakery-bridge']?'restored':'siege'}" aria-label="${region.name} landmarks">${pins}</nav>
+      <nav class="chapter-board" data-kingdom="${region.id}" data-bridge="${chapterDone?'cleared':region.id==='bakery'&&save.stars['bakery-bridge']?'restored':'siege'}" aria-label="${region.name} landmarks">${chapterDone?vistaDressing(region.id,save.settings['High graphics']):''}${pins}</nav>
       <section class="panel map-brief" aria-labelledby="brief-town">
         <small class="map-count">${count}/${region.battles.length} towns cleared</small><h3 id="brief-town">${region.names[local]}</h3>
         <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>

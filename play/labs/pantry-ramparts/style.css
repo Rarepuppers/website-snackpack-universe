@@ -301,3 +301,18 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 #tower-inspection strong,#tower-inspection span,#tower-inspection small {display:block}
 #tower-inspection small {margin-top:3px;color:#bde8be;font-size:inherit}
 .big #tower-inspection {font-size:15px}
+
+.vista-dressing {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+.vista-prop {
+  position:absolute;left:var(--px);top:var(--py);width:var(--size);height:auto;
+  transform:translate(-50%,-93%);filter:drop-shadow(1px 2px 1px #412e284d);
+}
+.vista-critter {animation:vista-amble 7s ease-in-out infinite alternate}
+.vista-pig {animation-duration:8s;animation-delay:-2s}
+.vista-still .vista-critter {animation:none}
+@keyframes vista-amble {
+  0%,14% {transform:translate(-56%,-93%)}
+  78%,100% {transform:translate(-25%,-88%)}
+}
+@media (prefers-reduced-motion: reduce) {.vista-critter {animation:none}}
+@media (max-width:470px) {.vista-dressing {display:none}}
