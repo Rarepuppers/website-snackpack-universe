@@ -1,7 +1,7 @@
 import {assetURL} from './assets.js';
 
 const loud=['boss-rally','keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
-const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof','moth-dive','bark-alert','bark-stagger','bark-rally'];
+const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof','moth-dive','bark-alert','bark-stagger','bark-rally','element-cold','element-fire','element-lightning','element-charge'];
 const variants={
   'arrow-hit':['arrow-hit','arrow-hit-alt'],
   'armour-contact':['armour-contact','armour-contact-alt'],
@@ -56,8 +56,9 @@ export function createSound(settings) {
         const critical=priority.includes(name);
         if (!critical && routineStarts>=3) break;
         const bark=name.startsWith('bark-');
+        const elemental=name.startsWith('element-');
         const cueKey=bark?'bark':name;
-        if (tick-(last.get(cueKey)??-Infinity)<(bark||name==='moth-dive'?18:quiet.includes(name)?5:2)) continue;
+        if (tick-(last.get(cueKey)??-Infinity)<(bark||name==='moth-dive'?18:elemental?12:quiet.includes(name)?5:2)) continue;
         const cell=impacts.has(name) && Number.isFinite(x) && Number.isFinite(z)
           ?`${Math.floor(x/.65)}:${Math.floor(z/.65)}`:null;
         if (cell!==null && tick-(impactCells.get(cell)??-Infinity)<3) continue;

@@ -1,4 +1,4 @@
-import { BARK_CALL, BRANCHES, branchFromTier, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { availableBranches, BARK_CALL, branchFromTier, ELEMENTAL_MAGE, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -15,9 +15,13 @@ export function barkAngle(origin, point) {
   return Math.atan2(point.z-origin.z,point.x-origin.x);
 }
 
-function insideBark(source, target, spec) {
-  return !target.flying && inRange(source,target,spec.range) &&
-    Math.cos(barkAngle(source,target)-source.facing)>=Math.cos(spec.halfAngle??BARK_CALL.halfAngle);
+function inGroundCone(origin,target,facing,range,halfAngle) {
+  return !target.flying && inRange(origin,target,range) &&
+    Math.cos(barkAngle(origin,target)-facing)>=Math.cos(halfAngle);
+}
+
+function insideBark(source,target,spec) {
+  return inGroundCone(source,target,source.facing,spec.range,spec.halfAngle??BARK_CALL.halfAngle);
 }
 
 export function firingAura(towers,tower,feast=null) {
@@ -55,6 +59,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     gold:battle.startGold, hearts:battle.startHearts??20, survived:0, towers:[], enemies:[], projectiles:[], queued:[], hero:{...initialHero},
     powerReady:0, vanguardReady:0, vanguard:null, feast:null, status:'playing', stars:0, log:[], spawns:[], waves:[], events:[],
     peakEnemies:0, peakProjectiles:0, kills:0, leaked:0,
+    ...(kit.elementalMage?{frostStrips:[],elementCues:[]}:{}),
   };
   let serial=0;
   let randomSeed=seed>>>0;
@@ -164,10 +169,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         break;
       }
       case 'specialise': {
-        const options=BRANCHES[placed?.tower];
+        const options=placed && availableBranches(kit,placed.tower);
         const spec=options&&Object.hasOwn(options,branch)?options[branch]:null;
-        const unlocked=kit[`${placed?.tower}Branches`];
-        if (!unlocked || placed.tier!==branchFromTier(placed.tower) || !spec || state.gold<spec.cost) return false;
+        if (!spec || placed.tier!==branchFromTier(placed.tower) || state.gold<spec.cost) return false;
         placed.tier++;
         delete placed.barkCall;
         delete placed.barkPulse;
@@ -452,12 +456,131 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     }
   }
 
+  function applyChill(enemy,strength,duration) {
+    const slow=Math.min(strength,ENEMIES[enemy.type].boss?.25:.60);
+    if ((enemy.chillUntil??0)<=state.tick || slow>=(enemy.chill??0)) {
+      const until=state.tick+ticks(duration);
+      enemy.chillUntil=slow===enemy.chill?Math.max(enemy.chillUntil??0,until):until;
+      enemy.chill=slow;
+    }
+  }
+
+  function applyBurn(enemy,spec) {
+    if (!alive(enemy) || (enemy.burn?.damage??0)>spec.burn) return;
+    enemy.burn={damage:spec.burn,remaining:spec.burnTicks,next:enemy.burn?.next??state.tick+ticks(.6)};
+  }
+
+  function pointForCue({x,y=.1,z}) {
+    return {x,y,z};
+  }
+
+  function elementCue(kind,shape) {
+    state.elementCues.push({kind,...shape,until:state.tick+ticks(.35)});
+  }
+
+  function resolveElementHit(shot,target) {
+    const spec=ELEMENTAL_MAGE[shot.element];
+    if (spec.burn) {
+      applyBurn(target,spec);
+      event('element-fire',target);
+      return;
+    }
+    if (target.flying) return;
+    if (spec.strip) {
+      const path=paths[target.route];
+      const start=Math.max(0,Math.min(target.distance-.16,path.length-spec.strip));
+      state.frostStrips=state.frostStrips.filter(strip=>strip.plotId!==shot.plotId);
+      state.frostStrips.push({plotId:shot.plotId,route:target.route,start,end:start+spec.strip,
+        until:state.tick+ticks(spec.zoneSeconds),limit:spec.limit});
+    } else if (alive(target)) {
+      if (ENEMIES[target.type].boss || state.tick<target.stunned || state.tick<(target.hardControlUntil??0)) {
+        applyChill(target,.25,1.5);
+      } else {
+        target.stunned=state.tick+ticks(spec.hold);
+        target.freezeUntil=target.stunned;
+        target.hardControlUntil=target.stunned+ticks(BARK_CALL.staggerImmunity);
+      }
+    }
+    event('element-cold',target);
+  }
+
+  function advanceElementEffects() {
+    state.elementCues=state.elementCues.filter(cue=>cue.until>state.tick);
+    state.frostStrips=state.frostStrips.filter(strip=>strip.until>state.tick);
+    for (const enemy of state.enemies) {
+      const burn=enemy.burn;
+      if (!burn || !alive(enemy) || state.tick<burn.next) continue;
+      hit(enemy,burn.damage,'magic');
+      if (--burn.remaining===0) delete enemy.burn;
+      else burn.next+=ticks(.6);
+    }
+    for (const strip of state.frostStrips) {
+      const targets=state.enemies.filter(enemy=>alive(enemy) && !enemy.flying && enemy.route===strip.route &&
+        enemy.distance>=strip.start && enemy.distance<=strip.end)
+        .sort((a,b)=>b.distance-a.distance).slice(0,strip.limit);
+      for (const enemy of targets) applyChill(enemy,.25,.20);
+    }
+  }
+
+  function fireElement(tower,target,spec) {
+    if (spec.halfAngle) {
+      const facing=barkAngle(tower,target);
+      const group=[target,...state.enemies.filter(enemy=>enemy!==target && alive(enemy) &&
+        inGroundCone(tower,enemy,facing,spec.range,spec.halfAngle))].slice(0,spec.limit);
+      for (const enemy of group) {
+        hit(enemy,spec.damage,'magic');
+        applyBurn(enemy,spec);
+      }
+      elementCue('fire',{origin:pointForCue(tower),facing,range:spec.range,halfAngle:spec.halfAngle});
+      event('element-fire',target);
+    } else if (spec.hops) {
+      const struck=new Set([target.id]);
+      const points=[{...pointForCue(tower),y:.73},pointForCue(target)];
+      hit(target,spec.damage,'magic');
+      let previous=target;
+      for (const multiplier of spec.hops) {
+        let nearest, gap=spec.gap;
+        for (const enemy of state.enemies) {
+          if (!alive(enemy) || struck.has(enemy.id)) continue;
+          const distanceToHop=distance(previous,enemy);
+          if (distanceToHop>gap || (distanceToHop===gap && nearest && enemy.id>nearest.id)) continue;
+          nearest=enemy;
+          gap=distanceToHop;
+        }
+        if (!nearest) break;
+        struck.add(nearest.id);
+        points.push(pointForCue(nearest));
+        hit(nearest,spec.damage*multiplier,'magic');
+        previous=nearest;
+      }
+      elementCue('spark',{points});
+      event('element-lightning',target);
+    } else {
+      state.projectiles.push({id:++serial,type:spec.ground?'ice':'spell',x:tower.x,z:tower.z,y:.7,
+        target:target.id,damage:spec.damage,element:tower.branch,plotId:tower.plotId});
+    }
+  }
+
   function fireRangedTowers() {
     for (const tower of state.towers) {
       if (!rangedTower(tower) || state.tick<(tower.jamUntil??0)) continue;
       const mage=tower.tower==='mage';
       const artillery=tower.tower==='bombard';
       const spec=towerTier(tower.tower,tower.tier,tower.branch);
+      const element=kit.elementalMage && Object.hasOwn(ELEMENTAL_MAGE,tower.branch);
+      if (tower.stormCharge) {
+        const charge=tower.stormCharge;
+        const locked=state.enemies.find(enemy=>enemy.id===charge.target && alive(enemy) && inRange(tower,enemy,spec.range));
+        if (locked && state.tick<charge.resolves) continue;
+        delete tower.stormCharge;
+        if (locked) {
+          hit(locked,spec.damage,'magic');
+          elementCue('spark',{points:[{...pointForCue(tower),y:.80},pointForCue(locked)]});
+          event('element-lightning',locked);
+        }
+        tower.attack=state.tick+ticks(locked?spec.rate:.52);
+        continue;
+      }
       let tracked;
       if (spec.beam && tower.focusId!==undefined) {
         tracked=state.enemies.find(enemy=>enemy.id===tower.focusId && alive(enemy) && inRange(tower,enemy,spec.range));
@@ -469,9 +592,15 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       if (tower.attack>state.tick) continue;
       const enemies=spec.activeLane?state.enemies.filter(enemy=>enemy.route===state.waveRoute):state.enemies;
       const called=kit.bark_towerBranches && canFollowBark(tower)?callFor(tower,(_source,enemy)=>inRange(tower,enemy,spec.range)):null;
-      const target=tracked??called??targetAt(tower,enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill);
+      const target=tracked??called??targetAt(tower,enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill||!!spec.ground);
       if (!target) continue;
-      if (spec.beam) {
+      if (spec.windup) {
+        tower.stormCharge={target:target.id,resolves:state.tick+ticks(spec.windup)};
+        event('element-charge',tower);
+        continue;
+      }
+      if (element) fireElement(tower,target,spec);
+      else if (spec.beam) {
         if (!tracked) {
           tower.focusId=target.id;
           tower.focusSince=state.tick;
@@ -521,16 +650,17 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       if (done) {
         const armourContact=!magic && ENEMIES[target.type].armour>
           ((target.exposedUntil??0)>state.tick?.15:0);
+        if (shot.element && ELEMENTAL_MAGE[shot.element].ground && target.flying) continue;
         hit(target,shot.damage,shot.type==='feather'?'piercing':magic?'magic':'physical');
+        if (shot.element) {
+          resolveElementHit(shot,target);
+          continue;
+        }
         if (shot.exposure && !target.flying && alive(target)) target.exposedUntil=state.tick+ticks(3);
         if (shot.chill) {
           for (const enemy of state.enemies) {
             if (!alive(enemy) || enemy.flying || !inRange(enemy,target,shot.chillRadius)) continue;
-            const strength=Math.min(shot.chill,ENEMIES[enemy.type].boss?.25:.60);
-            if ((enemy.chillUntil??0)<=state.tick || strength>=(enemy.chill??0)) {
-              enemy.chill=strength;
-              enemy.chillUntil=state.tick+ticks(2);
-            }
+            applyChill(enemy,shot.chill,2);
           }
         }
         event(shot.chill?'frost-impact':magic?'spell-hit':armourContact?'armour-contact':'arrow-hit',target);
@@ -556,6 +686,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         enemy.flying=true;
         enemy.chillUntil=0;
         enemy.stunned=0;
+        enemy.freezeUntil=0;
       } else if (enemy.mothPhase==='lifting' && state.tick>=enemy.takeoffAt+ticks(MOTH_LANDING.liftSeconds)) {
         enemy.mothPhase='departed';
       }
@@ -588,6 +719,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           tower.jamUntil=state.tick+ticks(SAPPER_MARK.jamSeconds)+1;
           delete tower.focusId;
           delete tower.focusSince;
+          delete tower.stormCharge;
           delete enemy.sapperMark;
         }
         continue;
@@ -638,6 +770,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (!state.active && state.tick>=state.nextAt) begin(false);
     spawn();
     advanceMoths();
+    if (kit.elementalMage) advanceElementEffects();
     if (kit.bark_towerBranches) advanceBarkTowers();
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();

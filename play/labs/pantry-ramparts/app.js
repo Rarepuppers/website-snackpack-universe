@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BARK_CALL, BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked, towerTier } from './data/content.js';
+import { BARK_CALL, BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ELEMENT_GROUPS, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked, towerTier } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -14,7 +14,7 @@ const save=readSave();
 const sound=createSound(save.settings);
 const haptics=createHaptics(save.settings);
 const perfSeconds=Number(new URLSearchParams(location.search).get('perf'));
-let barkOverlay;
+let battleOverlay;
 let game,board,frame,activeBuild=0,screen='home';
 let selected=nextBattle(save), selectedRegion=0, selectedPlot=null, aim=null;
 let selectedMode='campaign', heroChoice=save.hero, offeredAction=null;
@@ -43,7 +43,7 @@ function leaveBattle(keepCheckpoint=true) {
   cancelAnimationFrame(frame);
   board?.dispose();
   board=null;
-  barkOverlay=null;
+  battleOverlay=null;
   resolving=false;
   sound.setActive(false);
   dialog.close();
@@ -322,7 +322,7 @@ function finish() {
   focusAction('map');
 }
 
-function drawBarkOverlay(canvas,state) {
+function drawBattleOverlay(canvas,state) {
   const ctx=canvas.getContext('2d');
   const w=canvas.clientWidth, h=canvas.clientHeight;
   if (!ctx || !w || !h) return;
@@ -335,18 +335,27 @@ function drawBarkOverlay(canvas,state) {
     const {left,top}=board.project(x,z,y);
     return [left*w/100,top*h/100];
   }
-  for (const tower of state.towers) {
-    if (tower.tower!=='bark_tower') continue;
-    const pulse=state.tick<(tower.barkPulse?.until??0)?tower.barkPulse:null;
-    if (!pulse && tower.plotId!==selectedPlot) continue;
-    const spec=towerTier(tower.tower,tower.tier,tower.branch);
-    const half=spec.halfAngle??BARK_CALL.halfAngle;
-    const color=pulse?.kind==='stagger'?'#f1a68e':pulse?.kind==='rally'?'#9fd9ff':'#fcdd88';
+  function line(points,color,width,dashed=false) {
+    if (points.length<2) return;
     ctx.beginPath();
-    ctx.moveTo(...point(tower.x,tower.z,.07));
+    ctx.moveTo(...points[0]);
+    for (const location of points.slice(1)) ctx.lineTo(...location);
+    ctx.setLineDash(dashed?[4,4]:[]);
+    ctx.lineCap='round';
+    ctx.strokeStyle='#352941';
+    ctx.lineWidth=width+2;
+    ctx.stroke();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function cone(origin,facing,range,half,color,fill) {
+    ctx.beginPath();
+    ctx.moveTo(...point(origin.x,origin.z,.07));
     for (let i=0;i<=8;i++) {
-      const angle=tower.facing+half*(i/4-1);
-      ctx.lineTo(...point(tower.x+Math.cos(angle)*spec.range,tower.z+Math.sin(angle)*spec.range,.07));
+      const angle=facing+half*(i/4-1);
+      ctx.lineTo(...point(origin.x+Math.cos(angle)*range,origin.z+Math.sin(angle)*range,.07));
     }
     ctx.closePath();
     ctx.strokeStyle='#523822';
@@ -355,18 +364,50 @@ function drawBarkOverlay(canvas,state) {
     ctx.strokeStyle=color;
     ctx.lineWidth=1.5;
     ctx.stroke();
-    if (pulse) {
+    if (fill) {
       ctx.fillStyle=color+'48';
       ctx.fill();
     }
+  }
+  for (const strip of state.frostStrips) {
+    const points=game.paths[strip.route].between(strip.start,strip.end);
+    points.unshift(game.paths[strip.route].at(strip.start));
+    line(points.map(pose=>point(pose.x,pose.z,pose.y+.04)),'#9eeafa',6,true);
+  }
+  for (const cue of state.elementCues) {
+    if (cue.kind==='fire') cone(cue.origin,cue.facing,cue.range,cue.halfAngle,'#ffb563',true);
+    else line(cue.points.map(pose=>point(pose.x,pose.z,pose.y+.24)),'#e1cbff',2);
+  }
+  for (const tower of state.towers) {
+    const charge=tower.stormCharge && state.enemies.find(enemy=>enemy.id===tower.stormCharge.target);
+    if (charge) {
+      line([point(tower.x,tower.z,.94),point(charge.x,charge.z,charge.y+.45)],'#e1cbff',1,true);
+      tag(charge,'ϟ','#e1cbff');
+    }
+    if (tower.tower!=='bark_tower') continue;
+    const pulse=state.tick<(tower.barkPulse?.until??0)?tower.barkPulse:null;
+    if (!pulse && tower.plotId!==selectedPlot) continue;
+    const spec=towerTier(tower.tower,tower.tier,tower.branch);
+    const half=spec.halfAngle??BARK_CALL.halfAngle;
+    const color=pulse?.kind==='stagger'?'#f1a68e':pulse?.kind==='rally'?'#9fd9ff':'#fcdd88';
+    cone(tower,tower.facing,spec.range,half,color,!!pulse);
     const mark=state.enemies.find(enemy=>enemy.id===tower.barkCall?.targetId);
     if (mark && pulse) tag(mark,pulse.kind==='rally'?'⚑':'◎',color);
   }
   for (const enemy of state.enemies) {
     if (state.tick<(enemy.barkStaggerUntil??0)) tag(enemy,'≋','#f1a68e');
+    if (enemy.burn) tag(enemy,'♨','#ffbd72',.70);
+    if (state.tick<(enemy.freezeUntil??0)) {
+      const [x,y]=point(enemy.x,enemy.z,enemy.y+.25);
+      ctx.fillStyle='#a2eaff75';
+      ctx.strokeStyle='#baf4ff';
+      ctx.lineWidth=2;
+      ctx.fillRect(x-9,y-10,18,19);
+      ctx.strokeRect(x-9,y-10,18,19);
+    }
   }
-  function tag(enemy,glyph,color) {
-    const [x,y]=point(enemy.x,enemy.z,enemy.y+.47);
+  function tag(enemy,glyph,color,height=.47) {
+    const [x,y]=point(enemy.x,enemy.z,enemy.y+height);
     ctx.font='bold 16px system-ui';
     ctx.textAlign='center';
     ctx.strokeStyle='#432c23';
@@ -400,7 +441,7 @@ function renderFrame(now) {
   }
   deliverFeedback();
   board.draw(state,selectedPlot,stopped?1:Math.min(1,carry/(1000/HZ)));
-  if (barkOverlay) drawBarkOverlay(barkOverlay,state);
+  if (battleOverlay) drawBattleOverlay(battleOverlay,state);
   if (hudTick!==state.tick && (state.tick%4===0 || previousActive!==state.active)) {
     updateHUD(app,game);
     hudTick=state.tick;
@@ -450,7 +491,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero,
   sound.selectKingdom(battle.kingdom);
   sound.setActive(true);
   setScreen('battle',battleScreen(game));
-  barkOverlay=app.querySelector('#bark-overlay');
+  battleOverlay=app.querySelector('#battle-overlay');
   const token=activeBuild;
   const canvas=app.querySelector('#battle-canvas');
   updateHUD(app,game);
@@ -604,6 +645,10 @@ const actions={
       focusAction('bark-priority');
     }
   },
+  'mage-paths':()=>{
+    app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot);
+    focusAction('mage-path-cold');
+  },
   upgrade:()=>{if (command({type:'upgrade',plotId:selectedPlot})) closePlot(true)},
   sell:()=>{if (command({type:'sell',plotId:selectedPlot})) closePlot(true)},
   wave:()=>{if(command({type:'wave'}) && selectedPlot) closePlot()},
@@ -670,6 +715,11 @@ document.addEventListener('click',({target,clientX,clientY})=>{
     app.querySelector('.radial button:not([disabled])')?.focus();
   } else if (action.startsWith('build-')) {
     if (command({type:'build',tower:action.slice(6),plotId:selectedPlot})) closePlot(true);
+  } else if (action.startsWith('mage-path-')) {
+    const group=action.slice(10);
+    if (!Object.hasOwn(ELEMENT_GROUPS,group)) return;
+    app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot,group);
+    app.querySelector('.radial button:not([disabled])')?.focus();
   } else if (action.startsWith('specialise-')) {
     if (command({type:'specialise',plotId:selectedPlot,branch:action.slice(11)})) closePlot(true);
   } else if (action.startsWith('route-')) command({type:'route',route:action.slice(6)});

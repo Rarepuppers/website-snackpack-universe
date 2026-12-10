@@ -51,7 +51,7 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const modeHint=selectedMode==='endless'?
     `Best wave ${save.endless} · ${ENDLESS_MEDALS.filter(wave=>save.endless>=wave).length}/3 medals` :
     selectedMode==='heroic'?`One heart · ${challengeRecord(save,id,'heroic')?'Cleared':'Six harder waves'}` :
-    selectedMode==='two-spans'?`Mabel Crumb · Bark Tower and artillery branches · Medal at ${TWO_SPANS_GOAL} hearts${save.twoSpansBest?` · Best ${save.twoSpansBest}`:''}` :
+    selectedMode==='two-spans'?`Mabel Crumb · Bark, artillery and elemental paths · Medal at ${TWO_SPANS_GOAL} hearts${save.twoSpansBest?` · Best ${save.twoSpansBest}`:''}` :
     selectedMode==='iron'?`One elite wave · ${challengeRecord(save,id,'iron')?'Cleared':'Barracks unavailable'}` : '';
   const lockHint=hasModes && selectedMode==='campaign' && !modeUnlocked(save,id,'iron') ?
     (stars===3?'Clear Heroic to unlock Iron.':'Earn three stars here to unlock Heroic.') : '';

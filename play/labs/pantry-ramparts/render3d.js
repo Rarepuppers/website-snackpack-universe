@@ -3,7 +3,7 @@ import { loadAsset } from './assets.js';
 import { createTowerPlaques } from './tower-plaques.js';
 import { readGLB } from './glb.js';
 import { HZ, firingAura } from './engine.js';
-import { ARCHER_BRANCHES, BARK_BRANCHES, BOMBARD_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, MOTH_LANDING, towerTier } from './data/content.js';
+import { availableBranches, ENEMIES, HEROES, MOTH_LANDING, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
@@ -226,12 +226,7 @@ export async function showBoard(canvas, game, view) {
   if (enemySet.has('rat_king')) enemySet.add('rat_raider');
   const enemies=[...enemySet];
   const towers=game.kit.towers.flatMap(key=>Array.from({length:game.kit.maxTier},(_,index)=>towerTier(key,index+1).model));
-  const branches=[
-    ...(game.kit.archerBranches?Object.values(ARCHER_BRANCHES):[]),
-    ...(game.kit.mageBranches?Object.values(MAGE_BRANCHES):[]),
-    ...(game.kit.bombardBranches?Object.values(BOMBARD_BRANCHES):[]),
-    ...(game.kit.bark_towerBranches?Object.values(BARK_BRANCHES):[]),
-  ];
+  const branches=game.kit.towers.flatMap(key=>Object.values(availableBranches(game.kit,key)??{}));
   const sourceNames=[game.battle.decor.replace('.glb',''),'bakery_keep','paver_plot',heroModel,
     ...towers,...branches.map(branch=>branch.model),...enemies,'arrow','gate_open','gate_closed'];
   let models;

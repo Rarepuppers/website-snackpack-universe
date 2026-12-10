@@ -332,4 +332,4 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 .live-battle .plot[data-sapper-status="Jammed"]::after {background:#2c383f;border-color:#dce4e3;color:#f3f5e7}
 .fallback-unit.lantern_sapper {background:#775021;color:#fff0b6;font-size:11px}
 
-#bark-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#battle-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

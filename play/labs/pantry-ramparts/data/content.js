@@ -34,7 +34,7 @@ export function heroUnlocked(save,hero,id) {
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-4';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-5';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -71,7 +71,32 @@ export const BARK_BRANCHES={
   bulldog:{name:'Bulldog Boom',model:'bulldog_boom',cost:105,range:1.72,rate:9,halfAngle:.76,stagger:true},
   shepherd:{name:'Shepherd Call',model:'shepherd_call',cost:105,range:1.85,rate:7,escort:true},
 };
-export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES,bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
+export const ELEMENTAL_MAGE={
+  frost_patch:{name:'Frost Patch',model:'frost_patch',cost:225,range:1.65,damage:18,rate:2.65,ground:true,
+    strip:1.14,zoneSeconds:2.3,limit:5},
+  flash_freeze:{name:'Flash Freeze',model:'flash_freeze',cost:225,range:1.66,damage:25,rate:2.25,ground:true,
+    hold:.70},
+  ember_brand:{name:'Ember Brand',model:'ember_brand',cost:225,range:1.77,damage:16,rate:1.35,
+    burn:8,burnTicks:4},
+  oven_flare:{name:'Oven Flare',model:'oven_flare',cost:225,range:1.34,damage:10,rate:1.34,ground:true,
+    burn:4,burnTicks:3,halfAngle:.50,limit:4},
+  storm_bolt:{name:'Storm Bolt',model:'storm_bolt',cost:225,range:2.05,damage:66,rate:1.45,
+    windup:.62},
+  forked_spark:{name:'Forked Spark',model:'forked_spark',cost:225,range:1.60,damage:24,rate:.88,
+    hops:[.65,.39],gap:.69},
+};
+export const ELEMENT_GROUPS={
+  standard:{name:'Classic',keys:['frost','sunbeam']},
+  cold:{name:'Cold',keys:['frost_patch','flash_freeze']},
+  fire:{name:'Fire',keys:['ember_brand','oven_flare']},
+  lightning:{name:'Lightning',keys:['storm_bolt','forked_spark']},
+};
+export const BRANCHES={archer:ARCHER_BRANCHES,mage:{...MAGE_BRANCHES,...ELEMENTAL_MAGE},bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
+export function availableBranches(kit,key) {
+  if (!kit[`${key}Branches`]) return null;
+  if (key==='mage' && !kit.elementalMage) return MAGE_BRANCHES;
+  return BRANCHES[key];
+}
 export const branchFromTier=key=>key==='bark_tower'?2:3;
 export const BARK_CALL={halfAngle:.55,allyRange:2.30,seconds:1.5,staggerTicks:8,staggerImmunity:3};
 
@@ -117,7 +142,7 @@ export function entryKit(battle,hero='corgi') {
   if (battle.index>=10) towers.push('banquet');
   if (battle.mode==='two-spans') towers.push('bark_tower');
   return {towers:towers.filter(tower=>tower!==battle.bannedTower),trebuchet:battle.index>=2,
-    vanguard:battle.index>=8,archerBranches:battle.index>=6,mageBranches:battle.index>=15,
+    vanguard:battle.index>=8,archerBranches:battle.index>=6,mageBranches:battle.index>=15||battle.mode==='two-spans',elementalMage:battle.mode==='two-spans',
     bombardBranches:battle.mode==='two-spans',bark_towerBranches:battle.mode==='two-spans',maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
 }
 

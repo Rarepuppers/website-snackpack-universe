@@ -1,4 +1,4 @@
-import {BRANCHES, branchFromTier, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
+import {availableBranches, branchFromTier, BATTLE_IDS, ELEMENT_GROUPS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
 import {HZ,firingAura} from './engine.js';
 import {towerDisplay,towerMarkers} from './tower-display.js';
 import {PRIORITIES} from './targeting.js';
@@ -25,7 +25,7 @@ export function battleScreen(game) {
     <section class="board" id="board" aria-label="Battlefield">
       <img id="fallback-art" hidden alt="" src="assets/art/${game.battle.id.replaceAll('-','_')}-board.webp">
       <canvas id="battle-canvas" aria-hidden="true"></canvas>
-      ${game.kit.bark_towerBranches?'<canvas id="bark-overlay" aria-hidden="true"></canvas>':''}
+      ${game.kit.bark_towerBranches?'<canvas id="battle-overlay" aria-hidden="true"></canvas>':''}
       <div id="fallback-route" aria-hidden="true"></div><div id="actors" aria-hidden="true"></div><div id="plots">${plots}</div>
       <div id="plot-menu"></div><aside id="tower-inspection" role="tooltip" hidden></aside><p class="game-status" id="game-status" role="status"></p>
       <p class="bookmark" id="aim-note"></p><span class="perf-status" id="perf-status" hidden></span>
@@ -54,7 +54,7 @@ export function inspectTower(game,tower) {
   return {label,role,detail};
 }
 
-export function plotMenu(game,id) {
+export function plotMenu(game,id,elementGroup=null) {
   const placed=game.state.towers.find(tower=>tower.plotId===id);
   if (!placed) return `<section class="panel radial" aria-label="Build tower">
     <p>Choose a tower</p>${game.kit.towers.map(key=>button(`build-${key}`,
@@ -63,13 +63,21 @@ export function plotMenu(game,id) {
   const {label,role,detail}=inspectTower(game,placed);
   const nextTier=placed.tier+1;
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
-  const branchChoice=placed.tier===branchFromTier(placed.tower) && game.kit[`${placed.tower}Branches`]?BRANCHES[placed.tower]:null;
+  const branchChoice=placed.tier===branchFromTier(placed.tower)?availableBranches(game.kit,placed.tower):null;
+  const disciplines=branchChoice && placed.tower==='mage' && game.kit.elementalMage;
+  const group=disciplines?ELEMENT_GROUPS[elementGroup]:null;
+  const choices=group?group.keys.map(key=>[key,branchChoice[key]]):Object.entries(branchChoice??{});
+  const comparison=([key,item])=>button(`specialise-${key}`,
+    `${item.name} · ${item.cost}<small>${towerMarkers[key].role}${disciplines?` · Reach ${item.range.toFixed(2)}`:''}</small>`,'branch-choice',
+    game.state.gold<item.cost?'disabled':'');
+  if (group) return `<section class="panel radial" aria-label="${group.name} paths">
+    <p><strong>${group.name} · Tier 4</strong><br>Choose one path for this tower.</p>
+    ${choices.map(comparison).join('')}${button('mage-paths','Back')}${button('close-plot','Close')}</section>`;
   return `<section class="panel radial" aria-label="Tower actions">
     <p><strong>${label}</strong><br>${role}${detail?` · ${detail}`:''}</p>
     ${upgrade?button('upgrade',`${upgrade.name??`Tier ${nextTier}`} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
-    ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
-      button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${towerMarkers[key].role}</small>`,'branch-choice',
-        game.state.gold<item.cost?'disabled':'')).join(''):''}
+    ${disciplines?Object.entries(ELEMENT_GROUPS).map(([key,item])=>button(`mage-path-${key}`,item.name)).join(''):
+      choices.map(comparison).join('')}
     ${placed.tower==='bark_tower'?
       button('bark-aim','Aim bark')+(placed.tier>=2 && placed.branch!=='bulldog'
         ?button('bark-priority',placed.barkPriority==='strongest'?'Target · Strongest':'Target · Lead','',
