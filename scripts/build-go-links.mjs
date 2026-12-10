@@ -76,6 +76,7 @@ const SKIP_DIRS = new Set([
   ".git", "node_modules", "dev", "desktop", "release", "stage", "art",
   "scripts", "last-bastion",
   "go",       // our own output
+  "sponsor-store", // these routes already open one explicit store
   "privacy",  // see exclusion 2 above
 ]);
 
