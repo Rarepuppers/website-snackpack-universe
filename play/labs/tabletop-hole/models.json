@@ -152,7 +152,14 @@
     "icons": "assets/ui/",
     "title_logo": "assets/art/title_logo.webp",
     "menu_bg": "assets/art/menu_bg.webp",
-    "world_bakery_map": "assets/art/world_bakery_map.webp"
+    "world_bakery_map": "assets/art/world_bakery_map.webp",
+    "whisk": "assets/ui/whisk.webp",
+    "syrup": "assets/ui/syrup.webp",
+    "gold_plate": "assets/ui/gold_plate.webp",
+    "map_pin": "assets/ui/map_pin.webp",
+    "map_pin_done": "assets/ui/map_pin_done.webp",
+    "full_game": "assets/art/full_game.webp",
+    "eat_it_all": "assets/art/eat_it_all.webp"
   },
   "skins": {
     "classic": { "model": "assets/models/rim_classic.glb", "icon": "assets/ui/skin_classic.webp" },
@@ -167,7 +174,15 @@
     "frost": { "model": "assets/models/rim_frost.glb", "icon": "assets/ui/skin_frost.webp" },
     "toast": { "model": "assets/models/rim_toast.glb", "icon": "assets/ui/skin_toast.webp" },
     "picnic": { "model": "assets/models/rim_picnic.glb", "icon": "assets/ui/skin_picnic.webp" },
-    "golden": { "model": "assets/models/rim_golden.glb", "icon": "assets/ui/skin_golden.webp" }
+    "golden": { "model": "assets/models/rim_golden.glb", "icon": "assets/ui/skin_golden.webp" },
+    "waffle": { "model": "assets/models/rim_waffle.glb", "icon": "assets/ui/skin_waffle.webp" },
+    "jam": { "model": "assets/models/rim_jam.glb", "icon": "assets/ui/skin_jam.webp" },
+    "rope": { "model": "assets/models/rim_rope.glb", "icon": "assets/ui/skin_rope.webp" },
+    "lime": { "model": "assets/models/rim_lime.glb", "icon": "assets/ui/skin_lime.webp" },
+    "lantern": { "model": "assets/models/rim_lantern.glb", "icon": "assets/ui/skin_lantern.webp" },
+    "pie": { "model": "assets/models/rim_pie.glb", "icon": "assets/ui/skin_pie.webp" },
+    "feast": { "model": "assets/models/rim_feast.glb", "icon": "assets/ui/skin_feast.webp" },
+    "patchwork": { "model": "assets/models/rim_patchwork.glb", "icon": "assets/ui/skin_patchwork.webp" }
   },
   "audio": {
     "sfx": {
@@ -197,7 +212,25 @@
       "honey_release": "assets/audio/sfx/honey_release.ogg",
       "chilli_boost": "assets/audio/sfx/chilli_boost.ogg",
       "harbour_reveal": "assets/audio/sfx/harbour_reveal.ogg",
-      "ridge_reveal": "assets/audio/sfx/ridge_reveal.ogg"
+      "ridge_reveal": "assets/audio/sfx/ridge_reveal.ogg",
+      "swallow_tiny_a": "assets/audio/sfx/swallow_tiny_a.ogg",
+      "swallow_tiny_b": "assets/audio/sfx/swallow_tiny_b.ogg",
+      "swallow_huge_a": "assets/audio/sfx/swallow_huge_a.ogg",
+      "swallow_huge_b": "assets/audio/sfx/swallow_huge_b.ogg",
+      "bump": "assets/audio/sfx/bump.ogg",
+      "tick": "assets/audio/sfx/tick.ogg",
+      "pickup_whisk": "assets/audio/sfx/pickup_whisk.ogg",
+      "pickup_syrup": "assets/audio/sfx/pickup_syrup.ogg",
+      "layer_reveal": "assets/audio/sfx/layer_reveal.ogg",
+      "toy_wind": "assets/audio/sfx/toy_wind.ogg",
+      "toy_bonk": "assets/audio/sfx/toy_bonk.ogg",
+      "gold_plate": "assets/audio/sfx/gold_plate.ogg"
+    },
+    "ambient": {
+      "bakery": "assets/audio/ambient/bakery.ogg",
+      "harbour": "assets/audio/ambient/harbour.ogg",
+      "ridge": "assets/audio/ambient/ridge.ogg",
+      "frenzy": "assets/audio/ambient/frenzy.ogg"
     },
     "music": {
       "bakery_hills": "assets/audio/music/bakery_hills.ogg",

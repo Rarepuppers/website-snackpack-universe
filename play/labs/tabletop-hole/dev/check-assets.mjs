@@ -329,7 +329,6 @@ await validated(ovenMouth,manifest.places?.[ovenMouth],data => {
   updateBytes += data.length;
   return `${triangles}/1500 triangles, far counter edge`;
 });
-if (updateBytes > 2500000) errors.push(`Version 1.2 GLBs use ${updateBytes} bytes of the 2,500,000-byte asset budget`);
 for (const variant of ["crumb_b","crumb_c"]) {
   await validated(variant,manifest.proof?.[variant],data => {
     const { triangles,bounds } = inspect(data);
@@ -434,24 +433,48 @@ if (["c","d","e"].includes(batch)) {
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
+if (["c","d","e"].includes(batch)) {
+  for (const [id,width,height,limit,alpha] of [
+    ...["whisk","syrup","gold_plate","map_pin","map_pin_done"].map(id => [id,128,128,16000,true]),
+    ["full_game",1200,600,120000,false], ["eat_it_all",900,440,120000,false],
+  ]) {
+    const path = manifest.interface?.[id];
+    await validated(id,path,data => {
+      check(path === `assets/${alpha ? "ui" : "art"}/${id}.webp`,"unexpected image path");
+      updateBytes += data.length;
+      return webp(data,width,height,limit,alpha);
+    });
+  }
+}
+
 if (batch === "d" || batch === "e") {
-  const ids = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
-  if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push("expected 13 skin entries");
+  const legacyIds = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
+  const rewardIds = "waffle jam rope lime lantern pie feast patchwork".split(" ");
+  const ids = [...legacyIds,...rewardIds];
+  if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push(`expected ${ids.length} skin entries`);
   for (const id of ids) {
     const item = manifest.skins?.[id];
     const stem = `rim_${id}`;
     await validated(stem,item?.model,data => {
+      check(item.model === `assets/models/${stem}.glb`,"unexpected skin model path");
       const { triangles } = inspect(data,{rimModel:stem});
       check(triangles <= 1500,`${triangles} triangles exceeds 1500`);
+      if (rewardIds.includes(id)) updateBytes += data.length;
       return `${triangles}/1500 triangles, 1-unit aperture, five rig nodes`;
     });
-    await validated(`skin_${id}`,item?.icon,data => webp(data,128,128,16000,true));
+    await validated(`skin_${id}`,item?.icon,data => {
+      check(item.icon === `assets/ui/skin_${id}.webp`,"unexpected skin icon path");
+      if (rewardIds.includes(id)) updateBytes += data.length;
+      return webp(data,128,128,16000,true);
+    });
   }
 }
 
 if (batch === "e") {
   const { verifyAudio } = await import("./check-audio.mjs");
-  await verifyAudio(manifest.audio,validated,errors,gameDir);
+  updateBytes += await verifyAudio(manifest.audio,validated,errors,gameDir);
+  console.log(`Version 1.2 assets: ${updateBytes} / 2,500,000 bytes`);
+  if (updateBytes > 2500000) errors.push(`Version 1.2 assets use ${updateBytes} bytes of the 2,500,000-byte budget`);
 }
 
 const paidScenery = {};

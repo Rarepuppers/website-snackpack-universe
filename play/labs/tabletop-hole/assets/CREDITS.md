@@ -76,3 +76,11 @@ SnackPack Studios created the sixteen Harbour and Ridge food and play props,
 the Whisk and Shrink Syrup pickups, and the three wind-up toys. Editable
 Blender meshes and the generator are in
 `apps/tabletop-hole/_incoming/v12-wave-3-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 4
+
+SnackPack Studios created the eight reward rims, their icons, the five reward
+and pickup pictures, the two chapter cards, twelve synthesized cues and four
+ambient loops. The chapter cards use the original Tabletop Hole meshes.
+Editable Blender files, full-size PNGs, 24-bit WAVs and generation sources are
+in `apps/tabletop-hole/_incoming/v12-wave-4-2026-12-11/` in the SnackPack monorepo.
