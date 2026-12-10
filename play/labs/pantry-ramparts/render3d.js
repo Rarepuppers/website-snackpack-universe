@@ -3,7 +3,7 @@ import { loadAsset } from './assets.js';
 import { createTowerPlaques } from './tower-plaques.js';
 import { readGLB } from './glb.js';
 import { HZ, firingAura } from './engine.js';
-import { ARCHER_BRANCHES, BOMBARD_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, towerTier } from './data/content.js';
+import { ARCHER_BRANCHES, BOMBARD_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, MOTH_LANDING, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
@@ -416,7 +416,7 @@ export async function showBoard(canvas, game, view) {
       if (!mesh || mesh.count>=maxInstances) continue;
       const last=previous.get(unit.id)??unit;
       dummy.position.set(T.MathUtils.lerp(last.x,unit.x,fraction),T.MathUtils.lerp(last.y,unit.y,fraction),T.MathUtils.lerp(last.z,unit.z,fraction));
-      dummy.rotation.set(0,unit.angle??0,0);
+      dummy.rotation.set(unit.mothPhase==='descending' && !reduceMotion.matches?.17:0,unit.angle??0,0);
       const boss=ENEMIES[unit.type]?.boss;
       const scale=boss?1.05:ENEMIES[unit.type] ? .76 : unit.type==='arrow'?.48:1;
       dummy.scale.setScalar(scale);
@@ -443,7 +443,22 @@ export async function showBoard(canvas, game, view) {
     for (const mesh of [...instancePools.values(),hp]) mesh.instanceMatrix.needsUpdate=true;
   }
 
+  const landingPoint=enemySet.has('crumb_moth')?game.paths[MOTH_LANDING.route].at(MOTH_LANDING.landAt):null;
+  const landingRing=landingPoint?new T.Mesh(
+    geometry(new T.RingGeometry(.24,.36,4)),new T.MeshBasicMaterial({color:0x8b476b,side:T.DoubleSide})
+  ):null;
+  if (landingRing) {
+    landingRing.rotation.x=-Math.PI/2;
+    landingRing.position.set(landingPoint.x,landingPoint.y+.028,landingPoint.z);
+    landingRing.visible=false;
+    own.push(landingRing.material);
+    scene.add(landingRing);
+  }
+
   function syncStatuses(state) {
+    if (landingRing) {
+      landingRing.visible=state.enemies.some(enemy=>enemy.mothPhase==='descending'||enemy.mothPhase==='grounded');
+    }
     statuses.count=0;
     armour.count=0;
     chills.count=0;

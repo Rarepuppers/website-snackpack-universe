@@ -1,4 +1,4 @@
-import { BRANCHES, ENEMIES, HEROES, POWER, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { BRANCHES, ENEMIES, HEROES, MOTH_LANDING, POWER, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -256,8 +256,11 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       const stats=ENEMIES[enemy], path=paths[route];
       const offset=(random()-.5)*.13;
       const hp=stats.hp*(health??1);
+      const pose=path.at(0);
+      if (stats.lands) pose.y+=MOTH_LANDING.airHeight;
       state.enemies.push({
-        ...path.at(0), id:++serial,type:enemy,route,hp,maxHP:hp,
+        ...pose, id:++serial,type:enemy,route,hp,maxHP:hp,
+        ...(stats.lands?{mothPhase:'air'}:{}),
         flying:!!stats.flying,distance:0,routeLength:path.length,offset,attack:0,stunned:0,
       });
       state.spawns.push({wave:state.wave,tick:state.tick,type:enemy,route});
@@ -276,7 +279,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           if (state.tick<soldier.respawn) continue;
           Object.assign(soldier,tower.rally,{hp:40,block:null});
         }
-        const current=state.enemies.find(enemy=>enemy.id===soldier.block && alive(enemy));
+        const current=state.enemies.find(enemy=>enemy.id===soldier.block && alive(enemy) && !enemy.flying);
         const target=current ?? targetAt(tower.rally,state.enemies.filter(enemy=>!blockers.has(enemy.id)),.41,'first',true);
         if (!target) {
           soldier.block=null;
@@ -433,6 +436,41 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     state.projectiles=pending;
   }
 
+  function advanceMoths() {
+    for (const enemy of state.enemies) {
+      if (!enemy.mothPhase) continue;
+      if (enemy.mothPhase==='air' && enemy.distance>=MOTH_LANDING.warnAt) {
+        enemy.mothPhase='descending';
+        event('moth-dive',enemy);
+      }
+      if (enemy.mothPhase==='descending' && enemy.distance>=MOTH_LANDING.landAt) {
+        enemy.mothPhase='grounded';
+        enemy.flying=false;
+        enemy.takeoffAt=state.tick+ticks(MOTH_LANDING.groundSeconds);
+        enemy.y=paths[enemy.route].at(enemy.distance).y;
+      } else if (enemy.mothPhase==='grounded' && state.tick>=enemy.takeoffAt) {
+        enemy.mothPhase='lifting';
+        enemy.flying=true;
+        enemy.chillUntil=0;
+        enemy.stunned=0;
+      } else if (enemy.mothPhase==='lifting' && state.tick>=enemy.takeoffAt+ticks(MOTH_LANDING.liftSeconds)) {
+        enemy.mothPhase='departed';
+      }
+    }
+  }
+
+  function mothHeight(enemy) {
+    if (enemy.mothPhase==='grounded') return 0;
+    if (enemy.mothPhase==='descending') {
+      return MOTH_LANDING.airHeight*Math.max(0,
+        (MOTH_LANDING.landAt-enemy.distance)/(MOTH_LANDING.landAt-MOTH_LANDING.warnAt));
+    }
+    if (enemy.mothPhase==='lifting') {
+      return MOTH_LANDING.airHeight*(state.tick-enemy.takeoffAt)/ticks(MOTH_LANDING.liftSeconds);
+    }
+    return MOTH_LANDING.airHeight;
+  }
+
   function moveEnemies(blockers) {
     const drummers=state.enemies.filter(enemy=>alive(enemy) && ENEMIES[enemy.type].haste);
     for (const enemy of state.enemies) {
@@ -441,7 +479,8 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       const chill=(enemy.chillUntil??0)>state.tick?enemy.chill:0;
       const following=enemy.flying?0:drummers.reduce((strongest,drummer)=>
         enemy!==drummer && inRange(enemy,drummer,.86)?Math.max(strongest,ENEMIES[drummer.type].haste):strongest,0);
-      enemy.distance+=stats.speed*(1-chill)*(1+following)/HZ;
+      const speed=enemy.mothPhase==='grounded'?MOTH_LANDING.groundSpeed:stats.speed;
+      enemy.distance+=speed*(1-chill)*(1+following)/HZ;
       if (enemy.distance>=path.length) {
         enemy.escaped=true;
         state.hearts=Math.max(0,state.hearts-stats.hearts);
@@ -450,6 +489,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         continue;
       }
       const pose=path.at(enemy.distance);
+      if (enemy.mothPhase) pose.y+=mothHeight(enemy);
       Object.assign(enemy,pose,{x:pose.x+Math.cos(pose.angle)*enemy.offset,z:pose.z-Math.sin(pose.angle)*enemy.offset});
     }
   }
@@ -460,6 +500,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (state.feast && state.tick>=state.feast.expires) state.feast=null;
     if (!state.active && state.tick>=state.nextAt) begin(false);
     spawn();
+    advanceMoths();
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();
     fightHero();

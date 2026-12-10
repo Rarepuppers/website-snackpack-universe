@@ -34,7 +34,7 @@ export function heroUnlocked(save,hero,id) {
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-1';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-2';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -72,6 +72,7 @@ export const ENEMIES = {
   rat_squire: { name:'Rat Squire', hp:44, armour:.29, magicResist:0, speed:.53, damage:7, gold:15, hearts:1 },
   ant_sapper: { name:'Ant Sapper', hp:27, armour:.02, magicResist:0, speed:.82, damage:6, gold:11, hearts:1 },
   ant_shieldwall:{name:'Ant Shieldwall',hp:63,armour:.52,magicResist:.03,speed:.51,damage:10,gold:20,hearts:2},
+  crumb_moth:{name:'Crumb Moth',hp:30,armour:.04,magicResist:.12,speed:.86,damage:4,gold:10,hearts:1,flying:true,lands:true},
   moth_swarm:{name:'Moth Swarm',hp:15,armour:.02,magicResist:.18,speed:1.03,damage:0,gold:8,hearts:1,flying:true},
   captain_gullbeak:{name:'Captain Gullbeak',hp:369,armour:.16,magicResist:.26,speed:.33,damage:0,gold:35,hearts:20,boss:true,flying:true},
   mouldy_bread_brute:{name:'Mouldy Bread Brute',hp:112,armour:.59,magicResist:.04,speed:.40,damage:13,gold:25,hearts:2},
@@ -126,11 +127,16 @@ export const TWO_SPANS_HEARTS=10;
 export const TWO_SPANS_GOAL=8;
 
 const ridgeGroup=(enemy,count,spacing,at)=>({enemy,count,path:'ridge',useGate:true,spacing,at});
+export const MOTH_LANDING={
+  route:'ridge',warnAt:1.72,landAt:2.48,airHeight:.54,groundSpeed:.46,groundSeconds:2.4,liftSeconds:.38,
+};
+
+const crumbMoths=(count,at)=>({enemy:'crumb_moth',count,path:MOTH_LANDING.route,spacing:1.25,at});
 const twoSpansWaves=[
   {delay:19,groups:[ridgeGroup('ant_sapper',8,1.12,0),ridgeGroup('mouldy_bread_brute',4,1.4,7)]},
-  {delay:15,groups:[ridgeGroup('burnt_toast_knight',6,1.4,0),{enemy:'moth_swarm',count:5,path:'air',spacing:1.1,at:8}]},
+  {delay:15,groups:[ridgeGroup('burnt_toast_knight',6,1.4,0),crumbMoths(3,8),{enemy:'moth_swarm',count:2,path:'air',spacing:1.1,at:9}]},
   {delay:15,groups:[{enemy:'crow_drummer',count:2,path:'ridge',spacing:2.3,at:0},ridgeGroup('mouldy_bread_brute',7,1.01,3)]},
-  {delay:15,groups:[ridgeGroup('burnt_toast_knight',8,1.1,0),ridgeGroup('ant_sapper',8,.92,8),{enemy:'moth_swarm',count:6,path:'air',spacing:1,at:12}]},
+  {delay:15,groups:[ridgeGroup('burnt_toast_knight',8,1.1,0),ridgeGroup('ant_sapper',8,.92,8),crumbMoths(4,12),{enemy:'moth_swarm',count:2,path:'air',spacing:1,at:14}]},
 ];
 
 export function modeUnlocked(save,id,mode) {

@@ -1,7 +1,7 @@
 import {assetURL} from './assets.js';
 
 const loud=['boss-rally','keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
-const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof'];
+const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof','moth-dive'];
 const variants={
   'arrow-hit':['arrow-hit','arrow-hit-alt'],
   'armour-contact':['armour-contact','armour-contact-alt'],
@@ -55,7 +55,7 @@ export function createSound(settings) {
       for (const {name,tick,x,z} of [...important,...routine]) {
         const critical=priority.includes(name);
         if (!critical && routineStarts>=3) break;
-        if (tick-(last.get(name)??-Infinity)<(quiet.includes(name)?5:2)) continue;
+        if (tick-(last.get(name)??-Infinity)<(name==='moth-dive'?18:quiet.includes(name)?5:2)) continue;
         const cell=impacts.has(name) && Number.isFinite(x) && Number.isFinite(z)
           ?`${Math.floor(x/.65)}:${Math.floor(z/.65)}`:null;
         if (cell!==null && tick-(impactCells.get(cell)??-Infinity)<3) continue;

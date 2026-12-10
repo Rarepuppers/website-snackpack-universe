@@ -132,14 +132,20 @@ export function updateHUD(app,game) {
   const boss=state.enemies.find(enemy=>ENEMIES[enemy.type].boss);
   const bossRally=boss?.rallyTick!=null && state.tick-boss.rallyTick<HZ*2;
   const bossNote=boss?` · ${ENEMIES[boss.type].name} ${bossRally?'rallies escorts':Math.ceil(100*boss.hp/boss.maxHP)+'%'}`:'';
-  const notes=game.preview().map(group=>`${group.count} ${ENEMIES[group.enemy].name}${group.count===1?'':'s'}`).join(' · ');
+  const preview=game.preview();
+  const notes=preview.map(group=>`${group.count} ${ENEMIES[group.enemy].name}${group.count===1?'':'s'}`).join(' · ');
   const route=state.active?state.waveRoute:state.route;
   const routeTitle=game.battle.routingGate?.labels?.[route]??(route==='mill'?'Mill Lane · Archer coverage':route==='bridge'?'Bridge Lane · Barracks choke':'Ground lane');
   const gate=game.battle.routingGate;
   const laneState=gate?(state.active?'Active: ':'Next: '):'';
-  label('#preview',state.active?`${laneState}${routeTitle}${bossNote}`:`${laneState}${routeTitle} · ${notes}`);
+  const moths=state.enemies.filter(enemy=>enemy.mothPhase);
+  const mothNote=moths.some(enemy=>enemy.mothPhase==='grounded')?' · Crumb Moth grounded':
+    moths.some(enemy=>enemy.mothPhase==='descending')?' · Crumb Moth descending':'';
+  label('#preview',state.active?`${laneState}${routeTitle}${bossNote}${mothNote}`:`${laneState}${routeTitle} · ${notes}`);
   if (gate) {
-    const air=game.battle.paths.some(path=>path.flying)?' · Air route stays fixed':'';
+    const hasMoth=moths.length || preview.some(group=>group.enemy==='crumb_moth');
+    const air=hasMoth?' · Crumb Moths land on Ridge Span':
+      game.battle.paths.some(path=>path.flying)?' · Air route stays fixed':'';
     label('#route-note',state.active?`Gate locked until the wave clears${air}`:`Choose the next ground lane${air}`);
   }
   for (const id of gate?[gate.groundPathA,gate.groundPathB]:[]) {
