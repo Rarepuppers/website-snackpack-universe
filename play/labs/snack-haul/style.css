@@ -198,12 +198,12 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .swatch .ico { width: 14px; height: 14px; }
 .truck .mastery { color: var(--sun); }
 .set.crew-set { display: block; }
-.crew-drivers { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin-top: 8px; }
+.crew-drivers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(105px, 22%)), 1fr)); gap: 8px; margin-top: 8px; }
 .crew-driver { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px; border: 2px solid transparent; border-radius: 13px; background: var(--panel-2); color: var(--ink); text-align: center; }
 .crew-driver[aria-pressed="true"] { border-color: var(--sun); }
 .crew-driver:disabled { opacity: 1; }
 .crew-driver b { font-family: var(--serif); }
-.crew-driver img { width: 64px; height: 64px; object-fit: contain; }
+.crew-driver > img { width: 64px; height: 64px; object-fit: contain; }
 .crew-driver small { color: var(--soft); }
 .crew-meet { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 12px; margin: 10px 0; border-radius: 13px; background: linear-gradient(#2b1d14d9, #2b1d14ed), var(--crew-depot, none) center / cover; }
 .crew-meet img { width: clamp(54px, 13vw, 85px); }
