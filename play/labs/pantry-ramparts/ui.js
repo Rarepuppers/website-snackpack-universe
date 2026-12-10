@@ -1,5 +1,6 @@
-import {BRANCHES, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, towerTier} from './data/content.js';
+import {BRANCHES, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
 import {HZ,firingAura} from './engine.js';
+import {towerDisplay,towerMarkers} from './tower-display.js';
 import {PRIORITIES} from './targeting.js';
 
 export function button(action,label,classes='',extra='') {
@@ -25,7 +26,7 @@ export function battleScreen(game) {
       <img id="fallback-art" hidden alt="" src="assets/art/${game.battle.id.replaceAll('-','_')}-board.webp">
       <canvas id="battle-canvas" aria-hidden="true"></canvas>
       <div id="fallback-route" aria-hidden="true"></div><div id="actors" aria-hidden="true"></div><div id="plots">${plots}</div>
-      <div id="plot-menu"></div><p class="game-status" id="game-status" role="status"></p>
+      <div id="plot-menu"></div><aside id="tower-inspection" role="tooltip" hidden></aside><p class="game-status" id="game-status" role="status"></p>
       <p class="bookmark" id="aim-note"></p><span class="perf-status" id="perf-status" hidden></span>
     </section>
     <footer class="battle-footer">
@@ -40,23 +41,14 @@ export function battleScreen(game) {
     </footer>`;
 }
 
-const towerMarkers={
-  archer:{glyph:'➶',role:'Physical shots'},
-  barracks:{glyph:'♜',role:'Blocks ground enemies'},
-  mage:{glyph:'✧',role:'Magic damage bypasses armour'},
-  bombard:{glyph:'◉',role:'Area impact'},
-  banquet:{glyph:'♨',role:'Supports nearby towers'},
-  repeater:{glyph:'⇉',role:'Rapid fire exposes ground armour'},
-  longbow:{glyph:'⤒',role:'Long reach and heavy hits across bends'},
-  frost:{glyph:'❄︎',role:'Area chill holds ground groups in range'},
-  sunbeam:{glyph:'☼',role:'Sustained beam against the strongest foe'},
-};
-
-export function towerDisplay(tower) {
-  const spec=towerTier(tower.tower,tower.tier,tower.branch);
-  const branch=tower.tier===4 && BRANCHES[tower.tower]?.[tower.branch];
-  const marker=towerMarkers[branch?tower.branch:tower.tower];
-  return {spec,glyph:marker.glyph,role:marker.role,label:`${spec.name} · Tier ${tower.tier}`};
+export function inspectTower(game,tower) {
+  const {spec,label,role}=towerDisplay(tower);
+  const aura=firingAura(game.state.towers,tower,game.state.feast);
+  const detail=spec.aura?`+${Math.round(spec.aura*100)}% nearby firing speed`:
+    aura?`+${Math.round(aura*100)}% firing speed`:
+    tower.tower==='barracks'?`${tower.soldiers.filter(soldier=>soldier.hp>0).length} holding the line`:
+    tower.branch==='sunbeam'?'':`Priority ${tower.priority}`;
+  return {label,role,detail};
 }
 
 export function plotMenu(game,id) {
@@ -65,17 +57,12 @@ export function plotMenu(game,id) {
     <p>Choose a tower</p>${game.kit.towers.map(key=>button(`build-${key}`,
       `${TOWERS[key].name} · ${TOWERS[key].cost}`,'',game.state.gold<TOWERS[key].cost?'disabled':'')).join('')}
     ${button('close-plot','Close')}</section>`;
-  const {spec,role,label}=towerDisplay(placed);
+  const {label,role,detail}=inspectTower(game,placed);
   const nextTier=placed.tier+1;
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
-  const branchChoice=placed.tier===3 && ((placed.tower==='archer'&&game.kit.archerBranches)||
-    (placed.tower==='mage'&&game.kit.mageBranches))?BRANCHES[placed.tower]:null;
-  const aura=firingAura(game.state.towers,placed,game.state.feast);
-  const specifics=spec.aura?` · +${Math.round(spec.aura*100)}% nearby firing speed`:
-    aura?` · +${Math.round(aura*100)}% firing speed`:
-    placed.tower!=='barracks' && placed.branch!=='sunbeam'?` · Priority ${placed.priority}`:'';
+  const branchChoice=placed.tier===3 && game.kit[`${placed.tower}Branches`]?BRANCHES[placed.tower]:null;
   return `<section class="panel radial" aria-label="Tower actions">
-    <p><strong>${label}</strong><br>${role}${specifics}</p>
+    <p><strong>${label}</strong><br>${role}${detail?` · ${detail}`:''}</p>
     ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
       button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${towerMarkers[key].role}</small>`,'branch-choice',
@@ -104,7 +91,7 @@ const harbourRewards={
   'baron-hold':'Chilli Ridge restored · Drawbridge Pass challenges available',
 };
 
-export function results(game, firstClear, bestWave, previewAccess) {
+export function results(game, firstClear, bestWave, previewAccess, twoSpansBest) {
   const {state,battle}=game;
   const won=state.status==='won';
   const campaign=!battle.mode;
@@ -116,6 +103,7 @@ export function results(game, firstClear, bestWave, previewAccess) {
   return `<section class="panel">
     ${won?`<div class="stars" aria-label="${state.stars} stars">${'★'.repeat(state.stars)}${'☆'.repeat(3-state.stars)}</div>`:''}
     <h2>${won?(campaign?winHeading:`${MODE_LABELS[battle.mode]} cleared`):'The Keep fell'}</h2>
+    ${battle.mode==='two-spans' && twoSpansBest?`<p>Best · ${twoSpansBest} hearts${twoSpansBest>=TWO_SPANS_GOAL?' · Two Spans medal earned':''}</p>`:''}
     <p>${won?`${state.hearts} Keep hearts remaining`:'Try a plot with more road coverage or move your hero earlier.'}</p>
     ${won&&campaign&&battle.id==='bakery-bridge'?'<p>The gate is open. Cider Turn is now available.</p>':''}
     ${won&&campaign&&battle.id==='cider-turn'?'<p>Orchard restored · Mage Tower and Tier 2 unlocked.</p>':''}

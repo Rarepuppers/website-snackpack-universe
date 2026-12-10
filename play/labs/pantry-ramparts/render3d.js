@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { loadAsset } from './assets.js';
+import { createTowerPlaques } from './tower-plaques.js';
 import { readGLB } from './glb.js';
 import { HZ, firingAura } from './engine.js';
 import { ARCHER_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, towerTier } from './data/content.js';
@@ -288,6 +289,7 @@ export async function showBoard(canvas, game, view) {
   towerShadows.count=0;
   towerShadows.frustumCulled=false;
   scene.add(towerShadows);
+  const plaques=createTowerPlaques(scene,game);
   const routeTrails=new Map();
   for (const path of Object.values(game.paths)) {
     if (path.flying || !routing || ![routing.groundPathA,routing.groundPathB].includes(path.id)) continue;
@@ -577,6 +579,7 @@ export async function showBoard(canvas, game, view) {
       ring.position.set(plot.x,.08,plot.z);
       ring.scale.set(range,range,1);
     }
+    plaques.draw(state.towers,view.high);
     syncInstances(state,fraction);
     syncStatuses(state);
     syncFrostBursts(state.tick);
@@ -584,7 +587,7 @@ export async function showBoard(canvas, game, view) {
   }
 
   return {
-    draw,project,worldAt,
+    draw,project,worldAt,plaquePlots:plaques.anchors,
     effects(events) {
       if (reduceMotion.matches) return;
       for (const event of events) {
@@ -605,6 +608,7 @@ export async function showBoard(canvas, game, view) {
         rig.mixer.stopAllAction();
         rig.mixer.uncacheRoot(rig.root);
       }
+      plaques.dispose();
       for (const resource of own) resource.dispose();
       renderer.dispose();
     },

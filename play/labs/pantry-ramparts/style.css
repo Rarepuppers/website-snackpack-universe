@@ -287,3 +287,17 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 .live-battle .route-note { margin:0 0 3px; color:#ffe4b5; font-size:11px; }
 .big .live-battle .route-note, .live-battle.big .route-note { font-size:14px; }
 .branch-choice small { display:block; font-size:.86em; line-height:1.25; margin-top:3px; }
+
+.live-battle .plot.has-plaque span {opacity:0}
+.live-battle .plot.has-plaque:focus-visible,.live-battle .plot.has-plaque[aria-pressed="true"] {
+  outline:2px solid #efffac;outline-offset:-6px;
+}
+#tower-inspection {
+  position:absolute;z-index:3;box-sizing:border-box;width:max-content;max-width:min(220px,calc(100% - 12px));
+  padding:7px 9px;border:1px solid #ddbc83;border-radius:8px;
+  background:#302018;color:#fff0ce;box-shadow:0 3px 12px #180d0a9c;
+  line-height:1.3;font-size:12px;
+}
+#tower-inspection strong,#tower-inspection span,#tower-inspection small {display:block}
+#tower-inspection small {margin-top:3px;color:#bde8be;font-size:inherit}
+.big #tower-inspection {font-size:15px}

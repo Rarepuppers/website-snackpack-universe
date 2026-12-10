@@ -33,7 +33,8 @@ export function heroUnlocked(save,hero,id) {
 
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
-export function contentRevision(id) {
+export function contentRevision(id,mode) {
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-1';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -60,7 +61,11 @@ export const MAGE_BRANCHES={
   frost:{name:'Frost Obelisk',model:'frost_obelisk',cost:225,range:1.56,damage:28,rate:.78,chill:.25,chillRadius:.61},
   sunbeam:{name:'Sunbeam Spire',model:'sunbeam_spire',cost:230,range:1.82,damage:32,rate:.54,beam:true},
 };
-export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES};
+export const BOMBARD_BRANCHES={
+  cannon:{name:'Siege Cannon',model:'bombard_t3',cost:155,range:2.18,damage:54,rate:1.12,activeLane:true},
+  lobber:{name:'Stone Lobber',model:'bombard_t3',cost:155,range:1.80,damage:38,rate:1.85,splash:1.05,travel:.82},
+};
+export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES,bombard:BOMBARD_BRANCHES};
 
 export const ENEMIES = {
   rat_raider: { name:'Rat Raider', hp:20, armour:0, magicResist:0, speed:.64, damage:4, gold:10, hearts:1 },
@@ -101,7 +106,7 @@ export function entryKit(battle,hero='corgi') {
   if (battle.index>=10) towers.push('banquet');
   return {towers:towers.filter(tower=>tower!==battle.bannedTower),trebuchet:battle.index>=2,
     vanguard:battle.index>=8,archerBranches:battle.index>=6,mageBranches:battle.index>=15,
-    maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
+    bombardBranches:battle.mode==='two-spans',maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
 }
 
 export const CHALLENGE_BOARD='bakery-bridge';
@@ -113,12 +118,25 @@ export function challengeRecord(save,id,mode) {
   const names={honey:{heroic:'honeyHeroic',iron:'honeyIron'},ridge:{heroic:'ridgeHeroic',iron:'ridgeIron'}};
   return save[names[region]?.[mode]??mode];
 }
-export const MODES=['campaign','heroic','iron','endless'];
-export const MODE_LABELS={campaign:'Campaign',heroic:'Heroic',iron:'Iron',endless:'Endless'};
+export const MODES=['campaign','heroic','iron','endless','two-spans'];
+export const MODE_LABELS={campaign:'Campaign',heroic:'Heroic',iron:'Iron',endless:'Endless','two-spans':'Two Spans'};
 export const ENDLESS_MEDALS=[20,35,50];
+export const TWO_SPANS_HERO='mabel';
+export const TWO_SPANS_HEARTS=10;
+export const TWO_SPANS_GOAL=8;
+
+const ridgeGroup=(enemy,count,spacing,at)=>({enemy,count,path:'ridge',useGate:true,spacing,at});
+const twoSpansWaves=[
+  {delay:19,groups:[ridgeGroup('ant_sapper',8,1.12,0),ridgeGroup('mouldy_bread_brute',4,1.4,7)]},
+  {delay:15,groups:[ridgeGroup('burnt_toast_knight',6,1.4,0),{enemy:'moth_swarm',count:5,path:'air',spacing:1.1,at:8}]},
+  {delay:15,groups:[{enemy:'crow_drummer',count:2,path:'ridge',spacing:2.3,at:0},ridgeGroup('mouldy_bread_brute',7,1.01,3)]},
+  {delay:15,groups:[ridgeGroup('burnt_toast_knight',8,1.1,0),ridgeGroup('ant_sapper',8,.92,8),{enemy:'moth_swarm',count:6,path:'air',spacing:1,at:12}]},
+];
 
 export function modeUnlocked(save,id,mode) {
   if (mode==='campaign') return true;
+  if (mode==='two-spans') return id===RIDGE_CHALLENGE && save.previewFullGame &&
+    !!save.stars['baron-hold'] && !!save.stars[RIDGE_CHALLENGE];
   if (id===RIDGE_CHALLENGE && save.previewFullGame && save.stars['baron-hold']) {
     return mode==='heroic'?save.stars[id]===3:mode==='iron'&&!!challengeRecord(save,id,'heroic');
   }
@@ -133,6 +151,10 @@ export function modeUnlocked(save,id,mode) {
 
 export function modeBattle(battle,mode='campaign') {
   if (mode==='campaign') return battle;
+  if (mode==='two-spans') {
+    if (battle.id!==RIDGE_CHALLENGE) throw new Error('Two Spans is exclusive to Drawbridge Pass');
+    return {...battle,mode,startGold:280,startHearts:TWO_SPANS_HEARTS,maxTier:3,waves:twoSpansWaves};
+  }
   if (!CHALLENGE_BOARDS.includes(battle.id) || !MODES.includes(mode) ||
       (mode==='endless' && battle.id!==CHALLENGE_BOARD)) throw new Error('Unavailable battle mode');
   const modeData={...battle,mode,maxTier:3};

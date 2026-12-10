@@ -1,7 +1,7 @@
-import { BATTLE_IDS, CHALLENGE_BOARD, ENEMIES, HONEY_CHALLENGE, MODES, RIDGE_CHALLENGE, contentRevision, heroUnlocked } from './data/content.js';
+import { BATTLE_IDS, CHALLENGE_BOARD, ENEMIES, HONEY_CHALLENGE, MODES, RIDGE_CHALLENGE, TWO_SPANS_HEARTS, contentRevision, heroUnlocked } from './data/content.js';
 
 const KEY='pantryramparts_save_v1';
-const fresh=()=>({stars:{},heroic:false,iron:false,honeyHeroic:false,honeyIron:false,ridgeHeroic:false,ridgeIron:false,previewFullGame:false,previewReceipt:false,endless:0,seen:[],hero:'corgi',settings:{Music:true,Effects:true,Haptics:true,'Big text':false,'High graphics':true,'Patterned routes':true},battle:null});
+const fresh=()=>({stars:{},heroic:false,iron:false,honeyHeroic:false,honeyIron:false,ridgeHeroic:false,ridgeIron:false,twoSpansBest:0,previewFullGame:false,previewReceipt:false,endless:0,seen:[],hero:'corgi',settings:{Music:true,Effects:true,Haptics:true,'Big text':false,'High graphics':true,'Patterned routes':true},battle:null});
 export function readSave(storage) {
   const result=fresh();
   try {
@@ -16,6 +16,9 @@ export function readSave(storage) {
     result.honeyIron=saved?.honeyIron===true;
     result.ridgeHeroic=saved?.ridgeHeroic===true;
     result.ridgeIron=saved?.ridgeIron===true;
+    if (Number.isInteger(saved?.twoSpansBest) && saved.twoSpansBest>0 && saved.twoSpansBest<=TWO_SPANS_HEARTS) {
+      result.twoSpansBest=saved.twoSpansBest;
+    }
     result.previewReceipt=saved?.previewReceipt===true;
     result.previewFullGame=result.previewReceipt && saved?.previewFullGame===true;
     if (Number.isSafeInteger(saved?.endless) && saved.endless>=0) result.endless=saved.endless;
@@ -41,9 +44,9 @@ export function writeSave(save, storage) {
 }
 
 export function compatible(checkpoint) {
-  return BATTLE_IDS.includes(checkpoint?.id) && checkpoint.revision===contentRevision(checkpoint.id) &&
+  return BATTLE_IDS.includes(checkpoint?.id) && checkpoint.revision===contentRevision(checkpoint.id,checkpoint.mode) &&
     MODES.includes(checkpoint.mode??'campaign') && ['corgi','waffle','bark','mabel'].includes(checkpoint.hero??'corgi') &&
-    (checkpoint.mode===undefined || checkpoint.mode==='campaign' || checkpoint.id===CHALLENGE_BOARD ||
+    (checkpoint.mode==='two-spans'?checkpoint.id===RIDGE_CHALLENGE:checkpoint.mode===undefined || checkpoint.mode==='campaign' || checkpoint.id===CHALLENGE_BOARD ||
       ([HONEY_CHALLENGE,RIDGE_CHALLENGE].includes(checkpoint.id) && checkpoint.mode!=='endless')) &&
     Number.isSafeInteger(checkpoint.seed) && Number.isSafeInteger(checkpoint.tick) &&
     checkpoint.tick>=0 && checkpoint.tick<=(checkpoint.mode==='endless'?432000:108000) && Array.isArray(checkpoint.commands) &&

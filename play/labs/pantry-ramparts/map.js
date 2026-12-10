@@ -1,6 +1,6 @@
 import { atlasEdges, atlasPanels, atlasRegions } from './atlas-layout.js';
 import { chapterPins } from './chapter-pins.js';
-import { BAKERY_IDS, BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, HEROES, HONEY_CHALLENGE, MODE_LABELS, MODES, RIDGE_CHALLENGE, campaignAccess, challengeRecord, heroUnlocked, kingdomFor, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, CHALLENGE_BOARD, ENDLESS_MEDALS, HEROES, HONEY_CHALLENGE, MODE_LABELS, MODES, RIDGE_CHALLENGE, TWO_SPANS_GOAL, campaignAccess, challengeRecord, heroUnlocked, kingdomFor, modeUnlocked } from './data/content.js';
 
 const ridgePins=[[12,65],[24,58],[39,50],[54,65],[70,56],[86,35]];
 const honeyPins=[[12,62],[26,65],[43,69],[57,55],[73,63],[84,40]];
@@ -37,18 +37,20 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const count=region.battles.filter(key=>save.stars[key]).length;
   const chapterDone=!!save.stars[region.battles.at(-1)];
   const hasModes=chapterDone && [CHALLENGE_BOARD,HONEY_CHALLENGE,RIDGE_CHALLENGE].includes(id);
-  const choices=region.paid?MODES.filter(mode=>mode!=='endless'):MODES;
+  const choices=MODES.filter(mode=>(mode!=='endless'||!region.paid) &&
+    (mode!=='two-spans'||id===RIDGE_CHALLENGE));
   const modes=hasModes?`<div class="map-modes" aria-label="Battle modes">
     ${choices.map(mode=>button(`mode-${mode}`,MODE_LABELS[mode],'',
       `aria-pressed="${mode===selectedMode}" ${modeUnlocked(save,id,mode)?'':'disabled'}`)).join('')}
     </div>`:'';
   const availableHeroes=Object.entries(HEROES).filter(([key])=>heroUnlocked(save,key,id));
-  const heroes=unlocked&&availableHeroes.length>1?`<div class="map-modes" aria-label="Choose hero">
+  const heroes=unlocked&&selectedMode!=='two-spans'&&availableHeroes.length>1?`<div class="map-modes" aria-label="Choose hero">
     ${availableHeroes.map(([key,hero])=>button(`hero-${key}`,hero.short,'',`aria-pressed="${heroChoice===key}"`)).join('')}
     </div>`:'';
   const modeHint=selectedMode==='endless'?
     `Best wave ${save.endless} · ${ENDLESS_MEDALS.filter(wave=>save.endless>=wave).length}/3 medals` :
     selectedMode==='heroic'?`One heart · ${challengeRecord(save,id,'heroic')?'Cleared':'Six harder waves'}` :
+    selectedMode==='two-spans'?`Mabel Crumb · Siege Cannon or Stone Lobber · Medal at ${TWO_SPANS_GOAL} hearts${save.twoSpansBest?` · Best ${save.twoSpansBest}`:''}` :
     selectedMode==='iron'?`One elite wave · ${challengeRecord(save,id,'iron')?'Cleared':'Barracks unavailable'}` : '';
   const lockHint=hasModes && selectedMode==='campaign' && !modeUnlocked(save,id,'iron') ?
     (stars===3?'Clear Heroic to unlock Iron.':'Earn three stars here to unlock Heroic.') : '';

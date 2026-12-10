@@ -1,12 +1,13 @@
 import { loadAsset } from './assets.js';
-import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, heroUnlocked, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
 import { compatible,readSave,writeSave } from './save.js';
 import { createSound } from './sound.js';
 import { createHaptics } from './haptics.js';
-import { battleScreen,button,home,nextPriority,options,plotMenu,results,towerDisplay,updateHUD } from './ui.js';
+import { towerDisplay } from './tower-display.js';
+import { battleScreen,button,home,inspectTower,nextPriority,options,plotMenu,results,updateHUD } from './ui.js';
 
 const app=document.querySelector('#app'), dialog=document.querySelector('#overlay');
 const save=readSave();
@@ -19,6 +20,7 @@ let selectedMode='campaign', heroChoice=save.hero, offeredAction=null;
 let stopped=false,resolving=false,firstClear=false,showRestored=false;
 let speed=1,clock=0,carry=0,hudTick=-1,lastWidth=0,lastHeight=0,perf;
 let byBattle=[];
+let inspectionPlot=null, inspectionTimer, inspectionCloseTimer;
 
 function focusAction(action) {
   app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
@@ -34,6 +36,7 @@ function setScreen(next,html) {
 }
 
 function leaveBattle(keepCheckpoint=true) {
+  hideInspection();
   activeBuild++;
   if (screen==='battle' && game?.state.status==='playing' && keepCheckpoint) remember();
   cancelAnimationFrame(frame);
@@ -70,6 +73,7 @@ function remember() {
 }
 
 function openDialog(title,body) {
+  hideInspection();
   dialog.innerHTML=`<section class="panel"><header><h2 id="dialog-title">${title}</h2></header>${body}</section>`;
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('button,input')?.focus();
@@ -164,12 +168,75 @@ function plotControls() {
     control.style.left=`${pos.left}%`;
     control.style.top=`${pos.top}%`;
     control.classList.toggle('built',!!tower);
+    control.classList.toggle('has-plaque',!!tower && save.settings['High graphics'] && !!board.plaquePlots?.has(plot.id));
     control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
     const display=tower?towerDisplay(tower):null;
     control.setAttribute('aria-label',`Build plot ${index+1}, ${display?.label??'empty'}`);
     control.firstElementChild.textContent=display?`${display.glyph} ${tower.tier}`:'+';
   }
 }
+
+function hideInspection() {
+  clearTimeout(inspectionTimer);
+  clearTimeout(inspectionCloseTimer);
+  if (!inspectionPlot) return;
+  inspectionPlot.removeAttribute('aria-describedby');
+  inspectionPlot=null;
+  const card=app.querySelector('#tower-inspection');
+  if (card) card.hidden=true;
+}
+
+function showInspection(control) {
+  if (screen!=='battle' || !board || aim || stopped || selectedPlot || !control.isConnected) return;
+  const tower=game.state.towers.find(item=>item.plotId===control.dataset.action.slice(5));
+  if (!tower) return;
+  hideInspection();
+  const card=app.querySelector('#tower-inspection');
+  const {label,role,detail}=inspectTower(game,tower);
+  card.innerHTML=`<strong>${label}</strong><span>${role}</span>${detail?`<small>${detail}</small>`:''}`;
+  card.hidden=false;
+  inspectionPlot=control;
+  control.setAttribute('aria-describedby',card.id);
+  const parent=card.offsetParent;
+  const bounds=parent.getBoundingClientRect();
+  const anchor=control.getBoundingClientRect();
+  const x=anchor.left-bounds.left+(anchor.width-card.offsetWidth)/2;
+  const above=anchor.top-bounds.top-card.offsetHeight;
+  card.style.left=`${Math.max(6,Math.min(x,parent.clientWidth-card.offsetWidth-6))}px`;
+  card.style.top=`${Math.max(6,Math.min(above>6?above:anchor.bottom-bounds.top,parent.clientHeight-card.offsetHeight-6))}px`;
+}
+
+function scheduleInspectionClose(relatedTarget) {
+  clearTimeout(inspectionTimer);
+  if (inspectionPlot?.contains(relatedTarget) || relatedTarget?.closest?.('#tower-inspection')) return;
+  inspectionCloseTimer=setTimeout(()=>{
+    if (!inspectionPlot?.matches(':focus-visible')) hideInspection();
+  },100);
+}
+
+app.addEventListener('pointerover',event=>{
+  if (event.pointerType==='touch') return;
+  const control=event.target.closest('button.plot.built');
+  if ((control && control===inspectionPlot) || event.target.closest('#tower-inspection')) {
+    clearTimeout(inspectionCloseTimer);
+  } else if (control && !control.contains(event.relatedTarget)) {
+    clearTimeout(inspectionTimer);
+    inspectionTimer=setTimeout(()=>showInspection(control),250);
+  }
+});
+app.addEventListener('pointerout',event=>{
+  const origin=event.target.closest('button.plot.built, #tower-inspection');
+  if (event.pointerType!=='touch' && origin && !origin.contains(event.relatedTarget)) {
+    scheduleInspectionClose(event.relatedTarget);
+  }
+});
+app.addEventListener('focusin',event=>{
+  const control=event.target.closest('button.plot.built');
+  if (control?.matches(':focus-visible')) showInspection(control);
+});
+app.addEventListener('focusout',event=>{
+  if (event.target===inspectionPlot) hideInspection();
+});
 
 function closePlot(focus=false) {
   const plot=selectedPlot;
@@ -180,6 +247,7 @@ function closePlot(focus=false) {
 }
 
 function aimAt(action) {
+  if (action) hideInspection();
   aim=action;
   const field=app.querySelector('#board');
   field.dataset.aim=action??'';
@@ -226,7 +294,9 @@ function finish() {
   firstClear=!battle.mode && state.status==='won' && !save.stars[battle.id];
   if (battle.mode==='endless') save.endless=Math.max(save.endless,state.survived);
   if (state.status==='won') {
-    if (battle.mode==='heroic') {
+    if (battle.mode==='two-spans') {
+      save.twoSpansBest=Math.max(save.twoSpansBest,state.hearts);
+    } else if (battle.mode==='heroic') {
       if (battle.kingdom==='ridge') save.ridgeHeroic=true;
       else if (battle.kingdom==='honey') save.honeyHeroic=true;
       else save.heroic=true;
@@ -244,7 +314,7 @@ function finish() {
   save.battle=null;
   writeSave(save);
   leaveBattle(false);
-  setScreen('results',results(game,firstClear,save.endless,save.previewFullGame));
+  setScreen('results',results(game,firstClear,save.endless,save.previewFullGame,save.twoSpansBest));
   focusAction('map');
 }
 
@@ -290,7 +360,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero,
   const requestedMode=checkpoint && compatible(checkpoint) && modeUnlocked(save,battle?.id,savedMode)?savedMode:mode;
   if (!battle || !['Under siege','Restored'].includes(status(save,index)) || !modeUnlocked(save,battle.id,requestedMode)) return;
   const choice=checkpoint?.hero??hero;
-  const requestedHero=heroUnlocked(save,choice,battle.id)?choice:'corgi';
+  const requestedHero=requestedMode==='two-spans'?TWO_SPANS_HERO:heroUnlocked(save,choice,battle.id)?choice:'corgi';
   selectedMode=requestedMode;
   heroChoice=requestedHero;
   leaveBattle(!restart);
@@ -484,9 +554,13 @@ const actions={
 };
 
 document.addEventListener('click',({target,clientX,clientY})=>{
+  hideInspection();
   const control=target.closest('[data-action]');
   if (!control) {
-    if (screen==='battle' && aim && board && target.closest('#board') && !target.closest('.radial')) submitAim(board.worldAt(clientX,clientY));
+    if (screen==='battle' && board && !stopped && target.closest('#board') && !target.closest('.radial')) {
+      if (aim) submitAim(board.worldAt(clientX,clientY));
+      else if (selectedPlot) closePlot();
+    }
     return;
   }
   if (control.disabled) return;
@@ -515,7 +589,12 @@ document.addEventListener('click',({target,clientX,clientY})=>{
     focusAction(action);
   } else if (action.startsWith('region-')) changeRegion(Number(action.slice(7)));
   else if (action.startsWith('plot-') && board && !stopped) {
-    selectedPlot=action.slice(5);
+    const plot=action.slice(5);
+    if (plot===selectedPlot) {
+      closePlot();
+      return;
+    }
+    selectedPlot=plot;
     aimAt(null);
     app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot);
     plotControls();
@@ -538,6 +617,7 @@ document.addEventListener('change',({target})=>{
   if (['Music','Effects'].includes(target.dataset.setting)) sound.setActive();
   app.classList.toggle('big',save.settings['Big text']);
   board?.settings?.(save.settings['High graphics'],save.settings['Patterned routes']);
+  if (board) plotControls();
   writeSave(save);
 });
 
@@ -554,11 +634,20 @@ window.addEventListener('pagehide',()=>{
   if (screen==='battle' && game?.state.status==='playing') remember();
 });
 document.addEventListener('keydown',event=>{
-  if (screen!=='battle' || !aim || !board || stopped) return;
+  if (screen!=='battle' || !board || stopped) return;
   if (event.key==='Escape') {
-    aimAt(null);
-    closePlot(true);
+    if (inspectionPlot) {
+      hideInspection();
+      return;
+    }
+    if (aim || selectedPlot) {
+      aimAt(null);
+      closePlot(true);
+      hideInspection();
+    }
+    return;
   }
+  if (!aim) return;
   if (event.key==='Enter' && event.target.id==='board') {
     const selected=game.state.towers.find(tower=>tower.plotId===selectedPlot);
     const point=aim==='rally'&&selected ? selected.rally :
