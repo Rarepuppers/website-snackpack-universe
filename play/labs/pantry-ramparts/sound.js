@@ -1,7 +1,7 @@
 import {assetURL} from './assets.js';
 
 const loud=['boss-rally','keep-leak','battle-lost','trebuchet-impact','shield-charge-hit','town-restored','feast'];
-const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof','moth-dive'];
+const quiet=['archer-shot','arrow-hit','armour-contact','spell-hit','frost-impact','crumb-poof','moth-dive','bark-alert','bark-stagger','bark-rally'];
 const variants={
   'arrow-hit':['arrow-hit','arrow-hit-alt'],
   'armour-contact':['armour-contact','armour-contact-alt'],
@@ -55,7 +55,9 @@ export function createSound(settings) {
       for (const {name,tick,x,z} of [...important,...routine]) {
         const critical=priority.includes(name);
         if (!critical && routineStarts>=3) break;
-        if (tick-(last.get(name)??-Infinity)<(name==='moth-dive'?18:quiet.includes(name)?5:2)) continue;
+        const bark=name.startsWith('bark-');
+        const cueKey=bark?'bark':name;
+        if (tick-(last.get(cueKey)??-Infinity)<(bark||name==='moth-dive'?18:quiet.includes(name)?5:2)) continue;
         const cell=impacts.has(name) && Number.isFinite(x) && Number.isFinite(z)
           ?`${Math.floor(x/.65)}:${Math.floor(z/.65)}`:null;
         if (cell!==null && tick-(impactCells.get(cell)??-Infinity)<3) continue;
@@ -72,7 +74,7 @@ export function createSound(settings) {
         const audio=pool[next].paused||pool[next].ended?pool[next]:pool[1-next];
         if (!audio.paused && !audio.ended) continue;
         alternate.set(name,pool.indexOf(audio)===0?1:0);
-        last.set(name,tick);
+        last.set(cueKey,tick);
         if (cell!==null) impactCells.set(cell,tick);
         if (!critical) routineStarts++;
         audio.currentTime=0;

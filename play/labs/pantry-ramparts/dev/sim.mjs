@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import { BATTLE_IDS, HONEY_CHALLENGE, RIDGE_CHALLENGE, TOWERS, entryKit } from '../data/content.js';
+import { BATTLE_IDS, HONEY_CHALLENGE, RIDGE_CHALLENGE, entryKit } from '../data/content.js';
 import { createBattle, HZ, replay } from '../engine.js';
 import { runBot } from '../ai-bot.js';
 import { groundWalk } from '../paths.js';
@@ -104,7 +104,7 @@ const checks={
   },
   variety() {
     const eligible=battles.filter(battle=>entryKit(battle).towers.length>=3);
-    for (const family of Object.keys(TOWERS)) {
+    for (const family of new Set(eligible.flatMap(battle=>entryKit(battle).towers))) {
       const won=eligible.filter(battle=>seeds.some(seed=>
         runBot(battle,createBattle,{seed,family,strategy:'specialist'}).game.state.stars===3));
       assert(won.length<=eligible.length*.2,`${family} with Barracks mastered ${won.map(battle=>battle.name).join(', ')}`);

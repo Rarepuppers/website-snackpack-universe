@@ -10,7 +10,7 @@ const bossRallies=new Set(Object.entries(ENEMIES).filter(([,stats])=>stats.boss)
 const requiredModels=new Set([
   'bakery_keep','paver_plot','arrow','gate_open','gate_closed',
   ...Object.values(HEROES).map(hero=>hero.model),...Object.values(BRANCHES).flatMap(paths=>Object.values(paths).map(tower=>tower.model)),
-  ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2.model,tower.tier3.model]),
+  ...Object.keys(ENEMIES),...Object.values(TOWERS).flatMap(tower=>[tower.model,tower.tier2?.model,tower.tier3?.model].filter(Boolean)),
 ]);
 const jsonNames=await readdir(path('data/battles'));
 assert.deepEqual(jsonNames.sort(),BATTLE_IDS.map(id=>id+'.json').sort(),'Bakery Hills preview allowlist');

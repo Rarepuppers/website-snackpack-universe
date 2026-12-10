@@ -3,7 +3,7 @@ import { loadAsset } from './assets.js';
 import { createTowerPlaques } from './tower-plaques.js';
 import { readGLB } from './glb.js';
 import { HZ, firingAura } from './engine.js';
-import { ARCHER_BRANCHES, BOMBARD_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, MOTH_LANDING, towerTier } from './data/content.js';
+import { ARCHER_BRANCHES, BARK_BRANCHES, BOMBARD_BRANCHES, ENEMIES, MAGE_BRANCHES, HEROES, MOTH_LANDING, towerTier } from './data/content.js';
 
 const modelCache=new Map();
 const artistCamera=[.3,8.3,7.9];
@@ -230,6 +230,7 @@ export async function showBoard(canvas, game, view) {
     ...(game.kit.archerBranches?Object.values(ARCHER_BRANCHES):[]),
     ...(game.kit.mageBranches?Object.values(MAGE_BRANCHES):[]),
     ...(game.kit.bombardBranches?Object.values(BOMBARD_BRANCHES):[]),
+    ...(game.kit.bark_towerBranches?Object.values(BARK_BRANCHES):[]),
   ];
   const sourceNames=[game.battle.decor.replace('.glb',''),'bakery_keep','paver_plot',heroModel,
     ...towers,...branches.map(branch=>branch.model),...enemies,'arrow','gate_open','gate_closed'];
@@ -564,11 +565,15 @@ export async function showBoard(canvas, game, view) {
     for (const tower of state.towers) {
       const existing=visuals.get(tower.plotId);
       const name=towerTier(tower.tower,tower.tier,tower.branch).model;
-      if (existing?.name===name) continue;
+      if (existing?.name===name) {
+        if (tower.tower==='bark_tower') existing.object.rotation.y=Math.PI/2-tower.facing;
+        continue;
+      }
       if (existing) scene.remove(existing.object);
       const object=clone(name);
       object.position.set(tower.x,.125,tower.z);
       object.scale.setScalar(.81);
+      if (tower.tower==='bark_tower') object.rotation.y=Math.PI/2-tower.facing;
       if (tower.branch==='cannon'||tower.branch==='lobber') object.rotation.y=.74;
       scene.add(object);
       visuals.set(tower.plotId,{name,object,muzzle:object.getObjectByName('Muzzle')});
@@ -607,9 +612,9 @@ export async function showBoard(canvas, game, view) {
     hero.visible=state.hero.hp>0;
     hero.position.set(state.hero.x,state.hero.y,state.hero.z);
     hero.rotation.y=state.hero.angle;
-    ring.visible=!!selected;
-    if (selected) {
-      const tower=state.towers.find(item=>item.plotId===selected);
+    const tower=state.towers.find(item=>item.plotId===selected);
+    ring.visible=!!selected && tower?.tower!=='bark_tower';
+    if (ring.visible) {
       const plot=game.battle.plots.find(item=>item.id===selected);
       const range=tower?towerTier(tower.tower,tower.tier,tower.branch).range:towerTier('archer').range;
       ring.position.set(plot.x,.08,plot.z);

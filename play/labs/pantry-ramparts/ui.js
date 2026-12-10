@@ -1,4 +1,4 @@
-import {BRANCHES, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
+import {BRANCHES, branchFromTier, BATTLE_IDS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
 import {HZ,firingAura} from './engine.js';
 import {towerDisplay,towerMarkers} from './tower-display.js';
 import {PRIORITIES} from './targeting.js';
@@ -25,6 +25,7 @@ export function battleScreen(game) {
     <section class="board" id="board" aria-label="Battlefield">
       <img id="fallback-art" hidden alt="" src="assets/art/${game.battle.id.replaceAll('-','_')}-board.webp">
       <canvas id="battle-canvas" aria-hidden="true"></canvas>
+      ${game.kit.bark_towerBranches?'<canvas id="bark-overlay" aria-hidden="true"></canvas>':''}
       <div id="fallback-route" aria-hidden="true"></div><div id="actors" aria-hidden="true"></div><div id="plots">${plots}</div>
       <div id="plot-menu"></div><aside id="tower-inspection" role="tooltip" hidden></aside><p class="game-status" id="game-status" role="status"></p>
       <p class="bookmark" id="aim-note"></p><span class="perf-status" id="perf-status" hidden></span>
@@ -44,7 +45,9 @@ export function battleScreen(game) {
 export function inspectTower(game,tower) {
   const {spec,label,role}=towerDisplay(tower);
   const aura=firingAura(game.state.towers,tower,game.state.feast);
-  const detail=spec.aura?`+${Math.round(spec.aura*100)}% nearby firing speed`:
+  const detail=tower.tower==='bark_tower'?(spec.stagger?'Ground only · bosses keep moving':
+    tower.barkPriority==='strongest'?'Strongest · needs nearby allies':'Lead · needs nearby allies'):
+    spec.aura?`+${Math.round(spec.aura*100)}% nearby firing speed`:
     aura?`+${Math.round(aura*100)}% firing speed`:
     tower.tower==='barracks'?`${tower.soldiers.filter(soldier=>soldier.hp>0).length} holding the line`:
     tower.branch==='sunbeam'?'':`Priority ${tower.priority}`;
@@ -60,14 +63,18 @@ export function plotMenu(game,id) {
   const {label,role,detail}=inspectTower(game,placed);
   const nextTier=placed.tier+1;
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
-  const branchChoice=placed.tier===3 && game.kit[`${placed.tower}Branches`]?BRANCHES[placed.tower]:null;
+  const branchChoice=placed.tier===branchFromTier(placed.tower) && game.kit[`${placed.tower}Branches`]?BRANCHES[placed.tower]:null;
   return `<section class="panel radial" aria-label="Tower actions">
     <p><strong>${label}</strong><br>${role}${detail?` · ${detail}`:''}</p>
-    ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
+    ${upgrade?button('upgrade',`${upgrade.name??`Tier ${nextTier}`} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
       button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${towerMarkers[key].role}</small>`,'branch-choice',
         game.state.gold<item.cost?'disabled':'')).join(''):''}
-    ${placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
+    ${placed.tower==='bark_tower'?
+      button('bark-aim','Aim bark')+(placed.tier>=2 && placed.branch!=='bulldog'
+        ?button('bark-priority',placed.barkPriority==='strongest'?'Target · Strongest':'Target · Lead','',
+          `aria-label="Change bark target, currently ${placed.barkPriority==='strongest'?'Strongest':'Lead'}"`):''):
+      placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
 

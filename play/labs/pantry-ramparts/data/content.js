@@ -34,7 +34,7 @@ export function heroUnlocked(save,hero,id) {
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-3';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-4';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -45,6 +45,8 @@ export const TOWERS = {
   bombard:{name:'Bombard',model:'bombard_t1',cost:120,range:1.62,damage:24,rate:1.44,splash:.62,
     tier2:{model:'bombard_t2',cost:150,range:1.76,damage:33,splash:.69},
     tier3:{model:'bombard_t3',cost:195,range:1.90,damage:45,splash:.76}},
+  bark_tower:{name:'Bark Tower',model:'bark_tower',cost:85,range:1.65,rate:7,
+    tier2:{name:'Watchdog Woof',model:'watchdog_woof',cost:75,range:1.72}},
   banquet:{name:'Banquet Hall',model:'banquet_t1',cost:90,range:1.12,aura:.10,
     tier2:{model:'banquet_t2',cost:115,range:1.22,aura:.15},
     tier3:{model:'banquet_t3',cost:150,range:1.31,aura:.20}},
@@ -65,7 +67,13 @@ export const BOMBARD_BRANCHES={
   cannon:{name:'Siege Cannon',model:'siege_cannon',cost:155,range:2.18,damage:54,rate:1.12,activeLane:true},
   lobber:{name:'Stone Lobber',model:'stone_lobber',cost:155,range:1.80,damage:38,rate:1.85,splash:1.05,travel:.82},
 };
-export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES,bombard:BOMBARD_BRANCHES};
+export const BARK_BRANCHES={
+  bulldog:{name:'Bulldog Boom',model:'bulldog_boom',cost:105,range:1.72,rate:9,halfAngle:.76,stagger:true},
+  shepherd:{name:'Shepherd Call',model:'shepherd_call',cost:105,range:1.85,rate:7,escort:true},
+};
+export const BRANCHES={archer:ARCHER_BRANCHES,mage:MAGE_BRANCHES,bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
+export const branchFromTier=key=>key==='bark_tower'?2:3;
+export const BARK_CALL={halfAngle:.55,allyRange:2.30,seconds:1.5,staggerTicks:8,staggerImmunity:3};
 
 export const ENEMIES = {
   rat_raider: { name:'Rat Raider', hp:20, armour:0, magicResist:0, speed:.64, damage:4, gold:10, hearts:1 },
@@ -97,7 +105,8 @@ export const HEROES = {
 export const POWER = { damage:34, radius:1.05, cooldown:18 };
 export function towerTier(key,tier=1,branch=null) {
   const data=TOWERS[key];
-  if (tier===4 && BRANCHES[key]?.[branch]) return {...data,...BRANCHES[key][branch]};
+  const evolution=tier===branchFromTier(key)+1?BRANCHES[key]?.[branch]:null;
+  if (evolution) return {...data,...evolution};
   return tier===3 ? {...data,...data.tier2,...data.tier3} : tier===2 ? {...data,...data.tier2} : data;
 }
 
@@ -106,9 +115,10 @@ export function entryKit(battle,hero='corgi') {
   if (battle.index>=3) towers.push('mage');
   if (battle.index>=9) towers.push('bombard');
   if (battle.index>=10) towers.push('banquet');
+  if (battle.mode==='two-spans') towers.push('bark_tower');
   return {towers:towers.filter(tower=>tower!==battle.bannedTower),trebuchet:battle.index>=2,
     vanguard:battle.index>=8,archerBranches:battle.index>=6,mageBranches:battle.index>=15,
-    bombardBranches:battle.mode==='two-spans',maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
+    bombardBranches:battle.mode==='two-spans',bark_towerBranches:battle.mode==='two-spans',maxTier:battle.maxTier??(battle.index>=4?3:battle.index>=3?2:1),hero:HEROES[hero]?hero:'corgi'};
 }
 
 export const CHALLENGE_BOARD='bakery-bridge';

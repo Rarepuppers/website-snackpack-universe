@@ -1,5 +1,5 @@
 import { loadAsset } from './assets.js';
-import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked } from './data/content.js';
+import { BARK_CALL, BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked, towerTier } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
@@ -14,6 +14,7 @@ const save=readSave();
 const sound=createSound(save.settings);
 const haptics=createHaptics(save.settings);
 const perfSeconds=Number(new URLSearchParams(location.search).get('perf'));
+let barkOverlay;
 let game,board,frame,activeBuild=0,screen='home';
 let selected=nextBattle(save), selectedRegion=0, selectedPlot=null, aim=null;
 let selectedMode='campaign', heroChoice=save.hero, offeredAction=null;
@@ -42,6 +43,7 @@ function leaveBattle(keepCheckpoint=true) {
   cancelAnimationFrame(frame);
   board?.dispose();
   board=null;
+  barkOverlay=null;
   resolving=false;
   sound.setActive(false);
   dialog.close();
@@ -261,13 +263,13 @@ function aimAt(action) {
     field.focus({preventScroll:true});
   }
   app.querySelector('#aim-note').textContent=action
-    ? `${action==='rally'?'Select a rally point in range':'Select a point on the board'} · Esc to cancel` : '';
+    ? `${action==='rally'?'Select a rally point in range':action==='bark-aim'?'Choose a direction for the bark':'Select a point on the board'} · Esc to cancel` : '';
 }
 
 function command(input) {
   if (stopped || !board || resolving) return false;
   if (!game.order(input)) {
-    const reason={rally:'That point is outside the Barracks range.',
+    const reason={'bark-aim':'Choose a point away from the kennel.',rally:'That point is outside the Barracks range.',
       route:'The gate is locked until the wave clears.',wave:'Wait for the current wave to clear.'};
     announce(reason[input.type]??'That action is unavailable.');
     return false;
@@ -320,6 +322,61 @@ function finish() {
   focusAction('map');
 }
 
+function drawBarkOverlay(canvas,state) {
+  const ctx=canvas.getContext('2d');
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if (!ctx || !w || !h) return;
+  if (canvas.width!==w || canvas.height!==h) {
+    canvas.width=w;
+    canvas.height=h;
+  }
+  ctx.clearRect(0,0,w,h);
+  function point(x,z,y) {
+    const {left,top}=board.project(x,z,y);
+    return [left*w/100,top*h/100];
+  }
+  for (const tower of state.towers) {
+    if (tower.tower!=='bark_tower') continue;
+    const pulse=state.tick<(tower.barkPulse?.until??0)?tower.barkPulse:null;
+    if (!pulse && tower.plotId!==selectedPlot) continue;
+    const spec=towerTier(tower.tower,tower.tier,tower.branch);
+    const half=spec.halfAngle??BARK_CALL.halfAngle;
+    const color=pulse?.kind==='stagger'?'#f1a68e':pulse?.kind==='rally'?'#9fd9ff':'#fcdd88';
+    ctx.beginPath();
+    ctx.moveTo(...point(tower.x,tower.z,.07));
+    for (let i=0;i<=8;i++) {
+      const angle=tower.facing+half*(i/4-1);
+      ctx.lineTo(...point(tower.x+Math.cos(angle)*spec.range,tower.z+Math.sin(angle)*spec.range,.07));
+    }
+    ctx.closePath();
+    ctx.strokeStyle='#523822';
+    ctx.lineWidth=3;
+    ctx.stroke();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=1.5;
+    ctx.stroke();
+    if (pulse) {
+      ctx.fillStyle=color+'48';
+      ctx.fill();
+    }
+    const mark=state.enemies.find(enemy=>enemy.id===tower.barkCall?.targetId);
+    if (mark && pulse) tag(mark,pulse.kind==='rally'?'⚑':'◎',color);
+  }
+  for (const enemy of state.enemies) {
+    if (state.tick<(enemy.barkStaggerUntil??0)) tag(enemy,'≋','#f1a68e');
+  }
+  function tag(enemy,glyph,color) {
+    const [x,y]=point(enemy.x,enemy.z,enemy.y+.47);
+    ctx.font='bold 16px system-ui';
+    ctx.textAlign='center';
+    ctx.strokeStyle='#432c23';
+    ctx.lineWidth=3;
+    ctx.strokeText(glyph,x,y);
+    ctx.fillStyle=color;
+    ctx.fillText(glyph,x,y);
+  }
+}
+
 function renderFrame(now) {
   if (screen!=='battle' || !board) return;
   const dt=clock?now-clock:0;
@@ -343,6 +400,7 @@ function renderFrame(now) {
   }
   deliverFeedback();
   board.draw(state,selectedPlot,stopped?1:Math.min(1,carry/(1000/HZ)));
+  if (barkOverlay) drawBarkOverlay(barkOverlay,state);
   if (hudTick!==state.tick && (state.tick%4===0 || previousActive!==state.active)) {
     updateHUD(app,game);
     hudTick=state.tick;
@@ -392,6 +450,7 @@ async function openBattle(index,checkpoint=null,{mode='campaign',hero=save.hero,
   sound.selectKingdom(battle.kingdom);
   sound.setActive(true);
   setScreen('battle',battleScreen(game));
+  barkOverlay=app.querySelector('#bark-overlay');
   const token=activeBuild;
   const canvas=app.querySelector('#battle-canvas');
   updateHUD(app,game);
@@ -441,10 +500,10 @@ function retry() {
   void openBattle(index,null,{mode:game.battle.mode,hero:game.kit.hero,restart:true});
 }
 
-function submitAim(position) {
+function submitAim(position,focus=false) {
   if (command({type:aim,point:position,plotId:selectedPlot??undefined})) {
     aimAt(null);
-    closePlot();
+    closePlot(focus);
   }
 }
 
@@ -537,6 +596,14 @@ const actions={
       focusAction('priority');
     }
   },
+  'bark-priority':()=>{
+    const tower=game.state.towers.find(item=>item.plotId===selectedPlot);
+    const priority=tower?.barkPriority==='strongest'?'first':'strongest';
+    if (command({type:'bark-priority',plotId:selectedPlot,priority})) {
+      app.querySelector('#plot-menu').innerHTML=plotMenu(game,selectedPlot);
+      focusAction('bark-priority');
+    }
+  },
   upgrade:()=>{if (command({type:'upgrade',plotId:selectedPlot})) closePlot(true)},
   sell:()=>{if (command({type:'sell',plotId:selectedPlot})) closePlot(true)},
   wave:()=>{if(command({type:'wave'}) && selectedPlot) closePlot()},
@@ -606,7 +673,7 @@ document.addEventListener('click',({target,clientX,clientY})=>{
   } else if (action.startsWith('specialise-')) {
     if (command({type:'specialise',plotId:selectedPlot,branch:action.slice(11)})) closePlot(true);
   } else if (action.startsWith('route-')) command({type:'route',route:action.slice(6)});
-  else if (['rally','move-hero','charge','trebuchet','vanguard'].includes(action) && board && !stopped) {
+  else if (['rally','bark-aim','move-hero','charge','trebuchet','vanguard'].includes(action) && board && !stopped) {
     app.querySelector('#plot-menu').innerHTML='';
     aimAt(action);
   } else actions[action]?.();
@@ -649,12 +716,22 @@ document.addEventListener('keydown',event=>{
     }
     return;
   }
-  if (!aim) return;
-  if (event.key==='Enter' && event.target.id==='board') {
+  if (!aim || event.target.id!=='board') return;
+  if (aim==='bark-aim' && event.key.startsWith('Arrow')) {
+    const tower=game.state.towers.find(tower=>tower.plotId===selectedPlot);
+    const dx=Number(event.key==='ArrowRight')-Number(event.key==='ArrowLeft');
+    const dz=Number(event.key==='ArrowDown')-Number(event.key==='ArrowUp');
+    if (tower && (dx || dz)) {
+      event.preventDefault();
+      submitAim({x:tower.x+dx,z:tower.z+dz},true);
+    }
+    return;
+  }
+  if (event.key==='Enter') {
     const selected=game.state.towers.find(tower=>tower.plotId===selectedPlot);
     const point=aim==='rally'&&selected ? selected.rally :
       game.state.enemies[0]??game.paths[game.state.route].at(game.paths[game.state.route].length*.55);
-    submitAim(point);
+    submitAim(point,aim==='bark-aim');
   }
 });
 

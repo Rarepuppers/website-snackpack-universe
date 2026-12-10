@@ -1,4 +1,4 @@
-import { BRANCHES, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { BARK_CALL, BRANCHES, branchFromTier, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -8,7 +8,17 @@ const inRange = (a,b,r) => distance(a,b)<=r;
 const finitePoint = point => Number.isFinite(point?.x) && Number.isFinite(point?.z);
 const alive = enemy => enemy.hp>0 && !enemy.escaped;
 
-const rangedTower = tower => !['barracks','banquet'].includes(tower.tower);
+const rangedTower = tower => !['barracks','banquet','bark_tower'].includes(tower.tower);
+const canFollowBark = tower => ['archer','mage'].includes(tower.tower) && tower.priority==='first' && tower.branch!=='sunbeam';
+
+export function barkAngle(origin, point) {
+  return Math.atan2(point.z-origin.z,point.x-origin.x);
+}
+
+function insideBark(source, target, spec) {
+  return !target.flying && inRange(source,target,spec.range) &&
+    Math.cos(barkAngle(source,target)-source.facing)>=Math.cos(spec.halfAngle??BARK_CALL.halfAngle);
+}
 
 export function firingAura(towers,tower,feast=null) {
   if (!rangedTower(tower)) return 0;
@@ -135,7 +145,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         const soldiers=rally ? Array.from({length:spec.soldiers},(_,i)=>({
           id:++serial,x:rally.x+(i-1)*.10,z:rally.z,y:rally.y,hp:40,attack:0,respawn:0,block:null,
         })) : [];
-        state.towers.push({...plot,plotId,tower,tier:1,investment:spec.cost,built:state.tick,attack:0,priority:'first',rally,soldiers});
+        const facing=tower==='bark_tower'?barkAngle(plot,paths[state.route].nearest(plot)):null;
+        state.towers.push({...plot,plotId,tower,tier:1,investment:spec.cost,built:state.tick,attack:0,priority:'first',rally,soldiers,
+          ...(facing===null?{}:{facing,barkPriority:'first'})});
         state.gold-=spec.cost;
         event('tower-place',plot);
         break;
@@ -155,8 +167,10 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         const options=BRANCHES[placed?.tower];
         const spec=options&&Object.hasOwn(options,branch)?options[branch]:null;
         const unlocked=kit[`${placed?.tower}Branches`];
-        if (!unlocked || placed.tier!==3 || !spec || state.gold<spec.cost) return false;
-        placed.tier=4;
+        if (!unlocked || placed.tier!==branchFromTier(placed.tower) || !spec || state.gold<spec.cost) return false;
+        placed.tier++;
+        delete placed.barkCall;
+        delete placed.barkPulse;
         placed.branch=branch;
         placed.investment+=spec.cost;
         state.gold-=spec.cost;
@@ -172,8 +186,19 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
-        if (!placed || ['barracks','banquet'].includes(placed.tower) || placed.branch==='sunbeam' || !PRIORITIES.includes(priority)) return false;
+        if (!placed || !rangedTower(placed) || placed.branch==='sunbeam' || !PRIORITIES.includes(priority)) return false;
         placed.priority=priority;
+        break;
+      case 'bark-aim':
+        if (placed?.tower!=='bark_tower' || !finitePoint(point) || distance(placed,point)<.05) return false;
+        placed.facing=barkAngle(placed,point);
+        delete placed.barkCall;
+        delete placed.barkPulse;
+        break;
+      case 'bark-priority':
+        if (placed?.tower!=='bark_tower' || placed.tier<2 || placed.branch==='bulldog' ||
+            !['first','strongest'].includes(priority)) return false;
+        placed.barkPriority=priority;
         break;
       case 'route':
         if (!canSwitch() || ![battle.routingGate.groundPathA,battle.routingGate.groundPathB].includes(route)) return false;
@@ -188,6 +213,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         if (placed?.tower!=='barracks' || !finitePoint(point) ||
             !inRange(placed,point,towerTier(placed.tower,placed.tier).range)) return false;
         placed.rally={x:point.x,z:point.z,y:nearestGround(point).y};
+        for (const source of state.towers) {
+          if (source.barkCall?.squadPlot===plotId) delete source.barkCall.squadPlot;
+        }
         break;
       case 'move-hero':
         if (state.hero.hp<=0 || !finitePoint(point)) return false;
@@ -272,6 +300,70 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     }
   }
 
+  function liveBarkTarget(source) {
+    const call=source.barkCall;
+    if (!call || state.tick>=call.until) return;
+    const enemy=state.enemies.find(enemy=>enemy.id===call.targetId);
+    if (enemy && alive(enemy) && insideBark(source,enemy,towerTier(source.tower,source.tier,source.branch))) return enemy;
+  }
+
+  function callFor(tower, eligible) {
+    let best, nearest=Infinity, bestPlot;
+    for (const source of state.towers) {
+      const enemy=liveBarkTarget(source);
+      const gap=distance(tower,source);
+      if (!enemy || gap>BARK_CALL.allyRange || gap>nearest ||
+          (gap===nearest && source.plotId>=bestPlot) || !eligible(source,enemy)) continue;
+      best=enemy;
+      nearest=gap;
+      bestPlot=source.plotId;
+    }
+    return best;
+  }
+
+  function advanceBarkTowers() {
+    const posts=state.towers.filter(tower=>tower.tower==='bark_tower');
+    if (!posts.length) return;
+    const troops=state.vanguard?[...state.towers,state.vanguard]:state.towers;
+    const groundIds=new Set(state.enemies.filter(enemy=>alive(enemy) && !enemy.flying).map(enemy=>enemy.id));
+    const engaged=new Set(troops.flatMap(tower=>tower.soldiers.filter(soldier=>soldier.hp>0 && groundIds.has(soldier.block))
+      .map(soldier=>soldier.block)));
+    for (const source of posts) {
+      if (source.barkCall && !liveBarkTarget(source)) delete source.barkCall;
+      if (state.tick<source.attack) continue;
+      const spec=towerTier(source.tower,source.tier,source.branch);
+      const threats=state.enemies.filter(enemy=>alive(enemy) && !engaged.has(enemy.id) && insideBark(source,enemy,spec));
+      if (spec.stagger) {
+        const targets=threats.filter(enemy=>!ENEMIES[enemy.type].boss && state.tick>=enemy.stunned &&
+          state.tick>=(enemy.hardControlUntil??0))
+          .sort((a,b)=>b.distance/b.routeLength-a.distance/a.routeLength).slice(0,3);
+        if (!targets.length) continue;
+        for (const enemy of targets) {
+          enemy.stunned=state.tick+BARK_CALL.staggerTicks;
+          enemy.barkStaggerUntil=enemy.stunned;
+          enemy.hardControlUntil=enemy.stunned+ticks(BARK_CALL.staggerImmunity);
+        }
+        source.barkPulse={kind:'stagger',until:state.tick+ticks(.45)};
+      } else {
+        const allies=state.towers.filter(tower=>inRange(source,tower,BARK_CALL.allyRange));
+        const shooters=allies.filter(tower=>canFollowBark(tower) && state.tick>=(tower.jamUntil??0));
+        const squads=spec.escort?allies.filter(tower=>tower.tower==='barracks' &&
+          tower.soldiers.some(soldier=>soldier.hp>0 && !engaged.has(soldier.block)) &&
+          !callFor(tower,post=>post.barkCall.squadPlot===tower.plotId)):[];
+        const reaches=(tower,target)=>inRange(tower,target,towerTier(tower.tower,tower.tier,tower.branch).range);
+        const reachable=threats.filter(target=>shooters.some(tower=>reaches(tower,target)) || squads.some(tower=>reaches(tower,target)));
+        const target=targetAt(source,reachable,spec.range,source.barkPriority,true);
+        if (!target) continue;
+        const squad=squads.find(tower=>reaches(tower,target));
+        const until=state.tick+ticks(BARK_CALL.seconds);
+        source.barkCall={targetId:target.id,until,squadPlot:squad?.plotId};
+        source.barkPulse={kind:squad?'rally':'focus',until};
+      }
+      source.attack=state.tick+ticks(spec.rate);
+      event(`bark-${source.barkPulse.kind==='focus'?'alert':source.barkPulse.kind}`,source);
+    }
+  }
+
   function fightSoldiers() {
     const blockers=new Map();
     if (state.vanguard && state.tick>=state.vanguard.until) state.vanguard=null;
@@ -285,7 +377,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           Object.assign(soldier,tower.rally,{hp:40,block:null});
         }
         const current=state.enemies.find(enemy=>enemy.id===soldier.block && alive(enemy) && !enemy.flying);
-        const target=current ?? targetAt(tower.rally,state.enemies.filter(enemy=>!blockers.has(enemy.id)),.41,'first',true);
+        const called=!current && tower.plotId && kit.bark_towerBranches?callFor(tower,(source,enemy)=>
+          source.barkCall.squadPlot===tower.plotId && !blockers.has(enemy.id) && inRange(tower,enemy,spec.range)):null;
+        const target=current ?? called ?? targetAt(tower.rally,state.enemies.filter(enemy=>!blockers.has(enemy.id)),.41,'first',true);
         if (!target) {
           soldier.block=null;
           moveToward(soldier,tower.rally,.065);
@@ -331,7 +425,10 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         if (!alive(enemy) || enemy.flying || dash.hit.includes(enemy.id) || !inRange(hero,enemy,.42)) continue;
         dash.hit.push(enemy.id);
         hit(enemy,20,'true',true);
-        enemy.stunned=state.tick+ticks(.7);
+        if (state.tick>=(enemy.hardControlUntil??0)) {
+          enemy.stunned=state.tick+ticks(.7);
+          if (kit.bark_towerBranches) enemy.hardControlUntil=enemy.stunned+ticks(BARK_CALL.staggerImmunity);
+        }
         event('shield-charge-hit',enemy);
       }
       if (!dash.walk.length || state.tick>=dash.until) delete hero.dash;
@@ -371,7 +468,8 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       }
       if (tower.attack>state.tick) continue;
       const enemies=spec.activeLane?state.enemies.filter(enemy=>enemy.route===state.waveRoute):state.enemies;
-      const target=tracked??targetAt(tower,enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill);
+      const called=kit.bark_towerBranches && canFollowBark(tower)?callFor(tower,(_source,enemy)=>inRange(tower,enemy,spec.range)):null;
+      const target=tracked??called??targetAt(tower,enemies,spec.range,spec.beam?'strongest':tower.priority,artillery||!!spec.chill);
       if (!target) continue;
       if (spec.beam) {
         if (!tracked) {
@@ -540,6 +638,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (!state.active && state.tick>=state.nextAt) begin(false);
     spawn();
     advanceMoths();
+    if (kit.bark_towerBranches) advanceBarkTowers();
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();
     fightHero();

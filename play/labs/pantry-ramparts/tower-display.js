@@ -1,10 +1,13 @@
-import { BRANCHES, towerTier } from './data/content.js';
+import { BRANCHES, branchFromTier, towerTier } from './data/content.js';
 
 export const towerMarkers={
   archer:{face:'#3b5337',glyph:'➶',role:'Physical shots'},
   barracks:{face:'#533f31',glyph:'♜',role:'Blocks ground enemies'},
   mage:{face:'#493758',glyph:'✧',role:'Magic damage bypasses armour'},
   bombard:{face:'#413c36',glyph:'◉',role:'Area impact'},
+  bark_tower:{face:'#34524b',glyph:'☙',role:'Focuses nearby Archers and Mages'},
+  bulldog:{face:'#733d30',glyph:'≋',role:'Briefly staggers up to three ground enemies'},
+  shepherd:{face:'#385775',glyph:'⚑',role:'Focuses fire and guides idle Barracks'},
   banquet:{face:'#435642',glyph:'♨',role:'Supports nearby towers'},
   repeater:{face:'#3b5337',glyph:'⇉',role:'Rapid fire exposes ground armour'},
   longbow:{face:'#3b5337',glyph:'⤒',role:'Long reach and heavy hits across bends'},
@@ -16,9 +19,10 @@ export const towerMarkers={
 
 export function towerDisplay(tower) {
   const spec=towerTier(tower.tower,tower.tier,tower.branch);
-  const branch=tower.tier===4 && BRANCHES[tower.tower]?.[tower.branch];
+  const branch=tower.tier===branchFromTier(tower.tower)+1 && BRANCHES[tower.tower]?.[tower.branch];
   const key=branch?tower.branch:tower.tower;
   const marker=towerMarkers[key];
-  return {key,spec,glyph:marker.glyph,role:marker.role,label:`${spec.name} · Tier ${tower.tier}`};
+  const name=tower.tower==='bark_tower' && tower.tier===1?'Corgi Alert':spec.name;
+  return {key,spec,glyph:marker.glyph,role:marker.role,label:`${name} · Tier ${tower.tier}`};
 }
 
