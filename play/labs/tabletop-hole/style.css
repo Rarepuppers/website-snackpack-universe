@@ -170,7 +170,7 @@ h1, h2 { font-family: var(--serif); }
 }
 .campaign-result-actions .btn { padding-inline: 6px; }
 .campaign-result-actions.opening-next { grid-template-columns: minmax(0,1.45fr) repeat(2,minmax(0,1fr)); }
-.opening-next #next small { display: block; margin-top: 2px; font-size: .73rem; }
+.opening-next .primary small { display: block; margin-top: 2px; font-size: .73rem; }
 .level-intro-actions {
   position: sticky; bottom: 0;
   margin-top: 9px; padding: 9px 0 4px; border-top: 1px solid var(--line);
@@ -226,6 +226,7 @@ h1, h2 { font-family: var(--serif); }
   border-radius: 8px; background: var(--well); color: var(--soft); width: 25px; height: 25px;
   display: grid; flex: 0 0 25px; place-items: center; font-size: .77rem; font-weight: 800;
 }
+.level-number.plate { background: radial-gradient(circle at 35% 30%,#fff3c4,#f2c14a 55%,#c98a1d); color: #4a2c05; border-radius: 50%; box-shadow: 0 0 0 1px #a76c12; }
 .level-copy { flex: 1 1 auto; min-width: 0; }
 .level-copy strong, .level-copy small { display: block; }
 .level-copy strong { font-size: .89rem; line-height: 1.11; }
@@ -237,6 +238,19 @@ h1, h2 { font-family: var(--serif); }
   background: url("assets/ui/star_on.webp") center/contain no-repeat;
 }
 .stars .off { background-image: url("assets/ui/star_off.webp"); }
+.continue { display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 18px); margin: 2px 9px 10px; padding: 5px 10px; }
+.continue small { display: block; font-size: .73rem; }
+.continue .glyph { width: 21px; height: 21px; }
+.world-map.complete { box-shadow: inset 0 0 0 4px #e6b13c, inset 0 0 0 5px #a76c12; }
+.next-reward { margin: 0 0 9px; color: var(--accent); font-weight: 800; font-size: .82rem; text-align: center; }
+.won { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: .68rem; font-weight: 800; white-space: nowrap; }
+@media (orientation: portrait) {
+  .campaign-result-actions.opening-next { grid-template-columns: 1fr 1fr; }
+  .campaign-result-actions.opening-next .primary { grid-column: 1 / -1; }
+}
+.offer-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px; }
+.offer-maps .world-map { border: 1px solid var(--line); border-radius: 10px; min-height: 0; aspect-ratio: 2.05; background-size: cover; }
+.offer-maps figcaption { margin-top: 4px; text-align: center; font-size: .78rem; font-weight: 800; }
 .how { margin-top: 12px; font-size: .77rem; color: var(--soft); line-height: 1.35; }
 .host-note {
   display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px;
@@ -281,6 +295,8 @@ h1, h2 { font-family: var(--serif); }
 .result-head { margin-bottom: 4px; }
 .big-stars { display: flex; gap: 4px; margin: 0; }
 .big-stars img { display: block; width: 51px; height: 51px; }
+.big-stars span { display: grid; justify-items: center; min-width: 64px; }
+.big-stars small { color: var(--soft); font-size: .68rem; font-weight: 800; white-space: nowrap; }
 .big-stars .on { animation: star .35s ease-out backwards; }
 .big-stars :nth-child(2).on { animation-delay: .12s; }
 .big-stars :nth-child(3).on { animation-delay: .24s; }
@@ -382,7 +398,17 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   .sizebar { bottom: max(10px,env(safe-area-inset-bottom)); }
   .toast { top: calc(max(10px,env(safe-area-inset-top)) + 66px); padding: 6px 12px; font-size: .78rem; }
 
-  .sheet:has(.campaign-home, .level-intro, .settings-screen) { width: min(760px,100%); padding: 14px; }
+  .campaign-result-details { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; }
+  .campaign-result-details .cellar { display: none; }
+  .offer { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .offer .sheet-head, .offer .how, .offer .actions { grid-column: 1 / -1; }
+  .offer .sheet-head { margin-bottom: 6px; }
+  .offer .how { margin: 8px 0; text-align: center; }
+  .offer-maps { grid-template-columns: 1fr; gap: 5px; margin: 0; }
+  .offer-maps .world-map { aspect-ratio: 5; height: auto; }
+  .campaign-home .home-top h1 { margin-block: -4px; }
+
+  .sheet:has(.campaign-home, .level-intro, .settings-screen, .campaign-result-details, .offer) { width: min(760px,100%); padding: 14px; }
   .campaign-home .home-top { margin-bottom: 4px; }
   .campaign-home .home-top h1 { width: min(100%,160px); }
   .campaign-home .world-tabs { margin-bottom: 8px; }

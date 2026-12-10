@@ -1,0 +1,54 @@
+// What a player has earned. Pure functions over the save, so tests can run
+// them without a browser.
+export const GOAL = 1, PAR = 2, GOLD = 4, ALL = 7;
+
+export const starCount = bits => (bits & GOAL ? 1 : 0) + (bits & PAR ? 1 : 0) + (bits & GOLD ? 1 : 0);
+
+// Saves used to hold only a star count, and the old rules allowed one way to
+// reach each: the goal, then par, then the Golden Croissant. The count is
+// still written, so an older version of the game can read this save.
+export function migrateStars(save) {
+  save.earned ??= {};
+  save.times ??= {};
+  for (const [id, count] of Object.entries(save.stars)) {
+    const bits = save.earned[id] || 0;
+    save.earned[id] = starCount(bits) < count ? bits | [0, GOAL, GOAL | PAR, ALL][Math.min(3,count)] : bits;
+    save.stars[id] = Math.max(count,starCount(save.earned[id]));
+  }
+  for (const [id, bits] of Object.entries(save.earned)) save.stars[id] = Math.max(save.stars[id] || 0,starCount(bits));
+  return save;
+}
+
+// Keep whatever a run has won so far. `time` is null when it should not count.
+export function bankRun(save, id, bits, time) {
+  save.earned[id] = (save.earned[id] || 0) | bits;
+  save.stars[id] = Math.max(save.stars[id] || 0,starCount(save.earned[id]));
+  if (time != null) save.times[id] = Math.min(save.times[id] ?? Infinity,time);
+}
+
+export const hasPlate = (save, id) => save.earned[id] === ALL && save.zen[id] === true;
+
+// 36 stars, 12 Zen clears and one gold Blitz medal.
+export function worldPercent(save, levels, blitzGold) {
+  const done = levels.reduce((sum, { id }) => sum + starCount(save.earned[id] || 0) + (save.zen[id] ? 1 : 0),0);
+  return Math.floor((done + (blitzGold ? 1 : 0)) / (levels.length * 4 + 1) * 100);
+}
+
+// The table the Continue button opens: the next new one, then the one with
+// most stars still to win. -1 when there is nothing left.
+export function continueIndex(save, levels, open) {
+  const fresh = levels.findIndex((level, i) => open(i) && !(save.stars[level.id] >= 1));
+  if (fresh >= 0) return fresh;
+  let best = -1, fewest = 3;
+  levels.forEach((level, i) => {
+    const won = starCount(save.earned[level.id] || 0);
+    if (open(i) && won < fewest) { best = i; fewest = won; }
+  });
+  return best;
+}
+
+// Clearing the free finale opens the first Honey Harbour table to everyone.
+export const TASTER = { world: "harbour", id: "harbour-honey", after: "town-3" };
+export const tasterOpen = save => save.stars[TASTER.after] >= 1;
+
+export const EXTRA_TIME = 30, LOSSES_FOR_HELP = 3;

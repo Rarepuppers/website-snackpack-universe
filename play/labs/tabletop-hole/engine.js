@@ -1205,13 +1205,14 @@
 
     function result() {
       var score = level.mode === "blitz" ? Math.round(g.mass * 100 + (g.eaten === props.length ? g.left * 20 : 0)) : null;
-      var hit = g.targetAt != null, par = hit && g.targetAt <= level.par;
-      var stars = !hit ? 0 : 1 + (par ? 1 : 0) + (par && g.golden ? 1 : 0);
-      return { stars: stars, mass: g.mass, target: level.target, targetAt: g.targetAt, par: level.par, golden: g.golden,
+      // Three separate stars: 1 the goal, 2 par, 4 the Golden Croissant.
+      var hit = g.targetAt != null, par = hit && !level.helped && g.targetAt <= level.par, gold = hit && g.golden;
+      var stars = (hit ? 1 : 0) + (par ? 1 : 0) + (gold ? 1 : 0);
+      return { stars: stars, earned: (hit ? 1 : 0) | (par ? 2 : 0) | (gold ? 4 : 0), mass: g.mass, target: level.target, targetAt: g.targetAt, par: level.par, golden: g.golden,
         eaten: g.eaten, total: props.length, cleared: g.eaten / props.length, tier: g.hole.tier, size: g.size(), place: g.place(), time: g.time,
         frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal, score: score };
     }
-    g.stars = function () { return result().stars; };
+    g.earned = function () { return result().earned; };
     // A Classic run can stop as soon as its goal is met.
     g.canFinish = function () {
       return g.status === "playing" && Boolean(level.campaign) && !level.mode && g.targetAt != null;

@@ -6,6 +6,8 @@ import { View, CAMERA, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
 import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
+import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, continueIndex,
+  TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 
 const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
@@ -13,6 +15,7 @@ const host = window.TabletopHoleHost;
 const Q = new URLSearchParams(host ? "" : location.search);
 let fullGame = host?.fullGame === true;
 const accessible = world => !host || !world || world === "bakery" || fullGame;
+const canPlay = level => accessible(level.world) || (level.id === TASTER.id && tasterOpen(save));
 const openFullGame = () => host?.send("full-game");
 const SAVE_KEY = "th_proto_v1";
 const campaignPreview = Q.has("campaign");
@@ -54,7 +57,7 @@ function load() {
   } catch { /* fresh save */ }
   return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, dailyBests: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
 }
-const save = load();
+const save = migrateStars(load());
 if (worldMap && !Q.has("world") && Object.hasOwn(worldNames,save.lastWorld) && accessible(save.lastWorld)) {
   campaignWorld = save.lastWorld;
 }
@@ -84,7 +87,8 @@ const selectedSkin = () => save.settings.skin === "golden" && !fullGame ? "class
 const eyesVisible = () => save.settings.mascotEyes !== false;
 view.setSkin(selectedSkin());
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
-let runStart = { stars: 0, faces: [] };
+let runStart = { stars: 0, bits: 0, time: null, faces: [] };
+const losses = new Map(); // in a row, by table
 let acc = 0, last = performance.now(), paused = true, levelIndex = 0, ended = false;
 const perf = [], perfSeconds = Number(Q.get("perf")) || 20;
 // ?perf=N: after N seconds of play, freeze a frame-time summary on screen.
@@ -442,19 +446,25 @@ function home() {
   const completed = levels.filter(hasStar).length;
   const locked = !accessible(campaignWorld);
   const nextIndex = levels.findIndex((level, i) => !hasStar(level) && unlocked(i));
+  const goIndex = locked ? -1 : continueIndex(save,levels,unlocked);
+  const blitz = TH.BLITZ[campaignWorld];
+  const percent = worldPercent(save,levels,blitzMedal(blitz,bestBlitz(blitz)) === "Gold");
+  const taster = locked && campaignWorld === TASTER.world ? levels.find(level => level.id === TASTER.id) : null;
   const worldStars = levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0);
   const tabs = worldMap ? `<nav class="world-tabs" aria-label="Worlds">
     ${Object.entries(worldNames).map(([id,name]) => `<button type="button" class="btn" data-world="${id}"
       aria-pressed="${id === campaignWorld}">${name}${accessible(id) ? "" : '<img class="glyph" src="assets/ui/lock.webp" alt="Locked">'}</button>`).join("")}</nav>` : "";
-  const cards = locked ? "" : levels.map((L, i) => {
-    const open = unlocked(i), earned = save.stars[L.id] || 0, zen = hasStar(L);
-    const detail = !open ? "Complete the earlier levels to open"
+  const card = (L, i) => {
+    const open = unlocked(i) && canPlay(L), earned = save.stars[L.id] || 0, zen = hasStar(L);
+    const time = save.times[L.id];
+    const detail = !canPlay(L) ? "Clear Bakery Hills to play this one free" : !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
+    const best = time == null ? "" : ` · Best ${time.toFixed(1)} s`;
     return `<div class="level-entry${i === nextIndex ? " next-table" : ""}">
       <button class="level" data-level="${i}" ${open ? "" : "disabled"}>
-        <span class="level-number">${i + 1}</span>
-        <span class="level-copy"><strong>${L.name}</strong><small>${i === nextIndex && completed ? "Up next · " : ""}${detail}</small></span>
-        ${open ? `<span class="stars" aria-label="${earned} of 3 stars">${stars(earned)}</span>` :
+        <span class="level-number${hasPlate(save,L.id) ? " plate" : ""}">${i + 1}</span>
+        <span class="level-copy"><strong>${L.name}</strong><small>${i === nextIndex && completed ? "Up next · " : ""}${detail}${best}</small></span>
+        ${open ? `<span class="stars" role="img" aria-label="${earned} of 3 stars${hasPlate(save,L.id) ? ", gold plate" : ""}">${stars(earned)}</span>` :
                   '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
       </button>
       <button type="button" class="zen-entry" data-zen="${i}" ${zen ? "" : "disabled"}
@@ -463,7 +473,8 @@ function home() {
         <span>${save.zen[L.id] ? "Cleared" : "Zen"}</span>
       </button>
     </div>`;
-  }).join("");
+  };
+  const cards = locked ? "" : levels.map(card).join("");
   show(`<div class="home-screen campaign-home">
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
@@ -474,10 +485,12 @@ function home() {
       <div class="campaign-world-summary">
       <div class="world-title">
         <img class="world-symbol" src="assets/ui/${worldIcons[campaignWorld]}.webp" alt="">
-        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars`}</small></div>
+        <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars · ${percent}%`}</small></div>
       </div>
-      <div class="world-map" data-map="${campaignWorld}" aria-hidden="true"></div>
-      ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p><div class="actions"><button type="button" class="btn primary" id="full-game">View Full Game</button></div>` : `
+      ${locked ? '<button type="button" class="btn primary continue" id="full-game">See the Full Game</button>' : ""}
+      ${goIndex < 0 ? "" : `<button type="button" class="btn primary continue" id="continue"><span>${hasStar(levels[goIndex]) ? "Win more stars" : completed ? "Continue" : "Play"}<small>${goIndex + 1} · ${levels[goIndex].name}</small></span><img class="glyph" src="assets/ui/next.webp" alt=""></button>`}
+      <div class="world-map${percent === 100 ? " complete" : ""}" data-map="${campaignWorld}" aria-hidden="true"></div>
+      ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p>` : `
       <div class="world-actions">
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
@@ -485,6 +498,7 @@ function home() {
         ${worldStickers[campaignWorld] ? '<button class="btn" id="stickers">Snack-opedia</button>' : ""}
       </div>`}
       </div>
+      ${taster ? `<div class="campaign-levels"><p class="level-note">Your free taste of Honey Harbour</p><div class="level-list">${card(taster,0)}</div></div>` : ""}
       ${locked ? "" : `<div class="campaign-levels">
         <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
         <div class="level-list">${cards}</div>
@@ -497,7 +511,8 @@ function home() {
     button.addEventListener("click", () => start(Number(button.dataset.zen),"zen")));
   $("settings").addEventListener("click", settings);
   onWorldMap = true;
-  $("full-game")?.addEventListener("click", openFullGame);
+  $("full-game")?.addEventListener("click", showFullGame);
+  $("continue")?.addEventListener("click",() => start(goIndex));
   $("skins")?.addEventListener("click", () => showSkins());
   $("stickers")?.addEventListener("click",showStickers);
   sheet.querySelectorAll("[data-world]").forEach(button => button.addEventListener("click",() => {
@@ -513,6 +528,31 @@ function home() {
   $("sheet-title").focus({ preventScroll: true });
   const mapIndex = lastTableByWorld.get(campaignWorld) ?? nextIndex;
   if (mapIndex > 0) sheet.querySelector(`[data-level="${mapIndex}"]`)?.scrollIntoView({block:"nearest"});
+}
+
+function showFullGame() {
+  if (fullGame) { home(); return; }
+  const paid = Object.values(TH.PAID_LEVELS).flat().filter(level => level.id !== TASTER.id).length;
+  show(`<div class="offer"><header class="sheet-head"><h2 id="sheet-title" tabindex="-1">The Full Game</h2></header>
+    <div class="offer-maps">
+      <figure><div class="world-map" data-map="harbour"></div><figcaption>Honey Harbour</figcaption></figure>
+      <figure><div class="world-map" data-map="ridge"></div><figcaption>Chilli Ridge</figcaption></figure>
+    </div>
+    <ul class="checks offer-list">
+      <li><img class="glyph" src="assets/ui/play.webp" alt="">${paid} more tables in two worlds</li>
+      <li><img class="glyph" src="assets/ui/star_on.webp" alt="">Up to ${paid * 3} more stars</li>
+      <li><img class="glyph" src="assets/ui/blitz.webp" alt="">Two more Blitz arenas</li>
+      <li><img class="glyph" src="assets/ui/skins.webp" alt="">The Golden Vortex rim and two faces to earn</li>
+    </ul>
+    <p class="how">One purchase. No ads or subscriptions.</p>
+    <div class="actions split">
+      <button class="btn" id="back">Back</button>
+      <button class="btn primary" id="buy">Get the Full Game</button>
+    </div></div>`);
+  onWorldMap = true;
+  $("sheet-title").focus({preventScroll:true});
+  $("back").addEventListener("click",home);
+  $("buy").addEventListener("click",openFullGame);
 }
 
 function showPlaytests() {
@@ -708,7 +748,9 @@ function updateOrderCounts() {
 
 function objectives(L) {
   const check = (icon, label) => `<li><img class="glyph" src="assets/ui/${icon}.webp" alt="">${label}</li>`;
-  const mastery = check("clock", `Beat par in ${L.par} s`) + check("golden", "Find the Golden Croissant");
+  const won = bit => save.earned[L.id] & bit ? ' <span class="won">Won</span>' : "", time = save.times[L.id];
+  const mastery = (L.helped ? "" : check("clock", `Beat par in ${L.par} s${time == null ? "" : ` · best ${time.toFixed(1)} s`}${won(PAR)}`)) +
+    check("golden", `Find the Golden Croissant${won(GOLD)}`);
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
   if (L.daily) {
     const best = bestDaily(L);
@@ -734,15 +776,15 @@ function objectives(L) {
   return check("target", openingTable ? `Swallow enough food to fill the goal bar in ${L.time} s` : extra ? `Reach the target in ${L.time} s, plus ${extra} s when the view opens up` : `Reach the target in ${L.time} s`) + mastery;
 }
 
-function start(i, mode) {
+function start(i, mode, helped = false) {
   if (host && typeof i !== "number" && i !== "blitz") return;
   const level = i === "daily" ? dailyRun : i === "blitz" ? TH.BLITZ[campaignWorld]
     : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
-  if (!level || !accessible(level.world)) return;
+  if (!level || !canPlay(level)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
   clearTimeout(resultsTimer);
   levelIndex = i;
-  game = TH.createGame({ level, mode });
+  game = TH.createGame({ level: helped ? { ...level, time: level.time + EXTRA_TIME, helped } : level, mode });
   const L = game.level;
   if (typeof i === "number") lastTableByWorld.set(campaignWorld,i);
   openingTable = typeof i === "number" && i < 3 && !L.world && !mode;
@@ -756,7 +798,7 @@ function start(i, mode) {
   view.build(game);
   ended = false; acc = 0; botMem = {}; botRand = TH.rng(save.plays * 31 + 7);
   resetStick();
-  runStart = { stars: save.stars[L.id] || 0, faces: unlockedFaces() };
+  runStart = { stars: save.stars[L.id] || 0, bits: save.earned[L.id] || 0, time: save.times[L.id] ?? null, faces: unlockedFaces() };
   $("hud").classList.toggle("no-clock", L.time == null);
   $("clock-panel").hidden = L.time == null;
   $("gold-chip").hidden = !L.campaign || L.mode === "zen";
@@ -826,7 +868,7 @@ function pause() {
     </div>`);
   $("sheet-title").focus({ preventScroll: true });
   $("resume").addEventListener("click", resumePlay);
-  $("restart").addEventListener("click", () => start(levelIndex,game.level.mode));
+  $("restart").addEventListener("click", () => start(levelIndex,game.level.mode,game.level.helped));
   $("quit").addEventListener("click", home);
 }
 $("pause").addEventListener("click", pause);
@@ -839,7 +881,7 @@ $("finish").addEventListener("click", () => {
 function bankStars() {
   const { level } = game;
   if (!level.campaign || level.mode || game.targetAt == null) return;
-  save.stars[level.id] = Math.max(save.stars[level.id] || 0, game.stars());
+  bankRun(save,level.id,game.earned(),level.helped ? null : game.targetAt);
   store();
 }
 function lifecycle(active) {
@@ -947,19 +989,24 @@ function finish(r) {
   }
   const L = level, prev = runStart.stars;
   const before = runStart.faces;
-  save.stars[L.id] = Math.max(prev, r.stars);
+  bankRun(save,L.id,r.earned,L.helped ? null : r.targetAt);
+  losses.set(L.id,r.stars ? 0 : (losses.get(L.id) || 0) + 1);
+  const help = !r.stars && losses.get(L.id) >= LOSSES_FOR_HELP;
+  const newBits = r.earned & ~runStart.bits, owned = save.earned[L.id] || 0;
+  const bestTime = r.targetAt != null && !L.helped && runStart.time != null && r.targetAt < runStart.time;
   save.best[L.id] = Math.max(save.best[L.id] || 0, r.goal ? r.goal.progress : r.mass);
   save.rules = TH.RULES_VERSION;
   const reward = faceReward(before);
   store();
   sound.select("menu");
   sound.play(r.stars ? "win" : "lose");
-  if (r.stars) sound.play("star_"+r.stars,1,640);
+  if (newBits) sound.play("star_"+Math.max(1,save.stars[L.id]),1,640);
   buzz(r.stars > 0 ? [20, 40, 20, 40, 60] : 60);
-  const next = levelIndex + 1 < campaignLevels().length && unlocked(levelIndex + 1);
-  const showNext = next && r.stars > 0;
+  const following = campaignLevels()[levelIndex + 1];
+  const showNext = r.stars > 0 && following && unlocked(levelIndex + 1) && canPlay(following);
+  const showOffer = r.stars > 0 && following && !canPlay(following);
   const nextTable = showNext ? campaignLevels()[levelIndex + 1].name : "";
-  const nextWorld = worldMap && r.finale ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
+  const nextWorld = worldMap && r.stars > 0 && !following ? {bakery:"harbour",harbour:"ridge"}[campaignWorld] : null;
   const headline = r.finale ? `You ate ${worldNames[campaignWorld]}!` : r.stars === 0 ? "Not quite!"
     : r.goal?.kind === "order" ? "Order filled!" : r.goal?.kind === "chain" ? L.world ? "Crate stacks cleared!" : "Cookie stacks cleared!"
     : r.cleared >= 0.999 ? "Counter cleared!" : "Target reached!";
@@ -976,20 +1023,26 @@ function finish(r) {
   const resultTip = r.stars === 0 ? missing.length ? `Still needed · ${missing.join(", ")}`
     : L.goal === "chain" ? !r.goal.toppled ? "Grow until the soda fits, then pop it by the stack." : "Grow a little more to swallow the loose pieces."
     : L.town ? "Grow on the table to reach the final delivery." : "Start with crumbs, then swallow bigger bites to fill the goal bar."
-    : r.stars === 1 ? `Beat ${r.par} s to earn a second star.`
-    : r.stars === 2 ? "Beat par and find the Golden Croissant in one run for three stars." : "";
+    : !(owned & PAR) && !(owned & GOLD) ? `Two stars left: beat ${r.par} s, and find the Golden Croissant.`
+    : !(owned & PAR) ? `One star left: beat ${r.par} s.`
+    : !(owned & GOLD) ? "One star left: find the Golden Croissant." : "";
+  const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > totalStars());
+  const rimGap = nextRim && nextRim[1] - totalStars();
+  const rewardLine = r.stars && rimGap > 0 ? `<p class="next-reward">${rimGap} more star${rimGap === 1 ? "" : "s"} for the ${skinName(nextRim[0])} Rim</p>` : "";
+  const starSlots = [[GOAL,"Goal"],[PAR,"Par"],[GOLD,"Golden Croissant"]];
   resultsTimer = setTimeout(() => {
     show(`<div class="campaign-result-details" tabindex="0" role="region" aria-label="Level results">
       <header class="sheet-head result-head">
         <span class="eyebrow">${L.name}</span>
         <h2 id="sheet-title" tabindex="-1">${headline}</h2>
         ${resultTip ? `<p>${resultTip}</p>` : ""}
-        <div class="big-stars" aria-label="${r.stars} of 3 stars">${[0, 1, 2].map((k) => `<span class="${k < r.stars ? "on" : ""}"><img alt="" src="assets/ui/star_${k < r.stars ? "on" : "off"}.webp"></span>`).join("")}</div>
+        <div class="big-stars" role="img" aria-label="${save.stars[L.id] || 0} of 3 stars">${starSlots.map(([bit,label]) => `<span class="${newBits & bit ? "on" : ""}"><img alt="" src="assets/ui/star_${owned & bit ? "on" : "off"}.webp"><small>${label}</small></span>`).join("")}</div>
+        ${rewardLine}
       </header>
-      <ul class="checks results">
+      <div class="result-rows"><ul class="checks results">
         ${objective}
-        <li class="${r.targetAt != null && r.targetAt <= r.par ? "ok" : ""}"><span>Par time</span><b>${r.targetAt != null ? r.targetAt.toFixed(1) + " / " : ""}${r.par} s</b></li>
-        <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.golden ? "Found" : "Missed"}</b></li>
+        <li class="${r.earned & PAR ? "ok" : ""}"><span>${L.helped ? "Time, with extra seconds" : bestTime ? "New best time" : "Par time"}</span><b>${r.targetAt != null ? r.targetAt.toFixed(1) + (L.helped ? " s" : " / ") : L.helped ? "–" : ""}${L.helped ? "" : r.par + " s"}</b></li>
+        <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.earned & GOLD ? "Found" : r.golden ? "Found, goal missed" : runStart.bits & GOLD ? "Found before" : "Missed"}</b></li>
       </ul>
       ${reward}
       <div class="stats">
@@ -997,14 +1050,15 @@ function finish(r) {
         <span><b>${r.size}</b> size</span>
         ${L.layers ? `<span>Reached <b>${r.place}</b></span>` : `<span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>`}
       </div>
-      ${prev < r.stars && prev > 0 ? '<p class="personal-best">New best!</p>' : ""}
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
       ${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
-      </div>
-      <div class="campaign-result-actions${nextTable ? " opening-next" : ""}">
+      </div></div>
+      <div class="campaign-result-actions${nextTable || help || showOffer || nextWorld ? " opening-next" : ""}">
         ${showNext ? `<button class="btn primary" id="next">${nextTable ? `<span>Next<small>${nextTable}</small></span>` : "Next level"}<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
+        ${showOffer ? '<button class="btn primary" id="offer">See the Full Game</button>' : ""}
+        ${help ? `<button class="btn primary" id="help"><span>Retry<small>${EXTRA_TIME} extra seconds</small></span></button>` : ""}
         ${nextWorld ? `<button class="btn primary" id="next-world">Visit ${worldNames[nextWorld]}</button>` : ""}
-        <button class="btn ${showNext || nextWorld ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">${r.stars ? "Play again" : "Retry"}</button>
+        <button class="btn ${showNext || nextWorld || showOffer || help ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">${r.stars ? "Play again" : "Retry"}</button>
         <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
@@ -1013,6 +1067,8 @@ function finish(r) {
     $("reward-skins")?.addEventListener("click",() => showSkins("face"));
     $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));
     if (showNext) $("next").addEventListener("click", () => start(levelIndex + 1));
+    $("offer")?.addEventListener("click",showFullGame);
+    $("help")?.addEventListener("click",() => start(levelIndex,undefined,true));
     $("next-world")?.addEventListener("click",() => { campaignWorld = nextWorld; home(); });
   }, r.finale ? 1400 : 700);
 }
@@ -1029,8 +1085,9 @@ if (host) {
     fullGame = unlocked === true;
     void view.setSkin(selectedSkin());
     applyFace();
-    if (onWorldMap || (!fullGame && game?.level.world)) {
-      if (!fullGame && game?.level.world) {
+    const lost = !fullGame && game?.level.world && !canPlay(game.level);
+    if (onWorldMap || lost) {
+      if (lost) {
         paused = true;
         syncMotion(false);
         ended = true;
