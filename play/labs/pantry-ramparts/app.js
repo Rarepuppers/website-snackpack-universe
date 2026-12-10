@@ -1,6 +1,6 @@
 import { loadAsset } from './assets.js';
 import { BARK_CALL, BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TWO_SPANS_HERO, heroUnlocked, modeUnlocked, towerTier } from './data/content.js';
-import { createBattle,HZ,replay } from './engine.js';
+import { createBattle,HZ,replay,sigilCorners } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
 import { compatible,readSave,writeSave } from './save.js';
@@ -263,13 +263,13 @@ function aimAt(action) {
     field.focus({preventScroll:true});
   }
   app.querySelector('#aim-note').textContent=action
-    ? `${action==='rally'?'Select a rally point in range':action==='bark-aim'?'Choose a direction for the bark':action==='watch-aim'?'Choose a direction for the watch arc':'Select a point on the board'} · Esc to cancel` : '';
+    ? `${action==='rally'?'Select a rally point in range':action==='bark-aim'?'Choose a direction for the bark':action==='watch-aim'?'Choose a direction for the watch arc':action==='sigil-aim'?'Choose a direction for the sigil strip':'Select a point on the board'} · Esc to cancel` : '';
 }
 
 function command(input) {
   if (stopped || !board || resolving) return false;
   if (!game.order(input)) {
-    const reason={'bark-aim':'Choose a point away from the kennel.','watch-aim':'Choose a point away from the post.',rally:'That point is outside the Barracks range.',
+    const reason={'bark-aim':'Choose a point away from the kennel.','watch-aim':'Choose a point away from the post.','sigil-aim':'Choose a point away from the lens.',rally:'That point is outside the Barracks range.',
       route:'The gate is locked until the wave clears.',wave:'Wait for the current wave to clear.'};
     announce(reason[input.type]??'That action is unavailable.');
     return false;
@@ -401,9 +401,33 @@ function drawBattleOverlay(canvas,state) {
     } else if (cue.kind==='spark') lightning(cue.points.map(pose=>point(pose.x,pose.z,pose.y+.24)));
     else if (cue.kind==='frost') rune(cue.origin,'#80f4ff',.32,6);
     else if (cue.kind==='ember') rune(cue.origin,'#ffae4d',.28,8);
+    else if (cue.kind==='bell') rune(cue.origin,'#ddd1ff',.34,12);
+    else if (cue.kind==='mark') rune(cue.origin,'#ffaeef',.29,4);
     else tag(cue.origin,'✧','#fff5d0',.32);
   }
   for (const tower of state.towers) {
+    if (tower.branch==='sigil_lens') {
+      const corners=sigilCorners(tower,towerTier(tower.tower,tower.tier,tower.branch));
+      const points=[...corners,corners[0]].map(pose=>point(pose.x,pose.z,.075));
+      const jammed=state.tick<(tower.jamUntil??0);
+      if (!jammed && tower.plotId===selectedPlot) {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (const corner of points.slice(1)) ctx.lineTo(...corner);
+        ctx.fillStyle='#98f0e552';
+        ctx.fill();
+      }
+      line(points,jammed?'#cecade':'#81eee5',1.5,jammed);
+    }
+    if (tower.branch==='sunbeam_focus') {
+      const target=state.enemies.find(enemy=>enemy.id===tower.focusId && enemy.hp>0);
+      if (target) {
+        const points=[point(tower.x,tower.z,.95),point(target.x,target.z,target.y+.33)];
+        const width=2+Math.min(3,(state.tick-tower.focusSince)/HZ);
+        line(points,'#efaa42',width);
+        line(points,'#fff2ac',1.25,false,false);
+      }
+    }
     const charge=tower.stormCharge && state.enemies.find(enemy=>enemy.id===tower.stormCharge.target);
     if (charge) {
       line([point(tower.x,tower.z,.94),point(charge.x,charge.z,charge.y+.45)],'#e1cbff',1,true);
@@ -426,6 +450,11 @@ function drawBattleOverlay(canvas,state) {
   for (const enemy of state.enemies) {
     if (state.tick<(enemy.barkStaggerUntil??0)) tag(enemy,'≋','#f1a68e');
     if (enemy.burn) tag(enemy,'♨','#ffbd72',.70);
+    if (enemy.hex?.until>state.tick) tag(enemy,enemy.hex.kind==='sigil'?'◈':'◇',
+      enemy.hex.kind==='sigil'?'#91f4ea':'#ffb9f6',.53);
+    if (enemy.beatAt!==undefined) tag(enemy,'♫','#ffdd8e',.72);
+    else if (state.tick<(enemy.silencedUntil??0)) tag(enemy,'⊘','#e6d6ff',.72);
+    else if (state.tick<(enemy.hasteUntil??0)) rune(enemy,'#f6bd67',.24,8);
     if (state.tick<(enemy.freezeUntil??0)) {
       const [x,y]=point(enemy.x,enemy.z,enemy.y+.25);
       ctx.fillStyle='#a2eaff75';
@@ -751,7 +780,7 @@ document.addEventListener('click',({target,clientX,clientY})=>{
   } else if (action.startsWith('specialise-')) {
     if (command({type:'specialise',plotId:selectedPlot,branch:action.slice(11)})) closePlot(true);
   } else if (action.startsWith('route-')) command({type:'route',route:action.slice(6)});
-  else if (['rally','bark-aim','watch-aim','move-hero','charge','trebuchet','vanguard'].includes(action) && board && !stopped) {
+  else if (['rally','bark-aim','watch-aim','sigil-aim','move-hero','charge','trebuchet','vanguard'].includes(action) && board && !stopped) {
     app.querySelector('#plot-menu').innerHTML='';
     aimAt(action);
   } else actions[action]?.();
@@ -795,7 +824,7 @@ document.addEventListener('keydown',event=>{
     return;
   }
   if (!aim || event.target.id!=='board') return;
-  const directional=aim==='bark-aim'||aim==='watch-aim';
+  const directional=['bark-aim','watch-aim','sigil-aim'].includes(aim);
   if (directional && event.key.startsWith('Arrow')) {
     const tower=game.state.towers.find(tower=>tower.plotId===selectedPlot);
     const dx=Number(event.key==='ArrowRight')-Number(event.key==='ArrowLeft');

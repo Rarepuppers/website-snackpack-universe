@@ -1,4 +1,4 @@
-import {availableBranches, branchFromTier, BATTLE_IDS, ELEMENT_GROUPS, ENEMIES, HEROES, MODE_LABELS, TOWERS, TWO_SPANS_GOAL} from './data/content.js';
+import {availableBranches, branchFromTier, BATTLE_IDS, ELEMENT_GROUPS, ENEMIES, HEROES, MODE_LABELS, TOWERS, towerTier, TWO_SPANS_GOAL} from './data/content.js';
 import {HZ,firingAura} from './engine.js';
 import {towerDisplay,towerMarkers} from './tower-display.js';
 import {PRIORITIES} from './targeting.js';
@@ -50,7 +50,7 @@ export function inspectTower(game,tower) {
     spec.aura?`+${Math.round(spec.aura*100)}% nearby firing speed`:
     aura?`+${Math.round(aura*100)}% firing speed`:
     tower.tower==='barracks'?`${tower.soldiers.filter(soldier=>soldier.hp>0).length} holding the line`:
-    tower.branch==='sunbeam'?'':`Priority ${tower.priority}`;
+    spec.beam?'Strongest target · keeps its lock':`Priority ${tower.priority}`;
   return {label,role,detail};
 }
 
@@ -85,11 +85,12 @@ export function plotMenu(game,id,elementGroup=null) {
     ${groups?Object.entries(groups).map(([key,item])=>button(`mage-path-${key}`,item.name)).join(''):
       choices.map(comparison).join('')}
     ${placed.branch==='longbow_watch'?button('watch-aim','Aim watch arc'):''}
+    ${placed.branch==='sigil_lens'?button('sigil-aim','Aim sigil strip'):''}
     ${placed.tower==='bark_tower'?
       button('bark-aim','Aim bark')+(placed.tier>=2 && placed.branch!=='bulldog'
         ?button('bark-priority',placed.barkPriority==='strongest'?'Target · Strongest':'Target · Lead','',
           `aria-label="Change bark target, currently ${placed.barkPriority==='strongest'?'Strongest':'Lead'}"`):''):
-      placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
+      placed.tower==='banquet'||towerTier(placed.tower,placed.tier,placed.branch).beam?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
 }
 
@@ -163,7 +164,9 @@ export function updateHUD(app,game) {
   const moths=state.enemies.filter(enemy=>enemy.mothPhase);
   const mothNote=moths.some(enemy=>enemy.mothPhase==='grounded')?' · Crumb Moth grounded':
     moths.some(enemy=>enemy.mothPhase==='descending')?' · Crumb Moth descending':'';
-  label('#preview',state.active?`${laneState}${routeTitle}${bossNote}${mothNote}`:`${laneState}${routeTitle} · ${notes}`);
+  const arcaneNote=state.enemies.some(enemy=>state.tick<(enemy.silencedUntil??0))?' · Support cast interrupted':
+    state.enemies.some(enemy=>enemy.beatAt!==undefined)?' · Crow Drummer winding up':'';
+  label('#preview',state.active?`${laneState}${routeTitle}${bossNote}${mothNote}${arcaneNote}`:`${laneState}${routeTitle} · ${notes}`);
   if (game.battle.mode==='two-spans') {
     const mark=state.enemies.find(enemy=>enemy.sapperMark)?.sapperMark;
     let alert='';

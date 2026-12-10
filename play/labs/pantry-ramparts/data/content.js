@@ -34,7 +34,7 @@ export function heroUnlocked(save,hero,id) {
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-6';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-7';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -90,13 +90,25 @@ export const ELEMENTAL_MAGE={
   forked_spark:{name:'Forked Spark',model:'forked_spark',cost:225,range:1.60,damage:24,rate:.88,
     hops:[.65,.39],gap:.69},
 };
+export const ARCANE_MAGE={
+  sunbeam_focus:{name:'Sunbeam Focus',model:'sunbeam_focus',cost:225,range:1.66,damage:29,rate:.61,beam:true,
+    focusCeiling:1.2,focusDelay:.75,focusRamp:2.25},
+  sigil_lens:{name:'Sigil Lens',model:'sigil_lens',cost:225,range:1.64,damage:21,rate:.89,
+    sigilWidth:.44,sigilLimit:4},
+  marked:{name:'Marked',model:'marked',cost:190,range:1.54,damage:20,rate:.82,markSeconds:3,curseRate:5},
+  quiet_bell:{name:'Quiet Bell',model:'quiet_bell',cost:190,range:1.70,damage:21,rate:.87,bell:true,curseRate:7},
+};
+export const ARCANE_EFFECTS={magicReduction:.20,markedBonus:.15,drumWindup:.85,drumBeat:2.4,drumRest:1.3};
+
 export const ELEMENT_GROUPS={
   standard:{name:'Classic',keys:['frost','sunbeam']},
   cold:{name:'Cold',keys:['frost_patch','flash_freeze']},
   fire:{name:'Fire',keys:['ember_brand','oven_flare']},
   lightning:{name:'Lightning',keys:['storm_bolt','forked_spark']},
+  magic:{name:'Magic',keys:['sunbeam_focus','sigil_lens']},
+  curses:{name:'Curses',keys:['marked','quiet_bell']},
 };
-export const BRANCHES={archer:{...ARCHER_BRANCHES,...PHYSICAL_ARCHER},mage:{...MAGE_BRANCHES,...ELEMENTAL_MAGE},bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
+export const BRANCHES={archer:{...ARCHER_BRANCHES,...PHYSICAL_ARCHER},mage:{...MAGE_BRANCHES,...ELEMENTAL_MAGE,...ARCANE_MAGE},bombard:BOMBARD_BRANCHES,bark_tower:BARK_BRANCHES};
 export function availableBranches(kit,key) {
   if (!kit[`${key}Branches`]) return null;
   if (key==='mage' && !kit.elementalMage) return MAGE_BRANCHES;

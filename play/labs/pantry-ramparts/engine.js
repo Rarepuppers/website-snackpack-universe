@@ -1,4 +1,4 @@
-import { availableBranches, BARK_CALL, branchFromTier, ELEMENTAL_MAGE, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { ARCANE_EFFECTS, availableBranches, BARK_CALL, branchFromTier, ELEMENTAL_MAGE, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -9,7 +9,8 @@ const finitePoint = point => Number.isFinite(point?.x) && Number.isFinite(point?
 const alive = enemy => enemy.hp>0 && !enemy.escaped;
 
 const rangedTower = tower => !['barracks','banquet','bark_tower'].includes(tower.tower);
-const canFollowBark = tower => ['archer','mage'].includes(tower.tower) && tower.priority==='first' && tower.branch!=='sunbeam';
+const canFollowBark = tower => ['archer','mage'].includes(tower.tower) && tower.priority==='first' &&
+  !towerTier(tower.tower,tower.tier,tower.branch).beam;
 
 export function barkAngle(origin, point) {
   return Math.atan2(point.z-origin.z,point.x-origin.x);
@@ -17,6 +18,20 @@ export function barkAngle(origin, point) {
 
 function inArc(origin,target,facing,range,halfAngle) {
   return inRange(origin,target,range) && Math.cos(barkAngle(origin,target)-facing)>=Math.cos(halfAngle);
+}
+
+export function sigilCorners(tower,spec) {
+  const x=Math.cos(tower.facing), z=Math.sin(tower.facing), half=spec.sigilWidth/2;
+  return [[.12,-half],[spec.range,-half],[spec.range,half],[.12,half]].map(([forward,side])=>({
+    x:tower.x+x*forward-z*side,z:tower.z+z*forward+x*side,
+  }));
+}
+
+function inSigil(tower,target,spec) {
+  const dx=target.x-tower.x, dz=target.z-tower.z;
+  const x=Math.cos(tower.facing), z=Math.sin(tower.facing);
+  const depth=dx*x+dz*z;
+  return !target.flying && depth>=.12 && depth<=spec.range && Math.abs(dz*x-dx*z)<=spec.sigilWidth/2;
 }
 
 function inGroundCone(origin,target,facing,range,halfAngle) {
@@ -114,8 +129,11 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (!alive(enemy)) return;
     const stats=ENEMIES[enemy.type];
     const armour=Math.max(0,stats.armour-((enemy.exposedUntil??0)>state.tick ? .15 : 0));
-    const resistance=kind==='true'?0:kind==='magic'?stats.magicResist:kind==='piercing'?armour*.45:armour;
-    enemy.hp-=damage*(1-resistance);
+    const hex=enemy.hex?.until>state.tick?enemy.hex.kind:null;
+    const magicResist=kind==='magic' && hex==='sigil'?Math.max(0,stats.magicResist-ARCANE_EFFECTS.magicReduction):stats.magicResist;
+    const resistance=kind==='true'?0:(kind==='magic'||kind==='sigil')?magicResist:kind==='piercing'?armour*.45:armour;
+    const bonus=hex==='marked' && kind!=='true'?ARCANE_EFFECTS.markedBonus:0;
+    enemy.hp-=damage*(1-resistance)*(1+bonus);
     if (stats.boss && !enemy.rallied && enemy.hp>0 && enemy.hp<=enemy.maxHP/2) {
       enemy.rallied=true;
       enemy.rallyTick=state.tick;
@@ -179,7 +197,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         delete placed.barkCall;
         delete placed.barkPulse;
         placed.branch=branch;
-        if (spec.watchAngle) placed.facing=barkAngle(placed,paths[state.route].nearest(placed));
+        if (spec.watchAngle || spec.sigilWidth) placed.facing=barkAngle(placed,paths[state.route].nearest(placed));
         placed.investment+=spec.cost;
         state.gold-=spec.cost;
         event('tower-place',placed);
@@ -194,7 +212,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
-        if (!placed || !rangedTower(placed) || placed.branch==='sunbeam' || !PRIORITIES.includes(priority)) return false;
+        if (!placed || !rangedTower(placed) || towerTier(placed.tower,placed.tier,placed.branch).beam || !PRIORITIES.includes(priority)) return false;
         placed.priority=priority;
         break;
       case 'bark-aim':
@@ -204,7 +222,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         delete placed.barkPulse;
         break;
       case 'watch-aim':
-        if (placed?.branch!=='longbow_watch' || !finitePoint(point) || distance(placed,point)<.05) return false;
+      case 'sigil-aim':
+        if (placed?.branch!==(type==='watch-aim'?'longbow_watch':'sigil_lens') ||
+            !finitePoint(point) || distance(placed,point)<.05) return false;
         placed.facing=barkAngle(placed,point);
         break;
       case 'bark-priority':
@@ -307,6 +327,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         ...pose, id:++serial,type:enemy,route,hp,maxHP:hp,
         ...(stats.lands?{mothPhase:'air'}:{}),
         flying:!!stats.flying,distance:0,routeLength:path.length,offset,attack:0,stunned:0,
+        ...(kit.elementalMage && stats.haste?{nextBeat:state.tick}:{}),
       });
       state.spawns.push({wave:state.wave,tick:state.tick,type:enemy,route});
     }
@@ -519,9 +540,30 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     event('element-cold',target);
   }
 
+  function canHex(enemy,kind) {
+    return (enemy.exposedUntil??0)<=state.tick &&
+      (!(enemy.hex?.until>state.tick) || enemy.hex.kind===kind);
+  }
+
+  function traceSigils() {
+    for (const tower of state.towers) {
+      if (tower.branch!=='sigil_lens' || state.tick<(tower.jamUntil??0)) continue;
+      const spec=towerTier(tower.tower,tower.tier,tower.branch);
+      const targets=state.enemies.filter(enemy=>alive(enemy) && canHex(enemy,'sigil') && inSigil(tower,enemy,spec))
+        .sort((a,b)=>b.distance/b.routeLength-a.distance/a.routeLength || a.id-b.id).slice(0,spec.sigilLimit);
+      const entered=targets.some(enemy=>enemy.hex?.kind!=='sigil' || enemy.hex.until<state.tick);
+      for (const enemy of targets) enemy.hex={kind:'sigil',until:state.tick+2};
+      if (entered && state.tick>=(tower.sigilCueAt??0)) {
+        event('sigil-chime',tower);
+        tower.sigilCueAt=state.tick+ticks(1.2);
+      }
+    }
+  }
+
   function advanceElementEffects() {
     state.elementCues=state.elementCues.filter(cue=>cue.until>state.tick);
     state.frostStrips=state.frostStrips.filter(strip=>strip.until>state.tick);
+    traceSigils();
     for (const enemy of state.enemies) {
       const burn=enemy.burn;
       if (!burn || !alive(enemy) || state.tick<burn.next) continue;
@@ -576,13 +618,49 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     }
   }
 
-  function fireRangedTowers() {
+  function castCurse(tower,spec,blockers) {
+    if (state.tick<(tower.curseReady??0)) return;
+    if (spec.bell) {
+      const within=enemy=>alive(enemy) && inRange(tower,enemy,spec.range);
+      const sapper=state.enemies.find(enemy=>within(enemy) && enemy.sapperMark &&
+        !blockers.has(enemy.id) && enemy.stunned<=state.tick);
+      const target=sapper??state.enemies.find(enemy=>within(enemy) && enemy.beatAt!==undefined);
+      if (!target) return;
+      if (sapper) delete target.sapperMark;
+      else {
+        delete target.beatAt;
+        target.nextBeat=state.tick+ticks(ARCANE_EFFECTS.drumBeat+ARCANE_EFFECTS.drumRest);
+      }
+      target.silencedUntil=state.tick+ticks(.70);
+      elementCue('bell',{origin:pointForCue(target)});
+      event('quiet-bell',target);
+    } else {
+      const eligible=state.enemies.filter(enemy=>alive(enemy) && canHex(enemy,'marked') && !(enemy.hex?.until>state.tick));
+      const target=targetAt(tower,eligible,spec.range,tower.priority);
+      if (!target) return;
+      target.hex={kind:'marked',until:state.tick+ticks(spec.markSeconds)};
+      elementCue('mark',{origin:pointForCue(target)});
+      event('curse-mark',target);
+    }
+    tower.curseReady=state.tick+ticks(spec.curseRate);
+  }
+
+  function signalDrummers() {
+    for (const enemy of state.enemies) {
+      if (!alive(enemy) || enemy.nextBeat===undefined || state.tick<enemy.nextBeat || enemy.beatAt!==undefined) continue;
+      enemy.beatAt=state.tick+ticks(ARCANE_EFFECTS.drumWindup);
+      event('drum-windup',enemy);
+    }
+  }
+
+  function fireRangedTowers(blockers) {
     for (const tower of state.towers) {
       if (!rangedTower(tower) || state.tick<(tower.jamUntil??0)) continue;
       const mage=tower.tower==='mage';
       const artillery=tower.tower==='bombard';
       const spec=towerTier(tower.tower,tower.tier,tower.branch);
       const element=kit.elementalMage && Object.hasOwn(ELEMENTAL_MAGE,tower.branch);
+      if (spec.curseRate) castCurse(tower,spec,blockers);
       if (tower.stormCharge) {
         const charge=tower.stormCharge;
         const locked=state.enemies.find(enemy=>enemy.id===charge.target && alive(enemy) && inRange(tower,enemy,spec.range));
@@ -623,7 +701,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
           tower.focusId=target.id;
           tower.focusSince=state.tick;
         }
-        const focus=Math.min(.70,(state.tick-tower.focusSince)/ticks(3)*.70);
+        const ceiling=spec.focusCeiling??.70;
+        const duration=Math.max(0,state.tick-tower.focusSince-ticks(spec.focusDelay??0));
+        const focus=Math.min(ceiling,duration/ticks(spec.focusRamp??3)*ceiling);
         hit(target,spec.damage*(1+focus),'magic');
         event('spell-hit',target);
       } else if (artillery) {
@@ -639,7 +719,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       } else {
         state.projectiles.push({
           id:++serial,type:spec.chill?'ice':mage?'spell':'arrow',x:tower.x,z:tower.z,y:.7,target:target.id,
-          damage:spec.damage,exposure:spec.exposure,penetrates:spec.penetrates,chill:spec.chill,chillRadius:spec.chillRadius,
+          damage:spec.damage,exposure:spec.exposure,penetrates:spec.penetrates,sigil:!!spec.sigilWidth,chill:spec.chill,chillRadius:spec.chillRadius,
         });
       }
       const aura=firingAura(state.towers,tower,state.feast);
@@ -669,13 +749,15 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
         const armourContact=!magic && ENEMIES[target.type].armour>
           ((target.exposedUntil??0)>state.tick?.15:0);
         if (shot.element && ELEMENTAL_MAGE[shot.element].ground && target.flying) continue;
-        hit(target,shot.damage,(shot.type==='feather'||shot.penetrates)?'piercing':magic?'magic':'physical');
+        hit(target,shot.damage,(shot.type==='feather'||shot.penetrates)?'piercing':shot.sigil?'sigil':magic?'magic':'physical');
         if (shot.element) {
           resolveElementHit(shot,target);
           continue;
         }
         if (shot.penetrates) elementCue('pierce',{origin:pointForCue(target)});
-        if (shot.exposure && !target.flying && alive(target)) target.exposedUntil=state.tick+ticks(3);
+        if (shot.exposure && !target.flying && alive(target) && !(target.hex?.until>state.tick)) {
+          target.exposedUntil=state.tick+ticks(3);
+        }
         if (shot.chill) {
           for (const enemy of state.enemies) {
             if (!alive(enemy) || enemy.flying || !inRange(enemy,target,shot.chillRadius)) continue;
@@ -760,7 +842,8 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
   }
 
   function moveEnemies(blockers) {
-    const drummers=state.enemies.filter(enemy=>alive(enemy) && ENEMIES[enemy.type].haste);
+    const drummers=state.enemies.filter(enemy=>alive(enemy) && ENEMIES[enemy.type].haste &&
+      (enemy.nextBeat===undefined || state.tick<(enemy.hasteUntil??0)));
     for (const enemy of state.enemies) {
       if (!alive(enemy) || enemy.sapperMark || blockers.has(enemy.id) || state.tick<enemy.stunned) continue;
       const path=paths[enemy.route], stats=ENEMIES[enemy.type];
@@ -789,12 +872,23 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     if (!state.active && state.tick>=state.nextAt) begin(false);
     spawn();
     advanceMoths();
-    if (kit.elementalMage) advanceElementEffects();
+    if (kit.elementalMage) {
+      advanceElementEffects();
+      signalDrummers();
+    }
     if (kit.bark_towerBranches) advanceBarkTowers();
     state.peakEnemies=Math.max(state.peakEnemies,state.enemies.length);
     const blockers=fightSoldiers();
     fightHero();
-    fireRangedTowers();
+    fireRangedTowers(blockers);
+    if (kit.elementalMage) {
+      for (const enemy of state.enemies) {
+        if (enemy.beatAt===undefined || enemy.beatAt>state.tick) continue;
+        delete enemy.beatAt;
+        enemy.hasteUntil=state.tick+ticks(ARCANE_EFFECTS.drumBeat);
+        enemy.nextBeat=enemy.hasteUntil+ticks(ARCANE_EFFECTS.drumRest);
+      }
+    }
     state.peakProjectiles=Math.max(state.peakProjectiles,state.projectiles.length);
     moveProjectiles();
     if (mode==='two-spans') advanceSappers(blockers);

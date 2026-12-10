@@ -22,6 +22,10 @@ export const towerMarkers={
   frost:{face:'#2b5061',glyph:'❄︎',role:'Area chill holds ground groups in range'},
   cannon:{face:'#554434',glyph:'➞',role:'Fast direct shot on the active ground lane'},
   lobber:{face:'#4f4038',glyph:'◒',role:'Slow shot with wider ground splash'},
+  sunbeam_focus:{face:'#765227',glyph:'☀',role:'Builds power while locked onto one foe'},
+  sigil_lens:{face:'#286567',glyph:'◈',role:'Aimed strip lowers ground foes’ magic resistance for allies'},
+  marked:{face:'#713D68',glyph:'◇',role:'Curses one target to take more damage'},
+  quiet_bell:{face:'#47446f',glyph:'♩',role:'Interrupts an incoming drumbeat or tower jam'},
   sunbeam:{face:'#694a26',glyph:'☼',role:'Sustained beam against the strongest foe'},
 };
 
