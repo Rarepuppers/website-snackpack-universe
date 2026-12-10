@@ -55,3 +55,41 @@ test("a loading crate takes its cargo down with it", () => {
   assert.equal(load.alive,false);
   assert.equal(g.goal.collected.honeypot,1);
 });
+
+test("the Whisk doubles the pull, Shrink Syrup fits bigger bites, and both run out", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const g = TH.createGame({level: byId("bakery-rush")}), before = g.reach();
+  const eat = (game,type,tier) => {
+    const p = game.props.find(item => item.type === type);
+    Object.assign(game.hole,{tier,r:TH.tierRadius(tier)},p.body.getPosition());
+    game.step({});
+    assert.equal(p.alive,false,type);
+  };
+  eat(g,"pickup_whisk",1);
+  g.hole.r = TH.BALANCE.r0;
+  assert.ok(Math.abs(g.reach() - before * 2) < 1e-9);
+  for (let i = 0; i < 361; i++) g.step({});
+  assert.equal(g.power,null);
+
+  const tea = TH.createGame({level: byId("harbour-honey-tea")}), pot = tea.props.find(p => p.type === "teapot");
+  Object.assign(tea.hole,{tier:4,r:TH.tierRadius(4)});
+  assert.equal(tea.fits(pot),false);
+  eat(tea,"pickup_syrup",4);
+  assert.equal(tea.fits(pot),true);
+  for (let i = 0; i < 361; i++) tea.step({});
+  assert.equal(tea.power,null);
+  for (const level of all) {
+    const pickups = TH.createGame({level}).props.filter(p => p.type.startsWith("pickup_"));
+    assert.ok(pickups.length <= 2,level.id);
+    for (const type of Object.keys(level.order || {})) assert.ok(fs.existsSync(path.join(__dirname,`../assets/ui/ingredient_${type}.webp`)),type + " needs a picture");
+  }
+});
+
+test("the hole measures 5 cm at the start and keeps its scale through a reveal", () => {
+  const g = TH.createGame({level: byId("counter-2")});
+  assert.equal(g.width(),5);
+  g.mass = 6;
+  g.step({});
+  assert.equal(g.stage,1);
+  assert.ok(Math.abs(g.width(0) - 5 / .3) < 1e-9);
+});

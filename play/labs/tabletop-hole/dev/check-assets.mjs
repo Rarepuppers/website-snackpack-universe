@@ -12,6 +12,7 @@ if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c",
 
 const require = createRequire(import.meta.url);
 const TH = require("../engine.js");
+const orderItems = new Set([...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat()].flatMap(level => Object.keys(level.order || {})));
 globalThis.window = { TabletopHole: TH };
 const gameDir = new URL("../",import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("models.json",gameDir)));
@@ -425,7 +426,7 @@ if (["c","d","e"].includes(batch)) {
   }
   if (iconBytes >= 1000000) errors.push(`Interface icons total ${iconBytes} bytes, limit 1 MB`);
   console.log(`Interface icons: ${icons.length} / ${iconBytes} bytes`);
-  for (const id of ["strawberry","sugar","muffin"]) {
+  for (const id of orderItems) {
     await validated(`ingredient_${id}`,`assets/ui/ingredient_${id}.webp`,data => webp(data,72,72,6000,true));
   }
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));

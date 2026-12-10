@@ -47,6 +47,18 @@ const BUILD = {
     part(L,sph(.13,10,8),"#d63228",{x:-.055,y:.076,sx:1.4,sy:.53,sz:.57});
     part(L,cyl(.022,.031,.10,6),"#418045",{x:.13,y:.076,rz:Math.PI/2});
   },
+  pickup_whisk: (L) => {
+    part(L,cyl(.035,.045,.24,10),"#e2b04a",{rz:Math.PI/2,x:-.18,y:.1});
+    part(L,cyl(.05,.05,.04,10),"#f6d583",{rz:Math.PI/2,x:-.05,y:.1});
+    for (let i = 0; i < 3; i++) part(L,tor(.1,.014,Math.PI*2,6,16),"#dfe6ec",{rx:i*Math.PI/3,x:.12,y:.1,sx:1.75});
+  },
+  pickup_syrup: (L) => {
+    part(L,cyl(.17,.19,.26,14),"#8d4fc4",{y:.13});
+    part(L,sph(.17,14,8),"#8d4fc4",{y:.26,sy:.55});
+    part(L,cyl(.06,.08,.12,10),"#b98be0",{y:.38});
+    part(L,cyl(.08,.08,.06,10),"#f6e3b8",{y:.46});
+    part(L,cyl(.195,.195,.1,14),"#f6e3b8",{y:.14});
+  },
   grill: (L) => {
     part(L,box(2.85,1.15,2.2),"#4b3b32",{y:.97});
     part(L,cyl(.77,.77,2.8,12),"#6b5341",{y:1.33,rz:Math.PI/2,sz:.9});
@@ -669,6 +681,12 @@ export class View {
       new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
     this.fitMarks.frustumCulled = false;
     this.fitMarks.count = 0;
+    // Shows how far a power-up reaches, and blinks as it runs out.
+    this.powerRing = new THREE.Mesh(new THREE.RingGeometry(.955,1,48).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
+    this.powerRing.position.y = .03;
+    this.powerRing.visible = false;
+    this.root.add(this.powerRing);
     this.root.add(this.fitMarks);
     this.buildNest(game);
     this.buildBlobs(game);
@@ -810,6 +828,13 @@ export class View {
       this.biteCue.material.opacity = cue;
       this.biteCue.material.color.copy(this.pulse ? GROWTH_RIM : BITE_RIM);
     }
+    const power = game.power;
+    this.powerRing.visible = Boolean(power) && (power.left > 1.5 || this.reduceMotion.matches || Math.floor(power.left * 8) % 2 === 0);
+    if (power) {
+      this.powerRing.position.x = h.x; this.powerRing.position.z = h.y;
+      this.powerRing.scale.setScalar(power.type === "whisk" ? r + game.reach() : r * TH.BALANCE.syrupFit);
+      this.powerRing.material.color.set(power.type === "whisk" ? "#f4c24d" : "#8d4fc4");
+    }
     const nextR = game.nextMass() != null ? TH.tierRadius(h.tier + 1) : null;
     this.next.visible = nextR != null;
     if (nextR) { this.next.scale.setScalar(nextR); this.next.position.y = 0.012; this.next.material.opacity = game.frenzy > 0 ? 0.8 : 0.4; }
@@ -875,7 +900,7 @@ export class View {
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
         if (!p.stacked && d < r + p.t.reachR * 0.6) {
           ux = -dx / d; uz = -dz / d;
-          if (p.t.minRadius <= r) {
+          if (p.t.minRadius <= r || game.fits(p)) {
             // Over the rim: tip toward the hole and start to sink.
             const over = Math.max(0, Math.min(1, (r - d) / r + 0.2));
             tip = over * 0.9;
@@ -897,6 +922,11 @@ export class View {
         let x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
         let z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
         let scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
+        if (power?.type === "syrup" && p.t.minRadius > r && game.fits(p)) {
+          const shrinkIn = Math.min(1,(TH.BALANCE.powerTime - power.left) / .3,power.left / .3);
+          scale *= 1 + (r / p.t.minRadius - 1) * shrinkIn;
+        }
+        if (p.type.startsWith("pickup_")) { y += .06 + .05 * Math.sin(now * 3 + i); yawTip(q,-p.a + now,ux,uz,tip); }
         const outer = nv && nv.open < 1 && p.stage > 0;
         if (outer) {
           x = x * nv.k + nv.x; z = z * nv.k + nv.z; y += nv.y; scale *= nv.k;
@@ -918,7 +948,7 @@ export class View {
           const w = (p.t.shape === "circle" ? p.t.r * 2 : p.t.w) * grow, l = (p.t.shape === "circle" ? p.t.r * 2 : p.t.h) * grow;
           m4.compose(pos.set(x + lean,.022,z - lean),q.setFromEuler(tmpE.set(0,-p.a,0)),scl.set(w + .03,1,l + .03));
           this.blobs.setMatrixAt(blobCount++,m4);
-          yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : -p.a, ux, uz, tip);
+          yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : p.type.startsWith("pickup_") ? -p.a + now : -p.a, ux, uz, tip);
         }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
