@@ -333,3 +333,20 @@ Wave 2 Blender sources and full-resolution portrait masters are in `shared-asset
 | art/crew_barkbq.webp | Original retriever portrait sculpt based on `shared-assets/bark-b-q-golden-retriever.png` and the shipped driver's chef hat and apron. |
 | art/crew_waffle.webp | Original bluejay portrait sculpt based on `shared-assets/belgian-waffle-bluejay.png` and the shipped driver's waffle body, blueberries and chef hat. |
 | art/crew_booklava.webp | Original owl portrait sculpt based on `shared-assets/booklava.png` and the shipped driver's cream facial discs and lilac sweater. |
+
+## Crew 1.2 · Wave 3
+
+The Blender scenes, full-size PNGs and lossless horn masters live in `shared-assets/art-source/snack-haul/crew-1.2/` in SnackPack Universe.
+
+| File | Source / method |
+|---|---|
+| models/trucks/truck_rooute_lod1.glb | Original simplified Blender mesh, retaining the approved Roo Ute silhouette, glazing, rooftop cage, snorkel and front roo bar. |
+| models/wheels/wheel_rooute.glb | Original Blender all-terrain tyre with alternating tread and five-spoke gold hubs. |
+| art/portrait_rooute.webp | Studio render of the exported Roo Ute and wheel GLBs with two existing cargo crates and Hop-Tart Bunny seated in the cab. |
+| art/crew_meet.webp | Original softly focused Blender depot interior with warm timber, workbench and existing cargo-crate meshes. |
+| art/unlock_hero_crew.webp | Original Blender diorama with the exported ute, wheels and Bakery Hills props. Posed Crew sculpts are from Wave 2. |
+| audio/sfx/horn_hoptart.ogg | Original synthesized double rubber-bulb horn. `audio/synth_full.py`; matching PCM WAV master. |
+| audio/sfx/horn_subzero.ogg | Original synthesized two-note air horn with a short bell. `audio/synth_full.py`; matching PCM WAV master. |
+| audio/sfx/horn_honeybeats.ogg | Original synthesized warm double toot and drum tap. `audio/synth_full.py`; matching PCM WAV master. |
+| audio/sfx/horn_snackspector.ogg | Original synthesized three-note sliding horn. `audio/synth_full.py`; matching PCM WAV master. |
+| audio/sfx/horn_rooute.ogg | Original synthesized spring and short toot. `audio/synth_full.py`; matching PCM WAV master. |

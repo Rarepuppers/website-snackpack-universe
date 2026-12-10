@@ -4,13 +4,14 @@
 //   node play/labs/snack-haul/dev/check-assets.mjs [--upto N] [--all]
 //   node play/labs/snack-haul/dev/check-assets.mjs --winter [--upto N] [--all]
 //   node play/labs/snack-haul/dev/check-assets.mjs --crew [--upto N]
-// --crew checks the delivered Crew assets through Wave 2 by default.
+// --crew checks the Crew assets through Wave 3 by default.
 // Set SNACKHAUL_APP to find native store art from a standalone website worktree.
 // --upto N checks milestones 1 to N only (default 6, everything).
 // --winter checks only the Winter Haul batch instead (milestones W1 to W3, so --upto 1 to 3):
 // docs/audit-briefs/2026-11-21-snack-haul-codex-winter-assets.md
 // Sizes come from engine.js, so a physics change cannot silently drift from the art.
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,8 @@ const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) 
 const WINTER = process.argv.includes("--winter");
 const CREW = process.argv.includes("--crew");
 const limitArg = process.argv.indexOf("--upto");
-const defaultLimit = CREW ? 2 : 6;
+const crewWaves = 3;
+const defaultLimit = CREW ? crewWaves : 6;
 const upto = (limitArg < 0 ? defaultLimit : Number(process.argv[limitArg + 1])) || defaultLimit;
 const problems = [], notes = [];
 let found = 0, missing = 0, later = 0, stage = 1;
@@ -437,7 +439,7 @@ if (!WINTER && !CREW) {
   for (const loop of ["wind_speed", "engine_strain"]) audio("road", loop, 260);
 }
 
-// ── Crew Waves 1 and 2 (--crew) ──────────────────────────────────────────
+// ── Crew 1.2 (--crew) ──────────────────────────────────────────
 if (CREW) {
   const markers = ["seat", "topper", "exhaust", "headlight", "plate", "bobble"];
   const groups = ["body", "glass", "lights_front", "lights_brake", "door", "tailgate", "strap", "axle_f", "axle_r"];
@@ -526,69 +528,128 @@ if (CREW) {
     });
   }
 
-  function crewPortrait(name) {
-    const portrait = path.join(A, "art", `crew_${name}.webp`);
-    if (stage > upto) {
-      later += 1;
+  function crewImage(name, width, height, maxKB, alpha) {
+    const file = path.join(A, "art", `${name}.webp`);
+    if (!exists(file, maxKB)) return;
+    const bytes = fs.readFileSync(file);
+    if (bytes.length < 30 || bytes.toString("ascii", 0, 4) !== "RIFF" ||
+        bytes.toString("ascii", 8, 12) !== "WEBP") {
+      fail(file, "expected WebP");
       return;
     }
-    image(portrait, 512, 512, 45);
-    if (!fs.existsSync(portrait)) return;
-    const bytes = fs.readFileSync(portrait);
-    if (bytes.length < 30 || bytes.toString("ascii", 0, 4) !== "RIFF" ||
-        bytes.toString("ascii", 8, 16) !== "WEBPVP8X" || !(bytes[20] & 0x10)) {
-      fail(portrait, "expected a WebP with an alpha channel");
+    const dimensions = imageSize(file);
+    if (!dimensions || dimensions[0] !== width || dimensions[1] !== height) {
+      fail(file, `expected ${width} × ${height}`);
+    }
+    if (alpha && (bytes.toString("ascii", 12, 16) !== "VP8X" || !(bytes[20] & 0x10))) {
+      fail(file, "expected a WebP with an alpha channel");
+    }
+  }
+
+  function crewPortrait(name) {
+    crewImage(`crew_${name}`, 512, 512, 45, true);
+  }
+
+  function crewTruck(id, maxKB, maxTris) {
+    const truck = path.join(A, "models/trucks", `${id}.glb`);
+    glb(truck, {
+      maxKB, maxTris, maxMaterials: 6, nodes: [...groups, ...markers], materials,
+      check(m, bad, json) {
+        checkFormat(truck, json, bad);
+        rootOf(json, id, bad);
+        const nodes = new Map(json.nodes.map((node) => [node.name, node]));
+        for (const name of groups) {
+          const hasMesh = (node) => node && (node.mesh != null || node.children?.some((i) => hasMesh(json.nodes[i])));
+          if (!hasMesh(nodes.get(name))) bad(`${name} must have geometry`);
+        }
+        for (const name of markers) {
+          const node = nodes.get(name);
+          if (node?.mesh != null || node?.children?.length) bad(`${name} must be an empty marker`);
+        }
+        for (const [name, expected, tolerance] of [
+          ["seat", [0.81, 1.02, 0.40], 0.05],
+          ["axle_f", [1.05, -0.58, 0], epsilon],
+          ["axle_r", [-0.95, -0.58, 0], epsilon],
+        ]) {
+          const actual = nodes.get(name)?.translation ?? origin;
+          if (actual.some((v, i) => !near(v, expected[i], tolerance))) bad(`${name} has an incorrect position`);
+        }
+        if (m.min[0] < -1.8 - epsilon || m.max[0] > 2.15 + epsilon || m.max[1] > 1.65 + epsilon ||
+            m.min[2] < -1.05 - epsilon || m.max[2] > 1.05 + epsilon) bad("truck exceeds the body limits");
+        if (!near(m.min[2] + m.max[2], 0, 0.02)) bad("truck is not centred on z");
+
+        let blockedBed = false, tyreClearance = false;
+        const deckX = [];
+        visitVertices(truck, json, (group, [x, y, z]) => {
+          if (x < 0.35 - epsilon && y > 0.14 + epsilon && group !== "tailgate") blockedBed = true;
+          if (group === "body" && near(y, 0.14, epsilon) && near(Math.abs(z), 0.90, 0.0001)) deckX.push(x);
+          if (group === "axle_f" || group === "axle_r" || Math.abs(z) < 0.66 - epsilon ||
+              Math.abs(z) > 0.98 + epsilon) return;
+          for (const axleX of [-0.95, 1.05]) {
+            const dx = Math.abs(x - axleX);
+            if (dx < 0.50 && y < -0.58 + Math.sqrt(0.50 ** 2 - dx ** 2) + 0.22 - epsilon) tyreClearance = true;
+          }
+        });
+        if (blockedBed) bad("geometry intrudes above the open cargo bed");
+        if (!near(Math.min(...deckX), -1.41, epsilon) || !near(Math.max(...deckX), 0.31, epsilon)) {
+          bad("bed floor must span x -1.41 to 0.31 at y 0.14 across the 1.80 m body");
+        }
+        if (tyreClearance) bad("tyre envelope has less than 0.22 m of overhead clearance");
+      }
+    });
+  }
+
+  let skipLoudness = false;
+  function crewHorn(name) {
+    const file = path.join(A, "audio/sfx", `horn_${name}.ogg`);
+    if (!exists(file)) return;
+    const bytes = fs.readFileSync(file);
+    if (bytes.length >= 10000) fail(file, `${bytes.length} bytes, must be under 10,000`);
+    let offset = 0;
+    let granule = 0;
+    let header;
+    while (offset + 27 <= bytes.length && bytes.toString("ascii", offset, offset + 4) === "OggS") {
+      const first = offset + 27;
+      const payload = first + bytes[offset + 26];
+      if (payload > bytes.length) break;
+      header ??= bytes.subarray(payload, payload + 30);
+      const size = bytes.subarray(first, payload).reduce((sum, lacing) => sum + lacing, 0);
+      const nextPage = payload + size;
+      if (nextPage > bytes.length) break;
+      granule = Number(bytes.readBigUInt64LE(offset + 6));
+      offset = nextPage;
+    }
+    if (offset !== bytes.length || !header || header.length < 30 ||
+        header[0] !== 1 || header.toString("ascii", 1, 7) !== "vorbis") {
+      fail(file, "expected a complete Ogg Vorbis stream");
+      return;
+    }
+    const rate = header.readUInt32LE(12);
+    if (header[11] !== 1 || rate !== 44100 || header.readInt32LE(20) !== 96000) {
+      fail(file, "expected mono, 44.1 kHz and nominal 96 kbps");
+    }
+    if (granule <= 0 || granule / rate >= 0.95) fail(file, "expected duration under 0.95 s");
+    if (skipLoudness) return;
+
+    const meter = spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-af",
+      "volumedetect,apad=pad_dur=0.4,loudnorm=print_format=json", "-f", "null", "-"], { encoding: "utf8" });
+    if (meter.error?.code === "ENOENT") {
+      notes.push("ffmpeg unavailable. Ogg metadata checked. Check decoded loudness and true peaks separately.");
+      skipLoudness = true;
+      return;
+    }
+    const peak = meter.stderr?.match(/"input_tp"\s*:\s*"(-?\d+(?:\.\d+)?)"/)?.[1];
+    const mean = meter.stderr?.match(/mean_volume:\s*(-?\d+(?:\.\d+)?) dB/)?.[1];
+    if (meter.status !== 0 || peak == null || mean == null) fail(file, "could not measure decoded loudness");
+    else {
+      if (Number(peak) >= -2) fail(file, `true peak ${peak} dBTP must be below -2 dBTP`);
+      notes.push(`horn_${name}: ${(granule / rate).toFixed(3)} s, ${mean} dBFS average, ${peak} dBTP peak`);
     }
   }
 
   crewDriver("hoptart");
   crewPortrait("hoptart");
-  const truck = path.join(A, "models/trucks/truck_rooute.glb");
-  glb(truck, {
-    maxKB: 275, maxTris: 5000, maxMaterials: 6, nodes: [...groups, ...markers], materials,
-    check(m, bad, json) {
-      checkFormat(truck, json, bad);
-      rootOf(json, "truck_rooute", bad);
-      const nodes = new Map(json.nodes.map((node) => [node.name, node]));
-      for (const name of groups) {
-        const hasMesh = (node) => node && (node.mesh != null || node.children?.some((i) => hasMesh(json.nodes[i])));
-        if (!hasMesh(nodes.get(name))) bad(`${name} must have geometry`);
-      }
-      for (const name of markers) {
-        const node = nodes.get(name);
-        if (node?.mesh != null || node?.children?.length) bad(`${name} must be an empty marker`);
-      }
-      for (const [name, expected, tolerance] of [
-        ["seat", [0.81, 1.02, 0.40], 0.05],
-        ["axle_f", [1.05, -0.58, 0], epsilon],
-        ["axle_r", [-0.95, -0.58, 0], epsilon],
-      ]) {
-        const actual = nodes.get(name)?.translation ?? origin;
-        if (actual.some((v, i) => !near(v, expected[i], tolerance))) bad(`${name} has an incorrect position`);
-      }
-      if (m.min[0] < -1.8 - epsilon || m.max[0] > 2.15 + epsilon || m.max[1] > 1.65 + epsilon ||
-          m.min[2] < -1.05 - epsilon || m.max[2] > 1.05 + epsilon) bad("truck exceeds the body limits");
-      if (!near(m.min[2] + m.max[2], 0, 0.02)) bad("truck is not centred on z");
-
-      let blockedBed = false, tyreClearance = false;
-      const deckX = [];
-      visitVertices(truck, json, (group, [x, y, z]) => {
-        if (x < 0.35 - epsilon && y > 0.14 + epsilon && group !== "tailgate") blockedBed = true;
-        if (group === "body" && near(y, 0.14, epsilon) && near(Math.abs(z), 0.90, epsilon)) deckX.push(x);
-        if (group === "axle_f" || group === "axle_r" || Math.abs(z) < 0.66 - epsilon ||
-            Math.abs(z) > 0.98 + epsilon) return;
-        for (const axleX of [-0.95, 1.05]) {
-          const dx = Math.abs(x - axleX);
-          if (dx < 0.50 && y < -0.58 + Math.sqrt(0.50 ** 2 - dx ** 2) + 0.22 - epsilon) tyreClearance = true;
-        }
-      });
-      if (blockedBed) bad("geometry intrudes above the open cargo bed");
-      if (!near(Math.min(...deckX), -1.41, epsilon) || !near(Math.max(...deckX), 0.31, epsilon)) {
-        bad("bed floor must span x -1.41 to 0.31 at y 0.14 across the 1.80 m body");
-      }
-      if (tyreClearance) bad("tyre envelope has less than 0.22 m of overhead clearance");
-    }
-  });
+  crewTruck("truck_rooute", 275, 5000);
 
   stage = 2;
   for (const id of ["subzero", "honeybeats", "snackspector"]) {
@@ -596,6 +657,26 @@ if (CREW) {
     crewPortrait(id);
   }
   for (const id of ["barkbq", "waffle", "booklava"]) crewPortrait(id);
+
+  stage = 3;
+  crewTruck("truck_rooute_lod1", 75, 1000);
+  const wheel = path.join(A, "models/wheels/wheel_rooute.glb");
+  glb(wheel, {
+    maxKB: 30, maxTris: 700,
+    check(m, bad, json) {
+      checkFormat(wheel, json, bad);
+      rootOf(json, "wheel", bad);
+      if (m.min.some((v, i) => !near(v + m.max[i], 0, epsilon))) bad("wheel hub is not centred");
+      if (!near(m.max[0] - m.min[0], 1, epsilon) || !near(m.max[1] - m.min[1], 1, epsilon)) {
+        bad("expected 0.50 m tyre radius");
+      }
+      if (!near(m.max[2] - m.min[2], 0.32, epsilon)) bad("expected 0.32 m tyre width");
+    },
+  });
+  crewImage("portrait_rooute", 640, 360, 35, true);
+  crewImage("crew_meet", 1024, 576, 60, false);
+  crewImage("unlock_hero_crew", 1280, 720, 110, false);
+  for (const id of ["hoptart", "subzero", "honeybeats", "snackspector", "rooute"]) crewHorn(id);
 }
 
 // ── Totals ────────────────────────────────────────────────────────
@@ -624,7 +705,7 @@ if (WINTER && !CREW) {
   notes.push(`winter batch: ${(winterKB / 1024).toFixed(1)} MB of 7 MB`);
   if (winterKB / 1024 > 7) problems.push(`winter batch: ${(winterKB / 1024).toFixed(1)} MB, limit 7 MB`);
 }
-console.log(`${CREW ? `Crew through Wave ${Math.min(upto, 2)}` : WINTER ? `Winter W1 to ${upto}` : `Milestones 1 to ${upto}`}: found ${found} files, ${missing} missing${later ? `, ${later} belong to later milestones` : ""}.`);
+console.log(`${CREW ? `Crew through Wave ${Math.min(upto, crewWaves)}` : WINTER ? `Winter W1 to ${upto}` : `Milestones 1 to ${upto}`}: found ${found} files, ${missing} missing${later ? `, ${later} belong to later milestones` : ""}.`);
 notes.forEach((n) => console.log("  " + n));
 if (problems.length) {
   const shown = process.argv.includes("--all") ? problems : problems.slice(0, 40);
