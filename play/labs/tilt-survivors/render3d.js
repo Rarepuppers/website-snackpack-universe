@@ -503,6 +503,11 @@ export class Renderer {
     }
     this.counter.visible = !this.tableScenery[selected];
     this.proceduralTable.visible = !this.tableModels[selected];
+    if (this.big) {
+      for (const model of Object.values(this.tableModels)) model.visible = false;
+      for (const { scene } of Object.values(this.tableScenery)) scene.visible = false;
+      this.counter.visible = this.proceduralTable.visible = false;
+    }
     this.fitLandmark();
   }
 
@@ -1117,6 +1122,7 @@ export class Renderer {
   }
 
   dashLine(i, x, z, dx, dy, range, radius, opacity) {
+    if (this.big) { this.line(i, x, z, dx, dy, range, radius * 2, opacity); return; }
     const edgeX = dx ? (Math.sign(dx) * W / 2 - x) / dx : Infinity;
     const edgeZ = dy ? (Math.sign(dy) * H / 2 + z) / dy : Infinity;
     this.line(i, x, z, dx, dy, Math.max(0, Math.min(range, edgeX, edgeZ)), radius * 2, opacity);
@@ -1137,6 +1143,7 @@ export class Renderer {
     // Player.
     this.player.position.set(lx(p), 0, lz(p));
     this.heroX = p.x; this.heroY = p.y;
+    if (this.big) this.big.update(g, frameDt, t, p.px + (p.x - p.px) * a, p.py + (p.y - p.py) * a, opts.reduceMotion);
     this.hitRing.scale.setScalar(p.r);
     const squash = opts.reduceMotion ? 0 : this.squash * Math.max(0, 1 - (t - this.squashAt) / 0.28);
     const heroSize = look.hero * (this.hero.fit || 1);
@@ -1419,8 +1426,8 @@ export class Renderer {
       this.soda.forEach((b, i) => {
         const dx = i ? -p.hx : p.hx, dy = i ? -p.hy : p.hy;
         // Distance from the player to the wall along this direction.
-        const tx = dx > 0 ? (W - p.x) / dx : dx < 0 ? -p.x / dx : 1e9;
-        const ty = dy > 0 ? (H - p.y) / dy : dy < 0 ? -p.y / dy : 1e9;
+        const tx = dx > 0 ? (g.arena.w - p.x) / dx : dx < 0 ? -p.x / dx : 1e9;
+        const ty = dy > 0 ? (g.arena.h - p.y) / dy : dy < 0 ? -p.y / dy : 1e9;
         const len = Math.min(s.len, tx, ty) * Math.min(1, s.t / 0.15);
         b.visible = len > 0.05;
         b.position.set(lx(p), 0.3, lz(p));
@@ -1470,7 +1477,8 @@ export class Renderer {
 
     // Camera shake.
     const cam = this.camera;
-    cam.position.copy(this.camBase);
+    const bx = this.big ? this.big.x : 0, bz = this.big ? this.big.z : 0;
+    cam.position.copy(this.camBase); cam.position.x += bx; cam.position.z += bz;
     if (this.shakeT > 0 && !opts.reduceMotion) {
       this.shakeT -= frameDt;
       const amp = look.shake * this.shakeAmp * Math.max(0, this.shakeT / 0.3);
@@ -1478,8 +1486,9 @@ export class Renderer {
       this.shakeLook.set(-this.shakeX * swing + (Math.random() - 0.5) * amp * 0.5, 0, this.shakeY * swing + (Math.random() - 0.5) * amp * 0.5);
       cam.position.add(this.shakeLook);
       this.shakeLook.add(this.camLook);
+      this.shakeLook.x += bx; this.shakeLook.z += bz;
       cam.lookAt(this.shakeLook);
-    } else { this.shakeAmp = 0; cam.lookAt(this.camLook); }
+    } else { this.shakeAmp = 0; cam.lookAt(this.camLook.x + bx, this.camLook.y, this.camLook.z + bz); }
 
     this.gl.render(this.scene, cam);
     if (opts.trackQuality !== false) this.adaptQuality(frameDt);

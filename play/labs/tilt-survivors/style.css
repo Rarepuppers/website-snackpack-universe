@@ -322,3 +322,10 @@ a.btn { text-decoration: none; text-align: center; }
 .hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, #6a1230 130%); }
 .hurt.on { opacity: .85; }
 .hurt:not(.on) { transition: opacity .45s; }
+
+/* Banquet prototype (?banquet=1) */
+.bq-pill { position: fixed; left: 50%; transform: translateX(-50%); background: #3b2314; color: #ffe9a8; font-weight: 800; font-size: 15px; padding: 6px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+.bq-arrow { position: fixed; left: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center; font-size: 34px; color: #ffd23f; -webkit-text-stroke: 1.5px #3b2314; pointer-events: none; }
+.bq-stick { position: fixed; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; border: 3px solid rgba(59, 35, 20, .35); background: rgba(255, 255, 255, .18); pointer-events: none; }
+.bq-stick i { position: absolute; left: 28px; top: 28px; width: 56px; height: 56px; border-radius: 50%; background: rgba(59, 35, 20, .5); }
+.bq-pill[hidden], .bq-arrow[hidden], .bq-stick[hidden] { display: none; }

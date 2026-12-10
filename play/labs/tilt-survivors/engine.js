@@ -66,6 +66,22 @@
     xpNeed0: 1, xpNeedGrow: 1.2, xpNeedCurve: 0.04, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5
   };
 
+  // Banquet (prototype): a board four screens big. The camera follows the hero,
+  // crumbs come from just off screen, and orders give a reason to travel.
+  // These replace SURVIVORS values. Pressure runs in timed courses.
+  const BANQUET = {
+    w: 18, h: 30, courses: 3, courseTime: 60, courseRush: [1, 1.35, 1.75], heroSpeed: 1.1,
+    rollSpeed0: 1.4, rollSpeedGrow: 0.005, rollSpeedMax: 2.6,
+    rollGap0: 2.0, rollGapRamp: 0.004, rollGapMin: 0.8,
+    clusterBase: 4, clusterGrow: 0.02, clusterMax: 8,
+    maxAlive0: 24, maxAliveGrow: 0.3, maxAliveCap: 110,
+    arrowGap0: 15, arrowGapMin: 9, formGap0: 22, formGapMin: 14,
+    trayEvery: 3.5, trayCap0: 2, trayCapLate: 3, trayCapAt: 30,
+    champFrom: 100, specialFrom: 75, specialGap: 10,
+    orderFirst: 3, orderGap: 4, orderLife: 24, barNeed: 14, barMax: 2,
+    threats: { arrow: 20, sprinkle: 65, biscuit: 125 }, forms: { ring: 40, corner: 80, crossfire: 130 }
+  };
+
   // In Classic every hero is a look: one shared body, so scores compare.
   const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
   const TILT_ACCEL_SCALE = 0.88;
@@ -217,20 +233,23 @@
   const TAU = Math.PI * 2;
 
   function createGame(opts = {}) {
-    const survivors = opts.mode === "survivors";
-    const B = survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
+    const banquet = opts.mode === "banquet";
+    const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
+    const B = banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
     const rand = rng(seed);
     const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
     const table = survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
-    const T = table ? TABLES[table] : null;
+    const T = banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
     const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
     const practice = !survivors && !!opts.practice;
     const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
     const perks = survivors ? (opts.perks || {}) : {};
     const mastery = survivors ? (opts.mastery || {}) : {};
     const plan = survivors ? T : CLASSIC_PLAN;
-    const W = ARENA.w, H = ARENA.h;
+    const W = banquet ? B.w : ARENA.w, H = banquet ? B.h : ARENA.h;
+    // The part of the board on screen. Threats and trays arrive around it.
+    const V = { x0: 0, x1: W, y0: 0, y1: H };
     const spawnMul = survivors ? DIFFICULTY[diffId].spawn : 1;
     let nextId = 1;
     const pool = [];        // dead crumb objects, reused so play makes no garbage
@@ -238,6 +257,7 @@
     const hearts = survivors ? DIFFICULTY[diffId].hearts + (base.heart || 0) : practice ? 3 : 1;
     const g = {
       seed, mode: survivors ? "survivors" : "classic", practice, table, character: charId, difficulty: survivors ? diffId : "classic",
+      banquet, arena: { w: W, h: H }, blocks: [], order: null, ordersDone: 0, course: 1, courseT: 0, bars: 0, picksLeft: 0,
       status: "playing", time: 0, clock: 0, frame: 0,
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
       hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
@@ -253,7 +273,7 @@
       track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0 },
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
-      xp: 0, xpNeed: B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false,
+      xp: 0, xpNeed: banquet ? B.barNeed : B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false,
       clearTime: 0, overtimeScore: 0, backpack: null, backpackOn: !!mastery.backpack, trayMagnet: !!mastery.magnet,
       special: { t: 0, ready: true }, orbit: { a: 0, pts: [] }, trail: [], lap: 0, foxStreak: 0, beat: 0,
       W: JSON.parse(JSON.stringify(WEAPONS)),
@@ -264,11 +284,13 @@
     const hero = { maxSpeed: base.maxSpeed * (1 + 0.03 * (perks.speed || 0)), accel: base.accel * (1 + 0.03 * (perks.speed || 0)),
       grip: base.grip * (T ? T.grip : 1), steerAccel: base.steerAccel, grazeBand: B.grazeBand };
 
+    if (banquet) { hero.maxSpeed *= B.heroSpeed; hero.accel *= B.heroSpeed; hero.steerAccel *= B.heroSpeed; placeBlocks(); updateView(); }
+
     const first = (k) => (plan.threats[k] == null ? Infinity : plan.threats[k]);
     const formFrom = Math.min(...Object.values(plan.forms));
     // Threat timers count down only once their threat has started.
     const timers = { roll: 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
-      puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0 };
+      puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0, order: B.orderFirst };
     let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
     const banners = {};
     for (let i = 0; i < 3; i++) g.trayQueue.push(nextTrayKind());
@@ -344,8 +366,151 @@
       g.cubes.push({ id: nextId++, x: clamp(x, 0.3, W - 0.3), y: clamp(y, 0.3, H - 0.3), px: x, py: y, t: 0 });
     }
 
+    // ── Banquet: the big board ────────────────────────────────────
+    function updateView() {
+      const p = g.player, hw = ARENA.w / 2, hh = ARENA.h / 2;
+      const cx = clamp(p.x, hw, W - hw), cy = clamp(p.y, hh, H - hh);
+      V.x0 = cx - hw; V.x1 = cx + hw; V.y0 = cy - hh; V.y1 = cy + hh;
+    }
+    // Round objects on a loose grid, well apart, with the start left clear.
+    function placeBlocks() {
+      const place = rng(seed ^ 0x5bd1e995), p = g.player, cells = [];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) {
+        const x = 3 + i * 6 + (place() - 0.5) * 1.8, y = 3 + j * 6 + (place() - 0.5) * 1.8;
+        if (hyp(x - p.x, y - p.y) > 3.5) cells.push({ x, y, s: place() });
+      }
+      cells.sort((a, b) => a.s - b.s);
+      const kinds = ["stand", "pot", "jar", "pot", "stand", "jar", "pot", "jar", "stand", "jar"];
+      cells.slice(0, kinds.length).forEach((c, i) => g.blocks.push({ id: nextId++, kind: kinds[i], x: c.x, y: c.y, r: kinds[i] === "stand" ? 1 : kinds[i] === "pot" ? 0.8 : 0.5 }));
+    }
+    function clearOfBlocks(x, y, gap) {
+      for (const b of g.blocks) if (hyp(x - b.x, y - b.y) < b.r + gap) return false;
+      return true;
+    }
+    function stepBlocksPlayer() {
+      const p = g.player;
+      for (let i = g.blocks.length - 1; i >= 0; i--) {
+        const b = g.blocks[i], dx = p.x - b.x, dy = p.y - b.y, d = hyp(dx, dy) || 0.01, min = b.r + p.r;
+        if (d >= min) continue;
+        if (b.kind === "jar") {
+          g.blocks.splice(i, 1);
+          for (let k = 0; k < 4; k++) dropCube(b.x + (rand() - 0.5) * 1.4, b.y + (rand() - 0.5) * 1.4);
+          emit("jar", { x: b.x, y: b.y });
+          continue;
+        }
+        const nx = dx / d, ny = dy / d, into = p.vx * nx + p.vy * ny;
+        p.x = b.x + nx * min; p.y = b.y + ny * min;
+        if (into < 0) { p.vx -= nx * into; p.vy -= ny * into; }
+      }
+    }
+    // Crumbs slide round objects. Dashes, arrows and shots stop dead: cover works.
+    function stepBlocksCrumbs(dt) {
+      const p = g.player;
+      for (const c of g.crumbs) {
+        if (c.state === "dead") continue;
+        const flies = c.type === "arrow" || CRUMBS[c.type].proj;
+        if (flies && c.state === "spawn") continue;
+        for (const b of g.blocks) {
+          const dx = c.x - b.x, dy = c.y - b.y, min = b.r + (flies ? 0 : c.r);
+          if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+          const d = hyp(dx, dy) || 0.01;
+          if (d >= min) continue;
+          if (flies) { kill(c, false); break; }
+          const nx = dx / d, ny = dy / d;
+          const side = nx * (p.y - c.y) - ny * (p.x - c.x) >= 0 ? 1 : -1;
+          c.x = b.x + nx * min - ny * side * 1.3 * dt; c.y = b.y + ny * min + nx * side * 1.3 * dt;
+          if (c.mode === "dash") { c.mode = "wander"; c.mt = 2; c.vx = c.vy = 0; } else if (c.mode === "ring" || c.mode === "burst") c.mode = "";
+        }
+        // A crumb left far behind comes back in just off screen, so a phone
+        // never draws a crowd nobody can see.
+        if (Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 12.5) {
+          if (flies) { if (hyp(c.x - p.x, c.y - p.y) > 14) c.state = "dead"; continue; }
+          const at = edgePoint(B.safeSpawn);
+          if (!at) continue;
+          c.x = c.px = at.x; c.y = c.py = at.y; c.vx = c.vy = 0; c.state = "spawn"; c.t = 0.3;
+          c.mode = c.type === "sprinkle" ? "wander" : ""; if (c.type === "sprinkle" || c.type === "kernel") c.mt = 3;
+        }
+      }
+    }
+    function rushNow() {
+      const s = g.courseT, left = B.courseTime - s;
+      return left < 8 ? 0.35 : (0.6 + 0.8 * Math.min(1, s / 40)) * B.courseRush[Math.min(B.courseRush.length, g.course) - 1];
+    }
+    function spawnOrder() {
+      if (B.courseTime - g.courseT < 12) return;
+      const p = g.player;
+      for (let i = 0; i < 40; i++) {
+        const x = 2 + rand() * (W - 4), y = 2 + rand() * (H - 4), d = hyp(x - p.x, y - p.y);
+        if (d < 8 || d > 15 || !clearOfBlocks(x, y, 1.6)) continue;
+        const kind = g.orderKind = g.orderKind === "cherries" ? "stand" : "cherries";
+        const o = g.order = { kind, x, y, t: 0, life: B.orderLife, items: [], total: kind === "cherries" ? 6 : 1 };
+        if (kind === "cherries") {
+          let a = rand() * TAU, cx = x, cy = y;
+          for (let k = 0; k < 6; k++) {
+            let ix = clamp(cx, 1, W - 1), iy = clamp(cy, 1, H - 1);
+            for (const b of g.blocks) { const bx = ix - b.x, by = iy - b.y, bd = hyp(bx, by) || 0.01; if (bd < b.r + 0.8) { ix = b.x + bx / bd * (b.r + 0.8); iy = b.y + by / bd * (b.r + 0.8); } }
+            o.items.push({ x: ix, y: iy });
+            a += (rand() - 0.5) * 1.2; cx = ix + Math.cos(a) * 1.4; cy = iy + Math.sin(a) * 1.4;
+            if (cx < 1 || cx > W - 1 || cy < 1 || cy > H - 1) { a = Math.atan2(H / 2 - iy, W / 2 - ix); cx = ix + Math.cos(a) * 1.4; cy = iy + Math.sin(a) * 1.4; }
+          }
+        }
+        emit("order", { kind });
+        return;
+      }
+    }
+    function stepOrder(dt) {
+      const o = g.order, p = g.player;
+      if (!o) { if ((timers.order -= dt) <= 0) spawnOrder(); return; }
+      o.t += dt;
+      if (o.t >= o.life) { g.order = null; timers.order = B.orderGap; emit("order-miss", {}); return; }
+      let done = false;
+      if (o.kind === "cherries") {
+        let best = 1e9;
+        for (let i = o.items.length - 1; i >= 0; i--) {
+          const q = o.items[i], d = hyp(q.x - p.x, q.y - p.y);
+          if (d < p.r + 0.45) { o.items.splice(i, 1); gainXp(1); emit("cherry", { x: q.x, y: q.y, left: o.items.length }); }
+          else if (d < best) { best = d; o.x = q.x; o.y = q.y; }
+        }
+        done = !o.items.length;
+      } else done = hyp(o.x - p.x, o.y - p.y) < p.r + 0.9;
+      if (!done) return;
+      g.order = null; timers.order = B.orderGap; g.ordersDone++;
+      const pts = 150 * g.course * g.mult;
+      g.score += pts;
+      for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; dropCube(p.x + Math.cos(a) * 1.1, p.y + Math.sin(a) * 1.1); }
+      // The reward is a tray two steps ahead.
+      let kind = nextTrayKind(); if (kind === "shock") kind = "chili";
+      for (let k = 0; k < 12; k++) {
+        const a = Math.atan2(p.hy, p.hx) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, x = p.x + Math.cos(a) * 1.8, y = p.y + Math.sin(a) * 1.8;
+        if (x < 1 || x > W - 1 || y < 1 || y > H - 1 || !clearOfBlocks(x, y, 0.8)) continue;
+        g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
+        break;
+      }
+      emit("order-done", { x: p.x, y: p.y, pts });
+    }
+    function endCourse() {
+      for (const c of g.crumbs) { kill(c, false); c.blastHit = null; pool.push(c); }
+      g.crumbs.length = 0; g.order = null; timers.order = B.orderFirst; g.courseT = 0; g.invuln = 1.5;
+      emit("course-end", { course: g.course });
+      if (g.course >= B.courses) { g.cleared = true; g.clearTime = g.time; g.status = "cleared"; emit("cleared", {}); return; }
+      g.course++;
+      g.picksLeft = 1 + g.bars; g.bars = 0;
+      g.offer = makeOffer(); g.status = "cards";
+      emit("cards", {});
+    }
+
     function edgePoint(minDist) {
       const p = g.player;
+      if (banquet) {
+        for (let i = 0; i < 24; i++) {
+          const side = Math.floor(rand() * 4), along = rand();
+          const x = clamp(side === 0 ? V.x0 - 0.8 : side === 1 ? V.x1 + 0.8 : V.x0 + along * ARENA.w, 0.55, W - 0.55);
+          // Tall phones show about two units past the view at the top and bottom.
+          const y = clamp(side === 2 ? V.y0 - 2.8 : side === 3 ? V.y1 + 2.8 : V.y0 + along * ARENA.h, 0.55, H - 0.55);
+          if (hyp(x - p.x, y - p.y) >= minDist && clearOfBlocks(x, y, 0.4)) return { x, y, side };
+        }
+        return null;
+      }
       for (let i = 0; i < 16; i++) {
         const side = Math.floor(rand() * 4);
         const along = rand();
@@ -399,13 +564,13 @@
       if (side == null) {
         // Come from one of the two sides farthest from the player.
         const sides = [
-          { side: 0, d: p.x }, { side: 1, d: W - p.x }, { side: 2, d: p.y }, { side: 3, d: H - p.y }
+          { side: 0, d: p.x - V.x0 }, { side: 1, d: V.x1 - p.x }, { side: 2, d: p.y - V.y0 }, { side: 3, d: V.y1 - p.y }
         ].sort((a, b) => b.d - a.d);
         side = sides[rand() < 0.65 ? 0 : 1].side;
       }
       const m = 0.6;
-      const ax = side === 0 ? m : side === 1 ? W - m : clamp(p.x + (rand() - 0.5) * 3, 1.5, W - 1.5);
-      const ay = side === 2 ? m : side === 3 ? H - m : clamp(p.y + (rand() - 0.5) * 3, 1.5, H - 1.5);
+      const ax = side === 0 ? V.x0 + m : side === 1 ? V.x1 - m : clamp(p.x + (rand() - 0.5) * 3, 1.5, W - 1.5);
+      const ay = side === 2 ? V.y0 + m : side === 3 ? V.y1 - m : clamp(p.y + (rand() - 0.5) * 3, 1.5, H - 1.5);
       let dx = p.x - ax, dy = p.y - ay;
       const len = hyp(dx, dy) || 1; dx /= len; dy /= len;
       const rows = Math.ceil((n - 1) / 2), gap = 0.55;
@@ -527,9 +692,10 @@
     // A cluster pours out of the corner farthest from the player.
     function formCorner() {
       const p = g.player;
-      const cx = p.x < W / 2 ? W - 0.8 : 0.8, cy = p.y < H / 2 ? H - 0.8 : 0.8;
+      const mx = (V.x0 + V.x1) / 2, my = (V.y0 + V.y1) / 2;
+      const cx = p.x < mx ? V.x1 - 0.8 : V.x0 + 0.8, cy = p.y < my ? V.y1 - 0.8 : V.y0 + 0.8;
       const n = Math.min(18, 11 + Math.floor(Math.max(0, tnow() - plan.forms.corner) / 45));
-      const toward = Math.atan2(H / 2 - cy, W / 2 - cx);
+      const toward = Math.atan2(my - cy, mx - cx);
       for (let i = 0; i < n; i++) {
         const a = rand() * TAU, d = Math.sqrt(rand()) * 0.8;
         const c = makeCrumb("roll", clamp(cx + Math.cos(a) * d, 0.3, W - 0.3), clamp(cy + Math.sin(a) * d, 0.3, H - 0.3));
@@ -561,7 +727,8 @@
       const p = g.player;
       const capLate = B.trayCapLate + (rank("trayfreq") >= 2 ? 1 : 0);
       const cap = g.time >= B.trayCapAt ? capLate : B.trayCap0;
-      if (g.trays.length >= cap) return;
+      const trays = banquet ? g.trays.filter((tr) => hyp(tr.x - p.x, tr.y - p.y) < 8).length : g.trays.length;
+      if (trays >= cap) return;
       // The queue is what Foxy Lox's Pattern Predictor shows. A shockwave that
       // is not allowed yet swaps for the next kind.
       let kind = g.trayQueue.shift();
@@ -572,9 +739,10 @@
       for (let i = 0; i < 30; i++) {
         let x, y;
         if (near) { const a = rand() * TAU, d = 2.6 + rand() * (near - 2.6 + 0.6); x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d; }
-        else { x = 1.1 + rand() * (W - 2.2); y = 1.1 + rand() * (H - 2.2); }
+        else { x = V.x0 + 1.1 + rand() * (V.x1 - V.x0 - 2.2); y = V.y0 + 1.1 + rand() * (V.y1 - V.y0 - 2.2); }
         if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
+        if (banquet && !clearOfBlocks(x, y, 0.9)) continue;
         if (g.trays.some((tr) => hyp(tr.x - x, tr.y - y) < 2)) continue;
         g.trays.push({ id: nextId++, kind, x, y, t: 0, life: B.trayLife, order: g.traysSpawned = (g.traysSpawned || 0) + 1 });
         emit("tray-spawn", { x, y, kind });
@@ -607,7 +775,7 @@
         const V = Wp.vortex;
         g.vortices.push({ x: at.x, y: at.y, t: 0, life: V.life, R: V.R, core: V.core });
         if (V.cores > 1) {
-          const x2 = clamp(W - at.x, 1, W - 1), y2 = clamp(H - at.y, 1, H - 1);
+          const x2 = clamp(V.x0 + V.x1 - at.x, 1, W - 1), y2 = clamp(V.y0 + V.y1 - at.y, 1, H - 1);
           g.vortices.push({ x: x2, y: y2, t: 0, life: V.life, R: V.R * 0.8, core: V.core });
         }
         emit("vortex", { x: at.x, y: at.y });
@@ -692,6 +860,8 @@
       if (g.status !== "cards" || !g.offer || g.offer.indexOf(id) < 0) return false;
       applyCard(id);
       g.cardsTaken++;
+      if (g.picksLeft > 1) { g.picksLeft--; g.offer = makeOffer(); emit("card", { id, rank: rank(id) }); return true; }
+      g.picksLeft = 0;
       g.offer = null;
       g.status = instant ? "playing" : "countdown";
       g.countdown = instant ? 0 : 1;
@@ -706,6 +876,14 @@
     }
     function gainXp(v) {
       g.xp += v * (1 + 0.3 * rank("sugar"));
+      if (banquet) {
+        // Cubes fill a bar. A full bar banks an extra card for the next break.
+        g.xpNeed = B.barNeed;
+        if (g.xp >= B.barNeed) {
+          if (g.bars < B.barMax) { g.xp -= B.barNeed; g.bars++; emit("bar", { bars: g.bars }); } else g.xp = B.barNeed;
+        }
+        return;
+      }
       if (g.xp >= g.xpNeed && g.status === "playing") {
         g.xp -= g.xpNeed;
         const n = g.cardsTaken + 1;
@@ -990,8 +1168,13 @@
         g.chain = 0;
       }
 
+      if (banquet) {
+        updateView();
+        g.courseT += dt;
+        if (g.courseT >= B.courseTime) { endCourse(); return g; }
+      }
       // Survivors timeline.
-      if (survivors) {
+      if (survivors && !banquet) {
         const c = g.clock, once = (key, fn) => { if (!banners[key]) { banners[key] = true; fn(); } };
         if (c >= B.specialFrom) once("special", () => emit("banner", { text: CRUMBS[T.special[0]].name + "s arrive" }));
         if (c >= B.champFrom) once("champ", () => emit("banner", { text: "Golden champions! They take more hits" }));
@@ -1040,6 +1223,7 @@
       if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.35; }
       if (p.y < p.r) { p.y = p.r; p.vy = -p.vy * 0.35; }
       if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.35; }
+      if (banquet) { stepBlocksPlayer(); stepOrder(dt); }
       const prevH = Math.atan2(p.hy, p.hx);
       if (sp > 0.4) {
         const k = Math.min(1, 12 * dt);
@@ -1110,7 +1294,7 @@
 
       // Spawning.
       const tt = tnow();
-      const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1);
+      const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1) * (banquet ? rushNow() : 1);
       if ((timers.roll -= dt) <= 0) {
         spawnCluster();
         timers.roll = Math.max(B.rollGapMin, B.rollGap0 - tt * B.rollGapRamp) / sm;
@@ -1241,6 +1425,7 @@
       }
       buildGrid();
       separate();
+      if (banquet) stepBlocksCrumbs(dt);
 
       // Bosses.
       for (const b of g.bosses) if (b.state !== "dead") stepBoss(b, dt);
@@ -1455,7 +1640,7 @@
   // shortens how far ahead it looks and adds a little dither, so a lower skill
   // plays more like a beginner.
   function botInput(g, skill = 1) {
-    const p = g.player, W = ARENA.w, H = ARENA.h;
+    const p = g.player, W = g.arena.w, H = g.arena.h;
     const live = [];
     for (const c of g.crumbs) {
       if (c.state === "dead" || c.frozen > 0 || hyp(c.x - p.x, c.y - p.y) >= 6) continue;
@@ -1469,6 +1654,7 @@
     let best = null, bd = 1e9;
     for (const tr of g.trays) { const d = hyp(tr.x - p.x, tr.y - p.y); if (d < bd) { bd = d; best = tr; } }
     if (!best && g.cubes && g.cubes.length) for (const q of g.cubes) { const d = hyp(q.x - p.x, q.y - p.y); if (d < Math.min(bd, 4)) { bd = d; best = q; } }
+    if (g.order && (!best || bd > 3)) { best = g.order; bd = hyp(best.x - p.x, best.y - p.y) || 0.01; }
     const reach = 0.9 + 1.1 * skill;
     let pick = null, pickScore = -1e9, crowd = 0;
     for (const c of live) if (hyp(c.x - p.x, c.y - p.y) < 2.5) crowd++;
@@ -1492,6 +1678,7 @@
           const d = hyp(x - cx, y - cy) - c.r - p.r - (c.type === "roll" ? 0 : 0.25) - (c.type === "kernel" && c.mode === "swell" ? 1.2 : 0);
           if (d < clear) clear = d;
         }
+        for (const b of g.blocks) if (b.kind !== "jar" && hyp(x - b.x, y - b.y) < b.r + p.r) score -= 12;
         score += Math.min(clear, 2.5) * (s === 0.45 ? 3 : 1.5);
         if (clear < 0.15) score -= 6;
         const edge = Math.min(x, W - x, y, H - y);
@@ -1516,7 +1703,7 @@
     return g.offer[0];
   }
 
-  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
+  const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
     TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
