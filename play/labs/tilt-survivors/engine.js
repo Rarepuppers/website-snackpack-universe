@@ -633,7 +633,7 @@
       }
     }
 
-    function hit(src) {
+    function hit(src, from) {
       const p = g.player;
       if (g.shield) {
         g.shield = false; g.invuln = B.shieldInvuln; timers.shieldCd = luckyEvery();
@@ -643,7 +643,7 @@
       }
       g.hearts--; g.hits++;
       g.graze = 0; g.mult = 1;
-      emit("hit", { x: p.x, y: p.y, crumb: src, hearts: g.hearts });
+      emit("hit", { x: p.x, y: p.y, fx: from.x, fy: from.y, crumb: src, hearts: g.hearts });
       if (g.hearts <= 0) {
         g.status = "over"; g.cause = src;
         emit("over", { cause: src });
@@ -1392,7 +1392,7 @@
         if (c.frozen > 0) { if (d < touch + 0.05) shatter(c); continue; }
         if (d < touch) {
           if (g.invuln <= 0) {
-            hit(c.type);
+            hit(c.type, c);
             if (CRUMBS[c.type].proj && c.state !== "dead") kill(c, false);
             if (g.status !== "playing") break;
           }
@@ -1403,7 +1403,7 @@
           if (b.state !== "live" || (b.kind === "mould" && b.mode === "air")) continue;
           for (const tg of b.targets) {
             const d = hyp(tg.x - p.x, tg.y - p.y);
-            if (d < contactRadius(p.r, tg.r)) { if (g.invuln <= 0) hit(b.kind); break; }
+            if (d < contactRadius(p.r, tg.r)) { if (g.invuln <= 0) hit(b.kind, tg); break; }
             if (d < p.r + tg.r + band && g.invuln <= 0) grazers++;
           }
           if (g.status !== "playing") break;

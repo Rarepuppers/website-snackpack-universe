@@ -315,3 +315,8 @@ a.btn { text-decoration: none; text-align: center; }
 .tilt-options select { min-height: 38px; font: inherit; }
 #cal:disabled { background: #eddcc6; box-shadow: none; }
 @media (min-width: 530px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* A lost heart darkens the edges for a moment. */
+.hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, #6a1230 130%); }
+.hurt.on { opacity: .85; }
+.hurt:not(.on) { transition: opacity .45s; }

@@ -132,7 +132,7 @@ for (const [kind, id, title, board] of previews) {
     assert.ok(actual.endsWith(`/${board}`), `${title} uses the illustrated board`);
     const scenery = await page.evaluate(() => {
       const { renderer } = window.__ts;
-      renderer.qualityStep = 2;
+      renderer.qualityStep = 3;
       renderer.updateTableArt();
       const active = Object.entries(renderer.tableScenery).filter(([, layer]) => layer.scene.visible);
       const state = { ids: active.map(([id]) => id), wide: active.map(([, layer]) => layer.wide.visible), fallback: renderer.counter.visible };
