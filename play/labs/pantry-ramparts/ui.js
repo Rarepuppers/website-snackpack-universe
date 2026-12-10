@@ -81,6 +81,7 @@ export function plotMenu(game,id,elementGroup=null) {
     ${choices.map(comparison).join('')}${button('mage-paths','Back')}${button('close-plot','Close')}</section>`;
   return `<section class="panel radial" aria-label="Tower actions">
     <p><strong>${label}</strong><br>${role}${detail?` · ${detail}`:''}</p>
+    ${groups?'<small class="tower-path-hint">Choose a Tier 4 path</small>':''}
     ${upgrade?button('upgrade',`${upgrade.name??`Tier ${nextTier}`} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${groups?Object.entries(groups).map(([key,item])=>button(`mage-path-${key}`,item.name)).join(''):
       choices.map(comparison).join('')}

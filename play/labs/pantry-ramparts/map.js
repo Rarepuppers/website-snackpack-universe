@@ -51,8 +51,9 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const modeHint=selectedMode==='endless'?
     `Best wave ${save.endless} · ${ENDLESS_MEDALS.filter(wave=>save.endless>=wave).length}/3 medals` :
     selectedMode==='heroic'?`One heart · ${challengeRecord(save,id,'heroic')?'Cleared':'Six harder waves'}` :
-    selectedMode==='two-spans'?`Mabel Crumb · Bark, elemental and physical paths · Medal at ${TWO_SPANS_GOAL} hearts${save.twoSpansBest?` · Best ${save.twoSpansBest}`:''}` :
+    selectedMode==='two-spans'?`Mabel Crumb · Four waves · Medal at ${TWO_SPANS_GOAL} hearts${save.twoSpansBest?` · Best ${save.twoSpansBest}`:''}` :
     selectedMode==='iron'?`One elite wave · ${challengeRecord(save,id,'iron')?'Cleared':'Barracks unavailable'}` : '';
+  const challengeHint=selectedMode==='two-spans'?'Choose the ground lane each wave. Tier 3 Archers, Mages and Bombards can specialise.':'';
   const lockHint=hasModes && selectedMode==='campaign' && !modeUnlocked(save,id,'iron') ?
     (stars===3?'Clear Heroic to unlock Iron.':'Earn three stars here to unlock Heroic.') : '';
   const startLabel=selectedMode!=='campaign'?`Start ${MODE_LABELS[selectedMode]}`:stars?'Replay':'Start battle';
@@ -66,6 +67,7 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
         <small class="map-count">${count}/${region.battles.length} towns cleared</small><h3 id="brief-town">${region.names[local]}</h3>
         <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
         <p class="map-note">${modeHint||lockHint||note}</p>
+        ${challengeHint?`<p class="map-note">${challengeHint}</p>`:''}
         ${modes}${heroes}
         ${townStatus==='Full Game'?button('offer','See Full Game','accent'):button('start',startLabel,'accent',unlocked?'':'disabled')}
       </section>
