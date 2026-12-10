@@ -3,8 +3,8 @@
 // Run from website-snackpack-universe:
 //   node play/labs/snack-haul/dev/check-assets.mjs [--upto N] [--all]
 //   node play/labs/snack-haul/dev/check-assets.mjs --winter [--upto N] [--all]
-//   node play/labs/snack-haul/dev/check-assets.mjs --crew
-// --crew checks the three assets delivered for Crew Wave 1.
+//   node play/labs/snack-haul/dev/check-assets.mjs --crew [--upto N]
+// --crew checks the delivered Crew assets through Wave 2 by default.
 // Set SNACKHAUL_APP to find native store art from a standalone website worktree.
 // --upto N checks milestones 1 to N only (default 6, everything).
 // --winter checks only the Winter Haul batch instead (milestones W1 to W3, so --upto 1 to 3):
@@ -23,7 +23,9 @@ const A = path.join(game, "assets");
 const APP = process.env.SNACKHAUL_APP ? path.resolve(process.env.SNACKHAUL_APP) : path.join(repo, "apps", "snackpack-snack-haul");
 const WINTER = process.argv.includes("--winter");
 const CREW = process.argv.includes("--crew");
-const upto = CREW ? 1 : Number((process.argv[process.argv.indexOf("--upto") + 1]) || 6) || 6;
+const limitArg = process.argv.indexOf("--upto");
+const defaultLimit = CREW ? 2 : 6;
+const upto = (limitArg < 0 ? defaultLimit : Number(process.argv[limitArg + 1])) || defaultLimit;
 const problems = [], notes = [];
 let found = 0, missing = 0, later = 0, stage = 1;
 
@@ -435,7 +437,7 @@ if (!WINTER && !CREW) {
   for (const loop of ["wind_speed", "engine_strain"]) audio("road", loop, 260);
 }
 
-// ── Crew Wave 1 (--crew) ──────────────────────────────────────────
+// ── Crew Waves 1 and 2 (--crew) ──────────────────────────────────────────
 if (CREW) {
   const markers = ["seat", "topper", "exhaust", "headlight", "plate", "bobble"];
   const groups = ["body", "glass", "lights_front", "lights_brake", "door", "tailgate", "strap", "axle_f", "axle_r"];
@@ -507,21 +509,40 @@ if (CREW) {
     for (const node of json.scenes[json.scene ?? 0].nodes) walk(node, origin);
   }
 
-  const bunny = path.join(A, "models/driver/hoptart_driver.glb");
-  glb(bunny, {
-    maxKB: 95, maxTris: 1800, maxMaterials: 1,
-    check(m, bad, json) {
-      checkFormat(bunny, json, bad);
-      const root = rootOf(json, "hoptart", bad);
-      if (root.translation?.some((v) => Math.abs(v) > epsilon)) bad("driver root must be at the head centre");
-      if (m.materials.length !== 1) bad("expected one material");
-      const min = [-0.21, -0.39, -0.24], max = [0.26, 0.40, 0.27];
-      if (m.min.some((v, i) => v < min[i] - epsilon) || m.max.some((v, i) => v > max[i] + epsilon)) {
-        bad("driver exceeds the cab fit box");
+  function crewDriver(name) {
+    const driver = path.join(A, "models/driver", `${name}_driver.glb`);
+    glb(driver, {
+      maxKB: 95, maxTris: 1800, maxMaterials: 1,
+      check(m, bad, json) {
+        checkFormat(driver, json, bad);
+        const root = rootOf(json, name, bad);
+        if (root.translation?.some((v) => Math.abs(v) > epsilon)) bad("driver root must be at the head centre");
+        if (m.materials.length !== 1) bad("expected one material");
+        const min = [-0.21, -0.39, -0.24], max = [0.26, 0.40, 0.27];
+        if (m.min.some((v, i) => v < min[i] - epsilon) || m.max.some((v, i) => v > max[i] + epsilon)) {
+          bad("driver exceeds the cab fit box");
+        }
       }
-    }
-  });
+    });
+  }
 
+  function crewPortrait(name) {
+    const portrait = path.join(A, "art", `crew_${name}.webp`);
+    if (stage > upto) {
+      later += 1;
+      return;
+    }
+    image(portrait, 512, 512, 45);
+    if (!fs.existsSync(portrait)) return;
+    const bytes = fs.readFileSync(portrait);
+    if (bytes.length < 30 || bytes.toString("ascii", 0, 4) !== "RIFF" ||
+        bytes.toString("ascii", 8, 16) !== "WEBPVP8X" || !(bytes[20] & 0x10)) {
+      fail(portrait, "expected a WebP with an alpha channel");
+    }
+  }
+
+  crewDriver("hoptart");
+  crewPortrait("hoptart");
   const truck = path.join(A, "models/trucks/truck_rooute.glb");
   glb(truck, {
     maxKB: 275, maxTris: 5000, maxMaterials: 6, nodes: [...groups, ...markers], materials,
@@ -569,15 +590,12 @@ if (CREW) {
     }
   });
 
-  const portrait = path.join(A, "art/crew_hoptart.webp");
-  image(portrait, 512, 512, 45);
-  if (fs.existsSync(portrait)) {
-    const bytes = fs.readFileSync(portrait);
-    if (bytes.length < 30 || bytes.toString("ascii", 0, 4) !== "RIFF" ||
-        bytes.toString("ascii", 8, 16) !== "WEBPVP8X" || !(bytes[20] & 0x10)) {
-      fail(portrait, "expected a WebP with an alpha channel");
-    }
+  stage = 2;
+  for (const id of ["subzero", "honeybeats", "snackspector"]) {
+    crewDriver(id);
+    crewPortrait(id);
   }
+  for (const id of ["barkbq", "waffle", "booklava"]) crewPortrait(id);
 }
 
 // ── Totals ────────────────────────────────────────────────────────
@@ -606,7 +624,7 @@ if (WINTER && !CREW) {
   notes.push(`winter batch: ${(winterKB / 1024).toFixed(1)} MB of 7 MB`);
   if (winterKB / 1024 > 7) problems.push(`winter batch: ${(winterKB / 1024).toFixed(1)} MB, limit 7 MB`);
 }
-console.log(`${CREW ? "Crew Wave 1" : WINTER ? `Winter W1 to ${upto}` : `Milestones 1 to ${upto}`}: found ${found} files, ${missing} missing${later ? `, ${later} belong to later milestones` : ""}.`);
+console.log(`${CREW ? `Crew through Wave ${Math.min(upto, 2)}` : WINTER ? `Winter W1 to ${upto}` : `Milestones 1 to ${upto}`}: found ${found} files, ${missing} missing${later ? `, ${later} belong to later milestones` : ""}.`);
 notes.forEach((n) => console.log("  " + n));
 if (problems.length) {
   const shown = process.argv.includes("--all") ? problems : problems.slice(0, 40);

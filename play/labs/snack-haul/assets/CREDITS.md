@@ -317,3 +317,19 @@ Source files are in `shared-assets/art-source/snack-haul/crew-1.2/` in SnackPack
 | art/crew_hoptart.webp | Original faceted clay-style Blender sculpt and studio render based on the canonical `shared-assets/hop-tart.png`. Framed against the existing Corgi portrait and encoded as transparent WebP. |
 | models/driver/hoptart_driver.glb | Original low-poly Hop-Tart Bunny bust built with the Snack Haul Blender kit. One material with baked vertex colours. |
 | models/trucks/truck_rooute.glb | Original Roo Ute geometry, using the Rusty Pickup's node and material contract. Built with the Snack Haul Blender kit and baked vertex colours. |
+
+## Crew 1.2 · Wave 2
+
+Wave 2 Blender sources and full-resolution portrait masters are in `shared-assets/art-source/snack-haul/crew-1.2/` in SnackPack Universe. All driver geometry uses baked vertex colours. The original clay-style portraits use the same studio setup as Hop-Tart Bunny.
+
+| File | Source / method |
+|---|---|
+| models/driver/subzero_driver.glb | Original Blender bust from the canonical `shared-assets/sub-zero-penguin.png`, with a short chef toque and navy bow tie. |
+| models/driver/honeybeats_driver.glb | Original Blender bust from `shared-assets/honey-beats-bear.png`, with a backwards blue cap and striped jumper. |
+| models/driver/snackspector_driver.glb | Original Blender bust from `shared-assets/snack-spector-raccoon.png`, with the eye mask and knit beanie. |
+| art/crew_subzero.webp | Studio render of the original Sub-Zero portrait sculpt in his chef toque and jacket. |
+| art/crew_honeybeats.webp | Studio render of the original Honey Beats portrait sculpt in his cap and striped jumper. |
+| art/crew_snackspector.webp | Studio render of the original Snack-Spector portrait sculpt in his beanie. |
+| art/crew_barkbq.webp | Original retriever portrait sculpt based on `shared-assets/bark-b-q-golden-retriever.png` and the shipped driver's chef hat and apron. |
+| art/crew_waffle.webp | Original bluejay portrait sculpt based on `shared-assets/belgian-waffle-bluejay.png` and the shipped driver's waffle body, blueberries and chef hat. |
+| art/crew_booklava.webp | Original owl portrait sculpt based on `shared-assets/booklava.png` and the shipped driver's cream facial discs and lilac sweater. |
