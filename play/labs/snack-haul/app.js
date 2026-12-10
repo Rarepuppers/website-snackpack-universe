@@ -92,7 +92,11 @@ function eventDate() {
 const currentEvent = () => SH.activeEvent(eventDate());
 const decemberDressing = () => eventDate().getMonth() === 11;
 const sleighOwned = () => save.trucks.includes("sleigh");
-const drivingTruck = () => save.truck === "sleigh" && (!sleighOwned() || !currentEvent()) ? "pickup" : save.truck;
+function drivingTruck() {
+  if (save.truck === "sleigh" && (!sleighOwned() || !currentEvent())) return "pickup";
+  if (save.truck === "rooute" && !ownsTruck("rooute")) return "pickup";
+  return save.truck;
+}
 const menuMusic = () => decemberDressing() ? "music_winter_menu" : "music_menu";
 function weekKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return localDate(d); }
 const level = (id) => save.upgrades[id] || 0;
@@ -105,7 +109,10 @@ const FREE_TRUCKS = ["pickup", "tuktuk"];
 // place of the purchase. Saves that already went further keep everything. ?full=1 opens the
 // whole game for testing and filming, and only on this computer's own server.
 const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const fullWeb = !nativeApp && ((localHost && params.get("full") === "1") || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]));
+const localFullWeb = !nativeApp && localHost && params.get("full") === "1";
+const fullWeb = !nativeApp && (localFullWeb || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]));
+const crewPro = () => nativeApp ? !!save.pro : localFullWeb;
+const ownsTruck = (id) => id === "rooute" ? crewPro() : save.trucks.includes(id);
 delete save.webFull;
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.snackhaul&referrer=utm_source%3Dwebsite%26utm_medium%3Dweb-demo%26utm_campaign%3Dsnack-haul";
 // iPhone and iPad get the App Store: the website demo links to its listing, and
@@ -121,6 +128,7 @@ const STORE_NAME = appleDevice ? "the App Store" : "Google Play";
 // a WebView that has ReactNativeWebView, so either check alone keeps this out of them.
 const webTrial = !nativeApp && location.protocol !== "file:" && !fullWeb && !save.pro;
 const TRIAL_LEVEL = 3, TRIAL_START = "bakery-3";
+const releasedTruckCount = SH.TRUCKS.filter((t) => t.id !== "rooute").length;
 if (webTrial && !save.gifts.webTrial) {
   SH.UPGRADES.forEach((u) => { save.upgrades[u.id] = Math.max(save.upgrades[u.id] || 0, TRIAL_LEVEL); });
   save.gifts = Object.assign({}, save.gifts, { webTrial: true, straps: true });
@@ -140,7 +148,7 @@ const routePaid = (d) => paywalled() && d.region > 0 && !d.daily && !d.winter &&
 const testOpen = (t) => webTrial || regionStars(0) >= t.at;
 // A region is paid when none of its roads are free.
 const regionPaid = (r) => r > 0 && paywalled() && !SH.DELIVERIES.some((d) => d.region === r && SH.isFree(d.id));
-const truckPaid = (id) => paywalled() && id!=="sleigh" && !FREE_TRUCKS.includes(id);
+const truckPaid = (id) => id === "rooute" ? !crewPro() : paywalled() && id !== "sleigh" && !FREE_TRUCKS.includes(id);
 const billing = { ready: false, price: "", busy: false, note: "" };
 const regionReached = (r) => roadOpen(SH.DELIVERIES.find((d) => d.region === r));
 const regionOpen = (r) => !regionPaid(r) && regionReached(r);
@@ -207,7 +215,7 @@ const GOALS = [
   { id: "bakery", icon: "🥐", name: "Bakery Boss", desc: "Three stars on all of Bakery Hills.", coins: 100, test: () => regionStars(0) === 24 },
   { id: "dunes", icon: "🥛", name: "Cream of the Crop", desc: "Reach Honey Harbour.", coins: 80, test: () => regionFull(2) },
   { id: "chilli", icon: "🌶️", name: "Feeling the Heat", desc: "Reach Chilli Ridge.", coins: 120, test: () => regionFull(4) },
-  { id: "fleet", icon: "🚚", name: "Second Set of Wheels", desc: "Buy another truck.", coins: 50, test: () => save.trucks.length >= 2 },
+  { id: "fleet", icon: "🚚", name: "Second Set of Wheels", desc: "Buy another truck.", coins: 50, test: () => SH.TRUCKS.some((truck) => truck.id !== "pickup" && ownsTruck(truck.id)) || sleighOwned() },
   { id: "maxed", icon: "🔧", name: "Fully Tuned", desc: "Max out one upgrade.", coins: 100, test: () => SH.UPGRADES.some((u) => level(u.id) >= SH.MAX_LEVEL) },
   { id: "streak", icon: "📅", name: "Regular Run", desc: "Do the daily delivery 3 days in a row.", coins: 90, test: () => save.daily.streak >= 3 },
   { id: "harbour", icon: "⚓", name: "Harbour Master", desc: "Reach Frosty Pass.", coins: 100, test: () => regionFull(3) },
@@ -247,12 +255,53 @@ function regionStars(r) { return SH.regionStars(r, save.stars); }
 // ════ Authored images: each falls back to the emoji or text it replaces ═
 const ico = (name, fallback = "", cls = "ico") => (has("ui/" + name + ".webp") ? `<img class="${cls}" src="${url("ui/" + name + ".webp")}" alt="">` : fallback);
 const artUrl = (name) => (has("art/" + name + ".webp") ? url("art/" + name + ".webp") : "");
-const DRIVERS = [["corgi", "Corgi-on-the-Cob"], ["barkbq", "Bark-B-Q"], ["waffle", "Belgian Waffle"], ["booklava", "Booklava"]];
+const DRIVERS = [
+  { id: "corgi", name: "Corgi-on-the-Cob", art: "customer_corgi" },
+  { id: "barkbq", name: "Bark-B-Q" },
+  { id: "waffle", name: "Belgian Waffle" },
+  { id: "booklava", name: "Booklava" },
+  { id: "hoptart", name: "Hop-Tart Bunny", region: "bakery", stars: 8, best: "tuktuk", line: "Horn OK, please!" },
+  { id: "subzero", name: "Sub-Zero Penguin", pro: true, best: "hauler", winterBest: "sleigh", line: "Chains on, eh? Ice road ahead." },
+  { id: "honeybeats", name: "Honey Beats Bear", pro: true, region: "harbour", stars: 8, best: "pickup", line: "Lekker load, hey!" },
+  { id: "snackspector", name: "Snack-Spector Raccoon", pro: true, region: "market", stars: 8, best: "buggy", line: "Sweet as. Nobody saw nothing." },
+];
+if (!save.crew || typeof save.crew !== "object" || Array.isArray(save.crew)) save.crew = {};
+const bunny = DRIVERS.find((d) => d.id === "hoptart");
+const driverArt = (d) => artUrl(d.art || "crew_" + d.id);
+const driverReady = (d) => d.id === "corgi" || hasModel("driver/" + d.id + "_driver");
+const driverRegion = (d) => SH.REGIONS.findIndex((region) => region.id === d.region);
+const driverStars = (d) => d.region ? regionStars(driverRegion(d)) : 0;
+const driverUnlocked = (d) => driverReady(d) && (!d.pro || crewPro()) && (!d.region || driverStars(d) >= d.stars);
+const activeDriver = () => DRIVERS.find((d) => d.id === save.driver && driverUnlocked(d)) || DRIVERS[0];
+function bunnyProgress() {
+  const stars = driverStars(bunny);
+  const left = bunny.stars - stars;
+  return driverReady(bunny) && stars >= 4 && left > 0
+    ? `${left} more ${left === 1 ? "star" : "stars"} to meet ${bunny.name}` : "";
+}
+function pairedDriver(truckId) {
+  const driver = state.runDriver;
+  if (!driver?.best) return null;
+  const best = driver.winterBest && currentEvent() ? driver.winterBest : driver.best;
+  return truckId === best ? driver : null;
+}
+function crewMeeting() {
+  const driver = DRIVERS.find((d) => d.best && driverUnlocked(d) && !save.crew[d.id]);
+  if (!driver) return "";
+  save.crew[driver.id] = true;
+  const art = artUrl("crew_meet"), portrait = driverArt(driver);
+  return `<section class="crew-meet"${art ? ` style="--crew-depot:url('${art}')"` : ""} aria-label="Meet ${driver.name}">
+    ${portrait ? `<img src="${portrait}" alt="">` : ""}
+    <div><h3>Meet ${driver.name}</h3><p>${esc(driver.line)}</p>
+    <div class="row"><button class="btn" data-act="crew-drive" data-driver="${driver.id}">Drive with ${driver.name}</button>
+    <button class="btn" data-act="crew-dismiss">Not now</button></div></div>
+  </section>`;
+}
 const TOPPERS = [["", "None"], ["moonpie", "Moon Pie"], ["croissant", "Croissant"], ["corn", "Corn cob"], ["chilli", "Chilli"], ["cone", "Ice-cream cone"], ["pretzel", "Pretzel"], ["donut", "Doughnut"], ["honey", "Honey pot"], ["crown", "Crown"]];
 const GARAGE_TABS = { trucks: "Trucks", style: "Style", upgrades: "Upgrades", depot: "Depot" };
 function look(truckId = drivingTruck()) {
   const p = PAINTS.concat(WINTER_PAINTS).find((x) => x.id === save.paint[truckId]);
-  return { driver: save.driver, topper: save.topper, upgrades: save.upgrades, paint: p && paintOwned(p) ? p.colors : null };
+  return { driver: activeDriver().id, topper: save.topper, upgrades: save.upgrades, paint: p && paintOwned(p) ? p.colors : null };
 }
 
 // ════ Truck mastery: distance delivered in a truck, levels 1 to 10 ═
@@ -269,7 +318,8 @@ const PAINTS = [
     ["van", [["Fresh Loaf", "#e9c48a", "#7a4a2a"], ["Seaside", "#5fa8d3", "#fff7e6"], ["Midnight Rye", "#2e3448", "#e7a23c"]]],
     ["buggy", [["Sand Storm", "#d8b56a", "#3b2f22"], ["Coral", "#f07a5a", "#1f2a33"], ["Jungle", "#3f8a4e", "#f2d14a"]]],
     ["hauler", [["Glacier", "#a9d6e8", "#2b4a66"], ["Racing Green", "#245a3a", "#e9d9a8"], ["Royal", "#3c3f9a", "#f2c84b"]]],
-    ["monster", [["Grape Soda", "#8a4fd0", "#ffe14d"], ["Lava", "#d63b1f", "#2a1d1a"], ["Toxic Lime", "#9be02f", "#202020"]]]]
+    ["monster", [["Grape Soda", "#8a4fd0", "#ffe14d"], ["Lava", "#d63b1f", "#2a1d1a"], ["Toxic Lime", "#9be02f", "#202020"]]],
+    ["rooute", [["Bottlebrush", "#ad3033", "#f5d6a0"], ["Blue Gum", "#477a82", "#e0d7ac"], ["Golden Wattle", "#e8ad31", "#234c3a"]]]]
     .flatMap(([truck, list]) => list.map(([name, a, b], i) => ({ id: truck + "-" + (i + 1), name, colors: [a, b], how: { truck, level: [3, 6, 9][i] } }))),
   ...[["Golden Crust", "#e0a43a", "#5a3a1e"], ["Buttermilk", "#f4ecd2", "#4f88b8"], ["Honeycomb", "#f2b42c", "#3a2a14"], ["Frostbite", "#dff2fa", "#3a78b0"], ["Ghost Pepper", "#e8452c", "#ffd23f"], ["Neon Night", "#1e1b3a", "#ff4fa3"]]
     .map(([name, a, b], r) => ({ id: "region-" + r, name, colors: [a, b], how: { region: r } })),
@@ -412,6 +462,7 @@ function stopLoop(loop) {
 }
 // Idle and drive loops for one truck. Without both files the oscillators stay in charge.
 function engineLoops(truckId) {
+  if (truckId === "rooute") truckId = "pickup";
   audio.wantEngine = truckId;
   if (!audio.ctx) return;
   if (audio.loops) { stopLoop(audio.loops.idle); stopLoop(audio.loops.drive); audio.loops = null; }
@@ -877,7 +928,8 @@ function startDelivery(delivery) {
   }
   // Paid content never starts without the unlock (Next delivery can point past Bakery Hills).
   if (routePaid(delivery)) return showUnlock("route");
-  if (delivery.truck && !delivery.loan && truckPaid(delivery.truck) && !save.trucks.includes(delivery.truck)) return showUnlock("truck");
+  if (delivery.truck === "rooute" && !ownsTruck("rooute")) return showUnlock("crew-truck");
+  if (delivery.truck && !delivery.loan && truckPaid(delivery.truck) && !ownsTruck(delivery.truck)) return showUnlock("truck");
   if (!delivery.garageTrial) state.garageReturn = null;
   state.resultContext = state.resultReplay = null;
   state.routeSheetTrigger = null;
@@ -911,6 +963,7 @@ function startDelivery(delivery) {
   roadLoops(region.id);
   state.hudLoad = state.hudCoins = state.hudClock = null;
   world.look = look(truckId);
+  state.runDriver = DRIVERS.find((d) => d.id === world.look.driver);
   world.reduceMotion = !save.shake;
   state.ghost = delivery.winter ? null : makeGhost(delivery);
   world.ghostGame = state.ghost ? state.ghost.game : null;
@@ -1073,7 +1126,7 @@ function finishDelivery(g) {
   // Mastery grows with distance driven on a delivery made, or any Long Haul.
   const truckId = g.spec.id, mBefore = masteryLevel(truckId);
   let masteryPay = 0, masteryUp = 0;
-  if ((r.status === "done" || d.long) && save.trucks.includes(truckId)) {
+  if ((r.status === "done" || d.long) && ownsTruck(truckId)) {
     save.mastery[truckId] = (save.mastery[truckId] || 0) + r.metres;
     masteryPay = Math.round(r.earned * masteryBonus(truckId));
     if (masteryPay) { save.coins += masteryPay; s.earned += masteryPay; }
@@ -1209,6 +1262,9 @@ function finishDelivery(g) {
   const goals = checkGoals(r);
   const newRegion = maxRegion() > beforeRegion ? SH.REGIONS[maxRegion()].name : null;
   if (newRegion && maxRegion() === 1) earnLasso("lasso-dunes", "Welcome to Dairy Dunes");
+  const meeting = r.status === "done" ? crewMeeting() : "";
+  const pair = r.status === "done" ? pairedDriver(truckId) : null;
+  const crewProgress = bunnyProgress();
   persist();
 
   const why = { empty: "You reached the depot empty. You keep your road coins. Deliver at least one item to clear the route.", porches: "Make at least one porch delivery to clear this route.", flip: "The truck ended up on its roof.", fuel: "You ran out of fuel." }[r.reason] || "";
@@ -1229,6 +1285,8 @@ function finishDelivery(g) {
     ${d.topup ? `<p>Score ${r.score}${longBest ? ". Your best today!" : ", today's best " + ((save.topupBest || {})[d.id] || 0) + "."} Every load on board at a stop scores. Same road all day, a new one tomorrow.</p>` : d.long ? `<p>Score ${r.score}${longBest ? ". New best for this truck!" : ", best " + (save.long[r.truck] || 0) + "."} Best distance in ${esc(SH.REGIONS[d.region].name)}: ${save.longBest[d.region] || 0} m</p>` : `<div class="stars" aria-label="${r.stars} stars">${[...stars].map((c) => `<span>${c === "★" ? ico("star_on", c, "ico star") : ico("star_off", c, "ico star")}</span>`).join("")}</div>`}
     ${progress ? `<p class="career-result" role="status">${esc(progress)}</p>` : ""}
     ${onward ? `<p class="career-next" data-result-next>${esc(onward.detail)}</p>` : ""}
+    ${meeting || (crewProgress ? `<p class="nextbest">${esc(crewProgress)}</p>` : "")}
+    ${pair ? `<p class="nextbest">${pair.name} · ${esc(pair.line)}</p>` : ""}
     ${career ? `<p class="sub">${esc(starGuide(r.total, d.dropoffs))}</p>` : ""}
     ${d.daily && r.status === "done" ? `<p class="sub">${save.daily.streak}-day streak · The next Daily opens at local midnight.</p>` : ""}
     ${why && !d.long ? `<p>${esc(why)}</p>` : ""}
@@ -1305,12 +1363,14 @@ function finishWinterRun(report, delivery) {
   const next=delivery.orderKind==="route" && SH.WINTER_ROUTES[delivery.index+1];
   const event=currentEvent();
   const canAdvance=done && next && event && canStartWinter(event,seasonProgress(save,event.key),next,sleighOwned());
+  const pair = done ? pairedDriver(report.truck) : null;
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
     <h2>${done ? "Present round complete" : "Delivery failed"}</h2>
     <div class="stars" aria-label="${report.stars} stars">${"★".repeat(report.stars)}${"☆".repeat(3-report.stars)}</div>
     <p>${report.kept} of ${report.total} homes visited · ${coins} coins</p>
     ${reason ? `<p>${esc(reason)}</p>` : ""}
     ${rewards.map((reward)=>`<div class="unlocked">${esc(reward)}</div>`).join("")}
+    ${pair ? `<p class="nextbest">${pair.name} · ${esc(pair.line)}</p>` : ""}
     ${delivery.orderKind==="workshop" && report.stars<2 ? "<p>Earn two stars to complete this order.</p>" : ""}
     </div>
     <div class="row delivery-actions">
@@ -1541,7 +1601,7 @@ function trialCard(r, d) {
   if (!key || save.gifts[key]) return "";
   save.gifts[key] = save.gifts.trialThree = true;
   persist();
-  return `<div class="offer trial-card"><b>${finished ? "You cleared Bakery Hills!" : "Enjoying the drive?"}</b> Keep going in the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${SH.TRUCKS.length} trucks, with bigger jumps. It's free to start.
+  return `<div class="offer trial-card"><b>${finished ? "You cleared Bakery Hills!" : "Enjoying the drive?"}</b> Keep going in the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks, with bigger jumps. It's free to start.
     <div class="row">${storeLinks()}<button class="btn" data-act="trial-close">Not now</button></div></div>`;
 }
 function trialWelcome() {
@@ -1550,7 +1610,7 @@ function trialWelcome() {
   const fresh = !save.stats.deliveries && !save.stats.failed && !Object.keys(save.stars).length;
   sheet.innerHTML = `<h2>Welcome to the web trial!</h2>
     <p>Your truck is already upgraded, so you can hit the big jumps straight away. Bakery Hills and a few roads beyond it are open to explore.</p>
-    <p>For the full adventure, get the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${SH.TRUCKS.length} trucks. It's free to start.</p>
+    <p>For the full adventure, get the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks. It's free to start.</p>
     <div class="row trial-row"><button class="btn primary" data-act="${fresh ? "trial-start" : "close"}">${fresh ? "Start driving" : "Keep driving"}</button>${storeLinks(false)}</div>`;
   veil.classList.add("on");
   sheet.querySelector(".btn").focus({ preventScroll: true });
@@ -1569,32 +1629,41 @@ function offerCard(r, d) {
 const regionStrip = () => `<div class="strip">${SH.REGIONS.slice(1).map((r) => `<i style="background-image:url('${artUrl("region_" + r.id)}')"><span>${esc(r.name)}</span></i>`).join("")}</div>`;
 function unlockSheet() {
   const price = billing.price || "";
+  const hero = artUrl("unlock_hero_crew") || artUrl("unlock_hero");
+  const heroClass = artUrl("unlock_hero_crew") ? "unlock-hero crew-hero" : "unlock-hero";
+  const remainingDrivers = DRIVERS.filter((d) => d.pro && d.region && driverReady(d)).length;
+  const crewInfo = driverReady(DRIVERS.find((d) => d.id === "subzero")) && hasModel("trucks/truck_rooute");
   // Same shape as the other apps' custom unlock screens: hero, what you get, one-time
   // price, restore, and a plain message when the store can't be reached.
   if (save.pro) {
-    sheet.innerHTML = `${artUrl("unlock_hero") ? `<div class="unlock-hero" style="background-image:url('${artUrl("unlock_hero")}')"></div>` : ""}
-      <h2>You're all set</h2><p>Every region, Special Order, Long Haul and truck is open, and the Bread Van is parked in your garage. Thanks for supporting Snack Haul.</p>
+    sheet.innerHTML = `${hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"></div>` : ""}
+      <h2>You're all set</h2><p>Every region, Special Order, Long Haul and truck is open, and the Bread Van is parked in your garage.${crewInfo && crewPro() ? " Sub-Zero Penguin and the Roo Ute are ready to drive." : ""} Thanks for supporting Snack Haul.</p>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="unlock-close">Let's drive</button></div>`;
     return;
   }
   const c = paidCounts(), from = state.unlockFrom;
-  const title = from === "truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Unlock Pro";
+  const title = from === "truck" || from === "crew-truck" ? "Keep every truck" : from === "route" || from === "routes" ? "Open every road" : from === "long" ? "Long Haul everywhere" : from === "orders" ? "Meet every customer" : "Unlock Pro";
   const list = `<ul class="lines">
+      ${crewInfo && nativeApp ? "<li><span>Sub-Zero Penguin and the Roo Ute, yours straight away</span><b>✓</b></li>" : ""}
       <li><span>${c.regions} more regions and ${c.routes} more routes</span><b>✓</b></li>
       <li><span>${c.orders} Special Orders from ${c.regions} customers</span><b>✓</b></li>
-      <li><span>${c.trucks.map((t) => t.name).join(", ")}. The Bread Van is yours straight away</span><b>✓</b></li>
+      <li><span>${c.trucks.filter((t) => t.id !== "rooute").map((t) => t.name).join(", ")}. The Bread Van is yours straight away</span><b>✓</b></li>
+      ${nativeApp && remainingDrivers ? `<li><span>${remainingDrivers === 2 ? "Two" : remainingDrivers} more ${remainingDrivers === 1 ? "driver" : "drivers"} to meet</span><b>✓</b></li>` : ""}
       <li><span>Long Haul in every region</span><b>✓</b></li>
       <li><span>Future regions included</span><b>✓</b></li>
     </ul>`;
   if (!nativeApp) {
-    sheet.innerHTML = `<h2>${esc(title)}</h2>${regionStrip()}${list}
+    const crewPreview = from === "crew-driver" || from === "crew-truck";
+    sheet.innerHTML = `${crewPreview && hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"></div>` : ""}
+      <h2>${crewPreview ? "Crew in the app" : esc(title)}</h2>
+      ${crewPreview ? '<p>The Roo Ute and Pro drivers are part of the Crew app update.</p>' : ""}${regionStrip()}${list}
       <div class="row" style="margin-top:10px">${storeLinks()}<button class="btn" data-act="unlock-close">Not now</button></div>
       <p class="note">This web trial has the free part of the game. In the app, one payment opens the rest, with no ads.</p>`;
     return;
   }
   const unavailable = !billing.ready && billing.waited;
   const buy = billing.busy ? "Waiting for " + STORE_NAME + "…" : unavailable ? "Try again" : !billing.ready ? "Loading the store…" : "Unlock" + (price ? " for " + price : "");
-  sheet.innerHTML = `${artUrl("unlock_hero") ? `<div class="unlock-hero" style="background-image:url('${artUrl("unlock_hero")}')"><span class="badge-one">One-time</span></div>` : ""}
+  sheet.innerHTML = `${hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"><span class="badge-one">One-time</span></div>` : ""}
     <h2>${esc(title)}</h2>${regionStrip()}${list}
     ${billing.note ? `<p class="challenge">${esc(billing.note)}</p>` : unavailable ? `<p class="challenge">The store price isn't available right now. You can keep playing and try again later.</p>` : ""}
     <div class="row" style="margin-top:10px">
@@ -1612,7 +1681,7 @@ function askForPrice() {
   state.priceTimer = setTimeout(() => { if (!billing.ready) { billing.waited = true; if (state.unlockOpen) unlockSheet(); } }, 6000);
 }
 function showUnlock(from) {
-  if (!paywalled()) return;
+  if (!paywalled() && (crewPro() || (from !== "crew-driver" && from !== "crew-truck"))) return;
   if (state.mode === "result" && !state.unlockOpen) {
     state.unlockResult = sheet.innerHTML;
     state.unlockResultScroll = sheet.querySelector(".delivery-details")?.scrollTop || 0;
@@ -1645,7 +1714,11 @@ window.SnackHaulBilling = (b) => {
   if (typeof b.pro === "boolean" && b.pro !== wasPro) {
     save.pro = b.pro;
     // The owner's gift: the Bread Van, so the garage changes the moment the game is bought.
-    if (b.pro && !save.gifts.van) { save.gifts.van = true; if (!save.trucks.includes("van")) save.trucks.push("van"); }
+    if (b.pro && !save.gifts.van) { save.gifts.van = true; if (!ownsTruck("van")) save.trucks.push("van"); }
+    if (!b.pro) {
+      if (save.truck === "rooute") save.truck = "pickup";
+      if (DRIVERS.some((d) => d.id === save.driver && d.pro)) save.driver = "corgi";
+    }
     persist();
     if (b.pro) { toast("Full game unlocked! The Bread Van is in your garage.", 2600); play("unlock", 0.8) || play("goal", 0.7); }
   }
@@ -1702,6 +1775,18 @@ sheet.addEventListener("click", (e) => {
   ensureAudio();
   if (a === "unlock-close") return closeUnlock();
   if (a === "trial-close") return b.closest(".offer").remove();
+  if (a === "crew-drive" || a === "crew-dismiss") {
+    const card = b.closest(".crew-meet");
+    if (!card) return;
+    const driver = DRIVERS.find((d) => d.id === b.dataset.driver);
+    if (a === "crew-drive" && driver && driverUnlocked(driver)) {
+      save.driver = driver.id;
+      persist();
+    }
+    card.remove();
+    focusResult();
+    return;
+  }
   if (a === "trial-start") return startDelivery(SH.findDelivery(TRIAL_START));
   if (a === "winter") return toMenu(currentEvent() ? "winter" : "home");
   if (a === "winter-next") return startDelivery(SH.WINTER_ROUTES[state.delivery.index+1]);
@@ -1709,7 +1794,7 @@ sheet.addEventListener("click", (e) => {
   if (a === "delivery-back") return backToDeliveries();
   if (a === "garage-try") {
     const truck = SH.TRUCKS.find((t) => t.id === b.dataset.truck);
-    if (!truck) return;
+    if (!truck || (truck.id === "rooute" && !ownsTruck("rooute"))) return;
     const road = SH.TEST_DRIVES.find((d) => d.truck === truck.id && testOpen(d)) || SH.findDelivery("bakery-1");
     return startDelivery({ ...road, truck: truck.id, loan: true, testDrive: true, garageTrial: true });
   }
@@ -1741,6 +1826,7 @@ sheet.addEventListener("click", (e) => {
       if (!raw.startsWith("SH1.")) throw new Error("code");
       const data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
       if (!data || typeof data !== "object" || !data.stars) throw new Error("code");
+      data.pro = !!save.pro; // The purchase stays with the store account on this device.
       data.savedAt = Date.now();
       localStorage.setItem(KEY, JSON.stringify(data));
       tellApp({ type: "save", data: JSON.stringify(data) });
@@ -1847,11 +1933,13 @@ function bindPedal(button, name) {
 }
 bindPedal($("gas"), "gas"); bindPedal($("brake"), "brake");
 const KEYS = { ArrowRight: "gas", KeyD: "gas", ArrowLeft: "brake", KeyA: "brake" };
-const HORNS = { pickup: "horn_pickup", van: "horn_pickup", hauler: "horn_monster", monster: "horn_monster", tuktuk: "horn_tuktuk", buggy: "horn_tuktuk" };
+const HORNS = { rooute: "horn_rooute", pickup: "horn_pickup", van: "horn_pickup", hauler: "horn_monster", monster: "horn_monster", tuktuk: "horn_tuktuk", buggy: "horn_tuktuk" };
 function horn() {
   if (state.mode !== "drive") return;
+  const pair = pairedDriver(state.game.spec.id);
+  if (pair && play("horn_" + pair.id, .7)) return;
   if (state.game.spec.runners) play("horn_sleigh",.65) || [682,886,1082].forEach((f,i)=>beep(f,.20,"triangle",.05,i*.07));
-  else play(HORNS[state.game.spec.id] || "horn_pickup",.7);
+  else play(HORNS[state.game.spec.id] || "horn_pickup", .7) || play("horn_pickup", .7);
 }
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyH" && !e.repeat) horn();
@@ -1900,7 +1988,9 @@ function nextUp() {
     const target = upgrade.name + " level " + upgrade.level;
     c.push({ text: remaining > 0 ? `${remaining} coins to ${target}` : `${target} is affordable`, left: Math.max(0, remaining / upgrade.cost) });
   }
-  return c.sort((a, b) => a.left - b.left).slice(0, 3);
+  const progress = bunnyProgress();
+  const ranked = c.sort((a, b) => a.left - b.left);
+  return progress ? [{ text: progress }, ...ranked.slice(0, 2)] : ranked.slice(0, 3);
 }
 
 function homeScreen() {
@@ -2146,12 +2236,15 @@ function garageScreen() {
   const event=currentEvent();
   const fleet = event || sleighOwned() ? SH.TRUCKS.concat(SH.EVENT_TRUCKS) : SH.TRUCKS;
   const trucks = fleet.map((t) => {
-    const owned = save.trucks.includes(t.id), selected = save.truck === t.id;
+    if (t.id === "rooute" && !hasModel("trucks/truck_rooute")) return "";
+    const owned = ownsTruck(t.id), selected = owned && save.truck === t.id;
     if (t.id==="sleigh" && (!owned || !event)) return `<button class="truck" disabled><b>Jingle Sleigh</b><small>${owned?"Back next winter":"Earn it at Advent door 3"}</small></button>`;
     const action = owned ? `data-truck="${t.id}" aria-pressed="${selected}"` : `data-compare="${t.id}"`;
-    const price = selected ? "Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + " Full game" : ico("coin", "🪙") + " " + t.cost;
+    const price = selected ? "Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? " In the app" : " Full game") : ico("coin", "🪙") + " " + t.cost;
     return `<button class="truck" ${action}>
-      ${artUrl("portrait_" + t.id) ? `<img class="portrait" src="${artUrl("portrait_" + t.id)}" alt="">` : ""}<b>${esc(t.name)}</b><small>${esc(t.desc)}</small>${owned ? `<small class="mastery">Mastery ${masteryLevel(t.id)}${masteryLevel(t.id) < 10 ? " · " + (MASTERY_KM[masteryLevel(t.id)] - (save.mastery[t.id] || 0) / 1000).toFixed(1) + " km to " + (masteryLevel(t.id) + 1) : ""}</small>` : ""}<span class="price">${price}</span></button>`;
+      ${artUrl("portrait_" + t.id) ? `<img class="portrait" src="${artUrl("portrait_" + t.id)}" alt="">` : ""}<b>${esc(t.name)}</b><small>${esc(t.desc)}</small>
+      ${t.id === "rooute" ? `<small>Speed ${t.stats.speed} · Grip ${t.stats.grip} · Load ${t.stats.load}</small>` : ""}
+      ${owned ? `<small class="mastery">Mastery ${masteryLevel(t.id)}${masteryLevel(t.id) < 10 ? " · " + (MASTERY_KM[masteryLevel(t.id)] - (save.mastery[t.id] || 0) / 1000).toFixed(1) + " km to " + (masteryLevel(t.id) + 1) : ""}</small>` : ""}<span class="price">${price}</span></button>`;
   }).join("");
   const best = bestNext();
   const ups = SH.UPGRADES.map((u) => {
@@ -2159,12 +2252,11 @@ function garageScreen() {
     return `<div class="up"><b>${ico("up_" + u.id, u.icon)} ${esc(u.name)}${best && best.id === u.id ? '<span class="best">Best next</span>' : ""}</b><span class="pips">${"●".repeat(lv)}${"○".repeat(SH.MAX_LEVEL - lv)}</span><small>${esc(u.desc)}${cost != null ? `<span class="next">${esc(UPGRADE_NEXT[u.id](lv))}</span>` : ""}</small>
       ${cost == null ? '<button class="btn" disabled>Max</button>' : `<button class="btn" data-up="${u.id}"${save.coins < cost ? " disabled" : ""}>${ico("coin", "🪙")} ${cost}</button>`}</div>`;
   }).join("");
-  // Drivers and roof toppers appear once their models are delivered.
-  const pick = (kind, list, folder, suffix) => {
+  const pickTopper = (list) => {
     // The Moon Pie comes from the Night Baker goal, and has a code-built stand-in.
-    const have = list.filter(([id]) => id === "" || save.winterRewards[id] || (id === "moonpie" ? !!save.achieved.nightbaker : hasModel(folder + id + suffix)));
+    const have = list.filter(([id]) => id === "" || save.winterRewards[id] || (id === "moonpie" ? !!save.achieved.nightbaker : hasModel("toppers/topper_" + id)));
     if (have.length < 2) return "";
-    return `<div class="set"><b>${ico(kind)} ${kind === "driver" ? "Driver" : "Roof topper"}</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="${kind}" data-val="${id}" aria-pressed="${save[kind] === id}">${kind === "driver" && artUrl("customer_" + id) ? `<img class="ico" src="${artUrl("customer_" + id)}" alt=""> ` : ""}${esc(name)}</button>`).join("")}</div></div>`;
+    return `<div class="set"><b>${ico("topper")} Roof topper</b><div class="opts">${have.map(([id, name]) => `<button class="tab" data-look="topper" data-val="${id}" aria-pressed="${save.topper === id}">${esc(name)}</button>`).join("")}</div></div>`;
   };
   const preview = state.paintPreview;
   const paintRow = `<div class="set paintset"><b>${ico("paint", "🎨")} Paint for the ${esc(SH.truckSpec(save.truck).name)}</b>
@@ -2177,7 +2269,21 @@ function garageScreen() {
       return `<button class="swatch" ${action} aria-pressed="${preview ? preview.id === p.id : save.paint[save.truck] === p.id}"><i style="background:linear-gradient(135deg, ${p.colors[0]} 60%, ${p.colors[1]} 60%)"></i>${own ? esc(p.name) : ico("lock", "🔒") + ` ${esc(p.name)}<span class="how">${esc(paintHow(p))}</span>`}</button>`;
     }).join("")}
     </div><small class="sub">${PAINTS.filter(paintOwned).length} of ${PAINTS.length} paints earned.</small></div>`;
-  const style = paintRow + pick("driver", DRIVERS, "driver/", "_driver") + pick("topper", TOPPERS.concat(WINTER_TOPPERS.filter(([id])=>save.winterRewards[id])), "toppers/topper_", "");
+  const selectedDriver = activeDriver().id;
+  const drivers = DRIVERS.filter(driverReady).map((d) => {
+    const unlocked = driverUnlocked(d), paid = d.pro && !crewPro(), selected = selectedDriver === d.id;
+    const status = selected ? "Driving" : unlocked ? "Ready" : paid ? (nativeApp ? "Full game" : "In the app")
+      : `${d.stars} ${SH.REGIONS[driverRegion(d)].name} stars · ${d.stars - driverStars(d)} to go`;
+    const action = unlocked ? `data-look="driver" data-val="${d.id}" aria-pressed="${selected}"`
+      : paid ? 'data-unlock="crew-driver"' : "disabled";
+    const portrait = driverArt(d);
+    return `<button class="crew-driver" ${action}>
+      ${portrait ? `<img src="${portrait}" alt="">` : ""}
+      <b>${d.name}</b><small>${unlocked ? "" : ico("lock", "🔒")} ${status}</small>
+    </button>`;
+  }).join("");
+  const style = `<div class="set crew-set"><b>${ico("driver")} Driver</b><div class="crew-drivers">${drivers}</div></div>`
+    + paintRow + pickTopper(TOPPERS.concat(WINTER_TOPPERS.filter(([id]) => save.winterRewards[id])));
   const stage = depotStage(), nextParts = DEPOT_PARTS[stage];
   const depot = `<h3 class="small">Depot</h3><p class="sub">Stage ${stage} of 5: ${esc(DEPOT_STAGES[stage - 1])}. ${nextParts != null ? (nextParts - save.parts) + " more depot part" + (nextParts - save.parts === 1 ? "" : "s") + " from Special Orders for the next stage." : "Fully built."}</p>
     <div class="swatches extras">${EXTRAS.map(([id, name, cost]) => { const own = save.extras.includes(id); return `<button class="swatch" data-extra="${id}"${own || save.coins < cost ? " disabled" : ""} aria-pressed="${own}">${esc(name)}<small>${own ? "Built ✓" : ico("coin", "🪙") + " " + cost}</small></button>`; }).join("")}</div>`;
@@ -2205,11 +2311,13 @@ function compareGarageTruck(id) {
     const difference = truck.stats[key] - current.stats[key];
     return `<li><span>${label}</span><b>${difference === 0 ? "Same" : difference > 0 ? "+" + difference : difference}</b></li>`;
   }).join("");
-  const buy = truckPaid(id) ? '<button class="btn" data-unlock="truck">See Full Game</button>'
+  const lockedCrewTruck = id === "rooute" && !ownsTruck(id);
+  const buy = lockedCrewTruck ? `<button class="btn primary" data-unlock="crew-truck">${nativeApp ? "See Full Game" : "Crew in the app"}</button>`
+    : truckPaid(id) ? '<button class="btn" data-unlock="truck">See Full Game</button>'
     : `<button class="btn" data-act="garage-buy" data-truck="${id}"${save.coins < truck.cost ? " disabled" : ""}>Buy for ${truck.cost} coins</button>`;
   sheet.innerHTML = `<h2>${esc(truck.name)}</h2><p>${esc(truck.desc)}</p>
     <p class="sub">Ratings compared with your ${esc(current.name)}</p><ul class="lines">${stats}</ul>
-    <div class="row"><button class="btn primary" data-act="garage-try" data-truck="${id}">Try it</button>
+    <div class="row">${lockedCrewTruck ? "" : `<button class="btn primary" data-act="garage-try" data-truck="${id}">Try it</button>`}
     ${buy}<button class="btn" data-act="close">Close</button></div>`;
   veil.classList.add("on");
 }
@@ -2217,7 +2325,7 @@ function compareGarageTruck(id) {
 function selectGarageTruck(id) {
   const spec = SH.truckSpec(id);
   if (spec.id !== id || (id === "sleigh" && (!sleighOwned() || !currentEvent()))) return;
-  if (!save.trucks.includes(id)) {
+  if (!ownsTruck(id)) {
     if (truckPaid(id) || save.coins < spec.cost) return;
     save.coins -= spec.cost;
     save.trucks.push(id);
@@ -2319,7 +2427,13 @@ ui.addEventListener("click", (e) => {
   }
   if ((b = t("[data-unlock]"))) return showUnlock(b.dataset.unlock);
   if ((b = t("[data-restore]"))) return restoreFullGame();
-  if ((b = t("[data-look]"))) { save[b.dataset.look] = b.dataset.val; persist(); return renderScreen(); }
+  if ((b = t("[data-look]")) && !b.disabled) {
+    const { look: kind, val } = b.dataset;
+    if (kind === "driver" && !DRIVERS.some((d) => d.id === val && driverUnlocked(d))) return;
+    save[kind] = val;
+    persist();
+    return renderScreen();
+  }
   if ((b = t("[data-nav]"))) {
     const nav = b.dataset.nav;
     if (nav === "play") return followAction(careerAction());

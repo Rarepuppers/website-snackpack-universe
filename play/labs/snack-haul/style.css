@@ -197,6 +197,18 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .swatch[aria-pressed="true"] { border-color: var(--sun); } .swatch:disabled { opacity: .45; }
 .swatch .ico { width: 14px; height: 14px; }
 .truck .mastery { color: var(--sun); }
+.set.crew-set { display: block; }
+.crew-drivers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(105px, 22%)), 1fr)); gap: 8px; margin-top: 8px; }
+.crew-driver { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px; border: 2px solid transparent; border-radius: 13px; background: var(--panel-2); color: var(--ink); text-align: center; }
+.crew-driver[aria-pressed="true"] { border-color: var(--sun); }
+.crew-driver:disabled { opacity: 1; }
+.crew-driver b { font-family: var(--serif); }
+.crew-driver > img { width: 64px; height: 64px; object-fit: contain; }
+.crew-driver small { color: var(--soft); }
+.crew-meet { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 12px; margin: 10px 0; border-radius: 13px; background: linear-gradient(#2b1d14d9, #2b1d14ed), var(--crew-depot, none) center / cover; }
+.crew-meet img { width: clamp(54px, 13vw, 85px); }
+.crew-meet h3, .crew-meet p { margin: 0 0 6px; }
+.crew-meet button { min-height: 44px; }
 .set.paintset { display: block; } .set.paintset .swatches { width: 100%; } .set.paintset small.sub { display: block; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 6px 0 8px; }
 .cal .day { font-style: normal; text-align: center; padding: 7px 0; border-radius: 9px; background: var(--panel-2); font-weight: 700; font-size: .78rem; color: var(--soft); }
@@ -231,7 +243,9 @@ h3.small { font-size: 1.02rem; margin: 12px 0 2px; }
 .garage-continue small { display: block; font-weight: 600; }
 button.customer.locked { display: block; width: 100%; text-align: left; color: inherit; border: 0; font: inherit; cursor: pointer; }
 .unlock-hero { height: 96px; margin: -4px -4px 10px; border-radius: 12px; background-size: cover; background-position: center; position: relative; }
+.unlock-hero.crew-hero { height: clamp(105px, 25vw, 158px); background-position: center 60%; }
 .unlock-hero .badge-one { position: absolute; top: 8px; left: 8px; background: var(--sun); color: #33210a; font-weight: 800; font-size: .72rem; border-radius: 8px; padding: 3px 8px; }
+.unlock-hero.crew-hero .badge-one { right: 8px; left: auto; }
 /* Sheets never run off a short landscape phone: they scroll, and the unlock sheet tightens. */
 .sheet { max-height: calc(100vh - 24px); overflow-y: auto; }
 .sheet:has(> .delivery-details) {
