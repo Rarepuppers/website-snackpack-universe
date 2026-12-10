@@ -58,6 +58,8 @@ function load() {
   return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, dailyBests: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
 }
 const save = migrateStars(load());
+save.powers ??= []; // pickups met so far
+save.widest ??= 0;  // biggest the hole has ever been, in centimetres
 if (worldMap && !Q.has("world") && Object.hasOwn(worldNames,save.lastWorld) && accessible(save.lastWorld)) {
   campaignWorld = save.lastWorld;
 }
@@ -221,14 +223,14 @@ function fitHintOpacity() {
   if (save.settings.fitHints === "off" || (!tutorialRun && !(openingTable && game.level.order && game.targetAt == null))) return 0;
   return tutorialFadeAt == null ? 1 : Math.max(0, 1 - (game.time - tutorialFadeAt) / .45);
 }
-function toast(text, cls = "") {
+function toast(text, cls = "", ms = 1500) {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + cls;
   // Sit under the goal panel, however tall the order makes it.
   const panel = $("goal-text").parentElement.getBoundingClientRect();
   t.style.top = panel.height ? panel.bottom + 8 + "px" : "";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("on"), 1500);
+  toastTimer = setTimeout(() => t.classList.remove("on"), ms);
 }
 function setText(id, text) {
   const el = $(id);
@@ -245,6 +247,12 @@ function coach() {
     setText("steering",message);
   }
 }
+const POWERS = {
+  whisk: ["Whisk","Whisk! Snacks come from further away"],
+  syrup: ["Shrink Syrup","Shrink Syrup! Big things fit for a moment"]
+};
+// The hole's size, as you would measure it.
+function sizeText(cm) { return cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
 function hud() {
   const L = game.level, left = Math.ceil(game.left), goal = game.goal;
   if (game.left != null) {
@@ -278,13 +286,15 @@ function hud() {
       : `Eat ${Math.round(f * 100)}% · par ${L.par} s`);
   }
   const nm = game.nextMass(), cur = game.tierMass();
-  const frenzy = game.frenzy > 0;
+  const power = game.power, frenzy = game.frenzy > 0 && !power;
+  $("sizebar").classList.toggle("whisk",power?.type === "whisk");
+  $("sizebar").classList.toggle("syrup",power?.type === "syrup");
   if (frenzy !== $("sizebar").classList.contains("frenzy")) {
     $("sizebar").classList.toggle("frenzy",frenzy);
     $("size-icon").src = `assets/ui/${frenzy ? "frenzy" : "size"}.webp`;
   }
-  setText("size-label",frenzy ? "Snack Frenzy!" : `Size ${game.size()}${openingTable && nm != null ? ` → ${game.size() + 1}` : ""}`);
-  $("sizefill").style.width = frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
+  setText("size-label",power ? POWERS[power.type][0] : frenzy ? "Snack Frenzy!" : sizeText(game.width()) + (openingTable && nm != null ? ` → ${sizeText(game.width(game.hole.tier + 1))}` : ""));
+  $("sizefill").style.width = power ? power.left / TH.BALANCE.powerTime * 100 + "%" : frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
   const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
   if ($("gold-chip").getAttribute("aria-label") !== goldenLabel) {
@@ -313,10 +323,17 @@ function onEvents(events) {
         store();
       }
       sound.play("size_up"); buzz([18, 24, 24]);
-      toast(openingTable ? `Size ${game.size()} · bigger bites fit` : "Size up!", "growth");
+      toast(openingTable ? `${sizeText(game.width())} · bigger bites fit` : `${sizeText(game.width())} wide!`, "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
+    else if (e.type === "power") {
+      sound.play(sound.buffers.has("sfx/pickup_" + e.power) ? "pickup_" + e.power : "chilli_boost",e.power === "whisk" ? 1.25 : .8);
+      buzz([12,20,12]);
+      const [name,hint] = POWERS[e.power];
+      toast(save.powers.includes(e.power) ? name + "!" : hint,"",3000);
+      if (!save.powers.includes(e.power)) { save.powers.push(e.power); store(); }
+    }
     else if (e.type === "zen_stack") toast("The last cookies rolled free");
     else if (e.type === "honey") { sound.play("honey_release"); toast("Honey cleared"); }
     else if (e.type === "chilli") { sound.play("chilli_boost"); toast("Chilli boost!"); }
@@ -724,8 +741,7 @@ function orderItems(order, collected) {
   return Object.entries(order).map(([type, quantity]) => {
     const count = collected?.[type] || 0;
     const name = orderName(type, quantity);
-    const icon = ["strawberry","sugar","muffin"].includes(type)
-      ? `<img class="ingredient" alt="" src="assets/ui/ingredient_${type}.webp" width="22" height="22">` : "";
+    const icon = `<img class="ingredient" alt="" src="assets/ui/ingredient_${type}.webp" width="22" height="22">`;
     if (!collected) return `<li>${icon}<span>${name}</span><b>${quantity}</b></li>`;
     return `<li class="${count === quantity ? "ok" : ""}">${icon}<span>${name}</span><b>${count}/${quantity}</b></li>`;
   }).join("");
@@ -981,6 +997,8 @@ function finish(r) {
   resetStick();
   syncMotion(false);
   const level = game.level;
+  const widest = r.width > save.widest;
+  if (widest) save.widest = r.width;
   if (level.mode) {
     finishMode(r);
     return;
@@ -1050,7 +1068,7 @@ function finish(r) {
       ${reward}
       <div class="stats">
         <span><b>${r.eaten}/${r.total}</b> swallowed</span>
-        <span><b>${r.size}</b> size</span>
+        <span><b>${sizeText(r.width)}</b> wide${widest ? " · new best" : ""}</span>
         ${L.layers ? `<span>Reached <b>${r.place}</b></span>` : `<span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>`}
       </div>
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
