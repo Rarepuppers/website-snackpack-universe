@@ -203,7 +203,7 @@ function lockedPreview(kind, id) {
 const Sound = (() => {
   let ctx = null, sfx = null, noise = null, recorded = null, popIndex = 0;
   const playing = {};
-  const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
+  const caps = { whoosh: 1, pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
   function init() {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -257,7 +257,7 @@ const Sound = (() => {
       const sample = "crumb_pop_" + (popIndex++ % 3 + 1);
       if (!recorded?.play(sample, "crumb_pop", 4, options)) this.pop();
     },
-    whoosh(mult) { if (ctx?.state === "running" && voice("whoosh", 0.2)) hiss(0.18, 1100 + mult * 160, 0.05 + mult * 0.025, 1.5); },
+    whoosh() { if (ctx?.state === "running" && voice("whoosh", 0.2)) hiss(0.18, 1300, 0.075, 1.5); },
     pop() { if (voice("pop", 0.08)) { tone("triangle", 700 + Math.random() * 500, 260, 0.08, 0.18); } },
     blast() { if (voice("blast", 0.5)) { hiss(0.5, 300, 0.9, 0.6); tone("sine", 140, 40, 0.4, 0.6); } },
     tray() { if (voice("tray", 0.2)) { tone("square", 440, 990, 0.15, 0.12); } },
@@ -406,6 +406,7 @@ window.addEventListener("resize", () => { resetInputs(); renderer.resize(); });
 window.addEventListener("tilt-safe-area", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
+let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
 let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
@@ -414,7 +415,7 @@ let diagnosticAt = 0, liveRunSince = last;
 let bistroGuide = false;
 // Big moments hold or slow the clock. The engine just gets fewer steps, so a
 // run still depends only on its seed and inputs.
-let freezeUntil = 0, slowUntil = 0, clearedAt = 0, runOpts = null, wasGrazing = false, lastWhooshAt = 0;
+let freezeUntil = 0, slowUntil = 0, clearedAt = 0, runOpts = null;
 function hold(ms, slowMs = 0) {
   if (save.reduceMotion) return;
   const now = performance.now();
@@ -489,10 +490,14 @@ function frame(now) {
       }
       if (steps === 5 && acc >= TS.DT) acc %= TS.DT;
       if (events.length) react(events);
+      const grazing = game.status === "playing" && game.grazing && game.invuln <= 0;
+      if (grazing && !wasGrazing && now - lastGrazeSoundAt >= 450) {
+        lastGrazeSoundAt = now;
+        Sound.play("graze_whoosh", "whoosh", { volume: 0.5 + game.mult * 0.1 });
+      }
+      wasGrazing = grazing;
       if (game.status === "cards" && state === "play") cardsScreen();
       else if (game.status === "cleared" && state === "play" && now >= clearedAt) clearedScreen();
-      if (game.grazing && !wasGrazing && now - lastWhooshAt > 450) { lastWhooshAt = now; Sound.whoosh(game.mult); }
-      wasGrazing = game.grazing;
     }
     if (now - lastHudAt >= 31) { hud(); lastHudAt = now; }
   } else if (state === "calibrate") {
@@ -567,7 +572,8 @@ function react(events) {
         break;
       case "shield-up": toast("Lucky Button ready"); break;
       case "hit":
-        Sound.play("hit", "hit"); Sound.duck(); haptic("error", 80); hold(90); flashHurt();
+        Sound.play("hit", "hit"); Sound.duck();
+        if (e.hearts === 1) Sound.play("last_heart", null, { delay: 0.22 }); haptic("error", 80); hold(90); flashHurt();
         pop(e.x, e.y, "−♥", "heart-lost");
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
@@ -1085,6 +1091,8 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  wasGrazing = false; lastGrazeSoundAt = -Infinity;
+  hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;
   controlSwitched = FEEL;
