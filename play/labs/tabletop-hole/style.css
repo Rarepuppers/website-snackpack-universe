@@ -449,9 +449,11 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 
 .offer-art { display:block; width:100%; border-radius:12px; margin-bottom:10px; }
 .level-number.plate { background: center / contain no-repeat url("assets/ui/gold_plate.webp"); box-shadow:none; }
-.map-pins { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); width:min(100%,22rem); margin:auto; padding:5px 8px; }
-.map-pin { border:0; background:transparent; border-radius:8px; min-height:28px; padding:0; }
-.map-pin img { width:28px; height:28px; display:block; margin:auto; filter:drop-shadow(0 1px 2px #5232); }
+.world-map:has(.map-pins) { display:grid; place-items:center; }
+.map-pins { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px 0; width:min(66%,15rem); }
+.map-pin { border:0; background:transparent; border-radius:8px; min-height:34px; padding:0; }
+.map-pin:nth-child(even) { transform:translateY(7px); }
+.map-pin img { width:32px; height:32px; display:block; margin:auto; filter:drop-shadow(0 0 1px #fff8e7) drop-shadow(0 0 1px #fff8e7) drop-shadow(0 2px 2px #3a21128c); }
 .map-pin:disabled { opacity:.45; }
 .map-pin:focus-visible { outline:2px solid var(--ink); }
 .bonus-card { margin-top:10px; text-align:left; gap:10px; }

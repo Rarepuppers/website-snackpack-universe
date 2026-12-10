@@ -6,6 +6,7 @@ import { View, CAMERA, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
 import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
+import { SNACK_LINES } from "./snacks.js";
 import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, continueIndex,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 
@@ -228,7 +229,7 @@ function input() {
 
 // ---------- HUD ----------
 let resultsTimer = 0;
-let toastTimer = 0, growCueAt = -Infinity, blockedProp = null, previousClock = null;
+let toastTimer = 0, growCueAt = -Infinity, bumpAt = -Infinity, blockedProp = null, previousClock = null;
 let tutorialRun = false, tutorialFadeAt = null, openingTable = false, steered = false;
 function fitHintOpacity() {
   if (paused) return 0;
@@ -399,7 +400,10 @@ function frame(now) {
   const fitOpacity = fitHintOpacity();
   const blocked = view.frame(game, dt, fitOpacity, !paused, openingTable && Boolean(game.level.order),
     game.status === "playing" ? Math.min(1,acc / TH.STEP) : 1);
-  if (blocked != null && blockedProp == null && !paused) sound.play("bump");
+  if (blocked != null && blockedProp == null && !paused && game.time - bumpAt >= .8) {
+    bumpAt = game.time;
+    sound.play("bump");
+  }
   if (blocked != null && blockedProp == null && fitOpacity === 1 &&
       game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
     growCueAt = game.time;
@@ -465,10 +469,10 @@ function showStickers() {
   const entries = snackIds(campaignWorld);
   const hostName = campaignLevels()[0].host;
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Snack-opedia</h2>
-    <p>${worldNames[campaignWorld]} · ${entries.filter(id => save.snacks[id]).length}/${entries.length}</p></header>
+    <p>${hostName}’s collection · ${entries.filter(id => save.snacks[id]).length}/${entries.length}</p></header>
     <ul class="world-stickers">${entries.map(id => `<li>
       <img loading="lazy" ${save.snacks[id] ? `data-snack="${id}"` : ""} src="assets/ui/${save.snacks[id] ? "stickers" : "lock"}.webp" alt="">
-      <strong>${TH.PROPS[id].name}</strong><small>${save.snacks[id] ? hostName + " · Found on the table" : "Swallow one to discover it"}</small></li>`).join("")}</ul>
+      <strong>${TH.PROPS[id].name}</strong><small>${save.snacks[id] ? `“${SNACK_LINES[id]}”` : "Swallow one to discover it"}</small></li>`).join("")}</ul>
     <button class="btn" id="back">Back to levels</button>`);
   $("sheet-title").focus({preventScroll:true});
   void view.modelsReady.then(() => {
@@ -608,6 +612,7 @@ function showFullGame() {
       <li><img class="glyph" src="assets/ui/play.webp" alt="">${paid} more tables in two worlds</li>
       <li><img class="glyph" src="assets/ui/star_on.webp" alt="">Up to ${paid * 3} more stars</li>
       <li><img class="glyph" src="assets/ui/blitz.webp" alt="">Two more Blitz arenas</li>
+      <li><img class="glyph" src="assets/ui/target.webp" alt="">Eat It All, a bonus table with four places</li>
       <li><img class="glyph" src="assets/ui/skins.webp" alt="">The Golden Vortex rim and two faces to earn</li>
     </ul>
     <p class="how">One purchase. No ads or subscriptions.</p>
@@ -858,6 +863,7 @@ function start(i, mode, helped = false) {
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
   tutorialFadeAt = null;
   blockedProp = null;
+  bumpAt = -Infinity;
   previousClock = null;
   growCueAt = -Infinity;
   clearTimeout(toastTimer);

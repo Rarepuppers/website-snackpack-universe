@@ -357,7 +357,7 @@ export class View {
     prop.scale.setScalar(1/Math.max(extent.x,extent.y,extent.z));
     prop.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-prop.scale.x);
     scene.add(prop);
-    const camera = new THREE.OrthographicCamera(-.63,.63,.63,-.63,.1,20);
+    const camera = new THREE.OrthographicCamera(-.8,.8,.8,-.8,.1,20);
     camera.position.set(.5,2.1,1.6);
     camera.lookAt(0,0,0);
     const renderer = this.renderer, clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
