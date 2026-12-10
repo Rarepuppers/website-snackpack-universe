@@ -37,14 +37,12 @@ const fittedProps = {
   bait_bucket:400, bollard:400, fish_crate:1200, lobster_pot:1200, deckchair:1200,
   parasol:1200, ice_cream_cart:2500, ticket_hut:2500, melon:400, market_stool:400,
   spice_sack:400, cafe_table:1200, lantern_post:1200, hand_cart:1200, scooter:1200, noodle_stall:2500,
+  shell:150, lemon:150, oyster:400, fish_chips:400, ships_bell:400, buoy:400, rope_coil:400, lifebuoy:1200,
+  nacho:150, hot_sauce:400, spice_jar:400, taco:400, corn:400, paper_lantern:400, skewer:400, pepper_wreath:1200,
+  pickup_whisk:400, pickup_syrup:400, toy_ant:400, toy_crab:1200, toy_truck:2500,
 };
 budgets.set("cake_board",2500);
 for (const [id,limit] of Object.entries(fittedProps)) budgets.set(id,limit);
-// These engine IDs reserve footprints for assets assigned to Wave 3.
-const plannedProps = new Set(`
-  shell lemon oyster fish_chips ships_bell buoy rope_coil lifebuoy nacho hot_sauce spice_jar
-  taco corn paper_lantern skewer pepper_wreath pickup_whisk pickup_syrup toy_ant toy_crab toy_truck
-`.trim().split(/\s+/));
 const places = {
   layer_cake_board: { width:6, depth:6, bottom:-.35, top:.10, limit:2500 },
   layer_tray: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
@@ -260,7 +258,6 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
-    if (plannedProps.has(id) && !manifest.models[id]) continue;
     let expected = `assets/models/${id}.glb`;
     if (id === "cake_board") expected = manifest.places?.layer_cake_board;
     else if (id === "lighthouse") expected = "assets/models/lighthouse_harbour.glb";

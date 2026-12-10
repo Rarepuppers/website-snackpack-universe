@@ -69,3 +69,10 @@ SnackPack Studios created the baking tray, oven mouth, harbour tea table,
 popcorn cart, pier and market street, and the eight props for each paid-world
 reveal. Editable Blender models and their generator are in
 `apps/tabletop-hole/_incoming/v12-wave-2-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 3
+
+SnackPack Studios created the sixteen Harbour and Ridge food and play props,
+the Whisk and Shrink Syrup pickups, and the three wind-up toys. Editable
+Blender meshes and the generator are in
+`apps/tabletop-hole/_incoming/v12-wave-3-2026-12-10/` in the SnackPack monorepo.
