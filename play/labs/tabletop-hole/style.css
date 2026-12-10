@@ -446,3 +446,14 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   #order-counts li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #order-counts .ingredient { width: 22px; height: 22px; }
 }
+
+.offer-art { display:block; width:100%; border-radius:12px; margin-bottom:10px; }
+.level-number.plate { background: center / contain no-repeat url("assets/ui/gold_plate.webp"); box-shadow:none; }
+.map-pins { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); width:min(100%,22rem); margin:auto; padding:5px 8px; }
+.map-pin { border:0; background:transparent; border-radius:8px; min-height:28px; padding:0; }
+.map-pin img { width:28px; height:28px; display:block; margin:auto; filter:drop-shadow(0 1px 2px #5232); }
+.map-pin:disabled { opacity:.45; }
+.map-pin:focus-visible { outline:2px solid var(--ink); }
+.bonus-card { margin-top:10px; text-align:left; gap:10px; }
+.bonus-card img { width:min(34%,145px); border-radius:8px; }
+.bonus-card small { display:block; }

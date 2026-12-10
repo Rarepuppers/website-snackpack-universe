@@ -32,3 +32,18 @@ test("eating the miniature eats everything packed on it, so Zen can be cleared",
   assert.equal(game.eaten,game.props.length);
   assert.equal(game.props.filter(p => p.packed).length,0);
 });
+
+test("Eat It All reaches four places, clears packed props in Zen and keeps the bonus out of the campaign", () => {
+  assert.equal(TH.LEVELS.length + Object.values(TH.PAID_LEVELS).flat().length,36);
+  const classic = play(TH.EAT_IT_ALL,null,g => g.targetAt != null);
+  assert.equal(classic.stage,3);
+  assert.equal(classic.place(),"Bakery Hills");
+  assert.ok(classic.targetAt != null);
+  assert.ok(classic.canFinish());
+  classic.finish();
+  assert.equal(classic.result.place,"Bakery Hills");
+  const zen = play(TH.EAT_IT_ALL,"zen");
+  assert.equal(zen.stage,3);
+  assert.equal(zen.result?.eaten,zen.props.length);
+  assert.ok(zen.props.every(p => !p.packed));
+});

@@ -259,6 +259,7 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
+    if (id !== "cake_board" && TH.PROPS[id].special === "model") continue; // Layer scenery renders the miniature.
     let expected = `assets/models/${id}.glb`;
     if (id === "cake_board") expected = manifest.places?.layer_cake_board;
     else if (id === "lighthouse") expected = "assets/models/lighthouse_harbour.glb";
@@ -504,26 +505,27 @@ for (const id of ["honeypot","float_crate","tea_case","lighthouse_harbour","popc
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
 if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
-// While the layered layouts are in development, allow for both existing and
-// proposed scenery. Props are counted from the active engine layout below.
-const revealArt = {
-  "counter-2":["layer_cake_board"],
-  "bakery-pantry-sweep":["layer_tray","scenery_oven_mouth"],
-  "harbour-pier-sweep":["layer_tea_table","place_pier"],
-  "ridge-loading":["layer_popcorn_cart","place_market"],
+const layeredScenery = {
+  "bakery-counter":dioramaTriangles+bakeryFinish,
+  "bakery-town":worldTriangles+bakeryDelivery,
+  "harbour-town":paidScenery.harbour.board,
+  "ridge-town":paidScenery.ridge.board,
 };
-for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ)]) {
+for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ),TH.EAT_IT_ALL]) {
   let triangles = 0;
   const { props } = TH.createGame({ level });
   for (const { type } of props) {
+    if (level.layers && TH.PROPS[type].special === "model") continue;
     const geometry = totals.has(type) ? null : View.prototype.geometry.call(fallback,type);
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }
   const scenery = paidScenery[level.world];
   const counter = (level.night ? scenery?.night : scenery?.counter) ?? dioramaTriangles + bakeryFinish;
   const board = scenery?.board ?? worldTriangles + bakeryDelivery;
-  const nestedScenery = (revealArt[level.id] || []).reduce((total,id) => total + (totals.get(id) || 0),0);
-  const withBackdrop = triangles + counter + (level.town ? board : 0) + nestedScenery;
+  const sceneryTriangles = level.layers ? [level,...level.layers].reduce((total,place) =>
+    total + (layeredScenery[place.art] ?? totals.get(place.art) ?? 0) + (place.oven ? totals.get(ovenMouth) : 0),0)
+    : counter + (level.town ? board : 0);
+  const withBackdrop = triangles + sceneryTriangles;
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }

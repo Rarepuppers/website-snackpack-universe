@@ -72,6 +72,13 @@
     toaster:    { name: "Toaster", shape: "box", w: 1.9, h: 1.2, height: 1.3 },
     // A layer already played, shrunk to a miniature (see layersOf).
     cake_board: { name: "Cake board", shape: "box", w: 1.8, h: 1.8, height: .12, special: "model" },
+    tray_model: {name:"Baking tray",shape:"box",w:1.8,h:2.4,height:.13,special:"model"},
+    tea_model: {name:"Tea table",shape:"box",w:1.8,h:2.4,height:.13,special:"model"},
+    cart_model: {name:"Popcorn cart",shape:"box",w:1.8,h:2.4,height:.13,special:"model"},
+    counter_model: {name:"Bakery counter",shape:"box",w:2.4,h:3.6,height:.30,special:"model"},
+    room_model: {name:"Kitchen",shape:"box",w:3.52,h:4.84,height:.55,special:"model"},
+    pier_model: {name:"Pier",shape:"box",w:3.52,h:4.84,height:.20,special:"model"},
+    market_model: {name:"Market street",shape:"box",w:3.52,h:4.84,height:.55,special:"model"},
     // Version 1.2 places, food, pickups and toys. No table uses these yet; the
     // sizes are the contract for the models being made.
     wooden_spoon: { name: "Wooden spoon", shape: "box", w: .8, h: .16, height: .1 },
@@ -759,6 +766,139 @@
     });
   });
 
+  function cameraPlace(art,w,h,name,pieces,groups,fill) {
+    return {art:art,w:w,h:h,place:name,pieces:pieces,groups:groups,fill:fill};
+  }
+  var kitchen = cameraPlace("place_kitchen",16,22,"Mabel’s kitchen",
+    [["wooden_spoon",-.7,4.4],["saucepan",1.7,3.8],["flour_sack",-2.5,2.4],["stool",3.5,-1],
+     ["bread_basket",-3.8,-1.1],["kitchen_table",.4,-4.6],["oven",-4.65,-7.6],["fridge",4.8,-7.3]],
+    [["crumb",22,0,5.4,1.7],["cookie",8,2.4,1.5,1.6]],
+    [["scone",5],["loaf",6],["muffin",6],["bowl",3],["toaster",2]]);
+  var pier = cameraPlace("place_pier",16,22,"the pier",
+    [["bait_bucket",.6,4],["bollard",1.45,2.4],["fish_crate",-2.4,.9],["lobster_pot",3.4,.6],
+     ["deckchair",-4,-2],["parasol",3.9,-3],["ice_cream_cart",-.5,-5.2],["ticket_hut",3.9,-8]],
+    [["shell",32,-1,6.0,1.5],["lemon",25,2.1,5.1,1.5]],
+    [["oyster",16],["fish_chips",16],["ships_bell",12],["buoy",10],["rope_coil",15],["lifebuoy",9]]);
+  pier.playWidth = 13.4;
+  var street = cameraPlace("place_market",16,22,"the market street",
+    [["melon",.75,4.6],["market_stool",2.1,3.2],["spice_sack",-2.5,2.7],["cafe_table",3.3,-.7],
+     ["lantern_post",-4.4,-.5],["hand_cart",2.2,-3.4],["scooter",-3.2,-5.6],["noodle_stall",3.25,-7.6]],
+    [["nacho",38,.8,5.4,1.7],["corn",20,-2.9,4.2,1.5]],
+    [["taco",18],["skewer",16],["hot_sauce",16],["spice_jar",13],["paper_lantern",10],["pepper_wreath",10]]);
+  var boardOpeners = {
+    layer_cake_board: wedding,
+    layer_tray: {table:{w:6,h:8},start:{x:0,y:2.8},place:"the baking tray",
+      groups:[["crumb",39,0,2.45,1.3],["sugar",20,-1.3,1.4,.75],["cookie",17,1.2,.1,.85],["muffin",12,0,-1.55,.97]]},
+    layer_tea_table: {table:{w:6,h:8},start:{x:0,y:2.8},place:"the tea table",
+      groups:[["shell",43,0,2.45,1.4],["lemon",24,-1.33,.9,.78],["oyster",23,1.22,.18,1.04],["fish_chips",18,0,-1.8,1.02]]},
+    layer_popcorn_cart: {table:{w:6,h:8},start:{x:0,y:2.8},place:"the popcorn cart",
+      groups:[["popcorn",36,0,2.55,1.11],["nacho",34,-1.22,.98,.79],["taco",22,1.23,-.21,1.03],["corn",17,0,-1.65,.97]]},
+  };
+  function reveal(place,model,opensAt,addTime,scale,offset,reset) {
+    return Object.assign({},place,{model:model,opensAt:opensAt,addTime:addTime,shrinkHole:reset,
+      at:{x:offset || 0,y:place.h === 38 ? 1.5 : place.h / 2 - 2.1,scale:scale},
+      enter:{x:0,y:place.h === 38 ? 4 : place.h / 2 - 3.5},
+      toast:"Zoom out! You found " + place.place});
+  }
+  function layered(level,art,layers) {
+    var opening=boardOpeners[art];
+    return Object.assign({},level,{
+      town:null,landmark:level.town?.landmark,art:art,table:opening.table,start:opening.start,
+      place:opening.place,pieces:opening.pieces,groups:opening.groups,fill:opening.fill,
+      stacks:null,drifts:null,honey:null,layers:layers
+    });
+  }
+  function finalPlace(level,art) {
+    return Object.assign({},level.town,{art:art,place:level.town.place ||
+      (level.world === "harbour" ? "Honey Harbour" : "Chilli Ridge")});
+  }
+  function moveGolden(level,place) {
+    return Object.assign({},place,{pieces:place.pieces.concat(level.pieces.filter(function (p) {
+      return p[0] === "golden";
+    }))});
+  }
+  var bakeryFinal = LEVELS[11], oldBake = LEVELS[7];
+  var counterStage = Object.assign({},oldBake,{w:9,h:14,art:"bakery-counter",oven:true,place:"Mabel’s counter"});
+  wedding.art = "layer_cake_board";
+  wedding.layers[0].art = "bakery-counter";
+  var trayReveal = reveal(counterStage,"tray_model",4.9,0,.30,-.5,false);
+  trayReveal.at.y = -3.38;
+  LEVELS[7] = layered(oldBake,"layer_tray",[trayReveal]);
+  function trim(section,ratio) {
+    return Object.assign({},section,{
+      groups:(section.groups || []).map(function ([type,count,...position]) { return [type,Math.ceil(count*ratio),...position]; }),
+      fill:(section.fill || []).map(function ([type,count]) { return [type,Math.ceil(count*ratio)]; })
+    });
+  }
+  var bakeryTown = trim(finalPlace(bakeryFinal,"bakery-town"),.49);
+  LEVELS[11] = Object.assign(trim(bakeryFinal,.70),{town:null,art:"bakery-counter",place:"Mabel’s counter",target:102,par:116,
+    layers:[reveal(kitchen,"counter_model",10,12,.30,0,false),
+      reveal(bakeryTown,"room_model",32,0,.22,0,true)]});
+  var oldPier = PAID_LEVELS.harbour[7], oldStreet = PAID_LEVELS.ridge[10];
+  PAID_LEVELS.harbour[7] = layered(oldPier,"layer_tea_table",
+    [reveal(moveGolden(oldPier,pier),"tea_model",4.9,0,.30,0,false)]);
+  PAID_LEVELS.ridge[10] = layered(Object.assign({},oldStreet,{target:25,time:71,par:48}),"layer_popcorn_cart",
+    [reveal(moveGolden(oldStreet,street),"cart_model",5.2,0,.30,0,false)]);
+  var harbourFinal = PAID_LEVELS.harbour[11], ridgeFinal = PAID_LEVELS.ridge[11];
+  PAID_LEVELS.harbour[11] = layered(harbourFinal,"layer_tea_table",[
+    reveal(pier,"tea_model",5.2,10,.30,0,false),
+    reveal(finalPlace(harbourFinal,"harbour-town"),"pier_model",31,0,.22,0,true)]);
+  PAID_LEVELS.ridge[11] = layered(ridgeFinal,"layer_popcorn_cart",[
+    reveal(street,"cart_model",5.4,20,.30,0,false),
+    reveal(finalPlace(ridgeFinal,"ridge-town"),"market_model",33,0,.22,0,true)]);
+  var EAT_IT_ALL = layered({id:"eat-it-all",name:"Eat It All",host:"Mabel Crumb",seed:2211,
+    time:190,par:130,target:115,bonus:true,line:"Start on my cake board. Then see how far out you can go."},
+    "layer_cake_board",[
+      reveal(Object.assign(trim(counterStage,.34),{oven:false}),"cake_board",4.1,15,.30,2.5,false),
+      reveal(kitchen,"counter_model",12.8,15,.30,0,true),
+      reveal(trim(bakeryTown,.55),"room_model",35,15,.22,0,true)]);
+  EAT_IT_ALL.pieces = [["sprinkle",0,2]];
+  EAT_IT_ALL.groups = trim(boardOpeners.layer_cake_board,.40).groups;
+
+  var LOCAL_FOOD = {
+    harbour:["shell","lemon","oyster","fish_chips","ships_bell","buoy","rope_coil","lifebuoy"],
+    ridge:["nacho","hot_sauce","spice_jar","taco","corn","paper_lantern","skewer","pepper_wreath"]
+  };
+  function regionalFood(level,section) {
+    var options=LOCAL_FOOD[level.world];
+    if (!options || !level.campaign || /town$/.test(section.art || "")) return;
+    var protectedIds = new Set(["crumb",...Object.keys(level.order || {})]);
+    function replacement(id) {
+      if (protectedIds.has(id) || options.includes(id) || PROPS[id].special) return id;
+      var original = PROPS[id];
+      return options.reduce(function (best,type) {
+        function difference(food) {
+          var p=PROPS[food];
+          return Math.abs(Math.log(p.mass/original.mass)) + 1.4*Math.abs(Math.log(p.minRadius/original.minRadius));
+        }
+        return difference(type)<difference(best) ? type : best;
+      },options[0]);
+    }
+    ["groups","fill"].forEach(function (key) {
+      section[key]=(section[key] || []).flatMap(function (row) {
+        var type=replacement(row[0]);
+        if (type===row[0]) return [row];
+        return [[type,row[1],...row.slice(2)]];
+      });
+    });
+  }
+  Object.values(PAID_LEVELS).flat().forEach(function (level) {
+    regionalFood(level,level);
+    (level.layers || []).forEach(function (layer) { regionalFood(level,layer); });
+  });
+  [["toy_ant",LEVELS,[4,8]],["toy_crab",PAID_LEVELS.harbour,[3,7]],
+   ["toy_truck",PAID_LEVELS.ridge,[5,10]]].forEach(function ([type,levels,indices]) {
+    indices.forEach(function (index) {
+      var level=levels[index], stage=level.layers?.at(-1) || level;
+      stage.toys = type === "toy_ant"
+        ? [-.68,-.34,0,.34,.68].map(function (x,i) { return [type,x,2.7+i*.13,0,.39]; })
+        : [[type,type==="toy_crab" ? 1.4 : -1.30,-.30,type==="toy_truck" ? .94 : 0,1.02]];
+      if (type==="toy_truck") {
+        stage.pieces=(stage.pieces || []).concat([["pepper_crate",-1.30,-1.58]]);
+      }
+    });
+  });
+
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -822,6 +962,10 @@
         load.rides = placed.length - 2;
         load.rr = 0;
       });
+      (def.toys || []).forEach(function ([type,x,y,rise,span],i) {
+        put(type,x,y,0,stage);
+        placed[placed.length-1].toy={x:x,y:y,rise:rise,span:span,phase:i*.22};
+      });
       (def.groups || []).forEach(function (g) {
         var t = PROPS[g[0]];
         for (var n = 0, tries = 0; n < g[1] && tries < g[1] * 60; tries++) {
@@ -839,7 +983,7 @@
         }
       });
     }
-    var W = level.table.w / 2, H = level.table.h / 2;
+    var W = (level.table.playWidth || level.table.w) / 2, H = level.table.h / 2;
     section(level, { x0: -W + 0.05, x1: W - 0.05, y0: -H + 0.05, y1: H - 0.05 }, 0);
     if (level.town) {
       var TW = level.town.w / 2, TH = level.town.h / 2, m = 0.9;
@@ -852,7 +996,7 @@
       var done = placed;
       placed = [];
       put(layer.model, layer.at.x, layer.at.y, 0, n + 1);
-      section(layer, { x0: -layer.w / 2 + .05, x1: layer.w / 2 - .05, y0: -layer.h / 2 + .05, y1: layer.h / 2 - .05,
+      section(layer, { x0: -(layer.playWidth || layer.w) / 2 + .05, x1: (layer.playWidth || layer.w) / 2 - .05, y0: -layer.h / 2 + .05, y1: layer.h / 2 - .05,
         hole: { x0: layer.at.x - half, x1: layer.at.x + half, y0: layer.at.y - half, y1: layer.at.y + half } }, n + 1);
       placed = done.concat(placed);
     });
@@ -870,7 +1014,7 @@
     if (opts.mode === "zen") level = zenLevel(level);
     var seed = opts.seed == null ? level.seed : opts.seed;
     var world = new planck.World({ gravity: { x: 0, y: 0 }, allowSleep: true });
-    var W = level.table.w / 2, H = level.table.h / 2;
+    var W = (level.table.playWidth || level.table.w) / 2, H = level.table.h / 2;
 
     // The table edge, and in the finale the counter's lip inside the town.
     function walls(w, h) {
@@ -884,7 +1028,7 @@
     }
     var layers = layersOf(level);
     var lip = walls(W, H);
-    if (layers.length) var nextLip = walls(layers[0].w / 2, layers[0].h / 2);
+    if (layers.length) var nextLip = walls((layers[0].playWidth || layers[0].w) / 2, layers[0].h / 2);
 
     function fixture(body, shape) {
       body.createFixture({ shape: shape.shape === "circle" ? new planck.Circle(shape.r) : new planck.Box(shape.w / 2, shape.h / 2), density: 1, friction: .3, restitution: .05 });
@@ -895,7 +1039,7 @@
       var big = t.special === "golden" && level.bigGolden ? BIG_GOLDEN : 0;
       if (big) t = Object.assign({}, t, { w: t.w * big, h: t.h * big, height: t.height * big, minRadius: t.minRadius * big, reachR: t.reachR * big });
       var stacked = p.stackIndex != null;
-      var body = world.createBody({ type: stacked ? "static" : p.drift ? "kinematic" : "dynamic",
+      var body = world.createBody({ type: stacked ? "static" : p.drift || p.toy ? "kinematic" : "dynamic",
         position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
       if (p.stackIndex > 0 || p.rides != null) body.setActive(false);
       fixture(body,t);
@@ -906,7 +1050,7 @@
       if (hidden) body.setActive(false);
       return { hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift,
-        boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo };
+        boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo, toy:p.toy };
     });
     var edible = 0, goldenIn = false;
     props.forEach(function (p) { edible += p.t.mass; if (p.t.special === "golden") goldenIn = true; });
@@ -921,6 +1065,8 @@
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
 
+    g.toys = props.filter(function (p) { return p.toy; });
+    g.toySlow = 0;
     if (level.world) {
       g.honey = (level.honey || []).map(function (patch) {
         return { x: patch[0], y: patch[1], r: patch[2], fitsAt: patch[3], cleared: false };
@@ -949,10 +1095,10 @@
     g.reach = function () { return reach(g.hole.r); };
     g.fits = function (p) {
       return !p.hidden && !p.stacked && p.rides == null && p.t.minRadius <= g.hole.r * fitScale() &&
-        (p.t.special !== "finale" || !level.town?.landmark || g.landmark);
+        (p.t.special !== "finale" || !(level.landmark || level.town?.landmark) || g.landmark);
     };
     g.speed = function () {
-      return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
+      return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : g.toySlow > 0 ? .65 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
     };
     g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? g.massShift + tierMass(g.hole.tier + 1) : null; };
     g.tierMass = function () { return g.massShift + tierMass(g.hole.tier); };
@@ -973,14 +1119,21 @@
       p.body = null;
       g.mass += p.t.mass;
       g.eaten++;
-      if (p.t.special === "model") props.forEach(function (item) {
-        // Everything left inside the miniature goes down with it.
-        if (!item.packed || item.stage !== p.stage - 1) return;
-        item.packed = null;
-        g.mass += item.t.mass;
-        g.eaten++;
-        if (level.goal === "clear") g.goal.progress++;
-      });
+      if (p.t.special === "model") swallowContents(p.stage - 1);
+
+      function swallowContents(stage) {
+        if (stage < 0) return;
+        props.forEach(function (item) {
+          if (!item.packed || item.stage !== stage) return;
+          item.packed = null;
+          g.mass += item.t.mass;
+          g.eaten++;
+          if (item.t.special === "model") swallowContents(stage - 1);
+          if (item.t.special === "golden") { g.golden = true; emit({type:"golden"}); }
+          if (level.goal === "clear") g.goal.progress++;
+          emit({type:"collect",prop:item.type});
+        });
+      }
       if (p.cargo) props.forEach(function (item) { if (item.rides === p.i) swallow(item); });
       var orderItem = Boolean(level.order && level.order[p.type] > (g.goal.collected[p.type] || 0));
       if (orderItem) {
@@ -996,6 +1149,10 @@
       while (g.recent.length && g.recent[0] < g.time - BALANCE.frenzyWindow) g.recent.shift();
       if (g.frenzy > 0) g.frenzy = Math.min(BALANCE.frenzyMax, g.frenzy + BALANCE.frenzyExtend);
       else if (g.recent.length >= BALANCE.frenzyCount) { g.frenzy = BALANCE.frenzyTime; g.frenzies++; g.recent.length = 0; emit({ type: "frenzy" }); }
+      if (p.type === "toy_ant" && g.hole.tier > 0 && !g.toys.some(function (toy) { return toy.alive; })) {
+        if (!g.frenzy) { g.frenzies++; emit({type:"frenzy"}); }
+        g.frenzy = BALANCE.frenzyTime;
+      }
       emit({ type: "swallow", i: p.i, prop: p.type, x: p.x, y: p.y, mass: p.t.mass, size: p.t.minRadius / g.hole.r, orderItem: orderItem });
       if (p.t.special === "golden") { g.golden = true; emit({ type: "golden" }); }
       if (p.t.special === "soda") burst(p.x, p.y);
@@ -1011,7 +1168,7 @@
         g.boostLeft = 0;
         emit({ type: "power", power: p.t.special });
       }
-      if (level.town?.landmark === p.type && !g.landmark) {
+      if ((level.landmark || level.town?.landmark) === p.type && !g.landmark) {
         g.landmark = true;
         if (level.goal === "finale") g.goal.progress++;
         emit({ type: "landmark" });
@@ -1026,7 +1183,7 @@
         emit({ type: "tier", tier: g.hole.tier });
       }
       if (g.targetAt == null && (level.goal && level.goal !== "clear"
-        ? g.goal.progress === g.goal.total : level.target != null && g.mass >= level.target)) {
+        ? g.goal.progress === g.goal.total : level.target != null && g.mass >= level.target && g.stage === layers.length)) {
         g.targetAt = g.time;
         emit({ type: "target" });
       }
@@ -1114,8 +1271,8 @@
           world.destroyBody(p.body);
           p.body = null;
         } else if (p.stage === g.stage + 1) {
-          p.hidden = false;
-          p.body.setActive(true);
+          p.hidden = Boolean(p.boxedIn);
+          p.body.setActive(!p.boxedIn && !p.stacked && p.rides == null || p.stackIndex === 0);
           p.body.setAwake(false);
         }
       });
@@ -1123,17 +1280,16 @@
       lip = nextLip;
       g.shrunk *= k;
       g.stage++;
-      nextLip = layers[g.stage] ? walls(layers[g.stage].w / 2, layers[g.stage].h / 2) : null;
+      nextLip = layers[g.stage] ? walls((layers[g.stage].playWidth || layers[g.stage].w) / 2, layers[g.stage].h / 2) : null;
       g.stageAt = g.time;
-      g.bounds = { w: layer.w / 2, h: layer.h / 2 };
+      g.bounds = { w: (layer.playWidth || layer.w) / 2, h: layer.h / 2 };
       g.slide = { x: h.x, y: h.y };
       h.x = enter.x + h.x * k;
       h.y = enter.y + h.y * k;
       g.holeFrom = null;
       if (layer.shrinkHole) {
         // The hole shrinks with the world, so it can grow through this place too.
-        var tier = 0;
-        while (tier < h.tier && tierRadius(tier + 1) <= h.r * k * 1.1) tier++;
+        var tier = Math.max(0,h.tier-1);
         g.sizeShift += h.tier - tier;
         g.massShift = g.mass - tierMass(tier);
         g.slide.r = h.r;
@@ -1213,9 +1369,45 @@
       }
       for (var j = 0; j < g.drifters.length; j++) {
         var p = g.drifters[j];
-        if (!p.alive) continue;
+        if (!p.alive || p.hidden) continue;
         var x = p.drift.x + Math.sin(g.time * p.drift.rate + p.drift.phase) * p.drift.width;
         p.body.setLinearVelocity({ x: (x - p.body.getPosition().x) / STEP, y: 0 });
+      }
+    }
+
+    function moveToys() {
+      g.toySlow = Math.max(0,g.toySlow-STEP);
+      for (var p of g.toys) {
+        if (!p.alive || p.hidden) continue;
+        var path=p.toy, phase=g.time*(p.type==="toy_truck" ? 1.9 : 1.4)+path.phase;
+        var x=path.x+Math.sin(phase)*path.span, y=path.y+Math.cos(phase)*path.rise;
+        var pos=p.body.getPosition();
+        if (p.crashed) {
+          p.body.setLinearVelocity({x:0,y:0});
+        } else {
+          p.body.setLinearVelocity({x:(x-pos.x)/STEP,y:(y-pos.y)/STEP});
+          var vx=Math.cos(phase)*path.span, vy=-Math.sin(phase)*path.rise;
+          if (Math.hypot(vx,vy)>.04) p.body.setAngle(Math.atan2(-vx,vy));
+        }
+        var dx=g.hole.x-pos.x, dy=g.hole.y-pos.y, dist=Math.hypot(dx,dy);
+        if (!p.wound) { p.wound=true; emit({type:"toy_wind"}); }
+        if (p.type === "toy_truck" && !p.crashed && level.mode!=="zen" && g.time>5) {
+          for (var crate of props) {
+            if (!crate.alive || crate.hidden || crate.type!=="pepper_crate") continue;
+            var other=crate.body.getPosition();
+            if (Math.hypot(pos.x-other.x,pos.y-other.y) > p.t.reachR+crate.t.reachR) continue;
+            p.crashed=true;
+            burst(pos.x,pos.y);
+            emit({type:"toy_bonk"});
+            break;
+          }
+        }
+        if (level.mode==="zen" || p.crashed || p.type==="toy_ant" || g.fits(p) || dist>=g.hole.r+p.t.minRadius ||
+            g.time<(p.bumpedUntil || 0)) continue;
+        p.bumpedUntil=g.time+1;
+        if (p.type==="toy_crab") g.toySlow=1;
+        else if (dist>.001) { g.hole.x+=dx/dist*.46; g.hole.y+=dy/dist*.46; }
+        emit({type:"toy_bonk"});
       }
     }
 
@@ -1226,6 +1418,7 @@
       var len = Math.hypot(ix, iy);
       if (len > 1) { ix /= len; iy /= len; }
       if (level.world) updateWorldMechanic();
+      moveToys();
       var sp = g.speed();
       h.vx = ix * sp; h.vy = iy * sp;
       var inset = h.r; // the pit never pokes past the table edge
@@ -1292,7 +1485,7 @@
     g.earned = function () { return result().earned; };
     // A Classic run can stop as soon as its goal is met.
     g.canFinish = function () {
-      return g.status === "playing" && Boolean(level.campaign) && !level.mode && g.targetAt != null;
+      return g.status === "playing" && Boolean(level.campaign || level.bonus) && !level.mode && g.targetAt != null;
     };
     g.finish = function () {
       if (!g.canFinish()) return;
@@ -1423,6 +1616,6 @@
   return {
     TOWN_BAKERY: TOWN_BAKERY, layersOf: layersOf, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
-    dailyPlate: dailyPlate
+    dailyPlate: dailyPlate, EAT_IT_ALL:EAT_IT_ALL, LOCAL_FOOD:LOCAL_FOOD
   };
 });

@@ -21,7 +21,7 @@ const SAVE_KEY = "th_proto_v1";
 const campaignPreview = Q.has("campaign");
 const worldMap = campaignPreview || !!host;
 let campaignWorld = campaignPreview && ["harbour","ridge"].includes(Q.get("world")) ? Q.get("world") : "bakery";
-const dailyPreview = Q.has("daily");
+const dailyPreview = worldMap || Q.has("daily");
 let dailyRun;
 const campaignLevels = () => TH.PAID_LEVELS[campaignWorld] || TH.LEVELS;
 const lastTableByWorld = new Map();
@@ -32,10 +32,20 @@ const worldHighlights = {
   harbour: "Fill tea orders, take sticky shortcuts and catch drifting crates.",
   ridge: "Link chilli boosts, topple market stacks and chase the monster truck."
 };
-const worldStickers = {
-  harbour: [[0,"honeypot","Honey for Tea"],[3,"float_crate","High Tide"],[8,"tea_case","Captain’s Pantry"],[11,"lighthouse_harbour","Last Van"]],
-  ridge: [[0,"chilli","Pepper Pete’s Dash"],[4,"popcorn","Popcorn and Lime"],[7,"pepper_crate","Market Rattle"],[11,"grill","Monster Run"]]
+const bonusUnlocked = () => (!host ? campaignPreview : fullGame) && hasStar(TH.LEVELS.at(-1));
+const isBonus = level => level.id === TH.EAT_IT_ALL.id;
+const snackIds = world => Object.keys(TH.PROPS).filter(id => {
+  if (TH.PROPS[id].special === "model") return false;
+  if (world === "bakery") return !paidSnacks.has(id);
+  return paidSnacks.has(id) && (TH.LOCAL_FOOD[world].includes(id) || worldExtras[world].includes(id));
+});
+const worldExtras = {
+  harbour:["bait_bucket","bollard","fish_crate","lobster_pot","deckchair","parasol","ice_cream_cart","ticket_hut",
+    "honeypot","tea_case","float_crate","pretzel","lighthouse","van","boat","toy_crab","pickup_syrup"],
+  ridge:["melon","market_stool","spice_sack","cafe_table","lantern_post","hand_cart","scooter","noodle_stall",
+    "popcorn","chilli","lime","pepper_crate","pepper_stall","grill","monster","toy_truck"]
 };
+const paidSnacks = new Set([...Object.values(TH.LOCAL_FOOD).flat(),...Object.values(worldExtras).flat()]);
 const prototypeStep = ["Mechanic introduction", "Combination puzzle", "Town finale"];
 
 // ---------- save ----------
@@ -59,6 +69,7 @@ function load() {
 }
 const save = migrateStars(load());
 save.powers ??= []; // pickups met so far
+save.snacks ??= {};
 save.widest ??= 0;  // biggest the hole has ever been, in centimetres
 if (worldMap && !Q.has("world") && Object.hasOwn(worldNames,save.lastWorld) && accessible(save.lastWorld)) {
   campaignWorld = save.lastWorld;
@@ -85,7 +96,9 @@ function buzz(ms) {
 // ---------- view ----------
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
 const view = new View($("view"), tierSetting(), worldMap || Q.has("worlds"));
-const selectedSkin = () => save.settings.skin === "golden" && !fullGame ? "classic" : save.settings.skin || "classic";
+const rimUnlocked = id => id === "patchwork" ? Boolean(save.eatItAll && (!host || fullGame))
+  : id === "golden" ? fullGame : Object.hasOwn(SKIN_STARS,id) && Object.values(save.stars).reduce((sum,stars) => sum + stars,0) >= SKIN_STARS[id];
+const selectedSkin = () => rimUnlocked(save.settings.skin) ? save.settings.skin : "classic";
 const eyesVisible = () => save.settings.mascotEyes !== false;
 view.setSkin(selectedSkin());
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
@@ -215,7 +228,7 @@ function input() {
 
 // ---------- HUD ----------
 let resultsTimer = 0;
-let toastTimer = 0, growCueAt = -Infinity, blockedProp = null;
+let toastTimer = 0, growCueAt = -Infinity, blockedProp = null, previousClock = null;
 let tutorialRun = false, tutorialFadeAt = null, openingTable = false, steered = false;
 function fitHintOpacity() {
   if (paused) return 0;
@@ -258,6 +271,8 @@ function hud() {
   if (game.left != null) {
     setText("clock",String(left));
     $("clock").classList.toggle("low", left <= 10);
+    if (left > 0 && left <= 10 && previousClock !== left && !paused) sound.play("tick");
+    previousClock = left;
   }
   const points = Math.round(game.mass * 100);
   const f = goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
@@ -270,7 +285,7 @@ function hud() {
   } else if (goal) {
     const count = `${goal.progress}/${goal.total}`;
     setText("goal-text",goal.kind === "finale"
-      ? game.stage === 0 ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`
+      ? game.stage < game.layers.length ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.landmark || L.town.landmark].name.toLowerCase()}`
         : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
       : goal.kind === "chain" && L.useChilli && !goal.usedChilli ? "Swallow a chilli"
       : goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
@@ -289,10 +304,9 @@ function hud() {
   const power = game.power, frenzy = game.frenzy > 0 && !power;
   $("sizebar").classList.toggle("whisk",power?.type === "whisk");
   $("sizebar").classList.toggle("syrup",power?.type === "syrup");
-  if (frenzy !== $("sizebar").classList.contains("frenzy")) {
-    $("sizebar").classList.toggle("frenzy",frenzy);
-    $("size-icon").src = `assets/ui/${frenzy ? "frenzy" : "size"}.webp`;
-  }
+  $("sizebar").classList.toggle("frenzy",frenzy);
+  const icon = `assets/ui/${power?.type || (frenzy ? "frenzy" : "size")}.webp`;
+  if ($("size-icon").getAttribute("src") !== icon) $("size-icon").src = icon;
   setText("size-label",power ? POWERS[power.type][0] : frenzy ? "Snack Frenzy!" : sizeText(game.width()) + (openingTable && nm != null ? ` → ${sizeText(game.width(game.hole.tier + 1))}` : ""));
   $("sizefill").style.width = power ? power.left / TH.BALANCE.powerTime * 100 + "%" : frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
@@ -311,8 +325,12 @@ function hud() {
 
 function onEvents(events) {
   view.fx(events);
-  let bite, orderChanged = false, majorCue = false;
+  let bite, orderChanged = false, majorCue = false, collected = false;
   for (const e of events) {
+    if ((e.type === "swallow" || e.type === "collect") && TH.PROPS[e.prop]?.special !== "model" && !save.snacks[e.prop]) {
+      save.snacks[e.prop] = true;
+      collected = true;
+    }
     if (e.type === "swallow") {
       if (!bite || (e.orderItem && !bite.orderItem) || (e.orderItem === bite.orderItem && e.mass > bite.mass)) bite = e;
       orderChanged ||= e.orderItem;
@@ -322,13 +340,13 @@ function onEvents(events) {
         tutorialFadeAt = game.time;
         store();
       }
-      sound.play("size_up"); buzz([18, 24, 24]);
+      sound.duck(); sound.play("size_up"); buzz([18, 24, 24]);
       toast(openingTable ? `${sizeText(game.width())} · bigger bites fit` : `${sizeText(game.width())} wide!`, "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
     else if (e.type === "power") {
-      sound.play(sound.buffers.has("sfx/pickup_" + e.power) ? "pickup_" + e.power : "chilli_boost",e.power === "whisk" ? 1.25 : .8);
+      sound.play("pickup_" + e.power);
       buzz([12,20,12]);
       const [name,hint] = POWERS[e.power];
       toast(save.powers.includes(e.power) ? name + "!" : hint,"",3000);
@@ -345,11 +363,13 @@ function onEvents(events) {
         ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
         : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
-    else if (e.type === "stage") { sound.play(game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(e.toast ? e.toast : game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
+    else if (e.type === "stage") { sound.duck(); sound.play(game.level.layers ? "layer_reveal" : game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(e.toast ? e.toast : game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
+    else if (e.type === "toy_wind" || e.type === "toy_bonk") sound.play(e.type);
     else if (e.type === "end") finish(e.result);
-    if (e.type !== "swallow") majorCue = true;
+    if (e.type !== "swallow" && e.type !== "collect") majorCue = true;
     if (e.type === "target" || e.type === "golden") bankStars();
   }
+  if (collected && !ended) store();
   if (orderChanged) updateOrderCounts();
   if (bite && !majorCue) {
     sound.swallow(bite.prop,bite.size,bite.mass);
@@ -371,11 +391,15 @@ function frame(now) {
     while (game.status === "playing" && acc >= TH.STEP && n < 6) { game.remember(); game.step(input()); acc -= TH.STEP; n++; }
     if (n === 6) acc = 0;
     onEvents(game.drain());
-    if (!ended) hud();
+    if (!ended) {
+      sound.setFrenzy(game.frenzy > 0);
+      hud();
+    }
   }
   const fitOpacity = fitHintOpacity();
   const blocked = view.frame(game, dt, fitOpacity, !paused, openingTable && Boolean(game.level.order),
     game.status === "playing" ? Math.min(1,acc / TH.STEP) : 1);
+  if (blocked != null && blockedProp == null && !paused) sound.play("bump");
   if (blocked != null && blockedProp == null && fitOpacity === 1 &&
       game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
     growCueAt = game.time;
@@ -438,15 +462,26 @@ const unlockedFaces = () => Object.keys(FACES).filter(faceUnlocked);
 applyFace();
 
 function showStickers() {
-  const entries = worldStickers[campaignWorld];
-  const levels = campaignLevels();
+  const entries = snackIds(campaignWorld);
+  const hostName = campaignLevels()[0].host;
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Snack-opedia</h2>
-    <p>${worldNames[campaignWorld]} · ${entries.filter(([i]) => hasStar(levels[i])).length}/${entries.length}</p></header>
-    <ul class="world-stickers">${entries.map(([i,file,label]) => `<li>
-      <img src="assets/${hasStar(levels[i]) ? `art/sticker_${file}.webp` : "ui/lock.webp"}" alt="">
-      <strong>${label}</strong>${hasStar(levels[i]) ? "" : `<small>Clear level ${i+1}</small>`}</li>`).join("")}</ul>
+    <p>${worldNames[campaignWorld]} · ${entries.filter(id => save.snacks[id]).length}/${entries.length}</p></header>
+    <ul class="world-stickers">${entries.map(id => `<li>
+      <img loading="lazy" ${save.snacks[id] ? `data-snack="${id}"` : ""} src="assets/ui/${save.snacks[id] ? "stickers" : "lock"}.webp" alt="">
+      <strong>${TH.PROPS[id].name}</strong><small>${save.snacks[id] ? hostName + " · Found on the table" : "Swallow one to discover it"}</small></li>`).join("")}</ul>
     <button class="btn" id="back">Back to levels</button>`);
   $("sheet-title").focus({preventScroll:true});
+  void view.modelsReady.then(() => {
+    const queue = [...sheet.querySelectorAll("[data-snack]")];
+    function next() {
+      const img = queue.shift();
+      if (!img?.isConnected) return;
+      const icon = view.propIcon(img.dataset.snack);
+      if (icon) img.src = icon;
+      requestAnimationFrame(next);
+    }
+    requestAnimationFrame(next);
+  });
   $("back").addEventListener("click",home);
 }
 
@@ -509,19 +544,26 @@ function home() {
       </div>
       ${locked ? '<button type="button" class="btn primary continue" id="full-game">See the Full Game</button>' : ""}
       ${goIndex < 0 ? "" : `<button type="button" class="btn primary continue" id="continue"><span>${hasStar(levels[goIndex]) ? "Win more stars" : completed ? "Continue" : "Play"}<small>${goIndex + 1} · ${levels[goIndex].name}</small></span><img class="glyph" src="assets/ui/next.webp" alt=""></button>`}
-      <div class="world-map${percent === 100 ? " complete" : ""}" data-map="${campaignWorld}" aria-hidden="true"></div>
+      <div class="world-map${percent === 100 ? " complete" : ""}" data-map="${campaignWorld}">
+        ${locked ? "" : `<div class="map-pins">${levels.map((level,i) => `<button type="button"
+          class="map-pin" data-map-level="${i}" ${unlocked(i) && canPlay(level) ? "" : "disabled"}
+          aria-label="${level.name}"><img src="assets/ui/map_pin${hasStar(level) ? "_done" : ""}.webp" alt=""></button>`).join("")}</div>`}
+      </div>
       ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p>` : `
       <div class="world-actions">
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
-        ${worldStickers[campaignWorld] ? '<button class="btn" id="stickers">Snack-opedia</button>' : ""}
+        <button class="btn" id="stickers">Snack-opedia</button>
       </div>`}
       </div>
       ${taster ? `<div class="campaign-levels"><p class="level-note">Your free taste of Honey Harbour</p><div class="level-list">${card(taster,0)}</div></div>` : ""}
       ${locked ? "" : `<div class="campaign-levels">
         <p class="level-note">Earn one star on a level to unlock its untimed Zen clear.</p>
         <div class="level-list">${cards}</div>
+        ${campaignWorld === "bakery" && (worldMap || hasStar(levels.at(-1))) ? `<button class="bonus-card level" id="eat-it-all"
+          ${bonusUnlocked() ? "" : "disabled"}><img src="assets/art/eat_it_all.webp" alt="">
+          <span><strong>Eat It All</strong><small>${bonusUnlocked() ? "Four places · Patchwork rim" : "Full Game · Clear Bakery Hills first"}</small></span></button>` : ""}
       </div>`}
     </section>
   </div>`);
@@ -535,6 +577,9 @@ function home() {
   $("continue")?.addEventListener("click",() => start(goIndex));
   $("skins")?.addEventListener("click", () => showSkins());
   $("stickers")?.addEventListener("click",showStickers);
+  $("eat-it-all")?.addEventListener("click",() => start("eat-it-all"));
+  sheet.querySelectorAll("[data-map-level]").forEach(pin =>
+    pin.addEventListener("click",() => start(Number(pin.dataset.mapLevel))));
   sheet.querySelectorAll("[data-world]").forEach(button => button.addEventListener("click",() => {
     campaignWorld = button.dataset.world;
     home();
@@ -554,6 +599,7 @@ function showFullGame() {
   if (fullGame) { home(); return; }
   const paid = Object.values(TH.PAID_LEVELS).flat().filter(level => level.id !== TASTER.id).length;
   show(`<div class="offer"><header class="sheet-head"><h2 id="sheet-title" tabindex="-1">The Full Game</h2></header>
+    <img class="offer-art" src="assets/art/full_game.webp" alt="A cake board nested on Mabel’s counter, kitchen and town">
     <div class="offer-maps">
       <figure><div class="world-map" data-map="harbour"></div><figcaption>Honey Harbour</figcaption></figure>
       <figure><div class="world-map" data-map="ridge"></div><figcaption>Chilli Ridge</figcaption></figure>
@@ -633,10 +679,10 @@ function showSkins(tab = "rim") {
   const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > total);
   const selected = selectedSkin();
   const currentFace = selectedFace();
-  const rimTiles = () => [...Object.entries(SKIN_STARS),["golden",fullGame ? 0 : Infinity]].map(([id,need]) =>
-    `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${total < need ? "disabled" : ""}>
+  const rimTiles = () => [...Object.entries(SKIN_STARS),["golden",0],["patchwork",0]].map(([id,need]) =>
+    `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${rimUnlocked(id) ? "" : "disabled"}>
       <img src="assets/ui/skin_${id}.webp" width="64" height="64" alt=""><strong>${skinName(id)}</strong>
-      ${total < need ? `<small>${id === "golden" ? "Full Game" : need + " stars"}</small>` : ""}
+      ${rimUnlocked(id) ? "" : `<small>${id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
     </button>`).join("");
   const faceTiles = () => Object.entries(FACES).map(([id,face]) => {
     const owned = faceUnlocked(id);
@@ -784,7 +830,7 @@ function objectives(L) {
   }
   const extra = (L.layers || []).reduce((sum, layer) => sum + (layer.addTime || 0), 0);
   const deadline = check("clock", `${L.time} seconds`);
-  if (L.goal === "finale") return check("target", `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`) +
+  if (L.goal === "finale") return check("target", `Swallow the ${TH.PROPS[L.landmark || L.town.landmark].name.toLowerCase()}`) +
     check("play","Finish with the delivery vehicle") + deadline + (L.campaign ? mastery : "");
   if (L.order) return orderItems(L.order) + (L.clearHoney ? check("target",L.clearHoney > 1 ? `Clear ${L.clearHoney} honey spills` : "Clear a honey spill") : "") +
     deadline + (L.campaign ? mastery : "");
@@ -796,8 +842,9 @@ function objectives(L) {
 }
 
 function start(i, mode, helped = false) {
-  if (host && typeof i !== "number" && i !== "blitz") return;
-  const level = i === "daily" ? dailyRun : i === "blitz" ? TH.BLITZ[campaignWorld]
+  if (host && typeof i !== "number" && !["blitz","daily","eat-it-all"].includes(i)) return;
+  if (i === "eat-it-all" && !bonusUnlocked()) return;
+  const level = i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "blitz" ? TH.BLITZ[campaignWorld]
     : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   if (!level || !canPlay(level)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
@@ -811,6 +858,7 @@ function start(i, mode, helped = false) {
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
   tutorialFadeAt = null;
   blockedProp = null;
+  previousClock = null;
   growCueAt = -Infinity;
   clearTimeout(toastTimer);
   $("toast").classList.remove("on");
@@ -830,7 +878,7 @@ function start(i, mode, helped = false) {
     save.lastWorld = campaignWorld;
     store();
   }
-  const heading = L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  const heading = L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -899,6 +947,10 @@ $("finish").addEventListener("click", () => {
 // Stars count from the moment they are earned, however the player leaves.
 function bankStars() {
   const { level } = game;
+  if (isBonus(level) && game.targetAt != null) {
+    if (!save.eatItAll) { save.eatItAll = true; store(); sound.play("gold_plate"); }
+    return;
+  }
   if (!level.campaign || level.mode || game.targetAt == null) return;
   bankRun(save,level.id,game.earned(),level.helped ? null : game.targetAt);
   store();
@@ -918,14 +970,16 @@ if (window.TabletopHoleHost) {
 }
 
 function finishPlaytest(r) {
-  const goal = r.goal, win = goal.progress === goal.total;
+  const goal = r.goal, win = goal ? goal.progress === goal.total : r.targetAt != null;
   const level = game.level;
   const headlines = { order: "Order filled!", chain: level.world ? "Crate stack cleared!" : "Cookie stack cleared!",
     clear: "Counter cleared!", finale: "Delivery complete!" };
-  const headline = win ? headlines[goal.kind] : game.left === 0 ? "Time’s up" : "Try another route";
+  const headline = win ? headlines[goal?.kind] || "Eat It All cleared!" : game.left === 0 ? "Time’s up" : "Try another route";
   sound.play(win ? "win" : "lose");
   buzz(win ? [20, 40, 20] : 60);
-  const summary = goal.kind === "order" ? orderItems(level.order, goal.collected) +
+  const summary = !goal ? `<li><span>Furthest place</span><b>${r.place}</b></li>
+      <li><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target)*100)}%</b></li>` :
+    goal.kind === "order" ? orderItems(level.order, goal.collected) +
       (level.clearHoney ? `<li class="${goal.spills ? "ok" : ""}"><span>Honey cleared</span><b>${goal.spills || 0}/1</b></li>` : "")
     : level.world ? `<li class="${win ? "ok" : ""}"><span>${goal.kind === "finale" ? "Finale goals" : "Objectives completed"}</span><b>${goal.progress}/${goal.total}</b></li>`
     : goal.kind === "chain" ? `<li class="${goal.toppled ? "ok" : ""}"><span>Stack</span><b>${goal.toppled ? "Toppled" : "Still standing"}</b></li>
@@ -978,6 +1032,7 @@ function finishMode(r) {
         <span class="eyebrow">${level.name}</span>
         <h2 id="sheet-title" tabindex="-1">${zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
         ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
+        ${r.place ? `<p>Reached ${r.place}</p>` : ""}
       </header>
       <ul class="checks results">${score}</ul>
       ${reward}
@@ -997,6 +1052,11 @@ function finish(r) {
   resetStick();
   syncMotion(false);
   const level = game.level;
+  if (isBonus(level) && r.targetAt != null && !save.eatItAll) {
+    save.eatItAll = true;
+    store();
+    sound.play("gold_plate");
+  }
   const widest = r.width > save.widest;
   if (widest) save.widest = r.width;
   if (level.mode) {
@@ -1021,7 +1081,7 @@ function finish(r) {
   store();
   sound.select("menu");
   sound.play(r.stars ? "win" : "lose");
-  if (newBits) sound.play("star_"+Math.max(1,save.stars[L.id]),1,640);
+  if (newBits) sound.play(hasPlate(save,L.id) ? "gold_plate" : "star_"+Math.max(1,save.stars[L.id]),1,640);
   buzz(r.stars > 0 ? [20, 40, 20, 40, 60] : 60);
   const following = campaignLevels()[levelIndex + 1];
   const showNext = r.stars > 0 && following && unlocked(levelIndex + 1) && canPlay(following);
@@ -1106,7 +1166,7 @@ if (host) {
     fullGame = unlocked === true;
     void view.setSkin(selectedSkin());
     applyFace();
-    const lost = !fullGame && game?.level.world && !canPlay(game.level);
+    const lost = !fullGame && game && (isBonus(game.level) || !canPlay(game.level));
     if (onWorldMap || lost) {
       if (lost) {
         paused = true;
