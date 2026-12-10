@@ -21,18 +21,18 @@
   <div class="clock" id="clock-panel"><img class="glyph" src="assets/ui/clock.webp" alt=""><b id="clock">60</b></div>
   <div class="goal" aria-label="Progress to the target">
     <div class="bar"><i id="bar"></i><span class="par" id="parmark" title="Par"></span></div>
-    <small id="goal-text"></small><span id="lvlname"></span>
+    <small id="goal-text"></small>
     <small class="world-status" id="world-status" hidden></small>
     <ul class="order-counts" id="order-counts" aria-label="Ingredients collected" hidden></ul>
   </div>
   <div class="hud-right">
     <span class="gold-chip" id="gold-chip" role="img" aria-label="Golden Croissant to find"><img class="glyph" src="assets/ui/golden.webp" alt=""></span>
+    <button class="finish" id="finish" hidden>Finish</button>
     <button class="icon" id="pause" aria-label="Pause"><img class="glyph" src="assets/ui/pause.webp" alt=""></button>
   </div>
 </div>
-<div class="sizebar" id="sizebar" hidden><img class="glyph" src="assets/ui/size.webp" alt=""><span id="size-label">Size 1</span><div class="bar small"><i id="sizefill"></i></div></div>
+<div class="sizebar" id="sizebar" hidden><img class="glyph" id="size-icon" src="assets/ui/size.webp" alt=""><span id="size-label">Size 1</span><div class="bar small"><i id="sizefill"></i></div></div>
 <p class="steering" id="steering" role="status" hidden></p>
-<div class="frenzy" id="frenzy" aria-hidden="true"><img class="glyph" src="assets/ui/frenzy.webp" alt=""><b>Snack Frenzy!</b><i id="frenzy-fill"></i></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="stick" id="stick" aria-hidden="true"><i></i></div>
 <div class="fps" id="fps" hidden></div>

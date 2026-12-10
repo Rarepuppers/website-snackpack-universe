@@ -11,12 +11,20 @@ if (process.env.BAL) Object.assign(TH.BALANCE, JSON.parse(process.env.BAL));
 
 // Bots vary by run through their own random stream; the table layout stays the
 // level's (seed = level seed), as a player would see it.
+// Every campaign table, in the order a player meets them.
+const WORLDS = ["Bakery Hills","Honey Harbour","Chilli Ridge"];
+const TABLES = [...TH.LEVELS, ...TH.PAID_LEVELS.harbour, ...TH.PAID_LEVELS.ridge];
+
 function play(level, style, run, opts = {}) {
-  const g = TH.createGame({ level });
+  const g = TH.createGame({ level: TABLES[level] });
   const rand = TH.rng(run * 7919 + style.length);
   const mem = {};
-  while (g.status === "playing") g.step(TH.botInput(g, style, rand, mem));
-  const r = g.result;
+  let earlyFrenzy = false;
+  while (g.status === "playing") {
+    g.step(TH.botInput(g, style, rand, mem));
+    for (const e of g.drain()) if (e.type === "frenzy" && g.hole.tier === 0) earlyFrenzy = true;
+  }
+  const r = Object.assign(g.result, { earlyFrenzy });
   const gaps = [];
   for (let i = 1; i < g.tierAt.length && i <= 5; i++) gaps.push(g.tierAt[i] - g.tierAt[i - 1]);
   return Object.assign(r, { gaps, stageAt: g.stageAt, end: g.time });
@@ -28,10 +36,10 @@ const f1 = (x) => (x == null || Number.isNaN(x) ? "-" : x.toFixed(1));
 const arg = process.argv[2];
 if (arg === "same") {
   let bad = 0;
-  for (let li = 0; li < TH.LEVELS.length; li++) {
+  for (let li = 0; li < TABLES.length; li++) {
     for (const style of ["expert", "careful"]) {
       const prints = [0, 1].map(() => {
-        const g = TH.createGame({ level: li }), rand = TH.rng(99), mem = {}, marks = [];
+        const g = TH.createGame({ level: TABLES[li] }), rand = TH.rng(99), mem = {}, marks = [];
         while (g.status === "playing") { g.step(TH.botInput(g, style, rand, mem)); if (g.steps % 600 === 0) marks.push(g.fingerprint()); }
         marks.push(g.fingerprint());
         return marks.join(",");
@@ -43,8 +51,8 @@ if (arg === "same") {
   process.exit(bad ? 1 : 0);
 }
 if (arg === "layout") {
-  TH.LEVELS.forEach((L, li) => {
-    const g = TH.createGame({ level: li }), counts = {};
+  TABLES.forEach((L, li) => {
+    const g = TH.createGame({ level: TABLES[li] }), counts = {};
     g.props.forEach((p) => { counts[p.type] = (counts[p.type] || 0) + 1; });
     console.log(`${li} ${L.name}: ${g.props.length} props, edible mass ${g.edibleMass.toFixed(1)}, target ${L.target}`);
     console.log("   " + Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", "));
@@ -57,8 +65,9 @@ if (arg === "layout") {
 
 const runs = Number(arg) || 12;
 const only = process.argv[3];
-let fail = 0;
-TH.LEVELS.forEach((L, li) => {
+let fail = 0, early = 0;
+const clockUse = []; // how much of the clock the careful bot needs
+TABLES.forEach((L, li) => {
   if (only != null && only !== String(li) && only !== L.id) return;
   console.log(`\nLevel ${li + 1} ${L.name} (${L.time} s, par ${L.par} s, target ${L.target})`);
   const want = { careful: (s) => s >= 1, expert: (s) => s === 3, lazy: (s) => s === 0 };
@@ -75,8 +84,18 @@ TH.LEVELS.forEach((L, li) => {
       `  ends med ${f1(med(res.map((r) => r.end)))} s  frenzies med ${med(res.map((r) => r.frenzies))}  golden ${res.filter((r) => r.golden).length}/${runs}` +
       `  first 5 size-ups med gap ${f1(med(gaps))} s` + (L.town ? `  town opens med ${f1(med(res.map((r) => r.stageAt ?? NaN).filter((x) => !Number.isNaN(x))))} s  finale ${res.filter((r) => r.finale).length}/${runs}` : "");
     console.log(line);
+    early += res.filter((r) => r.earlyFrenzy).length;
+    if (style === "careful") clockUse[li] = med(res.map((r) => (r.targetAt ?? L.time) / L.time));
     if (pass < Math.ceil(runs * 0.8)) fail++;
   }
 });
-console.log(fail ? `\nbots: ${fail} band(s) under 80% pass` : "\nbots: OK (every band passes in 80% of runs or more)");
+if (only == null) {
+  const use = WORLDS.map((name, w) => med(clockUse.slice(w * 12, w * 12 + 12)));
+  console.log("\nclock used to reach the goal: " + WORLDS.map((name, w) => `${name} ${Math.round(use[w] * 100)}%`).join(", "));
+  use.forEach((share, w) => {
+    if (w && share < use[w - 1]) { fail++; console.log(`${WORLDS[w]} is easier than ${WORLDS[w - 1]}`); }
+  });
+}
+if (early) { fail++; console.log(`Frenzy fired before the first size-up in ${early} run(s)`); }
+console.log(fail ? `\nbots: ${fail} check(s) failed` : "\nbots: OK (every band passes in 80% of runs or more)");
 process.exit(fail ? 1 : 0);

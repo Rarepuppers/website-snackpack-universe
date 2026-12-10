@@ -153,6 +153,9 @@ export const TIERS = {
   mid: { ratio: 1.5, shadows: false },
   high: { ratio: 2, shadows: true }
 };
+// Not frozen: the tuning panel edits it.
+export const CAMERA = { base: 4.6, perRadius: 6.2 };
+
 export function autoTier() {
   const mem = navigator.deviceMemory;
   if (mem && mem <= 3) return "low";
@@ -161,6 +164,7 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+let blobTexture = null;
 const BAKERY_SURFACE = {
   "bakery-first-order": "prep",
   "bakery-order": "prep",
@@ -643,6 +647,7 @@ export class View {
     this.fitMarks.frustumCulled = false;
     this.fitMarks.count = 0;
     this.root.add(this.fitMarks);
+    this.buildBlobs(game);
     this.waves = [];
     if (this.decorReady) this.mountScenery();
     this.mountWindmill();
@@ -654,7 +659,7 @@ export class View {
     this.renderer.compile(this.scene, this.camera);
   }
 
-  cameraHeight(r) { return 4.6 + r * 6.2; }
+  cameraHeight(r) { return CAMERA.base + r * CAMERA.perRadius; }
 
   fx(events) {
     for (const e of events) {
@@ -668,6 +673,25 @@ export class View {
     }
   }
 
+  // Soft contact shadows for the tiers without a shadow map.
+  buildBlobs(game) {
+    if (!blobTexture) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const ctx = c.getContext("2d"), fade = ctx.createRadialGradient(32,32,8,32,32,32);
+      fade.addColorStop(0,"rgba(0,0,0,1)"); fade.addColorStop(.55,"rgba(0,0,0,.62)"); fade.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle = fade; ctx.fillRect(0,0,64,64);
+      blobTexture = new THREE.CanvasTexture(c);
+    }
+    const geo = new THREE.PlaneGeometry(1,1).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map:blobTexture, color:"#3b2112", transparent:true, opacity:.42, depthWrite:false,
+      stencilWrite:true, stencilRef:1, stencilFunc:THREE.NotEqualStencilFunc });
+    this.blobs = new THREE.InstancedMesh(geo,mat,game.props.length);
+    this.blobs.frustumCulled = false;
+    this.blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.root.add(this.blobs);
+  }
+
   wave(x, z, r, color) {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z);
@@ -676,9 +700,9 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false) {
-    const h = game.hole, r = h.r, now = game.time;
-    game.sync();
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
+    const h = game.drawnHole(blend), r = h.r, now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    game.sync(blend);
     // Hole.
     this.holeGroup.position.set(h.x, 0, h.y);
     this.holeMask.scale.setScalar(r);
@@ -756,6 +780,8 @@ export class View {
     const nearby = fitHintOpacity > 0 ? [] : null;
     let blocked = null, blockedDistance = Infinity;
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
+    this.blobs.visible = !TIERS[this.tier].shadows;
+    let blobCount = 0;
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive) {
@@ -795,9 +821,16 @@ export class View {
             blockedDistance = d;
           }
         }
+        if (this.blobs.visible && p.stage <= game.stage && !(p.stacked && p.stackIndex > 0)) {
+          const grow = (shrink < 1 && from ? scale : 1) * 1.22, lean = Math.min(.16,p.t.height * .12);
+          const w = (p.t.shape === "circle" ? p.t.r * 2 : p.t.w) * grow, l = (p.t.shape === "circle" ? p.t.r * 2 : p.t.h) * grow;
+          m4.compose(pos.set(x + lean,.022,z - lean),q.setFromEuler(tmpE.set(0,-p.a,0)),scl.set(w + .03,1,l + .03));
+          this.blobs.setMatrixAt(blobCount++,m4);
+          yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : -p.a, ux, uz, tip);
+        }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
-        const t = (now - p.fall.t0) / FALL_TIME;
+        const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
         const pull = 1 - Math.pow(1 - Math.min(1, t * 1.4), 2);
         const x = p.fall.x + (h.x - p.fall.x) * pull * 0.85, z = p.fall.y + (h.y - p.fall.y) * pull * 0.85;
@@ -816,6 +849,8 @@ export class View {
       } else mesh.setMatrixAt(k,m4);
     }
     for (const mesh of this.meshes.values()) mesh.instanceMatrix.needsUpdate = true;
+    this.blobs.count = blobCount;
+    this.blobs.instanceMatrix.needsUpdate = true;
     const marks = this.fitMarks;
     marks.count = 0;
     if (nearby?.length) {

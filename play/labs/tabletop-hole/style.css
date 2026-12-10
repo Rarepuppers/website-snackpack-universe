@@ -70,9 +70,8 @@ h1, h2 { font-family: var(--serif); }
 .clock b { font: 700 1.7rem/1 var(--serif); font-variant-numeric: tabular-nums; min-width: 2ch; }
 .clock b.low { color: var(--danger); }
 .goal { padding: 7px 9px 6px; border-radius: 13px; text-align: center; }
-.goal small, #lvlname { display: block; font-size: .70rem; line-height: 1.17; }
+.goal small { display: block; font-size: .70rem; line-height: 1.17; }
 .goal small { margin-top: 4px; font-weight: 800; font-variant-numeric: tabular-nums; }
-#lvlname { margin-top: 2px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { position: relative; height: 10px; border-radius: 999px; background: var(--well); overflow: hidden; }
 .bar i {
   position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit;
@@ -85,6 +84,8 @@ h1, h2 { font-family: var(--serif); }
 }
 .hud-right { display: flex; gap: 7px; align-items: center; }
 .gold-chip { width: 37px; }
+.finish { min-height: 44px; padding: 0 12px; border: 1px solid #2f6b4b; border-radius: 13px; background: #2f7350; color: #fff;
+  font-weight: 800; font-size: .83rem; box-shadow: 0 3px 0 var(--shadow); }
 .gold-chip .glyph { filter: grayscale(1); opacity: .66; }
 .gold-chip.got { border-color: #b6772c; background: #ffdc82; }
 .gold-chip.got .glyph { filter: none; opacity: 1; }
@@ -107,21 +108,17 @@ h1, h2 { font-family: var(--serif); }
   background: var(--panel); color: var(--ink); border: 1px solid var(--line);
   padding: 5px 10px; border-radius: 10px; font-size: .78rem; font-weight: 800;
 }
-.frenzy, .toast {
+.toast {
   position: fixed; left: 50%; transform: translate(-50%,-5px);
   border-radius: 14px; pointer-events: none; opacity: 0;
   transition: opacity .18s,transform .18s; box-shadow: 0 3px 0 #3a241454;
 }
-.frenzy.on, .toast.on { opacity: 1; transform: translate(-50%,0); }
-.frenzy {
-  top: calc(max(10px,env(safe-area-inset-top)) + 74px); display: flex; align-items: center; gap: 6px;
-  padding: 5px 13px 8px 9px; overflow: hidden; white-space: nowrap;
-  background: #fbbb57; color: #382211; border: 1px solid #804818; font-size: .85rem;
-}
-.frenzy i { position: absolute; bottom: 0; left: 0; width: 0; height: 4px; background: #fff0ba; }
-.frenzy .glyph { width: 21px; height: 21px; }
+.toast.on { opacity: 1; transform: translate(-50%,0); }
+.sizebar.frenzy { background: #fbbb57; color: #382211; border-color: #804818; box-shadow: 0 0 0 4px #fbbb5766, 0 3px 0 var(--shadow); }
+.sizebar.frenzy .bar { background: #fff0ba; }
+.sizebar.frenzy .bar i { background: #c4561b; }
 .toast {
-  top: max(24%,calc(max(10px,env(safe-area-inset-top)) + 115px));
+  top: calc(max(10px,env(safe-area-inset-top)) + 84px);
   width: max-content; max-width: min(86vw,420px);
   background: #3a2414; color: #fff4df; padding: 9px 15px; text-align: center;
   font-size: .85rem; font-weight: 800; border: 1px solid #a07754;
@@ -383,7 +380,7 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   .goal { grid-column: 2; }
   .hud-right { grid-column: 3; justify-self: end; }
   .sizebar { bottom: max(10px,env(safe-area-inset-bottom)); }
-  .toast { top: calc(max(10px,env(safe-area-inset-top)) + 110px); }
+  .toast { top: calc(max(10px,env(safe-area-inset-top)) + 66px); padding: 6px 12px; font-size: .78rem; }
 
   .sheet:has(.campaign-home, .level-intro, .settings-screen) { width: min(760px,100%); padding: 14px; }
   .campaign-home .home-top { margin-bottom: 4px; }

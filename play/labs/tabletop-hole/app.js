@@ -2,7 +2,7 @@
 // URL options: ?level=1..12 starts that level, ?bot=careful|expert|lazy plays it
 // for you, ?all=1 unlocks every level, ?fps=1 shows the frame meter,
 // ?perf=1 = fps meter plus frame timings in window.__th.perf (dev/perf.mjs).
-import { View, autoTier } from "./render3d.js";
+import { View, CAMERA, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
 import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
@@ -84,6 +84,7 @@ const selectedSkin = () => save.settings.skin === "golden" && !fullGame ? "class
 const eyesVisible = () => save.settings.mascotEyes !== false;
 view.setSkin(selectedSkin());
 let game = null, bot = null, botMem = {}, botRand = TH.rng(7);
+let runStart = { stars: 0, faces: [] };
 let acc = 0, last = performance.now(), paused = true, levelIndex = 0, ended = false;
 const perf = [], perfSeconds = Number(Q.get("perf")) || 20;
 // ?perf=N: after N seconds of play, freeze a frame-time summary on screen.
@@ -248,8 +249,8 @@ function hud() {
     : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
-  if (openingTable && L.order) {
-    setText("goal-text",game.targetAt == null ? orderCue(L.order, goal.collected)
+  if (L.order && L.mode !== "zen") {
+    setText("goal-text",game.targetAt == null ? openingTable ? orderCue(L.order, goal.collected) : L.name
       : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
   } else if (goal) {
     const count = `${goal.progress}/${goal.total}`;
@@ -258,7 +259,6 @@ function hud() {
         : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
       : goal.kind === "chain" && L.useChilli && !goal.usedChilli ? "Swallow a chilli"
       : goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
-      : goal.kind === "order" ? `${count} for the order`
       : goal.kind === "chain" ? L.world
         ? `${goal.progress - (goal.usedChilli ? 1 : 0)}/${goal.total - (L.useChilli ? 1 : 0)} stack crates`
         : `${count} stack cookies`
@@ -266,13 +266,18 @@ function hud() {
   } else if (L.mode === "blitz") {
     setText("goal-text",`${points.toLocaleString()} points`);
   } else {
-    setText("goal-text",game.targetAt != null ? openingTable && !game.golden ? "Target reached · hunt the Golden Croissant" : "Target reached!"
+    setText("goal-text",game.targetAt != null ? openingTable && !game.golden ? "Goal reached · hunt the Golden Croissant" : "Goal reached!"
       : openingTable ? `${game.hole.tier === 0 ? "Eat crumbs to grow" : "Swallow bigger bites"} · ${Math.round(f * 100)}%`
       : `Eat ${Math.round(f * 100)}% · par ${L.par} s`);
   }
   const nm = game.nextMass(), cur = game.tierMass();
-  setText("size-label",`Size ${game.hole.tier + 1}${openingTable && nm != null ? ` → ${game.hole.tier + 2}` : ""}`);
-  $("sizefill").style.width = nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
+  const frenzy = game.frenzy > 0;
+  if (frenzy !== $("sizebar").classList.contains("frenzy")) {
+    $("sizebar").classList.toggle("frenzy",frenzy);
+    $("size-icon").src = `assets/ui/${frenzy ? "frenzy" : "size"}.webp`;
+  }
+  setText("size-label",frenzy ? "Snack Frenzy!" : `Size ${game.hole.tier + 1}${openingTable && nm != null ? ` → ${game.hole.tier + 2}` : ""}`);
+  $("sizefill").style.width = frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
   const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
   if ($("gold-chip").getAttribute("aria-label") !== goldenLabel) {
@@ -283,8 +288,7 @@ function hud() {
   setText("world-status",game.slowed ? "Sticky honey · slowed"
     : game.boostLeft > 0 ? `Chilli boost · ${Math.ceil(game.boostLeft)} s` : "");
   status.hidden = !status.textContent;
-  $("frenzy").classList.toggle("on", game.frenzy > 0);
-  $("frenzy-fill").style.width = Math.min(100, (game.frenzy / 4) * 100) + "%";
+  $("finish").hidden = !game.canFinish();
   coach();
 }
 
@@ -320,6 +324,7 @@ function onEvents(events) {
     else if (e.type === "stage") { sound.play(game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
     else if (e.type === "end") finish(e.result);
     if (e.type !== "swallow") majorCue = true;
+    if (e.type === "target" || e.type === "golden") bankStars();
   }
   if (orderChanged) updateOrderCounts();
   if (bite && !majorCue) {
@@ -339,13 +344,14 @@ function frame(now) {
   if (!paused) {
     acc += dt;
     let n = 0;
-    while (game.status === "playing" && acc >= TH.STEP && n < 6) { game.step(input()); acc -= TH.STEP; n++; }
+    while (game.status === "playing" && acc >= TH.STEP && n < 6) { game.remember(); game.step(input()); acc -= TH.STEP; n++; }
     if (n === 6) acc = 0;
     onEvents(game.drain());
     if (!ended) hud();
   }
   const fitOpacity = fitHintOpacity();
-  const blocked = view.frame(game, dt, fitOpacity, !paused, openingTable && Boolean(game.level.order));
+  const blocked = view.frame(game, dt, fitOpacity, !paused, openingTable && Boolean(game.level.order),
+    game.status === "playing" ? Math.min(1,acc / TH.STEP) : 1);
   if (blocked != null && blockedProp == null && fitOpacity === 1 &&
       game.time - growCueAt >= 4 && !$("toast").classList.contains("on")) {
     growCueAt = game.time;
@@ -377,7 +383,7 @@ requestAnimationFrame(frame);
 // ---------- sheets ----------
 const veil = $("veil"), sheet = $("sheet");
 let onWorldMap = false;
-function show(html) { onWorldMap = false; sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("steering").hidden = true; $("frenzy").classList.remove("on"); }
+function show(html) { onWorldMap = false; sheet.innerHTML = html; sheet.scrollTop = 0; veil.classList.add("on"); $("hud").hidden = true; $("sizebar").hidden = true; $("steering").hidden = true; }
 function hide() { veil.classList.remove("on"); }
 const stars = (n, max = 3) => Array.from({ length: max }, (_, i) => `<span class="${i < n ? "" : "off"}">★</span>`).join("");
 const hasStar = (level) => (save.stars[level.id] || 0) >= 1;
@@ -749,7 +755,7 @@ function start(i, mode) {
   view.build(game);
   ended = false; acc = 0; botMem = {}; botRand = TH.rng(save.plays * 31 + 7);
   resetStick();
-  $("lvlname").textContent = L.name;
+  runStart = { stars: save.stars[L.id] || 0, faces: unlockedFaces() };
   $("hud").classList.toggle("no-clock", L.time == null);
   $("clock-panel").hidden = L.time == null;
   $("gold-chip").hidden = !L.campaign || L.mode === "zen";
@@ -823,6 +829,18 @@ function pause() {
   $("quit").addEventListener("click", home);
 }
 $("pause").addEventListener("click", pause);
+$("finish").addEventListener("click", () => {
+  if (paused || ended) return;
+  game.finish();
+  onEvents(game.drain());
+});
+// Stars count from the moment they are earned, however the player leaves.
+function bankStars() {
+  const { level } = game;
+  if (!level.campaign || level.mode || game.targetAt == null) return;
+  save.stars[level.id] = Math.max(save.stars[level.id] || 0, game.stars());
+  store();
+}
 function lifecycle(active) {
   sound.setSuspended(!active);
   if (!active) pause();
@@ -926,8 +944,8 @@ function finish(r) {
     finishPlaytest(r);
     return;
   }
-  const L = level, prev = save.stars[L.id] || 0;
-  const before = unlockedFaces();
+  const L = level, prev = runStart.stars;
+  const before = runStart.faces;
   save.stars[L.id] = Math.max(prev, r.stars);
   save.best[L.id] = Math.max(save.best[L.id] || 0, r.goal ? r.goal.progress : r.mass);
   save.rules = TH.RULES_VERSION;
@@ -997,6 +1015,8 @@ function finish(r) {
     $("next-world")?.addEventListener("click",() => { campaignWorld = nextWorld; home(); });
   }, r.finale ? 1400 : 700);
 }
+
+if (!host && Q.has("tune")) void import("./dev/tune.js").then(m => m.tune(TH.BALANCE,CAMERA));
 
 const want = Number(Q.get("level"));
 if (want >= 1 && want <= campaignLevels().length) start(want - 1);

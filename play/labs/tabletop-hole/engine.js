@@ -16,7 +16,7 @@
 
   var STEP = 1 / 60;
   // Bump whenever a change alters how a level plays out. Saves carry it.
-  var RULES_VERSION = 1;
+  var RULES_VERSION = 2;
 
   var BALANCE = {
     r0: 0.25,          // starting hole radius
@@ -33,7 +33,7 @@
     inPull: 40,        // pull acceleration once over the hole
     swallowDepth: 0.4, // swallowed once the centre is this many minRadii inside the rim
     damping: 5,        // table friction
-    frenzyCount: 8, frenzyWindow: 2.5, frenzyTime: 4, frenzyMax: 6, frenzyExtend: 0.25, frenzyPull: 1.35,
+    frenzyCount: 6, frenzyBite: 0.3, frenzyWindow: 2.5, frenzyTime: 4, frenzyMax: 6, frenzyExtend: 0.25, frenzyPull: 1.35,
     sodaRadius: 2.4, sodaPush: 7
   };
 
@@ -828,8 +828,9 @@
         g.goal.progress++;
       }
       g.lastSwallow = g.time;
-      // Frenzy: 8 swallows in 2.5 s widens the pull for a few seconds.
-      g.recent.push(g.time);
+      // Frenzy widens the pull after a quick run of bites that are a fair size
+      // for the hole. It opens up at the first size-up, so crumbs never set it off.
+      if (g.hole.tier > 0 && p.t.minRadius >= BALANCE.frenzyBite * g.hole.r) g.recent.push(g.time);
       while (g.recent.length && g.recent[0] < g.time - BALANCE.frenzyWindow) g.recent.shift();
       if (g.frenzy > 0) g.frenzy = Math.min(BALANCE.frenzyMax, g.frenzy + BALANCE.frenzyExtend);
       else if (g.recent.length >= BALANCE.frenzyCount) { g.frenzy = BALANCE.frenzyTime; g.frenzies++; g.recent.length = 0; emit({ type: "frenzy" }); }
@@ -871,6 +872,7 @@
         var side = (p.stackIndex === 1 ? 1 : -1) * (p.t.r || p.t.w / 2) * 1.15;
         p.body.setTransform({x: pos.x + sideX * side, y: pos.y + sideY * side}, p.body.getAngle());
         p.body.setActive(true);
+        p.from = null;
       }
     }
 
@@ -910,6 +912,7 @@
         p.body.setTransform({ x:TOWN_BAKERY.x+pos.x*size, y:TOWN_BAKERY.y+pos.y*size },a);
         p.body.setLinearVelocity({x:0,y:0});
         p.body.setAngularVelocity(0);
+        p.from = null; // a jump, so nothing to blend
       }
       g.stage = 1;
       g.stageAt = g.time;
@@ -1053,14 +1056,48 @@
         frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal, score: score };
     }
     g.stars = function () { return result().stars; };
+    // A Classic run can stop as soon as its goal is met.
+    g.canFinish = function () {
+      return g.status === "playing" && Boolean(level.campaign) && !level.mode && g.targetAt != null;
+    };
+    g.finish = function () {
+      if (!g.canFinish()) return;
+      g.status = "over";
+      g.result = result();
+      emit({ type: "end", result: g.result });
+    };
 
-    // Positions for drawing and for the determinism check.
-    g.sync = function () {
+    // Screens can refresh faster than the rules step. remember() keeps the
+    // last positions so drawing can blend from them; the rules never read it.
+    g.remember = function () {
+      g.holeFrom = { x: g.hole.x, y: g.hole.y, r: g.hole.r };
+      for (var i = 0; i < props.length; i++) {
+        var p = props[i];
+        if (!p.alive) continue;
+        if (!p.body.isAwake()) { p.from = null; continue; }
+        var pos = p.body.getPosition(), from = p.from || (p.from = {});
+        from.x = pos.x; from.y = pos.y; from.a = p.body.getAngle();
+      }
+    };
+    g.drawnHole = function (blend) {
+      var h = g.hole, from = g.holeFrom;
+      if (!from) return h;
+      return { x: from.x + (h.x - from.x) * blend, y: from.y + (h.y - from.y) * blend,
+        r: from.r + (h.r - from.r) * blend, vx: h.vx, vy: h.vy, tier: h.tier };
+    };
+
+    // Positions for drawing (blended) and for the determinism check (exact).
+    g.sync = function (blend) {
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
         if (!p.alive) continue;
         var pos = p.body.getPosition();
         p.x = pos.x; p.y = pos.y; p.a = p.body.getAngle();
+        if (blend != null && p.from) {
+          p.x = p.from.x + (p.x - p.from.x) * blend;
+          p.y = p.from.y + (p.y - p.from.y) * blend;
+          p.a = p.from.a + (p.a - p.from.a) * blend;
+        }
       }
     };
     g.fingerprint = function () {
