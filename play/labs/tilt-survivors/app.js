@@ -7,6 +7,7 @@ import { assetURL, cardIllustration, heroPortraits, menuIcon, tabletopPortrait, 
 import { TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
 import { mountFeel } from "./feel.js";
+import { Banquet } from "./banquet.js";
 import { createDiagnostics } from "./diagnostics.js";
 import { GOALS, PAINTS, MASTERY, SHOP, TABLE_ROUTE, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey, tableStamps, creditTableStamps } from "./meta.js";
 
@@ -14,6 +15,8 @@ const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
+// ?banquet=1 opens the big-board prototype. Its runs are never saved.
+const BANQUET = query.get("banquet") === "1" || window.TiltSurvivorsNative?.banquet === true;
 const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
 // ?dev=1 on a local server also opens the full game, for testing locked content.
@@ -357,6 +360,11 @@ const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
   Sound.init(); Sound.resume();
   if (state !== "play") return;
+  if (game.banquet && runControl !== "tilt") {
+    banquet.press(e);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    return;
+  }
   if (runControl === "tilt") { tapQueued = true; return; }
   if (Drag.id !== null) return;
   Drag.x = e.clientX; Drag.y = e.clientY;
@@ -367,6 +375,7 @@ canvas.addEventListener("pointerdown", (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 });
 canvas.addEventListener("pointermove", (e) => {
+  if (game.banquet) { banquet.move(e); return; }
   if (e.pointerId !== Drag.id) return;
   Drag.x = e.clientX; Drag.y = e.clientY;
   const ground = renderer.groundAt(Drag.x, Drag.y);
@@ -378,7 +387,7 @@ canvas.addEventListener("pointermove", (e) => {
   if (cy !== ry) Drag.sy += (ry - cy) / Drag.gain;
   Drag.tx = cx; Drag.ty = cy;
 });
-const endDrag = (e) => { if (e.pointerId === Drag.id) Drag.id = null; };
+const endDrag = (e) => { banquet.release(e); if (e.pointerId === Drag.id) Drag.id = null; };
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
 $("act").addEventListener("pointerdown", (e) => { e.stopPropagation(); if (state === "play") tapQueued = true; });
@@ -390,6 +399,8 @@ qualityMemory.step = save.graphics ? Math.max(0, save.graphics.step - (save.grap
 qualityMemory.save = (step) => { if (!BOT) { save.graphics = { v: GRAPHICS_VERSION, step }; persist(); } };
 const renderer = new Renderer(canvas);
 renderer.artReady.then(() => { artReadyMs = performance.now(); });
+// The iPhone app builds its renderer later, so Banquet asks for it when needed.
+const banquet = new Banquet(() => renderer);
 const hudEl = $("hud");
 const hudObserver = new ResizeObserver(() => {
   const before = Drag.id === null ? null : renderer.groundAt(Drag.x, Drag.y);
@@ -436,6 +447,7 @@ function resetInputs() {
   const id = Drag.id;
   Drag.id = Drag.tx = Drag.ty = null;
   tapQueued = false;
+  banquet.release();
   if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
 }
 window.addEventListener("blur", resetInputs);
@@ -463,6 +475,7 @@ function input(now) {
   const tap = tapQueued; tapQueued = false;
   if (BOT) return TS.botInput(game, 1);
   if (runControl === "tilt") { const t = Tilt.read(now); return { kind: "tilt", x: t.x, y: t.y, tap }; }
+  if (game.banquet) return banquet.input(game, Tilt.keys, tap);
   if (Drag.tx == null) return tap ? { kind: "coast", tap } : null;
   return { kind: "steer", tx: Drag.tx, ty: Drag.ty, tap };
 }
@@ -512,6 +525,7 @@ function frame(now) {
       alpha: live && game.status === "playing" ? Math.min(1, acc / TS.DT) : 1
     });
     lastRender = now;
+    banquet.overlay(game, live);
     if (measure) diagnostics.add(frameMs, renderAt - updateAt, performance.now() - renderAt, renderer.gl.info.render, game.crumbs.length);
   }
   if (motionActive && save.tiltDiagnostics && now >= diagnosticAt) {
@@ -606,7 +620,14 @@ function react(events) {
       case "flip": Sound.play("panda_flip", "tray"); buzz(20); break;
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
-      case "go": toast("Go!"); break;
+      case "go": toast(game.banquet ? `Course ${game.course} of ${TS.BANQUET.courses}!` : "Go!", game.banquet ? "level" : ""); break;
+      case "order": toast(e.kind === "cherries" ? "Order up: six cherries!" : "Order up: reach the gold bell!", "level"); Sound.play("spawn_warn", "tray"); break;
+      case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("goal_earned", "chime"); haptic("success", 60); renderer.heroGlow(); break;
+      case "order-miss": toast("Order missed"); break;
+      case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
+      case "jar": renderer.burst(e.x, e.y, "#f7b9cf", 14); Sound.play("ice_shatter"); haptic("medium", 30); break;
+      case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
+      case "course-end": Sound.play("table_cleared", "chime"); break;
       case "cleared":
         // Let the boss fall before the result covers the table.
         clearedAt = performance.now() + (BOT ? 0 : 900);
@@ -629,7 +650,7 @@ function hud() {
   lastHud = key;
   const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
+  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
@@ -791,6 +812,7 @@ function menu(page) {
   if (menuPage === "survivors") return survivorsPage();
   if (menuPage === "goals") return goalsPage();
   if (menuPage === "shop") return shopPage();
+  if (menuPage === "banquet") return banquetPage();
   menuPage = "home";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   show(`
@@ -803,6 +825,7 @@ function menu(page) {
       <div class="modes">
         <button type="button" class="mode" id="go-classic">${modeTile("classic")}<b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
         <button type="button" class="mode" id="go-survivors">${modeTile("survivors")}<b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
+        ${BANQUET ? `<button type="button" class="mode" id="go-banquet"><b>Banquet (test)</b><small>Roam a table four screens big.</small></button>` : ""}
       </div>
       <div class="choose"><span>Controls</span><div class="seg">
         ${seg("control", "drag", "Drag", "Thumb anywhere")}
@@ -825,6 +848,7 @@ function menu(page) {
     </div>`, true);
   $("go-classic").onclick = () => menu("classic");
   $("go-survivors").onclick = () => menu("survivors");
+  if ($("go-banquet")) $("go-banquet").onclick = () => menu("banquet");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
@@ -1092,6 +1116,7 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  if (g.banquet) banquet.start(g); else banquet.stop();
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
@@ -1158,7 +1183,7 @@ function cardsScreen() {
     return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · rank ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span></button>`;
   }).join("");
   show(`
-    <p class="kicker">Sugar rush! Card ${g.cardsTaken + 1}</p>
+    <p class="kicker">${g.banquet ? `Course ${g.course - 1} cleared!${g.picksLeft > 1 ? ` ${g.picksLeft} cards to pick` : ""}` : `Sugar rush! Card ${g.cardsTaken + 1}`}</p>
     <h2 id="sheet-title">Pick a card</h2>
     ${bistroGuide ? '<p class="note">Tray cards improve a pickup. Helpers and stats change how you play this run.</p>' : ""}
     <div class="cards">${cards}</div>
@@ -1184,6 +1209,7 @@ function cardsScreen() {
 
 // After the final boss: Overtime for score, or finish with the clear.
 function clearedScreen() {
+  if (game.banquet) { game.finish(); gameOver(); return; }
   state = "cleared";
   Sound.play("table_cleared", "chime"); buzz(120);
   if (BOT) { setTimeout(() => { game.finish(); state = "play"; gameOver(); }, 800); return; }
@@ -1221,7 +1247,7 @@ function pause() {
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);
-  $("quit").onclick = () => menu(g.mode === "survivors" ? "survivors" : "classic");
+  $("quit").onclick = () => menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic");
 }
 $("pause").onclick = pause;
 document.addEventListener("visibilitychange", () => setMotionActive(!document.hidden && window.TiltSurvivorsNative?.active !== false));
@@ -1229,6 +1255,7 @@ document.addEventListener("visibilitychange", () => setMotionActive(!document.hi
 function gameOver() {
   if (state !== "play") return;
   state = "over";
+  if (game.banquet) return banquetOver();
   if (BOT) { setTimeout(BOT_MODE === "survivors" ? () => startSurvivors(false) : () => startClassic(false), 1500); return; }
   if (game.mode === "survivors") return survivorsOver();
   const g = game, daily = runDaily;
@@ -1281,6 +1308,57 @@ function gameOver() {
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   $("again").onclick = () => playButton(() => startClassic(!!daily));
   $("tomenu").onclick = () => menu("classic");
+}
+
+// Banquet prototype: its own start and result pages, and one best score kept
+// apart from the save.
+const BANQUET_BEST = "sp_tilt_banquet_best";
+function banquetBest() { try { return Number(localStorage.getItem(BANQUET_BEST)) || 0; } catch (err) { return 0; } }
+function banquetPage() {
+  renderer.setTable("bistro"); renderer.setHero("corgi", paintColor(save));
+  const best = banquetBest();
+  show(`
+    <p class="kicker">Banquet · rough prototype</p>
+    <h2 id="sheet-title">A table four screens big</h2>
+    <p>Follow the gold arrow to each order. Serve it for Sugar Cubes and a snack tray. Teapots and cake stands stop arrows and dashes, so hide behind them. Bump sugar jars to break them.</p>
+    <div class="choose"><span>Controls</span><div class="seg">
+      ${seg("control", "drag", "Thumbstick", "Thumb anywhere")}
+      ${seg("control", "tilt", "Tilt", "Calibrate first")}
+    </div></div>
+    <button type="button" class="btn primary" id="play">Play Banquet</button>
+    <p class="note">Three 60-second courses, three hearts.${best ? ` Best ${best.toLocaleString()}.` : ""}</p>
+    <button type="button" class="btn" id="back">All modes</button>`);
+  sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
+  $("play").onclick = () => playButton(startBanquet);
+  $("back").onclick = () => menu("home");
+}
+function startBanquet() {
+  runDaily = null; runTod = false;
+  renderer.setTable("bistro"); renderer.setHero("corgi", BOT ? null : paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: "corgi", difficulty: "standard" }));
+  if (!BOT) coach(save.control === "tilt" ? "Tilt to roam. Follow the gold arrow." : "Push anywhere to roam. Follow the gold arrow.");
+}
+function banquetOver() {
+  const g = game, score = Math.floor(g.score), best = banquetBest(), isBest = score > best;
+  if (isBest && !BOT) { try { localStorage.setItem(BANQUET_BEST, score); } catch (err) { /* private mode */ } }
+  if (BOT) { setTimeout(startBanquet, 1500); return; }
+  Sound.play(g.cleared ? "table_cleared" : "run_end", "chime");
+  const threat = TS.CRUMBS[g.cause]?.name;
+  show(`
+    <p class="kicker">Banquet prototype · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
+    <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest ? "New best!" : "Out of hearts!"}</h2>
+    ${threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
+    <div class="stats">
+      <div><b>${score.toLocaleString()}</b><small>Score</small></div>
+      <div><b>${g.course}/${TS.BANQUET.courses}</b><small>Course reached</small></div>
+      <div><b>${g.ordersDone}</b><small>Orders served</small></div>
+      <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
+    </div>
+    <p class="note">Best ${Math.max(best, score).toLocaleString()}</p>
+    <button type="button" class="btn primary" id="again">Play again</button>
+    <button type="button" class="btn" id="tomenu">Menu</button>`);
+  $("again").onclick = () => playButton(startBanquet);
+  $("tomenu").onclick = () => menu("banquet");
 }
 
 function survivorsOver() {
@@ -1353,7 +1431,8 @@ function survivorsOver() {
 
 if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, refit() { renderer?.resize(); },
   restart: () => { if (runOpts) begin(TS.createGame(runOpts)); else toast("Start a run first"); } });
-if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
+if (query.get("banquet") === "1") { if (BOT) startBanquet(); else menu("banquet"); }
+else if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
 window.__ts = { get game() { return game; }, get state() { return state; }, get page() { return menuPage; }, renderer, save, get audioReady() { return Sound.ready; }, endRun: () => gameOver(), report: performanceReport };
