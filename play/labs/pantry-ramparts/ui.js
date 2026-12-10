@@ -33,7 +33,7 @@ export function battleScreen(game) {
       <div class="actions-left">${button('charge',hero.skill,'secondary')}
         ${button(game.kit.trebuchet?'trebuchet':'move-hero',game.kit.trebuchet?'Trebuchet':'Move hero')}${game.kit.trebuchet?button('move-hero','Move hero','flat'):''}
         ${game.kit.vanguard?button('vanguard','Vanguard','flat'):''}</div>
-      <div class="route-box"><div class="pill" id="preview"></div>${gate?'<div class="route-note" id="route-note"></div>':''}${gate?`<div class="route-actions" role="group" aria-label="Ground route" aria-describedby="route-note">
+      <div class="route-box"><div class="pill" id="preview"></div>${game.battle.mode==='two-spans'?'<div id="sapper-alert" class="sapper-alert" role="status"></div>':''}${gate?'<div class="route-note" id="route-note"></div>':''}${gate?`<div class="route-actions" role="group" aria-label="Ground route" aria-describedby="route-note">
         ${[gate.groundPathA,gate.groundPathB].map((route,index)=>
           button(`route-${route}`,`${index?'◆':'●'} ${gate.labels?.[route]??(index?'Bridge Lane':'Mill Lane')}`,'',
             `aria-pressed="${route===gate.initial}"`)).join('')}</div>`:''}</div>
@@ -142,11 +142,31 @@ export function updateHUD(app,game) {
   const mothNote=moths.some(enemy=>enemy.mothPhase==='grounded')?' · Crumb Moth grounded':
     moths.some(enemy=>enemy.mothPhase==='descending')?' · Crumb Moth descending':'';
   label('#preview',state.active?`${laneState}${routeTitle}${bossNote}${mothNote}`:`${laneState}${routeTitle} · ${notes}`);
+  if (game.battle.mode==='two-spans') {
+    const mark=state.enemies.find(enemy=>enemy.sapperMark)?.sapperMark;
+    let alert='';
+    for (const [index,plot] of game.battle.plots.entries()) {
+      const tower=state.towers.find(item=>item.plotId===plot.id);
+      const status=mark?.plotId===plot.id?'Marked':(tower?.jamUntil??0)>state.tick?'Jammed':'';
+      const item=control(`plot-${plot.id}`);
+      if (item.getAttribute('data-sapper-status')!==(status||null)) {
+        if (status) item.setAttribute('data-sapper-status',status);
+        else item.removeAttribute('data-sapper-status');
+      }
+      if (status) {
+        const name=towerDisplay(tower).label;
+        alert=status==='Marked'?`Sapper marks ${name} · plot ${index+1} · block or defeat it`:
+          `${name} jammed · plot ${index+1}`;
+      }
+    }
+    label('#sapper-alert',alert);
+  }
   if (gate) {
-    const hasMoth=moths.length || preview.some(group=>group.enemy==='crumb_moth');
+    const hasMoth=moths.length || (!state.active && preview.some(group=>group.enemy==='crumb_moth'));
     const air=hasMoth?' · Crumb Moths land on Ridge Span':
       game.battle.paths.some(path=>path.flying)?' · Air route stays fixed':'';
-    label('#route-note',state.active?`Gate locked until the wave clears${air}`:`Choose the next ground lane${air}`);
+    const sapper=!state.active && preview.some(group=>group.enemy==='lantern_sapper')?' · Barracks can stop tower jams':'';
+    label('#route-note',state.active?`Gate locked until the wave clears${air}`:`Choose the next ground lane${sapper||air}`);
   }
   for (const id of gate?[gate.groundPathA,gate.groundPathB]:[]) {
     const item=control(`route-${id}`);

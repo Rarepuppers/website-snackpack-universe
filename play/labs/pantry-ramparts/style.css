@@ -319,3 +319,14 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 
 .fallback-unit.crumb_moth {background:#71436f;color:#fff4d2;font-size:11px}
 .fallback-unit.crumb_moth:is([data-moth="descending"],[data-moth="grounded"]) {outline:2px solid #ffe3a0;outline-offset:1px}
+
+.sapper-alert {margin:2px 0;color:#ffe2a1;font-size:11px;font-weight:750}
+.sapper-alert:empty {margin:0}
+.big .sapper-alert {font-size:14px}
+.live-battle .plot[data-sapper-status]::after {
+  content:attr(data-sapper-status);position:absolute;bottom:calc(100% - 10px);left:50%;transform:translateX(-50%);
+  border:1px solid #ffd380;border-radius:4px;padding:1px 5px;background:#543924;color:#fff0c6;font-size:11px;font-weight:800;
+  pointer-events:none;white-space:nowrap;
+}
+.live-battle .plot[data-sapper-status="Jammed"]::after {background:#2c383f;border-color:#dce4e3;color:#f3f5e7}
+.fallback-unit.lantern_sapper {background:#775021;color:#fff0b6;font-size:11px}

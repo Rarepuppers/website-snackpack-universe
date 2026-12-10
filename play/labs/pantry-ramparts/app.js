@@ -157,7 +157,7 @@ function drawFallback(state,project) {
     const {left,top}=project(unit.x,unit.z,unit.y+.15);
     const rally=state.tick-(unit.rallyTick??-Infinity)<HZ*2;
     const moth=unit.mothPhase;
-    const mark=moth==='descending'?'▼':moth==='grounded'?'■':moth?'◇':unit.type==='hero'?'♟':rally?'!':'•';
+    const mark=moth==='descending'?'▼':moth==='grounded'?'■':moth?'◇':unit.sapperMark?'!':unit.type==='lantern_sapper'?'◆':unit.type==='hero'?'♟':rally?'!':'•';
     return `<span class="fallback-unit ${unit.type}${rally?' rallying':''}" data-moth="${moth??''}" style="left:${left}%;top:${top}%">${mark}</span>`;
   }).join('');
 }
@@ -547,7 +547,7 @@ const actions={
     `<p><strong>${hero.name}</strong> · ${heroUnlocked(save,key)?hero.skill:key==='mabel'?'Available at Pepper Terraces':key==='bark'?'Available at Lamp Shore':'Available at Granary'}</p>`).join('')+
     button('close-dialog','Close','accent')),
   bestiary:()=>openDialog('Bestiary',`<p>${save.seen.length} of ${Object.keys(ENEMIES).length} foes discovered</p>
-    ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.lands?'Air threat · briefly lands on Ridge Span, where Barracks and Bombards can engage':enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies escorts at half health':enemy.haste?'Speeds nearby ground allies':enemy.magicResist>.40?'Magic resistant · try physical shots':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
+    ${save.seen.map(key=>{const enemy=ENEMIES[key];return `<p><strong>${enemy.name}</strong> · ${enemy.sapper?'Marks a ranged tower before jamming it · block with Barracks or defeat it during the warning':enemy.lands?'Air threat · briefly lands on Ridge Span, where Barracks and Bombards can engage':enemy.flying?'Air threat · use Archers or Waffle':enemy.boss?'Rallies escorts at half health':enemy.haste?'Speeds nearby ground allies':enemy.magicResist>.40?'Magic resistant · try physical shots':enemy.armour?'Armoured · try magic':'Ground threat'}</p>`}).join('')}
     ${button('close-dialog','Close','accent')}`),
   offer:showOffer,
   'offer-continue':()=>enterAdultCheck('purchase'),

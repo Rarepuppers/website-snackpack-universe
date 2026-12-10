@@ -8,7 +8,7 @@ const variants={
   'frost-impact':['spell-hit','spell-hit'],
 };
 const impacts=new Set(['arrow-hit','armour-contact','spell-hit','frost-impact','trebuchet-impact','shield-charge-hit']);
-const priority=['keep-leak','boss-rally','gate-thunk','battle-lost','town-restored'];
+const priority=['keep-leak','boss-rally','gate-thunk','battle-lost','town-restored','sapper-warning'];
 
 export function createSound(settings) {
   const pools=new Map();

@@ -455,7 +455,22 @@ export async function showBoard(canvas, game, view) {
     scene.add(landingRing);
   }
 
+  const sapperRing=enemySet.has('lantern_sapper')?new T.Mesh(
+    geometry(new T.RingGeometry(.20,.27,16)),new T.MeshBasicMaterial({color:0xad4d1d,side:T.DoubleSide})
+  ):null;
+  if (sapperRing) {
+    sapperRing.rotation.x=-Math.PI/2;
+    sapperRing.visible=false;
+    own.push(sapperRing.material);
+    scene.add(sapperRing);
+  }
+
   function syncStatuses(state) {
+    if (sapperRing) {
+      const sapper=state.enemies.find(enemy=>enemy.sapperMark);
+      sapperRing.visible=!!sapper;
+      if (sapper) sapperRing.position.set(sapper.x,sapper.y+.026,sapper.z);
+    }
     if (landingRing) {
       landingRing.visible=state.enemies.some(enemy=>enemy.mothPhase==='descending'||enemy.mothPhase==='grounded');
     }

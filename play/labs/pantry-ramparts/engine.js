@@ -1,4 +1,4 @@
-import { BRANCHES, ENEMIES, HEROES, MOTH_LANDING, POWER, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
+import { BRANCHES, ENEMIES, HEROES, MOTH_LANDING, POWER, SAPPER_MARK, TOWERS, TWO_SPANS_HERO, contentRevision, entryKit, modeBattle, towerTier, waveAt } from './data/content.js';
 import { distance, groundWalk, makePath, routeFor } from './paths.js';
 import { PRIORITIES, targetAt } from './targeting.js';
 
@@ -8,8 +8,10 @@ const inRange = (a,b,r) => distance(a,b)<=r;
 const finitePoint = point => Number.isFinite(point?.x) && Number.isFinite(point?.z);
 const alive = enemy => enemy.hp>0 && !enemy.escaped;
 
+const rangedTower = tower => !['barracks','banquet'].includes(tower.tower);
+
 export function firingAura(towers,tower,feast=null) {
-  if (['barracks','banquet'].includes(tower.tower)) return 0;
+  if (!rangedTower(tower)) return 0;
   let aura=feast&&inRange(feast,tower,feast.range)?feast.aura:0;
   for (const support of towers) {
     if (support.tower!=='banquet') continue;
@@ -164,6 +166,9 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
       case 'sell':
         if (!placed) return false;
         state.towers=state.towers.filter(item=>item!==placed);
+        for (const enemy of state.enemies) {
+          if (enemy.sapperMark?.plotId===plotId) delete enemy.sapperMark;
+        }
         state.gold+=Math.floor(placed.investment*(state.tick-placed.built<ticks(3)?1:.7));
         break;
       case 'priority':
@@ -352,7 +357,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
 
   function fireRangedTowers() {
     for (const tower of state.towers) {
-      if (['barracks','banquet'].includes(tower.tower)) continue;
+      if (!rangedTower(tower) || state.tick<(tower.jamUntil??0)) continue;
       const mage=tower.tower==='mage';
       const artillery=tower.tower==='bombard';
       const spec=towerTier(tower.tower,tower.tier,tower.branch);
@@ -471,10 +476,44 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     return MOTH_LANDING.airHeight;
   }
 
+  function advanceSappers(blockers) {
+    for (const enemy of state.enemies) {
+      if (!ENEMIES[enemy.type].sapper || !alive(enemy)) continue;
+      const blocked=blockers.has(enemy.id) || state.tick<enemy.stunned;
+      const mark=enemy.sapperMark;
+      if (mark) {
+        if (blocked) {
+          delete enemy.sapperMark;
+        } else if (state.tick>=mark.resolveAt) {
+          const tower=state.towers.find(item=>item.plotId===mark.plotId);
+          // Towers have already fired this tick. Suppress the next full three seconds.
+          tower.jamUntil=state.tick+ticks(SAPPER_MARK.jamSeconds)+1;
+          delete tower.focusId;
+          delete tower.focusSince;
+          delete enemy.sapperMark;
+        }
+        continue;
+      }
+      if (enemy.sapperSpent || blocked || enemy.distance<SAPPER_MARK.searchAt) continue;
+      let target, nearest=SAPPER_MARK.range;
+      for (const tower of state.towers) {
+        if (!rangedTower(tower)) continue;
+        const gap=distance(enemy,tower);
+        if (gap>=nearest) continue;
+        target=tower;
+        nearest=gap;
+      }
+      if (!target) continue;
+      enemy.sapperSpent=true;
+      enemy.sapperMark={plotId:target.plotId,resolveAt:state.tick+ticks(SAPPER_MARK.warningSeconds)};
+      event('sapper-warning',target);
+    }
+  }
+
   function moveEnemies(blockers) {
     const drummers=state.enemies.filter(enemy=>alive(enemy) && ENEMIES[enemy.type].haste);
     for (const enemy of state.enemies) {
-      if (!alive(enemy) || blockers.has(enemy.id) || state.tick<enemy.stunned) continue;
+      if (!alive(enemy) || enemy.sapperMark || blockers.has(enemy.id) || state.tick<enemy.stunned) continue;
       const path=paths[enemy.route], stats=ENEMIES[enemy.type];
       const chill=(enemy.chillUntil??0)>state.tick?enemy.chill:0;
       const following=enemy.flying?0:drummers.reduce((strongest,drummer)=>
@@ -507,6 +546,7 @@ export function createBattle(definition, seed, {mode='campaign',hero='corgi'}={}
     fireRangedTowers();
     state.peakProjectiles=Math.max(state.peakProjectiles,state.projectiles.length);
     moveProjectiles();
+    if (mode==='two-spans') advanceSappers(blockers);
     moveEnemies(blockers);
     state.enemies=state.enemies.filter(alive);
     if (!state.hearts) {
