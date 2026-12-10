@@ -55,3 +55,32 @@ market boards, landmark revisions, and the three world maps rendered from these
 sets. The existing character and vehicle assets are reused. The new Blender
 master, map PNGs and generators are in
 `apps/tabletop-hole/_incoming/world-art-finish-2026-12-07/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 1
+
+SnackPack Studios created the nibbled cake board, Mabel's kitchen and its
+eight props, and retouched the cookie, scone and muffin. Editable Blender
+models and their generator are in
+`apps/tabletop-hole/_incoming/v12-wave-1-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 2
+
+SnackPack Studios created the baking tray, oven mouth, harbour tea table,
+popcorn cart, pier and market street, and the eight props for each paid-world
+reveal. Editable Blender models and their generator are in
+`apps/tabletop-hole/_incoming/v12-wave-2-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 3
+
+SnackPack Studios created the sixteen Harbour and Ridge food and play props,
+the Whisk and Shrink Syrup pickups, and the three wind-up toys. Editable
+Blender meshes and the generator are in
+`apps/tabletop-hole/_incoming/v12-wave-3-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 4
+
+SnackPack Studios created the eight reward rims, their icons, the five reward
+and pickup pictures, the two chapter cards, twelve synthesized cues and four
+ambient loops. The chapter cards use the original Tabletop Hole meshes.
+Editable Blender files, full-size PNGs, 24-bit WAVs and generation sources are
+in `apps/tabletop-hole/_incoming/v12-wave-4-2026-12-11/` in the SnackPack monorepo.

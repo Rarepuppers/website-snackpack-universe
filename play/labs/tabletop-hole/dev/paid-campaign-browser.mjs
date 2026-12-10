@@ -51,14 +51,14 @@ try {
   }
 
   const click = selector => page.locator(selector).tap();
-  const finish = async (stopAtReveal = false) => page.evaluate(stopAtReveal => {
+  const finish = async (revealStage = null) => page.evaluate(revealStage => {
     const { TH,game } = window.__th;
     const random = TH.rng(3), memory = {};
-    for (let i=0; i<60*200 && game.status === "playing" && !(stopAtReveal && game.stage); i++) {
+    for (let i=0; i<60*200 && game.status === "playing" && (revealStage === null || game.stage < revealStage); i++) {
       game.step(TH.botInput(game,"expert",random,memory));
     }
     return { result:game.result,stage:game.stage };
-  },stopAtReveal);
+  },revealStage);
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem("th_proto_v1")));
 
   for (const world of ["harbour","ridge"]) {
@@ -75,8 +75,9 @@ try {
         await shot(world + "-counter");
       }
       if (i === 11) {
-        assert.equal((await finish(true)).stage,1);
-        await page.waitForTimeout(500);
+        assert.equal((await finish(1)).stage,1);
+        await shot(world + "-inner-reveal");
+        assert.equal((await finish(2)).stage,2);
         await shot(world + "-reveal");
       }
       const { result } = await finish();
@@ -93,7 +94,9 @@ try {
     await page.getByRole("heading",{name:"Counter cleared!",exact:true}).waitFor();
     await click("#menu");
     await click("#stickers");
-    assert.equal(await page.locator(".world-stickers img[src*='sticker_']").count(),4);
+    const found = page.locator(".world-stickers img[data-snack]");
+    assert.ok(await found.count() > 4,"the campaign records food swallowed across tables");
+    await page.locator(".world-stickers img[src^='data:image/png']").first().waitFor({state:"attached"});
     await click("#back");
     await click("#blitz");
     await click("#go");

@@ -12,6 +12,7 @@ if (args.length && (args.length !== 2 || args[0] !== "--batch" || !["a","b","c",
 
 const require = createRequire(import.meta.url);
 const TH = require("../engine.js");
+const orderItems = new Set([...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat()].flatMap(level => Object.keys(level.order || {})));
 globalThis.window = { TabletopHole: TH };
 const gameDir = new URL("../",import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("models.json",gameDir)));
@@ -31,6 +32,28 @@ for (const [limit, ids] of Object.entries(tiers)) {
   for (const id of ids.split(" ")) budgets.set(id, Number(limit));
 }
 for (const id of ["corgi","barkbq","waffle","booklava"]) budgets.set("figurine_"+id,4500);
+const fittedProps = {
+  wooden_spoon:400, saucepan:1200, flour_sack:1200, stool:1200, bread_basket:1200,
+  kitchen_table:1200, oven:2500, fridge:2500, cookie:400, scone:400, muffin:400,
+  bait_bucket:400, bollard:400, fish_crate:1200, lobster_pot:1200, deckchair:1200,
+  parasol:1200, ice_cream_cart:2500, ticket_hut:2500, melon:400, market_stool:400,
+  spice_sack:400, cafe_table:1200, lantern_post:1200, hand_cart:1200, scooter:1200, noodle_stall:2500,
+  shell:150, lemon:150, oyster:400, fish_chips:400, ships_bell:400, buoy:400, rope_coil:400, lifebuoy:1200,
+  nacho:150, hot_sauce:400, spice_jar:400, taco:400, corn:400, paper_lantern:400, skewer:400, pepper_wreath:1200,
+  pickup_whisk:400, pickup_syrup:400, toy_ant:400, toy_crab:1200, toy_truck:2500,
+};
+budgets.set("cake_board",2500);
+for (const [id,limit] of Object.entries(fittedProps)) budgets.set(id,limit);
+const places = {
+  layer_cake_board: { width:6, depth:6, bottom:-.35, top:.10, limit:2500 },
+  layer_tray: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  layer_tea_table: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  layer_popcorn_cart: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  place_kitchen: { width:16, depth:22, bottom:-.243, top:2.65, limit:8000, edge:[-7.7,-9.20] },
+  place_pier: { width:16, depth:22, bottom:-.725, top:.87, limit:8000, edge:[-6.34,-10.42] },
+  place_market: { width:16, depth:22, bottom:-.368, top:2.38, limit:8000, edge:[-7.61,-9.33] },
+};
+let updateBytes = 0;
 const legacy = new Map([
   ["cottage", "../snack-haul/assets/models/props/cottage.glb"],
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
@@ -110,7 +133,7 @@ function nodeMatrix(node) {
   );
 }
 
-function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false, rimModel } = {}) {
+function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false, rimModel, checkVertex } = {}) {
   const file = decodeGlb(data);
   const { gltf } = file;
   const scene = gltf.scenes?.[gltf.scene ?? 0];
@@ -157,6 +180,7 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
           const vertex = new Vector3(pos.value(i,0),pos.value(i,1),pos.value(i,2)).applyMatrix4(transform);
           check(vertex.toArray().every(Number.isFinite), "invalid transformed position");
           if (!sailPart) bounds.expandByPoint(vertex);
+          checkVertex?.(vertex);
           if (rimModel && node.name === rimModel) {
             const radius = Math.hypot(vertex.x,vertex.z);
             if (vertex.y < .13) aperture = Math.min(aperture,radius);
@@ -212,8 +236,9 @@ function checkFootprint(id, bounds, entry) {
   const ratio = size.x/size.z;
   check(Math.abs(ratio/expected-1) <= .15, `footprint ratio ${ratio.toFixed(3)} is outside ±15% of ${expected.toFixed(3)}`);
   const center = bounds.getCenter(new Vector3());
+  const sole = id === "cake_board" ? -.35 : 0;
   check(Math.abs(center.x) <= size.x*.015 && Math.abs(center.z) <= size.z*.015 &&
-    Math.abs(bounds.min.y) <= Math.max(.0002, size.y*.01) && (entry.groundY ?? 0) === 0,
+    Math.abs(bounds.min.y - sole) <= Math.max(.0002, size.y*.01) && (entry.groundY ?? 0) === sole,
     "pivot must be centered at the sole of the prop");
 }
 
@@ -234,9 +259,12 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
-    const expected = legacy.get(id) && (id === "tuktuk" || manifest.models[id]?.paidWorld)
-      ? legacy.get(id) : id === "lighthouse" ? "assets/models/lighthouse_harbour.glb" : `assets/models/${id}.glb`;
-    if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
+    if (id !== "cake_board" && TH.PROPS[id].special === "model") continue; // Layer scenery renders the miniature.
+    let expected = `assets/models/${id}.glb`;
+    if (id === "cake_board") expected = manifest.places?.layer_cake_board;
+    else if (id === "lighthouse") expected = "assets/models/lighthouse_harbour.glb";
+    else if (legacy.has(id) && (id === "tuktuk" || manifest.models[id]?.paidWorld)) expected = legacy.get(id);
+    if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected manifest entry ${expected}`);
   }
 }
 for (const [id,entry] of Object.entries(manifest.models)) {
@@ -247,6 +275,16 @@ for (const [id,entry] of Object.entries(manifest.models)) {
       separateSails:id === "windmill" && entry.file !== legacy.get(id),
     });
     totals.set(id,triangles);
+    if (Object.hasOwn(fittedProps,id)) {
+      updateBytes += data.length;
+      const prop = TH.PROPS[id];
+      const width = prop.shape === "circle" ? prop.r * 2 : prop.w;
+      const depth = prop.shape === "circle" ? prop.r * 2 : prop.h;
+      const size = bounds.getSize(new Vector3());
+      check(Math.abs(size.x - width) < .002 && Math.abs(size.z - depth) < .002 &&
+        Math.abs(size.y - prop.height) < .002,"dimensions must match the engine prop");
+      check(Math.abs(bounds.min.y) < .0002,"sole must be at y = 0");
+    }
     if (budgets.get(id) === 150) check(triangles >= 40, "tiny prop must have at least 40 triangles");
     check(triangles <= budgets.get(id),`${triangles} triangles exceeds ${budgets.get(id)}`);
     let note = "";
@@ -256,6 +294,43 @@ for (const [id,entry] of Object.entries(manifest.models)) {
     return `${triangles}/${budgets.get(id)} triangles${note}`;
   });
 }
+for (const [id,{ width,depth,bottom,top,limit,edge }] of Object.entries(places)) {
+  const file = manifest.places?.[id];
+  if (file !== `assets/models/${id}.glb`) errors.push(`${id}: expected the named runtime model`);
+  await validated(id,file,data => {
+    const { triangles,bounds } = inspect(data,{
+      checkVertex({x,y,z}) {
+        if (edge && y > .01) {
+          check(x <= edge[0]+.002 || z <= edge[1]+.002,"tall scenery must stay on the −x and −z edges");
+        }
+      },
+    });
+    const size = bounds.getSize(new Vector3());
+    const center = bounds.getCenter(new Vector3());
+    check(Math.abs(size.x - width) < .002 && Math.abs(size.z - depth) < .002 &&
+      Math.abs(center.x) < .002 && Math.abs(center.z) < .002,
+      "place footprint must be centered at its authored size");
+    check(Math.abs(bounds.min.y - bottom) < .002 && bounds.max.y <= top+.002,
+      "place exceeds its vertical envelope");
+    check(triangles <= limit,`exceeds ${limit} triangles`);
+    totals.set(id,triangles);
+    updateBytes += data.length;
+    return `${triangles}/${limit} triangles, ${width} × ${depth}`;
+  });
+}
+const ovenMouth = "scenery_oven_mouth";
+if (manifest.places?.[ovenMouth] !== `assets/models/${ovenMouth}.glb`) errors.push(`${ovenMouth}: expected the named runtime model`);
+await validated(ovenMouth,manifest.places?.[ovenMouth],data => {
+  const { triangles,bounds } = inspect(data);
+  check(triangles <= 1500,"exceeds 1500 triangles");
+  check(bounds.min.x >= -4.5 && bounds.max.x <= 4.5 &&
+    Math.abs(bounds.min.x + bounds.max.x) < .002 &&
+    Math.abs(bounds.min.y) < .002 && bounds.max.z <= .10 && bounds.min.z >= -2,
+    "must be centered along the far edge at counter height");
+  totals.set(ovenMouth,triangles);
+  updateBytes += data.length;
+  return `${triangles}/1500 triangles, far counter edge`;
+});
 for (const variant of ["crumb_b","crumb_c"]) {
   await validated(variant,manifest.proof?.[variant],data => {
     const { triangles,bounds } = inspect(data);
@@ -352,7 +427,7 @@ if (["c","d","e"].includes(batch)) {
   }
   if (iconBytes >= 1000000) errors.push(`Interface icons total ${iconBytes} bytes, limit 1 MB`);
   console.log(`Interface icons: ${icons.length} / ${iconBytes} bytes`);
-  for (const id of ["strawberry","sugar","muffin"]) {
+  for (const id of orderItems) {
     await validated(`ingredient_${id}`,`assets/ui/ingredient_${id}.webp`,data => webp(data,72,72,6000,true));
   }
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
@@ -360,24 +435,48 @@ if (["c","d","e"].includes(batch)) {
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
+if (["c","d","e"].includes(batch)) {
+  for (const [id,width,height,limit,alpha] of [
+    ...["whisk","syrup","gold_plate","map_pin","map_pin_done"].map(id => [id,128,128,16000,true]),
+    ["full_game",1200,600,120000,false], ["eat_it_all",900,440,120000,false],
+  ]) {
+    const path = manifest.interface?.[id];
+    await validated(id,path,data => {
+      check(path === `assets/${alpha ? "ui" : "art"}/${id}.webp`,"unexpected image path");
+      updateBytes += data.length;
+      return webp(data,width,height,limit,alpha);
+    });
+  }
+}
+
 if (batch === "d" || batch === "e") {
-  const ids = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
-  if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push("expected 13 skin entries");
+  const legacyIds = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
+  const rewardIds = "waffle jam rope lime lantern pie feast patchwork".split(" ");
+  const ids = [...legacyIds,...rewardIds];
+  if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push(`expected ${ids.length} skin entries`);
   for (const id of ids) {
     const item = manifest.skins?.[id];
     const stem = `rim_${id}`;
     await validated(stem,item?.model,data => {
+      check(item.model === `assets/models/${stem}.glb`,"unexpected skin model path");
       const { triangles } = inspect(data,{rimModel:stem});
       check(triangles <= 1500,`${triangles} triangles exceeds 1500`);
+      if (rewardIds.includes(id)) updateBytes += data.length;
       return `${triangles}/1500 triangles, 1-unit aperture, five rig nodes`;
     });
-    await validated(`skin_${id}`,item?.icon,data => webp(data,128,128,16000,true));
+    await validated(`skin_${id}`,item?.icon,data => {
+      check(item.icon === `assets/ui/skin_${id}.webp`,"unexpected skin icon path");
+      if (rewardIds.includes(id)) updateBytes += data.length;
+      return webp(data,128,128,16000,true);
+    });
   }
 }
 
 if (batch === "e") {
   const { verifyAudio } = await import("./check-audio.mjs");
-  await verifyAudio(manifest.audio,validated,errors,gameDir);
+  updateBytes += await verifyAudio(manifest.audio,validated,errors,gameDir);
+  console.log(`Version 1.2 assets: ${updateBytes} / 2,500,000 bytes`);
+  if (updateBytes > 2500000) errors.push(`Version 1.2 assets use ${updateBytes} bytes of the 2,500,000-byte budget`);
 }
 
 const paidScenery = {};
@@ -406,17 +505,27 @@ for (const id of ["honeypot","float_crate","tea_case","lighthouse_harbour","popc
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
 if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
-for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ)]) {
+const layeredScenery = {
+  "bakery-counter":dioramaTriangles+bakeryFinish,
+  "bakery-town":worldTriangles+bakeryDelivery,
+  "harbour-town":paidScenery.harbour.board,
+  "ridge-town":paidScenery.ridge.board,
+};
+for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ),TH.EAT_IT_ALL]) {
   let triangles = 0;
   const { props } = TH.createGame({ level });
   for (const { type } of props) {
+    if (level.layers && TH.PROPS[type].special === "model") continue;
     const geometry = totals.has(type) ? null : View.prototype.geometry.call(fallback,type);
     triangles += totals.get(type) ?? (geometry.index?.count ?? geometry.attributes.position.count)/3;
   }
   const scenery = paidScenery[level.world];
   const counter = (level.night ? scenery?.night : scenery?.counter) ?? dioramaTriangles + bakeryFinish;
   const board = scenery?.board ?? worldTriangles + bakeryDelivery;
-  const withBackdrop = triangles + counter + (level.town ? board : 0);
+  const sceneryTriangles = level.layers ? [level,...level.layers].reduce((total,place) =>
+    total + (layeredScenery[place.art] ?? totals.get(place.art) ?? 0) + (place.oven ? totals.get(ovenMouth) : 0),0)
+    : counter + (level.town ? board : 0);
+  const withBackdrop = triangles + sceneryTriangles;
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }

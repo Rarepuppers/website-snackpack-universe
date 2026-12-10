@@ -47,6 +47,18 @@ const BUILD = {
     part(L,sph(.13,10,8),"#d63228",{x:-.055,y:.076,sx:1.4,sy:.53,sz:.57});
     part(L,cyl(.022,.031,.10,6),"#418045",{x:.13,y:.076,rz:Math.PI/2});
   },
+  pickup_whisk: (L) => {
+    part(L,cyl(.035,.045,.24,10),"#e2b04a",{rz:Math.PI/2,x:-.18,y:.1});
+    part(L,cyl(.05,.05,.04,10),"#f6d583",{rz:Math.PI/2,x:-.05,y:.1});
+    for (let i = 0; i < 3; i++) part(L,tor(.1,.014,Math.PI*2,6,16),"#dfe6ec",{rx:i*Math.PI/3,x:.12,y:.1,sx:1.75});
+  },
+  pickup_syrup: (L) => {
+    part(L,cyl(.17,.19,.26,14),"#8d4fc4",{y:.13});
+    part(L,sph(.17,14,8),"#8d4fc4",{y:.26,sy:.55});
+    part(L,cyl(.06,.08,.12,10),"#b98be0",{y:.38});
+    part(L,cyl(.08,.08,.06,10),"#f6e3b8",{y:.46});
+    part(L,cyl(.195,.195,.1,14),"#f6e3b8",{y:.14});
+  },
   grill: (L) => {
     part(L,box(2.85,1.15,2.2),"#4b3b32",{y:.97});
     part(L,cyl(.77,.77,2.8,12),"#6b5341",{y:1.33,rz:Math.PI/2,sz:.9});
@@ -153,6 +165,9 @@ export const TIERS = {
   mid: { ratio: 1.5, shadows: false },
   high: { ratio: 2, shadows: true }
 };
+// Not frozen: the tuning panel edits it.
+export const CAMERA = { base: 4.6, perRadius: 6.2 };
+
 export function autoTier() {
   const mem = navigator.deviceMemory;
   if (mem && mem <= 3) return "low";
@@ -161,6 +176,8 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const NEST_TIME = 1.1;
+let blobTexture = null;
 const BAKERY_SURFACE = {
   "bakery-first-order": "prep",
   "bakery-order": "prep",
@@ -248,6 +265,9 @@ export class View {
         maple:this.manifest.world1?.bakery_maple_finish, prep:this.manifest.world1?.bakery_prep_finish,
         wedding:this.manifest.world1?.bakery_wedding_finish, delivery:this.manifest.world1?.bakery_delivery_finish
       };
+      for (const [id,file] of Object.entries(this.manifest.places || {})) {
+        if (loadPaidWorlds || !["layer_tea_table","layer_popcorn_cart","place_pier","place_market"].includes(id)) decor[id] = file;
+      }
       if (loadPaidWorlds) for (const [world, items] of Object.entries(this.manifest.worlds || {})) {
         for (const [key, path] of Object.entries(items)) decor[world + "_" + key] = path;
       }
@@ -290,6 +310,7 @@ export class View {
       ]);
       this.decorReady = true;
       this.mountScenery();
+      if (this.nest && this.game) this.fillLayerScenery(this.game);
     } catch (error) { console.warn("models.json",error.message); }
   }
 
@@ -317,6 +338,54 @@ export class View {
     this.rim.visible = false;
   }
 
+  propIcon(id) {
+    this.propIcons ||= new Map();
+    if (this.propIcons.has(id)) return this.propIcons.get(id);
+    const geometry = this.models[id];
+    if (!geometry) return null;
+    const size = 72;
+    const target = new THREE.WebGLRenderTarget(size,size,{depthBuffer:true});
+    target.texture.colorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight("#fff2dc",1.9);
+    sun.position.set(-4,10,6);
+    scene.add(sun,new THREE.HemisphereLight("#fff6e8","#b08a5a",1.6));
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox, extent = box.getSize(new THREE.Vector3());
+    const material = new THREE.MeshLambertMaterial({vertexColors:true});
+    const prop = new THREE.Mesh(geometry,material);
+    prop.scale.setScalar(1/Math.max(extent.x,extent.y,extent.z));
+    prop.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-prop.scale.x);
+    scene.add(prop);
+    const camera = new THREE.OrthographicCamera(-.63,.63,.63,-.63,.1,20);
+    camera.position.set(.5,2.1,1.6);
+    camera.lookAt(0,0,0);
+    const renderer = this.renderer, clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+    const pixels = new Uint8Array(size*size*4);
+    try {
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0,0);
+      renderer.render(scene,camera);
+      renderer.readRenderTargetPixels(target,0,0,size,size,pixels);
+    } finally {
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(clear,alpha);
+      target.dispose();
+      material.dispose();
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext("2d"), image = context.createImageData(size,size);
+    for (let y=0; y<size; y++) {
+      const row = (size-y-1)*size*4;
+      image.data.set(pixels.subarray(row,row+size*4),y*size*4);
+    }
+    context.putImageData(image,0,0);
+    const url = canvas.toDataURL();
+    this.propIcons.set(id,url);
+    return url;
+  }
+
   setFace(id, visible) { this.mascotFace.set(id,visible); }
 
   mountWindmill() {
@@ -329,10 +398,10 @@ export class View {
   }
 
   mountScenery() {
-    if (!this.root || this.scenery) return;
-    const { id,table,town,counter,world,night } = this.game.level;
+    if (!this.root || this.scenery || this.nest) return;
+    const { id,town,counter,world,night,pools } = this.game.level, table = this.nest || this.game.level.table;
     this.scenery = new THREE.Group();
-    this.root.add(this.scenery);
+    this.world.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
       const model = this.decor[id]?.clone(true);
       if (!model) return null;
@@ -352,8 +421,10 @@ export class View {
       return model;
     };
     if (world) {
-      this.counter = night && world === "ridge" ? mount("ridge_counter_night",this.scenery,true) : null;
+      this.counter = night && !pools && world === "ridge" ? mount("ridge_counter_night",this.scenery,true) : null;
       this.counter ||= mount(world + "_counter",this.scenery,true);
+      // Lantern tables paint their own light, so darken the plain counter.
+      if (pools) this.counter?.traverse(node => { if (node.isMesh) node.material.color.set("#8f7788"); });
       this.counter?.scale.set(table.w/8,1,table.h/12);
       if (this.counter) {
         this.counterSides.visible = false;
@@ -464,13 +535,18 @@ export class View {
         parent.add(m);
       }
     };
+    // A layered table starts on a small board; the usual scenery is the place around it.
+    const nest = L.layers?.[0] || null;
+    this.nest = nest;
     const W = L.table.w, H = L.table.h;
+    this.world = new THREE.Group();
+    this.root.add(this.world);
     this.counterSides = new THREE.Group();
     this.tabletop = new THREE.Group();
     this.tableSurface = new THREE.Group();
     this.tabletop.add(this.tableSurface);
     this.townFallback = new THREE.Group();
-    this.root.add(this.counterSides,this.tabletop,this.townFallback);
+    this.world.add(this.counterSides,this.tabletop,this.townFallback);
     const harbour = L.world === "harbour", ridge = L.world === "ridge";
     const wood = harbour ? "#c6a477" : ridge ? "#df9b69" : "#e2bf8f";
     for (const prop of game.drifters || []) {
@@ -485,7 +561,7 @@ export class View {
       const water = new THREE.Mesh(new THREE.ShapeGeometry(lane,6).rotateX(-Math.PI/2),ground("#7eb4ac"));
       water.position.set(x,.012,y);
       this.tabletop.add(water);
-      if (L.id === "harbour-tide") {
+      if (L.id === "harbour-tide" || prop.cargo) {
         for (const side of [-1,1]) {
           const arrow = new THREE.Shape();
           arrow.moveTo(0,-.16);
@@ -497,6 +573,11 @@ export class View {
           this.tabletop.add(marker);
         }
       }
+    }
+    if (L.docks) for (const side of [-1,1]) {
+      // A loading dock down each side, where the crates turn round.
+      plane(.9,H,ground("#8d6a4b"),.004,this.tabletop).position.x = side*(W/2 - .45);
+      for (let y = -H/2 + .5; y < H/2; y += 1) plane(.86,.9,ground("#b08a63"),.006,this.tabletop).position.set(side*(W/2 - .45),.006,y);
     }
     this.honeyMarks = (game.honey || []).map(patch => {
       const group = new THREE.Group();
@@ -566,7 +647,17 @@ export class View {
     }
     if (L.night) {
       this.scene.background.set("#6f566a"); this.scene.fog.color.set("#6f566a");
-      for (const x of [-3.5,3.5]) for (const z of [-4.9,0,4.9]) {
+      // Warm pools with a lantern at each side, brightest in the middle.
+      for (const [x,y,r] of L.pools || []) for (const [k,opacity] of [[1,.16],[.8,.18],[.55,.2]]) {
+        const light = ground("#ffd27a");
+        light.transparent = true; light.opacity = opacity; light.depthWrite = false;
+        const pool = new THREE.Mesh(new THREE.CircleGeometry(r*k,36).rotateX(-Math.PI/2),light);
+        pool.position.set(x,.012 + (1-k)*.006,y);
+        this.tabletop.add(pool);
+      }
+      const lamps = L.pools ? L.pools.map(([x,y,r]) => [x + Math.sign(x)*r,y]) :
+        [-3.5,3.5].flatMap(x => [-4.9,0,4.9].map(z => [x,z]));
+      for (const [x,z] of lamps) {
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),
           new THREE.MeshBasicMaterial({color:"#ffd590"}));
         lamp.position.set(x,.4,z);
@@ -642,7 +733,16 @@ export class View {
       new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
     this.fitMarks.frustumCulled = false;
     this.fitMarks.count = 0;
+    // Shows how far a power-up reaches, and blinks as it runs out.
+    this.powerRing = new THREE.Mesh(new THREE.RingGeometry(.955,1,48).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
+    this.powerRing.position.y = .03;
+    this.powerRing.visible = false;
+    this.root.add(this.powerRing);
     this.root.add(this.fitMarks);
+    this.buildNest(game);
+    if (!this.nest) for (const toy of game.toys) this.drawToyPath(toy,this.root,this.groundMats);
+    this.buildBlobs(game);
     this.waves = [];
     if (this.decorReady) this.mountScenery();
     this.mountWindmill();
@@ -654,18 +754,160 @@ export class View {
     this.renderer.compile(this.scene, this.camera);
   }
 
-  cameraHeight(r) { return 4.6 + r * 6.2; }
+  cameraHeight(r) { return CAMERA.base + r * CAMERA.perRadius; }
 
   fx(events) {
     for (const e of events) {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
-      if (e.type === "stage") this.pullBack = 1;
+      if (e.type === "stage") this.pullBack = this.nest ? .5 : 1;
       if (e.type === "swallow") {
         this.gulp = 1;
         this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
       }
     }
+  }
+
+  buildNest(game) {
+    this.layerScenes = [];
+    if (!this.nest) return;
+    this.layerScenes = [game.level,...game.layers].map(() => {
+      const group = new THREE.Group();
+      this.root.add(group);
+      return {group,mats:[]};
+    });
+    this.layerModels = new Map(game.props.filter(p => p.t.special === "model").map(p => [p.stage-1,p]));
+    this.fillLayerScenery(game);
+  }
+
+  fillLayerScenery(game) {
+    const sources = {
+      "bakery-counter":[["counter",9,14],["wedding",8,12]],
+      "bakery-town":[["board",26,38],["delivery",26,38]],
+      "harbour-town":[["harbour_board",26,38]],
+      "ridge-town":[["ridge_board",26,38]],
+    };
+    [game.level,...game.layers].forEach((layer,index) => {
+      const {group,mats} = this.layerScenes[index];
+      group.traverse(node => {
+        if (node.userData.layerFallback) node.geometry.dispose();
+      });
+      for (const mat of mats) { mat.dispose(); this.sceneryMaterials.delete(mat); }
+      group.clear();
+      mats.length = 0;
+      const { w,h } = layer.table || layer;
+      let mounted = false;
+      const add = (key,width=w,depth=h) => {
+        if (!this.decor[key]) return;
+        const art = this.decor[key].clone(true);
+        art.scale.set(w/width,1,h/depth);
+        art.traverse(node => {
+          if (!node.isMesh) return;
+          const source = node.material;
+          node.material = new THREE.MeshLambertMaterial({vertexColors:source.vertexColors,
+            color:source.color, stencilWrite:true, stencilRef:1, stencilFunc:THREE.NotEqualStencilFunc});
+          this.sceneryMaterials.add(node.material);
+          node.receiveShadow = true;
+          mats.push(node.material);
+        });
+        group.add(art);
+        mounted = true;
+        return art;
+      };
+      for (const args of sources[layer.art] || [[layer.art]]) add(...args);
+      if (!mounted) {
+        const mat = new THREE.MeshLambertMaterial({color:"#e2bf8f",stencilWrite:true,stencilRef:1,
+          stencilFunc:THREE.NotEqualStencilFunc});
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(w,.25,h),mat);
+        floor.position.y = -.125;
+        floor.userData.layerFallback = true;
+        group.add(floor);
+        mats.push(mat);
+      }
+      for (const toy of game.toys.filter(toy => toy.stage === index)) this.drawToyPath(toy,group,mats);
+      if (layer.oven) {
+        const oven = add("scenery_oven_mouth");
+        if (oven) oven.position.z = -h/2 + .12;
+      }
+    });
+  }
+
+  drawToyPath(toy,group,mats) {
+    const {x,y,span,rise} = toy.toy;
+    const mat = new THREE.MeshLambertMaterial({color:"#c99a6d",stencilWrite:true,
+      stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc});
+    const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(.035,8).rotateX(-Math.PI/2),mat,16);
+    for (let i=0; i<16; i++) {
+      const phase = i*Math.PI/8;
+      dots.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x+Math.sin(phase)*span,.021,y+Math.cos(phase)*rise));
+    }
+    dots.userData.layerFallback = true;
+    group.add(dots);
+    mats.push(mat);
+  }
+
+  updateLayerScenery(game,now,h) {
+    const stage = game.stage;
+    const transition = !stage || this.reduceMotion.matches ? 1 : Math.min(1,Math.max(0,(now-game.stageAt)/NEST_TIME));
+    const open = transition*transition*(3-2*transition);
+    const at = game.layers[stage-1]?.at;
+    const k = at ? Math.pow(1/at.scale,1-open) : 1;
+    const sx = at ? -at.x*k*(1-open) : 0, sz = at ? -at.y*k*(1-open) : 0;
+    if (game.slide && open < 1) {
+      h = {...h,x:THREE.MathUtils.lerp(game.slide.x,h.x,open),y:THREE.MathUtils.lerp(game.slide.y,h.y,open),
+        r:THREE.MathUtils.lerp(game.slide.r ?? h.r,h.r,open)};
+    }
+    for (let index=this.layerScenes.length-1; index>=0; index--) {
+      const {group,mats} = this.layerScenes[index];
+      const model = this.layerModels.get(index);
+      const parent = this.layerScenes[index+1]?.group;
+      const scale = game.layers[index]?.at.scale;
+      group.rotation.set(0,0,0);
+      group.visible = index===stage ||
+        (index<stage && (model?.alive || model?.packed && parent?.visible || model?.fall && now-model.fall.t0 < FALL_TIME));
+      if (index===stage) {
+        group.position.set(sx,-.35*(1-open),sz);
+        group.scale.setScalar(k);
+      } else if (index===stage-1 && open<1) {
+        group.position.set(at.x*open*k,.105*open,at.y*open*k);
+        group.scale.setScalar(at.scale*k);
+      } else if (group.visible) {
+        const previous = model.packed || model;
+        group.position.set(previous.x,.35*scale,previous.y);
+        group.rotation.y = -previous.a;
+        group.scale.setScalar(scale);
+        if (model.packed) {
+          group.position.applyMatrix4(parent.matrix);
+          group.rotation.y += parent.rotation.y;
+          group.scale.multiplyScalar(parent.scale.x);
+        }
+      }
+      for (const mat of mats) {
+        mat.stencilFunc = index===stage || index===stage-1 && open<1
+          ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc;
+      }
+      group.updateMatrix();
+    }
+    return {h,k,x:sx,z:sz,y:-.35*(1-open),open};
+  }
+
+  // Soft contact shadows for the tiers without a shadow map.
+  buildBlobs(game) {
+    if (!blobTexture) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const ctx = c.getContext("2d"), fade = ctx.createRadialGradient(32,32,8,32,32,32);
+      fade.addColorStop(0,"rgba(0,0,0,1)"); fade.addColorStop(.55,"rgba(0,0,0,.62)"); fade.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle = fade; ctx.fillRect(0,0,64,64);
+      blobTexture = new THREE.CanvasTexture(c);
+    }
+    const geo = new THREE.PlaneGeometry(1,1).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map:blobTexture, color:"#3b2112", transparent:true, opacity:.42, depthWrite:false,
+      stencilWrite:true, stencilRef:1, stencilFunc:THREE.NotEqualStencilFunc });
+    this.blobs = new THREE.InstancedMesh(geo,mat,game.props.length);
+    this.blobs.frustumCulled = false;
+    this.blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.root.add(this.blobs);
   }
 
   wave(x, z, r, color) {
@@ -676,9 +918,15 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false) {
-    const h = game.hole, r = h.r, now = game.time;
-    game.sync();
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
+    const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    let h = game.drawnHole(blend), nv = null;
+    game.sync(blend);
+    if (this.nest) {
+      nv = this.updateLayerScenery(game,now,h);
+      h = nv.h;
+    }
+    const r = h.r;
     // Hole.
     this.holeGroup.position.set(h.x, 0, h.y);
     this.holeMask.scale.setScalar(r);
@@ -700,6 +948,13 @@ export class View {
       this.biteCue.scale.setScalar(r * 1.08);
       this.biteCue.material.opacity = cue;
       this.biteCue.material.color.copy(this.pulse ? GROWTH_RIM : BITE_RIM);
+    }
+    const power = game.power;
+    this.powerRing.visible = Boolean(power) && (power.left > 1.5 || this.reduceMotion.matches || Math.floor(power.left * 8) % 2 === 0);
+    if (power) {
+      this.powerRing.position.x = h.x; this.powerRing.position.z = h.y;
+      this.powerRing.scale.setScalar(power.type === "whisk" ? r + game.reach() : r * TH.BALANCE.syrupFit);
+      this.powerRing.material.color.set(power.type === "whisk" ? "#f4c24d" : "#8d4fc4");
     }
     const nextR = game.nextMass() != null ? TH.tierRadius(h.tier + 1) : null;
     this.next.visible = nextR != null;
@@ -724,7 +979,8 @@ export class View {
     const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
     const shrink = reveal*reveal*(3-2*reveal);
     const bakery = TH.TOWN_BAKERY;
-    this.tabletop.visible = !this.bistro && reveal < 1;
+    this.world.visible = !this.nest;
+    this.tabletop.visible = !this.bistro && (!game.level.town || reveal < 1);
     if (game.level.town) {
       this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
       this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
@@ -756,14 +1012,16 @@ export class View {
     const nearby = fitHintOpacity > 0 ? [] : null;
     let blocked = null, blockedDistance = Infinity;
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
+    this.blobs.visible = !TIERS[this.tier].shadows;
+    let blobCount = 0;
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
-      if (p.alive) {
+      if (p.alive && !p.boxedIn && !p.hidden) {
         let y = 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
         if (!p.stacked && d < r + p.t.reachR * 0.6) {
           ux = -dx / d; uz = -dz / d;
-          if (p.t.minRadius <= r) {
+          if (p.t.minRadius <= r || game.fits(p)) {
             // Over the rim: tip toward the hole and start to sink.
             const over = Math.max(0, Math.min(1, (r - d) / r + 0.2));
             tip = over * 0.9;
@@ -778,15 +1036,26 @@ export class View {
           const height = p.stackIndex * p.t.height * 1.04;
           y += p.stacked ? height : height * Math.max(0,1 - (now - p.toppledAt) / .18);
         }
+        // Cargo rides on top of its crate until the crate goes.
+        if (p.rides != null) y += game.props[p.rides].t.height;
         if (p.t.special === "golden") { y += 0.08 + 0.05 * Math.sin(now * 3); yawTip(q, -p.a + now * 1.5, ux, uz, tip); }
         const from = p.revealFrom;
-        const x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
-        const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
-        const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
-        if (nearby && !p.stacked && p.stage <= game.stage) {
+        let x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
+        let z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
+        let scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
+        if (power?.type === "syrup" && p.t.minRadius > r && game.fits(p)) {
+          const shrinkIn = Math.min(1,(TH.BALANCE.powerTime - power.left) / .3,power.left / .3);
+          scale *= 1 + (r / p.t.minRadius - 1) * shrinkIn;
+        }
+        if (p.type.startsWith("pickup_")) { y += .06 + .05 * Math.sin(now * 3 + i); yawTip(q,-p.a + now,ux,uz,tip); }
+        const outer = nv && nv.open < 1 && p.stage === game.stage;
+        if (outer) {
+          x = x * nv.k + nv.x; z = z * nv.k + nv.z; y += nv.y; scale *= nv.k;
+        }
+        if (!p.stacked && p.rides == null && p.stage <= game.stage) {
           if (game.fits(p)) {
             const needed = showOrderIngredients && game.level.order[p.type] > (game.goal.collected[p.type] || 0);
-            if (d > r * .9 && d < r + (needed ? 2.5 : .82) + Math.min(p.t.reachR,.65)) {
+            if (nearby && d > r * .9 && d < r + (needed ? 2.5 : .82) + Math.min(p.t.reachR,.65)) {
               nearby.push({x,z,d,needed,radius:Math.max(.13,p.t.reachR * 1.09)});
             }
           } else if (p.t.minRadius > r && d < blockedDistance && d < r + p.t.minRadius * .55 &&
@@ -795,9 +1064,16 @@ export class View {
             blockedDistance = d;
           }
         }
+        if (this.blobs.visible && p.stage <= game.stage && p.t.special !== "model" && p.rides == null && !(p.stacked && p.stackIndex > 0)) {
+          const grow = (shrink < 1 && from || outer ? scale : 1) * 1.22, lean = Math.min(.16,p.t.height * .12);
+          const w = (p.t.shape === "circle" ? p.t.r * 2 : p.t.w) * grow, l = (p.t.shape === "circle" ? p.t.r * 2 : p.t.h) * grow;
+          m4.compose(pos.set(x + lean,.022,z - lean),q.setFromEuler(tmpE.set(0,-p.a,0)),scl.set(w + .03,1,l + .03));
+          this.blobs.setMatrixAt(blobCount++,m4);
+          yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : p.type.startsWith("pickup_") ? -p.a + now : -p.a, ux, uz, tip);
+        }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
-        const t = (now - p.fall.t0) / FALL_TIME;
+        const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
         const pull = 1 - Math.pow(1 - Math.min(1, t * 1.4), 2);
         const x = p.fall.x + (h.x - p.fall.x) * pull * 0.85, z = p.fall.y + (h.y - p.fall.y) * pull * 0.85;
@@ -807,7 +1083,24 @@ export class View {
         const s = (1 - t * 0.25) * (p.fall.scale || 1);
         m4.compose(pos.set(x, y, z), q, scl.set(s, s, s));
       } else m4.copy(HIDDEN);
-      if (p.type === "windmill" && this.windmill) {
+      if (p.packed) {
+        const packedIn = this.layerScenes[p.stage]?.group;
+        if (packedIn?.visible) {
+          pos.set(p.packed.x,0,p.packed.y).applyMatrix4(packedIn.matrix);
+          q.setFromAxisAngle(axisY,packedIn.rotation.y-p.packed.a);
+          m4.compose(pos,q,scl.setScalar(packedIn.scale.x));
+        }
+      }
+      if (p.t.special === "model" && this.nest) {
+        mesh.setMatrixAt(k,HIDDEN);
+        const miniature = this.layerScenes[p.stage - 1]?.group;
+        if (miniature?.visible && nv.open >= 1 && p.fall) {
+          const scale = miniature.scale.x;
+          m4.decompose(miniature.position,miniature.quaternion,miniature.scale);
+          miniature.position.y += .35*scale;
+          miniature.scale.multiplyScalar(scale);
+        }
+      } else if (p.type === "windmill" && this.windmill) {
         this.windmill.visible = p.alive || Boolean(p.fall && now-p.fall.t0 < FALL_TIME);
         if (this.windmill.visible) {
           m4.decompose(this.windmill.position,this.windmill.quaternion,this.windmill.scale);
@@ -816,6 +1109,8 @@ export class View {
       } else mesh.setMatrixAt(k,m4);
     }
     for (const mesh of this.meshes.values()) mesh.instanceMatrix.needsUpdate = true;
+    this.blobs.count = blobCount;
+    this.blobs.instanceMatrix.needsUpdate = true;
     const marks = this.fitMarks;
     marks.count = 0;
     if (nearby?.length) {
@@ -856,7 +1151,7 @@ export class View {
     if (this.wide) {
       // Present the long edge of the board across the screen. Keep the camera
       // on the table near the two ends instead of following into empty space.
-      const bounds = sceneOpen && game.level.town ? game.level.town : game.level.table;
+      const bounds = sceneOpen && game.level.town ? game.level.town : this.nest ? { w:game.bounds.w * 2, h:game.bounds.h * 2 } : game.level.table;
       const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
       const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
       const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);
