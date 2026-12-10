@@ -406,6 +406,7 @@ window.addEventListener("resize", () => { resetInputs(); renderer.resize(); });
 window.addEventListener("tilt-safe-area", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
+const heartIcon = (gone) => `<img src="${assetURL(menuIcon("heart"))}" alt=""${gone ? ' class="gone"' : ""}>`;
 let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
@@ -636,8 +637,8 @@ function hud() {
     lastHearts = hearts;
     let h = "";
     // A count keeps the pause button and clock on one row with extra hearts.
-    if (g.maxHearts > 3) h = `<span>♥</span><b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
-    else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
+    if (g.maxHearts > 3) h = `${heartIcon()}<b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
+    else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += heartIcon(i >= g.hearts);
     if (g.shield) h += `<span class="shield" title="Lucky shield">◆</span>`;
     $("hearts").innerHTML = h;
     $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);

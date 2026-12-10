@@ -340,7 +340,10 @@ export class Renderer {
       if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
       // Some models are far wider than others, so draw them all the same size.
       const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
-      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH / Math.max(size.x, size.z) };
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH / Math.max(size.x, size.z),
+        // Each joint turns from the pose it was modelled in.
+        joints: Object.fromEntries(["head", "ear_l", "ear_r"].map((name) => scene.getObjectByName(name)).filter(Boolean)
+          .map((node) => [node.name, { node, x: node.rotation.x, y: node.rotation.y, z: node.rotation.z }])) };
       this.player.add(scene);
       this.setHero(this.heroId, this.heroPaint);
     });
@@ -614,6 +617,12 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false }));
     this.hitRing.position.y = 0.025;
     this.player.add(this.hitRing);
+    // A near miss draws a short streak on the side the crumb passed.
+    this.streak = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 20, 1, -0.6, 1.2).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff7c9", transparent: true, opacity: 0, depthWrite: false }));
+    this.streak.position.y = 0.04;
+    this.streakAt = -9;
+    this.player.add(this.streak);
     this.scene.add(this.player);
   }
 
@@ -1039,6 +1048,40 @@ export class Renderer {
     this.shakeAmp = amp; this.shakeT = 0.3;
   }
 
+  // Heads look into a turn, ears flap with speed, and a hit shakes the head.
+  poseHero(g, t, frameDt, pace, reduceMotion) {
+    const { head, ear_l: left, ear_r: right } = this.hero.joints || {};
+    const p = g.player;
+    const turn = THREE.MathUtils.clamp((p.hx * p.vy - p.hy * p.vx) * 0.12, -0.35, 0.35);
+    this.headTurn = (this.headTurn || 0) + (turn - (this.headTurn || 0)) * Math.min(1, frameDt * 10);
+    if (head) {
+      const hurt = reduceMotion ? 0 : Math.max(0, (g.invuln - 1.4) / 0.6);
+      head.node.rotation.y = head.y + this.headTurn + Math.sin(t * 34) * 0.35 * hurt;
+      head.node.rotation.z = head.z + (reduceMotion ? 0 : Math.sin(t * 3) * 0.04 + Math.sin(t * 18) * 0.05 * pace);
+    }
+    const flap = reduceMotion ? 0 : Math.sin(t * 18 + 0.8) * 0.22 * pace;
+    if (left) left.node.rotation.z = left.z + flap;
+    if (right) right.node.rotation.z = right.z + flap;
+
+    const age = t - this.streakAt;
+    if (g.grazing && g.invuln <= 0 && !reduceMotion && age > 0.45) {
+      let near = null, best = Infinity;
+      for (const c of g.crumbs) {
+        if (c.state !== "live") continue;
+        const d = Math.hypot(c.x - p.x, c.y - p.y) - c.r;
+        if (d < best) { best = d; near = c; }
+      }
+      if (near) {
+        this.streakAt = t;
+        this.streak.rotation.y = Math.atan2(near.y - p.y, near.x - p.x);
+      }
+    }
+    const fade = Math.max(0, 1 - (t - this.streakAt) / 0.22);
+    this.streak.visible = fade > 0;
+    this.streak.material.opacity = fade * 0.9;
+    this.streak.scale.setScalar(p.r + 0.25 + (1 - fade) * 0.2);
+  }
+
   heroGlow() {
     this.glowAt = this.squashAt = this.clock; this.squash = -0.2;
     this.pulse(this.heroX, this.heroY, 1.8, "#ffd86b", 0.45);
@@ -1105,8 +1148,15 @@ export class Renderer {
     this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.018 * Math.min(1, speed / 3);
     if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
     else this.playerBody.rotation.z = 0;
-    this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
+    const stride = Math.sin(t * 16) * Math.min(1, speed / 2);
+    this.legs.forEach((l, i) => {
+      const side = i % 2 ? -1 : 1;
+      // Belgian-Waffle's front legs are wings, so they flap.
+      if (this.hero.puppet && g.character === "waffle" && i < 2) l.rotation.x = side * (stride * 0.45 - 0.1);
+      else l.rotation.z = side * stride * 0.6;
+    });
     if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
+    this.poseHero(g, t, frameDt, Math.min(1, speed / 3), opts.reduceMotion);
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
     this.shieldMesh.visible = g.shield;
@@ -1196,6 +1246,13 @@ export class Renderer {
       model.grp.scale.setScalar(look.boss * (entering ? 0.5 + 0.5 * (b.t / 1.6) : 1));
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
       if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
+      // A boss crouches and trembles before it strikes, then stretches as it goes.
+      const aiming = b.mode === "aim" || (b.kind === "mould" && b.mode === "sit" && b.mt < 0.55);
+      const striking = b.mode === "dash" || b.mode === "roll" || b.mode === "air";
+      const pose = aiming ? -0.22 : striking ? 0.12 : opts.reduceMotion ? 0 : Math.sin(t * 4) * 0.025;
+      model.pose = (model.pose || 0) + (pose - (model.pose || 0)) * Math.min(1, frameDt * 14);
+      model.grp.scale.x *= 1 - model.pose * 0.5; model.grp.scale.z *= 1 - model.pose * 0.5; model.grp.scale.y *= 1 + model.pose;
+      if (aiming && !opts.reduceMotion) model.grp.position.x += Math.sin(t * 55) * 0.035;
       if (b.kind === "donut") model.grp.rotation.y = -t * 3;
       else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
       else if (b.kind === "centipede") {
