@@ -753,9 +753,9 @@
   // in Bakery Hills, 50 to 65% in Honey Harbour and 55 to 70% in Chilli Ridge.
   var BIG_GOLDEN = 1.4;
   var CLOCKS = {
-    bakery: [[70,35], [55,24], [60,41], [40,20], [60,29], [65,31], [70,34], [80,39], [65,33], [60,32], [70,36], [165,89]],
-    harbour: [[75,34], [75,35], [80,39], [75,37], [70,36], [65,34], [65,34], [85,46], [60,33], [75,41], [65,37], [155,91]],
-    ridge: [[60,28], [70,34], [55,26], [70,35], [60,32], [50,26], [60,31], [60,34], [55,29], [50,29], [60,35], [140,85]]
+    bakery: [[70,35], [55,24], [60,41], [40,20], [60,29], [65,31], [70,34], [90,45], [65,33], [60,32], [70,36], [198,120]],
+    harbour: [[75,34], [75,35], [80,39], [75,37], [70,36], [65,34], [65,34], [85,46], [60,33], [75,41], [65,37], [180,115]],
+    ridge: [[60,28], [70,34], [55,26], [70,35], [60,32], [50,26], [60,31], [60,34], [55,29], [50,29], [85,49], [180,123]]
   };
   [["bakery",LEVELS,6],["harbour",PAID_LEVELS.harbour,1],["ridge",PAID_LEVELS.ridge,1]].forEach(function (row) {
     row[1].forEach(function (level, i) {
@@ -831,13 +831,13 @@
     });
   }
   var bakeryTown = trim(finalPlace(bakeryFinal,"bakery-town"),.49);
-  LEVELS[11] = Object.assign(trim(bakeryFinal,.70),{town:null,art:"bakery-counter",place:"Mabel’s counter",target:102,par:116,
+  LEVELS[11] = Object.assign(trim(bakeryFinal,.70),{town:null,art:"bakery-counter",place:"Mabel’s counter",target:78,
     layers:[reveal(kitchen,"counter_model",10,12,.30,0,false),
       reveal(bakeryTown,"room_model",32,0,.22,0,true)]});
   var oldPier = PAID_LEVELS.harbour[7], oldStreet = PAID_LEVELS.ridge[10];
   PAID_LEVELS.harbour[7] = layered(oldPier,"layer_tea_table",
     [reveal(moveGolden(oldPier,pier),"tea_model",4.9,0,.30,0,false)]);
-  PAID_LEVELS.ridge[10] = layered(Object.assign({},oldStreet,{target:25,time:71,par:48}),"layer_popcorn_cart",
+  PAID_LEVELS.ridge[10] = layered(Object.assign({},oldStreet,{target:25}),"layer_popcorn_cart",
     [reveal(moveGolden(oldStreet,street),"cart_model",5.2,0,.30,0,false)]);
   var harbourFinal = PAID_LEVELS.harbour[11], ridgeFinal = PAID_LEVELS.ridge[11];
   PAID_LEVELS.harbour[11] = layered(harbourFinal,"layer_tea_table",[
@@ -1296,6 +1296,17 @@
         h.tier = tier;
         h.r = tierRadius(tier);
       }
+      // Never land under the miniature: step out of its nearest clear side.
+      var was = g.stage > 1 ? layers[g.stage - 2] : level.table, gap = h.r + .3;
+      var halfW = was.w * k / 2 + gap, halfH = was.h * k / 2 + gap;
+      if (Math.abs(h.x - layer.at.x) < halfW && Math.abs(h.y - layer.at.y) < halfH) {
+        var spots = [{ x: h.x, y: layer.at.y - halfH }, { x: h.x, y: layer.at.y + halfH },
+          { x: layer.at.x - halfW, y: h.y }, { x: layer.at.x + halfW, y: h.y }].filter(function (s) {
+          return Math.abs(s.x) <= g.bounds.w - h.r && Math.abs(s.y) <= g.bounds.h - h.r;
+        });
+        spots.sort(function (a, b) { return Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y); });
+        if (spots.length) { h.x = spots[0].x; h.y = spots[0].y; }
+      }
       if (level.time != null) {
         g.bonusTime += layer.addTime || 0;
         g.left = Math.max(0, level.time + g.bonusTime - g.time);
@@ -1381,6 +1392,13 @@
         if (!p.alive || p.hidden) continue;
         var path=p.toy, phase=g.time*(p.type==="toy_truck" ? 1.9 : 1.4)+path.phase;
         var x=path.x+Math.sin(phase)*path.span, y=path.y+Math.cos(phase)*path.rise;
+        if (!p.wound) {
+          // Start on the path: a jump to it would fling the food nearby.
+          p.wound=true;
+          p.body.setPosition({x:x,y:y});
+          p.from=null;
+          if (p===g.toys.find(function (toy) { return toy.alive && !toy.hidden; })) emit({type:"toy_wind"});
+        }
         var pos=p.body.getPosition();
         if (p.crashed) {
           p.body.setLinearVelocity({x:0,y:0});
@@ -1390,7 +1408,6 @@
           if (Math.hypot(vx,vy)>.04) p.body.setAngle(Math.atan2(-vx,vy));
         }
         var dx=g.hole.x-pos.x, dy=g.hole.y-pos.y, dist=Math.hypot(dx,dy);
-        if (!p.wound) { p.wound=true; emit({type:"toy_wind"}); }
         if (p.type === "toy_truck" && !p.crashed && level.mode!=="zen" && g.time>5) {
           for (var crate of props) {
             if (!crate.alive || crate.hidden || crate.type!=="pepper_crate") continue;

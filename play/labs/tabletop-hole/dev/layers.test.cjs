@@ -47,3 +47,33 @@ test("Eat It All reaches four places, clears packed props in Zen and keeps the b
   assert.equal(zen.result?.eaten,zen.props.length);
   assert.ok(zen.props.every(p => !p.packed));
 });
+
+test("a reveal never leaves the hole under the miniature", () => {
+  for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),TH.EAT_IT_ALL].filter(item => item.layers)) {
+    for (const corner of [[0,1],[0,-1],[1,0],[-1,0],[0,0]]) {
+      const game = TH.createGame({level});
+      level.layers.forEach((layer,index) => {
+        const was = index ? level.layers[index-1] : level.table;
+        Object.assign(game.hole,{x:corner[0]*(game.bounds.w-.5),y:corner[1]*(game.bounds.h-.5)});
+        game.mass = layer.opensAt;
+        for (let i=0; i<3 && game.stage === index; i++) game.step({x:0,y:0});
+        if (game.stage === index) {
+          for (let i=0; i<600 && game.stage === index; i++) game.step(TH.botInput(game,"careful",TH.rng(3),{}));
+        }
+        assert.equal(game.stage,index+1,level.id);
+        const dx = Math.abs(game.hole.x-layer.at.x)-was.w*layer.at.scale/2;
+        const dy = Math.abs(game.hole.y-layer.at.y)-was.h*layer.at.scale/2;
+        assert.ok(Math.max(dx,dy) > game.hole.r,`${level.id} place ${index+2}: ${dx} ${dy}`);
+      });
+    }
+  }
+});
+
+test("every Snack-opedia entry has a line from its host", async () => {
+  const { SNACK_LINES } = await import("../snacks.js");
+  for (const [id,prop] of Object.entries(TH.PROPS)) {
+    if (prop.special !== "model") assert.ok(SNACK_LINES[id],id);
+  }
+  const lines = Object.values(SNACK_LINES);
+  assert.equal(new Set(lines).size,lines.length);
+});
