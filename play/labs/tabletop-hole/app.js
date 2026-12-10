@@ -733,8 +733,8 @@ function settings() {
 
 function orderName(type, quantity) {
   const name = TH.PROPS[type].name;
-  return quantity === 1 || type === "popcorn" ? name : type === "strawberry" ? "Strawberries"
-    : type === "chilli" ? "Chillies" : name + "s";
+  return quantity === 1 || type === "popcorn" ? name : type === "chilli" ? "Chillies"
+    : name.endsWith("y") ? name.slice(0,-1) + "ies" : name + "s";
 }
 
 function orderItems(order, collected) {

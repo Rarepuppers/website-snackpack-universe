@@ -328,12 +328,12 @@
     }),
     bakery({
       id: "bakery-picnic-order", name: "Picnic Boxes", seed: 606, goal: "order",
-      order: { blueberry: 5, macaron: 3, cookie: 5 }, time: 60, par: 30,
-      line: "Fill the picnic boxes with blueberries, macarons, and cookies. The cookies need a bigger hole.",
+      order: { blueberry: 5, macaron: 3, cookie: 5, mug: 1 }, time: 60, par: 30,
+      line: "Blueberries, macarons, cookies and a mug for the picnic. Eat plenty first, because the mug needs a big hole.",
       pieces: [["crumb",0,4.6],["golden",3.35,.6],["mug",2,-3],["soda",-2.5,-2]],
       groups: [["crumb",63,0,4.1,1.1],["blueberry",17,-1.9,2.05,.9],["sugar",19,1.7,1.7,1.1],
         ["macaron",9,1.9,-.85,1.1],["cookie",10,-1.8,-3.05,1.15]],
-      fill: [["raspberry",14],["egg",10],["strawberry",12]]
+      fill: [["raspberry",14],["egg",10],["strawberry",12],["muffin",5],["scone",4]]
     }),
     bakery({
       id: "bakery-rush", name: "Rush Hour", seed: 707, target: 19, time: 85, par: 36,
@@ -448,7 +448,7 @@
     "harbour-tide": harbour({
       id: "harbour-tide", name: "Tea at High Tide", seed: 1302, time: 90,
       line: "Grow with macarons on the dry boards. Clear either honey spill and meet both crates on the marked water lanes.",
-      goal: "order", order: { macaron: 4, float_crate: 2 }, clearHoney: 1,
+      goal: "order", order: { macaron: 4, float_crate: 2, mug: 1 }, clearHoney: 1,
       honey: [[.65,.05,1.3,.39],[-2.52,-1.85,1.06,.42]],
       pieces: [["crumb",0,4.65],["jam",2.55,-2.9],["soda",-2.1,-.8],["mug",1.1,-3.9]],
       drifts: [[-1.4,-3.9,1.55],[1.3,-4.9,1.45]],
@@ -475,12 +475,12 @@
     "ridge-chilli": ridge({
       id: "ridge-chilli", name: "Pepper Pete’s Dash", seed: 1401,
       line: "Swallow a chilli to speed up for five seconds. Use the long lane to reach the snacks at the far end.",
-      goal: "order", order: { chilli: 1, cookie: 3 },
+      goal: "order", order: { chilli: 1, cookie: 5, mug: 1 },
       pieces: [["crumb",0,4.65],["chilli",0,2.6],["cookie",-1.65,-3.2],["cookie",.05,-4.1],["cookie",1.65,-3.35],
         ["mug",2.45,-4.25]],
       groups: [["crumb",69,0,4.25,1.13],["chip",34,-1.55,2.15,.79],["sugar",39,1.68,2.15,.81],
         ["macaron",18,-1.7,-.65,.91],["blueberry",27,1.55,-1.0,.87]],
-      fill: [["egg",6],["strawberry",18],["macaron",8]]
+      fill: [["egg",6],["strawberry",12],["macaron",8],["cookie",6],["scone",3]]
     }),
     "ridge-stack": ridge({
       id: "ridge-stack", name: "Hot Cart, Cold Soda", seed: 1402, time: 90,
@@ -533,13 +533,13 @@
         fill:[["egg",9],["muffin",10],["croissant",8]]
       }),
       harbourTable({
-        id:"harbour-mooring", golden:[-.4,-5.4], name:"Loose at the Mooring", seed:1313, goal:"order", order:{float_crate:1,pretzel:5},
-        line:"Start on the dry pier. When the crate fits, meet it as it comes back around.",
+        id:"harbour-mooring", golden:[-.4,-5.4], name:"Loose at the Mooring", seed:1313, goal:"order", order:{float_crate:1,pretzel:8,teapot:1},
+        line:"A loose crate, eight pretzels and the teapot. Meet the crate as it comes back around.",
         drifts:[[-.5,-3.45,2.45]],
         pieces:[["crumb",0,4.65],["honeypot",-2.6,-4.55],["teapot",2.15,-3.0]],
         groups:[["crumb",59,0,4.2,1.2],["sugar",34,-1.9,2.5,1],["pretzel",24,1.9,1.7,1.12],
           ["macaron",21,-1.65,-.65,1.03],["cookie",16,1.6,-1.3,1.05]],
-        fill:[["egg",12],["strawberry",19],["scone",9]]
+        fill:[["egg",12],["strawberry",12],["scone",9],["muffin",7]]
       }),
       harbourTable(Object.assign({},WORLD_TESTS["harbour-tide"],{par:41,golden:[-3.3,-5.2]})),
       harbourTable({
@@ -563,7 +563,7 @@
         fill:[["egg",13],["muffin",11],["donut",9],["scone",10]]
       }),
       harbourTable({
-        id:"harbour-three-berths", golden:[3.4,-4.3], name:"Three Berths", seed:1317, goal:"order", order:{float_crate:3,macaron:5},
+        id:"harbour-three-berths", golden:[3.4,-4.3], name:"Three Berths", seed:1317, goal:"order", order:{float_crate:3,macaron:5,mug:1},
         line:"Three crates are drifting at different berths. Start with the near one and work down the pier.",
         drifts:[[-1.5,.54,1.35],[1.45,-1.75,1.58],[-.3,-4.28,2.45]],
         honey:[[2.05,1.2,.68,.44]],
@@ -661,7 +661,7 @@
         par:43,golden:[-3.3,.4],stacks:[[0,-3.45,"pepper_crate"]]
       })),
       ridgeTable({
-        id:"ridge-sampler", golden:[0,.2],name:"Four Corners",seed:1417,target:24,time:95,
+        id:"ridge-sampler", golden:[0,.2],name:"Four Corners",seed:1417,target:28,time:95,
         line:"Snack pockets sit in each corner. Take a chilli across the middle when you are ready to switch sides.",
         pieces:[["pickup_whisk",-.9,-2.7],["crumb",0,4.65],["chilli",-.48,2.25],["chilli",.39,-1.35],["soda",2.56,-1.06],
           ["bowl",-2.49,-4.44],["loaf",2.24,-3.06]],
@@ -741,6 +741,24 @@
     })
   };
 
+  // The clock and par for every campaign table, [seconds, par], in play order.
+  // Tuned with dev/sim.js: the careful bot should use 40 to 55% of the clock
+  // in Bakery Hills, 50 to 65% in Honey Harbour and 55 to 70% in Chilli Ridge.
+  var BIG_GOLDEN = 1.4;
+  var CLOCKS = {
+    bakery: [[70,35], [55,24], [60,41], [40,20], [60,29], [65,31], [70,34], [80,39], [65,33], [60,32], [70,36], [165,89]],
+    harbour: [[75,34], [75,35], [80,39], [75,37], [70,36], [65,34], [65,34], [85,46], [60,33], [75,41], [65,37], [155,91]],
+    ridge: [[60,28], [70,34], [55,26], [70,35], [60,32], [50,26], [60,31], [60,34], [55,29], [50,29], [60,35], [140,85]]
+  };
+  [["bakery",LEVELS,6],["harbour",PAID_LEVELS.harbour,1],["ridge",PAID_LEVELS.ridge,1]].forEach(function (row) {
+    row[1].forEach(function (level, i) {
+      var clock = CLOCKS[row[0]][i];
+      if (clock) { level.time = clock[0]; level.par = clock[1]; }
+      // From here on the Golden Croissant is bigger: it needs a size 5 hole.
+      level.bigGolden = i >= row[2] && i < 11;
+    });
+  });
+
   function hash(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -773,7 +791,8 @@
       }
       return true;
     };
-    function put(type, x, y, a, stage) { placed.push({ type: type, x: x, y: y, a: a, stage: stage, rr: PROPS[type].reachR }); }
+    function put(type, x, y, a, stage) { placed.push({ type: type, x: x, y: y, a: a, stage: stage,
+      rr: PROPS[type].reachR * (type === "golden" && level.bigGolden ? BIG_GOLDEN : 1) }); }
     function section(def, area, stage) {
       (def.pieces || []).forEach(function (p) { put(p[0], p[1], p[2], p[3] || 0, stage); });
       (def.stacks || []).forEach(function (xy) {
@@ -872,6 +891,9 @@
     }
     var props = layout(level, seed).map(function (p, i) {
       var t = PROPS[p.type];
+      // On most tables the Golden Croissant only fits from size 5.
+      var big = t.special === "golden" && level.bigGolden ? BIG_GOLDEN : 0;
+      if (big) t = Object.assign({}, t, { w: t.w * big, h: t.h * big, height: t.height * big, minRadius: t.minRadius * big, reachR: t.reachR * big });
       var stacked = p.stackIndex != null;
       var body = world.createBody({ type: stacked ? "static" : p.drift ? "kinematic" : "dynamic",
         position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
@@ -882,7 +904,7 @@
       // Places not reached yet share the same coordinates, so keep them out.
       var hidden = Boolean(p.boxedIn || level.layers && p.stage > 0);
       if (hidden) body.setActive(false);
-      return { hidden: hidden, packed: null, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+      return { hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift,
         boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo };
     });

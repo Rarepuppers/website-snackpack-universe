@@ -85,14 +85,18 @@ TABLES.forEach((L, li) => {
       `  first 5 size-ups med gap ${f1(med(gaps))} s` + (L.town ? `  town opens med ${f1(med(res.map((r) => r.stageAt ?? NaN).filter((x) => !Number.isNaN(x))))} s  finale ${res.filter((r) => r.finale).length}/${runs}` : "");
     console.log(line);
     early += res.filter((r) => r.earlyFrenzy).length;
-    if (style === "careful") clockUse[li] = med(res.map((r) => (r.targetAt ?? L.time) / L.time));
-    if (pass < Math.ceil(runs * 0.8)) fail++;
+    if (style === "careful") clockUse[li] = med(res.map((r) => { const total = L.time + (L.layers || []).reduce((sum, x) => sum + (x.addTime || 0), 0); return (r.targetAt ?? total) / total; }));
+    // A drifting bot may win one run in six; the others need 80%.
+    const need = style === "lazy" ? runs - Math.max(1, Math.floor(runs / 6)) : Math.ceil(runs * 0.8);
+    if (pass < need) { fail++; console.log(`^ needs ${need}/${runs}`); }
   }
 });
 if (only == null) {
   const use = WORLDS.map((name, w) => med(clockUse.slice(w * 12, w * 12 + 12)));
   console.log("\nclock used to reach the goal: " + WORLDS.map((name, w) => `${name} ${Math.round(use[w] * 100)}%`).join(", "));
+  const bands = [[.40,.55],[.50,.65],[.55,.70]];
   use.forEach((share, w) => {
+    if (share < bands[w][0] - .005 || share > bands[w][1] + .005) { fail++; console.log(`${WORLDS[w]} should use ${bands[w].map(x => Math.round(x * 100) + "%").join(" to ")} of its clocks`); }
     if (w && share < use[w - 1]) { fail++; console.log(`${WORLDS[w]} is easier than ${WORLDS[w - 1]}`); }
   });
 }
