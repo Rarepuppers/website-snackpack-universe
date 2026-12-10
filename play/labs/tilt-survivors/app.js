@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
 // ?banquet=1 opens the big-board prototype. Its runs are never saved.
-const BANQUET = query.get("banquet") === "1";
+const BANQUET = query.get("banquet") === "1" || window.TiltSurvivorsNative?.banquet === true;
 const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
 // ?dev=1 on a local server also opens the full game, for testing locked content.
@@ -398,8 +398,9 @@ const GRAPHICS_VERSION = 1;
 qualityMemory.step = save.graphics ? Math.max(0, save.graphics.step - (save.graphics.v === GRAPHICS_VERSION ? 0 : 1)) : 0;
 qualityMemory.save = (step) => { if (!BOT) { save.graphics = { v: GRAPHICS_VERSION, step }; persist(); } };
 const renderer = new Renderer(canvas);
-const banquet = new Banquet(renderer);
 renderer.artReady.then(() => { artReadyMs = performance.now(); });
+// The iPhone app builds its renderer later, so Banquet asks for it when needed.
+const banquet = new Banquet(() => renderer);
 const hudEl = $("hud");
 const hudObserver = new ResizeObserver(() => {
   const before = Drag.id === null ? null : renderer.groundAt(Drag.x, Drag.y);
@@ -824,6 +825,7 @@ function menu(page) {
       <div class="modes">
         <button type="button" class="mode" id="go-classic">${modeTile("classic")}<b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
         <button type="button" class="mode" id="go-survivors">${modeTile("survivors")}<b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
+        ${BANQUET ? `<button type="button" class="mode" id="go-banquet"><b>Banquet (test)</b><small>Roam a table four screens big.</small></button>` : ""}
       </div>
       <div class="choose"><span>Controls</span><div class="seg">
         ${seg("control", "drag", "Drag", "Thumb anywhere")}
@@ -846,6 +848,7 @@ function menu(page) {
     </div>`, true);
   $("go-classic").onclick = () => menu("classic");
   $("go-survivors").onclick = () => menu("survivors");
+  if ($("go-banquet")) $("go-banquet").onclick = () => menu("banquet");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
@@ -1428,7 +1431,7 @@ function survivorsOver() {
 
 if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, refit() { renderer?.resize(); },
   restart: () => { if (runOpts) begin(TS.createGame(runOpts)); else toast("Start a run first"); } });
-if (BANQUET) { if (BOT) startBanquet(); else menu("banquet"); }
+if (query.get("banquet") === "1") { if (BOT) startBanquet(); else menu("banquet"); }
 else if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.

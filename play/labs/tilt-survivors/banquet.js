@@ -41,8 +41,8 @@ function blockMesh(b) {
 }
 
 export class Banquet {
-  constructor(renderer) {
-    this.r = renderer;
+  constructor(getRenderer) {
+    this.getRenderer = getRenderer;
     this.group = null; this.meshes = new Map();
     this.x = this.z = 0;
     const el = (cls, text = "") => { const d = document.createElement("div"); d.className = cls; d.textContent = text; d.hidden = true; document.body.appendChild(d); return d; };
@@ -53,6 +53,7 @@ export class Banquet {
   }
 
   get on() { return !!this.group; }
+  get r() { return this.getRenderer(); }
 
   start(g) {
     this.stop();
