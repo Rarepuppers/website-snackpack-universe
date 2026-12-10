@@ -31,23 +31,30 @@ for (const [limit, ids] of Object.entries(tiers)) {
   for (const id of ids.split(" ")) budgets.set(id, Number(limit));
 }
 for (const id of ["corgi","barkbq","waffle","booklava"]) budgets.set("figurine_"+id,4500);
-const wave1Props = {
-  cake_board:2500, wooden_spoon:400, saucepan:1200, flour_sack:1200, stool:1200,
-  bread_basket:1200, kitchen_table:1200, oven:2500, fridge:2500,
+const fittedProps = {
+  wooden_spoon:400, saucepan:1200, flour_sack:1200, stool:1200, bread_basket:1200,
+  kitchen_table:1200, oven:2500, fridge:2500, cookie:400, scone:400, muffin:400,
+  bait_bucket:400, bollard:400, fish_crate:1200, lobster_pot:1200, deckchair:1200,
+  parasol:1200, ice_cream_cart:2500, ticket_hut:2500, melon:400, market_stool:400,
+  spice_sack:400, cafe_table:1200, lantern_post:1200, hand_cart:1200, scooter:1200, noodle_stall:2500,
 };
-for (const [id,limit] of Object.entries(wave1Props)) budgets.set(id,limit);
-// These engine IDs reserve footprints for assets assigned to Waves 2 and 3.
+budgets.set("cake_board",2500);
+for (const [id,limit] of Object.entries(fittedProps)) budgets.set(id,limit);
+// These engine IDs reserve footprints for assets assigned to Wave 3.
 const plannedProps = new Set(`
-  bait_bucket bollard fish_crate lobster_pot deckchair parasol ice_cream_cart ticket_hut
-  melon market_stool spice_sack cafe_table lantern_post hand_cart scooter noodle_stall
   shell lemon oyster fish_chips ships_bell buoy rope_coil lifebuoy nacho hot_sauce spice_jar
   taco corn paper_lantern skewer pepper_wreath pickup_whisk pickup_syrup toy_ant toy_crab toy_truck
 `.trim().split(/\s+/));
-const wave1Places = {
-  layer_cake_board: { width:6, depth:6, bottom:-.35, top:.1, limit:2500 },
-  place_kitchen: { width:16, depth:22, bottom:-.243, top:2.65, limit:8000 },
+const places = {
+  layer_cake_board: { width:6, depth:6, bottom:-.35, top:.10, limit:2500 },
+  layer_tray: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  layer_tea_table: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  layer_popcorn_cart: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
+  place_kitchen: { width:16, depth:22, bottom:-.243, top:2.65, limit:8000, edge:[-7.7,-9.20] },
+  place_pier: { width:16, depth:22, bottom:-.725, top:.87, limit:8000, edge:[-6.34,-10.42] },
+  place_market: { width:16, depth:22, bottom:-.368, top:2.38, limit:8000, edge:[-7.61,-9.33] },
 };
-let wave1Bytes = 0;
+let updateBytes = 0;
 const legacy = new Map([
   ["cottage", "../snack-haul/assets/models/props/cottage.glb"],
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
@@ -269,8 +276,8 @@ for (const [id,entry] of Object.entries(manifest.models)) {
       separateSails:id === "windmill" && entry.file !== legacy.get(id),
     });
     totals.set(id,triangles);
-    if ((Object.hasOwn(wave1Props,id) && id !== "cake_board") || ["cookie","scone","muffin"].includes(id)) {
-      wave1Bytes += data.length;
+    if (Object.hasOwn(fittedProps,id)) {
+      updateBytes += data.length;
       const prop = TH.PROPS[id];
       const width = prop.shape === "circle" ? prop.r * 2 : prop.w;
       const depth = prop.shape === "circle" ? prop.r * 2 : prop.h;
@@ -288,14 +295,14 @@ for (const [id,entry] of Object.entries(manifest.models)) {
     return `${triangles}/${budgets.get(id)} triangles${note}`;
   });
 }
-for (const [id,{ width,depth,bottom,top,limit }] of Object.entries(wave1Places)) {
+for (const [id,{ width,depth,bottom,top,limit,edge }] of Object.entries(places)) {
   const file = manifest.places?.[id];
   if (file !== `assets/models/${id}.glb`) errors.push(`${id}: expected the named runtime model`);
   await validated(id,file,data => {
     const { triangles,bounds } = inspect(data,{
       checkVertex({x,y,z}) {
-        if (id === "place_kitchen" && y > .01) {
-          check(x <= -7.7 || z <= -9.20,"tall kitchen scenery must stay on the −x and −z edges");
+        if (edge && y > .01) {
+          check(x <= edge[0]+.002 || z <= edge[1]+.002,"tall scenery must stay on the −x and −z edges");
         }
       },
     });
@@ -307,11 +314,25 @@ for (const [id,{ width,depth,bottom,top,limit }] of Object.entries(wave1Places))
     check(Math.abs(bounds.min.y - bottom) < .002 && bounds.max.y <= top+.002,
       "place exceeds its vertical envelope");
     check(triangles <= limit,`exceeds ${limit} triangles`);
-    wave1Bytes += data.length;
+    totals.set(id,triangles);
+    updateBytes += data.length;
     return `${triangles}/${limit} triangles, ${width} × ${depth}`;
   });
 }
-if (wave1Bytes > 2500000) errors.push(`Wave 1 GLBs use ${wave1Bytes} bytes of the 2,500,000-byte new asset budget`);
+const ovenMouth = "scenery_oven_mouth";
+if (manifest.places?.[ovenMouth] !== `assets/models/${ovenMouth}.glb`) errors.push(`${ovenMouth}: expected the named runtime model`);
+await validated(ovenMouth,manifest.places?.[ovenMouth],data => {
+  const { triangles,bounds } = inspect(data);
+  check(triangles <= 1500,"exceeds 1500 triangles");
+  check(bounds.min.x >= -4.5 && bounds.max.x <= 4.5 &&
+    Math.abs(bounds.min.x + bounds.max.x) < .002 &&
+    Math.abs(bounds.min.y) < .002 && bounds.max.z <= .10 && bounds.min.z >= -2,
+    "must be centered along the far edge at counter height");
+  totals.set(ovenMouth,triangles);
+  updateBytes += data.length;
+  return `${triangles}/1500 triangles, far counter edge`;
+});
+if (updateBytes > 2500000) errors.push(`Version 1.2 GLBs use ${updateBytes} bytes of the 2,500,000-byte asset budget`);
 for (const variant of ["crumb_b","crumb_c"]) {
   await validated(variant,manifest.proof?.[variant],data => {
     const { triangles,bounds } = inspect(data);
@@ -462,6 +483,14 @@ for (const id of ["honeypot","float_crate","tea_case","lighthouse_harbour","popc
 
 const fallbackTypes = Object.keys(TH.PROPS).filter(id => !manifest.models[id]);
 if (fallbackTypes.length) console.log(`Code-built props (${fallbackTypes.length}): ${fallbackTypes.join(", ")}`);
+// While the layered layouts are in development, allow for both existing and
+// proposed scenery. Props are counted from the active engine layout below.
+const revealArt = {
+  "counter-2":["layer_cake_board"],
+  "bakery-pantry-sweep":["layer_tray","scenery_oven_mouth"],
+  "harbour-pier-sweep":["layer_tea_table","place_pier"],
+  "ridge-loading":["layer_popcorn_cart","place_market"],
+};
 for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ)]) {
   let triangles = 0;
   const { props } = TH.createGame({ level });
@@ -472,7 +501,8 @@ for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Obj
   const scenery = paidScenery[level.world];
   const counter = (level.night ? scenery?.night : scenery?.counter) ?? dioramaTriangles + bakeryFinish;
   const board = scenery?.board ?? worldTriangles + bakeryDelivery;
-  const withBackdrop = triangles + counter + (level.town ? board : 0);
+  const nestedScenery = (revealArt[level.id] || []).reduce((total,id) => total + (totals.get(id) || 0),0);
+  const withBackdrop = triangles + counter + (level.town ? board : 0) + nestedScenery;
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }

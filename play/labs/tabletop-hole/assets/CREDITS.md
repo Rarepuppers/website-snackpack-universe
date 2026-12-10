@@ -62,3 +62,10 @@ SnackPack Studios created the nibbled cake board, Mabel's kitchen and its
 eight props, and retouched the cookie, scone and muffin. Editable Blender
 models and their generator are in
 `apps/tabletop-hole/_incoming/v12-wave-1-2026-12-10/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 2
+
+SnackPack Studios created the baking tray, oven mouth, harbour tea table,
+popcorn cart, pier and market street, and the eight props for each paid-world
+reveal. Editable Blender models and their generator are in
+`apps/tabletop-hole/_incoming/v12-wave-2-2026-12-10/` in the SnackPack monorepo.

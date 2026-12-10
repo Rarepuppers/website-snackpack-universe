@@ -66,7 +66,23 @@
     "lime": { "file": "assets/models/lime.glb", "paidWorld": true },
     "pepper_crate": { "file": "assets/models/pepper_crate.glb", "paidWorld": true },
     "pepper_stall": { "file": "assets/models/pepper_stall.glb", "paidWorld": true },
-    "grill": { "file": "assets/models/grill.glb", "paidWorld": true }
+    "grill": { "file": "assets/models/grill.glb", "paidWorld": true },
+    "bait_bucket": { "file": "assets/models/bait_bucket.glb", "groundY": 0, "paidWorld": true },
+    "bollard": { "file": "assets/models/bollard.glb", "groundY": 0, "paidWorld": true },
+    "fish_crate": { "file": "assets/models/fish_crate.glb", "groundY": 0, "paidWorld": true },
+    "lobster_pot": { "file": "assets/models/lobster_pot.glb", "groundY": 0, "paidWorld": true },
+    "deckchair": { "file": "assets/models/deckchair.glb", "groundY": 0, "paidWorld": true },
+    "parasol": { "file": "assets/models/parasol.glb", "groundY": 0, "paidWorld": true },
+    "ice_cream_cart": { "file": "assets/models/ice_cream_cart.glb", "groundY": 0, "paidWorld": true },
+    "ticket_hut": { "file": "assets/models/ticket_hut.glb", "groundY": 0, "paidWorld": true },
+    "melon": { "file": "assets/models/melon.glb", "groundY": 0, "paidWorld": true },
+    "market_stool": { "file": "assets/models/market_stool.glb", "groundY": 0, "paidWorld": true },
+    "spice_sack": { "file": "assets/models/spice_sack.glb", "groundY": 0, "paidWorld": true },
+    "cafe_table": { "file": "assets/models/cafe_table.glb", "groundY": 0, "paidWorld": true },
+    "lantern_post": { "file": "assets/models/lantern_post.glb", "groundY": 0, "paidWorld": true },
+    "hand_cart": { "file": "assets/models/hand_cart.glb", "groundY": 0, "paidWorld": true },
+    "scooter": { "file": "assets/models/scooter.glb", "groundY": 0, "paidWorld": true },
+    "noodle_stall": { "file": "assets/models/noodle_stall.glb", "groundY": 0, "paidWorld": true }
   },
   "world1": {
     "town_bakery_hills": "assets/models/town_bakery_hills.glb",
@@ -86,7 +102,13 @@
   },
   "places": {
     "layer_cake_board": "assets/models/layer_cake_board.glb",
-    "place_kitchen": "assets/models/place_kitchen.glb"
+    "place_kitchen": "assets/models/place_kitchen.glb",
+    "layer_tray": "assets/models/layer_tray.glb",
+    "layer_tea_table": "assets/models/layer_tea_table.glb",
+    "layer_popcorn_cart": "assets/models/layer_popcorn_cart.glb",
+    "place_pier": "assets/models/place_pier.glb",
+    "place_market": "assets/models/place_market.glb",
+    "scenery_oven_mouth": "assets/models/scenery_oven_mouth.glb"
   },
   "worlds": {
     "harbour": {
