@@ -4,7 +4,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const output = join(root, "dist", "cloudflare-pages");
+const outputRelative = ".wrangler/pages";
+const output = join(root, outputRelative);
 
 // Keep the runtime tree aligned with the GitHub Pages exclusions in _config.yml.
 const excludedDirectories = [
@@ -42,4 +43,4 @@ for (const file of publicFiles) {
   await copyFile(source, destination);
   bytes += size;
 }
-console.log(`Prepared ${publicFiles.length} files (${Math.round(bytes / 1e6)} MB) in dist/cloudflare-pages.`);
+console.log(`Prepared ${publicFiles.length} files (${Math.round(bytes / 1e6)} MB) in ${outputRelative}.`);
