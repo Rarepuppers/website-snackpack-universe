@@ -1,12 +1,12 @@
 import { loadAsset } from './assets.js';
-import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, TOWERS, heroUnlocked, modeUnlocked } from './data/content.js';
+import { BAKERY_IDS, BATTLE_IDS, CAMPAIGN, ENEMIES, FULL_GAME, HEROES, HONEY_IDS, RIDGE_IDS, heroUnlocked, modeUnlocked } from './data/content.js';
 import { createBattle,HZ,replay } from './engine.js';
 import { atlas,chapter,drawAtlas,nextBattle,status } from './map.js';
 import { showBoard } from './render3d.js';
 import { compatible,readSave,writeSave } from './save.js';
 import { createSound } from './sound.js';
 import { createHaptics } from './haptics.js';
-import { battleScreen,button,home,nextPriority,options,plotMenu,results,updateHUD } from './ui.js';
+import { battleScreen,button,home,nextPriority,options,plotMenu,results,towerDisplay,updateHUD } from './ui.js';
 
 const app=document.querySelector('#app'), dialog=document.querySelector('#overlay');
 const save=readSave();
@@ -165,8 +165,9 @@ function plotControls() {
     control.style.top=`${pos.top}%`;
     control.classList.toggle('built',!!tower);
     control.setAttribute('aria-pressed',String(plot.id===selectedPlot));
-    control.setAttribute('aria-label',`Build plot ${index+1}, ${tower?(`${TOWERS[tower.tower].name}, tier ${tower.tier}`):'empty'}`);
-    control.firstElementChild.textContent=tower?({archer:'➶',barracks:'♜',mage:'✧',bombard:'◉',banquet:'♨'}[tower.tower]):'+';
+    const display=tower?towerDisplay(tower):null;
+    control.setAttribute('aria-label',`Build plot ${index+1}, ${display?.label??'empty'}`);
+    control.firstElementChild.textContent=display?`${display.glyph} ${tower.tier}`:'+';
   }
 }
 

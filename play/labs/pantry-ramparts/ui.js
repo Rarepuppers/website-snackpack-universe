@@ -40,12 +40,24 @@ export function battleScreen(game) {
     </footer>`;
 }
 
-const branchRoles={
-  repeater:'Rapid fire exposes ground armour',
-  longbow:'Long reach and heavy hits across bends',
-  frost:'Area chill to hold ground groups in range',
-  sunbeam:'Sustained beam against the strongest foe',
+const towerMarkers={
+  archer:{glyph:'➶',role:'Physical shots'},
+  barracks:{glyph:'♜',role:'Blocks ground enemies'},
+  mage:{glyph:'✧',role:'Magic damage bypasses armour'},
+  bombard:{glyph:'◉',role:'Area impact'},
+  banquet:{glyph:'♨',role:'Supports nearby towers'},
+  repeater:{glyph:'⇉',role:'Rapid fire exposes ground armour'},
+  longbow:{glyph:'⤒',role:'Long reach and heavy hits across bends'},
+  frost:{glyph:'❄︎',role:'Area chill holds ground groups in range'},
+  sunbeam:{glyph:'☼',role:'Sustained beam against the strongest foe'},
 };
+
+export function towerDisplay(tower) {
+  const spec=towerTier(tower.tower,tower.tier,tower.branch);
+  const branch=tower.tier===4 && BRANCHES[tower.tower]?.[tower.branch];
+  const marker=towerMarkers[branch?tower.branch:tower.tower];
+  return {spec,glyph:marker.glyph,role:marker.role,label:`${spec.name} · Tier ${tower.tier}`};
+}
 
 export function plotMenu(game,id) {
   const placed=game.state.towers.find(tower=>tower.plotId===id);
@@ -53,20 +65,20 @@ export function plotMenu(game,id) {
     <p>Choose a tower</p>${game.kit.towers.map(key=>button(`build-${key}`,
       `${TOWERS[key].name} · ${TOWERS[key].cost}`,'',game.state.gold<TOWERS[key].cost?'disabled':'')).join('')}
     ${button('close-plot','Close')}</section>`;
-  const spec=towerTier(placed.tower,placed.tier,placed.branch);
+  const {spec,role,label}=towerDisplay(placed);
   const nextTier=placed.tier+1;
   const upgrade=nextTier<=game.kit.maxTier && TOWERS[placed.tower][`tier${nextTier}`];
   const branchChoice=placed.tier===3 && ((placed.tower==='archer'&&game.kit.archerBranches)||
     (placed.tower==='mage'&&game.kit.mageBranches))?BRANCHES[placed.tower]:null;
   const aura=firingAura(game.state.towers,placed,game.state.feast);
-  const branchHint=placed.branch==='sunbeam'?' · Locks on strongest':placed.branch==='frost'?' · Chills ground groups':'';
-  const specifics=branchHint|| (spec.aura?` · +${Math.round(spec.aura*100)}% nearby firing speed`:
-    aura?` · +${Math.round(aura*100)}% firing speed`:placed.tower!=='barracks'?` · Priority ${placed.priority}`:'');
+  const specifics=spec.aura?` · +${Math.round(spec.aura*100)}% nearby firing speed`:
+    aura?` · +${Math.round(aura*100)}% firing speed`:
+    placed.tower!=='barracks' && placed.branch!=='sunbeam'?` · Priority ${placed.priority}`:'';
   return `<section class="panel radial" aria-label="Tower actions">
-    <p>${spec.name} · Tier ${placed.tier}${specifics}</p>
+    <p><strong>${label}</strong><br>${role}${specifics}</p>
     ${upgrade?button('upgrade',`Tier ${nextTier} · ${upgrade.cost}`,'',game.state.gold<upgrade.cost?'disabled':''):''}
     ${branchChoice?Object.entries(branchChoice).map(([key,item])=>
-      button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${branchRoles[key]}</small>`,'branch-choice',
+      button(`specialise-${key}`,`${item.name} · ${item.cost}<small>${towerMarkers[key].role}</small>`,'branch-choice',
         game.state.gold<item.cost?'disabled':'')).join(''):''}
     ${placed.tower==='banquet'||placed.branch==='sunbeam'?'':button(placed.tower!=='barracks'?'priority':'rally',placed.tower!=='barracks'?'Change priority':'Set rally point')}
     ${button('sell','Sell tower')}${button('close-plot','Close')}</section>`;
