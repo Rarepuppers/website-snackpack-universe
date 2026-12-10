@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../",import.meta.url));
 const require = createRequire(path.resolve(process.env.PLAYWRIGHT_HOME || root,"package.json"));
 const { chromium } = require("playwright");
+// Every item any order asks for.
+const TH = require(path.join(root,"engine.js"));
+const items = [...new Set([...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.WORLD_TESTS)].flatMap(level => Object.keys(level.order || {})))];
 const browser = await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try {
   const page = await browser.newPage();
@@ -18,7 +21,7 @@ try {
     return route.fulfill({body,contentType:relative.endsWith(".js") ? "text/javascript" : "model/gltf-binary"});
   });
   await page.goto("https://tabletop.test/");
-  const icons = await page.evaluate(async () => {
+  const icons = await page.evaluate(async items => {
     const THREE = await import("/vendor/three.module.min.js");
     const { GLTFLoader } = await import("/vendor/loaders/GLTFLoader.js");
     const scene = new THREE.Scene();
@@ -33,7 +36,7 @@ try {
     renderer.setSize(72,72);
     const loader = new GLTFLoader();
     const icons = {};
-    for (const item of ["strawberry","sugar","muffin"]) {
+    for (const item of items) {
       const {scene:model} = await loader.loadAsync(`/assets/models/${item}.glb`);
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
@@ -47,7 +50,7 @@ try {
     }
     renderer.dispose();
     return icons;
-  });
+  },items);
   for (const [id,image] of Object.entries(icons)) {
     await writeFile(path.join(root,`assets/ui/ingredient_${id}.webp`),Buffer.from(image,"base64"));
   }

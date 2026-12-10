@@ -89,7 +89,7 @@ try {
         await page.click("#resume");
         await page.waitForFunction(time => window.__th.game.time > time,pausedAt);
         await page.evaluate(fastForward, false);
-        await page.waitForSelector("#frenzy.on");
+        await page.waitForSelector("#sizebar.frenzy");
         await take("05-hud-frenzy");
         const won = await page.evaluate(fastForward,true);
         assert.equal(won,3);
@@ -108,7 +108,7 @@ try {
         async function take(name) {
           const ready = {
             "01-home":"[data-level='0']", "02-settings":"#done", "03-start":"#go",
-            "04-hud":"#pause", "05-hud-frenzy":"#frenzy.on", "06-pause":"#quit", "07-results":"#menu",
+            "04-hud":"#pause", "05-hud-frenzy":"#sizebar.frenzy", "06-pause":"#quit", "07-results":"#menu",
           };
           await page.locator(ready[name]).waitFor({state:"visible"});
           await page.evaluate(async () => {

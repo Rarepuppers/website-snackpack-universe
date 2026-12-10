@@ -5,5 +5,9 @@ exclude:
   - play/last-bastion/art
   - play/last-bastion/.qa-runtime
 
+  # Browser test captures and baselines belong in Git and CI only.
+  - play/last-bastion/playtest-evidence
+  - tests
+
   # Native game sources and paid assets are built offline, outside GitHub Pages.
   - play/labs/oven-to-order
