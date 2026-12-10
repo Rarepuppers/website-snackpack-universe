@@ -545,7 +545,7 @@ function react(events) {
         break;
       case "tray":
         Sound.play("tray_pickup", "tray");
-        haptic("medium", 35); hold(40);
+        haptic("medium", 35);
         toast(TS.TRAYS[e.kind].name + "!", e.kind);
         updateBistroGuide();
         break;

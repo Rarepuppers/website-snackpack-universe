@@ -15,7 +15,7 @@ const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly:
 
 // How things are drawn. Hit circles stay the engine's, so a bigger hero never
 // makes a hit less fair. The tuning panel (?feel=1) changes these live.
-export const look = { camera: 12, hero: 2, boss: 1.2, tray: 1.3, shake: 1 };
+export const look = { camera: 12, hero: 1.25, boss: 1.2, tray: 1.15, shake: 1 };
 // The app keeps the graphics step between sessions.
 export const qualityMemory = { step: 0, save: null };
 // 0 sharpest, 3 plainest. resize() also caps the total pixels drawn.
@@ -268,6 +268,7 @@ export class Renderer {
     this.qualityStep = Math.max(0, Math.min(3, qualityMemory.step | 0));
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIOS[this.qualityStep]);
     this.shakeX = 0; this.shakeY = 0; this.shakeLook = new THREE.Vector3();
+    this.lean = 0; this.drawnHeading = Math.PI / 2;
     this.squashAt = -9; this.squash = 0; this.glowAt = -9;
     this.heroX = W / 2; this.heroY = H / 2;
     this.ghosts = Array.from({ length: 32 }, () => ({ at: -9, type: "roll", x: 0, y: 0 }));
@@ -636,6 +637,8 @@ export class Renderer {
     if (h.fur) h.fur.color.set(paint || h.base);
     this.hero = h;
     this.playerBody = h.g;
+    // Turn first, then lean, so the hero rolls along its own body.
+    h.g.rotation.order = "YXZ";
     this.legs = h.legs; this.tail = h.tail;
   }
 
@@ -1057,9 +1060,9 @@ export class Renderer {
     if (head) {
       const hurt = reduceMotion ? 0 : Math.max(0, (g.invuln - 1.4) / 0.6);
       head.node.rotation.y = head.y + this.headTurn + Math.sin(t * 34) * 0.35 * hurt;
-      head.node.rotation.z = head.z + (reduceMotion ? 0 : Math.sin(t * 3) * 0.04 + Math.sin(t * 18) * 0.05 * pace);
+      head.node.rotation.z = head.z + (reduceMotion ? 0 : Math.sin(t * 3) * 0.02 + Math.sin(t * 18) * 0.025 * pace);
     }
-    const flap = reduceMotion ? 0 : Math.sin(t * 18 + 0.8) * 0.22 * pace;
+    const flap = reduceMotion ? 0 : Math.sin(t * 18 + 0.8) * 0.11 * pace;
     if (left) left.node.rotation.z = left.z + flap;
     if (right) right.node.rotation.z = right.z + flap;
 
@@ -1140,12 +1143,17 @@ export class Renderer {
     this.playerBody.scale.set(heroSize * (1 + squash * 0.6), heroSize * (1 - squash), heroSize * (1 + squash * 0.6));
     this.hitRing.material.color.set(t - this.glowAt < 0.5 ? "#ffd23f" : "#ffffff");
     const heading = Math.atan2(p.hy, p.hx);
-    this.playerBody.rotation.y = heading;
+    // Ease the drawn turn every frame, so fast screens see more than the engine's 60 steps.
+    const away = Math.atan2(Math.sin(heading - this.drawnHeading), Math.cos(heading - this.drawnHeading));
+    this.drawnHeading += away * (1 - Math.exp(-frameDt / 0.04));
+    this.playerBody.rotation.y = this.drawnHeading;
     const speed = Math.hypot(p.vx, p.vy);
     const lateral = (-p.ax * p.hy + p.ay * p.hx) / 60;
-    this.playerBody.rotation.x = THREE.MathUtils.clamp(-lateral, -0.35, 0.35);
+    // Steering force swings hard from step to step, so the lean follows it slowly.
+    this.lean += (THREE.MathUtils.clamp(-lateral, -0.14, 0.14) - this.lean) * (1 - Math.exp(-frameDt / 0.12));
+    this.playerBody.rotation.x = this.lean;
     // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
-    this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.018 * Math.min(1, speed / 3);
+    this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.009 * Math.min(1, speed / 3);
     if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
     else this.playerBody.rotation.z = 0;
     const stride = Math.sin(t * 16) * Math.min(1, speed / 2);
