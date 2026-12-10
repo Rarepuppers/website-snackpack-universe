@@ -164,6 +164,7 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
+const NEST_TIME = 1.1;
 let blobTexture = null;
 const BAKERY_SURFACE = {
   "bakery-first-order": "prep",
@@ -334,9 +335,9 @@ export class View {
 
   mountScenery() {
     if (!this.root || this.scenery) return;
-    const { id,table,town,counter,world,night } = this.game.level;
+    const { id,town,counter,world,night } = this.game.level, table = this.nest || this.game.level.table;
     this.scenery = new THREE.Group();
-    this.root.add(this.scenery);
+    this.world.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
       const model = this.decor[id]?.clone(true);
       if (!model) return null;
@@ -468,13 +469,18 @@ export class View {
         parent.add(m);
       }
     };
-    const W = L.table.w, H = L.table.h;
+    // A layered table starts on a small board; the usual scenery is the place around it.
+    const nest = L.layers?.[0] || null;
+    this.nest = nest;
+    const W = (nest || L.table).w, H = (nest || L.table).h;
+    this.world = new THREE.Group();
+    this.root.add(this.world);
     this.counterSides = new THREE.Group();
     this.tabletop = new THREE.Group();
     this.tableSurface = new THREE.Group();
     this.tabletop.add(this.tableSurface);
     this.townFallback = new THREE.Group();
-    this.root.add(this.counterSides,this.tabletop,this.townFallback);
+    this.world.add(this.counterSides,this.tabletop,this.townFallback);
     const harbour = L.world === "harbour", ridge = L.world === "ridge";
     const wood = harbour ? "#c6a477" : ridge ? "#df9b69" : "#e2bf8f";
     for (const prop of game.drifters || []) {
@@ -647,6 +653,7 @@ export class View {
     this.fitMarks.frustumCulled = false;
     this.fitMarks.count = 0;
     this.root.add(this.fitMarks);
+    this.buildNest(game);
     this.buildBlobs(game);
     this.waves = [];
     if (this.decorReady) this.mountScenery();
@@ -665,12 +672,58 @@ export class View {
     for (const e of events) {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
-      if (e.type === "stage") this.pullBack = 1;
+      if (e.type === "stage") this.pullBack = this.nest ? .5 : 1;
       if (e.type === "swallow") {
         this.gulp = 1;
         this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
       }
     }
+  }
+
+  // The first board of a layered table. It shrinks at the reveal and then
+  // stands in for its miniature prop, so it can be pushed and eaten.
+  buildNest(game) {
+    this.nestBoard = null;
+    this.nestMats = [];
+    if (!this.nest) return;
+    const { w,h } = game.level.table, R = .55, depth = .35;
+    this.nestBoard = new THREE.Group();
+    const mat = color => {
+      const m = new THREE.MeshLambertMaterial({ color, stencilWrite:true, stencilRef:1, stencilFunc:THREE.NotEqualStencilFunc });
+      this.nestMats.push(m);
+      return m;
+    };
+    const slab = (inset, color, top, thick) => {
+      const x = w / 2 - inset, z = h / 2 - inset, r = R, s = new THREE.Shape();
+      s.moveTo(-x + r,-z); s.lineTo(x - r,-z); s.quadraticCurveTo(x,-z,x,-z + r); s.lineTo(x,z - r);
+      s.quadraticCurveTo(x,z,x - r,z); s.lineTo(-x + r,z); s.quadraticCurveTo(-x,z,-x,z - r);
+      s.lineTo(-x,-z + r); s.quadraticCurveTo(-x,-z,-x + r,-z);
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s,{ depth:thick, bevelEnabled:false, curveSegments:8 }).rotateX(Math.PI / 2),mat(color));
+      m.position.y = top;
+      m.receiveShadow = true;
+      this.nestBoard.add(m);
+    };
+    slab(-.16,"#d9a441",-.006,depth);
+    slab(0,"#fff0e4",0,depth);
+    slab(.34,"#f6d3d4",.004,.01);
+    slab(.4,"#fffaf2",.008,.01);
+    // Piped icing around the edge.
+    const step = .32, spots = [];
+    for (let x = -w / 2 + R; x <= w / 2 - R + .01; x += step) spots.push([x,-h / 2 + .16],[x,h / 2 - .16]);
+    for (let z = -h / 2 + R; z <= h / 2 - R + .01; z += step) spots.push([-w / 2 + .16,z],[w / 2 - .16,z]);
+    const icing = new THREE.InstancedMesh(new THREE.SphereGeometry(.12,8,6),mat("#f3a9b5"),spots.length);
+    spots.forEach(([x,z],i) => icing.setMatrixAt(i,tmpM.makeScale(1,.7,1).setPosition(x,.05,z)));
+    icing.frustumCulled = false;
+    this.nestBoard.add(icing);
+    this.root.add(this.nestBoard);
+  }
+
+  // Where the bigger place is drawn. Before the reveal it is enlarged around
+  // the board, so its food looms past the edge; `open` runs 0 to 1.
+  nestView(open) {
+    const { at } = this.nest, k = Math.pow(1 / at.scale,1 - open), back = 1 - open;
+    return { k, x:-at.x * k * back, z:-at.y * k * back, y:-.35 * back,
+      board:at.scale * k, bx:at.x * k * open, bz:at.y * k * open, by:.11 * open };
   }
 
   // Soft contact shadows for the tiers without a shadow map.
@@ -701,7 +754,22 @@ export class View {
 
   // Draw one frame. `time` is game time, so falls replay identically.
   frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
-    const h = game.drawnHole(blend), r = h.r, now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    let h = game.drawnHole(blend), nv = null;
+    if (this.nest) {
+      const t = !game.stage ? 0 : this.reduceMotion.matches ? 1 : Math.min(1,Math.max(0,(now - game.stageAt) / NEST_TIME)), open = t * t * (3 - 2 * t);
+      nv = this.nestView(open);
+      nv.open = open;
+      if (game.slide && open < 1) h = { ...h, x:game.slide.x + (h.x - game.slide.x) * open, y:game.slide.y + (h.y - game.slide.y) * open };
+      this.world.scale.setScalar(nv.k);
+      this.world.position.set(nv.x,nv.y,nv.z);
+      this.nestBoard.scale.setScalar(nv.board);
+      this.nestBoard.position.set(nv.bx,nv.by,nv.bz);
+      this.nestBoard.rotation.set(0,0,0);
+      this.nestBoard.visible = true;
+      for (const m of this.nestMats) m.stencilFunc = open >= 1 ? THREE.AlwaysStencilFunc : THREE.NotEqualStencilFunc;
+    }
+    const r = h.r;
     game.sync(blend);
     // Hole.
     this.holeGroup.position.set(h.x, 0, h.y);
@@ -748,7 +816,7 @@ export class View {
     const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
     const shrink = reveal*reveal*(3-2*reveal);
     const bakery = TH.TOWN_BAKERY;
-    this.tabletop.visible = !this.bistro && reveal < 1;
+    this.tabletop.visible = !this.bistro && (!game.level.town || reveal < 1);
     if (game.level.town) {
       this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
       this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
@@ -778,6 +846,7 @@ export class View {
     // Only the nearest fitting props get marks. An attempted swallow can
     // report one oversized prop to the UI.
     const nearby = fitHintOpacity > 0 ? [] : null;
+    const model = this.nest ? game.props.find(p => p.t.special === "model" && p.stage === 1) : null;
     let blocked = null, blockedDistance = Infinity;
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
     this.blobs.visible = !TIERS[this.tier].shadows;
@@ -806,9 +875,13 @@ export class View {
         }
         if (p.t.special === "golden") { y += 0.08 + 0.05 * Math.sin(now * 3); yawTip(q, -p.a + now * 1.5, ux, uz, tip); }
         const from = p.revealFrom;
-        const x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
-        const z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
-        const scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
+        let x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
+        let z = from && shrink < 1 ? from.y+(p.y-from.y)*shrink : p.y;
+        let scale = from && shrink < 1 ? 1+(p.scale-1)*shrink : p.scale || 1;
+        const outer = nv && nv.open < 1 && p.stage > 0;
+        if (outer) {
+          x = x * nv.k + nv.x; z = z * nv.k + nv.z; y += nv.y; scale *= nv.k;
+        }
         if (nearby && !p.stacked && p.stage <= game.stage) {
           if (game.fits(p)) {
             const needed = showOrderIngredients && game.level.order[p.type] > (game.goal.collected[p.type] || 0);
@@ -821,8 +894,8 @@ export class View {
             blockedDistance = d;
           }
         }
-        if (this.blobs.visible && p.stage <= game.stage && !(p.stacked && p.stackIndex > 0)) {
-          const grow = (shrink < 1 && from ? scale : 1) * 1.22, lean = Math.min(.16,p.t.height * .12);
+        if (this.blobs.visible && p.stage <= game.stage && p.t.special !== "model" && !(p.stacked && p.stackIndex > 0)) {
+          const grow = (shrink < 1 && from || outer ? scale : 1) * 1.22, lean = Math.min(.16,p.t.height * .12);
           const w = (p.t.shape === "circle" ? p.t.r * 2 : p.t.w) * grow, l = (p.t.shape === "circle" ? p.t.r * 2 : p.t.h) * grow;
           m4.compose(pos.set(x + lean,.022,z - lean),q.setFromEuler(tmpE.set(0,-p.a,0)),scl.set(w + .03,1,l + .03));
           this.blobs.setMatrixAt(blobCount++,m4);
@@ -840,7 +913,30 @@ export class View {
         const s = (1 - t * 0.25) * (p.fall.scale || 1);
         m4.compose(pos.set(x, y, z), q, scl.set(s, s, s));
       } else m4.copy(HIDDEN);
-      if (p.type === "windmill" && this.windmill) {
+      if (p.packed) {
+        // Leftovers ride on the miniature.
+        const s = nv.board;
+        pos.set(p.packed.x * s,0,p.packed.y * s);
+        q.setFromAxisAngle(axisY,-p.packed.a);
+        if (nv.open >= 1 && model) {
+          pos.applyAxisAngle(axisY,-model.a);
+          pos.x += model.x; pos.z += model.y;
+          q.setFromAxisAngle(axisY,-p.packed.a - model.a);
+        } else { pos.x += nv.bx; pos.z += nv.bz; }
+        pos.y = nv.by;
+        m4.compose(pos,q,scl.setScalar(model && !model.alive ? 0 : s));
+      }
+      if (p.t.special === "model") {
+        mesh.setMatrixAt(k,HIDDEN);
+        if (nv.open >= 1) {
+          this.nestBoard.visible = p.alive || Boolean(p.fall && now - p.fall.t0 < FALL_TIME);
+          if (this.nestBoard.visible) {
+            m4.decompose(this.nestBoard.position,this.nestBoard.quaternion,this.nestBoard.scale);
+            this.nestBoard.scale.multiplyScalar(this.nest.at.scale);
+            this.nestBoard.position.y += nv.by;
+          }
+        }
+      } else if (p.type === "windmill" && this.windmill) {
         this.windmill.visible = p.alive || Boolean(p.fall && now-p.fall.t0 < FALL_TIME);
         if (this.windmill.visible) {
           m4.decompose(this.windmill.position,this.windmill.quaternion,this.windmill.scale);
@@ -891,7 +987,7 @@ export class View {
     if (this.wide) {
       // Present the long edge of the board across the screen. Keep the camera
       // on the table near the two ends instead of following into empty space.
-      const bounds = sceneOpen && game.level.town ? game.level.town : game.level.table;
+      const bounds = sceneOpen && game.level.town ? game.level.town : this.nest ? { w:game.bounds.w * 2, h:game.bounds.h * 2 } : game.level.table;
       const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
       const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
       const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);

@@ -69,6 +69,8 @@
     bowl:       { name: "Mixing bowl", shape: "circle", r: 0.86, height: 0.55 },
     pin:        { name: "Rolling pin", shape: "box", w: 2.0, h: 0.26, height: 0.26 },
     toaster:    { name: "Toaster", shape: "box", w: 1.9, h: 1.2, height: 1.3 },
+    // A layer already played, shrunk to a miniature (see layersOf).
+    cake_board: { name: "Cake board", shape: "box", w: 1.8, h: 1.8, height: .12, special: "model" },
     // Bakery Hills town model (level 3 finale), in the same units.
     flowers:    { name: "Flower pot", shape: "circle", r: 0.4, height: 0.6, town: true },
     barrel:     { name: "Barrel", shape: "circle", r: 0.46, height: 0.8, town: true },
@@ -119,6 +121,15 @@
   // seeded anywhere free. target = mass for 1 star; par = seconds to reach it
   // for 2 stars; the third star also needs the Golden Croissant.
   var TOWN_BAKERY = { x: 0, y: 1.5, scale: .22 };
+  // The layers that open around a table, nearest first. Two kinds:
+  //   level.town    the finale: the counter shrinks and its food stays edible
+  //   level.layers  each is a bigger place. The one just played becomes a
+  //                 miniature prop (`model`) with its leftovers packed on it.
+  // A layer: { w, h, opensAt, at: {x, y, scale}, enter: {x, y}, model, addTime,
+  // place, toast, shrinkHole } plus the same props lists as a table.
+  function layersOf(level) {
+    return level.layers || (level.town ? [level.town] : []);
+  }
   var LEVELS = [
     {
       id: "counter-1", name: "Breakfast Rush", host: "Mabel Crumb",
@@ -154,7 +165,7 @@
       table: { w: 8, h: 12 }, start: { x: 0, y: 4.2 },
       // Stage 2: the counter's lip lifts and the camera pulls back to show the
       // counter stands in a model of the whole town.
-      town: { w: 26, h: 38, opensAt: 16,
+      town: { w: 26, h: 38, opensAt: 16, place: "Bakery Hills",
         pieces: [["windmill", -8, -13, 0],
           ["figurine_corgi", -3.25, -8.6, .34], ["figurine_barkbq", 3.52, -8.24, -.46],
           ["figurine_waffle", -5.98, 2.89, .21], ["figurine_booklava", 5.96, 1.78, -.26], ["tuktuk", 7, -15.5, 0.25], ["cottage", -8.5, -5, 0.1], ["cottage", 8.5, -6, -0.1],
@@ -212,6 +223,29 @@
       id: "bakery-zen", name: "Zen Clear", goal: "clear", time: null,
       line: "Take your time and leave the breakfast counter completely clear."
     })
+  };
+
+  // The Wedding Bake starts on the cake board, then finds the counter under it.
+  // The Daily Plate keeps the original single counter.
+  var weddingCounter = LEVELS[1];
+  LEVELS[1] = {
+    id: "counter-2", name: "The Wedding Bake", host: "Mabel Crumb",
+    line: "Clear the trimmings off my cake board. Grow enough and you’ll see where it’s standing!",
+    time: 60, par: 45, target: 24, seed: 202, place: "the cake board",
+    table: { w: 6, h: 6 }, start: { x: 0, y: 2 },
+    pieces: [["sprinkle", 0, 2, 0]],
+    groups: [["sprinkle", 50, 0, 1.7, 1.15], ["chip", 24, -1.7, 1.2, .7], ["sugar", 30, 1.7, 1, .75],
+      ["blueberry", 30, -1.6, -.5, .75], ["raspberry", 30, 1.6, -.8, .8], ["strawberry", 26, 0, -1.2, .95],
+      ["macaron", 18, 0, -2, 1.7]],
+    layers: [{ w: 9, h: 14, opensAt: 5.6, addTime: 30, model: "cake_board",
+      at: { x: 2.9, y: 4.9, scale: .3 }, enter: { x: .2, y: 4.6 },
+      place: "Mabel’s counter", toast: "Zoom out! The cake board is on Mabel’s counter",
+      pieces: [["toaster", -2.8, -5.6, 0.15], ["cake", 2.6, -2.2, 0], ["teapot", -2.6, -1.0, 0], ["bowl", 2.7, -5.6, 0],
+        ["pin", 0.2, -3.6, 0.1], ["loaf", -2.5, 2.4, 0.4], ["loaf", 2.6, 1.8, -0.3], ["mug", -0.8, -5.9, 0], ["mug", 0.9, 0.2, 0],
+        ["mug", -3.6, 4.2, 0], ["butter", 0.4, -1.8, 0.1], ["soda", -1.2, -0.2, 0], ["soda", 1.6, -4.4, 0],
+        ["soda", -0.2, 2.4, 0], ["golden", -3.9, -6.6, 0.3], ["cream", 3.7, -0.6, 0], ["jam", -3.8, 0.6, 0]],
+      groups: [["egg", 12, 0, 3.6, 1.2], ["cookie", 9, -2, 5.6, .9], ["cookie", 8, 1.9, -6.2, .7]],
+      fill: [["egg", 10], ["cupcake", 10], ["donut", 8], ["croissant", 5], ["scone", 8], ["muffin", 8], ["jam", 3], ["cream", 2]] }]
   };
 
   // Campaign IDs from the first preview stay stable for existing saves.
@@ -321,7 +355,7 @@
     [4, "Pick a Tray", 2504], [5, "Picnic Spread", 2505], [8, "Bistro Shift", 2506],
     [2, "Wedding Leftovers", 2507]
   ].map(function (plate, i) {
-    var source = LEVELS[plate[0]];
+    var source = plate[0] === 2 ? weddingCounter : LEVELS[plate[0]];
     return Object.assign({}, source, {
       id: "daily-" + i, name: plate[1], seed: plate[2], time: 60,
       mode: "blitz", daily: true, campaign: false, goal: null, target: null,
@@ -721,6 +755,16 @@
       section(level.town, { x0: -TW + 0.2, x1: TW - 0.2, y0: -TH + 0.2, y1: TH - 0.2,
         hole: { x0: -W - m, x1: W + m, y0: -H - m, y1: H + m } }, 1);
     }
+    if (level.layers) level.layers.forEach(function (layer, n) {
+      var inner = n ? level.layers[n - 1] : level.table, half = Math.max(inner.w, inner.h) * layer.at.scale / 2 + .2;
+      placed = placed.filter(function (p) { return p.stage <= n; });
+      var done = placed;
+      placed = [];
+      put(layer.model, layer.at.x, layer.at.y, 0, n + 1);
+      section(layer, { x0: -layer.w / 2 + .05, x1: layer.w / 2 - .05, y0: -layer.h / 2 + .05, y1: layer.h / 2 - .05,
+        hole: { x0: layer.at.x - half, x1: layer.at.x + half, y0: layer.at.y - half, y1: layer.at.y + half } }, n + 1);
+      placed = done.concat(placed);
+    });
     return placed;
   }
 
@@ -747,8 +791,9 @@
       b.createFixture({ shape: new planck.Box(t, h + t, { x: w + t, y: 0 }, 0) });
       return b;
     }
+    var layers = layersOf(level);
     var lip = walls(W, H);
-    if (level.town) walls(level.town.w / 2, level.town.h / 2);
+    if (layers.length) var nextLip = walls(layers[0].w / 2, layers[0].h / 2);
 
     function fixture(body, shape) {
       body.createFixture({ shape: shape.shape === "circle" ? new planck.Circle(shape.r) : new planck.Box(shape.w / 2, shape.h / 2), density: 1, friction: .3, restitution: .05 });
@@ -762,7 +807,10 @@
       fixture(body,t);
       body.setSleepingAllowed(true);
       body.setAwake(false);
-      return { i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+      // Places not reached yet share the same coordinates, so keep them out.
+      var hidden = Boolean(level.layers && p.stage > 0);
+      if (hidden) body.setActive(false);
+      return { hidden: hidden, packed: null, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift };
     });
     var edible = 0, goldenIn = false;
@@ -770,9 +818,10 @@
 
     var g = {
       level: level, seed: seed, rules: RULES_VERSION, world: world, props: props, edibleMass: edible,
-      time: 0, left: level.time, status: "playing", steps: 0,
+      time: 0, left: level.time, bonusTime: 0, status: "playing", steps: 0,
       hole: { x: level.start.x, y: level.start.y, r: BALANCE.r0, vx: 0, vy: 0, tier: 0 },
-      bounds: { w: W, h: H }, stage: 0, stageAt: null,
+      bounds: { w: W, h: H }, stage: 0, stageAt: null, layers: layers, slide: null,
+      massShift: 0, sizeShift: 0, // set when a reveal shrinks the hole with the world
       mass: 0, eaten: 0, tierAt: [0], targetAt: null, golden: false, hasGolden: goldenIn,
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
@@ -799,14 +848,16 @@
     function reach(r) { return r * BALANCE.reach * (g.frenzy > 0 ? BALANCE.frenzyPull : 1) + BALANCE.reachAbs; }
     g.reach = function () { return reach(g.hole.r); };
     g.fits = function (p) {
-      return !p.stacked && p.t.minRadius <= g.hole.r &&
+      return !p.hidden && !p.stacked && p.t.minRadius <= g.hole.r &&
         (p.t.special !== "finale" || !level.town?.landmark || g.landmark);
     };
     g.speed = function () {
       return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
     };
-    g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? tierMass(g.hole.tier + 1) : null; };
-    g.tierMass = function () { return tierMass(g.hole.tier); };
+    g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? g.massShift + tierMass(g.hole.tier + 1) : null; };
+    g.tierMass = function () { return g.massShift + tierMass(g.hole.tier); };
+    g.size = function () { return g.hole.tier + g.sizeShift + 1; };
+    g.place = function () { return g.stage ? layers[g.stage - 1].place : level.place; };
 
     function emit(e) { g.events.push(e); }
     g.drain = function () { var e = g.events; g.events = []; return e; };
@@ -820,6 +871,14 @@
       p.body = null;
       g.mass += p.t.mass;
       g.eaten++;
+      if (p.t.special === "model") props.forEach(function (item) {
+        // Everything left inside the miniature goes down with it.
+        if (!item.packed || item.stage !== p.stage - 1) return;
+        item.packed = null;
+        g.mass += item.t.mass;
+        g.eaten++;
+        if (level.goal === "clear") g.goal.progress++;
+      });
       var orderItem = Boolean(level.order && level.order[p.type] > (g.goal.collected[p.type] || 0));
       if (orderItem) {
         g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
@@ -851,7 +910,7 @@
         g.finale = true;
         if (level.goal === "finale") g.goal.progress++;
       }
-      while (g.hole.tier < BALANCE.tiers - 1 && g.mass >= tierMass(g.hole.tier + 1)) {
+      while (g.hole.tier < BALANCE.tiers - 1 && g.mass - g.massShift >= tierMass(g.hole.tier + 1)) {
         g.hole.tier++;
         g.tierAt.push(g.time);
         emit({ type: "tier", tier: g.hole.tier });
@@ -882,7 +941,7 @@
       var R = BALANCE.sodaRadius + g.hole.r, toppled = false;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive || p.drift) continue;
+        if (!p.alive || p.hidden || p.drift) continue;
         var pos = p.body.getPosition(), dx = pos.x - x, dy = pos.y - y, d = Math.hypot(dx, dy);
         if (d > R || d < 1e-4) continue;
         if (p.stacked) {
@@ -922,6 +981,55 @@
       emit({ type: "stage", stage: 1 });
     }
 
+    // Move out of the place just cleared and into the bigger one around it.
+    function openLayer() {
+      var layer = layers[g.stage], k = layer.at.scale, h = g.hole, enter = layer.enter || layer.at;
+      props.forEach(function (p) {
+        if (p.alive && p.stage === g.stage) {
+          var pos = p.body.getPosition();
+          p.packed = { x: pos.x, y: pos.y, a: p.body.getAngle() };
+          p.alive = false;
+          world.destroyBody(p.body);
+          p.body = null;
+        } else if (p.stage === g.stage + 1) {
+          p.hidden = false;
+          p.body.setActive(true);
+          p.body.setAwake(false);
+        }
+      });
+      world.destroyBody(lip);
+      lip = nextLip;
+      g.stage++;
+      nextLip = layers[g.stage] ? walls(layers[g.stage].w / 2, layers[g.stage].h / 2) : null;
+      g.stageAt = g.time;
+      g.bounds = { w: layer.w / 2, h: layer.h / 2 };
+      g.slide = { x: h.x, y: h.y };
+      h.x = enter.x + h.x * k;
+      h.y = enter.y + h.y * k;
+      g.holeFrom = null;
+      if (layer.shrinkHole) {
+        // The hole shrinks with the world, so it can grow through this place too.
+        var tier = 0;
+        while (tier < h.tier && tierRadius(tier + 1) <= h.r * k * 1.1) tier++;
+        g.sizeShift += h.tier - tier;
+        g.massShift = g.mass - tierMass(tier);
+        g.slide.r = h.r;
+        h.tier = tier;
+        h.r = tierRadius(tier);
+      }
+      if (level.time != null) {
+        g.bonusTime += layer.addTime || 0;
+        g.left = Math.max(0, level.time + g.bonusTime - g.time);
+      }
+      g.recent.length = 0;
+      emit({ type: "stage", stage: g.stage, toast: layer.toast });
+    }
+
+    function shouldOpenLayer() {
+      if (g.mass >= layers[g.stage].opensAt) return true;
+      return !props.some(function (p) { return p.alive && p.stage === g.stage && g.fits(p) });
+    }
+
     function canContinue() {
       if (level.clearHoney && (g.goal.spills || 0) < level.clearHoney && g.honey.some(function (patch) {
         return !patch.cleared && patch.fitsAt <= tierRadius(g.hole.tier);
@@ -929,7 +1037,7 @@
       if (!props.some(function (prop) { return prop.alive; })) return false;
       // A later town reveal can change the remaining footprints. During play,
       // the current tier's destination radius is reachable even while it eases.
-      if (level.town && g.stage === 0) return true;
+      if (g.stage < layers.length) return true;
       var max = tierRadius(g.hole.tier);
       return props.some(function (prop) { return prop.alive && !prop.stacked && prop.t.minRadius <= max; });
     }
@@ -1008,7 +1116,7 @@
       var r = h.r, rr = reach(r), pullK = g.frenzy > 0 ? BALANCE.frenzyPull : 1;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive || !g.fits(p)) continue;
+        if (!p.alive || p.hidden || !g.fits(p)) continue;
         var pos = p.body.getPosition(), dx = h.x - pos.x, dy = h.y - pos.y;
         var lim = r + rr + p.t.reachR;
         if (dx > lim || dx < -lim || dy > lim || dy < -lim) continue;
@@ -1028,8 +1136,9 @@
       world.step(STEP, 6, 2);
       g.time += STEP;
       g.steps++;
-      if (level.time != null) g.left = Math.max(0, level.time - g.time);
+      if (level.time != null) g.left = Math.max(0, level.time + g.bonusTime - g.time);
       if (level.town && g.stage === 0 && g.mass >= level.town.opensAt) openTown();
+      if (level.layers && g.stage < layers.length && shouldOpenLayer()) openLayer();
 
       if (g.targetAt == null && g.goal && level.goal !== "clear" && g.goal.progress === g.goal.total) {
         g.targetAt = g.time;
@@ -1052,7 +1161,7 @@
       var hit = g.targetAt != null, par = hit && g.targetAt <= level.par;
       var stars = !hit ? 0 : 1 + (par ? 1 : 0) + (par && g.golden ? 1 : 0);
       return { stars: stars, mass: g.mass, target: level.target, targetAt: g.targetAt, par: level.par, golden: g.golden,
-        eaten: g.eaten, total: props.length, cleared: g.eaten / props.length, tier: g.hole.tier, time: g.time,
+        eaten: g.eaten, total: props.length, cleared: g.eaten / props.length, tier: g.hole.tier, size: g.size(), place: g.place(), time: g.time,
         frenzies: g.frenzies, finale: g.finale, rules: RULES_VERSION, goal: g.goal, score: score };
     }
     g.stars = function () { return result().stars; };
@@ -1186,7 +1295,7 @@
   }
 
   return {
-    TOWN_BAKERY: TOWN_BAKERY, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
+    TOWN_BAKERY: TOWN_BAKERY, layersOf: layersOf, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
     dailyPlate: dailyPlate
   };

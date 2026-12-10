@@ -276,7 +276,7 @@ function hud() {
     $("sizebar").classList.toggle("frenzy",frenzy);
     $("size-icon").src = `assets/ui/${frenzy ? "frenzy" : "size"}.webp`;
   }
-  setText("size-label",frenzy ? "Snack Frenzy!" : `Size ${game.hole.tier + 1}${openingTable && nm != null ? ` → ${game.hole.tier + 2}` : ""}`);
+  setText("size-label",frenzy ? "Snack Frenzy!" : `Size ${game.size()}${openingTable && nm != null ? ` → ${game.size() + 1}` : ""}`);
   $("sizefill").style.width = frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
   const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
@@ -306,7 +306,7 @@ function onEvents(events) {
         store();
       }
       sound.play("size_up"); buzz([18, 24, 24]);
-      toast(openingTable ? `Size ${e.tier + 1} · bigger bites fit` : "Size up!", "growth");
+      toast(openingTable ? `Size ${game.size()} · bigger bites fit` : "Size up!", "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
@@ -321,7 +321,7 @@ function onEvents(events) {
         ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
         : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
-    else if (e.type === "stage") { sound.play(game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
+    else if (e.type === "stage") { sound.play(game.level.world ? game.level.world + "_reveal" : "town_reveal"); toast(e.toast ? e.toast : game.level.world ? `${worldNames[game.level.world]} revealed!` : "Zoom out! The counter sits in a model of Bakery Hills"); buzz([20, 40, 60]); }
     else if (e.type === "end") finish(e.result);
     if (e.type !== "swallow") majorCue = true;
     if (e.type === "target" || e.type === "golden") bankStars();
@@ -721,6 +721,7 @@ function objectives(L) {
       check("target", `Bronze ${bronze.toLocaleString()} · Silver ${silver.toLocaleString()} · Gold ${gold.toLocaleString()}`) +
       (best ? check("star_on", `Personal best ${best.toLocaleString()}`) : "");
   }
+  const extra = (L.layers || []).reduce((sum, layer) => sum + (layer.addTime || 0), 0);
   const deadline = check("clock", `${L.time} seconds`);
   if (L.goal === "finale") return check("target", `Swallow the ${TH.PROPS[L.town.landmark].name.toLowerCase()}`) +
     check("play","Finish with the delivery vehicle") + deadline + (L.campaign ? mastery : "");
@@ -730,7 +731,7 @@ function objectives(L) {
     check("frenzy", "Topple the stacks with soda bursts") +
     check("target", `Collect ${game.goal.total - (L.useChilli ? 1 : 0)} stack ${L.world ? "crates" : "cookies"}`) +
     deadline + (L.campaign ? mastery : "");
-  return check("target", openingTable ? `Swallow enough food to fill the goal bar in ${L.time} s` : `Reach the target in ${L.time} s`) + mastery;
+  return check("target", openingTable ? `Swallow enough food to fill the goal bar in ${L.time} s` : extra ? `Reach the target in ${L.time} s, plus ${extra} s when the view opens up` : `Reach the target in ${L.time} s`) + mastery;
 }
 
 function start(i, mode) {
@@ -993,8 +994,8 @@ function finish(r) {
       ${reward}
       <div class="stats">
         <span><b>${r.eaten}/${r.total}</b> swallowed</span>
-        <span><b>${r.tier + 1}</b> size</span>
-        <span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>
+        <span><b>${r.size}</b> size</span>
+        ${L.layers ? `<span>Reached <b>${r.place}</b></span>` : `<span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>`}
       </div>
       ${prev < r.stars && prev > 0 ? '<p class="personal-best">New best!</p>' : ""}
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
