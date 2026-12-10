@@ -1,7 +1,8 @@
 {
- "version": "a7112088ec",
+ "version": "1dcbd024dc",
  "files": [
   "art/advent_bg.webp",
+  "art/crew_hoptart.webp",
   "art/customer_comb.webp",
   "art/customer_corgi.webp",
   "art/customer_crust.webp",
@@ -267,6 +268,7 @@
   "models/driver/barkbq_driver.glb",
   "models/driver/booklava_driver.glb",
   "models/driver/corgi_driver.glb",
+  "models/driver/hoptart_driver.glb",
   "models/driver/waffle_driver.glb",
   "models/props/balloon_hot_air.glb",
   "models/props/barn.glb",
@@ -383,6 +385,7 @@
   "models/trucks/truck_monster.glb",
   "models/trucks/truck_pickup_lod1.glb",
   "models/trucks/truck_pickup.glb",
+  "models/trucks/truck_rooute.glb",
   "models/trucks/truck_sleigh.glb",
   "models/trucks/truck_tuktuk_lod1.glb",
   "models/trucks/truck_tuktuk.glb",

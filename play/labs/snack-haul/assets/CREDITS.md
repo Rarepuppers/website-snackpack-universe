@@ -307,3 +307,13 @@ Paths below are relative to this assets directory, except app/ paths which refer
 | File or group | Source / method |
 | --- | --- |
 | `ui/medal_crumb.webp`, `ui/goal_crumbs.webp`, `ui/restart.webp`, `ui/home.webp`, `ui/daily_tour.webp` | Original Snack Haul interface drawings. Editable SVGs and the exporter are in `shared-assets/art-source/snack-haul/f1/`. |
+
+## Crew 1.2 · Wave 1
+
+Source files are in `shared-assets/art-source/snack-haul/crew-1.2/` in SnackPack Universe.
+
+| File | Source / method |
+|---|---|
+| art/crew_hoptart.webp | Original faceted clay-style Blender sculpt and studio render based on the canonical `shared-assets/hop-tart.png`. Framed against the existing Corgi portrait and encoded as transparent WebP. |
+| models/driver/hoptart_driver.glb | Original low-poly Hop-Tart Bunny bust built with the Snack Haul Blender kit. One material with baked vertex colours. |
+| models/trucks/truck_rooute.glb | Original Roo Ute geometry, using the Rusty Pickup's node and material contract. Built with the Snack Haul Blender kit and baked vertex colours. |
