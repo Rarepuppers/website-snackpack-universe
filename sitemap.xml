@@ -2,12 +2,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.snackpackuniverse.com/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
@@ -671,8 +671,23 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://www.snackpackuniverse.com/apps/tilt-survivors/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/snack-stacker/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/snack-karts/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://www.snackpackuniverse.com/apps/tabletop-hole/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
@@ -692,7 +707,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/rarepuppers/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.4</priority>
   </url>
   <url>
@@ -1800,7 +1815,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/neat-pack/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/privacy/neat-pack/</loc>
@@ -1822,4 +1837,8 @@
     <loc>https://www.snackpackuniverse.com/privacy/oven-to-order/data-deletion/</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/pantry-ramparts/</loc>
+  </url>
+  <url><loc>https://www.snackpackuniverse.com/snackverse/</loc></url>
 </urlset>

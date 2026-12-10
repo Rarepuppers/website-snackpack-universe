@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { kartVelocity } from '../contacts.js';
 import { botInput } from '../ai.js';
 import { TRACK_IDS, cupStandings } from '../data/cup.js';
 import { fixtureState, makeRace, standings, stepRace } from '../engine.js';
@@ -13,19 +14,20 @@ const tracks = TRACK_IDS.map(id => makeTrack(JSON.parse(
 )));
 
 function drive(track, { seed = 187, skill = 'expert', cc = 100, solo = true, racer = 0,
-  gridSlot = 0, record = false, replay, trainingLine = false, rivalSkill, catchUp = true } = {}) {
-  const race = makeRace(track, { seed, cc, solo, racer, gridSlot, rivalSkill, catchUp });
+  gridSlot = 0, record = false, replay, trainingLine = false, rivalSkill, catchUp = true, autoThrottle = false, learningPace = false } = {}) {
+  const race = makeRace(track, { seed, cc, solo, racer, gridSlot, rivalSkill, catchUp, learningPace, tutorial: learningPace });
   const inputs = [];
   const states = [];
   const trajectory = [];
   let slow = 0;
   let maxSlow = 0;
   for (let index = 0; !race.done && index < 9700; index++) {
-    const input = replay?.[index] ?? botInput(track, race.player, race.tick, skill);
+    const input = replay?.[index] ?? botInput(track, race.player, race.tick, skill, solo ? undefined : race.karts);
     if (trainingLine && !replay) {
       input.throttle *= 0.96;
       input.drift ||= Math.abs(input.steer) > 0.09;
     }
+    if (autoThrottle && !replay) delete input.throttle;
     if (record) inputs.push(input);
     stepRace(race, input);
     slow = race.tick > 180 && race.player.speed < 2 && race.player.spin <= 0 ? slow + 1 : 0;
@@ -43,7 +45,7 @@ const sorted = values => [...values].sort((a,b) => a-b);
 const fraction = (values, predicate) => values.filter(predicate).length / values.length;
 const finishing = run => run.race.player.finish ?? Infinity;
 const opts = process.argv.slice(2);
-const modes = opts.length ? opts : ['determinism', 'laps', 'drift', 'walls', 'cup', 'fairness', 'ghost'];
+const modes = opts.length ? opts : ['determinism', 'laps', 'drift', 'walls', 'surfaces', 'cup', 'fairness', 'ghost'];
 
 for (const mode of modes) {
   if (mode === 'determinism') {
@@ -74,28 +76,99 @@ for (const mode of modes) {
       assert.equal(casual.race.player.lap, track.laps);
       assert.equal(casual.race.player.respawns, 0);
       assert(casual.maxSlow < 60);
-      for (const angle of [Math.PI / 2, Math.PI / 5]) {
+      const collision = degrees => {
         const impact = makeRace(track, { solo: true });
-        const at = track.at(8, track.width / 2 - 0.35);
-        Object.assign(impact.player, at, { heading: at.angle + angle, s: 8, speed: 16, offset: 3.05 });
+        const side = 1;
+        const offset = (track.bumperCurbs ? track.roadEdge : track.edgeLimit) - 0.27;
+        const at = track.at(8, offset);
+        Object.assign(impact.player, at, { heading: at.angle + side * degrees * Math.PI / 180, s: 8, speed: 16, offset });
         impact.tick = 0;
-        for (let step = 0; step < 120; step++) { stepRace(impact, {}); assert(impact.player.speed >= 2); }
-        assert(impact.player.wallHits > 0);
-      }
+        stepRace(impact, { throttle: 0 });
+        const velocity = kartVelocity(impact.player);
+        const speed = Math.hypot(velocity.x, velocity.z);
+        assert.equal(impact.player.wallHits, 1);
+        assert(speed <= 16);
+        return { impact, speed, velocity, at };
+      };
+      const graze = collision(5);
+      assert(graze.speed >= 16 * 0.90);
+      assert.equal(graze.impact.events.filter(event => event.type === 'wall').length, 0);
+      const strike = collision(45);
+      const square = collision(90);
+      assert(strike.speed < graze.speed && square.speed < strike.speed);
+      assert(square.velocity.x * Math.cos(square.at.angle) - square.velocity.z * Math.sin(square.at.angle) < 0);
+      assert.equal(square.impact.events.filter(event => event.type === 'wall').length, 1);
+      for (let step = 0; step < 30; step++) stepRace(square.impact, { steer: -1 });
+      assert(Math.abs(square.impact.player.offset) < Math.abs(square.impact.track.project(square.at.x, square.at.z, square.at.index).offset) - 0.25);
+      assert.equal(square.impact.player.respawns, 0);
       console.log(`walls ${track.id} · ${casual.maxSlow} stuck ticks · no respawn loops`);
     }
+  } else if (mode === 'surfaces') {
+    const data = JSON.parse(readFileSync(new URL('../data/tracks/breakfast-dash.json', import.meta.url)));
+    for (const mirror of [false, true]) {
+      const open = makeTrack(data, mirror);
+      const bumper = makeTrack({ ...data, bumperCurbs: true }, mirror);
+      const straight = 8;
+      for (const side of [-1, 1]) {
+        const offset = side * (open.roadEdge - 0.85);
+        for (const track of [open, bumper]) {
+          const race = makeRace(track, { solo: true });
+          const pose = track.at(straight, offset);
+          Object.assign(race.player, pose, {
+            heading: pose.angle + side * Math.PI / 2, s: straight, offset, speed: 16,
+          });
+          race.tick = 0;
+          const crossed = new Set();
+          for (let tick = 0; tick < 8; tick++) {
+            stepRace(race, {});
+            crossed.add(race.player.surface);
+            if (race.player.surface === 'dirt') break;
+          }
+          assert(crossed.has('curb'));
+          assert.equal(crossed.has('dirt'), track === open);
+          assert.equal(race.player.wallHits > 0, track === bumper);
+          if (track === open) {
+            race.player.heading = track.at(race.player.s).angle - side * Math.PI / 2;
+            for (let tick = 0; tick < 16; tick++) stepRace(race, {});
+            assert.equal(race.player.surface, 'road');
+            assert.equal(race.player.wallHits, 0);
+            assert.equal(race.player.respawns, 0);
+          }
+        }
+      }
+      for (const speed of [0, 18]) {
+        const velocities = [0, open.roadEdge, open.curbEnd + 0.4].map(offset => {
+          const race = makeRace(open, { solo: true });
+          const pose = open.at(straight, offset);
+          Object.assign(race.player, pose, { s: straight, offset, speed, heading: pose.angle });
+          race.tick = 0;
+          const ticks = speed ? 60 : 1;
+          for (let tick = 0; tick < ticks; tick++) {
+            Object.assign(race.player, pose, { s: straight, offset, heading: pose.angle });
+            stepRace(race, {});
+          }
+          return race.player.speed;
+        });
+        assert(velocities[0] > velocities[1]);
+        assert(velocities[1] > velocities[2]);
+      }
+    }
+    console.log('Road, curb and dirt transitions, acceleration, speed, re-entry and raised curbs passed in both directions.');
   } else if (mode === 'cup') {
+    const samples = 24;
     const rows = {};
     for (const skill of ['casual','good','expert']) {
       const ranks = [];
       const wins = [];
       let lapsField = 0;
+      let totalLead = 0;
       for (let seed = 0; seed < samples; seed++) {
         const results = tracks.map((track, round) => {
-          const { race } = drive(track, { solo: false, skill, seed: 4 + seed*119 + round*173,
-            gridSlot: (seed + round) % 6, racer: seed % 2 });
+          const { race } = drive(track, { solo: false, skill, autoThrottle: true, seed: 4 + seed*119 + round*173,
+            gridSlot: (seed + round) % 3, racer: seed % 2, learningPace: round === 0 });
           const order = standings(race);
           if (race.player.progress - order.at(-1).progress >= track.length) lapsField++;
+          totalLead += (race.player.progress - order.find(kart => kart.id !== 0).progress) / track.length;
           ranks.push(order.indexOf(race.player));
           return order.map(kart => kart.id);
         });
@@ -106,11 +179,13 @@ for (const mode of modes) {
         return Infinity;
       });
       rows[skill] = { wins: fraction(ranks, rank => rank === 0), top3: fraction(ranks, rank => rank < 3),
-        golds: wins.filter(Boolean).length, medianAttempts: sorted(retries)[samples / 2], lapsField };
+        golds: wins.filter(Boolean).length, medianAttempts: sorted(retries)[samples / 2], lapsField, meanLead: totalLead / ranks.length };
       console.log(`cup ${skill} · ${JSON.stringify(rows[skill])}`);
     }
     assert(rows.casual.medianAttempts <= 3 && rows.casual.top3 >= 0.5);
-    assert(rows.expert.wins >= 0.7 && rows.expert.lapsField === 0);
+    assert(rows.expert.golds >= samples * 0.7 && rows.expert.top3 >= 0.75 && rows.expert.lapsField === 0);
+    assert(rows.good.wins < 0.9 && rows.good.meanLead <= 0.25,
+      'Automatic-throttle players should face a competitive pack.');
   } else if (mode === 'fairness') {
     for (let rank = 1; rank <= 6; rank++) {
       for (let n = 0; n < 1000; n++) {

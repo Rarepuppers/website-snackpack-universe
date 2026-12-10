@@ -20,11 +20,11 @@ test('home spotlight sits below the holiday feature and leads to both stores and
   await expect(page.locator('#trailers').getByRole('button', { name: /Play the Snack Haul/ })).toHaveCount(2);
 });
 
-test('Apps shows one Snack Haul spotlight before the rest of the lineup', async ({ page }) => {
+test('Apps shows one Snack Haul spotlight after the new releases', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/apps/');
   const headings = await page.locator('main h2').allTextContents();
-  expect(headings[0].trim()).toBe('Snack Haul');
+  expect(headings.slice(0, 3).map((heading) => heading.trim())).toEqual(['New on the App Store', 'New on Google Play', 'Snack Haul']);
   await expect(page.getByRole('heading', { name: 'Snack Haul', exact: true })).toHaveCount(1);
   const spotlight = page.getByRole('region', { name: 'Snack Haul' });
   await expect(spotlight.getByRole('img', { name: /A red pickup/ })).toBeVisible();

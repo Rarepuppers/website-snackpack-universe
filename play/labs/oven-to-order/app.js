@@ -82,17 +82,20 @@ const sounds = new Map();
 const pressed = new Set();
 
 
-function addLabel(label, pad = false) {
+function addLabel(label, pad = false, stationId = null) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'station-label' + (pad ? ' build' : '');
   button.hidden = true;
   button.textContent = label;
+  button.stationId = stationId;
   button.addEventListener('click', () => {
     if (stressed) return;
     startAudio();
     if (button.action) { button.action(); return; }
-    if (settings.tapToMove && button.point) destination=button.point;
+    if (settings.tapToMove && button.point) {
+      destination = { point: button.point, stationId: button.stationId, arrived: false };
+    }
   });
   element('world-labels').append(button);
   return button;
@@ -332,14 +335,33 @@ function handleControls() {
     destination = null;
     return view.worldDirection(x, y);
   }
-  if (!destination) return;
+  if (!settings.tapToMove) destination = null;
+  if (!destination || destination.arrived) return;
   const player = state.player;
-  const gap = distance(player, destination);
+  const { point } = destination;
+  const gap = distance(player, point);
   if (gap < .13) {
-    destination = null;
+    destination.arrived = true;
     return;
   }
-  return { x: (destination.x-player.x)/gap, z: (destination.z-player.z)/gap };
+  return { x: (point.x-player.x)/gap, z: (point.z-player.z)/gap };
+}
+
+function blockedTray(active, held) {
+  const waiting = active.find(station => inputsFor(station).some(item => held.includes(item)));
+  if (waiting?.dispatch && waiting.stock) {
+    const seconds = Math.max(1, Math.ceil(waiting.cycleAt-state.elapsed));
+    return [waiting.label+' is full','Keep your pallet. The truck leaves in '+seconds+' s.'];
+  }
+  if (waiting?.sells) {
+    const label = waiting.label ?? stationNames[waiting.id];
+    return [label+' is full','Let shoppers take stock, then come back with this tray.'];
+  }
+  if (waiting) {
+    const label = waiting.label ?? stationNames[waiting.id];
+    return [label+' has no room','Pick up finished items or let the current batch run.'];
+  }
+  return ['No station can use this tray','Take it to the bin to make room for the next load.'];
 }
 
 function nextInstruction() {
@@ -357,7 +379,7 @@ function nextInstruction() {
         target.outputs?.includes('burger') ? 'One cooked patty and one bun make a burger.' :
         target.recipe==='pallet' ? 'Three sorted boxes of one colour fill a pallet.' :
         target.sells ? 'Stock the counter so customers can order.' : 'Stand beside the station to unload.'];
-      return ['Make room on your tray','Wait for a free slot, or use the bin to clear your tray.'];
+      return blockedTray(active,held);
     }
     if (state.tills[0] || state.tills[1]) return ['Collect your cash','Walk over the notes by the register.'];
     const dispatch=active.find(station=>station.dispatch && station.stock);
@@ -384,7 +406,7 @@ function nextInstruction() {
       };
       return instructions[player.item] ?? ['Take '+goods[player.item]+' to the station','Walk beside the station to unload.'];
     }
-    return ['Make room on your tray','Wait for a free slot, or use the bin to empty the tray.'];
+    return blockedTray(active,[player.item]);
   }
   if (state.tills[0]) return ['Collect your cash','Walk over the notes near the register.'];
   const output=active.find(station=>station.ready.length)?.ready[0];
@@ -483,7 +505,7 @@ function frame(now) {
     if (stressed && shop.dispatch && query.get('stage')==='finale' && state.tick%150===0) {
       for (const station of Object.values(state.stations)) if (station.dispatch && !station.stock) station.stock=station.capacity;
     }
-    events.push(...step(state, move));
+    events.push(...step(state, move, false, destination));
     accumulator -= stepSeconds;
   }
   const seconds = now / 1000;
@@ -586,10 +608,11 @@ function progress(id) {
 }
 
 function setupScene() {
+  destination=null;
   shop=shopFor(state);
   for (const label of Object.values(labels)) label.remove();
   labels=Object.fromEntries(shop.stations.map(station=>[
-    station.id,addLabel(station.label ?? stationNames[station.id]),
+    station.id,addLabel(station.label ?? stationNames[station.id], false, station.id),
   ]));
   labels.desk.action=()=>openPanel('upgrade');
   view?.dispose();

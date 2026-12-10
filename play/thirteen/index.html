@@ -1177,14 +1177,12 @@ function cpuChoosePlay(state, playerIdx) {
     showRecord();
     if (!dailyMode && window.SnackPackStore) {
       var store = window.SnackPackStore;
-      var completed = (Number(store.get("thirteen", "app_reminder_deals")) || 0) + 1;
-      // Persist the milestone before showing it, so continuing or reloading never repeats it.
-      if (completed <= 3) {
-        var saved = store.set("thirteen", "app_reminder_deals", String(completed));
-        if (saved && completed === 3) {
-          appReminder.hidden = false;
-          window.SnackPack?.countAppReminderShown?.();
-        }
+      var finished = Number(store.get("thirteen", "app_reminder_deals")) || 0;
+      // Most visits end after one deal, so ask after the first. 3 is the old milestone and
+      // still means "already asked". Save it before showing, so a reload never repeats it.
+      if (finished < 3 && store.set("thirteen", "app_reminder_deals", "3")) {
+        appReminder.hidden = false;
+        window.SnackPack?.countAppReminderShown?.();
       }
     }
     if (gs.winner === 0) {

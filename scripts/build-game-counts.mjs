@@ -76,13 +76,14 @@ function numberWord(n, capitalize = false) {
 }
 
 /**
- * Cross-check the declared Android counts against the companion monorepo when
+ * Cross-check the latest release counts against the companion monorepo when
  * it is present. Absent (CI), we trust the JSON -- the check simply cannot run
  * without the source, and failing there would only teach people to skip it.
  */
 function verifyAgainstMonorepo() {
   const apps = {
-    vol1: "snackpack-brain-games",
+    // Vol 1 iOS is the latest release while Google Play serves the previous build.
+    vol1Ios: "snackpack-brain-games",
     vol2: "snackpack-brain-games-vol-2",
     vol3: "snackpack-brain-games-vol-3"
   };
@@ -115,6 +116,7 @@ const counts = {
   arcade: countArcadeGames(),
   daily: countDailyGames(),
   vol1: declared.brainGames.vol1,
+  vol1Ios: declared.brainGames.vol1Ios,
   vol2: declared.brainGames.vol2,
   vol3: declared.brainGames.vol3
 };
@@ -239,7 +241,7 @@ for (const [rel, rules] of Object.entries(phraseFiles)) {
 
 console.log(
   `Counts: arcade ${counts.arcade}, daily ${counts.daily}, ` +
-    `Vol 1 ${counts.vol1}, Vol 2 ${counts.vol2}, Vol 3 ${counts.vol3}`
+    `Vol 1 ${counts.vol1} on Google Play / ${counts.vol1Ios} on the App Store, Vol 2 ${counts.vol2}, Vol 3 ${counts.vol3}`
 );
 console.log(
   monorepoChecked > 0

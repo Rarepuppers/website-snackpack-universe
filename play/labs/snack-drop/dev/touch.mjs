@@ -57,6 +57,25 @@ await touch("touchEnd");
 await page.waitForTimeout(700);
 check((await state()).drops === before.drops + 1, "release after a long hold drops one snack");
 
+// Queue two quick releases in one cooldown, then move the pointer before spawn.
+const queued = await page.evaluate(() => {
+  const { game, view } = window.__snackdrop;
+  const canvas = document.querySelector("#view");
+  const pointer = (type, clientX) => canvas.dispatchEvent(new PointerEvent(type, {
+    clientX, clientY: 500, pointerType: "mouse", isPrimary: true,
+  }));
+  const click = (x) => { pointer("pointerdown", x); pointer("pointerup", x); };
+  game.wait = 0.42;
+  const expected = game.clampAim(view.worldX(150, 500), game.current);
+  click(150);
+  click(260);
+  pointer("pointermove", 320);
+  return { expected, drops: game.drops };
+});
+await page.waitForFunction((n) => window.__snackdrop.game.drops === n, queued.drops + 1);
+const logged = await page.evaluate(() => JSON.parse(window.__snackdrop.gameCode()).log.at(-1)[1]);
+check(Math.abs(logged - queued.expected) < 1e-8, "one queued drop keeps the first release coordinate despite later pointer input");
+
 // Tools (Arcade): an armed tool never drops a snack, and a tap on a snack uses it.
 await page.evaluate(() => { localStorage.clear(); });
 await page.reload();

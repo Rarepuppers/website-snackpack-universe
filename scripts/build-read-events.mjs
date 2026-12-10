@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { READ_EVENTS, eventDates, eventBooks, eventEntries, publishedEvents, eventIconPath, eventIcon, readAdvent } from "./lib/read-events.mjs";
 
+import { renderMonthlyPrintables, validateMonthlyPrintables } from "./lib/monthly-printables.mjs";
 import { renderReadEventActivity } from "./lib/read-event-activities.mjs";
 import { aboutPath, isPublishedAbout, renderEventAbout } from "./lib/read-event-about.mjs";
 import { abcReadEdition, countingEdition } from "./lib/read-app-editions.mjs";
@@ -55,6 +56,7 @@ for (const m of hub.matchAll(/<a class="read-library-card" href="\.\/([^/]+)\/"[
   CARDS.set(slug, { slug, pages: Number(pages), age: [Number(a0), Number(a1)], picture, eyebrow, title, blurb });
 }
 if (!CARDS.size) throw new Error("read/index.html: no shelf cards found — run scripts/build-read-shelf.mjs first");
+validateMonthlyPrintables((slug) => CARDS.has(slug));
 
 // ---------------------------------------------------------------- checks
 const problems = [];
@@ -142,7 +144,8 @@ function hubBand() {
     }).join("");
     return `<div class="read-season-event" ${dataAttrs(e)} hidden><div class="read-season-head"><span class="eyebrow">${eventIcon(e)}In season · <span data-event-countdown>${esc(e.title)}</span></span><h2>${esc(e.heading)}</h2><p>${esc(e.tagline)}</p><a class="text-link" href="./events/${e.id}/">See all ${eventBooks(e).length} ${esc(e.title)} stories${e.summer?.length ? "" : ", in reading order"} →</a></div><ol class="read-season-books">${books}</ol></div>`;
   }).join("\n");
-  return `<section class="read-season" data-read-season aria-label="Stories for this time of year" hidden><div class="shell">\n${events}\n<p class="read-season-all"><a class="text-link" href="./events/">Holiday and event stories all year →</a></p></div></section>\n<script src="./events.js"></script>`;
+  return `<section class="read-season" data-read-season aria-label="Stories for this time of year" hidden><div class="shell">\n${events}\n<p class="read-season-all"><a class="text-link" href="./events/">Holiday and event stories all year →</a></p></div></section>\n<script src="./events.js"></script>
+${renderMonthlyPrintables("bookshelf")}`;
 }
 
 // Shared page frame, copied from a published book page like the printable
@@ -194,7 +197,8 @@ function eventPage(e) {
   const about = publishedAbout.find(entry => entry.id === e.id);
   const aboutLink = about ? `<p><a class="text-link" href="${aboutPath(about.id)}">About ${esc(about.title)}</a></p>` : "";
   const byAge = e.id === "christmas" ? renderAgeChoices(e) : "";
-  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1><p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${e.id === "christmas" ? `\n${renderChristmasGuide(Boolean(summer))}` : ""}
+  const monthly = ["christmas", "new-year"].includes(e.id) ? `\n${renderMonthlyPrintables(e.id)}` : "";
+  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1><p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${monthly}${e.id === "christmas" ? `\n${renderChristmasGuide(Boolean(summer))}` : ""}
 ${advent ? advent + "\n" : ""}\
 <section><div class="shell"><h2 class="read-shelf-heading">Read them in order</h2><p class="read-shelf-intro">Each story happens a little later in the season than the one before. Every book stands on its own, so start anywhere.</p><ol class="read-event-books">
 ${books}
@@ -261,6 +265,7 @@ function indexPage() {
   const aboutLinks = publishedAbout.length ? `<section aria-labelledby="about-holidays"><div class="shell"><h2 id="about-holidays">About the holidays</h2><ul class="read-event-also">${publishedAbout.map(entry => `<li><a href="${aboutPath(entry.id)}">About ${esc(entry.title)}</a></li>`).join("")}</ul></div></section>
 ` : "";
   const body = `<section class="read-hub-hero"><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › Holidays and events</p><span class="eyebrow">Holiday and event stories</span><h1>Stories for every season</h1><p class="lead">${esc(desc)}</p></div></section>
+${renderMonthlyPrintables("events")}
 <section><div class="shell"><div class="read-event-grid" data-read-event-list>
 ${cards}
 </div><p><a class="text-link" href="/read/">Back to the whole bookshelf</a></p></div></section>

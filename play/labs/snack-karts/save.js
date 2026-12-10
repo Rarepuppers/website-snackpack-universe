@@ -1,9 +1,17 @@
+import { GHOST_HZ, GHOST_POSE_LIMIT } from './ghost.js';
+import { bonusUnlocked } from './data/content.js';
+import { RACERS } from './data/racers.js';
+
 const KEY = 'snackkarts_save_v1';
 const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cup.racer) &&
-  cup.racer >= 0 && cup.racer < 8 && Array.isArray(cup.results) && cup.results.length <= 4 &&
+  !!RACERS[cup.racer] && Array.isArray(cup.results) && cup.results.length <= 4 &&
   cup.results.every(order => Array.isArray(order) && order.length === 6 && new Set(order).size === 6 &&
     order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
 const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+const validGhost = ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) &&
+  (ghost.framesPerSecond === undefined || [GHOST_HZ, GHOST_HZ / 2].includes(ghost.framesPerSecond)) &&
+  ghost.poses.length > 0 && ghost.poses.length <= GHOST_POSE_LIMIT && ghost.poses.every(pose =>
+    Array.isArray(pose) && pose.length === 4 && pose.every(Number.isFinite));
 const filtered = (value, predicate) => Object.fromEntries(Object.entries(entries(value)).filter(([, entry]) => predicate(entry)));
 
 function parsedSave(raw) {
@@ -25,10 +33,11 @@ export function loadSave() {
     trophies['0:100'] = value.best;
   return {
     schema: 2, savedAt: Number.isFinite(value.savedAt) ? value.savedAt : 0, settings: entries(value.settings),
-    cup, trophies, tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
+    cup, trophies, kitchenComplete: bonusUnlocked({ ...value, cup, trophies }),
+    tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
     stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),
     times: filtered(value.times, time => Number.isFinite(time) && time > 0),
-    ghosts: filtered(value.ghosts, ghost => ghost?.revision === 2 && Array.isArray(ghost.poses) && ghost.poses.length <= 850),
+    ghosts: filtered(value.ghosts, validGhost),
     daily: value.daily && Number.isInteger(value.daily.day) && Number.isFinite(value.daily.tick) ? value.daily : null,
     owned: Array.isArray(value.owned) ? value.owned.filter(id => typeof id === 'string') : [], equipped: entries(value.equipped),
   };

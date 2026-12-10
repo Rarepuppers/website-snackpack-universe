@@ -339,7 +339,7 @@ function helpers(state,active) {
   }
 }
 
-function updatePlayer(state,direction,active) {
+function updatePlayer(state,direction,active,target) {
   const player=state.player;
   const shop=shopFor(state);
   const {acceleration,braking,deadZone}=shop.movement ?? bakery.movement;
@@ -352,29 +352,30 @@ function updatePlayer(state,direction,active) {
   player.vx=(player.vx ?? 0)+(x-(player.vx ?? 0))*gain;
   player.vz=(player.vz ?? 0)+(z-(player.vz ?? 0))*gain;
   move(player,{x:player.vx,z:player.vz},shop.speed*(1+.075*state.upgrades.speed));
+  // A tap selects one interaction. Manual movement still works by proximity.
   let range=.84;
   let closest;
   for (const station of active) {
-    if (station.desk) continue;
+    if (station.desk || (target && station.id!==target.stationId)) continue;
     const gap=distance(player,approach(station));
     if (gap<range) { closest=station; range=gap; }
   }
   if (closest) transfer(state,player,closest);
-  if (player.count && distance(player,shop.bin)<.69) {
+  if ((!target || target.point===shop.bin) && player.count && distance(player,shop.bin)<.69) {
     player.item=null;
     player.count=0;
     player.pouch=null;
     event(state,'drop');
   }
   for (const [lane,point] of [shop.cash,shop.cash2].entries()) {
-    if (state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
+    if ((!target || target.point===point) && state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
       state.wallet+=state.tills[lane];
       event(state,'cash_sweep',{amount:state.tills[lane]});
       state.tills[lane]=0;
     }
   }
   const pad=order(state.paid,state);
-  if (pad && distance(player,pad)<.78 && state.wallet>0) {
+  if (pad && (!target || target.point===pad) && distance(player,pad)<.78 && state.wallet>0) {
     const payment=Math.min(state.wallet,pad.cost-state.padSpend,pad.cost*stepSeconds/1.5);
     if (payment<=0) return;
     if (state.padSpend===0 || Math.floor(state.padSpend/(pad.cost/6))!==Math.floor((state.padSpend+payment)/(pad.cost/6))) event(state,'pad_tick');
@@ -390,12 +391,12 @@ function updatePlayer(state,direction,active) {
   }
 }
 
-export function step(state,direction={x:0,z:0},automated=false) {
+export function step(state,direction={x:0,z:0},automated=false,target=null) {
   state.events.length=0;
   state.tick+=1;
   state.elapsed=state.tick*stepSeconds;
   const active=Object.values(state.stations).filter(station=>activeStation(state,station));
-  if (!automated && !state.stress) updatePlayer(state,direction,active);
+  if (!automated && !state.stress) updatePlayer(state,direction,active,target);
   updateMachines(state,active);
   if (shopFor(state).dispatch) updateDispatch(state,active);
   if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active);

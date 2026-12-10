@@ -99,10 +99,11 @@ await checkPortraitChips(page, "character");
 const customModels = await page.evaluate(async () => {
   const { renderer } = window.__ts;
   const files = await renderer.artReady;
-  return { heroes: Object.keys(renderer.heroArt), tables: Object.keys(renderer.tableModels), files };
+  return { heroes: Object.keys(renderer.heroArt), tables: Object.keys(renderer.tableModels), scenery: Object.keys(renderer.tableScenery), files };
 });
 assert.deepEqual(customModels.heroes.sort(), ["corgi", "fox", "panda", "pork", "ted", "waffle"]);
 assert.deepEqual(customModels.tables.sort(), ["bistro", "freezer", "picnic"]);
+assert.deepEqual(customModels.scenery.sort(), ["bistro", "freezer", "picnic"]);
 for (const id of ["donut", "meatball", "centipede", "noodle", "mould", "popper"]) {
   assert(customModels.files.includes(`models/bosses/boss_${id}.glb`), `${id} art installed over the fallback`);
 }
@@ -129,6 +130,17 @@ for (const [kind, id, title, board] of previews) {
       return renderer.boardMat.map.image.src;
     });
     assert.ok(actual.endsWith(`/${board}`), `${title} uses the illustrated board`);
+    const scenery = await page.evaluate(() => {
+      const { renderer } = window.__ts;
+      renderer.qualityStep = 2;
+      renderer.updateTableArt();
+      const active = Object.entries(renderer.tableScenery).filter(([, layer]) => layer.scene.visible);
+      const state = { ids: active.map(([id]) => id), wide: active.map(([, layer]) => layer.wide.visible), fallback: renderer.counter.visible };
+      renderer.qualityStep = 0;
+      renderer.updateTableArt();
+      return state;
+    });
+    assert.deepEqual(scenery, { ids: [id], wide: [false], fallback: false });
   }
   await page.screenshot({ path: path.join(out, `preview-${id}.png`) });
   await page.click("#lp-back");

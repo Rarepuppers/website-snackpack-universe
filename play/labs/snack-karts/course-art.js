@@ -3,8 +3,15 @@ import * as T from './vendor/three.module.min.js';
 // Distances are lap fractions from the start grid. Each setting has a
 // near-grid silhouette and separate points of interest deeper in the lap.
 export const COURSE_ART = {
+  lunchbox: { ground: 'gingham', colors: [0x77998b, 0x527b75], edge: 0xf0d292,
+    hero: [.032, 1, 1.7], details: [[.38,-1,'landmark_lunchbox',1.25], [.71,1,'prop_cookie',2]] },
   breakfast: { ground: 'maple', colors: [0xc99767, 0xaa6e46], edge: 0xf5dfae,
-    hero: [.026, 1, 1.35], details: [[.22,1,'prop_butter',1.75], [.73,-1,'prop_crumb_b',1.8]] },
+    hero: [.026, 1, 1.35], details: [[.22,1,'prop_butter',1.75], [.73,-1,'prop_crumb_b',1.8]],
+    scenery: [
+      { fraction:.150, side:1, model:'scenery_bakery_pit', scale:1.6 },
+      { fraction:.415, side:1, model:'scenery_bakery_board', scale:1.55 },
+      { fraction:.72, side:1, model:'scenery_bakery_shelf', scale:1.95, setback:6, highOnly:true },
+    ] },
   sink: { ground: 'tile', colors: [0xa8b4ab, 0x82958e], edge: 0xc7eca9,
     hero: [.033, -1, 1.35], details: [[.24,1,'prop_sponge',1.7], [.66,-1,'prop_bowl',1.75]] },
   toaster: { ground: 'maple', colors: [0xb98451, 0x946036], edge: 0xf8c665,
@@ -26,7 +33,12 @@ export const COURSE_ART = {
   shelf: { ground: 'market', colors: [0x867487, 0x625672], edge: 0xe9b986,
     hero: [.040, 1, 1.40], details: [[.31,1,'prop_market_shelf',2.5], [.67,-1,'prop_basket',2.1]] },
   checkout: { ground: 'market', colors: [0x816c88, 0x624c67], edge: 0xf0ab83,
-    hero: [.032, -1, 1.55], details: [[.29,-1,'prop_checkout',2.1], [.68,1,'prop_checkout',2.1]] },
+    hero: [.032, -1, 1.55], details: [[.29,-1,'prop_checkout',2.1], [.68,1,'prop_checkout',2.1]],
+    scenery: [
+      { fraction:.129, side:1, model:'scenery_checkout_crew', scale:1.65 },
+      { fraction:.45, side:-1, model:'scenery_checkout_display', scale:1.75 },
+      { fraction:.76, side:1, model:'scenery_checkout_windows', scale:2.05, setback:6, highOnly:true },
+    ] },
 };
 
 const SIZE = 64;

@@ -191,12 +191,13 @@ for (const file of htmlFiles) {
 // the full /apps/ directory, where Badgify and future releases also appear.
 const homeHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const appsHtml = fs.readFileSync(path.join(ROOT, "apps", "index.html"), "utf8");
-const liveCards = [...appsHtml.matchAll(/<article class="featured-app-card">([\s\S]*?)<\/article>/g)]
-  .filter(([, card]) => /class="meta-tag meta-tag--live"/.test(card));
+// Each live app has a Google Play badge on /apps/, whether it sits in a full
+// card, the new-games grid or the Snack Haul spotlight.
+const livePlayApps = new Set([...appsHtml.matchAll(/href="\/go\/app-index\/apps-index\/([a-z0-9]+)\/"/g)].map(([, app]) => app));
 const liveStat = homeHtml.match(/<div class="stat-card"><strong>(\d+)<\/strong><span class="section-copy">Live on Google Play<\/span><\/div>/);
 if (!liveStat) errors.push("index.html: live Google Play stat is missing or unreadable");
-else if (Number(liveStat[1]) !== liveCards.length) {
-  errors.push(`index.html: live Google Play stat says ${liveStat[1]}, but /apps/ lists ${liveCards.length} live apps`);
+else if (Number(liveStat[1]) !== livePlayApps.size) {
+  errors.push(`index.html: live Google Play stat says ${liveStat[1]}, but /apps/ lists ${livePlayApps.size} live apps`);
 }
 
 // ── 4. sitemap vs disk ──
