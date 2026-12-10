@@ -7,7 +7,7 @@ const EFFECTS = [
   "shockwave", "shield", "graze_up", "graze_max", "chain_bonus", "level_up", "goal_earned",
   "run_end", "new_best", "card_open", "card_pick", "cube_collect", "level_bar_full",
   "champion_hit", "table_cleared", "boss_warn", "boss_hit", "boss_part_off", "boss_defeat",
-  "corgi_pop", "ted_boop", "waffle_chirp", "panda_flip", "pork_strum", "fox_yip"
+  "graze_whoosh", "last_heart", "corgi_pop", "ted_boop", "waffle_chirp", "panda_flip", "pork_strum", "fox_yip"
 ];
 
 export function recordedAudio(context, effectsGain) {
@@ -27,7 +27,7 @@ export function recordedAudio(context, effectsGain) {
   };
   // Prioritize the two tracks and early cues, then decode the rest in
   // bounded batches so starting a run does not launch thirty decoders.
-  const opening = ["tray_pickup", "hit", "cube_collect", "level_bar_full", "card_pick"];
+  const opening = ["tray_pickup", "hit", "graze_whoosh", "last_heart", "cube_collect", "level_bar_full", "card_pick"];
   const pending = [["menu", "music"], ["play", "music"],
     ...[...new Set([...opening, ...EFFECTS])].map((name) => [name, "sfx"])];
   const ready = Promise.all(Array.from({ length: 3 }, async () => {

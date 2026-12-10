@@ -199,7 +199,7 @@ function lockedPreview(kind, id) {
 const Sound = (() => {
   let ctx = null, sfx = null, noise = null, recorded = null, popIndex = 0;
   const playing = {};
-  const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
+  const caps = { whoosh: 1, pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
   function init() {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -257,6 +257,7 @@ const Sound = (() => {
     hit() { if (voice("hit", 0.4)) { tone("sawtooth", 420, 90, 0.35, 0.25); } },
     shield() { if (voice("hit", 0.3)) { tone("sine", 900, 300, 0.3, 0.3); } },
     mult() { if (voice("mult", 0.25)) { tone("sine", 660, 1320, 0.2, 0.18); } },
+    whoosh() { if (ctx?.state === "running" && voice("whoosh", 0.2)) hiss(0.18, 1300, 0.075, 1.5); },
     dash() { if (voice("dash", 0.2)) { hiss(0.18, 2400, 0.25, 2); } },
     soda() { if (voice("soda", 0.5)) { hiss(0.5, 3200, 0.35, 0.8); } },
     cube() { if (voice("cube", 0.06)) { tone("sine", 1400 + Math.random() * 300, 1800, 0.06, 0.08); } },
@@ -388,6 +389,7 @@ window.addEventListener("resize", () => { resetInputs(); renderer.resize(); });
 window.addEventListener("tilt-safe-area", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
+let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
 let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
@@ -455,6 +457,12 @@ function frame(now) {
       }
       if (steps === 5 && acc >= TS.DT) acc %= TS.DT;
       if (events.length) react(events);
+      const grazing = game.status === "playing" && game.grazing && game.invuln <= 0;
+      if (grazing && !wasGrazing && now - lastGrazeSoundAt >= 450) {
+        lastGrazeSoundAt = now;
+        Sound.play("graze_whoosh", "whoosh");
+      }
+      wasGrazing = grazing;
       if (game.status === "cards" && state === "play") cardsScreen();
       else if (game.status === "cleared" && state === "play") clearedScreen();
     }
@@ -528,7 +536,7 @@ function react(events) {
         break;
       case "shield-up": toast("Lucky Button ready"); break;
       case "hit":
-        Sound.play("hit", "hit"); buzz(80);
+        Sound.play(e.hearts === 1 ? "last_heart" : "hit", "hit"); buzz(80);
         pop(e.x, e.y, "−♥", "heart-lost");
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
@@ -1041,6 +1049,8 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  wasGrazing = false; lastGrazeSoundAt = -Infinity;
+  hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;
   controlSwitched = false;

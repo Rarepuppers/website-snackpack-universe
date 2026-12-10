@@ -10,6 +10,7 @@ import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } f
 const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
 const W = ARENA.w, H = ARENA.h;
+const HERO_LENGTH = 0.8, HERO_DISPLAY_SCALE = 2, BOSS_DISPLAY_SCALE = 1.2, TRAY_DISPLAY_SCALE = 1.3;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
 
@@ -323,6 +324,9 @@ export class Renderer {
       const legs = ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name));
       const tail = scene.getObjectByName("tail");
       if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
+      const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+      const displayScale = HERO_DISPLAY_SCALE * HERO_LENGTH / Math.max(size.x, size.z);
+      scene.scale.setScalar(displayScale);
       this.heroArt[id] = { g: scene, legs, tail, puppet: true };
       this.player.add(scene);
       this.setHero(this.heroId, this.heroPaint);
@@ -476,18 +480,16 @@ export class Renderer {
   updateTableArt() {
     const selected = this.tableId === "classic" ? "bistro" : this.tableId;
     for (const [id, model] of Object.entries(this.tableModels)) model.visible = id === selected;
-    for (const [id, { scene, wide }] of Object.entries(this.tableScenery)) {
-      scene.visible = id === selected;
-      wide.visible = this.qualityStep < 2;
-    }
+    for (const [id, { scene }] of Object.entries(this.tableScenery)) scene.visible = id === selected;
     this.counter.visible = !this.tableScenery[selected];
     this.proceduralTable.visible = !this.tableModels[selected];
     this.fitLandmark();
   }
 
   fitLandmark() {
-    const { far, near, bounds } = this.tableScenery[this.tableId === "classic" ? "bistro" : this.tableId] || {};
+    const { far, near, wide, bounds } = this.tableScenery[this.tableId === "classic" ? "bistro" : this.tableId] || {};
     if (!far) return;
+    wide.visible = this.qualityStep < 2 && this.viewportWidth / this.viewportHeight > 0.6;
     const hud = document.getElementById("hud").getBoundingClientRect();
     const corner = new THREE.Vector3();
     let top = Infinity;
@@ -590,6 +592,11 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#fff2a8", transparent: true, opacity: 0, depthWrite: false }));
     this.grazeRing.rotation.x = -Math.PI / 2; this.grazeRing.position.y = 0.02;
     this.player.add(this.grazeRing);
+    // Show the collision radius when the loaded hero is drawn larger.
+    this.hitRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false }));
+    this.hitRing.position.y = 0.025;
+    this.player.add(this.hitRing);
     this.scene.add(this.player);
   }
 
@@ -911,7 +918,7 @@ export class Renderer {
     const cam = this.camera;
     const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
     cam.setViewOffset(w, h, viewX, viewY, w, h);
-    const tilt = THREE.MathUtils.degToRad(portrait ? 5 : 10);
+    const tilt = THREE.MathUtils.degToRad(12);
     this.camLook = new THREE.Vector3(0, 0, 0);
     const corner = new THREE.Vector3();
     const frame = (distance) => {
@@ -1038,6 +1045,8 @@ export class Renderer {
 
     // Player.
     this.player.position.set(lx(p), 0, lz(p));
+    this.hitRing.visible = Boolean(this.hero.puppet);
+    this.hitRing.scale.setScalar(p.r);
     const heading = Math.atan2(p.hy, p.hx);
     this.playerBody.rotation.y = heading;
     const speed = Math.hypot(p.vx, p.vy);
@@ -1126,7 +1135,7 @@ export class Renderer {
       const entering = b.state === "enter";
       model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
-      model.grp.scale.setScalar(entering ? 0.5 + 0.5 * (b.t / 1.6) : 1);
+      model.grp.scale.setScalar(BOSS_DISPLAY_SCALE * (entering ? 0.5 + 0.5 * (b.t / 1.6) : 1));
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
       if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
       if (b.kind === "donut") model.grp.rotation.y = -t * 3;
@@ -1171,7 +1180,7 @@ export class Renderer {
     if (this.bossFall && t - this.bossFall.at < 0.65) {
       const fall = this.bossFall, model = this.bossModels[fall.kind];
       const age = (t - fall.at) / 0.65;
-      const size = 1 - age * 0.38;
+      const size = BOSS_DISPLAY_SCALE * (1 - age * 0.38);
       model.grp.visible = true;
       model.grp.position.set(sx(fall.x), 0.01, sz(fall.y));
       model.grp.scale.set(size, opts.reduceMotion ? size * 0.4 : size * (0.65 - age * 0.27), size);
@@ -1189,7 +1198,7 @@ export class Renderer {
       // Shrinks over its last 2.5 s before it leaves the table.
       const left = tr.life - tr.t;
       const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
-      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade);
+      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade * TRAY_DISPLAY_SCALE);
       const art = slot.art[tr.kind];
       slot.fallbackPlate.visible = !art;
       for (const model of Object.values(slot.art)) model.visible = model === art;
