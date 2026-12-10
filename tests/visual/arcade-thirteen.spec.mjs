@@ -114,7 +114,7 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await expect(page.locator("#t-suggest")).toBeHidden();
 });
 
-test("Thirteen offers the Android app once after three completed solo deals", async ({ page }) => {
+test("Thirteen offers the Android app once, after the first completed solo deal", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(() => {
     window.SP_EVENTS_DEBUG = [];
@@ -148,8 +148,8 @@ test("Thirteen offers the Android app once after three completed solo deals", as
     await expect(page.locator("#t-status")).toContainText(/win/);
     await expect(page).toHaveURL(/\/play\/thirteen\//);
     expect(page.context().pages()).toHaveLength(1);
-    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 3 ? 1 : 0);
-    if (deal === 3) {
+    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 1 ? 1 : 0);
+    if (deal === 1) {
       await expect(reminder).toBeVisible();
       const link = reminder.getByRole("link", { name: "Get Brain Games Vol 2 on Google Play" });
       await expect(link).toHaveAttribute("href", "/go/arcade/thirteen-reminder/braingames2/");
