@@ -283,6 +283,9 @@ button.customer.locked { display: block; width: 100%; text-align: left; color: i
 .offer { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #fff3d6; color: #33210a; }
 .offer b { display: block; margin-bottom: 2px; }
 .offer .btn { margin-top: 8px; }
+.offer .btn:not(.primary) { color: #fff3d6; }
+.store-link { color: inherit; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+.trial-row { margin-top: 12px; }
 .strip { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0 4px; scroll-snap-type: x mandatory; }
 .strip i { flex: 0 0 31%; aspect-ratio: 16 / 9; border-radius: 9px; background-size: cover; background-position: center; scroll-snap-align: start; position: relative; }
 .strip i span { position: absolute; left: 6px; bottom: 4px; font-size: .66rem; font-style: normal; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000a; }

@@ -102,9 +102,11 @@ const totalStars = () => Object.values(save.stars).reduce((n, v) => n + v, 0);
 // the Weekly Cup, the Pickup and the Tuk-Tuk are free; one purchase opens the rest.
 const FREE_TRUCKS = ["pickup", "tuktuk"];
 // The website demo has the same free set as the app, with a link to Google Play in
-// place of the purchase. ?full=1 (unlisted) and saves that already went further keep everything.
-const fullWeb = !nativeApp && (params.get("full") === "1" || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]) || save.webFull);
-if (fullWeb && !nativeApp) save.webFull = true;
+// place of the purchase. Saves that already went further keep everything. ?full=1 opens the
+// whole game for testing and filming, and only on this computer's own server.
+const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const fullWeb = !nativeApp && ((localHost && params.get("full") === "1") || SH.DELIVERIES.some((d) => !SH.isFree(d.id) && save.stars[d.id]));
+delete save.webFull;
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.snackhaul&referrer=utm_source%3Dwebsite%26utm_medium%3Dweb-demo%26utm_campaign%3Dsnack-haul";
 // iPhone and iPad get the App Store: the website demo links to its listing, and
 // the iOS app (a WKWebView, whose user agent says iPhone or iPad) names it while buying.
@@ -113,21 +115,39 @@ const APP_STORE_URL = "https://apps.apple.com/us/app/snack-haul-truck-driving-ga
 const appleDevice = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const STORE_URL = appleDevice ? APP_STORE_URL : PLAY_URL;
 const STORE_NAME = appleDevice ? "the App Store" : "Google Play";
+// ════ The web trial (website only, never in the apps) ══════════════
+// A visitor has minutes, not evenings, so the trial starts them with upgrades, every free
+// road and Test Drive open, and a first road with a big drop. The apps run from file:// in
+// a WebView that has ReactNativeWebView, so either check alone keeps this out of them.
+const webTrial = !nativeApp && location.protocol !== "file:" && !fullWeb && !save.pro;
+const TRIAL_LEVEL = 3, TRIAL_START = "bakery-3";
+if (webTrial && !save.gifts.webTrial) {
+  SH.UPGRADES.forEach((u) => { save.upgrades[u.id] = Math.max(save.upgrades[u.id] || 0, TRIAL_LEVEL); });
+  save.gifts = Object.assign({}, save.gifts, { webTrial: true, straps: true });
+}
+const roadOpen = (d) => (webTrial && (d.side || SH.isFree(d.id))) || SH.isOpen(d.id, save.stars);
+// A computer can't install either one directly, so it gets both links.
+function storeLinks(primary = true) {
+  const phone = appleDevice || /Android/.test(navigator.userAgent);
+  const all = [[APP_STORE_URL, "App Store"], [PLAY_URL, "Google Play"]];
+  return (phone ? all.filter(([url]) => url === STORE_URL) : all).map(([url, name]) =>
+    `<a class="btn${primary ? " primary" : ""} store-link" href="${url}" target="_blank" rel="noopener">${phone ? "Get the app" : "Get it on " + (name === "App Store" ? "the " : "") + name}</a>`).join("");
+}
 const paywalled = () => !fullWeb && !save.pro;
 // All of Bakery Hills is free (routes, Special Orders, Long Haul, Top-Up); elsewhere only the free routes.
 const routePaid = (d) => paywalled() && d.region > 0 && !d.daily && !d.winter && !d.testDrive && !SH.isFree(d.id);
 // A Test Drive opens at a number of Bakery Hills stars, and is for players without the full game.
-const testOpen = (t) => regionStars(0) >= t.at;
+const testOpen = (t) => webTrial || regionStars(0) >= t.at;
 // A region is paid when none of its roads are free.
 const regionPaid = (r) => r > 0 && paywalled() && !SH.DELIVERIES.some((d) => d.region === r && SH.isFree(d.id));
 const truckPaid = (id) => paywalled() && id!=="sleigh" && !FREE_TRUCKS.includes(id);
 const billing = { ready: false, price: "", busy: false, note: "" };
-const regionReached = (r) => SH.isOpen(SH.DELIVERIES.find((d) => d.region === r).id, save.stars);
+const regionReached = (r) => roadOpen(SH.DELIVERIES.find((d) => d.region === r));
 const regionOpen = (r) => !regionPaid(r) && regionReached(r);
 // Regions open in full, for orders, Long Haul and goals (a free taste does not count).
 const regionFull = (r) => regionOpen(r) && !(r > 0 && paywalled());
 const maxRegion = () => { let m = 0; SH.REGIONS.forEach((_, r) => { if (regionOpen(r)) m = r; }); return m; };
-const canDrive = (d) => !!d && !routePaid(d) && SH.isOpen(d.id, save.stars);
+const canDrive = (d) => !!d && !routePaid(d) && roadOpen(d);
 const routeTitle = (d) => `${d.side ? d.track === "back" ? "Back Roads" : "Extra Mile" : SH.REGIONS[d.region].name + " " + (d.index + 1)} · ${d.name}`;
 const starsText = (n) => `${n} ${n === 1 ? "star" : "stars"}`;
 const regionRoads = (region) => SH.DELIVERIES.filter((d) => d.region === region);
@@ -143,7 +163,9 @@ function regionUnlockText(region) {
 function careerAction(preferred, label = "Continue Career") {
   const available = SH.DELIVERIES.filter((d) => !routePaid(d));
   const unfinished = available.filter((d) => !save.stars[d.id]);
-  const road = canDrive(preferred) && !save.stars[preferred.id] ? preferred : unfinished.find(canDrive);
+  // The web trial starts on its third road; the two gentle openers wait until the end.
+  const first = (d) => canDrive(d) && !(webTrial && (d.id === "bakery-1" || d.id === "bakery-2"));
+  const road = canDrive(preferred) && !save.stars[preferred.id] ? preferred : unfinished.find(first) || unfinished.find(canDrive);
   if (road) return { kind: "drive", label, detail: routeTitle(road), road, region: road.region };
 
   const paid = paywalled() && SH.DELIVERIES.find((d) => routePaid(d) && !save.stars[d.id]);
@@ -942,7 +964,7 @@ const ROUTE_TIPS = {
 function coach(g) {
   if (g.delivery.garageTrial) return;
   const h = state.hints, x = g.truck.getPosition().x, id = g.delivery.id;
-  if (save.tutorial < 1 && id === "bakery-1") {
+  if (save.tutorial < 1 && (id === "bakery-1" || webTrial && id === TRIAL_START)) {
     if (!h.gas && g.time > 0.3 && !state.input.gas) { h.gas = true; hint("Hold GAS to drive", 6000); }
     // The first ramp: the game slows for a moment and says what to do. Only the
     // picture slows; the physics keeps its fixed step.
@@ -954,7 +976,7 @@ function coach(g) {
     const ramp = g.terrain.features.find((f) => f.type === "ramp");
     if (ramp && x >= ramp.x0 - 12) { h.air = true; hint(ROUTE_TIPS[id]); }
   }
-  if (id === "bakery-3" && !save.stars[id] && !h.drop) { h.drop = true; hint(ROUTE_TIPS[id], 5000); }
+  if (id === "bakery-3" && !save.stars[id] && !h.drop && !(webTrial && save.tutorial < 1 && x < 60)) { h.drop = true; hint(ROUTE_TIPS[id], 5000); }
   // Not on the very first road, which already has its own depot hint.
   if (save.tutorial >= 1 && g.parkable && g.inZone()) firstTip("park", "Stop with your front wheel in a ring for bonus coins.");
   if (g.stuckTime > 3.5 && !h.stuck) { h.stuck = true; hint("Stuck? Hold BRAKE to back up, then take a run at it", 5000); }
@@ -1132,7 +1154,7 @@ function finishDelivery(g) {
     }
     // Bakery Hills 4 is the first route where a bare truck loses its load, so the farm hands over spare straps first.
     if (d.id === "bakery-3" && !save.gifts.straps) gift = giveStraps();
-    if (save.tutorial < 1 && d.id === "bakery-1") save.tutorial = 1;
+    if (save.tutorial < 1 && (d.id === "bakery-1" || webTrial && d.id === TRIAL_START)) save.tutorial = 1;
     else if (save.tutorial < 2 && d.id === "bakery-2") save.tutorial = 2;
   } else s.failed += 1;
   // Route challenge: paid once, the first time it is met.
@@ -1178,7 +1200,7 @@ function finishDelivery(g) {
   }
   // Fast lane: three stars on the very first try at route 1 offers route 3 straight away.
   const fastLane = d.id === "bakery-1" && r.stars === 3 && !save.stars["bakery-2"] && !save.stars["bakery-3"] && s.deliveries === 1;
-  const offer = offerCard(r, d);
+  const offer = offerCard(r, d) || trialCard(r, d);
   askForReview(r, d);
   const stageNow = depotStage(), stageUp = d.order && orderPay && DEPOT_PARTS[stageNow - 1] === save.parts && stageNow > 1 ? stageNow : 0;
   r.beatRival = rivalPay > 0; r.beatGhost = beatGhost; r.challengeDone = chPay > 0; r.orderDone = !!d.order && r.status === "done" && r.stars >= 2;
@@ -1236,7 +1258,7 @@ function finishDelivery(g) {
     ${lassoLines.map((l) => `<div class="unlocked">${ico("lasso", "🪢")} ${esc(l)}</div>`).join("")}
     ${done.map((c) => `<div class="unlocked">${ico("contracts", "📋")} ${esc(c.text)} +${c.pay}</div>`).join("")}
     ${goals.map((g2) => `<div class="unlocked">${ico("goal_" + g2.id, g2.icon)} ${esc(g2.name)} +${g2.coins}</div>`).join("")}
-    ${d.testDrive && paywalled() ? `<div class="offer"><b>That was the ${esc(SH.truckSpec(d.truck).name)} in ${esc(SH.REGIONS[d.region].name)}.</b>It's waiting in the full game, with ${SH.DELIVERIES.filter((x) => x.region === d.region).length} roads here.<div class="row" style="margin-top:8px"><button class="btn primary" data-act="home">Keep driving</button><button class="btn" data-unlock="testdrive">${nativeApp ? "See the full game" : "Get it on " + STORE_NAME}</button></div></div>` : offer}
+    ${d.testDrive && paywalled() ? `<div class="offer"><b>That was the ${esc(SH.truckSpec(d.truck).name)} in ${esc(SH.REGIONS[d.region].name)}.</b>It's waiting in the full game, with ${SH.DELIVERIES.filter((x) => x.region === d.region).length} roads here.<div class="row" style="margin-top:8px"><button class="btn primary" data-act="home">Keep driving</button><button class="btn" data-unlock="testdrive">${nativeApp ? "See the full game" : "Get the app"}</button></div></div>` : offer}
     ${d.daily ? `<p class="nextbest">${ico("daily", "📅")} Tomorrow: ${esc(SH.REGIONS[SH.dailyRegion(localDate(new Date(Date.now() + 864e5)))].name)}.</p>` : ""}
     ${fastLane ? `<div class="unlocked">Three stars first time. You can skip ahead to Egg Farm Drop. <button class="btn" data-act="skip" style="margin-top:6px">Skip ahead</button></div>` : ""}
     ${upcoming ? `<p class="nextbest">${esc(upcoming)}</p>` : ""}
@@ -1511,6 +1533,28 @@ function paidCounts() {
   const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length;
   return { routes, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => o.region > 0).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
 }
+// The web trial points to the app twice: after the third delivery, and once Bakery Hills is done.
+function trialCard(r, d) {
+  if (!webTrial || r.status !== "done" || d.testDrive) return "";
+  const finished = SH.DELIVERIES.filter((route) => route.region === 0).every((route) => save.stars[route.id]);
+  const key = finished ? "trialDone" : save.stats.deliveries >= 3 ? "trialThree" : "";
+  if (!key || save.gifts[key]) return "";
+  save.gifts[key] = save.gifts.trialThree = true;
+  persist();
+  return `<div class="offer trial-card"><b>${finished ? "You cleared Bakery Hills!" : "Enjoying the drive?"}</b> Keep going in the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${SH.TRUCKS.length} trucks, with bigger jumps. It's free to start.
+    <div class="row">${storeLinks()}<button class="btn" data-act="trial-close">Not now</button></div></div>`;
+}
+function trialWelcome() {
+  save.gifts.trialWelcome = true;
+  persist();
+  const fresh = !save.stats.deliveries && !save.stats.failed && !Object.keys(save.stars).length;
+  sheet.innerHTML = `<h2>Welcome to the web trial!</h2>
+    <p>Your truck is already upgraded, so you can hit the big jumps straight away. Bakery Hills and a few roads beyond it are open to explore.</p>
+    <p>For the full adventure, get the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${SH.TRUCKS.length} trucks. It's free to start.</p>
+    <div class="row trial-row"><button class="btn primary" data-act="${fresh ? "trial-start" : "close"}">${fresh ? "Start driving" : "Keep driving"}</button>${storeLinks(false)}</div>`;
+  veil.classList.add("on");
+  sheet.querySelector(".btn").focus({ preventScroll: true });
+}
 // A single optional offer after completing every Bakery Hills career route.
 function offerCard(r, d) {
   if (!nativeApp || !paywalled() || r.status !== "done" || d.region !== 0 ||
@@ -1544,8 +1588,8 @@ function unlockSheet() {
     </ul>`;
   if (!nativeApp) {
     sheet.innerHTML = `<h2>${esc(title)}</h2>${regionStrip()}${list}
-      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="play">Get it on ${STORE_NAME}</button><button class="btn" data-act="unlock-close">Not now</button></div>
-      <p class="note">This web demo has the free part of the game. The full game is on ${STORE_NAME}: one payment, no ads.</p>`;
+      <div class="row" style="margin-top:10px">${storeLinks()}<button class="btn" data-act="unlock-close">Not now</button></div>
+      <p class="note">This web trial has the free part of the game. In the app, one payment opens the rest, with no ads.</p>`;
     return;
   }
   const unavailable = !billing.ready && billing.waited;
@@ -1657,6 +1701,8 @@ sheet.addEventListener("click", (e) => {
   const a = b.dataset.act;
   ensureAudio();
   if (a === "unlock-close") return closeUnlock();
+  if (a === "trial-close") return b.closest(".offer").remove();
+  if (a === "trial-start") return startDelivery(SH.findDelivery(TRIAL_START));
   if (a === "winter") return toMenu(currentEvent() ? "winter" : "home");
   if (a === "winter-next") return startDelivery(SH.WINTER_ROUTES[state.delivery.index+1]);
   if (a === "garage") return openGarageFromResult();
@@ -1860,7 +1906,7 @@ function nextUp() {
 function homeScreen() {
   const action = careerAction(undefined, "Drive"), today = localDate(), doneToday = save.daily.last === today;
   ui.innerHTML = `<div class="home">
-    <div class="topbar"><div class="brand"><h1>${artUrl("logo") ? `<img class="logo" src="${artUrl("logo")}" alt="Snack Haul">` : "Snack Haul"}</h1><p>Get the load there in one piece.</p></div>${purse()}</div>
+    <div class="topbar"><div class="brand"><h1>${artUrl("logo") ? `<img class="logo" src="${artUrl("logo")}" alt="Snack Haul">` : "Snack Haul"}</h1><p>${webTrial ? "Web trial · upgrades included" : "Get the load there in one piece."}</p></div>${purse()}</div>
     <div class="menu">
       <button class="btn primary" data-nav="play">${esc(action.label)}<small>${esc(action.detail)}</small></button>
       <button class="btn career-progress" data-nav="routes">${ico("routes")} Career progress<small>${esc(SH.REGIONS[action.region].name)} · ${esc(careerProgress(action.region))}</small></button>
@@ -1874,7 +1920,7 @@ function homeScreen() {
       <button class="btn" data-nav="garage">${ico("garage")} Garage</button>
       <button class="btn" data-nav="goals">${ico("goals")} Goals</button>
       <button class="btn" data-nav="settings">${ico("settings", "⚙️")} Settings</button>
-      ${paywalled() ? `<button class="btn dock-pro" data-unlock="home">${ico("lock", "🔒")} Unlock Pro</button>` : ""}
+      ${paywalled() ? `<button class="btn dock-pro" data-unlock="home">${webTrial ? "Get the app" : ico("lock", "🔒") + " Unlock Pro"}</button>` : ""}
     </nav></div>`;
 }
 
@@ -1917,7 +1963,7 @@ function ordersScreen() {
 // Old Crust: a free customer whose orders open on Back Roads stars.
 function sideCustomer(c, r) {
   const total = SH.sideTrack(c.track).length * 3, got = SH.sideStars(c.track, save.stars);
-  if (!SH.isOpen(SH.sideTrack(c.track)[0].id, save.stars)) return `<div class="customer locked"><b>${ico("lock", "🔒")} Back Roads</b><small>Earn ${SH.SIDE_OPEN[c.track]} Bakery Hills stars to open the Back Roads and meet ${esc(c.name)}.</small></div>`;
+  if (!roadOpen(SH.sideTrack(c.track)[0])) return `<div class="customer locked"><b>${ico("lock", "🔒")} Back Roads</b><small>Earn ${SH.SIDE_OPEN[c.track]} Bakery Hills stars to open the Back Roads and meet ${esc(c.name)}.</small></div>`;
   const list = SH.ORDERS.filter((o) => o.customer === r).map((o) => {
     const open = orderOpen(o), done = !!save.orders[o.id];
     const why = !open ? o.at + (o.track === "extra" ? " Extra Mile stars" : " Back Roads stars") : done ? "Done ✓" : SH.orderText(o);
@@ -1982,7 +2028,7 @@ function routesScreen() {
   const routes = regionRoads(state.regionTab);
   const postcard = routes.every((d) => save.stars[d.id] === 3) && (artUrl("postcard_" + region.id) || artUrl("region_" + region.id));
   const cells = routes.map((d) => {
-    const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, md = save.medal[d.id] || 0, exp = md === 3, crumb = save.crumb[d.id];
+    const open = roadOpen(d), st = save.stars[d.id] || 0, md = save.medal[d.id] || 0, exp = md === 3, crumb = save.crumb[d.id];
     const ch = SH.challengeFor(d.id), chDone = !!save.challenge[d.id];
     const paid = routePaid(d), requirement = open ? "" : regionUnlockText(d.region) || "Clear one of the previous two roads";
     const status = [paid ? "Full Game" : "", requirement].filter(Boolean).join(" · ")
@@ -2001,12 +2047,12 @@ function routesScreen() {
   ui.innerHTML = `<section class="panel">${panelHead("Routes")}<div class="tabs">${tabs}</div>
     ${artUrl("region_" + region.id) ? `<div class="banner" style="background-image:url('${artUrl("region_" + region.id)}')"><span>${(region.kinds || SH.CARGO_TYPES).map((k) => ico("cargo_" + k)).join("")}</span></div>` : ""}
     <p class="career-summary"><b>${esc(region.name)}</b> · ${esc(careerProgress(state.regionTab))}</p>
-    ${gate ? `<p class="sub">${esc(gate)}</p>` : ""}<p class="sub">${esc(region.blurb)} One star clears a road. Clear either of the two previous roads to open a locked road.</p><div class="routes">${cells}</div>
+    ${gate && !webTrial ? `<p class="sub">${esc(gate)}</p>` : ""}<p class="sub">${esc(region.blurb)} One star clears a road. ${webTrial ? "Every free road is open in this web trial." : "Clear either of the two previous roads to open a locked road."}</p><div class="routes">${cells}</div>
     ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
     ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
     ${paywalled() ? testDriveCards() : ""}
-    ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the full game on " + STORE_NAME + "."}</p>` : ""}</section>`;
+    ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the app."}</p>` : ""}</section>`;
 }
 
 function testDriveCards() {
@@ -2017,7 +2063,7 @@ function testDriveCards() {
     const status = unlocked ? (stars ? "★".repeat(stars) : "Ready") : d.at + " Bakery stars";
     return `<button class="order${image ? " test-drive-art" : ""}"${image ? ` style="--test-drive-image:url('${image}')"` : ""} data-test="${d.id}"${unlocked ? "" : " disabled"}><b>${esc(d.name)}</b><small>${esc(region.name)} · ${esc(SH.truckSpec(d.truck).name)} · ${status}</small></button>`;
   }).join("");
-  return `<h3 class="small">Test Drives</h3><p class="sub">A free taste of each region in a truck from the full game. One opens every 6 Bakery Hills stars.</p><div class="customer"><div class="orders">${cards}</div></div>`;
+  return `<h3 class="small">Test Drives</h3><p class="sub">A free taste of four regions in upgraded trucks. ${webTrial ? "All four are open in this web trial." : "One opens every 6 Bakery Hills stars."}</p><div class="customer"><div class="orders">${cards}</div></div>`;
 }
 
 // ════ Route sheet (Q2): what's ahead, the targets, and your times, then Drive ═
@@ -2057,9 +2103,9 @@ function sideSection(track, title, blurb) {
   if (!list.length) return "";
   const need = SH.SIDE_OPEN[track], have = regionStars(0);
   const head = `<h3 class="small">${esc(title)}</h3>`;
-  if (have < need) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} Bakery Hills stars: ${have} of ${need}.</p>`;
+  if (have < need && !webTrial) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} Bakery Hills stars: ${have} of ${need}.</p>`;
   const cells = list.map((d, k) => {
-    const open = SH.isOpen(d.id, save.stars), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
+    const open = roadOpen(d), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
     const status = !open ? "Clear an earlier road" : st === 3 ? "3 stars" : st ? `Cleared · ${starsText(st)}` : "Ready";
     return `<button class="route${exp ? " express" : ""}${state.routeFocus === d.id ? " route-focus" : ""}" data-go="${d.id}"${open ? "" : " disabled"} aria-label="${esc(title)} ${k + 1}, ${esc(d.name)}, ${esc(status)}"><b>${k + 1}</b><i class="rname">${esc(d.name)}</i><strong class="route-status">${esc(status)}</strong><small>${"★".repeat(st)}${"☆".repeat(3 - st)}</small></button>`;
   }).join("");
@@ -2428,7 +2474,11 @@ if (!world) {
     if (has("ui/restart.webp")) $("restart").innerHTML = ico("restart", "↻");
     world.assetStamp = a.version || String(a.files.size);
     // First launch: straight onto the first road once the trucks are in. The home screen comes after it.
-    if (!save.stats.deliveries && !save.stats.failed && !Object.keys(save.stars).length && state.mode === "menu" && state.screen === "home" && !veil.classList.contains("on")) return startDelivery(SH.findDelivery("bakery-1"));
+    if (!save.stats.deliveries && !save.stats.failed && !Object.keys(save.stars).length && state.mode === "menu" && state.screen === "home" && !veil.classList.contains("on")) {
+      if (webTrial) return trialWelcome();
+      return startDelivery(SH.findDelivery("bakery-1"));
+    }
+    if (webTrial && !save.gifts.trialWelcome && state.mode === "menu" && state.screen === "home" && !veil.classList.contains("on")) trialWelcome();
     if (a.files.size && state.mode === "menu") renderScreen();
   });
 }
