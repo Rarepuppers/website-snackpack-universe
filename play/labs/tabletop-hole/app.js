@@ -224,6 +224,9 @@ function fitHintOpacity() {
 function toast(text, cls = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + cls;
+  // Sit under the goal panel, however tall the order makes it.
+  const panel = $("goal-text").parentElement.getBoundingClientRect();
+  t.style.top = panel.height ? panel.bottom + 8 + "px" : "";
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("on"), 1500);
 }

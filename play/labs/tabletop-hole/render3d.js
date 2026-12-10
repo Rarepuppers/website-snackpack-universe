@@ -335,7 +335,7 @@ export class View {
 
   mountScenery() {
     if (!this.root || this.scenery) return;
-    const { id,town,counter,world,night } = this.game.level, table = this.nest || this.game.level.table;
+    const { id,town,counter,world,night,pools } = this.game.level, table = this.nest || this.game.level.table;
     this.scenery = new THREE.Group();
     this.world.add(this.scenery);
     const mount = (id,parent = this.scenery, stencil = false) => {
@@ -357,8 +357,10 @@ export class View {
       return model;
     };
     if (world) {
-      this.counter = night && world === "ridge" ? mount("ridge_counter_night",this.scenery,true) : null;
+      this.counter = night && !pools && world === "ridge" ? mount("ridge_counter_night",this.scenery,true) : null;
       this.counter ||= mount(world + "_counter",this.scenery,true);
+      // Lantern tables paint their own light, so darken the plain counter.
+      if (pools) this.counter?.traverse(node => { if (node.isMesh) node.material.color.set("#8f7788"); });
       this.counter?.scale.set(table.w/8,1,table.h/12);
       if (this.counter) {
         this.counterSides.visible = false;
@@ -495,7 +497,7 @@ export class View {
       const water = new THREE.Mesh(new THREE.ShapeGeometry(lane,6).rotateX(-Math.PI/2),ground("#7eb4ac"));
       water.position.set(x,.012,y);
       this.tabletop.add(water);
-      if (L.id === "harbour-tide") {
+      if (L.id === "harbour-tide" || prop.cargo) {
         for (const side of [-1,1]) {
           const arrow = new THREE.Shape();
           arrow.moveTo(0,-.16);
@@ -507,6 +509,11 @@ export class View {
           this.tabletop.add(marker);
         }
       }
+    }
+    if (L.docks) for (const side of [-1,1]) {
+      // A loading dock down each side, where the crates turn round.
+      plane(.9,H,ground("#8d6a4b"),.004,this.tabletop).position.x = side*(W/2 - .45);
+      for (let y = -H/2 + .5; y < H/2; y += 1) plane(.86,.9,ground("#b08a63"),.006,this.tabletop).position.set(side*(W/2 - .45),.006,y);
     }
     this.honeyMarks = (game.honey || []).map(patch => {
       const group = new THREE.Group();
@@ -576,7 +583,17 @@ export class View {
     }
     if (L.night) {
       this.scene.background.set("#6f566a"); this.scene.fog.color.set("#6f566a");
-      for (const x of [-3.5,3.5]) for (const z of [-4.9,0,4.9]) {
+      // Warm pools with a lantern at each side, brightest in the middle.
+      for (const [x,y,r] of L.pools || []) for (const [k,opacity] of [[1,.16],[.8,.18],[.55,.2]]) {
+        const light = ground("#ffd27a");
+        light.transparent = true; light.opacity = opacity; light.depthWrite = false;
+        const pool = new THREE.Mesh(new THREE.CircleGeometry(r*k,36).rotateX(-Math.PI/2),light);
+        pool.position.set(x,.012 + (1-k)*.006,y);
+        this.tabletop.add(pool);
+      }
+      const lamps = L.pools ? L.pools.map(([x,y,r]) => [x + Math.sign(x)*r,y]) :
+        [-3.5,3.5].flatMap(x => [-4.9,0,4.9].map(z => [x,z]));
+      for (const [x,z] of lamps) {
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),
           new THREE.MeshBasicMaterial({color:"#ffd590"}));
         lamp.position.set(x,.4,z);
@@ -853,7 +870,7 @@ export class View {
     let blobCount = 0;
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
-      if (p.alive) {
+      if (p.alive && !p.boxedIn) {
         let y = 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
         if (!p.stacked && d < r + p.t.reachR * 0.6) {
@@ -873,6 +890,8 @@ export class View {
           const height = p.stackIndex * p.t.height * 1.04;
           y += p.stacked ? height : height * Math.max(0,1 - (now - p.toppledAt) / .18);
         }
+        // Cargo rides on top of its crate until the crate goes.
+        if (p.rides != null) y += game.props[p.rides].t.height;
         if (p.t.special === "golden") { y += 0.08 + 0.05 * Math.sin(now * 3); yawTip(q, -p.a + now * 1.5, ux, uz, tip); }
         const from = p.revealFrom;
         let x = from && shrink < 1 ? from.x+(p.x-from.x)*shrink : p.x;
@@ -882,7 +901,7 @@ export class View {
         if (outer) {
           x = x * nv.k + nv.x; z = z * nv.k + nv.z; y += nv.y; scale *= nv.k;
         }
-        if (nearby && !p.stacked && p.stage <= game.stage) {
+        if (nearby && !p.stacked && p.rides == null && p.stage <= game.stage) {
           if (game.fits(p)) {
             const needed = showOrderIngredients && game.level.order[p.type] > (game.goal.collected[p.type] || 0);
             if (d > r * .9 && d < r + (needed ? 2.5 : .82) + Math.min(p.t.reachR,.65)) {
@@ -894,7 +913,7 @@ export class View {
             blockedDistance = d;
           }
         }
-        if (this.blobs.visible && p.stage <= game.stage && p.t.special !== "model" && !(p.stacked && p.stackIndex > 0)) {
+        if (this.blobs.visible && p.stage <= game.stage && p.t.special !== "model" && p.rides == null && !(p.stacked && p.stackIndex > 0)) {
           const grow = (shrink < 1 && from || outer ? scale : 1) * 1.22, lean = Math.min(.16,p.t.height * .12);
           const w = (p.t.shape === "circle" ? p.t.r * 2 : p.t.w) * grow, l = (p.t.shape === "circle" ? p.t.r * 2 : p.t.h) * grow;
           m4.compose(pos.set(x + lean,.022,z - lean),q.setFromEuler(tmpE.set(0,-p.a,0)),scl.set(w + .03,1,l + .03));
