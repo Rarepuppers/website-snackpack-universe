@@ -28,6 +28,15 @@
     "cake": { "file": "assets/models/cake.glb", "groundY": 0 },
     "bowl": { "file": "assets/models/bowl.glb", "groundY": 0 },
     "pin": { "file": "assets/models/pin.glb", "groundY": 0 },
+    "cake_board": { "file": "assets/models/layer_cake_board.glb", "groundY": -0.35 },
+    "wooden_spoon": { "file": "assets/models/wooden_spoon.glb", "groundY": 0 },
+    "saucepan": { "file": "assets/models/saucepan.glb", "groundY": 0 },
+    "flour_sack": { "file": "assets/models/flour_sack.glb", "groundY": 0 },
+    "stool": { "file": "assets/models/stool.glb", "groundY": 0 },
+    "bread_basket": { "file": "assets/models/bread_basket.glb", "groundY": 0 },
+    "kitchen_table": { "file": "assets/models/kitchen_table.glb", "groundY": 0 },
+    "oven": { "file": "assets/models/oven.glb", "groundY": 0 },
+    "fridge": { "file": "assets/models/fridge.glb", "groundY": 0 },
     "flowers": { "file": "assets/models/flowers.glb", "groundY": 0 },
     "barrel": { "file": "assets/models/barrel.glb", "groundY": 0 },
     "crate": { "file": "assets/models/crate.glb", "groundY": 0 },
@@ -74,6 +83,10 @@
     "figurine_booklava": "assets/models/figurine_booklava.glb",
     "host_mabel": "assets/art/host_mabel.webp",
     "crumb_cellar": "assets/art/crumb_cellar.webp"
+  },
+  "places": {
+    "layer_cake_board": "assets/models/layer_cake_board.glb",
+    "place_kitchen": "assets/models/place_kitchen.glb"
   },
   "worlds": {
     "harbour": {

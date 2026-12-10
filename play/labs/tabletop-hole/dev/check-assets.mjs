@@ -31,6 +31,23 @@ for (const [limit, ids] of Object.entries(tiers)) {
   for (const id of ids.split(" ")) budgets.set(id, Number(limit));
 }
 for (const id of ["corgi","barkbq","waffle","booklava"]) budgets.set("figurine_"+id,4500);
+const wave1Props = {
+  cake_board:2500, wooden_spoon:400, saucepan:1200, flour_sack:1200, stool:1200,
+  bread_basket:1200, kitchen_table:1200, oven:2500, fridge:2500,
+};
+for (const [id,limit] of Object.entries(wave1Props)) budgets.set(id,limit);
+// These engine IDs reserve footprints for assets assigned to Waves 2 and 3.
+const plannedProps = new Set(`
+  bait_bucket bollard fish_crate lobster_pot deckchair parasol ice_cream_cart ticket_hut
+  melon market_stool spice_sack cafe_table lantern_post hand_cart scooter noodle_stall
+  shell lemon oyster fish_chips ships_bell buoy rope_coil lifebuoy nacho hot_sauce spice_jar
+  taco corn paper_lantern skewer pepper_wreath pickup_whisk pickup_syrup toy_ant toy_crab toy_truck
+`.trim().split(/\s+/));
+const wave1Places = {
+  layer_cake_board: { width:6, depth:6, bottom:-.35, top:.1, limit:2500 },
+  place_kitchen: { width:16, depth:22, bottom:-.243, top:2.65, limit:8000 },
+};
+let wave1Bytes = 0;
 const legacy = new Map([
   ["cottage", "../snack-haul/assets/models/props/cottage.glb"],
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
@@ -110,7 +127,7 @@ function nodeMatrix(node) {
   );
 }
 
-function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false, rimModel } = {}) {
+function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSails = false, rimModel, checkVertex } = {}) {
   const file = decodeGlb(data);
   const { gltf } = file;
   const scene = gltf.scenes?.[gltf.scene ?? 0];
@@ -157,6 +174,7 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
           const vertex = new Vector3(pos.value(i,0),pos.value(i,1),pos.value(i,2)).applyMatrix4(transform);
           check(vertex.toArray().every(Number.isFinite), "invalid transformed position");
           if (!sailPart) bounds.expandByPoint(vertex);
+          checkVertex?.(vertex);
           if (rimModel && node.name === rimModel) {
             const radius = Math.hypot(vertex.x,vertex.z);
             if (vertex.y < .13) aperture = Math.min(aperture,radius);
@@ -212,8 +230,9 @@ function checkFootprint(id, bounds, entry) {
   const ratio = size.x/size.z;
   check(Math.abs(ratio/expected-1) <= .15, `footprint ratio ${ratio.toFixed(3)} is outside ±15% of ${expected.toFixed(3)}`);
   const center = bounds.getCenter(new Vector3());
+  const sole = id === "cake_board" ? -.35 : 0;
   check(Math.abs(center.x) <= size.x*.015 && Math.abs(center.z) <= size.z*.015 &&
-    Math.abs(bounds.min.y) <= Math.max(.0002, size.y*.01) && (entry.groundY ?? 0) === 0,
+    Math.abs(bounds.min.y - sole) <= Math.max(.0002, size.y*.01) && (entry.groundY ?? 0) === sole,
     "pivot must be centered at the sole of the prop");
 }
 
@@ -234,9 +253,12 @@ for (const id of Object.keys(batchA)) {
 const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
-    const expected = legacy.get(id) && (id === "tuktuk" || manifest.models[id]?.paidWorld)
-      ? legacy.get(id) : id === "lighthouse" ? "assets/models/lighthouse_harbour.glb" : `assets/models/${id}.glb`;
-    if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected Batch B entry ${expected}`);
+    if (plannedProps.has(id) && !manifest.models[id]) continue;
+    let expected = `assets/models/${id}.glb`;
+    if (id === "cake_board") expected = manifest.places?.layer_cake_board;
+    else if (id === "lighthouse") expected = "assets/models/lighthouse_harbour.glb";
+    else if (legacy.has(id) && (id === "tuktuk" || manifest.models[id]?.paidWorld)) expected = legacy.get(id);
+    if (manifest.models[id]?.file !== expected) errors.push(`${id}: expected manifest entry ${expected}`);
   }
 }
 for (const [id,entry] of Object.entries(manifest.models)) {
@@ -247,6 +269,16 @@ for (const [id,entry] of Object.entries(manifest.models)) {
       separateSails:id === "windmill" && entry.file !== legacy.get(id),
     });
     totals.set(id,triangles);
+    if ((Object.hasOwn(wave1Props,id) && id !== "cake_board") || ["cookie","scone","muffin"].includes(id)) {
+      wave1Bytes += data.length;
+      const prop = TH.PROPS[id];
+      const width = prop.shape === "circle" ? prop.r * 2 : prop.w;
+      const depth = prop.shape === "circle" ? prop.r * 2 : prop.h;
+      const size = bounds.getSize(new Vector3());
+      check(Math.abs(size.x - width) < .002 && Math.abs(size.z - depth) < .002 &&
+        Math.abs(size.y - prop.height) < .002,"dimensions must match the engine prop");
+      check(Math.abs(bounds.min.y) < .0002,"sole must be at y = 0");
+    }
     if (budgets.get(id) === 150) check(triangles >= 40, "tiny prop must have at least 40 triangles");
     check(triangles <= budgets.get(id),`${triangles} triangles exceeds ${budgets.get(id)}`);
     let note = "";
@@ -256,6 +288,30 @@ for (const [id,entry] of Object.entries(manifest.models)) {
     return `${triangles}/${budgets.get(id)} triangles${note}`;
   });
 }
+for (const [id,{ width,depth,bottom,top,limit }] of Object.entries(wave1Places)) {
+  const file = manifest.places?.[id];
+  if (file !== `assets/models/${id}.glb`) errors.push(`${id}: expected the named runtime model`);
+  await validated(id,file,data => {
+    const { triangles,bounds } = inspect(data,{
+      checkVertex({x,y,z}) {
+        if (id === "place_kitchen" && y > .01) {
+          check(x <= -7.7 || z <= -9.20,"tall kitchen scenery must stay on the −x and −z edges");
+        }
+      },
+    });
+    const size = bounds.getSize(new Vector3());
+    const center = bounds.getCenter(new Vector3());
+    check(Math.abs(size.x - width) < .002 && Math.abs(size.z - depth) < .002 &&
+      Math.abs(center.x) < .002 && Math.abs(center.z) < .002,
+      "place footprint must be centered at its authored size");
+    check(Math.abs(bounds.min.y - bottom) < .002 && bounds.max.y <= top+.002,
+      "place exceeds its vertical envelope");
+    check(triangles <= limit,`exceeds ${limit} triangles`);
+    wave1Bytes += data.length;
+    return `${triangles}/${limit} triangles, ${width} × ${depth}`;
+  });
+}
+if (wave1Bytes > 2500000) errors.push(`Wave 1 GLBs use ${wave1Bytes} bytes of the 2,500,000-byte new asset budget`);
 for (const variant of ["crumb_b","crumb_c"]) {
   await validated(variant,manifest.proof?.[variant],data => {
     const { triangles,bounds } = inspect(data);

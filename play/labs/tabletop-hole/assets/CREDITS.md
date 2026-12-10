@@ -55,3 +55,10 @@ market boards, landmark revisions, and the three world maps rendered from these
 sets. The existing character and vehicle assets are reused. The new Blender
 master, map PNGs and generators are in
 `apps/tabletop-hole/_incoming/world-art-finish-2026-12-07/` in the SnackPack monorepo.
+
+## Tabletop Hole 1.2 Wave 1
+
+SnackPack Studios created the nibbled cake board, Mabel's kitchen and its
+eight props, and retouched the cookie, scone and muffin. Editable Blender
+models and their generator are in
+`apps/tabletop-hole/_incoming/v12-wave-1-2026-12-10/` in the SnackPack monorepo.
