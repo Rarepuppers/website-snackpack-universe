@@ -1,0 +1,45 @@
+import { execFileSync } from "node:child_process";
+import { copyFile, mkdir, rm, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = join(root, "dist", "cloudflare-pages");
+
+// Keep the runtime tree aligned with the GitHub Pages exclusions in _config.yml.
+const excludedDirectories = [
+  "play/last-bastion/art",
+  "play/last-bastion/playtest-evidence",
+  "play/labs/oven-to-order",
+  "scripts",
+  "tests",
+  "tools",
+  "workers",
+];
+const excludedFiles = new Set(["CNAME", "package.json", "package-lock.json"]);
+const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+const publicFiles = trackedFiles.split("\0").filter((file) => file
+  && !file.split("/").some((part) => part.startsWith(".") || part.startsWith("_"))
+  && !file.startsWith("playwright.")
+  && !excludedFiles.has(file)
+  && !excludedDirectories.some((dir) => file.startsWith(`${dir}/`)));
+
+if (publicFiles.length > 20_000) {
+  throw new Error(`Cloudflare Pages file limit exceeded: ${publicFiles.length} files`);
+}
+
+await rm(output, { recursive: true, force: true });
+await mkdir(output, { recursive: true });
+let bytes = 0;
+for (const file of publicFiles) {
+  const source = join(root, file);
+  const destination = join(output, file);
+  const { size } = await stat(source);
+  if (size > 25 * 1024 * 1024) {
+    throw new Error(`Cloudflare Pages per-file size limit exceeded: ${file}`);
+  }
+  await mkdir(dirname(destination), { recursive: true });
+  await copyFile(source, destination);
+  bytes += size;
+}
+console.log(`Prepared ${publicFiles.length} files (${Math.round(bytes / 1e6)} MB) in dist/cloudflare-pages.`);
