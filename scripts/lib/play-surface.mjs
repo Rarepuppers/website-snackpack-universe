@@ -49,6 +49,8 @@ export function classify(rel) {
     // encoded in its own path -- so the Play Console series is continuous
     // across the day the interstitials shipped, rather than restarting under a
     // new surface called "go".
+    case "sponsor-store":
+      return { source: dir[1], surface: "sponsor", campaign: "status_site_sponsor", content: dir[2] };
     case "go":
       return { surface: dir[1], campaign: dir[2] };
     default:
@@ -57,7 +59,8 @@ export function classify(rel) {
 }
 
 /** The referrer value Play reads, with the UTM pairs encoded inside it. */
-export function referrerFor({ surface, campaign }) {
-  const inner = `utm_source=website&utm_medium=${surface}&utm_campaign=${campaign}`;
+export function referrerFor({ source = "website", surface, campaign, content }) {
+  const inner = `utm_source=${source}&utm_medium=${surface}&utm_campaign=${campaign}` +
+    (content ? `&utm_content=${content}` : "");
   return encodeURIComponent(inner);
 }
