@@ -198,7 +198,10 @@ function eventPage(e) {
   const aboutLink = about ? `<p><a class="text-link" href="${aboutPath(about.id)}">About ${esc(about.title)}</a></p>` : "";
   const byAge = e.id === "christmas" ? renderAgeChoices(e) : "";
   const monthly = ["christmas", "new-year"].includes(e.id) ? `\n${renderMonthlyPrintables(e.id)}` : "";
-  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1><p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${monthly}${e.id === "christmas" ? `\n${renderChristmasGuide(Boolean(summer))}` : ""}
+  const firstPhonics = e.id === "christmas"
+    ? '<p class="read-event-note">New to phonics? <a class="text-link" href="/read/collections/first-phonics/">Start with Tap, Pip!</a></p>'
+    : "";
+  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1>${firstPhonics}<p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${monthly}${e.id === "christmas" ? `\n${renderChristmasGuide(Boolean(summer))}` : ""}
 ${advent ? advent + "\n" : ""}\
 <section><div class="shell"><h2 class="read-shelf-heading">Read them in order</h2><p class="read-shelf-intro">Each story happens a little later in the season than the one before. Every book stands on its own, so start anywhere.</p><ol class="read-event-books">
 ${books}
