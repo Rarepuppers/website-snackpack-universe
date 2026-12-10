@@ -2,10 +2,11 @@
 // sound, vibration and saved progress, for Classic and Survivors.
 // ?bot=1 lets the test bot play Classic (for screenshots and quick checks);
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
-import { Renderer } from "./render3d.js";
+import { Renderer, look, qualityMemory } from "./render3d.js";
 import { assetURL, cardIllustration, heroPortraits, menuIcon, tabletopPortrait, homeArt, proArt, upgradeArt, tableArt } from "./assets.js";
-import { TiltInput, orientationGravity, tiltPresets, tiltSettings } from "./tilt.js";
+import { TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
+import { mountFeel } from "./feel.js";
 import { createDiagnostics } from "./diagnostics.js";
 import { GOALS, PAINTS, MASTERY, SHOP, TABLE_ROUTE, paintsUnlocked, paintColor, masteryLevel, masteryOpts, shopLevel, buy, checkGoals, dayKey, tableStamps, creditTableStamps } from "./meta.js";
 
@@ -17,6 +18,9 @@ const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
 // ?dev=1 on a local server also opens the full game, for testing locked content.
 const DEV_UNLOCK = DEV && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// ?feel=1 opens the tuning panel. Its runs stay off the score boards.
+const FEEL = query.get("feel") === "1" || window.TiltSurvivorsNative?.feel === true;
+const feel = { pause: 1 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
 const diagnosticsOn = () => DEV || save.performanceDiagnostics;
@@ -29,7 +33,7 @@ function blankSave() {
     v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
-    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}
+    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, graphics: null
   };
 }
 const save = (() => {
@@ -199,7 +203,7 @@ function lockedPreview(kind, id) {
 const Sound = (() => {
   let ctx = null, sfx = null, noise = null, recorded = null, popIndex = 0;
   const playing = {};
-  const caps = { pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
+  const caps = { whoosh: 1, pop: 4, blast: 2, tray: 2, hit: 1, mult: 1, dash: 2, soda: 1, cube: 3, card: 1, boss: 1, chime: 1 };
   function init() {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -236,21 +240,24 @@ const Sound = (() => {
   return {
     init,
     resume() { if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); },
-    play(name, fallback) {
+    play(name, fallback, options) {
       if (save.mute) return;
-      if (!recorded?.play(name, fallback || name, caps[fallback]) && fallback) this[fallback]();
+      if (!recorded?.play(name, fallback || name, caps[fallback], options) && fallback) this[fallback]();
     },
     sync(track, soda) { recorded?.sync(save.musicMuted ? null : track, !save.mute && soda); },
     warm(track) { if (!save.musicMuted) recorded?.warm(track); },
     duck() { if (!save.mute && !save.musicMuted) recorded?.duck(); },
     get ready() { return recorded?.ready; },
-    crumb(crumb) {
+    // Each pop in a chain is a semitone higher, up to an octave.
+    crumb(crumb, chain = 1) {
       if (save.mute) return;
-      if (crumb === "biscuit") { this.play("biscuit_split", "pop"); return; }
-      if (crumb === "flap") { this.play("flapjack_flip", "pop"); return; }
+      const options = { rate: 2 ** (Math.min(12, Math.max(0, chain - 1)) / 12) * (0.98 + Math.random() * 0.04), volume: 0.85 + Math.random() * 0.15 };
+      if (crumb === "biscuit") { this.play("biscuit_split", "pop", options); return; }
+      if (crumb === "flap") { this.play("flapjack_flip", "pop", options); return; }
       const sample = "crumb_pop_" + (popIndex++ % 3 + 1);
-      if (!recorded?.play(sample, "crumb_pop", 4)) this.pop();
+      if (!recorded?.play(sample, "crumb_pop", 4, options)) this.pop();
     },
+    whoosh() { if (ctx?.state === "running" && voice("whoosh", 0.2)) hiss(0.18, 1300, 0.075, 1.5); },
     pop() { if (voice("pop", 0.08)) { tone("triangle", 700 + Math.random() * 500, 260, 0.08, 0.18); } },
     blast() { if (voice("blast", 0.5)) { hiss(0.5, 300, 0.9, 0.6); tone("sine", 140, 40, 0.4, 0.6); } },
     tray() { if (voice("tray", 0.2)) { tone("square", 440, 990, 0.15, 0.12); } },
@@ -276,6 +283,13 @@ function buzz(ms) {
   if (now - lastBuzzAt < 110 && ms <= lastBuzzStrength) return;
   lastBuzzAt = now; lastBuzzStrength = ms;
   try { navigator.vibrate(ms); } catch (e) { /* ignore */ }
+}
+
+// The app has richer haptics than a web page's plain vibration.
+function haptic(kind, ms) {
+  const native = window.TiltSurvivorsNative;
+  if (!native?.richHaptics) { buzz(ms); return; }
+  if (save.haptics && !BOT) native.send("haptic", kind);
 }
 
 // ════ Tilt ════════════════════════════════════════════════════════
@@ -370,6 +384,10 @@ canvas.addEventListener("pointercancel", endDrag);
 $("act").addEventListener("pointerdown", (e) => { e.stopPropagation(); if (state === "play") tapQueued = true; });
 
 // ════ Game loop ═══════════════════════════════════════════════════
+// A step down in graphics is remembered. A new graphics version tries one step up.
+const GRAPHICS_VERSION = 1;
+qualityMemory.step = save.graphics ? Math.max(0, save.graphics.step - (save.graphics.v === GRAPHICS_VERSION ? 0 : 1)) : 0;
+qualityMemory.save = (step) => { if (!BOT) { save.graphics = { v: GRAPHICS_VERSION, step }; persist(); } };
 const renderer = new Renderer(canvas);
 renderer.artReady.then(() => { artReadyMs = performance.now(); });
 const hudEl = $("hud");
@@ -388,12 +406,30 @@ window.addEventListener("resize", () => { resetInputs(); renderer.resize(); });
 window.addEventListener("tilt-safe-area", () => renderer.resize());
 let game = TS.createGame({ seed: 1 });
 let state = "menu";            // menu | calibrate | play | paused | cards | cleared | over
+const heartIcon = (gone) => `<img src="${assetURL(menuIcon("heart"))}" alt=""${gone ? ' class="gone"' : ""}>`;
+let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
 let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
 let controlSwitched = false;
 let diagnosticAt = 0, liveRunSince = last;
 let bistroGuide = false;
+// Big moments hold or slow the clock. The engine just gets fewer steps, so a
+// run still depends only on its seed and inputs.
+let freezeUntil = 0, slowUntil = 0, clearedAt = 0, runOpts = null;
+function hold(ms, slowMs = 0) {
+  if (save.reduceMotion) return;
+  const now = performance.now();
+  freezeUntil = Math.max(freezeUntil, now + ms * feel.pause);
+  if (slowMs) slowUntil = freezeUntil + slowMs * feel.pause;
+}
+function createRun(opts) { runOpts = opts; return TS.createGame(opts); }
+let hurtTimer = 0;
+function flashHurt() {
+  $("hurt").classList.add("on");
+  clearTimeout(hurtTimer);
+  hurtTimer = setTimeout(() => $("hurt").classList.remove("on"), 90);
+}
 
 function resetInputs() {
   held.clear(); syncKeys();
@@ -444,7 +480,7 @@ function frame(now) {
     if (game.status === "over") {
       if (now >= resultAt) gameOver();
     } else {
-      acc += dt;
+      acc += now < freezeUntil ? 0 : now < slowUntil ? dt * 0.35 : dt;
       let steps = 0;
       const events = [];
       while (acc >= TS.DT && steps < 5) {
@@ -455,8 +491,14 @@ function frame(now) {
       }
       if (steps === 5 && acc >= TS.DT) acc %= TS.DT;
       if (events.length) react(events);
+      const grazing = game.status === "playing" && game.grazing && game.invuln <= 0;
+      if (grazing && !wasGrazing && now - lastGrazeSoundAt >= 450) {
+        lastGrazeSoundAt = now;
+        Sound.play("graze_whoosh", "whoosh", { volume: 0.5 + game.mult * 0.1 });
+      }
+      wasGrazing = grazing;
       if (game.status === "cards" && state === "play") cardsScreen();
-      else if (game.status === "cleared" && state === "play") clearedScreen();
+      else if (game.status === "cleared" && state === "play" && now >= clearedAt) clearedScreen();
     }
     if (now - lastHudAt >= 31) { hud(); lastHudAt = now; }
   } else if (state === "calibrate") {
@@ -492,24 +534,27 @@ function frame(now) {
 function react(events) {
   renderer.handle(events, save.reduceMotion);
   let pops = 0;
+  // The engine's chain already counts every kill in this batch.
+  let chain = game.chain - events.filter((e) => e.type === "kill").length;
   for (const e of events) {
     switch (e.type) {
       case "kill":
-        Sound.crumb(e.crumb);
+        Sound.crumb(e.crumb, ++chain);
+        if (chain > 0 && chain % 5 === 0) haptic("tick", 10);
         if (pops++ < 6) pop(e.x, e.y, "+" + e.pts);
         break;
       case "tray":
         Sound.play("tray_pickup", "tray");
-        buzz(20);
+        haptic("medium", 35);
         toast(TS.TRAYS[e.kind].name + "!", e.kind);
         updateBistroGuide();
         break;
       case "blast": case "implode": case "shock":
-        Sound.play({ blast: "chili_blast", implode: "vortex_implode", shock: "shockwave" }[e.type], "blast");
+        Sound.play({ blast: "chili_blast", implode: "vortex_implode", shock: "shockwave" }[e.type], "blast", { delay: 0.06 });
         break;
-      case "freeze": Sound.play("freeze_burst", "soda"); break;
-      case "popcorn": Sound.play("popcorn_scatter", "tray"); break;
-      case "soda": Sound.play("soda_start", "soda"); break;
+      case "freeze": Sound.play("freeze_burst", "soda", { delay: 0.06 }); break;
+      case "popcorn": Sound.play("popcorn_scatter", "tray", { delay: 0.06 }); break;
+      case "soda": Sound.play("soda_start", "soda", { delay: 0.06 }); break;
       case "soda-end": Sound.play("soda_stop"); break;
       case "shatter": Sound.play("ice_shatter"); break;
       case "hurt":
@@ -520,15 +565,16 @@ function react(events) {
       case "tray-spawn": Sound.play("spawn_warn", "tray"); break;
       case "dash": case "spit": case "popper-fire": Sound.play("dash", "dash"); break;
       case "mult":
-        Sound.play(e.mult === 5 ? "graze_max" : "graze_up", "mult"); toast("Graze x" + e.mult + "!");
+        Sound.play(e.mult === 5 ? "graze_max" : "graze_up", "mult"); toast("Graze x" + e.mult + "!"); haptic("tick", 10);
         $("mult").classList.add("up"); setTimeout(() => $("mult").classList.remove("up"), 200);
         break;
       case "shield":
-        Sound.play(game.character === "ted" ? "ted_boop" : "shield", "shield"); buzz(40); toast("Lucky shield popped!");
+        Sound.play(game.character === "ted" ? "ted_boop" : "shield", "shield"); haptic("medium", 40); hold(60); toast("Lucky shield popped!");
         break;
       case "shield-up": toast("Lucky Button ready"); break;
       case "hit":
-        Sound.play("hit", "hit"); buzz(80);
+        Sound.play("hit", "hit"); Sound.duck();
+        if (e.hearts === 1) Sound.play("last_heart", null, { delay: 0.22 }); haptic("error", 80); hold(90); flashHurt();
         pop(e.x, e.y, "−♥", "heart-lost");
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
@@ -541,10 +587,11 @@ function react(events) {
         break;
       case "boss": buzz(60); break;
       case "boss-hit": Sound.play("boss_hit", "hit"); break;
-      case "boss-part": Sound.play("boss_part_off", "bossPart"); buzz(30); break;
+      case "boss-part": Sound.play("boss_part_off", "bossPart"); haptic("heavy", 60); hold(70); break;
       case "boss-down":
         if (!e.final) Sound.play("boss_defeat", "chime");
-        buzz(90); toast(`${e.name} beaten! +${e.pts}`, "level"); break;
+        Sound.duck(); haptic("success", 90); hold(180, 500);
+        toast(`${e.name} beaten! +${e.pts}`, "level"); break;
       case "chain":
         Sound.play("chain_bonus");
         toast(`Chain ${e.n}! +${e.bonus}`);
@@ -560,6 +607,10 @@ function react(events) {
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
       case "go": toast("Go!"); break;
+      case "cleared":
+        // Let the boss fall before the result covers the table.
+        clearedAt = performance.now() + (BOT ? 0 : 900);
+        break;
       case "over":
         resultAt = performance.now() + 450;
         break;
@@ -586,8 +637,8 @@ function hud() {
     lastHearts = hearts;
     let h = "";
     // A count keeps the pause button and clock on one row with extra hearts.
-    if (g.maxHearts > 3) h = `<span>♥</span><b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
-    else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += `<span class="${i < g.hearts ? "" : "gone"}">♥</span>`;
+    if (g.maxHearts > 3) h = `${heartIcon()}<b class="count-h">${g.hearts}/${g.maxHearts}</b>`;
+    else if (g.maxHearts > 1 || g.shield) for (let i = 0; i < g.maxHearts; i++) h += heartIcon(i >= g.hearts);
     if (g.shield) h += `<span class="shield" title="Lucky shield">◆</span>`;
     $("hearts").innerHTML = h;
     $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
@@ -1041,9 +1092,12 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  wasGrazing = false; lastGrazeSoundAt = -Infinity;
+  hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;
-  controlSwitched = false;
+  controlSwitched = FEEL;
+  freezeUntil = slowUntil = clearedAt = 0;
   Drag.id = null; Drag.tx = null; Drag.ty = null; tapQueued = false;
   acc = 0; resultAt = 0; lastHud = lastHearts = lastQueue = "";
   resumeRun();
@@ -1060,7 +1114,7 @@ function startClassic(daily) {
   runDaily = daily ? dayKey() : null;
   const seed = daily ? TS.dailySeed(runDaily) : (Date.now() & 0x7fffffff) || 1;
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
-  begin(TS.createGame({ seed, mode: "classic", practice: !daily && save.practice }));
+  begin(createRun({ seed, mode: "classic", practice: !daily && save.practice }));
   if (daily) coach(save.daily.date === runDaily && save.daily.official != null ? "Daily Classic retry: only your best counts now." : "Daily Classic: the same table for everyone today. This first run is your official one.");
   else if (!BOT && save.runs <= 3) {
     coach(save.control === "tilt" ? "Tilt to steer. Touch snack trays to clear crumbs." : "Drag anywhere to steer. Touch snack trays to clear crumbs.");
@@ -1085,7 +1139,7 @@ function startSurvivors(todRun) {
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   const guide = !BOT && !tod && opts.table === "bistro" && !save.bistroGuideDone;
   const seed = (Date.now() & 0x7fffffff) || 1;
-  begin(TS.createGame({ seed, ...opts }), { guide });
+  begin(createRun({ seed, ...opts }), { guide });
   save.survRuns++; persist();
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
 }
@@ -1122,6 +1176,8 @@ function cardsScreen() {
     } else {
       resumeRun();
     }
+    renderer.heroGlow();
+    haptic("light", 20);
   });
   if ($("reroll")) $("reroll").onclick = () => { if (game.reroll()) cardsScreen(); };
 }
@@ -1295,6 +1351,8 @@ function survivorsOver() {
   $("tomenu").onclick = () => menu("survivors");
 }
 
+if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, refit() { renderer?.resize(); },
+  restart: () => { if (runOpts) begin(TS.createGame(runOpts)); else toast("Start a run first"); } });
 if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.

@@ -13,6 +13,16 @@ const W = ARENA.w, H = ARENA.h;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
 
+// How things are drawn. Hit circles stay the engine's, so a bigger hero never
+// makes a hit less fair. The tuning panel (?feel=1) changes these live.
+export const look = { camera: 12, hero: 1.25, boss: 1.2, tray: 1.15, shake: 1 };
+// The app keeps the graphics step between sessions.
+export const qualityMemory = { step: 0, save: null };
+// 0 sharpest, 3 plainest. resize() also caps the total pixels drawn.
+const PIXEL_RATIOS = [2, 1.5, 1.14, 1.14];
+const GHOST_LIFE = 0.08;
+const HERO_LENGTH = 0.8;
+
 // Engine (x, y) to scene (X, Z): y grows up the screen, so it maps to -Z.
 const sx = (x) => x - W / 2;
 const sz = (y) => -(y - H / 2);
@@ -248,16 +258,21 @@ export class Renderer {
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    // 1.5 is sharp on phones and much cheaper than 2 or 3 on a full-screen canvas.
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(COLORS.bg);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
     this.layoutCamera = this.camera.clone();
     this.shakeT = 0; this.shakeAmp = 0;
     this.clock = 0;
-    this.frameWindow = 0; this.slowFrames = 0; this.qualityStep = 0;
-    this.maxPixelRatio = this.pixelRatio;
+    this.frameWindow = 0; this.slowFrames = 0;
+    this.qualityStep = Math.max(0, Math.min(3, qualityMemory.step | 0));
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIOS[this.qualityStep]);
+    this.shakeX = 0; this.shakeY = 0; this.shakeLook = new THREE.Vector3();
+    this.lean = 0; this.drawnHeading = Math.PI / 2;
+    this.squashAt = -9; this.squash = 0; this.glowAt = -9;
+    this.heroX = W / 2; this.heroY = H / 2;
+    this.ghosts = Array.from({ length: 32 }, () => ({ at: -9, type: "roll", x: 0, y: 0 }));
+    this.ghostNext = 0;
     this.crumbKinds = Object.keys(CAPS);
     this.crumbCounts = {};
     this.crumbColor = new THREE.Color();
@@ -275,6 +290,7 @@ export class Renderer {
     this.buildTrays();
     this.buildEffects();
     this.buildBosses();
+    this.applyQuality();
     this.setTable("classic");
     this.resize();
     this.artReady = this.loadArt();
@@ -323,7 +339,12 @@ export class Renderer {
       const legs = ["leg_fl", "leg_fr", "leg_bl", "leg_br"].map((name) => scene.getObjectByName(name));
       const tail = scene.getObjectByName("tail");
       if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
-      this.heroArt[id] = { g: scene, legs, tail, puppet: true };
+      // Some models are far wider than others, so draw them all the same size.
+      const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH / Math.max(size.x, size.z),
+        // Each joint turns from the pose it was modelled in.
+        joints: Object.fromEntries(["head", "ear_l", "ear_r"].map((name) => scene.getObjectByName(name)).filter(Boolean)
+          .map((node) => [node.name, { node, x: node.rotation.x, y: node.rotation.y, z: node.rotation.z }])) };
       this.player.add(scene);
       this.setHero(this.heroId, this.heroPaint);
     });
@@ -478,7 +499,7 @@ export class Renderer {
     for (const [id, model] of Object.entries(this.tableModels)) model.visible = id === selected;
     for (const [id, { scene, wide }] of Object.entries(this.tableScenery)) {
       scene.visible = id === selected;
-      wide.visible = this.qualityStep < 2;
+      wide.visible = this.qualityStep < 3;
     }
     this.counter.visible = !this.tableScenery[selected];
     this.proceduralTable.visible = !this.tableModels[selected];
@@ -486,8 +507,10 @@ export class Renderer {
   }
 
   fitLandmark() {
-    const { far, near, bounds } = this.tableScenery[this.tableId === "classic" ? "bistro" : this.tableId] || {};
+    const { far, near, wide, bounds } = this.tableScenery[this.tableId === "classic" ? "bistro" : this.tableId] || {};
     if (!far) return;
+    // On a phone the wider scenery only shows as a seam behind the score.
+    wide.visible = this.qualityStep < 3 && this.viewportWidth / this.viewportHeight > 0.6;
     const hud = document.getElementById("hud").getBoundingClientRect();
     const corner = new THREE.Vector3();
     let top = Infinity;
@@ -590,6 +613,17 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#fff2a8", transparent: true, opacity: 0, depthWrite: false }));
     this.grazeRing.rotation.x = -Math.PI / 2; this.grazeRing.position.y = 0.02;
     this.player.add(this.grazeRing);
+    // The hero is drawn larger than its hit circle, so show the real one.
+    this.hitRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false }));
+    this.hitRing.position.y = 0.025;
+    this.player.add(this.hitRing);
+    // A near miss draws a short streak on the side the crumb passed.
+    this.streak = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 20, 1, -0.6, 1.2).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff7c9", transparent: true, opacity: 0, depthWrite: false }));
+    this.streak.position.y = 0.04;
+    this.streakAt = -9;
+    this.player.add(this.streak);
     this.scene.add(this.player);
   }
 
@@ -603,6 +637,8 @@ export class Renderer {
     if (h.fur) h.fur.color.set(paint || h.base);
     this.hero = h;
     this.playerBody = h.g;
+    // Turn first, then lean, so the hero rolls along its own body.
+    h.g.rotation.order = "YXZ";
     this.legs = h.legs; this.tail = h.tail;
   }
 
@@ -911,7 +947,7 @@ export class Renderer {
     const cam = this.camera;
     const viewX = (r - l) / 2, viewY = (bottom - top) / 2;
     cam.setViewOffset(w, h, viewX, viewY, w, h);
-    const tilt = THREE.MathUtils.degToRad(portrait ? 5 : 10);
+    const tilt = THREE.MathUtils.degToRad(portrait ? look.camera : Math.max(10, look.camera));
     this.camLook = new THREE.Vector3(0, 0, 0);
     const corner = new THREE.Vector3();
     const frame = (distance) => {
@@ -966,11 +1002,22 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
-      if (e.type === "kill" || e.type === "poof") this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 9 : 5) : 3);
+      if (e.type === "kill" || e.type === "poof") {
+        const dx = e.x - this.heroX, dy = e.y - this.heroY, far = Math.hypot(dx, dy) || 1;
+        this.burst(e.x, e.y, e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
+        if (e.type === "kill" && !reduceMotion) {
+          Object.assign(this.ghosts[this.ghostNext], { at: this.clock, type: e.crumb, x: e.x, y: e.y });
+          this.ghostNext = (this.ghostNext + 1) % this.ghosts.length;
+        }
+      } else if (e.type === "tray") {
+        this.pulse(e.x, e.y, 1.3, COLORS[e.kind], 0.28);
+        this.squashAt = this.clock; this.squash = 0.18;
+      }
       else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
-      else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 12);
+      else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 20);
       else if (e.type === "boss-down") {
-        this.burst(e.x, e.y, "#ffb347", 30);
+        this.burst(e.x, e.y, "#ffb347", 40);
+        this.pulse(e.x, e.y, 9, "#ffd86b", 0.7);
         this.bossFall = { kind: e.kind, x: e.x, y: e.y, at: this.clock };
       }
       else if (e.type === "kernel-pop") this.burst(e.x, e.y, COLORS.shot, 6);
@@ -979,32 +1026,83 @@ export class Renderer {
         this.pulse(e.x, e.y, e.R, "#ff8a5c", 0.3);
         this.lastPuff = { x: e.x, y: e.y, at: this.clock };
       }
-      else if (e.type === "hit") this.pulse(e.x, e.y, 0.85, "#752e4b", 0.28);
+      else if (e.type === "hit") {
+        this.pulse(e.x, e.y, 1.2, "#752e4b", 0.32);
+        this.squashAt = this.clock; this.squash = 0.4;
+      }
       else if (e.type === "beat") this.pulse(e.x, e.y, e.R, "#f4a7b6", 0.3);
       else if (e.type === "shock") this.pulse(e.x, e.y, 16, "#ff9a3c", 0.8, this.fxTextures.shockwave_ring);
       else if (e.type === "mould-land") this.pulse(e.x, e.y, 1.4, "#f07a8a", 0.35);
       if (!reduceMotion) {
         if (e.type === "blast" || e.type === "implode" || e.type === "shock" || e.type === "mould-land") this.shake(0.11);
-        if (e.type === "hit" || e.type === "shield" || e.type === "boss-down") this.shake(0.16);
+        if (e.type === "hit") this.shake(0.3, e.x - e.fx, e.y - e.fy);
+        else if (e.type === "shield") this.shake(0.16);
+        else if (e.type === "boss-part") this.shake(0.18);
+        else if (e.type === "boss-down") this.shake(0.4);
       }
     }
   }
 
-  shake(amp) { this.shakeAmp = Math.max(this.shakeAmp, amp); this.shakeT = 0.3; }
+  // dx, dy point away from the threat. Without them the shake is loose.
+  shake(amp, dx = 0, dy = 0) {
+    if (this.shakeT > 0 && amp < this.shakeAmp) return;
+    const far = Math.hypot(dx, dy);
+    this.shakeX = far ? dx / far : 0; this.shakeY = far ? dy / far : 0;
+    this.shakeAmp = amp; this.shakeT = 0.3;
+  }
+
+  // Heads look into a turn, ears flap with speed, and a hit shakes the head.
+  poseHero(g, t, frameDt, pace, reduceMotion) {
+    const { head, ear_l: left, ear_r: right } = this.hero.joints || {};
+    const p = g.player;
+    const turn = THREE.MathUtils.clamp((p.hx * p.vy - p.hy * p.vx) * 0.12, -0.35, 0.35);
+    this.headTurn = (this.headTurn || 0) + (turn - (this.headTurn || 0)) * Math.min(1, frameDt * 10);
+    if (head) {
+      const hurt = reduceMotion ? 0 : Math.max(0, (g.invuln - 1.4) / 0.6);
+      head.node.rotation.y = head.y + this.headTurn + Math.sin(t * 34) * 0.35 * hurt;
+      head.node.rotation.z = head.z + (reduceMotion ? 0 : Math.sin(t * 3) * 0.02 + Math.sin(t * 18) * 0.025 * pace);
+    }
+    const flap = reduceMotion ? 0 : Math.sin(t * 18 + 0.8) * 0.11 * pace;
+    if (left) left.node.rotation.z = left.z + flap;
+    if (right) right.node.rotation.z = right.z + flap;
+
+    const age = t - this.streakAt;
+    if (g.grazing && g.invuln <= 0 && !reduceMotion && age > 0.45) {
+      let near = null, best = Infinity;
+      for (const c of g.crumbs) {
+        if (c.state !== "live") continue;
+        const d = Math.hypot(c.x - p.x, c.y - p.y) - c.r;
+        if (d < best) { best = d; near = c; }
+      }
+      if (near) {
+        this.streakAt = t;
+        this.streak.rotation.y = Math.atan2(near.y - p.y, near.x - p.x);
+      }
+    }
+    const fade = Math.max(0, 1 - (t - this.streakAt) / 0.22);
+    this.streak.visible = fade > 0;
+    this.streak.material.opacity = fade * 0.9;
+    this.streak.scale.setScalar(p.r + 0.25 + (1 - fade) * 0.2);
+  }
+
+  heroGlow() {
+    this.glowAt = this.squashAt = this.clock; this.squash = -0.2;
+    this.pulse(this.heroX, this.heroY, 1.8, "#ffd86b", 0.45);
+  }
 
   pulse(x, y, R, color, life, texture = null) {
     const p = this.pulses.reduce((a, b) => (b.t / b.life > a.t / a.life ? b : a));
     Object.assign(p, { x, y, R, t: 0, life, color, texture });
   }
 
-  burst(x, y, color, n) {
-    if (this.qualityStep >= 2) n = Math.ceil(n * 0.65);
+  burst(x, y, color, n, dx = 0, dy = 0) {
+    if (this.qualityStep >= 3) n = Math.ceil(n * 0.65);
     const tint = this.color.set(color).getHex(THREE.LinearSRGBColorSpace);
     for (let i = 0; i < n; i++) {
       const b = this.bitState[this.bitNext];
       this.bitNext = (this.bitNext + 1) % MAX_BITS;
       const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 2.5;
-      Object.assign(b, { live: true, x: sx(x), y: 0.25, z: sz(y), vx: Math.cos(a) * s, vy: 2 + Math.random() * 2.5, vz: Math.sin(a) * s, t: 0, life: 0.45 + Math.random() * 0.25, rot: Math.random() * 6, tint });
+      Object.assign(b, { live: true, x: sx(x), y: 0.25, z: sz(y), vx: Math.cos(a) * s + dx * 2.2, vy: 2 + Math.random() * 2.5, vz: Math.sin(a) * s - dy * 2.2, t: 0, life: 0.45 + Math.random() * 0.25, rot: Math.random() * 6, tint });
     }
   }
 
@@ -1038,17 +1136,35 @@ export class Renderer {
 
     // Player.
     this.player.position.set(lx(p), 0, lz(p));
+    this.heroX = p.x; this.heroY = p.y;
+    this.hitRing.scale.setScalar(p.r);
+    const squash = opts.reduceMotion ? 0 : this.squash * Math.max(0, 1 - (t - this.squashAt) / 0.28);
+    const heroSize = look.hero * (this.hero.fit || 1);
+    this.playerBody.scale.set(heroSize * (1 + squash * 0.6), heroSize * (1 - squash), heroSize * (1 + squash * 0.6));
+    this.hitRing.material.color.set(t - this.glowAt < 0.5 ? "#ffd23f" : "#ffffff");
     const heading = Math.atan2(p.hy, p.hx);
-    this.playerBody.rotation.y = heading;
+    // Ease the drawn turn every frame, so fast screens see more than the engine's 60 steps.
+    const away = Math.atan2(Math.sin(heading - this.drawnHeading), Math.cos(heading - this.drawnHeading));
+    this.drawnHeading += away * (1 - Math.exp(-frameDt / 0.04));
+    this.playerBody.rotation.y = this.drawnHeading;
     const speed = Math.hypot(p.vx, p.vy);
     const lateral = (-p.ax * p.hy + p.ay * p.hx) / 60;
-    this.playerBody.rotation.x = THREE.MathUtils.clamp(-lateral, -0.35, 0.35);
+    // Steering force swings hard from step to step, so the lean follows it slowly.
+    this.lean += (THREE.MathUtils.clamp(-lateral, -0.14, 0.14) - this.lean) * (1 - Math.exp(-frameDt / 0.12));
+    this.playerBody.rotation.x = this.lean;
     // A small, smooth trot. The old bounce hopped clear of the table and read as skipping.
-    this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.018 * Math.min(1, speed / 3);
+    this.playerBody.position.y = (0.5 + 0.5 * Math.sin(t * 18)) * 0.009 * Math.min(1, speed / 3);
     if (g.character === "panda" && g.special && g.special.t > 9) this.playerBody.rotation.z = (10 - g.special.t) * Math.PI * 2;
     else this.playerBody.rotation.z = 0;
-    this.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 16 + (i % 2 ? Math.PI : 0)) * 0.6 * Math.min(1, speed / 2); });
+    const stride = Math.sin(t * 16) * Math.min(1, speed / 2);
+    this.legs.forEach((l, i) => {
+      const side = i % 2 ? -1 : 1;
+      // Belgian-Waffle's front legs are wings, so they flap.
+      if (this.hero.puppet && g.character === "waffle" && i < 2) l.rotation.x = side * (stride * 0.45 - 0.1);
+      else l.rotation.z = side * stride * 0.6;
+    });
     if (this.tail) this.tail.rotation[this.hero.puppet ? "y" : "x"] = Math.sin(t * 20) * 0.4;
+    this.poseHero(g, t, frameDt, Math.min(1, speed / 3), opts.reduceMotion);
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
     this.shieldMesh.visible = g.shield;
@@ -1111,6 +1227,15 @@ export class Renderer {
         else this.line(lines++, lx(c), lz(c), c.dx, c.dy, 6, 0.34, opacity);
       }
     }
+    // A cleared crumb swells for a moment before its chips take over.
+    for (const q of this.ghosts) {
+      const e = (t - q.at) / GHOST_LIFE, m = this.inst[q.type];
+      if (e >= 1 || !m || counts[q.type] >= CAPS[q.type]) continue;
+      o.position.set(sx(q.x), 0.05, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(1 + e * 0.5); o.updateMatrix();
+      const slot = counts[q.type]++;
+      m.setMatrixAt(slot, o.matrix);
+      m.setColorAt(slot, base.setRGB(2, 1.9, 1.6));
+    }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
     this.flushInstances(this.champRings, champ);
@@ -1126,9 +1251,16 @@ export class Renderer {
       const entering = b.state === "enter";
       model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
-      model.grp.scale.setScalar(entering ? 0.5 + 0.5 * (b.t / 1.6) : 1);
+      model.grp.scale.setScalar(look.boss * (entering ? 0.5 + 0.5 * (b.t / 1.6) : 1));
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
       if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
+      // A boss crouches and trembles before it strikes, then stretches as it goes.
+      const aiming = b.mode === "aim" || (b.kind === "mould" && b.mode === "sit" && b.mt < 0.55);
+      const striking = b.mode === "dash" || b.mode === "roll" || b.mode === "air";
+      const pose = aiming ? -0.22 : striking ? 0.12 : opts.reduceMotion ? 0 : Math.sin(t * 4) * 0.025;
+      model.pose = (model.pose || 0) + (pose - (model.pose || 0)) * Math.min(1, frameDt * 14);
+      model.grp.scale.x *= 1 - model.pose * 0.5; model.grp.scale.z *= 1 - model.pose * 0.5; model.grp.scale.y *= 1 + model.pose;
+      if (aiming && !opts.reduceMotion) model.grp.position.x += Math.sin(t * 55) * 0.035;
       if (b.kind === "donut") model.grp.rotation.y = -t * 3;
       else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
       else if (b.kind === "centipede") {
@@ -1171,7 +1303,7 @@ export class Renderer {
     if (this.bossFall && t - this.bossFall.at < 0.65) {
       const fall = this.bossFall, model = this.bossModels[fall.kind];
       const age = (t - fall.at) / 0.65;
-      const size = 1 - age * 0.38;
+      const size = look.boss * (1 - age * 0.38);
       model.grp.visible = true;
       model.grp.position.set(sx(fall.x), 0.01, sz(fall.y));
       model.grp.scale.set(size, opts.reduceMotion ? size * 0.4 : size * (0.65 - age * 0.27), size);
@@ -1189,7 +1321,7 @@ export class Renderer {
       // Shrinks over its last 2.5 s before it leaves the table.
       const left = tr.life - tr.t;
       const fade = left < 2.5 ? 0.55 + 0.45 * Math.max(0, left) / 2.5 : 1;
-      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade);
+      slot.group.scale.setScalar((0.4 + 0.6 * pop) * fade * look.tray);
       const art = slot.art[tr.kind];
       slot.fallbackPlate.visible = !art;
       for (const model of Object.values(slot.art)) model.visible = model === art;
@@ -1327,7 +1459,8 @@ export class Renderer {
       b.t += frameDt;
       if (b.t >= b.life) { b.live = false; continue; }
       b.vy -= 14 * frameDt;
-      b.x += b.vx * frameDt; b.y = Math.max(0.05, b.y + b.vy * frameDt); b.z += b.vz * frameDt;
+      b.x += b.vx * frameDt; b.y += b.vy * frameDt; b.z += b.vz * frameDt;
+      if (b.y < 0.05) { b.y = 0.05; b.vy = Math.abs(b.vy) * 0.45; b.vx *= 0.7; b.vz *= 0.7; }
       o.position.set(b.x, b.y, b.z); o.rotation.set(b.rot + b.t * 10, b.rot, 0);
       o.scale.setScalar(1 - b.t / b.life); o.updateMatrix();
       this.bits.setMatrixAt(bits, o.matrix);
@@ -1340,10 +1473,13 @@ export class Renderer {
     cam.position.copy(this.camBase);
     if (this.shakeT > 0 && !opts.reduceMotion) {
       this.shakeT -= frameDt;
-      const amp = this.shakeAmp * Math.max(0, this.shakeT / 0.3);
-      cam.position.x += (Math.random() - 0.5) * amp; cam.position.z += (Math.random() - 0.5) * amp;
-    } else this.shakeAmp = 0;
-    cam.lookAt(this.camLook);
+      const amp = look.shake * this.shakeAmp * Math.max(0, this.shakeT / 0.3);
+      const swing = Math.cos((0.3 - this.shakeT) * 42) * amp;
+      this.shakeLook.set(-this.shakeX * swing + (Math.random() - 0.5) * amp * 0.5, 0, this.shakeY * swing + (Math.random() - 0.5) * amp * 0.5);
+      cam.position.add(this.shakeLook);
+      this.shakeLook.add(this.camLook);
+      cam.lookAt(this.shakeLook);
+    } else { this.shakeAmp = 0; cam.lookAt(this.camLook); }
 
     this.gl.render(this.scene, cam);
     if (opts.trackQuality !== false) this.adaptQuality(frameDt);
@@ -1362,7 +1498,7 @@ export class Renderer {
   // Only live gameplay contributes to this window. A single slow frame,
   // backgrounding or a deliberately low-rate menu cannot lower quality.
   adaptQuality(frameDt) {
-    if (frameDt <= 0 || this.qualityStep >= 2) return;
+    if (frameDt <= 0 || this.qualityStep >= 3) return;
     this.frameWindow += frameDt;
     if (frameDt > 0.024) this.slowFrames += frameDt;
     if (this.frameWindow < 1.25) return;
@@ -1370,16 +1506,21 @@ export class Renderer {
     this.frameWindow = this.slowFrames = 0;
     if (!sustained) return;
     this.qualityStep++;
-    if (this.qualityStep === 1) {
-      this.pixelRatio = Math.max(0.8, this.maxPixelRatio * 0.76);
-      this.sun.shadow.mapSize.set(512, 512);
+    this.applyQuality();
+    this.updateTableArt();
+    qualityMemory.save?.(this.qualityStep);
+  }
+
+  applyQuality() {
+    const step = this.qualityStep;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIOS[step]);
+    const size = step < 2 ? 1024 : 512;
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
-      this.resize();
-    } else {
-      this.gl.shadowMap.enabled = false;
-      this.sun.castShadow = false;
-      this.updateTableArt();
     }
+    this.gl.shadowMap.enabled = this.sun.castShadow = step < 3;
+    if (this.camBase) this.resize();
   }
 }

@@ -14,6 +14,9 @@ export const tiltPresets = Object.freeze({
   quick: { sensitivity: 1.25, dead: 2, centre: 0.38 }
 });
 
+// The tuning panel (?feel=1) overrides these. dead and centre use the preset when null.
+export const tiltTuning = { fullAngle: 22, smoothing: 38, dead: null, centre: null };
+
 export function orientationGravity(beta, gamma) {
   const b = beta * RAD, g = gamma * RAD;
   return { x: Math.sin(g), y: -Math.sin(b) * Math.cos(g), z: Math.cos(b) * Math.cos(g) };
@@ -46,7 +49,7 @@ export class TiltInput {
     if (gap <= 0) return;
     this.lastSample = now;
     this.raw = raw;
-    const mix = 1 - Math.exp(-gap / 38);
+    const mix = 1 - Math.exp(-gap / tiltTuning.smoothing);
     const prev = this.filtered || raw;
     this.filtered = normalise(
       prev.x + (raw.x - prev.x) * mix, prev.y + (raw.y - prev.y) * mix, prev.z + (raw.z - prev.z) * mix
@@ -113,13 +116,14 @@ export class TiltInput {
       this.engaged = false;
       return zero;
     }
+    dead = tiltTuning.dead ?? dead; centre = tiltTuning.centre ?? centre;
     const x = dot(this.filtered, this.east);
     const y = dot(this.filtered, this.north);
     const length = Math.hypot(x, y);
     const degrees = Math.atan2(length, dot(this.filtered, this.neutral)) / RAD;
     this.engaged = degrees >= dead + (this.engaged ? -0.35 : 0.35);
     if (!this.engaged || length < 1e-6) return zero;
-    const linear = clamp((degrees - (dead - 0.35)) / (22 / sensitivity - (dead - 0.35)), 0, 1);
+    const linear = clamp((degrees - (dead - 0.35)) / (tiltTuning.fullAngle / sensitivity - (dead - 0.35)), 0, 1);
     // Make small nudges deliberate while keeping the same full-tilt response.
     const response = linear * (centre + (1 - centre) * linear);
     return { x: x / length * response, y: y / length * response * (invert ? -1 : 1) };
