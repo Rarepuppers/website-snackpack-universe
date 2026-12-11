@@ -296,6 +296,7 @@ export class Renderer {
     this.crumbColor = new THREE.Color();
     this.championColor = new THREE.Color(COLORS.champ);
     this.frostColor = new THREE.Color(COLORS.frozen);
+    this.viewCone = new THREE.Frustum(); this.viewMatrix = new THREE.Matrix4(); this.viewBall = new THREE.Sphere();
     this.pointerRay = new THREE.Raycaster();
     this.pointerNdc = new THREE.Vector2();
     this.pointerHit = new THREE.Vector3();
@@ -1217,6 +1218,7 @@ export class Renderer {
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
+    if (this.big) this.viewCone.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const counts = this.crumbCounts;
     for (const k of this.crumbKinds) counts[k] = 0;
     let rings = 0, lines = 0, champ = 0;
@@ -1224,6 +1226,12 @@ export class Renderer {
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
       if (!m || counts[c.type] >= CAPS[c.type]) continue;
+      // On the big table, skip crumbs off the screen. An aiming crumb's
+      // warning line reaches further than its body.
+      if (this.big) {
+        this.viewBall.center.set(lx(c), 0, lz(c)); this.viewBall.radius = c.mode === "aim" ? 7 : 1.6;
+        if (!this.viewCone.intersectsSphere(this.viewBall)) continue;
+      }
       const spawning = c.state === "spawn";
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
       const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
@@ -1555,15 +1563,27 @@ export class Renderer {
   adaptQuality(frameDt) {
     if (frameDt <= 0 || this.qualityStep >= 3) return;
     this.frameWindow += frameDt;
-    if (frameDt > 0.024) this.slowFrames += frameDt;
-    if (this.frameWindow < 1.25) return;
-    const sustained = this.slowFrames >= this.frameWindow * 0.48;
+    if (frameDt > 0.022) this.slowFrames += frameDt;
+    if (this.frameWindow < 2.5) return;
+    // Slow for a third of the time reads as lag, even at a fair average.
+    const sustained = this.slowFrames >= this.frameWindow * 0.34;
     this.frameWindow = this.slowFrames = 0;
     if (!sustained) return;
     this.qualityStep++;
     this.applyQuality();
     this.updateTableArt();
     qualityMemory.save?.(this.qualityStep);
+  }
+
+  // Ready every picture and material before play, so the first boss or tray
+  // does not stall the game while the phone prepares it.
+  warmUp() {
+    this.artReady.finally(() => {
+      const pictures = new Set();
+      this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map?.image) pictures.add(m.map); });
+      for (const p of pictures) this.gl.initTexture(p);
+      this.gl.compile(this.scene, this.camera);
+    });
   }
 
   applyQuality() {

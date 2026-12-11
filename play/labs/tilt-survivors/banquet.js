@@ -17,34 +17,59 @@ function solid(geometry, material, y = 0) {
   return mesh;
 }
 
-function blockMesh(b) {
-  const g = new THREE.Group(), r = b.r;
-  if (b.kind === "stand") {
-    const cream = mat("#fff6ea"), cake = mat("#f3a9bd"), icing = mat("#fffaf2");
-    g.add(solid(new THREE.CylinderGeometry(r, r, 0.12, 40), cream, 0.06), solid(new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.4, 36), cake, 0.32),
-      solid(new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.08, 36), icing, 0.55), solid(new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.34, 32), cake, 0.76),
-      solid(new THREE.SphereGeometry(r * 0.16, 16, 12), mat("#d5333f"), 1.02));
-  } else if (b.kind === "pot") {
-    const blue = mat("#3f8f93"), trim = mat("#f5e6c8");
-    const body = solid(new THREE.SphereGeometry(r * 0.9, 28, 18), blue, r * 0.5); body.scale.y = 0.72;
-    const spout = solid(new THREE.CylinderGeometry(r * 0.1, r * 0.17, r * 0.7, 12), blue, r * 0.6); spout.position.x = r * 0.85; spout.rotation.z = -0.9;
-    const handle = solid(new THREE.TorusGeometry(r * 0.35, r * 0.08, 10, 24), blue, r * 0.55); handle.position.x = -r * 0.9;
-    g.add(solid(new THREE.CylinderGeometry(r, r, 0.06, 36), trim, 0.03), body, spout, handle,
-      solid(new THREE.CylinderGeometry(r * 0.42, r * 0.5, 0.1, 24), trim, r * 1.12), solid(new THREE.SphereGeometry(r * 0.13, 14, 10), trim, r * 1.25));
-    g.rotation.y = b.id;
-  } else {
-    g.add(solid(new THREE.CylinderGeometry(r * 0.9, r * 0.8, 0.6, 24), mat("#f7b9cf", { transparent: true, opacity: 0.75 }), 0.3),
-      solid(new THREE.CylinderGeometry(r * 0.75, r * 0.75, 0.16, 24), mat("#c98a4a"), 0.68));
+// Each object is one mesh with painted corners, so a pot costs one draw call
+// instead of six. Shapes are built once and shared between runs.
+const blockMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+const blockShapes = new Map();
+function merged(parts) {
+  const at = [], normal = [], color = [], c = new THREE.Color(), v = new THREE.Vector3();
+  for (const [source, hex, place] of parts) {
+    const geometry = source.toNonIndexed(), o = new THREE.Object3D();
+    place(o); o.updateMatrix();
+    const turn = new THREE.Matrix3().getNormalMatrix(o.matrix), p = geometry.attributes.position, n = geometry.attributes.normal;
+    c.set(hex);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); at.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize(); normal.push(v.x, v.y, v.z);
+      color.push(c.r, c.g, c.b);
+    }
+    source.dispose(); geometry.dispose();
   }
-  g.position.set(sx(b.x), 0, sz(b.y));
-  return g;
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  out.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  out.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  return out;
+}
+function blockShape(kind, r) {
+  const y = (h) => (o) => { o.position.y = h; };
+  if (kind === "stand") return merged([
+    [new THREE.CylinderGeometry(r, r, 0.12, 32), "#fff6ea", y(0.06)], [new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.4, 28), "#f3a9bd", y(0.32)],
+    [new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.08, 28), "#fffaf2", y(0.55)], [new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.34, 24), "#f3a9bd", y(0.76)],
+    [new THREE.SphereGeometry(r * 0.16, 14, 10), "#d5333f", y(1.02)]]);
+  if (kind === "pot") return merged([
+    [new THREE.CylinderGeometry(r, r, 0.06, 32), "#f5e6c8", y(0.03)],
+    [new THREE.SphereGeometry(r * 0.9, 24, 16), "#3f8f93", (o) => { o.position.y = r * 0.5; o.scale.y = 0.72; }],
+    [new THREE.CylinderGeometry(r * 0.1, r * 0.17, r * 0.7, 12), "#3f8f93", (o) => { o.position.set(r * 0.85, r * 0.6, 0); o.rotation.z = -0.9; }],
+    [new THREE.TorusGeometry(r * 0.35, r * 0.08, 8, 20), "#3f8f93", (o) => { o.position.set(-r * 0.9, r * 0.55, 0); }],
+    [new THREE.CylinderGeometry(r * 0.42, r * 0.5, 0.1, 20), "#f5e6c8", y(r * 1.12)], [new THREE.SphereGeometry(r * 0.13, 12, 8), "#f5e6c8", y(r * 1.25)]]);
+  return merged([[new THREE.CylinderGeometry(r * 0.9, r * 0.8, 0.6, 24), "#eeb3c6", y(0.3)], [new THREE.CylinderGeometry(r * 0.75, r * 0.75, 0.16, 24), "#c98a4a", y(0.68)]]);
+}
+function blockMesh(b) {
+  const key = b.kind + b.r;
+  if (!blockShapes.has(key)) blockShapes.set(key, blockShape(b.kind, b.r));
+  const mesh = new THREE.Mesh(blockShapes.get(key), blockMaterial);
+  mesh.castShadow = mesh.receiveShadow = mesh.userData.shared = true;
+  if (b.kind === "pot") mesh.rotation.y = b.id;
+  mesh.position.set(sx(b.x), 0, sz(b.y));
+  return mesh;
 }
 
 export class Banquet {
   constructor(getRenderer) {
     this.getRenderer = getRenderer;
     this.group = null; this.meshes = new Map();
-    this.x = this.z = 0;
+    this.x = this.z = 0; this.measured = 0; this.hudBottom = 0;
     const el = (cls, text = "") => { const d = document.createElement("div"); d.className = cls; d.textContent = text; d.hidden = true; document.body.appendChild(d); return d; };
     this.pill = el("bq-pill");
     this.arrow = el("bq-arrow", "➤");
@@ -61,21 +86,21 @@ export class Banquet {
     const group = this.group = new THREE.Group();
     const wood = r.boardTex.bistro?.clone();
     if (wood) { wood.wrapS = wood.wrapT = THREE.MirroredRepeatWrapping; wood.repeat.set(2, 2); wood.needsUpdate = true; }
-    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), mat(wood ? "#ffffff" : "#ead1a6", { map: wood || null, roughness: 0.8 }));
+    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), new THREE.MeshLambertMaterial({ color: wood ? "#ffffff" : "#ead1a6", map: wood || null }));
     board.position.set(mx, -0.2, mz); board.receiveShadow = true;
     group.add(board);
     const rim = mat("#8a5a33"), t = 0.36;
     for (const [w, d, x, z] of [[W + 2 * t, t, 0, H / 2 + t / 2], [W + 2 * t, t, 0, -H / 2 - t / 2], [t, H, -W / 2 - t / 2, 0], [t, H, W / 2 + t / 2, 0]]) {
       const m = solid(new THREE.BoxGeometry(w, 0.5, d), rim, 0.05); m.position.x = mx + x; m.position.z = mz + z; group.add(m);
     }
-    const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60).rotateX(-Math.PI / 2), mat("#c08a8c", { roughness: 0.9 }));
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#c08a8c" }));
     under.position.set(mx, -0.45, mz); group.add(under);
     // Coloured corners and a centre mark, so players can tell where they are.
     [["#e9a0a6", 0, 0], ["#8fc7c2", 1, 0], ["#f0c466", 0, 1], ["#a9b8e6", 1, 1]].forEach(([color, i, j]) => {
-      const rug = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48).rotateX(-Math.PI / 2), mat(color, { transparent: true, opacity: 0.5 }));
-      rug.position.set(sx(i ? W - 4.5 : 4.5), 0.006, sz(j ? H - 5 : 5)); rug.receiveShadow = true; group.add(rug);
+      const rug = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false }));
+      rug.position.set(sx(i ? W - 4.5 : 4.5), 0.006, sz(j ? H - 5 : 5)); group.add(rug);
     });
-    const centre = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 56).rotateX(-Math.PI / 2), mat("#fff3dc", { transparent: true, opacity: 0.8 }));
+    const centre = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff3dc", transparent: true, opacity: 0.8, depthWrite: false }));
     centre.position.set(mx, 0.006, mz); group.add(centre);
     for (const b of g.blocks) { const m = blockMesh(b); group.add(m); this.meshes.set(b.id, m); }
     // Orders: a beacon over the target and six cherries.
@@ -101,13 +126,14 @@ export class Banquet {
     r.big = this;
     r.updateTableArt();
     this.follow(g, 1, g.player.x, g.player.y);
+    r.warmUp();
   }
 
   stop() {
     if (!this.group) return;
     const r = this.r;
     r.scene.remove(this.group);
-    this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
+    this.group.traverse((o) => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
     this.group = null; this.meshes.clear(); this.x = this.z = 0;
     r.sun.position.copy(this.sunAt); r.sun.target.position.set(0, 0, 0);
     r.big = null;
@@ -131,7 +157,7 @@ export class Banquet {
     sun.position.copy(this.sunAt); sun.position.x += this.x; sun.position.z += this.z;
     sun.target.position.set(this.x, 0, this.z);
     for (const b of g.blocks) if (!this.meshes.has(b.id)) { const m = blockMesh(b); this.group.add(m); this.meshes.set(b.id, m); }
-    for (const [id, mesh] of this.meshes) mesh.visible = g.blocks.some((b) => b.id === id);
+    for (const [id, mesh] of this.meshes) if (!g.blocks.some((b) => b.id === id)) { this.group.remove(mesh); this.meshes.delete(id); }
     const o = g.order;
     const bob = reduceMotion ? 0 : Math.sin(t * 4) * 0.12;
     this.beacon.visible = !!o && o.kind === "stand";
@@ -150,9 +176,9 @@ export class Banquet {
     if (!show) { this.arrow.hidden = true; return; }
     const text = `${o.kind === "cherries" ? `Cherries ${o.total - o.items.length}/${o.total}` : o.kind === "jars" ? `Sugar jars ${o.total - o.left}/${o.total}` : o.kind === "pack" ? `Champions ${o.total - o.left}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
     if (this.pill.textContent !== text) this.pill.textContent = text;
-    const hud = document.getElementById("hud").getBoundingClientRect();
-    this.pill.style.top = `${hud.bottom + 6}px`;
-    const w = innerWidth, h = innerHeight, s = this.r.project(o.x, o.y, 0.3), top = hud.bottom + 60, m = 34;
+    // Measuring the page is slow, so check the score bar's height now and then.
+    if (!(this.measured++ % 30)) { this.hudBottom = document.getElementById("hud").getBoundingClientRect().bottom; this.pill.style.top = `${this.hudBottom + 6}px`; }
+    const w = innerWidth, h = innerHeight, s = this.r.project(o.x, o.y, 0.3), top = this.hudBottom + 60, m = 34;
     const inside = s.x > m && s.x < w - m && s.y > top && s.y < h - m;
     this.arrow.hidden = inside;
     if (inside) return;
