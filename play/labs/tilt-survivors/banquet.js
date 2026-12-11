@@ -1,7 +1,8 @@
-// Banquet prototype (?banquet=1): a board four screens big. Plain shapes stand
-// in for art. This file draws the big board, its objects and orders, moves the
-// camera, and reads the thumbstick. The rules live in engine.js.
+// Banquet draws the table and orders, follows the hero and reads the thumbstick.
+// The rules live in engine.js.
 import * as THREE from "./vendor/three.module.min.js";
+import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
+import { assetBytes, assetURL, banquetArt } from "./assets.js";
 
 const TS = window.TiltSurvivors;
 const { ARENA } = TS;
@@ -44,8 +45,8 @@ function merged(parts) {
 function blockShape(kind, r) {
   const y = (h) => (o) => { o.position.y = h; };
   if (kind === "stand") return merged([
-    [new THREE.CylinderGeometry(r, r, 0.12, 32), "#fff6ea", y(0.06)], [new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.4, 28), "#f3a9bd", y(0.32)],
-    [new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.08, 28), "#fffaf2", y(0.55)], [new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.34, 24), "#f3a9bd", y(0.76)],
+    [new THREE.CylinderGeometry(r, r, 0.12, 32), "#fff6ea", y(0.06)], [new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.4, 28), "#d1a583", y(0.32)],
+    [new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.08, 28), "#fffaf2", y(0.55)], [new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.34, 24), "#d1a583", y(0.76)],
     [new THREE.SphereGeometry(r * 0.16, 14, 10), "#d5333f", y(1.02)]]);
   if (kind === "pot") return merged([
     [new THREE.CylinderGeometry(r, r, 0.06, 32), "#f5e6c8", y(0.03)],
@@ -53,12 +54,12 @@ function blockShape(kind, r) {
     [new THREE.CylinderGeometry(r * 0.1, r * 0.17, r * 0.7, 12), "#3f8f93", (o) => { o.position.set(r * 0.85, r * 0.6, 0); o.rotation.z = -0.9; }],
     [new THREE.TorusGeometry(r * 0.35, r * 0.08, 8, 20), "#3f8f93", (o) => { o.position.set(-r * 0.9, r * 0.55, 0); }],
     [new THREE.CylinderGeometry(r * 0.42, r * 0.5, 0.1, 20), "#f5e6c8", y(r * 1.12)], [new THREE.SphereGeometry(r * 0.13, 12, 8), "#f5e6c8", y(r * 1.25)]]);
-  return merged([[new THREE.CylinderGeometry(r * 0.9, r * 0.8, 0.6, 24), "#eeb3c6", y(0.3)], [new THREE.CylinderGeometry(r * 0.75, r * 0.75, 0.16, 24), "#c98a4a", y(0.68)]]);
+  return merged([[new THREE.CylinderGeometry(r * 0.9, r * 0.8, 0.6, 24), "#aacacb", y(0.3)], [new THREE.CylinderGeometry(r * 0.75, r * 0.75, 0.16, 24), "#9e7456", y(0.68)]]);
 }
-function blockMesh(b) {
+function blockMesh(b, model) {
   const key = b.kind + b.r;
-  if (!blockShapes.has(key)) blockShapes.set(key, blockShape(b.kind, b.r));
-  const mesh = new THREE.Mesh(blockShapes.get(key), blockMaterial);
+  if (!model && !blockShapes.has(key)) blockShapes.set(key, blockShape(b.kind, b.r));
+  const mesh = model || new THREE.Mesh(blockShapes.get(key), blockMaterial);
   mesh.castShadow = mesh.receiveShadow = mesh.userData.shared = true;
   if (b.kind === "pot") mesh.rotation.y = b.id;
   mesh.position.set(sx(b.x), 0, sz(b.y));
@@ -69,6 +70,9 @@ export class Banquet {
   constructor(getRenderer) {
     this.getRenderer = getRenderer;
     this.group = null; this.meshes = new Map();
+    this.models = {};
+    this.board = this.grain = null;
+    this.artReady = null;
     this.x = this.z = 0; this.measured = 0; this.hudBottom = 0;
     const el = (cls, text = "") => { const d = document.createElement("div"); d.className = cls; d.textContent = text; d.hidden = true; document.body.appendChild(d); return d; };
     this.pill = el("bq-pill");
@@ -80,42 +84,112 @@ export class Banquet {
   get on() { return !!this.group; }
   get r() { return this.getRenderer(); }
 
+  prepareArt() {
+    if (this.artReady) return this.artReady;
+    const models = new GLTFLoader(), textures = new THREE.TextureLoader();
+    const texture = async (file) => textures.loadAsync(assetURL(file)).catch(() => null);
+    this.artReady = Promise.all([
+      texture(banquetArt.board).then((map) => {
+        if (map) map.colorSpace = THREE.SRGBColorSpace;
+        this.board = map;
+      }),
+      texture(banquetArt.grain).then((map) => {
+        if (map) { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.needsUpdate = true; }
+        this.grain = map;
+      }),
+      ...Object.entries(banquetArt.models).map(async ([kind, file]) => {
+        try {
+          const { scene } = await models.parseAsync(await assetBytes(file), "");
+          scene.updateMatrixWorld(true);
+          const pieces = [];
+          scene.traverse((node) => { if (node.isMesh) pieces.push(node); });
+          if (pieces.length !== 1 || Array.isArray(pieces[0].material)) return;
+          const [mesh] = pieces;
+          mesh.geometry.applyMatrix4(mesh.matrixWorld);
+          this.models[kind] = mesh;
+        } catch { /* An unavailable prop uses the procedural shape. */ }
+      })
+    ]);
+    return this.artReady;
+  }
+
+  model(kind) {
+    const source = this.models[kind];
+    if (!source) return null;
+    const mesh = new THREE.Mesh(source.geometry, source.material);
+    mesh.castShadow = mesh.receiveShadow = mesh.userData.shared = true;
+    return mesh;
+  }
+
+  boardMaterial(fallback, W, H) {
+    const map = this.board || fallback;
+    const material = new THREE.MeshLambertMaterial({ color: map ? "#ffffff" : "#ead1a6", map });
+    if (this.board && this.grain) {
+      // Apply the tile in the board's draw, preserving contrast with a light mix.
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.banquetGrain = { value: this.grain };
+        shader.uniforms.banquetGrainRepeat = { value: new THREE.Vector2(W, H) };
+        shader.fragmentShader = "uniform sampler2D banquetGrain;\nuniform vec2 banquetGrainRepeat;\n" +
+          shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+          float woodGrain = texture2D(banquetGrain, vMapUv * banquetGrainRepeat).r;
+          diffuseColor.rgb *= mix(1.0, woodGrain, 0.12);`);
+      };
+    }
+    return material;
+  }
+
   start(g) {
     this.stop();
     const r = this.r, W = g.arena.w, H = g.arena.h, mx = sx(W / 2), mz = sz(H / 2);
     const group = this.group = new THREE.Group();
-    const wood = r.boardTex.bistro?.clone();
+    const wood = this.board ? null : r.boardTex.bistro?.clone();
     if (wood) { wood.wrapS = wood.wrapT = THREE.MirroredRepeatWrapping; wood.repeat.set(2, 2); wood.needsUpdate = true; }
-    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), new THREE.MeshLambertMaterial({ color: wood ? "#ffffff" : "#ead1a6", map: wood || null }));
+    const board = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, H), this.boardMaterial(wood || null, W, H));
     board.position.set(mx, -0.2, mz); board.receiveShadow = true;
     group.add(board);
-    const rim = mat("#8a5a33"), t = 0.36;
-    for (const [w, d, x, z] of [[W + 2 * t, t, 0, H / 2 + t / 2], [W + 2 * t, t, 0, -H / 2 - t / 2], [t, H, -W / 2 - t / 2, 0], [t, H, W / 2 + t / 2, 0]]) {
-      const m = solid(new THREE.BoxGeometry(w, 0.5, d), rim, 0.05); m.position.x = mx + x; m.position.z = mz + z; group.add(m);
+    const rim = this.model("rim");
+    if (rim) {
+      rim.position.set(mx, 0, mz);
+      group.add(rim);
+    } else {
+      const woodEdge = mat("#8a5a33"), t = 0.36;
+      for (const [w, d, x, z] of [[W + 2 * t, t, 0, H / 2 + t / 2], [W + 2 * t, t, 0, -H / 2 - t / 2], [t, H, -W / 2 - t / 2, 0], [t, H, W / 2 + t / 2, 0]]) {
+        const mesh = solid(new THREE.BoxGeometry(w, 0.5, d), woodEdge, 0.05);
+        mesh.position.x = mx + x; mesh.position.z = mz + z;
+        group.add(mesh);
+      }
     }
     const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#c08a8c" }));
     under.position.set(mx, -0.45, mz); group.add(under);
-    // Coloured corners and a centre mark, so players can tell where they are.
-    [["#e9a0a6", 0, 0], ["#8fc7c2", 1, 0], ["#f0c466", 0, 1], ["#a9b8e6", 1, 1]].forEach(([color, i, j]) => {
-      const rug = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false }));
-      rug.position.set(sx(i ? W - 4.5 : 4.5), 0.006, sz(j ? H - 5 : 5)); group.add(rug);
-    });
-    const centre = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff3dc", transparent: true, opacity: 0.8, depthWrite: false }));
-    centre.position.set(mx, 0.006, mz); group.add(centre);
-    for (const b of g.blocks) { const m = blockMesh(b); group.add(m); this.meshes.set(b.id, m); }
+    if (!this.board) {
+      // Coloured corners and a centre mark, so players can tell where they are.
+      [["#e9a0a6", 0, 0], ["#8fc7c2", 1, 0], ["#f0c466", 0, 1], ["#a9b8e6", 1, 1]].forEach(([color, i, j]) => {
+        const rug = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false }));
+        rug.position.set(sx(i ? W - 4.5 : 4.5), 0.006, sz(j ? H - 5 : 5)); group.add(rug);
+      });
+      const centre = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff3dc", transparent: true, opacity: 0.8, depthWrite: false }));
+      centre.position.set(mx, 0.006, mz); group.add(centre);
+    }
+    for (const b of g.blocks) { const m = blockMesh(b, this.model(b.kind)); group.add(m); this.meshes.set(b.id, m); }
     // Orders: a beacon over the target and six cherries.
     this.beacon = new THREE.Group();
     const gold = new THREE.MeshBasicMaterial({ color: "#ffd23f" });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 20).rotateX(Math.PI), gold); cone.position.y = 1.5;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.15, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd23f", transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.03;
-    const bell = solid(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat("#f2c14e", { metalness: 0.3, roughness: 0.35 }), 0.06);
-    this.beacon.add(cone, ring, bell);
+    const bell = this.model("bell") || solid(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat("#f2c14e", { metalness: 0.3, roughness: 0.35 }), 0.06);
+    this.beacon.add(cone, ring, bell); this.beacon.visible = false;
     group.add(this.beacon);
     this.cherries = Array.from({ length: 6 }, () => {
       const c = new THREE.Group(), glow = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd23f", transparent: true, opacity: 0.9, depthWrite: false }));
       glow.position.y = 0.02;
-      const stem = solid(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 6), mat("#4f7d3a"), 0.6); stem.rotation.z = 0.3;
-      c.add(solid(new THREE.SphereGeometry(0.26, 18, 14), mat("#d5333f", { roughness: 0.3 }), 0.28), stem, glow);
+      const cherry = this.model("cherry");
+      if (cherry) c.add(cherry, glow);
+      else {
+        const stem = solid(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 6), mat("#4f7d3a"), 0.6);
+        stem.rotation.z = 0.3;
+        c.add(solid(new THREE.SphereGeometry(0.26, 18, 14), mat("#d5333f", { roughness: 0.3 }), 0.28), stem, glow);
+      }
+      c.visible = false;
       group.add(c); return c;
     });
     r.scene.add(group);
@@ -132,7 +206,7 @@ export class Banquet {
     if (!this.group) return;
     const r = this.r;
     r.scene.remove(this.group);
-    this.group.traverse((o) => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
+    this.group.traverse((o) => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); if (o.material.map !== this.board) o.material.map?.dispose(); o.material.dispose(); } });
     this.group = null; this.meshes.clear(); this.x = this.z = 0;
     r.sun.position.copy(this.sunAt); r.sun.target.position.set(0, 0, 0);
     r.big = null;
@@ -155,7 +229,7 @@ export class Banquet {
     const sun = this.r.sun;
     sun.position.copy(this.sunAt); sun.position.x += this.x; sun.position.z += this.z;
     sun.target.position.set(this.x, 0, this.z);
-    for (const b of g.blocks) if (!this.meshes.has(b.id)) { const m = blockMesh(b); this.group.add(m); this.meshes.set(b.id, m); }
+    for (const b of g.blocks) if (!this.meshes.has(b.id)) { const m = blockMesh(b, this.model(b.kind)); this.group.add(m); this.meshes.set(b.id, m); }
     for (const [id, mesh] of this.meshes) if (!g.blocks.some((b) => b.id === id)) { this.group.remove(mesh); this.meshes.delete(id); }
     const o = g.order;
     const bob = reduceMotion ? 0 : Math.sin(t * 4) * 0.12;
