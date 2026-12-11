@@ -63,3 +63,10 @@ The Bistro docket, bamboo-tea cup and tiled worktop, the picnic basket,
 stitched cloth and lawn, and the freezer drawer, handle, vent and dial were
 modelled and shaded for Tilt Survivors. Their editable masters are in
 `shared-assets/art-source/tilt-survivors/blender/tabletop-finish/`.
+
+## Bistro Banquet proof
+
+The Banquet board, Bistro teapot, two-tier sponge stand and service bell
+are original Tilt Survivors art. Editable board art, Blender sculpts and
+the phone-scale preview live under the Tilt Survivors app's
+`_incoming/banquet-1.2-2026-12-11/` folder in the SnackPack Universe monorepo.
