@@ -15,11 +15,11 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 #veil.overlay #sheet{background:var(--cream);border-radius:22px;border:1px solid var(--edge);width:min(100%,560px)}
 #sheet h1[tabindex]:focus{outline:0}
 @media(orientation:portrait){
-  #tray,#hud.left-handed #tray{flex-direction:row;top:auto;right:auto;left:50%;bottom:max(69px,env(safe-area-inset-bottom));transform:translateX(-50%)}
+  #tray,#hud.left-handed #tray{flex-direction:row;top:auto;right:auto;left:50%;bottom:max(69px,var(--safe-bottom));transform:translateX(-50%)}
   #tray button{width:clamp(44px,17vw,76px);height:clamp(44px,17vw,76px)}
   #clue{bottom:calc(80px + 17vw);max-width:90vw}
 }
-#clue{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;max-width:min(440px,60vw);background:var(--plum);color:#fff6e2;border-radius:14px;padding:8px 14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}#clue.on{opacity:1}
+#clue{position:fixed;left:50%;bottom:max(12px,var(--safe-bottom));transform:translateX(-50%);margin:0;max-width:min(440px,60vw);background:var(--plum);color:#fff6e2;border-radius:14px;padding:8px 14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}#clue.on{opacity:1}
 #glow{position:fixed;width:46vmin;height:46vmin;margin:-23vmin;border-radius:50%;background:radial-gradient(#ffe98acc,#ffd94a66 55%,#ffd94a00 70%);opacity:0;pointer-events:none;transition:opacity .4s}
 #glow.narrow{width:26vmin;height:26vmin;margin:-13vmin}#glow.on{opacity:1;animation:pulse .9s infinite alternate}@keyframes pulse{to{transform:scale(1.12)}}
 #arrow{position:fixed;margin:-22px;width:44px;height:44px;line-height:44px;text-align:center;font-size:34px;color:#ffd94a;-webkit-text-stroke:2px #33262b;opacity:0;pointer-events:none}#arrow.on{opacity:1}
@@ -35,7 +35,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .peek-art{position:absolute;inset:0;z-index:-2}
 .peek-art img{width:100%;height:100%;display:block;object-fit:cover;object-position:68% 22%}
 .home-peek::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#13271eee 0%,#162a1dcc 28%,#162a1d36 48%,transparent 64%);pointer-events:none}
-.home-peek .home-menu{padding:clamp(18px,5vw,82px);gap:clamp(10px,2.6vh,25px);min-width:0}
+.home-peek .home-menu{--home-block:clamp(18px,5vw,82px);--home-inline:var(--home-block);padding:max(var(--home-block),var(--menu-top,0px)) var(--home-inline) max(var(--home-block),var(--menu-bottom,0px)) max(var(--home-inline),var(--menu-left,0px));gap:clamp(10px,2.6vh,25px);min-width:0}
 .home-peek .home-title{font-size:clamp(3rem,min(8vw,19svh),8rem);line-height:.8;text-shadow:0 3px 18px #081b16b0}
 .home-peek .home-title span{color:#ffd477}
 .home-peek .home-title small{font-size:clamp(.66rem,1.6vw,1rem);letter-spacing:.21em;margin-top:.95em;color:#fff3d4}
@@ -45,7 +45,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .home-peek .home-links .button{background:#233c2de8;color:#fff3d4;border-color:#fbeab86c}
 .home-peek .home-actions .primary:focus-visible,.home-peek .home-links .button:focus-visible{outline:3px solid #fff3d4}
 @media(max-height:450px) and (min-width:650px){
-  .home-peek .home-menu{padding:14px clamp(18px,4vw,55px);gap:10px}
+  .home-peek .home-menu{--home-block:14px;--home-inline:clamp(18px,4vw,55px);gap:10px}
 }
 @media(max-height:340px) and (min-width:650px){
   .home-peek .home-title{font-size:clamp(2.65rem,16svh,3.4rem)}
@@ -55,12 +55,12 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 }
 @media(max-width:649px) and (orientation:landscape){
   .home-peek{grid-template-columns:minmax(230px,49%) 1fr}
-  .home-peek .home-menu{padding:10px 15px;gap:7px}
+  .home-peek .home-menu{--home-block:10px;--home-inline:15px;gap:7px}
   .home-peek .home-title{font-size:clamp(2.45rem,15svh,4.5rem)}
 }
 @media(max-width:649px) and (orientation:portrait){
   .home-peek{grid-template-columns:1fr}
-  .home-peek .home-menu{align-self:end;padding:24px;gap:12px}
+  .home-peek .home-menu{align-self:end;--home-block:24px;gap:12px;padding-right:max(var(--home-inline),var(--menu-right,0px))}
   .peek-art img{object-position:80% top}
   .home-peek::before{background:linear-gradient(0deg,#13271e 4%,#13271eea 34%,#13271e47 60%,transparent 82%)}
   .home-peek .home-title{font-size:clamp(3rem,14vw,5rem)}
