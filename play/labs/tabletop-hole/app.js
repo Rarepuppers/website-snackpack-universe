@@ -762,7 +762,7 @@ function settings() {
   $("sheet-title").focus({ preventScroll: true });
   $("done").addEventListener("click", home);
   $("privacy")?.addEventListener("click",() => host.send("privacy"));
-  $("settings-full-game")?.addEventListener("click",openFullGame);
+  $("settings-full-game")?.addEventListener("click",() => host.send("full-game", "settings"));
 }
 
 function orderName(type, quantity) {
