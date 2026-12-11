@@ -25,13 +25,16 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
   const positions=ridge?ridgePins:honey?honeyPins:chapterPins;
   const townStatus=status(save,selected);
   const tags={Restored:['saved','✓'],'Under siege':['siege','×'],Locked:['locked','–'],'In development':['locked','–'],'Full Game':['locked','–']};
+  const townStates=region.battles.map(battle=>campaignAccess(save,battle));
+  const nextTown=townStates.indexOf('Under siege');
   const pins=region.names.map((name,position)=>{
     const index=BATTLE_IDS.indexOf(region.battles[position]);
-    const state=status(save,index);
+    const state=townStates[position];
+    const isNext=position===nextTown;
     const [classes,mark]=tags[state];
     const [x,y]=positions[position];
-    return button(`town-${index}`,`<span class="pin-symbol" aria-hidden="true">${mark}</span><span class="pin-name">${name}</span>`,
-      `chapter-pin ${classes}`,`style="--px:${x}%;--py:${y}%" aria-label="${name}, ${state}" aria-pressed="${selected===index}"`);
+    return button(`town-${index}`,`<span class="pin-symbol" aria-hidden="true">${mark}</span><span class="pin-name">${name}</span>${isNext?'<span class="pin-next" aria-hidden="true">›</span>':''}`,
+      `chapter-pin ${classes}${isNext?' next-town':''}`,`style="--px:${x}%;--py:${y}%" aria-label="${name}, ${state}${isNext?', Next town':''}" aria-pressed="${selected===index}"`);
   }).join('');
   const unlocked=['Under siege','Restored'].includes(townStatus);
   const stars=save.stars[BATTLE_IDS[selected]];
@@ -64,11 +67,13 @@ export function chapter({save,selected,battles,button,selectedMode,heroChoice}) 
     <div class="map-layout">
       <nav class="chapter-board" data-kingdom="${region.id}" data-bridge="${chapterDone?'cleared':region.id==='bakery'&&save.stars['bakery-bridge']?'restored':'siege'}" aria-label="${region.name} landmarks">${chapterDone?vistaDressing(region.id,save.settings['High graphics']):''}${pins}</nav>
       <section class="panel map-brief" aria-labelledby="brief-town">
-        <small class="map-count">${count}/${region.battles.length} towns cleared</small><h3 id="brief-town">${region.names[local]}</h3>
-        <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
-        <p class="map-note">${modeHint||lockHint||note}</p>
-        ${challengeHint?`<p class="map-note">${challengeHint}</p>`:''}
-        ${modes}${heroes}
+        <div class="map-brief-details">
+          <small class="map-count">${count}/${region.battles.length} towns cleared</small><h3 id="brief-town">${region.names[local]}</h3>
+          <p class="town-state">${stars?`${stars}/3 stars · ` : ''}${townStatus}</p>
+          <p class="map-note">${modeHint||lockHint||note}</p>
+          ${challengeHint?`<p class="map-note">${challengeHint}</p>`:''}
+          ${modes}${heroes}
+        </div>
         ${townStatus==='Full Game'?button('offer','See Full Game','accent'):button('start',startLabel,'accent',unlocked?'':'disabled')}
       </section>
     </div>`;

@@ -23,8 +23,8 @@ let speed=1,clock=0,carry=0,hudTick=-1,lastWidth=0,lastHeight=0,perf;
 let byBattle=[];
 let inspectionPlot=null, inspectionTimer, inspectionCloseTimer;
 
-function focusAction(action) {
-  app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
+function focusAction(action,preventScroll=true) {
+  app.querySelector(`[data-action="${action}"]`)?.focus({preventScroll});
 }
 
 function setScreen(next,html) {
@@ -748,7 +748,7 @@ document.addEventListener('click',({target,clientX,clientY})=>{
     if (!modeUnlocked(save,BATTLE_IDS[selected],mode)) return;
     selectedMode=mode;
     navigate('map');
-    focusAction(action);
+    focusAction(action,false);
   } else if (action.startsWith('hero-')) {
     const hero=action.slice(5);
     if (!heroUnlocked(save,hero,BATTLE_IDS[selected])) return;
@@ -758,7 +758,7 @@ document.addEventListener('click',({target,clientX,clientY})=>{
       writeSave(save);
     }
     navigate('map');
-    focusAction(action);
+    focusAction(action,false);
   } else if (action.startsWith('region-')) changeRegion(Number(action.slice(7)));
   else if (action.startsWith('plot-') && board && !stopped) {
     const plot=action.slice(5);

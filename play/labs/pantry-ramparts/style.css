@@ -83,11 +83,17 @@ small {font-weight:650}
 .chapter-pin.saved .pin-symbol {background:#35694f;color:#f1ffdb}
 .chapter-pin.mastered .pin-symbol {background:#c7882e;color:#26190e}
 .chapter-pin.siege .pin-symbol {background:#994534;color:#fff2d3}
-.chapter-pin.siege[aria-pressed="false"] .pin-symbol {outline:2px dashed #f2c56e;outline-offset:2px}
+.chapter-pin.next-town .pin-symbol {box-shadow:0 0 0 2px #aee9ca,0 2px 6px #22150cbb}
+.pin-next {
+  position:absolute;top:3px;right:2px;display:grid;place-items:center;
+  width:17px;height:17px;border:1px solid #163c2c;border-radius:50%;
+  background:var(--teal);color:#163c2c;font-size:17px;font-weight:900;
+}
 .chapter-pin.locked .pin-symbol {background:#5d574f;color:#f1e6cf}
 .chapter-pin[aria-pressed="true"] {z-index:1}
 .chapter-pin[aria-pressed="true"] .pin-symbol {outline:3px solid #fff0bf;outline-offset:3px}
 .map-brief {display:grid;align-content:center;gap:6px;padding:clamp(8px,1.3vw,14px)}
+.map-brief-details {display:grid;gap:inherit}
 .map-brief h3 {font:700 clamp(25px,4vw,39px)/1 var(--serif);letter-spacing:-.025em;margin:0}
 .map-brief p {margin:0}
 .map-count {font-size:11px;color:#663b21}
@@ -178,6 +184,13 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
   .map-brief {gap:4px}
   .map-brief h3 {font-size:23px}
   .route-actions button,.battle-footer > button {font-size:12px}
+}
+@media (orientation:landscape) and (max-height:480px) and (min-width:471px) {
+  .reserve {height:100svh;grid-template-rows:auto minmax(0,1fr)}
+  .map-top h2 {min-width:0;flex-shrink:1;text-align:center}
+  .chapter-board {min-height:0}
+  .map-brief {min-height:0;grid-template-rows:minmax(0,1fr) auto;align-content:stretch}
+  .map-brief-details {min-height:0;align-content:start;overflow:auto;overscroll-behavior:contain;padding:3px;margin:-3px}
 }
 @media(max-width:470px) {
   .screen {min-height:100svh}
