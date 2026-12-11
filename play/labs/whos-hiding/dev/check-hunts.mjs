@@ -114,6 +114,23 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   say(await p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)}).isEnabled(),'clearing hunt 1 unlocks the orchard');
   say(await p.getByRole('button',{name:new RegExp('Locked.*'+selected.districts[2].name)}).isDisabled(),'later district stays locked');
   await p.close();
+
+  const midnight = await browser.newContext({
+    viewport:{width:844,height:390}, hasTouch:true, timezoneId:'Australia/Sydney',
+    storageState:{cookies:[],origins:[{origin:new URL(base).origin,localStorage:[{
+      name:'whoshiding_save_v1',
+      value:JSON.stringify({rev:1,contentRev:3,daily:{
+        '2026-12-13':{placeId:bakery.id,id:'daily',clear:true,sharp:true,golden:false,secrets:0,elapsed:1000}
+      }})
+    }]}]}
+  });
+  const daily = await open('',midnight);
+  await daily.clock.setFixedTime(new Date('2026-12-13T23:59:55+11:00'));
+  await daily.getByRole('button',{name:'Daily Hunt',exact:true}).click();
+  await daily.clock.setFixedTime(new Date('2026-12-14T00:00:05+11:00'));
+  await daily.getByRole('button',{name:'See today’s result',exact:true}).click();
+  say(await daily.getByRole('button',{name:'Play Daily Hunt',exact:true}).isVisible(),'open Daily Hunt survives midnight');
+  await midnight.close();
 }
 if (mode === 'all' || mode === 'perf-count') {
   const p = await open('?hunt=1');

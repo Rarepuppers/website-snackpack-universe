@@ -152,7 +152,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   for (const t of hunt.found) view.fx(t, FX.found);
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??56 });
   view.clampView();
-  compassAim = null; loupeMode = false; loupe = null; fling={x:0,y:0};
+  compassAim = null; loupeMode = false; resetGesture();
   $('view').setAttribute('aria-label',place.name+'. Drag to look around and tap the characters on your cards.');
   bubbles.forEach(({el})=>el.remove()); bubbles=[];
    $('loupe-button').setAttribute('aria-pressed','false');
@@ -271,7 +271,7 @@ function screen() {
     districts:()=>districtScreen(data,regionProgress(data).best),
     daily:()=>{
       const date=today(), result=save.daily[date];
-      return dailyScreen(new Date(),result?placeById(result.placeId):dailyPlace(date),result);
+      return dailyScreen(new Date(date+'T12:00:00'),result?placeById(result.placeId):dailyPlace(date),result);
     },
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
@@ -287,7 +287,7 @@ function back() { if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
 function pause() {
   if (!playing || perf) return;
-  playing = false; keep(); syncMusic(); sheet(pauseScreen(place,huntId),true);
+  playing = false; resetGesture(); keep(); syncMusic(); sheet(pauseScreen(place,huntId),true);
 }
 async function launch(id,options={},candidate=place) {
   if (switching || (id!=='daily'&&!canPlay(candidate))) return;
@@ -347,14 +347,21 @@ $('sheet').addEventListener('click',event=>{
       if (id<4&&districtOpen(regionProgress(lastPlace).best,id)) launch(id+1,{},lastPlace);
     },
     shuffle:()=>{
-      const selected=stack.at(-1).data, progress=regionProgress(selected);
+      const current=stack.at(-1);
+      const selected=current.name==='result'?placeById(current.data.placeId):current.data;
+      if (!canPlay(selected)) return;
+      const progress=regionProgress(selected);
       if (progress.best[4]) {progress.shuffle++;launch('shuffle',{seed:progress.shuffle},selected);}
     },
     'start-daily':()=>{
       const date=today();
       if (!save.daily[date]) launch('daily',{dailyDate:date,seed:dailySeed(date)},dailyPlace(date));
     },
-    'daily-result':()=>navigate('result',save.daily[today()]),
+    'daily-result':()=>{
+      const result=save.daily[today()];
+      if (result) navigate('result',result);
+      else screen();
+    },
     resume:()=>{
       const snapshot=save.now;
       if (!snapshot) return;
@@ -431,10 +438,18 @@ if (native) {
 
 // ---------- touch ----------
 const touches = new Map(); let drag = null, pinch = null, hold, fling = { x: 0, y: 0 }, lastTap = { t: 0, x: 0, y: 0 };
+function resetGesture() {
+  touches.clear();
+  clearTimeout(hold);
+  drag = pinch = loupe = null;
+  fling = {x:0,y:0};
+  lastTap.t = 0;
+}
 const el = $('view'); el.oncontextmenu = e => e.preventDefault();
 function zoomAt(px, py, scale) { const a = view.toWorld(px, py); view.view.scale = scale; view.clampView(); const b = view.toWorld(px, py); view.view.x += a.x - b.x; view.view.z += a.z - b.z; view.clampView(); }
 function panBy(dx, dy) { const a = view.toWorld(0, 0), b = view.toWorld(dx, dy); view.view.x -= b.x - a.x; view.view.z -= b.z - a.z; view.clampView(); }
 el.addEventListener('pointerdown', e => {
+  if (!playing || perf || touches.size >= 2) return;
   el.setPointerCapture?.(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); fling = { x: 0, y: 0 }; clearTimeout(hold);
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, scale: view.view.scale }; drag = loupe = null; return; }
   drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, t: e.timeStamp };
@@ -450,17 +465,26 @@ el.addEventListener('pointermove', e => {
   if (drag.moved) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; panBy(dx, dy); fling = { x: dx, y: dy }; } drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
 });
 function up(e) {
-  touches.delete(e.pointerId); clearTimeout(hold);
+  if (!touches.delete(e.pointerId)) return;
+  clearTimeout(hold);
   if (pinch) { pinch = null; drag = null; return; }
   const cancelled = e.type === 'pointercancel';
   if (loupe) { if (!cancelled) touch(loupe.x, loupe.y, 8); loupe = null; fling = { x: 0, y: 0 }; }
   else if (drag && !drag.moved && !cancelled) {
     const x = e.clientX, y = e.clientY, r = touch(x, y, tapRadius(view.view.scale, save.settings.large));
-    if (r?.type !== 'found' && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) { zoomAt(x, y, view.view.scale > 90 ? 45 : view.view.scale * 1.7); lastTap.t = 0; } else lastTap = { t: e.timeStamp, x, y };
-  } else if (drag && e.timeStamp - drag.t > 60) fling = { x: 0, y: 0 };
+    const foundSomething = r?.type === 'found' || r?.type === 'golden' || r?.type === 'gag';
+    const doubleTap = lastTap.t > 0 && e.timeStamp - lastTap.t < 320
+      && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
+    if (foundSomething) lastTap.t = 0;
+    else if (doubleTap) {
+      zoomAt(x, y, view.view.scale > 90 ? 45 : view.view.scale * 1.7);
+      lastTap.t = 0;
+    } else lastTap = {t:e.timeStamp,x,y};
+  } else if (cancelled || (drag && e.timeStamp - drag.t > 60)) fling = { x: 0, y: 0 };
   drag = null;
 }
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+el.addEventListener('lostpointercapture', e => { if (touches.has(e.pointerId)) resetGesture(); });
 el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, view.view.scale * Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('resize',()=>view.resize());
 addEventListener('keydown', e => { if (!playing) return; const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) panBy(...k); else if (e.key === '+' || e.key === '=') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale * 1.2); else if (e.key === '-') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale / 1.2); else if (e.key === 'Escape') pause(); });
