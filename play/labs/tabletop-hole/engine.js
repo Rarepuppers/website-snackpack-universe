@@ -27,6 +27,8 @@
     growEase: 6,       // how fast the radius eases to the new tier (per second)
     speed: 2.0,        // world units per second at full stick...
     speedPerR: 1.5,    // ...plus this much per unit of radius
+    crossTime: 7,      // at full stick, crossing a place takes no longer than this (seconds)...
+    crossEase: 1.1,    // ...building up over the reveal
     reach: 0.35,       // pull reaches this fraction of the radius beyond the rim
     reachAbs: 0.12,
     pull: 26,          // pull acceleration at the rim
@@ -1098,7 +1100,10 @@
         (p.t.special !== "finale" || !(level.landmark || level.town?.landmark) || g.landmark);
     };
     g.speed = function () {
-      return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : g.toySlow > 0 ? .65 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
+      var own = BALANCE.speed + BALANCE.speedPerR * g.hole.r;
+      var wanted = 2 * Math.max(g.bounds.w,g.bounds.h) / BALANCE.crossTime;
+      var eased = g.stageAt == null ? 1 : Math.min(1,(g.time - g.stageAt) / BALANCE.crossEase);
+      return (own + Math.max(0,wanted - own) * eased) * (g.slowed ? .52 : g.toySlow > 0 ? .65 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
     };
     g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? g.massShift + tierMass(g.hole.tier + 1) : null; };
     g.tierMass = function () { return g.massShift + tierMass(g.hole.tier); };
