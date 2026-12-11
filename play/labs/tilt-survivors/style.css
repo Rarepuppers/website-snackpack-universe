@@ -329,3 +329,68 @@ a.btn { text-decoration: none; text-align: center; }
 .bq-stick { position: fixed; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; border: 3px solid rgba(59, 35, 20, .35); background: rgba(255, 255, 255, .18); pointer-events: none; }
 .bq-stick i { position: absolute; left: 28px; top: 28px; width: 56px; height: 56px; border-radius: 50%; background: rgba(59, 35, 20, .5); }
 .bq-pill[hidden], .bq-arrow[hidden], .bq-stick[hidden] { display: none; }
+
+/* Automatic card picks: what just landed, under the score. */
+.got { position: fixed; left: 50%; top: calc(112px + var(--safe-top)); transform: translate(-50%, -8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(340px, calc(100vw - 32px)); padding: 6px 14px 6px 8px; border-radius: 16px; border-left: 6px solid var(--sun); background: #fffdf9f2; color: var(--ink); box-shadow: 0 3px 0 var(--line); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.got.on { opacity: 1; transform: translate(-50%, 0); }
+.got.helper { border-left-color: var(--go); } .got.stat { border-left-color: #8f7ad8; }
+.got.low { top: auto; bottom: calc(96px + var(--safe-bottom)); }
+.got.on:not(.low) ~ .toast { top: calc(180px + var(--safe-top)); }
+.got-art { flex: none; object-fit: contain; }
+.got b, .got small { display: block; line-height: 1.2; }
+.got small { font-weight: 700; color: var(--soft); }
+.reduce-motion .got { transition: none; transform: translate(-50%, 0); }
+
+/* Tablets: the home menu fills the screen. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .sheet { width: min(480px, 100%); }
+  .home-menu .sheet { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  .home-hero { flex: 1 0 44svh; }
+  .home-menu .home-hero h1 { padding: 52px 56px 0; font-size: 5rem; }
+  .home-panel { flex: none; padding: 32px max(48px, calc((100% - 680px) / 2)) 36px; }
+  .home-panel .home-blurb { max-width: none; margin-bottom: 22px; font-size: 1.15rem; }
+  .home-panel .modes { gap: 18px; }
+  .home-panel .mode { padding: 14px 16px; }
+  .mode .mode-art { height: 150px; }
+  .home-panel .mode b { font-size: 1.8rem; }
+  .home-panel .mode small, .home-panel .seg small { font-size: .95rem; }
+  .home-panel .seg button { min-height: 60px; font-size: 1.1rem; }
+  .home-panel .toggles button, .home-actions button { min-height: 50px; font-size: 1rem; }
+}
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .home-menu .sheet { flex-direction: row; }
+  .home-hero { flex: 1 1 0; min-height: 100%; }
+  .home-hero::after { background: linear-gradient(180deg, #32182f90, transparent 45%); }
+  .home-panel { flex: 0 0 480px; margin: 0; border-radius: 0; padding: 32px max(28px, var(--safe-right)) 32px 28px; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; }
+  .mode .mode-art { height: 100px; }
+}
+
+/* Banquet: the table runs under the score, so fade it behind the HUD. */
+body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset: -80px -20px -18px; background: linear-gradient(rgba(255, 248, 236, .94) 72%, rgba(255, 248, 236, 0)); pointer-events: none; }
+.modes:has(#go-banquet) #go-banquet, #go-banquet { grid-column: 1 / -1; }
+
+/* Bistro stages and their stars. */
+.stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.stage-grid button { min-height: 58px; padding: 6px 2px; border-radius: 14px; border: 2px solid transparent; background: #fff; box-shadow: 0 2px 0 var(--line); display: grid; place-items: center; align-content: center; gap: 2px; }
+.stage-grid button b { font-size: 1.1rem; }
+.stage-grid button.full { grid-column: 1 / -1; min-height: 48px; }
+.stage-grid small { color: var(--soft); font-weight: 600; }
+.stage-grid button[aria-pressed="true"] { border-color: var(--sun); background: #fff4d6; }
+.stage-grid button.locked { opacity: .6; }
+.stars { font-size: .8rem; letter-spacing: 1px; color: #d9cbb8; }
+.stars i { font-style: normal; color: #e09a12; }
+.star-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.star-list li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 10px 12px; font-weight: 700; box-shadow: 0 2px 0 var(--line); }
+.star-list i { font-style: normal; font-size: 1.3rem; line-height: 1; color: #d9cbb8; }
+.star-list .got-star i { color: #e09a12; }
+.star-list small { margin-left: auto; color: var(--soft); font-weight: 800; }
+.toast.order { background: #3b2314; color: #ffe9a8; }
+
+/* Surprise me, Banquet plates and named goals */
+.chips .surprise b { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #f6b73c; color: #3b2314; }
+.plates { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; padding: 0; text-align: center; }
+.plates li { display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 13px; }
+.plates small { color: #6f5442; line-height: 1.2; }
+.plates i { width: 38px; height: 38px; border-radius: 50%; background: #efe4d3; box-shadow: inset 0 0 0 5px #fff8ee, 0 0 0 1px #d9c8b2; }
+.plates .plate-bronze i { background: #c58250; } .plates .plate-silver i { background: #b9c0c8; } .plates .plate-gold i { background: #f2be3e; }
+.goals li span b, .goals li span small { display: block; } .goals li { display: flex; gap: 8px; }

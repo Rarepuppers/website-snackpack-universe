@@ -49,6 +49,48 @@ if (arg === "same") {
   }
   ok = ok && finite && vortices >= 2;
   console.log(`double vortex: ${finite && vortices >= 2 ? "OK" : "FAILED"}`);
+  // Automatic picks never leave the run waiting, and match picking the same cards by hand.
+  const runPicks = (auto) => {
+    const r = TS.createGame({ seed: 11, mode: "survivors", table: "bistro" });
+    r.autoPick = auto;
+    let waited = 0;
+    for (let i = 0; i < 60 * 180; i++) {
+      r.step(TS.botInput(r, 1));
+      if (r.status === "cards") { waited++; while (r.status === "cards") r.pick(TS.botPick(r), true); }
+    }
+    return { waited, key: [r.score, r.kills, r.cardsTaken, r.player.x, r.player.y].join() };
+  };
+  const auto = runPicks(true), hand = runPicks(false);
+  const picksOk = auto.waited === 0 && hand.waited > 3 && auto.key === hand.key;
+  ok = ok && picksOk;
+  console.log(`auto picks: ${picksOk ? "OK" : "FAILED"}`);
+  // A Banquet run meets both bosses and can be finished.
+  {
+    let met = 0, won = false;
+    for (let seed = 1; seed <= 8 && !won; seed++) {
+      const r = TS.createGame({ seed, mode: "banquet", table: "bistro" });
+      r.autoPick = true; met = 0;
+      while ((r.status === "playing" || r.status === "cards") && r.time < 900) {
+        r.step(TS.botInput(r, 1));
+        for (const e of r.events) if (e.type === "boss") met++;
+      }
+      won = r.cleared && met === 2 && r.course === TS.BANQUET.courses;
+    }
+    ok = ok && won;
+    console.log(`banquet: ${won ? "OK" : "FAILED"}`);
+  }
+  // Every stage can be finished with its skill star.
+  for (const st of TS.STAGES) {
+    let won = false;
+    for (let seed = 1; seed <= 8 && !won; seed++) {
+      const r = TS.createGame({ seed, mode: "survivors", stage: st.id });
+      r.autoPick = true;
+      while (r.status === "playing" && r.time < 300) r.step(TS.botInput(r, 1));
+      won = r.cleared && st.skill.value(r) >= st.skill.need;
+    }
+    ok = ok && won;
+    console.log(`${st.id}: ${won ? "OK" : "FAILED"}`);
+  }
   process.exit(ok ? 0 : 1);
 }
 

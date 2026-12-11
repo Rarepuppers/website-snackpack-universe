@@ -15,7 +15,7 @@ const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
-// ?banquet=1 opens the big-board prototype. Its runs are never saved.
+// ?banquet=1 opens the big-board mode while it is being tested.
 const BANQUET = query.get("banquet") === "1" || window.TiltSurvivorsNative?.banquet === true;
 const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
@@ -26,17 +26,19 @@ const FEEL = query.get("feel") === "1" || window.TiltSurvivorsNative?.feel === t
 const feel = { pause: 1 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
-const diagnosticsOn = () => DEV || save.performanceDiagnostics;
+// Test builds and test links only. Players never see the diagnostics.
+const TESTING = DEV || BANQUET || FEEL || query.get("qa") === "1";
+const diagnosticsOn = () => DEV || (TESTING && save.performanceDiagnostics);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ════ Save ════════════════════════════════════════════════════════
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
-    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, tiltDiagnostics: false, runs: 0,
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
-    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, graphics: null
+    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, surprise: false, lastSurprise: null, banquetPro: false, banquetOffered: false, crumbTrail: true, graphics: null
   };
 }
 const save = (() => {
@@ -90,7 +92,7 @@ function track(event, data) {
   if (native && native.send) native.send("stat", Object.assign({ event }, data));
 }
 // source says which button opened the offer: menu, locked_table,
-// locked_character, locked_difficulty, bistro_clear or table_of_day.
+// locked_character, locked_difficulty, bistro_clear, banquet_clear or table_of_day.
 let nativeOfferContext = null;
 function askFullGame(source, returnTo = rememberMenu(), unlockedReturn = returnTo) {
   const native = window.TiltSurvivorsNative;
@@ -153,6 +155,27 @@ document.addEventListener("error", ({ target }) => {
   if (save.tiltDiagnostics) console.debug("Tilt Survivors art unavailable", target.className);
 }, true);
 
+// Surprise me picks a hero the player owns, never the same one twice running.
+const ownedHeroes = () => TS.CHARACTER_IDS.filter((id) => open("character", id));
+function runHero() {
+  if (!save.surprise) return save.character;
+  const pool = ownedHeroes().filter((id) => id !== save.lastSurprise);
+  return save.lastSurprise = pool[Math.floor(Math.random() * pool.length)];
+}
+const surpriseChip = () => `<button type="button" class="surprise" data-surprise aria-pressed="${save.surprise}"><span><b aria-hidden="true">?</b> Surprise me</span></button>`;
+function wireSurprise() {
+  sheet.querySelector("[data-surprise]").onclick = () => { save.surprise = !save.surprise; persist(); menu(); sheet.querySelector("[data-surprise]").focus({ preventScroll: true }); };
+}
+const runCoins = (g) => Math.floor(g.coins * (g.surprise ? 1.2 : 1));
+const earnedStars = () => TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
+const TRAIL_STARS = 5;
+const heroTrail = () => save.crumbTrail && earnedStars() >= TRAIL_STARS;
+// Banquet plates are for show. Either control and either difficulty counts.
+const PLATES = [["bronze", "Bronze", `Reach course 3`], ["silver", "Silver", "Finish the Banquet"], ["gold", "Gold", "Finish with no hearts lost"]];
+function platesWon() {
+  const all = Object.keys(save.records).filter((k) => k.startsWith("banquet:")).map((k) => save.records[k]);
+  return { bronze: all.some((r) => r.bestCourse >= 3), silver: all.some((r) => r.clears > 0), gold: all.some((r) => r.flawless > 0) };
+}
 function heroChips(field, selected) {
   return TS.CHARACTER_IDS.map((id) => {
     const locked = !open("character", id);
@@ -420,6 +443,7 @@ let state = "menu";            // menu | calibrate | play | paused | cards | cle
 const heartIcon = (gone) => `<img src="${assetURL(menuIcon("heart"))}" alt=""${gone ? ' class="gone"' : ""}>`;
 let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
+let screenLit = false;
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
 let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
 let controlSwitched = false;
@@ -510,7 +534,7 @@ function frame(now) {
         Sound.play("graze_whoosh", "whoosh", { volume: 0.5 + game.mult * 0.1 });
       }
       wasGrazing = grazing;
-      if (game.status === "cards" && state === "play") cardsScreen();
+      if (game.status === "cards" && state === "play" && !game.autoPick) cardsScreen();
       else if (game.status === "cleared" && state === "play" && now >= clearedAt) clearedScreen();
     }
     if (now - lastHudAt >= 31) { hud(); lastHudAt = now; }
@@ -521,7 +545,7 @@ function frame(now) {
   const live = state === "play";
   if (motionActive && !document.hidden && (live || now - lastRender >= 1000 / 24)) {
     renderer.render(game, Math.min(0.1, (now - lastRender) / 1000), {
-      reduceMotion: save.reduceMotion, trackQuality: live && now - liveRunSince > 1000,
+      reduceMotion: save.reduceMotion, trayHalo: save.trayHalo, arrivalGlow: save.arrivalGlow, trackQuality: live && now - liveRunSince > 1000,
       alpha: live && game.status === "playing" ? Math.min(1, acc / TS.DT) : 1
     });
     lastRender = now;
@@ -536,6 +560,8 @@ function frame(now) {
       : "Waiting for tilt data";
   }
   const running = state === "play";
+  // Tilt players never touch the screen, so ask the app to keep it lit.
+  if (running !== screenLit) { screenLit = running; window.TiltSurvivorsNative?.send?.("awake", running); }
   const audible = !document.hidden && window.TiltSurvivorsNative?.active !== false;
   const track = game.bosses.length ? "boss" : game.table === "picnic" || game.table === "freezer" ? game.table : "play";
   Sound.sync(BOT || !audible ? null : running ? track : state === "menu" ? "menu" : null,
@@ -621,12 +647,15 @@ function react(events) {
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
       case "go": toast(game.banquet ? `Course ${game.course} of ${TS.BANQUET.courses}!` : "Go!", game.banquet ? "level" : ""); break;
-      case "order": toast(e.kind === "cherries" ? "Order up: six cherries!" : "Order up: reach the gold bell!", "level"); Sound.play("spawn_warn", "tray"); break;
+      case "order": toast("Order up: " + ({ cherries: "six cherries!", stand: "reach the gold bell!", jars: "break three jars!", pack: "beat three champions!" })[e.kind], "order"); Sound.play("spawn_warn", "tray"); break;
       case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("goal_earned", "chime"); haptic("success", 60); renderer.heroGlow(); break;
       case "order-miss": toast("Order missed"); break;
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
       case "jar": renderer.burst(e.x, e.y, "#f7b9cf", 14); Sound.play("ice_shatter"); haptic("medium", 30); break;
+      case "card": gotCard(e.id, e.rank); break;   // only automatic picks land here
+      case "treat": if (e.heal) { toast("Picnic Treat: +1 heart", "upgrade"); Sound.play("card_pick", "card"); } break;
       case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
+      case "skill": toast("Skill star!", "level"); Sound.play("goal_earned", "chime"); haptic("success", 40); break;
       case "course-end": Sound.play("table_cleared", "chime"); break;
       case "cleared":
         // Let the boss fall before the result covers the table.
@@ -641,6 +670,12 @@ function react(events) {
 
 // ════ HUD, toasts and pops ════════════════════════════════════════
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// The stage's clock, then how far its skill star is.
+function stageClock(g) {
+  const st = g.stage, n = Math.min(st.skill.need, Math.floor(st.skill.value(g)));
+  const time = st.boss && g.clock >= st.seconds ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
+  return `${time} · ${st.skill.short} ${n}/${st.skill.need}${g.skillDone ? " ★" : ""}`;
+}
 let lastHud = "", lastHearts = "", lastQueue = "";
 function hud() {
   const g = game;
@@ -650,7 +685,7 @@ function hud() {
   lastHud = key;
   const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
+  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${g.bosses.length ? "Boss" : mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? stageClock(g) : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
@@ -665,7 +700,7 @@ function hud() {
     $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
   }
   // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
-  $("xp").hidden = !surv;
+  $("xp").hidden = !surv || (g.stage && g.stage.cards === false);
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
   $("boss").hidden = !boss;
   if (boss) { $("boss-name").textContent = TS.BOSSES[boss.kind].name; $("boss-fill").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%"; }
@@ -689,8 +724,33 @@ function toast(text, kind = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : 1100);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : kind === "order" ? 2600 : 1100);
 }
+
+// Automatic picks say what they were without stopping the run.
+const got = document.createElement("div");
+got.className = "got"; got.setAttribute("role", "status"); got.setAttribute("aria-live", "polite");
+$("toast").before(got);
+let gotQueue = [], gotTimer = 0;
+function gotCard(id, rank) {
+  if (bistroGuide) finishBistroGuide();
+  gotQueue.push({ id, rank });
+  if (gotQueue.length > 3) gotQueue.shift();
+  if (!gotTimer) nextGot();
+}
+function nextGot() {
+  const card = gotQueue.shift();
+  gotTimer = 0;
+  if (!card) { got.classList.remove("on"); return; }
+  const C = TS.CARDS[card.id];
+  got.innerHTML = `${illustration(cardIllustration(card.id), null, 44, 44, "got-art")}<span><b>${C ? `${esc(C.name)} ${card.rank}/3` : "Picnic Treat"}</b><small>${C ? esc(C.text[card.rank - 1]) : "A heart and 20 coins"}</small></span>`;
+  // Stay clear of a hero at the top of the table.
+  const low = renderer.project(game.player.x, game.player.y).y < innerHeight * .32;
+  got.className = `got on ${C ? C.group : ""}${low ? " low" : ""}`;
+  Sound.play("card_pick", "card"); renderer.heroGlow(); haptic("light", 20);
+  gotTimer = setTimeout(nextGot, gotQueue.length ? 1000 : 1700);
+}
+function clearGot() { clearTimeout(gotTimer); gotTimer = 0; gotQueue = []; got.className = "got"; got.textContent = ""; }
 
 function coach(text, ms = 3500) {
   const c = $("coach");
@@ -803,9 +863,80 @@ function stampLabels(table) {
 const seg = (name, value, label, sub, locked) =>
   `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}"${locked ? ' class="locked"' : ""}>${label}${locked ? ' <span aria-label="locked">🔒</span>' : ""}<small>${sub}</small></button>`;
 
+// ════ Bistro stages ══════════════════════════════════════════════
+// Short runs with three stars: finish, the skill, and no hearts lost. They use
+// no upgrades, so a star always means the same thing.
+const STAGE_COINS = 20;
+const stageStars = (id) => save.stages[id] || {};
+const starCount = (id) => ["finish", "skill", "clean"].filter((k) => stageStars(id)[k]).length;
+const stageOpen = (i) => i === 0 || !!stageStars(TS.STAGES[i - 1].id).finish;
+const starRow = (n) => `<span class="stars" role="img" aria-label="${n} of 3 stars"><i>${"★".repeat(n)}</i>${"★".repeat(3 - n)}</span>`;
+const starLabels = (st) => ({ finish: st.boss ? `Beat ${TS.BOSSES[st.boss.kind].name}` : `Last ${mmss(st.seconds)}`, skill: st.skill.text, clean: "Lose no hearts" });
+// A new player starts on the first stage. Anyone with runs behind them starts
+// on the Full Course they already know.
+function chosenStage() {
+  if (save.stage === null) save.stage = save.survRuns > 0 || Object.keys(save.records).length ? "" : TS.STAGES[0].id;
+  const i = TS.STAGES.findIndex((s) => s.id === save.stage);
+  return i >= 0 && stageOpen(i) ? TS.STAGES[i] : null;
+}
+function stagePicker(now) {
+  const total = TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
+  return `<div class="choose"><span>Bistro stages · ${total}/${TS.STAGES.length * 3} stars</span><div class="stage-grid">
+    ${TS.STAGES.map((s, i) => `<button type="button" data-stage="${s.id}" aria-pressed="${now === s}" aria-label="Stage ${i + 1}, ${esc(s.name)}, ${stageOpen(i) ? `${starCount(s.id)} of 3 stars` : "locked"}" class="${stageOpen(i) ? "" : "locked"}"><b>${i + 1}</b>${stageOpen(i) ? starRow(starCount(s.id)) : "<small>🔒</small>"}</button>`).join("")}
+    <button type="button" data-stage="" class="full" aria-pressed="${!now}"><b>Full Course</b><small>10 minutes</small></button>
+  </div></div>`;
+}
+function wireStages() {
+  sheet.querySelectorAll("[data-stage]").forEach((b) => b.onclick = () => {
+    const i = TS.STAGES.findIndex((s) => s.id === b.dataset.stage);
+    if (i > 0 && !stageOpen(i)) return toast(`Finish stage ${i} first`);
+    save.stage = b.dataset.stage; persist(); menu();
+    sheet.querySelector(`[data-stage="${b.dataset.stage}"]`).focus({ preventScroll: true });
+  });
+}
+function startStage(id) {
+  const st = TS.STAGES.find((s) => s.id === id);
+  runDaily = null; runTod = false;
+  save.stage = id;
+  if (!open("character", save.character)) save.character = "corgi";
+  renderer.setTable(st.table); renderer.setHero(save.character, paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "survivors", stage: id, character: save.character, difficulty: "standard" }));
+  save.survRuns++; persist();
+  coach(st.brief, 5000);
+}
+function stageOver() {
+  const g = game, st = g.stage, i = TS.STAGES.indexOf(st), had = { ...stageStars(st.id) }, labels = starLabels(st);
+  const now = g.cleared ? { finish: true, skill: g.skillDone || st.skill.value(g) >= st.skill.need, clean: !g.hits } : {};
+  const fresh = Object.keys(labels).filter((k) => now[k] && !had[k]);
+  const stars = save.stages[st.id] = { ...had };
+  for (const k of fresh) stars[k] = true;
+  const coins = Math.floor(g.coins) + fresh.length * STAGE_COINS;
+  save.coins += coins;
+  save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);
+  const next = g.cleared ? TS.STAGES[i + 1] : null, last = g.cleared && !next;
+  persist();
+  if (!g.cleared) Sound.play("run_end"); else if (fresh.length) Sound.play("goal_earned");
+  const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
+  show(`
+    <p class="kicker">Stage ${i + 1} · ${esc(st.name)}</p>
+    <h2 id="sheet-title">${g.cleared ? "Stage cleared!" : "Out of hearts!"}</h2>
+    ${!g.cleared && threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
+    <ul class="star-list">${Object.entries(labels).map(([k, text]) => `<li class="${stars[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span><small>${fresh.includes(k) ? "New!" : stars[k] ? "Earned" : ""}</small></li>`).join("")}</ul>
+    <p class="note coins-earned">${coinArt(18)} +${coins} coins${next ? ` · Next: ${esc(next.name)}` : ""}</p>
+    ${next ? '<button type="button" class="btn primary" id="next-stage">Next stage</button>' : ""}
+    ${last ? '<button type="button" class="btn primary" id="full-course">Play the Full Course</button>' : ""}
+    <button type="button" class="btn${g.cleared ? "" : " primary"}" id="again">${g.cleared ? "Play again" : "Retry"}</button>
+    <button type="button" class="btn" id="tomenu">Menu</button>`);
+  if (next) $("next-stage").onclick = () => playButton(() => startStage(next.id));
+  if (last) $("full-course").onclick = () => { save.stage = ""; save.table = "bistro"; persist(); playButton(() => startSurvivors(false)); };
+  $("again").onclick = () => playButton(() => startStage(st.id));
+  $("tomenu").onclick = () => { if (next) { save.stage = next.id; persist(); } menu("survivors"); };
+}
+
 // The menu redraws the page it is on, so the app can refresh it after a purchase.
 function menu(page) {
   state = "menu";
+  clearGot();
   if (page) menuPage = page;
   $("hud").hidden = true;
   if (menuPage === "classic") return classicPage();
@@ -835,15 +966,16 @@ function menu(page) {
         <button type="button" id="mute">${uiIcon("sound")}${save.mute ? "Effects off" : "Effects on"}</button>
         <button type="button" id="music">${uiIcon("music")}${save.musicMuted ? "Music off" : "Music on"}</button>
         <button type="button" id="haptics">${save.haptics ? "Haptics on" : "Haptics off"}</button>
+        ${sightButtons()}
         <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
         ${save.control === "tilt" ? '<button type="button" id="tilt-setup">Tilt controls</button>' : ""}
         <button type="button" id="upgrade-resume" aria-pressed="${save.instantUpgrade}">Instant resume after upgrades ${save.instantUpgrade ? "on" : "off"}</button>
       </div>
-      <details class="qa-settings" ${save.performanceDiagnostics ? "open" : ""}>
+      ${TESTING ? `<details class="qa-settings" ${save.performanceDiagnostics ? "open" : ""}>
         <summary>Performance diagnostics</summary>
         <label><input type="checkbox" id="performance-diagnostics" ${save.performanceDiagnostics ? "checked" : ""}> Record local frame timings</label>
         ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">View report</button>' : ""}
-      </details>
+      </details>` : ""}
       <!-- Native menu actions -->
     </div>`, true);
   $("go-classic").onclick = () => menu("classic");
@@ -854,9 +986,10 @@ function menu(page) {
   $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
   $("haptics").onclick = () => { save.haptics = !save.haptics; persist(); menu(); };
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; document.body.classList.toggle("reduce-motion", save.reduceMotion); persist(); menu(); };
+  wireSight(menu);
   if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), { practice: true });
   $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
-  $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
+  if ($("performance-diagnostics")) $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(rememberMenu());
   $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
 }
@@ -904,7 +1037,7 @@ function classicPage() {
 }
 
 function goalsPage() {
-  const list = GOALS.map((g) => `<li class="${save.goals.includes(g.id) ? "done" : ""}">${save.goals.includes(g.id) ? "✓" : "○"} ${esc(g.text)}</li>`).join("");
+  const list = GOALS.map((g) => `<li class="${save.goals.includes(g.id) ? "done" : ""}">${save.goals.includes(g.id) ? "✓" : "○"} <span><b>${esc(g.name)}</b><small>${esc(g.text)}</small></span></li>`).join("");
   const next = PAINTS.find((p) => save.goals.length < p.need);
   show(`
     <p class="kicker">Classic goals</p>
@@ -918,42 +1051,65 @@ function goalsPage() {
 function survivorsPage() {
   for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
   renderer.setTable(save.table); renderer.setHero(save.character, paintColor(save));
+  const st = chosenStage();
+  if (st) renderer.setTable(st.table);
   const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
   const rec = save.records[recordKey(save.table, save.control, save.difficulty)];
   const priorCourse = TS.TABLES[save.table].courseVersion && save.records[`${save.table}:${scoreControl(save.control)}:${save.difficulty}`];
   const previous = priorCourse || (save.control === "tilt"
     ? (save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
-  const heroes = heroChips("character", save.character);
+  const heroes = heroChips("character", save.surprise && !st ? null : save.character);
   const nextM = MASTERY[ml];
   const tod = fullGame() ? null : tableOfDay();
   const stamps = tableStamps(save, save.table), labels = stampLabels(save.table);
   show(`
     <p class="kicker">Survivors</p>
-    <h2 id="sheet-title">Survive 10 minutes</h2>
-    <p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
+    <h2 id="sheet-title">${st ? esc(st.name) : "Survive 10 minutes"}</h2>
+    ${stagePicker(st)}
+    ${st ? `<p class="table-brief"><span>${esc(st.brief)}</span></p>
+    <button type="button" class="btn primary" id="play">Play stage ${TS.STAGES.indexOf(st) + 1}</button>
+    <ul class="star-list">${Object.entries(starLabels(st)).map(([k, text]) => `<li class="${stageStars(st.id)[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
+    ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
     <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
-    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
-    <div class="choose"><span>Hero</span><div class="chips">${heroes}</div>
+    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>`}
+    <div class="choose"><span>Hero</span><div class="chips">${heroes}${st ? "" : surpriseChip()}</div>
+      ${!st && save.surprise ? `<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>` : ""}${earnedStars() >= TRAIL_STARS ? `<button type="button" class="chip" id="trail" aria-pressed="${save.crumbTrail}">★ Crumb trail ${save.crumbTrail ? "on" : "off"}</button>` : ""}
       <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
-    <div class="choose"><span>Difficulty</span><div class="seg three">
+    ${st ? '<p class="note">Stages are Standard, with no shop or mastery upgrades.</p>' : `<div class="choose"><span>Difficulty</span><div class="seg three">
       ${seg("difficulty", "cozy", "Cozy", "5 hearts")}
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
+    </div></div>`}
+    ${!st && ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
+    <div class="choose"><span>Card picks</span><div class="seg">
+      ${seg("picks", "choose", "Choose", "Pause and pick one")}
+      ${seg("picks", "auto", "Auto", "Keep playing")}
     </div></div>
-    ${tod ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
-    ${rec ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}</p>` : ""}
-    ${previous ? `<p class="note">${priorCourse ? "Previous table rules" : "Previous tilt rules"} · cleared ${previous.clears}× · longest ${mmss(previous.bestTime)}</p>` : ""}
+    ${tod && !st ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
+    ${rec && !st ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}</p>` : ""}
+    ${previous && !st ? `<p class="note">${priorCourse ? "Previous table rules" : "Previous tilt rules"} · cleared ${previous.clears}× · longest ${mmss(previous.bestTime)}</p>` : ""}
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
   }
-  $("play").onclick = () => playButton(() => startSurvivors(false));
-  if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
+  sheet.querySelectorAll("[data-starter]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.starter, now = starters();
+    if (now.includes(id)) save.starters = now.filter((k) => k !== id);
+    else if (now.length < TS.SURVIVORS.slots) save.starters = [...now, id];
+    else return toast(`Turn one off first. A run starts with up to ${TS.SURVIVORS.slots}.`);
+    persist(); menu();
+  });
+  sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
+  wireStages();
+  if (!st) wireSurprise();
+  if ($("trail")) $("trail").onclick = () => { save.crumbTrail = !save.crumbTrail; persist(); menu(); };
+  $("play").onclick = () => playButton(() => st ? startStage(st.id) : startSurvivors(false));
+  if ($("tod") && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
   $("back").onclick = () => menu("home");
 }
@@ -1116,7 +1272,11 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  g.autoPick = !BOT && save.picks === "auto";
+  if (renderer) renderer.heroTrail = !BOT && g.mode === "survivors" && heroTrail();
+  clearGot();
   if (g.banquet) banquet.start(g); else banquet.stop();
+  document.body.classList.toggle("banquet", !!g.banquet);
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
@@ -1128,7 +1288,7 @@ function begin(g, { guide = false } = {}) {
   resumeRun();
   hud();
   hudEl.hidden = false;
-  renderer.fitBoard();
+  renderer.fitBoard(); renderer.warmUp();
   if (diagnosticsOn()) diagnostics.begin({ mode: g.mode, table: g.table, difficulty: g.difficulty, control: runControl, seed: g.seed });
   playReadyMs = playRequestedAt === null ? null : performance.now() - playRequestedAt;
   playRequestedAt = null;
@@ -1153,22 +1313,50 @@ function startSurvivors(todRun) {
   const tod = todRun === true && !BOT && !fullGame() ? tableOfDay() : null;
   if (tod && tod.played) return menu("survivors");
   runTod = !!tod;
+  const hero = tod || BOT ? null : runHero(), surprise = !!hero && save.surprise;
   if (tod) save.tod = tod.date;
   const opts = tod
     ? { mode: "survivors", table: tod.table, character: tod.character, difficulty: "standard",
-      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, tod.character) }
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, tod.character) }
     : BOT
     ? { mode: "survivors", table: TS.TABLES[query.get("table")] ? query.get("table") : "bistro", character: "corgi", difficulty: "standard" }
-    : { mode: "survivors", table: save.table, character: save.character, difficulty: save.difficulty,
-      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, save.character) };
+    : { mode: "survivors", table: save.table, character: hero, difficulty: save.difficulty,
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, hero) };
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   const guide = !BOT && !tod && opts.table === "bistro" && !save.bistroGuideDone;
   const seed = (Date.now() & 0x7fffffff) || 1;
   begin(createRun({ seed, ...opts }), { guide });
+  if (surprise) { game.surprise = true; if (!guide) coach(`Surprise! You are ${TS.CHARACTERS[hero].name}.`); }
   save.survRuns++; persist();
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
 }
 
+// Ways to make the table easier to read, on Home and in Pause.
+const sightButtons = (cls = "") => [["trayHalo", "Highlight trays"], ["arrivalGlow", "New crumb glow"]]
+  .map(([key, label]) => `<button type="button" class="${cls}" data-sight="${key}" aria-pressed="${save[key]}">${label} ${save[key] ? "on" : "off"}</button>`).join("");
+function wireSight(redraw) {
+  sheet.querySelectorAll("[data-sight]").forEach((b) => b.onclick = () => {
+    const key = b.dataset.sight;
+    save[key] = !save[key]; persist(); redraw();
+    sheet.querySelector(`[data-sight="${key}"]`).focus();
+  });
+}
+// Bought tray ranks start a run, but a build holds three trays. The player
+// chooses which; until then, the three highest ranks.
+const ownedTrays = () => Object.keys(save.shop.ranks).filter((id) => save.shop.ranks[id] > 0);
+function starters() {
+  const owned = ownedTrays();
+  return (save.starters || [...owned].sort((a, b) => save.shop.ranks[b] - save.shop.ranks[a])).filter((id) => owned.includes(id)).slice(0, TS.SURVIVORS.slots);
+}
+const starterRanks = () => Object.fromEntries(starters().map((id) => [id, save.shop.ranks[id]]));
+// Choose pauses for each card. Auto takes one and keeps playing.
+function setPicks(picks) { save.picks = picks; game.autoPick = !BOT && picks === "auto"; persist(); }
+
+// How full the build is: three tray cards and three helper or stat cards.
+function slotNote(g) {
+  const ids = Object.keys(g.cards), trays = ids.filter((id) => TS.CARDS[id].group === "tray").length, n = TS.SURVIVORS.slots;
+  return `Tray slots ${trays}/${n} · Helper and stat slots ${ids.length - trays}/${n}`;
+}
 // A full Sugar Cube bar pauses the run and offers three cards.
 function cardsScreen() {
   state = "cards";
@@ -1185,9 +1373,19 @@ function cardsScreen() {
   show(`
     <p class="kicker">${g.banquet ? `Course ${g.course - 1} cleared!${g.picksLeft > 1 ? ` ${g.picksLeft} cards to pick` : ""}` : `Sugar rush! Card ${g.cardsTaken + 1}`}</p>
     <h2 id="sheet-title">Pick a card</h2>
+    <p class="note">${slotNote(g)}</p>
     ${bistroGuide ? '<p class="note">Tray cards improve a pickup. Helpers and stats change how you play this run.</p>' : ""}
     <div class="cards">${cards}</div>
-    ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}`);
+    ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}
+    ${save.survRuns > 2 ? '<button type="button" class="btn" id="autopick">Auto-pick from now on</button>' : ""}`);
+  const done = () => {
+    if (renewTiltIfNeeded()) {
+      state = "paused";
+      calibrateScreen(resumeRun, { reuse: true });
+    } else {
+      resumeRun();
+    }
+  };
   sheet.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => {
     if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
     if (!game.pick(b.dataset.card, save.instantUpgrade)) return;
@@ -1195,21 +1393,21 @@ function cardsScreen() {
     Sound.play("card_pick", "card");
     const name = b.dataset.card === "treat" ? "Picnic Treat" : TS.CARDS[b.dataset.card].name;
     toast(`${name} ready`, "upgrade");
-    if (renewTiltIfNeeded()) {
-      state = "paused";
-      calibrateScreen(resumeRun, { reuse: true });
-    } else {
-      resumeRun();
-    }
+    done();
     renderer.heroGlow();
     haptic("light", 20);
   });
+  if ($("autopick")) $("autopick").onclick = () => {
+    if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
+    setPicks("auto");   // the next step takes this card too
+    done();
+  };
   if ($("reroll")) $("reroll").onclick = () => { if (game.reroll()) cardsScreen(); };
 }
 
 // After the final boss: Overtime for score, or finish with the clear.
 function clearedScreen() {
-  if (game.banquet) { game.finish(); gameOver(); return; }
+  if (game.banquet || game.stage) { if (game.stage) Sound.play("table_cleared", "chime"); game.finish(); gameOver(); return; }
   state = "cleared";
   Sound.play("table_cleared", "chime"); buzz(120);
   if (BOT) { setTimeout(() => { game.finish(); state = "play"; gameOver(); }, 800); return; }
@@ -1237,17 +1435,24 @@ function pause() {
   show(`
     <h2 id="sheet-title">Paused</h2>
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
+    ${g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
+    ${surv ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
+    ${sightButtons("btn")}
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     ${bistroGuide ? '<button type="button" class="btn" id="skip-tips">Hide Bistro tips</button>' : ""}
     ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">Performance report</button>' : ""}
+    ${g.banquet ? '<button type="button" class="btn" id="restart">Start again</button>' : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
+  if ($("restart")) $("restart").onclick = () => { recordBanquet(g); playButton(startBanquet); };
   $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
+  wireSight(pause);
+  if ($("picks")) $("picks").onclick = () => { setPicks(save.picks === "auto" ? "choose" : "auto"); pause(); $("picks").focus(); };
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);
-  $("quit").onclick = () => menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic");
+  $("quit").onclick = () => { if (g.banquet) recordBanquet(g); menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic"); };
 }
 $("pause").onclick = pause;
 document.addEventListener("visibilitychange", () => setMotionActive(!document.hidden && window.TiltSurvivorsNative?.active !== false));
@@ -1256,6 +1461,7 @@ function gameOver() {
   if (state !== "play") return;
   state = "over";
   if (game.banquet) return banquetOver();
+  if (game.stage) return stageOver();
   if (BOT) { setTimeout(BOT_MODE === "survivors" ? () => startSurvivors(false) : () => startClassic(false), 1500); return; }
   if (game.mode === "survivors") return survivorsOver();
   const g = game, daily = runDaily;
@@ -1302,7 +1508,7 @@ function gameOver() {
       <div><b>${g.level}</b><small>Level reached</small></div>
       <div><b>${Math.max(g.bestChain, g.chain)}</b><small>Best chain</small></div>
     </div>
-    ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ ${esc(f.text)}</span>`).join("")}</div>` : ""}
+    ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ <b>${esc(f.name)}</b> ${esc(f.text)}</span>`).join("")}</div>` : ""}
     <p class="note">${esc(note)}</p>
     <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
@@ -1310,15 +1516,31 @@ function gameOver() {
   $("tomenu").onclick = () => menu("classic");
 }
 
-// Banquet prototype: its own start and result pages, and one best score kept
-// apart from the save.
-const BANQUET_BEST = "sp_tilt_banquet_best";
-function banquetBest() { try { return Number(localStorage.getItem(BANQUET_BEST)) || 0; } catch (err) { return 0; } }
+// Banquet: its own start and result pages.
+// Banquet bests live in the main save, apart for Tilt and Thumbstick and for Pro, so the
+// app keeps them between launches.
+const banquetKey = (control, pro) => `banquet:bistro:${scoreControl(control)}${pro ? ":pro" : ""}`;
+const banquetRecord = (control, pro) => ({ bestScore: 0, bestCourse: 0, runs: 0, clears: 0, flawless: 0, ...save.records[banquetKey(control, pro)] });
+// Called once a run ends, including a run quit or restarted from Pause.
+// Returns the record as it stood before, and whether this run beat it.
+function recordBanquet(g) {
+  const pro = g.difficulty === "pro", before = banquetRecord(runControl, pro), score = Math.floor(g.score);
+  if (g.recorded || BOT || controlSwitched) return { before, isBest: false };
+  g.recorded = true;
+  save.records[banquetKey(runControl, pro)] = {
+    bestScore: Math.max(before.bestScore, score), bestCourse: Math.max(before.bestCourse, g.course), runs: before.runs + 1,
+    clears: before.clears + (g.cleared ? 1 : 0), flawless: before.flawless + (g.cleared && !g.hits ? 1 : 0)
+  };
+  persist();
+  return { before, isBest: score > before.bestScore };
+}
 function banquetPage() {
-  renderer.setTable("bistro"); renderer.setHero("corgi", paintColor(save));
-  const best = banquetBest();
+  if (!open("character", save.character)) save.character = "corgi";
+  if (!open("difficulty", "pro")) save.banquetPro = false;
+  renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
+  const rec = banquetRecord(save.control, save.banquetPro), plates = platesWon();
   show(`
-    <p class="kicker">Banquet · rough prototype</p>
+    <p class="kicker">Banquet · test version</p>
     <h2 id="sheet-title">A table four screens big</h2>
     <p>Follow the gold arrow to each order. Serve it for Sugar Cubes and a snack tray. Teapots and cake stands stop arrows and dashes, so hide behind them. Bump sugar jars to break them.</p>
     <div class="choose"><span>Controls</span><div class="seg">
@@ -1326,44 +1548,68 @@ function banquetPage() {
       ${seg("control", "tilt", "Tilt", "Calibrate first")}
     </div></div>
     <button type="button" class="btn primary" id="play">Play Banquet</button>
-    <p class="note">Three 60-second courses, three hearts.${best ? ` Best ${best.toLocaleString()}.` : ""}</p>
+    <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.surprise ? null : save.character)}${surpriseChip()}</div>${save.surprise ? '<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>' : ""}</div>
+    <div class="choose"><span>Difficulty</span><div class="seg">
+      <button type="button" data-pro="0" aria-pressed="${!save.banquetPro}">Standard<small>3 hearts</small></button>
+      <button type="button" data-pro="1" aria-pressed="${save.banquetPro}"${open("difficulty", "pro") ? "" : ' class="locked"'}>Pro${open("difficulty", "pro") ? "" : " 🔒"}<small>1 heart</small></button>
+    </div></div>
+    <ul class="plates" aria-label="Banquet plates">${PLATES.map(([id, name, how]) => `<li class="${plates[id] ? `plate-${id}` : ""}"><i aria-hidden="true"></i><b>${name}</b><small>${plates[id] ? "Earned" : how}</small></li>`).join("")}</ul>
+    ${rec.bestScore ? `<p class="note"><b>Best ${rec.bestScore.toLocaleString()}</b> with ${save.control === "tilt" ? "Tilt" : "Thumbstick"} · ${rec.clears ? `served ${rec.clears} ${rec.clears === 1 ? "time" : "times"}` : `reached course ${rec.bestCourse} of ${TS.BANQUET.courses}`}</p>` : ""}
+    <p class="note">Five courses and two bosses. About seven minutes.</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
+  sheet.querySelectorAll("[data-character]").forEach((b) => b.onclick = () => { const v = b.dataset.character; if (!open("character", v)) return lockedPreview("character", v); save.character = v; save.surprise = false; persist(); menu(); });
+  sheet.querySelectorAll("[data-pro]").forEach((b) => b.onclick = () => { const pro = b.dataset.pro === "1"; if (pro && !open("difficulty", "pro")) return lockedPreview("difficulty", "pro"); save.banquetPro = pro; persist(); menu(); });
+  wireSurprise();
   $("play").onclick = () => playButton(startBanquet);
   $("back").onclick = () => menu("home");
 }
 function startBanquet() {
   runDaily = null; runTod = false;
-  renderer.setTable("bistro"); renderer.setHero("corgi", BOT ? null : paintColor(save));
-  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: "corgi", difficulty: "standard" }));
-  if (!BOT) coach(save.control === "tilt" ? "Tilt to roam. Follow the gold arrow." : "Push anywhere to roam. Follow the gold arrow.");
+  const hero = BOT ? "corgi" : runHero(), pro = !BOT && save.banquetPro && open("difficulty", "pro");
+  renderer.setTable("bistro"); renderer.setHero(hero, BOT ? null : paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: hero, difficulty: pro ? "pro" : "standard" }));
+  if (BOT) return;
+  game.surprise = save.surprise; persist();
+  coach(`${save.surprise ? `Surprise! You are ${TS.CHARACTERS[hero].name}. ` : ""}${save.control === "tilt" ? "Tilt to roam." : "Push anywhere to roam."} Follow the gold arrow.`);
 }
 function banquetOver() {
-  const g = game, score = Math.floor(g.score), best = banquetBest(), isBest = score > best;
-  if (isBest && !BOT) { try { localStorage.setItem(BANQUET_BEST, score); } catch (err) { /* private mode */ } }
+  const g = game, score = Math.floor(g.score), had = platesWon(), { before, isBest } = recordBanquet(g), best = before.bestScore;
   if (BOT) { setTimeout(startBanquet, 1500); return; }
-  Sound.play(g.cleared ? "table_cleared" : "run_end", "chime");
-  const threat = TS.CRUMBS[g.cause]?.name;
+  const coins = runCoins(g), now = platesWon(), won = PLATES.filter(([id]) => now[id] && !had[id]);
+  save.coins += coins;
+  // The offer appears once, after a first clear.
+  const offer = g.cleared && !fullGame() && !save.banquetOffered;
+  if (offer) save.banquetOffered = true;
+  persist();
+  Sound.play(g.cleared ? "table_cleared" : isBest && best ? "new_best" : "run_end", "chime");
+  const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
   show(`
-    <p class="kicker">Banquet prototype · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
-    <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest ? "New best!" : "Out of hearts!"}</h2>
+    <p class="kicker">Banquet${g.difficulty === "pro" ? " · Pro" : ""} · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
+    <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest && best ? "New best!" : "Out of hearts!"}</h2>
     ${threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <div class="stats">
       <div><b>${score.toLocaleString()}</b><small>Score</small></div>
       <div><b>${g.course}/${TS.BANQUET.courses}</b><small>Course reached</small></div>
       <div><b>${g.ordersDone}</b><small>Orders served</small></div>
       <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
+      <div><b>${mmss(g.time)}</b><small>Time</small></div>
+      <div><b>+${coins}</b><small class="coins-earned">${coinArt(18)} Coins</small></div>
     </div>
-    <p class="note">Best ${Math.max(best, score).toLocaleString()}</p>
-    <button type="button" class="btn primary" id="again">Play again</button>
+    ${won.length ? `<div class="won"><b>Banquet plate${won.length > 1 ? "s" : ""} earned</b>${won.map(([, name, how]) => `<span>✓ ${name}: ${how}</span>`).join("")}</div>` : ""}
+    ${offer ? `<div class="next-card" id="next-card"><b>You served the whole Banquet!</b><span>The full game adds ${esc(andList(names(PAID.heroes, TS.CHARACTERS)))} as Banquet heroes, Pro Banquet, and two more Survivors tables.</span>
+      <div class="pair"><button type="button" class="btn" id="next-full">See the full game</button><button type="button" class="btn" id="next-later">Not now</button></div></div>` : ""}
+    <p class="note">${controlSwitched ? "Controls changed during this run, so the score does not count." : isBest ? (best ? `New best! Beat ${best.toLocaleString()} by ${(score - best).toLocaleString()}.` : "Your first score to beat.") : `Best ${best.toLocaleString()} · ${(best - score).toLocaleString()} to go`}</p>
+    <button type="button" class="btn primary" id="again">${g.cleared ? "Play again" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   $("again").onclick = () => playButton(startBanquet);
+  if (offer) { $("next-full").onclick = () => askFullGame("banquet_clear"); $("next-later").onclick = () => $("next-card").remove(); }
   $("tomenu").onclick = () => menu("banquet");
 }
 
 function survivorsOver() {
   const g = game;
-  const coins = Math.floor(g.coins);
+  const coins = runCoins(g);
   save.coins += coins;
   const before = masteryLevel(save, g.character);
   save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);

@@ -11,6 +11,7 @@ const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
 const W = ARENA.w, H = ARENA.h;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
+const HERO_TRAIL = 12;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
 
 // How things are drawn. Hit circles stay the engine's, so a bigger hero never
@@ -22,6 +23,9 @@ export const qualityMemory = { step: 0, save: null };
 const PIXEL_RATIOS = [2, 1.5, 1.14, 1.14];
 const GHOST_LIFE = 0.08;
 const HERO_LENGTH = 0.8;
+// Small corrections, so each hero's body fills its own hit circle: a thin fox,
+// a bird whose wings reach past it, and a panda with the largest circle.
+const HERO_FIT = { fox: 1.1, waffle: 0.93, panda: 1.07 };
 
 // Engine (x, y) to scene (X, Z): y grows up the screen, so it maps to -Z.
 const sx = (x) => x - W / 2;
@@ -44,6 +48,21 @@ const TABLE_LOOKS = {
   freezer: { planks: ["#eaf6fb", "#e3f1f8", "#eef8fc", "#e6f3f9", "#ecf7fb", "#e1eff6"], wall: "#7d9bb0", top: "#a9c4d4", bg: "#dbeaf2", counter: "#c7dce8" }
 };
 
+// A copy of a hero's material that recolours its coloured parts. Whites, greys
+// and blacks (eyes, muzzle, paws) keep their own look.
+function dyed(material) {
+  const m = material.clone();
+  const paint = m.userData.paint = { value: new THREE.Color() };
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.dye = paint;
+    shader.fragmentShader = "uniform vec3 dye;\n" + shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      float dyeHi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+      float dyeSat = (dyeHi - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(dyeHi, 0.001);
+      diffuseColor.rgb = mix(diffuseColor.rgb, dye * (0.35 + 1.1 * dyeHi), 0.85 * smoothstep(0.45, 0.8, dyeSat) * smoothstep(0.02, 0.12, dyeHi));`);
+  };
+  m.customProgramCacheKey = () => "dyed";
+  return m;
+}
 function std(color, opts = {}) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, opts));
 }
@@ -278,6 +297,7 @@ export class Renderer {
     this.crumbColor = new THREE.Color();
     this.championColor = new THREE.Color(COLORS.champ);
     this.frostColor = new THREE.Color(COLORS.frozen);
+    this.viewCone = new THREE.Frustum(); this.viewMatrix = new THREE.Matrix4(); this.viewBall = new THREE.Sphere();
     this.pointerRay = new THREE.Raycaster();
     this.pointerNdc = new THREE.Vector2();
     this.pointerHit = new THREE.Vector3();
@@ -294,6 +314,7 @@ export class Renderer {
     this.setTable("classic");
     this.resize();
     this.artReady = this.loadArt();
+    this.warmUp();
   }
 
   async loadArt() {
@@ -341,7 +362,7 @@ export class Renderer {
       if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
       // Some models are far wider than others, so draw them all the same size.
       const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
-      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH / Math.max(size.x, size.z),
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH * (HERO_FIT[id] || 1) / Math.max(size.x, size.z),
         // Each joint turns from the pose it was modelled in.
         joints: Object.fromEntries(["head", "ear_l", "ear_r"].map((name) => scene.getObjectByName(name)).filter(Boolean)
           .map((node) => [node.name, { node, x: node.rotation.x, y: node.rotation.y, z: node.rotation.z }])) };
@@ -636,10 +657,17 @@ export class Renderer {
   setHero(id, paint) {
     this.heroId = id;
     this.heroPaint = paint;
-    const h = (!paint && this.heroArt[id]) || this.heroes[id] || this.heroes.corgi;
+    const h = this.heroArt[id] || this.heroes[id] || this.heroes.corgi;
     for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
     for (const art of Object.values(this.heroArt)) art.g.visible = h === art;
     if (h.fur) h.fur.color.set(paint || h.base);
+    // An earned paint tints the finished art, which keeps its size and detail.
+    if (h.puppet) h.g.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.plain) { o.userData.plain = o.material; o.userData.dyed = dyed(o.material); }
+      o.material = paint ? o.userData.dyed : o.userData.plain;
+      if (paint) o.userData.dyed.userData.paint.value.set(paint);
+    });
     this.hero = h;
     this.playerBody = h.g;
     // Turn first, then lean, so the hero rolls along its own body.
@@ -678,6 +706,11 @@ export class Renderer {
     this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.88, 1, 24).rotateX(-Math.PI / 2), ringMat, 260);
     this.rings.count = 0;
     this.scene.add(this.rings);
+    // Arrival glow (option): a soft red disc for as long as a new crumb is harmless.
+    this.arrivals = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.26, depthWrite: false }), 260);
+    this.arrivals.count = 0; this.arrivals.frustumCulled = false;
+    this.scene.add(this.arrivals);
     // Champion rings: one gold ring per hit a champion still needs.
     this.champRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#e0a800", transparent: true, opacity: 0.85, depthWrite: false }), 120);
@@ -758,11 +791,18 @@ export class Renderer {
       group.add(p);
       const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
       glow.position.y = 0.015; group.add(glow);
+      // Highlight (option): a steady green halo with a pale edge, for any board colour.
+      const halo = new THREE.Group();
+      for (const [a, b, color, opacity] of [[0.5, 0.82, "#28c95a", 0.45], [0.82, 0.88, "#f6fff2", 0.85], [0, 0.5, "#28c95a", 0.15]]) {
+        const m = new THREE.Mesh(a ? new THREE.RingGeometry(a, b, 36) : new THREE.CircleGeometry(b, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.y = 0.014; halo.add(m);
+      }
+      halo.visible = false; group.add(halo);
       const snacks = {};
       for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, snacks, fallbackPlate: p, art: {} });
+      this.trayPool.push({ group, glow, halo, snacks, fallbackPlate: p, art: {} });
     }
   }
 
@@ -803,6 +843,12 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
     this.trailMesh.count = 0;
     this.scene.add(this.trailMesh);
+    // The earned crumb trail: small pale dots, never mistaken for a crumb.
+    this.heroTrail = false; this.heroTrailAt = [];
+    this.heroTrailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff3d6", transparent: true, opacity: 0.55, depthWrite: false }), HERO_TRAIL);
+    this.heroTrailMesh.count = 0; this.heroTrailMesh.frustumCulled = false;
+    this.scene.add(this.heroTrailMesh);
     // Patches: chili hot patches and Jelly Mould sticky patches.
     this.patchPool = [];
     for (let i = 0; i < 12; i++) {
@@ -1180,6 +1226,7 @@ export class Renderer {
     this.grazeRing.scale.setScalar(1 + (g.mult - 1) * 0.08);
 
     // Crumbs.
+    if (this.big) this.viewCone.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const counts = this.crumbCounts;
     for (const k of this.crumbKinds) counts[k] = 0;
     let rings = 0, lines = 0, champ = 0;
@@ -1187,6 +1234,12 @@ export class Renderer {
     for (const c of g.crumbs) {
       const m = this.inst[c.type];
       if (!m || counts[c.type] >= CAPS[c.type]) continue;
+      // On the big table, skip crumbs off the screen. An aiming crumb's
+      // warning line reaches further than its body.
+      if (this.big) {
+        this.viewBall.center.set(lx(c), 0, lz(c)); this.viewBall.radius = c.mode === "aim" ? 7 : 1.6;
+        if (!this.viewCone.intersectsSphere(this.viewBall)) continue;
+      }
       const spawning = c.state === "spawn";
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
       const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
@@ -1218,6 +1271,13 @@ export class Renderer {
         o.position.set(lx(c), 0.02, lz(c));
         o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
         o.updateMatrix();
+        if (opts.arrivalGlow) {
+          // Shrinks in the last moment, so the end of the glow means "now it can hurt".
+          const left = (c.type === "arrow" ? BALANCE.arrowWarn : BALANCE.spawnTime) - c.t;
+          o.scale.multiplyScalar(1.15 * Math.max(0.2, Math.min(1, left / 0.2))); o.position.y = 0.018; o.updateMatrix();
+          this.arrivals.setMatrixAt(rings, o.matrix);
+          o.position.y = 0.02; o.scale.setScalar(contactRadius(p.r, c.r)); o.updateMatrix();
+        }
         this.rings.setMatrixAt(rings++, o.matrix);
       }
       if (c.champ && !spawning) {
@@ -1245,6 +1305,7 @@ export class Renderer {
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
+    this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
     this.flushInstances(this.champRings, champ);
 
     // Bosses.
@@ -1343,6 +1404,7 @@ export class Renderer {
       }
       slot.glow.material.color.set(COLORS[tr.kind]);
       slot.glow.material.opacity = 0.45 + Math.sin(t * 5) * 0.2;
+      slot.halo.visible = !!opts.trayHalo; slot.glow.visible = !opts.trayHalo;
     });
 
     // Weapons.
@@ -1410,6 +1472,18 @@ export class Renderer {
       this.trailMesh.setMatrixAt(nt++, o.matrix);
     }
     this.trailMesh.count = nt; this.trailMesh.instanceMatrix.needsUpdate = true;
+    const steps = this.heroTrailAt, last = steps[steps.length - 1], hero = g.player;
+    if (!this.heroTrail || this.heroTrailRun !== g) { steps.length = 0; this.heroTrailRun = g; }
+    if (this.heroTrail) {
+      const gap = last ? Math.hypot(hero.x - last.x, hero.y - last.y) : Infinity;
+      if (gap > 0.32) { steps.push({ x: hero.x, y: hero.y }); if (steps.length > HERO_TRAIL) steps.shift(); }
+      steps.forEach((q, i) => {
+        o.position.set(sx(q.x), 0.012, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(0.35 + 0.65 * i / HERO_TRAIL); o.updateMatrix();
+        this.heroTrailMesh.setMatrixAt(i, o.matrix);
+      });
+      this.heroTrailMesh.instanceMatrix.needsUpdate = true;
+    }
+    this.heroTrailMesh.count = steps.length;
     this.patchPool.forEach((d, i) => {
       const q = (g.patches || [])[i];
       d.visible = !!q;
@@ -1509,15 +1583,27 @@ export class Renderer {
   adaptQuality(frameDt) {
     if (frameDt <= 0 || this.qualityStep >= 3) return;
     this.frameWindow += frameDt;
-    if (frameDt > 0.024) this.slowFrames += frameDt;
-    if (this.frameWindow < 1.25) return;
-    const sustained = this.slowFrames >= this.frameWindow * 0.48;
+    if (frameDt > 0.022) this.slowFrames += frameDt;
+    if (this.frameWindow < 2.5) return;
+    // Slow for a third of the time reads as lag, even at a fair average.
+    const sustained = this.slowFrames >= this.frameWindow * 0.34;
     this.frameWindow = this.slowFrames = 0;
     if (!sustained) return;
     this.qualityStep++;
     this.applyQuality();
     this.updateTableArt();
     qualityMemory.save?.(this.qualityStep);
+  }
+
+  // Ready every picture and material before play, so the first boss or tray
+  // does not stall the game while the phone prepares it.
+  warmUp() {
+    this.artReady.finally(() => {
+      const pictures = new Set(Object.values(this.fxTextures).filter((p) => p?.image));
+      this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map?.image) pictures.add(m.map); });
+      for (const p of pictures) this.gl.initTexture(p);
+      this.gl.compile(this.scene, this.camera);
+    });
   }
 
   applyQuality() {
