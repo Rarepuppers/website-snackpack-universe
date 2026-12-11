@@ -33,8 +33,11 @@ export function heroUnlocked(save,hero,id) {
 
 export const FULL_GAME={regions:['Honey Harbour','Chilli Ridge Hold'],battlesPerRegion:6,usdPrice:'US$2.99'};
 
+const rebalancedBoards=new Set([...BAKERY_IDS.slice(1),...HONEY_IDS,...RIDGE_IDS]);
+
 export function contentRevision(id,mode) {
-  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-7';
+  if (id===RIDGE_CHALLENGE && mode==='two-spans') return 'two-spans-8';
+  if (rebalancedBoards.has(id)) return 'campaign-balance-2026-12-11.1';
   return RIDGE_IDS.includes(id)?'phase3-ridge-2026-12-09.1':HONEY_IDS.includes(id)?'phase3-honey-2026-12-09.1':id==='cider-turn' ? 'phase2-cider-2026-12-09.1' :
     ['granary','rat-king'].includes(id) ? 'phase2-finale-2026-12-09.1' : REVISION;
 }
@@ -120,19 +123,19 @@ export const BARK_CALL={halfAngle:.55,allyRange:2.30,seconds:1.5,staggerTicks:8,
 
 export const ENEMIES = {
   rat_raider: { name:'Rat Raider', hp:20, armour:0, magicResist:0, speed:.64, damage:4, gold:10, hearts:1 },
-  rat_squire: { name:'Rat Squire', hp:44, armour:.29, magicResist:0, speed:.53, damage:7, gold:15, hearts:1 },
+  rat_squire: { name:'Rat Squire', hp:44, armour:.55, magicResist:0, speed:.53, damage:7, gold:15, hearts:1 },
   ant_sapper: { name:'Ant Sapper', hp:27, armour:.02, magicResist:0, speed:.82, damage:6, gold:11, hearts:1 },
-  ant_shieldwall:{name:'Ant Shieldwall',hp:63,armour:.52,magicResist:.03,speed:.51,damage:10,gold:20,hearts:2},
+  ant_shieldwall:{name:'Ant Shieldwall',hp:63,armour:.75,magicResist:.03,speed:.51,damage:10,gold:20,hearts:2},
   lantern_sapper:{name:'Lantern Sapper',hp:74,armour:.16,magicResist:.04,speed:.60,damage:6,gold:25,hearts:2,sapper:true},
   crumb_moth:{name:'Crumb Moth',hp:30,armour:.04,magicResist:.12,speed:.86,damage:4,gold:10,hearts:1,flying:true,lands:true},
-  moth_swarm:{name:'Moth Swarm',hp:15,armour:.02,magicResist:.18,speed:1.03,damage:0,gold:8,hearts:1,flying:true},
+  moth_swarm:{name:'Moth Swarm',hp:15,armour:.02,magicResist:.70,speed:1.03,damage:0,gold:8,hearts:1,flying:true},
   captain_gullbeak:{name:'Captain Gullbeak',hp:369,armour:.16,magicResist:.26,speed:.33,damage:0,gold:35,hearts:20,boss:true,flying:true},
   mouldy_bread_brute:{name:'Mouldy Bread Brute',hp:112,armour:.59,magicResist:.04,speed:.40,damage:13,gold:25,hearts:2},
   burnt_toast_knight:{name:'Burnt Toast Knight',hp:91,armour:.17,magicResist:.59,speed:.55,damage:12,gold:23,hearts:2},
   crow_drummer:{name:'Crow Drummer',hp:43,armour:.12,magicResist:.16,speed:.61,damage:5,gold:16,hearts:1,haste:.18},
   stale_baron:{name:'Stale Baron',hp:510,armour:.36,magicResist:.34,speed:.29,damage:19,gold:42,hearts:20,boss:true},
   rat_king: { name:'Rat King', hp:310, armour:.44, magicResist:.26, speed:.31, damage:15, gold:32, hearts:20, boss:true },
-  wasp_rider: { name:'Wasp Rider', hp:24, armour:0, magicResist:.12, speed:.79, damage:0, gold:12, hearts:1, flying:true },
+  wasp_rider: { name:'Wasp Rider', hp:24, armour:0, magicResist:.70, speed:.79, damage:0, gold:12, hearts:1, flying:true },
 };
 
 export const HEROES = {
@@ -227,11 +230,11 @@ export function modeBattle(battle,mode='campaign') {
     }))};
   }
   if (battle.id===RIDGE_CHALLENGE) {
-    return {...modeData,startGold:295,startHearts:1,bannedTower:'barracks',waves:[{
+    return {...modeData,startGold:330,startHearts:1,bannedTower:'barracks',waves:[{
       delay:20,groups:[
-        {enemy:'mouldy_bread_brute',count:8,path:'ridge',useGate:true,spacing:1.13,at:0},
-        {enemy:'burnt_toast_knight',count:10,path:'ridge',useGate:true,spacing:.88,at:7},
-        {enemy:'crow_drummer',count:3,path:'ridge',useGate:true,spacing:2.1,at:9},
+        {enemy:'mouldy_bread_brute',count:7,path:'ridge',useGate:true,spacing:1.44,at:0},
+        {enemy:'burnt_toast_knight',count:8,path:'ridge',useGate:true,spacing:1.24,at:10},
+        {enemy:'crow_drummer',count:2,path:'ridge',useGate:true,spacing:2.1,at:12},
       ],
     }]};
   }
@@ -255,8 +258,8 @@ export function modeBattle(battle,mode='campaign') {
 export function waveAt(battle,index) {
   if (battle.mode!=='endless') return battle.waves[index];
   if (!index) return {delay:15,groups:battle.waves[0].groups};
-  const stride=Math.min(16,Math.floor(index/4));
-  const health=Math.min(20,1+index*.024+Math.max(0,index-27)*.046);
+  const stride=Math.min(8,Math.floor(index/5));
+  const health=Math.min(20,1+index*.003);
   const group=(enemy,count,spacing,at,path='mill')=>({enemy,count,spacing,at,path,health,useGate:path!=='air'});
   const groups=[
     group('rat_squire',5+stride,Math.max(.35,1.25-index*.018),0),

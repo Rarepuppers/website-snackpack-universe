@@ -263,7 +263,8 @@
           "count": 1,
           "path": "air",
           "spacing": 1.03,
-          "at": 5.342
+          "at": 6.842,
+          "health": 0.85
         },
         {
           "enemy": "moth_swarm",

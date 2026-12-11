@@ -121,16 +121,16 @@
       "groups": [
         {
           "enemy": "mouldy_bread_brute",
-          "count": 10,
+          "count": 8,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.69,
           "at": 0
         },
         {
           "enemy": "burnt_toast_knight",
           "count": 8,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.69,
           "at": 7.83
         }
       ]
@@ -161,7 +161,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 12,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.521,
           "at": 0
         },
         {
@@ -180,7 +180,7 @@
           "enemy": "burnt_toast_knight",
           "count": 12,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0
         },
         {
@@ -199,7 +199,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 13,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0
         },
         {
@@ -225,7 +225,7 @@
           "enemy": "burnt_toast_knight",
           "count": 13,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 3.298
         }
       ]
@@ -237,7 +237,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 15,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0
         },
         {
@@ -256,14 +256,14 @@
           "enemy": "burnt_toast_knight",
           "count": 15,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0
         },
         {
           "enemy": "mouldy_bread_brute",
           "count": 12,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 9.055
         },
         {

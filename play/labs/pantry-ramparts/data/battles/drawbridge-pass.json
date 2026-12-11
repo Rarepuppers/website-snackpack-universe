@@ -182,9 +182,9 @@
       "groups": [
         {
           "enemy": "mouldy_bread_brute",
-          "count": 7,
+          "count": 5,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.69,
           "at": 0,
           "useGate": true
         },
@@ -213,7 +213,7 @@
           "enemy": "burnt_toast_knight",
           "count": 8,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.69,
           "at": 1.902,
           "useGate": true
         }
@@ -226,7 +226,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 9,
           "path": "ridge",
-          "spacing": 1.3,
+          "spacing": 1.521,
           "at": 0,
           "useGate": true
         },
@@ -267,7 +267,7 @@
           "enemy": "burnt_toast_knight",
           "count": 11,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0,
           "useGate": true
         },
@@ -275,7 +275,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 7,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 6.753,
           "useGate": true
         }
@@ -296,7 +296,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 11,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 2.723,
           "useGate": true
         },
@@ -316,7 +316,7 @@
           "enemy": "burnt_toast_knight",
           "count": 14,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 0,
           "useGate": true
         },
@@ -345,7 +345,7 @@
           "enemy": "mouldy_bread_brute",
           "count": 12,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 3.298,
           "useGate": true
         },
@@ -353,7 +353,7 @@
           "enemy": "burnt_toast_knight",
           "count": 11,
           "path": "ridge",
-          "spacing": 1.01,
+          "spacing": 1.182,
           "at": 10.627,
           "useGate": true
         }

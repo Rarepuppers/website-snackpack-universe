@@ -196,10 +196,11 @@
         },
         {
           "enemy": "rat_squire",
-          "count": 6,
+          "count": 9,
           "path": "ground",
           "spacing": 1.5,
-          "at": 8.235
+          "at": 8.235,
+          "health": 1.33
         }
       ]
     },
@@ -208,10 +209,11 @@
       "groups": [
         {
           "enemy": "rat_squire",
-          "count": 10,
+          "count": 15,
           "path": "ground",
           "spacing": 1.05,
-          "at": 0
+          "at": 0,
+          "health": 2.05
         },
         {
           "enemy": "wasp_rider",
@@ -227,10 +229,11 @@
       "groups": [
         {
           "enemy": "rat_squire",
-          "count": 11,
+          "count": 16,
           "path": "ground",
           "spacing": 1.05,
-          "at": 0
+          "at": 0,
+          "health": 2.05
         },
         {
           "enemy": "ant_sapper",
@@ -253,10 +256,11 @@
       "groups": [
         {
           "enemy": "rat_squire",
-          "count": 13,
+          "count": 18,
           "path": "ground",
           "spacing": 1.05,
-          "at": 0
+          "at": 0,
+          "health": 2.05
         },
         {
           "enemy": "ant_sapper",

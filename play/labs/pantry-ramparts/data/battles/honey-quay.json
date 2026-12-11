@@ -135,7 +135,7 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "rat_squire",
@@ -154,7 +154,7 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "ant_shieldwall",
@@ -173,7 +173,7 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "ant_sapper",
@@ -192,14 +192,15 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "ant_shieldwall",
-          "count": 8,
+          "count": 11,
           "path": "ground",
           "spacing": 1.03,
-          "at": 0
+          "at": 0,
+          "health": 1.33
         },
         {
           "enemy": "wasp_rider",
@@ -211,7 +212,7 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "rat_squire",
@@ -230,14 +231,15 @@
       ]
     },
     {
-      "delay": 17,
+      "delay": 19,
       "groups": [
         {
           "enemy": "ant_shieldwall",
-          "count": 11,
+          "count": 14,
           "path": "ground",
           "spacing": 1.03,
-          "at": 0
+          "at": 0,
+          "health": 1.33
         },
         {
           "enemy": "moth_swarm",

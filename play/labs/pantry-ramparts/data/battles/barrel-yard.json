@@ -222,10 +222,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 15,
+          "count": 19,
           "path": "air",
           "spacing": 1.03,
-          "at": 7.165
+          "at": 7.165,
+          "health": 2.35
         }
       ]
     },
@@ -248,10 +249,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 14,
+          "count": 18,
           "path": "air",
           "spacing": 1.03,
-          "at": 16.76
+          "at": 16.76,
+          "health": 2.35
         }
       ]
     },
@@ -274,10 +276,11 @@
         },
         {
           "enemy": "wasp_rider",
-          "count": 10,
+          "count": 14,
           "path": "air",
           "spacing": 1.03,
-          "at": 19.191
+          "at": 19.191,
+          "health": 2.35
         }
       ]
     }

@@ -177,10 +177,11 @@
       "groups": [
         {
           "enemy": "ant_shieldwall",
-          "count": 8,
+          "count": 11,
           "path": "ground",
           "spacing": 1.03,
-          "at": 0
+          "at": 0,
+          "health": 1.33
         },
         {
           "enemy": "moth_swarm",
@@ -203,10 +204,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 10,
+          "count": 14,
           "path": "air",
           "spacing": 1.03,
-          "at": 8.988
+          "at": 8.988,
+          "health": 2.35
         }
       ]
     },
@@ -215,17 +217,19 @@
       "groups": [
         {
           "enemy": "ant_shieldwall",
-          "count": 11,
+          "count": 14,
           "path": "ground",
           "spacing": 1.03,
-          "at": 0
+          "at": 0,
+          "health": 1.33
         },
         {
           "enemy": "wasp_rider",
-          "count": 9,
+          "count": 13,
           "path": "air",
           "spacing": 1.03,
-          "at": 7.165
+          "at": 7.165,
+          "health": 2.35
         }
       ]
     },
@@ -234,10 +238,11 @@
       "groups": [
         {
           "enemy": "ant_shieldwall",
-          "count": 10,
+          "count": 13,
           "path": "ground",
           "spacing": 1.03,
-          "at": 0
+          "at": 0,
+          "health": 1.33
         },
         {
           "enemy": "ant_sapper",
@@ -248,10 +253,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 12,
+          "count": 16,
           "path": "air",
           "spacing": 1.03,
-          "at": 13.722
+          "at": 13.722,
+          "health": 2.35
         }
       ]
     }

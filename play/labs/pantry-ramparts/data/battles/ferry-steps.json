@@ -222,10 +222,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 13,
+          "count": 17,
           "path": "air",
           "spacing": 1.03,
-          "at": 7.772
+          "at": 7.772,
+          "health": 2.35
         }
       ]
     },
@@ -248,10 +249,11 @@
         },
         {
           "enemy": "moth_swarm",
-          "count": 12,
+          "count": 16,
           "path": "air",
           "spacing": 1.03,
-          "at": 17.368
+          "at": 17.368,
+          "health": 2.35
         }
       ]
     }
