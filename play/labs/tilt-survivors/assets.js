@@ -13,6 +13,13 @@ export const tableArt = {
   freezer: { card: "art/freezer-menu.webp", board: "art/table_frosty_freezer_board.webp", model: "models/tables/table_frosty_freezer.glb", scenery: "models/tables/finish_freezer.glb" }
 };
 
+export const banquetArt = {
+  board: "art/table_banquet_bistro_board.webp",
+  grain: "art/banquet_weave.webp",
+  models: Object.fromEntries(["pot", "stand", "jar", "bell", "cherry", "rim"]
+    .map((kind) => [kind, `models/banquet/${kind}.glb`]))
+};
+
 export const cardIllustration = (id) => `ui/cards/card_${id}.webp`;
 export const menuIcon = (id) => `ui/${id}.webp`;
 export const tabletopPortrait = (id) => `art/portraits/tabletop/${id}.webp`;

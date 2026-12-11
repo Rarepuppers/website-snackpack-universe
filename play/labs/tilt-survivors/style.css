@@ -367,7 +367,10 @@ a.btn { text-decoration: none; text-align: center; }
 
 /* Banquet: the table runs under the score, so fade it behind the HUD. */
 body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset: -80px -20px -18px; background: linear-gradient(rgba(255, 248, 236, .94) 72%, rgba(255, 248, 236, 0)); pointer-events: none; }
-.modes:has(#go-banquet) #go-banquet, #go-banquet { grid-column: 1 / -1; }
+#go-banquet { grid-column: 1 / -1; position: relative; isolation: isolate; min-height: clamp(115px, 19vh, 162px); overflow: hidden; display: flex; align-items: flex-end; padding: 12px 15px; text-align: left; color: #fff5e5; background: #4b2848; box-shadow: 0 4px 0 #372038; }
+#go-banquet .mode-art { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-position: center 52%; border-radius: 0; margin: 0; }
+#go-banquet::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #291429f5, #29142900 63%); }
+#go-banquet small { color: inherit; opacity: 1; }
 
 /* Bistro stages and their stars. */
 .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }

@@ -15,8 +15,8 @@ const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
-// ?banquet=1 opens the big-board mode while it is being tested.
-const BANQUET = query.get("banquet") === "1" || window.TiltSurvivorsNative?.banquet === true;
+// The direct Banquet link still enables diagnostics for capture and QA.
+const BANQUET_LINK = query.get("banquet") === "1";
 const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
 // ?dev=1 on a local server also opens the full game, for testing locked content.
@@ -27,7 +27,7 @@ const feel = { pause: 1 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
 // Test builds and test links only. Players never see the diagnostics.
-const TESTING = DEV || BANQUET || FEEL || query.get("qa") === "1";
+const TESTING = DEV || BANQUET_LINK || FEEL || query.get("qa") === "1";
 const diagnosticsOn = () => DEV || (TESTING && save.performanceDiagnostics);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -647,16 +647,16 @@ function react(events) {
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
       case "go": toast(game.banquet ? `Course ${game.course} of ${TS.BANQUET.courses}!` : "Go!", game.banquet ? "level" : ""); break;
-      case "order": toast("Order up: " + ({ cherries: "six cherries!", stand: "reach the gold bell!", jars: "break three jars!", pack: "beat three champions!" })[e.kind], "order"); Sound.play("spawn_warn", "tray"); break;
-      case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("goal_earned", "chime"); haptic("success", 60); renderer.heroGlow(); break;
+      case "order": toast("Order up: " + ({ cherries: "six cherries!", stand: "reach the gold bell!", jars: "break three jars!", pack: "beat three champions!" })[e.kind], "order"); Sound.play("order_up", "tray"); break;
+      case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("order_done", "chime"); haptic("success", 60); renderer.heroGlow(); break;
       case "order-miss": toast("Order missed"); break;
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
-      case "jar": renderer.burst(e.x, e.y, "#f7b9cf", 14); Sound.play("ice_shatter"); haptic("medium", 30); break;
+      case "jar": renderer.burst(e.x, e.y, "#e9e0cf", 14); Sound.play("jar_break"); haptic("medium", 30); break;
       case "card": gotCard(e.id, e.rank); break;   // only automatic picks land here
       case "treat": if (e.heal) { toast("Picnic Treat: +1 heart", "upgrade"); Sound.play("card_pick", "card"); } break;
       case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
       case "skill": toast("Skill star!", "level"); Sound.play("goal_earned", "chime"); haptic("success", 40); break;
-      case "course-end": Sound.play("table_cleared", "chime"); break;
+      case "course-end": Sound.play("course_clear", "chime"); break;
       case "cleared":
         // Let the boss fall before the result covers the table.
         clearedAt = performance.now() + (BOT ? 0 : 900);
@@ -956,7 +956,7 @@ function menu(page) {
       <div class="modes">
         <button type="button" class="mode" id="go-classic">${modeTile("classic")}<b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
         <button type="button" class="mode" id="go-survivors">${modeTile("survivors")}<b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
-        ${BANQUET ? `<button type="button" class="mode" id="go-banquet"><b>Banquet (test)</b><small>Roam a table four screens big.</small></button>` : ""}
+        <button type="button" class="mode" id="go-banquet">${modeTile("banquet")}<span><b>Banquet</b><small>Roam the Bistro and serve five courses.</small></span></button>
       </div>
       <div class="choose"><span>Controls</span><div class="seg">
         ${seg("control", "drag", "Drag", "Thumb anywhere")}
@@ -980,7 +980,7 @@ function menu(page) {
     </div>`, true);
   $("go-classic").onclick = () => menu("classic");
   $("go-survivors").onclick = () => menu("survivors");
-  if ($("go-banquet")) $("go-banquet").onclick = () => menu("banquet");
+  $("go-banquet").onclick = () => menu("banquet");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
   $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
@@ -1535,12 +1535,13 @@ function recordBanquet(g) {
   return { before, isBest: score > before.bestScore };
 }
 function banquetPage() {
+  banquet.prepareArt();
   if (!open("character", save.character)) save.character = "corgi";
   if (!open("difficulty", "pro")) save.banquetPro = false;
   renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
   const rec = banquetRecord(save.control, save.banquetPro), plates = platesWon();
   show(`
-    <p class="kicker">Banquet · test version</p>
+    <p class="kicker">Banquet</p>
     <h2 id="sheet-title">A table four screens big</h2>
     <p>Follow the gold arrow to each order. Serve it for Sugar Cubes and a snack tray. Teapots and cake stands stop arrows and dashes, so hide behind them. Bump sugar jars to break them.</p>
     <div class="choose"><span>Controls</span><div class="seg">
@@ -1564,7 +1565,10 @@ function banquetPage() {
   $("play").onclick = () => playButton(startBanquet);
   $("back").onclick = () => menu("home");
 }
-function startBanquet() {
+async function startBanquet() {
+  const previousGame = game, previousState = state, previousPage = menuPage, previousScreen = sheet.firstElementChild;
+  await banquet.prepareArt();
+  if (game !== previousGame || state !== previousState || menuPage !== previousPage || sheet.firstElementChild !== previousScreen) return;
   runDaily = null; runTod = false;
   const hero = BOT ? "corgi" : runHero(), pro = !BOT && save.banquetPro && open("difficulty", "pro");
   renderer.setTable("bistro"); renderer.setHero(hero, BOT ? null : paintColor(save));
@@ -1677,7 +1681,7 @@ function survivorsOver() {
 
 if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, refit() { renderer?.resize(); },
   restart: () => { if (runOpts) begin(TS.createGame(runOpts)); else toast("Start a run first"); } });
-if (query.get("banquet") === "1") { if (BOT) startBanquet(); else menu("banquet"); }
+if (BANQUET_LINK) { if (BOT) startBanquet(); else menu("banquet"); }
 else if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();
 requestAnimationFrame(frame);
 // For dev scripts and quick checks in the console.
