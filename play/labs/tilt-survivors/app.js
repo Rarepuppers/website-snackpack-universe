@@ -623,7 +623,7 @@ function react(events) {
       case "lap": Sound.play("waffle_chirp", "mult"); pop(e.x, e.y, "Lap +" + e.pts); break;
       case "pattern": Sound.play("fox_yip", "mult"); toast(`Pattern bonus! +${e.pts}`); break;
       case "go": toast(game.banquet ? `Course ${game.course} of ${TS.BANQUET.courses}!` : "Go!", game.banquet ? "level" : ""); break;
-      case "order": toast(e.kind === "cherries" ? "Order up: six cherries!" : "Order up: reach the gold bell!", "level"); Sound.play("spawn_warn", "tray"); break;
+      case "order": toast("Order up: " + ({ cherries: "six cherries!", stand: "reach the gold bell!", jars: "break three jars!", pack: "beat three champions!" })[e.kind], "order"); Sound.play("spawn_warn", "tray"); break;
       case "order-done": toast(`Order served! +${e.pts}`, "level"); Sound.play("goal_earned", "chime"); haptic("success", 60); renderer.heroGlow(); break;
       case "order-miss": toast("Order missed"); break;
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
@@ -661,7 +661,7 @@ function hud() {
   lastHud = key;
   const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? stageClock(g) : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
+  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${g.bosses.length ? "Boss" : mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? stageClock(g) : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
@@ -700,7 +700,7 @@ function toast(text, kind = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : 1100);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : kind === "order" ? 2600 : 1100);
 }
 
 // Automatic picks say what they were without stopping the run.
@@ -1489,10 +1489,11 @@ function gameOver() {
 const BANQUET_BEST = "sp_tilt_banquet_best";
 function banquetBest() { try { return Number(localStorage.getItem(BANQUET_BEST)) || 0; } catch (err) { return 0; } }
 function banquetPage() {
-  renderer.setTable("bistro"); renderer.setHero("corgi", paintColor(save));
+  if (!open("character", save.character)) save.character = "corgi";
+  renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
   const best = banquetBest();
   show(`
-    <p class="kicker">Banquet · rough prototype</p>
+    <p class="kicker">Banquet · test version</p>
     <h2 id="sheet-title">A table four screens big</h2>
     <p>Follow the gold arrow to each order. Serve it for Sugar Cubes and a snack tray. Teapots and cake stands stop arrows and dashes, so hide behind them. Bump sugar jars to break them.</p>
     <div class="choose"><span>Controls</span><div class="seg">
@@ -1500,16 +1501,18 @@ function banquetPage() {
       ${seg("control", "tilt", "Tilt", "Calibrate first")}
     </div></div>
     <button type="button" class="btn primary" id="play">Play Banquet</button>
-    <p class="note">Three 60-second courses, three hearts.${best ? ` Best ${best.toLocaleString()}.` : ""}</p>
+    <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.character)}</div></div>
+    <p class="note">Five courses and two bosses. About seven minutes.${best ? ` Best ${best.toLocaleString()}.` : ""}</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
+  sheet.querySelectorAll("[data-character]").forEach((b) => b.onclick = () => { const v = b.dataset.character; if (!open("character", v)) return lockedPreview("character", v); save.character = v; persist(); menu(); });
   $("play").onclick = () => playButton(startBanquet);
   $("back").onclick = () => menu("home");
 }
 function startBanquet() {
   runDaily = null; runTod = false;
-  renderer.setTable("bistro"); renderer.setHero("corgi", BOT ? null : paintColor(save));
-  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: "corgi", difficulty: "standard" }));
+  renderer.setTable("bistro"); renderer.setHero(BOT ? "corgi" : save.character, BOT ? null : paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: BOT ? "corgi" : save.character, difficulty: "standard" }));
   if (!BOT) coach(save.control === "tilt" ? "Tilt to roam. Follow the gold arrow." : "Push anywhere to roam. Follow the gold arrow.");
 }
 function banquetOver() {
@@ -1519,7 +1522,7 @@ function banquetOver() {
   Sound.play(g.cleared ? "table_cleared" : "run_end", "chime");
   const threat = TS.CRUMBS[g.cause]?.name;
   show(`
-    <p class="kicker">Banquet prototype · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
+    <p class="kicker">Banquet · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
     <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest && best ? "New best!" : "Out of hearts!"}</h2>
     ${threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <div class="stats">

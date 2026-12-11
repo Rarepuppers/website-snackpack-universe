@@ -130,6 +130,7 @@ export class Banquet {
     const sun = this.r.sun;
     sun.position.copy(this.sunAt); sun.position.x += this.x; sun.position.z += this.z;
     sun.target.position.set(this.x, 0, this.z);
+    for (const b of g.blocks) if (!this.meshes.has(b.id)) { const m = blockMesh(b); this.group.add(m); this.meshes.set(b.id, m); }
     for (const [id, mesh] of this.meshes) mesh.visible = g.blocks.some((b) => b.id === id);
     const o = g.order;
     const bob = reduceMotion ? 0 : Math.sin(t * 4) * 0.12;
@@ -147,7 +148,7 @@ export class Banquet {
     const o = g.order, show = live && this.on && g.banquet && !!o;
     this.pill.hidden = !show;
     if (!show) { this.arrow.hidden = true; return; }
-    const text = `${o.kind === "cherries" ? `Cherries ${o.total - o.items.length}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
+    const text = `${o.kind === "cherries" ? `Cherries ${o.total - o.items.length}/${o.total}` : o.kind === "jars" ? `Sugar jars ${o.total - o.left}/${o.total}` : o.kind === "pack" ? `Champions ${o.total - o.left}/${o.total}` : "Reach the gold bell"} · ${Math.ceil(o.life - o.t)}s`;
     if (this.pill.textContent !== text) this.pill.textContent = text;
     const hud = document.getElementById("hud").getBoundingClientRect();
     this.pill.style.top = `${hud.bottom + 6}px`;
@@ -157,7 +158,10 @@ export class Banquet {
     if (inside) return;
     const cx = w / 2, cy = (top + h) / 2, dx = s.x - cx, dy = s.y - cy;
     const k = Math.min((w / 2 - m) / Math.max(1, Math.abs(dx)), ((h - top) / 2 - m) / Math.max(1, Math.abs(dy)));
-    this.arrow.style.transform = `translate(${cx + dx * k - 24}px, ${cy + dy * k - 24}px) rotate(${Math.atan2(dy, dx)}rad)`;
+    // Bigger as the target nears, with a pulse when an order starts.
+    const near = 1.5 - 0.7 * Math.min(1, Math.hypot(o.x - g.player.x, o.y - g.player.y) / 18);
+    const pulse = o.t < 1.5 && !document.body.classList.contains("reduce-motion") ? 1 + 0.35 * Math.abs(Math.sin(o.t * 6)) : 1;
+    this.arrow.style.transform = `translate(${cx + dx * k - 24}px, ${cy + dy * k - 24}px) rotate(${Math.atan2(dy, dx)}rad) scale(${(near * pulse).toFixed(2)})`;
   }
 
   // A thumbstick that appears where the thumb lands. Past its edge, the base

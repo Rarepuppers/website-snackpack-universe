@@ -74,15 +74,16 @@
   // crumbs come from just off screen, and orders give a reason to travel.
   // These replace SURVIVORS values. Pressure runs in timed courses.
   const BANQUET = {
-    w: 18, h: 30, courses: 3, courseTime: 60, courseRush: [1, 1.35, 1.75], heroSpeed: 1.1,
-    rollSpeed0: 1.4, rollSpeedGrow: 0.005, rollSpeedMax: 2.6,
-    rollGap0: 2.0, rollGapRamp: 0.004, rollGapMin: 0.8,
-    clusterBase: 4, clusterGrow: 0.02, clusterMax: 8,
-    maxAlive0: 24, maxAliveGrow: 0.3, maxAliveCap: 110,
-    arrowGap0: 15, arrowGapMin: 9, formGap0: 22, formGapMin: 14,
+    w: 18, h: 30, courses: 5, courseTime: 60, courseRush: [0.85, 0.92, 1, 1.06, 1.12],
+    bosses: { 3: { kind: "donut", hp: 8 }, 5: { kind: "meatball", hp: 14 } }, picks: 2, offer: 4, heroSpeed: 1.1,
+    rollSpeed0: 1.4, rollSpeedGrow: 0.003, rollSpeedMax: 2.6,
+    rollGap0: 2.0, rollGapRamp: 0.004, rollGapMin: 1.1,
+    clusterBase: 4, clusterGrow: 0.01, clusterMax: 8,
+    maxAlive0: 24, maxAliveGrow: 0.13, maxAliveCap: 110,
+    arrowGap0: 15, arrowGapMin: 12, formGap0: 22, formGapMin: 20,
     trayEvery: 3.5, trayCap0: 2, trayCapLate: 3, trayCapAt: 30,
-    champFrom: 100, specialFrom: 75, specialGap: 10,
-    orderFirst: 3, orderGap: 4, orderLife: 24, barNeed: 14, barMax: 2,
+    champFrom: 170, specialFrom: 75, specialGap: 14, bossSpawn: 0.35,
+    orderFirst: 3, orderGap: 4, orderLife: 24, packLife: 40, barNeed: 18, barMax: 1,
     threats: { arrow: 20, sprinkle: 65, biscuit: 125 }, forms: { ring: 40, corner: 80, crossfire: 130 }
   };
 
@@ -345,7 +346,7 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.champ = false; c.frozen = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.champ = false; c.pack = false; c.frozen = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
@@ -456,6 +457,7 @@
         }
         // A crumb left far behind comes back in just off screen, so a phone
         // never draws a crowd nobody can see.
+        if (c.pack) continue;
         if (Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 12.5) {
           if (flies) { if (hyp(c.x - p.x, c.y - p.y) > 14) c.state = "dead"; continue; }
           const at = edgePoint(B.safeSpawn);
@@ -466,6 +468,7 @@
       }
     }
     function rushNow() {
+      if (g.bosses.length) return 1;
       const s = g.courseT, left = B.courseTime - s;
       if (g.course === 1 && s < 12) return 0.25;   // time to learn the stick and find the first order
       return left < 8 ? 0.35 : (0.6 + 0.8 * Math.min(1, s / 40)) * B.courseRush[Math.min(B.courseRush.length, g.course) - 1];
@@ -476,14 +479,29 @@
       if (s > B.waveTime - B.waveBreather) return B.waveLow;
       return B.waveFrom + (B.wavePeak - B.waveFrom) * s / (B.waveTime - B.waveBreather);
     }
+    // A free spot near (x, y) for a jar or champion.
+    function orderSpot(x, y, gap) {
+      for (let k = 0; k < 30; k++) {
+        const a = rand() * TAU, d = 0.6 + rand() * 2, at = { x: clamp(x + Math.cos(a) * d, 1.2, W - 1.2), y: clamp(y + Math.sin(a) * d, 1.2, H - 1.2) };
+        if (clearOfBlocks(at.x, at.y, gap)) return at;
+      }
+      return { x, y };
+    }
+    function clearOrder() {
+      g.order = null;
+      g.blocks = g.blocks.filter((b) => !b.order);
+      for (const c of g.crumbs) c.pack = false;
+    }
     function spawnOrder() {
-      if (B.courseTime - g.courseT < 12) return;
-      const p = g.player;
+      if (B.courseTime - g.courseT < 12 || g.bosses.length) return;
+      const p = g.player, firstOne = !g.orderKind;
       for (let i = 0; i < 40; i++) {
         const x = 2 + rand() * (W - 4), y = 2 + rand() * (H - 4), d = hyp(x - p.x, y - p.y);
-        if (d < 8 || d > 15 || !clearOfBlocks(x, y, 1.6)) continue;
-        const kind = g.orderKind = g.orderKind === "cherries" ? "stand" : "cherries";
-        const o = g.order = { kind, x, y, t: 0, life: B.orderLife, items: [], total: kind === "cherries" ? 6 : 1 };
+        if (d < (firstOne ? 6 : 8) || d > (firstOne ? 8 : 15) || !clearOfBlocks(x, y, 1.6)) continue;
+        const kinds = ["cherries", "stand", "jars", "pack"], kind = g.orderKind = kinds[(kinds.indexOf(g.orderKind) + 1) % kinds.length];
+        const o = g.order = { kind, x, y, t: 0, life: kind === "pack" ? B.packLife : B.orderLife, items: [], total: kind === "cherries" ? 6 : kind === "stand" ? 1 : 3, left: 3 };
+        if (kind === "jars") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.9); g.blocks.push({ id: nextId++, kind: "jar", order: true, x: at.x, y: at.y, r: 0.5 }); }
+        if (kind === "pack") for (let k = 0; k < 3; k++) { const at = orderSpot(x, y, 0.5); makeCrumb("roll", at.x, at.y, true).pack = true; }
         if (kind === "cherries") {
           let a = rand() * TAU, cx = x, cy = y;
           for (let k = 0; k < 6; k++) {
@@ -502,7 +520,7 @@
       const o = g.order, p = g.player;
       if (!o) { if ((timers.order -= dt) <= 0) spawnOrder(); return; }
       o.t += dt;
-      if (o.t >= o.life) { g.order = null; timers.order = B.orderGap; emit("order-miss", {}); return; }
+      if (o.t >= o.life) { clearOrder(); timers.order = B.orderGap; emit("order-miss", {}); return; }
       let done = false;
       if (o.kind === "cherries") {
         let best = 1e9;
@@ -512,9 +530,18 @@
           else if (d < best) { best = d; o.x = q.x; o.y = q.y; }
         }
         done = !o.items.length;
+      } else if (o.kind === "jars" || o.kind === "pack") {
+        let best = 1e9; o.left = 0;
+        for (const q of o.kind === "jars" ? g.blocks : g.crumbs) {
+          if (o.kind === "jars" ? !q.order : !q.pack || q.state === "dead") continue;
+          o.left++;
+          const d = hyp(q.x - p.x, q.y - p.y);
+          if (d < best) { best = d; o.x = q.x; o.y = q.y; }
+        }
+        done = !o.left;
       } else done = hyp(o.x - p.x, o.y - p.y) < p.r + 0.9;
       if (!done) return;
-      g.order = null; timers.order = B.orderGap; g.ordersDone++;
+      clearOrder(); timers.order = B.orderGap; g.ordersDone++;
       const pts = 150 * g.course * g.mult;
       g.score += pts;
       for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; dropCube(p.x + Math.cos(a) * 1.1, p.y + Math.sin(a) * 1.1); }
@@ -530,11 +557,12 @@
     }
     function endCourse() {
       for (const c of g.crumbs) { kill(c, false); c.blastHit = null; pool.push(c); }
-      g.crumbs.length = 0; g.order = null; timers.order = B.orderFirst; g.courseT = 0; g.invuln = 1.5;
+      g.crumbs.length = 0; clearOrder(); timers.order = B.orderFirst; g.courseT = 0; g.invuln = 1.5;
       emit("course-end", { course: g.course });
       if (g.course >= B.courses) { g.cleared = true; g.clearTime = g.time; g.status = "cleared"; emit("cleared", {}); return; }
       g.course++;
-      g.picksLeft = 1 + g.bars; g.bars = 0;
+      if (g.hearts < g.maxHearts) g.hearts++;   // a breather gives one heart back
+      g.picksLeft = B.picks + g.bars; g.bars = 0;
       g.offer = makeOffer(); g.status = "cards";
       emit("cards", {});
     }
@@ -908,11 +936,12 @@
     // until the tray slots fill.
     function makeOffer() {
       const open = openCards(), offer = [];
-      const take = (list) => { if (!list.length || offer.length >= 3) return; const id = list[Math.floor(rand() * list.length)]; open.splice(open.indexOf(id), 1); offer.push(id); };
+      const size = banquet ? B.offer : 3;
+      const take = (list) => { if (!list.length || offer.length >= size) return; const id = list[Math.floor(rand() * list.length)]; open.splice(open.indexOf(id), 1); offer.push(id); };
       take(open.filter((id) => rank(id) > 0));
       if (slotsUsed(true) < B.slots && !offer.some((id) => isTray(id) && !rank(id))) take(open.filter((id) => isTray(id) && !rank(id)));
-      while (offer.length < 3 && open.length) take(open);
-      while (offer.length < 3) offer.push("treat");
+      while (offer.length < size && open.length) take(open);
+      while (offer.length < size) offer.push("treat");
       return offer;
     }
     function pick(id, instant = false) {
@@ -975,7 +1004,7 @@
         r: Bd.r, hp: hp || Bd.hp, maxHp: hp || Bd.hp, parts: Bd.parts, partsLeft: Bd.parts, state: "enter", t: 0, mode: "", mt: 0, cd: 0,
         dx: 0, dy: 0, a: 0, segs: [], trail: [], arms: [], rot: 0, z: 0, tx: 0, ty: 0, targets: [] };
       b.px = b.x; b.py = b.y;
-      if (kind === "donut") { b.a = Math.atan2(b.y - H / 2, b.x - W / 2); b.mt = 5; }
+      if (kind === "donut") { if (banquet) stepRing(1e9); b.a = Math.atan2(b.y - ring.cy, b.x - ring.cx); b.mt = 5; }
       if (kind === "meatball") b.mt = 6;
       if (kind === "centipede") { b.a = Math.atan2(p.y - b.y, p.x - b.x); for (let i = 0; i < Bd.parts - 1; i++) b.segs.push({ x: b.x, y: b.y, r: 0.38 }); }
       if (kind === "noodle") for (let i = 0; i < Bd.parts; i++) b.arms.push({ alive: true, pts: [] });
@@ -1038,6 +1067,25 @@
       } else tg.push({ x: b.x, y: b.y, r: b.r, part: null });
     }
 
+    // Bosses fight inside one screen of table. In Banquet that patch drifts
+    // after the hero, so a boss never gets left behind.
+    const ring = { cx: W / 2, cy: H / 2, w: banquet ? ARENA.w : W, h: banquet ? ARENA.h : H };
+    function stepRing(dt) {
+      const p = g.player, tx = clamp(p.x, ring.w / 2, W - ring.w / 2), ty = clamp(p.y, ring.h / 2, H - ring.h / 2);
+      const d = hyp(tx - ring.cx, ty - ring.cy);
+      if (d > 0.01) { const k = Math.min(1, 2.6 * dt / d); ring.cx += (tx - ring.cx) * k; ring.cy += (ty - ring.cy) * k; }
+    }
+    // Teapots and stands stop a charge. A charge breaks a jar.
+    function bossBlocks(b) {
+      for (let i = g.blocks.length - 1; i >= 0; i--) {
+        const q = g.blocks[i], dx = b.x - q.x, dy = b.y - q.y, d = hyp(dx, dy) || 0.01, min = b.r + q.r;
+        if (d >= min) continue;
+        if (q.kind === "jar") { if (!q.order) { g.blocks.splice(i, 1); emit("jar", { x: q.x, y: q.y }); } continue; }
+        b.x = q.x + dx / d * min; b.y = q.y + dy / d * min;
+        if (b.mode === "roll") { b.mode = ""; b.mt = 3; b.vx *= -0.3; b.vy *= -0.3; }
+        else if (b.mode === "dash") { b.mode = "back"; b.a = Math.atan2(b.y - ring.cy, b.x - ring.cx); }
+      }
+    }
     function stepBoss(b, dt) {
       const p = g.player, lost = b.parts - b.partsLeft;
       b.px = b.x; b.py = b.y; b.t += dt;
@@ -1046,19 +1094,19 @@
       const toP = Math.atan2(p.y - b.y, p.x - b.x);
       if (b.kind === "donut") {
         // Laps the table near the rim, and now and then cuts across at you.
-        const ex = W / 2 - 1.1, ey = H / 2 - 1.3;
+        const ex = ring.w / 2 - 1.1, ey = ring.h / 2 - 1.3;
         if (b.mode === "") {
           b.a += ((3.2 + 0.45 * lost) / ((ex + ey) / 2)) * dt;
-          b.x = W / 2 + Math.cos(b.a) * ex; b.y = H / 2 + Math.sin(b.a) * ey;
+          b.x = ring.cx + Math.cos(b.a) * ex; b.y = ring.cy + Math.sin(b.a) * ey;
           if ((b.mt -= dt) <= 0) { b.mode = "aim"; b.mt = 1.0; }
         } else if (b.mode === "aim") {
           if (b.mt > 0.45) { b.dx = Math.cos(toP); b.dy = Math.sin(toP); }
           if ((b.mt -= dt) <= 0) { b.mode = "dash"; b.mt = 1.4; emit("dash", { x: b.x, y: b.y }); }
         } else if (b.mode === "dash") {
           b.x += b.dx * 8.5 * dt; b.y += b.dy * 8.5 * dt;
-          if ((b.mt -= dt) <= 0 || b.x < b.r || b.x > W - b.r || b.y < b.r || b.y > H - b.r) { b.mode = "back"; b.a = Math.atan2(b.y - H / 2, b.x - W / 2); }
+          if ((b.mt -= dt) <= 0 || b.x < b.r || b.x > W - b.r || b.y < b.r || b.y > H - b.r) { b.mode = "back"; b.a = Math.atan2(b.y - ring.cy, b.x - ring.cx); }
         } else if (b.mode === "back") {
-          const tx = W / 2 + Math.cos(b.a) * ex, ty = H / 2 + Math.sin(b.a) * ey, d = hyp(tx - b.x, ty - b.y);
+          const tx = ring.cx + Math.cos(b.a) * ex, ty = ring.cy + Math.sin(b.a) * ey, d = hyp(tx - b.x, ty - b.y);
           if (d < 0.2) { b.mode = ""; b.mt = Math.max(3, 5.5 - lost * 0.6); }
           else { b.x += ((tx - b.x) / d) * Math.min(d, 5 * dt); b.y += ((ty - b.y) / d) * Math.min(d, 5 * dt); }
         }
@@ -1244,8 +1292,15 @@
 
       if (banquet) {
         updateView();
-        g.courseT += dt;
-        if (g.courseT >= B.courseTime) { endCourse(); return g; }
+        g.courseT = Math.min(B.courseTime, g.courseT + dt);
+        const boss = B.bosses[g.course];
+        if (boss && g.courseT >= B.courseTime - 3 && !banners["boss" + g.course]) {
+          banners["boss" + g.course] = true; emit("banner", { text: BOSSES[boss.kind].name + " incoming!", boss: true });
+        }
+        if (g.courseT >= B.courseTime) {
+          if (boss && g.bossCourse !== g.course) { g.bossCourse = g.course; g.order = null; clearOrder(); spawnBoss(boss.kind, g.course === B.courses, boss.hp); }
+          else if (!boss || !g.bosses.length) { endCourse(); return g; }
+        }
       }
       // Survivors timeline.
       if (stage) {
@@ -1517,7 +1572,8 @@
       if (banquet) stepBlocksCrumbs(dt);
 
       // Bosses.
-      for (const b of g.bosses) if (b.state !== "dead") stepBoss(b, dt);
+      if (banquet && g.bosses.length) stepRing(dt);
+      for (const b of g.bosses) if (b.state !== "dead") { stepBoss(b, dt); if (banquet && b.state === "live") { bossBlocks(b); updateTargets(b); } }
       g.bosses = g.bosses.filter((b) => b.state !== "dead");
 
       // Weapons.

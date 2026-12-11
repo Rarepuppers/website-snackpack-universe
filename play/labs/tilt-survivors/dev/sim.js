@@ -64,6 +64,21 @@ if (arg === "same") {
   const picksOk = auto.waited === 0 && hand.waited > 3 && auto.key === hand.key;
   ok = ok && picksOk;
   console.log(`auto picks: ${picksOk ? "OK" : "FAILED"}`);
+  // A Banquet run meets both bosses and can be finished.
+  {
+    let met = 0, won = false;
+    for (let seed = 1; seed <= 8 && !won; seed++) {
+      const r = TS.createGame({ seed, mode: "banquet", table: "bistro" });
+      r.autoPick = true; met = 0;
+      while ((r.status === "playing" || r.status === "cards") && r.time < 900) {
+        r.step(TS.botInput(r, 1));
+        for (const e of r.events) if (e.type === "boss") met++;
+      }
+      won = r.cleared && met === 2 && r.course === TS.BANQUET.courses;
+    }
+    ok = ok && won;
+    console.log(`banquet: ${won ? "OK" : "FAILED"}`);
+  }
   // Every stage can be finished with its skill star.
   for (const st of TS.STAGES) {
     let won = false;

@@ -384,3 +384,4 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .star-list i { font-style: normal; font-size: 1.3rem; line-height: 1; color: #d9cbb8; }
 .star-list .got-star i { color: #e09a12; }
 .star-list small { margin-left: auto; color: var(--soft); font-weight: 800; }
+.toast.order { background: #3b2314; color: #ffe9a8; }
