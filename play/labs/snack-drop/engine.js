@@ -683,6 +683,49 @@
       g.canRush = canRush;
       g.rushPreview = function () { return canRush() ? rushPlan(rng(rushRand.get())) : []; };
     }
+    if (opts.survivalPrototype) {
+      var lid = null, lidY = CRATE.height + 0.25;
+      var lidHalfHeight = 0.12;
+      g.survivalPrototype = {
+        spawn: function (slot) {
+          var x = rushLane(slot);
+          if (x == null) return false;
+          makeBody(slot.tier, x, CRATE.dropY, 0, { x: 0, y: -1 });
+          g.lastDrop = g.time;
+          return true;
+        },
+        dangerous: function () { return g.snacks.some(function (s) { return s.landed && topOf(s) >= g.line - 0.35; }); },
+        lid: function (restoring) {
+          if (lid) return true;
+          if (!restoring && g.snacks.some(function (s) { return topOf(s) >= lidY - lidHalfHeight; })) return false;
+          lid = world.createBody({ position: { x: 0, y: lidY } });
+          lid.createFixture(new planck.Box(CRATE.half + CRATE.wall, lidHalfHeight));
+          return true;
+        },
+        pulse: function () {
+          g.snacks.filter(function (s) { return s.landed; }).forEach(function (s) {
+            var p = s.body.getPosition(), v = s.body.getLinearVelocity(), mass = s.body.getMass();
+            var lower = p.y < g.line * 0.55, side = s.id % 2 ? 1 : -1;
+            var height = Math.max(0, lidY - lidHalfHeight - topOf(s) - 0.1);
+            var allowed = Math.sqrt(2 * BALANCE.gravity * height);
+            var up = Math.max(0, Math.min(lower ? 3.1 : 0.6, allowed - v.y));
+            s.body.applyLinearImpulse({ x: mass * side * (lower ? 0.85 : 0.22), y: mass * up }, s.body.getWorldCenter(), true);
+            s.body.setAngularVelocity(Math.max(-2.4, Math.min(2.4, s.body.getAngularVelocity() + side * (lower ? 1.4 : 0.5))));
+          });
+        },
+        moving: function () {
+          return g.snacks.some(function (s) {
+            var v = s.body.getLinearVelocity(); return Math.hypot(v.x, v.y) > 0.45;
+          });
+        },
+        safeToOpen: function () {
+          return g.snacks.every(function (s) {
+            return topOf(s) < lidY - lidHalfHeight - 0.1 || s.body.getLinearVelocity().y <= 0;
+          });
+        },
+        openLid: function () { if (lid) { world.destroyBody(lid); lid = null; } }
+      };
+    }
 
     if (slope) g.sideContactHeight = sideContactHeight;
     g.step = step; g.drop = drop; g.canDrop = canDrop; g.clampAim = clampAim; g.topOf = topOf; g.snapshot = snapshot;
