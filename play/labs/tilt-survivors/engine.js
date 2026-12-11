@@ -51,7 +51,7 @@
   // player grows stronger through cards. These replace BALANCE values.
   const SURVIVORS = {
     rollSpeed0: 1.2, rollSpeedGrow: 0.0022, rollSpeedMax: 2.6,
-    rollGap0: 3.0, rollGapRamp: 0.0036, rollGapMin: 1.0,
+    rollGap0: 3.0, rollGapRamp: 0.003, rollGapMin: 1.0,
     clusterBase: 3, clusterGrow: 0.012, clusterMax: 9,
     maxAlive0: 15, maxAliveGrow: 0.15, maxAliveCap: 110,
     arrowGap0: 19, arrowGapMin: 12, arrowSpeed0: 5.0, arrowSpeedMax: 6.6,
@@ -63,7 +63,11 @@
     midAt: 300, packAt: 450, finalAt: 600,
     // Card n costs xpNeed0 + xpNeedGrow*n + xpNeedCurve*n*n cubes: the first
     // cards come about every 12 s, then the gap settles near 15 to 20 s.
-    xpNeed0: 1, xpNeedGrow: 1.2, xpNeedCurve: 0.04, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5
+    xpNeed0: 1, xpNeedGrow: 1.2, xpNeedCurve: 0.04, cubeLife: 15, magnet0: 1.2, bossSpawn: 0.5,
+    // A build is three tray cards and three helper or stat cards.
+    slots: 3, treatEvery: 30,
+    // Pressure builds and peaks in waves, with a breather at the end of each.
+    waveTime: 40, waveBreather: 8, waveLow: 0.4, waveFrom: 0.7, wavePeak: 1.3
   };
 
   // Banquet (prototype): a board four screens big. The camera follows the hero,
@@ -273,7 +277,7 @@
       track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0 },
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
-      xp: 0, xpNeed: banquet ? B.barNeed : B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false,
+      xp: 0, xpNeed: banquet ? B.barNeed : B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false, treatAt: 0,
       clearTime: 0, overtimeScore: 0, backpack: null, backpackOn: !!mastery.backpack, trayMagnet: !!mastery.magnet,
       special: { t: 0, ready: true }, orbit: { a: 0, pts: [] }, trail: [], lap: 0, foxStreak: 0, beat: 0,
       W: JSON.parse(JSON.stringify(WEAPONS)),
@@ -434,7 +438,14 @@
     }
     function rushNow() {
       const s = g.courseT, left = B.courseTime - s;
+      if (g.course === 1 && s < 12) return 0.25;   // time to learn the stick and find the first order
       return left < 8 ? 0.35 : (0.6 + 0.8 * Math.min(1, s / 40)) * B.courseRush[Math.min(B.courseRush.length, g.course) - 1];
+    }
+    // Survivors waves: build, peak, breather. Bosses and Overtime keep their own pace.
+    function waveNow() {
+      const s = g.clock % B.waveTime;
+      if (s > B.waveTime - B.waveBreather) return B.waveLow;
+      return B.waveFrom + (B.wavePeak - B.waveFrom) * s / (B.waveTime - B.waveBreather);
     }
     function spawnOrder() {
       if (B.courseTime - g.courseT < 12) return;
@@ -849,10 +860,21 @@
         case "trayfreq": timers.tray = Math.min(timers.tray, 1); break;
       }
     }
+    const isTray = (id) => CARDS[id].group === "tray";
+    function slotsUsed(tray) { let n = 0; for (const id in g.cards) if (isTray(id) === tray) n++; return n; }
+    // Cards that can still be taken: owned and below rank 3, or new with a free slot.
+    function openCards() {
+      const full = { true: slotsUsed(true) >= B.slots, false: slotsUsed(false) >= B.slots };
+      return CARD_IDS.filter((id) => rank(id) < 3 && (rank(id) > 0 || !full[isTray(id)]));
+    }
+    // Always offers something owned while it can rank up, and a tray card
+    // until the tray slots fill.
     function makeOffer() {
-      const open = CARD_IDS.filter((id) => rank(id) < 3);
-      const offer = [];
-      while (offer.length < 3 && open.length) offer.push(open.splice(Math.floor(rand() * open.length), 1)[0]);
+      const open = openCards(), offer = [];
+      const take = (list) => { if (!list.length || offer.length >= 3) return; const id = list[Math.floor(rand() * list.length)]; open.splice(open.indexOf(id), 1); offer.push(id); };
+      take(open.filter((id) => rank(id) > 0));
+      if (slotsUsed(true) < B.slots && !offer.some((id) => isTray(id) && !rank(id))) take(open.filter((id) => isTray(id) && !rank(id)));
+      while (offer.length < 3 && open.length) take(open);
       while (offer.length < 3) offer.push("treat");
       return offer;
     }
@@ -890,6 +912,16 @@
       }
       if (g.xp >= g.xpNeed && g.status === "playing") {
         g.xp -= g.xpNeed;
+        // A finished build never stops the run again. A full bar heals a lost
+        // heart, but not often, and otherwise pays score.
+        if (!openCards().length) {
+          const heal = g.hearts < g.maxHearts && g.time >= g.treatAt;
+          if (heal) { g.hearts++; g.treatAt = g.time + B.treatEvery; }
+          const pts = heal ? 0 : 100 * g.mult;
+          g.score += pts;
+          emit("treat", { heal, pts });
+          return;
+        }
         const n = g.cardsTaken + 1;
         g.xpNeed = Math.round(B.xpNeed0 + B.xpNeedGrow * n + (B.xpNeedCurve || 0) * n * n);
         g.offer = makeOffer();
@@ -1299,7 +1331,7 @@
 
       // Spawning.
       const tt = tnow();
-      const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1) * (banquet ? rushNow() : 1);
+      const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1) * (banquet ? rushNow() : survivors && !bossLive && !g.overtime ? waveNow() : 1);
       if ((timers.roll -= dt) <= 0) {
         spawnCluster();
         timers.roll = Math.max(B.rollGapMin, B.rollGap0 - tt * B.rollGapRamp) / sm;

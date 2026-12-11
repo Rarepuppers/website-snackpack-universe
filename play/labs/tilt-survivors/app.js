@@ -35,7 +35,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
-    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, picks: "choose", tiltDiagnostics: false, runs: 0,
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
     tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, graphics: null
@@ -523,7 +523,7 @@ function frame(now) {
   const live = state === "play";
   if (motionActive && !document.hidden && (live || now - lastRender >= 1000 / 24)) {
     renderer.render(game, Math.min(0.1, (now - lastRender) / 1000), {
-      reduceMotion: save.reduceMotion, trackQuality: live && now - liveRunSince > 1000,
+      reduceMotion: save.reduceMotion, trayHalo: save.trayHalo, arrivalGlow: save.arrivalGlow, trackQuality: live && now - liveRunSince > 1000,
       alpha: live && game.status === "playing" ? Math.min(1, acc / TS.DT) : 1
     });
     lastRender = now;
@@ -629,6 +629,7 @@ function react(events) {
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
       case "jar": renderer.burst(e.x, e.y, "#f7b9cf", 14); Sound.play("ice_shatter"); haptic("medium", 30); break;
       case "card": gotCard(e.id, e.rank); break;   // only automatic picks land here
+      case "treat": if (e.heal) { toast("Picnic Treat: +1 heart", "upgrade"); Sound.play("card_pick", "card"); } break;
       case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
       case "course-end": Sound.play("table_cleared", "chime"); break;
       case "cleared":
@@ -864,6 +865,7 @@ function menu(page) {
         <button type="button" id="mute">${uiIcon("sound")}${save.mute ? "Effects off" : "Effects on"}</button>
         <button type="button" id="music">${uiIcon("music")}${save.musicMuted ? "Music off" : "Music on"}</button>
         <button type="button" id="haptics">${save.haptics ? "Haptics on" : "Haptics off"}</button>
+        ${sightButtons()}
         <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
         ${save.control === "tilt" ? '<button type="button" id="tilt-setup">Tilt controls</button>' : ""}
         <button type="button" id="upgrade-resume" aria-pressed="${save.instantUpgrade}">Instant resume after upgrades ${save.instantUpgrade ? "on" : "off"}</button>
@@ -883,6 +885,7 @@ function menu(page) {
   $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
   $("haptics").onclick = () => { save.haptics = !save.haptics; persist(); menu(); };
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; document.body.classList.toggle("reduce-motion", save.reduceMotion); persist(); menu(); };
+  wireSight(menu);
   if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), { practice: true });
   $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
   if ($("performance-diagnostics")) $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
@@ -973,6 +976,7 @@ function survivorsPage() {
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
     </div></div>
+    ${ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
     <div class="choose"><span>Card picks</span><div class="seg">
       ${seg("picks", "choose", "Choose", "Pause and pick one")}
       ${seg("picks", "auto", "Auto", "Keep playing")}
@@ -985,6 +989,13 @@ function survivorsPage() {
   for (const k of ["table", "character", "difficulty"]) {
     sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; persist(); menu(); });
   }
+  sheet.querySelectorAll("[data-starter]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.starter, now = starters();
+    if (now.includes(id)) save.starters = now.filter((k) => k !== id);
+    else if (now.length < TS.SURVIVORS.slots) save.starters = [...now, id];
+    else return toast(`Turn one off first. A run starts with up to ${TS.SURVIVORS.slots}.`);
+    persist(); menu();
+  });
   sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
   $("play").onclick = () => playButton(() => startSurvivors(false));
   if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
@@ -1153,6 +1164,7 @@ function begin(g, { guide = false } = {}) {
   g.autoPick = !BOT && save.picks === "auto";
   clearGot();
   if (g.banquet) banquet.start(g); else banquet.stop();
+  document.body.classList.toggle("banquet", !!g.banquet);
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
@@ -1192,11 +1204,11 @@ function startSurvivors(todRun) {
   if (tod) save.tod = tod.date;
   const opts = tod
     ? { mode: "survivors", table: tod.table, character: tod.character, difficulty: "standard",
-      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, tod.character) }
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, tod.character) }
     : BOT
     ? { mode: "survivors", table: TS.TABLES[query.get("table")] ? query.get("table") : "bistro", character: "corgi", difficulty: "standard" }
     : { mode: "survivors", table: save.table, character: save.character, difficulty: save.difficulty,
-      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: save.shop.ranks, mastery: masteryOpts(save, save.character) };
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, save.character) };
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   const guide = !BOT && !tod && opts.table === "bistro" && !save.bistroGuideDone;
   const seed = (Date.now() & 0x7fffffff) || 1;
@@ -1205,9 +1217,32 @@ function startSurvivors(todRun) {
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
 }
 
+// Ways to make the table easier to read, on Home and in Pause.
+const sightButtons = (cls = "") => [["trayHalo", "Highlight trays"], ["arrivalGlow", "New crumb glow"]]
+  .map(([key, label]) => `<button type="button" class="${cls}" data-sight="${key}" aria-pressed="${save[key]}">${label} ${save[key] ? "on" : "off"}</button>`).join("");
+function wireSight(redraw) {
+  sheet.querySelectorAll("[data-sight]").forEach((b) => b.onclick = () => {
+    const key = b.dataset.sight;
+    save[key] = !save[key]; persist(); redraw();
+    sheet.querySelector(`[data-sight="${key}"]`).focus();
+  });
+}
+// Bought tray ranks start a run, but a build holds three trays. The player
+// chooses which; until then, the three highest ranks.
+const ownedTrays = () => Object.keys(save.shop.ranks).filter((id) => save.shop.ranks[id] > 0);
+function starters() {
+  const owned = ownedTrays();
+  return (save.starters || [...owned].sort((a, b) => save.shop.ranks[b] - save.shop.ranks[a])).filter((id) => owned.includes(id)).slice(0, TS.SURVIVORS.slots);
+}
+const starterRanks = () => Object.fromEntries(starters().map((id) => [id, save.shop.ranks[id]]));
 // Choose pauses for each card. Auto takes one and keeps playing.
 function setPicks(picks) { save.picks = picks; game.autoPick = !BOT && picks === "auto"; persist(); }
 
+// How full the build is: three tray cards and three helper or stat cards.
+function slotNote(g) {
+  const ids = Object.keys(g.cards), trays = ids.filter((id) => TS.CARDS[id].group === "tray").length, n = TS.SURVIVORS.slots;
+  return `Tray slots ${trays}/${n} · Helper and stat slots ${ids.length - trays}/${n}`;
+}
 // A full Sugar Cube bar pauses the run and offers three cards.
 function cardsScreen() {
   state = "cards";
@@ -1224,6 +1259,7 @@ function cardsScreen() {
   show(`
     <p class="kicker">${g.banquet ? `Course ${g.course - 1} cleared!${g.picksLeft > 1 ? ` ${g.picksLeft} cards to pick` : ""}` : `Sugar rush! Card ${g.cardsTaken + 1}`}</p>
     <h2 id="sheet-title">Pick a card</h2>
+    <p class="note">${slotNote(g)}</p>
     ${bistroGuide ? '<p class="note">Tray cards improve a pickup. Helpers and stats change how you play this run.</p>' : ""}
     <div class="cards">${cards}</div>
     ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}
@@ -1288,11 +1324,13 @@ function pause() {
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${surv ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
+    ${sightButtons("btn")}
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     ${bistroGuide ? '<button type="button" class="btn" id="skip-tips">Hide Bistro tips</button>' : ""}
     ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">Performance report</button>' : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
   $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
+  wireSight(pause);
   if ($("picks")) $("picks").onclick = () => { setPicks(save.picks === "auto" ? "choose" : "auto"); pause(); $("picks").focus(); };
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
@@ -1396,7 +1434,7 @@ function banquetOver() {
   const threat = TS.CRUMBS[g.cause]?.name;
   show(`
     <p class="kicker">Banquet prototype · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
-    <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest ? "New best!" : "Out of hearts!"}</h2>
+    <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest && best ? "New best!" : "Out of hearts!"}</h2>
     ${threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <div class="stats">
       <div><b>${score.toLocaleString()}</b><small>Score</small></div>

@@ -678,6 +678,11 @@ export class Renderer {
     this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.88, 1, 24).rotateX(-Math.PI / 2), ringMat, 260);
     this.rings.count = 0;
     this.scene.add(this.rings);
+    // Arrival glow (option): a soft red disc for as long as a new crumb is harmless.
+    this.arrivals = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.26, depthWrite: false }), 260);
+    this.arrivals.count = 0; this.arrivals.frustumCulled = false;
+    this.scene.add(this.arrivals);
     // Champion rings: one gold ring per hit a champion still needs.
     this.champRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#e0a800", transparent: true, opacity: 0.85, depthWrite: false }), 120);
@@ -758,11 +763,18 @@ export class Renderer {
       group.add(p);
       const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
       glow.position.y = 0.015; group.add(glow);
+      // Highlight (option): a steady green halo with a pale edge, for any board colour.
+      const halo = new THREE.Group();
+      for (const [a, b, color, opacity] of [[0.5, 0.82, "#28c95a", 0.45], [0.82, 0.88, "#f6fff2", 0.85], [0, 0.5, "#28c95a", 0.15]]) {
+        const m = new THREE.Mesh(a ? new THREE.RingGeometry(a, b, 36) : new THREE.CircleGeometry(b, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.y = 0.014; halo.add(m);
+      }
+      halo.visible = false; group.add(halo);
       const snacks = {};
       for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
       group.visible = false;
       this.scene.add(group);
-      this.trayPool.push({ group, glow, snacks, fallbackPlate: p, art: {} });
+      this.trayPool.push({ group, glow, halo, snacks, fallbackPlate: p, art: {} });
     }
   }
 
@@ -1218,6 +1230,13 @@ export class Renderer {
         o.position.set(lx(c), 0.02, lz(c));
         o.scale.setScalar(contactRadius(p.r, c.r)); o.rotation.set(0, 0, 0);
         o.updateMatrix();
+        if (opts.arrivalGlow) {
+          // Shrinks in the last moment, so the end of the glow means "now it can hurt".
+          const left = (c.type === "arrow" ? BALANCE.arrowWarn : BALANCE.spawnTime) - c.t;
+          o.scale.multiplyScalar(1.15 * Math.max(0.2, Math.min(1, left / 0.2))); o.position.y = 0.018; o.updateMatrix();
+          this.arrivals.setMatrixAt(rings, o.matrix);
+          o.position.y = 0.02; o.scale.setScalar(contactRadius(p.r, c.r)); o.updateMatrix();
+        }
         this.rings.setMatrixAt(rings++, o.matrix);
       }
       if (c.champ && !spawning) {
@@ -1245,6 +1264,7 @@ export class Renderer {
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
+    this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
     this.flushInstances(this.champRings, champ);
 
     // Bosses.
@@ -1343,6 +1363,7 @@ export class Renderer {
       }
       slot.glow.material.color.set(COLORS[tr.kind]);
       slot.glow.material.opacity = 0.45 + Math.sin(t * 5) * 0.2;
+      slot.halo.visible = !!opts.trayHalo; slot.glow.visible = !opts.trayHalo;
     });
 
     // Weapons.

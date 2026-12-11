@@ -364,3 +364,7 @@ a.btn { text-decoration: none; text-align: center; }
   .home-panel { flex: 0 0 480px; margin: 0; border-radius: 0; padding: 32px max(28px, var(--safe-right)) 32px 28px; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; }
   .mode .mode-art { height: 100px; }
 }
+
+/* Banquet: the table runs under the score, so fade it behind the HUD. */
+body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset: -80px -20px -18px; background: linear-gradient(rgba(255, 248, 236, .94) 72%, rgba(255, 248, 236, 0)); pointer-events: none; }
+.modes:has(#go-banquet) #go-banquet, #go-banquet { grid-column: 1 / -1; }
