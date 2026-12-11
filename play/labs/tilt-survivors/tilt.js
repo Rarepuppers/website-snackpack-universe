@@ -17,9 +17,23 @@ export const tiltPresets = Object.freeze({
 // The tuning panel (?feel=1) overrides these. dead and centre use the preset when null.
 export const tiltTuning = { fullAngle: 22, smoothing: 38, dead: null, centre: null };
 
+// The browser rotates by beta, then gamma. This matches the iPhone app's Core Motion readings.
 export function orientationGravity(beta, gamma) {
   const b = beta * RAD, g = gamma * RAD;
-  return { x: Math.sin(g), y: -Math.sin(b) * Math.cos(g), z: Math.cos(b) * Math.cos(g) };
+  return { x: Math.cos(b) * Math.sin(g), y: -Math.sin(b), z: Math.cos(b) * Math.cos(g) };
+}
+
+// Browsers send deviceorientation only when the angle changes, so a phone held
+// still goes quiet. This keeps the last reading to send again until a new one arrives.
+export class HeldReading {
+  constructor() { this.clear(); }
+  clear() { this.value = null; this.sentAt = -Infinity; }
+  set(value, now) { this.value = value; this.sentAt = now; }
+  repeat(now) {
+    if (!this.value || now - this.sentAt < 32) return null;
+    this.sentAt = now;
+    return this.value;
+  }
 }
 
 export function tiltSettings(save) {

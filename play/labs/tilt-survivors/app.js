@@ -4,7 +4,7 @@
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer, look, qualityMemory } from "./render3d.js";
 import { assetURL, cardIllustration, heroPortraits, menuIcon, tabletopPortrait, homeArt, proArt, upgradeArt, tableArt } from "./assets.js";
-import { TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
+import { HeldReading, TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
 import { mountFeel } from "./feel.js";
 import { Banquet } from "./banquet.js";
@@ -322,6 +322,7 @@ function haptic(kind, ms) {
 // Device orientation gives the same angles on Android and iOS. Calibrate
 // stores how the player holds the phone, and tilt is measured from there.
 const tilt = new TiltInput();
+const heldReading = new HeldReading();   // browser readings only; native ones never go quiet
 let motionSettings = tiltSettings(save);
 let motionActive = true;
 const tiltAngle = () => screen.orientation?.angle ?? window.orientation ?? 0;
@@ -337,8 +338,13 @@ window.addEventListener("deviceorientation", (event) => {
   if (window.TiltSurvivorsNative?.motionSource === "native") return;
   if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
   const v = orientationGravity(event.beta, event.gamma);
+  if (motionActive && !document.hidden) heldReading.set(v, performance.now());
   receiveTilt(v.x, v.y, v.z);
 });
+function repeatTilt() {
+  const v = heldReading.repeat(performance.now());
+  if (v) receiveTilt(v.x, v.y, v.z);
+}
 function requestTilt() {
   const native = window.TiltSurvivorsNative;
   if (native?.motionSource === "native") {
@@ -353,6 +359,7 @@ function requestTilt() {
 function setMotionActive(active) {
   if (motionActive === active) return;
   motionActive = active;
+  heldReading.clear();
   tilt.resetSamples({ checkPose: true });
   resetInputs();
   if (!active) {
@@ -477,6 +484,7 @@ function resetInputs() {
 window.addEventListener("blur", resetInputs);
 window.addEventListener("orientationchange", () => {
   tilt.needsCalibration = true;
+  heldReading.clear();
   tilt.resetSamples();
   resetInputs();
 });
@@ -505,6 +513,7 @@ function input(now) {
 }
 
 function frame(now) {
+  repeatTilt();
   if (firstFrameMs === null) firstFrameMs = now;
   const frameMs = now - last;
   const dt = Math.max(0, Math.min(0.1, frameMs / 1000));
