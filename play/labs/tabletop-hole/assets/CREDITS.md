@@ -84,3 +84,10 @@ and pickup pictures, the two chapter cards, twelve synthesized cues and four
 ambient loops. The chapter cards use the original Tabletop Hole meshes.
 Editable Blender files, full-size PNGs, 24-bit WAVs and generation sources are
 in `apps/tabletop-hole/_incoming/v12-wave-4-2026-12-11/` in the SnackPack monorepo.
+
+## The Night Before Christmas
+
+SnackPack Studios created the lacquered supper tray, living room, Christmas
+tree, small present, gingerbread biscuit and Santa Suit rim. Editable Blender
+masters, icon source and generator are in
+`apps/tabletop-hole/_incoming/christmas-2026-12/` in the SnackPack monorepo.

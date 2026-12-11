@@ -1,6 +1,9 @@
 {
   "note": "Real models by prop type. Paths are relative to this folder; a missing or broken file keeps the code-built prop. groundY = the model's height that sits on the table (default: its lowest point). fit: z = size by depth only (the windmill's sails are wider than its footprint).",
   "models": {
+    "gingerbread": { "file": "assets/models/gingerbread.glb", "groundY": 0 },
+    "gift_small": { "file": "assets/models/gift_small.glb", "groundY": 0 },
+    "xmas_tree": { "file": "assets/models/xmas_tree.glb", "groundY": 0 },
     "crumb": { "file": "assets/models/crumb.glb", "groundY": 0 },
     "strawberry": { "file": "assets/models/strawberry.glb", "groundY": 0 },
     "cookie": { "file": "assets/models/cookie.glb", "groundY": 0 },
@@ -122,6 +125,8 @@
     "crumb_cellar": "assets/art/crumb_cellar.webp"
   },
   "places": {
+    "layer_supper_tray": "assets/models/layer_supper_tray.glb",
+    "place_christmas": "assets/models/place_christmas.glb",
     "layer_cake_board": "assets/models/layer_cake_board.glb",
     "place_kitchen": "assets/models/place_kitchen.glb",
     "layer_tray": "assets/models/layer_tray.glb",
@@ -162,6 +167,7 @@
     "eat_it_all": "assets/art/eat_it_all.webp"
   },
   "skins": {
+    "santa": { "model": "assets/models/rim_santa.glb", "icon": "assets/ui/skin_santa.webp" },
     "classic": { "model": "assets/models/rim_classic.glb", "icon": "assets/ui/skin_classic.webp" },
     "crumb": { "model": "assets/models/rim_crumb.glb", "icon": "assets/ui/skin_crumb.webp" },
     "berry": { "model": "assets/models/rim_berry.glb", "icon": "assets/ui/skin_berry.webp" },
