@@ -385,3 +385,12 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .star-list .got-star i { color: #e09a12; }
 .star-list small { margin-left: auto; color: var(--soft); font-weight: 800; }
 .toast.order { background: #3b2314; color: #ffe9a8; }
+
+/* Surprise me, Banquet plates and named goals */
+.chips .surprise b { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #f6b73c; color: #3b2314; }
+.plates { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; padding: 0; text-align: center; }
+.plates li { display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 13px; }
+.plates small { color: #6f5442; line-height: 1.2; }
+.plates i { width: 38px; height: 38px; border-radius: 50%; background: #efe4d3; box-shadow: inset 0 0 0 5px #fff8ee, 0 0 0 1px #d9c8b2; }
+.plates .plate-bronze i { background: #c58250; } .plates .plate-silver i { background: #b9c0c8; } .plates .plate-gold i { background: #f2be3e; }
+.goals li span b, .goals li span small { display: block; } .goals li { display: flex; gap: 8px; }

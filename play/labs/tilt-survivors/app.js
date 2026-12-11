@@ -38,7 +38,7 @@ function blankSave() {
     v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
-    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, graphics: null
+    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, surprise: false, lastSurprise: null, banquetPro: false, banquetOffered: false, crumbTrail: true, graphics: null
   };
 }
 const save = (() => {
@@ -92,7 +92,7 @@ function track(event, data) {
   if (native && native.send) native.send("stat", Object.assign({ event }, data));
 }
 // source says which button opened the offer: menu, locked_table,
-// locked_character, locked_difficulty, bistro_clear or table_of_day.
+// locked_character, locked_difficulty, bistro_clear, banquet_clear or table_of_day.
 let nativeOfferContext = null;
 function askFullGame(source, returnTo = rememberMenu(), unlockedReturn = returnTo) {
   const native = window.TiltSurvivorsNative;
@@ -155,6 +155,27 @@ document.addEventListener("error", ({ target }) => {
   if (save.tiltDiagnostics) console.debug("Tilt Survivors art unavailable", target.className);
 }, true);
 
+// Surprise me picks a hero the player owns, never the same one twice running.
+const ownedHeroes = () => TS.CHARACTER_IDS.filter((id) => open("character", id));
+function runHero() {
+  if (!save.surprise) return save.character;
+  const pool = ownedHeroes().filter((id) => id !== save.lastSurprise);
+  return save.lastSurprise = pool[Math.floor(Math.random() * pool.length)];
+}
+const surpriseChip = () => `<button type="button" class="surprise" data-surprise aria-pressed="${save.surprise}"><span><b aria-hidden="true">?</b> Surprise me</span></button>`;
+function wireSurprise() {
+  sheet.querySelector("[data-surprise]").onclick = () => { save.surprise = !save.surprise; persist(); menu(); sheet.querySelector("[data-surprise]").focus({ preventScroll: true }); };
+}
+const runCoins = (g) => Math.floor(g.coins * (g.surprise ? 1.2 : 1));
+const earnedStars = () => TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
+const TRAIL_STARS = 5;
+const heroTrail = () => save.crumbTrail && earnedStars() >= TRAIL_STARS;
+// Banquet plates are for show. Either control and either difficulty counts.
+const PLATES = [["bronze", "Bronze", `Reach course 3`], ["silver", "Silver", "Finish the Banquet"], ["gold", "Gold", "Finish with no hearts lost"]];
+function platesWon() {
+  const all = Object.keys(save.records).filter((k) => k.startsWith("banquet:")).map((k) => save.records[k]);
+  return { bronze: all.some((r) => r.bestCourse >= 3), silver: all.some((r) => r.clears > 0), gold: all.some((r) => r.flawless > 0) };
+}
 function heroChips(field, selected) {
   return TS.CHARACTER_IDS.map((id) => {
     const locked = !open("character", id);
@@ -1016,7 +1037,7 @@ function classicPage() {
 }
 
 function goalsPage() {
-  const list = GOALS.map((g) => `<li class="${save.goals.includes(g.id) ? "done" : ""}">${save.goals.includes(g.id) ? "✓" : "○"} ${esc(g.text)}</li>`).join("");
+  const list = GOALS.map((g) => `<li class="${save.goals.includes(g.id) ? "done" : ""}">${save.goals.includes(g.id) ? "✓" : "○"} <span><b>${esc(g.name)}</b><small>${esc(g.text)}</small></span></li>`).join("");
   const next = PAINTS.find((p) => save.goals.length < p.need);
   show(`
     <p class="kicker">Classic goals</p>
@@ -1038,7 +1059,7 @@ function survivorsPage() {
   const previous = priorCourse || (save.control === "tilt"
     ? (save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
-  const heroes = heroChips("character", save.character);
+  const heroes = heroChips("character", save.surprise && !st ? null : save.character);
   const nextM = MASTERY[ml];
   const tod = fullGame() ? null : tableOfDay();
   const stamps = tableStamps(save, save.table), labels = stampLabels(save.table);
@@ -1055,7 +1076,8 @@ function survivorsPage() {
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
     <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>`}
-    <div class="choose"><span>Hero</span><div class="chips">${heroes}</div>
+    <div class="choose"><span>Hero</span><div class="chips">${heroes}${st ? "" : surpriseChip()}</div>
+      ${!st && save.surprise ? `<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>` : ""}${earnedStars() >= TRAIL_STARS ? `<button type="button" class="chip" id="trail" aria-pressed="${save.crumbTrail}">★ Crumb trail ${save.crumbTrail ? "on" : "off"}</button>` : ""}
       <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
     ${st ? '<p class="note">Stages are Standard, with no shop or mastery upgrades.</p>' : `<div class="choose"><span>Difficulty</span><div class="seg three">
       ${seg("difficulty", "cozy", "Cozy", "5 hearts")}
@@ -1073,7 +1095,7 @@ function survivorsPage() {
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
   }
   sheet.querySelectorAll("[data-starter]").forEach((b) => b.onclick = () => {
     const id = b.dataset.starter, now = starters();
@@ -1084,6 +1106,8 @@ function survivorsPage() {
   });
   sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
   wireStages();
+  if (!st) wireSurprise();
+  if ($("trail")) $("trail").onclick = () => { save.crumbTrail = !save.crumbTrail; persist(); menu(); };
   $("play").onclick = () => playButton(() => st ? startStage(st.id) : startSurvivors(false));
   if ($("tod") && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
@@ -1249,6 +1273,7 @@ function begin(g, { guide = false } = {}) {
   hide();
   game = g;
   g.autoPick = !BOT && save.picks === "auto";
+  if (renderer) renderer.heroTrail = !BOT && g.mode === "survivors" && heroTrail();
   clearGot();
   if (g.banquet) banquet.start(g); else banquet.stop();
   document.body.classList.toggle("banquet", !!g.banquet);
@@ -1288,18 +1313,20 @@ function startSurvivors(todRun) {
   const tod = todRun === true && !BOT && !fullGame() ? tableOfDay() : null;
   if (tod && tod.played) return menu("survivors");
   runTod = !!tod;
+  const hero = tod || BOT ? null : runHero(), surprise = !!hero && save.surprise;
   if (tod) save.tod = tod.date;
   const opts = tod
     ? { mode: "survivors", table: tod.table, character: tod.character, difficulty: "standard",
       perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, tod.character) }
     : BOT
     ? { mode: "survivors", table: TS.TABLES[query.get("table")] ? query.get("table") : "bistro", character: "corgi", difficulty: "standard" }
-    : { mode: "survivors", table: save.table, character: save.character, difficulty: save.difficulty,
-      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, save.character) };
+    : { mode: "survivors", table: save.table, character: hero, difficulty: save.difficulty,
+      perks: { reroll: save.shop.reroll, speed: save.shop.speed }, ranks: starterRanks(), mastery: masteryOpts(save, hero) };
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   const guide = !BOT && !tod && opts.table === "bistro" && !save.bistroGuideDone;
   const seed = (Date.now() & 0x7fffffff) || 1;
   begin(createRun({ seed, ...opts }), { guide });
+  if (surprise) { game.surprise = true; if (!guide) coach(`Surprise! You are ${TS.CHARACTERS[hero].name}.`); }
   save.survRuns++; persist();
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
 }
@@ -1481,7 +1508,7 @@ function gameOver() {
       <div><b>${g.level}</b><small>Level reached</small></div>
       <div><b>${Math.max(g.bestChain, g.chain)}</b><small>Best chain</small></div>
     </div>
-    ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ ${esc(f.text)}</span>`).join("")}</div>` : ""}
+    ${fresh.length ? `<div class="won"><b>Goal${fresh.length > 1 ? "s" : ""} reached</b>${fresh.map((f) => `<span>✓ <b>${esc(f.name)}</b> ${esc(f.text)}</span>`).join("")}</div>` : ""}
     <p class="note">${esc(note)}</p>
     <button type="button" class="btn primary" id="again">${daily ? "Retry today's table" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
@@ -1489,19 +1516,18 @@ function gameOver() {
   $("tomenu").onclick = () => menu("classic");
 }
 
-// Banquet prototype: its own start and result pages, and one best score kept
-// apart from the save.
-// Banquet bests live in the main save, apart for Tilt and Thumbstick, so the
+// Banquet: its own start and result pages.
+// Banquet bests live in the main save, apart for Tilt and Thumbstick and for Pro, so the
 // app keeps them between launches.
-const banquetKey = (control) => `banquet:bistro:${scoreControl(control)}`;
-const banquetRecord = (control) => ({ bestScore: 0, bestCourse: 0, runs: 0, clears: 0, flawless: 0, ...save.records[banquetKey(control)] });
+const banquetKey = (control, pro) => `banquet:bistro:${scoreControl(control)}${pro ? ":pro" : ""}`;
+const banquetRecord = (control, pro) => ({ bestScore: 0, bestCourse: 0, runs: 0, clears: 0, flawless: 0, ...save.records[banquetKey(control, pro)] });
 // Called once a run ends, including a run quit or restarted from Pause.
 // Returns the record as it stood before, and whether this run beat it.
 function recordBanquet(g) {
-  const before = banquetRecord(runControl), score = Math.floor(g.score);
+  const pro = g.difficulty === "pro", before = banquetRecord(runControl, pro), score = Math.floor(g.score);
   if (g.recorded || BOT || controlSwitched) return { before, isBest: false };
   g.recorded = true;
-  save.records[banquetKey(runControl)] = {
+  save.records[banquetKey(runControl, pro)] = {
     bestScore: Math.max(before.bestScore, score), bestCourse: Math.max(before.bestCourse, g.course), runs: before.runs + 1,
     clears: before.clears + (g.cleared ? 1 : 0), flawless: before.flawless + (g.cleared && !g.hits ? 1 : 0)
   };
@@ -1510,8 +1536,9 @@ function recordBanquet(g) {
 }
 function banquetPage() {
   if (!open("character", save.character)) save.character = "corgi";
+  if (!open("difficulty", "pro")) save.banquetPro = false;
   renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
-  const rec = banquetRecord(save.control);
+  const rec = banquetRecord(save.control, save.banquetPro), plates = platesWon();
   show(`
     <p class="kicker">Banquet · test version</p>
     <h2 id="sheet-title">A table four screens big</h2>
@@ -1521,28 +1548,44 @@ function banquetPage() {
       ${seg("control", "tilt", "Tilt", "Calibrate first")}
     </div></div>
     <button type="button" class="btn primary" id="play">Play Banquet</button>
-    <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.character)}</div></div>
+    <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.surprise ? null : save.character)}${surpriseChip()}</div>${save.surprise ? '<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>' : ""}</div>
+    <div class="choose"><span>Difficulty</span><div class="seg">
+      <button type="button" data-pro="0" aria-pressed="${!save.banquetPro}">Standard<small>3 hearts</small></button>
+      <button type="button" data-pro="1" aria-pressed="${save.banquetPro}"${open("difficulty", "pro") ? "" : ' class="locked"'}>Pro${open("difficulty", "pro") ? "" : " 🔒"}<small>1 heart</small></button>
+    </div></div>
+    <ul class="plates" aria-label="Banquet plates">${PLATES.map(([id, name, how]) => `<li class="${plates[id] ? `plate-${id}` : ""}"><i aria-hidden="true"></i><b>${name}</b><small>${plates[id] ? "Earned" : how}</small></li>`).join("")}</ul>
     ${rec.bestScore ? `<p class="note"><b>Best ${rec.bestScore.toLocaleString()}</b> with ${save.control === "tilt" ? "Tilt" : "Thumbstick"} · ${rec.clears ? `served ${rec.clears} ${rec.clears === 1 ? "time" : "times"}` : `reached course ${rec.bestCourse} of ${TS.BANQUET.courses}`}</p>` : ""}
     <p class="note">Five courses and two bosses. About seven minutes.</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
-  sheet.querySelectorAll("[data-character]").forEach((b) => b.onclick = () => { const v = b.dataset.character; if (!open("character", v)) return lockedPreview("character", v); save.character = v; persist(); menu(); });
+  sheet.querySelectorAll("[data-character]").forEach((b) => b.onclick = () => { const v = b.dataset.character; if (!open("character", v)) return lockedPreview("character", v); save.character = v; save.surprise = false; persist(); menu(); });
+  sheet.querySelectorAll("[data-pro]").forEach((b) => b.onclick = () => { const pro = b.dataset.pro === "1"; if (pro && !open("difficulty", "pro")) return lockedPreview("difficulty", "pro"); save.banquetPro = pro; persist(); menu(); });
+  wireSurprise();
   $("play").onclick = () => playButton(startBanquet);
   $("back").onclick = () => menu("home");
 }
 function startBanquet() {
   runDaily = null; runTod = false;
-  renderer.setTable("bistro"); renderer.setHero(BOT ? "corgi" : save.character, BOT ? null : paintColor(save));
-  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: BOT ? "corgi" : save.character, difficulty: "standard" }));
-  if (!BOT) coach(save.control === "tilt" ? "Tilt to roam. Follow the gold arrow." : "Push anywhere to roam. Follow the gold arrow.");
+  const hero = BOT ? "corgi" : runHero(), pro = !BOT && save.banquetPro && open("difficulty", "pro");
+  renderer.setTable("bistro"); renderer.setHero(hero, BOT ? null : paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "banquet", table: "bistro", character: hero, difficulty: pro ? "pro" : "standard" }));
+  if (BOT) return;
+  game.surprise = save.surprise; persist();
+  coach(`${save.surprise ? `Surprise! You are ${TS.CHARACTERS[hero].name}. ` : ""}${save.control === "tilt" ? "Tilt to roam." : "Push anywhere to roam."} Follow the gold arrow.`);
 }
 function banquetOver() {
-  const g = game, score = Math.floor(g.score), { before, isBest } = recordBanquet(g), best = before.bestScore;
+  const g = game, score = Math.floor(g.score), had = platesWon(), { before, isBest } = recordBanquet(g), best = before.bestScore;
   if (BOT) { setTimeout(startBanquet, 1500); return; }
+  const coins = runCoins(g), now = platesWon(), won = PLATES.filter(([id]) => now[id] && !had[id]);
+  save.coins += coins;
+  // The offer appears once, after a first clear.
+  const offer = g.cleared && !fullGame() && !save.banquetOffered;
+  if (offer) save.banquetOffered = true;
+  persist();
   Sound.play(g.cleared ? "table_cleared" : isBest && best ? "new_best" : "run_end", "chime");
   const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
   show(`
-    <p class="kicker">Banquet · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
+    <p class="kicker">Banquet${g.difficulty === "pro" ? " · Pro" : ""} · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
     <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest && best ? "New best!" : "Out of hearts!"}</h2>
     ${threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <div class="stats">
@@ -1550,17 +1593,23 @@ function banquetOver() {
       <div><b>${g.course}/${TS.BANQUET.courses}</b><small>Course reached</small></div>
       <div><b>${g.ordersDone}</b><small>Orders served</small></div>
       <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
+      <div><b>${mmss(g.time)}</b><small>Time</small></div>
+      <div><b>+${coins}</b><small class="coins-earned">${coinArt(18)} Coins</small></div>
     </div>
+    ${won.length ? `<div class="won"><b>Banquet plate${won.length > 1 ? "s" : ""} earned</b>${won.map(([, name, how]) => `<span>✓ ${name}: ${how}</span>`).join("")}</div>` : ""}
+    ${offer ? `<div class="next-card" id="next-card"><b>You served the whole Banquet!</b><span>The full game adds ${esc(andList(names(PAID.heroes, TS.CHARACTERS)))} as Banquet heroes, Pro Banquet, and two more Survivors tables.</span>
+      <div class="pair"><button type="button" class="btn" id="next-full">See the full game</button><button type="button" class="btn" id="next-later">Not now</button></div></div>` : ""}
     <p class="note">${controlSwitched ? "Controls changed during this run, so the score does not count." : isBest ? (best ? `New best! Beat ${best.toLocaleString()} by ${(score - best).toLocaleString()}.` : "Your first score to beat.") : `Best ${best.toLocaleString()} · ${(best - score).toLocaleString()} to go`}</p>
     <button type="button" class="btn primary" id="again">${g.cleared ? "Play again" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   $("again").onclick = () => playButton(startBanquet);
+  if (offer) { $("next-full").onclick = () => askFullGame("banquet_clear"); $("next-later").onclick = () => $("next-card").remove(); }
   $("tomenu").onclick = () => menu("banquet");
 }
 
 function survivorsOver() {
   const g = game;
-  const coins = Math.floor(g.coins);
+  const coins = runCoins(g);
   save.coins += coins;
   const before = masteryLevel(save, g.character);
   save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);

@@ -11,6 +11,7 @@ const TS = window.TiltSurvivors;
 const { ARENA, CRUMBS, BALANCE, contactRadius } = TS;
 const W = ARENA.w, H = ARENA.h;
 const MAX_BITS = 360, MAX_EMBERS = 32, MAX_POPS = 48, MAX_CUBES = 120, MAX_TRAIL = 40;
+const HERO_TRAIL = 12;
 const CAPS = { roll: 220, arrow: 60, sprinkle: 12, biscuit: 40, mini: 90, jelly: 16, flap: 10, kernel: 8, spitter: 8, shot: 80, blob: 20 };
 
 // How things are drawn. Hit circles stay the engine's, so a bigger hero never
@@ -842,6 +843,12 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
     this.trailMesh.count = 0;
     this.scene.add(this.trailMesh);
+    // The earned crumb trail: small pale dots, never mistaken for a crumb.
+    this.heroTrail = false; this.heroTrailAt = [];
+    this.heroTrailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#fff3d6", transparent: true, opacity: 0.55, depthWrite: false }), HERO_TRAIL);
+    this.heroTrailMesh.count = 0; this.heroTrailMesh.frustumCulled = false;
+    this.scene.add(this.heroTrailMesh);
     // Patches: chili hot patches and Jelly Mould sticky patches.
     this.patchPool = [];
     for (let i = 0; i < 12; i++) {
@@ -1465,6 +1472,18 @@ export class Renderer {
       this.trailMesh.setMatrixAt(nt++, o.matrix);
     }
     this.trailMesh.count = nt; this.trailMesh.instanceMatrix.needsUpdate = true;
+    const steps = this.heroTrailAt, last = steps[steps.length - 1], hero = g.player;
+    if (!this.heroTrail || this.heroTrailRun !== g) { steps.length = 0; this.heroTrailRun = g; }
+    if (this.heroTrail) {
+      const gap = last ? Math.hypot(hero.x - last.x, hero.y - last.y) : Infinity;
+      if (gap > 0.32) { steps.push({ x: hero.x, y: hero.y }); if (steps.length > HERO_TRAIL) steps.shift(); }
+      steps.forEach((q, i) => {
+        o.position.set(sx(q.x), 0.012, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(0.35 + 0.65 * i / HERO_TRAIL); o.updateMatrix();
+        this.heroTrailMesh.setMatrixAt(i, o.matrix);
+      });
+      this.heroTrailMesh.instanceMatrix.needsUpdate = true;
+    }
+    this.heroTrailMesh.count = steps.length;
     this.patchPool.forEach((d, i) => {
       const q = (g.patches || [])[i];
       d.visible = !!q;
