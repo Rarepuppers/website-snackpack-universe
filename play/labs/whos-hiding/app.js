@@ -15,7 +15,19 @@ import {
 
 const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
 const fullPlaceReview=document.body.dataset.edition==='g3a';
-const canPlay = place => place.free || fullPlaceReview;
+const native = document.body.dataset.edition==='native' && window.ReactNativeWebView;
+const postNative = (type, data) => native?.postMessage(JSON.stringify({type,data}));
+let nativePaid = false;
+let nativeBenchmark = false;
+const isPaid = () => nativePaid;
+const canPlay = place => place.free || fullPlaceReview || isPaid();
+const boot = native && new Promise(resolve => {
+  window.whosHidingInitialize = value => { delete window.whosHidingInitialize; resolve(value); };
+  postNative('hydrate');
+});
+const initial = boot ? await boot : null;
+nativePaid = initial?.fullGame === true;
+nativeBenchmark = initial?.benchmark === true;
 const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
@@ -24,7 +36,7 @@ const defaults = {
 };
 let save = defaults;
 try {
-  const raw = JSON.parse(localStorage.getItem(KEY));
+  const raw = JSON.parse(native ? initial?.save ?? null : localStorage.getItem(KEY));
   if (raw?.rev === 1) {
     save = { ...defaults, ...raw, contentRev:CONTENT_REV, settings:{...defaults.settings,...raw.settings} };
     if (raw.contentRev !== CONTENT_REV) {
@@ -37,12 +49,12 @@ try {
 const store = () => {
   save.savedAt = Date.now();
   const data = JSON.stringify(save);
-  try { localStorage.setItem(KEY, data); } catch {}
-  window.ReactNativeWebView?.postMessage(JSON.stringify({ type:'save',data }));
+  if (native) postNative('save',data);
+  else try { localStorage.setItem(KEY, data); } catch {}
 };
 const haptic = pattern => {
   if (!save.settings.haptic) return;
-  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type:'haptic',kind:pattern.length>1?'success':'selection' }));
+  if (native) postNative('haptic',pattern.length>1?'success':'selection');
   else navigator.vibrate?.(pattern);
 };
 const testCount = [150,300,600].includes(Number(params.get('count'))) ? Number(params.get('count')) : null;
@@ -254,8 +266,8 @@ function screen() {
   $('hud').hidden = true;
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now)),
-    places:()=>placeScreen(regionProgress,canPlay),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId))))),
+    places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best),
     daily:()=>{
       const date=today(), result=save.daily[date];
@@ -264,8 +276,8 @@ function screen() {
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
-    settings:()=>settingsScreen(save.settings),
-    locked:()=>lockedScreen(data),
+    settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark),
+    locked:()=>lockedScreen(data,Boolean(native)),
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='detail');
@@ -288,6 +300,7 @@ async function launch(id,options={},candidate=place) {
   try {
     if(candidate.id!==place.id) sheet(`<section class="page"><h1 id="title">${candidate.short}</h1><p role="status">Loading ${candidate.short}…</p></section>`);
     await switchPlace(candidate);
+    if (id!=='daily'&&!canPlay(candidate)) {home();return;}
     if (stack.at(-1).name==='result') stack.pop();
     start(id,options);
   } catch(error) {
@@ -350,7 +363,7 @@ $('sheet').addEventListener('click',event=>{
       stack.push(...(snapshot.huntId==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts',data:selected}]));
       launch(snapshot.huntId,{seed:snapshot.seed,resume:snapshot,dailyDate:snapshot.dailyDate},selected);
     },
-    on:()=>{playing=true;$('veil').hidden=true;syncMusic();},
+    on:()=>{if (huntId!=='daily'&&!canPlay(place)) return home();playing=true;$('veil').hidden=true;syncMusic();},
     restart:()=>launch(huntId,{seed:made.seed,dailyDate:currentDailyDate}),
     'sticker-place':()=>{stickerPlace=placeById(control.dataset.place);screen();},
     sticker:()=>{
@@ -364,7 +377,12 @@ $('sheet').addEventListener('click',event=>{
       else navigate('detail',{title:outfit.name,body:`Earn ${outfit.stars} stars to wear this outfit.`});
     },
   };
-  handlers[control.dataset.a]?.();
+  const action=control.dataset.a;
+  if (native && ['billing','restore','privacy','benchmark'].includes(action)) {
+    postNative(action, action==='billing' ? PLACES.filter(place=>!place.free).map(place=>({name:place.name,hunts:place.districts.length})) : undefined);
+    return;
+  }
+  handlers[action]?.();
 });
 $('sheet').addEventListener('input',event=>{
   const {setting}=event.target.dataset;
@@ -384,6 +402,32 @@ $('compass').onclick = () => {
   const f = made.figures[c.id]; compassAim = { id: c.id, until: clock + 5000, narrow: c.narrow, ox: (c.id * 53 % 100 - 50) / 50, oz: (c.id * 31 % 100 - 50) / 50 }; note(660, 0, .25, 'sine'); say(`Somewhere near the glow: ${cardFor(f).name}`, 3500); keep();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+if (native) {
+  window.whosHidingEntitlement = unlocked => {
+    if (nativePaid === unlocked) return;
+    nativePaid = unlocked === true;
+    const page = stack.at(-1);
+    if (!isPaid() && playing && !place.free && huntId!=='daily') {
+      keep();
+      home();
+    } else if (!isPaid() && page.name==='districts' && !page.data.free) {
+      stack[stack.length-1]={name:'locked',data:page.data};
+      screen();
+    } else if (isPaid() && page.name==='locked') {
+      stack[stack.length-1]={name:'districts',data:page.data};
+      screen();
+    } else if (!playing && ['home','places','result'].includes(page.name)) screen();
+  };
+  window.whosHidingVisibility = active => { if (!active) pause(); };
+  window.whosHidingBack = () => {
+    if (perf) return postNative('benchmark-exit');
+    if (playing) pause();
+    else if (!$('veil').hidden && !$('sheet').querySelector('[data-a="on"]')) back();
+    else screen();
+  };
+  postNative('ready');
+}
+
 
 // ---------- touch ----------
 const touches = new Map(); let drag = null, pinch = null, hold, fling = { x: 0, y: 0 }, lastTap = { t: 0, x: 0, y: 0 };
@@ -422,7 +466,7 @@ addEventListener('resize',()=>view.resize());
 addEventListener('keydown', e => { if (!playing) return; const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) panBy(...k); else if (e.key === '+' || e.key === '=') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale * 1.2); else if (e.key === '-') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale / 1.2); else if (e.key === 'Escape') pause(); });
 
 // ---------- frame ----------
-const perf = params.has('perf') ? {
+const perf = params.has('perf') && (!native || nativeBenchmark) ? {
   s:Math.max(2,Math.min(60,+params.get('perf')||20)),
   useLoupe:params.get('loupe')==='1',
   frames:[],t0:null,calls:0,tris:0,
@@ -463,6 +507,16 @@ function frame(now) {
         };
         $('perf').textContent=JSON.stringify(perf.done,null,1);
         console.log('WHPERF',JSON.stringify(perf.done));
+        if (native) {
+          postNative('benchmark-result',perf.done);
+          const exit=document.createElement('button');
+          exit.type='button';
+          exit.textContent='Back to game';
+          exit.className='button';
+          exit.style.pointerEvents='auto';
+          exit.onclick=()=>postNative('benchmark-exit');
+          $('perf').append(document.createElement('br'),exit);
+        }
       }
       else $('perf').textContent = `measuring ${made.count} figures…`;
     }
@@ -479,7 +533,7 @@ if (perf) {
   await switchPlace(candidate);
   start(Object.hasOwn(HUNTS,requestedHunt) ? requestedHunt : 2);
   $('hud').hidden = true;
-} else if (params.has('hunt') && Object.hasOwn(HUNTS,requestedHunt)) {
+} else if (!native && params.has('hunt') && Object.hasOwn(HUNTS,requestedHunt)) {
   if (requestedHunt==='daily') {
     const date=today();
     stack.push({name:'daily'});
@@ -498,5 +552,5 @@ if (perf) {
 } else home();
 requestAnimationFrame(frame);
 // Test hooks for the unlisted development checker.
-window.WhosHiding = { get view(){return view;},get place(){return place;},makeHunt,dailySeed,
+if (!native) window.WhosHiding = { get view(){return view;},get place(){return place;},makeHunt,dailySeed,
   state:()=>({made,hunt,clock,playing,fullPlaceReview}) };

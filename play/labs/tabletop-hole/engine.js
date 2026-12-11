@@ -27,6 +27,8 @@
     growEase: 6,       // how fast the radius eases to the new tier (per second)
     speed: 2.0,        // world units per second at full stick...
     speedPerR: 1.5,    // ...plus this much per unit of radius
+    crossTime: 7,      // at full stick, crossing a place takes no longer than this (seconds)...
+    crossEase: 1.1,    // ...building up over the reveal
     reach: 0.35,       // pull reaches this fraction of the radius beyond the rim
     reachAbs: 0.12,
     pull: 26,          // pull acceleration at the rim
@@ -35,7 +37,9 @@
     damping: 5,        // table friction
     frenzyCount: 6, frenzyBite: 0.3, frenzyWindow: 2.5, frenzyTime: 4, frenzyMax: 6, frenzyExtend: 0.25, frenzyPull: 1.35,
     sodaRadius: 2.4, sodaPush: 7,
-    powerTime: 6, whiskReach: 2, syrupFit: 1.35
+    powerTime: 6, whiskReach: 2, syrupFit: 1.35,
+    chilliSpeed: 1.6, chilliTime: 5,
+    honeySpeed: 0.52, crabSpeed: 0.65, crabTime: 1, truckBump: 0.46
   };
 
   // Every prop the prototype knows. Sizes are full widths (box w x h) or radii
@@ -1133,7 +1137,10 @@
         (p.t.special !== "finale" || !(level.landmark || level.town?.landmark) || g.landmark);
     };
     g.speed = function () {
-      return (BALANCE.speed + BALANCE.speedPerR * g.hole.r) * (g.slowed ? .52 : g.toySlow > 0 ? .65 : 1) * (g.boostLeft > 0 ? 1.6 : 1);
+      var own = BALANCE.speed + BALANCE.speedPerR * g.hole.r;
+      var wanted = 2 * Math.max(g.bounds.w,g.bounds.h) / BALANCE.crossTime;
+      var eased = g.stageAt == null ? 1 : Math.min(1,(g.time - g.stageAt) / BALANCE.crossEase);
+      return (own + Math.max(0,wanted - own) * eased) * (g.slowed ? BALANCE.honeySpeed : g.toySlow > 0 ? BALANCE.crabSpeed : 1) * (g.boostLeft > 0 ? BALANCE.chilliSpeed : 1);
     };
     g.nextMass = function () { return g.hole.tier < BALANCE.tiers - 1 ? g.massShift + tierMass(g.hole.tier + 1) : null; };
     g.tierMass = function () { return g.massShift + tierMass(g.hole.tier); };
@@ -1193,7 +1200,7 @@
       if (p.t.special === "golden") { g.golden = true; emit({ type: "golden" }); }
       if (p.t.special === "soda") burst(p.x, p.y);
       if (p.t.special === "chilli") {
-        g.boostLeft = 5;
+        g.boostLeft = BALANCE.chilliTime;
         g.power = null;
         if (level.useChilli && !g.goal.usedChilli) { g.goal.usedChilli = true; g.goal.progress++; }
         emit({ type: "chilli" });
@@ -1458,8 +1465,8 @@
         if (level.mode==="zen" || p.crashed || p.type==="toy_ant" || g.fits(p) || dist>=g.hole.r+p.t.minRadius ||
             g.time<(p.bumpedUntil || 0)) continue;
         p.bumpedUntil=g.time+1;
-        if (p.type==="toy_crab") g.toySlow=1;
-        else if (dist>.001) { g.hole.x+=dx/dist*.46; g.hole.y+=dy/dist*.46; }
+        if (p.type==="toy_crab") g.toySlow=BALANCE.crabTime;
+        else if (dist>.001) { g.hole.x+=dx/dist*BALANCE.truckBump; g.hole.y+=dy/dist*BALANCE.truckBump; }
         emit({type:"toy_bonk"});
       }
     }

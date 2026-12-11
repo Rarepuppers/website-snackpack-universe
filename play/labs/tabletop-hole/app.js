@@ -10,6 +10,7 @@ import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
 import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, continueIndex,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
+import { createTilt, TILT } from "./tilt.js";
 
 const TH = window.TabletopHole;
 const $ = (id) => document.getElementById(id);
@@ -135,42 +136,18 @@ view.build(game);
 // ---------- input: drag anywhere, keyboard on desktop ----------
 const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
 const usingTilt = () => !!host && save.settings.controls === "tilt";
-const tiltTimeout = 350;
-// The Android phone playtest needed less travel to reach the same full speed.
-const tiltRange = host?.platform === "android" ? 2.25 : 3.2;
-const tiltResponse = host?.platform === "android" ? .36 : .28;
-let tilt = null, tiltStarted = 0;
+let tilt = null, tiltStarted = 0, tiltSeen = 0, lastTap = -Infinity;
 function syncMotion(playing) {
-  tilt = null;
+  tilt = createTilt();
+  tiltSeen = 0;
   tiltStarted = playing && usingTilt() ? performance.now() : 0;
   if (usingTilt()) host.send("motion", playing);
 }
 if (host) {
-  host.motion = (x, y, orientation) => {
+  host.motion = (x, y, orientation, z) => {
     if (paused || !usingTilt() || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    const now = performance.now();
-    if (!tilt || tilt.orientation !== orientation || now - tilt.last > tiltTimeout) {
-      tilt = { ox:x, oy:y, x:0, y:0, last:now, orientation, samples:1, started:now };
-      return;
-    }
-    const dx = x - tilt.ox, dy = y - tilt.oy;
-    if (tilt.samples < 3) {
-      if (now - tilt.started >= 240) {
-        tilt.ox = x; tilt.oy = y; tilt.samples = 3;
-      } else if (Math.hypot(dx, dy) <= .22) {
-        tilt.samples++;
-        tilt.ox += dx / tilt.samples; tilt.oy += dy / tilt.samples;
-      } else {
-        tilt.ox = x; tilt.oy = y; tilt.samples = 1;
-      }
-    } else if (Math.hypot(dx, dy) <= tiltRange * .12) {
-      tilt.x = tilt.y = 0;
-    } else {
-      const response = 1 - (1 - tiltResponse) ** (Math.min(now - tilt.last, 100) / 33);
-      tilt.x += (dx / tiltRange - tilt.x) * response;
-      tilt.y += (dy / tiltRange - tilt.y) * response;
-    }
-    tilt.last = now;
+    tiltSeen = performance.now();
+    tilt.read(tiltSeen, x, y, orientation, z);
   };
   host.motionUnavailable = () => {
     if (paused || !usingTilt()) return;
@@ -183,7 +160,13 @@ if (host) {
 const R = 48;
 const canvas = $("view");
 canvas.addEventListener("pointerdown", (e) => {
-  if (paused || stick.on || usingTilt() || e.button !== 0) return;
+  if (paused || e.button !== 0) return;
+  if (usingTilt()) {
+    if (e.timeStamp - lastTap < 350) { tilt?.recentre(); lastTap = -Infinity; }
+    else lastTap = e.timeStamp;
+    return;
+  }
+  if (stick.on) return;
   stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
   canvas.setPointerCapture(e.pointerId);
   const el = $("stick"); el.style.left = e.clientX + "px"; el.style.top = e.clientY + "px"; el.classList.add("on");
@@ -218,15 +201,15 @@ addEventListener("blur", () => { keys.clear(); resetStick(); });
 function input() {
   if (bot) return TH.botInput(game, bot, botRand, botMem);
   const now = performance.now();
-  if (usingTilt() && now - (tilt?.last ?? tiltStarted) > 1800) host.motionUnavailable();
-  const motion = usingTilt() ? tilt && now - tilt.last <= tiltTimeout ? tilt : {x:0,y:0} : stick;
+  if (usingTilt() && now - (tiltSeen || tiltStarted) > 1800) host.motionUnavailable();
+  const motion = usingTilt() ? tilt?.live(now) ? tilt.stick : {x:0,y:0} : stick;
   let { x,y } = motion;
   if (keys.has("arrowleft") || keys.has("a")) x -= 1;
   if (keys.has("arrowright") || keys.has("d")) x += 1;
   if (keys.has("arrowup") || keys.has("w")) y -= 1;
   if (keys.has("arrowdown") || keys.has("s")) y += 1;
   // A small dead zone, then a curve so small moves stay precise.
-  const len = Math.hypot(x, y), deadZone = usingTilt() ? .12 : .08;
+  const len = Math.hypot(x, y), deadZone = usingTilt() ? TILT.deadZone : .08;
   if (len <= deadZone) return { x: 0, y: 0 };
   const k = Math.min(1, (len - deadZone) / (1 - deadZone)) ** (usingTilt() ? 1.2 : 1.1) / len;
   steered = true;
@@ -258,7 +241,7 @@ function setText(id, text) {
 }
 function coach() {
   const cue = $("steering");
-  const centring = usingTilt() && (!tilt || tilt.samples < 3 || performance.now() - tilt.last > tiltTimeout);
+  const centring = usingTilt() && (!tilt?.centred || !tilt.live(performance.now()));
   const showCue = centring || (tutorialRun && !steered && game.time < 6);
   cue.hidden = !showCue;
   if (showCue) {
@@ -568,6 +551,7 @@ function home() {
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
       <button class="icon" id="settings" aria-label="Settings" title="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
+      ${buildLabel()}
     </div>
     ${tabs}
     ${christmasCard}
@@ -773,6 +757,12 @@ function showSkins(tab = "rim") {
   $("sheet-title").focus({preventScroll:true});
 }
 
+// The app sets data-build to its store version, such as "v1.2.1 (10)".
+function buildLabel(kind = "build-label") {
+  const build = document.documentElement.dataset.build;
+  return build ? `<small class="${kind}">${build.replace(/[^\w .()-]/g, "")}</small>` : "";
+}
+
 function settings() {
   const s = save.settings;
   const seg = (key, name, opts) => `<span class="seg" role="group" aria-label="${name}" data-key="${key}">${opts.map(([v, label]) =>
@@ -797,6 +787,7 @@ function settings() {
         ${seg("fps", "Frame meter", [[true, "On"], [false, "Off"]])}</div>
     </div>
     <p class="how">Graphics now: ${view.tier}. Auto lowers detail if play slows down.</p>
+    ${buildLabel("how")}
     <div class="actions"><button class="btn primary" id="done">Done</button>
       ${host ? '<button class="btn" id="settings-full-game">Full Game and Restore Purchases</button><button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div></div>`);
   sheet.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
@@ -813,7 +804,7 @@ function settings() {
   $("sheet-title").focus({ preventScroll: true });
   $("done").addEventListener("click", home);
   $("privacy")?.addEventListener("click",() => host.send("privacy"));
-  $("settings-full-game")?.addEventListener("click",openFullGame);
+  $("settings-full-game")?.addEventListener("click",() => host.send("full-game", "settings"));
 }
 
 function orderName(type, quantity) {
@@ -938,7 +929,7 @@ function start(i, mode, helped = false) {
     <ul class="checks objectives">${objectives(L)}</ul>
     </div>
     <footer class="level-intro-actions">
-    ${usingTilt() ? '<p class="how">Hold the device at a comfortable angle, then tap Start.</p>' : ""}
+    ${usingTilt() ? '<p class="how">Hold the device at a comfortable angle, then tap Start. Double-tap the table to recenter.</p>' : ""}
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
