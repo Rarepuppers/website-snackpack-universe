@@ -27,6 +27,12 @@ export const SNACK_LINES = {
   figurine_corgi:"He guarded my counter for years. Not very well.", figurine_barkbq:"He never did share his sausages.",
   figurine_waffle:"The dog is Belgian. The waffle is local.", figurine_booklava:"Sixteen layers of pastry and one good story.",
   tuktuk:"My tuk-tuk! The Harbour order was in that.",
+  // Mabel again, at Christmas
+  gingerbread:"I'd only just piped his buttons on.", candy_cane:"Peppermint. It freshens you right up.",
+  carrot:"The reindeer will have words with you.", milk:"Santa likes it warm. You like it all.",
+  bauble:"That one's been in the family for forty Christmases.", gift_small:"Ooh, it rattled. What was it?",
+  gift_large:"You're meant to wait until morning!", toy_train:"All aboard. All gone.",
+  armchair:"Forty winks, gone in one gulp.", xmas_tree:"Star, lights and all. Merry Christmas, you greedy thing.",
   // Captain Comb, Honey Harbour
   shell:"The tide brings more. Help yourself.", lemon:"Keeps the scurvy off, that does.",
   oyster:"Was there a pearl in it? Don't tell me.", fish_chips:"Salt, vinegar and no time to chew.",

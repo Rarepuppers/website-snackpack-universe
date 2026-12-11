@@ -4,9 +4,11 @@
 // ?perf=1 = fps meter plus frame timings in window.__th.perf (dev/perf.mjs).
 import { View, CAMERA, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
+import { assetURL } from "./assets.js";
 import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
+import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
 import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, continueIndex,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { createTilt, TILT } from "./tilt.js";
@@ -38,6 +40,7 @@ const bonusUnlocked = () => (!host ? campaignPreview : fullGame) && hasStar(TH.L
 const isBonus = level => level.id === TH.EAT_IT_ALL.id;
 const snackIds = world => Object.keys(TH.PROPS).filter(id => {
   if (TH.PROPS[id].special === "model") return false;
+  if (world === "christmas" || TH.CHRISTMAS_FOOD.includes(id)) return world === "christmas" && TH.CHRISTMAS_FOOD.includes(id);
   if (world === "bakery") return !paidSnacks.has(id);
   return paidSnacks.has(id) && (TH.LOCAL_FOOD[world].includes(id) || worldExtras[world].includes(id));
 });
@@ -72,6 +75,9 @@ function load() {
 const save = migrateStars(load());
 save.powers ??= []; // pickups met so far
 save.snacks ??= {};
+// Kept apart from save.stars, whose total unlocks the campaign rims.
+save.christmas ??= {};
+const christmasOpen = () => Q.has("christmas") || save.christmas.cleared || inSeason(new Date());
 save.widest ??= 0;  // biggest the hole has ever been, in centimetres
 if (worldMap && !Q.has("world") && Object.hasOwn(worldNames,save.lastWorld) && accessible(save.lastWorld)) {
   campaignWorld = save.lastWorld;
@@ -98,7 +104,8 @@ function buzz(ms) {
 // ---------- view ----------
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
 const view = new View($("view"), tierSetting(), worldMap || Q.has("worlds"));
-const rimUnlocked = id => id === "patchwork" ? Boolean(save.eatItAll && (!host || fullGame))
+const rimUnlocked = id => Object.hasOwn(CHRISTMAS_RIMS,id) ? CHRISTMAS_RIMS[id].earned(save.christmas)
+  : id === "patchwork" ? Boolean(save.eatItAll && (!host || fullGame))
   : id === "golden" ? fullGame : Object.hasOwn(SKIN_STARS,id) && Object.values(save.stars).reduce((sum,stars) => sum + stars,0) >= SKIN_STARS[id];
 const selectedSkin = () => rimUnlocked(save.settings.skin) ? save.settings.skin : "classic";
 const eyesVisible = () => save.settings.mascotEyes !== false;
@@ -250,16 +257,24 @@ const POWERS = {
 };
 // The hole's size, as you would measure it.
 function sizeText(cm) { return cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
+// How close the hole is to swallowing the Christmas tree.
+function treeProgress() {
+  if (game.goal.progress) return 1;
+  let tier = 0;
+  while (TH.tierRadius(tier) < TH.PROPS[game.level.prop].minRadius) tier++;
+  return Math.min(.97,game.mass / TH.tierMass(tier));
+}
 function hud() {
   const L = game.level, left = Math.ceil(game.left), goal = game.goal;
   if (game.left != null) {
-    setText("clock",String(left));
+    setText("clock",L.christmas ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2,"0")}` : String(left));
+    if (L.christmas && left === 10 && previousClock === 11) { sound.play("sleigh_bells"); toast("Sleigh bells! Santa’s nearly here"); }
     $("clock").classList.toggle("low", left <= 10);
     if (left > 0 && left <= 10 && previousClock !== left && !paused) sound.play("tick");
     previousClock = left;
   }
   const points = Math.round(game.mass * 100);
-  const f = goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
+  const f = goal?.kind === "prop" ? treeProgress() : goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
     : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
@@ -268,7 +283,10 @@ function hud() {
       : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
   } else if (goal) {
     const count = `${goal.progress}/${goal.total}`;
-    setText("goal-text",goal.kind === "finale"
+    setText("goal-text",goal.kind === "prop" ? goal.progress ? "You ate the Christmas tree!"
+        : !game.stage ? "Eat Santa’s supper to grow"
+        : game.props.some(p => p.type === L.prop && game.fits(p)) ? "Swallow the Christmas tree!" : "Grow until the tree fits"
+      : goal.kind === "finale"
       ? game.stage < game.layers.length ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.landmark || L.town.landmark].name.toLowerCase()}`
         : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
       : goal.kind === "chain" && L.useChilli && !goal.usedChilli ? "Swallow a chilli"
@@ -343,7 +361,7 @@ function onEvents(events) {
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
     else if (e.type === "target") {
       sound.play("target");
-      toast(game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
+      toast(game.goal?.kind === "prop" ? "Star and all!" : game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
         ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
         : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
@@ -450,10 +468,11 @@ applyFace();
 
 function showStickers() {
   const entries = snackIds(campaignWorld);
+  const festive = christmasOpen() || TH.CHRISTMAS_FOOD.some(id => save.snacks[id]) ? snackIds("christmas") : [];
   const hostName = campaignLevels()[0].host;
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Snack-opedia</h2>
     <p>${hostName}’s collection · ${entries.filter(id => save.snacks[id]).length}/${entries.length}</p></header>
-    <ul class="world-stickers">${entries.map(id => `<li>
+    <ul class="world-stickers">${[...entries,...festive].map(id => `<li>
       <img loading="lazy" ${save.snacks[id] ? `data-snack="${id}"` : ""} src="assets/ui/${save.snacks[id] ? "stickers" : "lock"}.webp" alt="">
       <strong>${TH.PROPS[id].name}</strong><small>${save.snacks[id] ? `“${SNACK_LINES[id]}”` : "Swallow one to discover it"}</small></li>`).join("")}</ul>
     <button class="btn" id="back">Back to levels</button>`);
@@ -517,6 +536,19 @@ function home() {
     </div>`;
   };
   const cards = locked ? "" : levels.map(card).join("");
+  const christmas = save.christmas;
+  const treeIcon = view.manifest?.interface?.christmas ?? "assets/ui/christmas.webp";
+  const christmasCard = christmasOpen() ? `<div class="level-entry christmas-entry">
+      <button class="level christmas-card" id="christmas">
+        <img class="christmas-tree" src="${assetURL(treeIcon)}" width="40" height="40" alt="">
+        <span class="level-copy"><strong>${TH.CHRISTMAS.name}</strong><small>${christmas.cleared
+          ? `Cleared · Best ${christmas.best.toFixed(1)} s${christmas.fast ? "" : ` · Elf rim at ${TH.CHRISTMAS.par} s`}`
+          : "Free Christmas table · Three rims to earn"}</small></span></button>
+      <button type="button" class="zen-entry" id="christmas-zen" ${christmas.cleared ? "" : "disabled"}
+        aria-label="Zen · ${TH.CHRISTMAS.name}${christmas.cleared ? "" : " · Clear it to unlock"}">
+        <img class="glyph" src="assets/ui/${christmas.cleared ? "zen" : "lock"}.webp" alt="">
+        <span>${save.zen.christmas ? "Cleared" : "Zen"}</span></button>
+    </div>` : "";
   show(`<div class="home-screen campaign-home">
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
@@ -524,6 +556,7 @@ function home() {
       ${buildLabel()}
     </div>
     ${tabs}
+    ${christmasCard}
     <section class="world campaign-world" aria-labelledby="world-title">
       <div class="campaign-world-summary">
       <div class="world-title">
@@ -565,6 +598,8 @@ function home() {
   $("continue")?.addEventListener("click",() => start(goIndex));
   $("skins")?.addEventListener("click", () => showSkins());
   $("stickers")?.addEventListener("click",showStickers);
+  $("christmas")?.addEventListener("click",() => start("christmas"));
+  $("christmas-zen")?.addEventListener("click",() => start("christmas","zen"));
   $("eat-it-all")?.addEventListener("click",() => start("eat-it-all"));
   sheet.querySelectorAll("[data-map-level]").forEach(pin =>
     pin.addEventListener("click",() => start(Number(pin.dataset.mapLevel))));
@@ -668,10 +703,11 @@ function showSkins(tab = "rim") {
   const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > total);
   const selected = selectedSkin();
   const currentFace = selectedFace();
-  const rimTiles = () => [...Object.entries(SKIN_STARS),["golden",0],["patchwork",0]].map(([id,need]) =>
+  const rimTiles = () => [...Object.keys(CHRISTMAS_RIMS).filter(id => christmasOpen() || rimUnlocked(id)).map(id => [id,0]),
+    ...Object.entries(SKIN_STARS),["golden",0],["patchwork",0]].map(([id,need]) =>
     `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${rimUnlocked(id) ? "" : "disabled"}>
-      <img src="assets/ui/skin_${id}.webp" width="64" height="64" alt=""><strong>${skinName(id)}</strong>
-      ${rimUnlocked(id) ? "" : `<small>${id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
+      <img src="${CHRISTMAS_RIMS[id] && !view.manifest?.skins[id] ? rimIcon(id) : `assets/ui/skin_${id}.webp`}" width="64" height="64" alt=""><strong>${CHRISTMAS_RIMS[id]?.name || skinName(id)}</strong>
+      ${rimUnlocked(id) ? "" : `<small>${CHRISTMAS_RIMS[id] ? CHRISTMAS_RIMS[id].hint : id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
     </button>`).join("");
   const faceTiles = () => Object.entries(FACES).map(([id,face]) => {
     const owned = faceUnlocked(id);
@@ -813,6 +849,10 @@ function objectives(L) {
   const mastery = (L.helped ? "" : check("clock", `Beat par in ${L.par} s${time == null ? "" : ` · best ${time.toFixed(1)} s`}${won(PAR)}`)) +
     check("golden", `Find the Golden Croissant${won(GOLD)}`);
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
+  if (L.christmas) return check("target","Grow until you can swallow the Christmas tree") +
+    check("clock",`Santa arrives in ${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2,"0")}`) +
+    check("skins",save.christmas.fast ? `Beat your best of ${save.christmas.best.toFixed(1)} s`
+      : save.christmas.cleared ? `Finish within ${L.par} s for the Elf rim` : "Win the Santa Suit rim");
   if (L.daily) {
     const best = bestDaily(L);
     return check("clock","Score as much as you can in 60 seconds") +
@@ -838,9 +878,10 @@ function objectives(L) {
 }
 
 function start(i, mode, helped = false) {
-  if (host && typeof i !== "number" && !["blitz","daily","eat-it-all"].includes(i)) return;
+  if (host && typeof i !== "number" && !["blitz","daily","eat-it-all","christmas"].includes(i)) return;
+  if (i === "christmas" && !(mode === "zen" ? save.christmas.cleared : christmasOpen())) return;
   if (i === "eat-it-all" && !bonusUnlocked()) return;
-  const level = i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "blitz" ? TH.BLITZ[campaignWorld]
+  const level = i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
     : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   if (!level || !canPlay(level)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
@@ -860,6 +901,7 @@ function start(i, mode, helped = false) {
   clearTimeout(toastTimer);
   $("toast").classList.remove("on");
   view.build(game);
+  christmasWon = []; christmasBest = save.christmas.best ?? null;
   ended = false; acc = 0; botMem = {}; botRand = TH.rng(save.plays * 31 + 7);
   resetStick();
   runStart = { stars: save.stars[L.id] || 0, bits: save.earned[L.id] || 0, time: save.times[L.id] ?? null, faces: unlockedFaces() };
@@ -875,7 +917,8 @@ function start(i, mode, helped = false) {
     save.lastWorld = campaignWorld;
     store();
   }
-  const heading = L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  if (L.christmas && !save.christmas.started) { save.christmas.started = true; store(); }
+  const heading = L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -907,7 +950,7 @@ function resumePlay() {
   last = performance.now();
   syncMotion(true);
   coach();
-  sound.select(worldMusic[game.level.world || "bakery"]);
+  sound.select(game.level.christmas ? "christmas" : worldMusic[game.level.world || "bakery"]);
 }
 
 function pause() {
@@ -941,11 +984,17 @@ $("finish").addEventListener("click", () => {
   game.finish();
   onEvents(game.drain());
 });
+let christmasWon = [], christmasBest = null; // this run's new rims, and the time to beat
 // Stars count from the moment they are earned, however the player leaves.
 function bankStars() {
   const { level } = game;
   if (isBonus(level) && game.targetAt != null) {
     if (!save.eatItAll) { save.eatItAll = true; store(); sound.play("gold_plate"); }
+    return;
+  }
+  if (level.christmas && !level.mode && game.targetAt != null) {
+    christmasWon = [...christmasWon,...bankChristmas(save.christmas,game.targetAt,level.par)];
+    store();
     return;
   }
   if (!level.campaign || level.mode || game.targetAt == null) return;
@@ -996,6 +1045,39 @@ function finishPlaytest(r) {
     $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
     $("menu").addEventListener("click", home);
   }, 600);
+}
+
+function finishChristmas(r) {
+  const won = r.targetAt != null, c = save.christmas;
+  const faster = won && christmasBest != null && r.targetAt < christmasBest;
+  store();
+  sound.select("menu");
+  sound.play(won ? "win" : "lose");
+  if (christmasWon.length) sound.play("gold_plate",1,640);
+  buzz(won ? [20,40,20,40,60] : 60);
+  const rims = christmasWon.map(id => CHRISTMAS_RIMS[id].name);
+  resultsTimer = setTimeout(() => {
+    show(`<header class="sheet-head result-head">
+        <span class="eyebrow">${game.level.name}</span>
+        <h2 id="sheet-title" tabindex="-1">${won ? "You ate Christmas!" : game.stage ? "Santa’s here!" : "Santa wants his supper!"}</h2>
+        <p>${won ? "“I’d better bake another batch before Santa lands!”" : game.stage ? "Grow a little more and the tree will fit." : "Start with the crumbs, then work up to the gingerbread."}</p>
+      </header>
+      <ul class="checks results">
+        <li class="${won ? "ok" : ""}"><span>Christmas tree</span><b>${won ? "Swallowed" : "Still standing"}</b></li>
+        ${won ? `<li class="${r.targetAt <= r.par ? "ok" : ""}"><span>${faster ? "New best time" : "Time"}</span><b>${r.targetAt.toFixed(1)} s</b></li>` : ""}
+        ${won && !c.fast ? `<li><span>Elf rim</span><b>Finish within ${r.par} s</b></li>` : ""}
+      </ul>
+      ${rims.length ? `<div class="face-reward"><p><strong>${rims.join(" and ")}</strong> unlocked</p>
+        <button type="button" class="btn" id="reward-skins">View Skins</button></div>` : ""}
+      <div class="actions split">
+        <button class="btn primary" id="again">Play again</button>
+        <button class="btn" id="menu">Levels</button>
+      </div>`);
+    $("sheet-title").focus({ preventScroll: true });
+    $("again").addEventListener("click",() => start("christmas"));
+    $("menu").addEventListener("click",home);
+    $("reward-skins")?.addEventListener("click",() => showSkins());
+  },700);
 }
 
 function faceReward(previous) {
@@ -1058,6 +1140,10 @@ function finish(r) {
   if (widest) save.widest = r.width;
   if (level.mode) {
     finishMode(r);
+    return;
+  }
+  if (level.christmas) {
+    finishChristmas(r);
     return;
   }
   if (!level.campaign) {
@@ -1154,7 +1240,8 @@ function finish(r) {
 if (!host && Q.has("tune")) void import("./dev/tune.js").then(m => m.tune(TH.BALANCE,CAMERA));
 
 const want = Number(Q.get("level"));
-if (want >= 1 && want <= campaignLevels().length) start(want - 1);
+if (Q.get("christmas") === "play") start("christmas");
+else if (want >= 1 && want <= campaignLevels().length) start(want - 1);
 else home();
 
 if (host) {

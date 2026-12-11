@@ -8,6 +8,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { MascotFace } from "./mascot-face.js";
+import { buildRim, buildPlace } from "./christmas.js";
 
 const TH = window.TabletopHole;
 const { PROPS } = TH;
@@ -38,11 +39,59 @@ const TINTS = {
   cupcake: ["#ffd6e6", "#fff3c4", "#d6f0ff"],
   teapot: ["#7fb6e8", "#f29bb8", "#ffffff"],
   bowl: ["#7fb6e8", "#f2a65a"],
+  bauble: ["#e8443f", "#f2c14e", "#3f9d6b", "#6fa8e8"],
+  gift_small: ["#e8443f", "#3f9d6b", "#f2c14e", "#6fa8e8"],
+  gift_large: ["#c9353f", "#2f8a63", "#5b7fd0"],
   flowers: ["#ff6f91", "#ffd23f", "#b48cff", "#ff9f43"],
   cottage: ["#fff4e0", "#ffe3c2", "#e7f0ff"]
 };
 
 const BUILD = {
+  // Christmas stand-ins, until the models arrive.
+  gingerbread: (L) => {
+    part(L,cyl(.11,.11,.07,12),"#b9743a",{y:.04,z:-.12});
+    part(L,box(.16,.07,.24),"#b9743a",{y:.04,z:.04});
+    part(L,box(.5,.07,.09),"#b9743a",{y:.04});
+    for (const x of [-.07,.07]) part(L,box(.09,.07,.14),"#b9743a",{x,y:.04,z:.14});
+    for (const z of [-.02,.06]) part(L,sph(.025,6,4),"#ffffff",{y:.085,z});
+  },
+  candy_cane: (L) => {
+    for (let i=0; i<7; i++) part(L,cyl(.035,.035,.055,8),i%2 ? "#ffffff" : "#e23b40",{rz:Math.PI/2,x:-.22+i*.055,y:.035,z:.08});
+    for (let i=0; i<5; i++) { const a = i*Math.PI/4; part(L,sph(.04,8,6),i%2 ? "#e23b40" : "#ffffff",{x:.16+Math.sin(a)*.08,y:.035,z:Math.cos(a)*.08}); }
+  },
+  carrot: (L) => {
+    part(L,new THREE.ConeGeometry(.09,.52,10),"#f08a2c",{rz:Math.PI/2,x:-.1,y:.09});
+    for (const z of [-.05,0,.05]) part(L,cyl(.02,.012,.2,5),"#4f9d3a",{rz:-Math.PI/2,x:.26,y:.09,z});
+  },
+  milk: (L) => { part(L,cyl(.4,.32,.8,18),"#dfeaf0",{y:.4}); part(L,cyl(.36,.36,.02,18),"#ffffff",{y:.81}); },
+  bauble: (L) => { part(L,sph(.28,14,10),"#ffffff",{y:.28}); part(L,cyl(.07,.07,.08,8),"#e8c25a",{y:.58}); },
+  gift_small: (L) => gift(L,.6,.5,.6),
+  gift_large: (L) => gift(L,1.3,.8,1.1),
+  toy_train: (L) => {
+    part(L,box(.5,.2,1.5),"#c9353f",{y:.2});
+    part(L,cyl(.22,.22,.8,12),"#2f8a63",{rx:Math.PI/2,y:.48,z:.3});
+    part(L,box(.5,.5,.45),"#f2c14e",{y:.5,z:-.42});
+    part(L,cyl(.09,.06,.26,8),"#3a3a40",{y:.72,z:.52});
+    for (const x of [-.27,.27]) for (const z of [-.5,0,.5]) part(L,cyl(.14,.14,.08,10),"#3a3a40",{rz:Math.PI/2,x,y:.14,z});
+  },
+  armchair: (L) => {
+    part(L,box(2.1,.6,1.9),"#8a3f4d",{y:.4});
+    part(L,box(2.1,1.5,.45),"#9c4a59",{y:1.2,z:-.75});
+    for (const x of [-.88,.88]) part(L,box(.42,.6,1.7),"#9c4a59",{x,y:.9,z:.1});
+    part(L,box(1.2,.2,1.2),"#f0dcc0",{y:.8,z:.15});
+  },
+  xmas_tree: (L) => {
+    part(L,cyl(.22,.26,.7,8),"#7a5230",{y:.35});
+    [[1.4,1.5,1.1],[1.1,1.4,1.95],[.75,1.2,2.8]].forEach(([r,h,y],n) => {
+      part(L,new THREE.ConeGeometry(r,h,14),n%2 ? "#2f8050" : "#277046",{y:y+.2});
+      for (let i=0; i<7-n; i++) {
+        const a = i*Math.PI*2/(7-n)+n;
+        part(L,sph(.11,8,6),["#ffd97a","#e8443f","#6fb7ff"][(i+n)%3],{x:Math.cos(a)*r*.8,y:y-h*.22+.15,z:Math.sin(a)*r*.8});
+      }
+    });
+    part(L,new THREE.OctahedronGeometry(.45),"#ffd23f",{y:4.1,sz:.5});
+    part(L,new THREE.OctahedronGeometry(.45),"#ffd23f",{y:4.1,sx:.5,ry:Math.PI/4});
+  },
   chilli: (L) => {
     part(L,sph(.13,10,8),"#d63228",{x:-.055,y:.076,sx:1.4,sy:.53,sz:.57});
     part(L,cyl(.022,.031,.10,6),"#418045",{x:.13,y:.076,rz:Math.PI/2});
@@ -105,6 +154,12 @@ const BUILD = {
   windmill: (L) => { part(L, cyl(0.9, 1.6, 4.2, 10), "#f2e6cf", { y: 2.1 }); part(L, new THREE.ConeGeometry(1.15, 1.2, 10), "#a8743f", { y: 4.8 }); for (let i = 0; i < 4; i++) part(L, box(0.5, 2.6, 0.06), "#fff9ef", { y: 4.3 + Math.cos(i * Math.PI / 2) * 1.3, x: Math.sin(i * Math.PI / 2) * 1.3, z: 1.0, rz: -i * Math.PI / 2 }); },
   tuktuk: (L) => { part(L, box(3.6, 1.0, 2.0), "#2f8f8a", { y: 0.75 }); part(L, box(1.6, 1.0, 1.9), "#ffe9b3", { x: 0.8, y: 1.75 }); part(L, box(2.0, 0.12, 2.2), "#e8553f", { x: 0.6, y: 2.3 }); for (const [x, z] of [[-1.2, 1.0], [-1.2, -1.0], [1.4, 0]]) part(L, cyl(0.42, 0.42, 0.3, 14), "#2b2b2b", { x, z, y: 0.42, rx: Math.PI / 2 }); }
 };
+function gift(L, w, h, d) {
+  part(L,box(w*.96,h,d*.96),"#ffffff",{y:h/2});
+  part(L,box(w*.2,h*1.03,d),"#fff0c2",{y:h/2});
+  part(L,box(w,h*1.03,d*.2),"#fff0c2",{y:h/2});
+  for (const x of [-1,1]) part(L,sph(.12*w+.03,8,6),"#fff0c2",{x:x*w*.14,y:h*1.12,sy:.7});
+}
 function croissant(L, color) {
   part(L, tor(0.24, 0.13, Math.PI * 1.15, 8, 14), color, { rx: Math.PI / 2, rz: Math.PI * 0.92, y: 0.12, z: 0.08, sy: 1.0 });
   part(L, sph(0.15, 10, 8), color, { y: 0.14, z: -0.12, sx: 1.2 });
@@ -207,7 +262,8 @@ export class View {
     this.scene.fog = new THREE.Fog("#f6e3c8", 30, 80);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
     this.camH = 5;
-    this.scene.add(new THREE.HemisphereLight("#fff6e8", "#b08a5a", 1.6));
+    this.sky = new THREE.HemisphereLight("#fff6e8", "#b08a5a", 1.6);
+    this.scene.add(this.sky);
     this.sun = new THREE.DirectionalLight("#fff2dc", 1.9);
     this.sun.position.set(-4, 10, 6);
     this.sun.shadow.mapSize.set(1024, 1024);
@@ -316,7 +372,12 @@ export class View {
 
   async setSkin(id) {
     this.skin = id;
-    if (!this.manifest?.skins?.[id]) return;
+    if (!this.manifest) return;
+    if (!this.manifest.skins?.[id]) {
+      const standIn = buildRim(id);
+      if (!standIn) return;
+      this.skinModels.set(id,Promise.resolve(standIn));
+    }
     if (!this.skinModels.has(id)) {
       this.skinModels.set(id,this.loader.loadAsync(assetURL(this.manifest.skins[id].model))
         .then(asset => asset.scene).catch(error => {
@@ -341,7 +402,7 @@ export class View {
   propIcon(id) {
     this.propIcons ||= new Map();
     if (this.propIcons.has(id)) return this.propIcons.get(id);
-    const geometry = this.models[id];
+    const geometry = this.geometry(id);
     if (!geometry) return null;
     const size = 72;
     const target = new THREE.WebGLRenderTarget(size,size,{depthBuffer:true});
@@ -671,6 +732,13 @@ export class View {
       this.boostWake.visible = false;
       this.root.add(this.boostWake);
     } else this.boostWake = null;
+    // Christmas Eve: moonlight from above, firelight from the side.
+    const eve = Boolean(L.christmas);
+    this.sky.color.set(eve ? "#b9c8f2" : "#fff6e8");
+    this.sky.groundColor.set(eve ? "#6b4433" : "#b08a5a");
+    this.sky.intensity = eve ? 1.25 : 1.6;
+    this.sun.color.set(eve ? "#ffc283" : "#fff2dc");
+    if (eve) { this.scene.background.set("#1d2745"); this.scene.fog.color.set("#1d2745"); }
     this.scene.fog.near = 20; this.scene.fog.far = L.town ? 90 : 45;
 
     // The hole: stencil disc, pit and rim with the mascot's eyes.
@@ -815,7 +883,16 @@ export class View {
         return art;
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
-      if (!mounted) {
+      const standIn = !mounted && buildPlace(layer.art);
+      if (standIn) {
+        const mat = new THREE.MeshLambertMaterial({vertexColors:true,stencilWrite:true,stencilRef:1,
+          stencilFunc:THREE.NotEqualStencilFunc});
+        const place = new THREE.Mesh(standIn,mat);
+        place.receiveShadow = true;
+        place.userData.layerFallback = true;
+        group.add(place);
+        mats.push(mat);
+      } else if (!mounted) {
         const mat = new THREE.MeshLambertMaterial({color:"#e2bf8f",stencilWrite:true,stencilRef:1,
           stencilFunc:THREE.NotEqualStencilFunc});
         const floor = new THREE.Mesh(new THREE.BoxGeometry(w,.25,h),mat);

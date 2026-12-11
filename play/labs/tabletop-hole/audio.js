@@ -111,7 +111,7 @@ export class GameAudio {
   async updateLayers() {
     if (!this.active() || this.track === "menu") return;
     const track = this.track;
-    const ambient = {bakery_hills:"bakery",honey_harbour:"harbour",chilli_ridge:"ridge"}[track];
+    const ambient = {bakery_hills:"bakery",honey_harbour:"harbour",chilli_ridge:"ridge",christmas:"bakery"}[track];
     const wanted = [...(ambient ? [ambient] : []),...(this.frenzy ? ["frenzy"] : [])];
     await Promise.all(wanted.map(async name => {
       if (this.layers.has(name)) return;

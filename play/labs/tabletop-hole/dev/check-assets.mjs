@@ -42,9 +42,16 @@ const fittedProps = {
   nacho:150, hot_sauce:400, spice_jar:400, taco:400, corn:400, paper_lantern:400, skewer:400, pepper_wreath:1200,
   pickup_whisk:400, pickup_syrup:400, toy_ant:400, toy_crab:1200, toy_truck:2500,
 };
+const christmasProps = {
+  gingerbread:250, candy_cane:200, carrot:400, milk:400, bauble:250, gift_small:200,
+  gift_large:500, toy_train:2500, armchair:1200, xmas_tree:4000,
+};
 budgets.set("cake_board",2500);
+for (const [id,limit] of Object.entries(christmasProps)) budgets.set(id,limit);
 for (const [id,limit] of Object.entries(fittedProps)) budgets.set(id,limit);
 const places = {
+  layer_supper_tray: { width:6, depth:8, bottom:-.35, top:.10, limit:2500, seasonal:true },
+  place_christmas: { width:16, depth:22, bottom:-.32, top:3, limit:8000, seasonal:true, room:true },
   layer_cake_board: { width:6, depth:6, bottom:-.35, top:.10, limit:2500 },
   layer_tray: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
   layer_tea_table: { width:6, depth:8, bottom:-.35, top:.10, limit:2500 },
@@ -54,6 +61,7 @@ const places = {
   place_market: { width:16, depth:22, bottom:-.368, top:2.38, limit:8000, edge:[-7.61,-9.33] },
 };
 let updateBytes = 0;
+let christmasBytes = 0;
 const legacy = new Map([
   ["cottage", "../snack-haul/assets/models/props/cottage.glb"],
   ["windmill", "../snack-haul/assets/models/props/windmill.glb"],
@@ -173,7 +181,7 @@ function inspect(data, { keepClear = false, rotY = 0, tint = false, separateSail
         const pos = attribute(file, attrs.POSITION, ["VEC3"]);
         const normal = attribute(file, attrs.NORMAL, ["VEC3"]);
         const color = attribute(file, attrs.COLOR_0, ["VEC3","VEC4"]);
-        check(pos.componentType === 5126 && normal.count === pos.count &&
+        check(pos.componentType === 5126 && normal.componentType === 5126 && normal.count === pos.count &&
           color.count === pos.count && (color.componentType === 5126 || color.normalized),
           "expected float positions, normals and a valid COLOR_0 on every vertex");
         const vertices = Array.from({length:pos.count}, (_,i) => {
@@ -256,7 +264,7 @@ async function validated(id, file, verify) {
 for (const id of Object.keys(batchA)) {
   if (manifest.models[id]?.file !== `assets/models/${id}.glb`) errors.push(`${id}: expected Batch A model in models.json`);
 }
-const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage"]);
+const tinted = new Set(["mug","sprinkle","macaron","cupcake","teapot","bowl","flowers","cottage","bauble","gift_small","gift_large"]);
 if (batch !== "a") {
   for (const id of Object.keys(TH.PROPS)) {
     if (id !== "cake_board" && TH.PROPS[id].special === "model") continue; // Layer scenery renders the miniature.
@@ -275,8 +283,10 @@ for (const [id,entry] of Object.entries(manifest.models)) {
       separateSails:id === "windmill" && entry.file !== legacy.get(id),
     });
     totals.set(id,triangles);
-    if (Object.hasOwn(fittedProps,id)) {
-      updateBytes += data.length;
+    const seasonal = Object.hasOwn(christmasProps,id);
+    if (seasonal || Object.hasOwn(fittedProps,id)) {
+      if (seasonal) christmasBytes += data.length;
+      else updateBytes += data.length;
       const prop = TH.PROPS[id];
       const width = prop.shape === "circle" ? prop.r * 2 : prop.w;
       const depth = prop.shape === "circle" ? prop.r * 2 : prop.h;
@@ -294,19 +304,29 @@ for (const [id,entry] of Object.entries(manifest.models)) {
     return `${triangles}/${budgets.get(id)} triangles${note}`;
   });
 }
-for (const [id,{ width,depth,bottom,top,limit,edge }] of Object.entries(places)) {
+for (const [id,{ width,depth,bottom,top,limit,edge,seasonal,room }] of Object.entries(places)) {
   const file = manifest.places?.[id];
   if (file !== `assets/models/${id}.glb`) errors.push(`${id}: expected the named runtime model`);
   await validated(id,file,data => {
+    const floor = new Box3();
     const { triangles,bounds } = inspect(data,{
       checkVertex({x,y,z}) {
+        if (room) {
+          if (Math.abs(y) <= .0002 && x >= -8-.002 && x <= 8+.002 &&
+              z >= -11-.002 && z <= 11+.002) floor.expandByPoint(new Vector3(x,y,z));
+          if (y > .015+.002) check(x <= -8+.002 || z <= -11+.002,
+            "tall Christmas scenery must stay behind the back or left floor edge");
+        }
         if (edge && y > .01) {
           check(x <= edge[0]+.002 || z <= edge[1]+.002,"tall scenery must stay on the −x and −z edges");
         }
       },
     });
-    const size = bounds.getSize(new Vector3());
-    const center = bounds.getCenter(new Vector3());
+    const footprint = room ? floor : bounds;
+    const size = footprint.getSize(new Vector3());
+    const center = footprint.getCenter(new Vector3());
+    if (room) check(bounds.min.x >= -8.8-.002 && bounds.min.z >= -12.2-.002 &&
+      bounds.max.x <= 8+.002 && bounds.max.z <= 11+.002,"Christmas room exceeds its wall envelope");
     check(Math.abs(size.x - width) < .002 && Math.abs(size.z - depth) < .002 &&
       Math.abs(center.x) < .002 && Math.abs(center.z) < .002,
       "place footprint must be centered at its authored size");
@@ -314,7 +334,8 @@ for (const [id,{ width,depth,bottom,top,limit,edge }] of Object.entries(places))
       "place exceeds its vertical envelope");
     check(triangles <= limit,`exceeds ${limit} triangles`);
     totals.set(id,triangles);
-    updateBytes += data.length;
+    if (seasonal) christmasBytes += data.length;
+    else updateBytes += data.length;
     return `${triangles}/${limit} triangles, ${width} × ${depth}`;
   });
 }
@@ -415,6 +436,11 @@ if (batch !== "a") {
 
 if (["c","d","e"].includes(batch)) {
   const ui = manifest.interface;
+  await validated("ui/christmas",ui?.christmas,data => {
+    check(ui.christmas === "assets/ui/christmas.webp","unexpected Christmas icon path");
+    christmasBytes += data.length;
+    return webp(data,128,128,16000,true);
+  });
   const icons = ("star_on star_off pause play restart home settings sound_on sound_off vibe_on vibe_off " +
     "graphics lock clock golden size frenzy soda target back next skins stickers daily blitz zen full_game " +
     "world_bakery world_harbour world_chilli").split(" ");
@@ -431,7 +457,7 @@ if (["c","d","e"].includes(batch)) {
     await validated(`ingredient_${id}`,`assets/ui/ingredient_${id}.webp`,data => webp(data,72,72,6000,true));
   }
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
-  await validated("menu_bg",ui?.menu_bg,data => webp(data,1080,1920,200000));
+  await validated("menu_bg",ui?.menu_bg,data => webp(data,2560,1440,250000));
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
@@ -452,20 +478,25 @@ if (["c","d","e"].includes(batch)) {
 if (batch === "d" || batch === "e") {
   const legacyIds = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
   const rewardIds = "waffle jam rope lime lantern pie feast patchwork".split(" ");
-  const ids = [...legacyIds,...rewardIds];
+  const seasonalIds = ["candy_cane","santa","elf"];
+  const ids = [...legacyIds,...rewardIds,...seasonalIds];
   if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push(`expected ${ids.length} skin entries`);
   for (const id of ids) {
+    const seasonal = seasonalIds.includes(id);
+    const limit = seasonal ? 1300 : 1500;
     const item = manifest.skins?.[id];
     const stem = `rim_${id}`;
     await validated(stem,item?.model,data => {
       check(item.model === `assets/models/${stem}.glb`,"unexpected skin model path");
       const { triangles } = inspect(data,{rimModel:stem});
-      check(triangles <= 1500,`${triangles} triangles exceeds 1500`);
+      check(triangles <= limit,`${triangles} triangles exceeds ${limit}`);
+      if (seasonal) christmasBytes += data.length;
       if (rewardIds.includes(id)) updateBytes += data.length;
-      return `${triangles}/1500 triangles, 1-unit aperture, five rig nodes`;
+      return `${triangles}/${limit} triangles, 1-unit aperture, five rig nodes`;
     });
     await validated(`skin_${id}`,item?.icon,data => {
       check(item.icon === `assets/ui/skin_${id}.webp`,"unexpected skin icon path");
+      if (seasonal) christmasBytes += data.length;
       if (rewardIds.includes(id)) updateBytes += data.length;
       return webp(data,128,128,16000,true);
     });
@@ -474,7 +505,11 @@ if (batch === "d" || batch === "e") {
 
 if (batch === "e") {
   const { verifyAudio } = await import("./check-audio.mjs");
-  updateBytes += await verifyAudio(manifest.audio,validated,errors,gameDir);
+  const audioBytes = await verifyAudio(manifest.audio,validated,errors,gameDir);
+  updateBytes += audioBytes.updateBytes;
+  christmasBytes += audioBytes.christmasBytes;
+  console.log(`Christmas assets: ${christmasBytes} / 600,000 bytes`);
+  if (christmasBytes > 600000) errors.push(`Christmas assets use ${christmasBytes} bytes of the 600,000-byte budget`);
   console.log(`Version 1.2 assets: ${updateBytes} / 2,500,000 bytes`);
   if (updateBytes > 2500000) errors.push(`Version 1.2 assets use ${updateBytes} bytes of the 2,500,000-byte budget`);
 }
@@ -511,7 +546,7 @@ const layeredScenery = {
   "harbour-town":paidScenery.harbour.board,
   "ridge-town":paidScenery.ridge.board,
 };
-for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ),TH.EAT_IT_ALL]) {
+for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Object.values(TH.BLITZ),TH.EAT_IT_ALL,TH.CHRISTMAS]) {
   let triangles = 0;
   const { props } = TH.createGame({ level });
   for (const { type } of props) {
@@ -525,7 +560,9 @@ for (const level of [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat(),...Obj
   const sceneryTriangles = level.layers ? [level,...level.layers].reduce((total,place) =>
     total + (layeredScenery[place.art] ?? totals.get(place.art) ?? 0) + (place.oven ? totals.get(ovenMouth) : 0),0)
     : counter + (level.town ? board : 0);
-  const withBackdrop = triangles + sceneryTriangles;
+  // The edible miniature draws a second copy of the tray mesh after the reveal.
+  const miniatureTriangles = level.christmas ? (totals.get("layer_supper_tray") ?? 0) : 0;
+  const withBackdrop = triangles + sceneryTriangles + miniatureTriangles;
   console.log(`${level.id}: ${props.length} props / ${triangles} triangles / ${withBackdrop} with scenery allowance`);
   if (withBackdrop >= 150000) errors.push(`${level.id}: ${withBackdrop} triangles reaches the 150,000-triangle cap`);
 }

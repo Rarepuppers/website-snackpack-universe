@@ -84,3 +84,13 @@ and pickup pictures, the two chapter cards, twelve synthesized cues and four
 ambient loops. The chapter cards use the original Tabletop Hole meshes.
 Editable Blender files, full-size PNGs, 24-bit WAVs and generation sources are
 in `apps/tabletop-hole/_incoming/v12-wave-4-2026-12-11/` in the SnackPack monorepo.
+
+## The Night Before Christmas
+
+SnackPack Studios created the supper tray, living room, Christmas props,
+three holiday rims and their icons, and the cutout tree icon in Blender.
+The sleigh-bell cue is synthesized. The optional music is an original
+music-box, reed and plucked-string arrangement of the traditional melody
+“Deck the Halls,” with no sampled recordings. Source models, artwork, audio
+and generators are in `apps/tabletop-hole/_incoming/christmas-2026-12/` in
+the SnackPack monorepo.
