@@ -422,6 +422,7 @@ let state = "menu";            // menu | calibrate | play | paused | cards | cle
 const heartIcon = (gone) => `<img src="${assetURL(menuIcon("heart"))}" alt=""${gone ? ' class="gone"' : ""}>`;
 let wasGrazing = false, lastGrazeSoundAt = -Infinity;
 let menuPage = "home";         // home | classic | survivors | goals | shop | look
+let screenLit = false;
 let acc = 0, last = performance.now(), resultAt = 0, runDaily = null, runTod = false;
 let runControl = save.control, lastRender = last, lastHudAt = -Infinity;
 let controlSwitched = false;
@@ -538,6 +539,8 @@ function frame(now) {
       : "Waiting for tilt data";
   }
   const running = state === "play";
+  // Tilt players never touch the screen, so ask the app to keep it lit.
+  if (running !== screenLit) { screenLit = running; window.TiltSurvivorsNative?.send?.("awake", running); }
   const audible = !document.hidden && window.TiltSurvivorsNative?.active !== false;
   const track = game.bosses.length ? "boss" : game.table === "picnic" || game.table === "freezer" ? game.table : "play";
   Sound.sync(BOT || !audible ? null : running ? track : state === "menu" ? "menu" : null,
@@ -1260,7 +1263,7 @@ function begin(g, { guide = false } = {}) {
   resumeRun();
   hud();
   hudEl.hidden = false;
-  renderer.fitBoard();
+  renderer.fitBoard(); renderer.warmUp();
   if (diagnosticsOn()) diagnostics.begin({ mode: g.mode, table: g.table, difficulty: g.difficulty, control: runControl, seed: g.seed });
   playReadyMs = playRequestedAt === null ? null : performance.now() - playRequestedAt;
   playRequestedAt = null;

@@ -126,7 +126,6 @@ export class Banquet {
     r.big = this;
     r.updateTableArt();
     this.follow(g, 1, g.player.x, g.player.y);
-    r.warmUp();
   }
 
   stop() {

@@ -313,6 +313,7 @@ export class Renderer {
     this.setTable("classic");
     this.resize();
     this.artReady = this.loadArt();
+    this.warmUp();
   }
 
   async loadArt() {
@@ -1579,7 +1580,7 @@ export class Renderer {
   // does not stall the game while the phone prepares it.
   warmUp() {
     this.artReady.finally(() => {
-      const pictures = new Set();
+      const pictures = new Set(Object.values(this.fxTextures).filter((p) => p?.image));
       this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map?.image) pictures.add(m.map); });
       for (const p of pictures) this.gl.initTexture(p);
       this.gl.compile(this.scene, this.camera);
