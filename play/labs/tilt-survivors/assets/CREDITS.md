@@ -70,3 +70,13 @@ The Banquet board, Bistro teapot, two-tier sponge stand and service bell
 are original Tilt Survivors art. Editable board art, Blender sculpts and
 the phone-scale preview live under the Tilt Survivors app's
 `_incoming/banquet-1.2-2026-12-11/` folder in the SnackPack Universe monorepo.
+
+## Bistro Banquet finish
+
+The walnut rim, glass-look sugar jar, cherry and repeat grain were made for
+Tilt Survivors. The Banquet Home illustration was made with OpenAI ImageGen
+using the Tilt Survivors Bistro menu and the two existing Home tiles as
+references. The four service and table cues were synthesized for Banquet
+without external samples. The AAC and Vorbis versions encode the same four
+WAV masters. Editable art, prompts, sound generators and WAVs are in the
+Tilt Survivors app's `_incoming/banquet-1.2-2026-12-11/` folder.
