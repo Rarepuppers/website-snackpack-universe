@@ -26,14 +26,16 @@ const FEEL = query.get("feel") === "1" || window.TiltSurvivorsNative?.feel === t
 const feel = { pause: 1 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
-const diagnosticsOn = () => DEV || save.performanceDiagnostics;
+// Test builds and test links only. Players never see the diagnostics.
+const TESTING = DEV || BANQUET || FEEL || query.get("qa") === "1";
+const diagnosticsOn = () => DEV || (TESTING && save.performanceDiagnostics);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ════ Save ════════════════════════════════════════════════════════
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
-    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, tiltDiagnostics: false, runs: 0,
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
     tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, graphics: null
@@ -510,7 +512,7 @@ function frame(now) {
         Sound.play("graze_whoosh", "whoosh", { volume: 0.5 + game.mult * 0.1 });
       }
       wasGrazing = grazing;
-      if (game.status === "cards" && state === "play") cardsScreen();
+      if (game.status === "cards" && state === "play" && !game.autoPick) cardsScreen();
       else if (game.status === "cleared" && state === "play" && now >= clearedAt) clearedScreen();
     }
     if (now - lastHudAt >= 31) { hud(); lastHudAt = now; }
@@ -626,6 +628,7 @@ function react(events) {
       case "order-miss": toast("Order missed"); break;
       case "cherry": Sound.play("cube_collect", "cube"); haptic("tick", 10); break;
       case "jar": renderer.burst(e.x, e.y, "#f7b9cf", 14); Sound.play("ice_shatter"); haptic("medium", 30); break;
+      case "card": gotCard(e.id, e.rank); break;   // only automatic picks land here
       case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
       case "course-end": Sound.play("table_cleared", "chime"); break;
       case "cleared":
@@ -691,6 +694,31 @@ function toast(text, kind = "") {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = "toast"; }, kind === "boss" ? 2200 : 1100);
 }
+
+// Automatic picks say what they were without stopping the run.
+const got = document.createElement("div");
+got.className = "got"; got.setAttribute("role", "status"); got.setAttribute("aria-live", "polite");
+$("toast").before(got);
+let gotQueue = [], gotTimer = 0;
+function gotCard(id, rank) {
+  if (bistroGuide) finishBistroGuide();
+  gotQueue.push({ id, rank });
+  if (gotQueue.length > 3) gotQueue.shift();
+  if (!gotTimer) nextGot();
+}
+function nextGot() {
+  const card = gotQueue.shift();
+  gotTimer = 0;
+  if (!card) { got.classList.remove("on"); return; }
+  const C = TS.CARDS[card.id];
+  got.innerHTML = `${illustration(cardIllustration(card.id), null, 44, 44, "got-art")}<span><b>${C ? `${esc(C.name)} ${card.rank}/3` : "Picnic Treat"}</b><small>${C ? esc(C.text[card.rank - 1]) : "A heart and 20 coins"}</small></span>`;
+  // Stay clear of a hero at the top of the table.
+  const low = renderer.project(game.player.x, game.player.y).y < innerHeight * .32;
+  got.className = `got on ${C ? C.group : ""}${low ? " low" : ""}`;
+  Sound.play("card_pick", "card"); renderer.heroGlow(); haptic("light", 20);
+  gotTimer = setTimeout(nextGot, gotQueue.length ? 1000 : 1700);
+}
+function clearGot() { clearTimeout(gotTimer); gotTimer = 0; gotQueue = []; got.className = "got"; got.textContent = ""; }
 
 function coach(text, ms = 3500) {
   const c = $("coach");
@@ -806,6 +834,7 @@ const seg = (name, value, label, sub, locked) =>
 // The menu redraws the page it is on, so the app can refresh it after a purchase.
 function menu(page) {
   state = "menu";
+  clearGot();
   if (page) menuPage = page;
   $("hud").hidden = true;
   if (menuPage === "classic") return classicPage();
@@ -839,11 +868,11 @@ function menu(page) {
         ${save.control === "tilt" ? '<button type="button" id="tilt-setup">Tilt controls</button>' : ""}
         <button type="button" id="upgrade-resume" aria-pressed="${save.instantUpgrade}">Instant resume after upgrades ${save.instantUpgrade ? "on" : "off"}</button>
       </div>
-      <details class="qa-settings" ${save.performanceDiagnostics ? "open" : ""}>
+      ${TESTING ? `<details class="qa-settings" ${save.performanceDiagnostics ? "open" : ""}>
         <summary>Performance diagnostics</summary>
         <label><input type="checkbox" id="performance-diagnostics" ${save.performanceDiagnostics ? "checked" : ""}> Record local frame timings</label>
         ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">View report</button>' : ""}
-      </details>
+      </details>` : ""}
       <!-- Native menu actions -->
     </div>`, true);
   $("go-classic").onclick = () => menu("classic");
@@ -856,7 +885,7 @@ function menu(page) {
   $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; document.body.classList.toggle("reduce-motion", save.reduceMotion); persist(); menu(); };
   if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), { practice: true });
   $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
-  $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
+  if ($("performance-diagnostics")) $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(rememberMenu());
   $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
 }
@@ -944,6 +973,10 @@ function survivorsPage() {
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
     </div></div>
+    <div class="choose"><span>Card picks</span><div class="seg">
+      ${seg("picks", "choose", "Choose", "Pause and pick one")}
+      ${seg("picks", "auto", "Auto", "Keep playing")}
+    </div></div>
     ${tod ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
     ${rec ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}</p>` : ""}
     ${previous ? `<p class="note">${priorCourse ? "Previous table rules" : "Previous tilt rules"} · cleared ${previous.clears}× · longest ${mmss(previous.bestTime)}</p>` : ""}
@@ -952,6 +985,7 @@ function survivorsPage() {
   for (const k of ["table", "character", "difficulty"]) {
     sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; persist(); menu(); });
   }
+  sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
   $("play").onclick = () => playButton(() => startSurvivors(false));
   if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
@@ -1116,6 +1150,8 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  g.autoPick = !BOT && save.picks === "auto";
+  clearGot();
   if (g.banquet) banquet.start(g); else banquet.stop();
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
@@ -1169,6 +1205,9 @@ function startSurvivors(todRun) {
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
 }
 
+// Choose pauses for each card. Auto takes one and keeps playing.
+function setPicks(picks) { save.picks = picks; game.autoPick = !BOT && picks === "auto"; persist(); }
+
 // A full Sugar Cube bar pauses the run and offers three cards.
 function cardsScreen() {
   state = "cards";
@@ -1187,7 +1226,16 @@ function cardsScreen() {
     <h2 id="sheet-title">Pick a card</h2>
     ${bistroGuide ? '<p class="note">Tray cards improve a pickup. Helpers and stats change how you play this run.</p>' : ""}
     <div class="cards">${cards}</div>
-    ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}`);
+    ${g.rerolls > 0 ? `<button type="button" class="btn" id="reroll">${uiIcon("reroll")}Reroll (${g.rerolls} left)</button>` : ""}
+    ${save.survRuns > 2 ? '<button type="button" class="btn" id="autopick">Auto-pick from now on</button>' : ""}`);
+  const done = () => {
+    if (renewTiltIfNeeded()) {
+      state = "paused";
+      calibrateScreen(resumeRun, { reuse: true });
+    } else {
+      resumeRun();
+    }
+  };
   sheet.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => {
     if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
     if (!game.pick(b.dataset.card, save.instantUpgrade)) return;
@@ -1195,15 +1243,15 @@ function cardsScreen() {
     Sound.play("card_pick", "card");
     const name = b.dataset.card === "treat" ? "Picnic Treat" : TS.CARDS[b.dataset.card].name;
     toast(`${name} ready`, "upgrade");
-    if (renewTiltIfNeeded()) {
-      state = "paused";
-      calibrateScreen(resumeRun, { reuse: true });
-    } else {
-      resumeRun();
-    }
+    done();
     renderer.heroGlow();
     haptic("light", 20);
   });
+  if ($("autopick")) $("autopick").onclick = () => {
+    if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
+    setPicks("auto");   // the next step takes this card too
+    done();
+  };
   if ($("reroll")) $("reroll").onclick = () => { if (game.reroll()) cardsScreen(); };
 }
 
@@ -1239,11 +1287,13 @@ function pause() {
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
+    ${surv ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     ${bistroGuide ? '<button type="button" class="btn" id="skip-tips">Hide Bistro tips</button>' : ""}
     ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">Performance report</button>' : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
   $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
+  if ($("picks")) $("picks").onclick = () => { setPicks(save.picks === "auto" ? "choose" : "auto"); pause(); $("picks").focus(); };
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);

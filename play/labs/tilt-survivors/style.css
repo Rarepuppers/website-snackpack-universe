@@ -329,3 +329,38 @@ a.btn { text-decoration: none; text-align: center; }
 .bq-stick { position: fixed; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; border: 3px solid rgba(59, 35, 20, .35); background: rgba(255, 255, 255, .18); pointer-events: none; }
 .bq-stick i { position: absolute; left: 28px; top: 28px; width: 56px; height: 56px; border-radius: 50%; background: rgba(59, 35, 20, .5); }
 .bq-pill[hidden], .bq-arrow[hidden], .bq-stick[hidden] { display: none; }
+
+/* Automatic card picks: what just landed, under the score. */
+.got { position: fixed; left: 50%; top: calc(112px + var(--safe-top)); transform: translate(-50%, -8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(340px, calc(100vw - 32px)); padding: 6px 14px 6px 8px; border-radius: 16px; border-left: 6px solid var(--sun); background: #fffdf9f2; color: var(--ink); box-shadow: 0 3px 0 var(--line); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.got.on { opacity: 1; transform: translate(-50%, 0); }
+.got.helper { border-left-color: var(--go); } .got.stat { border-left-color: #8f7ad8; }
+.got.low { top: auto; bottom: calc(96px + var(--safe-bottom)); }
+.got.on:not(.low) ~ .toast { top: calc(180px + var(--safe-top)); }
+.got-art { flex: none; object-fit: contain; }
+.got b, .got small { display: block; line-height: 1.2; }
+.got small { font-weight: 700; color: var(--soft); }
+.reduce-motion .got { transition: none; transform: translate(-50%, 0); }
+
+/* Tablets: the home menu fills the screen. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .sheet { width: min(480px, 100%); }
+  .home-menu .sheet { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  .home-hero { flex: 1 0 44svh; }
+  .home-menu .home-hero h1 { padding: 52px 56px 0; font-size: 5rem; }
+  .home-panel { flex: none; padding: 32px max(48px, calc((100% - 680px) / 2)) 36px; }
+  .home-panel .home-blurb { max-width: none; margin-bottom: 22px; font-size: 1.15rem; }
+  .home-panel .modes { gap: 18px; }
+  .home-panel .mode { padding: 14px 16px; }
+  .mode .mode-art { height: 150px; }
+  .home-panel .mode b { font-size: 1.8rem; }
+  .home-panel .mode small, .home-panel .seg small { font-size: .95rem; }
+  .home-panel .seg button { min-height: 60px; font-size: 1.1rem; }
+  .home-panel .toggles button, .home-actions button { min-height: 50px; font-size: 1rem; }
+}
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .home-menu .sheet { flex-direction: row; }
+  .home-hero { flex: 1 1 0; min-height: 100%; }
+  .home-hero::after { background: linear-gradient(180deg, #32182f90, transparent 45%); }
+  .home-panel { flex: 0 0 480px; margin: 0; border-radius: 0; padding: 32px max(28px, var(--safe-right)) 32px 28px; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; }
+  .mode .mode-art { height: 100px; }
+}

@@ -206,7 +206,7 @@
   };
   const CARD_IDS = Object.keys(CARDS);
   // The bot's card order: survival first, then trays that clear crowds.
-  const BOT_CARD_ORDER = ["heart", "lucky", "chili", "orbit", "soda", "puff", "trayfreq", "radar", "speed",
+  const CARD_ORDER = ["heart", "lucky", "chili", "orbit", "soda", "puff", "trayfreq", "radar", "speed",
     "popcorn", "vortex", "freeze", "magnet", "sugar", "graze", "syrup", "grip", "shock"];
 
   // mulberry32: small, fast and the same everywhere.
@@ -868,6 +868,10 @@
       emit("card", { id, rank: rank(id) });
       return true;
     }
+    // Automatic card picks: no pause, no countdown and no extra random draws.
+    function takeCards() {
+      while (g.status === "cards") pick(autoCard(g), true);
+    }
     function reroll() {
       if (g.status !== "cards" || g.rerolls <= 0) return false;
       g.rerolls--;
@@ -1136,6 +1140,7 @@
     // ── the step ──────────────────────────────────────────────────
     function step(input) {
       g.events.length = 0;
+      if (g.autoPick) takeCards();
       if (g.status === "countdown") {
         if ((g.countdown -= DT) <= 0) { g.status = "playing"; emit("go", {}); }
         return g;
@@ -1616,6 +1621,7 @@
         if (c.state === "dead") { c.blastHit = null; pool.push(c); } else g.crumbs[w++] = c;
       }
       g.crumbs.length = w;
+      if (g.autoPick) takeCards();
       return g;
     }
 
@@ -1696,15 +1702,16 @@
     return { kind: "steer", tx: p.x + pick[0] * 2.2, ty: p.y + pick[1] * 2.2, tap };
   }
 
-  // The bot's card pick: the first card in its order that is offered.
-  function botPick(g) {
+  // The bot's card pick, and the player's on Auto: the first card in the order
+  // that is offered. Hearts and shields come first.
+  function autoCard(g) {
     if (!g.offer) return null;
-    for (const id of BOT_CARD_ORDER) if (g.offer.indexOf(id) >= 0) return id;
+    for (const id of CARD_ORDER) if (g.offer.indexOf(id) >= 0) return id;
     return g.offer[0];
   }
 
   const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
-    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick };
+    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);

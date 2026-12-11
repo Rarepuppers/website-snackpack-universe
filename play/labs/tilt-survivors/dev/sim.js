@@ -49,6 +49,21 @@ if (arg === "same") {
   }
   ok = ok && finite && vortices >= 2;
   console.log(`double vortex: ${finite && vortices >= 2 ? "OK" : "FAILED"}`);
+  // Automatic picks never leave the run waiting, and match picking the same cards by hand.
+  const runPicks = (auto) => {
+    const r = TS.createGame({ seed: 11, mode: "survivors", table: "bistro" });
+    r.autoPick = auto;
+    let waited = 0;
+    for (let i = 0; i < 60 * 180; i++) {
+      r.step(TS.botInput(r, 1));
+      if (r.status === "cards") { waited++; while (r.status === "cards") r.pick(TS.botPick(r), true); }
+    }
+    return { waited, key: [r.score, r.kills, r.cardsTaken, r.player.x, r.player.y].join() };
+  };
+  const auto = runPicks(true), hand = runPicks(false);
+  const picksOk = auto.waited === 0 && hand.waited > 3 && auto.key === hand.key;
+  ok = ok && picksOk;
+  console.log(`auto picks: ${picksOk ? "OK" : "FAILED"}`);
   process.exit(ok ? 0 : 1);
 }
 
