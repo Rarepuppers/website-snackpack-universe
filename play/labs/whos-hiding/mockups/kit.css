@@ -151,3 +151,26 @@ audio{width:min(290px,100%);height:34px}
 .target-tray .button[aria-pressed=true],.hud-tools [aria-pressed=true],.sticker-card[aria-pressed=true]{outline:3px solid var(--honey);outline-offset:-3px}
 .colour-safe .target-tray button{position:relative;width:clamp(64px,12vh,88px)}
 .colour-safe .target-tray button span{position:absolute;inset:auto 2px 2px;background:#fffaf0;line-height:1.1;font-size:.58rem;border-radius:4px}
+@media(max-height:370px) and (min-width:650px) {
+  #app,.page,.home{min-height:100svh}
+  .home-menu{padding:10px 22px;gap:8px}
+  .home-title{font-size:clamp(2.7rem,14svh,3.2rem)}
+  .home-title small{margin-top:8px}
+  .home-actions{gap:6px}
+  .home-actions .primary{min-height:44px}
+  .page{padding:8px 16px;gap:6px}
+  .page h1{font-size:1.8rem}
+  .place-grid,.district-grid{flex:initial}
+  .place-card{min-height:clamp(150px,57svh,178px)}
+  .district-card{min-height:clamp(130px,45svh,158px)}
+  .feature{max-height:calc(100svh - 69px)}
+  .feature-copy{padding:12px;gap:6px}
+  .feature-copy h2{font-size:1.4rem}
+  .feature-copy .actions{flex-wrap:wrap;gap:5px}
+  .result-stars{font-size:1.85rem}
+  .settings-group h3{margin:3px 0}
+  .settings-group:first-child{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start}
+  .settings-group:first-child h3{grid-column:1/-1}
+  .target-tray{gap:3px}
+  .target-tray button{height:clamp(44px,12svh,55px)}
+}

@@ -1,8 +1,11 @@
 # Who’s Hiding? G1 review
 
-Open this folder’s index from the website checkout or the deployed, unlisted
-labs URL. Open `?screen=kit` for the palette, audio and shortcuts to result
-and store states. The playable HUD imports the existing prototype’s renderer,
+Open the [unlisted review](https://www.snackpackuniverse.com/play/labs/whos-hiding/mockups/)
+on the website. To review a local checkout, run
+`python3 -m http.server 8080 --bind 127.0.0.1` from the website root, then
+open `http://127.0.0.1:8080/play/labs/whos-hiding/mockups/`.
+Open `?screen=kit` for the palette, audio and shortcuts to result and store
+states. The playable HUD imports the existing prototype’s renderer,
 crowd, picker and rules. It uses Bakery Hills scenery throughout, including the
 sample Daily Hunt shown as Honey Harbour. Progress and entitlement reset on page
 reload. Store, purchase and Restore Purchases flows are simulations.
