@@ -1,12 +1,15 @@
 // Headless rules, determinism and bots: node dev/sim.mjs
 import assert from 'node:assert/strict';
-import { BAKERY_HILLS as place, HUNTS } from '../data/bakery-hills.js';
+import { HUNTS } from '../data/bakery-hills.js';
+import {placeById} from '../data/places.js';
 import { makeHunt, spotsFor, dailySeed } from '../crowd.js';
 import { createHunt, saveHunt, tap, tray, stars, compass, compassReady } from '../engine.js';
 import { resolvePick, tapRadius } from '../pick.js';
 import { mulberry32, shuffle } from '../rng.js';
 import { uniqueProblems, spreadProblems, ELEVATION } from '../fairness.js';
 
+const place=placeById(process.env.WH_PLACE);
+console.log(place.name);
 const row = {}; let fails = 0;
 const test = (name, fn) => { try { const r = fn(); console.log('PASS', name, r ?? ''); } catch (e) { fails++; console.log('FAIL', name, e.message); } };
 const size = h => h.cast + h.story + h.animal + h.object;
@@ -23,6 +26,22 @@ test('365 daily seeds', () => {
     re += m.rerolls; worst = Math.max(worst, m.rerolls);
   }
   return `all fair; ${(re / 365).toFixed(1)} re-rolls on average, worst ${worst}`;
+});
+test('50 shuffle seeds',()=>{
+  for (let seed=0;seed<50;seed++) {
+    const scene=makeHunt(place,'shuffle',seed,600);
+    assert.deepEqual(uniqueProblems(scene.figures,scene.targets),[]);
+    assert.deepEqual(spreadProblems(scene.figures,scene.targets,place.bounds),[]);
+  }
+});
+test('authored district briefs',()=>{
+  for(const [{count,bounds},i] of place.districts.map((d,i)=>[d,i])) {
+    const scene=makeHunt(place,i+1,0,count);
+    assert.equal(scene.figures.length,count);
+    assert.deepEqual(scene.bounds,bounds);
+    assert.deepEqual(uniqueProblems(scene.figures,scene.targets),[]);
+    if(place.cast) assert(scene.targets.some(id=>scene.figures[id].look===place.hostId));
+  }
 });
 test('generation is quick', () => { const t = performance.now(); for (let i = 0; i < 20; i++) makeHunt(place, 'daily', 900 + i, 600); const ms = (performance.now() - t) / 20; assert(ms < 400, `${ms} ms`); return `${ms.toFixed(0)} ms on this Mac`; });
 test('difficulty rises', () => {

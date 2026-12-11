@@ -1,6 +1,8 @@
 // Pure fairness rules. The estimate lets a phone generate fair Daily hunts with
 // no GPU pass; dev/check-hunts.mjs measures the same thing with real pixels.
+import { PAID_PROP_DIMS } from './data/paid-places.js';
 import { PROP_DIMS } from './data/bakery-hills.js';
+export const ALL_PROP_DIMS = {...PROP_DIMS,...PAID_PROP_DIMS};
 export const ELEVATION = 40 * Math.PI / 180;
 const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const FIGURE = { w: .36, h: .7 };
@@ -18,18 +20,18 @@ export function figureRect(f) {
   return { x0: f.x - w / 2, x1: f.x + w / 2, u0: u, u1: u + h * C, z: f.z };
 }
 export function propRect([type, x, z, deg, scale]) {
-  let [w, d, h] = PROP_DIMS[type];
+  let [w, d, h] = ALL_PROP_DIMS[type];
   if (Math.abs(deg % 180) > 45) [w, d] = [d, w];
   w *= scale; d *= scale; h *= scale;
   return { x0: x - w / 2, x1: x + w / 2, u0: -(z + d / 2) * S, u1: -(z - d / 2) * S + h * C, z };
 }
-export function visibility(f, rects, self) {
+export function visibility(f, rects, self, pad=PAD) {
   const r = figureRect(f), NX = 5, NU = 8;
-  const over = rects.filter(o => o !== self && o.z > f.z && o.x0 - PAD.x < r.x1 && o.x1 + PAD.x > r.x0 && o.u0 < r.u1 && o.u1 + PAD.top > r.u0);
+  const over = rects.filter(o => o !== self && o.z > f.z && o.x0 - pad.x < r.x1 && o.x1 + pad.x > r.x0 && o.u0 < r.u1 && o.u1 + pad.top > r.u0);
   let seen = 0;
   for (let i = 0; i < NX; i++) for (let j = 0; j < NU; j++) {
     const x = r.x0 + (i + .5) / NX * (r.x1 - r.x0), u = r.u0 + (j + .5) / NU * (r.u1 - r.u0);
-    if (!over.some(o => x > o.x0 - PAD.x && x < o.x1 + PAD.x && u > o.u0 && u < o.u1 + PAD.top)) seen++;
+    if (!over.some(o => x > o.x0 - pad.x && x < o.x1 + pad.x && u > o.u0 && u < o.u1 + pad.top)) seen++;
   }
   return seen / (NX * NU);
 }

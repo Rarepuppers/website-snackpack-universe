@@ -2,7 +2,7 @@
 // the same meshes draw an id picture for tap picking and the fairness checker.
 import * as THREE from './vendor/three.module.min.js';
 import * as KIT from './kit3d.js';
-import { SHIRTS, ANIMAL_COLOURS, CAST, OBJECTS } from './data/kit.js';
+import { SHIRTS, SAFE_SHIRTS, ANIMAL_COLOURS, CAST, OBJECTS } from './data/kit.js';
 import { ELEVATION } from './fairness.js';
 const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const GAG_BASE = 5000;
@@ -53,7 +53,7 @@ const INK_FRAG = 'void main() { gl_FragColor = vec4(.17, .12, .15, 1.); }';
 export function createView(canvas, place, bank) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setClearColor('#aea16e'); renderer.info.autoReset = false;
+  renderer.setClearColor(place.colour?.outside ?? '#aea16e'); renderer.info.autoReset = false;
   const u = { uTime: { value: 0 }, uOutline: { value: 0 }, uMotion: { value: 1 }, uMode: { value: 0 }, uSolo: { value: 0 }, uFlat: { value: 0 } };
   const outline = { value: .012 };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u });
@@ -64,6 +64,7 @@ export function createView(canvas, place, bank) {
   scene.add(props, crowd);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120);
   const view = { x: 0, z: 0, scale: 56, w: 844, h: 390 };
+  let colourSafe=false;
   let inks = [], shadows = [], slots = new Map(), outlines = true, gagSlots = new Map();
 
   // items: [{ matrix, id, phase, shirt, legs, skin, hair }]
@@ -82,13 +83,17 @@ export function createView(canvas, place, bank) {
 
   // The place: ground, paths, props and gags never change during a hunt.
   let b = place.bounds;
-  instanced(KIT.groundMesh(80, 60, '#908666'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
-  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, '#a1ad70'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
-  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, '#dfc69c'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
+  instanced(KIT.groundMesh(80, 60, place.colour?.outside ?? '#908666'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
+  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, place.colour?.main ?? '#a1ad70'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
+  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, place.colour?.path ?? '#dfc69c'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
+  for (const [x,z,width,depth] of place.water ?? []) {
+    instanced(KIT.groundMesh(width+.22,depth+.18,'#ede1b0'),[{matrix:matrix(x,.036,z)}],props,{material:flat,inked:false});
+    instanced(KIT.groundMesh(width,depth,'#528995'),[{matrix:matrix(x,.041,z)}],props,{material:flat,inked:false});
+  }
   const fromBank = (key,build) => bank?.get(key)?.clone() ?? build();
   if (place.paving) instanced(KIT.groundDecor(place),[{matrix:matrix(0,0,0)}],props,{material:flat,inked:false});
   const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
-  const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand']);
+  const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand','lighthouse','shellShop','adobe','townhouse','cornerShop','gazebo','paradeFloat']);
   for (const type of new Set(place.props.map(p => p[0]))) instanced(propGeometry(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props, { inked: inkedProps.has(type) });
   place.gags.forEach((g, i) => { const [type, x, z, deg, s] = g.prop; instanced(propGeometry(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) }); });
   const propInks = inks.length;
@@ -100,9 +105,9 @@ export function createView(canvas, place, bank) {
   function geometry(key) {
     if (bank?.has(key)) return bank.get(key).clone();
     const [kind, a, c] = key.split('/');
-    return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), golden: KIT.goldenMesh }[kind]()));
+    return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), prop:()=>KIT.propMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
-  const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : SHIRTS[f.shirt]?.[1], legs: f.legs, skin: f.skin, hair: f.hair });
+  const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
   function setCrowd(figures) {
@@ -209,10 +214,10 @@ export function createView(canvas, place, bank) {
     for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? .3 : .15)), phase: -1 }], portraits);
     for (const l of inks.slice(before)) l.visible = true;
     const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
-    outline.value = .014; aim({ x: 0, z: small ? -.05 : -.22, scale: small ? 200 : 125, w: size, h: size });
+    outline.value = .014; aim({ x:0,z:f.kind==='prop'?-.34:small?-.05:-.22,scale:f.kind==='prop'?76:small?200:125,w:size,h:size });
     renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
-    renderer.setRenderTarget(null); renderer.setClearColor('#aea16e'); clear(portraits); inks.length = before; rt.dispose();
+    renderer.setRenderTarget(null); renderer.setClearColor(place.colour?.outside ?? '#aea16e'); clear(portraits); inks.length = before; rt.dispose();
     const out = document.createElement('canvas'); out.width = out.height = size;
     const ctx = out.getContext('2d'), img = ctx.createImageData(size, size);
     for (let y = 0; y < size; y++) img.data.set(buf.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
@@ -234,6 +239,7 @@ export function createView(canvas, place, bank) {
     renderer.dispose();
   }
   return { view, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+    colourSafe:on=>{colourSafe=on;},
     time: t => { u.uTime.value = t; }, motion: on => { u.uMotion.value = on ? 1 : 0; },
     outlines: on => { outlines = on; for (const l of inks) l.visible = on; },
     fx: (id, kind) => setFx(slots, id + 1, kind), gagFx: i => setFx(gagSlots, GAG_BASE + i, FX.jump),

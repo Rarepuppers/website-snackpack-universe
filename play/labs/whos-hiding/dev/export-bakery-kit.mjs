@@ -2,6 +2,8 @@
 import { writeFile } from 'node:fs/promises';
 import * as kit from '../data/kit.js';
 import { PROP_DIMS } from '../data/bakery-hills.js';
+import { ALL_PROP_DIMS } from '../fairness.js';
+import { PLACES } from '../data/places.js';
 import * as mesh from '../kit3d.js';
 
 const document = { asset:{version:'2.0',generator:'SnackPack Bakery Hills mesh kit'}, scene:0, scenes:[{nodes:[]}], nodes:[], meshes:[], accessors:[], bufferViews:[], buffers:[] };
@@ -53,21 +55,35 @@ function add(name, geometry, cap, attach=false, extras={}) {
   if(attach) node.children=Object.entries(anchors).map(([name,translation])=>document.nodes.push({name,translation})-1);
   geometry.dispose();
 }
-for(const body of kit.BODIES) for(const pose of kit.POSES) add(`body/${body}/${pose}`,mesh.bodyMesh(body,pose),160,true);
-for(const head of kit.HEADS) add('head/'+head,mesh.headMesh(head),40);
-for(const held of kit.HELD.slice(1)) add('held/'+held,mesh.heldMesh(held),30);
-for(const character of kit.CAST) {
-  for(const pose of ['stand','wave','walk']) {
-    const geometry=mesh.castMesh(character,pose);
-    add(`cast/${character.id}${pose==='stand'?'':'/'+pose}`,geometry,1200,true);
+const region=process.argv[2] ? PLACES.find(place=>place.id===process.argv[2]&&!place.free) : null;
+if(process.argv[2]&&!region) throw Error('Unknown paid place '+process.argv[2]);
+if (region) {
+  const host=kit.CAST.find(character=>character.id===region.hostId);
+  for (const pose of ['stand','wave','walk']) {
+    add(`cast/${host.id}${pose==='stand'?'':'/'+pose}`,mesh.castMesh(host,pose),1200,true);
   }
+  const used=new Set([...region.props,...region.gags.map(gag=>gag.prop)].map(prop=>prop[0]));
+  for (const type of used) {
+    if(Object.hasOwn(PROP_DIMS,type)) continue;
+    add('prop/'+type,mesh.propMesh(type),2000,false,{occluder_height:ALL_PROP_DIMS[type][2]});
+  }
+} else {
+  for(const body of kit.BODIES) for(const pose of kit.POSES) add(`body/${body}/${pose}`,mesh.bodyMesh(body,pose),160,true);
+  for(const head of kit.HEADS) add('head/'+head,mesh.headMesh(head),40);
+  for(const held of kit.HELD.slice(1)) add('held/'+held,mesh.heldMesh(held),30);
+  for(const character of kit.CAST.slice(0,6)) {
+    for(const pose of ['stand','wave','walk']) {
+      const geometry=mesh.castMesh(character,pose);
+      add(`cast/${character.id}${pose==='stand'?'':'/'+pose}`,geometry,1200,true);
+    }
+  }
+  for(const species of kit.ANIMALS) for(const pose of ['stand','walk','sit']) {
+    add(`animal/${species}${pose==='stand'?'':'/'+pose}`,mesh.animalMesh(species,pose),500);
+  }
+  for(const object of kit.OBJECTS) add('object/'+object.id,mesh.objectMesh(object.id),500);
+  add('golden/',mesh.goldenMesh(),240);
+  for(const [prop,dimensions] of Object.entries(PROP_DIMS)) add('prop/'+prop,mesh.propMesh(prop),2000,false,{occluder_height:dimensions[2]});
 }
-for(const species of kit.ANIMALS) for(const pose of ['stand','walk','sit']) {
-  add(`animal/${species}${pose==='stand'?'':'/'+pose}`,mesh.animalMesh(species,pose),500);
-}
-for(const object of kit.OBJECTS) add('object/'+object.id,mesh.objectMesh(object.id),500);
-add('golden/',mesh.goldenMesh(),240);
-for(const [prop,dimensions] of Object.entries(PROP_DIMS)) add('prop/'+prop,mesh.propMesh(prop),2000,false,{occluder_height:dimensions[2]});
 document.buffers.push({byteLength:offset});
 
 const raw=Buffer.from(JSON.stringify(document));
@@ -81,5 +97,5 @@ file.writeUInt32LE(0x4e4f534a,16);
 file.writeUInt32LE(offset,20);
 file.writeUInt32LE(0x004e4942,24);
 const bank=Buffer.concat([file.subarray(0,20),json,file.subarray(20),...chunks]);
-await writeFile(new URL('../assets/bakery-kit.glb',import.meta.url),bank);
+await writeFile(new URL('../assets/'+(region?region.id:'bakery')+'-kit.glb',import.meta.url),bank);
 console.log(`Exported ${document.meshes.length} meshes (${bank.length} bytes)`);

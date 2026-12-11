@@ -2,9 +2,10 @@
 // figures and targets out. Same input, same crowd, on every device.
 import { mulberry32, pick, shuffle, hash } from './rng.js';
 import { districtKit, HEAD_NAMES, HELD_NAMES, SHIRTS, LEGS, SKINS, HAIRS, ANIMAL_COLOURS, OBJECTS, CAST } from './data/kit.js';
+import { REGIONAL_AUTHORED } from './data/regional-authored.js';
 import { AUTHORED } from './data/authored.js';
-import { PROP_DIMS, HUNTS } from './data/bakery-hills.js';
-import { figureRect, propRect, visibility, minVisibleFor, difficulty, keyOf, uniqueProblems, spreadProblems } from './fairness.js';
+import { HUNTS } from './data/bakery-hills.js';
+import { ALL_PROP_DIMS, figureRect, propRect, visibility, minVisibleFor, difficulty, keyOf, uniqueProblems, spreadProblems } from './fairness.js';
 
 const MAX_SPOTS = 1100;
 const spotCache = new WeakMap();
@@ -13,12 +14,13 @@ export function spotsFor(place) {
   const rng = mulberry32(place.seed), b = place.bounds;
   const spots = place.stage.spots.map(([x, z]) => ({ x, z, y: place.stage.y }));
   const solid = [...place.props, ...place.gags.map(g => g.prop)].map(([type, x, z, deg, scale]) => {
-    let [w, d] = PROP_DIMS[type];
+    let [w, d] = ALL_PROP_DIMS[type];
     if (Math.abs(deg % 180) > 45) [w, d] = [d, w];
     return { x, z, w: w * scale / 2 + .2, d: d * scale / 2 + .2 };
   });
   for (let i = 0; i < 60000 && spots.length < MAX_SPOTS; i++) {
     const x = b.x0 + .5 + rng() * (b.x1 - b.x0 - 1), z = b.z0 + .9 + rng() * (b.z1 - b.z0 - 1.4);
+    if (place.water?.some(([wx,wz,w,d])=>Math.abs(x-wx)<w/2+.12 && Math.abs(z-wz)<d/2+.12)) continue;
     if (solid.some(s => Math.abs(x - s.x) < s.w && Math.abs(z - s.z) < s.d)) continue;
     if (spots.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < .22)) continue;
     spots.push({ x, z, y: 0 });
@@ -40,12 +42,15 @@ function attempt(place, huntId, seed, count, authored) {
   const district = place.districts?.[huntId - 1];
   const kit = districtKit(district ? huntId - 1 : seed & 3);
   const b = district && count <= district.count ? district.bounds : place.bounds;
+  const pad=place.free?undefined:{x:.15,top:.24};
   const available = spotsFor(place).filter(spot => spot.x > b.x0 && spot.x < b.x1 && spot.z > b.z0 && spot.z < b.z1);
   const spots = shuffle(rng, available).slice(0, count);
   const figures = spots.map((s, i) => { const f = npc(rng,s,i,kit); if (rng()<.07) animal(rng,f,kit); return f; });
   const rects = [...figures.map(figureRect), ...[...place.props, ...place.gags.map(g => g.prop)].map(propRect)];
+  const roster=shuffle(rng,place.cast?place.cast.map(id=>CAST.find(entry=>entry.id===id)):CAST.slice(0,6));
+  const cast=place.hostId && place.cast ? [roster.find(entry=>entry.id===place.hostId),...roster.filter(entry=>entry.id!==place.hostId)] : roster;
   const wanted = [
-    ...shuffle(rng, CAST).slice(0, hunt.cast).map(c => ({ kind: 'cast', look: c.id })),
+    ...cast.slice(0,hunt.cast).map(c => ({ kind: 'cast', look: c.id })),
     ...Array.from({ length: hunt.story }, () => ({ kind: 'npc' })),
     ...shuffle(rng, kit.animals).slice(0, hunt.animal).map(look => ({ kind: 'animal', look })),
     ...shuffle(rng, OBJECTS).slice(0, hunt.object).map(o => ({ kind: 'object', look: o.id })),
@@ -81,7 +86,7 @@ function attempt(place, huntId, seed, count, authored) {
           else trial.scale = 1;
           if (want.kind !== 'npc') trial.rot = round((rng() - .5) * .8);
           rects[id] = figureRect(trial);
-          const seen = visibility(trial, rects, rects[id]), score = difficulty(trial, figures, seen);
+          const seen = visibility(trial, rects, rects[id],pad), score = difficulty(trial, figures, seen);
           if (seen < minVisibleFor(want.kind, hunt.minVisible) || score > hunt.band[1] || (score < hunt.band[0] && !wholeMap)) { rects[id] = figureRect(f); continue; }
           figures[id] = trial; taken.push(trial); done = true; break;
         }
@@ -101,14 +106,15 @@ function attempt(place, huntId, seed, count, authored) {
   if (uniqueProblems(figures, targets).length || spreadProblems(figures, targets, b).length) return null;
   const scores = {}, seen = {};
   for (const id of [...targets, golden]) {
-    seen[id] = visibility(figures[id], rects, rects[id]);
+    seen[id] = visibility(figures[id], rects, rects[id],pad);
     if (seen[id] < minVisibleFor(figures[id].kind, hunt.minVisible)) return null;
     scores[id] = difficulty(figures[id], figures, seen[id]);
   }
   return { place: place.id, huntId, count: figures.length, bounds: b, figures, targets, golden, scores, seen };
 }
 export function makeHunt(place, huntId, seed, count, useAuthored = true) {
-  const pinned = useAuthored && seed===0 && place.districts?.[huntId-1]?.count===count ? AUTHORED[huntId-1] : null;
+  const authoring = place.free ? AUTHORED : REGIONAL_AUTHORED[place.id];
+  const pinned = useAuthored && seed===0 && place.districts?.[huntId-1]?.count===count ? authoring?.[huntId-1] : null;
   if (pinned) {
     const made=attempt(place,huntId,hash(`${place.id}:${huntId}:${seed}:${pinned.rerolls}`),count,pinned);
     if(!made) throw new Error('Authored fairness failed in hunt '+huntId);

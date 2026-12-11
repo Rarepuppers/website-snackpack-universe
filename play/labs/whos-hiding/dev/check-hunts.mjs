@@ -1,9 +1,9 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
-import { BAKERY_HILLS } from '../data/bakery-hills.js';
+import { bakery, placeById } from '../data/places.js';
 import { makeHunt } from '../crowd.js';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..');
@@ -13,10 +13,16 @@ const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'te
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${server.address().port}/`;
+const selected=placeById(process.env.WH_PLACE);
+const home=base+(selected.free?'':'g3a.html');
+function href(query='') {
+  if (selected.free) return base+query;
+  return home+'?place='+selected.id+(query?'&'+query.slice(1):'');
+}
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const errors = [];
-async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(base + query); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
+async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
 if (mode === 'all' || mode === 'visible') {
   const p = await open('?hunt=1'), table = {};
@@ -33,27 +39,49 @@ if (mode === 'all' || mode === 'visible') {
   }
   console.table(table); await p.close();
 }
+if(mode==='authored'||mode==='all') {
+  const p=await open('?hunt=1');
+  for(const [index,district] of selected.districts.entries()) {
+    const result=await p.evaluate(({id,count})=>{
+      const {view,place,makeHunt}=window.WhosHiding;
+      const m=makeHunt(place,id,0,count);
+      view.setCrowd(m.figures);
+      const checks=[...m.targets,m.golden].map(id=>{
+        const f=m.figures[id];
+        const max=view.measure(f,125);
+        return {id,kind:f.kind,w:max.w,h:max.h,visible:Math.min(max.share,view.measure(f,56).share)};
+      });
+      return {count:m.count,minimum:Math.min(...checks.map(c=>c.visible)),
+        bad:checks.filter(c=>c.visible<.4||Math.min(c.w,c.h)<24)};
+    },{id:index+1,count:district.count});
+    say(result.count===district.count&&result.bad.length===0,'authored '+district.name,JSON.stringify(result));
+  }
+  await p.close();
+}
 // The next 365 Daily hunts from 10 December 2026. Slow, so it is not in `all`.
 if (mode === 'daily') {
   const p = await open('?hunt=1');
   for (const [id,total] of [['daily',365],['shuffle',50]]) {
-  let n = 0, worst = 1;
+  let n = 0, worst = 1, peak=0, calls=0;
   for (let d = 0; d < total; d++) {
     const date = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
     const r = await p.evaluate(({date,id,d}) => {
       const {view,place,makeHunt,dailySeed}=window.WhosHiding;
       const m=makeHunt(place,id,id==='daily'?dailySeed(date):d,600);
       view.setCrowd(m.figures);
-      return [...m.targets,m.golden].map(t=>({what:`${m.figures[t].kind}/${m.figures[t].look??''}`,...view.measure(m.figures[t],125)}));
+      view.render();
+      const budget=view.stats();
+      return {budget,targets:[...m.targets,m.golden].map(t=>({what:`${m.figures[t].kind}/${m.figures[t].look??''}`,...view.measure(m.figures[t],125)}))};
     },{date,id,d});
-    for (const x of r) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.min(x.w,x.h)<24) { fails++; console.log('FAIL', id, id==='daily'?date:d, JSON.stringify(x)); } }
+    peak=Math.max(peak,r.budget.triangles); calls=Math.max(calls,r.budget.calls);
+    for (const x of r.targets) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.min(x.w,x.h)<24) { fails++; console.log('FAIL', id, id==='daily'?date:d, JSON.stringify(x)); } }
   }
-  say(fails === 0, id+' hunts', `${n} targets, least visible ${(worst*100).toFixed(0)}%`);
+  say(fails === 0 && peak<=250000 && calls<120, id+' hunts', `${n} targets, least visible ${(worst*100).toFixed(0)}%, peak ${peak} triangles and ${calls} calls`);
   }
   await p.close();
 }
-if (mode === 'all' || mode === 'play') {
-  const p = await open('?hunt=1&count=600');
+if ((mode === 'all' || mode === 'play') && selected.free) {
+  const p = await open('?hunt=1'+(selected.free?'&count=600':''));
   const aim = id => p.evaluate(id => { const { view, state } = window.WhosHiding, f = state().made.figures[id]; Object.assign(view.view, { x: f.x, z: f.z, scale: 110 }); view.clampView(); const s = view.toScreen(f.x, f.y + .25, f.z); return [s.x, s.y]; }, id);
   const state = () => p.evaluate(() => { const s = window.WhosHiding.state(); return { targets: s.made.targets, golden: s.made.golden, found: s.hunt.found, wrong: s.hunt.wrong, gold: s.hunt.goldenFound, gags: s.hunt.gags, playing: s.playing }; });
   const s0 = await state(); let missed = 0;
@@ -67,7 +95,7 @@ if (mode === 'all' || mode === 'play') {
   for (const id of s0.targets.slice(0, -1)) { await tapAt(id); if (!(await state()).found.includes(id)) { missed++; console.log('  missed', id, await p.evaluate(id => JSON.stringify(window.WhosHiding.state().made.figures[id]), id)); } }
   say(missed === 0, 'every target can be tapped', `${s0.targets.length - 1} tried`);
   const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
-  await p.goto(base); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
+  await p.goto(home); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
   // Drag pans and never taps.
   const before = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
   const after = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); say(after.x > before.x && after.wrong === before.wrong, 'drag pans and does not tap');
@@ -82,16 +110,16 @@ if (mode === 'all' || mode === 'play') {
   say((await state()).targets.length === 12,'next starts hunt 2');
   await p.getByRole('button',{name:'Pause'}).click();
   await p.getByRole('button',{name:'Leave hunt'}).click();
-  say(await p.getByRole('heading',{name:'Bakery Hills',exact:true}).isVisible(),'leaving keeps district context');
-  say(await p.getByRole('button',{name:/Hunt 2.*The orchard/}).isEnabled(),'clearing hunt 1 unlocks the orchard');
-  say(await p.getByRole('button',{name:/Locked.*Barn and pens/}).isDisabled(),'later district stays locked');
+  say(await p.getByRole('heading',{name:selected.short,exact:true}).isVisible(),'leaving keeps district context');
+  say(await p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)}).isEnabled(),'clearing hunt 1 unlocks the orchard');
+  say(await p.getByRole('button',{name:new RegExp('Locked.*'+selected.districts[2].name)}).isDisabled(),'later district stays locked');
   await p.close();
 }
 if (mode === 'all' || mode === 'perf-count') {
   const p = await open('?hunt=1');
   const specs = await p.evaluate(() => window.WhosHiding.place.districts);
   for (const [index, district] of specs.entries()) {
-    await p.goto(base + '?hunt=' + (index + 1));
+    await p.goto(href('?hunt=' + (index + 1)));
     await p.waitForFunction(() => window.WhosHiding?.state().made);
     const result = await p.evaluate(() => {
       const { view,state } = window.WhosHiding;
@@ -105,7 +133,7 @@ if (mode === 'all' || mode === 'perf-count') {
     say(result.count === district.count && result.calls < 120 && result.triangles <= district.budget && result.loupe.triangles <= 250000 && result.loupe.calls < 120,
       'district render budget ' + district.name, JSON.stringify(result));
   }
-  const node=makeHunt(BAKERY_HILLS,4,0,600);
+  const node=makeHunt(selected,4,0,600);
   const chromiumScene=await p.evaluate(()=>{const {makeHunt,place}=window.WhosHiding;return makeHunt(place,4,0,600);});
   const same = node.figures.every((figure,index)=>isDeepStrictEqual(figure,chromiumScene.figures[index]))
     && isDeepStrictEqual(node.targets,chromiumScene.targets) && node.golden===chromiumScene.golden

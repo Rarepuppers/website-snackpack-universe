@@ -27,8 +27,8 @@ export function parseGeometryBank(buffer) {
   return {bank,document};
 }
 
-export async function loadGeometryBank() {
-  const response=await fetch(new URL('./assets/bakery-kit.glb',import.meta.url));
-  if (!response.ok) throw new Error('Could not load the Bakery Hills model kit');
+export async function loadGeometryBank(name='bakery') {
+  const response=await fetch(new URL(`./assets/${name}-kit.glb`,import.meta.url));
+  if (!response.ok) throw new Error('Could not load the place model kit');
   return parseGeometryBank(await response.arrayBuffer()).bank;
 }

@@ -1,6 +1,6 @@
 # Who’s Hiding? Seek & Find
 
-Unlisted Bakery Hills web playtest. The [G1 review](mockups/) is the approved
+Unlisted four-place web game. The standard web entry plays Bakery Hills and the rotating Daily Hunt. The [G3a review](g3a.html) opens all four places with a separate playtest save. It is an unlisted review build and has no store integration. The [G1 review](mockups/) is the approved
 layout and sound reference. The live game uses the prototype's rules, seeded
 crowd, touch controller and instanced renderer with the Bakery Hills GLB kit.
 
@@ -8,7 +8,11 @@ crowd, touch controller and instanced renderer with the Bakery Hills GLB kit.
 
 Run `python3 -m http.server 8080 --bind 127.0.0.1` from the website root.
 Open `http://127.0.0.1:8080/play/labs/whos-hiding/` to play the normal flow,
-or `?hunt=4` to open the busiest authored hunt directly. For a device run,
+or `?hunt=4` to open Bakery Hills' busiest authored hunt directly. To
+open a specific paid-place hunt for review, use
+`g3a.html?place=honey-harbour&hunt=4`, `place=chilli-ridge`, or
+`place=snackville` under the review page. Normal reviews start at each
+place’s first district and keep the usual progression locks. For a device run,
 use `?perf=20&hunt=4&count=600`. Add `&loupe=1` for the loupe run. The
 meter reports actual submitted triangles, calls and frame intervals.
 `?hunt=2&seed=5` and `?count=150|300|600` are development overrides.
@@ -19,7 +23,13 @@ From this directory:
     node dev/check-assets.mjs
     PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs all 10
     PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs daily
+    PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs perf-count
     PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs perf
+
+Set `WH_PLACE=honey-harbour`, `WH_PLACE=chilli-ridge` or
+`WH_PLACE=snackville` for the regional simulation, scene and Daily/Shuffle
+checks. The rotating-seed browser check covers 365 Daily and 50 Shuffle
+seeds for its selected place.
 
 The [place editor](dev/place-editor.html) previews crowd and prop changes,
 lists target estimates, and downloads draft JSON. The [asset gallery](dev/gallery.html)
@@ -29,7 +39,10 @@ real target pixels, movement, progression and render budgets.
 ## Assets and wiring
 
 - `kit3d.js` is the procedural 3D source. Run `node dev/export-bakery-kit.mjs`
-  to regenerate the indexed `assets/bakery-kit.glb`. The renderer uses
+  to regenerate the indexed `assets/bakery-kit.glb`. Pass a paid place
+  ID to the exporter to regenerate that place’s separate scenery and host
+  bank. The common figure bank is shared and the current place is
+  the only regional bank loaded at entry. The renderer uses
   vertex colours and the GLB's `_OUTLINE` vec4, where the fourth component
   is the recolour mask. The asset check enforces individual triangle limits,
   body and cast attachment anchors, and the bank size.
@@ -43,7 +56,8 @@ real target pixels, movement, progression and render budgets.
   and DM Sans assets.
 - Keep the shader within 16 vertex slots. It uses 13. After changing mesh
   dimensions update `PROP_DIMS` and `PAD`, then run `all` and `daily`.
-- The authored placements live in `data/authored.js`. A changed anchor fails
+- Bakery Hills placements are frozen in `data/authored.js`. Regional anchors
+  are in `data/regional-authored.js` and their place briefs in `data/paid-places.js`. A changed anchor fails
   generation so a moved prop or spot cannot silently displace a target.
 - The web build is free-only. Purchase and restore UI can be reviewed in G1
   mockups. A future native build will need the asset loader wired to its

@@ -1,22 +1,25 @@
-// Bakery Hills browser game. The hunt engine and touch controller share the prototype path.
-import { BAKERY_HILLS as place, DISTRICTS, HUNTS } from './data/bakery-hills.js';
+// SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
+import { HUNTS } from './data/bakery-hills.js';
+import { PLACES, bakery, dailyPlace, placeById } from './data/places.js';
 import { makeHunt, dailySeed, cardFor } from './crowd.js';
 import { createHunt, saveHunt, tap as ruleTap, tray, stars, compass, compassReady, COMPASS_MS } from './engine.js';
 import { resolvePick, tapRadius } from './pick.js';
 import { createView, FX } from './render3d.js';
 import { loadGeometryBank } from './glb.js';
 import { keyOf } from './fairness.js';
-import { CAST } from './data/kit.js';
+import { stickersFor } from './data/stickers.js';
 import {
   dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits,
-  pauseScreen, placeScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
+  lockedScreen, pauseScreen, placeScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
 } from './ui.js';
 
 const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
-const KEY = 'whoshiding_save_v1';
+const fullPlaceReview=document.body.dataset.edition==='g3a';
+const canPlay = place => place.free || fullPlaceReview;
+const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
-  rev: 1, contentRev: CONTENT_REV, savedAt: 0, best: {}, now: null, stickers: [], secrets: [], daily: {}, outfit: 0, shuffle: 0,
+  rev: 1, contentRev: CONTENT_REV, savedAt: 0, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
   settings: { large:false, calm:matchMedia('(prefers-reduced-motion: reduce)').matches, safe:false, left:false, kid:false, haptic:true, music:55, sound:85 },
 };
 let save = defaults;
@@ -43,9 +46,38 @@ const haptic = pattern => {
   else navigator.vibrate?.(pattern);
 };
 const testCount = [150,300,600].includes(Number(params.get('count'))) ? Number(params.get('count')) : null;
-const countFor = id => testCount ?? DISTRICTS[id-1]?.count ?? 600;
+const regionProgress = candidate => candidate.free ? save : (save.regions[candidate.id] ??= {best:{},secrets:[],shuffle:0,collection:[]});
+const hasSticker = (candidate,id) => ((regionProgress(candidate).collection??[]).includes(id)
+  || (candidate.free&&id.startsWith('cast:')&&save.stickers.includes(id.slice(5))));
+function collectSticker(candidate,id) {
+  const cards=regionProgress(candidate).collection ??= [];
+  if(!cards.includes(id)) cards.push(id);
+}
+const allStars = () => PLACES.reduce((sum,candidate)=>sum+totalStars(regionProgress(candidate).best),0);
+const countFor = id => testCount ?? place.districts[id-1]?.count ?? 600;
 const bank = await loadGeometryBank();
-const view = createView($('view'), place, bank);
+const extras = new Map();
+let place = bakery;
+let view = createView($('view'),place,bank);
+let switching = false;
+async function switchPlace(candidate) {
+  if (candidate.id===place.id) return;
+  let nextBank=bank;
+  if (!candidate.free) {
+    if(!extras.has(candidate.id)) extras.set(candidate.id, loadGeometryBank(candidate.id));
+    try {
+      nextBank=new Map([...bank,...await extras.get(candidate.id)]);
+    } catch(error) {
+      extras.delete(candidate.id);
+      throw error;
+    }
+  }
+  playing=false;
+  $('hud').hidden=true;
+  view.dispose();
+  place=candidate;
+  view=createView($('view'),place,nextBank);
+}
 let made, hunt, huntId, clock = 0, playing = false, portraits = {}, compassAim = null, loupe = null, bubbles = [], elapsed = 0;
 
 // ---------- sound ----------
@@ -55,11 +87,20 @@ function soundAsset(name) {
   element.src = `./assets/audio/${name}.${ext}`;
   return element;
 }
-const music = soundAsset('harvest-theme');
+let musicTheme=place.theme;
+let music = soundAsset(musicTheme);
 music.loop = true;
 music.preload = 'none';
 const findSound = soundAsset('find');
 findSound.preload = 'none';
+function prepareMusic(candidate) {
+  if (musicTheme===candidate.theme) return;
+  music.pause();
+  musicTheme=candidate.theme;
+  music=soundAsset(musicTheme);
+  music.loop=true;
+  music.preload='none';
+}
 function syncMusic() {
   music.volume = save.settings.music / 100;
   if (!playing || document.hidden || !save.settings.music || perf) music.pause();
@@ -88,17 +129,21 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   currentDailyDate = dailyDate;
   made = makeHunt(place, id, seed, resume?.count ?? countFor(id));
   hunt = createHunt(made, resume?.hunt);
-  const district = DISTRICTS[id-1];
+  const district = place.districts[id-1];
   view.bounds(made.bounds);
   const [x,z] = district?.start ?? [0,0];
   clock = resume ? resume.clock + 20000 : 0; elapsed = resume?.clock ?? 0;
-  if (!perf && totalStars(save.best)>=3) dressSeeker();
+  if (!perf && allStars()>=3) dressSeeker();
+  view.colourSafe(save.settings.safe);
   view.setCrowd(made.figures); portraits = {};
   for (const t of [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
   for (const t of hunt.found) view.fx(t, FX.found);
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??56 });
   view.clampView();
-  compassAim = null; loupeMode = false; $('loupe-button').setAttribute('aria-pressed','false');
+  compassAim = null; loupeMode = false; loupe = null; fling={x:0,y:0};
+  $('view').setAttribute('aria-label',place.name+'. Drag to look around and tap the characters on your cards.');
+  bubbles.forEach(({el})=>el.remove()); bubbles=[];
+   $('loupe-button').setAttribute('aria-pressed','false');
   playing = true; $('veil').hidden = true; $('hud').hidden = false; drawTray(); drawTop();
   applySettings();
   keep();
@@ -148,17 +193,23 @@ function fly(id) {
 }
 function touch(px, py, radius) {
   if (!playing) return;
+  if (music.paused) syncMusic();
   const key = resolvePick(view.around(px, py, radius), k => k === made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k));
   const r = ruleTap(hunt, key, clock);
   if (r.type === 'none' || r.type === 'resting') return r;
   const f = made.figures[r.id];
-  if (r.type === 'gag') { const i = place.gags.findIndex(g => g.id === r.id), [, x, z] = place.gags[i].prop, p = view.toScreen(x, .6, z); view.gagFx(i); bubble(place.gags[i].line, { x, y: 0, z }, 1.1); if (r.fresh || r.id === 'tractor') confetti(p.x, p.y); note(180+i*47,0,.25,i%2?'triangle':'sine',.10);
-    if (r.fresh && !save.secrets.includes(r.id)) save.secrets.push(r.id);
+  if (r.type === 'gag') { const i = place.gags.findIndex(g => g.id === r.id), [, x, z] = place.gags[i].prop, p = view.toScreen(x, .6, z); view.gagFx(i); bubble(place.gags[i].line, { x, y: 0, z }, 1.1); if (r.fresh || r.id === 'tractor') confetti(p.x, p.y); note(place.gags[i].tone??180+i*47,0,.25,i%2?'triangle':'sine',.1);
+    const found=regionProgress(place).secrets;
+    if (r.fresh && !found.includes(r.id)) {
+      found.push(r.id);
+      collectSticker(place,'gag:'+r.id);
+      if(found.length===place.gags.length) collectSticker(place,'all-secrets');
+    }
     haptic([15]); if (r.fresh) say('You found a secret!'); drawTop(); keep(); }
   else if (r.type === 'found' || r.type === 'golden') {
     const p = view.toScreen(f.x, f.y + .4, f.z); view.fx(r.id, FX.found); confetti(p.x, p.y); fanfare(); haptic([20, 50, 20]);
     if (r.type === 'found') { const figure = made.figures[r.id];
-      if (figure.kind==='cast' && !save.stickers.includes(figure.look)) save.stickers.push(figure.look);
+      if (figure.kind==='cast'||figure.kind==='animal') collectSticker(place,figure.kind+':'+figure.look);
       fly(r.id); babble(r.id); bubble(FOUND[r.id % FOUND.length], f); if (compassAim?.id === r.id) compassAim = null; } else say('You found the golden snack!', 3000);
     drawTray(); drawTop(); keep(); if (r.done) finish();
   } else { view.fx(r.id, r.type === 'again' ? FX.found : FX.wobble); note(220, 0, .09); haptic([8]); if (r.rest) say('Slow down and take a closer look!', 1500); else if (r.bubble) { bubble(WRONG[(r.id + hunt.wrong) % WRONG.length], f); babble(r.id); } }
@@ -167,15 +218,17 @@ function touch(px, py, radius) {
 function keep() {
   if (perf) return;
   const { x,z,scale } = view.view;
-  save.now = hunt.doneAt === null ? { huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
+  save.now = hunt.doneAt === null ? { placeId:place.id, huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
   store();
 }
 
 // ---------- screens ----------
-let currentDailyDate, loupeMode = false;
+let currentDailyDate, loupeMode = false, stickerPlace=bakery;
 const stack = [{ name:'home' }];
 const portraitCache = new Map();
 function portraitFor(figure, key) {
+  view.colourSafe(save.settings.safe);
+  key=save.settings.safe+':'+key;
   if (!portraitCache.has(key)) portraitCache.set(key,view.portrait(figure));
   return portraitCache.get(key);
 }
@@ -202,14 +255,17 @@ function screen() {
   syncMusic();
   const pages = {
     home:()=>homeScreen(Boolean(save.now)),
-    places:()=>placeScreen(save.best),
-    districts:()=>districtScreen(save.best),
-    daily:()=>dailyScreen(new Date(),save.daily[today()]),
-    result:()=>resultScreen(data,mmss(data.elapsed)),
-    stickers:()=>stickerScreen(save.stickers,id=>portraitFor({kind:'cast',look:id},id)),
-    seeker:()=>seekerScreen(save.best,save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
+    places:()=>placeScreen(regionProgress,canPlay),
+    districts:()=>districtScreen(data,regionProgress(data).best),
+    daily:()=>{
+      const date=today(), result=save.daily[date];
+      return dailyScreen(new Date(),result?placeById(result.placeId):dailyPlace(date),result);
+    },
+    result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
+    stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
+    seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
     settings:()=>settingsScreen(save.settings),
-    locked:()=>noticeScreen(data,'This place will open in the Full Game. Bakery Hills and its Daily Hunt are available now.'),
+    locked:()=>lockedScreen(data),
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='detail');
@@ -219,16 +275,33 @@ function back() { if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
 function pause() {
   if (!playing || perf) return;
-  playing = false; keep(); syncMusic(); sheet(pauseScreen(huntId),true);
+  playing = false; keep(); syncMusic(); sheet(pauseScreen(place,huntId),true);
 }
-function launch(id, options) {
-  if (stack.at(-1).name==='result') stack.pop();
-  start(id,options);
+async function launch(id,options={},candidate=place) {
+  if (switching || (id!=='daily'&&!canPlay(candidate))) return;
+  switching=true;
+  prepareMusic(candidate);
+  if (!perf&&!document.hidden&&save.settings.music) {
+    music.volume=save.settings.music/100;
+    music.play().catch(()=>{});
+  }
+  try {
+    if(candidate.id!==place.id) sheet(`<section class="page"><h1 id="title">${candidate.short}</h1><p role="status">Loading ${candidate.short}…</p></section>`);
+    await switchPlace(candidate);
+    if (stack.at(-1).name==='result') stack.pop();
+    start(id,options);
+  } catch(error) {
+    console.error(error);
+    navigate('detail',{title:'The hunt could not load',body:'Check your connection and try the hunt again.'});
+  } finally {
+    switching=false;
+  }
 }
 function finish() {
-  const result={ id:huntId, ...stars(hunt), secrets:hunt.gags.length, elapsed };
+  const result={ placeId:place.id,id:huntId, ...stars(hunt), secrets:hunt.gags.length, elapsed };
   const points=Number(result.clear)+Number(result.sharp)+Number(result.golden);
-  if (Number.isInteger(huntId)) save.best[huntId]=Math.max(save.best[huntId]||0,points);
+  const best=regionProgress(place).best;
+  if (Number.isInteger(huntId)) best[huntId]=Math.max(best[huntId]||0,points);
   if (huntId==='daily') {
     save.daily[currentDailyDate]=result;
     const dates=Object.keys(save.daily).sort();
@@ -242,31 +315,52 @@ $('sheet').addEventListener('click',event=>{
   if (!control) return;
   const index=Number(control.dataset.index);
   const handlers={
-    places:()=>navigate('places'), districts:()=>navigate('districts'), daily:()=>navigate('daily'),
-    settings:()=>navigate('settings'), stickers:()=>navigate('stickers'), seeker:()=>navigate('seeker'),
-    locked:()=>navigate('locked',['','Honey Harbour Boardwalk','Chilli Ridge Night Market','Snackville Street Party'][index]),
+    places:()=>navigate('places'), daily:()=>navigate('daily'),
+    settings:()=>navigate('settings'),
+    stickers:()=>{stickerPlace=place;navigate('stickers');},
+    seeker:()=>navigate('seeker'),
+    place:()=>{
+      const selected=placeById(control.dataset.place);
+      navigate(canPlay(selected)?'districts':'locked',selected);
+    },
     back, home, leave:screen,
-    hunt:()=>{if (districtOpen(save.best,index-1)) launch(index);},
-    next:()=>{if (huntId<4&&districtOpen(save.best,huntId)) launch(huntId+1);},
-    shuffle:()=>{if (save.best[4]) { save.shuffle++; launch('shuffle',{seed:save.shuffle}); }},
-    'start-daily':()=>{if (!save.daily[today()]) launch('daily');},
+    hunt:()=>{
+      const selected=stack.at(-1).data;
+      if (districtOpen(regionProgress(selected).best,index-1)) launch(index,{},selected);
+    },
+    next:()=>{
+      const {id,placeId}=stack.at(-1).data;
+      const lastPlace=placeById(placeId);
+      if (id<4&&districtOpen(regionProgress(lastPlace).best,id)) launch(id+1,{},lastPlace);
+    },
+    shuffle:()=>{
+      const selected=stack.at(-1).data, progress=regionProgress(selected);
+      if (progress.best[4]) {progress.shuffle++;launch('shuffle',{seed:progress.shuffle},selected);}
+    },
+    'start-daily':()=>{
+      const date=today();
+      if (!save.daily[date]) launch('daily',{dailyDate:date,seed:dailySeed(date)},dailyPlace(date));
+    },
     'daily-result':()=>navigate('result',save.daily[today()]),
     resume:()=>{
       const snapshot=save.now;
       if (!snapshot) return;
-      stack.push(...(snapshot.huntId==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts'}]));
-      launch(snapshot.huntId,{seed:snapshot.seed,resume:snapshot,dailyDate:snapshot.dailyDate});
+      const selected=placeById(snapshot.placeId);
+      if (snapshot.huntId!=='daily'&&!canPlay(selected)) return;
+      stack.push(...(snapshot.huntId==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts',data:selected}]));
+      launch(snapshot.huntId,{seed:snapshot.seed,resume:snapshot,dailyDate:snapshot.dailyDate},selected);
     },
     on:()=>{playing=true;$('veil').hidden=true;syncMusic();},
     restart:()=>launch(huntId,{seed:made.seed,dailyDate:currentDailyDate}),
+    'sticker-place':()=>{stickerPlace=placeById(control.dataset.place);screen();},
     sticker:()=>{
-      const c=CAST[index];
-      if (save.stickers.includes(c.id)) navigate('detail',{title:c.name,body:c.clue});
-      else navigate('detail',{title:'Undiscovered sticker',body:'Find this character at the Harvest Fair to add their sticker.'});
+      const card=stickersFor(stickerPlace).find(entry=>entry.id===control.dataset.id);
+      if (hasSticker(stickerPlace,card.id)) navigate('detail',{title:card.name,body:card.detail});
+      else navigate('detail',{title:'Undiscovered sticker',body:'Find this character during a hunt to add their sticker.'});
     },
     outfit:()=>{
       const outfit=outfits[index];
-      if (totalStars(save.best)>=outfit.stars) {save.outfit=index;store();screen();}
+      if (allStars()>=outfit.stars) {save.outfit=index;store();screen();}
       else navigate('detail',{title:outfit.name,body:`Earn ${outfit.stars} stars to wear this outfit.`});
     },
   };
@@ -324,7 +418,7 @@ function up(e) {
 }
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, view.view.scale * Math.exp(-e.deltaY * .0015)); }, { passive: false });
-addEventListener('resize', view.resize);
+addEventListener('resize',()=>view.resize());
 addEventListener('keydown', e => { if (!playing) return; const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) panBy(...k); else if (e.key === '+' || e.key === '=') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale * 1.2); else if (e.key === '-') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale / 1.2); else if (e.key === 'Escape') pause(); });
 
 // ---------- frame ----------
@@ -363,7 +457,7 @@ function frame(now) {
         const frames=perf.frames.sort((a,b)=>a-b);
         const at=q=>Number(frames[Math.min(frames.length-1,Math.floor(frames.length*q))].toFixed(1));
         perf.done={
-          hunt:made.huntId,figures:made.count,loupe:perf.useLoupe,medianMs:at(.5),p95Ms:at(.95),worstMs:at(1),
+          place:place.id,hunt:made.huntId,figures:made.count,loupe:perf.useLoupe,medianMs:at(.5),p95Ms:at(.95),worstMs:at(1),
           over33Ms:frames.filter(ms=>ms>33.4).length,drawCalls:perf.calls,triangles:perf.tris,
           pixelRatio:Math.min(devicePixelRatio,2),size:`${view.view.w}x${view.view.h}`,
         };
@@ -377,16 +471,32 @@ function frame(now) {
 view.motion(!save.settings.calm);
 const huntParam = params.get('hunt');
 const requestedHunt = isNaN(huntParam) ? huntParam : +huntParam;
+const requestedPlace=placeById(params.get('place'));
+const permitted=canPlay(requestedPlace);
 if (perf) {
   $('perf').hidden = false;
-  start(Object.hasOwn(HUNTS, requestedHunt) ? requestedHunt : 2);
+  const candidate=permitted?requestedPlace:bakery;
+  await switchPlace(candidate);
+  start(Object.hasOwn(HUNTS,requestedHunt) ? requestedHunt : 2);
   $('hud').hidden = true;
-} else if (params.has('hunt')) {
-  if (Object.hasOwn(HUNTS,requestedHunt)) {
-    stack.push(...(requestedHunt==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts'}]));
-    start(requestedHunt, params.has('seed') ? { seed: +params.get('seed') } : {});
-  } else home();
+} else if (params.has('hunt') && Object.hasOwn(HUNTS,requestedHunt)) {
+  if (requestedHunt==='daily') {
+    const date=today();
+    stack.push({name:'daily'});
+    if (!fullPlaceReview&&save.daily[date]) screen();
+    else await launch('daily',fullPlaceReview&&params.has('seed')?{seed:+params.get('seed')}:{},fullPlaceReview&&params.has('place')?requestedPlace:dailyPlace(date));
+  } else if (permitted && (requestedHunt!=='shuffle' || fullPlaceReview || regionProgress(requestedPlace).best[4])) {
+    stack.push({name:'places'},{name:'districts',data:requestedPlace});
+    await launch(requestedHunt,params.has('seed')?{seed:+params.get('seed')}:{},requestedPlace);
+  } else {
+    stack.push({name:'places'},{name:'locked',data:requestedPlace});
+    screen();
+  }
+} else if (fullPlaceReview&&params.has('place')) {
+  stack.push({name:'places'},{name:'districts',data:requestedPlace});
+  screen();
 } else home();
 requestAnimationFrame(frame);
-// Test hooks for dev/check-hunts.mjs.
-window.WhosHiding = { view, place, makeHunt, dailySeed, state: () => ({ made, hunt, clock, playing }) };
+// Test hooks for the unlisted development checker.
+window.WhosHiding = { get view(){return view;},get place(){return place;},makeHunt,dailySeed,
+  state:()=>({made,hunt,clock,playing,fullPlaceReview}) };

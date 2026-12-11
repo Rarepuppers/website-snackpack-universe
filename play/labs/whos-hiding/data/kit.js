@@ -17,6 +17,11 @@ export const SHIRTS = [
   ['berry','#963f54'], ['peach','#edb08c'], ['sage','#8ba16e'], ['plum','#635080'], ['cream','#f4e7b9'],
   ['rose','#c9798a'], ['cocoa','#795344'], ['denim','#678db0'], ['sky','#8cbbb9'],
 ];
+export const SAFE_SHIRTS = [
+  '#ae3e54','#477cb4','#ffe080','#b2d59b','#f2923d','#67518e','#ef9cc0','#fffdf6',
+  '#43939d','#785744','#9b4f53','#ead4a9','#304765','#b3dad3','#d9a62c','#702e56',
+  '#f5baa2','#bccb7a','#57446b','#f4e7b9','#c76c9b','#725041','#7e96b6','#aeddde',
+];
 export const LEGS = ['#39496b', '#5b4636', '#6f7a86', '#2f5d50', '#a4583f'];
 export const SKINS = ['#f7d3b5', '#e8b48c', '#c68a5e', '#9a6240', '#6d432c'];
 export const HAIRS = ['#33251f', '#6b4023', '#a9662e', '#e2b457', '#b9b4ad'];
@@ -35,6 +40,9 @@ export const CAST = [
   { id: 'panda', name: 'Panda-Cake', clue: 'Black-and-white panda with a pancake body', fur: '#f6f3ee', belly: '#ffffff', ears: 'round' },
   { id: 'pork', name: 'Pork-ulele', clue: 'A pink pig with a ukulele', fur: '#f3a3b1', belly: '#fbcdd4', ears: 'flop' },
   { id: 'mabel', name: 'Mabel Crumb', clue: 'The baker, in a white apron', fur: '#f0c39f', belly: '#ffffff', ears: 'bun' },
+  { id:'comb', name:'Captain Comb', clue:'Navy cap and a honey-gold beard', fur:'#dba676', belly:'#385c70', ears:'host' },
+  { id:'pepper', name:'Pepper Pete', clue:'Striped waistcoat and a tiny chilli brooch', fur:'#c58e66', belly:'#7f4a52', ears:'host' },
+  { id:'pam', name:'Postie Pam', clue:'Blue postal cap and a red satchel', fur:'#a96d50', belly:'#617b9b', ears:'host' },
 ];
 
 // Each district selects a small interchangeable subset of the full asset kit.

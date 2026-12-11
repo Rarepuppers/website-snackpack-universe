@@ -1,0 +1,150 @@
+// Coordinates are world metres. x runs east and z towards the camera.
+const frame = (x0,x1,z0,z1) => ({x0,x1,z0,z1});
+const full = frame(-15,15,-10,10);
+const count = [300,400,500,600];
+const ceilings = [160000,190000,220000,250000];
+const district = (name,index,bounds,x,z) => ({ name,count:count[index],budget:ceilings[index],bounds,start:[x,z] });
+const gag = (id,prop,line,tone) => ({id,prop,line,tone});
+const row = (type,n,x,z,dx,dz,scale=1,angle=0) => Array.from({length:n},(_,i)=>
+  [type,x+i*dx,z+i*dz,angle,scale]);
+const specks = (n,offset) => Array.from({length:n},(_,i)=>[
+  -13.6 + (i * 3.71 + offset) % 27.2,
+  -8.8 + (i * 5.19 + offset) % 17.6,
+  .54 + i % 4 * .16,
+]);
+const place = (data) => ({bounds:full,free:false,stage:{y:0,spots:[]},...data});
+export const PAID_PROP_DIMS = {
+  lighthouse:[2.7,2.7,4.33], fishingBoat:[2.55,1.35,1.4], shellShop:[2.8,3.12,2.6],
+  driftRock:[1.04,.83,.72], beacon:[.64,.59,1.45], hive:[.9,.84,1.1],
+  gull:[.83,.5,.61], sandcastle:[1.16,.90,1.12], beachchair:[.85,.7,.85],
+  buoy:[.71,.70,.94], ropepost:[.3,.3,.72], shell:[.44,.36,.28],
+  adobe:[3.02,2.59,2.87], chilliStall:[2.4,1.44,2.1], ridgeRock:[2.34,1.64,1.56],
+  lanternArch:[2.55,.41,2.36], lanternStand:[.86,.58,1.71], pepperPot:[.76,.73,1.04],
+  popcornCart:[1.29,.74,1.26], cookpot:[.94,.74,.93], drum:[.77,.70,.71],
+  townhouse:[2.65,2.34,3.2], cornerShop:[3.55,3.48,2.8], paradeFloat:[3.12,1.62,2.26],
+  gazebo:[2.7,2.61,2.77], mailbox:[.5,.46,1.02], wheelie:[.62,.66,.92],
+  bike:[1.47,.49,.99], pennants:[2.25,.42,2.04], paradeCake:[.9,.91,1.22],
+  feteGame:[1.25,.83,1.27], puppyCart:[.81,.76,.65],
+};
+export const HONEY_HARBOUR = place({
+  id:'honey-harbour', short:'Honey Harbour', name:'Honey Harbour Boardwalk',
+  host:'Captain Comb', hostId:'comb', cover:'honey-harbour', theme:'boardwalk', seed:7819,
+  cast:['comb','corgi','honey','foxy','panda','pork'],
+  colour:{ outside:'#548e92',main:'#d9be8b',path:'#ab9069',paving:['#c1a17b','#b49775','#d4b18a','#c8ab81'],meadow:'#f2d7a7' },
+  districts:[
+    district('The jetty',0,frame(-12,8,-7,6),-7.6,-3.4),
+    district('Sandcastle beach',1,frame(-15,8,-7,10),-7,5),
+    district('Boardwalk shops',2,frame(-15,12,-9,10),4,-3),
+    district('The lighthouse',3,full,7,-4),
+  ],
+  water:[[-10.8,-8.2,8.4,3.55],[-13.4,-3.3,3.1,7.1],[12.8,8.8,4.1,2.35]],
+  paths:[[-4.1,-5.08,19.6,2.25],[-4.1,-.12,21.8,1.9],[4.5,3.42,14,1.85],[9,-2.98,2.15,7.7]],
+  paving:[...row('',24,-12.8,-5.08,.82,0).map(([,x,z])=>[x,z,.8]),
+    ...row('',25,-13.9,-.12,.82,0).map(([,x,z])=>[x,z,.8]),
+    ...row('',16,-2.8,3.42,.82,0).map(([,x,z])=>[x,z,.8])],
+  meadow:specks(38,3),
+  props:[
+    ['lighthouse',11.2,-7.7,0,1], ['fishingBoat',-10.1,-8.1,12,1], ['fishingBoat',-13.1,-3.7,90,.83],
+    ['shellShop',1.2,-7.7,0,1],['shellShop',5.3,-7.1,8,.9],['shellShop',8.0,-3.7,-8,.84],
+    ['shellShop',4,-2.1,0,.82],['fishingBoat',12.9,8.9,16,.85],
+    ...row('ropepost',9,-11.0,-6,1.01,0,.84),...row('ropepost',9,-10.5,.94,1.03,0,.81),
+    ...row('ropepost',6,9.9,-3.3,0,1.12,.81),
+    ...row('driftRock',5,-13.2,2.5,.65,.42,1.04),...row('driftRock',7,3.9,8.8,1.28,0,.96),
+    ...row('beachchair',5,-11.8,6.9,1.35,.12,.91,15),...row('sandcastle',4,-7.8,6.12,1.5,-.2,.66,9),
+    ...row('shell',5,-12.1,4.24,1.46,.2),...row('shell',7,-4.5,5.65,1.15,.18,.82),
+    ...row('bench',4,1.1,-3.9,1.9,0,1.04),...row('barrel',4,-10.8,-2.5,1.22,-.14,.85),
+    ...row('crate',5,1.5,1.63,1.35,0,.72,15),...row('flowerbox',6,.45,-6.09,1.24,.11,.9),
+    ['hive',8.6,1.1,0,.72],['beacon',11.5,-5.7,0,.86],['buoy',-13.8,-7,0,.75],
+  ],
+  gags:[
+    gag('gull',['gull',-4.8,-3.45,15,1],'Mine! That chip was mine.',440),
+    gag('tide',['buoy',-9.1,-2.4,0,.9],'Bob, bob, bob!',230),
+    gag('hive',['hive',6.9,.05,0,1],'Bzzz-bum, bzzz-bum.',290),
+    gag('sand',['sandcastle',-10,5.4,0,1],'Room for one more tower!',510),
+    gag('chair',['beachchair',-7.9,3.8,25,1],'Time for a little rest.',315),
+    gag('shell',['shell',-2.5,6.28,0,1.35],'Can you hear the waves?',390),
+    gag('beacon',['beacon',12.3,-4.8,0,1.15],'Blink! Boats this way.',660),
+    gag('gull-two',['gull',11,2.6,-20,.92],'I think I saw another chip.',475),
+  ],
+});
+export const CHILLI_RIDGE = place({
+  id:'chilli-ridge',short:'Chilli Ridge',name:'Chilli Ridge Night Market',
+  host:'Pepper Pete',hostId:'pepper',cover:'chilli-ridge',theme:'night-market',seed:10531,
+  cast:['pepper','panda','pork','mabel','foxy','honey'],
+  colour:{outside:'#342e4a',main:'#645169',path:'#9f7467',paving:['#9f7467','#aa7c6e','#906c68','#b08676'],meadow:'#7e585d',night:true},
+  districts:[
+    district('Market lanes',0,frame(-10,10,-7,7),.6,-2.4),
+    district('The cook-off stage',1,frame(-15,10,-9,8),-8,-2),
+    district('Popcorn stand',2,frame(-15,14,-9,9.5),8,3),
+    district('Rooftop lanterns',3,full,5,-6),
+  ],
+  paths:[[0,-5.4,28.8,2.1],[0,.9,29,2.35],[-4.15,0,1.8,18.8],[4.8,0,2.05,18.8]],
+  paving:[...row('',32,-13.7,-5.4,.87,0).map(([,x,z])=>[x,z,.81]),
+    ...row('',32,-13.7,.9,.87,0).map(([,x,z])=>[x,z,.81]),
+    ...row('',20,-4.15,-8.2,0,.85).map(([,x,z])=>[x,z,.79]),
+    ...row('',20,4.8,-8.2,0,.85).map(([,x,z])=>[x,z,.79])],
+  meadow:specks(38,7),
+  props:[
+    ['adobe',-12.5,-7.7,0,1],['adobe',-8,-8.4,0,1],['adobe',.4,-8.1,0,.94],
+    ['adobe',7.7,-8.3,0,1],['adobe',11.7,-7,0,1],['adobe',13.7,-4.3,-20,.76],
+    ['bandstand',-9.25,-2.3,0,1.06],['lanternArch',-2.4,-5.85,0,1.12],
+    ['lanternArch',7.8,.9,0,1.1],['lanternArch',3.5,-7,0,.86],['lanternArch',-12.3,3.3,0,.89],
+    ['chilliStall',-8.3,3.27,0,1],['chilliStall',-5.7,3.37,0,.8],['chilliStall',1.15,-3.3,0,1],
+    ['chilliStall',6.8,-3.1,4,.96],['chilliStall',9.95,-3.6,-5,.86],['chilliStall',10.7,4.3,0,1],
+    ...row('ridgeRock',7,-13.5,8.55,1.1,.07,.71,29),...row('ridgeRock',5,10.05,7,.78,.39,.75,-16),
+    ...row('pepperPot',8,-11.7,5.45,1.25,0,.78),...row('pepperPot',5,6.1,2.14,1.35,0,.77),
+    ...row('lanternStand',7,-12.1,-4.5,3.8,0,.88),...row('lanternStand',6,-11.9,2,4.15,0,.86),
+    ...row('crate',5,7.4,6.63,.87,.15,.72,11),...row('table',3,1.69,5.53,1.39,0,.78),
+    ['cookpot',-8.9,-1.43,0,.75],['drum',-9.65,-3.48,0,.81],
+  ],
+  gags:[
+    gag('lantern',['lanternStand',-2.65,-2.24,0,1.12],'That is a bright idea!',635),
+    gag('pot',['cookpot',-10.3,-1.77,0,1],'Bubble, bubble, chilli trouble!',285),
+    gag('pepper',['pepperPot',-.65,3.83,0,.85],'A tiny pepper with a big kick.',484),
+    gag('kernels',['popcornCart',8.25,3,0,1.04],'Pop! Pop! Pop!',530),
+    gag('drum',['drum',-6.98,-3.35,10,1],'Ba-dum! The cook-off is on.',225),
+    gag('arch',['lanternArch',8.75,-6.6,0,.82],'Lanterns light the way.',610),
+    gag('rocks',['ridgeRock',12.03,4.83,0,.72],'Is that rock smiling?',339),
+    gag('cart',['popcornCart',1.9,7.1,-12,.81],'Extra crunchy, just for you.',422),
+  ],
+});
+export const SNACKVILLE = place({
+  id:'snackville',short:'Snackville',name:'Snackville Street Party',
+  host:'Postie Pam',hostId:'pam',cover:'snackville',theme:'street-party',seed:12973,
+  cast:['pam','corgi','foxy','pork','mabel','honey'],
+  colour:{outside:'#a58d9f',main:'#aaab85',path:'#bb907e',paving:['#ba927f','#cba091','#b28b7f','#b89183'],meadow:'#bab398' },
+  districts:[
+    district('Corner shop',0,frame(-11,9,-8,6),-5.8,-3.7),
+    district('School fete',1,frame(-15,9,-8,9),-8,5),
+    district('The parade',2,frame(-15,14,-9,10),4,1),
+    district('The bandstand',3,full,9,-4),
+  ],
+  paths:[[0,-4.7,29.6,2.15],[0,.9,29.6,3.6],[-6.2,0,1.9,18.8],[7.1,0,2.1,18.8]],
+  paving:[...row('',33,-14,-4.7,.85,0).map(([,x,z])=>[x,z,.78]),
+    ...row('',33,-14,.3,.85,0).map(([,x,z])=>[x,z,.82]),
+    ...row('',24,-10.9,1.6,.94,0).map(([,x,z])=>[x,z,.83]),
+    ...row('',17,7.1,-7.8,0,.99).map(([,x,z])=>[x,z,.78])],
+  meadow:specks(34,5),
+  props:[
+    ['cornerShop',-6.6,-6.8,0,1.1],['townhouse',-12.5,-7.8,0,.97],['townhouse',-2.6,-7.75,0,1],
+    ['townhouse',1.3,-7.55,6,.97],['townhouse',4.7,-7.1,3,.91],['townhouse',12.8,-6.5,-15,.88],
+    ['gazebo',10.5,-3.9,8,1.07],['cornerShop',-13.2,-2,20,.76],['paradeFloat',5,.7,8,1.1],
+    ['paradeFloat',12.85,3.4,5,.74],['feteGame',-7.5,4.1,0,1.15],['feteGame',-8.8,6.4,10,.92],
+    ['feteGame',-5.2,7.4,-9,1],['bandstand',-10.5,3.75,0,.91],
+    ...row('pennants',5,-11.6,-3.9,5.75,0,.86),...row('pennants',4,-8.9,3.1,5.2,0,.82),
+    ...row('mailbox',5,-12.4,-5.8,2.3,.07,.83),...row('wheelie',6,-12.5,3.25,4.95,0,.73),
+    ...row('flowerbox',9,-12.5,-5.54,2.78,0,.91),...row('fence',6,-13.3,8.8,2,0,.9),
+    ...row('bench',4,6.2,5.3,1.8,.1,.88),...row('tree',6,3.1,8.3,1.95,.08,.79),
+    ['bike',-9.6,-3.42,0,.83],['bike',5.8,-3.6,-17,.83],
+  ],
+  gags:[
+    gag('letters',['mailbox',-4.3,-2.77,0,1],'Special delivery!',486),
+    gag('bin',['wheelie',-10.7,2.15,0,1],'Clonk! The bin has joined the band.',223),
+    gag('bells',['bike',-1.5,-3.6,0,1],'Ring-ring! Make way for the post.',768),
+    gag('cake',['paradeCake',8.6,2.6,0,1.11],'One slice for every drummer.',369),
+    gag('fete',['feteGame',-9.2,5.12,6,1],'Right on the button!',593),
+    gag('pup',['puppyCart',1.7,5.3,12,1],'Woof! Any parcels for me?',263),
+    gag('band',['drum',11,-2.2,0,1],'Tap-tap, time to dance.',318),
+    gag('flag',['pennants',3.1,-1.68,0,1],'The parade is about to start.',609),
+  ],
+});
