@@ -4,6 +4,7 @@
 // ?perf=1 = fps meter plus frame timings in window.__th.perf (dev/perf.mjs).
 import { View, CAMERA, autoTier } from "./render3d.js";
 import { GameAudio } from "./audio.js";
+import { assetURL } from "./assets.js";
 import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
@@ -536,9 +537,10 @@ function home() {
   };
   const cards = locked ? "" : levels.map(card).join("");
   const christmas = save.christmas;
+  const treeIcon = view.manifest?.interface?.christmas ?? "assets/ui/christmas.webp";
   const christmasCard = christmasOpen() ? `<div class="level-entry christmas-entry">
       <button class="level christmas-card" id="christmas">
-        <span class="christmas-tree" aria-hidden="true">🎄</span>
+        <img class="christmas-tree" src="${assetURL(treeIcon)}" width="40" height="40" alt="">
         <span class="level-copy"><strong>${TH.CHRISTMAS.name}</strong><small>${christmas.cleared
           ? `Cleared · Best ${christmas.best.toFixed(1)} s${christmas.fast ? "" : ` · Elf rim at ${TH.CHRISTMAS.par} s`}`
           : "Free Christmas table · Three rims to earn"}</small></span></button>
@@ -948,7 +950,7 @@ function resumePlay() {
   last = performance.now();
   syncMotion(true);
   coach();
-  sound.select(worldMusic[game.level.world || "bakery"]);
+  sound.select(game.level.christmas ? "christmas" : worldMusic[game.level.world || "bakery"]);
 }
 
 function pause() {

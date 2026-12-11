@@ -471,4 +471,4 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .christmas-entry { margin:0 0 10px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
 .christmas-card { border-radius:0; background:#27503f; color:#fff8ea; border-color:#c9a14a; }
 .christmas-card .level-copy small { color:#e6ead9; }
-.christmas-tree { font-size:28px; line-height:1; flex:none; width:40px; text-align:center; }
+.christmas-tree { flex:none; width:40px; height:40px; object-fit:contain; }

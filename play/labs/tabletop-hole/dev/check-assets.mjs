@@ -457,7 +457,7 @@ if (["c","d","e"].includes(batch)) {
     await validated(`ingredient_${id}`,`assets/ui/ingredient_${id}.webp`,data => webp(data,72,72,6000,true));
   }
   await validated("title_logo",ui?.title_logo,data => webp(data,1200,600,120000,true));
-  await validated("menu_bg",ui?.menu_bg,data => webp(data,1080,1920,200000));
+  await validated("menu_bg",ui?.menu_bg,data => webp(data,2560,1440,250000));
   await validated("world_bakery_map",ui?.world_bakery_map,data => webp(data,900,300,120000));
 }
 
