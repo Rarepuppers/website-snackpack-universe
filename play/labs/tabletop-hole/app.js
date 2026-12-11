@@ -521,6 +521,7 @@ function home() {
     <div class="home-top">
       <h1 id="sheet-title" tabindex="-1"><img src="assets/art/title_logo.webp" alt="Tabletop Hole: Eat It All" width="1200" height="600" fetchpriority="high"></h1>
       <button class="icon" id="settings" aria-label="Settings" title="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
+      ${buildLabel()}
     </div>
     ${tabs}
     <section class="world campaign-world" aria-labelledby="world-title">
@@ -722,6 +723,12 @@ function showSkins(tab = "rim") {
   $("sheet-title").focus({preventScroll:true});
 }
 
+// The app sets data-build to its store version, such as "v1.2.1 (10)".
+function buildLabel(kind = "build-label") {
+  const build = document.documentElement.dataset.build;
+  return build ? `<small class="${kind}">${build.replace(/[^\w .()-]/g, "")}</small>` : "";
+}
+
 function settings() {
   const s = save.settings;
   const seg = (key, name, opts) => `<span class="seg" role="group" aria-label="${name}" data-key="${key}">${opts.map(([v, label]) =>
@@ -746,6 +753,7 @@ function settings() {
         ${seg("fps", "Frame meter", [[true, "On"], [false, "Off"]])}</div>
     </div>
     <p class="how">Graphics now: ${view.tier}. Auto lowers detail if play slows down.</p>
+    ${buildLabel("how")}
     <div class="actions"><button class="btn primary" id="done">Done</button>
       ${host ? '<button class="btn" id="settings-full-game">Full Game and Restore Purchases</button><button class="btn" id="privacy" role="link">Privacy policy</button>' : ""}</div></div>`);
   sheet.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {

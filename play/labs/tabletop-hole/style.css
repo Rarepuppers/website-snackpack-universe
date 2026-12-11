@@ -1,5 +1,10 @@
 :root {
   color-scheme: light dark;
+  /* The app passes its insets as --host-*: Android WebView reports env() as 0. */
+  --safe-top: max(env(safe-area-inset-top), var(--host-top, 0px));
+  --safe-right: max(env(safe-area-inset-right), var(--host-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--host-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left), var(--host-left, 0px));
   --bg: #f6e3c8;
   --ink: #3a2414;
   --soft: #6b4b34;
@@ -54,7 +59,7 @@ h1, h2 { font-family: var(--serif); }
 .hud {
   position: fixed; inset: 0 0 auto;
   display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 8px;
-  padding: max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+  padding: max(10px,var(--safe-top)) max(12px,var(--safe-right)) 0 max(12px,var(--safe-left));
   pointer-events: none;
 }
 .hud button { pointer-events: auto; }
@@ -94,7 +99,7 @@ h1, h2 { font-family: var(--serif); }
   border-radius: 13px;
 }
 .sizebar {
-  position: fixed; left: 50%; bottom: max(14px,env(safe-area-inset-bottom));
+  position: fixed; left: 50%; bottom: max(14px,var(--safe-bottom));
   transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
   border-radius: 16px; padding: 6px 11px; font-weight: 800; font-size: .83rem; white-space: nowrap;
   pointer-events: none;
@@ -103,7 +108,7 @@ h1, h2 { font-family: var(--serif); }
 .bar.small { width: clamp(75px,22vw,137px); height: 8px; }
 .bar.small i { background: #59a780; }
 .steering {
-  position: fixed; left: 50%; bottom: calc(max(14px,env(safe-area-inset-bottom)) + 40px);
+  position: fixed; left: 50%; bottom: calc(max(14px,var(--safe-bottom)) + 40px);
   transform: translateX(-50%); max-width: 85vw; width: max-content; pointer-events: none;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line);
   padding: 5px 10px; border-radius: 10px; font-size: .78rem; font-weight: 800;
@@ -122,7 +127,7 @@ h1, h2 { font-family: var(--serif); }
 .sizebar.syrup { background: #eddcfb; border-color: #6d35a0; color: #3d1762; }
 .sizebar.syrup .bar i { background: #8d4fc4; }
 .toast {
-  top: calc(max(10px,env(safe-area-inset-top)) + 84px);
+  top: calc(max(10px,var(--safe-top)) + 84px);
   width: max-content; max-width: min(86vw,420px);
   background: #3a2414; color: #fff4df; padding: 9px 15px; text-align: center;
   font-size: .85rem; font-weight: 800; border: 1px solid #a07754;
@@ -147,8 +152,8 @@ h1, h2 { font-family: var(--serif); }
 .veil {
   position: fixed; inset: 0; display: grid; place-items: center;
   background: #33201381; visibility: hidden; opacity: 0; pointer-events: none;
-  padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
-           max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  padding: max(12px,var(--safe-top)) max(12px,var(--safe-right))
+           max(12px,var(--safe-bottom)) max(12px,var(--safe-left));
   transition: opacity .18s;
 }
 .veil.on { visibility: visible; opacity: 1; pointer-events: auto; }
@@ -195,6 +200,10 @@ h1, h2 { font-family: var(--serif); }
 .home-top h1 { width: min(100%,291px); }
 .home-top h1 img { display: block; width: 100%; height: auto; }
 .home-top .icon { position: absolute; right: 0; top: 0; }
+.build-label {
+  position: absolute; left: 0; top: 0; height: 44px; display: flex; align-items: center;
+  color: var(--soft); font-size: .75rem; white-space: nowrap; pointer-events: none;
+}
 .world { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); text-align: left; }
 .world-title { display: flex; gap: 9px; padding: 9px 12px; align-items: center; }
 .world-title h2 { font-size: 1.32rem; line-height: 1.1; letter-spacing: -.026em; }
@@ -399,8 +408,8 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   .clock { justify-self: start; }
   .goal { grid-column: 2; }
   .hud-right { grid-column: 3; justify-self: end; }
-  .sizebar { bottom: max(10px,env(safe-area-inset-bottom)); }
-  .toast { top: calc(max(10px,env(safe-area-inset-top)) + 66px); padding: 6px 12px; font-size: .78rem; }
+  .sizebar { bottom: max(10px,var(--safe-bottom)); }
+  .toast { top: calc(max(10px,var(--safe-top)) + 66px); padding: 6px 12px; font-size: .78rem; }
 
   .campaign-result-details { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; }
   .campaign-result-details .cellar { display: none; }
