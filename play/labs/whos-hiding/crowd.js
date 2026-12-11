@@ -40,6 +40,8 @@ const animal = (rng, f, kit) => { f.kind = 'animal'; f.look = pick(rng, kit.anim
 function attempt(place, huntId, seed, count, authored) {
   const rng = mulberry32(seed), hunt = HUNTS[huntId];
   const district = place.districts?.[huntId - 1];
+  const reducedBand = count < district?.count ? district.reducedCrowdBand : undefined;
+  const band = reducedBand ?? hunt.band;
   const kit = districtKit(district ? huntId - 1 : seed & 3);
   const b = district && count <= district.count ? district.bounds : place.bounds;
   const pad=place.free?undefined:{x:.15,top:.24};
@@ -87,7 +89,7 @@ function attempt(place, huntId, seed, count, authored) {
           if (want.kind !== 'npc') trial.rot = round((rng() - .5) * .8);
           rects[id] = figureRect(trial);
           const seen = visibility(trial, rects, rects[id],pad), score = difficulty(trial, figures, seen);
-          if (seen < minVisibleFor(want.kind, hunt.minVisible) || score > hunt.band[1] || (score < hunt.band[0] && !wholeMap)) { rects[id] = figureRect(f); continue; }
+          if (seen < minVisibleFor(want.kind, hunt.minVisible) || score > band[1] || (score < band[0] && !wholeMap)) { rects[id] = figureRect(f); continue; }
           figures[id] = trial; taken.push(trial); done = true; break;
         }
         if (done) break;

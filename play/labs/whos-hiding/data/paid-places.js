@@ -117,7 +117,7 @@ export const SNACKVILLE = place({
     district('Corner shop',0,frame(-11,9,-8,6),-5.8,-3.7),
     district('School fete',1,frame(-15,9,-8,9),-8,5),
     district('The parade',2,frame(-15,14,-9,10),4,1),
-    district('The bandstand',3,full,9,-4),
+    { ...district('The bandstand',3,full,9,-4), reducedCrowdBand:[.28,.50] },
   ],
   paths:[[0,-4.7,29.6,2.15],[0,.9,29.6,3.6],[-6.2,0,1.9,18.8],[7.1,0,2.1,18.8]],
   paving:[...row('',33,-14,-4.7,.85,0).map(([,x,z])=>[x,z,.78]),
