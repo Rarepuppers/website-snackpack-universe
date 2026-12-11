@@ -70,11 +70,15 @@ export function resultScreen(result,elapsed,canPlay) {
   const authored=Number.isInteger(id);
   const detail=authored?place.districts[id-1].name:place.name;
   const mode=authored?place.short:id==='daily'?'Daily Hunt':'Shuffle Hunt';
+  const next=authored && canPlay(place) ? place.districts[id] : null;
+  const primary=next ? button('Next hunt: '+next.name,'next','primary','forward')
+    : authored && canPlay(place) ? button('Play Shuffle Hunt','shuffle','primary','play')
+    : button(id==='daily'?'Daily Hunt':'Back to districts','back','primary');
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
     <span>${clear?'✓':'○'} Hunt cleared</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'}</p><div class="actions">
-    ${authored&&id<4?button('Next hunt','next','primary','forward'):button(id==='daily'?'Daily Hunt':'Place map','back','primary')}
+    ${primary}
     ${id==='daily'&&!canPlay(place)?button('Play this place’s hunts','place','honey','lock',`data-place="${place.id}"`):button('Sticker Book','stickers','','book')}</div></div><img src="${imageFor(place)}" alt=""></article>`);
 }
 export function stickerScreen(place,unlocked,portraitFor) {

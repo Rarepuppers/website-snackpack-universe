@@ -48,7 +48,7 @@ real target pixels, movement, progression and render budgets.
   body and cast attachment anchors, and the bank size.
 - Cast modelling references the canon roster and shared Mabel Crumb reference
   in monorepo `7b6e333bd`. The place look uses the approved G1 concepts
-  recorded in monorepo `5b88d798e`. The WebPs and runtime silhouettes are
+  recorded in monorepo `fc98f1525`. The WebPs and runtime silhouettes are
   distinct assets and ship independently.
 - The theme and find cue are original synth assets. Run
   `python3 dev/synth-bakery.py /path/to/existing/output` for WAV masters.
@@ -59,6 +59,11 @@ real target pixels, movement, progression and render budgets.
 - Bakery Hills placements are frozen in `data/authored.js`. Regional anchors
   are in `data/regional-authored.js` and their place briefs in `data/paid-places.js`. A changed anchor fails
   generation so a moved prop or spot cannot silently displace a target.
-- The web build is free-only. Purchase and restore UI can be reviewed in G1
-  mockups. A future native build will need the asset loader wired to its
-  bundled-resource path.
+- The public web edition offers Bakery Hills and the rotating Daily. The native
+  app bundles a pinned Git revision, starts offline and provides the Full Game
+  unlock and restore through the native bridge. The G1 mockups remain the design
+  reference and simulate purchases.
+- The native WebView draws edge to edge. It sends its four `--host-*` insets at
+  startup and on rotation. Hunt controls use the larger of the browser and host
+  insets. Native menus also use these values to keep controls clear of cutouts
+  and system gestures while the artwork fills the display.
