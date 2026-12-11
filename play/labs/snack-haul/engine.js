@@ -244,7 +244,7 @@
     { id: "buggy", name: "Dune Buggy", cost: 680, desc: "Fast and grippy on sand, but it flips on steep ground.", bedHalf: 1.6, perRow: 4, wheelR: 0.62, rearX: -1.05, frontX: 1.12, torque: 1.2, top: 2.6, weight: 1, rail: 0.28, soft: 0.5, hold: 0.45, pay: 1, stats: { speed: 4, grip: 4, load: 1 } },
     { id: "hauler", name: "Long Hauler", cost: 1500, desc: "Long and strong. Pays 20% more on every load.", bedHalf: 2.25, perRow: 5, wheelR: 0.56, rearX: -1.55, frontX: 1.65, torque: 1.35, top: -0.8, weight: 1.35, rail: 0.1, soft: 0, pay: 1.2, stats: { speed: 2, grip: 3, load: 3 } },
     { id: "monster", name: "Big Muncher", cost: 2600, desc: "Huge soft wheels roll over anything. Drinks fuel.", bedHalf: 1.9, perRow: 4, wheelR: 0.85, rearX: -1.25, frontX: 1.4, torque: 1.9, top: 0.4, weight: 1.45, rail: 0.3, soft: 1.1, lift: 0.3, thirst: 1.35, hold: 0.2, brake: 0.4, pay: 1, stats: { speed: 3, grip: 4, load: 3 } },
-    { id: "rooute", name: "Roo Ute", cost: 0, desc: "A light stunt ute with quick air control and a low-sided tray.", bedHalf: 1.5, perRow: 3, wheelR: 0.5, rearX: -0.95, frontX: 1.05, torque: 1, top: 1, weight: 0.85, air: 1.4, rail: 0, soft: 0, pay: 1, stats: { speed: 3, grip: 2, load: 1 } }
+    { id: "rooute", name: "Roo Ute", cost: 0, desc: "A light stunt ute with quick air control and a low-sided tray.", bedHalf: 1.5, perRow: 3, wheelR: 0.5, rearX: -0.95, frontX: 1.05, torque: 0.85, top: 1, weight: 0.85, air: 1.4, rail: 0, soft: 0.5, hold: 0.45, pay: 1, stats: { speed: 3, grip: 2, load: 1 } }
   ];
 
   // Seasonal vehicles (Winter Haul plan, apps/snackpack-snack-haul/docs/WINTER_EVENT_PLAN.md).

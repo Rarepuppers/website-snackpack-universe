@@ -128,6 +128,8 @@ const STORE_NAME = appleDevice ? "the App Store" : "Google Play";
 // a WebView that has ReactNativeWebView, so either check alone keeps this out of them.
 const webTrial = !nativeApp && location.protocol !== "file:" && !fullWeb && !save.pro;
 const TRIAL_LEVEL = 3, TRIAL_START = "bakery-3";
+// The web offers the Crew as "coming soon" until the apps ship it (1.2).
+const CREW_IN_APPS = false;
 const releasedTruckCount = SH.TRUCKS.filter((t) => t.id !== "rooute").length;
 if (webTrial && !save.gifts.webTrial) {
   SH.UPGRADES.forEach((u) => { save.upgrades[u.id] = Math.max(save.upgrades[u.id] || 0, TRIAL_LEVEL); });
@@ -1655,8 +1657,8 @@ function unlockSheet() {
   if (!nativeApp) {
     const crewPreview = from === "crew-driver" || from === "crew-truck";
     sheet.innerHTML = `${crewPreview && hero ? `<div class="${heroClass}" style="background-image:url('${hero}')"></div>` : ""}
-      <h2>${crewPreview ? "Crew in the app" : esc(title)}</h2>
-      ${crewPreview ? '<p>The Roo Ute and Pro drivers are part of the Crew app update.</p>' : ""}${regionStrip()}${list}
+      <h2>${crewPreview ? (CREW_IN_APPS ? "Crew in the app" : "Coming soon to the app") : esc(title)}</h2>
+      ${crewPreview ? `<p>${CREW_IN_APPS ? "The Roo Ute and three more drivers come with the full game." : "The Roo Ute and three more drivers are on the way. Here's what the full game has today:"}</p>` : ""}${regionStrip()}${list}
       <div class="row" style="margin-top:10px">${storeLinks()}<button class="btn" data-act="unlock-close">Not now</button></div>
       <p class="note">This web trial has the free part of the game. In the app, one payment opens the rest, with no ads.</p>`;
     return;
@@ -1720,7 +1722,7 @@ window.SnackHaulBilling = (b) => {
       if (DRIVERS.some((d) => d.id === save.driver && d.pro)) save.driver = "corgi";
     }
     persist();
-    if (b.pro) { toast("Full game unlocked! The Bread Van is in your garage.", 2600); play("unlock", 0.8) || play("goal", 0.7); }
+    if (b.pro) { toast("Full game unlocked! The Bread Van, Roo Ute and Sub-Zero Penguin are ready.", 3200); play("unlock", 0.8) || play("goal", 0.7); }
   }
   if (state.unlockOpen) unlockSheet();
   else if (state.mode === "menu") {
@@ -2240,7 +2242,7 @@ function garageScreen() {
     const owned = ownsTruck(t.id), selected = owned && save.truck === t.id;
     if (t.id==="sleigh" && (!owned || !event)) return `<button class="truck" disabled><b>Jingle Sleigh</b><small>${owned?"Back next winter":"Earn it at Advent door 3"}</small></button>`;
     const action = owned ? `data-truck="${t.id}" aria-pressed="${selected}"` : `data-compare="${t.id}"`;
-    const price = selected ? "Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? " In the app" : " Full game") : ico("coin", "🪙") + " " + t.cost;
+    const price = selected ? "Driving" : owned ? "Owned" : truckPaid(t.id) ? ico("lock", "🔒") + (t.id === "rooute" && !nativeApp ? (CREW_IN_APPS ? " In the app" : " Coming soon") : " Full game") : ico("coin", "🪙") + " " + t.cost;
     return `<button class="truck" ${action}>
       ${artUrl("portrait_" + t.id) ? `<img class="portrait" src="${artUrl("portrait_" + t.id)}" alt="">` : ""}<b>${esc(t.name)}</b><small>${esc(t.desc)}</small>
       ${t.id === "rooute" ? `<small>Speed ${t.stats.speed} · Grip ${t.stats.grip} · Load ${t.stats.load}</small>` : ""}
@@ -2272,7 +2274,7 @@ function garageScreen() {
   const selectedDriver = activeDriver().id;
   const drivers = DRIVERS.filter(driverReady).map((d) => {
     const unlocked = driverUnlocked(d), paid = d.pro && !crewPro(), selected = selectedDriver === d.id;
-    const status = selected ? "Driving" : unlocked ? "Ready" : paid ? (nativeApp ? "Full game" : "In the app")
+    const status = selected ? "Driving" : unlocked ? "Ready" : paid ? (nativeApp ? "Full game" : CREW_IN_APPS ? "In the app" : "Coming soon")
       : `${d.stars} ${SH.REGIONS[driverRegion(d)].name} stars · ${d.stars - driverStars(d)} to go`;
     const action = unlocked ? `data-look="driver" data-val="${d.id}" aria-pressed="${selected}"`
       : paid ? 'data-unlock="crew-driver"' : "disabled";
@@ -2312,7 +2314,7 @@ function compareGarageTruck(id) {
     return `<li><span>${label}</span><b>${difference === 0 ? "Same" : difference > 0 ? "+" + difference : difference}</b></li>`;
   }).join("");
   const lockedCrewTruck = id === "rooute" && !ownsTruck(id);
-  const buy = lockedCrewTruck ? `<button class="btn primary" data-unlock="crew-truck">${nativeApp ? "See Full Game" : "Crew in the app"}</button>`
+  const buy = lockedCrewTruck ? `<button class="btn primary" data-unlock="crew-truck">${nativeApp ? "See Full Game" : CREW_IN_APPS ? "Crew in the app" : "Coming soon"}</button>`
     : truckPaid(id) ? '<button class="btn" data-unlock="truck">See Full Game</button>'
     : `<button class="btn" data-act="garage-buy" data-truck="${id}"${save.coins < truck.cost ? " disabled" : ""}>Buy for ${truck.cost} coins</button>`;
   sheet.innerHTML = `<h2>${esc(truck.name)}</h2><p>${esc(truck.desc)}</p>
