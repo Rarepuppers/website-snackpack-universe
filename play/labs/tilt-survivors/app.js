@@ -4,7 +4,7 @@
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer, look, qualityMemory } from "./render3d.js";
 import { assetURL, cardIllustration, heroPortraits, menuIcon, tabletopPortrait, homeArt, proArt, upgradeArt, tableArt } from "./assets.js";
-import { HeldReading, TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
+import { HeldReading, TiltInput, heldSideways, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
 import { mountFeel } from "./feel.js";
 import { Banquet } from "./banquet.js";
@@ -521,7 +521,13 @@ function frame(now) {
   const measure = diagnosticsOn() && state === "play" && game.status === "playing"
     && motionActive && !document.hidden && now - liveRunSince > 250;
   const updateAt = measure ? performance.now() : 0;
-  if (state === "play" && !BOT && runControl === "tilt" && tilt.needsCalibration) pause();
+  if (state === "play" && !BOT && runControl === "tilt") {
+    if (tilt.needsCalibration) pause();
+    else if (tilt.turnedAway(now)) {
+      tilt.checkPose = true;   // back in the old position, the run carries on with the same calibration
+      pause("Your phone turned sideways. Hold it in portrait again, or recalibrate.");
+    }
+  }
   if (state === "play") {
     if (game.status === "over") {
       if (now >= resultAt) gameOver();
@@ -1185,9 +1191,10 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   const allowed = requestTilt();
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
-    <p>Hold the phone in your playing position and keep it still for a moment.</p>
+    <p>Hold the phone in <b>portrait</b>, in your playing position, and keep it still for a moment.</p>
     <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
     <p class="note" id="cal-note" role="status">${remembered ? "Checking saved calibration…" : "Waiting for a steady phone…"}</p>
+    <p class="cal-sideways" id="cal-sideways" role="status"></p>
     <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
     <button type="button" class="btn" id="cal-continue" hidden>${practice ? "Done" : "Play"}</button>
     <button type="button" class="btn" id="cal-drag">Use Drag instead</button>
@@ -1258,6 +1265,8 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   };
 }
 
+// A browser can also turn the page itself.
+const screenSideways = () => tiltAngle() % 180 !== 0 && matchMedia("(orientation: landscape) and (pointer: coarse)").matches;
 let meterCheckAt = 0, trySavedTilt = null;
 function meter(now) {
   const el = $("dot");
@@ -1267,6 +1276,9 @@ function meter(now) {
     const ready = !!sample && Math.abs(sample.x) < 0.96;
     if (ready && trySavedTilt?.(sample)) return;
     $("cal").disabled = !ready;
+    const sideways = (tilt.raw && heldSideways(tilt.raw)) || screenSideways();
+    const warning = sideways ? "Your phone is sideways. Turn it to portrait, or calibrate here if you're lying down." : "";
+    if ($("cal-sideways").textContent !== warning) $("cal-sideways").textContent = warning;
     if (ready && $("cal-note").textContent.startsWith("Waiting")) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
     meterCheckAt = now + 80;
   }
@@ -1435,7 +1447,7 @@ function clearedScreen() {
   $("fin").onclick = () => { game.finish(); state = "play"; gameOver(); };
 }
 
-function pause() {
+function pause(message) {
   if (state !== "play" && state !== "paused") return;
   state = "paused";
   resetInputs();
@@ -1443,6 +1455,7 @@ function pause() {
   const owned = surv ? Object.keys(g.cards).map((id) => `<span class="chip">${esc(TS.CARDS[id].name)} ${g.cards[id]}</span>`).join("") : "";
   show(`
     <h2 id="sheet-title">Paused</h2>
+    ${typeof message === "string" ? `<p role="status">${esc(message)}</p>` : ""}
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
     ${g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}

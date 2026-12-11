@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 const contents = await readFile(new URL("../tilt.js", import.meta.url), "utf8");
-const { HeldReading, TiltInput, orientationGravity, tiltSettings } = await import("data:text/javascript;base64," + Buffer.from(contents).toString("base64"));
+const { HeldReading, TiltInput, heldSideways, orientationGravity, tiltSettings } = await import("data:text/javascript;base64," + Buffer.from(contents).toString("base64"));
 const TS = createRequire(import.meta.url)("../engine.js");
 const settings = tiltSettings({});
 const feed = (tilt, beta, gamma, start, count = 16) => {
@@ -163,6 +163,27 @@ const { x: ix, y: iy, z: iz } = orientationGravity(45, 0);
 iphone.receiveTilt(ix, iy, iz);
 iphone.wait(500);
 assert.equal(iphone.tilt.samples.length, 1, "native readings are never repeated");
+
+// The game is portrait only: calibrating sideways warns, and turning sideways mid-run pauses.
+assert([[45, 0], [0, 0], [80, 10], [45, 30]].every(([b, g]) => !heldSideways(orientationGravity(b, g))));
+assert([[0, 45], [0, -60], [10, 80]].every(([b, g]) => heldSideways(orientationGravity(b, g))));
+const turned = phone();
+turned.turn(50, 0);
+turned.wait(500);
+assert(turned.tilt.calibrate(turned.clock.now));
+for (const gamma of [40, -40, 40]) {   // hard steering is never mistaken for turning the phone
+  turned.turn(50, gamma);
+  turned.wait(1500, () => assert(!turned.tilt.turnedAway(turned.clock.now)));
+}
+turned.turn(0, 70);
+turned.wait(300);
+assert(!turned.tilt.turnedAway(turned.clock.now), "a quick swing does not pause");
+turned.wait(900);
+assert(turned.tilt.turnedAway(turned.clock.now), "staying sideways does");
+turned.tilt.checkPose = true;
+turned.turn(50, 2);
+turned.wait(1200);
+assert(!turned.tilt.turnedAway(turned.clock.now) && !turned.tilt.checkPose && !turned.tilt.needsCalibration, "portrait again keeps the calibration");
 
 const unstable = new TiltInput();
 for (let i = 0; i < 15; i++) feed(unstable, 0, i % 2 ? 5 : -5, i * 30, 1);
