@@ -48,7 +48,7 @@ real target pixels, movement, progression and render budgets.
   body and cast attachment anchors, and the bank size.
 - Cast modelling references the canon roster and shared Mabel Crumb reference
   in monorepo `7b6e333bd`. The place look uses the approved G1 concepts
-  recorded in monorepo `5b88d798e`. The WebPs and runtime silhouettes are
+  recorded in monorepo `fc98f1525`. The WebPs and runtime silhouettes are
   distinct assets and ship independently.
 - The theme and find cue are original synth assets. Run
   `python3 dev/synth-bakery.py /path/to/existing/output` for WAV masters.
