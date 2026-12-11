@@ -772,11 +772,11 @@
         g.soda = { t: 0, life: Wp.soda.life, len: Wp.soda.len, w: Wp.soda.w };
         emit("soda", {});
       } else if (kind === "vortex") {
-        const V = Wp.vortex;
-        g.vortices.push({ x: at.x, y: at.y, t: 0, life: V.life, R: V.R, core: V.core });
-        if (V.cores > 1) {
+        const vx = Wp.vortex;
+        g.vortices.push({ x: at.x, y: at.y, t: 0, life: vx.life, R: vx.R, core: vx.core });
+        if (vx.cores > 1) {
           const x2 = clamp(V.x0 + V.x1 - at.x, 1, W - 1), y2 = clamp(V.y0 + V.y1 - at.y, 1, H - 1);
-          g.vortices.push({ x: x2, y: y2, t: 0, life: V.life, R: V.R * 0.8, core: V.core });
+          g.vortices.push({ x: x2, y: y2, t: 0, life: vx.life, R: vx.R * 0.8, core: vx.core });
         }
         emit("vortex", { x: at.x, y: at.y });
       } else if (kind === "freeze") {

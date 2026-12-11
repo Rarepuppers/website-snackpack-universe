@@ -34,6 +34,21 @@ if (arg === "same") {
     ok = ok && same;
     console.log(`${opts.mode}: ${same ? "same: OK" : "same: FAILED"}`, JSON.stringify(a));
   }
+  // A fully upgraded Vortex makes a second core. Every position must stay a real number.
+  const g = TS.createGame({ seed: 7, mode: "survivors", table: "bistro" });
+  let finite = true, vortices = 0;
+  for (let i = 0; i < 60 * 240; i++) {
+    g.hearts = 3;
+    if (g.status === "cards") {
+      Object.assign(g.W.vortex, { cores: 2 });
+      g.pick(TS.botPick(g));
+    }
+    g.step(TS.botInput(g, 1));
+    vortices = Math.max(vortices, g.vortices.length);
+    if ([g.player, ...g.vortices, ...g.crumbs].some((o) => !Number.isFinite(o.x) || !Number.isFinite(o.y))) { finite = false; break; }
+  }
+  ok = ok && finite && vortices >= 2;
+  console.log(`double vortex: ${finite && vortices >= 2 ? "OK" : "FAILED"}`);
   process.exit(ok ? 0 : 1);
 }
 
