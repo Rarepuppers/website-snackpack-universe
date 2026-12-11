@@ -267,7 +267,7 @@ function screen() {
   syncMusic();
   const pages = {
     home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId))))),
-    places:()=>placeScreen(regionProgress,canPlay),
+    places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best),
     daily:()=>{
       const date=today(), result=save.daily[date];
@@ -513,6 +513,7 @@ function frame(now) {
           exit.type='button';
           exit.textContent='Back to game';
           exit.className='button';
+          exit.style.pointerEvents='auto';
           exit.onclick=()=>postNative('benchmark-exit');
           $('perf').append(document.createElement('br'),exit);
         }

@@ -30,11 +30,11 @@ export function homeScreen(canResume) {
   <nav class="home-links" aria-label="Seeker and settings">${canResume?button('Daily Hunt','daily','','day'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}</nav></div>
   <figure class="hero"><img src="${imageFor(bakery)}" alt="A toy diorama of the Harvest Fair"><figcaption><span>First place</span>${bakery.name}</figcaption></figure></section>`;
 }
-export function placeScreen(progress, canPlay) {
+export function placeScreen(progress, canPlay, review=false) {
   return page('Choose a place', `<div class="place-grid">${PLACES.map(place => {
     const unlocked=canPlay(place);
     return `<button class="place-card" type="button" data-a="place" data-place="${place.id}">
-      <img src="${imageFor(place)}" alt=""><span class="badge ${unlocked?'':'locked'}">${place.free?'Free place':unlocked?'Playtest':icon('lock')+' Full Game'}</span>
+      <img src="${imageFor(place)}" alt=""><span class="badge ${unlocked?'':'locked'}">${place.free?'Free place':unlocked?(review?'Playtest':'Full Game'):icon('lock')+' Full Game'}</span>
       <span><span class="card-title">${place.name}</span><small>${unlocked?totalStars(progress(place).best)+' / 12 stars':'Hosted by '+place.host}</small></span>
     </button>`;
   }).join('')}</div>`);
