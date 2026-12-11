@@ -71,6 +71,7 @@ const lessonSteps = [
   'Use the Espresso Shot',
 ];
 const CLASS_NAMES = { '100': '100cc', '150': '150cc', mirror: 'Mirror' };
+const GHOST_NAMES = { personal: 'Your ghost', developer: 'Developer ghost' };
 const KART_STYLES = { balanced: 'Steady speed and steering', drift: 'Quicker drift boosts', speed: 'Higher top speed, wider turns' };
 const STAR_GOALS = ['Win a race', 'Release 5 purple boosts', 'Beat the developer time'];
 const FINISH_COINS = [24, 22, 20, 18, 17, 16];
@@ -239,6 +240,8 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('setup').hidden = state !== 'settings';
   $('pause-options').hidden = state !== 'pause';
   $('records').hidden = state !== 'records';
+  $('ghost-challenge-open').hidden = state !== 'trials';
+  $('ghost-setup').hidden = state !== 'ghost-challenge';
   $('drive-guide').hidden = state !== 'guide';
   $('item-legend').hidden = state !== 'guide' && state !== 'items';
   $('item-legend-heading').hidden = state === 'items';
@@ -464,6 +467,59 @@ function menu() {
   const status = routePreview ? 'Track preview · progress stays in this session' : `${save.coins} coins · ${stars} ${stars === 1 ? 'star' : 'stars'} · ${garageGoal()}`;
   panel('menu', 'Choose a cup', '', entries, [], status);
   if (!perf) showHomeRaces();
+}
+
+function showTrials() {
+  panel('trials', 'Time Trials', `Selected track · ${TRACK_NAMES[$('practice-track').value]}`,
+    [['Time Trial', () => timeTrial()], ['Daily Trial', () => timeTrial(true)], ['Back', menu]]);
+}
+
+function showGhostChallenge({ id = $('practice-track').value, classId = raceClass, ghost } = {}) {
+  if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
+  const courses = [...CUPS.flatMap(cup => cup.tracks), BONUS_TRACK]
+    .filter(track => applicable('trial', { cup:CUPS.findIndex(cup => cup.tracks.includes(track)),
+      track, classId:'100', racer:settings.racer }));
+  const course = $('ghost-course');
+  course.replaceChildren(...courses.map(track => new Option(TRACK_NAMES[track], track)));
+  if (courses.includes(id)) course.value = id;
+  panel('ghost-challenge', 'Ghost Challenge', '', []);
+  updateGhostChallenge(classId, ghost);
+}
+
+function updateGhostChallenge(preferredClass, preferredGhost) {
+  const id = $('ghost-course').value;
+  const cup = CUPS.findIndex(cup => cup.tracks.includes(id));
+  const classes = Object.keys(CLASS_NAMES)
+    .filter(classId => applicable('trial', { cup, track:id, classId, racer:settings.racer }));
+  const classSelect = $('ghost-class');
+  classSelect.replaceChildren(...classes.map(classId => new Option(CLASS_NAMES[classId], classId)));
+  if (classes.includes(preferredClass)) classSelect.value = preferredClass;
+  const classId = classSelect.value;
+  const key = `${id}:${classId}`;
+  const best = save.times[key];
+  const personal = save.ghosts[key];
+  const developer = developers.get(key);
+  const targets = [];
+  if (best && personal?.poses.length) targets.push({ ghost:'personal', replay:personal, tick:best });
+  if (developer?.tick > 0 && developer.poses?.length) {
+    targets.push({ ghost:'developer', replay:developer, tick:developer.tick });
+  }
+  const ghostSelect = $('ghost-target');
+  ghostSelect.replaceChildren(...targets.map(target => new Option(GHOST_NAMES[target.ghost], target.ghost)));
+  if (targets.some(target => target.ghost === preferredGhost)) ghostSelect.value = preferredGhost;
+  $('ghost-choice').hidden = targets.length === 0;
+  const challenge = targets.find(target => target.ghost === ghostSelect.value);
+  const missingReplay = best && !personal?.poses.length ? 'Your best time has no saved ghost.' : '';
+  setText('ghost-target-details', [
+    challenge ? `Target time ${formatTime(challenge.tick)}` : 'Run a Time Trial to record a ghost for this track and class.',
+    missingReplay,
+  ].filter(Boolean).join(' '));
+  showActions([
+    [challenge ? 'Race ghost' : 'Start Time Trial', () => timeTrial(false, {
+      id, classId, fromChallenge:true, ghost:challenge?.ghost, challenge,
+    })],
+    ['Back', showTrials],
+  ]);
 }
 
 function showRecords() {
@@ -827,8 +883,10 @@ async function startRace(track, kind, options = {}) {
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
-    race.ghost = personal?.poses.length ? personal : developer;
-    race.ghostLabel = race.ghost ? (race.ghost === personal ? 'Your ghost' : 'Developer ghost') : '';
+    const challenge = trial.challenge;
+    race.ghost = challenge?.replay ?? (personal?.poses.length ? personal : developer);
+    race.ghostLabel = challenge ? GHOST_NAMES[challenge.ghost]
+      : race.ghost ? GHOST_NAMES[race.ghost === personal ? 'personal' : 'developer'] : '';
     race.recorded = [];
   }
   raceKind = kind;
@@ -927,7 +985,8 @@ function timeTrial(daily = false, selection = {}) {
   const mode = daily ? 'daily' : 'trial';
   if (!applicable(mode,{cup,track:id,classId,day,racer})) { showLock(); return; }
   trial = { day,id,cup,classId,racer,key:`${id}:${classId}`,
-    ghost:selection.ghost ?? 'auto',fromRecords:!!selection.fromRecords };
+    ghost:selection.ghost ?? 'auto', fromRecords:!!selection.fromRecords,
+    fromChallenge:!!selection.fromChallenge, challenge:selection.challenge };
   startRace(trackFor(id,classId),mode,{solo:true,racer,cc:classId === '150' ? 150 : 100,seed:187});
 }
 
@@ -993,7 +1052,9 @@ function trialResult() {
     persist();
   }
   const retry = { ...trial };
-  const entries = [['Retry',() => timeTrial(daily,retry)], [trial.fromRecords ? 'Records' : 'Menu',trial.fromRecords ? showRecords : menu]];
+  const back = retry.fromChallenge ? ['Ghost Challenge', () => showGhostChallenge(retry)]
+    : retry.fromRecords ? ['Records', showRecords] : ['Menu', menu];
+  const entries = [[retry.challenge ? 'Retry same ghost' : 'Retry', () => timeTrial(daily,retry)], back];
   if (daily && trial.cup > 0 && !paid) entries.push(['Full Game',openOffer]);
   const best = daily ? (save.daily?.day === trial.day ? save.daily.tick : undefined) : save.times[trial.key];
   let comparison = '';
@@ -1003,7 +1064,10 @@ function trialResult() {
     else comparison = `${tick < previous ? 'New best · Faster by' : 'Behind your best by'} ${formatTime(Math.abs(tick - previous))}`;
   }
   const detail = tick === null ? 'Did not finish · Time expired' : `Finish ${formatTime(tick)} · ${comparison}`;
-  const times = [best && `Best ${formatTime(best)}`, developed && `Developer ${formatTime(developed.tick)}`].filter(Boolean).join(' · ');
+  const target = retry.challenge
+    ? `${GHOST_NAMES[retry.challenge.ghost]} ${formatTime(retry.challenge.tick)}`
+    : developed && `Developer ${formatTime(developed.tick)}`;
+  const times = [best && `Best ${formatTime(best)}`, target].filter(Boolean).join(' · ');
   panel('result',daily ? `Daily · ${race.track.name}` : race.track.name,detail,entries,[],
     rewardSummary(0,stars,[unlockSummary(priorUnlocks), times].filter(Boolean).join(' · ')));
 }
@@ -1080,10 +1144,16 @@ function pause() {
 }
 
 function showPause() {
-  const leave = () => { readSettings(); persist(); menu(); };
+  const fromChallenge = raceKind === 'trial' && trial.fromChallenge;
+  const leave = () => {
+    readSettings();
+    persist();
+    if (fromChallenge) showGhostChallenge(trial);
+    else menu();
+  };
   const entries = raceKind === 'lesson'
     ? [['Resume', resume], ['Retry lesson', startLesson], ['Skip lesson', leave]]
-    : [['Resume', resume], ['Menu', leave]];
+    : [['Resume', resume], [fromChallenge ? 'Ghost Challenge' : 'Menu', leave]];
   if (raceKind === 'practice') entries.push(['Restart practice', () => startPractice(race.track.id)]);
   if (raceKind === 'trial' || raceKind === 'daily') entries.push(['Restart trial', () => timeTrial(raceKind === 'daily', trial)]);
   panel('pause', 'Paused', race.track.name, entries);
@@ -1316,10 +1386,12 @@ for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
 
 $('change-kart').addEventListener('click', showKarts);
 $('race-class').addEventListener('change',() => { raceClass = $('race-class').value; menu(); });
-$('trials-open').addEventListener('click', () => {
-  panel('trials', 'Time Trials', `Selected track · ${TRACK_NAMES[$('practice-track').value]}`,
-    [['Time Trial', () => timeTrial()], ['Daily Trial', () => timeTrial(true)], ['Back', menu]]);
-});
+$('trials-open').addEventListener('click', showTrials);
+$('ghost-challenge-open').addEventListener('click', () => showGhostChallenge());
+for (const id of ['ghost-course','ghost-class','ghost-target']) {
+  $(id).addEventListener('change', () => updateGhostChallenge($('ghost-class').value,
+    id === 'ghost-target' ? $('ghost-target').value : undefined));
+}
 $('records-open').addEventListener('click',showRecords);
 $('record-cup').addEventListener('change',() => {
   recordCup = Number($('record-cup').value);
@@ -1343,6 +1415,9 @@ window.snackKartsEntitlement = value => {
   }
   else if (mode === 'garage') showGarage();
   else if (mode === 'records') showRecords();
+  else if (mode === 'ghost-challenge') showGhostChallenge({
+    id:$('ghost-course').value, classId:$('ghost-class').value, ghost:$('ghost-target').value,
+  });
 };
 
 let nativeHydrated;

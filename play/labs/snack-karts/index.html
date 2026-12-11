@@ -79,6 +79,15 @@
       <ol id="results" class="results" hidden></ol>
       <div id="garage" class="garage" hidden></div>
       <p id="loading" aria-live="polite">Setting the grid…</p>
+      <button type="button" id="ghost-challenge-open" hidden>Ghost Challenge</button>
+      <section id="ghost-setup" aria-label="Ghost Challenge setup" hidden>
+        <div id="ghost-filters">
+          <label>Track<select id="ghost-course"></select></label>
+          <label>Class<select id="ghost-class"></select></label>
+          <label id="ghost-choice">Ghost<select id="ghost-target"></select></label>
+        </div>
+        <p id="ghost-target-details" aria-live="polite"></p>
+      </section>
       <div class="actions" id="actions" hidden>
         <button type="button" id="primary">Start Cup</button>
         <button type="button" id="secondary" hidden>Practice</button>
