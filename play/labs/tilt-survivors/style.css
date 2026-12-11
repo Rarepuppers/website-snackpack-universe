@@ -397,3 +397,5 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .plates i { width: 38px; height: 38px; border-radius: 50%; background: #efe4d3; box-shadow: inset 0 0 0 5px #fff8ee, 0 0 0 1px #d9c8b2; }
 .plates .plate-bronze i { background: #c58250; } .plates .plate-silver i { background: #b9c0c8; } .plates .plate-gold i { background: #f2be3e; }
 .goals li span b, .goals li span small { display: block; } .goals li { display: flex; gap: 8px; }
+#cal-sideways:empty { display: none; }
+#cal-sideways { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fbe3b4; color: #4a2a12; font-weight: 700; }

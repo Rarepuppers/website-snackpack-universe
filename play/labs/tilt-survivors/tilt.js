@@ -17,10 +17,27 @@ export const tiltPresets = Object.freeze({
 // The tuning panel (?feel=1) overrides these. dead and centre use the preset when null.
 export const tiltTuning = { fullAngle: 22, smoothing: 38, dead: null, centre: null };
 
+// The browser rotates by beta, then gamma. This matches the iPhone app's Core Motion readings.
 export function orientationGravity(beta, gamma) {
   const b = beta * RAD, g = gamma * RAD;
-  return { x: Math.sin(g), y: -Math.sin(b) * Math.cos(g), z: Math.cos(b) * Math.cos(g) };
+  return { x: Math.cos(b) * Math.sin(g), y: -Math.sin(b), z: Math.cos(b) * Math.cos(g) };
 }
+
+// Browsers send deviceorientation only when the angle changes, so a phone held
+// still goes quiet. This keeps the last reading to send again until a new one arrives.
+export class HeldReading {
+  constructor() { this.clear(); }
+  clear() { this.value = null; this.sentAt = -Infinity; }
+  set(value, now) { this.value = value; this.sentAt = now; }
+  repeat(now) {
+    if (!this.value || now - this.sentAt < 32) return null;
+    this.sentAt = now;
+    return this.value;
+  }
+}
+
+// The game is portrait only. Gravity pulling mostly across the screen means the phone is on its side.
+export const heldSideways = ({ x, y }) => Math.abs(x) > 0.5 && Math.abs(x) > Math.abs(y) * 1.2;
 
 export function tiltSettings(save) {
   const preset = tiltPresets[save.tiltPreset] || tiltPresets.standard;
@@ -39,6 +56,7 @@ export class TiltInput {
     this.engaged = false;
     this.needsCalibration = true;
     this.checkPose = false;
+    this.awaySince = null;
   }
 
   sample(x, y, z, now) {
@@ -54,6 +72,9 @@ export class TiltInput {
     this.filtered = normalise(
       prev.x + (raw.x - prev.x) * mix, prev.y + (raw.y - prev.y) * mix, prev.z + (raw.z - prev.z) * mix
     );
+    // Steering is at full tilt by 22 degrees, so staying past 50 means the phone was turned, not tilted.
+    if (!this.neutral || dot(this.filtered, this.neutral) > Math.cos(50 * RAD)) this.awaySince = null;
+    else this.awaySince ??= now;
     this.samples.push({ ...raw, now });
     while (this.samples[0].now < now - 460) this.samples.shift();
     const resumedPose = this.checkPose && this.neutral && this.stableNeutral(now);
@@ -68,6 +89,7 @@ export class TiltInput {
     this.samples.length = 0;
     this.lastSample = -Infinity;
     this.engaged = false;
+    this.awaySince = null;
     this.checkPose ||= checkPose;
   }
 
@@ -107,9 +129,12 @@ export class TiltInput {
     const e = this.east;
     this.north = { x: n.y * e.z - n.z * e.y, y: n.z * e.x - n.x * e.z, z: n.x * e.y - n.y * e.x };
     this.filtered = n;
+    this.awaySince = null;
     this.engaged = false;
     this.needsCalibration = this.checkPose = false;
   }
+
+  turnedAway(now) { return this.awaySince !== null && now - this.awaySince > 700; }
 
   read(now, { sensitivity, dead, centre, invert }) {
     if (!this.filtered || this.needsCalibration || this.checkPose || now - this.lastSample > 180) {

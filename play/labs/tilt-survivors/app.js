@@ -4,7 +4,7 @@
 // ?bot=1&mode=survivors&table=bistro lets it play a Survivors table.
 import { Renderer, look, qualityMemory } from "./render3d.js";
 import { assetURL, cardIllustration, heroPortraits, menuIcon, tabletopPortrait, homeArt, proArt, upgradeArt, tableArt } from "./assets.js";
-import { TiltInput, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
+import { HeldReading, TiltInput, heldSideways, orientationGravity, tiltPresets, tiltSettings, tiltTuning } from "./tilt.js";
 import { recordedAudio } from "./audio.js";
 import { mountFeel } from "./feel.js";
 import { Banquet } from "./banquet.js";
@@ -322,6 +322,7 @@ function haptic(kind, ms) {
 // Device orientation gives the same angles on Android and iOS. Calibrate
 // stores how the player holds the phone, and tilt is measured from there.
 const tilt = new TiltInput();
+const heldReading = new HeldReading();   // browser readings only; native ones never go quiet
 let motionSettings = tiltSettings(save);
 let motionActive = true;
 const tiltAngle = () => screen.orientation?.angle ?? window.orientation ?? 0;
@@ -337,8 +338,13 @@ window.addEventListener("deviceorientation", (event) => {
   if (window.TiltSurvivorsNative?.motionSource === "native") return;
   if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
   const v = orientationGravity(event.beta, event.gamma);
+  if (motionActive && !document.hidden) heldReading.set(v, performance.now());
   receiveTilt(v.x, v.y, v.z);
 });
+function repeatTilt() {
+  const v = heldReading.repeat(performance.now());
+  if (v) receiveTilt(v.x, v.y, v.z);
+}
 function requestTilt() {
   const native = window.TiltSurvivorsNative;
   if (native?.motionSource === "native") {
@@ -353,6 +359,7 @@ function requestTilt() {
 function setMotionActive(active) {
   if (motionActive === active) return;
   motionActive = active;
+  heldReading.clear();
   tilt.resetSamples({ checkPose: true });
   resetInputs();
   if (!active) {
@@ -477,6 +484,7 @@ function resetInputs() {
 window.addEventListener("blur", resetInputs);
 window.addEventListener("orientationchange", () => {
   tilt.needsCalibration = true;
+  heldReading.clear();
   tilt.resetSamples();
   resetInputs();
 });
@@ -505,6 +513,7 @@ function input(now) {
 }
 
 function frame(now) {
+  repeatTilt();
   if (firstFrameMs === null) firstFrameMs = now;
   const frameMs = now - last;
   const dt = Math.max(0, Math.min(0.1, frameMs / 1000));
@@ -512,7 +521,13 @@ function frame(now) {
   const measure = diagnosticsOn() && state === "play" && game.status === "playing"
     && motionActive && !document.hidden && now - liveRunSince > 250;
   const updateAt = measure ? performance.now() : 0;
-  if (state === "play" && !BOT && runControl === "tilt" && tilt.needsCalibration) pause();
+  if (state === "play" && !BOT && runControl === "tilt") {
+    if (tilt.needsCalibration) pause();
+    else if (tilt.turnedAway(now)) {
+      tilt.checkPose = true;   // back in the old position, the run carries on with the same calibration
+      pause("Your phone turned sideways. Hold it in portrait again, or recalibrate.");
+    }
+  }
   if (state === "play") {
     if (game.status === "over") {
       if (now >= resultAt) gameOver();
@@ -847,11 +862,11 @@ function show(html, home = false, back = !home && state === "menu" && menuPage !
 }
 function hide() { screenBack = null; veil.classList.add("off"); }
 
-const tiltRuleset = "tilt-v4";
+const tiltRuleset = "tilt-v5";
 const scoreControl = (control) => control === "tilt" ? tiltRuleset : control;
 const classicBestKey = (control) => "classic:" + scoreControl(control);
 function bestFor(control) { return save.bests[classicBestKey(control)] || null; }
-const dailyBestKey = (control) => control === "tilt" ? "tiltBestV4" : "best";
+const dailyBestKey = (control) => control === "tilt" ? "tiltBestV5" : "best";
 function recordKey(table, control, difficulty) {
   const course = TS.TABLES[table].courseVersion;
   return `${table}:${scoreControl(control)}:${difficulty}${course ? `:course-v${course}` : ""}`;
@@ -1008,7 +1023,7 @@ function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
-  const previous = save.control === "tilt" ? (save.bests["classic:tilt-v3"] || save.bests["classic:tilt"]) : null;
+  const previous = save.control === "tilt" ? (save.bests["classic:tilt-v4"] || save.bests["classic:tilt-v3"] || save.bests["classic:tilt"]) : null;
   const dailyBest = d?.[dailyBestKey(save.control)];
   const heroes = heroChips("look", save.look);
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
@@ -1057,7 +1072,7 @@ function survivorsPage() {
   const rec = save.records[recordKey(save.table, save.control, save.difficulty)];
   const priorCourse = TS.TABLES[save.table].courseVersion && save.records[`${save.table}:${scoreControl(save.control)}:${save.difficulty}`];
   const previous = priorCourse || (save.control === "tilt"
-    ? (save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
+    ? (save.records[recordKey(save.table, "tilt-v4", save.difficulty)] || save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
   const heroes = heroChips("character", save.surprise && !st ? null : save.character);
   const nextM = MASTERY[ml];
@@ -1176,9 +1191,10 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   const allowed = requestTilt();
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
-    <p>Hold the phone in your playing position and keep it still for a moment.</p>
+    <p>Hold the phone in <b>portrait</b>, in your playing position, and keep it still for a moment.</p>
     <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
     <p class="note" id="cal-note" role="status">${remembered ? "Checking saved calibration…" : "Waiting for a steady phone…"}</p>
+    <p class="cal-sideways" id="cal-sideways" role="status"></p>
     <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
     <button type="button" class="btn" id="cal-continue" hidden>${practice ? "Done" : "Play"}</button>
     <button type="button" class="btn" id="cal-drag">Use Drag instead</button>
@@ -1249,6 +1265,8 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   };
 }
 
+// A browser can also turn the page itself.
+const screenSideways = () => tiltAngle() % 180 !== 0 && matchMedia("(orientation: landscape) and (pointer: coarse)").matches;
 let meterCheckAt = 0, trySavedTilt = null;
 function meter(now) {
   const el = $("dot");
@@ -1258,6 +1276,9 @@ function meter(now) {
     const ready = !!sample && Math.abs(sample.x) < 0.96;
     if (ready && trySavedTilt?.(sample)) return;
     $("cal").disabled = !ready;
+    const sideways = (tilt.raw && heldSideways(tilt.raw)) || screenSideways();
+    const warning = sideways ? "Your phone is sideways. Turn it to portrait, or calibrate here if you're lying down." : "";
+    if ($("cal-sideways").textContent !== warning) $("cal-sideways").textContent = warning;
     if (ready && $("cal-note").textContent.startsWith("Waiting")) $("cal-note").textContent = "Phone steady. Tap Calibrate.";
     meterCheckAt = now + 80;
   }
@@ -1426,7 +1447,7 @@ function clearedScreen() {
   $("fin").onclick = () => { game.finish(); state = "play"; gameOver(); };
 }
 
-function pause() {
+function pause(message) {
   if (state !== "play" && state !== "paused") return;
   state = "paused";
   resetInputs();
@@ -1434,6 +1455,7 @@ function pause() {
   const owned = surv ? Object.keys(g.cards).map((id) => `<span class="chip">${esc(TS.CARDS[id].name)} ${g.cards[id]}</span>`).join("") : "";
   show(`
     <h2 id="sheet-title">Paused</h2>
+    ${typeof message === "string" ? `<p role="status">${esc(message)}</p>` : ""}
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
     ${g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
@@ -1539,7 +1561,7 @@ function banquetPage() {
   if (!open("character", save.character)) save.character = "corgi";
   if (!open("difficulty", "pro")) save.banquetPro = false;
   renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
-  const rec = banquetRecord(save.control, save.banquetPro), plates = platesWon();
+  const rec = banquetRecord(save.control, save.banquetPro), previous = save.control === "tilt" ? banquetRecord("tilt-v4", save.banquetPro) : null, plates = platesWon();
   show(`
     <p class="kicker">Banquet</p>
     <h2 id="sheet-title">A table four screens big</h2>
@@ -1556,6 +1578,7 @@ function banquetPage() {
     </div></div>
     <ul class="plates" aria-label="Banquet plates">${PLATES.map(([id, name, how]) => `<li class="${plates[id] ? `plate-${id}` : ""}"><i aria-hidden="true"></i><b>${name}</b><small>${plates[id] ? "Earned" : how}</small></li>`).join("")}</ul>
     ${rec.bestScore ? `<p class="note"><b>Best ${rec.bestScore.toLocaleString()}</b> with ${save.control === "tilt" ? "Tilt" : "Thumbstick"} · ${rec.clears ? `served ${rec.clears} ${rec.clears === 1 ? "time" : "times"}` : `reached course ${rec.bestCourse} of ${TS.BANQUET.courses}`}</p>` : ""}
+    ${previous?.bestScore ? `<p class="note">Previous tilt rules · best ${previous.bestScore.toLocaleString()}</p>` : ""}
     <p class="note">Five courses and two bosses. About seven minutes.</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
