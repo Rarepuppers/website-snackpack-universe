@@ -126,6 +126,19 @@
     toy_ant: { name: "Wind-up ant", shape: "box", w: .34, h: .2, height: .16 },
     toy_crab: { name: "Wind-up crab", shape: "box", w: .9, h: .6, height: .4 },
     toy_truck: { name: "Toy taco truck", shape: "box", w: 1.5, h: .8, height: .9 },
+    // Christmas, listed again in CHRISTMAS_FOOD. The train is long along h,
+    // the way it drives.
+    gingerbread: { name: "Gingerbread biscuit", shape: "box", w: .5, h: .4, height: .08 },
+    candy_cane: { name: "Candy cane", shape: "box", w: .5, h: .22, height: .07 },
+    carrot: { name: "Reindeer carrot", shape: "box", w: .72, h: .2, height: .18 },
+    milk: { name: "Glass of milk", shape: "circle", r: .4, height: .8 },
+    bauble: { name: "Bauble", shape: "circle", r: .3, height: .62 },
+    gift_small: { name: "Small present", shape: "box", w: .6, h: .6, height: .5 },
+    gift_large: { name: "Big present", shape: "box", w: 1.3, h: 1.1, height: .9 },
+    toy_train: { name: "Toy train", shape: "box", w: .7, h: 1.6, height: .8 },
+    armchair: { name: "Armchair", shape: "box", w: 2.2, h: 2, height: 2 },
+    xmas_tree: { name: "Christmas tree", shape: "circle", r: 1.4, height: 4.4 },
+    supper_model: {name:"Supper tray",shape:"box",w:1.8,h:2.4,height:.13,special:"model"},
     // Bakery Hills town model (level 3 finale), in the same units.
     flowers:    { name: "Flower pot", shape: "circle", r: 0.4, height: 0.6, town: true },
     barrel:     { name: "Barrel", shape: "circle", r: 0.46, height: 0.8, town: true },
@@ -855,6 +868,27 @@
   EAT_IT_ALL.pieces = [["sprinkle",0,2]];
   EAT_IT_ALL.groups = trim(boardOpeners.layer_cake_board,.40).groups;
 
+  // The Christmas table. It is its own game: no campaign stars, and it ends
+  // when the tree goes down.
+  var CHRISTMAS_FOOD = ["gingerbread","candy_cane","carrot","milk","bauble","gift_small","gift_large","toy_train","armchair","xmas_tree"];
+  var livingRoom = Object.assign(cameraPlace("place_christmas",16,22,"Mabel’s living room",
+    [["xmas_tree",0,-5.2],["armchair",-5.4,1.2,.35],["armchair",5.2,4.6,-.4],
+     ["figurine_corgi",-2.2,-8.9,.2],["figurine_barkbq",2.3,-8.8,-.2],["figurine_waffle",-5.6,-6.2,.3],["figurine_booklava",5.5,-6.4,-.3],
+     ["gift_small",-1.85,-4.4],["gift_small",1.8,-4.2,.3],["gift_small",.5,-3.2,.1],["gift_small",-.9,-7,.2],["gift_small",1.5,-6.6],
+     ["cake",3.8,.6]],
+    [["candy_cane",20,0,5.4,1.6],["bauble",18,-3.2,5,1.6],["gift_small",16,2.6,3.2,1.6],["bauble",14,2.6,-.8,1.5],
+     ["gift_large",8,-3.6,-1.2,2],["gift_large",7,4.8,-2.6,1.8],["gift_large",5,-5.4,-9,1.8],["gift_large",4,5.4,-9.2,1.6]],
+    [["gingerbread",20],["cookie",10],["bauble",10],["mug",8],["gift_small",12],["cupcake",8],["gift_large",4]]),
+    {toys:[["toy_train",0,-5.2,3.1,3.1]]});
+  var CHRISTMAS = {id:"christmas",name:"The Night Before Christmas",host:"Mabel Crumb",seed:2512,christmas:true,
+    time:120,par:75,goal:"prop",prop:"xmas_tree",savour:1.1,art:"layer_supper_tray",place:"Santa’s supper tray",
+    line:"That’s Santa’s supper you’re eyeing up! Be quick. He lands in two minutes.",
+    table:{w:6,h:8},start:{x:0,y:2.8},
+    pieces:[["milk",-1.75,-2.7],["carrot",1.7,-2.2,.5],["carrot",1.9,-2.7,.3],["milk",1.5,-3.3]],
+    groups:[["crumb",46,0,2.5,1.4],["sprinkle",30,-1.5,1.2,.8],["sugar",16,1.5,1.2,.7],["candy_cane",14,-1.3,-.4,.9],
+      ["cookie",12,1.3,-.5,.8],["gingerbread",16,0,-2.1,1.2]],
+    layers:[reveal(livingRoom,"supper_model",7.4,0,.30,0,false)]};
+
   var LOCAL_FOOD = {
     harbour:["shell","lemon","oyster","fish_chips","ships_bell","buoy","rope_coil","lifebuoy"],
     ridge:["nacho","hot_sauce","spice_jar","taco","corn","paper_lantern","skewer","pepper_wreath"]
@@ -1082,6 +1116,7 @@
       if (level.goal === "chain") total = props.filter(function (p) { return p.stacked; }).length;
       if (level.goal === "clear") total = props.length;
       if (level.goal === "finale") total = 2;
+      if (level.goal === "prop") total = 1;
       total += (level.clearHoney || 0) + (level.useChilli ? 1 : 0);
       g.goal = { kind: level.goal, total: total, progress: 0, collected: {}, toppled: false };
     }
@@ -1139,7 +1174,8 @@
       if (orderItem) {
         g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
         g.goal.progress++;
-      } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null)) {
+      } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null) ||
+          (level.goal === "prop" && p.type === level.prop)) {
         g.goal.progress++;
       }
       g.lastSwallow = g.time;
@@ -1480,6 +1516,8 @@
       }
       var goalMet = g.goal && g.goal.progress === g.goal.total &&
         (level.goal === "clear" || !level.campaign || g.golden);
+      // Let the last big bite finish falling before the run ends.
+      if (goalMet && level.savour && g.time - g.targetAt < level.savour) return;
       if (goalMet || (g.finale && level.goal !== "clear") || g.left === 0 ||
           (level.goal !== "clear" && !canContinue())) {
         g.status = "over";
@@ -1592,7 +1630,12 @@
     if (d < h.r * 0.3) mag *= d / (h.r * 0.3);
     return { x: Math.cos(ang) * mag, y: Math.sin(ang) * mag };
   }
+  // On a table won by eating one thing, go for it as soon as it fits.
+  function prize(g) {
+    return g.level.prop && g.props.find(function (p) { return p.alive && p.type === g.level.prop && g.fits(p); });
+  }
   function pickNearest(g) {
+    if (prize(g)) return prize(g);
     var h = g.hole, best = null, bd = Infinity;
     for (var i = 0; i < g.props.length; i++) {
       var p = g.props[i];
@@ -1603,6 +1646,7 @@
     return best;
   }
   function pickExpert(g) {
+    if (prize(g)) return prize(g);
     var h = g.hole, list = [];
     for (var i = 0; i < g.props.length; i++) {
       var p = g.props[i];
@@ -1633,6 +1677,7 @@
   return {
     TOWN_BAKERY: TOWN_BAKERY, layersOf: layersOf, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
-    dailyPlate: dailyPlate, EAT_IT_ALL:EAT_IT_ALL, LOCAL_FOOD:LOCAL_FOOD
+    dailyPlate: dailyPlate, EAT_IT_ALL:EAT_IT_ALL, LOCAL_FOOD:LOCAL_FOOD,
+    CHRISTMAS:CHRISTMAS, CHRISTMAS_FOOD:CHRISTMAS_FOOD
   };
 });

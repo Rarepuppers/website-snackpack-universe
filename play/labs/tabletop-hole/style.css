@@ -459,3 +459,7 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .bonus-card { margin-top:10px; text-align:left; gap:10px; }
 .bonus-card img { width:min(34%,145px); border-radius:8px; }
 .bonus-card small { display:block; }
+.christmas-entry { margin:0 0 10px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.christmas-card { border-radius:0; background:#27503f; color:#fff8ea; border-color:#c9a14a; }
+.christmas-card .level-copy small { color:#e6ead9; }
+.christmas-tree { font-size:28px; line-height:1; flex:none; width:40px; text-align:center; }
