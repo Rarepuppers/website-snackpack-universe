@@ -38,7 +38,7 @@ function blankSave() {
     v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
-    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, graphics: null
+    tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, graphics: null
   };
 }
 const save = (() => {
@@ -631,6 +631,7 @@ function react(events) {
       case "card": gotCard(e.id, e.rank); break;   // only automatic picks land here
       case "treat": if (e.heal) { toast("Picnic Treat: +1 heart", "upgrade"); Sound.play("card_pick", "card"); } break;
       case "bar": toast("Extra card at the next break!", "upgrade"); Sound.play("level_bar_full", "card"); break;
+      case "skill": toast("Skill star!", "level"); Sound.play("goal_earned", "chime"); haptic("success", 40); break;
       case "course-end": Sound.play("table_cleared", "chime"); break;
       case "cleared":
         // Let the boss fall before the result covers the table.
@@ -645,6 +646,12 @@ function react(events) {
 
 // ════ HUD, toasts and pops ════════════════════════════════════════
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// The stage's clock, then how far its skill star is.
+function stageClock(g) {
+  const st = g.stage, n = Math.min(st.skill.need, Math.floor(st.skill.value(g)));
+  const time = st.boss && g.clock >= st.seconds ? "Boss" : mmss(Math.max(0, Math.ceil(st.seconds - g.clock)));
+  return `${time} · ${st.skill.short} ${n}/${st.skill.need}${g.skillDone ? " ★" : ""}`;
+}
 let lastHud = "", lastHearts = "", lastQueue = "";
 function hud() {
   const g = game;
@@ -654,7 +661,7 @@ function hud() {
   lastHud = key;
   const surv = g.mode === "survivors";
   $("score").textContent = Math.floor(g.score).toLocaleString();
-  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
+  $("clock").textContent = g.banquet ? `Course ${g.course}/${TS.BANQUET.courses} · ${mmss(Math.max(0, Math.ceil(TS.BANQUET.courseTime - g.courseT)))}` : g.stage ? stageClock(g) : surv ? (g.overtime ? `Overtime ${mmss(g.time - g.clearTime)}` : `${mmss(Math.min(600, g.clock))} / 10:00`) : `${mmss(g.time)} · Level ${g.level}`;
   $("mult").textContent = "x" + g.mult;
   $("graze-fill").style.width = (g.mult >= 5 ? 100 : (g.graze % 1) * 100) + "%";
   const hearts = `${g.hearts}|${g.maxHearts}|${g.shield}`;
@@ -669,7 +676,7 @@ function hud() {
     $("hearts").setAttribute("aria-label", `${g.hearts} of ${g.maxHearts} hearts${g.shield ? ", shield up" : ""}`);
   }
   // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
-  $("xp").hidden = !surv;
+  $("xp").hidden = !surv || (g.stage && g.stage.cards === false);
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
   $("boss").hidden = !boss;
   if (boss) { $("boss-name").textContent = TS.BOSSES[boss.kind].name; $("boss-fill").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%"; }
@@ -832,6 +839,76 @@ function stampLabels(table) {
 const seg = (name, value, label, sub, locked) =>
   `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}"${locked ? ' class="locked"' : ""}>${label}${locked ? ' <span aria-label="locked">🔒</span>' : ""}<small>${sub}</small></button>`;
 
+// ════ Bistro stages ══════════════════════════════════════════════
+// Short runs with three stars: finish, the skill, and no hearts lost. They use
+// no upgrades, so a star always means the same thing.
+const STAGE_COINS = 20;
+const stageStars = (id) => save.stages[id] || {};
+const starCount = (id) => ["finish", "skill", "clean"].filter((k) => stageStars(id)[k]).length;
+const stageOpen = (i) => i === 0 || !!stageStars(TS.STAGES[i - 1].id).finish;
+const starRow = (n) => `<span class="stars" role="img" aria-label="${n} of 3 stars"><i>${"★".repeat(n)}</i>${"★".repeat(3 - n)}</span>`;
+const starLabels = (st) => ({ finish: st.boss ? `Beat ${TS.BOSSES[st.boss.kind].name}` : `Last ${mmss(st.seconds)}`, skill: st.skill.text, clean: "Lose no hearts" });
+// A new player starts on the first stage. Anyone with runs behind them starts
+// on the Full Course they already know.
+function chosenStage() {
+  if (save.stage === null) save.stage = save.survRuns > 0 || Object.keys(save.records).length ? "" : TS.STAGES[0].id;
+  const i = TS.STAGES.findIndex((s) => s.id === save.stage);
+  return i >= 0 && stageOpen(i) ? TS.STAGES[i] : null;
+}
+function stagePicker(now) {
+  const total = TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
+  return `<div class="choose"><span>Bistro stages · ${total}/${TS.STAGES.length * 3} stars</span><div class="stage-grid">
+    ${TS.STAGES.map((s, i) => `<button type="button" data-stage="${s.id}" aria-pressed="${now === s}" aria-label="Stage ${i + 1}, ${esc(s.name)}, ${stageOpen(i) ? `${starCount(s.id)} of 3 stars` : "locked"}" class="${stageOpen(i) ? "" : "locked"}"><b>${i + 1}</b>${stageOpen(i) ? starRow(starCount(s.id)) : "<small>🔒</small>"}</button>`).join("")}
+    <button type="button" data-stage="" class="full" aria-pressed="${!now}"><b>Full Course</b><small>10 minutes</small></button>
+  </div></div>`;
+}
+function wireStages() {
+  sheet.querySelectorAll("[data-stage]").forEach((b) => b.onclick = () => {
+    const i = TS.STAGES.findIndex((s) => s.id === b.dataset.stage);
+    if (i > 0 && !stageOpen(i)) return toast(`Finish stage ${i} first`);
+    save.stage = b.dataset.stage; persist(); menu();
+    sheet.querySelector(`[data-stage="${b.dataset.stage}"]`).focus({ preventScroll: true });
+  });
+}
+function startStage(id) {
+  const st = TS.STAGES.find((s) => s.id === id);
+  runDaily = null; runTod = false;
+  save.stage = id;
+  if (!open("character", save.character)) save.character = "corgi";
+  renderer.setTable(st.table); renderer.setHero(save.character, paintColor(save));
+  begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "survivors", stage: id, character: save.character, difficulty: "standard" }));
+  save.survRuns++; persist();
+  coach(st.brief, 5000);
+}
+function stageOver() {
+  const g = game, st = g.stage, i = TS.STAGES.indexOf(st), had = { ...stageStars(st.id) }, labels = starLabels(st);
+  const now = g.cleared ? { finish: true, skill: g.skillDone || st.skill.value(g) >= st.skill.need, clean: !g.hits } : {};
+  const fresh = Object.keys(labels).filter((k) => now[k] && !had[k]);
+  const stars = save.stages[st.id] = { ...had };
+  for (const k of fresh) stars[k] = true;
+  const coins = Math.floor(g.coins) + fresh.length * STAGE_COINS;
+  save.coins += coins;
+  save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);
+  const next = g.cleared ? TS.STAGES[i + 1] : null, last = g.cleared && !next;
+  persist();
+  if (!g.cleared) Sound.play("run_end"); else if (fresh.length) Sound.play("goal_earned");
+  const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
+  show(`
+    <p class="kicker">Stage ${i + 1} · ${esc(st.name)}</p>
+    <h2 id="sheet-title">${g.cleared ? "Stage cleared!" : "Out of hearts!"}</h2>
+    ${!g.cleared && threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
+    <ul class="star-list">${Object.entries(labels).map(([k, text]) => `<li class="${stars[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span><small>${fresh.includes(k) ? "New!" : stars[k] ? "Earned" : ""}</small></li>`).join("")}</ul>
+    <p class="note coins-earned">${coinArt(18)} +${coins} coins${next ? ` · Next: ${esc(next.name)}` : ""}</p>
+    ${next ? '<button type="button" class="btn primary" id="next-stage">Next stage</button>' : ""}
+    ${last ? '<button type="button" class="btn primary" id="full-course">Play the Full Course</button>' : ""}
+    <button type="button" class="btn${g.cleared ? "" : " primary"}" id="again">${g.cleared ? "Play again" : "Retry"}</button>
+    <button type="button" class="btn" id="tomenu">Menu</button>`);
+  if (next) $("next-stage").onclick = () => playButton(() => startStage(next.id));
+  if (last) $("full-course").onclick = () => { save.stage = ""; save.table = "bistro"; persist(); playButton(() => startSurvivors(false)); };
+  $("again").onclick = () => playButton(() => startStage(st.id));
+  $("tomenu").onclick = () => { if (next) { save.stage = next.id; persist(); } menu("survivors"); };
+}
+
 // The menu redraws the page it is on, so the app can refresh it after a purchase.
 function menu(page) {
   state = "menu";
@@ -950,6 +1027,8 @@ function goalsPage() {
 function survivorsPage() {
   for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
   renderer.setTable(save.table); renderer.setHero(save.character, paintColor(save));
+  const st = chosenStage();
+  if (st) renderer.setTable(st.table);
   const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
   const rec = save.records[recordKey(save.table, save.control, save.difficulty)];
   const priorCourse = TS.TABLES[save.table].courseVersion && save.records[`${save.table}:${scoreControl(save.control)}:${save.difficulty}`];
@@ -962,28 +1041,32 @@ function survivorsPage() {
   const stamps = tableStamps(save, save.table), labels = stampLabels(save.table);
   show(`
     <p class="kicker">Survivors</p>
-    <h2 id="sheet-title">Survive 10 minutes</h2>
-    <p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
+    <h2 id="sheet-title">${st ? esc(st.name) : "Survive 10 minutes"}</h2>
+    ${stagePicker(st)}
+    ${st ? `<p class="table-brief"><span>${esc(st.brief)}</span></p>
+    <button type="button" class="btn primary" id="play">Play stage ${TS.STAGES.indexOf(st) + 1}</button>
+    <ul class="star-list">${Object.entries(starLabels(st)).map(([k, text]) => `<li class="${stageStars(st.id)[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
+    ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
     <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
-    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
+    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>`}
     <div class="choose"><span>Hero</span><div class="chips">${heroes}</div>
       <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
-    <div class="choose"><span>Difficulty</span><div class="seg three">
+    ${st ? '<p class="note">Stages are Standard, with no shop or mastery upgrades.</p>' : `<div class="choose"><span>Difficulty</span><div class="seg three">
       ${seg("difficulty", "cozy", "Cozy", "5 hearts")}
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
-    </div></div>
-    ${ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
+    </div></div>`}
+    ${!st && ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
     <div class="choose"><span>Card picks</span><div class="seg">
       ${seg("picks", "choose", "Choose", "Pause and pick one")}
       ${seg("picks", "auto", "Auto", "Keep playing")}
     </div></div>
-    ${tod ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
-    ${rec ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}</p>` : ""}
-    ${previous ? `<p class="note">${priorCourse ? "Previous table rules" : "Previous tilt rules"} · cleared ${previous.clears}× · longest ${mmss(previous.bestTime)}</p>` : ""}
+    ${tod && !st ? `<button type="button" class="btn tod" id="tod"${tod.played ? " disabled" : ""}>${tod.played ? "Today's free table played" : `Today's free table: ${esc(TS.TABLES[tod.table].name)}`}<small>${tod.played ? "A new one tomorrow" : `With ${esc(TS.CHARACTERS[tod.character].name)} · Standard · one run`}</small></button>` : ""}
+    ${rec && !st ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}${rec.bestOvertime ? ` · best Overtime ${Math.floor(rec.bestOvertime).toLocaleString()}` : ""}</p>` : ""}
+    ${previous && !st ? `<p class="note">${priorCourse ? "Previous table rules" : "Previous tilt rules"} · cleared ${previous.clears}× · longest ${mmss(previous.bestTime)}</p>` : ""}
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
@@ -997,8 +1080,9 @@ function survivorsPage() {
     persist(); menu();
   });
   sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
-  $("play").onclick = () => playButton(() => startSurvivors(false));
-  if (tod && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
+  wireStages();
+  $("play").onclick = () => playButton(() => st ? startStage(st.id) : startSurvivors(false));
+  if ($("tod") && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
   $("back").onclick = () => menu("home");
 }
@@ -1293,7 +1377,7 @@ function cardsScreen() {
 
 // After the final boss: Overtime for score, or finish with the clear.
 function clearedScreen() {
-  if (game.banquet) { game.finish(); gameOver(); return; }
+  if (game.banquet || game.stage) { if (game.stage) Sound.play("table_cleared", "chime"); game.finish(); gameOver(); return; }
   state = "cleared";
   Sound.play("table_cleared", "chime"); buzz(120);
   if (BOT) { setTimeout(() => { game.finish(); state = "play"; gameOver(); }, 800); return; }
@@ -1321,6 +1405,7 @@ function pause() {
   show(`
     <h2 id="sheet-title">Paused</h2>
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
+    ${g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${surv ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
@@ -1344,6 +1429,7 @@ function gameOver() {
   if (state !== "play") return;
   state = "over";
   if (game.banquet) return banquetOver();
+  if (game.stage) return stageOver();
   if (BOT) { setTimeout(BOT_MODE === "survivors" ? () => startSurvivors(false) : () => startClassic(false), 1500); return; }
   if (game.mode === "survivors") return survivorsOver();
   const g = game, daily = runDaily;

@@ -22,6 +22,9 @@ export const qualityMemory = { step: 0, save: null };
 const PIXEL_RATIOS = [2, 1.5, 1.14, 1.14];
 const GHOST_LIFE = 0.08;
 const HERO_LENGTH = 0.8;
+// Small corrections, so each hero's body fills its own hit circle: a thin fox,
+// a bird whose wings reach past it, and a panda with the largest circle.
+const HERO_FIT = { fox: 1.1, waffle: 0.93, panda: 1.07 };
 
 // Engine (x, y) to scene (X, Z): y grows up the screen, so it maps to -Z.
 const sx = (x) => x - W / 2;
@@ -44,6 +47,21 @@ const TABLE_LOOKS = {
   freezer: { planks: ["#eaf6fb", "#e3f1f8", "#eef8fc", "#e6f3f9", "#ecf7fb", "#e1eff6"], wall: "#7d9bb0", top: "#a9c4d4", bg: "#dbeaf2", counter: "#c7dce8" }
 };
 
+// A copy of a hero's material that recolours its coloured parts. Whites, greys
+// and blacks (eyes, muzzle, paws) keep their own look.
+function dyed(material) {
+  const m = material.clone();
+  const paint = m.userData.paint = { value: new THREE.Color() };
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.dye = paint;
+    shader.fragmentShader = "uniform vec3 dye;\n" + shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      float dyeHi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+      float dyeSat = (dyeHi - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(dyeHi, 0.001);
+      diffuseColor.rgb = mix(diffuseColor.rgb, dye * (0.35 + 1.1 * dyeHi), 0.85 * smoothstep(0.45, 0.8, dyeSat) * smoothstep(0.02, 0.12, dyeHi));`);
+  };
+  m.customProgramCacheKey = () => "dyed";
+  return m;
+}
 function std(color, opts = {}) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, opts));
 }
@@ -341,7 +359,7 @@ export class Renderer {
       if (!tail || legs.some((joint) => !joint)) throw new Error(`Missing ${slug} puppet joints`);
       // Some models are far wider than others, so draw them all the same size.
       const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
-      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH / Math.max(size.x, size.z),
+      this.heroArt[id] = { g: scene, legs, tail, puppet: true, fit: HERO_LENGTH * (HERO_FIT[id] || 1) / Math.max(size.x, size.z),
         // Each joint turns from the pose it was modelled in.
         joints: Object.fromEntries(["head", "ear_l", "ear_r"].map((name) => scene.getObjectByName(name)).filter(Boolean)
           .map((node) => [node.name, { node, x: node.rotation.x, y: node.rotation.y, z: node.rotation.z }])) };
@@ -636,10 +654,17 @@ export class Renderer {
   setHero(id, paint) {
     this.heroId = id;
     this.heroPaint = paint;
-    const h = (!paint && this.heroArt[id]) || this.heroes[id] || this.heroes.corgi;
+    const h = this.heroArt[id] || this.heroes[id] || this.heroes.corgi;
     for (const k of Object.keys(this.heroes)) this.heroes[k].g.visible = this.heroes[k] === h;
     for (const art of Object.values(this.heroArt)) art.g.visible = h === art;
     if (h.fur) h.fur.color.set(paint || h.base);
+    // An earned paint tints the finished art, which keeps its size and detail.
+    if (h.puppet) h.g.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.plain) { o.userData.plain = o.material; o.userData.dyed = dyed(o.material); }
+      o.material = paint ? o.userData.dyed : o.userData.plain;
+      if (paint) o.userData.dyed.userData.paint.value.set(paint);
+    });
     this.hero = h;
     this.playerBody = h.g;
     // Turn first, then lean, so the hero rolls along its own body.

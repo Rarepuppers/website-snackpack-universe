@@ -64,6 +64,18 @@ if (arg === "same") {
   const picksOk = auto.waited === 0 && hand.waited > 3 && auto.key === hand.key;
   ok = ok && picksOk;
   console.log(`auto picks: ${picksOk ? "OK" : "FAILED"}`);
+  // Every stage can be finished with its skill star.
+  for (const st of TS.STAGES) {
+    let won = false;
+    for (let seed = 1; seed <= 8 && !won; seed++) {
+      const r = TS.createGame({ seed, mode: "survivors", stage: st.id });
+      r.autoPick = true;
+      while (r.status === "playing" && r.time < 300) r.step(TS.botInput(r, 1));
+      won = r.cleared && st.skill.value(r) >= st.skill.need;
+    }
+    ok = ok && won;
+    console.log(`${st.id}: ${won ? "OK" : "FAILED"}`);
+  }
   process.exit(ok ? 0 : 1);
 }
 

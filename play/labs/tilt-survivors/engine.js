@@ -97,9 +97,9 @@
       style: "Balanced, bouncy", special: "Pop-Pulse: pushes nearby crumbs away every 5 seconds." },
     ted: { name: "Ted-E-Bear", free: true, r: 0.37, maxSpeed: 5.9, accel: 24, grip: 1.9, steerAccel: 72,
       style: "Balanced, careful", special: "Lucky Button: blocks the first hit of each run." },
-    waffle: { name: "Belgian-Waffle", free: true, r: 0.34, maxSpeed: 6.9, accel: 30, grip: 1.1, steerAccel: 82,
+    waffle: { name: "Belgian-Waffle", free: true, r: 0.34, maxSpeed: 6.6, accel: 30, grip: 1.1, steerAccel: 82,
       style: "Fast, slippery", special: "Syrup Trail slows anything chasing her. Circle the table for a lap bonus." },
-    panda: { name: "Panda-Cake", free: false, r: 0.41, maxSpeed: 5.1, accel: 21, grip: 1.7, steerAccel: 64, heart: 1,
+    panda: { name: "Panda-Cake", free: false, r: 0.41, maxSpeed: 5.4, accel: 21, grip: 1.7, steerAccel: 64, heart: 1,
       style: "Heavy tank", special: "Pancake Flip (tap): 1 second of invincibility. One extra heart." },
     pork: { name: "Pork-ulele", free: false, r: 0.37, maxSpeed: 6.1, accel: 26, grip: 1.5, steerAccel: 75,
       style: "Rhythm", special: "A shockwave on every 4th beat of the music." },
@@ -177,6 +177,32 @@
   };
   const TABLE_IDS = Object.keys(TABLES);
 
+  // Short stages: one clear job each. `balance` replaces SURVIVORS values,
+  // threats and forms replace the table's. Three stars: finish, the skill, and
+  // losing no hearts. A stage ends on its clock, or when its boss falls.
+  const STAGES = [
+    { id: "bistro-1", table: "bistro", name: "First Order", seconds: 45, cards: false,
+      brief: "Steer into snack trays to clear the crumbs.", threats: {}, forms: {},
+      skill: { text: "Use 3 trays", short: "Trays", need: 3, value: (g) => g.traysUsed },
+      balance: { waveTime: 60, trayEvery: 3.5, rollGap0: 3.4 } },
+    { id: "bistro-2", table: "bistro", name: "Sweet Tooth", seconds: 75,
+      brief: "Cleared crumbs drop pink Sugar Cubes. Fill the bar to pick a card.", threats: {}, forms: {},
+      skill: { text: "Collect 20 Sugar Cubes", short: "Cubes", need: 20, value: (g) => g.track.cubes },
+      balance: { trayEvery: 3.5, clusterBase: 4, rollGap0: 2.6 } },
+    { id: "bistro-3", table: "bistro", name: "Arrow Alley", seconds: 90,
+      brief: "Arrows line up before they fly. Read the line, then step aside.", threats: { arrow: 6 }, forms: {},
+      skill: { text: "Escape 5 arrow groups", short: "Arrows", need: 5, value: (g) => g.track.arrowsEscaped },
+      balance: { arrowGap0: 9, arrowGapMin: 7, rollGap0: 3.4 } },
+    { id: "bistro-4", table: "bistro", name: "Chain Reaction", seconds: 90,
+      brief: "Let a crowd chase you, then lead it to a tray.", threats: {}, forms: { ring: 35 },
+      skill: { text: "Make a chain of 12", short: "Chain", need: 12, value: (g) => Math.max(g.chain, g.bestChain) },
+      balance: { clusterBase: 5, rollGap0: 2.2, maxAlive0: 24, rollSpeed0: 1.1, formGap0: 24 } },
+    { id: "bistro-5", table: "bistro", name: "Donut Dash", seconds: 45, boss: { kind: "donut", hp: 6 },
+      brief: "Runaway Donut arrives at 0:45. Only trays can hurt it.", threats: { arrow: 15 }, forms: {},
+      skill: { text: "Use 6 trays", short: "Trays", need: 6, value: (g) => g.traysUsed },
+      balance: {} }
+  ];
+
   // Bosses: hp in damage points, parts break off as hp falls.
   const BOSSES = {
     donut: { name: "Runaway Donut", hp: 12, parts: 4, r: 0.8 },
@@ -239,12 +265,14 @@
   function createGame(opts = {}) {
     const banquet = opts.mode === "banquet";
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
-    const B = banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
+    const stage = survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
+    const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
+      : banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
     const rand = rng(seed);
     const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
-    const table = survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
-    const T = banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
+    const table = stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
+    const T = stage ? Object.assign({}, TABLES[table], { threats: stage.threats, forms: stage.forms }) : banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
     const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
     const practice = !survivors && !!opts.practice;
     const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
@@ -274,7 +302,8 @@
       crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null, pops: [], patches: [], waves: [],
       trayQueue: [], events: [],
       // What happened in the run, for goals and the end screen.
-      track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0 },
+      track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
+      stage, skillDone: false,
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
       xp: 0, xpNeed: banquet ? B.barNeed : B.xpNeed0 || 0, cubes: [], coins: 0, bosses: [], bossesBeaten: 0, cleared: false, overtime: false, treatAt: 0,
@@ -345,7 +374,7 @@
           if (g.useKills[k] != null) { g.useKills[k]++; if (g.useKills[k] > (track.bestUse[k] || 0)) track.bestUse[k] = g.useKills[k]; }
         }
         if (survivors) {
-          const n = c.champ ? 5 : rand() < C.cube ? 1 : 0;
+          const n = stage && stage.cards === false ? 0 : c.champ ? 5 : rand() < C.cube ? 1 : 0;
           for (let i = 0; i < n; i++) dropCube(c.x + (rand() - 0.5) * 0.5 * (n > 1), c.y + (rand() - 0.5) * 0.5 * (n > 1));
           g.coins += (c.champ ? 2 : 0.1) * (by === "vortex" ? 2 * g.W.vortex.coinX : 1);
         }
@@ -510,6 +539,12 @@
       emit("cards", {});
     }
 
+    function stageClear() {
+      for (const c of g.crumbs) { kill(c, false); c.blastHit = null; pool.push(c); }
+      g.crumbs.length = 0;
+      g.cleared = true; g.clearTime = g.time; g.status = "cleared";
+      emit("cleared", {});
+    }
     function edgePoint(minDist) {
       const p = g.player;
       if (banquet) {
@@ -567,6 +602,7 @@
       }
     }
 
+    const arrowWatch = [];   // stages: groups still flying, and the hits taken before each
     function spawnArrows(forceSide) {
       const p = g.player, t = tnow();
       const from = first("arrow") === Infinity ? t : first("arrow");
@@ -592,6 +628,7 @@
         const c = makeCrumb("arrow", lead.x - dx * k * gap - dy * s * k * gap, lead.y - dy * k * gap + dx * s * k * gap);
         c.dx = dx; c.dy = dy; c.vx = dx * speed; c.vy = dy * speed;
       }
+      if (stage) arrowWatch.push({ t: B.arrowWarn + 2, hits: g.hits });
       emit("arrows", { x: lead.x, y: lead.y, dx, dy, n });
     }
 
@@ -931,11 +968,11 @@
     }
 
     // ── Survivors: bosses ─────────────────────────────────────────
-    function spawnBoss(kind, final) {
+    function spawnBoss(kind, final, hp) {
       const Bd = BOSSES[kind], p = g.player;
       const at = edgePoint(5) || { x: W / 2, y: p.y > H / 2 ? 1.5 : H - 1.5 };
       const b = { id: nextId++, kind, final, x: clamp(at.x, 1.2, W - 1.2), y: clamp(at.y, 1.2, H - 1.2), px: 0, py: 0, vx: 0, vy: 0,
-        r: Bd.r, hp: Bd.hp, maxHp: Bd.hp, parts: Bd.parts, partsLeft: Bd.parts, state: "enter", t: 0, mode: "", mt: 0, cd: 0,
+        r: Bd.r, hp: hp || Bd.hp, maxHp: hp || Bd.hp, parts: Bd.parts, partsLeft: Bd.parts, state: "enter", t: 0, mode: "", mt: 0, cd: 0,
         dx: 0, dy: 0, a: 0, segs: [], trail: [], arms: [], rot: 0, z: 0, tx: 0, ty: 0, targets: [] };
       b.px = b.x; b.py = b.y;
       if (kind === "donut") { b.a = Math.atan2(b.y - H / 2, b.x - W / 2); b.mt = 5; }
@@ -983,7 +1020,7 @@
       g.patches = g.patches.filter((q) => q.kind !== "sticky");
       emit("boss-down", { x: b.x, y: b.y, kind: b.kind, final: b.final, pts: Math.round(pts), name: BOSSES[b.kind].name });
       if (b.final && !g.cleared) {
-        g.cleared = true; g.clearTime = g.time; g.coins += 100;
+        g.cleared = true; g.clearTime = g.time; g.coins += stage ? 0 : 100;
         g.status = "cleared";
         emit("cleared", {});
       }
@@ -1211,7 +1248,22 @@
         if (g.courseT >= B.courseTime) { endCourse(); return g; }
       }
       // Survivors timeline.
-      if (survivors && !banquet) {
+      if (stage) {
+        for (let i = arrowWatch.length - 1; i >= 0; i--) {
+          const a = arrowWatch[i];
+          if ((a.t -= dt) > 0) continue;
+          arrowWatch.splice(i, 1);
+          if (a.hits === g.hits) track.arrowsEscaped++;
+        }
+        if (!g.skillDone && stage.skill.value(g) >= stage.skill.need) { g.skillDone = true; emit("skill", {}); }
+        if (g.clock >= stage.seconds) {
+          if (!stage.boss) { stageClear(); return g; }
+          if (!g.bosses.length && !g.bossesBeaten) spawnBoss(stage.boss.kind, true, stage.boss.hp);
+        } else if (stage.boss && g.clock >= stage.seconds - 3 && !banners.boss) {
+          banners.boss = true; emit("banner", { text: BOSSES[stage.boss.kind].name + " incoming!", boss: true });
+        }
+      }
+      if (survivors && !banquet && !stage) {
         const c = g.clock, once = (key, fn) => { if (!banners[key]) { banners[key] = true; fn(); } };
         if (c >= B.specialFrom) once("special", () => emit("banner", { text: CRUMBS[T.special[0]].name + "s arrive" }));
         if (c >= B.champFrom) once("champ", () => emit("banner", { text: "Golden champions! They take more hits" }));
@@ -1599,7 +1651,7 @@
           const q = g.cubes[i];
           q.t += dt;
           const dx = p.x - q.x, dy = p.y - q.y, d = hyp(dx, dy);
-          if (d < p.r + 0.2) { g.cubes.splice(i, 1); emit("cube", { x: q.x, y: q.y }); gainXp(1); continue; }
+          if (d < p.r + 0.2) { g.cubes.splice(i, 1); track.cubes++; emit("cube", { x: q.x, y: q.y }); gainXp(1); continue; }
           if (d < R) { const s = Math.min(d, (4 + 6 * (1 - d / R)) * dt); q.x += (dx / d) * s; q.y += (dy / d) * s; }
           else if (q.t > B.cubeLife) g.cubes.splice(i, 1);
         }
@@ -1743,7 +1795,7 @@
   }
 
   const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
-    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick: autoCard };
+    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);

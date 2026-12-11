@@ -368,3 +368,19 @@ a.btn { text-decoration: none; text-align: center; }
 /* Banquet: the table runs under the score, so fade it behind the HUD. */
 body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset: -80px -20px -18px; background: linear-gradient(rgba(255, 248, 236, .94) 72%, rgba(255, 248, 236, 0)); pointer-events: none; }
 .modes:has(#go-banquet) #go-banquet, #go-banquet { grid-column: 1 / -1; }
+
+/* Bistro stages and their stars. */
+.stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.stage-grid button { min-height: 58px; padding: 6px 2px; border-radius: 14px; border: 2px solid transparent; background: #fff; box-shadow: 0 2px 0 var(--line); display: grid; place-items: center; align-content: center; gap: 2px; }
+.stage-grid button b { font-size: 1.1rem; }
+.stage-grid button.full { grid-column: 1 / -1; min-height: 48px; }
+.stage-grid small { color: var(--soft); font-weight: 600; }
+.stage-grid button[aria-pressed="true"] { border-color: var(--sun); background: #fff4d6; }
+.stage-grid button.locked { opacity: .6; }
+.stars { font-size: .8rem; letter-spacing: 1px; color: #d9cbb8; }
+.stars i { font-style: normal; color: #e09a12; }
+.star-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.star-list li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 10px 12px; font-weight: 700; box-shadow: 0 2px 0 var(--line); }
+.star-list i { font-style: normal; font-size: 1.3rem; line-height: 1; color: #d9cbb8; }
+.star-list .got-star i { color: #e09a12; }
+.star-list small { margin-left: auto; color: var(--soft); font-weight: 800; }
