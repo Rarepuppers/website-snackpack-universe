@@ -41,3 +41,8 @@ test("a big hole keeps its own speed", () => {
   game.hole.r = 3;
   assert.equal(game.speed(),own(game));
 });
+
+test("BALANCE.md matches the engine", () => {
+  const { doc, file } = require("./balance.cjs");
+  assert.equal(require("node:fs").readFileSync(file,"utf8"),doc,"run node dev/balance.cjs --write");
+});
