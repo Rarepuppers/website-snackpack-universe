@@ -84,22 +84,24 @@ export function seekerScreen(stars,selected,portraitFor) {
   <img src="${portraitFor(outfit)}" alt=""><span><span class="card-title">${outfit.name}</span>
   <small>${stars<outfit.stars?`Unlocks at ${outfit.stars} stars`:selected===i?'Wearing':'Try on'}</small></span></button>`).join('')}</div>`,`<span class="badge">${stars} stars</span>`);
 }
-export function settingsScreen(settings) {
+export function settingsScreen(settings,native=false,benchmark=false) {
   const toggle=(key,label)=>`<label class="setting"><span>${label}</span><input type="checkbox" data-setting="${key}" ${settings[key]?'checked':''}></label>`;
   const volume=(key,label)=>`<label class="setting"><span>${label}</span><input type="range" min="0" max="100" data-setting="${key}" value="${settings[key]}"></label>`;
   return page('Settings',`<div class="settings-grid"><section class="panel settings-group"><h3>Play your way</h3>
   ${toggle('large','Large Targets')}${toggle('calm','Reduce Motion')}${toggle('safe','Colour-blind Safe')}${toggle('left','Left-handed tray')}${toggle('kid','Kid Mode')}
   </section><section class="panel settings-group"><h3>Sound and touch</h3>${volume('music','Music')}${volume('sound','Sound effects')}${toggle('haptic','Haptics')}
-  </section></div>`);
+  </section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
+  ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`);
 }
 export function pauseScreen(place,id) {
   const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
   <div class="actions">${button('Resume','on','primary','play')}${button('Restart','restart')}${button('Leave hunt','leave')}</div></div>`;
 }
-export function lockedScreen(place) {
+export function lockedScreen(place,native=false) {
   return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game</h2>
-    <p>${place.name} is part of the Full Game. The web edition includes Bakery Hills and the rotating Daily Hunt.</p><div class="actions">${button('Back','back','primary')}</div></div>`;
+    <p>${place.name} is part of the Full Game.${native?'':' The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
+    <div class="actions">${native?button('Unlock Full Game','billing','primary'):''}${button('Back','back',native?'':'primary')}</div></div>`;
 }
 export function noticeScreen(title, text) {
   return `<div class="dialog-content"><h2 id="title">${title}</h2><p>${text}</p><div class="actions">${button('Back','back','primary')}</div></div>`;
