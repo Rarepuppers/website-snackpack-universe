@@ -176,17 +176,20 @@ export async function showBoard(canvas, game, view) {
   camera.position.set(...artistCamera);
   camera.lookAt(0,.06,0);
   camera.updateMatrixWorld();
+  const fullBleed=document.documentElement.hasAttribute('data-native-full-bleed');
+  const field=fullBleed?canvas.parentElement:canvas;
+  const viewCamera=fullBleed?camera.clone():camera;
   const vector=new T.Vector3();
   const ray=new T.Raycaster();
   const ground=new T.Plane(new T.Vector3(0,1,0),-.04);
   function project(x,z,y=.11) {
-    cameraFit(camera,canvas);
+    cameraFit(camera,field);
     vector.set(x,y,z).project(camera);
     return {left:(vector.x+1)*50,top:(1-vector.y)*50};
   }
   function worldAt(clientX,clientY) {
-    const rect=canvas.getBoundingClientRect();
-    cameraFit(camera,canvas);
+    const rect=field.getBoundingClientRect();
+    cameraFit(camera,field);
     ray.setFromCamera({x:(clientX-rect.left)/rect.width*2-1,y:1-(clientY-rect.top)/rect.height*2},camera);
     ray.ray.intersectPlane(ground,vector);
     return {x:vector.x,z:vector.z};
@@ -556,8 +559,17 @@ export async function showBoard(canvas, game, view) {
     if (w!==width || h!==height) {
       width=w;
       height=h;
-      cameraFit(camera,canvas);
+      cameraFit(camera,field);
       renderer.setSize(w,h,false);
+    }
+    if (fullBleed) {
+      // Extend the same projection beyond the safe field without moving towers or touch targets.
+      const safe=field.getBoundingClientRect();
+      const full=canvas.getBoundingClientRect();
+      if (safe.width>0 && safe.height>0) {
+        viewCamera.copy(camera,false);
+        viewCamera.setViewOffset(safe.width,safe.height,full.left-safe.left,full.top-safe.top,full.width,full.height);
+      }
     }
     for (const tower of state.towers) {
       const existing=visuals.get(tower.plotId);
@@ -621,7 +633,7 @@ export async function showBoard(canvas, game, view) {
     syncInstances(state,fraction);
     syncStatuses(state);
     syncFrostBursts(state.tick);
-    renderer.render(scene,camera);
+    renderer.render(scene,viewCamera);
   }
 
   return {

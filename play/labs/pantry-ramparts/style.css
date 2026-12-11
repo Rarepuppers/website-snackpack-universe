@@ -1,5 +1,9 @@
 :root {
   color-scheme: dark;
+  --safe-top: max(env(safe-area-inset-top), var(--host-top, 0px));
+  --safe-right: max(env(safe-area-inset-right), var(--host-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--host-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left), var(--host-left, 0px));
   --wood: #271c1a;
   --ink: #2d2119;
   --parchment: #f4dcab;
@@ -25,7 +29,7 @@ h1,h2,p {margin:0}
 h1,h2 {font-family:var(--serif);line-height:1.03;letter-spacing:-.035em}
 h2 {font-size:clamp(24px,5vw,42px)}
 small {font-weight:650}
-.screen {position:relative;isolation:isolate;min-height:100svh;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;background:radial-gradient(ellipse at 65% 38%,#68412d,#211916 75%)}
+.screen {position:relative;isolation:isolate;min-height:100svh;padding:max(12px,var(--safe-top)) max(16px,var(--safe-right)) max(12px,var(--safe-bottom)) max(16px,var(--safe-left));display:grid;background:radial-gradient(ellipse at 65% 38%,#68412d,#211916 75%)}
 .screen:before {content:"";position:absolute;z-index:-2;inset:0;background:center/cover no-repeat url("assets/art/bridge-press.webp")}
 .home:after,.reserve:after {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#241812 3%,#241812ef 29%,#28191059 56%,transparent 80%)}
 .home {align-content:center;justify-items:start}
@@ -177,7 +181,7 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 #adult-answer {width:90px;min-height:48px;padding:7px 12px;font:inherit}
 .big {font-size:18px}
 @media(max-width:720px) {
-  .screen {padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .screen {padding-left:max(12px,var(--safe-left));padding-right:max(12px,var(--safe-right))}
   .subtitle {margin:10px 0 14px}
   .atlas-brief {padding:10px;gap:6px}
   .atlas-brief h3 {font-size:21px}
@@ -279,6 +283,21 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
   .live-battle {min-height:580px;height:auto;grid-template-rows:auto minmax(290px,52vh) auto}
 }
 #battle-canvas.unavailable-canvas {opacity:0}
+
+/* Native scenery bleeds behind the HUD. The board's grid row still bounds all battle controls. */
+[data-native-full-bleed] .live-battle {min-height:100svh;background:radial-gradient(ellipse,#74513d,#39251b)}
+[data-native-full-bleed] .live-battle .board {isolation:auto;overflow:visible;border:0;border-radius:0;background:none}
+[data-native-full-bleed] #battle-canvas,[data-native-full-bleed] #fallback-art {position:fixed;z-index:0}
+[data-native-full-bleed] #fallback-art {object-fit:cover}
+[data-native-full-bleed] :is(#fallback-route,#actors,#plots,#battle-overlay) {z-index:1}
+[data-native-full-bleed] dialog {
+  inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  width:min(480px,96vw,calc(100vw - var(--safe-left) - var(--safe-right)));
+  max-height:calc(100svh - var(--safe-top) - var(--safe-bottom));
+}
+[data-native-full-bleed] dialog .panel {
+  max-height:calc(100svh - var(--safe-top) - var(--safe-bottom) - 24px);
+}
 
 .lab-tool {width:min(100% - 32px,850px);margin:22px auto;display:grid;gap:12px}
 .lab-tool canvas {width:100%;height:auto;aspect-ratio:850/550;touch-action:none;border:1px solid #b88961}

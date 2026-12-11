@@ -491,10 +491,10 @@ function renderFrame(now) {
       carry-=step;
     }
   }
-  const canvas=app.querySelector('#battle-canvas');
-  if (lastWidth!==canvas.clientWidth || lastHeight!==canvas.clientHeight) {
-    lastWidth=canvas.clientWidth;
-    lastHeight=canvas.clientHeight;
+  const field=app.querySelector('#board');
+  if (lastWidth!==field.clientWidth || lastHeight!==field.clientHeight) {
+    lastWidth=field.clientWidth;
+    lastHeight=field.clientHeight;
     plotControls();
   }
   deliverFeedback();
