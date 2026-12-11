@@ -15,7 +15,7 @@ const TS = window.TiltSurvivors;
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const BOT = query.get("bot") === "1";
-// ?banquet=1 opens the big-board prototype. Its runs are never saved.
+// ?banquet=1 opens the big-board mode while it is being tested.
 const BANQUET = query.get("banquet") === "1" || window.TiltSurvivorsNative?.banquet === true;
 const BOT_MODE = query.get("mode") === "survivors" ? "survivors" : "classic";
 const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb speed and crowd on screen
@@ -1416,14 +1416,16 @@ function pause() {
     ${save.control === "tilt" ? `<button type="button" class="btn" id="recal">Recalibrate tilt</button>` : ""}
     ${bistroGuide ? '<button type="button" class="btn" id="skip-tips">Hide Bistro tips</button>' : ""}
     ${diagnosticsOn() ? '<button type="button" class="btn" id="qa-report">Performance report</button>' : ""}
+    ${g.banquet ? '<button type="button" class="btn" id="restart">Start again</button>' : ""}
     <button type="button" class="btn" id="quit">Quit to menu</button>`);
+  if ($("restart")) $("restart").onclick = () => { recordBanquet(g); playButton(startBanquet); };
   $("resume").onclick = () => renewTiltIfNeeded() ? calibrateScreen(resumeRun, { reuse: true }) : resumeRun();
   wireSight(pause);
   if ($("picks")) $("picks").onclick = () => { setPicks(save.picks === "auto" ? "choose" : "auto"); pause(); $("picks").focus(); };
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);
-  $("quit").onclick = () => menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic");
+  $("quit").onclick = () => { if (g.banquet) recordBanquet(g); menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic"); };
 }
 $("pause").onclick = pause;
 document.addEventListener("visibilitychange", () => setMotionActive(!document.hidden && window.TiltSurvivorsNative?.active !== false));
@@ -1489,12 +1491,27 @@ function gameOver() {
 
 // Banquet prototype: its own start and result pages, and one best score kept
 // apart from the save.
-const BANQUET_BEST = "sp_tilt_banquet_best";
-function banquetBest() { try { return Number(localStorage.getItem(BANQUET_BEST)) || 0; } catch (err) { return 0; } }
+// Banquet bests live in the main save, apart for Tilt and Thumbstick, so the
+// app keeps them between launches.
+const banquetKey = (control) => `banquet:bistro:${scoreControl(control)}`;
+const banquetRecord = (control) => ({ bestScore: 0, bestCourse: 0, runs: 0, clears: 0, flawless: 0, ...save.records[banquetKey(control)] });
+// Called once a run ends, including a run quit or restarted from Pause.
+// Returns the record as it stood before, and whether this run beat it.
+function recordBanquet(g) {
+  const before = banquetRecord(runControl), score = Math.floor(g.score);
+  if (g.recorded || BOT || controlSwitched) return { before, isBest: false };
+  g.recorded = true;
+  save.records[banquetKey(runControl)] = {
+    bestScore: Math.max(before.bestScore, score), bestCourse: Math.max(before.bestCourse, g.course), runs: before.runs + 1,
+    clears: before.clears + (g.cleared ? 1 : 0), flawless: before.flawless + (g.cleared && !g.hits ? 1 : 0)
+  };
+  persist();
+  return { before, isBest: score > before.bestScore };
+}
 function banquetPage() {
   if (!open("character", save.character)) save.character = "corgi";
   renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
-  const best = banquetBest();
+  const rec = banquetRecord(save.control);
   show(`
     <p class="kicker">Banquet · test version</p>
     <h2 id="sheet-title">A table four screens big</h2>
@@ -1505,7 +1522,8 @@ function banquetPage() {
     </div></div>
     <button type="button" class="btn primary" id="play">Play Banquet</button>
     <div class="choose"><span>Hero</span><div class="chips">${heroChips("character", save.character)}</div></div>
-    <p class="note">Five courses and two bosses. About seven minutes.${best ? ` Best ${best.toLocaleString()}.` : ""}</p>
+    ${rec.bestScore ? `<p class="note"><b>Best ${rec.bestScore.toLocaleString()}</b> with ${save.control === "tilt" ? "Tilt" : "Thumbstick"} · ${rec.clears ? `served ${rec.clears} ${rec.clears === 1 ? "time" : "times"}` : `reached course ${rec.bestCourse} of ${TS.BANQUET.courses}`}</p>` : ""}
+    <p class="note">Five courses and two bosses. About seven minutes.</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
   sheet.querySelectorAll("[data-character]").forEach((b) => b.onclick = () => { const v = b.dataset.character; if (!open("character", v)) return lockedPreview("character", v); save.character = v; persist(); menu(); });
@@ -1519,11 +1537,10 @@ function startBanquet() {
   if (!BOT) coach(save.control === "tilt" ? "Tilt to roam. Follow the gold arrow." : "Push anywhere to roam. Follow the gold arrow.");
 }
 function banquetOver() {
-  const g = game, score = Math.floor(g.score), best = banquetBest(), isBest = score > best;
-  if (isBest && !BOT) { try { localStorage.setItem(BANQUET_BEST, score); } catch (err) { /* private mode */ } }
+  const g = game, score = Math.floor(g.score), { before, isBest } = recordBanquet(g), best = before.bestScore;
   if (BOT) { setTimeout(startBanquet, 1500); return; }
-  Sound.play(g.cleared ? "table_cleared" : "run_end", "chime");
-  const threat = TS.CRUMBS[g.cause]?.name;
+  Sound.play(g.cleared ? "table_cleared" : isBest && best ? "new_best" : "run_end", "chime");
+  const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
   show(`
     <p class="kicker">Banquet · ${runControl === "tilt" ? "Tilt" : "Thumbstick"}</p>
     <h2 id="sheet-title">${g.cleared ? "Banquet served!" : isBest && best ? "New best!" : "Out of hearts!"}</h2>
@@ -1534,8 +1551,8 @@ function banquetOver() {
       <div><b>${g.ordersDone}</b><small>Orders served</small></div>
       <div><b>${g.kills}</b><small>Crumbs cleared</small></div>
     </div>
-    <p class="note">Best ${Math.max(best, score).toLocaleString()}</p>
-    <button type="button" class="btn primary" id="again">Play again</button>
+    <p class="note">${controlSwitched ? "Controls changed during this run, so the score does not count." : isBest ? (best ? `New best! Beat ${best.toLocaleString()} by ${(score - best).toLocaleString()}.` : "Your first score to beat.") : `Best ${best.toLocaleString()} · ${(best - score).toLocaleString()} to go`}</p>
+    <button type="button" class="btn primary" id="again">${g.cleared ? "Play again" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   $("again").onclick = () => playButton(startBanquet);
   $("tomenu").onclick = () => menu("banquet");
