@@ -21,15 +21,22 @@ export const outfits = [
   {name:'Parade Helper', stars:9, head:'party', held:'balloon', shirt:4},
 ];
 export function homeScreen(canResume) {
-  return `<section class="home"><div class="home-menu">
-  <h1 id="title" class="home-title">Who’s <span>Hiding?</span><small>Seek &amp; Find</small></h1>
-  <div class="home-actions">
-  ${button(canResume?'Carry on':'Choose a place',canResume?'resume':'places','primary','play')}
-  ${button(canResume?'Choose a place':'Daily Hunt',canResume?'places':'daily','honey',canResume?'':'day')}
-  ${button('Sticker Book','stickers','','book')}</div>
-  <nav class="home-links" aria-label="Seeker and settings">${canResume?button('Daily Hunt','daily','','day'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}</nav></div>
-  <figure class="hero"><img src="${imageFor(bakery)}" alt="A toy diorama of the Harvest Fair"><figcaption><span>First place</span>${bakery.name}</figcaption></figure></section>`;
+  return `<section class="home home-peek">
+  <picture class="peek-art" aria-hidden="true"><img src="./assets/hiding-hero.webp" alt="" fetchpriority="high"></picture>
+  <div class="home-menu">
+    <h1 id="title" class="home-title">Who’s <span>Hiding?</span><small>Seek &amp; Find</small></h1>
+    <div class="home-actions">
+      ${button(canResume?'Carry on':'Choose a place',canResume?'resume':'places','primary','play')}
+      ${button(canResume?'Choose a place':'Daily Hunt',canResume?'places':'daily','honey',canResume?'':'day')}
+      ${button('Sticker Book','stickers','','book')}
+    </div>
+    <nav class="home-links" aria-label="Daily Hunt, Seeker and settings">
+      ${canResume?button('Daily Hunt','daily','','day'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
+    </nav>
+  </div>
+  </section>`;
 }
+
 export function placeScreen(progress, canPlay, review=false) {
   return page('Choose a place', `<div class="place-grid">${PLACES.map(place => {
     const unlocked=canPlay(place);
