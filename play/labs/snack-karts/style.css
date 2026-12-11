@@ -1,4 +1,8 @@
 :root {
+  --safe-top: max(env(safe-area-inset-top), var(--host-top, 0px));
+  --safe-right: max(env(safe-area-inset-right), var(--host-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--host-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left), var(--host-left, 0px));
   color-scheme: dark;
   font: 500 16px/1.4 ui-rounded, "Trebuchet MS", system-ui, sans-serif;
   color: #fff8e8;
@@ -36,9 +40,9 @@ button:active { filter: brightness(.88); }
 }
 .hud {
   position: absolute;
-  top: max(var(--margin), env(safe-area-inset-top));
-  left: max(var(--margin), env(safe-area-inset-left));
-  right: max(var(--margin), env(safe-area-inset-right));
+  top: max(var(--margin), var(--safe-top));
+  left: max(var(--margin), var(--safe-left));
+  right: max(var(--margin), var(--safe-right));
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -69,7 +73,7 @@ button:active { filter: brightness(.88); }
 }
 .starting-grid {
   position: absolute;
-  top: calc(max(var(--margin), env(safe-area-inset-top)) + 59px);
+  top: calc(max(var(--margin), var(--safe-top)) + 59px);
   left: 50%;
   transform: translateX(-50%);
   width: min(310px, calc(100% - 26px));
@@ -122,11 +126,11 @@ button:active { filter: brightness(.88); }
 .pedals {
   position: absolute;
   width: 100%;
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px);
+  bottom: calc(max(var(--margin), var(--safe-bottom)) + 25px);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
-  padding-inline: max(17px, env(safe-area-inset-left)) max(17px, env(safe-area-inset-right));
+  padding-inline: max(17px, var(--safe-left)) max(17px, var(--safe-right));
 }
 .pedals button {
   background: #34251de8;
@@ -147,7 +151,7 @@ button:active { filter: brightness(.88); }
 .steering-hint {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 145px);
+  bottom: calc(max(var(--margin), var(--safe-bottom)) + 145px);
   width: fit-content;
   max-width: calc(100% - 24px);
   margin: 0 auto;
@@ -160,7 +164,7 @@ button:active { filter: brightness(.88); }
 }
 .big-text .steering-hint { font-size: 15px; }
 .steering-hint[data-gesture] {
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 182px);
+  bottom: calc(max(var(--margin), var(--safe-bottom)) + 182px);
   padding: 7px 12px;
   border: 1px dashed #ffda8a;
   background: #30211bdf;
@@ -173,7 +177,7 @@ button:active { filter: brightness(.88); }
 }
 .drift-meter {
   position: absolute;
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 89px);
+  bottom: calc(max(var(--margin), var(--safe-bottom)) + 89px);
   left: 50%;
   transform: translateX(-50%);
   width: 122px;
@@ -193,7 +197,7 @@ button:active { filter: brightness(.88); }
 [data-tier="3"] i:nth-child(3) { background: #ca92ff; }
 .control-tip {
   display: block;
-  padding-bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 2px);
+  padding-bottom: calc(max(var(--margin), var(--safe-bottom)) + 2px);
   min-height: 24px;
   color: #fff4d9;
   text-align: center;
@@ -207,8 +211,8 @@ button:active { filter: brightness(.88); }
   display: grid;
   place-items: center;
   overflow: auto;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right))
+    max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
   background: linear-gradient(110deg,#28191091,#2619131a 78%), #281a1046;
 }
 .panel {
@@ -276,16 +280,16 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   #game { max-width: none; }
-  .hud { right: max(var(--margin), env(safe-area-inset-right)); justify-content: start; }
+  .hud { right: max(var(--margin), var(--safe-right)); justify-content: start; }
   #pause { margin-inline-start: auto; }
   .pedals { grid-template-columns: auto auto 1fr auto; column-gap: 10px; }
   .pedals [data-steer="-1"] { grid-column: 2; }
   .pedals #brake { grid-column: 4; }
   .pedals button { width: 65px; height: 52px; }
-  .steering-hint { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 84px); }
-  .steering-hint[data-gesture] { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 72px); }
-  .drift-meter { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 25px); }
-  #drive .item-button { bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 79px); }
+  .steering-hint { bottom: calc(max(var(--margin), var(--safe-bottom)) + 84px); }
+  .steering-hint[data-gesture] { bottom: calc(max(var(--margin), var(--safe-bottom)) + 72px); }
+  .drift-meter { bottom: calc(max(var(--margin), var(--safe-bottom)) + 25px); }
+  #drive .item-button { bottom: calc(max(var(--margin), var(--safe-bottom)) + 79px); }
   .starting-grid { width: min(470px, calc(100% - 28px)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .race-message { inset-block-start: 34%; }
   [data-screen="menu"] .home-hero { aspect-ratio: 3.3; }
@@ -298,8 +302,8 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .results li { display: grid; grid-template-columns: 2ch 1fr max-content; gap: 9px; align-items: center;
   padding: 6px 8px; border-bottom: 1px solid #f7dca427; font-size: 14px; }
 .results li[data-player] { color: #ffe1a0; border-radius: 9px; background: #76513b; font-weight: 800; }
-.item-button { position: absolute; right: max(17px, env(safe-area-inset-right));
-  bottom: calc(max(var(--margin), env(safe-area-inset-bottom)) + 93px);
+.item-button { position: absolute; right: max(17px, var(--safe-right));
+  bottom: calc(max(var(--margin), var(--safe-bottom)) + 93px);
   min-width: 55px; min-height: 44px; max-width: 105px; padding: 4px 7px; font-size: 10px;
   background: #35251dea; border-color: var(--line); color: var(--cream); pointer-events: auto; }
 .item-button img { display: block; width: 35px; height: 35px; margin: auto; object-fit: contain; }
@@ -309,7 +313,7 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 .item-button[data-sugar] { border-color: #e8b6ff; background: #543552; }
 .lesson-tip {
   position: fixed;
-  top: max(67px, calc(env(safe-area-inset-top) + 53px));
+  top: max(67px, calc(var(--safe-top) + 53px));
   inset-inline: 16px;
   width: fit-content;
   max-width: calc(100% - 32px);
@@ -365,7 +369,7 @@ input[type="checkbox"] { accent-color: #ffd37c; width: 17px; height: 17px; }
 
 .ghost-label {
   position: absolute;
-  top: max(62px, calc(env(safe-area-inset-top) + 62px));
+  top: max(62px, calc(var(--safe-top) + 62px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
