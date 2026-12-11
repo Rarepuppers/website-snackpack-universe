@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bakery Hills place editor</title>
+<link rel="stylesheet" href="../ui-kit.css">
+<style>
+body{padding:12px}label{display:inline-flex;align-items:center;gap:6px}
+header,section{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+canvas{display:block;width:100%;height:56vh;border-radius:12px}
+output{display:block;margin-block:8px}
+table{border-collapse:collapse;text-align:left}th,td{padding:4px 10px;border-bottom:1px solid var(--edge)}
+</style>
+</head>
+<body>
+<header><h1>Bakery Hills place editor</h1><a href="./gallery.html">Asset gallery</a></header>
+<section>
+  <label>Hunt <select id="hunt"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>Seed <input id="seed" type="number" value="0" min="0" size="5"></label>
+  <label>Prop <select id="prop"></select></label>
+  <label>Rotation <input id="angle" type="number" value="0" step="15" size="4"></label>
+  <label>Scale <input id="scale" type="number" value="1" min=".2" max="3" step=".1" size="4"></label>
+  <button class="button" id="preview">Preview crowd</button>
+  <button class="button" id="place" aria-pressed="false">Place a prop</button>
+  <button class="button" id="undo">Undo prop</button>
+  <button class="button primary" id="export">Export JSON</button>
+</section>
+<canvas id="scene" aria-label="Bakery Hills scene and cast preview"></canvas>
+<output id="status" aria-live="polite"></output>
+<table><thead><tr><th>Target</th><th>Location</th><th>Visible estimate</th><th>Difficulty</th></tr></thead><tbody id="targets"></tbody></table>
+<script type="module" src="./place-editor.js"></script>
+</body>
+</html>

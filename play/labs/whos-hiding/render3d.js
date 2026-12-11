@@ -50,10 +50,10 @@ void main() {
 }`;
 const INK_FRAG = 'void main() { gl_FragColor = vec4(.17, .12, .15, 1.); }';
 
-export function createView(canvas, place) {
+export function createView(canvas, place, bank) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setClearColor('#6aa552'); renderer.info.autoReset = false;
+  renderer.setClearColor('#aea16e'); renderer.info.autoReset = false;
   const u = { uTime: { value: 0 }, uOutline: { value: 0 }, uMotion: { value: 1 }, uMode: { value: 0 }, uSolo: { value: 0 }, uFlat: { value: 0 } };
   const outline = { value: .012 };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u });
@@ -81,12 +81,16 @@ export function createView(canvas, place) {
   const register = map => (it, geo, slot) => { if (!map.has(it.id)) map.set(it.id, []); map.get(it.id).push([geo, slot]); };
 
   // The place: ground, paths, props and gags never change during a hunt.
-  const b = place.bounds;
-  instanced(KIT.groundMesh(80, 60, '#6aa552'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
-  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, '#8fc866'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
-  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, '#ecd9a6'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
-  for (const type of new Set(place.props.map(p => p[0]))) instanced(KIT.propMesh(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props);
-  place.gags.forEach((g, i) => { const [type, x, z, deg, s] = g.prop; instanced(KIT.propMesh(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) }); });
+  let b = place.bounds;
+  instanced(KIT.groundMesh(80, 60, '#908666'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
+  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, '#a1ad70'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
+  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, '#dfc69c'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
+  const fromBank = (key,build) => bank?.get(key)?.clone() ?? build();
+  if (place.paving) instanced(KIT.groundDecor(place),[{matrix:matrix(0,0,0)}],props,{material:flat,inked:false});
+  const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
+  const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand']);
+  for (const type of new Set(place.props.map(p => p[0]))) instanced(propGeometry(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props, { inked: inkedProps.has(type) });
+  place.gags.forEach((g, i) => { const [type, x, z, deg, s] = g.prop; instanced(propGeometry(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) }); });
   const propInks = inks.length;
 
   function meshesOf(f) {
@@ -94,16 +98,18 @@ export function createView(canvas, place) {
     return [f.kind === 'golden' ? 'golden/' : `${f.kind}/${f.look}`];
   }
   function geometry(key) {
+    if (bank?.has(key)) return bank.get(key).clone();
     const [kind, a, c] = key.split('/');
-    return { body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), golden: KIT.goldenMesh }[kind]();
+    return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : SHIRTS[f.shirt]?.[1], legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
+  const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
   function setCrowd(figures) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
     const groups = new Map();
     for (const f of figures) for (const key of meshesOf(f)) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item(f, matrix(f.x, f.y, f.z, f.rot, f.scale))); }
-    for (const [key, items] of groups) instanced(geometry(key), items, crowd, { register: register(slots) });
+    for (const [key, items] of groups) instanced(geometry(key), items, crowd, { inked: outlinedParts.has(key.split('/')[0]), register: register(slots) });
     const disc = new THREE.InstancedMesh(new THREE.CircleGeometry(.2, 8).rotateX(-Math.PI / 2), shade, figures.length);
     figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x, f.y + .012, f.z, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
   }
@@ -114,7 +120,8 @@ export function createView(canvas, place) {
   function clampView() {
     view.scale = Math.max(minScale(), Math.min(MAX, view.scale));
     const hx = Math.max(0, (b.x1 - b.x0) / 2 + .75 - view.w / 2 / view.scale), hz = Math.max(0, (b.z1 - b.z0) / 2 + .5 - view.h / 2 / (view.scale * S));
-    view.x = Math.max(-hx, Math.min(hx, view.x)); view.z = Math.max(-hz, Math.min(hz, view.z));
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    view.x = Math.max(cx - hx, Math.min(cx + hx, view.x)); view.z = Math.max(cz - hz, Math.min(cz + hz, view.z));
   }
   function aim(v) {
     cam.left = -v.w / 2 / v.scale; cam.right = -cam.left; cam.top = v.h / 2 / v.scale; cam.bottom = -cam.top;
@@ -123,24 +130,45 @@ export function createView(canvas, place) {
   }
   function resize() { view.w = canvas.clientWidth || innerWidth; view.h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(view.w, view.h, false); clampView(); }
 
-  // Loupe: the scene again at 2.5x, drawn through a round window.
-  const LR = 78, loupeRT = new THREE.WebGLRenderTarget(LR * 4, LR * 4, { samples: 4 });
+  // Magnify the currently rendered pixels without submitting the crowd twice.
+  const LR = 78, zoom = 2.5;
   const loupeScene = new THREE.Scene(), loupeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  loupeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, transparent: true, uniforms: { t: { value: loupeRT.texture } },
-    vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ float r=length(v-.5)*2.; if(r>1.) discard; gl_FragColor = r>.94 ? vec4(1.,.97,.9,1.) : r>.91 ? vec4(.17,.12,.15,1.) : texture2D(t,v); }' })));
+  const frameImage = { value:null };
+  const sampleOffset = { value:new THREE.Vector2() };
+  const loupeMaterial = new THREE.ShaderMaterial({ depthTest:false, depthWrite:false, uniforms:{ frameImage, sampleOffset },
+    vertexShader:'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader:'uniform sampler2D frameImage; uniform vec2 sampleOffset; varying vec2 v; void main(){ float r=length(v-.5)*2.; if(r>1.) discard; gl_FragColor = r>.94 ? vec4(1.,.97,.9,1.) : r>.91 ? vec4(.17,.12,.15,1.) : texture2D(frameImage,clamp(v+sampleOffset,0.,1.)); }',
+  });
+  loupeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),loupeMaterial));
 
   function render(loupe) {
     renderer.info.reset(); renderer.autoClear = true;
     outline.value = 1.15 / view.scale; aim(view); renderer.render(scene, cam);
     if (!loupe) return;
-    const at = toWorld(loupe.x, loupe.y), scale = Math.min(view.scale * 2.5, 170);
-    outline.value = 1.4 / scale; aim({ x: at.x, z: at.z, scale, w: LR * 2, h: LR * 2 });
-    renderer.setRenderTarget(loupeRT); renderer.render(scene, cam); renderer.setRenderTarget(null);
-    const cx = Math.max(LR, Math.min(view.w - LR, loupe.x)), above = loupe.y - 90 - LR, cy = above > LR ? above : loupe.y + 90 + LR > view.h - LR ? view.h / 2 : loupe.y + 90 + LR;
-    const px = Math.abs(cx - loupe.x) < LR && Math.abs(cy - loupe.y) < LR ? (loupe.x > view.w / 2 ? loupe.x - LR - 60 : loupe.x + LR + 60) : cx;
-    renderer.autoClear = false; renderer.setViewport(px - LR, view.h - cy - LR, LR * 2, LR * 2); renderer.render(loupeScene, loupeCam);
-    renderer.setViewport(0, 0, view.w, view.h); renderer.autoClear = true;
+    const ratio=renderer.getPixelRatio();
+    const radius=Math.min(LR,view.h/2-4,view.w/2-4);
+    if (radius < 1) return;
+    const pixels=Math.max(1,Math.round(radius*2*ratio/zoom));
+    if(frameImage.value?.image.width!==pixels) {
+      frameImage.value?.dispose();
+      frameImage.value=new THREE.FramebufferTexture(pixels,pixels);
+      frameImage.value.minFilter=THREE.LinearFilter;
+      frameImage.value.magFilter=THREE.LinearFilter;
+    }
+    const midX=loupe.x*ratio, midY=canvas.height-loupe.y*ratio;
+    const snapX=Math.max(0,Math.min(canvas.width-pixels,Math.round(midX-pixels/2)));
+    const snapY=Math.max(0,Math.min(canvas.height-pixels,Math.round(midY-pixels/2)));
+    sampleOffset.value.set((midX-snapX-pixels/2)/pixels,(midY-snapY-pixels/2)/pixels);
+    renderer.copyFramebufferToTexture(frameImage.value,new THREE.Vector2(snapX,snapY));
+    const cx=Math.max(radius,Math.min(view.w-radius,loupe.x));
+    const above=loupe.y-90-radius, below=loupe.y+90+radius;
+    const cy=above>radius?above:below<view.h-radius?below:view.h/2;
+    const side=loupe.x>view.w/2?loupe.x-radius-60:loupe.x+radius+60;
+    const px=Math.abs(cx-loupe.x)<radius&&Math.abs(cy-loupe.y)<radius?side:cx;
+    renderer.autoClear=false;
+    renderer.setViewport(px-radius,view.h-cy-radius,radius*2,radius*2);
+    renderer.render(loupeScene,loupeCam);
+    renderer.setViewport(0,0,view.w,view.h); renderer.autoClear=true;
   }
   const toWorld = (px, py) => ({ x: view.x + (px - view.w / 2) / view.scale, z: view.z + (py - view.h / 2) / (view.scale * S) });
   const toScreen = (x, y, z) => ({ x: view.w / 2 + (x - view.x) * view.scale, y: view.h / 2 + ((z - view.z) * S - (y - .2) * C) * view.scale });
@@ -184,14 +212,28 @@ export function createView(canvas, place) {
     outline.value = .014; aim({ x: 0, z: small ? -.05 : -.22, scale: small ? 200 : 125, w: size, h: size });
     renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
-    renderer.setRenderTarget(null); renderer.setClearColor('#6aa552'); clear(portraits); inks.length = before; rt.dispose();
+    renderer.setRenderTarget(null); renderer.setClearColor('#aea16e'); clear(portraits); inks.length = before; rt.dispose();
     const out = document.createElement('canvas'); out.width = out.height = size;
     const ctx = out.getContext('2d'), img = ctx.createImageData(size, size);
     for (let y = 0; y < size; y++) img.data.set(buf.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
     ctx.putImageData(img, 0, 0); return out.toDataURL();
   }
   resize();
-  return { view, resize, clampView, minScale, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  function setGalleryMesh(key) {
+    clear(crowd);
+    inks.length=propInks;
+    instanced(geometry(key),[{matrix:matrix(0,0,0,-.2),shirt:'#c9876c',legs:'#576b64',skin:'#d6a57b',hair:'#805a42'}],crowd);
+  }
+  function dispose() {
+    clear(props);
+    clear(crowd);
+    idRT?.dispose();
+    frameImage.value?.dispose();
+    for (const material of [mat,flat,ink,shade,loupeMaterial]) material.dispose();
+    loupeScene.children[0].geometry.dispose();
+    renderer.dispose();
+  }
+  return { view, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     time: t => { u.uTime.value = t; }, motion: on => { u.uMotion.value = on ? 1 : 0; },
     outlines: on => { outlines = on; for (const l of inks) l.visible = on; },
     fx: (id, kind) => setFx(slots, id + 1, kind), gagFx: i => setFx(gagSlots, GAG_BASE + i, FX.jump),

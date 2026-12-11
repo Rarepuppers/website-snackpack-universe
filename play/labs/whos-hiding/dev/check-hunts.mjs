@@ -1,30 +1,33 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|perf|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
+import { isDeepStrictEqual } from 'node:util';
+import { BAKERY_HILLS } from '../data/bakery-hills.js';
+import { makeHunt } from '../crowd.js';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..');
 const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT_HOME || path.resolve(root, '../../..'), 'package.json'))('@playwright/test');
 const mode = process.argv[2] || 'all', seeds = +process.argv[3] || 10, out = process.env.WH_OUT || path.join(here, 'out');
-const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const errors = [];
-async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); }); await p.goto(base + query); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
+async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(base + query); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
 if (mode === 'all' || mode === 'visible') {
   const p = await open('?hunt=1'), table = {};
-  for (const count of [150, 300, 600]) for (const id of [1, 2, 4, 'daily']) {
+  for (const count of [150, 300, 600]) for (const id of [1, 2, 3, 4, 'daily']) {
     const r = await p.evaluate(({ count, id, seeds }) => {
       const { view, place, makeHunt } = window.WhosHiding, res = [];
-      for (let s = 0; s < seeds; s++) { const m = makeHunt(place, id, s, count); view.setCrowd(m.figures); for (const t of [...m.targets, m.golden]) { const f = m.figures[t]; res.push({ seed: s, what: f.kind === 'npc' ? `npc/${f.head}/${f.held}` : `${f.kind}/${f.look}`, est: m.seen[t], ...view.measure(f, 125), minScale: view.minScale() }); } }
+      for (let s = 0; s < seeds; s++) { const m = makeHunt(place, id, s, count); view.setCrowd(m.figures); for (const t of [...m.targets, m.golden]) { const f = m.figures[t]; res.push({ seed: s, what: f.kind === 'npc' ? `npc/${f.head}/${f.held}` : `${f.kind}/${f.look}`, est: m.seen[t], ...view.measure(f, 125), defaultShare:view.measure(f,56).share, minScale: view.minScale() }); } }
       return res;
     }, { count, id, seeds });
-    const bad = r.filter(x => x.share < .4), small = r.filter(x => Math.max(x.w, x.h) < 24 || Math.min(x.w, x.h) < 16), shares = r.map(x => x.share).sort((a, b) => a - b);
-    table[`${count} / ${id}`] = { targets: r.length, 'worst share': +shares[0].toFixed(2), 'median share': +shares[shares.length >> 1].toFixed(2), 'under 40%': bad.length, 'too small': small.length, 'median px tall, whole map': Math.round(r.map(x => x.h * x.minScale / 125).sort((a, b) => a - b)[r.length >> 1]) };
+    const bad = r.filter(x => Math.min(x.share,x.defaultShare)<.4), small = r.filter(x => Math.min(x.w,x.h)<24), shares = r.map(x => x.share).sort((a, b) => a - b);
+    table[`${count} / ${id}`] = { targets: r.length, 'worst share': +Math.min(shares[0],...r.map(x=>x.defaultShare)).toFixed(2), 'median share': +shares[shares.length >> 1].toFixed(2), 'under 40%': bad.length, 'too small': small.length, 'median px tall, whole map': Math.round(r.map(x => x.h * x.minScale / 125).sort((a, b) => a - b)[r.length >> 1]) };
     for (const x of [...bad, ...small].slice(0, 4)) console.log('  problem', count, id, JSON.stringify(x));
     if (bad.length || small.length) fails++;
   }
@@ -32,13 +35,22 @@ if (mode === 'all' || mode === 'visible') {
 }
 // The next 365 Daily hunts from 10 December 2026. Slow, so it is not in `all`.
 if (mode === 'daily') {
-  const p = await open('?hunt=1'); let n = 0, worst = 1;
-  for (let d = 0; d < 365; d++) {
+  const p = await open('?hunt=1');
+  for (const [id,total] of [['daily',365],['shuffle',50]]) {
+  let n = 0, worst = 1;
+  for (let d = 0; d < total; d++) {
     const date = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
-    const r = await p.evaluate(date => { const { view, place, makeHunt, dailySeed } = window.WhosHiding, m = makeHunt(place, 'daily', dailySeed(date), 600); view.setCrowd(m.figures); return [...m.targets, m.golden].map(t => ({ what: `${m.figures[t].kind}/${m.figures[t].look ?? ''}`, ...view.measure(m.figures[t], 125) })); }, date);
-    for (const x of r) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.max(x.w, x.h) < 24) { fails++; console.log('FAIL', date, JSON.stringify(x)); } }
+    const r = await p.evaluate(({date,id,d}) => {
+      const {view,place,makeHunt,dailySeed}=window.WhosHiding;
+      const m=makeHunt(place,id,id==='daily'?dailySeed(date):d,600);
+      view.setCrowd(m.figures);
+      return [...m.targets,m.golden].map(t=>({what:`${m.figures[t].kind}/${m.figures[t].look??''}`,...view.measure(m.figures[t],125)}));
+    },{date,id,d});
+    for (const x of r) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.min(x.w,x.h)<24) { fails++; console.log('FAIL', id, id==='daily'?date:d, JSON.stringify(x)); } }
   }
-  say(fails === 0, 'daily hunts', `${n} targets, least visible ${(worst * 100).toFixed(0)}%`); await p.close();
+  say(fails === 0, id+' hunts', `${n} targets, least visible ${(worst*100).toFixed(0)}%`);
+  }
+  await p.close();
 }
 if (mode === 'all' || mode === 'play') {
   const p = await open('?hunt=1&count=600');
@@ -61,10 +73,47 @@ if (mode === 'all' || mode === 'play') {
   const after = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); say(after.x > before.x && after.wrong === before.wrong, 'drag pans and does not tap');
   await p.mouse.move(400, 250); await p.mouse.down(); await p.waitForTimeout(450); fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, 'loupe.png') }); await p.mouse.up();
   // Two-finger pinch.
+  await p.evaluate(() => { const r=window.WhosHiding.view; r.view.scale=56;r.clampView(); });
   const cdp = await p.context().newCDPSession(p), pts = (a, b) => [{ x: a, y: 200, id: 1 }, { x: b, y: 200, id: 2 }], z0 = await p.evaluate(() => window.WhosHiding.view.view.scale);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(350, 450) }); for (let i = 1; i < 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(350 - i * 8, 450 + i * 8) }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   say(await p.evaluate(() => window.WhosHiding.view.view.scale) > z0 * 1.3, 'pinch zooms'); await p.waitForTimeout(1600);
-  await tapAt(s0.targets.at(-1)); await p.waitForTimeout(1800); say(await p.isVisible('.stars'), 'finish screen'); await p.screenshot({ path: path.join(out, 'finish.png') }); await p.close();
+  await tapAt(s0.targets.at(-1)); await p.waitForTimeout(1100); say(await p.isVisible('.stars'), 'finish screen'); await p.screenshot({ path: path.join(out, 'finish.png') });
+  await p.getByRole('button',{name:'Next hunt'}).click();
+  say((await state()).targets.length === 12,'next starts hunt 2');
+  await p.getByRole('button',{name:'Pause'}).click();
+  await p.getByRole('button',{name:'Leave hunt'}).click();
+  say(await p.getByRole('heading',{name:'Bakery Hills',exact:true}).isVisible(),'leaving keeps district context');
+  say(await p.getByRole('button',{name:/Hunt 2.*The orchard/}).isEnabled(),'clearing hunt 1 unlocks the orchard');
+  say(await p.getByRole('button',{name:/Locked.*Barn and pens/}).isDisabled(),'later district stays locked');
+  await p.close();
+}
+if (mode === 'all' || mode === 'perf-count') {
+  const p = await open('?hunt=1');
+  const specs = await p.evaluate(() => window.WhosHiding.place.districts);
+  for (const [index, district] of specs.entries()) {
+    await p.goto(base + '?hunt=' + (index + 1));
+    await p.waitForFunction(() => window.WhosHiding?.state().made);
+    const result = await p.evaluate(() => {
+      const { view,state } = window.WhosHiding;
+      view.view.scale = view.minScale();
+      view.clampView();
+      view.render();
+      const normal=view.stats();
+      view.render({x:view.view.w/2,y:view.view.h/2});
+      return {...normal,loupe:view.stats(),count:state().made.figures.length};
+    });
+    say(result.count === district.count && result.calls < 120 && result.triangles <= district.budget && result.loupe.triangles <= 250000 && result.loupe.calls < 120,
+      'district render budget ' + district.name, JSON.stringify(result));
+  }
+  const node=makeHunt(BAKERY_HILLS,4,0,600);
+  const chromiumScene=await p.evaluate(()=>{const {makeHunt,place}=window.WhosHiding;return makeHunt(place,4,0,600);});
+  const same = node.figures.every((figure,index)=>isDeepStrictEqual(figure,chromiumScene.figures[index]))
+    && isDeepStrictEqual(node.targets,chromiumScene.targets) && node.golden===chromiumScene.golden
+    && isDeepStrictEqual(node.bounds,chromiumScene.bounds);
+  const difference=node.figures.findIndex((figure,index)=>!isDeepStrictEqual(figure,chromiumScene.figures[index]));
+  say(same,'authored crowd matches in Node and Chromium',
+    same?'':JSON.stringify({id:chromiumScene.huntId, count:chromiumScene.count,difference,node:node.figures[difference],browser:chromiumScene.figures[difference]}));
+  await p.close();
 }
 if (mode === 'perf') {
   const p = await open('?perf=20&hunt=4&count=600');

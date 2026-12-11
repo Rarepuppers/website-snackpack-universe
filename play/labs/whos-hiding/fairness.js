@@ -4,12 +4,12 @@ import { PROP_DIMS } from './data/bakery-hills.js';
 export const ELEVATION = 40 * Math.PI / 180;
 const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const FIGURE = { w: .36, h: .7 };
-const SIZES = { animal: [.5, .42], object: [.42, .42], golden: [.36, .32], cast: [.42, .74] };
+const SIZES = { animal: [.5, .42], object: [.42, .42], golden: [.44, .36], cast: [.42, .74] };
 export const sizeOf = f => { const [w, h] = SIZES[f.kind] || [FIGURE.w, FIGURE.h]; return { w: w * f.scale, h: h * f.scale }; };
 
 // Cover is padded for hats, balloons, arms and roofs, so the estimate errs
 // towards "hidden" and never calls a hidden target fair.
-const PAD = { x: .11, top: .17 };
+const PAD = { x: .14, top: .23 };
 // Small things vanish behind one figure, so they need a clearer spot.
 export const minVisibleFor = (kind, base) => kind === 'npc' || kind === 'cast' ? base : Math.max(base, .8);
 // Screen-plane rectangle: x across, u up, z for draw order.
@@ -38,7 +38,7 @@ export function keyOf(f) {
   if (f.kind === 'cast' || f.kind === 'object') return `${f.kind}:${f.look}`;
   if (f.kind === 'animal') return `animal:${f.look}:${f.colour}`;
   if (f.kind === 'golden') return 'golden';
-  return `npc:${f.head}:${f.shirt}:${f.held}`;
+  return `npc:${f.head}:${f.shirt}:${f.held}:${f.pose}`;
 }
 export function difficulty(f, figures, visible) {
   let near = 0, alike = 0;

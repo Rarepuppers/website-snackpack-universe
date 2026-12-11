@@ -1,6 +1,6 @@
 // Hunt rules. No DOM, no Three.js, no clock: the caller passes time in ms of play.
 export const TRAY = 5, COMPASS_MS = 20000;
-const SPAM = { taps: 5, within: 4000, rest: 1500 };
+const SPAM = { taps: 5, within: 4000, rest: 3000 };
 export function createHunt(made, saved) {
   const s = { targets: made.targets.slice(), golden: made.golden, found: [], goldenFound: false, gags: [],
     wrong: 0, hints: 0, compassAt: -COMPASS_MS, compassOn: {}, recent: [], restUntil: 0, lastBubble: -9999, doneAt: null };

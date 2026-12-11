@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#6aa552">
-<title>Who's Hiding? Seek &amp; Find (prototype)</title>
+<title>Who’s Hiding? Seek &amp; Find</title>
+<link rel="stylesheet" href="./ui-kit.css">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <canvas id="view" aria-label="The Harvest Fair. Drag to look around and tap the characters on your cards."></canvas>
 <div id="glow" aria-hidden="true"></div><div id="arrow" aria-hidden="true">➤</div><div id="bubbles" aria-hidden="true"></div>
-<div id="hud" hidden>
-  <div id="top"><button id="menu" aria-label="Pause">Ⅱ</button><b id="count"></b><span id="gold" title="Golden snack">☆</span><span id="secrets"></span></div>
-  <button id="compass" aria-label="Compass hint"><i></i><span>Hint</span></button>
-  <ul id="tray" aria-label="Who to find"></ul>
+<div id="hud" class="hunt" hidden>
+  <div id="top" class="hunt-toolbar"><button id="menu" class="icon-button" aria-label="Pause">Ⅱ</button><b id="count" class="hunt-pill"></b><span id="gold" class="hunt-pill" title="Golden snack">☆</span><span id="secrets" class="hunt-pill"></span></div>
+  <div class="hud-tools"><button class="button" id="compass" aria-label="Compass hint"><i></i><span aria-hidden="true">◉</span><span>Hint</span></button><button type="button" id="loupe-button" class="icon-button" aria-label="Toggle magnifier" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4m-9.5-13v7M7 10.5h7"/></svg></button></div>
+  <ul id="tray" class="target-tray" aria-label="Who to find"></ul>
 </div>
 <p id="clue" role="status" aria-live="polite"></p>
 <pre id="perf" hidden></pre>
-<div id="veil"><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="title"></div></div>
+<div id="veil"><div id="sheet" role="main" aria-labelledby="title"><section class="page"><h1 id="title">Who’s Hiding?</h1><p role="status">Loading Bakery Hills…</p></section></div></div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

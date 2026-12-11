@@ -12,7 +12,7 @@ const test = (name, fn) => { try { const r = fn(); console.log('PASS', name, r ?
 const size = h => h.cast + h.story + h.animal + h.object;
 
 test('spots', () => { const n = spotsFor(place).length; assert(n >= 600, `${n} spots`); return `${n} spots`; });
-test('determinism', () => { for (const c of [150, 300, 600]) for (const h of [1, 2, 4]) assert.deepEqual(makeHunt(place, h, 7, c), makeHunt(place, h, 7, c)); });
+test('determinism', () => { for (const c of [150, 300, 600]) for (const h of [1, 2, 3, 4]) assert.deepEqual(makeHunt(place, h, 7, c), makeHunt(place, h, 7, c)); });
 test('seeds differ', () => assert.notDeepEqual(makeHunt(place, 1, 1, 300).targets, makeHunt(place, 1, 2, 300).targets));
 test('authored sizes', () => { for (const h of [1, 2, 3, 4]) assert.equal(makeHunt(place, h, 0, 600).targets.length, size(HUNTS[h])); });
 test('365 daily seeds', () => {
@@ -27,7 +27,7 @@ test('365 daily seeds', () => {
 test('generation is quick', () => { const t = performance.now(); for (let i = 0; i < 20; i++) makeHunt(place, 'daily', 900 + i, 600); const ms = (performance.now() - t) / 20; assert(ms < 400, `${ms} ms`); return `${ms.toFixed(0)} ms on this Mac`; });
 test('difficulty rises', () => {
   const avg = h => { let n = 0, sum = 0; for (let s = 0; s < 40; s++) { const m = makeHunt(place, h, s, 600); for (const id of m.targets) { sum += m.scores[id]; n++; } } return sum / n; };
-  const [a, b, c] = [avg(1), avg(2), avg(4)]; assert(a < b && b < c, `${a} ${b} ${c}`); return [a, b, c].map(x => x.toFixed(2)).join(' < ');
+  const [a,b,c,d]=[1,2,3,4].map(avg); assert(a<Math.min(b,c) && d>Math.max(b,c), `${a} ${b} ${c} ${d}`); return [a,b,c,d].map(x=>x.toFixed(2)).join(' / ');
 });
 test('rules', () => {
   const m = makeHunt(place, 1, 3, 300), s = createHunt(m), npc = m.figures.find(f => f.kind === 'npc' && !m.targets.includes(f.id)).id;
@@ -67,13 +67,16 @@ function spammer(m, seed) {
 }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 test('bots', () => {
-  for (const count of [150, 300, 600]) for (const h of [1, 2, 4]) {
+  for (const count of [150, 300, 600]) for (const h of [1, 2, 3, 4]) {
     const runs = Array.from({ length: 30 }, (_, i) => makeHunt(place, h, i, count)), se = runs.map(searcher), sp = runs.map(spammer);
     row[`${count} figures, hunt ${h}`] = { 'searcher first find s': +med(se.map(r => r.first)).toFixed(1), 'searcher clear s': Math.round(med(se.map(r => r.t))), 'blind tapping s': Math.round(med(sp)) };
   }
   console.table(row);
   const r = n => row[n];
   assert(r('600 figures, hunt 1')['searcher first find s'] < 20); assert(r('600 figures, hunt 1')['searcher clear s'] < 240); assert(r('600 figures, hunt 4')['searcher clear s'] < 720);
-  assert(r('600 figures, hunt 4')['blind tapping s'] > r('600 figures, hunt 4')['searcher clear s'], 'blind tapping is too quick');
+  for (const count of [300, 600]) for (const hunt of [1, 2, 3, 4]) {
+    const stats = r(`${count} figures, hunt ${hunt}`);
+    assert(stats['blind tapping s'] > stats['searcher clear s'], `blind tapping beats search at ${count}, hunt ${hunt}`);
+  }
 });
 process.exit(fails ? 1 : 0);
