@@ -285,8 +285,15 @@ dialog header {display:flex;align-items:center;justify-content:space-between;gap
 #battle-canvas.unavailable-canvas {opacity:0}
 
 /* Native scenery bleeds behind the HUD. The board's grid row still bounds all battle controls. */
-[data-native-full-bleed] .live-battle {min-height:100svh;background:radial-gradient(ellipse,#74513d,#39251b)}
-[data-native-full-bleed] .live-battle .board {isolation:auto;overflow:visible;border:0;border-radius:0;background:none}
+[data-native-full-bleed] .live-battle {
+  min-height:100svh;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);
+  background:radial-gradient(ellipse,#74513d,#39251b);
+}
+[data-native-full-bleed] .live-battle .board {min-height:0;isolation:auto;overflow:visible;border:0;border-radius:0;background:none}
+[data-native-full-bleed] .live-battle .readout {flex:1;min-width:0}
+[data-native-full-bleed] .live-battle .readout .pill {max-width:100%;overflow-wrap:anywhere}
+[data-native-full-bleed] .live-battle .battle-footer {grid-template-columns:auto minmax(0,1fr) auto}
+[data-native-full-bleed] .live-battle .route-actions button {overflow-wrap:anywhere}
 [data-native-full-bleed] #battle-canvas,[data-native-full-bleed] #fallback-art {position:fixed;z-index:0}
 [data-native-full-bleed] #fallback-art {object-fit:cover}
 [data-native-full-bleed] :is(#fallback-route,#actors,#plots,#battle-overlay) {z-index:1}
