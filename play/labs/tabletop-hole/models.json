@@ -1,6 +1,13 @@
 {
   "note": "Real models by prop type. Paths are relative to this folder; a missing or broken file keeps the code-built prop. groundY = the model's height that sits on the table (default: its lowest point). fit: z = size by depth only (the windmill's sails are wider than its footprint).",
   "models": {
+    "candy_cane": { "file": "assets/models/candy_cane.glb", "groundY": 0 },
+    "carrot": { "file": "assets/models/carrot.glb", "groundY": 0 },
+    "milk": { "file": "assets/models/milk.glb", "groundY": 0 },
+    "bauble": { "file": "assets/models/bauble.glb", "groundY": 0 },
+    "gift_large": { "file": "assets/models/gift_large.glb", "groundY": 0 },
+    "toy_train": { "file": "assets/models/toy_train.glb", "groundY": 0 },
+    "armchair": { "file": "assets/models/armchair.glb", "groundY": 0 },
     "gingerbread": { "file": "assets/models/gingerbread.glb", "groundY": 0 },
     "gift_small": { "file": "assets/models/gift_small.glb", "groundY": 0 },
     "xmas_tree": { "file": "assets/models/xmas_tree.glb", "groundY": 0 },
@@ -155,6 +162,7 @@
   },
   "interface": {
     "icons": "assets/ui/",
+    "christmas": "assets/ui/christmas.webp",
     "title_logo": "assets/art/title_logo.webp",
     "menu_bg": "assets/art/menu_bg.webp",
     "world_bakery_map": "assets/art/world_bakery_map.webp",
@@ -167,6 +175,8 @@
     "eat_it_all": "assets/art/eat_it_all.webp"
   },
   "skins": {
+    "candy_cane": { "model": "assets/models/rim_candy_cane.glb", "icon": "assets/ui/skin_candy_cane.webp" },
+    "elf": { "model": "assets/models/rim_elf.glb", "icon": "assets/ui/skin_elf.webp" },
     "santa": { "model": "assets/models/rim_santa.glb", "icon": "assets/ui/skin_santa.webp" },
     "classic": { "model": "assets/models/rim_classic.glb", "icon": "assets/ui/skin_classic.webp" },
     "crumb": { "model": "assets/models/rim_crumb.glb", "icon": "assets/ui/skin_crumb.webp" },
@@ -192,6 +202,7 @@
   },
   "audio": {
     "sfx": {
+      "sleigh_bells": "assets/audio/sfx/sleigh_bells.ogg",
       "swallow_tiny": "assets/audio/sfx/swallow_tiny.ogg",
       "swallow_small": "assets/audio/sfx/swallow_small.ogg",
       "swallow_small_a": "assets/audio/sfx/swallow_small_a.ogg",
@@ -239,6 +250,7 @@
       "frenzy": "assets/audio/ambient/frenzy.ogg"
     },
     "music": {
+      "christmas": "assets/audio/music/christmas.ogg",
       "bakery_hills": "assets/audio/music/bakery_hills.ogg",
       "menu": "assets/audio/music/menu.ogg",
       "honey_harbour": "assets/audio/music/honey_harbour.ogg",

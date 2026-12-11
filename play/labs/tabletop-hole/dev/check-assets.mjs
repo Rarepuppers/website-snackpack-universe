@@ -436,6 +436,11 @@ if (batch !== "a") {
 
 if (["c","d","e"].includes(batch)) {
   const ui = manifest.interface;
+  await validated("ui/christmas",ui?.christmas,data => {
+    check(ui.christmas === "assets/ui/christmas.webp","unexpected Christmas icon path");
+    christmasBytes += data.length;
+    return webp(data,128,128,16000,true);
+  });
   const icons = ("star_on star_off pause play restart home settings sound_on sound_off vibe_on vibe_off " +
     "graphics lock clock golden size frenzy soda target back next skins stickers daily blitz zen full_game " +
     "world_bakery world_harbour world_chilli").split(" ");
@@ -473,7 +478,7 @@ if (["c","d","e"].includes(batch)) {
 if (batch === "d" || batch === "e") {
   const legacyIds = "classic crumb berry mint choc sprinkle honey chilli night frost toast picnic golden".split(" ");
   const rewardIds = "waffle jam rope lime lantern pie feast patchwork".split(" ");
-  const seasonalIds = ["santa"];
+  const seasonalIds = ["candy_cane","santa","elf"];
   const ids = [...legacyIds,...rewardIds,...seasonalIds];
   if (Object.keys(manifest.skins || {}).length !== ids.length) errors.push(`expected ${ids.length} skin entries`);
   for (const id of ids) {
@@ -500,7 +505,9 @@ if (batch === "d" || batch === "e") {
 
 if (batch === "e") {
   const { verifyAudio } = await import("./check-audio.mjs");
-  updateBytes += await verifyAudio(manifest.audio,validated,errors,gameDir);
+  const audioBytes = await verifyAudio(manifest.audio,validated,errors,gameDir);
+  updateBytes += audioBytes.updateBytes;
+  christmasBytes += audioBytes.christmasBytes;
   console.log(`Christmas assets: ${christmasBytes} / 600,000 bytes`);
   if (christmasBytes > 600000) errors.push(`Christmas assets use ${christmasBytes} bytes of the 600,000-byte budget`);
   console.log(`Version 1.2 assets: ${updateBytes} / 2,500,000 bytes`);
