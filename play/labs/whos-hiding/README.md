@@ -20,8 +20,13 @@ handover: `apps/whos-hiding/docs/PLAN.md` in the monorepo.
     PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs all 20
     PLAYWRIGHT_HOME=... node dev/check-hunts.mjs daily     # 365 days, about 6 minutes
 
-Page options: `?perf=20&count=600` (frame times, on a phone), `?hunt=2&seed=5`,
-`?count=150|300|600`, `?lines=0` (no ink outlines).
+Use `?perf=20&hunt=4&count=600` to measure hunt 4 frame times on a phone.
+The frame meter reports the hunt and figure count. With no valid hunt
+selected, it uses hunt 2. Run `node dev/check-hunts.mjs perf` to check the
+benchmark in Chromium.
+
+Other page options: `?hunt=2&seed=5`, `?count=150|300|600`, and
+`?lines=0` (no ink outlines).
 
 ## Wiring for Codex
 

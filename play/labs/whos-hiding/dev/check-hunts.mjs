@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|play|shots|daily|perf|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -65,6 +65,25 @@ if (mode === 'all' || mode === 'play') {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(350, 450) }); for (let i = 1; i < 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(350 - i * 8, 450 + i * 8) }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   say(await p.evaluate(() => window.WhosHiding.view.view.scale) > z0 * 1.3, 'pinch zooms'); await p.waitForTimeout(1600);
   await tapAt(s0.targets.at(-1)); await p.waitForTimeout(1800); say(await p.isVisible('.stars'), 'finish screen'); await p.screenshot({ path: path.join(out, 'finish.png') }); await p.close();
+}
+if (mode === 'perf') {
+  const p = await open('?perf=20&hunt=4&count=600');
+  const scene = await p.evaluate(() => {
+    const { made } = window.WhosHiding.state();
+    return { hunt: made.huntId, figures: made.figures.length, targets: made.targets.length };
+  });
+  say(scene.hunt === 4 && scene.figures === 600 && scene.targets === 15, 'benchmark loads hunt 4', JSON.stringify(scene));
+  await p.waitForFunction(() => document.querySelector('#perf').textContent.includes('p95Ms'), null, { timeout: 45000 });
+  const result = JSON.parse(await p.locator('#perf').textContent());
+  say(result.hunt === 4 && result.figures === 600 &&
+    Number.isFinite(result.medianMs) && Number.isFinite(result.p95Ms), 'benchmark reports hunt and frame times');
+  await p.close();
+
+  for (const query of ['?perf=20', '?perf=20&hunt=invalid']) {
+    const fallback = await open(query);
+    say(await fallback.evaluate(() => window.WhosHiding.state().made.huntId) === 2, `hunt 2 fallback for ${query}`);
+    await fallback.close();
+  }
 }
 if (mode === 'all' || mode === 'shots') {
   fs.mkdirSync(out, { recursive: true });

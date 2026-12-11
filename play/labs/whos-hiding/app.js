@@ -1,5 +1,5 @@
 // Screen flow, touch, sound and save for the phase 0 prototype.
-import { BAKERY_HILLS as place } from './data/bakery-hills.js';
+import { BAKERY_HILLS as place, HUNTS } from './data/bakery-hills.js';
 import { makeHunt, dailySeed, cardFor } from './crowd.js';
 import { createHunt, saveHunt, tap as ruleTap, tray, stars, compass, compassReady, COMPASS_MS } from './engine.js';
 import { resolvePick, tapRadius } from './pick.js';
@@ -166,13 +166,21 @@ function frame(now) {
   if (perf && now > 3000) {
     if (perf.t0 === null) perf.t0 = now; else if (!perf.done) {
       perf.frames.push(gap); const s = view.stats(); perf.calls = Math.max(perf.calls, s.calls); perf.tris = Math.max(perf.tris, s.triangles);
-      if (now - perf.t0 > perf.s * 1000) { const f = perf.frames.sort((a, b) => a - b), at = q => f[Math.min(f.length - 1, Math.floor(f.length * q))]; perf.done = { figures: save.count, medianMs: +at(.5).toFixed(1), p95Ms: +at(.95).toFixed(1), worstMs: +f.at(-1).toFixed(1), drawCalls: perf.calls, triangles: perf.tris, pixelRatio: Math.min(devicePixelRatio, 2), size: `${view.view.w}x${view.view.h}` }; $('perf').textContent = JSON.stringify(perf.done, null, 1); console.log('WHPERF', JSON.stringify(perf.done)); }
+      if (now - perf.t0 > perf.s * 1000) { const f = perf.frames.sort((a, b) => a - b), at = q => f[Math.min(f.length - 1, Math.floor(f.length * q))]; perf.done = { hunt: made.huntId, figures: save.count, medianMs: +at(.5).toFixed(1), p95Ms: +at(.95).toFixed(1), worstMs: +f.at(-1).toFixed(1), drawCalls: perf.calls, triangles: perf.tris, pixelRatio: Math.min(devicePixelRatio, 2), size: `${view.view.w}x${view.view.h}` }; $('perf').textContent = JSON.stringify(perf.done, null, 1); console.log('WHPERF', JSON.stringify(perf.done)); }
       else $('perf').textContent = `measuring ${save.count} figures…`;
     }
   }
 }
 view.motion(!save.settings.calm);
-if (perf) { $('perf').hidden = false; start(2); $('hud').hidden = true; } else if (params.has('hunt')) { const h = params.get('hunt'); start(isNaN(h) ? h : +h, params.has('seed') ? { seed: +params.get('seed') } : {}); } else home();
+const huntParam = params.get('hunt');
+const requestedHunt = isNaN(huntParam) ? huntParam : +huntParam;
+if (perf) {
+  $('perf').hidden = false;
+  start(Object.hasOwn(HUNTS, requestedHunt) ? requestedHunt : 2);
+  $('hud').hidden = true;
+} else if (params.has('hunt')) {
+  start(requestedHunt, params.has('seed') ? { seed: +params.get('seed') } : {});
+} else home();
 requestAnimationFrame(frame);
 // Test hooks for dev/check-hunts.mjs.
 window.WhosHiding = { view, place, makeHunt, dailySeed, state: () => ({ made, hunt, clock, playing }) };
