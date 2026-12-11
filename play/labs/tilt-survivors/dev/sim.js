@@ -3,18 +3,30 @@
 // node play/labs/tilt-survivors/dev/sim.js [games] survivors [table] [difficulty] [character]
 // node play/labs/tilt-survivors/dev/sim.js same                                same seed and inputs must give the same run
 // BAL='{"rollSpeed0":1.7}' overrides BALANCE (Classic); SBAL='{...}' overrides SURVIVORS.
+// TILT=1 makes the bot steer by tilt, with a hand that takes a moment to turn. Without it the bot drags,
+// so it cannot show the effect of a tilt handling change. Compare TILT runs with each other, not the gates.
 // Gates: Classic is a bot read (phase 0 aimed for a 2 to 4 minute median);
 // Survivors: the bot clears Bistro Counter on Standard in 30 to 60% of runs.
-const TS = require("../engine.js");
+const TS = require(process.env.ENGINE || "../engine.js");
 if (process.env.BAL) Object.assign(TS.BALANCE, JSON.parse(process.env.BAL));
 if (process.env.SBAL) Object.assign(TS.SURVIVORS, JSON.parse(process.env.SBAL));
 
+const HAND = 1 - Math.exp(-TS.DT / 0.1);
+function steerBy(g, skill, hand) {
+  const input = TS.botInput(g, skill);
+  if (!process.env.TILT) return input;
+  hand.x += ((input.tx - g.player.x) / 2.2 - hand.x) * HAND;
+  hand.y += ((input.ty - g.player.y) / 2.2 - hand.y) * HAND;
+  return { kind: "tilt", x: hand.x, y: hand.y, tap: input.tap };
+}
+
 function play(seed, opts, skill = 1, cap = 15 * 60) {
   const g = TS.createGame(Object.assign({ seed }, opts));
+  const hand = { x: 0, y: 0 };
   let peak = 0, bossAt = {};
   while ((g.status === "playing" || g.status === "cards" || g.status === "countdown") && g.time < cap) {
     if (g.status === "cards") g.pick(TS.botPick(g));
-    g.step(TS.botInput(g, skill));
+    g.step(steerBy(g, skill, hand));
     for (const e of g.events) if (e.type === "boss" || e.type === "boss-down") bossAt[e.type + ":" + e.kind] = Math.round(g.time);
     if (g.crumbs.length > peak) peak = g.crumbs.length;
   }

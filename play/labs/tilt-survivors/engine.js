@@ -91,6 +91,8 @@
   const CLASSIC_HERO = { r: 0.36, maxSpeed: 6.2, accel: 26, grip: 1.5, steerAccel: 75 };
   const TILT_ACCEL_SCALE = 0.88;
   const TILT_SPEED_SCALE = 0.94;
+  const TILT_BRAKE_SCALE = 1.6;   // extra force when tilting against the way the hero is moving
+  const TILT_TURN_GRIP = 4;       // how fast sideways drift fades in a turn, times the hero's grip
 
   // Survivors heroes. Each has its own feel and special (see PLAN Characters).
   const CHARACTERS = {
@@ -1342,13 +1344,22 @@
       if (input && input.kind === "tilt") {
         maxSp *= TILT_SPEED_SCALE;
         const ax = clamp(input.x, -1, 1), ay = clamp(input.y, -1, 1);
-        // Budget less acceleration when gaining speed and keep the original braking force.
-        const scale = ax * p.vx + ay * p.vy < 0 ? 1 : TILT_ACCEL_SCALE;
+        // Budget less acceleration when gaining speed and brake harder the more the tilt opposes it.
+        const along = ax * p.vx + ay * p.vy;
+        const against = along < 0 ? -along / (hyp(ax, ay) * hyp(p.vx, p.vy)) : 0;
+        const scale = against ? 1 + (TILT_BRAKE_SCALE - 1) * against : TILT_ACCEL_SCALE;
         p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
         // Neutral is a stop command. The table's grip still governs the slide.
         const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? 3 : 5);
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
+        // Turn grip: drop the speed across the tilt, so a sharp turn does not drift wide.
+        const pull = hyp(ax, ay);
+        if (pull > 0) {
+          const nx = ax / pull, ny = ay / pull, across = p.vy * nx - p.vx * ny;
+          const lose = across * (1 - Math.exp(-TILT_TURN_GRIP * hero.grip * Math.min(1, pull * 2) * dt));
+          p.vx += ny * lose; p.vy -= nx * lose;
+        }
       } else if (input && input.kind === "steer") {
         let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
         const ws = hyp(wx, wy), cap = maxSp * 1.15;

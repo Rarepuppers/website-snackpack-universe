@@ -200,7 +200,22 @@ for (let i = 0; i < 24; i++) movement.step({ kind: "tilt", x: 1, y: 0 });
 assert(Math.abs(movement.player.vx - TS.CLASSIC_HERO.maxSpeed * 0.94) < 1e-6);
 assert(movement.player.x > 6, "full tilt can still move the hero 1.5 units in under half a second");
 movement.step({ kind: "tilt", x: -1, y: 0 });
-assert.equal(movement.player.ax, -TS.CLASSIC_HERO.accel);
+assert(Math.abs(movement.player.ax + TS.CLASSIC_HERO.accel * 1.6) < 1e-9, "tilting against the motion brakes harder");
+
+// A hard turn stops drifting wide, without adding speed. Frosty Freezer stays the slipperiest.
+const turn = (table) => {
+  const run = TS.createGame({ seed: 42, mode: "survivors", table });
+  Object.assign(run.player, { x: 2, y: 2, vx: 5.8, vy: 0 });
+  run.invuln = 99;
+  for (let i = 0; i < 30; i++) {
+    run.step({ kind: "tilt", x: 0, y: 1 });
+    assert(Math.hypot(run.player.vx, run.player.vy) < 6.2 * 0.94 + 1e-6);
+  }
+  return run.player.x - 2;
+};
+const bistroDrift = turn("bistro"), freezerDrift = turn("freezer");
+assert(bistroDrift < 1.1, `bistro drift ${bistroDrift}`);
+assert(freezerDrift > bistroDrift * 1.1, `freezer drift ${freezerDrift}`);
 
 for (const table of ["bistro", "freezer"]) {
   const run = TS.createGame({ seed: 42, mode: "survivors", table });

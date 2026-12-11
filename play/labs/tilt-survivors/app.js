@@ -856,11 +856,11 @@ function show(html, home = false, back = !home && state === "menu" && menuPage !
 }
 function hide() { screenBack = null; veil.classList.add("off"); }
 
-const tiltRuleset = "tilt-v4";
+const tiltRuleset = "tilt-v5";
 const scoreControl = (control) => control === "tilt" ? tiltRuleset : control;
 const classicBestKey = (control) => "classic:" + scoreControl(control);
 function bestFor(control) { return save.bests[classicBestKey(control)] || null; }
-const dailyBestKey = (control) => control === "tilt" ? "tiltBestV4" : "best";
+const dailyBestKey = (control) => control === "tilt" ? "tiltBestV5" : "best";
 function recordKey(table, control, difficulty) {
   const course = TS.TABLES[table].courseVersion;
   return `${table}:${scoreControl(control)}:${difficulty}${course ? `:course-v${course}` : ""}`;
@@ -1017,7 +1017,7 @@ function classicPage() {
   if (!open("character", save.look)) save.look = "corgi";
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
   const best = bestFor(save.control), today = dayKey(), d = save.daily.date === today ? save.daily : null;
-  const previous = save.control === "tilt" ? (save.bests["classic:tilt-v3"] || save.bests["classic:tilt"]) : null;
+  const previous = save.control === "tilt" ? (save.bests["classic:tilt-v4"] || save.bests["classic:tilt-v3"] || save.bests["classic:tilt"]) : null;
   const dailyBest = d?.[dailyBestKey(save.control)];
   const heroes = heroChips("look", save.look);
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
@@ -1066,7 +1066,7 @@ function survivorsPage() {
   const rec = save.records[recordKey(save.table, save.control, save.difficulty)];
   const priorCourse = TS.TABLES[save.table].courseVersion && save.records[`${save.table}:${scoreControl(save.control)}:${save.difficulty}`];
   const previous = priorCourse || (save.control === "tilt"
-    ? (save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
+    ? (save.records[recordKey(save.table, "tilt-v4", save.difficulty)] || save.records[`${save.table}:tilt-v3:${save.difficulty}`] || save.records[`${save.table}:tilt:${save.difficulty}`]) : null);
   const tables = TS.TABLE_IDS.map((id) => seg("table", id, esc(TS.TABLES[id].name), id === "bistro" ? "Free" : id === "picnic" ? "Grassy" : "Slippery", !open("table", id))).join("");
   const heroes = heroChips("character", save.surprise && !st ? null : save.character);
   const nextM = MASTERY[ml];
@@ -1548,7 +1548,7 @@ function banquetPage() {
   if (!open("character", save.character)) save.character = "corgi";
   if (!open("difficulty", "pro")) save.banquetPro = false;
   renderer.setTable("bistro"); renderer.setHero(save.character, paintColor(save));
-  const rec = banquetRecord(save.control, save.banquetPro), plates = platesWon();
+  const rec = banquetRecord(save.control, save.banquetPro), previous = save.control === "tilt" ? banquetRecord("tilt-v4", save.banquetPro) : null, plates = platesWon();
   show(`
     <p class="kicker">Banquet</p>
     <h2 id="sheet-title">A table four screens big</h2>
@@ -1565,6 +1565,7 @@ function banquetPage() {
     </div></div>
     <ul class="plates" aria-label="Banquet plates">${PLATES.map(([id, name, how]) => `<li class="${plates[id] ? `plate-${id}` : ""}"><i aria-hidden="true"></i><b>${name}</b><small>${plates[id] ? "Earned" : how}</small></li>`).join("")}</ul>
     ${rec.bestScore ? `<p class="note"><b>Best ${rec.bestScore.toLocaleString()}</b> with ${save.control === "tilt" ? "Tilt" : "Thumbstick"} · ${rec.clears ? `served ${rec.clears} ${rec.clears === 1 ? "time" : "times"}` : `reached course ${rec.bestCourse} of ${TS.BANQUET.courses}`}</p>` : ""}
+    ${previous?.bestScore ? `<p class="note">Previous tilt rules · best ${previous.bestScore.toLocaleString()}</p>` : ""}
     <p class="note">Five courses and two bosses. About seven minutes.</p>
     <button type="button" class="btn" id="back">All modes</button>`);
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
