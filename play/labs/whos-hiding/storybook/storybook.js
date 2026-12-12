@@ -15,9 +15,8 @@ const chapter=chapters.find(place=>place.id===id) ?? chapters.find(place=>place.
 const {targets,golden,secrets,saveKey:key,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
 const art=$('art');
 const imageURL=async file=>native ? (await import('./'+file+'.js')).default : file;
-let image, detailReady=false, loadingDetail=false;
+let detailReady=false, loadingDetail=false;
 function showArt(src) {
-  image=src;
   art.src=src;
   $('lens').style.backgroundImage=`url(${src})`;
   for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${src})`;
@@ -49,7 +48,8 @@ const required = new Map(targets.map(target=>[target.id,target]));
 const allTargets = [...targets,golden,...secrets];
 const brief = {targets:[...required.keys()],golden:golden.id};
 const initial=native && new Promise(resolve=>{
-  window.whosHidingStorybookInitialize=value=>{
+  window.whosHidingStorybookInitialize=({key:loadedKey,value})=>{
+    if (loadedKey!==key) return;
     delete window.whosHidingStorybookInitialize;
     resolve(value);
   };
