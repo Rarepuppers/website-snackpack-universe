@@ -390,6 +390,10 @@ function navigate(name,data) { stack.push({name,data}); screen(); }
 function back() { if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
 let pauseSettings = false;
+function showPauseSettings() {
+  pauseSettings = true;
+  sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back',isPaid()));
+}
 function showPause() {
   pauseSettings = false;
   sheet(pauseScreen(place,huntId),true);
@@ -449,7 +453,7 @@ $('sheet').addEventListener('click',event=>{
   const handlers={
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
-    'pause-settings':()=>{ pauseSettings=true; sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back',isPaid())); },
+    'pause-settings':showPauseSettings,
     'pause-back':showPause,
     stickers:()=>{
       const current=stack.at(-1);
@@ -598,7 +602,8 @@ if (native) {
     } else if (isPaid() && page.name==='locked') {
       stack[stack.length-1]={name:'districts',data:page.data};
       screen();
-    } else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
+    } else if (pauseSettings) showPauseSettings();
+    else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {
