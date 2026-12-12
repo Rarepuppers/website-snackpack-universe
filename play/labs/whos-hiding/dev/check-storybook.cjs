@@ -21,7 +21,7 @@ const server=http.createServer((q,r)=>{
   try {
     const data=await import(pathToFileURL(path.resolve('storybook/targets.js')).href);
     const {chapters}=await import(pathToFileURL(path.resolve('storybook/chapters.js')).href);
-    const [bakery,harbour,grand]=chapters;
+    const [bakery,harbour,bakeryGrand,harbourGrand]=chapters;
     const page=await context.newPage();
     const failures=[];
     page.on('pageerror',e=>failures.push(e.message));
@@ -132,74 +132,116 @@ const server=http.createServer((q,r)=>{
     await context.setOffline(false);
     const requestedArt=[];
     page.on('request',request=>{
-      if (request.url().includes('bakery-hills-grand') && request.url().endsWith('.webp')) requestedArt.push(request.url());
+      if (/-grand(?:-overview)?\.webp$/.test(request.url())) requestedArt.push(request.url());
     });
     await page.goto(base+'storybook/');
-    assert.deepEqual(requestedArt,[],'the standard page leaves Grand Hunt artwork unloaded');
     assert.ok(await page.locator('#fit-page').isHidden());
+    assert.deepEqual(requestedArt,[],'the standard page leaves Grand Hunt artwork unloaded');
     await page.getByRole('button',{name:'Places',exact:true}).tap();
-    await page.getByRole('link',{name:grand.title}).tap();
-    await page.getByRole('heading',{name:new RegExp(grand.title)}).waitFor();
-    await page.waitForFunction(file=>document.querySelector('#art').naturalWidth===3272 &&
-      document.querySelector('#art').src.endsWith('/'+file), grand.detail);
-    assert.match(requestedArt[0],/overview\.webp$/);
-    assert.ok(requestedArt.some(url=>url.endsWith('/'+grand.detail)));
-    assert.equal(await page.locator('#count').textContent(),'0 / 17');
-    assert.equal(await page.locator('#tray li').count(),5);
-    if(out) await page.screenshot({path:path.join(out,'whos-hiding-bakery-grand-entry.png')});
-    const entry=await world();
-    const fit=page.getByRole('button',{name:'Fit page'});
-    await fit.tap();
-    const fitted=await world(), frame=await page.locator('#scene').boundingBox();
-    assert.ok(fitted.width<entry.width);
-    assert.ok(fitted.x>=frame.x-1 && fitted.x+fitted.width<=frame.x+frame.width+1);
-    assert.ok(fitted.y>=frame.y-1 && fitted.y+fitted.height<=frame.y+frame.height+1);
-    await page.locator('#zoom-in').tap();
-    assert.ok((await world()).width>fitted.width);
-    await fit.tap();
-    assert.deepEqual(await world(),fitted);
-    if(out) await page.screenshot({path:path.join(out,'whos-hiding-bakery-grand-fit.png')});
+    await page.getByRole('link',{name:bakeryGrand.title}).tap();
+    const wrongTaps=[
+      [[900,145],[1440,54],[2802,467],[3120,822]],
+      [[240,675],[1904,654],[2046,594],[3060,321]],
+    ];
+    for (const [index,grand] of [bakeryGrand,harbourGrand].entries()) {
+      await page.getByRole('heading',{name:new RegExp(grand.title)}).waitFor();
+      const detailReady=()=>page.waitForFunction(({detail,width})=>{
+        const art=document.querySelector('#art');
+        return art.naturalWidth===width && art.src.endsWith('/'+detail);
+      },{detail:grand.detail,width:grand.width});
+      await detailReady();
+      const firstRequest=requestedArt.find(url=>url.includes(grand.id));
+      assert.match(firstRequest,/overview\.webp$/);
+      assert.ok(requestedArt.some(url=>url.endsWith('/'+grand.detail)));
+      if (index===0) assert.ok(requestedArt.every(url=>!url.includes(harbourGrand.id)));
+      assert.equal(await page.locator('#count').textContent(),'0 / 17');
+      assert.equal(await page.locator('#tray li').count(),5);
+      if(out) await page.screenshot({path:path.join(out,grand.id+'-entry.png')});
 
-    for (const [x,y] of [[900,145],[1440,54],[2802,467],[3120,822]]) {
-      const point=await worldPoint(x/grand.width,y/grand.height);
-      await page.touchscreen.tap(point.x,point.y);
+      const entry=await world();
+      const fit=page.getByRole('button',{name:'Fit page'});
+      await fit.tap();
+      const fitted=await world(), frame=await page.locator('#scene').boundingBox();
+      assert.ok(fitted.width<entry.width);
+      assert.ok(fitted.x>=frame.x-1 && fitted.x+fitted.width<=frame.x+frame.width+1);
+      assert.ok(fitted.y>=frame.y-1 && fitted.y+fitted.height<=frame.y+frame.height+1);
+      await page.locator('#zoom-in').tap();
+      const enlarged=await world();
+      assert.ok(enlarged.width>fitted.width);
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:465,y:190}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:352,y:190}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      assert.ok((await world()).x<enlarged.x);
+      assert.equal(await page.locator('#count').textContent(),'0 / 17');
+      await fit.tap();
+      assert.deepEqual(await world(),fitted);
+      if(out) await page.screenshot({path:path.join(out,grand.id+'-fit.png')});
+
+      for (const [x,y] of wrongTaps[index]) {
+        const point=await worldPoint(x/grand.width,y/grand.height);
+        await page.touchscreen.tap(point.x,point.y);
+      }
+      assert.equal(await page.locator('#count').textContent(),'0 / 17');
+      assert.equal(await page.locator('#markers .marker').count(),0);
+      await tapTarget(grand.golden,grand);
+      for (const secret of grand.secrets) {
+        await tapTarget(secret,grand);
+        assert.match(await page.locator('#notice').textContent(),/Secret found/);
+        assert.ok(await page.locator('[data-kind="'+secret.id.slice(4)+'"]').isVisible());
+      }
+      assert.equal(await page.locator('#count').textContent(),'0 / 17','secrets do not count towards completion');
+      await tapTarget(grand.targets[0],grand);
+      await page.waitForFunction(async files=>{
+        const cache=await caches.open('whoshiding-storybook-grand-art');
+        return (await Promise.all(files.map(file=>cache.match(file)))).every(Boolean);
+      },[grand.image,grand.detail]);
+      await context.setOffline(true);
+      await page.reload();
+      await page.locator('#art').evaluate(img=>img.decode());
+      assert.deepEqual(await world(),fitted,'Fit page camera survives offline reload');
+      assert.equal(await page.locator('#count').textContent(),'1 / 17');
+      await page.locator('#zoom-in').tap();
+      await page.locator('#zoom-in').tap();
+      await detailReady();
+      await fit.tap();
+      for (const [index,card] of grand.targets.slice(1).entries()) {
+        await tapTarget(card,grand);
+        assert.equal(await page.locator('#count').textContent(),`${index+2} / 17`,card.name);
+      }
+      await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+      assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*Golden snack found.*3 of 3 secrets found/);
+      assert.deepEqual(failures,[]);
+      console.log('PASS '+grand.title+': 17 finds, four wrong taps ignored, golden snack and three optional reactions, panning, Fit page and offline resume');
+      if (index===0) {
+        await context.setOffline(false);
+        await page.getByRole('link',{name:harbourGrand.title}).tap();
+      }
     }
-    assert.equal(await page.locator('#count').textContent(),'0 / 17');
-    assert.equal(await page.locator('#markers .marker').count(),0);
-    await tapTarget(grand.golden,grand);
-    for (const secret of grand.secrets) {
-      await tapTarget(secret,grand);
-      assert.match(await page.locator('#notice').textContent(),/Secret found/);
-    }
-    assert.equal(await page.locator('#count').textContent(),'0 / 17','secrets do not count towards completion');
-    await tapTarget(grand.targets[0],grand);
-    await page.waitForFunction(async files=>{
-      const cache=await caches.open('whoshiding-storybook-places-v3');
-      return (await Promise.all(files.map(file=>cache.match(file)))).every(Boolean);
-    },[grand.image,grand.detail]);
-    await context.setOffline(true);
-    await page.reload();
-    await page.locator('#art').evaluate(img=>img.decode());
-    assert.deepEqual(await world(),fitted,'Fit page camera survives offline reload');
-    assert.equal(await page.locator('#count').textContent(),'1 / 17');
-    await page.locator('#zoom-in').tap();
-    await page.locator('#zoom-in').tap();
-    await page.waitForFunction(file=>document.querySelector('#art').naturalWidth===3272 &&
-      document.querySelector('#art').src.endsWith('/'+file),grand.detail);
-    await fit.tap();
-    for (const [index,card] of grand.targets.slice(1).entries()) {
-      await tapTarget(card,grand);
-      assert.equal(await page.locator('#count').textContent(),`${index+2} / 17`,card.name);
-    }
-    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
-    assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*Golden snack found.*3 of 3 secrets found/);
     const stored=await page.evaluate(keys=>keys.map(key=>JSON.parse(localStorage.getItem(key)).hunt),
-      [bakery.saveKey,harbour.saveKey]);
-    assert.equal(stored[0].found.length,1);
-    assert.equal(stored[1].found.length,10);
-    assert.deepEqual(failures,[]);
-    console.log('PASS Bakery Hills Grand Hunt: 17 traced finds, four wrong taps ignored, golden snack and three secrets, Fit page, detail art and offline resume');
+      [bakery.saveKey,harbour.saveKey,bakeryGrand.saveKey]);
+    assert.deepEqual(stored.map(hunt=>hunt.found.length),[1,10,17]);
+    await page.getByRole('link',{name:bakeryGrand.title}).tap();
+    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+    await page.locator('#art').evaluate(img=>img.decode());
     await context.setOffline(false);
+    const upgrading=await browser.newContext();
+    try {
+      const legacy=await upgrading.newPage();
+      await legacy.goto(base+'storybook/harvest-fair.webp');
+      await legacy.evaluate(async files=>{
+        const cache=await caches.open('whoshiding-storybook-places-v3');
+        await cache.addAll(files);
+      },[bakeryGrand.image,bakeryGrand.detail]);
+      await legacy.goto(base+'storybook/');
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=4'));
+      await upgrading.setOffline(true);
+      await legacy.goto(base+'storybook/'+bakeryGrand.href);
+      await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);
+      assert.equal(await legacy.locator('#count').textContent(),'0 / 17');
+      console.log('PASS Storybook update preserves previously cached Bakery Hills Grand Hunt art');
+    } finally {
+      await upgrading.close();
+    }
     const audio=await context.newPage();
     await audio.addInitScript(()=>{
       const AudioClass=window.Audio;

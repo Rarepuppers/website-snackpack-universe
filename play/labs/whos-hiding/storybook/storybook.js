@@ -1,7 +1,7 @@
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=3';
-import {chapters} from './chapters.js?v=3';
-import {layout} from './layout.js?v=3';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=4';
+import {chapters} from './chapters.js?v=4';
+import {layout} from './layout.js?v=4';
 
 document.body.innerHTML=layout;
 
@@ -21,7 +21,7 @@ $('fit-page').hidden=!chapter.detail;
 if (chapter.detail) document.body.dataset.grand='';
 document.title=chapter.title+' · Who’s Hiding? Storybook';
 document.querySelector('h1 .place').textContent=chapter.title;
-const next=chapters.find(place=>place!==chapter);
+const next=chapters.find(place=>place!==chapter && Boolean(place.detail)===Boolean(chapter.detail));
 $('next-chapter').href=next.href;
 $('next-chapter').textContent=next.title;
 for (const place of chapters) {
@@ -319,16 +319,15 @@ if (hunt.goldenFound) mark(golden,'★',true);
 for (const secret of secrets) if (hunt.gags.includes(secret.id.slice(4))) mark(secret,'✿');
 renderProgress();
 if (hunt.doneAt!==null) showResult();
-else if (!hunt.found.length) announce(chapter.detail
-  ? 'Start at the bakery. Use Fit page to see the whole fair.'
-  : 'Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
+else if (!hunt.found.length) announce(chapter.start?.notice ??
+  'Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
 if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=3';
+  const worker='./offline.js?v=4';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=3')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=4')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

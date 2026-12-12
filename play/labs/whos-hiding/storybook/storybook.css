@@ -36,11 +36,12 @@ dialog .actions{flex-wrap:wrap}
 #loupe[aria-pressed=true]{background:var(--leaf)}
 .reaction{position:absolute;pointer-events:none}
 .reaction[data-kind=beacon]{width:410px;height:72px;translate:0 -50%;transform-origin:left center;clip-path:polygon(0 48%,100% 0,100% 100%,0 52%);background:linear-gradient(90deg,#fff1a9e0,#ffe18da0 49%,#ffe18d00);animation:beacon-sweep 1.8s both}
-.reaction[data-kind=bell],.reaction[data-kind=waterwheel]{width:130px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px double #fff1a8;box-shadow:0 0 0 14px #ffdc7b80;animation:storybook-ripple 1.6s both}
+.reaction:is([data-kind=bell],[data-kind=waterwheel],[data-kind=counter-bell],[data-kind=windmill],[data-kind=orchard],[data-kind=slipway]){width:130px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px double #fff1a8;box-shadow:0 0 0 14px #ffdc7b80;animation:storybook-ripple 1.6s both}
+.reaction[data-kind=slipway]{border-color:#ecffff;box-shadow:0 0 0 14px #58dfd080}
 @keyframes beacon-sweep{from{transform:rotate(151deg);opacity:0}18%{opacity:1}80%{opacity:1}to{transform:rotate(196deg);opacity:0}}
 @keyframes storybook-ripple{from{transform:scale(.55);opacity:1}to{transform:scale(1.55);opacity:0}}
 @media(prefers-reduced-motion:reduce){
-  .reaction[data-kind=bell],.reaction[data-kind=waterwheel]{animation:none}
+  .reaction:is([data-kind=bell],[data-kind=waterwheel],[data-kind=counter-bell],[data-kind=windmill],[data-kind=orchard],[data-kind=slipway]){animation:none}
   .reaction[data-kind=beacon]{animation:none;transform:rotate(176deg)}
 }
 @media(max-width:470px){
@@ -50,10 +51,6 @@ dialog .actions{flex-wrap:wrap}
   footer{flex-wrap:wrap;justify-content:center}
 }
 #fit-page{white-space:nowrap}
-.reaction[data-kind=counter-bell],.reaction[data-kind=windmill],.reaction[data-kind=orchard]{width:130px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px double #fff1a8;box-shadow:0 0 0 14px #ffdc7b80;animation:storybook-ripple 1.6s both}
-@media(prefers-reduced-motion:reduce){
-  .reaction[data-kind=counter-bell],.reaction[data-kind=windmill],.reaction[data-kind=orchard]{animation:none}
-}
 @media(max-width:740px){
   body[data-grand] #tray button{width:clamp(44px,8vw,60px)}
   body[data-grand] .tools .button{padding-inline:7px;font-size:.82rem}
