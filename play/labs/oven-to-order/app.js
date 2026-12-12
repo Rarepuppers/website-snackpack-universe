@@ -59,6 +59,7 @@ let previousSave=0;
 let persistedTick=-1;
 let hiddenAt=0;
 let announcedCashier=false;
+let greetedCritic=false;
 let audioAcknowledged=false;
 const native=Boolean(globalThis.OVEN_NATIVE);
 let fullGame=native && globalThis.OVEN_ACCESS===true;
@@ -206,9 +207,15 @@ function reflectSettings() {
 }
 
 function openPanel(name) {
+  const recipeNavigation=name==='recipes' || panelName==='recipes';
   panelName=name;
   if (name==='daily') daily(state,Date.now());
   pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
+  if (name==='recipes') {
+    destination=null;
+    state.player.vx=state.player.vz=0;
+    state.player.moving=false;
+  }
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
@@ -224,9 +231,16 @@ function openPanel(name) {
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
     change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
     claim:()=>{ if (claimDaily(state,Date.now())) saveNow(true); openPanel('daily'); },
+    practiceBread:()=>{
+      if (state.shopId!=='bakery' || state.breadLesson!==null) return;
+      state.breadLesson=[];
+      saveNow(true);
+      openPanel('recipes');
+    },
     upgrade:id=>{ if (buyUpgrade(state,id)) saveNow(true); openPanel('upgrade'); },
     reset:()=>{ state=createGame(12,false,shop.id); daily(state,Date.now()); saveNow(true); sheet.close(); },
   });
+  if (recipeNavigation) sheet.scrollTop=0;
   element('sheet-close').focus({preventScroll:true});
 }
 
@@ -249,11 +263,19 @@ function background() {
   music?.pause(); mix?.pause(); previous=0;
 }
 
-function toast(text) {
-  element('notice').textContent=text;
-  element('notice').hidden=false;
+function toast(text, portrait) {
+  const notice=element('notice');
+  notice.textContent=text;
+  if (portrait) {
+    const image=new Image();
+    image.alt='';
+    image.onerror=()=>image.remove();
+    image.src=asset(portrait);
+    notice.prepend(image);
+  }
+  notice.hidden=false;
   clearTimeout(toast.timer);
-  toast.timer=setTimeout(()=>{ element('notice').hidden=true; },5000);
+  toast.timer=setTimeout(()=>{ notice.hidden=true; },5000);
 }
 
 function react(events, t) {
@@ -292,6 +314,10 @@ function react(events, t) {
         completionAt=t+1.7;
       }
     }
+  }
+  if (shop.id==='diner' && !greetedCritic && events.some(event=>event.kind==='critic_happy')) {
+    greetedCritic=true;
+    toast('Crispin Zest: “That crunch deserves its own page.”', manifest.portraits.crispin);
   }
   if (state.player.moving && t - lastStep > .29) {
     lastStep = t;
@@ -394,7 +420,9 @@ function nextInstruction() {
     if (target) {
       const instructions={
         flour:['Take flour to the mixer','The mixer turns flour into dough.'],
-        dough:[paid>=6 && target.recipe==='pastry' ? 'Take dough to the pastry bench' : 'Take dough to an oven','Butter and dough make croissants once you have a pastry station.'],
+        dough:target.recipe==='pastry'
+          ? ['Take dough to the pastry bench','Add butter to make unbaked croissants.']
+          : ['Take dough to an oven','The oven bakes dough into bread.'],
         bread:['Stock a bread shelf','Shoppers pay for loaves at the counter.'],
         butter:['Take butter to the pastry bench','The bench needs one butter and one dough per batch.'],
         pastry:['Bake the croissants','Pick up the finished croissants and stock the pastry shelf.'],
@@ -498,6 +526,7 @@ function frame(now) {
     return;
   }
   const events = [];
+  const breadProgress=state.breadLesson?.length;
   accumulator += Math.min(delta / 1000, .15);
   while (accumulator >= stepSeconds) {
     const move = handleControls();
@@ -510,6 +539,7 @@ function frame(now) {
   }
   const seconds = now / 1000;
   react(events,seconds);
+  if (state.breadLesson?.length!==breadProgress) saveNow();
   if (heardStars!==state.stars) {
     heardStars=state.stars;
     if (heardStars) playSound('star_'+heardStars);
@@ -568,12 +598,22 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',background);
 window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
-window.addEventListener('oven-back',()=>sheet.open ? sheet.close() : openPanel('pause'));
+window.addEventListener('oven-back',()=>{
+  if (sheet.open && panelName==='recipes') openPanel('pause');
+  else if (sheet.open) sheet.close();
+  else openPanel('pause');
+});
 element('pause').onclick=()=>openPanel('pause');
 element('map-open').onclick=()=>openPanel('map');
 element('daily-open').onclick=()=>openPanel('daily');
 element('upgrades-open').onclick=()=>openPanel('upgrade');
 element('sheet-close').onclick=()=>sheet.close();
+
+sheet.addEventListener('cancel',event=>{
+  if (panelName!=='recipes') return;
+  event.preventDefault();
+  openPanel('pause');
+});
 
 sheet.addEventListener('close',()=>{
   accumulator=0;
@@ -609,6 +649,9 @@ function progress(id) {
 
 function setupScene() {
   destination=null;
+  clearTimeout(toast.timer);
+  element('notice').hidden=true;
+  greetedCritic=false;
   shop=shopFor(state);
   for (const label of Object.values(labels)) label.remove();
   labels=Object.fromEntries(shop.stations.map(station=>[
@@ -627,7 +670,7 @@ function setupScene() {
   announcedCashier=state.paid>=shop.cashierPad;
   heardStars=state.stars;
   completionAt=0;
-  hintCleared=false;
+  hintCleared=state.firstPickup!=null || state.sold>0 || state.paid>0;
   reflectSettings();
 }
 

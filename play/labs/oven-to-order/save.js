@@ -1,4 +1,4 @@
-import { shopFor } from './data/shops.js';
+import { breadSteps, shopFor } from './data/shops.js';
 import { createGame, step } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
@@ -7,7 +7,7 @@ export const defaults={
 };
 const maxAway=4*60*60*1000;
 const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
-  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers'];
+  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson'];
 const stationFields=['inputs','ready','cycleAt','baking','stock'];
 
 export function dayKey(now) {
@@ -82,6 +82,11 @@ export function hydrate(value,now=Date.now()) {
     if (saved.game[field]!==undefined) state[field]=structuredClone(saved.game[field]);
   }
   state.paid=Math.max(0,Math.min(shopFor(state).pads.length,state.paid));
+  if (state.shopId==='bakery') {
+    const lesson=saved.game.breadLesson;
+    if (Array.isArray(lesson)) state.breadLesson=breadSteps.filter(step=>lesson.includes(step.id)).map(step=>step.id);
+    else if (lesson===null || state.firstPickup!=null || state.firstSale!=null || state.paid>0) state.breadLesson=null;
+  }
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;

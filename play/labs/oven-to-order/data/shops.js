@@ -100,6 +100,14 @@ export const shops={bakery,diner,depot};
 export const shopOrder=Object.keys(shops);
 export function shopFor(state) { return shops[state?.shopId] ?? bakery; }
 
+export const breadSteps=[
+  {id:'flour', label:'Pick up flour', detail:'Take flour from the Flour crate.', action:'pickup', item:'flour', station:'flour'},
+  {id:'dough', label:'Mix flour into dough', detail:'Drop flour at a Mixer, then pick up dough.', action:'pickup', item:'dough', recipe:'mixer'},
+  {id:'bake', label:'Bake dough into bread', detail:'Drop dough at an Oven, then pick up bread.', action:'pickup', item:'bread', recipe:'oven'},
+  {id:'stock', label:'Stock a bread shelf', detail:'Take bread to a Bread shelf with room.', action:'drop', item:'bread', sells:'bread'},
+  {id:'sale', label:'Make a bread sale', detail:'Wait for a shopper to pay at the register.'},
+];
+
 export const upgrades = {
   speed: { title: 'Walking speed', base: 38, max: 10 },
   capacity: { title: 'Tray capacity', base: 45, max: 10 },

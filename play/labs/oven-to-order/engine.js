@@ -1,4 +1,4 @@
-import { approach, bakery, recipes, shopFor, upgrades } from './data/shops.js';
+import { approach, bakery, breadSteps, recipes, shopFor, upgrades } from './data/shops.js';
 
 export const stepSeconds = 1/30;
 export const start = { x:-4.7, z:-3.7 };
@@ -22,6 +22,7 @@ export function createGame(seed=12, stress=false, shopId='bakery') {
     completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
     shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
     sales:[], stars:0, incomeTargetSince:null, order:null,
+    ...(shop.id==='bakery' ? {breadLesson:[]} : {}),
     upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
     stations:Object.fromEntries(shop.stations.map(data => [
       data.id,{...data, inputs:{}, ready:[], cycleAt:0, baking:null, stock:0},
@@ -126,6 +127,13 @@ function transfer(state,person,station,collect=null,deliver=true,limit=capacity(
   person.nextTransfer=state.elapsed+shopFor(state).carryInterval;
   if (player) {
     if (kind==='pickup') state.firstPickup ??= state.elapsed;
+    if (state.breadLesson && state.breadLesson.length<breadSteps.length) {
+      const lessonStep=breadSteps.find(step=>step.action===kind && step.item===item &&
+        (!step.station || step.station===station.id) &&
+        (!step.recipe || step.recipe===station.recipe) &&
+        (!step.sells || step.sells===station.sells));
+      if (lessonStep && !state.breadLesson.includes(lessonStep.id)) state.breadLesson.push(lessonStep.id);
+    }
     event(state,kind,{station:station.id,item,count:trayCount(person)});
   }
 }
@@ -179,7 +187,7 @@ function earn(state,price,count,item,lane=0) {
   else state.tills[lane]+=price;
 }
 
-function recordSale(state,person) {
+function recordSale(state,person,automated) {
   const shop=shopFor(state);
   const perItem=shop.prices[person.item];
   const correctCriticOrder=person.special==='critic' && person.item===shop.specials.critic;
@@ -187,6 +195,9 @@ function recordSale(state,person) {
     (state.paid>=shop.pads.length ? 1.25 : 1)*(correctCriticOrder ? 1.45 : 1));
   if (shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
   earn(state,price,person.count,person.item,person.lane);
+  if (!automated && person.item==='bread' && state.breadLesson?.includes('stock') && !state.breadLesson.includes('sale')) {
+    state.breadLesson.push('sale');
+  }
   event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',{amount:price});
 }
 
@@ -208,7 +219,7 @@ function updateDispatch(state,active) {
   }
 }
 
-function updateShoppers(state,active) {
+function updateShoppers(state,active,automated) {
   const shop=shopFor(state);
   if (state.stress) {
     for (const person of state.shoppers) {
@@ -240,7 +251,7 @@ function updateShoppers(state,active) {
       const slot=queues[person.lane].indexOf(person);
       const till=person.lane ? shop.cash2 : shop.cash;
       if (toward(person,{x:till.x+slot*.55,z:till.z+.8+slot*.2},3.1) && slot===0 && state.elapsed>=person.since+.9) {
-        recordSale(state,person);
+        recordSale(state,person,automated);
         person.phase=shop.cafePad && state.paid>=shop.cafePad && person.id%3===0 ? 'cafe' : 'exit';
         person.since=state.elapsed;
       }
@@ -399,7 +410,7 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
   if (!automated && !state.stress) updatePlayer(state,direction,active,target);
   updateMachines(state,active);
   if (shopFor(state).dispatch) updateDispatch(state,active);
-  if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active);
+  if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active,automated);
   helpers(state,active);
   while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
   const shop=shopFor(state);

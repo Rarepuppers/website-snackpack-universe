@@ -137,6 +137,8 @@ progress::-moz-progress-bar { background: #548866; }
   pointer-events: none;
 }
 .meter { font-variant-numeric: tabular-nums; }
+.notice img { float:left; width:40px; height:40px; object-fit:contain; margin-inline-end:8px; }
+body.big-text .notice { font-size:15px; }
 dialog {
   border: 1px solid var(--edge);
   border-radius: 22px;
@@ -179,6 +181,11 @@ dialog .close { width:39px; min-height:39px; margin:0; flex:none; font-size:23px
 #panel .panel-row button:disabled { opacity:.62; cursor:default; }
 #panel .panel-row img { width:40px; height:40px; object-fit:contain; }
 #panel .panel-row .row-copy { flex:1; }
+.recipe-steps { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.recipe-steps li { display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:7px 10px;
+  border:1px solid #e8d9bd; border-radius:9px; background:#fffaf0; }
+.recipe-steps small { grid-column:1 / -1; color:#6b5746; }
+.recipe-status { color:#2b5946; font-size:.88em; font-weight:700; white-space:nowrap; }
 #panel .lead { font: 700 29px Georgia, serif; color:#2e614c; }
 #panel .stars { color:#8f581c; font-size:29px; letter-spacing:4px; line-height:1; }
 #panel .adult-code { display:grid; gap:6px; }
@@ -195,6 +202,7 @@ body[data-shop='diner'] h1 { font-size: clamp(20px,5.45vw,32px); }
 body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
 #panel .full-map-art { height:auto; aspect-ratio:3 / 2; object-fit:contain; }
 #panel .shop-row img { width:45px; height:45px; border-radius:7px; object-fit:cover; }
+#panel .shop-row .access-pin { width:26px; height:26px; flex:none; object-fit:contain; }
 #panel .shop-actions { display:flex; gap:8px; }
 #panel .shop-actions button { flex:1; width:auto; }
 

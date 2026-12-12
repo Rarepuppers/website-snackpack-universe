@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { approach, bakery } from '../data/shops.js';
 import { createGame, step } from '../engine.js';
 import { claimDaily, daily, dayKey, decode, defaults, hydrate, snapshot } from '../save.js';
 
@@ -57,6 +58,7 @@ test('version zero fixture preserves upgraded stock, progress, carry and prefere
   state.player.count=3;
   state.stations.pastry.inputs.dough=2;
   const previous=snapshot(state,{...defaults,bigText:true},null,date);
+  delete previous.game.breadLesson;
   const v0={version:0,state:previous.game,savedAt:date,settings:previous.settings};
   const restored=hydrate(decode(JSON.stringify(v0)),date);
   assert.equal(restored.state.paid,5);
@@ -65,7 +67,48 @@ test('version zero fixture preserves upgraded stock, progress, carry and prefere
   assert.equal(restored.state.player.count,3);
   assert.equal(restored.state.firstPickup,.4);
   assert.equal(restored.settings.bigText,true);
+  assert.equal(restored.state.breadLesson,null);
   assert.equal(decode('corrupt'),null);
+});
+
+test('Bread practice tracks successful player actions across reload and excludes away sales',()=>{
+  let state=createGame();
+  state.paid=3;
+  function visit(id) {
+    const station=state.stations[id];
+    Object.assign(state.player,approach(station),{nextTransfer:0});
+    step(state,undefined,false,{stationId:id});
+  }
+  visit('flour');
+  visit('flour');
+  visit('oven');
+  assert.deepEqual(state.breadLesson,['flour']);
+
+  state=hydrate(snapshot(state,defaults,null,date),date).state;
+  Object.assign(state.player,{item:null,count:0});
+  state.stations.mixer.ready=['dough'];
+  visit('mixer');
+  Object.assign(state.player,{item:null,count:0});
+  state.stations.oven2.ready=['bread'];
+  visit('oven2');
+  state.stations.shelf.stock=state.stations.shelf.capacity;
+  visit('shelf');
+  assert.deepEqual(state.breadLesson,['flour','dough','bake']);
+  visit('shelf2');
+  assert.deepEqual(state.breadLesson,['flour','dough','bake','stock']);
+
+  const checkout=(id,item)=>({id,item,count:1,phase:'checkout',lane:0,since:state.elapsed-1,
+    x:bakery.cash.x,z:bakery.cash.z+.8});
+  state.shoppers=[checkout(1,'bread')];
+  step(state,undefined,true);
+  assert.equal(state.wallet,5);
+  assert.equal(state.breadLesson.includes('sale'),false);
+  state.shoppers=[checkout(2,'croissant')];
+  step(state);
+  assert.equal(state.breadLesson.includes('sale'),false);
+  state.shoppers=[checkout(3,'bread'),checkout(4,'bread')];
+  for(let i=0;i<60;i++) step(state);
+  assert.deepEqual(state.breadLesson,['flour','dough','bake','stock','sale']);
 });
 
 test('mixed recipes consume the right inputs and the oven keeps all output types',()=>{

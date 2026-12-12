@@ -40,3 +40,9 @@ The Diner and Depot environment finish adds vertex-painted room, station
 and freight GLBs modelled for SnackPack Universe. The shop map and row
 thumbnails are derived from the Oven to Order ImageGen landscape master
 under `apps/oven-to-order/_incoming/environment-finish-2026-12-07/`.
+
+Crispin Zest's portrait is original ImageGen art for SnackPack Universe.
+Belgian-Waffle's Bakery portrait adapts the canonical blue jay artwork.
+Shared PNG masters and art directions live under
+`shared-assets/art-source/characters/crispin-zest/` and
+`shared-assets/art-source/characters/belgian-waffle/`.

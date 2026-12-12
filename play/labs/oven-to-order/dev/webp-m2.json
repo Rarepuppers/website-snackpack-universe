@@ -1,4 +1,8 @@
 {
+  "webp/owners/belgian-waffle.webp": {
+    "size": [256, 256],
+    "maxBytes": 30000
+  },
   "webp/ui/cash.webp": {
     "size": [
       128,

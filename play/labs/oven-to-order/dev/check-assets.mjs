@@ -157,7 +157,7 @@ for (const [file,spec] of Object.entries(webp)) {
   assert.deepEqual([Number(width),Number(height)],spec.size,file);
 }
 if (stage<4) { console.log(Object.keys(models).length+' GLBs through '+upto+' verified'); process.exit(0); }
-const expected=JSON.stringify({models,audio,aac,webp,portraits:{mabel:'mabel.webp',mabelM2:'webp/owners/mabel.webp',pete:'webp/owners/pete.webp',drivers:'webp/owners/drivers.webp'}},null,2)+'\n';
+const expected=JSON.stringify({models,audio,aac,webp,portraits:{mabel:'mabel.webp',mabelM2:'webp/owners/mabel.webp',pete:'webp/owners/pete.webp',drivers:'webp/owners/drivers.webp',belgianWaffle:'webp/owners/belgian-waffle.webp',crispin:'webp/owners/crispin-zest.webp'}},null,2)+'\n';
 if (process.argv.includes('--write')) writeFileSync(new URL('manifest.json',root),expected);
 else assert.equal(read('manifest.json').toString(),expected,'manifest differs from verified assets');
 console.log(Object.keys(models).length+' GLBs, '+allAudio.length+' audio pairs and '+(Object.keys(webp).length+1)+' WebP files checked');
