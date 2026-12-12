@@ -56,6 +56,9 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .home-peek .home-actions .primary{background:#ffd477;color:#24341e;border-color:#ffecae;min-height:49px}
 .home-peek .home-actions .honey{background:#efe3aa;color:#25331f}
 .home-peek .home-links .button{background:#233c2de8;color:#fff3d4;border-color:#fbeab86c}
+.home-peek .home-links .home-full-game{background:#ffe3a3;color:#25331f;border-color:#ffecae}
+.home-build{position:absolute;right:calc(var(--safe-right) + 10px);bottom:calc(var(--safe-bottom) + 6px);padding:3px 7px;border-radius:8px;background:#13271e;color:#fff3d4;font-size:.69rem;font-variant-numeric:tabular-nums;pointer-events:none}
+.full-game-status svg,.sticker-card small svg{display:inline-block;width:1em;height:1em;vertical-align:-.13em}
 .home-peek .home-actions .primary:focus-visible,.home-peek .home-links .button:focus-visible{outline:3px solid #fff3d4}
 @media(max-height:450px) and (min-width:650px){
   .home-peek .home-menu{--home-block:14px;--home-inline:clamp(18px,4vw,55px);gap:10px}
@@ -73,6 +76,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 }
 @media(max-width:649px) and (orientation:portrait){
   .home-peek{grid-template-columns:1fr}
+  .home-peek:has(.home-build) .home-menu{padding-bottom:calc(var(--menu-bottom) + 34px)}
   .home-peek .home-menu{align-self:end;--home-block:24px;gap:12px;padding-right:max(var(--home-inline),var(--menu-right,0px))}
   .peek-art img{object-position:80% top}
   .home-peek::before{background:linear-gradient(0deg,#13271e 4%,#13271eea 34%,#13271e47 60%,transparent 82%)}
