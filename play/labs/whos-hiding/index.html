@@ -18,7 +18,10 @@
   <ul id="tray" class="target-tray" aria-label="Who to find"></ul>
 </div>
 <p id="clue" role="status" aria-live="polite"></p>
-<pre id="perf" hidden></pre>
+<section id="perf" aria-label="Performance check" hidden>
+  <pre id="perf-output" tabindex="0"></pre>
+  <button id="perf-exit" type="button" class="button" hidden>Back to game</button>
+</section>
 <div id="veil"><div id="sheet" role="main" aria-labelledby="title"><section class="page"><h1 id="title">Who’s Hiding?</h1><p role="status">Loading Bakery Hills…</p></section></div></div>
 <script type="module" src="./app.js"></script>
 </body>
