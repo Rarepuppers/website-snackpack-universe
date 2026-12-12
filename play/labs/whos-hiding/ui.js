@@ -21,7 +21,7 @@ export const outfits = [
   {name:'Lantern Finder', stars:6, head:'beanie', held:'apple', shirt:5},
   {name:'Parade Helper', stars:9, head:'party', held:'balloon', shirt:4},
 ];
-export function homeScreen(canResume) {
+export function homeScreen(canResume,native=false) {
   return `<section class="home home-peek">
   <picture class="peek-art" aria-hidden="true"><img src="${artworkUrl('./assets/hiding-hero.webp')}" alt="" fetchpriority="high"></picture>
   <div class="home-menu">
@@ -31,8 +31,8 @@ export function homeScreen(canResume) {
       ${button(canResume?'Choose a place':'Daily Hunt',canResume?'places':'daily','honey',canResume?'':'day')}
       ${button('Sticker Book','stickers','','book')}
     </div>
-    <nav class="home-links" aria-label="Daily Hunt, Seeker and settings">
-      ${canResume?button('Daily Hunt','daily','','day'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
+    <nav class="home-links" aria-label="More game modes and settings">
+      ${canResume?button('Daily Hunt','daily','','day'):''}${native?button('Storybook','storybook','','book'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
     </nav>
   </div>
   </section>`;

@@ -233,7 +233,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=4'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=5'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);

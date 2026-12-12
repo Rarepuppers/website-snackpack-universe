@@ -345,7 +345,7 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId))))),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native)),
     places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best),
     daily:()=>{
@@ -478,6 +478,10 @@ $('sheet').addEventListener('click',event=>{
     },
   };
   const action=control.dataset.a;
+  if (native && action==='storybook') {
+    location.assign('./storybook/index.html?places');
+    return;
+  }
   if (native && ['billing','restore','privacy','benchmark'].includes(action)) {
     postNative(action, action==='billing' ? PLACES.filter(place=>!place.free).map(place=>({name:place.name,hunts:place.districts.length})) : undefined);
     return;
