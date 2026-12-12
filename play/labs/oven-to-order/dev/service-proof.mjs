@@ -121,6 +121,9 @@ try {
     await p.locator('#sheet-close').tap();
     await p.locator('#daily-open').tap();
     await p.getByRole('button',{name:/Collect .*Crew snack/}).tap();
+    const collected=p.getByRole('button',{name:'Reward collected'});
+    assert.ok(await collected.isDisabled());
+    assert.equal(await collected.evaluate(n=>getComputedStyle(n).borderStyle),'dashed');
     await p.screenshot({path:resolve(dir,'boost-'+width+'.png')});
     await tap('Use Crew snack');
     await p.locator('#daily-title').filter({hasText:'Crew snack'}).waitFor();
