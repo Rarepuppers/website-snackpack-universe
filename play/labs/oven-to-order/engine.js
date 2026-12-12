@@ -183,8 +183,10 @@ function earn(state,price,count,item,lane=0) {
   state.revenue+=price;
   state.sales.push({at:state.elapsed,price});
   if (state.order && !state.order.claimed && state.order.item===item) state.order.progress+=count;
-  if (state.paid>=shop.cashierPad) state.wallet+=price;
+  const automatic=state.paid>=shop.cashierPad;
+  if (automatic) state.wallet+=price;
   else state.tills[lane]+=price;
+  return automatic;
 }
 
 function recordSale(state,person,automated) {
@@ -194,11 +196,12 @@ function recordSale(state,person,automated) {
   let price=Math.round(person.count*perItem*(state.paid>=shop.displayPad ? 1.2 : 1)*
     (state.paid>=shop.pads.length ? 1.25 : 1)*(correctCriticOrder ? 1.45 : 1));
   if (shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
-  earn(state,price,person.count,person.item,person.lane);
+  const automatic=earn(state,price,person.count,person.item,person.lane);
   if (!automated && person.item==='bread' && state.breadLesson?.includes('stock') && !state.breadLesson.includes('sale')) {
     state.breadLesson.push('sale');
   }
-  event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',{amount:price});
+  event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',
+    {amount:price,automatic,item:person.item});
 }
 
 function updateDispatch(state,active) {
@@ -214,8 +217,8 @@ function updateDispatch(state,active) {
     station.cycleAt=0;
     state.dispatches+=1;
     state.lastDispatch=state.elapsed;
-    earn(state,price,load,'wrapped_pallet');
-    event(state,'truck_dispatch',{amount:price,station:station.id,dispatch:state.dispatches});
+    const automatic=earn(state,price,load,'wrapped_pallet');
+    event(state,'truck_dispatch',{amount:price,automatic,station:station.id,dispatch:state.dispatches});
   }
 }
 
@@ -239,7 +242,8 @@ function updateShoppers(state,active,automated) {
     const multiplier=(state.elapsed<state.rushUntil ? .59 : 1)*(state.paid>=shop.lanePad ? .79 : 1);
     state.nextShopper=state.elapsed+shop.orderInterval*(.82+random(state)*.36)*multiplier;
   }
-  const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane));
+  const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane)
+    .sort((a,b)=>a.since-b.since || a.id-b.id));
   const shelves=active.filter(station=>station.sells);
   state.shoppers=state.shoppers.filter(person=>{
     if (person.phase==='exit') return !toward(person,shop.door,3.2);
@@ -315,7 +319,7 @@ export function assignTask(state,role='all') {
   ).sort((a,b)=>b.score-a.score)[0];
 }
 
-function helpers(state,active) {
+function helpers(state,active,automated) {
   for (const rule of shopFor(state).helpers) {
     if (state.paid<rule.pad) continue;
     if (!state.helpers.some(person=>person.id===rule.id)) {
@@ -344,7 +348,12 @@ function helpers(state,active) {
       job.target=station.id;
     }
     if (toward(person,approach(station),speed)) {
+      const carried=person.count;
       transfer(state,person,station,job.picking ? job.item : '__deliver__',!job.picking,job.limit);
+      if (!automated && person.count<carried && !person.announcedDelivery) {
+        person.announcedDelivery=true;
+        event(state,'crew_delivery',{worker:person.id,station:station.id,item:job.item});
+      }
       if (!job.picking && !person.count) person.job=null;
     }
   }
@@ -411,7 +420,7 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
   updateMachines(state,active);
   if (shopFor(state).dispatch) updateDispatch(state,active);
   if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active,automated);
-  helpers(state,active);
+  helpers(state,active,automated);
   while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
   const shop=shopFor(state);
   if (state.paid>=shop.pads.length) {
