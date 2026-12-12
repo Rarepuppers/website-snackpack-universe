@@ -111,8 +111,16 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   await p.getByRole('button',{name:'Pause'}).click();
   await p.getByRole('button',{name:'Leave hunt'}).click();
   say(await p.getByRole('heading',{name:selected.short,exact:true}).isVisible(),'leaving keeps district context');
-  say(await p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)}).isEnabled(),'clearing hunt 1 unlocks the orchard');
-  say(await p.getByRole('button',{name:new RegExp('Locked.*'+selected.districts[2].name)}).isDisabled(),'later district stays locked');
+  const nextHunt=p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)});
+  say(await nextHunt.getAttribute('data-unavailable')==='false','clearing hunt 1 unlocks the orchard');
+  await p.getByRole('button',{name:new RegExp('Hunt 3.*'+selected.districts[2].name)}).click();
+  say(await p.getByText(`Clear Hunt 2 (${selected.districts[1].name}) next. Hunts open in order.`).isVisible(),
+    'locked hunt names the next prerequisite');
+  await p.getByRole('button',{name:'Back to hunts'}).click();
+  say(await nextHunt.isVisible(),'lock explanation returns to the same district map');
+  await p.getByRole('button',{name:'Back',exact:true}).click();
+  await p.getByRole('button',{name:/Full Game.*Honey Harbour/}).click();
+  say(await p.getByText(/Honey Harbour Boardwalk is part of the Full Game/).isVisible(),'paid place explains Full Game access separately');
   await p.close();
 
   const midnight = await browser.newContext({

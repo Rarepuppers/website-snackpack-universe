@@ -75,7 +75,7 @@ img{display:block;max-width:100%}
 .place-card .badge{max-width:100%}
 .place-card:hover,.district-card:hover,.sticker-card:hover{translate:0 -2px}
 .district-card{isolation:isolate;min-height:clamp(140px,37vh,320px);color:#fff9e7;justify-content:space-between}
-.district-card:disabled{opacity:.79;translate:none}
+.district-card[data-unavailable="true"]{opacity:.79}
 .district-card .district-img{object-position:var(--crop,center)}
 .section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px}
 .section-heading p{margin-top:5px}

@@ -278,9 +278,10 @@ function screen() {
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
     settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark),
     locked:()=>lockedScreen(data,Boolean(native)),
+    'hunt-locked':()=>noticeScreen(data.title,data.body,'Back to hunts'),
     detail:()=>noticeScreen(data.title,data.body),
   };
-  sheet(pages[name](), name==='locked'||name==='detail');
+  sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
 }
 function navigate(name,data) { stack.push({name,data}); screen(); }
 function back() { if (stack.length>1) stack.pop(); screen(); }
@@ -339,7 +340,15 @@ $('sheet').addEventListener('click',event=>{
     back, home, leave:screen,
     hunt:()=>{
       const selected=stack.at(-1).data;
-      if (districtOpen(regionProgress(selected).best,index-1)) launch(index,{},selected);
+      if (!canPlay(selected)) {
+        stack[stack.length-1]={name:'locked',data:selected};
+        return screen();
+      }
+      const {best}=regionProgress(selected);
+      if (districtOpen(best,index-1)) return launch(index,{},selected);
+      const next=selected.districts.findIndex((_, i)=>!(best[i+1]>0));
+      navigate('hunt-locked',{place:selected,title:selected.districts[index-1].name,
+        body:`Clear Hunt ${next+1} (${selected.districts[next].name}) next. Hunts open in order.`});
     },
     next:()=>{
       const {id,placeId}=stack.at(-1).data;
@@ -419,6 +428,9 @@ if (native) {
       home();
     } else if (!isPaid() && page.name==='districts' && !page.data.free) {
       stack[stack.length-1]={name:'locked',data:page.data};
+      screen();
+    } else if (!isPaid() && page.name==='hunt-locked' && !page.data.place.free) {
+      stack.splice(-2,2,{name:'locked',data:page.data.place});
       screen();
     } else if (isPaid() && page.name==='locked') {
       stack[stack.length-1]={name:'districts',data:page.data};

@@ -1,7 +1,8 @@
 import { PLACES, bakery, placeById } from './data/places.js';
 import { stickersFor } from './data/stickers.js';
+import { artworkUrl } from './artwork.js';
 
-const imageFor = place => './mockups/assets/'+place.cover+'.webp';
+const imageFor = place => artworkUrl('./mockups/assets/'+place.cover+'.webp');
 const iconPaths = {
   play:'M9 5l11 7-11 7z', back:'M14 6l-6 6 6 6M8 12h13', lock:'M7 10h10v10H7zM9 10V7a3 3 0 0 1 6 0v3',
   day:'M4 6h16v14H4zM8 4v4m8-4v4M4 11h16m-10 5h4', book:'M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v14',
@@ -22,7 +23,7 @@ export const outfits = [
 ];
 export function homeScreen(canResume) {
   return `<section class="home home-peek">
-  <picture class="peek-art" aria-hidden="true"><img src="./assets/hiding-hero.webp" alt="" fetchpriority="high"></picture>
+  <picture class="peek-art" aria-hidden="true"><img src="${artworkUrl('./assets/hiding-hero.webp')}" alt="" fetchpriority="high"></picture>
   <div class="home-menu">
     <h1 id="title" class="home-title">Who’s <span>Hiding?</span><small>Seek &amp; Find</small></h1>
     <div class="home-actions">
@@ -50,10 +51,10 @@ export function districtScreen(place,best) {
   return page(place.short,`<div class="section-heading"><p>Hosted by ${place.host}</p><span class="badge">${totalStars(best)} / 12 stars</span></div>
     <div class="district-grid">${place.districts.map(({name}, i)=>{
       const locked=!districtOpen(best,i);
-      return `<button class="district-card" type="button" data-a="hunt" data-index="${i+1}" ${locked?'disabled':''}>
+      return `<button class="district-card" type="button" data-a="hunt" data-index="${i+1}" data-unavailable="${locked}">
       <img class="district-img" style="--crop:${30+i*14}%" src="${imageFor(place)}" alt="">
-      <span class="badge ${locked?'locked':''}">${locked?icon('lock')+' Locked':`Hunt ${i+1}`}</span>
-      <span><span class="card-title">${name}</span><small>${locked?`Clear hunt ${i}`:rating(best[i+1])}</small></span></button>`;
+      <span class="badge ${locked?'locked':''}">${locked?icon('lock'):''} Hunt ${i+1}</span>
+      <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':rating(best[i+1])}</small></span></button>`;
     }).join('')}</div>
     <div class="actions">${button('Shuffle Hunt','shuffle','honey','',best[4]?'':'disabled')}${best[4]?'':'<small>Clear hunt 4 to open Shuffle.</small>'}</div>`);
 }
@@ -111,9 +112,9 @@ export function pauseScreen(place,id) {
 }
 export function lockedScreen(place,native=false) {
   return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game</h2>
-    <p>${place.name} is part of the Full Game.${native?'':' The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
+    <p>${place.name} is part of the Full Game. ${native?'The one-time unlock opens all three paid places. Each place’s hunts open as you play.':'The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
     <div class="actions">${native?button('Unlock Full Game','billing','primary'):''}${button('Back','back',native?'':'primary')}</div></div>`;
 }
-export function noticeScreen(title, text) {
-  return `<div class="dialog-content"><h2 id="title">${title}</h2><p>${text}</p><div class="actions">${button('Back','back','primary')}</div></div>`;
+export function noticeScreen(title, text, backLabel='Back') {
+  return `<div class="dialog-content"><h2 id="title">${title}</h2><p>${text}</p><div class="actions">${button(backLabel,'back','primary')}</div></div>`;
 }
