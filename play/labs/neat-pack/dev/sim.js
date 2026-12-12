@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { createGame, drop, lift, preview, score, undo } from '../engine.js';
+import { canUnpack, createGame, drop, lift, preview, score, undo, unpack } from '../engine.js';
+import { contentLevels } from '../content-levels.js';
+import { depotExpansion, fridgeExpansion } from '../expansion-levels.js';
+import { freePackBoards, replayBoards } from '../replay.js';
 import { levels } from '../levels.js';
-import { hint, solve } from '../solver.js';
+import { lunchboxClub } from '../lunchbox-club.js';
+import { hint, hintAction, solve } from '../solver.js';
 import { readSave, restoreBoard, SAVE_KEY, saveBoard, writeSave } from '../save.js';
 import { catalogue, greedy } from './solve.mjs';
 
@@ -16,8 +20,10 @@ const next = (state) => {
 };
 let worst = 0;
 assert.equal(levels.length,20);
-assert.deepEqual(new Set(levels.flatMap(({items}) => items)),
+assert.deepEqual(new Set([...levels, ...lunchboxClub].flatMap(({items}) => items)),
   new Set(Object.keys(catalogue).filter((prop) => catalogue[prop].world===1)));
+assert.ok(lunchboxClub.some(({items}) => items.includes('fried_egg')));
+assert.ok(lunchboxClub.some(({items}) => items.includes('doughnut')));
 for (const [index, level] of levels.entries()) {
   assert.equal(level.n,index+1);
   assert.equal(level.world,1);
@@ -58,6 +64,7 @@ for (const [index, level] of levels.entries()) {
 const deadEnd = createGame(levels[1],catalogue);
 assert.ok(drop(deadEnd,2,1,0));
 assert.equal(solve(deadEnd).solutions.length,0);
+assert.deepEqual(hintAction(deadEnd,0),{action:'busy'});
 assert.deepEqual(next(deadEnd),{lift:2});
 assert.ok(lift(deadEnd,2));
 assert.ok(next(deadEnd).move);
@@ -134,15 +141,45 @@ for (const level of levels.slice(15)) {
       const {id} = board.items[(sample*13+i*7)%board.items.length];
       drop(board,id,(sample*7+i*3)%6,(sample+i*5)%4,sample%4);
     }
-    const answer = next(board);
-    if (answer.move) assert.ok(play(board,answer.move));
-    else {
-      assert.notEqual(answer.lift,undefined,`${level.id}: hint needs a placement or a lift`);
-      assert.ok(lift(board,answer.lift));
-    }
+    const answer = hintAction(board);
+    if (answer.action==='place') assert.ok(play(board,answer));
+    else if (answer.action==='lift') assert.ok(lift(board,answer.id));
+    else assert.ok(['busy','no-move'].includes(answer.action),`${level.id}: unexpected hint outcome`);
   }
 }
 
+const shipped = [...levels,...contentLevels,...fridgeExpansion,...depotExpansion,
+  ...lunchboxClub,...replayBoards,...freePackBoards];
+assert.equal(shipped.length,new Set(shipped.map(({id}) => id)).size);
+for (const level of shipped) {
+  const game = createGame(level,catalogue);
+  const applyHint = (state) => {
+    const advice = hintAction(state);
+    if (advice.action==='unpack') assert.ok(canUnpack(state,advice.id),`${level.id}: inaccessible cargo`);
+    else {
+      assert.equal(advice.action,'place',`${level.id}: no actionable authored hint`);
+      assert.equal(preview(state,advice.id,advice.x,advice.z,advice.rotation,advice.tipped).y,advice.y);
+    }
+    return advice;
+  };
+  if (game.source) {
+    const advice = applyHint(game);
+    assert.equal(advice.action,'unpack');
+  }
+  for (const move of level.solution) {
+    while (game.source?.placements.has(move.id) && !canUnpack(game,move.id)) {
+      const advice = applyHint(game);
+      assert.equal(advice.action,'unpack',`${level.id}: expected to uncover blocked cargo`);
+      assert.ok(unpack(game,advice.id));
+    }
+    if (game.source?.placements.has(move.id)) assert.ok(unpack(game,move.id));
+    const advice = applyHint(game);
+    assert.equal(advice.action,'place',`${level.id}: authored cargo is ready to pack`);
+    assert.ok(play(game,move),`${level.id}: authored placement failed`);
+  }
+  assert.ok(score(game).stars >= (level.freePack ? 1 : 3),`${level.id}: authored route missed its target`);
+}
+console.log(`PASS · ${shipped.length} shipped story, Club, bonus and Free Pack boards replay with actionable hints`);
 console.log(`PASS · rules, dead-end recovery, alternate boards and saves · worst sampled hint ${worst.toFixed(1)} ms`);
 
 await import('./sim-phase3.mjs');

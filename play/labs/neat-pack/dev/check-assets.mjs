@@ -26,7 +26,7 @@ function inspect(id, callback) {
   try { return callback(); } catch (error) { failures.push(`${id}: ${error.message}`); }
 }
 function pathOf(file) {
-  requireThat(typeof file === 'string' && /^(glb|ogg|webp|themes)\/[\w./-]+$/.test(file) &&
+  requireThat(typeof file === 'string' && /^(glb|ogg|webp|themes)\/[\w.@/-]+$/.test(file) &&
     !file.split('/').includes('..'), `Invalid asset path ${file}`);
   listed.add(file);
   const path = fileURLToPath(new URL(file, assetRoot));
@@ -512,6 +512,31 @@ const requiredIcons = ('undo hint eye swivel rotate tip lift star_on star_off lo
   'shelf theme full_game secret world_bakery world_farm world_depot rule_fragile rule_heavy rule_upright ' +
   'rule_cold rule_dry rule_fresh panel button tray').split(' ');
 const figurines = ['corgi_on_the_cob','belgian_waffle','bark_b_q','booklava'];
+if (expectM4 || manifest.shelf?.display) {
+  const display = manifest.shelf?.display;
+  for (const [key, file, width, height, maxBytes] of [
+    ['small', 'cabinet.webp', 600, 750, 30000],
+    ['large', 'cabinet@2x.webp', 1200, 1500, 95000],
+  ]) {
+    const path = `webp/shelf/${file}`;
+    inspect(path, () => {
+      requireThat(display?.[key] === `./assets/${path}`, `Incorrect cabinet reference for ${key}`);
+      checkWebP(path, width, height, maxBytes, false, true);
+    });
+  }
+  const home = 'webp/shelf/home.webp';
+  inspect(home, () => {
+    const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    requireThat(markup.includes(`src="./assets/${home}"`), 'Missing shelf image in the Home markup');
+    checkWebP(home, 192, 144, 8000, false, true);
+  });
+  const collectibles = [...trophyIds, ...figurines, ...secretIds, 'secret_box',
+    'milestone_picnic', 'milestone_pantry', 'milestone_dispatch'];
+  for (const id of collectibles) {
+    const path = `webp/shelf/${id}.webp`;
+    inspect(path, () => checkWebP(path, 256, 256, 9000, true));
+  }
+}
 const surfaces = ['panel','button','tray'];
 const expectM2 = milestone > 'm1';
 for (const id of new Set([...(expectM2 ? requiredIcons : []), ...Object.keys(manifest.ui ?? {})])) {

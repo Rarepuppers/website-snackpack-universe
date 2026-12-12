@@ -1,4 +1,4 @@
-import { acceptsCargo, canLift, drop, orient, preview, score } from './engine.js';
+import { acceptsCargo, canUnpack, drop, lift, orient, preview, score } from './engine.js';
 
 const inputCache = new WeakMap();
 
@@ -196,18 +196,38 @@ export function hint(state, budget = 160) {
   const { solutions, timedOut } = solve(state, { deadline });
   if (solutions.length) return { move: solutions[0][0] };
   if (timedOut) return { busy: true };
-  // Try a single accessible lift first, in packing order. If none is
-  // sufficient, point to the first liftable item along a replay to a solution.
-  const movable = [...state.placements.keys()].filter((id) => canLift(state, id));
-  for (const id of movable) {
-    const placements = new Map(state.placements);
-    placements.delete(id);
-    const test = { ...state, placements };
+  for (const id of state.placements.keys()) {
+    if (performance.now() >= deadline) return { busy: true };
+    const test = { ...state, history: [], placements: new Map(state.placements), parked: new Map(state.parked) };
+    if (!lift(test, id)) continue;
     inputCache.set(test,catalogFor(state));
     if (fromKnownLayout(test)) return { lift: id };
     const retry = solve(test, { deadline });
     if (retry.solutions.length) return { lift: id };
-    if (retry.timedOut) break;
+    if (retry.timedOut) return { busy: true };
   }
-  return movable.length ? { lift: movable.at(-1) } : { busy: true };
+  return {};
+}
+
+// Destination-only search can suggest cargo that is still in the source crate.
+export function hintAction(state, budget) {
+  const result = hint(state, budget);
+  const { move } = result;
+  const incoming = state.source?.placements;
+  if (move) {
+    let id = move.id;
+    if (incoming?.has(id)) {
+      const { prop } = state.items[id];
+      const equivalent = [...state.parked.keys()].find((parked) => state.items[parked].prop === prop);
+      if (equivalent !== undefined) id = equivalent;
+    }
+    const fit = preview(state, id, move.x, move.z, move.rotation, move.tipped);
+    if (fit?.kind === 'fit' && fit.y === move.y) return { action: 'place', ...move, id };
+    if (canUnpack(state, id)) return { action: 'unpack', id };
+  }
+  if (result.lift !== undefined) return { action: 'lift', id: result.lift };
+  if (result.busy) return { action: 'busy' };
+  const exposed = incoming && [...incoming.keys()].find((id) => canUnpack(state, id));
+  if (exposed !== undefined) return { action: 'unpack', id: exposed };
+  return { action: 'no-move' };
 }

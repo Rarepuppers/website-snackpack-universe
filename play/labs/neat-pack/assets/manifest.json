@@ -41,7 +41,7 @@
       "material": "soft",
       "tags": [],
       "tris": 1356,
-      "variants": []
+      "variants": ["glb/sandwich_b.glb"]
     },
     "banana": {
       "file": "glb/banana.glb",
@@ -662,7 +662,7 @@
       "tags": [
         "dry"
       ],
-      "variants": [],
+      "variants": ["glb/parcel_111_b.glb"],
       "tris": 732
     },
     "parcel_211": {

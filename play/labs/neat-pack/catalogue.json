@@ -7,7 +7,7 @@
   "items": {
     "onigiri": {"world": 1, "milestone": "m1", "cells": [1, 1, 1], "shape": null, "material": "soft", "tags": [], "variants": ["glb/onigiri_b.glb"]},
     "cheese": {"world": 1, "milestone": "m1", "cells": [1, 1, 1], "shape": null, "material": "soft", "tags": [], "variants": ["glb/cheese_b.glb"]},
-    "sandwich": {"world": 1, "milestone": "m1", "cells": [2, 1, 1], "shape": null, "material": "soft", "tags": [], "variants": []},
+    "sandwich": {"world": 1, "milestone": "m1", "cells": [2, 1, 1], "shape": null, "material": "soft", "tags": [], "variants": ["glb/sandwich_b.glb"]},
     "banana": {"world": 1, "milestone": "m1", "cells": [3, 1, 1], "shape": null, "material": "soft", "tags": [], "variants": []},
     "croissant": {"world": 1, "milestone": "m1", "cells": [3, 2, 1], "shape": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0]], "material": "soft", "tags": [], "variants": []},
     "juice": {"world": 1, "milestone": "m1", "cells": [1, 1, 2], "shape": null, "material": "paper", "tags": ["upright"], "variants": []},
@@ -47,7 +47,7 @@
     "c_lantern": {"world": 3, "milestone": "m3", "cells": [2, 1, 2], "shape": null, "material": "paper", "tags": ["dry"], "variants": []},
     "c_milk": {"world": 3, "milestone": "m3", "cells": [1, 1, 2], "shape": null, "material": "glass", "tags": ["cold", "heavy", "upright"], "variants": []},
     "c_melon": {"world": 3, "milestone": "m3", "cells": [2, 2, 2], "shape": null, "material": "soft", "tags": ["fresh", "heavy"], "variants": []},
-    "parcel_111": {"world": 3, "milestone": "m3", "cells": [1, 1, 1], "shape": null, "material": "paper", "tags": ["dry"], "variants": []},
+    "parcel_111": {"world": 3, "milestone": "m3", "cells": [1, 1, 1], "shape": null, "material": "paper", "tags": ["dry"], "variants": ["glb/parcel_111_b.glb"]},
     "parcel_211": {"world": 3, "milestone": "m3", "cells": [2, 1, 1], "shape": null, "material": "paper", "tags": ["dry"], "variants": []},
     "parcel_221": {"world": 3, "milestone": "m3", "cells": [2, 2, 1], "shape": null, "material": "paper", "tags": ["dry"], "variants": []},
     "parcel_212": {"world": 3, "milestone": "m3", "cells": [2, 1, 2], "shape": null, "material": "paper", "tags": ["dry"], "variants": []},

@@ -5,7 +5,7 @@ import { fridgeExpansion, depotExpansion } from './expansion-levels.js';
 import { dailyLevel, dailyRecipeStart, dateKey, recentDates, secretLevel } from './daily.js';
 import { canLift, canUnpack, complete, drop, lift, liftBlocker, movePlaced, orient, preview,
   previewMove, score, undo, unpack } from './engine.js';
-import { hint } from './solver.js';
+import { hintAction } from './solver.js';
 import { readSave, restoreBoard, saveBoard, writeSave } from './save.js';
 import { freePackBoards, replayBoards, sharedSideTable } from './replay.js';
 import { lunchboxClub } from './lunchbox-club.js';
@@ -982,32 +982,17 @@ async function start() {
     at(cell, true);
   }
 
-  function nextHint() {
-    const result = hint(state);
-    let preferred = result.move?.id;
-    if (state.source?.placements.has(preferred)) {
-      const { prop } = state.items[preferred];
-      preferred = [...state.parked.keys()].find((id) => state.items[id].prop===prop) ?? preferred;
-    }
-    const inbound = state.source?.placements.size;
-    const cargo = () => canUnpack(state,preferred) ? preferred :
-      [...state.source.placements.keys()].find((id) => canUnpack(state,id));
-    if (inbound && !state.parked.size) return { action:'unpack', id:cargo() };
-    if (result.move && !state.source?.placements.has(preferred)) return { action:'place', ...result.move,id:preferred };
-    if (result.lift !== undefined) return { action:'lift',id:result.lift };
-    if (inbound) return { action:'unpack',id:cargo() };
-    return null;
-  }
-
   function showHint() {
     if (finished) return;
     const step = hintStep;
     cancelGesture();
-    const advice = step ?? nextHint();
-    if (!advice || advice.id===undefined) {
-      message(state.source?.placements.size ?
-        'Make room on the side table by packing cargo or undoing a lift.' :
-        'Try lifting a packed piece or undoing the last move to free some space.', 'rule');
+    const advice = step ?? hintAction(state);
+    if (advice.action === 'busy') {
+      message('No hint yet. Try another move, or use Undo to revisit the last one.', 'rule');
+      return;
+    }
+    if (advice.action === 'no-move') {
+      message('No single move found. Try Undo to revisit your last placement.', 'rule');
       return;
     }
     const { action,id } = advice;
@@ -1019,7 +1004,7 @@ async function start() {
       const clue = advice.y ? 'look for a flat, supported spot on an upper layer' :
         zone ? `look for room in the ${zone.category} bay` :
           advice.tipped ? 'try tipping it first to change its footprint' : 'look for a gap that fits its footprint';
-      const text = action==='unpack' ? 'The tray needs exposed cargo from the incoming crate.' :
+      const text = action==='unpack' ? 'Try lifting exposed cargo from the incoming crate.' :
         action==='lift' ? `${name} is taking up space needed by another piece.` : `Try ${name} next and ${clue}.`;
       message(text);
       return;

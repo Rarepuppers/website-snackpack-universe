@@ -16,6 +16,10 @@ const food = {
   fried_egg: '#fff6dc', doughnut: '#ecb19e',
 };
 const ghostColors = { fit: '#447446', blocked: '#a34239', rule: '#87591e', origin: '#675347' };
+const variantPilotBoards = {
+  sandwich: ['club-01', 'club-06'],
+  parcel_111: ['w3-05', 'w3-09'],
+};
 
 async function glbMesh(file) {
   const response = await fetch(new URL(file, assets));
@@ -166,9 +170,19 @@ export class PackingView {
     const { prop } = this.state.items[id];
     const definition = this.manifest.models?.[prop];
     if (!definition) return null;
-    const files = [definition.file,...(definition.variants ?? [])];
+    const variants = definition.variants ?? [];
+    if (!variants.length) return definition.file;
+    const { level } = this.state;
+    const pilot = variantPilotBoards[prop];
+    if (pilot && !pilot.includes(level.id)) return definition.file;
+    const tutorial = level.world === 1 && level.n >= 1 && level.n <= 5 && /^w1-/.test(level.id);
+    const seed = `${level.id}/${prop}`;
+    let hash = 0;
+    for (const character of seed) hash = (Math.imul(31, hash) + character.charCodeAt(0)) >>> 0;
+    const start = pilot ? 1 : tutorial ? 0 : hash % (variants.length + 1);
     const copiesBefore = this.state.items.slice(0,id).filter((entry) => entry.prop===prop).length;
-    return files[copiesBefore % files.length];
+    const variant = (start + copiesBefore) % (variants.length + 1);
+    return variant ? variants[variant - 1] : definition.file;
   }
 
   thumbnail(id) { return this.assetThumbnail(this.itemFile(id)); }
