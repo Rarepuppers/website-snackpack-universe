@@ -497,3 +497,29 @@ export function pondParts() {
   }
   return {pool:pool.done(), duck:duck.done(), ripple:ripple.done(), spoon:spoon.done(), glint:glint.done()};
 }
+
+// The Jetty review uses the same ink and colour shader as the scenery.
+export function jettyParts() {
+  function bird() {
+    const b = new Build()
+      .add(ball(.19),'#fff5da',{y:.28,sx:1.26,sy:.77})
+      .add(ball(.132),'#fff9ea',{x:.155,y:.45})
+      .add(cone(.063,.185,5),'#ffab31',{x:.339,y:.424,rz:-1.57})
+      .add(ball(.027,0),INK,{x:.207,y:.49,z:.109})
+      .add(ball(.027,0),INK,{x:.207,y:.49,z:-.109});
+    for(const z of [-.145,.145]) {
+      b.add(ball(.115,0),'#55718a',{x:-.082,y:.29,z,sx:1.58,sy:.6,sz:.58});
+      b.add(box(.116,.062,.065),'#e39a37',{x:.028,y:.114,z:z*.42});
+    }
+    return b.done();
+  }
+  const bucket = new Build()
+    .add(cyl(.244,.18,.35,10),'#bb4548',{y:.19})
+    .add(cyl(.232,.214,.07,10),'#fff2c6',{y:.21})
+    .add(cyl(.26,.26,.06,10),'#ef6750',{y:.378})
+    .add(cyl(.213,.213,.014,10),'#742e39',{y:.412});
+  const chip = new Build()
+    .add(box(.115,.4,.115),'#f89e24',{rz:-.32})
+    .add(box(.072,.345,.055),'#ffe073',{rz:-.32,z:.044});
+  return {gull:bird(),friend:bird(),bucket:bucket.done(),chip:chip.done()};
+}

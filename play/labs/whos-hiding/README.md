@@ -102,3 +102,19 @@ stall, tap the water, then the shiny spoon. Check the pie near the
 bandstand. The duck counts once as an existing secret and the spoon
 never affects scoring. Repeat muted with Reduce Motion and the tray
 on the left. Run `node dev/check-hunts.mjs pond` for the browser checks.
+
+## Jetty pilot and density checks
+
+Open [the Jetty review](g3a.html?place=honey-harbour&hunt=1&jetty=1).
+The gull and chip experiment uses `whoshiding_jetty_review_v1` and
+the same restart and resume controls as Village Green. Tap the gull,
+then find where the chip landed. Only the gull earns a secret. The
+pilot is limited to the first authored Jetty hunt on the review page.
+
+Run `node dev/check-hunts.mjs jetty` for the interaction and
+`node dev/check-hunts.mjs density` for all four districts of one place.
+Set WH_PLACE to each place ID to repeat the density check. It measures
+projected centres in the opening viewport before UI occlusion, nearest
+neighbour distances across the district, visible target pixels, draw
+calls and triangles. The 24 px spacing statistic is descriptive. The
+24 px minimum target dimension applies only at maximum zoom.

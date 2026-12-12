@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|secrets|pond|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -39,6 +39,32 @@ if (mode === 'all' || mode === 'visible') {
     if (bad.length || small.length) fails++;
   }
   console.table(table); await p.close();
+}
+if (mode==='density') {
+  fs.mkdirSync(out,{recursive:true});
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  for (const id of [1,2,3,4]) {
+    const p=await open('?hunt='+id,ctx);
+    const numbers=await p.evaluate(()=>{
+      const {view,state}=window.WhosHiding, {made}=state();
+      const centres=made.figures.map(f=>view.toScreen(f.x,f.y+.28,f.z));
+      const framed=centres.filter(({x,y})=>x>=0 && x<844 && y>=0 && y<390);
+      const spacing=centres.map(a=>Math.min(...centres.filter(b=>b!==a).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))).sort((a,b)=>a-b);
+      const {calls,triangles}=view.stats();
+      const checks=[...made.targets,made.golden].map(id=>{
+        const f=made.figures[id], full=view.measure(f,125);
+        return {side:Math.min(full.w,full.h),share:Math.min(full.share,view.measure(f,56).share)};
+      });
+      return {count:centres.length,opening:framed.length,medianPx:+spacing[Math.floor(spacing.length/2)].toFixed(1),
+        tightPct:Math.round(100*spacing.filter(n=>n<24).length/spacing.length),
+        worst:Math.min(...checks.map(c=>c.share)),smallest:Math.min(...checks.map(c=>c.side)),calls,triangles};
+    });
+    say(numbers.worst>=.4 && numbers.smallest>=24 && numbers.calls<120 && numbers.triangles<=selected.districts[id-1].budget,
+      selected.id+' '+id,JSON.stringify(numbers));
+    await p.screenshot({path:path.join(out,selected.id+'-'+id+'.png')});
+    await p.close();
+  }
+  await ctx.close();
 }
 if(mode==='authored'||mode==='all') {
   const p=await open('?hunt=1');
@@ -81,23 +107,31 @@ if (mode === 'daily') {
   }
   await p.close();
 }
-if (mode==='pond' || (mode==='all' && selected.free)) {
+for (const pilot of ['jetty','pond']) {
+  if (mode!==pilot && !(mode==='all' && selected.free)) continue;
+  const jetty=pilot==='jetty';
+  const key='whoshiding_'+pilot+'_review_v1';
+  const eventId=jetty?'honey-harbour:dropped-chip':'bakery-hills:lost-spoon';
+  const completed=jetty?'shared':'returned';
+  const actor=jetty?[-4.8,.32,-3.45]:[-6.8,.74,1.3];
+  const detail=jetty?[-4.14,.55,-2.98]:[-6.22,.84,1.49];
   fs.mkdirSync(out,{recursive:true});
   for (const calm of [false,true]) {
     const ctx = await browser.newContext({viewport:calm?{width:568,height:320}:{width:844,height:390},hasTouch:true,isMobile:true});
     const p = await ctx.newPage();
     p.on('pageerror',e=>errors.push(e.message));
-    await p.addInitScript(calm=>{
-      if (!localStorage.whoshiding_pond_review_v1) localStorage.whoshiding_pond_review_v1=JSON.stringify({
-        rev:1,contentRev:3,secrets:calm?['duckpond']:[],settings:{calm,muted:calm,left:calm,kid:calm}
+    await p.addInitScript(({calm,key})=>{
+      if (!localStorage[key]) localStorage[key]=JSON.stringify({
+        rev:1,contentRev:3,secrets:calm?['duckpond']:[],
+        regions:{'honey-harbour':{secrets:calm?['gull']:[],best:{},collection:[],shuffle:0}},settings:{calm,muted:calm,left:calm,kid:calm}
       });
-    },calm);
+    },{calm,key});
     const load = async url=>{
       await p.goto(base+url);
       await p.waitForFunction(()=>window.WhosHiding?.state().playing);
     };
-    const saved = ()=>p.evaluate(()=>JSON.parse(localStorage.whoshiding_pond_review_v1));
-    const stage = async()=> (await saved()).now.events?.['bakery-hills:lost-spoon'];
+    const saved = ()=>p.evaluate(k=>JSON.parse(localStorage[k]),key);
+    const stage = async()=> (await saved()).now.events?.[eventId];
     const focus = async (x,z,scale)=>{
       await p.evaluate(pose=>{
         const {view}=window.WhosHiding;
@@ -110,14 +144,18 @@ if (mode==='pond' || (mode==='all' && selected.free)) {
       const pt=window.WhosHiding.view.toScreen(x,y,z);
       return [pt.x,pt.y];
     },[x,y,z]);
-    const shot = name=>p.screenshot({path:path.join(out,'pond-'+name+(calm?'-calm':'')+'.png')});
-    const url='g3a.html?pond=1&hunt=1';
+    const shot = name=>p.screenshot({path:path.join(out,pilot+'-'+name+(calm?'-calm':'')+'.png')});
+    const url='g3a.html?'+pilot+'=1&hunt=1'+(jetty?'&place=honey-harbour':'');
     await load(url);
     say(await stage()==='ready','old save starts ready');
-    await focus(-6.8,1.3,calm?56:125);
+    await focus(actor[0],actor[2],calm?56:125);
     await shot('ready');
-    const duck=await point(-6.8,.74,1.3);
-    await p.touchscreen.tap(...duck);
+    const trigger=await point(...actor);
+    if (jetty) {
+      await p.touchscreen.tap(...await point(-4.14,.26,-2.98));
+      say(await stage()==='ready','bucket alone cannot earn a secret');
+    }
+    await p.touchscreen.tap(...(jetty && !calm ? await point(-4.418,.45,-3.33) : trigger));
     await p.waitForFunction(()=>window.WhosHiding.state().hunt.gags.length===1,null,{timeout:5000});
     await p.waitForTimeout(800);
     await shot('reveal');
@@ -131,34 +169,34 @@ if (mode==='pond' || (mode==='all' && selected.free)) {
       });
       say(visible,'required targets and gold still readable');
     }
-    say(await stage()==='revealed','pond reveals spoon');
-    await p.touchscreen.tap(...duck);
-    say(await stage()==='revealed','repeat pond tap keeps spoon');
+    say(await stage()==='revealed',pilot+' reveals item');
+    await p.touchscreen.tap(...trigger);
+    say(await stage()==='revealed','repeat tap keeps item');
     await load(url);
     say(await stage()==='revealed','reload restores discovery');
-    const spoon=await point(-6.22,.84,1.49);
+    const item=await point(...detail);
     const cdp=await ctx.newCDPSession(p);
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:spoon[0],y:spoon[1]}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:item[0],y:item[1]}]});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
     say(await stage()==='revealed','cancel does not collect');
-    await p.mouse.move(...spoon);
+    await p.mouse.move(...item);
     await p.mouse.down();
-    await p.mouse.move(spoon[0]+40,spoon[1]+20,{steps:4});
+    await p.mouse.move(item[0]+40,item[1]+20,{steps:4});
     await p.mouse.up();
     say(await stage()==='revealed','drag does not collect');
     await load(url);
-    await p.touchscreen.tap(...await point(-6.22,.84,1.49));
-    say(await stage()==='returned','second tap returns spoon');
+    await p.touchscreen.tap(...await point(...detail));
+    say(await stage()===completed,'second tap finishes discovery');
     const s=await saved();
-    say(s.secrets.length===1 && s.now.hunt.gags.length===1 && !s.now.hunt.wrong &&
+    say((jetty?s.regions['honey-harbour']:s).secrets.length===1 && s.now.hunt.gags.length===1 && !s.now.hunt.wrong &&
       !s.now.hunt.hints && !s.now.hunt.found.length && !s.now.hunt.goldenFound,'exactly one secret and unchanged scoring');
     await load(url);
-    await focus(-2,-3.4,125);
-    await shot('pie');
-    say(await stage()==='returned','reload keeps spoon beside pie');
+    await focus(...(jetty?[-4.42,-3.25,125]:[-2,-3.4,125]));
+    await shot(jetty?'shared':'pie');
+    say(await stage()===completed,'reload keeps final pose');
     const stats=await p.evaluate(()=>window.WhosHiding.view.stats());
-    say(stats.calls<120 && stats.triangles<160000,'pond render budget',JSON.stringify(stats));
-    await load('g3a.html?pond=1&hunt=2');
+    say(stats.calls<120 && stats.triangles<160000,pilot+' render budget',JSON.stringify(stats));
+    await load(url.replace('hunt=1','hunt=2'));
     say(!await stage(),'other districts excluded');
     await load('g3a.html?hunt=1');
     say(await p.evaluate(()=>!JSON.parse(localStorage.whoshiding_g3a_v1).now.events &&
