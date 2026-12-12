@@ -111,6 +111,42 @@ test('Bread practice tracks successful player actions across reload and excludes
   assert.deepEqual(state.breadLesson,['flour','dough','bake','stock','sale']);
 });
 
+test('checkout follows lane arrival across a reload and breaks equal arrivals by shopper ID',()=>{
+  const state=createGame();
+  state.paid=14;
+  state.tick=300;
+  state.nextShopper=100;
+  const shopper=(id,since,count,lane)=>{
+    const till=lane ? bakery.cash2 : bakery.cash;
+    return {id,since,count,lane,item:'bread',phase:'checkout',x:till.x,z:till.z+.8};
+  };
+  state.shoppers=[
+    shopper(1,9,1,0), shopper(3,8,3,0), shopper(2,8,2,0), shopper(4,8,1,1),
+  ];
+  const resumed=hydrate(snapshot(state,defaults,null,date),date).state;
+  const receipts=step(resumed).filter(event=>event.kind==='register_bell');
+  assert.deepEqual(receipts.map(event=>[event.amount,event.automatic]),[[10,true],[5,true]]);
+  assert.equal(resumed.shoppers.find(person=>person.id===1).phase,'checkout');
+  assert.equal(resumed.shoppers.find(person=>person.id===3).phase,'checkout');
+  for (let i=0;i<105;i++) step(resumed);
+  assert.equal(resumed.wallet,35);
+  assert.equal(resumed.sold,7);
+});
+
+test('first successful helper delivery is announced once and survives save',()=>{
+  const state=createGame();
+  state.paid=7;
+  for (let i=0;i<600;i++) assert.equal(step(state,undefined,true).some(event=>event.kind==='crew_delivery'),false);
+  const notices=[];
+  for (let i=0;i<1500;i++) notices.push(...step(state).filter(event=>event.kind==='crew_delivery'));
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].worker,'stocker');
+  assert.equal(typeof notices[0].station,'string');
+  const resumed=hydrate(snapshot(state,defaults,null,date),date).state;
+  assert.equal(resumed.helpers[0].announcedDelivery,true);
+  for (let i=0;i<300;i++) assert.equal(step(resumed).some(event=>event.kind==='crew_delivery'),false);
+});
+
 test('mixed recipes consume the right inputs and the oven keeps all output types',()=>{
   const state=createGame();
   state.paid=12;

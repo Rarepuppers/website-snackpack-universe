@@ -59,6 +59,8 @@ let previousSave=0;
 let persistedTick=-1;
 let hiddenAt=0;
 let announcedCashier=false;
+let showedCrewCredit=false;
+let showedDriveThruMeal=false;
 let greetedCritic=false;
 let audioAcknowledged=false;
 const native=Boolean(globalThis.OVEN_NATIVE);
@@ -279,7 +281,17 @@ function toast(text, portrait) {
 }
 
 function react(events, t) {
+  let crewNotice;
   for (const event of events) {
+    if (event.kind==='crew_delivery') {
+      const worker=shop.helpers.find(helper=>helper.id===event.worker);
+      const station=state.stations[event.station];
+      if (worker && station) {
+        const role=shop.pads[worker.pad-1].title.replace(/^Hire /,'');
+        crewNotice=`${role.charAt(0).toUpperCase()+role.slice(1)} delivered ${goods[event.item]} to ${station.label ?? stationNames[station.id]}.`;
+      }
+      continue;
+    }
     soundIndex = (soundIndex + 1) % 12;
     const variant = soundIndex % 3 + 1;
     if (event.kind === 'pickup' || event.kind === 'drop') {
@@ -295,8 +307,15 @@ function react(events, t) {
     }
     if (event.kind==='rush') toast(shop.id==='diner' ? 'Drive-thru rush · stock meals' : 'Rush Hour · more shoppers for 45 seconds');
     if (event.kind==='truck_dispatch') {
-      toast('Truck dispatched · '+currency(event.amount));
+      toast('Truck dispatched · '+currency(event.amount)+(event.automatic ? ' added to Cash' : ' at the dispatch desk'));
       playSound('honk_'+(1+(event.dispatch-1)%6),.98);
+    }
+    if (event.kind==='drive_thru_chime' && event.item===shop.specials?.driveThru && !showedDriveThruMeal) {
+      showedDriveThruMeal=true;
+      crewNotice='Drive-thru meal served · '+currency(event.amount)+(event.automatic ? ' added to Cash' : ' at the register');
+    } else if (event.kind==='register_bell' && event.automatic && !showedCrewCredit) {
+      showedCrewCredit=true;
+      crewNotice='Cashier added '+currency(event.amount)+' to Cash.';
     }
     if (event.kind==='batch') {
       const recipe=state.stations[event.station]?.recipe;
@@ -315,6 +334,7 @@ function react(events, t) {
       }
     }
   }
+  if (crewNotice) toast(crewNotice);
   if (shop.id==='diner' && !greetedCritic && events.some(event=>event.kind==='critic_happy')) {
     greetedCritic=true;
     toast('Crispin Zest: “That crunch deserves its own page.”', manifest.portraits.crispin);
@@ -481,12 +501,20 @@ function hud() {
     const station=state.stations[stationId];
     label.hidden=!activeStation(state,station) || stationId==='register2';
     if (label.hidden) continue;
-    const stock=station.dispatch && station.stock ? ' · '+Math.max(0,Math.ceil(station.cycleAt-state.elapsed))+'s' : station.sells ? ' · '+station.stock : station.ready.length===8 ? ' · Full' : station.ready.length ? ' · '+station.ready.length+' ready' : '';
+    const stock=station.dispatch && station.stock ? ' · '+Math.max(0,Math.ceil(station.cycleAt-state.elapsed))+'s' :
+      station.sells ? ' · '+station.stock+(station.stock===station.capacity ? ' full' : '') :
+      station.ready.length===8 ? ' · Output full' : station.ready.length ? ' · '+station.ready.length+' ready' :
+      station.baking ? ' · Working' :
+      station.recipe && Object.values(station.inputs).some(count=>count>0) ? ' · Waiting' : '';
     label.classList.toggle('suggested',!hintCleared && station.id==='flour');
     const early=state.paid<5;
     const relevant=station.desk || !state.player.count || inputsFor(station).some(item=>item===state.player.item || item===state.player.pouch?.item) || distance(state.player,station)<2.1;
     if (!early && !relevant) { label.hidden=true; continue; }
-    layoutLabel(label,station,station.sells ? 1.34 : 1.32,(station.label ?? stationNames[stationId])+stock,approach(station));
+    const name=station.label ?? stationNames[stationId];
+    const height=station.sells ? 1.34 : 1.32;
+    const target=approach(station);
+    layoutLabel(label,station,height,name+stock,target);
+    if (stock && label.hidden) layoutLabel(label,station,height,name,target);
   }
 }
 
@@ -668,6 +696,8 @@ function setupScene() {
   element('owner').querySelector('span').textContent=shop.owner ?? 'Mabel Crumb';
   element('owner').querySelector('img').src=asset(shop.id==='bakery' ? 'webp/owners/mabel.webp' : manifest.portraits[shop.portrait] ?? 'webp/owners/mabel.webp');
   announcedCashier=state.paid>=shop.cashierPad;
+  showedCrewCredit=false;
+  showedDriveThruMeal=false;
   heardStars=state.stars;
   completionAt=0;
   hintCleared=state.firstPickup!=null || state.sold>0 || state.paid>0;
