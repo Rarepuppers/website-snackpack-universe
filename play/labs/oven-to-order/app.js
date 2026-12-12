@@ -941,7 +941,10 @@ window.addEventListener('oven-access',()=>{
     saveNow(true);
     openPanel('map');
     toast('Full Game access has changed. Your other shops are saved.');
-  } else if (sheet.open && panelName) openPanel(panelName);
+  } else if (sheet.open && panelName) {
+    // Native restore can finish while the Full Game preview is still underneath.
+    openPanel(fullGame && panelName==='unlock' ? 'map' : panelName);
+  }
 });
 
 async function selectShop(id) {

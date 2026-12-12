@@ -85,6 +85,20 @@ try {
   assert.ok(await page.locator('.crew-photo').evaluate(n=>n.querySelectorAll('img').length===3 &&
     [...n.querySelectorAll('img')].every(i=>i.naturalWidth>0)));
   console.log('Away receipt and nine-star crew photo passed');
+  const access=owned=>page.evaluate(value=>{
+    window.OVEN_ACCESS=value;
+    window.dispatchEvent(new Event('oven-access'));
+  },owned);
+  await access(false);
+  await page.getByRole('button',{name:/See Pete/}).tap();
+  const price=page.getByText('See store price');
+  await price.waitFor();
+  await access(false);
+  assert.ok(await price.isVisible());
+  await access(true);
+  await page.getByRole('button',{name:/Open Pete/}).waitFor();
+  assert.equal(await price.count(),0);
+  console.log('Revocation, unchanged access and restore from the purchase preview passed');
   await page.close();
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}
