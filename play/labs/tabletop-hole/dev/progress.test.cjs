@@ -72,3 +72,28 @@ test("each star is its own rule, and extra time rules out par", () => {
     assert.equal(game.result.earned,expected);
   }
 });
+
+test("the action follows campaign, plate, Blitz and mastered states without bypassing locks", async () => {
+  const {migrateStars,nextAction,worldPercent,replayGoal,bankRun,GOAL,GOLD} = await load();
+  for (const levels of [TH.LEVELS,...Object.values(TH.PAID_LEVELS)]) {
+    const save = migrateStars(blank({}));
+    const next = gold => nextAction(save,levels,()=>true,gold);
+    assert.equal(next().index,0);
+    const first = levels[0];
+    bankRun(save,first.id,GOAL,null);
+    assert.match(replayGoal(save,first).label,/Croissant/);
+    bankRun(save,first.id,GOAL|GOLD,first.par+2.2);
+    assert.match(replayGoal(save,first).label,/2.2 s/);
+    assert.equal(next().index,1);
+    for (const l of levels) save.stars[l.id] = 3;
+    migrateStars(save);
+    assert.equal(worldPercent(save,levels,false),73);
+    assert.equal(next().mode,"zen");
+    assert.equal(nextAction(save,levels,()=>false,false),null);
+    for (const l of levels) save.zen[l.id] = true;
+    assert.equal(worldPercent(save,levels,false),97);
+    assert.equal(next().index,"blitz");
+    assert.equal(next(true).label,"World mastered");
+    assert.equal(worldPercent(save,levels,true),100);
+  }
+});

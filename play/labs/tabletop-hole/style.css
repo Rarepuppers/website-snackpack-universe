@@ -472,3 +472,10 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .christmas-card { border-radius:0; background:#27503f; color:#fff8ea; border-color:#c9a14a; }
 .christmas-card .level-copy small { color:#e6ead9; }
 .christmas-tree { flex:none; width:40px; height:40px; object-fit:contain; }
+.tray-entry {
+  grid-column: 1 / -1;
+  margin: 0 10px 10px;
+  font-size: .82rem;
+  background: #236366;
+  color: #fff8ee;
+}

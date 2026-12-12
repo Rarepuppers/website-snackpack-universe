@@ -52,3 +52,26 @@ export const TASTER = { world: "harbour", id: "harbour-honey", after: "town-3" }
 export const tasterOpen = save => save.stars[TASTER.after] >= 1;
 
 export const EXTRA_TIME = 30, LOSSES_FOR_HELP = 3;
+
+// A plate needs a Zen clear as well as all three campaign stars.
+export function replayGoal(save, level) {
+  const bits = save.earned[level.id] || 0;
+  if (!(bits & GOAL)) return null;
+  const gap = save.times[level.id] - level.par;
+  if (!(bits & GOLD) && (bits & PAR || !(gap <= 3))) return { label:"Find the Golden Croissant" };
+  if (!(bits & PAR)) return { label:"Beat " + level.par + " s" + (gap >= 0.1 ? " · " + gap.toFixed(1) + " s to go" : "") };
+  if (!save.zen[level.id]) return { label:"Zen for the gold plate", mode:"zen" };
+  return null;
+}
+
+export function nextAction(save, levels, open, blitzGold) {
+  const index = continueIndex(save,levels,open);
+  if (index >= 0) {
+    const level = levels[index];
+    return { index, ...replayGoal(save,level), detail:(index + 1) + " · " + level.name };
+  }
+  if (!levels.length || !levels.every((l,i) => open(i) && save.earned[l.id] === ALL)) return null;
+  const zen = levels.findIndex(l => !save.zen[l.id]);
+  if (zen >= 0) return { index:zen, ...replayGoal(save,levels[zen]), detail:levels[zen].name };
+  return { index:"blitz", label:blitzGold ? "World mastered" : "Win Blitz gold" };
+}

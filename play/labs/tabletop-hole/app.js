@@ -9,7 +9,7 @@ import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
-import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, continueIndex,
+import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { createTilt, TILT } from "./tilt.js";
 
@@ -59,6 +59,7 @@ function load() {
     const s = JSON.parse(window.TabletopHoleHost?.save ?? localStorage.getItem(SAVE_KEY));
     if (s && s.v === 1) {
       s.settings ??= {};
+      if (!["auto","high","mid","low"].includes(s.settings.gfx)) s.settings.gfx = "auto";
       s.stars ??= {};
       s.best ??= {};
       s.zen ??= {};
@@ -257,11 +258,11 @@ const POWERS = {
 };
 // The hole's size, as you would measure it.
 function sizeText(cm) { return cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
-// How close the hole is to swallowing the Christmas tree.
-function treeProgress() {
+// Progress toward the size needed for a single prize.
+function prizeProgress() {
   if (game.goal.progress) return 1;
   let tier = 0;
-  while (TH.tierRadius(tier) < TH.PROPS[game.level.prop].minRadius) tier++;
+  while (TH.tierRadius(tier) < TH.PROPS[game.level.prop].minRadius * (game.level.prizeScale || 1)) tier++;
   return Math.min(.97,game.mass / TH.tierMass(tier));
 }
 function hud() {
@@ -274,11 +275,14 @@ function hud() {
     previousClock = left;
   }
   const points = Math.round(game.mass * 100);
-  const f = goal?.kind === "prop" ? treeProgress() : goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
+  const f = goal?.kind === "prop" ? prizeProgress() : goal ? goal.progress / goal.total : L.daily ? 1 - game.left / L.time
     : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
-  if (L.order && L.mode !== "zen") {
+  if (L.tray) {
+    const ready = game.fits(view.prize);
+    setText("goal-text",ready ? "Swallow the giant muffin!" : game.tray.released ? "Keep growing for the muffin!" : "Grow for the muffin · Optional ticket");
+  } else if (L.order && L.mode !== "zen") {
     setText("goal-text",game.targetAt == null ? openingTable ? orderCue(L.order, goal.collected) : L.name
       : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
   } else if (goal) {
@@ -346,6 +350,8 @@ function onEvents(events) {
       toast(openingTable ? `${sizeText(game.width())} · bigger bites fit` : `${sizeText(game.width())} wide!`, "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
+    else if (e.type === "tray_tip") { sound.play("target"); toast("Ticket filled! Tray tipping…"); }
+    else if (e.type === "tray_drop") { sound.play("layer_reveal"); buzz([12,20,12]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
     else if (e.type === "power") {
       sound.play("pickup_" + e.power);
@@ -361,7 +367,7 @@ function onEvents(events) {
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
     else if (e.type === "target") {
       sound.play("target");
-      toast(game.goal?.kind === "prop" ? "Star and all!" : game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
+      toast(game.level.tray ? "Giant muffin!" : game.goal?.kind === "prop" ? "Star and all!" : game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
         ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
         : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
@@ -507,9 +513,11 @@ function home() {
   const completed = levels.filter(hasStar).length;
   const locked = !accessible(campaignWorld);
   const nextIndex = levels.findIndex((level, i) => !hasStar(level) && unlocked(i));
-  const goIndex = locked ? -1 : continueIndex(save,levels,unlocked);
   const blitz = TH.BLITZ[campaignWorld];
-  const percent = worldPercent(save,levels,blitzMedal(blitz,bestBlitz(blitz)) === "Gold");
+  const gold = blitzMedal(blitz,bestBlitz(blitz)) === "Gold";
+  const percent = worldPercent(save,levels,gold);
+  const action = locked ? null : nextAction(save,levels,unlocked,gold);
+  const blitzHint = gold ? "Replay " + blitz.name : blitz.name + " · " + medalsFor(blitz).gold.toLocaleString() + " points";
   const taster = locked && campaignWorld === TASTER.world ? levels.find(level => level.id === TASTER.id) : null;
   const worldStars = levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0);
   const tabs = worldMap ? `<nav class="world-tabs" aria-label="Worlds">
@@ -518,13 +526,15 @@ function home() {
   const card = (L, i) => {
     const open = unlocked(i) && canPlay(L), earned = save.stars[L.id] || 0, zen = hasStar(L);
     const time = save.times[L.id];
+    const tray = open && zen && L.id === "bakery-first-order";
+    const hint = open && replayGoal(save,L);
     const detail = !canPlay(L) ? "Clear Bakery Hills to play this one free" : !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
     const best = time == null ? "" : ` · Best ${time.toFixed(1)} s`;
     return `<div class="level-entry${i === nextIndex ? " next-table" : ""}">
       <button class="level" data-level="${i}" ${open ? "" : "disabled"}>
         <span class="level-number${hasPlate(save,L.id) ? " plate" : ""}">${i + 1}</span>
-        <span class="level-copy"><strong>${L.name}</strong><small>${i === nextIndex && completed ? "Up next · " : ""}${detail}${best}</small></span>
+        <span class="level-copy"><strong>${L.name}</strong><small>${i === nextIndex && completed ? "Up next · " : ""}${hint ? hint.label : detail + best}</small></span>
         ${open ? `<span class="stars" role="img" aria-label="${earned} of 3 stars${hasPlate(save,L.id) ? ", gold plate" : ""}">${stars(earned)}</span>` :
                   '<img class="glyph" src="assets/ui/lock.webp" alt="">'}
       </button>
@@ -533,6 +543,7 @@ function home() {
         <img class="glyph" src="assets/ui/${zen ? "zen" : "lock"}.webp" alt="">
         <span>${save.zen[L.id] ? "Cleared" : "Zen"}</span>
       </button>
+      ${tray ? `<button class="btn tray-entry" id="tray">Mabel’s Tipping Tray · ${Number.isFinite(save.tray?.best) ? "Best " + save.tray.best.toFixed(1) + " s" : "Bonus route"}</button>` : ""}
     </div>`;
   };
   const cards = locked ? "" : levels.map(card).join("");
@@ -564,7 +575,7 @@ function home() {
         <div><h2 id="world-title">${worldNames[campaignWorld]}</h2><small class="world-progress">${locked ? `${levels.length} levels · Full Game` : `${completed}/${levels.length} cleared · ${worldStars}/${levels.length * 3} stars · ${percent}%`}</small></div>
       </div>
       ${locked ? '<button type="button" class="btn primary continue" id="full-game">See the Full Game</button>' : ""}
-      ${goIndex < 0 ? "" : `<button type="button" class="btn primary continue" id="continue"><span>${hasStar(levels[goIndex]) ? "Win more stars" : completed ? "Continue" : "Play"}<small>${goIndex + 1} · ${levels[goIndex].name}</small></span><img class="glyph" src="assets/ui/next.webp" alt=""></button>`}
+      ${!action ? "" : `<button type="button" class="btn primary continue" id="continue"><span>${action.label || (completed ? "Continue" : "Play")}<small>${action.detail || blitzHint}</small></span><img class="glyph" src="assets/ui/next.webp" alt=""></button>`}
       <div class="world-map${percent === 100 ? " complete" : ""}" data-map="${campaignWorld}">
         ${locked ? "" : `<div class="map-pins">${levels.map((level,i) => `<button type="button"
           class="map-pin" data-map-level="${i}" ${unlocked(i) && canPlay(level) ? "" : "disabled"}
@@ -595,7 +606,7 @@ function home() {
   $("settings").addEventListener("click", settings);
   onWorldMap = true;
   $("full-game")?.addEventListener("click", showFullGame);
-  $("continue")?.addEventListener("click",() => start(goIndex));
+  $("continue")?.addEventListener("click",() => start(action.index,action.mode));
   $("skins")?.addEventListener("click", () => showSkins());
   $("stickers")?.addEventListener("click",showStickers);
   $("christmas")?.addEventListener("click",() => start("christmas"));
@@ -608,6 +619,7 @@ function home() {
     home();
     sheet.querySelector('[aria-pressed="true"]')?.focus();
   }));
+  $("tray")?.addEventListener("click", () => start("tray"));
   $("blitz")?.addEventListener("click", () => start("blitz"));
   $("daily")?.addEventListener("click", () => {
     dailyRun = TH.dailyPlate(new Date());
@@ -848,6 +860,8 @@ function objectives(L) {
   const won = bit => save.earned[L.id] & bit ? ' <span class="won">Won</span>' : "", time = save.times[L.id];
   const mastery = (L.helped ? "" : check("clock", `Beat par in ${L.par} s${time == null ? "" : ` · best ${time.toFixed(1)} s`}${won(PAR)}`)) +
     check("golden", `Find the Golden Croissant${won(GOLD)}`);
+  if (L.tray) return check("target","Swallow the giant muffin in 60 seconds") +
+    check("clock","Optional shortcut · 3 strawberries and 2 sugar cubes");
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
   if (L.christmas) return check("target","Grow until you can swallow the Christmas tree") +
     check("clock",`Santa arrives in ${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2,"0")}`) +
@@ -878,10 +892,11 @@ function objectives(L) {
 }
 
 function start(i, mode, helped = false) {
-  if (host && typeof i !== "number" && !["blitz","daily","eat-it-all","christmas"].includes(i)) return;
+  if (host && typeof i !== "number" && !["tray","blitz","daily","eat-it-all","christmas"].includes(i)) return;
   if (i === "christmas" && !(mode === "zen" ? save.christmas.cleared : christmasOpen())) return;
   if (i === "eat-it-all" && !bonusUnlocked()) return;
-  const level = i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
+  if (i === "tray" && (campaignWorld !== "bakery" || !save.stars["bakery-first-order"] || mode)) return;
+  const level = i === "tray" ? TH.TIPPING_TRAY : i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
     : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   if (!level || !canPlay(level)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
@@ -890,7 +905,8 @@ function start(i, mode, helped = false) {
   game = TH.createGame({ level: helped ? { ...level, time: level.time + EXTRA_TIME, helped } : level, mode });
   const L = game.level;
   if (typeof i === "number") lastTableByWorld.set(campaignWorld,i);
-  openingTable = typeof i === "number" && i < 3 && !L.world && !mode;
+  if (L.tray) lastTableByWorld.set(campaignWorld,campaignLevels().findIndex(l => l.id === "bakery-first-order"));
+  openingTable = !!L.tray || typeof i === "number" && i < 3 && !L.world && !mode;
   steered = false;
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
   tutorialFadeAt = null;
@@ -918,7 +934,7 @@ function start(i, mode, helped = false) {
     store();
   }
   if (L.christmas && !save.christmas.started) { save.christmas.started = true; store(); }
-  const heading = L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  const heading = L.tray ? "Bakery Hills · Bonus route" : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -1020,10 +1036,17 @@ function finishPlaytest(r) {
   const level = game.level;
   const headlines = { order: "Order filled!", chain: level.world ? "Crate stack cleared!" : "Cookie stack cleared!",
     clear: "Counter cleared!", finale: "Delivery complete!" };
-  const headline = win ? headlines[goal?.kind] || "Eat It All cleared!" : game.left === 0 ? "Time’s up" : "Try another route";
+  const tipped = game.tray?.released;
+  if (level.tray && win) {
+    save.tray = {best:Math.min(save.tray?.best ?? Infinity,r.targetAt), routes:(save.tray?.routes || 0) | (tipped ? 1 : 2)};
+    store();
+  }
+  const headline = win ? level.tray ? "Giant muffin swallowed!" : headlines[goal?.kind] || "Eat It All cleared!" : game.left === 0 ? "Time’s up" : "Try another route";
   sound.play(win ? "win" : "lose");
   buzz(win ? [20, 40, 20] : 60);
-  const summary = !goal ? `<li><span>Furthest place</span><b>${r.place}</b></li>
+  const summary = level.tray ? `<li class="${win ? "ok" : ""}"><span>${tipped ? "Cookie tray" : "Picnic path"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Time’s up"}</b></li>
+      <li><span>${tipped ? "Try the picnic path without the ticket" : "Tip the tray with 3 strawberries and 2 sugar cubes"}</span></li>`
+    : !goal ? `<li><span>Furthest place</span><b>${r.place}</b></li>
       <li><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target)*100)}%</b></li>` :
     goal.kind === "order" ? orderItems(level.order, goal.collected) +
       (level.clearHoney ? `<li class="${goal.spills ? "ok" : ""}"><span>Honey cleared</span><b>${goal.spills || 0}/1</b></li>` : "")
@@ -1039,7 +1062,7 @@ function finishPlaytest(r) {
       <ul class="checks results">${summary}</ul>
       <div class="actions split">
         <button class="btn primary" id="again">Play again</button>
-        <button class="btn" id="menu">Playtest menu</button>
+        <button class="btn" id="menu">${level.tray ? "Levels" : "Playtest menu"}</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
@@ -1184,13 +1207,12 @@ function finish(r) {
       return `${left} ${orderName(type,left).toLowerCase()}`;
     }) : [];
   if (L.clearHoney && (r.goal.spills || 0) < L.clearHoney) missing.push("clear the remaining honey");
+  const replay = r.stars ? replayGoal(save,L) : null;
   const resultTip = r.stars === 0 ? missing.length ? `Still needed · ${missing.join(", ")}`
     : L.goal === "chain" ? !r.goal.toppled ? "Grow until the soda fits, then pop it by the stack." : "Grow a little more to swallow the loose pieces."
     : L.town ? "Grow on the table to reach the final delivery." : "Start with crumbs, then swallow bigger bites to fill the goal bar."
-    : !(owned & PAR) && !(owned & GOLD) ? `Two stars left: beat ${r.par} s, and find the Golden Croissant.`
-    : !(owned & PAR) ? `One star left: beat ${r.par} s.`
-    : !(owned & GOLD) ? "One star left: find the Golden Croissant." : "";
-  const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > totalStars());
+    : replay?.label || (hasPlate(save,L.id) ? "Gold plate earned!" : "");
+  const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > totalStars() && (fullGame || !host || need <= 36));
   const rimGap = nextRim && nextRim[1] - totalStars();
   const rewardLine = r.stars && rimGap > 0 ? `<p class="next-reward">${rimGap} more star${rimGap === 1 ? "" : "s"} for the ${skinName(nextRim[0])} Rim</p>` : "";
   const starSlots = [[GOAL,"Goal"],[PAR,"Par"],[GOLD,"Golden Croissant"]];
@@ -1215,18 +1237,18 @@ function finish(r) {
         ${L.layers ? `<span>Reached <b>${r.place}</b></span>` : `<span><b>${r.frenzies}</b> frenz${r.frenzies === 1 ? "y" : "ies"}</span>`}
       </div>
       ${L.world ? "" : '<figure class="cellar"><img src="assets/art/crumb_cellar.webp" width="1024" height="768" alt=""><figcaption>Crumb Cellar</figcaption></figure>'}
-      ${r.stars && !prev ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
+      ${r.stars && !prev && !replay?.mode ? '<button class="btn" id="try-zen"><img class="glyph" src="assets/ui/zen.webp" alt="">Zen unlocked</button>' : ""}
       </div></div>
       <div class="campaign-result-actions${nextTable || help || showOffer || nextWorld ? " opening-next" : ""}">
         ${showNext ? `<button class="btn primary" id="next">${nextTable ? `<span>Next<small>${nextTable}</small></span>` : "Next level"}<img class="glyph" src="assets/ui/next.webp" alt=""></button>` : ""}
         ${showOffer ? '<button class="btn primary" id="offer">See the Full Game</button>' : ""}
         ${help ? `<button class="btn primary" id="help"><span>Retry<small>${EXTRA_TIME} extra seconds</small></span></button>` : ""}
         ${nextWorld ? `<button class="btn primary" id="next-world">Visit ${worldNames[nextWorld]}</button>` : ""}
-        <button class="btn ${showNext || nextWorld || showOffer || help ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">${r.stars ? "Play again" : "Retry"}</button>
+        <button class="btn ${showNext || nextWorld || showOffer || help ? "" : "primary"}" id="again"><img class="glyph" src="assets/ui/restart.webp" alt="">${replay?.mode ? "Play Zen" : r.stars ? "Play again" : "Retry"}</button>
         <button class="btn" id="menu"><img class="glyph" src="assets/ui/home.webp" alt="">Levels</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
-    $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
+    $("again").addEventListener("click", () => start(levelIndex,replay?.mode));
     $("menu").addEventListener("click", home);
     $("reward-skins")?.addEventListener("click",() => showSkins("face"));
     $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));

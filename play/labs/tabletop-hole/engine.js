@@ -970,8 +970,14 @@
       return true;
     };
     function put(type, x, y, a, stage) { placed.push({ type: type, x: x, y: y, a: a, stage: stage,
-      rr: PROPS[type].reachR * (type === "golden" && level.bigGolden ? BIG_GOLDEN : 1) }); }
+      rr: PROPS[type].reachR * (type === level.prop && level.prizeScale ? level.prizeScale : type === "golden" && level.bigGolden ? BIG_GOLDEN : 1) }); }
     function section(def, area, stage) {
+      if (def.tray) {
+        for (var row=0;row<3;row++) for (var col=0;col<2;col++) {
+          put("cookie",def.tray.x + (col-.5)*.62,def.tray.y + (row-1)*.62,0,stage);
+          placed[placed.length-1].onTray = true;
+        }
+      }
       (def.pieces || []).forEach(function (p) { put(p[0], p[1], p[2], p[3] || 0, stage); });
       (def.stacks || []).forEach(function (xy) {
         for (var i = 0; i < COOKIE_STACK_SIZE; i++) {
@@ -1041,6 +1047,21 @@
     return placed;
   }
 
+  // A side table, never indexed as a campaign level. The left-hand picnic
+  // route alone contains enough mass for the prize without tipping the tray.
+  var TIPPING_TRAY = {
+    id:"bakery-tray-v1", name:"Mabel’s Tipping Tray", host:"Mabel Crumb",
+    line:"Eat the giant muffin! Take the picnic path or fill my ticket to tip the cookie tray.",
+    table:{w:7,h:10}, start:{x:0,y:3.7}, seed:402, time:60, goal:"prop", prop:"muffin",
+    tray:{x:2.5,y:-1.65,delay:.45}, order:{strawberry:3,sugar:2}, prizeScale:1.24,
+    pieces:[["muffin",0,-3.95],["strawberry",.6,2.55],["strawberry",1,2.2],["strawberry",1.4,1.85],
+      ["sugar",1.8,1.25],["sugar",1.8,.85],["crumb",0,3.7]],
+    groups:[["crumb",52,0,3.45,1.1],["chip",35,0,2.2,1.1],["blueberry",40,0,1,1.1],
+      ["raspberry",44,.2,-.7,1.05],["egg",14,.25,-2.1,1.1],["macaron",12,-1.5,2.3,.98],
+      ["egg",15,-2.45,1,.88],["cookie",10,-2.35,-.65,1.1],["cupcake",12,-2.3,-2.7,1.25],
+      ["macaron",10,-1.35,-3.95,.75],["blueberry",22,-2.55,3.9,.85]]
+  };
+
   function levelById(id) {
     for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id || i === id) return LEVELS[i];
     return LEVELS[0];
@@ -1076,6 +1097,10 @@
       // On most tables the Golden Croissant only fits from size 5.
       var big = t.special === "golden" && level.bigGolden ? BIG_GOLDEN : 0;
       if (big) t = Object.assign({}, t, { w: t.w * big, h: t.h * big, height: t.height * big, minRadius: t.minRadius * big, reachR: t.reachR * big });
+      if (p.type === level.prop && level.prizeScale) {
+        big = level.prizeScale;
+        t = Object.assign({}, t, { r:t.r*big, height:t.height*big, minRadius:t.minRadius*big, reachR:t.reachR*big, mass:t.mass*big*big });
+      }
       var stacked = p.stackIndex != null;
       var body = world.createBody({ type: stacked ? "static" : p.drift || p.toy ? "kinematic" : "dynamic",
         position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
@@ -1084,9 +1109,9 @@
       body.setSleepingAllowed(true);
       body.setAwake(false);
       // Places not reached yet share the same coordinates, so keep them out.
-      var hidden = Boolean(p.boxedIn || level.layers && p.stage > 0);
+      var hidden = Boolean(p.onTray || p.boxedIn || level.layers && p.stage > 0);
       if (hidden) body.setActive(false);
-      return { hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+      return { onTray:p.onTray, hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift,
         boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo, toy:p.toy };
     });
@@ -1103,6 +1128,7 @@
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
 
+    if (level.tray) g.tray = { tipAt:null, released:false };
     g.toys = props.filter(function (p) { return p.toy; });
     g.toySlow = 0;
     if (level.world) {
@@ -1180,7 +1206,11 @@
       var orderItem = Boolean(level.order && level.order[p.type] > (g.goal.collected[p.type] || 0));
       if (orderItem) {
         g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
-        g.goal.progress++;
+        if (!level.tray) g.goal.progress++;
+        else if (g.tray.tipAt == null && Object.keys(level.order).every(key => g.goal.collected[key] >= level.order[key])) {
+          g.tray.tipAt = g.time;
+          emit({type:"tray_tip"});
+        }
       } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null) ||
           (level.goal === "prop" && p.type === level.prop)) {
         g.goal.progress++;
@@ -1372,7 +1402,7 @@
       // the current tier's destination radius is reachable even while it eases.
       if (g.stage < layers.length) return true;
       var max = tierRadius(g.hole.tier) * fitScale();
-      return props.some(function (prop) { return prop.alive && !prop.stacked && !prop.boxedIn && prop.rides == null && prop.t.minRadius <= max; });
+      return props.some(function (prop) { return prop.alive && (!prop.onTray || !prop.hidden) && !prop.stacked && !prop.boxedIn && prop.rides == null && prop.t.minRadius <= max; });
     }
 
     // In Zen, the last few props must stay reachable even if the timed layout
@@ -1479,6 +1509,17 @@
       if (len > 1) { ix /= len; iy /= len; }
       if (level.world) updateWorldMechanic();
       moveToys();
+      if (g.tray && !g.tray.released && g.tray.tipAt != null && g.time >= g.tray.tipAt + level.tray.delay) {
+        g.tray.released = true;
+        props.forEach(function (p) {
+          if (!p.onTray) return;
+          p.hidden = false;
+          p.body.setActive(true);
+          p.body.setLinearVelocity({x:-6.5, y:(p.y-level.tray.y)*1.4});
+          p.body.setAngularVelocity(4);
+        });
+        emit({type:"tray_drop"});
+      }
       var sp = g.speed();
       h.vx = ix * sp; h.vy = iy * sp;
       var inset = h.r; // the pit never pokes past the table edge
@@ -1685,6 +1726,6 @@
     TOWN_BAKERY: TOWN_BAKERY, layersOf: layersOf, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
     dailyPlate: dailyPlate, EAT_IT_ALL:EAT_IT_ALL, LOCAL_FOOD:LOCAL_FOOD,
-    CHRISTMAS:CHRISTMAS, CHRISTMAS_FOOD:CHRISTMAS_FOOD
+    TIPPING_TRAY:TIPPING_TRAY, CHRISTMAS:CHRISTMAS, CHRISTMAS_FOOD:CHRISTMAS_FOOD
   };
 });

@@ -732,6 +732,32 @@ export class View {
       this.boostWake.visible = false;
       this.root.add(this.boostWake);
     } else this.boostWake = null;
+    this.tray = this.prizeRing = null;
+    if (L.tray) {
+      const ring = this.prizeRing = new THREE.Mesh(new THREE.RingGeometry(.5,.56,48),ground("#fff3a6"));
+      ring.rotation.x = -Math.PI/2;
+      this.root.add(ring);
+      this.prize = game.props.find(p => p.type === L.prop);
+      const hinge = this.tray = new THREE.Group();
+      hinge.position.set(L.tray.x-.72,.04,L.tray.y);
+      this.root.add(hinge);
+      const rail = (w,h,d,x,y,z,color) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ground(color));
+        mesh.position.set(x,y,z);
+        hinge.add(mesh);
+      };
+      rail(1.44,.07,2,.72,0,0,"#287979");
+      rail(1.34,.02,1.86,.72,.04,0,"#ffda95");
+      for (const side of [-1,1]) rail(1.44,.13,.065,.72,.06,side*.97,"#236366");
+      rail(.08,.14,2,1.4,.06,0,"#236366");
+      // Directional marks point from the open lip into the landing strip.
+      for (const z of [-.55,0,.55]) {
+        const mark = new THREE.Mesh(new THREE.CircleGeometry(.15,3),ground("#287979"));
+        mark.rotation.set(-Math.PI/2,0,Math.PI);
+        mark.position.set(hinge.position.x-.25,.012,L.tray.y+z);
+        this.root.add(mark);
+      }
+    }
     // Christmas Eve: moonlight from above, firelight from the side.
     const eve = Boolean(L.christmas);
     this.sky.color.set(eve ? "#b9c8f2" : "#fff6e8");
@@ -817,6 +843,7 @@ export class View {
     void this.setSkin(this.skin);
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
+    if (L.tray && this.wide) { this.camH = 10.7; this.camX = .52; this.camZ = 0; }
     this.pullBack = 0;
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
@@ -997,8 +1024,19 @@ export class View {
   // Draw one frame. `time` is game time, so falls replay identically.
   frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
     const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    if (this.tray) {
+      const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);
+      const lift = Math.min(1,elapsed/game.level.tray.delay,Math.max(0,(1.05-elapsed)/.45));
+      this.tray.rotation.z = .58 * lift;
+      this.tray.updateMatrix();
+    }
     let h = game.drawnHole(blend), nv = null;
     game.sync(blend);
+    if (this.prizeRing) {
+      this.prizeRing.visible = this.prize.alive;
+      this.prizeRing.position.set(this.prize.x,.014,this.prize.y);
+      this.prizeRing.material.color.set(game.fits(this.prize) ? "#66fbd3" : "#fff3a6");
+    }
     if (this.nest) {
       nv = this.updateLayerScenery(game,now,h);
       h = nv.h;
@@ -1149,6 +1187,12 @@ export class View {
           yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : p.type.startsWith("pickup_") ? -p.a + now : -p.a, ux, uz, tip);
         }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
+        if (p.onTray && now - game.tray.tipAt < 1.05) {
+          const t = Math.max(0,now-game.tray.tipAt-game.level.tray.delay);
+          m4.elements[13] += Math.max(0,.095 + (x-this.tray.position.x)*Math.sin(this.tray.rotation.z) - 6*t*t);
+        }
+      } else if (p.onTray && p.hidden) {
+        m4.makeTranslation(p.x-this.tray.position.x,.055,p.y-this.tray.position.z).premultiply(this.tray.matrix);
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
         const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
@@ -1220,7 +1264,7 @@ export class View {
     // Camera: height follows the radius; the town reveal adds a pull-back.
     this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
     const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
-    const want = this.cameraHeight(r) * boost;
+    const want = game.level.tray && this.wide ? 10.7 : this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
     const H = this.camH;
@@ -1232,7 +1276,7 @@ export class View {
       const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
       const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
       const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);
-      targetX = THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
+      targetX = game.level.tray ? .52 : THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
       targetZ = THREE.MathUtils.clamp(h.y,-travel,travel);
     }
     const follow = 1 - Math.exp(-dt * 8);
