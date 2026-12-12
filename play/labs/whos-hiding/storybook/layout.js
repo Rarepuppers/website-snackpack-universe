@@ -22,6 +22,7 @@ export const layout = `<main>
       <button id="hint" class="button" type="button">Hint</button>
       <button id="loupe" class="button" type="button" aria-pressed="false" aria-label="Toggle centre magnifier">Loupe</button>
       <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out">−</button>
+      <button id="fit-page" class="button" type="button" hidden>Fit page</button>
       <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in">+</button>
     </div>
     <ul id="tray" aria-label="Who to find"></ul>

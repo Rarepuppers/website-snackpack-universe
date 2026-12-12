@@ -21,7 +21,7 @@ const server=http.createServer((q,r)=>{
   try {
     const data=await import(pathToFileURL(path.resolve('storybook/targets.js')).href);
     const {chapters}=await import(pathToFileURL(path.resolve('storybook/chapters.js')).href);
-    const [bakery,harbour]=chapters;
+    const [bakery,harbour,grand]=chapters;
     const page=await context.newPage();
     const failures=[];
     page.on('pageerror',e=>failures.push(e.message));
@@ -39,16 +39,20 @@ const server=http.createServer((q,r)=>{
     assert.equal(await page.locator('#count').textContent(),'0 / 10');
     for(let i=0;i<6&&await page.locator('#zoom-out').isEnabled();i++) await page.locator('#zoom-out').tap();
     const world=()=>page.locator('#world').boundingBox();
+    async function worldPoint(u,v){
+      const b=await world();
+      return {x:b.x+u*b.width,y:b.y+v*b.height};
+    }
     async function pointOn(card,chapter=bakery){
+      const {width=data.WIDTH,height=data.HEIGHT}=chapter;
       const {left,right,top,bottom}=card.bounds;
       const interior=[.5,.6,.4,.7,.3].flatMap(y=>[.5,.6,.4].map(x=>[
-        (left+x*(right-left))/data.WIDTH,(top+y*(bottom-top))/data.HEIGHT
+        (left+x*(right-left))/width,(top+y*(bottom-top))/height
       ])).find(([u,v])=>data.contains(card.polygon,u,v));
       assert.ok(interior,card.name+' has no usable interior point');
       const [u,v]=interior;
       assert.equal([...chapter.targets,chapter.golden,...chapter.secrets].filter(t=>data.contains(t.polygon,u,v)).length,1);
-      const b=await world();
-      return {x:b.x+u*b.width,y:b.y+v*b.height};
+      return worldPoint(u,v);
     }
     async function tapTarget(card,chapter) {
       const {x,y}=await pointOn(card,chapter);
@@ -125,6 +129,76 @@ const server=http.createServer((q,r)=>{
     await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
     assert.deepEqual(failures,[]);
     console.log('PASS Honey Harbour: ten targets, golden snack, bell and beacon; loupe gestures; chapter navigation, separate progress and both chapters offline');
+    await context.setOffline(false);
+    const requestedArt=[];
+    page.on('request',request=>{
+      if (request.url().includes('bakery-hills-grand') && request.url().endsWith('.webp')) requestedArt.push(request.url());
+    });
+    await page.goto(base+'storybook/');
+    assert.deepEqual(requestedArt,[],'the standard page leaves Grand Hunt artwork unloaded');
+    assert.ok(await page.locator('#fit-page').isHidden());
+    await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.getByRole('link',{name:grand.title}).tap();
+    await page.getByRole('heading',{name:new RegExp(grand.title)}).waitFor();
+    await page.waitForFunction(file=>document.querySelector('#art').naturalWidth===3272 &&
+      document.querySelector('#art').src.endsWith('/'+file), grand.detail);
+    assert.match(requestedArt[0],/overview\.webp$/);
+    assert.ok(requestedArt.some(url=>url.endsWith('/'+grand.detail)));
+    assert.equal(await page.locator('#count').textContent(),'0 / 17');
+    assert.equal(await page.locator('#tray li').count(),5);
+    if(out) await page.screenshot({path:path.join(out,'whos-hiding-bakery-grand-entry.png')});
+    const entry=await world();
+    const fit=page.getByRole('button',{name:'Fit page'});
+    await fit.tap();
+    const fitted=await world(), frame=await page.locator('#scene').boundingBox();
+    assert.ok(fitted.width<entry.width);
+    assert.ok(fitted.x>=frame.x-1 && fitted.x+fitted.width<=frame.x+frame.width+1);
+    assert.ok(fitted.y>=frame.y-1 && fitted.y+fitted.height<=frame.y+frame.height+1);
+    await page.locator('#zoom-in').tap();
+    assert.ok((await world()).width>fitted.width);
+    await fit.tap();
+    assert.deepEqual(await world(),fitted);
+    if(out) await page.screenshot({path:path.join(out,'whos-hiding-bakery-grand-fit.png')});
+
+    for (const [x,y] of [[900,145],[1440,54],[2802,467],[3120,822]]) {
+      const point=await worldPoint(x/grand.width,y/grand.height);
+      await page.touchscreen.tap(point.x,point.y);
+    }
+    assert.equal(await page.locator('#count').textContent(),'0 / 17');
+    assert.equal(await page.locator('#markers .marker').count(),0);
+    await tapTarget(grand.golden,grand);
+    for (const secret of grand.secrets) {
+      await tapTarget(secret,grand);
+      assert.match(await page.locator('#notice').textContent(),/Secret found/);
+    }
+    assert.equal(await page.locator('#count').textContent(),'0 / 17','secrets do not count towards completion');
+    await tapTarget(grand.targets[0],grand);
+    await page.waitForFunction(async files=>{
+      const cache=await caches.open('whoshiding-storybook-places-v3');
+      return (await Promise.all(files.map(file=>cache.match(file)))).every(Boolean);
+    },[grand.image,grand.detail]);
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('#art').evaluate(img=>img.decode());
+    assert.deepEqual(await world(),fitted,'Fit page camera survives offline reload');
+    assert.equal(await page.locator('#count').textContent(),'1 / 17');
+    await page.locator('#zoom-in').tap();
+    await page.locator('#zoom-in').tap();
+    await page.waitForFunction(file=>document.querySelector('#art').naturalWidth===3272 &&
+      document.querySelector('#art').src.endsWith('/'+file),grand.detail);
+    await fit.tap();
+    for (const [index,card] of grand.targets.slice(1).entries()) {
+      await tapTarget(card,grand);
+      assert.equal(await page.locator('#count').textContent(),`${index+2} / 17`,card.name);
+    }
+    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+    assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*Golden snack found.*3 of 3 secrets found/);
+    const stored=await page.evaluate(keys=>keys.map(key=>JSON.parse(localStorage.getItem(key)).hunt),
+      [bakery.saveKey,harbour.saveKey]);
+    assert.equal(stored[0].found.length,1);
+    assert.equal(stored[1].found.length,10);
+    assert.deepEqual(failures,[]);
+    console.log('PASS Bakery Hills Grand Hunt: 17 traced finds, four wrong taps ignored, golden snack and three secrets, Fit page, detail art and offline resume');
     await context.setOffline(false);
     const audio=await context.newPage();
     await audio.addInitScript(()=>{
