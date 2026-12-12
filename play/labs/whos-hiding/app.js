@@ -29,6 +29,10 @@ const boot = native && new Promise(resolve => {
 const initial = boot ? await boot : null;
 nativePaid = initial?.fullGame === true;
 nativeBenchmark = initial?.benchmark === true;
+const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
+  /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.build ?? '')
+  ? `v${initial.version} (${initial.build})`
+  : '';
 const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
@@ -364,7 +368,7 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native)),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel),
     places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
     daily:()=>{
@@ -386,6 +390,10 @@ function navigate(name,data) { stack.push({name,data}); screen(); }
 function back() { if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
 let pauseSettings = false;
+function showPauseSettings() {
+  pauseSettings = true;
+  sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back',isPaid()));
+}
 function showPause() {
   pauseSettings = false;
   sheet(pauseScreen(place,huntId),true);
@@ -445,7 +453,7 @@ $('sheet').addEventListener('click',event=>{
   const handlers={
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
-    'pause-settings':()=>{ pauseSettings=true; sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back',isPaid())); },
+    'pause-settings':showPauseSettings,
     'pause-back':showPause,
     stickers:()=>{
       const current=stack.at(-1);
@@ -487,7 +495,12 @@ $('sheet').addEventListener('click',event=>{
       const selected=current.name==='result'?placeById(current.data.placeId):current.data;
       if (!canPlay(selected)) return;
       const progress=regionProgress(selected);
-      if (progress.best[4]) {progress.shuffle++;launch('shuffle',{seed:progress.shuffle},selected);}
+      if (!progress.best[4]) {
+        return navigate('hunt-locked',{place:selected,title:'Shuffle Hunt',
+          body:`Clear Hunt 4 (${selected.districts[3].name}) to unlock Shuffle Hunt.`});
+      }
+      progress.shuffle++;
+      launch('shuffle',{seed:progress.shuffle},selected);
     },
     'start-daily':()=>{
       const date=today();
@@ -589,7 +602,8 @@ if (native) {
     } else if (isPaid() && page.name==='locked') {
       stack[stack.length-1]={name:'districts',data:page.data};
       screen();
-    } else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
+    } else if (pauseSettings) showPauseSettings();
+    else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {
