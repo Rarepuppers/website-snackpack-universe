@@ -1,9 +1,10 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|secrets|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
 import { bakery, placeById } from '../data/places.js';
+import { localSecrets } from '../data/secret-clues.js';
 import { makeHunt } from '../crowd.js';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..');
@@ -80,6 +81,37 @@ if (mode === 'daily') {
   }
   await p.close();
 }
+if (['all','play','secrets'].includes(mode)) {
+  fs.mkdirSync(out,{recursive:true});
+  for (const district of selected.districts) {
+    const options = localSecrets(selected,district.bounds,[]);
+    const expected = selected.gags.filter(({prop:[,x,z]}) => {
+      const b = district.bounds;
+      return x>=b.x0 && x<=b.x1 && z>=b.z0 && z<=b.z1;
+    }).map(g=>g.id);
+    say(isDeepStrictEqual(options.map(o=>o.id).sort(),expected.sort()) &&
+      localSecrets(selected,district.bounds,expected).length===0, district.name+' local clues',expected.length);
+  }
+  const page = await open('?hunt=4');
+  const options = localSecrets(selected,selected.bounds,[]);
+  const messages = new Set();
+  for (const option of options) {
+    await page.tap('#secrets');
+    messages.add(await page.locator('#clue').textContent());
+    await page.locator('#clue img').evaluate(img=>img.decode());
+  }
+  say(messages.size===selected.gags.length && options.every(o=>messages.has(o.area+' · '+o.clue)),
+    'every secret has a picture and distinct clue');
+  await page.tap('#secrets');
+  await page.waitForTimeout(300);
+  await page.screenshot({path:path.join(out,selected.id+'-clue.png')});
+  say(await page.evaluate(()=>window.WhosHiding.state().hunt.hints===0),'scenery clues cost no hints');
+  await page.goto(home);
+  await page.click('[data-a=stickers]');
+  await page.click('[data-id="all-secrets"]');
+  say(await page.getByText(/They count across hunts/).isVisible(),'locked secret sticker explains progress');
+  await page.close();
+}
 if ((mode === 'all' || mode === 'play') && selected.free) {
   const p = await open('?hunt=1'+(selected.free?'&count=600':''));
   const aim = id => p.evaluate(id => { const { view, state } = window.WhosHiding, f = state().made.figures[id]; Object.assign(view.view, { x: f.x, z: f.z, scale: 110 }); view.clampView(); const s = view.toScreen(f.x, f.y + .25, f.z); return [s.x, s.y]; }, id);
@@ -106,12 +138,16 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
     && document.querySelector('#clue').textContent.includes('of the district')),'compass gives a feature and broad map area');
   await tapAt(s0.golden); say((await state()).gold, 'golden snack');
   const g = await p.evaluate(() => { const { view, place } = window.WhosHiding, [, x, z] = place.gags[2].prop; Object.assign(view.view, { x, z, scale: 100 }); view.clampView(); const s = view.toScreen(x, .35, z); return [s.x, s.y]; }); await p.touchscreen.tap(...g); await p.waitForTimeout(150); say((await state()).gags.length === 1, 'gag');
+  await p.tap('#secrets');
+  say((await p.locator('#secrets').textContent()).includes('1/8') &&
+    !(await p.locator('#clue').textContent()).includes('pond'),'skip collected scenery');
   for (const [index,id] of s0.targets.slice(0,-1).entries()) { await tapAt(id);
     if (!index) say(await p.locator('#find-feedback').textContent()===`✓ 1 of ${s0.targets.length} found`
       && await p.locator('#find-ring').isHidden(),'find gives a count when visual effects are off'); if (!(await state()).found.includes(id)) { missed++; console.log('  missed', id, await p.evaluate(id => JSON.stringify(window.WhosHiding.state().made.figures[id]), id)); } }
   say(missed === 0, 'every target can be tapped', `${s0.targets.length - 1} tried`);
   const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
   await p.goto(home); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
+  say((await p.locator('#secrets').textContent()).includes('1/8'),'place secret survives resume');
   // Drag pans and never taps.
   const before = await p.evaluate(() => {
     const {view,state}=window.WhosHiding;

@@ -209,12 +209,27 @@ export function createView(canvas, place, bank) {
     const all = count(ids(0, 0, size, 0, v)), alone = count(ids(0, 0, size, f.id + 1, v));
     return { share: alone.n ? all.n / alone.n : 0, w: all.w, h: all.h };
   }
+  // Fit the projected silhouette, from a tiny gull to a full lantern arch.
+  function propFrame(mesh, size) {
+    const transform = new THREE.Matrix4(), v = new THREE.Vector3();
+    mesh.getMatrixAt(0, transform);
+    const positions = mesh.geometry.attributes.position;
+    let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+    for (let i=0; i<positions.count; i++) {
+      v.fromBufferAttribute(positions,i).applyMatrix4(transform);
+      const y = v.z*S - (v.y-.2)*C;
+      left=Math.min(left,v.x); right=Math.max(right,v.x);
+      top=Math.min(top,y); bottom=Math.max(bottom,y);
+    }
+    return {x:(left+right)/2,z:(top+bottom)/(2*S),scale:size*.8/Math.max(right-left,bottom-top)};
+  }
   function portrait(f) {
     const size = 128, rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), before = inks.length;
     for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? .3 : .15)), phase: -1 }], portraits);
     for (const l of inks.slice(before)) l.visible = true;
     const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
-    outline.value = .014; aim({ x:0,z:f.kind==='prop'?-.34:small?-.05:-.22,scale:f.kind==='prop'?76:small?200:125,w:size,h:size });
+    const frame = f.kind==='prop' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
+    outline.value = .014; aim({...frame,w:size,h:size});
     renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
     renderer.setRenderTarget(null); renderer.setClearColor(place.colour?.outside ?? '#aea16e'); clear(portraits); inks.length = before; rt.dispose();

@@ -88,7 +88,7 @@ export function resultScreen(result,elapsed,canPlay) {
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
-    <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'}</p><div class="actions">
+    <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p><div class="actions">
     ${primary}
     ${secondary}</div></div><img src="${imageFor(place)}" alt=""></article>`);
 }

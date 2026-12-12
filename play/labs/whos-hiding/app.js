@@ -1,4 +1,5 @@
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
+import { localSecrets } from './data/secret-clues.js';
 import { makePractice, practiceClues } from './data/lost-found.js';
 import { HUNTS } from './data/bakery-hills.js';
 import { PLACES, bakery, dailyPlace, placeById } from './data/places.js';
@@ -8,7 +9,7 @@ import { resolvePick, tapRadius } from './pick.js';
 import { createView, FX } from './render3d.js';
 import { loadGeometryBank } from './glb.js';
 import { keyOf } from './fairness.js';
-import { stickersFor } from './data/stickers.js';
+import { stickersFor, stickerClue } from './data/stickers.js';
 import {
   dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits, practiceResultScreen,
   lockedScreen, pauseScreen, placeScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
@@ -173,6 +174,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dailyDate = id==='daily'?today():null } = {}) {
   prepareMusic(place);
   huntId = id;
+  lastSecret = null;
+  say('', 0, false);
   currentDailyDate = dailyDate;
   const practice=id==='practice';
   made = practice ? makePractice(place) : makeHunt(place, id, seed, resume?.count ?? countFor(id));
@@ -236,7 +239,33 @@ function sayPracticeClue() {
   const next=tray(hunt)[0];
   if (next!==undefined) say(practiceClues[next],5000);
 }
-function drawTop() { $('count').textContent = `${hunt.found.length} / ${hunt.targets.length}`; $('gold').textContent = hunt.goldenFound ? '★' : '☆'; $('gold').classList.toggle('on', hunt.goldenFound); $('secrets').textContent = `Secrets ${hunt.gags.length}/${place.gags.length}`; }
+let lastSecret = null;
+function drawTop() {
+  $('count').textContent = `${hunt.found.length} / ${hunt.targets.length}`;
+  $('gold').textContent = hunt.goldenFound ? '★' : '☆';
+  $('gold').classList.toggle('on', hunt.goldenFound);
+  const count = regionProgress(place).secrets.length, total = place.gags.length;
+  $('secrets').textContent = `Secrets ${count}/${total} ${count === total ? '✓' : '?'}`;
+  $('secrets').setAttribute('aria-label', `${place.short} secrets, ${count} of ${total}. Show secret clue`);
+}
+$('secrets').onclick = () => {
+  if (!playing || huntId === 'practice') return;
+  const collected = regionProgress(place).secrets;
+  const options = localSecrets(place, made.bounds, collected);
+  if (!options.length) {
+    say(collected.length === place.gags.length
+      ? `${place.short} complete! See your Secrets sticker in the Sticker Book.`
+      : 'All secrets here found! Search a wider district for more.', 4500);
+    return;
+  }
+  const next = options[(options.findIndex(item => item.id === lastSecret) + 1) % options.length];
+  lastSecret = next.id;
+  say(save.settings.kid ? next.area : `${next.area} · ${next.clue}`, 6000);
+  const picture = document.createElement('img');
+  picture.alt = '';
+  picture.src = portraitFor({kind:'prop',look:next.look}, place.id+':secret:'+next.id);
+  $('clue').prepend(picture);
+};
 let sayTimer; function say(text, ms = 2200, visible = true) { $('clue').textContent = text; $('clue').classList.toggle('on', visible); clearTimeout(sayTimer); sayTimer = setTimeout(() => $('clue').classList.remove('on'), ms); }
 
 // ---------- feedback ----------
@@ -284,12 +313,17 @@ function touch(px, py, radius) {
   const f = made.figures[r.id];
   if (r.type === 'gag') { const i = place.gags.findIndex(g => g.id === r.id), [, x, z] = place.gags[i].prop, p = view.toScreen(x, .6, z); view.gagFx(i); bubble(place.gags[i].line, { x, y: 0, z }, 1.1); if (r.fresh || r.id === 'tractor') confetti(p.x, p.y); note(place.gags[i].tone??180+i*47,0,.25,i%2?'triangle':'sine',.1);
     const found=regionProgress(place).secrets;
-    if (r.fresh && !found.includes(r.id)) {
+    const discovered = !found.includes(r.id);
+    if (discovered) {
       found.push(r.id);
       collectSticker(place,'gag:'+r.id);
       if(found.length===place.gags.length) collectSticker(place,'all-secrets');
     }
-    haptic([15]); if (r.fresh) say('You found a secret!'); drawTop(); keep(); }
+    haptic([15]);
+    if (discovered) say(found.length === place.gags.length
+      ? `All ${place.short} secrets found! Sticker earned.`
+      : `Secret found! ${found.length} of ${place.gags.length} in ${place.short}.`, 3200);
+    drawTop(); keep(); }
   else if (r.type === 'found' || r.type === 'golden') {
     const p = view.toScreen(f.x, f.y + .4, f.z);
     const effects = save.settings.findEffects && !save.settings.calm;
@@ -525,7 +559,7 @@ $('sheet').addEventListener('click',event=>{
     sticker:()=>{
       const card=stickersFor(stickerPlace).find(entry=>entry.id===control.dataset.id);
       if (hasSticker(stickerPlace,card.id)) navigate('detail',{title:card.name,body:card.detail});
-      else navigate('detail',{title:'Undiscovered sticker',body:'Find this character during a hunt to add their sticker.'});
+      else navigate('detail',{title:'Undiscovered sticker',body:stickerClue(stickerPlace,card)});
     },
     outfit:()=>{
       const outfit=outfits[index];
