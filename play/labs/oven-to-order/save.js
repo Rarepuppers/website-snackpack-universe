@@ -1,3 +1,4 @@
+import { restoreService } from './service.js';
 import { breadSteps, mabelRequest, shopFor } from './data/shops.js';
 import { createGame, step } from './engine.js';
 
@@ -7,7 +8,7 @@ export const defaults={
 };
 const maxAway=4*60*60*1000;
 const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
-  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder'];
+  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
 const stationFields=['inputs','ready','cycleAt','baking','stock'];
 
 export function dayKey(now) {
@@ -97,6 +98,7 @@ export function hydrate(value,now=Date.now()) {
       claimed:request.claimed===true && request.sold>=mabelRequest.count,
     } : null;
   }
+  restoreService(state,saved.game.service);
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;
@@ -107,6 +109,8 @@ export function hydrate(value,now=Date.now()) {
   }
   const seconds=Math.floor(Math.max(0,Math.min(maxAway,now-saved.savedAt))/1000);
   const before=state.wallet;
+  const sold=state.sold, trucks=state.dispatches;
+  let receipt=null;
   if (seconds>=10 && state.paid>=shopFor(state).cashierPad) {
     const order=state.order;
     state.order=null;
@@ -114,9 +118,10 @@ export function hydrate(value,now=Date.now()) {
     while (state.tick<endTick) step(state,undefined,true);
     state.order=order;
     state.events.length=0;
+    receipt={seconds,units:state.sold-sold,trucks:state.dispatches-trucks};
   }
   state.player.moving=false;
   state.player.vx=state.player.vz=0;
   daily(state,now);
-  return {state,settings,away:Math.floor(Math.max(0,state.wallet-before)),saved};
+  return {state,settings,away:Math.round(Math.max(0,state.wallet-before)),receipt,saved};
 }

@@ -242,3 +242,19 @@ body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
 #panel .shop-actions button { flex:1; width:auto; }
 
 #panel .shop-preview { display:block; width:100%; height:160px; object-fit:cover; object-position:50% 48%; border-radius:10px; }
+
+#panel .ticket { background:#ffeed1; border:1px solid #dba864; border-left:5px solid #d8883e; }
+#panel .ticket img, #panel .stamp img { width:52px; height:52px; border-radius:12px; }
+#panel .stamp { background:#e5f2d9; border:1px dashed #74906b; }
+#panel .counter-label { font-weight:800; color:#24503c; margin-top:6px; }
+#panel .priorities { display:flex; gap:5px; flex-wrap:wrap; }
+#panel .priorities button { flex:1; width:auto; padding:6px 10px; font-size:14px; text-transform:capitalize; }
+#panel .priorities [aria-pressed=true] { background:#295a46; color:white; }
+#panel .panel-row .row-copy { min-width:0; overflow-wrap:anywhere; }
+#panel .panel-row button { max-width:60%; overflow-wrap:anywhere; }
+.station-label.counter-pin { background:#285d50; border-color:#fff1be; color:#fff8e7; }
+#panel .crew-photo { flex-direction:column; text-align:center; }
+#panel .crew-photo img { height:64px; width:64px; object-fit:contain; }
+#panel .crew-photo img:first-child { transform:rotate(-7deg); }
+#panel .crew-photo img:last-child { transform:rotate(7deg); }
+#panel .crew-photo.gold { background:#ffedac; border:2px solid #c58b2e; }

@@ -1,3 +1,4 @@
+import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
 import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
 import { acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
 import { BakeryView, loadModel } from './render3d.js';
@@ -27,7 +28,11 @@ const arcadeElement=addLabel('More Games');
 arcadeElement.action=()=>openPanel('arcade');
 const requestElement=addLabel('Mabel’s request');
 requestElement.classList.add('request-pin');
-requestElement.action=()=>openPanel('request');
+const counterElement=addLabel('Specials');
+counterElement.classList.add('counter-pin');
+counterElement.action=()=>openPanel('specials');
+const showPilot=()=>openPanel('request');
+const showVisitors=()=>openPanel('visitors');
 const firstShiftStep=()=>!dev && state.firstShift==='active'
   ? firstShiftSteps.find(task=>!state.breadLesson?.includes(task.id)) : undefined;
 let taskCheckUntil=0;
@@ -39,7 +44,7 @@ const stationNames={
   desk:'Upgrade desk',butter:'Butter',pastry:'Pastry bench',pastryShelf:'Pastry shelf',eggs:'Cake kits',cakeMix:'Cake mixer',
   decorator:'Decorating bench',cakeShelf:'Cake case',register2:'Register 2',mixer2:'Mixer 2',
 };
-let labels={};
+let labels={},visitorPad=Infinity,specialPad=Infinity;
 let state=createGame(12,stressed,initialShop);
 let shop=shopFor(state);
 const models={};
@@ -61,7 +66,7 @@ let hintCleared = false;
 let used = false;
 let settings={...defaults};
 let saved=null;
-let away=0;
+let away=0,receipt=null;
 let panelName=null;
 let previousSave=0;
 let persistedTick=-1;
@@ -217,11 +222,11 @@ function reflectSettings() {
 }
 
 function openPanel(name) {
-  const pauseNavigation=['recipes','guide'].some(id=>name===id || panelName===id);
+  const pauseNavigation=name!==panelName;
   panelName=name;
   if (name==='daily') daily(state,Date.now());
   pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
-  if (name==='recipes') {
+  if (name==='recipes' || name==='specials') {
     destination=null;
     state.player.vx=state.player.vz=0;
     state.player.moving=false;
@@ -229,7 +234,7 @@ function openPanel(name) {
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
-    state,settings,away,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
+    state,settings,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
     shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
     equip:id=>{
       if (!canEquip(id)) return;
@@ -240,6 +245,28 @@ function openPanel(name) {
       openPanel('wardrobe');
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
     change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
+    act:(action,id,item)=>{
+      const changed=action==='accept' ? chooseBrief(state,id) :
+        action==='claim' ? collectBrief(state) :
+        action==='park' ? pauseBrief(state) :
+        action==='add' ? addIngredient(state,id,item) :
+        action==='serve' ? serveSpecial(state,id) :
+        action==='focus' && setFocus(state,id);
+      if (!changed) return;
+      saveNow(true);
+      if (action==='serve') {
+        const recipe=offers(state).find(r=>r.id===id);
+        if (recipe) {
+          playSound('register_bell');
+          sheet.close();
+          toast(recipe.title+' · +'+currency(recipe.value)+' added to Cash');
+        }
+      } else {
+        playSound(action==='claim' ? 'star_1' : 'drop_1');
+        openPanel(panelName);
+        if (action==='add' || action==='park') sheet.scrollTop=0;
+      }
+    },
     requestAction:()=>{
       if (acceptMabelOrder(state) || claimMabelOrder(state)) saveNow(true);
       openPanel('request');
@@ -262,11 +289,11 @@ function resumeFromPause() {
   if (!view || !hiddenAt || dev || savedShift) return;
   hiddenAt=0;
   const restored=hydrate(allowedSave(saved));
-  state=restored.state; settings=restored.settings; away=restored.away;
+  state=restored.state; settings=restored.settings; away=restored.away; receipt=restored.receipt;
   if (shop.id!==state.shopId) setupScene();
   reflectSettings();
   saveNow(true);
-  if (away) openPanel('offline');
+  if (away || receipt?.seconds>=60) openPanel('offline');
 }
 
 function background() {
@@ -327,7 +354,7 @@ function react(events, t) {
         event.kind==='shopper_happy' ? 'In line · '+goods[event.item] : null;
       if (text) floorCue={shopper:event.shopper,text,until:t+2};
     }
-    if (event.kind==='shopper_wait') continue;
+    if (event.kind==='shopper_wait' || event.kind==='pallet_start') continue;
     soundIndex = (soundIndex + 1) % 12;
     const variant = soundIndex % 3 + 1;
     if (event.kind === 'pickup' || event.kind === 'drop') {
@@ -345,7 +372,7 @@ function react(events, t) {
     if (event.automatic && event.amount>0) showCashCredit(event.amount,null,t);
     if (event.kind==='rush') toast(shop.id==='diner' ? 'Drive-thru rush · stock meals' : 'Rush Hour · more shoppers for 45 seconds');
     if (event.kind==='truck_dispatch') {
-      toast('Truck dispatched · '+currency(event.amount)+(event.automatic ? ' added to Cash' : ' at the dispatch desk'));
+      toast((event.load>=2 ? 'Truck · $28 bonus included · ' : 'Truck dispatched · ')+currency(event.amount)+(event.automatic ? ' added to Cash' : ' at the dispatch desk'));
       playSound('honk_'+(1+(event.dispatch-1)%6),.98);
     }
     if (event.kind==='drive_thru_chime' && event.item===shop.specials?.driveThru && !showedDriveThruMeal) {
@@ -364,6 +391,8 @@ function react(events, t) {
     if (event.kind==='rush') playSound('rush_hour_bell');
     if (event.kind==='pad_build') {
       saveNow(true);
+      if (event.pad===visitorPad) toast('A visitor has a request · Open Visitors in Pause');
+      if (specials[shop.id].some(r=>r.pad===event.pad)) toast('New recipe · Open the Specials counter in Pause');
       if (event.pad===shop.cashierPad && !announcedCashier) { toast(shop.dispatch ? 'The dispatch clerk collects truck payments.' : 'The cashier collects your sales for you now.'); announcedCashier=true; }
       if (shop.id==='bakery' && event.pad===12) toast('Mabel: Cakes are on sale. Rush Hour starts in five seconds.');
       if (event.pad===shop.pads.length) {
@@ -456,6 +485,12 @@ function nextInstruction() {
     ? [pad.title,'Future payments go straight to Cash.']
     : ['Build '+pad.title.toLowerCase(),'Stand on the mint pad while it fills.'];
   const active=Object.values(stations).filter(station=>activeStation(state,station));
+  if (state.service.active && !player.count && !state.tills.some(Boolean)) {
+    const brief=current(state);
+    const goal=brief?.goals.find(([key,n])=>(state.service.counts[key] ?? 0)<n);
+    if (goal) return [brief.title+' · '+(state.service.counts[goal[0]] ?? 0)+' / '+goal[1],goal[2]];
+    if (brief) return ['Claim your stamp','Open Visitors to collect '+brief.guest+'’s note.'];
+  }
   if (shop.id!=='bakery') {
     if (player.item) {
       const held=[player.item,player.pouch?.item].filter(Boolean);
@@ -488,7 +523,7 @@ function nextInstruction() {
         butter:['Take butter to the pastry bench','The bench needs one butter and one dough per batch.'],
         pastry:['Bake the croissants','Pick up the finished croissants and stock the pastry shelf.'],
         croissant:['Stock the pastry shelf','Shoppers can now order croissants.'],
-        eggs:['Take cake kits to the cake mixer','Mix eggs and sugar into batter.'],
+        eggs:['Take cake kits to the cake mixer','Mix each kit into batter.'],
         batter:['Bake the batter','Pick up the plain cakes from the oven.'],
         cake_plain:['Take cakes to the decorating bench','Finish them before stocking the cake case.'],
         cake:['Stock the cake case','The Bakery’s highest-value orders are ready to sell.'],
@@ -515,6 +550,15 @@ function nextInstruction() {
 function replaceText(id,value) {
   const node=element(id);
   if (node.textContent!==value) node.textContent=value;
+}
+
+function waitingLabel(station) {
+  if (station.recipe==='pallet') {
+    const [item,n]=Object.entries(station.inputs).sort((a,b)=>b[1]-a[1])[0];
+    return ' · '+n+'/3 '+goods[item].replace('sorted ','').replace(' boxes','');
+  }
+  const missing=inputsFor(station).find(item=>!station.inputs[item]);
+  return missing ? ' · Needs '+goods[missing] : ' · Waiting';
 }
 
 function hud(now=performance.now()/1000) {
@@ -560,7 +604,7 @@ function hud(now=performance.now()/1000) {
       station.sells ? ' · '+station.stock+(station.stock===station.capacity ? ' full' : '') :
       station.ready.length===8 ? ' · Output full' : station.ready.length ? ' · '+station.ready.length+' ready' :
       station.baking ? ' · Working' :
-      station.recipe && Object.values(station.inputs).some(count=>count>0) ? ' · Waiting' : '';
+      station.recipe && Object.values(station.inputs).some(count=>count>0) ? waitingLabel(station) : '';
     label.classList.toggle('suggested',!hintCleared && station.id==='flour');
     const early=state.paid<5;
     const relevant=station.desk || !state.player.count || inputsFor(station).some(item=>item===state.player.item || item===state.player.pouch?.item) || distance(state.player,station)<2.1;
@@ -581,11 +625,17 @@ function hud(now=performance.now()/1000) {
       state.shoppers.find(person=>person.id===floorCue.shopper);
     if (actor) layoutLabel(cue,actor,1.66,floorCue.text);
   }
+  counterElement.hidden=state.paid<specialPad || state.firstShift==='active';
+  if (!counterElement.hidden) layoutLabel(counterElement,counters[shop.id],2.22,'Specials');
   const request=state.mabelOrder;
   const requestReady=request?.sold>=mabelRequest.count && !request.claimed;
-  requestElement.hidden=shop.id!=='bakery' || state.paid<shop.cashierPad || state.firstShift==='active' || (request && !requestReady);
+  const pilot=shop.id==='bakery' && state.paid>=shop.cashierPad && state.firstShift!=='active' && !state.service.active && (!request || requestReady);
+  const board=state.firstShift!=='active' && (state.paid>=visitorPad || state.paid>=specialPad);
+  requestElement.hidden=!pilot && !board;
+  requestElement.action=pilot ? showPilot : showVisitors;
   if (!requestElement.hidden) layoutLabel(requestElement,{x:shop.register.x+1,z:shop.register.z-.25},1.85,
-    requestReady ? '✓ Request ready' : 'Mabel’s request');
+    pilot ? (requestReady ? '✓ Request ready' : 'Mabel’s request') :
+      state.service.active && ready(state) ? '✓ Claim stamp' : 'Visitors');
 }
 
 function meter(now, delta) {
@@ -625,6 +675,7 @@ function frame(now) {
   }
   const events = [];
   const breadProgress=state.breadLesson?.length;
+  const wasReady=state.service.active && ready(state);
   const task=firstShiftStep();
   accumulator += Math.min(delta / 1000, .15);
   while (accumulator >= stepSeconds) {
@@ -643,10 +694,18 @@ function frame(now) {
     saveNow(true);
   }
   react(events,seconds);
+  if (state.service.active && !wasReady && ready(state)) {
+    saveNow(true);
+    toast('Request complete · Claim your stamp in Visitors');
+  }
   if (state.breadLesson?.length!==breadProgress) saveNow();
   if (heardStars!==state.stars) {
     heardStars=state.stars;
     if (heardStars) playSound('star_'+heardStars);
+    if (heardStars>=2) {
+      saveNow(true);
+      toast(heardStars===3 ? 'Three stars · Shop mastered!' : 'Second star · Service challenge complete!');
+    }
   }
   if (completionAt && seconds>=completionAt) {
     completionAt=0;
@@ -703,7 +762,8 @@ window.addEventListener('pagehide',background);
 window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
-  if (sheet.open && ['recipes','guide'].includes(panelName)) openPanel('pause');
+  if (sheet.open && panelName==='specials') openPanel('visitors');
+  else if (sheet.open && ['recipes','guide','visitors'].includes(panelName)) openPanel('pause');
   else if (sheet.open) sheet.close();
   else openPanel('pause');
 });
@@ -720,9 +780,9 @@ element('upgrades-open').onclick=()=>openPanel('upgrade');
 element('sheet-close').onclick=()=>sheet.close();
 
 sheet.addEventListener('cancel',event=>{
-  if (!['recipes','guide'].includes(panelName)) return;
+  if (!['recipes','guide','visitors','specials'].includes(panelName)) return;
   event.preventDefault();
-  openPanel('pause');
+  openPanel(panelName==='specials' ? 'visitors' : 'pause');
 });
 
 sheet.addEventListener('close',()=>{
@@ -764,6 +824,8 @@ function setupScene() {
   greetedCritic=false;
   shop=shopFor(state);
   for (const label of Object.values(labels)) label.remove();
+  visitorPad=briefs[shop.id][0].pad;
+  specialPad=specials[shop.id][0].pad;
   labels=Object.fromEntries(shop.stations.map(station=>[
     station.id,addLabel(station.label ?? stationNames[station.id], false, station.id),
   ]));
@@ -830,6 +892,7 @@ function stageFinished() {
   state.paid=shopFor(state).pads.length;
   state.wallet=500;
   state.stars=2;
+  if (state.shopId==='bakery') state.firstShift='complete';
   for (const station of Object.values(state.stations)) {
     if (station.sells) station.stock=station.capacity-3;
     if (station.dispatch) station.stock=3;
@@ -844,6 +907,9 @@ async function previewShop(id) {
     savedShift ??=state;
     state=createGame(12,false,id);
     stageFinished();
+    // Temporary review shifts can demonstrate a special without touching campaign saves.
+    if (id==='depot') state.service.bins.shipment={sorted_bakery:3};
+    Object.assign(state.player,{item:{bakery:'batter',diner:'fries',depot:'sorted_popcorn'}[id],count:id==='depot' ? 3 : 1,x:0,z:0});
     daily(state,Date.now());
     drawShop();
     sheet.close();
@@ -925,7 +991,7 @@ try {
     if (!saved && reviewShops) saved=read();
     saved=allowedSave(saved);
     const restored=hydrate(saved);
-    state=restored.state; settings=restored.settings; away=restored.away;
+    state=restored.state; settings=restored.settings; away=restored.away; receipt=restored.receipt;
   } else if (playableReview && state.shopId==='bakery' && !lastPadReview) stageReview(review);
   if (lastPadReview) {
     const pads=shopFor(state).pads;
@@ -940,7 +1006,7 @@ try {
   if (!routesFor(state.shopId)) {
     saved=allowedSave(saved);
     const restored=hydrate(saved);
-    state=restored.state; away=restored.away;
+    state=restored.state; away=restored.away; receipt=restored.receipt;
   }
   setupScene();
   if (!dev) saveNow(true);
@@ -956,7 +1022,7 @@ try {
   if (playableReview && state.shopId==='bakery' && review!=='shop' && !lastPadReview) {
     const panels={upgrades:'upgrade','daily-result':'daily'};
     openPanel(panels[review] ?? review);
-  } else if (!dev && away) openPanel('offline');
+  } else if (!dev && (away || receipt?.seconds>=60)) openPanel('offline');
   else if (!dev && state.tick===0 && !state.paid && !state.player.count) openPanel('map');
   bridge('ready',undefined,'webgl');
   requestAnimationFrame(frame);

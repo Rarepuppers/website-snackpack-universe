@@ -56,7 +56,7 @@ export const diner={
     ['burger','assembly','burger',7,5],['patty','grill','assembly',6,5],['bun','bun','assembly',6,5],
     ['patty_raw','patty','grill',5,5],['popcorn','popper','popcorn',3],['corn','corn','popper',2],
   ],
-  cast:['shopper_trucker','shopper_jogger','shopper_biker','shopper_critic','shopper_painter','shopper_chef'],
+  cast:['shopper_trucker','shopper_jogger','shopper_biker','shopper_postie','shopper_painter','shopper_chef'],
   guide:{
     popcorn:'Feed corn into the popper and stock the popcorn counter.',
     burger:'Grill raw patties. Bring cooked patties and buns to Burger assembly, then stock the burger counter.',

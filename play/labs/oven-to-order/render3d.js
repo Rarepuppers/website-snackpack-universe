@@ -1,3 +1,4 @@
+import { counters, specials } from './service.js';
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
 import { approach, bakery, recipes } from './data/shops.js';
@@ -178,6 +179,7 @@ export class BakeryView {
     this.owner.model.rotation.y = 1.04;
     this.world.add(this.manager.model, this.owner.model);
     this.wearables=new Map();
+    this.makeCounter();
     this.badge=this.models.star_badge && this.place('star_badge',0,0);
     if (this.badge) this.badge.visible=false;
     this.pad = this.copy('pad');
@@ -213,6 +215,48 @@ export class BakeryView {
     model.rotation.y = yaw;
     this.world.add(model);
     return model;
+  }
+
+  makeCounter() {
+    const {x,z,host,trim}=counters[this.shop.id];
+    const counter=this.counter=new THREE.Group();
+    counter.position.set(x,0,z);
+    this.world.add(counter);
+    const face='#fff0bd';
+    if (this.shop.id!=='bakery') {
+      block(counter,0,.43,0,1.55,.83,.82,trim);
+      block(counter,0,.88,0,1.7,.13,.95,'#fec379');
+    }
+    for (const side of [-1,1]) block(counter,side*.76,1.31,-.31,.07,1.63,.07,'#794634');
+    for (let i=-2;i<=2;i++) block(counter,i*.34,2.05,0,.34,.16,.95,i%2 ? face : trim).rotation.x=.16;
+    this.ticket=block(counter,.47,1.36,.09,.45,.55,.06,face);
+    block(counter,.47,1.62,.14,.22,.08,.1,trim);
+    this.ticketLight=block(counter,.47,1.35,.14,.28,.15,.04,'#efac3e');
+    this.vendor=rig(this.copy(host),1.04);
+    this.vendor.model.position.set(-.14,0,-.52);
+    this.vendor.model.rotation.y=.48;
+    counter.add(this.vendor.model);
+    this.seals=[-1,0,1].map(i=>block(counter,i*.31,.56,.51,.19,.21,.08,'#ffc34c'));
+  }
+
+  drawCounter(state,stacks,now) {
+    const {x,z}=counters[state.shopId];
+    const menu=specials[state.shopId];
+    this.counter.visible=state.paid>=menu[0].pad && state.firstShift!=='active';
+    if (!this.counter.visible) return;
+    const bins=state.service.bins;
+    let count=0,complete=false;
+    for (const r of menu) {
+      if (!bins[r.id]) continue;
+      complete ||= Object.entries(r.needs).every(([item,n])=>bins[r.id][item]===n);
+      for (const [item,n] of Object.entries(bins[r.id])) {
+        if (n) stacks[item].push([x-.51+(count%3)*.32,1.07+.19*Math.floor(count/3),z+.24,0,0,.78]);
+        if (n) count++;
+      }
+    }
+    this.ticketLight.material=paint(complete ? '#49ad6a' : count ? '#efac3e' : '#9c7362');
+    this.seals.forEach((mesh,i)=>mesh.visible=i<state.service.claimed.length);
+    pose(this.vendor,false,complete,now);
   }
 
   placeStations() {
@@ -493,6 +537,7 @@ export class BakeryView {
       }
     };
 
+    this.drawCounter(state,stacks,now);
     this.dress(state);
     this.drawTrucks(state,events,now);
     if (this.lift) this.lift.visible=false;
@@ -537,7 +582,16 @@ export class BakeryView {
       this.shoppers.delete(id);
     }
     for (const person of state.shoppers) {
-      if (!this.shoppers.has(person.id)) this.shoppers.set(person.id, rig(this.place(person.model, 0, 0), 1.09));
+      if (!this.shoppers.has(person.id)) {
+        const shopper=rig(this.place(person.model,0,0),1.09);
+        if (person.special==='driveThru') {
+          block(shopper.model,0,.66,-.31,.49,.51,.25,'#289480');
+          block(shopper.model,0,.73,-.45,.49,.08,.04,'#ffda86');
+        } else if (person.special==='critic') {
+          block(shopper.model,-.18,.75,.28,.19,.2,.06,'#ffbd38').rotation.z=.78;
+        }
+        this.shoppers.set(person.id,shopper);
+      }
       const toy = this.shoppers.get(person.id);
       this.drawActor(person.id, toy, person, now);
       stack(toy, person, person.count, .72);

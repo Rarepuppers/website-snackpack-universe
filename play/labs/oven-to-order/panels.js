@@ -1,3 +1,5 @@
+import { counterPanel, illustration, proofText } from './counter.js';
+import { current, focusOptions, offers, ready, requests } from './service.js';
 import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { crewUnlock, upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
@@ -42,7 +44,7 @@ export function showPanel(name,context) {
       const image=new Image();
       image.alt='';
       image.onerror=()=>image.remove();
-      image.src=asset(icon.startsWith('webp/') ? icon : 'webp/ui/'+icon+'.webp');
+      image.src=icon.startsWith('art/') ? illustration(icon.slice(4)) : asset(icon.startsWith('webp/') ? icon : 'webp/ui/'+icon+'.webp');
       node.append(image);
     }
     const text=document.createElement('span'); text.className='row-copy';
@@ -50,12 +52,18 @@ export function showPanel(name,context) {
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
   }
-  if (name==='pause') {
+  if (name==='visitors' || name==='specials') {
+    counterPanel(name,context,{heading,paragraph,button,row,price});
+  } else if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
+    if (requests(state).length || offers(state).length) {
+      button(ready(state) ? 'Visitors · Claim stamp' : 'Visitors',()=>open('visitors'),true);
+      if (offers(state).length) button('Specials counter',()=>open('specials'),true);
+    }
     if (shop.id==='bakery') {
       button('Recipe Book',()=>open('recipes'),true);
-      if (state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
+      if (!current(state) && state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
     }
     button('Shift guide',()=>open('guide'),true);
     button('Shop map',()=>open('map'),true);
@@ -74,22 +82,23 @@ export function showPanel(name,context) {
       const shortfall=buildShortfall(state);
       row('Next · '+pad.title,price(pad.cost)+' total · '+(shortfall>0 ? price(shortfall)+' to go' : 'Ready to build on the floor'),'upgrade');
       const hire=[shop.cashierPad,...shop.helpers.map(helper=>helper.pad)].find(n=>n>state.paid);
-      if (hire) row('Build '+hire+' · '+shop.pads[hire-1].title,
+      if (hire) row(hire===state.paid+1 ? 'What changes' : 'Build '+hire+' · '+shop.pads[hire-1].title,
         hire===shop.cashierPad ? 'New payments go straight into Cash.' :
         hire===crewUnlock(shop) ? 'Your first mobile helper unlocks crew training.' : 'Another helper joins the floor.','helper');
     } else {
       const income=state.sales.reduce((sum,sale)=>sum+sale.price,0);
       const seconds=state.incomeTargetSince===null ? 0 : Math.floor(state.elapsed-state.incomeTargetSince);
-      row(state.stars===3 ? 'Three stars earned' : 'Earn the third star',
-        price(income)+' in the last minute. '+(state.stars===3 ? 'Keep the shop running at your own pace.' :
-        'Hold '+price(shop.bonusTarget)+' per minute for 60 seconds. '+seconds+' / 60 s.'),'star_on');
+      row(state.stars===3 ? 'Three stars earned' : 'Service star',proofText(state),'star_on');
+      row('Income star · '+price(income)+' in the last minute',state.service.income || state.stars===3 ?
+        'Income goal reached. '+(state.stars<2 ? 'Finish the service challenge for three stars.' : '') :
+        'Hold '+price(shop.bonusTarget)+' per minute for 60 seconds. '+seconds+' / 60 s.','cash');
     }
     for (const {item,base,unlock,stock,capacity,route} of productionLines(state)) {
       const label=goods[item][0].toUpperCase()+goods[item].slice(1);
       const status=state.paid<unlock ? 'Sell at build '+unlock :
         stock+' / '+capacity+(shop.dispatch ? ' at docks' : ' stocked');
       row(label+' · '+status,'Base '+price(base)+' each. '+route,
-        item==='wrapped_pallet' ? 'pallet' : ['meal','shake'].includes(item) ? undefined : item);
+        'art/'+item);
     }
     if (shop.dispatch) paragraph('Available freight · '+shop.stations.filter(s=>s.supply && (s.pad ?? 0)<=state.paid).map(s=>goods[s.supply]).join(', '));
     button('Back to pause',()=>open('pause'),true);
@@ -162,6 +171,20 @@ export function showPanel(name,context) {
     map.alt=fullMap ? 'A delivery road connects the Bakery, Diner and Depot' : 'The road winds through the farms of Bakery Hills';
     map.src=asset(fullMap ? 'webp/art/shop_landmarks.webp' : 'webp/art/map.webp');
     panel.append(map);
+    if (fullMap && shopOrder.every(id=>shopAccess(id) && progress(id)?.paid>=shops[id].pads.length)) {
+      const stars=shopOrder.reduce((n,id)=>n+progress(id).stars,0);
+      const photo=row(stars===shopOrder.length*3 ? 'All-star crew' : 'Every shop complete',stars+' / '+shopOrder.length*3+' stars · From Bakery Hills to Snack Haul Junction');
+      photo.classList.add('stamp','crew-photo');
+      if (stars===shopOrder.length*3) photo.classList.add('gold');
+      const faces=document.createElement('div');
+      for (const id of shopOrder) {
+        const face=new Image();
+        face.alt=shops[id].owner;
+        face.src=asset('webp/owners/'+shops[id].portrait+'.webp');
+        faces.append(face);
+      }
+      photo.prepend(faces);
+    }
     for (const id of fullMap ? shopOrder : ['bakery']) {
       const venue=shops[id], saved=progress(id);
       const locked=native && !shopAccess(id);
@@ -198,7 +221,22 @@ export function showPanel(name,context) {
   } else if (name==='upgrade') {
     heading('Upgrade desk');
     paragraph(price(state.wallet)+' available','lead');
+    const options=focusOptions(state);
+    if (options.length) {
+      const focus=state.service.focus;
+      const title=key=>({inbound:'Inbound',dispatch:'Dispatch'}[key] ?? goods[key]);
+      paragraph(focus ? 'Priority · '+title(focus.key)+' · '+focus.left+' jobs left' : 'Crew priority','counter-label');
+      paragraph('Favour a line for the next three matching jobs. Other work continues.');
+      const group=document.createElement('div');
+      group.className='priorities';
+      panel.append(group);
+      for (const key of [...options,null]) {
+        const pick=button(key ? title(key) : 'Auto',()=>context.act('focus',key),true,group);
+        pick.setAttribute('aria-pressed',String((focus?.key ?? null)===key));
+      }
+    }
     for (const [id,entry] of Object.entries(upgrades)) {
+      if (id==='magnet' && state.paid>=shop.cashierPad) continue;
       const level=state.upgrades[id];
       const next=Math.min(level+1,entry.max);
       const detail=id==='helperSpeed' ? (100+16*level)+'% walking speed'+(next>level ? ' → '+(100+16*next)+'%' : '') :
@@ -214,7 +252,15 @@ export function showPanel(name,context) {
   } else if (name==='offline') {
     heading('While you were away');
     paragraph(price(away)+' earned','lead');
-    paragraph('Your crew kept working with the supplies and stations you left them.');
+    const receipt=context.receipt;
+    if (receipt) {
+      const duration=receipt.seconds<60 ? receipt.seconds+' s' : Math.floor(receipt.seconds/60)+' min';
+      row(shop.title+' · '+duration,shop.dispatch ? receipt.units+' pallets sent on '+receipt.trucks+' trucks' : receipt.units+' items sold','cash');
+      paragraph((shop.dispatch ? 'Your dispatch clerk' : 'Your cashier')+' banked payments automatically. Away time counts up to four hours.');
+      const empty=productionLines(state).find(line=>line.capacity && !line.stock);
+      const waiting=Object.values(state.stations).find(s=>s.ready.length);
+      paragraph(waiting ? 'Ready to collect · '+goods[waiting.ready[0]]+'.' : empty ? 'Restock · '+empty.route : 'Your outlets still have stock.');
+    } else paragraph('Your crew kept working with the supplies and stations you left them.');
     button('Back to '+shop.title,close);
   } else if (name==='daily') {
     const order=state.order;
@@ -227,7 +273,8 @@ export function showPanel(name,context) {
     heading(shop.title+' complete');
     paragraph('★'.repeat(state.stars)+'☆'.repeat(3-state.stars),'stars').setAttribute('aria-label',state.stars+' out of 3 stars');
     row('Shop bonus',shop.dispatch ? 'Completed shop bonus applies to dispatch earnings' : 'Sales earn 25% more in the completed shop','star_on');
-    row('Shop rating','Sustain '+price(shop.bonusTarget)+' per minute for 60 seconds for the third star.','shop_'+shop.id);
+    row('Service star',proofText(state),'shop_'+shop.id);
+    row('Income star','Sustain '+price(shop.bonusTarget)+' per minute for 60 seconds. Complete both challenges for three stars.','cash');
     button('Keep playing',close);
     const next=shopOrder[shopOrder.indexOf(shop.id)+1];
     if ((native || reviewShops) && next) {

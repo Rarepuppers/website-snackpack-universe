@@ -13,7 +13,7 @@ if (Number(publicEdition)+Number(nativeEdition)+Number(args.includes('--review-s
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
 const dataUrl = (type, contents) => 'data:'+type+';base64,'+Buffer.from(contents).toString('base64');
-const modules = ['app.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','data/diner.js','data/depot.js','data/rewards.js','dev/bot.js','vendor/three.module.min.js'];
+const modules = ['app.js','service.js','counter.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','data/diner.js','data/depot.js','data/rewards.js','dev/bot.js','vendor/three.module.min.js'];
 const imports = {};
 for (const file of modules) {
   let source;

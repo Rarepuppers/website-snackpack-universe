@@ -106,11 +106,15 @@ try {
   await tap('Large text off');
   await tap('Close');
   await shot('diner-compact-large-text');
-  const separation=await page.evaluate(()=>{
+  const layout=await page.evaluate(()=>{
     const header=document.querySelector('.masthead').getBoundingClientRect();
-    return document.querySelector('.quick').getBoundingClientRect().top-header.bottom;
+    const progress=document.querySelector('.progress-row').getBoundingClientRect();
+    const controls=document.querySelector('.quick').getBoundingClientRect();
+    return {gap:controls.top-progress.bottom,inside:controls.bottom<=header.bottom &&
+      controls.left>=header.left && controls.right<=header.right};
   });
-  assert.ok(separation>=6,'Shop controls do not overlap the masthead');
+  assert.ok(layout.gap>=6,'Shop controls clear the progress row');
+  assert.ok(layout.inside,'Shop controls stay inside the masthead');
   assert.deepEqual(errors,[]);
   console.log('Offline touch play: first sale and upgrade, truck load and dispatch, all map transitions and per-shop reload.');
  } catch(error) {

@@ -60,3 +60,22 @@ node dev/phase3-compare.mjs /tmp/Oven-to-Order-G2.html /tmp/Bakery-tuned.html \
 
 The Depot test uses a full floor with repeated loaded dispatches. Desktop
 frame timings do not replace the 60 Hz Pixel and native WebView runs.
+
+## Visitor and special-order checks
+
+Run from this game directory in the nested website checkout. After
+regenerating the app bundle, use an existing output folder for screenshots.
+
+```sh
+node --test dev/*.test.mjs
+node dev/slices.mjs
+node dev/campaign.mjs
+node dev/service-proof.mjs ../../../../apps/oven-to-order/game.generated.android.html /tmp/oven-proof
+```
+
+The last check boots packaged Android HTML in Chromium with local test
+saves. It exercises a request, deposits, a special payout, crew priority,
+the Shift guide, an offline receipt and the nine-star map. It cannot
+verify native WebView performance or billing. The three-shop review export
+also offers built-shop previews with starter ingredients. Preview work is
+discarded on return to the saved shift.
