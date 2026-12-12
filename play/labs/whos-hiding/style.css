@@ -63,6 +63,15 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 @media(max-height:450px) and (min-width:650px){
   .home-peek .home-menu{--home-block:14px;--home-inline:clamp(18px,4vw,55px);gap:10px}
 }
+@media(max-height:450px) and (orientation:landscape){
+  .home-peek .home-links:has(.home-full-game){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .home-peek .home-links:has(.home-full-game) .button{gap:4px;padding-inline:4px}
+  .home-peek .home-links .home-full-game{grid-column:span 2;order:-1}
+}
+@media(max-height:340px) and (orientation:landscape){
+  .home-peek:has(.home-full-game) .home-title{font-size:clamp(2.2rem,13svh,2.8rem)}
+  .home-peek:has(.home-full-game) .home-title small{margin-top:8px}
+}
 @media(max-height:340px) and (min-width:650px){
   .home-peek .home-title{font-size:clamp(2.65rem,16svh,3.4rem)}
   .home-peek .home-actions .primary{min-height:44px}
