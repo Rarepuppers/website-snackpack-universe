@@ -297,6 +297,13 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   background:#faf4e8;color:#292e1f;
 }
 #hub-panel::backdrop { background:#faf4e8; }
+#hub-panel[open] { display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden; }
+#home-scroll { overflow:auto; }
+#home-build {
+  padding:5px calc(18px + var(--safe-right)) 5px calc(18px + var(--safe-left));
+  text-align:right;font-size:max(.75rem,var(--home-build-font,12px));color:#51442f;
+}
+body:has(dialog[open]:not(#hub-panel)) #home-build { visibility:hidden; }
 .home-inner {
   --home-inline: 18px;
   width:min(100%,470px);min-height:100%;margin:auto;

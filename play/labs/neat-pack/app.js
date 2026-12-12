@@ -17,6 +17,8 @@ const canvas = byId('board');
 const tray = byId('tray');
 const feedback = byId('feedback');
 const selectLevel = byId('level');
+const homeScrollArea = byId('home-scroll');
+const settingsPanel = document.querySelector('.settings');
 const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek','swivel','previous','next',
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
@@ -147,6 +149,10 @@ async function start() {
       else if (ui['help-panel'].open) ui['help-panel'].close();
       else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
       else if (ui['hub-panel'].open) ui['hub-panel'].close();
+      else if (settingsPanel.open) {
+        settingsPanel.open = false;
+        settingsPanel.querySelector('summary').focus();
+      }
       else if (lessonReturn) exitLesson();
       else if (selected!==null) cancelSelection();
       else ui.hub.click();
@@ -585,7 +591,7 @@ async function start() {
     new IntersectionObserver(([entry]) => {
       shelfVisible = entry.isIntersecting;
       if (shelfVisible) renderShelfPreview();
-    },{root:ui['hub-panel']}).observe(ui['shelf-section']);
+    },{root:homeScrollArea}).observe(ui['shelf-section']);
   }
 
   function canFavorite(level) {
@@ -1497,7 +1503,7 @@ async function start() {
     cancelGesture();
     ui['hub-panel'].showModal();
     refreshHub();
-    ui['hub-panel'].scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
+    homeScrollArea.scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
     if (restoreCollection) {
       const fromFavorite = favoriteReturn===state.level.id && save.favorites.includes(favoriteReturn);
       const list = fromFavorite ? ui['favorites-list'] : lunchboxClub.includes(state.level) ? ui['club-list'] :
@@ -1535,7 +1541,7 @@ async function start() {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
-      homeScroll = ui['hub-panel'].scrollTop;
+      homeScroll = homeScrollArea.scrollTop;
       ui['hub-panel'].close();
       favoriteReturn = list===ui['favorites-list'] ? levels[Number(button.dataset.levelIndex)]?.id : null;
       loadLevel(Number(button.dataset.levelIndex));
@@ -1551,7 +1557,7 @@ async function start() {
     loadLevel(levels.indexOf(choice),restart);
   });
   function openDaily(date) {
-    homeScroll = ui['hub-panel'].scrollTop;
+    homeScroll = homeScrollArea.scrollTop;
     ui['hub-panel'].close();
     loadLevel(dailyIndex(date));
   }
@@ -1560,7 +1566,6 @@ async function start() {
     const date = event.target.closest('[data-daily-date]')?.dataset.dailyDate;
     if (date) openDaily(date);
   });
-  const settingsPanel = document.querySelector('.settings');
   const settingsControls = settingsPanel.querySelector('.settings-panel');
   ui['home-settings'].addEventListener('click', () => {
     ui['home-settings-panel'].append(settingsControls);
