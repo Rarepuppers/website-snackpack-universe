@@ -87,3 +87,18 @@ From this directory, run `node dev/check-storybook.cjs` to check touch,
 targets, bonuses, offline saves, replay and 3D music rotation. Set
 `PLAYWRIGHT_HOME` to a website checkout with Playwright if this checkout
 has no dependencies installed.
+
+## Village Green pond pilot
+
+Open [the review hunt](g3a.html?pond=1&hunt=1) in landscape. The
+review-only switch applies to the authored 300-figure Bakery Hills
+opener. It uses a separate local save, `whoshiding_pond_review_v1`.
+Reload the same URL to resume. Pause and restart the hunt to replay.
+The regular web entry and native builds keep the original pond.
+
+With first-time players, watch for an unprompted scenery tap before
+giving a clue. For directed QA, pan left to the duck behind the striped
+stall, tap the water, then the shiny spoon. Check the pie near the
+bandstand. The duck counts once as an existing secret and the spoon
+never affects scoring. Repeat muted with Reduce Motion and the tray
+on the left. Run `node dev/check-hunts.mjs pond` for the browser checks.

@@ -1,4 +1,5 @@
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
+import { POND_EVENT, createPond } from './pond.js';
 import { localSecrets } from './data/secret-clues.js';
 import { makePractice, practiceClues } from './data/lost-found.js';
 import { HUNTS } from './data/bakery-hills.js';
@@ -34,7 +35,8 @@ const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
   /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.build ?? '')
   ? `v${initial.version} (${initial.build})`
   : '';
-const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
+const pondReview = fullPlaceReview && params.get('pond') === '1';
+const KEY = pondReview ? 'whoshiding_pond_review_v1' : fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
   rev: 1, contentRev: CONTENT_REV, savedAt: 0, practice:null, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
@@ -170,6 +172,7 @@ const fanfare = () => {
 };
 
 // ---------- hunts ----------
+let pond = null;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dailyDate = id==='daily'?today():null } = {}) {
   prepareMusic(place);
@@ -186,7 +189,9 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   clock = resume ? resume.clock + 20000 : 0; elapsed = resume?.clock ?? 0;
   if (!practice && !perf && allStars()>=3) dressSeeker();
   view.colourSafe(save.settings.safe);
-  view.setCrowd(made.figures); portraits = {};
+  pond = pondReview && !perf && place===bakery && id===1 && seed===0 && made.count===district.count
+    ? createPond(resume?.events?.[POND_EVENT]) : null;
+  view.setCrowd(made.figures, pond); portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??(practice?76:56) });
@@ -201,7 +206,8 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   applySettings();
   keep();
   syncMusic();
-  if (practice) sayPracticeClue();
+  if (pond?.stage==='revealed') say('The duck spotted something shiny by the pond!',4000);
+  else if (practice) sayPracticeClue();
   else if (!resume && !perf) say(id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
@@ -261,11 +267,14 @@ $('secrets').onclick = () => {
   const next = options[(options.findIndex(item => item.id === lastSecret) + 1) % options.length];
   lastSecret = next.id;
   say(save.settings.kid ? next.area : `${next.area} · ${next.clue}`, 6000);
+  showProp(next.look,next.id);
+};
+function showProp(look,id) {
   const picture = document.createElement('img');
   picture.alt = '';
-  picture.src = portraitFor({kind:'prop',look:next.look}, place.id+':secret:'+next.id);
+  picture.src = portraitFor({kind:'prop',look}, place.id+':secret:'+id);
   $('clue').prepend(picture);
-};
+}
 let sayTimer; function say(text, ms = 2200, visible = true) { $('clue').textContent = text; $('clue').classList.toggle('on', visible); clearTimeout(sayTimer); sayTimer = setTimeout(() => $('clue').classList.remove('on'), ms); }
 
 // ---------- feedback ----------
@@ -308,10 +317,39 @@ function touch(px, py, radius) {
   const practice=huntId==='practice';
   const candidates=view.around(px,py,radius);
   const key = resolvePick(practice?candidates.filter(candidate=>typeof candidate.key==='number'):candidates, k => k === made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k));
+  if (key === POND_EVENT) {
+    // Keep the prop out of the gag ledger. Require a second, deliberate contact.
+    if (!pond || clock<hunt.restUntil || !candidates.some(c=>c.key===key && (c.hit || c.dist<=radius*.6))) return;
+    if (pond.tap(key,elapsed)) {
+      keep();
+      note(1120,0,.1,'sine',.09);
+      note(1680,.08,.14,'sine',.06);
+      haptic([15]);
+      say(save.settings.kid ? 'Spoon returned!' : 'Spoon returned! Mabel can serve her pie.',3500);
+      showProp('pie','pie');
+      if (!save.settings.calm && save.settings.findEffects) confetti(px,py,9);
+    }
+    return {type:'scenery'};
+  }
   const r = ruleTap(hunt, key, clock);
   if (r.type === 'none' || r.type === 'resting') return r;
   const f = made.figures[r.id];
-  if (r.type === 'gag') { const i = place.gags.findIndex(g => g.id === r.id), [, x, z] = place.gags[i].prop, p = view.toScreen(x, .6, z); view.gagFx(i); bubble(place.gags[i].line, { x, y: 0, z }, 1.1); if (r.fresh || r.id === 'tractor') confetti(p.x, p.y); note(place.gags[i].tone??180+i*47,0,.25,i%2?'triangle':'sine',.1);
+  if (r.type === 'gag') {
+    const i = place.gags.findIndex(g => g.id === r.id), gag = place.gags[i];
+    const [,x,z] = gag.prop, p = view.toScreen(x,.6,z);
+    const duck = pond && r.id==='duckpond';
+    const revealed = duck && pond.tap(key,elapsed);
+    if (!duck && !save.settings.calm && save.settings.findEffects) view.gagFx(i);
+    if (!duck || revealed) {
+      bubble(gag.line,{x,y:0,z},duck ? 1.41 : 1.1);
+      if (duck) {
+        note(390,0,.1,'sine',.1);
+        note(590,.09,.13,'sine',.09);
+      } else {
+        if (save.settings.findEffects && (r.fresh || r.id==='tractor')) confetti(p.x,p.y);
+        note(gag.tone??180+i*47,0,.25,i%2?'triangle':'sine',.1);
+      }
+    }
     const found=regionProgress(place).secrets;
     const discovered = !found.includes(r.id);
     if (discovered) {
@@ -320,7 +358,11 @@ function touch(px, py, radius) {
       if(found.length===place.gags.length) collectSticker(place,'all-secrets');
     }
     haptic([15]);
-    if (discovered) say(found.length === place.gags.length
+    if (duck && pond.stage==='revealed') {
+      const prefix = discovered ? (found.length===place.gags.length ? 'Sticker earned! ' : 'Secret found! ') : '';
+      say(save.settings.kid ? 'Something shiny!' : prefix+'What’s shining by the pond?',4000);
+    } else if (duck) say('The spoon is back beside the pie!',2500);
+    else if (discovered) say(found.length === place.gags.length
       ? `All ${place.short} secrets found! Sticker earned.`
       : `Secret found! ${found.length} of ${place.gags.length} in ${place.short}.`, 3200);
     drawTop(); keep(); }
@@ -359,6 +401,7 @@ function keep() {
     return;
   }
   save.now = hunt.doneAt === null ? { placeId:place.id, huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
+  if (save.now && pond) save.now.events = {[POND_EVENT]:pond.stage};
   store();
 }
 
@@ -687,7 +730,7 @@ function up(e) {
   if (loupe) { if (!cancelled) touch(loupe.x, loupe.y, 8); loupe = null; fling = { x: 0, y: 0 }; }
   else if (drag && !drag.moved && !cancelled) {
     const x = e.clientX, y = e.clientY, r = touch(x, y, tapRadius(view.view.scale, save.settings.large));
-    const foundSomething = r?.type === 'found' || r?.type === 'golden' || r?.type === 'gag';
+    const foundSomething = r?.type === 'found' || r?.type === 'golden' || r?.type === 'gag' || r?.type === 'scenery';
     const doubleTap = lastTap.t > 0 && e.timeStamp - lastTap.t < 320
       && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     if (foundSomething) lastTap.t = 0;
@@ -721,6 +764,7 @@ function frame(now) {
   if (perf) { const v = view.view; v.scale = view.minScale() * (perf.t0 && now - perf.t0 > perf.s * 600 ? 1.8 : 1); v.x = Math.sin(now / 1500) * 8; v.z = Math.cos(now / 1100) * 4; view.clampView(); }
   if (playing || perf || $('veil').hidden) {
     const stress=perf?.useLoupe?{x:view.view.w*(.52+.23*Math.sin(now/750)),y:view.view.h*.57}:null;
+    if (pond) view.updatePond(pond,elapsed,!save.settings.calm && save.settings.findEffects);
     view.render(stress??loupe);
   }
   bubbles = bubbles.filter(b => { const p = view.toScreen(b.f.x, b.f.y + b.h, b.f.z); b.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; if (now < b.until) return true; b.el.remove(); return false; });
@@ -785,7 +829,11 @@ if (perf) {
     else await launch('daily',fullPlaceReview&&params.has('seed')?{seed:+params.get('seed')}:{},fullPlaceReview&&params.has('place')?requestedPlace:dailyPlace(date));
   } else if (permitted && (requestedHunt!=='shuffle' || fullPlaceReview || regionProgress(requestedPlace).best[4])) {
     stack.push({name:'places'},{name:'districts',data:requestedPlace});
-    await launch(requestedHunt,params.has('seed')?{seed:+params.get('seed')}:{},requestedPlace);
+    const resumePond = pondReview && requestedPlace===bakery && requestedHunt===1 &&
+      !params.has('seed') && !testCount && save.now?.placeId===bakery.id && save.now.huntId===1 &&
+      save.now.events?.[POND_EVENT];
+    const options = resumePond ? {resume:save.now} : params.has('seed') ? {seed:+params.get('seed')} : {};
+    await launch(requestedHunt,options,requestedPlace);
   } else {
     stack.push({name:'places'},{name:'locked',data:requestedPlace});
     screen();

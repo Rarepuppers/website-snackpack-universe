@@ -1,6 +1,7 @@
 // Fixed three-quarter orthographic renderer. One toon shader draws everything;
 // the same meshes draw an id picture for tap picking and the fairness checker.
 import * as THREE from './vendor/three.module.min.js';
+import { POND_EVENT, SPOON_ID, posePond } from './pond.js';
 import * as KIT from './kit3d.js';
 import { SHIRTS, SAFE_SHIRTS, ANIMAL_COLOURS, CAST, OBJECTS } from './data/kit.js';
 import { ELEVATION } from './fairness.js';
@@ -95,7 +96,12 @@ export function createView(canvas, place, bank) {
   const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
   const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand','lighthouse','shellShop','adobe','townhouse','cornerShop','gazebo','paradeFloat']);
   for (const type of new Set(place.props.map(p => p[0]))) instanced(propGeometry(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props, { inked: inkedProps.has(type) });
-  place.gags.forEach((g, i) => { const [type, x, z, deg, s] = g.prop; instanced(propGeometry(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) }); });
+  let originalPond = [], pondParts = null;
+  place.gags.forEach((g, i) => {
+    const [type, x, z, deg, s] = g.prop;
+    const mesh = instanced(propGeometry(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) });
+    if (g.id==='duckpond') originalPond = [mesh,inks.at(-1)];
+  });
   const propInks = inks.length;
 
   function meshesOf(f) {
@@ -110,8 +116,19 @@ export function createView(canvas, place, bank) {
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
-  function setCrowd(figures) {
+  function setCrowd(figures, pond = null) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
+    for (const mesh of originalPond) mesh.count = pond ? 0 : 1;
+    pondParts = null;
+    if (pond) {
+      const pondId = GAG_BASE + place.gags.findIndex(g=>g.id==='duckpond');
+      pondParts = {};
+      for (const [name,geo] of Object.entries(KIT.pondParts())) {
+        const id = name==='spoon' ? SPOON_ID : name==='glint' ? 0 : pondId;
+        pondParts[name] = instanced(geo,[{id,matrix:matrix(0,0,0)}],crowd,
+          {inked:name!=='ripple' && name!=='glint'});
+      }
+    }
     const groups = new Map();
     for (const f of figures) for (const key of meshesOf(f)) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item(f, matrix(f.x, f.y, f.z, f.rot, f.scale))); }
     for (const [key, items] of groups) instanced(geometry(key), items, crowd, { inked: outlinedParts.has(key.split('/')[0]), register: register(slots) });
@@ -201,7 +218,7 @@ export function createView(canvas, place, bank) {
       const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
       const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy; if (dx * dx + dy * dy <= 9) s.hit = true; seen.set(id, s);
     }
-    return [...seen].map(([id, s]) => ({ key: id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+    return [...seen].map(([id, s]) => ({ key: id === SPOON_ID ? POND_EVENT : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
   }
   // Checker: share of a figure's own pixels that show, and its size at a scale.
   function measure(f, scale) {
@@ -254,6 +271,9 @@ export function createView(canvas, place, bank) {
     renderer.dispose();
   }
   return { view, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+    updatePond(event,now,motion) {
+      if (pondParts) posePond(pondParts,event,place,matrix,now,motion,view.scale);
+    },
     colourSafe:on=>{colourSafe=on;},
     time: t => { u.uTime.value = t; }, motion: on => { u.uMotion.value = on ? 1 : 0; },
     outlines: on => { outlines = on; for (const l of inks) l.visible = on; },

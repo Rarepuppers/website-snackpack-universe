@@ -470,3 +470,30 @@ export function groundDecor(place) {
   }
   return model.done();
 }
+
+// Village Green review scene. Keep the shipped pond mesh and bank intact.
+export function pondParts() {
+  const pool = new Build()
+    .add(cyl(.49,.43,.56,12),'#bb7741',{y:.28,sz:.84})
+    .add(cyl(.495,.49,.055,12),'#724732',{y:.47,sz:.84})
+    .add(cyl(.53,.51,.105,12),'#8b5330',{y:.592,sz:.84})
+    .add(cyl(.47,.47,.025,12),'#479db8',{y:.65,sz:.84});
+  const duck = new Build()
+    .add(ball(.15),'#ffda58',{sx:1.34,sy:.84})
+    .add(ball(.115),'#ffe478',{x:.12,y:.125})
+    .add(ball(.085,0),'#ed822f',{x:.235,y:.105,sy:.43})
+    .add(ball(.083,0),'#fff0a9',{x:-.035,z:.096,sx:1.24,sy:.76})
+    .add(ball(.026,0),INK,{x:.168,y:.168,z:.092});
+  const ripple = new Build().add(new THREE.TorusGeometry(.31,.014,4,24),'#d2fbff',{rx:Math.PI/2,sz:.76});
+  const spoon = new Build()
+    .add(ball(.142),'#ecfcff',{y:.21,sy:1.17,sz:.46})
+    .add(ball(.104),'#76bdd8',{y:.212,z:.035,sy:1.21,sz:.4})
+    .add(box(.077,.37,.068),'#f8fcff',{y:-.075})
+    .add(ball(.065,0),'#ea5351',{y:-.246,sy:1.38});
+  const glint = new Build();
+  for (let i=0;i<4;i++) {
+    const a = i*Math.PI/2;
+    glint.add(cone(.035,.12,4),'#fff6ac',{x:-Math.sin(a)*.06,y:Math.cos(a)*.06,rz:a});
+  }
+  return {pool:pool.done(), duck:duck.done(), ripple:ripple.done(), spoon:spoon.done(), glint:glint.done()};
+}

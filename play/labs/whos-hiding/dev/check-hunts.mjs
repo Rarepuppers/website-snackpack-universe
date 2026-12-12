@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|secrets|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|play|secrets|pond|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -80,6 +80,91 @@ if (mode === 'daily') {
   say(fails === 0 && peak<=250000 && calls<120, id+' hunts', `${n} targets, least visible ${(worst*100).toFixed(0)}%, peak ${peak} triangles and ${calls} calls`);
   }
   await p.close();
+}
+if (mode==='pond' || (mode==='all' && selected.free)) {
+  fs.mkdirSync(out,{recursive:true});
+  for (const calm of [false,true]) {
+    const ctx = await browser.newContext({viewport:calm?{width:568,height:320}:{width:844,height:390},hasTouch:true,isMobile:true});
+    const p = await ctx.newPage();
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.addInitScript(calm=>{
+      if (!localStorage.whoshiding_pond_review_v1) localStorage.whoshiding_pond_review_v1=JSON.stringify({
+        rev:1,contentRev:3,secrets:calm?['duckpond']:[],settings:{calm,muted:calm,left:calm,kid:calm}
+      });
+    },calm);
+    const load = async url=>{
+      await p.goto(base+url);
+      await p.waitForFunction(()=>window.WhosHiding?.state().playing);
+    };
+    const saved = ()=>p.evaluate(()=>JSON.parse(localStorage.whoshiding_pond_review_v1));
+    const stage = async()=> (await saved()).now.events?.['bakery-hills:lost-spoon'];
+    const focus = async (x,z,scale)=>{
+      await p.evaluate(pose=>{
+        const {view}=window.WhosHiding;
+        Object.assign(view.view,pose);
+        view.clampView();
+      },{x,z,scale});
+      await p.waitForTimeout(250);
+    };
+    const point = (x,y,z)=>p.evaluate(([x,y,z])=>{
+      const pt=window.WhosHiding.view.toScreen(x,y,z);
+      return [pt.x,pt.y];
+    },[x,y,z]);
+    const shot = name=>p.screenshot({path:path.join(out,'pond-'+name+(calm?'-calm':'')+'.png')});
+    const url='g3a.html?pond=1&hunt=1';
+    await load(url);
+    say(await stage()==='ready','old save starts ready');
+    await focus(-6.8,1.3,calm?56:125);
+    await shot('ready');
+    const duck=await point(-6.8,.74,1.3);
+    await p.touchscreen.tap(...duck);
+    await p.waitForFunction(()=>window.WhosHiding.state().hunt.gags.length===1,null,{timeout:5000});
+    await p.waitForTimeout(800);
+    await shot('reveal');
+    if (!calm) {
+      const visible=await p.evaluate(()=>{
+        const {view,state}=window.WhosHiding, {made}=state();
+        return [...made.targets,made.golden].every(id=>{
+          const f=made.figures[id], full=view.measure(f,125);
+          return full.w>=24 && full.h>=24 && full.share>=.4 && view.measure(f,56).share>=.4;
+        });
+      });
+      say(visible,'required targets and gold still readable');
+    }
+    say(await stage()==='revealed','pond reveals spoon');
+    await p.touchscreen.tap(...duck);
+    say(await stage()==='revealed','repeat pond tap keeps spoon');
+    await load(url);
+    say(await stage()==='revealed','reload restores discovery');
+    const spoon=await point(-6.22,.84,1.49);
+    const cdp=await ctx.newCDPSession(p);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:spoon[0],y:spoon[1]}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    say(await stage()==='revealed','cancel does not collect');
+    await p.mouse.move(...spoon);
+    await p.mouse.down();
+    await p.mouse.move(spoon[0]+40,spoon[1]+20,{steps:4});
+    await p.mouse.up();
+    say(await stage()==='revealed','drag does not collect');
+    await load(url);
+    await p.touchscreen.tap(...await point(-6.22,.84,1.49));
+    say(await stage()==='returned','second tap returns spoon');
+    const s=await saved();
+    say(s.secrets.length===1 && s.now.hunt.gags.length===1 && !s.now.hunt.wrong &&
+      !s.now.hunt.hints && !s.now.hunt.found.length && !s.now.hunt.goldenFound,'exactly one secret and unchanged scoring');
+    await load(url);
+    await focus(-2,-3.4,125);
+    await shot('pie');
+    say(await stage()==='returned','reload keeps spoon beside pie');
+    const stats=await p.evaluate(()=>window.WhosHiding.view.stats());
+    say(stats.calls<120 && stats.triangles<160000,'pond render budget',JSON.stringify(stats));
+    await load('g3a.html?pond=1&hunt=2');
+    say(!await stage(),'other districts excluded');
+    await load('g3a.html?hunt=1');
+    say(await p.evaluate(()=>!JSON.parse(localStorage.whoshiding_g3a_v1).now.events &&
+      !localStorage.whoshiding_save_v1),'pilot off by default and public save untouched');
+    await ctx.close();
+  }
 }
 if (['all','play','secrets'].includes(mode)) {
   fs.mkdirSync(out,{recursive:true});
