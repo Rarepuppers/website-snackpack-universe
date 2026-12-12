@@ -14,6 +14,11 @@ button:focus-visible { outline: 3px solid #aa5b2a; outline-offset: 3px; }
 
 #game { position: relative; height: 100vh; height: 100dvh; isolation: isolate; overflow: hidden; }
 #scene { display: block; width: 100%; height: 100%; touch-action: none; }
+.masthead, .tray, .quick, .station-label, .notice {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .masthead {
   position: absolute;
   inset: max(13px, env(safe-area-inset-top)) 12px auto;
