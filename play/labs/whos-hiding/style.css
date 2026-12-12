@@ -89,3 +89,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 #glow.region{border-radius:15px}
 #hud.calm #tray li.new button{animation:none}
 @media(max-width:360px){#secrets{font-size:.7rem;padding-inline:5px}}
+
+.practice #gold,.practice #secrets{display:none}
+.practice .target-tray button{position:relative;width:clamp(82px,14vw,118px)}
+.practice .target-tray button span{position:absolute;inset:auto 2px 2px;border-radius:5px;padding:2px 3px;background:#fffaf0;font-size:.67rem;line-height:1.12}
