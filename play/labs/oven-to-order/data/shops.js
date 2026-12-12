@@ -27,6 +27,11 @@ export const bakery = {
   id:'bakery',title:'Mabel’s Bakery',region:'Bakery Hills',owner:'Mabel Crumb',portrait:'mabel',
   start:{x:-4.7,z:-3.7},cashierPad:3,upgradePad:4,rushPad:12,lanePad:14,displayPad:18,
   cafePad:16,bonusTarget:310,
+  guide:{
+    bread:'Mix flour into dough. Bake it in an oven and stock a bread shelf.',
+    croissant:'Take dough and butter to the pastry bench. Bake the pastries and fill the pastry shelf.',
+    cake:'Take cake kits to the cake mixer. Bake the batter, decorate the plain cakes and fill the cake case.',
+  },
   helpers:[
     {id:'stocker',role:'stock',pad:7,x:-4,z:-4},
     {id:'baker',role:'bake',pad:13,x:-2,z:-3},

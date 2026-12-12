@@ -57,6 +57,13 @@ export const diner={
     ['patty_raw','patty','grill',5,5],['popcorn','popper','popcorn',3],['corn','corn','popper',2],
   ],
   cast:['shopper_trucker','shopper_jogger','shopper_biker','shopper_critic','shopper_painter','shopper_chef'],
+  guide:{
+    popcorn:'Feed corn into the popper and stock the popcorn counter.',
+    burger:'Grill raw patties. Bring cooked patties and buns to Burger assembly, then stock the burger counter.',
+    fries:'Fry potatoes and fill the fries counter. Save some fries for meals once the drive-thru opens.',
+    meal:'Take burgers and fries to Meal assembly. Stock the drive-thru trays for drivers and critics.',
+    shake:'Take shake mix to the milkshake mixer, then fill the shake counter.',
+  },
   helpers:[
     {id:'runner',role:'stock',pad:6,x:-2,z:-3,model:'helper_stocker'},
     {id:'cook',role:'bake',pad:12,x:1,z:-3,model:'helper_baker'},

@@ -1,9 +1,26 @@
 import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
-import { upgradeCost } from './engine.js';
+import { crewUnlock, upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
 
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
+
+export function buildShortfall(state) {
+  const pad=shopFor(state).pads[state.paid];
+  return pad ? Math.max(0,Math.ceil(pad.cost-state.padSpend-state.wallet-1e-6)) : 0;
+}
+
+export function productionLines(state) {
+  const shop=shopFor(state);
+  return Object.entries(shop.prices).map(([item,base])=>{
+    const outlets=shop.stations.filter(s=>s.sells===item || (item==='wrapped_pallet' && s.dispatch));
+    const unlock=Math.min(...outlets.map(s=>s.pad ?? 0));
+    const active=outlets.filter(s=>(s.pad ?? 0)<=state.paid);
+    const stock=active.reduce((n,s)=>n+state.stations[s.id].stock,0);
+    const capacity=active.reduce((n,s)=>n+s.capacity,0);
+    return {item,base,unlock,stock,capacity,route:shop.guide[item]};
+  });
+}
 
 export function showPanel(name,context) {
   const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing,practiceBread,requestAction}=context;
@@ -40,6 +57,7 @@ export function showPanel(name,context) {
       button('Recipe Book',()=>open('recipes'),true);
       if (state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
     }
+    button('Shift guide',()=>open('guide'),true);
     button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
@@ -48,6 +66,33 @@ export function showPanel(name,context) {
     },true);
     if (previewing) button('Return to saved shift',endPreview,true);
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
+  } else if (name==='guide') {
+    heading('Shift guide');
+    const pad=shop.pads[state.paid];
+    paragraph(shop.title+' · '+state.paid+' / '+shop.pads.length+' built');
+    if (pad) {
+      const shortfall=buildShortfall(state);
+      row('Next · '+pad.title,price(pad.cost)+' total · '+(shortfall>0 ? price(shortfall)+' to go' : 'Ready to build on the floor'),'upgrade');
+      const hire=[shop.cashierPad,...shop.helpers.map(helper=>helper.pad)].find(n=>n>state.paid);
+      if (hire) row('Build '+hire+' · '+shop.pads[hire-1].title,
+        hire===shop.cashierPad ? 'New payments go straight into Cash.' :
+        hire===crewUnlock(shop) ? 'Your first mobile helper unlocks crew training.' : 'Another helper joins the floor.','helper');
+    } else {
+      const income=state.sales.reduce((sum,sale)=>sum+sale.price,0);
+      const seconds=state.incomeTargetSince===null ? 0 : Math.floor(state.elapsed-state.incomeTargetSince);
+      row(state.stars===3 ? 'Three stars earned' : 'Earn the third star',
+        price(income)+' in the last minute. '+(state.stars===3 ? 'Keep the shop running at your own pace.' :
+        'Hold '+price(shop.bonusTarget)+' per minute for 60 seconds. '+seconds+' / 60 s.'),'star_on');
+    }
+    for (const {item,base,unlock,stock,capacity,route} of productionLines(state)) {
+      const label=goods[item][0].toUpperCase()+goods[item].slice(1);
+      const status=state.paid<unlock ? 'Sell at build '+unlock :
+        stock+' / '+capacity+(shop.dispatch ? ' at docks' : ' stocked');
+      row(label+' · '+status,'Base '+price(base)+' each. '+route,
+        item==='wrapped_pallet' ? 'pallet' : ['meal','shake'].includes(item) ? undefined : item);
+    }
+    if (shop.dispatch) paragraph('Available freight · '+shop.stations.filter(s=>s.supply && (s.pad ?? 0)<=state.paid).map(s=>goods[s.supply]).join(', '));
+    button('Back to pause',()=>open('pause'),true);
   } else if (name==='recipes' && shop.id==='bakery') {
     heading('Recipe Book');
     const lesson=state.breadLesson;
@@ -160,10 +205,11 @@ export function showPanel(name,context) {
         id==='helperCapacity' ? (4+level)+' items per trip'+(next>level ? ' → '+(4+next) : '') :
         'Level '+level+' / '+entry.max;
       const label=id==='helperSpeed' ? 'Crew training · Speed' : id==='helperCapacity' ? 'Crew training · Capacity' : entry.title;
-      const cell=row(label,detail,({speed:'speed',capacity:'stack',machine:'machine_speed',magnet:'magnet',helperSpeed:'helper',helperCapacity:'helper'})[id]);
+      const locked=id.startsWith('helper') && state.paid<crewUnlock(shop);
+      const cell=row(label,locked ? 'Hire at build '+crewUnlock(shop)+' to train your crew.' : detail,({speed:'speed',capacity:'stack',machine:'machine_speed',magnet:'magnet',helperSpeed:'helper',helperCapacity:'helper'})[id]);
       const cost=upgradeCost(state,id);
       button(level===entry.max ? 'Max' : price(cost),()=>upgrade(id),false,cell).disabled=
-        level===entry.max || state.wallet<cost || (id.startsWith('helper') && state.paid<7);
+        level===entry.max || state.wallet<cost || locked;
     }
   } else if (name==='offline') {
     heading('While you were away');

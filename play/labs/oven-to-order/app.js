@@ -217,7 +217,7 @@ function reflectSettings() {
 }
 
 function openPanel(name) {
-  const recipeNavigation=name==='recipes' || panelName==='recipes';
+  const pauseNavigation=['recipes','guide'].some(id=>name===id || panelName===id);
   panelName=name;
   if (name==='daily') daily(state,Date.now());
   pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
@@ -254,7 +254,7 @@ function openPanel(name) {
     upgrade:id=>{ if (buyUpgrade(state,id)) saveNow(true); openPanel('upgrade'); },
     reset:()=>{ state=createGame(12,false,shop.id); daily(state,Date.now()); saveNow(true); sheet.close(); },
   });
-  if (recipeNavigation) sheet.scrollTop=0;
+  if (pauseNavigation) sheet.scrollTop=0;
   element('sheet-close').focus({preventScroll:true});
 }
 
@@ -703,7 +703,7 @@ window.addEventListener('pagehide',background);
 window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
-  if (sheet.open && panelName==='recipes') openPanel('pause');
+  if (sheet.open && ['recipes','guide'].includes(panelName)) openPanel('pause');
   else if (sheet.open) sheet.close();
   else openPanel('pause');
 });
@@ -720,7 +720,7 @@ element('upgrades-open').onclick=()=>openPanel('upgrade');
 element('sheet-close').onclick=()=>sheet.close();
 
 sheet.addEventListener('cancel',event=>{
-  if (panelName!=='recipes') return;
+  if (!['recipes','guide'].includes(panelName)) return;
   event.preventDefault();
   openPanel('pause');
 });

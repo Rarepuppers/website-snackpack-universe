@@ -43,6 +43,9 @@ export const depot={
   cashierPad:3,upgradePad:4,displayPad:20,bonusTarget:1800,orderInterval:4.6,
   stressItem:'box_bakery',initialCapacity:8,speed:5.8,carryInterval:.13,
   prices:{wrapped_pallet:88},dispatch:true,
+  guide:{
+    wrapped_pallet:'Sort boxes. Take three sorted boxes of one type to a pallet bay. Wrap the load and bring it to a dock. Two or more pallets on one truck earn an extra $28.',
+  },
   helpers:[
     {id:'inbound_driver',role:'stock',pad:6,x:-4,z:-4,model:'driver_corgi'},
     {id:'loader',role:'bake',pad:11,x:1,z:-3,model:'driver_waffle'},

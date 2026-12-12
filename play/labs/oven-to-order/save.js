@@ -18,8 +18,10 @@ export function dayKey(now) {
 export function daily(state,now) {
   const key=dayKey(now);
   if (state.order?.key>=key) return state.order;
-  const menu=state.shopId==='depot' ? ['wrapped_pallet'] :
-    state.shopId==='diner' ? ['popcorn',...(state.paid>=5 ? ['burger'] : []),...(state.paid>=9 ? ['fries'] : [])] : state.paid>=12 ? ['bread','croissant','cake'] : state.paid>=6 ? ['bread','croissant'] : ['bread'];
+  const shop=shopFor(state);
+  const menu=shop.dispatch ? ['wrapped_pallet'] : [...new Set(shop.stations
+    .filter(station=>station.sells && (station.pad ?? 0)<=state.paid)
+    .map(station=>station.sells))];
   const seed=Number(key.replaceAll('-',''));
   state.order={key,item:menu[seed%menu.length],count:10+2*(seed%5),progress:0,reward:45+5*(seed%5),claimed:false};
   return state.order;

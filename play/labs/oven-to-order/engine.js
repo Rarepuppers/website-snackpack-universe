@@ -52,7 +52,11 @@ export function freeSpace(station,item) {
     station.sells ? (item===station.sells ? station.capacity-station.stock : 0) : inputsFor(station).includes(item) ? 8-(station.inputs[item] ?? 0) : 0;
 }
 export const upgradeCost = (state,id) => Math.round(upgrades[id].base * 1.18**state.upgrades[id]);
+export function crewUnlock(shop) {
+  return Math.min(...shop.helpers.map(helper=>helper.pad));
+}
 export function buyUpgrade(state,id) {
+  if (id.startsWith('helper') && state.paid<crewUnlock(shopFor(state))) return false;
   const entry = upgrades[id];
   if (!entry || state.paid < shopFor(state).upgradePad || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
   state.wallet -= upgradeCost(state,id);
