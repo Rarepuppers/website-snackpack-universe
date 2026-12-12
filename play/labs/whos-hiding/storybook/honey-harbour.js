@@ -1,4 +1,4 @@
-import {target} from './targets.js?v=6';
+import {target} from './targets.js?v=7';
 
 export const harbourTargets = [
   target(1,'Captain Comb','Navy cap, golden beard and a spool of rope.',[[641,330],[670,299],[714,291],[746,311],[751,349],[777,348],[804,369],[807,420],[787,442],[761,435],[757,486],[736,511],[662,504],[659,470],[647,446]]),

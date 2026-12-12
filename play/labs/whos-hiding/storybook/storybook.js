@@ -1,7 +1,7 @@
-import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=6';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=6';
-import {chapters} from './chapters.js?v=6';
-import {layout} from './layout.js?v=6';
+import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=7';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=7';
+import {chapters} from './chapters.js?v=7';
+import {layout} from './layout.js?v=7';
 
 document.body.innerHTML=layout;
 
@@ -370,12 +370,12 @@ if (native) {
   });
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=6';
+  const worker='./offline.js?v=7';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=6')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=7')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

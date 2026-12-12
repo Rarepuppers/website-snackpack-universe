@@ -1,7 +1,7 @@
 export const layout = `<main>
   <header>
     <a class="button exit" href="../" aria-label="Back to Who’s Hiding">Back</a>
-    <h1><small>Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
+    <h1><small>Free Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
     <button class="button chapter-menu" id="places" type="button">Places</button>
     <button class="status" id="count" type="button" disabled>0 / 10</button>
     <button class="icon-button star" id="gold" type="button" aria-label="Golden snack clue">☆</button>
