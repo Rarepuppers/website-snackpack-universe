@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|art|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -20,7 +20,9 @@ function href(query='') {
   if (selected.free) return base+query;
   return home+'?place='+selected.id+(query?'&'+query.slice(1):'');
 }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const gpuArgs = process.env.WH_METAL==='1' ? ['--enable-gpu','--use-angle=metal']
+  : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await chromium.launch({args:gpuArgs});
 const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
@@ -39,6 +41,82 @@ if (mode === 'all' || mode === 'visible') {
     if (bad.length || small.length) fails++;
   }
   console.table(table); await p.close();
+}
+if (mode==='art') {
+  fs.mkdirSync(out,{recursive:true});
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  const p=await ctx.newPage();
+  p.on('pageerror',e=>errors.push(e.message));
+  const shot=name=>p.screenshot({path:path.join(out,name+'.png')});
+  for (const [place,id,labels] of [
+    ['bakery-hills',1,[]],['snackville',3,['Mail bundle','Parade marshal']],['snackville',4,['Tall gift']]
+  ]) {
+    await p.goto(base+'g3a.html?art=1&place='+place+'&hunt='+id);
+    await p.waitForFunction(()=>window.WhosHiding?.state().playing);
+    await p.waitForTimeout(550);
+    const name=place+'-art-'+id;
+    await shot(name);
+    for (const [width,height] of [[568,320],[1024,768],[844,390]]) {
+      await p.setViewportSize({width,height});
+      await p.waitForTimeout(300);
+      if (width!==844) await shot(name+'-'+width);
+    }
+    const check=await p.evaluate(()=>{
+      const {view,state,place}=window.WhosHiding,{made}=state();
+      const {calls,triangles}=view.stats();
+      const bad=[...made.targets,made.golden].filter(id=>{
+        const f=made.figures[id], max=view.measure(f,125);
+        return max.w<24||max.h<24||max.share<.4||view.measure(f,56).share<.4;
+      });
+      return {calls,triangles,bad,budget:place.districts[made.huntId-1].budget};
+    });
+    say(!check.bad.length && check.calls<120 && check.triangles<=check.budget,name,JSON.stringify(check));
+    for(const label of labels) {
+      const card=p.getByRole('button',{name:new RegExp('^'+label)});
+      await card.tap();
+      say((await p.locator('#clue').textContent()).startsWith(label),label+' clue');
+      const pt=await p.evaluate(()=>{
+        const {view,state}=window.WhosHiding,{hunt,made}=state();
+        const f=made.figures[made.targets.find(id=>!hunt.found.includes(id))];
+        Object.assign(view.view,{x:f.x,z:f.z,scale:125});
+        view.clampView();
+        return {...view.toScreen(f.x,f.y+.21,f.z),id:f.id};
+      });
+      await p.waitForTimeout(400);
+      await shot(label.replace(' ','-'));
+      await p.touchscreen.tap(pt.x,pt.y);
+      say(await p.evaluate(id=>window.WhosHiding.state().hunt.found.includes(id),pt.id),label+' tap');
+    }
+    if (id===1) {
+      await p.evaluate(()=>{
+        const {view}=window.WhosHiding;
+        Object.assign(view.view,{x:-2.8,z:-2.4,scale:113});view.clampView();
+      });
+      await p.waitForTimeout(450);
+      await shot('stage');
+      await p.evaluate(()=>{
+        const {view}=window.WhosHiding;
+        const box=document.createElement('div');
+        box.style='position:fixed;inset:0;z-index:99;background:#fff;display:flex;align-items:center;justify-content:center;gap:10px';
+        for (const look of ['cat','puppy','goose','hen']) {
+          const img=new Image();img.src=view.portrait({kind:'animal',look,colour:0});box.append(img);
+        }
+        document.body.append(box);
+      });
+      await p.waitForTimeout(200);
+      await shot('animals');
+    }
+    say(await p.evaluate(()=>!localStorage.whoshiding_save_v1 && !localStorage.whoshiding_g3a_v1),'review saves isolated');
+  }
+  for(const suffix of ['?art=1','']) {
+    await p.goto(base+'storybook/honey-harbour-grand.html'+suffix);
+    await p.waitForFunction(()=>document.querySelector('#art').naturalWidth===3272);
+    const cards=await p.locator('#tray button').evaluateAll(items=>items.map(b=>b.ariaLabel.split('.')[0]));
+    say(cards.join('|')===(suffix?'Captain Comb|Pink spiral shell|Corgi-on-the-Cob|Boat painter|Life ring':
+      'Captain Comb|Pink spiral shell|Corgi-on-the-Cob|Model sailboat|Foxy-Lox'),'Harbour opening '+suffix,cards.join(', '));
+    await shot(suffix?'harbour-art':'harbour-original');
+  }
+  await ctx.close();
 }
 if (mode==='density') {
   fs.mkdirSync(out,{recursive:true});
@@ -100,6 +178,7 @@ if (mode === 'daily') {
       const budget=view.stats();
       return {budget,targets:[...m.targets,m.golden].map(t=>({what:`${m.figures[t].kind}/${m.figures[t].look??''}`,...view.measure(m.figures[t],125)}))};
     },{date,id,d});
+    if ((d+1)%50===0) console.log(selected.id,id,d+1,'of',total);
     peak=Math.max(peak,r.budget.triangles); calls=Math.max(calls,r.budget.calls);
     for (const x of r.targets) { n++; worst = Math.min(worst, x.share); if (x.share < .4 || Math.min(x.w,x.h)<24) { fails++; console.log('FAIL', id, id==='daily'?date:d, JSON.stringify(x)); } }
   }

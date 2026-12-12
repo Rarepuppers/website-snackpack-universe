@@ -12,7 +12,9 @@ const params=new URLSearchParams(location.search);
 const id=location.pathname.split('/').pop().replace(/\.html$/,'');
 const query=params.get('place');
 const chapter=chapters.find(place=>place.id===id) ?? chapters.find(place=>place.id===query) ?? chapters[0];
-const {targets,golden,secrets,saveKey:key,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
+const {targets,golden,secrets,saveKey:chapterKey,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
+const trial = !native && chapter.id==='honey-harbour-grand' && params.get('art')==='1';
+const key = trial ? chapterKey+'_art_review' : chapterKey;
 const art=$('art');
 const imageURL=async file=>native ? (await import('./'+file+'.js')).default : file;
 let detailReady=false, loadingDetail=false;
@@ -46,7 +48,9 @@ $('places').onclick=()=>$('chapters').showModal();
 const scene = $('scene'), world = $('world'), result = $('result');
 const required = new Map(targets.map(target=>[target.id,target]));
 const allTargets = [...targets,golden,...secrets];
-const brief = {targets:[...required.keys()],golden:golden.id};
+// Keep polygons and persistent target IDs independent of the trial card order.
+const opening = trial ? [1,2,3,10,13] : [];
+const brief = {targets:[...opening,...[...required.keys()].filter(id=>!opening.includes(id))],golden:golden.id};
 const initial=native && new Promise(resolve=>{
   window.whosHidingStorybookInitialize=({key:loadedKey,value})=>{
     if (loadedKey!==key) return;

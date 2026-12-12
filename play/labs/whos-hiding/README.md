@@ -118,3 +118,18 @@ projected centres in the opening viewport before UI occlusion, nearest
 neighbour distances across the district, visible target pixels, draw
 calls and triangles. The 24 px spacing statistic is descriptive. The
 24 px minimum target dimension applies only at maximum zoom.
+
+### Art comparison
+
+Use fresh review saves for the [Village Green fair](g3a.html?art=1&hunt=1),
+[parade and mail](g3a.html?art=1&place=snackville&hunt=3),
+[tall gift](g3a.html?art=1&place=snackville&hunt=4) and
+[Harbour Grand opening](storybook/honey-harbour-grand.html?art=1).
+Remove the art parameter to compare ordinary play. The 3D trials use
+the authored seed and district size. Keep the figure assignments in
+`data/art-review.js` aligned with the authored casts if anchors change.
+
+Run `node dev/check-hunts.mjs art` for phone and tablet captures, taps,
+visibility, draw budgets and both illustrated card orders. On macOS,
+`WH_METAL=1` opts into Metal instead of software rendering. The previous
+shared model bank and its generator are in Git at `7bbdf3f5`.

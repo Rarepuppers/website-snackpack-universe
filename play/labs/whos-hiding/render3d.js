@@ -95,7 +95,15 @@ export function createView(canvas, place, bank) {
   if (place.paving) instanced(KIT.groundDecor(place),[{matrix:matrix(0,0,0)}],props,{material:flat,inked:false});
   const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
   const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand','lighthouse','shellShop','adobe','townhouse','cornerShop','gazebo','paradeFloat']);
-  for (const type of new Set(place.props.map(p => p[0]))) instanced(propGeometry(type), place.props.filter(p => p[0] === type).map(([, x, z, deg, s]) => ({ matrix: matrix(x, 0, z, deg * Math.PI / 180, s) })), props, { inked: inkedProps.has(type) });
+  const fairProps = [];
+  for (const type of new Set(place.props.map(p => p[0]))) {
+    const items = place.props.filter(p => p[0] === type).map(([,x,z,deg,s]) =>
+      ({matrix:matrix(x,0,z,deg*Math.PI/180,s)}));
+    const mesh = instanced(propGeometry(type),items,props,{inked:inkedProps.has(type)});
+    if (place.free && (type==='stall' || type==='bandstand')) {
+      fairProps.push({type,items,mesh,ink:inks.at(-1)});
+    }
+  }
   const originalGags = new Map();
   let sceneParts = null, detailKey = null, triggerId = null;
   place.gags.forEach((g, i) => {
@@ -106,19 +114,28 @@ export function createView(canvas, place, bank) {
   const propInks = inks.length;
 
   function meshesOf(f) {
+    if (f.variant) return ['review/'+f.variant];
+    if (f.castPose && bank?.has('cast/'+f.look+'/'+f.castPose)) return ['cast/'+f.look+'/'+f.castPose];
+    if (f.extra==='marshal' || f.extra==='crew') return [`body/${f.body}/${f.pose}`, 'review/'+f.extra];
+    if (f.extra==='musician') return [`body/${f.body}/${f.pose}`,`head/${f.head}`,'review/musician'];
     if (f.kind === 'npc') return [`body/${f.body}/${f.pose}`, `head/${f.head}`, ...(f.held === 'none' ? [] : [`held/${f.held}`])];
     return [f.kind === 'golden' ? 'golden/' : `${f.kind}/${f.look}`];
   }
   function geometry(key) {
     if (bank?.has(key)) return bank.get(key).clone();
     const [kind, a, c] = key.split('/');
+    if (kind==='review') return KIT.reviewMesh(a);
     return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), prop:()=>KIT.propMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
-  function setCrowd(figures, discovery = null) {
+  function setCrowd(figures, discovery = null, fair = false) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
+    for (const {type,items,mesh,ink} of fairProps) {
+      mesh.count = ink.count = fair ? 0 : items.length;
+      if (fair) instanced(KIT.reviewMesh(type==='stall'?'fairStall':'fairStage'),items,crowd);
+    }
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
     }
@@ -246,10 +263,10 @@ export function createView(canvas, place, bank) {
   }
   function portrait(f) {
     const size = 128, rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), before = inks.length;
-    for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? .3 : .15)), phase: -1 }], portraits);
+    for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? -.35 : .15)), phase: -1 }], portraits);
     for (const l of inks.slice(before)) l.visible = true;
     const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
-    const frame = f.kind==='prop' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
+    const frame = f.kind==='prop' || f.kind==='animal' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
     outline.value = .014; aim({...frame,w:size,h:size});
     renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);

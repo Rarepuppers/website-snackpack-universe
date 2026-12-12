@@ -114,12 +114,26 @@ function attempt(place, huntId, seed, count, authored) {
   }
   return { place: place.id, huntId, count: figures.length, bounds: b, figures, targets, golden, scores, seen };
 }
+// Match the visible accessories, including the base names of tinted variants.
+// Pose is not a reliable distinction at thumbnail size.
+export function outfitKey(f) {
+  return [f.shirt, HEAD_NAMES[f.head], HELD_NAMES[f.held]].join('|');
+}
+function separateOutfits(made) {
+  const targets = new Set(made.targets);
+  const outfits = new Set(made.targets.map(id=>made.figures[id]).filter(f=>f.kind==='npc').map(outfitKey));
+  for (const f of made.figures) {
+    if (f.kind==='npc' && !targets.has(f.id) && outfits.has(outfitKey(f))) f.held='none';
+  }
+}
+
 export function makeHunt(place, huntId, seed, count, useAuthored = true) {
   const authoring = place.free ? AUTHORED : REGIONAL_AUTHORED[place.id];
   const pinned = useAuthored && seed===0 && place.districts?.[huntId-1]?.count===count ? authoring?.[huntId-1] : null;
   if (pinned) {
     const made=attempt(place,huntId,hash(`${place.id}:${huntId}:${seed}:${pinned.rerolls}`),count,pinned);
     if(!made) throw new Error('Authored fairness failed in hunt '+huntId);
+    separateOutfits(made);
     return {...made,seed,rerolls:pinned.rerolls};
   }
   for (let n = 0; n < 60; n++) {
@@ -129,10 +143,19 @@ export function makeHunt(place, huntId, seed, count, useAuthored = true) {
   throw new Error(`No fair hunt: ${place.id} ${huntId} ${seed} ${count}`);
 }
 export const dailySeed = localDate => hash(`daily:${localDate}`);
+const animalClues = {
+  puppy:'Floppy ears and a curled tail', cat:'Pointed ears and an upright tail',
+  hen:'A red comb and a fan of tail feathers', goose:'A long neck and a straight orange beak',
+};
 export function cardFor(f) {
+  if (f.variant==='mailBundle') return {name:'Mail bundle',clue:'Flat letters, crossed straps and a round seal'};
+  if (f.variant==='tallGift') return {name:'Tall gift',clue:'A tall box tied with two loops of ribbon'};
+  if (f.extra==='crew') return {name:'Parade crew',clue:'A striped cap and a sash'};
+  if (f.extra==='marshal') return {name:'Parade marshal',clue:'Denim vest, feathered cap and a baton'};
   if (f.kind === 'cast') { const c = CAST.find(c => c.id === f.look); return { name: c.name, clue: c.clue }; }
   if (f.kind === 'object') { const o = OBJECTS.find(o => o.id === f.look); return { name: o.name, clue: o.clue }; }
   if (f.kind === 'golden') return { name: 'Golden snack', clue: 'Something shiny' };
-  if (f.kind === 'animal') { const c = ANIMAL_COLOURS[f.colour][0]; return { name: `${c[0].toUpperCase()}${c.slice(1)} ${f.look}`, clue: 'Look low down' }; }
+  if (f.kind === 'animal') { const c = ANIMAL_COLOURS[f.colour][0]; return { name: `${c[0].toUpperCase()}${c.slice(1)} ${f.look}`, clue: animalClues[f.look] ?? 'Look low down' }; }
+  if (f.held==='none') return {name:SHIRTS[f.shirt][0]+' top',clue:HEAD_NAMES[f.head]};
   return { name: `${SHIRTS[f.shirt][0][0].toUpperCase()}${SHIRTS[f.shirt][0].slice(1)} top`, clue: `${HEAD_NAMES[f.head]}, holding ${HELD_NAMES[f.held]}`.replace(/^a /, 'A ').replace(/^s/, 'S').replace(/^l/, 'L') };
 }

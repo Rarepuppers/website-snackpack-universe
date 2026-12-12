@@ -57,7 +57,7 @@ test('authored district briefs',()=>{
       const matches = scene.figures.filter(figure => figure.id !== id
         && cards[figure.id].name === label && cards[figure.id].clue === clue);
       if (matches.length) textMatches.push({hunt: name, id, label, clue, matches: matches.map(figure => figure.id)});
-      assert(!matches.length || index > 0, `${name} has an ambiguous first-hunt clue for figure ${id}`);
+      assert(!matches.length, `${name} has an ambiguous clue for figure ${id}`);
       const time = (order + 1) * 20000;
       assert.equal(tray(state)[0], id);
       assert.equal(compass(state, time)?.id, id);

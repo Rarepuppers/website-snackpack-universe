@@ -40,12 +40,13 @@ function eyes(b, y, z, gap = .05) { for (const s of [-1, 1]) b.add(plane(.034, .
 export function bodyMesh(body, pose) {
   const b = new Build(), w = {round:1.3,child:.8,tall:.84,elderly:1.08,mascot:1.42}[body]??1;
   const step = pose==='walk'?.07:pose==='peek'?.025:0;
-  const reach = pose==='point'||pose==='carry';
+  const reach = pose==='carry';
   const raised = pose==='wave'||pose==='cheer';
   for (const s of [-1, 1]) b.add(box(.085, .2, .1), '#fff', { x: s * .058 * w, y: .1, z: s * step, mask: 2 });
   b.add(cyl(.085 * w, .13 * w, .25, 7), '#fff', { y: .31, mask: 1 });
   b.add(box(.06, .2, .06), '#fff', { x: -.15 * w, y: pose==='cheer'?.49:.33, z: -step, rz: -.35, mask: 1 });
-  if (raised) b.add(box(.06, .22, .06), '#fff', { x: .16 * w, y: .5, rz: -.45, mask: 1 });
+  if (pose==='point') b.add(box(.067,.25,.064),'#fff',{x:.15*w+.088,y:.414,z:.018,rz:-1.42,mask:1});
+  else if (raised) b.add(box(.06, .22, .06), '#fff', { x: .16 * w, y: .5, rz: -.45, mask: 1 });
   else b.add(box(.06, .2, .06), '#fff', { x: .15 * w, y: reach?.39:.33, z: reach?.06:step, rz: reach?1.05:.35, mask: 1 });
   b.add(new THREE.SphereGeometry(.135, 8, 5), '#fff', { y: .54, mask: 3 }); eyes(b, .55, .134);
   const geometry=b.done();
@@ -175,22 +176,53 @@ export function castMesh(c,pose='stand') {
 export function animalMesh(id,pose='stand') {
   const b = new Build(), fur = { mask: 1 };
   const species=id;
-  if (id==='goose'||id==='hen') id='duck';
-  else if (id==='kitten'||id==='hare'||id==='puppy') id='cat';
-  else if (id==='goat'||id==='calf'||id==='hedgehog') id='sheep';
-  if (id === 'duck') b.add(ball(.14), '#fff', { y: .14, sz: 1.3, ...fur }).add(ball(.085), '#fff', { y: .3, z: .11, ...fur }).add(cone(.04, .1, 5), '#f08a2c', { y: .29, z: .21, rx: 1.57 });
-  else {
-    const fat = id === 'pig' ? 1.15 : id === 'cat' ? .75 : 1;
-    b.add(ball(.16), '#fff', { y: .2, sx: 1.35, sy: fat, sz: fat, ...fur });
-    for (const x of [-.12, .12]) for (const z of [-.06, .06]) b.add(box(.05, .12, .05), id === 'sheep' ? INK : '#fff', { x, y: .06, z, mask: id === 'sheep' ? 0 : 1 });
-    b.add(ball(.11), '#fff', { x: .18, y: .31, z: .06, mask: id === 'sheep' ? 0 : 1 });
-    if (id === 'sheep') b.add(ball(.1), INK, { x: .19, y: .31, z: .08 });
-    if (id === 'cat') { for (const z of [-.05, .06]) b.add(cone(.045, .1, 4), '#fff', { x: .17 + z, y: .43, z: .06, ...fur }); b.add(box(.035, .26, .035), '#fff', { x: -.22, y: .32, rz: .3, ...fur }); }
-    if (id === 'pig') b.add(cyl(.05, .05, .05, 7), '#f285ad', { x: .2, y: .3, z: .18, rx: 1.57 });
+  if (id==='puppy') {
+    b.add(ball(.151),'#fff',{y:.207,sx:1.25,sy:.91,sz:.89,...fur});
+    for (const x of [-.112,.115]) for (const z of [-.067,.067])
+      b.add(box(.066,.148,.063),'#fff',{x,y:.081,z,...fur});
+    b.add(ball(.133),'#fff',{x:.148,y:.32,z:.055,...fur});
+    for (const z of [-.047,.16])
+      b.add(ball(.083,0),'#6b422c',{x:.092,y:.32,z,sx:.98,sy:1.52,sz:.63,rz:-.38});
+    b.add(ball(.074,0),'#ffe6bd',{x:.237,y:.304,z:.125,sx:1.2})
+      .add(ball(.037,0),INK,{x:.283,y:.348,z:.16})
+      .add(ball(.022,0),INK,{x:.201,y:.392,z:.14})
+      .add(new THREE.TorusGeometry(.069,.029,5,9,4.8),'#fff',{x:-.19,y:.323,rz:-1.3,...fur});
+  } else if (id==='goose') {
+    b.add(ball(.151),'#fff',{y:.17,sx:1.35,sz:.9,...fur})
+      .add(cyl(.046,.067,.293,7),'#fff',{x:.153,y:.339,z:.052,rz:-.34,...fur})
+      .add(ball(.087),'#fff',{x:.208,y:.502,z:.058,...fur})
+      .add(cone(.049,.135,6),'#f49726',{x:.318,y:.492,z:.075,rz:-1.64})
+      .add(ball(.018,0),INK,{x:.244,y:.533,z:.137});
+    for (const z of [-.1,.1]) b.add(ball(.102,0),'#fff',{x:-.043,y:.197,z,sx:1.48,sz:.62,...fur});
+  } else if (id==='hen') {
+    b.add(ball(.168),'#fff',{y:.2,sy:.95,...fur})
+      .add(ball(.105),'#fff',{x:.126,y:.328,z:.058,...fur})
+      .add(cone(.05,.098,5),'#ffb038',{x:.26,y:.323,z:.074,rz:-1.63})
+      .add(ball(.02,0),INK,{x:.173,y:.359,z:.143});
+    for(let i=-1;i<=1;i++) {
+      b.add(ball(.046,0),'#ce4033',{x:.12+.054*i,y:.435-.016*Math.abs(i),z:.054,sy:1.25})
+        .add(ball(.066,0),'#226366',{x:-.165,y:.307,z:i*.064,rz:.65,sy:1.9});
+    }
+  } else {
+    if (id==='kitten'||id==='hare') id='cat';
+    else if (id==='goat'||id==='calf'||id==='hedgehog') id='sheep';
+    if (id === 'duck') b.add(ball(.14), '#fff', { y: .14, sz: 1.3, ...fur }).add(ball(.085), '#fff', { y: .3, z: .11, ...fur }).add(cone(.04, .1, 5), '#f08a2c', { y: .29, z: .21, rx: 1.57 });
+    else {
+      const fat = id === 'pig' ? 1.15 : id === 'cat' ? .75 : 1;
+      b.add(ball(.16), '#fff', { y: .2, sx: 1.35, sy: fat, sz: fat, ...fur });
+      for (const x of [-.12, .12]) for (const z of [-.06, .06]) b.add(box(.05, .12, .05), id === 'sheep' ? INK : '#fff', { x, y: .06, z, mask: id === 'sheep' ? 0 : 1 });
+      b.add(ball(.11), '#fff', { x: .18, y: .31, z: .06, mask: id === 'sheep' ? 0 : 1 });
+      if (id === 'sheep') b.add(ball(.1), INK, { x: .19, y: .31, z: .08 });
+      if (id === 'cat') { for (const z of [-.05, .06]) b.add(cone(.045, .1, 4), '#fff', { x: .17 + z, y: .43, z: .06, ...fur }); b.add(box(.035, .26, .035), '#fff', { x: -.22, y: .32, rz: .3, ...fur }); }
+      if (species==='cat') {
+        b.add(ball(.023,0),INK,{x:.222,y:.378,z:.135})
+          .add(ball(.042,0),'#fff0d6',{x:.269,y:.316,z:.103})
+          .add(ball(.022,0),'#ad5455',{x:.297,y:.343,z:.117});
+      }
+      if (id === 'pig') b.add(cyl(.05, .05, .05, 7), '#f285ad', { x: .2, y: .3, z: .18, rx: 1.57 });
+    }
   }
-  if (species==='goose'||species==='hen') {
-    b.add(cone(.05,.13,5),'#c56a4e',{y:.39,z:.11});
-  } else if (species==='hare'||species==='goat') {
+  if (species==='hare'||species==='goat') {
     for (const z of [-.05,.06]) b.add(cone(.035,.16,5),species==='hare'?'#d5a68a':'#cbbb99',{x:.18+z,y:.47,z:.07});
   } else if (species==='hedgehog') {
     for (let i=0;i<5;i++) b.add(cone(.049,.12,4),'#6e5447',{x:-.11+i*.045,y:.31+(i%2)*.04,z:.045,rz:.5});
@@ -209,7 +241,7 @@ export function objectMesh(id) {
   if (id === 'umbrella') b.add(cone(.27, .17, 8), '#8c5cc4', { y: .38 }).add(cone(.14, .1, 8), '#f5c93b', { y: .45 }).add(box(.025, .34, .025), '#5b4636', { y: .17 });
   return b.done();
 }
-export const goldenMesh = () => { const b = new Build(); for (let i = -2; i <= 2; i++) b.add(ball(.1 - Math.abs(i) * .018, 0), i % 2 ? '#f0b21f' : '#ffd94a', { x: i * .075, y: .12 + (Math.abs(i) === 2 ? -.03 : 0) }); return b.done().scale(1,1.27,1); };
+export const goldenMesh = () => { const b = new Build(); for (let i = -2; i <= 2; i++) b.add(ball(.1 - Math.abs(i) * .018, 0), i % 2 ? '#f0b21f' : '#ffd94a', { x: i * .075, y: .12 + (Math.abs(i) === 2 ? -.03 : 0) }); return b.done().scale(1,1.42,1); };
 
 const gable = (w, h, d, color, b, y) => b.add(new THREE.CylinderGeometry(.5, .5, 1, 3), color, { rx: Math.PI / 2, sx: w * 1.16, sy: h * 1.35, sz: d, y });
 const PROP = {
@@ -522,4 +554,86 @@ export function jettyParts() {
     .add(box(.115,.4,.115),'#f89e24',{rz:-.32})
     .add(box(.072,.345,.055),'#ffe073',{rz:-.32,z:.044});
   return {gull:bird(),friend:bird(),bucket:bucket.done(),chip:chip.done()};
+}
+
+// Review models use the same merged geometry and material as the GLB bank.
+function fairStall(b) {
+  b.add(box(2,.53,.78),'#9b5939',{y:.27})
+    .add(box(2.06,.075,.88),'#e3a75e',{y:.54})
+    .add(box(1.94,.11,.038),'#734433',{y:.425,z:.4});
+  for (const x of [-.94,.94]) b.add(cyl(.045,.054,1.4,6),'#75442c',{x,y:.7,z:-.35});
+  for (let i=-3;i<=3;i++) {
+    const x=i*.3, fabric=i%2 ? '#a83e32' : '#ffedc3';
+    b.add(box(.3,.065,.925),fabric,{x,y:1.392,z:-.17,rx:.36})
+      .add(cyl(.15,.15,.056,10),fabric,{x,y:1.223,z:.264,rx:Math.PI/2})
+      .add(box(.3,.055,.065),i%2?'#81352d':'#d1ae7a',{x,y:1.235,z:.295});
+  }
+  for (const x of [-.48,.48]) {
+    b.add(box(.83,.07,.5),'#693f32',{x,y:.61,z:.135})
+      .add(box(.83,.08,.045),'#e8bf77',{x,y:.664,z:.38});
+  }
+  for (const x of [-.74,-.49,-.24]) {
+    b.add(ball(.122),'#df8b37',{x,y:.7,z:.13,sz:1.65,sy:.86});
+    for (const z of [.065,.185]) b.add(box(.129,.018,.033),'#ffe0a1',{x,y:.8,z,ry:.28});
+  }
+  for (const x of [.285,.675]) {
+    b.add(cyl(.18,.133,.083,9),'#e1a548',{x,y:.693,z:.125})
+      .add(cyl(.14,.14,.025,9),'#a03438',{x,y:.74,z:.125});
+    for(const sign of [-1,1]) b.add(box(.26,.028,.03),'#ffe09b',{x,y:.76,z:.125,ry:sign*.7});
+  }
+}
+
+function fairStage(b) {
+  b.add(cyl(1.57,1.6,.29,12),'#8a4930',{y:.145,sz:.8})
+    .add(cyl(1.595,1.58,.055,12),'#e6a754',{y:.29,sz:.8})
+    .add(cyl(1.49,1.49,.022,12),'#edbe80',{y:.325,sz:.8});
+  for (let i=-4;i<=4;i++) {
+    const z=i*.24;
+    b.add(box(2.76*Math.sqrt(1-(z/1.16)**2),.004,.014),'#c78e55',{y:.338,z});
+  }
+  for(let i=-2;i<=2;i++) {
+    const a=i*Math.PI/6;
+    b.add(ball(.09,0),'#f7c555',{x:1.57*Math.sin(a),y:.156,z:1.25*Math.cos(a),sy:.75});
+  }
+}
+
+function marshal(b,lead=true) {
+  b.add(cyl(.174,.188,.135,6),'#244e70',{y:.68})
+    .add(box(.32,.04,.155),'#faa641',{y:.629,z:.112})
+    .add(cyl(.178,.18,.045,6),'#ef5142',{y:.717})
+    .add(box(.3,.085,.04),'#faad3b',{y:.318,z:.153,rz:-.65})
+    .add(box(.105,.12,.056),'#244e70',{x:-.074,y:.335,z:.153})
+    .add(box(.052,.052,.018),'#ffe29e',{x:-.072,y:.34,z:.19,rz:.78});
+  if (!lead) return;
+  b.add(cone(.082,.23,5),'#ffe29e',{x:-.102,y:.826,rz:.35})
+    .add(cyl(.022,.023,.405,6),'#ffedc6',{x:.31,y:.46,rz:-.29})
+    .add(ball(.061,0),'#ee5244',{x:.367,y:.657});
+}
+
+function mailBundle(b) {
+  for (let i=0;i<3;i++) b.add(box(.424,.068,.306),['#b86946','#ffe9bb','#fff6de'][i],{y:.038+i*.071,ry:(i-2)*.059});
+  b.add(box(.049,.23,.32),'#326687',{y:.115})
+    .add(box(.433,.23,.042),'#326687',{y:.115})
+    .add(cyl(.06,.06,.033,9),'#bf4136',{y:.244})
+    .add(box(.078,.012,.066),'#df9556',{x:.132,y:.218,z:-.086});
+}
+function tallGift(b) {
+  b.add(box(.324,.39,.301),'#218383',{y:.196})
+    .add(box(.35,.073,.327),'#42b2a1',{y:.396})
+    .add(box(.069,.44,.338),'#ffca59',{y:.22})
+    .add(box(.36,.44,.068),'#ffca59',{y:.22});
+  for(const s of [-1,1]) b.add(new THREE.TorusGeometry(.064,.019,5,10),'#ffbe42',
+    {x:s*.07,y:.488,rz:s*.48,sx:1.32,sy:.71});
+}
+
+const reviewModels = {fairStall,fairStage,marshal,crew:b=>marshal(b,false),mailBundle,tallGift,
+  musician:b=>b.add(ball(.112),'#ae482b',{x:.104,y:.295,z:.169,sy:1.16,sz:.53})
+    .add(ball(.077),'#e49a3c',{x:-.019,y:.364,z:.171,sz:.57})
+    .add(box(.263,.053,.059),'#663a28',{x:-.142,y:.421,z:.17,rz:-.47})
+    .add(ball(.046,0),'#4b322e',{x:.063,y:.33,z:.23,sz:.27}),
+};
+export function reviewMesh(name) {
+  const b=new Build();
+  reviewModels[name](b);
+  return b.done();
 }

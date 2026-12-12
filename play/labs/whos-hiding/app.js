@@ -1,15 +1,15 @@
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
+import { dressReview } from './data/art-review.js';
 import { scenes, createDiscovery } from './discoveries.js';
 import { localSecrets } from './data/secret-clues.js';
 import { makePractice, practiceClues } from './data/lost-found.js';
 import { HUNTS } from './data/bakery-hills.js';
 import { PLACES, bakery, dailyPlace, placeById } from './data/places.js';
-import { makeHunt, dailySeed, cardFor } from './crowd.js';
+import { makeHunt, dailySeed, cardFor, outfitKey } from './crowd.js';
 import { createHunt, saveHunt, tap as ruleTap, tray, stars, compass, compassReady, COMPASS_MS } from './engine.js';
 import { resolvePick, tapRadius } from './pick.js';
 import { createView, FX } from './render3d.js';
 import { loadGeometryBank } from './glb.js';
-import { keyOf } from './fairness.js';
 import { stickersFor, stickerClue } from './data/stickers.js';
 import {
   dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits, practiceResultScreen,
@@ -37,7 +37,8 @@ const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
   : '';
 const reviewName = fullPlaceReview && Object.keys(scenes).find(name=>params.get(name)==='1');
 const review = reviewName ? scenes[reviewName] : null;
-const KEY = review ? `whoshiding_${reviewName}_review_v1` : fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
+const artReview = fullPlaceReview && !review && params.get('art')==='1';
+const KEY = artReview ? 'whoshiding_art_review_v1' : review ? `whoshiding_${reviewName}_review_v1` : fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
   rev: 1, contentRev: CONTENT_REV, savedAt: 0, practice:null, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
@@ -183,6 +184,8 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   currentDailyDate = dailyDate;
   const practice=id==='practice';
   made = practice ? makePractice(place) : makeHunt(place, id, seed, resume?.count ?? countFor(id));
+  const trial = artReview && !perf && seed===0 && made.count===place.districts[id-1]?.count;
+  if (trial) dressReview(made);
   hunt = createHunt(made, resume?.hunt);
   const district = place.districts[id-1];
   view.bounds(made.bounds);
@@ -192,7 +195,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   view.colourSafe(save.settings.safe);
   discovery = review && !perf && place.id===review.place && id===1 && seed===0 && made.count===district.count
     ? createDiscovery(review,resume?.events?.[review.id]) : null;
-  view.setCrowd(made.figures, discovery); portraits = {};
+  view.setCrowd(made.figures, discovery, trial && place===bakery && id===1); portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??(practice?76:56) });
@@ -215,11 +218,11 @@ let shown = [];
 function dressSeeker() {
   const outfit=outfits[save.outfit];
   const targets=new Set([...made.targets,made.golden]);
-  const looks=new Set(made.targets.map(id=>keyOf(made.figures[id])));
+  const looks=new Set(made.targets.map(id=>made.figures[id]).filter(f=>f.kind==='npc').map(outfitKey));
   for (const figure of made.figures) {
-    if (figure.kind!=='npc'||targets.has(figure.id)||Math.abs(figure.x-view.view.x)>7) continue;
+    if (figure.kind!=='npc'||figure.extra||targets.has(figure.id)||Math.abs(figure.x-view.view.x)>7) continue;
     const dressed={...figure,head:outfit.head,held:outfit.held,shirt:outfit.shirt};
-    if (looks.has(keyOf(dressed))) continue;
+    if (looks.has(outfitKey(dressed))) continue;
     Object.assign(figure,dressed,{seeker:true});
     return;
   }

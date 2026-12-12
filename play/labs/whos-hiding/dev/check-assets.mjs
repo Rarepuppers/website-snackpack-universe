@@ -21,6 +21,16 @@ for(const [name,cap] of wanted) {
   assert(mesh.index.count/3<=cap,name+' exceeded '+cap+' triangles');
   assert.equal(mesh.getAttribute('oNormal').itemSize,4,name+' outline/mask');
 }
+// Different species and poses must remain distinct in the exported bank.
+const positions = key => bank.get(key).getAttribute('position').array;
+for (const pose of ['','/walk','/sit']) {
+  for (const [a,b] of [['cat','puppy'],['hen','goose']]) {
+    assert.notDeepEqual(positions('animal/'+a+pose),positions('animal/'+b+pose),a+' and '+b+' share a model');
+  }
+}
+for (const body of BODIES) {
+  assert.notDeepEqual(positions('body/'+body+'/carry'),positions('body/'+body+'/point'),body+' point and carry');
+}
 for(const node of document.nodes) {
   if (/^(cast|body)\//.test(node.name)) {
     assert.deepEqual(node.children.map(id=>document.nodes[id].name),['Head','HandR','HandL']);

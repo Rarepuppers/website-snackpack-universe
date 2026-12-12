@@ -1,5 +1,5 @@
 // Cache the Storybook pages together and each Grand Hunt's art when visited.
-const name='whoshiding-storybook-places-v7';
+const name='whoshiding-storybook-places-v8';
 const artCache='whoshiding-storybook-grand-art';
 const grandSlugs=['bakery-hills-grand','honey-harbour-grand'];
 const files=['./','./index.html','./storybook.css?v=7','./storybook.js?v=7','./layout.js?v=7',
