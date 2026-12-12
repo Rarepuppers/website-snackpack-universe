@@ -183,8 +183,8 @@ const server=http.createServer((q,r)=>{
       }
       assert.equal(await page.locator('#count').textContent(),'0 / 17');
       assert.equal(await page.locator('#markers .marker').count(),0);
-      await tapTarget(grand.golden,grand);
-      for (const secret of grand.secrets) {
+      const [lastSecret,...earlySecrets]=grand.secrets;
+      for (const secret of earlySecrets) {
         await tapTarget(secret,grand);
         assert.match(await page.locator('#notice').textContent(),/Secret found/);
         assert.ok(await page.locator('[data-kind="'+secret.id.slice(4)+'"]').isVisible());
@@ -209,6 +209,13 @@ const server=http.createServer((q,r)=>{
         assert.equal(await page.locator('#count').textContent(),`${index+2} / 17`,card.name);
       }
       await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+      assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*2 of 3 secrets found/);
+      await page.getByRole('button',{name:'Keep exploring for bonuses'}).tap();
+      await tapTarget(lastSecret,grand);
+      await tapTarget(grand.golden,grand);
+      await page.getByRole('button',{name:'View hunt results'}).tap();
+      assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*Golden snack found.*3 of 3 secrets found/);
+      await page.reload();
       assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*Golden snack found.*3 of 3 secrets found/);
       assert.deepEqual(failures,[]);
       console.log('PASS '+grand.title+': 17 finds, four wrong taps ignored, golden snack and three optional reactions, panning, Fit page and offline resume');
@@ -233,7 +240,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=5'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=6'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);

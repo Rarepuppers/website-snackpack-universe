@@ -11,8 +11,9 @@ export function createHunt(made, saved) {
 export const saveHunt = s => structuredClone({ found: s.found, goldenFound: s.goldenFound, gags: s.gags, wrong: s.wrong, hints: s.hints, compassOn: s.compassOn, doneAt: s.doneAt });
 export const tray = s => s.targets.filter(id => !s.found.includes(id)).slice(0, TRAY);
 // `what` is a figure id, 'gag:<id>' or null for empty ground.
-export function tap(s, what, now) {
-  if (what === null || s.doneAt !== null) return { type: 'none' };
+export function tap(s, what, now, allowBonusAfterClear=false) {
+  const bonus = typeof what === 'string' || what === s.golden;
+  if (what === null || (s.doneAt !== null && !(allowBonusAfterClear && bonus))) return { type: 'none' };
   if (now < s.restUntil) return { type: 'resting' };
   if (typeof what === 'string') {
     const id = what.slice(4), fresh = !s.gags.includes(id);
