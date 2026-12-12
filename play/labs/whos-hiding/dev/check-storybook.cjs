@@ -1,0 +1,109 @@
+// Run from the game directory. PLAYWRIGHT_HOME can point to the website checkout with Playwright.
+const {createRequire}=require('node:module');
+const path=require('node:path');
+const {chromium}=createRequire(path.join(process.env.PLAYWRIGHT_HOME || path.resolve(__dirname,'../../..','..'),'package.json'))('@playwright/test');
+const {readFileSync,statSync}=require('node:fs');
+const assert=require('node:assert/strict'), http=require('node:http');
+const {pathToFileURL}=require('node:url');
+const out=process.env.WH_OUT;
+const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff2':'font/woff2','.m4a':'audio/mp4','.ogg':'audio/ogg'};
+const server=http.createServer((q,r)=>{
+  let f=path.join(process.cwd(),new URL(q.url,'http://localhost').pathname);
+  try {if(statSync(f).isDirectory())f=path.join(f,'index.html');const data=readFileSync(f);
+  r.setHeader('content-type',types[path.extname(f)]||'application/octet-stream');r.end(data);
+  } catch {r.writeHead(404).end();}
+});
+(async()=>{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+  const base='http://127.0.0.1:'+server.address().port+'/';
+  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+  const context=await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,isMobile:true});
+  try {
+    const data=await import(pathToFileURL(path.resolve('storybook/targets.js')).href);
+    const page=await context.newPage();
+    const failures=[];
+    page.on('pageerror',e=>failures.push(e.message));
+    await page.goto(base+'storybook/');
+    await page.locator('#art').evaluate(img=>img.decode());
+    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    if(out) await page.screenshot({path:path.join(out,'whos-hiding-storybook-playtest.png')});
+    const original=await page.locator('#world').boundingBox();
+    const session=await context.newCDPSession(page);
+    const contacts=(a,b)=>[{x:a,y:195,id:1},{x:b,y:195,id:2}];
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:contacts(370,470)});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:contacts(320,520)});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok((await page.locator('#world').boundingBox()).width>original.width*1.5);
+    assert.equal(await page.locator('#count').textContent(),'0 / 10');
+    for(let i=0;i<6&&await page.locator('#zoom-out').isEnabled();i++) await page.locator('#zoom-out').tap();
+    const world=()=>page.locator('#world').boundingBox();
+    async function tapTarget(card){
+      const {left,right,top,bottom}=card.bounds;
+      const interior=[.5,.6,.4,.7,.3].flatMap(y=>[.5,.6,.4].map(x=>[
+        (left+x*(right-left))/data.WIDTH,(top+y*(bottom-top))/data.HEIGHT
+      ])).find(([u,v])=>data.contains(card.polygon,u,v));
+      assert.ok(interior,card.name+' has no usable interior point');
+      const [u,v]=interior;
+      assert.equal([...data.targets,data.golden,data.secret].filter(t=>data.contains(t.polygon,u,v)).length,1);
+      const b=await world();
+      await page.touchscreen.tap(b.x+u*b.width,b.y+v*b.height);
+    }
+    await page.getByRole('button',{name:/Mabel Crumb/}).tap();
+    assert.match(await page.locator('#notice').textContent(),/Silver bun/);
+    await page.locator('#hint').tap();
+    assert.ok(await page.locator('#region').isVisible());
+    await tapTarget(data.golden);
+    assert.equal(await page.locator('#gold').textContent(),'★');
+    await tapTarget(data.secret);
+    assert.match(await page.locator('#notice').textContent(),/Secret found/);
+    await tapTarget(data.targets[0]);
+    await tapTarget(data.targets[0]);
+    assert.equal(await page.locator('#count').textContent(),'1 / 10');
+    await page.waitForTimeout(150);
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('#art').evaluate(img=>img.decode());
+    assert.equal(await page.locator('#count').textContent(),'1 / 10');
+    for(const [index,target] of data.targets.slice(1).entries()){
+      await tapTarget(target);
+      assert.equal(await page.locator('#count').textContent(),`${index+2} / 10`);
+    }
+    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+    assert.match(await page.locator('#summary').textContent(),/10 of 10 found.*Golden snack found/);
+    await page.getByRole('button',{name:'Play again'}).tap();
+    assert.equal(await page.locator('#count').textContent(),'0 / 10');
+    assert.deepEqual(failures,[]);
+    console.log('PASS Storybook real touch pinch; authored target, bonus and secret hits; repeat ignored; offline reload; 10/10 clear; replay');
+    await context.setOffline(false);
+    const audio=await context.newPage();
+    await audio.addInitScript(()=>{
+      const AudioClass=window.Audio;
+      window.audioPlayers=[];
+      window.Audio=function(...args){const player=new AudioClass(...args);window.audioPlayers.push(player);return player;};
+      localStorage.setItem('whoshiding_save_v1',JSON.stringify({rev:1,contentRev:3,settings:{music:23,sound:37,haptic:false}}));
+    });
+    await audio.goto(base+'?hunt=1');
+    await audio.waitForFunction(()=>window.WhosHiding?.state().playing);
+    const rotate=await audio.evaluate(()=>{
+      const player=audioPlayers[0], log=[player.src.split('/').at(-1)];
+      for(let i=0;i<3;i++){
+        Object.defineProperty(player,'ended',{configurable:true,value:true});
+        player.dispatchEvent(new Event('ended'));log.push(player.src.split('/').at(-1));
+      }
+      return log.map(file=>file.split('.')[0]);
+    });
+    assert.deepEqual(rotate,['harvest-theme','market-morning','orchard-stroll','harvest-theme']);
+    await audio.getByRole('button',{name:'Mute game audio'}).tap();
+    assert.ok(await audio.evaluate(()=>audioPlayers[0].paused));
+    await audio.getByRole('button',{name:'Pause'}).tap();
+    await audio.getByRole('button',{name:'Settings'}).tap();
+    await audio.getByRole('checkbox',{name:'Music',exact:true}).uncheck();
+    await audio.getByRole('button',{name:'Back',exact:true}).tap();
+    await audio.getByRole('button',{name:'Resume'}).tap();
+    await audio.getByRole('button',{name:'Mute game audio'}).tap();
+    const settings=await audio.evaluate(()=>JSON.parse(localStorage.whoshiding_save_v1).settings);
+    assert.deepEqual([settings.music,settings.sound,settings.haptic,settings.musicOn,settings.muted],[23,37,false,false,false]);
+    assert.ok(await audio.evaluate(()=>audioPlayers[0].paused));
+    console.log('PASS 3D music rotates without repeats and keeps a saved custom mix; Music off survives unmute');
+  } finally {await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1);});
