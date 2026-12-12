@@ -266,17 +266,21 @@ function updateShoppers(state,active,automated) {
     const shelf=shelves.find(candidate=>candidate.sells===preferred && candidate.stock) ??
       (person.special && state.elapsed-person.since<8 ? shelves.find(candidate=>candidate.sells===preferred) : null) ??
       shelves.find(candidate=>candidate.stock>=person.quantity) ?? shelves.find(candidate=>candidate.stock) ?? shelves[0];
-    if (toward(person,approach(shelf),3.2) && shelf.stock) {
+    const atShelf=toward(person,approach(shelf),3.2);
+    if (atShelf && shelf.stock) {
       person.count=Math.min(shelf.stock,person.quantity);
       person.item=shelf.sells;
       shelf.stock-=person.count;
       person.phase='checkout';
       person.lane=shop.specials ? Number(person.special==='driveThru') : state.paid>=shop.lanePad ? person.id%2 : 0;
       person.since=state.elapsed;
-      event(state,'shopper_happy');
+      event(state,'shopper_happy',{shopper:person.id,item:person.item});
     } else if (state.elapsed-person.since>20) {
       person.phase='exit';
-      event(state,'shopper_sad');
+      event(state,'shopper_sad',{shopper:person.id,item:shelf.sells});
+    } else if (atShelf && person.waitingFor!==shelf.sells) {
+      person.waitingFor=shelf.sells;
+      if (!automated) event(state,'shopper_wait',{shopper:person.id,item:shelf.sells});
     }
     return true;
   });
@@ -390,7 +394,7 @@ function updatePlayer(state,direction,active,target) {
   for (const [lane,point] of [shop.cash,shop.cash2].entries()) {
     if ((!target || target.point===point) && state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
       state.wallet+=state.tills[lane];
-      event(state,'cash_sweep',{amount:state.tills[lane]});
+      event(state,'cash_sweep',{amount:state.tills[lane],lane});
       state.tills[lane]=0;
     }
   }

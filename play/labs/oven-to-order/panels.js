@@ -214,6 +214,7 @@ export function showPanel(name,context) {
       globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type:'privacy'}));
     };
     panel.append(link);
+    paragraph(native ? (globalThis.OVEN_VERSION ?? 'Version unavailable') : 'Web version','version-info');
   } else if (name==='unlock' && native) {
     heading('Full Game');
     const preview=new Image();
