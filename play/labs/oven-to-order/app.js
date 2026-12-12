@@ -1,5 +1,5 @@
-import { approach, goods, shopFor, shops } from './data/shops.js';
-import { activeStation, buyUpgrade, capacity, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
+import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
+import { acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
 import { BakeryView, loadModel } from './render3d.js';
 import { createBot } from './dev/bot.js';
 import { asset } from './resources.js';
@@ -25,6 +25,13 @@ const cashElement = addLabel('Collect cash');
 const binElement = addLabel('Empty tray');
 const arcadeElement=addLabel('More Games');
 arcadeElement.action=()=>openPanel('arcade');
+const requestElement=addLabel('Mabel’s request');
+requestElement.classList.add('request-pin');
+requestElement.action=()=>openPanel('request');
+const firstShiftStep=()=>!dev && state.firstShift==='active'
+  ? firstShiftSteps.find(task=>!state.breadLesson?.includes(task.id)) : undefined;
+let taskCheckUntil=0;
+let checkedTask='';
 const joystick = element('joystick');
 
 const stationNames={
@@ -233,6 +240,10 @@ function openPanel(name) {
       openPanel('wardrobe');
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
     change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
+    requestAction:()=>{
+      if (acceptMabelOrder(state) || claimMabelOrder(state)) saveNow(true);
+      openPanel('request');
+    },
     claim:()=>{ if (claimDaily(state,Date.now())) saveNow(true); openPanel('daily'); },
     practiceBread:()=>{
       if (state.shopId!=='bakery' || state.breadLesson!==null) return;
@@ -517,9 +528,14 @@ function hud(now=performance.now()/1000) {
   if (element('progress').value!==state.paid) element('progress').value=state.paid;
   replaceText('progress-label',state.paid+' / '+shop.pads.length+' built');
   element('upgrades-open').hidden=state.paid<shop.upgradePad;
-  const [title,detail]=nextInstruction();
-  replaceText('instruction',title);
+  const task=firstShiftStep();
+  const checked=now<taskCheckUntil;
+  const [title,detail]=task && task.id!=='flour' && !state.player.count
+    ? [task.label,task.detail] : nextInstruction();
+  replaceText('instruction',checked ? '✓ Done · '+checkedTask : title);
+  element('instruction').classList.toggle('task-done',checked);
   replaceText('detail',detail);
+  element('tutorial-skip').hidden=!task;
   labelRects.length=0;
   binElement.hidden=!state.player.count;
   if (state.player.count) layoutLabel(binElement,shop.bin,.8,'Bin',shop.bin);
@@ -565,6 +581,11 @@ function hud(now=performance.now()/1000) {
       state.shoppers.find(person=>person.id===floorCue.shopper);
     if (actor) layoutLabel(cue,actor,1.66,floorCue.text);
   }
+  const request=state.mabelOrder;
+  const requestReady=request?.sold>=mabelRequest.count && !request.claimed;
+  requestElement.hidden=shop.id!=='bakery' || state.paid<shop.cashierPad || state.firstShift==='active' || (request && !requestReady);
+  if (!requestElement.hidden) layoutLabel(requestElement,{x:shop.register.x+1,z:shop.register.z-.25},1.85,
+    requestReady ? '✓ Request ready' : 'Mabel’s request');
 }
 
 function meter(now, delta) {
@@ -604,6 +625,7 @@ function frame(now) {
   }
   const events = [];
   const breadProgress=state.breadLesson?.length;
+  const task=firstShiftStep();
   accumulator += Math.min(delta / 1000, .15);
   while (accumulator >= stepSeconds) {
     const move = handleControls();
@@ -615,6 +637,11 @@ function frame(now) {
     accumulator -= stepSeconds;
   }
   const seconds = now / 1000;
+  if (task && firstShiftStep()!==task) {
+    checkedTask=task.label;
+    taskCheckUntil=seconds+(settings.reduced || prefersReduced ? .45 : 1);
+    saveNow(true);
+  }
   react(events,seconds);
   if (state.breadLesson?.length!==breadProgress) saveNow();
   if (heardStars!==state.stars) {
@@ -683,6 +710,12 @@ window.addEventListener('oven-back',()=>{
 element('pause').onclick=()=>openPanel('pause');
 element('map-open').onclick=()=>openPanel('map');
 element('daily-open').onclick=()=>openPanel('daily');
+element('tutorial-skip').onclick=()=>{
+  state.firstShift='skipped';
+  taskCheckUntil=0;
+  saveNow(true);
+  hud();
+};
 element('upgrades-open').onclick=()=>openPanel('upgrade');
 element('sheet-close').onclick=()=>sheet.close();
 
@@ -749,6 +782,7 @@ function setupScene() {
   showedDriveThruMeal=false;
   heardStars=state.stars;
   completionAt=0;
+  taskCheckUntil=0;
   credit.hidden=true;
   creditUntil=0;
   floorCue=null;

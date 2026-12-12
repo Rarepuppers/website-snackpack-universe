@@ -115,6 +115,17 @@ progress::-moz-progress-bar { background: #548866; }
 .task strong { display: block; font-size: 14px; }
 .task span { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
 #tray-load { color: #305c42; font-weight: 750; }
+#tutorial-skip {
+  padding: 3px 2px; border: 0; background: transparent; color: var(--muted);
+  font-size: 11px; text-decoration: underline; min-height: 26px;
+}
+.task .task-done { color: #245938; }
+body:not(.reduce-motion) .task-done { animation: task-check 1s ease-out both; }
+@keyframes task-check {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.station-label.request-pin { background: #ffe49a; border-color: #98722f; }
 .player-tag {
   pointer-events: none; background: #306752; color: #fff8ea; min-height: 0; padding: 1px 6px;
 }
@@ -205,10 +216,10 @@ dialog .close { width:39px; min-height:39px; margin:0; flex:none; font-size:23px
 #panel .panel-row button:disabled { opacity:.62; cursor:default; }
 #panel .panel-row img { width:40px; height:40px; object-fit:contain; }
 #panel .panel-row .row-copy { flex:1; }
-.recipe-steps { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
-.recipe-steps li { display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:7px 10px;
+:is(.recipe-steps,.first-shift-steps) { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+:is(.recipe-steps,.first-shift-steps) li { display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:7px 10px;
   border:1px solid #e8d9bd; border-radius:9px; background:#fffaf0; }
-.recipe-steps small { grid-column:1 / -1; color:#6b5746; }
+:is(.recipe-steps,.first-shift-steps) small { grid-column:1 / -1; color:#6b5746; }
 .recipe-status { color:#2b5946; font-size:.88em; font-weight:700; white-space:nowrap; }
 #panel .lead { font: 700 29px Georgia, serif; color:#2e614c; }
 #panel .stars { color:#8f581c; font-size:29px; letter-spacing:4px; line-height:1; }

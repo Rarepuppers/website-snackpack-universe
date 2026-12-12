@@ -1,4 +1,4 @@
-import { approach, bakery, breadSteps, recipes, shopFor, upgrades } from './data/shops.js';
+import { approach, bakery, breadSteps, mabelRequest, recipes, shopFor, upgrades } from './data/shops.js';
 
 export const stepSeconds = 1/30;
 export const start = { x:-4.7, z:-3.7 };
@@ -22,7 +22,7 @@ export function createGame(seed=12, stress=false, shopId='bakery') {
     completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
     shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
     sales:[], stars:0, incomeTargetSince:null, order:null,
-    ...(shop.id==='bakery' ? {breadLesson:[]} : {}),
+    ...(shop.id==='bakery' ? {breadLesson:[],firstShift:'active',mabelOrder:null} : {}),
     upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
     stations:Object.fromEntries(shop.stations.map(data => [
       data.id,{...data, inputs:{}, ready:[], cycleAt:0, baking:null, stock:0},
@@ -57,6 +57,19 @@ export function buyUpgrade(state,id) {
   if (!entry || state.paid < shopFor(state).upgradePad || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
   state.wallet -= upgradeCost(state,id);
   state.upgrades[id] += 1;
+  return true;
+}
+
+export function acceptMabelOrder(state) {
+  if (state.shopId!=='bakery' || state.paid<bakery.cashierPad || state.firstShift==='active' || state.mabelOrder) return false;
+  state.mabelOrder={sold:0,claimed:false};
+  return true;
+}
+
+export function claimMabelOrder(state) {
+  const request=state.mabelOrder;
+  if (state.shopId!=='bakery' || !request || request.claimed || request.sold<mabelRequest.count) return false;
+  request.claimed=true;
   return true;
 }
 
@@ -199,6 +212,12 @@ function recordSale(state,person,automated) {
   const automatic=earn(state,price,person.count,person.item,person.lane);
   if (!automated && person.item==='bread' && state.breadLesson?.includes('stock') && !state.breadLesson.includes('sale')) {
     state.breadLesson.push('sale');
+  }
+  if (!automated && person.item==='bread' && state.shopId==='bakery') {
+    if (automatic && state.firstShift==='active' && state.breadLesson?.includes('sale')) state.firstShift='complete';
+    if (state.mabelOrder && !state.mabelOrder.claimed) {
+      state.mabelOrder.sold=Math.min(mabelRequest.count,state.mabelOrder.sold+person.count);
+    }
   }
   event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',
     {amount:price,automatic,item:person.item});
@@ -396,6 +415,7 @@ function updatePlayer(state,direction,active,target) {
       state.wallet+=state.tills[lane];
       event(state,'cash_sweep',{amount:state.tills[lane],lane});
       state.tills[lane]=0;
+      if (state.firstShift==='active' && state.breadLesson?.includes('sale')) state.firstShift='complete';
     }
   }
   const pad=order(state.paid,state);

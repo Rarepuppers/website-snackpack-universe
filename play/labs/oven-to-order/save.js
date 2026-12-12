@@ -1,4 +1,4 @@
-import { breadSteps, shopFor } from './data/shops.js';
+import { breadSteps, mabelRequest, shopFor } from './data/shops.js';
 import { createGame, step } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
@@ -7,7 +7,7 @@ export const defaults={
 };
 const maxAway=4*60*60*1000;
 const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
-  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson'];
+  'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder'];
 const stationFields=['inputs','ready','cycleAt','baking','stock'];
 
 export function dayKey(now) {
@@ -86,6 +86,14 @@ export function hydrate(value,now=Date.now()) {
     const lesson=saved.game.breadLesson;
     if (Array.isArray(lesson)) state.breadLesson=breadSteps.filter(step=>lesson.includes(step.id)).map(step=>step.id);
     else if (lesson===null || state.firstPickup!=null || state.firstSale!=null || state.paid>0) state.breadLesson=null;
+    const firstShift=saved.game.firstShift;
+    if (firstShift==='complete' || firstShift==='skipped') state.firstShift=firstShift;
+    else if (firstShift!=='active' && (state.firstPickup!=null || state.firstSale!=null || state.paid>0)) state.firstShift='skipped';
+    const request=saved.game.mabelOrder;
+    state.mabelOrder=Number.isInteger(request?.sold) ? {
+      sold:Math.min(mabelRequest.count,Math.max(0,request.sold)),
+      claimed:request.claimed===true && request.sold>=mabelRequest.count,
+    } : null;
   }
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;

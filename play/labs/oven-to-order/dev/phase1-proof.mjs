@@ -18,8 +18,9 @@ try {
   await page.goto(input.href);
   await page.getByRole('heading',{name:'Bakery Hills'}).waitFor();
   await page.getByRole('button',{name:'Open Mabel’s Bakery',exact:true}).tap();
-  await page.getByText('Start at the flour crate',{exact:true}).waitFor();
+  await page.getByText('Tap Flour',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Flour',exact:true}).tap();
+  await page.getByText('✓ Done · Pick up flour',{exact:true}).waitFor();
   await page.getByText('Take flour to the mixer').waitFor();
   await page.getByRole('button',{name:'Mixer',exact:true}).tap();
   await page.getByText('Take dough to an oven').waitFor({timeout:12000});
@@ -27,7 +28,7 @@ try {
   await page.reload();
   await page.getByText('Take dough to an oven').waitFor();
   await page.getByRole('button',{name:'Pause',exact:true}).tap();
-  await page.getByRole('button',{name:'Recipes',exact:true}).tap();
+  await page.getByRole('button',{name:'Recipe Book',exact:true}).tap();
   await page.getByText('2 / 5 steps complete',{exact:true}).waitFor();
   await page.evaluate(()=>window.dispatchEvent(new Event('oven-back')));
   await page.getByRole('heading',{name:'Mabel’s Bakery paused'}).waitFor();
@@ -49,9 +50,10 @@ try {
   assert.doesNotMatch(await page.getByRole('button',{name:'Flour',exact:true}).getAttribute('class'),/\bsuggested\b/);
   await page.setViewportSize({width:360,height:640});
   await page.getByRole('button',{name:'Pause',exact:true}).tap();
-  await page.getByRole('button',{name:'Recipes',exact:true}).tap();
+  await page.getByRole('button',{name:'Recipe Book',exact:true}).tap();
   await page.getByText('5 / 5 steps complete',{exact:true}).waitFor();
   assert.equal(await page.locator('.recipe-steps li').count(),5);
+  assert.equal(await page.locator('.first-shift-steps .recipe-status').filter({hasText:'✓ Done'}).count(),6);
   await page.screenshot({path:resolve(output,'bread-checklist-large-text.png')});
   await page.getByRole('button',{name:'Back to pause',exact:true}).tap();
   await page.getByRole('button',{name:'Resume shift',exact:true}).tap();

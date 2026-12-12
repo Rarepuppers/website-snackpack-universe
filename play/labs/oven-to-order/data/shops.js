@@ -107,6 +107,11 @@ export const breadSteps=[
   {id:'stock', label:'Stock a bread shelf', detail:'Take bread to a Bread shelf with room.', action:'drop', item:'bread', sells:'bread'},
   {id:'sale', label:'Make a bread sale', detail:'Wait for a shopper to pay at the register.'},
 ];
+export const firstShiftSteps=[
+  ...breadSteps,
+  {id:'cash',label:'Collect your cash',detail:'Take the notes from the register. A hired cashier banks payments for you.'},
+];
+export const mabelRequest={count:4};
 
 export const upgrades = {
   speed: { title: 'Walking speed', base: 38, max: 10 },
