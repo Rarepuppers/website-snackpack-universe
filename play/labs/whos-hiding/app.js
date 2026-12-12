@@ -297,7 +297,7 @@ function touch(px, py, radius) {
       if (compassAim?.id === r.id) { compassAim = null; $('glow').className = ''; $('arrow').className = ''; }
     }
     drawTray(); drawTop();
-    if (r.done) finish();
+    if (r.done) finish(px,py);
     else {
       confirmFind(r.type==='golden' ? 'Golden snack found' : `${hunt.found.length} of ${hunt.targets.length} found`,
         p.x,p.y,r.type==='golden');
@@ -412,10 +412,12 @@ async function launch(id,options={},candidate=place) {
     switching=false;
   }
 }
-function finish() {
+let practiceFinishTap;
+function finish(x,y) {
   if (huntId==='practice') {
     keep();
     clearFindFeedback();
+    practiceFinishTap={x,y,at:performance.now()};
     navigate('practice-result');
     return;
   }
@@ -433,6 +435,10 @@ function finish() {
   navigate('result',result);
 }
 $('sheet').addEventListener('click',event=>{
+  // Some touch browsers send a click after pointerup has opened the result.
+  if (stack.at(-1).name==='practice-result' && event.detail && practiceFinishTap &&
+      performance.now()-practiceFinishTap.at<350 &&
+      Math.hypot(event.clientX-practiceFinishTap.x,event.clientY-practiceFinishTap.y)<6) return;
   const control=event.target.closest('[data-a]');
   if (!control) return;
   const index=Number(control.dataset.index);
