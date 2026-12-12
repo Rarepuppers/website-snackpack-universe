@@ -67,3 +67,14 @@ real target pixels, movement, progression and render budgets.
   startup and on rotation. Hunt controls use the larger of the browser and host
   insets. Native menus also use these values to keep controls clear of cutouts
   and system gestures while the artwork fills the display.
+
+## Storybook playtest
+
+Open [Bakery Hills Harvest Fair](storybook/) for one illustrated hunt.
+The page keeps its own save and links back to the 3D campaign. Visit
+online once to cache the page before testing an offline reload.
+
+From this directory, run `node dev/check-storybook.cjs` to check touch
+zoom, all targets, the bonus, the secret, offline saves, replay and the
+3D music rotation. Set `PLAYWRIGHT_HOME` to a website checkout with
+Playwright if this checkout has no dependencies installed.

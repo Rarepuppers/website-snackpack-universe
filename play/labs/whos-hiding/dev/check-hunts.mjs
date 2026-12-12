@@ -89,10 +89,26 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   const tapAt = async id => { let [x, y] = await aim(id); const covered = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id !== 'view', [x, y]); if (covered) { await p.evaluate(() => { window.WhosHiding.view.view.scale = 70; window.WhosHiding.view.clampView(); }); [x, y] = await p.evaluate(id => { const { view, state } = window.WhosHiding, f = state().made.figures[id]; const s = view.toScreen(f.x, f.y + .25, f.z); return [s.x, s.y]; }, id); } await p.touchscreen.tap(x, y); await p.waitForTimeout(120); };
   const npc = await p.evaluate(() => { const m = window.WhosHiding.state().made; return m.figures.find(f => f.kind === 'npc' && !m.targets.includes(f.id) && Math.abs(f.x) < 6 && Math.abs(f.z) < 5 && f.y === 0).id; });
   await tapAt(npc); say((await state()).wrong === 1, 'wrong tap counts');
-  await p.touchscreen.tap(50, 365); await p.waitForTimeout(200); say(await p.evaluate(() => window.WhosHiding.state().hunt.hints === 1), 'compass button');
+  await p.getByRole('button',{name:'Mute game audio'}).tap();
+  say(await p.locator('#mute').getAttribute('aria-pressed')==='true','quick mute updates its accessible state');
+  await p.getByRole('button',{name:'Pause'}).tap();
+  await p.getByRole('button',{name:'Settings',exact:true}).tap();
+  say(await p.getByRole('checkbox',{name:'Mute game audio',exact:true}).isChecked(),'pause shares sound settings');
+  await p.getByLabel('Find effects',{exact:true}).uncheck();
+  await p.getByRole('button',{name:'Back',exact:true}).tap();
+  await p.getByRole('button',{name:'Resume',exact:true}).tap();
+  await p.getByRole('button',{name:'Mute game audio'}).tap();
+  const settings=await p.evaluate(()=>JSON.parse(localStorage.whoshiding_save_v1).settings);
+  say(!settings.muted&&settings.music===55&&settings.sound===85&&settings.haptic,'unmute keeps the mix and haptics');
+  await p.getByRole('button',{name:'Compass hint'}).tap();
+  await p.waitForTimeout(200);
+  say(await p.evaluate(()=>window.WhosHiding.state().hunt.hints===1
+    && document.querySelector('#clue').textContent.includes('of the district')),'compass gives a feature and broad map area');
   await tapAt(s0.golden); say((await state()).gold, 'golden snack');
   const g = await p.evaluate(() => { const { view, place } = window.WhosHiding, [, x, z] = place.gags[2].prop; Object.assign(view.view, { x, z, scale: 100 }); view.clampView(); const s = view.toScreen(x, .35, z); return [s.x, s.y]; }); await p.touchscreen.tap(...g); await p.waitForTimeout(150); say((await state()).gags.length === 1, 'gag');
-  for (const id of s0.targets.slice(0, -1)) { await tapAt(id); if (!(await state()).found.includes(id)) { missed++; console.log('  missed', id, await p.evaluate(id => JSON.stringify(window.WhosHiding.state().made.figures[id]), id)); } }
+  for (const [index,id] of s0.targets.slice(0,-1).entries()) { await tapAt(id);
+    if (!index) say(await p.locator('#find-feedback').textContent()===`✓ 1 of ${s0.targets.length} found`
+      && await p.locator('#find-ring').isHidden(),'find gives a count when visual effects are off'); if (!(await state()).found.includes(id)) { missed++; console.log('  missed', id, await p.evaluate(id => JSON.stringify(window.WhosHiding.state().made.figures[id]), id)); } }
   say(missed === 0, 'every target can be tapped', `${s0.targets.length - 1} tried`);
   const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
   await p.goto(home); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');

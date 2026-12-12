@@ -32,7 +32,7 @@ const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
   rev: 1, contentRev: CONTENT_REV, savedAt: 0, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
-  settings: { large:false, calm:matchMedia('(prefers-reduced-motion: reduce)').matches, safe:false, left:false, kid:false, haptic:true, music:55, sound:85 },
+  settings: { large:false, calm:matchMedia('(prefers-reduced-motion: reduce)').matches, safe:false, left:false, kid:false, haptic:true, musicOn:true, muted:false, findEffects:true, music:55, sound:85 },
 };
 let save = defaults;
 try {
@@ -93,43 +93,72 @@ async function switchPlace(candidate) {
 let made, hunt, huntId, clock = 0, playing = false, portraits = {}, compassAim = null, loupe = null, bubbles = [], elapsed = 0;
 
 // ---------- sound ----------
-function soundAsset(name) {
-  const element = new Audio();
-  const ext = element.canPlayType('audio/ogg; codecs=opus') ? 'ogg' : 'm4a';
-  element.src = `./assets/audio/${name}.${ext}`;
-  return element;
+function setTrack(player, name) {
+  const ext = player.canPlayType('audio/ogg; codecs=opus') ? 'ogg' : 'm4a';
+  player.src = `./assets/audio/${name}.${ext}`;
 }
-let musicTheme=place.theme;
-let music = soundAsset(musicTheme);
-music.loop = true;
-music.preload = 'none';
-const findSound = soundAsset('find');
-findSound.preload = 'none';
+const music = new Audio(), findSound = new Audio();
+music.preload = findSound.preload = 'none';
+setTrack(findSound, 'find');
+const alternateTracks = ['market-morning', 'orchard-stroll'];
+let musicTheme, musicIndex, playlist;
+let audio, effectsGain;
+const sounding = new Set();
+
 function prepareMusic(candidate) {
-  if (musicTheme===candidate.theme) return;
+  if (musicTheme === candidate.theme) return;
   music.pause();
-  musicTheme=candidate.theme;
-  music=soundAsset(musicTheme);
-  music.loop=true;
-  music.preload='none';
+  musicTheme = candidate.theme;
+  playlist = [musicTheme, ...alternateTracks];
+  musicIndex = 0;
+  setTrack(music, playlist[musicIndex]);
 }
-function syncMusic() {
+
+function syncMusic(starting = false) {
   music.volume = save.settings.music / 100;
-  if (!playing || document.hidden || !save.settings.music || perf) music.pause();
-  else music.play().catch(()=>{});
+  if ((!playing && !starting) || document.hidden || save.settings.muted ||
+      !save.settings.musicOn || !save.settings.music || perf) music.pause();
+  else if (music.paused) music.play().catch(() => {});
 }
-let audio;
+music.addEventListener('ended', () => {
+  if (!music.ended) return;
+  musicIndex = (musicIndex + 1) % playlist.length;
+  setTrack(music, playlist[musicIndex]);
+  syncMusic();
+});
+
+function syncSoundEffects() {
+  const level = save.settings.muted || document.hidden ? 0 : save.settings.sound / 100;
+  if (effectsGain) effectsGain.gain.value = level;
+  findSound.volume = level;
+  if (!level) {
+    findSound.pause();
+    for (const oscillator of sounding) oscillator.stop();
+    sounding.clear();
+  }
+}
+
 function note(freq, at = 0, len = .12, type = 'triangle', vol = .12) {
-  if (!save.settings.sound) return;
-  audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+  if (save.settings.muted || !save.settings.sound) return;
+  if (!audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    effectsGain = audio.createGain();
+    effectsGain.connect(audio.destination);
+  }
+  syncSoundEffects();
+  if (audio.state === 'suspended') void audio.resume().catch(() => {});
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 1.12, t + len);
-  g.gain.setValueAtTime(vol * save.settings.sound / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(effectsGain);
+  sounding.add(o);
+  o.onended = () => { sounding.delete(o); o.disconnect(); g.disconnect(); };
+  o.start(t); o.stop(t + len);
 }
 const babble = id => { for (let i = 0; i < 3 + id % 3; i++) note(260 + (id * 37 + i * 91) % 320, i * .085, .08, 'square', .03); };
 const fanfare = () => {
-  if (!save.settings.sound) return;
-  findSound.volume = save.settings.sound / 100;
+  if (save.settings.muted || !save.settings.sound) return;
+  syncSoundEffects();
   findSound.currentTime = 0;
   findSound.play().catch(()=>{});
 };
@@ -137,6 +166,7 @@ const fanfare = () => {
 // ---------- hunts ----------
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dailyDate = id==='daily'?today():null } = {}) {
+  prepareMusic(place);
   huntId = id;
   currentDailyDate = dailyDate;
   made = makeHunt(place, id, seed, resume?.count ?? countFor(id));
@@ -149,14 +179,15 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   view.colourSafe(save.settings.safe);
   view.setCrowd(made.figures); portraits = {};
   for (const t of [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
-  for (const t of hunt.found) view.fx(t, FX.found);
+
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??56 });
   view.clampView();
   compassAim = null; loupeMode = false; resetGesture();
+  clearFindFeedback();
   $('view').setAttribute('aria-label',place.name+'. Drag to look around and tap the characters on your cards.');
   bubbles.forEach(({el})=>el.remove()); bubbles=[];
    $('loupe-button').setAttribute('aria-pressed','false');
-  playing = true; $('veil').hidden = true; $('hud').hidden = false; drawTray(); drawTop();
+  playing = true; $('veil').hidden = true; $('hud').inert = false; $('hud').hidden = false; drawTray(); drawTop();
   applySettings();
   keep();
   syncMusic();
@@ -191,11 +222,35 @@ function drawTray() {
   })); shown = now;
 }
 function drawTop() { $('count').textContent = `${hunt.found.length} / ${hunt.targets.length}`; $('gold').textContent = hunt.goldenFound ? '★' : '☆'; $('gold').classList.toggle('on', hunt.goldenFound); $('secrets').textContent = `Secrets ${hunt.gags.length}/${place.gags.length}`; }
-let sayTimer; function say(text, ms = 2200) { $('clue').textContent = text; $('clue').classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => $('clue').classList.remove('on'), ms); }
+let sayTimer; function say(text, ms = 2200, visible = true) { $('clue').textContent = text; $('clue').classList.toggle('on', visible); clearTimeout(sayTimer); sayTimer = setTimeout(() => $('clue').classList.remove('on'), ms); }
 
 // ---------- feedback ----------
 const WRONG = ['Not me!', 'Wrong person!', 'Hey, personal space!', 'I’m his cooler cousin!', 'That tickles!', 'Try over there!', 'I’m just here for the pie.'];
-const FOUND = ['You found me!', 'Busted!', 'Good eye!', 'Aw, I was hiding!', 'Ta-da!'];
+let findTimer;
+function clearFindFeedback() {
+  clearTimeout(findTimer);
+  $('find-feedback').hidden = true;
+  $('find-ring').hidden = true;
+}
+function confirmFind(text, x, y, golden) {
+  clearFindFeedback();
+  const badge = $('find-feedback'), ring = $('find-ring');
+  badge.textContent = (golden ? '★ ' : '✓ ') + text;
+  badge.classList.toggle('golden', golden);
+  badge.hidden = false;
+  const toolbar = $('top').getBoundingClientRect(), tray = $('tray').getBoundingClientRect();
+  const {width, height} = badge.getBoundingClientRect();
+  const min = Math.max(toolbar.right < tray.left ? toolbar.left : tray.right + 8, 8);
+  const max = toolbar.right < tray.left ? tray.left - 8 : toolbar.right;
+  const centre = max-min > width ? Math.max(min+width/2, Math.min(x,max-width/2)) : innerWidth/2;
+  badge.style.left = centre+'px';
+  badge.style.top = Math.max(toolbar.bottom+6, Math.min(y-height-12, innerHeight-height-52))+'px';
+  if (save.settings.findEffects && !save.settings.calm) {
+    ring.style.left = x+'px'; ring.style.top = y+'px'; ring.hidden = false;
+  }
+  say(text, 1800, false);
+  findTimer = setTimeout(clearFindFeedback, 850);
+}
 function bubble(text, f, h = .8) { const el = document.createElement('div'); el.className = 'bubble'; el.textContent = text; $('bubbles').append(el); bubbles.push({ el, f, h, until: performance.now() + 1500 }); }
 function confetti(x, y, n = 18) { if (save.settings.calm) return; for (let i = 0; i < n; i++) { const el = document.createElement('i'); el.className = 'bit'; el.style.cssText = `left:${x}px;top:${y}px;background:${['#e2483d', '#f5c93b', '#3d7bd9', '#3fa35b', '#f285ad'][i % 5]};--x:${Math.cos(i * 2.4) * (40 + i * 4)}px;--y:${Math.sin(i * 2.4) * (40 + i * 3) - 30}px`; $('bubbles').append(el); setTimeout(() => el.remove(), 900); } }
 function fly(id) {
@@ -219,12 +274,28 @@ function touch(px, py, radius) {
     }
     haptic([15]); if (r.fresh) say('You found a secret!'); drawTop(); keep(); }
   else if (r.type === 'found' || r.type === 'golden') {
-    const p = view.toScreen(f.x, f.y + .4, f.z); view.fx(r.id, FX.found); confetti(p.x, p.y); fanfare(); haptic([20, 50, 20]);
-    if (r.type === 'found') { const figure = made.figures[r.id];
-      if (figure.kind==='cast'||figure.kind==='animal') collectSticker(place,figure.kind+':'+figure.look);
-      fly(r.id); babble(r.id); bubble(FOUND[r.id % FOUND.length], f); if (compassAim?.id === r.id) compassAim = null; } else say('You found the golden snack!', 3000);
-    drawTray(); drawTop(); keep(); if (r.done) finish();
-  } else { view.fx(r.id, r.type === 'again' ? FX.found : FX.wobble); note(220, 0, .09); haptic([8]); if (r.rest) say('Slow down and take a closer look!', 1500); else if (r.bubble) { bubble(WRONG[(r.id + hunt.wrong) % WRONG.length], f); babble(r.id); } }
+    const p = view.toScreen(f.x, f.y + .4, f.z);
+    const effects = save.settings.findEffects && !save.settings.calm;
+    if (effects) { view.fx(r.id, FX.found); confetti(p.x, p.y); }
+    fanfare(); haptic([20, 50, 20]);
+    if (r.type === 'found') {
+      if (f.kind==='cast'||f.kind==='animal') collectSticker(place,f.kind+':'+f.look);
+      if (effects && !r.done && shown.includes(r.id)) fly(r.id);
+      if (compassAim?.id === r.id) { compassAim = null; $('glow').className = ''; $('arrow').className = ''; }
+    }
+    drawTray(); drawTop();
+    if (r.done) finish();
+    else {
+      confirmFind(r.type==='golden' ? 'Golden snack found' : `${hunt.found.length} of ${hunt.targets.length} found`,
+        p.x,p.y,r.type==='golden');
+      keep();
+    }
+  } else if (r.type === 'wrong') {
+    if (!save.settings.calm) view.fx(r.id, FX.wobble);
+    note(220, 0, .09); haptic([8]);
+    if (r.rest) say('Slow down and take a closer look!', 1500);
+    else if (r.bubble) { bubble(WRONG[(r.id + hunt.wrong) % WRONG.length], f); babble(r.id); }
+  }
   return r;
 }
 function keep() {
@@ -248,11 +319,17 @@ const samplePose = {kind:'npc',body:'slim',pose:'stand',phase:0,scale:1,legs:'#5
 function applySettings() {
   $('hud').classList.toggle('left-handed',save.settings.left);
   $('hud').classList.toggle('kid',save.settings.kid);
+  $('hud').classList.toggle('calm',save.settings.calm || !save.settings.findEffects);
   $('hud').classList.toggle('colour-safe',save.settings.safe);
   view.motion(!save.settings.calm);
+  const mute = $('mute');
+  mute.setAttribute('aria-pressed',String(save.settings.muted));
+  mute.title = save.settings.muted ? 'Unmute game audio' : 'Mute game audio';
+  syncSoundEffects();
   syncMusic();
 }
 function sheet(html, overlay = false) {
+  $('hud').inert = true;
   $('sheet').innerHTML = html;
   $('veil').classList.toggle('overlay',overlay);
   $('veil').hidden = false;
@@ -261,9 +338,11 @@ function sheet(html, overlay = false) {
 }
 const mmss = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2,'0')}`;
 function screen() {
+  pauseSettings = false;
   const {name, data} = stack.at(-1);
   playing = false;
   $('hud').hidden = true;
+  $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
     home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId))))),
@@ -286,18 +365,20 @@ function screen() {
 function navigate(name,data) { stack.push({name,data}); screen(); }
 function back() { if (stack.length>1) stack.pop(); screen(); }
 function home() { stack.splice(1); screen(); }
+let pauseSettings = false;
+function showPause() {
+  pauseSettings = false;
+  sheet(pauseScreen(place,huntId),true);
+}
 function pause() {
   if (!playing || perf) return;
-  playing = false; resetGesture(); keep(); syncMusic(); sheet(pauseScreen(place,huntId),true);
+  playing = false; resetGesture(); clearFindFeedback(); keep(); syncMusic(); showPause();
 }
 async function launch(id,options={},candidate=place) {
   if (switching || (id!=='daily'&&!canPlay(candidate))) return;
   switching=true;
   prepareMusic(candidate);
-  if (!perf&&!document.hidden&&save.settings.music) {
-    music.volume=save.settings.music/100;
-    music.play().catch(()=>{});
-  }
+  syncMusic(true);
   try {
     if(candidate.id!==place.id) sheet(`<section class="page"><h1 id="title">${candidate.short}</h1><p role="status">Loading ${candidate.short}…</p></section>`);
     await switchPlace(candidate);
@@ -312,7 +393,7 @@ async function launch(id,options={},candidate=place) {
   }
 }
 function finish() {
-  const result={ placeId:place.id,id:huntId, ...stars(hunt), secrets:hunt.gags.length, elapsed };
+  const result={ placeId:place.id,id:huntId, ...stars(hunt), secrets:hunt.gags.length, found:hunt.found.length, elapsed };
   const points=Number(result.clear)+Number(result.sharp)+Number(result.golden);
   const best=regionProgress(place).best;
   if (Number.isInteger(huntId)) best[huntId]=Math.max(best[huntId]||0,points);
@@ -322,7 +403,8 @@ function finish() {
     for (const date of dates.slice(0,-60)) delete save.daily[date];
   }
   save.now=null; store(); playing=false; syncMusic();
-  setTimeout(()=>navigate('result',result),750);
+  clearFindFeedback();
+  navigate('result',result);
 }
 $('sheet').addEventListener('click',event=>{
   const control=event.target.closest('[data-a]');
@@ -331,6 +413,8 @@ $('sheet').addEventListener('click',event=>{
   const handlers={
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
+    'pause-settings':()=>{ pauseSettings=true; sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back')); },
+    'pause-back':showPause,
     stickers:()=>{stickerPlace=place;navigate('stickers');},
     seeker:()=>navigate('seeker'),
     place:()=>{
@@ -379,7 +463,7 @@ $('sheet').addEventListener('click',event=>{
       stack.push(...(snapshot.huntId==='daily'?[{name:'daily'}]:[{name:'places'},{name:'districts',data:selected}]));
       launch(snapshot.huntId,{seed:snapshot.seed,resume:snapshot,dailyDate:snapshot.dailyDate},selected);
     },
-    on:()=>{if (huntId!=='daily'&&!canPlay(place)) return home();playing=true;$('veil').hidden=true;syncMusic();},
+    on:()=>{if (huntId!=='daily'&&!canPlay(place)) return home();playing=true;$('veil').hidden=true;$('hud').inert=false;syncMusic();},
     restart:()=>launch(huntId,{seed:made.seed,dailyDate:currentDailyDate}),
     'sticker-place':()=>{stickerPlace=placeById(control.dataset.place);screen();},
     sticker:()=>{
@@ -413,11 +497,29 @@ $('loupe-button').onclick=()=>{
   say(loupeMode?'Touch the crowd to magnify.':'Magnifier off.');
 };
 $('menu').onclick = pause;
+$('mute').onclick = () => {
+  save.settings.muted = !save.settings.muted;
+  applySettings(); store();
+};
 $('compass').onclick = () => {
   const c = playing && compass(hunt, clock); if (!c) return;
-  const f = made.figures[c.id]; compassAim = { id: c.id, until: clock + 5000, narrow: c.narrow, ox: (c.id * 53 % 100 - 50) / 50, oz: (c.id * 31 % 100 - 50) / 50 }; note(660, 0, .25, 'sine'); say(`Somewhere near the glow: ${cardFor(f).name}`, 3500); keep();
+  const f = made.figures[c.id], b = made.bounds;
+  const midX=(b.x0+b.x1)/2, midZ=(b.z0+b.z1)/2;
+  const east=f.x>=midX, south=f.z>=midZ;
+  const region={x0:east?midX:b.x0,x1:east?b.x1:midX,z0:south?midZ:b.z0,z1:south?b.z1:midZ};
+  compassAim = {id:c.id,until:clock+5000,region:c.narrow?null:region,
+    x:c.narrow?f.x:(region.x0+region.x1)/2,z:c.narrow?f.z:(region.z0+region.z1)/2};
+  const {name,clue}=cardFor(f);
+  const area=`${south?'lower':'upper'} ${east?'right':'left'} of the district`;
+  const location=c.narrow?'Look inside the smaller ring.':`Try the ${area}.`;
+  note(660, 0, .25, 'sine');
+  say(save.settings.kid?location:`${name}. ${clue}. ${location}`,5000);
+  keep();
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+  syncSoundEffects();
+});
 if (native) {
   window.whosHidingEntitlement = unlocked => {
     if (nativePaid === unlocked) return;
@@ -441,6 +543,7 @@ if (native) {
   window.whosHidingBack = () => {
     if (perf) return postNative('benchmark-exit');
     if (playing) pause();
+    else if (pauseSettings) showPause();
     else if (!$('veil').hidden && !$('sheet').querySelector('[data-a="on"]')) back();
     else screen();
   };
@@ -525,9 +628,18 @@ function frame(now) {
     $('compass').querySelector('i').style.transform = `scaleX(${compassReady(hunt, clock) ? 0 : 1 - (clock - hunt.compassAt) / COMPASS_MS})`;
     const on = compassAim && clock < compassAim.until && !perf;
     if (on) {
-      const f = made.figures[compassAim.id], p = view.toScreen(f.x, f.y + .3, f.z), { w, h } = view.view, off = p.x < 0 || p.x > w || p.y < 0 || p.y > h, r = Math.min(w, h) * (compassAim.narrow ? .06 : .15);
-      $('glow').className = off ? '' : compassAim.narrow ? 'on narrow' : 'on'; $('glow').style.left = `${p.x + compassAim.ox * r}px`; $('glow').style.top = `${p.y + compassAim.oz * r}px`;
-      $('arrow').className = off ? 'on' : ''; const a = Math.atan2(p.y - h / 2, p.x - w / 2); $('arrow').style.cssText = `left:${Math.max(40, Math.min(w - 110, p.x))}px;top:${Math.max(40, Math.min(h - 40, p.y))}px;transform:rotate(${a}rad)`;
+      const {x,z,region}=compassAim, p=view.toScreen(x,0,z);
+      const {w,h}=view.view;
+      const corner=region?view.toScreen(region.x1,0,region.z1):null;
+      const halfW=corner?Math.abs(corner.x-p.x):Math.min(w,h)*.13;
+      const halfH=corner?Math.abs(corner.y-p.y):halfW;
+      const off=p.x+halfW<0 || p.x-halfW>w || p.y+halfH<0 || p.y-halfH>h;
+      const glow=$('glow');
+      glow.className=off?'':region?'on region':'on narrow';
+      glow.style.cssText=`left:${p.x}px;top:${p.y}px;width:${2*halfW}px;height:${2*halfH}px`;
+      $('arrow').className=off?'on':'';
+      const a=Math.atan2(p.y-h/2,p.x-w/2);
+      $('arrow').style.cssText=`left:${Math.max(40,Math.min(w-110,p.x))}px;top:${Math.max(65,Math.min(h-40,p.y))}px;transform:rotate(${a}rad)`;
     } else { $('glow').className = ''; $('arrow').className = ''; }
   }
   if (perf && now > 3000) {

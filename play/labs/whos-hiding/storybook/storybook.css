@@ -1,0 +1,35 @@
+html{height:100%;background:#20382b}
+body{min-height:0;height:100dvh;background:var(--paper)}
+main{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{display:flex;align-items:center;gap:clamp(6px,1.5vw,16px);padding:6px max(12px,var(--safe-right)) 6px max(12px,var(--safe-left))}
+header{padding-top:max(6px,var(--safe-top));justify-content:space-between}
+header .exit{min-width:44px;padding-inline:12px;font-size:.86rem}
+header h1{flex:1;margin:0;font:750 clamp(1.1rem,2.8vw,2.2rem)/1 var(--title)}
+header h1 small{display:block;margin-bottom:3px;color:var(--spruce);font:800 .67rem var(--body);letter-spacing:.09em;text-transform:uppercase}
+.status{white-space:nowrap;font-weight:800;color:var(--spruce);padding:4px 8px;border-radius:10px;background:var(--leaf)}
+.star{color:#744718;font-size:1.35rem}
+#scene{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:grab;background:#20382b;isolation:isolate}
+#scene:active{cursor:grabbing}
+#world{position:absolute;width:1672px;height:941px;transform-origin:0 0;pointer-events:none}
+#art{width:100%;height:100%;object-fit:fill}
+#region{position:absolute;border:5px dashed #fff7b6;background:#ecde4540;box-shadow:inset 0 0 0 3px #513c21}
+.marker{position:absolute;display:grid;place-items:center;width:38px;height:38px;translate:-50% -50%;border:2px solid #fff3c4;border-radius:50%;background:#2e5a42;color:#fff3c4;font-size:24px;line-height:1;box-shadow:0 2px 5px #33271b88}
+.marker.golden{background:#784911}
+#notice{position:absolute;inset:auto max(10px,var(--safe-right)) 8px max(10px,var(--safe-left));margin:auto;width:fit-content;max-width:100%;border-radius:12px;background:#20382bec;color:#fff3d4;padding:4px 12px;text-align:center;pointer-events:none;font-weight:700}
+#notice:empty{display:none}
+.crosshair{display:none;position:absolute;inset:50% auto auto 50%;translate:-50% -50%;color:white;text-shadow:0 1px 3px black;font-size:28px;pointer-events:none}
+#scene:focus-visible .crosshair{display:block}
+footer{padding-bottom:max(6px,var(--safe-bottom));justify-content:space-between}
+.tools{display:flex;align-items:center;gap:5px}
+.tools .button{padding-inline:11px}
+#tray{display:flex;gap:clamp(4px,1vw,10px);padding:0;margin:0;list-style:none}
+#tray button{display:block;width:clamp(44px,9vw,66px);aspect-ratio:1;padding:1px;border:2px solid var(--plum);border-radius:10px;background:var(--cream);overflow:hidden}
+#tray span{display:block;width:100%;height:100%;border-radius:7px;background-image:url("harvest-fair.webp");background-repeat:no-repeat}
+dialog{max-width:min(90%,35rem);background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+dialog::backdrop{background:#17271f9e}
+dialog h2{margin-top:0}
+dialog .actions{flex-wrap:wrap}
+@media(max-width:430px){
+  footer{flex-wrap:wrap;justify-content:center}
+  header h1{font-size:1rem}
+}

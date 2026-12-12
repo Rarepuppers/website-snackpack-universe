@@ -29,6 +29,10 @@ for(const node of document.nodes) {
 }
 const audio='assets/audio/';
 const media=['find.ogg','find.m4a','harvest-theme.ogg','harvest-theme.m4a'];
+const alternates=['market-morning','orchard-stroll'].flatMap(track=>['ogg','m4a'].map(ext=>track+'.'+ext));
+const alternateBytes=(await Promise.all(alternates.map(name=>stat(new URL('../'+audio+name,import.meta.url))))).reduce((n,file)=>n+file.size,0);
+assert(alternateBytes<=2.5*1024**2,'Alternate tracks exceed the compressed audio budget');
+console.log(`PASS two alternate tracks in both formats, ${alternateBytes.toLocaleString()} bytes`);
 const bytes=file.length+(await Promise.all(media.map(name=>stat(new URL('../'+audio+name,import.meta.url))))).reduce((n,item)=>n+item.size,0);
 assert(bytes<6_000_000,'Bakery art and audio exceed 6 MB');
 console.log(`PASS ${bank.size} meshes, attachment anchors, masks, triangle limits, ${bytes.toLocaleString()} bytes including both audio formats`);

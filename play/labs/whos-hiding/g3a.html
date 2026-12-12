@@ -12,8 +12,9 @@
 <body data-edition="g3a">
 <canvas id="view" aria-label="The Harvest Fair. Drag to look around and tap the characters on your cards."></canvas>
 <div id="glow" aria-hidden="true"></div><div id="arrow" aria-hidden="true">➤</div><div id="bubbles" aria-hidden="true"></div>
+<div id="find-ring" aria-hidden="true" hidden></div><div id="find-feedback" aria-hidden="true" hidden></div>
 <div id="hud" class="hunt" hidden>
-  <div id="top" class="hunt-toolbar"><button id="menu" class="icon-button" aria-label="Pause">Ⅱ</button><b id="count" class="hunt-pill"></b><span id="gold" class="hunt-pill" title="Golden snack">☆</span><span id="secrets" class="hunt-pill"></span></div>
+  <div id="top" class="hunt-toolbar"><button id="menu" class="icon-button" aria-label="Pause">Ⅱ</button><button id="mute" class="icon-button" type="button" aria-label="Mute game audio" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M10 7 6 10H3v4h3l4 3z"/><path class="sound-waves" d="M14 9a4 4 0 0 1 0 6m3-8a7 7 0 0 1 0 10"/><path class="sound-cross" d="m15 10 5 5m0-5-5 5"/></svg></button><b id="count" class="hunt-pill"></b><span id="gold" class="hunt-pill" title="Golden snack">☆</span><span id="secrets" class="hunt-pill"></span></div>
   <div class="hud-tools"><button class="button" id="compass" aria-label="Compass hint"><i></i><span aria-hidden="true">◉</span><span>Hint</span></button><button type="button" id="loupe-button" class="icon-button" aria-label="Toggle magnifier" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4m-9.5-13v7M7 10.5h7"/></svg></button></div>
   <ul id="tray" class="target-tray" aria-label="Who to find"></ul>
 </div>
