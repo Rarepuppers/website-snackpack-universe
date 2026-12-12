@@ -22,9 +22,9 @@ export function createGame(seed=12, stress=false, shopId='bakery') {
     wallet:stress ? 220 : 0, tills:[0,0], sold:0, revenue:0, paid:0, padSpend:0,
     completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
     shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
-    finish:null,cards:[],assistEnabled:false,training:0,idle:0,auto:false,route:null,
+    lost:{},menuSold:[],finish:null,cards:[],assistEnabled:false,training:0,idle:0,auto:false,route:null,
     items:{snack:0,house:0}, boost:null, service:newService(), sales:[], stars:0, incomeTargetSince:null, order:null,
-    ...(shop.id==='bakery' ? {breadLesson:[],firstShift:'active',mabelOrder:null} : {}),
+    ...(shop.id==='bakery' ? {toaster:{stock:0,left:0,queue:0},junior:false,breadLesson:[],firstShift:'active',mabelOrder:null} : {}),
     upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
     stations:Object.fromEntries(shop.stations.map(data => [
       data.id,{...data, level:0, inputs:{}, ready:[], cycleAt:0, baking:null, stock:0},
@@ -231,6 +231,31 @@ function updateMachines(state,active) {
   }
 }
 
+export const toastStand={id:'toast',sells:'toast',x:5.1,z:-2.1,reach:[-1.36,0]};
+export function toastBread(s) {
+  const t=s.toaster;
+  if (s.shopId!=='bakery' || s.paid<2 || !t || s.player.item!=='bread' || !s.player.count ||
+      t.queue>=2 || t.stock+t.queue>=4) return false;
+  if (!--s.player.count) s.player.item=null;
+  if (!t.queue++) t.left=60;
+  return true;
+}
+export const juniorCost=20;
+export function hireJunior(s) {
+  if (s.shopId!=='bakery' || s.paid<3 || s.paid>=7 || s.junior || s.wallet<juniorCost ||
+    (s.paid===6 && bakery.pads[6].cost-s.padSpend<=juniorCost)) return false;
+  s.wallet-=juniorCost;
+  s.junior=true;
+  if (s.paid===6) s.padSpend+=juniorCost;
+  return true;
+}
+
+function juniorTask(active) {
+  const source=active.find(t=>t.recipe==='oven' && t.ready.includes('bread'));
+  const target=active.filter(t=>t.sells==='bread' && t.stock<t.capacity).sort((a,b)=>a.stock-b.stock)[0];
+  if (source && target) return {source,target,item:'bread',count:1};
+}
+
 function spawnShopper(state) {
   const shop=shopFor(state);
   const lineup=shop.cast ?? cast;
@@ -261,25 +286,46 @@ function earn(state,price,count,item,lane=0) {
   return automatic;
 }
 
+function displayRate(state) {
+  const shop=shopFor(state);
+  return (state.paid>=shop.displayPad ? 1.2 : 1)*(state.paid>=shop.pads.length ? 1.25 : 1);
+}
+
+function menuPrice(state,item) {
+  return item==='toast' ? 8 : shopFor(state).prices[item];
+}
+
+export function singlePrice(state,item) {
+  return Math.round(menuPrice(state,item)*displayRate(state));
+}
+
 function recordSale(state,person,automated) {
   const shop=shopFor(state);
-  const perItem=shop.prices[person.item];
+  const lines=[person,...(person.extra ? [person.extra] : [])];
   const correctCriticOrder=person.special==='critic' && person.item===shop.specials.critic;
-  let price=Math.round(person.count*perItem*(state.paid>=shop.displayPad ? 1.2 : 1)*
-    (state.paid>=shop.pads.length ? 1.25 : 1)*(correctCriticOrder ? 1.45 : 1));
+  const rate=displayRate(state);
+  const unit=item=>menuPrice(state,item);
+  let price=Math.round(person.count*unit(person.item)*rate*(correctCriticOrder ? 1.45 : 1));
+  if (person.extra) price+=Math.round(unit(person.extra.item)*rate);
   if (shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
   const automatic=earn(state,price,person.count,person.item,person.lane);
-  if (!automated && person.item==='bread' && state.breadLesson?.includes('stock') && !state.breadLesson.includes('sale')) {
+  for (const line of lines) if (!state.menuSold.includes(line.item)) state.menuSold.push(line.item);
+  if (person.extra) {
+    state.sold++;
+    if (state.order && !state.order.claimed && state.order.item===person.extra.item) state.order.progress++;
+  }
+  const bread=lines.find(line=>line.item==='bread');
+  if (!automated && bread && state.breadLesson?.includes('stock') && !state.breadLesson.includes('sale')) {
     state.breadLesson.push('sale');
   }
-  if (!automated && person.item==='bread' && state.shopId==='bakery') {
+  if (!automated && bread && state.shopId==='bakery') {
     if (automatic && state.firstShift==='active' && state.breadLesson?.includes('sale')) state.firstShift='complete';
     if (state.mabelOrder && !state.mabelOrder.claimed) {
-      state.mabelOrder.sold=Math.min(mabelRequest.count,state.mabelOrder.sold+person.count);
+      state.mabelOrder.sold=Math.min(mabelRequest.count,state.mabelOrder.sold+bread.count);
     }
   }
   event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',
-    {amount:price,automatic,item:person.item,units:person.count,reserve:person.reserve});
+    {amount:price,automatic,item:person.item,units:person.count,reserve:person.reserve,extra:person.extra});
 }
 
 function updateDispatch(state,active) {
@@ -323,6 +369,9 @@ function updateShoppers(state,active,automated) {
   const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane)
     .sort((a,b)=>a.since-b.since || a.id-b.id));
   const shelves=active.filter(station=>station.sells);
+  const basket=state.toaster;
+  if (basket?.stock) shelves.push({...toastStand,stock:basket.stock});
+  const products=[...new Set(shelves.map(shelf=>shelf.sells))];
   state.shoppers=state.shoppers.filter(person=>{
     if (person.phase==='exit') return !toward(person,shop.door,3.2);
     if (person.phase==='cafe') {
@@ -339,27 +388,76 @@ function updateShoppers(state,active,automated) {
       }
       return true;
     }
-    const products=[...new Set(shelves.map(shelf=>shelf.sells))];
-    const preferred=shop.specials?.[person.special] ?? products[person.id%products.length];
-    const shelf=shelves.find(candidate=>candidate.sells===preferred && candidate.stock) ??
-      (person.special && state.elapsed-person.since<8 ? shelves.find(candidate=>candidate.sells===preferred) : null) ??
-      shelves.find(candidate=>candidate.stock>=person.quantity) ?? shelves.find(candidate=>candidate.stock) ?? shelves[0];
-    const atShelf=toward(person,approach(shelf),3.2);
-    if (atShelf && shelf.stock) {
-      person.count=Math.min(shelf.stock,person.quantity);
-      person.item=shelf.sells;
-      shelf.stock-=person.count;
-      person.reserve=shelf.stock>0;
+    const checkout=()=>{
       person.phase='checkout';
       person.lane=shop.specials ? Number(person.special==='driveThru') : state.paid>=shop.lanePad ? person.id%2 : 0;
       person.since=state.elapsed;
       event(state,'shopper_happy',{shopper:person.id,item:person.item});
-    } else if (state.elapsed-person.since>20) {
+    };
+    const now=state.elapsed;
+    if (person.phase==='extra') {
+      const other=shelves.find(t=>t.id===person.browse);
+      if (!other?.stock || now>=person.deadline) checkout();
+      else if (toward(person,approach(other),3.2)) {
+        other.stock--;
+        if (other.id==='toast') basket.stock--;
+        person.extra={item:other.sells,count:1,reserve:other.stock>0};
+        checkout();
+      }
+      return true;
+    }
+    const preferred=shop.specials?.[person.special] ?? products[person.id%products.length];
+    const specialWait=person.special && now-person.since<8;
+    let shelf=shelves.find(t=>t.id===person.browse);
+    if (!shelf) {
+      shelf=shelves.find(t=>t.sells===preferred && t.stock) ||
+        (specialWait && shelves.find(t=>t.sells===preferred)) || shelves.find(t=>t.stock) ||
+        shelves[person.id%shelves.length];
+      person.browse=shelf.id;
+    }
+    if (now>=Math.min(person.deadline ?? Infinity,person.since+30)) {
       person.phase='exit';
+      state.lost[shelf.sells]=(state.lost[shelf.sells] ?? 0)+1;
       event(state,'shopper_sad',{shopper:person.id,item:shelf.sells});
-    } else if (atShelf && person.waitingFor!==shelf.sells) {
-      person.waitingFor=shelf.sells;
+      return true;
+    }
+    const point=approach(shelf);
+    if (person.id && !person.special) point.z+=(person.id%3-1)*.38;
+    if (!toward(person,point,shop.id==='diner' ? 3.45 : 3.2)) return true;
+    person.deadline ??= Math.min(person.since+30,now+(person.quantity===3 ? 25 : 18));
+    if (shelf.stock) {
+      const other=!person.special && person.id%5===4 && person.quantity>1 && state.menuSold.length>=2 &&
+        shelves.find(t=>t.sells!==shelf.sells && t.stock>=2);
+      person.count=Math.min(shelf.stock,person.quantity-(other ? 1 : 0));
+      person.item=shelf.sells;
+      shelf.stock-=person.count;
+      if (shelf.id==='toast') basket.stock-=person.count;
+      person.reserve=shelf.stock>0;
+      if (other) {
+        person.phase='extra';
+        person.browse=other.id;
+        event(state,'shopper_try',{shopper:person.id,item:other.sells});
+      } else checkout();
+      return true;
+    }
+    if (!person.inspectUntil) {
+      person.inspectUntil=now+1.2;
       if (!automated) event(state,'shopper_wait',{shopper:person.id,item:shelf.sells});
+    }
+    if (person.deadline-now<=5 && !person.warned) {
+      person.warned=true;
+      if (!automated) event(state,'shopper_last',{shopper:person.id,item:shelf.sells});
+    }
+    if (now>=person.inspectUntil && !specialWait) {
+      const next=shelves.find(t=>t.stock) ??
+        (!person.visited && shelves.find(t=>t.id!==shelf.id && t.sells!==shelf.sells)) ??
+        (!person.visited && shelves.find(t=>t.id!==shelf.id));
+      if (next) {
+        person.visited=shelf.id;
+        person.browse=next.id;
+        person.inspectUntil=0;
+        if (!automated && next.stock) event(state,'shopper_try',{shopper:person.id,item:next.sells});
+      }
     }
     return true;
   });
@@ -423,19 +521,22 @@ export function assignTask(state,role='all',away=false) {
 
 function helpers(state,active,automated) {
   for (const rule of shopFor(state).helpers) {
-    if (state.paid<rule.pad) continue;
+    const junior=state.junior && rule.id==='stocker' && state.paid<7;
+    if (state.paid<rule.pad && !junior) continue;
     if (!state.helpers.some(person=>person.id===rule.id)) {
       state.helpers.push({...actor(rule.x,rule.z),id:rule.id,role:rule.role,model:rule.model,nextJob:0,job:null});
       event(state,'helper_hired');
     }
   }
   for (const person of state.helpers) {
+    const junior=state.junior && person.id==='stocker';
+    if (junior && automated) continue;
     if (!person.job && person.parked) {
       Object.assign(person,person.parked);
       delete person.parked;
     }
     if (!person.job && state.elapsed>=person.nextJob) {
-      const task=assignTask(state,person.role,automated);
+      const task=junior ? juniorTask(active) : assignTask(state,person.role,automated);
       person.nextJob=state.elapsed+.48;
       if (task) {
         person.job={source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};
@@ -445,7 +546,7 @@ function helpers(state,active,automated) {
     if (!person.job) { person.moving=false; continue; }
     const job=person.job;
     let station=state.stations[job.picking ? job.source : job.target];
-    const speed=3.25*(1+.16*state.upgrades.helperSpeed)*(!automated && state.boost?.id==='snack' ? 1.25 : 1);
+    const speed=3.25*(junior ? .65 : 1)*(1+.16*state.upgrades.helperSpeed)*(!automated && state.boost?.id==='snack' ? 1.25 : 1);
     if (job.picking && (person.count>=job.limit || (!station.supply && !station.ready.includes(job.item)))) {
       if (person.count) job.picking=false;
       else person.job=null;
@@ -457,7 +558,7 @@ function helpers(state,active,automated) {
         person.moving=false;
         // An old save or a simultaneous drop can leave every worker holding
         // inputs for full machines. Park one stack and clear an output rack.
-        if (!person.parked && person.count && state.tick%30===0) {
+        if (!junior && !person.parked && person.count && state.tick%30===0) {
           const delivery=active.find(rack=>rack.ready.length && rack.ready.some(item=>
             active.some(out=>out.sells===item && freeSpace(out,item)>0)));
           const out=delivery && active.find(t=>t.sells && delivery.ready.includes(t.sells) && freeSpace(t,t.sells)>0);
@@ -595,6 +696,8 @@ function updatePlayer(state,direction,active,target) {
     if (pad.cost-state.padSpend<1e-6) {
       state.padSpend=0;
       state.paid+=1;
+      if (state.junior && state.paid===6) state.padSpend=juniorCost;
+      if (state.junior && state.paid===7) state.junior=false;
       state.completed.push(state.elapsed);
       if (state.paid===shop.rushPad) state.nextRush=state.elapsed+5;
       event(state,'pad_build',{pad:state.paid});
@@ -612,6 +715,12 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
     const idle=state.assistEnabled && canAssist(state) && !direction.x && !direction.z && (!target || target.arrived);
     if (!idle) interrupt(state);
     if (!idle || !assist(state,active)) updatePlayer(state,direction,active,target);
+  }
+  const toaster=state.toaster;
+  if (toaster?.queue && !--toaster.left) {
+    toaster.stock++;
+    if (--toaster.queue) toaster.left=60;
+    if (!automated) event(state,'toast_ready');
   }
   updateMachines(state,active);
   if (shopFor(state).dispatch) updateDispatch(state,active);

@@ -138,10 +138,12 @@ export function serviceEvents(state) {
       count(e.station);
       if (e.load>=2) count('double');
     } else if (['register_bell','critic_happy','drive_thru_chime'].includes(e.kind)) {
-      count(e.item,e.units,brief?.id==='picnic' || brief?.id==='combo');
+      const eligible=brief?.id==='picnic' || brief?.id==='combo';
+      count(e.item,e.units,eligible);
+      if (e.extra) count(e.extra.item,1,eligible);
       if (e.kind==='critic_happy') count('critic');
       if (e.kind==='drive_thru_chime' && e.item==='meal') count('window');
-      if (e.item==='bread' && e.reserve && service.counts.cake) count('reserve');
+      if (((e.item==='bread' && e.reserve) || (e.extra?.item==='bread' && e.extra.reserve)) && service.counts.cake) count('reserve');
     }
   }
 }

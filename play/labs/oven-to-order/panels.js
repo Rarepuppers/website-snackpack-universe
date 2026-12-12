@@ -1,5 +1,5 @@
 import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
-import { training, assistStats, canAssist } from './engine.js';
+import { singlePrice, juniorCost, training, assistStats, canAssist } from './engine.js';
 import { counterPanel, illustration, proofText } from './counter.js';
 import { current, focusOptions, offers, ready, requests } from './service.js';
 import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
@@ -60,6 +60,8 @@ export function showPanel(name,context) {
     heading(shop.title+' paused');
     button('Resume shift',close);
     button('Find me',context.findMe,true);
+    if (state.toaster && state.paid>=2) button('Toaster',()=>open('toaster'),true);
+    if (state.paid>=shop.cashierPad) button(state.toaster && !state.junior && state.paid<7 ? 'Crew · Hire junior' : 'Crew',()=>open('crew'),true);
     if (menuFor(state).length) button('Flavour bar',()=>open('flavours'),true);
     if (requests(state).length || offers(state).length) {
       button(ready(state) ? 'Visitors · Claim stamp' : 'Visitors',()=>open('visitors'),true);
@@ -78,6 +80,39 @@ export function showPanel(name,context) {
     },true);
     if (previewing) button('Return to saved shift',endPreview,true);
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
+  } else if (name==='toaster') {
+    heading('Toast basket');
+    const {stock,queue,left}=state.toaster;
+    row('Golden toast · '+price(singlePrice(state,'toast')),'One loaf · 2 seconds · Shoppers buy directly from the basket.','art/toast');
+    row('Basket · '+stock+' / 4',queue ? 'Toasting · '+Math.ceil(left/30)+'s'+(queue===2 ? ' · 1 waiting' : '') : 'Toaster ready','art/bread');
+    const loaves=state.player.item==='bread' ? state.player.count : 0;
+    const reason=stock+queue>=4 ? 'Basket full' : queue>=2 ? 'Both slots busy' : !loaves ? 'Bring a loaf from an oven' : '';
+    paragraph('Tray · '+loaves+' '+(loaves===1 ? 'loaf' : 'loaves'));
+    button(reason || 'Toast one loaf · '+price(singlePrice(state,'bread'))+' → '+price(singlePrice(state,'toast')),context.bakeToast).disabled=!!reason;
+    button('Back to shift',close,true);
+  } else if (name==='crew') {
+    heading('Your crew');
+    row(shop.dispatch ? 'Dispatch clerk' : 'Cashier','Banks every payment automatically.','cash');
+    if (state.toaster && state.paid<7 && !state.junior) {
+      row('Junior · Bread runner','Carries one loaf from an oven to the emptiest bread shelf while you play.','helper');
+      const remaining=shop.pads[6].cost-(state.paid===6 ? state.padSpend : 0);
+      if (remaining<=juniorCost) paragraph('Finish hiring the stocker on the floor for '+price(Math.ceil(remaining))+'.');
+      else {
+        paragraph('The $20 hire goes toward the stocker at build 7. Your junior keeps the job.');
+        paragraph(price(state.wallet)+' available · '+(state.wallet>=juniorCost ? price(state.wallet-juniorCost)+' after hire' : price(Math.ceil(juniorCost-state.wallet))+' more needed'));
+        button('Hire junior · $20',context.hire).disabled=state.wallet<juniorCost;
+      }
+    }
+    for (const worker of state.helpers) {
+      const rule=shop.helpers.find(r=>r.id===worker.id);
+      if (!rule) continue;
+      const job=worker.job;
+      const stop=job && state.stations[job.picking ? job.source : job.target];
+      const work=stop ? (job.picking ? 'Picking up ' : 'Delivering ')+goods[job.item]+' · '+(stop.label ?? stationNames[stop.id] ?? stop.id) :
+        state.junior ? 'Waiting for bread or shelf space' : 'Waiting for an open job';
+      row(state.junior ? 'Junior · $20 toward stocker' : shop.pads[rule.pad-1].title.replace(/^Hire /,''),work,'helper');
+    }
+    button('Back to shift',close,true);
   } else if (name==='guide') {
     heading('Shift guide');
     button('Equipment',()=>open('equipment'),true);
@@ -99,6 +134,9 @@ export function showPanel(name,context) {
         'Income goal reached. '+(state.stars<2 ? 'Finish the service challenge for three stars.' : '') :
         'Hold '+price(shop.bonusTarget)+' per minute for 60 seconds. '+seconds+' / 60 s.','cash');
     }
+    if (state.toaster && state.paid>=2) row('Toast · '+state.toaster.stock+' / 4','Bring bread to the toaster. Each slice sells for '+price(singlePrice(state,'toast'))+'.','art/toast');
+    const missed=Object.entries(state.lost).sort((a,b)=>b[1]-a[1]);
+    if (missed.length) row('Unserved shoppers · '+missed.reduce((n,[,count])=>n+count,0),'Most missed · '+goods[missed[0][0]]+' ×'+missed[0][1],'art/'+missed[0][0]);
     for (const {item,base,unlock,stock,capacity,route} of productionLines(state)) {
       const label=goods[item][0].toUpperCase()+goods[item].slice(1);
       const status=state.paid<unlock ? 'Sell at build '+unlock :
@@ -273,6 +311,7 @@ export function showPanel(name,context) {
     if (shop.id==='bakery') paragraph(state.cards.length===3 ? 'Berry apron unlocked · Wear it in Wardrobe' : 'Collect three Bakery cards for a berry apron.');
   } else if (name==='upgrade') {
     heading('Upgrade desk');
+    button(state.toaster && !state.junior && state.paid<7 ? 'Crew · Hire junior' : 'Crew',()=>open('crew'),true);
     if (canAssist(state)) button('Idle assistance · '+(state.assistEnabled ? 'On' : 'Off'),()=>open('assist'),true);
     else paragraph('Idle assistance opens with your first carrier at build '+crewUnlock(shop)+'.');
     if (shop.id==='bakery') button('Improve equipment',()=>open('equipment'),true);

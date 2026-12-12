@@ -3,7 +3,7 @@ import { counters, specials } from './service.js';
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
 import { approach, bakery, recipes } from './data/shops.js';
-import { activeStation, order } from './engine.js';
+import { activeStation, order, toastStand } from './engine.js';
 
 import { asset } from './resources.js';
 const vertexPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .79 });
@@ -162,6 +162,22 @@ export class BakeryView {
     this.items=Object.fromEntries([...itemNames].map(name=>[
       name,instances(this.world,this.copy('item_'+name),120),
     ]));
+    if (shop.id==='bakery') {
+      const stand=this.toaster=new THREE.Group();
+      this.world.add(stand);
+      stand.position.set(toastStand.x,0,toastStand.z);
+      block(stand,0,.4,0,1.66,.8,.91,'#ae6038');
+      block(stand,0,.84,0,1.78,.12,.98,'#ffda8a');
+      block(stand,.41,1.11,0,.72,.45,.66,'#468d86');
+      for (const z of [-.14,.14]) block(stand,.41,1.34,z,.5,.04,.09,'#523420');
+      this.toastLight=block(stand,.4,1.13,.34,.18,.12,.04,'#fff2d2');
+      for (let i=0;i<5;i++) block(stand,-.76+.16*i,.95,.02,.16,.12,.76,i%2 ? '#ce5549' : '#fff0cb');
+      const slice=new THREE.Group();
+      block(slice,0,0,0,.32,.085,.31,'#a64f27');
+      block(slice,0,.05,0,.26,.025,.25,'#ffc05e');
+      block(slice,0,.073,0,.12,.025,.09,'#fff0a0');
+      this.items.toast=instances(this.world,slice,40);
+    }
     this.effects=[];
     this.spriteEffects=[];
     this.effectTextures=new Map();
@@ -575,6 +591,11 @@ export class BakeryView {
       }
     };
 
+    if (this.toaster) {
+      this.toaster.visible=state.paid>=2;
+      this.toastLight.material=paint(state.toaster.queue ? '#ff8536' : '#fff2d2');
+      for (let i=0;i<state.toaster.stock;i++) stacks.toast.push([toastStand.x-.61+.38*(i%2),1.08,toastStand.z-.19+.38*Math.floor(i/2),0]);
+    }
     this.drawCounter(state,stacks,now);
     this.dress(state);
     this.drawTrucks(state,events,now);
@@ -602,6 +623,7 @@ export class BakeryView {
       const model = worker.model ?? (worker.role==='bake' ? 'helper_baker' : 'helper_stocker');
       if (!this.helpers.has(worker.id)) this.helpers.set(worker.id,rig(this.place(model,0,0),1.08));
       const toy=this.helpers.get(worker.id);
+      toy.model.scale.setScalar(state.junior ? .88 : 1.08);
       toy.model.visible=true;
       this.drawActor(worker.id,toy,worker,now);
       stack(toy,worker,worker.count,.85);
@@ -643,6 +665,7 @@ export class BakeryView {
       const toy = this.shoppers.get(person.id);
       this.drawActor(person.id, toy, person, now);
       stack(toy, person, person.count, .72);
+      if (person.extra) stack(toy,{...person,...person.extra,offset:.32},1,.72);
     }
     if (this.shadowPad !== state.paid) {
       this.shadowPad = state.paid;

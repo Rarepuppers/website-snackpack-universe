@@ -8,7 +8,7 @@ export const defaults={
   marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
-const persisted=['finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
+const persisted=['junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
 const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
 
@@ -122,6 +122,16 @@ function* replay(value,now,sliced) {
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;
   const clamp=(value,max)=>Number.isInteger(value) ? Math.max(0,Math.min(value,max)) : 0;
+  const menu=Object.keys(shopFor(state).prices);
+  if (state.shopId==='bakery') {
+    menu.push('toast');
+    state.junior=state.paid>=3 && state.paid<7 && state.junior===true;
+    const stock=clamp(state.toaster?.stock,4);
+    const queue=clamp(state.toaster?.queue,Math.min(2,4-stock));
+    state.toaster={stock,queue,left:queue ? Math.max(1,clamp(state.toaster?.left,60)) : 0};
+  }
+  state.menuSold=menu.filter(item=>state.menuSold?.includes?.(item));
+  state.lost=Object.fromEntries(menu.filter(item=>state.lost?.[item]).map(item=>[item,clamp(state.lost[item],999999)]));
   state.training=clamp(state.training,4);
   state.assistEnabled=state.assistEnabled===true;
   restoreFinish(state,saved.game);

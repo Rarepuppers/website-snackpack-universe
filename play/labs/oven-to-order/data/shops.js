@@ -4,7 +4,7 @@ import { depot, depotGoods, depotRecipes } from './depot.js';
 export const goods = {
   ...dinerGoods,
   ...depotGoods,
-  flour: 'flour', dough: 'dough', bread: 'bread', butter: 'butter',
+  flour: 'flour', dough: 'dough', bread: 'bread', toast:'toast', butter: 'butter',
   pastry: 'unbaked croissants', croissant: 'croissants', eggs: 'cake kits',
   batter: 'batter', cake_plain: 'plain cakes', cake: 'cakes',
 };

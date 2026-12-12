@@ -1,5 +1,5 @@
 import { menuFor, finishAction, premium } from './finishes.js';
-import { assistStats, canAssist, crewUnlock, interrupt, train } from './engine.js';
+import { hireJunior, toastBread, toastStand, assistStats, canAssist, crewUnlock, interrupt, train } from './engine.js';
 import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
 import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
 import { improve, useItem, boostLabel, outputLimit, acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
@@ -30,6 +30,9 @@ const arcadeElement=addLabel('More Games');
 arcadeElement.action=()=>openPanel('arcade');
 const requestElement=addLabel('Mabel’s request');
 requestElement.classList.add('request-pin');
+const toasterLabel=addLabel('Toaster');
+toasterLabel.classList.add('request-pin');
+toasterLabel.action=()=>openPanel('toaster');
 const counterElement=addLabel('Specials');
 counterElement.classList.add('counter-pin');
 counterElement.action=()=>openPanel(state.finish || state.paid<specialPad ? 'flavours' : 'specials');
@@ -127,7 +130,7 @@ function layoutLabel(button,point,y,text,target=point) {
   const half=Math.max(40,text.length*(settings.bigText ? 7.15 : 6.45)+15)/2;
   const x=Math.max(half+4,Math.min(canvas.clientWidth-half-4,screen.x));
   const start=Math.max(safeTop,Math.min(safeBottom,screen.y));
-  const offset=[0,-24,24,-46,46].find(delta=>{
+  const offset=(button===labels.shelf2 ? [0,12,24,34,-34,46,-46] : [0,-24,24,-46,46]).find(delta=>{
     const y=start+delta;
     return y>=safeTop && y<=safeBottom && !labelRects.some(rect=>
       x-half<rect.right && x+half>rect.left && y-15<rect.bottom && y+15>rect.top);
@@ -230,7 +233,7 @@ function openPanel(name) {
   panelName=name;
   if (name==='daily') daily(state,Date.now());
   pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
-  if (['recipes','specials','flavours','assist'].includes(name)) {
+  if (['recipes','specials','flavours','assist','toaster','crew'].includes(name)) {
     destination=null;
     state.player.vx=state.player.vz=0;
     state.player.moving=false;
@@ -240,6 +243,18 @@ function openPanel(name) {
   showPanel(name,{
     state,settings,stationNames,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
     shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
+    bakeToast:()=>{
+      if (!toastBread(state)) return;
+      saveNow(true);
+      playSound('pop_1');
+      sheet.close();
+    },
+    hire:()=>{
+      if (!hireJunior(state)) return;
+      saveNow(true);
+      sheet.close();
+      toast('Junior hired · Bring dough to an oven');
+    },
     findMe:()=>{
       markerUntil=state.tick+60;
       destination=null;
@@ -407,19 +422,26 @@ function react(events, t) {
       toast('Flavour ready · Tap Serve at the counter');
       continue;
     }
+    if (event.kind==='toast_ready') {
+      playSound('oven_ding');
+      toast('Toast ready · Shoppers can buy it from the basket');
+      continue;
+    }
     if (event.kind==='crew_delivery') {
       const worker=shop.helpers.find(helper=>helper.id===event.worker);
       const station=state.stations[event.station];
       if (worker && station) {
-        const role=shop.pads[worker.pad-1].title.replace(/^Hire /,'');
+        const role=state.junior ? 'junior' : shop.pads[worker.pad-1].title.replace(/^Hire /,'');
         crewNotice=`${role.charAt(0).toUpperCase()+role.slice(1)} delivered ${goods[event.item]} to ${station.label ?? stationNames[station.id]}.`;
         floorCue={worker:event.worker,text:'Delivered '+goods[event.item],until:t+2};
       }
       continue;
     }
     if (event.shopper!==undefined && state.elapsed>=state.rushUntil && (!floorCue || t>=floorCue.until)) {
-      const text=event.kind==='shopper_wait' ? 'Waiting for '+goods[event.item] :
-        event.kind==='shopper_sad' ? 'Sold out · '+goods[event.item] :
+      const text=event.kind==='shopper_wait' ? 'Any '+goods[event.item]+' left?' :
+        event.kind==='shopper_last' ? '5s left for '+goods[event.item] :
+        event.kind==='shopper_try' ? 'I’ll try '+goods[event.item] :
+        event.kind==='shopper_sad' ? 'No '+goods[event.item]+' today' :
         event.kind==='shopper_happy' ? 'In line · '+goods[event.item] : null;
       if (text) floorCue={shopper:event.shopper,text,until:t+2};
     }
@@ -460,11 +482,12 @@ function react(events, t) {
     if (event.kind==='rush') playSound('rush_hour_bell');
     if (event.kind==='pad_build') {
       saveNow(true);
+      if (shop.id==='bakery' && event.pad===2) toast('Toaster open · Bring a loaf for an $8 sale');
       if (event.pad===crewUnlock(shop)) toast('Try idle assistance in Upgrades');
       if (event.pad===6 && menuFor(state).length) toast('Flavour bar open · Bring '+(shop.id==='diner' ? 'popcorn' : 'bread')+' to the counter');
       else if (event.pad===visitorPad) toast('A visitor has a request · Open Visitors in Pause');
       if (specials[shop.id].some(r=>r.pad===event.pad)) toast('New recipe · Open the Specials counter in Pause');
-      if (event.pad===shop.cashierPad && !announcedCashier) { toast(shop.dispatch ? 'The dispatch clerk collects truck payments.' : 'The cashier collects your sales for you now.'); announcedCashier=true; }
+      if (event.pad===shop.cashierPad && !announcedCashier) { toast(shop.id==='bakery' ? 'Cashier banks sales · Hire a junior in Pause → Crew' : shop.dispatch ? 'The dispatch clerk collects truck payments.' : 'The cashier collects your sales for you now.'); announcedCashier=true; }
       if (shop.id==='bakery' && event.pad===12) toast('Mabel: Cakes are on sale. Rush Hour starts in five seconds.');
       if (event.pad===shop.pads.length) {
         playSound('shop_complete');
@@ -654,7 +677,7 @@ function hud(now=performance.now()/1000) {
   element('tutorial-skip').hidden=!task;
   labelRects.length=0;
   binElement.hidden=!state.player.count;
-  if (state.player.count) layoutLabel(binElement,shop.bin,.8,'Bin',shop.bin);
+  if (state.player.count) layoutLabel(binElement,shop.bin,shop.id==='bakery' ? -.65 : .8,'Bin',shop.bin);
   const arcade=shop.decor.find(spec=>spec.id==='arcade_cabinet');
   arcadeElement.hidden=!arcade || state.paid<arcade.pad;
   const pad=order(state.paid,state);
@@ -662,12 +685,23 @@ function hud(now=performance.now()/1000) {
   if (pad) {
     const amount=pad.cost-state.padSpend;
     padElement.classList.toggle('ready',state.wallet+.001>=amount);
-    layoutLabel(padElement,pad,.35,pad.title+' · '+currency(Math.ceil(amount-1e-6)));
+    const title=pad.title+' · '+currency(Math.ceil(amount-1e-6));
+    const body=view.screen(state.player,.65);
+    const index=labelRects.length;
+    labelRects.push({left:body.x-10,right:body.x+10,top:body.y-12,bottom:body.y+12});
+    layoutLabel(padElement,pad,.35,title);
+    labelRects.splice(index,1);
+    if (padElement.hidden) layoutLabel(padElement,pad,.35,title);
   }
   if (!arcadeElement.hidden) layoutLabel(arcadeElement,arcade,1.30,'More Games');
   const lane=state.tills[0] ? 0 : 1;
   cashElement.hidden=!state.tills[lane];
   if (state.tills[lane]) layoutLabel(cashElement,lane ? shop.cash2 : shop.cash,.52,'Collect '+currency(state.tills[lane]));
+  toasterLabel.hidden=shop.id!=='bakery' || state.paid<2 || state.firstShift==='active';
+  if (!toasterLabel.hidden) {
+    const {queue,left,stock}=state.toaster;
+    layoutLabel(toasterLabel,toastStand,1.38,'Toast '+stock+'/4'+(queue ? ' · '+Math.ceil(left/30)+'s' : ''));
+  }
   for (const [stationId,label] of Object.entries(labels)) {
     const station=state.stations[stationId];
     label.hidden=!activeStation(state,station) || stationId==='register2';
@@ -849,7 +883,8 @@ window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
   if (counting) return;
-  if (sheet.open && panelName==='assist') openPanel('upgrade');
+  if (sheet.open && ['toaster','crew'].includes(panelName)) openPanel('pause');
+  else if (sheet.open && panelName==='assist') openPanel('upgrade');
   else if (sheet.open && panelName==='flavours') openPanel('pause');
   else if (sheet.open && panelName==='specials') openPanel('visitors');
   else if (sheet.open && ['recipes','guide','visitors'].includes(panelName)) openPanel('pause');
