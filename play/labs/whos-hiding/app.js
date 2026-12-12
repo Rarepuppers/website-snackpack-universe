@@ -529,20 +529,16 @@ function frame(now) {
           over33Ms:frames.filter(ms=>ms>33.4).length,drawCalls:perf.calls,triangles:perf.tris,
           pixelRatio:Math.min(devicePixelRatio,2),size:`${view.view.w}x${view.view.h}`,
         };
-        $('perf').textContent=JSON.stringify(perf.done,null,1);
+        $('perf-output').textContent=JSON.stringify(perf.done,null,1);
         console.log('WHPERF',JSON.stringify(perf.done));
         if (native) {
           postNative('benchmark-result',perf.done);
-          const exit=document.createElement('button');
-          exit.type='button';
-          exit.textContent='Back to game';
-          exit.className='button';
-          exit.style.pointerEvents='auto';
+          const exit=$('perf-exit');
           exit.onclick=()=>postNative('benchmark-exit');
-          $('perf').append(document.createElement('br'),exit);
+          exit.hidden=false;
         }
       }
-      else $('perf').textContent = `measuring ${made.count} figures…`;
+      else $('perf-output').textContent = `measuring ${made.count} figures…`;
     }
   }
 }

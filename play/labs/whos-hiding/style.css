@@ -26,7 +26,20 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .bubble{position:fixed;left:0;top:0;background:#fff;border:2.5px solid #33262b;border-radius:14px;padding:4px 10px;pointer-events:none;white-space:nowrap;z-index:2}
 .bit{position:fixed;width:9px;height:9px;pointer-events:none;animation:bit .9s ease-out forwards}@keyframes bit{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
 .fly{position:fixed;width:56px;height:56px;border-radius:14px;border:2.5px solid #33262b;pointer-events:none;z-index:3;transition:all .55s cubic-bezier(.4,-.3,.6,1)}
-#perf{position:fixed;left:8px;bottom:70px;margin:0;background:#000c;color:#9f9;padding:6px 10px;border-radius:8px;font:12px/1.4 ui-monospace,monospace;z-index:6;pointer-events:none}
+#perf{
+  --perf-top:max(8px,var(--safe-top));
+  --perf-bottom:max(8px,var(--safe-bottom));
+  --perf-left:max(8px,var(--safe-left));
+  --perf-right:max(8px,var(--safe-right));
+  position:fixed;left:var(--perf-left);bottom:var(--perf-bottom);
+  max-width:calc(100% - var(--perf-left) - var(--perf-right));
+  max-height:calc(100% - var(--perf-top) - var(--perf-bottom));
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  box-sizing:border-box;padding:8px;background:#000d;color:#9f9;border-radius:8px;
+  font:12px/1.4 ui-monospace,monospace;z-index:6
+}
+#perf-output{margin:0;min-height:0;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+#perf-exit{flex:none;color:var(--ink)}
 .sticker-tabs{flex-wrap:wrap}
 .sticker-tabs [aria-pressed=true]{background:var(--leaf);color:var(--spruce-deep);border-color:#8ea078}
 @media(max-height:450px){.sticker-grid .sticker-card{min-height:95px}.sticker-grid .sticker-card img{max-height:14vh}}

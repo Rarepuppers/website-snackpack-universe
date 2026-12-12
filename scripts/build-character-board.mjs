@@ -225,8 +225,9 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
-  assert(snackverse.games[id] && fs.existsSync(local(`apps/${id}/index.html`)), id);
-  return link(`/apps/${id}/`, snackverse.games[id]);
+  const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
+  assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
+  return link(route, snackverse.games[id]);
 }).join(" · ");
 const landmarkList = places => places.map(({name, landmarks}) => landmarks.map(landmark =>
   `<li>${escape(landmark)} · ${escape(name)}</li>`).join("")).join("\n");
