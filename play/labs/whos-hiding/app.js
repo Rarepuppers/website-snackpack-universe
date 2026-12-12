@@ -412,10 +412,12 @@ async function launch(id,options={},candidate=place) {
     switching=false;
   }
 }
+let practiceResultOpened=-Infinity;
 function finish() {
   if (huntId==='practice') {
     keep();
     clearFindFeedback();
+    practiceResultOpened=performance.now();
     navigate('practice-result');
     return;
   }
@@ -433,6 +435,7 @@ function finish() {
   navigate('result',result);
 }
 $('sheet').addEventListener('click',event=>{
+  if (stack.at(-1).name==='practice-result' && event.detail && performance.now()-practiceResultOpened<350) return;
   const control=event.target.closest('[data-a]');
   if (!control) return;
   const index=Number(control.dataset.index);
