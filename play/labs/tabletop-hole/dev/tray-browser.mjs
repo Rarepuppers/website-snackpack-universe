@@ -75,6 +75,40 @@ try {
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("th_proto_v1")));
   assert.equal(saved.tray.routes,1);
   assert.equal(Object.keys(saved.stars).length,12);
+  await page.evaluate(()=>{
+    const t=window.TabletopHole;
+    const levels=[...t.LEVELS,...Object.values(t.PAID_LEVELS).flat()];
+    const stars=Object.fromEntries(levels.map(l=>[l.id,1]));
+    localStorage.setItem("th_proto_v1",JSON.stringify({v:1,stars,plays:1,settings:{gfx:"low"}}));
+  });
+  await page.reload();
+  await page.click("#stickers");
+  assert.equal(await page.locator(".recipe-card.collected").count(),3);
+  await page.screenshot({path:path.join(out,"recipes.png")});
+  await page.click('[data-recipe="ridge-popcorn-order"]');
+  assert.equal(await page.evaluate(()=>window.__th.game.level.id),"ridge-popcorn-order");
+  await page.click("#back");
+  const routes=await page.evaluate(()=>window.TabletopHole.REMIXES.slice(1).map(r=>[r.id,r.world||"bakery"]));
+  for (const [id,world] of routes) {
+    await page.click(`[data-world="${world}"]`);
+    await page.click(`[data-route="${id}"]`);
+    await page.click("#go");
+    await page.waitForFunction(()=>window.__th.game.time>.25);
+    await page.screenshot({path:path.join(out,id+".png")});
+    const time=await page.evaluate(()=>{
+      const {game,TH}=window.__th,rand=TH.rng(3),mem={};
+      while(game.status==="playing") game.step(TH.botInput(game,"expert",rand,mem));
+      return game.targetAt;
+    });
+    assert.ok(time>0,id);
+    await page.click("#menu");
+    await page.waitForSelector(`[data-route="${id}"]`);
+    assert.match(await page.locator(`[data-route="${id}"]`).textContent(),/Best/);
+    console.log(id, time);
+  }
+  const final=await page.evaluate(()=>JSON.parse(localStorage.getItem("th_proto_v1")));
+  assert.equal(Object.keys(final.remixes).length,5);
+  assert.equal(Object.keys(final.stars).length,36);
   assert.deepEqual(errors,[]);
   console.log("Mastery, Blitz, tray restart, completion and return passed.");
 } finally {

@@ -9,7 +9,7 @@ import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
-import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal,
+import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { createTilt, TILT } from "./tilt.js";
 
@@ -279,9 +279,20 @@ function hud() {
     : Math.min(1, L.mode === "blitz" ? points / medalsFor(L).gold : game.mass / L.target);
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
-  if (L.tray) {
+  if (game.manualClear && game.props.some(p => p.stacked)) {
+    setText("goal-text","Bump the remaining stack");
+  } else if (L.tray) {
     const ready = game.fits(view.prize);
     setText("goal-text",ready ? "Swallow the giant muffin!" : game.tray.released ? "Keep growing for the muffin!" : "Grow for the muffin · Optional ticket");
+  } else if (L.cart) {
+    const cart = L.crates ? "market trolley" : "cake cart";
+    setText("goal-text", L.crates && game.crates < L.crates ?
+      game.goal.toppled ? `Loose crates · ${game.crates}/${L.crates}` : "Pop the soda by the crates"
+      : game.fits(game.cart) ? `Catch the ${cart}!` : `Grow for the ${cart}`);
+  } else if (L.bridge) {
+    setText("goal-text",game.bridgeAt == null ? "Tea delivery · Bell opens bridge" : "Collect the tea delivery");
+  } else if (L.ferry) {
+    setText("goal-text","Catch the three rafts at the docks");
   } else if (L.order && L.mode !== "zen") {
     setText("goal-text",game.targetAt == null ? openingTable ? orderCue(L.order, goal.collected) : L.name
       : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
@@ -313,7 +324,7 @@ function hud() {
   $("sizebar").classList.toggle("frenzy",frenzy);
   const icon = `assets/ui/${power?.type || (frenzy ? "frenzy" : "size")}.webp`;
   if ($("size-icon").getAttribute("src") !== icon) $("size-icon").src = icon;
-  setText("size-label",power ? POWERS[power.type][0] : frenzy ? "Snack Frenzy!" : sizeText(game.width()) + (openingTable && nm != null ? ` → ${sizeText(game.width(game.hole.tier + 1))}` : ""));
+  setText("size-label",power ? POWERS[power.type][0] + " · " + Math.ceil(power.left) + " s" : frenzy ? "Snack Frenzy!" : sizeText(game.width()) + (openingTable && nm != null ? ` → ${sizeText(game.width(game.hole.tier + 1))}` : ""));
   $("sizefill").style.width = power ? power.left / TH.BALANCE.powerTime * 100 + "%" : frenzy ? Math.min(100,game.frenzy / TH.BALANCE.frenzyTime * 100) + "%" : nm == null ? "100%" : Math.min(100, ((game.mass - cur) / (nm - cur)) * 100).toFixed(1) + "%";
   $("gold-chip").classList.toggle("got", game.golden);
   const goldenLabel = game.golden ? "Golden Croissant found" : "Golden Croissant to find";
@@ -350,6 +361,9 @@ function onEvents(events) {
       toast(openingTable ? `${sizeText(game.width())} · bigger bites fit` : `${sizeText(game.width())} wide!`, "growth");
     }
     else if (e.type === "frenzy") { sound.play("frenzy"); buzz([10, 30, 10]); }
+    else if (e.type === "bridge") { sound.play("target"); toast("Bridge open! Cross the planks"); }
+    else if (e.type === "stack_rescue") toast("Bump a stack to topple it");
+    else if (e.type === "linked_pop") { toast("Double pop! Sweep up the crates"); }
     else if (e.type === "tray_tip") { sound.play("target"); toast("Ticket filled! Tray tipping…"); }
     else if (e.type === "tray_drop") { sound.play("layer_reveal"); buzz([12,20,12]); }
     else if (e.type === "soda") { sound.play("soda_burst"); buzz([30, 40, 30]); toast(e.toppled ? game.level.world ? "Crate stack toppled!" : "Stack toppled! Catch the cookies" : "Fizz! The soda burst"); }
@@ -367,7 +381,7 @@ function onEvents(events) {
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
     else if (e.type === "target") {
       sound.play("target");
-      toast(game.level.tray ? "Giant muffin!" : game.goal?.kind === "prop" ? "Star and all!" : game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
+      toast(game.level.cart ? "Delivery caught!" : game.level.tray ? "Giant muffin!" : game.goal?.kind === "prop" ? "Star and all!" : game.goal?.kind === "order" ? "Order filled!" : game.goal?.kind === "chain"
         ? game.level.world ? "Stack crates collected!" : "Stack cookies collected!"
         : game.goal?.kind === "finale" ? "Delivery complete!" : "Target reached! Keep eating");
     }
@@ -472,17 +486,41 @@ const applyFace = () => view.setFace(selectedFace(),eyesVisible());
 const unlockedFaces = () => Object.keys(FACES).filter(faceUnlocked);
 applyFace();
 
+function recipeShelf() {
+  const levels = worldMap ? [...TH.LEVELS,...Object.values(TH.PAID_LEVELS).flat()] : TH.LEVELS;
+  const cards = recipeCards(save,levels).filter(c => c.earned || canPlay(c.level));
+  return `<section class="recipes"><h3>Recipe cards · ${cards.filter(c=>c.earned).length}/${cards.length}</h3>
+    ${cards.map(({level,name,earned}) => {
+      const list = TH.PAID_LEVELS[level.world] || TH.LEVELS;
+      const index = list.indexOf(level);
+      const playable = canPlay(level) && (earned || list.slice(0,index).every(hasStar));
+      const ingredients = Object.entries(level.order).map(([id,n]) =>
+        `<span><img src="assets/ui/ingredient_${id}.webp" alt="${orderName(id,n)}">×${n}</span>`).join("");
+      return `<button class="recipe-card${earned ? " collected" : ""}" data-recipe="${level.id}" ${playable ? "" : "disabled"}>
+        <span><strong>${earned ? "✓ " : ""}${name}</strong><small>${earned ? playable ? "Replay" : "Collected" : playable ? "Play" : "Clear"} · ${level.name}</small></span>
+        <span class="recipe-food">${ingredients}</span></button>`;
+    }).join("")}</section>`;
+}
+
 function showStickers() {
   const entries = snackIds(campaignWorld);
   const festive = christmasOpen() || TH.CHRISTMAS_FOOD.some(id => save.snacks[id]) ? snackIds("christmas") : [];
   const hostName = campaignLevels()[0].host;
   show(`<header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Snack-opedia</h2>
     <p>${hostName}’s collection · ${entries.filter(id => save.snacks[id]).length}/${entries.length}</p></header>
+    ${recipeShelf()}
     <ul class="world-stickers">${[...entries,...festive].map(id => `<li>
       <img loading="lazy" ${save.snacks[id] ? `data-snack="${id}"` : ""} src="assets/ui/${save.snacks[id] ? "stickers" : "lock"}.webp" alt="">
       <strong>${TH.PROPS[id].name}</strong><small>${save.snacks[id] ? `“${SNACK_LINES[id]}”` : "Swallow one to discover it"}</small></li>`).join("")}</ul>
     <button class="btn" id="back">Back to levels</button>`);
   $("sheet-title").focus({preventScroll:true});
+  sheet.querySelectorAll("[data-recipe]").forEach(button => button.addEventListener("click",() => {
+    const id = button.dataset.recipe;
+    const world = Object.keys(TH.PAID_LEVELS).find(k => TH.PAID_LEVELS[k].some(l => l.id === id)) || "bakery";
+    if (!accessible(world)) return;
+    campaignWorld = world;
+    start(campaignLevels().findIndex(l => l.id === id));
+  }));
   void view.modelsReady.then(() => {
     const queue = [...sheet.querySelectorAll("[data-snack]")];
     function next() {
@@ -526,7 +564,8 @@ function home() {
   const card = (L, i) => {
     const open = unlocked(i) && canPlay(L), earned = save.stars[L.id] || 0, zen = hasStar(L);
     const time = save.times[L.id];
-    const tray = open && zen && L.id === "bakery-first-order";
+    const route = open && zen && TH.REMIXES.find(r => r.parent === L.id);
+    const record = route && routeBest(save,route);
     const hint = open && replayGoal(save,L);
     const detail = !canPlay(L) ? "Clear Bakery Hills to play this one free" : !open ? "Complete the earlier levels to open"
       : L.goal === "order" ? L.world ? "Order" : "Bakery order" : L.goal === "chain" ? "Soda chain reaction" : L.town ? "Town finale" : L.time + " s";
@@ -543,7 +582,7 @@ function home() {
         <img class="glyph" src="assets/ui/${zen ? "zen" : "lock"}.webp" alt="">
         <span>${save.zen[L.id] ? "Cleared" : "Zen"}</span>
       </button>
-      ${tray ? `<button class="btn tray-entry" id="tray">Mabel’s Tipping Tray · ${Number.isFinite(save.tray?.best) ? "Best " + save.tray.best.toFixed(1) + " s" : "Bonus route"}</button>` : ""}
+      ${route ? `<button class="btn tray-entry" ${route.tray ? 'id="tray"' : ""} data-route="${route.id}">${route.name} · ${record ? "Best " + record.toFixed(1) + " s" : "Bonus route"}</button>` : ""}
     </div>`;
   };
   const cards = locked ? "" : levels.map(card).join("");
@@ -619,7 +658,8 @@ function home() {
     home();
     sheet.querySelector('[aria-pressed="true"]')?.focus();
   }));
-  $("tray")?.addEventListener("click", () => start("tray"));
+  sheet.querySelectorAll("[data-route]").forEach(button =>
+    button.addEventListener("click",() => start(button.dataset.route)));
   $("blitz")?.addEventListener("click", () => start("blitz"));
   $("daily")?.addEventListener("click", () => {
     dailyRun = TH.dailyPlate(new Date());
@@ -862,6 +902,9 @@ function objectives(L) {
     check("golden", `Find the Golden Croissant${won(GOLD)}`);
   if (L.tray) return check("target","Swallow the giant muffin in 60 seconds") +
     check("clock","Optional shortcut · 3 strawberries and 2 sugar cubes");
+  if (L.cart) return (L.crates ? check("frenzy","Pop the soda and eat all three crates") : "") +
+    check("target",`Catch the ${L.crates ? "trolley" : "cake cart"} in ${L.time} s`) +
+    check("clock","It parks for the last 10 seconds");
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
   if (L.christmas) return check("target","Grow until you can swallow the Christmas tree") +
     check("clock",`Santa arrives in ${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2,"0")}`) +
@@ -892,11 +935,12 @@ function objectives(L) {
 }
 
 function start(i, mode, helped = false) {
-  if (host && typeof i !== "number" && !["tray","blitz","daily","eat-it-all","christmas"].includes(i)) return;
+  const route = TH.REMIXES.find(r => r.id === i);
+  if (route && (mode || !save.stars[route.parent] || (route.world || "bakery") !== campaignWorld)) return;
+  if (host && !route && typeof i !== "number" && !["blitz","daily","eat-it-all","christmas"].includes(i)) return;
   if (i === "christmas" && !(mode === "zen" ? save.christmas.cleared : christmasOpen())) return;
   if (i === "eat-it-all" && !bonusUnlocked()) return;
-  if (i === "tray" && (campaignWorld !== "bakery" || !save.stars["bakery-first-order"] || mode)) return;
-  const level = i === "tray" ? TH.TIPPING_TRAY : i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
+  const level = route ? route : i === "daily" ? dailyRun : i === "eat-it-all" ? TH.EAT_IT_ALL : i === "christmas" ? TH.CHRISTMAS : i === "blitz" ? TH.BLITZ[campaignWorld]
     : TH.WORLD_TESTS[i] || TH.PLAYTESTS[i] || campaignLevels()[i];
   if (!level || !canPlay(level)) return;
   if (host && typeof i === "number" && (mode === "zen" ? !hasStar(level) : !unlocked(i))) return;
@@ -905,7 +949,7 @@ function start(i, mode, helped = false) {
   game = TH.createGame({ level: helped ? { ...level, time: level.time + EXTRA_TIME, helped } : level, mode });
   const L = game.level;
   if (typeof i === "number") lastTableByWorld.set(campaignWorld,i);
-  if (L.tray) lastTableByWorld.set(campaignWorld,campaignLevels().findIndex(l => l.id === "bakery-first-order"));
+  if (route) lastTableByWorld.set(campaignWorld,campaignLevels().findIndex(l => l.id === route.parent));
   openingTable = !!L.tray || typeof i === "number" && i < 3 && !L.world && !mode;
   steered = false;
   tutorialRun = i === 0 && !L.world && !mode && !save.fitTutorialDone && !save.stars[L.id];
@@ -934,7 +978,7 @@ function start(i, mode, helped = false) {
     store();
   }
   if (L.christmas && !save.christmas.started) { save.christmas.started = true; store(); }
-  const heading = L.tray ? "Bakery Hills · Bonus route" : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  const heading = route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -1037,14 +1081,18 @@ function finishPlaytest(r) {
   const headlines = { order: "Order filled!", chain: level.world ? "Crate stack cleared!" : "Cookie stack cleared!",
     clear: "Counter cleared!", finale: "Delivery complete!" };
   const tipped = game.tray?.released;
-  if (level.tray && win) {
-    save.tray = {best:Math.min(save.tray?.best ?? Infinity,r.targetAt), routes:(save.tray?.routes || 0) | (tipped ? 1 : 2)};
+  const previous = level.parent && routeBest(save,level);
+  if (level.parent && win) {
+    bankRoute(save,level,r.targetAt,tipped);
     store();
   }
-  const headline = win ? level.tray ? "Giant muffin swallowed!" : headlines[goal?.kind] || "Eat It All cleared!" : game.left === 0 ? "Time’s up" : "Try another route";
+  const headline = win ? level.cart ? "Delivery caught!" : level.tray ? "Giant muffin swallowed!" : headlines[goal?.kind] || "Eat It All cleared!" : game.left === 0 ? "Time’s up" : "Try another route";
   sound.play(win ? "win" : "lose");
   buzz(win ? [20, 40, 20] : 60);
-  const summary = level.tray ? `<li class="${win ? "ok" : ""}"><span>${tipped ? "Cookie tray" : "Picnic path"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Time’s up"}</b></li>
+  const summary = level.parent && !level.tray ?
+    `<li class="${win ? "ok" : ""}"><span>${win ? previous && r.targetAt < previous ? "New personal best" : "Delivery time" : "Time’s up"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Try again"}</b></li>
+      <li><span>${level.cart ? "Catch the cart at either stop" : level.bridge ? "The bell opens a safe crossing" : level.ferry ? "Wait where each raft stops" : "Pop the cans close together"}</span></li>`
+    : level.tray ? `<li class="${win ? "ok" : ""}"><span>${tipped ? "Cookie tray" : "Picnic path"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Time’s up"}</b></li>
       <li><span>${tipped ? "Try the picnic path without the ticket" : "Tip the tray with 3 strawberries and 2 sugar cubes"}</span></li>`
     : !goal ? `<li><span>Furthest place</span><b>${r.place}</b></li>
       <li><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target)*100)}%</b></li>` :
@@ -1062,7 +1110,7 @@ function finishPlaytest(r) {
       <ul class="checks results">${summary}</ul>
       <div class="actions split">
         <button class="btn primary" id="again">Play again</button>
-        <button class="btn" id="menu">${level.tray ? "Levels" : "Playtest menu"}</button>
+        <button class="btn" id="menu">${level.parent ? "Levels" : "Playtest menu"}</button>
       </div>`);
     $("sheet-title").focus({ preventScroll: true });
     $("again").addEventListener("click", () => start(levelIndex,game.level.mode));
@@ -1214,7 +1262,8 @@ function finish(r) {
     : replay?.label || (hasPlate(save,L.id) ? "Gold plate earned!" : "");
   const nextRim = Object.entries(SKIN_STARS).find(([,need]) => need > totalStars() && (fullGame || !host || need <= 36));
   const rimGap = nextRim && nextRim[1] - totalStars();
-  const rewardLine = r.stars && rimGap > 0 ? `<p class="next-reward">${rimGap} more star${rimGap === 1 ? "" : "s"} for the ${skinName(nextRim[0])} Rim</p>` : "";
+  const rewardLine = r.stars && !prev && RECIPES[L.id] ? `<p class="next-reward">Recipe earned · ${RECIPES[L.id]} in Snack-opedia</p>`
+    : r.stars && rimGap > 0 ? `<p class="next-reward">${rimGap} more star${rimGap === 1 ? "" : "s"} for the ${skinName(nextRim[0])} Rim</p>` : "";
   const starSlots = [[GOAL,"Goal"],[PAR,"Par"],[GOLD,"Golden Croissant"]];
   resultsTimer = setTimeout(() => {
     show(`<div class="campaign-result-details" tabindex="0" role="region" aria-label="Level results">

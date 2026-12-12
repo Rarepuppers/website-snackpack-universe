@@ -732,6 +732,49 @@ export class View {
       this.boostWake.visible = false;
       this.root.add(this.boostWake);
     } else this.boostWake = null;
+    this.gangway = this.cakeTrolley = null;
+    this.signals = [];
+    if (L.bridge) {
+      // Pivot at the near bank. The clear strip matches the width used by the physics.
+      const bridge = this.gangway = new THREE.Group();
+      bridge.position.set(0,.028,1.55);
+      for (let i=0;i<12;i++) {
+        const plank = plane(1.3,.248,ground(i%2 ? "#efcc8c" : "#d79b59"),0,bridge);
+        plank.position.z = -(i+.5)*3.1/12;
+      }
+      for (const side of [-1,1]) plane(.055,3.1,ground("#186764"),.005,bridge).position.set(.61*side,.006,-1.55);
+      this.tabletop.add(bridge);
+    }
+    if (L.cart) {
+      const path = L.cart;
+      const track = new THREE.Mesh(new THREE.RingGeometry(.96,1,64).rotateX(-Math.PI/2),ground("#915639"));
+      track.scale.set(path.span,1,path.rise);
+      track.position.set(path.x,.01,path.y);
+      this.tabletop.add(track);
+      for (const side of [-1,1]) {
+        for (let i=-1;i<=1;i++) plane(.12,.66,ground("#fff0be"),.014,this.tabletop).position.set(path.x+path.span*side+i*.2,.014,path.y);
+      }
+      if (L.prop === "cake") {
+        const base = this.cakeTrolley = new THREE.Group();
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.54,.09,1.4),new THREE.MeshLambertMaterial({color:"#43817b"}));
+        board.position.y = .23;
+        base.add(board);
+        for (const x of [-.6,.6]) for (const z of [-.48,.48]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.14,12).rotateZ(Math.PI/2),
+            new THREE.MeshLambertMaterial({color:"#653938"}));
+          wheel.position.set(x,.16,z);
+          base.add(wheel);
+        }
+        this.root.add(base);
+      }
+    }
+    if (L.parent) for (const p of game.props) {
+      if (!(p === game.cart || L.linked && p.type === "soda" || L.bridge && p.type === "ships_bell")) continue;
+      const radius = p.t.reachR + .05;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(radius,radius+.08,36).rotateX(-Math.PI/2),ground("#fff4a7"));
+      this.signals.push({p,ring});
+      this.tabletop.add(ring);
+    }
     this.tray = this.prizeRing = null;
     if (L.tray) {
       const ring = this.prizeRing = new THREE.Mesh(new THREE.RingGeometry(.5,.56,48),ground("#fff3a6"));
@@ -843,7 +886,7 @@ export class View {
     void this.setSkin(this.skin);
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
-    if (L.tray && this.wide) { this.camH = 10.7; this.camX = .52; this.camZ = 0; }
+    if (L.parent && this.wide) { this.camH = L.tray ? 10.7 : 11.95; this.camX = .52; this.camZ = 0; }
     this.pullBack = 0;
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
@@ -1032,6 +1075,19 @@ export class View {
     }
     let h = game.drawnHole(blend), nv = null;
     game.sync(blend);
+    if (this.gangway) {
+      const swing = game.bridgeAt == null ? 0 : Math.min(1,Math.max(0,(now-game.bridgeAt)/.45));
+      this.gangway.rotation.y = (1-swing*swing*(3-2*swing))*Math.PI/2;
+    }
+    for (const {p,ring} of this.signals) {
+      ring.visible = p.alive && !p.spent;
+      ring.position.set(p.x,.022,p.y);
+      ring.material.color.set(game.fits(p) ? "#65ffe0" : "#fff4a7");
+    }
+    if (this.cakeTrolley) {
+      this.cakeTrolley.visible = game.cart.alive;
+      this.cakeTrolley.position.set(game.cart.x,0,game.cart.y);
+    }
     if (this.prizeRing) {
       this.prizeRing.visible = this.prize.alive;
       this.prizeRing.position.set(this.prize.x,.014,this.prize.y);
@@ -1132,7 +1188,7 @@ export class View {
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive && !p.boxedIn && !p.hidden) {
-        let y = 0, tip = 0, ux = 0, uz = 0;
+        let y = this.cakeTrolley && p === game.cart ? .275 : 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
         if (!p.stacked && d < r + p.t.reachR * 0.6) {
           ux = -dx / d; uz = -dz / d;
@@ -1264,7 +1320,7 @@ export class View {
     // Camera: height follows the radius; the town reveal adds a pull-back.
     this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
     const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
-    const want = game.level.tray && this.wide ? 10.7 : this.cameraHeight(r) * boost;
+    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
     const H = this.camH;
@@ -1276,7 +1332,7 @@ export class View {
       const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
       const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
       const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);
-      targetX = game.level.tray ? .52 : THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
+      targetX = game.level.parent ? .52 : THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
       targetZ = THREE.MathUtils.clamp(h.y,-travel,travel);
     }
     const follow = 1 - Math.exp(-dt * 8);

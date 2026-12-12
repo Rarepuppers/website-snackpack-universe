@@ -479,3 +479,11 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   background: #236366;
   color: #fff8ee;
 }
+.recipes { display:grid; gap:7px; margin-bottom:16px; }
+.recipes h3 { font-size:1rem; margin:0; }
+.recipe-card { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center;
+  color:var(--ink); text-align:left; border:1px dashed var(--line); padding:10px; background:var(--well); border-radius:12px; }
+.recipe-card.collected { background:var(--accent-soft); border:1px solid var(--accent); }
+.recipe-card small { display:block; color:var(--soft); margin-top:3px; }
+.recipe-food, .recipe-food span { display:flex; align-items:center; gap:4px; font-weight:800; font-size:.8rem; }
+.recipe-food img { width:25px; height:25px; object-fit:contain; }

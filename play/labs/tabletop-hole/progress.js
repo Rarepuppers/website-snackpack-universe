@@ -75,3 +75,30 @@ export function nextAction(save, levels, open, blitzGold) {
   if (zen >= 0) return { index:zen, ...replayGoal(save,levels[zen]), detail:levels[zen].name };
   return { index:"blitz", label:blitzGold ? "World mastered" : "Win Blitz gold" };
 }
+
+export const RECIPES = {
+  "bakery-first-order":"Strawberry Shortcake",
+  "harbour-honey-tea":"Harbour Tea Service",
+  "ridge-popcorn-order":"Lime Popcorn"
+};
+
+export function recipeCards(save,levels) {
+  return levels.filter(l => Object.hasOwn(RECIPES,l.id)).map(level => ({
+    level, name:RECIPES[level.id], earned:Boolean(save.earned[level.id] & GOAL)
+  }));
+}
+
+export function routeBest(save,level) {
+  const best = level.tray ? save.tray?.best : save.remixes?.[level.id];
+  return Number.isFinite(best) && best > 0 ? best : null;
+}
+
+export function bankRoute(save,level,time,tipped) {
+  if (!level.parent || !Number.isFinite(time) || time <= 0) return;
+  const best = Math.min(time,routeBest(save,level) ?? Infinity);
+  if (level.tray) save.tray = {best, routes:(save.tray?.routes || 0) | (tipped ? 1 : 2)};
+  else {
+    save.remixes ??= {};
+    save.remixes[level.id] = best;
+  }
+}
