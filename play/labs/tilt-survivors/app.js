@@ -23,7 +23,7 @@ const DEV = query.get("dev") === "1";   // ?dev=1: frame rate, level, crumb spee
 const DEV_UNLOCK = DEV && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // ?feel=1 opens the tuning panel. Its runs stay off the score boards.
 const FEEL = query.get("feel") === "1" || window.TiltSurvivorsNative?.feel === true;
-const feel = { pause: 1 };
+const feel = { pause: 1, brake: query.get("stop") === "firm" ? 3.75 : 3 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
 // Test builds and test links only. Players never see the diagnostics.
@@ -35,7 +35,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
-    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, instantUpgrade: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
+    v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, resumeSeconds: 1, stickSize: 56, stickSide: "right", colourSafe: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
     practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
     tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, surprise: false, lastSurprise: null, banquetPro: false, banquetOffered: false, crumbTrail: true, graphics: null
@@ -51,6 +51,9 @@ const save = (() => {
       s.tableStamps = { ...d.tableStamps };
       if (d.musicMuted == null) s.musicMuted = d.mute === true;
       if (d.bistroGuideDone == null) s.bistroGuideDone = Object.keys(s.records || {}).some((key) => key.startsWith("bistro:"));
+      if (![0, 1, 3].includes(d.resumeSeconds)) s.resumeSeconds = d.instantUpgrade ? 0 : 1;
+      delete s.instantUpgrade;
+      if (![44, 56, 70].includes(s.stickSize)) s.stickSize = 56;
       delete s.calib; // Older versions stored calibration in a different format.
       return s;
     }
@@ -167,7 +170,8 @@ function wireSurprise() {
   sheet.querySelector("[data-surprise]").onclick = () => { save.surprise = !save.surprise; persist(); menu(); sheet.querySelector("[data-surprise]").focus({ preventScroll: true }); };
 }
 const runCoins = (g) => Math.floor(g.coins * (g.surprise ? 1.2 : 1));
-const earnedStars = () => TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
+const stagesFor = table => TS.STAGES.filter(s => s.table === table);
+const earnedStars = () => stagesFor("bistro").reduce((n, s) => n + starCount(s.id), 0);
 const TRAIL_STARS = 5;
 const heroTrail = () => save.crumbTrail && earnedStars() >= TRAIL_STARS;
 // Banquet plates are for show. Either control and either difficulty counts.
@@ -465,7 +469,14 @@ function hold(ms, slowMs = 0) {
   freezeUntil = Math.max(freezeUntil, now + ms * feel.pause);
   if (slowMs) slowUntil = freezeUntil + slowMs * feel.pause;
 }
-function createRun(opts) { runOpts = opts; return TS.createGame(opts); }
+function createRun(opts) {
+  const test = FEEL && opts.mode === "survivors" && !opts.stage && !runTod;
+  runOpts = { ...opts, resumeSeconds: save.resumeSeconds,
+    tuning: test ? feel : null,
+    grazeBonus: test && query.get("graze") === "1",
+    recipes: test && query.get("recipes") === "1" };
+  return TS.createGame(runOpts);
+}
 let hurtTimer = 0;
 function flashHurt() {
   $("hurt").classList.add("on");
@@ -560,7 +571,7 @@ function frame(now) {
   const live = state === "play";
   if (motionActive && !document.hidden && (live || now - lastRender >= 1000 / 24)) {
     renderer.render(game, Math.min(0.1, (now - lastRender) / 1000), {
-      reduceMotion: save.reduceMotion, trayHalo: save.trayHalo, arrivalGlow: save.arrivalGlow, trackQuality: live && now - liveRunSince > 1000,
+      colourSafe: save.colourSafe, reduceMotion: save.reduceMotion, trayHalo: save.trayHalo, arrivalGlow: save.arrivalGlow, trackQuality: live && now - liveRunSince > 1000,
       alpha: live && game.status === "playing" ? Math.min(1, acc / TS.DT) : 1
     });
     lastRender = now;
@@ -607,7 +618,20 @@ function react(events) {
       case "blast": case "implode": case "shock":
         Sound.play({ blast: "chili_blast", implode: "vortex_implode", shock: "shockwave" }[e.type], "blast", { delay: 0.06 });
         break;
-      case "freeze": Sound.play("freeze_burst", "soda", { delay: 0.06 }); break;
+      case "freeze":
+        Sound.play("freeze_burst", "soda", { delay: 0.06 });
+        if (e.n && !save.iceHint) { coach("Touch blue ice to smash it before it thaws!", 2700); save.iceHint = true; persist(); }
+        break;
+      case "wave":
+        if (game.status === "playing" && !$("toast").classList.contains("on")) {
+          toast(e.text, "level"); Sound.play("graze_whoosh", "whoosh", { volume: 0.35 });
+        }
+        break;
+      case "recipe":
+        save.recipes ??= {};
+        if (!save.recipes[e.name]) { save.recipes[e.name] = true; persist(); }
+        toast(e.name, "upgrade"); break;
+      case "graze-bonus": pop(e.x, e.y, "+1 cube"); break;
       case "popcorn": Sound.play("popcorn_scatter", "tray", { delay: 0.06 }); break;
       case "soda": Sound.play("soda_start", "soda", { delay: 0.06 }); break;
       case "soda-end": Sound.play("soda_stop"); break;
@@ -627,12 +651,20 @@ function react(events) {
         Sound.play(game.character === "ted" ? "ted_boop" : "shield", "shield"); haptic("medium", 40); hold(60); toast("Lucky shield popped!");
         break;
       case "shield-up": toast("Lucky Button ready"); break;
-      case "hit":
+      case "hit": {
+        const from = renderer.project(e.fx, e.fy, 0.3), hero = renderer.project(e.x, e.y, 0.3);
+        const angle = Math.atan2(from.y - hero.y, from.x - hero.x);
+        const mark = $("impact");
+        mark.style.transform = `translate(${from.x - 15}px, ${from.y - 15}px) rotate(${angle}rad)`;
+        mark.hidden = false;
+        clearTimeout(impactTimer);
+        impactTimer = setTimeout(() => { mark.hidden = true; }, 400);
         Sound.play("hit", "hit"); Sound.duck();
         if (e.hearts === 1) Sound.play("last_heart", null, { delay: 0.22 }); haptic("error", 80); hold(90); flashHurt();
         pop(e.x, e.y, "−♥", "heart-lost");
         if (e.hearts > 0) toast(e.hearts === 1 ? "Last heart!" : e.hearts + " hearts left");
         break;
+      }
       case "level":
         if (e.level > 1) toast(`Level ${e.level}: ${e.text}`, "level");
         break;
@@ -732,9 +764,14 @@ function hud() {
     $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.TRAYS[k].name.split(" ").pop())}</span>`).join("");
   }
   $("count").hidden = g.status !== "countdown";
+  if (g.status === "countdown") $("count").textContent = save.resumeSeconds === 3 ? Math.ceil(g.countdown) : "Ready…";
+  $("hearts").classList.toggle("last-heart", surv && g.hearts === 1);
 }
 
-let toastTimer = 0;
+const impact = document.createElement("span");
+impact.id = "impact"; impact.hidden = true; impact.setAttribute("aria-hidden", "true");
+$("hurt").before(impact);
+let impactTimer = 0, toastTimer = 0, coachTimer = 0;
 function toast(text, kind = "") {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + kind;
@@ -770,7 +807,8 @@ function clearGot() { clearTimeout(gotTimer); gotTimer = 0; gotQueue = []; got.c
 function coach(text, ms = 3500) {
   const c = $("coach");
   c.textContent = text; c.classList.add("on");
-  setTimeout(() => c.classList.remove("on"), ms);
+  clearTimeout(coachTimer);
+  coachTimer = setTimeout(() => c.classList.remove("on"), ms);
 }
 
 function updateBistroGuide() {
@@ -884,51 +922,64 @@ const seg = (name, value, label, sub, locked) =>
 const STAGE_COINS = 20;
 const stageStars = (id) => save.stages[id] || {};
 const starCount = (id) => ["finish", "skill", "clean"].filter((k) => stageStars(id)[k]).length;
-const stageOpen = (i) => i === 0 || !!stageStars(TS.STAGES[i - 1].id).finish;
+function stageOpen(st) {
+  if (!st || !open("table", st.table)) return false;
+  const list = stagesFor(st.table), index = list.indexOf(st);
+  return index === 0 || !!stageStars(list[index - 1].id).finish;
+}
 const starRow = (n) => `<span class="stars" role="img" aria-label="${n} of 3 stars"><i>${"★".repeat(n)}</i>${"★".repeat(3 - n)}</span>`;
 const starLabels = (st) => ({ finish: st.boss ? `Beat ${TS.BOSSES[st.boss.kind].name}` : `Last ${mmss(st.seconds)}`, skill: st.skill.text, clean: "Lose no hearts" });
 // A new player starts on the first stage. Anyone with runs behind them starts
 // on the Full Course they already know.
 function chosenStage() {
   if (save.stage === null) save.stage = save.survRuns > 0 || Object.keys(save.records).length ? "" : TS.STAGES[0].id;
-  const i = TS.STAGES.findIndex((s) => s.id === save.stage);
-  return i >= 0 && stageOpen(i) ? TS.STAGES[i] : null;
+  const st = stagesFor(save.table).find(s => s.id === save.stage);
+  return stageOpen(st) ? st : null;
 }
 function stagePicker(now) {
-  const total = TS.STAGES.reduce((n, s) => n + starCount(s.id), 0);
-  return `<div class="choose"><span>Bistro stages · ${total}/${TS.STAGES.length * 3} stars</span><div class="stage-grid">
-    ${TS.STAGES.map((s, i) => `<button type="button" data-stage="${s.id}" aria-pressed="${now === s}" aria-label="Stage ${i + 1}, ${esc(s.name)}, ${stageOpen(i) ? `${starCount(s.id)} of 3 stars` : "locked"}" class="${stageOpen(i) ? "" : "locked"}"><b>${i + 1}</b>${stageOpen(i) ? starRow(starCount(s.id)) : "<small>🔒</small>"}</button>`).join("")}
+  const stages = stagesFor(save.table);
+  const total = stages.reduce((n, s) => n + starCount(s.id), 0);
+  return `<div class="choose"><span>${esc(TS.TABLES[save.table].name)} · ${total}/${stages.length * 3} stars</span>
+    ${save.table === "bistro" && total < 15 ? `<small>Next reward · ${total < TRAIL_STARS ? "Crumb trail at " + TRAIL_STARS : "Chef’s hat at 15"} stars</small>` : ""}
+    <div class="stage-grid">
+    ${stages.map((s, i) => `<button type="button" data-stage="${s.id}" aria-pressed="${now === s}" aria-label="Stage ${i + 1}, ${esc(s.name)}, ${stageOpen(s) ? `${starCount(s.id)} of 3 stars` : "locked"}" class="${stageOpen(s) ? "" : "locked"}"><b>${i + 1}</b>${stageOpen(s) ? starRow(starCount(s.id)) : "<small>🔒</small>"}</button>`).join("")}
     <button type="button" data-stage="" class="full" aria-pressed="${!now}"><b>Full Course</b><small>10 minutes</small></button>
   </div></div>`;
 }
 function wireStages() {
   sheet.querySelectorAll("[data-stage]").forEach((b) => b.onclick = () => {
-    const i = TS.STAGES.findIndex((s) => s.id === b.dataset.stage);
-    if (i > 0 && !stageOpen(i)) return toast(`Finish stage ${i} first`);
+    const list = stagesFor(save.table), i = list.findIndex(s => s.id === b.dataset.stage);
+    if (b.dataset.stage && !stageOpen(list[i])) return toast(`Finish stage ${i} first`);
     save.stage = b.dataset.stage; persist(); menu();
     sheet.querySelector(`[data-stage="${b.dataset.stage}"]`).focus({ preventScroll: true });
   });
 }
 function startStage(id) {
   const st = TS.STAGES.find((s) => s.id === id);
+  if (!stageOpen(st)) { menu("survivors"); return; }
   runDaily = null; runTod = false;
-  save.stage = id;
+  save.table = st.table; save.stage = id;
   if (!open("character", save.character)) save.character = "corgi";
   renderer.setTable(st.table); renderer.setHero(save.character, paintColor(save));
   begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "survivors", stage: id, character: save.character, difficulty: "standard" }));
   save.survRuns++; persist();
   coach(st.brief, 5000);
 }
+function masteryProgress(g) {
+  const next = MASTERY[masteryLevel(save, g.character)];
+  return next ? `<p class="note">${esc(next.name)} · ${mmss(save.mastery[g.character])} / ${mmss(next.at)} with ${esc(TS.CHARACTERS[g.character].name)}</p>` : "";
+}
 function stageOver() {
-  const g = game, st = g.stage, i = TS.STAGES.indexOf(st), had = { ...stageStars(st.id) }, labels = starLabels(st);
+  const g = game, st = g.stage, list = stagesFor(st.table), i = list.indexOf(st), had = { ...stageStars(st.id) }, labels = starLabels(st);
   const now = g.cleared ? { finish: true, skill: g.skillDone || st.skill.value(g) >= st.skill.need, clean: !g.hits } : {};
+  const beforeStars = earnedStars();
   const fresh = Object.keys(labels).filter((k) => now[k] && !had[k]);
   const stars = save.stages[st.id] = { ...had };
   for (const k of fresh) stars[k] = true;
   const coins = Math.floor(g.coins) + fresh.length * STAGE_COINS;
   save.coins += coins;
   save.mastery[g.character] = (save.mastery[g.character] || 0) + Math.floor(g.time);
-  const next = g.cleared ? TS.STAGES[i + 1] : null, last = g.cleared && !next;
+  const next = g.cleared && stageOpen(list[i + 1]) ? list[i + 1] : null, last = g.cleared && !next;
   persist();
   if (!g.cleared) Sound.play("run_end"); else if (fresh.length) Sound.play("goal_earned");
   const threat = TS.CRUMBS[g.cause]?.name || TS.BOSSES[g.cause]?.name;
@@ -937,15 +988,49 @@ function stageOver() {
     <h2 id="sheet-title">${g.cleared ? "Stage cleared!" : "Out of hearts!"}</h2>
     ${!g.cleared && threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <ul class="star-list">${Object.entries(labels).map(([k, text]) => `<li class="${stars[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span><small>${fresh.includes(k) ? "New!" : stars[k] ? "Earned" : ""}</small></li>`).join("")}</ul>
+    ${!stars.skill ? `<p class="note">${esc(st.skill.short)} · ${Math.min(st.skill.need, Math.floor(st.skill.value(g)))}/${st.skill.need} this run. ${esc(st.brief)}</p>` : ""}
+    ${beforeStars < 15 && earnedStars() >= 15 ? '<p class="won">Chef’s hat unlocked! Equip it beside your hero.</p>' : ""}
+    ${masteryProgress(g)}
     <p class="note coins-earned">${coinArt(18)} +${coins} coins${next ? ` · Next: ${esc(next.name)}` : ""}</p>
     ${next ? '<button type="button" class="btn primary" id="next-stage">Next stage</button>' : ""}
-    ${last ? '<button type="button" class="btn primary" id="full-course">Play the Full Course</button>' : ""}
+    ${last ? '<button type="button" class="btn primary" id="full-course">Play the Full Course</button>'
+      : next && st.id === "bistro-5" ? '<button type="button" class="btn" id="full-course">Try the full Bistro</button>' : ""}
     <button type="button" class="btn${g.cleared ? "" : " primary"}" id="again">${g.cleared ? "Play again" : "Retry"}</button>
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   if (next) $("next-stage").onclick = () => playButton(() => startStage(next.id));
-  if (last) $("full-course").onclick = () => { save.stage = ""; save.table = "bistro"; persist(); playButton(() => startSurvivors(false)); };
+  if ($("full-course")) $("full-course").onclick = () => { save.stage = ""; save.table = open("table", st.table) ? st.table : "bistro"; persist(); playButton(() => startSurvivors(false)); };
   $("again").onclick = () => playButton(() => startStage(st.id));
   $("tomenu").onclick = () => { if (next) { save.stage = next.id; persist(); } menu("survivors"); };
+}
+
+function settingsPage() {
+  const focus = sheet.contains(document.activeElement) && document.activeElement.id;
+  const option = (key, label, values) => `<div class="choose"><span>${label}</span><div class="seg ${values.length === 3 ? "three" : ""}">${values.map(([v, name]) =>
+    `<button type="button" id="${key}-${v}" data-pref="${key}" data-value="${v}" aria-pressed="${save[key] === v}">${name}</button>`).join("")}</div></div>`;
+  show(`<p class="kicker">Tilt Survivors</p><h2 id="sheet-title">Game settings</h2>
+      <div class="toggles">
+        <button type="button" id="mute">${uiIcon("sound")}${save.mute ? "Effects off" : "Effects on"}</button>
+        <button type="button" id="music">${uiIcon("music")}${save.musicMuted ? "Music off" : "Music on"}</button>
+        <button type="button" id="haptics">${save.haptics ? "Haptics on" : "Haptics off"}</button>
+        ${sightButtons()}
+        <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
+      </div>
+    ${option("resumeSeconds", "Countdown after a card", [[0, "Off"], [1, "1 second"], [3, "3 seconds"]])}
+    ${option("stickSize", "Banquet thumbstick", [[44, "Small"], [56, "Medium"], [70, "Large"]])}
+    ${option("stickSide", "Thumb hint", [["left", "Left"], ["right", "Right"]])}
+    <button type="button" class="btn" id="back">Done</button>`);
+  $("back").onclick = parentMenu;
+  sheet.querySelectorAll("[data-pref]").forEach(b => b.onclick = () => {
+    const { pref, value } = b.dataset;
+    save[pref] = pref === "stickSide" ? value : Number(value);
+    persist(); settingsPage();
+  });
+  $("mute").onclick = () => { save.mute = !save.mute; persist(); settingsPage(); };
+  $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); settingsPage(); };
+  $("haptics").onclick = () => { save.haptics = !save.haptics; persist(); settingsPage(); };
+  $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; document.body.classList.toggle("reduce-motion", save.reduceMotion); persist(); settingsPage(); };
+  wireSight(settingsPage);
+  if (focus) $(focus)?.focus({ preventScroll: true });
 }
 
 // The menu redraws the page it is on, so the app can refresh it after a purchase.
@@ -956,6 +1041,7 @@ function menu(page) {
   $("hud").hidden = true;
   if (menuPage === "classic") return classicPage();
   if (menuPage === "survivors") return survivorsPage();
+  if (menuPage === "settings") return settingsPage();
   if (menuPage === "goals") return goalsPage();
   if (menuPage === "shop") return shopPage();
   if (menuPage === "banquet") return banquetPage();
@@ -967,24 +1053,19 @@ function menu(page) {
       <h1 id="sheet-title"><span>Tilt</span><br>Survivors</h1>
     </header>
     <div class="home-panel">
-      <p class="home-blurb">Dodge runaway crumbs and smash snack trays to clear the Bistro.</p>
+      <p class="home-blurb">Dodge the crumbs. Steer into trays to clear a path.</p>
       <div class="modes">
         <button type="button" class="mode" id="go-classic">${modeTile("classic")}<b>Classic</b><small>One touch ends it. Chase a high score.</small></button>
-        <button type="button" class="mode" id="go-survivors">${modeTile("survivors")}<b>Survivors</b><small>Pick cards, beat the bosses, last 10 minutes.</small></button>
+        <button type="button" class="mode" id="go-survivors">${modeTile("survivors")}<b>Survivors</b><small>Learn in short stages or survive 10 minutes.</small></button>
         <button type="button" class="mode" id="go-banquet">${modeTile("banquet")}<span><b>Banquet</b><small>Roam the Bistro and serve five courses.</small></span></button>
       </div>
       <div class="choose"><span>Controls</span><div class="seg">
         ${seg("control", "drag", "Drag", "Thumb anywhere")}
         ${seg("control", "tilt", "Tilt", "Calibrate first")}
       </div></div>
-      <div class="toggles">
-        <button type="button" id="mute">${uiIcon("sound")}${save.mute ? "Effects off" : "Effects on"}</button>
-        <button type="button" id="music">${uiIcon("music")}${save.musicMuted ? "Music off" : "Music on"}</button>
-        <button type="button" id="haptics">${save.haptics ? "Haptics on" : "Haptics off"}</button>
-        ${sightButtons()}
-        <button type="button" id="motion">${save.reduceMotion ? "Reduce motion on" : "Reduce motion off"}</button>
+      <div class="home-actions">
+        <button type="button" id="preferences">Game settings</button>
         ${save.control === "tilt" ? '<button type="button" id="tilt-setup">Tilt controls</button>' : ""}
-        <button type="button" id="upgrade-resume" aria-pressed="${save.instantUpgrade}">Instant resume after upgrades ${save.instantUpgrade ? "on" : "off"}</button>
       </div>
       ${TESTING ? `<details class="qa-settings" ${save.performanceDiagnostics ? "open" : ""}>
         <summary>Performance diagnostics</summary>
@@ -997,13 +1078,8 @@ function menu(page) {
   $("go-survivors").onclick = () => menu("survivors");
   $("go-banquet").onclick = () => menu("banquet");
   sheet.querySelectorAll("[data-control]").forEach((b) => b.onclick = () => { save.control = b.dataset.control; save.controlChosen = true; persist(); menu(); });
-  $("mute").onclick = () => { save.mute = !save.mute; persist(); menu(); };
-  $("music").onclick = () => { save.musicMuted = !save.musicMuted; persist(); menu(); };
-  $("haptics").onclick = () => { save.haptics = !save.haptics; persist(); menu(); };
-  $("motion").onclick = () => { save.reduceMotion = !save.reduceMotion; document.body.classList.toggle("reduce-motion", save.reduceMotion); persist(); menu(); };
-  wireSight(menu);
+  $("preferences").onclick = () => menu("settings");
   if ($("tilt-setup")) $("tilt-setup").onclick = () => calibrateScreen(() => menu("home"), { practice: true });
-  $("upgrade-resume").onclick = () => { save.instantUpgrade = !save.instantUpgrade; persist(); menu(); };
   if ($("performance-diagnostics")) $("performance-diagnostics").onchange = (event) => { save.performanceDiagnostics = event.target.checked; persist(); menu(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(rememberMenu());
   $("tilt-diagnostics").hidden = !save.tiltDiagnostics;
@@ -1081,24 +1157,27 @@ function survivorsPage() {
   show(`
     <p class="kicker">Survivors</p>
     <h2 id="sheet-title">${st ? esc(st.name) : "Survive 10 minutes"}</h2>
+    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>
     ${stagePicker(st)}
     ${st ? `<p class="table-brief"><span>${esc(st.brief)}</span></p>
-    <button type="button" class="btn primary" id="play">Play stage ${TS.STAGES.indexOf(st) + 1}</button>
+    <button type="button" class="btn primary" id="play">Play stage ${stagesFor(st.table).indexOf(st) + 1}</button>
     <ul class="star-list">${Object.entries(starLabels(st)).map(([k, text]) => `<li class="${stageStars(st.id)[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
     <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
-    <div class="choose"><span>Table</span><div class="seg three">${tables}</div></div>`}
+`}
     <div class="choose"><span>Hero</span><div class="chips">${heroes}${st ? "" : surpriseChip()}</div>
       ${!st && save.surprise ? `<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>` : ""}${earnedStars() >= TRAIL_STARS ? `<button type="button" class="chip" id="trail" aria-pressed="${save.crumbTrail}">★ Crumb trail ${save.crumbTrail ? "on" : "off"}</button>` : ""}
+      ${earnedStars() >= 15 ? `<button type="button" class="chip" id="toque" aria-pressed="${!!save.toque}">Chef’s hat ${save.toque ? "on" : "off"}</button>` : ""}
       <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
     ${st ? '<p class="note">Stages are Standard, with no shop or mastery upgrades.</p>' : `<div class="choose"><span>Difficulty</span><div class="seg three">
       ${seg("difficulty", "cozy", "Cozy", "5 hearts")}
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
     </div></div>`}
+    ${FEEL && query.get("recipes") === "1" && !st ? `<p class="note">Recipes · ${["Root Beer Float", "Sugar Cyclone"].map(name => (save.recipes?.[name] ? "✓ " : "○ ") + name).join(" · ")}</p>` : ""}
     ${!st && ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
     <div class="choose"><span>Card picks</span><div class="seg">
       ${seg("picks", "choose", "Choose", "Pause and pick one")}
@@ -1110,7 +1189,7 @@ function survivorsPage() {
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); if (k === "table" && save.table !== v) save.stage = st ? stagesFor(v)[0].id : ""; save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
   }
   sheet.querySelectorAll("[data-starter]").forEach((b) => b.onclick = () => {
     const id = b.dataset.starter, now = starters();
@@ -1122,6 +1201,7 @@ function survivorsPage() {
   sheet.querySelectorAll("[data-picks]").forEach((b) => b.onclick = () => { save.picks = b.dataset.picks; persist(); menu(); });
   wireStages();
   if (!st) wireSurprise();
+  if ($("toque")) $("toque").onclick = () => { save.toque = !save.toque; persist(); menu(); };
   if ($("trail")) $("trail").onclick = () => { save.crumbTrail = !save.crumbTrail; persist(); menu(); };
   $("play").onclick = () => playButton(() => st ? startStage(st.id) : startSurvivors(false));
   if ($("tod") && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
@@ -1293,9 +1373,12 @@ function meter(now) {
 function begin(g, { guide = false } = {}) {
   hide();
   game = g;
+  $("coach").classList.remove("on"); impact.hidden = true;
   g.autoPick = !BOT && save.picks === "auto";
+  if (renderer) renderer.wearHat = !BOT && g.mode === "survivors" && save.toque && earnedStars() >= 15;
   if (renderer) renderer.heroTrail = !BOT && g.mode === "survivors" && heroTrail();
   clearGot();
+  banquet.radius = save.stickSize;
   if (g.banquet) banquet.start(g); else banquet.stop();
   document.body.classList.toggle("banquet", !!g.banquet);
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
@@ -1313,6 +1396,7 @@ function begin(g, { guide = false } = {}) {
   if (diagnosticsOn()) diagnostics.begin({ mode: g.mode, table: g.table, difficulty: g.difficulty, control: runControl, seed: g.seed });
   playReadyMs = playRequestedAt === null ? null : performance.now() - playRequestedAt;
   playRequestedAt = null;
+  if (g.banquet && runControl === "drag") coach(`Drag anywhere. Try your ${save.stickSide === "left" ? "left" : "right"} thumb near the bottom.`, 2600);
   save.runs++; persist();
 }
 
@@ -1353,7 +1437,7 @@ function startSurvivors(todRun) {
 }
 
 // Ways to make the table easier to read, on Home and in Pause.
-const sightButtons = (cls = "") => [["trayHalo", "Highlight trays"], ["arrivalGlow", "New crumb glow"]]
+const sightButtons = (cls = "") => [["colourSafe", "Colour-safe cues"], ["trayHalo", "Highlight trays"], ["arrivalGlow", "New crumb glow"]]
   .map(([key, label]) => `<button type="button" class="${cls}" data-sight="${key}" aria-pressed="${save[key]}">${label} ${save[key] ? "on" : "off"}</button>`).join("");
 function wireSight(redraw) {
   sheet.querySelectorAll("[data-sight]").forEach((b) => b.onclick = () => {
@@ -1376,7 +1460,8 @@ function setPicks(picks) { save.picks = picks; game.autoPick = !BOT && picks ===
 // How full the build is: three tray cards and three helper or stat cards.
 function slotNote(g) {
   const ids = Object.keys(g.cards), trays = ids.filter((id) => TS.CARDS[id].group === "tray").length, n = TS.SURVIVORS.slots;
-  return `Tray slots ${trays}/${n} · Helper and stat slots ${ids.length - trays}/${n}`;
+  const row = (name, used) => `<span aria-label="${name} ${used} of ${n}">${name} <b aria-hidden="true">${"●".repeat(used)}${"○".repeat(Math.max(0, n - used))}</b></span>`;
+  return row("Trays", trays) + " · " + row("Helpers & stats", ids.length - trays);
 }
 // A full Sugar Cube bar pauses the run and offers three cards.
 function cardsScreen() {
@@ -1385,11 +1470,17 @@ function cardsScreen() {
   Sound.play(game.cardsTaken === 0 ? "level_bar_full" : "card_open", "card");
   if (BOT) { setTimeout(() => { game.pick(TS.botPick(game)); state = "play"; last = performance.now(); }, 250); return; }
   const g = game;
+  const pairings = runOpts?.recipes ? {
+    soda: ["syrup", "Root Beer Float"], syrup: ["soda", "Root Beer Float"],
+    vortex: ["magnet", "Sugar Cyclone"], magnet: ["vortex", "Sugar Cyclone"]
+  } : {};
   const cards = g.offer.map((id) => {
     const art = illustration(cardIllustration(id), null, 56, 56, "card-art");
     if (id === "treat") return `<button type="button" class="card" data-card="treat">${art}<small>Snack</small><b>Picnic Treat</b><span>Heal a heart and gain 20 coins</span></button>`;
     const C = TS.CARDS[id], r = g.cards[id] || 0;
-    return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · rank ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span></button>`;
+    const pair = pairings[id];
+    const hint = pair ? `<span>${pair[1]} · ${C.group === "tray" ? "Rank 3 + " + TS.CARDS[pair[0]].name : "Pair with rank 3 " + TS.CARDS[pair[0]].name}</span>` : "";
+    return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · ${r ? "Upgrade" : "New"} ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span>${hint}</button>`;
   }).join("");
   show(`
     <p class="kicker">${g.banquet ? `Course ${g.course - 1} cleared!${g.picksLeft > 1 ? ` ${g.picksLeft} cards to pick` : ""}` : `Sugar rush! Card ${g.cardsTaken + 1}`}</p>
@@ -1409,7 +1500,7 @@ function cardsScreen() {
   };
   sheet.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => {
     if (state !== "cards" || game !== g || !motionActive || document.hidden) return;
-    if (!game.pick(b.dataset.card, save.instantUpgrade)) return;
+    if (!game.pick(b.dataset.card, save.resumeSeconds === 0)) return;
     if (bistroGuide) finishBistroGuide();
     Sound.play("card_pick", "card");
     const name = b.dataset.card === "treat" ? "Picnic Treat" : TS.CARDS[b.dataset.card].name;
@@ -1691,6 +1782,7 @@ function survivorsOver() {
     ${newStamps.length ? `<div class="won"><b>${uiIcon("star")}Table stamps earned</b>${newStamps.map((id) => `<span>✓ ${esc(labels[id])}</span>`).join("")}</div>` : ""}
     ${offer}
     ${retryTip ? `<p class="note">${esc(retryTip)}</p>` : ""}
+    ${g.cardsTaken ? `<div class="run-build">${Object.entries(g.cards).map(([id, rank]) => `<span>${illustration(cardIllustration(id), null, 24, 24, "rank-art")}${esc(TS.CARDS[id].name)} ×${rank}</span>`).join("")}</div>` : ""}
     ${masteryNote ? `<p class="note">${esc(masteryNote)}</p>` : ""}
     ${controlSwitched ? '<p class="note">Controls changed during this run. Coins and mastery were saved.</p>' : g.overtime ? `<p class="note">Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}</p>` : !g.cleared ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}</p>` : ""}
     ${tod && !owner ? `<button type="button" class="btn primary" id="tod-full">See the full game</button>` : `<button type="button" class="btn primary" id="again">Play again</button>`}

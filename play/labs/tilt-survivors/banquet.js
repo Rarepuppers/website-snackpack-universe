@@ -77,6 +77,10 @@ export class Banquet {
     const el = (cls, text = "") => { const d = document.createElement("div"); d.className = cls; d.textContent = text; d.hidden = true; document.body.appendChild(d); return d; };
     this.pill = el("bq-pill");
     this.arrow = el("bq-arrow", "➤");
+    this.radius = 56;
+    this.warnings = [];
+    this.addWarning = () => el("dash-warning", "!");
+    this.hud = document.getElementById("hud");
     this.base = el("bq-stick"); this.knob = document.createElement("i"); this.base.appendChild(this.knob);
     this.stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
   }
@@ -212,6 +216,7 @@ export class Banquet {
     r.big = null;
     r.updateTableArt();
     this.pill.hidden = this.arrow.hidden = this.base.hidden = true;
+    this.dashWarnings(null, false);
     this.release();
   }
 
@@ -244,6 +249,7 @@ export class Banquet {
 
   // The order label and the arrow at the screen edge, after drawing.
   overlay(g, live) {
+    this.dashWarnings(g, live && this.on && g.banquet);
     const o = g.order, show = live && this.on && g.banquet && !!o;
     this.pill.hidden = !show;
     if (!show) { this.arrow.hidden = true; return; }
@@ -263,6 +269,34 @@ export class Banquet {
     this.arrow.style.transform = `translate(${cx + dx * k - 24}px, ${cy + dy * k - 24}px) rotate(${Math.atan2(dy, dx)}rad) scale(${(near * pulse).toFixed(2)})`;
   }
 
+  // Clip the projected dash segment to the visible arena, even between orders.
+  dashWarnings(g, active) {
+    let used = 0;
+    if (active) {
+      const top = Math.max(72, this.hudBottom + 14), right = innerWidth - 18, bottom = innerHeight - 30;
+      const warn = (c, length) => {
+        if (c.mode !== "aim" || c.frozen > 0 || c.state === "dead") return;
+        const a = this.r.project(c.x, c.y, 0.2);
+        if (a.x >= 18 && a.x <= right && a.y >= top && a.y <= bottom) return;
+        const end = this.r.project(c.x + c.dx * length, c.y + c.dy * length, 0.2);
+        const dx = end.x - a.x, dy = end.y - a.y;
+        let t = 0;
+        for (const [v, delta, lo, hi] of [[a.x, dx, 18, right], [a.y, dy, top, bottom]]) {
+          if (v < lo && delta <= 0 || v > hi && delta >= 0) return;
+          if (v < lo || v > hi) t = Math.max(t, ((v < lo ? lo : hi) - v) / delta);
+        }
+        const x = a.x + t * dx, y = a.y + t * dy;
+        if (t > 1 || x < 17 || x > right + 1 || y < top - 1 || y > bottom + 1) return;
+        const mark = this.warnings[used] ??= this.addWarning();
+        used++; mark.hidden = false;
+        mark.style.transform = `translate(${x - 14}px, ${y - 14}px)`;
+      };
+      for (const c of g.crumbs) if (c.type === "sprinkle") warn(c, 9.5 * 0.55);
+      for (const b of g.bosses) if (b.kind === "donut" || b.kind === "meatball") warn(b, b.kind === "donut" ? 11.9 : 7.7);
+    }
+    for (; used < this.warnings.length; used++) this.warnings[used].hidden = true;
+  }
+
   // A thumbstick that appears where the thumb lands. Past its edge, the base
   // trails the thumb, so turning back always responds at once.
   press(e) {
@@ -273,7 +307,7 @@ export class Banquet {
   move(e) {
     const s = this.stick;
     if (e.pointerId !== s.id) return;
-    const R = 56, dx = e.clientX - s.ox, dy = e.clientY - s.oy, d = Math.hypot(dx, dy);
+    const R = this.radius, dx = e.clientX - s.ox, dy = e.clientY - s.oy, d = Math.hypot(dx, dy);
     if (d > R) { s.ox += dx * (1 - R / d); s.oy += dy * (1 - R / d); }
     s.x = (e.clientX - s.ox) / R; s.y = -(e.clientY - s.oy) / R;
     this.drawStick();
@@ -285,7 +319,7 @@ export class Banquet {
   }
   drawStick() {
     const s = this.stick;
-    this.base.style.transform = `translate(${s.ox - 56}px, ${s.oy - 56}px)`;
+    this.base.style.transform = `translate(${s.ox - 56}px, ${s.oy - 56}px) scale(${this.radius / 56})`;
     this.knob.style.transform = `translate(${s.x * 56}px, ${-s.y * 56}px)`;
   }
 

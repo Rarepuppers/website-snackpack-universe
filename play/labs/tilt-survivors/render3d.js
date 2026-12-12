@@ -644,6 +644,33 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false }));
     this.hitRing.position.y = 0.025;
     this.player.add(this.hitRing);
+    this.footEdge = new THREE.Mesh(new THREE.RingGeometry(1, 1.09, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#44203f", transparent: true, opacity: 0.86, depthWrite: false }));
+    this.footEdge.position.y = 0.024;
+    this.player.add(this.footEdge);
+    // Optional Bistro mastery cosmetic. The hat has no collision geometry.
+    this.toque = new THREE.Group();
+    const cotton = std("#fff7ea"), band = std("#a33350");
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.12, 0.1, 14), band);
+    this.toque.add(brim);
+    const puff = new THREE.SphereGeometry(0.107, 10, 7);
+    for (const [x, z] of [[0, 0], [-0.075, 0.05], [0.075, 0.05], [0, -0.075]]) {
+      const cap = new THREE.Mesh(puff, cotton);
+      cap.position.set(x, x || z ? 0.095 : 0.14, z); this.toque.add(cap);
+    }
+    this.toque.visible = false; this.player.add(this.toque);
+    // One reusable circle for the moving tray path and one stitched gate.
+    this.orbitPath = new THREE.Mesh(new THREE.RingGeometry(2.975, 3.025, 80).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#76452b", transparent: true, opacity: 0.4, depthWrite: false }));
+    this.orbitPath.position.y = 0.018;
+    this.gate = new THREE.Group();
+    const stitch = new THREE.BoxGeometry(0.18, 0.02, 0.065);
+    const thread = new THREE.MeshBasicMaterial({ color: "#163f57" });
+    for (let i = -2; i <= 2; i++) {
+      const dash = new THREE.Mesh(stitch, thread);
+      dash.position.x = i * 0.3; this.gate.add(dash);
+    }
+    this.scene.add(this.gate, this.orbitPath);
     // A near miss draws a short streak on the side the crumb passed.
     this.streak = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 20, 1, -0.6, 1.2).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#fff7c9", transparent: true, opacity: 0, depthWrite: false }));
@@ -838,6 +865,16 @@ export class Renderer {
     this.cubeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), std("#fff7fb", { emissive: "#ff9fd0", emissiveIntensity: 0.35, roughness: 0.4 }), MAX_CUBES);
     this.cubeMesh.count = 0;
     this.scene.add(this.cubeMesh);
+    const floorMarks = (radius, color, count) => {
+      const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(radius, 12).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.78, depthWrite: false }), count);
+      mesh.count = 0; mesh.frustumCulled = false; this.scene.add(mesh); return mesh;
+    };
+    this.cubeBases = floorMarks(0.145, "#68205d", MAX_CUBES);
+    this.tipBases = floorMarks(0.29, "#732739", 6);
+    this.iceMarks = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 6).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#006ca8", depthWrite: false }), 260);
+    this.iceMarks.count = 0; this.iceMarks.frustumCulled = false; this.scene.add(this.iceMarks);
     // Syrup Trail drops.
     this.trailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 14).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
@@ -1160,6 +1197,7 @@ export class Renderer {
   // A warning line from scene point (X, Z) along engine direction (dx, dy).
   line(i, X, Z, dx, dy, len, width, opacity) {
     const l = this.lines[i];
+    l.material.color.set(this.colourSafe ? "#aa154b" : COLORS.warn);
     l.visible = true;
     l.position.set(X, 0.02, Z);
     l.rotation.y = Math.atan2(dy, dx);
@@ -1190,7 +1228,12 @@ export class Renderer {
     this.player.position.set(lx(p), 0, lz(p));
     this.heroX = p.x; this.heroY = p.y;
     if (this.big) this.big.update(g, frameDt, t, p.px + (p.x - p.px) * a, p.py + (p.y - p.py) * a, opts.reduceMotion);
+    this.footEdge.scale.setScalar(p.r);
     this.hitRing.scale.setScalar(p.r);
+    this.colourSafe = !!opts.colourSafe;
+    this.orbitPath.visible = !!g.stage?.spin;
+    this.gate.visible = !!g.gap;
+    if (g.gap) this.gate.position.set(sx(g.gap.x), 0.04, sz(g.gap.y));
     const squash = opts.reduceMotion ? 0 : this.squash * Math.max(0, 1 - (t - this.squashAt) / 0.28);
     const heroSize = look.hero * (this.hero.fit || 1);
     this.playerBody.scale.set(heroSize * (1 + squash * 0.6), heroSize * (1 - squash), heroSize * (1 + squash * 0.6));
@@ -1200,6 +1243,11 @@ export class Renderer {
     const away = Math.atan2(Math.sin(heading - this.drawnHeading), Math.cos(heading - this.drawnHeading));
     this.drawnHeading += away * (1 - Math.exp(-frameDt / 0.04));
     this.playerBody.rotation.y = this.drawnHeading;
+    this.toque.visible = !!this.wearHat;
+    if (this.toque.visible) {
+      this.toque.position.set(0.1 * Math.cos(this.drawnHeading), 0.62, -0.1 * Math.sin(this.drawnHeading));
+      this.toque.rotation.y = this.drawnHeading;
+    }
     const speed = Math.hypot(p.vx, p.vy);
     const lateral = (-p.ax * p.hy + p.ay * p.hx) / 60;
     // Steering force swings hard from step to step, so the lean follows it slowly.
@@ -1220,6 +1268,7 @@ export class Renderer {
     this.poseHero(g, t, frameDt, Math.min(1, speed / 3), opts.reduceMotion);
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
+    let iced = 0;
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
     this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
@@ -1264,7 +1313,15 @@ export class Renderer {
       m.setMatrixAt(slot, o.matrix);
       base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
       if (c.champ) base.lerp(gold, 0.65);
-      if (c.frozen > 0) base.lerp(frost, 0.75);
+      if (c.frozen > 0) {
+        const thaw = Math.min(1, c.frozen * 2);
+        base.lerp(frost, 0.5 + 0.45 * thaw);
+        if (iced < 260) {
+          o.position.set(lx(c), 0.045, lz(c)); o.rotation.set(0, 0, 0);
+          o.scale.setScalar(c.r + 0.06 + 0.09 * thaw); o.updateMatrix();
+          this.iceMarks.setMatrixAt(iced++, o.matrix);
+        }
+      }
       else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
       m.setColorAt(slot, base);
       if (spawning && rings < 260) {
@@ -1305,6 +1362,7 @@ export class Renderer {
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
+    this.iceMarks.count = iced; if (iced) this.iceMarks.instanceMatrix.needsUpdate = true;
     this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
     this.flushInstances(this.champRings, champ);
 
@@ -1312,7 +1370,7 @@ export class Renderer {
     this.landRing.visible = false;
     for (const k of Object.keys(this.bossModels)) this.bossModels[k].grp.visible = false;
     for (const s of this.segMeshes) s.visible = false;
-    this.armMesh.count = 0;
+    this.armMesh.count = 0; this.tipBases.count = 0;
     for (const b of g.bosses || []) {
       const model = this.bossModels[b.kind];
       if (!model) continue;
@@ -1349,7 +1407,11 @@ export class Renderer {
           if (n >= 24) break;
           o.position.set(sx(q.x), 0.25, sz(q.y)); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix();
           this.armMesh.setMatrixAt(n++, o.matrix);
+          if (q === arm.pts[arm.pts.length - 1] && this.tipBases.count < 6) {
+            o.position.y = 0.035; o.updateMatrix(); this.tipBases.setMatrixAt(this.tipBases.count++, o.matrix);
+          }
         }
+        this.tipBases.instanceMatrix.needsUpdate = true;
         this.armMesh.count = n; this.armMesh.instanceMatrix.needsUpdate = true;
       } else if (b.kind === "mould") {
         model.grp.scale.y *= b.mode === "sit" ? 1 - Math.max(0, 0.3 - b.mt) * 0.4 : 1;
@@ -1404,7 +1466,9 @@ export class Renderer {
       }
       slot.glow.material.color.set(COLORS[tr.kind]);
       slot.glow.material.opacity = 0.45 + Math.sin(t * 5) * 0.2;
-      slot.halo.visible = !!opts.trayHalo; slot.glow.visible = !opts.trayHalo;
+      slot.halo.visible = !!opts.trayHalo || this.colourSafe; slot.glow.visible = !slot.halo.visible;
+      slot.halo.children[0].material.color.set(this.colourSafe ? "#0066bf" : "#28c95a");
+      slot.halo.children[2].material.color.copy(slot.halo.children[0].material.color);
     });
 
     // Weapons.
@@ -1462,8 +1526,15 @@ export class Renderer {
       const blink = q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
       o.position.set(lx(q), 0.16 + Math.sin(t * 4 + q.id) * 0.04, lz(q)); o.rotation.set(0.6, t * 2 + q.id, 0.6);
       o.scale.setScalar(blink ? 0.6 : 1); o.updateMatrix();
+      if (g.table === "freezer" || this.colourSafe) {
+        o.position.y = 0.03; o.rotation.set(0, 0, 0); o.updateMatrix();
+        this.cubeBases.setMatrixAt(nc, o.matrix);
+        o.position.y = 0.16 + Math.sin(t * 4 + q.id) * 0.04; o.rotation.set(0.6, t * 2 + q.id, 0.6); o.updateMatrix();
+      }
       this.cubeMesh.setMatrixAt(nc++, o.matrix);
     }
+    this.cubeBases.count = g.table === "freezer" || this.colourSafe ? nc : 0;
+    if (this.cubeBases.count) this.cubeBases.instanceMatrix.needsUpdate = true;
     this.cubeMesh.count = nc; this.cubeMesh.instanceMatrix.needsUpdate = true;
     let nt = 0;
     for (const q of g.trail || []) {

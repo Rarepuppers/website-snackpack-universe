@@ -12,6 +12,7 @@ export function mountFeel({ TS, look, tilt, feel, refit, restart }) {
     ["centre", "Small-tilt response", 0.15, 0.5, 0.01, field(tilt, "centre", 0.26)],
     ["smoothing", "Tilt smoothing ms", 10, 80, 1, field(tilt, "smoothing")],
     ["accel", "Corgi acceleration *", 15, 45, 1, hero("accel")],
+    ["brake", "Survivors neutral brake", 2.5, 4.5, 0.25, field(feel, "brake")],
     ["grip", "Corgi grip *", 0.8, 3, 0.1, hero("grip")],
     ["spawnTime", "Crumb warning s *", 0.4, 1.2, 0.05, field(TS.BALANCE, "spawnTime")],
     ["pause", "Impact pause", 0, 2, 0.1, field(feel, "pause")],
@@ -23,7 +24,7 @@ export function mountFeel({ TS, look, tilt, feel, refit, restart }) {
   ];
   const read = () => Object.fromEntries(values.map(([id, , , , , v]) => [id, v.get()]));
   const write = (set) => { for (const [id, , , , , v] of values) v.set(set[id]); refit(); paint(); };
-  const sets = { A: read(), B: read() };
+  const sets = { A: read(), B: { ...read(), brake: feel.brake === 3 ? 3.75 : 3 } };
   let active = "A";
 
   const panel = document.createElement("details");

@@ -399,3 +399,38 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 .goals li span b, .goals li span small { display: block; } .goals li { display: flex; gap: 8px; }
 #cal-sideways:empty { display: none; }
 #cal-sideways { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fbe3b4; color: #4a2a12; font-weight: 700; }
+
+/* Keep route information local to the hazard, including with motion off. */
+#impact, .dash-warning { position: fixed; top: 0; left: 0; pointer-events: none; border-radius: 50%; }
+#impact { width: 30px; height: 30px; border: 3px solid #ab103f; box-shadow: 0 0 0 2px #fff; }
+#impact::after { content: ""; position: absolute; top: 4px; left: 28px; border: 8px solid transparent; border-left: 10px solid #ab103f; }
+.dash-warning { width: 28px; height: 28px; display: grid; place-items: center; background: #a90c3b; color: white; border: 2px solid white; font-weight: 900; z-index: 1; }
+.hearts.last-heart { background: #fff3ee; outline: 2px solid #ab103f; border-radius: 12px; padding: 2px 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .last-heart { animation: heartbeat 1.2s ease-in-out infinite; }
+}
+@keyframes heartbeat { 15%, 35% { transform: scale(1.07); } 25%, 45% { transform: scale(1); } }
+.run-build { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 10px 0; }
+.run-build span { display: flex; align-items: center; gap: 4px; font-size: .8rem; font-weight: 700; padding: 4px 8px; border-radius: 16px; background: #fff; }
+.rank-art { width: 24px; height: 24px; object-fit: contain; }
+.toggles button[aria-pressed="true"] { background: #d8f5e6; }
+.toggles button { min-height: 44px; }
+
+/* Reserve room for the input choice and settings on portrait phones. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .home-hero { min-height: clamp(150px, 28svh, 275px); }
+  .home-hero img { object-position: right 42%; }
+  .home-panel { padding-block: 12px max(8px, var(--safe-bottom)); }
+  .home-panel .home-blurb { margin-bottom: 10px; max-width: none; }
+  .home-panel .choose { margin-top: 10px; }
+  .home-panel .mode { padding: 7px; }
+  .mode .mode-art { height: clamp(50px, 9svh, 84px); }
+  #go-banquet { min-height: clamp(72px, 13svh, 115px); padding: 9px 12px; }
+  .home-menu .home-hero h1 { padding-top: 22px; font-size: clamp(2rem, 10.5vw, 3rem); }
+}
+@media (max-width: 699px) and (max-height: 710px) {
+  .home-hero { min-height: 24svh; }
+  .home-panel .home-blurb { font-size: .8rem; }
+  .home-panel .seg small { display: none; }
+  .home-panel .mode small { font-size: .72rem; }
+}

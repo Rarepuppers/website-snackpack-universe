@@ -203,7 +203,35 @@
     { id: "bistro-5", table: "bistro", name: "Donut Dash", seconds: 45, boss: { kind: "donut", hp: 6 },
       brief: "Runaway Donut arrives at 0:45. Only trays can hurt it.", threats: { arrow: 15 }, forms: {},
       skill: { text: "Use 6 trays", short: "Trays", need: 6, value: (g) => g.traysUsed },
-      balance: {} }
+      balance: {} },
+    { id: "bistro-6", table: "bistro", name: "Lazy Susan", seconds: 105, spin: true,
+      brief: "Trays circle the centre. Aim just ahead of the moving tray.", threats: { arrow: 30 }, forms: {},
+      skill: { text: "Use 5 moving trays", short: "Trays", need: 5, value: g => g.traysUsed },
+      balance: { trayEvery: 4, trayCapAt: 120 } },
+    { id: "bistro-7", table: "bistro", name: "Biscuit Break", seconds: 120,
+      brief: "Splitting biscuits leave tiny crumbs. Save space to turn back.", threats: { biscuit: 4 }, forms: {},
+      skill: { text: "Clear 100 crumbs", short: "Clears", need: 100, value: g => g.kills },
+      balance: { biscuitShare: 0.32, trayEvery: 4 } },
+    { id: "bistro-8", table: "bistro", name: "Close Shave", seconds: 105,
+      brief: "Skim past crumbs until the ring glows. Back away and try again.", threats: {}, forms: { ring: 35 },
+      skill: { text: "Graze for 8 seconds", short: "Graze", need: 8, value: g => g.grazeTime },
+      balance: { clusterBase: 5, maxAlive0: 24 } },
+    { id: "bistro-9", table: "bistro", name: "Kernel Panic", seconds: 150,
+      brief: "Find the gap before the ring closes. Watch for popping kernels.", threats: {}, forms: { ring: 8 }, repeat: true,
+      skill: { text: "Escape 3 rings without losing a heart", short: "Rings", need: 3, value: g => g.cleanRings || 0 },
+      balance: { specialFrom: 25, formGap0: 20, formGapMin: 18, specialGap: 18 } },
+    { id: "bistro-10", table: "bistro", name: "Meatball Showdown", seconds: 75, boss: { kind: "meatball", hp: 20 },
+      brief: "Lure the Meatball down a long lane, then turn across it to a tray.", threats: { arrow: 12 }, forms: { ring: 38 },
+      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
+      balance: { bossTrayEvery: 2.8 } },
+    { id: "picnic-1", table: "picnic", name: "Blanket Fold", seconds: 75, repeat: true,
+      brief: "Slip through the stitched gap as each row sweeps past.", threats: {}, forms: { sweep: 3 },
+      skill: { text: "Cross 3 marked gaps", short: "Gaps", need: 3, value: g => g.gaps || 0 },
+      balance: { formGap0: 10, formGapMin: 10, rollGap0: 5, waveFrom: 1, waveLow: 1, wavePeak: 1 } },
+    { id: "freezer-1", table: "freezer", name: "Ice Break", seconds: 75, ice: true,
+      brief: "Take a blue tray and touch frozen crumbs to shatter them before they thaw.", threats: {}, forms: {},
+      skill: { text: "Shatter 6 frozen crumbs", short: "Shatters", need: 6, value: g => g.track.shatters },
+      balance: { trayEvery: 3.5, clusterBase: 5 } }
   ];
 
   // Bosses: hp in damage points, parts break off as hp falls.
@@ -348,7 +376,7 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.champ = false; c.pack = false; c.frozen = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
@@ -707,7 +735,7 @@
     function spawnFormation(force) {
       let kind = force;
       if (!kind) {
-        const open = Object.keys(plan.forms).filter((k) => tnow() >= plan.forms[k] && k !== lastForm);
+        const open = Object.keys(plan.forms).filter((k) => tnow() >= plan.forms[k] && (stage?.repeat || k !== lastForm));
         if (!open.length) return;
         kind = open[Math.floor(rand() * open.length)];
       }
@@ -734,7 +762,7 @@
         const c = makeCrumb("roll", x, y);
         c.mode = "ring"; c.mt = B.ringTime; c.cx = p.x; c.cy = p.y;
       }
-      g.ringWatch = { t: 0, x: p.x, y: p.y };
+      g.ringWatch = { hits: g.hits, t: 0, x: p.x, y: p.y };
       emit("ring", { x: p.x, y: p.y });
     }
 
@@ -744,6 +772,7 @@
       const up = p.y > H / 2;            // start at the bottom and move up
       const slots = 14, sp = (W - 0.9) / (slots - 1);
       const gap = 1 + Math.floor(rand() * (slots - 4));
+      if (stage?.id === "picnic-1") g.gap = { x: 0.45 + (gap + 1) * sp, y: up ? 0.6 : H - 0.6, dy: up ? 1.7 : -1.7, wait: B.spawnTime };
       for (let i = 0; i < slots; i++) {
         if (i >= gap && i < gap + 3) continue;
         const c = makeCrumb("roll", 0.45 + i * sp, up ? 0.6 : H - 0.6);
@@ -789,6 +818,7 @@
       return g.time >= (survivors ? 30 : B.shockFrom) && g.time - lastShock >= g.W.shock.gap;
     }
     function nextTrayKind() {
+      if (stage?.ice) return "freeze";
       const wt = (k) => (k === "shock" ? g.W.shock.weight : 1);
       for (let tries = 0; tries < 12; tries++) {
         let sum = 0;
@@ -818,6 +848,10 @@
         let x, y;
         if (near) { const a = rand() * TAU, d = 2.6 + rand() * (near - 2.6 + 0.6); x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d; }
         else { x = V.x0 + 1.1 + rand() * (V.x1 - V.x0 - 2.2); y = V.y0 + 1.1 + rand() * (V.y1 - V.y0 - 2.2); }
+        if (stage?.spin) {
+          const a = rand() * TAU;
+          x = W / 2 + 3 * Math.cos(a); y = H / 2 + 3 * Math.sin(a);
+        }
         if (x < 1.1 || x > W - 1.1 || y < 1.1 || y > H - 1.1) continue;
         if (hyp(x - p.x, y - p.y) < 2.6) continue;
         if (banquet && !clearOfBlocks(x, y, 0.9)) continue;
@@ -954,7 +988,7 @@
       g.picksLeft = 0;
       g.offer = null;
       g.status = instant ? "playing" : "countdown";
-      g.countdown = instant ? 0 : 1;
+      g.countdown = instant ? 0 : opts.resumeSeconds === 3 ? 3 : 1;
       emit("card", { id, rank: rank(id) });
       return true;
     }
@@ -1351,7 +1385,7 @@
         p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
         // Neutral is a stop command. The table's grip still governs the slide.
-        const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? 3 : 5);
+        const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? (opts.tuning?.brake ?? 3) : 5);
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
         // Turn grip: drop the speed across the tilt, so a sharp turn does not drift wide.
         const pull = hyp(ax, ay);
@@ -1447,6 +1481,15 @@
         }
       }
 
+      if (g.gap && (g.gap.wait -= dt) <= 0) {
+        const gap = g.gap, before = gap.y;
+        gap.y += gap.dy * dt;
+        if ((p.py - before) * (p.y - gap.y) <= 0 && Math.abs(p.x - gap.x) <= 0.72) {
+          g.gaps = (g.gaps || 0) + 1; g.gap = null;
+          emit("banner", { text: "Gap crossed!" });
+        } else if (gap.y < 0.5 || gap.y > H - 0.5) g.gap = null;
+      }
+
       // Spawning.
       const tt = tnow();
       const sm = spawnMul * (survivors && bossLive && !g.overtime ? B.bossSpawn : 1) * (banquet ? rushNow() : survivors && !bossLive && !g.overtime ? waveNow() : 1);
@@ -1488,7 +1531,8 @@
           if (c.state === "spawn") continue;
         }
         if (c.frozen > 0) { c.frozen -= dt; c.vx = 0; c.vy = 0; continue; }
-        c.slow = 1;
+        if (c.foam > 0) c.foam -= dt;
+        c.slow = c.foam > 0 ? slowTo : 1;
         if (trail.length && c.type !== "arrow" && !CRUMBS[c.type].proj) {
           for (const q of trail) if (Math.abs(q.x - c.x) < 0.85 && hyp(q.x - c.x, q.y - c.y) < 0.85) { c.slow = slowTo; break; }
         }
@@ -1602,6 +1646,10 @@
         if (v.t >= v.life) {
           for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) { c.cd = 0; damage(c, g.W.vortex.dmg, "vortex"); }
           hitBosses(v.x, v.y, v.core, g.W.vortex.dmg, "vortex");
+          if (opts.recipes && rank("vortex") === 3 && rank("magnet")) {
+            for (const cube of g.cubes) if (hyp(cube.x - v.x, cube.y - v.y) < v.R) cube.magnet = true;
+            emit("recipe", { name: "Sugar Cyclone" });
+          }
           emit("implode", { x: v.x, y: v.y, big: true });
         }
       }
@@ -1668,7 +1716,12 @@
           const along = rx * p.hx + ry * p.hy, across = Math.abs(-rx * p.hy + ry * p.hx);
           return Math.abs(along) < s.len && across < s.w + r;
         };
-        for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) damage(c, g.W.soda.dmg, "soda");
+        const float = opts.recipes && rank("soda") === 3 && rank("syrup");
+        if (float && !s.float) { s.float = true; emit("recipe", { name: "Root Beer Float" }); }
+        for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) {
+          if (float) c.foam = 1.2;
+          damage(c, g.W.soda.dmg, "soda");
+        }
         for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg.part); break; }
         if (s.t >= s.life) { g.soda = null; emit("soda-end", {}); }
       }
@@ -1689,6 +1742,10 @@
       for (let i = g.trays.length - 1; i >= 0; i--) {
         const tr = g.trays[i];
         tr.t += dt;
+        if (stage?.spin) {
+          const a = Math.atan2(tr.y - H / 2, tr.x - W / 2) + dt * 0.48;
+          tr.x = W / 2 + 3 * Math.cos(a); tr.y = H / 2 + 3 * Math.sin(a);
+        }
         if (tr.t >= tr.life) {
           g.trays.splice(i, 1);
           emit("tray-expire", { x: tr.x, y: tr.y, kind: tr.kind });
@@ -1719,7 +1776,7 @@
           q.t += dt;
           const dx = p.x - q.x, dy = p.y - q.y, d = hyp(dx, dy);
           if (d < p.r + 0.2) { g.cubes.splice(i, 1); track.cubes++; emit("cube", { x: q.x, y: q.y }); gainXp(1); continue; }
-          if (d < R) { const s = Math.min(d, (4 + 6 * (1 - d / R)) * dt); q.x += (dx / d) * s; q.y += (dy / d) * s; }
+          if (q.magnet || d < R) { const s = Math.min(d, (q.magnet ? 10 : 4 + 6 * (1 - d / R)) * dt); q.x += (dx / d) * s; q.y += (dy / d) * s; }
           else if (q.t > B.cubeLife) g.cubes.splice(i, 1);
         }
       }
@@ -1759,11 +1816,30 @@
         g.graze = Math.max(0, g.graze - dt * B.grazeDecay);
       }
       const mult = 1 + Math.floor(g.graze);
+      if (survivors && !stage && !banquet && !bossLive && !g.overtime) {
+        const wave = Math.floor(g.clock / B.waveTime);
+        if (wave !== g.wave) {
+          if (g.wave != null) emit("wave", { text: "Wave " + (wave + 1) });
+          g.wave = wave; g.paidMult = 1; g.breather = false;
+        }
+        if (!g.breather && g.clock % B.waveTime >= B.waveTime - B.waveBreather) {
+          g.breather = true; emit("wave", { text: "Breather" });
+        }
+        if (opts.grazeBonus && mult > g.mult && mult > g.paidMult && g.status === "playing" && !g.invuln) {
+          g.paidMult = mult; gainXp(1); emit("graze-bonus", { x: p.x, y: p.y });
+        }
+      }
       if (mult > g.mult) emit("mult", { mult, x: p.x, y: p.y });
       g.mult = mult;
       if (mult > g.bestMult) g.bestMult = mult;
       if (mult >= 5) { track.x5Hold += dt; if (track.x5Hold > track.x5Best) track.x5Best = track.x5Hold; } else track.x5Hold = 0;
-      if (g.ringWatch && (g.ringWatch.t += dt) >= B.ringTime + 0.5) { if (g.status === "playing") track.ringsEscaped++; g.ringWatch = null; }
+      if (g.ringWatch && (g.ringWatch.t += dt) >= B.ringTime + 0.5) {
+        if (g.status === "playing") {
+          track.ringsEscaped++;
+          if (stage && g.hits === g.ringWatch.hits && hyp(p.x - g.ringWatch.x, p.y - g.ringWatch.y) > 1.5) g.cleanRings = (g.cleanRings || 0) + 1;
+        }
+        g.ringWatch = null;
+      }
 
       // Drop the dead into the pool.
       let w = 0;
@@ -1836,7 +1912,9 @@
           if (d < clear) clear = d;
         }
         for (const b of g.blocks) if (b.kind !== "jar" && hyp(x - b.x, y - b.y) < b.r + p.r) score -= 12;
-        score += Math.min(clear, 2.5) * (s === 0.45 ? 3 : 1.5);
+        // Close Shave needs an intentional near pass, not the usual widest berth.
+        const skim = g.stage?.id === "bistro-8" && !g.skillDone;
+        score += (skim ? -Math.abs(clear - 0.55) : Math.min(clear, 2.5)) * (s === 0.45 ? 3 : 1.5);
         if (clear < 0.15) score -= 6;
         const edge = Math.min(x, W - x, y, H - y);
         if (edge < 1.6) score -= (1.6 - edge) * 2.5;
