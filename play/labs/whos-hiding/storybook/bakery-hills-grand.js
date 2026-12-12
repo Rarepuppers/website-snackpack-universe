@@ -1,4 +1,4 @@
-import {target} from './targets.js?v=3';
+import {target} from './targets.js?v=4';
 
 const width=3272, height=941, rightX=1600;
 // Each polygon is traced in its original illustration before translating the orchard into the panorama.
@@ -52,7 +52,7 @@ export const grand={
   image:'bakery-hills-grand-overview.webp', detail:'bakery-hills-grand.webp',
   alt:'A panoramic harvest fair with a bakery, an apple orchard, a judging tent and a flower stall.',
   saveKey:'whoshiding_storybook_bakery_grand_v1',
-  width, height, start:{zoom:1.85,x:.27,y:.53},
+  width, height, start:{zoom:1.85,x:.27,y:.53,notice:'Start at the bakery. Use Fit page to see the whole fair.'},
   targets:[...left.slice(0,5),orchard[0],left[5],orchard[1],left[6],orchard[2],left[7],orchard[3],left[8],...orchard.slice(4)],
   golden, secrets:[counterBell,windmill,appleBasket],
 };

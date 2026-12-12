@@ -1,13 +1,16 @@
-// This scope serves Storybook only. The larger panorama is cached on its first visit.
-const name='whoshiding-storybook-places-v3';
-const files=['./','./index.html','./storybook.css?v=3','./storybook.js?v=3','./layout.js?v=3',
-  './targets.js?v=3','./chapters.js?v=3','./honey-harbour.js?v=3','./bakery-hills-grand.js?v=3',
+// Cache the Storybook pages together and each Grand Hunt's art when visited.
+const name='whoshiding-storybook-places-v4';
+const artCache='whoshiding-storybook-grand-art';
+const grandSlugs=['bakery-hills-grand','honey-harbour-grand'];
+const files=['./','./index.html','./storybook.css?v=4','./storybook.js?v=4','./layout.js?v=4',
+  './targets.js?v=4','./chapters.js?v=4','./honey-harbour.js?v=4',...grandSlugs.map(slug=>'./'+slug+'.js?v=4'),
   './harvest-fair.webp','./honey-harbour.webp','../engine.js','../ui-kit.css',
   '../assets/fonts/fraunces-cac1056b.woff2','../assets/fonts/dmsans-ed656a5d.woff2'];
 const url=path=>new URL(path,self.location.href).href;
-const entries=new Map(['honey-harbour','bakery-hills-grand'].map(page=>[url('./'+page),url('./'+page+'.html')]));
-const grandArt=['./bakery-hills-grand-overview.webp','./bakery-hills-grand.webp'].map(url);
-const allowed=new Set([...files.map(url),...entries.values(),...grandArt]);
+const entries=new Map(['honey-harbour',...grandSlugs].map(page=>[url('./'+page),url('./'+page+'.html')]));
+const artByChapter=new Map(grandSlugs.map(slug=>[slug,['./'+slug+'-overview.webp','./'+slug+'.webp'].map(url)]));
+const grandArt=new Set([...artByChapter.values()].flat());
+const pages=new Set([...files.map(url),...entries.values()]);
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(name).then(async cache=>{
@@ -19,32 +22,47 @@ self.addEventListener('install',event=>{
   }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys
-    .filter(key=>key.startsWith('whoshiding-storybook-')&&key!==name)
-    .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+  event.waitUntil((async()=>{
+    const art=await caches.open(artCache);
+    const previous=(await caches.keys()).filter(key=>key.startsWith('whoshiding-storybook-places-')&&key!==name);
+    for (const key of grandArt) {
+      if (await art.match(key)) continue;
+      const image=await caches.match(key);
+      if (image) await art.put(key,image);
+    }
+    await Promise.all(previous.map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-async function artResponse(cache,key) {
+const downloads=new Map();
+async function artResponse(key) {
+  const cache=await caches.open(artCache);
   const cached=await cache.match(key);
   if (cached) return cached;
-  const response=await fetch(key);
-  if (response.ok) await cache.put(key,response.clone());
-  return response;
+  if (!downloads.has(key)) {
+    const download=fetch(key).then(async response=>{
+      if (response.ok) await cache.put(key,response.clone());
+      return response;
+    }).finally(()=>downloads.delete(key));
+    downloads.set(key,download);
+  }
+  return (await downloads.get(key)).clone();
 }
 
 self.addEventListener('message',event=>{
-  const source=event.source?.url;
-  if (event.data!=='cache-grand-art' || !source || !/\/bakery-hills-grand(?:\.html)?$/.test(new URL(source).pathname)) return;
-  event.waitUntil(caches.open(name).then(cache=>Promise.all(grandArt.map(key=>artResponse(cache,key)))));
+  if (event.data!=='cache-grand-art' || !event.source?.url) return;
+  const source=new URL(event.source.url);
+  const slug=source.pathname.split('/').pop().replace(/\.html$/,'');
+  const art=artByChapter.get(slug)??artByChapter.get(source.searchParams.get('place'));
+  if (art) event.waitUntil(Promise.all(art.map(artResponse)));
 });
 self.addEventListener('fetch',event=>{
   if (event.request.method!=='GET') return;
   const resource=new URL(event.request.url);
   if (event.request.mode==='navigate') resource.search='';
   const key=entries.get(resource.href)??resource.href;
-  if (!allowed.has(key)) return;
-  event.respondWith(caches.open(name).then(async cache=>{
-    if (grandArt.includes(key)) return artResponse(cache,key);
-    return await cache.match(key)??fetch(event.request);
-  }));
+  if (grandArt.has(key)) event.respondWith(artResponse(key));
+  else if (pages.has(key)) event.respondWith(caches.open(name).then(async cache=>
+    await cache.match(key)??fetch(event.request)));
 });
