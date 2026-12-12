@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|art|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -41,6 +41,65 @@ if (mode === 'all' || mode === 'visible') {
     if (bad.length || small.length) fails++;
   }
   console.table(table); await p.close();
+}
+if (mode==='journey' || mode==='all') {
+  fs.mkdirSync(out,{recursive:true});
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  const p=await open('?hunt=4',ctx);
+  const key=selected.free?'whoshiding_save_v1':'whoshiding_g3a_v1';
+  const snapshot=()=>p.evaluate(key=>JSON.parse(localStorage[key]),key);
+  const progress=s=>selected.free?s:s.regions[selected.id];
+  await p.tap('#menu');
+  const before=await snapshot();
+  progress(before).best={1:1,2:1,3:1};
+  before.settings.calm=true;
+  await p.evaluate(({key,before})=>localStorage.setItem(key,JSON.stringify(before)),{key,before});
+  await p.reload();
+  await p.waitForFunction(()=>window.WhosHiding?.state().playing);
+  const capture=async name=>{
+    for(const [width,height] of [[568,320],[1024,768],[844,390]]){
+      await p.setViewportSize({width,height});
+      await p.waitForTimeout(150);
+      await p.screenshot({path:path.join(out,selected.id+'-'+name+'-'+width+'.png')});
+      say(await p.evaluate(()=>[...document.querySelectorAll('#sheet button')].every(b=>b.getBoundingClientRect().right<=innerWidth+1 && b.getBoundingClientRect().left>=-1 && b.getBoundingClientRect().bottom<=innerHeight+1)),name+' fits '+width);
+    }
+  };
+  const tapFigure=async bonus=>{
+    const pt=await p.evaluate(bonus=>{
+      const {view,state}=window.WhosHiding,{hunt,made}=state();
+      // Seed a near-clear, then use the normal touch path for the last find.
+      if (!bonus) hunt.found=made.targets.slice(0,-1);
+      const f=made.figures[bonus?made.golden:made.targets.at(-1)];
+      Object.assign(view.view,{x:f.x,z:f.z,scale:115});view.clampView();
+      return view.toScreen(f.x,f.y+(bonus ? .14 : .25),f.z);
+    },bonus);
+    await p.waitForTimeout(250);
+    await p.touchscreen.tap(pt.x,pt.y);
+    await p.waitForTimeout(350);
+  };
+  await tapFigure(false);
+  await p.waitForSelector('[data-a=explore]',{timeout:4000});
+  say(progress(await snapshot()).best[4]===2,'two stars before bonus');
+  await capture('clear');
+  const camera=()=>p.evaluate(()=>{const {view,state}=window.WhosHiding;return [view.view.x,view.view.z,view.view.scale,state().hunt.doneAt]});
+  const atClear=await camera();
+  await p.tap('[data-a=explore]');
+  say(isDeepStrictEqual(atClear,await camera()) && await p.isHidden('#compass') && await p.isHidden('#tray'),'exploration retains camera and clear');
+  await tapFigure(true);
+  const after=await snapshot();
+  say(after.now===null && progress(after).best[4]===3,'bonus raises best without new resume');
+  await p.tap('#menu');await p.tap('[data-a=on]');await p.tap('#results');
+  say(await p.isVisible('[aria-label="3 of 3 stars"]'),'return to same updated result');
+  await p.tap('[data-a=postcard]');
+  await capture('postcard');
+  await p.tap('[data-a=visit]');
+  say(await p.locator('#title').textContent()===selected.short,'visit host district list');
+  await p.goto(home);
+  await p.tap('[data-a=stickers]');
+  await p.tap('[data-a=sticker-place][data-place="'+selected.id+'"]');
+  await p.tap('[data-a=postcard]');
+  say(await p.locator('.party img').evaluateAll(images=>images.length===3&&images.every(img=>img.naturalWidth>0)),'postcard survives reload');
+  await ctx.close();
 }
 if (mode==='art') {
   fs.mkdirSync(out,{recursive:true});
@@ -367,6 +426,19 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(350, 450) }); for (let i = 1; i < 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(350 - i * 8, 450 + i * 8) }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   say(await p.evaluate(() => window.WhosHiding.view.view.scale) > z0 * 1.3, 'pinch zooms'); await p.waitForTimeout(1600);
   await tapAt(s0.targets.at(-1)); await p.waitForTimeout(1100); say(await p.isVisible('.stars'), 'finish screen'); await p.screenshot({ path: path.join(out, 'finish.png') });
+  await p.tap('[data-a=explore]');
+  const apple=await p.evaluate(()=>{
+    const {view,place}=window.WhosHiding;
+    const [,x,z]=place.gags.find(g=>g.id==='apples').prop;
+    Object.assign(view.view,{x,z,scale:115});view.clampView();
+    return view.toScreen(x,.28,z);
+  });
+  await p.waitForTimeout(250);
+  await p.touchscreen.tap(apple.x,apple.y);
+  await p.tap('#results');
+  say(await p.evaluate(()=>{const s=JSON.parse(localStorage.whoshiding_save_v1);
+    return !s.now && s.secrets.includes('apples') && s.best[1]===3 && document.querySelector('.feature-copy p').textContent.includes('2 secrets');}),
+    'post-clear secret updates collection and same result');
   await p.getByRole('button',{name:'Next hunt'}).click();
   say((await state()).targets.length === 12,'next starts hunt 2');
   await p.getByRole('button',{name:'Pause'}).click();

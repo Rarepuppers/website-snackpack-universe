@@ -1,3 +1,4 @@
+import { celebrations, earnedPostcard } from './data/celebrations.js';
 import { PLACES, bakery, placeById } from './data/places.js';
 import { stickersFor } from './data/stickers.js';
 import { artworkUrl } from './artwork.js';
@@ -59,7 +60,7 @@ export function districtScreen(place,best,practice) {
       return `<button class="district-card" type="button" data-a="hunt" data-index="${i+1}" data-unavailable="${locked}">
       <img class="district-img" style="--crop:${30+i*14}%" src="${imageFor(place)}" alt="">
       <span class="badge ${locked?'locked':''}">${locked?icon('lock'):''} Hunt ${i+1}</span>
-      <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':best[i+1]?rating(best[i+1]):'Ready to play'}</small></span></button>`;
+      <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':best[i+1]?rating(best[i+1]):celebrations[place.id].jobs[i]}</small></span></button>`;
     }).join('')}</div>
     <div class="actions">${place.free?button(practice?.hunt.doneAt===null?'Resume Lost &amp; Found':practice?'Practise again':'Practise with Lost &amp; Found','practice','','book'):''}${place.free?'<small>Optional · 3 finds</small>':''}${button('Shuffle Hunt','shuffle','honey',best[4]?'':'lock')}${best[4]?'':'<small>Clear Hunt 4 to unlock Shuffle.</small>'}</div>`);
 }
@@ -70,7 +71,7 @@ export function dailyScreen(date,place,result) {
   ${result?button('See today’s result','daily-result','primary'):button('Play Daily Hunt','start-daily','primary','play')}
   </div><img src="${imageFor(place)}" alt=""></article>`);
 }
-export function resultScreen(result,elapsed,canPlay) {
+export function resultScreen(result,elapsed,canPlay,remaining,postcard) {
   const { id, clear, sharp, golden, secrets, found } = result;
   const place=placeById(result.placeId);
   const authored=Number.isInteger(id);
@@ -90,12 +91,25 @@ export function resultScreen(result,elapsed,canPlay) {
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p><div class="actions">
     ${primary}
-    ${secondary}</div></div><img src="${imageFor(place)}" alt=""></article>`);
+    ${secondary}</div></div>
+    <div class="result-art"><img src="${imageFor(place)}" alt="">
+      ${postcard?button('Postcard from '+place.host,'postcard','honey'):''}
+      ${authored && canPlay(place)?button('Keep exploring','explore')+'<span>'+remaining+'</span>':''}
+    </div></article>`);
 }
-export function stickerScreen(place,unlocked,portraitFor) {
+export function postcardScreen(place, portrait, count) {
+  const {title,note,guests}=celebrations[place.id];
+  return page(place.short,`<article class="feature panel postcard">
+    <div class="feature-copy"><h2>${title}</h2><p>${note}</p><strong>— ${place.host}</strong>
+    ${button('Visit '+place.short,'visit','primary','forward')}</div>
+    <div class="result-art"><img src="${imageFor(place)}" alt="">
+      <div class="party">${[guests[0],place.hostId,guests[1]].map(id=>`<img src="${portrait(id)}" alt="">`).join('')}</div>
+    </div></article>`,`<span class="badge">Postcards ${count} / ${PLACES.length}</span>`);
+}
+export function stickerScreen(place,unlocked,portraitFor,best) {
   const cards=stickersFor(place);
   const tab = candidate => `<button class="button" type="button" data-a="sticker-place" data-place="${candidate.id}" aria-pressed="${place.id===candidate.id}">${candidate.short}</button>`;
-  return page('Sticker Book',`<nav class="actions sticker-tabs" aria-label="Places">${PLACES.map(tab).join('')}</nav>
+  return page('Sticker Book',`<nav class="actions sticker-tabs" aria-label="Places">${PLACES.map(tab).join('')}${earnedPostcard(place,best)?button('Host postcard','postcard','honey'):''}</nav>
     <div class="sticker-grid">${cards.map(card=>`<button class="sticker-card" data-a="sticker" data-id="${card.id}">
       ${unlocked(card.id)?`<img src="${portraitFor(card)}" alt="">`:`<div class="seal">${icon('lock')}</div>`}
       <span><span class="card-title">${unlocked(card.id)?card.name:'Undiscovered'}</span><small>${place.short}</small></span></button>`).join('')}</div>`,
@@ -120,10 +134,10 @@ export function practiceResultScreen(canStart) {
   return page('Lost &amp; Found complete',`<div class="panel dialog-content"><p>All three finds checked off.</p>
   <div class="actions">${canStart?button('Play Hunt 1','practice-next','primary','forward'):''}${button('Back to Bakery Hills','back',canStart?'':'primary')}</div></div>`);
 }
-export function pauseScreen(place,id) {
+export function pauseScreen(place,id,exploring) {
   const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':id==='practice'?'Lost &amp; Found':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
-  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${button('Restart','restart')}${button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
+  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${exploring?button('Results','leave'):button('Restart','restart')+button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
 }
 export function lockedScreen(place,native=false) {
   const additional=PLACES.filter(item=>!item.free).reduce((total,item)=>total+item.districts.length,0);

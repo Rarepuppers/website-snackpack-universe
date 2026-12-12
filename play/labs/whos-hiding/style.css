@@ -112,3 +112,29 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 @media(orientation:landscape) and (max-width:680px){
   #clue:has(img){bottom:68px;font-size:.85rem}
 }
+
+/* Keep the primary action alongside the score and the optional return on the map. */
+.result-art{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:14px;text-align:center;min-height:175px;background:var(--plum)}
+.result-art>img{position:absolute;inset:0;z-index:-2}
+.result-art::after{content:"";position:absolute;inset:30% 0 0;z-index:-1;background:linear-gradient(transparent,#271729ec)}
+.result-art>span{color:white;font-size:.9rem;font-weight:700}
+.party{display:flex;align-items:end;justify-content:center;width:100%}
+.party img{width:28%;height:auto;border-radius:50%;border:4px solid var(--cream);transform:rotate(-9deg)}
+.party img:nth-child(2){width:37%;margin:0 -4%;z-index:1;transform:translateY(-8%)}
+.party img:last-child{transform:rotate(9deg)}
+.postcard .feature-copy{background:repeating-linear-gradient(transparent 0 31px,#ae874420 31px 32px)}
+.postcard strong{color:var(--plum)}
+@media(max-height:480px){
+  .feature:has(.result-art){max-height:none;flex:auto}
+  .result-art{padding:10px}
+}
+.feature .result-art>img{max-height:none}
+@media(orientation:landscape) and (max-height:375px){
+  .feature:has(.result-art){grid-template-columns:1.2fr 1fr}
+  .feature:has(.result-art) .feature-copy{gap:5px;padding:10px}
+  .feature:has(.result-art) h2{font-size:1.32rem}
+  .feature:has(.result-art) .button{padding:5px 8px;font-size:.83rem}
+  .feature:has(.result-art) .actions{gap:4px}
+  .feature:has(.result-art) .result-stars{font-size:1.6rem}
+  .feature:has(.result-art) .result-summary{font-size:.78rem;gap:3px 8px}
+}

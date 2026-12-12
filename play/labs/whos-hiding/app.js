@@ -1,3 +1,4 @@
+import { earnedPostcard } from './data/celebrations.js';
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
 import { dressReview } from './data/art-review.js';
 import { scenes, createDiscovery } from './discoveries.js';
@@ -13,7 +14,7 @@ import { loadGeometryBank } from './glb.js';
 import { stickersFor, stickerClue } from './data/stickers.js';
 import {
   dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits, practiceResultScreen,
-  lockedScreen, pauseScreen, placeScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
+  lockedScreen, pauseScreen, placeScreen, postcardScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
 } from './ui.js';
 
 const $ = id => document.getElementById(id), params = new URLSearchParams(location.search);
@@ -175,10 +176,18 @@ const fanfare = () => {
 
 // ---------- hunts ----------
 let discovery = null;
+let exploring = false;
+function setExploring(on) {
+  exploring=on;
+  $('results').hidden=!on;
+  $('compass').hidden=on;
+  $('tray').hidden=on;
+}
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dailyDate = id==='daily'?today():null } = {}) {
   prepareMusic(place);
   huntId = id;
+  setExploring(false);
   lastSecret = null;
   say('', 0, false);
   currentDailyDate = dailyDate;
@@ -336,7 +345,7 @@ function touch(px, py, radius) {
     }
     return {type:'scenery'};
   }
-  const r = ruleTap(hunt, key, clock);
+  const r = ruleTap(hunt, key, clock, exploring);
   if (r.type === 'none' || r.type === 'resting') return r;
   const f = made.figures[r.id];
   if (r.type === 'gag') {
@@ -399,6 +408,18 @@ function touch(px, py, radius) {
 }
 function keep() {
   if (perf) return;
+  // Exploration is an in-memory return to the existing result. Never replace a resume slot.
+  if (exploring) {
+    const result=stack.at(-1).data;
+    result.secrets=hunt.gags.length;
+    if (!result.golden && hunt.goldenFound) {
+      result.golden=true;
+      const best=regionProgress(place).best;
+      best[huntId]=Math.max(best[huntId],2+Number(result.sharp));
+    }
+    store();
+    return;
+  }
   const { x,z,scale } = view.view;
   if (huntId==='practice') {
     save.practice={camera:{x,z,scale},clock:elapsed,hunt:saveHunt(hunt)};
@@ -442,7 +463,18 @@ function sheet(html, overlay = false) {
   $('sheet').querySelector('button')?.focus({ preventScroll:true });
 }
 const mmss = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2,'0')}`;
+function hasPostcard(candidate) {
+  return earnedPostcard(candidate,regionProgress(candidate).best);
+}
+function bonusText() {
+  const n=localSecrets(place,made.bounds,regionProgress(place).secrets).length;
+  const items=[];
+  if (!hunt.goldenFound) items.push('Golden snack');
+  if (n) items.push(n+' '+(n===1?'secret':'secrets'));
+  return items.length ? items.join(' + ')+' left here' : 'All bonuses found here!';
+}
 function screen() {
+  setExploring(false);
   pauseSettings = false;
   const {name, data} = stack.at(-1);
   playing = false;
@@ -458,8 +490,10 @@ function screen() {
       return dailyScreen(new Date(date+'T12:00:00'),result?placeById(result.placeId):dailyPlace(date),result);
     },
     'practice-result':()=>practiceResultScreen(!save.now || (save.now.placeId===bakery.id && save.now.huntId===1)),
-    result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
-    stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
+    result:()=>resultScreen(data,mmss(data.elapsed),canPlay,Number.isInteger(data.id)?bonusText():'',
+      data.id===4 && hasPostcard(place)),
+    postcard:()=>postcardScreen(data,id=>portraitFor({kind:'cast',look:id},'guest:'+id),PLACES.filter(hasPostcard).length),
+    stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id),regionProgress(stickerPlace).best),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
     settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark,'back',isPaid()),
     locked:()=>lockedScreen(data,Boolean(native)),
@@ -478,7 +512,7 @@ function showPauseSettings() {
 }
 function showPause() {
   pauseSettings = false;
-  sheet(pauseScreen(place,huntId),true);
+  sheet(pauseScreen(place,huntId,exploring),true);
 }
 function pause() {
   if (!playing || perf) return;
@@ -567,6 +601,32 @@ $('sheet').addEventListener('click',event=>{
       navigate('hunt-locked',{place:selected,title:selected.districts[index-1].name,
         body:`Clear Hunt ${next+1} (${selected.districts[next].name}) next. Hunts open in order.`});
     },
+    postcard:()=>{
+      const selected=stack.at(-1).name==='stickers'?stickerPlace:place;
+      if (hasPostcard(selected)) navigate('postcard',selected);
+    },
+    visit:()=>{
+      const selected=stack.at(-1).data;
+      if (!canPlay(selected)) return navigate('locked',selected);
+      stack.splice(1,stack.length-1,{name:'places'},{name:'districts',data:selected});
+      screen();
+    },
+    explore:()=>{
+      const current=stack.at(-1);
+      if (current.name!=='result' || !Number.isInteger(huntId) || !canPlay(place) ||
+          current.data.placeId!==place.id || current.data.id!==huntId || hunt.doneAt===null) return;
+      resetGesture();
+      compassAim=null;
+      setExploring(true);
+      $('view').setAttribute('aria-label',place.name+'. Explore the scenery and look for bonuses.');
+      $('hud').hidden=false;
+      $('veil').hidden=true;
+      $('hud').inert=false;
+      playing=true;
+      drawTop();
+      say(bonusText(),2600);
+      syncMusic();
+    },
     next:()=>{
       const {id,placeId}=stack.at(-1).data;
       const lastPlace=placeById(placeId);
@@ -637,6 +697,12 @@ $('loupe-button').onclick=()=>{
   loupeMode=!loupeMode;
   $('loupe-button').setAttribute('aria-pressed',String(loupeMode));
   say(loupeMode?'Touch the crowd to magnify.':'Magnifier off.');
+};
+$('results').onclick = () => {
+  if (!exploring || !playing) return;
+  resetGesture();
+  clearFindFeedback();
+  screen();
 };
 $('menu').onclick = pause;
 $('mute').onclick = () => {

@@ -133,3 +133,18 @@ Run `node dev/check-hunts.mjs art` for phone and tablet captures, taps,
 visibility, draw budgets and both illustrated card orders. On macOS,
 `WH_METAL=1` opts into Metal instead of software rendering. The previous
 shared model bank and its generator are in Git at `7bbdf3f5`.
+
+### Completing a place
+
+The next open district displays the host’s request. After a campaign clear,
+**Keep exploring** returns to that scene and camera for the golden snack and
+scenery. **Results** returns to the same score. The original time and hint
+count stay fixed. Leaving the results ends the visit. Bonus progress saves
+immediately without creating a new resume slot. Practice, Daily, Shuffle
+and Storybook keep their own rules.
+
+Clear all four districts in a place to open its host postcard from the
+final result or its Sticker Book tab. The four best scores determine
+ownership, including for existing saves. No extra stars are required.
+Run `node dev/check-hunts.mjs journey` with `WH_PLACE` set to each place
+to verify the last tap, bonus, camera, scores, postcard and return route.
