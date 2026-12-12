@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { HUNTS } from '../data/bakery-hills.js';
 import {placeById} from '../data/places.js';
-import { makeHunt, spotsFor, dailySeed } from '../crowd.js';
+import { cardFor, makeHunt, spotsFor, dailySeed } from '../crowd.js';
 import { createHunt, saveHunt, tap, tray, stars, compass, compassReady } from '../engine.js';
 import { resolvePick, tapRadius } from '../pick.js';
 import { mulberry32, shuffle } from '../rng.js';
@@ -35,13 +35,41 @@ test('50 shuffle seeds',()=>{
   }
 });
 test('authored district briefs',()=>{
-  for(const [{count,bounds},i] of place.districts.map((d,i)=>[d,i])) {
-    const scene=makeHunt(place,i+1,0,count);
-    assert.equal(scene.figures.length,count);
-    assert.deepEqual(scene.bounds,bounds);
-    assert.deepEqual(uniqueProblems(scene.figures,scene.targets),[]);
-    if(place.cast) assert(scene.targets.some(id=>scene.figures[id].look===place.hostId));
+  const textMatches = [];
+  let total = 0;
+  for (const [index, {name, count, bounds}] of place.districts.entries()) {
+    const scene = makeHunt(place, index + 1, 0, count);
+    assert.equal(scene.figures.length, count);
+    assert.deepEqual(scene.bounds, bounds);
+    if (index === place.districts.length - 1) assert.deepEqual(bounds, place.bounds);
+    for (const axis of ['x', 'z']) {
+      assert(bounds[axis + '0'] >= place.bounds[axis + '0'] && bounds[axis + '1'] <= place.bounds[axis + '1'], name);
+    }
+    assert.deepEqual(uniqueProblems(scene.figures, [...scene.targets, scene.golden]), []);
+    if (place.cast) assert(scene.targets.some(id => scene.figures[id].look === place.hostId));
+
+    const cards = scene.figures.map(cardFor);
+    let state = createHunt(scene);
+    assert.equal(tap(state, scene.golden, 0).type, 'golden');
+    for (const [order, id] of scene.targets.entries()) {
+      const {name: label, clue} = cards[id];
+      assert(label && clue);
+      const matches = scene.figures.filter(figure => figure.id !== id
+        && cards[figure.id].name === label && cards[figure.id].clue === clue);
+      if (matches.length) textMatches.push({hunt: name, id, label, clue, matches: matches.map(figure => figure.id)});
+      assert(!matches.length || index > 0, `${name} has an ambiguous first-hunt clue for figure ${id}`);
+      const time = (order + 1) * 20000;
+      assert.equal(tray(state)[0], id);
+      assert.equal(compass(state, time)?.id, id);
+      assert.equal(tap(state, id, time).type, 'found');
+      state = createHunt(scene, saveHunt(state));
+      total++;
+    }
+    assert.deepEqual(tray(state), []);
+    assert(state.goldenFound);
   }
+  for (const match of textMatches) console.log('  Same text, different portrait:', JSON.stringify(match));
+  return `${total} target cards, ${place.districts.length} golden snacks, ${textMatches.length} text overlaps for playtest`;
 });
 test('generation is quick', () => { const t = performance.now(); for (let i = 0; i < 20; i++) makeHunt(place, 'daily', 900 + i, 600); const ms = (performance.now() - t) / 20; assert(ms < 400, `${ms} ms`); return `${ms.toFixed(0)} ms on this Mac`; });
 test('difficulty rises', () => {
