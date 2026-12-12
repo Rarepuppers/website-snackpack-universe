@@ -89,8 +89,17 @@ export function showPanel(name,context) {
     for (const id of fullMap ? shopOrder : ['bakery']) {
       const venue=shops[id], saved=progress(id);
       const locked=native && !shopAccess(id);
-      row(venue.title,locked ? venue.region+' · Full Game' : venue.region+' · '+(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+
-        (saved?.stars ? ' · '+'★'.repeat(saved.stars) : ''),'landmark_'+id).classList.add('shop-row');
+      const access=native ? locked ? ' · Locked, Full Game required' : id==='bakery' ? ' · Free' : ' · Unlocked' : '';
+      const built=(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+(saved?.stars ? ' · '+'★'.repeat(saved.stars) : '');
+      const shopRow=row(venue.title,venue.region+access+(locked ? '' : ' · '+built),'landmark_'+id);
+      shopRow.classList.add('shop-row');
+      if (native) {
+        const pin=new Image();
+        pin.className='access-pin';
+        pin.alt='';
+        pin.src=asset(locked ? 'webp/ui/pin_locked.webp' : 'webp/ui/pin_open.webp');
+        shopRow.append(pin);
+      }
       const shiftLabel=id===shop.id && state.paid ? 'Return to '+venue.title : 'Open '+venue.title;
       if (reviewShops) {
         const actions=document.createElement('div');
