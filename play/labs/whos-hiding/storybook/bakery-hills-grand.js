@@ -1,4 +1,4 @@
-import {target} from './targets.js?v=4';
+import {target} from './targets.js?v=5';
 
 const width=3272, height=941, rightX=1600;
 // Each polygon is traced in its original illustration before translating the orchard into the panorama.

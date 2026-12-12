@@ -1,20 +1,30 @@
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=4';
-import {chapters} from './chapters.js?v=4';
-import {layout} from './layout.js?v=4';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=5';
+import {chapters} from './chapters.js?v=5';
+import {layout} from './layout.js?v=5';
 
 document.body.innerHTML=layout;
 
 const $ = id => document.getElementById(id);
+const native=document.body.dataset.edition==='native' && window.ReactNativeWebView;
+const postNative=(type,data)=>native?.postMessage(JSON.stringify({type,data}));
+const params=new URLSearchParams(location.search);
 const id=location.pathname.split('/').pop().replace(/\.html$/,'');
-const query=new URLSearchParams(location.search).get('place');
+const query=params.get('place');
 const chapter=chapters.find(place=>place.id===id) ?? chapters.find(place=>place.id===query) ?? chapters[0];
 const {targets,golden,secrets,saveKey:key,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
 const art=$('art');
-let image=chapter.image, loadingDetail=false;
+const imageURL=async file=>native ? (await import('./'+file+'.js')).default : file;
+let detailReady=false, loadingDetail=false;
+function showArt(src) {
+  art.src=src;
+  $('lens').style.backgroundImage=`url(${src})`;
+  for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${src})`;
+}
 art.alt=chapter.alt;
-art.src=image;
-$('lens').style.backgroundImage=`url(${image})`;
+if (native) {
+  document.querySelector('.exit').href='../index.html';
+} else showArt(chapter.image);
 $('world').style.width=WIDTH+'px';
 $('world').style.height=HEIGHT+'px';
 $('fit-page').hidden=!chapter.detail;
@@ -22,12 +32,12 @@ if (chapter.detail) document.body.dataset.grand='';
 document.title=chapter.title+' · Who’s Hiding? Storybook';
 document.querySelector('h1 .place').textContent=chapter.title;
 const next=chapters.find(place=>place!==chapter && Boolean(place.detail)===Boolean(chapter.detail));
-$('next-chapter').href=next.href;
+$('next-chapter').href=native && next.href==='./' ? 'index.html' : next.href;
 $('next-chapter').textContent=next.title;
 for (const place of chapters) {
   const entry=document.createElement('a');
   entry.className='button';
-  entry.href=place.href;
+  entry.href=native && place.href==='./' ? 'index.html' : place.href;
   entry.textContent=place.title;
   if (place===chapter) entry.setAttribute('aria-current','page');
   $('chapter-list').append(entry);
@@ -37,8 +47,16 @@ const scene = $('scene'), world = $('world'), result = $('result');
 const required = new Map(targets.map(target=>[target.id,target]));
 const allTargets = [...targets,golden,...secrets];
 const brief = {targets:[...required.keys()],golden:golden.id};
+const initial=native && new Promise(resolve=>{
+  window.whosHidingStorybookInitialize=({key:loadedKey,value})=>{
+    if (loadedKey!==key) return;
+    delete window.whosHidingStorybookInitialize;
+    resolve(value);
+  };
+  postNative('storybook-hydrate',key);
+});
 let saved;
-try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
+try { saved=JSON.parse(native ? await initial : localStorage.getItem(key)); } catch {}
 let hunt = createHunt(brief,saved?.hunt);
 let zoom = saved?.camera?.zoom ?? chapter.start?.zoom;
 let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
@@ -51,7 +69,10 @@ const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
 
 function persist() {
   clearTimeout(saveTimer);
-  try { localStorage.setItem(key,JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y}})); } catch {}
+  if (!scale) return;
+  const value=JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y}});
+  if (native) postNative('storybook-save',{key,value});
+  else try { localStorage.setItem(key,value); } catch {}
 }
 function drawScene() {
   const w=scene.clientWidth, h=scene.clientHeight;
@@ -72,20 +93,20 @@ function canvasPoint(clientX,clientY) {
   return [(clientX-r.left)/r.width,(clientY-r.top)/r.height];
 }
 function revealDetail() {
-  if (!chapter.detail || image===chapter.detail || loadingDetail || !art.complete || !art.naturalWidth ||
+  if (!chapter.detail || detailReady || loadingDetail || !art.complete || !art.naturalWidth ||
       (zoom<1.45 && !heldLens && !centreLens)) return;
   loadingDetail=true;
   const detail=new Image();
-  detail.src=chapter.detail;
-  void detail.decode().then(()=>{
-    image=chapter.detail;
-    art.src=image;
-    $('lens').style.backgroundImage=`url(${image})`;
-    for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${image})`;
-  }).catch(()=>{});
+  void imageURL(chapter.detail).then(src=>{
+    detail.src=src;
+    return detail.decode().then(()=>{
+      detailReady=true;
+      showArt(src);
+    });
+  }).catch(()=>{}).finally(()=>{loadingDetail=false;});
 }
-art.addEventListener('load',revealDetail,{once:true});
-window.addEventListener('online',()=>{loadingDetail=false;revealDetail();});
+art.addEventListener('load',revealDetail);
+window.addEventListener('online',revealDetail);
 
 function renderLens() {
   const lens=$('lens');
@@ -151,7 +172,8 @@ function renderProgress() {
     const item=document.createElement('li'), button=document.createElement('button'), image=document.createElement('span');
     button.type='button';
     button.setAttribute('aria-label',`${card.name}. ${card.clue}`);
-    image.style.backgroundImage=`url(${art.getAttribute('src')})`;
+    const source=art.getAttribute('src');
+    if (source) image.style.backgroundImage=`url(${source})`;
     image.style.backgroundSize=`${WIDTH/side*100}% ${HEIGHT/side*100}%`;
     image.style.backgroundPosition=`${cropX/(WIDTH-side)*100}% ${cropY/(HEIGHT-side)*100}%`;
     button.append(image);
@@ -321,13 +343,37 @@ renderProgress();
 if (hunt.doneAt!==null) showResult();
 else if (!hunt.found.length) announce(chapter.start?.notice ??
   'Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
-if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=4';
+if (native) {
+  window.whosHidingVisibility=visible=>{
+    if (!visible) {
+      points.clear();
+      clearTimeout(holdTimer);
+      heldLens=null;
+      renderLens();
+      persist();
+    } else revealDetail();
+  };
+  window.whosHidingBack=()=>{
+    const places=$('chapters');
+    if (places.open) places.close();
+    else if (result.open) result.close();
+    else location.assign('../index.html');
+  };
+  if (params.has('places')) {
+    if (result.open) result.close();
+    $('chapters').showModal();
+  }
+  void imageURL(chapter.image).then(showArt).catch(()=>{
+    announce('The picture couldn’t open. Go back and try the hunt again.');
+  });
+  postNative('storybook-ready',key);
+} else if ('serviceWorker' in navigator) {
+  const worker='./offline.js?v=5';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=4')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=5')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };
