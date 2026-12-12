@@ -375,7 +375,7 @@ function screen() {
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
-    settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark),
+    settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark,'back',isPaid()),
     locked:()=>lockedScreen(data,Boolean(native)),
     'hunt-locked':()=>noticeScreen(data.title,data.body,'Back to hunts'),
     detail:()=>noticeScreen(data.title,data.body),
@@ -445,9 +445,14 @@ $('sheet').addEventListener('click',event=>{
   const handlers={
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
-    'pause-settings':()=>{ pauseSettings=true; sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back')); },
+    'pause-settings':()=>{ pauseSettings=true; sheet(settingsScreen(save.settings,Boolean(native),nativeBenchmark,'pause-back',isPaid())); },
     'pause-back':showPause,
-    stickers:()=>{stickerPlace=place;navigate('stickers');},
+    stickers:()=>{
+      const current=stack.at(-1);
+      stickerPlace=current.name==='result'?placeById(current.data.placeId):place;
+      navigate('stickers');
+    },
+    'result-places':()=>{stack.splice(1,stack.length-1,{name:'places'});screen();},
     seeker:()=>navigate('seeker'),
     place:()=>{
       const selected=placeById(control.dataset.place);
@@ -584,7 +589,7 @@ if (native) {
     } else if (isPaid() && page.name==='locked') {
       stack[stack.length-1]={name:'districts',data:page.data};
       screen();
-    } else if (!playing && ['home','places','result'].includes(page.name)) screen();
+    } else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {

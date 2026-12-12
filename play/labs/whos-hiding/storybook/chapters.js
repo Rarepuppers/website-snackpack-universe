@@ -1,7 +1,7 @@
-import {targets,golden,secret} from './targets.js?v=6';
-import {harbourTargets,harbourGolden,beacon,bell} from './honey-harbour.js?v=6';
-import {grand} from './bakery-hills-grand.js?v=6';
-import {harbourGrand} from './honey-harbour-grand.js?v=6';
+import {targets,golden,secret} from './targets.js?v=7';
+import {harbourTargets,harbourGolden,beacon,bell} from './honey-harbour.js?v=7';
+import {grand} from './bakery-hills-grand.js?v=7';
+import {harbourGrand} from './honey-harbour-grand.js?v=7';
 
 export const chapters = [
   {

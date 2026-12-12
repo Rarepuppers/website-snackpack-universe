@@ -5,6 +5,7 @@ import { artworkUrl } from './artwork.js';
 const imageFor = place => artworkUrl('./mockups/assets/'+place.cover+'.webp');
 const iconPaths = {
   play:'M9 5l11 7-11 7z', back:'M14 6l-6 6 6 6M8 12h13', lock:'M7 10h10v10H7zM9 10V7a3 3 0 0 1 6 0v3',
+  check:'M5 12l4 4 10-10',
   day:'M4 6h16v14H4zM8 4v4m8-4v4M4 11h16m-10 5h4', book:'M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v14',
   person:'M9 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM5 20v-2a7 7 0 0 1 14 0v2z',
   settings:'M4 6h16M4 12h16M4 18h16', forward:'M10 6l6 6-6 6M3 12h13',
@@ -42,19 +43,19 @@ export function placeScreen(progress, canPlay, review=false) {
   return page('Choose a place', `<div class="place-grid">${PLACES.map(place => {
     const unlocked=canPlay(place);
     return `<button class="place-card" type="button" data-a="place" data-place="${place.id}">
-      <img src="${imageFor(place)}" alt=""><span class="badge ${unlocked?'':'locked'}">${place.free?'Free place':unlocked?(review?'Playtest':'Full Game'):icon('lock')+' Full Game'}</span>
-      <span><span class="card-title">${place.name}</span><small>${unlocked?totalStars(progress(place).best)+' / 12 stars':'Hosted by '+place.host}</small></span>
+      <img src="${imageFor(place)}" alt=""><span class="badge ${unlocked?'':'locked'}">${place.free?'Free place':unlocked?(review?'Playtest':icon('check')+' Full Game owned'):icon('lock')+' Full Game required'}</span>
+      <span><span class="card-title">${place.name}</span><small>${unlocked?totalStars(progress(place).best)+' / '+place.districts.length*3+' stars':'Hosted by '+place.host}</small></span>
     </button>`;
   }).join('')}</div>`);
 }
 export function districtScreen(place,best,practice) {
-  return page(place.short,`<div class="section-heading"><p>Hosted by ${place.host}</p><span class="badge">${totalStars(best)} / 12 stars</span></div>
+  return page(place.short,`<div class="section-heading"><p>Hosted by ${place.host}</p><span class="badge">${totalStars(best)} / ${place.districts.length*3} stars</span></div>
     <div class="district-grid">${place.districts.map(({name}, i)=>{
       const locked=!districtOpen(best,i);
       return `<button class="district-card" type="button" data-a="hunt" data-index="${i+1}" data-unavailable="${locked}">
       <img class="district-img" style="--crop:${30+i*14}%" src="${imageFor(place)}" alt="">
       <span class="badge ${locked?'locked':''}">${locked?icon('lock'):''} Hunt ${i+1}</span>
-      <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':rating(best[i+1])}</small></span></button>`;
+      <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':best[i+1]?rating(best[i+1]):'Ready to play'}</small></span></button>`;
     }).join('')}</div>
     <div class="actions">${place.free?button(practice?.hunt.doneAt===null?'Resume Lost &amp; Found':practice?'Practise again':'Practise with Lost &amp; Found','practice','','book'):''}${place.free?'<small>Optional · 3 finds</small>':''}${button('Shuffle Hunt','shuffle','honey','',best[4]?'':'disabled')}${best[4]?'':'<small>Clear hunt 4 to open Shuffle.</small>'}</div>`);
 }
@@ -75,12 +76,17 @@ export function resultScreen(result,elapsed,canPlay) {
   const primary=next ? button('Next hunt: '+next.name,'next','primary','forward')
     : authored && canPlay(place) ? button('Play Shuffle Hunt','shuffle','primary','play')
     : button(id==='daily'?'Daily Hunt':'Back to districts','back','primary');
+  const secondary=authored && place.free && id===place.districts.length
+    ? button('Choose a place','result-places','','forward')
+    : !canPlay(place) && id==='daily'
+      ? button('Play this place’s hunts','place','honey','lock',`data-place="${place.id}"`)
+      : button('Sticker Book','stickers','','book');
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'}</p><div class="actions">
     ${primary}
-    ${id==='daily'&&!canPlay(place)?button('Play this place’s hunts','place','honey','lock',`data-place="${place.id}"`):button('Sticker Book','stickers','','book')}</div></div><img src="${imageFor(place)}" alt=""></article>`);
+    ${secondary}</div></div><img src="${imageFor(place)}" alt=""></article>`);
 }
 export function stickerScreen(place,unlocked,portraitFor) {
   const cards=stickersFor(place);
@@ -94,15 +100,16 @@ export function stickerScreen(place,unlocked,portraitFor) {
 export function seekerScreen(stars,selected,portraitFor) {
   return page('My Seeker',`<div class="sticker-grid">${outfits.map((outfit,i)=>`<button class="sticker-card" data-a="outfit" data-index="${i}" aria-pressed="${selected===i}">
   <img src="${portraitFor(outfit)}" alt=""><span><span class="card-title">${outfit.name}</span>
-  <small>${stars<outfit.stars?`Unlocks at ${outfit.stars} stars`:selected===i?'Wearing':'Try on'}</small></span></button>`).join('')}</div>`,`<span class="badge">${stars} stars</span>`);
+  <small>${stars<outfit.stars?`Earn ${outfit.stars-stars} more ${outfit.stars-stars===1?'star':'stars'}`:selected===i?'Wearing':'Try on'}</small></span></button>`).join('')}</div>`,`<span class="badge">${stars} stars</span>`);
 }
-export function settingsScreen(settings,native=false,benchmark=false,back='back') {
+export function settingsScreen(settings,native=false,benchmark=false,back='back',owned=false) {
   const toggle=(key,label)=>`<label class="setting"><span>${label}</span><input type="checkbox" data-setting="${key}" ${settings[key]?'checked':''}></label>`;
   const volume=(key,label)=>`<label class="setting"><span>${label}</span><input type="range" min="0" max="100" data-setting="${key}" value="${settings[key]}"></label>`;
   return page('Settings',`<div class="settings-grid"><section class="panel settings-group"><h3>Display and controls</h3>
   ${toggle('large','Large Targets')}${toggle('calm','Reduce Motion')}${toggle('safe','Colour-blind Safe')}${toggle('left','Left-handed tray')}${toggle('kid','Kid Mode')}
   </section><section class="panel settings-group"><h3>Sound and touch</h3>${toggle('muted','Mute game audio')}${toggle('musicOn','Music')}${volume('music','Music volume')}${volume('sound','Sound effects')}${toggle('haptic','Haptics')}
   </section><section class="panel settings-group"><h3>Find feedback</h3>${toggle('findEffects','Find effects')}</section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
+  <p>${owned?'Full Game owned':'Free access'}</p>
   ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`,'',back);
 }
 export function practiceResultScreen(canStart) {
@@ -115,9 +122,10 @@ export function pauseScreen(place,id) {
   <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${button('Restart','restart')}${button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
 }
 export function lockedScreen(place,native=false) {
-  return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game</h2>
-    <p>${place.name} is part of the Full Game. ${native?'The one-time unlock opens all three paid places. Each place’s hunts open as you play.':'The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
-    <div class="actions">${native?button('Unlock Full Game','billing','primary'):''}${button('Back','back',native?'':'primary')}</div></div>`;
+  const additional=PLACES.filter(item=>!item.free).reduce((total,item)=>total+item.districts.length,0);
+  return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game required</h2>
+    <p>${place.name} is part of the Full Game. ${native?`The one-time unlock adds ${additional} 3D hunts across Honey Harbour, Chilli Ridge and Snackville. Each place’s hunts open as you play.`:'The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
+    <div class="actions">${native?button('Unlock Full Game','billing','primary')+button('Restore purchase','restore'):''}${button('Back','back',native?'':'primary')}</div></div>`;
 }
 export function noticeScreen(title, text, backLabel='Back') {
   return `<div class="dialog-content"><h2 id="title">${title}</h2><p>${text}</p><div class="actions">${button(backLabel,'back','primary')}</div></div>`;
