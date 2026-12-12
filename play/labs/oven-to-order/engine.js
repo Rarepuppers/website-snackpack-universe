@@ -393,10 +393,10 @@ function productionTasks(state,active) {
   }));
 }
 
-export function assignTask(state,role='all') {
+export function assignTask(state,role='all',away=false) {
   const active=Object.values(state.stations).filter(station=>activeStation(state,station));
   // After construction, finish one missing menu line at a time. Explicit crew orders win.
-  const missing=state.shopId==='bakery' && state.paid===bakery.pads.length && state.stars<2
+  const missing=!away && role!=='assist' && state.shopId==='bakery' && state.paid===bakery.pads.length && state.stars<2
     ? proofs.bakery.keys.find(item=>!state.service.proof.includes(item)) : null;
   const priority=role==='all' ? null : state.service.focus?.key ?? missing;
   const claimed=new Set(state.helpers.filter(person=>person.job && !person.count).map(person=>person.job.source+':'+person.job.item));
@@ -435,7 +435,7 @@ function helpers(state,active,automated) {
       delete person.parked;
     }
     if (!person.job && state.elapsed>=person.nextJob) {
-      const task=assignTask(state,person.role);
+      const task=assignTask(state,person.role,automated);
       person.nextJob=state.elapsed+.48;
       if (task) {
         person.job={source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};

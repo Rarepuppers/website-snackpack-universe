@@ -160,3 +160,17 @@ test('late Bakery earns past fifteen minutes and sliced replay is identical',asy
   assert.equal(save.game.wallet,0);
   assert.ok(progress.every((p,i)=>p>(progress[i-1] ?? 0) && p<1));
 });
+
+test('completing the Bakery does not trap away workers on an active-only proof',()=>{
+  for (const seed of [12,31,47,71,103]) {
+    const income=paid=>{
+      const s=shift('bakery',paid);
+      s.rng=seed;
+      s.nextRush=5;
+      const result=reload(s,600000);
+      assert.deepEqual(result.service.proof,[]);
+      return result.wallet;
+    };
+    assert.ok(income(19)>income(18));
+  }
+});

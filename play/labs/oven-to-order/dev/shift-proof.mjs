@@ -63,7 +63,7 @@ try {
   await p.getByText('While you were away',{exact:true}).waitFor();
   assert.match(await p.locator('#panel').textContent(),/240 min/);
   const restored=await p.evaluate(()=>JSON.parse(localStorage.getItem('oventoorder_save_v1')));
-  assert.equal(restored.game.wallet,53899);
+  assert.equal(restored.game.wallet,335831);
   console.log('Four-hour Bakery replay and first render',Date.now()-time,'ms');
   await p.close();
   assert.deepEqual(errors,[]);
