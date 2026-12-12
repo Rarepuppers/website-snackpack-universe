@@ -25,6 +25,11 @@
       <progress id="progress" max="19" value="0" aria-label="Bakery improvements"></progress>
       <span id="progress-label">0 / 19 built</span>
     </div>
+    <nav class="quick" aria-label="Shop menus">
+      <button id="map-open" type="button"><img src="./assets/webp/ui/map.webp" alt="">Map</button>
+      <button id="daily-open" type="button"><img src="./assets/webp/ui/daily.webp" alt="">Daily order</button>
+      <button id="upgrades-open" type="button" hidden><img src="./assets/webp/ui/upgrade.webp" alt="">Upgrades</button>
+    </nav>
   </header>
   <div id="world-labels" aria-label="Walk to a station"></div>
   <div id="joystick" hidden aria-hidden="true"><div></div></div>
@@ -34,14 +39,14 @@
     <div class="task">
       <strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
       <span id="detail">Walk to workstations to pick up or unload.</span>
+      <span id="tray-load" hidden></span>
+      <button type="button" id="tutorial-skip" hidden>Skip tutorial</button>
     </div>
     <div class="stack-counter"><span>Tray</span><strong id="stack">0 / 6</strong></div>
   </footer>
-  <nav class="quick" aria-label="Shop menus">
-    <button id="map-open" type="button">Map</button>
-    <button id="daily-open" type="button">Daily order</button>
-    <button id="upgrades-open" type="button" hidden>Upgrades</button>
-  </nav>
+  <span id="player-tag" class="station-label player-tag" hidden aria-hidden="true">You</span>
+  <span id="floor-cue" class="station-label floor-cue" hidden aria-hidden="true"></span>
+  <span id="cash-credit" class="cash-credit" hidden aria-hidden="true"></span>
   <dialog id="pause-sheet" aria-labelledby="sheet-title">
     <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
     <div id="panel"></div>

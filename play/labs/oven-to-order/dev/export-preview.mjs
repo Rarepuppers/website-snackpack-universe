@@ -51,7 +51,10 @@ assets['manifest.json']=dataUrl(types.json,JSON.stringify(manifest));
 const page = read('index.html').toString()
   .replace('<link rel="stylesheet" href="./assets/ui-tokens.css">', '<style>'+read('assets/ui-tokens.css')+'</style>')
   .replace('<link rel="stylesheet" href="./style.css">', '<style>'+read('style.css')+'</style>')
-  .replace('src="./assets/webp/owners/mabel.webp"','src="'+assets['webp/owners/mabel.webp']+'"')
+  .replace(/src="\.\/assets\/([^"]+)"/g, (_match,file) => {
+    if (!assets[file]) throw new Error('Missing embedded image: '+file);
+    return 'src="'+assets[file]+'"';
+  })
   .replace('<script type="module" src="./app.js"></script>',
     '<script>globalThis.OVEN_REVIEW_SHOPS='+args.includes('--review-shops')+';globalThis.OVEN_PUBLIC='+publicEdition+';globalThis.OVEN_ASSETS='+JSON.stringify(assets)+'</script>\n'+
     '<script type="importmap">'+JSON.stringify({ imports })+'</script>\n'+

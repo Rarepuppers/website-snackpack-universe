@@ -1,4 +1,4 @@
-import { breadSteps, goods, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
+import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
@@ -6,7 +6,7 @@ import { asset } from './resources.js';
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
 
 export function showPanel(name,context) {
-  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing,practiceBread}=context;
+  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing,practiceBread,requestAction}=context;
   const shop=shopFor(state);
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
@@ -36,7 +36,10 @@ export function showPanel(name,context) {
   if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
-    if (shop.id==='bakery') button('Recipes',()=>open('recipes'),true);
+    if (shop.id==='bakery') {
+      button('Recipe Book',()=>open('recipes'),true);
+      if (state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
+    }
     button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
@@ -46,7 +49,7 @@ export function showPanel(name,context) {
     if (previewing) button('Return to saved shift',endPreview,true);
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
   } else if (name==='recipes' && shop.id==='bakery') {
-    heading('Recipes');
+    heading('Recipe Book');
     const lesson=state.breadLesson;
     row('Bread',lesson ? lesson.length+' / '+breadSteps.length+' steps complete' : 'Recipe reference','bread');
     const list=document.createElement('ol');
@@ -71,9 +74,37 @@ export function showPanel(name,context) {
       list.append(item);
     }
     panel.append(list);
+    row('First shift',state.firstShift==='complete' ? 'Complete' : state.firstShift==='skipped' ? 'Tips' : 'In progress');
+    const firstShift=document.createElement('ol');
+    firstShift.className='first-shift-steps';
+    for (const step of firstShiftSteps) {
+      const item=document.createElement('li');
+      const complete=step.id==='cash' ? state.firstShift==='complete' : lesson?.includes(step.id);
+      const label=document.createElement('strong');
+      label.textContent=step.label;
+      const status=document.createElement('span');
+      status.className='recipe-status';
+      status.textContent=complete ? '✓ Done' : '□ To do';
+      const detail=document.createElement('small');
+      detail.textContent=step.detail;
+      item.append(label,status,detail);
+      firstShift.append(item);
+    }
+    panel.append(firstShift);
     row('Belgian-Waffle','“I count the scoops. Mabel checks the oven!”','webp/owners/belgian-waffle.webp');
+    if (state.mabelOrder?.claimed) row('Mabel’s note','A fresh shelf brings the neighbours back. Keep the bread moving from the oven to the counter.','bread');
     if (!lesson) button('Practice Bread',practiceBread);
     button('Back to pause',()=>open('pause'),true);
+  } else if (name==='request' && shop.id==='bakery') {
+    heading('Mabel’s request');
+    paragraph('Sell '+mabelRequest.count+' loaves during your shift.');
+    const request=state.mabelOrder;
+    if (request) row('Bread sold',request.sold+' / '+mabelRequest.count,'bread');
+    row('Reward','A note from Mabel in the Recipe Book.','daily');
+    if (!request) button('Accept request',requestAction);
+    else if (!request.claimed) button('Claim recipe note',requestAction).disabled=request.sold<mabelRequest.count;
+    else button('Open Recipe Book',()=>open('recipes'));
+    button('Back to shift',close,true);
   } else if (name==='map') {
     heading(reviewShops || native ? 'Shop map' : 'Bakery Hills');
     if (previewing) {
@@ -124,7 +155,12 @@ export function showPanel(name,context) {
     paragraph(price(state.wallet)+' available','lead');
     for (const [id,entry] of Object.entries(upgrades)) {
       const level=state.upgrades[id];
-      const cell=row(entry.title,'Level '+level+' / '+entry.max,({speed:'speed',capacity:'stack',machine:'machine_speed',magnet:'magnet',helperSpeed:'helper',helperCapacity:'helper'})[id]);
+      const next=Math.min(level+1,entry.max);
+      const detail=id==='helperSpeed' ? (100+16*level)+'% walking speed'+(next>level ? ' → '+(100+16*next)+'%' : '') :
+        id==='helperCapacity' ? (4+level)+' items per trip'+(next>level ? ' → '+(4+next) : '') :
+        'Level '+level+' / '+entry.max;
+      const label=id==='helperSpeed' ? 'Crew training · Speed' : id==='helperCapacity' ? 'Crew training · Capacity' : entry.title;
+      const cell=row(label,detail,({speed:'speed',capacity:'stack',machine:'machine_speed',magnet:'magnet',helperSpeed:'helper',helperCapacity:'helper'})[id]);
       const cost=upgradeCost(state,id);
       button(level===entry.max ? 'Max' : price(cost),()=>upgrade(id),false,cell).disabled=
         level===entry.max || state.wallet<cost || (id.startsWith('helper') && state.paid<7);
@@ -214,6 +250,7 @@ export function showPanel(name,context) {
       globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type:'privacy'}));
     };
     panel.append(link);
+    paragraph(native ? (globalThis.OVEN_VERSION ?? 'Version unavailable') : 'Web version','version-info');
   } else if (name==='unlock' && native) {
     heading('Full Game');
     const preview=new Image();

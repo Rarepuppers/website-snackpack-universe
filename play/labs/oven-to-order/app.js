@@ -1,5 +1,5 @@
-import { approach, goods, shopFor, shops } from './data/shops.js';
-import { activeStation, buyUpgrade, capacity, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
+import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
+import { acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
 import { BakeryView, loadModel } from './render3d.js';
 import { createBot } from './dev/bot.js';
 import { asset } from './resources.js';
@@ -25,6 +25,13 @@ const cashElement = addLabel('Collect cash');
 const binElement = addLabel('Empty tray');
 const arcadeElement=addLabel('More Games');
 arcadeElement.action=()=>openPanel('arcade');
+const requestElement=addLabel('Mabel’s request');
+requestElement.classList.add('request-pin');
+requestElement.action=()=>openPanel('request');
+const firstShiftStep=()=>!dev && state.firstShift==='active'
+  ? firstShiftSteps.find(task=>!state.breadLesson?.includes(task.id)) : undefined;
+let taskCheckUntil=0;
+let checkedTask='';
 const joystick = element('joystick');
 
 const stationNames={
@@ -42,6 +49,7 @@ let savedShift;
 let view;
 let manifest;
 let safeTop=150;
+let safeBottom=0;
 let direction = { x: 0, y: 0 };
 let pointer = null;
 let destination = null;
@@ -106,7 +114,6 @@ function addLabel(label, pad = false, stationId = null) {
 
 function layoutLabel(button,point,y,text,target=point) {
   const screen=view.screen(point,y);
-  const safeBottom=canvas.clientHeight-76;
   button.hidden=screen.x<1 || screen.x>canvas.clientWidth-1 || screen.y<safeTop-18 || screen.y>safeBottom+12;
   if (button.hidden) return;
   const half=Math.max(40,text.length*(settings.bigText ? 7.15 : 6.45)+15)/2;
@@ -200,6 +207,7 @@ function reflectSettings() {
   }
   document.body.dataset.hand=settings.handed;
   document.body.classList.toggle('big-text',settings.bigText);
+  document.body.classList.toggle('reduce-motion',settings.reduced || prefersReduced);
   if (!settings.music) music?.pause();
   else if (music && !sheet.open && !document.hidden) playVoice(music);
   if (!settings.sounds) {
@@ -232,6 +240,10 @@ function openPanel(name) {
       openPanel('wardrobe');
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
     change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
+    requestAction:()=>{
+      if (acceptMabelOrder(state) || claimMabelOrder(state)) saveNow(true);
+      openPanel('request');
+    },
     claim:()=>{ if (claimDaily(state,Date.now())) saveNow(true); openPanel('daily'); },
     practiceBread:()=>{
       if (state.shopId!=='bakery' || state.breadLesson!==null) return;
@@ -280,8 +292,24 @@ function toast(text, portrait) {
   toast.timer=setTimeout(()=>{ notice.hidden=true; },5000);
 }
 
+const credit=element('cash-credit');
+let creditUntil=0;
+let creditAmount=0;
+let floorCue=null;
+function showCashCredit(amount,point,now) {
+  if (now>=creditUntil) creditAmount=0;
+  creditAmount+=amount;
+  creditUntil=now+.9;
+  replaceText('cash-credit','+'+currency(creditAmount));
+  const position=point ? view.screen(point,1) : {x:canvas.clientWidth-52,y:safeTop+26};
+  credit.style.left=Math.max(28,Math.min(canvas.clientWidth-28,position.x))+'px';
+  credit.style.top=Math.max(safeTop+24,Math.min(safeBottom,position.y))+'px';
+  credit.hidden=false;
+}
+
 function react(events, t) {
   let crewNotice;
+  if (!credit.hidden && t>=creditUntil) credit.hidden=true;
   for (const event of events) {
     if (event.kind==='crew_delivery') {
       const worker=shop.helpers.find(helper=>helper.id===event.worker);
@@ -289,9 +317,17 @@ function react(events, t) {
       if (worker && station) {
         const role=shop.pads[worker.pad-1].title.replace(/^Hire /,'');
         crewNotice=`${role.charAt(0).toUpperCase()+role.slice(1)} delivered ${goods[event.item]} to ${station.label ?? stationNames[station.id]}.`;
+        floorCue={worker:event.worker,text:'Delivered '+goods[event.item],until:t+2};
       }
       continue;
     }
+    if (event.shopper!==undefined && state.elapsed>=state.rushUntil && (!floorCue || t>=floorCue.until)) {
+      const text=event.kind==='shopper_wait' ? 'Waiting for '+goods[event.item] :
+        event.kind==='shopper_sad' ? 'Sold out · '+goods[event.item] :
+        event.kind==='shopper_happy' ? 'In line · '+goods[event.item] : null;
+      if (text) floorCue={shopper:event.shopper,text,until:t+2};
+    }
+    if (event.kind==='shopper_wait') continue;
     soundIndex = (soundIndex + 1) % 12;
     const variant = soundIndex % 3 + 1;
     if (event.kind === 'pickup' || event.kind === 'drop') {
@@ -302,9 +338,11 @@ function react(events, t) {
       }
     } else if (event.kind === 'cash_sweep') {
       playSound('cash_sweep_' + variant);
+      showCashCredit(event.amount,event.lane ? shop.cash2 : shop.cash,t);
     } else {
       playSound(event.kind);
     }
+    if (event.automatic && event.amount>0) showCashCredit(event.amount,null,t);
     if (event.kind==='rush') toast(shop.id==='diner' ? 'Drive-thru rush · stock meals' : 'Rush Hour · more shoppers for 45 seconds');
     if (event.kind==='truck_dispatch') {
       toast('Truck dispatched · '+currency(event.amount)+(event.automatic ? ' added to Cash' : ' at the dispatch desk'));
@@ -414,7 +452,9 @@ function nextInstruction() {
   if (stressed) return ['Stress test running',shop.dispatch ? '30 figures, 40 boxes and repeated truck departures' : '30 shoppers and a stack of 40 items'];
   const { player,stations,paid }=state;
   const pad=order(paid,state);
-  if (pad && state.wallet+state.padSpend+.001>=pad.cost) return ['Build '+pad.title.toLowerCase(),'Stand on the mint pad while it fills.'];
+  if (pad && state.wallet+state.padSpend+.001>=pad.cost) return paid+1===shop.cashierPad
+    ? [pad.title,'Future payments go straight to Cash.']
+    : ['Build '+pad.title.toLowerCase(),'Stand on the mint pad while it fills.'];
   const active=Object.values(stations).filter(station=>activeStation(state,station));
   if (shop.id!=='bakery') {
     if (player.item) {
@@ -427,7 +467,8 @@ function nextInstruction() {
         target.sells ? 'Stock the counter so customers can order.' : 'Stand beside the station to unload.'];
       return blockedTray(active,held);
     }
-    if (state.tills[0] || state.tills[1]) return ['Collect your cash','Walk over the notes by the register.'];
+    if (state.tills[0] || state.tills[1]) return ['Collect your cash',shop.dispatch
+      ? 'Pick up the cash at the dispatch desk.' : 'Pick up the cash at the register.'];
     const dispatch=active.find(station=>station.dispatch && station.stock);
     if (dispatch) return ['Truck loading','Dispatch in '+Math.max(0,Math.ceil(dispatch.cycleAt-state.elapsed))+' seconds.'];
     const next=active.find(station=>station.ready.length);
@@ -456,12 +497,19 @@ function nextInstruction() {
     }
     return blockedTray(active,[player.item]);
   }
-  if (state.tills[0]) return ['Collect your cash','Walk over the notes near the register.'];
+  if (state.tills[0]) return ['Collect your cash',settings.tapToMove
+    ? 'Tap Collect by the register.' : 'Walk over the notes near the register.'];
+  if (!state.sold && state.breadLesson?.includes('stock')) return [
+    'Watch the first sale','A shopper takes bread to the register to pay.',
+  ];
   const output=active.find(station=>station.ready.length)?.ready[0];
   if (output) return ['Pick up '+goods[output],'Finished items are waiting at a station.'];
   if (paid>=7) return ['Keep the shelves stocked','Your crew can move ingredients. Deliver finished orders or build the next pad.'];
-  return hintCleared ? ['Pick up more flour','Keep the mixer working while shoppers browse.'] :
-    ['Start at the flour crate',settings.tapToMove ? 'Drag on the floor or tap Flour to move.' : 'Drag on the floor or use the arrow keys.'];
+  if (!player.count && state.firstPickup==null && !state.paid && !state.sold) return [
+    settings.tapToMove ? 'Tap Flour' : 'Move to the flour crate',
+    settings.tapToMove ? 'You can also drag on the floor to move.' : 'Drag on the floor or use the arrow keys.',
+  ];
+  return ['Pick up more flour','Keep the mixer working while shoppers browse.'];
 }
 
 function replaceText(id,value) {
@@ -469,18 +517,25 @@ function replaceText(id,value) {
   if (node.textContent!==value) node.textContent=value;
 }
 
-function hud() {
+function hud(now=performance.now()/1000) {
   replaceText('cash',currency(state.wallet));
   replaceText('stack',trayCount(state.player)+' / '+capacity(state));
   const load=[state.player,state.player.pouch].filter(slot=>slot?.count)
-    .map(slot=>slot.count+' '+goods[slot.item]).join(', ');
+    .map(slot=>goods[slot.item]+' ×'+slot.count).join(' · ');
   if (element('stack').getAttribute('title')!==load) element('stack').setAttribute('title',load);
+  replaceText('tray-load',load);
+  element('tray-load').hidden=!load;
   if (element('progress').value!==state.paid) element('progress').value=state.paid;
   replaceText('progress-label',state.paid+' / '+shop.pads.length+' built');
   element('upgrades-open').hidden=state.paid<shop.upgradePad;
-  const [title,detail]=nextInstruction();
-  replaceText('instruction',title);
+  const task=firstShiftStep();
+  const checked=now<taskCheckUntil;
+  const [title,detail]=task && task.id!=='flour' && !state.player.count
+    ? [task.label,task.detail] : nextInstruction();
+  replaceText('instruction',checked ? '✓ Done · '+checkedTask : title);
+  element('instruction').classList.toggle('task-done',checked);
   replaceText('detail',detail);
+  element('tutorial-skip').hidden=!task;
   labelRects.length=0;
   binElement.hidden=!state.player.count;
   if (state.player.count) layoutLabel(binElement,shop.bin,.8,'Bin',shop.bin);
@@ -516,6 +571,21 @@ function hud() {
     layoutLabel(label,station,height,name+stock,target);
     if (stock && label.hidden) layoutLabel(label,station,height,name,target);
   }
+  const playerTag=element('player-tag');
+  playerTag.hidden=shop.id!=='bakery' || state.firstPickup!=null || state.paid>0 || state.sold>0;
+  if (!playerTag.hidden) layoutLabel(playerTag,state.player,1.54,'You');
+  const cue=element('floor-cue');
+  cue.hidden=true;
+  if (floorCue && now<floorCue.until) {
+    const actor=floorCue.worker ? state.helpers.find(person=>person.id===floorCue.worker) :
+      state.shoppers.find(person=>person.id===floorCue.shopper);
+    if (actor) layoutLabel(cue,actor,1.66,floorCue.text);
+  }
+  const request=state.mabelOrder;
+  const requestReady=request?.sold>=mabelRequest.count && !request.claimed;
+  requestElement.hidden=shop.id!=='bakery' || state.paid<shop.cashierPad || state.firstShift==='active' || (request && !requestReady);
+  if (!requestElement.hidden) layoutLabel(requestElement,{x:shop.register.x+1,z:shop.register.z-.25},1.85,
+    requestReady ? '✓ Request ready' : 'Mabel’s request');
 }
 
 function meter(now, delta) {
@@ -555,6 +625,7 @@ function frame(now) {
   }
   const events = [];
   const breadProgress=state.breadLesson?.length;
+  const task=firstShiftStep();
   accumulator += Math.min(delta / 1000, .15);
   while (accumulator >= stepSeconds) {
     const move = handleControls();
@@ -566,6 +637,11 @@ function frame(now) {
     accumulator -= stepSeconds;
   }
   const seconds = now / 1000;
+  if (task && firstShiftStep()!==task) {
+    checkedTask=task.label;
+    taskCheckUntil=seconds+(settings.reduced || prefersReduced ? .45 : 1);
+    saveNow(true);
+  }
   react(events,seconds);
   if (state.breadLesson?.length!==breadProgress) saveNow();
   if (heardStars!==state.stars) {
@@ -581,7 +657,7 @@ function frame(now) {
     saveNow();
   }
   view.update(appearance(), seconds, events);
-  hud();
+  hud(seconds);
   meter(now, delta);
   requestAnimationFrame(frame);
 }
@@ -634,6 +710,12 @@ window.addEventListener('oven-back',()=>{
 element('pause').onclick=()=>openPanel('pause');
 element('map-open').onclick=()=>openPanel('map');
 element('daily-open').onclick=()=>openPanel('daily');
+element('tutorial-skip').onclick=()=>{
+  state.firstShift='skipped';
+  taskCheckUntil=0;
+  saveNow(true);
+  hud();
+};
 element('upgrades-open').onclick=()=>openPanel('upgrade');
 element('sheet-close').onclick=()=>sheet.close();
 
@@ -700,6 +782,10 @@ function setupScene() {
   showedDriveThruMeal=false;
   heardStars=state.stars;
   completionAt=0;
+  taskCheckUntil=0;
+  credit.hidden=true;
+  creditUntil=0;
+  floorCue=null;
   hintCleared=state.firstPickup!=null || state.sold>0 || state.paid>0;
   reflectSettings();
 }
@@ -820,13 +906,13 @@ async function selectShop(id) {
 }
 
 const masthead=document.querySelector('.masthead');
-const menus=document.querySelector('.quick');
-const headerObserver=new ResizeObserver(()=>{
-  menus.style.setProperty('--toolbar-top',Math.ceil(masthead.getBoundingClientRect().bottom+7)+'px');
-  safeTop=Math.ceil(menus.getBoundingClientRect().bottom+8);
+const footer=document.querySelector('.tray');
+const chromeObserver=new ResizeObserver(()=>{
+  safeTop=Math.ceil(masthead.getBoundingClientRect().bottom+8);
+  safeBottom=Math.floor(footer.getBoundingClientRect().top-8);
 });
-headerObserver.observe(masthead);
-headerObserver.observe(menus);
+chromeObserver.observe(masthead);
+chromeObserver.observe(footer);
 
 try {
   const response = await fetch(asset('manifest.json'));

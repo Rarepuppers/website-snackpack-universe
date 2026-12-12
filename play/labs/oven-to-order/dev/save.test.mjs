@@ -1,10 +1,57 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { approach, bakery } from '../data/shops.js';
-import { createGame, step } from '../engine.js';
+import { acceptMabelOrder, claimMabelOrder, createGame, step } from '../engine.js';
 import { claimDaily, daily, dayKey, decode, defaults, hydrate, snapshot } from '../save.js';
 
 const date=new Date(2026,11,7,23,58).getTime();
+
+test('First shift completes on cash collection and keeps its result after a restart',()=>{
+  const state=createGame();
+  state.tick=300;
+  state.nextShopper=100;
+  state.breadLesson=['flour','dough','bake','stock'];
+  state.shoppers=[{id:1,item:'bread',count:1,phase:'checkout',lane:0,since:8,
+    x:bakery.cash.x,z:bakery.cash.z+.8}];
+  step(state);
+  assert.equal(state.firstShift,'active');
+  assert.equal(state.tills[0],5);
+  assert.equal(state.breadLesson.includes('sale'),true);
+  const resumed=hydrate(snapshot(state,defaults,null,date),date).state;
+  Object.assign(resumed.player,bakery.cash);
+  step(resumed,undefined,false,{point:bakery.cash});
+  assert.equal(resumed.wallet,5);
+  assert.equal(resumed.firstShift,'complete');
+  assert.equal(hydrate(snapshot(resumed,defaults,null,date),date).state.firstShift,'complete');
+});
+
+test('Mabel’s request counts only post-acceptance live sales and can be claimed once',()=>{
+  const state=createGame();
+  state.paid=3;
+  state.firstShift='skipped';
+  state.tick=300;
+  state.nextShopper=100;
+  const sale=(id,count)=>({id,item:'bread',count,phase:'checkout',lane:0,since:8,
+    x:bakery.cash.x,z:bakery.cash.z+.8});
+  state.shoppers=[sale(1,3)];
+  step(state);
+  assert.equal(acceptMabelOrder(state),true);
+  assert.equal(acceptMabelOrder(state),false);
+  state.shoppers=[sale(2,3)];
+  step(state,undefined,true);
+  assert.equal(state.mabelOrder.sold,0);
+  state.shoppers=[sale(3,3)];
+  step(state);
+  assert.equal(claimMabelOrder(state),false);
+  const resumed=hydrate(snapshot(state,defaults,null,date),date-100).state;
+  resumed.shoppers=[sale(4,2)];
+  step(resumed);
+  assert.equal(resumed.mabelOrder.sold,4);
+  const wallet=resumed.wallet;
+  assert.equal(claimMabelOrder(resumed),true);
+  assert.equal(resumed.wallet,wallet);
+  assert.equal(claimMabelOrder(hydrate(snapshot(resumed,defaults,null,date),date).state),false);
+});
 
 test('local calendar day and idempotent order reward survive reload and rollback',()=>{
   assert.equal(dayKey(date),'2026-12-07');
