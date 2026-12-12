@@ -1,4 +1,9 @@
 {
+  "webp/owners/crispin-zest.webp": {
+    "size": [256, 256],
+    "maxBytes": 30000,
+    "milestone": 3
+  },
   "webp/owners/pete.webp": {
     "size": [
       512,

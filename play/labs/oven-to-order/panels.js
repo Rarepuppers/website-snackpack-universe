@@ -1,4 +1,4 @@
-import { goods, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
+import { breadSteps, goods, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
@@ -6,7 +6,7 @@ import { asset } from './resources.js';
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
 
 export function showPanel(name,context) {
-  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing}=context;
+  const {state,settings,open,close,change,claim,upgrade,away,review,reset,reviewShops,native,fullGame,canEquip,shopAccess,store,promo,selectShop,progress,equip,previewShop,endPreview,previewing,practiceBread}=context;
   const shop=shopFor(state);
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
@@ -22,7 +22,11 @@ export function showPanel(name,context) {
   function row(label,detail,icon) {
     const node=document.createElement('div'); node.className='panel-row';
     if (icon) {
-      const image=new Image(); image.alt=''; image.src=asset('webp/ui/'+icon+'.webp'); node.append(image);
+      const image=new Image();
+      image.alt='';
+      image.onerror=()=>image.remove();
+      image.src=asset(icon.startsWith('webp/') ? icon : 'webp/ui/'+icon+'.webp');
+      node.append(image);
     }
     const text=document.createElement('span'); text.className='row-copy';
     const strong=document.createElement('strong'); strong.textContent=label; text.append(strong);
@@ -32,6 +36,7 @@ export function showPanel(name,context) {
   if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
+    if (shop.id==='bakery') button('Recipes',()=>open('recipes'),true);
     button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
@@ -40,6 +45,35 @@ export function showPanel(name,context) {
     },true);
     if (previewing) button('Return to saved shift',endPreview,true);
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
+  } else if (name==='recipes' && shop.id==='bakery') {
+    heading('Recipes');
+    const lesson=state.breadLesson;
+    row('Bread',lesson ? lesson.length+' / '+breadSteps.length+' steps complete' : 'Recipe reference','bread');
+    const list=document.createElement('ol');
+    list.className='recipe-steps';
+    for (const step of breadSteps) {
+      const item=document.createElement('li');
+      const label=document.createElement('strong');
+      label.textContent=step.label;
+      item.append(label);
+      if (lesson) {
+        const complete=lesson.includes(step.id);
+        const status=document.createElement('span');
+        status.className='recipe-status';
+        status.textContent=complete ? '✓ Done' : '□ To do';
+        item.append(status);
+      }
+      const detail=document.createElement('small');
+      detail.textContent=step.id==='sale' && state.paid<shop.cashierPad
+        ? step.detail+' Then collect the cash by the register.'
+        : step.detail;
+      item.append(detail);
+      list.append(item);
+    }
+    panel.append(list);
+    row('Belgian-Waffle','“I count the scoops. Mabel checks the oven!”','webp/owners/belgian-waffle.webp');
+    if (!lesson) button('Practice Bread',practiceBread);
+    button('Back to pause',()=>open('pause'),true);
   } else if (name==='map') {
     heading(reviewShops || native ? 'Shop map' : 'Bakery Hills');
     if (previewing) {

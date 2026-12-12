@@ -1717,6 +1717,13 @@
     "conveyor_loop": "aac/conveyor_loop.m4a"
   },
   "webp": {
+    "webp/owners/belgian-waffle.webp": {
+      "size": [
+        256,
+        256
+      ],
+      "maxBytes": 30000
+    },
     "webp/ui/cash.webp": {
       "size": [
         128,
@@ -2085,6 +2092,14 @@
       ],
       "maxBytes": 10000
     },
+    "webp/owners/crispin-zest.webp": {
+      "size": [
+        256,
+        256
+      ],
+      "maxBytes": 30000,
+      "milestone": 3
+    },
     "webp/owners/pete.webp": {
       "size": [
         512,
@@ -2186,6 +2201,8 @@
     "mabel": "mabel.webp",
     "mabelM2": "webp/owners/mabel.webp",
     "pete": "webp/owners/pete.webp",
-    "drivers": "webp/owners/drivers.webp"
+    "drivers": "webp/owners/drivers.webp",
+    "belgianWaffle": "webp/owners/belgian-waffle.webp",
+    "crispin": "webp/owners/crispin-zest.webp"
   }
 }
