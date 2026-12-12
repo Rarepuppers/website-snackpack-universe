@@ -6,7 +6,7 @@ import { improve, useItem, boostLabel, outputLimit, acceptMabelOrder, activeStat
 import { BakeryView, loadModel } from './render3d.js';
 import { createBot } from './dev/bot.js';
 import { asset } from './resources.js';
-import { claimDaily, daily, decode, defaults, hydrate, read, saveKey, snapshot, write } from './save.js';
+import { claimDaily, daily, decode, defaults, hydrate, hydrateInBatches, read, saveKey, snapshot, write } from './save.js';
 import { earned, outfits } from './data/rewards.js';
 import { price as currency, showPanel } from './panels.js';
 
@@ -325,10 +325,33 @@ function openPanel(name) {
   element('sheet-close').focus({preventScroll:true});
 }
 
-function resumeFromPause() {
-  if (!view || !hiddenAt || dev || savedShift) return;
+const catchup=element('catchup');
+catchup.addEventListener('cancel',event=>event.preventDefault());
+let counting=false;
+async function countSales(source) {
+  counting=true;
+  try {
+    return await hydrateInBatches(source,progress=>{
+      if (!catchup.open) catchup.showModal();
+      element('catchup-progress').value=progress;
+      return new Promise(resolve=>setTimeout(resolve,0));
+    });
+  } finally {
+    if (catchup.open) catchup.close();
+    counting=false;
+  }
+}
+
+async function resumeFromPause() {
+  if (!view || !hiddenAt || dev || savedShift || counting) return;
+  const source=allowedSave(saved);
+  const restored=await countSales(source);
+  if (document.hidden) return;
   hiddenAt=0;
-  const restored=hydrate(allowedSave(saved));
+  if (!routesFor(restored.state.shopId)) {
+    window.dispatchEvent(new Event('oven-access'));
+    return;
+  }
   state=restored.state; settings=restored.settings; away=restored.away; receipt=restored.receipt;
   if (shop.id!==state.shopId) setupScene();
   reflectSettings();
@@ -727,7 +750,7 @@ function meter(now, delta) {
 function frame(now) {
   const delta = previous ? now - previous : 0;
   previous = now;
-  if (document.hidden || hiddenAt || sheet.open) {
+  if (document.hidden || hiddenAt || counting || sheet.open) {
     accumulator = 0;
     requestAnimationFrame(frame);
     return;
@@ -825,6 +848,7 @@ window.addEventListener('pagehide',background);
 window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
+  if (counting) return;
   if (sheet.open && panelName==='assist') openPanel('upgrade');
   else if (sheet.open && panelName==='flavours') openPanel('pause');
   else if (sheet.open && panelName==='specials') openPanel('visitors');
@@ -997,7 +1021,7 @@ function allowedSave(source) {
 window.addEventListener('oven-access',()=>{
   if (!native) return;
   fullGame=globalThis.OVEN_ACCESS===true;
-  if (!view) return;
+  if (!view || counting) return;
   if (!routesFor(state.shopId)) {
     saved=allowedSave(snapshot(state,settings,saved));
     state=hydrate(saved).state;
@@ -1060,7 +1084,7 @@ try {
     saved=nativeSave && nativeSave.revision>=(mirror?.revision ?? 0) ? nativeSave : mirror;
     if (!saved && reviewShops) saved=read();
     saved=allowedSave(saved);
-    const restored=hydrate(saved);
+    const restored=await countSales(saved);
     state=restored.state; settings=restored.settings; away=restored.away; receipt=restored.receipt;
   } else if (playableReview && state.shopId==='bakery' && !lastPadReview) stageReview(review);
   if (lastPadReview) {

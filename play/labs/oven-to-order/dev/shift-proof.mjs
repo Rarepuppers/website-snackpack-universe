@@ -49,5 +49,22 @@ try {
     await page.close();
     console.log(width,'passed');
   }
+  const p=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+  p.on('pageerror',e=>errors.push(e.message.slice(0,120)));
+  const game=createGame();
+  game.paid=19;
+  game.firstShift='complete';
+  game.nextRush=5;
+  await p.goto(pathToFileURL(resolve(file)).href);
+  const time=Date.now();
+  await p.evaluate(save=>window.ovenStart(true,save,'Test'),snapshot(game,defaults,null,time-14400000));
+  await p.locator('#catchup[open]').waitFor();
+  await p.screenshot({path:resolve(dir,'catchup.png')});
+  await p.getByText('While you were away',{exact:true}).waitFor();
+  assert.match(await p.locator('#panel').textContent(),/240 min/);
+  const restored=await p.evaluate(()=>JSON.parse(localStorage.getItem('oventoorder_save_v1')));
+  assert.equal(restored.game.wallet,53899);
+  console.log('Four-hour Bakery replay and first render',Date.now()-time,'ms');
+  await p.close();
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}

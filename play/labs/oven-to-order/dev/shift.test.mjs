@@ -124,3 +124,39 @@ test('stopping over the bin or a build pad cannot discard or spend on the next t
     assert.equal(s.player.count,2);
   }
 });
+
+test('a blocked crew parks ingredients, serves from a full rack and recovers its stack',()=>{
+  let s=shift('bakery',19);
+  advance(s,1);
+  const worker=s.helpers[0];
+  s.tick=29;
+  for (const mixer of [s.stations.mixer,s.stations.mixer2]) {
+    mixer.inputs.flour=8;
+    mixer.ready=Array(8).fill('dough');
+  }
+  s.stations.oven.ready=Array(8).fill('bread');
+  Object.assign(worker,{item:'flour',count:2,job:{item:'flour',source:'flour',target:'mixer',picking:false}});
+  step(s);
+  assert.equal(worker.parked.count,2);
+  s=reload(s);
+  assert.equal(s.helpers[0].parked.item,'flour');
+  s.stations.mixer.inputs.flour=0;
+  for(let n=0;n<500 && s.helpers[0].parked;n++) step(s);
+  assert.equal(s.helpers[0].parked,undefined);
+  assert.ok(s.stations.oven.ready.length<8 || s.stations.shelf.stock || s.sold);
+});
+
+test('late Bakery earns past fifteen minutes and sliced replay is identical',async()=>{
+  const {hydrateInBatches}=await import('../save.js');
+  const s=shift('bakery',19);
+  s.nextRush=5;
+  const save=snapshot(s,defaults,null,0);
+  const before=hydrate(save,900000);
+  const after=hydrate(save,1800000);
+  assert.ok(after.away>before.away);
+  const progress=[];
+  const sliced=await hydrateInBatches(save,p=>progress.push(p),1800000);
+  assert.deepEqual(sliced,after);
+  assert.equal(save.game.wallet,0);
+  assert.ok(progress.every((p,i)=>p>(progress[i-1] ?? 0) && p<1));
+});

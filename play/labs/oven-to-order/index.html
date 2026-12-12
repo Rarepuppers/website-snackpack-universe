@@ -47,6 +47,11 @@
   <span id="player-tag" class="station-label player-tag" hidden aria-hidden="true">You</span>
   <span id="floor-cue" class="station-label floor-cue" hidden aria-hidden="true"></span>
   <span id="cash-credit" class="cash-credit" hidden aria-hidden="true"></span>
+  <dialog id="catchup" aria-labelledby="catchup-title">
+    <h2 id="catchup-title">Counting sales…</h2>
+    <p>Your crew’s shift is being added to your shop.</p>
+    <progress id="catchup-progress" aria-label="Sales counted" max="1" value="0"></progress>
+  </dialog>
   <dialog id="pause-sheet" aria-labelledby="sheet-title">
     <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
     <div id="panel"></div>

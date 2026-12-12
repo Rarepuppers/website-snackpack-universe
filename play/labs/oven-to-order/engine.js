@@ -47,8 +47,15 @@ const optionsFor=station=>{
   const options=recipes[station.recipe] ?? [];
   return station.outputs ? options.filter(recipe=>station.outputs.includes(recipe.output)) : options;
 };
-export const inputsFor = station => station.dispatch ? ['wrapped_pallet'] : station.sells ? [station.sells] :
-  [...new Set(optionsFor(station).flatMap(recipe=>recipe.needs))];
+// Station definitions are immutable during a shift. Keep derived lists out of saves.
+const ingredientLists=new WeakMap();
+export function inputsFor(station) {
+  if (!ingredientLists.has(station)) {
+    ingredientLists.set(station,station.dispatch ? ['wrapped_pallet'] : station.sells ? [station.sells] :
+      [...new Set(optionsFor(station).flatMap(recipe=>recipe.needs))]);
+  }
+  return ingredientLists.get(station);
+}
 export const inputLimit=8, outputLimit=8;
 export function equipmentPrices(state,station) {
   if (state.shopId!=='bakery' || !station || !activeStation(state,station)) return null;
@@ -423,6 +430,10 @@ function helpers(state,active,automated) {
     }
   }
   for (const person of state.helpers) {
+    if (!person.job && person.parked) {
+      Object.assign(person,person.parked);
+      delete person.parked;
+    }
     if (!person.job && state.elapsed>=person.nextJob) {
       const task=assignTask(state,person.role);
       person.nextJob=state.elapsed+.48;
@@ -442,7 +453,23 @@ function helpers(state,active,automated) {
     }
     if (!job.picking && freeSpace(station,job.item)<=0) {
       station=active.find(candidate=>inputsFor(candidate).includes(job.item) && freeSpace(candidate,job.item)>0);
-      if (!station) { person.moving=false; continue; }
+      if (!station) {
+        person.moving=false;
+        // An old save or a simultaneous drop can leave every worker holding
+        // inputs for full machines. Park one stack and clear an output rack.
+        if (!person.parked && person.count && state.tick%30===0) {
+          const delivery=active.find(rack=>rack.ready.length && rack.ready.some(item=>
+            active.some(out=>out.sells===item && freeSpace(out,item)>0)));
+          const out=delivery && active.find(t=>t.sells && delivery.ready.includes(t.sells) && freeSpace(t,t.sells)>0);
+          if (out) {
+            person.parked={item:person.item,count:person.count,job};
+            person.item=null;
+            person.count=0;
+            person.job={source:delivery.id,target:out.id,item:out.sells,limit:Math.min(4,freeSpace(out,out.sells)),picking:true};
+          }
+        }
+        continue;
+      }
       job.target=station.id;
     }
     if (toward(person,approach(station),speed)) {

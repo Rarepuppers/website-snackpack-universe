@@ -78,7 +78,21 @@ export function write(value,key=saveKey) {
   catch { return false; }
 }
 
+// Share one deterministic replay between tests, instant restores and long returns.
+// No partial snapshot is published to the native shell.
 export function hydrate(value,now=Date.now()) {
+  return replay(value,now,false).next().value;
+}
+
+export async function hydrateInBatches(value,onProgress,now=Date.now()) {
+  const work=replay(value,now,true);
+  for (let result=work.next(); ; result=work.next()) {
+    if (result.done) return result.value;
+    await onProgress(result.value);
+  }
+}
+
+function* replay(value,now,sliced) {
   const saved=migrate(value);
   const state=createGame(12,false,saved?.game.shopId);
   const settings={...defaults,...saved?.settings};
@@ -134,7 +148,15 @@ export function hydrate(value,now=Date.now()) {
     const order=state.order;
     state.order=null;
     const endTick=state.tick+seconds*30;
-    while (state.tick<endTick) step(state,undefined,true);
+    const start=state.tick;
+    let deadline=sliced ? performance.now()+8 : Infinity;
+    while (state.tick<endTick) {
+      step(state,undefined,true);
+      if (sliced && state.tick%60===0 && state.tick<endTick && performance.now()>=deadline) {
+        yield (state.tick-start)/(endTick-start);
+        deadline=performance.now()+8;
+      }
+    }
     state.order=order;
     state.events.length=0;
     receipt={seconds,units:state.sold-sold,trucks:state.dispatches-trucks};
