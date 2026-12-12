@@ -195,6 +195,12 @@
           <button class="tt-overlay" id="tt-start" type="button">Start</button>
         </div>
         <p class="game-hint" id="tt-hint">Move: slide / mouse, or W &amp; S. First to 7 wins.</p>
+        <div class="after-game" id="after-game" role="group" aria-label="After the game" hidden>
+          <button type="button" class="btn-game" data-replay="tt-start">Play again</button>
+          <a class="text-link" href="../pinball/">Pinball</a>
+          <a class="text-link" href="../crossbar-challenge/">Crossbar Challenge</a>
+          <a class="text-link" href="../#games">All games</a>
+        </div>
       </div>
     </div>
   </section>
@@ -466,6 +472,7 @@
   });
 
   function resetGame(startNow) {
+    document.getElementById("after-game").hidden = true;
     stepClock.reset();
     keys = {};
     state = initialState(mode, 7, paddleColor);
@@ -565,6 +572,7 @@
     showRecord();
     statusEl.textContent = youWin ? "You win " + state.scoreL + "–" + state.scoreR + "! 🏆" : "Opponent wins " + state.scoreR + "–" + state.scoreL + ". Try again!";
     statusEl.className = "game-status " + (youWin ? "game-status--win" : "game-status--lose");
+    document.getElementById("after-game").hidden = false;
     startBtn.style.display = ""; startBtn.textContent = "Play again";
     if (youWin && window.SnackPack) window.SnackPack.celebrate({
       title: "Match point — you won! 🏆",
@@ -651,5 +659,6 @@
 <script defer src="/cloudflareinsights.js"
         data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
 <!-- End Cloudflare Web Analytics -->
+<script src="../after-game.js" defer></script>
 </body>
 </html>

@@ -48,3 +48,10 @@
   .play-discovery .topbar-inner .nav-links { gap: 8px; }
   .play-discovery .topbar-inner .nav-links a { font-size: .86rem; }
 }
+
+.shelf-toggle { margin: 12px 0 18px; cursor:pointer; }
+.shelf-toggle[hidden], .read-library-card[hidden] { display:none; }
+.read-shelf-group .shelf-toggle { display: block; margin: 18px auto 0; }
+.read-shelf-group .shelf-toggle[hidden] { display:none; }
+.read-library-card { scroll-margin-top: 100px; }
+.reading-list li { padding: 5px; }

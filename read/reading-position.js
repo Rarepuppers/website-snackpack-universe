@@ -56,6 +56,59 @@
     }
   }
 
+  // A shared device may have several readers. Keep only the single resume
+  // position by default. A reader can choose to keep a short local list.
+  var listKey = "snackpack.reading.list.v1";
+  function historyItems() {
+    try {
+      var items = JSON.parse(read(listKey));
+      return Array.isArray(items) ? items.filter(function (item) {
+        return item && typeof item.slug === "string" && typeof item.complete === "boolean";
+      }).slice(0,20) : null;
+    } catch (_) { return null; }
+  }
+  if (resumeBox) {
+    var historyBox = document.createElement("details");
+    historyBox.className = "read-start reading-list";
+    resumeBox.after(historyBox);
+    function renderList() {
+      var items = historyItems();
+      var title = document.createElement("summary");
+      title.textContent = "Recently read and finished books";
+      historyBox.replaceChildren(title);
+      var info = document.createElement("p");
+      info.textContent = "Optional on this device. Anyone using this browser can see the last 20 books. Turning this off clears the list. Your current reading position is separate.";
+      historyBox.appendChild(info);
+      if (items) {
+        var books = Array.from(document.querySelectorAll(".read-library-card"));
+        var list = document.createElement("ul");
+        items.forEach(function (item) {
+          var book = books.find(function (a) { return a.getAttribute("href") === "./" + item.slug + "/"; });
+          if (!book) return;
+          var row = document.createElement("li"), link = document.createElement("a");
+          link.href = book.href;
+          link.textContent = book.querySelector("h3").textContent;
+          row.append(link, item.complete ? " · Finished" : " · Recently read");
+          list.appendChild(row);
+        });
+        historyBox.appendChild(list);
+      }
+      var control = document.createElement("button");
+      control.type = "button"; control.className = "btn btn-secondary";
+      control.textContent = items ? "Turn off and clear list" : "Keep a reading list";
+      control.onclick = function () {
+        try {
+          if (items) localStorage.removeItem(listKey);
+          else localStorage.setItem(listKey,"[]");
+          renderList();
+          historyBox.querySelector("button").focus();
+        } catch (_) { info.textContent = "Browser storage is unavailable."; }
+      };
+      historyBox.appendChild(control);
+    }
+    renderList();
+    window.addEventListener("pageshow",renderList);
+  }
   var cards = Array.prototype.slice.call(document.querySelectorAll(".story-page-card"));
   var route = location.pathname.match(/^\/read\/([a-z0-9-]+)\/$/);
   if (!cards.length || !route) return;
@@ -93,6 +146,12 @@
     if (cards[index].hasAttribute("data-advent-locked")) return;
     if (finished && !complete) return;
     if (complete) finished = true;
+    var recent = historyItems();
+    if (recent) {
+      var done = complete || recent.some(function (item) { return item.slug === slug && item.complete; });
+      var rest = recent.filter(function (item) { return item.slug !== slug; });
+      write(listKey, JSON.stringify([{slug:slug, complete:!!done}].concat(rest.slice(0,19))));
+    }
     write(KEY, JSON.stringify({ version: 1, slug: slug, page: index + 1, total: cards.length, completed: !!complete }));
     // read-events.js loads async, so it also replays this list on arrival.
     (window.__spReadProgress = window.__spReadProgress || []).push(!!complete);

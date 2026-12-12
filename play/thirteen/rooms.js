@@ -58,6 +58,7 @@
     var controls = document.querySelector(".game-controls");
     var online = document.createElement("button");
     online.className = "btn-game primary"; // "primary" keeps it out of the phone Options fold (game-ui-controls.js)
+    online.id = "t-open-online";
     online.type = "button";
     online.textContent = "Play online";
     online.setAttribute("aria-haspopup", "dialog");

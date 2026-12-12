@@ -2461,3 +2461,9 @@ button.tc-card:not(:disabled):hover { transform: translateY(-4px); }
    class (the hub search, the card-back picker) but nothing defined it, so the
    "hidden" labels were showing. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.after-game:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 16px; border-top: 1px solid var(--line); margin-top: 12px; padding: 12px 4px;
+}
+.after-game .text-link { display:inline-flex; align-items:center; min-height:44px; }

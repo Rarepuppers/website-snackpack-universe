@@ -33,6 +33,53 @@
   var status = bar.querySelector("[data-filter-status]");
   var empty = document.querySelector("[data-filter-empty]");
   var groups = Array.prototype.slice.call(document.querySelectorAll(".read-shelf-group"));
+  var allOpen = false;
+  var allButton = document.createElement("button");
+  allButton.type = "button";
+  allButton.className = "text-link shelf-toggle";
+  bar.after(allButton);
+  var shelves = groups.map(function (group) {
+    var items = Array.from(group.querySelectorAll(".read-library-card"));
+    if (items.length <= 6) return null;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-secondary shelf-toggle";
+    var grid = group.querySelector(".read-library-grid");
+    grid.id = group.id + "-items";
+    button.setAttribute("aria-controls", grid.id);
+    group.appendChild(button);
+    var shelf = {items:items, button:button, open:false,
+      title:group.querySelector("h2").textContent.split(" · ")[0]};
+    button.onclick = function () {
+      if (allOpen) {
+        shelves.forEach(function (s) { s.open = true; });
+        allOpen = false;
+      }
+      shelf.open = !shelf.open;
+      apply(false);
+      if (shelf.open) items[6].focus();
+      else button.scrollIntoView({block:"nearest"});
+    };
+    return shelf;
+  }).filter(Boolean);
+  allButton.onclick = function () {
+    allOpen = !allOpen;
+    shelves.forEach(function (s) { s.open = false; });
+    apply(false);
+  };
+  function showShelves(filtered) {
+    allButton.hidden = !!filtered || !shelves.length;
+    allButton.textContent = allOpen ? "Shorten all shelves" : "Expand all shelves";
+    allButton.setAttribute("aria-expanded", String(allOpen));
+    shelves.forEach(function (s) {
+      var open = allOpen || s.open;
+      s.button.hidden = !!filtered;
+      s.button.setAttribute("aria-expanded", String(open));
+      s.button.textContent = open ? "Show fewer books" : "View all " + s.items.length + " books";
+      s.button.setAttribute("aria-label", s.button.textContent + " · " + s.title);
+      if (!filtered && !open) s.items.slice(6).forEach(function (card) { card.hidden = true; });
+    });
+  }
   var params = new URLSearchParams(location.search);
   var search = bar.querySelector("[data-read-search]");
   var state = { kind: params.get("type") || "all", age: params.get("age") || "all", saved: params.get("saved") === "1", query: (params.get("q") || "").slice(0, 120) };
@@ -88,6 +135,7 @@
     });
     favourite.setAttribute("aria-pressed", String(!!state.favourites));
     var filtered = state.favourites || state.saved || state.kind !== "all" || state.age !== "all" || state.query.trim();
+    showShelves(filtered);
     document.body.classList.toggle("finding-books", !!filtered);
     status.textContent = filtered ? "Showing " + shown + " of " + cards.length + " books" + (state.saved ? ". Saved results depend on this device." : "") : "";
     var clear = bar.querySelector('[data-read-reset]'); if (clear) clear.hidden = !filtered;
@@ -106,7 +154,7 @@
   bar.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-read-reset")) { state = { kind: "all", age: "all", saved: false, query: "" }; if (search) { search.value = ""; search.focus(); } }
+    if (b.hasAttribute("data-read-reset")) { allOpen = true; state = { kind: "all", age: "all", saved: false, query: "" }; if (search) { search.value = ""; search.focus(); } }
     else if (b === favourite) state.favourites = !state.favourites;
     else if (b.hasAttribute("data-filter-saved")) state.saved = !state.saved;
     else if (b.hasAttribute("data-filter-kind")) state.kind = b.getAttribute("data-filter-kind");
@@ -126,6 +174,7 @@
   if (empty) {
     var reset = empty.querySelector("[data-filter-reset]");
     if (reset) reset.addEventListener("click", function () {
+      allOpen = true;
       state = { kind: "all", age: "all", saved: false, query: "" };
       if (search) search.value = "";
       apply(true);

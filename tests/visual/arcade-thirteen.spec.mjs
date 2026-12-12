@@ -146,6 +146,12 @@ test("Thirteen offers the Android app once, after the first completed solo deal"
       await page.locator("#t-play").click();
     }
     await expect(page.locator("#t-status")).toContainText(/win/);
+    await expect(page.locator("#after-game")).toBeVisible();
+    if (deal === 2) {
+      await page.locator("[data-invite]").click();
+      await expect(page.locator(".th-friends-dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
     await expect(page).toHaveURL(/\/play\/thirteen\//);
     expect(page.context().pages()).toHaveLength(1);
     expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 1 ? 1 : 0);

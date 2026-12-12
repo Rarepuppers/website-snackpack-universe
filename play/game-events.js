@@ -85,6 +85,16 @@
     query.get("daily") === "today" && query.get("classroom") === "1";
   function count(action) { send(game + "/" + action, game + " " + action); }
 
+  var endPanel = document.getElementById("after-game");
+  if (endPanel) endPanel.addEventListener("click", function (event) {
+    var choice = event.target.closest("a,button");
+    if (!choice) return;
+    var action = choice.hasAttribute("data-replay") ? "replay" :
+      choice.hasAttribute("data-invite") ? "invite-choice" :
+      choice.pathname === "/play/" ? "return-hub" : "next-game";
+    send(game + "/" + action, game + " " + action, true);
+  }, true);
+
   // ── start ──
   var started = false;
   var visibleMs = 0, visibleSince = 0, timeSent = false;

@@ -126,6 +126,13 @@ for (const [slug, g] of Object.entries(games).sort((a, b) => b[1].start - a[1].s
     BANDS.map((k) => g.bands[k] || 0).join(" / ") + " | " +
     BANDS.map((k) => g.bandWhere[k]?.hn ?? 0).join(" / "));
 }
+console.log("\nAFTER THE GAME · selections, not unique players");
+for (const [slug, g] of Object.entries(games)) {
+  if (g.replay || g["invite-choice"] || g["return-hub"] || g["next-game"]) {
+    console.log(slug, "replay", g.replay || 0, "invite choice", g["invite-choice"] || 0,
+      "related", g["next-game"] || 0, "arcade", g["return-hub"] || 0);
+  }
+}
 console.log("\nFIRST BOARD MOVES (once per page visit)");
 for (const slug of ["2048", "killer-sudoku"]) {
   const g = games[slug];

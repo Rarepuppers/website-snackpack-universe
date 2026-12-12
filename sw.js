@@ -68,6 +68,7 @@ const SHELL = [
   "/play/",
   "/site.css",
   "/discovery.css",
+  "/play/after-game.js",
   "/assets/studios-horizontal.webp",
   "/cloudflareinsights.js",
   "/play/play.css?v=13",
