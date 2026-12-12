@@ -55,8 +55,9 @@ Done:
    `generate-app-store-qr.py`, replace "Coming soon" on its page with the badge,
    QR and Smart App Banner, add a homepage iOS card, and raise the App Store
    count and `tests/visual/homepage-events.spec.mjs`.
-   **Google Play pending:** Snack Karts, Tabletop Hole and Neat Pack (all 404 on
-   10 December). Add the badge and QR when each goes public.
+   **Google Play pending:** Snack Karts and Tabletop Hole (both 404 on
+   12 December). Add the badge and QR when each goes public, as Neat Pack got
+   on 12 December.
 2. **Snack Haul launch email was never sent.** Brevo campaign 45 is still a
    draft that says "out on Google Play". Update it to name both stores, then
    send it to Website Leads and Snack Haul Launch Alerts (Mark approves the

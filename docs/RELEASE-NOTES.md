@@ -5,6 +5,11 @@ names the commit that shipped it. These notes start on 2026-10-15; for earlier
 changes see the git history and the plans at the repository root (finished ones
 are in [`docs/archive/`](archive/README.md)).
 
+## 2026-12-12 - Neat Pack on Google Play, Snack Haul QR codes on the homepage
+
+- [Neat Pack](../apps/neat-pack/) is live on Google Play: its page gains the Google Play badge and QR code, and the homepage and apps index list it under New on Google Play. The homepage count is now 19 on Google Play.
+- The homepage Snack Haul spotlight shows App Store and Google Play QR codes, as the apps index does.
+
 ## 2026-12-10 - Snack Karts, Snack Stacker and Tilt Survivors store links
 
 - New [Snack Karts](../apps/snack-karts/) page for its App Store release.

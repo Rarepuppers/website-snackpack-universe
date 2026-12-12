@@ -55,6 +55,7 @@ test("the iOS lineup sits below the Christmas banner and links all eight apps to
     "6843791834", "6843481209", "6843532176", "6842694663", "6839986643", "6837927540", "6839158143", "6840190050",
   ]);
   const android = page.getByRole("region", { name: "New on Google Play" });
+  await expect(android.getByRole("link", { name: "Get Neat Pack on Google Play" })).toHaveAttribute("href", "/go/home/home/neatpack/");
   await expect(android.getByRole("link", { name: "Get Snack Stacker on Google Play" })).toHaveAttribute("href", "/go/home/home/snackstacker/");
   await expect(android.getByRole("link", { name: "Get Tilt Survivors on Google Play" })).toHaveAttribute("href", "/go/home/home/tiltsurvivors/");
   expect((await ios.boundingBox()).y).toBeGreaterThan((await christmas.boundingBox()).y);

@@ -12,6 +12,8 @@ test('home spotlight sits below the holiday feature and leads to both stores and
   await expect(spotlight).toContainText('Now live on the App Store and Google Play');
   await expect(spotlight.getByRole('link', { name: 'Get Snack Haul on Google Play' })).toHaveAttribute('href', '/go/home/home/snackhaul/');
   await expect(spotlight.getByRole('link', { name: 'Download Snack Haul on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643');
+  await expect(spotlight.getByRole('img', { name: 'QR code to download Snack Haul on the App Store' })).toHaveAttribute('src', '/assets/qrcodes/qr-code-snack-haul-ios.png');
+  await expect(spotlight.getByRole('img', { name: 'QR code for the Snack Haul Google Play listing' })).toHaveAttribute('src', '/assets/qrcodes/qr-code-snack-haul.png');
   const [holidayBox, spotlightBox] = await Promise.all([holiday.boundingBox(), spotlight.boundingBox()]);
   expect(spotlightBox.y).toBeGreaterThan(holidayBox.y + holidayBox.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
