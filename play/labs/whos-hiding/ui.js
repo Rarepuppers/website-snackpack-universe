@@ -47,7 +47,7 @@ export function placeScreen(progress, canPlay, review=false) {
     </button>`;
   }).join('')}</div>`);
 }
-export function districtScreen(place,best) {
+export function districtScreen(place,best,practice) {
   return page(place.short,`<div class="section-heading"><p>Hosted by ${place.host}</p><span class="badge">${totalStars(best)} / 12 stars</span></div>
     <div class="district-grid">${place.districts.map(({name}, i)=>{
       const locked=!districtOpen(best,i);
@@ -56,7 +56,7 @@ export function districtScreen(place,best) {
       <span class="badge ${locked?'locked':''}">${locked?icon('lock'):''} Hunt ${i+1}</span>
       <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':rating(best[i+1])}</small></span></button>`;
     }).join('')}</div>
-    <div class="actions">${button('Shuffle Hunt','shuffle','honey','',best[4]?'':'disabled')}${best[4]?'':'<small>Clear hunt 4 to open Shuffle.</small>'}</div>`);
+    <div class="actions">${place.free?button(practice?.hunt.doneAt===null?'Resume Lost &amp; Found':practice?'Practise again':'Practise with Lost &amp; Found','practice','','book'):''}${place.free?'<small>Optional · 3 finds</small>':''}${button('Shuffle Hunt','shuffle','honey','',best[4]?'':'disabled')}${best[4]?'':'<small>Clear hunt 4 to open Shuffle.</small>'}</div>`);
 }
 export function dailyScreen(date,place,result) {
   const label = Intl.DateTimeFormat('en-AU',{dateStyle:'long'}).format(date);
@@ -105,10 +105,14 @@ export function settingsScreen(settings,native=false,benchmark=false,back='back'
   </section><section class="panel settings-group"><h3>Find feedback</h3>${toggle('findEffects','Find effects')}</section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
   ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`,'',back);
 }
+export function practiceResultScreen(canStart) {
+  return page('Lost &amp; Found complete',`<div class="panel dialog-content"><p>All three finds checked off.</p>
+  <div class="actions">${canStart?button('Play Hunt 1','practice-next','primary','forward'):''}${button('Back to Bakery Hills','back',canStart?'':'primary')}</div></div>`);
+}
 export function pauseScreen(place,id) {
-  const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':'Shuffle Hunt';
+  const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':id==='practice'?'Lost &amp; Found':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
-  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${button('Restart','restart')}${button('Leave hunt','leave')}</div></div>`;
+  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${button('Restart','restart')}${button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
 }
 export function lockedScreen(place,native=false) {
   return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game</h2>

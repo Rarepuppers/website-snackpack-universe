@@ -1,4 +1,5 @@
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
+import { makePractice, practiceClues } from './data/lost-found.js';
 import { HUNTS } from './data/bakery-hills.js';
 import { PLACES, bakery, dailyPlace, placeById } from './data/places.js';
 import { makeHunt, dailySeed, cardFor } from './crowd.js';
@@ -9,7 +10,7 @@ import { loadGeometryBank } from './glb.js';
 import { keyOf } from './fairness.js';
 import { stickersFor } from './data/stickers.js';
 import {
-  dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits,
+  dailyScreen, districtOpen, districtScreen, homeScreen, noticeScreen, outfits, practiceResultScreen,
   lockedScreen, pauseScreen, placeScreen, resultScreen, seekerScreen, settingsScreen, stickerScreen, totalStars,
 } from './ui.js';
 
@@ -31,7 +32,7 @@ nativeBenchmark = initial?.benchmark === true;
 const KEY = fullPlaceReview?'whoshiding_g3a_v1':'whoshiding_save_v1';
 const CONTENT_REV = 3;
 const defaults = {
-  rev: 1, contentRev: CONTENT_REV, savedAt: 0, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
+  rev: 1, contentRev: CONTENT_REV, savedAt: 0, practice:null, best: {}, now: null, stickers: [], collection: [], secrets: [], daily: {}, outfit: 0, shuffle: 0, regions: {},
   settings: { large:false, calm:matchMedia('(prefers-reduced-motion: reduce)').matches, safe:false, left:false, kid:false, haptic:true, musicOn:true, muted:false, findEffects:true, music:55, sound:85 },
 };
 let save = defaults;
@@ -169,29 +170,32 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   prepareMusic(place);
   huntId = id;
   currentDailyDate = dailyDate;
-  made = makeHunt(place, id, seed, resume?.count ?? countFor(id));
+  const practice=id==='practice';
+  made = practice ? makePractice(place) : makeHunt(place, id, seed, resume?.count ?? countFor(id));
   hunt = createHunt(made, resume?.hunt);
   const district = place.districts[id-1];
   view.bounds(made.bounds);
-  const [x,z] = district?.start ?? [0,0];
+  const [x,z] = practice ? [-3,0] : district?.start ?? [0,0];
   clock = resume ? resume.clock + 20000 : 0; elapsed = resume?.clock ?? 0;
-  if (!perf && allStars()>=3) dressSeeker();
+  if (!practice && !perf && allStars()>=3) dressSeeker();
   view.colourSafe(save.settings.safe);
   view.setCrowd(made.figures); portraits = {};
-  for (const t of [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
+  for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
-  Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??56 });
+  Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??(practice?76:56) });
   view.clampView();
   compassAim = null; loupeMode = false; resetGesture();
   clearFindFeedback();
   $('view').setAttribute('aria-label',place.name+'. Drag to look around and tap the characters on your cards.');
   bubbles.forEach(({el})=>el.remove()); bubbles=[];
    $('loupe-button').setAttribute('aria-pressed','false');
+  $('hud').classList.toggle('practice',practice);
   playing = true; $('veil').hidden = true; $('hud').inert = false; $('hud').hidden = false; drawTray(); drawTop();
   applySettings();
   keep();
   syncMusic();
-  if (!resume && !perf) say(id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
+  if (practice) sayPracticeClue();
+  else if (!resume && !perf) say(id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
 function dressSeeker() {
@@ -207,19 +211,26 @@ function dressSeeker() {
   }
 }
 function drawTray() {
-  const now = tray(hunt);
+  const practice=huntId==='practice';
+  const now = practice ? hunt.targets : tray(hunt);
   $('tray').replaceChildren(...now.map(id => {
     const li = document.createElement('li'), b = document.createElement('button'), img = document.createElement('img'), c = cardFor(made.figures[id]);
     img.src = portraits[id]; img.alt = ''; b.setAttribute('aria-label', save.settings.kid ? c.name : `${c.name}. ${c.clue}`);
     b.append(img);
-    if (save.settings.safe && !save.settings.kid) {
+    if (practice || (save.settings.safe && !save.settings.kid)) {
       const name = document.createElement('span');
-      name.textContent = c.name;
+      const found=practice && hunt.found.includes(id);
+      name.textContent = practice ? `${found?'✓ ':'□ '}${c.name}${found?' · Found':''}` : c.name;
+      if (practice) b.setAttribute('aria-label',`${c.name}, ${found?'found':'to find'}`);
       b.append(name);
     }
-    b.onclick = () => { if (!save.settings.kid) say(`${c.name}: ${c.clue}`, 3500); };
+    b.onclick = () => { if (practice) say(practiceClues[id],5000); else if (!save.settings.kid) say(`${c.name}: ${c.clue}`, 3500); };
     li.append(b); if (!shown.includes(id)) li.className = 'new'; return li;
   })); shown = now;
+}
+function sayPracticeClue() {
+  const next=tray(hunt)[0];
+  if (next!==undefined) say(practiceClues[next],5000);
 }
 function drawTop() { $('count').textContent = `${hunt.found.length} / ${hunt.targets.length}`; $('gold').textContent = hunt.goldenFound ? '★' : '☆'; $('gold').classList.toggle('on', hunt.goldenFound); $('secrets').textContent = `Secrets ${hunt.gags.length}/${place.gags.length}`; }
 let sayTimer; function say(text, ms = 2200, visible = true) { $('clue').textContent = text; $('clue').classList.toggle('on', visible); clearTimeout(sayTimer); sayTimer = setTimeout(() => $('clue').classList.remove('on'), ms); }
@@ -261,7 +272,9 @@ function fly(id) {
 function touch(px, py, radius) {
   if (!playing) return;
   if (music.paused) syncMusic();
-  const key = resolvePick(view.around(px, py, radius), k => k === made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k));
+  const practice=huntId==='practice';
+  const candidates=view.around(px,py,radius);
+  const key = resolvePick(practice?candidates.filter(candidate=>typeof candidate.key==='number'):candidates, k => k === made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k));
   const r = ruleTap(hunt, key, clock);
   if (r.type === 'none' || r.type === 'resting') return r;
   const f = made.figures[r.id];
@@ -279,7 +292,7 @@ function touch(px, py, radius) {
     if (effects) { view.fx(r.id, FX.found); confetti(p.x, p.y); }
     fanfare(); haptic([20, 50, 20]);
     if (r.type === 'found') {
-      if (f.kind==='cast'||f.kind==='animal') collectSticker(place,f.kind+':'+f.look);
+      if (!practice && (f.kind==='cast'||f.kind==='animal')) collectSticker(place,f.kind+':'+f.look);
       if (effects && !r.done && shown.includes(r.id)) fly(r.id);
       if (compassAim?.id === r.id) { compassAim = null; $('glow').className = ''; $('arrow').className = ''; }
     }
@@ -288,6 +301,7 @@ function touch(px, py, radius) {
     else {
       confirmFind(r.type==='golden' ? 'Golden snack found' : `${hunt.found.length} of ${hunt.targets.length} found`,
         p.x,p.y,r.type==='golden');
+      if (practice) say(`${cardFor(f).name} found, ${hunt.found.length} of 3. ${practiceClues[tray(hunt)[0]]}`,5000);
       keep();
     }
   } else if (r.type === 'wrong') {
@@ -301,6 +315,11 @@ function touch(px, py, radius) {
 function keep() {
   if (perf) return;
   const { x,z,scale } = view.view;
+  if (huntId==='practice') {
+    save.practice={camera:{x,z,scale},clock:elapsed,hunt:saveHunt(hunt)};
+    store();
+    return;
+  }
   save.now = hunt.doneAt === null ? { placeId:place.id, huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
   store();
 }
@@ -347,11 +366,12 @@ function screen() {
   const pages = {
     home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native)),
     places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
-    districts:()=>districtScreen(data,regionProgress(data).best),
+    districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
     daily:()=>{
       const date=today(), result=save.daily[date];
       return dailyScreen(new Date(date+'T12:00:00'),result?placeById(result.placeId):dailyPlace(date),result);
     },
+    'practice-result':()=>practiceResultScreen(!save.now || (save.now.placeId===bakery.id && save.now.huntId===1)),
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id)),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
@@ -393,6 +413,12 @@ async function launch(id,options={},candidate=place) {
   }
 }
 function finish() {
+  if (huntId==='practice') {
+    keep();
+    clearFindFeedback();
+    navigate('practice-result');
+    return;
+  }
   const result={ placeId:place.id,id:huntId, ...stars(hunt), secrets:hunt.gags.length, found:hunt.found.length, elapsed };
   const points=Number(result.clear)+Number(result.sharp)+Number(result.golden);
   const best=regionProgress(place).best;
@@ -422,6 +448,12 @@ $('sheet').addEventListener('click',event=>{
       navigate(canPlay(selected)?'districts':'locked',selected);
     },
     back, home, leave:screen,
+    practice:()=>launch('practice',{resume:save.practice?.hunt.doneAt===null?save.practice:undefined},bakery),
+    'practice-next':()=>{
+      if (save.now && (save.now.placeId!==bakery.id || save.now.huntId!==1)) return;
+      stack.pop();
+      return launch(1,{resume:save.now},bakery);
+    },
     hunt:()=>{
       const selected=stack.at(-1).data;
       if (!canPlay(selected)) {
@@ -515,6 +547,11 @@ $('compass').onclick = () => {
     x:c.narrow?f.x:(region.x0+region.x1)/2,z:c.narrow?f.z:(region.z0+region.z1)/2};
   const {name,clue}=cardFor(f);
   const area=`${south?'lower':'upper'} ${east?'right':'left'} of the district`;
+  if (huntId==='practice') {
+    say(`${practiceClues[c.id]} Try the ${area}.`,5000);
+    keep();
+    return;
+  }
   const location=c.narrow?'Look inside the smaller ring.':`Try the ${area}.`;
   note(660, 0, .25, 'sine');
   say(save.settings.kid?location:`${name}. ${clue}. ${location}`,5000);
