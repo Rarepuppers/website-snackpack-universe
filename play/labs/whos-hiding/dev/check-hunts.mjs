@@ -97,7 +97,14 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
   await p.goto(home); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
   // Drag pans and never taps.
-  const before = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const before = await p.evaluate(() => {
+    const {view,state}=window.WhosHiding;
+    const bounds=state().made.bounds;
+    Object.assign(view.view,{x:(bounds.x0+bounds.x1)/2,z:(bounds.z0+bounds.z1)/2,scale:110});
+    view.clampView();
+    return {...view.view,wrong:state().hunt.wrong};
+  });
+  await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
   const after = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); say(after.x > before.x && after.wrong === before.wrong, 'drag pans and does not tap');
   await p.mouse.move(400, 250); await p.mouse.down(); await p.waitForTimeout(450); fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, 'loupe.png') }); await p.mouse.up();
   // Two-finger pinch.
@@ -111,8 +118,16 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   await p.getByRole('button',{name:'Pause'}).click();
   await p.getByRole('button',{name:'Leave hunt'}).click();
   say(await p.getByRole('heading',{name:selected.short,exact:true}).isVisible(),'leaving keeps district context');
-  say(await p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)}).isEnabled(),'clearing hunt 1 unlocks the orchard');
-  say(await p.getByRole('button',{name:new RegExp('Locked.*'+selected.districts[2].name)}).isDisabled(),'later district stays locked');
+  const nextHunt=p.getByRole('button',{name:new RegExp('Hunt 2.*'+selected.districts[1].name)});
+  say(await nextHunt.getAttribute('data-unavailable')==='false','clearing hunt 1 unlocks the orchard');
+  await p.getByRole('button',{name:new RegExp('Hunt 3.*'+selected.districts[2].name)}).click();
+  say(await p.getByText(`Clear Hunt 2 (${selected.districts[1].name}) next. Hunts open in order.`).isVisible(),
+    'locked hunt names the next prerequisite');
+  await p.getByRole('button',{name:'Back to hunts'}).click();
+  say(await nextHunt.isVisible(),'lock explanation returns to the same district map');
+  await p.getByRole('button',{name:'Back',exact:true}).click();
+  await p.getByRole('button',{name:/Full Game.*Honey Harbour/}).click();
+  say(await p.getByText(/Honey Harbour Boardwalk is part of the Full Game/).isVisible(),'paid place explains Full Game access separately');
   await p.close();
 
   const midnight = await browser.newContext({
