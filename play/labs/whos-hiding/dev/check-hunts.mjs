@@ -97,7 +97,14 @@ if ((mode === 'all' || mode === 'play') && selected.free) {
   const saved = await p.evaluate(() => JSON.parse(localStorage.whoshiding_save_v1)); say(saved.now?.hunt.found.length === s0.targets.length - 1, 'a hunt in progress is saved');
   await p.goto(home); await p.waitForSelector('[data-a=resume]'); await p.tap('[data-a=resume]'); await p.waitForTimeout(300); say((await state()).found.length === s0.targets.length - 1, 'resume');
   // Drag pans and never taps.
-  const before = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const before = await p.evaluate(() => {
+    const {view,state}=window.WhosHiding;
+    const bounds=state().made.bounds;
+    Object.assign(view.view,{x:(bounds.x0+bounds.x1)/2,z:(bounds.z0+bounds.z1)/2,scale:110});
+    view.clampView();
+    return {...view.view,wrong:state().hunt.wrong};
+  });
+  await p.mouse.move(400, 200); await p.mouse.down(); await p.mouse.move(250, 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
   const after = await p.evaluate(() => ({ ...window.WhosHiding.view.view, wrong: window.WhosHiding.state().hunt.wrong })); say(after.x > before.x && after.wrong === before.wrong, 'drag pans and does not tap');
   await p.mouse.move(400, 250); await p.mouse.down(); await p.waitForTimeout(450); fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, 'loupe.png') }); await p.mouse.up();
   // Two-finger pinch.
