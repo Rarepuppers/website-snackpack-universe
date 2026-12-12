@@ -19,6 +19,16 @@
   var cards = Array.prototype.slice.call(document.querySelectorAll(".read-library-card[data-kind]"));
   if (!bar || !cards.length) return;
 
+  var favourite = document.createElement("button");
+  favourite.type = "button";
+  favourite.className = "read-filter-btn";
+  favourite.textContent = "Favourites";
+  bar.querySelector("[data-filter-saved]").after(favourite);
+  function isFavourite(card) {
+    try { return localStorage.getItem("snackpack.favourite." + new URL(card.href).pathname.split("/")[2]) === "1"; }
+    catch (_) { return false; }
+  }
+  window.addEventListener("pageshow", function () { if (state.favourites) apply(false); });
   var NEW_DAYS = 30;
   var status = bar.querySelector("[data-filter-status]");
   var empty = document.querySelector("[data-filter-empty]");
@@ -37,6 +47,7 @@
   }
 
   function matches(card) {
+    if (state.favourites && !isFavourite(card)) return false;
     if (state.saved && card.getAttribute("data-saved-state") !== "saved") return false;
     if (state.kind !== "all" && card.getAttribute("data-kind") !== state.kind) return false;
     var text = folded(card.getAttribute("data-search") || card.textContent);
@@ -75,7 +86,9 @@
       var chip = document.querySelector('.read-jump-chip[href="#' + g.id + '"]');
       if (chip) chip.hidden = !any;
     });
-    var filtered = state.saved || state.kind !== "all" || state.age !== "all" || state.query.trim();
+    favourite.setAttribute("aria-pressed", String(!!state.favourites));
+    var filtered = state.favourites || state.saved || state.kind !== "all" || state.age !== "all" || state.query.trim();
+    document.body.classList.toggle("finding-books", !!filtered);
     status.textContent = filtered ? "Showing " + shown + " of " + cards.length + " books" + (state.saved ? ". Saved results depend on this device." : "") : "";
     var clear = bar.querySelector('[data-read-reset]'); if (clear) clear.hidden = !filtered;
     if (empty) empty.hidden = shown > 0;
@@ -94,6 +107,7 @@
     var b = e.target.closest && e.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-read-reset")) { state = { kind: "all", age: "all", saved: false, query: "" }; if (search) { search.value = ""; search.focus(); } }
+    else if (b === favourite) state.favourites = !state.favourites;
     else if (b.hasAttribute("data-filter-saved")) state.saved = !state.saved;
     else if (b.hasAttribute("data-filter-kind")) state.kind = b.getAttribute("data-filter-kind");
     else if (b.hasAttribute("data-filter-age")) state.age = b.getAttribute("data-filter-age");

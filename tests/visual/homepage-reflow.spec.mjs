@@ -5,6 +5,7 @@ for(const theme of ['cream','dark','light'])for(const width of [320,390,1280])fo
   await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('snackpack.theme.v1',theme),theme);
   await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.locator(".app-directory summary").click();
   await page.evaluate(zoom=>document.documentElement.style.zoom=String(zoom),zoom);
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

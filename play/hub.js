@@ -93,7 +93,7 @@
   recentPanel.className = "arcade-recent";
   recentPanel.hidden = true;
   recentPanel.innerHTML = '<div class="arcade-recent-head"><div><span class="eyebrow">On this device</span><h3>Jump back in</h3></div><a href="./stats/">Your stats →</a></div><div class="arcade-recent-grid"></div>';
-  panel.parentNode.insertBefore(recentPanel, panel);
+  panel.parentNode.insertBefore(recentPanel, grid);
 
   // Two players on one screen is how classes use the arcade (Honduras, Nov
   // 2026: Connect 4 was the most-opened game). Built from the hub's own tiles,
@@ -119,7 +119,7 @@
     link.innerHTML = (img ? img.outerHTML : "") + '<span><strong>' + record.title + '</strong><small>' + pair[1] + '</small></span><b aria-hidden="true">→</b>';
     togetherGrid.appendChild(link);
   });
-  if (togetherGrid.children.length) panel.parentNode.insertBefore(togetherPanel, panel);
+  if (togetherGrid.children.length) panel.parentNode.insertBefore(togetherPanel, grid);
 
   var input = panel.querySelector("input");
   var select = panel.querySelector("select");
@@ -190,6 +190,9 @@
     ordered.forEach(function (record) { grid.appendChild(record.wrap); });
     count.textContent = visible + (visible === 1 ? " game" : " games") + " shown";
     empty.hidden = visible !== 0;
+    var searching = !!query || activeCategory !== "all" || select.value !== "featured";
+    recentPanel.hidden = searching || !recentPanel.querySelector("a.arcade-recent-card");
+    togetherPanel.hidden = searching;
   }
   function clearFilters() {
     input.value = ""; select.value = "featured"; activeCategory = "all";

@@ -197,14 +197,14 @@ function shelfTools() {
 <p class="read-collections-link"><a class="text-link" href="./collections/">Printable collections: first phonics, quiet stories and kindness</a></p>
 <section class="read-continue" data-read-continue aria-label="Your reading position" hidden></section>
 <script defer src="./reading-position.js"></script>
-<nav class="read-jump" aria-label="Jump to a stage">${chips}</nav>
 ${filterBar()}
+<nav class="read-jump" aria-label="Jump to a stage">${chips}</nav>
 <div class="read-offline" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save the bookshelf for offline</button><p class="read-offline-status" data-read-offline-status aria-live="polite"></p></div>
 <script defer src="./offline.js"></script>`;
 }
 
 function shelfBlock() {
-  const out = [shelfTools()];
+  const out = [];
   let shown = 0; // the first three cards on screen load eagerly, whatever their shelf position
   for (const g of GROUPS) {
     const books = SHELF.filter((b) => b.group === g.id);
@@ -358,6 +358,7 @@ for (const b of SHELF) {
 const pdfs = SHELF.filter((b) => fs.existsSync(path.join(ROOT, "read", b.slug, `${b.slug}.pdf`))).length;
 
 let hub = fs.readFileSync(path.join(ROOT, "read/index.html"), "utf8");
+hub = splice(hub, "discovery:generated", shelfTools(), "read/index.html");
 hub = splice(hub, "read-shelf:generated", shelfBlock(), "read/index.html");
 hub = splice(hub, "read-itemlist:generated", itemListBlock(), "read/index.html");
 hub = splice(hub, "read-pdf-count:generated", `${NUMBER_WORDS[pdfs] ?? pdfs} free reader PDFs`, "read/index.html");
@@ -434,7 +435,7 @@ function offlineManifest() {
       html_sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,'read',b.slug,'index.html'),'utf8').replace(/\r\n/g,'\n')).digest('hex'),
       bytes: resources.filter(u => /\.(webp|png)$/.test(u)).reduce((n,u) => n + fs.statSync(path.join(ROOT,u)).size,0) });
   }
-  urls.push("/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
+  urls.push("/cloudflareinsights.js", "/discovery.css", "/assets/studios-horizontal.webp", "/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
     "/assets/fonts/fonts.css", "/assets/favicon-32.png", "/assets/snackpack-mark-96.png");
   urls.push(...READ_EVENTS.map(eventIconPath), "/read/monthly-printables.js", ...monthlyPreviewPaths);
   for (const f of fs.readdirSync(path.join(ROOT, "assets/fonts")).filter((f) => f.endsWith(".woff2")).sort()) urls.push(`/assets/fonts/${f}`);

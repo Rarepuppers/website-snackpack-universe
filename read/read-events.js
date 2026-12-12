@@ -22,8 +22,9 @@
   window.__spReadEvents = true;
 
   var nav = window.navigator || {};
+  try { if (localStorage.getItem("sp.analytics.off") === "1") return; } catch (_) {}
   var optedOut = nav.globalPrivacyControl === true || nav.doNotTrack === "1" || window.doNotTrack === "1";
-  var automated = nav.webdriver === true || /HeadlessChrome|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
+  var automated = nav.webdriver === true || /HeadlessChrome|ChromeHeadless|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   if (optedOut || (automated && !debug)) return;
 
   var book = match[1];

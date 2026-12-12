@@ -1,0 +1,50 @@
+/* Shared only by the three entry pages. */
+.studio-logo { display: flex; align-items: center; }
+@media (min-width: 1100px) {
+  .topbar .studio-logo .brand-mark { width: 158px; height: auto; max-width: none; border-radius: 0; box-shadow: none; background: transparent; }
+}
+.home-page .hero, .play-discovery .page-hero, .read-discovery .read-hub-hero { padding: 24px 0 16px; }
+.home-page .hero-panel, .play-discovery .page-hero-card { padding: clamp(18px, 3vw, 36px); }
+.home-page .hero h1 { font-size: clamp(2.3rem, 5vw, 4.4rem); }
+.home-page .hero .lead { max-width: 40ch; }
+.quick-picks { padding: 12px 0 18px; }
+.quick-picks h2 { font-size: 1.6rem; margin: 0 0 14px; }
+.pick-row { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 12px; }
+.pick-row a { display: flex; align-items: center; flex-direction: column; text-align: center; gap: 9px; padding: 12px 4px; font-weight: 800; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.pick-row a:hover, .pick-row a:focus-visible { border-color: var(--brand); text-decoration: underline; }
+.pick-row img { width: 76px; height: 76px; object-fit: contain; border-radius: 12px; }
+.app-directory summary { cursor: pointer; padding: 16px 0; color: var(--accent); font-weight: 800; }
+.play-discovery #games { padding-top: 0; }
+.play-discovery .page-hero h1, .read-discovery .read-hub-hero h1 { font-size: clamp(2rem, 4vw, 3.4rem); margin: 6px 0; }
+.play-discovery .page-hero .lead, .read-discovery .read-hub-hero .lead { margin: 8px 0 14px; max-width: 65ch; }
+.play-discovery #daily-picks { scroll-margin-top: 88px; }
+.play-discovery .visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.read-discovery .read-filters { margin: 12px 0; }
+.read-discovery .read-offline select { padding: 10px; border-radius: 12px; max-width: 100%; margin: 6px 8px 6px 0; font: inherit; }
+.finding-books :is(.read-season, #monthly-printables, .winter-entry) { display: none; }
+@media (max-width: 780px) {
+  .pick-row { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; font-size: .9rem; }
+  .pick-row img { width: 58px; height: 58px; }
+  .home-page .hero, .play-discovery .page-hero, .read-discovery .read-hub-hero { padding-top: 12px; }
+  .home-page .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .home-page .hero-actions .btn { padding-inline: 12px; font-size: .92rem; }
+}
+
+.hero-preview { display: flex; gap: clamp(8px, 1.5vw, 22px); align-items: flex-start; justify-content: center; }
+.hero-preview a { display: grid; justify-items: center; gap: 8px; flex: 1; font-weight: 800; font-size: .94rem; text-align: center; text-decoration: none; }
+.hero-preview a:hover, .hero-preview a:focus-visible { text-decoration: underline; }
+.hero-preview img { width: 100%; max-width: 105px; aspect-ratio: 1; object-fit: cover; border-radius: 20%; box-shadow: 0 5px 14px #402a1621; }
+.read-discovery .hero-preview img { aspect-ratio: 4/5; border-radius: 6px; }
+@media (min-width: 880px) {
+  .play-discovery .page-hero-card, .read-discovery .read-hub-hero .shell { display: grid; grid-template-columns: minmax(0, 1fr) 36%; align-items: center; gap: 24px; }
+}
+@media (max-width: 879px) {
+  .hero-preview { margin-top: 18px; }
+  .hero-preview img { max-width: 66px; }
+  .hero-preview a { font-size: .85rem; }
+}
+@media (max-width: 430px) {
+  .play-discovery .topbar-inner { gap: 4px; }
+  .play-discovery .topbar-inner .nav-links { gap: 8px; }
+  .play-discovery .topbar-inner .nav-links a { font-size: .86rem; }
+}

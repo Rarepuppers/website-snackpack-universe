@@ -36,22 +36,13 @@ const checkOnly = process.argv.includes("--check");
 // Derive what we can, declare what we cannot
 // ---------------------------------------------------------------------------
 
-/** Playable arcade games = directories under play/ that are actual games. */
+/** Playable arcade games = unique tiles in the public arcade. */
 function countArcadeGames() {
-  const notGames = new Set([
-    "last-bastion",   // separate Phaser project
-    "shared-assets",
-    "sprites",
-    "social",
-    "tiles",
-    "assets",
-    "profile",        // optional profile page, not a game
-    "daily"           // the hub, not a game
-  ]);
-  return fs
-    .readdirSync(path.join(root, "play"), { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !notGames.has(e.name))
-    .filter((e) => fs.existsSync(path.join(root, "play", e.name, "index.html"))).length;
+  // Include games hosted outside /play/ and exclude non-game directories.
+  const hub = fs.readFileSync(path.join(root, "play/index.html"), "utf8");
+  const links = Array.from(hub.matchAll(/<a class="game-tile" href="([^"]+)"/g), m => m[1]);
+  if (!links.length || new Set(links).size !== links.length) throw Error("Check arcade tiles");
+  return links.length;
 }
 
 /** Games on the daily hub = one card per game, each tagged with data-game. */

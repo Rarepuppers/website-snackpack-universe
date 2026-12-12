@@ -151,8 +151,29 @@
     <section>
       <div class="shell">
         <article class="content-card">
-          <h2>Before release</h2>
-          <p class="section-copy">These policies now contain real baseline content instead of placeholder prompts, but they should still be reviewed against each app's final feature set before store submission. The key items to confirm per app are billing, any analytics SDKs, any notifications, child-directed status, whether any cloud or account features are introduced, and whether the iOS build includes the required Apple privacy-manifest declarations for its shipped dependencies.</p>
+          <h2>Using this website</h2>
+          <p class="section-copy">Cloudflare measures page visits and loading speed. GoatCounter counts actions such as choosing a homepage destination, starting a game or opening a printable book. We use fixed labels and leave search text, scores and reading positions out of those counts. <a class="text-link" href="/privacy/arcade/">See the game and reading details</a>.</p>
+          <p class="section-copy">Reading position, favourite books, offline books and recent games stay in your browser. Signing up for email updates is optional. Use the unsubscribe link in any newsletter to stop receiving it.</p>
+          <button class="btn btn-secondary" id="site-counts" hidden></button>
+          <script>
+            (function () {
+              var button = document.getElementById("site-counts");
+              function sync() {
+                var off = localStorage.getItem("sp.analytics.off") === "1";
+                button.textContent = off ? "Allow site counts on this browser" : "Turn off site counts on this browser";
+                button.hidden = false;
+              }
+              try { sync(); } catch (_) { return; }
+              button.onclick = function () {
+                try {
+                  if (localStorage.getItem("sp.analytics.off") === "1") localStorage.removeItem("sp.analytics.off");
+                  else localStorage.setItem("sp.analytics.off","1");
+                  sync();
+                } catch (_) { button.textContent = "Browser storage unavailable"; }
+              };
+            })();
+          </script>
+          <p class="section-copy">Applies from the next page load to Cloudflare and the main site’s homepage, arcade and reading counts. Last Bastion has separate <a href="/privacy/last-bastion/">gameplay settings</a>.</p>
         </article>
       </div>
     </section>
@@ -169,7 +190,7 @@
     </div>
   </footer>
   <!-- Cloudflare Web Analytics -->
-  <script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+  <script defer src="/cloudflareinsights.js"
           data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
   <!-- End Cloudflare Web Analytics -->
 </body>

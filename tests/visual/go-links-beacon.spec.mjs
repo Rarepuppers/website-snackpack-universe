@@ -10,9 +10,17 @@ import { test, expect } from "@playwright/test";
 // /cdn-cgi/rum right after window load. Play is stubbed so nothing leaves the
 // test machine.
 
-const GO = "/go/arcade/thirteen/braingames2/";
+test.use({ userAgent: "Mozilla/5.0 Chrome/130.0" });
+const GO = "https://www.snackpackuniverse.com/go/arcade/thirteen/braingames2/";
 
 async function stub(page, { beacon }) {
+  // Exercise the live hostname with local fixtures.
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { value: false }));
+  await page.route("https://www.snackpackuniverse.com/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const response = await page.request.get("http://127.0.0.1:4173" + path);
+    await route.fulfill({ response });
+  });
   const events = [];
   await page.route("https://static.cloudflareinsights.com/**", (route) => {
     if (beacon === "blocked") return route.abort();
@@ -39,7 +47,7 @@ async function stub(page, { beacon }) {
 for (const campaign of ["thirteen", "thirteen-qr", "thirteen-reminder"]) {
   test(`${campaign} reports the view to Cloudflare and preserves its Play campaign`, async ({ page }) => {
     const events = await stub(page, { beacon: "ok" });
-    await page.goto(`/go/arcade/${campaign}/braingames2/`, { waitUntil: "commit" });
+    await page.goto(`https://www.snackpackuniverse.com/go/arcade/${campaign}/braingames2/`, { waitUntil: "commit" });
     await page.waitForURL(/play\.google\.com/, { timeout: 5_000 });
     expect(events).toEqual(["rum", "play"]);
     const playUrl = new URL(page.url());

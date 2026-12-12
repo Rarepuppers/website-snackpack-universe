@@ -103,6 +103,8 @@ test("Thirteen counts the store badge and reminder separately", async ({ page })
   });
   await badge.click({ button: "middle" });
   await badge.click();
+  // A CPU turn can redraw the table and hide this forced end-of-deal fixture.
+  await page.evaluate(() => { document.getElementById("t-app-reminder").hidden = false; });
   await reminder.press("Enter");
   expect(await events(page)).toEqual([
     "/arcade/thirteen/store-badge-click",

@@ -76,6 +76,13 @@
         var size = slug ? books[0].bytes : m.bytes;
         var detail = all ? (slug ? 'This complete book is saved on this device.' : 'All ' + books.length + ' complete books are saved on this device.') :
           (slug ? 'This book is not fully saved.' : saved.complete + ' of ' + books.length + ' complete books saved.') + ' About ' + mb(size) + ' of artwork' + (slug ? ', plus shared reader files.' : '.');
+        if (shelfSelect && shelfSelect.value) {
+          var group = downloadBooks(m);
+          var remaining = group.filter(function (b) { return saved.books[b.slug] !== "saved"; }).length;
+          saveButton.disabled = running || !remaining;
+          saveButton.textContent = remaining ? "Save selection (" + group.length + ")" : "Selection saved";
+          detail = (group.length - remaining) + " of " + group.length + " selected books saved. Removal applies to the whole bookshelf.";
+        }
         say((note ? note + ' ' : '') + detail + ' PDFs are not included. Your browser may clear saved files when storage is low.');
       });
     }).catch(function () { window.dispatchEvent(new CustomEvent('read-saved-status',{detail:null})); saveButton.disabled = running; say((note ? note + ' ' : '') + 'Offline saving is unavailable right now. Reconnect and try again.'); });
@@ -88,14 +95,33 @@
         .then(function () { clearTimeout(timer); resolve(); },function (e) { clearTimeout(timer); reject(e); });
     });
   }
+  // Limit a download to one shelf without changing the full-library status or removal scope.
+  var shelfSelect;
+  if (!slug && document.querySelector(".read-shelf-group")) {
+    shelfSelect = document.createElement("select");
+    shelfSelect.setAttribute("aria-label","Books to save offline");
+    shelfSelect.add(new Option("All books",""));
+    document.querySelectorAll(".read-shelf-group").forEach(function (group) {
+      shelfSelect.add(new Option(group.querySelector("h2").textContent,group.id));
+    });
+    box.insertBefore(shelfSelect,saveButton);
+    shelfSelect.addEventListener("change",function () { refresh(""); });
+  }
+  function downloadBooks(m) {
+    if (!shelfSelect || !shelfSelect.value) return selected(m);
+    var cards = document.getElementById(shelfSelect.value).querySelectorAll(".read-library-card");
+    var slugs = new Set(Array.from(cards,function (card) { return new URL(card.href).pathname.split("/")[2]; }));
+    return m.bookFiles.filter(function (book) { return slugs.has(book.slug); });
+  }
   async function save() {
     if (running) return;
+    if (shelfSelect) shelfSelect.disabled = true;
     running = true; controller = new AbortController(); saveButton.disabled = true; remove.disabled = true; cancel.hidden = false; say('Getting ready…');
     var failed = 0, stopped = false;
     try {
       await ready(); var m = await load(), name = await cacheName();
       if (!name) throw Error('cache');
-      var cache = await caches.open(name), urls = urlsFor(m), done = 0, next = 0;
+      var cache = await caches.open(name), urls = urlsFor({shared:m.shared,bookFiles:downloadBooks(m)}), done = 0, next = 0;
       async function worker() {
         while (next < urls.length && !controller.signal.aborted) {
           var url = urls[next++];
@@ -114,6 +140,7 @@
       }
       await Promise.all([worker(),worker(),worker(),worker()]); stopped = controller.signal.aborted;
     } catch(e) { stopped = controller.signal.aborted; if (!stopped) failed++; }
+    if (shelfSelect) shelfSelect.disabled = false;
     running = false; cancel.hidden = true; remove.disabled = false;
     await refresh(stopped ? 'Saving cancelled. Completed files are kept; you can continue saving.' : failed ? 'Some files could not be saved. Reconnect and try again to finish.' : '');
   }

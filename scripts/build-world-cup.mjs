@@ -755,7 +755,7 @@ ${"ABCDEFGHIJKL".split("").map((g) => `        <a href="../group-${g.toLowerCase
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+<script defer src="/cloudflareinsights.js"
         data-cf-beacon='{"token": "${CF_TOKEN}"}'></script>
 <!-- End Cloudflare Web Analytics -->
 </body>
@@ -1263,7 +1263,7 @@ function teamPage(team) {
 })();
 </script>
 <!-- Cloudflare Web Analytics -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+<script defer src="/cloudflareinsights.js"
         data-cf-beacon='{"token": "${CF_TOKEN}"}'></script>
 <!-- End Cloudflare Web Analytics -->
 </body>

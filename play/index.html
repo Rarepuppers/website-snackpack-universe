@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Play Free Games Online | Solitaire, Sudoku & Spider Solitaire — SnackPack</title>
-<meta name="description" content="Play Solitaire, Spider Solitaire, Sudoku, FreeCell and Mahjong free in your browser. Choose solver-checked Klondike or FreeCell deals, with no ads or sign-in.">
+<title>Free Online Games — No Ads or Downloads | SnackPack Arcade</title>
+<meta name="description" content="Play free card games, puzzles, arcade classics and two-player games in your browser. Try Thirteen, Solitaire, 2048 and Sudoku without ads or sign-in.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/">
 <meta name="theme-color" content="#de6a38">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
-<meta property="og:title" content="Play Free Games Online | Solitaire, Sudoku & Spider Solitaire">
+<meta property="og:title" content="Free Online Games — No Ads or Downloads | SnackPack Arcade">
 <meta property="og:description" content="Play Solitaire, Spider Solitaire, Sudoku, FreeCell and Mahjong free in your browser — no ads, no sign-in, no downloads. Calm, instant fun from SnackPack Studios.">
 <meta property="og:image" content="https://www.snackpackuniverse.com/snackpack-social-share.png">
 <meta property="og:url" content="https://www.snackpackuniverse.com/play/">
@@ -105,7 +105,7 @@
     {
       "@type": "ListItem",
       "position": 2,
-      "name": "Play Free Games Online",
+      "name": "Free Online Games",
       "item": "https://www.snackpackuniverse.com/play/"
     }
   ]
@@ -481,16 +481,13 @@
 <!-- /arcade-itemlist:generated -->
 <link rel="stylesheet" href="/play/labs/snack-haul/winter-promo.css">
 <script type="module" src="/play/labs/snack-haul/winter-promo.js"></script>
+<link rel="stylesheet" href="/discovery.css">
 </head>
-<body>
+<body class="play-discovery">
 <header class="topbar">
   <div class="shell topbar-inner">
     <a class="brand" href="../">
-      <img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async">
-      <span class="brand-copy">
-        <span class="brand-title">SnackPack Studios</span>
-        <span class="brand-subtitle">Arcade</span>
-      </span>
+      <picture class="studio-logo"><source media="(min-width: 1100px)" srcset="/assets/studios-horizontal.webp"><img class="brand-mark" src="/assets/snackpack-mark-96.png" width="96" height="94" alt="SnackPack Studios home"></picture>
     </a>
     <nav aria-label="Primary">
       <ul class="nav-links">
@@ -512,81 +509,30 @@
 <main>
   <section class="page-hero">
     <div class="shell">
-      <div class="page-hero-card">
+      <div class="page-hero-card"><div>
         <span class="eyebrow">Free to play · No download</span>
-        <h1>Play classic games, right here.</h1>
-        <p class="lead">Play free in your browser without ads or sign-in. Pick a solver-checked Klondike or FreeCell deal, try a random Spider shuffle, or settle in with a Sudoku. Supported games save your progress on this device.</p>
+        <h1>Free online games</h1>
+        <p class="lead">Cards, puzzles and arcade favourites. No ads, downloads or sign-in.</p>
         <div class="stack-inline">
-          <a class="btn btn-primary" href="#games">Choose a game</a>
+          <a class="btn btn-primary" href="#daily-picks">Daily challenges</a>
           <a class="btn btn-secondary" href="../apps/snackpack-brain-games/">About the app</a>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <div class="shell winter-entry"><a href="/winter/#play">Play Mitten Match and Lantern Trail →</a></div>
-  <section aria-labelledby="daily-challenges-title">
-    <div class="shell">
-      <div class="daily-challenge-panel">
-        <div class="daily-challenge-head">
-          <div>
-            <span class="eyebrow">Daily challenges</span>
-            <h2 id="daily-challenges-title">A fresh set for today.</h2>
-            <p class="section-copy" style="margin-top:6px;"><a href="./daily/">Open the daily hub &rarr;</a> to track a streak and share your result.</p>
-          </div>
-          <span class="daily-challenge-date" id="daily-challenge-date">Today</span>
         </div>
-        <div class="daily-challenge-grid">
-          <a class="daily-challenge-card" data-daily-game="sudoku" href="./sudoku/">
-            <strong>Sudoku seed</strong>
-            <span>Start with a shared daily puzzle target.</span>
-            <span class="daily-challenge-seed">Seed loading</span>
-          </a>
-          <a class="daily-challenge-card" data-daily-game="word-search" href="./word-search/">
-            <strong>Word Search seed</strong>
-            <span>Use the same date seed for a themed grid.</span>
-            <span class="daily-challenge-seed">Seed loading</span>
-          </a>
-          <a class="daily-challenge-card" data-daily-game="freecell" href="./freecell/">
-            <strong>FreeCell deal</strong>
-            <span>Play today's shared, solver-checked deal.</span>
-            <span class="daily-challenge-seed">Seed loading</span>
-          </a>
-          <a class="daily-challenge-card" data-daily-game="soccer" href="./soccer-trivia-sprint/">
-            <strong>Soccer challenge</strong>
-            <span id="daily-soccer-copy">A rotating World Cup arcade pick.</span>
-            <span class="daily-challenge-seed">Seed loading</span>
-          </a>
+        <div class="hero-preview" aria-label="Featured games">
+          <a href="./thirteen/"><img src="./tiles/thirteen@2x.webp" alt="">Thirteen</a>
+          <a href="./2048/"><img src="./tiles/2048.webp" alt="">2048</a>
+          <a href="./table-tennis/"><img src="./tiles/table-tennis.webp" alt="">Table Tennis</a>
         </div>
       </div>
     </div>
   </section>
-
-  <div class="shell">
-      <aside class="sh-winter-promo" data-snack-haul-winter hidden>
-        <h2>Snack Haul · Winter Haul</h2>
-        <p>Deliver presents at the North Pole and earn the Jingle Sleigh. Play through 6 January.</p>
-        <a class="btn btn-primary" href="/play/labs/snack-haul/?winter=1">Play Winter Haul</a>
-      </aside>
-  </div>
 
   <section id="games">
     <div class="shell">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">The arcade</span>
-          <h2 class="section-title" style="margin-top:12px;">Pick a game</h2>
-        </div>
-        <p class="section-copy">Everything here plays instantly in your browser, on phone or desktop. Free, forever, ad-free.</p>
-      </div>
-      <p class="section-copy"><a href="/play/last-bastion/about/">New to Last Bastion? See the modes and controls →</a></p>
+      <h2 class="visually-hidden">Pick a game</h2>
       <div class="game-grid">
         <!-- Last Bastion is a 20-minute roguelite, not a two-minute puzzle, so it
-             leads the grid rather than sitting alphabetically inside it. The href is
-             root-relative on purpose: build-related-games.mjs only parses
-             href="./slug/" tiles, and build-game-counts.mjs already excludes
-             last-bastion from the arcade total as a separate Phaser project, so the
-             stated game count and the rotation both stay correct.
+             leads the grid rather than sitting alphabetically inside it. The hub count includes this tile.
 
              Until 11 September 2026 this tile did not exist and nothing on the site
              linked to the game at all. Do not remove it without adding the link back
@@ -600,9 +546,7 @@
         </a>
         <!-- Atlas Quest lives at /atlas-quest/, not under play/, so this tile is
              deliberately off-pattern: build-related-games.mjs only parses
-             href="./slug/" tiles and skips this one, and build-game-counts.mjs
-             counts play/ directories, so neither the rotation nor the stated
-             arcade count is affected. It reaches the game pages as the curated
+             href="./slug/" tiles and skips this one, and the arcade count includes this tile. It reaches the game pages as the curated
              featured entry in the generator instead. -->
         <a class="game-tile" href="/atlas-quest/">
           <img class="game-icon" src="./tiles/atlas-quest.svg" alt="" aria-hidden="true" loading="lazy" width="72" height="72">
@@ -947,6 +891,53 @@
       </div>
     </div>
   </section>
+  <div class="shell winter-entry"><a href="/winter/#play">Play Mitten Match and Lantern Trail →</a></div>
+  <section id="daily-picks" aria-labelledby="daily-challenges-title">
+    <div class="shell">
+      <div class="daily-challenge-panel">
+        <div class="daily-challenge-head">
+          <div>
+            <span class="eyebrow">Daily challenges</span>
+            <h2 id="daily-challenges-title">A fresh set for today.</h2>
+            <p class="section-copy" style="margin-top:6px;"><a href="./daily/">Open the daily hub &rarr;</a> to track a streak and share your result.</p>
+          </div>
+          <span class="daily-challenge-date" id="daily-challenge-date">Today</span>
+        </div>
+        <div class="daily-challenge-grid">
+          <a class="daily-challenge-card" data-daily-game="sudoku" href="./sudoku/">
+            <strong>Sudoku</strong>
+            <span>Start with a shared daily puzzle target.</span>
+            <span class="daily-challenge-seed">Daily challenge</span>
+          </a>
+          <a class="daily-challenge-card" data-daily-game="word-search" href="./word-search/">
+            <strong>Word Search</strong>
+            <span>Find today’s hidden words.</span>
+            <span class="daily-challenge-seed">Daily challenge</span>
+          </a>
+          <a class="daily-challenge-card" data-daily-game="freecell" href="./freecell/">
+            <strong>FreeCell deal</strong>
+            <span>Play today's shared, solver-checked deal.</span>
+            <span class="daily-challenge-seed">Daily challenge</span>
+          </a>
+          <a class="daily-challenge-card" data-daily-game="soccer" href="./soccer-trivia-sprint/">
+            <strong>Soccer challenge</strong>
+            <span id="daily-soccer-copy">A rotating World Cup arcade pick.</span>
+            <span class="daily-challenge-seed">Daily challenge</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="shell">
+      <aside class="sh-winter-promo" data-snack-haul-winter hidden>
+        <h2>Snack Haul · Winter Haul</h2>
+        <p>Deliver presents at the North Pole and earn the Jingle Sleigh. Play through 6 January.</p>
+        <a class="btn btn-primary" href="/play/labs/snack-haul/?winter=1">Play Winter Haul</a>
+      </aside>
+  </div>
+
+  <div class="shell"><a class="text-link" href="/play/last-bastion/about/">New to Last Bastion? See the modes and controls →</a></div>
 
   <section>
     <div class="shell">
@@ -1032,7 +1023,7 @@
   "use strict";
   var today = new Date();
   var seed = today.toISOString().slice(0, 10);
-  var display = today.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  var display = today.toLocaleDateString([], { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
   var soccerGames = [
     { slug: "soccer-trivia-sprint", title: "Soccer Trivia Sprint", copy: "Beat today's quiz streak." },
     { slug: "keepy-uppy", title: "Keepy-Uppy", copy: "Set today's juggling score." },
@@ -1047,7 +1038,7 @@
   ];
   var soccer = soccerGames[Math.floor(today.getTime() / 86400000) % soccerGames.length];
   var dateEl = document.getElementById("daily-challenge-date");
-  if (dateEl) dateEl.textContent = display + " - " + seed;
+  if (dateEl) dateEl.textContent = display + " UTC";
   document.querySelectorAll("[data-daily-game]").forEach(function (card) {
     var game = card.getAttribute("data-daily-game");
     var target = game === "soccer" ? soccer.slug : game;
@@ -1056,7 +1047,7 @@
     // Only claim a shared seed for games that actually honour ?daily= and have
     // a board to share. The soccer slot is a score chase that rotates by date,
     // so it gets an honest "today's pick" label instead of a seed.
-    if (seedEl) seedEl.textContent = game === "soccer" ? "Today's pick" : "Seed " + seed;
+    if (seedEl) seedEl.textContent = game === "soccer" ? "Today's pick" : "Play daily";
     if (game === "soccer") {
       var title = card.querySelector("strong");
       var copy = document.getElementById("daily-soccer-copy");
@@ -1069,7 +1060,7 @@
 <script src="./store.js"></script><script src="./resume.js"></script>
 <script src="./hub.js"></script>
 <!-- Cloudflare Web Analytics -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+<script defer src="/cloudflareinsights.js"
         data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
 <!-- End Cloudflare Web Analytics -->
 <script defer src="/play/account.js"></script>

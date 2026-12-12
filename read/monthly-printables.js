@@ -7,8 +7,10 @@
   const monthKey = (date) => `${date.getFullYear()}-${padding(date.getMonth() + 1)}`;
   const nav = window.navigator;
   const debug = Array.isArray(window.SP_EVENTS_DEBUG) ? window.SP_EVENTS_DEBUG : null;
-  const optedOut = nav.globalPrivacyControl === true || nav.doNotTrack === "1" || window.doNotTrack === "1";
-  const automated = nav.webdriver === true || /HeadlessChrome|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
+  let disabled = false;
+  try { disabled = localStorage.getItem("sp.analytics.off") === "1"; } catch (_) {}
+  const optedOut = disabled || nav.globalPrivacyControl === true || nav.doNotTrack === "1" || window.doNotTrack === "1";
+  const automated = nav.webdriver === true || /HeadlessChrome|ChromeHeadless|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   const countOnThisPage = !optedOut && (debug || (location.hostname === "www.snackpackuniverse.com" && !automated));
   const sent = new Set();
 

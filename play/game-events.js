@@ -21,7 +21,7 @@
  *                     when the page is hidden: under-1m, 1-5m, 5-15m, 15m-plus
  * On the /play/ hub (loaded by hub.js):
  *   hub/<slug>        a game tile was opened
- *   hub-position/<p>  where that tile sat: 1-5, 6-12, 13-plus, recent, or together
+ *   hub-position/<p>  where that tile sat: 1-5, 6-12, 13-plus, recent, featured or together
  *
  * On the Thirteen rules guide:
  *   guide-to-play     first click to the browser game in a guide page visit
@@ -40,8 +40,9 @@
   window.__spGameEvents = true;
 
   var nav = window.navigator || {};
+  try { if (localStorage.getItem("sp.analytics.off") === "1") return; } catch (_) {}
   var optedOut = nav.globalPrivacyControl === true || nav.doNotTrack === "1" || window.doNotTrack === "1";
-  var automated = nav.webdriver === true || /HeadlessChrome|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
+  var automated = nav.webdriver === true || /HeadlessChrome|ChromeHeadless|PhantomJS|Lighthouse/i.test(nav.userAgent || "");
   if (optedOut || (automated && !debug)) return;
 
   function send(path, title, keepalive) {
@@ -189,12 +190,13 @@
       return m ? m[1] : "";
     }
     document.addEventListener("click", function (event) {
-      var tile = event.target && event.target.closest && event.target.closest(".arcade-recent-grid a, .arcade-together-grid a, a.game-tile");
+      var tile = event.target && event.target.closest && event.target.closest(".hero-preview a, .arcade-recent-grid a, .arcade-together-grid a, a.game-tile");
       if (!tile) return;
       var slug = slugOf(tile.href);
       if (!slug) return;
       var place;
-      if (tile.closest(".arcade-recent-grid")) place = "recent";
+      if (tile.closest(".hero-preview")) place = "featured";
+      else if (tile.closest(".arcade-recent-grid")) place = "recent";
       else if (tile.closest(".arcade-together-grid")) place = "together";
       else {
         var shown = Array.prototype.filter.call(document.querySelectorAll("#games .game-grid a.game-tile"), function (t) {

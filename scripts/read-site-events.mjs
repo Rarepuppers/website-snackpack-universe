@@ -30,7 +30,7 @@ const SITE = "https://snackpack.goatcounter.com/api/v0";
 
 function token() {
   if (process.env.GOATCOUNTER_TOKEN) return process.env.GOATCOUNTER_TOKEN.trim();
-  const file = path.join(os.homedir(), "billing", "goatcounter.txt");
+  const file = path.join(process.env.SNACKPACK_BILLING_DIR || path.join(os.homedir(), "billing"), "goatcounter.txt");
   const text = fs.readFileSync(file, "utf8");
   const section = text.split(/^### /m).find((s) => /^read access/i.test(s));
   const m = section && /^key:\s*(\S+)/m.exec(section);
@@ -71,13 +71,14 @@ async function honduras(pathId) {
 }
 
 const hits = await allHits();
-const games = {}, books = {}, hub = {}, hubPosition = {}, printables = {};
+const home = {}, games = {}, books = {}, hub = {}, hubPosition = {}, printables = {};
 const BANDS = ["under-1m", "1-5m", "5-15m", "15m-plus"];
 const gamePaths = {};
 const bookPaths = {};
 for (const h of hits) {
   const p = h.path.replace(/^\//, "").split("/");
-  if (p[0] === "arcade" && p[1] === "hub") hub[p[2]] = (hub[p[2]] || 0) + h.count;
+  if (p[0] === "home" && p.length === 3) home[p.slice(1).join("/")] = h.count;
+  else if (p[0] === "arcade" && p[1] === "hub") hub[p[2]] = (hub[p[2]] || 0) + h.count;
   else if (p[0] === "arcade" && p[1] === "hub-position") hubPosition[p[2]] = (hubPosition[p[2]] || 0) + h.count;
   else if (p[0] === "arcade" && p.length === 3) {
     const g = (games[p[1]] ||= { start: 0, win: 0, daily: 0, friends: 0, bands: {} });
@@ -110,8 +111,9 @@ for (const [slug, b] of Object.entries(books)) {
   if (paths.finish) b.finishWhere = await honduras(paths.finish);
 }
 
-if (JSON_OUT) { console.log(JSON.stringify({ from: FROM, to: TO, games, books, hub, hubPosition, printables }, null, 2)); process.exit(0); }
+if (JSON_OUT) { console.log(JSON.stringify({ from: FROM, to: TO, home, games, books, hub, hubPosition, printables }, null, 2)); process.exit(0); }
 
+console.log("Homepage selections", home);
 const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
 console.log(`GoatCounter events ${FROM} → ${TO} (time bands, daily, hub and books only exist from 2026-11-26)\n`);
 console.log("GAME".padEnd(24) + "start  win win/vis daily friends  HN start   HN%  HN daily  time bands (all | HN)");

@@ -62,6 +62,27 @@
   if (saved && saved.slug === route[1] && saved.total === cards.length && !saved.completed) {
     window.SnackPackReading.resumeIndex = saved.page - 1;
   }
+  var share = document.querySelector(".story-share");
+  if (share) {
+    var favourite = document.createElement("button");
+    var key = "snackpack.favourite." + route[1];
+    favourite.type = "button";
+    favourite.className = "btn btn-secondary";
+    function syncFavourite() {
+      var on = read(key) === "1";
+      favourite.textContent = on ? "Remove from favourites" : "Add to favourites";
+      favourite.setAttribute("aria-pressed", String(on));
+    }
+    favourite.onclick = function () {
+      try {
+        if (read(key) === "1") localStorage.removeItem(key);
+        else localStorage.setItem(key, "1");
+        syncFavourite();
+      } catch (_) { favourite.textContent = "Storage unavailable"; }
+    };
+    syncFavourite();
+    share.appendChild(favourite);
+  }
   // Anonymous book counts. See read-events.js and /privacy/arcade/.
   var events = document.createElement("script");
   events.src = "/read/read-events.js"; events.async = true;

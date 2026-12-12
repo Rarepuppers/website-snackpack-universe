@@ -8,6 +8,16 @@ const card=p=>p.locator('.read-library-card[href="./'+entry.slug+'/"]');
 test.describe('saved shelf discovery',()=>{
  test.use({serviceWorkers:'block'});
  test.beforeEach(async({page})=>{await page.addInitScript(()=>Object.defineProperty(navigator,'serviceWorker',{value:{controller:null,ready:Promise.resolve({}),register:()=>Promise.resolve({}),addEventListener(){}}}));});
+ test('save a single shelf without fetching other book pages',async({page})=>{
+  await page.goto('/read/');
+  await page.evaluate(name=>caches.open(name),name);
+  await page.getByLabel('Books to save offline').selectOption('alphabet');
+  await page.getByRole('button',{name:/Save selection/}).click();
+  await expect(page.getByRole('button',{name:'Selection saved'})).toBeDisabled({timeout:30000});
+  const paths=await page.evaluate(async name=>(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),name);
+  expect(paths).toContain('/read/panda-cake-discovers-her-abcs/');
+  expect(paths).not.toContain('/read/pip-sits/');
+ });
  test('save, combined filtering, removal and cached game preservation',async({page})=>{
   await page.goto('/read/'+entry.slug+'/');await page.evaluate(name=>caches.open(name),name);
   await page.getByRole('button',{name:'Save this book for offline',exact:true}).click();

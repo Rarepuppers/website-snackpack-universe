@@ -209,7 +209,7 @@ ${links}
   <p><a href="${from}">Go back</a></p>
 </main>
 <!-- Cloudflare Web Analytics -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js"
+<script defer src="/cloudflareinsights.js"
         data-cf-beacon='${BEACON}'></script>
 <!-- End Cloudflare Web Analytics -->
 <script>
