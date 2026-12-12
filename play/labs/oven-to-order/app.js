@@ -1,3 +1,6 @@
+import {illustration} from './counter.js';
+import {shiftLabel,accept as acceptEvent} from './shift.js';
+import {outputSlots} from './engine.js';
 import { menuFor, finishAction, premium } from './finishes.js';
 import { hireJunior, toastBread, toastStand, assistStats, canAssist, crewUnlock, interrupt, train } from './engine.js';
 import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
@@ -227,7 +230,18 @@ function reflectSettings() {
   }
 }
 
+let choice=null,stockFilter='All',pinned=null,comparison=false;
+function showLook() {
+  const sample=appearance();
+  const look=comparison?(choice?state.club.look:{}):choice?{...state.club.look,[choice.slot]:choice.id}:state.club.look;
+  view.update({...sample,club:{...state.club,look}},performance.now()/1000,[]);
+}
 function openPanel(name) {
+  if(name!=='photo') {
+    document.body.classList.remove('photo');
+    if(panelName==='photo')view.update(appearance(),performance.now()/1000,[]);
+  }
+  if(name!=='equipment')stockFilter='All';
   interrupt(state);
   const pauseNavigation=name!==panelName;
   panelName=name;
@@ -241,6 +255,11 @@ function openPanel(name) {
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
+    choice,commit:()=>saveNow(true),
+    filter:stockFilter,filterStock:f=>{stockFilter=f;openPanel('equipment');},
+    locate:id=>{pinned={id,end:state.tick+300};destination=null;sheet.close();},
+    preview:v=>{choice=v;comparison=false;document.body.classList.add('photo');openPanel('photo');showLook();},
+    compare:()=>{comparison=!comparison;showLook();},
     state,settings,stationNames,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
     shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
     bakeToast:()=>{
@@ -422,6 +441,11 @@ function react(events, t) {
       toast('Flavour ready · Tap Serve at the counter');
       continue;
     }
+    if(event.kind==='reward'){toast(event.name+' · +'+currency(event.value));playSound('register_bell');continue;}
+    if(settings.haptics && used && ['register_bell','critic_happy','drive_thru_chime','truck_dispatch'].includes(event.kind)) {
+      if(native)bridge('haptic');else navigator.vibrate?.(10);
+    }
+    if(event.tip)toast('Critic tip · +'+currency(event.tip));
     if (event.kind==='toast_ready') {
       playSound('oven_ding');
       toast('Toast ready · Shoppers can buy it from the basket');
@@ -676,6 +700,13 @@ function hud(now=performance.now()/1000) {
   replaceText('detail',detail);
   element('tutorial-skip').hidden=!task;
   labelRects.length=0;
+  updateCards();
+  const pin=element('station-pin');
+  pin.hidden=true;
+  if(pinned && state.tick<pinned.end && state.stations[pinned.id]) {
+    const t=state.stations[pinned.id];
+    layoutLabel(pin,t,1.95,'▼ '+(t.label??stationNames[t.id]??t.id));
+  } else pinned=null;
   binElement.hidden=!state.player.count;
   if (state.player.count) layoutLabel(binElement,shop.bin,shop.id==='bakery' ? -.65 : .8,'Bin',shop.bin);
   const arcade=shop.decor.find(spec=>spec.id==='arcade_cabinet');
@@ -709,8 +740,8 @@ function hud(now=performance.now()/1000) {
     const count=station.stock+'/'+station.capacity;
     const stock=station.dispatch ? ' · '+count+(station.stock ? ' · '+Math.max(0,Math.ceil(station.cycleAt-state.elapsed))+'s' : '') :
       station.sells ? ' · '+count+(station.stock===station.capacity ? ' full' : '') :
-      station.ready.length>=outputLimit ? ' · Output full' :
-      station.ready.length ? ' · '+station.ready.length+'/'+outputLimit+' ready' :
+      station.ready.length>=outputSlots(state,station) ? ' · Output full' :
+      station.ready.length ? ' · '+station.ready.length+'/'+outputSlots(state,station)+' ready' :
       station.baking ? (station.recipe==='oven' ? ' · Baking 1/1' : ' · Working') :
       station.recipe && Object.values(station.inputs).some(count=>count>0) ? waitingLabel(station) :
       station.recipe==='oven' ? ' · 0/1' : '';
@@ -781,6 +812,56 @@ function meter(now, delta) {
     stats.p95 + ' ms p95 · ' + stats.stalls + ' stalls >50 ms';
 }
 
+const card=element('crew-card'),ribbon=element('shift-ribbon');
+let hold=null;
+function dismissCard(yes) {
+  const o=state.club.card;
+  if(!o)return;
+  if(yes && o.delivery)openPanel('deliveries');
+  if(yes && o.id)acceptEvent(state,o.id);
+  state.club.card=null;hold=null;card.hidden=true;saveNow(true);
+}
+card.onpointerdown=e=>{
+  if(pointer||hold)return;
+  hold={x:e.clientX,y:e.clientY,id:e.pointerId};
+  if(!e.target.closest('button'))card.setPointerCapture(e.pointerId);
+};
+card.onpointerup=e=>{
+  if(!hold||hold.id!==e.pointerId)return;
+  const x=e.clientX-hold.x,y=e.clientY-hold.y;
+  hold=null;
+  if(Math.abs(x)>=60 && Math.abs(x)>=2*Math.abs(y))dismissCard(x>0);
+};
+window.addEventListener('pointerup',()=>hold=null);
+card.onpointercancel=()=>hold=null;
+element('card-yes').onclick=()=>dismissCard(true);
+element('card-no').onclick=()=>dismissCard(false);
+ribbon.onclick=()=>{
+  if(state.club.spill){state.club.spill=0;saveNow(true);}
+  else openPanel(state.club.focus?'report':'events');
+};
+function updateCards() {
+  const c=state.club,o=c.card;
+  if(!o)hold=null;
+  const text=shiftLabel(state);
+  ribbon.hidden=!text;
+  if(text) {
+    replaceText('shift-ribbon',text);
+    ribbon.style.top=(safeTop-8)+'px';
+    labelRects.push({left:0,right:canvas.clientWidth,top:safeTop-9,bottom:safeTop+26});
+  }
+  card.hidden=!o||!!pointer||!element('notice').hidden;
+  if(!card.hidden) {
+    if(card.dataset.text!==o.text || card.dataset.shop!==shop.id) {
+      card.dataset.text=o.text;card.dataset.shop=shop.id;
+      element('card-owner').src=o.role?illustration(o.role+'Talk'):asset('webp/owners/'+shop.portrait+'.webp');
+      replaceText('card-line',o.text);
+      replaceText('card-yes',o.delivery?'View crates':o.id?'Accept':'Got it');
+    }
+    card.style.bottom=(canvas.clientHeight-safeBottom)+'px';
+    labelRects.push({left:0,right:canvas.clientWidth,top:safeBottom-card.offsetHeight,bottom:safeBottom});
+  }
+}
 function frame(now) {
   const delta = previous ? now - previous : 0;
   previous = now;
@@ -802,6 +883,7 @@ function frame(now) {
     }
     if (pointer || pressed.size) interrupt(state);
     if (move) markerUntil=0;
+    if((hold || pointer || !element('notice').hidden) && state.club.card)state.club.card.end++;
     events.push(...step(state, move, false, destination));
     if (state.auto) destination=null;
     accumulator -= stepSeconds;
@@ -883,7 +965,9 @@ window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
   if (counting) return;
-  if (sheet.open && ['toaster','crew'].includes(panelName)) openPanel('pause');
+  if(sheet.open && panelName==='photo')openPanel('decorate');
+  else if(sheet.open && ['decorate','events','report','deliveries'].includes(panelName))openPanel('pause');
+  else if (sheet.open && ['toaster','crew'].includes(panelName)) openPanel('pause');
   else if (sheet.open && panelName==='assist') openPanel('upgrade');
   else if (sheet.open && panelName==='flavours') openPanel('pause');
   else if (sheet.open && panelName==='specials') openPanel('visitors');
@@ -910,6 +994,7 @@ sheet.addEventListener('cancel',event=>{
 });
 
 sheet.addEventListener('close',()=>{
+  document.body.classList.remove('photo');
   accumulator=0;
   setMusic(shop.id);
   if (music && settings.music) playVoice(music);
@@ -942,6 +1027,7 @@ function progress(id) {
 }
 
 function setupScene() {
+  pinned=null;
   markerUntil=settings.marker==='Off' ? 0 : state.tick+60;
   destination=null;
   clearTimeout(toast.timer);

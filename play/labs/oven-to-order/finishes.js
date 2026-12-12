@@ -4,6 +4,9 @@ export const finishes=[
   {id:'swirl',shop:'bakery',pad:6,base:'bread',name:'Vanilla swirl',flavour:'Vanilla',seconds:2,bonus:1.5},
   {id:'ribbon',shop:'bakery',pad:9,base:'croissant',name:'Strawberry ribbon',flavour:'Strawberry',seconds:3,bonus:1.6},
   {id:'crown',shop:'bakery',pad:12,base:'cake',name:'Chocolate crown',flavour:'Chocolate',seconds:4,bonus:1.7},
+  {id:'jam',shop:'bakery',pad:6,base:'bread',name:'Jam toast',flavour:'Raspberry jam',seconds:4,bonus:2.2},
+  {id:'coffee',shop:'bakery',pad:16,base:'bread',name:'Breakfast for two',flavour:'Coffee',seconds:5,bonus:2.8},
+  {id:'salt',shop:'diner',pad:2,base:'popcorn',name:'Sea salt tub',flavour:'Sea salt',seconds:2,bonus:1.25},
   {id:'crunch',shop:'diner',pad:6,base:'popcorn',name:'Cocoa crunch',flavour:'Chocolate',seconds:2,bonus:1.5},
   {id:'split',shop:'diner',pad:15,base:'shake',name:'Banana split shake',flavour:'Banana',seconds:3,bonus:1.6},
 ];

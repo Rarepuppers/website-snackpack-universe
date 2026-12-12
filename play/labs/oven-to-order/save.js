@@ -1,3 +1,5 @@
+import {restoreClub} from './workshop.js';
+import {leaveShift} from './shift.js';
 import { restoreFinish } from './finishes.js';
 import { restoreService } from './service.js';
 import { breadSteps, mabelRequest, shopFor } from './data/shops.js';
@@ -8,7 +10,7 @@ export const defaults={
   marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
-const persisted=['junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
+const persisted=['club','junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
 const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
 
@@ -117,6 +119,7 @@ function* replay(value,now,sliced) {
       claimed:request.claimed===true && request.sold>=mabelRequest.count,
     } : null;
   }
+  restoreClub(state,saved.game.club);
   restoreService(state,saved.game.service);
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;
@@ -147,7 +150,7 @@ function* replay(value,now,sliced) {
       if (saved.game.stations?.[id]?.[key]!==undefined) station[key]=structuredClone(saved.game.stations[id][key]);
     }
     if (station.capacity) station.stock=clamp(station.stock,station.capacity);
-    station.ready=station.ready.slice(0,outputLimit);
+    station.ready=station.ready.slice(0,id==='oven'?12:outputLimit);
     for (const key of Object.keys(station.inputs)) station.inputs[key]=clamp(station.inputs[key],inputLimit);
   }
   const seconds=Math.floor(Math.max(0,Math.min(maxAway,now-saved.savedAt))/1000);
@@ -155,6 +158,7 @@ function* replay(value,now,sliced) {
   const sold=state.sold, trucks=state.dispatches;
   let receipt=null;
   if (seconds>=10 && state.paid>=shopFor(state).cashierPad) {
+    leaveShift(state);
     const order=state.order;
     state.order=null;
     const endTick=state.tick+seconds*30;

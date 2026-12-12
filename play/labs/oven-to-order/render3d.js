@@ -35,6 +35,99 @@ function block(group, x, y, z, w, h, d, color) {
   return mesh;
 }
 
+function fittings(model,station) {
+  return [0,1].map(i=>{
+    const tier=new THREE.Group();
+    model.add(tier);
+    const trim=i?'#ffc94a':'#51b9a0';
+    if(station.sells) {
+      const y=1.13+i*.34;
+      block(tier,0,y,0,1.68,.065,.85,'#af633b');
+      block(tier,0,y,.43,1.7,.09,.065,trim);
+      for(const x of [-.8,.8])block(tier,x,y+.12,0,.075,.34,.82,'#804b32');
+      if(i)block(tier,0,y+.34,0,1.74,.07,.91,trim);
+    } else {
+      block(tier,0,.23+i*.11,0,1.46,.065,1.42,trim);
+      if(i) {
+        block(tier,0,1.52,0,1.65,.18,1.47,'#a85937');
+        block(tier,0,1.67,0,1.35,.14,1.23,trim);
+      } else block(tier,0,.9,.78,1.04,.1,.16,'#cf7346');
+      const x=i?.32:-.32;
+      block(tier,x,1.26,.77,.27,.26,.11,'#392d2b');
+      block(tier,x,1.26,.84,.21,.2,.05,'#ffefd0');
+      block(tier,x,1.29,.88,.04,.14,.03,'#b9442b').rotation.z=i?.58:-.58;
+    }
+    return tier;
+  });
+}
+
+// Decoration sockets are visual only. All parts share the same geometry and paint cache.
+function installStyle(world,id,slot,s) {
+  const group=new THREE.Group();
+  world.add(group);
+  const rack=Object.values(s.stations).find(t=>t.sells||t.dispatch);
+  const points={window:[-5.6,0,-7.7],entrance:[-2.7,0,8.2],counter:[rack.x,0,rack.z],
+    wall:[-3,0,-9],sign:[.8,0,-9.2],project:[-5.5,0,6.3],spill:[-2,0,1]};
+  group.position.set(...points[slot]);
+  const b=(...args)=>block(group,...args);
+  const red='#b84032',cream='#fff1bd',oak='#844531',gold='#ffc348',green='#23725c',ink='#3b3132';
+  const plant=(x,y,flower)=>{
+    b(x,y+.28,0,.6,.55,.57,red);
+    b(x,y+.56,0,.69,.12,.64,oak);
+    for(let i=-1;i<=1;i++)b(x+i*.23,y+.85,0,.22,.61,.27,i?green:'#73ab4a').rotation.z=-i*.6;
+    if(flower)b(x,y+1.23,0,.35,.3,.3,gold).rotation.z=.65;
+  };
+  if(id==='spill'){
+    for(let i=-1;i<2;i++)b(.55*i,.065,.23*i,1,.035,.78,cream).rotation.y=i*.5;
+    b(.65,.54,0,.085,1.14,.09,oak).rotation.z=-.45;
+    b(.42,.13,0,.62,.18,.36,green);
+  } else if(['basil','herbs','flowers','barrier'].includes(id)){
+    for(const x of id==='basil'?[0]:[-.76,0,.76])plant(x,id==='herbs'?1:0,id==='flowers');
+    if(id==='herbs')for(const x of [-.76,0,.76])b(x,1.98,-.35,.06,1.94,.05,oak);
+  } else if(['stripe','check'].includes(id)){
+    for(let i=0;i<8;i++)for(let j=0;j<2;j++)b(-.77+i*.22,.43+.32*j,.55,.22,.31,.05,(i+(id==='check'?j:0))%2?red:cream);
+  } else if(id==='truck'){
+    group.position.set(-5,0,7.8);
+    b(0,.7,0,1.85,1.1,1.04,red);b(1.25,.62,0,.7,.96,1,cream);
+    b(1.25,.89,.52,.56,.35,.07,green);b(0,.68,.53,1.86,.24,.07,gold);
+    for(const x of [-.58,1.15])b(x,.25,.55,.48,.48,.18,ink);
+  } else if(slot==='entrance'||slot==='project'){
+    const stage=slot==='project'?s.club.stage:3;
+    if(slot==='project'){b(0,.45,0,2,.85,1,green);b(0,.9,0,2.3,.12,1.2,cream);}
+    if(stage>=2){
+      for(const x of [-1,1])b(x,1,0,.12,2,.12,oak);
+      for(let i=-3;i<=3;i++)b(i*.36,2.17,0,.36,.22,1.35,i%2?cream:id==='arch'?green:red).rotation.x=.24;
+    }
+    if(stage>=3)for(let i=-2;i<=2;i++)b(i*.4,1.76,.6,.25,.25,.07,i%2?green:gold).rotation.z=.78;
+    if(s.club.plaques)b(0,1.12,.57,.48,.48,.1,gold).rotation.z=.78;
+  } else {
+    const color={recipe:cream,menu:green,mural:'#ca6046',tile:'#479596',jukebox:red,books:oak,clock:ink,brass:gold,paint:green,lights:red}[id];
+    b(0,1.83,0,2.6,1.52,.21,oak);b(0,1.83,.13,2.37,1.34,.1,color);
+    if(id==='clock'){
+      b(0,1.83,.22,1.08,1.08,.12,cream);
+      b(0,2,.3,.07,.42,.04,ink);b(.2,1.83,.3,.48,.07,.04,ink);
+    } else if(id==='books'||id==='tile'||id==='mural'){
+      for(let i=-3;i<=3;i++)for(let j=0;j<2;j++)b(i*.31,1.55+j*.58,.22,.27,.48,.1,[green,red,cream,gold][(i+j+3)%4]);
+    } else {
+      for(let i=-1;i<2;i++)b(0,1.83+i*.26,.22,1.48-.28*i,.11,.06,color===cream?red:cream);
+      if(id==='lights'||id==='jukebox')for(let i=-3;i<=3;i++)for(const y of [1.24,2.42])b(i*.33,y,.24,.14,.14,.13,gold);
+    }
+  }
+  return group;
+}
+function updateStyle(view,s) {
+  const c=s.club;
+  view.furniture??=new Map();
+  for(const slot of ['counter','window','entrance','wall','sign','project','spill']){
+    const id=slot==='spill'?(c.spill?'spill':null):slot==='project'?(c.stage?'stand'+c.stage+Boolean(c.plaques):null):c.look[slot];
+    const prior=view.furniture.get(slot);
+    if(prior?.id===id)continue;
+    if(prior)view.world.remove(prior.model);
+    if(id)view.furniture.set(slot,{id,model:installStyle(view.world,id,slot,s)});
+    else view.furniture.delete(slot);
+  }
+}
+
 export async function loadModel(entry) {
   const response = await fetch(asset(entry.file));
   if (!response.ok) throw new Error('Could not load ' + entry.file);
@@ -311,8 +404,7 @@ export class BakeryView {
       const finish = stationFinishes[station.model];
       if (finish) model.add(this.copy(finish));
       if (this.shop.id==='bakery' && (station.sells || station.recipe==='oven')) {
-        model.userData.trim=[0,1].map(i=>block(model,0,station.sells ? 1.04+i*.34 : .23+i*.11,0,
-          station.sells ? 1.68 : 1.46,.065,station.sells ? .85 : 1.42,i ? '#ffc94a' : '#51b9a0'));
+        model.userData.trim=fittings(model,station);
       }
       this.stationModels.set(station.id, model);
     }
@@ -579,6 +671,7 @@ export class BakeryView {
     this.nextWidth = state.player.count >= 15 && !this.reduced ? 18.1 : 16.9;
     this.cameraWidth += (this.nextWidth - this.cameraWidth) * .09;
     if (!this.resize()) return;
+    updateStyle(this,state);
     const stacks = Object.fromEntries(Object.keys(this.items).map(item=>[item,[]]));
     const stack = (toy, actor, count = actor.count, scale = 1) => {
       if (!count || !this.items[actor.item]) return;

@@ -267,3 +267,21 @@ body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
 
 .station-label.improved { border-color:#9b6925; background:#fff1bd; color:#55360d; }
 #daily-title { line-height:1.1; }
+body.photo #game > :not(#scene):not(dialog) {visibility:hidden}
+body.photo dialog::backdrop {background:transparent}
+body.photo dialog {margin:auto auto 8px;max-height:37dvh;padding:12px}
+body.photo #panel {grid-template-columns:1fr 1fr;gap:6px}
+body.photo #panel p {grid-column:1/-1}
+body.photo h2 {font-size:18px}
+#station-pin {background:#ffde80;color:#472609}
+#crew-card,#shift-ribbon {position:absolute;left:50%;translate:-50% 0;z-index:3;background:#fffaed;
+  color:#442915;border:1px solid #a47c4d;box-shadow:0 4px 12px #43250822;border-radius:15px;font-weight:750}
+#shift-ribbon {padding:6px 14px;font-size:13px}
+#crew-card {padding:10px;width:min(92%,360px);display:grid;grid-template-columns:44px 1fr 1fr;
+  align-items:center;gap:8px;touch-action:none;font-size:14px}
+#card-owner {width:44px;height:44px;object-fit:contain;border-radius:12px;background:#f0dfb9}
+#card-line {grid-column:2/4}
+#crew-card button {border:0;border-radius:10px;min-height:40px;font-weight:750;background:#eadbbb;color:#433421}
+#card-no {grid-column:2}
+#crew-card #card-yes {background:#2b634f;color:white}
+body.big-text #crew-card {font-size:16px}

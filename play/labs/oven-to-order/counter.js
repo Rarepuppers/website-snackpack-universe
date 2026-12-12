@@ -29,6 +29,24 @@ const art={
   shipment:crate+oval(44,42,12,12,green)+path('M38 42l5 5 8 -10','none'),
 };
 art.toast=path('M14 52V31Q3 24 10 15Q16 7 32 10Q52 6 56 20Q58 27 50 31V52Z','#be632c')+path('M20 46V27Q10 18 23 16H41Q54 18 44 27V46Z','#ffcb70')+path('M25 30L36 26L40 34L29 38Z',cream);
+art.jam=art.toast+oval(32,30,14,11,'#dd4155')+berry;
+art.coffee=cup+oval(32,24,15,4,'#955039');
+art.salt=art.popcorn+oval(18,24,2,2,cream)+oval(33,19,2,2,cream)+oval(45,26,2,2,cream);
+for(const [role,color,skin,hair] of [
+  ['junior',green,'#d79360','#5c3922'],['chef',cream,'#8b5132','#3b261c'],
+  ['cook',red,'#ffcc99','#533424'],['critic',gold,'#ae724c','#e8dfce'],['cleaner',blue,'#ffc08f','#643b23']
+]){
+  for(const speaking of [false,true]){
+    const hat=role==='chef'?oval(22,14,10,8,cream)+oval(42,14,10,8,cream)+oval(32,11,12,9,cream):
+      role==='critic'?path('M12 20L21 8H43L52 20Z',hair):path('M10 21Q12 2 34 6Q51 7 52 21Z',color);
+    art[role+(speaking?'Talk':'')]=oval(32,61,24,17,color)+oval(32,30,22,22,hair)+
+      oval(32,33,19,18,skin)+hat+path('M12 21H54L49 25H14Z',color)+
+      oval(24,32,1.5,2,stroke)+oval(40,32,1.5,2,stroke)+
+      (role==='critic'?oval(24,32,7,6,'none')+oval(40,32,7,6,'none'):'')+
+      (speaking?oval(32,42,4,3,cream):path('M28 41Q32 45 36 41','none'))+
+      oval(46,54,5,5,gold);
+  }
+}
 art.swirl=art.bread+path('M15 33Q19 22 25 31T36 28T48 21',cream);
 art.ribbon=art.croissant+path('M12 28L21 22L30 26L41 19L51 25L50 32L40 27L31 34L22 29L14 35Z',red)+berry;
 art.crown=art.cake+path('M12 22L13 9L24 16L32 5L40 16L51 9L52 22Q33 29 12 22Z','#905038');

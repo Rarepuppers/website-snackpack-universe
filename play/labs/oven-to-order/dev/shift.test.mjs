@@ -102,7 +102,7 @@ test('full trays park a cancelled item and preserve the other slot',()=>{
 });
 test('three distinct Bakery cards earn the apron',()=>{
   const s=shift('bakery',12);
-  for (const r of finishes.filter(r=>r.shop==='bakery')) {
+  for (const r of finishes.filter(r=>r.shop==='bakery').slice(0,3)) {
     load(s,r.base);
     assert.ok(finishAction(s,'start',r.id,6));
     advance(s,30*r.seconds);

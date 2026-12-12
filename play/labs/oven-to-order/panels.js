@@ -1,3 +1,5 @@
+import {clubPanel} from './club-ui.js';
+import {outputSlots,redirect} from './engine.js';
 import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
 import { singlePrice, juniorCost, training, assistStats, canAssist } from './engine.js';
 import { counterPanel, illustration, proofText } from './counter.js';
@@ -54,8 +56,10 @@ export function showPanel(name,context) {
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
   }
+  if(clubPanel(name,context,{heading,row,paragraph,button,price}))return;
   if (name==='visitors' || name==='specials') {
     counterPanel(name,context,{heading,paragraph,button,row,price});
+    if(name==='visitors' && state.club.offer)button('Pending order · '+state.club.offer.title,()=>open('events'),true);
   } else if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
@@ -71,6 +75,12 @@ export function showPanel(name,context) {
       button('Recipe Book',()=>open('recipes'),true);
       if (!current(state) && state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
     }
+    if(state.paid>=crewUnlock(shop)){
+      button(state.club.delivery?'Supply van · Free delivery':'Supply van',()=>open('deliveries'),true);
+      button('Decorate',()=>open('decorate'),true);
+      button('Shift events',()=>open('events'),true);
+    }
+    button('Shift report',()=>open('report'),true);
     button('Shift guide',()=>open('guide'),true);
     button('Shop map',()=>open('map'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
@@ -94,7 +104,7 @@ export function showPanel(name,context) {
     heading('Your crew');
     row(shop.dispatch ? 'Dispatch clerk' : 'Cashier','Banks every payment automatically.','cash');
     if (state.toaster && state.paid<7 && !state.junior) {
-      row('Junior · Bread runner','Carries one loaf from an oven to the emptiest bread shelf while you play.','helper');
+      row('Junior · Bread runner','Carries one loaf from an oven to the emptiest bread shelf while you play.','art/junior');
       const remaining=shop.pads[6].cost-(state.paid===6 ? state.padSpend : 0);
       if (remaining<=juniorCost) paragraph('Finish hiring the stocker on the floor for '+price(Math.ceil(remaining))+'.');
       else {
@@ -103,25 +113,42 @@ export function showPanel(name,context) {
         button('Hire junior · $20',context.hire).disabled=state.wallet<juniorCost;
       }
     }
+    if(state.paid>=crewUnlock(shop)){
+      paragraph('Team training · Choose one. Free to switch.');
+      for(const [id,label] of [['runner','Runner · 10% faster walking'],['baker','Baker · 10% faster oven transfers'],[null,'Standard crew']]){
+        if(id==='baker' && shop.id!=='bakery')continue;
+        button((state.club.staff===id?'✓ ':'')+label,()=>{state.club.staff=id;context.commit();open('crew');},true);
+      }
+    }
     for (const worker of state.helpers) {
       const rule=shop.helpers.find(r=>r.id===worker.id);
       if (!rule) continue;
       const job=worker.job;
       const stop=job && state.stations[job.picking ? job.source : job.target];
-      const work=stop ? (job.picking ? 'Picking up ' : 'Delivering ')+goods[job.item]+' · '+(stop.label ?? stationNames[stop.id] ?? stop.id) :
+      const work=stop ? (job.picking ? 'Picking up ' : 'Delivering ')+goods[job.item]+' · '+(stop.label ?? context.stationNames[stop.id] ?? stop.id) :
         state.junior ? 'Waiting for bread or shelf space' : 'Waiting for an open job';
-      row(state.junior ? 'Junior · $20 toward stocker' : shop.pads[rule.pad-1].title.replace(/^Hire /,''),work,'helper');
+      row(state.junior ? 'Junior · $20 toward stocker' : shop.pads[rule.pad-1].title.replace(/^Hire /,''),work+' · Carrying '+worker.count,'helper');
+      if(job?.picking && !worker.count && !worker.parked && !state.junior) {
+        button(worker.original?'Undo route':'Try another destination',()=>{
+          if(!redirect(state,worker,!!worker.original)){paragraph('No other open destination for '+goods[job.item]+'.');return;}
+          context.commit();open('crew');
+        },true);
+      }
     }
     button('Back to shift',close,true);
   } else if (name==='guide') {
     heading('Shift guide');
+    button('Shift report',()=>open('report'),true);
+    if(state.paid>=crewUnlock(shop))button('Shift events',()=>open('events'),true);
     button('Equipment',()=>open('equipment'),true);
     button(boostLabel(state) || 'Daily order & boosts',()=>open('daily'),true);
     const pad=shop.pads[state.paid];
+    if(state.club.tips.length)paragraph(state.club.tips.at(-1));
     paragraph(shop.title+' · '+state.paid+' / '+shop.pads.length+' built');
     if (pad) {
       const shortfall=buildShortfall(state);
       row('Next · '+pad.title,price(pad.cost)+' total · '+(shortfall>0 ? price(shortfall)+' to go' : 'Ready to build on the floor'),'upgrade');
+      if(shortfall>0 && shop.id==='bakery')paragraph('About '+Math.ceil(shortfall/singlePrice(state,'bread'))+' more bread sales.');
       const hire=[shop.cashierPad,...shop.helpers.map(helper=>helper.pad)].find(n=>n>state.paid);
       if (hire) row(hire===state.paid+1 ? 'What changes' : 'Build '+hire+' · '+shop.pads[hire-1].title,
         hire===shop.cashierPad ? 'New payments go straight into Cash.' :
@@ -134,6 +161,8 @@ export function showPanel(name,context) {
         'Income goal reached. '+(state.stars<2 ? 'Finish the service challenge for three stars.' : '') :
         'Hold '+price(shop.bonusTarget)+' per minute for 60 seconds. '+seconds+' / 60 s.','cash');
     }
+    if(shop.id==='bakery' && state.paid>=3 && state.paid<6)row('Coming up · Pastry bench','Take butter and dough to the bench at build 5. Sell croissants at build 6.','art/croissant');
+    if(shop.id==='diner' && state.paid>=3 && state.paid<5)row('Coming up · Burgers','Grill a patty and bring it with a bun to assembly. The burger counter opens at build 5.','art/burger');
     if (state.toaster && state.paid>=2) row('Toast · '+state.toaster.stock+' / 4','Bring bread to the toaster. Each slice sells for '+price(singlePrice(state,'toast'))+'.','art/toast');
     const missed=Object.entries(state.lost).sort((a,b)=>b[1]-a[1]);
     if (missed.length) row('Unserved shoppers · '+missed.reduce((n,[,count])=>n+count,0),'Most missed · '+goods[missed[0][0]]+' ×'+missed[0][1],'art/'+missed[0][0]);
@@ -308,7 +337,7 @@ export function showPanel(name,context) {
       if (state.cards.includes(r.id)) row('✓ '+r.name,r.flavour,'art/'+r.id);
       else if (r.pad>state.paid) paragraph(r.name+' at build '+r.pad);
     }
-    if (shop.id==='bakery') paragraph(state.cards.length===3 ? 'Berry apron unlocked · Wear it in Wardrobe' : 'Collect three Bakery cards for a berry apron.');
+    if (shop.id==='bakery') paragraph(state.cards.length>=3 ? 'Berry apron unlocked · Wear it in Wardrobe' : 'Collect three Bakery cards for a berry apron.');
   } else if (name==='upgrade') {
     heading('Upgrade desk');
     button(state.toaster && !state.junior && state.paid<7 ? 'Crew · Hire junior' : 'Crew',()=>open('crew'),true);
@@ -359,19 +388,36 @@ export function showPanel(name,context) {
     button('Back to '+shop.title,close);
   } else if (name==='equipment') {
     heading('Equipment');
+    const tabs=document.createElement('div');
+    tabs.className='dialog-actions';panel.append(tabs);
+    for(const filter of ['All','Empty','Blocked'])button((context.filter===filter?'✓ ':'')+filter,()=>context.filterStock(filter),true,tabs);
     const pad=shop.pads[state.paid];
     paragraph(price(state.wallet)+' cash'+(pad ? ' · '+pad.title+' needs '+price(pad.cost-state.padSpend) : ''),'lead');
     if (shop.id==='bakery' && state.paid<shop.upgradePad) paragraph('Improve ovens and shelves after build '+shop.upgradePad+'.');
     for (const station of Object.values(state.stations)) {
       if (!activeStation(state,station) || !(station.sells || station.dispatch || station.recipe)) continue;
+      const slots=outputSlots(state,station);
+      if(context.filter==='Empty' && (station.recipe?station.baking||station.ready.length:station.stock))continue;
+      if(context.filter==='Blocked' && (station.recipe?station.ready.length<slots:station.stock<station.capacity))continue;
       const level=station.level, costs=equipmentPrices(state,station);
       const title=station.label ?? context.stationNames[station.id];
       const seconds=station.cycleAt ? ' · '+Math.ceil(station.cycleAt-state.elapsed)+'s left' : '';
       const details=station.recipe ?
         inputsFor(station).map(item=>goods[item]+' '+(station.inputs[item] ?? 0)+'/'+inputLimit).join(' · ')+
-        ' · Working '+Number(!!station.baking)+'/1'+seconds+' · Ready '+station.ready.length+'/'+outputLimit :
+        ' · Working '+Number(!!station.baking)+'/1'+seconds+' · Ready '+station.ready.length+'/'+slots :
         'Stock '+station.stock+'/'+station.capacity+seconds;
       row(title+(costs ? (level===costs.length ? ' · Max' : ' · Lv '+level) : ''),details);
+      if(station.recipe && station.ready.length>=slots)paragraph('Collect ready items first. A speed upgrade cannot clear a blocked output.');
+      if(station.recipe)for(const item of inputsFor(station)){
+        const source=Object.values(state.stations).find(t=>activeStation(state,t)&&(t.supply===item||t.ready.includes(item)));
+        if(source && !station.inputs[item])button('Pin '+goods[item],()=>context.locate(source.id),true);
+      }
+      button('Show me · '+title,()=>context.locate(station.id),true);
+      if(station.id==='oven' && level===2) {
+        paragraph('Free tuning · Next batch only. Current output stays put.');
+        for(const [mode,label] of [['fast','Fast · +15% base speed'],['buffer','Buffer · 12 ready slots'],[null,'Standard · 8 slots']])
+          button((state.club.oven===mode?'✓ ':'')+label,()=>{state.club.oven=mode;context.commit();open('equipment');},true);
+      }
       if (!costs || state.paid<shop.upgradePad || level===costs.length) continue;
       const cost=costs[level];
       const change=station.sells ? 'Storage '+station.capacity+' → '+(station.capacity+4) :

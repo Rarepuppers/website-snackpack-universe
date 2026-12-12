@@ -1,3 +1,5 @@
+import {clubState} from './workshop.js';
+import {startParty,partySale,partyMenu,updateShift} from './shift.js';
 import { favoured, proofs, newService, rating, serviceEvents } from './service.js';
 import { approach, bakery, breadSteps, mabelRequest, recipes, shopFor, upgrades } from './data/shops.js';
 
@@ -18,7 +20,7 @@ function actor(x, z) {
 export function createGame(seed=12, stress=false, shopId='bakery') {
   const shop=shopFor({shopId});
   const state = {
-    shopId:shop.id, tick:0, elapsed:0, rng:seed >>> 0, stress,
+    club:clubState(),shopId:shop.id, tick:0, elapsed:0, rng:seed >>> 0, stress,
     wallet:stress ? 220 : 0, tills:[0,0], sold:0, revenue:0, paid:0, padSpend:0,
     completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
     shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
@@ -209,6 +211,8 @@ function transfer(state,person,station,collect=null,deliver=true,limit=capacity(
   }
 }
 
+export const outputSlots=(s,t)=>t.id==='oven' && s.club.oven==='buffer'?12:outputLimit;
+const footing=(s,p)=>s.club.spill && Math.hypot(p.x+2,p.z-1)<1.35 ? .85 : 1;
 function updateMachines(state,active) {
   for (const station of active) {
     const options=optionsFor(station);
@@ -221,13 +225,13 @@ function updateMachines(state,active) {
       event(state,'batch',{station:station.id});
       if (station.recipe==='oven') event(state,'oven_ding',{station:station.id});
     }
-    if (station.cycleAt || station.ready.length>=outputLimit) continue;
+    if (station.cycleAt || station.ready.length>=outputSlots(state,station)) continue;
     const next=options.find(recipe=>recipe.needs.every(item=>station.inputs[item]>=(recipe.batch ?? 1)));
     if (!next) continue;
     for (const item of next.needs) station.inputs[item]-=next.batch ?? 1;
     if (station.recipe==='pallet') event(state,'pallet_start',{source:next.needs[0]});
     station.baking=next.output;
-    station.cycleAt=state.elapsed+next.seconds/((station.speed ?? 1)*(1+.11*state.upgrades.machine+.05*station.level));
+    station.cycleAt=state.elapsed+next.seconds/((station.speed ?? 1)*(1+.11*state.upgrades.machine+.05*station.level+(station.id==='oven' && state.club.oven==='fast' ? .15 : 0)));
   }
 }
 
@@ -256,16 +260,18 @@ function juniorTask(active) {
   if (source && target) return {source,target,item:'bread',count:1};
 }
 
-function spawnShopper(state) {
+function spawnShopper(state,party=null,away=false) {
   const shop=shopFor(state);
   const lineup=shop.cast ?? cast;
   const id=state.shopperSerial++;
   const quantity=id===0 ? 1 : 1+Math.floor(random(state)*3);
   const person=actor(shop.door.x+(random(state)-.5)*.9,shop.door.z);
-  const critic=shop.criticPad && state.paid>=shop.criticPad && id%7===0;
-  const drive=shop.specials && state.paid>=shop.lanePad && id%3===0 && !critic;
-  Object.assign(person,{id,model:critic ? 'shopper_critic' : lineup[id%lineup.length],phase:'enter',
+  const critic=!party && !state.club.party && id%7===0 && ((shop.criticPad && state.paid>=shop.criticPad) ||
+    (!away && id%14===0 && state.shopId==='bakery' && state.menuSold.includes('cake')));
+  const drive=!party && shop.specials && state.paid>=shop.lanePad && id%3===0 && !critic;
+  Object.assign(person,{id,model:critic && shop.specials ? 'shopper_critic' : lineup[id%lineup.length],phase:'enter',
     quantity,since:state.elapsed,special:critic ? 'critic' : drive ? 'driveThru' : null});
+  if(party) Object.assign(person,{party:party.id,wants:partyMenu[state.shopId][party.spawned++],quantity:1});
   if (state.stress) {
     person.x=(id%6-2.5)*1.65;
     person.z=(Math.floor(id/6)-1)*2.8;
@@ -302,12 +308,13 @@ export function singlePrice(state,item) {
 function recordSale(state,person,automated) {
   const shop=shopFor(state);
   const lines=[person,...(person.extra ? [person.extra] : [])];
-  const correctCriticOrder=person.special==='critic' && person.item===shop.specials.critic;
+  const correctCriticOrder=person.special==='critic' && person.item===(shop.specials?.critic??'cake');
   const rate=displayRate(state);
   const unit=item=>menuPrice(state,item);
-  let price=Math.round(person.count*unit(person.item)*rate*(correctCriticOrder ? 1.45 : 1));
+  let price=Math.round((person.count+(correctCriticOrder ? .5*(shop.specials ? person.count : 1) : 0))*unit(person.item)*rate);
   if (person.extra) price+=Math.round(unit(person.extra.item)*rate);
-  if (shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
+  if (person.party==null && !correctCriticOrder && shop.cafePad && state.paid>=shop.cafePad && person.id%3===0) price+=7;
+  if(!automated && person.party!=null) partySale(state,person,person.item,price);
   const automatic=earn(state,price,person.count,person.item,person.lane);
   for (const line of lines) if (!state.menuSold.includes(line.item)) state.menuSold.push(line.item);
   if (person.extra) {
@@ -325,7 +332,7 @@ function recordSale(state,person,automated) {
     }
   }
   event(state,correctCriticOrder ? 'critic_happy' : person.special==='driveThru' ? 'drive_thru_chime' : 'register_bell',
-    {amount:price,automatic,item:person.item,units:person.count,reserve:person.reserve,extra:person.extra});
+    {exclusive:person.party!=null||correctCriticOrder,tip:correctCriticOrder?price-Math.round(person.count*unit(person.item)*rate):0,amount:price,automatic,item:person.item,units:person.count,reserve:person.reserve,extra:person.extra});
 }
 
 function updateDispatch(state,active) {
@@ -357,12 +364,22 @@ function updateShoppers(state,active,automated) {
   }
   if (shop.dispatch) return;
   if (state.paid>=shop.rushPad && state.elapsed>=state.nextRush) {
+    if(!automated && ++state.club.wave%3===0 && !startParty(state)) state.club.pending=true;
     state.rushUntil=state.elapsed+45;
     state.nextRush=state.elapsed+210;
     event(state,'rush');
   }
-  if (state.elapsed>=state.nextShopper && state.shoppers.length<10) {
-    spawnShopper(state);
+  const c=state.club;
+  if(c.pending && state.elapsed>=state.rushUntil)c.pending=false;
+  if(!automated && c.pending && startParty(state)) c.pending=false;
+  const party=c.party;
+  if(party && party.spawned<3 && state.elapsed>=party.next && state.shoppers.length<10) {
+    spawnShopper(state,party);
+    party.next=state.elapsed+1;
+    state.nextShopper=state.elapsed+shop.orderInterval;
+  }
+  if (state.elapsed>=state.nextShopper && state.shoppers.length<(c.pending?7:10) && (!party || party.spawned>=3)) {
+    spawnShopper(state,null,automated);
     const multiplier=(state.elapsed<state.rushUntil ? .59 : !automated && state.boost?.id==='house' ? .8 : 1)*(state.paid>=shop.lanePad ? .79 : 1);
     state.nextShopper=state.elapsed+shop.orderInterval*(.82+random(state)*.36)*multiplier;
   }
@@ -406,8 +423,8 @@ function updateShoppers(state,active,automated) {
       }
       return true;
     }
-    const preferred=shop.specials?.[person.special] ?? products[person.id%products.length];
-    const specialWait=person.special && now-person.since<8;
+    const preferred=person.wants ?? shop.specials?.[person.special] ?? (person.special==='critic'?'cake':null) ?? products[person.id%products.length];
+    const specialWait=person.wants || (person.special && now-person.since<8);
     let shelf=shelves.find(t=>t.id===person.browse);
     if (!shelf) {
       shelf=shelves.find(t=>t.sells===preferred && t.stock) ||
@@ -423,7 +440,7 @@ function updateShoppers(state,active,automated) {
     }
     const point=approach(shelf);
     if (person.id && !person.special) point.z+=(person.id%3-1)*.38;
-    if (!toward(person,point,shop.id==='diner' ? 3.45 : 3.2)) return true;
+    if (!toward(person,point,shop.id==='diner' ? 3.6 : 3.2)) return true;
     person.deadline ??= Math.min(person.since+30,now+(person.quantity===3 ? 25 : 18));
     if (shelf.stock) {
       const other=!person.special && person.id%5===4 && person.quantity>1 && state.menuSold.length>=2 &&
@@ -496,7 +513,7 @@ export function assignTask(state,role='all',away=false) {
   // After construction, finish one missing menu line at a time. Explicit crew orders win.
   const missing=!away && role!=='assist' && state.shopId==='bakery' && state.paid===bakery.pads.length && state.stars<2
     ? proofs.bakery.keys.find(item=>!state.service.proof.includes(item)) : null;
-  const priority=role==='all' ? null : state.service.focus?.key ?? missing;
+  const priority=role==='all' ? null : (away?null:state.club.focus?.key) ?? state.service.focus?.key ?? missing;
   const claimed=new Set(state.helpers.filter(person=>person.job && !person.count).map(person=>person.job.source+':'+person.job.item));
   if (state.route?.source) claimed.add(state.route.source+':'+state.route.item);
   // A lone stocker can clear a backed-up oven before the baker is hired.
@@ -519,6 +536,26 @@ export function assignTask(state,role='all',away=false) {
   })[0];
 }
 
+// Redirect only a reservation, never goods already in transit.
+export function redirect(s,worker,undo=false) {
+  const job=worker.job;
+  if(!job?.picking || worker.count || worker.parked || !s.helpers.includes(worker))return false;
+  if(undo) {
+    if(!worker.original)return false;
+    worker.job=worker.original;
+    delete worker.original;
+    return true;
+  }
+  if(worker.original)return false;
+  const source=s.stations[job.source];
+  const alternative=productionTasks(s,Object.values(s.stations).filter(t=>activeStation(s,t)))
+    .find(t=>t.source===source && t.item===job.item && t.target.id!==job.target);
+  if(!alternative)return false;
+  worker.original=job;
+  worker.job={...job,target:alternative.target.id,limit:Math.min(job.limit,alternative.count)};
+  return true;
+}
+
 function helpers(state,active,automated) {
   for (const rule of shopFor(state).helpers) {
     const junior=state.junior && rule.id==='stocker' && state.paid<7;
@@ -529,6 +566,7 @@ function helpers(state,active,automated) {
     }
   }
   for (const person of state.helpers) {
+    if(person.original && (!person.job?.picking || person.count))delete person.original;
     const junior=state.junior && person.id==='stocker';
     if (junior && automated) continue;
     if (!person.job && person.parked) {
@@ -539,14 +577,14 @@ function helpers(state,active,automated) {
       const task=junior ? juniorTask(active) : assignTask(state,person.role,automated);
       person.nextJob=state.elapsed+.48;
       if (task) {
-        person.job={source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};
+        person.job={started:state.tick,source:task.source.id,target:task.target.id,item:task.item,limit:Math.min(task.count,4+state.upgrades.helperCapacity),picking:true};
         if (state.service.focus && favoured(state,task) && --state.service.focus.left===0) state.service.focus=null;
       }
     }
     if (!person.job) { person.moving=false; continue; }
     const job=person.job;
     let station=state.stations[job.picking ? job.source : job.target];
-    const speed=3.25*(junior ? .65 : 1)*(1+.16*state.upgrades.helperSpeed)*(!automated && state.boost?.id==='snack' ? 1.25 : 1);
+    const speed=3.25*footing(state,person)*(state.club.staff==='runner' && person.role==='stock'?1.1:1)*(junior ? .65 : 1)*(1+.16*state.upgrades.helperSpeed)*(!automated && state.boost?.id==='snack' ? 1.25 : 1);
     if (job.picking && (person.count>=job.limit || (!station.supply && !station.ready.includes(job.item)))) {
       if (person.count) job.picking=false;
       else person.job=null;
@@ -576,6 +614,12 @@ function helpers(state,active,automated) {
     if (toward(person,approach(station),speed)) {
       const carried=person.count;
       transfer(state,person,station,job.picking ? job.item : '__deliver__',!job.picking,job.limit);
+      if(state.club.staff==='baker' && station.recipe==='oven' && person.count!==carried)
+        person.nextTransfer=state.elapsed+(person.nextTransfer-state.elapsed)/1.1;
+      if(!automated && person.count<carried && job.started!=null){
+        const travel=state.tick-job.started;
+        state.club.fastest=Math.min(state.club.fastest||Infinity,travel);
+      }
       if (!automated && person.count<carried && !person.announcedDelivery) {
         person.announcedDelivery=true;
         event(state,'crew_delivery',{worker:person.id,station:station.id,item:job.item});
@@ -662,7 +706,7 @@ function updatePlayer(state,direction,active,target) {
   const z=steering ? direction.z/normalize : 0;
   player.vx=(player.vx ?? 0)+(x-(player.vx ?? 0))*gain;
   player.vz=(player.vz ?? 0)+(z-(player.vz ?? 0))*gain;
-  move(player,{x:player.vx,z:player.vz},shop.speed*(1+.075*state.upgrades.speed));
+  move(player,{x:player.vx,z:player.vz},shop.speed*footing(state,player)*(1+.075*state.upgrades.speed));
   // A tap selects one interaction. Manual movement still works by proximity.
   let range=.84;
   let closest;
@@ -730,6 +774,7 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
     if (--state.boost.left<=0) state.boost=null;
   }
   if (!automated && !state.auto && state.events.length && !state.stress) serviceEvents(state);
+  if(!automated && !state.stress)updateShift(state,active);
   while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
   const shop=shopFor(state);
   if (state.paid>=shop.pads.length && !state.auto) {

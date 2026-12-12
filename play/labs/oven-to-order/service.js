@@ -170,6 +170,7 @@ export function focusOptions(state) {
 
 export function setFocus(state,key) {
   if (key && !focusOptions(state).includes(key)) return false;
+  state.club.focus=null;
   state.service.focus=key ? {key,left:3} : null;
   return true;
 }
