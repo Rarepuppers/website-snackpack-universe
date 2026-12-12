@@ -1,18 +1,44 @@
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js';
-import {WIDTH, HEIGHT, targets, golden, secret, contains} from './targets.js';
+import {WIDTH, HEIGHT, contains} from './targets.js?v=2';
+import {chapters} from './chapters.js';
+import {layout} from './layout.js';
+
+document.body.innerHTML=layout;
 
 const $ = id => document.getElementById(id);
-const key = 'whoshiding_storybook_harvest_fair_v1';
+const id = /\/honey-harbour(?:\.html)?$/.test(location.pathname)
+  ? 'honey-harbour' : new URLSearchParams(location.search).get('place');
+const chapter = chapters.find(place=>place.id===id) ?? chapters[0];
+const {targets,golden,secrets,saveKey:key}=chapter;
+const art=$('art');
+art.alt=chapter.alt;
+art.src=chapter.image;
+$('lens').style.backgroundImage=`url(${chapter.image})`;
+document.title=chapter.title+' · Who’s Hiding? Storybook';
+document.querySelector('h1 .place').textContent=chapter.title;
+const next=chapters.find(place=>place!==chapter);
+$('next-chapter').href=next.href;
+$('next-chapter').textContent=next.title;
+for (const place of chapters) {
+  const entry=document.createElement('a');
+  entry.className='button';
+  entry.href=place.href;
+  entry.textContent=place.title;
+  if (place===chapter) entry.setAttribute('aria-current','page');
+  $('chapter-list').append(entry);
+}
+$('places').onclick=()=>$('chapters').showModal();
 const scene = $('scene'), world = $('world'), result = $('result');
 const required = new Map(targets.map(target=>[target.id,target]));
-const allTargets = [...targets,golden,secret];
+const allTargets = [...targets,golden,...secrets];
 const brief = {targets:[...required.keys()],golden:golden.id};
 let saved;
 try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
 let hunt = createHunt(brief,saved?.hunt);
 let zoom = saved?.camera?.zoom;
 let x = saved?.camera?.x ?? .5, y = saved?.camera?.y ?? .5;
-let scale, regionTimer, noticeTimer, saveTimer;
+let scale, regionTimer, noticeTimer, saveTimer, holdTimer, reactionTimer;
+let centreLens=false, heldLens=null;
 let lastShown = [];
 const points = new Map();
 let moved = false;
@@ -33,11 +59,26 @@ function drawScene() {
   world.style.transform=`translate(${w/2-x*WIDTH*scale}px,${h/2-y*HEIGHT*scale}px) scale(${scale})`;
   $('zoom-out').disabled=zoom<=1;
   $('zoom-in').disabled=zoom>=3.4;
+  renderLens();
 }
 function canvasPoint(clientX,clientY) {
   const r=world.getBoundingClientRect();
   return [(clientX-r.left)/r.width,(clientY-r.top)/r.height];
 }
+function renderLens() {
+  const lens=$('lens');
+  const point=heldLens??(centreLens?centre():null);
+  lens.hidden=!point||!scale;
+  if (lens.hidden) return;
+  const [clientX,clientY]=point, [u,v]=canvasPoint(clientX,clientY);
+  const frame=scene.getBoundingClientRect(), size=lens.offsetWidth, ratio=2.25;
+  const offset=heldLens && clientY-frame.top>size+12?-size*.63:0;
+  lens.style.left=clamp(clientX-frame.left,size/2,frame.width-size/2)+'px';
+  lens.style.top=clamp(clientY-frame.top+offset,size/2,frame.height-size/2)+'px';
+  lens.style.backgroundSize=`${WIDTH*scale*ratio}px ${HEIGHT*scale*ratio}px`;
+  lens.style.backgroundPosition=`${size/2-u*WIDTH*scale*ratio}px ${size/2-v*HEIGHT*scale*ratio}px`;
+}
+
 function pan(dx,dy) {
   x-=dx/(WIDTH*scale); y-=dy/(HEIGHT*scale);
   drawScene();
@@ -87,6 +128,7 @@ function renderProgress() {
     const item=document.createElement('li'), button=document.createElement('button'), image=document.createElement('span');
     button.type='button';
     button.setAttribute('aria-label',`${card.name}. ${card.clue}`);
+    image.style.backgroundImage=`url(${chapter.image})`;
     image.style.backgroundSize=`${WIDTH/side*100}% ${HEIGHT/side*100}%`;
     image.style.backgroundPosition=`${cropX/(WIDTH-side)*100}% ${cropY/(HEIGHT-side)*100}%`;
     button.append(image);
@@ -96,14 +138,32 @@ function renderProgress() {
   }));
 }
 function showResult() {
-  $('summary').textContent=`${targets.length} of ${targets.length} found${hunt.goldenFound?' · Golden snack found':''}.`;
+  const discoveries=hunt.gags.length?` · ${hunt.gags.length} of ${secrets.length} secrets found`:'';
+  $('summary').textContent=`${targets.length} of ${targets.length} found${hunt.goldenFound?' · Golden snack found':''}${discoveries}.`;
   if (!result.open) result.showModal();
 }
+function reactToSecret(hit, fresh) {
+  const {left,right,top,bottom}=hit.bounds;
+  const reaction=document.createElement('div');
+  reaction.className='reaction';
+  reaction.dataset.kind=hit.id.slice(4);
+  reaction.style.left=(left+right)/2+'px';
+  reaction.style.top=(top+bottom)/2+'px';
+  $('reactions').replaceChildren(reaction);
+  clearTimeout(reactionTimer);
+  reactionTimer=setTimeout(()=>reaction.remove(),1800);
+  if (fresh) mark(hit,'✿');
+  announce((fresh?'Secret found. ':'')+hit.clue);
+}
+
 function search(clientX,clientY) {
-  if (hunt.doneAt!==null) return;
   const [u,v]=canvasPoint(clientX,clientY);
   const hit=allTargets.find(target=>contains(target.polygon,u,v));
   if (!hit) return;
+  if (hunt.doneAt!==null) {
+    if (secrets.includes(hit)) reactToSecret(hit,false);
+    return;
+  }
   const event=tap(hunt,hit.id,performance.now());
   if (event.type==='found' || event.type==='golden') {
     mark(hit,event.type==='golden'?'★':'✓',event.type==='golden');
@@ -112,8 +172,9 @@ function search(clientX,clientY) {
     renderProgress();
     persist();
     if (event.done) showResult();
-  } else if (event.type==='gag' && event.fresh) {
-    mark(hit,'✿'); announce('Secret found. '+secret.clue); persist();
+  } else if (event.type==='gag') {
+    reactToSecret(hit,event.fresh);
+    if (event.fresh) persist();
   }
 }
 scene.addEventListener('pointerdown',event=>{
@@ -122,6 +183,14 @@ scene.addEventListener('pointerdown',event=>{
   const position={x:event.clientX,y:event.clientY};
   points.set(event.pointerId,{...position,start:position});
   moved=points.size===2;
+  clearTimeout(holdTimer);
+  heldLens=null;
+  if (!moved && !centreLens) holdTimer=setTimeout(()=>{
+    if (!points.has(event.pointerId)) return;
+    heldLens=[event.clientX,event.clientY];
+    renderLens();
+  },380);
+  else renderLens();
 });
 scene.addEventListener('pointermove',event=>{
   const old=points.get(event.pointerId);
@@ -133,15 +202,23 @@ scene.addEventListener('pointermove',event=>{
     const next=Math.hypot(current.x-other.x,current.y-other.y);
     zoomAt(next/Math.max(12,distance),(old.x+other.x)/2,(old.y+other.y)/2);
     pan((current.x-old.x)/2,(current.y-old.y)/2);
+  } else if (heldLens) {
+    heldLens=[current.x,current.y];
+    renderLens();
   } else if (moved || Math.hypot(current.x-current.start.x,current.y-current.start.y)>8) {
     moved=true;
+    clearTimeout(holdTimer);
     pan(current.x-old.x,current.y-old.y);
   }
   points.set(event.pointerId,current);
 });
 function finishPointer(event) {
   if (!points.delete(event.pointerId)) return;
-  if (!moved && event.type==='pointerup') search(event.clientX,event.clientY);
+  clearTimeout(holdTimer);
+  const inspected=Boolean(heldLens);
+  heldLens=null;
+  renderLens();
+  if (!moved && !inspected && event.type==='pointerup') search(event.clientX,event.clientY);
   if (!points.size) persist();
 }
 scene.addEventListener('pointerup',finishPointer);
@@ -162,6 +239,12 @@ scene.addEventListener('keydown',event=>{
   else return;
   event.preventDefault();
 });
+$('loupe').onclick=()=>{
+  centreLens=!centreLens;
+  $('loupe').setAttribute('aria-pressed',String(centreLens));
+  renderLens();
+  announce(centreLens?'Pan the picture beneath the magnifier.':'Magnifier off.');
+};
 $('zoom-out').onclick=()=>zoomCentre(1/1.3);
 $('zoom-in').onclick=()=>zoomCentre(1.3);
 $('gold').onclick=()=>announce(hunt.goldenFound?'Golden snack found':golden.clue);
@@ -196,14 +279,17 @@ window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) {
     points.clear();
+    clearTimeout(holdTimer);
+    heldLens=null;
+    renderLens();
     persist();
   }
 });
 new ResizeObserver(drawScene).observe(scene);
 for (const id of hunt.found) mark(required.get(id),'✓');
 if (hunt.goldenFound) mark(golden,'★',true);
-if (hunt.gags.includes('waterwheel')) mark(secret,'✿');
+for (const secret of secrets) if (hunt.gags.includes(secret.id.slice(4))) mark(secret,'✿');
 renderProgress();
 if (hunt.doneAt!==null) showResult();
-else if (!hunt.found.length) announce('Tap a card for a clue. Drag to explore and pinch to zoom.');
-if ('serviceWorker' in navigator) void navigator.serviceWorker.register('./offline.js').catch(()=>{});
+else if (!hunt.found.length) announce('Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
+if ('serviceWorker' in navigator) void navigator.serviceWorker.register('./offline.js?v=2').catch(()=>{});

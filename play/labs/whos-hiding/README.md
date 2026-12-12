@@ -70,9 +70,14 @@ real target pixels, movement, progression and render budgets.
 
 ## Storybook playtest
 
-Open [Bakery Hills Harvest Fair](storybook/) for one illustrated hunt.
-The page keeps its own save and links back to the 3D campaign. Visit
-online once to cache the page before testing an offline reload.
+Open [Bakery Hills Harvest Fair](storybook/) or
+[Honey Harbour Lighthouse](storybook/honey-harbour.html). Pick a chapter
+from Places. Each chapter keeps its own progress and links back to the
+3D campaign. Visit online first to cache both chapters.
+
+Drag to pan, pinch to zoom, or hold and move a finger for a close look.
+The Loupe button centres the magnifier for keyboard and touch players.
+The waterwheel, lighthouse and harbour bell respond to exploration.
 
 From this directory, run `node dev/check-storybook.cjs` to check touch
 zoom, all targets, the bonus, the secret, offline saves, replay and the

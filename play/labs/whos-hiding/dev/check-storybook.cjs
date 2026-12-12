@@ -20,6 +20,8 @@ const server=http.createServer((q,r)=>{
   const context=await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,isMobile:true});
   try {
     const data=await import(pathToFileURL(path.resolve('storybook/targets.js')).href);
+    const {chapters}=await import(pathToFileURL(path.resolve('storybook/chapters.js')).href);
+    const [bakery,harbour]=chapters;
     const page=await context.newPage();
     const failures=[];
     page.on('pageerror',e=>failures.push(e.message));
@@ -37,16 +39,20 @@ const server=http.createServer((q,r)=>{
     assert.equal(await page.locator('#count').textContent(),'0 / 10');
     for(let i=0;i<6&&await page.locator('#zoom-out').isEnabled();i++) await page.locator('#zoom-out').tap();
     const world=()=>page.locator('#world').boundingBox();
-    async function tapTarget(card){
+    async function pointOn(card,chapter=bakery){
       const {left,right,top,bottom}=card.bounds;
       const interior=[.5,.6,.4,.7,.3].flatMap(y=>[.5,.6,.4].map(x=>[
         (left+x*(right-left))/data.WIDTH,(top+y*(bottom-top))/data.HEIGHT
       ])).find(([u,v])=>data.contains(card.polygon,u,v));
       assert.ok(interior,card.name+' has no usable interior point');
       const [u,v]=interior;
-      assert.equal([...data.targets,data.golden,data.secret].filter(t=>data.contains(t.polygon,u,v)).length,1);
+      assert.equal([...chapter.targets,chapter.golden,...chapter.secrets].filter(t=>data.contains(t.polygon,u,v)).length,1);
       const b=await world();
-      await page.touchscreen.tap(b.x+u*b.width,b.y+v*b.height);
+      return {x:b.x+u*b.width,y:b.y+v*b.height};
+    }
+    async function tapTarget(card,chapter) {
+      const {x,y}=await pointOn(card,chapter);
+      await page.touchscreen.tap(x,y);
     }
     await page.getByRole('button',{name:/Mabel Crumb/}).tap();
     assert.match(await page.locator('#notice').textContent(),/Silver bun/);
@@ -74,6 +80,51 @@ const server=http.createServer((q,r)=>{
     assert.equal(await page.locator('#count').textContent(),'0 / 10');
     assert.deepEqual(failures,[]);
     console.log('PASS Storybook real touch pinch; authored target, bonus and secret hits; repeat ignored; offline reload; 10/10 clear; replay');
+    await tapTarget(bakery.targets[0]);
+    await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.getByRole('link',{name:harbour.title}).tap();
+    await page.getByRole('heading',{name:new RegExp(harbour.title)}).waitFor();
+    await page.locator('#art').evaluate(img=>img.decode());
+    assert.equal(await page.locator('#count').textContent(),'0 / 10');
+    for(let i=0;i<6&&await page.locator('#zoom-out').isEnabled();i++) await page.locator('#zoom-out').tap();
+
+    const pointer=await pointOn(harbour.targets[0],harbour);
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pointer]});
+    await page.locator('#lens').waitFor({state:'visible'});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:pointer.x+26,y:pointer.y+9}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok(await page.locator('#lens').isHidden());
+    assert.equal(await page.locator('#count').textContent(),'0 / 10','a long press only examines the scene');
+    await page.getByRole('button',{name:'Toggle centre magnifier'}).tap();
+    assert.ok(await page.locator('#lens').isVisible());
+    await page.getByRole('button',{name:'Toggle centre magnifier'}).tap();
+    assert.ok(await page.locator('#lens').isHidden());
+
+    for (const secret of harbour.secrets) {
+      await tapTarget(secret,harbour);
+      assert.ok(await page.locator('[data-kind="'+secret.id.slice(4)+'"]').isVisible());
+      assert.match(await page.locator('#notice').textContent(),/Secret found/);
+    }
+    await tapTarget(harbour.secrets[1],harbour);
+    assert.equal(await page.locator('#markers .marker').count(),2,'repeat reactions do not repeat the reward');
+    if(out) await page.screenshot({path:path.join(out,'whos-hiding-storybook-harbour.png')});
+
+    await tapTarget(harbour.golden,harbour);
+    assert.equal(await page.locator('#gold').textContent(),'★');
+    for(const [index,card] of harbour.targets.entries()){
+      await tapTarget(card,harbour);
+      assert.equal(await page.locator('#count').textContent(),`${index+1} / 10`);
+    }
+    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+    assert.match(await page.locator('#summary').textContent(),/10 of 10 found.*Golden snack found.*2 of 2 secrets found/);
+    await page.getByRole('link',{name:bakery.title}).tap();
+    await page.locator('#art').evaluate(img=>img.decode());
+    assert.equal(await page.locator('#count').textContent(),'1 / 10','Bakery Hills keeps its own progress offline');
+    await page.getByRole('button',{name:'Places',exact:true}).tap();
+    await page.getByRole('link',{name:harbour.title}).tap();
+    await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+    assert.deepEqual(failures,[]);
+    console.log('PASS Honey Harbour: ten targets, golden snack, bell and beacon; loupe gestures; chapter navigation, separate progress and both chapters offline');
     await context.setOffline(false);
     const audio=await context.newPage();
     await audio.addInitScript(()=>{
