@@ -291,15 +291,16 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 #shelf-keepsakes label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block: 6px; }
 
 #hub-panel {
-  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+  position:fixed;inset:var(--safe-top) 0 var(--safe-bottom);width:100%;
+  height:calc(100% - var(--safe-top) - var(--safe-bottom));
+  max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
   background:#faf4e8;color:#292e1f;
 }
 #hub-panel::backdrop { background:#faf4e8; }
 .home-inner {
   --home-inline: 18px;
   width:min(100%,470px);min-height:100%;margin:auto;
-  padding:calc(17px + var(--safe-top)) calc(var(--home-inline) + var(--safe-right))
-    calc(17px + var(--home-content-safe-bottom, var(--safe-bottom))) calc(var(--home-inline) + var(--safe-left));
+  padding:17px calc(var(--home-inline) + var(--safe-right)) 17px calc(var(--home-inline) + var(--safe-left));
 }
 .home-masthead { display:flex;align-items:center;gap:10px;margin:0 0 14px; }
 .home-brand { width:44px;height:44px;border-radius:14px; }
