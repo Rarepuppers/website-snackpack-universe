@@ -462,8 +462,9 @@ function openSheet(html, shop = false) {
   sheet.innerHTML = html;
   veil.removeAttribute("inert");
   veil.classList.add("on");
-  sheet.querySelector(shop ? "#sheet-title" : "button")?.focus({ preventScroll: shop });
-  if (shop) sheet.scrollTop = scroll;
+  const start = sheet.querySelector("[data-sheet-start]");
+  (start ?? sheet.querySelector(shop ? "#sheet-title" : "button"))?.focus({ preventScroll: shop || Boolean(start) });
+  if (shop || start) sheet.scrollTop = scroll;
   applyIcons(sheet);
   if (NATIVE) $("coach").hidden = true;
 }
@@ -774,13 +775,16 @@ function showScores(selectedMode = "classic", crate = save.container, date = day
     selectedMode === "arcade" && guide === "off" ? guideBest(selectedCrate) :
     Math.max(bestOf(selectedMode, selectedCrate), oldBest(selectedMode, selectedCrate));
   openSheet(`
-    <h2 id="sheet-title">Scores</h2>
+    <h2 id="sheet-title" tabindex="-1" data-sheet-start>Scores</h2>
     <section class="score-ticket" aria-label="Lunch order scoreboard">
       <div class="score-filters">
         <label>Mode<select data-score-filter="mode">${options(SCORE_MODES, selectedMode, value => SD.MODES[value].name)}</select></label>
-        ${daily ? `<label>Day<select data-score-filter="date">${options(dates, selectedDay, value => value)}</select></label>` :
-          `<label>Crate<select data-score-filter="crate">${options(crates, selectedCrate, value => BOXES[value].name)}</select></label>`}
         ${selectedMode === "arcade" ? `<label>Aim guide<select data-score-filter="guide">${options(["on", "off"], guide, value => value === "off" ? "Off" : "On")}</select></label>` : ""}
+        ${daily ? `<label>Day<select data-score-filter="date">${options(dates, selectedDay, value => value)}</select></label>` :
+          `<label>Crate<span class="score-crate-picker">
+            <span aria-hidden="true" class="score-crate-name">${BOXES[selectedCrate].name}</span>
+            <select data-score-filter="crate">${options(crates, selectedCrate, value => BOXES[value].name)}</select>
+          </span></label>`}
       </div>
       ${daily ? `<p>${BOXES[selectedCrate].name} · Daily ${first ? score(first.first) : "—"}</p><h3>Practice top five</h3>` :
         personal ? `<p>${selectedMode === "pro" ? "Legacy Pro best" : "Personal best"} ${score(personal)}</p>` : ""}
@@ -851,7 +855,7 @@ function finishRun() {
   return { prev, isBest, score, base, bonus, entry };
 }
 
-function resultStats({ isBest, score, base, bonus }) {
+function resultStats({ base, bonus }) {
   const biggest = mode === "christmas" ? christmasSave()?.biggest ?? 0 : save.biggest;
   const next = biggest + 1;
   const milestone = next < SD.TIERS.length ? snackAppearance(next).name : "Top snack reached";
@@ -861,8 +865,7 @@ function resultStats({ isBest, score, base, bonus }) {
     ? `${classicBest.toLocaleString("en-US")} / ${PRO_GATE.toLocaleString("en-US")} for Pro in ${BOXES[crate].name}`
     : "";
   const fullGameRequired = proTarget && NATIVE && !window.SnackDropNative.fullGame;
-  return `<dl class="result-stats${isBest ? " result-stats--best" : ""}">
-    <div><dt>Final score</dt><dd>${score.toLocaleString("en-US")}</dd></div>
+  return `<dl class="result-stats">
     <div><dt>Best chain</dt><dd>${game.maxChain ? "×" + game.maxChain : "None"}</dd></div>
     <div><dt>Largest snack</dt><dd>${snackAppearance(game.best).name}</dd></div>
     <div><dt>Next milestone</dt><dd>${proTarget || milestone}${fullGameRequired ? '<small class="pro-requirement">Full Game required</small>' : ""}</dd></div>
@@ -895,27 +898,31 @@ function overSheet() {
     ? '<button class="btn primary" data-act="retry-guide-off">Play Guide Off again</button>'
     : mode !== "christmas" || christmasAvailable()
     ? `<button class="btn primary" data-go="${mode}" data-from-result>${mode === "daily" ? NATIVE ? runDay === dayKey() ? "Practise this drop" : "Play today's drop" : "Try today's again" : "Play again"}</button>` : "";
+  const context = [BOXES[game.container].name];
+  if (mode === "daily") context.unshift(runDay);
+  else if (mode !== "christmas" && (mode !== "pro" || game.proSetup)) context.unshift(SD.MODES[mode].name);
+  if (game.guideOff) context.push("Aim guide Off");
+  if (game.proSetup) context.push(`${game.proSetup.recovery} s recovery · ${game.proSetup.previews} next snacks`);
   openSheet(`
-    <h2 id="sheet-title">${mode === "pro" && !game.proSetup ? "Legacy Pro" : mode === "christmas" ? "Christmas Stack complete" : mode === "daily" ? dailyPractice ? "Practice" : "Daily" : isBest ? "New best!" : "Crate's full"}</h2>
-    <p class="how">A snack stayed above the line too long.</p>
-    ${game.guideOff ? "<p>Arcade · Aim guide Off</p>" : ""}
-    ${game.proSetup ? `<p>${game.proSetup.recovery} s recovery · ${game.proSetup.previews} next snacks</p>` : ""}
-    ${mode === "christmas" ? `<p class="daily-result"><strong>${game.score} points</strong><span>${BOXES[game.container].name} · Best ${Math.max(prev, game.score)}</span></p>
-      ${CHRISTMAS_BOXES.every(id => christmasSave()?.results[id]) ? "<p>Both Christmas crates completed</p>" : ""}` : ""}
-    ${mode === "daily" ? `<p class="daily-result"><strong>${game.score} points</strong><span>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</span><small>${runDay} · ${BOXES[game.container].name}</small></p>` : ""}
+    <header class="result-summary${mode === "daily" ? " daily-result" : ""}">
+      <h2 id="sheet-title" tabindex="-1" data-sheet-start>${mode === "pro" && !game.proSetup ? "Legacy Pro" : mode === "christmas" ? "Christmas Stack complete" : mode === "daily" ? dailyPractice ? "Practice" : "Daily" : isBest ? "New best!" : "Crate's full"}</h2>
+      <p class="result-score${isBest ? " result-score--best" : ""}">${score.toLocaleString("en-US")} points</p>
+      ${mode === "daily" ? `<p>First score ${dailyResult(runDay).first} · Daily best ${dailyResult(runDay).best}</p>` : ""}
+      <p>${context.join(" · ")}</p>
+      <p class="how">A snack stayed above the line too long.</p>
+    </header>
+    ${retry ? `<div class="stack result-retry">${retry}</div>` : ""}
+    <div class="stack result-actions">
+      ${SCORE_MODES.includes(mode) ? '<button class="btn" data-act="result-scores">Scores</button>' : ""}
+      <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
+    </div>
+    ${mode === "christmas" && CHRISTMAS_BOXES.every(id => christmasSave()?.results[id]) ? "<p>Both Christmas crates completed</p>" : ""}
+    ${!SCORE_MODES.includes(mode) ? `<p>Personal best ${Math.max(prev, score).toLocaleString("en-US")}</p>` : ""}
     ${resultStats(runResult)}
     ${initialsForm(initialsTarget)}
-    ${retry ? `<div class="stack result-retry">${retry}</div>` : ""}
     <img class="card" id="card" alt="Score card: ${score} points, best snack ${snackAppearance(game.best).name}">
-    <div class="stack">
-      ${!NATIVE || typeof navigator.share === "function" ? '<button class="btn" data-act="share">Share card</button>' : ""}
-      ${SCORE_MODES.includes(mode) ? '<button class="btn" data-act="result-scores">Scores</button>' :
-        `<p>Personal best ${Math.max(prev, score).toLocaleString("en-US")}</p>`}
-    </div>
-    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}
-    <div class="stack result-menu">
-      <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
-    </div>`);
+    ${!NATIVE || typeof navigator.share === "function" ? '<div class="stack"><button class="btn" data-act="share">Share card</button></div>' : ""}
+    ${NATIVE && mode === "daily" && runDay === dayKey() ? '<p class="how">A new Daily Drop starts tomorrow.</p>' : ""}`);
 }
 
 $("sheet").addEventListener("click", (e) => {
