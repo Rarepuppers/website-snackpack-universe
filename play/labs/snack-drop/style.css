@@ -94,7 +94,7 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 .ladder li.pic { background-color: transparent; background-size: contain; background-repeat: no-repeat; background-position: center; width: 20px; height: 20px; border-radius: 0; }
 .sheet .card:not([src]) { visibility: hidden; }
 .result-retry { margin: 12px 0 8px; }
-.result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.result-actions { flex-flow: row wrap; gap: 8px; }
 .result-actions > .btn { flex: 1 1 7rem; }
 .result-summary p { margin: 4px 0; }
 .result-summary .result-score { margin-block: 8px; color: var(--ink); font: 700 1.65rem/1.1 var(--serif); }
@@ -436,7 +436,7 @@ body.arming #view { cursor: crosshair; }
 .pro-options .chip { min-height: 44px; }
 .pro-setup p { margin: 0; font-weight: 700; }
 .score-ticket { padding: 0.65rem; margin-block: 0.65rem; background: #fff8eb; color: #392517; border: 1px dashed #865c34; border-radius: 0.7rem; }
-.score-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; text-align: left; }
+.score-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.7rem), 1fr)); gap: 0.5rem; text-align: left; }
 .score-filters label, .score-initials label { display: grid; gap: 0.25rem; font-weight: 700; }
 .score-filters select, .score-initials input { min-width: 0; min-height: 44px; font: inherit; padding: 0.35rem; }
 .score-filters select { width: 100%; }
