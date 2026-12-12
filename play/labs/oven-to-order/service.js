@@ -172,8 +172,7 @@ export function setFocus(state,key) {
   return true;
 }
 
-export function favoured(state,task) {
-  const key=state.service.focus?.key;
+export function favoured(state,task,key=state.service.focus?.key) {
   if (!priorities[state.shopId][key]?.includes(task.item)) return false;
   if (task.item==='dough') return (task.target.recipe==='pastry')===(key==='croissant');
   if (key==='meal' && ['burger','fries'].includes(task.item)) return task.target.id==='mealAssembly';

@@ -1,7 +1,7 @@
 import { counterPanel, illustration, proofText } from './counter.js';
 import { current, focusOptions, offers, ready, requests } from './service.js';
 import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
-import { crewUnlock, upgradeCost } from './engine.js';
+import { inputLimit, outputLimit, inputsFor, equipmentPrices, items, blocked, boostLabel, activeStation, crewUnlock, upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
 
@@ -19,7 +19,7 @@ export function productionLines(state) {
     const unlock=Math.min(...outlets.map(s=>s.pad ?? 0));
     const active=outlets.filter(s=>(s.pad ?? 0)<=state.paid);
     const stock=active.reduce((n,s)=>n+state.stations[s.id].stock,0);
-    const capacity=active.reduce((n,s)=>n+s.capacity,0);
+    const capacity=active.reduce((n,s)=>n+state.stations[s.id].capacity,0);
     return {item,base,unlock,stock,capacity,route:shop.guide[item]};
   });
 }
@@ -76,6 +76,8 @@ export function showPanel(name,context) {
     else if (review || reviewShops) button('Open a new review shift',()=>open('reset'),true);
   } else if (name==='guide') {
     heading('Shift guide');
+    button('Equipment',()=>open('equipment'),true);
+    button(boostLabel(state) || 'Daily order & boosts',()=>open('daily'),true);
     const pad=shop.pads[state.paid];
     paragraph(shop.title+' · '+state.paid+' / '+shop.pads.length+' built');
     if (pad) {
@@ -220,6 +222,7 @@ export function showPanel(name,context) {
     button('Settings',()=>open('settings'),true);
   } else if (name==='upgrade') {
     heading('Upgrade desk');
+    if (shop.id==='bakery') button('Improve equipment',()=>open('equipment'),true);
     paragraph(price(state.wallet)+' available','lead');
     const options=focusOptions(state);
     if (options.length) {
@@ -262,13 +265,52 @@ export function showPanel(name,context) {
       paragraph(waiting ? 'Ready to collect · '+goods[waiting.ready[0]]+'.' : empty ? 'Restock · '+empty.route : 'Your outlets still have stock.');
     } else paragraph('Your crew kept working with the supplies and stations you left them.');
     button('Back to '+shop.title,close);
+  } else if (name==='equipment') {
+    heading('Equipment');
+    const pad=shop.pads[state.paid];
+    paragraph(price(state.wallet)+' cash'+(pad ? ' · '+pad.title+' needs '+price(pad.cost-state.padSpend) : ''),'lead');
+    if (shop.id==='bakery' && state.paid<shop.upgradePad) paragraph('Improve ovens and shelves after build '+shop.upgradePad+'.');
+    for (const station of Object.values(state.stations)) {
+      if (!activeStation(state,station) || !(station.sells || station.dispatch || station.recipe)) continue;
+      const level=station.level, costs=equipmentPrices(state,station);
+      const title=station.label ?? context.stationNames[station.id];
+      const seconds=station.cycleAt ? ' · '+Math.ceil(station.cycleAt-state.elapsed)+'s left' : '';
+      const details=station.recipe ?
+        inputsFor(station).map(item=>goods[item]+' '+(station.inputs[item] ?? 0)+'/'+inputLimit).join(' · ')+
+        ' · Working '+Number(!!station.baking)+'/1'+seconds+' · Ready '+station.ready.length+'/'+outputLimit :
+        'Stock '+station.stock+'/'+station.capacity+seconds;
+      row(title+(costs ? (level===costs.length ? ' · Max' : ' · Lv '+level) : ''),details);
+      if (!costs || state.paid<shop.upgradePad || level===costs.length) continue;
+      const cost=costs[level];
+      const change=station.sells ? 'Storage '+station.capacity+' → '+(station.capacity+4) :
+        'Speed +'+level*5+'% → +'+(level+1)*5+'%';
+      const balance=state.wallet>=cost ? price(state.wallet-cost)+' left' : price(cost-state.wallet)+' short';
+      button(change+' · '+price(cost)+' · '+balance,()=>context.improve(station.id,level)).disabled=state.wallet<cost;
+    }
+    button('Back to Shift guide',()=>open('guide'),true);
   } else if (name==='daily') {
     const order=state.order;
     heading('Daily order');
     paragraph(order.count+' '+goods[order.item]+' for '+shop.region,'lead');
     row('Orders filled',Math.min(order.progress,order.count)+' / '+order.count,'daily');
     row('Reward',price(order.reward),'cash');
-    button(order.claimed ? 'Reward collected' : 'Collect reward',claim).disabled=order.claimed || order.progress<order.count;
+    const choices=Object.keys(items).filter(id=>id!=='house' || !shop.dispatch);
+    const available=choices.filter(id=>state.items[id]<2);
+    if (!order.claimed && available.length) {
+      paragraph('Choose one bonus with your cash.');
+      for (const id of available) {
+        button('Collect '+price(order.reward)+' + '+items[id].name,()=>claim(id)).disabled=order.progress<order.count;
+      }
+    } else {
+      if (!order.claimed) paragraph('Your boosts are full. You can still collect the cash.');
+      button(order.claimed ? 'Reward collected' : 'Collect reward',()=>claim()).disabled=order.claimed || order.progress<order.count;
+    }
+    paragraph(boostLabel(state) || 'Shop boosts','lead');
+    for (const id of choices) {
+      const reason=blocked(state,id);
+      row(items[id].name+' · '+state.items[id]+'/2',items[id].detail+(reason ? ' '+reason+'.' : ''),id==='snack' ? 'bread' : 'daily');
+      if (!reason) button('Use '+items[id].name,()=>context.use(id));
+    }
   } else if (name==='complete') {
     heading(shop.title+' complete');
     paragraph('★'.repeat(state.stars)+'☆'.repeat(3-state.stars),'stars').setAttribute('aria-label',state.stars+' out of 3 stars');

@@ -264,6 +264,10 @@ export class BakeryView {
       const model = this.place(station.model, station.x, station.z);
       const finish = stationFinishes[station.model];
       if (finish) model.add(this.copy(finish));
+      if (this.shop.id==='bakery' && (station.sells || station.recipe==='oven')) {
+        model.userData.trim=[0,1].map(i=>block(model,0,station.sells ? 1.04+i*.34 : .23+i*.11,0,
+          station.sells ? 1.68 : 1.46,.065,station.sells ? .85 : 1.42,i ? '#ffc94a' : '#51b9a0'));
+      }
       this.stationModels.set(station.id, model);
     }
   }
@@ -609,6 +613,7 @@ export class BakeryView {
       const shell = this.stationModels.get(station.id);
       shell.visible = activeStation(state, station);
       if (!shell.visible) continue;
+      shell.userData.trim?.forEach((band,i)=>band.visible=i<station.level);
       const contents=station.sells || station.dispatch ?
         Array.from({length:station.stock},()=>station.sells ?? 'wrapped_pallet') : station.ready;
       const port=shell.getObjectByName('out_slot')?.getWorldPosition(new THREE.Vector3());

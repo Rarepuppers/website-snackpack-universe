@@ -1,15 +1,15 @@
 import { restoreService } from './service.js';
 import { breadSteps, mabelRequest, shopFor } from './data/shops.js';
-import { createGame, step } from './engine.js';
+import { createGame, step, equipmentPrices, setLevel, items, inputLimit, outputLimit } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
 export const defaults={
   music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
-const persisted=['tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
+const persisted=['items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
-const stationFields=['inputs','ready','cycleAt','baking','stock'];
+const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
 
 export function dayKey(now) {
   const date=new Date(now);
@@ -28,9 +28,13 @@ export function daily(state,now) {
   return state.order;
 }
 
-export function claimDaily(state,now) {
+export function claimDaily(state,now,choice=null) {
   const item=daily(state,now);
   if (item.claimed || item.progress<item.count) return false;
+  if (choice!==null) {
+    if (!Object.hasOwn(items,choice) || state.items[choice]>=2 || (choice==='house' && shopFor(state).dispatch)) return false;
+    state.items[choice]++;
+  }
   item.claimed=true;
   state.wallet+=item.reward;
   return true;
@@ -102,10 +106,21 @@ export function hydrate(value,now=Date.now()) {
   state.tick=Math.max(0,Math.floor(state.tick));
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;
+  const clamp=(value,max)=>Number.isInteger(value) ? Math.max(0,Math.min(value,max)) : 0;
+  state.items=Object.fromEntries(Object.keys(items).map(id=>[id,clamp(state.items?.[id],2)]));
+  const boost=state.boost;
+  const left=clamp(boost?.left,Object.hasOwn(items,boost?.id) ? items[boost.id].ticks : 0);
+  state.boost=left ? {id:boost.id,left} : null;
   for (const [id,station] of Object.entries(state.stations)) {
+    const prices=equipmentPrices(state,station);
+    if (prices) setLevel(station,clamp(saved.game.stations?.[id]?.level,prices.length));
     for (const key of stationFields) {
+      if (key==='level') continue;
       if (saved.game.stations?.[id]?.[key]!==undefined) station[key]=structuredClone(saved.game.stations[id][key]);
     }
+    if (station.capacity) station.stock=clamp(station.stock,station.capacity);
+    station.ready=station.ready.slice(0,outputLimit);
+    for (const key of Object.keys(station.inputs)) station.inputs[key]=clamp(station.inputs[key],inputLimit);
   }
   const seconds=Math.floor(Math.max(0,Math.min(maxAway,now-saved.savedAt))/1000);
   const before=state.wallet;

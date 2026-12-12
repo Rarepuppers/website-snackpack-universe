@@ -1,6 +1,6 @@
 import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
 import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
-import { acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
+import { improve, useItem, boostLabel, outputLimit, acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
 import { BakeryView, loadModel } from './render3d.js';
 import { createBot } from './dev/bot.js';
 import { asset } from './resources.js';
@@ -234,7 +234,7 @@ function openPanel(name) {
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
-    state,settings,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
+    state,settings,stationNames,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
     shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
     equip:id=>{
       if (!canEquip(id)) return;
@@ -271,7 +271,20 @@ function openPanel(name) {
       if (acceptMabelOrder(state) || claimMabelOrder(state)) saveNow(true);
       openPanel('request');
     },
-    claim:()=>{ if (claimDaily(state,Date.now())) saveNow(true); openPanel('daily'); },
+    improve:(id,level)=>{
+      if (improve(state,id,level)) {
+        saveNow(true);
+        playSound('star_1');
+      }
+      openPanel('equipment');
+    },
+    use:id=>{
+      if (useItem(state,id)) {
+        saveNow(true);
+        sheet.close();
+      } else openPanel('daily');
+    },
+    claim:choice=>{ if (claimDaily(state,Date.now(),choice)) saveNow(true); openPanel('daily'); },
     practiceBread:()=>{
       if (state.shopId!=='bakery' || state.breadLesson!==null) return;
       state.breadLesson=[];
@@ -563,6 +576,7 @@ function waitingLabel(station) {
 
 function hud(now=performance.now()/1000) {
   replaceText('cash',currency(state.wallet));
+  replaceText('daily-title',boostLabel(state) || 'Daily order');
   replaceText('stack',trayCount(state.player)+' / '+capacity(state));
   const load=[state.player,state.player.pouch].filter(slot=>slot?.count)
     .map(slot=>goods[slot.item]+' ×'+slot.count).join(' · ');
@@ -600,16 +614,20 @@ function hud(now=performance.now()/1000) {
     const station=state.stations[stationId];
     label.hidden=!activeStation(state,station) || stationId==='register2';
     if (label.hidden) continue;
-    const stock=station.dispatch && station.stock ? ' · '+Math.max(0,Math.ceil(station.cycleAt-state.elapsed))+'s' :
-      station.sells ? ' · '+station.stock+(station.stock===station.capacity ? ' full' : '') :
-      station.ready.length===8 ? ' · Output full' : station.ready.length ? ' · '+station.ready.length+' ready' :
-      station.baking ? ' · Working' :
-      station.recipe && Object.values(station.inputs).some(count=>count>0) ? waitingLabel(station) : '';
+    const count=station.stock+'/'+station.capacity;
+    const stock=station.dispatch ? ' · '+count+(station.stock ? ' · '+Math.max(0,Math.ceil(station.cycleAt-state.elapsed))+'s' : '') :
+      station.sells ? ' · '+count+(station.stock===station.capacity ? ' full' : '') :
+      station.ready.length>=outputLimit ? ' · Output full' :
+      station.ready.length ? ' · '+station.ready.length+'/'+outputLimit+' ready' :
+      station.baking ? (station.recipe==='oven' ? ' · Baking 1/1' : ' · Working') :
+      station.recipe && Object.values(station.inputs).some(count=>count>0) ? waitingLabel(station) :
+      station.recipe==='oven' ? ' · 0/1' : '';
+    label.classList.toggle('improved',station.level>0);
     label.classList.toggle('suggested',!hintCleared && station.id==='flour');
     const early=state.paid<5;
     const relevant=station.desk || !state.player.count || inputsFor(station).some(item=>item===state.player.item || item===state.player.pouch?.item) || distance(state.player,station)<2.1;
     if (!early && !relevant) { label.hidden=true; continue; }
-    const name=station.label ?? stationNames[stationId];
+    const name=(station.label ?? stationNames[stationId])+(station.level ? ' L'+station.level : '');
     const height=station.sells ? 1.34 : 1.32;
     const target=approach(station);
     layoutLabel(label,station,height,name+stock,target);

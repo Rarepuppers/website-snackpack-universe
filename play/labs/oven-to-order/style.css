@@ -258,3 +258,6 @@ body[data-shop='depot'] h1 { font-size: clamp(21px,6.15vw,34px); }
 #panel .crew-photo img:first-child { transform:rotate(-7deg); }
 #panel .crew-photo img:last-child { transform:rotate(7deg); }
 #panel .crew-photo.gold { background:#ffedac; border:2px solid #c58b2e; }
+
+.station-label.improved { border-color:#9b6925; background:#fff1bd; color:#55360d; }
+#daily-title { line-height:1.1; }

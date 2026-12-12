@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {createGame} from '../engine.js';
-import {defaults,snapshot} from '../save.js';
+import {daily,defaults,snapshot} from '../save.js';
 
 const {chromium}=createRequire(resolve(process.env.PLAYWRIGHT_HOME ?? '../../..','package.json'))('playwright');
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=metal']});
@@ -100,5 +100,33 @@ try {
   assert.equal(await price.count(),0);
   console.log('Revocation, unchanged access and restore from the purchase preview passed');
   await page.close();
+  for (const width of [360,768]) {
+    const p=await browser.newPage({viewport:{width,height:width===360 ? 740 : 1024},hasTouch:true,isMobile:true});
+    p.on('pageerror',error=>errors.push(error.message.slice(0,150)));
+    p.setDefaultTimeout(8000);
+    const s=createGame();
+    Object.assign(s,{wallet:200,paid:7,firstShift:'complete'});
+    const order=daily(s,Date.now());
+    order.progress=order.count;
+    await p.goto(pathToFileURL(resolve(file)).href);
+    await p.evaluate(save=>window.ovenStart(true,save,'QA'),snapshot(s,{...defaults,bigText:width===360,reduced:true}));
+    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+    await p.waitForFunction(()=>document.querySelector('#progress').value>0);
+    await p.locator('#pause').tap();
+    await tap('Shift guide');
+    await tap('Equipment');
+    await p.getByRole('button',{name:/Storage 12/}).first().tap();
+    await p.getByRole('button',{name:/Storage 16/}).waitFor();
+    await p.screenshot({path:resolve(dir,'equipment-'+width+'.png')});
+    await p.locator('#sheet-close').tap();
+    await p.locator('#daily-open').tap();
+    await p.getByRole('button',{name:/Collect .*Crew snack/}).tap();
+    await p.screenshot({path:resolve(dir,'boost-'+width+'.png')});
+    await tap('Use Crew snack');
+    await p.locator('#daily-title').filter({hasText:'Crew snack'}).waitFor();
+    await p.screenshot({path:resolve(dir,'floor-'+width+'.png')});
+    await p.close();
+  }
+  console.log('Equipment and daily boost passed on phone and tablet');
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}
