@@ -57,7 +57,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
 .home-peek .home-actions .honey{background:#efe3aa;color:#25331f}
 .home-peek .home-links .button{background:#233c2de8;color:#fff3d4;border-color:#fbeab86c}
 .home-peek .home-links .home-full-game{background:#ffe3a3;color:#25331f;border-color:#ffecae}
-.home-build{position:absolute;right:calc(var(--safe-right) + 10px);bottom:calc(var(--safe-bottom) + 6px);padding:3px 7px;border-radius:8px;background:#13271e;color:#fff3d4;font-size:.69rem;font-variant-numeric:tabular-nums;pointer-events:none}
+.home-build{position:fixed;z-index:2;right:calc(var(--safe-right) + 10px);bottom:calc(var(--safe-bottom) + 6px);padding:3px 7px;border-radius:8px;background:#13271e;color:#fff3d4;font-size:.69rem;font-variant-numeric:tabular-nums;pointer-events:none}
 .full-game-status svg,.sticker-card small svg{display:inline-block;width:1em;height:1em;vertical-align:-.13em}
 .home-peek .home-actions .primary:focus-visible,.home-peek .home-links .button:focus-visible{outline:3px solid #fff3d4}
 @media(max-height:450px) and (min-width:650px){
