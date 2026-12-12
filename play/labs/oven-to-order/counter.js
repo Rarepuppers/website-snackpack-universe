@@ -1,3 +1,4 @@
+import { menuFor } from './finishes.js';
 import { goods, shopFor } from './data/shops.js';
 import { briefs, current, offers, pilotOpen, proofs, ready, requests, specials } from './service.js';
 
@@ -27,6 +28,11 @@ const art={
   float:cup+oval(30,19,13,10,cream)+berry,
   shipment:crate+oval(44,42,12,12,green)+path('M38 42l5 5 8 -10','none'),
 };
+art.swirl=art.bread+path('M15 33Q19 22 25 31T36 28T48 21',cream);
+art.ribbon=art.croissant+path('M12 28L21 22L30 26L41 19L51 25L50 32L40 27L31 34L22 29L14 35Z',red)+berry;
+art.crown=art.cake+path('M12 22L13 9L24 16L32 5L40 16L51 9L52 22Q33 29 12 22Z','#905038');
+art.crunch=art.popcorn+path('M10 19L21 13L30 19L40 12L54 20L51 26L40 20L30 27L20 21L14 26Z','#905038');
+art.split=cup+path('M9 6Q17 22 43 13Q21 39 9 6Z','#ffe259');
 export function illustration(key) {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ffe8b7"/><g stroke="'+stroke+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'+art[key]+'</g></svg>';
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
@@ -80,6 +86,7 @@ export function counterPanel(name,context,ui) {
     button('Back to pause',()=>open('pause'),true);
   } else {
     heading('Specials');
+    if (menuFor(state).length) button('Flavour bar',()=>open('flavours'),true);
     if (previewing) paragraph('Practice shift · Changes stay in this preview.');
     paragraph('Bring items on your tray. Set them aside here across trips, then finish the order for Cash.');
     const load=[state.player,state.player.pouch].filter(s=>s?.count).map(s=>goods[s.item]+' ×'+s.count);

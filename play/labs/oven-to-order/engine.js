@@ -22,6 +22,7 @@ export function createGame(seed=12, stress=false, shopId='bakery') {
     wallet:stress ? 220 : 0, tills:[0,0], sold:0, revenue:0, paid:0, padSpend:0,
     completed:[], firstPickup:null, firstSale:null, batches:0, dispatches:0, lastDispatch:0, events:[], player:actor(shop.start.x,shop.start.z), helpers:[],
     shoppers:[], nextShopper:.5, shopperSerial:0, rushUntil:0, nextRush:Infinity,
+    finish:null,cards:[],assistEnabled:false,training:0,idle:0,auto:false,route:null,
     items:{snack:0,house:0}, boost:null, service:newService(), sales:[], stars:0, incomeTargetSince:null, order:null,
     ...(shop.id==='bakery' ? {breadLesson:[],firstShift:'active',mabelOrder:null} : {}),
     upgrades:Object.fromEntries(Object.keys(upgrades).map(id => [id,0])),
@@ -392,13 +393,22 @@ export function assignTask(state,role='all') {
     ? proofs.bakery.keys.find(item=>!state.service.proof.includes(item)) : null;
   const priority=role==='all' ? null : state.service.focus?.key ?? missing;
   const claimed=new Set(state.helpers.filter(person=>person.job && !person.count).map(person=>person.job.source+':'+person.job.item));
+  if (state.route?.source) claimed.add(state.route.source+':'+state.route.item);
+  // A lone stocker can clear a backed-up oven before the baker is hired.
+  const relief=role==='stock' && !state.helpers.some(h=>h.role==='bake');
   return productionTasks(state,active).filter(task=>
-    (role==='all' || (role==='stock' ? Boolean(task.source.supply) || !task.target.sells : !task.source.supply)) &&
+    (role==='all' || role==='assist' || (role==='stock' ? Boolean(task.source.supply) || !task.target.sells || (relief && task.source.ready.length>=6) : !task.source.supply)) &&
     (!claimed.has(task.source.id+':'+task.item) || role==='all')
   ).sort((a,b)=>{
     if (priority) {
       const preferred=Number(favoured(state,b,priority))-Number(favoured(state,a,priority));
       if (preferred) return preferred;
+    }
+    if (role==='assist' || relief) {
+      const urgent=t=>t.target.sells ? 3 : t.source.ready.length>=outputLimit ? 2 :
+        t.target.recipe && !t.target.baking && !t.target.inputs[t.item] ? 1 : 0;
+      const gap=urgent(b)-urgent(a);
+      if (gap) return gap;
     }
     return b.score-a.score;
   })[0];
@@ -447,12 +457,77 @@ function helpers(state,active,automated) {
   }
 }
 
+export const training=[0,60,120,240,480];
+export const assistStats=level=>({delay:60-level*10,speed:55+level*5,time:180-level*15});
+export const canAssist=s=>s.paid>=crewUnlock(shopFor(s)) && s.firstShift!=='active';
+export function interrupt(s) {
+  if (s.auto) s.waitForSteering=true;
+  s.idle=0;
+  s.rest=0;
+  s.auto=false;
+  s.route=null;
+}
+export function train(s,expected) {
+  const cost=training[expected+1];
+  if (!canAssist(s) || expected!==s.training || !cost || s.wallet<cost) return false;
+  s.wallet-=cost;
+  s.training++;
+  interrupt(s);
+  return true;
+}
+
+function assist(s,active) {
+  const p=s.player;
+  const stats=assistStats(s.training);
+  if (++s.idle<stats.delay*30) return false;
+  s.auto=true;
+  p.vx=p.vz=0;
+  p.moving=false;
+  const speed=shopFor(s).speed*(1+.075*s.upgrades.speed)*stats.speed/100;
+  if (!s.route) {
+    if (p.count) {
+      for (const item of [p.item,p.pouch?.item].filter(Boolean)) {
+        const target=active.find(st=>inputsFor(st).includes(item) && freeSpace(st,item)>0);
+        if (target) { s.route={target:target.id,item}; break; }
+      }
+    } else if (s.tick%10===0 && s.tick>=(s.rest ?? 0)) {
+      const task=assignTask(s,'assist');
+      if (task) s.route={source:task.source.id,target:task.target.id,item:task.item,
+        limit:Math.min(capacity(s),task.count,2+Math.floor(s.training/2))};
+    }
+  }
+  const route=s.route;
+  if (!route) return true;
+  const target=s.stations[route.target];
+  if (!freeSpace(target,route.item)) { s.route=null; return true; }
+  const source=s.stations[route.source];
+  if (source && !source.supply && !source.ready.includes(route.item)) {
+    s.route=null;
+    return true;
+  }
+  const station=source ?? target;
+  if (toward(p,approach(station),speed) && s.elapsed>=p.nextTransfer) {
+    transfer(s,p,station,source ? route.item : '__deliver__',!source,route.limit);
+    p.nextTransfer=s.elapsed+shopFor(s).carryInterval*stats.time/100;
+    if (!source) {
+      if (!p.count || p.item!==route.item) {
+        s.route=null;
+        s.rest=s.tick+30*16;
+      }
+    } else if (p.count>=route.limit) delete route.source;
+  }
+  return true;
+}
+
 function updatePlayer(state,direction,active,target) {
   const player=state.player;
   const shop=shopFor(state);
   const {acceleration,braking,deadZone}=shop.movement ?? bakery.movement;
   const magnitude=Math.hypot(direction.x,direction.z);
   const steering=magnitude>=deadZone;
+  // A cancelled trip may be standing over a build pad, bin or supply.
+  if (steering || target) state.waitForSteering=false;
+  if (state.waitForSteering) return;
   const gain=steering ? acceleration : braking;
   const normalize=Math.max(1,magnitude);
   const x=steering ? direction.x/normalize : 0;
@@ -505,7 +580,12 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
   state.tick+=1;
   state.elapsed=state.tick*stepSeconds;
   const active=Object.values(state.stations).filter(station=>activeStation(state,station));
-  if (!automated && !state.stress) updatePlayer(state,direction,active,target);
+  if (!automated && !state.stress) {
+    if (state.finish?.left && !state.finish.returning && !--state.finish.left) event(state,'finish_ready');
+    const idle=state.assistEnabled && canAssist(state) && !direction.x && !direction.z && (!target || target.arrived);
+    if (!idle) interrupt(state);
+    if (!idle || !assist(state,active)) updatePlayer(state,direction,active,target);
+  }
   updateMachines(state,active);
   if (shopFor(state).dispatch) updateDispatch(state,active);
   if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active,automated);
@@ -513,10 +593,10 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
   if (!automated && state.boost && (state.boost.id!=='house' || state.elapsed>=state.rushUntil)) {
     if (--state.boost.left<=0) state.boost=null;
   }
-  if (!automated && state.events.length && !state.stress) serviceEvents(state);
+  if (!automated && !state.auto && state.events.length && !state.stress) serviceEvents(state);
   while (state.sales[0]?.at<state.elapsed-60) state.sales.shift();
   const shop=shopFor(state);
-  if (state.paid>=shop.pads.length) {
+  if (state.paid>=shop.pads.length && !state.auto) {
     const income=state.sales.reduce((sum,sale)=>sum+sale.price,0);
     if (income>=shop.bonusTarget) state.incomeTargetSince ??= state.elapsed;
     else state.incomeTargetSince=null;

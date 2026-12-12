@@ -1,13 +1,14 @@
+import { restoreFinish } from './finishes.js';
 import { restoreService } from './service.js';
 import { breadSteps, mabelRequest, shopFor } from './data/shops.js';
 import { createGame, step, equipmentPrices, setLevel, items, inputLimit, outputLimit } from './engine.js';
 
 export const saveKey='oventoorder_save_v1';
 export const defaults={
-  music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
+  marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
-const persisted=['items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
+const persisted=['finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
 const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
 
@@ -107,6 +108,9 @@ export function hydrate(value,now=Date.now()) {
   state.elapsed=state.tick/30;
   state.nextRush ??= Infinity;
   const clamp=(value,max)=>Number.isInteger(value) ? Math.max(0,Math.min(value,max)) : 0;
+  state.training=clamp(state.training,4);
+  state.assistEnabled=state.assistEnabled===true;
+  restoreFinish(state,saved.game);
   state.items=Object.fromEntries(Object.keys(items).map(id=>[id,clamp(state.items?.[id],2)]));
   const boost=state.boost;
   const left=clamp(boost?.left,Object.hasOwn(items,boost?.id) ? items[boost.id].ticks : 0);

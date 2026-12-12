@@ -1,3 +1,5 @@
+import { menuFor, finishAction, premium } from './finishes.js';
+import { assistStats, canAssist, crewUnlock, interrupt, train } from './engine.js';
 import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
 import { approach, firstShiftSteps, goods, mabelRequest, shopFor, shops } from './data/shops.js';
 import { improve, useItem, boostLabel, outputLimit, acceptMabelOrder, activeStation, buyUpgrade, capacity, claimMabelOrder, createGame, distance, freeSpace, inputsFor, order, step, stepSeconds, trayCount } from './engine.js';
@@ -30,7 +32,8 @@ const requestElement=addLabel('Mabel’s request');
 requestElement.classList.add('request-pin');
 const counterElement=addLabel('Specials');
 counterElement.classList.add('counter-pin');
-counterElement.action=()=>openPanel('specials');
+counterElement.action=()=>openPanel(state.finish || state.paid<specialPad ? 'flavours' : 'specials');
+let markerUntil=0;
 const showPilot=()=>openPanel('request');
 const showVisitors=()=>openPanel('visitors');
 const firstShiftStep=()=>!dev && state.firstShift==='active'
@@ -222,11 +225,12 @@ function reflectSettings() {
 }
 
 function openPanel(name) {
+  interrupt(state);
   const pauseNavigation=name!==panelName;
   panelName=name;
   if (name==='daily') daily(state,Date.now());
   pressed.clear(); resetPointer(); music?.pause(); mix?.pause();
-  if (name==='recipes' || name==='specials') {
+  if (['recipes','specials','flavours','assist'].includes(name)) {
     destination=null;
     state.player.vx=state.player.vz=0;
     state.player.moving=false;
@@ -236,6 +240,29 @@ function openPanel(name) {
   showPanel(name,{
     state,settings,stationNames,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
     shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
+    findMe:()=>{
+      markerUntil=state.tick+60;
+      destination=null;
+      sheet.close();
+    },
+    assist:(upgrade,level)=>{
+      if (!canAssist(state)) return;
+      if (upgrade) train(state,level);
+      else state.assistEnabled=!state.assistEnabled;
+      saveNow(true);
+      openPanel('assist');
+    },
+    finish:(action,id)=>{
+      if (!finishAction(state,action,id,capacity(state))) return;
+      saveNow(true);
+      if (action==='cancel') { openPanel('flavours'); return; }
+      const r=menuFor(state).find(r=>r.id===id);
+      sheet.close();
+      if (action==='sell') {
+        playSound('register_bell');
+        toast(r.name+' · +'+currency(premium(state,r)));
+      } else toast(r.flavour+' · Mixing for '+r.seconds+'s');
+    },
     equip:id=>{
       if (!canEquip(id)) return;
       const slot=outfits[id].slot;
@@ -351,6 +378,12 @@ function react(events, t) {
   let crewNotice;
   if (!credit.hidden && t>=creditUntil) credit.hidden=true;
   for (const event of events) {
+    if (event.kind==='finish_ready') {
+      saveNow(true);
+      playSound('star_1');
+      toast('Flavour ready · Tap Serve at the counter');
+      continue;
+    }
     if (event.kind==='crew_delivery') {
       const worker=shop.helpers.find(helper=>helper.id===event.worker);
       const station=state.stations[event.station];
@@ -404,7 +437,9 @@ function react(events, t) {
     if (event.kind==='rush') playSound('rush_hour_bell');
     if (event.kind==='pad_build') {
       saveNow(true);
-      if (event.pad===visitorPad) toast('A visitor has a request · Open Visitors in Pause');
+      if (event.pad===crewUnlock(shop)) toast('Try idle assistance in Upgrades');
+      if (event.pad===6 && menuFor(state).length) toast('Flavour bar open · Bring '+(shop.id==='diner' ? 'popcorn' : 'bread')+' to the counter');
+      else if (event.pad===visitorPad) toast('A visitor has a request · Open Visitors in Pause');
       if (specials[shop.id].some(r=>r.pad===event.pad)) toast('New recipe · Open the Specials counter in Pause');
       if (event.pad===shop.cashierPad && !announcedCashier) { toast(shop.dispatch ? 'The dispatch clerk collects truck payments.' : 'The cashier collects your sales for you now.'); announcedCashier=true; }
       if (shop.id==='bakery' && event.pad===12) toast('Mabel: Cakes are on sale. Rush Hour starts in five seconds.');
@@ -634,8 +669,11 @@ function hud(now=performance.now()/1000) {
     if (stock && label.hidden) layoutLabel(label,station,height,name,target);
   }
   const playerTag=element('player-tag');
-  playerTag.hidden=shop.id!=='bakery' || state.firstPickup!=null || state.paid>0 || state.sold>0;
-  if (!playerTag.hidden) layoutLabel(playerTag,state.player,1.54,'You');
+  const remaining=assistStats(state.training).delay-Math.floor(state.idle/30);
+  const warning=state.assistEnabled && !state.auto && remaining<=5;
+  const point=view.screen(state.player,1.85);
+  playerTag.hidden=!state.auto && !warning && (state.tick>=markerUntil || trayCount(state.player)>3 || point.y<safeTop);
+  if (!playerTag.hidden) layoutLabel(playerTag,state.player,1.85,state.auto ? state.rest>state.tick ? 'Auto · '+Math.ceil((state.rest-state.tick)/30)+'s' : 'Auto' : warning ? 'Helping in '+remaining+'s · Tap to stop' : 'You ▼');
   const cue=element('floor-cue');
   cue.hidden=true;
   if (floorCue && now<floorCue.until) {
@@ -643,8 +681,11 @@ function hud(now=performance.now()/1000) {
       state.shoppers.find(person=>person.id===floorCue.shopper);
     if (actor) layoutLabel(cue,actor,1.66,floorCue.text);
   }
-  counterElement.hidden=state.paid<specialPad || state.firstShift==='active';
-  if (!counterElement.hidden) layoutLabel(counterElement,counters[shop.id],2.22,'Specials');
+  const job=state.finish;
+  counterElement.hidden=(state.paid<specialPad && !menuFor(state).length) || state.firstShift==='active';
+  if (!counterElement.hidden) layoutLabel(counterElement,counters[shop.id],2.22,job ?
+    job.returning ? 'Collect' : job.left ? 'Mixing · '+Math.ceil(job.left/30)+'s' : '✓ Serve' :
+    state.paid<specialPad ? 'Flavours' : 'Specials');
   const request=state.mabelOrder;
   const requestReady=request?.sold>=mabelRequest.count && !request.claimed;
   const pilot=shop.id==='bakery' && state.paid>=shop.cashierPad && state.firstShift!=='active' && !state.service.active && (!request || requestReady);
@@ -702,7 +743,10 @@ function frame(now) {
     if (stressed && shop.dispatch && query.get('stage')==='finale' && state.tick%150===0) {
       for (const station of Object.values(state.stations)) if (station.dispatch && !station.stock) station.stock=station.capacity;
     }
+    if (pointer || pressed.size) interrupt(state);
+    if (move) markerUntil=0;
     events.push(...step(state, move, false, destination));
+    if (state.auto) destination=null;
     accumulator -= stepSeconds;
   }
   const seconds = now / 1000;
@@ -739,6 +783,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+for (const type of ['pointerdown','keydown']) window.addEventListener(type,()=>interrupt(state),true);
 canvas.addEventListener('pointerdown', event => {
   if (pointer || stressed || event.button !== 0) return;
   startAudio();
@@ -780,7 +825,9 @@ window.addEventListener('pagehide',background);
 window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
-  if (sheet.open && panelName==='specials') openPanel('visitors');
+  if (sheet.open && panelName==='assist') openPanel('upgrade');
+  else if (sheet.open && panelName==='flavours') openPanel('pause');
+  else if (sheet.open && panelName==='specials') openPanel('visitors');
   else if (sheet.open && ['recipes','guide','visitors'].includes(panelName)) openPanel('pause');
   else if (sheet.open) sheet.close();
   else openPanel('pause');
@@ -836,6 +883,7 @@ function progress(id) {
 }
 
 function setupScene() {
+  markerUntil=settings.marker==='Off' ? 0 : state.tick+60;
   destination=null;
   clearTimeout(toast.timer);
   element('notice').hidden=true;
@@ -888,6 +936,7 @@ async function loadShopModels(current) {
 }
 
 function appearance() {
+  view.showRing=settings.marker==='Always' || state.tick<markerUntil;
   if (!native || fullGame || state.outfit?.hand!=='golden_tray') return state;
   return {...state,outfit:{...state.outfit,hand:null}};
 }

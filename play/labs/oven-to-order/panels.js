@@ -1,3 +1,5 @@
+import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
+import { training, assistStats, canAssist } from './engine.js';
 import { counterPanel, illustration, proofText } from './counter.js';
 import { current, focusOptions, offers, ready, requests } from './service.js';
 import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
@@ -57,6 +59,8 @@ export function showPanel(name,context) {
   } else if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
+    button('Find me',context.findMe,true);
+    if (menuFor(state).length) button('Flavour bar',()=>open('flavours'),true);
     if (requests(state).length || offers(state).length) {
       button(ready(state) ? 'Visitors · Claim stamp' : 'Visitors',()=>open('visitors'),true);
       if (offers(state).length) button('Specials counter',()=>open('specials'),true);
@@ -220,8 +224,57 @@ export function showPanel(name,context) {
     button('Daily order',()=>open('daily'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
+  } else if (name==='assist') {
+    heading('Idle assistance');
+    const stats=level=>{
+      const {delay,speed,time}=assistStats(level);
+      return delay+'s idle · '+speed+'% walking speed · '+time+'% transfer time';
+    };
+    paragraph('Your character helps with deliveries while the shop is open. Touch to take over. No building, spending or visitor credit.');
+    paragraph('One trip every 16s after delivery · Up to '+(2+Math.floor(state.training/2))+' items per pickup.');
+    row('Level '+state.training,stats(state.training),'hand_left');
+    button(state.assistEnabled ? 'Turn assistance off' : 'Turn assistance on',()=>context.assist(false));
+    const cost=training[state.training+1];
+    const pad=shop.pads[state.paid];
+    if (cost) {
+      row('Next level',stats(state.training+1),'upgrade');
+      paragraph(price(state.wallet)+' available'+(pad ? ' · '+pad.title+' needs '+price(Math.ceil(pad.cost-state.padSpend)) : ''));
+      const level=state.training;
+      button('Train · '+price(cost),()=>context.assist(true,level)).disabled=state.wallet<cost;
+    } else paragraph('Fully trained');
+    button('Back to upgrades',()=>open('upgrade'),true);
+  } else if (name==='flavours') {
+    heading('Flavour bar');
+    const job=state.finish;
+    const menu=menuFor(state);
+    paragraph(job ? 'The timer runs on the shop floor.' : 'Pick one request. Bring a finished item on your tray and add the flavour here.');
+    for (const r of menu) {
+      if (job && r.id!==job.id) continue;
+      const amount=premium(state,r);
+      const detail=goods[r.base]+' + '+r.flavour+' · '+r.seconds+'s · '+price(Math.round(basePrice(state,r)))+' → '+price(amount);
+      row(r.name,detail,'art/'+r.id).classList.add('ticket');
+      if (!job) {
+        const has=carried(state.player,r.base);
+        button(has ? 'Add '+r.flavour.toLowerCase() : 'Bring '+goods[r.base],()=>context.finish('start',r.id)).disabled=!has;
+      } else if (!job.left) {
+        button('Serve · +'+price(amount),()=>context.finish('sell',r.id));
+      } else {
+        if (job.returning) paragraph('Make room on your tray. Your ingredient is safe here.');
+        else paragraph('Mixing · '+Math.ceil(job.left/30)+'s left');
+        button(job.returning ? 'Collect ingredient' : 'Cancel and return item',()=>context.finish('cancel',r.id),true);
+      }
+    }
+    button('Back to shift',close,true);
+    paragraph('Recipe cards · '+state.cards.length+' / '+finishes.filter(r=>r.shop===shop.id).length,'counter-label');
+    for (const r of finishes.filter(r=>r.shop===shop.id)) {
+      if (state.cards.includes(r.id)) row('✓ '+r.name,r.flavour,'art/'+r.id);
+      else if (r.pad>state.paid) paragraph(r.name+' at build '+r.pad);
+    }
+    if (shop.id==='bakery') paragraph(state.cards.length===3 ? 'Berry apron unlocked · Wear it in Wardrobe' : 'Collect three Bakery cards for a berry apron.');
   } else if (name==='upgrade') {
     heading('Upgrade desk');
+    if (canAssist(state)) button('Idle assistance · '+(state.assistEnabled ? 'On' : 'Off'),()=>open('assist'),true);
+    else paragraph('Idle assistance opens with your first carrier at build '+crewUnlock(shop)+'.');
     if (shop.id==='bakery') button('Improve equipment',()=>open('equipment'),true);
     paragraph(price(state.wallet)+' available','lead');
     const options=focusOptions(state);
@@ -330,7 +383,7 @@ export function showPanel(name,context) {
       if (!reviewShops && !fullGame && (item.shop!=='bakery' || item.stars)) continue;
       const enabled=canEquip(id);
       const equipped=state.outfit?.[item.slot]===id;
-      const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.stars ?
+      const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.cards ? 'Serve three different Bakery flavours' : item.stars ?
         'Earn two Depot stars in this review' : shops[item.shop].title+' · improvement '+item.pad;
       const cell=row(item.title,detail,item.slot==='hat' ? 'wardrobe' : 'stack');
       button(equipped ? 'Remove' : 'Equip',()=>equip(id),true,cell).disabled=!enabled;
@@ -367,6 +420,8 @@ export function showPanel(name,context) {
       toggle.setAttribute('aria-label',label+' '+toggle.textContent.toLowerCase());
       if (typeof value==='boolean') toggle.setAttribute('aria-pressed',String(value));
     }
+    const modes=['Always','On arrival','Off'];
+    button('Player ring · '+settings.marker,()=>change('marker',modes[(modes.indexOf(settings.marker)+1)%3]),true);
     const graphics=row('Graphics','','settings');
     button(settings.graphics==='low' ? 'Lower' : 'Auto',
       ()=>change('graphics',settings.graphics==='low' ? 'auto' : 'low'),true,graphics).setAttribute('aria-label','Graphics '+settings.graphics);

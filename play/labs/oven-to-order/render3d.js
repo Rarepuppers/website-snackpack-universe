@@ -1,3 +1,4 @@
+import { menuFor } from './finishes.js';
 import { counters, specials } from './service.js';
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
@@ -178,6 +179,18 @@ export class BakeryView {
     this.owner.model.position.set(shop.register.x+1,0,shop.register.z-.25);
     this.owner.model.rotation.y = 1.04;
     this.world.add(this.manager.model, this.owner.model);
+    this.playerRing=new THREE.Group();
+    this.world.add(this.playerRing);
+    for (const [inner,outer,colour] of [[.55,.68,'#114c49'],[.45,.55,'#fff1af']]) {
+      const band=new THREE.Mesh(new THREE.RingGeometry(inner,outer,48,1,-Math.PI/2+.18,Math.PI*2-.36),
+        new THREE.MeshBasicMaterial({color:colour}));
+      band.rotation.x=-Math.PI/2;
+      this.playerRing.add(band);
+    }
+    this.apron=new THREE.Group();
+    this.manager.model.add(this.apron);
+    block(this.apron,0,.48,.19,.45,.39,.14,'#c03455');
+    block(this.apron,0,.43,.27,.26,.13,.03,'#ffdf9b');
     this.wearables=new Map();
     this.makeCounter();
     this.badge=this.models.star_badge && this.place('star_badge',0,0);
@@ -229,6 +242,11 @@ export class BakeryView {
     }
     for (const side of [-1,1]) block(counter,side*.76,1.31,-.31,.07,1.63,.07,'#794634');
     for (let i=-2;i<=2;i++) block(counter,i*.34,2.05,0,.34,.16,.95,i%2 ? face : trim).rotation.x=.16;
+    this.pump=new THREE.Group();
+    counter.add(this.pump);
+    block(this.pump,-.62,1.19,.14,.29,.58,.29,'#28675d');
+    block(this.pump,-.49,1.52,.14,.48,.09,.14,face);
+    this.syrup=block(this.pump,-.27,1.37,.14,.07,.25,.07,'#ffbb32');
     this.ticket=block(counter,.47,1.36,.09,.45,.55,.06,face);
     block(counter,.47,1.62,.14,.22,.08,.1,trim);
     this.ticketLight=block(counter,.47,1.35,.14,.28,.15,.04,'#efac3e');
@@ -242,7 +260,9 @@ export class BakeryView {
   drawCounter(state,stacks,now) {
     const {x,z}=counters[state.shopId];
     const menu=specials[state.shopId];
-    this.counter.visible=state.paid>=menu[0].pad && state.firstShift!=='active';
+    const flavours=menuFor(state);
+    this.pump.visible=flavours.length>0;
+    this.counter.visible=flavours.length>0 || state.paid>=menu[0].pad && state.firstShift!=='active';
     if (!this.counter.visible) return;
     const bins=state.service.bins;
     let count=0,complete=false;
@@ -253,6 +273,16 @@ export class BakeryView {
         if (n) stacks[item].push([x-.51+(count%3)*.32,1.07+.19*Math.floor(count/3),z+.24,0,0,.78]);
         if (n) count++;
       }
+    }
+    const job=state.finish;
+    const recipe=job && flavours.find(r=>r.id===job.id);
+    this.syrup.visible=Boolean(recipe && job.left && !job.returning);
+    if (recipe) {
+      const colour={Vanilla:'#fff1ae',Chocolate:'#723822',Strawberry:'#ff5261',Banana:'#ffbf22'}[recipe.flavour];
+      this.syrup.material=paint(colour);
+      this.syrup.scale.y=this.reduced ? .25 : .26+.11*Math.sin(now*9);
+      stacks[recipe.base].push([x-.25,1.07,z+.15,0,0,.78]);
+      complete ||= !job.left;
     }
     this.ticketLight.material=paint(complete ? '#49ad6a' : count ? '#efac3e' : '#9c7362');
     this.seals.forEach((mesh,i)=>mesh.visible=i<state.service.claimed.length);
@@ -310,6 +340,10 @@ export class BakeryView {
     this.webgl.dispose();
     this.shadowGeometry.dispose();
     this.shadowMaterial.dispose();
+    for (const band of this.playerRing.children) {
+      band.geometry.dispose();
+      band.material.dispose();
+    }
     this.payRing.geometry.dispose();
     this.payRing.material.dispose();
     if (this.sign) {
@@ -552,6 +586,16 @@ export class BakeryView {
       this.lift.rotation.y=state.player.heading-Math.PI/2;
     }
     this.drawActor('manager', this.manager, state.player, now);
+    this.apron.visible=state.outfit?.apron==='berry_apron';
+    this.playerRing.visible=this.showRing;
+    this.playerRing.position.set(state.player.x,.045,state.player.z);
+    this.playerRing.rotation.y=state.player.heading;
+    const band=this.playerRing.children[1];
+    if (band.userData.auto!==state.auto) {
+      band.userData.auto=state.auto;
+      const indices=this.playerRing.children[0].geometry.index.array;
+      band.geometry.setIndex(new THREE.BufferAttribute(state.auto ? indices.filter((_,i)=>i%24<12) : indices,1));
+    }
     this.shadow('mabel', this.owner.model);
     pose(this.owner, false, false, now);
     for (const worker of state.helpers) {

@@ -1,4 +1,5 @@
 export const outfits={
+  berry_apron:{title:'Berry apron',slot:'apron',shop:'bakery',cards:3},
   toque:{title:'Chef toque',slot:'hat',shop:'bakery',pad:3},
   diner_hat:{title:'Diner cap',slot:'hat',shop:'diner',pad:5},
   hard_hat:{title:'Hard hat',slot:'hat',shop:'depot',pad:6},
@@ -16,5 +17,6 @@ export function earned(id,progress) {
   const item=outfits[id];
   if (!item) return false;
   const shop=progress(item.shop);
+  if (item.cards) return shop?.cards?.length>=item.cards;
   return item.stars ? shop?.stars>=item.stars : shop?.paid>=item.pad;
 }
