@@ -101,6 +101,7 @@ test('keyboard respects controls and modifiers, announces pages and restores foc
 
 test('phone shelf keeps every complete thumbnail inside its frame',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('/read/');
+  await page.getByRole('button',{name:'Expand all shelves'}).click();
   for(const card of await page.locator('.read-library-card').all()){
     await card.scrollIntoViewIfNeeded();
     await expect.poll(()=>card.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
