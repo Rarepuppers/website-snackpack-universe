@@ -17,7 +17,7 @@ reload. Store, purchase and Restore Purchases flows are simulations.
   44 CSS px minimum touch controls, and labelled status with icons or shape.
 - The four place-card WebPs are illustration concepts made using built-in
   ImageGen. Original PNGs and prompts are in the
-  monorepo’s `apps/whos-hiding/_incoming/m0-concepts-2026-12-11/`.
+  monorepo’s `apps/whos-hiding/_incoming/archive/m0-concepts-2026-12-11/`.
 - The Sticker Book references existing Snack Haul customer portraits at
   website commit `3df47106`.
 - The 17-second Harvest Fair theme and the find cue are original synth sketches.
