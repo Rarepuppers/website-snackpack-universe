@@ -49,3 +49,15 @@ dialog .actions{flex-wrap:wrap}
   header h1{font-size:.95rem}
   footer{flex-wrap:wrap;justify-content:center}
 }
+#fit-page{white-space:nowrap}
+.reaction[data-kind=counter-bell],.reaction[data-kind=windmill],.reaction[data-kind=orchard]{width:130px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px double #fff1a8;box-shadow:0 0 0 14px #ffdc7b80;animation:storybook-ripple 1.6s both}
+@media(prefers-reduced-motion:reduce){
+  .reaction[data-kind=counter-bell],.reaction[data-kind=windmill],.reaction[data-kind=orchard]{animation:none}
+}
+@media(max-width:740px){
+  body[data-grand] #tray button{width:clamp(44px,8vw,60px)}
+  body[data-grand] .tools .button{padding-inline:7px;font-size:.82rem}
+}
+@media(max-width:620px){
+  body[data-grand] footer{flex-wrap:wrap;justify-content:center}
+}

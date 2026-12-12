@@ -1,5 +1,6 @@
-import {targets,golden,secret} from './targets.js?v=2';
-import {harbourTargets,harbourGolden,beacon,bell} from './honey-harbour.js';
+import {targets,golden,secret} from './targets.js?v=3';
+import {harbourTargets,harbourGolden,beacon,bell} from './honey-harbour.js?v=3';
+import {grand} from './bakery-hills-grand.js?v=3';
 
 export const chapters = [
   {
@@ -12,4 +13,5 @@ export const chapters = [
     image:'honey-harbour.webp', alt:'A lantern-lit harbour with a lighthouse, fishing boats and a busy boardwalk.',
     saveKey:'whoshiding_storybook_honey_harbour_v1', targets:harbourTargets, golden:harbourGolden, secrets:[beacon,bell],
   },
+  grand,
 ];

@@ -70,16 +70,19 @@ real target pixels, movement, progression and render budgets.
 
 ## Storybook playtest
 
-Open [Bakery Hills Harvest Fair](storybook/) or
-[Honey Harbour Lighthouse](storybook/honey-harbour.html). Pick a chapter
+Open [Bakery Hills Harvest Fair](storybook/),
+[Honey Harbour Lighthouse](storybook/honey-harbour.html), or
+[Bakery Hills Grand Hunt](storybook/bakery-hills-grand.html). Pick a chapter
 from Places. Each chapter keeps its own progress and links back to the
-3D campaign. Visit online first to cache both chapters.
+3D campaign. Visit Storybook online first for the standard chapters.
+Open Grand Hunt once online before returning to its artwork offline.
 
 Drag to pan, pinch to zoom, or hold and move a finger for a close look.
 The Loupe button centres the magnifier for keyboard and touch players.
-The waterwheel, lighthouse and harbour bell respond to exploration.
+Find 17 characters and objects in Grand Hunt and tap Fit page to see
+the whole fair. The golden snack and three scene reactions are optional.
 
-From this directory, run `node dev/check-storybook.cjs` to check touch
-zoom, all targets, the bonus, the secret, offline saves, replay and the
-3D music rotation. Set `PLAYWRIGHT_HOME` to a website checkout with
-Playwright if this checkout has no dependencies installed.
+From this directory, run `node dev/check-storybook.cjs` to check touch,
+targets, bonuses, offline saves, replay and 3D music rotation. Set
+`PLAYWRIGHT_HOME` to a website checkout with Playwright if this checkout
+has no dependencies installed.

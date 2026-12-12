@@ -1,19 +1,24 @@
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js';
-import {WIDTH, HEIGHT, contains} from './targets.js?v=2';
-import {chapters} from './chapters.js';
-import {layout} from './layout.js';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=3';
+import {chapters} from './chapters.js?v=3';
+import {layout} from './layout.js?v=3';
 
 document.body.innerHTML=layout;
 
 const $ = id => document.getElementById(id);
-const id = /\/honey-harbour(?:\.html)?$/.test(location.pathname)
-  ? 'honey-harbour' : new URLSearchParams(location.search).get('place');
-const chapter = chapters.find(place=>place.id===id) ?? chapters[0];
-const {targets,golden,secrets,saveKey:key}=chapter;
+const id=location.pathname.split('/').pop().replace(/\.html$/,'');
+const query=new URLSearchParams(location.search).get('place');
+const chapter=chapters.find(place=>place.id===id) ?? chapters.find(place=>place.id===query) ?? chapters[0];
+const {targets,golden,secrets,saveKey:key,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
 const art=$('art');
+let image=chapter.image, loadingDetail=false;
 art.alt=chapter.alt;
-art.src=chapter.image;
-$('lens').style.backgroundImage=`url(${chapter.image})`;
+art.src=image;
+$('lens').style.backgroundImage=`url(${image})`;
+$('world').style.width=WIDTH+'px';
+$('world').style.height=HEIGHT+'px';
+$('fit-page').hidden=!chapter.detail;
+if (chapter.detail) document.body.dataset.grand='';
 document.title=chapter.title+' · Who’s Hiding? Storybook';
 document.querySelector('h1 .place').textContent=chapter.title;
 const next=chapters.find(place=>place!==chapter);
@@ -35,8 +40,8 @@ const brief = {targets:[...required.keys()],golden:golden.id};
 let saved;
 try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
 let hunt = createHunt(brief,saved?.hunt);
-let zoom = saved?.camera?.zoom;
-let x = saved?.camera?.x ?? .5, y = saved?.camera?.y ?? .5;
+let zoom = saved?.camera?.zoom ?? chapter.start?.zoom;
+let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
 let scale, regionTimer, noticeTimer, saveTimer, holdTimer, reactionTimer;
 let centreLens=false, heldLens=null;
 let lastShown = [];
@@ -60,11 +65,28 @@ function drawScene() {
   $('zoom-out').disabled=zoom<=1;
   $('zoom-in').disabled=zoom>=3.4;
   renderLens();
+  revealDetail();
 }
 function canvasPoint(clientX,clientY) {
   const r=world.getBoundingClientRect();
   return [(clientX-r.left)/r.width,(clientY-r.top)/r.height];
 }
+function revealDetail() {
+  if (!chapter.detail || image===chapter.detail || loadingDetail || !art.complete || !art.naturalWidth ||
+      (zoom<1.45 && !heldLens && !centreLens)) return;
+  loadingDetail=true;
+  const detail=new Image();
+  detail.src=chapter.detail;
+  void detail.decode().then(()=>{
+    image=chapter.detail;
+    art.src=image;
+    $('lens').style.backgroundImage=`url(${image})`;
+    for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${image})`;
+  }).catch(()=>{});
+}
+art.addEventListener('load',revealDetail,{once:true});
+window.addEventListener('online',()=>{loadingDetail=false;revealDetail();});
+
 function renderLens() {
   const lens=$('lens');
   const point=heldLens??(centreLens?centre():null);
@@ -77,6 +99,7 @@ function renderLens() {
   lens.style.top=clamp(clientY-frame.top+offset,size/2,frame.height-size/2)+'px';
   lens.style.backgroundSize=`${WIDTH*scale*ratio}px ${HEIGHT*scale*ratio}px`;
   lens.style.backgroundPosition=`${size/2-u*WIDTH*scale*ratio}px ${size/2-v*HEIGHT*scale*ratio}px`;
+  revealDetail();
 }
 
 function pan(dx,dy) {
@@ -128,7 +151,7 @@ function renderProgress() {
     const item=document.createElement('li'), button=document.createElement('button'), image=document.createElement('span');
     button.type='button';
     button.setAttribute('aria-label',`${card.name}. ${card.clue}`);
-    image.style.backgroundImage=`url(${chapter.image})`;
+    image.style.backgroundImage=`url(${art.getAttribute('src')})`;
     image.style.backgroundSize=`${WIDTH/side*100}% ${HEIGHT/side*100}%`;
     image.style.backgroundPosition=`${cropX/(WIDTH-side)*100}% ${cropY/(HEIGHT-side)*100}%`;
     button.append(image);
@@ -245,6 +268,11 @@ $('loupe').onclick=()=>{
   renderLens();
   announce(centreLens?'Pan the picture beneath the magnifier.':'Magnifier off.');
 };
+$('fit-page').onclick=()=>{
+  zoom=1; x=y=.5;
+  drawScene();
+  persist();
+};
 $('zoom-out').onclick=()=>zoomCentre(1/1.3);
 $('zoom-in').onclick=()=>zoomCentre(1.3);
 $('gold').onclick=()=>announce(hunt.goldenFound?'Golden snack found':golden.clue);
@@ -291,5 +319,20 @@ if (hunt.goldenFound) mark(golden,'★',true);
 for (const secret of secrets) if (hunt.gags.includes(secret.id.slice(4))) mark(secret,'✿');
 renderProgress();
 if (hunt.doneAt!==null) showResult();
-else if (!hunt.found.length) announce('Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
-if ('serviceWorker' in navigator) void navigator.serviceWorker.register('./offline.js?v=2').catch(()=>{});
+else if (!hunt.found.length) announce(chapter.detail
+  ? 'Start at the bakery. Use Fit page to see the whole fair.'
+  : 'Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
+if ('serviceWorker' in navigator) {
+  const worker='./offline.js?v=3';
+  void navigator.serviceWorker.register(worker).then(()=>{
+    if (!chapter.detail) return;
+    const prepare=()=>{
+      const controller=navigator.serviceWorker.controller;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=3')) return;
+      navigator.serviceWorker.removeEventListener('controllerchange',prepare);
+      controller.postMessage('cache-grand-art');
+    };
+    navigator.serviceWorker.addEventListener('controllerchange',prepare);
+    prepare();
+  }).catch(()=>{});
+}

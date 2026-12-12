@@ -2,8 +2,8 @@
 export const WIDTH = 1672;
 export const HEIGHT = 941;
 
-export const target = (id, name, clue, points) => ({
-  id, name, clue, polygon:points.map(([x,y])=>[x/WIDTH,y/HEIGHT]),
+export const target = (id, name, clue, points, width=WIDTH, height=HEIGHT) => ({
+  id, name, clue, polygon:points.map(([x,y])=>[x/width,y/height]),
   bounds:{
     left:Math.min(...points.map(([x])=>x)), right:Math.max(...points.map(([x])=>x)),
     top:Math.min(...points.map(([,y])=>y)), bottom:Math.max(...points.map(([,y])=>y)),
