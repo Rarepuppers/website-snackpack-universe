@@ -1,7 +1,7 @@
-import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=5';
-import {chapters} from './chapters.js?v=5';
-import {layout} from './layout.js?v=5';
+import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=6';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=6';
+import {chapters} from './chapters.js?v=6';
+import {layout} from './layout.js?v=6';
 
 document.body.innerHTML=layout;
 
@@ -158,7 +158,10 @@ function mark(target, text, bonus=false) {
   $('markers').append(marker);
 }
 function renderProgress() {
-  $('count').textContent=`${hunt.found.length} / ${targets.length}`;
+  const count=$('count');
+  count.textContent=`${hunt.found.length} / ${targets.length}`;
+  count.disabled=hunt.doneAt===null;
+  count.setAttribute('aria-label',hunt.doneAt===null ? count.textContent : 'View hunt results');
   $('gold').textContent=hunt.goldenFound?'★':'☆';
   $('gold').setAttribute('aria-label',hunt.goldenFound?'Golden snack found':'Golden snack clue');
   $('hint').disabled=hunt.doneAt!==null;
@@ -183,8 +186,10 @@ function renderProgress() {
   }));
 }
 function showResult() {
-  const discoveries=hunt.gags.length?` · ${hunt.gags.length} of ${secrets.length} secrets found`:'';
+  const discoveries=` · ${hunt.gags.length} of ${secrets.length} secrets found`;
   $('summary').textContent=`${targets.length} of ${targets.length} found${hunt.goldenFound?' · Golden snack found':''}${discoveries}.`;
+  $('explore').textContent=!hunt.goldenFound || hunt.gags.length<secrets.length
+    ? 'Keep exploring for bonuses' : 'Keep exploring';
   if (!result.open) result.showModal();
 }
 function reactToSecret(hit, fresh) {
@@ -205,11 +210,7 @@ function search(clientX,clientY) {
   const [u,v]=canvasPoint(clientX,clientY);
   const hit=allTargets.find(target=>contains(target.polygon,u,v));
   if (!hit) return;
-  if (hunt.doneAt!==null) {
-    if (secrets.includes(hit)) reactToSecret(hit,false);
-    return;
-  }
-  const event=tap(hunt,hit.id,performance.now());
+  const event=tap(hunt,hit.id,performance.now(),true);
   if (event.type==='found' || event.type==='golden') {
     mark(hit,event.type==='golden'?'★':'✓',event.type==='golden');
     $('region').hidden=true;
@@ -317,6 +318,7 @@ $('hint').onclick=()=>{
   announce(`${card.name}. ${card.clue} Try the ${label}.`);
   persist();
 };
+$('count').onclick=showResult;
 $('explore').onclick=()=>result.close();
 $('replay').onclick=()=>{
   hunt=createHunt(brief);
@@ -368,12 +370,12 @@ if (native) {
   });
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=5';
+  const worker='./offline.js?v=6';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=5')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=6')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

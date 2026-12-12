@@ -3,7 +3,7 @@ export const layout = `<main>
     <a class="button exit" href="../" aria-label="Back to Who’s Hiding">Back</a>
     <h1><small>Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
     <button class="button chapter-menu" id="places" type="button">Places</button>
-    <span class="status" id="count">0 / 10</span>
+    <button class="status" id="count" type="button" disabled>0 / 10</button>
     <button class="icon-button star" id="gold" type="button" aria-label="Golden snack clue">☆</button>
   </header>
   <section id="scene" tabindex="0" aria-label="Illustrated fair. Drag or use arrow keys to pan, use plus and minus to zoom, press Enter to search the centre, or hold a spot to magnify it." aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight + - Enter">
@@ -40,6 +40,6 @@ export const layout = `<main>
 <dialog id="chapters" aria-labelledby="chapters-title">
   <h2 id="chapters-title">Storybook places</h2>
   <nav id="chapter-list" aria-label="Storybook places"></nav>
-  <form method="dialog"><button class="button" type="submit">Keep playing</button></form>
+  <form method="dialog"><button class="button" type="submit" autofocus>Keep playing</button></form>
 </dialog>
 `;
