@@ -78,3 +78,14 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}
   .home-peek::before{background:linear-gradient(0deg,#13271e 4%,#13271eea 34%,#13271e47 60%,transparent 82%)}
   .home-peek .home-title{font-size:clamp(3rem,14vw,5rem)}
 }
+
+#mute .sound-cross,#mute[aria-pressed=true] .sound-waves{display:none}
+#mute[aria-pressed=true] .sound-cross{display:initial}
+#mute[aria-pressed=true]{background:var(--leaf)}
+#find-feedback{position:fixed;z-index:4;pointer-events:none;translate:-50% 0;padding:5px 10px;border:2px solid #416849;border-radius:13px;background:#e8f3d9;color:#183827;font-weight:800;white-space:nowrap}
+#find-feedback.golden{background:#ffe7ae;color:#50330b;border-color:#8a611c}
+#find-ring{position:fixed;width:50px;height:50px;translate:-50% -50%;border:3px solid #f2f9ce;border-radius:50%;box-shadow:0 0 0 2px #42684d;pointer-events:none}
+#glow.on{margin:0;translate:-50% -50%;animation:none;border:2px dashed #fff5bc;box-shadow:0 0 0 2px #4d472f;background:#ffed9629}
+#glow.region{border-radius:15px}
+#hud.calm #tray li.new button{animation:none}
+@media(max-width:360px){#secrets{font-size:.7rem;padding-inline:5px}}

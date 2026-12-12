@@ -1,4 +1,4 @@
-"""Write the three original regional loops to WAV using the Bakery synth."""
+"""Write the original regional and alternate loops to WAV using the Bakery synth."""
 import math
 from pathlib import Path
 import struct
@@ -7,6 +7,16 @@ import wave
 
 RATE = 24000
 SCORES = {
+    "market-morning": {
+        "tempo": .55, "lead": (1, .08, .025), "bass": (1, .13, .05),
+        "chords": [(48, 55, 59, 64), (45, 52, 60, 64), (53, 60, 64, 69), (55, 62, 64, 71)],
+        "melody": [72, 76, 74, 79, 81, 76, 72, 74, 77, 76, 81, 79, 74, 71, 76, 72],
+    },
+    "orchard-stroll": {
+        "tempo": .50, "lead": (1, .17, .07), "bass": (1, .09, .03),
+        "chords": [(50, 57, 62, 66), (55, 62, 67, 71), (52, 59, 64, 67), (57, 64, 67, 73)],
+        "melody": [74, 76, 81, 78, 79, 83, 81, 79, 76, 79, 78, 76, 73, 76, 74, 69],
+    },
     "boardwalk": {
         "tempo": .49, "lead": (1, .11, .16), "bass": (1, .12, .06),
         "chords": [(48, 55, 62, 64), (45, 52, 60, 64), (53, 60, 65, 69), (55, 62, 65, 71)],
@@ -57,5 +67,5 @@ def write(name, score, destination):
 
 if __name__ == "__main__":
     destination = Path(sys.argv[1])
-    for name, score in SCORES.items():
-        write(name, score, destination)
+    for name in sys.argv[2:] or SCORES:
+        write(name, SCORES[name], destination)

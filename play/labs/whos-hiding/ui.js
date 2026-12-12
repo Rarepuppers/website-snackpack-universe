@@ -11,7 +11,7 @@ const iconPaths = {
 };
 const icon = id => id ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[id]}"/></svg>` : '';
 const button = (name, action, style = '', symbol = '', attrs = '') => `<button class="button ${style}" type="button" data-a="${action}" ${attrs}>${icon(symbol)}${name}</button>`;
-const page = (title, body, extra = '') => `<section class="page"><header class="topbar"><div class="left"><button class="icon-button" type="button" data-a="back" aria-label="Back">${icon('back')}</button><h1 id="title">${title}</h1></div>${extra}</header>${body}</section>`;
+const page = (title, body, extra = '', back = 'back') => `<section class="page"><header class="topbar"><div class="left"><button class="icon-button" type="button" data-a="${back}" aria-label="Back">${icon('back')}</button><h1 id="title">${title}</h1></div>${extra}</header>${body}</section>`;
 const rating = (value = 0) => `<span class="stars" aria-label="${value} of 3 stars">${'★'.repeat(value)}${'☆'.repeat(3-value)}</span>`;
 export const totalStars = best => bakery.districts.reduce((n, _, i) => n+(best[i+1] || 0),0);
 export const districtOpen = (best, index) => bakery.districts.slice(0, index).every((_, i) => best[i+1] > 0);
@@ -66,7 +66,7 @@ export function dailyScreen(date,place,result) {
   </div><img src="${imageFor(place)}" alt=""></article>`);
 }
 export function resultScreen(result,elapsed,canPlay) {
-  const { id, clear, sharp, golden, secrets } = result;
+  const { id, clear, sharp, golden, secrets, found } = result;
   const place=placeById(result.placeId);
   const authored=Number.isInteger(id);
   const detail=authored?place.districts[id-1].name:place.name;
@@ -77,7 +77,7 @@ export function resultScreen(result,elapsed,canPlay) {
     : button(id==='daily'?'Daily Hunt':'Back to districts','back','primary');
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
-    <span>${clear?'✓':'○'} Hunt cleared</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
+    <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'}</p><div class="actions">
     ${primary}
     ${id==='daily'&&!canPlay(place)?button('Play this place’s hunts','place','honey','lock',`data-place="${place.id}"`):button('Sticker Book','stickers','','book')}</div></div><img src="${imageFor(place)}" alt=""></article>`);
@@ -96,19 +96,19 @@ export function seekerScreen(stars,selected,portraitFor) {
   <img src="${portraitFor(outfit)}" alt=""><span><span class="card-title">${outfit.name}</span>
   <small>${stars<outfit.stars?`Unlocks at ${outfit.stars} stars`:selected===i?'Wearing':'Try on'}</small></span></button>`).join('')}</div>`,`<span class="badge">${stars} stars</span>`);
 }
-export function settingsScreen(settings,native=false,benchmark=false) {
+export function settingsScreen(settings,native=false,benchmark=false,back='back') {
   const toggle=(key,label)=>`<label class="setting"><span>${label}</span><input type="checkbox" data-setting="${key}" ${settings[key]?'checked':''}></label>`;
   const volume=(key,label)=>`<label class="setting"><span>${label}</span><input type="range" min="0" max="100" data-setting="${key}" value="${settings[key]}"></label>`;
-  return page('Settings',`<div class="settings-grid"><section class="panel settings-group"><h3>Play your way</h3>
+  return page('Settings',`<div class="settings-grid"><section class="panel settings-group"><h3>Display and controls</h3>
   ${toggle('large','Large Targets')}${toggle('calm','Reduce Motion')}${toggle('safe','Colour-blind Safe')}${toggle('left','Left-handed tray')}${toggle('kid','Kid Mode')}
-  </section><section class="panel settings-group"><h3>Sound and touch</h3>${volume('music','Music')}${volume('sound','Sound effects')}${toggle('haptic','Haptics')}
-  </section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
-  ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`);
+  </section><section class="panel settings-group"><h3>Sound and touch</h3>${toggle('muted','Mute game audio')}${toggle('musicOn','Music')}${volume('music','Music volume')}${volume('sound','Sound effects')}${toggle('haptic','Haptics')}
+  </section><section class="panel settings-group"><h3>Find feedback</h3>${toggle('findEffects','Find effects')}</section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
+  ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`,'',back);
 }
 export function pauseScreen(place,id) {
   const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
-  <div class="actions">${button('Resume','on','primary','play')}${button('Restart','restart')}${button('Leave hunt','leave')}</div></div>`;
+  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${button('Restart','restart')}${button('Leave hunt','leave')}</div></div>`;
 }
 export function lockedScreen(place,native=false) {
   return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game</h2>

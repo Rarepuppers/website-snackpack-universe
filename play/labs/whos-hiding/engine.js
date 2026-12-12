@@ -40,6 +40,6 @@ export function compass(s, now) {
   const id = tray(s)[0];
   s.compassAt = now; s.hints++;
   s.compassOn[id] = (s.compassOn[id] || 0) + 1;
-  return { id, narrow: s.compassOn[id] > 3 };
+  return { id, narrow: s.compassOn[id] > 1 };
 }
 export const stars = s => ({ clear: s.doneAt !== null, sharp: s.doneAt !== null && s.hints <= 1, golden: s.doneAt !== null && s.goldenFound });
