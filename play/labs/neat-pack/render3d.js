@@ -220,42 +220,6 @@ export class PackingView {
     return this.themedCache.get(key);
   }
 
-  async shelfImage(progress) {
-    const data = this.manifest.shelf;
-    const room = await this.getAsset(this.manifest.sets?.shelf);
-    if (!room || !data) return null;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f6e5cd');
-    scene.add(room.clone(), new THREE.HemisphereLight(lighting.fill,lighting.bounce,1.7));
-    const lamp = new THREE.DirectionalLight(lighting.warm,1.7);
-    lamp.position.set(-4,8,4);
-    scene.add(lamp);
-    const add = async (file,location,scale = 1) => {
-      const model = (await this.getAsset(file))?.clone();
-      if (!model) return;
-      model.position.set(...location);
-      model.scale.setScalar(scale);
-      model.rotation.y = .14;
-      scene.add(model);
-    };
-    await Promise.all([
-      ...Object.values(data.trophies).slice(0,progress.trophies).map(({file},i) => add(file,data.slots.trophies[i])),
-      ...progress.keepsakes.map(({file,slot}) =>
-        add(file,[(slot-1)*3.03,.35,.82],progress.milestonePage ? .60 : 1)),
-      ...progress.figures.map(({key,index}) => add(this.manifest.figurines[key],data.slots.figurines[index])),
-    ]);
-    if (!this.thumbnailRenderer) {
-      this.thumbnailRenderer = new THREE.WebGLRenderer({ antialias:true,alpha:true });
-      this.thumbnailRenderer.setClearColor(0,0);
-    }
-    const camera = new THREE.OrthographicCamera(-7.7,7.7,5.6,-5.6,.1,60);
-    camera.position.set(3.3,8.9,15.05);
-    camera.lookAt(0,3.5,.05);
-    this.thumbnailRenderer.setSize(700,510);
-    this.thumbnailRenderer.render(scene,camera);
-    return this.thumbnailRenderer.domElement.toDataURL();
-  }
-
   setLevel(state, theme = null) {
     this.state = state;
     this.theme = state.level.world===1 ? theme : null;

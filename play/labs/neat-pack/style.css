@@ -253,7 +253,6 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 .world-map button { display:flex; align-items:center; gap:8px; min-height:47px; text-align:left; }
 .world-map img { width:29px; height:29px; object-fit:contain; }
 .world-map small { margin-left:auto; color:var(--np-muted); text-align:right; }
-#shelf-view { display:block; width:100%; max-height:250px; object-fit:contain; border-radius:var(--np-radius-md); }
 #hub-panel h3 { margin:16px 0 3px; }
 #hub-panel p { margin:5px 0 10px; }
 @media (max-width:380px) {
@@ -279,7 +278,6 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
 #move-panel, #reset-panel { width: min(360px,90vw); color: var(--np-ink); }
 #move-panel h2, #reset-panel h2 { margin-top: 0; }
 #reset-panel form { display: inline-block; }
-#shelf-keepsakes small { display: block; color: var(--np-muted); }
 .bays [data-target] { outline: 2px dashed currentColor; outline-offset: 2px; }
 #help-panel li { margin-block: 7px; }
 .hub-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0 0 9px; }
@@ -288,7 +286,6 @@ button:focus-visible, select:focus-visible, canvas:focus-visible {
   color: inherit; font: inherit; border: 1px solid var(--np-line);
   border-radius: var(--np-radius-sm); background: var(--np-paper);
 }
-#shelf-keepsakes label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block: 6px; }
 
 #hub-panel {
   position:fixed;inset:var(--safe-top) 0 var(--safe-bottom);width:100%;
@@ -393,7 +390,7 @@ html:has(meta[name="neat-pack-native"]):not([data-ready]) .game { visibility:hid
 #help-panel { background:var(--np-paper);border:1px solid var(--np-line);border-radius:20px;padding:16px; }
 #help-panel::backdrop { background:#292e1f84; }
 
-dialog:modal:not(#hub-panel) {
+dialog:modal:not(:is(#hub-panel,#shelf-section)) {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   max-width: min(var(--dialog-width, 100%), calc(100% - 32px - var(--safe-left) - var(--safe-right)));
   max-height: min(var(--dialog-height, 100%), calc(100% - 32px - var(--safe-top) - var(--safe-bottom)));

@@ -24,3 +24,7 @@
 ## Tabletop art finish
 
 - The bakery cooling rack and woven cloth, farmhouse enamel and produce card, and depot ramp detail and dispatch clipboard are original Blender work for Neat Pack. The Home illustrations are new renders of the original farmhouse and depot assets. See `shared-assets/art-source/neat-pack/blender/finish/` and the app art intake in the monorepo.
+
+## Cozy Shelf cabinet
+
+- The cabinet scene and Home crop are original SnackPack Universe Blender renders. The shelf item layers reuse the existing bentos, crates, trophies, figurines and keepsake models. Scene and regeneration scripts are under `shared-assets/art-source/neat-pack/masters/shelf-refresh/` and `shared-assets/art-source/neat-pack/blender/shelf-refresh/` in the monorepo.

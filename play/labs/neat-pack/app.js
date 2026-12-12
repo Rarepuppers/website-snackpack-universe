@@ -11,6 +11,7 @@ import { freePackBoards, replayBoards, sharedSideTable } from './replay.js';
 import { lunchboxClub } from './lunchbox-club.js';
 import { nativeSession } from './native.js';
 import { PackingView } from './render3d.js';
+import { createCozyShelf } from './shelf.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('board');
@@ -22,15 +23,15 @@ const settingsPanel = document.querySelector('.settings');
 const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek','swivel','previous','next',
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
-  'world-map','daily','theme','keepsake','secret-progress','bonus','shelf-view','shelf-progress',
+  'world-map','daily','theme','keepsake',
   'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
-  'shelf-section','piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
+  'piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
   'move-packed','return-to-tray','move-panel','packed-pieces','reset-panel','reset-confirm',
-  'context-tip','defer','resume-deferred','daily-archive','shelf-keepsakes','shelf-page','replay-boards','free-pack','finish-free',
+  'context-tip','defer','resume-deferred','daily-archive','replay-boards','free-pack','finish-free',
   'home-hero','home-art','home-world','home-board','home-progress','home-daily-label','home-trophies','home-settings','home-settings-panel','home-sound',
   'home-help','open-free-pack','free-pack-section','start-stacking','learn-stacking','lesson-tools',
   'intro-goals','intro-goal-text','practise-next',
-  'favorite-board','favorites-section','favorites-list','shuffle-replay','zoom-board','shelf-next',
+  'favorite-board','favorites-section','favorites-list','shuffle-replay','zoom-board',
   'replay-result','delivery-note',
   'lesson-overhang','lesson-support','lesson-exit','lunchbox-club','club-list','club-progress'].map((id) => [id, byId(id)]));
 const stackingLesson = {
@@ -74,6 +75,7 @@ async function start() {
   };
   const story = [...worldOne,...contentLevels,...fridgeExpansion,...depotExpansion]
     .sort((a,b) => a.world-b.world || a.n-b.n);
+  const storyById = new Map(story.map((level) => [level.id,level]));
   const dates = recentDates();
   const params = new URL(location.href).searchParams;
   const labs = params.get('lab')==='1';
@@ -122,6 +124,8 @@ async function start() {
   let badDrops = 0;
   let homeScroll = null;
   let favoriteReturn = null;
+  let shelfReturn = null;
+  let shelfNoticeDirty = false;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   let appActive = true;
@@ -148,6 +152,7 @@ async function start() {
       else if (ui['move-panel'].open) ui['move-panel'].close();
       else if (ui['help-panel'].open) ui['help-panel'].close();
       else if (ui['home-settings-panel'].open) ui['home-settings-panel'].close();
+      else if (shelf.back()) return;
       else if (ui['hub-panel'].open) ui['hub-panel'].close();
       else if (settingsPanel.open) {
         settingsPanel.open = false;
@@ -409,7 +414,7 @@ async function start() {
     view.showObstruction(null);
   }
 
-  function saveProgress(board = true, setting, theme = false, shelf = false, favorite) {
+  function saveProgress(board = true, setting, theme = false, favorite) {
     if (state.level===stackingLesson) {
       if (setting) {
         writeSave(storage,save,levels,{setting});
@@ -420,7 +425,8 @@ async function start() {
     saveBoard(save,state);
     const deferred = finished && save.deferred===state.level.id;
     if (deferred) save.deferred = null;
-    writeSave(storage,save,levels,{ board,setting,theme,deferred,shelf,favorite });
+    writeSave(storage,save,levels,{ board,setting,theme,deferred,favorite,shelfNotice:shelfNoticeDirty });
+    shelfNoticeDirty = false;
     native?.send('save',JSON.stringify(save));
     optionAt(index).textContent = levelLabel(levels[index]);
   }
@@ -566,34 +572,6 @@ async function start() {
     });
   }
 
-  let shelfProgress;
-  let shelfKey;
-  let shelfRendered;
-  let shelfRequest;
-  let shelfVisible = false;
-  function renderShelfPreview() {
-    if (!ui['hub-panel'].open || !shelfProgress || shelfRendered===shelfKey || shelfRequest===shelfKey) return;
-    const key = shelfKey;
-    const progress = shelfProgress;
-    shelfRequest = key;
-    view.shelfImage(progress).then((src) => {
-      if (!src || shelfKey!==key) return;
-      ui['shelf-view'].src = src;
-      ui['shelf-view'].alt = `Cozy Shelf with ${progress.trophies} trophies and ${progress.figures.length} driver figurines. ${progress.keepsakes.length} keepsakes displayed.`;
-      ui['shelf-view'].hidden = false;
-      shelfRendered = key;
-    }).catch(() => {}).finally(() => {
-      if (shelfRequest===key) shelfRequest = undefined;
-    });
-  }
-
-  if (typeof IntersectionObserver==='function') {
-    new IntersectionObserver(([entry]) => {
-      shelfVisible = entry.isIntersecting;
-      if (shelfVisible) renderShelfPreview();
-    },{root:homeScrollArea}).observe(ui['shelf-section']);
-  }
-
   function canFavorite(level) {
     return story.includes(level) || lunchboxClub.includes(level) || replayBoards.includes(level) ||
       freePackBoards.includes(level);
@@ -677,6 +655,52 @@ async function start() {
       (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
   }
 
+  function shelfCollection() {
+    const awards = Object.entries(manifest.shelf.trophies);
+    const packedStory = Object.keys(save.stars).map((id) => storyById.get(id)).filter(Boolean);
+    const trophies = awards.slice(0,Math.floor(packedStory.length / 5)).map(([id,item],slot) => {
+      const goal = (slot + 1) * 5;
+      const awardBoard = packedStory[goal-1];
+      return { ...item,id,note:`From the packing table, for completing ${goal} story boxes.`,
+        level: awardBoard && allowed(awardBoard) ? awardBoard : null };
+    });
+    const driverNames = ['Corgi on the Cob','Belgian Waffle','Bark B. Q.','Booklava'];
+    const drivers = Object.keys(manifest.figurines).flatMap((id,slot) => {
+      const level = storyById.get(figureAt[slot]);
+      return !level || !save.stars[level.id] ? [] : [{
+        id,slot,name:driverNames[slot],note:`A familiar face from ${phases[level.world].name}. Earned in ${level.title}.`,
+        level:allowed(level) ? level : null,
+      }];
+    });
+    const found = secrets.flatMap((id,slot) => {
+      if (!save.secret.includes(id)) return [];
+      const level = storyById.get(secretAt[slot]);
+      return [{ id,...manifest.secrets.items[id],note:`Found tucked away in ${level.title}.`,
+        level:allowed(level) ? level : null }];
+    });
+    const earned = milestones.filter(({boards}) => boards.every(({id}) => save.stars[id])).map((milestone) => ({
+      ...milestone,level:milestone.boards.find(allowed),
+    }));
+    const [nextMilestone] = milestones.flatMap((milestone) => {
+      const { boards } = milestone;
+      const level = boards.find((board) => allowed(board) && !save.stars[board.id]);
+      return level ? [{ ...milestone,level,packed:boards.filter(({id}) => save.stars[id]).length,total:boards.length }] : [];
+    });
+    return { trophies,drivers,found,milestones:earned,nextMilestone,stars:totalStars(),maxStars:story.length*3,
+      maxTrophies:awards.length,maxDrivers:figureAt.length,
+      secretBox:found.length===secrets.length && allowed(secretLevel) ? secretLevel : null };
+  }
+
+  function earnedShelfItems() {
+    const { milestones:earned,drivers,trophies } = shelfCollection();
+    return [...earned,...drivers,...trophies];
+  }
+
+  function markNewShelfItem(id) {
+    save.shelfNew = id;
+    shelfNoticeDirty = true;
+  }
+
   function refreshHub() {
     updateHomeHero();
     refreshDaily();
@@ -689,62 +713,12 @@ async function start() {
     ui['shuffle-replay'].hidden = !replayChoices().length;
     ui['club-progress'].textContent = `${lunchboxClub.filter(({id}) => save.stars[id]).length} of ${lunchboxClub.length} packed`;
     const stars = totalStars();
-    const slots = manifest.shelf?.slots.trophies.length ?? 12;
-    const trophies = Math.min(slots,Math.floor(story.filter(({id}) => save.stars[id]).length/5));
-    const figures = Object.keys(manifest.figurines ?? {}).flatMap((key,index) =>
-      save.stars[figureAt[index]] ? [{ key,index }] : []);
-    ui['home-trophies'].textContent = trophies ? `${trophies} ${trophies===1 ? 'trophy' : 'trophies'} earned` : 'Trophies and keepsakes';
-    ui['shelf-progress'].textContent = `${stars} / ${story.length*3} stars · ${trophies} / ${slots} trophies · ${figures.length} / ${figureAt.length} drivers`;
-    const earned = milestones.filter(({boards}) => boards.every(({id}) => save.stars[id]));
-    const nextKeepsake = milestones.find((milestone) => !earned.includes(milestone) &&
-      milestone.boards.some((level) => allowed(level)));
-    ui['shelf-next'].hidden = !nextKeepsake;
-    if (nextKeepsake) {
-      const packed = nextKeepsake.boards.filter(({id}) => save.stars[id]).length;
-      ui['shelf-next'].textContent = `Next keepsake · ${nextKeepsake.name} · ${packed} of ${nextKeepsake.boards.length} boxes packed`;
-    }
-    ui['shelf-page'].hidden = !earned.length;
-    const milestonePage = earned.length && ui['shelf-page'].value==='milestones';
-    const entries = milestonePage ? earned : secrets.filter((id) => save.secret.includes(id)).map((id) =>
-      ({id,...manifest.secrets.items[id]}));
-    const occupied = new Set();
-    const keepsakes = [];
-    for (const entry of entries) {
-      const { id } = entry;
-      const slot = save.shelf[id];
-      if (slot===undefined || occupied.has(slot)) continue;
-      keepsakes.push({ ...entry,slot });
-      occupied.add(slot);
-    }
-    for (const entry of entries) {
-      if (keepsakes.some(({id}) => id===entry.id)) continue;
-      const slot = secrets.findIndex((_,position) => !occupied.has(position));
-      keepsakes.push({ ...entry,slot });
-      occupied.add(slot);
-    }
-    shelfProgress = {trophies,figures,keepsakes,milestonePage};
-    shelfKey = JSON.stringify([trophies,figures,keepsakes.map(({id,slot}) => [id,slot]),milestonePage]);
-    ui['shelf-view'].hidden = shelfRendered!==shelfKey;
-    if (shelfVisible || typeof IntersectionObserver!=='function') renderShelfPreview();
-    const shelfControls = ui['shelf-keepsakes'];
-    shelfControls.hidden = !keepsakes.length;
-    shelfControls.replaceChildren(...keepsakes.map(({id,slot,name,note}) => {
-      const label = document.createElement('label');
-      const position = document.createElement('select');
-      position.dataset.keepsake = id;
-      position.add(new Option('Automatic',''));
-      for (const [i,name] of ['Left nook','Centre nook','Right nook'].entries()) {
-        position.add(new Option(name,String(i)));
-      }
-      position.value = save.shelf[id]===slot ? String(slot) : '';
-      label.append(name,position);
-      if (!note) return label;
-      const entry = document.createElement('div');
-      const copy = document.createElement('small');
-      copy.textContent = note;
-      entry.append(label,copy);
-      return entry;
-    }));
+    const { trophies,drivers,found,milestones:earned } = shelfCollection();
+    const collected = [...trophies,...drivers,...found,...earned];
+    const fresh = collected.find(({id}) => id===save.shelfNew);
+    ui['home-trophies'].textContent = fresh ? `New · ${fresh.name}` :
+      collected.length ? `${collected.length} collected` : 'Trophies and keepsakes';
+    shelf.refresh();
     ui.theme.replaceChildren(new Option('Bakery Hills',''));
     for (const {id,name,unlockStars} of themes) {
       const option = new Option(stars>=unlockStars ? name : `${name} · ${unlockStars} stars`,id);
@@ -755,17 +729,6 @@ async function start() {
     const deferred = story.find((level) => level.id===save.deferred && allowed(level));
     ui['resume-deferred'].hidden = !deferred;
     ui['resume-deferred'].textContent = deferred ? `Return to ${deferred.title}` : '';
-    ui['secret-progress'].textContent = `${save.secret.length} / 3 keepsakes found`;
-    ui.bonus.hidden = save.secret.length!==secrets.length;
-    if (!ui.bonus.hidden && !ui.bonus.querySelector('img')) {
-      view.assetThumbnail(manifest.secrets?.box?.file).then((src) => {
-        if (!src || ui.bonus.querySelector('img')) return;
-        const image = new Image(38,28);
-        image.alt = '';
-        image.src = src;
-        ui.bonus.prepend(image);
-      });
-    }
     ui['world-map'].replaceChildren(...Object.entries(phases).map(([world,{name,icon,art}]) => {
       const matching = story.map((level,i)=>({level,i})).filter(({level}) => level.world===Number(world));
       const first = matching.find(({level}) => allowed(level) && !save.stars[level.id]) ?? matching[0];
@@ -814,11 +777,17 @@ async function start() {
     finished = true;
     const record = state.level.date ? save.daily : save.stars;
     const key = state.level.date ?? state.level.id;
-    if (!state.level.date && !record[key]) {
+    const firstClear = !state.level.date && !record[key];
+    const previousAwards = firstClear ? new Set(earnedShelfItems().map(({id}) => id)) : null;
+    if (firstClear) {
       earnedNote = milestones.find(({boards}) => boards.includes(state.level) &&
         boards.every(({id}) => id===key || save.stars[id]));
     }
     record[key] = Math.max(record[key] ?? 0,rating.stars);
+    if (previousAwards) {
+      const award = earnedShelfItems().find(({id}) => !previousAwards.has(id));
+      if (award) markNewShelfItem(award.id);
+    }
     if (replayBoards.includes(state.level)) {
       const flags = Number(rating.house) | (Number(rating.tidy) << 1);
       if (flags) save.requests[key] = (save.requests[key] ?? 0) | flags;
@@ -857,7 +826,7 @@ async function start() {
     const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
     ui['replay-result'].hidden = (next===null && !daily) || stackingNext;
-    ui.continue.textContent = daily ? 'Daily archive' : next===null ? 'Replay this box' :
+    ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : daily ? 'Daily archive' : next===null ? 'Replay this box' :
       `Next · ${levels[next].title}`;
     ui.complete.hidden = false;
     message('Box packed.');
@@ -878,6 +847,7 @@ async function start() {
     index = Math.max(0, Math.min(levels.length - 1, number));
     if (levels[index]===secretLevel && save.secret.length<secrets.length) index = 0;
     const level = levels[index];
+    if (shelfReturn?.id!==level.id) shelfReturn = null;
     if (favoriteReturn!==level.id) favoriteReturn = null;
     ui['move-panel'].close();
     ui['reset-panel'].close();
@@ -1447,6 +1417,7 @@ async function start() {
   });
   ui.continue.addEventListener('click', () => {
     if (lessonReturn) exitLesson();
+    else if (shelfReturn?.id===state.level.id) ui.hub.click();
     else if (state.level.date) {
       openHome();
       const archive = ui['daily-archive'].closest('details');
@@ -1462,7 +1433,7 @@ async function start() {
     if (!canFavorite(state.level)) return;
     save.favorites = save.favorites.includes(id) ? save.favorites.filter((saved) => saved!==id) :
       [...save.favorites,id];
-    saveProgress(false,undefined,false,false,id);
+    saveProgress(false,undefined,false,id);
     updateFavoriteButton();
     if (ui['hub-panel'].open) refreshHub();
   });
@@ -1519,9 +1490,29 @@ async function start() {
     }
     updateMusic();
   }
-  ui.hub.addEventListener('click', () => openHome());
+  const shelf = createCozyShelf({
+    manifest,save,collection:shelfCollection,
+    persist(options) {
+      writeSave(storage,save,levels,options);
+      native?.send('save',JSON.stringify(save));
+      if (ui['hub-panel'].open) refreshHub();
+    },
+    launch(level,focusId) {
+      if (!allowed(level)) return;
+      homeScroll = homeScrollArea.scrollTop;
+      ui['hub-panel'].close();
+      shelfReturn = { id:level.id,focusId };
+      const moves = save.boards[level.id];
+      loadLevel(levels.indexOf(level),Boolean(moves && complete(restoreBoard(level,catalogue,moves))));
+    },
+  });
+  ui.hub.addEventListener('click', () => {
+    openHome(!shelfReturn);
+    if (shelfReturn && ui['hub-panel'].open) shelf.show(shelfReturn.focusId);
+  });
   ui['hub-play'].addEventListener('click', () => {
     const target = homeTarget();
+    shelfReturn = null;
     ui['hub-panel'].close();
     if (target!==index || finished) loadLevel(target,target===index);
   });
@@ -1531,11 +1522,7 @@ async function start() {
     section.querySelector('summary').focus({ preventScroll:true });
     section.scrollIntoView({ block:'start' });
   });
-  ui['hub-shelf'].addEventListener('click', () => {
-    ui['shelf-section'].focus({ preventScroll:true });
-    ui['shelf-section'].scrollIntoView({ block:'start' });
-    renderShelfPreview();
-  });
+  ui['hub-shelf'].addEventListener('click', () => shelf.show());
   ui['hub-panel'].addEventListener('close',updateMusic);
   for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list']]) {
     list.addEventListener('click', (event) => {
@@ -1631,27 +1618,6 @@ async function start() {
     ui['hub-panel'].close();
     loadLevel(deferred);
   });
-  ui.bonus.addEventListener('click', () => {
-    ui['hub-panel'].close();
-    loadLevel(bonusIndex);
-  });
-  ui['shelf-page'].addEventListener('change',refreshHub);
-  ui['shelf-keepsakes'].addEventListener('change',(event) => {
-    const position = event.target.closest('[data-keepsake]');
-    if (!position || !save.secret.includes(position.dataset.keepsake)) return;
-    const id = position.dataset.keepsake;
-    if (position.value==='') delete save.shelf[id];
-    else {
-      const slot = Number(position.value);
-      const display = ui['shelf-page'].value==='milestones' ? milestones.map(({id}) => id) : secrets;
-      const other = display.find((item) => item!==id && save.shelf[item]===slot);
-      if (other) delete save.shelf[other];
-      save.shelf[id] = slot;
-    }
-    saveProgress(false,undefined,false,true);
-    refreshHub();
-    ui['shelf-keepsakes'].querySelector(`[data-keepsake="${id}"]`).focus();
-  });
   ui.theme.addEventListener('change', () => setTheme(ui.theme.value,true));
   ui['full-game'].addEventListener('click',() => offer());
   ui['finale-offer'].addEventListener('click',() => offer());
@@ -1661,6 +1627,7 @@ async function start() {
     const secret = ui.keepsake.dataset.secret;
     if (!secrets.includes(secret) || save.secret.includes(secret)) return;
     save.secret.push(secret);
+    markNewShelfItem(secret);
     updateKeepsake();
     saveProgress(false);
     optionAt(bonusIndex).hidden = save.secret.length!==secrets.length;

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="./assets/ui-tokens.css">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./shelf.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -177,7 +178,7 @@
       <summary>Favourites</summary>
       <ul id="favorites-list" class="hub-list"></ul>
     </details>
-    <button id="hub-shelf" class="home-shelf" type="button"><img src="./assets/webp/ui/shelf.webp" alt=""><span><strong>My Cozy Shelf</strong><small id="home-trophies">Trophies and keepsakes</small></span><span aria-hidden="true">›</span></button>
+    <button id="hub-shelf" class="home-shelf" type="button"><img src="./assets/webp/shelf/home.webp" alt=""><span><strong>My Cozy Shelf</strong><small id="home-trophies">Trophies and keepsakes</small></span><span aria-hidden="true">›</span></button>
     <div class="home-footer"><button id="home-help" type="button">How to play</button></div>
     <details>
       <summary>Daily Puzzle archive</summary>
@@ -193,27 +194,65 @@
       <ul id="free-pack" class="hub-list"></ul>
     </details>
     <button id="full-game" class="primary" type="button" hidden>Unlock Full Game</button>
-    <section id="shelf-section" aria-labelledby="shelf-title" tabindex="-1">
-      <h3 id="shelf-title">My Cozy Shelf</h3>
-      <img id="shelf-view" alt="" hidden>
-      <p id="shelf-progress"></p>
-      <p id="shelf-next" hidden></p>
-      <select id="shelf-page" aria-label="Choose a keepsake display" hidden>
-        <option value="found">Found keepsakes</option>
-        <option value="milestones">Milestone keepsakes</option>
-      </select>
-      <div id="shelf-keepsakes" hidden></div>
-    </section>
     <label for="theme">Room theme</label>
     <select id="theme"></select>
-    <section aria-labelledby="secret-title">
-      <h3 id="secret-title">Secret Box</h3>
-      <p id="secret-progress"></p>
-      <button id="bonus" class="primary" type="button" hidden>Open the Secret Box</button>
-    </section>
     </div>
     </div>
     <footer id="home-build" hidden></footer>
+  </dialog>
+  <dialog id="shelf-section" aria-labelledby="shelf-title">
+    <div class="shelf-scroll">
+      <div class="shelf-inner">
+        <header class="shelf-masthead">
+          <button id="shelf-back" type="button" class="shelf-back" autofocus><span aria-hidden="true">‹</span> Home</button>
+          <h2 id="shelf-title">My Cozy Shelf</h2>
+        </header>
+        <div class="shelf-display" aria-label="Keepsake display" role="group">
+          <button type="button" data-shelf-page="found" aria-pressed="true">Found</button>
+          <button type="button" data-shelf-page="milestones" aria-pressed="false">Milestones</button>
+        </div>
+        <div id="shelf-cabinet" class="shelf-cabinet" role="group" aria-label="Display cabinet">
+          <img class="shelf-backdrop" alt="" width="600" height="750">
+          <div id="shelf-objects"></div>
+        </div>
+        <div id="shelf-status" class="shelf-status" hidden>
+          <p id="shelf-message" role="status"></p><button id="shelf-undo" type="button" hidden>Undo</button>
+        </div>
+        <section id="shelf-next" class="shelf-next" aria-labelledby="shelf-next-title" hidden>
+          <img id="shelf-next-art" alt="" width="64" height="64">
+          <div><h3 id="shelf-next-title"></h3><p id="shelf-next-progress"></p></div>
+          <button id="shelf-play-next" type="button">Play next box</button>
+        </section>
+        <section class="shelf-collection" aria-labelledby="shelf-collection-title">
+          <header><h3 id="shelf-collection-title">Collection</h3><p id="shelf-progress"></p></header>
+          <p id="shelf-empty" hidden></p>
+          <ul id="shelf-items"></ul>
+        </section>
+        <section class="shelf-secret" aria-labelledby="secret-title">
+          <h3 id="secret-title">Secret Box</h3>
+          <p id="secret-progress"></p>
+          <button id="shelf-secret-play" type="button" hidden>Open the Secret Box</button>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="shelf-detail" aria-labelledby="shelf-detail-title">
+    <div class="shelf-detail-inner">
+      <button id="shelf-detail-close" class="shelf-cross" type="button" aria-label="Close" autofocus>×</button>
+      <img id="shelf-detail-art" alt="" width="150" height="150">
+      <h2 id="shelf-detail-title"></h2>
+      <p id="shelf-detail-note"></p>
+      <div class="shelf-detail-actions">
+        <button id="shelf-replay" type="button" hidden>Replay box</button>
+        <button id="shelf-move" type="button" hidden>Move</button>
+      </div>
+      <fieldset id="shelf-destinations" hidden>
+        <legend>Choose a nook</legend>
+        <div id="shelf-nooks"></div>
+        <p id="shelf-swap" aria-live="polite" hidden></p>
+        <button id="shelf-confirm-swap" type="button" hidden>Swap keepsakes</button>
+      </fieldset>
+    </div>
   </dialog>
   <dialog id="home-settings-panel" aria-labelledby="home-settings-title">
     <header class="hub-head"><h2 id="home-settings-title">Settings</h2>

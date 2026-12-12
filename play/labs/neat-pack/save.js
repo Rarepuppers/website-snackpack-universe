@@ -34,6 +34,9 @@ export function readSave(storage, levels) {
     shelf: Object.fromEntries(valid && record(raw.shelf) ? Object.entries(raw.shelf)
       .filter(([id,slot]) => shelfItems.includes(id) && Number.isInteger(slot) &&
         slot >= 0 && slot < 3) : []),
+    shelfNew: valid && typeof raw.shelfNew === 'string' && (shelfItems.includes(raw.shelfNew) ||
+      /^(?:trophy_(?:0[1-9]|1[0-2])|corgi_on_the_cob|belgian_waffle|bark_b_q|booklava)$/.test(raw.shelfNew))
+      ? raw.shelfNew : null,
     theme: valid && typeof raw.theme==='string' ? raw.theme : '',
     boards: Object.fromEntries(valid && record(raw.boards) ? Object.entries(raw.boards)
       .filter(([id,moves]) => (ids.has(id) || isDaily(id)) && Array.isArray(moves)) : []),
@@ -73,7 +76,7 @@ export function saveBoard(save, state) {
   else delete save.boards[id];
 }
 
-export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf = false, favorite } = {}) {
+export function writeSave(storage, save, levels, { board = false, setting, theme = false, deferred = false, shelf, shelfNotice = false, favorite } = {}) {
   save.savedAt = Date.now();
   if (!storage) return;
   try {
@@ -95,7 +98,11 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     latest.secret = [...new Set([...latest.secret,...save.secret])];
     if (theme) latest.theme = save.theme;
     if (deferred) latest.deferred = save.deferred;
-    if (shelf) latest.shelf = save.shelf;
+    for (const id of shelf ?? []) {
+      if (Object.hasOwn(save.shelf,id)) latest.shelf[id] = save.shelf[id];
+      else delete latest.shelf[id];
+    }
+    if (shelfNotice) latest.shelfNew = save.shelfNew;
     if (favorite) {
       const saved = new Set(latest.favorites);
       if (save.favorites.includes(favorite)) saved.add(favorite);
@@ -117,5 +124,6 @@ export function writeSave(storage, save, levels, { board = false, setting, theme
     save.secret = latest.secret;
     save.deferred = latest.deferred;
     save.shelf = latest.shelf;
+    save.shelfNew = latest.shelfNew;
   } catch { /* Keep the in-memory board playable. */ }
 }
