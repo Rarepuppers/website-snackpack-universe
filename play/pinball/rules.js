@@ -15,7 +15,7 @@
  * them is a bug.
  */
 
-import { mulberry32 } from './engine.js?v=072b6a2b41';
+import { mulberry32 } from './engine.js?v=83e5afae19';
 
 // ---------------------------------------------------------------------------
 // Tables
@@ -367,6 +367,10 @@ function startMultiball(r) {
 function endMultiball(r) {
   if (!r.multiball) return;
   r.multiball = false;
+  if (r.dockside) {
+    r.dockside.crates = [];
+    push(r, 'reset-bank');
+  }
   r.superJackpotLit = false;
   push(r, 'music', { bed: 'calm' });
   note(r, 'Multiball over', 'info');
@@ -490,7 +494,7 @@ function majorShot(r, kind, basePoints) {
 
 export const DOCKSIDE_ASSIGNMENTS = [
   { id: 1, name: 'Cargo Transfer', time: 40, shots: ['ramp-right', 'ramp-right', 'saucer'], award: 200000 },
-  { id: 2, name: 'Rescue Nutmeg', time: 30, shots: ['service-tunnel', 'orbit-left'], award: 260000 },
+  { id: 2, name: 'Track the Pod', time: 30, shots: ['service-tunnel', 'orbit-left'], award: 260000 },
   { id: 3, name: 'Supply Run', time: 40, shots: ['bank', 'lock'], award: 300000 },
 ];
 export const DOCKSIDE_SHOTS = {
@@ -510,7 +514,8 @@ function docksideAssignment(r) {
 function docksideProgress(r, shot) {
   const d = r.dockside;
   if (r.multiball) {
-    const jackpotShot = r.jackpotsCollected === 0 ? 'ramp-right' : r.jackpotsCollected === 1 ? 'orbit-left' : null;
+    const stage = r.jackpotsCollected % 3;
+    const jackpotShot = stage === 0 ? 'ramp-right' : stage === 1 ? 'orbit-left' : null;
     if (shot === jackpotShot) {
       add(r, r.jackpot);
       r.jackpotsCollected += 1;
@@ -518,9 +523,10 @@ function docksideProgress(r, shot) {
       d.jackpot = true;
       note(r, 'JACKPOT', 'jackpot');
       push(r, 'sound', { name: 'jackpot' });
-    } else if (r.jackpotsCollected === 2 && shot === 'saucer') {
+    } else if (stage === 2 && shot === 'saucer') {
       add(r, POINTS.superJackpot);
       r.jackpotsCollected += 1;
+      r.jackpot = POINTS.jackpot;
       note(r, 'SUPER JACKPOT', 'jackpot');
       push(r, 'sound', { name: 'super-jackpot' });
     }
@@ -540,6 +546,8 @@ function docksideProgress(r, shot) {
     }
     return;
   }
+  // An incidental bank clear must not block an already qualified finale.
+  if (d.assignment?.id === 3 && d.jackpot && !d.rescued && shot === 'saucer') d.assignment = null;
   if (d.assignment) {
     const assignment = docksideAssignment(r);
     if (assignment.shots[d.assignment.index] !== shot) return;
@@ -551,6 +559,12 @@ function docksideProgress(r, shot) {
     updateRank(r);
     note(r, assignment.name + ' complete', 'mission-done');
     push(r, 'sound', { name: 'mission-complete' });
+    return;
+  }
+  // Hatch is reserved for the finale. The bank can still start Supply Run.
+  if (shot === 'bank' && d.jackpot && !d.rescued && r.missionsDone.length === 2) {
+    d.assignment = { id: 3, timeLeft: DOCKSIDE_ASSIGNMENTS[2].time, index: 1 };
+    note(r, 'Supply Run · Shoot Cargo Lock', 'mission-start');
     return;
   }
   if (shot !== 'saucer') return;
@@ -573,12 +587,12 @@ function docksideProgress(r, shot) {
 function docksideShotHints(r) {
   const d = r.dockside;
   if (r.multiball) {
-    const shot = ['ramp-right', 'orbit-left', 'saucer'][r.jackpotsCollected];
-    return { title: 'Dockside Multiball', detail: shot ? (r.jackpotsCollected === 2 ? 'Super jackpot' : 'Jackpot') : 'Keep both balls in play', shots: shot ? [shot] : [] };
+    const shot = ['ramp-right', 'orbit-left', 'saucer'][r.jackpotsCollected % 3];
+    return { title: 'Dockside Multiball', detail: shot ? (r.jackpotsCollected % 3 === 2 ? 'Super jackpot' : 'Jackpot') : 'Keep both balls in play', shots: shot ? [shot] : [] };
   }
   if (d.finale) {
     const shots = DOCKSIDE_FINALE_SHOTS.filter((shot) => !d.finale.shots.includes(shot));
-    return { title: 'Dockside Rescue', detail: `${d.finale.shots.length}/3 routes · ${Math.ceil(d.finale.timeLeft)}s`, shots: shots.length ? [shots[0]] : ['saucer'] };
+    return { title: 'Commander Rescue', detail: `${d.finale.shots.length}/3 routes · ${Math.ceil(d.finale.timeLeft)}s`, shots: shots.length ? shots : ['saucer'] };
   }
   if (d.assignment) {
     const assignment = docksideAssignment(r);
@@ -587,10 +601,13 @@ function docksideShotHints(r) {
     const progress = shot === 'bank'
       ? `${d.crates.length}/3 targets`
       : `${d.assignment.index}/${assignment.shots.length} steps`;
+    if (assignment.id === 3 && d.jackpot && !d.rescued) {
+      return { title: 'Supply Run', detail: `${time}s · or Hatch for finale`, shots: ['lock', 'saucer'] };
+    }
     return { title: assignment.name, detail: `${progress} · ${time}s`, shots: [shot === 'lock' && !r.lockLit ? 'bank' : shot] };
   }
   if (!d.rescued && r.missionsDone.length >= 2 && d.jackpot) {
-    return { title: 'Rescue is ready', detail: 'Start the finale', shots: ['saucer'] };
+    return { title: 'Rescue is ready', detail: r.missionsDone.length === 2 ? 'Finale · or Bank for Supply Run' : 'Start the finale', shots: ['saucer'] };
   }
   if (r.lockLit) {
     return { title: 'Lock is ready', detail: `${r.locks}/2 balls locked`, shots: ['lock'] };
@@ -791,6 +808,11 @@ export function applyEvent(r, e) {
 
     case 'drain':
       breakCombo(r);
+      // A partial multiball drain must never leave a pending save.
+      if (r.dockside && r.multiball) break;
+      // fall through
+    case 'ball-lost':
+      if (e.type === 'ball-lost' && !(r.dockside && r.multiball)) break;
       // Tilting kills the save too: a tilted ball is forfeit, which is the
       // whole point of the penalty.
       if (r.ballSave > 0 && r.ballSaveArmed && !r.tilted) {
@@ -882,6 +904,14 @@ export function endOfBallBonus(r) {
   return base * r.bonusMultiplier;
 }
 
+// Endless replaces the ball without paying a numbered-ball bonus.
+export function resetEndlessBall(r) {
+  if (r.modeId !== 'endless' || !r.dockside) return;
+  r.bonus = { bumpers: 0, ramps: 0, targets: 0 };
+  nextBall(r);
+  r.ball -= 1;
+}
+
 export function nextBall(r) {
   const bonus = endOfBallBonus(r);
   if (bonus > 0) { add(r, bonus); note(r, `Bonus ${bonus.toLocaleString()}`, 'bonus'); }
@@ -889,6 +919,7 @@ export function nextBall(r) {
   armBallSave(r);
   r.bonus = { bumpers: 0, ramps: 0, targets: 0 };
   r.tilted = false;
+  if (r.dockside && r.multiball) endMultiball(r);
   r.multiball = false;
   if (r.dockside) {
     r.ballSave = 0;

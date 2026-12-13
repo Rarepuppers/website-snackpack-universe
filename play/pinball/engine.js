@@ -33,7 +33,7 @@ import {
   WALLS, BUMPERS, BUMPER_KICK, SLING_KICK, SLING_THRESHOLD,
   DROP_TARGETS, SPINNER, SAUCERS, ROLLOVERS, RAMPS, KICKBACK,
   FLIPPERS, FLIPPER_MOTOR, MODES, MAT,
-} from './table.js?v=072b6a2b41';
+} from './table.js?v=83e5afae19';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -508,6 +508,8 @@ function checkTriggers(ball, world, dt) {
   if (ball._saucerCool > 0) ball._saucerCool -= dt;
   for (const s of world.saucers) {
     if (s.ball || ball._saucerCool > 0) continue;
+    // A tilted Dockside ball cannot trigger the rules command that ejects a lock.
+    if (world.tilted && s.id === 'lock' && world.table.ramps.some(r => r.id === 'service-tunnel')) continue;
     if (Math.hypot(ball.x - s.x, ball.y - s.y) < s.r) {
       const speed = Math.hypot(ball.vx, ball.vy);
       // A scoop catches most balls that enter it. Too tight a threshold and
