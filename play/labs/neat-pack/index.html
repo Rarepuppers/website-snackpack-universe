@@ -68,6 +68,17 @@
       <button id="learn-stacking" class="lesson-entry" type="button" hidden>Practise stacking</button>
     </div>
     <div class="board-wrap">
+      <div id="camera-bar" hidden>
+        <button id="scale-board" type="button">Zoom +</button>
+        <button id="pan-mode" type="button" hidden>Move view</button>
+        <button id="fit-board" type="button" hidden>Fit</button>
+        <div id="camera-arrows" hidden>
+          <button aria-label="Look left" data-x="-1" data-y="0">←</button>
+          <button aria-label="Look up" data-x="0" data-y="-1">↑</button>
+          <button aria-label="Look down" data-x="0" data-y="1">↓</button>
+          <button aria-label="Look right" data-x="1" data-y="0">→</button>
+        </div>
+      </div>
       <canvas id="board" tabindex="0" aria-label="Packing board"
         aria-describedby="board-help"></canvas>
       <p id="board-help" class="sr-only">Tap a tray item, then tap the board to place it. Choose Move packed piece to select an item already in the box. Use the arrow keys or Cell controls to aim, Enter or Place to confirm and Escape to cancel.</p>
@@ -108,7 +119,7 @@
         <button type="button" id="undo"><img src="./assets/webp/ui/undo.webp" alt="">Undo</button>
         <button type="button" id="hint"><img src="./assets/webp/ui/hint.webp" alt="">Hint</button>
         <button type="button" id="peek" aria-pressed="false" aria-description="Tap to toggle the layer view. Hold for a momentary peek." hidden><img src="./assets/webp/ui/eye.webp" alt="">Peek</button>
-        <button type="button" id="swivel"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
+        <button type="button" id="swivel" title="Rotate view 90°"><img src="./assets/webp/ui/swivel.webp" alt="">Swivel</button>
         <button type="button" id="move-packed" aria-haspopup="dialog" aria-label="Move packed piece" hidden>Move</button>
         <button type="button" id="return-to-tray" hidden>Return to tray</button>
       </div>
@@ -170,6 +181,22 @@
     <button id="resume-deferred" type="button" hidden></button>
     <h3 class="home-worlds-title">Worlds</h3>
     <div id="world-map" class="world-map" aria-label="Worlds"></div>
+    <h3 class="home-worlds-title">Puzzle collections</h3>
+    <details class="pack-row">
+      <summary>Little Lunch Lessons <small id="learn-progress"></small></summary>
+      <p>Start small · 12 free puzzles with Mabel</p>
+      <ul id="learn-list" class="hub-list"></ul>
+    </details>
+    <details class="pack-row">
+      <summary>Weekend Away <small id="away-progress"></small></summary>
+      <p>Pack for a seaside trip · Six free bags</p>
+      <ul id="away-list" class="hub-list"></ul>
+    </details>
+    <details class="pack-row">
+      <summary>Big Table <small id="big-progress"></small></summary>
+      <p id="big-note"></p>
+      <ul id="big-list" class="hub-list"></ul>
+    </details>
     <details id="lunchbox-club">
       <summary>Lunchbox Club <small id="club-progress"></small></summary>
       <ul id="club-list" class="hub-list"></ul>
@@ -222,6 +249,16 @@
           <img id="shelf-next-art" alt="" width="64" height="64">
           <div><h3 id="shelf-next-title"></h3><p id="shelf-next-progress"></p></div>
           <button id="shelf-play-next" type="button">Play next box</button>
+        </section>
+        <section id="trip-souvenirs" hidden>
+          <figure id="picnic-print" hidden>
+            <img id="picnic-0" src="./assets/webp/launch/home_bento.webp" alt="Picnic lunch" hidden>
+            <img id="picnic-1" src="./assets/webp/launch/home_farmhouse.webp" alt="Farm stop" hidden>
+            <img id="picnic-2" src="./assets/webp/launch/home_depot.webp" alt="Picnic delivery" hidden>
+            <figcaption id="picnic-caption"></figcaption>
+          </figure>
+          <p id="travel-tag" hidden></p>
+          <label id="lining-choice" hidden><input id="lining" type="checkbox"> Seaside suitcase lining</label>
         </section>
         <section class="shelf-collection" aria-labelledby="shelf-collection-title">
           <header><h3 id="shelf-collection-title">Collection</h3><p id="shelf-progress"></p></header>

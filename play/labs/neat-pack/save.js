@@ -5,7 +5,7 @@ const keepsakes = ['secret_pick','secret_feather','secret_button'];
 const shelfItems = [...keepsakes,'milestone_picnic','milestone_pantry','milestone_dispatch'];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const defaults = { sound: false, music: false, haptics: false, leftHanded: false,
-  reducedMotion: false, largeText: false };
+  reducedMotion: false, largeText: false, lining: false };
 const matchingStoryLevel = (levels,id) => levels.some((level) => level.n && !level.date && level.id===id);
 const record = (value) => value && typeof value === 'object' && !Array.isArray(value);
 

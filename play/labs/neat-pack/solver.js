@@ -2,7 +2,7 @@ import { acceptsCargo, canUnpack, drop, lift, orient, preview, score } from './e
 
 const inputCache = new WeakMap();
 
-function catalogPlacements(state) {
+function cellMasks(state) {
   const [w, d, h] = state.size;
   const bit = (x, z, y) => 1n << BigInt(x + w * (z + d * y));
   const mask = (cells) => cells.reduce((sum, cell) => sum | bit(...cell), 0n);
@@ -22,6 +22,12 @@ function catalogPlacements(state) {
     const shape = mask(cells);
     return { mask:shape, above:above & ~shape, below:below & ~shape, onTop:onTop & ~shape, under:under & ~shape };
   };
+  return {blockers,all,encode};
+}
+
+function catalogPlacements(state) {
+  const [w,d,h]=state.size;
+  const {blockers,all,encode}=cellMasks(state);
   const byProp = new Map();
   for (const { prop, item } of state.items) {
     if (byProp.has(prop)) continue;
@@ -166,7 +172,7 @@ function fromKnownLayout(state) {
   if (!solution) return null;
   const used = new Set();
   const targets = [];
-  const { encode } = catalogFor(state);
+  const { encode } = inputCache.get(state) ?? cellMasks(state);
   const candidates = solution.map((move) => {
     const { id,x,z,y,rotation,tipped } = move;
     const pose = orient(state.items[id].item,rotation,tipped);

@@ -1,3 +1,4 @@
+import { travel } from './travel.js';
 /**
  * The Phase 0 catalogue is also the art checker’s source. Coordinates and
  * extents share the same order: [width/X, depth/Z, height/Y].
@@ -105,4 +106,4 @@ export async function loadCatalogue() {
   return parseCatalogue(await response.json());
 }
 
-export const itemName = (id) => names[id] ?? id;
+export const itemName = (id) => names[id] ?? travel[id]?.[0] ?? id;

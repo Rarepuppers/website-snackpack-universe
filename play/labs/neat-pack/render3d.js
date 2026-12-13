@@ -1,3 +1,5 @@
+import { travelModel } from './travel-models.js';
+import { travel } from './travel.js';
 import * as THREE from './vendor/three.module.min.js';
 import { readGLB } from './glb.js';
 import { recolourBento } from './theme-asset.js';
@@ -162,12 +164,14 @@ export class PackingView {
 
   getAsset(file) {
     if (!file) return Promise.resolve(null);
-    if (!this.assetCache.has(file)) this.assetCache.set(file, glbMesh(file).catch(() => null));
+    if (!this.assetCache.has(file)) this.assetCache.set(file,
+      file.startsWith('travel:') ? Promise.resolve(travelModel(file.slice(7))) : glbMesh(file).catch(() => null));
     return this.assetCache.get(file);
   }
 
   itemFile(id) {
     const { prop } = this.state.items[id];
+    if (Object.hasOwn(travel,prop)) return 'travel:'+prop;
     const definition = this.manifest.models?.[prop];
     if (!definition) return null;
     const variants = definition.variants ?? [];
@@ -240,6 +244,7 @@ export class PackingView {
     this.peeking = false;
     this.moving = null;
     this.camera.zoom = 1;
+    this.shift = new THREE.Vector2();
     this.showObstruction(null);
     this.turn = 0;
     this.canvas.setAttribute('aria-label', 'Packing board, view 1 of 4');
@@ -266,7 +271,8 @@ export class PackingView {
       // Keep the original rounded wood apron around the refinished surface.
       this.box(scenery,[w/2,-.059,d/2-.78],[worktop[0],.056,worktop[1]],counter);
     }
-    this.getAsset(this.theme?.set ?? this.manifest.sets?.[key]).then((asset) => {
+    const cleanTable = ['big','away'].includes(state.level.collection) || state.level.id==='learn-12';
+    if (!cleanTable) this.getAsset(this.theme?.set ?? this.manifest.sets?.[key]).then((asset) => {
       if (!asset || this.state !== state) return;
       const room = asset.clone();
       room.position.set(w/2-4,0,d/2-4);
@@ -274,7 +280,7 @@ export class PackingView {
       scenery.add(room);
       this.draw();
     });
-    const accentFile = !this.theme && this.manifest.accents?.[key];
+    const accentFile = !cleanTable && !this.theme && this.manifest.accents?.[key];
     if (accentFile) this.getAsset(accentFile).then((asset) => {
       if (!asset || this.state!==state) return;
       const accent = asset.clone();
@@ -285,6 +291,18 @@ export class PackingView {
     });
     const container = state.level.container;
     const kit = this.manifest.containers?.[container.id]?.parts ?? {};
+    if (state.level.collection==='away') {
+      const leather='#984e35';
+      this.box(this.containerVisual,[w/2,.05,-.33],[1.45,.15,.15],leather);
+      for (const x of [w/2-.65,w/2+.65]) this.box(this.containerVisual,[x,.05,-.17],[.15,.15,.4],leather);
+      for (const x of [.4,w-.4]) if (!state.blocked.some(([a,b])=>a===Math.floor(x) && b===d-1)) this.box(this.rim,[x,.28,d+.085],[.34,.27,.11],'#ebb55c');
+      if (this.lining) {
+        for(let x=0;x<w;x++) for(let z=0;z<d;z++) {
+          if (!state.blocked.some(([a,b])=>a===x && b===z))
+            this.box(this.containerVisual,[x+.5,.012,z+.5],[.965,.025,.965],(x+z)%2 ? '#afe0d7' : '#d7f2e6');
+        }
+      }
+    }
     if (container.clipped) {
       this.buildClippedBento(w,d,state.blocked,kit);
       this.resize();
@@ -397,8 +415,22 @@ export class PackingView {
   }
 
   swivel(direction) {
+    this.shift.rotateAround(new THREE.Vector2(),-direction*Math.PI/2);
     this.turn = (this.turn + direction + 4) % 4;
     this.canvas.setAttribute('aria-label', `Packing board, view ${this.turn + 1} of 4`);
+    this.resize();
+  }
+
+  setScale(value) {
+    this.camera.zoom=value;
+    if (value===1) this.shift.set(0,0);
+    this.resize();
+  }
+
+  panBy(dx,dy) {
+    const cam=this.camera;
+    this.shift.x+=dx*(cam.right-cam.left)/cam.zoom;
+    this.shift.y+=dy*(cam.top-cam.bottom)/cam.zoom;
     this.resize();
   }
 
@@ -412,10 +444,20 @@ export class PackingView {
     if (!this.state || !width || !height) return;
     const [w,d,h] = this.state.size;
     const aspect = width / height;
-    const half = Math.max((w+d)*.43/aspect, (w+d)*.34 + .36*h);
+    const flat = this.state.level.collection==='big' || this.state.level.id==='learn-12';
+    const [across,down]=this.turn%2 ? [d,w] : [w,d];
+    const half = flat ? Math.max((across+.65)/aspect,down+1.8)/2 : Math.max((w+d)*.43/aspect, (w+d)*.34 + .36*h);
     const target = new THREE.Vector3(w/2, (h-1)*.20+.16, d/2);
-    const offset = new THREE.Vector3(5.4,11.2,5.9)
+    const offset = (flat ? new THREE.Vector3(0,15,2.6) : new THREE.Vector3(5.4,11.2,5.9))
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.turn * Math.PI/2);
+    if (flat) {
+      const limitX=Math.max(0,(across+.65)/2-half*aspect/this.camera.zoom);
+      const limitY=Math.max(0,(down+1.8)/2-half/this.camera.zoom);
+      this.shift.x=THREE.MathUtils.clamp(this.shift.x,-limitX,limitX);
+      this.shift.y=THREE.MathUtils.clamp(this.shift.y,-limitY,limitY);
+      target.add(new THREE.Vector3(this.shift.x,0,this.shift.y)
+        .applyAxisAngle(THREE.Object3D.DEFAULT_UP,this.turn*Math.PI/2));
+    }
     this.camera.position.copy(target).add(offset);
     this.camera.lookAt(target);
     this.camera.left = -half*aspect;
@@ -557,7 +599,9 @@ export class PackingView {
     if (proposal) {
       for (const [x,z,y] of footprint(proposal.cells)) {
         const g = new THREE.Mesh(this.ghostPlane, this.ghostMaterials[proposal.kind]);
-        g.position.set(x+.5, y+.035, z+.5);
+        const surface = proposal.code==='occupied' || proposal.code==='cutout' ?
+          this.columnHeights.get([x,z].join()) ?? 0 : y;
+        g.position.set(x+.5, surface+.035, z+.5);
         this.ghost.add(g);
       }
       if (proposal.kind==='fit') {

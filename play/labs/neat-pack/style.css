@@ -397,3 +397,29 @@ dialog:modal:not(:is(#hub-panel,#shelf-section)) {
 }
 #help-panel { --dialog-width: min(420px,90vw); }
 #move-panel, #reset-panel { --dialog-height: 80vh; }
+
+.pack-row summary small { float:right; color:#615541; font-variant-numeric:tabular-nums; }
+.pack-row > p { font-size:.9rem; margin:0 0 8px; }
+#camera-bar { position:absolute; top:5px; left:6px; z-index:2; max-width:calc(100% - 12px); }
+#camera-bar button { min-height:44px; min-width:44px; font-size:13px; padding:5px 10px; }
+#camera-arrows { margin-top:4px; }
+#camera-arrows button { font-size:20px; }
+#board.panning { cursor:grab; outline:3px solid #497765; outline-offset:-3px; }
+#trip-souvenirs { padding:12px; background:#fff6dc; border:1px solid #dab98a; border-radius:16px; }
+#picnic-print { margin:0; text-align:center; }
+#picnic-print img { width:30%; aspect-ratio:1; object-fit:cover; border-radius:12px; }
+#travel-tag { background:#ffcf74; color:#4e3114; padding:10px; border-radius:18px 5px 5px 18px; }
+#travel-tag.stitched { outline:2px dashed #7e4f28; outline-offset:-5px; }
+#lining-choice { padding:12px 0; }
+#camera-bar button {
+  background:var(--np-paper); border:1px solid var(--np-line); border-radius:12px;
+  font-weight:750; box-shadow:0 2px 0 #b487595c;
+}
+#pan-mode[aria-pressed=true] { background:var(--np-fit-fill); }
+.board-wrap:has(#camera-bar:not([hidden])) #board { top:50px; height:calc(100% - 50px); }
+.tray button[data-copies] { position:relative; }
+.tray button[data-copies]:not([data-copies="1"])::after {
+  content:attr(data-copies); position:absolute; top:2px; right:2px;
+  background:#385644; color:white; border-radius:50%; padding:2px; min-width:16px;
+}
+.completion { overflow:auto; }

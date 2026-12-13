@@ -78,17 +78,17 @@ export function placementProbe(state) {
 function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
   const entry = findItem(state, id);
   if (!entry || (!moving && state.placements.has(id)) || !Number.isInteger(x) || !Number.isInteger(z)) return null;
-  if (state.source?.placements.has(id)) return { kind:'rule', reason:'Lift this item out of the incoming crate first.', cells:[] };
+  if (state.source?.placements.has(id)) return { kind:'rule', code:'incoming', reason:'Lift this item out of the incoming crate first.', cells:[] };
   if (tipped && state.level.world === 1) {
-    return { kind: 'rule', reason: 'Tipping unlocks after Morning Bento.', cells: [] };
+    return { kind: 'rule', code:'tip-locked', reason: 'Tipping unlocks after Morning Bento.', cells: [] };
   }
   const pose = orient(entry.item, rotation, tipped);
-  if (!pose) return { kind: 'rule', reason: 'Keep this item upright.', cells: [] };
+  if (!pose) return { kind: 'rule', code:'upright', reason: 'Keep this item upright.', cells: [] };
   const [width, depth, ceiling] = state.size;
   const [w, d] = pose.size;
   if (x < 0 || z < 0 || x + w > width || z + d > depth) {
-    return { kind: 'blocked', reason: 'Move the whole item inside the box.',
-      cells: placedCells(pose, [x, z, 0]) };
+    return { kind: 'blocked', code:'outside', reason: 'Move the whole item inside the box.',
+      cells: placedCells(pose, [x, z, 0]).filter(([a,b])=>a<0 || b<0 || a>=width || b>=depth) };
   }
   occupied ??= occupancy(state);
   let y = ceiling;
@@ -96,16 +96,24 @@ function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
   const cells = placedCells(pose, [x, z, y]);
   // A rejected piece stays on the blocking surface for the preview.
   if (y + pose.size[2] > ceiling) {
-    return { kind: 'blocked', reason: 'There is no room above these items.', cells };
+    if (ceiling===1) {
+      const base = placedCells(pose,[x,z,0]);
+      const blocked = base.filter(cell=>occupied.has(key(cell)));
+      const cutout = blocked.some(cell=>occupied.get(key(cell))===-1);
+      return {kind:'blocked',code:cutout?'cutout':'occupied',
+        reason:cutout?'Keep the whole piece inside the rim.':'That space is taken. Try another gap.',
+        cells:blocked.length ? blocked : base};
+    }
+    return { kind: 'blocked', code:'ceiling', reason: 'There is no room above these items.', cells };
   }
-  const fail = (reason) => ({ kind: 'rule', reason, cells });
+  const fail = (code,reason,affected=cells) => ({kind:'rule',code,reason,cells:affected});
   const container = state.level.container;
   if (!acceptsCargo(container,entry.item,cells)) {
     const category = container.category ?? entry.item.tags.find((tag) => ['dry','cold','fresh'].includes(tag));
     if (container.zones && category) {
-      return fail(`Use the ${category[0].toUpperCase() + category.slice(1)} bay for this item.`);
+      return fail('bay',`Use the ${category[0].toUpperCase() + category.slice(1)} bay for this item.`);
     }
-    return fail(`Only ${category} cargo belongs in that crate.`);
+    return fail('category',`Only ${category} cargo belongs in that crate.`);
   }
   if (y > 0) {
     const own = new Set(cells.map(key));
@@ -113,15 +121,16 @@ function probe(state,id,x,z,rotation,tipped,occupied,moving = false) {
     const supports = base.map(([a,b,c]) => c === 0 ? -1 : occupied.get(key([a,b,c-1])))
       .filter((support) => support !== undefined);
     if (state.rules.has('support') && supports.length * 2 < base.length) {
-      return fail('At least half the base needs support.');
+      return fail('support','At least half the base needs support.',
+        base.filter(([a,b,c])=>c>0 && !occupied.has(key([a,b,c-1]))));
     }
     const hasTag = (id, tag) => state.items[id]?.item.tags.includes(tag);
     if (state.rules.has('fragile') && supports.some((id) => hasTag(id, 'fragile'))) {
-      return fail('Keep the space above fragile items clear.');
+      return fail('fragile','Keep the space above fragile items clear.');
     }
     if (state.rules.has('heavy') && entry.item.tags.includes('heavy') &&
         supports.some((id) => id >= 0 && !hasTag(id, 'heavy'))) {
-      return fail('Heavy items need the floor or another heavy item.');
+      return fail('heavy','Heavy items need the floor or another heavy item.');
     }
   }
   return { kind: 'fit', id, x, z, y, rotation, tipped, pose, cells };

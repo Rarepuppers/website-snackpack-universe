@@ -1,3 +1,6 @@
+import { cameraControls } from './camera.js';
+import { collections, collectionNames, collectionOf } from './collections.js';
+import { travelItems } from './travel.js';
 import { itemName, loadCatalogue } from './catalogue.js';
 import { levels as worldOne } from './levels.js';
 import { contentLevels } from './content-levels.js';
@@ -44,7 +47,7 @@ const trayPrompt = 'Tap or drag a tray piece.';
 const boardPrompt = 'Tap or drag a packed piece to move it.';
 const placementPrompt = 'Tap the box to place.';
 const repositionPrompt = 'Tap a new spot or use Place.';
-const bananaTurnPrompt = 'Tap Turn to line up the banana with the middle strip.';
+const bananaTurnPrompt = 'Tap Turn to fit the banana along the long gap.';
 const firstSessionTips = {
   'w1-01':'Tap a snack, then tap the box. You can also drag it from the tray.',
   'w1-02':'Pick the banana and tap Turn. A long gap runs down the middle.',
@@ -64,10 +67,17 @@ function message(text, kind = '') {
 }
 
 async function start() {
-  const catalogue = await loadCatalogue();
+  const catalogue = {...await loadCatalogue(),...travelItems};
+  const sideBoards = collections(catalogue);
+  const packs = Object.entries(collectionNames).map(([key,name])=>({
+    key,name,list:byId(key+'-list'),boards:sideBoards.filter(level=>level.collection===key),
+  }));
+  const packFor = level => packs.find(pack=>pack.key===collectionOf(level));
+  const bigCount = sideBoards.filter(level=>level.fullGame).length;
   const manifest = await fetch('./assets/manifest.json')
     .then((response) => response.ok ? response.json() : {}).catch(() => ({}));
   const view = new PackingView(canvas, manifest, ui.bays);
+  const camera = cameraControls(canvas,view,()=>at(null,true));
   const phases = {
     1:{ name:'Morning Bento', icon:'world_bakery', art:manifest.art?.home_bento },
     2:{ name:'Fridge and Pantry', icon:'world_farm', art:manifest.art?.home_farmhouse },
@@ -82,7 +92,7 @@ async function start() {
   const levels = [...story,dailyLevel(dates[0],catalogue),secretLevel,
     ...dates.slice(1).map((date) => dailyLevel(date,catalogue))];
   const bonusIndex = levels.indexOf(secretLevel);
-  const extras = [...lunchboxClub,...replayBoards,...freePackBoards,...(labs ? [sharedSideTable] : [])];
+  const extras = [...lunchboxClub,...replayBoards,...freePackBoards,...sideBoards,...(labs ? [sharedSideTable] : [])];
   levels.push(...extras,stackingLesson);
   const lessonIndex = levels.indexOf(stackingLesson);
   const themes = (await Promise.all(Object.values(manifest.themes ?? {}).map(async (path) => {
@@ -158,6 +168,7 @@ async function start() {
         settingsPanel.open = false;
         settingsPanel.querySelector('summary').focus();
       }
+      else if (camera.exit()) return;
       else if (lessonReturn) exitLesson();
       else if (selected!==null) cancelSelection();
       else ui.hub.click();
@@ -367,6 +378,24 @@ async function start() {
         glyph.replaceWith(image);
       });
     }
+    // Keep one selectable copy per prop on dense tables. After a drop the
+    // next copy inherits its place. Hints may select either identical copy.
+    if (state.level.collection==='big') {
+      const groups=new Map();
+      for (const li of entries) {
+        const id=Number(li.firstChild.dataset.item);
+        const prop=state.items[id].prop;
+        if (!groups.has(prop)) groups.set(prop,[]);
+        groups.get(prop).push(li);
+      }
+      entries.length=0;
+      for (const [prop,copies] of groups) {
+        const card=copies.find(li=>Number(li.firstChild.dataset.item)===selected) ?? copies[0];
+        card.firstChild.setAttribute('aria-label',itemName(prop)+' · '+copies.length+' left');
+        card.firstChild.dataset.copies=String(copies.length);
+        entries.push(card);
+      }
+    }
     const visible = new Set(entries);
     for (const card of Array.from(tray.children)) {
       if (!visible.has(card)) card.remove();
@@ -463,14 +492,14 @@ async function start() {
     if (music.paused) music.play().catch(() => {});
   }
 
-  const premium = (level) => level===secretLevel || (story.includes(level) && level.world>1 && level.id!=='w2-01');
+  const premium = (level) => level.fullGame===true || level===secretLevel || (story.includes(level) && level.world>1 && level.id!=='w2-01');
   const allowed = (level) => !native || native.fullGame || !premium(level);
   function offer(restore = false) {
     if (!native) return;
     cancelGesture();
     const worlds = Object.values(phases).slice(1).map(({name}) => name);
     const count = story.filter(premium).length;
-    native.send(restore ? 'restore' : 'billing',{ worlds,count });
+    native.send(restore ? 'restore' : 'billing',{ worlds,count,bigCount });
   }
 
   const optionAt = (number) => selectLevel.querySelector(`option[value="${number}"]`);
@@ -488,6 +517,7 @@ async function start() {
 
   function nextIndex(delta) {
     const next = levels[index+delta];
+    if (collectionOf(state.level)) return next && next.collection===state.level.collection && allowed(next) ? index+delta : null;
     if (replayBoards.includes(state.level)) return replayBoards.includes(next) ? index+delta : null;
     if (next && allowed(next) && !next.date && next.n && state.level.n && !state.level.date &&
         next.world===state.level.world && next.collection===state.level.collection &&
@@ -500,6 +530,8 @@ async function start() {
     showingInbound = mode;
     const board = mode ? state.source : state;
     if (changed || rebuild) {
+      view.lining = settings.lining;
+      camera.reset(board.level.collection==='big' || board.level.id==='learn-12');
       view.setLevel(board,activeTheme);
       peekLatched = false;
       endPeekPress();
@@ -573,7 +605,7 @@ async function start() {
   }
 
   function canFavorite(level) {
-    return story.includes(level) || lunchboxClub.includes(level) || replayBoards.includes(level) ||
+    return Boolean(collectionOf(level)) || story.includes(level) || lunchboxClub.includes(level) || replayBoards.includes(level) ||
       freePackBoards.includes(level);
   }
 
@@ -584,7 +616,7 @@ async function start() {
   }
 
   function replayChoices() {
-    return [...replayBoards,...lunchboxClub,...story]
+    return [...sideBoards,...replayBoards,...lunchboxClub,...story]
       .filter((level) => level!==state.level && allowed(level) && save.stars[level.id]);
   }
   function dailyIndex(date) {
@@ -621,7 +653,7 @@ async function start() {
       const flags = save.requests[level.id] ?? 0;
       const requests = replayBoards.includes(level) && save.stars[level.id] ?
         ` · ${Number(Boolean(flags & 1)) + Number(Boolean(flags & 2))}/2 requests` : '';
-      button.textContent = levelLabel(level) + requests;
+      button.textContent = levelLabel(level) + requests + (allowed(level) ? '' : ' · Full Game');
       item.append(button);
       return item;
     }));
@@ -645,12 +677,13 @@ async function start() {
     ui['home-hero'].dataset.world = target.world;
     const returning = Boolean(Object.keys(save.boards).length || Object.keys(save.stars).length);
     const club = lunchboxClub.includes(target);
-    ui['home-world'].textContent = club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' :
+    const side = packFor(target);
+    ui['home-world'].textContent = side ? side.name : club ? 'Lunchbox Club' : target.date ? 'Daily Puzzle' :
       target.freePack ? 'Free Pack' : replayBoards.includes(target) ? 'Bonus boards' : phases[target.world].name;
     ui['home-board'].textContent = target.title;
     ui['home-progress'].textContent = target.date ?? (target.n ?
-      `Puzzle ${target.n} of ${club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` : '');
-    const extra = target.date || target.freePack || replayBoards.includes(target) || club;
+      `Puzzle ${target.n} of ${side ? side.boards.length : club ? lunchboxClub.length : story.filter((level) => level.world===target.world).length}` : '');
+    const extra = side || target.date || target.freePack || replayBoards.includes(target) || club;
     ui['hub-play'].firstElementChild.textContent = returning || extra ?
       (finished && number===index ? 'Replay' : 'Continue') : 'Start packing';
   }
@@ -707,6 +740,14 @@ async function start() {
     renderPackList(ui['replay-boards'],labs ? [...replayBoards,sharedSideTable] : replayBoards);
     renderPackList(ui['free-pack'],freePackBoards);
     renderPackList(ui['club-list'],lunchboxClub);
+    for (const {key,boards,list} of packs) {
+      renderPackList(list,boards);
+      const count = boards.filter(b=>save.stars[b.id]).length;
+      byId(key+'-progress').textContent = count+' / '+boards.length;
+      if (key==='big') byId('big-note').textContent = native && !native.fullGame ?
+        'Two free puzzles · Six more with Full Game' : 'From a tiny kite to a banquet for 24 pieces';
+    }
+    refreshRewards();
     const favorites = levels.filter((level) => save.favorites.includes(level.id) && allowed(level) && canFavorite(level));
     renderPackList(ui['favorites-list'],favorites);
     ui['favorites-section'].hidden = !favorites.length;
@@ -772,6 +813,35 @@ async function start() {
   const groupText = (group) => group[0] === group[1] ? `matching ${itemName(group[0]).toLowerCase()} pieces` :
     `${itemName(group[0]).toLowerCase()} and ${itemName(group[1]).toLowerCase()}`;
 
+  function refreshRewards() {
+    const trips = packFor({collection:'away'}).boards;
+    const cleared = trips.filter(b=>save.stars[b.id]).length;
+    const perfect = trips.every(b=>save.stars[b.id]===3);
+    const lessons = packFor({collection:'learn'}).boards;
+    const badges = ['First bites','Funny corners','Picnic day'].filter((name,i)=>{
+      const done = lessons.slice(i*4,i*4+4).every(b=>save.stars[b.id]);
+      byId('picnic-'+i).hidden = !done;
+      return done;
+    });
+    byId('trip-souvenirs').hidden = !cleared && !badges.length;
+    byId('picnic-print').hidden = !badges.length;
+    byId('picnic-caption').textContent = badges.join(' · ');
+    byId('travel-tag').hidden = !cleared;
+    byId('travel-tag').textContent = cleared===6 ? 'Seaside express · Arrived' : 'Mabel’s luggage tag · '+cleared+' / 6';
+    byId('travel-tag').classList.toggle('stitched',perfect);
+    byId('lining-choice').hidden = cleared<3;
+    byId('lining').checked = settings.lining;
+  }
+
+  byId('lining').addEventListener('change',()=>{
+    settings.lining = byId('lining').checked;
+    saveProgress(false,'lining');
+    if (state.level.collection==='away') {
+      syncBoard(false,true);
+      if (finished) view.closeLid(0);
+    }
+  });
+
   function recordResult() {
     const rating = score(state);
     finished = true;
@@ -815,6 +885,16 @@ async function start() {
       `${requests & 1 ? 'Done' : 'Try next'} · ${state.level.house.text} ${requests & 2 ? 'Done' : 'Try next'} · Let ${groupText(state.level.group)} touch.` :
       (missed.length ? `Box packed. Extra stars on replay · ${missed.join(' ')}` :
         state.level.house && state.level.group ? 'Box packed and both extra goals met.' : 'Box packed.');
+    const side = packFor(state.level);
+    if (side) {
+      refreshRewards();
+      const count = side.boards.filter(b=>save.stars[b.id]).length;
+      const subtitle = side.key==='away' ? (count===6 ? 'The seaside stamp is on your shelf.' :
+        count>=3 ? 'Choose a suitcase lining on your shelf.' : 'Your luggage tag is on the shelf.') :
+        side.key==='learn' && !byId('picnic-print').hidden ? 'See your picnic on the shelf.' : '';
+      ui['completion-title'].textContent = count+' of '+side.boards.length+' packed';
+      if (subtitle) ui['completion-message'].textContent += ' '+subtitle;
+    }
     ui['delivery-note'].hidden = !earnedNote;
     if (earnedNote) {
       ui['delivery-note'].querySelector('img').src = `./assets/${manifest.hosts[state.level.host]}`;
@@ -825,9 +905,10 @@ async function start() {
     const stackingNext = next!==null && levels[next].id==='w1-16';
     const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
-    ui['replay-result'].hidden = (next===null && !daily) || stackingNext;
-    ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : daily ? 'Daily archive' : next===null ? 'Replay this box' :
+    ui['replay-result'].hidden = (next===null && !daily && !side) || stackingNext;
+    ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : daily ? 'Daily archive' : next===null && side ? 'Back to '+side.name : next===null ? 'Replay this box' :
       `Next · ${levels[next].title}`;
+    camera.overview();
     ui.complete.hidden = false;
     message('Box packed.');
     updateAccess();
@@ -862,7 +943,7 @@ async function start() {
     trayCards.clear();
     document.body.dataset.world = level.world;
     tray.classList.toggle('wide-board-tray',width >= 6 && depth >= 5 && layers === 1);
-    ui['zoom-board'].hidden = width < 6 || depth < 5 || layers !== 1;
+    ui['zoom-board'].hidden = Boolean(collectionOf(level)) || width < 6 || depth < 5 || layers !== 1;
     ui['zoom-board'].setAttribute('aria-pressed','false');
     if (learning) state.history.length = 0;
     pointer = null;
@@ -874,9 +955,9 @@ async function start() {
     ui.previous.disabled = nextIndex(-1)===null;
     ui.next.disabled = nextIndex(1)===null;
     ui.title.textContent = level.title;
-    ui.series.textContent = `Neat Pack · ${learning ? 'How to play' : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
+    ui.series.textContent = `Neat Pack · ${learning ? 'How to play' : collectionOf(level) ? collectionNames[level.collection] : lunchboxClub.includes(level) ? 'Lunchbox Club' : level.date ? 'Daily Puzzle' : phases[level.world].name}`;
     ui['host-portrait'].src = `./assets/${manifest.hosts[level.host]}`;
-    const intro = firstSessionTips[level.id];
+    const intro = level.collection==='learn' ? level.line : firstSessionTips[level.id];
     ui.tip.textContent = intro ?? (level.id==='w1-16' ?
       'Aim over a packed snack to stack on it. Peek shows the lower layer.' : level.line);
     const goals = level.house ? `${level.house.text} Let ${groupText(level.group)} touch.` : '';
@@ -905,6 +986,7 @@ async function start() {
     }
     else message(inbound ? 'Lift cargo out of the incoming crate.' :
       state.placements.size ? boardPrompt : level.id==='w1-01' ? 'Start with the sandwich.' : trayPrompt);
+    if (level.id==='learn-01' && !state.history.length) selectPiece(0);
     saveProgress(restart);
     const url = new URL(location.href);
     url.searchParams.delete('daily');
@@ -952,7 +1034,7 @@ async function start() {
   }
 
   function bananaNeedsTurn() {
-    return moving===null && state.level.id==='w1-02' &&
+    return moving===null && ['w1-02','learn-03'].includes(state.level.id) &&
       state.items[selected]?.prop==='banana' && rotation%2===0;
   }
 
@@ -984,7 +1066,9 @@ async function start() {
 
   function showHint() {
     if (finished) return;
+    if (camera.moving) camera.exit();
     const step = hintStep;
+    if (step) camera.overview();
     cancelGesture();
     const advice = step ?? hintAction(state);
     if (advice.action === 'busy') {
@@ -1001,7 +1085,8 @@ async function start() {
       hintStep = advice;
       ui.hint.lastChild.textContent = 'Show move';
       const zone = state.level.container.zones?.find(({x,width}) => advice.x>=x && advice.x<x+width);
-      const clue = advice.y ? 'look for a flat, supported spot on an upper layer' :
+      const clue = state.level.collection==='away' && state.items[id].prop==='pillow' ?
+        'keep the notch free for a small item' : advice.y ? 'look for a flat, supported spot on an upper layer' :
         zone ? `look for room in the ${zone.category} bay` :
           advice.tipped ? 'try tipping it first to change its footprint' : 'look for a gap that fits its footprint';
       const text = action==='unpack' ? 'Try lifting exposed cargo from the incoming crate.' :
@@ -1012,6 +1097,7 @@ async function start() {
     if (action==='place') {
       choose(id);
       hinted = id;
+      if (state.level.collection==='big') trayContents();
       rotation = advice.rotation;
       tipped = !!advice.tipped;
       at([advice.x,advice.z],true);
@@ -1048,6 +1134,7 @@ async function start() {
   }
 
   function commit(target) {
+    if (camera.moving) return false;
     const proposal = at(target, true);
     const repositioning = moving !== null;
     const place = repositioning ? movePlaced : drop;
@@ -1057,7 +1144,16 @@ async function start() {
       return false;
     }
     if (proposal?.kind !== 'fit') {
-      if (proposal && ++badDrops >= 2 && !ui.hint.hidden && !ui.hint.disabled &&
+      if (proposal && ++badDrops===2 && state.level.collection==='learn' && !repositioning && !hintStep) {
+        const advice=hintAction(state);
+        if (advice.action==='place' && advice.id===selected) {
+          hintStep=advice;
+          ui.hint.lastChild.textContent='Show move';
+          message('A clue is ready. Tap Show move to see the fit.',proposal.kind);
+          return false;
+        }
+      }
+      if (proposal && badDrops >= 2 && !ui.hint.hidden && !ui.hint.disabled &&
           !bananaNeedsTurn()) {
         message(`${proposal.reason} Tap Hint for a clue.`,proposal.kind);
       }
@@ -1198,6 +1294,7 @@ async function start() {
   }
 
   function pointerDown(event) {
+    if (camera.moving) return;
     if (finished || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const source = event.target.closest('[data-item]');
     const board = event.target === canvas;
@@ -1219,6 +1316,7 @@ async function start() {
   }
 
   function pointerMove(event) {
+    if (camera.moving) return;
     const [x,y] = [event.clientX,event.clientY];
     if (touches.has(event.pointerId)) touches.set(event.pointerId, [x,y]);
     if (multi) {
@@ -1302,6 +1400,7 @@ async function start() {
   canvas.addEventListener('pointerleave', () => { if (!pointer && selected !== null) at(null); });
   function aim(dx,dz) {
     if (selected===null || finished) return;
+    if (view.camera.zoom!==1) camera.overview();
     const [x,z] = cursor ?? [0,0];
     const target = [Math.max(0,Math.min(state.size[0]-1,x+dx)),
       Math.max(0,Math.min(state.size[1]-1,z+dz))];
@@ -1410,6 +1509,7 @@ async function start() {
       archive.scrollIntoView({block:'start'});
       archive.querySelector('summary').focus({preventScroll:true});
     }
+    else if (collectionOf(state.level) && nextIndex(1)===null) openHome();
     else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
   });
   ui['replay-result'].addEventListener('click',() => loadLevel(index,true));
@@ -1462,7 +1562,7 @@ async function start() {
     homeScrollArea.scrollTop = restoreCollection ? homeScroll ?? 0 : 0;
     if (restoreCollection) {
       const fromFavorite = favoriteReturn===state.level.id && save.favorites.includes(favoriteReturn);
-      const list = fromFavorite ? ui['favorites-list'] : lunchboxClub.includes(state.level) ? ui['club-list'] :
+      const list = fromFavorite ? ui['favorites-list'] : collectionOf(state.level) ? packFor(state.level).list : lunchboxClub.includes(state.level) ? ui['club-list'] :
         replayBoards.includes(state.level) ? ui['replay-boards'] :
           state.level.freePack ? ui['free-pack'] : state.level.date ? ui['daily-archive'] : null;
       const button = state.level.date ? list?.querySelector(`[data-daily-date="${state.level.date}"]`) :
@@ -1509,10 +1609,12 @@ async function start() {
   });
   ui['hub-shelf'].addEventListener('click', () => shelf.show());
   ui['hub-panel'].addEventListener('close',updateMusic);
-  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list']]) {
+  for (const list of [ui['world-map'],ui['replay-boards'],ui['free-pack'],ui['club-list'],ui['favorites-list'],...packs.map(pack=>pack.list)]) {
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
+      const target = levels[Number(button.dataset.levelIndex)];
+      if (!allowed(target)) { offer(); return; }
       homeScroll = homeScrollArea.scrollTop;
       ui['hub-panel'].close();
       favoriteReturn = list===ui['favorites-list'] ? levels[Number(button.dataset.levelIndex)]?.id : null;
@@ -1623,7 +1725,8 @@ async function start() {
   for (const [label, choices] of [
     ...Object.entries(phases).map(([world,{name}]) => [name,story.filter((level) => level.world===Number(world))]),
     ['Lunchbox Club',lunchboxClub],
-    ['Extras',levels.slice(story.length).filter((level) => level!==stackingLesson && !lunchboxClub.includes(level))],
+    ...packs.map(({name,boards})=>[name,boards]),
+    ['Extras',levels.slice(story.length).filter((level) => level!==stackingLesson && !collectionOf(level) && !lunchboxClub.includes(level))],
   ]) {
     const group = document.createElement('optgroup');
     group.label = label;
