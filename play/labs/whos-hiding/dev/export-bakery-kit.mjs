@@ -1,3 +1,4 @@
+import { errandFor } from "../errands.js";
 // Export the Bakery Hills vertex-colour kit as a glTF 2.0 binary.
 import { writeFile } from 'node:fs/promises';
 import * as kit from '../data/kit.js';
@@ -85,6 +86,7 @@ if (region) {
   add('golden/',mesh.goldenMesh(),240);
   for(const [prop,dimensions] of Object.entries(PROP_DIMS)) add('prop/'+prop,mesh.propMesh(prop),2000,false,{occluder_height:dimensions[2]});
 }
+for (const step of errandFor(region??PLACES[0]).steps) add("errand/"+step.name,mesh.errandMesh(step.name),1200);
 document.buffers.push({byteLength:offset});
 
 const raw=Buffer.from(JSON.stringify(document));

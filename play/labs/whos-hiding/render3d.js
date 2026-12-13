@@ -1,6 +1,7 @@
 // Fixed three-quarter orthographic renderer. One toon shader draws everything;
 // the same meshes draw an id picture for tap picking and the fairness checker.
 import * as THREE from './vendor/three.module.min.js';
+import { errandFor } from './errands.js';
 import { townGround } from './town-ground.js';
 import { DETAIL_ID } from './discoveries.js';
 import * as KIT from './kit3d.js';
@@ -10,6 +11,7 @@ const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const GAG_BASE = 5000;
 const STAGE_ID = DETAIL_ID-1;
 const WINDOW_ID = STAGE_ID-3;
+const TASK_ID = WINDOW_ID-3;
 export const FX = { jump: 1, wobble: 2, found: 3 };
 
 const VERT = `
@@ -25,6 +27,31 @@ void main() {
   if (aPhase >= 0.) {
     p.y *= 1. + .035 * sin(uTime * 3. + aPhase) * uMotion;
     p.x += sin(uTime * 1.7 + aPhase) * .035 * p.y * uMotion;
+  }
+  // Quest landmarks and their existing bases share the same picking pose.
+  vec3 drift=vec3(0.);
+  if(aPhase==-6. || aPhase==-7.){
+    float activeStep=aFx.x;
+    float motion=uMotion*activeStep;
+    if(mask==-7.){
+      float a=uTime*2.8*motion+.45*activeStep;
+      p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*(p.xy-vec2(0.,1.67))+vec2(0.,1.67);
+    }
+    if(mask==-9.) p.xz+=vec2(cos(uTime*4.),sin(uTime*4.))*.103*motion;
+    if(mask==-10.) p.z+=sin(uTime*6.)*.055*motion;
+    if(mask==-11.) p.x+=sin(uTime*2.3)*.095*motion;
+    if(mask<=-12.){
+      // Each droplet is a rigid mesh. Stagger the three drops or soup bubbles.
+      float cycle=fract(-mask/3.+uTime*1.36*uMotion);
+      if(activeStep<.5) p.y-=3.;
+      else if(mask<=-15.) p.y-=cycle*cycle*.35;
+      else p.y+=cycle*.4;
+    }
+    if(aPhase==-7.){
+      drift.y=.045*sin(uTime*2.5)*uMotion;
+      drift.z=(.54*sin(uTime*1.45)*uMotion+.22)*activeStep;
+    }
+    aFx.x=0.;
   }
   // Raised sleeve, rotating lighthouse lens and sliding cuckoo doors.
   if(mask==1.25 && aPhase>=0.){
@@ -68,10 +95,13 @@ void main() {
     else { float k = max(0., 1. - t / 1.2); p.y *= 1. + .3 * sin(t * 13.) * k; p.y += abs(sin(t * 6.)) * (.06 * uMotion + .5 * k); }
   }
   vColor = mask < .5 ? color : mask < 1.5 ? aShirt : mask < 2.5 ? aLegs : mask < 3.5 ? aSkin : aHair;
+  if(mask==-6. && aState.z>.5) vColor=vec3(.14,.78,.49);
+  if(mask==-8.) vColor=mix(vec3(.52,.35,.25),vec3(1.35,1.12,.34),aState.z);
   vSurface = vec4(normal,mask);
   vN = normalize(mat3(instanceMatrix) * normal);
   vId = aState.x;
   vec4 w = instanceMatrix * vec4(p, 1.);
+  w.xyz += drift;
   w.xyz += normalize(mat3(instanceMatrix) * oNormal.xyz) * uOutline;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -150,15 +180,23 @@ export function createView(canvas, place, bank) {
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(ground.width,ground.depth),
     new THREE.MeshBasicMaterial({map}));
   floor.rotation.x=-Math.PI/2;
-  floor.position.set((b.x0+b.x1)/2,-.01,(b.z0+b.z1)/2);
+  floor.position.set((b.x0+b.x1)/2,-.01,(b.z0+b.z1-ground.north)/2);
   props.add(floor);
   const fromBank = (key,build) => bank?.get(key)?.clone() ?? build();
   const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
   const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand','lighthouse','shellShop','adobe','townhouse','cornerShop','gazebo','paradeFloat']);
 
+  const route=errandFor(place);
+  const landmarks=route.steps.map(()=>[]);
+  // Reuse the precise visible pixels of the original shop, boat, table etc.
+  function registerLandmark(item,geo,slot){
+    if(item.step>=0) landmarks[item.step].push([geo.attributes.aState,slot]);
+  }
   for (const type of new Set(place.props.map(p => p[0]))) {
-    const items = place.props.filter(p => p[0] === type).map(([,x,z,deg,s]) =>
-      ({matrix:matrix(x,0,z,deg*Math.PI/180,s)}));
+    const items = place.props.filter(p => p[0] === type).map(prop=>{
+      const [,x,z,deg,s]=prop;
+      return {matrix:matrix(x,0,z,deg*Math.PI/180,s),step:route.steps.findIndex(it=>it.prop===prop)};
+    });
     if (place.free && type==='stall') {
       const stock=['fruit','fairStall','honey'];
       stock.forEach((name,index)=>{
@@ -168,9 +206,9 @@ export function createView(canvas, place, bank) {
     } else if (place.free && type==='bandstand') {
       instanced(KIT.reviewMesh('fairStage'),items.map(it=>({...it,id:STAGE_ID})),props);
     } else {
-      instanced(propGeometry(type),items,props,{inked:inkedProps.has(type)});
+      instanced(propGeometry(type),items,props,{inked:inkedProps.has(type),register:registerLandmark});
       if(place.free && ['cottage','tree','table','tent'].includes(type))
-        instanced(KIT.fairTrim(type),items,props,{inked:false});
+        instanced(KIT.fairTrim(type),items,props,{inked:false,register:registerLandmark});
     }
   }
   const originalGags = new Map();
@@ -205,11 +243,27 @@ export function createView(canvas, place, bank) {
     state.setZ(i,1).setW(i,u.uTime.value-(instant?1:0));
     state.needsUpdate=true;
   }
-  function setCrowd(figures, discovery = null, windows=[], opened=0) {
+  let additions=[];
+  function showErrand(progress){
+    route.steps.forEach(({name},i)=>{
+      const state=progress<0 ? [0,-1,0,0] : [TASK_ID+i,name==='skipper'?-7:-6,Number(progress>i),0];
+      for(const [attr,index] of landmarks[i].concat(additions[i]??[])){
+        attr.setXYZW(index,...state);
+        attr.needsUpdate=true;
+      }
+    });
+  }
+  function setCrowd(figures, discovery = null, windows=[], opened=0, progress=-1) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
     }
+    additions=progress<0?[]:route.steps.map(({name,x,z})=>{
+      const geo=fromBank('errand/'+name,()=>KIT.errandMesh(name));
+      instanced(geo,[{matrix:matrix(x,0,z)}],crowd,{inked:false});
+      return [[geo.attributes.aState,0]];
+    });
+    showErrand(progress);
     shutters=null;
     if(windows.length){
       const items=windows.map(({x,y,z,angle,scale},i)=>({matrix:matrix(x,y,z,angle,scale),phase:-4,id:WINDOW_ID+i}));
@@ -242,7 +296,13 @@ export function createView(canvas, place, bank) {
     const hx = Math.max(0, (b.x1 - b.x0) / 2 + .75 - view.w / 2 / view.scale), hz = Math.max(0, (b.z1 - b.z0) / 2 + .5 - view.h / 2 / (view.scale * S));
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
     // The upper windows need room below the toolbar even at overview zoom.
-    const extra = shutters ? Math.max(0,84-.48*view.scale)/(view.scale*S) : 0;
+    let extra = shutters ? Math.max(0,84-.48*view.scale)/(view.scale*S) : 0;
+    // Allow a player to bring high landmarks below the top controls.
+    if(additions.length && place.id==='snackville') extra=70/(view.scale*S);
+    if(additions.length && place.id==='honey-harbour'){
+      const nearTower=Math.min(1,Math.max(0,(view.x+view.w/(2*view.scale)-8)/3));
+      extra=nearTower*(2.95+54/(view.scale*S));
+    }
     view.x = Math.max(cx - hx, Math.min(cx + hx, view.x));
     view.z = Math.max(cz - hz - extra, Math.min(cz + hz, view.z));
   }
@@ -319,9 +379,13 @@ export function createView(canvas, place, bank) {
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const dx = x - r, dy = y - r; if (dx * dx + dy * dy > radius * radius) continue;
       const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
-      const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy; if (dx * dx + dy * dy <= 9) s.hit = true; seen.set(id, s);
+      const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy;
+      // Allow for small gaps in open shapes like the bicycle frame.
+      const reach=id>=TASK_ID && id<WINDOW_ID ? 14 : 3;
+      if (dx * dx + dy * dy <= reach*reach) s.hit = true;
+      seen.set(id, s);
     }
-    return [...seen].map(([id, s]) => ({ key: id>=WINDOW_ID && id<STAGE_ID ? 'window'+(id-WINDOW_ID) : id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+    return [...seen].map(([id, s]) => ({ key: id>=TASK_ID && id<WINDOW_ID ? 'task'+(id-TASK_ID) : id>=WINDOW_ID && id<STAGE_ID ? 'window'+(id-WINDOW_ID) : id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
   }
   // Checker: share of a figure's own pixels that show, and its size at a scale.
   function measure(f, scale) {
@@ -378,7 +442,7 @@ export function createView(canvas, place, bank) {
     part.setMatrixAt(0,matrix(...args));
     part.instanceMatrix.needsUpdate = true;
   }
-  return { view, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  return { view, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     updateDiscovery(event,now,motion) {
       if (!sceneParts) return;
       // A tap on the chip in the beak belongs to the gull until it drops.

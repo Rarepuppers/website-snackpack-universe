@@ -783,3 +783,113 @@ export function reviewMesh(name) {
   reviewModels[name](b);
   return b.done();
 }
+
+// The moving parts have their own vertex masks. One batch per landmark,
+// including its small coral pennant. Coordinates are relative to the prop.
+export function errandMesh(name){
+  const b=new Build(), red='#ef5848', yellow='#ffd067', white='#fff1cf', blue='#347f98';
+  function flag(x,y,z){
+    b.add(cyl(.018,.022,.57,5),wood,{x,y:y+.25,z});
+    b.add(box(.32,.2,.046),red,{x:x+.15,y:y+.42,z,mask:-6});
+    b.add(box(.104,.104,.054),white,{x:x+.15,y:y+.42,z,rz:.785});
+  }
+  function parcel(x,y,z,col){
+    b.add(box(.47,.36,.37),col,{x,y,z});
+    b.add(box(.081,.375,.385),yellow,{x,y,z}).add(box(.485,.064,.385),yellow,{x,y,z});
+    for(const s of [-1,1]) b.add(ball(.085,0),yellow,{x:x+s*.067,y:y+.23,z,sy:.66});
+  }
+  function worker(x,y,z,c,chef=false){
+    b.add(cyl(.146,.225,.43,8),c,{x,y:y+.22,z});
+    b.add(ball(.213), '#bd784f',{x,y:y+.592,z});
+    for(const s of [-1,1]){
+      b.add(ball(.03,0),INK,{x:x+s*.075,y:y+.6,z:z+.194});
+      b.add(ball(.047,0), '#f49b79',{x:x+s*.139,y:y+.535,z:z+.147});
+    }
+    b.add(cyl(.17,.217,.11,8),chef?white:navy,{x,y:y+.766,z});
+    if(chef) for(const s of [-1,0,1]) b.add(ball(.123,0),white,{x:x+s*.12,y:y+.865,z});
+    else b.add(box(.34,.05,.2),navy,{x,y:y+.721,z:z+.138});
+    b.add(box(.37,.05,.35),red,{x,y:y+.397,z});
+  }
+  switch(name){
+    case 'pump':
+      flag(-.47,1.34,-.22);
+      b.add(cyl(.057,.059,.32,7),teal,{x:-.27,y:.888,z:.13,rx:1.57});
+      for(let i=0;i<3;i++) b.add(ball(.052,0),'#74e2ff',{x:-.27,y:.872,z:.29,mask:-15-i});
+      b.add(cyl(.08,.11,.85,7),wood,{y:1.44});
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        for(const [r,w,h,c] of [[.34,.056,.68,wood],[.46,.218,.43,white],[.583,.224,.091,red]]){
+          b.add(box(w,h,.064),c,{x:-r*Math.sin(a),y:1.67+r*Math.cos(a),z:c===wood?.42:.48,rz:a,mask:-7});
+        }
+      }
+      b.add(cyl(.12,.13,.58,8),yellow,{y:1.67,z:.295,rx:Math.PI/2});
+      break;
+    case 'vine':
+      flag(.21,.18,0);
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        b.add(ball(.206,0),'#f18a27',{x:.174*Math.sin(a),z:.174*Math.cos(a),y:.268,sy:1.3});
+      }
+      for(const s of [-1,1]) b.add(ball(.133,0),moss,{x:s*.125,y:.544,sy:.48,rz:s*.46});
+      break;
+    case 'prize':
+      flag(-.63,.5,0);
+      for(const s of [-1,1]) b.add(box(.13,.38,.04),blue,{x:.53+s*.083,y:.68,z:.263,rz:s*.29});
+      b.add(cyl(.19,.19,.08,10),blue,{x:.53,y:.89,z:.29,rx:1.57});
+      b.add(cyl(.126,.126,.09,10),yellow,{x:.53,y:.89,z:.3,rx:1.57,mask:-8});
+      break;
+    case 'cargo': flag(-.45,1.55,.76);parcel(0,.22,1.031,red);break;
+    case 'signal':
+      b.add(cyl(.775,.775,.09,12),yellow,{y:2.86});
+      flag(.58,2.88,0);
+      for(const s of [-1,1]) b.add(ball(.147,0),yellow,{x:s*.52,y:3.56,z:.2,mask:-8});
+      break;
+    case 'skipper':
+      worker(0,.51,-.36,blue);
+      flag(.17,.65,.12);parcel(-.079,1.135,.35,red);
+      for(const s of [-1,1]) b.add(ball(.166,0),white,{x:s*.514,y:.063,z:.1,sz:2.87,sy:.19});
+      break;
+    case 'spice':
+      flag(-.86,1.6,0);
+      b.add(ball(.235),red,{y:1.87,sy:1.32,rz:.5});
+      b.add(cone(.147,.39,6),red,{x:.2,y:1.718,rz:-2.2});
+      b.add(cyl(.037,.05,.22,6),moss,{x:-.12,y:2.17,rz:.58});
+      break;
+    case 'chef':
+      worker(0,.3,-.41,white,true); flag(.42,.32,-.34);
+      b.add(cyl(.2,.195,.068,9),red,{y:.498});
+      for(let i=0;i<3;i++) b.add(ball(.047,0),white,{x:-.16+i*.16,y:.53,z:.112,mask:-12-i});
+      b.add(cyl(.028,.037,.56,7),wood,{y:.734,z:.034,mask:-9});
+      for(const s of [-1,1]){
+        b.add(ball(.088,0),'#bd784f',{x:s*.061,y:.844,z:.017,mask:-9});
+        b.add(box(.117,.122,.346),white,{x:s*.14,y:.8,z:-.18,mask:-9});
+      }
+      break;
+    case 'gong':
+      flag(-.51,.39,0);
+      for(const x of [-.36,.36]) b.add(box(.05,.8,.068),wood,{x,y:.65});
+      b.add(box(.91,.067,.095),brick,{y:1.04});
+      b.add(cyl(.29,.29,.085,12),gold,{y:.728,rx:1.57,mask:-10});
+      b.add(ball(.104,0),yellow,{y:.72,z:.064,mask:-10}); break;
+    case 'letter':
+      flag(-.67,2.02,1.12);
+      b.add(box(.84,.5,.09),white,{y:2.15,z:1.32});
+      for(const s of [-1,1]) b.add(box(.45,.035,.04),wood,{x:s*.193,y:2.228,z:1.378,rz:s*.53});
+      b.add(ball(.087,0),red,{y:2.111,z:1.39});break;
+    case 'post':
+      flag(-.42,.32,0);parcel(.41,.69,.02,blue);break;
+    case 'party':
+      flag(-1.06,.86,0);
+      for(const s of [-1,1]){
+        b.add(cyl(.019,.02,1.08,4),white,{x:s*.87,y:1.342});
+        b.add(ball(.26),s<0?blue:red,{x:s*.87,y:1.98,sy:1.15,mask:-11});
+      }
+      for(const x of [-.27,0,.27]){
+        b.add(cyl(.043,.043,.295,6),teal,{x,y:1.786,z:.19});
+        b.add(ball(.066,0),yellow,{x,y:1.99,z:.19,sy:1.57,mask:-8});
+      }
+      break;
+    default: throw Error('Missing model '+name);
+  }
+  return b.done();
+}

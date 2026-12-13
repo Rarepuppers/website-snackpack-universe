@@ -7,12 +7,13 @@ import { PAID_PROP_DIMS } from './data/paid-places.js';
 export function townGround(place) {
   const {x0,x1,z0,z1}=place.bounds;
   const width=x1-x0+.8, depth=z1-z0+.8;
+  const north=place.theme==='boardwalk'?5:0;
   const canvas=document.createElement('canvas');
   canvas.width=Math.ceil(width*64);
-  canvas.height=Math.ceil(depth*64);
+  canvas.height=Math.ceil((depth+north)*64);
   const c=canvas.getContext('2d',{alpha:false});
-  c.scale(canvas.width/width,canvas.height/depth);
-  c.translate(.4-x0,.4-z0);
+  c.scale(canvas.width/width,canvas.height/(depth+north));
+  c.translate(.4-x0,.4-z0+north);
   const random=mulberry32(place.seed+492);
   const harbour=place.theme==='boardwalk', night=place.colour?.night, street=place.theme==='street-party';
   const lawn=place.colour?.main??'#94af63';
@@ -82,6 +83,26 @@ export function townGround(place) {
       ellipse(x+(random()-.5)*(w-.38),z+(random()-.5)*(d-.32),random()*.15+.04,.018,i%3?'#8ed8cf82':'#dfffffc4');
     }
   }
+  // Continue the harbour beyond the playable edge for the high lighthouse.
+  if(harbour){
+    const waves=mulberry32(173);
+    const sea=c.createLinearGradient(0,z0-north,0,z0);
+    sea.addColorStop(0,'#548e92');
+    sea.addColorStop(.7,'#39889f');
+    sea.addColorStop(1,'#65bdb1');
+    c.fillStyle=sea;
+    c.fillRect(x0-.5,z0-north-.5,width+1,north+.42);
+    for(let i=0;i<330;i++){
+      const x=x0+waves()*width,z=z0-waves()*north;
+      ellipse(x,z,.08+waves()*.2,.019,i%4?'#9ce8dc80':'#f1fff3cf');
+      if(i%6===0) ellipse(x+.08,z+.085,.085,.017,'#c1f5df94');
+    }
+    for(let x=x0-.5;x<x1+.55;x+=.29){
+      const z=z0-.11+.082*Math.sin(x*2.5);
+      ellipse(x,z,.32,.14,'#fff2c5');
+      ellipse(x,z-.07,.32,.145,'#6bc1b4');
+    }
+  }
   // Handle the occlusion under every static prop in the same texture.
   for(const [type,x,z,deg,s] of [...place.props,...place.gags.map(g=>g.prop)]){
     const [w,d,h]=PROP_DIMS[type]??PAID_PROP_DIMS[type]??[1,1,1];
@@ -103,5 +124,5 @@ export function townGround(place) {
     }
     c.restore();
   }
-  return {canvas,width,depth};
+  return {canvas,width,depth:depth+north,north};
 }

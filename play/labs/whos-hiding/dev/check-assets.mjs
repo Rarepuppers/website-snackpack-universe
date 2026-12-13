@@ -1,3 +1,4 @@
+import { errandFor } from '../errands.js';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { parseGeometryBank } from '../glb.js';
@@ -16,6 +17,7 @@ for(const character of CAST.slice(0,6)) for(const pose of ['','/wave','/walk']) 
 for(const animal of ANIMALS) for(const pose of ['','/walk','/sit']) wanted.set('animal/'+animal+pose,500);
 for(const prop of Object.keys(PROP_DIMS)) wanted.set('prop/'+prop,2000);
 wanted.set('scenery/clock',800);
+for(const {name} of errandFor(PLACES[0]).steps) wanted.set('errand/'+name,1200);
 for(const [name,cap] of wanted) {
   const mesh=bank.get(name);
   assert(mesh,name);
@@ -53,6 +55,7 @@ for(const place of PLACES.filter(place=>!place.free)) {
   const {bank:regional,document:json}=parseGeometryBank(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength));
   const expected=new Set([...place.props,...place.gags.map(gag=>gag.prop)].map(([type])=>'prop/'+type));
   for(const pose of ['','/wave','/walk']) expected.add('cast/'+place.hostId+pose);
+  for(const {name} of errandFor(place).steps) expected.add('errand/'+name);
   for(const name of expected) {
     const mesh=regional.get(name)??bank.get(name);
     assert(mesh,place.id+' missing '+name);

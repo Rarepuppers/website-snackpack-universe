@@ -1,3 +1,4 @@
+import { errandFor } from './errands.js';
 import { windowsFor } from './cuckoos.js';
 import { earnedPostcard } from './data/celebrations.js';
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
@@ -178,6 +179,38 @@ const fanfare = () => {
 };
 
 // ---------- hunts ----------
+let errand=null;
+const taskButton=document.createElement('button');
+taskButton.type='button';
+taskButton.id='task';
+taskButton.className='hunt-pill';
+$('top').append(taskButton);
+function taskClue(){
+  const step=errand.steps[errand.index];
+  say(step ? errand.title+' · '+step.clue : errand.finish,5200);
+}
+taskButton.onclick=taskClue;
+function drawTask(){
+  taskButton.hidden=!errand;
+  if(!errand) return;
+  taskButton.textContent=errand.index===3?'⚑ 3/3 ✓':'⚑ '+errand.index+'/3';
+  taskButton.setAttribute('aria-label',errand.title+', '+errand.index+' of 3. Show clue');
+}
+function visit(i,px,py){
+  if(i===errand.index){
+    regionProgress(place).errand=++errand.index;
+    view.showErrand(errand.index);
+    drawTask();
+    keep();
+    if(save.settings.findEffects) confetti(px,py,i===2?20:7);
+    note([392,494,587][i],0,.18);
+    if(errand.index===3){
+      note(784,.18,.22);
+      note(988,.4,.31);
+    }
+  }
+  taskClue();
+}
 let windows=[];
 const flock=document.createElement('button');
 flock.type='button';
@@ -251,7 +284,10 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
     ? createDiscovery(scene,resume?.events?.[scene.id]) : null;
   lastSong = -Infinity;
   windows=id===4 ? windowsFor(place) : [];
-  view.setCrowd(made.figures, discovery,windows,regionProgress(place).birds);
+  const saved=regionProgress(place).errand;
+  errand=id===3 ? {...errandFor(place),index:[1,2,3].includes(saved)?saved:0} : null;
+  view.setCrowd(made.figures,discovery,windows,regionProgress(place).birds,errand?.index);
+  drawTask();
   drawFlock();
   portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
@@ -270,6 +306,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   syncMusic();
   if (discovery?.stage==='revealed') say(save.settings.kid ? discovery.kidClue : discovery.clue,4000);
   else if (practice) sayPracticeClue();
+  else if (errand && errand.index<3 && !perf) say('Find your cards. Tap ⚑ for a side quest · '+errand.title,4500);
   else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? 'Find your cards and wake three cuckoos. Tap ♪ for a clue.' : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
@@ -378,12 +415,17 @@ function touch(px, py, radius) {
   if (music.paused) syncMusic();
   const practice=huntId==='practice';
   const candidates=view.around(px,py,radius);
-  // Give the bandstand only unoccupied taps. A nearby active target keeps its
-  // normal touch margin and a performer can still be picked independently.
+  // Scenery only receives unoccupied taps. Keep direct hits and the normal
+  // touch margin for active targets, including the golden snack.
+  const task=errand && candidates.find(c=>c.hit && /^task[0-2]$/.test(c.key));
   const bird=candidates.find(c=>c.hit && /^window[0-2]$/.test(c.key));
-  const people=candidates.filter(c=>!/^window[0-2]$/.test(c.key) && c.key!=='bandstand' && (!practice || typeof c.key==='number'));
+  const people=candidates.filter(c=>!/^(task|window)[0-2]$/.test(c.key) && c.key!=='bandstand' && (!practice || typeof c.key==='number'));
   const isTarget=k=>k===made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k);
   const key = resolvePick(people,isTarget);
+  if(task && !isTarget(key) && !people.some(c=>c.hit)){
+    visit(Number(task.key.at(-1)),px,py);
+    return {type:'scenery'};
+  }
   if (bird && !isTarget(key) && !people.some(c=>c.hit)) {
     wakeBird(Number(bird.key.at(-1)));
     return {type:'scenery'};
@@ -538,6 +580,8 @@ function hasPostcard(candidate) {
 function bonusText() {
   const n=localSecrets(place,made.bounds,regionProgress(place).secrets).length;
   const items=[];
+  if (errand && errand.index<3) items.push(errand.title+' '+errand.index+'/3');
+  if (windows.length && regionProgress(place).birds!==7) items.push('Cuckoo choir');
   if (!hunt.goldenFound) items.push('Golden snack');
   if (n) items.push(n+' '+(n===1?'secret':'secrets'));
   return items.length ? items.join(' + ')+' left here' : 'All bonuses found here!';

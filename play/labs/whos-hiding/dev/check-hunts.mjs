@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,53 @@ const context = await browser.newContext({ viewport: { width: 844, height: 390 }
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if(mode==='errands'){
+  const {errandFor}=await import('../errands.js');
+  const route=errandFor(selected);
+  fs.mkdirSync(out,{recursive:true});
+  const p=await open('?hunt=3');
+  const ready=()=>p.waitForFunction(()=>window.WhosHiding?.state().playing);
+  await ready();
+  const counter=p.locator('#task');
+  await counter.click();
+  say((await p.locator('#clue').textContent()).includes(route.steps[0].clue),'route clue');
+  for(const [n,i] of [2,0,0,1,2].entries()){
+    const step=route.steps[i];
+    const pt=await p.evaluate(({x,y,z,name})=>{
+      const {view}=window.WhosHiding;
+      Object.assign(view.view,{x,z:name==='signal'?-13:z-.7,scale:96});
+      view.clampView();
+      if(name==='letter') return view.toScreen(x,2.15,z+1.39);
+      if(name==='signal') return view.toScreen(x,3.56,z);
+      return view.toScreen(x,y,z);
+    },step);
+    await p.touchscreen.tap(pt.x,pt.y);
+    await p.waitForTimeout(400);
+    const expected=[0,1,1,2,3][n];
+    say((await counter.textContent()).includes(expected+'/3'),step.name+' step '+expected,JSON.stringify(pt));
+    if(n===1 || n>=3) await p.screenshot({path:out+'/'+step.name+'-done.png'});
+    if(n===1){
+      await p.reload();
+      await ready();
+      say((await counter.textContent()).includes('1/3'),'saved first step');
+    }
+  }
+  say((await p.locator('#clue').textContent()).includes(route.finish),'finale');
+  say(await p.evaluate(()=>{
+    const {hunt}=window.WhosHiding.state();
+    return !hunt.found.length && !hunt.gags.length && !hunt.wrong && !hunt.hints && !hunt.goldenFound;
+  }),'scoring unchanged');
+  await p.evaluate(()=>{
+    const key=document.body.dataset.edition==='g3a'?'whoshiding_g3a_v1':'whoshiding_save_v1';
+    const save=JSON.parse(localStorage.getItem(key));
+    save.settings.calm=true;
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await p.reload();
+  await ready();
+  say((await counter.textContent()).includes('3/3'),'saved finale');
+  await p.close();
+}
 if(mode==='cuckoos'){
   const {windowsFor}=await import('../cuckoos.js');
   fs.mkdirSync(out,{recursive:true});
