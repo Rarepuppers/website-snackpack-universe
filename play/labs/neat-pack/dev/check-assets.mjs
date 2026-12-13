@@ -390,7 +390,7 @@ for (const key of cues.slice(0,3)) inspect(key, () => {
   requireThat(manifest.audio[key] === `ogg/${key}.ogg`, 'Missing or incorrect audio filename');
   audio(manifest.audio[key], key === 'music_world1_sketch' ? 'sketch' : 'effect');
 });
-const loops = ['music_world1','music_world2','music_world3','music_menu'];
+const loops = ['music_away','music_world1','music_world2','music_world3','music_menu'];
 const stings = ['star_1','star_2','star_3','secret_found','unlock'];
 for (const key of [...loops,...stings]) {
   if (expectM4 || Object.hasOwn(manifest.audio,key)) inspect(key, () => {

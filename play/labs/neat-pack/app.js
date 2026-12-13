@@ -476,7 +476,8 @@ async function start() {
   }
 
   function updateMusic() {
-    const cue = ui['hub-panel'].open ? 'music_menu' : `music_world${state.level.world}`;
+    const cue = ui['hub-panel'].open ? 'music_menu' :
+      state.level.collection==='away' ? 'music_away' : `music_world${state.level.world}`;
     const file = manifest.audio?.[cue];
     if (file !== musicFile) {
       music?.pause();
@@ -1174,7 +1175,7 @@ async function start() {
     trayContents();
     const nextTip = state.level.id==='w1-03' ? 'Try Undo or pack another snack.' :
       state.level.id==='w1-01' ? 'Now pick another snack.' : boardPrompt;
-    message(repositioning ? `${itemName(prop)} moved.${selected !== null ? ' Tap the box to place your snack.' : ''}` :
+    message(repositioning ? `${itemName(prop)} moved.${selected !== null ? ' Tap the box to place your piece.' : ''}` :
       state.history.length === 1 ? `${itemName(prop)} packed. ${nextTip}` : `${itemName(prop)} packed.`);
     if (settings.haptics) {
       if (native) native.send('haptic');
