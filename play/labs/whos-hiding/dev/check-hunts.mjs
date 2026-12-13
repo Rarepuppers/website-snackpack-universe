@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|tour|tour-play|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,84 @@ const context = await browser.newContext({ viewport: { width: 844, height: 390 }
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if(mode==='tour-play' && selected.free){
+  fs.mkdirSync(out,{recursive:true});
+  const p=await open('?hunt=tour');
+  const ready=()=>p.waitForFunction(()=>window.WhosHiding?.state().playing);
+  await ready();
+  const ids=await p.evaluate(()=>{const {made}=WhosHiding.state();return [made.golden,...made.targets]});
+  for(const [index,id] of ids.entries()){
+    const pt=await p.evaluate(id=>{
+      const {view,state}=WhosHiding,f=state().made.figures[id];
+      Object.assign(view.view,{x:f.x,z:f.z-.35,scale:110});view.clampView();
+      return view.toScreen(f.x,f.y+(f.kind==='golden'?.13:.27),f.z);
+    },id);
+    await p.touchscreen.tap(pt.x,pt.y);
+    const found=await p.evaluate(id=>{
+      const {hunt}=WhosHiding.state();
+      return id===hunt.golden?hunt.goldenFound:hunt.found.includes(id);
+    },id);
+    say(found,'tap '+id);
+    if(index===2){
+      await p.goto(base);
+      await p.locator('[data-a=resume]').first().tap();
+      await ready();
+      say(await p.evaluate(()=>{const {hunt,made}=WhosHiding.state();return made.count===1500 && hunt.found.length===2 && hunt.goldenFound}),'resume 2/30 plus golden');
+    }
+  }
+  await p.getByText('Hunt complete',{exact:true}).waitFor({timeout:4000});
+  await p.screenshot({path:out+'/result.png'});
+  await p.getByText('Back to districts').tap();
+  await p.screenshot({path:out+'/districts.png'});
+  say(await p.locator('[data-a=tour]').isVisible(),'tour on district screen');
+  await p.locator('[data-a=hunt]').first().tap();
+  await ready();
+  say(await p.evaluate(()=>WhosHiding.state().made.count===300 && !WhosHiding.place.tour),'returns to original hunt');
+  await p.close();
+}
+if(mode==='tour'){
+  fs.mkdirSync(out,{recursive:true});
+  const p=await open('?hunt=tour');
+  await p.waitForFunction(()=>window.WhosHiding.state().playing);
+  const snap=label=>p.screenshot({path:out+'/'+selected.id+'-'+label+'.png'});
+  const stats=await p.evaluate(()=>{
+    const {view,state}=window.WhosHiding,{made}=state();
+    const rows=[];
+    for(const x of [-22,-12,0,12,22]){
+      Object.assign(view.view,{x,z:0,scale:view.minScale()});
+      view.clampView();view.render();
+      rows.push(view.stats());
+    }
+    const zones=[0,0,0];
+    for(const id of made.targets){
+      const {x}=made.figures[id];
+      zones[x< -10?0:x<10?1:2]++;
+    }
+    return {count:made.count,zones,peak:Math.max(...rows.map(r=>r.triangles)),calls:Math.max(...rows.map(r=>r.calls))};
+  });
+  say(stats.count===1500 && stats.zones.every(n=>n===10) && stats.peak<=250000 && stats.calls<120,'tour budgets',JSON.stringify(stats));
+  await p.locator('#atlas-button').tap();
+  await snap('map');
+  await p.locator('#atlas nav button').first().tap();
+  say(await p.evaluate(()=>WhosHiding.view.view.x===-20),'west travel');
+  const checks=await p.evaluate(()=>{
+    const {view,state}=WhosHiding,{made}=state();
+    const bad=[];
+    for(const id of [...made.targets,made.golden]){
+      const f=made.figures[id];
+      const m=view.measure(f,110);
+      Object.assign(view.view,{x:f.x,z:f.z-.35,scale:110});
+      view.clampView();
+      const pt=view.toScreen(f.x,f.y+.27,f.z);
+      const hit=view.around(pt.x,pt.y,28).some(c=>c.key===id);
+      if(!hit||m.share<.4||Math.min(m.w,m.h)<24||document.elementFromPoint(pt.x,pt.y)?.id!=='view')
+        bad.push({id,...m,hit,x:f.x,z:f.z,pt});
+    }
+    return bad;
+  });
+  say(!checks.length,'all 31 targets visible and reachable',JSON.stringify(checks));
+  await p.close();
+}
 if(mode==='errands'){
   const {errandFor}=await import('../errands.js');
   const route=errandFor(selected);

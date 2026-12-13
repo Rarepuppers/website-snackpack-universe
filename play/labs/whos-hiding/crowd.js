@@ -1,3 +1,4 @@
+import { zone, TOUR_COUNT } from './grand-tour.js';
 // Deterministic crowd and hunt placement: place + seed + hunt + count in,
 // figures and targets out. Same input, same crowd, on every device.
 import { mulberry32, pick, shuffle, hash } from './rng.js';
@@ -18,7 +19,7 @@ export function spotsFor(place) {
     if (Math.abs(deg % 180) > 45) [w, d] = [d, w];
     return { x, z, w: w * scale / 2 + .2, d: d * scale / 2 + .2 };
   });
-  for (let i = 0; i < 60000 && spots.length < MAX_SPOTS; i++) {
+  for (let i = 0; i < 60000 && spots.length < (place.tour?TOUR_COUNT+160:MAX_SPOTS); i++) {
     const x = b.x0 + .5 + rng() * (b.x1 - b.x0 - 1), z = b.z0 + .9 + rng() * (b.z1 - b.z0 - 1.4);
     if (place.water?.some(([wx,wz,w,d])=>Math.abs(x-wx)<w/2+.12 && Math.abs(z-wz)<d/2+.12)) continue;
     if (solid.some(s => Math.abs(x - s.x) < s.w && Math.abs(z - s.z) < s.d)) continue;
@@ -43,6 +44,12 @@ function attempt(place, huntId, seed, count, authored) {
   const reducedBand = count < district?.count ? district.reducedCrowdBand : undefined;
   const band = reducedBand ?? hunt.band;
   const kit = districtKit(district ? huntId - 1 : seed & 3);
+  if(place.tour){
+    kit.bodies=['round','child','tall'];
+    kit.poses=['stand','walk','wave','carry'];
+    kit.held.push('lantern');
+    kit.animals.push(...['goat','hare','hen','puppy'].filter(a=>!kit.animals.includes(a)));
+  }
   const b = district && count <= district.count ? district.bounds : place.bounds;
   const pad=place.free?undefined:{x:.15,top:.24};
   const available = spotsFor(place).filter(spot => spot.x > b.x0 && spot.x < b.x1 && spot.z > b.z0 && spot.z < b.z1);
@@ -79,6 +86,7 @@ function attempt(place, huntId, seed, count, authored) {
       for (const wholeMap of [false, true]) {
         for (const id of pool) {
           const f = figures[id];
+          if(place.tour && i<30 && zone(f.x)!==i%3) continue;
           if (!wholeMap && quarter(f) !== i % 4) continue;
           if (taken.includes(f) || !clear(f)) continue;
           const trial = { ...f, kind: want.kind };
@@ -88,6 +96,7 @@ function attempt(place, huntId, seed, count, authored) {
           else trial.scale = 1;
           if (want.kind !== 'npc') trial.rot = round((rng() - .5) * .8);
           rects[id] = figureRect(trial);
+          if(place.tour && trial.kind==='npc' && taken.some(t=>t.kind==='npc' && outfitKey(t)===outfitKey(trial))) continue;
           const seen = visibility(trial, rects, rects[id],pad), score = difficulty(trial, figures, seen);
           if (seen < minVisibleFor(want.kind, hunt.minVisible) || score > band[1] || (score < band[0] && !wholeMap)) { rects[id] = figureRect(f); continue; }
           figures[id] = trial; taken.push(trial); done = true; break;
@@ -138,7 +147,10 @@ export function makeHunt(place, huntId, seed, count, useAuthored = true) {
   }
   for (let n = 0; n < 60; n++) {
     const made = attempt(place, huntId, hash(`${place.id}:${huntId}:${seed}:${n}`), count);
-    if (made) return { ...made, seed, rerolls: n };
+    if (made) {
+      if(place.tour) separateOutfits(made);
+      return { ...made, seed, rerolls: n };
+    }
   }
   throw new Error(`No fair hunt: ${place.id} ${huntId} ${seed} ${count}`);
 }

@@ -74,3 +74,4 @@ export const HUNTS = {
   4: { cast: 6, story: 5, animal: 2, object: 2, band: [.36, .8], minVisible: .55 },
 };
 HUNTS.daily = HUNTS[2]; HUNTS.shuffle = HUNTS[2];
+HUNTS.tour = {cast:6,story:15,animal:6,object:3,band:[.22,.77],minVisible:.68};

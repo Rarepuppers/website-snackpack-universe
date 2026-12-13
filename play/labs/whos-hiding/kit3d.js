@@ -893,3 +893,67 @@ export function errandMesh(name){
   }
   return b.done();
 }
+
+// Small workshops in the two outer Grand Tour neighbourhoods. Local to
+// each host prop, so the renderer can drop an entire display off camera.
+export const tourDisplays={
+  'bakery-hills':['apples','table'],
+  'honey-harbour':['fishingBoat','hive'],
+  'chilli-ridge':['pepperPot','table'],
+  snackville:['bike','paradeFloat'],
+};
+export function tourDisplay(type){
+  const b=new Build();
+  function sprig(x,y,z){
+    for(const side of [-1,1]) b.add(ball(.091,0),moss,{x:x+side*.068,y,z,sy:.43,rz:side*.54});
+  }
+  if(type==='apples'){
+    b.add(cyl(.39,.32,.25,9),wood,{y:.157});
+    for(const y of [.084,.26]) b.add(cyl(.397,.397,.039,9),ink,{y});
+    for(let i=0;i<7;i++){
+      const x=.24*Math.sin(i*.898),z=.24*Math.cos(i*.898);
+      b.add(ball(.122,0),i%3?'#ca4937':'#9cba49',{x,y:.345,z});
+      if(i%2) sprig(x,.46,z);
+    }
+  }else if(type==='table'){
+    b.add(box(1.46,.26,.038),teal,{y:.339,z:.327});
+    for(let i=-2;i<=2;i++) b.add(cone(.14,.21,3),i%2?cream:goldLight,{x:i*.28,y:.36,z:.361,rz:3.14,sz:.21});
+    for(const x of [-.51,.51]){
+      b.add(cyl(.134,.105,.19,8),cream,{x,y:.685});
+      b.add(cyl(.115,.115,.021,8),brick,{x,y:.782});
+      sprig(x,.813,0);
+    }
+  }else if(type==='fishingBoat'){
+    b.add(cyl(.023,.033,1.23,5),wood,{x:.16,y:1.12});
+    b.add(box(.36,.2,.042),brick,{x:.33,y:1.6});
+    for(const side of [-1,1]){
+      b.add(new THREE.TorusGeometry(.156,.048,5,10),cream,{x:-.39,y:.571,z:side*.56});
+      for(const x of [-.55,-.23]) b.add(box(.09,.084,.113),brick,{x,y:.571,z:side*.56});
+    }
+    for(let i=-1;i<=1;i++) b.add(box(.19,.146,.32),gold,{x:.62+i*.192,y:.636,z:.06});
+  }else if(type==='hive'){
+    for(const x of [-.305,.305]){
+      b.add(cyl(.017,.028,.52,5),moss,{x,y:.27,z:.238});
+      for(let i=0;i<6;i++) b.add(ball(.072,0),goldLight,{x:x+.115*Math.sin(i*1.047),y:.525+.115*Math.cos(i*1.047),z:.238});
+      b.add(ball(.079,0),wood,{x,y:.525,z:.28});
+    }
+  }else if(type==='pepperPot'){
+    for(const x of [-.184,.166]){
+      b.add(cone(.075,.314,6),brick,{x,y:.73,z:.209,rz:2.91});
+      sprig(x,.871,.205);
+    }
+  }else if(type==='bike'){
+    for(let i=-1;i<=1;i++){
+      b.add(box(.225,.169,.03),i?cream:goldLight,{x:.5,y:.783,z:i*.074,rz:i*.19});
+      b.add(ball(.037,0),brick,{x:.5,y:.788,z:i*.074+.02});
+    }
+    b.add(box(.35,.21,.301),navy,{x:-.44,y:.615});
+  }else if(type==='paradeFloat'){
+    for(const side of [-1,1]){
+      const x=side*.836;
+      b.add(cyl(.018,.022,1.17,5),cream,{x,y:1.35});
+      for(let i=-1;i<=1;i++) b.add(ball(.176),[teal,goldLight,brick][i+1],{x:x+i*.164,y:1.93-.2*Math.abs(i),sy:1.23,z:i*.062,mask:-11});
+    }
+  }else throw Error('Unknown tour display '+type);
+  return b.done();
+}

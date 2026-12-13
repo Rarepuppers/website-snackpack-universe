@@ -68,7 +68,7 @@ export function districtScreen(place,best,practice) {
       <span class="badge ${locked?'locked':''}">${locked?icon('lock'):''} Hunt ${i+1}</span>
       <span><span class="card-title">${name}</span><small>${locked?'Play to unlock':best[i+1]?rating(best[i+1]):celebrations[place.id].jobs[i]}</small></span></button>`;
     }).join('')}</div>
-    <div class="actions">${place.free?button(practice?.hunt.doneAt===null?'Resume Lost &amp; Found':practice?'Practise again':'Practise with Lost &amp; Found','practice','','book'):''}${place.free?'<small>Optional · 3 finds</small>':''}${button('Shuffle Hunt','shuffle','honey',best[4]?'':'lock')}${best[4]?'':'<small>Clear Hunt 4 to unlock Shuffle.</small>'}</div>`);
+    <div class="actions">${place.free?button(practice?.hunt.doneAt===null?'Resume Lost &amp; Found':practice?'Practise again':'Practise with Lost &amp; Found','practice','','book'):''}${place.free?'<small>Optional · 3 finds</small>':''}${button('Grand Tour · '+(best.tour?'★'.repeat(best.tour):'30 finds'),'tour','primary','play')}${button('Shuffle Hunt','shuffle','honey',best[4]?'':'lock')}${best[4]?'':'<small>Clear Hunt 4 to unlock Shuffle.</small>'}</div>`);
 }
 export function dailyScreen(date,place,result) {
   const label = Intl.DateTimeFormat('en-AU',{dateStyle:'long'}).format(date);
@@ -82,9 +82,9 @@ export function resultScreen(result,elapsed,canPlay,remaining,postcard) {
   const place=placeById(result.placeId);
   const authored=Number.isInteger(id);
   const detail=authored?place.districts[id-1].name:place.name;
-  const mode=authored?place.short:id==='daily'?'Daily Hunt':'Shuffle Hunt';
+  const mode=id==='tour'?'Grand Tour':authored?place.short:id==='daily'?'Daily Hunt':'Shuffle Hunt';
   const next=authored && canPlay(place) ? place.districts[id] : null;
-  const primary=next ? button('Next hunt: '+next.name,'next','primary','forward')
+  const primary=id==='tour'?button('Back to districts','back','primary'):next ? button('Next hunt: '+next.name,'next','primary','forward')
     : authored && canPlay(place) ? button('Play Shuffle Hunt','shuffle','primary','play')
     : button(id==='daily'?'Daily Hunt':'Back to districts','back','primary');
   const secondary=authored && place.free && id===place.districts.length
@@ -97,7 +97,7 @@ export function resultScreen(result,elapsed,canPlay,remaining,postcard) {
     <span>${clear?'✓':'○'} ${found ? `${found} of ${found} found` : 'Hunt cleared'}</span><span>${sharp?'✓':'○'} At most one hint</span><span>${golden?'✓':'○'} Golden snack</span></div>
     <p>${elapsed} · ${secrets} ${secrets===1?'secret':'secrets'} this hunt</p><div class="actions">
     ${primary}
-    ${secondary}</div></div>
+    ${secondary}${id===4?button('Grand Tour · 30 finds','tour','honey','play'):''}</div></div>
     <div class="result-art"><img src="${imageFor(place)}" alt="">
       ${postcard?button('Postcard from '+place.host,'postcard','honey'):''}
       ${authored && canPlay(place)?button('Keep exploring','explore')+'<span>'+remaining+'</span>':''}
@@ -141,7 +141,7 @@ export function practiceResultScreen(canStart) {
   <div class="actions">${canStart?button('Play Hunt 1','practice-next','primary','forward'):''}${button('Back to Bakery Hills','back',canStart?'':'primary')}</div></div>`);
 }
 export function pauseScreen(place,id,exploring) {
-  const current = Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':id==='practice'?'Lost &amp; Found':'Shuffle Hunt';
+  const current = id==='tour'?'Grand Tour':Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':id==='practice'?'Lost &amp; Found':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
   <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${exploring?button('Results','leave'):button('Restart','restart')+button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
 }

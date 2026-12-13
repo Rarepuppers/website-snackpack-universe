@@ -74,6 +74,7 @@ void main() {
     }
     aFx.x=0.;
   }
+  if(aPhase==-1. && mask==-11.) p.x+=sin(uTime*2.3)*.095*uMotion;
   // A musician keeps time with a toe bounce. Use the same pose in the ID pass.
   if (aPhase == -2.) {
     float beat = sin(uTime * 6.);
@@ -95,6 +96,9 @@ void main() {
     else { float k = max(0., 1. - t / 1.2); p.y *= 1. + .3 * sin(t * 13.) * k; p.y += abs(sin(t * 6.)) * (.06 * uMotion + .5 * k); }
   }
   vColor = mask < .5 ? color : mask < 1.5 ? aShirt : mask < 2.5 ? aLegs : mask < 3.5 ? aSkin : aHair;
+  // Alternating sets of canvas and timber colours on outlying shops.
+  if(aPhase==-8. && color.r>color.b*1.5 && color.g<.75) vColor=color.brg;
+  if(aPhase==-9. && color.r>color.b*1.5 && color.g<.75) vColor=color.gbr;
   if(mask==-6. && aState.z>.5) vColor=vec3(.14,.78,.49);
   if(mask==-8.) vColor=mix(vec3(.52,.35,.25),vec3(1.35,1.12,.34),aState.z);
   vSurface = vec4(normal,mask);
@@ -158,6 +162,44 @@ export function createView(canvas, place, bank) {
   let colourSafe=false;
   let inks = [], shadows = [], slots = new Map(), outlines = true, gagSlots = new Map();
 
+  // Grand Tours retain stable source indices for picking, portraits and FX.
+  // Pack only visible instances into the front of each existing GPU buffer.
+  const batches=[];
+  let lastFrame=null;
+  function track(mesh,line,group){
+    const geo=mesh.geometry;
+    const pairs=[mesh.instanceMatrix,...['aState','aShirt','aSkin','aHair','aLegs'].map(k=>geo.attributes[k])]
+      .map(attr=>({attr,source:attr.array.slice()}));
+    geo.userData.state=pairs[1].source;
+    batches.push({mesh,line,group,pairs});
+    lastFrame=null;
+  }
+  function frame(v){
+    if(!place.tour) return;
+    const w=v.w/v.scale,h=v.h/v.scale;
+    if(lastFrame && lastFrame.w===w && lastFrame.h===h && Math.abs(lastFrame.x-v.x)<.14 && Math.abs(lastFrame.z-v.z)<.14) return;
+    lastFrame={x:v.x,z:v.z,w,h};
+    for(const {mesh,line,group,pairs} of batches){
+      const base=pairs[0].source;
+      const prop=group===props;
+      const dx=w/2+(prop?2.7:1),dy=h/2+(prop?2:1);
+      let count=0;
+      for(let j=0;j<base.length;j+=16){
+        if(Math.abs(base[j+12]-v.x)>dx) continue;
+        const y=(base[j+14]-v.z)*S-(base[j+13]-.2)*C;
+        if(y < -dy || y > dy+(prop?3.7:1.5)) continue;
+        for(const {attr,source} of pairs){
+          const size=attr.itemSize,src=j/16*size,dest=count*size;
+          for(let k=0;k<size;k++) attr.array[dest+k]=source[src+k];
+        }
+        count++;
+      }
+      for(const {attr} of pairs) attr.needsUpdate=true;
+      mesh.count=count;
+      if(line) line.count=count;
+    }
+  }
+
   // items: [{ matrix, id, phase, shirt, legs, skin, hair }]
   function instanced(geo, items, group, { material = mat, inked = true, register } = {}) {
     const n = items.length, mesh = new THREE.InstancedMesh(geo, material, n);
@@ -167,6 +209,8 @@ export function createView(canvas, place, bank) {
     items.forEach((it, i) => { mesh.setMatrixAt(i, it.matrix); register?.(it, geo, i); });
     mesh.frustumCulled = false; group.add(mesh);
     if (inked) { const line = new THREE.InstancedMesh(geo, ink, n); line.instanceMatrix = mesh.instanceMatrix; line.frustumCulled = false; line.visible = outlines; group.add(line); inks.push(line); }
+    if(place.tour && group!==portraits && material===mat && (items[0].id??0)<GAG_BASE)
+      track(mesh,inked?inks.at(-1):null,group);
     return mesh;
   }
   const matrix = (x, y, z, rot = 0, scale = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(scale, scale, scale));
@@ -197,6 +241,16 @@ export function createView(canvas, place, bank) {
       const [,x,z,deg,s]=prop;
       return {matrix:matrix(x,0,z,deg*Math.PI/180,s),step:route.steps.findIndex(it=>it.prop===prop)};
     });
+    if(place.tour){
+      const outer=items.filter(it=>Math.abs(it.matrix.elements[12])>15);
+      if(['stall','chilliStall','shellShop','cornerShop','adobe','townhouse','cottage'].includes(type)){
+        outer.forEach((item,i)=>{item.phase=[-1,-8,-9][i%3]});
+      }
+      if(outer.length && KIT.tourDisplays[place.id].includes(type)){
+        const display=fromBank('tour/'+type,()=>KIT.tourDisplay(type));
+        instanced(display,outer,props,{inked:false});
+      }
+    }
     if (place.free && type==='stall') {
       const stock=['fruit','fairStall','honey'];
       stock.forEach((name,index)=>{
@@ -235,7 +289,9 @@ export function createView(canvas, place, bank) {
     return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), prop:()=>KIT.propMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.extra==='musician' ? -2 : f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
-  function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
+  function clear(group) {
+    for(let i=batches.length-1;i>=0;i--) if(batches[i].group===group) batches.splice(i,1);
+    for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
   let shutters;
   function openWindow(i,instant=false){
@@ -287,9 +343,15 @@ export function createView(canvas, place, bank) {
     const disc = new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.53).rotateX(-Math.PI / 2), shade, figures.length);
     figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x+.067*f.scale, f.y + .018, f.z-.04*f.scale, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
   }
-  function setFx(map, id, kind) { for (const [geo, i] of map.get(id) || []) { geo.attributes.aState.setZ(i, kind).setW(i, u.uTime.value); geo.attributes.aState.needsUpdate = true; } }
+  function setFx(map, id, kind) { for (const [geo, i] of map.get(id) || []) { if(geo.userData.state){
+      geo.userData.state[4*i+2]=kind;
+      geo.userData.state[4*i+3]=u.uTime.value;
+      lastFrame=null;
+      continue;
+    }
+    geo.attributes.aState.setZ(i, kind).setW(i, u.uTime.value); geo.attributes.aState.needsUpdate = true; } }
 
-  const minScale = () => Math.max(view.w / (b.x1 - b.x0 + 1.5), view.h / ((b.z1 - b.z0 + 1) * S));
+  const minScale = () => Math.max(place.tour?Math.sqrt(view.w*view.h/140):0,view.w / (b.x1 - b.x0 + 1.5), view.h / ((b.z1 - b.z0 + 1) * S));
   const MAX = 125;
   function clampView() {
     view.scale = Math.max(minScale(), Math.min(MAX, view.scale));
@@ -326,6 +388,7 @@ export function createView(canvas, place, bank) {
 
   function render(loupe) {
     renderer.info.reset(); renderer.autoClear = true;
+    frame(view);
     outline.value = 1.15 / view.scale; aim(view); renderer.render(scene, cam);
     if (!loupe) return;
     const ratio=renderer.getPixelRatio();
@@ -361,7 +424,9 @@ export function createView(canvas, place, bank) {
   function ids(px, py, size, solo = 0, v = view) {
     if (!idRT || idRT.width !== size) { idRT?.dispose(); idRT = new THREE.WebGLRenderTarget(size, size); }
     const at = v === view ? toWorld(px, py) : v;
-    aim({ x: at.x, z: at.z, scale: v.scale, w: size, h: size });
+    const capture={ x: at.x, z: at.z, scale: v.scale, w: size, h: size };
+    frame(v===view?view:capture);
+    aim(capture);
     for (const l of inks) l.visible = false; for (const d of shadows) d.visible = false;
     floor.visible=false;
     u.uMode.value = 1; u.uSolo.value = solo;
@@ -442,7 +507,49 @@ export function createView(canvas, place, bank) {
     part.setMatrixAt(0,matrix(...args));
     part.instanceMatrix.needsUpdate = true;
   }
-  return { view, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  function drawMap(canvas,counts){
+    const c=canvas.getContext('2d');
+    c.save();
+    c.setTransform(20,0,0,20,600,200);
+    c.drawImage(ground.canvas,-ground.width/2,-ground.depth/2-ground.north/2,ground.width,ground.depth);
+    for(const [type,x,z,,scale] of place.props){
+      const house=/cottage|adobe|townhouse|cornerShop|shellShop|gazebo|lighthouse|tent/.test(type);
+      const r=(house?1.08:/tree|stall|bandstand|Boat|Float/.test(type)?.64:.23)*scale;
+      c.fillStyle=house?'#ae4936':/tree|bush|Pot/.test(type)?'#467249':'#784935';
+      c.beginPath();c.roundRect(x-r,z-r*.67,2*r,1.34*r,.15);c.fill();
+      if(house){
+        c.fillStyle='#ffdda2';c.fillRect(x-r,z-.08,r*2,.16);
+        c.fillStyle='#763f3b';c.fillRect(x+r*.44,z-r*.85,r*.27,r*.49);
+      }else if(/tree|bush/.test(type)){
+        c.fillStyle='#96bb54';c.beginPath();c.arc(x-.08,z-.17,r*.81,0,Math.PI*2);c.fill();
+      }else if(/stall|Stall/.test(type)){
+        for(let i=-2;i<=2;i++){
+          c.fillStyle=i%2?'#fff2bf':'#dd5a48';
+          c.fillRect(x+i*.277-.14,z-.42,.28,.75);
+        }
+      }else if(type==='fishingBoat'){
+        c.fillStyle='#fff6d0';c.fillRect(x-.78,z-.29,1.56,.58);
+        c.fillStyle='#c85341';c.fillRect(x-.35,z-.25,.51,.5);
+      }
+    }
+    c.lineWidth=.12;
+    c.strokeStyle='#fff3ca';c.setLineDash([.38,.26]);
+    for(const x of [-10,10]){c.beginPath();c.moveTo(x,-10);c.lineTo(x,10);c.stroke();}
+    c.setLineDash([]);
+    counts.forEach((n,i)=>{
+      if(n!==10) return;
+      c.save();c.translate((i-1)*20,0);
+      c.fillStyle='#29615a';c.strokeStyle='#ffdf82';c.lineWidth=.2;
+      c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fill();c.stroke();
+      c.lineWidth=.34;c.beginPath();c.moveTo(-1,0);c.lineTo(-.26,.79);c.lineTo(1.12,-.81);c.stroke();c.restore();
+    });
+    const a=toWorld(0,0),d=toWorld(view.w,view.h);
+    for(const [color,width] of [['#35202d',.39],['#fff',.2]]){
+      c.strokeStyle=color;c.lineWidth=width;c.strokeRect(a.x,a.z,d.x-a.x,d.z-a.z);
+    }
+    c.restore();
+  }
+  return { view, drawMap, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     updateDiscovery(event,now,motion) {
       if (!sceneParts) return;
       // A tap on the chip in the beak belongs to the gull until it drops.

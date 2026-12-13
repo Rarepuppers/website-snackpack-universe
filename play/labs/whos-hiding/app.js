@@ -1,3 +1,4 @@
+import { tourPlace, zone, TOUR_COUNT } from './grand-tour.js';
 import { errandFor } from './errands.js';
 import { windowsFor } from './cuckoos.js';
 import { earnedPostcard } from './data/celebrations.js';
@@ -81,14 +82,14 @@ function collectSticker(candidate,id) {
   if(!cards.includes(id)) cards.push(id);
 }
 const allStars = () => PLACES.reduce((sum,candidate)=>sum+totalStars(regionProgress(candidate).best),0);
-const countFor = id => testCount ?? place.districts[id-1]?.count ?? 600;
+const countFor = id => id==="tour"?TOUR_COUNT:testCount ?? place.districts[id-1]?.count ?? 600;
 const bank = await loadGeometryBank();
 const extras = new Map();
 let place = bakery;
 let view = createView($('view'),place,bank);
 let switching = false;
 async function switchPlace(candidate) {
-  if (candidate.id===place.id) return;
+  if (candidate===place) return;
   let nextBank=bank;
   if (!candidate.free) {
     if(!extras.has(candidate.id)) extras.set(candidate.id, loadGeometryBank(candidate.id));
@@ -179,6 +180,47 @@ const fanfare = () => {
 };
 
 // ---------- hunts ----------
+// The atlas uses the same ground and footprints as the hunt, never target dots.
+const mapButton=document.createElement('button');
+mapButton.className='hunt-pill';
+mapButton.id='atlas-button';
+mapButton.textContent='Map';
+mapButton.hidden=true;
+$('top').append(mapButton);
+const atlas=document.createElement('dialog');
+atlas.id='atlas';
+atlas.setAttribute('aria-label','Grand Tour map');
+atlas.innerHTML='<header><strong>Grand Tour</strong><span>Tap a place to travel</span><button aria-label="Close map">×</button></header><canvas width="1200" height="400"></canvas><nav></nav>';
+document.body.append(atlas);
+atlas.querySelector('button').onclick=()=>atlas.close();
+function travel(x,z){
+  resetGesture();
+  compassAim=null;
+  Object.assign(view.view,{x,z,scale:56});
+  view.clampView();
+  atlas.close();
+  say(place.tour.names[zone(x)]+' · '+place.tour.stories[zone(x)],3600);
+  keep();
+}
+const chart=atlas.querySelector('canvas');
+chart.onclick=e=>{
+  const r=chart.getBoundingClientRect();
+  travel((e.clientX-r.left)/r.width*60-30,(e.clientY-r.top)/r.height*20-10);
+};
+mapButton.onclick=()=>{
+  resetGesture();
+
+  const counts=[0,0,0];
+  for(const id of hunt.found) counts[zone(made.figures[id].x)]++;
+  view.drawMap(chart,counts);
+  atlas.querySelector('nav').replaceChildren(...place.tour.names.map((name,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=name+' · '+counts[i]+'/10';
+    btn.onclick=()=>travel((i-1)*20,0);
+    return btn;
+  }));
+  atlas.showModal();
+};
 let errand=null;
 const taskButton=document.createElement('button');
 taskButton.type='button';
@@ -262,6 +304,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dailyDate = id==='daily'?today():null } = {}) {
   prepareMusic(place);
   huntId = id;
+  mapButton.hidden=id!=='tour';
+  if(atlas.open) atlas.close();
   setExploring(false);
   lastSecret = null;
   say('', 0, false);
@@ -306,6 +350,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   syncMusic();
   if (discovery?.stage==='revealed') say(save.settings.kid ? discovery.kidClue : discovery.clue,4000);
   else if (practice) sayPracticeClue();
+  else if (place.tour && !resume && !perf) say('Grand Tour · Find 10 in each neighbourhood. Tap Map to travel.',4900);
   else if (errand && errand.index<3 && !perf) say('Find your cards. Tap ⚑ for a side quest · '+errand.title,4500);
   else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? 'Find your cards and wake three cuckoos. Tap ♪ for a clue.' : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
@@ -336,7 +381,13 @@ function drawTray() {
       if (practice) b.setAttribute('aria-label',`${c.name}, ${found?'found':'to find'}`);
       b.append(name);
     }
-    b.onclick = () => { if (practice) say(practiceClues[id],5000); else if (!save.settings.kid) say(`${c.name}: ${c.clue}`, 3500); };
+    b.onclick = () => {
+      if(place.tour){
+        const where=place.tour.names[zone(made.figures[id].x)];
+        say(save.settings.kid?where:where+' · '+c.name+' · '+c.clue,4300);
+        return;
+      }
+      if (practice) say(practiceClues[id],5000); else if (!save.settings.kid) say(`${c.name}: ${c.clue}`, 3500); };
     li.append(b); if (!shown.includes(id)) li.className = 'new'; return li;
   })); shown = now;
 }
@@ -506,6 +557,13 @@ function touch(px, py, radius) {
     else {
       confirmFind(r.type==='golden' ? 'Golden snack found' : `${hunt.found.length} of ${hunt.targets.length} found`,
         p.x,p.y,r.type==='golden');
+      if(place.tour && r.type==='found'){
+        const area=zone(f.x);
+        if(hunt.found.filter(id=>zone(made.figures[id].x)===area).length===10){
+          say(place.tour.names[area]+' complete! Map stamped.',3300);
+          note(784,.25,.24);
+        }
+      }
       if (practice) say(`${cardFor(f).name} found, ${hunt.found.length} of 3. ${practiceClues[tray(hunt)[0]]}`,5000);
       keep();
     }
@@ -587,6 +645,7 @@ function bonusText() {
   return items.length ? items.join(' + ')+' left here' : 'All bonuses found here!';
 }
 function screen() {
+  if(atlas.open) atlas.close();
   setExploring(false);
   pauseSettings = false;
   const {name, data} = stack.at(-1);
@@ -628,6 +687,7 @@ function showPause() {
   sheet(pauseScreen(place,huntId,exploring),true);
 }
 function pause() {
+  if(atlas.open) atlas.close();
   if (!playing || perf) return;
   playing = false; resetGesture(); clearFindFeedback(); keep(); syncMusic(); showPause();
 }
@@ -638,6 +698,7 @@ async function launch(id,options={},candidate=place) {
   syncMusic(true);
   try {
     if(candidate.id!==place.id) sheet(`<section class="page"><h1 id="title">${candidate.short}</h1><p role="status">Loading ${candidate.short}…</p></section>`);
+    candidate=id==='tour'?tourPlace(candidate):placeById(candidate.id);
     await switchPlace(candidate);
     if (id!=='daily'&&!canPlay(candidate)) {home();return;}
     if (stack.at(-1).name==='result') stack.pop();
@@ -661,7 +722,7 @@ function finish(x,y) {
   const result={ placeId:place.id,id:huntId, ...stars(hunt), secrets:hunt.gags.length, found:hunt.found.length, elapsed };
   const points=Number(result.clear)+Number(result.sharp)+Number(result.golden);
   const best=regionProgress(place).best;
-  if (Number.isInteger(huntId)) best[huntId]=Math.max(best[huntId]||0,points);
+  if (Number.isInteger(huntId)||huntId==='tour') best[huntId]=Math.max(best[huntId]||0,points);
   if (huntId==='daily') {
     save.daily[currentDailyDate]=result;
     const dates=Object.keys(save.daily).sort();
@@ -744,6 +805,11 @@ $('sheet').addEventListener('click',event=>{
       const {id,placeId}=stack.at(-1).data;
       const lastPlace=placeById(placeId);
       if (id<4&&districtOpen(regionProgress(lastPlace).best,id)) launch(id+1,{},lastPlace);
+    },
+    tour:()=>{
+      const current=stack.at(-1);
+      const selected=current.name==='result'?placeById(current.data.placeId):current.data;
+      if(canPlay(selected)) launch('tour',{},selected);
     },
     shuffle:()=>{
       const current=stack.at(-1);
@@ -868,6 +934,7 @@ if (native) {
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {
+    if(atlas.open) return atlas.close();
     if (perf) return postNative('benchmark-exit');
     if (playing) pause();
     else if (pauseSettings) showPause();
@@ -1002,7 +1069,7 @@ const permitted=canPlay(requestedPlace);
 if (perf) {
   $('perf').hidden = false;
   const candidate=permitted?requestedPlace:bakery;
-  await switchPlace(candidate);
+  await switchPlace(requestedHunt==="tour"?tourPlace(candidate):candidate);
   start(Object.hasOwn(HUNTS,requestedHunt) ? requestedHunt : 2);
   $('hud').hidden = true;
 } else if (!native && params.has('hunt') && Object.hasOwn(HUNTS,requestedHunt)) {
