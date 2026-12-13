@@ -17,6 +17,7 @@
 // two events, every event has a date in the next 24 months, accents keep light
 // text readable, and shared dates match Badgify's holidayEvents.ts when the
 // monorepo checkout is beside this site.
+import { christmasWeek } from "./lib/christmas-week.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -182,7 +183,7 @@ function eventPage(e) {
     return `<li><a href="../../${c.slug}/">${c.title}</a> <span>· ${ages(c)} · ${pagesLabel(c)}</span></li>`;
   }).join("");
   const extras = (e.extras ?? []).map((x) => `<li><a href="${x.href}">${esc(x.label)}</a></li>`).join("");
-  const desc = `${eventBooks(e).length} free illustrated ${e.title} stories for children${summer ? ", with snowy woodland and summer coastal stories" : ", in the order they happen"}: read online, read aloud or print. ${e.tagline}`;
+  const desc = e.id === "christmas" ? "Explore 13 free Christmas stories for kids, 28 printable colouring pages, a 24-day Advent book and festive games. Read aloud or print. No ads or sign-up." : `${eventBooks(e).length} free illustrated ${e.title} stories for children${summer ? ", with snowy woodland and summer coastal stories" : ", in the order they happen"}: read online, read aloud or print. ${e.tagline}`;
   const jsonld = { "@context": "https://schema.org", "@type": "CollectionPage", name: e.heading, description: desc, url: `${SITE}/read/events/${e.id}/`, inLanguage: "en-GB", isAccessibleForFree: true,
     mainEntity: { "@type": "ItemList", itemListOrder: summer ? "https://schema.org/ItemListUnordered" : "https://schema.org/ItemListOrderAscending", numberOfItems: eventBooks(e).length, itemListElement: eventEntries(e).map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/read/${t.slug}/`, name: CARDS.get(t.slug).title })) } };
   const printables = (e.printables ?? []).map(({ href, label }) => {
@@ -201,11 +202,19 @@ function eventPage(e) {
   const firstPhonics = e.id === "christmas"
     ? '<p class="read-event-note">New to phonics? <a class="text-link" href="/read/collections/first-phonics/">Start with Tap, Pip!</a></p>'
     : "";
-  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1>${firstPhonics}<p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${monthly}${e.id === "christmas" ? `\n${renderChristmasGuide(Boolean(summer))}` : ""}
-${advent ? advent + "\n" : ""}\
-<section><div class="shell"><h2 class="read-shelf-heading">Read them in order</h2><p class="read-shelf-intro">Each story happens a little later in the season than the one before. Every book stands on its own, so start anywhere.</p><ol class="read-event-books">
+  const library = `<section><div class="shell"><h2 class="read-shelf-heading">Read them in order</h2><p class="read-shelf-intro">Each story happens a little later in the season than the one before. Every book stands on its own, so start anywhere.</p><ol class="read-event-books">
 ${books}
-</ol>${also || extras ? `<h2 class="read-shelf-heading read-event-sub">Also good this season</h2><ul class="read-event-also">${also}${extras}</ul>` : ""}<p class="read-event-note">Every book is free to read online, read aloud with your device’s voice, save for offline or print as a PDF. They stay on the shelf all year.</p><p><a class="text-link" href="/read/events/">All holiday and event stories</a> · <a class="text-link" href="/read/">The whole bookshelf</a></p></div></section>
+</ol>${also || extras ? `<h2 class="read-shelf-heading read-event-sub">Also good this season</h2><ul class="read-event-also">${also}${extras}</ul>` : ""}<p class="read-event-note">Every book is free to read online, read aloud with your device’s voice, save for offline or print as a PDF. They stay on the shelf all year.</p><p><a class="text-link" href="/read/events/">All holiday and event stories</a> · <a class="text-link" href="/read/">The whole bookshelf</a></p></div></section>`;
+  if (e.id === "christmas") {
+    const body = christmasWeek({event:e, cards:CARDS, ages, picture:relPicture, banner, countdown:dataAttrs(e),
+      tonight, advent, library:library.replace("<section>",'<section id="books">'), summer, byAge,
+      guide:renderChristmasGuide(Boolean(summer)), monthly, about:aboutLink, phonics:firstPhonics});
+    return page({title:"Free Christmas Stories & Colouring Pages for Kids", desc, body, jsonld,
+      url:"/read/events/christmas/", image:socialImage(e), stylesheet:"/read/events/christmas/week.css"});
+  }
+  const body = `<section class="read-event-hero" ${dataAttrs(e)}><div class="shell"><p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › ${esc(e.title)}</p>${banner}<span class="eyebrow">${eventIcon(e)}<span data-event-countdown>Free ${esc(e.title)} picture books</span></span><h1>${esc(e.heading)}</h1>${firstPhonics}<p class="lead">${esc(e.intro ?? e.tagline)}${summer ? " Find a summer Christmas by the sea in its own section." : ""}</p>${aboutLink}${tonight ? `<div class="read-event-tonight" data-read-tonight>${tonight}</div>` : ""}</div></section>${monthly}
+${advent ? advent + "\n" : ""}\
+${library}
 ${summer ? `${summer}\n` : ""}${byAge}${activity}
 ${printables ? `<section><div class="shell"><h2 class="read-shelf-heading">Printables</h2><ul class="read-event-also">${printables}</ul></div></section>` : ""}
 <script src="../../events.js"></script>${advent ? '\n<script defer src="../../advent.js"></script>' : ""}`;

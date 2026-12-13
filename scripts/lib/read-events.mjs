@@ -49,7 +49,7 @@ export const READ_EVENTS = [
       { when: "The first snow", slug: "sub-zero-and-the-great-snowball-truce" },
       ...released([
         { when: "The first snowy Saturday", slug: "biscuit-bouncer-and-the-great-sledge-race" },
-        { when: "The longest night, 21 December", slug: "the-star-that-fell-on-the-longest-night" },
+        { when: "The woodland’s longest night, 21 December", slug: "the-star-that-fell-on-the-longest-night" },
         { when: "Lantern Evening, 22 December · older readers", slug: "the-great-christmas-un-robbery" },
         { when: "Wrapping Night, 23 December", slug: "dough-mino-and-the-parcel-mix-up" },
       ]),

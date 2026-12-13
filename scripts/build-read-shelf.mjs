@@ -1,3 +1,4 @@
+import { days as christmasDays } from "./lib/christmas-week.mjs";
 // Build the /read/ bookshelf from one ordered list.
 //
 //   node scripts/build-read-shelf.mjs           # rewrite the generated blocks
@@ -275,6 +276,8 @@ function nextBlock(i) {
   const ev = eventForBook(book.slug);
   const isSummer = book.group === "summer-christmas";
   const partOf = isSummer ? '\n<p class="story-event-link">Part of <a href="/read/events/christmas/#summer-christmas">Summer Christmas</a>.</p>' : ev ? `\n<p class="story-event-link">Part of <a href="/read/events/${ev.id}/">${ev.heading}</a>: ${ev.timeline.length} books in the order they happen.</p>` : "";
+  const day = christmasDays.find(([slug])=>slug === book.slug);
+  const invitation = day ? `<p><a class="text-link" href="/read/events/christmas/#${day[3]}">${day[4]} →</a></p>` : "";
   const activity = ev?.endActivities?.[book.slug];
   const activityLink = activity ? `\n<p class="story-event-link"><a href="${activity.href}" download>${activity.label}</a></p>` : "";
   const entries = castByBook.get(book.slug) ?? [];
@@ -294,7 +297,7 @@ function nextBlock(i) {
   const extra = ["tap-pip","nan-and-pip","the-cat-and-the-rat"].includes(book.slug)
     ? '<p>For grown-ups · <a class="text-link" href="/apps/snackpack-1-abcs-alphabet/">Explore the ad-free ABCs app</a></p>'
     : book.group === "numbers" ? '<p><a class="text-link" href="/play/math-facts/">Practise with a free maths game</a></p>' : "";
-  return nextLinks.join("\n") + extra + partOf + activityLink + cast + `\n${monthlyPrintable ? monthlyPrintable + "\n" : ""}${share}`;
+  return nextLinks.join("\n") + extra + partOf + invitation + activityLink + cast + `\n${monthlyPrintable ? monthlyPrintable + "\n" : ""}${share}`;
 }
 
 // The homepage section: a few books spread across the reading path, so the

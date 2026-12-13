@@ -48,7 +48,7 @@ const colouring = `<div class="sheet-example"><img width="104" height="147" src=
 <a class="text-link" href="/read/printables/editor/?month=letters">Try the character editor</a> · <a href="#archive">Monthly sheets</a></div></div>
 <h2>Draw, write and tell a story</h2>${gallery(catalogue('colouring-activities'))}
 <h2 id="archive">Monthly drawing sheets</h2><p>Choose any month, even after it leaves the bookshelf.</p>${gallery(catalogue('monthly-printables'))}
-<h2>More for the classroom</h2><p><a href="/read/events/christmas/">Christmas activities</a> · <a href="/guides/free-printable-decodable-readers/#phonics-pack">Phonics worksheets</a> · <a href="/read/collections/">Printable books</a></p>`;
+<h2>More for the classroom</h2><p><a href="/read/events/christmas/#printables">28 Christmas colouring pages</a> · <a href="/guides/free-printable-decodable-readers/#phonics-pack">Phonics worksheets</a> · <a href="/read/collections/">Printable books</a></p>`;
 write('read/colouring/index.html',page('Free colouring sheets for kids','Print an A4 or US Letter PDF, or add a character first. No ads, no sign-up.','/read/colouring/',colouring)
   .replace('Free printable collections</span>', 'Colour &amp; draw</span>')
   .replace('/read/ted-e-bears-blanket-fort/social-card.jpg','/read/printables/letters-a4-sheet.webp')
