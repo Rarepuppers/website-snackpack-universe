@@ -177,7 +177,7 @@ const fanfare = () => {
 };
 
 // ---------- hunts ----------
-let discovery = null;
+let discovery = null, lastSong = -Infinity;
 let exploring = false;
 function setExploring(on) {
   exploring=on;
@@ -209,7 +209,8 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   const scene = review ?? Object.values(scenes).find(entry=>entry.place===place.id);
   discovery = authored && id===1 && scene?.place===place.id
     ? createDiscovery(scene,resume?.events?.[scene.id]) : null;
-  view.setCrowd(made.figures, discovery, fair);
+  lastSong = -Infinity;
+  view.setCrowd(made.figures, discovery);
   portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
@@ -335,7 +336,22 @@ function touch(px, py, radius) {
   if (music.paused) syncMusic();
   const practice=huntId==='practice';
   const candidates=view.around(px,py,radius);
-  const key = resolvePick(practice?candidates.filter(candidate=>typeof candidate.key==='number'):candidates, k => k === made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k));
+  // Give the bandstand only unoccupied taps. A nearby active target keeps its
+  // normal touch margin and a performer can still be picked independently.
+  const people=candidates.filter(c=>c.key!=='bandstand' && (!practice || typeof c.key==='number'));
+  const isTarget=k=>k===made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k);
+  const key = resolvePick(people,isTarget);
+  if (!practice && !isTarget(key) && !people.some(c=>c.hit) && candidates.some(c=>c.key==='bandstand' && c.hit)) {
+    if(elapsed-lastSong>=1500){
+      lastSong=elapsed;
+      [392,494,587,784,659,587,494,392].forEach((pitch,i)=>note(pitch,i*.16,.21,'triangle',.07));
+      bubble('♪  Fairground jig  ♪',{x:.2,y:0,z:-1.6},1.35);
+      if(!save.settings.calm && save.settings.findEffects){
+        for(const f of made.figures) if(f.y===place.stage.y) view.fx(f.id,FX.jump);
+      }
+    }
+    return {type:'scenery'};
+  }
   if (discovery && key === discovery.id) {
     // Keep the prop out of the gag ledger. Require a second, deliberate contact.
     if (clock<hunt.restUntil || !candidates.some(c=>c.key===key && (c.hit || c.dist<=radius*.6))) return;

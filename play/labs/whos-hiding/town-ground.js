@@ -1,0 +1,107 @@
+// Paint once on entry. The coordinates here match the authored X/Z map, never
+// the hunt random stream. The one ground plane has no selectable geometry.
+import { mulberry32, pick } from './rng.js';
+import { PROP_DIMS } from './data/bakery-hills.js';
+import { PAID_PROP_DIMS } from './data/paid-places.js';
+
+export function townGround(place) {
+  const {x0,x1,z0,z1}=place.bounds;
+  const width=x1-x0+.8, depth=z1-z0+.8;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.ceil(width*64);
+  canvas.height=Math.ceil(depth*64);
+  const c=canvas.getContext('2d',{alpha:false});
+  c.scale(canvas.width/width,canvas.height/depth);
+  c.translate(.4-x0,.4-z0);
+  const random=mulberry32(place.seed+492);
+  const harbour=place.theme==='boardwalk', night=place.colour?.night, street=place.theme==='street-party';
+  const lawn=place.colour?.main??'#94af63';
+  function ellipse(x,z,w,d,color,angle=0){
+    c.fillStyle=color;
+    c.beginPath(); c.ellipse(x,z,w,d,angle,0,Math.PI*2); c.fill();
+  }
+  function glow(x,z,w,d,color){
+    c.save();
+    c.translate(x,z); c.scale(w,d);
+    const g=c.createRadialGradient(0,0,.12,0,0,1);
+    g.addColorStop(0,color); g.addColorStop(1,'transparent');
+    c.fillStyle=g; c.fillRect(-1,-1,2,2);
+    c.restore();
+  }
+  function stone(x,z,w,d,r,color){
+    c.fillStyle=color; c.beginPath(); c.roundRect(x,z,w,d,r); c.fill();
+  }
+  c.fillStyle=lawn; c.fillRect(x0-1,z0-1,width+2,depth+2);
+  for(let i=0;i<240;i++){
+    const x=x0+random()*width,z=z0+random()*depth;
+    glow(x,z,.6+random()*2,.4+random(),i%2?'#ffe69438':'#19382535');
+  }
+  // Small clusters leave quiet space between details.
+  for(let i=0;i<900;i++){
+    const x=x0+random()*width,z=z0+random()*depth;
+    const grass=!harbour && !night;
+    for(let j=-1;j<=1;j++){
+      ellipse(x+j*.055,z+.035*Math.abs(j),.018,grass?.07:.027,j?'#49442130':'#fff6ae68',j*-.58);
+    }
+    if(grass && i%7===0) {
+      for(let k=0;k<4;k++) ellipse(x+.034*Math.sin(k*1.571),z+.034*Math.cos(k*1.571),.029,.031,'#fff5d3');
+      ellipse(x,z,.026,.026,'#e79e32');
+    }
+  }
+  const paving=harbour?['#ca9667','#c99362','#c68f5d','#d29c68']:
+    night?['#955f57','#966354','#ac7360','#9d6756']:
+    street?['#cb8d72','#c78269','#d5997c','#bd806c']:
+    ['#ebc990','#efcf9c','#eac38b','#e3bf8f','#e3bb83'];
+  for(const [x,z,w,d] of place.paths) {
+    c.save(); c.translate(x,z);
+    if(w<d) c.rotate(Math.PI/2);
+    const l=Math.max(w,d), b=Math.min(w,d);
+    stone(-l/2,-b/2-.08,l,b+.16,.05,'#50361e48');
+    stone(-l/2,-b/2,l,b,.04,harbour?'#936448':night?'#70454b':'#be966b');
+    c.beginPath(); c.rect(-l/2,-b/2,l,b); c.clip();
+    const rows=harbour?1:Math.round(b/.36), h=b/rows;
+    for(let row=0;row<rows;row++){
+      const top=-b/2+row*h;
+      for(let u=-l/2-(row%2)*.31;u<l/2;){
+        const size=harbour?.29:.46+random()*.24;
+        stone(u+.008,top+.012,size-.016,h-.026,harbour?.012:.06,pick(random,paving));
+        stone(u+.04,top+.02,size-.08,.021,.01,'#fff1bd59');
+        if(harbour){
+          for(const side of [-1,1]) ellipse(u+.14,side*(b/2-.12),.022,.022,'#70432f');
+          ellipse(u+.07,random()*.5-.25,.009,.22,'#70351938');
+        }
+        u+=size;
+      }
+    }
+    c.restore();
+  }
+  for(const [x,z,w,d] of place.water??[]){
+    stone(x-w/2-.06,z-d/2-.06,w+.12,d+.12,.26,'#fff2c5');
+    stone(x-w/2,z-d/2,w,d,.23,'#408fa0');
+    for(let i=0;i<w*d*4;i++){
+      ellipse(x+(random()-.5)*(w-.38),z+(random()-.5)*(d-.32),random()*.15+.04,.018,i%3?'#8ed8cf82':'#dfffffc4');
+    }
+  }
+  // Handle the occlusion under every static prop in the same texture.
+  for(const [type,x,z,deg,s] of [...place.props,...place.gags.map(g=>g.prop)]){
+    const [w,d,h]=PROP_DIMS[type]??PAID_PROP_DIMS[type]??[1,1,1];
+    if(night && type.startsWith('lantern')) glow(x,z,1.8,1.5,'#ffb54ecc');
+    c.save(); c.translate(x,z); c.rotate(-deg*Math.PI/180); c.scale(s,s);
+    glow(.16*h,-.09*h,.72*w+.15,.72*d+.16,'#32202c70');
+    glow(0,0,.62*w+.12,.64*d+.1,'#361a187a');
+    if(type==='bandstand'){
+      for(let k=0;k<60;k++){
+        const a=k*Math.PI/30;
+        stone(1.9*Math.cos(a),1.56*Math.sin(a),.12,.105,.035,k%2?'#f5cb76':'#ffedac');
+      }
+    }
+    if(type==='tree'||type==='flowerbox'||type==='pumpkin'){
+      for(let k=0;k<14;k++){
+        const a=random()*Math.PI*2,r=w*(.26+.4*random());
+        ellipse(Math.cos(a)*r,Math.sin(a)*r,.04,.09,pick(random,['#e1a63b','#ba662f','#eec35d','#698334']),a);
+      }
+    }
+    c.restore();
+  }
+  return {canvas,width,depth};
+}

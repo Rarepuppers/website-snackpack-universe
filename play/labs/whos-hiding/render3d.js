@@ -1,12 +1,14 @@
 // Fixed three-quarter orthographic renderer. One toon shader draws everything;
 // the same meshes draw an id picture for tap picking and the fairness checker.
 import * as THREE from './vendor/three.module.min.js';
+import { townGround } from './town-ground.js';
 import { DETAIL_ID } from './discoveries.js';
 import * as KIT from './kit3d.js';
 import { SHIRTS, SAFE_SHIRTS, ANIMAL_COLOURS, CAST, OBJECTS } from './data/kit.js';
 import { ELEVATION } from './fairness.js';
 const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const GAG_BASE = 5000;
+const STAGE_ID = DETAIL_ID-1;
 export const FX = { jump: 1, wobble: 2, found: 3 };
 
 const VERT = `
@@ -16,6 +18,7 @@ attribute vec3 aShirt; attribute vec3 aLegs; attribute vec3 aSkin; attribute vec
 attribute vec4 aState; // id, idle phase (-1 for still things), effect, effect start
 uniform float uTime, uOutline, uMotion;
 varying vec3 vColor; varying vec3 vN; varying float vId;
+varying vec4 vSurface;
 void main() {
   vec3 p = position; float aPhase = aState.y, mask = oNormal.w; vec2 aFx = aState.zw;
   if (aPhase >= 0.) {
@@ -29,12 +32,21 @@ void main() {
     p.x += .085 * p.y * beat * uMotion;
   }
   float t = uTime - aFx.y;
+  // Spin just the sails, keeping the post firmly planted.
+  if (aPhase == -3. && aFx.x>.5 && t>=0. && t<1.6 && mask<-.5) {
+    float progress=t/1.6;
+    float angle=12.56637*progress*(2.-progress)*uMotion;
+    float c=cos(angle), s=sin(angle);
+    p.xy=mat2(c,s,-s,c)*(p.xy-vec2(0.,.85))+vec2(0.,.85);
+  }
+  if (aPhase == -3.) aFx.x=0.;
   if (aFx.x > .5 && t >= 0.) {
     if (aFx.x < 1.5) { float k = max(0., 1. - t / .9); p.y *= 1. + .25 * sin(t * 14.) * k; p.y += abs(sin(t * 7.)) * .4 * k; }
     else if (aFx.x < 2.5) { float k = max(0., 1. - t / .5); p.x += sin(t * 32.) * .13 * p.y * k; }
     else { float k = max(0., 1. - t / 1.2); p.y *= 1. + .3 * sin(t * 13.) * k; p.y += abs(sin(t * 6.)) * (.06 * uMotion + .5 * k); }
   }
   vColor = mask < .5 ? color : mask < 1.5 ? aShirt : mask < 2.5 ? aLegs : mask < 3.5 ? aSkin : aHair;
+  vSurface = vec4(normal,mask);
   vN = normalize(mat3(instanceMatrix) * normal);
   vId = aState.x;
   vec4 w = instanceMatrix * vec4(p, 1.);
@@ -44,6 +56,7 @@ void main() {
 const FRAG = `
 uniform float uMode, uSolo, uFlat;
 varying vec3 vColor; varying vec3 vN; varying float vId;
+varying vec4 vSurface;
 void main() {
   if (uMode > .5) {
     if (uSolo > .5 && abs(vId - uSolo) > .5) discard;
@@ -51,9 +64,22 @@ void main() {
     gl_FragColor = vec4(mod(id, 256.) / 255., floor(id / 256.) / 255., 0., 1.);
     return;
   }
-  float d = dot(normalize(vN), normalize(vec3(-.45, .8, .55)));
-  float band = uFlat > .5 ? 1. : d > .5 ? 1.04 : d > .05 ? .88 : .7;
-  gl_FragColor = vec4(vColor * band, 1.);
+  if (uFlat>.5) { gl_FragColor=vec4(vColor,1.); return; }
+  vec3 n=normalize(vN);
+  float d=dot(n,normalize(vec3(-.48,.78,.45)));
+  float sun=smoothstep(-.32,.86,d);
+  vec3 base=vColor;
+  // Round cheeks on the skin sphere, independent of outfit or skin colour.
+  if (abs(vSurface.w-3.)<.01 && vSurface.z>.45) {
+    vec2 face=normalize(vSurface.xyz).xy;
+    float blush=1.-smoothstep(.05,.245,length(vec2(abs(face.x)-.56,face.y+.12)));
+    base=mix(base,vec3(.94,.30,.21),blush*.48);
+    float smile=1.-smoothstep(.025,.08,abs(face.y+.22-2.1*face.x*face.x));
+    base=mix(base,vec3(.23,.105,.10),smile*(1.-smoothstep(.13,.18,abs(face.x))));
+  }
+  vec3 light=mix(vec3(.69,.68,.78),vec3(1.08,1.045,.98),sun);
+  float sheen=pow(max(0.,dot(n,normalize(vec3(-.28,.91,.49)))),18.);
+  gl_FragColor=vec4(base*light+vec3(.085,.066,.041)*sheen,1.);
 }`;
 const INK_FRAG = 'void main() { gl_FragColor = vec4(.17, .12, .15, 1.); }';
 
@@ -66,7 +92,13 @@ export function createView(canvas, place, bank) {
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u });
   const flat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, uFlat: { value: 1 } } });
   const ink = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: INK_FRAG, uniforms: { ...u, uOutline: outline }, side: THREE.BackSide });
-  const shade = new THREE.MeshBasicMaterial({ color: '#1d3312', transparent: true, opacity: .2, depthWrite: false });
+  const shade = new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 v;
+      void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;
+      void main(){gl_FragColor=vec4(.16,.075,.12,.44*(1.-smoothstep(.12,1.,length(v))));}`,
+  });
   const scene = new THREE.Scene(), props = new THREE.Group(), crowd = new THREE.Group(), portraits = new THREE.Scene();
   scene.add(props, crowd);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120);
@@ -91,30 +123,39 @@ export function createView(canvas, place, bank) {
   // The place: ground, paths, props and gags never change during a hunt.
   let b = place.bounds;
   instanced(KIT.groundMesh(80, 60, place.colour?.outside ?? '#908666'), [{ matrix: matrix(0, -.02, 0) }], props, { material: flat, inked: false });
-  instanced(KIT.groundMesh(b.x1 - b.x0 + .8, b.z1 - b.z0 + .8, place.colour?.main ?? '#a1ad70'), [{ matrix: matrix(0, -.01, 0) }], props, { material: flat, inked: false });
-  place.paths.forEach(([x, z, w, d], i) => instanced(KIT.groundMesh(w, d, place.colour?.path ?? '#dfc69c'), [{ matrix: matrix(x, .002 + i * .001, z) }], props, { material: flat, inked: false }));
-  for (const [x,z,width,depth] of place.water ?? []) {
-    instanced(KIT.groundMesh(width+.22,depth+.18,'#ede1b0'),[{matrix:matrix(x,.036,z)}],props,{material:flat,inked:false});
-    instanced(KIT.groundMesh(width,depth,'#528995'),[{matrix:matrix(x,.041,z)}],props,{material:flat,inked:false});
-  }
+  const ground=townGround(place);
+  const map=new THREE.CanvasTexture(ground.canvas);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(ground.width,ground.depth),
+    new THREE.MeshBasicMaterial({map}));
+  floor.rotation.x=-Math.PI/2;
+  floor.position.set((b.x0+b.x1)/2,-.01,(b.z0+b.z1)/2);
+  props.add(floor);
   const fromBank = (key,build) => bank?.get(key)?.clone() ?? build();
-  if (place.paving) instanced(KIT.groundDecor(place),[{matrix:matrix(0,0,0)}],props,{material:flat,inked:false});
   const propGeometry = type => fromBank('prop/'+type,()=>KIT.propMesh(type));
   const inkedProps = new Set(['cottage', 'tent', 'stall', 'tree', 'well', 'bandstand','lighthouse','shellShop','adobe','townhouse','cornerShop','gazebo','paradeFloat']);
-  const fairProps = [];
+
   for (const type of new Set(place.props.map(p => p[0]))) {
     const items = place.props.filter(p => p[0] === type).map(([,x,z,deg,s]) =>
       ({matrix:matrix(x,0,z,deg*Math.PI/180,s)}));
-    const mesh = instanced(propGeometry(type),items,props,{inked:inkedProps.has(type)});
-    if (place.free && (type==='stall' || type==='bandstand')) {
-      fairProps.push({type,items,mesh,ink:inks.at(-1)});
+    if (place.free && type==='stall') {
+      const stock=['fruit','fairStall','honey'];
+      stock.forEach((name,index)=>{
+        const batch=items.filter((_,i)=>i%stock.length===index);
+        if(batch.length) instanced(KIT.reviewMesh(name),batch,props,{inked:false});
+      });
+    } else if (place.free && type==='bandstand') {
+      instanced(KIT.reviewMesh('fairStage'),items.map(it=>({...it,id:STAGE_ID})),props);
+    } else {
+      instanced(propGeometry(type),items,props,{inked:inkedProps.has(type)});
+      if(place.free && ['cottage','tree','table','tent'].includes(type))
+        instanced(KIT.fairTrim(type),items,props,{inked:false});
     }
   }
   const originalGags = new Map();
   let sceneParts = null, detailKey = null, triggerId = null;
   place.gags.forEach((g, i) => {
     const [type, x, z, deg, s] = g.prop;
-    const mesh = instanced(propGeometry(type), [{ id: GAG_BASE + i, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) });
+    const mesh = instanced(propGeometry(type), [{ id: GAG_BASE + i, phase:type==='pinwheel'?-3:-1, matrix: matrix(x, 0, z, deg * Math.PI / 180, s) }], props, { register: register(gagSlots) });
     originalGags.set(g.id,[mesh,inks.at(-1)]);
   });
   const propInks = inks.length;
@@ -136,12 +177,8 @@ export function createView(canvas, place, bank) {
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.extra==='musician' ? -2 : f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
-  function setCrowd(figures, discovery = null, fair = false) {
+  function setCrowd(figures, discovery = null) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
-    for (const {type,items,mesh,ink} of fairProps) {
-      mesh.count = ink.count = fair ? 0 : items.length;
-      if (fair) instanced(KIT.reviewMesh(type==='stall'?'fairStall':'fairStage'),items,crowd);
-    }
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
     }
@@ -159,8 +196,8 @@ export function createView(canvas, place, bank) {
     const groups = new Map();
     for (const f of figures) for (const key of meshesOf(f)) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item(f, matrix(f.x, f.y, f.z, f.rot, f.scale))); }
     for (const [key, items] of groups) instanced(geometry(key), items, crowd, { inked: outlinedParts.has(key.split('/')[0]), register: register(slots) });
-    const disc = new THREE.InstancedMesh(new THREE.CircleGeometry(.2, 8).rotateX(-Math.PI / 2), shade, figures.length);
-    figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x, f.y + .012, f.z, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
+    const disc = new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.53).rotateX(-Math.PI / 2), shade, figures.length);
+    figures.forEach((f, i) => disc.setMatrixAt(i, matrix(f.x+.067*f.scale, f.y + .018, f.z-.04*f.scale, 0, f.scale))); disc.frustumCulled = false; disc.renderOrder = 1; crowd.add(disc); shadows.push(disc);
   }
   function setFx(map, id, kind) { for (const [geo, i] of map.get(id) || []) { geo.attributes.aState.setZ(i, kind).setW(i, u.uTime.value); geo.attributes.aState.needsUpdate = true; } }
 
@@ -229,11 +266,13 @@ export function createView(canvas, place, bank) {
     const at = v === view ? toWorld(px, py) : v;
     aim({ x: at.x, z: at.z, scale: v.scale, w: size, h: size });
     for (const l of inks) l.visible = false; for (const d of shadows) d.visible = false;
+    floor.visible=false;
     u.uMode.value = 1; u.uSolo.value = solo;
     const keep = renderer.getClearColor(new THREE.Color()).getHex(); renderer.setClearColor(0);
     renderer.setRenderTarget(idRT); renderer.clear(); renderer.render(scene, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(idRT, 0, 0, size, size, buf);
     renderer.setRenderTarget(null); renderer.setClearColor(keep);
+    floor.visible=true;
     u.uMode.value = 0; u.uSolo.value = 0;
     for (const l of inks) l.visible = outlines; for (const d of shadows) d.visible = true;
     return buf;
@@ -245,7 +284,7 @@ export function createView(canvas, place, bank) {
       const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
       const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy; if (dx * dx + dy * dy <= 9) s.hit = true; seen.set(id, s);
     }
-    return [...seen].map(([id, s]) => ({ key: id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+    return [...seen].map(([id, s]) => ({ key: id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
   }
   // Checker: share of a figure's own pixels that show, and its size at a scale.
   function measure(f, scale) {
@@ -289,6 +328,7 @@ export function createView(canvas, place, bank) {
     instanced(geometry(key),[{matrix:matrix(0,0,0,-.2),shirt:'#c9876c',legs:'#576b64',skin:'#d6a57b',hair:'#805a42'}],crowd);
   }
   function dispose() {
+    map.dispose(); floor.material.dispose();
     clear(props);
     clear(crowd);
     idRT?.dispose();

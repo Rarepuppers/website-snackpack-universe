@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -372,6 +372,22 @@ if (['all','play','secrets'].includes(mode)) {
   await page.click('[data-id="all-secrets"]');
   say(await page.getByText(/They count across hunts/).isVisible(),'locked secret sticker explains progress');
   await page.close();
+}
+if (['all','play','stage'].includes(mode) && selected.free) {
+  const p=await open('?hunt=1');
+  const point=await p.evaluate(()=>{
+    const {view}=window.WhosHiding;
+    Object.assign(view.view,{x:.2,z:-1.6,scale:120});
+    view.clampView();
+    return view.toScreen(.2,.35,-1.6);
+  });
+  await p.touchscreen.tap(point.x,point.y);
+  await p.locator('#bubbles').getByText(/Fairground jig/).waitFor({timeout:4000});
+  say(await p.evaluate(()=>{
+    const {hunt}=window.WhosHiding.state();
+    return !hunt.found.length && !hunt.gags.length && !hunt.wrong && !hunt.hints;
+  }),'bandstand song preserves hunt score');
+  await p.close();
 }
 if ((mode === 'all' || mode === 'play') && selected.free) {
   const p = await open('?hunt=1'+(selected.free?'&count=600':''));

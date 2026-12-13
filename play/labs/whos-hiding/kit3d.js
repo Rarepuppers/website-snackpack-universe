@@ -298,7 +298,7 @@ const PROP = {
     b.add(cyl(.02, .03, .94, 5), '#9f6943', { y: .47 });
     for (let i = 0; i < 4; i++) {
       const angle = i * Math.PI / 2;
-      b.add(cone(.13, .26, 3), ['#a94e62', '#e6ad45'][i % 2], { x: Math.sin(angle) * .14, y: .85 + Math.cos(angle) * .14, rz: angle, sz: .22 });
+      b.add(cone(.13, .26, 3), ['#a94e62', '#e6ad45'][i % 2], { x: Math.sin(angle) * .14, y: .85 + Math.cos(angle) * .14, rz: angle, sz: .22, mask: -1 });
     }
   },
   bell: b => {
@@ -557,23 +557,47 @@ export function jettyParts() {
 }
 
 // Review models use the same merged geometry and material as the GLB bank.
-function fairStall(b) {
+function fairStall(b,goods='pies') {
+  const fabricColour={pies:'#ac3430',fruit:'#23786e',honey:'#4569a0'}[goods];
   b.add(box(2,.53,.78),'#9b5939',{y:.27})
     .add(box(2.06,.075,.88),'#e3a75e',{y:.54})
     .add(box(1.94,.11,.038),'#734433',{y:.425,z:.4});
   for (const x of [-.94,.94]) b.add(cyl(.045,.054,1.4,6),'#75442c',{x,y:.7,z:-.35});
   for (let i=-3;i<=3;i++) {
-    const x=i*.3, fabric=i%2 ? '#a83e32' : '#ffedc3';
+    const x=i*.3, fabric=i%2 ? fabricColour : '#ffedc3';
     b.add(box(.3,.065,.925),fabric,{x,y:1.392,z:-.17,rx:.36})
       .add(cyl(.15,.15,.056,10),fabric,{x,y:1.223,z:.264,rx:Math.PI/2})
-      .add(box(.3,.055,.065),i%2?'#81352d':'#d1ae7a',{x,y:1.235,z:.295});
+      .add(box(.3,.055,.065),i%2?fabricColour:'#d1ae7a',{x,y:1.235,z:.295});
   }
   for (const x of [-.48,.48]) {
     b.add(box(.83,.07,.5),'#693f32',{x,y:.61,z:.135})
       .add(box(.83,.08,.045),'#e8bf77',{x,y:.664,z:.38});
   }
+  for (let i=-3;i<=3;i++){
+    b.add(box(.255,.23,.024),i%2?'#b16c3e':'#c58246',{x:i*.275,y:.197,z:.4});
+    b.add(cone(.105,.145,3),i%2?'#ffce5d':fabricColour,{x:i*.274,y:.39,z:.464,rz:Math.PI,sz:.15});
+  }
+  if(goods==='fruit'){
+    for(const side of [-1,1]) for(let i=-1;i<=1;i++){
+      const x=.48*side+i*.242;
+      for(const z of [.045,.235]){
+        b.add(ball(.128,0),side<0?'#d83328':'#96b336',{x,y:.743,z})
+          .add(ball(.053,0),'#477133',{x:x+.04,y:.85,z,sx:1.28,sy:.42});
+      }
+    }
+    return;
+  }
+  if(goods==='honey'){
+    for(const side of [-1,1]) for(let i=-1;i<=1;i++){
+      const x=.48*side+i*.25;
+      b.add(cyl(.104,.11,.245,7),side<0?'#d88a20':'#922b45',{x,y:.756,z:.13})
+        .add(cyl(.112,.118,.058,7),'#ffdf82',{x,y:.899,z:.13})
+        .add(box(.13,.105,.018),'#fff2c5',{x,y:.758,z:.234});
+    }
+    return;
+  }
   for (const x of [-.74,-.49,-.24]) {
-    b.add(ball(.122),'#df8b37',{x,y:.7,z:.13,sz:1.65,sy:.86});
+    b.add(ball(.122,0),'#df8b37',{x,y:.7,z:.13,sz:1.65,sy:.86});
     for (const z of [.065,.185]) b.add(box(.129,.018,.033),'#ffe0a1',{x,y:.8,z,ry:.28});
   }
   for (const x of [.285,.675]) {
@@ -581,6 +605,49 @@ function fairStall(b) {
       .add(cyl(.14,.14,.025,9),'#a03438',{x,y:.74,z:.125});
     for(const sign of [-1,1]) b.add(box(.26,.028,.03),'#ffe09b',{x,y:.76,z:.125,ry:sign*.7});
   }
+}
+
+// Trim is separate from the GLB silhouettes. No changes to the placement map.
+export function fairTrim(type){
+  const b=new Build();
+  if(type==='cottage'){
+    for(const side of [-1,1]){
+      b.add(box(.10,1.48,.09),'#9b5034',{x:side*1.29,y:.74,z:1.02});
+      for(const k of [-1,1]) b.add(box(.115,.57,.06),'#28615c',{x:.85*side+.33*k,y:.84,z:1.06});
+      for(let i=-2;i<=2;i++){
+        b.add(ball(.076,0),i%2?'#bd2843':'#ffe070',{x:side*.85+i*.114,y:.66,z:1.16});
+      }
+    }
+    b.add(box(2.66,.095,.08),'#884737',{y:1.29,z:1.05})
+      .add(box(.72,.08,.31),'#9e8667',{y:.04,z:1.13})
+      .add(ball(.042,0),'#ffbf48',{x:.155,y:.43,z:1.112});
+    for(let i=-3;i<=3;i++) b.add(box(.107,.055,.366),i%2?'#c33e31':'#ffe9ba',
+      {x:i*.107,y:1.066,z:1.17,rx:.38});
+  } else if(type==='table'){
+    for(let i=-6;i<=6;i++) b.add(box(.051,.009,.655),'#db7760',{x:i*.115,y:.482});
+    for(let i=-2;i<=2;i++) b.add(box(1.5,.01,.052),'#e59b7d',{y:.484,z:i*.126});
+    for(const x of [-.45,0,.45]){
+      b.add(cyl(.185,.156,.027,10),'#ffdd99',{x,y:.5})
+        .add(cyl(.125,.13,.022,10),'#ae382c',{x,y:.57});
+      for(const a of [-.75,.75]) b.add(box(.24,.026,.031),'#ffce73',{x,y:.59,ry:a});
+    }
+  } else if(type==='tree'){
+    for(const side of [-1,1]) b.add(ball(.266,0),side<0?'#709330':'#95ae39',{x:side*.34,y:1.36,z:.215});
+    for(let i=0;i<4;i++) b.add(ball(.077,0),i%2?'#e53a24':'#ffb52c',
+      {x:(i-1.5)*.245,y:1.35+.135*(i%2),z:i===0||i===3?.45:.52});
+  } else if(type==='tent'){
+    // Alternate actual fabric panels following the original octagonal roof.
+    for(let i=0;i<8;i+=2){
+      b.add(new THREE.CylinderGeometry(0,2.108,1.105,1,1,true,i*Math.PI/4,Math.PI/4),
+        '#c53e32',{y:1.725,sz:.72});
+    }
+    b.add(ball(.115,0),'#ffc54e',{y:2.29});
+    for(let i=-4;i<=4;i++){
+      const x=i*.344;
+      b.add(cone(.17,.245,4),i%2?'#ffd24e':'#27756c',{x,y:1.056,z:1.29-.32*x*x,sz:.14,rz:Math.PI});
+    }
+  }
+  return b.done();
 }
 
 function fairStage(b) {
@@ -636,7 +703,7 @@ function tallGift(b) {
     {x:s*.07,y:.488,rz:s*.48,sx:1.32,sy:.71});
 }
 
-const reviewModels = {fairStall,fairStage,marshal,crew:b=>marshal(b,false),mailBundle,tallGift,
+const reviewModels = {fairStall,fruit:b=>fairStall(b,'fruit'),honey:b=>fairStall(b,'honey'),fairStage,marshal,crew:b=>marshal(b,false),mailBundle,tallGift,
   musician:b=>b.add(ball(.112),'#ae482b',{x:.104,y:.295,z:.169,sy:1.16,sz:.53})
     .add(ball(.077),'#e49a3c',{x:-.019,y:.364,z:.171,sz:.57})
     .add(box(.263,.053,.059),'#663a28',{x:-.142,y:.421,z:.17,rz:-.47})
