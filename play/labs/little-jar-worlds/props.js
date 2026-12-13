@@ -1,0 +1,256 @@
+// Little Jar Worlds: phase 0 props, all code-built. Codex's Blender GLBs
+// replace these in phase 1 with the same contract: pivot at the bottom
+// centre, metric-ish size (1 unit = about 10 cm), named sockets.
+//
+// Each definition:
+//   name, tags      tags drive postcard checks (plant, light, seat, resident)
+//   small           can sit in another prop's "top" socket
+//   hang            only hangs from the jar rim
+//   align           tilts to the ground slope (rocks, stones)
+//   radius          keeps it inside the glass
+//   sockets         [[x, y, z]] where small props can sit
+//   sound           placement foley: wood, leaf, stone, ceramic, soft, glass
+//   light           has a lamp that taps on and off: { color, y, power }
+import * as THREE from "./vendor/three.module.min.js";
+import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
+
+const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3(), ts = new THREE.Vector3();
+function part(list, geo, color, o = {}) {
+  let g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute("uv");
+  te.set(o.rx || 0, o.ry || 0, o.rz || 0, o.order || "XYZ");
+  tm.compose(tv.set(o.x || 0, o.y || 0, o.z || 0), tq.setFromEuler(te), ts.set(o.sx || 1, o.sy || 1, o.sz || 1));
+  g.applyMatrix4(tm);
+  const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+  list.push(g);
+}
+const cyl = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const sph = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h);
+const cap = (r, w = 14) => new THREE.SphereGeometry(r, w, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+const cone = (r, h, s = 12) => new THREE.ConeGeometry(r, h, s);
+const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
+function rnd(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function lumpy(geo, amt, seed) { // deterministic vertex jitter for rocks
+  const r = rnd(seed), p = geo.attributes.position, map = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (!map.has(k)) map.set(k, 1 + (r() - 0.5) * amt);
+    const f = map.get(k);
+    p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+  }
+  return geo;
+}
+function leaf(list, color, len, wid, o) { part(list, sph(1, 8, 6), color, { ...o, sx: wid, sy: 0.18 * wid, sz: len, order: "YXZ" }); }
+
+const B = {
+  fern(L) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.2, len = 0.17 + (i % 3) * 0.03;
+      leaf(L, i % 2 ? "#4f8a3a" : "#5f9c45", len, 0.045, { x: Math.sin(a) * len * 0.75, y: 0.09 + (i % 3) * 0.02, z: Math.cos(a) * len * 0.75, ry: a, rx: -0.55 });
+    }
+    part(L, cyl(0.03, 0.04, 0.06), "#3f5f2c", { y: 0.03 });
+  },
+  succulent(L) {
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + k * 0.5, r = 0.06 - k * 0.018;
+      part(L, sph(0.035 - k * 0.006, 8, 6), k === 2 ? "#a7d1b0" : "#7fb59a", { x: Math.sin(a) * r, y: 0.03 + k * 0.025, z: Math.cos(a) * r, ry: a, rx: -0.6 + k * 0.3, sx: 0.6, sz: 1.5, order: "YXZ" });
+    }
+    part(L, cyl(0.07, 0.055, 0.06, 16), "#c8714a", { y: 0.03 });
+  },
+  toadstool(L) {
+    part(L, cyl(0.035, 0.045, 0.16, 12), "#f3ead8", { y: 0.08 });
+    part(L, cap(0.11, 16), "#d8452f", { y: 0.15, sy: 0.75 });
+    part(L, cyl(0.1, 0.06, 0.02, 16), "#efe2c6", { y: 0.15 });
+    const r = rnd(7);
+    for (let i = 0; i < 7; i++) {
+      const a = r() * Math.PI * 2, d = 0.03 + r() * 0.05;
+      part(L, sph(0.013, 6, 5), "#fff8ec", { x: Math.sin(a) * d, y: 0.15 + Math.sqrt(Math.max(0, 0.0121 - d * d)) * 0.75, z: Math.cos(a) * d });
+    }
+  },
+  glowshrooms(L, G) {
+    const spots = [[0, 0, 0.13], [0.06, 0.03, 0.09], [-0.05, 0.04, 0.07]];
+    for (const [x, z, h] of spots) {
+      part(L, cyl(0.012, 0.016, h, 8), "#e8f2ea", { x, y: h / 2, z });
+      part(G, cap(0.035 + h * 0.12, 12), "#7ff0e0", { x, y: h, z, sy: 0.7 });
+    }
+  },
+  pine(L) {
+    part(L, cyl(0.03, 0.04, 0.16, 10), "#6b4a31", { y: 0.08 });
+    for (let i = 0; i < 4; i++) part(L, cone(0.2 - i * 0.04, 0.22, 12), i % 2 ? "#3d7a4a" : "#478a55", { y: 0.2 + i * 0.13 });
+  },
+  tree(L) {
+    part(L, cyl(0.035, 0.05, 0.32, 10), "#7a5638", { y: 0.16 });
+    part(L, cyl(0.015, 0.02, 0.14, 8), "#7a5638", { x: 0.06, y: 0.3, rz: -0.7 });
+    part(L, ico(0.17, 1), "#6aa84f", { y: 0.46 });
+    part(L, ico(0.12, 1), "#7cb85c", { x: 0.12, y: 0.4, z: 0.05 });
+    part(L, ico(0.11, 1), "#5c9844", { x: -0.1, y: 0.42, z: -0.05 });
+  },
+  flowers(L) {
+    const cols = ["#f6a6c1", "#fff1a8", "#c7a6f6", "#ffffff", "#f6c1a6"], r = rnd(11);
+    for (let i = 0; i < 7; i++) {
+      const a = r() * Math.PI * 2, d = r() * 0.07, h = 0.07 + r() * 0.06;
+      part(L, cyl(0.005, 0.006, h, 5), "#5f9c45", { x: Math.sin(a) * d, y: h / 2, z: Math.cos(a) * d });
+      part(L, sph(0.022, 8, 6), cols[i % cols.length], { x: Math.sin(a) * d, y: h, z: Math.cos(a) * d, sy: 0.6 });
+    }
+    for (let i = 0; i < 5; i++) leaf(L, "#5f9c45", 0.05, 0.02, { y: 0.01, ry: i * 1.25, rx: -0.2, x: Math.sin(i * 1.25) * 0.03, z: Math.cos(i * 1.25) * 0.03 });
+  },
+  rock(L) {
+    part(L, lumpy(ico(0.11, 1), 0.35, 3), "#8f8c86", { y: 0.05, sy: 0.62 });
+    part(L, lumpy(ico(0.06, 1), 0.4, 5), "#a29f98", { x: 0.1, y: 0.03, z: 0.04, sy: 0.6 });
+  },
+  stone(L) { part(L, lumpy(cyl(0.1, 0.11, 0.025, 12), 0.25, 9), "#b3aea4", { y: 0.012 }); },
+  log(L) {
+    part(L, cyl(0.07, 0.07, 0.4, 14), "#7b5536", { y: 0.07, rz: Math.PI / 2 });
+    part(L, cyl(0.06, 0.06, 0.402, 14), "#d9b88a", { y: 0.07, rz: Math.PI / 2, sy: 1.002 });
+    part(L, cyl(0.072, 0.072, 0.36, 14), "#6a4630", { y: 0.07, rz: Math.PI / 2 });
+    part(L, cap(0.05, 10), "#6f9e3e", { x: 0.08, y: 0.13, sy: 0.3 });
+  },
+  stump(L) {
+    part(L, cyl(0.1, 0.12, 0.14, 16), "#6f4a30", { y: 0.07 });
+    part(L, cyl(0.092, 0.092, 0.005, 16), "#d9b88a", { y: 0.142 });
+    part(L, cyl(0.05, 0.05, 0.006, 16), "#c9a674", { y: 0.143 });
+    for (let i = 0; i < 4; i++) part(L, box(0.03, 0.05, 0.08), "#6f4a30", { x: Math.sin(i * 1.6) * 0.11, y: 0.02, z: Math.cos(i * 1.6) * 0.11, ry: i * 1.6 });
+  },
+  lantern(L, G) {
+    part(L, cyl(0.012, 0.015, 0.36, 8), "#3c3a36", { y: 0.18 });
+    part(L, box(0.1, 0.012, 0.012), "#3c3a36", { x: 0.05, y: 0.35 });
+    part(L, box(0.075, 0.012, 0.075), "#2f2d2a", { x: 0.1, y: 0.33 });
+    part(L, box(0.075, 0.012, 0.075), "#2f2d2a", { x: 0.1, y: 0.24 });
+    part(L, cone(0.055, 0.035, 4), "#2f2d2a", { x: 0.1, y: 0.35, ry: Math.PI / 4 });
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) part(L, box(0.008, 0.09, 0.008), "#2f2d2a", { x: 0.1 + dx * 0.033, y: 0.285, z: dz * 0.033 });
+    part(G, box(0.06, 0.08, 0.06), "#ffd58a", { x: 0.1, y: 0.285 });
+  },
+  hanglantern(L, G) {
+    part(L, cyl(0.004, 0.004, 0.25, 5), "#3c3a36", { y: -0.125 });
+    part(L, cone(0.05, 0.035, 6), "#2f2d2a", { y: -0.27 });
+    part(L, cyl(0.045, 0.045, 0.01, 6), "#2f2d2a", { y: -0.37 });
+    part(G, cyl(0.035, 0.035, 0.08, 6), "#ffd58a", { y: -0.33 });
+  },
+  vine(L) {
+    for (let i = 0; i < 14; i++) {
+      const y = -0.03 - i * 0.035, x = Math.sin(i * 0.7) * 0.03;
+      part(L, cyl(0.004, 0.004, 0.04, 4), "#4d7a32", { x, y });
+      leaf(L, i % 2 ? "#5f9c45" : "#6fb050", 0.03, 0.03, { x: x + (i % 2 ? 0.022 : -0.022), y: y - 0.01, z: 0.012, ry: i % 2 ? 0.9 : -0.9, rx: 1.1 });
+    }
+  },
+  bench(L) {
+    for (let i = 0; i < 3; i++) part(L, box(0.3, 0.015, 0.035), "#a8744a", { y: 0.11, z: -0.04 + i * 0.04 });
+    part(L, box(0.3, 0.05, 0.012), "#a8744a", { y: 0.17, z: -0.07, rx: -0.15 });
+    for (const x of [-0.12, 0.12]) { part(L, box(0.02, 0.11, 0.1), "#6b4a31", { x, y: 0.055 }); part(L, box(0.02, 0.09, 0.015), "#6b4a31", { x, y: 0.15, z: -0.072 }); }
+  },
+  books(L) {
+    const cols = ["#b5523b", "#3f6f8f", "#d9a441"];
+    for (let i = 0; i < 3; i++) {
+      part(L, box(0.13 - i * 0.01, 0.025, 0.09), cols[i], { y: 0.0125 + i * 0.026, ry: (i - 1) * 0.15 });
+      part(L, box(0.122 - i * 0.01, 0.019, 0.086), "#f4ecd8", { x: 0.006, y: 0.0125 + i * 0.026, ry: (i - 1) * 0.15 });
+    }
+  },
+  mug(L) {
+    part(L, cyl(0.035, 0.03, 0.07, 14), "#e9e2d3", { y: 0.035 });
+    part(L, cyl(0.03, 0.03, 0.002, 14), "#7a4a2a", { y: 0.064 });
+    part(L, new THREE.TorusGeometry(0.02, 0.006, 6, 10), "#e9e2d3", { x: 0.04, y: 0.035 });
+  },
+  crystal(L, G) {
+    part(L, lumpy(ico(0.05, 0), 0.3, 21), "#7d7770", { y: 0.02, sy: 0.5 });
+    for (const [x, z, h, r] of [[0, 0, 0.16, 0], [0.04, 0.02, 0.1, -0.35], [-0.035, 0.015, 0.11, 0.4]]) {
+      part(G, cyl(0.0, 0.025, h * 0.3, 6), "#c9a6ff", { x: x + Math.sin(r) * h * 0.8, y: h * 0.95, z, rz: -r });
+      part(G, cyl(0.025, 0.025, h * 0.7, 6), "#b48cf6", { x: x + Math.sin(r) * h * 0.35, y: h * 0.45, z, rz: -r });
+    }
+  },
+  fence(L) {
+    for (let i = 0; i < 4; i++) part(L, box(0.025, 0.12 + (i % 2) * 0.01, 0.015), "#c79a68", { x: -0.09 + i * 0.06, y: 0.06 });
+    for (const y of [0.04, 0.09]) part(L, box(0.24, 0.015, 0.01), "#a8744a", { y, z: -0.012 });
+  },
+  frog(L) {
+    part(L, sph(0.06, 14, 10), "#6fb04a", { y: 0.05, sx: 1.15, sy: 0.85 });
+    part(L, sph(0.045, 12, 8), "#e9e6a8", { y: 0.035, z: 0.02, sx: 1.05, sy: 0.7 });
+    for (const s of [-1, 1]) {
+      part(L, sph(0.025, 10, 8), "#6fb04a", { x: s * 0.035, y: 0.1, z: 0.02 });
+      part(L, sph(0.015, 8, 6), "#ffffff", { x: s * 0.038, y: 0.11, z: 0.035 });
+      part(L, sph(0.008, 6, 5), "#1c1c1c", { x: s * 0.04, y: 0.112, z: 0.046 });
+      part(L, sph(0.025, 8, 6), "#5e9a3e", { x: s * 0.06, y: 0.015, z: -0.02, sy: 0.5, sz: 1.5 });
+      part(L, sph(0.012, 6, 5), "#f29bb8", { x: s * 0.045, y: 0.065, z: 0.06 });
+    }
+  },
+  snail(L) {
+    part(L, sph(0.03, 10, 8), "#d9c39a", { y: 0.018, sz: 2.2, sy: 0.6 });
+    part(L, sph(0.018, 8, 6), "#d9c39a", { y: 0.045, z: 0.055 });
+    part(L, new THREE.TorusGeometry(0.035, 0.022, 8, 14), "#b5764a", { y: 0.06, z: -0.01 });
+    part(L, sph(0.018, 8, 6), "#c98a5a", { y: 0.06, z: -0.01, sx: 0.7 });
+    for (const s of [-1, 1]) part(L, cyl(0.003, 0.003, 0.03, 4), "#d9c39a", { x: s * 0.01, y: 0.07, z: 0.06, rz: s * 0.3 });
+  },
+  birdhouse(L) {
+    part(L, cyl(0.01, 0.012, 0.3, 8), "#7a5638", { y: 0.15 });
+    part(L, box(0.09, 0.09, 0.08), "#d9a441", { y: 0.34 });
+    part(L, box(0.06, 0.012, 0.11), "#b5523b", { x: -0.03, y: 0.4, rz: 0.75 });
+    part(L, box(0.06, 0.012, 0.11), "#b5523b", { x: 0.03, y: 0.4, rz: -0.75 });
+    part(L, cyl(0.016, 0.016, 0.01, 10), "#3a2a1e", { y: 0.345, z: 0.041, rx: Math.PI / 2 });
+  },
+};
+
+export const PROPS = {
+  fern:        { name: "Fern",            tags: ["plant"], radius: 0.18, sound: "leaf" },
+  succulent:   { name: "Succulent pot",   tags: ["plant"], radius: 0.08, sound: "ceramic", small: true },
+  flowers:     { name: "Wildflowers",     tags: ["plant"], radius: 0.09, sound: "leaf", small: true },
+  toadstool:   { name: "Toadstool",       tags: ["plant"], radius: 0.11, sound: "soft" },
+  glowshrooms: { name: "Glow mushrooms",  tags: ["plant", "light"], radius: 0.08, sound: "soft", small: true, light: { color: "#7ff0e0", y: 0.12, power: 0.7 } },
+  pine:        { name: "Little pine",     tags: ["plant"], radius: 0.2, sound: "leaf" },
+  tree:        { name: "Round tree",      tags: ["plant"], radius: 0.2, sound: "leaf" },
+  vine:        { name: "Hanging vine",    tags: ["plant"], radius: 0.05, sound: "leaf", hang: true },
+  rock:        { name: "Mossy rock",      tags: [], radius: 0.14, sound: "stone", align: true },
+  stone:       { name: "Stepping stone",  tags: [], radius: 0.11, sound: "stone", align: true },
+  crystal:     { name: "Crystal",         tags: ["light"], radius: 0.07, sound: "glass", small: true, light: { color: "#c9a6ff", y: 0.1, power: 0.5 } },
+  log:         { name: "Log",             tags: ["seat"], radius: 0.21, sound: "wood", sockets: [[-0.1, 0.14, 0], [0.1, 0.14, 0]] },
+  stump:       { name: "Stump",           tags: ["seat"], radius: 0.12, sound: "wood", sockets: [[0, 0.145, 0]] },
+  bench:       { name: "Bench",           tags: ["seat"], radius: 0.16, sound: "wood", sockets: [[-0.07, 0.12, 0], [0.07, 0.12, 0]] },
+  books:       { name: "Book stack",      tags: [], radius: 0.08, sound: "wood", small: true, sockets: [[0, 0.078, 0]] },
+  mug:         { name: "Tiny mug",        tags: [], radius: 0.05, sound: "ceramic", small: true },
+  fence:       { name: "Fence",           tags: [], radius: 0.13, sound: "wood" },
+  birdhouse:   { name: "Birdhouse",       tags: [], radius: 0.07, sound: "wood" },
+  lantern:     { name: "Lantern",         tags: ["light"], radius: 0.14, sound: "glass", light: { color: "#ffc56b", y: 0.285, x: 0.1, power: 1 } },
+  hanglantern: { name: "Hanging lantern", tags: ["light"], radius: 0.05, sound: "glass", hang: true, light: { color: "#ffc56b", y: -0.33, power: 1 } },
+  frog:        { name: "Fern the frog",   tags: ["resident"], radius: 0.07, sound: "frog", small: true, resident: true },
+  snail:       { name: "Snail",           tags: ["resident"], radius: 0.07, sound: "soft", small: true, resident: true },
+};
+export const PROP_IDS = Object.keys(PROPS);
+
+const baseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
+const geoCache = {};
+function geos(type) {
+  if (!geoCache[type]) {
+    const L = [], G = [];
+    B[type](L, G);
+    geoCache[type] = { body: mergeGeometries(L), glow: G.length ? mergeGeometries(G) : null };
+  }
+  return geoCache[type];
+}
+
+// A placed prop: group (pivot at the bottom centre) with body, glow and an
+// optional point light. setOn() switches the glow.
+export function buildProp(type) {
+  const def = PROPS[type], g = geos(type);
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(g.body, baseMat);
+  body.castShadow = true; body.receiveShadow = true;
+  group.add(body);
+  let glowMat = null;
+  if (g.glow) {
+    glowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new THREE.Color(def.light ? def.light.color : "#ffffff"), emissiveIntensity: 0 });
+    const glow = new THREE.Mesh(g.glow, glowMat);
+    glow.castShadow = false;
+    group.add(glow);
+  }
+  group.userData.type = type;
+  group.userData.glowMat = glowMat;
+  group.userData.sockets = (def.sockets || []).map((p) => new THREE.Vector3(...p));
+  return group;
+}
+
+export function setPropLight(group, on, night) {
+  const m = group.userData.glowMat;
+  if (!m) return;
+  m.emissiveIntensity = on ? (night ? 3.2 : 1.6) : 0.08;
+}
