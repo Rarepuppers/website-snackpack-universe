@@ -957,3 +957,61 @@ export function tourDisplay(type){
   }else throw Error('Unknown tour display '+type);
   return b.done();
 }
+
+// Original orchard miniatures. Keep the normal colour-mask and pick shader.
+export function picnicMesh(id){
+  const b=new Build(), dark='#4d2827', honey='#eba23c', cream='#fff5cf', green='#307363';
+  const dot=(x,y,z,r,c,s={})=>b.add(ball(r),c,{x,y,z,...s});
+  const rect=(x,y,z,w,h,d,c,s={})=>b.add(box(w,h,d),c,{x,y,z,...s});
+  const sides=[-1,1];
+  if(id==='biscuit'){
+    rect(0,.11,0,.49,.15,.19,honey);
+    for(const s of sides){
+      for(const t of sides)dot(s*.23,.11,t*.09,.124,honey);
+      rect(s*.08,.193,0,.042,.02,.195,cream);
+    }
+  }else if(id==='bunny'){
+    dot(0,.17,0,.165,'#df9ba5');
+    dot(0,.375,0,.193,'#ffccd0');
+    for(const s of sides){
+      dot(s*.107,.59,0,.079,'#fcbbc1',{sy:2.2,rz:-s*.32});
+      dot(s*.068,.399,.175,.024,dark);
+      dot(s*.125,.07,.09,.07,'#ffccd0');
+    }
+    dot(0,.344,.19,.032,'#c24861');
+    for(let i=0;i<3;i++)rect(0,.18,.158,.03,.136,.018,cream,{rz:i*Math.PI/3});
+  }else if(id==='camera'){
+    rect(0,.2,0,.52,.34,.22,green);
+    rect(-.1,.39,0,.16,.075,.14,honey);
+    for(const [z,r,c] of [[.14,.14,cream],[.17,.103,dark],[.2,.062,'#80c5c7']])
+      b.add(cyl(r,r,.05,16),c,{z,y:.2,rx:Math.PI/2});
+    dot(.19,.305,.115,.033,cream);
+  }else if(id==='tripod'){
+    for(let i=-1;i<=1;i++){
+      rect(i*.12,.35,0,.057,.76,.055,dark,{rz:i*.34});
+      rect(i*.18,.18,0,.065,.11,.063,honey,{rz:i*.34});
+    }
+    rect(0,.74,0,.33,.12,.23,green);
+  }else{
+    const bea=id==='bea';
+    for(const s of sides){
+      dot(s*.09,.1,0,.084,dark,{sy:1.5});
+      dot(s*.2,.32,.02,.067,'#ad6845',{sy:1.7});
+    }
+    b.add(cyl(.13,.21,.32),bea?green:'#b84257',{y:.31});
+    dot(0,.6,0,.206,'#b87349');
+    dot(0,.696,-.045,.215,dark);
+    for(const s of sides)dot(s*.067,.619,.19,.022,dark);
+    if(bea){
+      b.add(cyl(.33,.32,.05,18),honey,{y:.773});
+      b.add(cyl(.16,.22,.15,18),'#fad476',{y:.86});
+      rect(-.2,.27,.173,.24,.18,.19,'#c46739');
+      for(const s of sides)rect(-.2+s*.06,.32,.27,.055,.059,.01,cream);
+    }
+    const x=bea?.126:.291,y=bea?.849:.54;
+    if(!bea)rect(x,.35,.17,.032,.42,.032,green);
+    for(let i=0;i<8;i++)dot(x+Math.cos(i*.785)*.095,y+Math.sin(i*.785)*.095,.227,.055,'#ffda36');
+    dot(x,y,.26,.071,dark);
+  }
+  return b.done();
+}

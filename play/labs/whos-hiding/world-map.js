@@ -49,7 +49,7 @@ export function mountWorld(root,{current,back,list,travel,action,calm}){
     </div>
     <div class="wm-tools">
       <button class="wm-back" aria-label="Back">←</button><h1 id="title">World Map</h1>
-      <button class="wm-list">List</button><button class="wm-toggle">Labels <i></i></button>
+      <button class="wm-list">List</button><button class="wm-book" data-a="notebook">Notebook</button><button class="wm-toggle">Labels <i></i></button>
     </div>
   </div>`;
   const get=s=>root.querySelector(s);

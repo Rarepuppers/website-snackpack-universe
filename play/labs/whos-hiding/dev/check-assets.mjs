@@ -43,7 +43,7 @@ for(const node of document.nodes) {
   if (node.name.startsWith('prop/')) assert(node.extras.occluder_height>0,node.name);
 }
 const audio='assets/audio/';
-const media=['find.ogg','find.m4a','harvest-theme.ogg','harvest-theme.m4a'];
+const media=['find.ogg','find.m4a','harvest-theme.ogg','harvest-theme.m4a','apple-cart-waltz.ogg','apple-cart-waltz.m4a'];
 const alternates=['market-morning','orchard-stroll'].flatMap(track=>['ogg','m4a'].map(ext=>track+'.'+ext));
 const alternateBytes=(await Promise.all(alternates.map(name=>stat(new URL('../'+audio+name,import.meta.url))))).reduce((n,file)=>n+file.size,0);
 assert(alternateBytes<=2.5*1024**2,'Alternate tracks exceed the compressed audio budget');

@@ -12,6 +12,7 @@ export const GAG_BASE = 5000;
 const STAGE_ID = DETAIL_ID-1;
 const WINDOW_ID = STAGE_ID-3;
 const TASK_ID = WINDOW_ID-3;
+const PICNIC_ID = TASK_ID-1;
 export const FX = { jump: 1, wobble: 2, found: 3 };
 
 const VERT = `
@@ -285,6 +286,7 @@ export function createView(canvas, place, bank) {
   function geometry(key) {
     if (bank?.has(key)) return bank.get(key).clone();
     const [kind, a, c] = key.split('/');
+    if (kind==='picnic') return KIT.picnicMesh(a);
     if (kind==='review') return KIT.reviewMesh(a);
     return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), prop:()=>KIT.propMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
@@ -309,8 +311,22 @@ export function createView(canvas, place, bank) {
       }
     });
   }
+  let activeProp;
+  function picnic(step){
+    if(activeProp){
+      crowd.remove(activeProp);
+      activeProp.geometry.dispose();
+      activeProp.dispose();
+      activeProp=null;
+    }
+    if(!step||step.id==='foxy')return;
+    activeProp=instanced(KIT.picnicMesh(step.id),[{
+      id:PICNIC_ID,matrix:matrix(step.x,step.y,step.z,-.18,1.16)
+    }],crowd,{inked:false});
+    activeProp.userData.quest=step.id;
+  }
   function setCrowd(figures, discovery = null, windows=[], opened=0, progress=-1) {
-    clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
+    picnic(null); clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
     }
@@ -446,11 +462,11 @@ export function createView(canvas, place, bank) {
       const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
       const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy;
       // Allow for small gaps in open shapes like the bicycle frame.
-      const reach=id>=TASK_ID && id<WINDOW_ID ? 14 : 3;
+      const reach=id===PICNIC_ID ? 8 : id>=TASK_ID && id<WINDOW_ID ? 14 : 3;
       if (dx * dx + dy * dy <= reach*reach) s.hit = true;
       seen.set(id, s);
     }
-    return [...seen].map(([id, s]) => ({ key: id>=TASK_ID && id<WINDOW_ID ? 'task'+(id-TASK_ID) : id>=WINDOW_ID && id<STAGE_ID ? 'window'+(id-WINDOW_ID) : id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+    return [...seen].map(([id, s]) => ({ key: id===PICNIC_ID ? "picnic:"+activeProp?.userData.quest : id>=TASK_ID && id<WINDOW_ID ? 'task'+(id-TASK_ID) : id>=WINDOW_ID && id<STAGE_ID ? 'window'+(id-WINDOW_ID) : id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
   }
   // Checker: share of a figure's own pixels that show, and its size at a scale.
   function measure(f, scale) {
@@ -477,7 +493,7 @@ export function createView(canvas, place, bank) {
     for (const key of meshesOf(f)) instanced(geometry(key), [{ ...item(f, matrix(0, 0, 0, f.kind === 'animal' ? -.35 : .15)), phase: -1 }], portraits);
     for (const l of inks.slice(before)) l.visible = true;
     const small = f.kind === 'animal' || f.kind === 'object' || f.kind === 'golden';
-    const frame = f.kind==='prop' || f.kind==='animal' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
+    const frame = f.kind==='picnic' || f.kind==='prop' || f.kind==='animal' ? propFrame(portraits.children[0],size) : {x:0,z:small?-.05:-.22,scale:small?200:125};
     outline.value = .014; aim({...frame,w:size,h:size});
     renderer.setClearColor('#fff1d2'); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(portraits, cam);
     const buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
@@ -507,7 +523,7 @@ export function createView(canvas, place, bank) {
     part.setMatrixAt(0,matrix(...args));
     part.instanceMatrix.needsUpdate = true;
   }
-  return { view, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  return { view, picnic, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     updateDiscovery(event,now,motion) {
       if (!sceneParts) return;
       // A tap on the chip in the beak belongs to the gull until it drops.

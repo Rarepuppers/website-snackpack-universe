@@ -1,3 +1,5 @@
+import {notebook,readBook,pages as notebookPages} from './notebook.js';
+import {picnic} from './picnic.js';
 import { paintAtlas } from './atlas.js';
 import { tourPlace, zone, TOUR_COUNT } from './grand-tour.js';
 import { errandFor } from './errands.js';
@@ -60,6 +62,7 @@ try {
     if (raw.contentRev !== CONTENT_REV) {
       // Legacy snapshots contain positional figure IDs from the old spot map.
       save.now = null;
+      delete save.interrupted;
       if (typeof raw.settings?.sound === 'boolean') save.settings.sound = raw.settings.sound ? 85 : 0;
     }
   }
@@ -118,7 +121,7 @@ function setTrack(player, name) {
 const music = new Audio(), findSound = new Audio();
 music.preload = findSound.preload = 'none';
 setTrack(findSound, 'find');
-const alternateTracks = ['market-morning', 'orchard-stroll'];
+const alternateTracks = ['apple-cart-waltz','market-morning', 'orchard-stroll'];
 let musicTheme, musicIndex, playlist;
 let audio, effectsGain;
 const sounding = new Set();
@@ -127,7 +130,7 @@ function prepareMusic(candidate) {
   if (musicTheme === candidate.theme) return;
   music.pause();
   musicTheme = candidate.theme;
-  playlist = [musicTheme, ...alternateTracks];
+  playlist = [musicTheme, ...(candidate.free?alternateTracks:alternateTracks.slice(1))];
   musicIndex = 0;
   setTrack(music, playlist[musicIndex]);
 }
@@ -138,6 +141,11 @@ function syncMusic(starting = false) {
       !save.settings.musicOn || !save.settings.music || perf) music.pause();
   else if (music.paused) music.play().catch(() => {});
 }
+music.addEventListener('error',()=>{
+  if(!musicIndex)return;
+  playlist=[musicTheme];musicIndex=0;
+  setTrack(music,musicTheme);syncMusic();
+});
 music.addEventListener('ended', () => {
   if (!music.ended) return;
   musicIndex = (musicIndex + 1) % playlist.length;
@@ -365,6 +373,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   const saved=regionProgress(place).errand;
   errand=id===3 ? {...errandFor(place),index:[1,2,3].includes(saved)?saved:0} : null;
   view.setCrowd(made.figures,discovery,windows,regionProgress(place).birds,errand?.index);
+  orchard.start(authored && id===2 && place===bakery && !perf,view,hunt.found.length);
   drawTask();
   drawFlock();
   portraits = {};
@@ -382,7 +391,9 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   applySettings();
   keep();
   syncMusic();
-  if (discovery?.stage==='revealed') say(save.settings.kid ? discovery.kidClue : discovery.clue,4000);
+  const pinned=readBook(save,canPlay).pin;
+  if(pinned?.place.id===place.id && pinned.district+1===id)say('⚑ '+pinned.clue,5100);
+  else if (discovery?.stage==='revealed') say(save.settings.kid ? discovery.kidClue : discovery.clue,4000);
   else if (practice) sayPracticeClue();
   else if (place.tour && !resume && !perf) say('Grand Tour · Find 10 in each neighbourhood. Tap Map to travel.',4900);
   else if (errand && errand.index<3 && !perf) say('Find your cards. Tap ⚑ for a side quest · '+errand.title,4500);
@@ -506,7 +517,14 @@ function touch(px, py, radius) {
   const bird=candidates.find(c=>c.hit && /^window[0-2]$/.test(c.key));
   const people=candidates.filter(c=>!/^(task|window)[0-2]$/.test(c.key) && c.key!=='bandstand' && (!practice || typeof c.key==='number'));
   const isTarget=k=>k===made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k);
-  const key = resolvePick(people,isTarget);
+  const directQuest=people.find(c=>c.hit && String(c.key).startsWith("picnic:"));
+  const key = people.some(c=>c.hit && isTarget(c.key)) ? resolvePick(people,isTarget) : directQuest?.key ?? resolvePick(people,isTarget);
+  if(typeof key==='string' && key.startsWith('picnic:')){
+    if(orchard.accept(key.slice(7))){fanfare();haptic([15]);}
+    return {type:'scenery'};
+  }
+  if(typeof key==='number' && made.figures[key]?.look==='foxy' && hunt.found.includes(key)
+      && orchard.accept('foxy'))return {type:'scenery'};
   if(task && !isTarget(key) && !people.some(c=>c.hit)){
     visit(Number(task.key.at(-1)),px,py);
     return {type:'scenery'};
@@ -575,6 +593,15 @@ function touch(px, py, radius) {
     else if (discovered) say(found.length === place.gags.length
       ? `All ${place.short} secrets found! Sticker earned.`
       : `Secret found! ${found.length} of ${place.gags.length} in ${place.short}.`, 3200);
+    if(discovered && canPlay(place) && !perf){
+      const page=notebookPages.find(p=>p.place.id===place.id && p.rows.some(e=>e.id===r.id));
+      if(page){
+        const {book,count,total}=readBook(save,canPlay);
+        if(!book.page)book.page=page.id;
+        if(!trigger)say(total===12 && page!==notebookPages[0]?'The surprise is ready! See Notebook.':
+          count(page)===page.rows.length?page.title+' ✓ · See Notebook':'✓ Added to your notebook · Pause to view',3400);
+      }
+    }
     drawTop(); keep(); }
   else if (r.type === 'found' || r.type === 'golden') {
     const p = view.toScreen(f.x, f.y + .4, f.z);
@@ -582,6 +609,8 @@ function touch(px, py, radius) {
     if (effects) { view.fx(r.id, FX.found); confetti(p.x, p.y); }
     fanfare(); haptic([20, 50, 20]);
     if (r.type === 'found') {
+      orchard.invite();
+      if(f.look==='foxy')orchard.accept('foxy');
       if (!practice && (f.kind==='cast'||f.kind==='animal')) collectSticker(place,f.kind+':'+f.look);
       if (effects && !r.done && shown.includes(r.id)) fly(r.id);
       if (compassAim?.id === r.id) { compassAim = null; $('glow').className = ''; $('arrow').className = ''; }
@@ -631,6 +660,7 @@ function keep() {
   }
   if(huntId!=='daily') save.town=place.id;
   save.now = hunt.doneAt === null ? { placeId:place.id, huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
+  if(save.now&&save.interrupted)delete save.interrupted[slot(place,huntId)];
   if (save.now && discovery) save.now.events = {[discovery.id]:discovery.stage};
   store();
 }
@@ -639,6 +669,22 @@ function keep() {
 let currentDailyDate, loupeMode = false, stickerPlace=bakery;
 const stack = [{ name:'home' }];
 const portraitCache = new Map();
+const orchard=picnic(save,store,say,portraitFor);
+const slot=(town,id)=>town.id+'/'+id;
+const resumable=id=>Number.isInteger(id)||id==='tour';
+const offer=()=>PLACES.filter(p=>!p.free).map(p=>({
+  name:p.name,hunts:p.districts.length,
+  discoveries:notebookPages.find(page=>page.place===p).rows.length
+}));
+const journal=notebook({save,canPlay,store,portrait:portraitFor,
+  shop:native?()=>postNative('billing',offer()):null,
+  visit(town,id){
+    if(!canPlay(town)||!districtOpen(regionProgress(town).best,id-1))return;
+    stack.splice(1,stack.length-1,{name:'places'},{name:'districts',data:town});
+    launch(id,{},town);
+  }
+});
+readBook(save,canPlay);
 function portraitFor(figure, key) {
   view.colourSafe(save.settings.safe);
   key=save.settings.safe+':'+key;
@@ -681,6 +727,7 @@ function bonusText() {
 }
 function screen() {
   if(atlas.open) atlas.close();
+  if(orchard.card.open)orchard.card.close();
   setExploring(false);
   pauseSettings = false;
   const {name, data} = stack.at(-1);
@@ -709,6 +756,14 @@ function screen() {
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
+  if(name==='districts'){
+    for(const card of $('sheet').querySelectorAll('[data-a="hunt"][data-unavailable="false"]')){
+      const id=Number(card.dataset.index);
+      const suspended=save.now?.placeId===data.id&&save.now.huntId===id||save.interrupted?.[slot(data,id)];
+      if(suspended)card.querySelector('.badge').textContent='Resume · '+id;
+      if(data.free&&id===2&&save.picnicV1?.invited)card.querySelector('small').textContent='Picnic · '+save.picnicV1.found.length+'/7';
+    }
+  }
   if(name==='places'){
     const current=placeById(save.town??save.now?.placeId);
     mountWorld($('sheet').querySelector('.wm'),{
@@ -717,6 +772,8 @@ function screen() {
       action:(id,here)=>canPlay(placeById(id))?(here?'Visit':'Travel'):'Full Game',
       travel:visitTown,
     });
+    const {pin}=readBook(save,canPlay);
+    if(pin)$('sheet').querySelector('[data-town="'+pin.place.id+'"] span').prepend('⚑ ');
     $('sheet').querySelector('button').focus({preventScroll:true});
   }
 }
@@ -742,10 +799,20 @@ function showPause() {
 function pause() {
   if(atlas.open) atlas.close();
   if (!playing || perf) return;
+  if(orchard.card.open)orchard.card.close();
   playing = false; resetGesture(); clearFindFeedback(); keep(); syncMusic(); showPause();
 }
 async function launch(id,options={},candidate=place) {
   if (switching || (id!=='daily'&&!canPlay(candidate))) return;
+  // Stash the previous authored hunt before travelling. Restart explicitly bypasses resume.
+  if(!perf && save.now && resumable(save.now.huntId) && save.now.seed===0){
+    const previous=placeById(save.now.placeId);
+    (save.interrupted??={})[slot(previous,save.now.huntId)]=save.now;
+  }
+  if(resumable(id)&&options.seed===undefined&&!options.resume&&!perf){
+    const snapshot=save.interrupted?.[slot(candidate,id)];
+    if(snapshot)options={...options,resume:snapshot};
+  }
   switching=true;
   prepareMusic(candidate);
   syncMusic(true);
@@ -781,6 +848,7 @@ function finish(x,y) {
     const dates=Object.keys(save.daily).sort();
     for (const date of dates.slice(0,-60)) delete save.daily[date];
   }
+  if(save.interrupted)delete save.interrupted[slot(place,huntId)];
   save.now=null; store(); playing=false; syncMusic();
   clearFindFeedback();
   navigate('result',result);
@@ -794,6 +862,7 @@ $('sheet').addEventListener('click',event=>{
   if (!control) return;
   const index=Number(control.dataset.index);
   const handlers={
+    notebook:journal.open,
     places:()=>navigate('places'), daily:()=>navigate('daily'),
     settings:()=>navigate('settings'),
     'pause-settings':showPauseSettings,
@@ -910,7 +979,7 @@ $('sheet').addEventListener('click',event=>{
     return;
   }
   if (native && ['billing','restore','privacy','benchmark'].includes(action)) {
-    postNative(action, action==='billing' ? PLACES.filter(place=>!place.free).map(place=>({name:place.name,hunts:place.districts.length})) : undefined);
+    postNative(action, action==='billing' ? offer() : undefined);
     return;
   }
   handlers[action]?.();
@@ -966,6 +1035,7 @@ if (native) {
   window.whosHidingEntitlement = unlocked => {
     if (nativePaid === unlocked) return;
     nativePaid = unlocked === true;
+    readBook(save,canPlay);store();journal.refresh();
     const page = stack.at(-1);
     if (!isPaid() && playing && !place.free && huntId!=='daily') {
       keep();
@@ -984,6 +1054,8 @@ if (native) {
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {
+    if(journal.dialog.open)return journal.dialog.close();
+    if(orchard.card.open)return orchard.card.close();
     if(atlas.open) return atlas.close();
     if (perf) return postNative('benchmark-exit');
     if (playing) pause();
@@ -1046,7 +1118,7 @@ el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('lostpointercapture', e => { if (touches.has(e.pointerId)) resetGesture(); });
 el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, view.view.scale * Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('resize',()=>view.resize());
-addEventListener('keydown', e => { if (!playing) return; const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) panBy(...k); else if (e.key === '+' || e.key === '=') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale * 1.2); else if (e.key === '-') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale / 1.2); else if (e.key === 'Escape') pause(); });
+addEventListener('keydown', e => { if (!playing || orchard.card.open) return; const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) panBy(...k); else if (e.key === '+' || e.key === '=') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale * 1.2); else if (e.key === '-') zoomAt(view.view.w / 2, view.view.h / 2, view.view.scale / 1.2); else if (e.key === 'Escape') pause(); });
 
 // ---------- frame ----------
 const perf = params.has('perf') && (!native || nativeBenchmark) ? {
@@ -1060,7 +1132,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const gap = now - last, dt = Math.min(100, gap); last = now;
   view.time(now / 1000 % 10000);
-  if (playing && hunt) { clock += dt; elapsed += dt; }
+  if (playing && hunt && !orchard.card.open) { clock += dt; elapsed += dt; }
   if (!drag && !pinch && Math.hypot(fling.x, fling.y) > .3) { panBy(fling.x, fling.y); const k = Math.pow(.93, dt / 16.7); fling.x *= k; fling.y *= k; }
   if (perf) { const v = view.view; v.scale = view.minScale() * (perf.t0 && now - perf.t0 > perf.s * 600 ? 1.8 : 1); v.x = Math.sin(now / 1500) * 8; v.z = Math.cos(now / 1100) * 4; view.clampView(); }
   if (playing || perf || $('veil').hidden) {

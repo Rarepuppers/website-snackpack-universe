@@ -143,7 +143,7 @@ export function practiceResultScreen(canStart) {
 export function pauseScreen(place,id,exploring) {
   const current = id==='tour'?'Grand Tour':Number.isInteger(id)?'Hunt '+id:id==='daily'?'Daily Hunt':id==='practice'?'Lost &amp; Found':'Shuffle Hunt';
   return `<div class="dialog-content"><h2 id="title">Hunt paused</h2><p>${place.name} · ${current}</p>
-  <div class="actions">${button('Resume','on','primary','play')}${button('Settings','pause-settings')}${exploring?button('Results','leave'):button('Restart','restart')+button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
+  <div class="actions">${button('Resume','on','primary','play')}${button('Notebook','notebook','','book')}${button('Settings','pause-settings')}${exploring?button('Results','leave'):button('Restart','restart')+button(id==='practice'?'Leave practice':'Leave hunt','leave')}</div></div>`;
 }
 export function lockedScreen(place,native=false) {
   const additional=PLACES.filter(item=>!item.free).reduce((total,item)=>total+item.districts.length,0);
