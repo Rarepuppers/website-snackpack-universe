@@ -102,3 +102,12 @@ export function bankRoute(save,level,time,tipped) {
     save.remixes[level.id] = best;
   }
 }
+
+// Compare displayed tenths so a rounding tie never says "0.0 s faster".
+export function routePace(previous, time) {
+  if (!previous) return "First clear";
+  const gap = Math.round((Number(time.toFixed(1)) - Number(previous.toFixed(1))) * 10);
+  if (gap === 0) return "Matched best pace";
+  return gap < 0 ? "Best by " + (-gap / 10).toFixed(1) + " s"
+    : "Beat " + previous.toFixed(1) + " s · " + (gap / 10).toFixed(1) + " s to go";
+}

@@ -94,6 +94,14 @@ try {
     await page.click(`[data-route="${id}"]`);
     await page.click("#go");
     await page.waitForFunction(()=>window.__th.game.time>.25);
+    if (id==="cake-cart-v1") {
+      await page.waitForFunction(()=>window.__th.view.cartWheels.some(w=>w.rotation.x>1));
+      assert.equal(await page.evaluate(()=>window.__th.view.cartWheels.length),4);
+    }
+    if (id==="ferry-v1") {
+      await page.waitForFunction(()=>window.__th.view.rafts.some(r=>r.wake.visible));
+      assert.equal(await page.evaluate(()=>window.__th.view.rafts.length),3);
+    }
     await page.screenshot({path:path.join(out,id+".png")});
     const time=await page.evaluate(()=>{
       const {game,TH}=window.__th,rand=TH.rng(3),mem={};
@@ -101,6 +109,7 @@ try {
       return game.targetAt;
     });
     assert.ok(time>0,id);
+    await page.getByText("First clear",{exact:true}).waitFor();
     await page.click("#menu");
     await page.waitForSelector(`[data-route="${id}"]`);
     assert.match(await page.locator(`[data-route="${id}"]`).textContent(),/Best/);
@@ -109,6 +118,26 @@ try {
   const final=await page.evaluate(()=>JSON.parse(localStorage.getItem("th_proto_v1")));
   assert.equal(Object.keys(final.remixes).length,5);
   assert.equal(Object.keys(final.stars).length,36);
+  // Simulate replacing an active syrup, then collecting the same pickup again.
+  await page.click('[data-route="closing-v1"]');
+  await page.click("#go");
+  for (const first of [true,false]) {
+    await page.evaluate(first=>{
+      const g=window.__th.game;
+      if (first) g.power={type:"syrup",left:4};
+      const chilli=g.props.find(p=>p.alive && p.type==="chilli");
+      Object.assign(g.hole,chilli.body.getPosition());
+    },first);
+    await page.waitForFunction(text=>document.querySelector("#toast").textContent.includes(text),
+      first?"Shrink Syrup → Chilli":"Chilli refreshed",{timeout:5000});
+    await page.waitForFunction(()=>{
+      const toast=document.querySelector("#toast");
+      const panel=document.querySelector("#goal-text").parentElement;
+      return Number(getComputedStyle(toast).opacity)===1 &&
+        toast.getBoundingClientRect().top >= panel.getBoundingClientRect().bottom+7;
+    },null,{timeout:3000});
+    if (first) await page.screenshot({path:path.join(out,"swap.png")});
+  }
   assert.deepEqual(errors,[]);
   console.log("Mastery, Blitz, tray restart, completion and return passed.");
 } finally {

@@ -1306,17 +1306,19 @@
         }
         burst(p.x, p.y);
       }
+      // Capture before replacing the slot. Several bites can share a render frame.
+      const previousPickup = g.power?.type || (g.boostLeft > 0 ? "chilli" : null);
       if (p.t.special === "chilli") {
         g.boostLeft = BALANCE.chilliTime;
         g.power = null;
         if (level.useChilli && !g.goal.usedChilli) { g.goal.usedChilli = true; g.goal.progress++; }
-        emit({ type: "chilli" });
+        emit({ type: "chilli", previousPickup });
       }
       if (p.t.special === "whisk" || p.t.special === "syrup") {
         // One power-up at a time.
         g.power = { type: p.t.special, left: BALANCE.powerTime };
         g.boostLeft = 0;
-        emit({ type: "power", power: p.t.special });
+        emit({ type: "power", power: p.t.special, previousPickup });
       }
       if ((level.landmark || level.town?.landmark) === p.type && !g.landmark) {
         g.landmark = true;

@@ -734,6 +734,35 @@ export class View {
     } else this.boostWake = null;
     this.gangway = this.cakeTrolley = null;
     this.signals = [];
+    this.cartWheels = [];
+    this.rafts = [];
+    if (L.ferry) {
+      // Two pontoons cradle each loaded crate. A wake trails the travelling end only.
+      const float = new THREE.CylinderGeometry(.083,.083,.78,8).rotateZ(Math.PI/2);
+      const hull = new THREE.MeshLambertMaterial({color:"#ee632f"});
+      const stripe = new THREE.MeshLambertMaterial({color:"#fff1b4"});
+      const band = new THREE.CylinderGeometry(.088,.088,.095,8).rotateZ(Math.PI/2);
+      const foam = ground("#fffbe2");
+      for (const p of game.drifters) {
+        const raft = new THREE.Group(), wake = new THREE.Group();
+        for (const side of [-1,1]) {
+          const tube = new THREE.Mesh(float,hull);
+          tube.position.set(0,.085,side*.315);
+          raft.add(tube);
+          for (const x of [-.245,.245]) {
+            const belt = new THREE.Mesh(band,stripe);
+            belt.position.x = x;
+            tube.add(belt);
+          }
+          const ripple = plane(.42,.055,foam,.021,wake);
+          ripple.position.set(-.56,.021,.35*side);
+          ripple.rotation.z = side*.4;
+        }
+        raft.add(wake);
+        this.root.add(raft);
+        this.rafts.push({p,raft,wake});
+      }
+    }
     if (L.bridge) {
       // Pivot at the near bank. The clear strip matches the width used by the physics.
       const bridge = this.gangway = new THREE.Group();
@@ -759,10 +788,28 @@ export class View {
         const board = new THREE.Mesh(new THREE.BoxGeometry(1.54,.09,1.4),new THREE.MeshLambertMaterial({color:"#43817b"}));
         board.position.y = .23;
         base.add(board);
+        const trim = new THREE.MeshLambertMaterial({color:"#ffca55"});
+        const enamel = new THREE.MeshLambertMaterial({color:"#d85047"});
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.58,.045,1.44),trim);
+        lip.position.y = .25;
+        base.add(lip);
+        // The raised handle marks the back when the cart waits at a stop.
+        for (const side of [-1,1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(.043,.043,.62,8),trim);
+          post.position.set(side*.54,.54,-.68);
+          base.add(post);
+        }
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(.068,.068,1.22,10).rotateZ(Math.PI/2),enamel);
+        grip.position.set(0,.85,-.68);
+        base.add(grip);
+        const hub = new THREE.CylinderGeometry(.102,.102,.16,10).rotateZ(Math.PI/2);
+        const spoke = new THREE.BoxGeometry(.17,.042,.18);
         for (const x of [-.6,.6]) for (const z of [-.48,.48]) {
           const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.14,12).rotateZ(Math.PI/2),
             new THREE.MeshLambertMaterial({color:"#653938"}));
           wheel.position.set(x,.16,z);
+          wheel.add(new THREE.Mesh(hub,trim),new THREE.Mesh(spoke,enamel));
+          this.cartWheels.push(wheel);
           base.add(wheel);
         }
         this.root.add(base);
@@ -1084,7 +1131,23 @@ export class View {
       ring.position.set(p.x,.022,p.y);
       ring.material.color.set(game.fits(p) ? "#65ffe0" : "#fff4a7");
     }
+    for (const {p,raft,wake} of this.rafts) {
+      raft.visible = p.alive && !p.hidden;
+      if (!raft.visible) continue;
+      raft.position.set(p.x,0,p.y);
+      const speed = p.body.getLinearVelocity().x;
+      wake.visible = !this.reduceMotion.matches && Math.abs(speed) > .15;
+      wake.rotation.y = speed < 0 ? Math.PI : 0;
+    }
     if (this.cakeTrolley) {
+      const base = this.cakeTrolley, {x,y} = game.cart;
+      const dx = x-base.position.x, dz = y-base.position.z;
+      const travel = Math.hypot(dx,dz);
+      if (base.userData.placed && travel > .00001) {
+        base.rotation.y = Math.atan2(dx,dz);
+        if (!this.reduceMotion.matches) for (const wheel of this.cartWheels) wheel.rotation.x += travel/.16;
+      }
+      base.userData.placed = true;
       this.cakeTrolley.visible = game.cart.alive;
       this.cakeTrolley.position.set(game.cart.x,0,game.cart.y);
     }

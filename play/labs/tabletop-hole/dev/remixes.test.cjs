@@ -96,3 +96,26 @@ test("an off-target pop leaves a pushable stack instead of a dead end",()=>{
   assert.equal(g.props.filter(p=>p.stacked).length,0);
   assert.equal(g.fits(g.cart),false);
 });
+
+test("bonus results compare personal bests at the displayed precision",async()=>{
+  const {routePace}=await import("../progress.js");
+  assert.equal(routePace(null,12),"First clear");
+  assert.equal(routePace(13.22,12.02),"Best by 1.2 s");
+  assert.equal(routePace(13.22,13.21),"Matched best pace");
+  assert.equal(routePace(13.22,14.5),"Beat 13.2 s · 1.3 s to go");
+});
+
+test("pickups report replacements and refreshes without changing durations",()=>{
+  const g=create(TH.REMIXES.find(l=>l.id==="closing-v1"));
+  const collect=(type)=>{
+    const item=g.props.find(p=>p.type===type && p.alive);
+    Object.assign(g.hole,item.body.getPosition());
+    g.step();
+    return g.drain().find(e=>e.type==="power" || e.type==="chilli");
+  };
+  g.power={type:"syrup",left:2};
+  assert.equal(collect("chilli").previousPickup,"syrup");
+  assert.equal(g.power,null);
+  assert.equal(collect("chilli").previousPickup,"chilli");
+  assert.ok(g.boostLeft>=TH.BALANCE.chilliTime-TH.STEP);
+});

@@ -9,7 +9,7 @@ import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
-import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest,
+import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest, routePace,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { createTilt, TILT } from "./tilt.js";
 
@@ -228,12 +228,18 @@ function fitHintOpacity() {
   if (save.settings.fitHints === "off" || (!tutorialRun && !(openingTable && game.level.order && game.targetAt == null))) return 0;
   return tutorialFadeAt == null ? 1 : Math.max(0, 1 - (game.time - tutorialFadeAt) / .45);
 }
+function placeToast() {
+  const panel = $("goal-text").parentElement.getBoundingClientRect();
+  $("toast").style.top = panel.height ? panel.bottom + 8 + "px" : "";
+}
+// A pickup can add a timer row after the toast has already appeared.
+new ResizeObserver(() => {
+  if ($("toast").classList.contains("on")) placeToast();
+}).observe($("goal-text").parentElement);
 function toast(text, cls = "", ms = 1500) {
   const t = $("toast");
   t.textContent = text; t.className = "toast on " + cls;
-  // Sit under the goal panel, however tall the order makes it.
-  const panel = $("goal-text").parentElement.getBoundingClientRect();
-  t.style.top = panel.height ? panel.bottom + 8 + "px" : "";
+  placeToast();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("on"), ms);
 }
@@ -253,9 +259,19 @@ function coach() {
   }
 }
 const POWERS = {
-  whisk: ["Whisk","Whisk! Snacks come from further away"],
-  syrup: ["Shrink Syrup","Shrink Syrup! Big things fit for a moment"]
+  whisk: ["Whisk","Pull snacks from farther away"],
+  syrup: ["Shrink Syrup","Fit larger bites"],
+  chilli: ["Chilli","Move faster"]
 };
+function showPickup(type, previous) {
+  const [name,hint] = POWERS[type];
+  const seconds = type === "chilli" ? TH.BALANCE.chilliTime : TH.BALANCE.powerTime;
+  const first = !save.powers.includes(type);
+  const intro = previous && previous !== type ? POWERS[previous][0] + " → " + name
+    : previous === type ? name + " refreshed" : name;
+  toast(intro + (first ? " · " + hint : "") + " · " + seconds + " s", "", first ? 3000 : 1800);
+  if (first) { save.powers.push(type); store(); }
+}
 // The hole's size, as you would measure it.
 function sizeText(cm) { return cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
 // Progress toward the size needed for a single prize.
@@ -370,13 +386,11 @@ function onEvents(events) {
     else if (e.type === "power") {
       sound.play("pickup_" + e.power);
       buzz([12,20,12]);
-      const [name,hint] = POWERS[e.power];
-      toast(save.powers.includes(e.power) ? name + "!" : hint,"",3000);
-      if (!save.powers.includes(e.power)) { save.powers.push(e.power); store(); }
+      showPickup(e.power,e.previousPickup);
     }
     else if (e.type === "zen_stack") toast("The last cookies rolled free");
     else if (e.type === "honey") { sound.play("honey_release"); toast("Honey cleared"); }
-    else if (e.type === "chilli") { sound.play("chilli_boost"); toast("Chilli boost!"); }
+    else if (e.type === "chilli") { sound.play("chilli_boost"); showPickup("chilli",e.previousPickup); }
     else if (e.type === "landmark") { sound.play("target"); toast("Delivery vehicle unlocked!"); }
     else if (e.type === "golden") { sound.play("golden"); buzz([15, 30, 15]); toast("Golden Croissant!", "gold"); }
     else if (e.type === "target") {
@@ -1090,9 +1104,10 @@ function finishPlaytest(r) {
   sound.play(win ? "win" : "lose");
   buzz(win ? [20, 40, 20] : 60);
   const summary = level.parent && !level.tray ?
-    `<li class="${win ? "ok" : ""}"><span>${win ? previous && r.targetAt < previous ? "New personal best" : "Delivery time" : "Time’s up"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Try again"}</b></li>
+    `<li class="${win ? "ok" : ""}"><span>${win ? routePace(previous,r.targetAt) : "Time’s up"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Try again"}</b></li>
       <li><span>${level.cart ? "Catch the cart at either stop" : level.bridge ? "The bell opens a safe crossing" : level.ferry ? "Wait where each raft stops" : "Pop the cans close together"}</span></li>`
     : level.tray ? `<li class="${win ? "ok" : ""}"><span>${tipped ? "Cookie tray" : "Picnic path"}</span><b>${win ? r.targetAt.toFixed(1)+" s" : "Time’s up"}</b></li>
+      ${win ? '<li><span>' + routePace(previous,r.targetAt) + '</span></li>' : ""}
       <li><span>${tipped ? "Try the picnic path without the ticket" : "Tip the tray with 3 strawberries and 2 sugar cubes"}</span></li>`
     : !goal ? `<li><span>Furthest place</span><b>${r.place}</b></li>
       <li><span>Target</span><b>${Math.round(Math.min(1,r.mass / r.target)*100)}%</b></li>` :
