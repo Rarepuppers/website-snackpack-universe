@@ -3,7 +3,6 @@ import { assetURL, loadAsset } from './assets.js';
 import { readGhostPose } from './ghost.js';
 import { readGLB } from './glb.js';
 import { CUP_RIVALS, RACERS, STARTER_RACERS } from './data/racers.js';
-import { edition } from './data/content.js';
 import { SURFACES } from './surfaces.js';
 import { courseEdges, edgePoint, walkKerb } from './course-edges.js';
 import { kitchenScene, bakeryExit } from './kitchen.js';
@@ -26,14 +25,14 @@ const LIGHTING = {
 };
 const THEMES = {
   lunchbox: { road: 0x5c5b51 },
-  breakfast: { road: 0x615052, table: 0xbe8557 },
+  breakfast: { road: 0x5c525a, table: 0xbe8557 },
   sink: { road: 0x4d5863, table: 0x92a2a0 },
   toaster: { road: 0x644c4b, table: 0xb67d47 },
   stove: { road: 0x504952, table: 0x827577 },
   picnic: { road: 0x716454, table: 0x8ca464 }, melon: { road: 0x70644e, table: 0x94aa67 },
   ant: { road: 0x705941, table: 0xb99863 }, fountain: { road: 0x5b695b, table: 0x84a984 },
   market: { road: 0x4c516c, table: 0x796b8a }, freezer: { road: 0x536279, table: 0x8fa9c3 },
-  shelf: { road: 0x5c4d65, table: 0x886c8e }, checkout: { road: 0x504563, table: 0x88628a },
+  shelf: { road: 0x5c4d65, table: 0x886c8e }, checkout: { road: 0x494968, table: 0x88628a },
 };
 const COMMON_MODELS = ['start_gate', 'butter_boost_pad', 'item_box', 'prop_crumb_b',
   'item_peel', 'item_shield', 'item_espresso', 'item_rocket', 'item_sugar'];
@@ -158,7 +157,9 @@ function kerbMesh(edges, track, side) {
         const [u, height] = section;
         const [a, b] = edge;
         positions.push(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + height, a.z + (b.z - a.z) * u);
-        colors.push(color.r, color.g, color.b);
+        const sculpted = (track.theme === 'breakfast' || track.theme === 'checkout');
+        const shade = sculpted ? 1 - .28 * u : 1;
+        colors.push(color.r * shade, color.g * shade, color.b * shade);
       }
     }
   });
@@ -461,7 +462,7 @@ function buildCourse(scene, track, models, low = false) {
     } else {
       for (let i = -1; i <= 1; i++) add(i * mark.span / 3, 0, mark.type === 'milk' ? 0.87 : 0.84);
     }
-    const guide = ['burner', 'scanner', 'toast'].includes(mark.type) ? {
+    const guide = ['burner', 'scanner', 'toast', 'bubbles'].includes(mark.type) ? {
       approach: strip(track, 5, 0.13, -0.006, 0xfac459, mark.offset, mark.s - mark.span / 2 - 3.5, 2.7),
       boundary: strip(track, 6, 0.18, -0.007, 0xef775c, mark.offset, mark.s - mark.span / 2, mark.span),
     } : null;
@@ -591,9 +592,16 @@ function makeKart(scene, models, textures, racer, low) {
   }
   const driver = root.getObjectByName('Driver');
   const head = root.getObjectByName('Head');
-  const badge = new T.Mesh(new T.SphereGeometry(0.055, 8, 6),
+  // A small tail pennant distinguishes the player when two drivers share a body.
+  const player = racer.id === 0 || racer.id == null;
+  const badge = new T.Mesh(player ? new T.OctahedronGeometry(.11) : new T.SphereGeometry(0.055, 8, 6),
     new T.MeshBasicMaterial({ color: racer.color }));
   badge.position.set(0, 0.19, -0.62);
+  if (player) {
+    badge.material.color.set(0xffe68c);
+    badge.position.y = .33;
+    badge.scale.set(racer.model === 1 ? 2 : 1.25, 1, .75);
+  }
   root.add(badge);
   const sparks = [];
   for (const side of [-1, 1]) {
@@ -640,8 +648,11 @@ function makeKart(scene, models, textures, racer, low) {
       root.position.set(pose.x, pose.y, pose.z);
       root.rotation.y = pose.heading + (kart.spin > 0 ? (1 - kart.spin / 0.9) * Math.PI * 4 : 0);
       root.scale.setScalar(kart.sugar > 0 ? 1.28 : 1);
-      shield.visible = kart.shield;
-      root.rotation.x = kart.boostTier === 3 && kart.boost > kart.boostSource - 0.25
+      const breakAge = clock - (kart.shieldBreakTick ?? -Infinity) / 60;
+      const breaking = !reducedMotion && !kart.shield && breakAge >= 0 && breakAge < .16;
+      shield.visible = kart.shield || breaking;
+      shield.scale.setScalar(breaking ? 1.44 * (1 - breakAge / .16) : 1.44);
+      root.rotation.x = !reducedMotion && kart.boostTier === 3 && kart.boost > kart.boostSource - 0.25
         ? -0.12 * clamp((kart.boost - kart.boostSource + 0.25) / 0.25, 0, 1) : 0;
       const impactAge = clock - kart.lastWallImpact / 60;
       if (!reducedMotion && impactAge >= 0 && impactAge < 0.16) {
@@ -653,8 +664,8 @@ function makeKart(scene, models, textures, racer, low) {
       for (const wheel of wheels) wheel.rotation.x = wheelAngle;
       const bounce = !reducedMotion && kart.boost > 0 ? Math.max(0,1 - (kart.boostSource-kart.boost)*6) : 0;
       root.scale.y *= 1 - .08 * bounce;
-      driver.rotation.z = kart.finish !== null && !reducedMotion ? .15*Math.sin(clock*12) : kart.slip * 0.68;
-      head.rotation.y = -kart.slip * 0.48;
+      driver.rotation.z = reducedMotion ? 0 : kart.finish !== null ? .15*Math.sin(clock*12) : kart.slip * 0.68;
+      head.rotation.y = reducedMotion ? 0 : -kart.slip * 0.48;
       const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
       for (const spark of sparks) {
         const scrape = !tier && !reducedMotion && Math.sign(spark.position.x) === kart.wallSide
@@ -664,7 +675,7 @@ function makeKart(scene, models, textures, racer, low) {
           spark.position.z = -0.91;
           spark.material.map = textures.spark[tier - 1];
           spark.material.color.set(racer.trail ?? TIER_LIGHT[tier]);
-          spark.material.opacity = (0.79 + 0.20 * Math.sin(clock * 32 + spark.position.x * 8));
+          spark.material.opacity = reducedMotion ? .9 : (0.79 + 0.20 * Math.sin(clock * 32 + spark.position.x * 8));
           spark.scale.x = (kart.boost > 0 ? 1.18 : 0.64) + tier * 0.16;
         } else if (spark.visible) {
           spark.material.map = textures.spark[1];
@@ -690,9 +701,7 @@ export async function createView(canvas, track, low) {
   key.position.set(-15, 25, -8);
   scene.add(key);
   const camera = new T.PerspectiveCamera(48, 1, 0.15, 160);
-  const native = edition() === 'native';
-  const bodies = [...(native ? CUP_RIVALS : STARTER_RACERS).map(racer => racer.model),
-    ...(native ? GARAGE_BODIES : [])];
+
   const models = Object.create(null);
   const pending = new Map();
   function requireModel(name) {
@@ -710,15 +719,19 @@ export async function createView(canvas, track, low) {
       ...track.hazards.map(mark => `hazard_${mark.type}`)];
     return Promise.all([...new Set(needed)].map(requireModel));
   }
-  function prepareRacer(id) {
-    const model = BODY_MODELS[id];
-    return Promise.all([requireModel(model), requireModel(model + '_low')]);
+  function prepareRacer(id, useLow = low, body, fleet = false) {
+    const suffix = useLow ? '_low' : '';
+    const needed = new Set([BODY_MODELS[id]]);
+    for (const racer of fleet ? CUP_RIVALS : STARTER_RACERS) needed.add(racer.model);
+    if (GARAGE_BODIES.includes(body)) needed.add(body);
+    return Promise.all([...needed].map(name => requireModel(name + suffix)));
   }
   const [, spark, skid] = await Promise.all([
-    Promise.all([...bodies.flatMap(model => [model, model + '_low']), ...COMMON_MODELS].map(requireModel)),
+    Promise.all(COMMON_MODELS.map(requireModel)),
     Promise.all(TIER_COLORS.map(name => loadTexture(`spark_ribbon_${name}`))),
     loadTexture('skid_decal'),
     prepareTrack(track),
+    prepareRacer(0),
   ]);
   function setLighting(track) {
     const [sky, top, ground, fog] = LIGHTING[COURSE_ART[track.theme].ground];
@@ -738,13 +751,16 @@ export async function createView(canvas, track, low) {
   let currentLow = low;
   let boxes = [];
   const tokens = new Map();
-  const ghost = models.corn_cob_cruiser_low.clone(true);
+  const ghost = new T.Group();
   const ghostPose = {};
   const ghostMaterial = new T.MeshBasicMaterial({ color: 0x80e0ff, transparent:true, opacity:0.26, depthWrite:false });
-  ghost.traverse(mesh => {
-    if (!mesh.isMesh) return;
-    mesh.material = ghostMaterial;
-  });
+  async function prepareGhost() {
+    await requireModel('corn_cob_cruiser_low');
+    if (ghost.children.length) return;
+    const body = models.corn_cob_cruiser_low.clone(true);
+    body.traverse(mesh => { if (mesh.isMesh) mesh.material = ghostMaterial; });
+    ghost.add(body);
+  }
   ghost.visible = false;
   scene.add(ghost);
   const pickupGeometry = new T.RingGeometry(0.63, 0.73, 20);
@@ -770,7 +786,11 @@ export async function createView(canvas, track, low) {
   let showingMenu = false;
   const look = new T.Vector3();
 
+  let stillValid = false;
+  canvas.addEventListener('webglcontextrestored', () => { stillValid = false; });
+  document.addEventListener('visibilitychange', () => { stillValid = false; });
   function reset(race) {
+    stillValid = false;
     for (const actor of actors) actor.dispose();
     if (race.track !== currentTrack || low !== currentLow) {
       course.traverse(node => {
@@ -807,11 +827,13 @@ export async function createView(canvas, track, low) {
     effects.clear();
   }
 
-  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false, cameraDistance = 'standard') {
+  function render(race, previous, blend, frame, scheme, reducedMotion, menu = false, cameraDistance = 'standard', still = false) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, menu ? 1.85 : low ? 1 : 1.55);
+    const ratio = Math.min(window.devicePixelRatio || 1, low ? 1 : menu ? 1.85 : 1.55);
     const resize = w !== width || h !== height || ratio !== pixelRatio;
+    if (still && stillValid && !resize) return;
+    stillValid = still;
     if (menu && showingMenu && !resize) {
       menuElapsed += frame;
       if (menuElapsed < 1 / 30 - 0.001) return;
@@ -876,6 +898,9 @@ export async function createView(canvas, track, low) {
         }
       }
       if (mark.type === 'bubbles') {
+        // The foam line precedes the next active interval by half a second.
+        guide.approach.visible = cycle % 210 >= 180;
+        guide.boundary.visible = cycle % 210 < 105;
         for (const [i, { mesh, y }] of instances.entries()) {
           mesh.visible = cycle % 210 < 105;
           mesh.position.y = y + (0.26 + (reducedMotion ? 0 : 0.21 * Math.sin(clock * 6 + i)));
@@ -956,13 +981,18 @@ export async function createView(canvas, track, low) {
   }
 
   return {
-    reset, render, screenDirection, prepareTrack, prepareRacer,
+    reset, render, screenDirection, prepareTrack, prepareRacer, prepareGhost,
     preview(target, racer) {
       // Render one still with the live kart materials. Reuse the game context.
+      stillValid = false;
       const studio = new T.Scene();
       studio.background = new T.Color(0xffda99);
       studio.add(ambient.clone(),key.clone());
       const camera = new T.OrthographicCamera(-1.14,1.14,.646,-.646,.05,20);
+      if (racer.previewSlot === 'wheels') {
+        camera.zoom = 1.28;
+        camera.updateProjectionMatrix();
+      }
       camera.position.set(2.5,1.94,3.6);
       camera.lookAt(0,.35,0);
       const actor = makeKart(studio,models,textures,racer,false);
@@ -977,14 +1007,20 @@ export async function createView(canvas, track, low) {
         ctx.drawImage(canvas,0,canvas.height-h,w,h,0,0,target.width,target.height);
         if (racer.trail) {
           ctx.fillStyle = racer.trail;
-          ctx.fillRect(12,target.height-16,target.width-24,6);
+          for (const y of [target.height-20,target.height-11]) {
+            ctx.beginPath();
+            ctx.moveTo(8,y);
+            ctx.lineTo(target.width-12,y-4);
+            ctx.lineTo(target.width-12,y+3);
+            ctx.fill();
+          }
         }
       } finally {
         actor.dispose();
         renderer.setViewport(viewport);
       }
     },
-    setQuality(value) { low = value; },
+    setQuality(value) { low = value; stillValid = false; },
     counts: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   };
 }

@@ -123,6 +123,8 @@ function move(race, kart, input) {
   if (hazard !== kart.lastHazard && hazard) {
     if (hazard.type === 'toast') {
       boost(kart, 2, 0.62);
+      // Remember actual entries even when several simulation steps share a frame.
+      (race.toastEntries ??= new Map()).set(hazard, race.tick);
       if (kart.id === 0) race.events.push({ type: 'pad', tier: 2 });
     }
     if (hazard.type === 'bubbles' && (race.tick + hazard.phase) % 210 < 105) hit(race, kart, 'bubbles');

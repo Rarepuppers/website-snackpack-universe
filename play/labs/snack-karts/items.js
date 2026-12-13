@@ -46,6 +46,7 @@ export function hit(race, kart, source) {
   if (kart.immunity > 0 || kart.sugar > 0 || kart.finish !== null) return false;
   if (kart.shield) {
     kart.shield = false;
+    kart.shieldBreakTick = race.tick;
     if (kart.id === 0) race.events.push({ type: 'shield' });
     return false;
   }

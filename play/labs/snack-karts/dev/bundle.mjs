@@ -61,7 +61,16 @@ try {
       mkdirSync(dirname(file),{recursive:true});
       writeFileSync(file,payload);
     }
-    writeFileSync(join(directory,'app.js'),`${boot}\n${code}`);
+    // Keep target times immediately available without parsing every replay at Home.
+    const targets = {};
+    for (const [path, payload] of filesByPath) {
+      if (!path.startsWith('data/ghosts/')) continue;
+      const id = path.split('/').pop().replace('.json','');
+      for (const [mode, ghost] of Object.entries(JSON.parse(payload))) {
+        if (ghost.revision === 2 && ghost.poses?.length) targets[id + ':' + mode] = ghost.tick;
+      }
+    }
+    writeFileSync(join(directory,'app.js'),`${boot}globalThis.snackKartsTargets=${JSON.stringify(targets)};\n${code}`);
     writeFileSync(join(directory,'style.css'),css);
     writeFileSync(target,source.replace(scriptTag,'<script defer src="./app.js"></script>'));
   } else {

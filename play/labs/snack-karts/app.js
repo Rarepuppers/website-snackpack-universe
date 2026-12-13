@@ -29,6 +29,18 @@ let trial = null;
 let recordClass = '100';
 let recordCup = 0;
 const developers = new Map();
+const benchmarkLoads = new Map();
+function loadBenchmarks(id) {
+  if (!benchmarkLoads.has(id)) {
+    const pending = loadAsset('data/ghosts/' + id + '.json','json').then(entries => {
+      for (const [classId,ghost] of Object.entries(entries)) {
+        if (ghost.revision === 2 && ghost.poses?.length) developers.set(id + ':' + classId,ghost);
+      }
+    }).catch(error => { benchmarkLoads.delete(id); throw error; });
+    benchmarkLoads.set(id,pending);
+  }
+  return benchmarkLoads.get(id);
+}
 const sound = createSound();
 const savedSettings = () => ({
   racer: Number.isInteger(save.settings.racer) ? clamp(save.settings.racer, 0, RACERS.length - 1) : 0,
@@ -82,7 +94,9 @@ const keyboard = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'K
 const perf = params.has('perf') ? { duration: clamp(Number(params.get('perf')) || 20, 2, 30),
   frames: [], triangles: 0, calls: 0, start: null } : null;
 const previous = [];
-let tracks;
+const tracks = new Map();
+const layouts = new Map();
+let panelRevision = 0;
 const routePreviews = new Map();
 let race;
 let view;
@@ -237,6 +251,8 @@ function showActions(entries) {
 
 function panel(state, heading, details, entries, rows = [], status = '') {
   mode = state;
+  panelRevision++;
+  previousFrame = null;
   game.toggleAttribute('data-racing', state === 'race');
   const home = state === 'menu';
   $('overlay').dataset.screen = state;
@@ -526,7 +542,7 @@ function updateGhostChallenge(preferredClass, preferredGhost) {
   const developer = developers.get(key);
   const targets = [];
   if (best && personal?.poses.length) targets.push({ ghost:'personal', replay:personal, tick:best });
-  if (developer?.tick > 0 && developer.poses?.length) {
+  if (developer?.tick > 0) {
     targets.push({ ghost:'developer', replay:developer, tick:developer.tick });
   }
   const ghostSelect = $('ghost-target');
@@ -644,11 +660,17 @@ function previewPart(item) {
   gear[item.slot] = item.slot === 'body' ? item.id : item.color;
   const target = $('kart-view');
   target.hidden = true;
-  view.prepareRacer(driver.id).then(() => {
+  requestAnimationFrame(async () => {
     if (request !== previewRequest || mode !== 'garage') return;
-    target.hidden = false;
-    view.preview(target, { ...gear, model:driver.id, livery:gear.paint, color:driver.color });
-  }).catch(() => { if (request === previewRequest) target.hidden = true; });
+    try {
+      await view.prepareRacer(driver.id, false, gear.body);
+      if (request !== previewRequest || mode !== 'garage') return;
+      view.preview(target, { ...gear, previewSlot:item.slot, model:driver.id, livery:gear.paint, color:driver.color });
+      target.hidden = false;
+    } catch {
+      if (request === previewRequest && mode === 'garage') setText('part-note', 'Preview unavailable. Select the part to retry.');
+    }
+  });
   setText('part-name', item.name);
   setText('part-note', item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
     !available && !offer ? `Earn ${item.stars} stars` :
@@ -774,7 +796,7 @@ function hud() {
   $('wrong').hidden = player.wrongWay < 1.5 || mode !== 'race';
   $('starting-grid').hidden = race.tick >= 0 || race.karts.length < 2 || !!perf;
   const tier = player.tier || (player.boost > 0 ? player.boostTier : 0);
-  $('drift-meter').dataset.tier = tier;
+  if ($('drift-meter').dataset.tier !== String(tier)) $('drift-meter').dataset.tier = tier;
   setText('drift-label', player.boost > 0 ? 'Boost' : (['Drift', 'Blue drift', 'Orange drift', 'Purple drift'][tier]));
   showHeldItem();
   $('ghost-label').hidden = !race.ghostLabel || race.tick > 180;
@@ -927,13 +949,21 @@ function showLock() {
 }
 
 function trackFor(id,classId) {
-  return tracks.get(`${id}:${classId === 'mirror' ? 'mirror' : 'normal'}`);
+  if (!layouts.has(id)) return;
+  const mirror = classId === 'mirror';
+  const key = id + (mirror ? ':mirror' : ':normal');
+  if (!tracks.has(key)) tracks.set(key, makeTrack(layouts.get(id), mirror));
+  return tracks.get(key);
 }
 
 async function startRace(track, kind, options = {}) {
   if (loadingRace || changingOrientation) return;
   loadingRace = true;
-  const priorMode = mode;
+  const origin = panelRevision;
+  const useLow = settings.quality === 'low';
+  const timed = kind === 'trial' || kind === 'daily';
+  const fleet = native && paid;
+  const body = equipment(save,native,paid).body;
   if (routePreview && ['practice','cup','benchmark'].includes(kind)) {
     track = routePreviews.get(`${track.id}:${track.mirror ? 'mirror' : 'normal'}`) ?? track;
   }
@@ -943,14 +973,27 @@ async function startRace(track, kind, options = {}) {
     sound.prepare();
   }
   try {
-    await Promise.all([view.prepareTrack(track), view.prepareRacer(options.racer ?? 0)]);
+    const jobs = [view.prepareTrack(track),
+      view.prepareRacer(options.racer ?? 0, useLow, body, fleet)];
+    if (timed) {
+      const target = developers.get(trial.key);
+      const personal = kind === 'trial' && trial.ghost !== 'developer' && save.ghosts[trial.key]?.poses.length;
+      if (target && !target.poses && !personal) {
+        jobs.push(loadBenchmarks(track.id).then(() => {
+          if (!developers.get(trial.key)?.poses) throw Error('Developer replay unavailable.');
+        }));
+      }
+      if (target || personal) jobs.push(view.prepareGhost());
+    }
+    await Promise.all(jobs);
   } catch (error) {
-    panel('result', 'Track unavailable', error.message, [['Menu', menu]]);
+    if (origin === panelRevision) panel('result', 'Track unavailable', error.message,
+      [['Retry', () => startRace(track,kind,options)], ['Menu', menu]]);
     return;
   } finally {
     loadingRace = false;
   }
-  if (mode !== priorMode) return;
+  if (origin !== panelRevision) return;
   const route = CUPS.findIndex(cup => cup.tracks.includes(track.id));
   const selectedClass = kind === 'lesson' ? '100' : kind === 'cup' ? save.cup?.raceClass
     : kind === 'trial' || kind === 'daily' ? trial.classId : options.classId ?? raceClass;
@@ -959,18 +1002,18 @@ async function startRace(track, kind, options = {}) {
     showLock();
     return;
   }
-  view.setQuality(settings.quality === 'low');
-  const gear = equipment(save,native,paid);
+  view.setQuality(useLow);
   const learningPace = settings.learningPace && selectedClass === '100' && route === 0
     && (kind === 'practice' || kind === 'cup' && save.cup.results.length === 0);
-  race = makeRace(track, { fleet: native && paid, livery:gear.paint, ...gear, ...options, learningPace });
+  const gear = equipment(save,native,paid);
+  race = makeRace(track, { fleet: fleet && paid, livery:gear.paint, ...gear, ...options, learningPace });
   race.classId = selectedClass;
   race.cameraDistance = settings.cameraDistance;
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
     const challenge = trial.challenge;
-    race.ghost = challenge?.replay ?? (personal?.poses.length ? personal : developer);
+    race.ghost = challenge?.replay?.poses ? challenge.replay : personal?.poses.length ? personal : developer;
     race.ghostLabel = challenge ? GHOST_NAMES[challenge.ghost]
       : race.ghost ? GHOST_NAMES[race.ghost === personal ? 'personal' : 'developer'] : '';
     race.recorded = [];
@@ -1088,8 +1131,12 @@ function completedCup() {
     startCup();
   }], ['Menu',menu]];
   actions.push(['Garage', () => showGarage()]);
+  const tie = table[0].points === table[1].points;
+  const margin = table[0].points - table[finish].points;
+  const result = !finish ? 'Champion' : margin ? margin + ' behind first' : 'Tied on points';
+  const tiebreak = !tie ? '' : table[0].wins !== table[1].wins ? ' · More wins break the tie' : ' · Final race breaks the tie';
   panel('podium', finish < 3 ? `${TROPHIES[finish]} trophy` : 'Cup complete',
-    `${CUPS[cup.cupIndex].name} · ${table[finish].points} pts · ${finish ? (table[0].points-table[finish].points) + ' behind first' : 'Champion'}`, actions,
+    `${CUPS[cup.cupIndex].name} · ${table[finish].points} pts · ${result}${tiebreak}`, actions,
     table.map(entry => ({ id:entry.id,value:`${entry.points} pts` })),
     paid && cup.raceClass === '100' && goldFor(cup.cupIndex)
       ? '150cc and Mirror are open for this cup.' : garageGoal());
@@ -1256,8 +1303,8 @@ function canContinueRace() {
   return applicable(raceKind, {cup, track, classId:race.classId, racer:race.player.model, day:trial?.day});
 }
 
-function resume() {
-  if (changingOrientation) return;
+async function resume() {
+  if (changingOrientation || loadingRace) return;
   readSettings();
   if (!canContinueRace()) {
     menu(); showLock(); return;
@@ -1265,7 +1312,20 @@ function resume() {
   persist();
   sound.prepare();
   race.cameraDistance = settings.cameraDistance;
-  view.setQuality(settings.quality === 'low');
+  const origin = panelRevision;
+  const useLow = settings.quality === 'low';
+  loadingRace = true;
+  try {
+    await view.prepareRacer(race.player.model, useLow, race.player.body,
+      race.karts.some(kart => kart.id && kart.model > 1));
+  } catch {
+    if (origin === panelRevision) setText('intro', 'Could not load graphics. Retry or change quality.');
+    return;
+  } finally {
+    loadingRace = false;
+  }
+  if (origin !== panelRevision || document.hidden || !canContinueRace()) return;
+  view.setQuality(useLow);
   view.reset(race, 'chase');
   takeSnapshot();
   panel('race', '', '', []);
@@ -1280,6 +1340,7 @@ function samplePerformance(timestamp, ms) {
     const values = perf.frames.sort((a, b) => a - b);
     const report = {
       medianMs: values[Math.floor(values.length * 0.5)], p95Ms: values[Math.floor(values.length * 0.95)],
+      p99Ms: values[Math.floor(values.length * .99)], longestMs: values.at(-1),
       stalls: values.filter(value => value > 50).length, frames: values.length,
       maxTriangles: perf.triangles, maxDrawCalls: perf.calls, track: race.track.id, quality: settings.quality,
     };
@@ -1336,7 +1397,7 @@ function frame(timestamp) {
   const blend = mode === 'race' && !race.done ? clamp(accumulator / DT, 0, 1) : 1;
   const paused = mode === 'pause' || (mode === 'settings' && settingsFromPause);
   view.render(race, previous, blend, paused ? 0 : delta, 'chase', settings.motion, mode === 'menu',
-    raceKind === 'lesson' ? 'standard' : race.cameraDistance);
+    raceKind === 'lesson' ? 'standard' : race.cameraDistance, mode !== 'race' && mode !== 'menu');
   if (mode === 'race') samplePerformance(timestamp, ms);
 }
 
@@ -1563,7 +1624,7 @@ async function boot() {
   try {
     const ids = [...(native ? CUPS : CUPS.slice(0,1)).flatMap(cup => cup.tracks), BONUS_TRACK];
     const data = await Promise.all(ids.map(id => loadAsset(`data/tracks/${id}.json`, 'json')));
-    tracks = new Map(data.flatMap(track => [[`${track.id}:normal`,makeTrack(track)], [`${track.id}:mirror`,makeTrack(track,true)]]));
+    for (const track of data) layouts.set(track.id,track);
     if (routePreview) {
       for (const track of data) {
         const pilot = ROUTE_PILOTS[track.id];
@@ -1572,14 +1633,11 @@ async function boot() {
         routePreviews.set(`${track.id}:mirror`, makeTrack(track, true, pilot));
       }
     }
-    await Promise.all(ids.map(async id => {
-      try {
-        const benchmarks = await loadAsset(`data/ghosts/${id}.json`,'json');
-        for (const [classId,ghost] of Object.entries(benchmarks)) {
-          if (ghost.revision === 2) developers.set(`${id}:${classId}`,ghost);
-        }
-      } catch {}
-    }));
+    if (globalThis.snackKartsTargets) {
+      for (const [key,tick] of Object.entries(globalThis.snackKartsTargets)) developers.set(key,{ tick });
+    } else {
+      await Promise.allSettled(ids.map(loadBenchmarks));
+    }
     const setupTrack = trackFor(params.get('track'),'100') ?? trackFor(ids[0],'100');
     view = await createView(canvas, setupTrack, settings.quality === 'low');
     if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
