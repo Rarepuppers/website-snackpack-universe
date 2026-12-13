@@ -56,3 +56,12 @@ for (const opts of [{ mode: "classic" }, { mode: "banquet" }, { stage: "bistro-2
   assert.equal(g.trayQueue.includes("glaze"), !Object.keys(opts).length);
 }
 console.log("Six-frame grace, Backpack, Glaze duration, champion, shield and mode boundaries passed");
+
+const short = fresh({ glaze: true, shortGlaze: true });
+short.xpNeed = 100;
+touch(short, "glaze");
+assert.equal(short.glazeFrames, 120);
+for (let i = 0; i < 119; i++) short.step(null);
+assert.equal(short.glazeFrames, 1);
+short.step(null);
+assert.equal(short.glazeFrames, 0);

@@ -432,7 +432,7 @@
       status: "playing", time: 0, clock: 0, frame: 0,
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
       hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
-      graceFrames: 0, glazeFrames: 0, glazeId: 0, nextGlaze: 45,
+      graceFrames: 0, glazeFrames: 0, glazeDuration: glaze && opts.shortGlaze ? 120 : GLAZE.frames, glazeId: 0, nextGlaze: 45,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
       level: 1, chain: 0, chainT: 0, bestChain: 0,
       stats: { rollSpeed: 0, cap: 0, gap: 0 },
@@ -992,7 +992,7 @@
       g.useKills[kind] = 0;
       emit("tray", { x: at.x, y: at.y, kind });
       if (kind === "glaze" && glaze) {
-        g.glazeFrames = GLAZE.frames;
+        g.glazeFrames = g.glazeDuration;
         g.glazeId++;
       } else if (kind === "chili") {
         const C = Wp.chili;

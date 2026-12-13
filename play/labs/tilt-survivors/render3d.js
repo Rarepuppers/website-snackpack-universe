@@ -1304,7 +1304,7 @@ export class Renderer {
     let iced = 0;
     this.glazeEdge.visible = this.glazeClock.visible = g.glazeFrames > 0;
     if (this.glazeClock.visible) {
-      const count = Math.ceil(60 * g.glazeFrames / TS.GLAZE.frames) * 6;
+      const count = Math.ceil(60 * g.glazeFrames / g.glazeDuration) * 6;
       this.glazeClock.geometry.setDrawRange(0, count);
       this.glazeEdge.geometry.setDrawRange(0, count);
       this.glazeClock.material.color.set(g.glazeFrames <= 30 ? "#fffbee" : "#ffde36");
