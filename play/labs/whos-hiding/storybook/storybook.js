@@ -21,12 +21,13 @@ const art=$('art');
 let detailReady=false, loadingDetail=false;
 function showArt(src) {
   art.src=src;
+  $('souvenir').style.backgroundImage='linear-gradient(transparent,#183423bf), url("'+src+'")';
   $('lens').style.backgroundImage=`url(${src})`;
   for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${src})`;
 }
 art.alt=chapter.alt;
 art.onerror=()=>{
-  if (detailReady) { detailReady=false; showArt(chapter.image); }
+  if (detailReady) { detailReady=false; loadingDetail=true; showArt(chapter.image); }
   else announce('Picture unavailable. Open Places or try again online.',true);
 };
 if (native) {
@@ -76,7 +77,7 @@ if (saved && (!Array.isArray(saved.hunt?.found) || !Array.isArray(saved.hunt.gag
     ![saved.camera?.x,saved.camera?.y,saved.camera?.zoom].every(Number.isFinite) ||
     saved.camera.zoom<1 || saved.camera.zoom>3.4)) saved=null;
 let hunt = createHunt(brief,saved?.hunt);
-let zoom = saved?.camera?.zoom ?? chapter.start?.zoom;
+let zoom = saved?.camera?.zoom;
 let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
 let scale, regionTimer, noticeTimer, saveTimer, holdTimer, reactionTimer;
 let centreLens=false, heldLens=null;
@@ -125,7 +126,7 @@ const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
 
 function persist() {
   clearTimeout(saveTimer);
-  if (!scale) return;
+  if (!scale || !art.naturalWidth) return;
   const value=JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y},souvenir,cleared,updated:Date.now()});
   if (native) postNative('storybook-save',{key,value});
   else try { localStorage.setItem(key,value); } catch {}
@@ -134,7 +135,9 @@ function drawScene() {
   const w=scene.clientWidth, h=scene.clientHeight;
   if (!w || !h) return;
   const fit=Math.min(w/WIDTH,h/HEIGHT);
-  zoom ??= Math.min(2.3,w/(WIDTH*fit));
+  zoom ??= chapter.start
+    ? Math.min(3.4,Math.max(chapter.start.zoom,h/(HEIGHT*fit)))
+    : Math.min(2.3,w/(WIDTH*fit));
   scale=fit*zoom;
   const halfW=Math.min(.5,w/(2*scale*WIDTH)), halfH=Math.min(.5,h/(2*scale*HEIGHT));
   x=clamp(x,halfW,1-halfW); y=clamp(y,halfH,1-halfH);
@@ -254,7 +257,6 @@ function showResult() {
   $('souvenir').hidden=!souvenir;
   if(souvenir && story()){
     $('souvenir').textContent='✿ '+story().title;
-    $('souvenir').style.backgroundImage='linear-gradient(transparent,#183423bf), url("'+art.src+'")';
   }
   const discoveries=` · ${hunt.gags.length} of ${secrets.length} secrets found`;
   $('summary').textContent=`${targets.length} of ${targets.length} found${hunt.goldenFound?' · Golden snack found':''}${discoveries}.`;
@@ -448,7 +450,7 @@ $('count').onclick=showResult;
 $('explore').onclick=()=>result.close();
 $('replay').onclick=()=>{
   hunt=createHunt(brief);
-  zoom=chapter.start?.zoom; x=chapter.start?.x??.5; y=chapter.start?.y??.5;
+  zoom=undefined; x=chapter.start?.x??.5; y=chapter.start?.y??.5;
   centreLens=false; $('loupe').setAttribute('aria-pressed','false');
   $('reactions').replaceChildren(); $('edge').hidden=true;
   selected=null; clearHint(); announce(''); mission(); drawScene();

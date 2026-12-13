@@ -26,14 +26,21 @@ export const outfits = [
 const unlockFullGame = (style = '') => button('Unlock Full Game','billing',style,'lock');
 const gameplayLock = label => icon('lock')+' '+label;
 export function homeScreen(canResume,native=false,owned=false,buildLabel='',storyLabel='Play the picture') {
+  const daily=button('Daily Hunt','daily','', 'day');
+  const actions=native ? [
+    button(storyLabel,'storybook','primary','book'),
+    button('Crowd Hunt','places','honey','play'),
+    canResume?button('Carry on','resume','','play'):daily,
+  ] : [
+    button(canResume?'Carry on':'Choose a place',canResume?'resume':'places','primary','play'),
+    button(canResume?'Choose a place':'Daily Hunt',canResume?'places':'daily','honey',canResume?'':'day'),
+    button('Sticker Book','stickers','','book'),
+  ];
   return `<section class="home home-peek">
   <picture class="peek-art" aria-hidden="true"><img src="${artworkUrl('./assets/hiding-hero.webp')}" alt="" fetchpriority="high"></picture>
   <div class="home-menu">
     <h1 id="title" class="home-title">Who’s <span>Hiding?</span><small>Seek &amp; Find</small></h1>
-    <div class="home-actions">
-      ${native?button(storyLabel,'storybook','primary','book')+button('Crowd Hunt','places','honey','play')+
-        (canResume?button('Carry on · Crowd','resume','','play'):button('Daily Hunt','daily','','day')):button(canResume?'Carry on':'Choose a place',canResume?'resume':'places','primary','play')+button(canResume?'Choose a place':'Daily Hunt',canResume?'places':'daily','honey',canResume?'':'day')+button('Sticker Book','stickers','','book')}
-    </div>
+    <div class="home-actions">${actions.join('')}</div>
     <nav class="home-links" aria-label="More game modes and settings">
       ${canResume?button('Daily Hunt','daily','','day'):''}${native?button('Stickers','stickers','','book'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
       ${native?(owned?button('Full Game unlocked','places','home-full-game','unlock'):unlockFullGame('home-full-game')):''}

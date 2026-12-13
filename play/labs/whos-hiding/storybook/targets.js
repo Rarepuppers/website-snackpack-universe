@@ -37,7 +37,7 @@ export function pickTarget(items, u, v, width, height) {
     const dx=(bx-ax)*width, dy=(by-ay)*height;
     const x=(u-ax)*width, y=(v-ay)*height;
     const t=Math.min(1,Math.max(0,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
-    return Math.hypot(x-t*dx,y-t*dy)<=Math.min(8,width/200);
+    return Math.hypot(x-t*dx,y-t*dy)<=Math.min(8,width/200)+1e-7;
   }));
   return nearby.length===1 ? nearby[0] : undefined;
 }
