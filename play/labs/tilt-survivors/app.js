@@ -171,9 +171,18 @@ function wireSurprise() {
 }
 const runCoins = (g) => Math.floor(g.coins * (g.surprise ? 1.2 : 1));
 const stagesFor = table => TS.STAGES.filter(s => s.table === table);
-const earnedStars = () => stagesFor("bistro").reduce((n, s) => n + starCount(s.id), 0);
+const earnedStars = (table = "bistro") => stagesFor(table).reduce((n, s) => n + starCount(s.id), 0);
 const TRAIL_STARS = 5;
-const heroTrail = () => save.crumbTrail && earnedStars() >= TRAIL_STARS;
+const TRAILS = {
+  bistro: { name: "Crumb", color: "#fff3d6" },
+  picnic: { name: "Berry", color: "#ffb3dc" },
+  freezer: { name: "Mint", color: "#85ffdb" }
+};
+// Keep the original Bistro trail available everywhere until a local tint is earned.
+function trailFor(table) {
+  if (TRAILS[table] && earnedStars(table) >= TRAIL_STARS) return TRAILS[table];
+  return earnedStars() >= TRAIL_STARS ? TRAILS.bistro : null;
+}
 // Banquet plates are for show. Either control and either difficulty counts.
 const PLATES = [["bronze", "Bronze", `Reach course 3`], ["silver", "Silver", "Finish the Banquet"], ["gold", "Gold", "Finish with no hearts lost"]];
 function platesWon() {
@@ -916,7 +925,7 @@ function stampLabels(table) {
 const seg = (name, value, label, sub, locked) =>
   `<button type="button" data-${name}="${value}" aria-pressed="${save[name] === value}"${locked ? ' class="locked"' : ""}>${label}${locked ? ' <span aria-label="locked">🔒</span>' : ""}<small>${sub}</small></button>`;
 
-// ════ Bistro stages ══════════════════════════════════════════════
+// ════ Table stages ══════════════════════════════════════════════
 // Short runs with three stars: finish, the skill, and no hearts lost. They use
 // no upgrades, so a star always means the same thing.
 const STAGE_COINS = 20;
@@ -936,11 +945,27 @@ function chosenStage() {
   const st = stagesFor(save.table).find(s => s.id === save.stage);
   return stageOpen(st) ? st : null;
 }
+// Re-enter at the next lesson, then revisit missed stars in stage order.
+function suggestedStage(table) {
+  const available = stagesFor(table).filter(stageOpen);
+  return available.find(s => !stageStars(s.id).finish)
+    || available.find(s => starCount(s.id) < 3) || available[0];
+}
+function stageHint(stages, total) {
+  const table = stages[0].table;
+  if (total < TRAIL_STARS) return TRAILS[table].name + " trail at " + TRAIL_STARS + " stars";
+  if (table === "bistro" && total < 15) return "Chef’s hat at 15 stars";
+  const target = suggestedStage(table);
+  if (!target || !stageStars(target.id).finish) return "";
+  if (total === stages.length * 3) return "All stars earned!";
+  const labels = starLabels(target);
+  return "Stage " + (stages.indexOf(target) + 1) + " · " + (stageStars(target.id).skill ? labels.clean : labels.skill);
+}
 function stagePicker(now) {
   const stages = stagesFor(save.table);
-  const total = stages.reduce((n, s) => n + starCount(s.id), 0);
+  const total = earnedStars(save.table), hint = stageHint(stages, total);
   return `<div class="choose"><span>${esc(TS.TABLES[save.table].name)} · ${total}/${stages.length * 3} stars</span>
-    ${save.table === "bistro" && total < 15 ? `<small>Next reward · ${total < TRAIL_STARS ? "Crumb trail at " + TRAIL_STARS : "Chef’s hat at 15"} stars</small>` : ""}
+    ${hint ? `<small>${esc(hint)}</small>` : ""}
     <div class="stage-grid">
     ${stages.map((s, i) => `<button type="button" data-stage="${s.id}" aria-pressed="${now === s}" aria-label="Stage ${i + 1}, ${esc(s.name)}, ${stageOpen(s) ? `${starCount(s.id)} of 3 stars` : "locked"}" class="${stageOpen(s) ? "" : "locked"}"><b>${i + 1}</b>${stageOpen(s) ? starRow(starCount(s.id)) : "<small>🔒</small>"}</button>`).join("")}
     <button type="button" data-stage="" class="full" aria-pressed="${!now}"><b>Full Course</b><small>10 minutes</small></button>
@@ -972,7 +997,7 @@ function masteryProgress(g) {
 function stageOver() {
   const g = game, st = g.stage, list = stagesFor(st.table), i = list.indexOf(st), had = { ...stageStars(st.id) }, labels = starLabels(st);
   const now = g.cleared ? { finish: true, skill: g.skillDone || st.skill.value(g) >= st.skill.need, clean: !g.hits } : {};
-  const beforeStars = earnedStars();
+  const beforeStars = earnedStars(st.table);
   const fresh = Object.keys(labels).filter((k) => now[k] && !had[k]);
   const stars = save.stages[st.id] = { ...had };
   for (const k of fresh) stars[k] = true;
@@ -989,7 +1014,8 @@ function stageOver() {
     ${!g.cleared && threat ? `<p class="note">Last hit from ${esc(threat)}</p>` : ""}
     <ul class="star-list">${Object.entries(labels).map(([k, text]) => `<li class="${stars[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span><small>${fresh.includes(k) ? "New!" : stars[k] ? "Earned" : ""}</small></li>`).join("")}</ul>
     ${!stars.skill ? `<p class="note">${esc(st.skill.short)} · ${Math.min(st.skill.need, Math.floor(st.skill.value(g)))}/${st.skill.need} this run. ${esc(st.brief)}</p>` : ""}
-    ${beforeStars < 15 && earnedStars() >= 15 ? '<p class="won">Chef’s hat unlocked! Equip it beside your hero.</p>' : ""}
+    ${beforeStars < TRAIL_STARS && earnedStars(st.table) >= TRAIL_STARS ? `<p class="won">${TRAILS[st.table].name} trail unlocked!</p>` : ""}
+    ${st.table === "bistro" && beforeStars < 15 && earnedStars() >= 15 ? '<p class="won">Chef’s hat unlocked! Equip it beside your hero.</p>' : ""}
     ${masteryProgress(g)}
     <p class="note coins-earned">${coinArt(18)} +${coins} coins${next ? ` · Next: ${esc(next.name)}` : ""}</p>
     ${next ? '<button type="button" class="btn primary" id="next-stage">Next stage</button>' : ""}
@@ -1169,7 +1195,7 @@ function survivorsPage() {
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
 `}
     <div class="choose"><span>Hero</span><div class="chips">${heroes}${st ? "" : surpriseChip()}</div>
-      ${!st && save.surprise ? `<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>` : ""}${earnedStars() >= TRAIL_STARS ? `<button type="button" class="chip" id="trail" aria-pressed="${save.crumbTrail}">★ Crumb trail ${save.crumbTrail ? "on" : "off"}</button>` : ""}
+      ${!st && save.surprise ? `<p class="hero-note"><b>Surprise me.</b> A hero you own, picked each run, for 20% more coins.</p>` : ""}${trailFor(save.table) ? `<button type="button" class="chip" id="trail" aria-pressed="${save.crumbTrail}">★ ${trailFor(save.table).name} trail ${save.crumbTrail ? "on" : "off"}</button>` : ""}
       ${earnedStars() >= 15 ? `<button type="button" class="chip" id="toque" aria-pressed="${!!save.toque}">Chef’s hat ${save.toque ? "on" : "off"}</button>` : ""}
       <p class="hero-note"><b>${esc(C.style)}.</b> ${esc(C.special)}<br><small>Mastery ${ml}/4${nextM ? ` · next ${esc(nextM.name)} at ${Math.round(nextM.at / 60)} min (${Math.floor((save.mastery[save.character] || 0) / 60)} played)` : " · complete"}</small></p></div>
     ${st ? '<p class="note">Stages are Standard, with no shop or mastery upgrades.</p>' : `<div class="choose"><span>Difficulty</span><div class="seg three">
@@ -1189,7 +1215,7 @@ function survivorsPage() {
     <button type="button" class="btn" id="shop">Shop · ${save.coins.toLocaleString()} coins</button>
     <button type="button" class="btn" id="back">Back</button>`);
   for (const k of ["table", "character", "difficulty"]) {
-    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); if (k === "table" && save.table !== v) save.stage = st ? stagesFor(v)[0].id : ""; save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
+    sheet.querySelectorAll(`[data-${k}]`).forEach((b) => b.onclick = () => { const v = b.dataset[k]; if (!open(k, v)) return lockedPreview(k, v); if (k === "table" && save.table !== v) save.stage = st ? suggestedStage(v).id : ""; save[k] = v; if (k === "character") save.surprise = false; persist(); menu(); });
   }
   sheet.querySelectorAll("[data-starter]").forEach((b) => b.onclick = () => {
     const id = b.dataset.starter, now = starters();
@@ -1376,7 +1402,11 @@ function begin(g, { guide = false } = {}) {
   $("coach").classList.remove("on"); impact.hidden = true;
   g.autoPick = !BOT && save.picks === "auto";
   if (renderer) renderer.wearHat = !BOT && g.mode === "survivors" && save.toque && earnedStars() >= 15;
-  if (renderer) renderer.heroTrail = !BOT && g.mode === "survivors" && heroTrail();
+  if (renderer) {
+    const trail = trailFor(g.table);
+    renderer.heroTrail = !BOT && g.mode === "survivors" && save.crumbTrail && !!trail;
+    if (renderer.heroTrail) renderer.heroTrailMesh.material.color.set(trail.color);
+  }
   clearGot();
   banquet.radius = save.stickSize;
   if (g.banquet) banquet.start(g); else banquet.stop();

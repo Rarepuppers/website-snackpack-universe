@@ -58,7 +58,7 @@ try {
   await snap("stages");
   await p.click("[data-stage=bistro-6]");
   assert.equal(await p.evaluate(() => __ts.save.stage), "bistro-1");
-  await p.click("[data-table=picnic]");
+  await p.click("button[data-table=picnic]");
   assert.equal(await p.locator("#sheet-title").innerText(), "Picnic Blanket");
   await p.click("#lp-back");
   await p.evaluate(() => {
@@ -76,13 +76,33 @@ try {
   await p.click("#go-survivors");
   assert.equal(await p.evaluate(() => __ts.save.resumeSeconds),3);
   for (const table of ["picnic","freezer"]) {
-    await p.click("[data-table="+table+"]");
-    await p.click("[data-stage="+table+"-1]");
+    await p.click("button[data-table="+table+"]");
+    assert.equal(await p.locator("[data-stage]").count(), 11);
+    await p.click("[data-stage="+table+"-10]");
+    assert.equal(await p.evaluate(() => __ts.save.stage),table+"-1");
     await p.click("#play");
     await p.evaluate(() => { const g=__ts.game; while (g.time < 3.6 && g.status === "playing") g.step(null); });
     await snap(table);
     await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
+    await p.click("#next-stage");
+    assert.equal(await p.evaluate(() => __ts.game.stage.id),table+"-2");
+    await p.evaluate(() => { __ts.game.cleared = true; __ts.game.skillDone = true; __ts.endRun(); });
+    await p.click("#tomenu");
+    const tint = table === "picnic" ? "Berry" : "Mint";
+    assert.match(await p.locator("#trail").innerText(),new RegExp(tint));
+    await p.click("button[data-table=bistro]");
+    await p.click("button[data-table="+table+"]");
+    assert.equal(await p.evaluate(() => __ts.save.stage),table+"-3");
+    await snap(table+"-grid");
+    await p.evaluate(table => {
+      for (let i=3;i<=9;i++) __ts.save.stages[table+"-"+i]={finish:true};
+    }, table);
+    await p.click("[data-stage="+table+"-10]");
+    await p.click("#play");
+    assert.equal(await p.evaluate(() => __ts.renderer.heroTrailMesh.material.color.getHexString()),table==="picnic"?"ffb3dc":"85ffdb");
+    await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
     assert.equal(await p.locator("#next-stage").count(),0);
+    assert.equal(await p.locator("#full-course").count(),1);
     await p.click("#tomenu");
   }
   await p.click('[data-stage=""]'); await p.click("#play");

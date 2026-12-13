@@ -47,7 +47,7 @@ for (const enabled of [true, false]) {
   }
 }
 assert.equal(new Set(TS.STAGES.map(s => s.id)).size, TS.STAGES.length);
-assert.deepEqual(TS.TABLE_IDS.map(id => TS.STAGES.filter(s => s.table === id).length), [10, 1, 1]);
+assert.deepEqual(TS.TABLE_IDS.map(id => TS.STAGES.filter(s => s.table === id).length), [10, 10, 10]);
 const ice = fresh({ stage: "freezer-1" });
 assert(ice.trayQueue.every(k => k === "freeze"));
 console.log("Arena movement, countdown, recipes, graze cap and stage data passed");

@@ -228,10 +228,82 @@
       brief: "Slip through the stitched gap as each row sweeps past.", threats: {}, forms: { sweep: 3 },
       skill: { text: "Cross 3 marked gaps", short: "Gaps", need: 3, value: g => g.gaps || 0 },
       balance: { formGap0: 10, formGapMin: 10, rollGap0: 5, waveFrom: 1, waveLow: 1, wavePeak: 1 } },
+    { id: "picnic-2", table: "picnic", name: "Flying Breakfast", seconds: 75,
+      brief: "Draw the flyers towards a tray before you collect it.", threats: { flap: 4 }, forms: {},
+      skill: { text: "Clear 3 Flapjack Flyers", short: "Flyers", need: 3, value: g => g.track.kinds.flap || 0 },
+      balance: { flapGap: 9, trayEvery: 4 } },
+    { id: "picnic-3", table: "picnic", name: "Checkered Lines", seconds: 90,
+      brief: "Sidestep the arrows before crossing the blanket.", threats: { arrow: 6 }, forms: { sweep: 24 }, repeat: true,
+      skill: { text: "Escape 5 arrow groups", short: "Arrows", need: 5, value: g => g.track.arrowsEscaped },
+      balance: { arrowGap0: 10, arrowGapMin: 8, formGap0: 26 } },
+    { id: "picnic-4", table: "picnic", name: "Cookie Crumble", seconds: 90,
+      brief: "Break biscuits near the ring and catch the little crumbs in one chain.", threats: { biscuit: 5 }, forms: { ring: 28 },
+      skill: { text: "Make a chain of 15", short: "Chain", need: 15, value: g => Math.max(g.chain, g.bestChain) },
+      balance: { biscuitShare: 0.28, clusterBase: 5, trayEvery: 4 } },
+    { id: "picnic-5", table: "picnic", name: "Licorice Loop", seconds: 45, boss: { kind: "centipede", hp: 8 },
+      brief: "Leave room for the tail as you turn back for trays.", threats: { flap: 8 }, forms: { sweep: 15 },
+      skill: { text: "Win before 1:45", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 105) },
+      balance: { bossTrayEvery: 2.8 } },
+    { id: "picnic-6", table: "picnic", name: "Basket Carousel", seconds: 105, spin: true,
+      brief: "Meet a moving tray on the far side of the sweep.", threats: { flap: 16 }, forms: { sweep: 8 }, repeat: true,
+      skill: { text: "Use 9 moving trays", short: "Trays", need: 9, value: g => g.traysUsed },
+      balance: { trayEvery: 4, formGap0: 22, formGapMin: 18 } },
+    { id: "picnic-7", table: "picnic", name: "Sticky Fingers", seconds: 105,
+      brief: "Loop around syrup shots to scoop up the pink cubes.", threats: { biscuit: 7, flap: 30 }, forms: { ring: 35 },
+      skill: { text: "Collect 40 Sugar Cubes", short: "Cubes", need: 40, value: g => g.track.cubes },
+      balance: { specialFrom: 10, specialGap: 20, trayEvery: 4 } },
+    { id: "picnic-8", table: "picnic", name: "Crisscross", seconds: 120,
+      brief: "Watch both edges. Save a tray for the crossing lines.", threats: { sprinkle: 12, biscuit: 24 }, forms: { crossfire: 5 }, repeat: true,
+      skill: { text: "Clear 120 crumbs", short: "Clears", need: 120, value: g => g.kills },
+      balance: { formGap0: 25, clusterBase: 5, trayEvery: 4 } },
+    { id: "picnic-9", table: "picnic", name: "Thread the Needle", seconds: 120,
+      brief: "Line up early with the stitching. Dodge flyers between rows.", threats: { flap: 10 }, forms: { sweep: 4 }, repeat: true,
+      skill: { text: "Cross 4 marked gaps", short: "Gaps", need: 4, value: g => g.gaps || 0 },
+      balance: { formGap0: 13, formGapMin: 12, rollGap0: 5, waveFrom: 1, waveLow: 1, wavePeak: 1 } },
+    { id: "picnic-10", table: "picnic", name: "Pasta Picnic", seconds: 75, boss: { kind: "noodle", hp: 14 },
+      brief: "Follow the opening between noodle arms to the next tray.", threats: { arrow: 15, biscuit: 30 }, forms: { sweep: 5, crossfire: 30 },
+      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
+      balance: { bossTrayEvery: 2.8, formGap0: 25 } },
     { id: "freezer-1", table: "freezer", name: "Ice Break", seconds: 75, ice: true,
       brief: "Take a blue tray and touch frozen crumbs to shatter them before they thaw.", threats: {}, forms: {},
       skill: { text: "Shatter 6 frozen crumbs", short: "Shatters", need: 6, value: g => g.track.shatters },
-      balance: { trayEvery: 3.5, clusterBase: 5 } }
+      balance: { trayEvery: 3.5, clusterBase: 5 } },
+    { id: "freezer-2", table: "freezer", name: "Sprinkle Slide", seconds: 75,
+      brief: "Brake early on the ice. Turn across a sprinkle’s dash.", threats: { sprinkle: 4 }, forms: {},
+      skill: { text: "Clear 3 Dashing Sprinkles", short: "Sprinkles", need: 3, value: g => g.track.kinds.sprinkle || 0 },
+      balance: { sprinkleGap: 10, trayEvery: 4 } },
+    { id: "freezer-3", table: "freezer", name: "Soft Serve", seconds: 90,
+      brief: "Follow the curve of the spiral and collect the cubes behind it.", threats: {}, forms: { spiral: 6 }, repeat: true,
+      skill: { text: "Collect 30 Sugar Cubes", short: "Cubes", need: 30, value: g => g.track.cubes },
+      balance: { formGap0: 24, trayEvery: 4 } },
+    { id: "freezer-4", table: "freezer", name: "Jelly on Ice", seconds: 90,
+      brief: "Jelly Rollers take two hits. Lead them from one tray to the next.", threats: { jelly: 4 }, forms: { corner: 35 },
+      skill: { text: "Clear 5 Jelly Rollers", short: "Rollers", need: 5, value: g => g.track.kinds.jelly || 0 },
+      balance: { jellyShare: 0.22, trayEvery: 3.8 } },
+    { id: "freezer-5", table: "freezer", name: "Wobble Watch", seconds: 45, boss: { kind: "mould", hp: 8 },
+      brief: "Steer clear of the landing mark. Turn back for a tray after the bounce.", threats: { sprinkle: 8 }, forms: { spiral: 12 },
+      skill: { text: "Win before 1:45", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 105) },
+      balance: { bossTrayEvery: 2.8 } },
+    { id: "freezer-6", table: "freezer", name: "Snow Globe", seconds: 105, spin: true, ice: true,
+      brief: "Catch the circling blue trays and slide through frozen groups.", threats: {}, forms: { spiral: 35 },
+      skill: { text: "Shatter 10 frozen crumbs", short: "Shatters", need: 10, value: g => g.track.shatters },
+      balance: { trayEvery: 3, clusterBase: 4, rollGap0: 3.5 } },
+    { id: "freezer-7", table: "freezer", name: "Cold Corners", seconds: 105,
+      brief: "Leave a lane down the middle as the corners fill up.", threats: { jelly: 12, flap: 36 }, forms: { corner: 6 }, repeat: true,
+      skill: { text: "Make a chain of 18", short: "Chain", need: 18, value: g => Math.max(g.chain, g.bestChain) },
+      balance: { formGap0: 22, formGapMin: 20, clusterBase: 5, trayEvery: 4 } },
+    { id: "freezer-8", table: "freezer", name: "Slush Rush", seconds: 120, spin: true,
+      brief: "Cut across the arrows to intercept a tray before it drifts away.", threats: { arrow: 6, sprinkle: 27 }, forms: { spiral: 25 },
+      skill: { text: "Escape 7 arrow groups", short: "Arrows", need: 7, value: g => g.track.arrowsEscaped },
+      balance: { arrowGap0: 11, arrowGapMin: 9, trayEvery: 4 } },
+    { id: "freezer-9", table: "freezer", name: "Frost Rings", seconds: 135,
+      brief: "Start moving as the ring forms. Leave space to dodge stray shots.", threats: { jelly: 14 }, forms: { ring: 6 }, repeat: true,
+      skill: { text: "Escape 3 rings without losing a heart", short: "Rings", need: 3, value: g => g.cleanRings || 0 },
+      balance: { specialFrom: 22, specialGap: 22, formGap0: 19, formGapMin: 17 } },
+    { id: "freezer-10", table: "freezer", name: "Pop Freeze", seconds: 60, boss: { kind: "popper", hp: 8 },
+      brief: "Plan a wide turn around the kernels before diving for a tray.", threats: { sprinkle: 10 }, forms: { spiral: 6, corner: 30 },
+      skill: { text: "Win before 2:30", short: "Fast win", need: 1, value: g => Number(g.cleared && g.clearTime < 150) },
+      balance: { bossTrayEvery: 2.8, formGap0: 25 } }
   ];
 
   // Bosses: hp in damage points, parts break off as hp falls.
@@ -772,7 +844,7 @@
       const up = p.y > H / 2;            // start at the bottom and move up
       const slots = 14, sp = (W - 0.9) / (slots - 1);
       const gap = 1 + Math.floor(rand() * (slots - 4));
-      if (stage?.id === "picnic-1") g.gap = { x: 0.45 + (gap + 1) * sp, y: up ? 0.6 : H - 0.6, dy: up ? 1.7 : -1.7, wait: B.spawnTime };
+      if (stage?.table === "picnic") g.gap = { x: 0.45 + (gap + 1) * sp, y: up ? 0.6 : H - 0.6, dy: up ? 1.7 : -1.7, wait: B.spawnTime };
       for (let i = 0; i < slots; i++) {
         if (i >= gap && i < gap + 3) continue;
         const c = makeCrumb("roll", 0.45 + i * sp, up ? 0.6 : H - 0.6);
@@ -1034,6 +1106,7 @@
 
     // ── Survivors: bosses ─────────────────────────────────────────
     function spawnBoss(kind, final, hp) {
+      if (g.gap) g.gap = null;
       const Bd = BOSSES[kind], p = g.player;
       const at = edgePoint(5) || { x: W / 2, y: p.y > H / 2 ? 1.5 : H - 1.5 };
       const b = { id: nextId++, kind, final, x: clamp(at.x, 1.2, W - 1.2), y: clamp(at.y, 1.2, H - 1.2), px: 0, py: 0, vx: 0, vy: 0,
