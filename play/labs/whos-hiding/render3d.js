@@ -22,6 +22,12 @@ void main() {
     p.y *= 1. + .035 * sin(uTime * 3. + aPhase) * uMotion;
     p.x += sin(uTime * 1.7 + aPhase) * .035 * p.y * uMotion;
   }
+  // A musician keeps time with a toe bounce. Use the same pose in the ID pass.
+  if (aPhase == -2.) {
+    float beat = sin(uTime * 6.);
+    p.y += .048 * max(0., beat) * uMotion;
+    p.x += .085 * p.y * beat * uMotion;
+  }
   float t = uTime - aFx.y;
   if (aFx.x > .5 && t >= 0.) {
     if (aFx.x < 1.5) { float k = max(0., 1. - t / .9); p.y *= 1. + .25 * sin(t * 14.) * k; p.y += abs(sin(t * 7.)) * .4 * k; }
@@ -127,7 +133,7 @@ export function createView(canvas, place, bank) {
     if (kind==='review') return KIT.reviewMesh(a);
     return fromBank(key,()=>({ body: () => KIT.bodyMesh(a, c), head: () => KIT.headMesh(a), held: () => KIT.heldMesh(a), cast: () => KIT.castMesh(CAST.find(x => x.id === a)), animal: () => KIT.animalMesh(a), object: () => KIT.objectMesh(a), prop:()=>KIT.propMesh(a), golden: KIT.goldenMesh }[kind]()));
   }
-  const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
+  const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.extra==='musician' ? -2 : f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
   function setCrowd(figures, discovery = null, fair = false) {

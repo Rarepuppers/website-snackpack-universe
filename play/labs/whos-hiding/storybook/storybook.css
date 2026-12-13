@@ -96,3 +96,18 @@ body.calm .reaction[data-kind=beacon]{transform:rotate(176deg)}
   body[data-grand] #tray button{width:clamp(44px,7.5vw,56px)}
   header .button,.tools .button{padding-inline:7px;font-size:.82rem}
 }
+
+/* A bound spread with a narrow fold between the illustrated districts. */
+.festival #world::before{content:"";position:absolute;inset:0 auto 0 50%;width:46px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#40210c44 42%,#331c1399 50%,#fff4b544 53%,transparent)}
+.festival .marker{width:25px;height:25px;font-size:16px}
+#tray span[data-number]:not(.peek){display:grid;place-items:center;background:#234a39!important;color:#fff3cc;font:800 1.3rem var(--title)}
+#tray span[data-number]:not(.peek)::after{content:attr(data-number)}
+#chapters{max-height:94dvh;overflow:auto;width:min(94vw,42rem)}
+#chapter-list .button{display:flex;flex-direction:column;gap:3px;line-height:1.1}
+#chapter-list small{font-size:.77rem;font-weight:600;color:#456052}
+@media(min-width:560px){
+  #chapter-list{grid-template-columns:1fr 1fr;gap:7px}
+  #chapters h2{margin-bottom:10px}
+  #chapter-list .button{position:relative;padding:6px 15px}
+  #chapter-list a::after{position:absolute;right:5px;top:5px}
+}

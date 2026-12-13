@@ -1,6 +1,14 @@
 // Optional stories use existing target and secret IDs, in any order.
 export function adventure(id,hunt) {
   const found=n=>hunt.found.includes(n), secret=name=>hunt.gags.includes(name);
+  if(id==='festival'){
+    const bread=found(1), cheese=hunt.goldenFound, pie=found(24);
+    const line=!bread ? 'Find the mill’s bread wagon for the judges.'
+      : !cheese ? 'Now find golden cheese beside the picnic.'
+      : !pie ? 'Deliver the picnic to the pie trophy on the farm.'
+      : 'The pie judges have their picnic!';
+    return {title:'A picnic for the judges',line,earned:bread && cheese && pie,landmarks:['village','farm']};
+  }
   if (id==='bakery-hills-grand') {
     const blanket=found(12), basket=secret('orchard');
     const title='Mabel’s orchard picnic';

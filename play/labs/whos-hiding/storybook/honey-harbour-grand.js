@@ -1,4 +1,4 @@
-import {target} from './targets.js?v=9';
+import {target} from './targets.js?v=10';
 
 const width=3272, height=941, rightX=1600;
 // Trace in panel pixels and translate the boatyard into the shared panorama.

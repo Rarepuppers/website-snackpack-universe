@@ -1,4 +1,4 @@
-// Applied only to authored hunts in the isolated art review save.
+// Village Green is live. The parade costumes remain in isolated review.
 export function dressReview(made) {
   const {place,huntId,figures,targets}=made;
   if (place==='bakery-hills' && huntId===1) {

@@ -584,6 +584,16 @@ function fairStall(b) {
 }
 
 function fairStage(b) {
+  // Stage bunting and a parquet sunburst stay below the performers' feet.
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    b.add(box(.09,.006,.29),i%2?'#fff1b0':'#a95332',
+      {x:.58*Math.sin(a),y:.344,z:.58*Math.cos(a),ry:a});
+    b.add(cone(.12,.19,4),['#287476','#e45439','#f4c03e'][i%3],
+      {x:1.56*Math.sin(a),y:.18,z:1.25*Math.cos(a),rz:Math.PI,ry:a});
+  }
+  b.add(cyl(.335,.335,.01,12),'#ab5731',{y:.344})
+    .add(cyl(.27,.27,.012,12),'#ffda63',{y:.347});
   b.add(cyl(1.57,1.6,.29,12),'#8a4930',{y:.145,sz:.8})
     .add(cyl(1.595,1.58,.055,12),'#e6a754',{y:.29,sz:.8})
     .add(cyl(1.49,1.49,.022,12),'#edbe80',{y:.325,sz:.8});

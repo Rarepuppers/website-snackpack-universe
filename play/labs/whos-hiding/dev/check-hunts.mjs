@@ -337,8 +337,8 @@ for (const pilot of ['jetty','pond']) {
     await load(url.replace('hunt=1','hunt=2'));
     say(!await stage(),'other districts excluded');
     await load('g3a.html?hunt=1');
-    say(await p.evaluate(()=>!JSON.parse(localStorage.whoshiding_g3a_v1).now.events &&
-      !localStorage.whoshiding_save_v1),'pilot off by default and public save untouched');
+    say(await p.evaluate(()=>JSON.parse(localStorage.whoshiding_g3a_v1).now.events?.['bakery-hills:lost-spoon']==='ready' &&
+      !localStorage.whoshiding_save_v1),'standard hunt includes the pond and keeps review progress isolated');
     await ctx.close();
   }
 }

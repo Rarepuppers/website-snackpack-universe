@@ -30,7 +30,7 @@ const boot = native && new Promise(resolve => {
   postNative('hydrate');
 });
 const initial = boot ? await boot : null;
-const storyPages = ['bakery-hills-grand','honey-harbour-grand','index','honey-harbour'];
+const storyPages = ['index','honey-harbour','bakery-hills-grand','honey-harbour-grand','festival','festival-detective'];
 const storyPage = storyPages.includes(initial?.storyPage) ? initial.storyPage : storyPages[0];
 nativePaid = initial?.fullGame === true;
 nativeBenchmark = initial?.benchmark === true;
@@ -195,8 +195,10 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   currentDailyDate = dailyDate;
   const practice=id==='practice';
   made = practice ? makePractice(place) : makeHunt(place, id, seed, resume?.count ?? countFor(id));
-  const trial = artReview && !perf && seed===0 && made.count===place.districts[id-1]?.count;
-  if (trial) dressReview(made);
+  // Decorations depend on authored figure IDs. Never apply them to shuffled crowds.
+  const authored = seed===0 && made.count===place.districts[id-1]?.count;
+  const fair = authored && place===bakery && id===1;
+  if (fair || (authored && artReview)) dressReview(made);
   hunt = createHunt(made, resume?.hunt);
   const district = place.districts[id-1];
   view.bounds(made.bounds);
@@ -204,9 +206,11 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   clock = resume ? resume.clock + 20000 : 0; elapsed = resume?.clock ?? 0;
   if (!practice && !perf && allStars()>=3) dressSeeker();
   view.colourSafe(save.settings.safe);
-  discovery = review && !perf && place.id===review.place && id===1 && seed===0 && made.count===district.count
-    ? createDiscovery(review,resume?.events?.[review.id]) : null;
-  view.setCrowd(made.figures, discovery, trial && place===bakery && id===1); portraits = {};
+  const scene = review ?? Object.values(scenes).find(entry=>entry.place===place.id);
+  discovery = authored && id===1 && scene?.place===place.id
+    ? createDiscovery(scene,resume?.events?.[scene.id]) : null;
+  view.setCrowd(made.figures, discovery, fair);
+  portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
   Object.assign(view.view,{ x:resume?.camera?.x??x, z:resume?.camera?.z??z, scale:resume?.camera?.scale??(practice?76:56) });

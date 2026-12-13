@@ -1,4 +1,4 @@
-// Review-only scenes share a two-tap rule. Only the first tap earns a secret.
+// Authored opening scenes share a two-tap rule. Only the first tap earns a secret.
 export const DETAIL_ID = 4999;
 export const scenes = {
   pond: {

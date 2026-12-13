@@ -1,8 +1,8 @@
-import {adventure,soundPlayer} from './adventure.js?v=9';
-import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=9';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, pickTarget} from './targets.js?v=9';
-import {chapters} from './chapters.js?v=9';
-import {layout} from './layout.js?v=9';
+import {adventure,soundPlayer} from './adventure.js?v=10';
+import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=10';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, pickTarget} from './targets.js?v=10';
+import {chapters} from './chapters.js?v=10';
+import {layout} from './layout.js?v=10';
 
 document.body.innerHTML=layout;
 
@@ -14,6 +14,8 @@ const id=location.pathname.split('/').pop().replace(/\.html$/,'');
 const query=params.get('place');
 const chapter=chapters.find(place=>place.id===id) ?? chapters.find(place=>place.id===query) ?? chapters[0];
 const {targets,golden,secrets,saveKey:chapterKey,width:WIDTH=STANDARD_WIDTH,height:HEIGHT=STANDARD_HEIGHT}=chapter;
+const maxZoom=chapter.districts ? 6 : 3.4;
+if(chapter.districts) document.body.classList.add('festival');
 const trial = !native && chapter.id==='honey-harbour-grand' && params.get('art')==='1';
 const key = trial ? chapterKey+'_art_review' : chapterKey;
 const art=$('art');
@@ -47,6 +49,10 @@ for (const place of chapters) {
   entry.href=href(place);
   links.set(place,entry);
   entry.textContent=place.title;
+  entry.setAttribute('aria-label',place.title);
+  const label=document.createElement('small');
+  label.textContent=place.targets.length+(place.riddles?' riddles':' finds');
+  entry.append(label);
   if (place===chapter) entry.setAttribute('aria-current','page');
   $('chapter-list').append(entry);
 }
@@ -75,7 +81,7 @@ const play=soundPlayer(settings);
 let saved=read(key);
 if (saved && (!Array.isArray(saved.hunt?.found) || !Array.isArray(saved.hunt.gags) ||
     ![saved.camera?.x,saved.camera?.y,saved.camera?.zoom].every(Number.isFinite) ||
-    saved.camera.zoom<1 || saved.camera.zoom>3.4)) saved=null;
+    saved.camera.zoom<1 || saved.camera.zoom>maxZoom)) saved=null;
 let hunt = createHunt(brief,saved?.hunt);
 let zoom = saved?.camera?.zoom;
 let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
@@ -94,7 +100,8 @@ function updateBook(){
     link.classList.toggle('complete',!!isClear(place));
     link.classList.toggle('packed',place===chapter ? souvenir : !!read(place.saveKey)?.souvenir);
   }
-  const next=chapters.find(place=>place!==chapter && !isClear(place) && Boolean(place.detail)===Boolean(chapter.detail))
+  const next=chapters.find(place=>chapter.id==='festival' && place.riddles && !isClear(place))
+    ?? chapters.find(place=>place!==chapter && !isClear(place) && Boolean(place.detail)===Boolean(chapter.detail))
     ?? chapters.find(place=>place!==chapter && !isClear(place));
   const button=$('next-chapter');
   button.href=next?href(next):'#chapters';
@@ -105,7 +112,8 @@ function updateBook(){
 }
 function mission(){
   const quest=story();
-  if(quest) $('mission').textContent=quest.line;
+  if(chapter.riddles) $('mission').textContent='Tap a number for a riddle. Tap again for a picture.';
+  else if(quest) $('mission').textContent=quest.line;
   else $('mission').textContent='Tap a card for a clue · Hold to magnify';
 }
 function clearHint(){
@@ -116,8 +124,10 @@ function clearHint(){
 }
 function selectCard(id){
   selected=id;
-  for(const button of $('tray').querySelectorAll('button'))
+  for(const button of $('tray').querySelectorAll('button')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.id)===id));
+    if(Number(button.dataset.id)!==id) button.firstChild.classList.remove('peek');
+  }
 }
 
 const points = new Map();
@@ -136,14 +146,14 @@ function drawScene() {
   if (!w || !h) return;
   const fit=Math.min(w/WIDTH,h/HEIGHT);
   zoom ??= chapter.start
-    ? Math.min(3.4,Math.max(chapter.start.zoom,h/(HEIGHT*fit)))
+    ? Math.min(maxZoom,Math.max(chapter.start.zoom,h/(HEIGHT*fit)))
     : Math.min(2.3,w/(WIDTH*fit));
   scale=fit*zoom;
   const halfW=Math.min(.5,w/(2*scale*WIDTH)), halfH=Math.min(.5,h/(2*scale*HEIGHT));
   x=clamp(x,halfW,1-halfW); y=clamp(y,halfH,1-halfH);
   world.style.transform=`translate(${w/2-x*WIDTH*scale}px,${h/2-y*HEIGHT*scale}px) scale(${scale})`;
   $('zoom-out').disabled=zoom<=1;
-  $('zoom-in').disabled=zoom>=3.4;
+  $('zoom-in').disabled=zoom>=maxZoom;
   renderLens();
   revealDetail();
 }
@@ -188,7 +198,7 @@ function pan(dx,dy) {
 }
 function zoomAt(multiplier,clientX,clientY) {
   const [beforeX,beforeY]=canvasPoint(clientX,clientY);
-  zoom=clamp(zoom*multiplier,1,3.4);
+  zoom=clamp(zoom*multiplier,1,maxZoom);
   const rect=scene.getBoundingClientRect();
   const nextScale=Math.min(rect.width/WIDTH,rect.height/HEIGHT)*zoom;
   x=beforeX-(clientX-rect.left-rect.width/2)/(WIDTH*nextScale);
@@ -240,11 +250,25 @@ function renderProgress() {
     image.style.backgroundSize=`${WIDTH/side*100}% ${HEIGHT/side*100}%`;
     image.style.backgroundPosition=`${cropX/(WIDTH-side)*100}% ${cropY/(HEIGHT-side)*100}%`;
     button.append(image);
+    if(chapter.riddles){
+      const number=targets.indexOf(card)+1;
+      image.dataset.number=String(number);
+      button.setAttribute('aria-label','Riddle '+number+'. '+card.clue);
+    }
     button.dataset.id=id;
     button.setAttribute('aria-pressed',String(selected===id));
     button.onclick=()=>{
       clearHint();
+      if(chapter.riddles && selected===id && !image.classList.contains('peek')){
+        image.classList.add('peek');
+        announce(card.name+'. '+card.clue,true);
+        return;
+      }
       selectCard(selected===id ? null : id);
+      if(chapter.riddles){
+        announce(selected ? card.clue : '',true);
+        return;
+      }
       announce(selected ? card.name+'. '+card.clue : '',true);
     };
     item.append(button);
@@ -309,7 +333,7 @@ function search(clientX,clientY) {
   if(reward){
     souvenir=true;
     announce(quest.line);
-    const feature=secrets.find(item=>['gag:orchard','gag:beacon'].includes(item.id));
+    const feature=chapter.districts ? null : secrets.find(item=>['gag:orchard','gag:beacon'].includes(item.id));
     if(feature) {
       reactToSecret(feature,false);
       announce(quest.line);
@@ -317,7 +341,7 @@ function search(clientX,clientY) {
   }
   if(selected && event.type==='found' && !reward && selected!==hit.id) {
     const card=required.get(selected);
-    announce(card.name+'. '+card.clue,true);
+    announce(chapter.riddles ? card.clue : card.name+'. '+card.clue,true);
   }
   play(reward?'reward':String(hit.id));
   mission(); updateBook(); persist();
@@ -425,7 +449,7 @@ $('hint').onclick=()=>{
   region.hidden=false;
   clearTimeout(regionTimer);
   regionTimer=setTimeout(()=>region.hidden=true,5000);
-  const landmark=story()?.landmarks[Number(east)];
+  const landmark=chapter.districts?.[Math.floor(4*centreX/WIDTH)] ?? story()?.landmarks[Number(east)];
   announce(card.name+'. '+card.clue+' Try the '+(landmark??label)+'.',true);
   const areaButton=$('area');
   areaButton.hidden=false;
@@ -436,6 +460,7 @@ $('hint').onclick=()=>{
       clearHint(); announce('');
     } else {
       returnView={x,y,zoom};
+      if(chapter.districts) zoom=Math.max(zoom,3);
       x=centreX/WIDTH; y=centreY/HEIGHT;
       areaButton.textContent='Go back';
       region.hidden=false;
@@ -499,12 +524,12 @@ if (native) {
   showArt(chapter.image);
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=9';
+  const worker='./offline.js?v=10';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=9')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=10')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

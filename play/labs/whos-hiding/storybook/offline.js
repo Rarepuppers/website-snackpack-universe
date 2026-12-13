@@ -1,14 +1,16 @@
 // Cache the Storybook pages together and each Grand Hunt's art when visited.
-const name='whoshiding-storybook-places-v9';
+const name='whoshiding-storybook-places-v10';
 const artCache='whoshiding-storybook-grand-art';
 const grandSlugs=['bakery-hills-grand','honey-harbour-grand'];
-const files=['./','./index.html','./storybook.css?v=9','./storybook.js?v=9','./layout.js?v=9','./adventure.js?v=9',
-  './targets.js?v=9','./chapters.js?v=9','./honey-harbour.js?v=9',...grandSlugs.map(slug=>'./'+slug+'.js?v=9'),
-  './harvest-fair.webp','./honey-harbour.webp','../engine.js?v=9','../ui-kit.css',
+const files=['./','./index.html','./storybook.css?v=10','./storybook.js?v=10','./layout.js?v=10','./festival.js?v=10','./adventure.js?v=10',
+  './targets.js?v=10','./chapters.js?v=10','./honey-harbour.js?v=10',...grandSlugs.map(slug=>'./'+slug+'.js?v=10'),
+  './harvest-fair.webp','./honey-harbour.webp','../engine.js?v=10','../ui-kit.css',
   '../assets/fonts/fraunces-cac1056b.woff2','../assets/fonts/dmsans-ed656a5d.woff2'];
 const url=path=>new URL(path,self.location.href).href;
-const entries=new Map(['honey-harbour',...grandSlugs].map(page=>[url('./'+page),url('./'+page+'.html')]));
+const entries=new Map(['honey-harbour',...grandSlugs,'festival','festival-detective'].map(page=>[url('./'+page),url('./'+page+'.html')]));
 const artByChapter=new Map(grandSlugs.map(slug=>[slug,['./'+slug+'-overview.webp','./'+slug+'.webp'].map(url)]));
+const festivalArt=['./festival-overview.webp','./festival.webp'].map(url);
+for (const slug of ['festival','festival-detective']) artByChapter.set(slug,festivalArt);
 const grandArt=new Set([...artByChapter.values()].flat());
 const pages=new Set([...files.map(url),...entries.values()]);
 

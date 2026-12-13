@@ -241,8 +241,40 @@ const server=http.createServer((q,r)=>{
     const stored=await page.evaluate(keys=>keys.map(key=>JSON.parse(localStorage.getItem(key)).hunt),
       [bakery.saveKey,harbour.saveKey,bakeryGrand.saveKey]);
     assert.deepEqual(stored.map(hunt=>hunt.found.length),[1,10,17]);
+    await context.setOffline(false);
+    for(const chapter of chapters.filter(c=>c.districts)){
+      await page.getByRole('link',{name:chapter.title}).tap();
+      await page.waitForFunction(w=>document.querySelector('#art')?.naturalWidth===w,chapter.width);
+      if(out) await page.screenshot({path:path.join(out,chapter.id+'-entry.png')});
+      if(chapter.riddles){
+        const first=page.locator('#tray button').first();
+        await first.tap();
+        assert.equal(await page.innerText('#notice'),chapter.targets[0].clue);
+        await first.tap();
+        assert.equal(await first.locator('.peek').count(),1);
+        await first.tap();
+      }
+      await page.locator('#fit-page').tap();
+      if(out) await page.screenshot({path:path.join(out,chapter.id+'-fit.png')});
+      await tapTarget(chapter.golden,chapter);
+      for(const secret of chapter.secrets) await tapTarget(secret,chapter);
+      for(const [i,card] of chapter.targets.entries()){
+        await tapTarget(card,chapter);
+        assert.equal(await page.innerText('#count'),(i+1)+' / '+chapter.targets.length,card.name);
+        if(i===5){
+          await context.setOffline(true);
+          await page.reload();
+          await page.locator('#art').evaluate(img=>img.decode());
+          assert.equal(await page.innerText('#count'),'6 / '+chapter.targets.length);
+        }
+      }
+      await page.locator('#result').waitFor();
+      assert.match(await page.innerText('#summary'),/Golden snack found.*3 of 3 secrets/);
+      assert.equal(await page.locator('#souvenir').isVisible(),!chapter.riddles);
+      console.log('PASS',chapter.id,chapter.targets.length,'targets, secrets and offline resume');
+    }
     await page.getByRole('link',{name:'Back to book'}).tap();
-    assert.equal(await page.locator('#chapter-list .complete').count(),4);
+    assert.equal(await page.locator('#chapter-list .complete').count(),6);
     await page.getByRole('link',{name:bakeryGrand.title}).tap();
     await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
     await page.locator('#art').evaluate(img=>img.decode());
@@ -256,7 +288,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=9'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=10'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);
