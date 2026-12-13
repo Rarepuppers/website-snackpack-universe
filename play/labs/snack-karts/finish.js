@@ -11,7 +11,7 @@ export function finishFlags(scene, track, low) {
       const color = new T.Color(col === 0 ? 0xffb832 : (col+row)%2 ? 0xfff3ce : 0x312135);
       for (const [dx,dy] of [[0,0],[1,0],[1,1],[0,1]]) {
         const u = (col+dx)/7;
-        positions.push(sign*(3.26+u*1.68), 3.06-(row+dy)*.28-.16*u, .08);
+        positions.push(sign*(3.26+u*1.48), 3.06-(row+dy)*.28-.16*u, .08);
         colors.push(color.r,color.g,color.b);
       }
       indices.push(start,start+1,start+2,start,start+2,start+3);

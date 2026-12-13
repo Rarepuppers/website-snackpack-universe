@@ -54,7 +54,10 @@ export function kitchenScene(scene, track, low, place, extension = null) {
   const cream = 0xffe7a9, berry = 0xbd3c51, cocoa = 0x582f30;
   const side = track.mirror ? -1 : 1;
   if (track.scenic) {
-    const kit = { T,track,anchor,box,part,bake,low,actors,side,cream,berry,cocoa };
+    // Passing the whole module here would retain unused Three.js exports.
+    const kit = { track,anchor,box,part,bake,low,actors,side,cream,berry,cocoa,
+      T: { Group:T.Group, SphereGeometry:T.SphereGeometry, CylinderGeometry:T.CylinderGeometry,
+        ConeGeometry:T.ConeGeometry, TorusGeometry:T.TorusGeometry } };
     kitchenPilot(kit);
     extension?.(kit);
   }
