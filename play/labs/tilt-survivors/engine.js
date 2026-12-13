@@ -143,6 +143,9 @@
     shock: { name: "Spice Shockwave" }
   };
   const TRAY_KINDS = Object.keys(TRAYS);
+  // Experimental pickups are outside the shipped tray pool and Classic goals.
+  const GLAZE = { name: "Golden Glaze", frames: 150, interval: 75 };
+  const trayName = kind => kind === "glaze" ? GLAZE.name : TRAYS[kind].name;
 
   // Weapon strength. Before 0.1 a Soda Fountain cleared the whole table (29
   // crumbs a use with 16 alive on average), so trays did almost all the work.
@@ -392,6 +395,9 @@
     const W = banquet ? B.w : ARENA.w, H = banquet ? B.h : ARENA.h;
     // The part of the board on screen. Threats and trays arrive around it.
     const V = { x0: 0, x1: W, y0: 0, y1: H };
+    const course = survivors && !stage && !banquet;
+    const pickupGrace = course && opts.pickupGrace === true;
+    const glaze = course && opts.glaze === true;
     const spawnMul = survivors ? DIFFICULTY[diffId].spawn : 1;
     let nextId = 1;
     const pool = [];        // dead crumb objects, reused so play makes no garbage
@@ -403,6 +409,7 @@
       status: "playing", time: 0, clock: 0, frame: 0,
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
       hearts, maxHearts: hearts, shield: survivors && (charId === "ted" || !!mastery.shield), invuln: B.startSafe,
+      graceFrames: 0, glazeFrames: 0, glazeId: 0, nextGlaze: 45,
       graze: 0, mult: 1, bestMult: 1, grazing: false, grazeTime: 0,
       level: 1, chain: 0, chainT: 0, bestChain: 0,
       stats: { rollSpeed: 0, cap: 0, gap: 0 },
@@ -412,7 +419,7 @@
       crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null, pops: [], patches: [], waves: [],
       trayQueue: [], events: [],
       // What happened in the run, for goals and the end screen.
-      track: { partnerOffers: {}, kinds: {}, killsBy: {}, bossDamage: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
+      track: { graceContacts: 0, partnerOffers: {}, kinds: {}, killsBy: {}, bossDamage: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
       stage, skillDone: false,
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
@@ -463,7 +470,7 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
@@ -913,6 +920,10 @@
         let r = rand() * sum, kind = TRAY_KINDS[0];
         for (const k of TRAY_KINDS) { r -= wt(k); if (r <= 0) { kind = k; break; } }
         if (kind === lastTray && kind === lastTray2) continue;
+        if (glaze && kind !== "shock" && g.clock >= g.nextGlaze && !g.overtime && !g.bosses.length) {
+          kind = "glaze";
+          g.nextGlaze = g.clock + GLAZE.interval;
+        }
         lastTray2 = lastTray; lastTray = kind;
         return kind;
       }
@@ -957,7 +968,10 @@
       track.used[kind] = (track.used[kind] || 0) + 1;
       g.useKills[kind] = 0;
       emit("tray", { x: at.x, y: at.y, kind });
-      if (kind === "chili") {
+      if (kind === "glaze" && glaze) {
+        g.glazeFrames = GLAZE.frames;
+        g.glazeId++;
+      } else if (kind === "chili") {
         const C = Wp.chili;
         g.blasts.push({ x: p.x, y: p.y, t: 0, life: 0.3, R: C.R, r: 0, dmg: C.blastDmg, by: "blast" });
         const off = rand() * TAU;
@@ -1413,6 +1427,8 @@
       if (g.status !== "playing") return g;
       const dt = DT, p = g.player;
       g.time += dt; g.frame++;
+      if (g.graceFrames) g.graceFrames--;
+      if (g.glazeFrames) g.glazeFrames--;
       const bossLive = g.bosses.some((b) => b.state !== "dead");
       if (survivors && !(bossLive && !g.overtime && g.clock >= B.midAt - 0.01)) g.clock += dt;
       if (!survivors) g.clock = g.time;
@@ -1881,7 +1897,9 @@
             g.foxStreak = oldest ? g.foxStreak + 1 : 0;
             if (g.foxStreak >= 3) { g.foxStreak = 0; const pts = 300 * g.mult; g.score += pts; for (let k = 0; k < 4; k++) dropCube(p.x + (rand() - 0.5) * 1.5, p.y + (rand() - 0.5) * 1.5); emit("pattern", { x: p.x, y: p.y, pts }); }
           }
-          if (g.backpackOn && !g.backpack) { g.backpack = tr.kind; emit("backpack", { kind: tr.kind, x: tr.x, y: tr.y }); }
+          // Count the pickup frame. Storing a tray counts, releasing it does not.
+          if (pickupGrace) { g.graceFrames = 6; g.graceCounted = false; }
+          if (tr.kind !== "glaze" && g.backpackOn && !g.backpack) { g.backpack = tr.kind; emit("backpack", { kind: tr.kind, x: tr.x, y: tr.y }); }
           else fire(tr.kind, tr);
         }
       }
@@ -1900,6 +1918,12 @@
       }
 
       // Hits, shatters and grazing.
+      const protectedNow = g.glazeFrames > 0 || g.graceFrames > 0;
+      function countGraceContact() {
+        if (!g.graceFrames || g.graceCounted || g.invuln || g.glazeFrames || g.shield) return;
+        g.graceCounted = true;
+        track.graceContacts++;
+      }
       let grazers = 0;
       const band = hero.grazeBand;
       for (const c of g.crumbs) {
@@ -1907,20 +1931,26 @@
         const d = hyp(c.x - p.x, c.y - p.y), touch = contactRadius(p.r, c.r);
         if (c.frozen > 0) { if (d < touch + 0.05) shatter(c); continue; }
         if (d < touch) {
-          if (g.invuln <= 0) {
+          if (protectedNow) countGraceContact();
+          if (g.glazeFrames && c.glazeId !== g.glazeId) {
+            // One contact per enemy per pickup. No boss damage or projectile points.
+            c.glazeId = g.glazeId;
+            if (CRUMBS[c.type].proj) kill(c, false);
+            else { c.cd = 0; damage(c, c.champ ? 1 : c.hp, "glaze"); }
+          } else if (!protectedNow && g.invuln <= 0) {
             hit(c.type, c);
             if (CRUMBS[c.type].proj && c.state !== "dead") kill(c, false);
             if (g.status !== "playing") break;
           }
-        } else if (d < p.r + c.r + band && g.invuln <= 0) grazers++;
+        } else if (d < p.r + c.r + band && !protectedNow && g.invuln <= 0) grazers++;
       }
       if (g.status === "playing") {
         for (const b of g.bosses) {
           if (b.state !== "live" || (b.kind === "mould" && b.mode === "air")) continue;
           for (const tg of b.targets) {
             const d = hyp(tg.x - p.x, tg.y - p.y);
-            if (d < contactRadius(p.r, tg.r)) { if (g.invuln <= 0) hit(b.kind, tg); break; }
-            if (d < p.r + tg.r + band && g.invuln <= 0) grazers++;
+            if (d < contactRadius(p.r, tg.r)) { if (protectedNow) countGraceContact(); else if (g.invuln <= 0) hit(b.kind, tg); break; }
+            if (d < p.r + tg.r + band && !protectedNow && g.invuln <= 0) grazers++;
           }
           if (g.status !== "playing") break;
         }
@@ -1943,7 +1973,7 @@
         if (!g.breather && g.clock % B.waveTime >= B.waveTime - B.waveBreather) {
           g.breather = true; emit("wave", { text: "Breather" });
         }
-        if (opts.grazeBonus && !g.bosses.length && mult > g.mult && mult > g.paidMult && g.status === "playing" && !g.invuln) {
+        if (opts.grazeBonus && !g.bosses.length && mult > g.mult && mult > g.paidMult && g.status === "playing" && !protectedNow && !g.invuln) {
           g.paidMult = mult; gainXp(1); emit("graze-bonus", { x: p.x, y: p.y });
         }
       }
@@ -2058,7 +2088,7 @@
   }
 
   const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
-    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, botInput, botPick: autoCard };
+    TRAYS, TRAY_KINDS, GLAZE, trayName, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);
