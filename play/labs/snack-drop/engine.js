@@ -444,7 +444,8 @@
       if (!canDrop()) return false;
       var tier = g.current;
       x = clampAim(x, tier);
-      makeBody(tier, x, CRATE.dropY, 0, { x: 0, y: -1 });
+      var released = makeBody(tier, x, CRATE.dropY, 0, { x: 0, y: -1 });
+      if (order?.id === "counters") g.ticket["rightDrop" + released.id] = x > 0;
       g.drops++;
       g.dropMerges = 0; g.lastDrop = g.time;
       g.events.push({ type: "drop", tier: tier, x: x, y: CRATE.dropY });
@@ -554,8 +555,12 @@
         var x = (pa.x + pb.x) / 2, y = (pa.y + pb.y) / 2;
         var va = a.body.getLinearVelocity(), vb = b.body.getLinearVelocity();
         var tier = a.tier;
-        if (order?.id === "counters" && tier === 2 && Math.abs(x) > 0.3)
-          g.ticket[x < 0 ? "left" : "right"] = true;
+        if (order?.id === "counters" && tier === 2) {
+          // A Cookie rolling across the divider cannot fill the other counter by accident.
+          var right = x > 0;
+          if (g.ticket["rightDrop" + a.id] === right || g.ticket["rightDrop" + b.id] === right)
+            g.ticket[right ? "right" : "left"] = true;
+        }
         if (order?.id === "lunch") {
           if (tier === 3) g.ticket.donut = true;
           if (tier === 4 && g.ticket.donut) g.ticket.sandwich = true;

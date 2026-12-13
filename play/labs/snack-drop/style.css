@@ -529,3 +529,7 @@ body.arming #view { cursor: crosshair; }
 .ticket-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .ticket-actions .btn { padding:10px 5px; }
 .lessons .art-icon img, .lessons .art-icon svg { width:26px; height:26px; vertical-align:middle; }
+.showcase button { border:0; border-radius:10px; }
+.showcase button:active { background:#0001; }
+.result-order { margin:0 0 10px; width:100%; }
+.hud.ticket-hud .score b { font-size:clamp(1rem,4.9vw,1.4rem); }

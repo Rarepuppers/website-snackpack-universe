@@ -257,6 +257,8 @@ function start(m, resume, christmasBox, runOptions) {
   showFirstMergeGoal = !resume && (m === "classic" || m === "arcade");
   clearRunInput();
   activeOrder = m === "order" ? runOptions.order : null;
+  $("hud").classList.toggle("ticket-hud", !!activeOrder);
+  tray.classList.remove("full-tray");
   rushPreview = null; pendingRush = false; rushResult = runResult = null;
   mode = m; realGame = true;
   runDay = resume?.day || dayKey();
@@ -430,6 +432,7 @@ function ordersSheet() {
         <div class="stamp-rail" aria-hidden="true">${ORDERS.map(o => `<i class="${cleared.includes(o) ? "ink" : ""}">${stars.includes(o) ? "★" : cleared.includes(o) ? "✓" : "·"}</i>`).join("")}</div>
         <b>${count}/${ORDERS.length} stamps · ${stars.length} gold</b>
         <small>${milestone}</small>
+        ${save.packedHamper ? "<small>★ Golden Hamper pair packed in Classic</small>" : ""}
         ${fitted ? `<div class="showcase">
           <button data-display="-1" aria-label="Previous snack">‹</button>
           <div>${artIcon("snack_" + item.id, "●")}<b>${item.name}</b></div>
@@ -480,8 +483,9 @@ function finishLesson() {
 
 function updateOrderHud() {
   if (activeOrder.tool) {
-    $("score").textContent = SD.TOOLS[activeOrder.tool].name;
-    $("bestline").textContent = "Practice";
+    const name = SD.TOOLS[activeOrder.tool].name;
+    if ($("score").textContent !== name) $("score").textContent = name;
+    if ($("bestline").textContent !== "Practice") $("bestline").textContent = "Practice";
     return;
   }
   const o = activeOrder, state = game.ticket, left = o.maxDrops - game.drops;
@@ -996,6 +1000,7 @@ function overSheet() {
       <p class="how">A snack stayed above the line too long.</p>
     </header>
     ${retry ? `<div class="stack result-retry">${retry}</div>` : ""}
+    ${(mode === "classic" || mode === "arcade") && shopStats().next ? `<button class="btn result-order" data-act="orders">Orders · ${orderLabel()}</button>` : ""}
     <div class="stack result-actions">
       ${SCORE_MODES.includes(mode) ? '<button class="btn" data-act="result-scores">Scores</button>' : ""}
       <button class="btn" data-act="home">${mode === "christmas" && christmasAvailable() ? "Christmas crates" : "Menu"}</button>
@@ -1056,7 +1061,7 @@ $("sheet").addEventListener("click", (e) => {
       demo(containerFor(save.mode));
       $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
     }
-    if (b.closest(".shop") || b.hasAttribute("data-window")) orderScroll = 0;
+    if (b.classList.contains("result-order") || b.closest(".shop") || b.hasAttribute("data-window")) orderScroll = 0;
     return ordersSheet();
   }
   if (act === "cancel-restart") return cancelRestart();
@@ -1511,6 +1516,7 @@ function handle(ev, mergeThisStep) {
   }
   if (ev.type === "feverEnd") sound.feverEnd();
   if (ev.type === "packed") {
+    if (mode === "classic" && !BOT) { save.packedHamper = true; dirty = true; }
     sound.packed(); scorePop(ev); toast(`Hamper packed! +${ev.points}`);
     if (!REDUCED) { hitStop = 0.06; slowFor = 0.3; view.pushTo(ev.x, ev.y, 0.25); }
   }

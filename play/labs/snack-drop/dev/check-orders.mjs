@@ -65,7 +65,7 @@ const completed = {};
 for (const order of ORDERS) {
   assert(unlocked(order, completed));
   assert(order.requires.every(id => completed[id]), "Unreachable or cyclic prerequisite");
-  completed[order.id] = true;
+  completed[order.id] = { drops: 1 };
   if (!(order.id in solutions)) continue;
   for (const wait of [0,120,600]) {
     let run = gameFor(order);

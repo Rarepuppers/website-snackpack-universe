@@ -12,9 +12,9 @@ export const ORDERS = [
     pile: [{ tier: 2, x: 0, y: 0.52 }, { tier: 1, x: 0, y: 1.39 }, { tier: 0, x: 0, y: 2.04 }],
   },
   {
-    id: "counters", title: "Two Counters", objective: "Make a Cheese Wedge on each side in 4 drops.",
+    id: "counters", title: "Two Counters", objective: "Drop on each side to make two Wedges in 4 drops.",
     requires: ["chain"], hint: "Aim at one Cookie, then switch sides.", gold: 2,
-    container: "pantry", seed: 398, maxDrops: 4, sequence: [2,2,0,0],
+    container: "pantry", seed: 398, maxDrops: 4, sequence: [2,2,2,2],
     pile: [{tier:2,x:-2.4,y:0.52},{tier:5,x:0,y:0.625},{tier:8,x:0,y:2.125},{tier:2,x:2.4,y:0.52}],
   },
   {
@@ -30,7 +30,7 @@ export const ORDERS = [
     pile: [{tier:0,x:2.72,y:0.31},{tier:2,x:1.70,y:0.52}],
   },
   {
-    id: "closing", title: "Closing Time", objective: "Clear both towers below green with a Chain ×2 in 8 drops.",
+    id: "closing", title: "Closing Time", objective: "Chain ×2 and settle both towers below green in 8 drops.",
     requires: ["counters","lunch"], hint: "Drop a Crumb on each tower. Park the Cookie in the middle.", gold: 5,
     container: "toybox", seed: 620, maxDrops: 8, sequence: [0,2,0,0,1,0,1,0],
     pile: [-1.42,1.42].flatMap(x => [
@@ -41,7 +41,7 @@ export const ORDERS = [
 ];
 
 export function unlocked(order, completed) {
-  return !order.requires.length || order.requires.some(id => completed[id]);
+  return !order.requires.length || order.requires.some(id => Number.isSafeInteger(completed[id]?.drops) && completed[id].drops > 0);
 }
 
 export function goldEarned(order, drops, banked = false) {
