@@ -135,7 +135,7 @@ if (webTrial && !save.gifts.webTrial) {
   SH.UPGRADES.forEach((u) => { save.upgrades[u.id] = Math.max(save.upgrades[u.id] || 0, TRIAL_LEVEL); });
   save.gifts = Object.assign({}, save.gifts, { webTrial: true, straps: true });
 }
-const roadOpen = (d) => (webTrial && (d.side || SH.isFree(d.id))) || SH.isOpen(d.id, save.stars);
+const roadOpen = (d) => (webTrial && ((!d.region && d.side) || SH.isFree(d.id))) || SH.isOpen(d.id, save.stars);
 // A computer can't install either one directly, so it gets both links.
 function storeLinks(primary = true) {
   const phone = appleDevice || /Android/.test(navigator.userAgent);
@@ -240,7 +240,7 @@ const GOALS = [
   { id: "rival", icon: "🏁", name: "Dash Dashed", desc: "Beat Dash Dalloway on 10 routes.", coins: 150, test: () => Object.keys(save.rival).length >= 10 },
   { id: "ghostwins", icon: "👻", name: "Shadow Boxer", desc: "Beat your own ghost on 10 routes.", coins: 120, test: () => Object.keys(save.ghostWins).length >= 10 },
   { id: "orders10", icon: "📦", name: "Trusted Hauler", desc: "Complete 10 Special Orders.", coins: 150, test: () => Object.keys(save.orders).length >= 10 },
-  { id: "orders30", icon: "🤝", name: "Everyone's Favourite", desc: "Complete all 30 Special Orders.", coins: 400, test: () => Object.keys(save.orders).length >= 30 },
+  { id: "orders30", icon: "🤝", name: "Everyone's Favourite", desc: "Complete 30 Special Orders.", coins: 400, test: () => Object.keys(save.orders).length >= 30 },
   { id: "paint", icon: "🎨", name: "Fresh Coat", desc: "Earn a paint job and put it on a truck.", coins: 60, test: () => Object.values(save.paint).some(Boolean) },
   { id: "depot3", icon: "🏗️", name: "Open for Business", desc: "Grow the depot to stage 3.", coins: 150, test: () => depotStage() >= 3 },
   { id: "depot5", icon: "🌟", name: "Bright Lights", desc: "Grow the depot to stage 5.", coins: 300, test: () => depotStage() >= 5 },
@@ -296,6 +296,7 @@ function crewMeeting() {
     ${portrait ? `<img src="${portrait}" alt="">` : ""}
     <div><h3>Meet ${driver.name}</h3><p>${esc(driver.line)}</p>
     <div class="row"><button class="btn" data-act="crew-drive" data-driver="${driver.id}">Drive with ${driver.name}</button>
+    ${driver.id === "hoptart" && canDrive(SH.findDelivery("back-1")) ? '<button class="btn" data-act="bunny-road">Take Bunny to Duck Crossing</button>' : ""}
     <button class="btn" data-act="crew-dismiss">Not now</button></div></div>
   </section>`;
 }
@@ -303,7 +304,7 @@ const TOPPERS = [["", "None"], ["moonpie", "Moon Pie"], ["croissant", "Croissant
 const GARAGE_TABS = { trucks: "Trucks", style: "Style", upgrades: "Upgrades", depot: "Depot" };
 function look(truckId = drivingTruck()) {
   const p = PAINTS.concat(WINTER_PAINTS).find((x) => x.id === save.paint[truckId]);
-  return { driver: activeDriver().id, topper: save.topper, upgrades: save.upgrades, paint: p && paintOwned(p) ? p.colors : null };
+  return { pattern: p && paintOwned(p) ? p.pattern : null, driver: activeDriver().id, topper: save.topper, upgrades: save.upgrades, paint: p && paintOwned(p) ? p.colors : null };
 }
 
 // ════ Truck mastery: distance delivered in a truck, levels 1 to 10 ═
@@ -315,6 +316,9 @@ const masteryBonus = (truckId) => 0.02 * (masteryLevel(truckId) - 1);
 // Three per truck from mastery (levels 3, 6 and 9), one per region for all
 // 24 stars, and one per customer for all five of their Special Orders.
 const PAINTS = [
+  { id: "mint-check", name: "Mint Check", colors: ["#43aa91", "#fff1cb"], pattern: "check", how: { truck: "pickup", level: 5 } },
+  { id: "sunburst", name: "Plum Sunburst", colors: ["#683459", "#ffbd43"], pattern: "sun", how: { truck: "tuktuk", level: 5 } },
+  { id: "wave", name: "Cobalt Wave", colors: ["#204693", "#ff8934"], pattern: "wave", how: { truck: "hauler", level: 5 } },
   ...[["pickup", [["Barn Door", "#a8322a", "#e9dcc0"], ["Sage Farm", "#7f9a6a", "#f1ead7"], ["Copper Rust", "#b8693a", "#3a2a22"]]],
     ["tuktuk", [["Raspberry Tart", "#d14a6f", "#ffe9c9"], ["Lime Sorbet", "#9ccf4a", "#2f3a24"], ["Plum Jam", "#6d3a78", "#f6d8a8"]]],
     ["van", [["Fresh Loaf", "#e9c48a", "#7a4a2a"], ["Seaside", "#5fa8d3", "#fff7e6"], ["Midnight Rye", "#2e3448", "#e7a23c"]]],
@@ -336,7 +340,7 @@ const depotStage = () => DEPOT_PARTS.filter((n) => save.parts >= n).length;
 const EXTRAS = [["flowers", "Flower boxes", 150], ["bench", "Bench", 200], ["bunting", "Bunting", 300], ["barrels", "Barrels", 350], ["hay", "Hay bales", 400],
   ["picnic", "Picnic table", 600], ["windsock", "Windsock", 800], ["lamp", "Lamp posts", 1100], ["lights", "String lights", 1500], ["fountain", "Fountain", 2000],
   ["tower", "Water tower", 2600], ["statue", "Golden croissant statue", 3500]];
-const depotLook = () => ({ stage: depotStage(), extras: save.extras.slice().sort(), winter: decemberDressing(),
+const depotLook = () => ({ served: SH.DELIVERIES.every(d => save.stars[d.id]), stage: depotStage(), extras: save.extras.slice().sort(), winter: decemberDressing(),
   decor: ["tree","lights","wreath","snowman"].filter((id)=>save.winterRewards[id]) });
 
 function paintOwned(p) {
@@ -610,6 +614,7 @@ function refreshShowcase() {
   world.reduceMotion = !save.shake;
   if (state.screen === "garage" && state.garageTab === "style" && state.paintPreview) {
     world.look.paint = state.paintPreview.colors;
+    world.look.pattern = state.paintPreview.pattern;
   }
   world.showcase(truck, showcaseRegion(), railFor(truck));
 }
@@ -979,10 +984,11 @@ function startDelivery(delivery) {
   world.buildRoute(game);
   ui.innerHTML = ""; veil.classList.remove("on");
   driveEl.hidden = false;
-  const label = delivery.topup ? "Top-Up Run: stop at each mat to load one more" : delivery.testDrive ? "Test Drive: " + delivery.name + " in the " + SH.truckSpec(truckId).name : delivery.long ? "Long Haul" : delivery.daily ? "World Tour Daily: " + SH.REGIONS[delivery.region].name + " in the " + SH.truckSpec(truckId).name : delivery.order ? SH.CUSTOMERS[delivery.customer].name + ": " + delivery.name : delivery.name || SH.REGIONS[delivery.region].name + " " + (delivery.index + 1);
+  const label = delivery.practice ? "Practice · " + delivery.name : delivery.topup ? "Top-Up Run: stop at each mat to load one more" : delivery.testDrive ? "Test Drive: " + delivery.name + " in the " + SH.truckSpec(truckId).name : delivery.long ? "Long Haul" : delivery.daily ? "World Tour Daily: " + SH.REGIONS[delivery.region].name + " in the " + SH.truckSpec(truckId).name : delivery.order ? SH.CUSTOMERS[delivery.customer].name + ": " + delivery.name : delivery.name || SH.REGIONS[delivery.region].name + " " + (delivery.index + 1);
   toast(label + ": " + (delivery.winter ? delivery.dropoffs + " porches" : loadSummary(delivery)), 1700);
   const ch = !delivery.long && !delivery.daily && save.stars[delivery.id] && !save.challenge[delivery.id] ? SH.challengeFor(delivery.id) : null;
-  if (delivery.winter) hint("Stop on each doormat, then return to the depot",4500);
+  if (delivery.practice) hint("Land level beyond the blue flag. Practice earns no rewards.", 4000);
+  else if (delivery.winter) hint("Stop on each doormat, then return to the depot",4500);
   else if (delivery.order) hint(SH.orderText(delivery), 4500);
   else if (state.ghost && state.ghost.kind === "rival") hint(RIVAL + " is racing you: " + state.ghost.rival.t + "s to beat", 4500);
   else if (ch) hint("Challenge: " + SH.challengeText(ch), 4500);
@@ -1009,6 +1015,11 @@ function firstTip(key, text) {
 function hint(text, ms) { $("hint").textContent = text; $("hint").classList.add("on"); state.hintUntil = performance.now() + (ms || 3800); }
 
 const ROUTE_TIPS = {
+  "harbour-7": "Ease off before the bridge. Try the Long Hauler if the pickup keeps tipping.",
+  "dunes-9": "Coast onto each flat top or carry speed toward the far slope.",
+  "dunes-10": "Get the cheese settled before adding gas on the rise.",
+  "dunes-11": "Follow the coin arcs and ease off before the gust.",
+  "dunes-12": "Leave room to stop at the creamery after the first flat top.",
   "bakery-1": "Ease off before the first ramp, then brake early for the depot.",
   "bakery-2": "Aim for the coin arc. In the air, GAS lifts the nose and BRAKE lowers it.",
   "bakery-3": "Ease off before the drop and land with both wheels level to protect the eggs.",
@@ -1278,8 +1289,12 @@ function finishDelivery(g) {
   const progress = career && r.status === "done"
     ? `${previousStars && r.stars > previousStars ? "New best" : "Route cleared"} · Best ${starsText(save.stars[d.id])} of 3` : "";
   const medalName = ["", "Bronze", "Silver", "Gold"][r.medal];
-  const upcoming = nextBest(r, d);
   const loss = state.losses?.[0];
+  if (career) {
+    state.suggestedPart = r.reason === "fuel" ? "tank" : loss?.type === "broken" ? "suspension"
+      : loss?.type === "lost" || loss?.type === "ruined" ? "straps" : null;
+  }
+  const upcoming = nextBest(r, d);
   const tipAfterLoss = r.status !== "done" || loss || (career && r.stars < 3) ? failTip(r, d, loss) : "";
   const stars = "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
@@ -1287,6 +1302,7 @@ function finishDelivery(g) {
     ${d.topup ? `<p>Score ${r.score}${longBest ? ". Your best today!" : ", today's best " + ((save.topupBest || {})[d.id] || 0) + "."} Every load on board at a stop scores. Same road all day, a new one tomorrow.</p>` : d.long ? `<p>Score ${r.score}${longBest ? ". New best for this truck!" : ", best " + (save.long[r.truck] || 0) + "."} Best distance in ${esc(SH.REGIONS[d.region].name)}: ${save.longBest[d.region] || 0} m</p>` : `<div class="stars" aria-label="${r.stars} stars">${[...stars].map((c) => `<span>${c === "★" ? ico("star_on", c, "ico star") : ico("star_off", c, "ico star")}</span>`).join("")}</div>`}
     ${progress ? `<p class="career-result" role="status">${esc(progress)}</p>` : ""}
     ${onward ? `<p class="career-next" data-result-next>${esc(onward.detail)}</p>` : ""}
+    ${isCareer(d) && r.status === "done" && d.id === SH.DELIVERIES[SH.DELIVERIES.length - 1].id ? deliveryBoard() : ""}
     ${meeting || (crewProgress ? `<p class="nextbest">${esc(crewProgress)}</p>` : "")}
     ${pair ? `<p class="nextbest">${pair.name} · ${esc(pair.line)}</p>` : ""}
     ${career ? `<p class="sub">${esc(starGuide(r.total, d.dropoffs))}</p>` : ""}
@@ -1406,7 +1422,7 @@ function giveStraps() {
 // throws more cargo, so it waits until Cargo Straps reach level 2.
 function bestNext() {
   const order = level("straps") < 2 ? ["straps"] : ["suspension", "tyres", "straps", "engine", "tank"];
-  const pick = order.map((id) => SH.UPGRADES.find((u) => u.id === id)).find((u) => SH.upgradeCost(level(u.id)) != null);
+  const pick = [state.suggestedPart, ...order, "engine", "tank"].filter(Boolean).map((id) => SH.UPGRADES.find((u) => u.id === id)).find((u) => SH.upgradeCost(level(u.id)) != null);
   return pick ? { id: pick.id, name: pick.name, level: level(pick.id) + 1, cost: SH.upgradeCost(level(pick.id)) } : null;
 }
 // A store review is asked for once, after a good run on route 5 or a Dunes road,
@@ -1428,7 +1444,10 @@ function nextBest(r, d) {
     const gap = r.time - target;
     if (gap > 0 && gap < 15) return (["Bronze", "Silver", "Gold"][r.medal]) + " is " + gap.toFixed(1) + "s faster.";
   }
-  if (r.status === "done" && r.stars < 3) return "Keep the whole load for three stars" + (r.time <= r.medals.gold ? ", and the gold is yours." : ".");
+  if (r.status === "done" && r.stars < 3) {
+    const need = r.total - r.kept;
+    return (d.dropoffs ? "Visit " : "Keep ") + need + " more " + (d.dropoffs ? "home" : d.id === "bakery-1" ? "crate" : "load") + (need === 1 ? "" : "s") + " for three stars.";
+  }
   const ch = SH.challengeFor(d.id);
   if (r.status === "done" && r.medal === 3 && ch && !save.challenge[d.id]) return "Next: the route challenge.";
   const u = bestNext() || cheapestUpgrade();
@@ -1442,7 +1461,7 @@ function lossSummary(loss) {
   return cargo + action + where + " (" + Math.max(0, Math.round(loss.x - 8)) + " m).";
 }
 function failTip(r, d, loss) {
-  if (r.reason === "fuel") return "Fuel Tank upgrades help, and so does coasting downhill.";
+  if (r.reason === "fuel") return "Coast downhill to save fuel. A bigger tank also helps.";
   if (r.reason === "flip") return "Ease off before steep crests, and use BRAKE in the air to level out.";
   if (loss?.type === "broken") return "Brake before the drop and land with your wheels level to protect the eggs.";
   if (loss?.type === "ruined") return "Ease off over bumps and brake gradually to keep the load upright.";
@@ -1459,7 +1478,7 @@ function finishGarageTrial(g, r) {
     ${loss ? `<p>${esc(lossSummary(loss))}</p>` : ""}
     ${!done ? `<p>${esc(failTip(r, state.delivery, loss))}</p>` : ""}
     <p class="sub">Practice runs don't affect coins, stars or records.</p></div>
-    <div class="row delivery-actions"><button class="btn primary" data-act="delivery-back">Back to Garage</button>
+    <div class="row delivery-actions"><button class="btn primary" data-act="delivery-back">Back to ${g.delivery.practice ? "Routes" : "Garage"}</button>
     <button class="btn" data-act="retry">Try again</button>
     ${canReplay(g, r) ? '<button class="btn" data-act="replay">Watch the last 3 s</button>' : ""}</div>`;
   engineLoops(null);
@@ -1582,6 +1601,7 @@ function toMenu(screen) {
 }
 function backToDeliveries() {
   const d = state.delivery;
+  if (d.practice) return showRoutes(d.region, d);
   if (d.garageTrial) return toMenu("garage");
   if (d.winter) return toMenu(currentEvent() ? "winter" : "home");
   if (d.long) return toMenu("long");
@@ -1592,8 +1612,9 @@ function backToDeliveries() {
 // ════ Unlock sheet ════════════════════════════════════════════════
 // The paid set, counted from the game data.
 function paidCounts() {
-  const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length;
-  return { routes, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => o.region > 0).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
+  const routes = SH.DELIVERIES.filter((d) => !SH.isFree(d.id)).length + SH.SIDE.filter(d => d.region > 0).length;
+  const customers = new Set(SH.ORDERS.filter(o => o.region > 0).map(o => o.customer)).size;
+  return { routes, customers, regions: SH.REGIONS.length - 1, orders: SH.ORDERS.filter((o) => o.region > 0).length, trucks: SH.TRUCKS.filter((t) => !FREE_TRUCKS.includes(t.id)) };
 }
 // The web trial points to the app twice: after the third delivery, and once Bakery Hills is done.
 function trialCard(r, d) {
@@ -1648,7 +1669,7 @@ function unlockSheet() {
   const list = `<ul class="lines">
       ${crewInfo && nativeApp ? "<li><span>Sub-Zero Penguin and the Roo Ute, yours straight away</span><b>✓</b></li>" : ""}
       <li><span>${c.regions} more regions and ${c.routes} more routes</span><b>✓</b></li>
-      <li><span>${c.orders} Special Orders from ${c.regions} customers</span><b>✓</b></li>
+      <li><span>${c.orders} Special Orders from ${c.customers} customers</span><b>✓</b></li>
       <li><span>${c.trucks.filter((t) => t.id !== "rooute").map((t) => t.name).join(", ")}. The Bread Van is yours straight away</span><b>✓</b></li>
       ${nativeApp && remainingDrivers ? `<li><span>${remainingDrivers === 2 ? "Two" : remainingDrivers} more ${remainingDrivers === 1 ? "driver" : "drivers"} to meet</span><b>✓</b></li>` : ""}
       <li><span>Long Haul in every region</span><b>✓</b></li>
@@ -1746,7 +1767,7 @@ function pause() {
   const what = d.order ? SH.orderText(d) : ch ? "Challenge: " + SH.challengeText(ch) + (save.challenge[d.id] ? " ✓" : "") : "";
   const m = state.game.medals;
   sheet.innerHTML = `<h2>Paused</h2>${what ? `<p class="challenge">${esc(what)}</p>` : ""}${d.long || d.winter ? "" : `<p>Gold ${m.gold}s with the whole load, silver ${m.silver}s, bronze ${m.bronze}s.</p>`}
-    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="resume">Keep driving</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Back to Garage</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="resume">Keep driving</button><button class="btn" data-act="retry">Restart</button>${d.garageTrial ? '<button class="btn" data-act="delivery-back">Leave practice</button>' : '<button class="btn" data-act="home">Leave delivery</button>'}</div>
     <div class="row pause-settings" role="group" aria-label="Quick settings">${quickSettings()}</div>`;
   veil.classList.add("on");
 }
@@ -1777,6 +1798,11 @@ sheet.addEventListener("click", (e) => {
   ensureAudio();
   if (a === "unlock-close") return closeUnlock();
   if (a === "trial-close") return b.closest(".offer").remove();
+  if (a === "bunny-road" && driverUnlocked(bunny) && canDrive(SH.findDelivery("back-1"))) {
+    save.driver = bunny.id;
+    persist();
+    return startDelivery(SH.findDelivery("back-1"));
+  }
   if (a === "crew-drive" || a === "crew-dismiss") {
     const card = b.closest(".crew-meet");
     if (!card) return;
@@ -1794,6 +1820,11 @@ sheet.addEventListener("click", (e) => {
   if (a === "winter-next") return startDelivery(SH.WINTER_ROUTES[state.delivery.index+1]);
   if (a === "garage") return openGarageFromResult();
   if (a === "delivery-back") return backToDeliveries();
+  if (a === "practice") {
+    const road = SH.findDelivery(b.dataset.id);
+    if (!canDrive(road)) return;
+    return startDelivery({ ...road, practice: true, testDrive: true, garageTrial: true });
+  }
   if (a === "garage-try") {
     const truck = SH.TRUCKS.find((t) => t.id === b.dataset.truck);
     if (!truck || (truck.id === "rooute" && !ownsTruck("rooute"))) return;
@@ -1834,6 +1865,13 @@ sheet.addEventListener("click", (e) => {
       tellApp({ type: "save", data: JSON.stringify(data) });
       setTimeout(() => location.reload(), 150);
     } catch (x) { msg.textContent = "That code doesn't look right. Copy the whole code, starting SH1."; }
+    return;
+  }
+  if (a === "route-lasso") {
+    save.lassoAuto = save.lassoAuto === false;
+    persist();
+    b.setAttribute("aria-pressed", String(save.lassoAuto));
+    b.textContent = lassoLabel();
     return;
   }
   if (a === "drive") {
@@ -1977,6 +2015,11 @@ function nextUp() {
     if (next != null) c.push({ text: `${stars(next - have)} in ${SH.REGIONS[r].name} for ${cu.name}'s next order`, left: (next - have) / next });
   });
   Object.entries(SH.SIDE_OPEN || {}).forEach(([track, need]) => {
+    if (track === "fair") {
+      const left = need - regionStars(1);
+      if (left > 0 && regionFull(1)) c.push({ text: stars(left) + " in Dairy Dunes open the Cheese Fair", left: left / need });
+      return;
+    }
     const have = regionStars(0), name = { back: "the Back Roads", extra: "the Extra Mile" }[track];
     if (name && have < need) c.push({ text: `${stars(need - have)} in Bakery Hills open ${name}`, left: (need - have) / need });
   });
@@ -2018,7 +2061,7 @@ function homeScreen() {
 
 // ════ Customers and Special Orders ════════════════════════════════
 function orderOpen(o) {
-  if (o.track) return SH.sideStars(o.track, save.stars) >= o.at;
+  if (o.track) return !routePaid(o) && SH.sideStars(o.track, save.stars) >= o.at;
   return regionFull(o.region) && SH.repLevel(o.region, save.stars) > o.slot;
 }
 function customerFace(customer) {
@@ -2054,16 +2097,18 @@ function ordersScreen() {
 
 // Old Crust: a free customer whose orders open on Back Roads stars.
 function sideCustomer(c, r) {
+  const label = c.track === "fair" ? "Cheese Fair" : "Back Roads";
+  if (routePaid(SH.sideTrack(c.track)[0])) return "";
   const total = SH.sideTrack(c.track).length * 3, got = SH.sideStars(c.track, save.stars);
-  if (!roadOpen(SH.sideTrack(c.track)[0])) return `<div class="customer locked"><b>${ico("lock", "🔒")} Back Roads</b><small>Earn ${SH.SIDE_OPEN[c.track]} Bakery Hills stars to open the Back Roads and meet ${esc(c.name)}.</small></div>`;
+  if (!roadOpen(SH.sideTrack(c.track)[0])) return `<div class="customer locked"><b>${ico("lock", "🔒")} ${label}</b><small>Earn ${SH.SIDE_OPEN[c.track]} ${SH.REGIONS[c.region].name} stars to open the ${label} and meet ${esc(c.name)}.</small></div>`;
   const list = SH.ORDERS.filter((o) => o.customer === r).map((o) => {
     const open = orderOpen(o), done = !!save.orders[o.id];
-    const why = !open ? o.at + (o.track === "extra" ? " Extra Mile stars" : " Back Roads stars") : done ? "Done ✓" : SH.orderText(o);
+    const why = !open ? o.at + (o.track === "extra" ? " Extra Mile stars" : ` ${label} stars`) : done ? "Done ✓" : SH.orderText(o);
     return `<button class="order${done ? " done" : ""}" data-order="${o.id}"${open ? "" : " disabled"}><b>${esc(o.name)}</b><small>${esc(why)}</small></button>`;
   }).join("");
   const next = SH.ORDERS.filter((o) => o.customer === r && o.track === c.track && got < o.at)[0];
-  return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, Back Roads</small></div>
-    <div class="rep" aria-label="${got} of ${total} Back Roads stars">${got}/${total} ★<small>${next ? next.at - got + " more Back Roads stars for the next order" : "Every order open"}</small></div></div>
+  return `<div class="customer"><div class="who">${customerFace(c)}<div><b>${esc(c.name)}</b><small>${esc(c.role)}, ${label}</small></div>
+    <div class="rep" aria-label="${got} of ${total} ${label} stars">${got}/${total} ★<small>${next ? next.at - got + ` more ${label} stars for the next order` : "Every order open"}</small></div></div>
     <div class="orders">${list}</div></div>`;
 }
 
@@ -2113,6 +2158,31 @@ function eventsScreen() {
   </section>`;
 }
 
+// Region art stays decorative. Route buttons below remain the single focus and launch path.
+function routeMap(region, routes) {
+  const art = artUrl("region_" + region.id);
+  const target = routes.find(d => d.id === state.routeFocus && canDrive(d))
+    || routes.find(d => canDrive(d) && !save.stars[d.id]) || routes.find(canDrive);
+  const truck = artUrl("portrait_" + drivingTruck());
+  const stops = routes.map((road, i) => {
+    const x = 6 + i * 88 / (routes.length - 1), y = [66, 53, 61, 74, 59, 47, 61, 55][i];
+    return { road, x, y };
+  });
+  return `<div class="roadmap"${art ? ` style="background-image:url('${art}')"` : ""} aria-hidden="true">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${stops.map(p => p.x + "," + p.y).join(" ")}"/></svg>
+    ${stops.map(({road, x, y}) => `<span class="${save.stars[road.id] ? "served" : ""} ${target === road ? "here" : ""}" style="left:${x}%;top:${y}%">${road.index+1}${target === road && truck ? `<img src="${truck}" alt="">` : ""}</span>`).join("")}
+    </div>`;
+}
+
+function deliveryBoard() {
+  const total = SH.DELIVERIES.length, served = SH.DELIVERIES.filter(d => save.stars[d.id]).length;
+  const stars = SH.DELIVERIES.reduce((sum, d) => sum + (save.stars[d.id] || 0), 0);
+  const names = SH.REGIONS.map((_, i) => regionRoads(i).every(d => save.stars[d.id]) ? SH.CUSTOMERS[i].name : "").filter(Boolean);
+  return `<section class="delivery-board"><b>${served === total ? "★ Every town served ★" : "Delivery board"}</b>
+    <div>${served}/${total} roads · ${stars}/${total * 3} stars</div>
+    ${names.length ? `<small>Signed by ${names.map(esc).join(" · ")}</small>` : ""}</section>`;
+}
+
 function routesScreen() {
   const tabs = SH.REGIONS.map((r, i) => `<button class="tab" data-region="${i}" aria-pressed="${state.regionTab === i}"
     aria-label="${esc(r.name)}, ${esc(careerProgress(i))}${regionOpen(i) ? "" : ", locked"}">${ico("region_" + r.id)} ${esc(r.name)}${regionOpen(i) ? "" : " " + ico("lock", "🔒")}</button>`).join("");
@@ -2137,12 +2207,13 @@ function routesScreen() {
   const next = SH.REGIONS[state.regionTab + 1];
   const gate = next ? `${Math.min(regionStars(state.regionTab), SH.BALANCE.regionStars)}/${SH.BALANCE.regionStars} stars to ${next.name}${regionPaid(state.regionTab + 1) ? " · Full Game required" : ""}` : "";
   ui.innerHTML = `<section class="panel">${panelHead("Routes")}<div class="tabs">${tabs}</div>
-    ${artUrl("region_" + region.id) ? `<div class="banner" style="background-image:url('${artUrl("region_" + region.id)}')"><span>${(region.kinds || SH.CARGO_TYPES).map((k) => ico("cargo_" + k)).join("")}</span></div>` : ""}
+    ${routeMap(region, routes)}
     <p class="career-summary"><b>${esc(region.name)}</b> · ${esc(careerProgress(state.regionTab))}</p>
     ${gate && !webTrial ? `<p class="sub">${esc(gate)}</p>` : ""}<p class="sub">${esc(region.blurb)} One star clears a road. ${webTrial ? "Every free road is open in this web trial." : "Clear either of the two previous roads to open a locked road."}</p><div class="routes">${cells}</div>
     ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
     ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
+    ${state.regionTab === 1 ? sideSection("fair", "The Extra Mile · Cheese Fair", "Bring Brie Fromage’s wheels through the dunes. Ease off before the flat tops.") : ""}
     ${paywalled() ? testDriveCards() : ""}
     ${paywalled() ? `<p class="note">Free: all of Bakery Hills and the first two Dairy Dunes roads. ${nativeApp ? "The rest is one payment." : "The rest is in the app."}</p>` : ""}</section>`;
 }
@@ -2160,8 +2231,11 @@ function testDriveCards() {
 
 // ════ Route sheet (Q2): what's ahead, the targets, and your times, then Drive ═
 const CARGO_EMOJI = { crate: "📦", eggs: "🥚", milk: "🥛", jelly: "🍮", melon: "🍉", cake: "🎂", popcorn: "🍿", icecream: "🍦", baguette: "🥖", cheese: "🧀", pizza: "🍕", soda: "🥤" };
-const AHEAD_NAMES = { ramp: "ramps", bridge: "plank bridges", ford: "a ford", slick: "ice", wind: "gusts", bump: "speed bumps", pickup: "a pickup stop", ducks: "a duck crossing",
+const AHEAD_NAMES = { tabletop: "flat-topped jumps", ramp: "ramps", bridge: "plank bridges", ford: "a ford", slick: "ice", wind: "gusts", bump: "speed bumps", pickup: "a pickup stop", ducks: "a duck crossing",
   hay: "hay stacks", seesaw: "a seesaw bridge", sails: "windmill sails", rollers: "rollers", drop: "a big drop", hill: "a long hill", dip: "a dip" };
+function lassoLabel() {
+  return "Lucky Lasso · " + save.lassos + " left · " + (save.lassoAuto === false ? "Save for later" : "Automatic");
+}
 function routeSheet(d, trigger) {
   if (!canDrive(d)) return;
   state.routeSheetTrigger = trigger;
@@ -2176,13 +2250,15 @@ function routeSheet(d, trigger) {
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Route details"><h2>${esc(d.name || "")}</h2>
     <p class="career-result">${save.stars[d.id] ? `Best · ${starsText(save.stars[d.id])} of 3` : "Ready to drive"}</p>
     <p class="sub">${esc(starGuide(d.dropoffs || d.load.length, d.dropoffs))}</p>
-    <p class="sub">${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
+    <p class="sub">For ${esc(SH.CUSTOMERS[d.track === "fair" ? 7 : d.side ? 6 : d.region].name)} · ${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
     <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
     ${ROUTE_TIPS[d.id] ? `<p>${esc(ROUTE_TIPS[d.id])}</p>` : ""}
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
     <p>${ico("medal_gold", "🥇")} Gold ${m.gold}s with the whole load · silver ${m.silver}s · bronze ${m.bronze}s</p>
     ${ch ? `<p class="challenge">${ico("challenge", "🎯")} ${esc(SH.challengeText(ch))}${save.challenge[d.id] ? " ✓" : ""}</p>` : ""}
     <p class="sub">${best ? "Your best " + best + "s" : "Not driven yet"}${rival ? " · Dash Dalloway " + rival.t + "s" : ""}</p>
+    ${d.ramps?.length ? `<button class="tab" data-act="practice" data-id="${d.id}">Practise with landing flags · no rewards</button>` : ""}
+    ${lassoAllowed(d) && save.lassos > 0 ? `<button class="tab" data-act="route-lasso" aria-pressed="${save.lassoAuto !== false}">${lassoLabel()}</button>` : ""}
     ${trucks ? `<p class="sub">By truck: ${trucks}</p>` : ""}
     </div><div class="row delivery-actions"><button class="btn primary" data-act="drive" data-id="${d.id}">${save.stars[d.id] ? "Replay route" : "Drive"}</button><button class="btn" data-act="close">Close</button></div>`;
   veil.classList.add("on");
@@ -2193,9 +2269,10 @@ function routeSheet(d, trigger) {
 function sideSection(track, title, blurb) {
   const list = SH.sideTrack(track);
   if (!list.length) return "";
-  const need = SH.SIDE_OPEN[track], have = regionStars(0);
+  const need = SH.SIDE_OPEN[track], have = regionStars(list[0].region);
   const head = `<h3 class="small">${esc(title)}</h3>`;
-  if (have < need && !webTrial) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} Bakery Hills stars: ${have} of ${need}.</p>`;
+  if (routePaid(list[0])) return head + '<p class="sub">Full Game · ' + need + ' Dairy Dunes stars</p>';
+  if (have < need && !webTrial) return `${head}<p class="sub">${esc(blurb)} Opens at ${need} ${esc(SH.REGIONS[list[0].region].name)} stars: ${have} of ${need}.</p>`;
   const cells = list.map((d, k) => {
     const open = roadOpen(d), st = save.stars[d.id] || 0, exp = (save.medal[d.id] || 0) === 3;
     const status = !open ? "Clear an earlier road" : st === 3 ? "3 stars" : st ? `Cleared · ${starsText(st)}` : "Ready";
@@ -2287,13 +2364,13 @@ function garageScreen() {
   const style = `<div class="set crew-set"><b>${ico("driver")} Driver</b><div class="crew-drivers">${drivers}</div></div>`
     + paintRow + pickTopper(TOPPERS.concat(WINTER_TOPPERS.filter(([id]) => save.winterRewards[id])));
   const stage = depotStage(), nextParts = DEPOT_PARTS[stage];
-  const depot = `<h3 class="small">Depot</h3><p class="sub">Stage ${stage} of 5: ${esc(DEPOT_STAGES[stage - 1])}. ${nextParts != null ? (nextParts - save.parts) + " more depot part" + (nextParts - save.parts === 1 ? "" : "s") + " from Special Orders for the next stage." : "Fully built."}</p>
+  const depot = `${deliveryBoard()}<h3 class="small">Depot</h3><p class="sub">Stage ${stage} of 5: ${esc(DEPOT_STAGES[stage - 1])}. ${nextParts != null ? (nextParts - save.parts) + " more depot part" + (nextParts - save.parts === 1 ? "" : "s") + " from Special Orders for the next stage." : "Fully built."}</p>
     <div class="swatches extras">${EXTRAS.map(([id, name, cost]) => { const own = save.extras.includes(id); return `<button class="swatch" data-extra="${id}"${own || save.coins < cost ? " disabled" : ""} aria-pressed="${own}">${esc(name)}<small>${own ? "Built ✓" : ico("coin", "🪙") + " " + cost}</small></button>`; }).join("")}</div>`;
   const tabs = Object.entries(GARAGE_TABS).map(([id, label]) => `<button class="tab" data-garage-tab="${id}" aria-pressed="${state.garageTab === id}">${label}</button>`).join("");
   const content = {
     trucks: `<div class="tiles">${trucks}</div>`,
     style,
-    upgrades: `<p class="sub">Upgrades apply to every truck.</p>${ups}`,
+    upgrades: `<p class="sub">Upgrades apply to every truck.${best && best.cost > save.coins ? " " + (best.cost - save.coins) + " more coins for " + esc(best.name) + "." : ""}</p>${ups}`,
     depot,
   };
   const rewards = nextUp();
@@ -2442,7 +2519,9 @@ ui.addEventListener("click", (e) => {
     if (nav === "daily") return startDaily();
     if (nav === "routes") {
       const career = careerAction();
-      return showRoutes(career.region, career.road || career.focus);
+      state.regionTab = career.region;
+      state.routeFocus = (career.road || career.focus)?.id || null;
+      return toMenu("routes");
     }
     if (nav === "garage-back") return leaveGarage();
     if (nav === "garage-continue") {

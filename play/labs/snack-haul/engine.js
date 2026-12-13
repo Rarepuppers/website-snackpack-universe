@@ -400,6 +400,11 @@
         var u = (x - START_FLAT - s.at) / s.w;
         if (u > -0.2 && u < 1.2) y *= 1 - 0.8 * Math.min(1, Math.max(0, Math.min((u + 0.2) / 0.25, (1.2 - u) / 0.25)));
         if (u <= 0) return;
+        if (s.type === "tabletop" && u < 1) {
+          // Smooth takeoff and landing shoulders and a level middle third.
+          var edge = Math.min(1, 3 * Math.min(u, 1 - u));
+          y = s.h * edge * edge * (3 - 2 * edge);
+        }
         if (s.type === "hill" && u < 1) y += s.h * Math.pow(Math.sin(Math.PI * u), 2);
         if (s.type === "drop") { var k = Math.min(1, u); y -= s.h * k * k * (3 - 2 * k); }
         if (s.type === "rollers" && u < 1) y += s.h * (0.5 - 0.5 * Math.cos(Math.PI * 2 * u * s.n));
@@ -570,13 +575,20 @@
     { id: "bakery-10", track: "extra", name: "Baguette Brae", light: "midday", rev: 1, seed: "bakery-10-A1", len: 260, heat: 0.62, load: "ccccggg", shapes: [{type: "hill", at: 60, w: 90, h: 11}, {type: "drop", at: 160, w: 30, h: 6}], feat: 0 },
     { id: "bakery-11", track: "extra", name: "Windmill Sails", light: "golden", rev: 1, seed: "bakery-11-A1", len: 300, heat: 0.6, load: "zccac", feats: [{type: "sails", at: 70, period: 4, cross: 1.2, phase: 0.4}, {type: "sails", at: 170, period: 4, cross: 1.3, phase: 1.9}], ramps: [{at: 120, h: 0.42, arc: true}], feat: 0 },
     { id: "bakery-12", track: "extra", name: "The Harvest Fair", light: "golden", rev: 1, seed: "bakery-12-A1", len: 380, heat: 0.66, load: "ccaccggg", pickup: 3, pickupAt: 150, feats: [{type: "ducks", at: 44, period: 6.5, cross: 2.6, phase: 1}, {type: "hay", at: 110, rows: 2}, {type: "seesaw", at: 200}, {type: "sails", at: 300, period: 4, cross: 1.2, phase: 0.8}], feat: 0 }
-  ];
+  ].concat([
+    { id: "dunes-9", name: "Tabletop Trail", len: 230, light: "morning", load: "ccccc", shapes: [32, 96, 160].map(function (at, i) { return { type: "tabletop", at: at, w: 42, h: 2.4 + i * 0.4 }; }) },
+    { id: "dunes-10", name: "Rolling Rounds", len: 270, light: "midday", load: "czzcc", shapes: [{ type: "hill", at: 45, w: 102, h: 10 }, { type: "rollers", at: 184, w: 60, n: 2, h: 1.5 }] },
+    { id: "dunes-11", name: "Sandstorm Run", len: 310, light: "dusk", load: "cczcc", ramps: [{ at: 65, h: 0.42, arc: true }, { at: 202, h: 0.5, arc: true }], feats: [{ type: "wind", at: 116, len: 31 }] },
+    { id: "dunes-12", name: "The Cheese Fair", len: 400, light: "golden", load: "czzcc", pickup: 1, pickupAt: 165, shapes: [{ type: "tabletop", at: 53, w: 48, h: 3.4 }, { type: "hill", at: 220, w: 85, h: 8 }] }
+  ].map(function (road) {
+    return Object.assign({ region: 1, track: "fair", rev: 1, seed: road.id + "-A1", heat: 0.48, feat: 0 }, road);
+  }));
   // SIDE-END
-  var SIDE_OPEN = { back: 8, extra: 18 };
+  var SIDE_OPEN = { back: 8, extra: 18, fair: 18 };
   var SIDE = SIDE_ROADS.map(function (s, i) {
-    var region = REGIONS[0], d = Object.assign({ region: 0, index: 1 + i % 6, pickup: 0, side: true }, s);
+    var region = REGIONS[s.region || 0], d = Object.assign({ region: 0, index: 1 + i % 6, pickup: 0, side: true }, s);
     d.trackIndex = SIDE_ROADS.filter(function (x, k) { return k < i && x.track === s.track; }).length;
-    d.load = loadFor(region, 0, d.index, s.load);
+    d.load = loadFor(region, d.region, d.index, s.load);
     return d;
   });
   function sideTrack(track) { return SIDE.filter(function (d) { return d.track === track; }); }
@@ -607,7 +619,8 @@
     { id: "pepper", name: "Pepper Pete", role: "the popcorn seller", icon: "\ud83c\udf36\ufe0f" },
     { id: "nora", name: "Night Owl Nora", role: "the market keeper", icon: "\ud83c\udfee" },
     // Free customer on the Back Roads: his orders open on Back Roads stars, not reputation.
-    { id: "crust", name: "Old Crust", role: "the miller", icon: "\ud83c\udf3e", region: 0, track: "back" }
+    { id: "crust", name: "Old Crust", role: "the miller", icon: "\ud83c\udf3e", region: 0, track: "back" },
+    { id: "brie", name: "Brie Fromage", role: "the cheesemaker", icon: "🧀", region: 1, track: "fair" }
   ];
   var REP_STARS = [3, 8, 13, 18, 22];      // region stars for reputation levels 1 to 5
   // Twist per order slot. `fragile` is the region's delicate cargo; `truck` the truck it suits.
@@ -659,6 +672,16 @@
       seed: track + "-order-" + (k + 1) + "-A1"
     });
   });
+  [
+    { name: "Whole Wheels", twist: "wheels", load: "cczz", shapes: [{ type: "hill", at: 40, w: 88, h: 8 }] },
+    { name: "Market Express", twist: "rush", load: "cczcc", shapes: [{ type: "tabletop", at: 75, w: 45, h: 2.7 }] },
+    { name: "A Little Extra", twist: "big", load: "czzcc", pickup: 1, pickupAt: 110 }
+  ].forEach(function (job, n) {
+    var id = "fair-order-" + (n + 1);
+    ORDERS.push(Object.assign({ id: id, order: true, slot: n, customer: 7, track: "fair", at: 3 * (n + 1),
+      region: 1, index: 2 + n, len: 190 + n * 45, heat: 0.44, pickup: 0, grip: 1, feat: 0, seed: id + "-A1" },
+      job, { load: loadFor(REGIONS[1], 1, n, job.load) }));
+  });
   function findOrder(id) { return ORDERS.filter(function (o) { return o.id === id; })[0] || null; }
   function repLevel(r, stars) { var n = regionStars(r, stars); return REP_STARS.filter(function (x) { return n >= x; }).length; }
   function orderText(o) {
@@ -668,6 +691,7 @@
       fragile: "Nothing but delicate cargo.",
       truck: "Must go in the " + truckSpec(o.truck).name + ".",
       big: "The biggest load yet" + (o.pickup ? ", with a pickup on the way." : "."),
+      wheels: "Keep the cheese wheels steady over the long rise.",
       baguettes: "A stack of baguettes. Keep the nose down on climbs."
     })[o.twist] || "";
   }
@@ -720,6 +744,17 @@
       loan: true, truck: DAILY_TRUCK[region], level: level
     };
   }
+  // Keep the current rotation until the new loaner courses pass device QA.
+  function dailyPilot(n) {
+    var courses = [
+      { name: "Breeze Run", len: 215, shapes: [{ type: "drop", at: 28, w: 47, h: 5 }], ramps: [{ at: 100, h: .52, arc: true }], feats: [{ type: "wind", at: 145, len: 22 }] },
+      { name: "Twin Peaks", len: 210, ramps: [{ at: 47, h: .45, arc: true }, { at: 120, h: .5, arc: true }] },
+      { name: "Brake for Buttermilk", len: 240, shapes: [{ type: "drop", at: 95, w: 65, h: 10 }] },
+      { name: "Creamery Call", len: 260, pickup: 1, pickupAt: 120, shapes: [{type: "tabletop", at: 40, w: 45, h: 2.5}] }
+    ];
+    return Object.assign(dailyRoad(1, 0), { id: "tour-pilot-" + n, seed: "dairy-v2-" + n, rev: 2,
+      heat: .46, feat: 0, pickup: 0, load: ["crate","cheese","crate","crate","crate"] }, courses[n]);
+  }
   function dailyDelivery(date) {
     var region = dailyRegion(date), pool = DAILY_POOL[region];
     // Each region comes round once every six days and steps through its own pool,
@@ -755,8 +790,9 @@
   }
   // The stall model's key: road/stall_<key>.glb (bakery, dunes, harbour, frost, chilli, market, mill).
   function bonusCapFor(d) { return d.topup ? BALANCE.bonusMax - 1 : d.side || d.track ? BALANCE.bonusMax : BALANCE.bonusCareer; }
-  function stopKey(d) { return d.track ? "mill" : (REGIONS[d.region] || REGIONS[0]).id; }
+  function stopKey(d) { return d.track && !d.region ? "mill" : (REGIONS[d.region] || REGIONS[0]).id; }
   function stopName(d) {
+    if (d.track === "fair") return "Brie’s Creamery";
     if (d.track) return "Mill Shop";
     return STOP_NAMES[(REGIONS[d.region] || REGIONS[0]).id] || "Farm Stall";
   }
@@ -765,7 +801,7 @@
   // clean bot run at the upgrade level expected there, and never looser than the old
   // time. A route missing here keeps the length-based time.
   // MEDALS-BEGIN
-  var MEDALS = {"bakery-1": 23, "bakery-2": 29, "bakery-3": 33, "bakery-4": 37, "bakery-5": 47, "bakery-6": 48, "bakery-7": 66, "dunes-1": 26, "dunes-2": 31, "dunes-3": 35, "harbour-1": 21, "harbour-2": 33, "harbour-3": 28, "harbour-5": 54, "frost-1": 24, "frost-2": 23, "frost-3": 28, "frost-4": 38, "frost-5": 56, "chilli-1": 22, "chilli-2": 33, "market-1": 23, "market-2": 32, "market-3": 37, "market-4": 50, "market-7": 79, "back-1": 26, "back-2": 27, "back-3": 30, "back-4": 33, "back-5": 34, "bakery-9": 32, "bakery-10": 33, "bakery-11": 43, "bakery-12": 59};
+  var MEDALS = {"bakery-1": 23, "bakery-2": 29, "bakery-3": 33, "bakery-4": 37, "bakery-5": 47, "bakery-6": 48, "bakery-7": 66, "dunes-1": 26, "dunes-2": 31, "dunes-3": 35, "harbour-1": 21, "harbour-2": 33, "harbour-3": 28, "harbour-5": 54, "frost-1": 24, "frost-2": 23, "frost-3": 28, "frost-4": 38, "frost-5": 56, "chilli-1": 22, "chilli-2": 33, "market-1": 23, "market-2": 32, "market-3": 37, "market-4": 50, "market-7": 79, "back-1": 26, "back-2": 27, "back-3": 30, "back-4": 33, "back-5": 34, "bakery-9": 32, "bakery-10": 33, "bakery-11": 43, "bakery-12": 59, "dunes-9": 36, "dunes-10": 50, "dunes-11": 63};
   // MEDALS-END
   // What the route sheet shows before a drive: the features in road order (each
   // kind once), the authored shapes, and the medal times.
@@ -1609,7 +1645,11 @@
     "bakery-9": {"v":10,"L":2,"t":35.8},
     "bakery-10": {"v":10,"L":2,"t":38.6},
     "bakery-11": {"v":10,"L":2,"t":59.2},
-    "bakery-12": {"v":10,"L":2,"t":65.1}
+    "bakery-12": {"v":10,"L":2,"t":65.1},
+    "dunes-9": {"v":9,"L":2,"t":40.2},
+    "dunes-10": {"v":6.5,"L":2,"t":55.4},
+    "dunes-11": {"v":6,"L":2,"t":72.3},
+    "dunes-12": {"v":6,"L":2,"t":94.7}
   };
   // RIVALS-END
   function rivalFor(id) { return RIVALS[id] || null; }
@@ -1720,7 +1760,11 @@
     "bakery-9": {"kind":"coins","n":24},
     "bakery-10": {"kind":"coins","n":25},
     "bakery-11": {"kind":"coins","n":29},
-    "bakery-12": {"kind":"coins","n":41}
+    "bakery-12": {"kind":"coins","n":41},
+    "dunes-9": {"kind":"coins","n":20},
+    "dunes-10": {"kind":"flat","n":0.4},
+    "dunes-11": {"kind":"coins","n":36},
+    "dunes-12": {"kind":"fuel","n":0.8}
   };
   // CHALLENGES-END
   function challengeFor(id) { return CHALLENGES[id] || null; }
@@ -1813,7 +1857,7 @@
   function isOpen(id, stars) {
     var d = findDelivery(id);
     if (d && d.side) {
-      if (regionStars(0, stars) < SIDE_OPEN[d.track]) return false;
+      if (regionStars(d.region, stars) < SIDE_OPEN[d.track]) return false;
       var list = sideTrack(d.track), k = list.indexOf(d);
       return k === 0 || (stars[list[k - 1].id] || 0) > 0 || (k > 1 && (stars[list[k - 2].id] || 0) > 0);
     }
@@ -1824,11 +1868,11 @@
   }
 
   return {
-    STEP: STEP, BALANCE: BALANCE, REGIONS: REGIONS, ROUTES: ROUTES, DELIVERIES: DELIVERIES, UPGRADES: UPGRADES, MAX_LEVEL: MAX_LEVEL,
+    START_FLAT: START_FLAT, STEP: STEP, BALANCE: BALANCE, REGIONS: REGIONS, ROUTES: ROUTES, DELIVERIES: DELIVERIES, UPGRADES: UPGRADES, MAX_LEVEL: MAX_LEVEL,
     EVENTS: EVENTS, activeEvent: activeEvent, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
     TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, bonusCapFor: bonusCapFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
     cargoSize: cargoSize, NEW_CARGO: NEW_CARGO, createGame: createGame, report: report, upgradeCost: upgradeCost, isOpen: isOpen, regionStars: regionStars,
-    findDelivery: findDelivery, dailyDelivery: dailyDelivery, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
+    findDelivery: findDelivery, dailyDelivery: dailyDelivery, dailyPilot: dailyPilot, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,
     contractsFor: contractsFor, weeklyFor: weeklyFor, cupFor: cupFor, WEEKLY: WEEKLY, ghostPath: ghostPath, ghostGap: ghostGap, featureAt: featureAt,
     CUSTOMERS: CUSTOMERS, ORDERS: ORDERS, REP_STARS: REP_STARS, findOrder: findOrder, repLevel: repLevel, orderText: orderText,
     botInput: botInput, rivalFor: rivalFor, rivalUpgrades: rivalUpgrades, RIVALS: RIVALS, MEDALS: MEDALS, ROADS: ROADS, challengeFor: challengeFor, challengeText: challengeText, challengeMet: challengeMet, CHALLENGES: CHALLENGES,

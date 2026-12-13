@@ -163,7 +163,7 @@ function trace() {
 // No-brake only works where the road climbs into the depot: coasting barely slows
 // the truck on the flat, so it stays on Frosty Pass 3 alone.
 // Side roads name their own challenge kind.
-const SIDE_PLAN = { "back-1": "coins", "back-2": "calm:hay", "back-3": "calm:seesaw", "back-4": "flat", "back-5": "coins", "back-6": "fuel" };
+const SIDE_PLAN = { "dunes-9": "air", "dunes-10": "flat", "dunes-11": "coins", "dunes-12": "fuel", "back-1": "coins", "back-2": "calm:hay", "back-3": "calm:seesaw", "back-4": "flat", "back-5": "coins", "back-6": "fuel" };
 const CHALLENGE_PLAN = {
   bakery: ["coins", "speed", "fuel", "air", "truck:tuktuk", "flat", "fuel", "coins"],
   dunes: ["speed", "coins", "flat", "truck:buggy", "flat", "air", "fuel", "coins"],
@@ -547,6 +547,17 @@ else if (mode === "orders") orders();
 else if (mode === "opening") opening();
 else if (mode === "medals") medals();
 else if (mode === "daily") dailyPool();
+else if (mode === "pilot") {
+  for (let i = 0; i < 4; i++) {
+    const d = SH.dailyPilot(i), up = SH.rivalUpgrades(d.level);
+    const calm = [4.5, 5.5, 6.5].map(v => play(d, careful(v), up, d.truck, 150));
+    const learn = LEARNERS.map(([c,w]) => play(d, learner(c,w), up, d.truck, 150));
+    const all = [...calm, ...learn];
+    console.log(d.name, all.map(r => r.stars), all.map(r => r.reason));
+    if ([calm,learn].some(group => group.filter(r => r.stars >= 2).length < 2)
+        || all.some(r => r.reason === "flip") || !all.some(r => r.stars === 3)) process.exitCode = 1;
+  }
+}
 else if (mode === "testdrives") testDrives();
 else if (mode === "topup") topup();
 else if (mode === "lasso") lasso();

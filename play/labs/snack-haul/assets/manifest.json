@@ -1,5 +1,5 @@
 {
- "version": "e874987321",
+ "version": "0ce6712d93",
  "files": [
   "art/advent_bg.webp",
   "art/crew_barkbq.webp",
@@ -339,6 +339,9 @@
   "models/props/rock_dunes.glb",
   "models/props/rock_frost.glb",
   "models/props/rock_harbour.glb",
+  "models/props/shop_coop.glb",
+  "models/props/shop_creamery.glb",
+  "models/props/shop_oven.glb",
   "models/props/silo.glb",
   "models/props/ski_lodge.glb",
   "models/props/townhouse.glb",

@@ -13,8 +13,9 @@ assert.equal(winter("2027-01-06").key, "winter2026");
 assert.equal(winter("2027-01-06").openDoors, 24);
 assert.equal(winter("2027-01-07"), null);
 assert.equal(winter("2027-12-01").key, "winter2027");
-assert.deepEqual([SH.REGIONS.length,SH.DELIVERIES.length,SH.TRUCKS.length,SH.CARGO_TYPES.length],[6,48,6,8]);
+assert.deepEqual([SH.REGIONS.length,SH.DELIVERIES.length,SH.TRUCKS.length,SH.CARGO_TYPES.length],[6,48,7,8]);
 
+assert.ok(SH.TRUCKS.some(t => t.id === "rooute") && !SH.TRUCKS.some(t => t.id === "sleigh"));
 const save = {v:1,coins:45,trucks:["pickup"],stars:{"bakery-1":3},mastery:{}};
 migrateWinterSave(save);
 assert.equal(save.v,2);

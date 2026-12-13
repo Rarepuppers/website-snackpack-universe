@@ -117,6 +117,36 @@ await page.close();
 page = await open({ host: "127.0.0.1", query: "?full=1", save: { stats: { failed: 1 } } });
 assert.equal((await info(page)).veil, "");
 assert.equal(await page.locator(".dock-pro").count(), 0);
+await page.setViewportSize({width:915,height:412});
+await page.evaluate(() => {
+  const save = window.__snackHaul.save();
+  for (const region of ["bakery","dunes"]) for (let i=1; i<=6; i++) save.stars[region+"-"+i] = 3;
+  save.lassos = 2;
+});
+await enabledRoads(page);
+assert.equal(await page.locator(".roadmap span").count(), 8);
+await shot(page,"delivery-map");
+await page.click('[data-go="bakery-1"]');
+await page.click("[data-act=route-lasso]");
+assert.equal(await page.evaluate(() => window.__snackHaul.save().lassoAuto),false);
+const score = () => page.evaluate(() => {
+  const { stars, coins, lassos, best, mastery } = window.__snackHaul.save();
+  return { stars, coins, lassos, best, mastery };
+});
+const before = await score();
+await page.click("[data-act=practice]");
+await win(page);
+assert.deepEqual(await score(),before);
+await page.click("[data-act=delivery-back]");
+await page.click('[data-region="1"]');
+assert.equal(await page.locator('[data-go="dunes-9"]:enabled').count(),1);
+assert.equal(await page.locator('[data-go="dunes-10"]:disabled').count(),1);
+await page.click('[data-go="dunes-9"]');
+await page.click('[data-act="drive"]');
+assert.equal(await page.evaluate(() => window.__snackHaul.world().shopActor.kind),"creamery");
+await win(page);
+assert.equal((await score()).stars["dunes-9"] > 0,true);
+assert.equal(await page.evaluate(() => window.__snackHaul.SH.regionStars(1,window.__snackHaul.save().stars)),18);
 await page.close();
 if (shots) {
   page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

@@ -279,6 +279,19 @@ function buildTruck(spec, rail, quality, look = {}, driving = false) {
     const bars = rail > 0.5 ? 3 : 2;
     for (let b = 1; b <= bars; b++) rails.add(box(right - left, 0.045, 0.05), trim, m((left + right) / 2, bedTop + (rail * b) / bars, z));
   });
+  // An earned livery is part of the existing rail batch. No extra draw call.
+  if (look.pattern && !spec.runners) {
+    const count = Math.floor((right-left) / .17);
+    for (let i = 0; i < count; i++) {
+      const x = left + .09 + i * .17, z = half + .055;
+      if (look.pattern === "check") {
+        for (let j=0; j<2; j++) rails.add(box(.17,.087,.025), (i+j)%2 ? paint : trim, m(x, .01+j*.087,z));
+      } else {
+        const wave = look.pattern === "wave";
+        rails.add(box(.16, wave ? .065 : .19,.025), trim, m(x, .05 + (wave ? .06*Math.sin(i*.7) : 0),z,0,0,wave ? .25*Math.cos(i*.7) : (i/count-.5)*1.6));
+      }
+    }
+  }
   const gateX = -D.bedHalf + 0.03;
   for (let i = 0; i < 4; i++) rearRail.add(box(0.05, rail + 0.04, 0.09), trim, m(0, rail / 2, -half + 0.2 + i * ((width - 0.4) / 3)));
   rearRail.add(box(0.05, 0.05, width - 0.1), trim, m(0, rail, 0));
@@ -1012,7 +1025,7 @@ export class World3D {
       }
     });
     this.scene.clear();
-    this.sideActors = null; this.crowd = []; this.landmarkMovers = []; this.scenicLife = [];
+    this.shopActor = null; this.sideActors = null; this.crowd = []; this.landmarkMovers = []; this.scenicLife = [];
     this.cargo = []; this.rope = null; this.truckModel = null; this.ghostModel = null; this.coinMesh = null; this.canMesh = null; this.weather = null;
     this.impactPieces = null;
   }
@@ -1440,7 +1453,14 @@ export class World3D {
     const span = x1 - x0;
     // The menu keeps the ground around the parked truck clear, so no rock or
     // building sits in front of it or right behind its cab.
-    const keep = this.keepClear, blocked = (x, z) => (!!keep && x > keep.x0 && x < keep.x1 && z > keep.z) || wetAt(x, z).k > 0.05;
+    // Reserve a window behind the road. The artwork never contributes a fixture.
+    const stop = {
+      "bakery-1": ["windmill", 29], "bakery-2": ["oven", 51], "bakery-3": ["coop", 75],
+      "dunes-9": ["creamery", 25], "dunes-10": ["creamery", 104],
+      "dunes-11": ["creamery", 105], "dunes-12": ["creamery", 158]
+    }[seed];
+    if (stop) this.buildShop(stop[0], stop[1] + SH.START_FLAT, surface, place);
+    const keep = this.keepClear, blocked = (x, z) => (stop && Math.abs(x - stop[1] - SH.START_FLAT) < 6 && z > -17) || (!!keep && x > keep.x0 && x < keep.x1 && z > keep.z) || wetAt(x, z).k > 0.05;
     // Buildings stand on the lowest corner of their footprint, so none floats over
     // a slope, and a spot steeper than 0.35 is skipped.
     const BUILT = new Set(["big_tree", "house_b", "house_c", "igloo", "cottage", "hut", "townhouse", "stall", "barn", "silo", "cabin", "ski_lodge", "honey_shop", "lighthouse", "clock_tower", "windmill", "chilli_stall", "chilli_shrine", "crate_stack", "planter", "boat"]);
@@ -1496,9 +1516,48 @@ export class World3D {
       }
       this.scene.add(new THREE.Mesh(lava.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
     }
+    if (seed === "dunes-11" && this.scene.fog) this.scene.fog.color.lerp(col("#f2ae65"), .55);
     this.buildScenicLife(theme, terrain, surface, waters, wetAt, lr);
     this.buildParticles(theme);
     this.buildWeather(theme, blizzard);
+  }
+
+  buildShop(kind, x, surface, place) {
+    const z = -6, y = Math.min(...[-2, 0, 2].map(dx => surface(x + dx, z)));
+    const mill = kind === "windmill", geo = instanceGeometry("props/shop_" + kind);
+    if (mill || !geo) place(mill ? "windmill" : "barn", [m(x, y, z, 0, -0.18, 0, 0.88)], true);
+    else {
+      const shop = new THREE.Mesh(geo, propMaterial());
+      shop.position.set(x, y, z);
+      shop.rotation.y = -0.15;
+      shop.castShadow = this.quality.shadows;
+      this.scene.add(shop);
+    }
+    // A flour paddle, a sliding bread tray, a bobbing chick or a turning dairy wheel.
+    const kit = new Kit();
+    if (kind === "oven") {
+      kit.add(box(1.9, .12, .68), "#693929", m());
+      for (const i of [-1, 0, 1]) kit.add(blob(.26), "#ffbb4c", m(.58*i, .22, 0, 0, 0, 0, 1, .77, 1));
+    } else if (kind === "coop") {
+      kit.add(blob(.42), "#ffca39", m(0, .44, 0));
+      kit.add(blob(.3), "#ffe472", m(.17, .86, 0));
+      kit.add(blob(.06), "#2c1f20", m(.26, .91, .27));
+      kit.add(blob(.12, 0), "#f2692d", m(.49, .82, 0));
+      for (const i of [-1,1]) kit.add(blob(.13), "#ee7927", m(.14*i, .09, 0));
+    } else if (mill) {
+      kit.add(box(.13, 1.65, .12), "#804025", m(0, .82, 0));
+      kit.add(cyl(.45,.45,.14,8), "#f8b641", m(0,1.67,0, Math.PI/2));
+      kit.add(cyl(.32,.32,.16,8), "#fff3cb", m(0,1.67,0, Math.PI/2));
+    } else {
+      kit.add(cyl(.78,.78,.47,16), "#ffbe38", m(0,0,0, Math.PI/2));
+      for (let i=0;i<4;i++) kit.add(blob(.13), "#c87629", m(Math.cos(i*1.57)*.45, Math.sin(i*1.57)*.45,.21));
+    }
+    const actor = new THREE.Mesh(kit.build(), propMaterial());
+    const ax = x + (mill ? 2.8 : 1.8), az = -3.1;
+    const base = Math.max(surface(ax, az), surface(ax-1, az)) + (kind === "creamery" ? .8 : kind === "oven" ? .83 : 0);
+    actor.position.set(ax, base, az);
+    this.shopActor = { actor, ax, base, kind };
+    this.scene.add(actor);
   }
 
   buildScenicLife(theme, terrain, surface, waters, wetAt, random) {
@@ -1709,6 +1768,16 @@ export class World3D {
     const model = buildTruck(game.spec, game.rail, q, this.look, q.level < 2);
     scene.add(model.root); model.wheels.forEach((w) => scene.add(w));
     this.truckModel = model;
+    if (game.delivery.practice) {
+      const flags = new Kit();
+      for (const ramp of t.features.filter(f => f.type === "ramp")) {
+        const x = ramp.x1 + 3, y = SH.heightAt(t,x);
+        flags.add(box(.085,1.65,.085),"#fff7d0",m(x,y+.81,-1.95));
+        flags.add(box(.7,.45,.08),"#177ccc",m(x+.36,y+1.42,-1.95));
+        flags.add(box(.35,.08,.1),"#fff7d0",m(x+.36,y+1.42,-1.95));
+      }
+      if (flags.pos.length) scene.add(new THREE.Mesh(flags.build(),propMaterial()));
+    }
     this.buildGhost(q);
     this.cargo = game.cargo.map((c) => { const g = buildCargo(c.type, q, c.id); scene.add(g); return { info: c, group: g, age: 0, wob: 0 }; });
     // Soft contact shadow under the truck on every tier; on Low it is the only shadow.
@@ -1775,6 +1844,13 @@ export class World3D {
       scene.add(o);
       return true;
     };
+    if (game.delivery.id === "dunes-12") {
+      for (const offset of [-4,4]) {
+        depot.add(box(.25,5,.25),"#26768a",m(t.zoneStart+offset,zy+2.5,-3.8));
+        depot.add(cyl(.72,.72,.25,12),"#ffbc29",m(t.zoneStart+offset,zy+5,-3.8,Math.PI/2));
+      }
+      for (let i=-6;i<=6;i++) depot.add(new THREE.ConeGeometry(.32,.63,4),i%2 ? "#e54c34" : "#ffce58",m(t.zoneStart+i*.55,zy+4.35+.014*i*i,-3.8,0,0,Math.PI));
+    }
     const customer = game.delivery.order ? SH.CUSTOMERS[game.delivery.customer] : null;
     const shop = customer && authoredModel("road/shop_" + customer.id);
     const doorway = shop && shop.getObjectByName("doorway");
@@ -2210,6 +2286,10 @@ export class World3D {
       kit.add(box(5, 3, 4), "#c9a77a", m(x, y + 1.5, z)).add(box(5.6, 0.3, 4.6), "#7a4a2e", m(x, y + 3.15, z, 0.18));
       kit.add(box(1.4, 2.2, 0.1), "#5a3a26", m(x + 0.8, y + 1.1, z + 2.02));
     });
+    if (depot.served) at(43,-9,(x,y,z) => {
+      kit.add(roundedSlab(3.6,1.05,.2),"#593023",m(x,y+3.78,z));
+      for (let i=0;i<6;i++) glow.add(cyl(.225,.225,.09,6),"#ffc547",m(x+(i-2.5)*.53,y+3.78,z+.12,Math.PI/2));
+    });
     if (stage >= 2) {
       at(55.5, -5.5, (x, y, z) => {
         kit.add(box(0.9, 1.8, 0.7), "#d8452e", m(x, y + 0.9, z)).add(box(0.7, 0.5, 0.1), "#f2ead8", m(x, y + 1.35, z + 0.36));
@@ -2377,6 +2457,20 @@ export class World3D {
     const model = this.truckModel, truck = game.truck, p = this.pose(truck);
     model.root.position.set(p.x, p.y, 0);
     model.root.rotation.z = p.a;
+    const moving = !this.reduceMotion && this.quality.level > 0;
+    if (model.driver) {
+      const glance = game.cargo.some(c => !c.lost && !c.broken && c.body && c.body.getPosition().y > p.y + 2.1);
+      model.driver.rotation.z = moving ? Math.max(-.18, Math.min(.18, -p.a * .36)) + (glance ? .12 : 0) : 0;
+    }
+    if (this.shopActor) {
+      const { actor, ax, base, kind } = this.shopActor;
+      const u = moving ? sat((p.x - ax + 9) / 10) : 0;
+      actor.visible = Math.abs(p.x - ax) < 24;
+      if (kind === "windmill") actor.rotation.z = -.8 + u * 1.25;
+      if (kind === "oven") actor.position.x = ax - 1.3 * u;
+      if (kind === "coop") actor.position.y = base + .55 * Math.abs(Math.sin(u * Math.PI * 2));
+      if (kind === "creamery") actor.rotation.z = -u * Math.PI * 2;
+    }
     syncTailgate(this.scene, model, game, 0, this.reduceMotion);
     paceTeam(model,game.speed(),dt,this.reduceMotion);
     game.wheels.forEach((w, i) => {
