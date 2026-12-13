@@ -97,3 +97,50 @@ test("the action follows campaign, plate, Blitz and mastered states without bypa
     assert.equal(worldPercent(save,levels,true),100);
   }
 });
+
+test("a near miss matches the displayed time without granting par",async()=>{
+  const {replayGoal,GOAL,GOLD,PAR}=await load();
+  const level={id:"counter-2",par:41};
+  const save={earned:{[level.id]:GOAL|GOLD},times:{},zen:{}};
+  const hint=time=>{save.times[level.id]=time;return replayGoal(save,level).label};
+  assert.equal(hint(null),"Beat 41 s");
+  assert.match(hint(41+TH.STEP),/Just missed/);
+  assert.match(hint(41.083),/0.1 s to go/);
+  save.earned[level.id]|=PAR;
+  assert.match(hint(41),/Zen/);
+});
+
+test("honey count survives either order and a new game resets it",async()=>{
+  const {honeyCue}=await load();
+  const level=TH.PAID_LEVELS.harbour.find(l=>l.id==="harbour-neap");
+  const fresh=()=>TH.createGame({level}).goal;
+  const goal=fresh();
+  assert.match(honeyCue(level,goal),/Honey 0\/1/);
+  goal.spills=1;
+  assert.match(honeyCue(level,goal),/Honey 1\/1/);
+  goal.collected={...level.order};
+  assert.equal(honeyCue({...level,clearHoney:2},goal),"Clear the honey · 1/2");
+  goal.spills=0;
+  assert.equal(honeyCue(level,goal),"Clear the honey · 0/1");
+  assert.match(honeyCue(level,fresh()),/Honey 0\/1/);
+});
+
+test("either stall can go first and there is no request for a spent soda",async()=>{
+  const {stackCue}=await load();
+  for(const first of [0,1]){
+    const game=TH.createGame({level:TH.PAID_LEVELS.ridge.find(l=>l.id==="ridge-two-stalls")});
+    const cans=game.props.filter(p=>p.type==="soda");
+    assert.equal(stackCue(game),"Swallow the soda");
+    cans[first].alive=false;
+    game.goal.toppled=true;
+    game.goal.progress=1;
+    assert.equal(stackCue(game),"Pop the other soda · 1/6 stack crates");
+    cans[1-first].spent=true;
+    assert.equal(stackCue(game),"1/6 stack crates");
+    game.manualClear=true;
+    assert.match(stackCue(game),/Bump/);
+    for(const p of game.props)p.stacked=false;
+    game.goal.progress=6;
+    assert.equal(stackCue(game),"6/6 stack crates");
+  }
+});

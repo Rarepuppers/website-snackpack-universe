@@ -9,7 +9,7 @@ import { SKIN_STARS, skinName } from "./skins.js";
 import { FACES } from "./faces.js";
 import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
-import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest, routePace,
+import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest, routePace, honeyCue, stackCue,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { createTilt, TILT } from "./tilt.js";
 
@@ -310,7 +310,7 @@ function hud() {
   } else if (L.ferry) {
     setText("goal-text","Catch the three rafts at the docks");
   } else if (L.order && L.mode !== "zen") {
-    setText("goal-text",game.targetAt == null ? openingTable ? orderCue(L.order, goal.collected) : L.name
+    setText("goal-text",game.targetAt == null ? L.clearHoney ? honeyCue(L,goal) : openingTable ? orderCue(L.order, goal.collected) : L.name
       : game.golden ? "Order filled!" : "Order filled · hunt the Golden Croissant");
   } else if (goal) {
     const count = `${goal.progress}/${goal.total}`;
@@ -320,11 +320,7 @@ function hud() {
       : goal.kind === "finale"
       ? game.stage < game.layers.length ? "Grow to reveal the town" : !game.landmark ? `Swallow the ${TH.PROPS[L.landmark || L.town.landmark].name.toLowerCase()}`
         : L.world === "harbour" ? "Swallow the delivery van" : "Swallow the monster truck"
-      : goal.kind === "chain" && L.useChilli && !goal.usedChilli ? "Swallow a chilli"
-      : goal.kind === "chain" && !goal.toppled ? "Swallow the soda"
-      : goal.kind === "chain" ? L.world
-        ? `${goal.progress - (goal.usedChilli ? 1 : 0)}/${goal.total - (L.useChilli ? 1 : 0)} stack crates`
-        : `${count} stack cookies`
+      : goal.kind === "chain" ? stackCue(game)
       : `${count} props cleared`);
   } else if (L.mode === "blitz") {
     setText("goal-text",`${points.toLocaleString()} points`);
