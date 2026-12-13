@@ -1,3 +1,4 @@
+import { paintAtlas } from './atlas.js';
 import { tourPlace, zone, TOUR_COUNT } from './grand-tour.js';
 import { errandFor } from './errands.js';
 import { windowsFor } from './cuckoos.js';
@@ -190,9 +191,29 @@ $('top').append(mapButton);
 const atlas=document.createElement('dialog');
 atlas.id='atlas';
 atlas.setAttribute('aria-label','Grand Tour map');
-atlas.innerHTML='<header><strong>Grand Tour</strong><span>Tap a place to travel</span><button aria-label="Close map">×</button></header><canvas width="1200" height="400"></canvas><nav></nav>';
+atlas.innerHTML=`<header>
+  <svg class="rose" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" stroke="#774b32" stroke-width="2" fill="#ffe0a3"/><path d="M20 0L24 16L40 20L24 24L20 40L16 24L0 20L16 16Z" fill="#b2783b"/><path d="M32 7L25 25L8 33L15 15Z" fill="#316859"/><path d="M32 7L25 25L15 15Z" fill="#c04730"/><circle cx="20" cy="20" r="3" fill="#fff5c9"/></svg>
+  <strong></strong><span>Tap the map to travel</span>
+  <button id="signs" aria-pressed="true">Labels <i></i></button>
+  <button id="close-atlas" aria-label="Close map">×</button>
+</header><div class="land"><canvas></canvas><div class="signposts"></div></div><nav></nav>`;
 document.body.append(atlas);
-atlas.querySelector('button').onclick=()=>atlas.close();
+$('close-atlas').onclick=()=>atlas.close();
+const signposts=atlas.querySelector('.signposts');
+function displaySigns(){
+  signposts.hidden=save.settings.mapLabels===false;
+  $('signs').setAttribute('aria-pressed',String(!signposts.hidden));
+}
+$('signs').onclick=()=>{
+  save.settings.mapLabels=signposts.hidden;
+  displaySigns();
+  store();
+};
+function mapCounts(){
+  const counts=[0,0,0];
+  for(const id of hunt.found) counts[zone(made.figures[id].x)]++;
+  return counts;
+}
 function travel(x,z){
   resetGesture();
   compassAim=null;
@@ -203,6 +224,9 @@ function travel(x,z){
   keep();
 }
 const chart=atlas.querySelector('canvas');
+new ResizeObserver(()=>{
+  if(atlas.open && chart.clientWidth) paintAtlas(chart,place,view,mapCounts());
+}).observe(chart);
 chart.onclick=e=>{
   const r=chart.getBoundingClientRect();
   travel((e.clientX-r.left)/r.width*60-30,(e.clientY-r.top)/r.height*20-10);
@@ -210,9 +234,17 @@ chart.onclick=e=>{
 mapButton.onclick=()=>{
   resetGesture();
 
-  const counts=[0,0,0];
-  for(const id of hunt.found) counts[zone(made.figures[id].x)]++;
-  view.drawMap(chart,counts);
+  const counts=mapCounts();
+  atlas.querySelector('strong').textContent=place.short;
+  atlas.setAttribute('aria-label',place.short+' Grand Tour map');
+  signposts.replaceChildren(...place.tour.names.map((name,i)=>{
+    const sign=document.createElement('button');
+    sign.className='sign';
+    sign.textContent=name;
+    sign.onclick=()=>travel((i-1)*20,0);
+    return sign;
+  }));
+  displaySigns();
   atlas.querySelector('nav').replaceChildren(...place.tour.names.map((name,i)=>{
     const btn=document.createElement('button');
     btn.textContent=name+' · '+counts[i]+'/10';
@@ -220,6 +252,7 @@ mapButton.onclick=()=>{
     return btn;
   }));
   atlas.showModal();
+  paintAtlas(chart,place,view,counts);
 };
 let errand=null;
 const taskButton=document.createElement('button');

@@ -507,49 +507,7 @@ export function createView(canvas, place, bank) {
     part.setMatrixAt(0,matrix(...args));
     part.instanceMatrix.needsUpdate = true;
   }
-  function drawMap(canvas,counts){
-    const c=canvas.getContext('2d');
-    c.save();
-    c.setTransform(20,0,0,20,600,200);
-    c.drawImage(ground.canvas,-ground.width/2,-ground.depth/2-ground.north/2,ground.width,ground.depth);
-    for(const [type,x,z,,scale] of place.props){
-      const house=/cottage|adobe|townhouse|cornerShop|shellShop|gazebo|lighthouse|tent/.test(type);
-      const r=(house?1.08:/tree|stall|bandstand|Boat|Float/.test(type)?.64:.23)*scale;
-      c.fillStyle=house?'#ae4936':/tree|bush|Pot/.test(type)?'#467249':'#784935';
-      c.beginPath();c.roundRect(x-r,z-r*.67,2*r,1.34*r,.15);c.fill();
-      if(house){
-        c.fillStyle='#ffdda2';c.fillRect(x-r,z-.08,r*2,.16);
-        c.fillStyle='#763f3b';c.fillRect(x+r*.44,z-r*.85,r*.27,r*.49);
-      }else if(/tree|bush/.test(type)){
-        c.fillStyle='#96bb54';c.beginPath();c.arc(x-.08,z-.17,r*.81,0,Math.PI*2);c.fill();
-      }else if(/stall|Stall/.test(type)){
-        for(let i=-2;i<=2;i++){
-          c.fillStyle=i%2?'#fff2bf':'#dd5a48';
-          c.fillRect(x+i*.277-.14,z-.42,.28,.75);
-        }
-      }else if(type==='fishingBoat'){
-        c.fillStyle='#fff6d0';c.fillRect(x-.78,z-.29,1.56,.58);
-        c.fillStyle='#c85341';c.fillRect(x-.35,z-.25,.51,.5);
-      }
-    }
-    c.lineWidth=.12;
-    c.strokeStyle='#fff3ca';c.setLineDash([.38,.26]);
-    for(const x of [-10,10]){c.beginPath();c.moveTo(x,-10);c.lineTo(x,10);c.stroke();}
-    c.setLineDash([]);
-    counts.forEach((n,i)=>{
-      if(n!==10) return;
-      c.save();c.translate((i-1)*20,0);
-      c.fillStyle='#29615a';c.strokeStyle='#ffdf82';c.lineWidth=.2;
-      c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fill();c.stroke();
-      c.lineWidth=.34;c.beginPath();c.moveTo(-1,0);c.lineTo(-.26,.79);c.lineTo(1.12,-.81);c.stroke();c.restore();
-    });
-    const a=toWorld(0,0),d=toWorld(view.w,view.h);
-    for(const [color,width] of [['#35202d',.39],['#fff',.2]]){
-      c.strokeStyle=color;c.lineWidth=width;c.strokeRect(a.x,a.z,d.x-a.x,d.z-a.z);
-    }
-    c.restore();
-  }
-  return { view, drawMap, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  return { view, showErrand, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     updateDiscovery(event,now,motion) {
       if (!sceneParts) return;
       // A tap on the chip in the beak belongs to the gull until it drops.

@@ -85,7 +85,18 @@ if(mode==='tour'){
   say(stats.count===1500 && stats.zones.every(n=>n===10) && stats.peak<=250000 && stats.calls<120,'tour budgets',JSON.stringify(stats));
   await p.locator('#atlas-button').tap();
   await snap('map');
-  await p.locator('#atlas nav button').first().tap();
+  const signs=p.locator('#atlas .sign');
+  say(await signs.count()===3 && await signs.first().isVisible(),'district signs');
+  say(await p.locator('#atlas').evaluate(d=>{
+    const c=d.querySelector('canvas');
+    return getComputedStyle(d,'::backdrop').backdropFilter==='none' && c.width>=2*c.clientWidth;
+  }),'sharp map and backdrop');
+  await p.locator('#signs').tap();
+  await p.locator('#close-atlas').tap();
+  await p.locator('#atlas-button').tap();
+  say(await signs.first().isHidden() && await p.locator('#atlas nav button').first().isVisible(),'labels off keeps travel');
+  await p.locator('#signs').tap();
+  await signs.first().tap();
   say(await p.evaluate(()=>WhosHiding.view.view.x===-20),'west travel');
   const checks=await p.evaluate(()=>{
     const {view,state}=WhosHiding,{made}=state();
