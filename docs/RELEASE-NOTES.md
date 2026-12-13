@@ -1,9 +1,12 @@
 # Release notes — snackpackuniverse.com
 
-Newest first. Every push to `main` deploys through GitHub Pages; each entry
-names the commit that shipped it. These notes start on 2026-10-15; for earlier
-changes see the git history and the plans at the repository root (finished ones
-are in [`docs/archive/`](archive/README.md)).
+Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
+
+## 2026-12-13 — Reads, games and discovery
+
+- `123afbda` added activity shortcuts, resource search, five printable collections in total, a permanent colouring gallery, two practice sheets and anonymous library events. The original 77 individual PDFs are intact.
+- `8710e0f7` added verified daily boards and replay-first app suggestions with classroom exclusions and footer support. `077c0698` and `aae95abb` improved puzzle logic, practice and mobile play.
+- `e94ecc30` updated discovery and store links. Review the [Reads](../READ-PLAN-2026-10.md) and [arcade](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) plans before expanding either pilot.
 
 ## 2026-12-12 - Neat Pack on Google Play, Snack Haul QR codes on the homepage
 
@@ -55,7 +58,7 @@ The iOS section sits below the homepage hero. Brain Games Vol. 1 has its officia
 
 ## 2026-11-26 - Credit footer on every printed book page
 
-Plan: [`READ-PLAN-2026-10.md`](../READ-PLAN-2026-10.md) "Printable credit footer".
+Plan: [`READ-PLAN-2026-10.md`](archive/READS-2026-11-delivery.md) "Printable credit footer".
 
 - This release: 63 book PDFs print "title · © 2026 SnackPack Studios · Free at
   snackpackuniverse.com/read" on every page, and the cover adds "Free to copy
@@ -88,7 +91,7 @@ passed 426 browser checks. The
 
 ## 2026-11-26 - Classroom arcade: event counts, Snack Typer and Fact Sprint
 
-Plan of record: [`ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md`](../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md).
+Plan of record: [`ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md`](archive/ARCADE-2026-11-delivery.md).
 The site's biggest real audience is a Honduran school; the top Cloudflare
 "games" (Solitaire, Last Bastion, Killer Sudoku) were a headless bot.
 

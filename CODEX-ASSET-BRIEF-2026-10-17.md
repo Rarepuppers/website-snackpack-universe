@@ -1,29 +1,6 @@
-# Codex art brief — arcade and shared game art, 2026-10-17
+# Shared game art brief · 14 December 2026
 
-Supersedes `docs/archive/CODEX-ASSET-HANDOVER-2026-09-17.md`. Its Job B (WebP for the whole
-site copy) is **no longer a Codex job**: encoding is moving into the derivative
-pipeline, where it is reproducible (see `docs/archive/ARCADE-AUDIT-2026-10-17.md`, step 2).
-This brief is only for art that has to be **made or redrawn**.
-
-Delivery status, 18 October 2026: items 1–11 are now generated and delivered as
-144/288 PNG/WebP tiles and 1200×630 PNG/WebP social cards. G1b's 28 blank assets
-are present in the monorepo canonical packs and delivered through the derivative
-pipeline. Existing source pack canvases are 256×256 (not the estimated 512 above),
-so blank siblings match those actual dimensions. Original files remain intact.
-The public dice-game name is now Dice Score; `five-dice` filenames/URLs and app
-internal save IDs are retained. Publication/CI screenshot review remains tracked
-in `docs/BRAIN_GAMES_NEXT_PLAN_2026-10-18.md` in the monorepo.
-
-Context and evidence: `docs/archive/ARCADE-AUDIT-2026-10-17.md`.
-Web arcade items 1–18 are complete. Items 1–11 were delivered on 18 October.
-Pyramid and TriPeaks were switched to their delivered share cards on
-26 November. Items 12–18 shipped on 27 November. Their
-[delivery brief](docs/archive/CODEX-PROMPT-ARCADE-ART-2026-11-26.md) is archived.
-Batch 2 below remains available for shared game art as those games are scheduled.
-Arcade follow-up measurements are in
-[the active plan](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md).
-
----
+Items 1–18 shipped. See the [web art delivery record](docs/archive/ARCADE-ART-2026-11-delivery.md). Use batch 2 when a game is scheduled. Follow the [arcade plan](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) for measurement.
 
 ## Ground rules
 
@@ -48,33 +25,6 @@ Arcade follow-up measurements are in
    is the problem with the current Thirteen tile.
 
 ---
-
-## Batch 1 — the web arcade (do first)
-
-| # | Files | Size | Subject |
-| --- | --- | --- | --- |
-| 1 | `play/tiles/pyramid.png`, `play/tiles/pyramid@2x.png` | 144×144, 288×288 | **Pyramid Solitaire.** A 7-row triangle of cards (1 at the top, 7 at the bottom), the top card lifting away with a matching card beside it. The triangle silhouette is the identity. Replaces the 96×94 placeholder. |
-| 2 | `play/social/pyramid.png` | 1200×630 | Same subject, landscape, on a green felt table, room on the left third for the page title the site overlays (keep that area quiet — **do not render text**). |
-| 3 | `play/tiles/tripeaks.png`, `@2x` | 144×144, 288×288 | **TriPeaks.** Three overlapping card peaks side by side above a single face-up waste card. Three peaks, not one pyramid. Replaces the placeholder. |
-| 4 | `play/social/tripeaks.png` | 1200×630 | Same, landscape, title area quiet. |
-| 5 | `play/tiles/spider-solitaire.png`, `@2x` | 144×144, 288×288 | **Redraw** in house style (current one is flat and off-style). A long descending run of spade cards cascading down, with a small friendly spider on the top card. |
-| 6 | `play/tiles/thirteen.png`, `@2x` | 144×144, 288×288 | **Redraw** — currently near-identical to Solitaire's fanned cards. Four small hands of cards around a round table seen from above, one card (a 3 of spades shape — suit symbol only, no text) played in the middle. |
-| 7 | `play/tiles/picross.png`, `@2x` | 144×144, 288×288 | **Redraw** — currently reads as Sudoku's colour grid. A 5×5 grid with clue strips along the top and left (shown as short bars/dots, not digits) and the filled cells forming a heart. |
-| 8 | `play/tiles/five-dice.png`, `@2x`; `play/social/five-dice.png` | 144×144, 288×288; 1200×630 | **New game (live 2026-10-17).** Five dice mid-roll on warm felt, a couple still tumbling. The current files are interim composites of the shared painted dice — replace them, keep the names. Do not use or write the trademarked name of the game. |
-| 9 | `play/tiles/hearts.png`, `@2x`; `play/social/hearts.png` | 144×144, 288×288; 1200×630 | **New game (2026-10-17).** A hand of cards fanned around the Queen of Spades with a few hearts — the Queen is the identity of Hearts. Interim composites are live; replace them, keep the names. |
-| 10 | `play/tiles/spades.png`, `@2x`; `play/social/spades.png` | 144×144, 288×288; 1200×630 | **New game (2026-10-17).** A trick of four cards on green felt topped by a spade trumping in (Ace of Spades in front). Must not look like the Hearts tile. Interim composites are live. |
-| 11 | `play/tiles/backgammon.png`, `@2x`; `play/social/backgammon.png` | 144×144, 288×288; 1200×630 | **New game (2026-10-17).** A wooden backgammon board seen from above at an angle, a few ivory and dark checkers on the points, two dice mid-roll. Interim composites are live; replace them, keep the names. |
-| 12 | `play/social/rummy-500.png` (+ `.webp`) | 1200×630 | **New game (2026-10-22).** Added after the 10-18 delivery. The tile already uses Vol 2's own painted Rummy 500 icon (`apps/snackpack-brain-games-vol-2/assets/game-icons/rummy-500.png`), so only the social card is needed: the same scene — a meld of three 4s and a 7-8-9 run on red felt with a card stack — landscape, title area on the left third quiet, **no text**. The current file is an interim composite; replace it, keep the name. |
-| 13 | `play/social/block-puzzle.png` (+ `.webp`) | 1200×630 | **New game (2026-10-22).** The tile uses Vol 3's painted block-game icon (`apps/snackpack-brain-games-vol-3/assets/game-icons/block-blast.png`), so only the social card is needed: the same wooden-tray board with coloured blocks and one glowing piece being placed, landscape, title area on the left third quiet, **no text**, and nothing that reads as another company's block game. The current file is an interim composite; replace it, keep the name. |
-| 14 | `play/social/brick-breaker.png` (+ `.webp`) | 1200×630 | **New game (2026-10-22).** The tile uses Vol 2's painted Brick Breaker icon (`apps/snackpack-brain-games-vol-2/assets/game-icons/brick-breaker.png`), so only the social card is needed: the same rounded bricks, a ball breaking through and the wooden paddle, landscape, title area on the left third quiet, **no text**. The current file is an interim composite; replace it, keep the name. |
-| 15 | `play/social/chess.png` (+ `.webp`) | 1200×630 | **New game (2026-10-22).** Tile uses Vol 3's painted chess icon; only the social card is needed: the same ivory king and dark rook on a wooden board, landscape, title area on the left third quiet, **no text**. Interim composite live; keep the name. |
-| 16 | `play/social/killer-sudoku.png` (+ `.webp`) | 1200×630 | **New game (2026-10-22).** Tile uses Vol 3's painted Killer Sudoku icon; only the social card is needed: the same cream grid with coloured dashed cages and a pencil, landscape, title area quiet, **no digits or text**. Interim composite live; keep the name. |
-| 17 | `play/tiles/typing.png`, `@2x`; `play/social/typing.png` (+ `.webp`) | 144×144, 288×288; 1200×630 | **New game (2026-11-26), Snack Typer.** Blank, chunky keycaps in the finger colours, one lifted and outlined, two with the F/J home-row bumps; card adds a small picture book. **No letters on the keys** (the interim SVG has them, which breaks rule 3). Full spec: `docs/archive/CODEX-PROMPT-ARCADE-ART-2026-11-26.md`. |
-| 18 | `play/tiles/math-facts.png`, `@2x`; `play/social/math-facts.png` (+ `.webp`) | 144×144, 288×288; 1200×630 | **New game (2026-11-26), Fact Sprint.** A dot array (3 rows of 4 counters) with a × shape and an orange stopwatch on mint; card adds clay + − × ÷ pieces and a blank number pad. **No digits** (the interim art has them, which breaks rule 3). Full spec: `docs/archive/CODEX-PROMPT-ARCADE-ART-2026-11-26.md`. |
-
-Also deliver a `.webp` beside each PNG (same basename, q88, `method=6`) for 1–7.
-After delivery, update `play/tiles/PLACEHOLDERS.txt` to remove the pyramid and
-tripeaks entries.
 
 ## Batch 2 — shared masters the apps are missing (do when those games are scheduled)
 

@@ -1,7 +1,7 @@
 # SnackPack Universe — Website
 
 **Live site:** [www.snackpackuniverse.com](https://www.snackpackuniverse.com)  
-**Hosted:** GitHub Pages (free tier)  
+**Hosted:** Cloudflare Pages
 **What shipped:** [`docs/RELEASE-NOTES.md`](docs/RELEASE-NOTES.md) · **Plans:** [Arcade and telemetry](ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md), [iOS apps](IOS-APPS-PLAN-2026-12.md), [Thirteen online and profiles](THIRTEEN-ONLINE-PLAN-2026-12.md), [Reads](READ-PLAN-2026-10.md), [search discovery](AI-DISCOVERY-AND-SEARCH-PLAN.md), and [link building](LINK-BUILDING-PLAN.md). [Archive](docs/archive/README.md) · **Scripts:** [`scripts/README.md`](scripts/README.md)
 
 ---
@@ -73,7 +73,7 @@ snackpackuniverse.com/
 - [x] ABN registered and active
 - [x] Business name paid and pending (delayed by public holiday)
 - [x] Domain purchased — snackpackuniverse.com
-- [x] GitHub Pages hosting active
+- [x] Cloudflare Pages production hosting active
 - [x] Website live with app pages and privacy pages
 - [x] Privacy policies updated to meet Google Play and iOS App Store requirements
 - [x] App 1 (Learn to Read) linked to its privacy page

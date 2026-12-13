@@ -86,14 +86,7 @@ submitting — directory submission paths change often.
   cannot claim.
 
 ### 4. Homeschool / teacher resource lists — best fit for `/read/`
-The reading shelf (`/read/`, **54** full illustrated books with printable A4 PDFs,
-free, no sign-in, no ads) is the most linkable thing on the site. As of
-2026-10-20: one complete A-Z alphabet book, six staged decodable readers
-(Stages 1–3), a six-step Reading Trail, twenty-one short reads, sixteen number
-stories, one animal fact book, one read-aloud picture book, and printable phonics
-sound cards (`/read/sound-cards/`). Every book also has Read to me, a
-one-page-at-a-time mode and offline saving. Free printable readers are
-genuinely scarce and teachers link them unprompted. Target: homeschool
+The [reading shelf](https://www.snackpackuniverse.com/read/) offers 77 free illustrated books with printable PDFs, five book packs and a [colouring gallery](https://www.snackpackuniverse.com/read/colouring/). Families can read without ads or sign-in. For teachers, lead with the phonics sequence, sound cards, two low-ink practice sheets and offline reading. Target: homeschool
 blogs, teacher resource roundups, and dyslexia/phonics parent communities.
 This is the single highest-probability source of a real, relevant,
 do-follow link.
