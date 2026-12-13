@@ -114,6 +114,38 @@ try {
     await p.click('[data-stage=""]');
     assert.equal(await p.locator(".recipe-book").count(), 0);
   }
+  async function checkTargets() {
+    await p.setViewportSize({ width: 360, height: 640 });
+    await p.click("#go-survivors");
+    await p.click('[data-stage=""]');
+    const target = p.locator(".course-target");
+    assert.match(await target.innerText(), /Reach 1:00/);
+    await p.evaluate(() => { __ts.save.records["bistro:drag:standard"] = { bestTime: 300, bestScore: 0, clears: 0, bestOvertime: 0 }; });
+    await p.click("[data-difficulty=cozy]");
+    assert.match(await target.innerText(), /Reach 1:00/);
+    await p.click("[data-difficulty=standard]");
+    assert.match(await target.innerText(), /Beat Runaway Donut/);
+    await target.scrollIntoViewIfNeeded();
+    await snap("target");
+    await p.click("#play");
+    await p.evaluate(() => {
+      Object.assign(__ts.game, { clock: 300, bossesBeaten: 1 });
+      __ts.endRun();
+    });
+    assert.match(await target.innerText(), /Target reached.*Reach 6:00/);
+    await snap("target-result");
+    await p.reload();
+    await p.click("#go-survivors");
+    assert.match(await target.innerText(), /Reach 6:00/);
+    await p.evaluate(() => { __ts.save.records["bistro:drag:standard"].bestTime = 600; });
+    await p.click('[data-stage=""]');
+    assert.match(await target.innerText(), /Beat Giant Meatball/);
+    await p.evaluate(() => { Object.assign(__ts.save.records["bistro:drag:standard"], { clears: 1, bestOvertime: 1200 }); });
+    await p.click('[data-stage=""]');
+    assert.match(await target.innerText(), /2,?000 in Overtime/);
+    await p.click("[data-stage=bistro-1]");
+    assert.equal(await target.count(), 0);
+  }
   async function checkCampaign() {
     await p.setViewportSize({width:360,height:640});
     p.setDefaultTimeout(45000);
@@ -179,7 +211,8 @@ try {
     await p.click("[data-card=chili]");
     assert(await p.evaluate(() => __ts.game.countdown>1));
   }
-  if (process.env.RECIPE_CHECK) await checkRecipes();
+  if (process.env.TARGET_CHECK) await checkTargets();
+  else if (process.env.RECIPE_CHECK) await checkRecipes();
   else await checkCampaign();
   assert.deepEqual(errors,[]);
   console.log("Arena UI passed");

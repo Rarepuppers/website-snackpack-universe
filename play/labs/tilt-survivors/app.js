@@ -931,6 +931,19 @@ function recordKey(table, control, difficulty) {
   const course = TS.TABLES[table].courseVersion;
   return `${table}:${scoreControl(control)}:${difficulty}${course ? `:course-v${course}` : ""}`;
 }
+// One Full Course target per current table, ruleset, input and difficulty.
+// The clock stops during a boss, so reaching its time is not a victory.
+function courseTarget(table, rec = {}) {
+  const rules = TS.TABLES[table], best = rec.bestTime || 0;
+  if (rec.clears > 0) {
+    const next = (Math.floor((rec.bestOvertime || 0) / 1000) + 1) * 1000;
+    return "Score " + next.toLocaleString() + " in Overtime";
+  }
+  if (best < TS.SURVIVORS.midAt) return "Reach " + mmss((Math.floor(best / 60) + 1) * 60);
+  if (!rec.midBeaten && best === TS.SURVIVORS.midAt) return "Beat " + TS.BOSSES[rules.mid].name;
+  if (best < TS.SURVIVORS.finalAt) return "Reach " + mmss((Math.floor(best / 60) + 1) * 60);
+  return "Beat " + TS.BOSSES[rules.final].name;
+}
 function stampLabels(table) {
   const rules = TS.TABLES[table];
   return { route: TABLE_ROUTE[table].task, mid: `Beat ${TS.BOSSES[rules.mid].name}`, clear: `Clear ${rules.name}` };
@@ -1204,6 +1217,7 @@ function survivorsPage() {
     ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
     <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
+    <p class="note course-target"><b>${save.control === "tilt" ? "Tilt" : "Drag"} target · ${esc(TS.DIFFICULTY[save.difficulty].name)}</b><br>${esc(courseTarget(save.table, rec))}</p>
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
 `}
@@ -1798,14 +1812,17 @@ function survivorsOver() {
   const newStamps = creditTableStamps(save, g), labels = stampLabels(g.table);
   const key = recordKey(g.table, runControl, g.difficulty);
   const rec = save.records[key] || { clears: 0, bestTime: 0, bestOvertime: 0, bestScore: 0 };
+  const targetBefore = courseTarget(g.table, rec);
   const isBest = !controlSwitched && g.score > rec.bestScore;
   if (!controlSwitched) {
     if (g.cleared) rec.clears++;
+    if (g.bossesBeaten > 0) rec.midBeaten = true;
     rec.bestTime = Math.max(rec.bestTime, Math.floor(Math.min(600, g.clock)));
     if (g.overtime) rec.bestOvertime = Math.max(rec.bestOvertime, Math.floor(g.overtimeScore));
     rec.bestScore = Math.max(rec.bestScore, Math.floor(g.score));
     save.records[key] = rec;
   }
+  const targetAfter = courseTarget(g.table, rec);
   const tod = runTod, owner = fullGame();
   runTod = false;
   // The first Bistro clear shows a one-time look at the next table.
@@ -1841,6 +1858,7 @@ function survivorsOver() {
       <div><b>${g.bossesBeaten}</b><small>Bosses beaten</small></div>
       <div><b>+${coins}</b><small class="coins-earned">${coinArt(18)} Coins</small></div>
     </div>
+    ${!controlSwitched && !tod ? `<p class="note course-target"><b>${targetAfter !== targetBefore ? "✓ Target reached · Next" : "Your target"}</b> · ${esc(targetAfter)}</p>` : ""}
     ${unlockedNow.length ? `<div class="won"><b>${esc(TS.CHARACTERS[g.character].name)} mastery</b>${unlockedNow.map((m) => `<span>✓ ${esc(m.name)}: ${esc(m.text)}</span>`).join("")}</div>` : ""}
     ${newStamps.length ? `<div class="won"><b>${uiIcon("star")}Table stamps earned</b>${newStamps.map((id) => `<span>✓ ${esc(labels[id])}</span>`).join("")}</div>` : ""}
     ${offer}
