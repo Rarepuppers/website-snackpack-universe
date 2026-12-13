@@ -26,8 +26,9 @@ const art=$('art');
 async function imageURL(file) {
   if (!native) return file;
   const {default:src}=await import('./'+file+'.js');
-  const image=await fetch(src);
-  return URL.createObjectURL(await image.blob());
+  // Both native content policies allow local images but block fetching data URLs.
+  const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
 }
 let detailReady=false, loadingDetail=false;
 function showArt(src) {
@@ -38,7 +39,7 @@ function showArt(src) {
 }
 art.alt=chapter.alt;
 art.onerror=()=>{
-  if (detailReady) { detailReady=false; loadingDetail=true; showArt(chapter.image); }
+  if (detailReady) { detailReady=false; loadingDetail=true; void imageURL(chapter.image).then(showArt); }
   else announce('Picture unavailable. Open Places or try again online.',true);
 };
 if (native) {
