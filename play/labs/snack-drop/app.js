@@ -3,7 +3,7 @@
 import { Renderer, TIER_COLORS } from "./render3d.js";
 import { loadAssets, soundData, has, url } from "./assets.js";
 import { CHRISTMAS_EVENT, christmasOpen, christmasSnack } from "./christmas.js";
-import { ORDERS, ORDERS_VERSION, orderOutcome } from "./orders.js";
+import { ORDERS, ORDERS_VERSION, orderOutcome, unlocked, goldEarned, lessonFor, LESSONS } from "./orders.js";
 import { regularKey, dailyKey, scoreRows, recordScore, recentDates, trimDaily, cleanInitials, pendingScore } from "./scoreboards.js";
 
 const SD = window.SnackDrop;
@@ -315,7 +315,8 @@ function resumeOwner(m, create = false) { return m === "christmas" ? christmasSa
 function saveGame() {
   if (BOT || !realGame || !game || game.status !== "playing") return;
   if (mode === "order") {
-    orderProgress(true).runs[activeOrder.id] = { steps, log: dropLog.slice(), snap: game.snapshot() };
+    if (activeOrder.tool) { dirty = false; return; }
+    orderProgress(true).runs[activeOrder.id] = { revision: 1, steps, log: dropLog.slice(-512), snap: game.snapshot() };
     persistSave();
   } else if (mode === "rush") {
     rushSave().resume = { mode, steps, log: dropLog, snap: game.snapshot() };
@@ -365,9 +366,15 @@ function orderProgress(create = false) {
 
 function savedOrder(order) {
   const record = orderProgress()?.runs[order.id], snap = record?.snap;
-  if (snap?.mode === "order" && snap.rules === SD.RULES_VERSION && snap.seed === order.seed &&
-      snap.container === order.container && Number.isInteger(record.steps) && Array.isArray(record.log) &&
-      Array.isArray(snap.made) && snap.made.length === SD.TIERS.length && Array.isArray(snap.snacks) &&
+  if ((record?.revision ?? 1) === 1 && snap?.mode === "order" && snap.rules === SD.RULES_VERSION && snap.seed === order.seed &&
+      snap.container === order.container && Number.isSafeInteger(record.steps) && record.steps >= 0 &&
+      Array.isArray(record.log) && record.log.length <= 512 &&
+      record.log.every(row => Array.isArray(row) && row.length === 2 && row.every(Number.isFinite)) &&
+      Number.isSafeInteger(snap.drops) && snap.drops >= 0 && snap.drops <= (order.maxDrops ?? 100000) &&
+      [snap.time,snap.lastMerge,snap.lastDrop,snap.rand,snap.nextId,snap.aim,snap.wait,snap.chain,snap.maxChain].every(Number.isFinite) &&
+      SD.TIERS[snap.current] && SD.TIERS[snap.next] && Array.isArray(snap.tray) && !snap.tray.length &&
+      (!snap.ticket || typeof snap.ticket === "object" && Object.values(snap.ticket).every(v => typeof v === "boolean")) &&
+      Array.isArray(snap.made) && snap.made.length === SD.TIERS.length && snap.made.every(Number.isSafeInteger) && Array.isArray(snap.snacks) && snap.snacks.length < 256 &&
       snap.snacks.every((snack) => Array.isArray(snack) && snack.length === 11 &&
         Number.isInteger(snack[1]) && SD.TIERS[snack[1]] && snack.every(Number.isFinite))) return record;
   return null;
@@ -378,14 +385,20 @@ function bestOrder(order) {
   return Number.isInteger(drops) && drops > 0 ? drops : null;
 }
 
-function orderUnlocked(index) {
-  return index === 0 || bestOrder(ORDERS[index - 1]) !== null;
+let orderScroll = 0;
+function shopStats() {
+  const completed = orderProgress()?.completed ?? {};
+  const cleared = ORDERS.filter(o => bestOrder(o));
+  const stars = cleared.filter(o => completed[o.id].gold === true || goldEarned(o, bestOrder(o)));
+  const available = ORDERS.filter(o => unlocked(o, completed));
+  const next = available.find(savedOrder) ?? available.find(o => !bestOrder(o));
+  return { cleared, stars, next };
 }
 
 function startOrder(id, fresh = false) {
-  const index = ORDERS.findIndex((order) => order.id === id);
-  if (index < 0 || !orderUnlocked(index)) return;
-  const order = ORDERS[index];
+  const order = ORDERS.find(o => o.id === id);
+  if (!order || !unlocked(order, orderProgress()?.completed ?? {})) return;
+  if (ordersPickerOpen()) orderScroll = $("sheet").scrollTop;
   start("order", fresh ? null : savedOrder(order), null, { order, container: order.container });
 }
 
@@ -393,38 +406,105 @@ function ordersPickerOpen() {
   return $("veil").classList.contains("on") && Boolean($("sheet").querySelector(".orders-picker"));
 }
 
+function orderLabel() {
+  const { cleared, next } = shopStats();
+  return next ? (savedOrder(next) ? "Continue" : "Next") + " · " + next.title : cleared.length + " stamps · Shop complete";
+}
+
 function ordersSheet() {
   paused = true;
+  const { cleared, stars, next } = shopStats();
+  const progress = orderProgress(true);
+  const count = cleared.length;
+  const biggest = Number.isInteger(save.biggest) && SD.TIERS[save.biggest] ? save.biggest : 0;
+  const fitted = count === ORDERS.length;
+  const selected = Number.isInteger(progress.display) && progress.display >= 0 && progress.display <= biggest ? progress.display : 0;
+  const item = SD.TIERS[selected];
+  const trim = stars.length >= 3 && progress.trim === "berry" ? "berry" : "mint";
+  const milestone = fitted ? "Window complete" : count >= 4 ? "6 stamps · Display case" : count ? "4 stamps · Light the sign" : "First stamp · Pin a receipt";
   openSheet(`
     <h2 id="sheet-title">Orders</h2>
     <div class="stack orders-picker">
-      ${ORDERS.map((order, index) => {
-        const unlocked = orderUnlocked(index), resume = unlocked && savedOrder(order);
-        const best = bestOrder(order);
-        const status = !unlocked ? "Finish Make a Donut to unlock" : resume ? "Continue saved Order"
-          : best !== null ? `Best finish: ${best} ${best === 1 ? "drop" : "drops"}` : BOXES[order.container].name;
-        return `<button class="btn${unlocked && best === null ? " primary" : ""}"
-          data-order="${order.id}"${unlocked ? "" : " disabled"}>${order.title}<small>${order.objective}</small><small>${status}</small></button>`;
+      <section class="shop-case ${trim} ${count >= 4 ? "lit" : ""} ${stars.length === ORDERS.length ? "gilded" : ""}">
+        <strong>Corner Snack Shop</strong>
+        <div class="stamp-rail" aria-hidden="true">${ORDERS.map(o => `<i class="${cleared.includes(o) ? "ink" : ""}">${stars.includes(o) ? "★" : cleared.includes(o) ? "✓" : "·"}</i>`).join("")}</div>
+        <b>${count}/${ORDERS.length} stamps · ${stars.length} gold</b>
+        <small>${milestone}</small>
+        ${fitted ? `<div class="showcase">
+          <button data-display="-1" aria-label="Previous snack">‹</button>
+          <div>${artIcon("snack_" + item.id, "●")}<b>${item.name}</b></div>
+          <button data-display="1" aria-label="Next snack">›</button>
+        </div><small>${selected ? "Two " + SD.TIERS[selected-1].name + " → " + item.name : "Starter snack"} · ${item.shape === "circle" ? "Rolls into gaps" : item.shape === "box" ? "Build a steady base" : "Tips on a slope"}</small>
+        <small>${biggest < SD.TOP ? "Discover more in Classic or Arcade" : "All snacks discovered"}</small>` : ""}
+        ${stars.length >= 3 ? `<button class="chip" data-trim="${trim === "mint" ? "berry" : "mint"}">Switch to ${trim === "mint" ? "berry" : "mint"} trim</button>` : "<small>3 gold · Choose a trim</small>"}
+      </section>
+      <div class="ticket-actions"><button class="btn" data-act="home">Menu</button>
+        <button class="btn" data-act="practice">Try tools</button></div>
+      ${ORDERS.map((order,index) => {
+        const ready = unlocked(order, progress.completed), best = bestOrder(order);
+        const status = !ready ? "Finish " + order.requires.map(id => ORDERS.find(o => o.id === id).title).join(" or ")
+          : savedOrder(order) ? "Continue saved Order" : best ? "Best · " + best + (best === 1 ? " drop" : " drops")
+          : progress.runs[order.id] ? "Board updated · Restart" : BOXES[order.container].name;
+        const gold = typeof order.gold === "number" ? order.gold + (order.gold === 1 ? " drop" : " drops") : order.gold;
+        return `<button class="btn ticket${next === order ? " primary" : ""}" data-order="${order.id}"${ready ? "" : " disabled"}>
+          <span>${stars.includes(order) ? "★" : best ? "✓" : index+1}</span>
+          <b>${order.title}</b><small>${order.objective}</small><small>${status}${ready ? " · Gold · " + gold : ""}</small></button>`;
       }).join("")}
-      <button class="btn" data-act="home">Menu</button>
     </div>`);
+  $("sheet").scrollTop = orderScroll;
+}
+
+function toolsSheet() {
+  if (realGame) {
+    saveGame();
+    demo(containerFor(save.mode));
+    $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
+  }
+  openSheet(`<h2 id="sheet-title">Tool practice</h2>
+    <p>Try a tool on a sample pile. Your runs stay saved.</p>
+    <div class="stack lessons"><button class="btn" data-act="orders">Back to Orders</button>
+    ${Object.entries(LESSONS).map(([id,copy]) => `<button class="btn" data-lesson="${id}">${toolGlyph(id)} ${SD.TOOLS[id].name}<small>${copy}</small></button>`).join("")}</div>`);
+}
+
+function finishLesson() {
+  game.status = "over";
+  overShown = true;
+  clearRunInput();
+  const tool = activeOrder.tool;
+  openSheet(`<h2 id="sheet-title">${game.toolsUsed ? SD.TOOLS[tool].name + " used" : "Try again"}</h2>
+    <p>${activeOrder.objective}</p>
+    <div class="stack"><button class="btn primary" data-act="practice">Try another tool</button>
+      <button class="btn" data-lesson="${tool}">Try again</button>
+      <button class="btn" data-act="orders">Orders</button></div>`);
 }
 
 function updateOrderHud() {
-  const dropsLeft = activeOrder.maxDrops - game.drops;
-  const count = activeOrder.maxDrops ? String(dropsLeft) : `${game.maxChain} / 3`;
-  const goal = activeOrder.maxDrops ? dropsLeft ? "Drops left · Make a Donut" : "Final drop settling" : "Best chain";
+  if (activeOrder.tool) {
+    $("score").textContent = SD.TOOLS[activeOrder.tool].name;
+    $("bestline").textContent = "Practice";
+    return;
+  }
+  const o = activeOrder, state = game.ticket, left = o.maxDrops - game.drops;
+  const count = o.maxDrops ? left + " left" : `${game.maxChain} / 3`;
+  const goals = {
+    donut: "Make a Donut", chain: "Best chain",
+    counters: state.left ? "Right Wedge" : state.right ? "Left Wedge" : "Both Wedges",
+    lunch: state.donut ? "Sandwich" : "Make a Donut",
+    bank: "Corner Crumb", closing: game.maxChain >= 2 ? "Below green" : "Chain ×2",
+  };
+  const goal = left === 0 ? "Settling…" : goals[o.id];
   if ($("score").textContent !== count) $("score").textContent = count;
   if ($("bestline").textContent !== goal) $("bestline").textContent = goal;
 }
 
 function finishOrder(outcome) {
-  const progress = orderProgress(true);
-  delete progress.runs[activeOrder.id];
-  const complete = outcome === "complete";
+  const progress = orderProgress(true), id = activeOrder.id;
+  delete progress.runs[id];
+  const complete = outcome === "complete", best = bestOrder(activeOrder);
+  const gold = goldEarned(activeOrder, game.drops, game.ticket.banked);
   if (complete) {
-    const best = bestOrder(activeOrder) ?? Infinity;
-    progress.completed[activeOrder.id] = { drops: Math.min(game.drops, best) };
+    progress.completed[id] = { drops: Math.min(game.drops, best ?? Infinity),
+      gold: gold || progress.completed[id]?.gold === true || Boolean(best && goldEarned(activeOrder,best)) };
   }
   persistSave();
   game.status = "over";
@@ -432,22 +512,25 @@ function finishOrder(outcome) {
   clearRunInput();
   updatePreview();
   if (!complete) sound.over();
-  const next = ORDERS[ORDERS.indexOf(activeOrder) + 1];
+  else sample("sfx/new_best", 1, 0.16);
+  const { next, cleared, stars } = shopStats();
   const result = complete
-    ? activeOrder.maxDrops ? `Donut made in ${game.drops} drops.` : `Chain ×${game.maxChain} in ${game.drops} ${game.drops === 1 ? "drop" : "drops"}.`
-    : outcome === "limit" ? "All 20 drops used. Try to merge the Cheese Wedges sooner."
-    : "A snack stayed above the line too long.";
+    ? `${activeOrder.title} · ${game.drops} ${game.drops === 1 ? "drop" : "drops"}${best && game.drops < best ? " · New best" : ""}`
+    : (outcome === "limit" ? "Out of drops. " : "Too long above the line. ") + activeOrder.hint;
+  const reward = !best && ({1:"First receipt pinned!",4:"Shop sign lit!",6:"Display case unlocked!"})[cleared.length];
   openSheet(`
     <h2 id="sheet-title">${complete ? "Order complete" : "Try this Order again"}</h2>
     <p>${result}</p>
+    ${complete ? `<div class="receipt"><b>${gold ? "★ Gold" : best ? "✓ Served" : "✓ Stamped"}</b> · ${cleared.length}/${ORDERS.length} stamps · ${stars.length} gold
+      ${reward ? `<strong>${reward}</strong>` : ""}</div>` : ""}
     <div class="stack">
       ${complete && next ? `<button class="btn primary" data-order="${next.id}">Next Order · ${next.title}</button>` : ""}
-      <button class="btn${complete && next ? "" : " primary"}" data-order-retry="${activeOrder.id}">Retry Order</button>
-      <button class="btn" data-act="orders">Orders</button>
+      ${complete && !next ? '<button class="btn primary" data-act="orders" data-window>View shop window</button>' : ""}
+      <button class="btn${complete ? "" : " primary"}" data-order-retry="${id}">Retry Order</button>
+      ${complete && !next ? "" : '<button class="btn" data-act="orders">Orders</button>'}
       <button class="btn" data-act="home">Menu</button>
     </div>`);
 }
-
 // Dev only (?dev=1): the seed and every drop, which replays this exact game in dev/sim.js.
 function gameCode() {
   return JSON.stringify({ rules: mode === "rush" ? SD.RUSH_VERSION : SD.RULES_VERSION, seed: game.seed, mode, container: game.container,
@@ -571,7 +654,7 @@ function home(keepStarterOpen = false) {
       </button>`}
       ${dailyButton}
       ${dailyRun && dailyRun.day !== dayKey() ? '<button class="btn" data-go="daily">Today’s Daily Drop</button>' : ""}
-      <button class="btn" data-act="orders">Orders<small>Short offline challenges</small></button>
+      <button class="btn" data-act="orders">Orders<small>${orderLabel()}</small></button>
       <button class="btn" data-act="scores">Scores</button>
       </div>
       <div class="shop-heading">Mode</div>
@@ -802,6 +885,7 @@ function showScores(selectedMode = "classic", crate = save.container, date = day
 
 function closeScoreSheet() {
   // The native Back handler also uses this path for secondary menu sheets.
+  if ($("veil").classList.contains("on") && $("sheet").querySelector(".lessons")) { ordersSheet(); return true; }
   if (ordersPickerOpen()) { home(); return true; }
   if (!scoresState) return false;
   const back = scoresState.back;
@@ -928,6 +1012,26 @@ function overSheet() {
 $("sheet").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   sound.wake();
+  if (b.dataset.lesson) {
+    const order = lessonFor(b.dataset.lesson);
+    if (order) start("order", null, null, {order, container: order.container});
+    return;
+  }
+  if (b.dataset.act === "practice") {
+    if (ordersPickerOpen()) orderScroll = $("sheet").scrollTop;
+    return toolsSheet();
+  }
+  if (b.dataset.display || b.dataset.trim) {
+    const progress = orderProgress(true);
+    orderScroll = $("sheet").scrollTop;
+    const max = (save.biggest ?? 0) + 1;
+    if (b.dataset.display) progress.display = ((progress.display || 0) + Number(b.dataset.display) + max) % max;
+    if (b.dataset.trim) progress.trim = b.dataset.trim;
+    persistSave();
+    ordersSheet();
+    $("sheet").querySelector(b.dataset.trim ? "[data-trim]" : `[data-display="${b.dataset.display}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (b.dataset.order) return startOrder(b.dataset.order);
   if (b.dataset.orderRetry) return startOrder(b.dataset.orderRetry, true);
   if (b.dataset.go) {
@@ -952,6 +1056,7 @@ $("sheet").addEventListener("click", (e) => {
       demo(containerFor(save.mode));
       $("hud").hidden = $("ladder").hidden = $("milestone").hidden = true;
     }
+    if (b.closest(".shop") || b.hasAttribute("data-window")) orderScroll = 0;
     return ordersSheet();
   }
   if (act === "cancel-restart") return cancelRestart();
@@ -1181,7 +1286,7 @@ function updateTip() {
   if (!NATIVE) return;
   let text = "";
   const tips = save.tips;
-  if (!BOT && mode !== "order" && realGame && !paused && game.status === "playing" && !tips.off && !armed) {
+  if (!BOT && mode !== "order" && realGame && !paused && game.status === "playing" && !tips.off && !armed && !game.danger && !(game.chain >= 2 && game.time - game.lastMerge < 1.1)) {
     if (!tips.dropped) text = pressing ? "Let go to drop." : "Touch and drag to aim.";
     else if (lesson || pendingLessons.size) {
       if (!lesson) {
@@ -1239,6 +1344,7 @@ function updateTray() {
   const on = !!(game && game.rules && game.rules.tools && realGame);
   tray.hidden = !on;
   if (!on) return;
+  if (game.tray.length < SD.TOOL_EARN.slots) tray.classList.remove("full-tray");
   shakeReady = canShake();
   if (NATIVE) tray.setAttribute("aria-label", `Tools, ${game.tray.length} of ${SD.TOOL_EARN.slots} slots filled`);
   const slots = [];
@@ -1376,7 +1482,7 @@ function handle(ev, mergeThisStep) {
     if (!REDUCED && ev.tier >= 8) hitStop = 0.06;
     if (!REDUCED && ev.tier >= 9) { slowFor = 0.3; view.pushTo(ev.x, ev.y, 0.25); }
   }
-  if (ev.type === "toolFull" && NATIVE) toast("Tool tray full · use a tool to make room");
+  if (ev.type === "toolFull" && NATIVE) tray.classList.add("full-tray");
   if (ev.type === "tool") { updateTray(); if (ev.why !== "start") toast(ev.why === "rare" ? "Rare tool: Earthquake!" : "New tool: " + SD.TOOLS[ev.id].name); sound.tool("get"); }
   if (ev.type === "swap" || ev.type === "spatula" || ev.type === "levelup") { updateTray(); sound.tool(ev.type); }
   if (ev.type === "swap") updatePreview();
@@ -1387,7 +1493,7 @@ function handle(ev, mergeThisStep) {
     const used = ev.type === "shake" ? ev.kind : ev.type;
     if (TOOL_TIPS[used] || ev.type === "packed") dirty = true;
     if (TOOL_TIPS[used]) teach("toolTray", "The tray holds up to three tools. Chains and scores earn more.");
-    if (TOOL_TIPS[used] && !save.tips.tools.includes(used)) {
+    if (mode !== "order" && TOOL_TIPS[used] && !save.tips.tools.includes(used)) {
       save.tips.tools.push(used);
       persistSave();
       updateTip();
@@ -1461,13 +1567,19 @@ function frame(now) {
       }
       game.events.length = 0;
       acc -= SD.STEP; n++;
-      if (activeOrder) {
+      if (activeOrder?.tool) {
+        if (game.status === "over" || (game.toolsUsed && !game.shake && game.time - game.ticket.usedAt >= 1.4)) {
+          finishLesson();
+          break;
+        }
+      } else if (activeOrder) {
         const outcome = orderOutcome(activeOrder, game, DONUT_TIER);
         if (outcome) { finishOrder(outcome); break; }
       }
     }
     if (n === 6) acc = 0;
     view.alpha = Math.min(1, acc / SD.STEP);
+    if (NATIVE && (game.danger || game.chain >= 2 && game.time - game.lastMerge < 1.1)) coach.hidden = true;
     if (activeOrder) updateOrderHud();
     else $("score").textContent = game.score;
     feverHud();

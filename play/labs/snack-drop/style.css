@@ -471,3 +471,61 @@ body.arming #view { cursor: crosshair; }
 .score-rows small { margin-inline-start: 0.35rem; }
 .score-initials { display: grid; gap: 0.5rem; margin-block: 0.7rem; }
 .score-initials input { max-width: 8rem; margin: auto; }
+
+/* The ticket rail lives in the menu. Keep all six boards reachable on short screens. */
+.shop-case {
+  --trim:#156561;
+  background:linear-gradient(135deg,#fff6dd,#ffebc2);
+  border:3px solid var(--trim);
+  border-radius:16px;
+  padding:0 0 10px;
+  overflow:hidden;
+  color:#57391f;
+}
+.shop-case.berry { --trim:#913854; }
+.shop-case.gilded { box-shadow:0 0 0 3px #eeac36; }
+.shop-case strong {
+  display:block;
+  background:var(--trim);
+  color:white;
+  padding:9px 4px;
+  font:700 1.1rem var(--serif);
+}
+.shop-case.lit strong { color:#ffed9f; text-shadow:0 0 8px #ffdb7777; }
+.shop-case small { display:block; margin:4px 8px 0; font-weight:700; }
+.shop-case .chip { margin:8px 0 0; min-height:44px; background:white; color:var(--trim); }
+.stamp-rail, .showcase { display:flex; justify-content:center; gap:5px; margin:10px auto 6px; }
+.stamp-rail i {
+  display:grid; place-items:center; border:1px dashed #b99260; border-radius:50%;
+  width:12%; max-width:32px; aspect-ratio:1; font:800 1.05rem var(--sans, sans-serif);
+}
+.stamp-rail .ink { background:var(--trim); color:#fff2af; border-color:#fff2af; transform:rotate(-9deg); }
+.showcase {
+  align-items:center; justify-content:space-between; margin:10px;
+  background:linear-gradient(120deg,#ebfffa 30%,white 30% 35%,#dcf2ed 35%);
+  border-radius:12px; border-bottom:5px solid var(--trim);
+}
+.showcase button { min-width:44px; min-height:56px; color:var(--trim); font-size:1.8rem; background:none; }
+.showcase .art-icon, .showcase img { display:block; width:50px; height:50px; margin:4px auto; }
+.showcase b { display:block; font-size:.86rem; padding-bottom:5px; }
+.orders-picker .ticket { display:block; text-align:left; padding:12px 10px 12px 48px; position:relative; white-space:normal; }
+.ticket > span {
+  position:absolute; left:9px; top:12px; display:grid; place-items:center;
+  width:30px; height:30px; border-radius:50%; background:#155a55; color:#fff6cd;
+}
+.ticket:disabled > span { background:#75624e; }
+.orders-picker .ticket small { line-height:1.3; }
+.orders-picker .ticket small + small { font-size:.76rem; border-top:1px dashed #77522e55; padding-top:5px; }
+.receipt { color:#155a55; margin:10px auto 16px; border-block:2px dashed #dfb673; padding:12px 4px; }
+.receipt strong { display:block; margin-top:6px; }
+.full-tray::before {
+  content:"Tray full"; position:absolute; top:-15px; padding:1px 7px; font-weight:700;
+  border-radius:10px; background:#523318; color:white; font-size:.72rem; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .receipt { animation:pin-ticket .28s ease-out; }
+  @keyframes pin-ticket { from { transform:translateY(-8px) rotate(-3deg); opacity:.3; } }
+}
+.ticket-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ticket-actions .btn { padding:10px 5px; }
+.lessons .art-icon img, .lessons .art-icon svg { width:26px; height:26px; vertical-align:middle; }

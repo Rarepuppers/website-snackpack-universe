@@ -193,6 +193,7 @@
     var rules = MODES[opts.mode] || MODES.classic;
     var isRush = rules.id === "rush", restore = opts.restore;
     var order = rules.id === "order" ? opts.order : null;
+    if (order?.tool) rules = Object.assign({}, rules, { tools: true });
     var setup = null;
     if (rules.id === "pro" && (!restore || restore.proVersion === PRO_VERSION)) {
       setup = Object.freeze(proSetup(restore ? restore.proSetup : opts.proSetup));
@@ -253,6 +254,8 @@
       chain: 0, lastMerge: -99, danger: 0, events: []
     };
     if (order) {
+      g.ticket = Object.assign({}, restore?.ticket);
+      g.shelf = order.shelf;
       g.current = order.sequence[0] ?? g.current;
       g.next = order.sequence[1] ?? g.next;
     }
@@ -342,6 +345,7 @@
     function useTool(id, target) {
       var s = canUse(id, target);
       if (!s) return false;
+      if (order?.tool) g.ticket.usedAt = g.time;
       g.tray.splice(g.tray.indexOf(id), 1);
       g.toolsUsed++;
       if (TOOLS[id].shake) { startShake(id, target); return true; }
@@ -399,6 +403,12 @@
     world.on("begin-contact", function (c) {
       var left = c.getFixtureA().getBody(), right = c.getFixtureB().getBody();
       var a = left.getUserData(), b = right.getUserData();
+      if (order?.id === "bank" && (a?.crate || b?.crate)) {
+        var crumb = a?.crate ? b : a;
+        var point = c.getWorldManifold(null).points[0];
+        if (crumb?.tier === 0 && crumb.id > order.pile.length && Math.abs(point.x) > H - 0.04 && point.y > 0.6)
+          g.ticket["wall" + crumb.id] = true;
+      }
       land(a, right, c);
       land(b, left, c);
       if (a && b && a.tier != null && a.tier === b.tier) pairs.push([a, b]);
@@ -544,6 +554,16 @@
         var x = (pa.x + pb.x) / 2, y = (pa.y + pb.y) / 2;
         var va = a.body.getLinearVelocity(), vb = b.body.getLinearVelocity();
         var tier = a.tier;
+        if (order?.id === "counters" && tier === 2 && Math.abs(x) > 0.3)
+          g.ticket[x < 0 ? "left" : "right"] = true;
+        if (order?.id === "lunch") {
+          if (tier === 3) g.ticket.donut = true;
+          if (tier === 4 && g.ticket.donut) g.ticket.sandwich = true;
+        }
+        if (order?.id === "bank" && (a.id === 1 || b.id === 1)) {
+          g.ticket.matched = true;
+          g.ticket.banked = !!g.ticket["wall" + (a.id === 1 ? b.id : a.id)];
+        }
         g.chain = g.time - g.lastMerge < BALANCE.chainWindow ? g.chain + 1 : 1;
         g.lastMerge = g.time;
         remove(a); remove(b);
@@ -601,6 +621,9 @@
       merges();
       while (rules.tools && g.score >= g.nextToolAt) { g.nextToolAt += TOOL_EARN.every; giveTool(null, "points"); }
       if (rules.tools && g.score >= SHAKE.quakeScore) giveQuake();
+      if (g.shelf) g.belowShelf = g.snacks.every(function (s) {
+        return s.landed && topOf(s) < g.shelf && s.body.getLinearVelocity().length() < 0.15;
+      });
       var worst = 0;
       for (var i = 0; i < g.snacks.length; i++) {
         var s = g.snacks[i];
@@ -631,6 +654,7 @@
           return [s.id, s.tier, p.x, p.y, s.body.getAngle(), v.x, v.y, s.body.getAngularVelocity(), s.born, s.landed ? 1 : 0, s.over];
         })
       };
+      if (order) snap.ticket = Object.assign({}, g.ticket);
       if (g.rush) snap.rush = Object.assign({}, g.rush, {
         active: g.rush.active ? Object.assign({}, g.rush.active) : null,
         rand: rushRand.get(), dropMerges: g.dropMerges
@@ -668,7 +692,8 @@
 
     // The tool a game starts with: the player's choice in Arcade, the same
     // seeded one for everybody in the Daily Drop.
-    if (rules.tools && !restore) giveTool(opts.mode === "daily" ? null : (TOOLS[opts.startTool] ? opts.startTool : "swap"), "start");
+    if (order?.tool) g.tray = [order.tool];
+    else if (rules.tools && !restore) giveTool(opts.mode === "daily" ? null : (TOOLS[opts.startTool] ? opts.startTool : "swap"), "start");
     g.canUse = function (id, target) { return !!canUse(id, target); };
     g.peekUpcoming = function (count) {
       if (count < 1) return [];

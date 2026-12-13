@@ -58,3 +58,52 @@ for (const wait of [0, 120, 600]) {
   assert.equal(orderOutcome(chain, game, donutTier), "complete");
 }
 console.log("Both authored Orders solve with real physics; the preset survives waiting and resume; drop 21 is blocked.");
+
+const { lessonFor, LESSONS, goldEarned, unlocked } = await import("../orders.js");
+const solutions = { counters: [-2.4,2.4], lunch: [0,0,0], bank: [1.98], closing: [-1.42,0,1.42] };
+const completed = {};
+for (const order of ORDERS) {
+  assert(unlocked(order, completed));
+  assert(order.requires.every(id => completed[id]), "Unreachable or cyclic prerequisite");
+  completed[order.id] = true;
+  if (!(order.id in solutions)) continue;
+  for (const wait of [0,120,600]) {
+    let run = gameFor(order);
+    step(run, wait);
+    assert.equal(run.merges, 0);
+    for (const aim of solutions[order.id]) {
+      assert(run.drop(aim));
+      step(run, 220);
+      run = gameFor(order, run.snapshot());
+      step(run, 2);
+    }
+    assert.equal(orderOutcome(order, run, donutTier), "complete", order.id);
+    assert(goldEarned(order, run.drops, run.ticket.banked));
+  }
+  const miss = gameFor(order);
+  for (let n=0;n<order.maxDrops;n++) {
+    miss.drop(order.id === "lunch" ? 0.6 : order.id === "closing" ? -3 : -2.4);
+    step(miss, 220);
+  }
+  assert(!miss.canDrop());
+  assert.notEqual(orderOutcome(order, miss, donutTier), "complete", order.id);
+}
+const counters = ORDERS.find(o => o.id === "counters");
+for (const gap of [60,120,220]) for (let i=-30;i<=30;i++) {
+  const run = gameFor(counters);
+  for (let n=0;n<counters.maxDrops;n++) {
+    run.drop(i/10);
+    step(run,gap);
+  }
+  step(run,220);
+  assert.notEqual(orderOutcome(counters,run,donutTier),"complete",String(i));
+}
+for (const id of Object.keys(LESSONS)) {
+  const run = gameFor(lessonFor(id));
+  assert.deepEqual(run.tray, [id]);
+  run.step({tool:{id,target:id === "bump" ? "l" : 1}});
+  step(run,180);
+  assert.equal(run.toolsUsed,1);
+  assert(!run.shake);
+}
+console.log("Four new Orders, gold solutions, misses, stable presets, 183 fixed-aim trials and six tools passed.");

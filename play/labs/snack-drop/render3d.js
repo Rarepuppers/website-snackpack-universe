@@ -268,6 +268,9 @@ export class Renderer {
     // The line snacks must stay under.
     const dangerColor = this.dangerOpacity > 0.35 ? "#d64d43" : "#ee6b5f";
     this.line = mesh(new THREE.BoxGeometry(2 * H, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: dangerColor, transparent: true, opacity: 0.45 }), 0, SD.CONTAINERS[this.containerId].line, depth / 2);
+    this.shelf = mesh(new THREE.BoxGeometry(2 * H, 0.055, 0.06), new THREE.MeshBasicMaterial({ color: "#26bb87" }), 0, 0, depth / 2);
+    this.shelf.visible = this.shelf.castShadow = false;
+    s.add(this.shelf);
     this.line.castShadow = false; s.add(this.line);
     const dash = new THREE.BoxGeometry(0.3, 0.07, 0.07);
     this.dashes = [];
@@ -711,6 +714,8 @@ export class Renderer {
     this.nextShow.rotation.y = Math.sin(performance.now() / 700) * 0.45;
     this.nextShow.visible = !this.hudPreview && g.status === "playing" && !(g.rules && g.rules.hideNext);
     // The line sits where this game's rules put it (Pro is lower).
+    this.shelf.visible = Boolean(g.shelf);
+    if (g.shelf) this.shelf.position.y = g.shelf;
     if (this.line.position.y !== g.line) this.setDangerLine(g.line);
     // Fever: the trim glows warm gold and pulses.
     const fv = g.fever > 0 ? Math.min(1, g.fever / 1.2) * (0.65 + 0.35 * Math.sin(performance.now() / 120)) : 0;
