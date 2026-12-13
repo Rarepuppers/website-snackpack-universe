@@ -35,6 +35,7 @@
   <ol id="starting-grid" class="starting-grid" aria-label="Starting grid" hidden></ol>
   <div id="race-message" class="race-message" aria-live="polite"></div>
   <p id="ghost-label" class="ghost-label" hidden></p>
+  <span id="incoming" hidden>↑ Soda rocket</span>
   <p id="wrong" class="wrong" hidden>Wrong way</p>
   <div id="drive" hidden>
     <div id="steering-hint" class="steering-hint" hidden>
@@ -76,9 +77,25 @@
       <p id="intro">Four races on Mabel Crumb’s kitchen counter.</p>
       <p id="race-medal" class="race-medal" hidden></p>
       <p id="status" role="status" hidden></p>
+      <p id="save-warning" role="alert" hidden>Progress isn’t saved. <button id="retry-save">Try again</button></p>
       <ol id="results" class="results" hidden></ol>
+      <div id="fitting" hidden>
+        <canvas width="300" height="170" id="kart-view" aria-label="Kart preview"></canvas>
+        <div><strong id="part-name"></strong><small id="part-note"></small>
+          <button id="fit-part" type="button"></button></div>
+      </div>
       <div id="garage" class="garage" hidden></div>
+      <button type="button" id="bonus-drive" hidden>Drive Lunchbox Loop</button>
       <p id="loading" aria-live="polite">Setting the grid…</p>
+      <button type="button" id="ghost-challenge-open" hidden>Ghost Challenge</button>
+      <section id="ghost-setup" aria-label="Ghost Challenge setup" hidden>
+        <div id="ghost-filters">
+          <label>Track<select id="ghost-course"></select></label>
+          <label>Class<select id="ghost-class"></select></label>
+          <label id="ghost-choice">Ghost<select id="ghost-target"></select></label>
+        </div>
+        <p id="ghost-target-details" aria-live="polite"></p>
+      </section>
       <div class="actions" id="actions" hidden>
         <button type="button" id="primary">Start Cup</button>
         <button type="button" id="secondary" hidden>Practice</button>

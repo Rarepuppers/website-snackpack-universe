@@ -6,9 +6,12 @@ const TRANSIENTS = {
   bump: { duration: 0.095, frequency: 242, fall: 0.60, tone: 0.48, noise: 0.49 },
   pickup: { duration: 0.065, frequency: 780, fall: 1.22, tone: 0.42, noise: 0.10 },
   shield: { duration: 0.18, frequency: 520, fall: 0.65, tone: 0.55, noise: 0.13 },
+  pad: { duration: 0.16, frequency: 1040, fall: 0.98, tone: 0.28, noise: 0.03, overtone: 0.08 },
+  boost: { duration: 0.24, frequency: 390, fall: 2.5, tone: 0.33, noise: 0.04, attack: 0.02 },
+  espresso: { duration: 0.26, frequency: 250, fall: 0.62, tone: 0.10, noise: 0.47, attack: 0.015 },
 };
 
-function transient(context, { duration, frequency, fall, tone, noise }) {
+function transient(context, { duration, frequency, fall, tone, noise, attack = 0.003, overtone = 0 }) {
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
   const samples = buffer.getChannelData(0);
@@ -20,8 +23,8 @@ function transient(context, { duration, frequency, fall, tone, noise }) {
     phase += 2 * Math.PI * frequency * (1 + (fall - 1) * progress) / rate;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     filtered += ((seed / 0x80000000 - 1) - filtered) * 0.32;
-    const envelope = Math.min(1, i / (rate * 0.003)) * (1 - progress) ** 3;
-    samples[i] = envelope * (tone * Math.sin(phase) + noise * filtered);
+    const envelope = Math.min(1, i / (rate * attack)) * (1 - progress) ** 3;
+    samples[i] = envelope * (tone * Math.sin(phase) + overtone * Math.sin(2 * phase) + noise * filtered);
   }
   return buffer;
 }
@@ -162,9 +165,8 @@ export function createSound() {
     cue(event) {
       if (!engine || muted || (!playing && event.type !== 'podium')) return;
       if (event.type === 'tier') source(`drift_tier_${event.tier}`, cueLevel);
-      if (event.type === 'boost' || event.type === 'pad') {
-        source(`drift_tier_${event.tier}`, cueLevel).playbackRate.value = 1.19;
-      }
+      if (event.type === 'pad') source('pad', cueLevel);
+      if (event.type === 'boost') source('boost', cueLevel).playbackRate.value = 0.88 + event.tier * 0.08;
       if (event.type === 'bump' || event.type === 'wall') {
         if (context.currentTime - lastImpact < 0.085) return;
         lastImpact = context.currentTime;
@@ -175,12 +177,16 @@ export function createSound() {
         bump.playbackRate.value = 0.97 + event.strength * 0.11;
         bump.addEventListener('ended', () => level.disconnect(), { once: true });
       }
+      if (event.type === 'fire' && event.item === 'espresso') {
+        source('espresso', cueLevel);
+        return;
+      }
       const track = { item: 'pickup', 'item-ready': 'item-ready', fire: 'item-fire',
         shield: 'shield', hit: 'item-hit', podium: 'podium' }[event.type];
       if (track) {
         const cue = source(track, cueLevel);
         if (event.type === 'fire') {
-          cue.playbackRate.value = { shield: 0.83, peel: 0.94, espresso: 1.09, sugar: 1.20, rocket: 1.32 }[event.item] ?? 1;
+          cue.playbackRate.value = { shield: 0.83, peel: 0.94, sugar: 1.20, rocket: 1.32 }[event.item] ?? 1;
         }
       }
     },

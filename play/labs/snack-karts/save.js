@@ -1,10 +1,11 @@
 import { GHOST_HZ, GHOST_POSE_LIMIT } from './ghost.js';
-import { bonusUnlocked } from './data/content.js';
+import { CUPS, bonusUnlocked } from './data/content.js';
 import { RACERS } from './data/racers.js';
 
 const KEY = 'snackkarts_save_v1';
 const cupValid = cup => cup && Number.isInteger(cup.seed) && Number.isInteger(cup.racer) &&
-  !!RACERS[cup.racer] && Array.isArray(cup.results) && cup.results.length <= 4 &&
+  !!RACERS[cup.racer] && Number.isInteger(cup.cupIndex ?? 0) && !!CUPS[cup.cupIndex ?? 0] &&
+  Array.isArray(cup.results) && cup.results.length <= CUPS[cup.cupIndex ?? 0].tracks.length &&
   cup.results.every(order => Array.isArray(order) && order.length === 6 && new Set(order).size === 6 &&
     order.every(id => Number.isInteger(id) && id >= 0 && id < 6));
 const entries = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -26,7 +27,7 @@ export function loadSave() {
   try { cached = parsedSave(localStorage.getItem(KEY)); } catch {}
   const native = parsedSave(globalThis.snackKartsNativeSave);
   const value = (native && (native.savedAt ?? 0) >= (cached?.savedAt ?? 0) ? native : cached) ?? {};
-  const cup = cupValid(value.cup) ? { ...value.cup, cupIndex: [0,1,2].includes(value.cup.cupIndex) ? value.cup.cupIndex : 0,
+  const cup = cupValid(value.cup) ? { ...value.cup, cupIndex: value.cup.cupIndex ?? 0,
     raceClass: ['100','150','mirror'].includes(value.cup.raceClass) ? value.cup.raceClass : '100' } : null;
   const trophies = filtered(value.trophies, item => Number.isInteger(item) && item >= 0 && item <= 2);
   if (Number.isInteger(value.best) && value.best >= 0 && value.best < 3 && trophies['0:100'] === undefined)
@@ -34,6 +35,7 @@ export function loadSave() {
   return {
     schema: 2, savedAt: Number.isFinite(value.savedAt) ? value.savedAt : 0, settings: entries(value.settings),
     cup, trophies, kitchenComplete: bonusUnlocked({ ...value, cup, trophies }),
+    breakfastRibbon: value.breakfastRibbon === true,
     tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
     stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),
     times: filtered(value.times, time => Number.isFinite(time) && time > 0),
@@ -45,12 +47,21 @@ export function loadSave() {
 
 export function writeSave(save) {
   save.savedAt = Math.max(Date.now(), save.savedAt + 1);
-  const value = JSON.stringify(save);
+  // Keep records and progress when optional replay poses exceed the native envelope.
+  let value = JSON.stringify(save);
+  if (window.ReactNativeWebView && value.length > 720000) {
+    const ghosts = { ...save.ghosts };
+    for (const key of Object.keys(ghosts)) {
+      delete ghosts[key];
+      value = JSON.stringify({ ...save, ghosts });
+      if (value.length <= 720000) break;
+    }
+    if (value.length > 720000) return false;
+  }
   try {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'save', data: value }));
-    localStorage.setItem(KEY, value);
-    return true;
-  } catch {
-    return !!window.ReactNativeWebView;
-  }
+  } catch { return false; }
+  try { localStorage.setItem(KEY, value); }
+  catch { return !!window.ReactNativeWebView; }
+  return true;
 }

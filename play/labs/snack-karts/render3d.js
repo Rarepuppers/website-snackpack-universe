@@ -6,6 +6,7 @@ import { CUP_RIVALS, RACERS, STARTER_RACERS } from './data/racers.js';
 import { edition } from './data/content.js';
 import { SURFACES } from './surfaces.js';
 import { courseEdges, edgePoint, walkKerb } from './course-edges.js';
+import { kitchenScene, bakeryExit } from './kitchen.js';
 import { COURSE_ART, tabletop } from './course-art.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -465,13 +466,27 @@ function buildCourse(scene, track, models, low = false) {
       boundary: strip(track, 6, 0.18, -0.007, 0xef775c, mark.offset, mark.s - mark.span / 2, mark.span),
     } : null;
     if (guide) scene.add(guide.approach, guide.boundary);
+    if (mark.type === 'toast') {
+      guide.boundary.material.color.set(0xffce43);
+      for (const sign of [-1,1]) {
+        const start = mark.s - mark.span/2 - 2.3;
+        scene.add(strip(track, 5, .26, .018, 0xffd348,
+          s => mark.offset + sign * .65 * (1 - (s-start)/1.25), start, 1.25));
+      }
+    }
     return { mark, instances, guide };
   });
   for (const patch of track.crumbs) {
     const p = track.at(patch.s, patch.side * (track.width / 2 - 0.72));
     setPiece(scene, models.prop_crumb_b, p, p.angle, 0.65);
   }
-  return hazards;
+  if (track.theme === 'breakfast') {
+    for (const side of [-1,1]) {
+      scene.add(strip(track, 22, .18, .013, 0xffedac, side * (track.width / 2 - .44),
+        bakeryExit[0]*track.length, (bakeryExit[1]-bakeryExit[0])*track.length));
+    }
+  }
+  return { hazards, animate:kitchenScene(scene,track,low,vergePosition) };
 }
 
 function makeParticles(scene, textures) {
@@ -559,7 +574,21 @@ function makeKart(scene, models, textures, racer, low) {
   scene.add(shadow);
 
   const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(name => root.getObjectByName(name));
-  for (const wheel of wheels) tint(wheel,racer.wheels);
+  const trims = [];
+  for (const wheel of wheels) {
+    if (racer.wheels !== 'checks') { tint(wheel,racer.wheels); continue; }
+    const geometry = new T.CylinderGeometry(.148,.148,.155,12,1,true).toNonIndexed();
+    geometry.rotateZ(Math.PI/2);
+    const colors = [];
+    for (let i=0;i<geometry.attributes.position.count;i++) {
+      const light = Math.floor(i/6) % 2;
+      colors.push(...(light ? [1,.82,.38] : [.06,.025,.018]));
+    }
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    const trim = new T.Mesh(geometry,new T.MeshStandardMaterial({ vertexColors:true }));
+    wheel.add(trim);
+    trims.push(trim);
+  }
   const driver = root.getObjectByName('Driver');
   const head = root.getObjectByName('Head');
   const badge = new T.Mesh(new T.SphereGeometry(0.055, 8, 6),
@@ -600,7 +629,7 @@ function makeKart(scene, models, textures, racer, low) {
     root,
     dispose() {
       scene.remove(root, shadow);
-      for (const mesh of [shadow, badge, glow, ...sparks]) {
+      for (const mesh of [shadow, badge, glow, ...sparks, ...trims]) {
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
@@ -622,7 +651,9 @@ function makeKart(scene, models, textures, racer, low) {
       shadow.rotation.z = -pose.heading;
       wheelAngle -= kart.speed * frame / 0.143;
       for (const wheel of wheels) wheel.rotation.x = wheelAngle;
-      driver.rotation.z = kart.slip * 0.68;
+      const bounce = !reducedMotion && kart.boost > 0 ? Math.max(0,1 - (kart.boostSource-kart.boost)*6) : 0;
+      root.scale.y *= 1 - .08 * bounce;
+      driver.rotation.z = kart.finish !== null && !reducedMotion ? .15*Math.sin(clock*12) : kart.slip * 0.68;
       head.rotation.y = -kart.slip * 0.48;
       const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
       for (const spark of sparks) {
@@ -702,7 +733,7 @@ export async function createView(canvas, track, low) {
   const course = new T.Group();
   const items = new T.Group();
   scene.add(course, items);
-  let hazardViews = buildCourse(course, track, models, low);
+  let stage = buildCourse(course, track, models, low);
   let currentTrack = track;
   let currentLow = low;
   let boxes = [];
@@ -754,7 +785,7 @@ export async function createView(canvas, track, low) {
       setLighting(race.track);
       currentTrack = race.track;
       currentLow = low;
-      hazardViews = buildCourse(course, race.track, models, low);
+      stage = buildCourse(course, race.track, models, low);
     }
     items.clear();
     tokens.clear();
@@ -832,7 +863,8 @@ export async function createView(canvas, track, low) {
         if (token.type === 'rocket') node.rotation.set(Math.PI / 2, token.angle, 0, 'YXZ');
       }
     }
-    for (const { mark, instances, guide } of hazardViews) {
+    stage.animate(race, reducedMotion);
+    for (const { mark, instances, guide } of stage.hazards) {
       const cycle = (Math.max(0, race.tick) + mark.phase);
       if (['burner','scanner'].includes(mark.type)) {
         const active = cycle % 240 >= 142;
@@ -846,7 +878,7 @@ export async function createView(canvas, track, low) {
       if (mark.type === 'bubbles') {
         for (const [i, { mesh, y }] of instances.entries()) {
           mesh.visible = cycle % 210 < 105;
-          mesh.position.y = y + (0.26 + 0.21 * Math.sin(clock * 6 + i));
+          mesh.position.y = y + (0.26 + (reducedMotion ? 0 : 0.21 * Math.sin(clock * 6 + i)));
         }
       }
     }
@@ -925,6 +957,33 @@ export async function createView(canvas, track, low) {
 
   return {
     reset, render, screenDirection, prepareTrack, prepareRacer,
+    preview(target, racer) {
+      // Render one still with the live kart materials. Reuse the game context.
+      const studio = new T.Scene();
+      studio.background = new T.Color(0xffda99);
+      studio.add(ambient.clone(),key.clone());
+      const camera = new T.OrthographicCamera(-1.14,1.14,.646,-.646,.05,20);
+      camera.position.set(2.5,1.94,3.6);
+      camera.lookAt(0,.35,0);
+      const actor = makeKart(studio,models,textures,racer,false);
+      const ctx = target.getContext('2d');
+      const w = Math.min(canvas.width, canvas.height * target.width / target.height);
+      const h = w * target.height / target.width;
+      const ratio = renderer.getPixelRatio();
+      const viewport = renderer.getViewport(new T.Vector4());
+      try {
+        renderer.setViewport(0,0,w/ratio,h/ratio);
+        renderer.render(studio,camera);
+        ctx.drawImage(canvas,0,canvas.height-h,w,h,0,0,target.width,target.height);
+        if (racer.trail) {
+          ctx.fillStyle = racer.trail;
+          ctx.fillRect(12,target.height-16,target.width-24,6);
+        }
+      } finally {
+        actor.dispose();
+        renderer.setViewport(viewport);
+      }
+    },
     setQuality(value) { low = value; },
     counts: () => ({ triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   };

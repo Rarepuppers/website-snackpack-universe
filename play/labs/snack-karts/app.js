@@ -1,3 +1,4 @@
+import { bakeryExit } from './kitchen.js';
 import { ROUTE_PILOTS } from './route-pilots.js';
 import { assetURL, loadAsset } from './assets.js';
 import { botInput } from './ai.js';
@@ -22,7 +23,7 @@ const canvas = $('race');
 let save = loadSave();
 const native = edition() === 'native';
 let paid = native && globalThis.snackKartsFullGame === true;
-let cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,native ? 2 : 0) : 0;
+let cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,native ? CUPS.length - 1 : 0) : 0;
 let raceClass = '100';
 let trial = null;
 let recordClass = '100';
@@ -71,6 +72,7 @@ const lessonSteps = [
   'Use the Espresso Shot',
 ];
 const CLASS_NAMES = { '100': '100cc', '150': '150cc', mirror: 'Mirror' };
+const GHOST_NAMES = { personal: 'Your ghost', developer: 'Developer ghost' };
 const KART_STYLES = { balanced: 'Steady speed and steering', drift: 'Quicker drift boosts', speed: 'Higher top speed, wider turns' };
 const STAR_GOALS = ['Win a race', 'Release 5 purple boosts', 'Beat the developer time'];
 const FINISH_COINS = [24, 22, 20, 18, 17, 16];
@@ -97,7 +99,13 @@ let steeringCueUsed = false;
 let itemReveal = null;
 let announcement = '';
 let announceUntil = 0;
-let saveFailed = false;
+let saveTimer;
+window.snackKartsSaved = (stamp, ok) => {
+  if (save.savedAt !== stamp) return;
+  clearTimeout(saveTimer);
+  $('save-warning').hidden = ok;
+};
+$('retry-save').onclick = () => persist();
 let lockedContent = null;
 
 function bridge(message) {
@@ -111,7 +119,13 @@ function setText(id, value) {
 
 function persist() {
   save.settings = { ...settings, cupIndex };
-  if (!routePreview) saveFailed = !writeSave(save);
+  if (routePreview) return;
+  const ok = writeSave(save);
+  clearTimeout(saveTimer);
+  if (ok && window.ReactNativeWebView) {
+    const stamp = save.savedAt;
+    saveTimer = setTimeout(() => window.snackKartsSaved(stamp, false), 5000);
+  } else $('save-warning').hidden = ok;
 }
 
 function clearInput() {
@@ -239,6 +253,8 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('setup').hidden = state !== 'settings';
   $('pause-options').hidden = state !== 'pause';
   $('records').hidden = state !== 'records';
+  $('ghost-challenge-open').hidden = state !== 'trials';
+  $('ghost-setup').hidden = state !== 'ghost-challenge';
   $('drive-guide').hidden = state !== 'guide';
   $('item-legend').hidden = state !== 'guide' && state !== 'items';
   $('item-legend-heading').hidden = state === 'items';
@@ -252,6 +268,7 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   $('host').hidden = state !== 'podium';
   $('loading').hidden = state !== 'loading';
   $('perf-report').hidden = !perf || state !== 'race';
+  $('incoming').hidden = true;
   $('wrong').hidden = true;
   $('overlay').scrollTop = 0;
   clearInput();
@@ -261,8 +278,10 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   setText('lesson-tip', '');
   setText('panel-title', heading);
   setText('intro', details);
-  $('status').hidden = !(status || saveFailed);
-  setText('status', status || (saveFailed ? 'Progress could not be saved on this device.' : ''));
+  $('bonus-drive').hidden = state !== 'podium' || save.cup?.cupIndex !== 0 || save.cup?.raceClass !== '100';
+  $('fitting').hidden = state !== 'garage';
+  $('status').hidden = !status;
+  setText('status', status);
   showRows(rows);
   showActions(entries);
   sound.play(state === 'race' && !perf && race.tick >= 0);
@@ -288,6 +307,15 @@ function syncSelectors() {
 }
 
 function garageGoal() {
+  const stars = cupStars(save, 0);
+  if (save.kitchenComplete && save.equipped.wheels !== 'checks' && !save.owned.includes('checks'))
+    return 'Kitchen checks earned · Try them in the Garage.';
+  if (cupIndex === 0 && stars < 5 && (!save.cup || save.cup.results.length === 4))
+    return stars < 2 ? `Pretzel Roadster · ${stars}/2 Kitchen stars` : `Jam Tart Drifter · ${stars}/5 Kitchen stars`;
+  if (paid && cupIndex > 0 && cupStars(save,cupIndex) < 2) {
+    const driver = RACERS.find(entry => entry.goal?.cup === cupIndex);
+    if (driver) return `${driver.kart} · ${cupStars(save,cupIndex)}/2 stars here`;
+  }
   const next = GARAGE.find(item => item.price > 0 && !save.owned.includes(item.id)
     && garageAvailable(save, item, native, paid));
   if (!next) return 'Find your next star in Track Records.';
@@ -466,6 +494,59 @@ function menu() {
   if (!perf) showHomeRaces();
 }
 
+function showTrials() {
+  panel('trials', 'Time Trials', `Selected track · ${TRACK_NAMES[$('practice-track').value]}`,
+    [['Time Trial', () => timeTrial()], ['Daily Trial', () => timeTrial(true)], ['Back', menu]]);
+}
+
+function showGhostChallenge({ id = $('practice-track').value, classId = raceClass, ghost } = {}) {
+  if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
+  const courses = [...CUPS.flatMap(cup => cup.tracks), BONUS_TRACK]
+    .filter(track => applicable('trial', { cup:CUPS.findIndex(cup => cup.tracks.includes(track)),
+      track, classId:'100', racer:settings.racer }));
+  const course = $('ghost-course');
+  course.replaceChildren(...courses.map(track => new Option(TRACK_NAMES[track], track)));
+  if (courses.includes(id)) course.value = id;
+  panel('ghost-challenge', 'Ghost Challenge', '', []);
+  updateGhostChallenge(classId, ghost);
+}
+
+function updateGhostChallenge(preferredClass, preferredGhost) {
+  const id = $('ghost-course').value;
+  const cup = CUPS.findIndex(cup => cup.tracks.includes(id));
+  const classes = Object.keys(CLASS_NAMES)
+    .filter(classId => applicable('trial', { cup, track:id, classId, racer:settings.racer }));
+  const classSelect = $('ghost-class');
+  classSelect.replaceChildren(...classes.map(classId => new Option(CLASS_NAMES[classId], classId)));
+  if (classes.includes(preferredClass)) classSelect.value = preferredClass;
+  const classId = classSelect.value;
+  const key = `${id}:${classId}`;
+  const best = save.times[key];
+  const personal = save.ghosts[key];
+  const developer = developers.get(key);
+  const targets = [];
+  if (best && personal?.poses.length) targets.push({ ghost:'personal', replay:personal, tick:best });
+  if (developer?.tick > 0 && developer.poses?.length) {
+    targets.push({ ghost:'developer', replay:developer, tick:developer.tick });
+  }
+  const ghostSelect = $('ghost-target');
+  ghostSelect.replaceChildren(...targets.map(target => new Option(GHOST_NAMES[target.ghost], target.ghost)));
+  if (targets.some(target => target.ghost === preferredGhost)) ghostSelect.value = preferredGhost;
+  $('ghost-choice').hidden = targets.length === 0;
+  const challenge = targets.find(target => target.ghost === ghostSelect.value);
+  const missingReplay = best && !personal?.poses.length ? 'Your best time has no saved ghost.' : '';
+  setText('ghost-target-details', [
+    challenge ? `Target time ${formatTime(challenge.tick)}` : 'Run a Time Trial to record a ghost for this track and class.',
+    missingReplay,
+  ].filter(Boolean).join(' '));
+  showActions([
+    [challenge ? 'Race ghost' : 'Start Time Trial', () => timeTrial(false, {
+      id, classId, fromChallenge:true, ghost:challenge?.ghost, challenge,
+    })],
+    ['Back', showTrials],
+  ]);
+}
+
 function showRecords() {
   const classes = $('record-class');
   classes.replaceChildren(...Object.entries(CLASS_NAMES).map(([value, label]) => new Option(label, value)));
@@ -510,6 +591,12 @@ function showRecords() {
       item.textContent = `${stars[i] ? '★ Earned' : '☆ Open'} · ${goal}`;
       list.append(item);
     }
+    if (track === 'breakfast-dash') {
+      const ribbon = document.createElement('li');
+      ribbon.textContent = save.breakfastRibbon ? 'Bakery ribbon earned' :
+        'Bakery ribbon · Release a drift between the flour lines and finish in Practice or Cup.';
+      list.append(ribbon);
+    }
     const buttons = document.createElement('div');
     buttons.className = 'extra-actions';
     const options = [];
@@ -540,29 +627,69 @@ function openOffer() {
     count: CUPS.slice(1).flatMap(cup => cup.tracks).length, karts: paidRacers.length } });
 }
 
-function showGarage(message = '') {
-  panel('garage','Garage','Spend earned coins or equip a cosmetic.',[['Menu',menu]],[],
+function isEquipped(item) {
+  const id = save.equipped[item.slot] ?? {paint:'stock', wheels:'classic', trail:'spark', body:'signature'}[item.slot];
+  return id === item.id && garageAvailable(save,item,native,paid);
+}
+let previewRequest = 0;
+function previewPart(item) {
+  const request = ++previewRequest;
+  const equipped = isEquipped(item);
+  const available = garageAvailable(save,item,native,paid);
+  const owned = item.free || (item.paid && paid) || save.owned.includes(item.id);
+  const offer = item.paid && !paid;
+  const enough = owned || save.coins >= item.price;
+  const driver = RACERS[settings.racer];
+  const gear = equipment(save,native,paid);
+  gear[item.slot] = item.slot === 'body' ? item.id : item.color;
+  const target = $('kart-view');
+  target.hidden = true;
+  view.prepareRacer(driver.id).then(() => {
+    if (request !== previewRequest || mode !== 'garage') return;
+    target.hidden = false;
+    view.preview(target, { ...gear, model:driver.id, livery:gear.paint, color:driver.color });
+  }).catch(() => { if (request === previewRequest) target.hidden = true; });
+  setText('part-name', item.name);
+  setText('part-note', item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
+    !available && !offer ? `Earn ${item.stars} stars` :
+    `${driver.short} · ${KART_STYLES[driver.archetype]} · Cosmetic only`);
+  const fit = $('fit-part');
+  fit.disabled = equipped || (!offer && (!available || !enough));
+  fit.textContent = equipped ? 'Equipped' : offer ? 'Full Game' : !available ? 'Locked' : owned ? 'Equip' :
+    enough ? `Buy · ${item.price} coins` : `${item.price - save.coins} more coins`;
+  fit.onclick = () => {
+    if (offer) { openOffer(); return; }
+    if (fit.disabled || request !== previewRequest) return;
+    if (!owned) { save.coins -= item.price; save.owned.push(item.id); }
+    if (item.kitchen && !save.owned.includes(item.id)) save.owned.push(item.id);
+    save.equipped[item.slot] = item.id;
+    persist();
+    const top = $('garage').scrollTop;
+    showGarage(item.name + ' equipped', item.id);
+    $('garage').scrollTop = top;
+  };
+}
+function showGarage(message = '', selected = save.kitchenComplete ? 'checks' : save.equipped.paint) {
+  panel('garage','Garage','Select a part to preview it on your kart.',[['Menu',menu]],[],
     message || `${save.coins} coins · ${starTotal(save)} stars`);
   const rows = GARAGE.filter(item => native || !item.native && !item.paid).map(item => {
     const button = document.createElement('button');
-    const equipped = save.equipped[item.slot] === item.id;
+    const equipped = isEquipped(item);
     const owned = item.free || (item.paid && paid) || save.owned.includes(item.id);
     const available = garageAvailable(save,item,native,paid);
-    button.disabled = equipped || (!available && !item.paid) || (!owned && !item.paid && save.coins < item.price);
+    button.dataset.part = item.id;
     const name = document.createElement('span'); name.textContent = item.name;
     const state = document.createElement('small'); state.textContent = equipped ? 'Equipped' : item.paid && !paid ? 'Full Game' :
-      !available ? `${item.stars} stars` : owned ? 'Equip' : `${item.price} coins`;
+      !available ? item.kitchen ? 'Finish Cup' : `${item.stars} stars` : owned ? 'Owned' : `${item.price} coins`;
     button.append(name,state);
     button.onclick = () => {
-      if (!available && item.paid) { openOffer(); return; }
-      if (!owned) { save.coins -= item.price; save.owned.push(item.id); }
-      save.equipped[item.slot] = item.id;
-      persist();
-      showGarage(`${item.name} equipped`);
+      for (const row of rows) row.setAttribute('aria-pressed', String(row === button));
+      previewPart(item);
     };
     return button;
   });
   $('garage').replaceChildren(...rows);
+  (rows.find(row => row.dataset.part === selected) ?? rows[0]).click();
 }
 
 function announce(text, ticks = 155) {
@@ -608,7 +735,8 @@ function showHeldItem() {
   button.toggleAttribute('data-sugar', id === 'sugar' && !itemReveal);
   setText('item-name', itemReveal ? 'Choosing…' : item?.name ?? 'No item');
   $('item-cue').hidden = button.disabled;
-  setText('item-cue', keyboardActive ? 'F to use' : 'Tap to use');
+  const verb = { rocket:'chase', peel:'drop', shield:'guard', espresso:'boost', sugar:'rush' }[id] ?? 'use';
+  setText('item-cue', (keyboardActive ? 'F to ' : 'Tap to ') + verb);
   button.setAttribute('aria-label', itemReveal ? 'Choosing item' : item ? `Use ${item.name}` : 'No item');
 }
 
@@ -637,6 +765,8 @@ function showSteeringCue() {
 
 function hud() {
   const player = race.player;
+  $('incoming').hidden = !race.objects.some(token => token.type === 'rocket' && token.target === player.id &&
+    player.progress - token.progress < 15);
   const place = standings(race).indexOf(player) + 1;
   setText('place', `${place} / ${race.karts.length}`);
   setText('lap', `${Math.min(race.track.laps, player.lap + 1)} / ${race.track.laps}`);
@@ -720,7 +850,19 @@ function raceEvents(events) {
     if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
       bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
     }
-    if (event.type === 'hit') announce('Spun out · Steer back onto your line', 95);
+    if (event.type === 'shield') announce('Shield saved you!', 70);
+    if (event.type === 'hit') {
+      const cause = { rocket:'Soda rocket', peel:'Cheese peel', sugar:'Sugar Rush', bubbles:'Bubbles',
+        burner:race.track.theme === 'checkout' ? 'Scanner' : 'Burner' }[event.source];
+      announce((cause || 'Spun out') + ' · Steer back on line', 95);
+    }
+    if (event.type === 'boost' && race.track.id === 'breakfast-dash' && ['cup','practice'].includes(raceKind)) {
+      const fraction = race.player.s / race.track.length;
+      if (fraction >= bakeryExit[0] && fraction <= bakeryExit[1] && !race.ribbon && !save.breakfastRibbon) {
+        race.ribbon = true;
+        announce('Bakery ribbon · Finish to keep it!', 95);
+      }
+    }
   }
 }
 
@@ -827,8 +969,10 @@ async function startRace(track, kind, options = {}) {
   if (kind === 'trial' || kind === 'daily') {
     const developer = developers.get(trial.key);
     const personal = kind === 'trial' && trial.ghost !== 'developer' ? save.ghosts[trial.key] : null;
-    race.ghost = personal?.poses.length ? personal : developer;
-    race.ghostLabel = race.ghost ? (race.ghost === personal ? 'Your ghost' : 'Developer ghost') : '';
+    const challenge = trial.challenge;
+    race.ghost = challenge?.replay ?? (personal?.poses.length ? personal : developer);
+    race.ghostLabel = challenge ? GHOST_NAMES[challenge.ghost]
+      : race.ghost ? GHOST_NAMES[race.ghost === personal ? 'personal' : 'developer'] : '';
     race.recorded = [];
   }
   raceKind = kind;
@@ -927,7 +1071,8 @@ function timeTrial(daily = false, selection = {}) {
   const mode = daily ? 'daily' : 'trial';
   if (!applicable(mode,{cup,track:id,classId,day,racer})) { showLock(); return; }
   trial = { day,id,cup,classId,racer,key:`${id}:${classId}`,
-    ghost:selection.ghost ?? 'auto',fromRecords:!!selection.fromRecords };
+    ghost:selection.ghost ?? 'auto', fromRecords:!!selection.fromRecords,
+    fromChallenge:!!selection.fromChallenge, challenge:selection.challenge };
   startRace(trackFor(id,classId),mode,{solo:true,racer,cc:classId === '150' ? 150 : 100,seed:187});
 }
 
@@ -935,6 +1080,7 @@ function completedCup() {
   const cup = save.cup;
   const table = cupStandings(cup.results);
   const finish = table.findIndex(entry => entry.id === 0);
+  $('bonus-drive').onclick = () => practice(BONUS_TRACK);
   const actions = [['Race Cup again',() => {
     cupIndex = cup.cupIndex;
     raceClass = cup.raceClass;
@@ -943,7 +1089,7 @@ function completedCup() {
   }], ['Menu',menu]];
   actions.push(['Garage', () => showGarage()]);
   panel('podium', finish < 3 ? `${TROPHIES[finish]} trophy` : 'Cup complete',
-    `${CUPS[cup.cupIndex].name} · Final standings`, actions,
+    `${CUPS[cup.cupIndex].name} · ${table[finish].points} pts · ${finish ? (table[0].points-table[finish].points) + ' behind first' : 'Champion'}`, actions,
     table.map(entry => ({ id:entry.id,value:`${entry.points} pts` })),
     paid && cup.raceClass === '100' && goldFor(cup.cupIndex)
       ? '150cc and Mirror are open for this cup.' : garageGoal());
@@ -961,7 +1107,8 @@ function rewardSummary(coins, stars, next) {
 
 function unlockedContent() {
   const available = RACERS.filter(driver => canDrive(driver, paid, save)).map(driver => driver.kart);
-  if (bonusUnlocked(save)) available.push(TRACK_NAMES[BONUS_TRACK]);
+  if (bonusUnlocked(save)) available.push(TRACK_NAMES[BONUS_TRACK], 'Kitchen checks');
+  if (save.breakfastRibbon) available.push('Bakery ribbon');
   return available;
 }
 
@@ -993,7 +1140,9 @@ function trialResult() {
     persist();
   }
   const retry = { ...trial };
-  const entries = [['Retry',() => timeTrial(daily,retry)], [trial.fromRecords ? 'Records' : 'Menu',trial.fromRecords ? showRecords : menu]];
+  const back = retry.fromChallenge ? ['Ghost Challenge', () => showGhostChallenge(retry)]
+    : retry.fromRecords ? ['Records', showRecords] : ['Menu', menu];
+  const entries = [[retry.challenge ? 'Retry same ghost' : 'Retry', () => timeTrial(daily,retry)], back];
   if (daily && trial.cup > 0 && !paid) entries.push(['Full Game',openOffer]);
   const best = daily ? (save.daily?.day === trial.day ? save.daily.tick : undefined) : save.times[trial.key];
   let comparison = '';
@@ -1003,7 +1152,10 @@ function trialResult() {
     else comparison = `${tick < previous ? 'New best · Faster by' : 'Behind your best by'} ${formatTime(Math.abs(tick - previous))}`;
   }
   const detail = tick === null ? 'Did not finish · Time expired' : `Finish ${formatTime(tick)} · ${comparison}`;
-  const times = [best && `Best ${formatTime(best)}`, developed && `Developer ${formatTime(developed.tick)}`].filter(Boolean).join(' · ');
+  const target = retry.challenge
+    ? `${GHOST_NAMES[retry.challenge.ghost]} ${formatTime(retry.challenge.tick)}`
+    : developed && `Developer ${formatTime(developed.tick)}`;
+  const times = [best && `Best ${formatTime(best)}`, target].filter(Boolean).join(' · ');
   panel('result',daily ? `Daily · ${race.track.name}` : race.track.name,detail,entries,[],
     rewardSummary(0,stars,[unlockSummary(priorUnlocks), times].filter(Boolean).join(' · ')));
 }
@@ -1026,16 +1178,19 @@ function raceFinished() {
   let stars = [];
   if (finish !== null) {
     save.coins += coins;
+    if (race.ribbon) save.breakfastRibbon = true;
     stars = earnedStars(race.track.id,[position === 0,race.player.purples >= 5,false]);
   }
   const placing = finish === null ? 'Did not finish · Time expired'
     : `Place ${position + 1} of ${order.length} · ${formatTime(finish)}`;
+  const tip = !save.breakfastRibbon && race.track.id === 'breakfast-dash' && finish !== null
+    ? 'Release a drift between the flour lines for a ribbon.' : '';
   if (raceKind === 'practice') {
     persist();
     panel('result', race.track.name, placing,
       [['Race again', () => practice(race.track.id)], ['Menu', menu], ['Garage', () => showGarage()]],
       order.map(kart => ({ id: kart.id, value: kart.finish === null ? '—' : formatTime(kart.finish) })),
-      rewardSummary(coins,stars,unlockSummary(priorUnlocks) || garageGoal()));
+      rewardSummary(coins,stars,unlockSummary(priorUnlocks) || tip || garageGoal()));
     showRaceMedal(position, finish);
     return;
   }
@@ -1056,7 +1211,7 @@ function raceFinished() {
   }
   persist();
   const next = last ? unlockSummary(priorUnlocks) || 'All four results saved.'
-    : [unlockSummary(priorUnlocks), `Next · ${TRACK_NAMES[CUPS[cup.cupIndex].tracks[cup.results.length]]}`].filter(Boolean).join(' · ');
+    : [unlockSummary(priorUnlocks) || tip, `Next · ${TRACK_NAMES[CUPS[cup.cupIndex].tracks[cup.results.length]]}`].filter(Boolean).join(' · ');
   panel('result', race.track.name, `Race ${cup.results.length} of 4 · ${placing}`,
     [[last ? 'Podium' : 'Next race', last ? completedCup : playNext], ['Menu', menu]],
     order.map((kart, index) => ({ id: kart.id, value: `+${CUP_POINTS[index]} pts` })),
@@ -1080,10 +1235,16 @@ function pause() {
 }
 
 function showPause() {
-  const leave = () => { readSettings(); persist(); menu(); };
+  const fromChallenge = raceKind === 'trial' && trial.fromChallenge;
+  const leave = () => {
+    readSettings();
+    persist();
+    if (fromChallenge) showGhostChallenge(trial);
+    else menu();
+  };
   const entries = raceKind === 'lesson'
     ? [['Resume', resume], ['Retry lesson', startLesson], ['Skip lesson', leave]]
-    : [['Resume', resume], ['Menu', leave]];
+    : [['Resume', resume], [fromChallenge ? 'Ghost Challenge' : 'Menu', leave]];
   if (raceKind === 'practice') entries.push(['Restart practice', () => startPractice(race.track.id)]);
   if (raceKind === 'trial' || raceKind === 'daily') entries.push(['Restart trial', () => timeTrial(raceKind === 'daily', trial)]);
   panel('pause', 'Paused', race.track.name, entries);
@@ -1316,10 +1477,12 @@ for (const [index, id] of ['primary', 'secondary', 'tertiary'].entries()) {
 
 $('change-kart').addEventListener('click', showKarts);
 $('race-class').addEventListener('change',() => { raceClass = $('race-class').value; menu(); });
-$('trials-open').addEventListener('click', () => {
-  panel('trials', 'Time Trials', `Selected track · ${TRACK_NAMES[$('practice-track').value]}`,
-    [['Time Trial', () => timeTrial()], ['Daily Trial', () => timeTrial(true)], ['Back', menu]]);
-});
+$('trials-open').addEventListener('click', showTrials);
+$('ghost-challenge-open').addEventListener('click', () => showGhostChallenge());
+for (const id of ['ghost-course','ghost-class','ghost-target']) {
+  $(id).addEventListener('change', () => updateGhostChallenge($('ghost-class').value,
+    id === 'ghost-target' ? $('ghost-target').value : undefined));
+}
 $('records-open').addEventListener('click',showRecords);
 $('record-cup').addEventListener('change',() => {
   recordCup = Number($('record-cup').value);
@@ -1343,6 +1506,9 @@ window.snackKartsEntitlement = value => {
   }
   else if (mode === 'garage') showGarage();
   else if (mode === 'records') showRecords();
+  else if (mode === 'ghost-challenge') showGhostChallenge({
+    id:$('ghost-course').value, classId:$('ghost-class').value, ghost:$('ghost-target').value,
+  });
 };
 
 let nativeHydrated;
@@ -1360,8 +1526,11 @@ async function boot() {
   if (native) setText('build-version', '');
   if (native && window.ReactNativeWebView) {
     const orientation = await new Promise(resolve => {
-      const fallback = setTimeout(resolve,3000);
-      nativeHydrated = value => { clearTimeout(fallback); nativeHydrated = null; resolve(value); };
+      const fallback = setTimeout(() => {
+        setText('loading', 'Waiting for saved progress. Tap to retry.');
+        $('loading').onclick = () => location.reload();
+      }, 8000);
+      nativeHydrated = value => { clearTimeout(fallback); $('loading').onclick = null; nativeHydrated = null; resolve(value); };
       bridge({type:'hydrate'});
     });
     save = loadSave();
@@ -1370,7 +1539,7 @@ async function boot() {
       settings.orientation = orientation;
       $('orientation-setting').hidden = false;
     }
-    cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,2) : 0;
+    cupIndex = Number.isInteger(save.settings.cupIndex) ? clamp(save.settings.cupIndex,0,CUPS.length - 1) : 0;
   }
   for (const [id, field] of Object.entries(labels)) $(id).checked = settings[field];
   syncSelectors();
