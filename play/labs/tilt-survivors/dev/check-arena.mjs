@@ -116,3 +116,51 @@ foam.trail.length = 0;
 for (let i = 0; i < 73; i++) foam.step(null);
 assert.equal(jelly.slow, 1);
 console.log("Float refreshes one slow and expires after the spray stops");
+
+// Compare identical deals. No extra draw, slot, automatic pick or repeated nudge.
+function deal(g) {
+  g.cubes.push({ x: g.player.x, y: g.player.y, t: 0 });
+  g.step(null);
+  assert.equal(g.status, "cards");
+  return g.offer.slice();
+}
+for (const recipe of TS.RECIPES) {
+  let added = 0, natural = 0;
+  for (let seed = 1; seed <= 80; seed++) {
+    const opts = { seed, recipes: recipe.id, ranks: { [recipe.tray]: 1 }, perks: { reroll: 1 } };
+    const plain = fresh(opts), assisted = fresh({ ...opts, partnerOffer: true });
+    const before = deal(plain), after = deal(assisted);
+    assert.deepEqual(after.slice(0, 2), before.slice(0, 2));
+    assert.equal(new Set(after).size, 3);
+    if (before.includes(recipe.helper)) natural++;
+    if (assisted.track.partnerOffers[recipe.id]) {
+      assert(!before.includes(recipe.helper));
+      assert(!["heart", "lucky"].includes(before[2]));
+      assert.equal(after[2], recipe.helper);
+      added++;
+    } else assert.deepEqual(after, before);
+    if (after.includes(recipe.helper)) {
+      assert(plain.reroll() && assisted.reroll());
+      assert.deepEqual(assisted.offer, plain.offer);
+    }
+    const full = fresh({ ...opts, partnerOffer: true, ranks: { ...opts.ranks, grip: 1, speed: 1, heart: 1 } });
+    assert(!deal(full).includes(recipe.helper));
+    assert.deepEqual(deal(fresh({ ...opts, recipes: false, partnerOffer: true })), before);
+  }
+  assert(added > 0 && natural > 0);
+}
+const tiers = fresh({ grazeBonus: true });
+tiers.invuln = 0; tiers.xpNeed = 100;
+for (const mult of [2, 3, 4, 5, 2, 3, 4, 5]) {
+  tiers.mult = mult - 1; tiers.graze = mult - 0.8;
+  tiers.step(null);
+}
+assert.equal(tiers.xp, 4);
+for (const opts of [{ stage: "picnic-2" }, { mode: "banquet" }, { mode: "classic" }, { clock: 300 }, { invuln: 1 }, { overtime: true }]) {
+  const g = fresh({ ...opts, grazeBonus: true });
+  Object.assign(g, { invuln: opts.invuln || 0, graze: 1.2, mult: 1, xpNeed: 100,
+    clock: opts.clock || 0, overtime: !!opts.overtime });
+  g.step(null);
+  assert(!g.events.some(e => e.type === "graze-bonus"));
+}
+console.log("Partner deals, rerolls, support caps and graze exclusions passed");

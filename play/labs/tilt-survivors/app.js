@@ -484,6 +484,7 @@ function createRun(opts) {
   const test = FEEL && opts.mode === "survivors" && !opts.stage && !runTod;
   runOpts = { ...opts, resumeSeconds: save.resumeSeconds,
     tuning: test ? feel : null,
+    partnerOffer: test && query.get("partner") === "1",
     grazeBonus: test && query.get("graze") === "1",
     recipes: test && recipeList.length > 0 && (recipeTest === "1" || recipeTest) };
   return TS.createGame(runOpts);

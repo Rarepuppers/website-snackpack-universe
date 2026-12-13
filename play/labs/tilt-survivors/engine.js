@@ -412,7 +412,7 @@
       crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null, pops: [], patches: [], waves: [],
       trayQueue: [], events: [],
       // What happened in the run, for goals and the end screen.
-      track: { kinds: {}, killsBy: {}, bossDamage: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
+      track: { partnerOffers: {}, kinds: {}, killsBy: {}, bossDamage: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
       stage, skillDone: false,
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
@@ -1058,6 +1058,24 @@
     }
     // Always offers something owned while it can rank up, and a tray card
     // until the tray slots fill.
+    // Optional experiment. Give each missing helper one chance after its tray
+    // is owned. Preserve the two guaranteed choices and the normal RNG stream.
+    const partnersSeen = new Set();
+    function offerPartner(offer, open) {
+      if (!opts.partnerOffer) return;
+      for (const r of recipes) {
+        if (!rank(r.tray) || rank(r.helper) || partnersSeen.has(r.id)) continue;
+        if (offer.includes(r.helper)) partnersSeen.add(r.id);
+      }
+      const last = offer.length - 1;
+      if (["heart", "lucky", "treat"].includes(offer[last]) || recipes.some(r => r.helper === offer[last])) return;
+      const pair = recipes.find(r => rank(r.tray) && !partnersSeen.has(r.id) && !rank(r.helper) && open.includes(r.helper));
+      if (pair) {
+        offer[last] = pair.helper;
+        partnersSeen.add(pair.id);
+        track.partnerOffers[pair.id] = 1;
+      }
+    }
     function makeOffer() {
       const open = openCards(), offer = [];
       const size = banquet ? B.offer : 3;
@@ -1066,6 +1084,7 @@
       if (slotsUsed(true) < B.slots && !offer.some((id) => isTray(id) && !rank(id))) take(open.filter((id) => isTray(id) && !rank(id)));
       while (offer.length < size && open.length) take(open);
       while (offer.length < size) offer.push("treat");
+      offerPartner(offer, open);
       return offer;
     }
     function pick(id, instant = false) {
@@ -1921,7 +1940,7 @@
         if (!g.breather && g.clock % B.waveTime >= B.waveTime - B.waveBreather) {
           g.breather = true; emit("wave", { text: "Breather" });
         }
-        if (opts.grazeBonus && mult > g.mult && mult > g.paidMult && g.status === "playing" && !g.invuln) {
+        if (opts.grazeBonus && !g.bosses.length && mult > g.mult && mult > g.paidMult && g.status === "playing" && !g.invuln) {
           g.paidMult = mult; gainXp(1); emit("graze-bonus", { x: p.x, y: p.y });
         }
       }
