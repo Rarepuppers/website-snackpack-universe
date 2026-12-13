@@ -164,3 +164,16 @@ for (const opts of [{ stage: "picnic-2" }, { mode: "banquet" }, { mode: "classic
   assert(!g.events.some(e => e.type === "graze-bonus"));
 }
 console.log("Partner deals, rerolls, support caps and graze exclusions passed");
+
+function pullDistance(rampVortex, age, stage) {
+  const g = fresh({ rampVortex, stage });
+  const c = { type: "roll", state: "live", x: 3, y: 2, vx: 0, vy: 0, speedVar: 0,
+    r: 0.26, t: 0, cd: 0, hp: 1 };
+  g.crumbs.push(c);
+  g.vortices.push({ x: 1, y: 2, t: age, R: 4.5, core: 2.1, life: 3 });
+  g.step(null);
+  return 3 - c.x;
+}
+assert(pullDistance(true, 0) > 0 && pullDistance(true, 0) < pullDistance(false, 0));
+assert.equal(pullDistance(true, 0.45), pullDistance(false, 0.45));
+assert.equal(pullDistance(true, 0, "bistro-1"), pullDistance(false, 0, "bistro-1"));

@@ -439,6 +439,7 @@
     for (let i = 0; i < 3; i++) g.trayQueue.push(nextTrayKind());
 
     // Experiments are limited to ordinary Full Course runs.
+    const rampVortex = survivors && !stage && !banquet && opts.rampVortex;
     const recipes = survivors && !stage && !banquet
       ? RECIPES.filter(r => opts.recipes === true || opts.recipes === r.id) : [];
     function activeRecipe(tray) {
@@ -1745,12 +1746,14 @@
       // Weapons.
       for (const v of g.vortices) {
         v.t += dt;
+        // Trial a short wind-up while the swirl expands. No change to damage or collision.
+        const strength = rampVortex ? Math.min(1, v.t / 0.45) : 1;
         for (const c of g.crumbs) {
           if (c.state === "dead") continue;
           const dx = v.x - c.x, dy = v.y - c.y, d = hyp(dx, dy);
           if (d > v.R) continue;
           if (d < 0.45) { c.x = v.x + dx * 0.5; c.y = v.y + dy * 0.5; c.vx = 0; c.vy = 0; continue; }
-          const pull = (4.8 * (1 - d / v.R) + 1.6) * dt;
+          const pull = (4.8 * (1 - d / v.R) + 1.6) * dt * strength;
           c.x += (dx / d) * Math.min(pull, d); c.y += (dy / d) * Math.min(pull, d);
           if (c.type === "sprinkle" && c.mode === "dash") { c.mode = "wander"; c.mt = 1.5; }
         }
