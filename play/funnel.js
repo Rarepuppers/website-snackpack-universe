@@ -166,7 +166,7 @@
       openModal(
         opts.title || "Nice win! 🎉",
         opts.body ||
-          "Glad you're having fun. We build these calm, ad-free games as a tiny studio — a small tip helps, or get the full bundle free " +
+          "Glad you're having fun. We build these calm, ad-free games as a tiny studio — a small tip helps, or try the app free with no ads " +
             onStore() + " to play offline with saved stats and streaks."
       );
     }, opts.delay != null ? opts.delay : 900);

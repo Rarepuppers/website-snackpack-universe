@@ -1,0 +1,126 @@
+// Run before build-go-links.mjs. Keep working store links in the HTML without JS.
+import fs from 'node:fs';
+const read = path => fs.readFileSync(path, 'utf8');
+const check = process.argv.includes('--check');
+const origin = 'https://www.snackpackuniverse.com';
+const counts = JSON.parse(read('data/game-counts.json')).brainGames;
+const apps = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
+  if (!counts[key]) throw Error(key);
+  return counts[key];
+}));
+const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+const img = a => '/apps/' + a.slug + '/' + a.image;
+const playUrl = a => 'https://play.google.com/store/apps/details?id=com.snackpackuniverse.' + a.play;
+const bySlug = slug => apps.find(a => a.slug === slug);
+const categories = [...new Set(apps.map(a => a.category))];
+for (const field of ['slug','apple','play']) {
+  const values = apps.map(a => a[field]).filter(Boolean);
+  if (new Set(values).size !== values.length) throw Error('Duplicate ' + field);
+}
+for (const slug of fs.readdirSync('apps')) {
+  if (fs.existsSync('apps/'+slug+'/index.html') && !bySlug(slug)) throw Error('Missing app '+slug);
+}
+function insert(html, tag, content) {
+  const start = '<!-- '+tag+' -->', end = '<!-- /'+tag+' -->';
+  if (!html.includes(start) || !html.includes(end)) throw Error('Missing '+tag);
+  return html.slice(0,html.indexOf(start)) + [start,content,end].join('\n') + html.slice(html.indexOf(end)+end.length);
+}
+function save(file,html) {
+  if (read(file) === html) return;
+  if (check) { console.error('Stale: '+file); process.exitCode = 1; }
+  else fs.writeFileSync(file,html);
+}
+function badge(a,store,where) {
+  const apple = store === 'apple';
+  const surface = {directory:'app-index/apps-index',home:'home/home',product:'app-page/'+a.slug}[where];
+  const href = apple ? a.apple : '/go/'+surface+'/'+a.play+'/';
+  const label = apple ? 'Download '+a.name+' on the App Store' : 'Get '+a.name+' on Google Play';
+  const sponsor = where==='product' && ['snack-haul','tabletop-hole'].includes(a.slug) ?
+    ' data-sponsor-store="'+(apple?'app-store':'google-play')+'"' : '';
+  return `<a class="${where==='home'?'home-ios-store':'shop-button'}" data-platform="${store}" data-app="${a.slug}" href="${href}"${sponsor} aria-label="${esc(label)}"><img src="/assets/${apple?'app-store-badge.svg':'google-play-badge.png'}" width="${apple?120:646}" height="${apple?40:250}" alt="${apple?'Download on the App Store':'Get it on Google Play'}"></a>`;
+}
+const buttons = (a,where) => `<div class="shop-buttons">${['apple','play'].filter(key=>a[key]).map(key=>badge(a,key,where)).join('\n')}</div>`;
+const promise = `<section class="shell studio-promise">
+  <h2>The SnackPack promise</h2>
+  <p><strong>No ads, even in the free version.</strong> No banner ads or videos to watch between levels. Keep enjoying the free activities for as long as you like. One optional purchase per app unlocks more and supports our independent studio. No subscriptions.</p>
+</section>`;
+const cards = apps.map((a,i)=>`<article class="shop-card" data-category="${a.category}" aria-labelledby="title-${a.slug}">
+  <a class="shop-detail" href="/apps/${a.slug}/">
+    <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
+    <h2 id="title-${a.slug}">${esc(a.name)}</h2>
+    <p>${esc(a.pitch)}</p>
+  </a>
+  <div class="shop-terms">Free to start · No ads</div>
+  ${buttons(a,'directory')}
+  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
+</article>`).join('\n');
+const directory = `<div class="shell shop">
+  <div class="shop-intro">
+    <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
+    <p>Start free in all ${apps.length} apps. Unlock extras with one optional purchase per app. No subscriptions.</p>
+  </div>
+  <form class="shop-filters" hidden>
+    <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option></select></label>
+    <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
+    <label>Find an app<input name="q" type="search" placeholder="Search by name"></label>
+    <button type="reset">Show all</button>
+    <output aria-live="polite"></output>
+  </form>
+  <div class="shop-grid">${cards}</div>
+  <div id="featured-storybooks" class="shop-links"><a href="/read/">Read free storybooks →</a><a href="/play/">Play in your browser →</a></div>
+</div>
+${promise}`;
+save('apps/index.html',insert(read('apps/index.html'),'directory',directory));
+let home = insert(read('index.html'),'promise',promise);
+home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
+for (const [tag,store,slugs] of [['ios','apple',['whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['pantry-ramparts','tabletop-hole']]]) {
+  home = insert(home,'latest-'+tag,slugs.map(slug=>{
+    const a=bySlug(slug);
+    const icon=slug==='whos-hiding'?'icon.png':'assets/app-icon-192.webp';
+    return `<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/${slug}/${icon}" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/${slug}/">${esc(a.name)}</a></h3>
+  <p class="home-ios-pitch">${esc(a.pitch)}</p>
+  ${badge(a,store,'home')}
+</li>`;
+  }).join('\n'));
+}
+save('index.html',home);
+for (const a of apps) {
+  const file = 'apps/'+a.slug+'/index.html';
+  if (!fs.existsSync('.'+img(a)) || !(a.play||a.apple)) throw Error(a.slug);
+  let html = read(file);
+  const brain = a.category==='Brain Games';
+  const existingQR = [...html.matchAll(/qr-code-[a-z0-9-]+\.png/g)].map(([image])=>image.endsWith('-ios.png')?'apple':'play');
+  const codes = ['apple','play'].filter(key=>a[key] && !existingQR.includes(key));
+  const offer = `<div class="shop-offer" data-app="${a.slug}">
+  <p class="lead">${esc(a.pitch)}</p>
+  <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
+  ${buttons(a,'product')}
+  ${a.previews ? '<div class="shop-preview">'+a.previews.map(src=>`<img src="./${src}" alt="" decoding="async">`).join('')+'</div>':''}
+  <dl><dt>Included free</dt><dd>${esc(a.free)}</dd>
+  <dt>Optional one-time unlock</dt><dd>${esc(a.extra)}</dd></dl>
+  ${brain?'<p class="shop-note">Each volume is a separate app with its own Pro upgrade.</p>':''}
+</div>`;
+  html = insert(html,'offer',offer.replace(/ +$/gm,''));
+  const related=apps.filter(b=>b!==a && b.category===a.category && ((b.play&&a.play)||(b.apple&&a.apple)));
+  const links=[...related,...apps.filter(b=>b!==a && !related.includes(b) && (a.apple?b.apple:b.play))].slice(0,2);
+  const more = `<div class="shell shop-end">
+  <strong>Get ${esc(a.name)} free</strong>
+  ${buttons(a,'product')}
+  ${codes.map(key=>`<div class="shop-qr"><img width="108" height="108" src="/assets/qrcodes/${a.slug}-${key}.svg" alt="" loading="lazy">Scan to open ${key==='apple'?'the App Store':'Google Play'}</div>`).join('')}
+  <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
+</div>`;
+  html = insert(html,'more-apps',more.replace(/ +$/gm,''));
+  const description=esc(a.pitch+' '+a.free+' No ads. Optional one-time unlock.');
+  html=html.replace(/((?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g,(_,prefix)=>prefix+description)
+    .replace(/((?:property|name)="(?:og:image|twitter:image)" content=")[^"]*/g,(_,prefix)=>prefix+origin+img(a));
+  if (html.includes('<!-- store-schema -->')) {
+    const schema={'@context':'https://schema.org','@type':'MobileApplication',name:a.name,
+      operatingSystem:[a.play&&'Android',a.apple&&'iOS'].filter(Boolean),
+      installUrl:[a.play&&playUrl(a),a.apple].filter(Boolean),
+      offers:{'@type':'Offer',price:'0',priceCurrency:'USD',description:'Free download with an optional one-time purchase.'}};
+    html=insert(html,'store-schema','<script type="application/ld+json">\n'+JSON.stringify(schema,null,2)+'\n</script>');
+  }
+  save(file,html);
+}

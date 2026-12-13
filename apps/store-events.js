@@ -1,0 +1,28 @@
+// Only fixed app, placement and platform labels. Never forward search terms or URLs.
+(() => {
+  const debug = Array.isArray(window.SP_EVENTS_DEBUG) && window.SP_EVENTS_DEBUG;
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+  try { if (localStorage.getItem('sp.analytics.off') === '1') return; } catch {}
+  if (!debug && (location.hostname !== 'www.snackpackuniverse.com' || navigator.webdriver ||
+      /HeadlessChrome|ChromeHeadless|Lighthouse|PhantomJS/i.test(navigator.userAgent))) return;
+  function count(action) {
+    const path = '/storefront/' + action;
+    if (debug) return debug.push(path);
+    const params = new URLSearchParams({p:path,t:path,e:'true',rnd:Math.random().toString(36).slice(2)});
+    fetch('https://snackpack.goatcounter.com/count?' + params, {
+      mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true
+    }).catch(()=>{});
+  }
+  const page = document.querySelector('.shop-offer')?.dataset.app;
+  if (page || document.querySelector('.shop-grid')) count('view/' + (page || 'directory'));
+  function click(event) {
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    const link = event.target.closest('a[data-platform][data-app]');
+    if (!link) return;
+    const place = link.closest('.shop-card') ? 'directory' : link.closest('.shop-end') ? 'end' :
+      link.closest('.shop-offer') ? 'hero' : 'home';
+    count([place,link.dataset.app,link.dataset.platform].join('/'));
+  }
+  document.addEventListener('click',click);
+  document.addEventListener('auxclick',click);
+})();

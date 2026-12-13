@@ -1,0 +1,281 @@
+[
+  {
+    "slug": "snackpack-brain-games",
+    "name": "Brain Games Vol 1",
+    "category": "Brain Games",
+    "play": "braingames",
+    "apple": "https://apps.apple.com/us/app/snackpack-brain-games/id6837927540",
+    "image": "assets/offline-game-collection.webp",
+    "pitch": "Play Solitaire, Sudoku and Mahjong offline.",
+    "free": "Every game has a free mode. {vol1} games on Android, {vol1Ios} on iPhone and iPad.",
+    "extra": "Try tougher boards and new rules, including Grandmaster Sudoku and Vegas Draw 3.",
+    "previews": [
+      "assets/screenshots/phone-solitaire.webp",
+      "assets/screenshots/phone-sudoku.webp",
+      "assets/screenshots/phone-mahjong.webp"
+    ]
+  },
+  {
+    "slug": "snack-haul",
+    "name": "Snack Haul",
+    "category": "Games",
+    "play": "snackhaul",
+    "apple": "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643",
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Can you drive a wobbling cake over a hill in one piece?",
+    "free": "Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.",
+    "extra": "Open all six regions and take on 48 routes."
+  },
+  {
+    "slug": "tabletop-hole",
+    "name": "Tabletop Hole",
+    "category": "Games",
+    "play": "tabletophole",
+    "apple": "https://apps.apple.com/us/app/tabletop-hole-eat-it-all/id6843481209",
+    "image": "assets/feature-graphic.webp",
+    "pitch": "Swallow crumbs, then mugs, then an entire truck.",
+    "free": "Play 12 Bakery Hills levels and earn Zen play.",
+    "extra": "Add 24 levels in Honey Harbour and Chilli Ridge."
+  },
+  {
+    "slug": "pantry-ramparts",
+    "name": "Pantry Ramparts",
+    "category": "Games",
+    "play": "pantryramparts",
+    "apple": "https://apps.apple.com/us/app/pantry-ramparts-tower-defense/id6844840293",
+    "image": "assets/bakery-bridge.webp",
+    "pitch": "Change the route and defend your pantry from the Rat King.",
+    "free": "Defend Bakery Hills in six battles.",
+    "extra": "Add 12 battles, two heroes and more tower upgrades."
+  },
+  {
+    "slug": "snackpack-12-zoo-world",
+    "name": "Zoo World",
+    "category": "Discovery",
+    "play": "zooworld",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Hear animal calls and take on Keeper Adventures.",
+    "free": "Meet 39 animals across four areas and try five adventures.",
+    "extra": "Explore the full zoo and all 13 adventures."
+  },
+  {
+    "slug": "whos-hiding",
+    "name": "Who’s Hiding?",
+    "category": "Games",
+    "play": null,
+    "apple": "https://apps.apple.com/app/id6846215690",
+    "image": "poster.jpg",
+    "pitch": "Can you spot the pink pig at the Harvest Fair?",
+    "free": "Explore Bakery Hills, Daily Hunt and four Storybook hunts.",
+    "extra": "Visit Honey Harbour, Chilli Ridge and Snackville."
+  },
+  {
+    "slug": "oven-to-order",
+    "name": "Oven to Order",
+    "category": "Games",
+    "play": null,
+    "apple": "https://apps.apple.com/us/app/oven-to-order-idle-tycoon/id6843783063",
+    "image": "assets/feature-graphic.webp",
+    "pitch": "Bake bread, stock shelves and hire your first helpers.",
+    "free": "Run all of Mabel’s Bakery.",
+    "extra": "Open Pete’s Popcorn Diner and the Snack Haul Depot, and get the Golden Tray."
+  },
+  {
+    "slug": "snack-karts",
+    "name": "Snack Karts",
+    "category": "Games",
+    "play": null,
+    "apple": "https://apps.apple.com/us/app/snack-karts-mini-drift-racing/id6843791834",
+    "image": "assets/feature-graphic.webp",
+    "pitch": "Drift around kitchen counters and boost out of corners.",
+    "free": "Race four Kitchen Counter Cup tracks with two starter karts.",
+    "extra": "Race eight more tracks in the Picnic and Midnight Cups."
+  },
+  {
+    "slug": "neat-pack",
+    "name": "Neat Pack",
+    "category": "Games",
+    "play": "neatpack",
+    "apple": "https://apps.apple.com/us/app/neat-pack-cozy-3d-puzzle/id6843532176",
+    "image": "assets/feature-graphic.webp",
+    "pitch": "Turn and tuck each snack into the perfect spot.",
+    "free": "Pack 20 Morning Bento levels and try the Daily Puzzle.",
+    "extra": "Finish Fridge and Pantry and take on Depot Dispatch."
+  },
+  {
+    "slug": "snackpack-brain-games-vol-3",
+    "name": "Brain Games Vol 3",
+    "category": "Brain Games",
+    "play": "braingames3",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Play a full game of Chess or settle in with Sudoku.",
+    "free": "Try all {vol3} games offline, including Backgammon.",
+    "extra": "Add 540 puzzle boards and Sokoban rooms, plus tougher opponents.",
+    "previews": [
+      "screenshots/games1.webp",
+      "screenshots/games2.webp",
+      "screenshots/games3.webp"
+    ]
+  },
+  {
+    "slug": "snackpack-brain-games-vol-2",
+    "name": "Brain Games Vol 2",
+    "category": "Brain Games",
+    "play": "braingames2",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Deal a hand of Thirteen, race in Ludo or solve Picross.",
+    "free": "Play free modes in all {vol2} games offline.",
+    "extra": "Add Vol 2 game modes, Crossword packs and themes.",
+    "previews": [
+      "assets/screenshots/ludo.webp",
+      "assets/screenshots/flappy-snacky.webp",
+      "assets/screenshots/water-sort.webp"
+    ]
+  },
+  {
+    "slug": "snack-stacker",
+    "name": "Snack Stacker",
+    "category": "Games",
+    "play": "snackstacker",
+    "apple": null,
+    "image": "assets/feature-graphic-1024x500.webp",
+    "pitch": "Drop matching snacks to merge them before the crate fills up.",
+    "free": "Play Classic and Arcade in the Pantry Box and Toy Box, plus Daily Drop.",
+    "extra": "Pack new containers including the Ice Cooler."
+  },
+  {
+    "slug": "tilt-survivors",
+    "name": "Tilt Survivors",
+    "category": "Games",
+    "play": "tiltsurvivors",
+    "apple": "https://apps.apple.com/us/app/tilt-survivors-snack-dodge/id6842694663",
+    "image": "assets/store-feature.webp",
+    "pitch": "Tilt or drag to dodge runaway crumbs and set off snack trays.",
+    "free": "Play Classic and survive the Bistro Counter.",
+    "extra": "Unlock Picnic Blanket, Frosty Freezer, extra heroes and Pro difficulty."
+  },
+  {
+    "slug": "snackpack-11-prehistoric-pals",
+    "name": "Prehistoric Pals",
+    "category": "Discovery",
+    "play": "prehistoricpals",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Dig for fossils and use the evidence to identify dinosaurs.",
+    "free": "Explore five expeditions and 11 permanent species guides.",
+    "extra": "Get all 14 expeditions, 65 species and deeper evidence tools."
+  },
+  {
+    "slug": "snackpack-13-garden-world",
+    "name": "Garden World",
+    "category": "Discovery",
+    "play": "gardenworld",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Grow a garden and discover which creatures visit after dark.",
+    "free": "Grow 31 plants in four habitats.",
+    "extra": "Grow 36 more plants and explore four new habitats."
+  },
+  {
+    "slug": "snackpack-1-abcs-alphabet",
+    "name": "SnackPack ABC",
+    "category": "Learning",
+    "play": "abcalphabet",
+    "apple": "https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143",
+    "image": "screenshots/first-letters-2026-11.webp",
+    "pitch": "Trace letters with Ted-E-Bear and read Pip Sits.",
+    "free": "Start with six First Letters sessions. Find it as ABC Read on Google Play.",
+    "extra": "Open the full library of reading activities and books."
+  },
+  {
+    "slug": "snackpack-2-123s-counting",
+    "name": "SnackPack 123",
+    "category": "Learning",
+    "play": "counting",
+    "apple": null,
+    "image": "screenshots/home.webp",
+    "pitch": "Count with the SnackPack crew and learn number shapes.",
+    "free": "Explore all 30 number cards, from 1 to 30.",
+    "extra": "Open the full counting activity and story library."
+  },
+  {
+    "slug": "snackpack-3-spelling-sentences",
+    "name": "Sentences & Spelling",
+    "category": "Learning",
+    "play": "sentencesspelling",
+    "apple": "https://apps.apple.com/us/app/spelling-sentence-games/id6840190050",
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Build words and turn them into sentences.",
+    "free": "Try spelling activities in Spelling & Sentence Games.",
+    "extra": "Get the full library of vocabulary, writing activities and stories."
+  },
+  {
+    "slug": "snackpack-4-math-arithmetic",
+    "name": "Basic Math",
+    "category": "Learning",
+    "play": "basicmath",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Practise addition, subtraction and fractions through stories.",
+    "free": "Read 11 illustrated maths books.",
+    "extra": "Access all 25 books and the full arithmetic library."
+  },
+  {
+    "slug": "snackpack-7-mathematics",
+    "name": "Mathematics",
+    "category": "Learning",
+    "play": "mathematics",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Explore maths through games and riddles for ages 8–12.",
+    "free": "Try guided maths practice for Years 3–6.",
+    "extra": "Explore the full library of questions, games and stories."
+  },
+  {
+    "slug": "snackpack-8-earth-science",
+    "name": "Earth Science",
+    "category": "Learning",
+    "play": "earthscience",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Follow a field observation with a quiz for Years 4–8.",
+    "free": "Try five expeditions, 25 books and 266 questions.",
+    "extra": "Unlock the complete Earth Science library."
+  },
+  {
+    "slug": "snackpack-9-space-math",
+    "name": "Space Math",
+    "category": "Learning",
+    "play": "spacemath",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Learn geometry and measurement on a space adventure.",
+    "free": "Explore Geometry, five games and two stories.",
+    "extra": "Open the full library across six space zones."
+  },
+  {
+    "slug": "badgify",
+    "name": "Badgify",
+    "category": "Everyday",
+    "play": "badgify",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Turn a name and an award into a keepsake.",
+    "free": "Export 65 templates as PNGs without a watermark.",
+    "extra": "Use all 211 templates, export PDFs, print and create awards in batches."
+  },
+  {
+    "slug": "pawsitive-dose",
+    "name": "Pawsitive Dose",
+    "category": "Everyday",
+    "play": "pawsitivedose",
+    "apple": null,
+    "image": "assets/feature-graphic-1024-500.webp",
+    "pitch": "Pick a favourite animal photo and save a daily keepsake.",
+    "free": "Enjoy two daily doses and eight keepsake designs.",
+    "extra": "Get 32 designs, every theme and five original collections."
+  }
+]

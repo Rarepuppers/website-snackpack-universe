@@ -12,8 +12,8 @@ test('home spotlight sits below the holiday feature and leads to both stores and
   await expect(spotlight).toContainText('Now live on the App Store and Google Play');
   await expect(spotlight.getByRole('link', { name: 'Get Snack Haul on Google Play' })).toHaveAttribute('href', '/go/home/home/snackhaul/');
   await expect(spotlight.getByRole('link', { name: 'Download Snack Haul on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643');
-  await expect(spotlight.getByRole('img', { name: 'QR code to download Snack Haul on the App Store' })).toHaveAttribute('src', '/assets/qrcodes/qr-code-snack-haul-ios.png');
-  await expect(spotlight.getByRole('img', { name: 'QR code for the Snack Haul Google Play listing' })).toHaveAttribute('src', '/assets/qrcodes/qr-code-snack-haul.png');
+  await expect(spotlight.locator('img[src*=qr-code-snack-haul-ios]')).toBeHidden();
+  await expect(spotlight.locator('img[src*=qr-code-snack-haul]')).toHaveCount(2);
   const [holidayBox, spotlightBox] = await Promise.all([holiday.boundingBox(), spotlight.boundingBox()]);
   expect(spotlightBox.y).toBeGreaterThan(holidayBox.y + holidayBox.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -22,22 +22,68 @@ test('home spotlight sits below the holiday feature and leads to both stores and
   await expect(page.locator('#trailers').getByRole('button', { name: /Play the Snack Haul/ })).toHaveCount(2);
 });
 
-test('Apps shows one Snack Haul spotlight after the new releases', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
+test('the compact directory filters by device, keeps the chosen app on Back and counts only fixed labels', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{ window.SP_EVENTS_DEBUG=[]; });
   await page.goto('/apps/');
-  const headings = await page.locator('main h2').allTextContents();
-  expect(headings.slice(0, 3).map((heading) => heading.trim())).toEqual(['New on the App Store', 'New on Google Play', 'Snack Haul']);
-  await expect(page.getByRole('heading', { name: 'Snack Haul', exact: true })).toHaveCount(1);
-  const spotlight = page.getByRole('region', { name: 'Snack Haul' });
-  await expect(spotlight.getByRole('img', { name: /A red pickup/ })).toBeVisible();
-  const playLink = spotlight.getByRole('link', { name: 'Get it on Google Play' });
-  await expect(playLink).toHaveAttribute('href', '/go/app-index/apps-index/snackhaul/');
-  const badge = playLink.getByRole('img');
-  const qr = spotlight.getByRole('img', { name: 'QR code for the Snack Haul Google Play listing' });
-  await qr.scrollIntoViewIfNeeded();
-  await expect.poll(() => badge.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect.poll(() => qr.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(qr).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await expect(spotlight.getByRole('link', { name: 'See the game' })).toHaveAttribute('href', '/apps/snack-haul/');
+  const cards=page.locator('.shop-card:visible');
+  await expect(cards).toHaveCount(24);
+  await expect(cards.first().locator('.shop-button').first()).toBeInViewport();
+  const device=page.locator('[name=platform]');
+  await device.selectOption('apple');
+  await expect(cards).toHaveCount(11);
+  await device.selectOption('play');
+  await expect(cards).toHaveCount(21);
+  await page.getByRole('searchbox').fill('snack haul');
+  await expect(cards).toHaveCount(1);
+  const button=cards.locator('.shop-button:visible');
+  await expect(button).toHaveAttribute('href','/go/app-index/apps-index/snackhaul/');
+  await button.evaluate(link=>link.addEventListener('click',e=>e.preventDefault(),{once:true}));
+  await button.click();
+  expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toEqual(['/storefront/view/directory','/storefront/directory/snack-haul/play']);
+  await cards.locator('.shop-detail').click();
+  await expect(page.locator('#trailers')).toHaveCount(1);
+  await page.goBack();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('button',{name:'Show all'}).click();
+  await expect(cards).toHaveCount(24);
+  await page.locator('[name=category]').selectOption('Brain Games');
+  await expect(cards).toHaveCount(3);
+});
+
+test('all app cards and direct downloads work without scripts', async ({browser})=>{
+  const page=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:800}});
+  await page.goto('/apps/');
+  await expect(page.locator('.shop-card')).toHaveCount(24);
+  await expect(page.locator('.shop-button')).toHaveCount(32);
+  await expect(page.locator('.shop-filters')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.close();
+});
+
+test('storefront respects opt-out and enlarged text', async ({page})=>{
+  await page.setViewportSize({width:320,height:810});
+  await page.addInitScript(()=>{
+    window.SP_EVENTS_DEBUG=[];
+    localStorage.setItem('sp.analytics.off','1');
+  });
+  await page.goto('/apps/');
+  await page.evaluate(()=>{document.documentElement.style.fontSize='200%'});
+  await page.evaluate(()=>document.fonts.ready);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.locator('.shop-button').first().evaluate(a=>{
+    a.addEventListener('click',e=>e.preventDefault(),{once:true});
+    a.click();
+  });
+  expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toEqual([]);
+});
+
+test('iPhone shows supported apps first and can switch to Android',async ({browser})=>{
+  const page=await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
+  await page.goto('/apps/');
+  await expect(page.locator('.shop-card:visible')).toHaveCount(11);
+  await expect(page.locator('.shop-card [data-platform=play]:visible')).toHaveCount(0);
+  await page.locator('[name=platform]').selectOption('play');
+  await expect(page.locator('.shop-card:visible')).toHaveCount(21);
+  await page.close();
 });

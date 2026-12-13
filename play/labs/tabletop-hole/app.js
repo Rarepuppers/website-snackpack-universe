@@ -1291,6 +1291,7 @@ function finish(r) {
         <li class="${r.golden ? "ok" : ""}"><span>Golden Croissant</span><b>${r.earned & GOLD ? "Found" : r.golden ? "Found, goal missed" : runStart.bits & GOLD ? "Found before" : "Missed"}</b></li>
       </ul>
       ${reward}
+      ${!host && r.stars && levelIndex === 11 ? '<p><a class="btn" href="/apps/tabletop-hole/">Play on mobile · No ads</a></p>' : ""}
       <div class="stats">
         <span><b>${r.eaten}/${r.total}</b> swallowed</span>
         <span><b>${sizeText(r.width)}</b> wide${widest ? " · new best" : ""}</span>

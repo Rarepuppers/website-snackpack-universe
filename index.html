@@ -283,6 +283,8 @@
 <link rel="stylesheet" href="/seasonal-appearance.css">
 <script src="/seasonal-appearance.js"></script>
 <link rel="stylesheet" href="/discovery.css">
+<link rel="stylesheet" href="/apps/catalog.css">
+<script defer src="/apps/store-events.js"></script>
 </head>
 <body class="home-page">
 <header class="topbar">
@@ -318,7 +320,7 @@
           <div class="hero-actions">
             <a class="btn btn-primary" href="/play/">Play free games</a>
             <a class="btn btn-secondary" href="/read/">Read free books</a>
-            <a class="btn btn-secondary" href="/apps/">Explore apps</a>
+            <a class="btn btn-secondary" href="/apps/">Explore ad-free apps</a>
           </div>
           <p class="hero-quick"><a class="text-link" href="/play/typing/">Practise typing →</a> <a class="text-link" href="/play/math-facts/">Practise maths →</a></p>
         </div>
@@ -449,6 +451,12 @@
     </div>
   </section>
 
+  <!-- promise -->
+<section class="shell studio-promise">
+  <h2>The SnackPack promise</h2>
+  <p><strong>No ads, even in the free version.</strong> No banner ads or videos to watch between levels. Keep enjoying the free activities for as long as you like. One optional purchase per app unlocks more and supports our independent studio. No subscriptions.</p>
+</section>
+<!-- /promise -->
   <section class="home-ios" aria-labelledby="home-ios-title">
     <div class="shell">
       <div class="section-head">
@@ -459,6 +467,26 @@
         <a class="btn btn-secondary" href="/apps/">See all apps</a>
       </div>
       <ul class="home-ios-grid">
+<!-- latest-ios -->
+<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/whos-hiding/icon.png" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/whos-hiding/">Who’s Hiding?</a></h3>
+  <p class="home-ios-pitch">Can you spot the pink pig at the Harvest Fair?</p>
+  <a class="home-ios-store" data-platform="apple" data-app="whos-hiding" href="https://apps.apple.com/app/id6846215690" aria-label="Download Who’s Hiding? on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+</li>
+<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/oven-to-order/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/oven-to-order/">Oven to Order</a></h3>
+  <p class="home-ios-pitch">Bake bread, stock shelves and hire your first helpers.</p>
+  <a class="home-ios-store" data-platform="apple" data-app="oven-to-order" href="https://apps.apple.com/us/app/oven-to-order-idle-tycoon/id6843783063" aria-label="Download Oven to Order on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+</li>
+<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/pantry-ramparts/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/pantry-ramparts/">Pantry Ramparts</a></h3>
+  <p class="home-ios-pitch">Change the route and defend your pantry from the Rat King.</p>
+  <a class="home-ios-store" data-platform="apple" data-app="pantry-ramparts" href="https://apps.apple.com/us/app/pantry-ramparts-tower-defense/id6844840293" aria-label="Download Pantry Ramparts on the App Store"><img src="/assets/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+</li>
+<!-- /latest-ios -->
         <li class="home-ios-card">
           <img class="home-ios-icon" src="/apps/snack-karts/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy" decoding="async">
           <h3><a class="home-ios-link" href="/apps/snack-karts/">Snack Karts</a></h3>
@@ -532,10 +560,24 @@
       <div class="section-head">
         <div>
           <h2 class="section-title" id="home-android-title">New on Google Play</h2>
-          <p class="section-copy">Three new games for Android. Free to download with no ads.</p>
+          <p class="section-copy">New games for Android. Free to download with no ads.</p>
         </div>
       </div>
       <ul class="home-ios-grid">
+<!-- latest-android -->
+<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/pantry-ramparts/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/pantry-ramparts/">Pantry Ramparts</a></h3>
+  <p class="home-ios-pitch">Change the route and defend your pantry from the Rat King.</p>
+  <a class="home-ios-store" data-platform="play" data-app="pantry-ramparts" href="/go/home/home/pantryramparts/" aria-label="Get Pantry Ramparts on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a>
+</li>
+<li class="home-ios-card">
+  <img class="home-ios-icon" src="/apps/tabletop-hole/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy">
+  <h3><a class="home-ios-link" href="/apps/tabletop-hole/">Tabletop Hole</a></h3>
+  <p class="home-ios-pitch">Swallow crumbs, then mugs, then an entire truck.</p>
+  <a class="home-ios-store" data-platform="play" data-app="tabletop-hole" href="/go/home/home/tabletophole/" aria-label="Get Tabletop Hole on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a>
+</li>
+<!-- /latest-android -->
         <li class="home-ios-card">
           <img class="home-ios-icon" src="/apps/neat-pack/assets/app-icon-192.webp" alt="" width="72" height="72" loading="lazy" decoding="async">
           <h3><a class="home-ios-link" href="/apps/neat-pack/">Neat Pack</a></h3>
@@ -626,7 +668,7 @@
 
   <section>
     <div class="shell grid stats-grid home-intro-stats">
-      <div class="stat-card"><strong>19</strong><span class="section-copy">Live on Google Play</span></div>
+      <div class="stat-card"><strong>21</strong><span class="section-copy">Live on Google Play</span></div>
       <div class="stat-card"><strong>8</strong><span class="section-copy">Live on the App Store</span></div>
       <div class="stat-card"><strong>1</strong><span class="section-copy">Shared world of characters</span></div>
       <div class="stat-card"><strong>0</strong><span class="section-copy">Third-party ads</span></div>

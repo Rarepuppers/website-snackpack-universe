@@ -16,6 +16,7 @@
 //   7. no trademarked game names (Yahtzee, KenKen, Block Blast) in visible copy
 
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const ROOT = path.resolve(".");
@@ -189,6 +190,7 @@ for (const file of htmlFiles) {
 
 // The home page features only a selection of live apps. Its total must match
 // the full /apps/ directory, where Badgify and future releases also appear.
+execFileSync(process.execPath, ["scripts/build-app-catalog.mjs", "--check"], { stdio: "inherit" });
 const homeHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const appsHtml = fs.readFileSync(path.join(ROOT, "apps", "index.html"), "utf8");
 // Each live app has a Google Play badge on /apps/, whether it sits in a full

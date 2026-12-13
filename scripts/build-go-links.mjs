@@ -61,16 +61,9 @@ const GO_FALLBACK_MS = 2500;
 // https://itunes.apple.com/lookup?id=<id>) and everyone else to Google Play,
 // so an iPhone tap on "get the app" no longer ends on a Play page it cannot
 // install from. The Cloudflare page view counts the click either way.
-const APP_STORE = new Map([
-  ["com.snackpackuniverse.braingames", "https://apps.apple.com/us/app/snackpack-brain-games/id6837927540"],
-  ["com.snackpackuniverse.abcalphabet", "https://apps.apple.com/us/app/snackpack-abc-learn-to-read/id6839158143"],
-  ["com.snackpackuniverse.snackhaul", "https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643"],
-  ["com.snackpackuniverse.sentencesspelling", "https://apps.apple.com/us/app/spelling-sentence-games/id6840190050"],
-  ["com.snackpackuniverse.tiltsurvivors", "https://apps.apple.com/us/app/tilt-survivors-snack-dodge/id6842694663"],
-  ["com.snackpackuniverse.tabletophole", "https://apps.apple.com/us/app/tabletop-hole-eat-it-all/id6843481209"],
-  ["com.snackpackuniverse.neatpack", "https://apps.apple.com/us/app/neat-pack-cozy-3d-puzzle/id6843532176"],
-  ["com.snackpackuniverse.snackkarts", "https://apps.apple.com/us/app/snack-karts-mini-drift-racing/id6843791834"],
-]);
+const APP_STORE = new Map(JSON.parse(fs.readFileSync("data/app-catalog.json", "utf8"))
+  .filter(app => app.play && app.apple)
+  .map(app => ["com.snackpackuniverse." + app.play, app.apple]));
 
 const SKIP_DIRS = new Set([
   ".git", "node_modules", "dev", "desktop", "release", "stage", "art",

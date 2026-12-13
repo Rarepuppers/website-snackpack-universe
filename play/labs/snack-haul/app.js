@@ -1624,7 +1624,7 @@ function trialCard(r, d) {
   if (!key || save.gifts[key]) return "";
   save.gifts[key] = save.gifts.trialThree = true;
   persist();
-  return `<div class="offer trial-card"><b>${finished ? "You cleared Bakery Hills!" : "Enjoying the drive?"}</b> Keep going in the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks, with bigger jumps. It's free to start.
+  return `<div class="offer trial-card"><b>${finished ? "You cleared Bakery Hills!" : "Enjoying the drive?"}</b> Keep going in the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks, with bigger jumps. Start free with no ads or subscriptions.
     <div class="row">${storeLinks()}<button class="btn" data-act="trial-close">Not now</button></div></div>`;
 }
 function trialWelcome() {
@@ -1633,7 +1633,7 @@ function trialWelcome() {
   const fresh = !save.stats.deliveries && !save.stats.failed && !Object.keys(save.stars).length;
   sheet.innerHTML = `<h2>Welcome to the web trial!</h2>
     <p>Your truck is already upgraded, so you can hit the big jumps straight away. Bakery Hills and a few roads beyond it are open to explore.</p>
-    <p>For the full adventure, get the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks. It's free to start.</p>
+    <p>For the full adventure, get the app: ${SH.REGIONS.length} regions, ${SH.DELIVERIES.length} routes and ${releasedTruckCount} trucks. Start free with no ads or subscriptions.</p>
     <div class="row trial-row"><button class="btn primary" data-act="${fresh ? "trial-start" : "close"}">${fresh ? "Start driving" : "Keep driving"}</button>${storeLinks(false)}</div>`;
   veil.classList.add("on");
   sheet.querySelector(".btn").focus({ preventScroll: true });

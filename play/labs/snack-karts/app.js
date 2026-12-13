@@ -1131,6 +1131,7 @@ function completedCup() {
     startCup();
   }], ['Menu',menu]];
   actions.push(['Garage', () => showGarage()]);
+  if (!native) actions.push(['Ad-free iOS game', () => location.assign('/apps/snack-karts/')]);
   const tie = table[0].points === table[1].points;
   const margin = table[0].points - table[finish].points;
   const result = !finish ? 'Champion' : margin ? margin + ' behind first' : 'Tied on points';

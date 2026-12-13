@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Snack Stacker: Merge Puzzle | SnackPack Studios</title>
-<meta name="description" content="Drop snacks, match pairs and keep the pile below the line in Snack Stacker: Merge Puzzle, an offline Android game from SnackPack Studios, coming soon to iPhone and iPad.">
+<meta name="description" content="Drop matching snacks to merge them before the crate fills up. Play Classic and Arcade in the Pantry Box and Toy Box, plus Daily Drop. No ads. Optional one-time unlock.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/apps/snack-stacker/">
 <meta property="og:title" content="Snack Stacker: Merge Puzzle | SnackPack Studios">
-<meta property="og:description" content="Drop snacks, match pairs and keep the pile below the line in Snack Stacker: Merge Puzzle, an offline Android game from SnackPack Studios, coming soon to iPhone and iPad.">
+<meta property="og:description" content="Drop matching snacks to merge them before the crate fills up. Play Classic and Arcade in the Pantry Box and Toy Box, plus Daily Drop. No ads. Optional one-time unlock.">
 <meta property="og:url" content="https://www.snackpackuniverse.com/apps/snack-stacker/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SnackPack Studios">
-<meta property="og:image" content="https://www.snackpackuniverse.com/apps/snack-stacker/assets/feature-graphic-1024x500.png">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/snack-stacker/assets/feature-graphic-1024x500.webp">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/snackpack-mark-180.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
@@ -30,57 +30,6 @@
   }
   .stacker-release {
     align-self: center;
-  }
-  .stacker-platforms {
-    display: grid;
-    grid-template-columns: minmax(0, 176px) minmax(0, 184px);
-    gap: 8px;
-    padding: 0;
-    margin: 12px 0 0;
-    list-style: none;
-  }
-  .stacker-platforms li {
-    display: flex;
-    align-items: center;
-  }
-  .stacker-play-badge {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 64px;
-    border-radius: 10px;
-  }
-  .stacker-play-badge img {
-    display: block;
-    width: min(100%, 176px);
-    height: auto;
-  }
-  .stacker-play-badge:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
-  }
-  .stacker-ios-status {
-    gap: 8px;
-    min-height: 64px;
-    padding: 8px 10px;
-    border: 1px solid #d7e4da;
-    border-radius: 12px;
-    background: #f1f7f1;
-    color: #204438;
-    line-height: 1.25;
-  }
-  .stacker-ios-status svg {
-    flex: none;
-    width: 20px;
-    height: 25px;
-  }
-  .stacker-ios-status strong,
-  .stacker-ios-status small {
-    display: block;
-  }
-  .stacker-ios-status small {
-    margin-top: 3px;
-    font-size: 0.85rem;
   }
   .stacker-how-to {
     display: grid;
@@ -144,9 +93,7 @@
   @media (max-width: 650px) {
     .stacker-how-to { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 360px) {
-    .stacker-platforms { grid-template-columns: minmax(0, 1fr); }
-  }
+
 </style>
 <script type="application/ld+json">
 {
@@ -201,6 +148,8 @@
 }
 </script>
 <!-- /breadcrumbs:generated -->
+<link rel="stylesheet" href="/apps/catalog.css">
+<script defer src="/apps/store-events.js"></script>
 </head>
 <body>
 <header class="topbar"><div class="shell topbar-inner"><a class="brand" href="/"><img class="brand-mark" src="/assets/snackpack-mark-96.png" alt="SnackPack Studios icon" width="96" height="94" decoding="async"><span class="brand-copy"><span class="brand-title">SnackPack Studios</span><span class="brand-subtitle">Snack Stacker</span></span></a><nav aria-label="Primary">
@@ -226,7 +175,17 @@
       <div class="app-hero-card showcase-shell">
         <div>
           <h1>Snack Stacker: Merge Puzzle</h1>
-          <p class="lead">Drop snacks into a crate and merge matching pairs. Keep the stack below the line as crackers turn into cookies, doughnuts and bigger bites.</p>
+          <!-- offer -->
+<div class="shop-offer" data-app="snack-stacker">
+  <p class="lead">Drop matching snacks to merge them before the crate fills up.</p>
+  <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
+  <div class="shop-buttons"><a class="shop-button" data-platform="play" data-app="snack-stacker" href="/go/app-page/snack-stacker/snackstacker/" aria-label="Get Snack Stacker on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
+
+  <dl><dt>Included free</dt><dd>Play Classic and Arcade in the Pantry Box and Toy Box, plus Daily Drop.</dd>
+  <dt>Optional one-time unlock</dt><dd>Pack new containers including the Ice Cooler.</dd></dl>
+
+</div>
+<!-- /offer -->
           <a class="btn btn-secondary" href="#gameplay-trailer">Watch the gameplay trailer</a>
           <div class="stack-inline">
             <a class="text-link" href="/privacy/snack-stacker/">Privacy policy</a>
@@ -234,17 +193,6 @@
           </div>
         </div>
         <div class="stacker-release">
-          <h2 class="section-title">Get Snack Stacker</h2>
-          <ul class="stacker-platforms" aria-label="App stores">
-            <li><a class="stacker-play-badge" href="/go/app-page/snack-stacker/snackstacker/"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get Snack Stacker on Google Play" decoding="async"></a></li>
-            <li class="stacker-ios-status">
-              <svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
-                <rect x="4.5" y="1.5" width="15" height="25" rx="3"/>
-                <path d="M10 5h4m-3 18h2"/>
-              </svg>
-              <span><strong>iPhone &amp; iPad</strong><small>Coming soon</small></span>
-            </li>
-          </ul>
             <div class="featured-qr">
               <img src="/assets/qrcodes/qr-code-snack-stacker.png" alt="QR code to download Snack Stacker on Google Play" width="80" height="80" loading="lazy" decoding="async">
               <span>Scan to get Snack Stacker on Google Play</span>
@@ -287,6 +235,14 @@
       </article>
     </div>
   </section>
+<!-- more-apps -->
+<div class="shell shop-end">
+  <strong>Get Snack Stacker free</strong>
+  <div class="shop-buttons"><a class="shop-button" data-platform="play" data-app="snack-stacker" href="/go/app-page/snack-stacker/snackstacker/" aria-label="Get Snack Stacker on Google Play"><img src="/assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></div>
+
+  <div class="shop-links"><a href="/apps/snack-haul/">Snack Haul →</a> <a href="/apps/tabletop-hole/">Tabletop Hole →</a> <a href="/apps/">All apps →</a></div>
+</div>
+<!-- /more-apps -->
 <!-- newsletter:generated -->
   <section>
     <div class="shell">
