@@ -184,3 +184,33 @@ test("Connect 4 takes immediate wins and blocks single threats at each depth", (
   }
   expect([wins,blocks]).toEqual([288,259]);
 });
+
+const pictures = extract("picross","var PUZZLES =","var CELL =", "PUZZLES,OLD_DAILY")();
+const picross = extract("picross","function clues(line)", "function hint()", "solutions,forcedHint")();
+const asGrid = strings => strings.map(row => [...row].map(x => x === "1"));
+test("Every new Picross board has one solution and old daily hints respect alternatives", () => {
+  const all = Object.values(pictures.PUZZLES).flat();
+  expect(all).toHaveLength(55);
+  for (const {t,g} of all) expect(picross.solutions(asGrid(g)), t).toEqual([g]);
+  for (const old of Object.values(pictures.OLD_DAILY)) {
+    const picture = asGrid(old), answers = picross.solutions(picture);
+    expect(answers.length).toBeGreaterThan(1);
+    for (const answer of answers) {
+      const marks = answer.map((row,r) => [...row].map((bit,c) => bit === old[r][c] ? 0 : bit === "1" ? 1 : 2));
+      const pick = picross.forcedHint(picture, marks);
+      expect(marks[pick.r][pick.c]).toBe(0);
+      expect(answer[pick.r][pick.c]).toBe(pick.mode === "fill" ? "1" : "0");
+    }
+  }
+});
+test("Picross zoom preserves the board and a hint can be undone", async ({page}) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.goto("/play/picross/?daily=12");
+  await page.locator("#p-hint").click();
+  const marked = page.locator("#p-grid .is-fill");
+  await expect(marked).toHaveCount(1);
+  await page.locator("#p-zoom").click();
+  await expect(marked).toHaveCSS("width","32px");
+  await page.locator("#p-undo").click();
+  await expect(marked).toHaveCount(0);
+});

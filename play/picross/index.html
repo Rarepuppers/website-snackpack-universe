@@ -122,6 +122,16 @@
 <!-- /theme:generated -->
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
+<style>
+#p-wrap { --cell: var(--normal-cell); }
+#p-wrap.is-zoomed { --cell: 32px; }
+#p-wrap .pc-rowclues, #p-wrap .pc-corner {
+  position: sticky; left: 0; background: var(--surface-strong); z-index: 1;
+}
+#p-grid .pc-edge-l { margin-left: 0; border-left: 2px solid var(--muted); }
+#p-grid .pc-edge-t { margin-top: 0; border-top: 2px solid var(--muted); }
+#p-zoom[hidden] { display: none; }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -195,6 +205,7 @@
         </div>
 
         <div class="th-actions" style="margin-top:16px;">
+          <button class="btn-game" id="p-zoom" type="button" aria-pressed="false" hidden>Zoom in</button>
           <button class="btn-game" id="p-hint" type="button">Hint</button>
           <button class="btn-game" id="p-undo" type="button" disabled>Undo</button>
             <button class="btn-game" id="p-clear" type="button">Clear</button>
@@ -335,7 +346,7 @@
   var PUZZLES = {
     "5": [
       {t:"Heart",g:["01110","01110","11111","01110","00100"]},
-      {t:"Star",g:["00100","01110","11111","01110","10001"]},
+      {t:"Star",g:["00100","10101","01110","10101","00100"]},
       {t:"Cross",g:["00100","00100","11111","00100","00100"]},
       {t:"Square",g:["11111","10001","10001","10001","11111"]},
       {t:"Diamond",g:["00100","01110","11111","01110","00100"]},
@@ -346,7 +357,7 @@
       {t:"Cup",g:["10001","10001","01110","00100","01110"]},
       {t:"Letter T",g:["11111","00100","00100","00100","00100"]},
       {t:"Letter L",g:["10000","10000","10000","10000","11111"]},
-      {t:"Zigzag",g:["11000","11000","01100","00110","00011"]},
+      {t:"Zigzag",g:["11000","11000","01100","01110","00011"]},
       {t:"Rocket",g:["00100","01110","01110","11111","00100"]},
       {t:"Anchor",g:["01110","00100","11111","01110","10001"]}
     ],
@@ -363,14 +374,19 @@
       {t:"Crown",g:["1000010001","1100110011","1111111111","1111111111","1111111111","1111111111","0111111110","0111111110","0011111100","0000000000"]},
       {t:"Butterfly",g:["1100001100","1110011100","1111111110","0111111100","0011111000","0011111000","0111111100","1111111110","1110011100","1100001100"]},
       {t:"Mountain",g:["0000010000","0000111000","0001111100","0011111110","0111100111","1111000011","1110000011","1100000011","1000000001","1111111111"]},
-      {t:"Spaceship",g:["0000110000","0001111000","0011111100","0111111110","1111001111","1111001111","0111111110","0011111100","0001111000","0000110000"]},
+      {t:"Spaceship",g:["0010110100","0001111000","0011111100","0111111110","1111001111","1111001111","0111111110","0011111100","0001111000","0000110000"]},
       {t:"Hourglass",g:["1111111111","0111111110","0011111100","0001111000","0000110000","0000110000","0001111000","0011111100","0111111110","1111111111"]},
       {t:"Bat",g:["1000000001","1100000011","1110000111","1111111111","1111111111","1111111111","0111111110","0011111100","0001001000","0000110000"]},
       {t:"Lock",g:["0011111100","0110000110","1100000011","1100000011","1111111111","1111111111","1110011111","1110011111","1111111111","1111111111"]},
-      {t:"Leaf",g:["0000000100","0000011110","0001111110","0111111110","1111111100","1111111000","0111110000","0011100000","0001000000","0000000000"]},
+      {t:"Leaf",g:["0000001100","0000011110","0001111110","0111111110","1111111100","1111111000","0111110000","0011100000","0001000000","0000000000"]},
       {t:"Shield",g:["0111111110","1111111111","1111111111","1111111111","1111111111","0111111110","0011111100","0001111000","0000110000","0000000000"]},
       {t:"Crab",g:["1000000001","1011111101","1111111111","1101001011","1111111111","0111111110","0110110110","1100000011","1000000001","0000000000"]},
-      {t:"Comet",g:["0000001110","0000111110","0001111100","0011111000","0111110000","1111100000","1111000000","1110000000","1100000000","1000000000"]}
+      {t:"Comet",g:["0000001110","0000111110","0001111100","0011111000","0111110000","1111100000","1111000000","1110000000","1100000000","1000000000"]},
+      {t:"Snowflake",g:["1000100010","1100100110","0110101100","0011111000","1111111110","0011111000","0110101100","1100100110","1000100010","0000000000"]},
+      {t:"Snowman",g:["0001110000","0011111000","0111111100","0011111000","0001110000","0111111100","1111111110","0111111100","0011111000","0000000000"]},
+      {t:"Mitten",g:["0011110000","0111111000","0111111000","0111111010","0111111111","0111111111","0011111110","0011111100","0011111000","0011111000"]},
+      {t:"Evergreen",g:["0000100000","0001110000","0011111000","0001110000","0011111000","0111111100","0011111000","1111111110","0001110000","0001110000"]},
+      {t:"Snowy Cabin",g:["0000110000","0001111000","0011111100","0111111110","1111111111","0111111110","0110011110","0110011110","0110011110","0111111110"]}
     ],
     "15": [
       {t:"Castle",g:["101000000000101","111000000000111","111000000000111","111111111111111","100000000000001","100000000000001","100000000000001","101100000001101","111100000001111","100000000000001","100001111100001","100001000100001","100001000100001","100001000100001","111111111111111"]},
@@ -381,7 +397,7 @@
       {t:"Phoenix",g:["000000100000000","000001110000000","000011111000000","000111111100000","001111111110000","011111111111000","111111111111100","011111111111000","001111111110000","000111111100000","000011111000000","000001110000000","000001110000000","000011111000000","000111111100000"]},
       {t:"Robot",g:["000011111100000","000111111110000","001101001011000","001100000011000","001101001011000","000111111110000","000011111100000","000111111110000","001111111111000","001100000011000","001100000011000","001100000011000","011110000111100","011110000111100","000110000110000"]},
       {t:"Snowflake",g:["000000100000000","000001110000000","100001110000001","011001110001100","001111111110000","000111111110000","000011111100000","111111111111111","000011111100000","000111111110000","001111111110000","011001110001100","100001110000001","000001110000000","000000100000000"]},
-      {t:"Whale",g:["000000011100000","000000111110000","000001111111000","000011111111100","000111111111110","001111111111111","011111111111111","111111111111110","011111111111100","001111111111000","000111111110000","000011111100000","000001111000000","000000110000001","000000000000011"]},
+      {t:"Whale",g:["000000011110000","000000111110000","000001111111000","000011111111100","000111111111110","001111111111111","011111111111111","111111111111110","011111111111100","001111111111000","000111111110000","000011111100000","000001111000000","000000110000001","000000000000011"]},
       {t:"Pyramid",g:["000000100000000","000001110000000","000011111000000","000111111100000","001111111110000","011111111111000","111111111111100","011111111111110","001111111111111","000111111111110","000011111111100","000001111111000","000000111110000","000000011100000","111111111111111"]},
       {t:"Spaceship",g:["000000100000000","000001110000000","000011111000000","000111111100000","001111111110000","011111111111000","111111111111100","111111001111110","111110000111111","011111001111110","001111111110000","001100000011000","011000000001100","110000000000110","100000000000010"]},
       {t:"Owl",g:["001111111110000","011111111111000","111001111001100","111001111001110","110011111100110","110111111110110","011111111111100","001111111111000","001111111110000","011111111111000","011110001111000","011110001111000","001110001110000","001110001110000","011111111111000"]},
@@ -389,6 +405,13 @@
       {t:"Compass",g:["000000100000000","000001010000000","000011111000000","001110001110000","001110001110000","010000000000100","010000000000100","111000000000111","010000000000100","010000000000100","001110001110000","001110001110000","000011111000000","000001010000000","000000100000000"]},
       {t:"Volcano",g:["000000100000000","000001110000000","000011111000000","000001110000000","000011011000000","000111111100000","001111111110000","001111111110000","011111111111000","011111111111000","111111111111100","111111111111110","111111111111111","111111111111111","111111111111111"]}
     ]
+  };
+
+  // Only these original pictures changed. Old daily links retain their
+  // original clues, and saved boards always carry their own picture.
+  var OLD_DAILY = {
+    12: ["0000110000","0001111000","0011111100","0111111110","1111001111","1111001111","0111111110","0011111100","0001111000","0000110000"],
+    16: ["0000000100","0000011110","0001111110","0111111110","1111111100","1111111000","0111110000","0011100000","0001000000","0000000000"]
   };
 
   var CELL = { "5": 38, "10": 26, "15": 19 };
@@ -403,6 +426,14 @@
   var bestEl = document.getElementById("p-best");
   var newBtn = document.getElementById("p-new");
   var hintBtn = document.getElementById("p-hint");
+  var zoomBtn = document.getElementById("p-zoom");
+  function setZoom(on) {
+    wrap.classList.toggle("is-zoomed", on);
+    wrap.scrollLeft = 0;
+    zoomBtn.setAttribute("aria-pressed", String(on));
+    zoomBtn.textContent = on ? "Zoom out" : "Zoom in";
+  }
+  zoomBtn.addEventListener("click", function () { setZoom(!wrap.classList.contains("is-zoomed")); });
   var clearBtn = document.getElementById("p-clear");
 
   // A shared daily result links back with ?daily=<n>. Honour it on load so the
@@ -473,8 +504,13 @@
   function pickPuzzle() {
     if (size === "daily") {
       var packs = PUZZLES["10"];
-      var idx = dailyNumber() % packs.length;
-      return { pack: packs[idx], sizeKey: "10" };
+      var day = dailyNumber();
+      var old = day < Date.UTC(2026, 11, 14) / 86400000;
+      var length = old ? 20 : packs.length;
+      var idx = ((day % length) + length) % length;
+      var pack = packs[idx];
+      if (old && OLD_DAILY[idx]) pack = { t: pack.t, g: OLD_DAILY[idx] };
+      return { pack: pack, sizeKey: "10" };
     }
     var arr = PUZZLES[size];
     return { pack: arr[Math.floor(Math.random() * arr.length)], sizeKey: size };
@@ -505,7 +541,9 @@
     showBest();
 
     var px = CELL[sizeKey];
-    wrap.style.setProperty("--cell", px + "px");
+    wrap.style.setProperty("--normal-cell", px + "px");
+    zoomBtn.hidden = cols < 10;
+    setZoom(false);
     wrap.style.setProperty("--cols", String(cols));
     wrap.style.setProperty("--rows", String(rows));
 
@@ -612,17 +650,103 @@
     }
   }
 
+  // Adapted from Vol 2 scripts/validate-picross.mjs. Enumerate all
+  // solutions to support older, ambiguous saves. Never hint from a
+  // partial search. Current boards need at most 15 bits per line.
+  function clues(line) {
+    const result = []
+    let run = 0
+    for (const filled of line) {
+      if (filled) run++
+      else if (run) { result.push(run); run = 0 }
+    }
+    if (run) result.push(run)
+    return result
+  }
+
+  function patterns(length, runs) {
+    const result = []
+    function visit(index, start, bits) {
+      if (index === runs.length) { result.push(bits); return }
+      const tail = runs.slice(index + 1).reduce((sum, run) => sum + run, 0)
+        + runs.length - index - 1
+      for (let offset = start; offset <= length - runs[index] - tail; offset++) {
+        visit(index + 1, offset + runs[index] + 1, bits | (((1 << runs[index]) - 1) << offset))
+      }
+    }
+    visit(0, 0, 0)
+    return result
+  }
+
+  function solutions(grid) {
+    const height = grid.length
+    const width = grid[0].length
+    if (width > 15 || height > 15) return null
+    const rowRuns = grid.map(clues)
+    const columnRuns = Array.from({ length: width }, (_, col) => clues(grid.map(row => row[col])))
+    const answers = []
+    let visits = 0
+    function solve(rows, columns) {
+      if (++visits > 256 || answers.length >= 64) return
+      let changed = true
+      while (changed) {
+        changed = false
+        for (let row = 0; row < height; row++) {
+          for (let col = 0; col < width; col++) {
+            const nextRows = rows[row].filter(bits => columns[col].some(other =>
+              ((other >> row) & 1) === ((bits >> col) & 1)))
+            if (!nextRows.length) return
+            if (nextRows.length !== rows[row].length) { rows[row] = nextRows; changed = true }
+            const nextCols = columns[col].filter(bits => rows[row].some(other =>
+              ((other >> col) & 1) === ((bits >> row) & 1)))
+            if (!nextCols.length) return
+            if (nextCols.length !== columns[col].length) { columns[col] = nextCols; changed = true }
+          }
+        }
+      }
+      let branch = -1
+      for (let row = 0; row < height; row++) {
+        if (rows[row].length > 1 && (branch < 0 || rows[row].length < rows[branch].length)) branch = row
+      }
+      if (branch < 0) {
+        const answer = rows.map(row => Array.from({ length: width }, (_, col) => Boolean((row[0] >> col) & 1)))
+        answers.push(answer.map(row => row.map(Number).join('')))
+        return
+      }
+      for (const pattern of rows[branch]) {
+        const next = rows.map(row => [...row])
+        next[branch] = [pattern]
+        solve(next, columns.map(col => [...col]))
+        if (visits > 256 || answers.length >= 64) return
+      }
+    }
+    solve(rowRuns.map(runs => patterns(width, runs)), columnRuns.map(runs => patterns(height, runs)))
+    return visits > 256 || answers.length >= 64 ? null : answers
+  }
+
+  function forcedHint(picture, marks) {
+    var answers = solutions(picture);
+    if (!answers) return { message: "No certain hint available." };
+    var possible = answers.filter(answer => marks.every((row, r) =>
+      row.every((value, c) => !value || (value === 1) === (answer[r][c] === "1"))));
+    if (!possible.length) return { message: "These marks cannot all fit the clues. Try Undo." };
+    // Prefer a fill. A cross can still help on an ambiguous legacy board.
+    for (var bit of ["1", "0"]) {
+      for (var r = 0; r < marks.length; r++) for (var c = 0; c < marks[r].length; c++) {
+        if (!marks[r][c] && possible.every(answer => answer[r][c] === bit))
+          return { r: r, c: c, mode: bit === "1" ? "fill" : "cross" };
+      }
+    }
+    return { message: "More than one solution fits. Choose a mark to continue." };
+  }
+
   function hint() {
     if (solved) return;
-    var cands = [];
-    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++)
-      if (grid[r][c] !== 1 && solution[r][c]) cands.push([r, c]);
-    if (!cands.length) return;
-    var pick = cands[Math.floor(Math.random() * cands.length)];
-    if (!started) { started = true; startTimer(); }
-    grid[pick[0]][pick[1]] = 1; paintCell(pick[0], pick[1]);
-    if (isSolved()) finish();
-    else if (resume) resume.changed();
+    var pick = forcedHint(solution, grid);
+    if (pick.message) { statusEl.textContent = pick.message; return; }
+    applyMark(pick.r, pick.c, pick.mode);
+    if (!solved) statusEl.textContent = (pick.mode === "fill" ? "Filled" : "Crossed out") +
+      " row " + (pick.r + 1) + ", column " + (pick.c + 1) + ".";
   }
 
   gridEl.addEventListener("click", function (e) {
