@@ -26,7 +26,7 @@ export function nextChoices(shelf, slug, collections = []) {
       return { book: related, label: `From the village book · ${related.readingLevel?.toLowerCase() ?? 'read together'}` };
     });
   }
-  const peers = collections.find(c => c.id !== 'first-phonics' && c.books.includes(slug));
+  const peers = collections.find(c => !['first-phonics','first-pair','three-readers'].includes(c.id) && c.books.includes(slug));
   const excluded = new Set([slug, ...(peers?.books || [])]);
   const ordered = shelf.slice(index + 1).concat(shelf.slice(0, index));
   const phonics = /^stage-/.test(book.group) || book.group === 'trail';

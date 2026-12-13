@@ -179,7 +179,8 @@ if (SHELF.some(book => book.age[1] >= 13)) AGES.push(["11-12", "11–12"], ["13-
 function filterBar() {
   const btn = (attr, val, label, on) => `<button type="button" class="read-filter-btn" ${attr}="${val}" aria-pressed="${on}">${label}</button>`;
   return `<div class="read-filters" hidden>
-<label class="read-search-label" for="read-search">Find a book</label><input class="read-search" type="search" id="read-search" data-read-search maxlength="120" placeholder="Title, character or topic" autocomplete="off" aria-describedby="read-search-help"><p id="read-search-help" class="read-search-help">Try Ted, bedtime, kindness or counting. Age ranges are a guide; choose a comfortable reading step.</p>
+<label class="read-search-label" for="read-search">Find a book</label><input class="read-search" type="search" id="read-search" data-read-search maxlength="120" placeholder="Title, character or topic" autocomplete="off" aria-describedby="read-search-help"><p id="read-search-help" class="read-search-help">Try phonics, bedtime, colouring or counting. Age ranges are a guide; choose a comfortable reading step.</p>
+<div id="resource-results" hidden></div>
 <div class="read-filter-row" role="group" aria-label="Type of book">${btn("data-filter-kind", "all", "All books", "true")}${KINDS.map(([v, l]) => btn("data-filter-kind", v, l, "false")).join("")}</div>
 <div class="read-filter-row" role="group" aria-label="Reader's age">${btn("data-filter-age", "all", "Any age", "true")}${AGES.map(([v, l]) => btn("data-filter-age", v, l, "false")).join("")}</div>
 <div class="read-filter-row"><button type="button" class="read-filter-btn" data-filter-saved aria-pressed="false">Saved on this device</button><span>Saved results depend on this device.</span></div>
@@ -193,11 +194,12 @@ function filterBar() {
 function shelfTools() {
   const chips = GROUPS.filter((g) => SHELF.some((b) => b.group === g.id))
     .map((g) => `<a class="read-jump-chip" href="#${g.id}">${g.title.split(" · ")[0]}</a>`).join("");
-  return `<details class="read-start"><summary>Help me choose a book</summary><p>Start with what your reader enjoys and can comfortably do. Read-together stories can use words beyond a child's independent reading level.</p><div class="read-start-links"><a class="text-link" href="?type=alphabet#alphabet">Learning letters</a><a class="text-link" href="?type=phonics#stage-1">Sounding out words</a><a class="text-link" href="?type=stories#short">Reading together</a><a class="text-link" href="?type=maths#numbers">Practising maths</a></div></details>
-<p class="read-collections-link"><a class="text-link" href="./collections/">Printable collections: first phonics, quiet stories and kindness</a></p>
-<section class="read-continue" data-read-continue aria-label="Your reading position" hidden></section>
-<script defer src="./reading-position.js"></script>
+  return `<section class="read-continue" data-read-continue aria-label="Your reading position" hidden></section>
 ${filterBar()}
+<details class="read-start"><summary>Help me choose a book</summary><p>Start with what your reader enjoys and can comfortably do. Read-together stories can use words beyond a child's independent reading level.</p><div class="read-start-links"><a class="text-link" href="?type=alphabet#alphabet">Learning letters</a><a class="text-link" href="?type=phonics#stage-1">Sounding out words</a><a class="text-link" href="?type=stories#short">Reading together</a><a class="text-link" href="?type=maths#numbers">Practising maths</a></div></details>
+<p class="read-collections-link"><a class="text-link" href="./collections/">Printable collections: first phonics, quiet stories and kindness</a></p>
+<script defer src="/read/library-events.js"></script>
+<script defer src="./reading-position.js"></script>
 <nav class="read-jump" aria-label="Jump to a stage">${chips}</nav>
 <div class="read-offline" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save the bookshelf for offline</button><p class="read-offline-status" data-read-offline-status aria-live="polite"></p></div>
 <script defer src="./offline.js"></script>`;
@@ -262,13 +264,14 @@ function printInfo(b) {
   const range=info.questionStart===info.pages ? `page ${info.pages}` : `pages ${info.questionStart}-${info.pages}`;
   const inlinePrint = b.slug === "pip-sits" ? "" : ` · <a class="text-link" href="./${b.slug}.pdf" target="_blank" rel="noopener">Open PDF to print</a>`;
   const printHelp = inlinePrint ? "Opens in a new tab." : "The print button opens the PDF in a new tab.";
-  return `<p class="read-print-info">${printableLabel(info)} · A4 or US Letter. <a class="text-link" href="./${b.slug}.pdf" download>Download PDF</a>${inlinePrint}<span class="read-print-help">${printHelp} Use the PDF viewer's Print control.${info.questionStart<=info.pages ? ` To use less ink, read online and choose only the questions on ${range} in Print.` : ''}</span></p>`;
+  return `<p class="read-print-info">${printableLabel(info)} · A4 PDF · Fit to printable area on US Letter. <a class="text-link" href="./${b.slug}.pdf" download>Download PDF</a>${inlinePrint}${["tap-pip","pip-sits"].includes(b.slug) ? ` · <a class="text-link" href="./${b.slug}-low-ink.pdf" download>Low-ink practice sheet</a>` : ""}<span class="read-print-help">${printHelp} Use the PDF viewer's Print control.${info.questionStart<=info.pages ? ` To use less ink, read online and choose only the questions on ${range} in Print.` : ''}</span></p>`;
 }
 
 function nextBlock(i) {
   const book = SHELF[i];
   const choices = nextChoices(SHELF, book.slug, READ_COLLECTIONS);
-  const share = `<p class="story-share">Know a family or class who would enjoy it? ${SHARE_BUTTON("btn btn-secondary read-share-btn")}</p>\n<script defer src="../share.js"></script>\n<script defer src="../reading-position.js"></script>\n<script defer src="../reader.js"></script>`;
+  const share = `<p class="story-share">Know a family or class who would enjoy it? ${SHARE_BUTTON("btn btn-secondary read-share-btn")}</p>\n<script defer src="../share.js"></script>\n<script defer src="/read/library-events.js"></script>
+<script defer src="../reading-position.js"></script>\n<script defer src="../reader.js"></script>`;
   const ev = eventForBook(book.slug);
   const isSummer = book.group === "summer-christmas";
   const partOf = isSummer ? '\n<p class="story-event-link">Part of <a href="/read/events/christmas/#summer-christmas">Summer Christmas</a>.</p>' : ev ? `\n<p class="story-event-link">Part of <a href="/read/events/${ev.id}/">${ev.heading}</a>: ${ev.timeline.length} books in the order they happen.</p>` : "";
@@ -288,7 +291,10 @@ function nextBlock(i) {
     return `<p class="story-next"><span class="eyebrow">${label}</span><a class="story-next-link" href="../${next.slug}/">${next.title} <span aria-hidden="true">→</span></a></p>`;
   });
   const monthlyPrintable = renderMonthlyPrintables("book", book.slug);
-  return nextLinks.join("\n") + partOf + activityLink + cast + `\n${monthlyPrintable ? monthlyPrintable + "\n" : ""}${share}`;
+  const extra = ["tap-pip","nan-and-pip","the-cat-and-the-rat"].includes(book.slug)
+    ? '<p>For grown-ups · <a class="text-link" href="/apps/snackpack-1-abcs-alphabet/">Explore the ad-free ABCs app</a></p>'
+    : book.group === "numbers" ? '<p><a class="text-link" href="/play/math-facts/">Practise with a free maths game</a></p>' : "";
+  return nextLinks.join("\n") + extra + partOf + activityLink + cast + `\n${monthlyPrintable ? monthlyPrintable + "\n" : ""}${share}`;
 }
 
 // The homepage section: a few books spread across the reading path, so the
@@ -410,6 +416,7 @@ SHELF.forEach((b, i) => {
   const ev = eventForBook(b.slug);
   const chip = b.group === "summer-christmas" ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/christmas/#summer-christmas">${eventIcon(ev)}Summer Christmas</a></p>` : ev ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/${ev.id}/">${eventIcon(ev)}${ev.heading} · book ${ev.timeline.findIndex((t) => t.slug === b.slug) + 1} of ${ev.timeline.length}</a></p>` : "";
   html = splice(html, "read-share-top:generated", chip + abcReadEdition(b.slug) + shareTopBlock() + printInfo(b) + `\n<div class="read-offline" data-offline-book="${b.slug}" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save this book for offline</button><button class="text-link" type="button" data-read-remove hidden>Remove saved book</button><button class="text-link" type="button" data-read-cancel hidden>Cancel saving</button><p class="read-offline-status" data-read-offline-status role="status"></p></div><script defer src="/read/offline.js"></script>`, rel);
+  html = html.replace("Prepare the declared exceptions together before your reader tries the words.", "Practise the tricky words together before you read.");
   html = bookSchema(html, b, rel);
   html = html.replace(/\n<!-- cast-links:start -->[\s\S]*?<!-- cast-links:end -->\n/g, "");
   write(rel, splice(html, "read-next:generated", nextBlock(i), rel));
@@ -435,7 +442,7 @@ function offlineManifest() {
       html_sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,'read',b.slug,'index.html'),'utf8').replace(/\r\n/g,'\n')).digest('hex'),
       bytes: resources.filter(u => /\.(webp|png)$/.test(u)).reduce((n,u) => n + fs.statSync(path.join(ROOT,u)).size,0) });
   }
-  urls.push("/cloudflareinsights.js", "/discovery.css", "/assets/studios-horizontal.webp", "/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
+  urls.push("/read/colouring/", "/read/colouring/sheets.css", "/read/printables/letters-a4-sheet.webp", ...JSON.parse(fs.readFileSync(path.join(ROOT,"data/colouring-activities.json"),"utf8")).map(s=>"/read/printables/"+s.month+".webp"), "/read/library-events.js", "/cloudflareinsights.js", "/discovery.css", "/assets/studios-horizontal.webp", "/site.css", "/theme.js", "/read/share.js", "/read/reader.js", "/read/first-sounds.js", "/read/reading-position.js", "/read/offline.js", "/read/shelf-filter.js", "/read/events.js", "/read/advent.js",
     "/assets/fonts/fonts.css", "/assets/favicon-32.png", "/assets/snackpack-mark-96.png");
   urls.push(...READ_EVENTS.map(eventIconPath), "/read/monthly-printables.js", ...monthlyPreviewPaths);
   for (const f of fs.readdirSync(path.join(ROOT, "assets/fonts")).filter((f) => f.endsWith(".woff2")).sort()) urls.push(`/assets/fonts/${f}`);

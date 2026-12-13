@@ -1,15 +1,25 @@
 {
  "version": 2,
  "books": 77,
- "bytes": 222506210,
+ "bytes": 222764532,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
   "/read/sound-cards/",
   "/read/collections/",
   "/read/collections/first-phonics/",
+  "/read/collections/first-pair/",
+  "/read/collections/three-readers/",
   "/read/collections/bedtime/",
   "/read/collections/kindness/",
+  "/read/colouring/",
+  "/read/colouring/sheets.css",
+  "/read/printables/letters-a4-sheet.webp",
+  "/read/printables/letters.webp",
+  "/read/printables/dinosaur.webp",
+  "/read/printables/story.webp",
+  "/read/printables/seasons.webp",
+  "/read/library-events.js",
   "/cloudflareinsights.js",
   "/discovery.css",
   "/assets/studios-horizontal.webp",
@@ -35,6 +45,7 @@
   "/read/printables/2026-12.webp",
   "/read/printables/2027-01.webp",
   "/read/printables/2027-02.webp",
+  "/read/printables/2027-03.webp",
   "/assets/fonts/dmsans-b38d5bb1.woff2",
   "/assets/fonts/dmsans-ed656a5d.woff2",
   "/assets/fonts/fraunces-23cb87eb.woff2",
@@ -73,7 +84,7 @@
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p23.webp",
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p24.webp"
    ],
-   "html_sha256": "eead177b1199228bf5cdd95a0e0849e0eedd9487120d04ba335c788e6319b008",
+   "html_sha256": "f5fa6fe1980e3ec62ed60c9850809c959664c92eadb0901e1150ee6c02fe3e09",
    "bytes": 10146370
   },
   {
@@ -107,7 +118,7 @@
     "/read/vincent-van-mouse-and-the-christmas-shadow-show/pages/p23.webp",
     "/read/vincent-van-mouse-and-the-christmas-shadow-show/pages/p24.webp"
    ],
-   "html_sha256": "d73c326c8df2b8ef4a869814c25b11a7e01ff19f7c7f2adb69145c0f2e172210",
+   "html_sha256": "fbf6232bf269e0d8381f634ce997c91ba3c2dec3443ca876f0059b0917ab680d",
    "bytes": 9688408
   },
   {
@@ -141,7 +152,7 @@
     "/read/sub-zero-and-the-great-snowball-truce/pages/p23.webp",
     "/read/sub-zero-and-the-great-snowball-truce/pages/p24.webp"
    ],
-   "html_sha256": "16e985ff753311c7fb0d5e9c32b0e4dbad125d2b8472bb590fa4767ab4bfcbc3",
+   "html_sha256": "f397021eb7526529124d4d065c66ae7820b21e3e557dc0042ed253d2d74037d9",
    "bytes": 6113052
   },
   {
@@ -195,7 +206,7 @@
     "/read/captain-beakon-and-the-bell-across-the-bay/pages/p43.webp",
     "/read/captain-beakon-and-the-bell-across-the-bay/pages/p44.webp"
    ],
-   "html_sha256": "021ab21a47f158f26a14bdef41ffcbdeae71e50a8522cc3a0ce7ef1a95337483",
+   "html_sha256": "cb44003dce2449d6605502810487e1b665c2cdff6bc50a0bc7cfa10aae4d68b5",
    "bytes": 18464118
   },
   {
@@ -229,7 +240,7 @@
     "/read/one-more-story-before-santa/pages/p23.webp",
     "/read/one-more-story-before-santa/pages/p24.webp"
    ],
-   "html_sha256": "4de500689fa37ae2c26f9ec272ff3ef2639880d8cdb3717e64da12e55c561745",
+   "html_sha256": "99a15db200b63a6f3a538386aa3f972c01cc7e9f08050e4d1f4ba8672d767b27",
    "bytes": 5652364
   },
   {
@@ -265,7 +276,7 @@
     "/read/the-last-parcel-under-the-tree/pages/p25.webp",
     "/read/the-last-parcel-under-the-tree/pages/p26.webp"
    ],
-   "html_sha256": "bf609857915dd4c5a847c2a374310a8b4de05aba66b2bf053eb3333c6dfa5a09",
+   "html_sha256": "b95c12c757c9cf1c962febd5bdfc6c56ee154d2835a63658ec54c1fe6f0a254a",
    "bytes": 9806592
   },
   {
@@ -300,7 +311,7 @@
     "/read/panda-cake-discovers-her-abcs/pages/letter-y.webp",
     "/read/panda-cake-discovers-her-abcs/pages/letter-z.webp"
    ],
-   "html_sha256": "b904d0149eec5db93293b331e746a77a4711314ef54434566c767aa2b3b3d6b7",
+   "html_sha256": "520f95cce81f65118cd4f94f5964f0edbc50798d0cb0546c1fcacebdd2f77008",
    "bytes": 4359456
   },
   {
@@ -316,7 +327,7 @@
     "/read/pip-sits/pages/pip-sits-page-5.webp",
     "/read/pip-sits/pages/pip-sits-page-6.webp"
    ],
-   "html_sha256": "5a3c2d0dbc0ea745ab2ed5fe14fb5b3a863068f32c52cf2169a9919cd46b7caf",
+   "html_sha256": "4104f6939227750aa9d26bb56ee8b17820a324777e16043e6056c0d201c40b52",
    "bytes": 964386
   },
   {
@@ -332,7 +343,7 @@
     "/read/nan-and-pip/pages/nan-and-pip-page-5.webp",
     "/read/nan-and-pip/pages/nan-and-pip-page-6.webp"
    ],
-   "html_sha256": "eb2bbb6e750b8905e1b2e48559c42f73a02cc247908ee416b5a552857b72c278",
+   "html_sha256": "ce5cd96f5c8b6a8d1f81c2487ad80575429ef3abaeb917f647515e452e8567a3",
    "bytes": 1289002
   },
   {
@@ -350,7 +361,7 @@
     "/read/ten-red-hens/pages/ten-red-hens-page-7.webp",
     "/read/ten-red-hens/pages/ten-red-hens-page-8.webp"
    ],
-   "html_sha256": "b96574e437a8c21c2352a4f3604dacf2e90cb8fa3612b8772d4337a00a88fab6",
+   "html_sha256": "9858a51656014dce83164d0ab667c54b9579af0f5d1423887e2bbd8a0eb8d941",
    "bytes": 1554120
   },
   {
@@ -368,7 +379,7 @@
     "/read/the-cat-and-the-rat/pages/the-cat-and-the-rat-page-7.webp",
     "/read/the-cat-and-the-rat/pages/the-cat-and-the-rat-page-8.webp"
    ],
-   "html_sha256": "2417f400e7a26c17e257ed15036643f2420fd41c3987b0fa46fdae4ceaf45aff",
+   "html_sha256": "a42f56467452cd4a45e82e22b1e4f9e7f2cdb4e6b15bea618f339438f7b61b03",
    "bytes": 1359794
   },
   {
@@ -386,7 +397,7 @@
     "/read/bug-in-a-cup/pages/bug-in-a-cup-page-8.webp",
     "/read/bug-in-a-cup/pages/cover.webp"
    ],
-   "html_sha256": "66f3306b50deaa0e21ce32e81c940b974ea1ed6441d87bcdd98c417354a6ce06",
+   "html_sha256": "7e95c4596b37fb53b994d0bcb08e2ca921190477bb8a028cc05da17cd51ddde7",
    "bytes": 1074262
   },
   {
@@ -404,7 +415,7 @@
     "/read/dog-in-the-fog/pages/dog-in-the-fog-page-7.webp",
     "/read/dog-in-the-fog/pages/dog-in-the-fog-page-8.webp"
    ],
-   "html_sha256": "0e3a9cf147c1231adb7f0d9edce193cb07eef06648130ae76a3b3de4eaf958ef",
+   "html_sha256": "39eef1b41b61696cc4d67dd26a163adc4b2963ad693cd99fadb199fcf06b9aca",
    "bytes": 892338
   },
   {
@@ -418,7 +429,7 @@
     "/read/ted-e-bears-short-vowel-kit/pages/reading-trail-ted-short-vowel-kit-p4.webp",
     "/read/ted-e-bears-short-vowel-kit/pages/reading-trail-ted-short-vowel-kit-p5.webp"
    ],
-   "html_sha256": "d42981528b3af7c534d9ce0b18f0239b4c93703d559ea66b19654a2ac82bcb82",
+   "html_sha256": "294e91e7e8269012c10c84c7afb3fab756f158ff6ec0927a7879ec0fea31dade",
    "bytes": 538170
   },
   {
@@ -432,7 +443,7 @@
     "/read/hen-berrys-digraph-dash/pages/reading-trail-hen-berry-digraph-dash-p4.webp",
     "/read/hen-berrys-digraph-dash/pages/reading-trail-hen-berry-digraph-dash-p5.webp"
    ],
-   "html_sha256": "f9e7aa75f099f206ed4851d664e1e5f7c7ff429657e766ab3b17716c9271ec6e",
+   "html_sha256": "abe7e86e5201a30d94f1dde2f7ee928eadf944c4d542f73facbe490d0bb5aadd",
    "bytes": 552658
   },
   {
@@ -446,7 +457,7 @@
     "/read/stripe-scouts-blend-bridge/pages/reading-trail-stripe-scout-blend-bridge-p4.webp",
     "/read/stripe-scouts-blend-bridge/pages/reading-trail-stripe-scout-blend-bridge-p5.webp"
    ],
-   "html_sha256": "811d1bf8b61d9dd76cef0bed1afdccae093c3cf7ac5b769821236b3dc957f2fa",
+   "html_sha256": "fcea41ab9e5390b88887e25de928368d92fc5517372ada71ba0533726485099e",
    "bytes": 815990
   },
   {
@@ -460,7 +471,7 @@
     "/read/sub-zeros-magic-e-lantern/pages/reading-trail-sub-zero-magic-e-lantern-p4.webp",
     "/read/sub-zeros-magic-e-lantern/pages/reading-trail-sub-zero-magic-e-lantern-p5.webp"
    ],
-   "html_sha256": "d253b08cd30ed3e123897cb2139333478eb0d21af36fc67820736fc00c080e14",
+   "html_sha256": "ca9d98a0ecbfedd0864f510d6f28eaf1075a29dd371599d4ba5bd694e7b91a04",
    "bytes": 613708
   },
   {
@@ -474,7 +485,7 @@
     "/read/meow-inaras-vowel-team-duet/pages/reading-trail-meow-inara-vowel-team-duet-p4.webp",
     "/read/meow-inaras-vowel-team-duet/pages/reading-trail-meow-inara-vowel-team-duet-p5.webp"
    ],
-   "html_sha256": "efc6c5f73f96eb1624cf5588952c281551b09452fef2bdcd47389f2292705334",
+   "html_sha256": "a5b89aee9067df973604313dfa6a39a795985988b3c3c2ff8bacf72f08c2a2a7",
    "bytes": 753430
   },
   {
@@ -488,7 +499,7 @@
     "/read/quill-berrys-ending-clues/pages/reading-trail-quill-berry-ending-clues-p4.webp",
     "/read/quill-berrys-ending-clues/pages/reading-trail-quill-berry-ending-clues-p5.webp"
    ],
-   "html_sha256": "cd7ea69b191833daeafe5de81679ee7e2d62423b0248ac4fe9df6a89743e691f",
+   "html_sha256": "5b255556fc807ad549b9ec5555e5c5eb59d0c8ae7b6f7b62ae639217b5333921",
    "bytes": 546088
   },
   {
@@ -502,7 +513,7 @@
     "/read/nutmegs-stormy-barn/pages/nutmeg-stormy-barn-p4.webp",
     "/read/nutmegs-stormy-barn/pages/nutmeg-stormy-barn-p5.webp"
    ],
-   "html_sha256": "5a7679ee3bf5670b0e57d8175ed5b440252a908614778699e20b022a7da5dfec",
+   "html_sha256": "e14cb3b9d0dc23cf1cfdf61bf6d8db71ea57e210c19fab8c4ac2d6101d0624e3",
    "bytes": 976268
   },
   {
@@ -516,7 +527,7 @@
     "/read/panda-cakes-puddle-party/pages/panda-cake-puddle-party-p4.webp",
     "/read/panda-cakes-puddle-party/pages/panda-cake-puddle-party-p5.webp"
    ],
-   "html_sha256": "bfbec60c21e44d004012f9a880d3451a1bc15c94c1e9df7cfac5bbe2ef039b62",
+   "html_sha256": "0f7df693b58682ef42bd76be4c274ae1c0cfc7dd7538e755420bed97fa5abd32",
    "bytes": 1122460
   },
   {
@@ -531,7 +542,7 @@
     "/read/polly-roger-and-the-red-wings-of-copan/pages/polly-roger-copan-p5.webp",
     "/read/polly-roger-and-the-red-wings-of-copan/pages/polly-roger-copan-p6.webp"
    ],
-   "html_sha256": "ed1b1d931c7d6b48d6c0a3a8d3a8ddf1c8daf234591660eac0b495d0fa2dc67c",
+   "html_sha256": "08d5a6c9ee08443c48ebdc719cc707d7d214b3cca564e32ff5a7a0fd005cc705",
    "bytes": 1433510
   },
   {
@@ -546,7 +557,7 @@
     "/read/rosas-copan-report/pages/rosa-copan-report-p5.webp",
     "/read/rosas-copan-report/pages/rosa-copan-report-p6.webp"
    ],
-   "html_sha256": "52fce69febcc8cf92786414b34f13bf89108a225de39e6f98e34bb2c65530097",
+   "html_sha256": "3e69e92640cc6605e5eb68566eb1e8b439109d5af097347836d347901ee9d4d7",
    "bytes": 1431630
   },
   {
@@ -559,7 +570,7 @@
     "/read/baby-bulldogs-at-the-playground/pages/baby-bulldogs-playground-p3-r2.webp",
     "/read/baby-bulldogs-at-the-playground/pages/baby-bulldogs-playground-p4-r2.webp"
    ],
-   "html_sha256": "d35231b66b1071d120af695dd4e491acf50c85a955d589b22deedcd3e3bc8a64",
+   "html_sha256": "f9a6b586afc3b0e21b81b066a1d7b8c775b3980d5e730599339f470c2385e9c3",
    "bytes": 704440
   },
   {
@@ -572,7 +583,7 @@
     "/read/fe-line-mignons-moonlit-cafe/pages/fe-line-mignon-moonlit-cafe-p3-r2.webp",
     "/read/fe-line-mignons-moonlit-cafe/pages/fe-line-mignon-moonlit-cafe-p4-r2.webp"
    ],
-   "html_sha256": "8f71a3bc3a87794e3f5722ccb55a435b5feaa3f10ebb102b59d0834332c4e7c8",
+   "html_sha256": "b912457f8f0af9bf7e1a234a0f147327a80fda0d4c2c5d8f63404bb1cea533ed",
    "bytes": 519118
   },
   {
@@ -585,7 +596,7 @@
     "/read/octo-pops-ocean-adventure/pages/octo-pop-ocean-adventure-p3.webp",
     "/read/octo-pops-ocean-adventure/pages/octo-pop-ocean-adventure-p4.webp"
    ],
-   "html_sha256": "29010f1ffc3446274fcbb9d7d042025a4addb70d91ac999b363ffbfb46c94056",
+   "html_sha256": "46e5f6159f8173f0dd57cb96972991cc364616edcefd837254a85334b484982a",
    "bytes": 546078
   },
   {
@@ -598,7 +609,7 @@
     "/read/hen-berrys-helping-day/pages/hen-berry-helping-day-p3.webp",
     "/read/hen-berrys-helping-day/pages/hen-berry-helping-day-p4.webp"
    ],
-   "html_sha256": "0f579ff2d4881250bf1277b8205754da7cc5a1a306ef3137490ae5e809b7e441",
+   "html_sha256": "4925442fb764eb65960e593f8b9704b3ef82ec865dd62581106fd50f954ff5ef",
    "bytes": 759970
   },
   {
@@ -611,7 +622,7 @@
     "/read/stripe-scouts-trail-clues/pages/stripe-scout-trail-p3.webp",
     "/read/stripe-scouts-trail-clues/pages/stripe-scout-trail-p4.webp"
    ],
-   "html_sha256": "d2da9b82f6c6522764d899dfefb463a36d241ff9072fc7f9be2d9d7692b4a177",
+   "html_sha256": "a3ad0f971ee69ee22c1fd1a7c1d819aaa57ffc572625e353df7ca3713f261649",
    "bytes": 740304
   },
   {
@@ -624,7 +635,7 @@
     "/read/lionnaise-and-the-dragon/pages/lionnaise-dragon-quest-p3.webp",
     "/read/lionnaise-and-the-dragon/pages/lionnaise-dragon-quest-p4.webp"
    ],
-   "html_sha256": "2987c312c965a8997756dc0df760dd3f5f4160ce2a29da7579277ecd972325b6",
+   "html_sha256": "fc80cf5b7a58dbcc211b66379d963b0df67cd4f33740f7880b5aae3f18e4c32f",
    "bytes": 512746
   },
   {
@@ -637,7 +648,7 @@
     "/read/polly-rogers-pirate-cove/pages/polly-roger-pirate-cove-p3.webp",
     "/read/polly-rogers-pirate-cove/pages/polly-roger-pirate-cove-p4.webp"
    ],
-   "html_sha256": "5ef8d2303a32ff892f055fb71d7b95287e0e8a5730bc8920101dc642fa33b312",
+   "html_sha256": "c78fc30b96e20e3e95bbc153208f6d4a68ee59b137c1d5d4f52f60e13316f3b7",
    "bytes": 640332
   },
   {
@@ -650,7 +661,7 @@
     "/read/ham-and-cheeses-big-maze/pages/ham-and-cheese-maze-p3.webp",
     "/read/ham-and-cheeses-big-maze/pages/ham-and-cheese-maze-p4.webp"
    ],
-   "html_sha256": "ea8207c757ac7a5d6e0438f7145c2f645f29091fe1f2ffc22d37ccd03a24e278",
+   "html_sha256": "e7a19d767871e3a1e9eaa01a6de8caabdd55275b8dbfe3b377152624c0319617",
    "bytes": 351670
   },
   {
@@ -663,7 +674,7 @@
     "/read/foxy-loxs-mystery-trail/pages/foxy-lox-mystery-trail-p3.webp",
     "/read/foxy-loxs-mystery-trail/pages/foxy-lox-mystery-trail-p4.webp"
    ],
-   "html_sha256": "beb70bd4a2d519ff9d5e5f678c4329dbde3e567e7d32adcf990bdab2955e3eca",
+   "html_sha256": "5b528f7d62ba798b1c2aec158f7658abd4266e2bf629d5f5e165839c0077d564",
    "bytes": 570774
   },
   {
@@ -676,7 +687,7 @@
     "/read/nutmegs-garden-morning/pages/nutmeg-garden-morning-p3.webp",
     "/read/nutmegs-garden-morning/pages/nutmeg-garden-morning-p4.webp"
    ],
-   "html_sha256": "2d639847d2a7fc1146d3bfd6de7dea982e3e4a09acefad6bc5dfb7b1a4c83f38",
+   "html_sha256": "d6d3e6a19d81dfedf79dbc228d97d47fabe9ebebdc1fb01821ef6b743b33b081",
    "bytes": 486528
   },
   {
@@ -689,7 +700,7 @@
     "/read/captain-beakons-star-watch/pages/captain-beakon-star-watch-p3.webp",
     "/read/captain-beakons-star-watch/pages/captain-beakon-star-watch-p4.webp"
    ],
-   "html_sha256": "22701a58f4118e3d643e2c6c909bec4f5ef9ad9f4708cb737fcdcdd5a2d14ab6",
+   "html_sha256": "48b476c639bb0373545b4966841bd2af3ff3268ee5a9a78e29a303d00eb43d52",
    "bytes": 370700
   },
   {
@@ -702,7 +713,7 @@
     "/read/nutmegs-four-seasons/pages/nutmeg-four-seasons-p3.webp",
     "/read/nutmegs-four-seasons/pages/nutmeg-four-seasons-p4.webp"
    ],
-   "html_sha256": "38d3067b9effcc677c4c66d18652acabe862b20c78d816f38366222c398481a8",
+   "html_sha256": "151018b4476c2c7ddd3e43b776b195b6caafffcfa86176e9f118cef5cd119963",
    "bytes": 836102
   },
   {
@@ -715,7 +726,7 @@
     "/read/ted-e-bears-blanket-fort/pages/ted-blanket-fort-p3-r2.webp",
     "/read/ted-e-bears-blanket-fort/pages/ted-blanket-fort-p4-r2.webp"
    ],
-   "html_sha256": "1f0e9f3d78f917d14116ca6a62650328fe3d2c79ce7082babe99b8db601f7a31",
+   "html_sha256": "34472dcedc2779a7018868b6329767c05b98c6097b495b844763c589801121d4",
    "bytes": 448912
   },
   {
@@ -728,7 +739,7 @@
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p3-r2.webp",
     "/read/wise-owls-library-day/pages/wise-owl-library-day-p4-r2.webp"
    ],
-   "html_sha256": "1da25a940dc79cda2db910482f81fd9a8b307b90aab4782c68f17038ed17df2b",
+   "html_sha256": "f78e741615991a16898e2c9869eff7bc767235bc76e2fbb8c13203808a0b60d8",
    "bytes": 520758
   },
   {
@@ -741,7 +752,7 @@
     "/read/meow-inaras-moonlight-story/pages/meow-inara-moonlight-p3-r2.webp",
     "/read/meow-inaras-moonlight-story/pages/meow-inara-moonlight-p4-r2.webp"
    ],
-   "html_sha256": "8c503f57726c7c0250175009b2c6b628e78285bb6cadb1a099a43c396a417c61",
+   "html_sha256": "2a77e2391ca36555336ae4d15c6755608cbdd7a1f57848c51c135b691ca473fc",
    "bytes": 432206
   },
   {
@@ -754,7 +765,7 @@
     "/read/centi-peeds-garden-race/pages/centi-peed-garden-race-p3-r2.webp",
     "/read/centi-peeds-garden-race/pages/centi-peed-garden-race-p4-r2.webp"
    ],
-   "html_sha256": "fbc0b5c55c31ccde5782345129b999f234685ec2a34ca456fa428c2ae24b10ba",
+   "html_sha256": "cd6ebc8eca5f48cd65b299cec4b2ca1719350d0ab63bde10940bce17bc51626d",
    "bytes": 667014
   },
   {
@@ -767,7 +778,7 @@
     "/read/pita-pans-mountain-climb/pages/pita-pan-mountain-climb-p3-r2.webp",
     "/read/pita-pans-mountain-climb/pages/pita-pan-mountain-climb-p4-r2.webp"
    ],
-   "html_sha256": "a2137fe45c3024b901ecaec8d1e53b042a3c520ba3946c580a574277e3f892b9",
+   "html_sha256": "30f51274a85752dee2ad57962b18a2d3060d1a748766469f2f3e3857d254e2aa",
    "bytes": 493156
   },
   {
@@ -780,7 +791,7 @@
     "/read/octo-pops-coral-reef/pages/octo-pop-coral-reef-p3-r2.webp",
     "/read/octo-pops-coral-reef/pages/octo-pop-coral-reef-p4-r2.webp"
    ],
-   "html_sha256": "1c25c09ddb73b53965afcad7d2fabbfe9972483ffc8630cae749a2fe715e0c69",
+   "html_sha256": "c0db682e7740e88213491cd0a46306c4f124dfafff51125ddbabb618759de956",
    "bytes": 651064
   },
   {
@@ -793,7 +804,7 @@
     "/read/shelly-pops-slow-and-steady/pages/shelly-pop-slow-and-steady-p3-r2.webp",
     "/read/shelly-pops-slow-and-steady/pages/shelly-pop-slow-and-steady-p4-r2.webp"
    ],
-   "html_sha256": "3797c3d67871527a19c904289a0441fb62996818def79f1c74fcfc1dd1342fa2",
+   "html_sha256": "f3cdb03088c442e15ea28361444c0e1234c7908d75ef0311cd88e03dad9daa6a",
    "bytes": 676352
   },
   {
@@ -806,7 +817,7 @@
     "/read/luckybugs-art-gallery/pages/luckybug-art-gallery-p3.webp",
     "/read/luckybugs-art-gallery/pages/luckybug-art-gallery-p4.webp"
    ],
-   "html_sha256": "f44f76570383fb9124599bd1506446530af2d38bff74f66f075745344942fcc2",
+   "html_sha256": "60300de27d71eb050805413152e77aeb0ed808166c4e173594fef22113a5f784",
    "bytes": 552774
   },
   {
@@ -819,7 +830,7 @@
     "/read/corgi-on-the-cobs-countryside-run/pages/corgi-on-the-cob-countryside-p3.webp",
     "/read/corgi-on-the-cobs-countryside-run/pages/corgi-on-the-cob-countryside-p4.webp"
    ],
-   "html_sha256": "fcefacda83405296c921391a7743450bc3d354970ca5ad85e413098d463551e1",
+   "html_sha256": "2e16bdc7a96623574a1525ee9d044b4756a8332287f1cdff692720ea4bd4a02d",
    "bytes": 560330
   },
   {
@@ -832,7 +843,7 @@
     "/read/pork-uleles-picnic-song/pages/pork-ulele-picnic-song-p3-r2.webp",
     "/read/pork-uleles-picnic-song/pages/pork-ulele-picnic-song-p4.webp"
    ],
-   "html_sha256": "31a1d01cf38f0884f85b458cb77c2278d0402fd2da4803272486421e5ea2b11b",
+   "html_sha256": "b75218e9b8de7df126b6556e32451b41a6c2c83ae1532ce3757d25c8dd67cd95",
    "bytes": 702920
   },
   {
@@ -845,7 +856,7 @@
     "/read/captain-beakons-air-show/pages/captain-beakon-air-show-p3.webp",
     "/read/captain-beakons-air-show/pages/captain-beakon-air-show-p4.webp"
    ],
-   "html_sha256": "f61c31af00cd2027123d2c484dd0f08700e4a18aa5eeae3d9f5cc6ef2cfe1d6a",
+   "html_sha256": "21763e1d2b34d3d4758d8d9c2b381dc4c8a05a86baf3044d95bf1d34aeb582cb",
    "bytes": 555444
   },
   {
@@ -860,7 +871,7 @@
     "/read/ted-e-bear-and-the-button-trail/pages/page-5-r2.webp",
     "/read/ted-e-bear-and-the-button-trail/pages/page-6-r2.webp"
    ],
-   "html_sha256": "9e476a7faece9802c37d36df76dc151dfa7cdeda5345b5056e9a8a663103a48e",
+   "html_sha256": "19c399984cb80cc6d689e4f5be73658d71d2e81a6dc50fba38be66d3dab4c742",
    "bytes": 1402566
   },
   {
@@ -875,7 +886,7 @@
     "/read/panda-cakes-market-basket/pages/page-5.webp",
     "/read/panda-cakes-market-basket/pages/page-6.webp"
    ],
-   "html_sha256": "b648ac22b668a1c1c6fbd57edaf8b37332c12745de4c27066ee50da9607357d5",
+   "html_sha256": "5215ab51c6fccf9bf2473a95e757ee038bf8a310f509f71df36fc07c3ed264fc",
    "bytes": 842658
   },
   {
@@ -890,7 +901,7 @@
     "/read/sub-zero-and-the-snowflake-post/pages/page-5.webp",
     "/read/sub-zero-and-the-snowflake-post/pages/page-6.webp"
    ],
-   "html_sha256": "d335b1bea941af0bb21647c00fab4ec5cd8c6a69c929fb43fe07040b450e05fe",
+   "html_sha256": "442aa0adf66f931555dd606aceb1464de8ed5543145f7e32014b24066fe00eda",
    "bytes": 1007364
   },
   {
@@ -905,7 +916,7 @@
     "/read/luckybugs-pairing-parade/pages/page-5.webp",
     "/read/luckybugs-pairing-parade/pages/page-6.webp"
    ],
-   "html_sha256": "5a8aa148333a99cfa144e0a7390152a98936896dc7a2685171777ed945e90840",
+   "html_sha256": "adc611961da0bc0e3b36419de8fb5ea0de2bf3214dafe08385369086659f6c1b",
    "bytes": 1102600
   },
   {
@@ -920,7 +931,7 @@
     "/read/corgi-on-the-cobs-ten-frame-picnic/pages/page-5.webp",
     "/read/corgi-on-the-cobs-ten-frame-picnic/pages/page-6.webp"
    ],
-   "html_sha256": "4fa4a343d8a07d65f0f70e95ff454130ff62be3492fa15aa6ae2b75ffc664198",
+   "html_sha256": "078c8a49293e653c56e2a99b8e5e11c8f3ccb61a0eb5257ced27521e51c2ff19",
    "bytes": 1361124
   },
   {
@@ -935,7 +946,7 @@
     "/read/honey-beats-and-the-number-neighbours/pages/page-5.webp",
     "/read/honey-beats-and-the-number-neighbours/pages/page-6.webp"
    ],
-   "html_sha256": "511c9ce93962e109fa8d200a419c803a418f9f88c8c823054160ecc31c32fe2f",
+   "html_sha256": "5297e10355542a882dcb033d8c54aaa174d81601520d91aa2df7ac1e7f73b0e9",
    "bytes": 1473564
   },
   {
@@ -952,7 +963,7 @@
     "/read/luckybugs-market-morning/pages/page-6-r2.webp",
     "/read/luckybugs-market-morning/pages/page-7-r2.webp"
    ],
-   "html_sha256": "4619de8a529f22a33bebf80a64e6e679e98f7dfdbd120b646604a0aec03bda9d",
+   "html_sha256": "3e916d3d83de5f4d0b4bb2c5f30c8eef7d16ec4c9b71217a57791056b5ac3c50",
    "bytes": 1770366
   },
   {
@@ -969,7 +980,7 @@
     "/read/ted-e-bear-and-the-lantern-that-needed-a-half/pages/page-6.webp",
     "/read/ted-e-bear-and-the-lantern-that-needed-a-half/pages/page-7.webp"
    ],
-   "html_sha256": "d7b5fd8d4fe96708a52a0f58b49aef4c3dbd970a7a2e93df4995ba09968d7818",
+   "html_sha256": "de05aaffe36ab6b602ddadbcc8212ffa3b88ab3dfed6deb8cd260ebe1b3c36d5",
    "bytes": 1243274
   },
   {
@@ -988,7 +999,7 @@
     "/read/biscuit-bouncers-parcel-parade/pages/page-8-r2.webp",
     "/read/biscuit-bouncers-parcel-parade/pages/page-9-r2.webp"
    ],
-   "html_sha256": "58aa58ae2b0866d445d5e3a43225df3540c234ddfd5396f3f7212ae4922f5a28",
+   "html_sha256": "5dd5be89e4559972620670e45a5698c42ca7c4e244f0d5b0de8b325fbff303c4",
    "bytes": 2247974
   },
   {
@@ -1005,7 +1016,7 @@
     "/read/booklava-and-the-number-that-lost-its-place/pages/page-6.webp",
     "/read/booklava-and-the-number-that-lost-its-place/pages/page-7.webp"
    ],
-   "html_sha256": "f316bc0ee7a6e33e61701cbb1be995ec2b91d0a11440830b86c49bfa07bad509",
+   "html_sha256": "e423eac4bd6ff86b21697a092e7433f5676e23688650dcc85ec5240070506377",
    "bytes": 1135152
   },
   {
@@ -1022,7 +1033,7 @@
     "/read/pork-ulele-and-the-clockwork-concert/pages/page-6.webp",
     "/read/pork-ulele-and-the-clockwork-concert/pages/page-7.webp"
    ],
-   "html_sha256": "e0f3190b4f2dafbea722c0817d12de15a8929fa2bfc33c9992e35e45e7a5d97b",
+   "html_sha256": "d8b398dfe6396d7efb612e94046d072e4e0fa5e95a99322ec7786118a248bbdd",
    "bytes": 1716398
   },
   {
@@ -1040,7 +1051,7 @@
     "/read/hop-tarts-stepping-stone-switch/pages/model-stepping-3-r1.png",
     "/read/hop-tarts-stepping-stone-switch/pages/model-stepping-4-r1.png"
    ],
-   "html_sha256": "10d3ecb2ba6339e17954d72f4690fcc719afc42e1b71d04bf1fdbc2490de7458",
+   "html_sha256": "6807fb7cabc36644b8fe89326eae05bf4bf114524128e7b29d7d5406de76c2d6",
    "bytes": 689635
   },
   {
@@ -1058,7 +1069,7 @@
     "/read/centi-peeds-below-zero-burrow/pages/model-burrow-3-r1.png",
     "/read/centi-peeds-below-zero-burrow/pages/model-burrow-4-r1.png"
    ],
-   "html_sha256": "5ace1c4b627b212c36629710b52c5c6d12184dac0b55d8fa8970c967ba20b27b",
+   "html_sha256": "a5fa9b67ec3446a5dc1f968fc3efa6d30cf7af9db86e1bf310543da4140a5434",
    "bytes": 785216
   },
   {
@@ -1072,7 +1083,7 @@
     "/read/wise-owl-festival-of-factors/pages/page-3.webp",
     "/read/wise-owl-festival-of-factors/pages/page-4.webp"
    ],
-   "html_sha256": "b9725d0dd66cfcefe36313fea91433c9651e524fee6019793b465ce3c098a57d",
+   "html_sha256": "56f28de331c907e9c0104c6132884ae3180f55ed34a09e52d3a70827894bb1cd",
    "bytes": 676320
   },
   {
@@ -1089,7 +1100,7 @@
     "/read/vincent-van-mouse-and-the-mural/pages/page-6.webp",
     "/read/vincent-van-mouse-and-the-mural/pages/page-7.webp"
    ],
-   "html_sha256": "557516f51fbbb69efcc1299c3400f5119250ca1e6bfd7c05312fb955632a5b45",
+   "html_sha256": "f2c0fdcc90cadd674bfff65a458e64d21cd0347855faf40bd6bbf499f3d95d66",
    "bytes": 2051926
   },
   {
@@ -1104,7 +1115,7 @@
     "/read/cereal-swimmer-and-the-number-line-lagoon/pages/page-5.webp",
     "/read/cereal-swimmer-and-the-number-line-lagoon/pages/page-6.webp"
    ],
-   "html_sha256": "e6fa63e00a18d35317bd57b29c20f04e207dff52cff3960a59b41c26617ea9e6",
+   "html_sha256": "8eefc1ecd6b86eceded0f1ad411c4df2a4d03fe0213657d95a98e24648cb9193",
    "bytes": 1504588
   },
   {
@@ -1119,7 +1130,7 @@
     "/read/animal-architects/pages/animal-architects-p6.webp",
     "/read/animal-architects/pages/animal-architects-p7.webp"
    ],
-   "html_sha256": "edd48185ce320bf6f99b11d75eace06a98fade186c0b5f0a6e18bcf4135a5799",
+   "html_sha256": "5a87e6a2a3bb406e2cc0e60e4bd10ed5bcbb22ec443c3e9b669b0551d2413a70",
    "bytes": 1033782
   },
   {
@@ -1137,7 +1148,7 @@
     "/read/ted-e-bear-and-the-pocketful-of-sounds/pages/page-7.webp",
     "/read/ted-e-bear-and-the-pocketful-of-sounds/pages/page-8.webp"
    ],
-   "html_sha256": "4ec8dd0c2de2749e9bfdee27566c8354e794843159e8ad5cea8a8c81ab3d65d1",
+   "html_sha256": "cb6e7b77b757fa787b2edbcf727a26ab61b968bfc3fb3565b37175fd4e59824a",
    "bytes": 1807350
   },
   {
@@ -1173,7 +1184,7 @@
     "/read/everybody-brought-potatoes/pages/p25.webp",
     "/read/everybody-brought-potatoes/pages/p26.webp"
    ],
-   "html_sha256": "da93d38b046b0d1e7aa93faf923b34dc410054ac680a5d281237770fc797da5c",
+   "html_sha256": "37f892f0633bf7eee7271afa150c0d513c52afbd5de610942132ea43771b29f4",
    "bytes": 10112462
   },
   {
@@ -1207,7 +1218,7 @@
     "/read/corgi-on-the-cob-and-the-harvest-table/pages/p23.webp",
     "/read/corgi-on-the-cob-and-the-harvest-table/pages/p24.webp"
    ],
-   "html_sha256": "0817df9390be8fe89d582e067940891f041f55a69987fc555c0808c483dd3d92",
+   "html_sha256": "71d900da937e3d92cc8824fcac5e0bbdb316343fd42896d1c0838e4997e62902",
    "bytes": 8102354
   },
   {
@@ -1243,7 +1254,7 @@
     "/read/ted-e-bear-and-the-jar-of-good-things/pages/p25.webp",
     "/read/ted-e-bear-and-the-jar-of-good-things/pages/p26.webp"
    ],
-   "html_sha256": "19e4a70541f3370d6ffd477e5767b96bfe9ff6edea1a2e0b5acc78249c61668e",
+   "html_sha256": "44949e99b178f0322c1638c7494a0a6d703e524cde67eb5b34e29ba269a86815",
    "bytes": 7973840
   },
   {
@@ -1277,7 +1288,7 @@
     "/read/cluck-oclock-and-the-midnight-that-came-early/pages/p23.webp",
     "/read/cluck-oclock-and-the-midnight-that-came-early/pages/p24.webp"
    ],
-   "html_sha256": "6853132414810e9af257338b86dc35e51d122d789580c2c5e90579e9b065def7",
+   "html_sha256": "a8daaa30c486f1ed412571c84f93802a389626da12074d848f0fae891320459c",
    "bytes": 6167296
   },
   {
@@ -1311,7 +1322,7 @@
     "/read/twenty-four-letters-before-christmas/pages/p23.webp",
     "/read/twenty-four-letters-before-christmas/pages/p24.webp"
    ],
-   "html_sha256": "17fc20c067fed6c5be05ebe0c69c5028dcac1510280a98b7d522c65461fc030b",
+   "html_sha256": "589ede219c9bcef3b6c8e57de3336430232f6792acc7cbf656c4be14107001de",
    "bytes": 7487070
   },
   {
@@ -1345,7 +1356,7 @@
     "/read/the-angel-on-the-small-tree/pages/p23.webp",
     "/read/the-angel-on-the-small-tree/pages/p24.webp"
    ],
-   "html_sha256": "9209cdaae94411f19913c92eb8014a93f8f953814d0b74103b16316c95d377a1",
+   "html_sha256": "2520a366a02b0a35ae7b0a7970cff7d50dff8b1cc8fa85f4869e2ebeb8406ca7",
    "bytes": 9479402
   },
   {
@@ -1381,7 +1392,7 @@
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p25.webp",
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p26.webp"
    ],
-   "html_sha256": "15722ccadc53ea1206eba54997866e805d434c4351eeaf94a820f6e2535cd8f5",
+   "html_sha256": "3b5f5582e6f46206d69f6323b605da198bc72865f8e501ce9aa4fec5c4de0231",
    "bytes": 10463982
   },
   {
@@ -1419,7 +1430,7 @@
     "/read/the-star-that-fell-on-the-longest-night/pages/p27.webp",
     "/read/the-star-that-fell-on-the-longest-night/pages/p28.webp"
    ],
-   "html_sha256": "3046c109b635ff2eb43a913b3baa2f1c36d0875657f18f8db39110d0a66a160c",
+   "html_sha256": "4727b32a945f7af7bbf2aa4015f226a7e03008f600ac40dec2658d43f85000c8",
    "bytes": 7084178
   },
   {
@@ -1463,7 +1474,7 @@
     "/read/the-great-christmas-un-robbery/pages/p33.webp",
     "/read/the-great-christmas-un-robbery/pages/p34.webp"
    ],
-   "html_sha256": "02a5c3d7a4096516b97e1f9307164e6d8344c9c4ddab83d569ac4db1c61a1f48",
+   "html_sha256": "108d5a6f8cb1c1939c4f83143e78edc3999b4c5fa4cf8308892bbcea9546355d",
    "bytes": 13008332
   },
   {
@@ -1503,7 +1514,7 @@
     "/read/dough-mino-and-the-parcel-mix-up/pages/p29.webp",
     "/read/dough-mino-and-the-parcel-mix-up/pages/p30.webp"
    ],
-   "html_sha256": "ac0f8a1023e21c3322d49944418a59d429ffb31f92331186628b0401b7eca1d7",
+   "html_sha256": "ad837324ebb922c3d17f714352af7276aee2f8522148ad020be60e763af53891",
    "bytes": 11513550
   },
   {
@@ -1545,7 +1556,7 @@
     "/read/bark-b-q-and-the-long-christmas-table/pages/p31.webp",
     "/read/bark-b-q-and-the-long-christmas-table/pages/p32.webp"
    ],
-   "html_sha256": "2247af88bcab35a145fc5858dae08110e5eaddf231eabadccc8a5f359e3fe47b",
+   "html_sha256": "5386998e13699b93835ad63e8537dd397fa7546c2a86ac3bbddb6ce6930e86c0",
    "bytes": 11426006
   },
   {
@@ -1561,7 +1572,7 @@
     "/read/tap-pip/pages/tap-pip-page-5.webp",
     "/read/tap-pip/pages/tap-pip-page-6.webp"
    ],
-   "html_sha256": "ace80d53f2784a60dda4cc0946915d5e30d944938f29b1c1f80ac65da8196c82",
+   "html_sha256": "a09f3a409e38a84d42a12ee8c22a3eb2d61e6948a618bb466dff41e60674b57f",
    "bytes": 1317028
   },
   {
@@ -1579,7 +1590,7 @@
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
     "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp"
    ],
-   "html_sha256": "8861dcaba05acb36d6a3063d386b22f0ebfb64aa402d44bf1e6fd47a8d739e40",
+   "html_sha256": "834f849f8bfe1faa210cbd88d9fc2f82ffaa3b953ba431ab2c074199ac42a2f4",
    "bytes": 892108
   }
  ],
@@ -1589,6 +1600,8 @@
   "/read/sound-cards/",
   "/read/collections/",
   "/read/collections/first-phonics/",
+  "/read/collections/first-pair/",
+  "/read/collections/three-readers/",
   "/read/collections/bedtime/",
   "/read/collections/kindness/",
   "/read/nutmeg-and-the-tree-that-wouldnt-come/",
@@ -2515,6 +2528,14 @@
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-6.webp",
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp",
+  "/read/colouring/",
+  "/read/colouring/sheets.css",
+  "/read/printables/letters-a4-sheet.webp",
+  "/read/printables/letters.webp",
+  "/read/printables/dinosaur.webp",
+  "/read/printables/story.webp",
+  "/read/printables/seasons.webp",
+  "/read/library-events.js",
   "/cloudflareinsights.js",
   "/discovery.css",
   "/assets/studios-horizontal.webp",
@@ -2540,6 +2561,7 @@
   "/read/printables/2026-12.webp",
   "/read/printables/2027-01.webp",
   "/read/printables/2027-02.webp",
+  "/read/printables/2027-03.webp",
   "/assets/fonts/dmsans-b38d5bb1.woff2",
   "/assets/fonts/dmsans-ed656a5d.woff2",
   "/assets/fonts/fraunces-23cb87eb.woff2",

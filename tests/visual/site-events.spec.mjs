@@ -164,15 +164,16 @@ test("a book counts start, finish, read-to-me and the PDF, each once", async ({ 
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
   await page.locator('a[href$=".pdf"]').first().click();
   await page.locator('a[href$=".pdf"]').first().click();
-  expect(await events(page)).toEqual(["/books/pip-sits/start", "/books/pip-sits/listen", "/books/pip-sits/finish", "/books/pip-sits/pdf"]);
+  expect((await events(page)).filter(x=>x.startsWith("/books/"))).toEqual(["/books/pip-sits/start", "/books/pip-sits/listen", "/books/pip-sits/finish", "/books/pip-sits/pdf"]);
 });
 
-test("the book shelf sends nothing", async ({ page }) => {
+test("the shelf measures visible covers separately from reading", async ({ page }) => {
   await debugPage(page);
   await page.goto("/read/");
   await page.waitForTimeout(900);
   expect(await page.evaluate(() => window.__spReadEvents)).toBeUndefined();
-  expect(await events(page)).toEqual([]);
+  expect(await events(page)).toContain("/library/pip-sits/popular-view");
+  expect((await events(page)).some(e=>e.startsWith("/books/"))).toBe(false);
 });
 
 test("the bookshelf and printable guide send readers to distinct ABC campaigns", async ({ page }) => {

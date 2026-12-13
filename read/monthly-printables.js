@@ -55,6 +55,17 @@
         }
       }
       shelf.hidden = !visible;
+      if (shelf.dataset.monthlyPrintables !== "book") {
+        let fallback = shelf.parentNode.querySelector(".colouring-fallback");
+        if (!fallback) {
+          fallback = document.createElement("a");
+          fallback.className = "shell text-link colouring-fallback";
+          fallback.href = "/read/colouring/";
+          fallback.textContent = "Free colouring sheets and drawing activities";
+          shelf.after(fallback);
+        }
+        fallback.hidden = visible;
+      }
     }
     clearTimeout(timer);
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

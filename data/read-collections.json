@@ -2,8 +2,8 @@
   {
     "id": "first-phonics",
     "pages": 65,
-    "bytes": 15408584,
-    "sha256": "5a84de7cf25f5021e5cd69bb55573e4accba277854bce4de463ca2f6a886e089",
+    "bytes": 15408881,
+    "sha256": "e18bfc443ce3f437e344dbd48c557892e0fb8cdddfca64174cfcce11ed8f19e3",
     "sources": [
       {
         "slug": "tap-pip",
@@ -57,10 +57,61 @@
     ]
   },
   {
+    "id": "first-pair",
+    "pages": 17,
+    "bytes": 3659753,
+    "sha256": "1a8c33ce7ef3349d4a83f0ae8e66d525f46fe3f132cb619e7929db324006b086",
+    "sources": [
+      {
+        "slug": "tap-pip",
+        "title": "Tap, Pip!",
+        "pages": 8,
+        "start": 2,
+        "sha256": "b04844f35540a8430c862cab576a37add7021c4a540da0573cabbcc7f5a1c669"
+      },
+      {
+        "slug": "pip-sits",
+        "title": "Pip Sits",
+        "pages": 8,
+        "start": 10,
+        "sha256": "69ea3f857c112d8b12be0c634d9e73865fe56ca22b351d987cf8d140978187c9"
+      }
+    ]
+  },
+  {
+    "id": "three-readers",
+    "pages": 31,
+    "bytes": 7569577,
+    "sha256": "6d6f8d431ddfa658f9d62e28bc50187c353fd3277b81f165ce1b1e626b88c85f",
+    "sources": [
+      {
+        "slug": "ten-red-hens",
+        "title": "Ten Red Hens",
+        "pages": 10,
+        "start": 2,
+        "sha256": "9cb3d41371109307998da39f0a40fd955bb060c2049e6feca667a93956173746"
+      },
+      {
+        "slug": "the-cat-and-the-rat",
+        "title": "The Cat and the Rat",
+        "pages": 10,
+        "start": 12,
+        "sha256": "3d00dbdd95dab6a01e569e4f99888f91131d22142c9a50822ff8ee8d1c712840"
+      },
+      {
+        "slug": "bug-in-a-cup",
+        "title": "Bug in a Cup",
+        "pages": 10,
+        "start": 22,
+        "sha256": "a3fb9469dfa768c2b499b0f732ae713fd38746248fecbc81a832ef48d1f8bf8d"
+      }
+    ]
+  },
+  {
     "id": "bedtime",
     "pages": 11,
-    "bytes": 1580735,
-    "sha256": "b97080177c99ba31d492befe3fbaed5acec4a47c7799db31908e278cdd1a42d5",
+    "bytes": 1581018,
+    "sha256": "8c799dc80bb7605f53e8be6e2da0f6293f1a8b9b9e788a67d8abf350561c3f53",
     "sources": [
       {
         "slug": "ted-e-bears-blanket-fort",
@@ -81,8 +132,8 @@
   {
     "id": "kindness",
     "pages": 31,
-    "bytes": 5444721,
-    "sha256": "4172ca1b07075e12837927e4d644672f0b87171e6608fe8facd622ff18ae605d",
+    "bytes": 5445011,
+    "sha256": "2ec2ae23039027419a66d0f8856db02794cbdaca5aecec8f60adf5e6b819ce49",
     "sources": [
       {
         "slug": "baby-bulldogs-at-the-playground",

@@ -36,8 +36,10 @@ for collection in collections:
   for line in simpleSplit(source['title'],'Helvetica-Bold',12,440):c.drawString(left,y,line);y-=17
   c.setFont('Helvetica',11);c.drawString(left+12,y,f"Starts on page {source['start']} - {source['pages']} printed pages");y-=28
  c.setFont('Helvetica',10)
- for line in ['Read together where needed. Choose the pages you want to print.','Print at actual size (100%) on A4 or US Letter.','Individual books and more: snackpackuniverse.com/read/']:
+ for line in ['Read together where needed. Choose the pages you want to print.','Print on A4. For US Letter, choose Fit to printable area.','Individual books and more: snackpackuniverse.com/read/']:
   c.drawString(left,y,line);y-=17
+ c.drawString(left,y-5,'Read online at snackpackuniverse.com/read/collections/'+collection['id']+'/')
+ c.linkURL('https://www.snackpackuniverse.com/read/collections/'+collection['id']+'/',(left,y-10,520,y+9))
  c.showPage();c.save();buf.seek(0);writer=PdfWriter();writer.append(PdfReader(buf))
  for source in sources:writer.append(str(source['file']),outline_item=source['title'])
  writer.add_metadata({'/Title':collection['title'],'/Author':'SnackPack Studios','/Subject':'Complete free story books and questions for home printing'})

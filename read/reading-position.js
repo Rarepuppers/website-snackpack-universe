@@ -145,6 +145,8 @@
     if (index < 0 || index >= cards.length) return;
     if (cards[index].hasAttribute("data-advent-locked")) return;
     if (finished && !complete) return;
+    if (!complete && index + 1 >= Math.ceil(cards.length / 2)) window.SPReadCount?.(slug, "halfway");
+    if (slug === "twenty-four-letters-before-christmas") window.SPReadCount?.(slug, "advent-open");
     if (complete) finished = true;
     var recent = historyItems();
     if (recent) {
@@ -173,7 +175,7 @@
     if (saved && saved.slug === slug && saved.total === cards.length && saved.page <= cards.length && (saved.page > 1 || saved.completed)) {
       if (!saved.completed) {
         var resume = document.createElement("a"); resume.className = "text-link";
-        resume.href = "#page-" + saved.page; resume.textContent = "Resume at page " + saved.page;
+        resume.dataset.resumeBook = ""; resume.href = "#page-" + saved.page; resume.textContent = "Resume at page " + saved.page;
         resume.addEventListener("click", function (e) { e.preventDefault(); go(saved.page - 1); }); tools.appendChild(resume);
       }
       var restart = document.createElement("a"); restart.className = "text-link";

@@ -26,6 +26,7 @@ let sourceArtFor = () => ({});
 if (hasApps) {
   const req = createRequire(path.join(APP_ROOT, 'snackpack-1-abcs-alphabet/package.json'));
   const ts = req('typescript');
+  const editions = JSON.parse(fs.readFileSync(path.join(ROOT,'data/read-edition-differences.json'),'utf8'));
   req.extensions['.ts'] = (m, f) => m._compile(ts.transpileModule(fs.readFileSync(f, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, f);
   for (const ext of ['.jpg', '.jpeg', '.png', '.webp']) req.extensions[ext] = (m, f) => m.exports = f;
   globalThis.__DEV__ = false;
@@ -44,7 +45,23 @@ if (hasApps) {
   candidates.push(...ABC_BOOKS.map(b => ({ ...b, pages: getBookAlphabet(b.id).map(p => ({ text: p.sentence })) })));
   // Web-only books: data/web-books.json is their source, as an app export is for the rest.
   const webBooks = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/web-books.json'), 'utf8')).books;
-  candidates.push(...webBooks);
+  // Prefer the reviewed website manuscript when it also has a newer app edition.
+  candidates.unshift(...webBooks);
+  // Only the named four-page stories have extended app editions. All shared
+  // pages (including answers and artwork) still go through the full checks.
+  for (const [id, sizes] of Object.entries(editions.shortEditions)) {
+    const entry = candidates.find(b => b.id === id);
+    assert.equal(entry.pages.length, sizes.app, id + ': review the extended app edition');
+    entry.pages = entry.pages.slice(0, sizes.web);
+  }
+  // Compare the two published alphabet editions against their respective
+  // reviewed lines. Keep current app asset hashes and website image pins.
+  const alphabet = candidates.find(b => b.id === 'panda-cake-alphabet');
+  for (const [number, pair] of Object.entries(editions.alphabet)) {
+    const letter = alphabet.pages[Number(number)-1];
+    assert.equal(norm(letter.text), pair.app, 'App letter changed: ' + number);
+    letter.text = pair.web;
+  }
   for (const b of webBooks) spellingIds.add(b.id);
   const spellArt = load('snackpack-3-spelling-sentences', 'bookPageArtwork').BOOK_PAGE_ARTWORK;
   const countArt = load('snackpack-2-123s-counting', 'storyPageArtwork').getStoryPageArtwork;
@@ -142,7 +159,7 @@ for (const slug of fs.readdirSync(path.join(ROOT, 'read')).sort()) {
   assert.equal(schema?.numberOfPages, cards.length, `${slug}: schema page count`);
   const source_art = hasApps ? sourceArtFor(book) : previous.source_art;
   if (!WRITE && hasApps) assert.deepEqual(source_art, previous.source_art, `${slug}: owning app artwork changed since review`);
-  const record = { slug, source_id: book?.id || previous.source_id, source_art, text, teaching, expected: hasApps ? expected : previous.expected, quizzes: hasApps ? [...quizzes, ...countTogether] : quizzes, art, pdf, pdf_sha256: sha(path.join(ROOT, pdf)) };
+  const record = { ...previous, slug, source_id: book?.id || previous.source_id, source_art, text, teaching, expected: hasApps ? expected : previous.expected, quizzes: hasApps ? [...quizzes, ...countTogether] : quizzes, art, pdf, pdf_sha256: sha(path.join(ROOT, pdf)) };
   if (!WRITE) { assert.deepEqual(art, previous.art, `${slug}: art changed without new reviewed evidence`); assert.equal(record.pdf_sha256, previous.pdf_sha256, `${slug}: PDF changed without text/render verification`); }
   records.push(record);
 }
@@ -154,6 +171,6 @@ for (const pin of JSON.parse(fs.readFileSync(path.join(ROOT, 'data/decodable-art
   assert.equal(sha(path.join(ROOT, pin.web)), pin.web_sha256, `Decodable art pin changed: ${pin.web}`);
   if (hasApps) assert.equal(sha(path.join(APP_ROOT, 'snackpack-1-abcs-alphabet', pin.app)), pin.app_sha256, `App decodable art changed: ${pin.app}`);
 }
-if (WRITE) fs.writeFileSync(EVIDENCE, JSON.stringify({ reviewed: '2026-10-22', books: records }, null, 2) + '\n');
+if (WRITE) fs.writeFileSync(EVIDENCE, JSON.stringify({ ...prior, reviewed: selected.length && prior ? prior.reviewed : new Date().toISOString().slice(0,10), books: records }, null, 2) + '\n');
 console.log(`Read publication: ${records.length} books / ${records.reduce((n, b) => n + b.text.length, 0)} pages; art, prompts, answers, PDFs and metadata pass.`);
-console.log(hasApps ? 'Current app exports compared directly.' : 'CI evidence-only mode: validates committed app comparison; current companion app sources unavailable and NOT rechecked.');
+console.log(hasApps ? 'App sources checked against shared pages and registered edition differences.' : 'CI evidence-only mode: validates committed app comparison; current companion app sources unavailable and NOT rechecked.');

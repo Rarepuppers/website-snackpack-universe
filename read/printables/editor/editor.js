@@ -135,6 +135,7 @@
       link.download = filename;
       document.body.append(link);
       link.click();
+      window.SPReadCount?.(sheet.month, artwork.length ? "custom-pdf-ready" : "plain-pdf-ready");
       link.remove();
       status.textContent = "Your PDF is ready.";
     } catch {
@@ -219,6 +220,7 @@
       stampImage = new Image();
       stampImage.src = stampUrl;
       await stampImage.decode();
+      window.SPReadCount?.(sheet.month,"editor-start");
       paperSize.value = params.get("paper") === "letter" ? "letter" : "a4";
       get("sheet-title").textContent = sheet.title;
       get("sheet-month").textContent = `${sheet.label} · Drawing sheet editor`;

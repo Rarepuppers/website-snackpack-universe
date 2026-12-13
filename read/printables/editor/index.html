@@ -20,6 +20,7 @@
   </script>
   <script defer src="./editor.js"></script>
   <title>Drawing sheet editor | SnackPack Reads</title>
+<script defer src="/read/library-events.js"></script>
 </head>
 <body>
   <header class="topbar"><div class="shell topbar-inner">
@@ -27,12 +28,12 @@
       <img class="brand-mark" src="/assets/snackpack-mark-96.png" width="96" height="94" alt="" decoding="async">
       <span class="brand-copy"><span class="brand-title">SnackPack Reads</span></span>
     </a>
-    <a class="text-link" href="/read/events/#monthly-printables">All printables</a>
+    <a class="text-link" href="/read/colouring/">All printables</a>
   </div></header>
   <main class="shell drawing-editor">
     <h1 id="sheet-title">Drawing sheet editor</h1>
     <p class="editor-caption" id="sheet-month"></p>
-    <noscript><p>Turn on JavaScript to place characters online, or <a href="/read/events/#monthly-printables">return to the printable worksheets</a>.</p></noscript>
+    <noscript><p>Turn on JavaScript to place characters online, or <a href="/read/colouring/">return to the printable worksheets</a>.</p></noscript>
     <p id="editor-loading" role="status"></p>
     <div id="editor" class="editor-grid" hidden>
       <div class="editor-tools content-card" aria-label="Character tools" role="group">
@@ -62,7 +63,7 @@
           <select id="paper-size"><option value="a4">A4</option><option value="letter">US Letter</option></select>
           <button type="button" class="btn btn-primary" id="download-pdf">Download PDF</button>
           <a class="text-link" id="ready-pdf" target="_blank" rel="noopener" hidden>Open customized PDF</a>
-          <a class="text-link" id="original-pdf" href="/read/events/#monthly-printables" download>Original PDF</a>
+          <a class="text-link" id="original-pdf" href="/read/colouring/" download>Original PDF</a>
           <p class="editor-status" id="editor-status" role="status" aria-live="polite"></p>
         </div>
       </div>

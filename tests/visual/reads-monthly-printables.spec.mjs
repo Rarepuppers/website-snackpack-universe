@@ -36,21 +36,21 @@ test("the shelf rolls forward at local midnight across the year boundary", async
   await expect(months(page)).toHaveText(["January 2027", "February 2027"]);
 });
 
-test("February is the last sheet and its story includes the download", async ({ page }) => {
+test("February rolls into March and its story includes the download", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-02-17T12:00:00+11:00"));
   await page.goto("/read/events/", { waitUntil: "domcontentloaded" });
-  await expect(months(page)).toHaveText(["February 2027"]);
+  await expect(months(page)).toHaveText(["February 2027", "March 2027"]);
   const href = await shelf(page).getByRole("link", { name: "Download February 2027 US Letter PDF" }).getAttribute("href");
   const response = await page.request.get(href);
   expect(response.ok()).toBe(true);
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  await shelf(page).getByRole("link", { name: "Read the story" }).click();
+  await shelf(page).getByRole("link", { name: "Read the story" }).first().click();
   await expect(page).toHaveURL(/\/read\/panda-cakes-market-basket\/$/);
   await expect(page.locator(".story-finish-card").getByRole("link", { name: "Download February 2027 A4 PDF" })).toBeVisible();
 
   await page.clock.setFixedTime(new Date("2027-03-01T00:01:00+11:00"));
   await page.goto("/read/events/", { waitUntil: "domcontentloaded" });
-  await expect(shelf(page)).toBeHidden();
+  await expect(months(page)).toHaveText(["March 2027"]);
 });
 
 test("a printable view and download are counted once and separately from the book PDF", async ({ page }) => {

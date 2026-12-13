@@ -1,0 +1,42 @@
+{
+  "alphabet": {
+    "4": {
+      "web": "D is for Donut - Panda-Cake saves the one with sprinkles for last.",
+      "app": "D is for Doughnut - Panda-Cake saves the one with sprinkles for last."
+    },
+    "5": {
+      "web": "E is for Earth - Panda-Cake spins her globe and points to home.",
+      "app": "E is for Egg - Panda-Cake cracks one into her pancake bowl."
+    },
+    "15": {
+      "web": "O is for Oven - Panda-Cake peeks in at her muffins.",
+      "app": "O is for Octopus - Panda-Cake waves to a friendly one at the seaside."
+    },
+    "17": {
+      "web": "Q is for Quiet - Panda-Cake tiptoes past the rising bread.",
+      "app": "Q is for Quilt - Panda-Cake naps under a cosy patchwork one."
+    },
+    "24": {
+      "web": "X is for Xylophone - Panda-Cake taps a happy tune on hers.",
+      "app": "X is in Box - Panda-Cake packs warm muffins into a box."
+    },
+    "26": {
+      "web": "Z is for Zucchini - Panda-Cake hides one in her muffins.",
+      "app": "Z is for Zigzag - Panda-Cake pipes zigzag icing on her muffins."
+    }
+  },
+  "shortEditions": {
+    "centi-peed-below-zero-burrow": {
+      "web": 4,
+      "app": 7
+    },
+    "hop-tart-stepping-stone-switch": {
+      "web": 4,
+      "app": 7
+    },
+    "wise-owl-festival-of-factors": {
+      "web": 4,
+      "app": 7
+    }
+  }
+}

@@ -24,6 +24,31 @@
       "month": "2027-02",
       "title": "A picnic to share",
       "label": "February 2027"
+    },
+    {
+      "month": "2027-03",
+      "title": "A trail of ten buttons",
+      "label": "March 2027"
+    },
+    {
+      "month": "letters",
+      "title": "P is for panda",
+      "label": "Alphabet & handwriting"
+    },
+    {
+      "month": "dinosaur",
+      "title": "A dinosaur visitor",
+      "label": "Animals & dinosaurs"
+    },
+    {
+      "month": "story",
+      "title": "The secret picture",
+      "label": "Make your own story"
+    },
+    {
+      "month": "seasons",
+      "title": "Four seasons",
+      "label": "Seasonal drawing"
     }
   ]
 }

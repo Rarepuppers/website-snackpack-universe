@@ -158,7 +158,7 @@ function page({ title, desc, url, image, body, jsonld, activity, stylesheet = ""
   return `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | SnackPack Reads</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${url}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE}${image}"><meta property="og:url" content="${SITE}${url}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}${image}"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/site.css">${stylesheet ? `<link rel="stylesheet" href="${stylesheet}">` : ""}${noindex ? '<meta name="robots" content="noindex">' : ""}${activity ? '<link rel="stylesheet" href="/read/activities/events.css">' : ""}<script type="application/ld+json">${JSON.stringify(jsonld)}</script><!-- breadcrumbs:generated -->
 <!-- /breadcrumbs:generated -->
-${sharedHead}</head><body>${header}<main>${body}</main><footer class="foot"><div class="shell"><p>Free to read and print. No account, sign-up or ads.</p><a href="/privacy/">Privacy</a></div></footer>${activity ? "" : BEACON}</body></html>
+${sharedHead}<script defer src="/read/library-events.js"></script></head><body>${header}<main>${body}</main><footer class="foot"><div class="shell"><p>Free to read and print. No account, sign-up or ads.</p><a href="/privacy/">Privacy</a></div></footer>${activity ? "" : BEACON}</body></html>
 `;
 }
 

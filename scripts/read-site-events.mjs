@@ -51,11 +51,14 @@ async function api(endpoint, params = {}) {
   throw new Error(endpoint + " → rate limited");
 }
 
+// Fetch a margin around the report to avoid partial first and last days.
+const library = args.includes("--library");
+const offset = (date, days) => new Date(Date.parse(date+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
 async function allHits() {
   const hits = [];
   let exclude = [];
   for (;;) {
-    const page = await api("stats/hits", { start: FROM, end: TO, limit: 100, ...(exclude.length ? { exclude_paths: exclude.join(",") } : {}) });
+    const page = await api("stats/hits", { start: library ? offset(FROM,-1) : FROM, end: library ? offset(TO,1) : TO, limit: 100, ...(exclude.length ? { exclude_paths: exclude.join(",") } : {}) });
     hits.push(...page.hits);
     if (!page.more || !page.hits.length) break;
     exclude = hits.map((h) => h.path_id);
@@ -71,6 +74,14 @@ async function honduras(pathId) {
 }
 
 const hits = await allHits();
+if (library) {
+  const rows = hits.filter(h => /^\/?(?:books|library|printables)\//.test(h.path))
+    .map(({path,stats}) => ({path,count:stats.filter(s => s.day >= FROM && s.day <= TO)
+      .reduce((n,s) => n + s.daily,0)})).filter(r => r.count);
+  if (JSON_OUT) console.log(JSON.stringify({from:FROM,to:TO,rows},null,2));
+  else console.table(rows);
+  process.exit(0);
+}
 // --stores skips per-game location queries and keeps arcade taps separate
 // from catalogue and app-page counts. Missing events have no rows.
 if (args.includes("--stores")) {

@@ -55,3 +55,29 @@
 .read-shelf-group .shelf-toggle[hidden] { display:none; }
 .read-library-card { scroll-margin-top: 100px; }
 .reading-list li { padding: 5px; }
+
+/* The first four links stay useful before scripts load. */
+.library-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-width:32rem}
+.library-actions a {display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 5px;border-radius:14px;font-weight:800;text-decoration:none;text-align:center;color:#183d33;background:#d9eee3}
+.library-actions a:nth-child(2) {color:#553609;background:#ffe8b5}
+.library-actions a:nth-child(3) {color:#542941;background:#fbe0ea}
+.library-actions a:nth-child(4) {color:#263c5d;background:#dbe8ff}
+.library-actions a:hover,.library-actions a:focus-visible {text-decoration:underline}
+.library-first {display:inline-block;margin:12px 0 0}
+.library-popular h2 {font-size:1.25rem;text-align:center;margin:12px 0}
+.library-popular .hero-preview {margin-top:8px}
+.read-discovery .read-hub-hero h1 {text-wrap:balance}
+.learning-paths {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px;margin-block:18px}
+.learning-paths article {padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.learning-paths h2 {margin:0;font-size:1.35rem}
+.learning-paths a,.library-support a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+.library-support {padding-block:24px;text-align:center}
+#resource-results:not([hidden]) {display:flex;gap:10px;flex-wrap:wrap;margin-block:10px}
+#resource-results a {padding:12px;border:1px solid currentColor;border-radius:14px}
+.finding-books :is(.read-start:not(.reading-list),.colouring-fallback,.learning-paths,.read-offline,.read-jump,.read-search-help,.read-collections-link,.winter-entry) {display:none!important}
+.read-discovery .read-filters {scroll-margin-top:85px}
+@media(max-width:780px){
+ .library-actions {font-size:.9rem}
+ .library-popular h2 {font-size:1.05rem}
+ .read-discovery .read-hub-hero h1 {font-size:clamp(1.72rem,7.5vw,2rem)}
+}

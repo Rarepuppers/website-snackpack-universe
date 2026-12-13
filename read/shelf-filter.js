@@ -93,11 +93,39 @@
     return [parseInt(p[0], 10), parseInt(p[1], 10)];
   }
 
+  const resources = [
+    [/\b(dinosaurs?|handwriting|activity|activities|colou?ring|colou?r|draw|drawing|worksheets?|printables?|pdfs?)\b/, "/read/colouring/", "Colouring sheets & drawing activities"],
+    [/\b(print|printing|printables?|pdfs?|worksheets?)\b/, "/read/collections/", "Printable book packs"],
+    [/\b(phonics|decodable|sound|sounds|worksheets?|pdfs?)\b/, "/guides/free-printable-decodable-readers/#phonics-pack", "Five-minute phonics worksheets"],
+    [/\b(phonics|decodable|pdfs?|first readers)\b/, "/read/collections/first-phonics/", "Seven first readers in one PDF"],
+    [/\b(bedtime|quiet|sleep)\b/, "/read/collections/bedtime/", "Quiet stories for bedtime"],
+    [/\b(teacher|teachers|lesson|classroom)\b/, "/for-teachers/", "Teacher resources"]
+  ];
+  function showResources() {
+    const box = document.getElementById("resource-results");
+    if (!box) return false;
+    box.replaceChildren();
+    if (!state.saved && !state.favourites) {
+      for (const [pattern,href,label] of resources) {
+        if (!pattern.test(folded(state.query))) continue;
+        const a = document.createElement("a");
+        a.href = href;
+        a.textContent = label;
+        a.className = "text-link";
+        box.append(a);
+      }
+    }
+    box.hidden = !box.childElementCount;
+    return !box.hidden;
+  }
   function matches(card) {
     if (state.favourites && !isFavourite(card)) return false;
     if (state.saved && card.getAttribute("data-saved-state") !== "saved") return false;
     if (state.kind !== "all" && card.getAttribute("data-kind") !== state.kind) return false;
     var text = folded(card.getAttribute("data-search") || card.textContent);
+    const aliases = {phonics:"phonics", maths:"math maths mathematics", stories:"story stories", alphabet:"alphabet abcs", animals:"animals animal science"};
+    text += " " + aliases[card.dataset.kind];
+    if (/\/(ted-e-bears-blanket-fort|meow-inaras-moonlight-story)\/$/.test(card.pathname)) text += " bedtime quiet sleep";
     var words = folded(state.query).split(/\s+/).filter(Boolean);
     if (!words.every(function (word) { return text.indexOf(word) !== -1 || text.replace(/ /g, "").indexOf(word) !== -1; })) return false;
     if (state.age === "all") return true;
@@ -139,13 +167,15 @@
     document.body.classList.toggle("finding-books", !!filtered);
     status.textContent = filtered ? "Showing " + shown + " of " + cards.length + " books" + (state.saved ? ". Saved results depend on this device." : "") : "";
     var clear = bar.querySelector('[data-read-reset]'); if (clear) clear.hidden = !filtered;
-    if (empty) empty.hidden = shown > 0;
+    const hasResources = showResources();
+    if (hasResources && !shown) status.textContent = "Matching resources above";
+    if (empty) empty.hidden = shown > 0 || hasResources;
     if (updateUrl && window.history && history.replaceState) {
       var q = new URLSearchParams(location.search);
       if(state.saved) q.set("saved","1"); else q.delete("saved");
       if (state.kind === "all") q.delete("type"); else q.set("type", state.kind);
       if (state.age === "all") q.delete("age"); else q.set("age", state.age);
-      if (!state.query.trim()) q.delete("q"); else q.set("q", state.query.trim());
+      q.delete("q"); // Keep typed searches out of URLs and referrers.
       var qs = q.toString();
       history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     }
@@ -163,7 +193,15 @@
     apply(true);
   });
 
-  if (search) search.addEventListener("input", function () { state.query = search.value.slice(0, 120); apply(true); });
+  let searchTimer;
+  if (search) search.addEventListener("input", function () {
+    state.query = search.value.slice(0, 120);
+    apply(true);
+    clearTimeout(searchTimer);
+    if (state.query.trim()) searchTimer = setTimeout(() => {
+      if (state.query.trim()) window.SPReadCount?.("shelf", empty.hidden ? "search-match" : "search-empty");
+    }, 600);
+  });
   window.addEventListener("popstate", function () {
     var p = new URLSearchParams(location.search);
     state = { kind: p.get("type") || "all", age: p.get("age") || "all", saved: p.get("saved") === "1", query: (p.get("q") || "").slice(0, 120) };

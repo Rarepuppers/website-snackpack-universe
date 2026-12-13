@@ -14,7 +14,7 @@ from reportlab.pdfgen import canvas
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "read" / "printables"
 SITE = "https://www.snackpackuniverse.com"
-FOOTER_TARGET = f"{SITE}/read/events/#monthly-printables"
+FOOTER_TARGET = f"{SITE}/read/colouring/"
 MARGIN = 38
 PAPERS = {"a4": A4, "letter": LETTER}
 EDITOR = "/read/printables/editor/"
@@ -115,16 +115,22 @@ def save_stamp(art, month):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shared-assets", type=Path, default=ROOT.parent / "shared-assets")
+    parser.add_argument("--month", help="Rebuild one sheet and refresh the full editor catalogue")
     args = parser.parse_args()
     rl_config.useA85 = 0  # Keep image streams binary and avoid ASCII85 overhead.
     sheets = json.loads((ROOT / "data" / "monthly-printables.json").read_text(encoding="utf-8"))
+    sheets.extend(json.loads((ROOT / "data" / "colouring-activities.json").read_text(encoding="utf-8")))
     with Image.open(args.shared_assets / "brandingui" / "SnackPackStudios-logo.png") as source:
         logo = source.convert("RGBA")
     logo = logo.crop(logo.getbbox())
     logo.thumbnail((360, 360), Image.Resampling.LANCZOS)
     DESTINATION.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as scratch:
+        if args.month and not any(s["month"] == args.month for s in sheets):
+            raise ValueError("Unknown month")
         for sheet in sheets:
+            if args.month and sheet["month"] != args.month:
+                continue
             art = drawing_art(args.shared_assets, sheet["art"])
             for name, size in PAPERS.items():
                 pdf = build_sheet(sheet, art, logo, size, name)

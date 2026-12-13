@@ -1,0 +1,38 @@
+[
+  {
+    "month": "letters",
+    "label": "Alphabet & handwriting",
+    "title": "P is for panda",
+    "book": "panda-cake-discovers-her-abcs",
+    "art": "panda-cake",
+    "colour": "Colour Panda-Cake. Say the first sound in panda, pan and picnic.",
+    "draw": "Write P and p. Draw something else that starts with the same sound. Can you write its name?"
+  },
+  {
+    "month": "dinosaur",
+    "label": "Animals & dinosaurs",
+    "title": "A dinosaur visitor",
+    "book": "hen-berrys-helping-day",
+    "art": "hen-berry",
+    "colour": "Colour Hen-Berry. Birds are living dinosaurs. What do you notice about her feet?",
+    "draw": "Imagine a giant dinosaur coming to visit. Draw it beside Hen-Berry. Would it have feathers, scales or both?"
+  },
+  {
+    "month": "story",
+    "label": "Make your own story",
+    "title": "The secret picture",
+    "book": "vincent-van-mouse-and-the-mural",
+    "art": "vincent-van-mouse",
+    "colour": "Choose three colours for Vincent. Which one will he use first?",
+    "draw": "Draw the secret place Vincent discovers behind his painting. Give your story a title and tell someone what happens next."
+  },
+  {
+    "month": "seasons",
+    "label": "Seasonal drawing",
+    "title": "Four seasons",
+    "book": "nutmegs-four-seasons",
+    "art": "nutmeg",
+    "colour": "Colour Nutmeg. What is the weather like where you live today?",
+    "draw": "Divide the box into four parts. Draw the same tree in summer, autumn, winter and spring. What changes?"
+  }
+]

@@ -33,7 +33,7 @@ export function renderMonthlyPrintables(placement, book) {
 
   return `<section id="monthly-printables" aria-labelledby="monthly-printables-title" data-monthly-printables="${placement}" hidden><div class="shell">
 <h2 class="read-shelf-heading" id="monthly-printables-title">Monthly drawing and colouring sheets</h2>
-<p class="read-shelf-intro">Print a free sheet for this month or get next month’s ready. Choose A4 or US Letter.</p>
+<p class="read-shelf-intro">Print a free sheet for this month or get next month’s ready. Choose A4 or US Letter. <a class="text-link" href="/read/colouring/">Browse all colouring sheets</a></p>
 <ul class="grid two-up list-clean">${cards}</ul>
 </div></section>
 <script defer src="/read/monthly-printables.js"></script>`;

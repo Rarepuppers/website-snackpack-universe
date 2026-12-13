@@ -25,5 +25,14 @@
     "art": "panda-cake",
     "colour": "Colour Panda-Cake and her bowl.",
     "draw": "Draw two snacks you would take to a picnic. Who would you invite to share them?"
+  },
+  {
+    "month": "2027-03",
+    "label": "March 2027",
+    "title": "A trail of ten buttons",
+    "book": "ted-e-bear-and-the-button-trail",
+    "art": "ted-e-bear",
+    "colour": "Colour Ted-E-Bear. Pick two colours for the buttons you will draw.",
+    "draw": "Draw a trail of ten buttons. Colour four buttons one colour. How many need the other colour?"
   }
 ]
