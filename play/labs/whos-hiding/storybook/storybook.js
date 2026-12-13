@@ -20,6 +20,14 @@ const trial = !native && chapter.id==='honey-harbour-grand' && params.get('art')
 const key = trial ? chapterKey+'_art_review' : chapterKey;
 const art=$('art');
 
+// Native exports keep each image in a lazy module so a suspended WebView
+// can redraw the page without a second loopback request.
+async function imageURL(file) {
+  if (!native) return file;
+  const {default:src}=await import('./'+file+'.js');
+  const image=await fetch(src);
+  return URL.createObjectURL(await image.blob());
+}
 let detailReady=false, loadingDetail=false;
 function showArt(src) {
   art.src=src;
@@ -166,9 +174,9 @@ function revealDetail() {
       (zoom<1.45 && !heldLens && !centreLens)) return;
   loadingDetail=true;
   const detail=new Image();
-  const src=chapter.detail;
-  detail.src=src;
-  void detail.decode().then(()=>{
+  void imageURL(chapter.detail).then(async src=>{
+    detail.src=src;
+    await detail.decode();
     detailReady=true;
     showArt(src);
   }).catch(()=>{}).finally(()=>{loadingDetail=false;});
@@ -521,7 +529,7 @@ if (native) {
     if (result.open) result.close();
     $('chapters').showModal();
   }
-  showArt(chapter.image);
+  void imageURL(chapter.image).then(showArt).catch(()=>announce('Picture unavailable. Open Places to retry.',true));
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
   const worker='./offline.js?v=10';
