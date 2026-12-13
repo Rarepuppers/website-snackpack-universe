@@ -1,0 +1,81 @@
+{
+  "apps": {
+    "basicmath": {
+      "play": "com.snackpackuniverse.basicmath",
+      "apple": null
+    },
+    "braingames": {
+      "play": "com.snackpackuniverse.braingames",
+      "apple": "6837927540"
+    },
+    "braingames2": {
+      "play": "com.snackpackuniverse.braingames2",
+      "apple": null
+    },
+    "braingames3": {
+      "play": "com.snackpackuniverse.braingames3",
+      "apple": null
+    },
+    "sentencesspelling": {
+      "play": "com.snackpackuniverse.sentencesspelling",
+      "apple": "6840190050"
+    }
+  },
+  "games": {
+    "last-bastion": {"app": null, "kind": "web"},
+    "atlas-quest": {"app": null, "kind": "web"},
+    "solitaire": {"app": "braingames", "kind": "exact"},
+    "spider-solitaire": {"app": "braingames3", "kind": "exact"},
+    "sudoku": {"app": "braingames", "kind": "exact"},
+    "killer-sudoku": {"app": "braingames3", "kind": "exact"},
+    "sokoban": {"app": "braingames3", "kind": "exact"},
+    "chess-puzzles": {"app": "braingames3", "kind": "exact"},
+    "typing": {"app": "sentencesspelling", "kind": "related"},
+    "math-facts": {"app": "basicmath", "kind": "exact"},
+    "freecell": {"app": "braingames", "kind": "exact"},
+    "tripeaks": {"app": "braingames", "kind": "exact"},
+    "pyramid": {"app": "braingames3", "kind": "exact"},
+    "golf-solitaire": {"app": "braingames2", "kind": "exact"},
+    "mahjong": {"app": "braingames", "kind": "exact"},
+    "checkers": {"app": "braingames", "kind": "exact"},
+    "chess": {"app": "braingames3", "kind": "exact"},
+    "minesweeper": {"app": "braingames", "kind": "exact"},
+    "snackwords": {"app": "braingames2", "kind": "exact"},
+    "crossword": {"app": "braingames2", "kind": "exact"},
+    "word-search": {"app": "braingames", "kind": "exact"},
+    "kakuro": {"app": "braingames", "kind": "exact"},
+    "picross": {"app": "braingames2", "kind": "exact"},
+    "water-sort": {"app": "braingames2", "kind": "exact"},
+    "2048": {"app": "braingames", "kind": "exact"},
+    "connect-4": {"app": "braingames", "kind": "exact"},
+    "reversi": {"app": "braingames", "kind": "exact"},
+    "memory-match": {"app": "braingames", "kind": "exact"},
+    "snakes-and-ladders": {"app": "braingames2", "kind": "exact"},
+    "five-dice": {"app": "braingames2", "kind": "exact"},
+    "backgammon": {"app": "braingames3", "kind": "exact"},
+    "cascade": {"app": "braingames", "kind": "exact"},
+    "block-puzzle": {"app": "braingames3", "kind": "exact"},
+    "thirteen": {"app": "braingames2", "kind": "exact"},
+    "hearts": {"app": "braingames", "kind": "exact"},
+    "spades": {"app": "braingames", "kind": "exact"},
+    "rummy-500": {"app": "braingames2", "kind": "exact"},
+    "big-two": {"app": "braingames2", "kind": "related"},
+    "table-tennis": {"app": "braingames2", "kind": "exact"},
+    "pinball": {"app": "braingames", "kind": "exact"},
+    "asteroid-destroyer": {"app": "braingames2", "kind": "exact"},
+    "brick-breaker": {"app": "braingames2", "kind": "exact"},
+    "flappy-snacky": {"app": "braingames2", "kind": "exact"},
+    "snacky-worm": {"app": "braingames2", "kind": "exact"},
+    "flag-frenzy": {"app": null, "kind": "web"},
+    "soccer-trivia-sprint": {"app": null, "kind": "web"},
+    "keepy-uppy": {"app": null, "kind": "web"},
+    "target-shooting-arena": {"app": null, "kind": "web"},
+    "free-kick-curl": {"app": null, "kind": "web"},
+    "crossbar-challenge": {"app": null, "kind": "web"},
+    "goalkeeper-hero": {"app": null, "kind": "web"},
+    "penalty-shootout": {"app": null, "kind": "related"},
+    "dribble-rush": {"app": null, "kind": "web"},
+    "header-hero": {"app": null, "kind": "web"},
+    "arcade-index": {"app": "braingames", "kind": "collection"}
+  }
+}

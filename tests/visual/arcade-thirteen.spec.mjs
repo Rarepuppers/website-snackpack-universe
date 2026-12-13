@@ -54,8 +54,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const st = window.setTimeout;
     window.setTimeout = (f, d, ...a) => st(f, Math.min(d || 0, 5), ...a);
-    const t = new Date();
-    localStorage.setItem("sp_donate_shown_on", t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"));
   });
 });
 
@@ -114,7 +112,9 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await expect(page.locator("#t-suggest")).toBeHidden();
 });
 
-test("Thirteen offers the Android app once, after the first completed solo deal", async ({ page }) => {
+test("Thirteen offers the Android app once, after two completed solo deals", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
+  await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", {value:"Android"}));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(() => {
     window.SP_EVENTS_DEBUG = [];
@@ -133,7 +133,7 @@ test("Thirteen offers the Android app once, after the first completed solo deal"
       },
     }));
   });
-  const reminder = page.getByRole("region", { name: "Play Thirteen offline on Android" });
+  const reminder = page.locator(".sp-suggestion");
   await page.goto("/play/thirteen/?fresh");
   await page.getByRole("button", { name: "New game" }).click();
   await expect(reminder).toBeHidden();
@@ -147,27 +147,27 @@ test("Thirteen offers the Android app once, after the first completed solo deal"
     }
     await expect(page.locator("#t-status")).toContainText(/win/);
     await expect(page.locator("#after-game")).toBeVisible();
-    if (deal === 2) {
+    if (deal === 3) {
       await page.locator("[data-invite]").click();
       await expect(page.locator(".th-friends-dialog")).toBeVisible();
       await page.keyboard.press("Escape");
     }
     await expect(page).toHaveURL(/\/play\/thirteen\//);
     expect(page.context().pages()).toHaveLength(1);
-    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 1 ? 1 : 0);
-    if (deal === 1) {
-      await expect(reminder).toBeVisible();
-      const link = reminder.getByRole("link", { name: "Get Brain Games Vol 2 on Google Play" });
-      await expect(link).toHaveAttribute("href", "/go/arcade/thirteen-reminder/braingames2/");
+    if (deal === 2) await expect(reminder).toBeVisible();
+    expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event === "/arcade/thirteen/app-reminder-shown"))).toHaveLength(deal === 2 ? 1 : 0);
+    if (deal === 2) {
+      const link = reminder.getByRole("link", { name: "Get it on Google Play" });
+      await expect(link).toHaveAttribute("href", /play\.google\.com.*braingames2.*thirteen-reminder/);
       await expect(link).toHaveAttribute("target", "_blank");
-      await page.context().route("**/go/arcade/thirteen-reminder/braingames2/", (route) => route.fulfill({ body: "Store handoff" }));
+      await page.context().route("https://play.google.com/**", (route) => route.fulfill({ body: "Store handoff" }));
       const [handoff] = await Promise.all([page.waitForEvent("popup"), link.click()]);
-      await expect(handoff).toHaveURL(/\/go\/arcade\/thirteen-reminder\/braingames2\/$/);
+      await expect(handoff).toHaveURL(/play\.google\.com.*thirteen-reminder/);
       expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter((event) => event.includes("/store-"))))
         .toEqual(["/arcade/thirteen/store-reminder-click"]);
       await handoff.close();
-      await reminder.getByRole("button", { name: "Dismiss" }).click();
-      await expect(page.getByRole("button", { name: "New game" })).toBeFocused();
+      await reminder.getByRole("button", { name: "Maybe later" }).click();
+      await expect(page.locator("[data-replay]")).toBeFocused();
     }
     await expect(reminder).toBeHidden();
     await expect(page.getByRole("dialog", { name: "Support SnackPack Studios" })).toHaveCount(0);

@@ -7,7 +7,7 @@
  * On a game page (loaded by funnel.js):
  *   start             first real input in the game area (a page view is not a game)
  *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku) or launch (Snacky Worm)
- *   app-reminder-shown  the one-time Thirteen Android reminder was displayed
+ *   app-reminder-shown  the Thirteen Android reminder was displayed
  *   store-badge-click   the Thirteen Google Play badge was opened
  *   store-reminder-click  the Thirteen reminder's Google Play link was opened
  *   win               SnackPack.celebrate was called (losses are not counted)
@@ -74,6 +74,40 @@
 
   window.SnackPack = window.SnackPack || {};
 
+  // Fixed, non-identifying placement counts, once per page. A tap says
+  // nothing about whether an install or payment completed.
+  var placement = document.querySelector(".brain-offer")?.dataset.arcadeSource ||
+    location.pathname.match(/^\/play\/([a-z0-9-]+)\/$/)?.[1];
+  if (placement && document.querySelector(".foot-support")) {
+    var seen = new Set();
+    window.SnackPack = window.SnackPack || {};
+    window.SnackPack.offerEvent = function (action) {
+      if (!["offer-eligible", "offer-shown", "offer-dismiss", "offer-hide", "offer-replay",
+          "tip-footer-view", "tip-footer-click", "tip-return-click"].includes(action) || seen.has(action)) return;
+      seen.add(action);
+      send(placement + "/" + action, placement + " " + action, true);
+    };
+    var record = window.SnackPack.offerEvent;
+    if (window.IntersectionObserver) {
+      var views = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.intersectionRatio < 0.5) return;
+          record(entry.target.matches(".sp-suggestion") ? "offer-shown" : "tip-footer-view");
+          views.unobserve(entry.target);
+        });
+      }, {threshold: 0.5});
+      document.querySelectorAll(".foot-support a, .sp-suggestion").forEach(function (node) { views.observe(node); });
+    }
+    function placementTap(event) {
+      if (event.type === "auxclick" && event.button !== 1) return;
+      if (event.target.closest?.(".foot-support a")) record("tip-footer-click");
+      if (event.target.closest?.(".return-tip")) record("tip-return-click");
+      if (seen.has("offer-shown") && event.target.closest?.("[data-replay]")) record("offer-replay");
+    }
+    document.addEventListener("click", placementTap, true);
+    document.addEventListener("auxclick", placementTap, true);
+  }
+
   // Fixed source labels from the Brain Games card. Count once per placement
   // and store on each visit, even if a link is opened several times.
   var source = document.querySelector(".brain-offer")?.dataset.arcadeSource;
@@ -83,9 +117,10 @@
       if (event.type === "auxclick" && event.button !== 1) return;
       var link = event.target.closest?.("a[data-store]");
       if (!link || !["apple", "play"].includes(link.dataset.store)) return;
-      var place = link.closest(".brain-offer") ? "badge" : link.closest(".sp-modal") ? "modal" : null;
+      var place = link.closest(".brain-offer") ? "badge" : link.closest(".sp-suggestion") ? "result" : null;
       if (!place) return;
       var action = "store-" + place + "-" + link.dataset.store;
+      if (source === "thirteen") action = place === "badge" ? "store-badge-click" : "store-reminder-click";
       if (tapped.has(action)) return;
       tapped.add(action);
       send(source + "/" + action, source + " " + action, true);
@@ -174,22 +209,6 @@
     };
   }
   if (game === "thirteen") {
-    var storeLinks = new Map([
-      ["/go/arcade/thirteen/braingames2/", "store-badge-click"],
-      ["/go/arcade/thirteen-reminder/braingames2/", "store-reminder-click"],
-    ]);
-    var storeClicks = new Set();
-    function countStoreClick(event) {
-      if (event.type === "auxclick" && event.button !== 1) return;
-      var link = event.target?.closest?.("main a[href]");
-      if (!link || link.origin !== location.origin) return;
-      var action = storeLinks.get(link.pathname);
-      if (!action || storeClicks.has(action)) return;
-      storeClicks.add(action);
-      send("thirteen/" + action, "Thirteen " + action, true);
-    }
-    document.addEventListener("click", countStoreClick);
-    document.addEventListener("auxclick", countStoreClick);
     var reminderSent = false;
     window.SnackPack.countAppReminderShown = function () {
       if (reminderSent) return;

@@ -57,7 +57,7 @@
   .gs-board { background: linear-gradient(135deg,#247a55,#14523a); border-radius: 18px; padding: clamp(12px,3vw,26px); box-shadow: 0 18px 42px #20171324; }
   .gs-cols { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; }
   .gs-board { --cw: clamp(38px,10.5vw,72px); --ch: calc(var(--cw)*1.4); --gap: clamp(3px,1.1vw,10px); }
-  .gs-col { position: relative; min-height: calc(var(--ch) + var(--cw)*1.05); }
+  .gs-col { position: relative; min-height: calc(var(--ch) + var(--cw)*1.44); }
   .gs-card {
     position: absolute; left: 0; width: var(--cw); height: var(--ch);
     border-radius: calc(var(--cw)*.13); background: #fff; border: 1px solid #d4d4d4;
@@ -149,6 +149,7 @@
 </script>
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
+  <script defer src="/play/brain-offer.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -202,6 +203,7 @@
             <button class="btn-game btn-game--primary" id="gs-new" type="button">New deal</button>
           </div>
         </div>
+        <p class="game-hint" id="gs-kind"></p>
         <p class="game-status" id="gs-status" aria-live="polite">Play a column card one rank above or below the waste card.</p>
 
         <div class="gs-board">
@@ -229,10 +231,33 @@
   </section>
 
   <section>
+    <div class="shell">
+      <div class="funnel-card brain-offer" data-arcade-source="golf-solitaire">
+        <div>
+          <span class="eyebrow">SnackPack Brain Games Vol. 2</span>
+          <h2>Play Golf Solitaire offline on Android</h2>
+          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <div class="stack-inline">
+            <a class="store-badge-link" data-store="play" href="/go/arcade/golf-solitaire/braingames2/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 2 on Google Play">
+              <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
+            </a>
+            <a class="text-link" href="/apps/snackpack-brain-games-vol-2/">See all games</a>
+          </div>
+        </div>
+        <div class="funnel-aside">
+          <img class="funnel-qr" src="/assets/qrcodes/qr-code-brain-games-vol-2.png" alt="Brain Games Vol. 2 Google Play QR code" loading="lazy" decoding="async">
+          <span>Scan for Android</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="shell seo-prose">
       <h2>How Golf Solitaire works</h2>
       <p>Thirty-five cards are dealt into seven columns of five, all face up, so nothing is hidden &mdash; every decision is one you can actually reason about. One card sits face up on the waste pile, and the rest form the stock.</p>
       <p>You may take the exposed card at the foot of any column and move it to the waste whenever it is <strong>one rank above or below</strong> the current waste card. Suits are ignored entirely, which is what makes Golf quicker to read than Klondike. When nothing is playable, turn a card from the stock. Clear all seven columns to win; run the stock out with no move available and the deal is over.</p>
+      <p><a class="text-link" id="gs-today" href="../daily/">Open today’s deal</a>. From 14 December 2026, a winning route exists with or without Ace–King wrapping. New deal gives a random shuffle.</p>
       <h2>How to win more Golf deals</h2>
 <p>Because every card is face up from the start, Golf rewards looking before you move. Two cards of the same rank sitting at the foot of different columns are interchangeable right now but not later, so spend the one from the <strong>longer column</strong> &mdash; the short columns will clear on their own, and a five-card column left untouched is what usually strands a deal.</p>
 <p>Before you turn a card from the stock, check whether a run is available: each stock card you burn is one fewer chance later, and a chain of four or five plays off a single waste card is where most wins come from. When two runs are open, follow the one that opens a buried column rather than the one that scores fastest.</p>
@@ -282,7 +307,15 @@
 </section>
 <!-- /related-games:generated -->
 
-<footer class="foot"><div class="shell foot-wrap"><p class="foot-note">Golf Solitaire &mdash; free in your browser from SnackPack Studios.</p><div class="footer-links"><a class="text-link" href="../">Arcade</a><a class="text-link" href="../daily/">Daily</a><a class="text-link" href="/privacy/">Privacy</a></div></div></footer>
+<footer class="foot">
+  <div class="shell foot-support">
+    <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-golf-solitaire-badge" target="_blank" rel="noopener">
+      <span class="foot-support-copy"><strong>Help keep SnackPack ad-free</strong>
+        <span>Our browser games are free. Optional app unlocks and tips help us make more games without ads.</span>
+        <u>Leave a one-time tip from US$3 via Stripe</u>
+      </span>
+    </a>
+  </div><div class="shell foot-wrap"><p class="foot-note">Golf Solitaire &mdash; free in your browser from SnackPack Studios.</p><div class="footer-links"><a class="text-link" href="../">Arcade</a><a class="text-link" href="../daily/">Daily</a><a class="text-link" href="/privacy/">Privacy</a></div></div></footer>
 
 <script src="../daily-state.js"></script>
 <script src="../audio.js"></script><script src="../share-result.js"></script>
@@ -357,7 +390,61 @@
   }
 
   // ════ State ═════════════════════════════════════════════════════════════
+  // Generated by scripts/verify-arcade-deals.mjs --write. Keep the order stable for shared links.
+  var VERIFIED_SEEDS = [
+    20803,20807,20811,20814,20823,20833,20839,20843,20847,20864,20873,20890,20894,20907,20917,20935,
+    20955,20963,20977,20981,21030,21036,21042,21043,21059,21092,21138,21152,21167,21168,21174,21176,
+    21178,21181,21182,21194,21199,21218,21233,21239,21258,21298,21306,21318,21329,21345,21363,21379,
+    21430,21465,21491,21527,21529,21547,21571,21592,21611,21615,21616,21617,21640,21646,21658,21691,
+    21702,21741,21750,21782,21831,21836,21837,21851,21854,21856,21875,21879,21885,21902,21903,21909,
+    21913,21914,21940,21946,21965,21967,21974,21982,21999,22001,22006,22034,22038,22086,22090,22120,
+    22123,22128,22158,22178,22181,22194,22204,22231,22255,22259,22265,22277,22287,22291,22307,22328,
+    22329,22332,22333,22350,22373,22374,22399,22415,22425,22434,22435,22436,22456,22461,22468,22486,
+    22566,22567,22577,22578,22580,22616,22649,22683,22701,22719,22752,22771,22789,22791,22822,22823,
+    22850,22876,22881,22895,22927,22974,22986,22989,23001,23005,23045,23047,23062,23067,23072,23075,
+    23099,23110,23115,23121,23128,23131,23139,23144,23153,23155,23172,23174,23177,23187,23192,23228,
+    23234,23249,23270,23287,23302,23306,23313,23343,23366,23419,23424,23429,23438,23452,23458,23460,
+    23486,23491,23496,23520,23529,23532,23537,23553,23565,23567,23614,23625,23627,23658,23664,23669,
+    23670,23715,23751,23763,23766,23767,23772,23785,23786,23789,23791,23794,23803,23807,23819,23822,
+    23835,23843,23854,23869,23881,23941,23951,23966,23984,23987,24007,24010,24022,24031,24036,24056,
+    24100,24127,24135,24191,24192,24194,24195,24202,24205,24206,24224,24230,24244,24246,24247,24249,
+    24250,24279,24292,24304,24307,24328,24340,24361,24364,24377,24384,24391,24417,24423,24424,24427,
+    24429,24444,24466,24471,24476,24499,24507,24509,24514,24523,24550,24566,24570,24571,24593,24610,
+    24620,24675,24679,24693,24723,24725,24775,24783,24784,24789,24813,24814,24815,24825,24827,24842,
+    24844,24851,24853,24863,24864,24871,24880,24886,24892,24916,24924,24931,24932,24936,24940,24951,
+    24957,24959,24979,25010,25018,25048,25060,25071,25078,25106,25119,25122,25158,25169,25177,25183,
+    25185,25220,25227,25243,25295,25314,25332,25350,25355,25358,25359,25360,25363,25386,25416,25436,
+    25446,25449,25465,25469,25477,25513,25516,25519,25530,25609,25612,25613,25614,25616,25638,25645,
+    25657,25667,25679,25705,25707,25745,25747,25755,25789,25791,25800,25821,25822,25847,25852,25858,
+    25864,25869,25887,25902,25920,25925,25928,25932,25945,25947,25956,25978,25984,25988,26032,26043,
+    26072,26096,26107,26111,26119,26120,26139,26149,26159,26176,26200,26215,26221,26227,26229,26237,
+    26248,26254,26255,26258,26280,26293,26306,26314,26327,26335,26366,26375,26382,26396,26406,26413,
+    26442,26448,26449,26465,26477,26481,26483,26507,26526,26540,26567,26578,26584,26601,26626,26627,
+    26642,26646,26659,26694,26744,26755,26763,26770,26796,26807,26824,26827,26833,26844,26849,26851,
+    26852,26854,26856,26861,26862,26869,26874,26877,26879,26897,26926,26939,26945,26972,26983,26999,
+    27007,27023,27025,27034,27060,27070,27074,27127,27140,27158,27177,27202,27208,27214,27215,27239,
+    27249,27260,27328,27363,27373,27391,27394,27413,27416,27422,27429,27430,27443,27458,27473,27480,
+    27483,27506,27517,27518,27519,27520,27527,27528,27542,27556,27582,27586,27590,27594,27595,27605,
+    27613,27622,27633,27643,27645,27652,27663,27664,27690,27701,27711,27714,27719,27736,27746,27756,
+    27761,27772,27776,27787,27799,27807,27818,27819,27833,27858,27860,27862,27869,27874,27903,27911,
+    27917,27923,27943,27944,27949,27951,27954,27963,28014,28046,28060,28075,28079,28081,28114,28119,
+    28132,28139,28176,28198,28215,28220,28228,28230,28240,28256,28262,28288,28294,28295,28296,28302,
+    28306,28313,28321,28324,28326,28340,28353,28365,28380,28390,28399,28408,28423,28445,28449,28474,
+    28570,28590,28596,28604,28640,28648,28654,28662,28665,28672,28678,28688,28689,28693,28713,28715,
+    28719,28724,28728,28732,28735,28739,28741,28748,28758,28790,28802,28804,28813,28833,28843,28845,
+    28870,28880,28886,28896,28898,28908,28932,28952,28959,28983,29004,29006,29007,29009,29019,29034,
+    29039,29048,29065,29070,29092,29102,29119,29130,29135,29136,29157,29158,29164,29167,29173,29195,
+    29219,29230,29247,29260,29284,29303,29325,29329,29338,29341,29349,29355,29408,29416,29441,29473,
+    29489,29490,29492,29559,29568,29583,29591,29612,29613,29615,29618,29621,29645,29646,29661,29662,
+    29666,29670,29675,29706,29718,29728,29745,29780,29789,29811,29816,29836,29844,29869,29902,29904,
+    29914,29920,29928,29976,29981,29995,29996,30031,30042,30047
+  ];
   var DAILY = dailyParam();
+  document.getElementById("gs-today").href = "?daily=" + new Date().toISOString().slice(0,10);
+  var FIRST_VERIFIED = Date.UTC(2026, 11, 14) / 86400000;
+  function golfSeed(day) {
+    return day < FIRST_VERIFIED ? day : VERIFIED_SEEDS[(day - FIRST_VERIFIED) % VERIFIED_SEEDS.length];
+  }
   var BEST_KEY = "sp_golf_best";
   var WRAP_KEY = "sp_golf_wrap";
   var state, history, wrap = false, hintCol = null;
@@ -383,11 +470,16 @@
     // The daily deal is the same board for everyone; a manual "New deal" leaves
     // daily mode so the player isn't stuck replaying one board.
     var useDaily = DAILY != null && !fresh;
-    state = deal(useDaily ? mulberry32(DAILY) : Math.random);
+    state = deal(useDaily ? mulberry32(golfSeed(DAILY)) : Math.random);
+    document.getElementById("gs-kind").textContent = !useDaily ? "Random deal · May be unsolvable" :
+      DAILY < FIRST_VERIFIED ? "Original daily · Unverified" : "Verified daily · Winnable with either rule";
     state.moves = 0; state.phase = "playing";
     history = [];
     hintCol = null;
-    if (fresh) DAILY = null;
+    if (fresh && DAILY != null) {
+      DAILY = null;
+      window.history.replaceState(null, "", location.pathname);
+    }
     render();
   }
 
@@ -420,7 +512,7 @@
         var wrapEl = document.createElement("div");
         wrapEl.innerHTML = cardHtml(c, extra);
         var node = wrapEl.firstChild;
-        node.style.top = "calc(var(--cw) * " + (j * 0.26).toFixed(2) + ")";
+        node.style.top = "calc(var(--cw) * " + (j * 0.36).toFixed(2) + ")";
         node.disabled = !last || play.indexOf(i) < 0;
         node.dataset.col = i;
         el.appendChild(node);
@@ -463,6 +555,7 @@
       window.SnackPackShare.result({
         game: "Golf Solitaire",
         puzzle: DAILY != null ? DAILY : undefined,
+        dailyParams: { wrap: wrap ? "1" : "0" },
         headline: "Cleared all 35 in " + state.moves + " moves",
         stats: [wrap ? "round the corner" : "standard"]
       });
@@ -536,9 +629,9 @@
   });
 
   document.getElementById("gs-new").addEventListener("click", function () {
-    newDeal(true);
-    // A new deal retires the one it replaced.
     if (resume) resume.clear();
+    newDeal(true);
+    if (resume) resume.variantChanged();
   });
 
   var wrapBtn = document.getElementById("gs-wrap");
@@ -546,20 +639,26 @@
     wrap = !wrap;
     wrapBtn.setAttribute("aria-pressed", String(wrap));
     try { localStorage.setItem(WRAP_KEY, wrap ? "1" : "0"); } catch (e) {}
+    if (DAILY != null) {
+      var url = new URL(location.href);
+      url.searchParams.set("wrap", wrap ? "1" : "0");
+      window.history.replaceState(null, "", url);
+    }
     // Changing the rule can revive a dead board, so re-evaluate the phase.
     if (state.phase === "lost" && playable(state).length) state.phase = "playing";
     render();
   });
 
   try { wrap = localStorage.getItem(WRAP_KEY) === "1"; } catch (e) {}
+  var sharedWrap = new URLSearchParams(location.search).get("wrap");
+  if (DAILY != null && (sharedWrap === "0" || sharedWrap === "1")) wrap = sharedWrap === "1";
   wrapBtn.setAttribute("aria-pressed", String(wrap));
   showBest();
   newDeal(false);
 
   // Saved progress. Clearing all 35 tableau cards is a long sitting and a
   // stuck board ends it outright, so a run that is going well is worth keeping.
-  // The undo history rides along. Wrap stays out: it is a stored rule
-  // preference applied at load, not part of this deal.
+  // Daily saves carry the rule and date. Random deals keep the browser preference.
   function validSave(p) {
     var st = p && p.state;
     if (!st || !Array.isArray(st.tableau) || st.tableau.length !== 7) return false;
@@ -579,12 +678,37 @@
   }
 
   if (window.SnackPackResume) {
+    // An old undated save is safe to migrate only if its original deck
+    // matches the linked deal. History contains the snapshot before move one.
+    var store = window.SnackPackStore;
+    if (store && DAILY != null) {
+      var key = store.key("golf-solitaire", "save", "daily");
+      var old = store.getJSON(key, null);
+      var first = old && old.payload && old.payload.history && old.payload.history[0];
+      var variant = "daily-" + DAILY;
+      var nextKey = store.key("golf-solitaire", "save", variant);
+      var initial;
+      try { initial = first && JSON.parse(first); } catch (e) {}
+      if (initial && initial.m === 0 && validSave(old.payload) && !store.getJSON(nextKey, null) &&
+          JSON.stringify(initial.t) === JSON.stringify(state.tableau) &&
+          JSON.stringify(initial.s) === JSON.stringify(state.stock) &&
+          JSON.stringify(initial.w) === JSON.stringify(state.waste)) {
+        old.variant = variant;
+        old.payload.day = DAILY;
+        if (store.setJSON(nextKey,old)) store.remove(key);
+      }
+    }
     resume = window.SnackPackResume.attach({
       game: "golf-solitaire",
-      variant: function () { return DAILY != null ? "daily" : "default"; },
-      serialize: function () { return { state: state, history: history.slice(-100) }; },
+      variant: function () { return DAILY != null ? "daily-" + DAILY : "default"; },
+      serialize: function () { return { state: state, history: history.slice(-100), day: DAILY, wrap: wrap }; },
       validate: validSave,
       restore: function (p) {
+        if (DAILY != null && p.day !== DAILY) return false;
+        if (DAILY != null && typeof p.wrap === "boolean") {
+          wrap = p.wrap;
+          wrapBtn.setAttribute("aria-pressed", String(wrap));
+        }
         state = p.state;
         history = Array.isArray(p.history) ? p.history : [];
         hintCol = null;

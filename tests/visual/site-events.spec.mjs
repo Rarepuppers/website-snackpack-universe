@@ -92,8 +92,8 @@ test("Thirteen counts the store badge and reminder separately", async ({ page })
   await debugPage(page);
   await page.goto("/play/thirteen/");
   await page.waitForFunction(() => window.__spGameEvents === true);
-  const badge = page.locator('a[href="/go/arcade/thirteen/braingames2/"]');
-  const reminder = page.locator('a[href="/go/arcade/thirteen-reminder/braingames2/"]');
+  const badge = page.locator('.brain-offer a[data-store]');
+  const reminder = page.locator('.sp-suggestion a[data-store]');
   await expect(badge).toBeVisible();
   await expect(reminder).toBeHidden();
   await page.evaluate(() => {
@@ -106,7 +106,7 @@ test("Thirteen counts the store badge and reminder separately", async ({ page })
   // A CPU turn can redraw the table and hide this forced end-of-deal fixture.
   await page.evaluate(() => { document.getElementById("t-app-reminder").hidden = false; });
   await reminder.press("Enter");
-  expect(await events(page)).toEqual([
+  expect((await events(page)).filter(x => x.includes("/store-"))).toEqual([
     "/arcade/thirteen/store-badge-click",
     "/arcade/thirteen/store-reminder-click",
   ]);

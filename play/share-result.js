@@ -1,10 +1,6 @@
 /* share-result.js — shared "share your result" control for the arcade.
  *
- * Why this is separate from funnel.js: `SnackPack.celebrate()` routes into a
- * modal that is rate-limited to once per day (`sp_donate_shown_on`). That is
- * correct for a donation ask and wrong for a share prompt — a player who wins
- * three puzzles should be offered a share three times. So this owns its own
- * surface and is deliberately NOT rate-limited.
+ * Offer sharing on every win independently of optional app suggestions.
  *
  * Flag Frenzy already had a hand-rolled Wordle-style share; this generalises
  * that same shape so every game can use it and they all read alike.

@@ -74,7 +74,7 @@ const hits = await allHits();
 // --stores skips per-game location queries and keeps arcade taps separate
 // from catalogue and app-page counts. Missing events have no rows.
 if (args.includes("--stores")) {
-  const stores = hits.filter(h => /^\/?(?:storefront\/|arcade\/[^/]+\/store-)/.test(h.path))
+  const stores = hits.filter(h => /^\/?(?:storefront\/|arcade\/[^/]+\/(?:store|offer|tip)-)/.test(h.path))
     .map(({path, count}) => ({path, count}));
   if (JSON_OUT) console.log(JSON.stringify({from: FROM, to: TO, stores}, null, 2));
   else console.table(stores);

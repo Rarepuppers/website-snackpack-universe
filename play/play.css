@@ -2504,3 +2504,23 @@ button.tc-card:not(:disabled):hover { transform: translateY(-4px); }
   gap: 8px 16px; border-top: 1px solid var(--line); margin-top: 12px; padding: 12px 4px;
 }
 .after-game .text-link { display:inline-flex; align-items:center; min-height:44px; }
+
+/* Suggestions stay below replay controls in ordinary document flow. */
+.sp-suggestion[hidden], .brain-offer[hidden], .foot-support[hidden],
+.brain-offer[data-device] .funnel-aside { display: none !important; }
+.sp-suggestion {
+  max-width: 32rem; margin: 1rem auto 0; padding: 1rem;
+  text-align: center; border: 1px solid currentColor; border-radius: 16px;
+}
+.sp-suggestion p { margin: .4rem 0; font-size: .95rem; }
+.sp-suggestion a, .sp-suggestion button {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 0 .55rem; color: inherit; text-decoration: underline;
+}
+.sp-suggestion button { background: none; border: 0; cursor: pointer; font: inherit; font-size: .9rem; }
+.foot-support .donate-badge {
+  display: inline-flex; width: auto; height: auto; max-width: 38rem;
+  padding: .8rem; line-height: 1.5; text-align: center; color: inherit; text-decoration: none;
+}
+.foot-support .foot-support-copy { display: grid; gap: .25rem; max-width: none; }
+.foot-support u { font-weight: 700; text-underline-offset: .2em; }

@@ -130,6 +130,7 @@
   #t-hand button.th-card { width: clamp(34px, calc((100vw - 74px) / 7), 44px); height: 55px; }
 }
 </style>
+  <script defer src="/play/brain-offer.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -240,14 +241,6 @@
           <span id="t-suggest-option"><button class="btn-game" id="t-suggest" type="button" disabled>Show legal move</button></span>
         </div>
         <p class="game-hint" id="t-combohint" role="status"></p>
-        <section class="th-practice-banner" id="t-app-reminder" aria-labelledby="t-app-reminder-title" hidden>
-          <h2 id="t-app-reminder-title">Play Thirteen offline on Android</h2>
-          <p>Play Thirteen for free in Brain Games Vol 2. No ads, and more card games and puzzles to try.</p>
-          <div class="th-actions">
-            <a class="btn-game btn-game--primary" href="/go/arcade/thirteen-reminder/braingames2/" target="_blank" rel="noopener">Get Brain Games Vol 2 on Google Play</a>
-            <button class="btn-game" id="t-app-reminder-dismiss" type="button">Dismiss</button>
-          </div>
-        </section>
         <div class="th-extras" id="t-extras">
           <details id="t-learn" hidden><summary>Learn</summary><div id="t-lessons" class="th-practice-list"></div></details>
           <details id="t-challenges" hidden><summary>Challenges</summary><div id="t-challenge-list" class="th-practice-list"></div></details>
@@ -272,13 +265,20 @@
           <a class="text-link" href="../hearts/">Hearts</a>
           <a class="text-link" href="../#games">All games</a>
         </div>
+        <aside class="sp-suggestion" id="t-app-reminder" hidden>
+          <strong>Play Thirteen offline on Android</strong>
+          <p>Brain Games Vol. 2 is free to start, with no ads and an optional one-time unlock.</p>
+          <a data-store="play" href="/go/arcade/thirteen-reminder/braingames2/" target="_blank" rel="noopener">Get it on Google Play</a>
+          <button type="button" id="t-app-reminder-dismiss">Maybe later</button>
+          <button type="button" data-hide>Hide suggestions</button>
+        </aside>
       </div>
     </div>
   </section>
 
   <section>
     <div class="shell">
-      <div class="funnel-card">
+      <div class="funnel-card brain-offer" data-arcade-source="thirteen">
         <div>
           <span class="eyebrow">Play on the go</span>
           <h2>Like it? Take it offline.</h2>
@@ -289,7 +289,7 @@
             <li>More games in the same app · no ads</li>
           </ul>
           <div class="stack-inline">
-            <a class="store-badge-link" href="/go/arcade/thirteen/braingames2/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games Vol 2 on Google Play">
+            <a class="store-badge-link" data-store="play" href="/go/arcade/thirteen/braingames2/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games Vol 2 on Google Play">
               <img class="store-badge" src="../../assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
             </a>
           </div>
@@ -439,10 +439,12 @@
 
 <footer class="foot">
   <div class="shell foot-support">
-    <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-thirteen-badge" target="_blank" rel="noopener" aria-label="Tip or donate to support SnackPack Studios" title="Tip or donate to support SnackPack">
-      <picture><source srcset="../../assets/donate2-50.webp" type="image/webp"><img src="../../assets/donate2-50.png" alt="SnackPack — Tip or Donate · Support Us" width="104" height="81" loading="lazy"></picture>
+    <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-thirteen-badge" target="_blank" rel="noopener">
+      <span class="foot-support-copy"><strong>Help keep SnackPack ad-free</strong>
+        <span>Our browser games are free. Optional app unlocks and tips help us make more games without ads.</span>
+        <u>Leave a one-time tip from US$3 via Stripe</u>
+      </span>
     </a>
-    <span class="foot-support-copy"><strong>Enjoying SnackPack?</strong><span>We're a small studio — tips and donations help us keep building calm, ad-free games.</span></span>
   </div>
   <div class="shell foot-wrap">
     <p class="foot-note">Play Thirteen free · SnackPack Arcade.</p>
@@ -728,11 +730,6 @@ function cpuChoosePlay(state, playerIdx) {
   var suggestBtn = document.getElementById("t-suggest");
   var suggestOption = document.getElementById("t-suggest-option");
   var newBtn = document.getElementById("t-new");
-  var appReminder = document.getElementById("t-app-reminder");
-  document.getElementById("t-app-reminder-dismiss").addEventListener("click", function () {
-    appReminder.hidden = true;
-    newBtn.focus();
-  });
   var winsEl = document.getElementById("t-wins");
   var hintEl = document.getElementById("t-combohint");
 
@@ -1054,7 +1051,7 @@ function cpuChoosePlay(state, playerIdx) {
   function render() {
     if (!gs) return;
     document.getElementById("after-game").hidden = gs.phase !== "gameover" || !!practice || !!series;
-    if (gs.phase !== "gameover" || practice || series || dailyMode) appReminder.hidden = true;
+    if (gs.phase !== "gameover" || practice || series || dailyMode) window.SnackPack?.resetOffer?.();
     var dailyDescription = document.getElementById("t-daily-description");
     dailyDescription.hidden = !featuredDaily || !!practice;
     gameSettings.classList.toggle("th-featured", featuredDaily);
@@ -1189,16 +1186,7 @@ function cpuChoosePlay(state, playerIdx) {
     var r = readRecord(); if (gs.winner === 0) r.won++; else r.lost++;
     try { localStorage.setItem(recordKey(), JSON.stringify(r)); } catch (e) {}
     showRecord();
-    if (!dailyMode && window.SnackPackStore) {
-      var store = window.SnackPackStore;
-      var finished = Number(store.get("thirteen", "app_reminder_deals")) || 0;
-      // Most visits end after one deal, so ask after the first. 3 is the old milestone and
-      // still means "already asked". Save it before showing, so a reload never repeats it.
-      if (finished < 3 && store.set("thirteen", "app_reminder_deals", "3")) {
-        appReminder.hidden = false;
-        window.SnackPack?.countAppReminderShown?.();
-      }
-    }
+    if (!dailyMode) window.SnackPack?.roundComplete?.();
     if (gs.winner === 0) {
       wins++; winsEl.textContent = wins;
       try { localStorage.setItem("sp_thirteen_wins", String(wins)); } catch (e) {}

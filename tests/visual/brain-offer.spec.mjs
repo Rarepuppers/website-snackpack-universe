@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const sources = "arcade-index 2048 cascade checkers connect-4 freecell hearts kakuro mahjong memory-match minesweeper pinball reversi solitaire spades sudoku word-search".split(" ");
+const sources = "arcade-index tripeaks 2048 cascade checkers connect-4 freecell hearts kakuro mahjong memory-match minesweeper pinball reversi solitaire spades sudoku word-search".split(" ");
 
 test("Brain Games badges match each arcade source and count once per store", async ({page}) => {
   await page.addInitScript(() => {
@@ -14,7 +14,7 @@ test("Brain Games badges match each arcade source and count once per store", asy
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveAttribute("data-arcade-source", source);
     await expect(card.locator("[data-store=apple]")).toHaveAttribute("href", /apps\.apple\.com\/us\/app\/snackpack-brain-games\/id6837927540\?/);
-    await expect(card.locator("[data-store=play]")).toHaveAttribute("href", "/go/arcade/" + source + "/braingames/");
+    await expect(card.locator("[data-store=play]")).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=com.snackpackuniverse.braingames&referrer=utm_source%3Dwebsite%26utm_medium%3Darcade%26utm_campaign%3D" + source);
     for (const store of ["apple","play"]) {
       const badge = card.locator("[data-store=" + store + "] img");
       await expect(badge).toBeVisible();
@@ -54,12 +54,43 @@ test("iOS game prompt and store badge have distinct click counts", async ({brows
     window.SP_EVENTS_DEBUG = [];
     document.addEventListener("click", e => e.preventDefault(), true);
   });
-  await page.goto("/play/solitaire/");
+  await page.goto("/play/2048/");
   await page.waitForFunction(() => window.__spGameEvents);
+  await page.evaluate(async () => {
+    document.querySelector("#after-game").hidden = false;
+    await window.SnackPack.roundComplete();
+    window.SnackPack.resetOffer();
+    await window.SnackPack.roundComplete();
+  });
+  await page.locator(".sp-suggestion [data-store=apple]").click();
   await page.locator(".brain-offer [data-store=apple]").click();
-  await page.evaluate(() => window.SnackPack.celebrate({delay:0}));
-  await page.locator(".sp-modal [data-store=apple]").click();
+
   expect(await page.evaluate(() => window.SP_EVENTS_DEBUG.filter(x => x.includes("/store-"))))
-    .toEqual(["/arcade/solitaire/store-badge-apple","/arcade/solitaire/store-modal-apple"]);
+    .toEqual(["/arcade/2048/store-result-apple","/arcade/2048/store-badge-apple"]);
   await page.close();
+});
+
+test("every arcade card and footer matches its destination", async ({page}) => {
+  test.setTimeout(120000);
+  const fs = await import("node:fs");
+  const {apps,games} = JSON.parse(fs.readFileSync("data/arcade-offers.json","utf8"));
+  expect(Object.keys(games)).toHaveLength(55);
+  for (const [source,{app}] of Object.entries(games)) {
+    if (["last-bastion","atlas-quest"].includes(source)) continue;
+    const hub = source === "arcade-index";
+    await page.goto(hub ? "/play/" : "/play/"+source+"/");
+    const tip = page.locator(".foot-support a");
+    await expect(tip).toHaveAttribute("href","https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-"+(hub?"hub":source)+"-badge");
+    const card = page.locator(".brain-offer");
+    await expect(card).toHaveCount(app ? 1 : 0);
+    if (!app) continue;
+    const {play,apple} = apps[app];
+    const url = new URL(await card.locator("[data-store=play]").getAttribute("href"));
+    expect(url.origin+url.pathname).toBe("https://play.google.com/store/apps/details");
+    expect(url.searchParams.get("id")).toBe(play);
+    expect(url.searchParams.get("referrer")).toBe("utm_source=website&utm_medium=arcade&utm_campaign="+source);
+    const ios = card.locator("[data-store=apple]");
+    await expect(ios).toHaveCount(apple ? 1 : 0);
+    if (apple) await expect(ios).toHaveAttribute("href",new RegExp("/id"+apple+"[?].*ct="+(hub ? source : "arcade-"+source)+"&"));
+  }
 });

@@ -203,6 +203,13 @@
           <a class="text-link" href="../water-sort/">Water Sort</a>
           <a class="text-link" href="../#games">All games</a>
         </div>
+        <aside class="sp-suggestion" id="t-app-reminder" hidden>
+          <strong>Play 2048 offline</strong>
+          <p>Brain Games is free to start, with no ads and an optional one-time unlock.</p>
+          <span data-result-link></span>
+          <button type="button" id="t-app-reminder-dismiss">Maybe later</button>
+          <button type="button" data-hide>Hide suggestions</button>
+        </aside>
       </div>
     </div>
   </section>
@@ -312,10 +319,12 @@
 
 <footer class="foot">
   <div class="shell foot-support">
-    <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-2048-badge" target="_blank" rel="noopener" aria-label="Tip or donate to support SnackPack Studios" title="Tip or donate to support SnackPack">
-      <picture><source srcset="../../assets/donate2-50.webp" type="image/webp"><img src="../../assets/donate2-50.png" alt="SnackPack — Tip or Donate · Support Us" width="104" height="81" loading="lazy"></picture>
+    <a class="donate-badge" href="https://buy.stripe.com/14A00k7Gi4TF3wl6AL0VO04?client_reference_id=play-2048-badge" target="_blank" rel="noopener">
+      <span class="foot-support-copy"><strong>Help keep SnackPack ad-free</strong>
+        <span>Our browser games are free. Optional app unlocks and tips help us make more games without ads.</span>
+        <u>Leave a one-time tip from US$3 via Stripe</u>
+      </span>
     </a>
-    <span class="foot-support-copy"><strong>Enjoying SnackPack?</strong><span>We're a small studio — tips and donations help us keep building calm, ad-free games.</span></span>
   </div>
   <div class="shell foot-wrap">
     <p class="foot-note">Play 2048 free · SnackPack Arcade.</p>
@@ -458,6 +467,7 @@
 
   function render() {
     document.getElementById("after-game").hidden = !over;
+    if (!over) window.SnackPack?.resetOffer?.();
     tilesEl.innerHTML = "";
     for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++) {
       var t = grid[r][c];
@@ -554,6 +564,7 @@
     if (!hasMoves()) {
       over = true;
       document.getElementById("after-game").hidden = false;
+      if (!dailyIso) window.SnackPack?.roundComplete?.();
       if (resume) resume.clear();
       statusEl.textContent = dailyIso ? "Daily done: " + score.toLocaleString() + " points. Come back tomorrow." : "No moves left — game over. Hit New game to try again.";
       statusEl.className = "game-status game-status--lose";

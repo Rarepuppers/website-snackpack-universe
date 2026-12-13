@@ -117,15 +117,11 @@ test("an iPhone visitor stays on Play for an app that is not on the App Store", 
   await context.close();
 });
 
-test("the arcade prompt names the App Store on an iPhone only when the app is there", async ({ browser }) => {
+test("iPhone players only see compatible badges", async ({ browser }) => {
   const { context, page } = await device(browser, IPHONE, true);
-  // The prompt waits out weekday school hours, so play on a Saturday evening.
-  await page.clock.setFixedTime(new Date("2026-12-05T19:00:00"));
-  await page.goto("/play/hearts/");
-  await page.evaluate(() => window.SnackPack.celebrate({ delay: 0 }));
-  await expect(page.getByRole("link", { name: "Get the free app on the App Store" })).toBeVisible();
-  await expect(page.getByText("try the app free with no ads on the App Store")).toBeVisible();
+  await page.goto("/play/typing/");
+  await expect(page.locator(".brain-offer [data-store]:visible")).toHaveAttribute("href", /id6840190050/);
   await page.goto("/play/flappy-snacky/");
-  expect(await page.evaluate(() => window.SnackPack.onStore())).toBe("on Android");
+  await expect(page.locator(".brain-offer")).toBeHidden();
   await context.close();
 });
