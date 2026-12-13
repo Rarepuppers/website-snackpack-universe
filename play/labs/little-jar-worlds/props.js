@@ -26,11 +26,11 @@ function part(list, geo, color, o = {}) {
   g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
   list.push(g);
 }
-const cyl = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
+const cyl = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, Math.max(s, Math.round(s * 1.5)));
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const sph = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h);
-const cap = (r, w = 14) => new THREE.SphereGeometry(r, w, 7, 0, Math.PI * 2, 0, Math.PI / 2);
-const cone = (r, h, s = 12) => new THREE.ConeGeometry(r, h, s);
+const sph = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, Math.round(w * 1.5), Math.round(h * 1.4));
+const cap = (r, w = 14) => new THREE.SphereGeometry(r, Math.round(w * 1.5), 10, 0, Math.PI * 2, 0, Math.PI / 2);
+const cone = (r, h, s = 12) => new THREE.ConeGeometry(r, h, Math.round(s * 1.5));
 const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function lumpy(geo, amt, seed) { // deterministic vertex jitter for rocks
@@ -217,25 +217,84 @@ export const PROPS = {
 };
 export const PROP_IDS = Object.keys(PROPS);
 
-const baseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
+// Shared per-frame values for every prop material: time (wind), the sun
+// direction in view space and its colour (light through leaves).
+export const PROP_UNIFORMS = { uTime: { value: 0 }, uSunView: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() } };
+
+// Wind sway (plants only, more at the top) and wrap lighting so thin leaves
+// glow when the sun is behind them.
+function propMaterial(plant) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: plant ? 0.7 : 0.78, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, PROP_UNIFORMS);
+    sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      ${plant ? `{ vec3 wp = vec3(modelMatrix[3]);
+        float k = max(position.y, 0.0); k *= k * 6.0;
+        float ph = wp.x * 3.1 + wp.z * 2.3;
+        transformed.x += (sin(uTime * 1.6 + ph) * 0.6 + sin(uTime * 3.7 + ph * 1.7) * 0.25) * 0.05 * k;
+        transformed.z += (cos(uTime * 1.3 + ph * 1.3) * 0.5) * 0.05 * k; }` : ""}`);
+    if (plant) sh.fragmentShader = "uniform vec3 uSunView; uniform vec3 uSunCol;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      { vec3 nrm = normalize(vNormal); float back = max(dot(-nrm, normalize(uSunView)), 0.0);
+        totalEmissiveRadiance += diffuseColor.rgb * uSunCol * (back * 0.55 + 0.06); }`);
+  };
+  m.customProgramCacheKey = () => (plant ? "prop-plant" : "prop");
+  return m;
+}
+const baseMat = propMaterial(false), plantMat = propMaterial(true);
+
+// Bake a little ambient occlusion into the vertex colours: darker low down
+// and on faces pointing at the ground, so props sit in their own shade.
+function bakeAO(geo) {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, h = Math.max(0.02, bb.max.y - Math.max(0, bb.min.y));
+  const p = geo.attributes.position, n = geo.attributes.normal, c = geo.attributes.color;
+  for (let i = 0; i < p.count; i++) {
+    const y = Math.max(0, p.getY(i)) / h;
+    const low = 0.62 + 0.38 * Math.min(1, Math.sqrt(y * 2.2));
+    const under = 0.8 + 0.2 * (n.getY(i) * 0.5 + 0.5);
+    const k = low * under;
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k);
+  }
+  return geo;
+}
+
 const geoCache = {};
 function geos(type) {
   if (!geoCache[type]) {
     const L = [], G = [];
     B[type](L, G);
-    geoCache[type] = { body: mergeGeometries(L), glow: G.length ? mergeGeometries(G) : null };
+    geoCache[type] = { body: bakeAO(mergeGeometries(L)), glow: G.length ? mergeGeometries(G) : null };
   }
   return geoCache[type];
 }
+
+// a soft round shadow under each standing prop, where shadow maps are too coarse
+function blobTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(0,0,0,0.6)"); g.addColorStop(0.5, "rgba(0,0,0,0.28)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const blobMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const noRay = () => {};
 
 // A placed prop: group (pivot at the bottom centre) with body, glow and an
 // optional point light. setOn() switches the glow.
 export function buildProp(type) {
   const def = PROPS[type], g = geos(type);
   const group = new THREE.Group();
-  const body = new THREE.Mesh(g.body, baseMat);
+  const plant = def.tags.includes("plant") || type === "vine";
+  const body = new THREE.Mesh(g.body, plant ? plantMat : baseMat);
   body.castShadow = true; body.receiveShadow = true;
   group.add(body);
+  if (!def.hang) {
+    const blob = new THREE.Mesh(blobGeo, blobMat);
+    blob.scale.setScalar(def.radius * 2.6); blob.position.y = 0.003; blob.renderOrder = 2;
+    blob.raycast = noRay; blob.userData.blob = true;
+    group.add(blob);
+  }
   let glowMat = null;
   if (g.glow) {
     glowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new THREE.Color(def.light ? def.light.color : "#ffffff"), emissiveIntensity: 0 });
@@ -249,8 +308,11 @@ export function buildProp(type) {
   return group;
 }
 
-export function setPropLight(group, on, night) {
+// glow on or off; living lights (mushrooms, crystals) pulse gently
+export function setPropLight(group, on, night, t = 0) {
   const m = group.userData.glowMat;
   if (!m) return;
-  m.emissiveIntensity = on ? (night ? 3.2 : 1.6) : 0.08;
+  const type = group.userData.type, living = type === "glowshrooms" || type === "crystal";
+  const pulse = living ? 0.85 + 0.15 * Math.sin(t * 1.4 + group.id) : 1;
+  m.emissiveIntensity = on ? (night ? 3.2 : 1.6) * pulse : 0.08;
 }
