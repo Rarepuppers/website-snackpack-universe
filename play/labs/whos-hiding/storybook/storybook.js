@@ -1,3 +1,4 @@
+import {mountWorld} from '../world-map.js';
 import {adventure,soundPlayer} from './adventure.js?v=10';
 import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=10';
 import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, pickTarget} from './targets.js?v=10';
@@ -64,7 +65,41 @@ for (const place of chapters) {
   if (place===chapter) entry.setAttribute('aria-current','page');
   $('chapter-list').append(entry);
 }
-$('places').onclick=()=>$('chapters').showModal();
+const region=page=>page.id.startsWith('honey-harbour')?'honey-harbour':'bakery-hills';
+const map=document.createElement('dialog');
+map.className='wm';
+map.setAttribute('aria-label','World Map');
+document.body.append(map);
+function chapterMenu(town){
+  map.close();
+  for(const [page,a] of links) a.hidden=Boolean(town && region(page)!==town);
+  $('chapters-title').textContent=town?(town==='honey-harbour'?'Honey Harbour':'Bakery Hills'):'Storybook places';
+  $('chapters').showModal();
+}
+$('chapters').addEventListener('close',()=>{
+  for(const a of links.values())a.hidden=false;
+  $('chapters-title').textContent='Storybook places';
+});
+function showMap(){
+  $('chapters').close();
+  mountWorld(map,{
+    current:region(chapter),calm:settings.calm,back:()=>map.close(),list:()=>chapterMenu(),
+    action:(id,here)=>chapters.some(c=>region(c)===id)?(here?'Chapters':'Travel'):'Crowd Hunt',
+    travel:id=>{
+      if(chapters.some(c=>region(c)===id))return chapterMenu(id);
+      persist();
+      location.assign('../index.html?world='+id);
+    },
+  });
+  map.showModal();
+}
+const worldButton=document.createElement('button');
+worldButton.className='button';
+worldButton.textContent='World Map';
+worldButton.onclick=showMap;
+$('chapters').querySelector('form').prepend(worldButton);
+worldButton.type='button';
+$('places').onclick=showMap;
 const scene = $('scene'), world = $('world'), result = $('result');
 const required = new Map(targets.map(target=>[target.id,target]));
 const allTargets = [...targets,golden,...secrets];
@@ -521,7 +556,8 @@ if (native) {
   };
   window.whosHidingBack=()=>{
     const places=$('chapters');
-    if (places.open) places.close();
+    if (map.open) map.close();
+    else if (places.open) places.close();
     else if (result.open) result.close();
     else location.assign('../index.html');
   };
@@ -532,12 +568,12 @@ if (native) {
   void imageURL(chapter.image).then(showArt).catch(()=>announce('Picture unavailable. Open Places to retry.',true));
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=10';
+  const worker='./offline.js?v=11';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=10')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=11')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

@@ -9,6 +9,7 @@ import { scenes, createDiscovery } from './discoveries.js';
 import { localSecrets } from './data/secret-clues.js';
 import { makePractice, practiceClues } from './data/lost-found.js';
 import { HUNTS } from './data/bakery-hills.js';
+import { mountWorld } from './world-map.js';
 import { PLACES, bakery, dailyPlace, placeById } from './data/places.js';
 import { makeHunt, dailySeed, cardFor, outfitKey } from './crowd.js';
 import { createHunt, saveHunt, tap as ruleTap, tray, stars, compass, compassReady, COMPASS_MS } from './engine.js';
@@ -628,6 +629,7 @@ function keep() {
     store();
     return;
   }
+  if(huntId!=='daily') save.town=place.id;
   save.now = hunt.doneAt === null ? { placeId:place.id, huntId, seed:made.seed, dailyDate:currentDailyDate, count:made.count, camera:{x,z,scale}, clock:elapsed, hunt:saveHunt(hunt) } : null;
   if (save.now && discovery) save.now.events = {[discovery.id]:discovery.stage};
   store();
@@ -688,7 +690,8 @@ function screen() {
   syncMusic();
   const pages = {
     home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel),
-    places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
+    places:()=>'<section class="wm"></section>',
+    placeList:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
     daily:()=>{
       const date=today(), result=save.daily[date];
@@ -706,6 +709,23 @@ function screen() {
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
+  if(name==='places'){
+    const current=placeById(save.town??save.now?.placeId);
+    mountWorld($('sheet').querySelector('.wm'),{
+      current:canPlay(current)?current.id:bakery.id,calm:save.settings.calm,
+      back,list:()=>navigate('placeList'),
+      action:(id,here)=>canPlay(placeById(id))?(here?'Visit':'Travel'):'Full Game',
+      travel:visitTown,
+    });
+    $('sheet').querySelector('button').focus({preventScroll:true});
+  }
+}
+function visitTown(id){
+  const town=placeById(id);
+  if(!canPlay(town))return navigate('locked',town);
+  save.town=town.id;
+  store();
+  navigate('districts',town);
 }
 function navigate(name,data) { stack.push({name,data}); screen(); }
 function back() { if (stack.length>1) stack.pop(); screen(); }
@@ -785,10 +805,7 @@ $('sheet').addEventListener('click',event=>{
     },
     'result-places':()=>{stack.splice(1,stack.length-1,{name:'places'});screen();},
     seeker:()=>navigate('seeker'),
-    place:()=>{
-      const selected=placeById(control.dataset.place);
-      navigate(canPlay(selected)?'districts':'locked',selected);
-    },
+    place:()=>visitTown(control.dataset.place),
     back, home, leave:screen,
     practice:()=>launch('practice',{resume:save.practice?.hunt.doneAt===null?save.practice:undefined},bakery),
     'practice-next':()=>{
@@ -963,7 +980,7 @@ if (native) {
       stack[stack.length-1]={name:'districts',data:page.data};
       screen();
     } else if (pauseSettings) showPauseSettings();
-    else if (!playing && ['home','places','result','settings'].includes(page.name)) screen();
+    else if (!playing && ['home','places','placeList','result','settings'].includes(page.name)) screen();
   };
   window.whosHidingVisibility = active => { if (!active) pause(); };
   window.whosHidingBack = () => {
@@ -1122,6 +1139,11 @@ if (perf) {
     stack.push({name:'places'},{name:'locked',data:requestedPlace});
     screen();
   }
+} else if (params.has('world')) {
+  stack.push({name:'places'});
+  const destination=PLACES.find(town=>town.id===params.get('world'));
+  if(destination)visitTown(destination.id);
+  else screen();
 } else if (fullPlaceReview&&params.has('place')) {
   stack.push({name:'places'},{name:'districts',data:requestedPlace});
   screen();

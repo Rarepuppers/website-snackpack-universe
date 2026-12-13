@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|tour|tour-play|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|world|tour|tour-play|errands|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,57 @@ const context = await browser.newContext({ viewport: { width: 844, height: 390 }
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if(mode==='world'){
+  fs.mkdirSync(out,{recursive:true});
+  const p=await open();
+  p.setDefaultTimeout(12000);
+  const tap=s=>p.locator(s).first().tap();
+  const capture=async name=>{
+    await p.waitForTimeout(250);
+    await p.screenshot({path:path.join(out,name+'.png')});
+  };
+  await tap('[data-a=places]');
+  await tap('[data-town=chilli-ridge]');
+  await tap('.wm-go');
+  say(await p.locator('#title').textContent()==='Full Game required','protected town');
+  await tap('[data-a=back]');
+  await tap('.wm-toggle');
+  await p.goto(base+'g3a.html?world');
+  await p.waitForSelector('.wm-hide');
+  await tap('.wm-toggle');
+  await tap('[data-town=honey-harbour]');
+  await capture('travel');
+  for(const [width,height] of [[568,320],[390,844],[844,390]]){
+    await p.setViewportSize({width,height});
+    await capture(width);
+    say(await p.locator('.wm-go').evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return r.bottom<=innerHeight && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;
+    }),'travel button reachable at '+width);
+  }
+  // Traverse each undirected road at least once, including the return trip.
+  for(const id of ['honey-harbour','snackville','chilli-ridge','bakery-hills','snackville','honey-harbour','chilli-ridge']){
+    await tap('[data-town='+id+']');
+    await capture(id);
+    await tap('.wm-go');
+    await p.waitForSelector('.district-card');
+    await tap('[data-a=back]');
+    say(await p.locator('[data-town='+id+']').getAttribute('aria-pressed')==='true','arrived in '+id);
+  }
+  await tap('.wm-list');
+  await tap('[data-place=bakery-hills]');
+  await p.waitForSelector('.district-card');
+  await p.goto(base+'storybook/index.html');
+  await tap('#places');
+  await tap('[data-town=honey-harbour]');
+  await tap('.wm-go');
+  await p.waitForSelector('#chapters[open]');
+  say(await p.locator('#chapter-list a:visible').count()===2,'only harbour chapters');
+  await tap('#chapters button[type=button]');
+  await tap('.wm-list');
+  say(await p.locator('#chapter-list a:visible').count()===6,'all chapters');
+  await p.close();
+}
 if(mode==='tour-play' && selected.free){
   fs.mkdirSync(out,{recursive:true});
   const p=await open('?hunt=tour');

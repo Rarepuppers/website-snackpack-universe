@@ -1,3 +1,4 @@
+@import "../world-map.css";
 html{height:100%;background:#20382b}
 body{min-height:0;height:100dvh;background:var(--paper)}
 main{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -111,3 +112,5 @@ body.calm .reaction[data-kind=beacon]{transform:rotate(176deg)}
   #chapter-list .button{position:relative;padding:6px 15px}
   #chapter-list a::after{position:absolute;right:5px;top:5px}
 }
+#chapter-list a[hidden]{display:none}
+#chapters form{display:flex;gap:8px;justify-content:center}
