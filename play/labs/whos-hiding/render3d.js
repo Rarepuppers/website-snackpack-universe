@@ -9,6 +9,7 @@ import { ELEVATION } from './fairness.js';
 const S = Math.sin(ELEVATION), C = Math.cos(ELEVATION);
 export const GAG_BASE = 5000;
 const STAGE_ID = DETAIL_ID-1;
+const WINDOW_ID = STAGE_ID-3;
 export const FX = { jump: 1, wobble: 2, found: 3 };
 
 const VERT = `
@@ -24,6 +25,27 @@ void main() {
   if (aPhase >= 0.) {
     p.y *= 1. + .035 * sin(uTime * 3. + aPhase) * uMotion;
     p.x += sin(uTime * 1.7 + aPhase) * .035 * p.y * uMotion;
+  }
+  // Raised sleeve, rotating lighthouse lens and sliding cuckoo doors.
+  if(mask==1.25 && aPhase>=0.){
+    float angle=.4*sin(5.*uTime+aPhase)*uMotion;
+    float c=cos(angle),s=sin(angle);
+    vec2 pivot=vec2(.12,.4);
+    p.xy=mat2(c,s,-s,c)*(p.xy-pivot)+pivot;
+  }
+  if(mask==-5.){
+    float angle=uTime*1.9*uMotion;
+    p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
+  }
+  if(aPhase==-4.){
+    float openBy=aFx.x*mix(1.,smoothstep(0.,.44,mod(uTime-aFx.y+10000.,10000.)),uMotion);
+    if(mask==-2.) p.x-=.39*openBy;
+    if(mask==-3.) p.x+=.39*openBy;
+    if(mask==-4.){
+      p.z+=.25*openBy;
+      p.y+=.033*sin(uTime*5.)*openBy*uMotion;
+    }
+    aFx.x=0.;
   }
   // A musician keeps time with a toe bounce. Use the same pose in the ID pass.
   if (aPhase == -2.) {
@@ -177,10 +199,22 @@ export function createView(canvas, place, bank) {
   const item = (f, m) => ({ id: f.id + 1, matrix: m, phase: f.extra==='musician' ? -2 : f.kind === 'object' || f.kind === 'golden' ? -1 : f.phase, shirt: f.kind === 'animal' ? ANIMAL_COLOURS[f.colour][1] : (colourSafe?SAFE_SHIRTS[f.shirt]:SHIRTS[f.shirt]?.[1]), legs: f.legs, skin: f.skin, hair: f.hair });
   function clear(group) { for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); c.dispose?.(); } }
   const outlinedParts = new Set(['body', 'cast', 'animal', 'golden', 'object']);
-  function setCrowd(figures, discovery = null) {
+  let shutters;
+  function openWindow(i,instant=false){
+    const state=shutters.geometry.attributes.aState;
+    state.setZ(i,1).setW(i,u.uTime.value-(instant?1:0));
+    state.needsUpdate=true;
+  }
+  function setCrowd(figures, discovery = null, windows=[], opened=0) {
     clear(crowd); slots = new Map(); inks.length = propInks; shadows = [];
     for (const [key,meshes] of originalGags) {
       for (const mesh of meshes) mesh.count = discovery?.gag===key ? 0 : 1;
+    }
+    shutters=null;
+    if(windows.length){
+      const items=windows.map(({x,y,z,angle,scale},i)=>({matrix:matrix(x,y,z,angle,scale),phase:-4,id:WINDOW_ID+i}));
+      shutters=instanced(fromBank('scenery/clock',KIT.clockMesh),items,crowd,{inked:false});
+      windows.forEach(({bit},i)=>{if(opened&bit) openWindow(i,true);});
     }
     sceneParts = null;
     detailKey = discovery?.id;
@@ -207,7 +241,10 @@ export function createView(canvas, place, bank) {
     view.scale = Math.max(minScale(), Math.min(MAX, view.scale));
     const hx = Math.max(0, (b.x1 - b.x0) / 2 + .75 - view.w / 2 / view.scale), hz = Math.max(0, (b.z1 - b.z0) / 2 + .5 - view.h / 2 / (view.scale * S));
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-    view.x = Math.max(cx - hx, Math.min(cx + hx, view.x)); view.z = Math.max(cz - hz, Math.min(cz + hz, view.z));
+    // The upper windows need room below the toolbar even at overview zoom.
+    const extra = shutters ? Math.max(0,84-.48*view.scale)/(view.scale*S) : 0;
+    view.x = Math.max(cx - hx, Math.min(cx + hx, view.x));
+    view.z = Math.max(cz - hz - extra, Math.min(cz + hz, view.z));
   }
   function aim(v) {
     cam.left = -v.w / 2 / v.scale; cam.right = -cam.left; cam.top = v.h / 2 / v.scale; cam.bottom = -cam.top;
@@ -284,7 +321,7 @@ export function createView(canvas, place, bank) {
       const i = (y * size + x) * 4, id = buf[i] + buf[i + 1] * 256; if (!id) continue;
       const s = seen.get(id) || { n: 0, x: 0, y: 0, hit: false }; s.n++; s.x += dx; s.y += dy; if (dx * dx + dy * dy <= 9) s.hit = true; seen.set(id, s);
     }
-    return [...seen].map(([id, s]) => ({ key: id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
+    return [...seen].map(([id, s]) => ({ key: id>=WINDOW_ID && id<STAGE_ID ? 'window'+(id-WINDOW_ID) : id === STAGE_ID ? 'bandstand' : id === DETAIL_ID ? detailKey : id >= GAG_BASE ? `gag:${place.gags[id - GAG_BASE].id}` : id - 1, dist: Math.hypot(s.x / s.n, s.y / s.n), hit: s.hit }));
   }
   // Checker: share of a figure's own pixels that show, and its size at a scale.
   function measure(f, scale) {
@@ -341,7 +378,7 @@ export function createView(canvas, place, bank) {
     part.setMatrixAt(0,matrix(...args));
     part.instanceMatrix.needsUpdate = true;
   }
-  return { view, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
+  return { view, openWindow, resize, dispose, setGalleryMesh, clampView, minScale, bounds: next => { b = next; clampView(); }, maxScale: MAX, render, setCrowd, toWorld, toScreen, around, measure, portrait,
     updateDiscovery(event,now,motion) {
       if (!sceneParts) return;
       // A tap on the chip in the beak belongs to the gull until it drops.

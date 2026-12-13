@@ -1,3 +1,4 @@
+import { windowsFor } from './cuckoos.js';
 import { earnedPostcard } from './data/celebrations.js';
 // SnackPack seek-and-find browser game. The hunt engine and touch controller share the prototype path.
 import { dressReview } from './data/art-review.js';
@@ -177,6 +178,45 @@ const fanfare = () => {
 };
 
 // ---------- hunts ----------
+let windows=[];
+const flock=document.createElement('button');
+flock.type='button';
+flock.className='hunt-pill';
+flock.id='flock';
+$('top').append(flock);
+function drawFlock(){
+  flock.hidden=!windows.length;
+  if(!windows.length) return;
+  const n=windows.filter(w=>regionProgress(place).birds&w.bit).length;
+  flock.textContent=n===3?'♪ 3/3 ✓':'♪ '+n+'/3';
+  flock.setAttribute('aria-label','Cuckoo windows, '+n+' of 3. Show clue');
+}
+flock.onclick=()=>{
+  const next=windows.find(w=>!(regionProgress(place).birds&w.bit));
+  if(next) say('Tap the gold diamond on the '+next.clue+'.',5000);
+  else sing();
+};
+function sing(){
+  [523,392,659,523,784,659].forEach((pitch,i)=>note(pitch,i*.18,.17,'sine',.09));
+  say(place.short+' choir complete! Tap ♪ to hear the song again.',4000);
+}
+function wakeBird(i){
+  const w=windows[i], progress=regionProgress(place);
+  if(progress.birds&w.bit){
+    say('Already awake! Tap ♪ for the next clue.',2500);
+    return;
+  }
+  progress.birds=(progress.birds|w.bit)&7;
+  view.openWindow(i,save.settings.calm||!save.settings.findEffects);
+  drawFlock();
+  keep();
+  if(progress.birds===7) sing();
+  else {
+    note(523+i*110,0,.16,'sine');
+    note(392+i*82,.19,.19,'sine');
+    say('Cuckoo! Find the other gold diamonds. Tap ♪ for a clue.',3500);
+  }
+}
 let discovery = null, lastSong = -Infinity;
 let exploring = false;
 function setExploring(on) {
@@ -210,7 +250,9 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   discovery = authored && id===1 && scene?.place===place.id
     ? createDiscovery(scene,resume?.events?.[scene.id]) : null;
   lastSong = -Infinity;
-  view.setCrowd(made.figures, discovery);
+  windows=id===4 ? windowsFor(place) : [];
+  view.setCrowd(made.figures, discovery,windows,regionProgress(place).birds);
+  drawFlock();
   portraits = {};
   for (const t of practice ? made.targets : [...made.targets, made.golden]) portraits[t] = view.portrait(made.figures[t]);
 
@@ -228,7 +270,7 @@ function start(id, { seed = id === 'daily' ? dailySeed(today()) : 0, resume, dai
   syncMusic();
   if (discovery?.stage==='revealed') say(save.settings.kid ? discovery.kidClue : discovery.clue,4000);
   else if (practice) sayPracticeClue();
-  else if (!resume && !perf) say(id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
+  else if (!resume && !perf) say(windows.length && regionProgress(place).birds!==7 ? 'Find your cards and wake three cuckoos. Tap ♪ for a clue.' : id === 1 ? 'Find everyone on your cards. Pinch to zoom, hold to magnify.' : 'Find everyone on your cards.', 4000);
 }
 let shown = [];
 function dressSeeker() {
@@ -338,9 +380,14 @@ function touch(px, py, radius) {
   const candidates=view.around(px,py,radius);
   // Give the bandstand only unoccupied taps. A nearby active target keeps its
   // normal touch margin and a performer can still be picked independently.
-  const people=candidates.filter(c=>c.key!=='bandstand' && (!practice || typeof c.key==='number'));
+  const bird=candidates.find(c=>c.hit && /^window[0-2]$/.test(c.key));
+  const people=candidates.filter(c=>!/^window[0-2]$/.test(c.key) && c.key!=='bandstand' && (!practice || typeof c.key==='number'));
   const isTarget=k=>k===made.golden ? !hunt.goldenFound : hunt.targets.includes(k) && !hunt.found.includes(k);
   const key = resolvePick(people,isTarget);
+  if (bird && !isTarget(key) && !people.some(c=>c.hit)) {
+    wakeBird(Number(bird.key.at(-1)));
+    return {type:'scenery'};
+  }
   if (!practice && !isTarget(key) && !people.some(c=>c.hit) && candidates.some(c=>c.key==='bandstand' && c.hit)) {
     if(elapsed-lastSong>=1500){
       lastSong=elapsed;

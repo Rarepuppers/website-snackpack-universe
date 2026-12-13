@@ -81,6 +81,7 @@ if (region) {
     add(`animal/${species}${pose==='stand'?'':'/'+pose}`,mesh.animalMesh(species,pose),500);
   }
   for(const object of kit.OBJECTS) add('object/'+object.id,mesh.objectMesh(object.id),500);
+  add("scenery/clock",mesh.clockMesh(),800);
   add('golden/',mesh.goldenMesh(),240);
   for(const [prop,dimensions] of Object.entries(PROP_DIMS)) add('prop/'+prop,mesh.propMesh(prop),2000,false,{occluder_height:dimensions[2]});
 }

@@ -15,6 +15,7 @@ for(const object of HELD.slice(1)) wanted.set('held/'+object,30);
 for(const character of CAST.slice(0,6)) for(const pose of ['','/wave','/walk']) wanted.set('cast/'+character.id+pose,1200);
 for(const animal of ANIMALS) for(const pose of ['','/walk','/sit']) wanted.set('animal/'+animal+pose,500);
 for(const prop of Object.keys(PROP_DIMS)) wanted.set('prop/'+prop,2000);
+wanted.set('scenery/clock',800);
 for(const [name,cap] of wanted) {
   const mesh=bank.get(name);
   assert(mesh,name);

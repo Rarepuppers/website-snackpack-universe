@@ -1,5 +1,5 @@
 // Browser checks with real pixels, at phone size (844 x 390).
-//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
+//   PLAYWRIGHT_HOME=<website checkout with node_modules> node dev/check-hunts.mjs [visible|authored|cuckoos|stage|density|art|journey|play|secrets|pond|jetty|shots|daily|perf|perf-count|all] [seeds]
 // Results are meaningful for size, cover and draw counts. Frame times here are
 // software-rendered: use ?perf=20 on a phone for speed.
 import { isDeepStrictEqual } from 'node:util';
@@ -27,6 +27,43 @@ const context = await browser.newContext({ viewport: { width: 844, height: 390 }
 const errors = [];
 async function open(query = '', ctx = context) { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()+ ' '+m.location().url); }); await p.goto(href(query)); await p.waitForFunction(() => window.WhosHiding); await p.waitForTimeout(500); return p; }
 let fails = 0; const say = (ok, name, note = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, note); };
+if(mode==='cuckoos'){
+  const {windowsFor}=await import('../cuckoos.js');
+  fs.mkdirSync(out,{recursive:true});
+  const homes=windowsFor(selected);
+  const p=await open('?hunt=4');
+  const count=()=>p.locator('#flock').textContent();
+  const ready=()=>p.waitForFunction(()=>window.WhosHiding?.state().playing);
+  await ready();
+  await p.locator('#flock').click();
+  say((await p.locator('#clue').textContent()).includes(homes[0].clue),'first clue');
+  for(const [step,i] of [1,1,0,2].entries()){
+    if(step===1){
+      await p.evaluate(()=>{const key=document.body.dataset.edition==="g3a"?"whoshiding_g3a_v1":"whoshiding_save_v1";const s=JSON.parse(localStorage.getItem(key));s.settings.calm=true;localStorage.setItem(key,JSON.stringify(s));});
+      await p.reload();
+      await ready();
+      say((await count()).includes('1/3'),'progress after reload');
+    }
+    const pt=await p.evaluate(w=>{
+      const {view}=window.WhosHiding;
+      Object.assign(view.view,{x:w.x,z:-12,scale:56});
+      view.clampView();
+      return view.toScreen(w.x,w.y,w.z+.2*w.scale);
+    },homes[i]);
+    await p.touchscreen.tap(pt.x,pt.y);
+    await p.waitForTimeout(650);
+    const label=await count();
+    say(label.includes([1,1,2,3][step]+'/3'),selected.id+' window '+i,JSON.stringify({label,pt}));
+    if(step===0) await p.screenshot({path:out+'/'+selected.id+'-bird.png'});
+  }
+  await p.locator('#flock').click();
+  say((await p.locator('#clue').textContent()).includes('choir complete'),'choir replay');
+  say(await p.evaluate(()=>{
+    const {hunt}=window.WhosHiding.state();
+    return !hunt.found.length && !hunt.gags.length && !hunt.wrong && !hunt.hints && !hunt.goldenFound;
+  }),'windows preserve score');
+  await p.close();
+}
 if (mode === 'all' || mode === 'visible') {
   const p = await open('?hunt=1'), table = {};
   for (const count of [150, 300, 600]) for (const id of [1, 2, 3, 4, 'daily']) {

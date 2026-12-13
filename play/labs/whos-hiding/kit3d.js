@@ -46,7 +46,7 @@ export function bodyMesh(body, pose) {
   b.add(cyl(.085 * w, .13 * w, .25, 7), '#fff', { y: .31, mask: 1 });
   b.add(box(.06, .2, .06), '#fff', { x: -.15 * w, y: pose==='cheer'?.49:.33, z: -step, rz: -.35, mask: 1 });
   if (pose==='point') b.add(box(.067,.25,.064),'#fff',{x:.15*w+.088,y:.414,z:.018,rz:-1.42,mask:1});
-  else if (raised) b.add(box(.06, .22, .06), '#fff', { x: .16 * w, y: .5, rz: -.45, mask: 1 });
+  else if (raised) b.add(box(.06, .22, .06), '#fff', { x: .16 * w, y: .5, rz: -.45, mask: 1.25 });
   else b.add(box(.06, .2, .06), '#fff', { x: .15 * w, y: reach?.39:.33, z: reach?.06:step, rz: reach?1.05:.35, mask: 1 });
   b.add(new THREE.SphereGeometry(.135, 8, 5), '#fff', { y: .54, mask: 3 }); eyes(b, .55, .134);
   const geometry=b.done();
@@ -317,6 +317,31 @@ function post(b,x,z,height=1.45,colour=wood) {
 function awning(b, width, depth, y, z, first, second) {
   for(let i=0;i<6;i++) b.add(box(width/6,.08,depth),i%2?second:first,{x:width*(i+.5)/6-width/2,y,z,rx:.19});
 }
+// Workshop window. Negative masks identify sliding panels and the cuckoo
+// for the shared outline, picking and colour vertex pass.
+export function clockMesh(){
+  const b=new Build();
+  b.add(box(.94,.77,.18),wood,{z:-.11}).add(box(.8,.68,.06),ink,{z:-.006});
+  b.add(box(1.09,.09,.42),cream,{y:-.39,z:.04});
+  for(const side of [-1,1]){
+    b.add(box(.63,.11,.4),brick,{x:side*.25,y:.47,rz:-side*.39});
+    const mask=side<0?-2:-3, x=side*.195;
+    b.add(box(.386,.64,.06),teal,{x,z:.17,mask});
+    for(const y of [-.26,.26]) b.add(box(.37,.045,.04),cream,{x,y,z:.211,mask});
+    b.add(box(.22,.22,.04),gold,{x:side*.078,z:.235,rz:.785,mask});
+    b.add(ball(.04,0),cream,{x:side*.31,z:.226,mask});
+  }
+  const bird=(g,c,x,y,z,o={})=>b.add(g,c,{x,y,z,...o,mask:-4});
+  bird(ball(.23,1),goldLight,0,-.084,.055,{sz:.31});
+  bird(ball(.185,1),gold,0,.116,.062,{sz:.37});
+  for(const x of [-1,1]){
+    bird(ball(.036,0),ink,x*.076,.144,.126);
+    bird(ball(.085,0),brick,x*.202,-.084,.065,{sy:1.4,sz:.55});
+  }
+  bird(cone(.06,.082,5),brick,0,.071,.125,{rx:1.57});
+  return b.done();
+}
+
 function facade(b,width,height,depth,finish,roof,trim) {
   b.add(box(width,height,depth),finish,{y:height/2});
   gable(width*1.1,.72,depth*1.12,roof,b,height+.21);
@@ -324,6 +349,16 @@ function facade(b,width,height,depth,finish,roof,trim) {
     b.add(box(.5,.55,.06),trim,{x:side*width*.29,y:height*.67,z:depth/2+.045});
     b.add(box(.4,.44,.06),goldLight,{x:side*width*.29,y:height*.67,z:depth/2+.053});
   }
+  for(const sign of [-1,1]){
+    const x=sign*width*.29,y=height*.67,z=depth/2+.10;
+    b.add(box(.046,.47,.044),trim,{x,y,z}).add(box(.42,.046,.045),trim,{x,y,z});
+    b.add(box(.62,.084,.095),cream,{x,y:y-.3,z});
+    b.add(box(.107,height,.11),trim,{x:sign*(width/2-.049),y:height/2,z:depth/2});
+    for(let i=0;i<3;i++) b.add(box(width*.16,.06,.124),cream,{x:sign*width*(.172+i*.142),y:height+.26-i*.107,z:depth*.54,rz:-sign*.26});
+  }
+  b.add(box(.7,.09,.13),wood,{y:.065,z:depth/2+.08});
+  b.add(box(.41,.79,.08),wood,{y:.48,z:depth/2+.1});
+  b.add(ball(.04,0),gold,{x:.13,y:.48,z:depth/2+.108});
   b.add(box(.54,.94,.09),trim,{y:.47,z:depth/2+.056});
 }
 function lantern(b,x,y,z,col) {
@@ -337,7 +372,13 @@ const REGIONAL = {
     b.add(cyl(1.06,1.25,.32,11),wood,{y:.16});
     for(let i=0;i<5;i++) b.add(cyl(.68-i*.067,.76-i*.067,.56,10),i%2?brick:cream,{y:.56+i*.53});
     b.add(cyl(.68,.70,.21,10),teal,{y:3.16}).add(cyl(.45,.45,.65,10),goldLight,{y:3.56});
-    for(let i=0;i<8;i++) post(b,Math.sin(i*Math.PI/4)*.44,Math.cos(i*Math.PI/4)*.44,.66,ink);
+    for(let i=0;i<8;i++)
+      b.add(cyl(.036,.036,.66,5),ink,{x:Math.sin(i*Math.PI/4)*.46,z:Math.cos(i*Math.PI/4)*.46,y:3.56});
+    b.add(box(.34,.44,.1),'#fff5b6',{y:3.58,z:.462,mask:-5});
+    for(let i=0;i<3;i++){
+      const y=1.22+.56*i,z=.69-.067*i;
+      b.add(cyl(.155,.155,.096,10),gold,{y,z,rx:1.57}).add(cyl(.107,.107,.11,10),navy,{y,z:z+.02,rx:1.57});
+    }
     b.add(cone(.69,.48,10),brick,{y:4}).add(ball(.095,0),gold,{y:4.22});
     b.add(box(.43,.73,.06),teal,{y:.51,z:.72});
   },
@@ -349,6 +390,12 @@ const REGIONAL = {
   },
   shellShop:b=>{
     facade(b,2.5,1.73,1.78,'#86a195',navy,teal);
+    for(const x of [-.78,.78]){
+      b.add(box(.76,.38,.33),wood,{x,y:.42,z:1.09});
+      for(let i=-1;i<=1;i++) b.add(ball(.115,0),i===0?petal:cream,{x:x+i*.206,y:.67,z:1.15,sy:1.21});
+      b.add(cyl(.23,.23,.084,10),brick,{x,y:1.91,z:1.02,rx:1.57});
+      b.add(cyl(.142,.142,.09,10),cream,{x,y:1.91,z:1.035,rx:1.57});
+    }
     awning(b,2.62,.79,1.49,1.15,cream,teal);
     for(const x of [-.93,-.62,.65,.93]) b.add(ball(.1,0),goldLight,{x,y:.70,z:1.02,sz:.55});
   },
@@ -387,11 +434,22 @@ const REGIONAL = {
     for(const x of [-.12,-.04,.04,.12]) b.add(cone(.044,.22,4),'#d69f89',{x,y:.185,rx:1.4});
   },
   adobe:b=>{
+    for(const x of [-1.08,-.65,.65,1.08]) {
+      b.add(box(.124,.16,.24),wood,{x,y:1.89,z:1.14});
+      lantern(b,x,1.65,1.13,x<0?goldLight:brick);
+    }
     facade(b,2.7,2.05,2.06,'#b97965','#804e57',ink);
     b.add(box(2.87,.22,.12),'#d18e68',{y:1.94,z:1.04}).add(box(.44,.32,.45),'#9b6053',{x:-.74,y:2.5,z:-.51});
     b.add(box(.5,.19,.22),'#96594d',{x:.62,y:.60,z:1.09}); lantern(b,.90,1.15,1.12,goldLight);
   },
   chilliStall:b=>{
+    for(let i=-3;i<=3;i++){
+      const x=i*.303;
+      b.add(cone(.146,.239,3),i%2?goldLight:teal,{x,y:1.33,z:.61,rz:Math.PI,sz:.25});
+      b.add(box(.287,.22,.09),i%2?brick:gold,{x,y:.39,z:.414});
+      b.add(cone(.074,.305,5),i%2?'#ce4537':moss,{x,y:.878,z:.39,rz:2.6});
+    }
+    b.add(box(2.31,.086,.95),cream,{y:.61});
     b.add(box(2.13,.61,.79),'#875354',{y:.30});
     for(const x of [-1.01,1.01]) post(b,x,-.27,1.59,ink);
     awning(b,2.27,1.10,1.57,.05,brick,cream);
@@ -430,7 +488,14 @@ const REGIONAL = {
   drum:b=>b.add(cyl(.31,.28,.40,8),brick,{y:.27}).add(cyl(.337,.33,.055,8),cream,{y:.49})
     .add(box(.323,.03,.035),gold,{y:.55,z:.09,rz:.2}),
   townhouse:b=>{
+    for(const side of [-1,1]){
+      for(let i=-1;i<=1;i++) b.add(ball(.094,0),i?petal:goldLight,{x:side*.68+i*.158,y:1.3,z:1.07});
+      b.add(box(.64,.154,.16),teal,{x:side*.68,y:1.19,z:1.085});
+      b.add(box(.6,.092,.19),cream,{x:side*.68,y:1.89,z:1.06,rx:.25});
+    }
     facade(b,2.35,2.26,2.04,'#ca9c9e','#76657f',navy);
+    b.add(box(.49,.17,.11),cream,{y:2.533,z:1.101});
+    b.add(box(.22,.22,.122),teal,{y:2.52,z:1.106,rz:.785});
     b.add(box(2.45,.16,.13),'#e7bc88',{y:.84,z:1.06}).add(box(.34,.67,.39),brick,{x:.62,y:2.72,z:-.5});
     for(const x of [-.59,.59]) b.add(box(.48,.15,.17),wood,{x,y:1.18,z:1.065});
   },
@@ -440,6 +505,10 @@ const REGIONAL = {
     b.add(box(.89,.39,.04),brick,{x:-.8,y:.73,z:1.085}).add(box(.65,.28,.055),goldLight,{x:-.8,y:.74,z:1.094});
   },
   paradeFloat:b=>{
+    for(let i=-5;i<=5;i++){
+      b.add(ball(.113,0),i%2?gold:cream,{x:i*.24,y:.604,z:.73,sz:.55});
+      b.add(ball(.08,0),i%2?brick:cream,{x:.553*Math.sin(i*.54),y:1.22,z:.553*Math.cos(i*.54)});
+    }
     b.add(box(2.78,.48,1.42),'#ae6f95',{y:.53}).add(box(2.66,.10,1.46),gold,{y:.79});
     for(const x of [-.93,.93]) for(const z of [-.65,.65]) b.add(cyl(.26,.26,.10,10),navy,{x,y:.29,z,rx:1.57});
     b.add(cyl(.57,.65,.56,10),petal,{y:1.03}).add(cyl(.42,.53,.36,8),cream,{y:1.48});
