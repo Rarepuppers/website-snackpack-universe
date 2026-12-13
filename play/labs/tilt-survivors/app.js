@@ -30,6 +30,8 @@ let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = n
 const recipeTest = FEEL && query.get("recipes");
 const recipeList = TS.RECIPES.filter(r => recipeTest === "1" || recipeTest === r.id);
 const TESTING = DEV || BANQUET_LINK || FEEL || query.get("qa") === "1";
+// Recovery is isolated from ranked play and balance experiments during QA.
+const casualTest = !BOT && !FEEL && query.get("qa") === "1" && query.get("resume") === "1";
 const diagnosticsOn = () => DEV || (TESTING && save.performanceDiagnostics);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -484,6 +486,8 @@ function createRun(opts) {
   const test = FEEL && opts.mode === "survivors" && !opts.stage && !runTod;
   runOpts = { ...opts, resumeSeconds: save.resumeSeconds,
     tuning: test ? feel : null,
+    pickupGrace: test && query.get("grace") === "1",
+    glaze: test && query.get("glaze") === "1",
     rampVortex: test && query.get("vortex") === "ramp",
     partnerOffer: test && query.get("partner") === "1",
     grazeBonus: test && query.get("graze") === "1",
@@ -560,7 +564,9 @@ function frame(now) {
       let steps = 0;
       const events = [];
       while (acc >= TS.DT && steps < 5) {
+        const previousWave = game.wave;
         game.step(input(now));
+        if (game.checkpoint && game.wave && game.wave !== previousWave) saveBoundary(game);
         for (const e of game.events) events.push(e);
         acc -= TS.DT; steps++;
         if (game.status !== "playing" && game.status !== "countdown") break;
@@ -625,7 +631,7 @@ function react(events) {
       case "tray":
         Sound.play("tray_pickup", "tray");
         haptic("medium", 35);
-        if (e.kind !== "freeze") toast(TS.TRAYS[e.kind].name + "!", e.kind);
+        if (e.kind !== "glaze" && e.kind !== "freeze") toast(TS.trayName(e.kind) + "!", e.kind);
         updateBistroGuide();
         break;
       case "blast": case "implode": case "shock":
@@ -705,7 +711,7 @@ function react(events) {
         Sound.dash();
         break;
       case "cube": Sound.play("cube_collect", "cube"); break;
-      case "backpack": toast(TS.TRAYS[e.kind].name + " in your backpack"); break;
+      case "backpack": toast(TS.trayName(e.kind) + " in your backpack"); break;
       case "pulse": Sound.play("corgi_pop", "pop"); break;
       case "beat": Sound.play("pork_strum", "tray"); break;
       case "flip": Sound.play("panda_flip", "tray"); buzz(20); break;
@@ -746,7 +752,8 @@ function hud() {
   const g = game;
   const boss = g.bosses && g.bosses[0];
   const hit = boss && boss.cd > 0 && boss.lastDamage;
-  const key = `${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
+  const glazeTenths = Math.ceil(g.glazeFrames / 6);
+  const key = `${glazeTenths}|${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
   if (key === lastHud) return;
   lastHud = key;
   const surv = g.mode === "survivors";
@@ -768,6 +775,8 @@ function hud() {
   // Survivors: Sugar Cube bar, boss bar, action button and Foxy Lox's preview.
   $("xp").hidden = !surv || (g.stage && g.stage.cards === false);
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
+  $("glaze-time").hidden = !glazeTenths;
+  if (glazeTenths) $("glaze-time").textContent = "Golden Glaze · Touch crumbs · " + (glazeTenths / 10).toFixed(1) + " s";
   $("boss").hidden = !boss;
   if (boss) {
     $("boss-name").textContent = TS.BOSSES[boss.kind].name + (hit ? " · −" + hit + " HP" : "");
@@ -777,14 +786,14 @@ function hud() {
   const act = surv && (g.backpack || g.character === "panda");
   $("act").hidden = !act || runControl === "tilt";
   if (act) {
-    $("act").textContent = g.backpack ? TS.TRAYS[g.backpack].name.split(" ").pop() : g.special.ready ? "Flip" : "…";
+    $("act").textContent = g.backpack ? TS.trayName(g.backpack).split(" ").pop() : g.special.ready ? "Flip" : "…";
     $("act").disabled = !g.backpack && !g.special.ready;
   }
   $("next").hidden = !(surv && g.character === "fox");
   const queue = g.trayQueue.join();
   if (surv && g.character === "fox" && queue !== lastQueue) {
     lastQueue = queue;
-    $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.TRAYS[k].name.split(" ").pop())}</span>`).join("");
+    $("next").innerHTML = "Next " + g.trayQueue.map((k) => `<span class="chip ${k}">${esc(TS.trayName(k).split(" ").pop())}</span>`).join("");
   }
   $("count").hidden = g.status !== "countdown";
   if (g.status === "countdown") $("count").textContent = save.resumeSeconds === 3 ? Math.ceil(g.countdown) : "Ready…";
@@ -1192,10 +1201,51 @@ function goalsPage() {
   $("back").onclick = () => menu("classic");
 }
 
+function saveBoundary(g) {
+  const snapshot = g.checkpoint();
+  if (!snapshot) return;
+  save.casual = snapshot;
+  persist();
+}
+function savedCourse() {
+  if (!casualTest || !save.casual) return null;
+  const recovered = TS.restoreCourse(save.casual);
+  if (!recovered) { delete save.casual; persist(); return null; }
+  return recovered;
+}
+function canResume(g) {
+  return open("table", g.table) && open("character", g.character) && open("difficulty", g.difficulty);
+}
+function resumeCourse() {
+  const saved = savedCourse();
+  if (!saved || !canResume(saved.game)) return menu("survivors");
+  // Consume before play. A reload before the next boundary cannot replay credit.
+  const snapshot = save.casual;
+  try {
+    const current = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (current?.casual?.data !== snapshot.data) return toast("This save is no longer available.");
+    delete save.casual;
+    persist();
+    const stored = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!stored || stored.casual) throw new Error("Save unavailable");
+  } catch {
+    save.casual = snapshot;
+    return toast("Could not save. Try again.");
+  }
+  const g = saved.game;
+  runTod = false; runDaily = null;
+  runOpts = saved.opts;
+  save.table = g.table; save.difficulty = g.difficulty;
+  renderer.setTable(g.table); renderer.setHero(g.character, paintColor(save));
+  if (g.status === "playing") { g.status = "countdown"; g.countdown = 3; }
+  begin(g);
+  if (g.status === "cards") cardsScreen();
+}
 function survivorsPage() {
   for (const [k, def] of [["table", "bistro"], ["character", "corgi"], ["difficulty", "standard"]]) if (!open(k, save[k])) save[k] = def;
   renderer.setTable(save.table); renderer.setHero(save.character, paintColor(save));
   const st = chosenStage();
+  const pending = !st && savedCourse()?.game;
   if (st) renderer.setTable(st.table);
   const C = TS.CHARACTERS[save.character], ml = masteryLevel(save, save.character);
   const rec = save.records[recordKey(save.table, save.control, save.difficulty)];
@@ -1217,8 +1267,10 @@ function survivorsPage() {
     <ul class="star-list">${Object.entries(starLabels(st)).map(([k, text]) => `<li class="${stageStars(st.id)[k] ? "got-star" : ""}"><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${st ? "" : `<p class="table-brief">${!save.bistroGuideDone && save.table === "bistro" ? illustration(tabletopPortrait("hooten"), null, 47, 47, "guide-host") : ""}
       <span>${esc(TABLE_ROUTE[save.table].hint)} Beat the final boss to clear the table.</span></p>
-    <button type="button" class="btn primary" id="play">Play ${esc(TS.TABLES[save.table].name)}</button>
-    <p class="note course-target"><b>${save.control === "tilt" ? "Tilt" : "Drag"} target · ${esc(TS.DIFFICULTY[save.difficulty].name)}</b><br>${esc(courseTarget(save.table, rec))}</p>
+    ${pending ? `<button type="button" class="btn primary" id="recover" ${canResume(pending) ? "" : "disabled"}>Resume ${esc(TS.TABLES[pending.table].name)}<br>${mmss(pending.clock)}</button>
+      <p class="note">${canResume(pending) ? "Starting a new course replaces this save." : "Restore Full Game to resume this course."}</p>` : ""}
+    <button type="button" class="btn${pending ? "" : " primary"}" id="play">${casualTest ? "Start " + esc(TS.TABLES[save.table].name) : "Play " + esc(TS.TABLES[save.table].name)}</button>
+    ${casualTest ? '<p class="note">Unranked · Saves at each new wave</p>' : `<p class="note course-target"><b>${save.control === "tilt" ? "Tilt" : "Drag"} target · ${esc(TS.DIFFICULTY[save.difficulty].name)}</b><br>${esc(courseTarget(save.table, rec))}</p>`}
     <details class="table-stamps"><summary>${uiIcon("star")}Table stamps · ${Object.keys(labels).filter(id => stamps[id]).length}/3</summary>
       <ul>${Object.entries(labels).map(([id, label]) => `<li>${stamps[id] ? "✓" : "○"} ${esc(label)}</li>`).join("")}</ul></details>
 `}
@@ -1257,6 +1309,11 @@ function survivorsPage() {
   if (!st) wireSurprise();
   if ($("toque")) $("toque").onclick = () => { save.toque = !save.toque; persist(); menu(); };
   if ($("trail")) $("trail").onclick = () => { save.crumbTrail = !save.crumbTrail; persist(); menu(); };
+  if ($("recover")) $("recover").onclick = () => {
+    Sound.init(); Sound.resume();
+    if (save.control === "tilt") calibrateScreen(resumeCourse);
+    else resumeCourse();
+  };
   $("play").onclick = () => playButton(() => st ? startStage(st.id) : startSurvivors(false));
   if ($("tod") && !tod.played) $("tod").onclick = () => playButton(() => startSurvivors(true));
   $("shop").onclick = () => { shopReturn = rememberMenu(); menu("shop"); };
@@ -1443,7 +1500,7 @@ function begin(g, { guide = false } = {}) {
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;
-  controlSwitched = FEEL;
+  controlSwitched = FEEL || !!g.checkpoint;
   freezeUntil = slowUntil = clearedAt = 0;
   Drag.id = null; Drag.tx = null; Drag.ty = null; tapQueued = false;
   acc = 0; resultAt = 0; lastHud = lastHearts = lastQueue = "";
@@ -1488,7 +1545,9 @@ function startSurvivors(todRun) {
   renderer.setTable(opts.table); renderer.setHero(opts.character, BOT ? null : paintColor(save));
   const guide = !BOT && !tod && opts.table === "bistro" && !save.bistroGuideDone;
   const seed = (Date.now() & 0x7fffffff) || 1;
-  begin(createRun({ seed, ...opts }), { guide });
+  const casual = casualTest && !tod;
+  if (casual) delete save.casual;
+  begin(createRun({ seed, ...opts, casual }), { guide });
   if (surprise) { game.surprise = true; if (!guide) coach(`Surprise! You are ${TS.CHARACTERS[hero].name}.`); }
   save.survRuns++; persist();
   if (tod) coach(`Today's free table: ${TS.TABLES[tod.table].name} with ${TS.CHARACTERS[tod.character].name}.`);
@@ -1643,7 +1702,7 @@ function pause(message) {
   if ($("recal")) $("recal").onclick = () => calibrateScreen(resumeRun);
   if ($("skip-tips")) $("skip-tips").onclick = () => { finishBistroGuide(); pause(); $("resume").focus(); };
   if ($("qa-report")) $("qa-report").onclick = () => reportScreen(pause);
-  $("quit").onclick = () => { if (g.banquet) recordBanquet(g); menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic"); };
+  $("quit").onclick = () => { if (g.checkpoint) { delete save.casual; persist(); } if (g.banquet) recordBanquet(g); menu(g.banquet ? "banquet" : g.mode === "survivors" ? "survivors" : "classic"); };
 }
 $("pause").onclick = pause;
 document.addEventListener("visibilitychange", () => setMotionActive(!document.hidden && window.TiltSurvivorsNative?.active !== false));
@@ -1805,6 +1864,8 @@ function banquetOver() {
 
 function survivorsOver() {
   const g = game;
+  // Removal and reward credit share the same save write below.
+  if (g.checkpoint) delete save.casual;
   const coins = runCoins(g);
   save.coins += coins;
   const before = masteryLevel(save, g.character);
@@ -1866,7 +1927,7 @@ function survivorsOver() {
     ${retryTip ? `<p class="note">${esc(retryTip)}</p>` : ""}
     ${g.cardsTaken ? `<div class="run-build">${Object.entries(g.cards).map(([id, rank]) => `<span>${illustration(cardIllustration(id), null, 24, 24, "rank-art")}${esc(TS.CARDS[id].name)} ×${rank}</span>`).join("")}</div>` : ""}
     ${masteryNote ? `<p class="note">${esc(masteryNote)}</p>` : ""}
-    ${controlSwitched ? '<p class="note">Controls changed during this run. Coins and mastery were saved.</p>' : g.overtime ? `<p class="note">Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}</p>` : !g.cleared ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}</p>` : ""}
+    ${g.checkpoint ? '<p class="note">Casual run · Coins and mastery saved. No record.</p>' : controlSwitched ? '<p class="note">Controls changed during this run. Coins and mastery were saved.</p>' : g.overtime ? `<p class="note">Overtime score ${Math.floor(g.overtimeScore).toLocaleString()}</p>` : !g.cleared ? `<p class="note">Cleared ${rec.clears}× · longest ${mmss(rec.bestTime)}</p>` : ""}
     ${tod && !owner ? `<button type="button" class="btn primary" id="tod-full">See the full game</button>` : `<button type="button" class="btn primary" id="again">Play again</button>`}
     <button type="button" class="btn" id="tomenu">Menu</button>`);
   if ($("again")) $("again").onclick = () => playButton(() => startSurvivors(false));

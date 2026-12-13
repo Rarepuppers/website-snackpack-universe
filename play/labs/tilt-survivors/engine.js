@@ -355,13 +355,15 @@
   // mulberry32: small, fast and the same everywhere.
   function rng(seed) {
     let a = seed >>> 0;
-    return function () {
+    function next() {
       a = (a + 0x6d2b79f5) >>> 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    }
+    next.state = () => a;
+    return next;
   }
 
   // The Daily Classic seed: the same for everyone on a local day.
@@ -375,14 +377,35 @@
   const hyp = Math.hypot;
   const TAU = Math.PI * 2;
 
-  function createGame(opts = {}) {
+  // Only unranked Full Course sessions can cross a process restart.
+  const CHECKPOINT_VERSION = 1;
+  function restoreCourse(snapshot) {
+    try {
+      if (!snapshot || snapshot.version !== CHECKPOINT_VERSION || typeof snapshot.data !== "string"
+        || snapshot.data.length > 500000 || dailySeed(snapshot.data) !== snapshot.checksum) return null;
+      const state = JSON.parse(snapshot.data);
+      const { opts, game } = state;
+      if (opts.casual !== true || opts.mode !== "survivors" || opts.stage || opts.daily || game.banquet || game.stage
+        || game.mode !== "survivors" || game.table !== (opts.table || "bistro")
+        || game.character !== (opts.character || "corgi") || game.difficulty !== (opts.difficulty || "standard")
+        || game.wave !== Math.floor(game.clock / SURVIVORS.waveTime)
+        || (game.status === "cards" && (!Array.isArray(game.offer) || !game.offer.every(k => CARD_IDS.includes(k))))
+        || game.cleared || game.overtime || game.bosses.length || !["playing", "cards"].includes(game.status)
+        || !TABLE_IDS.includes(game.table) || !CHARACTER_IDS.includes(game.character)
+        || !Object.hasOwn(DIFFICULTY, game.difficulty) || !Number.isInteger(game.wave) || game.wave < 1
+        || !Number.isInteger(state.random) || !Number.isFinite(game.coins) || game.hearts <= 0) return null;
+      return { opts, game: createGame(opts, state) };
+    } catch { return null; }
+  }
+
+  function createGame(opts = {}, saved = null) {
     const banquet = opts.mode === "banquet";
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
     const stage = survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
       : banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
-    const rand = rng(seed);
+    let rand = rng(seed);
     const charId = survivors && CHARACTERS[opts.character] ? opts.character : "corgi";
     const table = stage ? stage.table : survivors ? (TABLES[opts.table] ? opts.table : "bistro") : null;
     const T = stage ? Object.assign({}, TABLES[table], { threats: stage.threats, forms: stage.forms }) : banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
@@ -2011,6 +2034,30 @@
       if (g.status === "cleared" || g.status === "playing") { g.status = "over"; g.cause = g.cleared ? "finish" : "quit"; }
     }
 
+    if (course && opts.casual && !opts.daily) {
+      g.checkpoint = () => {
+        if (!g.wave || g.bosses.length || g.cleared || g.overtime || !["playing", "cards"].includes(g.status)) return null;
+        // Effects hold shared references. Store indices so a blast cannot damage
+        // the same crumb twice and a dual-core pickup remains one activation.
+        const game = { ...g, events: [], crumbs: g.crumbs.map(c => ({ ...c, blastHit: g.blasts.indexOf(c.blastHit) })) };
+        const links = g.vortices.map(v => g.vortices.findIndex(other => other.activation === v.activation));
+        const data = JSON.stringify({ opts, game, links, random: rand.state(), nextId, hero, timers,
+          lastTray, lastTray2, lastShock, lastForm, banners, partners: [...partnersSeen] });
+        return data.length <= 500000 ? { version: CHECKPOINT_VERSION, data, checksum: dailySeed(data) } : null;
+      };
+      if (saved) {
+        rand = rng(saved.random);
+        ({ nextId, lastTray, lastTray2, lastShock, lastForm } = saved);
+        Object.assign(hero, saved.hero);
+        Object.assign(timers, saved.timers);
+        Object.assign(banners, saved.banners);
+        saved.partners.forEach(id => partnersSeen.add(id));
+        Object.assign(track, saved.game.track);
+        Object.assign(g, saved.game, { track });
+        for (const c of g.crumbs) c.blastHit = g.blasts[c.blastHit] || null;
+        g.vortices.forEach((v, i) => { v.activation = g.vortices[saved.links[i]].activation; });
+      }
+    }
     return g;
   }
 
@@ -2088,7 +2135,7 @@
   }
 
   const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
-    TRAYS, TRAY_KINDS, GLAZE, trayName, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, botInput, botPick: autoCard };
+    TRAYS, TRAY_KINDS, GLAZE, trayName, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, restoreCourse, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);

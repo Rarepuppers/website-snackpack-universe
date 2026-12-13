@@ -114,6 +114,51 @@ try {
     await p.click('[data-stage=""]');
     assert.equal(await p.locator(".recipe-book").count(), 0);
   }
+  async function checkPickupAndRecovery() {
+    p.setDefaultTimeout(60000);
+    await p.setViewportSize({width:360,height:640});
+    await p.goto(base+"?feel=1&glaze=1");
+    await p.click("#go-survivors");
+    await p.click('[data-stage=""]');
+    await p.click("#play");
+    await p.evaluate(() => {
+      const g = __ts.game;
+      g.trays.push({ id: 989, kind: "glaze", x: g.player.x + 2, y: g.player.y, t: 1, life: 50 });
+    });
+    await p.waitForFunction(() => __ts.renderer.trayPool.some(s => s.group.visible && s.snacks.glaze.visible));
+    await snap("golden-tray");
+    await p.evaluate(() => {
+      const g = __ts.game;
+      Object.assign(g.trays.find(t => t.kind === "glaze"), { x: g.player.x, y: g.player.y });
+    });
+    await p.waitForSelector("#glaze-time");
+    await snap("glaze-active");
+    await p.waitForSelector("#glaze-time", { state: "hidden" });
+    await p.goto(base+"?qa=1&resume=1");
+    await p.click("#go-survivors");
+    await p.click('[data-stage=""]');
+    await p.click("#play");
+    const balance = await p.evaluate(() => {
+      const g = __ts.game;
+      g.clock = 39.999; g.coins = 37;
+      return __ts.save.coins;
+    });
+    await p.waitForFunction(() => !!__ts.save.casual);
+    await p.reload();
+    await p.click("#go-survivors");
+    await p.locator("#recover").scrollIntoViewIfNeeded();
+    await snap("resume-course");
+    await p.click("#recover");
+    assert(await p.evaluate(() => !__ts.save.casual && __ts.game.coins === 37 && __ts.game.clock >= 40));
+    await p.evaluate(() => { __ts.game.status = "playing"; __ts.game.clock = 79.999; });
+    await p.waitForFunction(() => !!__ts.save.casual);
+    await p.evaluate(() => __ts.endRun());
+    await p.reload();
+    await p.click("#go-survivors");
+    assert.equal(await p.locator("#recover").count(), 0);
+    assert.equal(await p.evaluate(() => __ts.save.coins), balance + 37);
+    assert.deepEqual(await p.evaluate(() => __ts.save.records), {});
+  }
   async function checkTargets() {
     await p.setViewportSize({ width: 360, height: 640 });
     await p.click("#go-survivors");
@@ -211,7 +256,8 @@ try {
     await p.click("[data-card=chili]");
     assert(await p.evaluate(() => __ts.game.countdown>1));
   }
-  if (process.env.TARGET_CHECK) await checkTargets();
+  if (process.env.PICKUP_CHECK) await checkPickupAndRecovery();
+  else if (process.env.TARGET_CHECK) await checkTargets();
   else if (process.env.RECIPE_CHECK) await checkRecipes();
   else await checkCampaign();
   assert.deepEqual(errors,[]);
