@@ -2,7 +2,7 @@ import { botInput } from './ai.js';
 import { moveAlongBoundary, resolveKartContacts } from './contacts.js';
 import { handling } from './surfaces.js';
 import { CUP_RIVALS, RACERS } from './data/racers.js';
-import { terrainStep } from './terrain.js';
+import { terrainStep, tickRamp } from './terrain.js';
 import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -173,9 +173,9 @@ function move(race, kart, input) {
 
   for (const [index, pad] of track.boostPads.entries()) {
     const onPad = Math.abs(wrap(kart.s - pad.s + track.length / 2, track.length) - track.length / 2) < 0.6 &&
-      Math.abs(kart.offset - pad.offset) < 0.75;
+      Math.abs(kart.offset - pad.offset) < (pad.duration ? 1.22 : 0.75);
     if (onPad && kart.lastPad !== index) {
-      boost(kart, 2, 0.9);
+      boost(kart, pad.duration ? 3 : 2, pad.duration ?? 0.9);
       kart.lastPad = index;
       if (kart.id === 0) race.events.push({ type: 'pad', tier: 2 });
     } else if (!onPad && kart.lastPad === index) {
@@ -193,6 +193,7 @@ export function resetKart(race, kart = race.player) {
   const s = kart.checkpoint ? track.checkpoints[kart.checkpoint - 1] : 0;
   const pose = track.at(s);
   Object.assign(kart, pose, {
+    flight:null, lift:0, lastS:s, landed:0, tow:0, draft:0,
     s, heading: pose.angle, speed: 4, slip: 0, offset: 0,
     drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0,
     passLine: null, passUntil: 0, wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
@@ -217,6 +218,7 @@ export function stepRace(race, control = {}) {
   for (const kart of race.karts) {
     if (kart.finish === null) move(race, kart, controls[kart.id]);
   }
+  if (race.track.id==='ridge') for(const kart of race.karts) tickRamp(race,kart);
   if (race.items) updateItems(race, DT, controls, standings(race));
   if (race.karts.length > 1) resolveKartContacts(race);
   if (race.track.terrain) terrainStep(race, control);

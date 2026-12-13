@@ -1,4 +1,4 @@
-import { alignKart, buildTerrain, surfaceRoad } from './terrain-art.js';
+import { alignKart, buildTerrain, surfaceRoad, landscape } from './terrain-art.js';
 import { finishFlags } from './finish.js';
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
@@ -458,7 +458,8 @@ function buildCourse(scene, track, models, low = false, textured = false) {
   setPiece(scene, models.start_gate, gate, gate.angle + Math.PI);
   for (const pad of track.boostPads) {
     const p = track.at(pad.s, pad.offset);
-    setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
+    const marker=setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
+    if(pad.duration)marker.scale.x=1.22/.75;
   }
   for (const zone of track.zones) {
     if (!['water', 'ice', 'oil', 'milk'].includes(zone.type)) continue;
@@ -506,6 +507,19 @@ function buildCourse(scene, track, models, low = false, textured = false) {
     for (const side of [-1,1]) {
       scene.add(strip(track, 22, .18, .013, 0xffedac, side * (track.width / 2 - .44),
         bakeryExit[0]*track.length, (bakeryExit[1]-bakeryExit[0])*track.length));
+    }
+  }
+  if(track.terrain || textured) {
+    if(!track.terrain)landscape(scene,track,low,ground,vergePosition);
+    if(track.id==='ridge'){
+      const arch=track.at(track.length*.59);
+      setPiece(scene,models.wafer_crest,arch,arch.angle,1.12);
+    } else if(track.id==='eight' || track.theme==='picnic') {
+      const isMill=track.theme==='picnic';
+      const station=(isMill ? .73 : .69)*track.length;
+      const p=vergePosition(track,station,reflection,5,3.6);
+      if(p)setPiece(scene,models[isMill?'jam_mill':'pretzel_garden'],
+        {...p,y:-.13},p.angle+Math.PI+.45*reflection,1.18);
     }
   }
   const flags = finishFlags(scene,track,low);
@@ -741,9 +755,9 @@ export async function createView(canvas, track, low) {
     return pending.get(name);
   }
   function prepareTrack(track) {
-    if(track.terrain)return Promise.resolve();
+    if(track.terrain)return requireModel(track.id==='ridge'?'wafer_crest':'pretzel_garden');
     const { details, scenery = [] } = COURSE_ART[track.theme];
-    const needed = [`landmark_${track.theme}`, ...details.map(detail => detail[2]),
+    const needed = [...(track.theme==='picnic'?['jam_mill']:[]),`landmark_${track.theme}`, ...details.map(detail => detail[2]),
       ...scenery.map(group => group.model),
       ...track.hazards.map(mark => `hazard_${mark.type}`)];
     return Promise.all([...new Set(needed)].map(requireModel));
@@ -956,7 +970,7 @@ export async function createView(canvas, track, low) {
         pose.slip = from.slip + (kart.slip - from.slip) * blend;
       }
       actors[kart.id].racePose(kart, pose, clock, frame, reducedMotion);
-      if(race.track.terrain) alignKart(actors[kart.id],kart,race.track,race.tick,reducedMotion);
+      if(race.track.terrain || race.textured) alignKart(actors[kart.id],kart,race.track,race.tick,reducedMotion);
       if (!kart.flight && race.tick !== lastTick) effects.mark(kart, race.tick);
     }
     if (race.tick !== lastTick) effects.update(race.tick);
@@ -1004,7 +1018,7 @@ export async function createView(canvas, track, low) {
     camera.position.set(anchor.x - ax * (trailing + cameraBoost), anchor.y + cameraHeight,
       anchor.z - az * (trailing + cameraBoost));
     look.set(anchor.x + ax * lead, anchor.y, anchor.z + az * lead);
-    if(track.terrain){
+    if(track.terrain || race.textured){
       if(stage.crossing)stage.crossing(player,actors,race.karts);
       if(scheme==='chase'){
         camera.position.y-=(portrait?3.6:3.15)*(close ? .67 : 1);

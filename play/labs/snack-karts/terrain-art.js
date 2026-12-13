@@ -74,32 +74,7 @@ export function buildTerrain(course,track,low,deck,ground) {
   ground.material.map?.dispose();
   ground.material.map=null;
   ground.material.color.set(eight?0xa4ba60:0x8bb767);
-  // Vertex shaded batches. No moving light or shadow map.
-  const batches=[];
-  let verts=[],rgb=[],normals=[];
-  function add(g,color,x=0,y=0,z=0,rot=0) {
-    const a=g.index?g.toNonIndexed():g;
-    a.rotateY(rot);a.translate(x,y,z);
-    const p=a.attributes.position,n=a.attributes.normal,c=new T.Color(color);
-    for(let i=0;i<p.count;i++){
-      const shade=.76+.24*Math.max(0,n.getY(i));
-      verts.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));
-      rgb.push(c.r*shade,c.g*shade,c.b*shade);
-    }
-    if(a!==g)a.dispose();g.dispose();
-  }
-  function flush(){
-    const g=new T.BufferGeometry();
-    for(const [name,a] of Object.entries({position:verts,color:rgb,normal:normals}))g.setAttribute(name,new T.Float32BufferAttribute(a,3));
-    const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95}));
-    m.userData.owned=true;course.add(m);batches.push(m);
-    verts=[];rgb=[];normals=[];
-  }
-  function quad(a,b,c,d,color) {
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));
-    g.computeVertexNormals();add(g,color);
-  }
+  const {add,quad,flush,batches}=batchGeometry(course);
   const edges=courseEdges(track);
   for(const side of [-1,1]){
     const rim=edges((track.roadEdge+.31)*side);
@@ -140,7 +115,7 @@ export function buildTerrain(course,track,low,deck,ground) {
     flush();
   }
   // Three pairs of gold crumbs guide the landing, drift and centre exit.
-  if(!eight) for(const [s,span] of [[44,2.25],[track.length*.30,3.7],[track.length*.82,1.8]]) {
+  if(!eight && !track.pack) for(const [s,span] of [[44,2.25],[track.length*.30,3.7],[track.length*.82,1.8]]) {
     for(const side of [-1,1]) {
       const p=track.at(s,side*span);
       add(new T.OctahedronGeometry(.34),0xffc344,p.x,p.y+.65,p.z);
@@ -218,4 +193,107 @@ export function alignKart(actor,kart,track,tick,reduced){
     actor.root.scale.y*=1-.13*Math.sin(Math.PI*(tick-kart.landed)/10);
   actor.shadow.rotation.set(-Math.PI/2-grade,kart.heading,0,'YXZ');
   actor.shadow.position.y+=kart.flight?0:lift;
+}
+
+function batchGeometry(course){
+  // Vertex shaded batches. No moving light or shadow map.
+  const batches=[];
+  let verts=[],rgb=[],normals=[];
+  function add(g,color,x=0,y=0,z=0,rot=0) {
+    const a=g.index?g.toNonIndexed():g;
+    a.rotateY(rot);a.translate(x,y,z);
+    const p=a.attributes.position,n=a.attributes.normal,c=new T.Color(color);
+    for(let i=0;i<p.count;i++){
+      const shade=.76+.24*Math.max(0,n.getY(i));
+      verts.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));
+      rgb.push(c.r*shade,c.g*shade,c.b*shade);
+    }
+    if(a!==g)a.dispose();g.dispose();
+  }
+  function flush(){
+    if(!verts.length)return;
+    const g=new T.BufferGeometry();
+    for(const [name,a] of Object.entries({position:verts,color:rgb,normal:normals}))g.setAttribute(name,new T.Float32BufferAttribute(a,3));
+    const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95}));
+    m.userData.owned=true;course.add(m);batches.push(m);
+    verts=[];rgb=[];normals=[];
+  }
+  function quad(a,b,c,d,color) {
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));
+    g.computeVertexNormals();add(g,color);
+  }
+  return {add,quad,flush,batches};
+}
+
+// Background shapes use a separate palette from driving surfaces and hazards.
+const district = {
+  breakfast:['jar',0xaf3151,0xf7c060], toaster:['bread',0xd68438,0xffde8c],
+  sink:['dish',0x52a3a4,0xe1edcd], stove:['dish',0x46445a,0xce8b62],
+  picnic:['hill',0x539756,0x9dc855], melon:['mesa',0x438052,0xee6860],
+  ant:['mesa',0x9e6039,0xe1ac54], fountain:['hill',0x357657,0x55a97b],
+  market:['carton',0x675491,0xf6aa57], checkout:['carton',0x316982,0xffd985],
+  shelf:['jar',0xb15045,0xffcb67], freezer:['peak',0x6885ae,0xd9f5ff],
+  lunchbox:['hill',0x658e60,0xa2bd6a],
+};
+export function landscape(course,track,low,ground,verge){
+  const [kind,base,cap]=district[track.theme];
+  const {add,flush}=batchGeometry(course);
+  const size=low?12:24;
+  const flip=track.mirror?-1:1;
+  ground.scale.set(1.55,1,1.55);
+  for(let i=0;i<size;i++){
+    if(i && i%(size/3)===0)flush();
+    const fraction=(i+.46)/size;
+    const side=flip*(i%4===1?-1:1);
+    // Smaller edging pieces alternate with the larger skyline props.
+    if(!low) for(let j=0;j<3;j++){
+      const q=verge(track,track.length*fraction+j*1.55,-side,1.65,.74);
+      if(!q)continue;
+      const r=.32+.13*((i+j)%3);
+      const tint=j===1 ? cap : base;
+      if(kind==='hill' || kind==='mesa' || kind==='peak'){
+        add(new T.DodecahedronGeometry(r),tint,q.x,r*.32,q.z);
+        if(kind==='hill')add(new T.IcosahedronGeometry(.135),j?0xffbc2c:0xfffaf0,q.x,r*1.18,q.z);
+      }else{
+        add(new T.BoxGeometry(.93,r,.46),tint,q.x,r*.5-.11,q.z,q.angle+Math.PI/2);
+        add(new T.BoxGeometry(.95,.12,.48),0xffd79b,q.x,r-.08,q.z,q.angle+Math.PI/2);
+      }
+    }
+    const r=1.85+(i*7%5)*.4;
+    const p=verge(track,track.length*fraction,side,r+5+(i*3%7),r*1.5);
+    if(!p)continue;
+    const {x,z,angle}=p;
+    const h=r*(1.4+(i*5%7)*.23);
+    const drum=(color,y,r1,r2,height,n=10)=>add(new T.CylinderGeometry(r1,r2,height,n),color,x,y,z);
+    const box=(color,y,w,d,height)=>add(new T.BoxGeometry(w,height,d),color,x,y,z,angle);
+    drum(0x746052,-.12,r*1.2,r*1.21,.035);
+    if(kind==='peak'){
+      drum(base,h*.35,r*.31,r,h*.74,7);
+      drum(cap,h*.85,.03,r*.34,h*.32,7);
+    }else if(kind==='hill'){
+      add(new T.IcosahedronGeometry(1,low?0:1).scale(r,r*.83,r),base,x,-.18,z);
+      add(new T.IcosahedronGeometry(1,0).scale(.75*r,.56*r,.75*r),cap,x,.34*r,z);
+      if(!low)for(let j=-1;j<2;j++)
+        add(new T.DodecahedronGeometry(.22),j?0xf5d45b:0xfff3d9,x+j*.54,r*.84,z);
+    }else if(kind==='mesa'){
+      drum(base,h*.29,r*.75,r,h*.6,8);
+      drum(0xffd59a,h*.61,r*.77,r*.78,h*.07,8);
+      drum(cap,h*.74,r*.64,r*.76,h*.2,8);
+    }else if(kind==='dish'){
+      for(let j=0;j<3+i%4;j++)drum(j%2?base:cap,j*.42,r,r*.73,.4);
+    }else if(kind==='jar'){
+      drum(base,h*.42,r*.72,r*.8,h*.88);
+      drum(0xffe7b1,h*.42,r*.77,r*.81,h*.29);
+      drum(cap,h*.91,r*.8,r*.8,h*.14);
+    }else if(kind==='carton'){
+      box(base,h*.5,r*1.4,r,h);
+      box(cap,h*.76,r*1.47,r*1.03,h*.26);
+      box(0xffedce,h,r*1.4,r*.33,.25);
+    }else{
+      box(base,h*.27,r*1.55,r,h*.59);
+      add(new T.CylinderGeometry(r*.78,r*.78,r,10).rotateX(Math.PI/2),cap,x,h*.52,z,angle);
+    }
+  }
+  flush();
 }

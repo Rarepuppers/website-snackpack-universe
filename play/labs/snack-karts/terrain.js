@@ -20,11 +20,9 @@ export function rampHeight(s,offset) {
   const side=Math.max(0,Math.min(1,(2.9-Math.abs(offset))/1.2));
   return height*side*(u<0?0:u<=1?u*u:Math.max(0,1-(s-lip)/4));
 }
-// A solo-only fixed-step vertical channel. Keep collision and checkpoint
-// stations on the centreline. No item pickups or contacts while airborne.
-export function tickRamp(race) {
-  const k=race.player;
-  if(race.track.id!=='ridge' || !k.solo || race.tick<=0) return;
+// Height is separate from route distance. Advance before items and contact resolution.
+export function tickRamp(race,k=race.player) {
+  if(race.track.id!=='ridge' ||  race.tick<=0) return;
   const ground=rampHeight(k.s,k.offset);
   if(k.respawns!==k.lastReset || k.finish!==null){
     k.flight=null;
@@ -54,10 +52,13 @@ export function tickRamp(race) {
 export function terrainStep(race, input) {
   const k = race.player;
   if (race.track.id === 'ridge') {
-    const flight = k.flight;
-    tickRamp(race);
+    if(k.flight?.tick===race.tick)race.events.push({type:'launch'});
+    if(!k.solo){
+      if(k.landed===race.tick)race.events.push({type:'landing'});
+      return;
+    }
     const run = race.line ??= {lap:0, marks:0, best:0, walls:0, resets:0, clean:false};
-    if (!flight && k.flight) race.events.push({type:'launch'});
+
     if (k.landed === race.tick && !k.wallSide) {
       run.marks |= 1;
       race.events.push({type:'landing'});

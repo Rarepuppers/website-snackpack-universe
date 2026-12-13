@@ -13,7 +13,7 @@ const SLIPPERY = new Set(['milk', 'oil', 'ice', 'water']);
 function nearbyTraffic(track, kart, field) {
   const traffic = [];
   for (const other of field) {
-    if (other === kart || other.finish !== null || Math.abs(other.y - kart.y) > 0.65) continue;
+    if (other === kart || other.finish !== null || Math.abs(other.y + (other.lift??0) - (kart.y + (kart.lift??0))) > 0.65) continue;
     const ahead = track.distanceBetween(other.s, kart.s);
     if (ahead < -4 || ahead > 12) continue;
     traffic.push({ ahead, offset: other.offset, speed: other.speed });
@@ -108,7 +108,7 @@ export function botInput(track, kart, tick, skill = kart.skill, field, cornerBra
         Math.abs(angleDelta(entryAngle,kart.heading))<.6;
     }
     if(kart.takeFork && kart.forkLap===kart.lap && s>start-12 && s<end){
-      const targetS=s+Math.max(3.5,kart.speed*.34);
+      const targetS=s+Math.max(4.3,kart.speed*.39);
       const point=track.at(targetS,targetS<end?track.laneOffset(targetS):0);
       const angle=Math.atan2(point.x-kart.x,point.z-kart.z);
       return {steer:clamp(angleDelta(angle,kart.heading)*2.7,-1,1),drift:false,

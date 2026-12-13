@@ -3,7 +3,7 @@
 export const ROUTE_PILOTS = {
   'checkered-meadow': {
     apron: { start:.236, end:.359, side:1, extra:5.5 },
-    lane: { start:.718, end:.872, side:-1, offset:6.8, width:3.65, boost:.785 },
+    lane: { start:.718, end:.872, side:-1, offset:5.35, width:3.65, boost:.781, duration:1.6 },
     straight: {
       replace:0, pickups:.082, spacing:2.7, offsets:[0,0,0,0],
       oil:{ fraction:.143, offset:1.65, width:2.05, length:4.8 },

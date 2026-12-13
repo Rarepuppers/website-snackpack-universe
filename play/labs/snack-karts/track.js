@@ -110,6 +110,8 @@ export function makeTrack(original, mirror = false, pilot = null) {
     return [0, 1.35].flatMap((distance, row) =>
       (row === 0 ? [-1.85, 0, 1.85] : [-1.17, 0.62]).map(offset => ({ s: start + distance, offset: mirror ? -offset : offset, readyAt: 0 })));
   });
+  // Keep the approach, ramp lip and touchdown clear of pickups.
+  if(data.id==='ridge')for(const box of itemBoxes)if(box.s<48)box.s-=12;
   const zones = (data.surfaces ?? []).map(zone => ({ ...zone, s: pointDistance(zone.point) }));
   if (straight?.oil) {
     const oil = straight.oil;
@@ -171,7 +173,7 @@ export function makeTrack(original, mirror = false, pilot = null) {
   }
   if (lane?.boost) {
     const s = lane.boost * length;
-    boostPads.push({ s, offset:laneOffset(s) + lane.side * handedness * .48 });
+    boostPads.push({ s, offset:laneOffset(s), duration:lane.duration });
   }
   return {
     ...data, mirror, samples, length, at, project, distanceBetween, itemBoxes, zones, surfaceAt,

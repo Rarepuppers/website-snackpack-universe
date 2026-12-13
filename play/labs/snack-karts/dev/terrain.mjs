@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {makeRace,stepRace,resetKart} from '../engine.js';
 import {makeTrack} from '../track.js';
-import {courseData,terrainStep} from '../terrain.js';
+import {courseData,terrainStep,tickRamp} from '../terrain.js';
 import {canEnter} from '../data/content.js';
 import {botInput} from '../ai.js';
 import {resolveKartContacts} from '../contacts.js';
@@ -36,10 +36,10 @@ const ridge=makeTrack(courseData('ridge'));
 const demo=makeRace(ridge,{solo:true});
 Object.assign(demo.player,{s:32,speed:16,lastReset:0,lastS:31.9});
 demo.tick=1;
-terrainStep(demo,{});
+tickRamp(demo);
 assert(demo.player.flight);
 resetKart(demo);
-terrainStep(demo,{});
+tickRamp(demo);
 assert(!demo.player.flight);
 console.log('course,seed,slot,laps,walls,resets,landings,best,stamp,drafts');
 for(const track of [ridge,bridge])for(const seed of [42,187,481,807,1093]){

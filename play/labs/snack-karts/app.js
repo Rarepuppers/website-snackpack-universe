@@ -10,7 +10,7 @@ import { RACERS, freeRacers, isFreeRacer, paidRacers } from './data/racers.js';
 import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progress.js';
 import { SURFACES } from './surfaces.js';
 import { DT, raceRoster, makeRace, resetKart, standings, stepRace } from './engine.js';
-import { GHOST_HZ, recordGhost } from './ghost.js';
+import { GHOST_HZ, recordGhost, firstSplit } from './ghost.js';
 import { ITEMS, itemPool } from './items.js';
 import { createView } from './render3d.js';
 import { loadSave, writeSave } from './save.js';
@@ -470,10 +470,10 @@ function cupCrest(name) {
   return icon;
 }
 
-function terrainRace(id) {
-  const solo = id === 'ridge';
-  return startRace(makeTrack(courseData(id)), 'terrain', {
-    solo, items:false, catchUp:false, racer:settings.racer, cc:100, classId:'100', seed:187,
+function terrainRace(id,pack=false) {
+  const solo = id === 'ridge' && !pack;
+  return startRace(makeTrack({...courseData(id),pack}), 'terrain', {
+    solo, items:pack, catchUp:false, racer:settings.racer, cc:100, classId:'100', seed:187,
   });
 }
 
@@ -510,9 +510,11 @@ function showHomeRaces() {
   routes.className = 'cup-actions';
   routes.append(actionButton('Crumble Ridge', () => terrainRace('ridge')),
     actionButton('Pretzel Pass', () => terrainRace('eight')));
+  const pack=actionButton('Ridge Rally · 6 karts + items',()=>terrainRace('ridge',true));
+  pack.className='ridge-rally';
   events.replaceChildren(choiceCopy('Free practice · 100cc', save.ridgeStamp
     ? '★ Ridge stamp earned · Try drafting on the bridge'
-    : 'Solo jump challenge or six-kart bridge race'), routes);
+    : 'Solo jump challenge or six-kart bridge race'), routes, pack);
   const bonus = $('bonus-track');
   const unlocked = bonusUnlocked(save);
   bonus.replaceChildren(choiceCopy(TRACK_NAMES[BONUS_TRACK], unlocked ? 'Free bonus course · 100cc'
@@ -847,7 +849,7 @@ function hud() {
   $('incoming').hidden = !race.objects.some(token => token.type === 'rocket' && token.target === player.id &&
     player.progress - token.progress < 15);
   const place = standings(race).indexOf(player) + 1;
-  const goals = race.track.id==='ridge';
+  const goals = race.track.id==='ridge' && player.solo;
   const marks = race.line?.marks ?? 0;
   setText('place-label', goals ? 'GOALS' : 'PLACE');
   setText('place', goals ? ((marks&1)+((marks>>1)&1)+(marks>>2))+' / 3' : place+' / '+race.karts.length);
@@ -871,7 +873,7 @@ function hud() {
   if (raceKind === 'terrain' && race.tick>35) {
     if (race.track.id==='ridge') {
       const s=player.s/race.track.length;
-      tip=player.flight ? 'Airborne' : s<.13 ? 'Centre jump · Flat sides' :
+      tip=player.flight ? 'Airborne' : s<.13 ? 'Centre jump · Flat sides' : !player.solo ? '' :
         s>.17 && s<.42 && !(race.line?.marks & 2) ? 'Drift left uphill' :
         s>.71 && s<.91 && !(race.line?.marks & 4) ? 'Exit through the centre' : '';
     } else tip=player.draft===48 ? 'Pull out for a boost' : player.draft>0 ? 'Drafting…' :
@@ -1100,11 +1102,12 @@ async function startRace(track, kind, options = {}) {
     race.ghost = challenge?.replay?.poses ? challenge.replay : personal?.poses.length ? personal : developer;
     race.ghostLabel = challenge ? GHOST_NAMES[challenge.ghost]
       : race.ghost ? GHOST_NAMES[race.ghost === personal ? 'personal' : 'developer'] : '';
+    race.splitTarget=firstSplit(track,race.ghost);
     race.recorded = [];
   }
   raceKind = kind;
   $('drive').toggleAttribute('data-terrain',kind==='terrain');
-  $('fire').hidden=kind==='terrain';
+  $('fire').hidden=kind==='terrain' && !race.items;
   canvas.setAttribute('aria-label',track.name+' race');
   steeringCueUsed = false;
   itemReveal = null;
@@ -1301,12 +1304,14 @@ function raceFinished() {
     const finished=player.finish!==null;
     if (finished && line?.clean && !save.ridgeStamp) { save.ridgeStamp=true; persist(); }
     const result=finished ? formatTime(player.finish) : 'Time expired';
-    const message=track.id==='ridge'
+    const message=track.pack
+      ? 'Place '+(standings(race).indexOf(player)+1)+' of 6 · '+(player.landings??0)+' landings'
+      : track.id==='ridge'
       ? line?.clean && finished ? '★ Ridge stamp earned' :
         'Best lap '+(line?.best ?? 0)+'/3 · Land, drift left and exit through the centre on one lap without hitting walls.'
       : 'Place '+(standings(race).indexOf(player)+1)+' of 6 · Follow a rival, then pull out for a short boost.';
     panel('result',track.name,result+' · '+message,
-      [['Race again',()=>terrainRace(track.id)],['Menu',menu],
+      [['Race again',()=>terrainRace(track.id,track.pack)],['Menu',menu],
        [track.id==='ridge'?'Pretzel Pass':'Crumble Ridge',()=>terrainRace(track.id==='ridge'?'eight':'ridge')]]);
     return;
   }
@@ -1395,7 +1400,7 @@ function showPause() {
   const entries = raceKind === 'lesson'
     ? [['Resume', resume], ['Retry lesson', startLesson], ['Skip lesson', leave]]
     : [['Resume', resume], [fromChallenge ? 'Ghost Challenge' : 'Menu', leave]];
-  if (raceKind === 'terrain') entries.push(['Restart practice', () => terrainRace(race.track.id)]);
+  if (raceKind === 'terrain') entries.push(['Restart practice', () => terrainRace(race.track.id,race.track.pack)]);
   if (raceKind === 'practice') entries.push(['Restart practice', () => startPractice(race.track.id)]);
   if (raceKind === 'trial' || raceKind === 'daily') entries.push(['Restart trial', () => timeTrial(raceKind === 'daily', trial)]);
   panel('pause', 'Paused', race.track.name, entries);
@@ -1475,6 +1480,13 @@ function frame(timestamp) {
       if (race.tick >= 0 && Math.abs(input.steer) >= 0.24) steeringCueUsed = true;
       stepRace(race, input);
       raceEvents(race.events);
+      if(race.splitTarget!=null && race.player.checkpoint===1){
+        const delta=race.tick-race.splitTarget;
+        if(!race.player.respawns && !race.player.lap){
+          announce('Split 1 · '+(delta===0?'Even':(Math.abs(delta)/60).toFixed(2)+' s '+(delta<0?'ahead':'behind')),110);
+        }
+        race.splitTarget=null;
+      }
       if (itemReveal && (settings.motion || race.tick - itemReveal.start >= ITEM_REVEAL_TICKS)) {
         itemReveal = null;
         if (race.player.item) itemReady(race.player.item);
@@ -1743,7 +1755,10 @@ async function boot() {
     } else {
       await Promise.allSettled(ids.map(loadBenchmarks));
     }
-    const setupTrack = trackFor(params.get('track'),'100') ?? trackFor(ids[0],'100');
+    const route=params.get('track');
+    const setupTrack = perf && ['ridge','eight'].includes(route)
+      ? makeTrack({...courseData(route),pack:route==='ridge'})
+      : trackFor(route,'100') ?? trackFor(ids[0],'100');
     view = await createView(canvas, setupTrack, settings.quality === 'low');
     if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
     await view.prepareRacer(settings.racer);
@@ -1753,7 +1768,7 @@ async function boot() {
     takeSnapshot();
     requestAnimationFrame(frame);
     menu();
-    if (perf) startRace(setupTrack, 'benchmark');
+    if (perf) startRace(setupTrack, 'benchmark', setupTrack.terrain ? {items:!!setupTrack.pack,catchUp:false} : {});
     bridge({ type: 'ready' });
   } catch (error) {
     setText('loading', `The cup could not open. ${error.message}`);

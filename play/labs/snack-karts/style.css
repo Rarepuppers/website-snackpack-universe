@@ -799,3 +799,4 @@ button.home-row { padding: 4px 9px; }
     max-width:30vw; bottom:calc(max(var(--margin),var(--safe-bottom)) + 91px);
   }
 }
+#terrain-events .ridge-rally { min-height:44px; background:#215e62; color:#fff4d1; border-color:#154b53; font-size:14px; }
