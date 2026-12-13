@@ -124,7 +124,7 @@ test("the arcade prompt names the App Store on an iPhone only when the app is th
   await page.goto("/play/hearts/");
   await page.evaluate(() => window.SnackPack.celebrate({ delay: 0 }));
   await expect(page.getByRole("link", { name: "Get the free app on the App Store" })).toBeVisible();
-  await expect(page.getByText("get the full bundle free on the App Store")).toBeVisible();
+  await expect(page.getByText("try the app free with no ads on the App Store")).toBeVisible();
   await page.goto("/play/flappy-snacky/");
   expect(await page.evaluate(() => window.SnackPack.onStore())).toBe("on Android");
   await context.close();

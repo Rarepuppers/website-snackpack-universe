@@ -73,6 +73,9 @@ test("2048 game over, undo and replay use the original board controls",async({pa
 test("Table Tennis finishes a match and can start another",async({page})=>{
   await page.clock.install();
   await page.goto("/play/table-tennis/");
+  // A win may open the optional support dialog just before the replay click.
+  const dismiss = page.locator(".sp-modal-backdrop.is-open .sp-dismiss-link");
+  await page.addLocatorHandler(dismiss, async () => { await dismiss.click(); });
   await page.locator("#tt-start").click();
   const panel=page.locator("#after-game");
   for(let i=0;i<20 && !await panel.isVisible();i++) await page.clock.runFor(5000);
