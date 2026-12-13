@@ -1,3 +1,4 @@
+import { collisionPulse } from './finish.js';
 import { bakeryExit } from './kitchen.js';
 import { ROUTE_PILOTS } from './route-pilots.js';
 import { assetURL, loadAsset } from './assets.js';
@@ -7,7 +8,7 @@ import { BONUS_TRACK, CUPS, TRACK_NAMES, bonusUnlocked, canDrive, canEnter, cupS
 import { RACERS, freeRacers, isFreeRacer, paidRacers } from './data/racers.js';
 import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progress.js';
 import { SURFACES } from './surfaces.js';
-import { DT, makeRace, resetKart, standings, stepRace } from './engine.js';
+import { DT, raceRoster, makeRace, resetKart, standings, stepRace } from './engine.js';
 import { GHOST_HZ, recordGhost } from './ghost.js';
 import { ITEMS, itemPool } from './items.js';
 import { createView } from './render3d.js';
@@ -224,13 +225,38 @@ function driverName(id) {
   return id === 0 ? 'You' : race.karts[id].name;
 }
 
+function cupStand(rows, roster) {
+  const stand = $('cup-stand');
+  stand.replaceChildren();
+  stand.hidden = !roster;
+  if (!roster) return;
+  stand.classList.toggle('salute', !settings.motion && settings.quality !== 'low');
+  for (const rank of [2,1,3]) {
+    const {id} = rows[rank-1];
+    const [model,name] = roster[id];
+    const step = document.createElement('div');
+    const kart = new Image();
+    kart.alt = '';
+    kart.src = assetURL('assets/icons/' + RACERS[model].model + '.png');
+    const label = document.createElement('strong');
+    label.textContent = rank + ' · ' + name;
+    step.append(kart,label);
+    if (!id) step.dataset.player = '';
+    stand.append(step);
+  }
+}
+
 function showRows(rows) {
+  // A restored Cup can open on top of a different or solo race.
+  const roster = mode === 'podium' ? raceRoster(save.cup.racer,
+    native && paid && save.cup.fleet !== false) : null;
+  cupStand(rows,roster);
   const list = $('results');
   list.replaceChildren();
   for (const [position, { id, value }] of rows.entries()) {
     const item = document.createElement('li');
     if (id === 0) item.dataset.player = '';
-    for (const text of [String(position + 1), driverName(id), value]) {
+    for (const text of [String(position + 1), roster ? roster[id][1] : driverName(id), value]) {
       const field = document.createElement('span');
       field.textContent = text;
       item.append(field);
@@ -296,6 +322,8 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   setText('intro', details);
   $('bonus-drive').hidden = state !== 'podium' || save.cup?.cupIndex !== 0 || save.cup?.raceClass !== '100';
   $('fitting').hidden = state !== 'garage';
+  $('pit-tip').hidden = state !== 'garage';
+  if (state !== 'garage') $('pit-tip').open = false;
   $('status').hidden = !status;
   setText('status', status);
   showRows(rows);
@@ -332,6 +360,8 @@ function garageGoal() {
     const driver = RACERS.find(entry => entry.goal?.cup === cupIndex);
     if (driver) return `${driver.kart} · ${cupStars(save,cupIndex)}/2 stars here`;
   }
+  if (save.breakfastRibbon && save.equipped.trail !== 'honey' && !save.owned.includes('honey'))
+    return 'Honey trail earned · Try it in the Garage.';
   const next = GARAGE.find(item => item.price > 0 && !save.owned.includes(item.id)
     && garageAvailable(save, item, native, paid));
   if (!next) return 'Find your next star in Track Records.';
@@ -672,9 +702,19 @@ function previewPart(item) {
     }
   });
   setText('part-name', item.name);
-  setText('part-note', item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
+  setText('part-note', item.ribbon && !available ? 'Earn the Bakery ribbon on Breakfast Dash' :
+    item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
     !available && !offer ? `Earn ${item.stars} stars` :
     `${driver.short} · ${KART_STYLES[driver.archetype]} · Cosmetic only`);
+  const advice = {
+    drift:'Start a drift before the apex. Straighten when the sparks turn blue.',
+    speed:'Leave room on the outside. Start your turn a little earlier.',
+    balanced:'Hold a smooth line through the bend, then straighten for a boost.',
+  };
+  setText('pit-note', item.ribbon && !available
+    ? 'On Breakfast Dash, release a blue or stronger drift between the flour lines. Finish the race to keep the ribbon.'
+    : item.slot === 'body' ? 'Changing the body keeps your driver’s handling. ' + advice[driver.archetype]
+    : advice[driver.archetype]);
   const fit = $('fit-part');
   fit.disabled = equipped || (!offer && (!available || !enough));
   fit.textContent = equipped ? 'Equipped' : offer ? 'Full Game' : !available ? 'Locked' : owned ? 'Equip' :
@@ -683,7 +723,7 @@ function previewPart(item) {
     if (offer) { openOffer(); return; }
     if (fit.disabled || request !== previewRequest) return;
     if (!owned) { save.coins -= item.price; save.owned.push(item.id); }
-    if (item.kitchen && !save.owned.includes(item.id)) save.owned.push(item.id);
+    if ((item.kitchen || item.ribbon) && !save.owned.includes(item.id)) save.owned.push(item.id);
     save.equipped[item.slot] = item.id;
     persist();
     const top = $('garage').scrollTop;
@@ -702,7 +742,7 @@ function showGarage(message = '', selected = save.kitchenComplete ? 'checks' : s
     button.dataset.part = item.id;
     const name = document.createElement('span'); name.textContent = item.name;
     const state = document.createElement('small'); state.textContent = equipped ? 'Equipped' : item.paid && !paid ? 'Full Game' :
-      !available ? item.kitchen ? 'Finish Cup' : `${item.stars} stars` : owned ? 'Owned' : `${item.price} coins`;
+      !available ? item.ribbon ? 'Bakery ribbon' : item.kitchen ? 'Finish Cup' : `${item.stars} stars` : owned ? 'Owned' : `${item.price} coins`;
     button.append(name,state);
     button.onclick = () => {
       for (const row of rows) row.setAttribute('aria-pressed', String(row === button));
@@ -847,6 +887,11 @@ function currentInput() {
 }
 
 function raceEvents(events) {
+  const pulse = settings.haptics && collisionPulse(events,race.tick,race.lastCollisionPulse);
+  if (pulse) {
+    race.lastCollisionPulse = race.tick;
+    bridge({ type:'haptic', tier:pulse });
+  }
   for (const event of events) {
     if (event.type !== 'item' || (!settings.motion && !lesson)) sound.cue(event);
     if (event.type === 'tier') {
@@ -869,9 +914,6 @@ function raceEvents(events) {
       }
     }
     if (event.type === 'fire') setText('item-announcement', '');
-    if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
-      bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
-    }
     if (event.type === 'shield') announce('Shield saved you!', 70);
     if (event.type === 'hit') {
       const cause = { rocket:'Soda rocket', peel:'Cheese peel', sugar:'Sugar Rush', bubbles:'Bubbles',
@@ -953,7 +995,9 @@ function trackFor(id,classId) {
   const mirror = classId === 'mirror';
   const key = id + (mirror ? ':mirror' : ':normal');
   if (!tracks.has(key)) tracks.set(key, makeTrack(layouts.get(id), mirror));
-  return tracks.get(key);
+  const track = tracks.get(key);
+  track.scenic = params.get('scenery') === track.theme;
+  return track;
 }
 
 async function startRace(track, kind, options = {}) {
@@ -1007,6 +1051,9 @@ async function startRace(track, kind, options = {}) {
     && (kind === 'practice' || kind === 'cup' && save.cup.results.length === 0);
   const gear = equipment(save,native,paid);
   race = makeRace(track, { fleet: fleet && paid, livery:gear.paint, ...gear, ...options, learningPace });
+  race.fleet = fleet && paid;
+  race.kind = kind;
+  race.lastCollisionPulse = -Infinity;
   race.classId = selectedClass;
   race.cameraDistance = settings.cameraDistance;
   if (kind === 'trial' || kind === 'daily') {
@@ -1155,7 +1202,7 @@ function rewardSummary(coins, stars, next) {
 function unlockedContent() {
   const available = RACERS.filter(driver => canDrive(driver, paid, save)).map(driver => driver.kart);
   if (bonusUnlocked(save)) available.push(TRACK_NAMES[BONUS_TRACK], 'Kitchen checks');
-  if (save.breakfastRibbon) available.push('Bakery ribbon');
+  if (save.breakfastRibbon) available.push('Bakery ribbon', 'Honey trail');
   return available;
 }
 
@@ -1242,6 +1289,7 @@ function raceFinished() {
     return;
   }
   const cup = save.cup;
+  cup.fleet = race.fleet;
   cup.results.push(order.map(kart => kart.id));
   if (introFlags) save.tutorial = true;
   const last = cup.results.length === CUPS[cup.cupIndex].tracks.length;

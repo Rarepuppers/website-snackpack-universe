@@ -33,14 +33,18 @@ function seeded(seed) {
   };
 }
 
+export function raceRoster(racer, fleet, solo=false) {
+  const rivals = fleet ? CUP_RIVALS.filter(driver => driver.id !== racer).slice(0,5)
+    .map((driver, index) => [driver.id, driver.short, index % 2 ? 'good' : 'casual', driver.color]) : RIVALS;
+  return [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : rivals)];
+}
+
 export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
   items = !solo, catchUp = true, gridSlot = 0, tutorial = false, learningPace = false,
   rivalSkill, fleet = false, livery, wheels, body, trail } = {}) {
   const random = seeded(seed);
   const lanes = GRID_LANES[Math.floor(seeded(seed ^ 0x5f374a93)() * GRID_LANES.length)];
-  const rivals = fleet ? CUP_RIVALS.filter(driver => driver.id !== racer).slice(0,5)
-    .map((driver, index) => [driver.id, driver.short, index % 2 ? 'good' : 'casual', driver.color]) : RIVALS;
-  const roster = [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : rivals)];
+  const roster = raceRoster(racer,fleet,solo);
   const karts = roster.map(([model, name, skill, color], id) => {
     const slot = (id + gridSlot) % 6;
     const lane = solo ? 0 : lanes[slot % 3] * 1.35;
@@ -84,6 +88,7 @@ function updateRoute(race, kart, point, oldS) {
   if (kart.checkpoint === track.checkpoints.length && point.s < oldS) {
     kart.checkpoint = 0;
     kart.lap++;
+    if (kart.lap === track.laps-1) kart.finalLapTick = race.tick;
     if (kart.lap === track.laps) kart.finish = race.tick;
   }
 }

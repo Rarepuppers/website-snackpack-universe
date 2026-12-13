@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.min.js';
 // Kitchen scenery lives outside the drivable verge. All motion follows simulation
 // ticks so it freezes on pause, and no presentation events consume racing RNG.
 export const bakeryExit = [.37, .49];
-export function kitchenScene(scene, track, low, place) {
+export function kitchenScene(scene, track, low, place, extension = null) {
   const actors = [];
   function anchor(s, side, radius) {
     const point = place(track, s, side, radius + 1.1, radius);
@@ -53,6 +53,11 @@ export function kitchenScene(scene, track, low, place) {
   }
   const cream = 0xffe7a9, berry = 0xbd3c51, cocoa = 0x582f30;
   const side = track.mirror ? -1 : 1;
+  if (track.scenic) {
+    const kit = { T,track,anchor,box,part,bake,low,actors,side,cream,berry,cocoa };
+    kitchenPilot(kit);
+    extension?.(kit);
+  }
   if (track.theme === 'breakfast') {
     const stand = anchor(.355 * track.length, side, 2.15);
     if (stand) {
@@ -128,4 +133,55 @@ export function kitchenScene(scene, track, low, place) {
   return (race, reduced) => {
     for (const update of actors) update(race, reduced || low);
   };
+}
+
+function kitchenPilot({ T,track,anchor,box,part,bake,low,actors,side,cream,berry,cocoa }) {
+  // Keep the route and art experiments independent. Each scenic assembly
+  // batches the static parts and adds at most one moving group.
+  const pilot = {
+    sink:[.42,1,1.5], stove:[.40,-1,1.5],
+  }[track.theme];
+  if (pilot && track.scenic) {
+    const [fraction,hand,radius] = pilot;
+    const root = anchor(fraction*track.length,hand*side,radius);
+    if (root) {
+      root.name = 'scenic-'+track.theme;
+      root.rotation.y += hand*side*({ sink:.89, stove:1.33 }[track.theme]);
+      const blue=0x278188, white=0xfff6df;
+      const round = (color,x,y,z,w,h,d) =>
+        part(root,new T.SphereGeometry(1,low?10:16,low?6:10),color,x,y,z).scale.set(w,h,d);
+      const drum = (color,y,r,h) =>
+        part(root,new T.CylinderGeometry(r,r,h,16),color,0,y,0);
+      const moving = new T.Group();
+      if (track.theme === 'sink' || track.theme === 'stove') {
+        const sink=track.theme==='sink';
+        const mark=track.hazards.find(h=>h.type===(sink?'bubbles':'burner'));
+        if (sink) {
+          for(let j=0;j<6;j++) drum(j%2?blue:white,.15+j*.27,1.27,.26);
+          box(root,blue,0,2.26,.75,.34,2.78,.34);
+          box(root,blue,0,3.55,0,.34,.35,1.77);
+          box(root,cream,0,3.37,-.74,.43,.28,.43);
+          box(root,berry,0,3.88,.72,1.07,.17,.23);
+          round(cream,0,3.9,.72,.21,.19,.21);
+          box(moving,0x66dcff,0,-.85,0,.21,1.7,.21);
+          moving.position.set(0,3.44,-.72);
+        } else {
+          round(berry,0,1.15,0,1.21,1.12,1.1);
+          part(root,new T.TorusGeometry(.95,.14,6,18),cocoa,0,2.2,0);
+          drum(cream,2.11,.78,.2);
+          round(cocoa,0,2.38,0,.24,.23,.24);
+          round(cream,0,1.16,-1.04,.55,.55,.11);
+          moving.position.set(0,1.16,-1.19);
+          box(moving,cocoa,0,.18,0,.11,.53,.08);
+        }
+        if (mark) actors.push((r,still)=>{
+          const t=Math.max(0,r.tick)+mark.phase;
+          if(sink) moving.scale.y=t%210<105?1:t%210>=180 ? .5 : .1;
+          else moving.rotation.z=t%240>=142?1:t%240>=104?0:-1;
+        });
+      }
+      bake(root);
+      if (moving.children.length) { bake(moving); root.add(moving); }
+    }
+  }
 }

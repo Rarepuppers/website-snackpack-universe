@@ -754,3 +754,33 @@ button.home-row { padding: 4px 9px; }
   [data-screen="garage"] :is(.brand, #intro) { display: none; }
   [data-screen="garage"] .garage { max-height: 33vh; }
 }
+
+/* The result text and actions stay available throughout the salute. */
+#cup-stand:not([hidden]) {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end;
+  margin:10px auto 0; max-width:370px; gap:3px;
+}
+#cup-stand div { text-align:center; }
+#cup-stand img { width:56px; height:42px; object-fit:contain; display:block; margin:auto; }
+#cup-stand strong {
+  display:block; background:#c4d6e0; color:#382519; border-radius:9px 9px 3px 3px;
+  padding:6px 1px 11px; font-size:.76em; overflow-wrap:anywhere;
+}
+#cup-stand div:nth-child(2) strong { background:#ffce60; padding-bottom:24px; }
+#cup-stand div:last-child strong { background:#ecae83; padding-bottom:5px; }
+#cup-stand [data-player] strong { box-shadow:inset 0 0 0 3px #26816e; }
+@media (prefers-reduced-motion:no-preference) {
+  #cup-stand.salute div:nth-child(2) img { animation:kart-salute .52s ease-out both; }
+}
+@keyframes kart-salute { 45% { transform:translateY(-8px) rotate(-7deg); } }
+@media (max-height:600px), (max-width:350px) {
+  #cup-stand img { display:none; }
+  #cup-stand strong { font-size:.69em; }
+}
+
+#pit-tip { margin:0 0 8px; text-align:left; }
+#pit-tip summary { display:flex; gap:8px; align-items:center; cursor:pointer; min-height:44px; font-weight:800; }
+#pit-tip summary::after { content:'+'; margin-left:auto; font-size:1.25em; }
+#pit-tip[open] summary::after { content:'−'; }
+#pit-tip[open] .pit-eyes { transform:translate(2px,1px); }
+#pit-note { margin:4px 0; line-height:1.35; }

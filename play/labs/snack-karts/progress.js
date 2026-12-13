@@ -8,6 +8,7 @@ export const GARAGE = [
   { id:'cream', slot:'wheels', name:'Cream wheels', price:80, color:'#f9dda2' },
   { id:'blue-rims', slot:'wheels', name:'Blue rims', price:100, stars:5, color:'#67cdfa' },
   { id:'spark', slot:'trail', name:'Spark trail', free:true },
+  { id:'honey', slot:'trail', name:'Honey trail', free:true, ribbon:true, color:'#ffb326' },
   { id:'mint-trail', slot:'trail', name:'Mint trail', price:110, stars:6, color:'#9fffb2' },
   { id:'indigo', slot:'trail', name:'Indigo trail', price:125, stars:9, color:'#a9a1ff' },
   { id:'signature', slot:'body', name:'Signature kart', free:true },
@@ -25,7 +26,7 @@ export function addStars(save, track, earned) {
 }
 
 export function garageAvailable(save, item, native, paid) {
-  return (!item.kitchen || save.kitchenComplete) && (!item.native || native) && (!item.paid || paid) && starTotal(save) >= (item.stars ?? 0);
+  return (!item.ribbon || save.breakfastRibbon) && (!item.kitchen || save.kitchenComplete) && (!item.native || native) && (!item.paid || paid) && starTotal(save) >= (item.stars ?? 0);
 }
 
 export function equipment(save, native, paid) {

@@ -1,3 +1,4 @@
+import { finishFlags } from './finish.js';
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
 import { readGhostPose } from './ghost.js';
@@ -194,7 +195,7 @@ function setPiece(scene, prototype, point, angle, size = 1) {
   return instance;
 }
 
-function vergePosition(track, s, side, verge, radius) {
+export function vergePosition(track, s, side, verge, radius) {
   const sceneryEdge = Math.max(track.roadEdge, track.edgeAt(s, side));
   const clearance = sceneryEdge + radius + 0.12;
   for (const extra of [0, 0.5, 1, 1.9]) {
@@ -487,7 +488,12 @@ function buildCourse(scene, track, models, low = false) {
         bakeryExit[0]*track.length, (bakeryExit[1]-bakeryExit[0])*track.length));
     }
   }
-  return { hazards, animate:kitchenScene(scene,track,low,vergePosition) };
+  const flags = finishFlags(scene,track,low);
+  const kitchenMotion = kitchenScene(scene,track,low,vergePosition);
+  return { hazards, animate(race, reduced) {
+    flags(race,reduced);
+    kitchenMotion(race,reduced);
+  } };
 }
 
 function makeParticles(scene, textures) {
@@ -665,6 +671,7 @@ function makeKart(scene, models, textures, racer, low) {
       const bounce = !reducedMotion && kart.boost > 0 ? Math.max(0,1 - (kart.boostSource-kart.boost)*6) : 0;
       root.scale.y *= 1 - .08 * bounce;
       driver.rotation.z = reducedMotion ? 0 : kart.finish !== null ? .15*Math.sin(clock*12) : kart.slip * 0.68;
+      head.rotation.x = breaking ? -.25 * Math.sin(Math.PI * breakAge / .16) : 0;
       head.rotation.y = reducedMotion ? 0 : -kart.slip * 0.48;
       const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
       for (const spark of sparks) {
