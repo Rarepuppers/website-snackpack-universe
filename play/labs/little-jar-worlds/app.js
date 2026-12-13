@@ -5,8 +5,8 @@
 // Everything the player does is an event in one log. The jar is rebuilt by
 // replaying the log (load, undo and the timelapse all use the same path).
 import * as THREE from "./vendor/three.module.min.js";
-import { Ground, MATERIALS, MAT_IDS, R, FLOOR } from "./ground.js";
-import { PROPS, PROP_IDS, buildProp, setPropLight } from "./props.js";
+import { Ground, GROUND_U, MATERIALS, MAT_IDS, R, FLOOR } from "./ground.js";
+import { PROPS, PROP_IDS, PROP_UNIFORMS, buildProp, setPropLight } from "./props.js";
 import { Stage, MOODS, JAR, rimSockets } from "./scene.js";
 import * as sfx from "./audio.js";
 
@@ -22,7 +22,8 @@ stage.scene.add(jarRoot);
 const RIM = rimSockets();
 
 // ---------- moss shells over the ground surface ----------
-const SHELLS = stage.quality === "high" ? 8 : 4;
+ground.buildDetail(stage.quality === "high");
+const SHELLS = stage.quality === "high" ? 12 : 5;
 for (let k = 1; k <= SHELLS; k++) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const u = { value: k / SHELLS };
@@ -31,10 +32,10 @@ for (let k = 1; k <= SHELLS; k++) {
     sh.uniforms.shell = u;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float moss; varying float vMoss; varying vec3 vWp; uniform float shell;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMoss = moss; transformed += objectNormal * shell * 0.016 * moss;\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMoss = moss; vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz; float clv = 0.55 + 0.9 * fract(sin(dot(floor(wq.xz * 18.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.5;\ntransformed += objectNormal * shell * 0.02 * moss * clv * smoothstep(" + R.toFixed(3) + ", " + (R - 0.05).toFixed(3) + ", length(position.xz)); // flat at the glass so the layer band meets it\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vMoss; varying vec3 vWp; uniform float shell;\nfloat mh(vec2 p){ return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }")
-      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat n = mh(vWp.xz * 300.0);\nif (vMoss < 0.5 || n < shell * 0.9) discard;\ndiffuseColor.rgb *= 0.55 + 0.75 * shell;");
+      .replace("#include <color_fragment>", "#include <color_fragment>\nvec2 cq = vWp.xz * 18.0; vec2 ci = floor(cq), cf = fract(cq); cf = cf * cf * (3.0 - 2.0 * cf);\nfloat clump = mix(mix(mh(ci), mh(ci + vec2(1, 0)), cf.x), mix(mh(ci + vec2(0, 1)), mh(ci + vec2(1, 1)), cf.x), cf.y);\nfloat n = mh(vWp.xz * 340.0);\nif (vMoss < 0.5 || n < shell * (0.7 + 0.35 * (1.0 - clump))) discard;\ndiffuseColor.rgb *= mix(vec3(0.85, 0.95, 0.75), vec3(1.12, 1.08, 0.72), clump) * (0.5 + 0.8 * shell);");
   };
   const mesh = new THREE.Mesh(ground.surfaceGeo, m);
   mesh.receiveShadow = true;
@@ -232,7 +233,7 @@ let carry = null; // { type, id, ghost, place, armed, rot, sc, lastSnap }
 function startCarry(type, id = null) {
   endCarry();
   const ghost = buildProp(type);
-  ghost.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
+  ghost.traverse((o) => { if (o.isMesh) { if (o.userData.blob) o.visible = false; else { o.material = ghostMat; o.castShadow = false; } } });
   ghost.visible = false;
   stage.scene.add(ghost);
   const rec = id ? props.get(id).rec : null;
@@ -626,7 +627,7 @@ function frame(now) {
   for (const { rec, obj } of props.values()) {
     const def = PROPS[rec.t];
     if (rec.p == null) {
-      obj.position.y = ground.heightAt(rec.x, rec.z);
+      obj.position.y = ground.heightAt(rec.x, rec.z) - 0.012; // settle into the ground a little
       if (def.align) { ground.normalAt(rec.x, rec.z, tmpV); obj.quaternion.setFromUnitVectors(upV, tmpV).multiply(tmpQ.setFromAxisAngle(upV, rec.r)); }
     }
     if (def.resident || obj.userData.pop) {
@@ -635,17 +636,18 @@ function frame(now) {
       if (obj.userData.hop) { obj.userData.hop += dt * 2.2; const h = obj.userData.hop; off = Math.sin(Math.min(1, h) * Math.PI) * 0.12; if (h >= 1) { obj.userData.hops = (obj.userData.hops || 1) - 1; obj.userData.hop = obj.userData.hops > 0 ? 0.001 : 0; } }
       let sc = 1;
       if (obj.userData.pop) { obj.userData.pop = Math.min(1, obj.userData.pop + dt * 5); const p = obj.userData.pop; sc = 1 + Math.sin(p * Math.PI) * 0.18 - (1 - p) * 0.6; if (p >= 1) obj.userData.pop = 0; }
-      for (const c of obj.children) if (c.isMesh) { c.position.y = off; c.scale.set(sc, sc * sy, sc); }
+      for (const c of obj.children) if (c.isMesh && !c.userData.blob) { c.position.y = off; c.scale.set(sc, sc * sy, sc); }
     }
     if (def.light) {
-      setPropLight(obj, rec.on, stage.night);
-      if (rec.on) lamps.push({ pos: obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)), color: def.light.color, power: def.light.power });
+      setPropLight(obj, rec.on, stage.night, t);
+      if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
   lamps.sort((a, b) => a.pos.distanceToSquared(stage.orbit.target) - b.pos.distanceToSquared(stage.orbit.target));
   stage.setLamps(lamps);
   sfx.rain(stage.mood.rain);
   stage.update(dt);
+  GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
   stage.render();
   if (!replay) { updateOrder(); placeSelbar(); }
   // frame timing
