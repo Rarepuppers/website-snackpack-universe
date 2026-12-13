@@ -36,7 +36,7 @@ const COLORS = {
   roll: "#6e3b1c", arrow: "#f08a24", sprinkle: "#ef5f9c", biscuit: "#b8742f", mini: "#7d4420",
   jelly: "#8e44b8", flap: "#8f5228", kernel: "#d98a1a", spitter: "#6b2f0e", shot: "#f2d36b", blob: "#c56a12",
   champ: "#ffc93c", frozen: "#bfe9ff",
-  chili: "#e8412c", soda: "#4fb3f0", vortex: "#e8a33a", freeze: "#7fd3ff", popcorn: "#f7e7a8", shock: "#d9572b",
+  glaze: "#ffbd19", chili: "#e8412c", soda: "#4fb3f0", vortex: "#e8a33a", freeze: "#7fd3ff", popcorn: "#f7e7a8", shock: "#d9572b",
   warn: "#ee4d3a"
 };
 
@@ -634,6 +634,16 @@ export class Renderer {
       std("#ffd86b", { transparent: true, opacity: 0.28, emissive: "#ffc93c", emissiveIntensity: 0.4, depthWrite: false }));
     this.shieldMesh.position.y = 0.35;
     this.player.add(this.shieldMesh);
+    // A shrinking gold perimeter shows Glaze time without covering the hero.
+    this.glazeClock = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.82, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#ffde36" }));
+    this.glazeClock.position.y = 0.035;
+    this.glazeClock.visible = false;
+    this.glazeEdge = new THREE.Mesh(new THREE.RingGeometry(0.665, 0.855, 60).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#65360e" }));
+    this.glazeEdge.position.y = 0.032;
+    this.glazeEdge.visible = false;
+    this.player.add(this.glazeClock, this.glazeEdge);
     // Graze glow ring on the table.
     this.grazeRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40),
       new THREE.MeshBasicMaterial({ color: "#fff2a8", transparent: true, opacity: 0, depthWrite: false }));
@@ -802,6 +812,22 @@ export class Renderer {
         for (const [x, z] of [[0, 0], [0.08, 0.05], [-0.07, 0.06], [0.04, -0.08], [-0.06, -0.05]]) { const m = new THREE.Mesh(k, pop); m.position.set(x, 0.18, z); g.add(m); }
         return g;
       },
+      glaze: () => {
+        const g = new THREE.Group();
+        const gold = std("#ffba0d", { emissive: "#ef7600", emissiveIntensity: 0.45, roughness: 0.22 });
+        const icing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.10, 10, 28), gold);
+        icing.rotation.x = -Math.PI / 2;
+        icing.castShadow = true;
+        g.add(icing);
+        const sugar = std("#fff5ce"), sprinkle = new THREE.BoxGeometry(0.08, 0.035, 0.035);
+        for (let i = 0; i < 7; i++) {
+          const a = i * Math.PI * 2 / 7, bit = new THREE.Mesh(sprinkle, sugar);
+          bit.position.set(Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19);
+          bit.rotation.y = a;
+          g.add(bit);
+        }
+        return g;
+      },
       shock: () => {
         // A spice jar with a red lid.
         const g = new THREE.Group();
@@ -907,10 +933,17 @@ export class Renderer {
     // Syrup Vortex discs.
     const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
     this.vortexPool = [];
+    // The swirl shrinks just before collapse. Keep the cube catch radius visible.
+    const rim = new THREE.RingGeometry(0.988, 1, 64).rotateX(-Math.PI / 2);
+    const sugar = new THREE.MeshBasicMaterial({ color: "#ff90d3", transparent: true, opacity: 0.8, depthWrite: false });
+    this.cycloneRims = [];
     for (let i = 0; i < 4; i++) {
       const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), swirlMat);
       d.position.y = 0.03; d.visible = false;
       this.scene.add(d); this.vortexPool.push(d);
+      const edge = new THREE.Mesh(rim, sugar);
+      edge.visible = false;
+      this.scene.add(edge); this.cycloneRims.push(edge);
     }
     // Landing ring for the Jelly Mould.
     this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -1269,6 +1302,13 @@ export class Renderer {
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
     let iced = 0;
+    this.glazeEdge.visible = this.glazeClock.visible = g.glazeFrames > 0;
+    if (this.glazeClock.visible) {
+      const count = Math.ceil(60 * g.glazeFrames / g.glazeDuration) * 6;
+      this.glazeClock.geometry.setDrawRange(0, count);
+      this.glazeEdge.geometry.setDrawRange(0, count);
+      this.glazeClock.material.color.set(g.glazeFrames <= 30 ? "#fffbee" : "#ffde36");
+    }
     this.shieldMesh.visible = g.shield;
     this.shieldMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.03);
     this.grazeRing.material.opacity = g.grazing ? opts.reduceMotion ? 0.65 : 0.55 + Math.sin(t * 20) * 0.2 : Math.max(0, this.grazeRing.material.opacity - frameDt * 3);
@@ -1594,7 +1634,12 @@ export class Renderer {
     this.droplets.count = droplets;
     if (droplets) this.droplets.instanceMatrix.needsUpdate = true;
     this.vortexPool.forEach((d, i) => {
-      const v = g.vortices[i];
+      const v = g.vortices[i], rim = this.cycloneRims[i];
+      rim.visible = !!v && !!g.cycloneReady;
+      if (rim.visible) {
+        rim.position.set(sx(v.x), 0.04, sz(v.y));
+        rim.scale.setScalar(v.R);
+      }
       d.visible = !!v;
       if (!v) return;
       d.position.set(sx(v.x), 0.03, sz(v.y));

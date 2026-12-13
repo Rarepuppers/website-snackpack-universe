@@ -434,3 +434,14 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
   .home-panel .seg small { display: none; }
   .home-panel .mode small { font-size: .72rem; }
 }
+
+/* Keep damage feedback in the existing HUD, away from the escape lane. */
+.bossbar.hit i { outline: 2px solid #562814; }
+.bossbar.hit em { background: #b43622; }
+.recipe-book li { display: flex; gap: 10px; align-items: center; padding: 9px 0; line-height: 1.4; }
+.recipe-book li + li { border-top: 1px solid #dec7a4; }
+.recipe-book li .rank-art { width: 42px; height: 42px; flex: none; }
+.recipe-book span, .recipe-book strong { display: block; }
+.recipe-book strong, .card .recipe-hint { color: #643d85; font-weight: 800; }
+.glaze-time, .next .chip.glaze { color: #482709; background: #ffe37a; }
+.glaze-time { grid-column: 1 / -1; justify-self: center; padding: 3px 10px; border-radius: 16px; font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; }
