@@ -174,6 +174,7 @@ async function start() {
       else ui.hub.click();
     }
   });
+  if (native) storage = native.progress;
   const save = readSave(storage, levels);
   save.dailyRecipeStart ??= dailyRecipeStart(save,dates[0]);
   for (const [i,level] of levels.entries()) {

@@ -6,15 +6,27 @@ export async function nativeSession(storage, onMessage) {
   let finish;
   const initialized = new Promise((resolve) => { finish = resolve; });
   let access = false;
+  let started = false;
+  // The loopback port changes on cold launch. WebView storage may be
+  // unavailable or empty. Always hydrate from the native snapshot first.
+  const session = new Map();
+  const progress = {
+    getItem(key) { return session.get(key) ?? null; },
+    setItem(key, value) {
+      session.set(key, value);
+      try { storage?.setItem(key,value); } catch { /* Native owns persistence. */ }
+    },
+  };
   window.NeatPackBridge = {
     start({ save, fullGame, active = true } = {}) {
-      if (typeof save==='string') {
+      if (started) return;
+      started = true;
+      if (typeof save==='string') progress.setItem('neatpack_save_v1',save);
+      else {
         try {
-          const device = JSON.parse(save);
-          const page = JSON.parse(storage?.getItem('neatpack_save_v1') ?? 'null');
-          if (device?.v===1 && Number.isFinite(device.savedAt) &&
-              (!page || (page.savedAt ?? 0)<device.savedAt)) storage?.setItem('neatpack_save_v1',save);
-        } catch { /* The browser can still keep an in-memory save. */ }
+          const previous = storage?.getItem('neatpack_save_v1');
+          if (previous) session.set('neatpack_save_v1',previous);
+        } catch { /* Fresh install without WebView storage. */ }
       }
       access = fullGame===true;
       finish();
@@ -31,12 +43,12 @@ export async function nativeSession(storage, onMessage) {
   // Android and iOS can install the bridge at different points in the page load.
   send('ready');
   const retry = setInterval(() => send('ready'),180);
-  let timeout;
+  // A backgrounded WebView can outlive any fixed deadline. Starting a
+  // blank game here would immediately save it over the real snapshot.
   try {
-    await Promise.race([initialized,new Promise((resolve) => { timeout=setTimeout(resolve,3500); })]);
+    await initialized;
   } finally {
-    clearTimeout(timeout);
     clearInterval(retry);
   }
-  return { send, get fullGame() { return access; } };
+  return { send, progress, get fullGame() { return access; } };
 }
