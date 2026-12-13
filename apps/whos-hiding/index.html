@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who’s Hiding? Seek &amp; Find | SnackPack Universe</title>
+<meta name="description" content="Spot Pork-ulele at the Harvest Fair. Watch the gameplay trailer and explore Who’s Hiding? Seek &amp; Find for iPhone and iPad.">
+<link rel="canonical" href="https://www.snackpackuniverse.com/apps/whos-hiding/">
+<meta name="apple-itunes-app" content="app-id=6846215690">
+<meta property="og:title" content="Who’s Hiding? Seek &amp; Find">
+<meta property="og:image" content="https://www.snackpackuniverse.com/apps/whos-hiding/poster.jpg">
+<link rel="icon" href="./icon.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"VideoObject",
+  "name":"Who’s Hiding? Seek & Find | Can you spot the pink pig?",
+  "description":"Find Pork-ulele at the Harvest Fair, explore Honey Harbour and discover a secret at the pond.",
+  "thumbnailUrl":"https://www.snackpackuniverse.com/apps/whos-hiding/poster.jpg",
+  "uploadDate":"2026-12-13T01:07:54Z",
+  "duration":"PT33S",
+  "embedUrl":"https://www.youtube-nocookie.com/embed/99FLcnzns0c"
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(1160px,90%);color:#372523;background:#fff8e9;font:18px/1.5 'DM Sans',sans-serif}
+a{color:#8c341d;text-underline-offset:4px}
+header,footer,figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
+header,footer{padding:24px 0}
+header a:first-child{font: bold 21px Fraunces,serif;color:inherit;text-decoration:none}
+main{border-block:2px dashed #dfc9aa;display:grid;grid-template-columns: 35% 1fr;gap:5%;align-items:center;padding:clamp(28px,6vw,85px) 0}
+.icon{width:85px;border-radius:23%;transform:rotate(-6deg);box-shadow:0 4px #372523}
+h1{font: bold clamp(42px,5.2vw,70px)/1 Fraunces,Georgia,serif;letter-spacing:-.045em;margin:18px 0}
+h1 span{display:block;color:#af411e;font-size:.64em;margin-top:8px}
+.store{display:inline-block;padding:13px 22px;background:#234f43;color:white;border-radius:40px;text-decoration:none;font-weight:bold;box-shadow:0 4px #142f28}
+small{display:block;margin-top:20px}
+figure{margin:0}
+.player{display:block;position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 5px #372523;outline:3px solid #372523}
+.player img,iframe{display:block;width:100%;height:100%;border:none}
+.player a:after{content:"▶";display:grid;place-items:center;position:absolute;inset:0;margin:auto;background:#ffe283;color:#372523;width:72px;height:72px;font-size:32px;border-radius:50%;border:3px solid;box-shadow:0 4px}
+.player a:is(:hover,:focus):after{background:white;transform:scale(1.12)}
+figcaption{margin-top:18px}
+@media(max-width:840px){
+main{display:flex;flex-direction:column;gap:28px;align-items:stretch}
+.icon{float:right;width:19%;max-width:82px}
+h1{font-size:min(10vw,56px);margin-top:0}
+.player a:after{width:52px;height:52px;font-size:24px}
+}
+</style>
+</head>
+<body>
+<header><a href="/">SnackPack Universe</a><a href="/apps/">All apps</a></header>
+<main>
+<section>
+<img class="icon" src="./icon.png" alt="">
+<h1>Who’s Hiding?<span>Seek &amp; Find</span></h1>
+<p>Can you spot the pink pig at the Harvest Fair? Zoom in, tap the pond and see who pops up. Collect stickers and earn a postcard from each host.</p>
+<a class="store" href="https://apps.apple.com/app/id6846215690">Play on iPhone or iPad</a>
+<small>Bakery Hills, Daily Hunt and four Storybook hunts are free. One optional Full Game purchase opens Honey Harbour, Chilli Ridge and Snackville.</small>
+</section>
+<figure>
+<div class="player"><a href="https://www.youtube.com/watch?v=99FLcnzns0c" aria-label="Play the Who’s Hiding? gameplay trailer on YouTube"><img src="./poster.jpg" width="1440" height="810" alt=""></a></div>
+<figcaption>Trailer · YouTube loads when you press play.<a href="https://www.youtube.com/watch?v=99FLcnzns0c">Watch on YouTube</a></figcaption>
+</figure>
+</main>
+<footer><a href="https://www.youtube.com/shorts/rP3jY3GLfuU">Find Mabel Crumb in the YouTube Short</a><a href="/privacy/whos-hiding/">Privacy</a></footer>
+<script>
+document.querySelector('.player a').addEventListener('click', function(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  const frame = document.createElement('iframe')
+  frame.src = 'https://www.youtube-nocookie.com/embed/99FLcnzns0c?autoplay=1&rel=0'
+  frame.title = 'Who’s Hiding? gameplay trailer'
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+  frame.allowFullscreen = true
+  this.replaceWith(frame)
+  frame.focus()
+})
+</script>
+</body>
+</html>
