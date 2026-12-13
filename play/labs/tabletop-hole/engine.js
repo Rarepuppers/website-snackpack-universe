@@ -970,8 +970,19 @@
       return true;
     };
     function put(type, x, y, a, stage) { placed.push({ type: type, x: x, y: y, a: a, stage: stage,
-      rr: PROPS[type].reachR * (type === "golden" && level.bigGolden ? BIG_GOLDEN : 1) }); }
+      rr: PROPS[type].reachR * (type === level.prop && level.prizeScale ? level.prizeScale : type === "golden" && level.bigGolden ? BIG_GOLDEN : 1) }); }
     function section(def, area, stage) {
+      if (def.cart) {
+        const path = def.cart;
+        put(def.prop,path.x+path.span,path.y,0,stage);
+        placed[placed.length-1].cart = true;
+      }
+      if (def.tray) {
+        for (var row=0;row<3;row++) for (var col=0;col<2;col++) {
+          put("cookie",def.tray.x + (col-.5)*.62,def.tray.y + (row-1)*.62,0,stage);
+          placed[placed.length-1].onTray = true;
+        }
+      }
       (def.pieces || []).forEach(function (p) { put(p[0], p[1], p[2], p[3] || 0, stage); });
       (def.stacks || []).forEach(function (xy) {
         for (var i = 0; i < COOKIE_STACK_SIZE; i++) {
@@ -1041,6 +1052,70 @@
     return placed;
   }
 
+  // A side table, never indexed as a campaign level. The left-hand picnic
+  // route alone contains enough mass for the prize without tipping the tray.
+  var TIPPING_TRAY = {
+    parent:"bakery-first-order", id:"bakery-tray-v1", name:"Mabel’s Tipping Tray", host:"Mabel Crumb",
+    line:"Eat the giant muffin! Take the picnic path or fill my ticket to tip the cookie tray.",
+    table:{w:7,h:10}, start:{x:0,y:3.7}, seed:402, time:60, goal:"prop", prop:"muffin",
+    tray:{x:2.5,y:-1.65,delay:.45}, order:{strawberry:3,sugar:2}, prizeScale:1.24,
+    pieces:[["muffin",0,-3.95],["strawberry",.6,2.55],["strawberry",1,2.2],["strawberry",1.4,1.85],
+      ["sugar",1.8,1.25],["sugar",1.8,.85],["crumb",0,3.7]],
+    groups:[["crumb",52,0,3.45,1.1],["chip",35,0,2.2,1.1],["blueberry",40,0,1,1.1],
+      ["raspberry",44,.2,-.7,1.05],["egg",14,.25,-2.1,1.1],["macaron",12,-1.5,2.3,.98],
+      ["egg",15,-2.45,1,.88],["cookie",10,-2.35,-.65,1.1],["cupcake",12,-2.3,-2.7,1.25],
+      ["macaron",10,-1.35,-3.95,.75],["blueberry",22,-2.55,3.9,.85]]
+  };
+
+  // Separate from the campaign arrays, so replays never change stars or pars.
+  function remix(parent, config) {
+    const base = [...LEVELS,...Object.values(PAID_LEVELS).flat()].find(l => l.id === parent);
+    return {
+      parent, world:base.world, host:base.host, table:base.table, start:base.start,
+      time:base.time, groups:base.groups, fill:base.fill, ...config
+    };
+  }
+  var REMIXES = [
+    TIPPING_TRAY,
+    remix("bakery-last-delivery", {
+      id:"cake-cart-v1", name:"Last Cake Cart", seed:2402, goal:"prop", prop:"cake",
+      line:"Catch the cake cart! Sweep the cupcakes on the inside bend or take the whisk around the outside.",
+      cart:{x:0,y:-2.55,span:2.18,rise:1.62,period:10},
+      pieces:[["crumb",0,4.6],["pickup_whisk",3.2,.65],["cupcake",-.7,-2.55],
+        ["cupcake",0,-2.55],["cupcake",.7,-2.55],["soda",-2.6,.9]]
+    }),
+    remix("harbour-honey-tea", {
+      id:"bell-berth-v1", name:"Bell at the Berth", seed:2403, goal:"order",
+      line:"Bring my teapot and tea case. Eat the ship’s bell to swing the bridge over the honey, or go round the edge.",
+      order:{teapot:1,tea_case:1}, bridge:true, honey:[[0,0,1.5,.9]],
+      pieces:[["crumb",0,4.65],["ships_bell",0,2.25],["pickup_syrup",3.1,-2.8],
+        ["teapot",-1.5,-4.2],["tea_case",1.5,-4.2]],
+      fill:[["lemon",22],["pretzel",30],["oyster",22],["fish_chips",14]]
+    }),
+    remix("harbour-three-berths", {
+      id:"ferry-v1", name:"High Tide Delivery", seed:2404, goal:"order",
+      line:"Meet all three cargo rafts at the docks. A missed delivery always comes back.",
+      order:{float_crate:3}, docks:true, ferry:true,
+      pieces:[["crumb",0,4.65],["pickup_whisk",2.85,3.4]],
+      drifts:[[0,.5,2.95,{cargo:"macaron",rate:.75,phase:0}],
+        [0,-1.85,2.95,{cargo:"lemon",rate:.9,phase:Math.PI}],
+        [0,-4.15,2.95,{cargo:"pretzel",rate:1.1,phase:0}]]
+    }),
+    remix("ridge-first-stack", {
+      id:"two-pops-v1", name:"Two Pops", seed:2405, goal:"chain", linked:true,
+      line:"Pop the marked pair together, or take one side at a time. Swallow all six loose crates.",
+      stacks:[[-2.1,-3,"pepper_crate"],[2.1,-3,"pepper_crate"]],
+      pieces:[["crumb",0,4.65],["soda",-1.12,-1.7],["soda",1.12,-1.7],["chilli",2.6,3]]
+    }),
+    remix("ridge-rattle", {
+      id:"closing-v1", name:"Market Closing", seed:2406, goal:"prop", prop:"hand_cart",
+      line:"Pop the soda and clear the three crates. Then catch my trolley. A chilli helps you cut across the market.",
+      cart:{x:0,y:-3.5,span:2.35,rise:1.05,period:7}, crates:3,
+      stacks:[[0,-.45,"pepper_crate"]],
+      pieces:[["crumb",0,4.65],["soda",0,1],["chilli",2.45,1.8],["chilli",-2.5,-1.4]]
+    })
+  ];
+
   function levelById(id) {
     for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id || i === id) return LEVELS[i];
     return LEVELS[0];
@@ -1076,17 +1151,21 @@
       // On most tables the Golden Croissant only fits from size 5.
       var big = t.special === "golden" && level.bigGolden ? BIG_GOLDEN : 0;
       if (big) t = Object.assign({}, t, { w: t.w * big, h: t.h * big, height: t.height * big, minRadius: t.minRadius * big, reachR: t.reachR * big });
+      if (p.type === level.prop && level.prizeScale) {
+        big = level.prizeScale;
+        t = Object.assign({}, t, { r:t.r*big, height:t.height*big, minRadius:t.minRadius*big, reachR:t.reachR*big, mass:t.mass*big*big });
+      }
       var stacked = p.stackIndex != null;
-      var body = world.createBody({ type: stacked ? "static" : p.drift || p.toy ? "kinematic" : "dynamic",
+      var body = world.createBody({ type: stacked ? "static" : p.drift || p.toy || p.cart ? "kinematic" : "dynamic",
         position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
       if (p.stackIndex > 0 || p.rides != null) body.setActive(false);
       fixture(body,t);
       body.setSleepingAllowed(true);
       body.setAwake(false);
       // Places not reached yet share the same coordinates, so keep them out.
-      var hidden = Boolean(p.boxedIn || level.layers && p.stage > 0);
+      var hidden = Boolean(p.onTray || p.boxedIn || level.layers && p.stage > 0);
       if (hidden) body.setActive(false);
-      return { hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+      return { onTray:p.onTray, hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift,
         boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo, toy:p.toy };
     });
@@ -1103,6 +1182,13 @@
       frenzy: 0, frenzies: 0, recent: [], sodas: 0, finale: false, events: [], lastSwallow: null
     };
 
+    if (level.cart) {
+      g.cart = props.find(p => p.type === level.prop);
+      g.crates = 0;
+    }
+    if (level.bridge) g.bridgeAt = null;
+    if (level.linked) g.link = { due:null, second:null, fired:false };
+    if (level.tray) g.tray = { tipAt:null, released:false };
     g.toys = props.filter(function (p) { return p.toy; });
     g.toySlow = 0;
     if (level.world) {
@@ -1133,7 +1219,7 @@
     function fitScale() { return g.power?.type === "syrup" ? BALANCE.syrupFit : 1; }
     g.reach = function () { return reach(g.hole.r); };
     g.fits = function (p) {
-      return !p.hidden && !p.stacked && p.rides == null && p.t.minRadius <= g.hole.r * fitScale() &&
+      return !(level.crates && p === g.cart && g.crates < level.crates) && !p.hidden && !p.stacked && p.rides == null && p.t.minRadius <= g.hole.r * fitScale() &&
         (p.t.special !== "finale" || !(level.landmark || level.town?.landmark) || g.landmark);
     };
     g.speed = function () {
@@ -1180,7 +1266,11 @@
       var orderItem = Boolean(level.order && level.order[p.type] > (g.goal.collected[p.type] || 0));
       if (orderItem) {
         g.goal.collected[p.type] = (g.goal.collected[p.type] || 0) + 1;
-        g.goal.progress++;
+        if (!level.tray) g.goal.progress++;
+        else if (g.tray.tipAt == null && Object.keys(level.order).every(key => g.goal.collected[key] >= level.order[key])) {
+          g.tray.tipAt = g.time;
+          emit({type:"tray_tip"});
+        }
       } else if (level.goal === "clear" || (level.goal === "chain" && p.stackIndex != null) ||
           (level.goal === "prop" && p.type === level.prop)) {
         g.goal.progress++;
@@ -1198,18 +1288,37 @@
       }
       emit({ type: "swallow", i: p.i, prop: p.type, x: p.x, y: p.y, mass: p.t.mass, size: p.t.minRadius / g.hole.r, orderItem: orderItem });
       if (p.t.special === "golden") { g.golden = true; emit({ type: "golden" }); }
-      if (p.t.special === "soda") burst(p.x, p.y);
+      if (level.crates && p.stackIndex != null) g.crates++;
+      if (level.bridge && p.type === "ships_bell") {
+        g.bridgeAt = g.time;
+        emit({type:"bridge"});
+      }
+      if (p.t.special === "soda" && !p.spent) {
+        if (g.link && !g.link.second) {
+          const other = props.find(item => item.alive && item.type === "soda");
+          if (other) {
+            const pos = other.body.getPosition();
+            if (Math.hypot(pos.x-p.x,pos.y-p.y) <= BALANCE.sodaRadius + g.hole.r) {
+              g.link.second = other;
+              g.link.due = g.time + .32;
+            }
+          }
+        }
+        burst(p.x, p.y);
+      }
+      // Capture before replacing the slot. Several bites can share a render frame.
+      const previousPickup = g.power?.type || (g.boostLeft > 0 ? "chilli" : null);
       if (p.t.special === "chilli") {
         g.boostLeft = BALANCE.chilliTime;
         g.power = null;
         if (level.useChilli && !g.goal.usedChilli) { g.goal.usedChilli = true; g.goal.progress++; }
-        emit({ type: "chilli" });
+        emit({ type: "chilli", previousPickup });
       }
       if (p.t.special === "whisk" || p.t.special === "syrup") {
         // One power-up at a time.
         g.power = { type: p.t.special, left: BALANCE.powerTime };
         g.boostLeft = 0;
-        emit({ type: "power", power: p.t.special });
+        emit({ type: "power", power: p.t.special, previousPickup });
       }
       if ((level.landmark || level.town?.landmark) === p.type && !g.landmark) {
         g.landmark = true;
@@ -1273,7 +1382,7 @@
         p.body.applyLinearImpulse({ x: dx / d * k, y: dy / d * k }, pos, true);
         p.body.applyAngularImpulse((((i * 7) % 5) - 2) * 0.02 * k, true);
       }
-      if (toppled && g.goal?.kind === "chain") g.goal.toppled = true;
+      if (toppled && (g.goal?.kind === "chain" || level.crates)) g.goal.toppled = true;
       emit({ type: "soda", x: x, y: y, r: R, toppled: toppled });
     }
 
@@ -1364,6 +1473,8 @@
     }
 
     function canContinue() {
+      if (g.tray?.tipAt != null && !g.tray.released) return true;
+      if ((level.linked || level.crates) && props.some(p => p.stacked)) return true;
       if (level.clearHoney && (g.goal.spills || 0) < level.clearHoney && g.honey.some(function (patch) {
         return !patch.cleared && patch.fitsAt <= tierRadius(g.hole.tier);
       })) return true;
@@ -1372,7 +1483,7 @@
       // the current tier's destination radius is reachable even while it eases.
       if (g.stage < layers.length) return true;
       var max = tierRadius(g.hole.tier) * fitScale();
-      return props.some(function (prop) { return prop.alive && !prop.stacked && !prop.boxedIn && prop.rides == null && prop.t.minRadius <= max; });
+      return props.some(function (prop) { return prop.alive && (!prop.onTray || !prop.hidden) && !prop.stacked && !prop.boxedIn && prop.rides == null && prop.t.minRadius <= max; });
     }
 
     // In Zen, the last few props must stay reachable even if the timed layout
@@ -1410,6 +1521,7 @@
       if (g.stage === 0) for (var i = 0; i < g.honey.length; i++) {
         var patch = g.honey[i], dx = g.hole.x - patch.x, dy = g.hole.y - patch.y;
         if (patch.cleared || dx * dx + dy * dy > patch.r * patch.r) continue;
+        if (level.bridge && g.bridgeAt != null && g.time-g.bridgeAt >= .45 && Math.abs(dx) <= .65) continue;
         if (g.hole.r < patch.fitsAt) {
           g.slowed = true;
         } else {
@@ -1424,9 +1536,21 @@
       for (var j = 0; j < g.drifters.length; j++) {
         var p = g.drifters[j];
         if (!p.alive || p.hidden) continue;
-        var x = p.drift.x + Math.sin(g.time * p.drift.rate + p.drift.phase) * p.drift.width;
+        var offset = Math.sin(g.time * p.drift.rate + p.drift.phase);
+        if (level.ferry) offset = Math.max(-1,Math.min(1,offset * 1.16));
+        var x = p.drift.x + offset * p.drift.width;
         p.body.setLinearVelocity({ x: (x - p.body.getPosition().x) / STEP, y: 0 });
       }
+    }
+
+    function moveCart() {
+      const cart = g.cart, path = level.cart;
+      const phase = g.time % path.period / path.period * 2;
+      // Pause at each end of the oval. Freeze in place for the last ten seconds.
+      const angle = (Math.floor(phase)+Math.max(0,(phase%1-.18)/.82))*Math.PI;
+      const pos = cart.body.getPosition();
+      const x = path.x + path.span*Math.cos(angle), y = path.y + path.rise*Math.sin(angle);
+      cart.body.setLinearVelocity(g.left <= 10 ? {x:0,y:0} : {x:(x-pos.x)/STEP,y:(y-pos.y)/STEP});
     }
 
     function moveToys() {
@@ -1478,7 +1602,50 @@
       var len = Math.hypot(ix, iy);
       if (len > 1) { ix /= len; iy /= len; }
       if (level.world) updateWorldMechanic();
+      // A can may have rolled away. Once all bursts are spent, allow the
+      // player to knock a stranded stack over by reaching its base.
+      if ((level.linked || level.crates) && !g.manualClear && !g.link?.due &&
+          !props.some(p => p.alive && p.type === "soda" && !p.spent)) {
+        g.manualClear = true;
+        if (props.some(p => p.stacked)) emit({type:"stack_rescue"});
+      }
+      if (g.manualClear) {
+        for (const p of props) {
+          if (!p.stacked || p.stackIndex !== 0) continue;
+          const pos = p.body.getPosition();
+          if (Math.hypot(pos.x-h.x,pos.y-h.y) > h.r+p.t.minRadius) continue;
+          for (const part of props) {
+            if (part.stacked && Math.hypot(part.x-p.x,part.y-p.y)<.01) releaseCookie(part,1,0);
+          }
+          g.goal.toppled = true;
+          emit({type:"toy_bonk"});
+        }
+      }
+      if (g.cart?.alive) moveCart();
+      if (g.link?.due != null && g.time >= g.link.due) {
+        const second = g.link.second;
+        g.link.due = null;
+        if (second.alive) {
+          // The signal fires one burst. Leave the empty can to be eaten normally.
+          second.spent = true;
+          g.link.fired = true;
+          const pos = second.body.getPosition();
+          burst(pos.x,pos.y);
+          emit({type:"linked_pop"});
+        }
+      }
       moveToys();
+      if (g.tray && !g.tray.released && g.tray.tipAt != null && g.time >= g.tray.tipAt + level.tray.delay) {
+        g.tray.released = true;
+        props.forEach(function (p) {
+          if (!p.onTray) return;
+          p.hidden = false;
+          p.body.setActive(true);
+          p.body.setLinearVelocity({x:-6.5, y:(p.y-level.tray.y)*1.4});
+          p.body.setAngularVelocity(4);
+        });
+        emit({type:"tray_drop"});
+      }
       var sp = g.speed();
       h.vx = ix * sp; h.vy = iy * sp;
       var inset = h.r; // the pit never pokes past the table edge
@@ -1685,6 +1852,6 @@
     TOWN_BAKERY: TOWN_BAKERY, layersOf: layersOf, STEP: STEP, RULES_VERSION: RULES_VERSION, BALANCE: BALANCE, PROPS: PROPS, LEVELS: LEVELS, PLAYTESTS: PLAYTESTS, WORLD_TESTS: WORLD_TESTS, PAID_LEVELS: PAID_LEVELS, BLITZ: BLITZ, BAKERY_BLITZ: BAKERY_BLITZ,
     tierRadius: tierRadius, tierMass: tierMass, createGame: createGame, botInput: botInput, hash: hash, rng: rng,
     dailyPlate: dailyPlate, EAT_IT_ALL:EAT_IT_ALL, LOCAL_FOOD:LOCAL_FOOD,
-    CHRISTMAS:CHRISTMAS, CHRISTMAS_FOOD:CHRISTMAS_FOOD
+    REMIXES:REMIXES, TIPPING_TRAY:TIPPING_TRAY, CHRISTMAS:CHRISTMAS, CHRISTMAS_FOOD:CHRISTMAS_FOOD
   };
 });
