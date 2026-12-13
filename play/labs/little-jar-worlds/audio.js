@@ -1,0 +1,67 @@
+// Little Jar Worlds: synthesised placeholder sounds (Codex replaces these
+// with recorded foley in phase 2). Nothing plays until the first tap.
+let ctx = null, master = null, noise = null, pourGain = null, pourFilter = null, rainGain = null;
+export let muted = false;
+
+function boot() {
+  if (ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  ctx = new AC();
+  master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination);
+  noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noise.getChannelData(0);
+  let b = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = w * 0.6 + b * 2; }
+  // pour loop
+  const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+  pourFilter = ctx.createBiquadFilter(); pourFilter.type = "bandpass"; pourFilter.Q.value = 0.8;
+  pourGain = ctx.createGain(); pourGain.gain.value = 0;
+  src.connect(pourFilter).connect(pourGain).connect(master); src.start();
+  // rain loop
+  const rs = ctx.createBufferSource(); rs.buffer = noise; rs.loop = true; rs.playbackRate.value = 0.7;
+  const rf = ctx.createBiquadFilter(); rf.type = "lowpass"; rf.frequency.value = 1400;
+  rainGain = ctx.createGain(); rainGain.gain.value = 0;
+  rs.connect(rf).connect(rainGain).connect(master); rs.start();
+  return true;
+}
+export function unlock() { if (boot() && ctx.state === "suspended") ctx.resume(); }
+export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.7; }
+
+const POUR = { sand: [3200, 0.22], pebbles: [1800, 0.3], soil: [700, 0.32], moss: [1400, 0.12], smooth: [900, 0.1], scoop: [600, 0.2] };
+export function pour(m, on) {
+  if (!ctx) return;
+  const [f, g] = POUR[m] || POUR.sand, t = ctx.currentTime;
+  pourFilter.frequency.setTargetAtTime(f, t, 0.03);
+  pourGain.gain.setTargetAtTime(on ? g : 0, t, on ? 0.05 : 0.12);
+  if (on && m === "pebbles" && Math.random() < 0.5) tick(2200 + Math.random() * 1800, 0.05, 0.03);
+}
+export function rain(level) { if (ctx) rainGain.gain.setTargetAtTime(level * 0.18, ctx.currentTime, 0.4); }
+
+function tone(freq, dur, gain, type = "sine", slide = 1) {
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function tick(freq, dur, gain) {
+  const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 2;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+export function place(kind) {
+  if (!ctx) return;
+  switch (kind) {
+    case "wood": tone(170, 0.12, 0.35, "sine", 0.7); tick(900, 0.05, 0.2); break;
+    case "ceramic": tone(1900, 0.18, 0.08); tone(2870, 0.12, 0.05); break;
+    case "glass": tone(2600, 0.3, 0.06); tone(3900, 0.2, 0.03); break;
+    case "stone": tone(120, 0.1, 0.3, "triangle", 0.6); tick(1500, 0.05, 0.2); break;
+    case "leaf": tick(4200, 0.12, 0.18); tick(2500, 0.08, 0.1); break;
+    case "frog": tone(260, 0.09, 0.15, "square", 1.4); setTimeout(() => ctx && tone(220, 0.12, 0.12, "square", 1.5), 110); break;
+    default: tick(800, 0.08, 0.2); tone(200, 0.08, 0.12, "sine", 0.8);
+  }
+}
+export function click() { if (ctx) { tick(3000, 0.03, 0.25); tone(1200, 0.04, 0.05); } }
+export function chime() { if (ctx) { tone(880, 0.6, 0.06); setTimeout(() => ctx && tone(1320, 0.7, 0.05), 90); } }
+export function pop() { if (ctx) tone(600, 0.08, 0.1, "sine", 1.8); }

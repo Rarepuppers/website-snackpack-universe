@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Little Jar Worlds (prototype)</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Little Jar Worlds is a cozy terrarium building prototype from SnackPack Studios.">
+<meta name="theme-color" content="#f3e6d0">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/little-jar-worlds/">
+<link rel="icon" type="image/png" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A glass jar on a wooden desk. Pour ground and place things inside it."></canvas>
+
+<header class="top">
+  <button class="order" id="order" aria-label="Fern's postcard"><span class="stamp" aria-hidden="true"></span><span>Fern's postcard</span><b id="order-count">0/4</b></button>
+  <div class="top-right">
+    <button class="icon" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4.5 7A8 8 0 1 1 4 13"/></svg></button>
+    <button class="icon" id="replay" aria-label="Watch the timelapse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button class="icon" id="photo" aria-label="Photo mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="icon" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+
+<p class="hint" id="hint" role="status" hidden></p>
+
+<div class="selbar" id="selbar" hidden>
+  <span id="sel-name"></span>
+  <button id="sel-rot" aria-label="Turn">Turn</button>
+  <button id="sel-size" aria-label="Change size">Size</button>
+  <button id="sel-del" aria-label="Remove">Remove</button>
+</div>
+
+<nav class="tray" id="tray">
+  <div class="tabs" role="tablist">
+    <button class="tab" data-tab="ground" role="tab">Ground</button>
+    <button class="tab" data-tab="props" role="tab">Things</button>
+  </div>
+  <div class="tools" id="tools-ground"></div>
+  <div class="tools things" id="tools-props" hidden></div>
+  <div class="bin" id="bin">Drop here to remove</div>
+</nav>
+
+<div class="photobar" id="photobar">
+  <label>Background blur <input type="range" id="blur" min="0" max="2" step="0.05" value="1"></label>
+  <div class="row"><button class="ghost" id="photo-done">Done</button><button class="primary" id="photo-save">Save photo</button></div>
+</div>
+
+<div class="endcard" id="endcard" hidden><b>Little Jar Worlds</b><span>A cozy terrarium game · coming soon</span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="fps" id="fps" hidden></div>
+
+<div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script type="module" src="app.js"></script>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
