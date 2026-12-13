@@ -74,6 +74,9 @@ export function terrainStep(race, input) {
       race.events.push({type:'exitLine'});
     }
     if (k.lap > run.lap) {
+      const lapTime=race.tick-(run.lastTick??0);
+      if(k.respawns===run.resets)run.bestTime=Math.min(run.bestTime??Infinity,lapTime);
+      run.lastTick=race.tick;
       const count = (run.marks&1) + ((run.marks>>1)&1) + (run.marks>>2);
       run.best = Math.max(count,run.best);
       if (count===3 && k.wallHits===run.walls && k.respawns===run.resets) run.clean=true;

@@ -1,4 +1,4 @@
-import { alignKart, buildTerrain, surfaceRoad, landscape } from './terrain-art.js';
+import { alignKart, buildTerrain, surfaceRoad, landscape, finishStand } from './terrain-art.js';
 import { finishFlags } from './finish.js';
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
@@ -522,10 +522,12 @@ function buildCourse(scene, track, models, low = false, textured = false) {
         {...p,y:-.13},p.angle+Math.PI+.45*reflection,1.18);
     }
   }
+  const cheer=track.terrain && !low ? finishStand(scene,track,vergePosition) : null;
   const flags = finishFlags(scene,track,low);
   const kitchenMotion = kitchenScene(scene,track,low,vergePosition);
   const crossing=track.terrain && buildTerrain(scene,track,low,deck,ground);
   return { hazards, crossing, animate(race, reduced) {
+    cheer?.(race,reduced);
     flags(race,reduced);
     kitchenMotion(race,reduced);
   } };
@@ -712,8 +714,15 @@ function makeKart(scene, models, textures, racer, low) {
       for (const spark of sparks) {
         const scrape = !tier && !reducedMotion && Math.sign(spark.position.x) === kart.wallSide
           ? kart.wallScrape : 0;
-        spark.visible = tier > 0 || scrape > 0.15;
-        if (tier) {
+        const drafting=!tier && !reducedMotion && (kart.draft>=24 || kart.tow>0);
+        spark.visible = tier > 0 || scrape > 0.15 || drafting;
+        if(drafting){
+          spark.material.map=textures.spark[0];
+          spark.material.color.set(0x95f6ff);
+          spark.material.opacity=kart.tow>0 ? .93 : .45;
+          spark.position.z=-.91;
+          spark.scale.x=kart.tow>0 ? 1.5 : .7;
+        } else if (tier) {
           spark.position.z = -0.91;
           spark.material.map = textures.spark[tier - 1];
           spark.material.color.set(racer.trail ?? TIER_LIGHT[tier]);

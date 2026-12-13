@@ -1308,9 +1308,10 @@ function raceFinished() {
       ? 'Place '+(standings(race).indexOf(player)+1)+' of 6 · '+(player.landings??0)+' landings'
       : track.id==='ridge'
       ? line?.clean && finished ? '★ Ridge stamp earned' :
-        'Best lap '+(line?.best ?? 0)+'/3 · Land, drift left and exit through the centre on one lap without hitting walls.'
+        'Goals '+(line?.best ?? 0)+'/3 · Land, drift left and exit through the centre on one lap without hitting walls.'
       : 'Place '+(standings(race).indexOf(player)+1)+' of 6 · Follow a rival, then pull out for a short boost.';
-    panel('result',track.name,result+' · '+message,
+    const best=line?.bestTime ? ' · Best lap '+formatTime(line.bestTime) : '';
+    panel('result',track.name,result+best+' · '+message,
       [['Race again',()=>terrainRace(track.id,track.pack)],['Menu',menu],
        [track.id==='ridge'?'Pretzel Pass':'Crumble Ridge',()=>terrainRace(track.id==='ridge'?'eight':'ridge')]]);
     return;

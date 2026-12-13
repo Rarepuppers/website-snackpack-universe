@@ -297,3 +297,31 @@ export function landscape(course,track,low,ground,verge){
   }
   flush();
 }
+
+// One shared crowd batch. Its position follows the simulation tick so pausing
+// freezes the cheer and a restart restores the same baseline.
+export function finishStand(course,track,verge) {
+  const p=verge(track,9,track.mirror?-1:1,3.2,2.8);
+  if(!p)return null;
+  const {add,flush,batches}=batchGeometry(course);
+  const x=p.x,z=p.z;
+  add(new T.CylinderGeometry(2.35,2.55,p.y+.75,12),0x217173,x,(p.y+.49)/2,z);
+  add(new T.CylinderGeometry(2.37,2.37,.15,12),0xffda89,x,p.y+.64,z);
+  flush();
+  for(let i=0;i<8;i++){
+    const a=2*Math.PI*i/8,u=x+Math.cos(a)*1.62,v=z+Math.sin(a)*1.62;
+    add(new T.SphereGeometry(.38,8,5).scale(1,1.28,1),i%2?0xf5a82c:0xd44849,u,p.y+1.08,v);
+    for(const side of [-1,1]){
+      const eye=u+side*.13*Math.sin(p.angle),front=v+side*.13*Math.cos(p.angle);
+      const toward=track.at(9),dx=toward.x-u,dz=toward.z-v,len=Math.hypot(dx,dz);
+      add(new T.IcosahedronGeometry(.065),0x402533,eye+dx*.35/len,p.y+1.2,front+dz*.35/len);
+    }
+    add(new T.CylinderGeometry(.21,.32,.16,8),i%2?0x218378:0xffecac,u,p.y+1.54,v);
+  }
+  flush();
+  return (race,reduced)=>{
+    const k=race.player;
+    const cheering=!reduced && k.lap===track.laps-1 && (k.s<23 || k.s>track.length-26);
+    batches[1].position.y=cheering ? .28*Math.abs(Math.sin(race.tick*.15)) : 0;
+  };
+}
