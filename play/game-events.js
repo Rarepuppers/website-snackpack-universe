@@ -74,6 +74,26 @@
 
   window.SnackPack = window.SnackPack || {};
 
+  // Fixed source labels from the Brain Games card. Count once per placement
+  // and store on each visit, even if a link is opened several times.
+  var source = document.querySelector(".brain-offer")?.dataset.arcadeSource;
+  if (source && /^[a-z0-9-]+$/.test(source)) {
+    var tapped = new Set();
+    function countBrainStore(event) {
+      if (event.type === "auxclick" && event.button !== 1) return;
+      var link = event.target.closest?.("a[data-store]");
+      if (!link || !["apple", "play"].includes(link.dataset.store)) return;
+      var place = link.closest(".brain-offer") ? "badge" : link.closest(".sp-modal") ? "modal" : null;
+      if (!place) return;
+      var action = "store-" + place + "-" + link.dataset.store;
+      if (tapped.has(action)) return;
+      tapped.add(action);
+      send(source + "/" + action, source + " " + action, true);
+    }
+    document.addEventListener("click", countBrainStore);
+    document.addEventListener("auxclick", countBrainStore);
+  }
+
   if (location.pathname === "/play/") { hub(); return; }
 
   var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);

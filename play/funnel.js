@@ -91,6 +91,10 @@
       "</div>" +
       "</div>";
 
+    if (document.querySelector(".brain-offer") && playUrl().endsWith("/braingames/")) {
+      backdrop.querySelector(".btn-secondary").dataset.store = onAppStore() ? "apple" : "play";
+    }
+
     function close() {
       backdrop.classList.remove("is-open");
     }

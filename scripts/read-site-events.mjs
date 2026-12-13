@@ -71,6 +71,15 @@ async function honduras(pathId) {
 }
 
 const hits = await allHits();
+// --stores skips per-game location queries and keeps arcade taps separate
+// from catalogue and app-page counts. Missing events have no rows.
+if (args.includes("--stores")) {
+  const stores = hits.filter(h => /^\/?(?:storefront\/|arcade\/[^/]+\/store-)/.test(h.path))
+    .map(({path, count}) => ({path, count}));
+  if (JSON_OUT) console.log(JSON.stringify({from: FROM, to: TO, stores}, null, 2));
+  else console.table(stores);
+  process.exit(0);
+}
 const home = {}, games = {}, books = {}, hub = {}, hubPosition = {}, printables = {};
 const BANDS = ["under-1m", "1-5m", "5-15m", "15m-plus"];
 const gamePaths = {};

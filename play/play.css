@@ -1540,6 +1540,43 @@ button.th-card.is-selected {
   background: var(--accent);
 }
 
+.brain-offer h2, .brain-offer p { text-wrap: balance; }
+.brain-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 14px 0 8px;
+}
+.brain-badges .store-badge { height: 44px; }
+.brain-codes {
+  display: grid;
+  grid-template-columns: repeat(2, 114px);
+  gap: 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.brain-codes > span:first-child { grid-column: 1 / -1; }
+.brain-codes img {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 8px;
+}
+.brain-offer[data-device] .brain-codes,
+.brain-offer[data-device="play"] [data-store="apple"],
+.brain-offer[data-device="apple"] [data-store="play"] { display: none; }
+.brain-offer[data-device] { grid-template-columns: 1fr; }
+.brain-offer .text-link + .text-link { margin-left: 16px; }
+@media (max-width: 800px) {
+  .brain-offer .brain-codes { display: none; }
+  .funnel-card.brain-offer { grid-template-columns: 1fr; text-align: center; }
+  .brain-badges { justify-content: center; }
+  .brain-offer .funnel-points { width: fit-content; margin-inline: auto; text-align: left; }
+}
+
 .funnel-aside {
   display: flex;
   flex-direction: column;
