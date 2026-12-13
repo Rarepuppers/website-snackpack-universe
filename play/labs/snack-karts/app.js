@@ -847,7 +847,10 @@ function hud() {
   $('incoming').hidden = !race.objects.some(token => token.type === 'rocket' && token.target === player.id &&
     player.progress - token.progress < 15);
   const place = standings(race).indexOf(player) + 1;
-  setText('place', `${place} / ${race.karts.length}`);
+  const goals = race.track.id==='ridge';
+  const marks = race.line?.marks ?? 0;
+  setText('place-label', goals ? 'GOALS' : 'PLACE');
+  setText('place', goals ? ((marks&1)+((marks>>1)&1)+(marks>>2))+' / 3' : place+' / '+race.karts.length);
   setText('lap', `${Math.min(race.track.laps, player.lap + 1)} / ${race.track.laps}`);
   setText('time', formatTime(race.tick));
   $('wrong').hidden = player.wrongWay < 1.5 || mode !== 'race';

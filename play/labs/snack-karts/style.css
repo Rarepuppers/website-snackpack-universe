@@ -796,6 +796,6 @@ button.home-row { padding: 4px 9px; }
   }
   #drive[data-terrain] .steering-hint {
     inset-inline:max(var(--margin),var(--safe-left)) auto;
-    max-width:30vw; bottom:calc(max(var(--margin),var(--safe-bottom)) + 70px);
+    max-width:30vw; bottom:calc(max(var(--margin),var(--safe-bottom)) + 91px);
   }
 }
