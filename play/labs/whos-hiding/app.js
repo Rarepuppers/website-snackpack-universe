@@ -30,6 +30,8 @@ const boot = native && new Promise(resolve => {
   postNative('hydrate');
 });
 const initial = boot ? await boot : null;
+const storyPages = ['bakery-hills-grand','honey-harbour-grand','index','honey-harbour'];
+const storyPage = storyPages.includes(initial?.storyPage) ? initial.storyPage : storyPages[0];
 nativePaid = initial?.fullGame === true;
 nativeBenchmark = initial?.benchmark === true;
 const buildLabel = /^[0-9]+(?:\.[0-9]+)*$/.test(initial?.version ?? '') &&
@@ -482,7 +484,7 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel),
     places:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
     daily:()=>{
@@ -677,7 +679,7 @@ $('sheet').addEventListener('click',event=>{
   };
   const action=control.dataset.a;
   if (native && action==='storybook') {
-    location.assign('./storybook/index.html?places');
+    location.assign('./storybook/'+storyPage+'.html'+(initial?.bookComplete?'?places':''));
     return;
   }
   if (native && ['billing','restore','privacy','benchmark'].includes(action)) {

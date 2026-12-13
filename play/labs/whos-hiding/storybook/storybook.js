@@ -1,7 +1,8 @@
-import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=7';
-import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, contains} from './targets.js?v=7';
-import {chapters} from './chapters.js?v=7';
-import {layout} from './layout.js?v=7';
+import {adventure,soundPlayer} from './adventure.js?v=9';
+import {compass, compassReady, createHunt, saveHunt, tap, tray} from '../engine.js?v=9';
+import {WIDTH as STANDARD_WIDTH, HEIGHT as STANDARD_HEIGHT, pickTarget} from './targets.js?v=9';
+import {chapters} from './chapters.js?v=9';
+import {layout} from './layout.js?v=9';
 
 document.body.innerHTML=layout;
 
@@ -16,7 +17,7 @@ const {targets,golden,secrets,saveKey:chapterKey,width:WIDTH=STANDARD_WIDTH,heig
 const trial = !native && chapter.id==='honey-harbour-grand' && params.get('art')==='1';
 const key = trial ? chapterKey+'_art_review' : chapterKey;
 const art=$('art');
-const imageURL=async file=>native ? (await import('./'+file+'.js')).default : file;
+
 let detailReady=false, loadingDetail=false;
 function showArt(src) {
   art.src=src;
@@ -24,6 +25,10 @@ function showArt(src) {
   for (const card of $('tray').querySelectorAll('span')) card.style.backgroundImage=`url(${src})`;
 }
 art.alt=chapter.alt;
+art.onerror=()=>{
+  if (detailReady) { detailReady=false; showArt(chapter.image); }
+  else announce('Picture unavailable. Open Places or try again online.',true);
+};
 if (native) {
   document.querySelector('.exit').href='../index.html';
 } else showArt(chapter.image);
@@ -33,13 +38,13 @@ $('fit-page').hidden=!chapter.detail;
 if (chapter.detail) document.body.dataset.grand='';
 document.title=chapter.title+' · Who’s Hiding? Storybook';
 document.querySelector('h1 .place').textContent=chapter.title;
-const next=chapters.find(place=>place!==chapter && Boolean(place.detail)===Boolean(chapter.detail));
-$('next-chapter').href=native && next.href==='./' ? 'index.html' : next.href;
-$('next-chapter').textContent=next.title;
+const href=place=>native && place.href==='./' ? 'index.html' : place.href;
+const links=new Map();
 for (const place of chapters) {
   const entry=document.createElement('a');
   entry.className='button';
-  entry.href=native && place.href==='./' ? 'index.html' : place.href;
+  entry.href=href(place);
+  links.set(place,entry);
   entry.textContent=place.title;
   if (place===chapter) entry.setAttribute('aria-current','page');
   $('chapter-list').append(entry);
@@ -52,21 +57,68 @@ const allTargets = [...targets,golden,...secrets];
 const opening = trial ? [1,2,3,10,13] : [];
 const brief = {targets:[...opening,...[...required.keys()].filter(id=>!opening.includes(id))],golden:golden.id};
 const initial=native && new Promise(resolve=>{
-  window.whosHidingStorybookInitialize=({key:loadedKey,value})=>{
+  window.whosHidingStorybookInitialize=({key:loadedKey,book,settings})=>{
     if (loadedKey!==key) return;
     delete window.whosHidingStorybookInitialize;
-    resolve(value);
+    resolve({book,settings});
   };
   postNative('storybook-hydrate',key);
 });
-let saved;
-try { saved=JSON.parse(native ? await initial : localStorage.getItem(key)); } catch {}
+const host=await initial;
+const read=k=>{
+  try { return JSON.parse(native ? host.book?.[k]??null : localStorage.getItem(k)); } catch { return null; }
+};
+const settings=host?.settings ?? read('whoshiding_save_v1')?.settings ?? {};
+document.body.classList.toggle('calm',Boolean(settings.calm));
+const play=soundPlayer(settings);
+let saved=read(key);
+if (saved && (!Array.isArray(saved.hunt?.found) || !Array.isArray(saved.hunt.gags) ||
+    ![saved.camera?.x,saved.camera?.y,saved.camera?.zoom].every(Number.isFinite) ||
+    saved.camera.zoom<1 || saved.camera.zoom>3.4)) saved=null;
 let hunt = createHunt(brief,saved?.hunt);
 let zoom = saved?.camera?.zoom ?? chapter.start?.zoom;
 let x = saved?.camera?.x ?? chapter.start?.x ?? .5, y = saved?.camera?.y ?? chapter.start?.y ?? .5;
 let scale, regionTimer, noticeTimer, saveTimer, holdTimer, reactionTimer;
 let centreLens=false, heldLens=null;
-let lastShown = [];
+let lastShown = [], selected=null, returnView=null, payoffTimer;
+let souvenir=Boolean(saved?.souvenir || story()?.earned), cleared=Boolean(saved?.cleared || hunt.doneAt!==null);
+function story(){ return adventure(chapter.id,hunt); }
+const isClear=place=>{
+  if (place===chapter) return cleared;
+  const data=read(place.saveKey);
+  return data?.cleared || data?.hunt?.doneAt!=null;
+};
+function updateBook(){
+  for(const [place,link] of links){
+    link.classList.toggle('complete',!!isClear(place));
+    link.classList.toggle('packed',place===chapter ? souvenir : !!read(place.saveKey)?.souvenir);
+  }
+  const next=chapters.find(place=>place!==chapter && !isClear(place) && Boolean(place.detail)===Boolean(chapter.detail))
+    ?? chapters.find(place=>place!==chapter && !isClear(place));
+  const button=$('next-chapter');
+  button.href=next?href(next):'#chapters';
+  button.textContent=next?.title??'Back to book';
+  button.onclick=next?null:event=>{
+    event.preventDefault(); result.close(); $('chapters').showModal();
+  };
+}
+function mission(){
+  const quest=story();
+  if(quest) $('mission').textContent=quest.line;
+  else $('mission').textContent='Tap a card for a clue · Hold to magnify';
+}
+function clearHint(){
+  $('region').hidden=true;
+  $('area').hidden=true;
+  returnView=null;
+  clearTimeout(regionTimer);
+}
+function selectCard(id){
+  selected=id;
+  for(const button of $('tray').querySelectorAll('button'))
+    button.setAttribute('aria-pressed',String(Number(button.dataset.id)===id));
+}
+
 const points = new Map();
 let moved = false;
 const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
@@ -74,7 +126,7 @@ const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
 function persist() {
   clearTimeout(saveTimer);
   if (!scale) return;
-  const value=JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y}});
+  const value=JSON.stringify({hunt:saveHunt(hunt),camera:{zoom,x,y},souvenir,cleared,updated:Date.now()});
   if (native) postNative('storybook-save',{key,value});
   else try { localStorage.setItem(key,value); } catch {}
 }
@@ -101,12 +153,11 @@ function revealDetail() {
       (zoom<1.45 && !heldLens && !centreLens)) return;
   loadingDetail=true;
   const detail=new Image();
-  void imageURL(chapter.detail).then(src=>{
-    detail.src=src;
-    return detail.decode().then(()=>{
-      detailReady=true;
-      showArt(src);
-    });
+  const src=chapter.detail;
+  detail.src=src;
+  void detail.decode().then(()=>{
+    detailReady=true;
+    showArt(src);
   }).catch(()=>{}).finally(()=>{loadingDetail=false;});
 }
 art.addEventListener('load',revealDetail);
@@ -128,6 +179,7 @@ function renderLens() {
 }
 
 function pan(dx,dy) {
+  $('edge').hidden=true;
   x-=dx/(WIDTH*scale); y-=dy/(HEIGHT*scale);
   drawScene();
 }
@@ -148,10 +200,10 @@ function zoomCentre(multiplier) {
   zoomAt(multiplier,...centre());
   persist();
 }
-function announce(message) {
+function announce(message,sticky=false) {
   $('notice').textContent=message;
   clearTimeout(noticeTimer);
-  noticeTimer=setTimeout(()=>$('notice').textContent='',3500);
+  if(!sticky) noticeTimer=setTimeout(()=>$('notice').textContent='',3500);
 }
 function mark(target, text, bonus=false) {
   const {left,top,right,bottom}=target.bounds, marker=document.createElement('span');
@@ -172,6 +224,7 @@ function renderProgress() {
   const current=tray(hunt);
   if (current.join()===lastShown.join()) return;
   lastShown=current;
+  if(!current.includes(selected)) selected=null;
   $('tray').replaceChildren(...current.map(id=>{
     const card=required.get(id);
     const {left,top,right,bottom}=card.bounds, side=Math.max(right-left,bottom-top)+14;
@@ -184,12 +237,25 @@ function renderProgress() {
     image.style.backgroundSize=`${WIDTH/side*100}% ${HEIGHT/side*100}%`;
     image.style.backgroundPosition=`${cropX/(WIDTH-side)*100}% ${cropY/(HEIGHT-side)*100}%`;
     button.append(image);
-    button.onclick=()=>announce(`${card.name}. ${card.clue}`);
+    button.dataset.id=id;
+    button.setAttribute('aria-pressed',String(selected===id));
+    button.onclick=()=>{
+      clearHint();
+      selectCard(selected===id ? null : id);
+      announce(selected ? card.name+'. '+card.clue : '',true);
+    };
     item.append(button);
     return item;
   }));
 }
 function showResult() {
+  clearTimeout(payoffTimer);
+  updateBook();
+  $('souvenir').hidden=!souvenir;
+  if(souvenir && story()){
+    $('souvenir').textContent='✿ '+story().title;
+    $('souvenir').style.backgroundImage='linear-gradient(transparent,#183423bf), url("'+art.src+'")';
+  }
   const discoveries=` · ${hunt.gags.length} of ${secrets.length} secrets found`;
   $('summary').textContent=`${targets.length} of ${targets.length} found${hunt.goldenFound?' · Golden snack found':''}${discoveries}.`;
   $('explore').textContent=!hunt.goldenFound || hunt.gags.length<secrets.length
@@ -212,21 +278,56 @@ function reactToSecret(hit, fresh) {
 
 function search(clientX,clientY) {
   const [u,v]=canvasPoint(clientX,clientY);
-  const hit=allTargets.find(target=>contains(target.polygon,u,v));
-  if (!hit) return;
+  const hit=pickTarget(allTargets,u,v,WIDTH*scale,HEIGHT*scale);
+  if (!hit) {
+    const dot=document.createElement('span'), box=scene.getBoundingClientRect();
+    dot.className='tap-dot';
+    dot.style.left=clientX-box.left+'px';
+    dot.style.top=clientY-box.top+'px';
+    scene.append(dot);
+    setTimeout(()=>dot.remove(),240);
+    return;
+  }
+  const earned=story()?.earned;
   const event=tap(hunt,hit.id,performance.now(),true);
   if (event.type==='found' || event.type==='golden') {
     mark(hit,event.type==='golden'?'★':'✓',event.type==='golden');
-    $('region').hidden=true;
-    announce(event.type==='golden'?'Golden snack found':`${hunt.found.length} of ${targets.length} found`);
+    if(hit.id===selected || !selected) clearHint();
+    announce(event.type==='golden'?'Golden snack found':hit.name+' · '+hunt.found.length+' of '+targets.length);
+    if(event.done) cleared=true;
     renderProgress();
-    persist();
-    if (event.done) showResult();
+    if(story() && hunt.found.length===1 && x<.4 && zoom>1.2) {
+      $('edge').textContent=story().landmarks[1]+' →';
+      $('edge').hidden=false;
+    }
   } else if (event.type==='gag') {
     reactToSecret(hit,event.fresh);
-    if (event.fresh) persist();
+  } else return;
+  const quest=story(), reward=!earned && quest?.earned;
+  if(reward){
+    souvenir=true;
+    announce(quest.line);
+    const feature=secrets.find(item=>['gag:orchard','gag:beacon'].includes(item.id));
+    if(feature) {
+      reactToSecret(feature,false);
+      announce(quest.line);
+    }
+  }
+  if(selected && event.type==='found' && !reward && selected!==hit.id) {
+    const card=required.get(selected);
+    announce(card.name+'. '+card.clue,true);
+  }
+  play(reward?'reward':String(hit.id));
+  mission(); updateBook(); persist();
+  if (event.done) {
+    if(reward) payoffTimer=setTimeout(showResult,1600);
+    else showResult();
   }
 }
+$('edge').onclick=()=>{
+  x=.75; y=.5;
+  $('edge').hidden=true; drawScene(); persist();
+};
 scene.addEventListener('pointerdown',event=>{
   if (event.button!==0 || points.size>=2) return;
   scene.setPointerCapture(event.pointerId);
@@ -296,6 +397,7 @@ $('loupe').onclick=()=>{
   announce(centreLens?'Pan the picture beneath the magnifier.':'Magnifier off.');
 };
 $('fit-page').onclick=()=>{
+  $('edge').hidden=true;
   zoom=1; x=y=.5;
   drawScene();
   persist();
@@ -306,7 +408,9 @@ $('gold').onclick=()=>announce(hunt.goldenFound?'Golden snack found':golden.clue
 $('hint').onclick=()=>{
   const now=performance.now();
   if (!compassReady(hunt,now)) return announce('The compass is resting. You can still tap a card for its clue.');
-  const hint=compass(hunt,now);
+  clearHint();
+  const hint=compass(hunt,now,selected);
+  selectCard(hint.id);
   const card=required.get(hint.id), {left,right,top,bottom}=card.bounds;
   const centreX=(left+right)/2, centreY=(top+bottom)/2;
   const east=centreX>WIDTH/2, south=centreY>HEIGHT/2;
@@ -319,13 +423,35 @@ $('hint').onclick=()=>{
   region.hidden=false;
   clearTimeout(regionTimer);
   regionTimer=setTimeout(()=>region.hidden=true,5000);
-  announce(`${card.name}. ${card.clue} Try the ${label}.`);
+  const landmark=story()?.landmarks[Number(east)];
+  announce(card.name+'. '+card.clue+' Try the '+(landmark??label)+'.',true);
+  const areaButton=$('area');
+  areaButton.hidden=false;
+  areaButton.textContent='Show area';
+  areaButton.onclick=()=>{
+    if(returnView){
+      ({x,y,zoom}=returnView);
+      clearHint(); announce('');
+    } else {
+      returnView={x,y,zoom};
+      x=centreX/WIDTH; y=centreY/HEIGHT;
+      areaButton.textContent='Go back';
+      region.hidden=false;
+      clearTimeout(regionTimer);
+      regionTimer=setTimeout(()=>region.hidden=true,5000);
+    }
+    drawScene(); persist();
+  };
   persist();
 };
 $('count').onclick=showResult;
 $('explore').onclick=()=>result.close();
 $('replay').onclick=()=>{
   hunt=createHunt(brief);
+  zoom=chapter.start?.zoom; x=chapter.start?.x??.5; y=chapter.start?.y??.5;
+  centreLens=false; $('loupe').setAttribute('aria-pressed','false');
+  $('reactions').replaceChildren(); $('edge').hidden=true;
+  selected=null; clearHint(); announce(''); mission(); drawScene();
   $('markers').replaceChildren();
   $('region').hidden=true;
   result.close();
@@ -347,8 +473,7 @@ if (hunt.goldenFound) mark(golden,'★',true);
 for (const secret of secrets) if (hunt.gags.includes(secret.id.slice(4))) mark(secret,'✿');
 renderProgress();
 if (hunt.doneAt!==null) showResult();
-else if (!hunt.found.length) announce(chapter.start?.notice ??
-  'Tap a card for a clue. Drag to explore or hold a spot for a closer look.');
+mission(); updateBook();
 if (native) {
   window.whosHidingVisibility=visible=>{
     if (!visible) {
@@ -369,17 +494,15 @@ if (native) {
     if (result.open) result.close();
     $('chapters').showModal();
   }
-  void imageURL(chapter.image).then(showArt).catch(()=>{
-    announce('The picture couldn’t open. Go back and try the hunt again.');
-  });
+  showArt(chapter.image);
   postNative('storybook-ready',key);
 } else if ('serviceWorker' in navigator) {
-  const worker='./offline.js?v=7';
+  const worker='./offline.js?v=9';
   void navigator.serviceWorker.register(worker).then(()=>{
     if (!chapter.detail) return;
     const prepare=()=>{
       const controller=navigator.serviceWorker.controller;
-      if (!controller?.scriptURL.endsWith('/offline.js?v=7')) return;
+      if (!controller?.scriptURL.endsWith('/offline.js?v=9')) return;
       navigator.serviceWorker.removeEventListener('controllerchange',prepare);
       controller.postMessage('cache-grand-art');
     };

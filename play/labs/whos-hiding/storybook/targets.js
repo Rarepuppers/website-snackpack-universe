@@ -28,6 +28,20 @@ export const golden = target(101,'Golden snack','Look for a golden croissant in 
 export const secret = target('gag:waterwheel','Waterwheel','The stream turns the bakery’s wooden wheel.',
   [[10,339],[31,292],[62,275],[106,280],[134,312],[149,354],[144,405],[111,439],[62,449],[22,428],[6,395]]);
 
+// Measure against real edges in screen space. Never guess between two neighbours.
+export function pickTarget(items, u, v, width, height) {
+  const exact=items.find(item=>contains(item.polygon,u,v));
+  if (exact || u<0 || v<0 || u>1 || v>1) return exact;
+  const nearby=items.filter(({polygon})=>polygon.some(([ax,ay],i)=>{
+    const [bx,by]=polygon[(i+1)%polygon.length];
+    const dx=(bx-ax)*width, dy=(by-ay)*height;
+    const x=(u-ax)*width, y=(v-ay)*height;
+    const t=Math.min(1,Math.max(0,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(x-t*dx,y-t*dy)<=Math.min(8,width/200);
+  }));
+  return nearby.length===1 ? nearby[0] : undefined;
+}
+
 export function contains(polygon, x, y) {
   let inside = false;
   for (let i=0,j=polygon.length-1;i<polygon.length;j=i++) {

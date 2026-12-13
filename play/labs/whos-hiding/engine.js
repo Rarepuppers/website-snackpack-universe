@@ -36,9 +36,10 @@ export function tap(s, what, now, allowBonusAfterClear=false) {
   return { type: 'wrong', id: what, bubble };
 }
 export const compassReady = (s, now) => s.doneAt === null && now - s.compassAt >= COMPASS_MS;
-export function compass(s, now) {
+export function compass(s, now, selected) {
   if (!compassReady(s, now)) return null;
-  const id = tray(s)[0];
+  const cards = tray(s);
+  const id = cards.includes(selected) ? selected : cards[0];
   s.compassAt = now; s.hints++;
   s.compassOn[id] = (s.compassOn[id] || 0) + 1;
   return { id, narrow: s.compassOn[id] > 1 };

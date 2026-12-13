@@ -121,6 +121,9 @@ const server=http.createServer((q,r)=>{
     }
     await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
     assert.match(await page.locator('#summary').textContent(),/10 of 10 found.*Golden snack found.*2 of 2 secrets found/);
+    assert.equal(await page.locator('#next-chapter').textContent(),bakeryGrand.title,'replay retains the first clear');
+    await page.locator('#explore').tap();
+    await page.locator('#places').tap();
     await page.getByRole('link',{name:bakery.title}).tap();
     await page.locator('#art').evaluate(img=>img.decode());
     assert.equal(await page.locator('#count').textContent(),'1 / 10','Bakery Hills keeps its own progress offline');
@@ -157,6 +160,15 @@ const server=http.createServer((q,r)=>{
       assert.equal(await page.locator('#count').textContent(),'0 / 17');
       assert.equal(await page.locator('#tray li').count(),5);
       if(out) await page.screenshot({path:path.join(out,grand.id+'-entry.png')});
+      const fourth=page.locator('#tray button').nth(3);
+      await fourth.tap();
+      await page.locator('#hint').tap();
+      assert.equal(await fourth.getAttribute('aria-pressed'),'true');
+      assert.ok((await page.locator('#notice').textContent()).includes(grand.targets[3].name));
+      await page.locator('#area').tap();
+      assert.equal(await page.locator('#area').textContent(),'Go back');
+      await page.locator('#area').tap();
+      await fourth.tap();
 
       const entry=await world();
       const fit=page.getByRole('button',{name:'Fit page'});
@@ -209,6 +221,8 @@ const server=http.createServer((q,r)=>{
         assert.equal(await page.locator('#count').textContent(),`${index+2} / 17`,card.name);
       }
       await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
+      assert.ok(await page.locator('#souvenir').isVisible());
+      if(out) await page.screenshot({path:path.join(out,grand.id+'-complete.png')});
       assert.match(await page.locator('#summary').textContent(),/17 of 17 found.*2 of 3 secrets found/);
       await page.getByRole('button',{name:'Keep exploring for bonuses'}).tap();
       await tapTarget(lastSecret,grand);
@@ -227,6 +241,8 @@ const server=http.createServer((q,r)=>{
     const stored=await page.evaluate(keys=>keys.map(key=>JSON.parse(localStorage.getItem(key)).hunt),
       [bakery.saveKey,harbour.saveKey,bakeryGrand.saveKey]);
     assert.deepEqual(stored.map(hunt=>hunt.found.length),[1,10,17]);
+    await page.getByRole('link',{name:'Back to book'}).tap();
+    assert.equal(await page.locator('#chapter-list .complete').count(),4);
     await page.getByRole('link',{name:bakeryGrand.title}).tap();
     await page.getByRole('heading',{name:'Hunt complete'}).waitFor();
     await page.locator('#art').evaluate(img=>img.decode());
@@ -240,7 +256,7 @@ const server=http.createServer((q,r)=>{
         await cache.addAll(files);
       },[bakeryGrand.image,bakeryGrand.detail]);
       await legacy.goto(base+'storybook/');
-      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=7'));
+      await legacy.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js?v=9'));
       await upgrading.setOffline(true);
       await legacy.goto(base+'storybook/'+bakeryGrand.href);
       await legacy.waitForFunction(width=>document.querySelector('#art').naturalWidth===width,bakeryGrand.width);

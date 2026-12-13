@@ -1,7 +1,7 @@
 export const layout = `<main>
   <header>
     <a class="button exit" href="../" aria-label="Back to Who’s Hiding">Back</a>
-    <h1><small>Free Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
+    <h1><small id="mission">Free Storybook</small> <span class="place">Bakery Hills Harvest Fair</span></h1>
     <button class="button chapter-menu" id="places" type="button">Places</button>
     <button class="status" id="count" type="button" disabled>0 / 10</button>
     <button class="icon-button star" id="gold" type="button" aria-label="Golden snack clue">☆</button>
@@ -15,6 +15,8 @@ export const layout = `<main>
     </div>
     <div id="lens" aria-hidden="true" hidden></div>
     <div class="crosshair" aria-hidden="true">+</div>
+    <button id="area" class="button" hidden>Show area</button>
+    <button id="edge" hidden>Orchard →</button>
     <output id="notice" role="status" aria-live="polite"></output>
   </section>
   <footer>
@@ -30,7 +32,7 @@ export const layout = `<main>
 </main>
 <dialog id="result" aria-labelledby="result-title">
   <h2 id="result-title">Hunt complete</h2>
-  <p id="summary"></p>
+  <div id="souvenir" hidden></div><p id="summary"></p>
   <div class="actions">
     <button class="button primary" id="explore" type="button">Keep exploring</button>
     <button class="button" id="replay" type="button">Play again</button>
