@@ -53,3 +53,11 @@ for (const [id, pilot] of Object.entries(ROUTE_PILOTS)) {
     console.log(id,mirror?'Mirror':'100cc','six-kart pilot',race.player.finish,'ticks');
   }
 }
+
+// Prior ribbon holders get the reward even if no race has run this session.
+const honey=GARAGE.find(item=>item.id==='honey');
+for (const earned of [false,true]) {
+  const state={breakfastRibbon:earned,stars:{},equipped:{trail:'honey'},owned:[]};
+  assert.equal(garageAvailable(state,honey,false,false),earned);
+  assert.equal(equipment(state,false,false).trail,earned?'#ffb326':undefined);
+}

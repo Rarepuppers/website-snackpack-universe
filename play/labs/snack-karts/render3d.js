@@ -1,3 +1,5 @@
+import { alignKart, buildTerrain, surfaceRoad, landscape, finishStand } from './terrain-art.js';
+import { finishFlags } from './finish.js';
 import * as T from './vendor/three.module.min.js';
 import { assetURL, loadAsset } from './assets.js';
 import { readGhostPose } from './ghost.js';
@@ -194,7 +196,7 @@ function setPiece(scene, prototype, point, angle, size = 1) {
   return instance;
 }
 
-function vergePosition(track, s, side, verge, radius) {
+export function vergePosition(track, s, side, verge, radius) {
   const sceneryEdge = Math.max(track.roadEdge, track.edgeAt(s, side));
   const clearance = sceneryEdge + radius + 0.12;
   for (const extra of [0, 0.5, 1, 1.9]) {
@@ -288,6 +290,19 @@ function drawPilotRoutes(scene, track) {
   const start = track.length * lane.start;
   scene.add(strip(track, Math.ceil(length/.55), lane.width, -.004,
     SURFACES.packedDirt.color, track.laneOffset, start, length));
+  // Paint split arrows before commitment, facing the approaching driver.
+  const dir=Math.sign(track.laneOffset(start));
+  const arrows=[];
+  for(const branch of [-1,1]) {
+    const point=(s,x)=>{
+      const p=track.at(start+s,dir*(1.2+branch*x));
+      return [p.x,p.y-.009,p.z];
+    };
+    arrows.push(...point(-8,0),...point(-5,1.25),...point(-5,.75),
+      ...point(-8,0),...point(-5,.75),...point(-8,-.38),
+      ...point(-5,.44),...point(-5,1.65),...point(-3.6,1.53));
+  }
+  scene.add(courseMesh(arrows,null,{color:0xffdf84}));
   for (let n=1;n<7;n++) {
     const fraction = n/7;
     const s = start + fraction * length;
@@ -297,7 +312,7 @@ function drawPilotRoutes(scene, track) {
   }
 }
 
-function buildCourse(scene, track, models, low = false) {
+function buildCourse(scene, track, models, low = false, textured = false) {
   const footprints = new Map();
   const bound = new T.Box3();
   function footprint(name) {
@@ -313,7 +328,9 @@ function buildCourse(scene, track, models, low = false) {
   const edges = courseEdges(track);
   const shoulderEdge = track.bumperCurbs ? track.roadEdge + 0.65 : track.edgeLimit + 0.18;
   scene.add(courseRibbon(edges, -shoulderEdge, shoulderEdge, -0.07, SURFACES[track.shoulderSurface].color));
-  scene.add(courseRibbon(edges, -track.curbEnd, track.curbEnd, -0.025, theme.road));
+  const road=courseRibbon(edges, -track.curbEnd, track.curbEnd, -0.025, theme.road);
+  if(track.terrain || textured) surfaceRoad(road,track,low);
+  scene.add(road);
   for (const side of [-1, 1]) {
     const line = side * (track.width / 2 - 1.02);
     scene.add(courseRibbon(edges, line - 0.023, line + 0.023, -0.020, 0xc7a48b));
@@ -328,7 +345,9 @@ function buildCourse(scene, track, models, low = false) {
       zone.offset, zone.s - zone.length / 2, zone.length));
   }
   const art = COURSE_ART[track.theme] ?? COURSE_ART.breakfast;
-  scene.add(tabletop(art, low));
+  const deck=track.terrain ? scene.children.slice() : null;
+  const ground=tabletop(art,low || track.terrain);
+  scene.add(ground);
   if (track.pilot) {
     drawPilotRoutes(scene, track);
     pilotScenery(scene, track, low);
@@ -356,65 +375,67 @@ function buildCourse(scene, track, models, low = false) {
     return null;
   }
 
-  const [first, side, scale] = art.hero;
-  const name = `landmark_${track.theme}`;
-  const grid = track.at(-2);
-  const forward = new T.Vector3(Math.sin(grid.angle), 0, Math.cos(grid.angle));
-  const preview = new T.PerspectiveCamera(56, 390 / 844, 0.15, 160);
-  preview.position.set(grid.x, grid.y + 11.2, grid.z).addScaledVector(forward, -8.4);
-  preview.lookAt(new T.Vector3(grid.x, grid.y, grid.z).addScaledVector(forward, 4.2));
-  preview.updateMatrixWorld();
-  const projected = new T.Vector3();
-  let hero = null;
-  for (const direction of [side, -side]) {
-    for (const delta of [0, 2, 4, 6, 8, 10, 12, 14]) {
-      const s = first * track.length + delta;
-      const handedness = direction * reflection;
-      const point = vergePosition(track, s, handedness, 0.45, footprint(name) * scale);
-      if (!point) continue;
-      projected.set(point.x, point.y + scale * 0.8, point.z).project(preview);
-      const score = Math.abs(projected.x) + Math.abs(projected.y - 0.30) * 0.8 + delta * 0.016;
-      if (!hero || score < hero.score) hero = { point, scale, s, side: handedness, score };
+  if (!track.terrain) {
+    const [first, side, scale] = art.hero;
+    const name = `landmark_${track.theme}`;
+    const grid = track.at(-2);
+    const forward = new T.Vector3(Math.sin(grid.angle), 0, Math.cos(grid.angle));
+    const preview = new T.PerspectiveCamera(56, 390 / 844, 0.15, 160);
+    preview.position.set(grid.x, grid.y + 11.2, grid.z).addScaledVector(forward, -8.4);
+    preview.lookAt(new T.Vector3(grid.x, grid.y, grid.z).addScaledVector(forward, 4.2));
+    preview.updateMatrixWorld();
+    const projected = new T.Vector3();
+    let hero = null;
+    for (const direction of [side, -side]) {
+      for (const delta of [0, 2, 4, 6, 8, 10, 12, 14]) {
+        const s = first * track.length + delta;
+        const handedness = direction * reflection;
+        const point = vergePosition(track, s, handedness, 0.45, footprint(name) * scale);
+        if (!point) continue;
+        projected.set(point.x, point.y + scale * 0.8, point.z).project(preview);
+        const score = Math.abs(projected.x) + Math.abs(projected.y - 0.30) * 0.8 + delta * 0.016;
+        if (!hero || score < hero.score) hero = { point, scale, s, side: handedness, score };
+      }
     }
-  }
-  if (hero) {
-    const { point, side } = hero;
-    setPiece(scene, models[name], point, point.angle - side * Math.PI * 0.77, scale).name = name;
-    // A small composition reads as one scene as the kart passes. Match the
-    // scale and facing across the reflections and keep every item off-road.
-    for (const [index, [, , prop, size]] of art.details.entries()) {
-      const position = hero.s + (index ? 4.8 : -4.4);
-      const detailScale = size * 0.78;
-      const detail = vergePosition(track, position, side, 1.55, footprint(prop) * detailScale);
-      if (detail) setPiece(scene, models[prop], detail, detail.angle - side * 1.65, detailScale);
+    if (hero) {
+      const { point, side } = hero;
+      setPiece(scene, models[name], point, point.angle - side * Math.PI * 0.77, scale).name = name;
+      // A small composition reads as one scene as the kart passes. Match the
+      // scale and facing across the reflections and keep every item off-road.
+      for (const [index, [, , prop, size]] of art.details.entries()) {
+        const position = hero.s + (index ? 4.8 : -4.4);
+        const detailScale = size * 0.78;
+        const detail = vergePosition(track, position, side, 1.55, footprint(prop) * detailScale);
+        if (detail) setPiece(scene, models[prop], detail, detail.angle - side * 1.65, detailScale);
+      }
+    } else {
+      hero = placeArt(first, side, name, scale, 0.45);
     }
-  } else {
-    hero = placeArt(first, side, name, scale, 0.45);
-  }
-  const accents = [hero, ...art.details.map(([distance, handedness, model, size]) =>
-    placeArt(distance, handedness, model, size, 1.2))];
-  for (const placement of accents) {
-    if (!placement) continue;
-    const { s, side } = placement;
-    const edge = side * (track.width / 2 - 0.28);
-    scene.add(strip(track, 8, 0.10, -0.011, art.edge, edge, s - 4.5, 7.8));
-    scene.add(strip(track, 9, 0.65, -0.063, art.colors[1],
-      side * (track.width / 2 + 0.99), s - 5.3, 11.4));
-    if (low) continue;
-    const trail = [];
-    for (const [distance, extra] of [[-7, .30], [-5, .17], [4, .12]]) {
-      const size = 0.68;
-      const point = vergePosition(track, s + distance, side, 0.44 + extra, footprint('prop_crumb_b') * size);
-      if (point) trail.push([point, point.angle, size]);
+    const accents = [hero, ...art.details.map(([distance, handedness, model, size]) =>
+      placeArt(distance, handedness, model, size, 1.2))];
+    for (const placement of accents) {
+      if (!placement) continue;
+      const { s, side } = placement;
+      const edge = side * (track.width / 2 - 0.28);
+      scene.add(strip(track, 8, 0.10, -0.011, art.edge, edge, s - 4.5, 7.8));
+      scene.add(strip(track, 9, 0.65, -0.063, art.colors[1],
+        side * (track.width / 2 + 0.99), s - 5.3, 11.4));
+      if (low) continue;
+      const trail = [];
+      for (const [distance, extra] of [[-7, .30], [-5, .17], [4, .12]]) {
+        const size = 0.68;
+        const point = vergePosition(track, s + distance, side, 0.44 + extra, footprint('prop_crumb_b') * size);
+        if (point) trail.push([point, point.angle, size]);
+      }
+      batch(scene, models.prop_crumb_b, trail);
     }
-    batch(scene, models.prop_crumb_b, trail);
-  }
 
-  for (const group of art.scenery ?? []) {
-    if (low && group.highOnly) continue;
-    placeArt(group.fraction, group.side, group.model, group.scale, group.setback ?? 1.7);
-  }
+    for (const group of art.scenery ?? []) {
+      if (low && group.highOnly) continue;
+      placeArt(group.fraction, group.side, group.model, group.scale, group.setback ?? 1.7);
+    }
 
+  }
   const checker = [[], []];
   for (let column = -8; column < 8; column++) {
     for (let row = 0; row < 2; row++) {
@@ -437,7 +458,8 @@ function buildCourse(scene, track, models, low = false) {
   setPiece(scene, models.start_gate, gate, gate.angle + Math.PI);
   for (const pad of track.boostPads) {
     const p = track.at(pad.s, pad.offset);
-    setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
+    const marker=setPiece(scene, models.butter_boost_pad, { ...p, y: p.y - 0.142 }, p.angle, 1);
+    if(pad.duration)marker.scale.x=1.22/.75;
   }
   for (const zone of track.zones) {
     if (!['water', 'ice', 'oil', 'milk'].includes(zone.type)) continue;
@@ -487,7 +509,28 @@ function buildCourse(scene, track, models, low = false) {
         bakeryExit[0]*track.length, (bakeryExit[1]-bakeryExit[0])*track.length));
     }
   }
-  return { hazards, animate:kitchenScene(scene,track,low,vergePosition) };
+  if(track.terrain || textured) {
+    if(!track.terrain)landscape(scene,track,low,ground,vergePosition);
+    if(track.id==='ridge'){
+      const arch=track.at(track.length*.59);
+      setPiece(scene,models.wafer_crest,arch,arch.angle,1.12);
+    } else if(track.id==='eight' || track.theme==='picnic') {
+      const isMill=track.theme==='picnic';
+      const station=(isMill ? .73 : .69)*track.length;
+      const p=vergePosition(track,station,reflection,5,3.6);
+      if(p)setPiece(scene,models[isMill?'jam_mill':'pretzel_garden'],
+        {...p,y:-.13},p.angle+Math.PI+.45*reflection,1.18);
+    }
+  }
+  const cheer=track.terrain && !low ? finishStand(scene,track,vergePosition) : null;
+  const flags = finishFlags(scene,track,low);
+  const kitchenMotion = kitchenScene(scene,track,low,vergePosition);
+  const crossing=track.terrain && buildTerrain(scene,track,low,deck,ground);
+  return { hazards, crossing, animate(race, reduced) {
+    cheer?.(race,reduced);
+    flags(race,reduced);
+    kitchenMotion(race,reduced);
+  } };
 }
 
 function makeParticles(scene, textures) {
@@ -634,7 +677,7 @@ function makeKart(scene, models, textures, racer, low) {
 
   let wheelAngle = 0;
   return {
-    root,
+    root, shadow,
     dispose() {
       scene.remove(root, shadow);
       for (const mesh of [shadow, badge, glow, ...sparks, ...trims]) {
@@ -665,13 +708,21 @@ function makeKart(scene, models, textures, racer, low) {
       const bounce = !reducedMotion && kart.boost > 0 ? Math.max(0,1 - (kart.boostSource-kart.boost)*6) : 0;
       root.scale.y *= 1 - .08 * bounce;
       driver.rotation.z = reducedMotion ? 0 : kart.finish !== null ? .15*Math.sin(clock*12) : kart.slip * 0.68;
+      head.rotation.x = breaking ? -.25 * Math.sin(Math.PI * breakAge / .16) : 0;
       head.rotation.y = reducedMotion ? 0 : -kart.slip * 0.48;
       const tier = kart.tier || (kart.boost > 0 ? kart.boostTier : 0);
       for (const spark of sparks) {
         const scrape = !tier && !reducedMotion && Math.sign(spark.position.x) === kart.wallSide
           ? kart.wallScrape : 0;
-        spark.visible = tier > 0 || scrape > 0.15;
-        if (tier) {
+        const drafting=!tier && !reducedMotion && (kart.draft>=24 || kart.tow>0);
+        spark.visible = tier > 0 || scrape > 0.15 || drafting;
+        if(drafting){
+          spark.material.map=textures.spark[0];
+          spark.material.color.set(0x95f6ff);
+          spark.material.opacity=kart.tow>0 ? .93 : .45;
+          spark.position.z=-.91;
+          spark.scale.x=kart.tow>0 ? 1.5 : .7;
+        } else if (tier) {
           spark.position.z = -0.91;
           spark.material.map = textures.spark[tier - 1];
           spark.material.color.set(racer.trail ?? TIER_LIGHT[tier]);
@@ -713,8 +764,9 @@ export async function createView(canvas, track, low) {
     return pending.get(name);
   }
   function prepareTrack(track) {
+    if(track.terrain)return requireModel(track.id==='ridge'?'wafer_crest':'pretzel_garden');
     const { details, scenery = [] } = COURSE_ART[track.theme];
-    const needed = [`landmark_${track.theme}`, ...details.map(detail => detail[2]),
+    const needed = [...(track.theme==='picnic'?['jam_mill']:[]),`landmark_${track.theme}`, ...details.map(detail => detail[2]),
       ...scenery.map(group => group.model),
       ...track.hazards.map(mark => `hazard_${mark.type}`)];
     return Promise.all([...new Set(needed)].map(requireModel));
@@ -735,9 +787,15 @@ export async function createView(canvas, track, low) {
   ]);
   function setLighting(track) {
     const [sky, top, ground, fog] = LIGHTING[COURSE_ART[track.theme].ground];
+    renderer.localClippingEnabled=track.id==='eight';
     renderer.setClearColor(sky);
     scene.fog.color.set(sky);
     scene.fog.density = fog;
+    if(track.terrain){
+      scene.fog.color.set(track.id==='eight'?0xffdbb3:0xb7e2df);
+      renderer.setClearColor(scene.fog.color);
+      scene.fog.density=.016;
+    }
     ambient.color.set(top);
     ambient.groundColor.set(ground);
   }
@@ -748,7 +806,7 @@ export async function createView(canvas, track, low) {
   scene.add(course, items);
   let stage = buildCourse(course, track, models, low);
   let currentTrack = track;
-  let currentLow = low;
+  let currentLow = low, currentTexture = false;
   let boxes = [];
   const tokens = new Map();
   const ghost = new T.Group();
@@ -792,7 +850,7 @@ export async function createView(canvas, track, low) {
   function reset(race) {
     stillValid = false;
     for (const actor of actors) actor.dispose();
-    if (race.track !== currentTrack || low !== currentLow) {
+    if (race.track !== currentTrack || low !== currentLow || !!race.textured !== currentTexture) {
       course.traverse(node => {
         if (node.userData.owned) {
           node.geometry.dispose();
@@ -805,7 +863,8 @@ export async function createView(canvas, track, low) {
       setLighting(race.track);
       currentTrack = race.track;
       currentLow = low;
-      stage = buildCourse(course, race.track, models, low);
+      currentTexture=!!race.textured;
+      stage = buildCourse(course, race.track, models, low, currentTexture);
     }
     items.clear();
     tokens.clear();
@@ -920,7 +979,8 @@ export async function createView(canvas, track, low) {
         pose.slip = from.slip + (kart.slip - from.slip) * blend;
       }
       actors[kart.id].racePose(kart, pose, clock, frame, reducedMotion);
-      if (race.tick !== lastTick) effects.mark(kart, race.tick);
+      if(race.track.terrain || race.textured) alignKart(actors[kart.id],kart,race.track,race.tick,reducedMotion);
+      if (!kart.flight && race.tick !== lastTick) effects.mark(kart, race.tick);
     }
     if (race.tick !== lastTick) effects.update(race.tick);
     lastTick = race.tick;
@@ -967,6 +1027,15 @@ export async function createView(canvas, track, low) {
     camera.position.set(anchor.x - ax * (trailing + cameraBoost), anchor.y + cameraHeight,
       anchor.z - az * (trailing + cameraBoost));
     look.set(anchor.x + ax * lead, anchor.y, anchor.z + az * lead);
+    if(track.terrain || race.textured){
+      if(stage.crossing)stage.crossing(player,actors,race.karts);
+      if(scheme==='chase'){
+        camera.position.y-=(portrait?3.6:3.15)*(close ? .67 : 1);
+        const dist=trailing*(portrait ? .55 : .38);
+        const rise=reducedMotion?0:(track.at(player.s+(portrait?5:3.1)).y-player.y)*.6;
+        look.set(anchor.x+ax*dist,anchor.y+.25+rise,anchor.z+az*dist);
+      }
+    }
     camera.lookAt(look);
     renderer.render(scene, camera);
   }

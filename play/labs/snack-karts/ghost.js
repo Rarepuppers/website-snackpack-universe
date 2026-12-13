@@ -30,3 +30,24 @@ export function readGhostPose(ghost, seconds, out) {
   out.opacity = 0.26 * (1 - fade);
   return true;
 }
+
+// Derive a split without extending the save format. Ignore discontinuous recordings.
+export function firstSplit(track,ghost) {
+  const rate=ghost?.framesPerSecond ?? GHOST_HZ;
+  if(!ghost?.poses?.length || ![5,10].includes(rate))return null;
+  const goal=track.checkpoints[0];
+  let index=track.at(-2).index,prev;
+  for(const [i,[x,y,z]] of ghost.poses.entries()){
+    const point=track.project(x,z,index);
+    if(!Number.isFinite(point.s) || Math.abs(y-point.y)>.8 || point.error>100)return null;
+    if(prev){
+      const span=track.distanceBetween(point.s,prev.s);
+      if(Math.abs(span)>48/rate+.25)return null;
+      const ahead=track.distanceBetween(goal,prev.s);
+      if(span>0 && ahead>0 && ahead<=span)return Math.round((i-1+ahead/span)*60/rate);
+    }
+    index=point.index;
+    prev=point;
+  }
+  return null;
+}

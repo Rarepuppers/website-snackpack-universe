@@ -87,9 +87,9 @@ function fire(race, kart, order) {
 export function updateItems(race, dt, controls, order) {
   for (const [index, kart] of order.entries()) {
     if (kart.finish !== null) continue;
-    if (kart.item && controls[kart.id].fire) fire(race, kart, order);
+    if (kart.item && !kart.flight && controls[kart.id].fire) fire(race, kart, order);
     for (const box of race.boxes) {
-      if (kart.item || box.readyAt > race.tick) continue;
+      if (kart.flight || kart.lift>.55 || kart.item || box.readyAt > race.tick) continue;
       const difference = race.track.distanceBetween(kart.s, box.s);
       if (Math.abs(difference) > 0.74 || Math.abs(box.offset - kart.offset) > 0.92) continue;
       kart.item = box.item ?? rollItem(index + 1, race.itemRandom(), race.catchUp);
@@ -99,6 +99,7 @@ export function updateItems(race, dt, controls, order) {
     }
     if (kart.sugar > 0 || kart.shield) {
       for (const other of order) {
+        if (Math.abs((kart.lift??0)-(other.lift??0))>.55) continue;
         if (other === kart || other.sugar > 0 || other.finish !== null) continue;
         if (Math.abs(other.progress - kart.progress) > 0.92 || Math.abs(other.offset - kart.offset) > 0.64) continue;
         if (kart.sugar > 0) hit(race, other, 'sugar');
@@ -123,11 +124,12 @@ export function updateItems(race, dt, controls, order) {
       Object.assign(object, projection(race, race.karts[object.owner], progress, offset));
       object.y += 0.32;
       if (Math.abs(remaining) > 0.78 || Math.abs(target.offset - offset) > 0.68) return true;
+      if (target.flight || target.lift>.55) return false;
       hit(race, target, 'rocket');
       return false;
     }
     if (object.age < 0.34) return true;
-    const target = order.find(kart => kart.id !== object.owner && kart.finish === null &&
+    const target = order.find(kart => !kart.flight && !(kart.lift>.55) && kart.id !== object.owner && kart.finish === null &&
       !(kart.boost > 0 && kart.boostTier === 3) &&
       Math.abs(kart.progress - object.progress) < 0.72 && Math.abs(kart.offset - object.offset) < 0.62);
     if (!target) return true;

@@ -2,6 +2,7 @@ import { botInput } from './ai.js';
 import { moveAlongBoundary, resolveKartContacts } from './contacts.js';
 import { handling } from './surfaces.js';
 import { CUP_RIVALS, RACERS } from './data/racers.js';
+import { terrainStep, tickRamp } from './terrain.js';
 import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -33,14 +34,18 @@ function seeded(seed) {
   };
 }
 
+export function raceRoster(racer, fleet, solo=false) {
+  const rivals = fleet ? CUP_RIVALS.filter(driver => driver.id !== racer).slice(0,5)
+    .map((driver, index) => [driver.id, driver.short, index % 2 ? 'good' : 'casual', driver.color]) : RIVALS;
+  return [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : rivals)];
+}
+
 export function makeRace(track, { seed = 187, racer = 0, solo = false, cc = 100,
   items = !solo, catchUp = true, gridSlot = 0, tutorial = false, learningPace = false,
   rivalSkill, fleet = false, livery, wheels, body, trail } = {}) {
   const random = seeded(seed);
   const lanes = GRID_LANES[Math.floor(seeded(seed ^ 0x5f374a93)() * GRID_LANES.length)];
-  const rivals = fleet ? CUP_RIVALS.filter(driver => driver.id !== racer).slice(0,5)
-    .map((driver, index) => [driver.id, driver.short, index % 2 ? 'good' : 'casual', driver.color]) : RIVALS;
-  const roster = [[racer, 'You', 'expert', '#fff3c3'], ...(solo ? [] : rivals)];
+  const roster = raceRoster(racer,fleet,solo);
   const karts = roster.map(([model, name, skill, color], id) => {
     const slot = (id + gridSlot) % 6;
     const lane = solo ? 0 : lanes[slot % 3] * 1.35;
@@ -84,6 +89,7 @@ function updateRoute(race, kart, point, oldS) {
   if (kart.checkpoint === track.checkpoints.length && point.s < oldS) {
     kart.checkpoint = 0;
     kart.lap++;
+    if (kart.lap === track.laps-1) kart.finalLapTick = race.tick;
     if (kart.lap === track.laps) kart.finish = race.tick;
   }
 }
@@ -133,7 +139,7 @@ function move(race, kart, input) {
       (hazard !== kart.lastHazard || (race.tick + hazard.phase) % 240 === 142)) hit(race, kart, 'burner');
   kart.lastHazard = hazard;
   const topSpeed = (race.cc === 150 ? 21 : race.learningPace ? 14 : 18) * stats.speed;
-  const multiplier = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : 1;
+  const multiplier = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : kart.tow > 0 ? 1.12 : 1;
   const gap = race.player.progress - kart.progress;
   const band = kart.id === 0 || !race.catchUp ? 1 : 1 + clamp(gap / 560, -0.04, 0.06);
   const rush = kart.sugar > 0 ? 1.25 : 1;
@@ -167,9 +173,9 @@ function move(race, kart, input) {
 
   for (const [index, pad] of track.boostPads.entries()) {
     const onPad = Math.abs(wrap(kart.s - pad.s + track.length / 2, track.length) - track.length / 2) < 0.6 &&
-      Math.abs(kart.offset - pad.offset) < 0.75;
+      Math.abs(kart.offset - pad.offset) < (pad.duration ? 1.22 : 0.75);
     if (onPad && kart.lastPad !== index) {
-      boost(kart, 2, 0.9);
+      boost(kart, pad.duration ? 3 : 2, pad.duration ?? 0.9);
       kart.lastPad = index;
       if (kart.id === 0) race.events.push({ type: 'pad', tier: 2 });
     } else if (!onPad && kart.lastPad === index) {
@@ -187,6 +193,7 @@ export function resetKart(race, kart = race.player) {
   const s = kart.checkpoint ? track.checkpoints[kart.checkpoint - 1] : 0;
   const pose = track.at(s);
   Object.assign(kart, pose, {
+    flight:null, lift:0, lastS:s, landed:0, tow:0, draft:0,
     s, heading: pose.angle, speed: 4, slip: 0, offset: 0,
     drift: 0, driftHold: 0, tier: 0, boost: 0, wrongWay: 0, offTime: 0, contactX: 0, contactZ: 0,
     passLine: null, passUntil: 0, wallSide: 0, lastWallImpact: -Infinity, wallScrape: 0, kartScrape: 0,
@@ -211,8 +218,10 @@ export function stepRace(race, control = {}) {
   for (const kart of race.karts) {
     if (kart.finish === null) move(race, kart, controls[kart.id]);
   }
+  if (race.track.id==='ridge') for(const kart of race.karts) tickRamp(race,kart);
   if (race.items) updateItems(race, DT, controls, standings(race));
   if (race.karts.length > 1) resolveKartContacts(race);
+  if (race.track.terrain) terrainStep(race, control);
   if (race.player.finish !== null || race.tick >= 60 * 155) race.done = true;
 }
 

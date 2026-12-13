@@ -165,6 +165,9 @@ export function createSound() {
     cue(event) {
       if (!engine || muted || (!playing && event.type !== 'podium')) return;
       if (event.type === 'tier') source(`drift_tier_${event.tier}`, cueLevel);
+      if (event.type === 'launch') source('pad', cueLevel).playbackRate.value = 1.24;
+      if (event.type === 'landing') source('drift_tier_1', cueLevel).playbackRate.value = .8;
+      if (event.type === 'draft') source('boost', cueLevel).playbackRate.value = 1.15;
       if (event.type === 'pad') source('pad', cueLevel);
       if (event.type === 'boost') source('boost', cueLevel).playbackRate.value = 0.88 + event.tier * 0.08;
       if (event.type === 'bump' || event.type === 'wall') {

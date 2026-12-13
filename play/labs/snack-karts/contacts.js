@@ -110,7 +110,7 @@ function axes(kart) {
 function contact(a, b) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
-  if (dx * dx + dz * dz > MAX_RANGE_SQUARED || Math.abs(a.y - b.y) > 0.55) return null;
+  if (dx * dx + dz * dz > MAX_RANGE_SQUARED || Math.abs(a.y + (a.lift??0) - (b.y + (b.lift??0))) > 0.55) return null;
   const [forwardA, acrossA] = axes(a);
   const [forwardB, acrossB] = axes(b);
   let best = null;

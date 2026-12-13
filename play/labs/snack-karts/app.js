@@ -1,3 +1,5 @@
+import { courseData } from './terrain.js';
+import { collisionPulse } from './finish.js';
 import { bakeryExit } from './kitchen.js';
 import { ROUTE_PILOTS } from './route-pilots.js';
 import { assetURL, loadAsset } from './assets.js';
@@ -7,8 +9,8 @@ import { BONUS_TRACK, CUPS, TRACK_NAMES, bonusUnlocked, canDrive, canEnter, cupS
 import { RACERS, freeRacers, isFreeRacer, paidRacers } from './data/racers.js';
 import { GARAGE, addStars, equipment, garageAvailable, starTotal } from './progress.js';
 import { SURFACES } from './surfaces.js';
-import { DT, makeRace, resetKart, standings, stepRace } from './engine.js';
-import { GHOST_HZ, recordGhost } from './ghost.js';
+import { DT, raceRoster, makeRace, resetKart, standings, stepRace } from './engine.js';
+import { GHOST_HZ, recordGhost, firstSplit } from './ghost.js';
 import { ITEMS, itemPool } from './items.js';
 import { createView } from './render3d.js';
 import { loadSave, writeSave } from './save.js';
@@ -50,6 +52,7 @@ const savedSettings = () => ({
   showBrake: save.settings.showBrake !== false,
   learningPace: save.settings.learningPace !== false,
   cameraDistance: save.settings.cameraDistance === 'close' ? 'close' : 'standard',
+  textured: save.settings.textured === true,
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
   steeringAssist: save.settings.steeringAssist === true,
@@ -61,7 +64,7 @@ const savedSettings = () => ({
 });
 const settings = savedSettings();
 const labels = {
-  assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
+  textured: 'textured', assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
   'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake', 'learning-pace': 'learningPace',
 };
 const settingChoices = { controls: 'control', graphics: 'quality', 'camera-distance': 'cameraDistance',
@@ -224,13 +227,38 @@ function driverName(id) {
   return id === 0 ? 'You' : race.karts[id].name;
 }
 
+function cupStand(rows, roster) {
+  const stand = $('cup-stand');
+  stand.replaceChildren();
+  stand.hidden = !roster;
+  if (!roster) return;
+  stand.classList.toggle('salute', !settings.motion && settings.quality !== 'low');
+  for (const rank of [2,1,3]) {
+    const {id} = rows[rank-1];
+    const [model,name] = roster[id];
+    const step = document.createElement('div');
+    const kart = new Image();
+    kart.alt = '';
+    kart.src = assetURL('assets/icons/' + RACERS[model].model + '.png');
+    const label = document.createElement('strong');
+    label.textContent = rank + ' · ' + name;
+    step.append(kart,label);
+    if (!id) step.dataset.player = '';
+    stand.append(step);
+  }
+}
+
 function showRows(rows) {
+  // A restored Cup can open on top of a different or solo race.
+  const roster = mode === 'podium' ? raceRoster(save.cup.racer,
+    native && paid && save.cup.fleet !== false) : null;
+  cupStand(rows,roster);
   const list = $('results');
   list.replaceChildren();
   for (const [position, { id, value }] of rows.entries()) {
     const item = document.createElement('li');
     if (id === 0) item.dataset.player = '';
-    for (const text of [String(position + 1), driverName(id), value]) {
+    for (const text of [String(position + 1), roster ? roster[id][1] : driverName(id), value]) {
       const field = document.createElement('span');
       field.textContent = text;
       item.append(field);
@@ -296,6 +324,8 @@ function panel(state, heading, details, entries, rows = [], status = '') {
   setText('intro', details);
   $('bonus-drive').hidden = state !== 'podium' || save.cup?.cupIndex !== 0 || save.cup?.raceClass !== '100';
   $('fitting').hidden = state !== 'garage';
+  $('pit-tip').hidden = state !== 'garage';
+  if (state !== 'garage') $('pit-tip').open = false;
   $('status').hidden = !status;
   setText('status', status);
   showRows(rows);
@@ -332,6 +362,8 @@ function garageGoal() {
     const driver = RACERS.find(entry => entry.goal?.cup === cupIndex);
     if (driver) return `${driver.kart} · ${cupStars(save,cupIndex)}/2 stars here`;
   }
+  if (save.breakfastRibbon && save.equipped.trail !== 'honey' && !save.owned.includes('honey'))
+    return 'Honey trail earned · Try it in the Garage.';
   const next = GARAGE.find(item => item.price > 0 && !save.owned.includes(item.id)
     && garageAvailable(save, item, native, paid));
   if (!next) return 'Find your next star in Track Records.';
@@ -438,6 +470,13 @@ function cupCrest(name) {
   return icon;
 }
 
+function terrainRace(id,pack=false) {
+  const solo = id === 'ridge' && !pack;
+  return startRace(makeTrack({...courseData(id),pack}), 'terrain', {
+    solo, items:pack, catchUp:false, racer:settings.racer, cc:100, classId:'100', seed:187,
+  });
+}
+
 function showHomeRaces() {
   const list = $('cup-list');
   list.replaceChildren(...CUPS.slice(0, native ? CUPS.length : 1).map((cup, index) => {
@@ -466,6 +505,16 @@ function showHomeRaces() {
     }
     return card;
   }));
+  const events = $('terrain-events');
+  const routes = document.createElement('div');
+  routes.className = 'cup-actions';
+  routes.append(actionButton('Crumble Ridge', () => terrainRace('ridge')),
+    actionButton('Pretzel Pass', () => terrainRace('eight')));
+  const pack=actionButton('Ridge Rally · 6 karts + items',()=>terrainRace('ridge',true));
+  pack.className='ridge-rally';
+  events.replaceChildren(choiceCopy('Free practice · 100cc', save.ridgeStamp
+    ? '★ Ridge stamp earned · Try drafting on the bridge'
+    : 'Solo jump challenge or six-kart bridge race'), routes, pack);
   const bonus = $('bonus-track');
   const unlocked = bonusUnlocked(save);
   bonus.replaceChildren(choiceCopy(TRACK_NAMES[BONUS_TRACK], unlocked ? 'Free bonus course · 100cc'
@@ -672,9 +721,19 @@ function previewPart(item) {
     }
   });
   setText('part-name', item.name);
-  setText('part-note', item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
+  setText('part-note', item.ribbon && !available ? 'Earn the Bakery ribbon on Breakfast Dash' :
+    item.kitchen && !available ? 'Finish Kitchen Counter Cup at 100cc' :
     !available && !offer ? `Earn ${item.stars} stars` :
     `${driver.short} · ${KART_STYLES[driver.archetype]} · Cosmetic only`);
+  const advice = {
+    drift:'Start a drift before the apex. Straighten when the sparks turn blue.',
+    speed:'Leave room on the outside. Start your turn a little earlier.',
+    balanced:'Hold a smooth line through the bend, then straighten for a boost.',
+  };
+  setText('pit-note', item.ribbon && !available
+    ? 'On Breakfast Dash, release a blue or stronger drift between the flour lines. Finish the race to keep the ribbon.'
+    : item.slot === 'body' ? 'Changing the body keeps your driver’s handling. ' + advice[driver.archetype]
+    : advice[driver.archetype]);
   const fit = $('fit-part');
   fit.disabled = equipped || (!offer && (!available || !enough));
   fit.textContent = equipped ? 'Equipped' : offer ? 'Full Game' : !available ? 'Locked' : owned ? 'Equip' :
@@ -683,7 +742,7 @@ function previewPart(item) {
     if (offer) { openOffer(); return; }
     if (fit.disabled || request !== previewRequest) return;
     if (!owned) { save.coins -= item.price; save.owned.push(item.id); }
-    if (item.kitchen && !save.owned.includes(item.id)) save.owned.push(item.id);
+    if ((item.kitchen || item.ribbon) && !save.owned.includes(item.id)) save.owned.push(item.id);
     save.equipped[item.slot] = item.id;
     persist();
     const top = $('garage').scrollTop;
@@ -702,7 +761,7 @@ function showGarage(message = '', selected = save.kitchenComplete ? 'checks' : s
     button.dataset.part = item.id;
     const name = document.createElement('span'); name.textContent = item.name;
     const state = document.createElement('small'); state.textContent = equipped ? 'Equipped' : item.paid && !paid ? 'Full Game' :
-      !available ? item.kitchen ? 'Finish Cup' : `${item.stars} stars` : owned ? 'Owned' : `${item.price} coins`;
+      !available ? item.ribbon ? 'Bakery ribbon' : item.kitchen ? 'Finish Cup' : `${item.stars} stars` : owned ? 'Owned' : `${item.price} coins`;
     button.append(name,state);
     button.onclick = () => {
       for (const row of rows) row.setAttribute('aria-pressed', String(row === button));
@@ -763,7 +822,7 @@ function showHeldItem() {
 }
 
 function showSteeringCue() {
-  const practiceCue = raceKind === 'practice' || !!lesson;
+  const practiceCue = raceKind === 'terrain' || raceKind === 'practice' || !!lesson;
   const hint = $('steering-hint');
   const show = !keyboardActive && (practiceCue
     ? race.tick < 180 && !steeringCueUsed && (!lesson || lesson.step === 0)
@@ -790,7 +849,10 @@ function hud() {
   $('incoming').hidden = !race.objects.some(token => token.type === 'rocket' && token.target === player.id &&
     player.progress - token.progress < 15);
   const place = standings(race).indexOf(player) + 1;
-  setText('place', `${place} / ${race.karts.length}`);
+  const goals = race.track.id==='ridge' && player.solo;
+  const marks = race.line?.marks ?? 0;
+  setText('place-label', goals ? 'GOALS' : 'PLACE');
+  setText('place', goals ? ((marks&1)+((marks>>1)&1)+(marks>>2))+' / 3' : place+' / '+race.karts.length);
   setText('lap', `${Math.min(race.track.laps, player.lap + 1)} / ${race.track.laps}`);
   setText('time', formatTime(race.tick));
   $('wrong').hidden = player.wrongWay < 1.5 || mode !== 'race';
@@ -807,7 +869,17 @@ function hud() {
   const lessonHint = lesson?.step === 2 && settings.control === 'slide'
     ? 'Slide right to start a drift, then ease toward the center'
     : lessonSteps[lesson?.step] ?? '';
-  setText('lesson-tip', raceKind === 'lesson' ? lessonHint : '');
+  let tip = '';
+  if (raceKind === 'terrain' && race.tick>35) {
+    if (race.track.id==='ridge') {
+      const s=player.s/race.track.length;
+      tip=player.flight ? 'Airborne' : s<.13 ? 'Centre jump · Flat sides' : !player.solo ? '' :
+        s>.17 && s<.42 && !(race.line?.marks & 2) ? 'Drift left uphill' :
+        s>.71 && s<.91 && !(race.line?.marks & 4) ? 'Exit through the centre' : '';
+    } else tip=player.draft===48 ? 'Pull out for a boost' : player.draft>0 ? 'Drafting…' :
+      race.tick<210 ? 'Follow closely to draft' : '';
+  }
+  setText('lesson-tip', raceKind === 'lesson' ? lessonHint : tip);
   if (perf) return;
   showSteeringCue();
   setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
@@ -847,8 +919,20 @@ function currentInput() {
 }
 
 function raceEvents(events) {
+  const pulse = settings.haptics && collisionPulse(events,race.tick,race.lastCollisionPulse);
+  if (pulse) {
+    race.lastCollisionPulse = race.tick;
+    bridge({ type:'haptic', tier:pulse });
+  }
   for (const event of events) {
     if (event.type !== 'item' || (!settings.motion && !lesson)) sound.cue(event);
+    if (event.type==='landing') {
+      announce('Clean landing',48);
+      if (settings.haptics) bridge({type:'haptic',tier:1});
+    }
+    if (event.type==='leftDrift') announce('Left drift ✓',48);
+    if (event.type==='exitLine') announce('Centre exit ✓',48);
+    if (event.type==='draft') announce('Slipstream!',36);
     if (event.type === 'tier') {
       if (settings.haptics) bridge({ type: 'haptic', tier: event.tier });
       if (introFlags && !introFlags.drift) {
@@ -869,9 +953,6 @@ function raceEvents(events) {
       }
     }
     if (event.type === 'fire') setText('item-announcement', '');
-    if ((event.type === 'bump' || event.type === 'wall') && settings.haptics) {
-      bridge({ type: 'haptic', tier: event.strength >= 0.75 ? 2 : 1 });
-    }
     if (event.type === 'shield') announce('Shield saved you!', 70);
     if (event.type === 'hit') {
       const cause = { rocket:'Soda rocket', peel:'Cheese peel', sugar:'Sugar Rush', bubbles:'Bubbles',
@@ -953,7 +1034,9 @@ function trackFor(id,classId) {
   const mirror = classId === 'mirror';
   const key = id + (mirror ? ':mirror' : ':normal');
   if (!tracks.has(key)) tracks.set(key, makeTrack(layouts.get(id), mirror));
-  return tracks.get(key);
+  const track = tracks.get(key);
+  track.scenic = params.get('scenery') === track.theme;
+  return track;
 }
 
 async function startRace(track, kind, options = {}) {
@@ -1007,6 +1090,9 @@ async function startRace(track, kind, options = {}) {
     && (kind === 'practice' || kind === 'cup' && save.cup.results.length === 0);
   const gear = equipment(save,native,paid);
   race = makeRace(track, { fleet: fleet && paid, livery:gear.paint, ...gear, ...options, learningPace });
+  race.fleet = fleet && paid;
+  race.kind = kind;
+  race.lastCollisionPulse = -Infinity;
   race.classId = selectedClass;
   race.cameraDistance = settings.cameraDistance;
   if (kind === 'trial' || kind === 'daily') {
@@ -1016,9 +1102,14 @@ async function startRace(track, kind, options = {}) {
     race.ghost = challenge?.replay?.poses ? challenge.replay : personal?.poses.length ? personal : developer;
     race.ghostLabel = challenge ? GHOST_NAMES[challenge.ghost]
       : race.ghost ? GHOST_NAMES[race.ghost === personal ? 'personal' : 'developer'] : '';
+    race.splitTarget=firstSplit(track,race.ghost);
     race.recorded = [];
   }
   raceKind = kind;
+  $('drive').toggleAttribute('data-terrain',kind==='terrain');
+  $('fire').hidden=kind==='terrain' && !race.items;
+  $('drive').toggleAttribute('data-solo',kind==='terrain' && !race.items);
+  canvas.setAttribute('aria-label',track.name+' race');
   steeringCueUsed = false;
   itemReveal = null;
   setText('item-announcement', '');
@@ -1028,6 +1119,7 @@ async function startRace(track, kind, options = {}) {
   introFlags = options.tutorial ? { turn: false, drift: false, boost: false, item: false } : null;
   announcement = '';
   announceUntil = 0;
+  race.textured=settings.textured;
   view.reset(race, 'chase');
   takeSnapshot();
   panel('race', '', '', []);
@@ -1156,7 +1248,7 @@ function rewardSummary(coins, stars, next) {
 function unlockedContent() {
   const available = RACERS.filter(driver => canDrive(driver, paid, save)).map(driver => driver.kart);
   if (bonusUnlocked(save)) available.push(TRACK_NAMES[BONUS_TRACK], 'Kitchen checks');
-  if (save.breakfastRibbon) available.push('Bakery ribbon');
+  if (save.breakfastRibbon) available.push('Bakery ribbon', 'Honey trail');
   return available;
 }
 
@@ -1209,6 +1301,23 @@ function trialResult() {
 }
 
 function raceFinished() {
+  if (raceKind === 'terrain') {
+    const {player,track,line}=race;
+    const finished=player.finish!==null;
+    if (finished && line?.clean && !save.ridgeStamp) { save.ridgeStamp=true; persist(); }
+    const result=finished ? formatTime(player.finish) : 'Time expired';
+    const message=track.pack
+      ? 'Place '+(standings(race).indexOf(player)+1)+' of 6 · '+(player.landings??0)+' landings'
+      : track.id==='ridge'
+      ? line?.clean && finished ? '★ Ridge stamp earned' :
+        'Goals '+(line?.best ?? 0)+'/3 · Land, drift left and exit through the centre on one lap without hitting walls.'
+      : 'Place '+(standings(race).indexOf(player)+1)+' of 6 · Follow a rival, then pull out for a short boost.';
+    const best=line?.bestTime ? ' · Best lap '+formatTime(line.bestTime) : '';
+    panel('result',track.name,result+best+' · '+message,
+      [['Race again',()=>terrainRace(track.id,track.pack)],['Menu',menu],
+       [track.id==='ridge'?'Pretzel Pass':'Crumble Ridge',()=>terrainRace(track.id==='ridge'?'eight':'ridge')]]);
+    return;
+  }
   if (raceKind === 'benchmark') { menu(); return; }
   if (raceKind === 'lesson') {
     const complete = lesson.step === lessonSteps.length;
@@ -1243,6 +1352,7 @@ function raceFinished() {
     return;
   }
   const cup = save.cup;
+  cup.fleet = race.fleet;
   cup.results.push(order.map(kart => kart.id));
   if (introFlags) save.tutorial = true;
   const last = cup.results.length === CUPS[cup.cupIndex].tracks.length;
@@ -1293,6 +1403,7 @@ function showPause() {
   const entries = raceKind === 'lesson'
     ? [['Resume', resume], ['Retry lesson', startLesson], ['Skip lesson', leave]]
     : [['Resume', resume], [fromChallenge ? 'Ghost Challenge' : 'Menu', leave]];
+  if (raceKind === 'terrain') entries.push(['Restart practice', () => terrainRace(race.track.id,race.track.pack)]);
   if (raceKind === 'practice') entries.push(['Restart practice', () => startPractice(race.track.id)]);
   if (raceKind === 'trial' || raceKind === 'daily') entries.push(['Restart trial', () => timeTrial(raceKind === 'daily', trial)]);
   panel('pause', 'Paused', race.track.name, entries);
@@ -1327,6 +1438,7 @@ async function resume() {
   }
   if (origin !== panelRevision || document.hidden || !canContinueRace()) return;
   view.setQuality(useLow);
+  race.textured=settings.textured;
   view.reset(race, 'chase');
   takeSnapshot();
   panel('race', '', '', []);
@@ -1371,6 +1483,13 @@ function frame(timestamp) {
       if (race.tick >= 0 && Math.abs(input.steer) >= 0.24) steeringCueUsed = true;
       stepRace(race, input);
       raceEvents(race.events);
+      if(race.splitTarget!=null && race.player.checkpoint===1){
+        const delta=race.tick-race.splitTarget;
+        if(!race.player.respawns && !race.player.lap){
+          announce('Split 1 · '+(delta===0?'Even':(Math.abs(delta)/60).toFixed(2)+' s '+(delta<0?'ahead':'behind')),110);
+        }
+        race.splitTarget=null;
+      }
       if (itemReveal && (settings.motion || race.tick - itemReveal.start >= ITEM_REVEAL_TICKS)) {
         itemReveal = null;
         if (race.player.item) itemReady(race.player.item);
@@ -1639,16 +1758,20 @@ async function boot() {
     } else {
       await Promise.allSettled(ids.map(loadBenchmarks));
     }
-    const setupTrack = trackFor(params.get('track'),'100') ?? trackFor(ids[0],'100');
+    const route=params.get('track');
+    const setupTrack = perf && ['ridge','eight'].includes(route)
+      ? makeTrack({...courseData(route),pack:route==='ridge'})
+      : trackFor(route,'100') ?? trackFor(ids[0],'100');
     view = await createView(canvas, setupTrack, settings.quality === 'low');
     if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
     await view.prepareRacer(settings.racer);
     race = makeRace(setupTrack, { racer: settings.racer });
+    race.textured=settings.textured;
     view.reset(race, 'chase');
     takeSnapshot();
     requestAnimationFrame(frame);
     menu();
-    if (perf) startRace(setupTrack, 'benchmark');
+    if (perf) startRace(setupTrack, 'benchmark', setupTrack.terrain ? {items:!!setupTrack.pack,catchUp:false} : {});
     bridge({ type: 'ready' });
   } catch (error) {
     setText('loading', `The cup could not open. ${error.message}`);

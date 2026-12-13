@@ -22,7 +22,7 @@
   <canvas id="race" aria-label="Breakfast Dash race"></canvas>
   <header id="hud" class="hud" hidden>
     <div class="cluster">
-      <span class="hud-label">PLACE</span><strong id="place">1 / 6</strong>
+      <span class="hud-label" id="place-label">PLACE</span><strong id="place">1 / 6</strong>
     </div>
     <div class="cluster race-lap">
       <span class="hud-label">LAP</span><strong id="lap">1 / 3</strong>
@@ -78,12 +78,33 @@
       <p id="race-medal" class="race-medal" hidden></p>
       <p id="status" role="status" hidden></p>
       <p id="save-warning" role="alert" hidden>Progress isn’t saved. <button id="retry-save">Try again</button></p>
+      <div id="cup-stand" aria-hidden="true" hidden></div>
       <ol id="results" class="results" hidden></ol>
       <div id="fitting" hidden>
         <canvas width="300" height="170" id="kart-view" aria-label="Kart preview"></canvas>
         <div><strong id="part-name"></strong><small id="part-note"></small>
           <button id="fit-part" type="button"></button></div>
       </div>
+      <details id="pit-tip" hidden>
+        <summary>
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 64 64" fill="#603525">
+            <path fill="#478884" d="M5 63 Q7 43 32 43 T59 63"/>
+            <path fill="#f1af53" d="M16 50h6v6h20v-6h6v13H16z"/>
+            <path fill="#fff5d6" d="M8 42Q-1 36 8 28Q2 16 16 14Q20 1 32 8Q45 0 49 14Q62 15 56 28Q65 37 55 43L32 57Z"/>
+            <ellipse cx="32" cy="33" rx="22" ry="20" fill="#d18954"/>
+            <path fill="#22605d" d="M9 23Q8 5 32 5T55 23Z"/>
+            <path d="M9 28h46" stroke="#582e27" stroke-width="6"/>
+            <g fill="#b9e9df" stroke="#ab572b" stroke-width="4">
+              <circle cx="21" cy="28" r="10"/><circle cx="43" cy="28" r="10"/>
+            </g>
+            <g class="pit-eyes"><circle cx="22" cy="29" r="3"/><circle cx="42" cy="29" r="3"/></g>
+            <path d="M25 44q7 11 14 0Z"/>
+            <path fill="#fff5d6" d="M32 38Q26 34 13 43Q24 49 32 43Q40 49 51 43Q38 34 32 38"/>
+          </svg>
+          Mechanic’s tip
+        </summary>
+        <p id="pit-note"></p>
+      </details>
       <div id="garage" class="garage" hidden></div>
       <button type="button" id="bonus-drive" hidden>Drive Lunchbox Loop</button>
       <p id="loading" aria-live="polite">Setting the grid…</p>
@@ -111,6 +132,7 @@
           </div>
           <p id="class-note" class="class-note" hidden></p>
         </details>
+        <div id="terrain-events" class="home-row"></div>
         <div id="bonus-track" class="home-row"></div>
       </section>
       <div id="kart-picker" class="kart-picker" aria-label="Karts" hidden></div>
@@ -207,6 +229,10 @@
               <label><input type="radio" name="graphics" value="low"><span>Low</span></label>
             </div>
           </fieldset>
+          <label class="setting-switch">
+            <span>Textured Cup roads</span>
+            <input id="textured" type="checkbox" role="switch">
+          </label>
           <label class="setting-switch">
             <span>Reduce motion</span>
             <input id="motion" type="checkbox" role="switch">
