@@ -48,69 +48,139 @@ try {
     await p.screenshot({ path: path.join(out, name + ".png") });
     assert(await p.evaluate(() => document.querySelector("#sheet").scrollWidth <= document.querySelector("#sheet").clientWidth + 1));
   };
-  await p.setViewportSize({width:360,height:640});
-  p.setDefaultTimeout(45000);
-  await snap("home");
-  assert(await p.evaluate(() => document.querySelector("#preferences").getBoundingClientRect().bottom <= innerHeight));
-  await p.click("#preferences"); await p.click("#resumeSeconds-3"); await p.click("#stickSize-70");
-  await p.click("[data-sight=colourSafe]"); await snap("settings");
-  await p.click("#back"); await p.click("#go-survivors");
-  await snap("stages");
-  await p.click("[data-stage=bistro-6]");
-  assert.equal(await p.evaluate(() => __ts.save.stage), "bistro-1");
-  await p.click("button[data-table=picnic]");
-  assert.equal(await p.locator("#sheet-title").innerText(), "Picnic Blanket");
-  await p.click("#lp-back");
-  await p.evaluate(() => {
-    for (let i=1;i<=5;i++) __ts.save.stages["bistro-"+i]={finish:true, clean:true, skill:true};
-  });
-  await p.click("[data-stage=bistro-6]"); await p.click("#toque"); await p.click("#play");
-  await p.evaluate(() => { const g=__ts.game; while (g.time < 2.2 && g.status === "playing") g.step(null); });
-  await snap("spin");
-  assert(await p.evaluate(() => __ts.renderer.toque.visible));
-  await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
-  await p.click("#next-stage");
-  assert.equal(await p.evaluate(() => __ts.game.stage.id),"bistro-7");
-  await p.goto(base+"?dev=1");
-  await p.setViewportSize({width:390,height:844});
-  await p.click("#go-survivors");
-  assert.equal(await p.evaluate(() => __ts.save.resumeSeconds),3);
-  for (const table of ["picnic","freezer"]) {
-    await p.click("button[data-table="+table+"]");
-    assert.equal(await p.locator("[data-stage]").count(), 11);
-    await p.click("[data-stage="+table+"-10]");
-    assert.equal(await p.evaluate(() => __ts.save.stage),table+"-1");
+  async function checkRecipes() {
+    await p.goto(base + "?feel=1&recipes=1");
+    await p.setViewportSize({width:360,height:640});
+    await p.click("#go-survivors");
+    await p.click('[data-stage=""]');
+    await p.click(".recipe-book summary");
+    await p.locator(".recipe-book").scrollIntoViewIfNeeded();
+    await snap("cookbook");
     await p.click("#play");
-    await p.evaluate(() => { const g=__ts.game; while (g.time < 3.6 && g.status === "playing") g.step(null); });
-    await snap(table);
+    await p.evaluate(() => {
+      const g = __ts.game;
+      g.cards = { soda: 3, vortex: 2, magnet: 1 };
+      g.offer = ["syrup", "vortex", "grip"];
+      g.status = "cards";
+    });
+    await p.waitForSelector("[data-card=syrup]");
+    assert.match(await p.locator("[data-card=syrup]").innerText(), /Ready · Collect Soda Fountain/);
+    assert.match(await p.locator("[data-card=vortex]").innerText(), /Ready · Collect Syrup Vortex/);
+    await snap("recipe-picks");
+    await p.click("[data-card=syrup]");
+    await p.waitForFunction(() => __ts.game.status === "playing");
+    await p.evaluate(() => {
+      const g = __ts.game;
+      g.trays.push({ id: 800, t: 0, life: 5, kind: "soda", x: g.player.x, y: g.player.y });
+    });
+    await p.waitForFunction(() => __ts.save.recipes?.["Root Beer Float"]);
+    await p.click("#pause");
+    await p.click(".recipe-book summary");
+    assert.match(await p.locator(".recipe-book").innerText(), /1.2 seconds/);
+    await p.locator(".recipe-book").scrollIntoViewIfNeeded();
+    await snap("recipe-pause");
+    await p.reload();
+    await p.click("#go-survivors");
+    assert.match(await p.locator(".recipe-book summary").innerText(), /1\/2 discovered/);
+    await p.click("[data-stage=bistro-1]");
+    assert.equal(await p.locator(".recipe-book").count(), 0);
+    await p.click('[data-stage=""]');
+    await p.click("#play");
+    await p.evaluate(() => {
+      const g = __ts.game;
+      for (const id of ["vortex","vortex","vortex","magnet"]) {
+        g.offer = [id]; g.status = "cards"; g.pick(id, true);
+      }
+      g.trays.push({ id: 801, kind: "vortex", x: g.player.x, y: g.player.y, t: 0, life: 5 });
+    });
+    await p.waitForFunction(() => __ts.renderer.cycloneRims.filter(r => r.visible).length === 2);
+    await snap("cyclone");
+    await p.waitForFunction(() => __ts.save.recipes?.["Sugar Cyclone"]);
+    await p.evaluate(() => {
+      const g = __ts.game;
+      g.clock = TiltSurvivors.SURVIVORS.midAt;
+      g.step(null);
+      const b = g.bosses[0];
+      b.state = "live";
+      g.trays.push({ id: 802, kind: "shock", x: g.player.x, y: g.player.y, t: 0, life: 5 });
+      g.step(null);
+      b.cd = 5;
+    });
+    await p.waitForSelector(".bossbar.hit");
+    assert.match(await p.locator("#boss-name").innerText(), /−[0-9]+ HP/);
+    await snap("boss-hit");
+    await p.goto(base);
+    await p.click("#go-survivors");
+    await p.click('[data-stage=""]');
+    assert.equal(await p.locator(".recipe-book").count(), 0);
+  }
+  async function checkCampaign() {
+    await p.setViewportSize({width:360,height:640});
+    p.setDefaultTimeout(45000);
+    await snap("home");
+    assert(await p.evaluate(() => document.querySelector("#preferences").getBoundingClientRect().bottom <= innerHeight));
+    await p.click("#preferences"); await p.click("#resumeSeconds-3"); await p.click("#stickSize-70");
+    await p.click("[data-sight=colourSafe]"); await snap("settings");
+    await p.click("#back"); await p.click("#go-survivors");
+    await snap("stages");
+    await p.click("[data-stage=bistro-6]");
+    assert.equal(await p.evaluate(() => __ts.save.stage), "bistro-1");
+    await p.click("button[data-table=picnic]");
+    assert.equal(await p.locator("#sheet-title").innerText(), "Picnic Blanket");
+    await p.click("#lp-back");
+    await p.evaluate(() => {
+      for (let i=1;i<=5;i++) __ts.save.stages["bistro-"+i]={finish:true, clean:true, skill:true};
+    });
+    await p.click("[data-stage=bistro-6]"); await p.click("#toque"); await p.click("#play");
+    await p.evaluate(() => { const g=__ts.game; while (g.time < 2.2 && g.status === "playing") g.step(null); });
+    await snap("spin");
+    assert(await p.evaluate(() => __ts.renderer.toque.visible));
     await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
     await p.click("#next-stage");
-    assert.equal(await p.evaluate(() => __ts.game.stage.id),table+"-2");
-    await p.evaluate(() => { __ts.game.cleared = true; __ts.game.skillDone = true; __ts.endRun(); });
-    await p.click("#tomenu");
-    const tint = table === "picnic" ? "Berry" : "Mint";
-    assert.match(await p.locator("#trail").innerText(),new RegExp(tint));
-    await p.click("button[data-table=bistro]");
-    await p.click("button[data-table="+table+"]");
-    assert.equal(await p.evaluate(() => __ts.save.stage),table+"-3");
-    await snap(table+"-grid");
-    await p.evaluate(table => {
-      for (let i=3;i<=9;i++) __ts.save.stages[table+"-"+i]={finish:true};
-    }, table);
-    await p.click("[data-stage="+table+"-10]");
-    await p.click("#play");
-    assert.equal(await p.evaluate(() => __ts.renderer.heroTrailMesh.material.color.getHexString()),table==="picnic"?"ffb3dc":"85ffdb");
-    await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
-    assert.equal(await p.locator("#next-stage").count(),0);
-    assert.equal(await p.locator("#full-course").count(),1);
-    await p.click("#tomenu");
+    assert.equal(await p.evaluate(() => __ts.game.stage.id),"bistro-7");
+    await p.goto(base+"?dev=1");
+    await p.setViewportSize({width:390,height:844});
+    await p.click("#go-survivors");
+    assert.equal(await p.evaluate(() => __ts.save.resumeSeconds),3);
+    for (const table of ["picnic","freezer"]) {
+      await p.click("button[data-table="+table+"]");
+      assert.equal(await p.locator("[data-stage]").count(), 11);
+      await p.click("[data-stage="+table+"-10]");
+      assert.equal(await p.evaluate(() => __ts.save.stage),table+"-1");
+      await p.click("#play");
+      await p.evaluate(() => { const g=__ts.game; while (g.time < 3.6 && g.status === "playing") g.step(null); });
+      await snap(table);
+      await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
+      await p.click("#next-stage");
+      assert.equal(await p.evaluate(() => __ts.game.stage.id),table+"-2");
+      await p.evaluate(() => { __ts.game.cleared = true; __ts.game.skillDone = true; __ts.endRun(); });
+      await p.click("#tomenu");
+      const tint = table === "picnic" ? "Berry" : "Mint";
+      assert.match(await p.locator("#trail").innerText(),new RegExp(tint));
+      await p.click("button[data-table=bistro]");
+      await p.click("button[data-table="+table+"]");
+      assert.equal(await p.evaluate(() => __ts.save.stage),table+"-3");
+      await snap(table+"-grid");
+      await p.evaluate(table => {
+        for (let i=3;i<=9;i++) __ts.save.stages[table+"-"+i]={finish:true};
+      }, table);
+      await p.click("[data-stage="+table+"-10]");
+      await p.click("#play");
+      assert.equal(await p.evaluate(() => __ts.renderer.heroTrailMesh.material.color.getHexString()),table==="picnic"?"ffb3dc":"85ffdb");
+      await p.evaluate(() => { __ts.game.cleared = true; __ts.endRun(); });
+      assert.equal(await p.locator("#next-stage").count(),0);
+      assert.equal(await p.locator("#full-course").count(),1);
+      await p.click("#tomenu");
+    }
+    await p.click('[data-stage=""]'); await p.click("#play");
+    await p.evaluate(() => { const g=__ts.game; g.offer=["chili","grip","soda"]; g.status="cards"; });
+    await p.waitForSelector("[data-card=chili]");
+    await snap("cards");
+    await p.click("[data-card=chili]");
+    assert(await p.evaluate(() => __ts.game.countdown>1));
   }
-  await p.click('[data-stage=""]'); await p.click("#play");
-  await p.evaluate(() => { const g=__ts.game; g.offer=["chili","grip","soda"]; g.status="cards"; });
-  await p.waitForSelector("[data-card=chili]");
-  await snap("cards");
-  await p.click("[data-card=chili]");
-  assert(await p.evaluate(() => __ts.game.countdown>1));
+  if (process.env.RECIPE_CHECK) await checkRecipes();
+  else await checkCampaign();
   assert.deepEqual(errors,[]);
   console.log("Arena UI passed");
 } finally { console.log(errors); server.closeAllConnections(); server.close(); await browser.close(); }

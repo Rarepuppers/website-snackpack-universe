@@ -907,10 +907,17 @@ export class Renderer {
     // Syrup Vortex discs.
     const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
     this.vortexPool = [];
+    // The swirl shrinks just before collapse. Keep the cube catch radius visible.
+    const rim = new THREE.RingGeometry(0.988, 1, 64).rotateX(-Math.PI / 2);
+    const sugar = new THREE.MeshBasicMaterial({ color: "#ff90d3", transparent: true, opacity: 0.8, depthWrite: false });
+    this.cycloneRims = [];
     for (let i = 0; i < 4; i++) {
       const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), swirlMat);
       d.position.y = 0.03; d.visible = false;
       this.scene.add(d); this.vortexPool.push(d);
+      const edge = new THREE.Mesh(rim, sugar);
+      edge.visible = false;
+      this.scene.add(edge); this.cycloneRims.push(edge);
     }
     // Landing ring for the Jelly Mould.
     this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -1594,7 +1601,12 @@ export class Renderer {
     this.droplets.count = droplets;
     if (droplets) this.droplets.instanceMatrix.needsUpdate = true;
     this.vortexPool.forEach((d, i) => {
-      const v = g.vortices[i];
+      const v = g.vortices[i], rim = this.cycloneRims[i];
+      rim.visible = !!v && !!g.cycloneReady;
+      if (rim.visible) {
+        rim.position.set(sx(v.x), 0.04, sz(v.y));
+        rim.scale.setScalar(v.R);
+      }
       d.visible = !!v;
       if (!v) return;
       d.position.set(sx(v.x), 0.03, sz(v.y));

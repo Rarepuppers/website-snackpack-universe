@@ -27,6 +27,8 @@ const feel = { pause: 1, brake: query.get("stop") === "firm" ? 3.75 : 3 };
 const diagnostics = createDiagnostics();
 let firstFrameMs = null, audioReadyMs = null, artReadyMs = null, playReadyMs = null, playRequestedAt = null;
 // Test builds and test links only. Players never see the diagnostics.
+const recipeTest = FEEL && query.get("recipes");
+const recipeList = TS.RECIPES.filter(r => recipeTest === "1" || recipeTest === r.id);
 const TESTING = DEV || BANQUET_LINK || FEEL || query.get("qa") === "1";
 const diagnosticsOn = () => DEV || (TESTING && save.performanceDiagnostics);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -483,7 +485,7 @@ function createRun(opts) {
   runOpts = { ...opts, resumeSeconds: save.resumeSeconds,
     tuning: test ? feel : null,
     grazeBonus: test && query.get("graze") === "1",
-    recipes: test && query.get("recipes") === "1" };
+    recipes: test && recipeList.length > 0 && (recipeTest === "1" || recipeTest) };
   return TS.createGame(runOpts);
 }
 let hurtTimer = 0;
@@ -621,13 +623,14 @@ function react(events) {
       case "tray":
         Sound.play("tray_pickup", "tray");
         haptic("medium", 35);
-        toast(TS.TRAYS[e.kind].name + "!", e.kind);
+        if (e.kind !== "freeze") toast(TS.TRAYS[e.kind].name + "!", e.kind);
         updateBistroGuide();
         break;
       case "blast": case "implode": case "shock":
         Sound.play({ blast: "chili_blast", implode: "vortex_implode", shock: "shockwave" }[e.type], "blast", { delay: 0.06 });
         break;
       case "freeze":
+        toast(e.n ? "Freeze · " + e.n + " frozen" : game.bosses.length ? "Freeze · Crumbs only" : "Freeze · Out of range", "freeze");
         Sound.play("freeze_burst", "soda", { delay: 0.06 });
         if (e.n && !save.iceHint) { coach("Touch blue ice to smash it before it thaws!", 2700); save.iceHint = true; persist(); }
         break;
@@ -638,8 +641,12 @@ function react(events) {
         break;
       case "recipe":
         save.recipes ??= {};
-        if (!save.recipes[e.name]) { save.recipes[e.name] = true; persist(); }
-        toast(e.name, "upgrade"); break;
+        if (!save.recipes[e.name]) {
+          save.recipes[e.name] = true;
+          persist();
+          toast("Discovered · " + e.name, "upgrade");
+        }
+        break;
       case "graze-bonus": pop(e.x, e.y, "+1 cube"); break;
       case "popcorn": Sound.play("popcorn_scatter", "tray", { delay: 0.06 }); break;
       case "soda": Sound.play("soda_start", "soda", { delay: 0.06 }); break;
@@ -736,7 +743,8 @@ let lastHud = "", lastHearts = "", lastQueue = "";
 function hud() {
   const g = game;
   const boss = g.bosses && g.bosses[0];
-  const key = `${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
+  const hit = boss && boss.cd > 0 && boss.lastDamage;
+  const key = `${hit || 0}|${Math.floor(g.score)}|${Math.floor(g.clock)}|${g.hearts}|${g.shield}|${g.mult}|${g.graze.toFixed(2)}|${Math.floor(g.xp)}|${boss ? boss.hp : ""}|${g.backpack}|${g.special && g.special.ready}|${g.trayQueue.join()}|${g.status}|${g.countdown > 0 ? Math.ceil(g.countdown * 3) : 0}`;
   if (key === lastHud) return;
   lastHud = key;
   const surv = g.mode === "survivors";
@@ -759,7 +767,11 @@ function hud() {
   $("xp").hidden = !surv || (g.stage && g.stage.cards === false);
   if (surv) $("xp-fill").style.width = Math.min(100, (g.xp / g.xpNeed) * 100) + "%";
   $("boss").hidden = !boss;
-  if (boss) { $("boss-name").textContent = TS.BOSSES[boss.kind].name; $("boss-fill").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%"; }
+  if (boss) {
+    $("boss-name").textContent = TS.BOSSES[boss.kind].name + (hit ? " · −" + hit + " HP" : "");
+    $("boss").classList.toggle("hit", !!hit);
+    $("boss-fill").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%";
+  }
   const act = surv && (g.backpack || g.character === "panda");
   $("act").hidden = !act || runControl === "tilt";
   if (act) {
@@ -1203,7 +1215,7 @@ function survivorsPage() {
       ${seg("difficulty", "standard", "Standard", "3 hearts")}
       ${seg("difficulty", "pro", "Pro", "1 heart", !open("difficulty", "pro"))}
     </div></div>`}
-    ${FEEL && query.get("recipes") === "1" && !st ? `<p class="note">Recipes · ${["Root Beer Float", "Sugar Cyclone"].map(name => (save.recipes?.[name] ? "✓ " : "○ ") + name).join(" · ")}</p>` : ""}
+    ${recipeList.length && !st ? recipeBook(starterRanks()) : ""}
     ${!st && ownedTrays().length > TS.SURVIVORS.slots ? `<div class="choose"><span>Starting trays: pick up to ${TS.SURVIVORS.slots}</span><div class="chips">${ownedTrays().map((id) => `<button type="button" class="chip" data-starter="${id}" aria-pressed="${starters().includes(id)}">${esc(TS.CARDS[id].name)} ${save.shop.ranks[id]}</button>`).join("")}</div></div>` : ""}
     <div class="choose"><span>Card picks</span><div class="seg">
       ${seg("picks", "choose", "Choose", "Pause and pick one")}
@@ -1484,6 +1496,29 @@ function starters() {
   return (save.starters || [...owned].sort((a, b) => save.shop.ranks[b] - save.shop.ranks[a])).filter((id) => owned.includes(id)).slice(0, TS.SURVIVORS.slots);
 }
 const starterRanks = () => Object.fromEntries(starters().map((id) => [id, save.shop.ranks[id]]));
+// Describe the build after a proposed pick, including the two separate slot limits.
+function recipeStep(recipe, cards) {
+  const { tray, helper } = recipe;
+  if (TS.recipeReady(recipe, cards)) return "Ready · Collect " + TS.TRAYS[tray].name;
+  const ids = Object.keys(cards).filter(id => cards[id] > 0);
+  const trays = ids.filter(id => TS.CARDS[id].group === "tray").length;
+  if (!cards[tray] && trays >= TS.SURVIVORS.slots) return "Tray slots full · Try next run";
+  if (!cards[helper] && ids.length - trays >= TS.SURVIVORS.slots) return "Support slots full · Try next run";
+  if (!cards[helper] && cards[tray]) return "Add " + TS.CARDS[helper].name;
+  return TS.CARDS[tray].name + " " + (cards[tray] || 0) + "/3 · Reach rank 3";
+}
+function recipeBook(cards) {
+  const count = recipeList.filter(r => save.recipes?.[r.name]).length;
+  return `<details class="table-stamps recipe-book"><summary>Recipe book · ${count}/${recipeList.length} discovered</summary>
+    <ul>${recipeList.map(r => {
+      const found = save.recipes?.[r.name];
+      return `<li>${illustration(cardIllustration(r.tray), null, 42, 42, "rank-art")}
+        <div><b>${found ? "✓ " : ""}${r.name}</b>
+        <span>${TS.CARDS[r.tray].name} 3 + ${TS.CARDS[r.helper].name}</span>
+        ${found ? `<span>${r.effect}</span>` : ""}
+        <strong>${recipeStep(r, cards)}</strong></div></li>`;
+    }).join("")}</ul></details>`;
+}
 // Choose pauses for each card. Auto takes one and keeps playing.
 function setPicks(picks) { save.picks = picks; game.autoPick = !BOT && picks === "auto"; persist(); }
 
@@ -1500,16 +1535,12 @@ function cardsScreen() {
   Sound.play(game.cardsTaken === 0 ? "level_bar_full" : "card_open", "card");
   if (BOT) { setTimeout(() => { game.pick(TS.botPick(game)); state = "play"; last = performance.now(); }, 250); return; }
   const g = game;
-  const pairings = runOpts?.recipes ? {
-    soda: ["syrup", "Root Beer Float"], syrup: ["soda", "Root Beer Float"],
-    vortex: ["magnet", "Sugar Cyclone"], magnet: ["vortex", "Sugar Cyclone"]
-  } : {};
   const cards = g.offer.map((id) => {
     const art = illustration(cardIllustration(id), null, 56, 56, "card-art");
     if (id === "treat") return `<button type="button" class="card" data-card="treat">${art}<small>Snack</small><b>Picnic Treat</b><span>Heal a heart and gain 20 coins</span></button>`;
     const C = TS.CARDS[id], r = g.cards[id] || 0;
-    const pair = pairings[id];
-    const hint = pair ? `<span>${pair[1]} · ${C.group === "tray" ? "Rank 3 + " + TS.CARDS[pair[0]].name : "Pair with rank 3 " + TS.CARDS[pair[0]].name}</span>` : "";
+    const pair = runOpts?.recipes && recipeList.find(p => p.tray === id || p.helper === id);
+    const hint = pair ? `<span class="recipe-hint">${pair.name} · ${recipeStep(pair, { ...g.cards, [id]: r + 1 })}</span>` : "";
     return `<button type="button" class="card ${C.group}" data-card="${id}">${art}<small>${C.group === "tray" ? "Tray card" : C.group === "helper" ? "Helper" : "Stat"} · ${r ? "Upgrade" : "New"} ${r + 1}/3</small><b>${esc(C.name)}</b><span>${esc(C.text[r])}</span>${hint}</button>`;
   }).join("");
   show(`
@@ -1580,6 +1611,7 @@ function pause(message) {
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
     ${g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
     ${owned ? `<div class="chips owned">${owned}</div>` : ""}
+    ${runOpts?.recipes ? recipeBook(g.cards) : ""}
     <button type="button" class="btn primary" id="resume">Resume</button>
     ${surv ? `<button type="button" class="btn" id="picks">Card picks: ${save.picks === "auto" ? "Auto" : "Choose"}</button>` : ""}
     ${sightButtons("btn")}

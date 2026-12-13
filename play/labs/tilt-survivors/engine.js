@@ -338,6 +338,13 @@
     sugar: { group: "stat", name: "Sweet Tooth", text: ["+30% Sugar Cubes", "+60%", "+90%"] }
   };
   const CARD_IDS = Object.keys(CARDS);
+  const RECIPES = [
+    { id: "cyclone", name: "Sugar Cyclone", tray: "vortex", helper: "magnet", effect: "Both cores pull nearby Sugar Cubes to you when they collapse." },
+    { id: "float", name: "Root Beer Float", tray: "soda", helper: "syrup", effect: "The spray slows surviving crumbs for 1.2 seconds. Syrup Trail cannot double the slow." }
+  ];
+  const recipeReady = (recipe, cards) => cards[recipe.tray] === 3 && cards[recipe.helper] > 0;
+  const damageSource = by => ["ember", "blast", "patch"].includes(by) ? "chili" : by === "shatter" ? "freeze" : by;
+
   // The bot's card order: survival first, then trays that clear crowds.
   const CARD_ORDER = ["heart", "lucky", "chili", "orbit", "soda", "puff", "trayfreq", "radar", "speed",
     "popcorn", "vortex", "freeze", "magnet", "sugar", "graze", "syrup", "grip", "shock"];
@@ -405,7 +412,7 @@
       crumbs: [], trays: [], embers: [], blasts: [], vortices: [], soda: null, pops: [], patches: [], waves: [],
       trayQueue: [], events: [],
       // What happened in the run, for goals and the end screen.
-      track: { kinds: {}, killsBy: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
+      track: { kinds: {}, killsBy: {}, bossDamage: {}, bestUse: {}, shatters: 0, ringsEscaped: 0, x5Hold: 0, x5Best: 0, shockUsed: 0, cubes: 0, arrowsEscaped: 0 },
       stage, skillDone: false,
       // Survivors only.
       cards: {}, cardsTaken: 0, offer: null, rerolls: 1 + (perks.reroll || 0), countdown: 0,
@@ -430,6 +437,13 @@
     let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
     const banners = {};
     for (let i = 0; i < 3; i++) g.trayQueue.push(nextTrayKind());
+
+    // Experiments are limited to ordinary Full Course runs.
+    const recipes = survivors && !stage && !banquet
+      ? RECIPES.filter(r => opts.recipes === true || opts.recipes === r.id) : [];
+    function activeRecipe(tray) {
+      return recipes.find(r => r.tray === tray && recipeReady(r, g.cards));
+    }
 
     // Survivors starts with the ranks bought between runs.
     if (survivors && opts.ranks) for (const k of Object.keys(opts.ranks)) for (let i = 0; i < Math.min(3, opts.ranks[k] | 0); i++) applyCard(k);
@@ -472,7 +486,7 @@
         g.chain++; g.chainT = B.chainGap;
         track.kinds[c.type] = (track.kinds[c.type] || 0) + 1;
         if (by) {
-          const k = by === "ember" || by === "blast" || by === "patch" ? "chili" : by === "shatter" ? "freeze" : by;
+          const k = damageSource(by);
           track.killsBy[k] = (track.killsBy[k] || 0) + 1;
           if (g.useKills[k] != null) { g.useKills[k]++; if (g.useKills[k] > (track.bestUse[k] || 0)) track.bestUse[k] = g.useKills[k]; }
         }
@@ -956,11 +970,12 @@
         g.soda = { t: 0, life: Wp.soda.life, len: Wp.soda.len, w: Wp.soda.w };
         emit("soda", {});
       } else if (kind === "vortex") {
-        const vx = Wp.vortex;
-        g.vortices.push({ x: at.x, y: at.y, t: 0, life: vx.life, R: vx.R, core: vx.core });
+        // Both cores affect cubes, but one tray earns one activation.
+        const vx = Wp.vortex, activation = { announced: false };
+        g.vortices.push({ x: at.x, y: at.y, t: 0, activation, life: vx.life, R: vx.R, core: vx.core });
         if (vx.cores > 1) {
           const x2 = clamp(V.x0 + V.x1 - at.x, 1, W - 1), y2 = clamp(V.y0 + V.y1 - at.y, 1, H - 1);
-          g.vortices.push({ x: x2, y: y2, t: 0, life: vx.life, R: vx.R * 0.8, core: vx.core });
+          g.vortices.push({ x: x2, y: y2, t: 0, activation, life: vx.life, R: vx.R * 0.8, core: vx.core });
         }
         emit("vortex", { x: at.x, y: at.y });
       } else if (kind === "freeze") {
@@ -1017,6 +1032,7 @@
       const r = (g.cards[id] || 0) + 1;
       if (r > 3) return;
       g.cards[id] = r;
+      if (id === "magnet" || id === "vortex") g.cycloneReady = !!activeRecipe("vortex");
       const Wp = g.W;
       switch (id) {
         case "chili": if (r === 1) Wp.chili.embers = 9; else if (r === 2) Wp.chili.R = 3.6; else Wp.chili.patch = 1; break;
@@ -1128,8 +1144,11 @@
       if (b.state !== "live" || b.hp <= 0) return;
       if (b.cd > 0 && by !== "shock") return;
       if (b.kind === "mould" && b.mode === "air") return;
+      const source = damageSource(by), damage = Math.min(amt, b.hp);
+      track.bossDamage[source] = (track.bossDamage[source] || 0) + damage;
+      b.lastDamage = damage;
       b.hp -= amt; b.cd = B.bossHitCd;
-      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind });
+      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage });
       const left = Math.max(0, Math.ceil((b.hp / b.maxHp) * b.parts));
       while (b.partsLeft > left) {
         b.partsLeft--;
@@ -1719,9 +1738,13 @@
         if (v.t >= v.life) {
           for (const c of g.crumbs) if (c.state !== "dead" && hyp(c.x - v.x, c.y - v.y) < v.core) { c.cd = 0; damage(c, g.W.vortex.dmg, "vortex"); }
           hitBosses(v.x, v.y, v.core, g.W.vortex.dmg, "vortex");
-          if (opts.recipes && rank("vortex") === 3 && rank("magnet")) {
+          const cyclone = activeRecipe("vortex");
+          if (cyclone) {
             for (const cube of g.cubes) if (hyp(cube.x - v.x, cube.y - v.y) < v.R) cube.magnet = true;
-            emit("recipe", { name: "Sugar Cyclone" });
+            if (!v.activation?.announced) {
+              if (v.activation) v.activation.announced = true;
+              emit("recipe", { name: cyclone.name });
+            }
           }
           emit("implode", { x: v.x, y: v.y, big: true });
         }
@@ -1789,8 +1812,8 @@
           const along = rx * p.hx + ry * p.hy, across = Math.abs(-rx * p.hy + ry * p.hx);
           return Math.abs(along) < s.len && across < s.w + r;
         };
-        const float = opts.recipes && rank("soda") === 3 && rank("syrup");
-        if (float && !s.float) { s.float = true; emit("recipe", { name: "Root Beer Float" }); }
+        const float = activeRecipe("soda");
+        if (float && !s.float) { s.float = true; emit("recipe", { name: float.name }); }
         for (const c of g.crumbs) if (c.state !== "dead" && inBeam(c.x, c.y, c.r)) {
           if (float) c.foam = 1.2;
           damage(c, g.W.soda.dmg, "soda");
@@ -2013,7 +2036,7 @@
   }
 
   const api = { DT, ARENA, contactRadius, BALANCE, SURVIVORS, BANQUET, WEAPONS, LEVELS, CHARACTERS, CHARACTER_IDS, CLASSIC_HERO, DIFFICULTY, CRUMBS, CRUMB_TYPES,
-    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, rng, dailySeed, createGame, botInput, botPick: autoCard };
+    TRAYS, TRAY_KINDS, TABLES, TABLE_IDS, STAGES, BOSSES, CARDS, CARD_IDS, RECIPES, recipeReady, rng, dailySeed, createGame, botInput, botPick: autoCard };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TiltSurvivors = api;
 })(typeof self !== "undefined" ? self : this);

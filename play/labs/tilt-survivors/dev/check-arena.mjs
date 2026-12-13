@@ -51,3 +51,68 @@ assert.deepEqual(TS.TABLE_IDS.map(id => TS.STAGES.filter(s => s.table === id).le
 const ice = fresh({ stage: "freezer-1" });
 assert(ice.trayQueue.every(k => k === "freeze"));
 console.log("Arena movement, countdown, recipes, graze cap and stage data passed");
+
+// Actual dual-core pickups must apply both pulls but count once per tray.
+function collect(g, kind) {
+  g.trays.push({ id: 987, t: 0, life: 5, kind, x: g.player.x, y: g.player.y });
+  g.step(null);
+}
+for (const recipes of [true, "cyclone", "float", false]) {
+  const g = fresh({ recipes, ranks: { vortex: 3, soda: 3, magnet: 1, syrup: 1 } });
+  collect(g, "vortex");
+  assert.equal(g.vortices.length, 2);
+  g.vortices.forEach((v, i) => {
+    v.t = v.life - 0.001;
+    v.x = i ? 1 : 9;
+    v.y = 1;
+    g.cubes.push({ x: v.x, y: v.y, t: 0 });
+  });
+  g.step(null);
+  const cyclone = recipes === true || recipes === "cyclone";
+  assert.equal(g.events.filter(e => e.type === "recipe").length, Number(cyclone));
+  assert.deepEqual(g.cubes.map(c => !!c.magnet), [cyclone, cyclone]);
+  collect(g, "soda");
+  g.step(null);
+  assert.equal(g.events.some(e => e.type === "recipe"), recipes === true || recipes === "float");
+}
+for (const opts of [{ stage: "bistro-2" }, { mode: "banquet" }, { mode: "classic" }]) {
+  const g = fresh({ ...opts, recipes: true, ranks: { soda: 3, syrup: 1 } });
+  collect(g, "soda");
+  g.step(null);
+  assert(!g.events.some(e => e.type === "recipe"));
+}
+const auto = fresh({ recipes: true, ranks: { soda: 2, syrup: 1 } });
+auto.autoPick = true;
+auto.status = "cards"; auto.offer = ["soda"];
+auto.step(null);
+assert.equal(auto.cards.soda, 3);
+collect(auto, "soda");
+auto.step(null);
+assert(auto.events.some(e => e.name === "Root Beer Float"));
+
+const fight = fresh({ stage: "bistro-5" });
+fight.clock = 45;
+fight.step(null);
+const boss = fight.bosses[0];
+boss.state = "live"; boss.hp = 1;
+collect(fight, "shock");
+assert.equal(fight.track.bossDamage.shock, 1);
+assert.equal(fight.events.find(e => e.type === "boss-hit").damage, 1);
+console.log("Isolated recipes, starter ranks, automatic picks and boss overkill passed");
+
+const foam = fresh({ recipes: "float", ranks: { soda: 3, syrup: 1 } });
+foam.player.hx = 1; foam.player.hy = 0;
+collect(foam, "soda");
+const jelly = { type: "jelly", state: "live", x: foam.player.x + 2, y: foam.player.y,
+  vx: 0, vy: 0, t: 0, cd: 0, speedVar: 1, hp: 2, r: 0.42 };
+foam.crumbs.push(jelly);
+foam.step(null);
+assert.equal(jelly.foam, 1.2);
+foam.soda = null;
+foam.trail.push({ x: jelly.x, y: jelly.y, t: 0 });
+foam.step(null);
+assert.equal(jelly.slow, 0.55);
+foam.trail.length = 0;
+for (let i = 0; i < 73; i++) foam.step(null);
+assert.equal(jelly.slow, 1);
+console.log("Float refreshes one slow and expires after the spray stops");
