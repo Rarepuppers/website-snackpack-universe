@@ -20,7 +20,7 @@
     const link = event.target.closest('a[data-platform][data-app]');
     if (!link) return;
     const place = link.closest('.shop-card') ? 'directory' : link.closest('.shop-end') ? 'end' :
-      link.closest('.shop-offer') ? 'hero' : 'home';
+      link.closest('.shop-offer') ? 'hero' : page ? 'detail' : 'home';
     count([place,link.dataset.app,link.dataset.platform].join('/'));
   }
   document.addEventListener('click',click);

@@ -51,7 +51,11 @@ test("the iOS lineup sits below the Christmas banner and links all eleven apps t
   await expect(ios.getByRole("link", { name: "Tabletop Hole", exact: true })).toHaveAttribute("href", "/apps/tabletop-hole/");
   const apple = ios.locator('a[href^="https://apps.apple.com/"]');
   await expect(apple).toHaveCount(11);
-  expect(await apple.evaluateAll((links) => links.map((a) => a.href.match(/id(\d+)$/)[1]))).toEqual([
+  expect(await apple.evaluateAll(links=>links.every(a=>{
+    const params = new URL(a.href).searchParams;
+    return params.get("pt")==="129847440" && params.get("ct")==="web-home-"+a.dataset.app;
+  }))).toBe(true);
+  expect(await apple.evaluateAll((links) => links.map((a) => new URL(a.href).pathname.match(/id(\d+)$/)[1]))).toEqual([
     "6846215690", "6843783063", "6844840293", "6843791834", "6843481209", "6843532176", "6842694663", "6839986643", "6837927540", "6839158143", "6840190050",
   ]);
   const android = page.getByRole("region", { name: "New on Google Play" });

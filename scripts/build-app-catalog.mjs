@@ -25,7 +25,28 @@ function insert(html, tag, content) {
   if (!html.includes(start) || !html.includes(end)) throw Error('Missing '+tag);
   return html.slice(0,html.indexOf(start)) + [start,content,end].join('\n') + html.slice(html.indexOf(end)+end.length);
 }
+// Keep canonical listing URLs in schema and QR codes. Only HTML links carry
+// campaign parameters. Never add a search string or visitor identifier.
+function tagStoreAnchors(file, html) {
+  const location = file === 'index.html' ? 'home' : file === 'apps/index.html' ? 'directory' : 'product';
+  return html.replace(/<a [^>]*href="([^"]+)"[^>]*>/g, (anchor, href) => {
+    const apple = href.match(/^https:\/\/apps\.apple\.com\/.*\/id(\d+)(?:\?|$)/);
+    const play = href.match(/^\/go\/(?:home|app-index|app-page)\/[^/]+\/([a-z0-9]+)\/$/);
+    if (!apple && !play) return anchor;
+    const app = apps.find(a => apple ? a.apple?.endsWith('/id'+apple[1]) : a.play === play[1]);
+    if (!app) throw Error('Unrecognised store destination in '+file+': '+href);
+    if (apple && (!href.includes('?') || href.includes('ct=web-'))) {
+      const campaign = 'web-'+location+'-'+app.slug;
+      const tagged = href.split('?')[0]+'?pt=129847440&amp;ct='+campaign.slice(0,40)+'&amp;mt=8';
+      anchor = anchor.replace('href="'+href+'"','href="'+tagged+'"');
+    }
+    if (!anchor.includes('data-platform='))
+      anchor = anchor.replace('<a ', '<a data-platform="'+(apple?'apple':'play')+'" data-app="'+app.slug+'" ');
+    return anchor;
+  });
+}
 function save(file,html) {
+  html = tagStoreAnchors(file,html);
   if (read(file) === html) return;
   if (check) { console.error('Stale: '+file); process.exitCode = 1; }
   else fs.writeFileSync(file,html);

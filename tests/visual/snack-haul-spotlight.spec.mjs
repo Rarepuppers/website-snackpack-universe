@@ -11,7 +11,7 @@ test('home spotlight sits below the holiday feature and leads to both stores and
   const spotlight = page.getByRole('region', { name: 'Snack Haul' });
   await expect(spotlight).toContainText('Now live on the App Store and Google Play');
   await expect(spotlight.getByRole('link', { name: 'Get Snack Haul on Google Play' })).toHaveAttribute('href', '/go/home/home/snackhaul/');
-  await expect(spotlight.getByRole('link', { name: 'Download Snack Haul on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643');
+  await expect(spotlight.getByRole('link', { name: 'Download Snack Haul on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/us/app/snack-haul-truck-driving-game/id6839986643?pt=129847440&ct=web-home-snack-haul&mt=8');
   await expect(spotlight.locator('img[src*=qr-code-snack-haul-ios]')).toBeHidden();
   await expect(spotlight.locator('img[src*=qr-code-snack-haul]')).toHaveCount(2);
   const [holidayBox, spotlightBox] = await Promise.all([holiday.boundingBox(), spotlight.boundingBox()]);
