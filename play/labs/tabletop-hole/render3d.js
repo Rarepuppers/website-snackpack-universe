@@ -732,6 +732,122 @@ export class View {
       this.boostWake.visible = false;
       this.root.add(this.boostWake);
     } else this.boostWake = null;
+    this.gangway = this.cakeTrolley = null;
+    this.signals = [];
+    this.cartWheels = [];
+    this.rafts = [];
+    if (L.ferry) {
+      // Two pontoons cradle each loaded crate. A wake trails the travelling end only.
+      const float = new THREE.CylinderGeometry(.083,.083,.78,8).rotateZ(Math.PI/2);
+      const hull = new THREE.MeshLambertMaterial({color:"#ee632f"});
+      const stripe = new THREE.MeshLambertMaterial({color:"#fff1b4"});
+      const band = new THREE.CylinderGeometry(.088,.088,.095,8).rotateZ(Math.PI/2);
+      const foam = ground("#fffbe2");
+      for (const p of game.drifters) {
+        const raft = new THREE.Group(), wake = new THREE.Group();
+        for (const side of [-1,1]) {
+          const tube = new THREE.Mesh(float,hull);
+          tube.position.set(0,.085,side*.315);
+          raft.add(tube);
+          for (const x of [-.245,.245]) {
+            const belt = new THREE.Mesh(band,stripe);
+            belt.position.x = x;
+            tube.add(belt);
+          }
+          const ripple = plane(.42,.055,foam,.021,wake);
+          ripple.position.set(-.56,.021,.35*side);
+          ripple.rotation.z = side*.4;
+        }
+        raft.add(wake);
+        this.root.add(raft);
+        this.rafts.push({p,raft,wake});
+      }
+    }
+    if (L.bridge) {
+      // Pivot at the near bank. The clear strip matches the width used by the physics.
+      const bridge = this.gangway = new THREE.Group();
+      bridge.position.set(0,.028,1.55);
+      for (let i=0;i<12;i++) {
+        const plank = plane(1.3,.248,ground(i%2 ? "#efcc8c" : "#d79b59"),0,bridge);
+        plank.position.z = -(i+.5)*3.1/12;
+      }
+      for (const side of [-1,1]) plane(.055,3.1,ground("#186764"),.005,bridge).position.set(.61*side,.006,-1.55);
+      this.tabletop.add(bridge);
+    }
+    if (L.cart) {
+      const path = L.cart;
+      const track = new THREE.Mesh(new THREE.RingGeometry(.96,1,64).rotateX(-Math.PI/2),ground("#915639"));
+      track.scale.set(path.span,1,path.rise);
+      track.position.set(path.x,.01,path.y);
+      this.tabletop.add(track);
+      for (const side of [-1,1]) {
+        for (let i=-1;i<=1;i++) plane(.12,.66,ground("#fff0be"),.014,this.tabletop).position.set(path.x+path.span*side+i*.2,.014,path.y);
+      }
+      if (L.prop === "cake") {
+        const base = this.cakeTrolley = new THREE.Group();
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.54,.09,1.4),new THREE.MeshLambertMaterial({color:"#43817b"}));
+        board.position.y = .23;
+        base.add(board);
+        const trim = new THREE.MeshLambertMaterial({color:"#ffca55"});
+        const enamel = new THREE.MeshLambertMaterial({color:"#d85047"});
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.58,.045,1.44),trim);
+        lip.position.y = .25;
+        base.add(lip);
+        // The raised handle marks the back when the cart waits at a stop.
+        for (const side of [-1,1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(.043,.043,.62,8),trim);
+          post.position.set(side*.54,.54,-.68);
+          base.add(post);
+        }
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(.068,.068,1.22,10).rotateZ(Math.PI/2),enamel);
+        grip.position.set(0,.85,-.68);
+        base.add(grip);
+        const hub = new THREE.CylinderGeometry(.102,.102,.16,10).rotateZ(Math.PI/2);
+        const spoke = new THREE.BoxGeometry(.17,.042,.18);
+        for (const x of [-.6,.6]) for (const z of [-.48,.48]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.14,12).rotateZ(Math.PI/2),
+            new THREE.MeshLambertMaterial({color:"#653938"}));
+          wheel.position.set(x,.16,z);
+          wheel.add(new THREE.Mesh(hub,trim),new THREE.Mesh(spoke,enamel));
+          this.cartWheels.push(wheel);
+          base.add(wheel);
+        }
+        this.root.add(base);
+      }
+    }
+    if (L.parent) for (const p of game.props) {
+      if (!(p === game.cart || L.linked && p.type === "soda" || L.bridge && p.type === "ships_bell")) continue;
+      const radius = p.t.reachR + .05;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(radius,radius+.08,36).rotateX(-Math.PI/2),ground("#fff4a7"));
+      this.signals.push({p,ring});
+      this.tabletop.add(ring);
+    }
+    this.tray = this.prizeRing = null;
+    if (L.tray) {
+      const ring = this.prizeRing = new THREE.Mesh(new THREE.RingGeometry(.5,.56,48),ground("#fff3a6"));
+      ring.rotation.x = -Math.PI/2;
+      this.root.add(ring);
+      this.prize = game.props.find(p => p.type === L.prop);
+      const hinge = this.tray = new THREE.Group();
+      hinge.position.set(L.tray.x-.72,.04,L.tray.y);
+      this.root.add(hinge);
+      const rail = (w,h,d,x,y,z,color) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ground(color));
+        mesh.position.set(x,y,z);
+        hinge.add(mesh);
+      };
+      rail(1.44,.07,2,.72,0,0,"#287979");
+      rail(1.34,.02,1.86,.72,.04,0,"#ffda95");
+      for (const side of [-1,1]) rail(1.44,.13,.065,.72,.06,side*.97,"#236366");
+      rail(.08,.14,2,1.4,.06,0,"#236366");
+      // Directional marks point from the open lip into the landing strip.
+      for (const z of [-.55,0,.55]) {
+        const mark = new THREE.Mesh(new THREE.CircleGeometry(.15,3),ground("#287979"));
+        mark.rotation.set(-Math.PI/2,0,Math.PI);
+        mark.position.set(hinge.position.x-.25,.012,L.tray.y+z);
+        this.root.add(mark);
+      }
+    }
     // Christmas Eve: moonlight from above, firelight from the side.
     const eve = Boolean(L.christmas);
     this.sky.color.set(eve ? "#b9c8f2" : "#fff6e8");
@@ -817,6 +933,7 @@ export class View {
     void this.setSkin(this.skin);
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
+    if (L.parent && this.wide) { this.camH = L.tray ? 10.7 : 11.95; this.camX = .52; this.camZ = 0; }
     this.pullBack = 0;
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
@@ -997,8 +1114,48 @@ export class View {
   // Draw one frame. `time` is game time, so falls replay identically.
   frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
     const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+    if (this.tray) {
+      const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);
+      const lift = Math.min(1,elapsed/game.level.tray.delay,Math.max(0,(1.05-elapsed)/.45));
+      this.tray.rotation.z = .58 * lift;
+      this.tray.updateMatrix();
+    }
     let h = game.drawnHole(blend), nv = null;
     game.sync(blend);
+    if (this.gangway) {
+      const swing = game.bridgeAt == null ? 0 : Math.min(1,Math.max(0,(now-game.bridgeAt)/.45));
+      this.gangway.rotation.y = (1-swing*swing*(3-2*swing))*Math.PI/2;
+    }
+    for (const {p,ring} of this.signals) {
+      ring.visible = p.alive && !p.spent;
+      ring.position.set(p.x,.022,p.y);
+      ring.material.color.set(game.fits(p) ? "#65ffe0" : "#fff4a7");
+    }
+    for (const {p,raft,wake} of this.rafts) {
+      raft.visible = p.alive && !p.hidden;
+      if (!raft.visible) continue;
+      raft.position.set(p.x,0,p.y);
+      const speed = p.body.getLinearVelocity().x;
+      wake.visible = !this.reduceMotion.matches && Math.abs(speed) > .15;
+      wake.rotation.y = speed < 0 ? Math.PI : 0;
+    }
+    if (this.cakeTrolley) {
+      const base = this.cakeTrolley, {x,y} = game.cart;
+      const dx = x-base.position.x, dz = y-base.position.z;
+      const travel = Math.hypot(dx,dz);
+      if (base.userData.placed && travel > .00001) {
+        base.rotation.y = Math.atan2(dx,dz);
+        if (!this.reduceMotion.matches) for (const wheel of this.cartWheels) wheel.rotation.x += travel/.16;
+      }
+      base.userData.placed = true;
+      this.cakeTrolley.visible = game.cart.alive;
+      this.cakeTrolley.position.set(game.cart.x,0,game.cart.y);
+    }
+    if (this.prizeRing) {
+      this.prizeRing.visible = this.prize.alive;
+      this.prizeRing.position.set(this.prize.x,.014,this.prize.y);
+      this.prizeRing.material.color.set(game.fits(this.prize) ? "#66fbd3" : "#fff3a6");
+    }
     if (this.nest) {
       nv = this.updateLayerScenery(game,now,h);
       h = nv.h;
@@ -1094,7 +1251,7 @@ export class View {
     for (let i = 0; i < game.props.length; i++) {
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive && !p.boxedIn && !p.hidden) {
-        let y = 0, tip = 0, ux = 0, uz = 0;
+        let y = this.cakeTrolley && p === game.cart ? .275 : 0, tip = 0, ux = 0, uz = 0;
         const dx = p.x - h.x, dz = p.y - h.y, d = Math.hypot(dx, dz) || 1;
         if (!p.stacked && d < r + p.t.reachR * 0.6) {
           ux = -dx / d; uz = -dz / d;
@@ -1149,6 +1306,12 @@ export class View {
           yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : p.type.startsWith("pickup_") ? -p.a + now : -p.a, ux, uz, tip);
         }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
+        if (p.onTray && now - game.tray.tipAt < 1.05) {
+          const t = Math.max(0,now-game.tray.tipAt-game.level.tray.delay);
+          m4.elements[13] += Math.max(0,.095 + (x-this.tray.position.x)*Math.sin(this.tray.rotation.z) - 6*t*t);
+        }
+      } else if (p.onTray && p.hidden) {
+        m4.makeTranslation(p.x-this.tray.position.x,.055,p.y-this.tray.position.z).premultiply(this.tray.matrix);
       } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
         const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
@@ -1220,7 +1383,7 @@ export class View {
     // Camera: height follows the radius; the town reveal adds a pull-back.
     this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
     const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
-    const want = this.cameraHeight(r) * boost;
+    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
     const H = this.camH;
@@ -1232,7 +1395,7 @@ export class View {
       const halfView = H * Math.hypot(1,.48) * Math.tan(this.camera.fov * Math.PI / 360);
       const travel = Math.max(0,bounds.h / 2 - halfView * this.camera.aspect * .80);
       const crossTravel = Math.max(0,bounds.w / 2 - halfView * .65);
-      targetX = THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
+      targetX = game.level.parent ? .52 : THREE.MathUtils.clamp(h.x,-crossTravel,crossTravel);
       targetZ = THREE.MathUtils.clamp(h.y,-travel,travel);
     }
     const follow = 1 - Math.exp(-dt * 8);

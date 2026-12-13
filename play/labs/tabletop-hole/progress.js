@@ -52,3 +52,86 @@ export const TASTER = { world: "harbour", id: "harbour-honey", after: "town-3" }
 export const tasterOpen = save => save.stars[TASTER.after] >= 1;
 
 export const EXTRA_TIME = 30, LOSSES_FOR_HELP = 3;
+
+// A plate needs a Zen clear as well as all three campaign stars.
+export function replayGoal(save, level) {
+  const bits = save.earned[level.id] || 0;
+  if (!(bits & GOAL)) return null;
+  const gap = save.times[level.id] - level.par;
+  if (!(bits & GOLD) && (bits & PAR || !(gap <= 3))) return { label:"Find the Golden Croissant" };
+  if (!(bits & PAR)) {
+    const shown = gap > 0 ? Number(save.times[level.id].toFixed(1)) - level.par : 0;
+    const hint = shown > 0 ? " · " + shown.toFixed(1) + " s to go" : gap > 0 ? " · Just missed" : "";
+    return { label:"Beat " + level.par + " s" + hint };
+  }
+  if (!save.zen[level.id]) return { label:"Zen for the gold plate", mode:"zen" };
+  return null;
+}
+
+export function nextAction(save, levels, open, blitzGold) {
+  const index = continueIndex(save,levels,open);
+  if (index >= 0) {
+    const level = levels[index];
+    return { index, ...replayGoal(save,level), detail:(index + 1) + " · " + level.name };
+  }
+  if (!levels.length || !levels.every((l,i) => open(i) && save.earned[l.id] === ALL)) return null;
+  const zen = levels.findIndex(l => !save.zen[l.id]);
+  if (zen >= 0) return { index:zen, ...replayGoal(save,levels[zen]), detail:levels[zen].name };
+  return { index:"blitz", label:blitzGold ? "World mastered" : "Win Blitz gold" };
+}
+
+export const RECIPES = {
+  "bakery-first-order":"Strawberry Shortcake",
+  "harbour-honey-tea":"Harbour Tea Service",
+  "ridge-popcorn-order":"Lime Popcorn"
+};
+
+export function recipeCards(save,levels) {
+  return levels.filter(l => Object.hasOwn(RECIPES,l.id)).map(level => ({
+    level, name:RECIPES[level.id], earned:Boolean(save.earned[level.id] & GOAL)
+  }));
+}
+
+export function routeBest(save,level) {
+  const best = level.tray ? save.tray?.best : save.remixes?.[level.id];
+  return Number.isFinite(best) && best > 0 ? best : null;
+}
+
+export function bankRoute(save,level,time,tipped) {
+  if (!level.parent || !Number.isFinite(time) || time <= 0) return;
+  const best = Math.min(time,routeBest(save,level) ?? Infinity);
+  if (level.tray) save.tray = {best, routes:(save.tray?.routes || 0) | (tipped ? 1 : 2)};
+  else {
+    save.remixes ??= {};
+    save.remixes[level.id] = best;
+  }
+}
+
+// Compare displayed tenths so a rounding tie never says "0.0 s faster".
+export function routePace(previous, time) {
+  if (!previous) return "First clear";
+  const gap = Math.round((Number(time.toFixed(1)) - Number(previous.toFixed(1))) * 10);
+  if (gap === 0) return "Matched best pace";
+  return gap < 0 ? "Best by " + (-gap / 10).toFixed(1) + " s"
+    : "Beat " + previous.toFixed(1) + " s · " + (gap / 10).toFixed(1) + " s to go";
+}
+
+// Use the existing HUD title row so the order list stays readable on short phones.
+export function honeyCue(level,goal) {
+  const done = goal.spills || 0;
+  if (done < level.clearHoney && Object.entries(level.order).every(([k,n]) => goal.collected[k] >= n))
+    return "Clear the honey · " + done + "/" + level.clearHoney;
+  return level.name + " · Honey " + done + "/" + level.clearHoney;
+}
+
+export function stackCue(game) {
+  const {goal,level,props} = game;
+  const count = (goal.progress - (goal.usedChilli ? 1 : 0)) + "/" + (goal.total - (level.useChilli ? 1 : 0));
+  const crates = count + (level.world ? " stack crates" : " stack cookies");
+  if (game.manualClear && props.some(p => p.stacked)) return "Bump the remaining stack";
+  if (level.useChilli && !goal.usedChilli) return "Swallow a chilli";
+  if (props.some(p => p.stacked && p.stage <= game.stage) && !game.link?.due &&
+      props.some(p => p.alive && !p.hidden && !p.spent && p.stage <= game.stage && p.type === "soda"))
+    return goal.toppled ? "Pop the other soda · " + crates : "Swallow the soda";
+  return crates;
+}
