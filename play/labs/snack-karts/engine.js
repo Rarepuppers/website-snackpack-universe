@@ -2,6 +2,7 @@ import { botInput } from './ai.js';
 import { moveAlongBoundary, resolveKartContacts } from './contacts.js';
 import { handling } from './surfaces.js';
 import { CUP_RIVALS, RACERS } from './data/racers.js';
+import { terrainStep } from './terrain.js';
 import { boost, hit, updateItems } from './items.js';
 import { angleDelta, clamp, wrap } from './track.js';
 
@@ -138,7 +139,7 @@ function move(race, kart, input) {
       (hazard !== kart.lastHazard || (race.tick + hazard.phase) % 240 === 142)) hit(race, kart, 'burner');
   kart.lastHazard = hazard;
   const topSpeed = (race.cc === 150 ? 21 : race.learningPace ? 14 : 18) * stats.speed;
-  const multiplier = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : 1;
+  const multiplier = kart.boost > 0 ? BOOST_SCALE[kart.boostTier] : kart.tow > 0 ? 1.12 : 1;
   const gap = race.player.progress - kart.progress;
   const band = kart.id === 0 || !race.catchUp ? 1 : 1 + clamp(gap / 560, -0.04, 0.06);
   const rush = kart.sugar > 0 ? 1.25 : 1;
@@ -218,6 +219,7 @@ export function stepRace(race, control = {}) {
   }
   if (race.items) updateItems(race, DT, controls, standings(race));
   if (race.karts.length > 1) resolveKartContacts(race);
+  if (race.track.terrain) terrainStep(race, control);
   if (race.player.finish !== null || race.tick >= 60 * 155) race.done = true;
 }
 

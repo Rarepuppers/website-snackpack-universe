@@ -1,3 +1,4 @@
+import { courseData } from './terrain.js';
 import { collisionPulse } from './finish.js';
 import { bakeryExit } from './kitchen.js';
 import { ROUTE_PILOTS } from './route-pilots.js';
@@ -51,6 +52,7 @@ const savedSettings = () => ({
   showBrake: save.settings.showBrake !== false,
   learningPace: save.settings.learningPace !== false,
   cameraDistance: save.settings.cameraDistance === 'close' ? 'close' : 'standard',
+  textured: save.settings.textured === true,
   quality: params.get('quality') === 'low' || save.settings.quality === 'low' ? 'low' : 'high',
   assist: save.settings.assist === true,
   steeringAssist: save.settings.steeringAssist === true,
@@ -62,7 +64,7 @@ const savedSettings = () => ({
 });
 const settings = savedSettings();
 const labels = {
-  assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
+  textured: 'textured', assist: 'assist', 'steering-assist': 'steeringAssist', sound: 'sound', music: 'music', motion: 'motion',
   'big-text': 'bigText', haptics: 'haptics', 'show-brake': 'showBrake', 'learning-pace': 'learningPace',
 };
 const settingChoices = { controls: 'control', graphics: 'quality', 'camera-distance': 'cameraDistance',
@@ -468,6 +470,13 @@ function cupCrest(name) {
   return icon;
 }
 
+function terrainRace(id) {
+  const solo = id === 'ridge';
+  return startRace(makeTrack(courseData(id)), 'terrain', {
+    solo, items:false, catchUp:false, racer:settings.racer, cc:100, classId:'100', seed:187,
+  });
+}
+
 function showHomeRaces() {
   const list = $('cup-list');
   list.replaceChildren(...CUPS.slice(0, native ? CUPS.length : 1).map((cup, index) => {
@@ -496,6 +505,14 @@ function showHomeRaces() {
     }
     return card;
   }));
+  const events = $('terrain-events');
+  const routes = document.createElement('div');
+  routes.className = 'cup-actions';
+  routes.append(actionButton('Crumble Ridge', () => terrainRace('ridge')),
+    actionButton('Pretzel Pass', () => terrainRace('eight')));
+  events.replaceChildren(choiceCopy('Free practice · 100cc', save.ridgeStamp
+    ? '★ Ridge stamp earned · Try drafting on the bridge'
+    : 'Solo jump challenge or six-kart bridge race'), routes);
   const bonus = $('bonus-track');
   const unlocked = bonusUnlocked(save);
   bonus.replaceChildren(choiceCopy(TRACK_NAMES[BONUS_TRACK], unlocked ? 'Free bonus course · 100cc'
@@ -803,7 +820,7 @@ function showHeldItem() {
 }
 
 function showSteeringCue() {
-  const practiceCue = raceKind === 'practice' || !!lesson;
+  const practiceCue = raceKind === 'terrain' || raceKind === 'practice' || !!lesson;
   const hint = $('steering-hint');
   const show = !keyboardActive && (practiceCue
     ? race.tick < 180 && !steeringCueUsed && (!lesson || lesson.step === 0)
@@ -847,7 +864,17 @@ function hud() {
   const lessonHint = lesson?.step === 2 && settings.control === 'slide'
     ? 'Slide right to start a drift, then ease toward the center'
     : lessonSteps[lesson?.step] ?? '';
-  setText('lesson-tip', raceKind === 'lesson' ? lessonHint : '');
+  let tip = '';
+  if (raceKind === 'terrain' && race.tick>35) {
+    if (race.track.id==='ridge') {
+      const s=player.s/race.track.length;
+      tip=player.flight ? 'Airborne' : s<.13 ? 'Centre jump · Flat sides' :
+        s>.17 && s<.42 && !(race.line?.marks & 2) ? 'Drift left uphill' :
+        s>.71 && s<.91 && !(race.line?.marks & 4) ? 'Exit through the centre' : '';
+    } else tip=player.draft===48 ? 'Pull out for a boost' : player.draft>0 ? 'Drafting…' :
+      race.tick<210 ? 'Follow closely to draft' : '';
+  }
+  setText('lesson-tip', raceKind === 'lesson' ? lessonHint : tip);
   if (perf) return;
   showSteeringCue();
   setText('race-message', race.tick < 0 ? String(Math.ceil(-race.tick / 60)) : race.tick < 34 ? 'Go!' : '');
@@ -894,6 +921,13 @@ function raceEvents(events) {
   }
   for (const event of events) {
     if (event.type !== 'item' || (!settings.motion && !lesson)) sound.cue(event);
+    if (event.type==='landing') {
+      announce('Clean landing',48);
+      if (settings.haptics) bridge({type:'haptic',tier:1});
+    }
+    if (event.type==='leftDrift') announce('Left drift ✓',48);
+    if (event.type==='exitLine') announce('Centre exit ✓',48);
+    if (event.type==='draft') announce('Slipstream!',36);
     if (event.type === 'tier') {
       if (settings.haptics) bridge({ type: 'haptic', tier: event.tier });
       if (introFlags && !introFlags.drift) {
@@ -1066,6 +1100,9 @@ async function startRace(track, kind, options = {}) {
     race.recorded = [];
   }
   raceKind = kind;
+  $('drive').toggleAttribute('data-terrain',kind==='terrain');
+  $('fire').hidden=kind==='terrain';
+  canvas.setAttribute('aria-label',track.name+' race');
   steeringCueUsed = false;
   itemReveal = null;
   setText('item-announcement', '');
@@ -1075,6 +1112,7 @@ async function startRace(track, kind, options = {}) {
   introFlags = options.tutorial ? { turn: false, drift: false, boost: false, item: false } : null;
   announcement = '';
   announceUntil = 0;
+  race.textured=settings.textured;
   view.reset(race, 'chase');
   takeSnapshot();
   panel('race', '', '', []);
@@ -1255,6 +1293,20 @@ function trialResult() {
 }
 
 function raceFinished() {
+  if (raceKind === 'terrain') {
+    const {player,track,line}=race;
+    const finished=player.finish!==null;
+    if (finished && line?.clean && !save.ridgeStamp) { save.ridgeStamp=true; persist(); }
+    const result=finished ? formatTime(player.finish) : 'Time expired';
+    const message=track.id==='ridge'
+      ? line?.clean && finished ? '★ Ridge stamp earned' :
+        'Best lap '+(line?.best ?? 0)+'/3 · Land, drift left and exit through the centre on one lap without hitting walls.'
+      : 'Place '+(standings(race).indexOf(player)+1)+' of 6 · Follow a rival, then pull out for a short boost.';
+    panel('result',track.name,result+' · '+message,
+      [['Race again',()=>terrainRace(track.id)],['Menu',menu],
+       [track.id==='ridge'?'Pretzel Pass':'Crumble Ridge',()=>terrainRace(track.id==='ridge'?'eight':'ridge')]]);
+    return;
+  }
   if (raceKind === 'benchmark') { menu(); return; }
   if (raceKind === 'lesson') {
     const complete = lesson.step === lessonSteps.length;
@@ -1340,6 +1392,7 @@ function showPause() {
   const entries = raceKind === 'lesson'
     ? [['Resume', resume], ['Retry lesson', startLesson], ['Skip lesson', leave]]
     : [['Resume', resume], [fromChallenge ? 'Ghost Challenge' : 'Menu', leave]];
+  if (raceKind === 'terrain') entries.push(['Restart practice', () => terrainRace(race.track.id)]);
   if (raceKind === 'practice') entries.push(['Restart practice', () => startPractice(race.track.id)]);
   if (raceKind === 'trial' || raceKind === 'daily') entries.push(['Restart trial', () => timeTrial(raceKind === 'daily', trial)]);
   panel('pause', 'Paused', race.track.name, entries);
@@ -1374,6 +1427,7 @@ async function resume() {
   }
   if (origin !== panelRevision || document.hidden || !canContinueRace()) return;
   view.setQuality(useLow);
+  race.textured=settings.textured;
   view.reset(race, 'chase');
   takeSnapshot();
   panel('race', '', '', []);
@@ -1691,6 +1745,7 @@ async function boot() {
     if (!canDrive(RACERS[settings.racer], paid, save)) settings.racer = 0;
     await view.prepareRacer(settings.racer);
     race = makeRace(setupTrack, { racer: settings.racer });
+    race.textured=settings.textured;
     view.reset(race, 'chase');
     takeSnapshot();
     requestAnimationFrame(frame);

@@ -35,6 +35,7 @@ export function loadSave() {
   return {
     schema: 2, savedAt: Number.isFinite(value.savedAt) ? value.savedAt : 0, settings: entries(value.settings),
     cup, trophies, kitchenComplete: bonusUnlocked({ ...value, cup, trophies }),
+    ridgeStamp: value.ridgeStamp === true,
     breakfastRibbon: value.breakfastRibbon === true,
     tutorial: value.tutorial === true, coins: Number.isSafeInteger(value.coins) && value.coins >= 0 ? value.coins : 0,
     stars: filtered(value.stars, marks => Array.isArray(marks) && marks.length === 3 && marks.every(mark => typeof mark === 'boolean')),

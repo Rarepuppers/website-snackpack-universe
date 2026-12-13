@@ -165,6 +165,10 @@ export function makeTrack(original, mirror = false, pilot = null) {
   }
   const boostPads = data.boostPads.map(pad => ({ s: pointDistance(pad.point), offset: pad.offset }));
   if (straight?.boost) boostPads.push({ s:straight.boost.fraction * length, offset:straight.boost.offset * handedness });
+  if (lane?.pickup) {
+    const s=lane.pickup*length;
+    itemBoxes.push({s,offset:laneOffset(s),readyAt:0});
+  }
   if (lane?.boost) {
     const s = lane.boost * length;
     boostPads.push({ s, offset:laneOffset(s) + lane.side * handedness * .48 });

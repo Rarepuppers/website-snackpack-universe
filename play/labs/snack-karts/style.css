@@ -784,3 +784,18 @@ button.home-row { padding: 4px 9px; }
 #pit-tip[open] summary::after { content:'−'; }
 #pit-tip[open] .pit-eyes { transform:translate(2px,1px); }
 #pit-note { margin:4px 0; line-height:1.35; }
+
+#terrain-events { display:grid; gap:8px; padding:10px 12px; color:#402632; background:linear-gradient(115deg,#fff3cf,#ffe3a2); }
+#terrain-events small { color:#60423c; }
+#terrain-events .cup-actions { padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#terrain-events .cup-actions button { min-height:46px; padding:7px 4px; white-space:normal; }
+@media (orientation:landscape) and (max-height:540px) {
+  #drive[data-terrain] .drift-meter {
+    left:auto; right:max(var(--margin),var(--safe-right)); transform:none;
+    bottom:calc(max(var(--margin),var(--safe-bottom)) + 65px);
+  }
+  #drive[data-terrain] .steering-hint {
+    inset-inline:max(var(--margin),var(--safe-left)) auto;
+    max-width:30vw; bottom:calc(max(var(--margin),var(--safe-bottom)) + 70px);
+  }
+}

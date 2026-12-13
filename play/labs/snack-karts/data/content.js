@@ -39,6 +39,7 @@ export function canDrive(racer, paid, save) {
 export function canEnter({ native, paid, mode, cup, track, day, raceClass, racer, gold, save }) {
   const driver = RACERS[racer];
   if (!driver || !canDrive(driver, native && paid, save)) return false;
+  if (mode === 'terrain') return raceClass === '100' && (track === 'ridge' || track === 'eight');
   if (track === BONUS_TRACK) return bonusUnlocked(save) && raceClass === '100'
     && (mode === 'practice' || mode === 'trial');
   if (!native && cup !== 0) return false;
