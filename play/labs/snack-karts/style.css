@@ -790,7 +790,7 @@ button.home-row { padding: 4px 9px; }
 #terrain-events .cup-actions { padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 #terrain-events .cup-actions button { min-height:46px; padding:7px 4px; white-space:normal; }
 @media (orientation:landscape) and (max-height:540px) {
-  #drive[data-terrain] .drift-meter {
+  #drive[data-terrain][data-solo] .drift-meter {
     left:auto; right:max(var(--margin),var(--safe-right)); transform:none;
     bottom:calc(max(var(--margin),var(--safe-bottom)) + 65px);
   }

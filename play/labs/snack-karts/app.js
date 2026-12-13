@@ -1108,6 +1108,7 @@ async function startRace(track, kind, options = {}) {
   raceKind = kind;
   $('drive').toggleAttribute('data-terrain',kind==='terrain');
   $('fire').hidden=kind==='terrain' && !race.items;
+  $('drive').toggleAttribute('data-solo',kind==='terrain' && !race.items);
   canvas.setAttribute('aria-label',track.name+' race');
   steeringCueUsed = false;
   itemReveal = null;
