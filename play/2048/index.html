@@ -122,6 +122,14 @@
 <!-- /theme:generated -->
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
+<style>
+#g-board[data-swipe]::after {
+  content: "↔  Swipe to slide";
+  position: absolute; left: 50%; top: var(--cue-y); transform: translate(-50%, -50%);
+  padding: 6px 14px; border-radius: 20px; white-space: nowrap;
+  color: white; background: #272037; font-weight: 700; pointer-events: none; z-index: 4;
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -417,9 +425,15 @@
     tilesEl.innerHTML = "";
     scoreEl.textContent = "0";
     rnd = dailyIso ? dailyRandom(0) : Math.random;
-    statusEl.textContent = dailyIso ? "Today's daily: the same tiles for everyone today. Play until no moves are left." : "Use the arrow keys or swipe to start.";
+    boardEl.toggleAttribute("data-swipe", navigator.maxTouchPoints > 0);
+    statusEl.textContent = dailyIso ? "Today's daily: the same tiles for everyone today. Play until no moves are left." : navigator.maxTouchPoints ? "Swipe in any direction to merge matching tiles." : "Use the arrow keys or swipe to start.";
     statusEl.className = "game-status";
     addRandom(); addRandom();
+    if (boardEl.hasAttribute("data-swipe")) {
+      // Two starting tiles leave at least one empty row, even on 3×3.
+      var emptyRow = grid.findIndex(function (row) { return row.every(function (cell) { return !cell; }); });
+      boardEl.style.setProperty("--cue-y", (emptyRow + 0.5) * 100 / SIZE + "%");
+    }
     render();
   }
 
@@ -514,6 +528,8 @@
     }
 
     if (!moved) return;
+    boardEl.removeAttribute("data-swipe");
+    if (!dailyIso && !history.length) statusEl.textContent = "Merge two matching tiles to double their value.";
     snapshot();
     grid = newGrid;
     score += gained;
@@ -645,6 +661,7 @@
         if (undoBtn) undoBtn.disabled = history.length === 0;
         scoreEl.textContent = String(score);
         statusEl.className = "game-status";
+        boardEl.removeAttribute("data-swipe");
         statusEl.textContent = "Saved game restored.";
         render();
         return true;

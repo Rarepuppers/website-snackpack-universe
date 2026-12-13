@@ -6,7 +6,7 @@
  *
  * On a game page (loaded by funnel.js):
  *   start             first real input in the game area (a page view is not a game)
- *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku)
+ *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku) or launch (Snacky Worm)
  *   app-reminder-shown  the one-time Thirteen Android reminder was displayed
  *   store-badge-click   the Thirteen Google Play badge was opened
  *   store-reminder-click  the Thirteen reminder's Google Play link was opened
@@ -157,12 +157,20 @@
   window.addEventListener("pagehide", onHide);
 
   // Keep the established start count separately from these gameplay milestones.
-  if (game === "2048" || game === "killer-sudoku") {
+  if (game === "2048" || game === "killer-sudoku" || game === "snacky-worm") {
     var firstMoveSent = false;
     window.SnackPack.countFirstMove = function () {
       if (firstMoveSent) return;
       firstMoveSent = true;
       count("first-move");
+    };
+  }
+  if (game === "snacky-worm") {
+    var replaySent = false;
+    window.SnackPack.countFirstReplay = function () {
+      if (replaySent) return;
+      replaySent = true;
+      count("first-replay");
     };
   }
   if (game === "thirteen") {

@@ -202,7 +202,7 @@
             <button class="btn-game btn-game--primary" id="sw-new" type="button">New game</button>
           </div>
         </div>
-        <p class="game-status" id="sw-status" aria-live="polite">Press an arrow key (or swipe) to start.</p>
+        <p class="game-status" id="sw-status" aria-live="polite">Eat 3 snacks. Swipe or use the arrows to start.</p>
         <div class="sw-stage">
           <canvas class="sw-canvas" id="sw-canvas" width="400" height="400" aria-label="Snacky Worm game"></canvas>
         </div>
@@ -410,8 +410,14 @@
     };
   }
 
+  var finishedRound = false;
   function startFromMenu() {
-    if (st.phase === "menu") { st.phase = "playing"; statusEl.textContent = "Eat, grow, don't bite yourself!"; startLoop(); }
+    if (st.phase !== "menu") return;
+    st.phase = "playing";
+    statusEl.textContent = "First goal · Eat 3 snacks";
+    window.SnackPack?.countFirstMove?.();
+    if (finishedRound) window.SnackPack?.countFirstReplay?.();
+    startLoop();
   }
 
   // Buffer up to two turns so quick, consecutive inputs (tight turns) all
@@ -447,16 +453,17 @@
 
   function die(won) {
     if (st.phase !== "playing") return;
+    finishedRound = true;
     st.phase = won ? "won" : "dead";
     stopLoop();
     var prevBest = best;
     if (st.score > best) { best = st.score; localStorage.setItem(BEST_KEY, String(best)); }
     bestEl.textContent = best;
     if (won) {
-      statusEl.textContent = "Board cleared! You scored " + st.score + ". New game to play again.";
+      statusEl.textContent = "Board cleared! You scored " + st.score + ". Tap the board to retry.";
       statusEl.className = "game-status game-status--win";
     } else if (st.score > prevBest && prevBest > 0) {
-      statusEl.textContent = "Game over — new best, " + st.score + "! 🎉 New game to retry.";
+      statusEl.textContent = "Game over — new best, " + st.score + "! 🎉 Tap the board to retry.";
       statusEl.className = "game-status";
       if (window.SnackPack) window.SnackPack.celebrate({
         title: "New best score! 🎉",
@@ -469,7 +476,7 @@
         stats: ["new personal best"]
       });
     } else {
-      statusEl.textContent = "Game over — you scored " + st.score + ". Hit New game to retry.";
+      statusEl.textContent = "Game over — you scored " + st.score + ". Tap the board to retry.";
       statusEl.className = "game-status game-status--lose";
     }
     draw();
@@ -478,7 +485,7 @@
   function restart() {
     st = initialState();
     statusEl.className = "game-status";
-    statusEl.textContent = "Press an arrow key (or swipe) to start.";
+    statusEl.textContent = "Eat 3 snacks. Swipe or use the arrows to start.";
     scoreEl.textContent = "0";
     draw();
   }
@@ -502,6 +509,15 @@
       for (var j = 1; j < cfg.rows; j++) { ctx.beginPath(); ctx.moveTo(0, j * ch); ctx.lineTo(BOARD_SIZE, j * ch); ctx.stroke(); }
     }
 
+    if (st.phase === "playing" && st.food) {
+      var goal = st.score < 3 ? "First goal · " + st.score + " of 3 snacks" : "Goal reached! Keep growing.";
+      if (statusEl.textContent !== goal) statusEl.textContent = goal;
+      ctx.strokeStyle = "#8d3018";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc((st.food.x + .5) * cw, (st.food.y + .5) * ch, cw * .6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     // Food (apple)
     if (st.food && !window.SnackPackArcadeAssets.drawSprite(ctx, assets, "food", st.food.x * cw - 1, st.food.y * ch - 5, cw + 2, ch + 7, 0)) {
       ctx.fillStyle = "#E53935";
@@ -518,6 +534,19 @@
         roundRect(s.x * cw + 1, s.y * ch + 1, cw - 2, ch - 2, 5);
         ctx.fill();
       }
+    }
+    if (st.phase === "playing") {
+      var head = st.snake[0];
+      ctx.save();
+      ctx.translate((head.x + .5) * cw, (head.y + .5) * ch);
+      ctx.rotate({ RIGHT: 0, DOWN: 1, LEFT: 2, UP: 3 }[st.dir] * Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(cw * .28, -ch * .31);
+      ctx.lineTo(cw * .66, 0);
+      ctx.lineTo(cw * .28, ch * .31);
+      ctx.strokeStyle = "#193e26"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
     }
     // eyes on head
     if (st.snake.length && !assets.images.sheet) {
@@ -544,7 +573,7 @@
         ctx.fillText(st.score, BOARD_SIZE / 2, BOARD_SIZE / 2 + 28);
         ctx.fillStyle = "#fff";
         ctx.font = "700 15px 'DM Sans', Arial, sans-serif";
-        ctx.fillText("New game to play again", BOARD_SIZE / 2, BOARD_SIZE / 2 + 58);
+        ctx.fillText("Tap the board or press Enter to retry", BOARD_SIZE / 2, BOARD_SIZE / 2 + 58);
       }
     }
   }
@@ -566,6 +595,7 @@
     w: "UP", s: "DOWN", a: "LEFT", d: "RIGHT", W: "UP", S: "DOWN", A: "LEFT", D: "RIGHT"
   };
   window.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target === document.body && retry()) return;
     var dir = KEYS[e.key];
     if (!dir) return;
     e.preventDefault();
@@ -586,9 +616,16 @@
     var b = e.target.closest("button"); if (b) steer(b.dataset.dir);
   });
 
+  function retry() {
+    if (st.phase !== "dead" && st.phase !== "won") return false;
+    restart();
+    startFromMenu();
+    return true;
+  }
+
   // Four-zone tap: tap a triangular quadrant of the board to steer that way.
   canvas.addEventListener("click", function (e) {
-    if (!zonesOn) return;
+    if (retry() || !zonesOn) return;
     var rect = canvas.getBoundingClientRect();
     var px = (e.clientX - rect.left) / rect.width - 0.5;
     var py = (e.clientY - rect.top) / rect.height - 0.5;

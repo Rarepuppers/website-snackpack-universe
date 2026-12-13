@@ -26,6 +26,7 @@
 //   node scripts/build-game-counts.mjs           # rewrite counts in place
 //   node scripts/build-game-counts.mjs --check   # fail if anything is stale (CI)
 
+import vm from "node:vm";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -103,7 +104,19 @@ function verifyAgainstMonorepo() {
   return { problems, checked };
 }
 
+// Count the generated policies shipped on the site, excluding app-only packs.
+function bankSize(game, expression) {
+  const html = fs.readFileSync(path.join(root, "play", game, "index.html"), "utf8");
+  const policy = html.split("// BEGIN generated " + game + " policy")[1].split("// END generated")[0];
+  const total = vm.runInNewContext(policy + "\n" + expression, {}, { timeout: 2000 });
+  if (!Number.isSafeInteger(total) || total < 1) throw new Error("Invalid count for " + game);
+  return total;
+}
+
 const counts = {
+  killer: bankSize("killer-sudoku", "EASY.concat(MEDIUM, HARD, TRAIL).length"),
+  rooms: bankSize("sokoban", "PACKS.filter(p => !p.pro).flatMap(p => p.levels).length"),
+  mates: bankSize("chess-puzzles", "PUZZLE_SETS.filter(s => !s.pro).flatMap(s => s.puzzles).length"),
   arcade: countArcadeGames(),
   daily: countDailyGames(),
   vol1: declared.brainGames.vol1,

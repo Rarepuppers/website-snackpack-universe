@@ -120,6 +120,10 @@
 </script>
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
+<style>
+/* A dark inset edge stays visible when the tile art is desaturated. */
+#mj-board .mj-tile.is-blocked { border-inline: 2px solid #776656; }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -187,7 +191,7 @@
           <button class="btn-game" id="mj-hint" type="button">Hint</button>
           <button class="btn-game" id="mj-shuffle" type="button">Shuffle</button>
         </div>
-        <p class="game-hint">Free tiles have an open left or right side and nothing on top. Tap two matching free tiles to clear them.</p>
+        <p class="game-hint">Each deal can be cleared. Match two identical tiles with nothing above them and at least one open side.</p>
       </div>
     </div>
   </section>
@@ -395,15 +399,26 @@
   function createBoard(layout) {
     var slots = slotsFor(layout);
     var pool = FACES.slice(0, LAYOUTS[layout].pairs);
-    // Offset the seed by layout so switching layout inside a daily still varies.
-    var faces = shuffle(
-      pool.concat(pool),
-      dailyMode ? makeRng(dailyNumber() * 31 + Object.keys(LAYOUTS).indexOf(layout)) : null
-    );
-    return slots.map(function (slot, i) {
-      var f = faces[i];
-      return { id: layout + "-" + slot.z + "-" + slot.y + "-" + slot.x + "-" + i, x: slot.x, y: slot.y, z: slot.z, pairKey: f.pairKey, label: f.label, suit: f.suit, removed: false };
+    var day = dailyMode ? dailyNumber() : null;
+    var rng = dailyMode ? makeRng(day * 31 + Object.keys(LAYOUTS).indexOf(layout)) : Math.random;
+    var tiles = slots.map(function (slot, i) {
+      return { ...slot, id: layout + "-" + slot.z + "-" + slot.y + "-" + slot.x + "-" + i, removed: false };
     });
+    // Retain historical daily links exactly when the original deal clears.
+    // Dead deals keep their date, tile set and layout but get a legal route.
+    if (dailyMode && day < Date.UTC(2026, 11, 14) / 86400000) {
+      var oldFaces = shuffle(pool.concat(pool), rng);
+      var old = tiles.map((tile, i) => ({ ...tile, ...oldFaces[i] }));
+      var left = old.slice();
+      while (left.length) {
+        var match = availablePairs(left)[0];
+        if (!match) break;
+        left = left.filter(tile => !match.includes(tile));
+      }
+      if (!left.length) return old;
+    }
+    dealPairs(tiles, pool, rng);
+    return tiles;
   }
 
   function tileAt(board, x, y, z) { return board.find(function (t) { return !t.removed && t.x === x && t.y === y && t.z === z; }); }
@@ -422,11 +437,57 @@
     return pairs;
   }
   function remaining(board) { return board.filter(function (t) { return !t.removed; }).length; }
+  // As in Vol. 1, assign faces in the order two free tiles can be taken.
+  // Work on a separate list so an unsuccessful attempt never edits a save.
+  function dealPairs(tiles, faces, rng) {
+    for (var attempt = 0; attempt < 12; attempt++) {
+      var live = tiles.filter(t => !t.removed);
+      var pairs = [];
+      while (live.length) {
+        var open = live.filter(t => isTileOpen(live, t));
+        if (open.length < 2) break;
+        var pair = shuffle(open, rng).slice(0, 2);
+        pairs.push(pair);
+        live = live.filter(t => !pair.includes(t));
+      }
+      if (!live.length) break;
+    }
+    if (live.length) {
+      // Guaranteed fallback for these layouts. Every row has even length.
+      // Peel row ends together, highest layer first. On a stranded old
+      // save, restack only the remaining faces in the suffix of that order.
+      var rows = new Map();
+      for (var tile of tiles.slice().sort((a,b) => b.z-a.z || a.y-b.y || a.x-b.x)) {
+        var key = tile.z + ":" + tile.y;
+        if (!rows.has(key)) rows.set(key, []);
+        rows.get(key).push(tile);
+      }
+      var ordered = [];
+      for (var row of rows.values()) {
+        while (row.length) ordered.push(row.shift(), row.pop());
+      }
+      var start = ordered.length - 2 * faces.length;
+      ordered.forEach((tile,i) => { tile.removed = i < start; });
+      pairs = [];
+      for (var i = start; i < ordered.length; i += 2) {
+        pairs.push([ordered[i], ordered[i+1]]);
+      }
+    }
+    shuffle(faces, rng).forEach(function (face, i) {
+      for (var tile of pairs[i]) {
+        tile.pairKey = face.pairKey;
+        tile.label = face.label;
+        tile.suit = face.suit;
+      }
+    });
+  }
+
   function shuffleRemaining(board) {
-    var active = board.filter(function (t) { return !t.removed; });
-    var faces = shuffle(active.map(function (t) { return { pairKey: t.pairKey, label: t.label, suit: t.suit }; }));
-    var i = 0;
-    board.forEach(function (t) { if (!t.removed) { var f = faces[i++]; t.pairKey = f.pairKey; t.label = f.label; t.suit = f.suit; } });
+    var faces = new Map();
+    for (var t of board) {
+      if (!t.removed) faces.set(t.pairKey, {pairKey:t.pairKey, label:t.label, suit:t.suit});
+    }
+    dealPairs(board, Array.from(faces.values()), Math.random);
     return board;
   }
 
@@ -539,7 +600,7 @@
     if (solved) return;
     var tile = board.find(function (t) { return t.id === id; });
     if (!tile || tile.removed) return;
-    if (!isTileOpen(board, tile)) { statusEl.textContent = "That tile is covered — pick a free one."; statusEl.className = "game-status"; return; }
+    if (!isTileOpen(board, tile)) { statusEl.textContent = tileAt(board, tile.x, tile.y, tile.z + 1) ? "Clear the tile on top first." : "Both sides are blocked. Free the left or right edge first."; statusEl.className = "game-status"; return; }
     if (!started) { started = true; startTimer(); }
 
     if (selectedId === id) { selectedId = null; render(); return; }
@@ -596,7 +657,7 @@
     shuffleRemaining(board);
     selectedId = null;
     render();
-    statusEl.textContent = "Tiles shuffled.";
+    statusEl.textContent = "Tiles shuffled. A clear path is available.";
     statusEl.className = "game-status";
   }
 
@@ -607,18 +668,17 @@
   // "New" leaves daily mode — a daily is one board, so re-rolling it while still
   // calling it today's would be a lie.
   newBtn.addEventListener("click", function () {
+    if (resume) resume.clear();
     dailyMode = false;
     dailyBtn.setAttribute("aria-pressed", "false");
     build();
-    // Asking for a new board retires the save for the board it replaced.
-    // Deliberately not done inside build(): the layout buttons call build()
-    // too, and switching layout away and back must not destroy that board.
-    if (resume) resume.clear();
+    if (resume) resume.variantChanged();
   });
 
   var dailyBtn = document.getElementById("mj-daily");
   dailyBtn.setAttribute("aria-pressed", String(dailyMode));
   dailyBtn.addEventListener("click", function () {
+    if (resume) resume.save();
     dailyMode = !dailyMode;
     dailyBtn.setAttribute("aria-pressed", String(dailyMode));
     build();
@@ -628,6 +688,7 @@
   shuffleBtn.addEventListener("click", doShuffle);
   document.querySelectorAll(".seg [data-layout]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      if (resume) resume.save();
       layout = btn.dataset.layout;
       document.querySelectorAll(".seg [data-layout]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
       build();
@@ -674,13 +735,29 @@
     // An odd number of live tiles can never be matched away, so a save that
     // reports one is corrupt rather than merely stale.
     var live = p.board.filter(function (t) { return !t.removed; }).length;
-    return live % 2 === 0 && Number.isFinite(p.elapsed);
+    var counts = new Map();
+    for (var tile of p.board) {
+      if (!tile.removed) counts.set(tile.pairKey, (counts.get(tile.pairKey) || 0) + 1);
+    }
+    return live > 0 && live % 2 === 0 && Number.isFinite(p.elapsed) &&
+      [...counts.values()].every(n => n === 2);
   }
 
   if (window.SnackPackResume) {
+    // Legacy Daily slots were per layout, with no date. Preserve the board
+    // on its last saved UTC day before opening date-specific slots.
+    var store = window.SnackPackStore;
+    if (store) Object.keys(LAYOUTS).forEach(function (name) {
+      var oldKey = store.key("mahjong", "save", name + "-daily");
+      var old = store.getJSON(oldKey, null);
+      if (!old || !Number.isFinite(old.updatedAt) || !validSave(old.payload)) return;
+      var next = name + "-daily-" + Math.floor(old.updatedAt / 86400000);
+      var newKey = store.key("mahjong", "save", next);
+      if (!store.getJSON(newKey, null) && store.setJSON(newKey, {...old, variant:next})) store.remove(oldKey);
+    });
     resume = window.SnackPackResume.attach({
       game: "mahjong",
-      variant: function () { return layout + (dailyMode ? "-daily" : ""); },
+      variant: function () { return layout + (dailyMode ? "-daily-" + dailyNumber() : ""); },
       serialize: function () {
         return { board: board, selectedId: selectedId, started: started, elapsed: elapsed };
       },
@@ -697,6 +774,10 @@
         showBest();
         measure();
         render();
+        if (!availablePairs(board).length) {
+          statusEl.textContent = "No open pair in this saved game. Shuffle to continue with the same tiles.";
+          statusEl.className = "game-status game-status--lose";
+        }
         if (started) startTimer();
         return true;
       },

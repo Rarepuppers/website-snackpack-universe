@@ -45,7 +45,7 @@
   "step": [
     { "@type": "HowToStep", "name": "Read the clues", "text": "A number in the top-right of a clue cell is the sum of the run to its right; the bottom-left number is the sum of the run going down." },
     { "@type": "HowToStep", "name": "Fill the runs", "text": "Enter digits 1–9 so each run adds up exactly to its clue." },
-    { "@type": "HowToStep", "name": "Solve the grid", "text": "When every cell matches the puzzle's solution, the grid is complete." }
+    { "@type": "HowToStep", "name": "Solve the grid", "text": "Complete each run with distinct digits adding up to its clue." }
   ]
 }
 </script>
@@ -179,7 +179,7 @@
             <button class="btn-game btn-game--primary" id="k-new" type="button">New</button>
           </div>
         </div>
-        <p class="game-status" id="k-status" aria-live="polite">Fill each run so it adds up to its clue.</p>
+        <p class="game-status" id="k-status" aria-live="polite">Match each sum without repeating a digit in a run.</p>
 
         <div class="game-board-wrap">
           <div class="kk-grid" id="k-grid"></div>
@@ -242,14 +242,14 @@
   <section>
     <div class="shell seo-prose">
       <h2>How to play Kakuro</h2>
-      <p>Kakuro — sometimes called cross-sums — is a number logic puzzle that looks like a crossword grid. Instead of letters you place the digits 1 to 9, and instead of word clues you have sums. Each "run" of white cells (horizontal or vertical) has a target total shown in the clue cell at its start: the number in the top-right is the total for the run going across to the right, and the number in the bottom-left is the total for the run going down. Fill in digits so each run adds up exactly to its clue.</p>
+      <p>Kakuro — sometimes called cross-sums — is a number logic puzzle that looks like a crossword grid. Instead of letters you place the digits 1 to 9, and instead of word clues you have sums. Each "run" of white cells (horizontal or vertical) has a target total shown in the clue cell at its start: the number in the top-right is the total for the run going across to the right, and the number in the bottom-left is the total for the run going down. Use each digit at most once per run. Every arrangement that fits all the clues counts.</p>
 
       <h3>Tips</h3>
       <ul>
         <li><strong>Hunt the extremes.</strong> Short runs with very low or very high totals have only a few possible digit combinations — start there.</li>
         <li><strong>Use the crossings.</strong> Every white cell belongs to one across run and one down run; a digit must satisfy both.</li>
         <li><strong>Pencil mentally.</strong> Work out which digits a run <em>can't</em> contain to narrow each cell down.</li>
-        <li><strong>Check as you go.</strong> The Check button flags any cells that don't fit, so you can catch a slip early.</li>
+        <li><strong>Check as you go.</strong> Check highlights conflicting runs. Hint fills a blank only when a complete answer fits your entries.</li>
       </ul>
 
       <h3>Grid sizes</h3>
@@ -338,20 +338,237 @@
   "use strict";
 
   // ════ Engine (ported from the Vol 1 app's kakuro/engine.ts) ════
+  // BEGIN Vol 1 Kakuro
   var TEMPLATES = {
     starter: [
-      ["######","##123#","#1234#","#2345#","#3456#","######"],
-      ["######","##241#","#3526#","#4637#","#5748#","######"]
+      ["######","##234#","#2341#","#3412#","#4123#","######"],
+      ["######","##351#","#3512#","#5123#","#1235#","######"],
+      ["######","##612#","#6124#","#1246#","#2461#","######"],
+      ["######","##135#","#1357#","#3571#","#5713#","######"],
+      ["######","##345#","#3452#","#4523#","#5234#","######"],
+      ["######","##682#","#6824#","#8246#","#2468#","######"],
+      ["######","##914#","#9147#","#1479#","#4791#","######"],
+      ["######","##357#","#3579#","#5793#","#7935#","######"],
+      ["######","##568#","#5681#","#6815#","#8156#","######"],
+      ["######","##782#","#7825#","#8257#","#2578#","######"],
+      ["######","##934#","#9346#","#3469#","#4693#","######"],
+      ["######","##468#","#4689#","#6894#","#8946#","######"],
+      ["######","##978#","#2531#","#1453#","###89#","######"],
+      ["######","##697#","#9785#","#3514#","###58#","######"],
+      ["######","##51##","#143##","#5241#","#8956#","######"],
+      ["######","##32##","#9865#","#1432#","#2143#","######"],
+      ["######","##86##","#6958#","#5134#","#7589#","######"],
+      ["######","##698#","#1354#","#214##","#352##","######"],
+      ["######","###53#","#3125#","#5412#","#2341#","######"],
+      ["######","###69#","#1324#","#3215#","#7856#","######"],
+      ["######","###89#","#2351#","#5876#","#8697#","######"],
+      ["######","###35#","#9786#","#5897#","#3251#","######"],
+      ["######","##895#","#9657#","#5968#","##786#","######"],
+      ["######","##215#","#5867#","#7956#","##789#","######"]
     ],
     classic: [
-      ["#######","##1234#","#23456#","#34567#","#45678#","#56789#","#######"],
-      ["#######","##5312#","#64237#","#75348#","#86459#","#97561#","#######"]
+      ["#######","##2345#","#23451#","#34512#","#45123#","#51234#","#######"],
+      ["#######","##3571#","#35712#","#57123#","#71235#","#12357#","#######"],
+      ["#######","##6812#","#68124#","#81246#","#12468#","#24681#","#######"],
+      ["#######","##9135#","#91357#","#13579#","#35791#","#57913#","#######"],
+      ["#######","##2345#","#23456#","#34562#","#45623#","#56234#","#######"],
+      ["#######","##4579#","#45792#","#57924#","#79245#","#92457#","#######"],
+      ["#######","##6891#","#68914#","#89146#","#91468#","#14689#","#######"],
+      ["#######","##7834#","#78346#","#83467#","#34678#","#46783#","#######"],
+      ["#######","##9136#","#91367#","#13679#","#36791#","#67913#","#######"],
+      ["#######","##2358#","#23589#","#35892#","#58923#","#89235#","#######"],
+      ["#######","##2569#","#25691#","#56912#","#69125#","#91256#","#######"],
+      ["#######","##6893#","#68935#","#89356#","#93568#","#35689#","#######"],
+      ["#######","###897#","#86975#","#7568##","#43125#","#98567#","#######"],
+      ["#######","##9867#","#43512#","#57#98#","##4251#","##8579#","#######"],
+      ["#######","##7968#","##3215#","##8679#","#51423#","#95846#","#######"],
+      ["#######","##8975#","#75896#","#5314##","#41325#","##2431#","#######"],
+      ["#######","##312##","##423##","##1352#","#78569#","#56897#","#######"],
+      ["#######","##9856#","#23415#","#42531#","#14#24#","#51#42#","#######"],
+      ["#######","##3215#","#79568#","#856###","#68759#","#96875#","#######"],
+      ["#######","##3251#","#86597#","#9567##","#79#69#","#68#86#","#######"],
+      ["#######","##354##","#5679##","#75869#","#68#87#","#41#51#","#######"],
+      ["#######","##678##","#14253#","#21#32#","#52416#","#43125#","#######"],
+      ["#######","##1532#","#12453#","#543###","#85967#","#68795#","#######"],
+      ["#######","##5412#","#76859#","#5968##","#97568#","#12#34#","#######"]
     ],
     expert: [
-      ["########","##12345#","#234567#","#345678#","#456789#","#567891#","#678912#","########"],
-      ["########","##31425#","#425367#","#536478#","#647589#","#758691#","#869712#","########"]
+      ["########","##23456#","#234561#","#345612#","#456123#","#561234#","#612345#","########"],
+      ["########","##35791#","#357912#","#579123#","#791235#","#912357#","#123579#","########"],
+      ["########","##68912#","#689124#","#891246#","#912468#","#124689#","#246891#","########"],
+      ["########","##78134#","#781345#","#813457#","#134578#","#345781#","#457813#","########"],
+      ["########","##72345#","#723456#","#234567#","#345672#","#456723#","#567234#","########"],
+      ["########","##24568#","#245689#","#456892#","#568924#","#689245#","#892456#","########"],
+      ["########","##35679#","#356791#","#567913#","#679135#","#791356#","#913567#","########"],
+      ["########","##56891#","#568912#","#689125#","#891256#","#912568#","#125689#","########"],
+      ["########","##78923#","#789235#","#892357#","#923578#","#235789#","#357892#","########"],
+      ["########","##89134#","#891346#","#913468#","#134689#","#346891#","#468913#","########"],
+      ["########","##91245#","#912457#","#124579#","#245791#","#457912#","#579124#","########"],
+      ["########","##23467#","#234679#","#346792#","#467923#","#679234#","#792346#","########"],
+      ["########","##89567#","#678953#","#15234##","#32#135#","#568793#","##97#79#","########"],
+      ["########","##21543#","#685974#","#412#12#","#76#896#","#53#135#","#14#251#","########"],
+      ["########","##87596#","#514238#","#895#75#","#12345##","#352149#","#43#213#","########"],
+      ["########","##42315#","#321458#","#865#86#","#98673##","#453127#","##78569#","########"],
+      ["########","##13542#","#341258#","#12#134#","#53#41##","#768925#","#254371#","########"],
+      ["########","##86957#","#967582#","#598#79#","#42##31#","#25134##","#13452##","########"],
+      ["########","##53124#","#231456#","#5976###","#41##13#","#769581#","#87569##","########"],
+      ["########","##12534#","#697853#","#95678##","#32#245#","#543128#","#135#12#","########"],
+      ["########","##51#35#","#142359#","#32417##","###5241#","#453928#","#137462#","########"],
+      ["########","##31524#","#869753#","#956#68#","##87#97#","#245319#","#524136#","########"],
+      ["########","###1235#","##95768#","##69#97#","#143#23#","#352146#","#687519#","########"],
+      ["########","##86#95#","##31254#","##2413##","###2541#","#453729#","#215384#","########"]
     ]
   };
+  const fillCells = (puzzle) => puzzle.cells.filter((cell) => cell.kind === 'fill');
+  function clueSums(puzzle) {
+      const sums = new Map();
+      for (const cell of puzzle.cells) {
+          if (cell.kind !== 'clue')
+              continue;
+          const [row, col] = cell.id.split(':').map(Number);
+          if (cell.across != null)
+              sums.set(runId('a', row, col + 1), cell.across);
+          if (cell.down != null)
+              sums.set(runId('d', row + 1, col), cell.down);
+      }
+      return sums;
+  }
+  function runsOf(puzzle) {
+      const runs = new Map();
+      const fills = fillCells(puzzle);
+      for (const cell of fills) {
+          for (const key of [cell.acrossRun, cell.downRun]) {
+              if (!key)
+                  continue;
+              const run = runs.get(key) ?? { cells: [] };
+              run.cells.push(cell);
+              runs.set(key, run);
+          }
+      }
+      for (const [id, sum] of clueSums(puzzle)) {
+          const run = runs.get(id);
+          if (run)
+              run.sum = sum;
+      }
+      return [...runs.values()];
+  }
+  function isSolved(puzzle) {
+      if (fillCells(puzzle).some((cell) => cell.value == null))
+          return false;
+      return runsOf(puzzle).every((run) => {
+          const digits = run.cells.map((cell) => cell.value);
+          return new Set(digits).size === digits.length
+              && (run.sum == null || digits.reduce((total, digit) => total + digit, 0) === run.sum);
+      });
+  }
+  const SEARCH_BUDGET = 40000;
+  function completeBoard(puzzle, fixed, budget = { left: SEARCH_BUDGET }) {
+      const fills = fillCells(puzzle);
+      const runs = runsOf(puzzle);
+      const runsFor = new Map(fills.map((cell) => [cell.id, runs.filter((run) => run.cells.includes(cell))]));
+      const answer = new Map(fixed);
+      const fits = (id, digit) => runsFor.get(id).every((run) => {
+          const others = run.cells.filter((cell) => cell.id !== id);
+          const placed = others.flatMap((cell) => (answer.has(cell.id) ? [answer.get(cell.id)] : []));
+          if (placed.includes(digit))
+              return false;
+          if (run.sum == null)
+              return true;
+          const total = placed.reduce((sum, value) => sum + value, digit);
+          const left = others.length - placed.length;
+          return left === 0 ? total === run.sum : total + (left * (left + 1)) / 2 <= run.sum && total + left * 9 >= run.sum;
+      });
+      for (const [id, digit] of fixed)
+          if (!fits(id, digit))
+              return null;
+      const open = fills.filter((cell) => !fixed.has(cell.id));
+      const search = (index) => {
+          if (index === open.length)
+              return true;
+          if (--budget.left < 0)
+              return 'unknown';
+          const cell = open[index];
+          for (const digit of [cell.solution, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((value) => value !== cell.solution)]) {
+              if (!fits(cell.id, digit))
+                  continue;
+              answer.set(cell.id, digit);
+              const result = search(index + 1);
+              if (result)
+                  return result;
+              answer.delete(cell.id);
+          }
+          return false;
+      };
+      const result = search(0);
+      return result === 'unknown' ? 'unknown' : result ? answer : null;
+  }
+  // END Vol 1 Kakuro
+
+  // Old links retain the same visible clues and givens. The second solution
+  // in each size was invalid, so its preferred digits have been repaired.
+  var LEGACY = {
+    "starter": [
+      [
+        "######",
+        "##123#",
+        "#1234#",
+        "#2345#",
+        "#3456#",
+        "######"
+      ],
+      [
+        "######",
+        "##421#",
+        "#3517#",
+        "#2846#",
+        "#7368#",
+        "######"
+      ]
+    ],
+    "classic": [
+      [
+        "#######",
+        "##1234#",
+        "#23456#",
+        "#34567#",
+        "#45678#",
+        "#56789#",
+        "#######"
+      ],
+      [
+        "#######",
+        "##3152#",
+        "#65218#",
+        "#72369#",
+        "#89537#",
+        "#98641#",
+        "#######"
+      ]
+    ],
+    "expert": [
+      [
+        "########",
+        "##12345#",
+        "#234567#",
+        "#345678#",
+        "#456789#",
+        "#567891#",
+        "#678912#",
+        "########"
+      ],
+      [
+        "########",
+        "##21453#",
+        "#439281#",
+        "#276918#",
+        "#745869#",
+        "#817596#",
+        "#968145#",
+        "########"
+      ]
+    ]
+  };
+  var lastPick = {};
   var GIVENS = {
     starter: ["2:1", "4:4"],
     classic: ["2:1", "3:3", "5:5"],
@@ -384,10 +601,19 @@
   }
 
   function createPuzzle(mode) {
-    var opts = TEMPLATES[mode];
-    var pick = dailyMode
-      ? (dailyNumber() + Object.keys(TEMPLATES).indexOf(mode)) % opts.length
-      : Math.floor(Math.random() * opts.length);
+    var day = dailyMode ? dailyNumber() : 0;
+    var legacy = dailyMode && day < Date.UTC(2026, 11, 14) / 86400000;
+    var opts = (legacy ? LEGACY : TEMPLATES)[mode];
+    var pick;
+    if (dailyMode) {
+      var offset = day + Object.keys(TEMPLATES).indexOf(mode);
+      pick = ((offset % opts.length) + opts.length) % opts.length;
+    } else {
+      var previous = lastPick[mode];
+      pick = Math.floor(Math.random() * (opts.length - (previous == null ? 0 : 1)));
+      if (previous != null && pick >= previous) pick++;
+      lastPick[mode] = pick;
+    }
     var rows = opts[pick];
     var size = rows.length;
     var givens = new Set(GIVENS[mode].filter(function (key) { var p = key.split(":").map(Number); return rows[p[0]] && isFill(rows[p[0]][p[1]]); }));
@@ -402,7 +628,6 @@
     return { mode: mode, size: size, cells: cells };
   }
 
-  function isSolved(puz) { return puz.cells.every(function (c) { return c.kind === "clue" || c.value === c.solution; }); }
   function completion(puz) { var f = 0, t = 0; puz.cells.forEach(function (c) { if (c.kind === "fill") { t++; if (c.value != null) f++; } }); return { filled: f, total: t }; }
 
   // ════ UI ════
@@ -438,7 +663,7 @@
     forcedPuzzle = null;
     selectedId = null; solved = false; started = false; elapsed = 0;
     timeEl.textContent = "0:00";
-    statusEl.textContent = "Fill each run so it adds up to its clue.";
+    statusEl.textContent = "Match each sum without repeating a digit in a run.";
     statusEl.className = "game-status";
     showBest();
 
@@ -479,6 +704,7 @@
       var cell = cellById(el.dataset.id);
       if (!cell || cell.kind !== "fill") return;
       paintFill(el, cell);
+      el.classList.remove("is-wrong");
       el.classList.toggle("is-selected", el.dataset.id === selectedId);
     });
   }
@@ -523,8 +749,7 @@
     snapshot();
     cell.value = v;
     paint(); updateCompletion();
-    // clear any error flags on edit
-    Array.from(gridEl.children).forEach(function (el) { el.classList.remove("is-wrong"); });
+    statusEl.textContent = "Match each sum without repeating a digit in a run.";
     if (isSolved(puzzle)) finish();
     else if (resume) resume.changed();
   }
@@ -550,33 +775,60 @@
     });
   }
 
+  // A bounded search may be inconclusive. Never reject an entry or fall
+  // back to the preferred solution just because the search ran out of time.
+  function analyse() {
+    var fixed = new Map();
+    var conflicts = new Set();
+    fillCells(puzzle).forEach(function (c) {
+      if (c.value != null) fixed.set(c.id, c.value);
+    });
+    for (var run of runsOf(puzzle)) {
+      var digits = run.cells.map(c => c.value).filter(n => n != null);
+      var free = [1,2,3,4,5,6,7,8,9].filter(n => !digits.includes(n));
+      var left = run.cells.length - digits.length;
+      var sum = list => list.reduce((a, b) => a + b, 0);
+      var rest = run.sum - sum(digits);
+      if (new Set(digits).size !== digits.length ||
+          (run.sum != null && (rest < sum(free.slice(0, left)) || rest > sum(free.slice(free.length - left))))) {
+        run.cells.forEach(c => conflicts.add(c.id));
+      }
+    }
+    Array.from(gridEl.children).forEach(function (el) {
+      el.classList.toggle("is-wrong", conflicts.has(el.dataset.id));
+    });
+    statusEl.className = "game-status";
+    if (conflicts.size) {
+      statusEl.textContent = "Check the highlighted runs for repeated digits or impossible sums.";
+      return null;
+    }
+    var answer = completeBoard(puzzle, fixed);
+    if (answer === "unknown") {
+      statusEl.textContent = "No direct conflict found. Try another crossing before checking again.";
+      return null;
+    }
+    if (!answer) statusEl.textContent = "These entries cannot all fit. Try undoing a move.";
+    return answer;
+  }
+
   function check() {
     if (solved) return;
-    var wrong = 0;
-    Array.from(gridEl.children).forEach(function (el) {
-      var cell = cellById(el.dataset.id);
-      el.classList.remove("is-wrong");
-      if (cell && cell.kind === "fill" && cell.value != null && cell.value !== cell.solution) { el.classList.add("is-wrong"); wrong++; }
-    });
-    statusEl.textContent = wrong === 0 ? "No mistakes so far — keep going." : (wrong === 1 ? "1 cell doesn't fit yet." : wrong + " cells don't fit yet.");
-    statusEl.className = "game-status";
+    if (isSolved(puzzle)) return finish();
+    if (analyse()) statusEl.textContent = "These digits fit a solution. Keep going!";
   }
 
   function hint() {
     if (solved) return;
-    var target = selectedId ? cellById(selectedId) : null;
-    if (!target || target.kind !== "fill" || target.locked || target.value === target.solution) {
-      var empties = puzzle.cells.filter(function (c) { return c.kind === "fill" && !c.locked && c.value !== c.solution; });
-      if (!empties.length) return;
-      target = empties[Math.floor(Math.random() * empties.length)];
-      selectedId = target.id;
+    var answer = analyse();
+    if (!answer) return;
+    var target = cellById(selectedId);
+    if (!target || target.locked || target.value != null) {
+      target = fillCells(puzzle).find(c => !c.locked && c.value == null);
     }
-    if (!started) { started = true; startTimer(); }
-    snapshot();
-    target.value = target.solution;
-    paint(); updateCompletion();
-    if (isSolved(puzzle)) finish();
-    else if (resume) resume.changed();
+    if (!target) return check();
+    selectedId = target.id;
+    setValue(answer.get(target.id));
+    if (!solved) statusEl.textContent = "One possible digit is " + target.value + ". Your other entries still fit.";
   }
 
   gridEl.addEventListener("click", function (e) {
@@ -601,6 +853,7 @@
     dailyMode = false;
     dailyBtn.setAttribute("aria-pressed", "false");
     build();
+    if (resume) resume.variantChanged();
   });
 
   var dailyBtn = document.getElementById("k-daily");
@@ -648,6 +901,16 @@
     if (!validState(s)) return false;
     mode = s.mode; dailyMode = !!s.dailyMode;
     forcedPuzzle = JSON.parse(JSON.stringify(s.puzzle));
+    // Preserve the old grid and every user entry. Repair only the solver's
+    // preferred digits when an older save contains the invalid template.
+    var repaired = LEGACY[mode][1];
+    var cells = fillCells(forcedPuzzle);
+    if (!isSolved({cells: forcedPuzzle.cells.map(c => c.kind === "fill" ? {...c, value:c.solution} : c)})) {
+      cells.forEach(function (c) {
+        var [r, col] = c.id.split(":").map(Number);
+        c.solution = Number(repaired[r][col]);
+      });
+    }
     build();
     selectedId = s.selectedId || null; started = !!s.started; elapsed = Number(s.elapsed) || 0;
     history = Array.isArray(s.history) ? s.history.slice(-100) : [];

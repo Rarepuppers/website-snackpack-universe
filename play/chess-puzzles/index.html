@@ -163,9 +163,14 @@
   .ch-coord.file { right: 3px; bottom: 1px; } .ch-coord.rank { left: 3px; top: 1px; }
   .pz-sets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
   .pz-lesson { max-width: 480px; margin: 12px auto 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-strong); border: 1px solid var(--line); font-size: 0.95rem; line-height: 1.5; }
-  .pz-lesson[hidden] { display: none; }
+  #pz-review[hidden], .pz-actions:has(#pz-review[hidden]), .pz-lesson[hidden] { display: none; }
   .pz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
   @media (prefers-reduced-motion: reduce) { .ch-sq { transition: none; } }
+  @media (max-width: 500px) {
+    .game-stage .game-readout { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; gap: 5px; }
+    .game-readout .readout-chip { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-align: center; }
+    .game-readout .readout-chip span { font-size: .74rem; letter-spacing: .02em; }
+  }
 </style>
 <main>
   <section class="page-hero">
@@ -204,6 +209,9 @@
         </div>
         <p class="game-status" id="pz-status" aria-live="polite">Find the checkmate.</p>
         <div class="ch-board" id="pz-board"></div>
+        <div class="pz-actions">
+            <button class="btn-game" id="pz-review" type="button" hidden>Retry with no hints</button>
+        </div>
         <div class="pz-lesson" id="pz-lesson" hidden></div>
       </div>
     </div>
@@ -1894,10 +1902,21 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
 
   function solvedKey(id) { return "sp_chesspz_done_" + id; }
   function isSolved(id) { try { return !!localStorage.getItem(solvedKey(id)); } catch (e) { return false; } }
+  function needsPractice(p) {
+    try { return localStorage.getItem(solvedKey(p.id)) === "hint"; } catch (e) { return false; }
+  }
+  function updateReview() {
+    var count = list.filter(needsPractice).length;
+    $("pz-review").hidden = !count || setKey === "daily";
+    $("pz-review").textContent = "Retry without hints (" + count + ")";
+  }
   function readRecord() { try { return Math.max(0, +localStorage.getItem("sp_chesspz_record_clean") || 0); } catch (e) { return 0; } }
   function markSolved(id) {
     var first = !isSolved(id);
-    try { localStorage.setItem(solvedKey(id), hinted ? "hint" : "1"); } catch (e) {}
+    if (first || !hinted) {
+      try { localStorage.setItem(solvedKey(id), hinted ? "hint" : "1"); } catch (e) {}
+    }
+    updateReview();
     // A first solve without a hint adds to the no-hint record.
     if (first && !hinted) try { localStorage.setItem("sp_chesspz_record_clean", String(readRecord() + 1)); } catch (e) {}
   }
@@ -1918,6 +1937,7 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
   function load() {
     token++; busy = false; done = false; picked = null; hinted = false; lastMove = null; played = [];
     puzzle = list[index];
+    updateReview();
     pos = fromFen(puzzle.fen);
     orientation = pos.turn;
     remaining = puzzle.mateIn || 1;
@@ -2005,7 +2025,15 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     }
     picked = null;
     if (window.SnackPackAudio) window.SnackPackAudio.play("invalid");
-    setStatus(remaining > 1 ? "That move doesn't force mate. Try another." : "Not mate. Try another move.", "lose");
+    var escape = legalMoves(after).find(function (reply) {
+      var next = makeMove(after, reply);
+      return remaining === 1 || !legalMoves(next).some(function (move) {
+        return forcesMate(next, move, remaining - 1);
+      });
+    });
+    var feedback = remaining > 1 ? "That move doesn't force mate." : "Not mate.";
+    if (escape) feedback += " " + sideName(after.turn) + " can play " + squareName(escape.from) + "–" + squareName(escape.to) + ".";
+    setStatus(feedback + " Try another move.", "lose");
     render();
   }
 
@@ -2032,6 +2060,13 @@ const DAILY_CHESS = [{ "one": { "fen": "8/ppp2q2/r7/8/8/6P1/PPP1k3/1K6 b - - 0 1
     hinted = true; picked = null;
     setStatus("Hint: start with the highlighted piece.");
     render(key.from);
+  });
+  $("pz-review").addEventListener("click", function () {
+    for (var step = 1; step <= list.length; step++) {
+      var next = (index + step) % list.length;
+      if (needsPractice(list[next])) { index = next; load(); return; }
+    }
+    updateReview();
   });
   $("pz-retry").addEventListener("click", function () { load(); });
   $("pz-next").addEventListener("click", function () {

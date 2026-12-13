@@ -296,6 +296,60 @@ window.SnackPackThirteenTraining = {
           "feedback": "Leading the low pair kept your strongest card for the finish."
         }
       ]
+    },
+    {
+      "id": "save-the-pair",
+      "title": "Keep a Pair Together",
+      "steps": [
+        {
+          "prompt": "You could beat the single nine, but keeping both tens gives you a pair. Pass this time.",
+          "hint": "Choose Pass to keep the two tens.",
+          "hand": [
+            "4-0",
+            "10-0",
+            "10-2"
+          ],
+          "table": [
+            "9-1"
+          ],
+          "goal": {
+            "kind": "pass"
+          },
+          "proof": [
+            "pass"
+          ],
+          "feedback": "Passing keeps the pair together for a later trick."
+        }
+      ]
+    },
+    {
+      "id": "switch-to-pairs",
+      "title": "Lead with a Pair",
+      "steps": [
+        {
+          "prompt": "Everyone passed. Lead your pair so players holding singles have to pass again.",
+          "hint": "Select both sixes.",
+          "hand": [
+            "6-0",
+            "6-2",
+            "12-1"
+          ],
+          "goal": {
+            "kind": "play",
+            "contains": [
+              "6-0",
+              "6-2"
+            ]
+          },
+          "proof": [
+            [
+              "6-0",
+              "6-2"
+            ]
+          ],
+          "feedback": "With the lead you can choose the combination everyone has to match."
+        }
+      ]
     }
   ],
   "challenges": [
@@ -583,6 +637,107 @@ window.SnackPackThirteenTraining = {
             ]
           ],
           "feedback": "You cleared seven cards with a run and a triple."
+        }
+      ]
+    },
+    {
+      "id": "shield-the-lead",
+      "title": "Keep the Last Card Waiting",
+      "steps": [
+        {
+          "prompt": "Win in two plays without letting the player with one card follow.",
+          "hint": "Start with your three queens.",
+          "hand": [
+            "12-0",
+            "12-1",
+            "12-2",
+            "5-3"
+          ],
+          "bots": [
+            [
+              "2-2"
+            ],
+            [
+              "6-0",
+              "7-2"
+            ],
+            [
+              "8-1",
+              "13-2"
+            ]
+          ],
+          "goal": {
+            "kind": "win",
+            "plays": 2,
+            "keepsLead": true,
+            "final": [
+              "5-3"
+            ]
+          },
+          "proof": [
+            [
+              "12-0",
+              "12-1",
+              "12-2"
+            ],
+            [
+              "5-3"
+            ]
+          ],
+          "feedback": "A single cannot beat a triple, so your low card was safe as the final lead."
+        }
+      ]
+    },
+    {
+      "id": "split-pair-and-run",
+      "title": "Split the Pair and the Run",
+      "steps": [
+        {
+          "prompt": "Win in two plays. Keep the pair of jacks for your last lead.",
+          "hint": "Build the run from six to nine first.",
+          "hand": [
+            "6-0",
+            "7-1",
+            "8-2",
+            "9-0",
+            "11-1",
+            "11-3"
+          ],
+          "bots": [
+            [
+              "2-2"
+            ],
+            [
+              "4-2",
+              "13-3"
+            ],
+            [
+              "10-1",
+              "12-0"
+            ]
+          ],
+          "goal": {
+            "kind": "win",
+            "plays": 2,
+            "keepsLead": true,
+            "final": [
+              "11-1",
+              "11-3"
+            ]
+          },
+          "proof": [
+            [
+              "6-0",
+              "7-1",
+              "8-2",
+              "9-0"
+            ],
+            [
+              "11-1",
+              "11-3"
+            ]
+          ],
+          "feedback": "The four-card run kept the lead, leaving the intact pair for the finish."
         }
       ]
     }

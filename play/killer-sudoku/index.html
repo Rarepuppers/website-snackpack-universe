@@ -157,7 +157,7 @@
   .ks-cage { position: absolute; inset: -1px; border: 1.5px dashed transparent; pointer-events: none; }
   .ks-cage.t { border-top-color: var(--muted); top: 3px; } .ks-cage.r { border-right-color: var(--muted); right: 3px; }
   .ks-cage.b { border-bottom-color: var(--muted); bottom: 3px; } .ks-cage.l { border-left-color: var(--muted); left: 3px; }
-  .ks-sum { position: absolute; top: 2px; left: 4px; font-size: clamp(0.5rem, 2vw, 0.66rem); font-weight: 800; line-height: 1; color: var(--muted); background: var(--surface-strong); padding: 0 1px; pointer-events: none; }
+  .ks-sum { position: absolute; top: 2px; left: 4px; font-size: clamp(0.5rem, 2vw, 0.66rem); font-weight: 800; line-height: 1; color: var(--ink); background: var(--surface-strong); padding: 0 1px; pointer-events: none; }
   .ks-cell.is-given { color: var(--ink); font-weight: 900; }
   .ks-cell.is-player { color: #1f6f9f; }
   .ks-cell.is-peer { background: rgba(31, 143, 119, 0.07); }
@@ -223,6 +223,7 @@
     <div class="shell seo-prose">
       <h2>How to play Killer Sudoku</h2>
       <p>Killer Sudoku keeps every rule of ordinary Sudoku — each row, column and 3×3 box holds the digits 1 to 9 once — and adds <strong>cages</strong>: dotted outlines around groups of squares, each with a small number in its corner. The digits in a cage must add up to that number, and a digit cannot repeat inside a cage. On the Hard puzzles no digits are given at all; the cage sums are the only clues.</p>
+      <p><strong>Try a cage of 4 with two squares.</strong> It must contain 1 and 3, because 2 and 2 would repeat a digit. If one square already has a 1 in its column, put the 3 there.</p>
       <h3>Levels</h3>
       <ul>
         <li><strong>Easy</strong> — 24 puzzles with a few digits given to start you off.</li>

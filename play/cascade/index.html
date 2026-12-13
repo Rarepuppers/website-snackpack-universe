@@ -59,6 +59,32 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
 .cs-pad button.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .cs-over { margin-top: 8px; }
 @media (max-width: 480px) { .cs-side { min-width: 0; flex-direction: row; } }
+@media (max-width: 600px) {
+  .game-stage .game-controls { gap: 5px; }
+  .game-stage .game-controls .btn-game { padding-inline: 9px; font-size: .875rem; }
+  .game-stage .readout-chip { padding-inline: 8px; gap: 4px; }
+  .game-stage .game-readout { gap: 5px; }
+  .cs-layout {
+    --cell: clamp(11px, min(calc((100vw - 160px) / 10), calc((100svh - 465px) / 20)), 21px);
+    flex-wrap: nowrap; gap: 8px;
+  }
+  .cs-side { min-width: 0; width: 70px; gap: 6px; }
+  .cs-next-box { padding: 5px; }
+  .cs-next-label { margin-bottom: 4px; }
+  .cs-next { grid-template-columns: repeat(4, 11px); grid-auto-rows: 11px; }
+  .cs-next-cell { width: 11px; height: 11px; }
+  .cs-pad { gap: 4px; margin-top: 8px; }
+  .cs-pad button { min-height: 44px; padding: 0; touch-action: manipulation; }
+}
+@media (max-width: 600px) and (max-height: 690px) {
+  body:has(.game-stage) .page-hero { padding: 0; }
+  body:has(.game-stage) .page-hero-card { padding-block: 2px; }
+  .game-stage { padding-block: 6px; }
+  .game-stage .game-toolbar { gap: 5px; margin-bottom: 4px; }
+  .game-stage .game-status { margin-block: 4px; }
+  .game-stage .game-controls .btn-game { padding-inline: 6px; font-size: .8rem; }
+  .game-stage .game-controls .btn-game span { display: none; }
+}
 </style>
 <script type="application/ld+json">
 {
@@ -214,7 +240,7 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
             <button class="btn-game btn-game--primary" id="cs-new" type="button">New game</button>
           </div>
         </div>
-        <p class="game-status" id="cs-status" aria-live="polite">Clear full rows to score. Arrow keys or the buttons below.</p>
+        <p class="game-status" id="cs-status" aria-live="polite">Clear full rows to score.</p>
         <div class="game-board-wrap">
           <div class="cs-layout">
             <div class="cs-well" id="cs-well">
@@ -471,7 +497,7 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
     score = 0; lines = 0; over = false; paused = false;
     holdType = null; holdUsed = false;
     statusEl.className = "game-status";
-    statusEl.textContent = "Clear full rows to score. Arrow keys or the buttons below.";
+    statusEl.textContent = "Clear full rows to score.";
     render();
     scheduleDrop();
   }

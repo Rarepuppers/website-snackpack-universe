@@ -169,6 +169,11 @@
   .sk-pad [data-dir="U"] { grid-column: 2; grid-row: 1; }
   .sk-pad [data-dir="L"] { grid-column: 1; grid-row: 2; } .sk-pad [data-dir="D"] { grid-column: 2; grid-row: 2; } .sk-pad [data-dir="R"] { grid-column: 3; grid-row: 2; }
   @media (prefers-reduced-motion: reduce) { .sk-cell, .sk-box, .sk-player { transition: none; } }
+  @media (max-width: 500px) {
+    .game-stage .game-readout { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); width: 100%; gap: 5px; }
+    .game-readout .readout-chip { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-align: center; }
+    .game-readout .readout-chip span { font-size: .74rem; letter-spacing: .02em; }
+  }
 </style>
 <main>
   <section class="page-hero">
@@ -193,6 +198,7 @@
           </div>
           <div class="game-controls">
             <button class="btn-game" id="sk-daily" type="button">Daily</button>
+            <button class="btn-game" id="sk-corner" type="button">Check corners</button>
             <button class="btn-game" id="sk-undo" type="button">Undo</button>
             <button class="btn-game" id="sk-restart" type="button">Restart</button>
             <button class="btn-game btn-game--primary" id="sk-next" type="button">Next room</button>
@@ -235,7 +241,7 @@
       <p>Every room was solved by a computer search that checks every possible plan, so each one has a solution and an exact <strong>par</strong>: the fewest moves that finish it. Matching par means you found a perfect solution. Your best for each room stays on this device.</p>
       <h3>Tips</h3>
       <ul>
-        <li><strong>Never push a crate into a corner</strong> that is not a target: nothing can move it again.</li>
+        <li><strong>Never push a crate into a corner</strong> unless it is a target. Use <strong>Options → Check corners</strong> to locate a trapped crate, then Undo to recover.</li>
         <li><strong>Crates against a wall</strong> can only slide along that wall, so check there is a target somewhere on it first.</li>
         <li><strong>Plan the last crate first.</strong> Work out which crate goes on the hardest target, and keep a path open to it.</li>
         <li><strong>Count your pushes.</strong> Par counts every step, so a short walk around a crate can beat a long detour.</li>
@@ -1473,6 +1479,7 @@ const DAILY_ROOMS = [
     });
     $("sk-moves").textContent = trail.length;
     var b = readBest(); $("sk-best").textContent = b || "—";
+    $("sk-corner").disabled = over;
     $("sk-undo").disabled = !trail.length || over;
   }
 
@@ -1495,7 +1502,7 @@ const DAILY_ROOMS = [
     var moves = trail.length, prev = readBest(), best = !prev || moves < prev;
     if (best) try { localStorage.setItem(bestKey(), String(moves)); } catch (e) {}
     var atPar = moves <= room.par;
-    setStatus("Solved in " + moves + (moves === 1 ? " move" : " moves") + (atPar ? ", at par! 🎉" : " (par " + room.par + ").") + (dailyKey ? " Come back tomorrow for a new room." : " Press Next room to carry on."));
+    setStatus("Solved in " + moves + (moves === 1 ? " move" : " moves") + (atPar ? ", at par! 🎉" : " (par " + room.par + ").") + (prev && best ? " New best! Previous score was " + prev + " moves." : "") + (dailyKey ? " Come back tomorrow for a new room." : " Press Next room to carry on."));
     if (window.SnackPackAudio) window.SnackPackAudio.play("win");
     if (window.SnackPack) window.SnackPack.celebrate({ title: atPar ? "Perfect solve! 🎉" : "Room solved! 🎉", body: "We build these calm, ad-free games as a tiny studio. A small tip helps, or grab the free Brain Games 3 app for 116 rooms and every past daily, offline." });
     if (window.SnackPackShare) window.SnackPackShare.result({ game: "Sokoban", puzzle: dailyKey ? dailyNumber() : undefined, headline: "Solved " + (dailyKey ? "the daily room" : room.pack.title + " room " + (room.n + 1)) + " in " + moves + (moves === 1 ? " move" : " moves"), stats: [atPar ? "at par" : "par " + room.par].concat(best && prev ? ["new personal best"] : []) });
@@ -1534,6 +1541,16 @@ const DAILY_ROOMS = [
 
   function undo() { if (!trail.length || over) return; state = trail.pop(); dirs.pop(); render(); if (resume) resume.changed(); }
   function restart() { state = initialState(level); trail = []; dirs = []; over = false; render(); setStatus("Room restarted."); if (resume) resume.clear(); }
+  $("sk-corner").addEventListener("click", function () {
+    if (over) return;
+    var corner = state.boxes.find(function (i) {
+      return !level.targets[i] && (level.walls[i - 1] || level.walls[i + 1]) &&
+        (level.walls[i - level.w] || level.walls[i + level.w]);
+    });
+    if (corner == null) { setStatus("No crates trapped in wall corners. Other blocks are still possible."); return; }
+    setStatus("Trapped crate at row " + (1 + Math.floor(corner / level.w)) + ", column " + (1 + corner % level.w) + ". Undo back to before the push.");
+    boardEl.children[corner].focus();
+  });
   $("sk-undo").addEventListener("click", undo);
   $("sk-restart").addEventListener("click", restart);
   function leaveDaily() { if (!dailyKey) return; dailyKey = null; window.history.replaceState(null, "", location.pathname); }

@@ -143,9 +143,10 @@ for (const [slug, g] of Object.entries(games)) {
   }
 }
 console.log("\nFIRST BOARD MOVES (once per page visit)");
-for (const slug of ["2048", "killer-sudoku"]) {
+for (const slug of ["2048", "killer-sudoku", "snacky-worm"]) {
   const g = games[slug];
-  console.log(`${slug}: ${g?.["first-move"] ?? 0} first moves, ${g?.start ?? 0} starts`);
+  const replay = slug === "snacky-worm" ? `, ${g?.["first-replay"] ?? 0} visits with a replay` : "";
+  console.log(`${slug}: ${g?.["first-move"] ?? 0} first moves, ${g?.start ?? 0} starts${replay}`);
 }
 console.log(`Thirteen Android reminder displays: ${games.thirteen?.["app-reminder-shown"] ?? 0}`);
 console.log(`Thirteen Google Play taps: ${games.thirteen?.["store-badge-click"] ?? 0} badge, ${games.thirteen?.["store-reminder-click"] ?? 0} reminder`);
