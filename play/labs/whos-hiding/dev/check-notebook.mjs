@@ -77,6 +77,13 @@ for(const r of requests){
 }
 await click('.paw');
 await page.screenshot({path:'/tmp/wh12-photo.png'});
+await click('[data-replay]');
+await click('.paw');
+await click('[data-photo]');
+assert.equal(await page.locator('.group-photo img').count(),4);
+await click('[data-requests]');
+assert.equal(await page.locator('[data-help]').count(),1);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.whoshiding_save_v1).picnicV1.found),[]);
 assert.deepEqual(errors,[]);
 }finally{await browser.close();}
 

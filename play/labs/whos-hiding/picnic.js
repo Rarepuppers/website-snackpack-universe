@@ -27,8 +27,8 @@ export function picnic(save,store,say,portrait){
     paw.setAttribute('aria-label','Picnic requests · '+progress.found.length+' of 7');
     view.picnic(progress.active?r:null);
   }
-  function open(){
-    const r=step(),first=progress.found.length<4;
+  function open(showPostcard=false){
+    const r=showPostcard?null:step(),first=r&&progress.found.length<4;
     const name=first?'Corgi’s picnic':'Bea’s picnic picture';
     const intro=first?'Will you help me pack our picnic?':'Corgi found me! Can you help me take a group photo?';
     function still(look){
@@ -41,14 +41,18 @@ export function picnic(save,store,say,portrait){
       <section>${picture}
       <h2>${!r?'Everyone made it!':progress.active?r.text:intro}</h2>
       <p>${!r?'Picnic postcard earned · 7/7':progress.active?r.hint:'An optional story in The orchard'}</p>
-      ${r?`<button class="go" data-help>${progress.active?'Keep looking':'Help'}</button> <button data-close>Later</button>`:
+      ${r?`<button class="go" data-help>${progress.active?'Keep looking':'Help'}</button> <button data-close>Later</button>
+        ${progress.postcard?'<button data-photo>View postcard</button>':''}`:showPostcard?
+        '<button data-requests>Back to requests</button>':
         '<button data-replay>Replay requests</button>'}</section>`;
-    card.showModal();
+    if(!card.open)card.showModal();
   }
-  paw.onclick=open;
+  paw.onclick=()=>open();
   card.onclick=e=>{
     const b=e.target.closest('button');
     if(!b)return;
+    if(b.hasAttribute('data-photo')&&progress.postcard)return open(true);
+    if(b.hasAttribute('data-requests'))return open();
     if(b.hasAttribute('data-replay'))progress.found=[];
     if(b.hasAttribute('data-help')||b.hasAttribute('data-replay')){
       progress.active=true;draw();store();say(step().text,4700);

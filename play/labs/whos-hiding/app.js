@@ -671,7 +671,16 @@ const stack = [{ name:'home' }];
 const portraitCache = new Map();
 const orchard=picnic(save,store,say,portraitFor);
 const slot=(town,id)=>town.id+'/'+id;
-const resumable=id=>Number.isInteger(id)||id==='tour';
+const resumable=id=>Number.isInteger(id)||['tour','daily','shuffle'].includes(id);
+function pending(town,id){
+  const key=slot(town,id);
+  const current=save.now;
+  const candidate=current?.placeId===town.id && current.huntId===id
+    ?current:save.interrupted?.[key];
+  if(!candidate || candidate.hunt?.doneAt!==null)return;
+  if(id==='daily' && candidate.dailyDate!==today())return;
+  return candidate;
+}
 const offer=()=>PLACES.filter(p=>!p.free).map(p=>({
   name:p.name,hunts:p.districts.length,
   discoveries:notebookPages.find(page=>page.place===p).rows.length
@@ -756,10 +765,15 @@ function screen() {
     detail:()=>noticeScreen(data.title,data.body),
   };
   sheet(pages[name](), name==='locked'||name==='hunt-locked'||name==='detail');
+  if(name==='daily'&&!save.daily[today()]&&pending(dailyPlace(today()),'daily')){
+    $('sheet').querySelector('[data-a=start-daily]').textContent='Resume Daily Hunt';
+  }
   if(name==='districts'){
+    if(pending(data,'shuffle'))$('sheet').querySelector('[data-a=shuffle]').textContent='Resume Shuffle';
+    if(pending(data,'tour'))$('sheet').querySelector('[data-a=tour]').textContent='Resume Grand Tour';
     for(const card of $('sheet').querySelectorAll('[data-a="hunt"][data-unavailable="false"]')){
       const id=Number(card.dataset.index);
-      const suspended=save.now?.placeId===data.id&&save.now.huntId===id||save.interrupted?.[slot(data,id)];
+      const suspended=pending(data,id);
       if(suspended)card.querySelector('.badge').textContent='Resume · '+id;
       if(data.free&&id===2&&save.picnicV1?.invited)card.querySelector('small').textContent='Picnic · '+save.picnicV1.found.length+'/7';
     }
@@ -804,14 +818,14 @@ function pause() {
 }
 async function launch(id,options={},candidate=place) {
   if (switching || (id!=='daily'&&!canPlay(candidate))) return;
-  // Stash the previous authored hunt before travelling. Restart explicitly bypasses resume.
-  if(!perf && save.now && resumable(save.now.huntId) && save.now.seed===0){
+  // Stash the previous hunt before travel. Explicit seeds (restart or a fresh draw) bypass resume.
+  if(!perf && save.now && resumable(save.now.huntId)){
     const previous=placeById(save.now.placeId);
     (save.interrupted??={})[slot(previous,save.now.huntId)]=save.now;
   }
   if(resumable(id)&&options.seed===undefined&&!options.resume&&!perf){
-    const snapshot=save.interrupted?.[slot(candidate,id)];
-    if(snapshot)options={...options,resume:snapshot};
+    const snapshot=pending(candidate,id);
+    if(snapshot)options={...options,resume:snapshot,seed:snapshot.seed,dailyDate:snapshot.dailyDate};
   }
   switching=true;
   prepareMusic(candidate);
@@ -939,12 +953,13 @@ $('sheet').addEventListener('click',event=>{
         return navigate('hunt-locked',{place:selected,title:'Shuffle Hunt',
           body:`Clear Hunt 4 (${selected.districts[3].name}) to unlock Shuffle Hunt.`});
       }
+      if(pending(selected,'shuffle'))return launch('shuffle',{},selected);
       progress.shuffle++;
       launch('shuffle',{seed:progress.shuffle},selected);
     },
     'start-daily':()=>{
       const date=today();
-      if (!save.daily[date]) launch('daily',{dailyDate:date,seed:dailySeed(date)},dailyPlace(date));
+      if (!save.daily[date]) launch('daily',{},dailyPlace(date));
     },
     'daily-result':()=>{
       const result=save.daily[today()];
