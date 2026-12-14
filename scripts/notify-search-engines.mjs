@@ -31,6 +31,8 @@
 // or leave it unset and the Google half is skipped with a warning rather than
 // failing -- IndexNow needs no credentials and still runs.
 
+import { execFileSync } from "node:child_process";
+import { setTimeout as wait } from "node:timers/promises";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -282,29 +284,77 @@ async function submitBing(urls) {
 
 // ---------------------------------------------------------------------------
 
-const explicit = process.argv.slice(2).filter((a) => a.startsWith("http"));
-const urls = explicit.length > 0 ? explicit : urlsFromSitemap();
-
-console.log(`Notifying search engines about ${urls.length} URL(s).\n`);
-
-try {
-  await submitSitemap();
-} catch (error) {
-  console.error(`✗ Google: ${error.message}`);
-  failed = true;
+// Pages deploys independently of Actions. Only notify for public sitemap
+// entries whose production bytes match this push. Never read local API keys
+// or fall back to a whole-site submission in the automated lane.
+async function deployedChanges() {
+  const before = process.env.PREVIOUS_SHA;
+  if (!/^[a-f0-9]{40}$/.test(before)) throw Error("Expected the previous main SHA");
+  const git = (...args) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
+  const changed = new Set(git("diff", "--no-renames", "--name-only", "-z", before, "HEAD").toString().split("\0"));
+  const oldMap = git("show", before + ":sitemap.xml").toString();
+  const pending = new Map();
+  for (const url of new Set(urlsFromSitemap())) {
+    if (!url.startsWith(ORIGIN + "/")) throw Error("Unexpected sitemap host");
+    const file = new URL(url).pathname.slice(1) + (url.endsWith("/") ? "index.html" : "");
+    if (!changed.has(file) && oldMap.includes("<loc>" + url + "</loc>")) continue;
+    const body = git("show", "HEAD:" + file);
+    if (file.endsWith(".html") && /<meta[^>]+noindex/i.test(body.toString())) {
+      throw Error("Remove noindex page from sitemap: " + url);
+    }
+    pending.set(url, body);
+  }
+  const urls = [...pending.keys()];
+  console.log("Changed sitemap URLs:", urls);
+  if (DRY || !urls.length) return;
+  pending.set(ORIGIN + "/" + INDEXNOW_KEY + ".txt", fs.readFileSync(INDEXNOW_KEY + ".txt"));
+  if (changed.has("sitemap.xml")) pending.set(SITEMAP, fs.readFileSync("sitemap.xml"));
+  const deadline = Date.now() + 20 * 60_000;
+  while (pending.size) {
+    for (const [url, expected] of pending) {
+      try {
+        const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
+        if (response.ok && Buffer.from(await response.arrayBuffer()).equals(expected)) pending.delete(url);
+      } catch (err) {
+        console.warn(url, err.message);
+      }
+    }
+    if (!pending.size) break;
+    if (Date.now() >= deadline) throw Error("Deployment mismatch: " + [...pending.keys()].join(", "));
+    console.log("Waiting for", pending.size, "production files");
+    await wait(30000);
+  }
+  await submitIndexNow(urls);
+  if (failed) process.exitCode = 1;
 }
 
-await submitIndexNow(urls);
+if (process.argv.includes("--deployed")) {
+  await deployedChanges();
+} else {
+  const explicit = process.argv.slice(2).filter((a) => a.startsWith("http"));
+  const urls = explicit.length > 0 ? explicit : urlsFromSitemap();
 
-try {
-  await submitBing(urls);
-} catch (error) {
-  console.error(`✗ Bing: ${error.message}`);
-  failed = true;
-}
+  console.log(`Notifying search engines about ${urls.length} URL(s).\n`);
 
-if (failed) {
-  console.error("\nOne or more notifications failed.");
-  process.exit(1);
+  try {
+    await submitSitemap();
+  } catch (error) {
+    console.error(`✗ Google: ${error.message}`);
+    failed = true;
+  }
+
+  await submitIndexNow(urls);
+
+  try {
+    await submitBing(urls);
+  } catch (error) {
+    console.error(`✗ Bing: ${error.message}`);
+    failed = true;
+  }
+
+  if (failed) {
+    console.error("\nOne or more notifications failed.");
+    process.exit(1);
+  }
+  console.log("\nDone. Run this after every deploy.");
 }
-console.log("\nDone. Run this after every deploy.");

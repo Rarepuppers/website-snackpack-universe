@@ -77,7 +77,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-3/</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -102,7 +102,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/for-teachers/</loc>
-    <lastmod>2026-11-09</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.4</priority>
   </url>
   <url>
@@ -207,7 +207,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/guides/thirteen-tien-len-rules/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -307,7 +307,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/play/dribble-rush/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
@@ -497,7 +497,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/play/thirteen/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
@@ -672,22 +672,22 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tilt-survivors/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/snack-stacker/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/snack-karts/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/tabletop-hole/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.5</priority>
   </url>
   <url>
@@ -1815,7 +1815,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/neat-pack/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/privacy/neat-pack/</loc>
@@ -1827,7 +1827,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/oven-to-order/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/privacy/oven-to-order/</loc>
@@ -1839,6 +1839,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/pantry-ramparts/</loc>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url><loc>https://www.snackpackuniverse.com/snackverse/</loc></url>
   <url>
@@ -2098,7 +2099,7 @@
   </url>
   <url>
     <loc>https://www.snackpackuniverse.com/apps/little-jar-worlds/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -2110,5 +2111,10 @@
     <loc>https://www.snackpackuniverse.com/privacy/little-jar-worlds/data-deletion/</loc>
     <lastmod>2026-12-14</lastmod>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/whos-hiding/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <priority>0.8</priority>
   </url>
 </urlset>

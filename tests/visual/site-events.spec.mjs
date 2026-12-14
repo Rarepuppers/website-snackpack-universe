@@ -72,7 +72,7 @@ test("the Thirteen guide puts the quick rules first and counts one play click", 
   await debugPage(page);
   await page.goto("/guides/thirteen-tien-len-rules/");
   await page.waitForFunction(() => window.__spGameEvents === true);
-  await expect(page).toHaveTitle("How to Play the 13 Card Game (Tiến Lên Rules)");
+  await expect(page).toHaveTitle("How to Play the 13 Card Game | Tiến Lên Rules and Examples");
   const rules = page.getByRole("heading", { name: "Thirteen rules at a glance" });
   await expect(rules).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Example opening trick" })).toBeVisible();

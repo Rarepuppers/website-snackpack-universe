@@ -137,7 +137,7 @@ for (const a of apps) {
   <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
 </div>`;
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));
-  const description=esc(a.pitch+' '+a.free+' No ads. Optional one-time unlock.');
+  const description=esc(a.searchDescription ?? (a.pitch+' '+a.free+' No ads. Optional one-time unlock.'));
   html=html.replace(/((?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g,(_,prefix)=>prefix+description)
     .replace(/((?:property|name)="(?:og:image|twitter:image)" content=")[^"]*/g,(_,prefix)=>prefix+origin+img(a));
   if (html.includes('<!-- store-schema -->')) {
@@ -149,3 +149,15 @@ for (const a of apps) {
   }
   save(file,html);
 }
+
+// Keep the plain-text directory aligned with the store buttons and free tiers.
+const directoryNotes = catalog.map(a => {
+  const stores = [a.play && 'Google Play', a.apple && 'App Store'].filter(Boolean);
+  const availability = a.comingSoon ? 'Coming soon' : stores.join(' and ');
+  const summary = a.searchDescription || [a.pitch, !a.comingSoon && a.free].filter(Boolean).join(' ');
+  return `- [${a.name}](${origin}/apps/${a.slug}/) (${availability}). ${summary}`;
+});
+const notes = read('llms.txt');
+const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
+if (!section.test(notes)) throw Error('Missing llms.txt app directory');
+save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n'));

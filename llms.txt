@@ -1,30 +1,39 @@
 # SnackPack Universe
 
-> SnackPack Studios builds calm, family-friendly Android apps for early learning, classic offline games, and daily positivity — one shared universe of characters, with no third-party ads and no tracking SDKs in any app. 13 apps are live on Google Play; 6 more are in development.
+> SnackPack Studios makes learning apps, games and illustrated stories. Check each app page for store links, free content and optional purchases. Contact support@snackpackuniverse.com.
 
-Key facts that apply to every SnackPack app: no third-party ads, no tracking or analytics SDKs, no account required, data stays on the device, and each app has its own named privacy policy. Several live apps offer an optional one-time purchase or Pro upgrade that unlocks extra content — Google Play processes the payment and SnackPack Studios never receives card details. Contact: support@snackpackuniverse.com.
+## App directory
 
-## Live apps (Google Play)
-
-- [SnackPack ABC: Learn to Read](https://www.snackpackuniverse.com/apps/snackpack-1-abcs-alphabet/): Free-to-start alphabet and first-reading app for ages 3–6 — a 30-session First Letters path with tracing, 44 alphabet picture books, read-aloud stories and first readers. Letters are spoken by name. No ads; an optional one-time purchase unlocks the full library. Play Store ID: com.snackpackuniverse.abcalphabet
-- [SnackPack 123: Learn to Count](https://www.snackpackuniverse.com/apps/snackpack-2-123s-counting/): Free counting and early-numeracy app for ages 3–7 — counting 1–20, number shapes, story-led adventures. No ads; an optional one-time purchase unlocks the full library. Play Store ID: com.snackpackuniverse.counting
-- [SnackPack Sentences & Spelling](https://www.snackpackuniverse.com/apps/snackpack-3-spelling-sentences/): Free spelling and sentence-building app for young readers — eight mini-games, themed word packs, and a bookshelf of stories. No ads; an optional one-time purchase unlocks the full library. Play Store ID: com.snackpackuniverse.sentencesspelling
-- [SnackPack Basic Math](https://www.snackpackuniverse.com/apps/snackpack-4-math-arithmetic/): Free arithmetic app for young learners — number bonds, fractions, and story-led practice. No ads; an optional one-time purchase unlocks the full library. Play Store ID: com.snackpackuniverse.basicmath
-- [Pawsitive Dose](https://www.snackpackuniverse.com/apps/pawsitive-dose/): Free daily mood-boost app for adults — a finite daily batch of animal photos, uplifting quotes, and affirmations with no endless feed, no ads, and no account; reminders and Android widgets included. Optional Pro upgrade. Play Store ID: com.snackpackuniverse.pawsitivedose
-- [Snackpack Brain Games](https://www.snackpackuniverse.com/apps/snackpack-brain-games/): Free offline collection of 25 classics — including Sudoku, Solitaire, FreeCell, Hearts, Spades, Gin Rummy, Euchre, Minesweeper, 2048, Word Search, Checkers, Connect 4, Reversi, Mahjong Solitaire, Kakuro, Dominoes, Pinball, Bowling and Whac-A-Mole — with local stats and streaks, themes, and accessibility options. Nertz is also available on iPhone and iPad. No ads. Optional one-time Pro unlock. Play Store ID: com.snackpackuniverse.braingames
-- [Snackpack Brain Games Vol 2](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-2/): A second collection of 23 calm, offline classic games — including Flappy Snacky, Snacky Worm, Table Tennis, Snakes & Ladders, Picross, Thirteen, Asteroid Destroyer, Golf Solitaire, Dice Score, Ludo, Rummy 500, SnackWords and a themed Crossword. No ads, no tracking. Play Store ID: com.snackpackuniverse.braingames2
-- [Snackpack Brain Games Vol 3](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-3/): A third collection of 24 games headlined by Chess, Chess Puzzles and Chess Openings, alongside Draughts, Backgammon, Gomoku, Spider Solitaire, Sokoban, Battleships, Killer Sudoku, Calcudoku and a deep set of pen-and-paper logic puzzles (Slitherlink, Nurikabe, Hashi, Masyu, Akari and more). No ads, no tracking. Play Store ID: com.snackpackuniverse.braingames3
-- [SnackPack Prehistoric Pals](https://www.snackpackuniverse.com/apps/snackpack-11-prehistoric-pals/): Free offline dinosaur investigation app for ages 8–12 — five complete expeditions, 65 prehistoric species, 155 Field Notes, field books and evidence challenges. No ads; an optional one-time Premium purchase unlocks the complete journeys and species guide. Play Store ID: com.snackpackuniverse.prehistoricpals
-- [SnackPack Zoo World](https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/): Animal learning app with 68 animals, 13 Keeper Adventures (5 free), 11 mini-games, 17 story books, badges and a passport-style exhibit for every animal. No ads, no third-party tracking, no account. Play Store ID: com.snackpackuniverse.zooworld
-- [SnackPack Garden World](https://www.snackpackuniverse.com/apps/snackpack-13-garden-world/): Free calm nature learning app for ages 6–12 — six connected habitats, plant and bug discovery, Garden Lens close-up photos, Interactive Viewers, and six ecology mini-games. No ads, no tracking. Privacy policy: https://www.snackpackuniverse.com/privacy/snackpack-13-garden-world/. Play Store ID: com.snackpackuniverse.gardenworld
-- [SnackPack Mathematics](https://www.snackpackuniverse.com/apps/snackpack-7-mathematics/): Maths practice for ages 8–12 across Grades 3–6 — 2,790 questions on fractions, decimals, ratios, percentages, geometry and statistics, plus 645 game rounds, 560 riddles, 86 story books and 168 Math Lab templates. No ads; optional one-time purchase. Play Store ID: com.snackpackuniverse.mathematics
-- [Badgify](https://www.snackpackuniverse.com/apps/badgify/): Free certificate and award maker, 157 templates across 11 categories. No ads. 47 free templates export as clean PNGs with no watermark; one optional Lifetime Pro purchase adds the full library, PDF and direct printing, and batch creation. Play Store ID: com.snackpackuniverse.badgify
-
-## In development
-
-Six more apps are planned or in progress and not yet live: Tales & Trivia, Creative Studio, Earth Science, Space Math, Logic & Loops, and Store Keeper Tycoon. See [All apps](https://www.snackpackuniverse.com/apps/) for details as each ships.
+- [Little Jar Worlds](https://www.snackpackuniverse.com/apps/little-jar-worlds/) (Coming soon). Grow moss, meet tiny visitors and decorate a terrarium with Fern.
+- [Brain Games Vol 1](https://www.snackpackuniverse.com/apps/snackpack-brain-games/) (Google Play and App Store). Play Solitaire, Sudoku and Mahjong offline. Every game has a free mode. 25 games on Android, 26 on iPhone and iPad.
+- [Snack Haul](https://www.snackpackuniverse.com/apps/snack-haul/) (Google Play and App Store). Can you drive a wobbling cake over a hill in one piece? Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.
+- [Tabletop Hole](https://www.snackpackuniverse.com/apps/tabletop-hole/) (Google Play and App Store). Grow a hole from crumb-sized to truck-sized in this ad-free arcade game. Play 12 Bakery Hills levels free and earn Zen play.
+- [Pantry Ramparts](https://www.snackpackuniverse.com/apps/pantry-ramparts/) (Google Play and App Store). Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.
+- [Zoo World](https://www.snackpackuniverse.com/apps/snackpack-12-zoo-world/) (Google Play). Hear animal calls and take on Keeper Adventures. Meet 39 animals across four areas and try five adventures.
+- [Who’s Hiding?](https://www.snackpackuniverse.com/apps/whos-hiding/) (App Store). Find the pink pig at the Harvest Fair in this hidden object game for iPhone and iPad. Try Daily Hunt and four Storybook hunts free. No ads.
+- [Oven to Order](https://www.snackpackuniverse.com/apps/oven-to-order/) (App Store). Run Mabel’s Bakery for free in this idle bakery game. Bake bread, stock shelves and hire helpers. No ads or subscriptions.
+- [Snack Karts](https://www.snackpackuniverse.com/apps/snack-karts/) (App Store). Drift around kitchen counters in this ad-free kart racing game. Race four Kitchen Counter Cup tracks with two starter karts for free.
+- [Neat Pack](https://www.snackpackuniverse.com/apps/neat-pack/) (Google Play and App Store). Fit snacks into a bento box in this cozy 3D packing puzzle. Try 20 Morning Bento levels and the Daily Puzzle free. No ads or subscriptions.
+- [Brain Games Vol 3](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-3/) (Google Play). Play a full game of Chess or settle in with Sudoku. Try all 24 games offline, including Backgammon.
+- [Brain Games Vol 2](https://www.snackpackuniverse.com/apps/snackpack-brain-games-vol-2/) (Google Play). Deal a hand of Thirteen, race in Ludo or solve Picross. Play free modes in all 23 games offline.
+- [Snack Stacker](https://www.snackpackuniverse.com/apps/snack-stacker/) (Google Play). Drop and merge matching snacks in an offline puzzle game with no ads. Try Classic, Arcade and Daily Drop free.
+- [Tilt Survivors](https://www.snackpackuniverse.com/apps/tilt-survivors/) (Google Play and App Store). Play a survival game with tilt or touch controls. Dodge crumbs and trigger snack trays in Classic and Bistro Counter for free. No ads or subscriptions.
+- [Prehistoric Pals](https://www.snackpackuniverse.com/apps/snackpack-11-prehistoric-pals/) (Google Play). Dig for fossils and use the evidence to identify dinosaurs. Explore five expeditions and 11 permanent species guides.
+- [Garden World](https://www.snackpackuniverse.com/apps/snackpack-13-garden-world/) (Google Play). Grow a garden and discover which creatures visit after dark. Grow 31 plants in four habitats.
+- [SnackPack ABC](https://www.snackpackuniverse.com/apps/snackpack-1-abcs-alphabet/) (Google Play and App Store). Trace letters with Ted-E-Bear and read Pip Sits. Start with six First Letters sessions. Find it as ABC Read on Google Play.
+- [SnackPack 123](https://www.snackpackuniverse.com/apps/snackpack-2-123s-counting/) (Google Play). Count with the SnackPack crew and learn number shapes. Explore all 30 number cards, from 1 to 30.
+- [Sentences & Spelling](https://www.snackpackuniverse.com/apps/snackpack-3-spelling-sentences/) (Google Play and App Store). Build words and turn them into sentences. Try spelling activities in Spelling & Sentence Games.
+- [Basic Math](https://www.snackpackuniverse.com/apps/snackpack-4-math-arithmetic/) (Google Play). Practise addition, subtraction and fractions through stories. Read 11 illustrated maths books.
+- [Mathematics](https://www.snackpackuniverse.com/apps/snackpack-7-mathematics/) (Google Play). Explore maths through games and riddles for ages 8–12. Try guided maths practice for Years 3–6.
+- [Earth Science](https://www.snackpackuniverse.com/apps/snackpack-8-earth-science/) (Google Play). Follow a field observation with a quiz for Years 4–8. Try six expeditions, 26 books and 266 questions.
+- [Space Math](https://www.snackpackuniverse.com/apps/snackpack-9-space-math/) (Google Play). Learn geometry and measurement on a space adventure. Explore Geometry, five games and two stories.
+- [Badgify](https://www.snackpackuniverse.com/apps/badgify/) (Google Play). Turn a name and an award into a keepsake. Export 65 templates as PNGs without a watermark.
+- [Pawsitive Dose](https://www.snackpackuniverse.com/apps/pawsitive-dose/) (Google Play). Pick a favourite animal photo and save a daily keepsake. Enjoy two daily doses and eight keepsake designs.
 
 ## Read free in your browser
+
+- [Free classroom reading resources](https://www.snackpackuniverse.com/for-teachers/): Printable phonics lessons, first readers and links to share with families.
+- [The Angel on the Small Tree](https://www.snackpackuniverse.com/read/the-angel-on-the-small-tree/): An illustrated Christmas story to read together.
 
 - [Pip Sits](https://www.snackpackuniverse.com/read/pip-sits/): A complete six-page first phonics reader from SnackPack ABC & Alphabet, using the letter sounds s, a, t, p, i and n.
 - [Ted-E-Bear and the Button Trail](https://www.snackpackuniverse.com/read/ted-e-bear-and-the-button-trail/): A complete six-page counting adventure from SnackPack 123 Counting, covering counting, number order and comparisons.
@@ -91,6 +100,6 @@ Original SnackPack browser soccer games plus a 2026 tournament tracker (schedule
 
 ## Reference
 
-- [All apps](https://www.snackpackuniverse.com/apps/): Full lineup, including the 6 apps still in development — Tales & Trivia, Creative Studio, Earth Science, Space Math, Logic & Loops, and Store Keeper Tycoon.
+- [All apps](https://www.snackpackuniverse.com/apps/): Browse by category and check availability on Google Play and the App Store.
 - [Privacy policies](https://www.snackpackuniverse.com/privacy/): Per-app privacy policies meeting Google Play and Apple requirements.
 - [Terms](https://www.snackpackuniverse.com/terms/)
