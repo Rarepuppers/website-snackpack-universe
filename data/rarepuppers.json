@@ -334,5 +334,47 @@
     "license": "Pexels License",
     "width": 4235,
     "height": 6004
+  },
+  {
+    "id": "pexels-11596512",
+    "category": "dogs",
+    "slug": "puppy-in-the-ivy",
+    "title": "Puppy in the ivy",
+    "alt": "A white puppy with tan ears peeks out from dark green ivy, mouth open.",
+    "caption": "The garden tour comes with a very small guide.",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-dog-11596512/",
+    "photographer": "Nothing Ahead",
+    "photographerUrl": "https://www.pexels.com/@ian-panelo",
+    "license": "Pexels License",
+    "width": 4000,
+    "height": 6000
+  },
+  {
+    "id": "pexels-14011164",
+    "category": "cats",
+    "slug": "cat-camera-close-up",
+    "title": "Too close to the camera",
+    "alt": "Tight close-up of a tabby-and-white cat with wide green eyes and a pink nose.",
+    "caption": "Someone came over to see what the camera was doing.",
+    "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-cat-14011164/",
+    "photographer": "Jasmine Pang",
+    "photographerUrl": "https://www.pexels.com/@jasmine-pang-232852617",
+    "license": "Pexels License",
+    "width": 4160,
+    "height": 6240
+  },
+  {
+    "id": "pexels-10218875",
+    "category": "other",
+    "slug": "fox-on-the-lookout",
+    "title": "Fox on the lookout",
+    "alt": "A red fox looks left with both ears upright against a blurred background.",
+    "caption": "Something off to the left has this fox’s full attention.",
+    "sourceUrl": "https://www.pexels.com/photo/fox-in-close-up-photography-10218875/",
+    "photographer": "Esteban Arango",
+    "photographerUrl": "https://www.pexels.com/@esteban-arango-103843767",
+    "license": "Pexels License",
+    "width": 4000,
+    "height": 6000
   }
 ]
