@@ -22,7 +22,7 @@ export const { starter, cards, visitors } = {
     },
     {
       "id": "picnic", "title": "Table for two",
-      "note": "Set a cup or some berries on my stump. I’ll bring the rain music.",
+      "note": "A mug on my stump makes rain tea. Berries make a picnic. Either one will do in the rain.",
       "needs": {"picnicOnStump": 1, "rain": 1},
       "moment": "Fern drums on the stump in time with the drops.", "gives": ["reed", "lily_pad"]
     },

@@ -15,15 +15,22 @@ export class Pond {
       color: "#40b5c2", roughness: .15, transparent: true, opacity: .76,
       emissive: "#093f51", depthWrite: false,
     });
+    const radius=R;
+    mat.customProgramCacheKey=()=>"shore"+radius;
+    const depths=new THREE.InstancedBufferAttribute(new Float32Array(this.level.length),1);
+    geo.setAttribute("depthCue",depths);
     // Clip the outer cells to the glass and catch a soft rim highlight.
     mat.onBeforeCompile = shader => {
-      shader.vertexShader = "varying vec2 surfaceXZ;\n" + shader.vertexShader.replace(
-        "#include <begin_vertex>", "#include <begin_vertex>\nsurfaceXZ = (instanceMatrix * vec4(position,1.)).xz;");
-      shader.fragmentShader = "varying vec2 surfaceXZ;\n" + shader.fragmentShader.replace(
+      shader.vertexShader = "attribute float depthCue; varying float waterDepth; varying vec2 surfaceXZ;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\nwaterDepth=depthCue; surfaceXZ = (instanceMatrix * vec4(position,1.)).xz;");
+      shader.fragmentShader = "varying float waterDepth; varying vec2 surfaceXZ;\n" + shader.fragmentShader.replace(
         "#include <color_fragment>", `#include <color_fragment>
+        float shallows=1.-smoothstep(.003,.067,waterDepth);
+        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.64,.79,.94),vec3(.22,.62,.49),shallows);
+        diffuseColor.rgb+=vec3(.34,.32,.21)*(1.-smoothstep(.001,.012,waterDepth));
         float shore = length(surfaceXZ);
-        if (shore > ${R}) discard;
-        diffuseColor.rgb += vec3(.12,.27,.22)*smoothstep(.88,.94,shore);`);
+        if (shore > ${radius}) discard;
+        diffuseColor.rgb += vec3(.12,.27,.22)*smoothstep(.88,.94,shore*.94/${radius});`);
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, this.level.length);
     this.mesh.count = 0;
@@ -42,7 +49,7 @@ export class Pond {
     this.timer = 0;
   }
   clear() {
-    this.level.fill(0);
+    this.labels=null; this.level.fill(0);
     this.cells = [];
     this.mesh.count = 0;
     for (const ring of this.rings) ring.visible = false;
@@ -50,6 +57,48 @@ export class Pond {
   at(x,z) { return this.level[this.ground.cell(x,z)] || 0; }
   bank(x,z) {
     return !this.at(x,z) && this.cells.some(p => (p.x-x)**2 + (p.z-z)**2 <= .22**2);
+  }
+  // A small pair of abutments. Even at maximum flood only the crossing
+  // needs lowering. The enclosing edit is a single undoable event.
+  crossing(x,z) {
+    const g=this.ground;
+    for(const side of [-1,1])for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+      const c=g.cell(x+side*.255+i*this.dx,z+j*this.dx);
+      const h=Math.min(1.05,this.at(x,z)-FLOOR+.046)-g.H[c];
+      if(h>0)g.add(c,"soil",h);
+      this.level[c]=0;
+    }
+    g.dirty=true;
+    this.refresh();
+  }
+  basin(x,z) {
+    if(!this.at(x,z))return 0;
+    if(!this.labels){
+      const labels=this.labels=new Uint16Array(this.level.length), n=this.n;
+      for(let i=0;i<labels.length;i++){
+        if(!this.level[i]||labels[i])continue;
+        const todo=[i];
+        while(todo.length){
+          const k=todo.pop();
+          if(!this.level[k]||labels[k])continue;
+          labels[k]=i+1;
+          if(k%n)todo.push(k-1);
+          if(k%n<n-1)todo.push(k+1);
+          todo.push(k-n,k+n);
+        }
+      }
+    }
+    return this.labels[this.ground.cell(x,z)];
+  }
+  // Two characters per sampled column, including independent pond levels.
+  miniature(){
+    let cells="";
+    for(let j=0;j<32;j++)for(let i=0;i<32;i++){
+      const c=this.ground.cell((i-15.5)*R/16,(j-15.5)*R/16);
+      cells+=this.level[c]?"w":({soil:"s",sand:"a",pebbles:"p",moss:"m"}[this.ground.top(c)]||"b");
+      cells+=String.fromCharCode(64+Math.round((this.level[c]||FLOOR+this.ground.H[c])*48));
+    }
+    return cells;
   }
   fill(x,z,drain) {
     const g = this.ground, start = g.cell(x,z), old = this.level[start];
@@ -70,6 +119,7 @@ export class Pond {
     this.refresh();
   }
   refresh() {
+    this.labels=null;
     const m = new THREE.Matrix4(), cells = [];
     for (let c = 0; c < this.level.length; c++) {
       const y = this.level[c];
@@ -77,9 +127,11 @@ export class Pond {
       if (y <= FLOOR + this.ground.H[c]) { this.level[c] = 0; continue; }
       const x = (c % this.n + .5) * this.dx - R;
       const z = (Math.floor(c / this.n) + .5) * this.dx - R;
+      this.mesh.geometry.attributes.depthCue.setX(cells.length,y-FLOOR-this.ground.H[c]);
       this.mesh.setMatrixAt(cells.length, m.makeTranslation(x,y,z));
       cells.push({x,y,z});
     }
+    this.mesh.geometry.attributes.depthCue.needsUpdate=true;
     this.mesh.count = cells.length;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.cells = cells;

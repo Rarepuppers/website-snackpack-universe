@@ -16,11 +16,18 @@ export const MATERIALS = {
 };
 export const MAT_IDS = Object.keys(MATERIALS);
 
-export const R = 0.94;        // inner radius of the ground
+export let R = 0.94;        // inner radius of the ground
 export const FLOOR = 0.06;    // top of the glass base
 export const HMAX = 1.05;     // tallest the ground can get
-const N = 56;                 // grid cells per side
-const DX = (2 * R) / N;
+let N = 56;                 // grid cells per side
+let DX = (2 * R) / N;
+// Only one simulation is active. Switch profiles before allocating or
+// replaying the corresponding grid. Shelf thumbnails use saved samples.
+export function configureFloor(wide){
+  R=.94*(wide?1.3:1);
+  N=wide?72:56;
+  DX=2*R/N;
+}
 const RINGS = 22, SECTORS = 80;
 const WALL_W = 128, WALL_H = 160;
 const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3 };
@@ -49,6 +56,7 @@ function mergeParts(list) {
 
 export class Ground {
   constructor() {
+    this.radius=R;
     this.inside = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = -R + (i + 0.5) * DX, z = -R + (j + 0.5) * DX;

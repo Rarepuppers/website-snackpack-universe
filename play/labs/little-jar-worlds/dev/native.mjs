@@ -6,6 +6,7 @@ const browser=await chromium.launch({args:["--enable-unsafe-swiftshader","--use-
 try{
   const page=await browser.newPage({viewport:{width:390,height:842},isMobile:true,hasTouch:true});
   const errors=[];
+  page.setDefaultTimeout(120000);
   page.on("pageerror",e=>{errors.push(e.message);console.log(e.message)});
   page.on("request",r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
   await page.addInitScript(()=>{
@@ -38,7 +39,7 @@ try{
     JarHost.lifecycle(true);
     return [free,all,fromNative,state().slot,state().jars[2].name,state().savedAt>1000,!!window.__ljw];
   });
-  assert.deepEqual(result,[13,93,"Saved Pip",0,"Saved Pip",true,false]);
+  assert.deepEqual(result,[13,109,"Saved Pip",0,"Saved Pip",true,false]);
   assert.deepEqual(errors,[]);
   console.log("Native save precedence, access, restore/relock, offline resources passed");
 }finally{await browser.close()}

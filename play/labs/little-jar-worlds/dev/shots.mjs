@@ -34,8 +34,9 @@ const base = `http://127.0.0.1:${server.address().port}/play/labs/little-jar-wor
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 const chaptersMode = process.argv.includes("--chapters");
-const loop = process.argv.includes("--story") || chaptersMode;
+const loop = process.argv.includes("--life") || process.argv.includes("--story") || chaptersMode;
 const page = await browser.newPage({ viewport: loop ? {width:360,height:780} : { width: 412, height: 860 }, deviceScaleFactor: loop ? 1 : 2 });
+page.setDefaultTimeout(120000);
 page.on("pageerror", (e) => { console.error(e); errors.push(String(e)); });
 page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("GL Driver")) errors.push(m.text()); });
 await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
@@ -45,7 +46,7 @@ await page.waitForFunction(() => window.__ljw);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "0-empty.png") });
 
-if (process.argv.includes("--homes")) {
+if(process.argv.includes("--life")){await (await import("./life.mjs")).testLife(page,out);} else if (process.argv.includes("--homes")) {
   const {gallery}=await import("./homes-gallery.mjs");
   await gallery(page,out);
 } else if (process.argv.includes("--glass")) {

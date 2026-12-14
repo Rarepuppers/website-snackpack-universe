@@ -1,7 +1,7 @@
 // Rebuild small 3D scenes from saved placements without touching the active
 // ground, event log or camera. One shared target, one visible tile per tick.
 import * as T from "./vendor/three.module.min.js";
-import {buildProp,PROPS,setPropLight,setGrowth} from "./props.js";
+import {buildProp,patternLeaves,PROPS,setPropLight,setGrowth} from "./props.js";
 import {growth} from "./woodland.js";
 import {animal} from "./wildlife.js";
 import {rimSockets} from "./scene.js";
@@ -34,6 +34,10 @@ function makeTile(record,slot,tint) {
       case "pour":if(e.m==="moss")grass=true;break;
     }
   }
+  if(!record.log.length && worlds[slot]?.resident){
+    const sample=[["pine","fern"],[],["lamp","armchair"],["counter","bush"],["roots","moonflower"]][slot];
+    sample.forEach((t,id)=>items.set(id,{t,x:id?.2:-.23,z:0,sc:1.48,on:true}));
+  }
   const [sky,floor,sun]=palette[mood];
   scene.background=new T.Color(sky);
   const light=new T.DirectionalLight(sun,2.3);
@@ -46,7 +50,22 @@ function makeTile(record,slot,tint) {
     m.position.y=y; jar.add(m);owned.push(geo,mat);return m;
   }
   mesh(new T.CylinderGeometry(.99,.93,.16,32),"#73432e",.01);
-  mesh(new T.CylinderGeometry(.99,.99,.08,32),water?"#52b2bf":grass?"#7ba342":floor,.12);
+  const terrain=record.terrain;
+  if(record.wide)jar.scale.set(1.3,1,1.3);
+  const height=k=>(terrain.charCodeAt(k+1)-64)/48;
+  if(terrain){
+    const geometry=new T.BoxGeometry(.063,1,.063), material=new T.MeshStandardMaterial();
+    const land=new T.InstancedMesh(geometry,material,1024);
+    const colors={w:"#50bbcd",a:"#eed59b",s:"#865337",b:floor,m:"#86ac4a",p:"#b4a696"};
+    land.count=0;
+    for(let i=0;i<1024;i++){
+      const x=(i%32-15.5)/16,z=((i>>5)-15.5)/16,h=height(i*2)+.09;
+      if(x*x+z*z>.96)continue;
+      land.setColorAt(land.count,new T.Color(colors[terrain[i*2]]));
+      land.setMatrixAt(land.count++,new T.Matrix4().makeScale(1,h,1).setPosition(x,h/2,z));
+    }
+    jar.add(land);owned.push(geometry,material,land);
+  }else mesh(new T.CylinderGeometry(.99,.99,.08,32),water?"#52b2bf":grass?"#7ba342":floor,.12);
   const shape=worlds[slot]?.resident ? Math.max(0,slot-1) : record.shape;
   const points=[[1,.04],[1,1.82],[.97,2.02],[.8,2.22],[.66,2.32],[.68,2.4]];
   if(shape===1 || shape===3)points.splice(4,2,[.5,2.36],[.08,2.43]);
@@ -57,6 +76,8 @@ function makeTile(record,slot,tint) {
     const obj=r.obj=buildProp(r.t);
     if(r.mists)setGrowth(obj,r.t,growth(r,Date.now()),r.sc||1);
     else obj.scale.setScalar(r.sc||1);
+    if(r.parent)patternLeaves(obj,r.pattern);
+    if(record.wide&&r.p==null){obj.scale.x/=1.3;obj.scale.z/=1.3;}
     if(r.tone)tint(obj,r.tone);
     if(obj.userData.glowMat){owned.push(obj.userData.glowMat);if(r.on)lamps.push(obj);}
     obj.rotation.y=r.r||0;
@@ -67,7 +88,11 @@ function makeTile(record,slot,tint) {
     else {
       jar.add(obj);
       if(p==="jar")obj.position.copy(rim[s||0]);
-      else obj.position.set(x||0,.16,z||0);
+      else {
+        const scale=record.wide?1.3:1;
+        const ix=v=>Math.max(0,Math.min(31,Math.floor(16+(v||0)*16/(.94*scale))));
+        obj.position.set((x||0)/scale,terrain?.length?height(2*(ix(x)+32*ix(z)))+.09:.16,(z||0)/scale);
+      }
     }
   }
   const name=worlds[slot]?.resident;
@@ -101,7 +126,7 @@ export function liveShelf(renderer,tiles,records,tint,reduced){
     next=ms+32;
     for(let i=0;i<tiles.length;i++){
       const canvas=tiles[index++%tiles.length], rect=canvas.getBoundingClientRect();
-      if(rect.bottom<0 || rect.top>innerHeight || (reduced && cache.has(canvas)))continue;
+      if(!rect.width||rect.bottom<0 || rect.top>innerHeight || (reduced && cache.has(canvas)))continue;
       const slot=Number(canvas.dataset.live);
       if(!cache.has(canvas))cache.set(canvas,makeTile(records[slot],slot,tint));
       const tile=cache.get(canvas);

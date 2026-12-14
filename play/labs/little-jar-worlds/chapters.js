@@ -57,6 +57,8 @@ export const worlds = [
   {name:"Firefly Hollow", resident:"Luna", cards:hollow, note:"Every tiny reflection on the water is another star you put in my sky.",
     starter:"roots moonflower reed log stone flowers lantern hotel bark leaves birch moss_cap rosette maidenhair bonsai fern".split(" ")},
 ];
+const banks="branch boulder pod curlfern litter barktube".split(" ");
+const wetland="driftwood duckweed watermint cattail halflog waterbloom".split(" ");
 export function catalogue(slot, jars, all = false) {
   const items = worlds.flatMap((w,i)=>{
     if (slot !== 1 && i !== slot) return [];
@@ -65,6 +67,11 @@ export function catalogue(slot, jars, all = false) {
   });
   if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("loaf"))) items.push("loaf");
   if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("tart"))) items.push("tart");
+  const earned=i=>slot===1&&all || jars[i]?.stamps.length===6;
+  if((slot===0||slot===1)&&earned(0))items.push(...banks,...wetland);
+  if((slot===2||slot===1)&&earned(2))items.push("planter","pressframe");
+  if((slot===3||slot===1)&&earned(3))items.push("dryer","teapot");
+  if(slot===4&&earned(4))items.push(...wetland,"planter");
   return [...new Set(items)];
 }
 
@@ -74,7 +81,7 @@ export const extraGuests = [
   ["beetle","Beetle","Bark chips beside a bug hotel.",{bugs:1},"bark"],
   ["caterpillar","Caterpillar","Two kinds of leafy plants together.",{leafBed:1},"foliage"],
   ["dragonfly","Dragonfly","Reeds by open water.",{wetReed:1,pond:1},"reed"],
-  ["robin","Robin","A birdbath by a tree in the morning.",{bathTree:1,morning:1},"birdbath"],
+  ["robin","Robin","A birdhouse or a birdbath by a tree in the morning.",{bathTree:1,morning:1},"birdbath"],
   ["mouse","Field mouse","A seed dish near a bush.",{seeds:1},"seed_dish"],
   ["hedgehog","Hedgehog","A pile of leaves beside a log at dusk.",{nest:1,dusk:1},"leaves"],
   ["gold","Golden ladybird","Two wildflower patches in Golden Hour.",{flowers:2,golden:1},"flowers","ladybird"],
@@ -139,7 +146,9 @@ export function inspect(habitat, props, pond, recipes) {
   const blossoms = all.filter(r=>flowering.includes(r.t));
   const foliage = all.filter(r=>leafy.includes(r.t));
   const reeds = of("reed").filter(r=>pond.at(r.x,r.z)||pond.bank(r.x,r.z));
-  const nest = beside("leaves","log");
+  const nests = of("leaves").filter(l=>of("log").some(r=>near(l,r)));
+  const sheltered = nests.find(l=>of("stone").some(r=>near(l,r)));
+  const nest = sheltered || nests[0];
   const seated = of("table").filter(r=>of("armchair").some(q=>near(q,r)));
   const under = of("shelf").filter(r=>of("rug").some(q=>near(q,r)));
   const bridge = of("bridge").find(r=>{
@@ -164,11 +173,14 @@ export function inspect(habitat, props, pond, recipes) {
     chimed:+of("chime").some(r=>r.chimed),cracked:+on("geode"),
     pollinator:+of("hotel").some(h=>blossoms.some(b=>near(b,h))),blossoms:new Set(blossoms.map(r=>r.t)).size,
     bugs:+!!beside("bark","hotel"),leafBed:+foliage.some(a=>foliage.some(b=>a.t!==b.t&&near(a,b))),
-    bathTree:+["tree","pine","birch","bonsai"].some(t=>beside("birdbath",t)),seeds:+!!beside("seed_dish","bush"),
-    nest:+!!nest,stoneNest:+!!nest && +of("stone").some(s=>near(s,nest)),
+    bathTree:+(of("birdhouse").length>0 || ["tree","pine","birch","bonsai"].some(t=>beside("birdbath",t))),seeds:+!!beside("seed_dish","bush"),
+    nest:+!!nest,stoneNest:+!!sheltered,
     moonlight:+of("moonflower").some(m=>of("lantern").some(l=>l.on&&near(l,m))),
   });
-  habitat.anchors = {bloom:blossoms[0],foliage:foliage[0],reed:reeds[0],leaves:nest};
+  habitat.anchors = {birdbath:of("birdhouse")[0]||of("birdbath").find(b=>["tree","pine","birch","bonsai"].some(t=>of(t).some(q=>near(b,q)))),
+    hotel:of("hotel").find(h=>blossoms.some(b=>near(b,h))),bark:beside("bark","hotel"),seed_dish:beside("seed_dish","bush"),
+    moonflower:of("moonflower").find(m=>of("lantern").some(l=>l.on&&near(l,m))),
+    bloom:blossoms[0],foliage:foliage.find(a=>foliage.some(b=>a.t!==b.t&&near(a,b))),reed:reeds[0],leaves:nest};
   habitat.lights = lights;
   return habitat;
 }

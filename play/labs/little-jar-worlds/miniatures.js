@@ -309,6 +309,7 @@ export function install(B,P,{part,box,cyl,sph,cone,ico,leaf,ring}) {
       if(id==="fittonia") leaf(body,rose,h*.91,.006,{x:Math.sin(a)*d,z:Math.cos(a)*d,y:y+d+.01,ry:a,rx:-.64});
     }
   },{tags:["plant"],sound:"leaf",small:id==="ivy"});
+  P.mint.small=true;
   const plant={tags:["plant"],sound:"leaf"};
   add("cactus","Cactus",.14,()=>{
     drum(0,.052,0,.078,.104,red,0,.102);
@@ -341,4 +342,110 @@ export function install(B,P,{part,box,cyl,sph,cone,ico,leaf,ring}) {
     }
     ball(0,.358,0,.134,.066,.115,"#689f52");
   },plant);
+  // Bank and canopy. The two fork tips and the ledge are real snap points.
+  function twig(x,y,z,h,r,a,c=oak){
+    part(body,cyl(r*.74,r,h,9),c,{x,y,z,rz:a});
+  }
+  function sprig(x,y,z,n=4){
+    for(let i=0;i<n;i++){
+      const a=i*2.4;
+      ball(x+.029*Math.sin(a),y+i*.013,z+.024*Math.cos(a),.024,.052,.016,i%2?"#acd658":"#44955b",Math.sin(a)*1.1);
+    }
+  }
+  add("branch","Forked branch",.184,()=>{
+    twig(0,.091,0,.21,.045,.13);
+    for(const s of sides){
+      twig(.066*s,.228,0,.205,.029,-.78*s);
+      drum(.137*s,.304,0,.025,.014,honey);
+      sprig(s*.09,.21,.032);
+    }
+  },{sockets:sockets(.313,.137)});
+  add("boulder","Shaded ledge",.23,()=>{
+    for(const s of sides)part(body,ico(.102,1),"#685e61",{x:.117*s,y:.058,sz:1.22});
+    part(body,ico(.15,1),"#a09c83",{y:.15,sx:1.67,sy:.48,sz:1.16});
+    for(let i=0;i<9;i++)ball(.12*Math.sin(i),.185,.09*Math.cos(i),.055,.023,.045,i%2?"#769d43":"#90b04c");
+  },{sockets:sockets(.22)});
+  add("pod","Seed pod",.081,()=>{
+    for(const s of sides)ball(.034*s,.084,0,.044,.1,.068,"#ba6838",-.28*s);
+    for(let i=0;i<4;i++)ball(0,.068+i*.031,.056,.021,.022,.017,gold);
+    sprig(0,.192,0,3);
+  },{...plant,...tap});
+  add("curlfern","Fiddlehead",.119,()=>{
+    for(const s of sides){
+      twig(.04*s,.14,0,.29,.009,0,pine);
+      for(let i=0;i<8;i++)ball(s*(.04+.024*(i%2?1:-1)),.066+.026*i,0,.019,.049,.024,i%2?"#87bd41":"#4b9849",s*(i%2?-.89:.89));
+      loop(.077*s,.284,0,.037,"#93c842");
+      ball(.077*s,.284,0,.019,.019,.014,"#c9d951");
+    }
+  },plant);
+  add("litter","Leaf litter",.164,()=>{
+    for(let i=0;i<15;i++)part(body,sph(1,7,4),[red,honey,"#c27c39","#858936"][i%4],
+      {x:.112*Math.sin(i*2.4),z:.084*Math.cos(i*2.4),y:.014+.006*(i%4),sx:.066,sy:.011,sz:.033,ry:i,rz:.14});
+  },tap);
+  function hollow(arc){
+    for(let i=-5;i<=5;i++){
+      const y=.083+(arc?.127*(1-i*i/25):0);
+      part(body,ring(.066,.022,6,10),Math.abs(i)===5?honey:i%2?oak:"#744030",{x:i*.032,y,ry:Math.PI/2});
+    }
+    sprig(.074,arc?.242:.163,.023);
+  }
+  add("barktube","Hollow bark",.19,()=>hollow(false),tap);
+  add("driftwood","Driftwood arch",.198,()=>hollow(true),{sockets:[[0,.3,0]]});
+  const afloat={tags:["float","plant"],sound:"leaf"};
+  add("duckweed","Duckweed",.113,()=>{
+    for(let i=1;i<23;i++)ball(.021*Math.sqrt(i)*Math.sin(i*2.4),.008,.021*Math.sqrt(i)*Math.cos(i*2.4),.021,.007,.018,i%2?"#c2d956":"#65ab50");
+  },afloat);
+  add("watermint","Water mint",.102,()=>{
+    for(let i=-1;i<=1;i++){
+      twig(.049*i,.1,0,.21,.005,0,pine);
+      sprig(.049*i,.092,0,6);
+      for(let j=0;j<8;j++)ball(.049*i+.021*Math.sin(j),.21,.02*Math.cos(j),.016,.021,.016,j%2?"#e8b8ee":"#af74c1");
+    }
+  },plant);
+  add("cattail","Cattails",.113,()=>{
+    for(let i=-1;i<=1;i++){
+      const h=.35+i*.069;
+      twig(.052*i,h/2,0,h,.006,0,pine);
+      ball(.052*i,h,0,.023,.084,.022,oak);
+      for(const s of sides)ball(.052*i+.028*s,.115,.02,.016,.149,.014,"#7da83f",-.29*s);
+    }
+  },plant);
+  add("halflog","Floating log",.195,()=>{
+    twig(0,0,0,.345,.082,Math.PI/2);
+    for(const s of sides)twig(s*.174,0,0,.008,.055,Math.PI/2,honey);
+    sprig(.081,.081,0);
+  },{tags:["float"],sockets:[[-.061,.076,0]]});
+  add("waterbloom","Water blossom",.118,()=>{
+    ball(0,.003,0,.119,.009,.11,pine);
+    for(let i=0;i<12;i++)part(body,sph(1,8,6),i%2?rose:"#ffdee2",{x:.045*Math.sin(i*2.4),z:.045*Math.cos(i*2.4),y:.048,ry:i*2.4,rx:.93,sx:.026,sy:.067,sz:.023});
+    ball(0,.075,0,.037,.032,.034,gold);
+  },afloat);
+  add("planter","Window planter",.185,()=>{
+    slab(0,.17,-.06,.304,.31,.02,blue);
+    for(const i of [-1,0,1])slab(i*.144,.17,-.04,.017,.32,.02,cream);
+    slab(0,.061,.02,.34,.113,.14,red);
+    slab(0,.12,.02,.36,.022,.15,honey);
+    for(let i=-2;i<=2;i++){sprig(i*.064,.147,.024);ball(i*.064,.214,.03,.031,.028,.023,i%2?gold:rose);}
+  },plant);
+  add("pressframe","Pressed flower",.108,()=>{
+    slab(0,.117,0,.194,.234,.038,oak);
+    slab(0,.117,.021,.168,.201,.008,cream);
+    sprig(0,.079,.034);
+    for(let i=0;i<6;i++)ball(.027*Math.cos(i),.157+.027*Math.sin(i),.039,.018,.023,.008,rose,i);
+    ball(0,.157,.046,.018,.019,.007,gold);
+  },small);
+  add("dryer","Herb rack",.225,()=>{
+    for(const s of sides)twig(.198*s,.179,0,.358,.018,0);
+    twig(0,.351,0,.457,.019,Math.PI/2,honey);
+    for(let i=-1;i<=1;i++){twig(i*.114,.296,0,.11,.006,0,cream);sprig(i*.114,.181,0,7);}
+    slab(0,.032,0,.46,.063,.197,oak);
+  },{sockets:sockets(.065)});
+  add("teapot","Tiny teapot",.175,()=>{
+    ball(0,.091,0,.114,.096,.093,blue);
+    loop(.102,.119,0,.057,gold);
+    twig(-.112,.127,0,.131,.028,.91,blue);
+    drum(0,.174,0,.068,.023,cream);
+    ball(0,.199,0,.021,.021,.021,gold);
+    for(let i=-2;i<=2;i++)ball(.031*i,.094,.093-.006*i*i,.009,.009,.009,cream);
+  },{sockets:[[0,.222,0]]});
 }

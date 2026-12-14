@@ -166,7 +166,7 @@ export class Wildlife {
     this.hop = 1;
   }
   point(x,z) {
-    const k = Math.max(1, Math.hypot(x,z)/.82);
+    const k = Math.max(1, Math.hypot(x,z)/(this.pond.dx*this.pond.n/2-.12));
     x /= k; z /= k;
     return new THREE.Vector3(x, this.pond.at(x,z) || this.ground.heightAt(x,z), z);
   }
@@ -295,7 +295,10 @@ export class Wildlife {
       if (!rec) { this.hide(); return; }
       pos=this.lampPosition(rec);
       const flying=g.userData.wings.length>0;
-      if(flying) {
+      if(id==="robin" && rec.t==="birdhouse"){
+        const flight=this.stage.reduced?0:Math.max(0,Math.sin(t*1.2));
+        pos.y+=.37+flight*.21;pos.z+=flight*.13;
+      } else if(flying) {
         pos.x+=.138*Math.sin(t*1.5);pos.z+=.107*Math.cos(t*1.5);
         pos.y+=.32+.055*Math.sin(t*4);
       } else if(id==="robin" || id==="gold") pos.y+=id==="robin"?.297:.162;
@@ -313,10 +316,11 @@ export class Wildlife {
     } else if (id === "snail") {
       const m = this.ground.cols.findIndex((_,i) => this.ground.top(i)==="moss");
       const n = this.pond.n;
-      pos = this.point(((m%n+.5)/n-.5)*1.88+.07*Math.sin(t*.6), ((Math.floor(m/n)+.5)/n-.5)*1.88+.09);
+      pos = this.point(((m%n+.5)/n-.5)*this.pond.n*this.pond.dx+.07*Math.sin(t*.6), ((Math.floor(m/n)+.5)/n-.5)*this.pond.n*this.pond.dx+.09);
       pos.y += .018;
     } else {
-      const p = this.pond.cells[Math.floor(this.pond.cells.length/2)];
+      const pad=scene.firePad;
+      const p=pad?{x:pad.x,y:this.pond.at(pad.x,pad.z),z:pad.z}:this.pond.cells[Math.floor(this.pond.cells.length/2)];
       pos = new THREE.Vector3(p.x+.11*Math.sin(2*t),p.y+.18+.06*Math.sin(3*t),p.z+.07*Math.cos(t));
     }
     g.position.copy(pos);

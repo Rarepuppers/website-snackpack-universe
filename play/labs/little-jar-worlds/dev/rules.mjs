@@ -48,8 +48,8 @@ console.log("Woodland catalogue, growth, isolated basins, crossings and visitor 
 
 import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
 const all = catalogue(1,[],true);
-assert.equal(all.length,93);
-assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,30);
+assert.equal(all.length,109);
+assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,38);
 assert.equal(worlds.flatMap(w=>w.cards).length,24);
 assert.equal(allGuests.length,16);
 assert.equal(allGuests.filter(v=>v.base).length,4);
@@ -70,3 +70,62 @@ for (const [id, mood, pieces] of samples) {
   assert.ok(test(),id);
 }
 console.log("Four stories, all catalogue IDs and 16 visitor habitats passed");
+for(const first of [1,-1]){
+  props.clear();
+  for(const x of [first*.66,-first*.66]){add("leaves",x,0);add("log",x,.1);}
+  add("stone",-.66,-.1);
+  const nest=()=>inspect(survey(props,ground,pond,"dusk"),props,pond,[]);
+  assert.equal(nest().anchors.leaves.x,-.66);
+  assert.equal(nest().facts.stoneNest,1);
+  props.delete(5);assert.equal(nest().facts.stoneNest,0);
+}
+pond.fill(-.2,0,false);
+assert.notEqual(pond.basin(.2,0),pond.basin(-.2,0));
+pond.fill(-.2,0,true);
+const tile=pond.miniature();
+assert.equal(tile[2*(16*32+12)],"b");
+assert.equal(tile[2*(16*32+20)],"w");
+for(let i=0;i<38;i++)pond.fill(0,0,false);
+pond.crossing(0,0);
+assert.ok(pond.at(0,0));
+for(const x of [-.255,.255])assert.equal(pond.at(x,0),0);
+console.log("Alternate nests, separate shelf pools and flooded crossing passed");
+
+import {evidence,observe,phase} from "../studies.js";
+import {configureFloor,R} from "../ground.js";
+assert.equal(phase(100,1),0);
+assert.equal(phase(100,100+4*hour),1);
+assert.equal(phase(100,100+720*hour),3);
+assert.equal(catalogue(0,[{stamps:[]}]).length,13);
+assert.equal(catalogue(0,[{stamps:cards}]).length,37);
+configureFloor(true);
+assert.equal(R,.94*1.3);
+configureFloor(false);
+assert.equal(R,.94);
+const jar=()=>({stamps:cards,study:{enabled:true,notes:[],leaves:[]}});
+function scene(home,mood){
+  const h=inspect(survey(props,ground,pond,mood),props,pond,[]);
+  return [evidence(home,h,pond),h.facts];
+}
+ground.reset();pond.clear();props.clear();
+for(let row=0;row<56;row++)ground.add(row*56+28,"soil",.21);
+pond.fill(-.25,0);pond.fill(.25,0);
+add("lily_pad",-.18,0);add("stone",.21,0);
+assert.equal(scene(0,"dusk")[0].actor,undefined);
+add("stone",.01,0);
+const w=jar();
+observe(w,0,...scene(0,"dusk"),100,false,false);
+assert.ok(w.study.leaves[0]);assert.equal(w.study.leaves[1],undefined);
+observe(w,0,...scene(0,"dusk"),200,true,true);
+assert.equal(w.study.thriving,200);
+assert.equal(w.study.leaves[0].at,100);
+props.clear();observe(w,0,...scene(0,"morning"),300,false,false);
+assert.equal(w.study.thriving,200);
+for(const [home,kinds] of [[2,["armchair","ivy","lamp"]],[3,["counter","mint","rack","loaf"]],[4,["reed","perch","moonflower"]]]){
+  props.clear();const j=jar();
+  for(const t of kinds)add(t,.3,0,t==="loaf"?{p:3}:{on:true});
+  observe(j,home,...scene(home,"dusk"),100,true,false);
+  observe(j,home,...scene(home,"morning"),200,true,false,"herb");
+  assert.equal(j.study.thriving,200,"Study "+home);
+}
+console.log("Optional studies, witnessed poses, permanent dates and time rollback passed");

@@ -162,8 +162,9 @@ export class Stage {
           float win = smoothstep(0.16, 0.1, abs(wx)) * smoothstep(0.3, 0.2, abs(wy)) * step(0.012, abs(wx)) * step(0.012, abs(wy - 0.05));
           float edge = smoothstep(0.05, 0.0, abs(vn.x - 0.66)) * 0.12;
           float lip = smoothstep(${(JAR.top - 0.09).toFixed(2)}, ${JAR.top.toFixed(2)}, vW.y) + smoothstep(0.07, 0.0, vW.y) * 0.6;
-          float refl = (win * 0.32 + edge) * (1.0 - night * 0.75) + (fres * 0.35 + lip * 0.35) * (1.0 - night * 0.55);
+          float refl = (win * 0.19 + edge) * (1.0 - night * 0.75) + (fres * 0.35 + lip * 0.35) * (1.0 - night * 0.55);
           vec3 reflCol = mix(rim, sunCol + 0.2, 0.3) * refl + sunCol * spec;
+          reflCol *= .42 + .58*smoothstep(.18,.7,abs(vn.x));
           // rain drops running down the glass
           vec2 lens = vec2(0.0); float drops = 0.0;
           if (rain > 0.0) {
@@ -224,6 +225,7 @@ export class Stage {
         }`,
     }));
     this.caustic.rotation.x = -Math.PI / 2; this.caustic.position.y = 0.004; this.caustic.renderOrder = 2;
+    this.foot=base;
     this.scene.add(base, shadow, this.caustic, this.jarBack, this.jarFront);
   }
 

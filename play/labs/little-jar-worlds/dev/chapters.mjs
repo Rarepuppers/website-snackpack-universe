@@ -60,7 +60,7 @@ export async function chapters(page,out,woodland=0) {
   });
   await inspect(3,"bakery");
   await run(()=>{
-    for(const i of [2,3]){
+    for(const i of [3,4]){
       click("menu");click("kitchen");document.querySelector('[data-kitchen="'+i+'"]').click();
       if(document.getElementById("serve").textContent!=="Serve")throw Error("Wrong recipe match");
       click("serve");
@@ -87,7 +87,7 @@ export async function chapters(page,out,woodland=0) {
   await page.waitForFunction(()=>[...document.querySelectorAll("[data-live]")].filter(c=>c.getContext("2d").getImageData(0,0,1,1).data[3]).length>=3);
   await shot("shelf");
   await run(()=>{click("all-pieces");document.querySelector('[data-slot="1"]').click();});
-  assert.equal(await page.locator("[data-prop]").count(),93);
+  assert.equal(await page.locator("[data-prop]").count(),109);
   await page.reload();
   await page.waitForFunction(()=>window.__ljw);
   assert.deepEqual(await run(()=>window.__ljw.saveState.jars.map(j=>j.stamps.length)),[woodland,0,6,6,6]);

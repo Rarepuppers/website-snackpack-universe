@@ -229,7 +229,7 @@ const B = {
 
 export const PROPS = {
   berry_bowl: { name: "Berry bowl", tags: ["food"], radius: .073, sound: "ceramic", small: true },
-  lily_pad: { name: "Lily pad", tags: ["float"], radius: .14, sound: "leaf" },
+  lily_pad: { name: "Lily pad", tags: ["float","plant"], radius: .14, sound: "leaf" },
   boat: { name: "Sailboat", tags: ["float"], radius: .14, sound: "wood" },
   reed: { name: "Reeds", tags: ["plant"], radius: .09, sound: "leaf" },
   signpost: { name: "Signpost", tags: [], radius: .13, sound: "wood" },
@@ -419,7 +419,14 @@ export function setGrowth(obj, type, stage, scale) {
           bloom(x,.15,0,.017,x?"#ffc0d8":"#fffae1");
         }
         break;
+      case "ivy":
+        for(let i=0;i<9;i++)bud(.085+.022*i,.143+.026*Math.sin(i*.8),.04,.032,i%2?"#7eb447":"#629842");
+        break;
       case "reed":
+        for(const x of [-.046,.04]){
+          part(extra,cyl(.004,.005,.36,6),"#938f38",{x,y:.18});
+          part(extra,sph(.018,8,6),"#a86136",{x,y:.36,sy:3});
+        }
         for (const x of [-.05,.05]) leaf(extra,"#afc968",.13,.02,{x,y:.1,rx:1.08});
         break;
     }
@@ -427,4 +434,31 @@ export function setGrowth(obj, type, stage, scale) {
   }
   obj.children[0].geometry = stage === 2 ? shapes.mature : shapes.body;
   obj.scale.setScalar(scale * [.56,1,1.06][stage]);
+  if(type==="lily_pad"){
+    obj.scale.x*=[.23,.81,1][stage];
+    obj.children[0].rotation.z=[1.17,.14,0][stage];
+  }
+  if(type==="curlfern")obj.scale.y*=[.48,.76,1.24][stage];
+}
+
+// Keep inherited leaf markings on a cached copy, independent of tint and
+// the source plant. Geometry is shared between cuttings at the same stage.
+const markings=new WeakMap();
+export function patternLeaves(obj,pattern){
+  const mesh=obj.children[0],base=mesh.geometry;
+  if(!pattern||!base.attributes.color)return;
+  if(!markings.has(base))markings.set(base,new Map());
+  const variants=markings.get(base);
+  if(!variants.has(pattern)){
+    const copy=base.clone(),{position:p,color:c}=copy.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if(c.getY(i)<=c.getX(i)*.92||c.getY(i)<c.getZ(i))continue;
+      const show=pattern==="Stripe"?Math.cos(118*x+52*y+31*z)>.34:
+        Math.cos(183*z)*Math.sin(172*x+67*y)>.58;
+      if(show)c.setXYZ(i,.26+c.getX(i)*.65,.31+c.getY(i)*.69,.07+c.getZ(i)*.74);
+    }
+    variants.set(pattern,copy);
+  }
+  mesh.geometry=variants.get(pattern);
 }
