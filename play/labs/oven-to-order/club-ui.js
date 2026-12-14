@@ -3,6 +3,11 @@ import {accept,advice,invite,offerText,partyMenu,shiftLabel,timedFocus} from './
 import {focusOptions,current} from './service.js';
 import {goods,shopFor} from './data/shops.js';
 
+export function buildShortfall(state) {
+  const pad=shopFor(state).pads[state.paid];
+  return pad ? Math.max(0,Math.ceil(pad.cost-state.padSpend-state.wallet-1e-6)) : 0;
+}
+
 function breakdown(c,paragraph,price){
   const m=c.report,p=c.previous;
   if(!m)return;
@@ -36,7 +41,7 @@ export function clubPanel(name,ctx,ui) {
     row('Cash · '+price(s.wallet),s.helpers.length+' mobile helpers · '+price(c.best)+' best minute','art/runner');
     breakdown(c,paragraph,price);
     if(pad){
-      const cost=Math.ceil(pad.cost-s.padSpend),left=Math.ceil(cost-s.wallet);
+      const cost=Math.ceil(pad.cost-s.padSpend-1e-6),left=buildShortfall(s);
       row('Next · '+pad.title,price(cost)+' remaining · '+(left>0?price(left)+' short':'Ready to build'),'upgrade');
     }else row('Fully built','Try a commission or improve the equipment.','upgrade');
     const issue=s.kitchen.warning;

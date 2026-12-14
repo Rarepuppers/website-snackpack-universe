@@ -1,6 +1,6 @@
 import {venues} from './kitchen.js';
 import {kitchenPanel} from './kitchen-ui.js';
-import {clubPanel} from './club-ui.js';
+import {buildShortfall,clubPanel} from './club-ui.js';
 import {outputSlots,redirect} from './engine.js';
 import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
 import { singlePrice, juniorCost, training, assistStats, canAssist } from './engine.js';
@@ -13,10 +13,7 @@ import { asset } from './resources.js';
 
 export const price=value=>'$'+Math.floor(value+1e-6).toLocaleString('en-US');
 
-export function buildShortfall(state) {
-  const pad=shopFor(state).pads[state.paid];
-  return pad ? Math.max(0,Math.ceil(pad.cost-state.padSpend-state.wallet-1e-6)) : 0;
-}
+export {buildShortfall};
 
 export function productionLines(state) {
   const shop=shopFor(state);

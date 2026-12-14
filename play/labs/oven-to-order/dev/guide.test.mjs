@@ -58,3 +58,15 @@ test('second shelf counts only after opening, and today’s order survives expan
   assert.equal(productionLines(state)[0].stock,8);
   assert.equal(daily(state,today),original);
 });
+
+test('Diner snapshot uses the same shortfall as the build guide after fractional payments',async()=>{
+  const {clubPanel}=await import('../club-ui.js');
+  const {price}=await import('../panels.js');
+  const state=createGame();
+  Object.assign(state,{shopId:'diner',paid:1,wallet:32.99999999999});
+  state.kitchen.warning={name:'Popcorn',tip:'Restock'};
+  const rows=[];
+  const noop=()=>{};
+  clubPanel('snapshot',{state},{heading:noop,paragraph:noop,button:noop,price,row:(...args)=>rows.push(args)});
+  assert.ok(rows.some(([label,detail])=>label.startsWith('Next')&&detail==='$45 remaining · $12 short'));
+});
