@@ -51,7 +51,8 @@ export function evidence(home,h,pond){
   return {actor,other,basin,ready,extras,worm,pads,moon:list("moonflower")[0]};
 }
 export const phases=["Egg cluster","Caterpillar","Pupa","Moth"];
-export function phase(start,now){return Math.max(0,Math.min(3,Math.floor((now-start)/14400000)));}
+export const nurseryStep=4*3600000;
+export function phase(start,now){return Math.max(0,Math.min(3,Math.floor((now-start)/nurseryStep)));}
 export function observe(j,home,e,f,now,seen,fire,meal){
   const s=j.study;
   if(!s?.enabled)return;

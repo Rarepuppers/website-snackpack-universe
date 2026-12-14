@@ -101,7 +101,11 @@ export const eligible = (visitor, facts) =>
   Object.entries(visitor.needs).every(([key, n]) => facts[key] >= n);
 
 // Growth time advances separately from construction and never goes backwards.
-const step = 4 * 3600000;
+const step = 4 * 3600000, mistBonus = 1800000;
+export function nextGrowthAt(rec,stage){
+  if(stage>=2)return Infinity;
+  return rec.planted+(stage+(rec.sprout?1:0))*step-(rec.mists[0]+rec.mists[1])*mistBonus;
+}
 export function growth(rec, now, mist = false) {
   const age = Math.max(0, now - rec.planted) + (rec.sprout ? 0 : step);
   let bonus = 0;
@@ -110,7 +114,7 @@ export function growth(rec, now, mist = false) {
       rec.mists[i] = Math.min(3, rec.mists[i] + 1);
       mist = false;
     }
-    bonus += rec.mists[i] * 1800000;
+    bonus += rec.mists[i] * mistBonus;
   }
   return Math.min(2, Math.floor((age + bonus) / step));
 }

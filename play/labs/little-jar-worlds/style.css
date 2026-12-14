@@ -204,3 +204,4 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
   border:3px dashed #fffbe4; box-shadow:0 0 0 2px #49311bb0, inset 0 0 0 2px #49311bb0;
   background:radial-gradient(circle,#ffcf59 4px,#69470b 5px,transparent 6px);
 }
+.habitat-state { display:block; color:#386223; font-weight:700; margin:3px 0; }

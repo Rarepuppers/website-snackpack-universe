@@ -129,3 +129,17 @@ for(const [home,kinds] of [[2,["armchair","ivy","lamp"]],[3,["counter","mint","r
   assert.equal(j.study.thriving,200,"Study "+home);
 }
 console.log("Optional studies, witnessed poses, permanent dates and time rollback passed");
+
+const timing=await import("../woodland.js");
+for(const sprout of [true,false]){
+  const plant={planted:100,sprout,mists:[0,0]};
+  let now=plant.planted;
+  for(let stage=sprout?0:1;stage<2;stage++){
+    timing.growth(plant,now,true);
+    now=timing.nextGrowthAt(plant,stage);
+    assert.equal(timing.growth(plant,now-1),stage);
+    assert.equal(timing.growth(plant,now),stage+1);
+  }
+  assert.equal(timing.nextGrowthAt(plant,2),Infinity);
+}
+console.log("Shelf forecasts match misted growth boundaries");
