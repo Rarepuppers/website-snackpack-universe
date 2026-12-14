@@ -291,6 +291,9 @@ export function restoreKitchen(s,raw){
     if(raw.mode===id)k.mode=id;
   }
   k.nook=raw.nook===true&&trained(s);
+  k.cooldown=count(raw.cooldown,9000);
+  k.refreshed=Math.min(k.cooldown,count(raw.refreshed,1800));
+  if(s.helpers.some(h=>h.id===raw.cover&&k.jobs[h.id]>=30))k.cover=raw.cover;
   k.statue=raw.statue===true&&s.stars>=3;
   const valid=['morning','birthday','cinema','convoy','small','large','weekly',...menuItems.map(r=>r.id)];
   for(const id of valid)if(raw.medals?.[id]){

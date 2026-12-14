@@ -56,6 +56,8 @@ export function clubPanel(name,ctx,ui) {
     }
     if(s.firstShift!=='active'){
       button('Floor check',()=>open('flow'));
+      button('Roster & training',()=>open('roster'),true);
+      button('Recent events',()=>open('recent'),true);
       button('Shift report',()=>open('report'),true);
     }
     button('Back to shift',ctx.close,true);

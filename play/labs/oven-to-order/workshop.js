@@ -1,11 +1,14 @@
 import {shopFor} from './data/shops.js';
 
-export function spend(s,cost,category){
+const observers=new WeakMap();
+export function observeSpend(s,fn){observers.set(s,fn);}
+export function spend(s,cost,category,label=category){
   const c=s.club;
   c.opening??=s.wallet;
   c.spending??={};
   c.spending[category]=(c.spending[category]||0)+cost;
   s.wallet-=cost;
+  if(cost>0)observers.get(s)?.(cost,category,label);
 }
 
 const catalog={

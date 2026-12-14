@@ -1,3 +1,4 @@
+import {discardStack} from '../shift-tools.js';
 import { approach, shopFor, recipes } from '../data/shops.js';
 import { activeStation, assignTask, buyUpgrade, capacity, distance, freeSpace, inputsFor, order, stepSeconds, upgradeCost } from '../engine.js';
 
@@ -41,6 +42,10 @@ export function createBot(mode='focused') {
   }
 
   return state=>{
+    // Only confirm a planned bin trip. Walking past it keeps the tray.
+    if(destination?.point===shopFor(state).bin && state.atBin && state.player.count){
+      discardStack(state,state.player.item,state.player.count);
+    }
     if (!destination && state.elapsed>=nextDecision) {
       destination=choose(state);
       nextDecision=state.elapsed+(mode==='casual' ? .75 : .11);

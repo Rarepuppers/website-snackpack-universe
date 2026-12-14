@@ -43,7 +43,10 @@
       <span id="tray-load" hidden></span>
       <button type="button" id="tutorial-skip" hidden>Skip tutorial</button>
     </div>
-    <button type="button" class="stack-counter" id="guide-toggle" aria-expanded="true"><span>Tray</span><strong id="stack">0 / 6</strong><span id="guide-toggle-text">Hide ▾</span></button>
+    <div class="stack-counter">
+      <button type="button" id="tray-open"><span>Tray ›</span><strong id="stack">0 / 6</strong></button>
+      <button type="button" id="guide-toggle" aria-expanded="true"><span id="guide-toggle-text">Hide ▾</span></button>
+    </div>
   </footer>
   <span id="player-tag" class="station-label player-tag" hidden aria-hidden="true">You</span>
   <span id="floor-cue" class="station-label floor-cue" hidden aria-hidden="true"></span>
@@ -63,6 +66,8 @@
     <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
     <div id="panel"></div>
   </dialog>
+  <div id="debit" hidden role="status"></div>
+  <button type="button" id="cancel-route" hidden>Cancel route</button>
   <div id="notice" class="notice" hidden role="status"></div>
 </main>
 <script type="module" src="./app.js"></script>

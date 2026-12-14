@@ -1,3 +1,4 @@
+import {restTick} from './shift-tools.js';
 import {newKitchen, kitchenStep, priority as priorityOf} from './kitchen.js';
 import {clubState,spend} from './workshop.js';
 import {startParty,partySale,partyMenu,updateShift} from './shift.js';
@@ -118,7 +119,7 @@ export function buyUpgrade(state,id) {
   if (id.startsWith('helper') && state.paid<crewUnlock(shopFor(state))) return false;
   const entry = upgrades[id];
   if (!entry || state.paid < shopFor(state).upgradePad || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
-  spend(state,upgradeCost(state,id),'Equipment');
+  spend(state,upgradeCost(state,id),'Equipment',entry.title+' L'+(state.upgrades[id]+1));
   state.upgrades[id] += 1;
   return true;
 }
@@ -256,7 +257,7 @@ export const juniorCost=20;
 export function hireJunior(s) {
   if (s.shopId!=='bakery' || s.paid<3 || s.paid>=7 || s.junior || s.wallet<juniorCost ||
     (s.paid===6 && bakery.pads[6].cost-s.padSpend<=juniorCost)) return false;
-  spend(s,juniorCost,'Training');
+  spend(s,juniorCost,'Training','Bread runner');
   s.junior=true;
   if (s.paid===6) s.padSpend+=juniorCost;
   return true;
@@ -588,7 +589,7 @@ function helpers(state,active,automated) {
     if (state.paid<rule.pad && !junior) continue;
     if (!state.helpers.some(person=>person.id===rule.id)) {
       state.helpers.push({...actor(rule.x,rule.z),id:rule.id,role:rule.role,model:rule.model,nextJob:0,job:null});
-      event(state,'helper_hired');
+      event(state,'helper_hired',{worker:rule.id});
     }
   }
   for (const person of state.helpers) {
@@ -600,7 +601,17 @@ function helpers(state,active,automated) {
       delete person.parked;
     }
     if (!person.job && state.elapsed>=person.nextJob) {
-      const task=junior ? juniorTask(active) : assignTask(state,person.role,automated);
+      let task=junior ? juniorTask(active) : assignTask(state,person.role,automated);
+      if(!automated&&!junior&&state.kitchen.cover===person.id&&state.kitchen.jobs[person.id]>=30){
+        const alternative=!task&&assignTask(state,person.role==='stock'?'bake':'stock');
+        const key=alternative&&alternative.source.id+':'+alternative.target.id+':'+alternative.item;
+        if(!alternative)delete state.pendingCover;
+        else if(state.pendingCover?.key!==key)state.pendingCover={key,since:state.kitchen.clock};
+        else if(state.kitchen.clock-state.pendingCover.since>=180){
+          task={...alternative,count:1};
+          delete state.pendingCover;
+        }
+      }
       person.nextJob=state.elapsed+.48;
       if (task) {
         if(!automated)state.kitchen.turn++;
@@ -737,7 +748,7 @@ function updatePlayer(state,direction,active,target) {
   const z=steering ? direction.z/normalize : 0;
   player.vx=(player.vx ?? 0)+(x-(player.vx ?? 0))*gain;
   player.vz=(player.vz ?? 0)+(z-(player.vz ?? 0))*gain;
-  move(player,{x:player.vx,z:player.vz},shop.speed*footing(state,player)*(1+.075*state.upgrades.speed));
+  move(player,{x:player.vx,z:player.vz},shop.speed*(state.kitchen.refreshed&&!state.auto&&!state.boost?1.1:1)*footing(state,player)*(1+.075*state.upgrades.speed));
   // A tap selects one interaction. Manual movement still works by proximity.
   let range=.84;
   let closest;
@@ -748,10 +759,8 @@ function updatePlayer(state,direction,active,target) {
   }
   if (closest) transfer(state,player,closest);
   if ((!target || target.point===shop.bin) && player.count && distance(player,shop.bin)<.69) {
-    player.item=null;
-    player.count=0;
-    player.pouch=null;
-    event(state,'drop');
+    if(!state.atBin)event(state,'bin_prompt');
+    state.atBin=true;
   }
   for (const [lane,point] of [shop.cash,shop.cash2].entries()) {
     if ((!target || target.point===point) && state.tills[lane] && distance(player,point)<.88+state.upgrades.magnet*.15) {
@@ -761,6 +770,7 @@ function updatePlayer(state,direction,active,target) {
       if (state.firstShift==='active' && state.breadLesson?.includes('sale')) state.firstShift='complete';
     }
   }
+  if(distance(player,shop.bin)>=.69)state.atBin=false;
   const pad=order(state.paid,state);
   if (pad && (!target || target.point===pad) && distance(player,pad)<.78 && state.wallet>0) {
     const payment=Math.min(state.wallet,pad.cost-state.padSpend,pad.cost*stepSeconds/1.5);
@@ -788,9 +798,10 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
   const active=Object.values(state.stations).filter(station=>activeStation(state,station));
   if (!automated && !state.stress) {
     if (state.finish?.left && !state.finish.returning && !--state.finish.left) event(state,'finish_ready');
-    const idle=state.assistEnabled && canAssist(state) && !direction.x && !direction.z && (!target || target.arrived);
+    restTick(state,!!(direction.x||direction.z||target));
+    const idle=!target?.planned&&state.assistEnabled && canAssist(state) && !direction.x && !direction.z && (!target || target.arrived);
     if (!idle) interrupt(state);
-    if (!idle || !assist(state,active)) updatePlayer(state,direction,active,target);
+    if (!state.breakTicks&&(!idle || !assist(state,active))) updatePlayer(state,direction,active,target);
   }
   const toaster=state.toaster;
   if (toaster?.queue && !--toaster.left) {

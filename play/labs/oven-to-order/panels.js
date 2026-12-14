@@ -1,3 +1,5 @@
+import {capacity,trayCount,freeSpace} from './engine.js';
+import {startCircuit,workerStatus} from './shift-tools.js';
 import {venues} from './kitchen.js';
 import {kitchenPanel} from './kitchen-ui.js';
 import {buildShortfall,clubPanel} from './club-ui.js';
@@ -56,6 +58,65 @@ export function showPanel(name,context) {
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
   }
+  if(name==='bin'){
+    heading('Clear tray');
+    paragraph('Keep food for delivery or remove a stack permanently.');
+    for(const slot of [state.player,state.player.pouch]){
+      if(!slot?.count)continue;
+      const {item,count}=slot;
+      const label=count+' '+goods[item];
+      const b=button('Discard '+label+'?',()=>{
+        b.disabled=true;
+        button('Confirm discard · '+label,()=>context.discard(item,count));
+      },true);
+    }
+    button('Check destinations',()=>open('tray'),true);
+    button('Keep tray',close);
+    return;
+  }
+  if(name==='tray'){
+    heading('Your tray');
+    paragraph(trayCount(state.player)+' / '+capacity(state)+' carried · '+(capacity(state)-trayCount(state.player))+' free','lead');
+    paragraph(state.shopId==='diner'&&state.paid>=3?'Two types share this space.':'One type at a time. Unload before switching.');
+    for(const slot of [state.player,state.player.pouch]){
+      if(!slot?.count)continue;
+      const {item,count}=slot;
+      row(goods[item]+' ×'+count,'Choose a destination','stack');
+      const stations=Object.values(state.stations).filter(t=>activeStation(state,t));
+      for(const t of stations.filter(t=>freeSpace(t,item)>0)){
+        button((settings.tapToMove?'Walk to ':'Locate ')+(t.label||context.stationNames[t.id]||t.id)+' · room for '+freeSpace(t,item),()=>context.walk(t),true);
+      }
+      const raw=stations.some(t=>t.supply===item);
+      if(raw||shop.stations.some(t=>t.sells===item)){
+        const action=raw?'Return to supply':'Set aside for display';
+        const b=button(action,()=>{
+          b.disabled=true;
+          paragraph((raw?'Return ':'Save ')+count+' '+goods[item]+'? '+(raw?'You can collect more for free.':'Available stock goes back on display.'));
+          button('Confirm · '+count+' '+goods[item],()=>context.storeStack(item,count));
+          button('Cancel',()=>open('tray'),true);
+        },true);
+      }else paragraph('Keep your batch. Follow the task to unload it.');
+    }
+    if(state.shopId==='bakery'&&state.paid>=2&&state.firstShift!=='active'){
+      const plan=startCircuit(state,1);
+      row('Two ovens','Flour → Mixer → Oven 1 → Oven 2','machine_speed');
+      if(!settings.tapToMove)paragraph('Enable Tap station to move to use routes.');
+      else if(!plan)paragraph(trayCount(state.player)?'Empty your tray to start.':'Wait for mixer and oven space.');
+      else {
+        paragraph('Up to '+plan.units+' per trip. Steering cancels. No purchases.');
+        for(const n of [1,2])button(n===1?'Run once':'Repeat ×2',()=>context.circuit(n),n===2);
+      }
+    }
+    button('Back to shift',close,true);
+    return;
+  }
+  if(name==='recent'){
+    heading('Recent events');
+    for(const entry of context.recent)row(entry.text,Math.max(0,Math.floor((state.tick-entry.tick)/30))+'s ago');
+    if(!context.recent.length)paragraph('Your next hire, purchase or delivery will appear here.');
+    button('Back to snapshot',()=>open('snapshot'),true);
+    return;
+  }
   if(name==='area'){
     heading('Extension preview');
     button('Back to projects',()=>open('projects'));
@@ -110,8 +171,8 @@ export function showPanel(name,context) {
   } else if (name==='crew') {
     heading('Your crew');
     if(state.helpers.length)button('Roster & training',()=>open('roster'));
-    row(shop.dispatch ? 'Dispatch clerk' : 'Cashier','Banks every payment automatically.','cash');
-    if (state.toaster && state.paid<7 && !state.junior) {
+    if(state.paid>=shop.cashierPad)row(shop.dispatch ? 'Dispatch clerk' : 'Cashier','Banks every payment automatically.','cash');
+    if (state.toaster && state.paid>=3 && state.paid<7 && !state.junior) {
       row('Junior · Bread runner','Carries one loaf from an oven to the emptiest bread shelf while you play.','art/junior');
       const remaining=shop.pads[6].cost-(state.paid===6 ? state.padSpend : 0);
       if (remaining<=juniorCost) paragraph('Finish hiring the stocker on the floor for '+price(Math.ceil(remaining))+'.');
@@ -132,10 +193,8 @@ export function showPanel(name,context) {
       const rule=shop.helpers.find(r=>r.id===worker.id);
       if (!rule) continue;
       const job=worker.job;
-      const stop=job && state.stations[job.picking ? job.source : job.target];
-      const work=stop ? (job.picking ? 'Picking up ' : 'Delivering ')+goods[job.item]+' · '+(stop.label ?? context.stationNames[stop.id] ?? stop.id) :
-        state.junior ? 'Waiting for bread or shelf space' : 'Waiting for an open job';
-      row(state.junior ? 'Junior · $20 toward stocker' : shop.pads[rule.pad-1].title.replace(/^Hire /,''),work+' · Carrying '+worker.count,'helper');
+      const work=workerStatus(state,worker,context.stationNames);
+      row(state.junior ? 'Bread runner · One loaf per trip · $20 toward stocker' : shop.pads[rule.pad-1].title.replace(/^Hire /,''),work+' · Carrying '+worker.count,'helper');
       if(job?.picking && !worker.count && !worker.parked && !state.junior) {
         button(worker.original?'Undo route':'Try another destination',()=>{
           if(!redirect(state,worker,!!worker.original)){paragraph('No other open destination for '+goods[job.item]+'.');return;}
@@ -383,13 +442,27 @@ export function showPanel(name,context) {
       const next=Math.min(level+1,entry.max);
       const detail=id==='helperSpeed' ? (100+16*level)+'% walking speed'+(next>level ? ' → '+(100+16*next)+'%' : '') :
         id==='helperCapacity' ? (4+level)+' items per trip'+(next>level ? ' → '+(4+next) : '') :
+        id==='capacity'?'Tray · '+capacity(state)+' → '+(capacity(state)+2*(next-level)):
+        id==='speed'?'Walk · '+(100+7.5*level)+'% → '+(100+7.5*next)+'%':
+        id==='machine'?'Base rate · '+(100+11*level)+'% → '+(100+11*next)+'%':
         'Level '+level+' / '+entry.max;
       const label=id==='helperSpeed' ? 'Crew training · Speed' : id==='helperCapacity' ? 'Crew training · Capacity' : entry.title;
       const locked=id.startsWith('helper') && state.paid<crewUnlock(shop);
       const cell=row(label,locked ? 'Hire at build '+crewUnlock(shop)+' to train your crew.' : detail,({speed:'speed',capacity:'stack',machine:'machine_speed',magnet:'magnet',helperSpeed:'helper',helperCapacity:'helper'})[id]);
       const cost=upgradeCost(state,id);
-      button(level===entry.max ? 'Max' : price(cost),()=>upgrade(id),false,cell).disabled=
-        level===entry.max || state.wallet<cost || locked;
+      cell.classList.add("upgrade-item");
+      const gap=Math.ceil(cost-state.wallet);
+      const capped=level===entry.max;
+      if(!locked&&!capped){
+        const note=document.createElement('small');
+        note.textContent=gap>0?'Need '+price(gap)+' more · Stock a display':'After upgrade · '+price(state.wallet-cost);
+        cell.querySelector('.row-copy').append(note);
+        if(gap>0){
+          cell.classList.add('short');
+          button('Why?',()=>{note.textContent=price(state.wallet)+' of '+price(cost)+' · Need '+price(gap)+' more. '+(shop.dispatch?'Load a truck.':'Stock a shelf.');},true,cell.querySelector('.row-copy'));
+        }
+      }
+      button(capped?'Max':locked?'Locked':'Upgrade · '+price(cost),()=>upgrade(id,level),false,cell).disabled=capped||gap>0||locked;
     }
   } else if (name==='offline') {
     heading('While you were away');

@@ -1,7 +1,8 @@
+import {mobileCount,duty,workerStatus,canRest} from './shift-tools.js';
 import {shopFor} from './data/shops.js';
 import {focusOptions,setFocus} from './service.js';
 import {menu,venues,quote,available,stock,usesLast,canMake,startJob,resolveJob,sellCup,cups,
-  buyLocal,roster,ranks,trained,manager,problem,challenges,take,label} from './kitchen.js';
+  buyLocal,roster,trained,manager,problem,challenges,take,label} from './kitchen.js';
 
 const pages=['desk','tickets','roster','commissions','projects','flow'];
 const role=(s,h)=>s.shopId==='depot'?'dispatcher':h.role==='stock'?'runner':s.shopId==='bakery'?'chef':'cook';
@@ -120,6 +121,8 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
   }
   if(name==='roster'){
     heading('Roster & training');
+    paragraph('Mobile crew · '+mobileCount(s)+' / '+shop.helpers.length+' hired','lead');
+    if(s.paid>=shop.upgradePad)go('Crew upgrades','upgrade');
     const next=shop.helpers.find(h=>h.pad>s.paid);
     if(next){
       const ready=next.pad===s.paid+1;
@@ -127,10 +130,16 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
       if(ready&&s.helpers.length)for(const trait of ['walk','transfer']){
         action((k.traits[next.id]===trait?'✓ ':'')+(trait==='walk'?'Swift runner':'Quick hands'),()=>{k.traits[next.id]=k.traits[next.id]===trait?null:trait;});
       }
-      if(ready)button('Go to hire pad',ctx.hirePad);
+      paragraph(s.junior?'Promotion · Supply ingredients and move batches between machines.':duty(s,next));
+      if(ready){
+        const due=shop.pads[next.pad-1].cost-s.padSpend;
+        paragraph('Stand on the pad to spend shop cash.'+(due>s.wallet?' Need '+price(Math.ceil(due-s.wallet-1e-6))+' more.':''));
+        button('Locate hire pad',()=>ctx.mark(shop.pads[next.pad-1],'Hire here'));
+      }
     }
     if(s.paid>=shop.cashierPad){
       row(shop.dispatch?'Dispatch clerk':'Cashier','Payments banked on sale','art/cashier');
+      button('Locate '+(shop.dispatch?'clerk':'cashier'),()=>ctx.mark(shop.register,'Payments here'),true);
       if(!shop.dispatch){
         const xp=k.jobs.cashier||0;
         action((k.traits.cashier?'✓ ':'')+'Express checkout +10% · '+xp+' sales',()=>{k.traits.cashier=k.traits.cashier?null:'till';},false,xp<10);
@@ -141,14 +150,26 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
     for(const [i,h] of s.helpers.entries()){
       const jobs=k.jobs[h.id]||0,trait=k.traits[h.id],task=h.job;
       const target=task&&s.stations[task.picking?task.source:task.target];
-      row(roster[i]+' · '+ranks(jobs)+' '+role(s,h),jobs+' jobs • '+(target?
+      const junior=s.junior&&h.id==='stocker';
+      const title=junior?'Bread runner':shop.pads[shop.helpers.find(r=>r.id===h.id).pad-1].title.replace(/^Hire /,'');
+      row(roster[i]+' · '+title,jobs+' jobs • '+(target?
         (task.picking?'Collect ':'Deliver ')+label(task.item)+' · '+(target.label||ctx.stationNames[target.id]||target.id):
-        'Waiting for open work')+(trait?' • '+(trait==='walk'?'Swift runner':'Quick hands'):''),'art/'+role(s,h));
+        workerStatus(s,h,ctx.stationNames))+(trait?' • '+(trait==='walk'?'Swift runner':'Quick hands'):''),'art/'+role(s,h));
+      paragraph(duty(s,h)+(junior?' $20 credited toward stocker at build 7.':' · Up to '+(4+s.upgrades.helperCapacity)+' per trip'));
+      button('Locate '+roster[i],()=>ctx.mark(h,roster[i]+' · '+title),true);
+      if(jobs>=30&&!junior){
+        paragraph('★ Specialist · Cover one unclaimed delivery after six idle seconds. Only one specialist covers at a time.');
+        action(k.cover===h.id?'Stop covering':'Cover other roles',()=>{k.cover=k.cover===h.id?null:h.id;delete s.pendingCover;});
+      }
       if(jobs>=10)for(const [id,text] of [['walk','Walking +10%'],['transfer','Transfers +10%']])
         action((trait===id?'✓ ':'')+text,()=>{k.traits[h.id]=trait===id?null:id;});
       else paragraph('Train by completing '+(10-jobs)+' more deliveries.');
     }
     if(trained(s))action(k.nook?'Pack away staff nook':'Celebrate 10 jobs · place staff nook',()=>{k.nook=!k.nook;});
+    if(k.nook){
+      paragraph(k.refreshed?'Refreshed · '+Math.ceil(k.refreshed/30)+'s':k.cooldown?'Next break in '+Math.ceil(k.cooldown/30)+'s':'Empty your tray outside rushes and orders. Rest for 3 seconds for +10% walking speed for one minute. Move to cancel.');
+      button('Rest at staff nook',ctx.rest,true).disabled=!canRest(s);
+    }
     if(manager(s)){
       paragraph('Manager • save a priority for alternate trips. Direct assignments come first.','lead');
       const keys=focusOptions(s);
