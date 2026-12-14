@@ -335,9 +335,17 @@ body.big-text #crew-card {font-size:16px}
 #cancel-route,#debit {position:absolute;z-index:8;left:50%;transform:translateX(-50%);border-radius:14px;padding:9px 14px;white-space:nowrap;font-weight:750;box-shadow:0 3px 10px #3b250724}
 #cancel-route {bottom:calc(150px + env(safe-area-inset-bottom));min-height:48px;color:white;background:#185f4f;border:2px solid white}
 #debit {top:20%;background:#ffedbe;color:#623613;pointer-events:none}
-dialog #debit {position:fixed;top:10%}
+dialog #debit {position:static;display:block;text-align:center;margin:0 auto 6px;transform:none;white-space:normal}
+dialog #debit[hidden] {display:none}
+#panel[data-page="book"] .lead {font:700 1em/1.35 system-ui;color:#24604c}
 #panel .short small:last-child {color:#8b391d;font-weight:700}
 #panel button:active:not(:disabled),#tray-open:active,#guide-toggle:active {filter:brightness(.87)}
 #panel .panel-row.upgrade-item {display:grid;grid-template-columns:40px minmax(0,1fr)}
 #panel .panel-row.upgrade-item>button {grid-column:1 / -1;max-width:100%;min-height:46px}
 #panel .panel-row.short .row-copy button {margin-top:6px;font-size:14px}
+#panel[data-page="book"] .dialog-actions [aria-pressed="true"] {background:#16594f;color:#fff7d2}
+#panel[data-page="book"] section {display:grid;gap:10px}
+#world-labels .desk-plaque,#upgrades-open {background:#09585a;color:#fff5cd;border:2px solid #f1c478;box-shadow:0 3px 0 #003d40}
+#world-labels .desk-plaque::before {content:'⚒ ';color:#ffd786}
+#world-labels .desk-plaque:active,#upgrades-open:active {box-shadow:none;filter:brightness(1.25)}
+#world-labels .desk-plaque.can-upgrade::before {content:'↑ ';color:#ffdb72}

@@ -1,3 +1,4 @@
+import {aisles} from './aisles.js';
 import {restTick} from './shift-tools.js';
 import {newKitchen, kitchenStep, priority as priorityOf} from './kitchen.js';
 import {clubState,spend} from './workshop.js';
@@ -350,7 +351,7 @@ function recordSale(state,person,automated) {
     {exclusive:person.party!=null||correctCriticOrder,tip:correctCriticOrder?price-Math.round(person.count*unit(person.item)*rate):0,amount:price,automatic,item:person.item,units:person.count,reserve:person.reserve,extra:person.extra});
 }
 
-function updateDispatch(state,active) {
+function updateDispatch(state,active,automated) {
   const shop=shopFor(state);
   for (const station of active) {
     if (!station.dispatch || !station.stock) continue;
@@ -358,6 +359,7 @@ function updateDispatch(state,active) {
       station.duration=state.paid>=22?2.5:4.5;
       station.cycleAt=state.elapsed+station.duration;
     }
+    if (!automated && state.club.promotion&&!state.boost&&state.rushUntil<=state.elapsed)station.cycleAt-=stepSeconds*.25;
     if (state.elapsed<station.cycleAt) continue;
     const load=station.stock;
     const multiplier=(state.paid>=24 ? 1.25 : 1)*(state.paid>=15 ? 1.18 : 1)*(state.paid>=19 ? 1.20 : 1)*(state.paid>=20 ? 1.12 : 1);
@@ -398,25 +400,29 @@ function updateShoppers(state,active,automated) {
   }
   if (state.elapsed>=state.nextShopper && state.shoppers.length<(c.pending?7:10) && (!party || party.spawned>=3)) {
     spawnShopper(state,null,automated);
-    const multiplier=(state.elapsed<state.rushUntil ? .59 : !automated && state.boost?.id==='house' ? .8 : 1)*(state.paid>=shop.lanePad ? .79 : 1);
+    const multiplier=(state.elapsed<state.rushUntil ? .59 : !automated && (state.boost?.id==='house'||(!state.boost&&c.promotion)) ? .8 : 1)*(state.paid>=shop.lanePad ? .79 : 1);
     state.nextShopper=state.elapsed+shop.orderInterval*(.82+random(state)*.36)*multiplier;
   }
   const queues=[0,1].map(lane=>state.shoppers.filter(person=>person.phase==='checkout' && person.lane===lane)
     .sort((a,b)=>a.since-b.since || a.id-b.id));
   const shelves=active.filter(station=>station.sells);
+  const routes=automated?null:aisles(state,active,shop.id==='bakery'&&state.paid>=2?toastStand:null);
+  const walk=(p,t,v)=>routes?routes.walk(p,t,v,toward):toward(p,t,v);
   const basket=state.toaster;
   if (basket?.stock) shelves.push({...toastStand,stock:basket.stock});
   const products=[...new Set(shelves.map(shelf=>shelf.sells))];
   state.shoppers=state.shoppers.filter(person=>{
-    if (person.phase==='exit') return !toward(person,shop.door,3.2);
+    if (person.phase==='exit') return !walk(person,shop.door,3.2);
     if (person.phase==='cafe') {
-      if (toward(person,{x:6.0,z:7.8},3.0) && state.elapsed>=person.since+3) person.phase='exit';
+      if (walk(person,{x:6.0,z:7.8},3.0) && state.elapsed>=person.since+3) person.phase='exit';
       return true;
     }
     if (person.phase==='checkout') {
       const slot=queues[person.lane].indexOf(person);
       const till=person.lane ? shop.cash2 : shop.cash;
-      if (toward(person,{x:till.x+slot*.55,z:till.z+.8+slot*.2},3.1) && slot===0 && state.elapsed>=person.since+.9/(state.kitchen.traits.cashier?1.1:1)) {
+      if (walk(person,{x:till.x+(person.lane&&!automated?-1:1)*slot*.55,z:till.z+.8+slot*.2},3.1) && slot===0) {
+        const due=person.since+.9/(state.kitchen.traits.cashier?1.1:1);
+        if(state.elapsed<due)return true;
         recordSale(state,person,automated);
         person.phase=shop.cafePad && state.paid>=shop.cafePad && person.id%3===0 ? 'cafe' : 'exit';
         person.since=state.elapsed;
@@ -435,7 +441,7 @@ function updateShoppers(state,active,automated) {
     if (person.phase==='extra') {
       const other=shelves.find(t=>t.id===person.browse);
       if (!other?.stock || now>=person.deadline) checkout();
-      else if (toward(person,approach(other),3.2)) {
+      else if (walk(person,approach(other),3.2)) {
         other.stock--;
         if (other.id==='toast') basket.stock--;
         person.extra={item:other.sells,count:1,reserve:other.stock>0};
@@ -460,8 +466,17 @@ function updateShoppers(state,active,automated) {
       return true;
     }
     const point=approach(shelf);
-    if (person.id && !person.special) point.z+=(person.id%3-1)*.38;
-    if (!toward(person,point,shop.id==='diner' ? 3.6 : 3.2)) return true;
+    if(automated&&person.id&&!person.special)point.z+=(person.id%3-1)*.38;
+    else if (person.id && !person.special) {
+      const waiting=state.shoppers.filter(p=>p.browse===shelf.id&&p.id<person.id&&!p.item&&p.phase!=='exit').length;
+      if(!automated&&waiting>=2&&!specialWait&&!shelf.stock){
+        const alternative=shelves.find(t=>t.stock);
+        if(alternative){person.browse=alternative.id;return true;}
+      }
+      if(Math.abs(shelf.reach[0])>Math.abs(shelf.reach[1]))point.z+=(waiting%2?1:-1)*.25;
+      else point.x+=(waiting%2?1:-1)*.25;
+    }
+    if (!walk(person,point,shop.id==='diner' ? 3.6 : 3.2)) return true;
     person.deadline ??= Math.min(person.since+30,now+(person.guest==='commuter'?12:person.quantity===3 ? 25 : 18));
     if(person.guest==='foodie'&&!person.photo&&shelf.stock&&!automated){
       person.photo=now+.65;
@@ -810,7 +825,7 @@ export function step(state,direction={x:0,z:0},automated=false,target=null) {
     if (!automated) event(state,'toast_ready');
   }
   updateMachines(state,active);
-  if (shopFor(state).dispatch) updateDispatch(state,active);
+  if (shopFor(state).dispatch) updateDispatch(state,active,automated);
   if (!shopFor(state).dispatch || state.stress) updateShoppers(state,active,automated);
   helpers(state,active,automated);
   if (!automated && state.boost && (state.boost.id!=='house' || state.elapsed>=state.rushUntil)) {

@@ -122,3 +122,51 @@ export function chatter(id,kind,history,random=Math.random){
   if(history.length>6)history.shift();
   return text;
 }
+
+// Only count complete recipes. A bun without a patty is not a queued burger.
+export function queueInfo(s,t){
+  const stock={...t.inputs},options=plans(t);
+  let seconds=Math.max(0,t.cycleAt-s.elapsed),count=0;
+  const speed=(t.speed??1)*(1+.11*s.upgrades.machine+.05*t.level+(t.id==='oven'&&s.club.oven==='fast'?.15:0));
+  for(;;){
+    const next=options.find(r=>r.needs.every(i=>stock[i]>=(r.batch??1)));
+    if(!next)break;
+    for(const i of next.needs)stock[i]-=next.batch??1;
+    seconds+=next.seconds/speed;
+    count++;
+  }
+  const ready=t.ready.length,full=ready>=outputSlots(s,t);
+  const active=Number(!!t.baking);
+  const summary=full?'Collect '+goods[t.ready[0]]+' · rack full':
+    active?'1 active · '+count+' queued · '+ready+' ready':'';
+  return {count,summary,detail:full?summary:active?goods[t.baking]+' · '+(t.duration??0).toFixed(2)+'s each · '+count+' queued · '+
+    (active+count+ready>outputSlots(s,t)?'Collect as you go':'~'+seconds.toFixed(1)+'s total'):''};
+}
+
+// Resolve a single marked line from finished product back to the first missing input.
+export function recipeStep(s,item,names={}){
+  const open=Object.values(s.stations).filter(t=>activeStation(s,t));
+  const held=i=>[s.player,s.player.pouch].some(p=>p?.item===i&&p.count);
+  const locate=(i,to,depth)=>{
+    if(depth>8)return;
+    if(held(i)&&freeSpace(to,i)>0)return ['Deliver '+goods[i],to];
+    const rack=open.find(t=>t.ready.includes(i)||t.supply===i);
+    if(rack)return ['Get '+goods[i],rack];
+    const machine=open.find(t=>t.baking===i);
+    if(machine)return ['Collect '+goods[i]+' when ready',machine];
+    const t=open.find(t=>plans(t).some(r=>r.output===i));
+    if(!t)return;
+    if(t.ready.length>=outputSlots(s,t))return ['Clear the ready rack',t];
+    const r=plans(t).find(r=>r.output===i);
+    const key=r.needs.find(k=>(t.inputs[k]||0)<(r.batch??1));
+    return key?locate(key,t,depth+1):['Collect '+goods[i]+' when ready',t];
+  };
+  const outlets=open.filter(t=>t.sells===item||(item==='wrapped_pallet'&&t.dispatch));
+  const target=outlets.find(t=>t.stock<t.capacity)??(held(item)?null:outlets[0]);
+  if(!target)return;
+  const next=locate(item,target,0);
+  if(next){
+    const [action,t]=next;
+    return [action,(t.label||names[t.id]||t.id)+' · Tracking '+goods[item],t];
+  }
+}

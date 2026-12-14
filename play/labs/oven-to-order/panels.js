@@ -1,14 +1,15 @@
+import {queueInfo,recipeStep} from './floor.js';
 import {capacity,trayCount,freeSpace} from './engine.js';
 import {startCircuit,workerStatus} from './shift-tools.js';
-import {venues} from './kitchen.js';
+import {venues,menu as kitchenMenu,stock as kitchenStock,available,quote} from './kitchen.js';
 import {kitchenPanel} from './kitchen-ui.js';
 import {buildShortfall,clubPanel} from './club-ui.js';
 import {outputSlots,redirect} from './engine.js';
-import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
+import { finishes, menuFor, basePrice, saleValue, carried, featured, visitors, inviteGuest } from './finishes.js';
 import { singlePrice, juniorCost, training, assistStats, canAssist } from './engine.js';
 import { counterPanel, illustration, proofText } from './counter.js';
 import { current, focusOptions, offers, ready, requests } from './service.js';
-import { breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
+import { approach, breadSteps, firstShiftSteps, goods, mabelRequest, shopFor, shops, shopOrder, upgrades } from './data/shops.js';
 import { inputLimit, outputLimit, inputsFor, equipmentPrices, items, blocked, boostLabel, activeStation, crewUnlock, upgradeCost } from './engine.js';
 import { outfits } from './data/rewards.js';
 import { asset } from './resources.js';
@@ -57,6 +58,56 @@ export function showPanel(name,context) {
     const strong=document.createElement('strong'); strong.textContent=label; text.append(strong);
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
+  }
+  if(name==='book'){
+    heading('Recipe Book');
+    const c=state.club;
+    if(state.finish||state.kitchen.job)button('Resume current order',()=>open(state.finish?'flavours':'tickets'));
+    if(shop.id==='bakery')button('Bread lesson & first shift',()=>open('recipes'),true);
+    paragraph('Floor recipes · Deliver to a display or dock for ordinary sales. Track one line from supplies to sale.','lead');
+    for(const {item,base,unlock,stock,capacity,route} of productionLines(state)){
+      const next=recipeStep(state,item,context.stationNames);
+      const pinned=c.tracked===item;
+      row((pinned?'★ ':'')+goods[item]+' · '+price(base)+' base',state.paid<unlock?'Sell from build '+unlock+' · '+route:
+        stock+'/'+capacity+' stocked · '+route+(next?' Next · '+next[0]+' at '+next[1].split(' · ')[0]:''),'art/'+item);
+      if(state.paid>=unlock)button(pinned?'Stop tracking':'Track '+goods[item],()=>context.track(pinned?null:item),true);
+    }
+    paragraph('Counter orders · Direct sales, separate from ordinary checkout tasks.','lead');
+    const stamps=state.cards.length+state.club.stamps.length+state.service.claimed.length;
+    row('Signature wall · '+stamps+' stamps',state.cards.length+' flavours · '+state.club.stamps.length+' VIPs · '+state.service.claimed.length+' visitors','star_on');
+    const cards=[];
+    const held=i=>[state.player,state.player.pouch].reduce((n,p)=>n+(p?.item===i?p.count:0),0);
+    for(const r of finishes.filter(r=>r.shop===shop.id)){
+      const have=held(r.base);
+      cards.push([r.name+(state.cards.includes(r.id)?' ✓':''),r.pad,'Tray · '+goods[r.base]+' '+have+'/1 · '+r.seconds+'s · '+price(saleValue(state,r)),r.id,have?0:1,'flavours']);
+    }
+    for(const r of offers(state)){
+      const needs=Object.entries(r.needs),bin=state.service.bins[r.id]||{};
+      cards.push([r.title,r.pad,'Deposited · '+needs.map(([i,n])=>goods[i]+' '+(bin[i]||0)+'/'+n).join(', ')+' · '+price(r.value),r.id,
+        needs.reduce((v,[i,n])=>v+Math.max(0,n-(bin[i]||0)-held(i)),0),'specials']);
+    }
+    for(const r of kitchenMenu(state)){
+      const needs=Object.entries(r.needs);
+      cards.push([r.name,r.pad,'Kitchen · '+(needs.map(([i,n])=>(goods[i]||i)+' '+kitchenStock(state,i)+'/'+n).join(', ')||r.finish)+' · '+r.seconds+'s · '+price(quote(state,r)),r.id,
+        available(state,r)?needs.reduce((v,[i,n])=>v+Math.max(0,n-kitchenStock(state,i)),0):Infinity,'tickets']);
+    }
+    let filter='All';
+    const tabs=document.createElement('div');tabs.className='dialog-actions';panel.append(tabs);
+    const list=document.createElement('section');panel.append(list);
+    function show(){
+      list.replaceChildren();
+      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.textContent===filter));
+      for(const [title,pad,info,icon,gap,page] of cards){
+        const lock=state.firstShift==='active'?'Finish your first shift':state.paid<pad?'Build '+pad:gap===Infinity?'Sell a latte and a croissant':'';
+        if(filter!=='All'&&(lock||gap!==(filter==='Ready now'?0:1)))continue;
+        list.append(row(title,lock||info,'art/'+icon));
+        if(!lock)button(page==='flavours'?'Flavour bar':page==='specials'?'Specials counter':'Kitchen tickets',()=>open(page),true,list);
+      }
+      if(!list.children.length)list.textContent='No matching recipes yet. Check All for ingredients.';
+    }
+    for(const f of ['All','Ready now','Missing one'])button(f,()=>{filter=f;show();},true,tabs);
+    show();button('Back to pause',()=>open('pause'),true);
+    return;
   }
   if(name==='bin'){
     heading('Clear tray');
@@ -131,6 +182,7 @@ export function showPanel(name,context) {
     heading(shop.title+' paused');
     button('Resume shift',close);
     if(state.paid>=2&&state.firstShift!=='active')button('Shift desk · Menu & projects',()=>open('desk'));
+    button('Recipe Book',()=>open(shop.id==='bakery'&&state.paid<2?'recipes':'book'),true);
     button('Find me',context.findMe,true);
     if (state.toaster && state.paid>=2) button('Toaster',()=>open('toaster'),true);
     if (state.paid>=shop.cashierPad) button(state.toaster && !state.junior && state.paid<7 ? 'Crew · Hire junior' : 'Crew',()=>open('crew'),true);
@@ -140,7 +192,7 @@ export function showPanel(name,context) {
       if (offers(state).length) button('Specials counter',()=>open('specials'),true);
     }
     if (shop.id==='bakery') {
-      button('Recipe Book',()=>open('recipes'),true);
+
       if (!current(state) && state.paid>=shop.cashierPad && state.firstShift!=='active') button('Mabel’s request',()=>open('request'),true);
     }
     if(state.paid>=crewUnlock(shop)){
@@ -244,6 +296,7 @@ export function showPanel(name,context) {
     button('Back to pause',()=>open('pause'),true);
   } else if (name==='recipes' && shop.id==='bakery') {
     heading('Recipe Book');
+    button('All recipes & flavours',()=>open('book'),true);
     const lesson=state.breadLesson;
     row('Bread',lesson ? lesson.length+' / '+breadSteps.length+' steps complete' : 'Recipe reference','bread');
     const list=document.createElement('ol');
@@ -311,6 +364,7 @@ export function showPanel(name,context) {
     map.alt=fullMap ? 'A delivery road connects the Bakery, Diner and Depot' : 'The road winds through the farms of Bakery Hills';
     map.src=asset(fullMap ? 'webp/art/shop_landmarks.webp' : 'webp/art/map.webp');
     panel.append(map);
+    if(native)paragraph(shopOrder.filter(id=>shopAccess(id)).length+' / '+shopOrder.length+' shops available · '+shopOrder.filter(id=>shopAccess(id)).reduce((n,id)=>n+(progress(id)?.stars||0),0)+' / 9 stars');
     if (fullMap && shopOrder.every(id=>shopAccess(id) && progress(id)?.paid>=shops[id].pads.length)) {
       const stars=shopOrder.reduce((n,id)=>n+progress(id).stars,0);
       const photo=row(stars===shopOrder.length*3 ? 'All-star crew' : 'Every shop complete',stars+' / '+shopOrder.length*3+' stars · From Bakery Hills to Snack Haul Junction');
@@ -356,7 +410,7 @@ export function showPanel(name,context) {
         const preview=button('Preview built shop',()=>previewShop(id),true,actions);
         preview.setAttribute('aria-label','Preview built '+venue.title);
       } else {
-        button(locked ? 'See '+venue.title : native ? shiftLabel : state.paid ? 'Return to the Bakery' : shiftLabel,
+        button(locked ? 'Preview '+venue.title+' · Full Game' : native ? shiftLabel : state.paid ? 'Return to the Bakery' : shiftLabel,
           ()=>selectShop(id),id!==shop.id);
       }
     }
@@ -390,15 +444,29 @@ export function showPanel(name,context) {
       return;
     }
     const job=state.finish;
+    const guest=visitors[shop.id],special=featured(state);
+    if(guest&&(special||state.club.vip)){
+      row('★ '+guest.name+' · '+guest.role,guest.line+' · '+(state.club.vip?Math.ceil(state.club.visitLeft/30)+'s remaining':'90s · '+price(Math.round(1.5*saleValue(state,special)))+' total'),'art/'+guest.id);
+      if(special)button('Invite VIP',()=>{if(inviteGuest(state))context.commit();open('flavours');});
+    }
+    if(state.club.stamps.length)paragraph('Guest stamp · '+guest?.name);
+    else if(guest&&!special&&!state.club.vip)paragraph('VIP · '+guest.name+' visits after your first flavour sale when the requested dish is open and the floor is quiet.');
+
     const menu=menuFor(state);
-    paragraph(job ? 'The timer runs on the shop floor.' : 'Pick one request. Bring a finished item on your tray and add the flavour here.');
+    paragraph(job ? 'Mixing continues on the shop floor. Return here to serve.' : 'Use one item from your tray for one direct sale. Regular stock stays plain.');
+    if(!job&&menu.some(r=>carried(state.player,r.base)&&!Object.values(state.stations).some(t=>t.sells===r.base&&t.stock)))paragraph('Empty display? Restock first if shoppers are waiting.');
+    if(state.club.vip)menu.sort((a,b)=>Number(b.id===state.club.vip)-Number(a.id===state.club.vip));
     for (const r of menu) {
       if (job && r.id!==job.id) continue;
-      const amount=premium(state,r);
+      const amount=saleValue(state,r);
       const detail=goods[r.base]+' + '+r.flavour+' · '+r.seconds+'s · '+price(Math.round(basePrice(state,r)))+' → '+price(amount);
-      row(r.name,detail,'art/'+r.id).classList.add('ticket');
+      row((state.cards.includes(r.id)?'✓ ':'')+r.name,detail+' · +'+price(amount-Math.round(basePrice(state,r)))+' extra','art/'+r.id).classList.add('ticket');
       if (!job) {
         const has=carried(state.player,r.base);
+        if(!has){
+          const next=recipeStep(state,r.base,context.stationNames);
+          if(next)button('Locate · '+next[0],()=>context.mark(approach(next[2]),next[0]),true);
+        }
         button(has ? 'Add '+r.flavour.toLowerCase() : 'Bring '+goods[r.base],()=>context.finish('start',r.id)).disabled=!has;
       } else if (!job.left) {
         button('Serve · +'+price(amount),()=>context.finish('sell',r.id));
@@ -498,6 +566,7 @@ export function showPanel(name,context) {
         ' · Working '+Number(!!station.baking)+'/1'+seconds+' · Ready '+station.ready.length+'/'+slots :
         'Stock '+station.stock+'/'+station.capacity+seconds;
       row(title+(costs ? (level===costs.length ? ' · Max' : ' · Lv '+level) : ''),details);
+      if(station.baking)paragraph(queueInfo(state,station).detail);
       if(station.recipe && station.ready.length>=slots)paragraph('Collect ready items first. A speed upgrade cannot clear a blocked output.');
       if(station.recipe)for(const item of inputsFor(station)){
         const source=Object.values(state.stations).find(t=>activeStation(state,t)&&(t.supply===item||t.ready.includes(item)));
@@ -624,10 +693,14 @@ export function showPanel(name,context) {
     const preview=new Image();
     preview.className='shop-preview';
     preview.alt='A view of Pete’s Popcorn Diner with the burger counter and drive-thru';
-    preview.src=asset('previews/diner.png');
+    if(context.previewVenue==='depot'){
+      preview.alt='The delivery route from the Bakery to Snack Haul Depot';
+      preview.src=asset('webp/art/shop_landmarks.webp');
+    }else preview.src=asset('previews/diner.png');
     panel.append(preview);
-    row('Pete’s Popcorn Diner','Build burgers and run a drive-thru.','shop_diner');
-    row('Snack Haul Depot','Sort freight and send out the trucks.','shop_depot');
+    const venues=[['Pete’s Popcorn Diner','Build burgers and run a drive-thru.','shop_diner'],['Snack Haul Depot','Sort freight and send out the trucks.','shop_depot']];
+    if(context.previewVenue==='depot')venues.reverse();
+    for(const venue of venues)row(...venue);
     paragraph('One purchase unlocks both shops and the Golden Tray.');
     button('See store price',()=>store('buy'));
     button('Restore Purchases',()=>store('restore'),true);

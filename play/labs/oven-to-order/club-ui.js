@@ -1,4 +1,4 @@
-import {deliveryOptions,deliver,styles,equip,carrier,buildStage,projectName,projectCost,festivalItem,sponsor,sponsorship} from './workshop.js';
+import {campaign,campaignCost,deliveryOptions,deliver,styles,equip,carrier,buildStage,projectName,projectCost,festivalItem,sponsor,sponsorship} from './workshop.js';
 import {accept,advice,invite,offerText,partyMenu,shiftLabel,timedFocus} from './shift.js';
 import {focusOptions,current} from './service.js';
 import {goods,shopFor} from './data/shops.js';
@@ -44,6 +44,13 @@ export function clubPanel(name,ctx,ui) {
       const cost=Math.ceil(pad.cost-s.padSpend-1e-6),left=buildShortfall(s);
       row('Next · '+pad.title,price(cost)+' remaining · '+(left>0?price(left)+' short':'Ready to build'),'upgrade');
     }else row('Fully built','Try a commission or improve the equipment.','upgrade');
+    if(s.paid>=carrier(s)){
+      const pin=plans.find(v=>v.id===c.pin);
+      if(pin)row('Saving for '+pin.name,price(Math.max(0,pin.cost-s.wallet))+' left to save','cash');
+      if(m?.queue>5)paragraph('Review cashier training before attracting more customers.');
+      else if(lost)paragraph('Restock missed items before spending on local flyers.');
+      else if(!pad)button('Choose a renovation',()=>open('decorate'),true);
+    }
     const issue=s.kitchen.warning;
     const role=shop.dispatch?'dispatcher':issue?.name.includes('queue')?'cashier':'runner';
     if(issue)row(role[0].toUpperCase()+role.slice(1)+' · '+issue.name,issue.tip,'art/'+role+'Talk');
@@ -77,6 +84,12 @@ export function clubPanel(name,ctx,ui) {
   } else if(name==='decorate') {
     heading('Decorate');
     paragraph(price(s.wallet)+' available · Free swaps after purchase');
+    if(s.paid>=12){
+      const fee=campaignCost(s);
+      row('Local flyers · '+price(fee),c.promotion?'Running · '+Math.ceil(c.promotion/30)+'s of active trade left':
+        (shop.dispatch?'25% faster dispatch':'25% faster arrivals')+' for 90s. Pauses during boosts and rushes. Sales depend on stock.','cash');
+      if(!c.promotion)act(s.boost||s.rushUntil>s.elapsed?'Wait for quiet trade':'Print flyers · '+price(fee)+' · '+price(Math.max(0,s.wallet-fee))+' left',()=>campaign(s),name,!!s.boost||s.rushUntil>s.elapsed||s.wallet<fee);
+    }
     button('Photo view',()=>preview(null),true);
     const goal=plans.find(v=>v.id===c.pin);
     if(goal)paragraph('Saving for '+goal.name+' · '+price(Math.max(0,goal.cost-s.wallet))+' to go');
@@ -147,14 +160,20 @@ export function clubPanel(name,ctx,ui) {
     if(c.offer){
       const o=c.offer;
       paragraph(offerText(o));
-      act('Accept order',()=>accept(s,o.id),name,!!c.party);
-      act('Decline order',()=>c.offer=c.card=null);
+      button('Accept order',()=>{
+        if(!accept(s,o.id)){paragraph('Another task is active. Finish it first.');return;}
+        commit();ctx.close();ctx.feedback('✓ Accepted · '+shiftLabel(s),true);
+      });
+      button('Decline order',()=>{
+        if(c.offer!==o)return;
+        c.offer=c.card=null;commit();ctx.close();ctx.feedback('Order declined · No penalty',false);
+      },true);
     } else if(!c.contract && !c.party) {
       const wait=Math.max(0,Math.ceil((c.nextShow-c.clock)/30));
       if(s.stars>=2)act('Invite showcase'+(wait?' · '+wait+'s':''),()=>invite(s,'show'),name,!!wait);
       else paragraph('Reach two stars for a showcase invitation.');
     }
-    if(c.contract)paragraph(offerText(c.contract));
+    if(c.contract)paragraph(offerText(c.contract)+' · Ordinary checkout sales only. Critic bonuses, group and counter orders are excluded.');
     paragraph('Groups served · '+c.parties+' · Order and group tips '+price(c.bonus));
     if(c.medals.length)paragraph('Badges · '+c.medals.join(' · '));
     if(s.shopId==='bakery')act('Flour spills · '+(c.mishaps?'On':'Off'),()=>{c.mishaps=!c.mishaps;c.spill=0;});

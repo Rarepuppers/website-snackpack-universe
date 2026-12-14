@@ -90,7 +90,7 @@ try {
     window.dispatchEvent(new Event('oven-access'));
   },owned);
   await access(false);
-  await page.getByRole('button',{name:/See Pete/}).tap();
+  await page.getByRole('button',{name:/Preview Pete/}).tap();
   const price=page.getByText('See store price');
   await price.waitFor();
   await access(false);

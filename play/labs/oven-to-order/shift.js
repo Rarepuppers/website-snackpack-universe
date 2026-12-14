@@ -8,7 +8,7 @@ const minute=()=>({seconds:0,empty:{},blocked:{},units:{},cash:0,lost:0,queue:0,
 export const partyMenu={bakery:['bread','bread','croissant'],diner:['popcorn','popcorn','fries'],depot:['wrapped_pallet','wrapped_pallet','wrapped_pallet']};
 export function startParty(s) {
   const c=s.club;
-  if (c.spill || s.shoppers.length>7 || s.shoppers.some(p=>p.special==='critic') || c.contract || s.firstShift==='active' || c.party) return false;
+  if (c.vip || c.spill || s.shoppers.length>7 || s.shoppers.some(p=>p.special==='critic') || c.contract || s.firstShift==='active' || c.party) return false;
   c.party={id:c.wave,until:s.elapsed+45,spawned:0,next:s.elapsed,paid:[],sales:0};
   return true;
 }
@@ -23,11 +23,11 @@ export function partySale(s,p,item,amount) {
     bonus(s,Math.round(t.sales/4),'Group tip');
   }
 }
-function bonus(s,value,name) {
+function bonus(s,value,name,badge=false) {
   s.wallet+=value;
   s.revenue+=value;
   s.club.bonus+=value;
-  s.events.push({kind:'reward',name,value});
+  s.events.push({kind:'reward',name,value,badge});
 }
 export function accept(s,id) {
   if(s.kitchen.challenge)return false;
@@ -41,7 +41,7 @@ export function accept(s,id) {
 export function invite(s,id) {
   if(s.kitchen.challenge)return false;
   const c=s.club;
-  if (c.offer || c.contract || c.party || s.paid<carrier(s) || (id==='show' && (s.stars<2 || c.clock<c.nextShow))) return false;
+  if (c.vip || c.offer || c.contract || c.party || s.paid<carrier(s) || (id==='show' && (s.stars<2 || c.clock<c.nextShow))) return false;
   const items=[...new Set(Object.values(s.stations).filter(t=>t.sells && (t.pad??0)<=s.paid).map(t=>t.sells))];
   const item=id==='market' && items.length ? items.sort((a,b)=>(c.report?.units[a]??0)-(c.report?.units[b]??0))[0] : festivalItem[s.shopId];
   c.offer={id,item,count:id==='show'?1:3,title:{office:'Office order',market:'Market day',show:'Festival showcase'}[id]};
@@ -72,10 +72,15 @@ export function advice(s) {
 export function updateShift(s,active) {
   const c=s.club;
   c.clock++;
+  if(c.promotion&&!s.boost&&s.rushUntil<=s.elapsed&&!--c.promotion)s.events.push({kind:'expired',text:'Flyer campaign finished'});
+  if(c.vip&&!--c.visitLeft){
+    c.vip=null;
+    s.events.push({kind:'expired',text:'VIP left · Your dish still sells at its usual price'});
+  }
   if(c.focus && c.clock>=c.focus.end)c.focus=null;
   const m=c.minute??=minute();
   m.missed??={};
-  m.boosted ||= Boolean(s.boost);
+  m.boosted ||= Boolean(s.boost||c.promotion);
   for(const e of s.events) {
     if(e.kind==='shopper_sad'){m.lost++;if(e.item)add(m.missed,e.item);}
     if(!['register_bell','critic_happy','drive_thru_chime','truck_dispatch'].includes(e.kind))continue;
@@ -88,13 +93,17 @@ export function updateShift(s,active) {
     if(o && !e.exclusive && !c.party && c.clock<=o.end) {
       o.done+=(item===o.item?qty:0)+(e.extra?.item===o.item?1:0);
       if(o.done>=o.count) {
-        if(!c.medals.includes(o.id))c.medals.push(o.id);
-        bonus(s,Math.round(shopFor(s).prices[o.item]*(o.id==='show'?1.5:.75)),o.title);
+        const fresh=!c.medals.includes(o.id);
+        if(fresh)c.medals.push(o.id);
+        bonus(s,Math.round(shopFor(s).prices[o.item]*(o.id==='show'?1.5:.75)),o.title,fresh);
         c.contract=null;
       }
     }
   }
-  if(c.contract && c.clock>=c.contract.end)c.contract=null;
+  if(c.contract && c.clock>=c.contract.end){
+    s.events.push({kind:'expired',text:'Time’s up · '+c.contract.done+'/'+c.contract.count+' sold · No penalty'});
+    c.contract=null;
+  }
   if(c.party && s.elapsed>=c.party.until)c.party=null;
   if(c.spill) {
     c.spill--;
@@ -117,7 +126,7 @@ export function updateShift(s,active) {
     c.previous=c.report;c.report=m;c.minute=null;
     c.best=Math.max(c.best,m.cash);
   }
-  if((s.kitchen.challenge&&!s.kitchen.challenge.practice)||s.firstShift==='active'||s.paid<carrier(s)||s.auto||s.service.active||c.party||s.rushUntil>s.elapsed)return;
+  if(c.vip||(s.kitchen.challenge&&!s.kitchen.challenge.practice)||s.firstShift==='active'||s.paid<carrier(s)||s.auto||s.service.active||c.party||s.rushUntil>s.elapsed)return;
   if(s.shopId==='depot' && c.clock%18900===0){c.wave++;startParty(s);}
   if(s.shopId==='bakery'&&s.paid>=9&&c.mishaps&&c.clock>=c.nextSpill&&!c.contract&&!c.card&&!c.offer&&s.nextRush-s.elapsed>6) {
     c.spill=180;c.nextSpill=c.clock+9000;
@@ -146,6 +155,7 @@ export function updateShift(s,active) {
 export const offerText=o=>o.title+' · Sell '+o.count+' '+goods[o.item]+' in 90s · '+(o.id==='show'?'2.5× base value + badge':'75% of one base price as a tip');
 export function shiftLabel(s) {
   const c=s.club;
+  if(c.vip)return '★ VIP · '+(c.vip==='crunch'?'Cocoa crunch':'Strawberry ribbon')+' · '+Math.ceil(c.visitLeft/30)+'s';
   if(c.spill)return 'Clean spill · '+Math.ceil(c.spill/30)+'s';
   if(c.party)return (c.party.complete?'Group served':'Group '+c.party.paid.length+'/3')+' · '+Math.ceil(c.party.until-s.elapsed)+'s';
   if(c.contract)return goods[c.contract.item]+' '+c.contract.done+'/'+c.contract.count+' · '+Math.ceil((c.contract.end-c.clock)/30)+'s';

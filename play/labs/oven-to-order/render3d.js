@@ -132,9 +132,78 @@ function installStyle(world,id,slot,s) {
   }
   return group;
 }
+// One mesh per finish. Repaint only when a preview or equipped style changes.
+function finishPlane(view,slot,id,shop){
+  const floor=slot==='floor',night=id.endsWith('B');
+  const canvas=document.createElement('canvas');
+  canvas.width=1024;canvas.height=floor?1280:256;
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  const colors={
+    bakery:night?['#eabcb2','#f6d0c1','#96535e']:['#e8be89','#f5d5a3','#ad6941'],
+    diner:night?['#b7dcd0','#cee6dc','#317776']:['#e9c7b9','#ffe0ca','#ae4040'],
+    depot:night?['#a9b4b9','#c1c9c7','#e5a13c']:['#91aebc','#a8bec7','#425d72']
+  }[shop];
+  if(floor){
+    ctx.fillStyle=colors[2];ctx.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){
+      const edge=x===0||y===0||x===w-64||y===h-64;
+      ctx.fillStyle=colors[edge&&((x+y)%128===0)?2:((x+y)%128===0?0:1)];
+      ctx.fillRect(x+1,y+1,63,63);
+      if(shop==='bakery'||night){
+        ctx.save();ctx.translate(x+32,y+32);ctx.rotate(Math.PI/4);
+        ctx.fillStyle=colors[edge?1:0];ctx.fillRect(-8,-8,16,16);ctx.restore();
+      }
+    }
+  }else{
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,night?'#363868':'#87cedb');sky.addColorStop(1,night?'#ee9a95':'#ffe0a4');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#fff1ba';ctx.beginPath();ctx.arc(750,72,39,0,7);ctx.fill();
+    for(let i=0;i<25;i++){
+      const x=i*43,y=108+Math.sin(i*17)*49;
+      ctx.fillStyle=night?'#3d4266':shop==='bakery'?'#488777':'#598397';
+      if(shop==='bakery'){
+        ctx.fillRect(x,y,10,150);ctx.beginPath();ctx.arc(x,y,47,0,7);ctx.fill();
+        ctx.fillStyle='#ffbc73';ctx.fillRect(x-9,y-13,10,10);
+      }else{
+        ctx.fillRect(x,y,41,200);
+        ctx.fillStyle='#ffdb86';
+        for(let j=0;j<4;j++)ctx.fillRect(x+7,y+10+j*23,shop==='depot'?29:12,10);
+      }
+    }
+    ctx.fillStyle=colors[2];ctx.fillRect(0,220,w,36);
+  }
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(floor?14:15,floor?18.6:3.75),new THREE.MeshBasicMaterial({map}));
+  if(floor){face.rotation.x=-Math.PI/2;face.position.set(0,.008,0);}
+  else face.position.set(0,2.12,-9.75);
+  view.world.add(face);
+  return face;
+}
+function releaseFinish(mesh){
+  mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.dispose();
+}
 function updateStyle(view,s) {
   const c=s.club;
   view.furniture??=new Map();
+  for(const slot of ['floor','background']){
+    const prior=view.furniture.get(slot),id=c.look[slot];
+    if(prior?.id===id)continue;
+    if(prior){view.world.remove(prior.model);releaseFinish(prior.model);view.furniture.delete(slot);}
+    if(id)view.furniture.set(slot,{id,model:finishPlane(view,slot,id,s.shopId)});
+  }
+  if(c.vip&&!view.guest){
+    const actor=view.guest=view.place('shopper_chef',-1.8,5.65);
+    if(s.shopId==='diner'){
+      block(actor,0,1.32,0,.84,.07,.72,'#322644');
+      block(actor,0,1.55,0,.53,.44,.54,'#322644');
+      block(actor,0,1.4,0,.55,.12,.56,'#f6c450');
+    }else{
+      for(const x of [-.34,.34])block(actor,x,1.13,0,.35,.35,.46,'#e4485b').rotation.z=.6;
+      block(actor,0,1,.38,.15,.15,.15,'#e4485b');
+    }
+  }
+  if(view.guest)view.guest.visible=!!c.vip;
   for(const slot of ['counter','window','entrance','wall','sign','project','spill']){
     const id=slot==='spill'?(c.spill?'spill':null):slot==='project'?(c.stage?'stand'+c.stage+Boolean(c.plaques):null):c.look[slot];
     const prior=view.furniture.get(slot);
@@ -462,6 +531,10 @@ export class BakeryView {
   dispose() {
     for (const fx of this.spriteEffects) fx.sprite.material.dispose();
     for (const texture of this.effectTextures.values()) texture.dispose();
+    for(const slot of ['floor','background']){
+      const entry=this.furniture?.get(slot);
+      if(entry)releaseFinish(entry.model);
+    }
     this.webgl.dispose();
     this.shadowGeometry.dispose();
     this.shadowMaterial.dispose();
