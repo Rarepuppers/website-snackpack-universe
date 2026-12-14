@@ -137,6 +137,18 @@ export class Wildlife {
     this.fern = buildProp("frog");
     this.fern.children[0].material = this.fern.children[0].material.clone();
     this.fern.children[0].material.emissive.set("#274318");
+    // Compress only the eye surfaces on Fern's own mesh. Keep the reusable
+    // catalogue model and all placed ornaments untouched.
+    const face=this.fern.children[0];
+    face.geometry=face.geometry.clone();
+    const {position,color}=face.geometry.attributes,closed=position.clone();
+    for(let i=0;i<position.count;i++){
+      const y=position.getY(i);
+      if(y>.128 && position.getZ(i)>.018 && Math.abs(position.getX(i))>.012 &&
+          (color.getX(i)>.75||color.getY(i)<.08))closed.setY(i,.16+.045*(y-.16));
+    }
+    face.geometry.morphAttributes.position=[closed];
+    face.updateMorphTargets();
     this.models = Object.fromEntries(visitors.map(v => [v.id,animal(v.id)]));
     this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna")};
     for (const o of [...Object.values(this.friends),...Object.values(this.models)]) {
@@ -157,6 +169,8 @@ export class Wildlife {
     this.pin = null;
   }
   hide() {
+    if(this.companion)this.models[this.companion.id].visible=false;
+    this.companion=null;
     if (this.guest) this.guest.visible = false;
     this.guest = this.current = null;
   }
@@ -253,6 +267,7 @@ export class Wildlife {
     }
     if (!frog.visible) frog.position.copy(target).add(new THREE.Vector3(0,.38,0));
     frog.visible = true;
+    frog.children[0].morphTargetInfluences[0]=this.stage.reduced?0:Math.max(0,1-Math.abs(t%5.6-4.3)/.11);
     frog.position.lerp(target,1-Math.exp(-dt*8));
     frog.rotation.set(0,this.stage.orbit.az + .16*Math.sin(t*1.6),roll);
     frog.scale.set(1.08,1.08+.042*Math.sin(t*3),1.08);
@@ -286,16 +301,50 @@ export class Wildlife {
       this.stay = 75;
       announce(next.id);
     }
-    const t = this.stage.time, id = this.current.id, g = this.guest;
+    this.place(this.current,scene,this.stage.time);
+    const other=possible.find(v=>v!==this.current && v.anchor!==this.current.anchor &&
+      !v.base && v.id!==this.current.base && v.anchor) ||
+      possible.find(v=>v!==this.current && !v.base && !v.anchor && v.id!==this.current.base);
+    if(this.companion && this.companion!==other)this.models[this.companion.id].visible=false;
+    this.companion=other;
+    if(other){
+      const g=this.models[other.id];
+      g.visible=true;
+      this.place(other,scene,this.stage.time+2);
+      const gap=g.position.distanceTo(this.guest.position);
+      if(gap<.23){
+        if(g.userData.wings?.length)g.position.y+=.22;
+        else if(this.guest.userData.wings?.length)this.guest.position.y+=.22;
+        else g.position.x+=g.position.x>0?-.13:.13;
+      }
+      if(gap<.6 && (this.stage.reduced||this.stage.time%6<2)){
+        const delta=this.guest.position.clone().sub(g.position);
+        g.rotation.y=Math.atan2(delta.x,delta.z);
+        this.guest.rotation.y=g.rotation.y+Math.PI;
+      }
+    }
+  }
+  swap(){
+    if(!this.companion)return;
+    [this.current,this.companion]=[this.companion,this.current];
+    this.guest=this.models[this.current.id];
+  }
+  place(visitor,scene,t){
+    const id=visitor.id,g=this.models[id];
     const {of, lantern} = scene;
     let pos;
-    if (this.current.anchor) {
-      const key=this.current.anchor;
+    if (visitor.anchor) {
+      const key=visitor.anchor;
       const rec=scene.anchors[key] || of(key)[0];
-      if (!rec) { this.hide(); return; }
+      if (!rec) { g.visible=false; return; }
       pos=this.lampPosition(rec);
       const flying=g.userData.wings.length>0;
-      if(id==="robin" && rec.t==="birdhouse"){
+      if(["bee","butterfly","blue"].includes(id)&&scene.anchors.bloom){
+        const stop=this.lampPosition(scene.anchors.bloom);
+        const visit=this.stage.reduced?1:THREE.MathUtils.smoothstep(Math.sin(t*1.3),-.65,.62);
+        pos.lerp(stop,visit);
+        pos.y+=.36-.18*visit+.09*Math.sin(Math.PI*visit);
+      } else if(id==="robin" && rec.t==="birdhouse"){
         const flight=this.stage.reduced?0:Math.max(0,Math.sin(t*1.2));
         pos.y+=.37+flight*.21;pos.z+=flight*.13;
       } else if(flying) {

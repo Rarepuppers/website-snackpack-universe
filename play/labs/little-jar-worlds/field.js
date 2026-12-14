@@ -25,7 +25,7 @@ export function fieldActors(stage){
     const book=h.of("books").find(r=>r.on);
     if(book)props.get(book.id)?.obj.add(mark);else mark.removeFromParent();
     const cycle=j.cycle;
-    if(cycle){
+    if(cycle&&now>=cycle.start){
       const host=props.get(cycle.host);
       if(host?.rec.family===cycle.family){
         const i=phase(cycle.start,now),m=life[i];

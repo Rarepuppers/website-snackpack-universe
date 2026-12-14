@@ -46,7 +46,7 @@ await page.waitForFunction(() => window.__ljw);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "0-empty.png") });
 
-if(process.argv.includes("--life")){await (await import("./life.mjs")).testLife(page,out);} else if (process.argv.includes("--homes")) {
+if(process.argv.includes("--plus")){await (await import("./plus.mjs")).plus(page,out);} else if(process.argv.includes("--life")){await (await import("./life.mjs")).testLife(page,out);} else if (process.argv.includes("--homes")) {
   const {gallery}=await import("./homes-gallery.mjs");
   await gallery(page,out);
 } else if (process.argv.includes("--glass")) {

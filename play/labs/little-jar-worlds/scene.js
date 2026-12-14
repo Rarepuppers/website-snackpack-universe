@@ -186,7 +186,7 @@ export class Stage {
             vec2 off = vn.xy * (0.006 + fres * 0.05) + lens;
             vec3 bg = vec3(texture2D(refr, suv - off * vec2(1.0, 1.0)).r, texture2D(refr, suv - off * 1.04).g, texture2D(refr, suv - off * 1.08).b);
             vec3 c = bg * mix(vec3(1.0), tint, 0.18 + fres * 0.6) * (1.0 - fres * 0.25);
-            c += reflCol + vec3(0.75, 0.85, 1.0) * drops * 0.5 + vec3(0.8, 0.85, 0.9) * mist;
+            c += mix(strength,1.,smoothstep(.1,.38,length(suv-.5))) * reflCol + vec3(0.75, 0.85, 1.0) * drops * 0.5 + vec3(0.8, 0.85, 0.9) * mist;
             // alpha tells the depth-of-field pass how much to blur: the glass edges, rim
             // and reflections stay sharp; clear glass takes the blur of what is behind it
             gl_FragColor = vec4(c, 1.0 - clamp(fres * 2.5 + lip * 2.0 + win + edge * 4.0 + drops, 0.0, 1.0));
@@ -348,12 +348,12 @@ export class Stage {
     this.blurMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: FS_VERT, depthTest: false, depthWrite: false,
       fragmentShader: "varying vec2 vUv; uniform sampler2D src; uniform vec2 dir; void main(){ vec3 c = texture2D(src, vUv).rgb * 0.227; c += (texture2D(src, vUv + dir*1.38).rgb + texture2D(src, vUv - dir*1.38).rgb) * 0.316; c += (texture2D(src, vUv + dir*3.23).rgb + texture2D(src, vUv - dir*3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }" });
     this.finalMat = new THREE.ShaderMaterial({
-      uniforms: { src: { value: null }, bloom: { value: null }, depth: { value: null }, texel: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 80 }, focus: { value: 7.4 }, blur: { value: 1 }, grade: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, exposure: { value: 1 }, time: { value: 0 } },
+      uniforms: { src: { value: null }, bloom: { value: null }, depth: { value: null }, texel: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 80 }, sharp: {value:0}, focus: { value: 7.4 }, blur: { value: 1 }, grade: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, exposure: { value: 1 }, time: { value: 0 } },
       vertexShader: FS_VERT, depthTest: false, depthWrite: false,
       fragmentShader: `#include <packing>
-        varying vec2 vUv; uniform sampler2D src, bloom, depth; uniform vec2 texel; uniform float near, far, focus, blur, exposure, sat, time; uniform vec3 grade;
+        varying vec2 vUv; uniform sampler2D src, bloom, depth; uniform vec2 texel; uniform float near, far, focus, sharp, blur, exposure, sat, time; uniform vec3 grade;
         float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(depth, uv).x, near, far); }
-        float coc(vec2 uv){ float z = viewZ(uv); return clamp(abs(1.0 / focus - 1.0 / z) * 95.0, 0.0, 9.0); }
+        float coc(vec2 uv){ float z = viewZ(uv); return clamp(sharp>0.?max(0.,abs(z-focus)-sharp)*23.:abs(1.0 / focus - 1.0 / z) * 95.0, 0.0, 9.0); }
         void main(){
           vec4 s0 = texture2D(src, vUv);
           float r = coc(vUv) * blur * clamp(s0.a, 0.0, 1.0); // alpha < 1 only on the glass edges, which stay sharp

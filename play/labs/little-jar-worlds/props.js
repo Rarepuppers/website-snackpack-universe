@@ -261,12 +261,12 @@ export const PROP_IDS = Object.keys(PROPS);
 
 // Shared per-frame values for every prop material: time (wind), the sun
 // direction in view space and its colour (light through leaves).
-export const PROP_UNIFORMS = { uTime: { value: 0 }, uSunView: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() } };
+export const PROP_UNIFORMS = { uSeason:{value:0}, uTime: { value: 0 }, uSunView: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() } };
 
 // Wind sway (plants only, more at the top) and wrap lighting so thin leaves
 // glow when the sun is behind them.
-function propMaterial(plant) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: plant ? 0.7 : 0.78, metalness: 0 });
+function propMaterial(plant,finish="") {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: finish==="glaze"?.24:plant ? 0.7 : 0.78, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, PROP_UNIFORMS);
     sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -275,13 +275,38 @@ function propMaterial(plant) {
         float ph = wp.x * 3.1 + wp.z * 2.3;
         transformed.x += (sin(uTime * 1.6 + ph) * 0.6 + sin(uTime * 3.7 + ph * 1.7) * 0.25) * 0.05 * k;
         transformed.z += (cos(uTime * 1.3 + ph * 1.3) * 0.5) * 0.05 * k; }` : ""}`);
+    if(plant||finish){
+      sh.vertexShader="varying vec3 vPiece;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvPiece=position;");
+      const details={
+        log:`vec2 p=vPiece.yz-vec2(.071,0.);
+          float grain=length(p)*510.+sin(vPiece.x*45.+p.y*60.)*.95;
+          diffuseColor.rgb*=.94+.085*sin(grain)+.035*sin(grain*2.3);`,
+        stump:`float g=length(vPiece.xz)*530.+sin(vPiece.z*67.)*.78;
+          diffuseColor.rgb*=.96+.09*cos(g);`,
+        glaze:`diffuseColor.rgb*=.96+.04*sin(121.*vPiece.y+sin(24.*vPiece.x));`,
+        gills:`if(vPiece.y>.137 && vPiece.y<.151 && length(vPiece.xz)>.032)
+          diffuseColor.rgb*=.81+.19*cos(32.*atan(vPiece.x,vPiece.z));`
+      };
+      sh.fragmentShader="varying vec3 vPiece; uniform float uSeason;\n"+sh.fragmentShader.replace("#include <color_fragment>",
+        `#include <color_fragment>
+        ${details[finish]||""}
+        ${plant?`if(diffuseColor.g>max(diffuseColor.r,diffuseColor.b)){
+          float stripe=sin(vPiece.x*175.+vPiece.z*98.+vPiece.y*67.);
+          diffuseColor.rgb*=1.+.065*stripe;
+          if(uSeason==1.)diffuseColor.rgb*=vec3(1.25,1.11,1.);
+          if(uSeason==2.)diffuseColor.rgb*=vec3(1.12,.98,.82);
+          if(uSeason==3.)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.85,.52+.21*stripe,.09),.82);
+          if(uSeason==4.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.86,.95),.55*smoothstep(.03,.17,vPiece.y));
+        }`:""}`);
+    }
     if (plant) sh.fragmentShader = "uniform vec3 uSunView; uniform vec3 uSunCol;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       { vec3 nrm = normalize(vNormal); float back = max(dot(-nrm, normalize(uSunView)), 0.0);
         totalEmissiveRadiance += diffuseColor.rgb * uSunCol * (back * 0.55 + 0.06); }`);
   };
-  m.customProgramCacheKey = () => (plant ? "prop-plant" : "prop");
+  m.customProgramCacheKey = () => (plant ? "prop-plant" : "prop")+finish;
   return m;
 }
+const finishes={log:propMaterial(false,"log"),stump:propMaterial(false,"stump"),toadstool:propMaterial(true,"gills"),mug:propMaterial(false,"glaze"),teapot:propMaterial(false,"glaze")};
 const baseMat = propMaterial(false), plantMat = propMaterial(true);
 
 // Bake a little ambient occlusion into the vertex colours: darker low down
@@ -331,7 +356,7 @@ export function buildProp(type) {
   const def = PROPS[type], g = geos(type);
   const group = new THREE.Group();
   const plant = def.tags.includes("plant") || type === "vine";
-  const body = new THREE.Mesh(g.body, plant ? plantMat : baseMat);
+  const body = new THREE.Mesh(g.body, finishes[type] || (plant ? plantMat : baseMat));
   body.castShadow = true; body.receiveShadow = true;
   group.add(body);
   if (!def.hang) {
@@ -419,6 +444,17 @@ export function setGrowth(obj, type, stage, scale) {
           bloom(x,.15,0,.017,x?"#ffc0d8":"#fffae1");
         }
         break;
+      case "watermint":
+      case "mint":
+      case "thyme":
+      case "basil":
+      case "curlfern":
+        for(const sign of [-1,1]){
+          part(extra,cyl(.004,.006,.19,5),"#638337",{x:.056*sign,y:.09,rz:-.18*sign});
+          if(type==="curlfern")leaf(extra,"#9ac950",.12,.032,{x:.077*sign,y:.17,ry:sign,rx:-.48});
+          else bloom(.074*sign,.183,0,.014,"#e3c6ff");
+        }
+        break;
       case "ivy":
         for(let i=0;i<9;i++)bud(.085+.022*i,.143+.026*Math.sin(i*.8),.04,.032,i%2?"#7eb447":"#629842");
         break;
@@ -456,7 +492,8 @@ export function patternLeaves(obj,pattern){
       if(c.getY(i)<=c.getX(i)*.92||c.getY(i)<c.getZ(i))continue;
       const show=pattern==="Stripe"?Math.cos(118*x+52*y+31*z)>.34:
         Math.cos(183*z)*Math.sin(172*x+67*y)>.58;
-      if(show)c.setXYZ(i,.26+c.getX(i)*.65,.31+c.getY(i)*.69,.07+c.getZ(i)*.74);
+      if(pattern==="Amber"&&show)c.setXYZ(i,.89,.45,.048);
+      else if(show)c.setXYZ(i,.26+c.getX(i)*.65,.31+c.getY(i)*.69,.07+c.getZ(i)*.74);
     }
     variants.set(pattern,copy);
   }
