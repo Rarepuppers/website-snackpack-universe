@@ -436,6 +436,7 @@ test.describe("Last Bastion on a touch-only phone", () => {
     await page.goto("/play/last-bastion/?screen=title");
     const notice = page.getByRole("dialog", { name: "Last Bastion needs a keyboard or controller" });
     await expect(notice).toBeVisible();
+    await expect(page.locator("#boot-status")).toBeHidden();
     await expect(notice.getByRole("link", { name: "Browse the arcade" })).toHaveAttribute("href", "/play/");
     await expect(page.locator("#game-root canvas")).toHaveCount(0);
     await notice.getByRole("button", { name: "I have a keyboard or controller" }).click();

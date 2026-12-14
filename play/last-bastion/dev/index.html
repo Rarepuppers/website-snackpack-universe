@@ -63,9 +63,22 @@
           document.getElementById('boot-message').textContent = 'The game could not finish loading. Check your connection and try again. Your save has not been reset.';
           document.getElementById('boot-actions').hidden = false;
         };
-        const timeout = setTimeout(showFailure, 30000);
+        let timeout = setTimeout(showFailure, 30000);
+        // Waiting for a touch visitor to choose a game is not a boot failure.
+        const noticeObserver = new MutationObserver(() => {
+          const waiting = !!document.querySelector('.touch-notice');
+          if (waiting === (panel.style.display === 'none')) return;
+          panel.style.display = waiting ? 'none' : 'grid';
+          clearTimeout(timeout);
+          if (!waiting) timeout = setTimeout(showFailure, 30000);
+        });
+        noticeObserver.observe(document.body, { childList: true });
         document.getElementById('boot-retry').addEventListener('click', () => location.reload());
-        window.addEventListener('last-bastion-ready', () => { clearTimeout(timeout); panel.remove(); }, { once: true });
+        window.addEventListener('last-bastion-ready', () => {
+          noticeObserver.disconnect();
+          clearTimeout(timeout);
+          panel.remove();
+        }, { once: true });
         window.addEventListener('last-bastion-boot-failed', showFailure);
         window.addEventListener('error', (event) => {
           if (event.target instanceof HTMLScriptElement && event.target.type === 'module') showFailure();
