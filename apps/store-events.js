@@ -15,10 +15,15 @@
   }
   const page = document.querySelector('.shop-offer')?.dataset.app;
   if (page || document.querySelector('.shop-grid')) count('view/' + (page || 'directory'));
+  const guide = document.querySelector('.guide-choice')?.dataset.guide;
   function click(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
     const link = event.target.closest('a[data-platform][data-app]');
     if (!link) return;
+    if (guide && link.closest('.guide-choice')) {
+      count(['guide',guide,link.dataset.app,link.dataset.platform].join('/'));
+      return;
+    }
     const place = link.closest('.shop-card') ? 'directory' : link.closest('.shop-end') ? 'end' :
       link.closest('.shop-offer') ? 'hero' : page ? 'detail' : 'home';
     count([place,link.dataset.app,link.dataset.platform].join('/'));

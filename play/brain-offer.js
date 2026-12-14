@@ -69,11 +69,20 @@
   if (!box || !panel || !device) return;
   const slot = box.querySelector('[data-result-link]');
   if (slot) {
-    const link = card.querySelector('[data-store=' + device + ']').cloneNode(false);
+    const badge = card.querySelector('[data-store=' + device + ']');
+    if (!badge) return;
+    const link = badge.cloneNode(false);
     link.removeAttribute('class');
     link.removeAttribute('aria-label');
     link.textContent = apple ? 'Get it on the App Store' : 'Get it on Google Play';
-    link.href = link.href.replace('arcade-2048', 'arcade-2048-result').replace('campaign%3D2048', 'campaign%3D2048-result');
+    const listing = new URL(link.href);
+    if (apple) listing.searchParams.set('ct', 'arcade-' + source + '-result');
+    else {
+      const ref = new URLSearchParams(listing.searchParams.get('referrer'));
+      ref.set('utm_campaign', source + '-result');
+      listing.searchParams.set('referrer', ref);
+    }
+    link.href = listing.href;
     slot.replaceWith(link);
   }
   let completed = false;

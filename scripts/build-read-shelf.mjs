@@ -494,8 +494,8 @@ function guideMoreBlock() {
   const phonics = SHELF.filter((b) => ["stage-1", "stage-2", "stage-3", "trail"].includes(b.group)).length;
   const PhonicsWord = NUMBER_WORDS[phonics] ?? String(phonics);
   let guide = splice(fs.readFileSync(path.join(ROOT, GUIDE), "utf8"), "read-guide-more:generated", guideMoreBlock(), GUIDE);
-  guide = guide.replace(/Parent and teacher guide · [^<]+/, 'Parent and teacher guide · Updated October 2026')
-    .replace(/"dateModified": "[^"]+"/, '"dateModified": "2026-10-21"')
+  guide = guide.replace(/Parent and teacher guide · [^<]+/, 'Parent and teacher guide · Updated December 2026')
+    .replace(/"dateModified": "[^"]+"/, '"dateModified": "2026-12-15"')
     .replace(/<p class="lead">[\s\S]*?<\/p>/, `<p class="lead">Start with ${phonics} phonics books: ${staged} staged first readers and ${trail} Reading Trail stories. They are part of our ${n}-book illustrated shelf, which also includes read-together stories, alphabet, maths and animal books. Read online or print a PDF, with no account, email gate or ads.</p>`);
   if (!guide.includes('read-printable-collections')) guide = guide.replace('<section id="books">', '<section class="read-printable-collections"><div class="shell"><h2>Print a small collection</h2><p>Choose first phonics readers, quiet stories or kindness. Each collection lists its books, file size and printed pages, with individual downloads too.</p><a class="btn btn-secondary" href="../../read/collections/">Browse printable collections</a></div></section>\n<section id="books">');
   const rules = [

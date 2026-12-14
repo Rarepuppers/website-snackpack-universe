@@ -202,6 +202,13 @@
           <a class="text-link" href="../reversi/">Reversi</a>
           <a class="text-link" href="../#games">All games</a>
         </div>
+        <aside class="sp-suggestion" hidden>
+          <strong>Play Connect 4 offline</strong>
+          <p>Brain Games includes Connect 4, Checkers and Reversi. Free modes, no ads and one optional unlock.</p>
+          <span data-result-link></span>
+          <button type="button">Maybe later</button>
+          <button type="button" data-hide>Hide suggestions</button>
+        </aside>
       </div>
     </div>
   </section>
@@ -397,6 +404,7 @@
     board = [];
     for (var r = 0; r < ROWS; r++) { board[r] = []; for (var c = 0; c < COLS; c++) board[r][c] = 0; }
     document.getElementById("after-game").hidden = true;
+    window.SnackPack?.resetOffer?.();
     busy = false; gameOver = false; currentPlayer = HUMAN;
     boardEl.className = "c4-board";
     cells.forEach(function (el) {
@@ -501,6 +509,7 @@
   function finish(who) {
     gameOver = true; setBtns(false);
     document.getElementById("after-game").hidden = false;
+    window.SnackPack?.roundComplete?.();
     if (who === "you") {
       wins.you++; youEl.textContent = wins.you; saveWins();
       statusEl.textContent = (localMode ? "Player 1 wins! 🎉" : "You win! 🎉") + " Four in a row.";
@@ -779,6 +788,7 @@
         currentPlayer = p.currentPlayer;
         busy = false;
         document.getElementById("after-game").hidden = true;
+        window.SnackPack?.resetOffer?.();
         gameOver = false;
 
         repaintAll();

@@ -426,3 +426,23 @@ Styling uses theme tokens only (`--surface-strong`, `--ink`, `--bg-soft`), so
 background and text move together across cream/dark/light. Pinning a literal
 background while letting text follow the theme is exactly the bug
 `check-contrast.mjs` exists to catch.
+
+## Discovery through to sales
+
+Run `npm run report:discovery` locally from the website checkout. The report
+uses the existing Cloudflare, GoatCounter and monitor credentials. Set
+`SNACKPACK_UNIVERSE_DIR` to the parent monorepo in a standalone checkout.
+Use `-- --scorecard=/private/path/scorecard.txt` to reuse the stdout of
+`scorecard.py --days 28 --no-save`. Keep all reports outside the published site.
+
+For Bing Webmaster Tools choose AI Performance, 30 days, Pages. Supply
+`--citations=/private/path/bing.json` with from and to dates, numeric total,
+and a pages array of objects with page and citations fields. Preserve the
+source dates and label partial tables. A citation may generate no clicks.
+Compare trends within each source. A visit, game start, store click, first
+download and purchase can all represent different people.
+
+Apple campaign tags start with guide- followed by the short code in
+build-app-catalog.mjs. Play uses the guide slug as the campaign. QR scans
+use the existing app codes. The report contains no visitor IDs. Small counts,
+opt-outs and delayed store reports make per-source sales estimates unreliable.

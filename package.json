@@ -2,6 +2,7 @@
   "name": "snackpack-universe-website",
   "private": true,
   "scripts": {
+    "report:discovery": "node scripts/report-discovery.mjs",
     "report:referrals": "node scripts/report-referrals.mjs",
     "compose:atlas-guide-card": "node scripts/compose-atlas-guide-card.mjs",
     "test:visual": "playwright test",

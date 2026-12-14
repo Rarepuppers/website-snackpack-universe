@@ -161,3 +161,48 @@ const notes = read('llms.txt');
 const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
 if (!section.test(notes)) throw Error('Missing llms.txt app directory');
 save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n'));
+
+// A guide recommends only a specific, available app. Use its catalog listing
+// and the existing store QR rather than a second copy of any destination.
+const guideApps = {
+  'free-printable-decodable-readers': ['snackpack-1-abcs-alphabet','printable'],
+  'phonics-sound-order-satpin': ['snackpack-1-abcs-alphabet','satpin'],
+  'offline-games-without-ads': ['snackpack-brain-games','offline'],
+  'thirteen-tien-len-rules': ['snackpack-brain-games-vol-2','rules'],
+  'play-thirteen-with-friends': ['snackpack-brain-games-vol-2','friends'],
+  'two-player-games-one-device': ['snackpack-brain-games-vol-2','shared'],
+  'tower-defense-without-subscriptions': ['pantry-ramparts','towers'],
+  'hidden-object-games-without-ads': ['whos-hiding','hunt']
+};
+const guideCopy = {
+  printable: ['Letter tracing after the story','For families who want to practise on a phone, SnackPack ABC includes six free First Letters sessions. Keep using the PDFs for free.'],
+  satpin: ['From letter cards to tracing','Use SnackPack ABC for six free First Letters sessions. Practise tracing with Ted-E-Bear, then try Pip Sits together.'],
+  offline: ['Take a collection offline','Brain Games Vol 1 keeps Solitaire, Sudoku and Mahjong together in one app. Every game has a free mode.'],
+  rules: ['Practise on Android','Play Standard Thirteen offline in Brain Games Vol 2. The optional unlock adds Classic. Keep the browser version for online tables.'],
+  friends: ['Practise solo between games','For offline practice on Android, Brain Games Vol 2 includes Standard Thirteen. Use the browser link above to play online with friends.'],
+  shared: ['Taking a trip with one Android phone?','Brain Games Vol 2 includes Table Tennis and Snakes and Ladders. Try a free mode in every game offline.'],
+  towers: ['Try the first six battles','Defend Bakery Hills for free in Pantry Ramparts. You can replay a battle to test a different route.'],
+  hunt: ['Try a hunt on iPhone or iPad','Start with Bakery Hills in Who’s Hiding? The Daily Hunt and four Storybook hunts are free.']
+};
+for (const [guide,[slug,code]] of Object.entries(guideApps)) {
+  const app = bySlug(slug);
+  if (!app || app.comingSoon) throw Error('Unavailable guide app: '+slug);
+  const [heading,summary] = guideCopy[code];
+  const file = 'guides/'+guide+'/index.html';
+  const options = ['apple','play'].filter(key=>app[key]).map(key=>{
+    const ios = key === 'apple';
+    const legacy = {braingames:'brain-games',braingames2:'brain-games-vol-2',abcalphabet:'abc-learn-to-read'}[app.play];
+    const qr = legacy ? 'qr-code-'+legacy+(ios?'-ios':'')+'.png' : slug+'-'+key+'.svg';
+    if (!fs.existsSync('assets/qrcodes/'+qr)) throw Error('Missing guide code '+qr);
+    const href = ios ? app.apple+'?pt=129847440&amp;ct=guide-'+code+'&amp;mt=8' : '/go/guide/'+guide+'/'+app.play+'/';
+    const label = ios ? 'App Store' : code==='printable' ? 'Try SnackPack ABC' : 'Google Play';
+    return `<a data-app="${slug}" data-platform="${key}" href="${href}"><span class="btn btn-primary">${label}</span><img width="128" height="128" loading="lazy" alt="" src="/assets/qrcodes/${qr}"></a>`;
+  });
+  const block = `<aside class="shell content-card guide-choice" data-guide="${code}">
+  <span class="eyebrow">Optional app · ${esc(app.name)}</span>
+  <h2>${esc(heading)}</h2>
+  <p>${esc(summary)} No ads. One optional purchase. <a href="/apps/${slug}/">See what’s included</a></p>
+  <div class="guide-options">${options.join('\n  ')}</div>
+</aside>`;
+  save(file,insert(read(file),'guide-app',block));
+}
