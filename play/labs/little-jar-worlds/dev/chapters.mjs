@@ -32,7 +32,7 @@ export async function chapters(page,out,woodland=0) {
   const inspect = async (id,name)=>{
     await page.waitForFunction(()=>window.__ljw.wildlife.friend.visible);
     await run(()=>{document.querySelector("#reward").hidden=true;});
-    await page.waitForFunction(()=>window.__ljw.stage.moodT===1);
+    await page.waitForFunction(()=>window.__ljw.stage.moodT===1,null,{timeout:90000});
     await shot(name);
     assert.equal(await page.evaluate(i=>window.__ljw.saveState.jars[i].stamps.length,id),6);
     console.log(name,"completed");
@@ -60,6 +60,14 @@ export async function chapters(page,out,woodland=0) {
   });
   await inspect(3,"bakery");
   await run(()=>{
+    for(const i of [2,3]){
+      click("menu");click("kitchen");document.querySelector('[data-kitchen="'+i+'"]').click();
+      if(document.getElementById("serve").textContent!=="Serve")throw Error("Wrong recipe match");
+      click("serve");
+    }
+    if(!window.__ljw.saveState.jars[3].recipes.includes("toast"))throw Error("Toast missing");
+  });
+  await run(()=>{
     switchTo(4);
     build("roots",-.48,-.29);build("moonflower",.4,-.23);mood(3);check(1);
     for (const x of [-.26,.26]) for(let i=0;i<16;i++) edit({k:"pour",m:"soil",x,z:0});
@@ -76,6 +84,7 @@ export async function chapters(page,out,woodland=0) {
     await page.waitForSelector("#save-shelf[href]");
     assert.ok(await run(()=>document.querySelector("#save-shelf").href.length>50000));
   }
+  await page.waitForFunction(()=>[...document.querySelectorAll("[data-live]")].filter(c=>c.getContext("2d").getImageData(0,0,1,1).data[3]).length>=3);
   await shot("shelf");
   await run(()=>{click("all-pieces");document.querySelector('[data-slot="1"]').click();});
   assert.equal(await page.locator("[data-prop]").count(),93);

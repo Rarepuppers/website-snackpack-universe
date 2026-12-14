@@ -43,5 +43,45 @@ for (const [type,model] of Object.entries(meshes)) {
     if(type.endsWith("lantern")) assert.ok(names.includes("light"));
   }
 }
-if(dir) assert.equal(fs.readFileSync(path.join(dir,"woodland-mesh.js"),"utf8"),fs.readFileSync(new URL("../woodland-mesh.js",import.meta.url),"utf8"));
+// Blender may reorder identical faces during parallel joins. Compare
+// indexed triangle content, keeping vertex colours and winding intact.
+function triangles([name,n,data]){
+  const b=Buffer.from(data,"base64"),tris=[];
+  for(let i=n*9;i<b.length;i+=6){
+    const v=[0,2,4].map(offset=>{
+      const start=b.readUInt16LE(i+offset)*9;
+      return b.subarray(start,start+9).toString("hex");
+    });
+    tris.push([v.join(""),v[1]+v[2]+v[0],v[2]+v[0]+v[1]].sort()[0]);
+  }
+  return [name,tris.sort()];
+}
+function compare(file,models){
+  const json=fs.readFileSync(file,"utf8").trim();
+  const generated=JSON.parse(json.slice(json.indexOf("{"),-1));
+  for(const [id,m] of Object.entries(models)){
+    assert.deepEqual(generated[id].parts.map(triangles),m.parts.map(triangles),id);
+  }
+}
+if(dir) compare(path.join(dir,"woodland-mesh.js"),meshes);
 console.log(required.length+" Woodland models passed"+(dir?" including Blender exports":""));
+
+const {homes}=await import("../homes-mesh.js");
+const {residentModel}=await import("../sculpt.js");
+for(const [id,m] of Object.entries(homes)){
+  const model=m.pivots?residentModel(id):sculpt(id);
+  const parts=m.pivots ? model.children.map(c=>c.geometry) : [model.body,model.glow].filter(Boolean);
+  if(m.pivots)assert.ok(model.userData.head);
+  else assert.ok(PROPS[id].radius>=m.radius);
+  if(id==="luna") assert.equal(model.userData.wings.length,2);
+  assert.equal(parts.reduce((n,g)=>n+g.index.count/3,0),m.triangles);
+  assert.ok(m.triangles<=3000);
+  if(process.argv[3]){
+    const b=fs.readFileSync(path.join(process.argv[3],id+".glb"));
+    const gltf=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
+    assert.ok(gltf.extensionsUsed.includes("EXT_meshopt_compression"));
+    for(const [name] of m.parts)assert.ok(gltf.nodes.some(n=>n.name===name));
+  }
+}
+console.log(Object.keys(homes).length+" Nook, Bakery and Hollow models passed");
+if(process.argv[3])compare(path.join(process.argv[3],"homes-mesh.js"),homes);

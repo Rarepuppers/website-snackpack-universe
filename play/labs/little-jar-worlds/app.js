@@ -1,5 +1,7 @@
 // Construction is replayed from per-jar events. Rewards, photos and growth
 // live outside the timeline, so editing and replay cannot grant them twice.
+import { workbench } from "./workbench.js";
+import { liveShelf } from "./shelf.js";
 import { dress, shapes, floorFor } from "./vessels.js";
 import { Pond } from "./pond.js";
 import { Wildlife } from "./wildlife.js";
@@ -26,11 +28,15 @@ function tint(obj,index) {
   }
   mesh.material=original.userData.tones[index];
 }
+const native = window.JarNative === true;
+let full = !native, nativeSave = null, suspended = false, appVersion = "";
+const post = (type,data) => window.ReactNativeWebView?.postMessage(JSON.stringify({type,data}));
 const SAVE_KEY = "ljw_v3";
 const SIZES = [0.8, 1, 1.25];
 const $ = (id) => document.getElementById(id);
 const canvas = $("view");
 const stage = new Stage(canvas);
+const tools=workbench(stage.scene);
 const ground = new Ground();
 stage.scene.add(ground.group);
 const jarRoot = new THREE.Group();
@@ -79,7 +85,7 @@ const world = () => worlds[slotType()];
 const jar = () => saveState.jars[saveState.slot];
 const story = () => !!world().resident;
 const activeCard = () => world().cards[jar().stamps.length];
-const available = () => catalogue(slotType(),saveState.jars,saveState.allPieces);
+const available = () => !full ? catalogue(0,saveState.jars) : catalogue(slotType(),saveState.jars,saveState.allPieces);
 const checklist = (card,facts) => card.goals ? chapterChecks(card,facts) : woodlandChecks(card,facts);
 const guestName = v => v.name || v.id;
 let tab = "ground", tool = "soil";
@@ -227,7 +233,10 @@ function save() {
   saveState.jars[saveState.slot].log = log;
   saveState.clock = growthTime();
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(saveState));
+    saveState.savedAt=Math.max(Date.now(),(saveState.savedAt||0)+1);
+    if(native) post("save",saveState);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveState)); }
+    catch(error){ if(!native) throw error; }
     $("retry").hidden = true;
     return true;
   } catch {
@@ -243,14 +252,17 @@ document.addEventListener("visibilitychange", () => {
 });
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("ljw_v2") || "null");
+    let s;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("ljw_v2") || "null"); }
+    catch(error){ if(!nativeSave && !native)throw error; }
+    if(nativeSave && (!s || nativeSave.savedAt >= (s.savedAt||0)))s=nativeSave;
     if ([2,3].includes(s?.v) && Number.isInteger(s.slot) && s.jars?.[s.slot] && s.jars.length >= 2 &&
         s.jars.every(j => Array.isArray(j.log)) && Array.isArray(s.stamps)) {
       saveState = s;
     } else if (s != null) {
       unreadable = true;
     } else {
-      const old = JSON.parse(localStorage.getItem("ljw_proto_v1") || "null");
+      const old = !native && JSON.parse(localStorage.getItem("ljw_proto_v1") || "null");
       if (old?.v === 1 && Array.isArray(old.log)) {
         saveState.jars[0].log = old.log;
         if (old.done) saveState.stamps.push(cards[0].id);
@@ -267,6 +279,7 @@ function load() {
     item.stamps ||= [];
     item.recipes ||= [];
   }
+  if(!full && saveState.slot>1) saveState.slot=0;
   saveState.v = 3;
   saveState.journal ||= {};
   saveState.reduced ??= matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -542,12 +555,13 @@ function tapProp(id) {
       if (inside.includes("dough")) {
         const bake = inside.includes("jam") ? "tart" : "loaf";
         if (!jar().recipes.includes(bake)) jar().recipes.push(bake);
+        serve(rec,bake);
         refreshTray();
         toast(PROPS[bake].name+" ready · find it in Things");
         sfx.chime(); save();
       } else toast("Place dough in the oven first");
     } else if (rec.t==="player") toast(rec.on ? "The record is playing" : "Quiet again");
-    else if (rec.t==="coffee") { sfx.place("ceramic"); toast("A little coffee for Crumbs"); }
+    else if (rec.t==="coffee") { serve(rec,"coffee"); sfx.place("ceramic"); toast("A little coffee for Crumbs"); }
     else if (rec.t==="bell" || rec.t==="chime") sfx.chime();
     else if (rec.t==="board") nameJar();
     else sfx.click();
@@ -578,10 +592,17 @@ canvas.addEventListener("pointerdown", (e) => {
     sampleFor=null;showHint("");mode=null;press=null;return;
   }
   if (wildlife.friend.visible && raycaster.intersectObject(wildlife.friend,true).length) {
+    toast(world().resident+" · "+world().name);
     wildlife.hop = 1; sfx.place(saveState.slot===0 ? "frog" : "glass"); mode = null; press = null; return;
   }
   const pid = pickProp();
   if (pid != null) { mode = "prop"; press.id = pid; return; }
+  const deskHit=raycaster.intersectObjects(tools,false)[0];
+  if(deskHit && !pickGround()){
+    const key=deskHit.object.userData.tool;
+    if(key==="relax") openRelax(); else $(key).click();
+    press=mode=null;return;
+  }
   if (pickDial()) { mode = "dial"; return; }
   if (tab === "ground") {
     const g = pickGround();
@@ -811,6 +832,7 @@ let sampleFor=null;
 $("sel-copy").onclick = () => {
   if (selected == null) return;
   const r = props.get(selected).rec;
+  if(!full && !available().includes(r.t))return post("store");
   if (r.mists && growth(r,growthTime()) === 2) {
     sheet("cutting",`<h2>Take a cutting</h2><p class="card-text">Plant a new ${PROPS[r.t].name.toLowerCase()} as a sprout. The original stays here.</p>
       <button class="primary" id="this-jar">Plant here</button>
@@ -1044,6 +1066,7 @@ function journal() {
     const id = b.dataset.visit, v = visitors.find(v => v.id === id);
     if (pages[id]) b.querySelector("img").src = pages[id];
     const watch = () => {
+      if (!full && visitors.indexOf(v)>=4)return post("store");
       if (v.base && !pages[v.base]) { closeSheet(); toast("Photograph the "+v.base+" first"); return; }
       if (wildlife.current === v) { closeSheet(); focusGuest(); return; }
       wildlife.hide(); wildlife.pin = id; wildlife.wait = 1;
@@ -1077,21 +1100,25 @@ function restoreView() {
 
 
 // ---------- sheets, toasts, hints ----------
+let shelfView;
+function clearShelf(){shelfView?.dispose();shelfView=null;}
 function sheet(kind, html) {
+  clearShelf();
   endCarry(); select(null);
   $("sheet").dataset.kind = kind;
   $("sheet").innerHTML = html;
   $("veil").hidden = false;
   $("sheet").querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheet));
 }
-function closeSheet() { $("veil").hidden = true; changed = true; }
+function closeSheet() { clearShelf(); $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
 function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
-function buzz(ms) { if (!saveState.noBuzz && navigator.vibrate) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
+function buzz(ms) { if(native && !saveState.noBuzz)return post("haptic"); if (!saveState.noBuzz && navigator.vibrate) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
 
 function switchJar(slot) {
+  if (!full && slot>1) { post("store"); return false; }
   if (!save()) return;
   cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
   redo = []; wildlife.reset(); $("reward").hidden = true;
@@ -1128,10 +1155,11 @@ async function panorama(el, slots) {
   if (!el.isConnected) return;
   const link=$("save-shelf");
   link.href=el.toDataURL();
+  if(native)link.onclick=e=>{e.preventDefault();post("picture",link.href);};
   link.hidden=false;
 }
 function shelf() {
-  jar().image = snapshot();
+  if(jar().log.length)jar().image = snapshot();
   save();
   const finished = saveState.jars.filter(j=>j.stamps.length===6);
   const order=[0,2,3,4,1,...saveState.jars.slice(5).map((_,i)=>i+5)];
@@ -1151,7 +1179,11 @@ function shelf() {
     const i = Number(b.dataset.slot),j=saveState.jars[i],w=worlds[i]||worlds[1];
     const image = j.image || j.portrait;
     b.querySelector("b").textContent=j.name || w.name;
-    if (image) {
+    if(j.log.length && (full || i<2)){
+      const tile=document.createElement("canvas");
+      tile.width=176;tile.height=192;tile.dataset.live=i;
+      b.querySelector("img").replaceWith(tile);
+    } else if (image) {
       b.classList.add("pictured");
       b.querySelector("img").src = image;
     }
@@ -1160,14 +1192,18 @@ function shelf() {
       thumbs[icon] ||= renderThumbs([icon])[icon];
       b.querySelector("img").src=thumbs[icon];
     }
+    if(!full && i>1)b.querySelector("small").textContent="Full Game";
     b.onclick = () => switchJar(i);
   }
+  shelfView=liveShelf(stage.renderer,[...document.querySelectorAll("[data-live]")],saveState.jars,tint,saveState.reduced);
   $("name-jar").onclick=nameJar;
   $("new-slot").onclick=()=>{
+    if(!full)return post("store");
     saveState.jars.push({log:[],stamps:[],recipes:[]});
     if (!switchJar(saveState.jars.length-1)) saveState.jars.pop();
   };
   $("all-pieces").onclick=()=>{
+    if(!full)return post("store");
     saveState.allPieces=!saveState.allPieces;
     if(!story())refreshTray();
     shelf();
@@ -1218,19 +1254,84 @@ function cameras() {
     Object.assign(stage.orbit,{az,pol,dist}); stage.orbit.target.set(0,y,0); closeSheet();
   };
 }
+// Little kitchen. Ingredients stay in place, so serving is repeatable.
 const recipeBook = [
-  ["Rain picnic","Berry bowl on a stump in Rain","picnic",0],
-  ["Warm loaf","Dough in the oven, then tap the door","loaf",3],
-  ["Butter toast","Loaf and butter on one rack","toast",3],
-  ["Jam tart","Dough and jam in the same oven, then tap","tart",3],
+  ["Rain picnic","Berry bowl on a stump in Rain","picnic",0,"stump",["berry_bowl"]],
+  ["Warm loaf","Dough in the oven, then tap the door","loaf",3,"oven",["dough"]],
+  ["Butter toast","Loaf and butter on one rack","toast",3,"rack",["loaf","butter"]],
+  ["Jam tart","Dough and jam in the same oven, then tap","tart",3,"oven",["dough","jam"]],
 ];
-function recipes() {
+const serves = new THREE.Group();
+const vapour = new THREE.MeshBasicMaterial({color:"#fff5d7",transparent:true,depthWrite:false});
+const puff = new THREE.SphereGeometry(.017,8,6);
+const steam=Array.from({length:4},()=>new THREE.Mesh(puff,vapour));
+const treats=new Map();
+let serving=null;
+function serve(rec,key){
+  const parent=props.get(rec.id)?.obj;
+  if(!parent)return;
+  serves.removeFromParent();serves.clear();
+  if(key==="loaf" || key==="tart"){
+    if(!treats.has(key))treats.set(key,buildProp(key));
+    serves.add(treats.get(key));
+  }
+  if(key!=="picnic")serves.add(...steam);
+  serves.position.set(key==="coffee"?-.112:0,key==="coffee"?.145:key==="toast"?.23:key==="picnic"?.28:.36,0);
+  parent.add(serves);
+  serving={rec,key,t:0};
+  if(world().resident && key!=="coffee")wildlife.celebrate(key==="picnic"?3:key==="loaf"?1:key==="toast"?2:3);
+}
+function kitchenFrame(dt){
+  if(!serving)return;
+  const {key,rec}=serving, t=serving.t+=dt;
+  if(t>3 || props.get(rec.id)?.obj!==serves.parent){
+    serves.removeFromParent();serving=null;return;
+  }
+  serves.scale.setScalar(saveState.reduced?1:Math.min(1,t*4,(3-t)*3));
+  vapour.opacity=saveState.reduced?0:.52*Math.min(1,3-t);
+  steam.forEach((o,i)=>{
+    const u=(t*.73+i*.25)%1;
+    o.position.set(Math.sin(6*u+i)*.032,.102+u*.19,0);
+    o.scale.setScalar(.3+Math.sin(u*Math.PI));
+  });
+}
+function recipes(){
   sheet("recipes",'<p class="eyebrow">Little kitchen</p><h2>Recipe book</h2>'+
-    recipeBook.map(([title,desc,key,home])=>{
+    recipeBook.map(([title,desc,key,home],i)=>{
       const ready=saveState.jars.some(j=>j.recipes.includes(key));
-      return `<button class="entry" data-kitchen="${home}"><span>${ready?"✓":"?"}</span><div><b>${title}</b><br>${desc}<br><small>${worlds[home].name}</small></div></button>`;
+      const icon=key==="picnic"?"berry_bowl":key==="toast"?"butter":key;
+      thumbs[icon] ||= renderThumbs([icon])[icon];
+      return `<button class="entry" data-kitchen="${i}"><span><img alt="" src="${thumbs[icon]}" style="filter:${ready?"none":"brightness(.18)"}"></span><div><b>${ready?"✓ ":""}${title}</b><br>${desc}<br><small>${worlds[home].name}</small></div></button>`;
     }).join("")+'<button class="primary" data-close>Done</button>');
-  for (const b of document.querySelectorAll("[data-kitchen]")) b.onclick=()=>switchJar(Number(b.dataset.kitchen));
+  for(const b of document.querySelectorAll("[data-kitchen]"))b.onclick=()=>cook(Number(b.dataset.kitchen));
+}
+function cook(index){
+  const [title,desc,key,home,base,parts]=recipeBook[index];
+  if(!full && home>1)return post("store");
+  if(story() && saveState.slot!==home && !switchJar(home))return;
+  rescan();
+  const stations=habitat.of(base).map(r=>({r,types:children(r.id).map(c=>c.rec.t)}));
+  const match=stations.sort((a,b)=>parts.filter(t=>b.types.includes(t)).length-parts.filter(t=>a.types.includes(t)).length)[0];
+  const need=!match?base:parts.find(t=>!match.types.includes(t));
+  const rain=key==="picnic" && !habitat.facts.rain;
+  const conflict=match && (key==="loaf" && match.types.includes("jam") ||
+    need && match.types.length>=PROPS[base].sockets.length);
+  const locked=need && !available().includes(need);
+  const hint=locked?"Earn "+PROPS[need].name+" in "+worlds[home].name+" first.":
+    conflict?"Make room by moving "+PROPS[match.types.find(t=>!parts.includes(t))].name+" off the "+PROPS[base].name+".":
+    need?"Add "+PROPS[need].name+(match?" to the same "+PROPS[base].name:"")+".":rain?"Choose Rainy Night.":"Everything is ready. You can keep all your ingredients.";
+  sheet("cook",`<p class="eyebrow">Little kitchen</p><h2>${title}</h2><p>${desc}</p><p class="card-text">${hint}</p>
+    <button class="primary" id="serve">${locked||conflict?"Back to jar":need?"Find "+PROPS[need].name:rain?"Change weather":"Serve"}</button>
+    <button class="text" id="back-recipes">All recipes</button>`);
+  $("back-recipes").onclick=recipes;
+  $("serve").onclick=()=>{
+    closeSheet();
+    if(locked||conflict)return;
+    if(need || rain)return findItem(need||"mood");
+    if(base==="oven")tapProp(match.r.id);
+    else {serve(match.r,key);sfx.chime();toast(title+" served");}
+    updateOrder();
+  };
 }
 $("mist").onclick = () => {
   const plants = [...props.values()].filter(p=>p.rec.mists);
@@ -1252,6 +1353,7 @@ $("home").onclick=shelf;
 $("menu").onclick = () => {
   sheet("menu",`<h2>Little Jar Worlds</h2>
     <button class="primary" id="shelf">Your shelf</button>
+    ${native?`<button class="ghost" id="store">${full?"Restore purchases":"Full Game & restore"}</button><button class="ghost" id="privacy">Privacy · v${appVersion}</button>`:""}
     <button class="ghost" id="relax">Relax &amp; focus</button>
     <button class="ghost" id="views">Camera views</button>
     <button class="ghost" id="kitchen">Recipe book</button>
@@ -1264,6 +1366,7 @@ $("menu").onclick = () => {
     <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
     <button class="ghost danger" id="m-new">Empty this jar</button>
     <button class="text" data-close>Close</button>`);
+  if(native){$("store").onclick=()=>post("store");$("privacy").onclick=()=>post("privacy");}
   $("shelf").onclick = shelf;
   $("relax").onclick=openRelax;
   $("views").onclick=cameras;
@@ -1344,6 +1447,7 @@ $("blur").oninput = () => { stage.blur = Number($("blur").value); };
 $("photo-save").onclick = () => {
   stage.render();
   recordVisitor();
+  if(native)return post("picture",canvas.toDataURL());
   canvas.toBlob((b) => {
     if (!b) return;
     const a = document.createElement("a");
@@ -1354,12 +1458,15 @@ $("photo-save").onclick = () => {
 };
 
 // ---------- frame ----------
+let painted=false;
 let last = performance.now(), acc = 0;
 const fpsEl = $("fps"), showFps = new URLSearchParams(location.search).has("fps");
 fpsEl.hidden = !showFps;
 const perf = { frames: 0, time: 0, worst: 0, samples: [] };
 function frame(now) {
+  if(suspended){last=now;requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if(shelfView){shelfView.draw(now);return requestAnimationFrame(frame);}
   if (replay) stepReplay(dt);
   // pour at a fixed 60 ticks a second so the log replays exactly
   acc += dt;
@@ -1399,7 +1506,7 @@ function frame(now) {
       setGrowth(obj,rec.t,rec.stage,rec.sc);
     }
     if (rec.t==="bridge" && pond.at(rec.x,rec.z)) obj.position.y=pond.at(rec.x,rec.z);
-    if (rec.t==="geode") setPropLight(obj,rec.on,stage.night,t);
+    if (rec.t==="geode" || rec.t==="oven") setPropLight(obj,rec.on,stage.night,t);
     if (def.resident || obj.userData.pop) {
       let off = 0, sy = 1;
       if (def.resident) { sy = 1 + Math.sin(t * 2.2 + rec.id) * 0.03; }
@@ -1415,11 +1522,13 @@ function frame(now) {
   }
   if (!replay && habitat) {
     wildlife.resident(dt,habitat,story() && jar().stamps.length > 0 && !habitat.of("frog").length,world().resident);
+    wildlife.full=full;
     wildlife.update(dt,habitat,saveState.journal,photo || relaxing || !$("veil").hidden || !!carry || !!mode || document.hidden,
       id => { toast(guestName(wildlife.current)+" stopped by!"); sfx.chime(); });
     $("visitor").hidden = !wildlife.guest;
     if (wildlife.guest) $("visitor").textContent = "Photograph "+guestName(wildlife.current);
   }
+  kitchenFrame(dt);
   lamps.sort((a, b) => a.pos.distanceToSquared(stage.orbit.target) - b.pos.distanceToSquared(stage.orbit.target));
   stage.setLamps(lamps);
   sfx.rain(stage.mood.rain);
@@ -1427,6 +1536,7 @@ function frame(now) {
   stage.update(dt);
   GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
   stage.render();
+  if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
   // frame timing
   perf.frames++; perf.time += dt; perf.worst = Math.max(perf.worst, dt);
@@ -1446,11 +1556,51 @@ function pop(obj) { if(!saveState.reduced) obj.userData.pop = 0.001; }
 window.addEventListener("resize", () => stage.resize());
 
 // ---------- start ----------
-load();
-buildTray();
-setTab("ground");
-updateOrder();
-requestAnimationFrame(frame);
+function start() {
+  load();
+  buildTray();
+  setTab("ground");
+  updateOrder();
+  requestAnimationFrame(frame);
+}
+if (native) {
+  let started=false;
+  window.JarHost={
+    start(text,access,version) {
+      if(started)return;
+      started=true;
+      full=access;
+      appVersion=version;
+      nativeSave=text && JSON.parse(text);
+      start();
+    },
+    lifecycle(active) {
+      if(!started)return;
+      suspended=!active;
+      if(!active){ endPour(); save(); }
+      sfx.setMuted(!active || saveState.muted);
+    },
+    access(value) {
+      if(!started || full===value)return;
+      full=value;
+      endCarry();
+      wildlife.hide();
+      if(!full && saveState.slot>1) switchJar(0);
+      else {refreshTray(); closeSheet();}
+      toast(full?"All homes unlocked":"Woodland and Free Build are ready");
+    },
+    back(){
+      if(!$("veil").hidden)closeSheet();
+      else if(photo)$("photo-done").click();
+      else if(relaxing)stopRelax();
+      else if(replay)stopReplay();
+      else if(carry)endCarry();
+      else if(selected!=null)select(null);
+      else {save();post("exit");}
+    }
+  };
+  post("ready");
+} else start();
 
 // for dev scripts
 window.__ljw = { renderThumbs, stage, ground, props, get log() { return log; }, set log(v) { log = v; }, push, rebuild, apply, perf, startReplay, PROPS, nextId: () => nextId, groupUp: () => ++group, orderState: () => checklist(cards[0], habitat.facts).map(c => c.ok),

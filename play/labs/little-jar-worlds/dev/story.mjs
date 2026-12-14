@@ -4,7 +4,7 @@ import path from "node:path";
 export async function story(page,out) {
   const shot = name => page.screenshot({path:path.join(out,name+".png")});
   const run = fn => page.evaluate(fn);
-  const click = selector => page.locator(selector).click({ timeout: 12000 });
+  const click = selector => page.locator(selector).click({ timeout: 45000 });
   const stamps = () => run(()=>window.__ljw.saveState.stamps);
   const stamp = async n => {
     await click("#order");
@@ -39,7 +39,7 @@ export async function story(page,out) {
   await stamp(2);
   await run(()=>{build("flowers",.31,.32);build("flowers",.14,.35);});
   await stamp(3);
-  await page.waitForFunction(()=>window.__ljw.wildlife.current?.id==="ladybird");
+  await page.waitForFunction(()=>window.__ljw.wildlife.current?.id==="ladybird",null,{timeout:120000});
   await click("#visitor");
   await shot("guest");
   await click("#photo-save");

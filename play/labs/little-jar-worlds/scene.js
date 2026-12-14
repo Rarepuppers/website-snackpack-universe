@@ -6,6 +6,7 @@
 // Both tiers get sunbeams, desk caustics, lamp light pools, wind and sparkle.
 import * as THREE from "./vendor/three.module.min.js";
 import { R, FLOOR } from "./ground.js";
+import { bounce } from "./lighting.js";
 import { Room, woodTexture } from "./room.js";
 
 // sunDir points from the jar towards the light (the window is behind the jar, -z)
@@ -70,6 +71,8 @@ export class Stage {
 
     this.buildLights();
     this.room = new Room(this.scene);
+    this.weights=new THREE.Vector4(1,0,0,0);
+    bounce(this.room.wallMat,true,this.weights);
     this.buildDesk();
     this.buildJar();
     this.buildDial();
@@ -107,6 +110,7 @@ export class Stage {
   buildDesk() {
     this.scene.fog = new THREE.Fog("#efe2cc", 10, 28);
     const desk = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 12), [null, null, null, null, null, null].map(() => new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.6 })));
+    for(const mat of desk.material)bounce(mat,false,this.weights);
     desk.position.set(0, -0.25, -2);
     desk.receiveShadow = true;
     this.scene.add(desk);
@@ -436,6 +440,9 @@ export class Stage {
   }
   setMood(i, instant = false) {
     this.moodIndex = ((i % MOODS.length) + MOODS.length) % MOODS.length;
+    this.fromWeights=this.weights.clone();
+    this.targetWeights=new THREE.Vector4(0,0,0,0).setComponent(this.moodIndex,1);
+    if(instant)this.weights.copy(this.targetWeights);
     this.moodFrom = Stage.flat(this.mood);
     this.moodTo = MOODS[this.moodIndex];
     this.moodT = instant ? 1 : 0;
@@ -448,8 +455,8 @@ export class Stage {
     this.sun.position.copy(m.sunDir).normalize().multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
     this.sun.target.position.set(0, 0.6, 0);
     this.hemi.color.copy(m.hemiSky); this.hemi.groundColor.copy(m.hemiGround); this.hemi.intensity = m.hemiI;
-    this.fill.color.set(this.shape===3 ? "#aec7ff" : "#ffce97");
-    this.fill.intensity = m.night * (this.shape===2 ? 2.4 : this.shape===3 ? 1.28 : .68);
+    this.fill.color.set(["#ffe9c4","#ffba73","#ffce97","#91e6ee"][this.shape]||"#ffe9c4");
+    this.fill.intensity =  .24+m.night * (this.shape===2 ? 1.85 : this.shape===3 ? 1.42 : this.shape===1 ? 1.18 : .68);
     this.room.update(m, this.time);
     this.scene.fog.color.copy(m.fog);
     this.scene.background = this.scene.fog.color;
@@ -498,6 +505,7 @@ export class Stage {
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / 1.2);
       const e = this.moodT * this.moodT * (3 - 2 * this.moodT);
+      this.weights.lerpVectors(this.fromWeights,this.targetWeights,e);
       this.mood = this.blendMood(this.moodFrom, this.moodTo, e);
     }
     this.applyMood();

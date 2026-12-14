@@ -1,6 +1,5 @@
 import { install } from "./miniatures.js";
-import { sculpt } from "./sculpt.js";
-import { meshes } from "./woodland-mesh.js";
+import { sculpt, meshes } from "./sculpt.js";
 // Procedural and sculpted props share a pivot at the bottom
 // centre, metric-ish size (1 unit = about 10 cm), named sockets.
 //

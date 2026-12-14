@@ -44,7 +44,7 @@ export class Room {
       x.fillStyle = "rgba(140,160,110,0.35)";
       for (let i = 0; i < 12; i++) { const px = (i * 53) % w, py = (i * 97) % h; x.beginPath(); x.ellipse(px, py, 3, 6, 0.6, 0, 6.3); x.fill(); }
     }, [6, 3]);
-    const wallMat = std("#ffffff", { map: paper });
+    const wallMat = this.wallMat = std("#ffffff", { map: paper });
     const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
     const top = 11, bottom = -7, L = -12, Rr = 12, back = W.z, front = 13;
     // back wall in four pieces around the window opening

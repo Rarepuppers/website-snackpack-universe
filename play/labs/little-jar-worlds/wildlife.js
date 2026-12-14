@@ -1,4 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
+import { residentModel } from "./sculpt.js";
 import { buildProp } from "./props.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 import { guests as visitors } from "./chapters.js";
@@ -56,7 +57,9 @@ function mergeParts(group) {
   if (parts.length) group.add(new THREE.Mesh(mergeGeometries(parts),
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,emissive:"#2a2118"})));
 }
-function animal(id) {
+export function animal(id) {
+  const residentMesh=residentModel(id.toLowerCase());
+  if(residentMesh)return residentMesh;
   if (["snail","ladybird","moth","firefly"].includes(id)) return insect(id);
   const g = new THREE.Group(), head = new THREE.Group();
   const ink="#291e2a", beige="#f7d79e", amber="#eda334", pink="#fa9587";
@@ -258,7 +261,7 @@ export class Wildlife {
     if (e > (a === 1 ? 1.36 : 4)) this.action = -1;
   }
   update(dt, scene, journal, paused, announce) {
-    const possible = visitors.filter(v => (!v.base || journal[v.base]) && eligible(v,scene.facts));
+    const possible = visitors.filter((v,i) => (this.full || i<4) && (!v.base || journal[v.base]) && eligible(v,scene.facts));
     if (paused) return;
     if (this.pin && possible.some(v => v.id === this.pin)) {
       if (this.guest) this.hide();
