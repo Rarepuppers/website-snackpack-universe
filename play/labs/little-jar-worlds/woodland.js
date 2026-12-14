@@ -98,7 +98,7 @@ export function survey(props, ground, pond, mood) {
 }
 
 export const eligible = (visitor, facts) =>
-  Object.entries(visitor.needs).every(([key, n]) => facts[key] >= n);
+  (visitor.id==="newt"&&facts.darkShelter)||Object.entries(visitor.needs).every(([key, n]) => facts[key] >= n);
 
 // Growth time advances separately from construction and never goes backwards.
 const hour = 3600000, mistBonus = hour/2;

@@ -1,3 +1,4 @@
+import {studio} from "./atelier.js";
 // All measurements are in jar units. Merge the coloured parts in props.js,
 // so even the little books and pastry toppings share one draw per object.
 export function install(B,P,{part,box,cyl,sph,cone,ico,leaf,ring}) {
@@ -559,4 +560,5 @@ export function install(B,P,{part,box,cyl,sph,cone,ico,leaf,ring}) {
     for(let i=0;i<9;i++)slab(.014*i-.056,.07+.006*i,0,.015,.012*i+.004,.013,oak);
     ball(0,.08,0,.016,.017,.016,gold);
   },{...small,sound:"stone"});
+  studio({add,ball,slab,drum,loop,legs,jar,petal,daisyHead,food,plant,small});
 }

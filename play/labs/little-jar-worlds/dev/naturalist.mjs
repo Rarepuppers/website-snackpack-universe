@@ -51,3 +51,12 @@ for(let i=0;i<3;i++)growth(mint,1000,true);
 assert.equal(growth(mint,1000+hour/2,true),1);
 assert.deepEqual(mint.mists,[3,1]);
 assert.equal(nextGrowthAt(mint,1),1000+2*hour);
+
+import {newPatch} from "../propagation.js";
+const moss={t:"buttons",p:null,x:0,z:0,sc:1,family:"test"};
+const bank={topMaterialAt:()=>"peat"};
+const dry={at:()=>0};
+assert.equal(newPatch(moss,[moss],bank,{at:()=>1},.94),undefined);
+assert.equal(newPatch(moss,[moss],bank,dry,.94).parent,"test");
+assert.equal(newPatch(moss,[moss,{...moss,sc:4}],bank,dry,.94),undefined);
+console.log("Propagation respects water, occupancy and parent lineage");

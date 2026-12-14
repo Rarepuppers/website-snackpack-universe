@@ -61,7 +61,7 @@ export function fieldActors(stage){
 export function section(canvas,ground,pond,point,hidden,reduced,plants=[],tone=0){
   const c=canvas.getContext("2d"),z=point?.z||0;
   const radius=Math.sqrt(Math.max(.01,ground.radius**2-z*z));
-  const colors={mud:"#453430",clay:"#bc613a",soil:"#704432",pebbles:"#ae9983",sand:"#e6bd73",moss:"#829f41"};
+  const colors={gravel:"#b29d83",charcoal:"#433b42",duff:"#a16c36",volcanic:"#763733",peat:"#49312b",compost:"#795339",mud:"#453430",clay:"#bc613a",soil:"#704432",pebbles:"#ae9983",sand:"#e6bd73",moss:"#829f41"};
   // Fit the vertical scale to this particular section so a shallow
   // crossing still shows both banks, the waterline and any stacked pours.
   const cells=Array.from({length:600},(_,i)=>ground.cell((i/300-1)*radius,z));
@@ -86,7 +86,10 @@ export function section(canvas,ground,pond,point,hidden,reduced,plants=[],tone=0
       c.fillStyle=l.m==="moss"?"#acd55d":"#ab7e56";
       c.fillRect(i,y,1,Math.min(5,h));
       if(h>12&&i%8===0){
-        c.fillStyle="#44261380";c.fillRect(i-3,y+6+(i*17)%(h-10),4,4);
+        if(["gravel","pebbles","volcanic"].includes(l.m)){
+          c.fillStyle=i%16?"#f0d3ab99":"#33232999";c.beginPath();
+          c.ellipse(i,y+6+(i*17)%(h-10),4,2.6,i*.19,0,Math.PI*2);c.fill();
+        }else{c.fillStyle="#44261380";c.fillRect(i-3,y+6+(i*17)%(h-10),4,4);}
       }
     }
     c.fillStyle="#523427";c.fillRect(i,0,1,90);

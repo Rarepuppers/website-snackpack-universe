@@ -44,13 +44,13 @@ export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 :
 
 export function snip(){if(ctx){tick(4200,.055,.23);tick(1820,.085,.14);}}
 export function inspect(){if(ctx)tone(1450,.17,.052,"sine",.76);}
-const POUR = { mud:[350,.41], clay:[1180,.28], sand: [3200, 0.22], pebbles: [1800, 0.3], soil: [700, 0.32], moss: [1400, 0.12], smooth: [900, 0.1], scoop: [600, 0.2] };
+const POUR = { gravel:[2100,.29],charcoal:[870,.26],duff:[1600,.13],volcanic:[940,.32],peat:[420,.24],compost:[740,.27], mud:[350,.41], clay:[1180,.28], sand: [3200, 0.22], pebbles: [1800, 0.3], soil: [700, 0.32], moss: [1400, 0.12], smooth: [900, 0.1], scoop: [600, 0.2] };
 export function pour(m, on) {
   if (!ctx) return;
   const [f, g] = POUR[m] || POUR.sand, t = ctx.currentTime;
   pourFilter.frequency.setTargetAtTime(f, t, 0.03);
   pourGain.gain.setTargetAtTime(on ? g : 0, t, on ? 0.05 : 0.12);
-  if (on && m === "pebbles" && Math.random() < 0.5) tick(2200 + Math.random() * 1800, 0.05, 0.03);
+  if (on && (m === "pebbles"||m==="gravel") && Math.random() < 0.5) tick(2200 + Math.random() * 1800, 0.05, 0.03);
 }
 export function rain(level) { if (ctx) rainGain.gain.setTargetAtTime(level * 0.18, ctx.currentTime, 0.4); }
 
@@ -90,6 +90,9 @@ const tunes = [
   [0,3,7,10,14,12,10,7,5,8,12,15,12,10,7,3],
   [0,7,4,9,7,12,11,7,5,9,7,14,12,9,7,4],
   [0,7,12,14,15,14,10,7,3,10,14,19,15,12,7,5],
+  [0,2,7,9,14,12,9,7,4,7,14,16,12,7,4,2],
+  [0,3,7,8,12,8,7,3,5,7,10,15,12,10,7,3],
+  [0,7,11,14,16,19,16,14,9,12,16,14,11,7,4,7],
 ];
 let nextCall=4;
 export function nature(dt,night,wet){

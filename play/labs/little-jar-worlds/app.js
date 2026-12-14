@@ -14,7 +14,10 @@ import { workbench } from "./workbench.js";
 import { liveShelf } from "./shelf.js";
 import { dress, shapes, floorFor } from "./vessels.js";
 import { Pond } from "./pond.js";
-import { Wildlife } from "./wildlife.js";
+import {families,sources,settle,nurseryScene,sightings} from "./cycles.js";
+import { Wildlife,animal } from "./wildlife.js";
+import {newPatch,spreads} from "./propagation.js";
+import {gardens,homeOf,migrateHomes,shapeFor,moodFor} from "./habitats.js";
 import { worlds, catalogue, inspect, chapterChecks, guests as visitors } from "./chapters.js";
 import { collect, level, ranks, finishes, specimens } from "./naturalist.js";
 import { advancePlants, plantHours, cards, survey, checklist as woodlandChecks, growth, nextGrowthAt, eligible } from "./woodland.js";
@@ -62,6 +65,7 @@ stage.scene.add(jarRoot);
 let RIM = rimSockets();
 let pond = new Pond(ground);
 const wildlife = new Wildlife(stage, ground, pond);
+const drawNursery=nurseryScene(THREE,stage.scene,animal);
 wildlife.lampPosition = r => props.get(r.id).obj.getWorldPosition(new THREE.Vector3());
 
 // ---------- moss shells over the ground surface ----------
@@ -121,7 +125,7 @@ let contactDirty=true;
 let habitat, changed = true, redo = [], relaxing = false;
 let clockOffset = 0, lastGrowth = 0;
 const growthTime = () => Math.max(saveState.clock, Date.now() + clockOffset);
-const slotType = () => saveState.slot < worlds.length ? saveState.slot : 1;
+const slotType = () => homeOf(jar(),saveState.slot);
 const world = () => worlds[slotType()];
 const jar = () => saveState.jars[saveState.slot];
 const story = () => !!world().resident;
@@ -244,7 +248,7 @@ function push(ev) {
   if (ev.k === "add" && PROPS[ev.t].tags.includes("plant")) {
     ev.family ||= newFamily();
     ev.pattern ||= "Speckle";
-    ev.hours=plantHours(ev.t); ev.sun=[];
+    ev.hours=jar().source===3&&pond.cells.length&&["lily_pad","lotus","reed","rush","cattail","papyrus","waterbloom"].includes(ev.t)?2:plantHours(ev.t); ev.sun=[];
     ev.planted = growthTime(); ev.sprout = !!ev.cutting || saveState.sprout; ev.mists = [0,0];
   }
   if(["pour","add","water"].includes(ev.k) && (!log.length||log.every(e=>e.k==="mood")))ev.started=growthTime();
@@ -261,10 +265,10 @@ function resetWorld() {
   props.clear();scatter(ground,pond,props,{plain:true});
   profile(!!jar().wide);
   ground.reset(); pond.clear(); changed = true;
-  const shape=jar().wide?0:story()?Math.max(0,slotType()-1):(jar().shape||0);
+  const shape=jar().wide?0:story()?shapeFor(slotType()):(jar().shape||0);
   dress(stage,shape);
   GROUND_U.uFloor.value = floorFor(shape);
-  stage.setMood([0,0,2,1,3][slotType()], true);
+  stage.setMood(moodFor(slotType()), true);
   nextId = 1;
   select(null);
 }
@@ -292,8 +296,13 @@ function save() {
   if(!replay && jar().shrimpBrood){
     syncBrood(jar().shrimpBrood,pond.cells.some(q=>ground.topMaterialAt(q.x,q.z)==="mud"),saveState.clock);
   }
+  const priorFinds=saveState.naturalist?.finds.length;
   if(!replay)collect(saveState,props.values(),r=>growth(r,saveState.clock)===2,
     cycle=>phase(cycle.start,saveState.clock)===3);
+  if(priorFinds!=null&&saveState.naturalist.finds.length>priorFinds){
+    saveState.newFind=saveState.naturalist.finds.at(-1);
+    if(!saveState.reduced)$("home").animate([{transform:"scale(1)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:550});
+  }
   try {
     saveState.savedAt=Math.max(Date.now(),(saveState.savedAt||0)+1);
     if(native) post("save",saveState);
@@ -342,7 +351,7 @@ function load() {
       }
     }
   } catch { unreadable = true; }
-  while (saveState.jars.length < worlds.length) saveState.jars.push({log:[]});
+  migrateHomes(saveState.jars);
   saveState.jars[0].stamps = saveState.stamps;
   if (saveState.portrait) {
     saveState.jars[0].portrait = saveState.portrait;
@@ -818,7 +827,7 @@ window.addEventListener("keydown", (e) => {
 // ---------- tray ----------
 function buildTray() {
   const gt = $("tools-ground");
-  for (const id of ["soil","moss","water","mud","clay","sand","pebbles","smooth","scoop"]) {
+  for (const id of ["soil","moss","water","mud","clay","sand","pebbles","gravel","charcoal","duff","volcanic","peat","compost","smooth","scoop"]) {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.tool = id;
     const sw = MATERIALS[id] ? `<i class="swatch" style="--c:${MATERIALS[id].color};--c2:${MATERIALS[id].alt}"></i>` : `<i class="swatch ${id}"></i>`;
@@ -995,6 +1004,8 @@ function rescan() {
   habitat = inspect(survey(props,ground,pond,MOODS[stage.moodIndex].id),props,pond,jar().recipes);
   $("order").setAttribute("aria-label",story()?world().resident+"’s postcard":"Your shelf");
   if(!replay){
+    habitat.facts.redBed=+(ground.coverage("clay")>0||ground.coverage("volcanic")>0);
+    settle(jar(),habitat,growthTime());
     tinyActors.settle(ground,pond,habitat);
     surveyNow=evidence(slotType(),habitat,pond);
     const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
@@ -1042,7 +1053,7 @@ function firstJarMenu() {
   if (saveState.firstJar==="done") {
     sheet("starter",`<h2>Life in Woodland</h2>
       <p>Rain on moss brought a snail. Leave a lantern lit in the rain for a moth, or try a pond at dusk for a firefly.</p>
-      <p>Choose Plant as sprouts before planting. A new stage takes four hours. Select a mature plant and tap Cutting to grow it wild or trim it.</p>
+      <p>Choose Plant as sprouts before planting. A new stage takes two, four or six hours. Check the Plant clock for free sunshine. Select a mature plant and tap Cutting to grow it wild or trim it.</p>
       <p>Finish Fern’s six letters, then try leaf litter near water. Look for worms under Life in the jar.</p>
       <button class="primary" data-close>Keep growing</button>`);
     return;
@@ -1135,7 +1146,7 @@ function updateOrder() {
   const card = activeCard(), checks = card ? checklist(card,habitat.facts) : [];
   const next = checks.find(c => !c.ok);
   const n = jar().stamps.length;
-  $("order-count").textContent = story() ? (next ? n+"/6" : card ? "Stamp" : "6/6") : String(saveState.slot===1?1:saveState.slot-3);
+  $("order-count").textContent = story() ? (next ? n+"/6" : card ? "Stamp" : "6/6") : String(saveState.jars.slice(0,saveState.slot+1).filter((j,i)=>homeOf(j,i)===1).length);
   $("order").classList.toggle("complete",!next);
   $("sender").textContent = story() ? world().resident : "Shelf";
   $("coach").hidden = !card || (!saveState.guide && !!next);
@@ -1246,7 +1257,7 @@ function stamp(card) {
   save();
   $("reward").hidden = false;
   $("reward").innerHTML = '<b>'+(index === 0 ? world().resident+" moved in!" : index === 5 ? "Story complete!" : card.title+" ✓")+
-    '</b><span>New · '+card.gives.map(id=>PROPS[id].name).join(" + ")+'</span>';
+    '</b><span>New · '+card.gives.map(id=>PROPS[id].name).join(" + ")+(!index&&slotType()>1?" + home kit":"")+'</span>';
   clearTimeout(rewardTimer);
   rewardTimer = setTimeout(() => { $("reward").hidden = true; },5200);
   $("reward").onclick = () => { $("reward").hidden = true; findItem(card.gives[0]); };
@@ -1275,10 +1286,12 @@ function album() {
     <img class="print" alt="Completed jar" id="portrait">
     <p class="card-text">${world().note} — ${world().resident}</p>
     <button class="primary" id="next-study">New pieces &amp; field notes</button>
+    ${slotType()===0?'<button class="ghost" id="after-pond">Try a firefly pond in Free Build</button>':""}
     <button class="ghost" id="moments">Revisit a memory</button>
     <button class="ghost" data-close>Keep building</button>`);
   $("portrait").src = jar().portrait || snapshot();
   $("next-study").onclick=lifeMenu;
+  if($("after-pond"))$("after-pond").onclick=()=>{if(switchJar(1))pondMenu()};
   $("moments").onclick = () => {
     const cards=world().cards;
     sheet("memories",'<h2>'+world().resident+'’s letters</h2>'+cards.map((c,i)=>`<button class="ghost" data-index="${i}">${c.title}</button>`).join("")+'<button class="primary" data-close>Done</button>');
@@ -1295,7 +1308,10 @@ function waterMenu(){
   let choice=prior;
   sheet("water",`<h2>Water colour</h2><p>Preview a tint for all pools. It won't change who visits.</p>
     ${["Clear","Pond","Amber"].map((name,i)=>'<button data-tint="'+i+'" class="ghost">'+name+'</button>').join("")}
-    <button class="primary" id="tint-save">Keep colour</button><button class="text" data-close>Cancel</button>`);
+    <h3>Water source</h3><p class="note">Choose a source independently of colour. Select Clear to return to plain water.</p>
+    <select id="source" style="width:100%;font:inherit;padding:10px">${sources.map(([name],i)=>'<option value="'+i+'" '+((j.source||0)===i?"selected":"")+'>'+name+'</option>').join("")}</select>
+    <p id="source-hint"></p>
+    <button class="primary" id="tint-save">Keep water</button><button class="text" data-close>Cancel</button>`);
   const selectTint=i=>{
     choice=i;
     for(const b of document.querySelectorAll("[data-tint]"))b.className=+b.dataset.tint===i?"primary":"ghost";
@@ -1303,7 +1319,9 @@ function waterMenu(){
   };
   for(const b of document.querySelectorAll("[data-tint]"))b.onclick=()=>selectTint(+b.dataset.tint);
   selectTint(prior);
-  $("tint-save").onclick=()=>{j.waterTone=choice;save();closeSheet();};
+  $("source").onchange=()=>$("source-hint").textContent=sources[+$("source").value][1];
+  $("source").onchange();
+  $("tint-save").onclick=()=>{j.waterTone=choice;j.source=+$("source").value;rescan();save();closeSheet();};
 }
 let waterPreview;
 function studioMenu(){
@@ -1312,7 +1330,7 @@ function studioMenu(){
   sheet("studio",'<h2>Dress the jar</h2><p class="note">The dial still sets story conditions. These touches are just for looks.</p>'+
     rows.map(([key,label,list])=>'<label>'+label+' <select id="'+key+'">'+list.map((name,i)=>
       '<option value="'+i+'" '+(i===(j[key]||0)?"selected ":"")+(key==="trim"&&i===1&&stage.shape?"disabled":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+
-    '<button class="ghost" id="water-looks">Water colour · Clear, Pond or Amber</button><button class="ghost" id="album-edit">Four views · seasonal album</button><button class="primary" data-close>Done</button>');
+    '<button class="ghost" id="water-looks">Water source &amp; colour</button><button class="ghost" id="album-edit">Four views · seasonal album</button><button class="primary" data-close>Done</button>');
   for(const [key] of rows)$(key).onchange=()=>{j[key]=Number($(key).value);dirtySave();};
   $("water-looks").onclick=waterMenu;
   $("album-edit").onclick=albumEditor;
@@ -1472,12 +1490,12 @@ function journal() {
     if([wildlife.current,wildlife.companion].includes(v) && wildlife.guest)return "Visiting now";
     return eligible(v,habitat.facts)?"Habitat ready · tap to watch":"Try this habitat";
   };
-  sheet("journal",`<p class="eyebrow">${visitors.filter(v=>!v.base && pages[v.id]).length}/12 species · ${visitors.filter(v=>v.base && pages[v.id]).length}/4 rare colours</p><h2>Field Journal</h2>
+  sheet("journal",`<p class="eyebrow">${visitors.filter(v=>!v.base && pages[v.id]).length}/${visitors.filter(v=>!v.base).length} species · ${visitors.filter(v=>v.base && pages[v.id]).length}/4 rare colours</p><h2>Field Journal</h2>
     <button class="ghost" id="observations">Life in the jar · studies &amp; nursery</button>
     <button class="ghost" id="tiny">Tiny neighbours · ${neighbours.filter(([id])=>saveState.tiny?.[id]).length}/3${neighbours.some(([id])=>!saveState.tiny?.[id]&&tinyHere[id])?" · Look now":""}</button>
     <button class="ghost" id="journal-soil">${surveyNow.worm?"Worm trail found":"Find a worm"} · Under the moss</button>
     <p class="note">Visitors come to your habitat. Tap a guest to watch for it, then save a photo.</p>
-    ${visitors.map((v,i)=>`<button class="entry" data-visit="${v.id}"><span>${pages[v.id]?'<img alt="">':"?"}</span><div><b>${guestName(v)}</b><br><strong class="habitat-state">${condition(v,i)}</strong>${v.hint}${pages[v.id]?"<br>"+notes[v.id]:""}</div></button>`).join("")}
+    ${visitors.map((v,i)=>`<button class="entry" data-visit="${v.id}"><span>${pages[v.id]?'<img alt="">':"?"}</span><div><b>${guestName(v)}</b><br><strong class="habitat-state">${condition(v,i)}</strong>${v.hint}${pages[v.id]?"<br>"+(v.note||notes[v.id]):""}</div></button>`).join("")}
     <button class="primary" data-close>Back to jar</button>`);
   $("observations").onclick=lifeMenu;
   $("tiny").onclick=tinyMenu;
@@ -1496,7 +1514,7 @@ function journal() {
     b.onclick = () => {
       if (!pages[id]) return watch();
       sheet("page",`<p class="eyebrow">Field Journal · ${guestName(v)}</p><img id="specimen" class="print" alt="${id}">
-        <p class="card-text">${notes[id]}</p><p class="note">${v.hint}</p>
+        <p class="card-text">${v.note||notes[id]}</p><p class="note">${v.hint}</p>
         <button class="primary" id="again">Photograph again</button>
         <button class="ghost" id="pages">All guests</button>`);
       $("specimen").src = pages[id];
@@ -1577,7 +1595,7 @@ async function panorama(el, slots) {
       ctx.fillText("✦",86+n*172,150);
     }
     ctx.fillStyle="#fff4cf"; ctx.font="italic 26px Georgia";
-    ctx.fillText(worlds[i].resident,86+n*172,331);
+    ctx.fillText(worlds[homeOf(record,i)].resident,86+n*172,331);
   }));
   if (!el.isConnected) return;
   const link=$("save-shelf");
@@ -1614,6 +1632,7 @@ function timeLeft(ms){
 }
 function growingRoom(){
   const now=growthTime(),plants=[...props.values()].map(p=>p.rec).filter(r=>r.mists);
+  const candidates=plants.filter(r=>spreads.includes(r.t)&&r.p==null&&growth(r,now)===2);
   const progress=plants.map(r=>{
     const stage=growth(r,now),left=nextGrowthAt(r,stage)-now;
     return {name:PROPS[r.t].name,stage,left,hours:r.hours||4,id:r.id};
@@ -1623,9 +1642,21 @@ function growingRoom(){
     <button class="primary" id="sun-hour" ${progress.some(p=>p.stage<2)?"":"disabled"}>☀ Give an hour of sunshine</button>
     ${plants.length?`<button class="ghost" id="film">Watch growth replay</button>`:"<p>Choose a plant in Things to start.</p>"}
     <button class="ghost" id="plant-mode">Plant as ${saveState.sprout?"sprouts":"grown plants"}</button>
+    ${candidates.length?'<button class="ghost" id="preserve">Preserve layout · '+(jar().spread?"off":"on")+'</button>':""}
+    ${jar().spread?candidates.map(r=>'<button class="ghost" data-offset="'+r.id+'">Grow a nearby '+PROPS[r.t].name+' · undo anytime</button>').join(""):""}
     ${progress.map(({name,stage,left,hours,id})=>`<button class="plant-row" data-plant="${id}"><b>${name}</b><small>${["Sprout","Growing","Mature"][stage]} · ${hours}h per stage</small>
       ${stage<2?`<progress value="${Math.max(0,1-left/(hours*3600000))}" max="1"></progress><small>${timeLeft(left)} to ${stage?"maturity":"next stage"}</small>`:"<small>Ready for cuttings</small>"}</button>`).join("")}
     <button class="text" data-close>Back to jar</button>`);
+  if($("preserve"))$("preserve").onclick=()=>{jar().spread=!jar().spread;save();growingRoom()};
+  for(const b of $("sheet").querySelectorAll("[data-offset]"))b.onclick=()=>{
+    const r=props.get(+b.dataset.offset).rec;
+    if(r.t==="toadstool"&&!habitat.of("log").some(q=>Math.hypot(q.x-r.x,q.z-r.z)<.59&&(habitat.facts.rain||pond.bank(q.x,q.z)))){
+      toast("Place a log nearby in rain or beside a pool");return;
+    }
+    const patch=newPatch(r,[...props.values()].map(p=>p.rec),ground,pond,R);
+    if(!patch){toast("Leave a clear patch of suitable soil nearby");return}
+    closeSheet();group++;push({k:"add",id:nextId,...patch});updateOrder();save();
+  };
   $("sun-hour").onclick=()=>{
     if(advancePlants(plants,growthTime())){
       lastGrowth=0;contactDirty=true;sfx.unlock();sfx.chime();save();growingRoom();
@@ -1641,12 +1672,17 @@ function growingRoom(){
 function cabinet(){
   save();
   const book=saveState.naturalist||{finds:[],grown:[]},rank=level(book);
+  const icons=["clover","letter","clam","fern","frame","mug","branch","pressframe","pod","frog","honey","glasses"];
+  const missing=icons.filter((id,i)=>book.finds.includes(i)&&!thumbs[id]);
+  if(missing.length)Object.assign(thumbs,renderThumbs(missing));
+  const found=specimens[saveState.newFind];delete saveState.newFind;
   sheet("cabinet",`<p class="eyebrow">Naturalist rank ${rank+1} of ${ranks.length}</p>
     <h2>${ranks[rank]}</h2>
+    ${found?'<p class="card-text">New keepsake · '+found[0]+'</p>':""}
     <p class="note">${book.finds.length} of ${specimens.length} keepsakes · ${book.grown.length} mature plant type${book.grown.length===1?"":"s"}. ${rank<ranks.length-1?"Find any new keepsake to unlock "+finishes[rank+1][0]+".":"All shelf colours are yours."}</p>
     <div class="finishes">${finishes.slice(0,rank+1).map(([title,bg],i)=>`<button data-finish="${i}" style="background:${bg}" aria-pressed="${(book.finish||0)===i}">${title}</button>`).join("")}</div>
     <button class="primary" id="return-shelf">See your shelf</button>
-    <div class="keepsakes">${specimens.map(([name,hint,icon],i)=>`<div class="${book.finds.includes(i)?"found":""}"><strong>${book.finds.includes(i)?icon:"·"}</strong><b>${name}</b><small>${hint}</small></div>`).join("")}</div>
+    <div class="keepsakes">${specimens.map(([name,hint],i)=>`<div class="${book.finds.includes(i)?"found":""}"><strong>${book.finds.includes(i)?'<img width="56" height="56" alt="" src="'+thumbs[icons[i]]+'">':"·"}</strong><b>${name}</b><small>${hint}</small></div>`).join("")}</div>
     <button class="text" data-close>Back to jar</button>`);
   $("return-shelf").onclick=shelf;
   for(const b of $("sheet").querySelectorAll("[data-finish]"))b.onclick=()=>{
@@ -1659,19 +1695,22 @@ function shelf() {
   save();
   const book=saveState.naturalist||{finds:[],grown:[]};
   const finish=finishes[book.finish]||finishes[0];
-  const finished = saveState.jars.filter(j=>j.stamps.length===6);
-  const builds=[1,...saveState.jars.slice(5).map((_,i)=>i+5)];
+
+  const slots=saveState.jars.map((j,i)=>i);
+  const builds=slots.filter(i=>homeOf(saveState.jars[i],i)===1);
+  const homes=slots.filter(i=>!builds.includes(i));
+  const finished=homes.filter(i=>saveState.jars[i].stamps.length===6);
   const pin=full&&builds.includes(saveState.pin)?saveState.pin:1;
-  const order=[0,2,3,4,pin,...builds.filter(i=>i!==pin)];
-  sheet("shelf",`<p class="eyebrow">Little Jar Worlds · ${finished.length} of 4 homes</p>
-    <h2>${finished.length===4?"Everyone’s home!":"Your shelf"}</h2>
-    <button class="ghost" id="cabinet">❧ ${ranks[level(book)]} · ${book.finds.length}/${specimens.length} keepsakes</button>
-    ${finished.length===4?'<canvas id="panorama" width="688" height="348" aria-label="Four signed jar portraits"></canvas><a hidden download="four-little-homes.png" id="save-shelf">Save all four portraits</a>':""}
+  const order=full?[...homes,pin,...builds.filter(i=>i!==pin)]:[0,1,...homes.slice(1),...builds.slice(1)];
+  sheet("shelf",`<p class="eyebrow">Little Jar Worlds · ${finished.length} of 7 homes</p>
+    <h2>${finished.length===7?"Everyone’s home!":"Your shelf"}</h2>
+    <button class="ghost" id="cabinet">❧ ${saveState.newFind!=null?"New · ":""}${ranks[level(book)]} · ${book.finds.length}/${specimens.length} keepsakes</button>
+    ${finished.length>=4?`<canvas id="panorama" width="${172*finished.length}" height="348" aria-label="Signed jar portraits"></canvas><a hidden download="little-homes.png" id="save-shelf">Save ${finished.length} signed portraits</a>`:""}
     <div class="shelf">${order.map((i,index)=>{
-      const record=saveState.jars[i], w=worlds[i]||worlds[1];
-      return `${index===5?'</div><details id="drawer"><summary>More builds · '+(order.length-5)+'</summary><div class="shelf">':""}<button class="jar" data-slot="${i}" aria-pressed="${saveState.slot===i}">
+      const record=saveState.jars[i], w=worlds[homeOf(saveState.jars[i],i)];
+      return `${index===8?'</div><details id="drawer"><summary>More builds · '+(order.length-8)+'</summary><div class="shelf">':""}<button class="jar" data-slot="${i}" aria-pressed="${saveState.slot===i}">
         <img alt=""><b></b><small>${w.resident ? w.resident+" · "+record.stamps.length+"/6" : "Free Build"}</small></button>`;
-    }).join("")}</div>${order.length>5?"</details>":""}
+    }).join("")}</div>${order.length>8?"</details>":""}
     ${!story()&&full?'<button class="ghost" id="favourite">Pin this build to the shelf</button>':""}
     <button class="ghost" id="new-slot">＋ New build</button>
     <button class="primary" id="desk">Field journal &amp; planting layouts</button>
@@ -1681,9 +1720,9 @@ function shelf() {
   $("cabinet").onclick=cabinet;
   $("sheet").style.setProperty("--shelf-bg",finish[1]);
   $("sheet").style.setProperty("--shelf-edge",finish[2]);
-  if ($("panorama")) panorama($("panorama"),order.slice(0,4));
+  if ($("panorama")) panorama($("panorama"),finished);
   for (const b of document.querySelectorAll("[data-slot]")) {
-    const i = Number(b.dataset.slot),j=saveState.jars[i],w=worlds[i]||worlds[1];
+    const i = Number(b.dataset.slot),j=saveState.jars[i],w=worlds[homeOf(saveState.jars[i],i)];
     const forecast={};
     const news=(full||i<2)&&recap(j,forecast)[0];
     if(full||i<2){
@@ -1741,7 +1780,7 @@ function shelf() {
   $("name-jar").onclick=nameJar;
   $("new-slot").onclick=()=>{
     if(!full)return post("store");
-    saveState.jars.push({log:[],stamps:[],recipes:[]});
+    saveState.jars.push({worldId:"build",log:[],stamps:[],recipes:[]});
     if (!switchJar(saveState.jars.length-1)) saveState.jars.pop();
   };
   $("all-pieces").onclick=()=>{
@@ -1799,6 +1838,7 @@ function cameras() {
   };
 }
 // Little kitchen. Ingredients stay in place, so serving is repeatable.
+import {dishes} from "./atelier.js";
 const recipeBook = [
   ["Rain picnic","Berry bowl on a stump in Rain","picnic",0,"stump",["berry_bowl"]],
   ["Rain tea","A mug on a stump in Rain","cuppa",0,"stump",["mug"]],
@@ -1810,6 +1850,7 @@ const recipeBook = [
   ["Seed crackers","Dough and a seed dish on the herb rack","crackers",3,"dryer",["dough","seed_dish"]],
   ["Mint cloud tea","Snap mint onto the tiny teapot after Bakery letter six","cloud",3,"teapot",["mint"]],
   ["Berry tartlet","Bake a tart, then set it beside jam on the same cake stand","tartlet",3,"stand",["tart","jam"]],
+  ...dishes.map(([title,key,a,b])=>[title,PROPS[a].name+" and "+PROPS[b].name+" on the herb rack after Bakery letter six",key,3,"dryer",[a,b]]),
 ];
 const serves = new THREE.Group();
 const vapour = new THREE.MeshBasicMaterial({color:"#fff5d7",transparent:true,depthWrite:false});
@@ -1836,7 +1877,7 @@ function serve(rec,key){
     }
     serves.add(treats.get(key));
   }
-  if(key==="loaf" || key==="tart"){
+  if(key==="loaf" || key==="tart" || dishes.some(d=>d[1]===key)){
     if(!treats.has(key))treats.set(key,buildProp(key));
     serves.add(treats.get(key));
   }
@@ -1874,7 +1915,7 @@ function recipes(){
 function cook(index){
   const [title,desc,key,home,base,parts]=recipeBook[index];
   if(!full && home>1)return post("store");
-  if(story() && saveState.slot!==home && !switchJar(home))return;
+  if(story() && slotType()!==home && !switchJar(saveState.jars.findIndex((j,i)=>homeOf(j,i)===home)))return;
   rescan();
   const stations=habitat.of(base).map(r=>({r,types:children(r.id).map(c=>c.rec.t)}));
   const match=stations.sort((a,b)=>parts.filter(t=>b.types.includes(t)).length-parts.filter(t=>a.types.includes(t)).length)[0];
@@ -1901,7 +1942,7 @@ function cook(index){
       return;
     }
     if(base==="oven")tapProp(match.r.id);
-    else {if(!jar().recipes.includes(key))jar().recipes.push(key);dirtySave();serve(match.r,key);sfx.chime();toast(title+" served");}
+    else {if(!jar().recipes.includes(key))jar().recipes.push(key);dirtySave();refreshTray();serve(match.r,key);sfx.chime();toast(title+" served");}
     updateOrder();
   };
 }
@@ -1977,7 +2018,7 @@ $("menu").onclick = () => {
 function help() {
 
   sheet("help", `<p class="eyebrow">How to play</p><h2>Build a tiny world</h2>
-    <ul class="howto"><li><b>Ground:</b> pick sand, pebbles, soil or moss, then drag inside the jar to pour. Layers show through the glass.</li>
+    <ul class="howto"><li><b>Ground:</b> pick a layer, from gravel to moss, then drag inside the jar to pour. Layers show through the glass.</li>
     <li><b>Things:</b> drag a thing into the jar. Small things snap onto stumps, logs, benches and books. Vines and hanging lanterns snap to the rim.</li>
     <li><b>Tap</b> a lantern to switch it, tap Fern to say hello. Drag a thing to move it, or onto the bin to remove it.</li>
     <li><b>Turn the dial</b> on the desk for morning, golden hour, rain or fireflies.</li>
@@ -2156,6 +2197,7 @@ function frame(now) {
       if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
+  drawNursery(jar(),habitat,pond,ground,ageTime,saveState.reduced?0:t,replay||changed);
   field(jar(),props,habitat,surveyNow,pond,saveState.reduced?0:t,ageTime,replay&&!replay.view);
   if (!replay && habitat) {
     if(!finishPortrait)wildlife.resident(dt,habitat,story() && jar().stamps.length > 0 && !habitat.of("frog").length,world().resident);
@@ -2215,6 +2257,13 @@ function recap(j,forecast){
     if(step>brood.seen)lines.push({label:broodNames[step]+" in the pond",shrimp:true});
     if(forecast && step<3)expect(broodNext(brood,now),broodNames[step+1]);
   }
+  for(const [key,,names] of families){
+    const n=j.nests?.[key];
+    if(n?.since==null)continue;
+    const step=broodStage(n,now);
+    if(step>n.seen)lines.push({label:names[step]+" in the nursery",nest:key});
+    if(forecast&&step<3)expect(broodNext(n,now),names[step+1]);
+  }
   if(forecast && j.cycle){
     const stage=phase(j.cycle.start,now);
     if(stage<3)expect(j.cycle.start+(stage+1)*nurseryStep,phases[stage+1]);
@@ -2242,6 +2291,7 @@ function recap(j,forecast){
   return lines;
 }
 function inspectChange(change){
+  if(change.nest)return discoveryMenu();
   if(change.shrimp){
     tinyMenu();
     $("sheet").querySelector('[data-look="shrimp"]')?.click();
@@ -2291,7 +2341,9 @@ function studyFrame(dt,now){
     if(home===0)dest.y=pond.at(a.x,a.z)+.027;
     if(home===2){dest.y+=.218*a.sc;dest.z+=.05;}
     if(home===3){dest.x*=.84;dest.z*=.84;dest.y+=.025;}
-    if(home===4)dest.y+=.36;
+    if(home===4||home===7)dest.y+=.36;
+    if(home===5)dest.z+=.11;
+    if(home===6){dest.z+=.18;dest.y+=.015;}
     if(!watching){
       const start=home===0?wildlife.lampPosition(e.other):friend.position.clone();
       watching={start,elapsed:0};
@@ -2337,26 +2389,66 @@ function playTogether(){
   const j=jar();
   const likes=[key,food,home];
   const memory=j.friendship||[];
-  sheet("friend",'<h2>Time with '+name+'</h2><p class="card-text">'+memory.length+' of 3 favourite things shared</p>'+
+  const gift=memory.length===3&&j.gift;
+  const bond=Number(j.stamps.length>0)+memory.length+Number(gift);
+  sheet("friend",'<h2>Time with '+name+'</h2><p class="card-text">'+bond+' of 5 memories · '+memory.length+' of 3 favourite things shared</p>'+
+    (j.stamps.length?'<p>♥ First meeting</p>':'')+
+    (gift?'<p class="card-text">♥ A signed note<br>“'+world().note+'” — '+name+'</p>':'')+
+    (memory.length===3&&!gift?'<button class="primary" id="gift">Open a gift from '+name+'</button>':'')+
     likes.map((k,i)=>'<button class="ghost" data-like="'+i+'">'+(memory.includes(k)?"♥ ":"")+(i? "Share "+PROPS[k].name:caption)+'</button>').join("")+
     '<p class="note">Try '+PROPS[key].name+(key==="lily_pad"?" on water":"")+', '+PROPS[food].name+' and '+PROPS[home].name+'. Hearts stay forever.</p><button class="text" data-close>Back to jar</button>');
+  if($("gift"))$("gift").onclick=()=>{j.gift=growthTime();save();sfx.chime();playTogether()};
   for(const b of $("sheet").querySelectorAll("[data-like]"))b.onclick=()=>{
     const i=Number(b.dataset.like),k=likes[i];
     const r=i?habitat.of(k)[0]:target;
     if(!r&&k==="lily_pad"&&habitat.of(k).length){closeSheet();toast("Float a lily pad on water first");return;}
     if(!r){closeSheet();if(available().includes(k))findItem(k);else toast("Keep opening letters for "+PROPS[k].name);return;}
     if(!wildlife.friend.visible){closeSheet();toast("Invite "+name+" home first");return;}
-    if(!memory.includes(k)){memory.push(k);j.friendship=memory;dirtySave();sfx.chime();}
+    if(!memory.includes(k)){memory.push(k);j.friendship=memory;dirtySave();sfx.chime();if(memory.length===3)toast("A signed gift awaits in Time with "+name);}
     closeSheet();
     if(i){focusPoint(wildlife.lampPosition(r),props.get(r.id).obj);toast(name+" loves "+PROPS[k].name);}
     else{acting.start(name,r,wildlife.friend);toast(caption);}
+  };
+}
+function discoveryMenu(){
+  rescan();
+  const j=jar(),now=growthTime(),seen=j.sightings||={};
+  const rows=families.map(([key,title,names,host,hint])=>{
+    const n=j.nests?.[key],i=broodStage(n,now);
+    if(n)n.seen=i;
+    const next=n&&broodNext(n,now);
+    const status=n?.since==null?(n?"Paused · ":"")+hint:i===3?"Grown · start another clutch":timeLeft(next-now)+" until "+names[i+1].toLowerCase();
+    return '<button class="ghost" data-nest="'+key+'">'+title+(n?" · "+names[i]:"")+'<br><small>'+status+'</small></button>';
+  });
+  const events=sightings.map(([title,hint,t,ready,id],i)=>({title,hint,t,id,i,here:ready(j,habitat.facts)&&(!id||full)}));
+  events.sort((a,b)=>Number(b.here)-Number(a.here));
+  sheet("discoveries",'<h2>Growing families</h2><p>Stages change after 2, 6 and 12 hours in a suitable habitat. Removing their home pauses growth.</p>'+rows.join("")+
+    '<h3>Field walks · '+Object.keys(seen).length+' of '+events.length+'</h3><p>Tap a ready entry to visit. Return whenever you like.</p>'+
+    events.map(({i,title,hint,here})=>'<button class="ghost" data-walk="'+i+'" '+(here?"":"disabled")+'>'+(seen[i]?"✓ ":"")+(here?"↗ ":"")+title+'<br><small>'+hint+(seen[i]?" · "+new Date(seen[i]).toLocaleDateString():"")+'</small></button>').join("")+
+    '<button class="text" data-close>Back to jar</button>');
+  save();
+  for(const b of $("sheet").querySelectorAll("[data-nest]"))b.onclick=()=>{
+    const key=b.dataset.nest,n=j.nests?.[key];
+    if(n?.since==null){toast(families.find(row=>row[0]===key)[4]);return}
+    if(broodStage(n,now)===3){delete j.nests[key];discoveryMenu();return}
+    const r=habitat.of(n.host)[0];closeSheet();
+    if(r)focusPoint(wildlife.lampPosition(r),props.get(r.id).obj,r.id);
+  };
+  for(const b of $("sheet").querySelectorAll("[data-walk]:enabled"))b.onclick=()=>{
+    const i=+b.dataset.walk,[title,,t,,id]=sightings[i];
+    const r=habitat.of(t)[0];
+    if(!r)return;
+    seen[i]||=growthTime();save();closeSheet();
+    if(id){wildlife.hide();wildlife.pin=id;wildlife.wait=.1;}
+    else focusPoint(wildlife.lampPosition(r),props.get(r.id).obj,r.id);
+    sfx.chime();toast(id?visitors.find(v=>v.id===id).note:title);
   };
 }
 function lifeMenu(){
   const selection=fieldSelection??selected;fieldSelection=null;
   if(!surveyNow||changed)rescan();
   const home=slotType(),j=jar(),s=j.study,changes=recap(j);
-  const unlocked=["Bank and wetland pieces","Still Water","Window planter and pressed flower","Herb rack and teapot","Wetland plants and window planter"][home];
+  const unlocked=["Bank and wetland pieces","Still Water","Window planter and pressed flower","Herb rack and teapot","Wetland plants and window planter","Skiff and arch","Sundial and star","Frame and aurora"][home];
   const hosts=[...props.values()].filter(p=>p.rec.mists&&!["pod","toadstool","glowshrooms","vine"].includes(p.rec.t));
   const plant=hosts.find(p=>p.rec.id===selection)||hosts[0];
   const cycle=j.cycle,step=cycle?phase(cycle.start,growthTime()):-1;
@@ -2376,7 +2468,8 @@ function lifeMenu(){
     ${j.stamps.length===6?'<p class="eyebrow">After the letters</p>'+challenges[home].map((txt,i)=>row(txt,i,s.notes,here?.extras)).join(""):""}`:
     '<p class="card-text">'+title[1]+'. Keep three dated leaves at your own pace.</p>'}
     <button class="primary" id="study">${s?.enabled?"Pause study":"Begin study"}</button>
-    ${world().resident&&j.stamps.length?line("♥ Time with "+world().resident+" · "+(j.friendship?.length||0)+"/3","together"):""}
+    ${world().resident&&j.stamps.length?line("♥ Time with "+world().resident+" · "+(1+(j.friendship?.length||0)+Number(!!j.gift))+"/5","together"):""}
+    ${line("Growing families & field walks","walks")}
     ${line("Tiny neighbours · inspect a habitat","life-tiny")}
     ${line("Under the moss · soil window","soil-window")}
     ${line("Planting layouts · wide bowl","layouts")}
@@ -2400,6 +2493,7 @@ function lifeMenu(){
     ${line("Crushed gravel · "+(saveState.grit?"on":"off"),"grit")}
     <button class="primary" data-close>Back to jar</button>`);
   if(s?.pending){delete s.pending;dirtySave();}
+  $("walks").onclick=discoveryMenu;
   $("study").onclick=()=>{
     j.study ||= {id:home,leaves:[],notes:[]};
     j.study.enabled=!j.study.enabled;save();closeSheet();
@@ -2409,7 +2503,7 @@ function lifeMenu(){
     const i=Number(b.dataset.leaf);
     const note=b.dataset.note==="true";
     if(note&&s.notes[i]){
-      closeSheet();wildlife.celebrate([[4,4,0],[],[0,2,3],[3,4,2],[3,0,1]][home][i]);
+      closeSheet();wildlife.celebrate([[4,4,0],[],[0,2,3],[3,4,2],[3,0,1],[0,2,4],[1,3,5],[0,3,5]][home][i]);
       toast(challenges[home][i]);return;
     }
     const target=surveyNow.actor;
@@ -2422,7 +2516,7 @@ function lifeMenu(){
     $("moment").textContent=phases[i]+" · "+date(cycle.start+nurseryStep*i)+" · "+["On a leaf","A tiny trail of bites","A quiet fold of silk","Wings in the light"][i];
   };
   changes.forEach((c,i)=>$("change-"+i).onclick=()=>inspectChange(c));
-  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();if(cycle)cycle.seen=step;if(j.shrimpBrood)j.shrimpBrood.seen=broodStage(j.shrimpBrood,growthTime());save();lifeMenu();};
+  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();for(const n of Object.values(j.nests||{}))n.seen=broodStage(n,growthTime());if(cycle)cycle.seen=step;if(j.shrimpBrood)j.shrimpBrood.seen=broodStage(j.shrimpBrood,growthTime());save();lifeMenu();};
   if($("archive"))$("archive").onclick=()=>{
     (j.broods||=[]).push({start:cycle.start,family:cycle.family,t:cycle.t||props.get(cycle.host)?.rec.t});
     delete j.cycle;save();lifeMenu();
@@ -2495,18 +2589,20 @@ function layouts(){
   const wet=full||saveState.stamps.length===6;
   sheet("layouts",`<p class="eyebrow">Free Build</p><h2>Start a garden</h2>
     <p class="card-text">Wide bowls have 69% more floor. Pinch to zoom and slide two fingers to pan. ${full?"Creates a separate build.":"Uses your empty Free Build slot."}</p>
+    ${full?Object.entries(gardens).map(([id,g])=>'<button class="ghost" id="garden-'+id+'">'+g.name+'</button>').join(""):""}
     ${choose?`${full?'<button class="ghost" id="amber">Amber Bend · a lantern on the water</button>':""}<button class="ghost" id="classic">Empty classic jar</button><button class="primary" id="wide">Empty wide bowl</button>
     <button class="ghost" id="woods">Woodland · a mossy clearing</button>
     ${wet?'<button class="ghost" id="wetland">Still Water · two pools in a wide bowl</button>':'<p>Sign Fern’s portrait for Still Water.</p>'}
     ${full&&!jar().wide&&log.length?'<button class="ghost" id="fork">Copy this layout to wide glass</button>':""}`:"<p>There’s a garden in Free Build. Keep it safe or empty that jar first.</p>"}
     <button class="text" data-close>Cancel</button>`);
-  for(const id of ["classic","wide","woods","wetland","amber","fork"])if($(id))$(id).onclick=()=>{
-    sheet("preview",`<h2>${$(""+id).textContent}</h2><p class="card-text">${id==="amber"?"Two pools in amber light, with driftwood, a brass buoy and a skiff.":id==="wetland"?"A ridge of moss divides two shallow pools. Look for mint on one shore and cattails on the other.":id==="woods"?"A little forest with a lantern, bench, ferns and a clear foreground.":id==="classic"?"The original jar, ready to plant.":"A wide floor with the same size pieces."} The current garden stays safe.</p><button id="create" class="primary">Create garden</button><button class="text" data-close>Cancel</button>`);
+  for(const id of [...Object.keys(gardens).map(k=>"garden-"+k),"classic","wide","woods","wetland","amber","fork"])if($(id))$(id).onclick=()=>{
+    const garden=gardens[id.slice(7)];
+    sheet("preview",`<h2>${$(""+id).textContent}</h2><p class="card-text">${garden?garden.note:id==="amber"?"Two pools in amber light, with driftwood, a brass buoy and a skiff.":id==="wetland"?"A ridge of moss divides two shallow pools. Look for mint on one shore and cattails on the other.":id==="woods"?"A little forest with a lantern, bench, ferns and a clear foreground.":id==="classic"?"The original jar, ready to plant.":"A wide floor with the same size pieces."} The current garden stays safe.</p><button id="create" class="primary">Create garden</button><button class="text" data-close>Cancel</button>`);
     $("create").onclick=()=>{
       if(!save())return;
       const slot=full?saveState.jars.length:1;
-      const record={wide:id!=="woods"&&id!=="classic",name:({amber:"Amber Bend",classic:"Classic jar",wide:"Wide bowl",woods:"Fern clearing",wetland:"Still Water",fork:"Wide copy"})[id],stamps:[],recipes:[],log:id==="fork"?structuredClone(log):[]};
-      if(id==="fork"){record.waterTone=jar().waterTone;for(const e of record.log)delete e.started;record.log[0].started=growthTime();}
+      const record={worldId:"build",wide:id!=="woods"&&id!=="classic",name:garden?.name||({amber:"Amber Bend",classic:"Classic jar",wide:"Wide bowl",woods:"Fern clearing",wetland:"Still Water",fork:"Wide copy"})[id],stamps:[],recipes:[],log:id==="fork"?structuredClone(log):[]};
+      if(id==="fork"){record.waterTone=jar().waterTone;record.source=jar().source;for(const e of record.log)delete e.started;record.log[0].started=growthTime();}
       if(full){
         saveState.jars.push(record);
         if(!switchJar(slot)){saveState.jars.pop();return;}
@@ -2517,6 +2613,16 @@ function layouts(){
         if(saveState.slot!==1&&!switchJar(1))return;
         Object.assign(free,{wide:record.wide,name:record.name,shape:0,view:null,before:null});
         closeSheet();rebuild();
+      }
+      if(garden){
+        group++;
+        for(let x=-3;x<=3;x++)for(let z=-2;z<=(garden.water?0:2);z++){
+          const u=.29*x,v=.29*z;
+          for(let n=0;n<9+Math.abs(x)*3-z*3;n++)push({k:"pour",m:n<8?garden.soil:garden.cover,x:u,z:v});
+        }
+        if(garden.water){jar().source=garden.water;push({k:"water",x:0,z:.53});}
+        push({k:"mood",v:garden.mood});
+        for(const [t,x,z,sc=1] of garden.pieces)push({k:"add",id:nextId,t,x,z,sc});
       }
       if(id==="wetland"||id==="woods"||id==="amber")plantLayout(id!=="woods",id==="amber");
       stage.orbit.target.set(0,.49,0);Object.assign(stage.orbit,{az:.13,pol:1.01,dist:jar().wide?10.3:7.6});

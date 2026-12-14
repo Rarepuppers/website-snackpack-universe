@@ -1,3 +1,7 @@
+import {newcomers} from "./fauna.js";
+import {kits,dishes} from "./atelier.js";
+import {PROPS} from "./props.js";
+import {habitats,homeOf} from "./habitats.js";
 // Slots 0 and 1 remain compatible with the original Woodland and Free Build saves.
 import { cards, starter, visitors as woodlandGuests } from "./woodland.js";
 
@@ -56,14 +60,20 @@ export const worlds = [
     starter:"counter bread bell dough berry_bowl seed_dish bush thyme mint orchid poppy rose basil".split(" ")},
   {name:"Firefly Hollow", resident:"Luna", cards:hollow, note:"Every tiny reflection on the water is another star you put in my sky.",
     starter:"roots moonflower reed log stone flowers lantern hotel bark leaves birch moss_cap rosette maidenhair bonsai fern".split(" ")},
+  ...habitats,
 ];
 const banks="branch boulder pod curlfern litter barktube".split(" ");
 const wetland="driftwood duckweed watermint cattail halflog waterbloom".split(" ");
 export function catalogue(slot, jars, all = false) {
   const items = worlds.flatMap((w,i)=>{
     if (slot !== 1 && i !== slot) return [];
-    const count = all && slot === 1 ? w.cards.length : jars[i].stamps.length;
-    return [...w.starter,...w.cards.slice(0,count).flatMap(c=>c.gives)];
+    const count = all && slot === 1 ? w.cards.length : jars.find((j,n)=>homeOf(j,n)===i)?.stamps?.length||0;
+    const bonus=kits[i].filter(id=>{
+      const meal=dishes.some(([,result])=>result===id);
+      if(slot===1&&all)return true;
+      return meal?jars.some(j=>j.recipes?.includes(id)):count>=1;
+    });
+    return [...bonus,...w.starter,...w.cards.slice(0,count).flatMap(c=>c.gives)];
   });
   if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("loaf"))) items.push("loaf");
   if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("tart"))) items.push("tart");
@@ -89,9 +99,15 @@ export const extraGuests = [
   ["blue","Blue butterfly","Include violets among three flowers.",{blossoms:3,violet:1},"violet","butterfly"],
   ["snow","White hedgehog","A stone beside the leaf nest at dusk.",{stoneNest:1,dusk:1},"leaves","hedgehog"],
 ].map(([id,name,hint,needs,anchor,base])=>({id,name,hint,needs,anchor,base}));
-export const guests = [...woodlandGuests,...extraGuests];
+export const guests = [...woodlandGuests,...extraGuests,...newcomers];
 
 const prompts = {
+  redBed:["Pour red clay or lava soil","clay"],barktube:["Place a bark tunnel"], reedHide:["Place a half log beside wet reeds","halflog"],afloat:["Float a lily pad","lily_pad"],
+  mintDish:["Set seeds near water mint","seed_dish"],litLantern:["Light a lantern","lantern"],
+  shadeCactus:["Plant a cactus beside the boulder","cactus"],burrow:["Set leaves by a bark tunnel","leaves"],
+  bugs:["Set bark chips by the hotel","bark"],highBranch:["Put a branch beside a tree","branch"],
+  pollinator:["Plant flowers near the hotel","flowers"],
+
   armchair:["Place an armchair"], books:["Place a book stack"], lampOn:["Set a lit reading lamp","lamp"],
   rain:["Turn to Rainy Night","mood"], nearTable:["Place a table by the chair","table"],
   teaTable:["Snap a mug to the nearby table","mug"], shelf:["Place a bookshelf"],
@@ -120,7 +136,7 @@ const prompts = {
 
 export function chapterChecks(card,f) {
   return card.goals.map(key=>{
-    let [label,item=key,need=1] = prompts[key];
+    let [label,item=key,need=1] = prompts[key]||["Place "+PROPS[key].name];
     if (key==="breadBaked" || key==="tartBaked") {
       if (!f.doughOven) [label,item]=["Snap dough into the oven","dough"];
       else if (key==="tartBaked" && !f.jamOven) [label,item]=["Add jam to the same oven","jam"];
@@ -172,6 +188,9 @@ export function inspect(habitat, props, pond, recipes) {
     lightPair:+(new Set(lights.map(r=>r.t)).size>=2),span:+!!bridge,fairyOn:+on("fairy"),
     chimed:+of("chime").some(r=>r.chimed),cracked:+on("geode"),
     pollinator:+of("hotel").some(h=>blossoms.some(b=>near(b,h))),blossoms:new Set(blossoms.map(r=>r.t)).size,
+    reedHide:+reeds.some(r=>of("halflog").some(q=>near(r,q))),afloat:f.floatingPad,
+    mintDish:+!!beside("seed_dish","watermint"),shadeCactus:+!!beside("boulder","cactus"),
+    burrow:+!!beside("leaves","barktube"),highBranch:+!!beside("tree","branch"),
     bugs:+!!beside("bark","hotel"),leafBed:+foliage.some(a=>foliage.some(b=>a.t!==b.t&&near(a,b))),
     bathTree:+(of("birdhouse").length>0 || ["tree","pine","birch","bonsai"].some(t=>beside("birdbath",t))),seeds:+!!beside("seed_dish","bush"),
     nest:+!!nest,stoneNest:+!!sheltered,

@@ -3,6 +3,9 @@ import * as T from "./vendor/three.module.min.js";
 // Each small scene is attached to a real prop. Nothing is written into the
 // construction log, and an interrupted performance has no effect on the prop.
 export const moments={
+  Ripple:["reed","Ripple noses the reeds","seed_dish","halflog"],
+  Saffron:["boulder","Saffron leaps onto warm stone","rockrose","barktube"],
+  Pico:["branch","Pico spreads his wings","flowers","perch"],
   Fern:["lily_pad","Fern dips the lily pad","berry_bowl","branch"],
   Pip:["books","Pip turns a page","mug","armchair"],
   Crumbs:["counter","Crumbs slides a plate","loaf","oven"],
@@ -52,6 +55,15 @@ export function company(stage){
         dest.y-=.017*beat;
         friend.children[0].position.y=0;
         if(!reduced&&t>=1.5&&t-dt<1.5)pond.ripple(target.x,target.z);
+      }else if(name==="Ripple"){
+        dest.y=obj.position.y+.045;dest.z+=.092;
+        dest.x+=.095*beat;
+        if(!reduced&&t>=1.5&&t-dt<1.5)pond.ripple(target.x,target.z);
+      }else if(name==="Saffron"){
+        dest.y+=.04*beat;friend.userData.head.rotation.z=.29*beat;
+      }else if(name==="Pico"){
+        dest.y+=.068+.077*beat;
+        friend.userData.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.3+1.2*beat));
       }else if(name==="Pip"){
         page.visible=true;page.position.copy(dest);page.position.y+=.006;
         page.rotation.set(0,obj.rotation.y,Math.PI*(reduced?.55:T.MathUtils.smoothstep(t,1.5,3.5)),"YXZ");

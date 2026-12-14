@@ -12,9 +12,11 @@ const palette=[
   ["#b9d8bd","#628140","#fff5da"],["#f7c78a","#b5683f","#ffcb7c"],
   ["#7b92ad","#a9734a","#ffd4a1"],["#594d7b","#40766b","#d0acff"]
 ];
-function makeTile(record,slot,tint,now) {
+import {homeOf,moodFor,shapeFor} from "./habitats.js";
+function makeTile(record,index,tint,now) {
+  const slot=homeOf(record,index);
   const scene=new T.Scene(), items=new Map(),owned=[], lamps=[];
-  let mood=[0,0,2,1,3][slot]||0,water=false,grass=false;
+  let mood=moodFor(slot)||0,water=false,grass=false;
   const remove=id=>{
     items.delete(id);
     for(const child of items.values())if(child.p===id)remove(child.id);
@@ -36,7 +38,7 @@ function makeTile(record,slot,tint,now) {
     }
   }
   if(!record.log.length && worlds[slot]?.resident){
-    const sample=[["pine","fern"],[],["lamp","armchair"],["counter","bush"],["roots","moonflower"]][slot];
+    const sample=[["pine","fern"],[],["lamp","armchair"],["counter","bush"],["roots","moonflower"],["reed","cattail"],["boulder","cactus"],["tree","orchid"]][slot];
     sample.forEach((t,id)=>items.set(id,{t,x:id?.2:-.23,z:0,sc:1.48,on:true}));
   }
   const [sky,floor,sun]=palette[mood];
@@ -57,7 +59,7 @@ function makeTile(record,slot,tint,now) {
   if(terrain){
     const geometry=new T.BoxGeometry(.063,1,.063), material=new T.MeshStandardMaterial();
     const land=new T.InstancedMesh(geometry,material,1024);
-    const colors={w:["#50bbcd","#859951","#d78036"][record.waterTone||0],u:"#52403a",c:"#bd6141",a:"#eed59b",s:"#865337",b:floor,m:"#86ac4a",p:"#b4a696"};
+    const colors={g:"#b29d83",h:"#433b42",d:"#a16c36",v:"#763733",e:"#49312b",t:"#795339",w:["#50bbcd","#859951","#d78036"][record.waterTone||0],u:"#52403a",c:"#bd6141",a:"#eed59b",s:"#865337",b:floor,m:"#86ac4a",p:"#b4a696"};
     land.count=0;
     for(let i=0;i<1024;i++){
       const x=(i%32-15.5)/16,z=((i>>5)-15.5)/16,h=height(i*2)+.09;
@@ -67,12 +69,14 @@ function makeTile(record,slot,tint,now) {
     }
     jar.add(land);owned.push(geometry,material,land);
   }else mesh(new T.CylinderGeometry(.99,.99,.08,32),water?"#52b2bf":grass?"#7ba342":floor,.12);
-  const shape=worlds[slot]?.resident ? Math.max(0,slot-1) : record.shape;
+  const shape=worlds[slot]?.resident ? shapeFor(slot) : record.shape;
   const points=[[1,.04],[1,1.82],[.97,2.02],[.8,2.22],[.66,2.32],[.68,2.4]];
   if(shape===1 || shape===3)points.splice(4,2,[.5,2.36],[.08,2.43]);
-  mesh(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),shape===2?8:40),"#fffefa",0,
+  if(shape===10)points.splice(0,points.length,[1.47,.04],[1.47,2.4]);
+  if(shape===11)points.splice(0,points.length,[1,.04],[1,2.12],[.52,2.55],[.52,2.98]);
+  mesh(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),shape===10?4:shape===2?8:40),"#fffefa",0,
     {transparent:true,opacity:.14,roughness:.1,depthWrite:false});
-  mesh(new T.TorusGeometry(points.at(-1)[0],.036,6,32),shape===2?"#eeaf5a":"#fff4df",2.4).rotation.x=Math.PI/2;
+  if(shape!==10)mesh(new T.TorusGeometry(points.at(-1)[0],.036,6,32),shape===2?"#eeaf5a":"#fff4df",points.at(-1)[1]).rotation.x=Math.PI/2;
   for(const r of items.values()){
     const obj=r.obj=buildProp(r.t);
     if(r.mists){

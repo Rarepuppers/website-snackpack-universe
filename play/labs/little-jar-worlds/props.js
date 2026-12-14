@@ -458,6 +458,17 @@ export function setGrowth(obj, type, stage, scale) {
           bloom(.088*s,.13,.048,.017,type==="marigold"?"#ffbb12":"#ed658d");
         }
         break;
+      case "lily_pad":
+      case "lotus":
+        bloom(.032,.068,.016,.038,"#ffc7dd");
+        break;
+      case "cactus":
+      case "prickly":
+      case "aloe":
+      case "barrel":
+        for(const x of [-.055,.055])bud(x,.026,.052,.029,"#7da05a");
+        bloom(.055,.058,.052,.014,"#f58474");
+        break;
       case "sedge":
       case "watermint":
       case "mint":

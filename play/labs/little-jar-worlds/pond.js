@@ -102,7 +102,7 @@ export class Pond {
     let cells="";
     for(let j=0;j<32;j++)for(let i=0;i<32;i++){
       const c=this.ground.cell((i-15.5)*R/16,(j-15.5)*R/16);
-      cells+=this.level[c]?"w":({mud:"u",clay:"c",soil:"s",sand:"a",pebbles:"p",moss:"m"}[this.ground.top(c)]||"b");
+      cells+=this.level[c]?"w":({gravel:"g",charcoal:"h",duff:"d",volcanic:"v",peat:"e",compost:"t",mud:"u",clay:"c",soil:"s",sand:"a",pebbles:"p",moss:"m"}[this.ground.top(c)]||"b");
       cells+=String.fromCharCode(64+Math.round((this.level[c]||FLOOR+this.ground.H[c])*48));
     }
     return cells;

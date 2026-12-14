@@ -15,6 +15,12 @@ export const MATERIALS = {
   soil:    { name: "Soil",    color: "#6a4530", alt: "#4e3121", repose: 0.85, grain: 0.18 },
   moss:    { name: "Moss",    color: "#6f9e3e", alt: "#4f7f2c", repose: 1.10, grain: 0.20 },
   mud: {name:"Pond mud", color:"#53413b", alt:"#332927", repose:.42,grain:.08},
+  gravel:{name:"Gravel",color:"#b29d83",alt:"#756955",repose:.71,grain:.55},
+  charcoal:{name:"Charcoal",color:"#433b42",alt:"#241f24",repose:.95,grain:.48},
+  duff:{name:"Leaf litter",color:"#a16c36",alt:"#78452e",repose:1.05,grain:.37},
+  volcanic:{name:"Lava soil",color:"#763733",alt:"#482626",repose:.85,grain:.41},
+  peat:{name:"Peat",color:"#49312b",alt:"#342522",repose:.64,grain:.11},
+  compost:{name:"Compost",color:"#795339",alt:"#493320",repose:.79,grain:.22},
   clay: {name:"Red clay", color:"#be6241", alt:"#963f32", repose:.92,grain:.26},
 };
 export const MAT_IDS = Object.keys(MATERIALS);
@@ -33,7 +39,7 @@ export function configureFloor(wide){
 }
 const RINGS = 22, SECTORS = 80;
 const WALL_W = 128, WALL_H = 160;
-const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3, mud:2, clay:2 };
+const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3, mud:2, clay:2, gravel:1, charcoal:1, duff:2, volcanic:1, peat:2, compost:2 };
 // shared noise for ground shaders
 const NOISE_GLSL = `
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -324,7 +330,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
       if (!this.inside[c] || !this.cols[c].length) continue;
       const s = this.cols[c], t = s[s.length - 1], i = c % N, j = (c / N) | 0;
       const cx = -R + (i + 0.5) * DX, cz = -R + (j + 0.5) * DX;
-      if (t.m === "pebbles" && t.h > 0.012) {
+      if ((t.m === "pebbles" || t.m==="gravel") && t.h > 0.012) {
         for (let k = 0; k < 2 && np < this.pebMax; k++) {
           const x = cx + (hash(c * 7 + k * 3 + 1) - 0.5) * DX, z = cz + (hash(c * 11 + k * 5 + 2) - 0.5) * DX;
           if (Math.hypot(x, z) > R - 0.025) continue;

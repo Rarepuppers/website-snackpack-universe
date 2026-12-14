@@ -4,7 +4,7 @@ import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 // All vessels share the same clear floor and neck attachment volume.
 // Changing the display glass therefore preserves pours, replay and sockets.
 export const shapes = ["Apothecary", "Cloche", "Lantern case", "Moon dome",
-  "Round bulb", "Lightbulb", "Fishbowl", "Hexagon case", "Hanging drop", "Side bottle"];
+  "Round bulb", "Lightbulb", "Fishbowl", "Hexagon case", "Hanging drop", "Side bottle","Glass tank","Tall bottle"];
 export const floorFor = shape => shape <= 3 ? shape : shape === 7 ? 1 : 0;
 export function dress(stage, shape) {
   if (stage.shape === shape) return;
@@ -22,7 +22,7 @@ export function dress(stage, shape) {
   if (!shape) return glass(stage.plainGlass);
   if (!stage.vessels.has(shape)) {
     const casework=shape===2, moon=shape===3;
-    const sides=casework?8:shape===7?6:96;
+    const sides=shape===10?4:casework?8:shape===7?6:96;
     const pts=[[0,.001],[.964,.001],[1,.04]];
     const trim=new THREE.Group(), sections=[];
     const brass=casework?"#b86744":moon?"#544071":"#ae7339";
@@ -32,8 +32,21 @@ export function dress(stage, shape) {
       mesh.position.y=y;
       trim.add(mesh);
     }
-    band(.032,casework?1.093:1.025,.064);
-    if(shape===7) {
+    if(shape!==10)band(.032,casework?1.093:1.025,.064);
+    if(shape===10){
+      // Square glass surrounds the same circular planting bed.
+      pts.splice(0,pts.length,[1.46,.016],[1.46,2.36],[1.43,2.36],[1.43,2.31]);
+      for(const s of [-1,1]){
+        for(const y of [.043,2.33]){
+          sections.push(new THREE.BoxGeometry(2.1,.067,.044).translate(0,y,s*1.018));
+          sections.push(new THREE.BoxGeometry(.044,.067,2.1).translate(s*1.018,y,0));
+        }
+        for(const q of [-1,1])sections.push(new THREE.BoxGeometry(.033,2.29,.033).translate(s*1.018,1.19,q*1.018));
+      }
+    }else if(shape===11){
+      pts.push([1.015,.082],[1.015,2.05],[.98,2.21],[.75,2.41],[.5,2.52],[.5,2.91],[.54,2.94],[.54,3],[.47,3],[.47,2.91]);
+      band(2.958,.556,.039,.556,"#477671");
+    }else if(shape===7) {
       // Circumradius 1.16 keeps a full unit clear across the flats.
       pts.push([1.16,.08],[1.16,2.15],[.68,2.39]);
       band(.056,1.18,.09);
@@ -114,6 +127,7 @@ export function dress(stage, shape) {
     if (sections.length) trim.add(new THREE.Mesh(mergeGeometries(sections),
       new THREE.MeshStandardMaterial({color:brass,roughness:.57})));
     const geo=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),sides);
+    if(shape===10)geo.rotateY(Math.PI/4);
     if(casework) geo.rotateY(.35);
     if(shape===9) geo.rotateZ(-Math.PI/2).translate(0,1.10,0);
     stage.scene.add(trim);

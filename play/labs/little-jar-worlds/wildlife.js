@@ -1,3 +1,6 @@
+import {wildModel,newcomers} from "./fauna.js";
+import {companion} from "./companions.js";
+import {focus as destinations} from "./habitats.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { residentModel } from "./sculpt.js";
 import { buildProp } from "./props.js";
@@ -58,7 +61,9 @@ function mergeParts(group) {
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,emissive:"#2a2118"})));
 }
 export function animal(id) {
-  const residentMesh=residentModel(id.toLowerCase());
+  const species=newcomers.find(v=>v.id===id);
+  if(species)return wildModel(species,bead);
+  const residentMesh=companion(id)||residentModel(id.toLowerCase());
   if(residentMesh)return residentMesh;
   if (["snail","ladybird","moth","firefly"].includes(id)) return insect(id);
   const g = new THREE.Group(), head = new THREE.Group();
@@ -150,7 +155,7 @@ export class Wildlife {
     face.geometry.morphAttributes.position=[closed];
     face.updateMorphTargets();
     this.models = Object.fromEntries(visitors.map(v => [v.id,animal(v.id)]));
-    this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna")};
+    this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna"),Ripple:animal("Ripple"),Pico:animal("Pico"),Saffron:animal("Saffron")};
     for (const o of [...Object.values(this.friends),...Object.values(this.models)]) {
       o.traverse(part=>{
         if(part.isMesh && !part.userData.blob && !part.material.transparent){
@@ -196,10 +201,10 @@ export class Wildlife {
     this.friend = friend;
     if (!active) { friend.visible=false; return; }
     if (name !== "Fern") {
-      const t=this.stage.time, i=this.action, fly=name==="Luna", reading=name==="Pip";
-      const sets=reading?["armchair","table","shelf","ivy","player","armchair"]:
+      const t=this.stage.time, i=this.action, fly=name==="Luna"||name==="Pico", reading=name==="Pip";
+      const sets=destinations[name]??(reading?["armchair","table","shelf","ivy","player","armchair"]:
         fly?["moonflower","perch","paper","bridge","chime","geode"]:
-        ["counter","oven","rack","stand","coffee","board"];
+        ["counter","oven","rack","stand","coffee","board"]);
       const focus=scene.of(sets[i>=0?i:Math.floor(t/6)%6])[0] || scene.of(sets[0])[0];
       const target=focus?this.lampPosition(focus):this.point(0,.28);
       if(fly) {
@@ -225,7 +230,7 @@ export class Wildlife {
       friend.scale.set(1.31,(asleep?.95:1.3)+.038*Math.sin(t*3),1.31);
       friend.userData.head.rotation.x=name==="Crumbs" && this.cafe && i===3 ? -.45 : asleep?.65:.15*Math.sin(t*3);
       if(i!==3)this.cafe=false;
-      friend.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.64+.55*Math.cos(t*9)));
+      friend.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(fly?.64+.55*Math.cos(t*9):.09+.14*Math.cos(t*4)));
       return;
     }
     const frog = this.fern;
@@ -351,7 +356,16 @@ export class Wildlife {
       if (!rec) { g.visible=false; return; }
       pos=this.lampPosition(rec);
       const flying=g.userData.wings.length>0;
-      if(["bee","butterfly","blue"].includes(id)&&scene.anchors.bloom){
+      if(visitor.needs.pond && visitor.kind && !flying){
+        const pool=this.pond.cells;
+        const p=pool[Math.floor(pool.length*.5)];
+        if(!p){g.visible=false;return}
+        const speed=visitor.kind==="fish"?2.4:.87;
+        const x=p.x+.18*Math.sin(t*speed),z=p.z+.13*Math.cos(t*speed);
+        pos=this.pond.at(x,z)?this.point(x,z):this.point(p.x,p.z);
+        if(visitor.kind==="frog")pos.y+=.086*Math.max(0,Math.sin(t*2));
+        if(visitor.kind==="fish")pos.y-=.023;
+      }else if(["bee","butterfly","blue"].includes(id)&&scene.anchors.bloom){
         const stop=this.lampPosition(scene.anchors.bloom);
         const visit=this.stage.reduced?1:THREE.MathUtils.smoothstep(Math.sin(t*1.3),-.65,.62);
         pos.lerp(stop,visit);
@@ -384,6 +398,7 @@ export class Wildlife {
       const p=pad?{x:pad.x,y:this.pond.at(pad.x,pad.z),z:pad.z}:this.pond.cells[Math.floor(this.pond.cells.length/2)];
       pos = new THREE.Vector3(p.x+.11*Math.sin(2*t),p.y+.18+.06*Math.sin(3*t),p.z+.07*Math.cos(t));
     }
+    if(visitor.kind==="ears"||id==="cricket")pos.y+=.08*Math.max(0,Math.sin(t*3));
     if(id==="beetle"){
       const clean=this.stage.reduced?0:Math.max(0,Math.sin(t*.92));
       g.userData.head.rotation.set(clean*.7,Math.sin(t*9)*clean*.45,clean*.16);

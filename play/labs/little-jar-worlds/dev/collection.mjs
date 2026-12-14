@@ -13,19 +13,19 @@ try{
  await p.goto(pathToFileURL(process.argv[2]).href+"?q="+(process.env.QUALITY||"low"));
  await p.waitForFunction(()=>window.__ljw);
  await click("#menu","#life","#layouts","#amber","#create");
- await p.waitForFunction(()=>window.__ljw.saveState.slot===5);
+ await p.waitForFunction(()=>window.__ljw.saveState.slot===8);
  await p.waitForFunction(()=>window.__ljw.stage.time>3);await shot("amber-bend");
- assert.equal(await p.evaluate(()=>window.__ljw.saveState.jars[5].waterTone),2);
+ assert.equal(await p.evaluate(()=>window.__ljw.saveState.jars[8].waterTone),2);
  await click("#journal","#tiny",'[data-look="shrimp"]',"#sheet [data-close]");
  await p.evaluate(()=>window.__ljw.clock(2));
  await click("#home");
- assert.match(await p.innerText('[data-news="5"]'),/Hatchlings/);
- await click('[data-news="5"]');
+ assert.match(await p.innerText('[data-news="8"]'),/Hatchlings/);
+ await click('[data-news="8"]');
  assert.match(await p.innerText("#sheet"),/Hatchlings/);
  await shot("hatchlings");
  await click("#sheet [data-close]");
  await click("#home","#all-pieces",'[data-slot="1"]');
- assert.equal(await p.locator("[data-prop]").count(),121);
+ assert.equal(await p.locator("[data-prop]").count(),200);
  await p.evaluate(()=>{
    const ids="buttons marigold acorn gauge sedge arch skiff buoy rockrose halfpot drawer sundial".split(" ");
    const L=window.__ljw,t=L.renderThumbs(ids);

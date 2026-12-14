@@ -48,10 +48,10 @@ console.log("Woodland catalogue, growth, isolated basins, crossings and visitor 
 
 import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
 const all = catalogue(1,[],true);
-assert.equal(all.length,121);
-assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,42);
-assert.equal(worlds.flatMap(w=>w.cards).length,24);
-assert.equal(allGuests.length,16);
+assert.equal(all.length,200);
+assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,65);
+assert.equal(worlds.flatMap(w=>w.cards).length,42);
+assert.equal(allGuests.length,39);
 assert.equal(allGuests.filter(v=>v.base).length,4);
 const samples = [
   ["bee","morning","hotel flowers"],["butterfly","rain","violet daisy rose"],
@@ -69,7 +69,7 @@ for (const [id, mood, pieces] of samples) {
   for (const piece of pieces.split(" ")) add(piece,.12,.04,{on:!!PROPS[piece].light});
   assert.ok(test(),id);
 }
-console.log("Four stories, all catalogue IDs and 16 visitor habitats passed");
+console.log("Seven stories, all catalogue IDs and 39 journal entries passed");
 for(const first of [1,-1]){
   props.clear();
   for(const x of [first*.66,-first*.66]){add("leaves",x,0);add("log",x,.1);}
