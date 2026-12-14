@@ -1,6 +1,8 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildProp } from "./props.js";
-import { visitors, eligible } from "./woodland.js";
+import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
+import { guests as visitors } from "./chapters.js";
+import { eligible } from "./woodland.js";
 
 const sphere = new THREE.SphereGeometry(1, 12, 8);
 function bead(parent, color, x, y, z, w, h, d, glow = false) {
@@ -38,14 +40,103 @@ function insect(id) {
   return group;
 }
 
+// Residents have separate joint groups for fanning wings and head movement.
+// Bake the fixed parts into one geometry per joint to keep visits inexpensive.
+function mergeParts(group) {
+  const parts = [];
+  for (const o of [...group.children]) {
+    if (o.isGroup) { mergeParts(o); continue; }
+    o.updateMatrix();
+    const geo = o.geometry.clone().applyMatrix4(o.matrix);
+    const rgb = new Float32Array(geo.attributes.position.count*3);
+    for (let i=0;i<rgb.length;i+=3) o.material.color.toArray(rgb,i);
+    geo.setAttribute("color",new THREE.BufferAttribute(rgb,3));
+    parts.push(geo); group.remove(o);
+  }
+  if (parts.length) group.add(new THREE.Mesh(mergeGeometries(parts),
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,emissive:"#2a2118"})));
+}
+function animal(id) {
+  if (["snail","ladybird","moth","firefly"].includes(id)) return insect(id);
+  const g = new THREE.Group(), head = new THREE.Group();
+  const ink="#291e2a", beige="#f7d79e", amber="#eda334", pink="#fa9587";
+  const round = (x,y,z,w,h,d,c,r=0)=>{const o=bead(g,c,x,y,z,w,h,d);o.rotation.z=r;return o;};
+  const mammal=["Pip","Crumbs","mouse","hedgehog","snow"].includes(id);
+  const bird=id==="robin", mouse=["mouse","Crumbs"].includes(id);
+  const resident=["Pip","Crumbs","Luna"].includes(id);
+  let coat=mouse?"#b88976":id==="snow"?"#fff7ef":bird?"#825448":"#72442f";
+  const wings = g.userData.wings = [];
+  if (mammal || bird) {
+    round(0,.066,-.02,.083,.073,.105,coat);
+    if (mouse) {
+      for (let i=0;i<9;i++) round(-.069*Math.sin(i*.26),.014,-.104-i*.013,.009,.009,.014,pink);
+    } else if (bird) {
+      round(0,.06,.054,.059,.064,.045,"#ff712d");
+      for (const s of [-1,1]) round(s*.066,.067,-.044,.026,.055,.083,"#634945");
+    } else {
+      for (let i=0;i<18;i++){
+        const a=i*2.4, y=.03+i*.0056, d=Math.sqrt(1-((y-.066)/.078)**2);
+        round(.075*d*Math.cos(a),y,-.03+.096*d*Math.sin(a),.024,.036,.025,
+          id==="snow"?"#ede4d8":i%2?"#9f6945":"#694336",-.53*Math.cos(a));
+      }
+    }
+    for(const s of [-1,1]) round(.041*s,.012,.031,.025,.016,.033,bird?amber:beige);
+  } else if(id==="caterpillar") {
+    for(let i=0;i<6;i++) round(0,.033+.014*Math.sin(i),.046-i*.036,.038,.035,.039,i%2?"#83a82b":"#b6d43c");
+  } else {
+    const fly=id==="dragonfly", bee=id==="bee";
+    round(0,.057,fly?-.057:-.015,.035,.036,fly?.142:.086,bee?amber:fly?"#50aabb":ink);
+    if (bee) for (const z of [-.048,-.01,.027]) round(0,.057,z,.037,.037,.012,ink);
+    for(const s of [-1,1]){
+      if (id==="gold"||id==="beetle") {
+        round(.032*s,.064,-.016,.032,.046,.073,id==="gold"?"#ffbd21":"#31806d");
+        if (id==="gold") for(const z of [.005,-.034]) round(.032*s,.108,z,.009,.006,.01,ink);
+        continue;
+      }
+      const wing = new THREE.Group(); wing.position.y=.066;wing.position.z=-.01;
+      wings.push(wing);g.add(wing);
+      const silk=["Luna","silk"].includes(id);
+      const c=silk?"#a4e8b1":id==="blue"?"#48aeff":fly||bee?"#d0f2f5":"#ff9044";
+      for(const j of [-1,1]) {
+        const w=(fly?.112:bee?.05:.079)*(j===1?1:.83);
+        bead(wing,c,s*w,.003,j*.04,w,.013,fly?.021:bee?.029:.053).rotation.y=-j*s*.25;
+        if(!fly&&!bee) bead(wing,silk?"#904e72":"#3a2553",s*w*1.46,.015,j*.042,.018,.006,.017);
+      }
+      if(silk) bead(wing,c,s*.083,0,-.115,.012,.009,.078);
+    }
+  }
+  g.add(head); g.userData.head=head;
+  const face=(x,y,z,w,h,d,c)=>bead(head,c,x,y,z,w,h,d);
+  const size=resident?.067:mammal?.051:bird?.045:.029;
+  head.position.set(0,bird?.129:mammal?.09:.065,.069);
+  face(0,0,0,size,size*.91,size,bird?coat:mouse?"#d4a888":mammal?beige:id==="caterpillar"?"#b0cd48":ink);
+  if (mammal||bird) {
+    face(0,-.012,size*.84,size*.47,size*.32,size*.49,bird?amber:beige);
+    if(!bird) face(0,-.008,size*1.31,.012,.009,.01,mouse?pink:ink);
+  }
+  for(const s of [-1,1]){
+    if(mammal) {
+      const r=mouse?size*.53:size*.27;
+      face(s*size*.73,size*.61,0,r,r,.019,coat);
+      face(s*size*.73,size*.61,.012,r*.72,r*.72,.011,pink);
+    }
+    if(!bird&&!mammal) face(s*.019,.041,.002,.005,.029,.005,ink).rotation.z=-s*.31;
+    face(s*size*.48,.005,size*.84,.011,.013,.01,ink);
+    face(s*size*.48+.002,.009,size*.84+.009,.004,.004,.003,"#ffffff");
+  }
+  mergeParts(g);
+  return g;
+}
+
 export class Wildlife {
   constructor(stage, ground, pond) {
     Object.assign(this,{stage,ground,pond});
     this.fern = buildProp("frog");
     this.fern.children[0].material = this.fern.children[0].material.clone();
     this.fern.children[0].material.emissive.set("#274318");
-    this.models = Object.fromEntries(visitors.map(v => [v.id,insect(v.id)]));
-    for (const o of [this.fern,...Object.values(this.models)]) {
+    this.models = Object.fromEntries(visitors.map(v => [v.id,animal(v.id)]));
+    this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna")};
+    for (const o of [...Object.values(this.friends),...Object.values(this.models)]) {
       o.visible = false;
       stage.scene.add(o);
     }
@@ -53,7 +144,8 @@ export class Wildlife {
   }
   reset() {
     this.hide();
-    this.fern.visible = false;
+    this.friend = this.fern;
+    for (const friend of Object.values(this.friends)) friend.visible = false;
     this.action = -1;
     this.elapsed = 0;
     this.hop = 0;
@@ -75,7 +167,43 @@ export class Wildlife {
     x /= k; z /= k;
     return new THREE.Vector3(x, this.pond.at(x,z) || this.ground.heightAt(x,z), z);
   }
-  resident(dt, scene, active) {
+  resident(dt, scene, active, name) {
+    const friend = this.friends[name] || this.fern;
+    if (friend !== this.friend) this.friend.visible=false;
+    this.friend = friend;
+    if (!active) { friend.visible=false; return; }
+    if (name !== "Fern") {
+      const t=this.stage.time, i=this.action, fly=name==="Luna", reading=name==="Pip";
+      const sets=reading?["armchair","table","shelf","ivy","player","armchair"]:
+        fly?["moonflower","perch","paper","bridge","chime","geode"]:
+        ["counter","oven","rack","stand","coffee","board"];
+      const focus=scene.of(sets[i>=0?i:Math.floor(t/6)%6])[0] || scene.of(sets[0])[0];
+      const target=focus?this.lampPosition(focus):this.point(0,.28);
+      if(fly) {
+        target.x+=.17*Math.sin(t*1.4);
+        target.z+=.17*Math.cos(t*1.4);
+        target.y+=focus?.p==="jar"?-.51:.37+.08*Math.sin(t*2);
+      } else if (focus?.t==="armchair") {
+        target.y+=.213*focus.sc;target.z+=.049;
+      } else {
+        const spot=this.point(target.x+.11,target.z+.297);
+        target.copy(spot);
+      }
+      if(!friend.visible) friend.position.copy(target).y+=.43;
+      friend.visible=true;
+      this.elapsed+=dt;
+      if(this.elapsed>4) this.action=-1;
+      this.hop=Math.max(0,this.hop-dt*1.7);
+      const asleep=reading && (i===5 || (i<0 && !scene.facts.music && Math.sin(t*.52)<-.5));
+      const beat=reading?scene.facts.music:!fly && i>=0;
+      target.y+=.149*Math.sin(this.hop*Math.PI)+(beat?.034*Math.abs(Math.sin(t*7)):0);
+      friend.position.lerp(target,1-Math.exp(-dt*6));
+      friend.rotation.set(fly?.54:0,this.stage.orbit.az+(name==="Crumbs"&&i===5?Math.min(6.283,this.elapsed*6):.22*Math.sin(t)),asleep?.43:.05*Math.cos(t*3));
+      friend.scale.set(1.31,(asleep?.95:1.3)+.038*Math.sin(t*3),1.31);
+      friend.userData.head.rotation.x=asleep?.65:.15*Math.sin(t*3);
+      friend.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.64+.55*Math.cos(t*9)));
+      return;
+    }
     const frog = this.fern;
     if (!active) { frog.visible = false; return; }
     const t = this.stage.time, a = this.action;
@@ -124,14 +252,18 @@ export class Wildlife {
     frog.visible = true;
     frog.position.lerp(target,1-Math.exp(-dt*8));
     frog.rotation.set(0,this.stage.orbit.az + .16*Math.sin(t*1.6),roll);
-    frog.scale.set(1.35,1.35+.055*Math.sin(t*3),1.35);
+    frog.scale.set(1.08,1.08+.042*Math.sin(t*3),1.08);
     this.hop = Math.max(0,this.hop-dt*1.6);
     frog.children[0].position.y = bounce + Math.sin(this.hop*Math.PI)*.18;
     if (e > (a === 1 ? 1.36 : 4)) this.action = -1;
   }
   update(dt, scene, journal, paused, announce) {
-    const possible = visitors.filter(v => eligible(v,scene.facts));
+    const possible = visitors.filter(v => (!v.base || journal[v.base]) && eligible(v,scene.facts));
     if (paused) return;
+    if (this.pin && possible.some(v => v.id === this.pin)) {
+      if (this.guest) this.hide();
+      this.wait = Math.min(this.wait,1);
+    }
     if (this.guest && (!possible.includes(this.current) || (this.stay -= dt) <= 0)) {
       const departed = this.stay <= 0;
       this.hide();
@@ -154,9 +286,20 @@ export class Wildlife {
     const t = this.stage.time, id = this.current.id, g = this.guest;
     const {of, lantern} = scene;
     let pos;
-    if (id === "ladybird") {
+    if (this.current.anchor) {
+      const key=this.current.anchor;
+      const rec=scene.anchors[key] || of(key)[0];
+      if (!rec) { this.hide(); return; }
+      pos=this.lampPosition(rec);
+      const flying=g.userData.wings.length>0;
+      if(flying) {
+        pos.x+=.138*Math.sin(t*1.5);pos.z+=.107*Math.cos(t*1.5);
+        pos.y+=.32+.055*Math.sin(t*4);
+      } else if(id==="robin" || id==="gold") pos.y+=id==="robin"?.297:.162;
+      else pos=this.point(pos.x+.08*Math.sin(t),pos.z+.16);
+    } else if (id === "ladybird") {
       const flower = of("flowers")[0];
-      pos = this.point(flower.x+.065*Math.sin(t),flower.z+.04);
+      pos = this.lampPosition(flower); pos.x+=.065*Math.sin(t);pos.z+=.04;
       pos.y += .18+.02*Math.sin(3*t);
     } else if (id === "moth") {
       const lamp = lantern;

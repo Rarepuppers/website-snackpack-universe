@@ -48,6 +48,7 @@ export async function story(page,out) {
   await run(()=>{const p=build("stump",-.46,.27);build("berry_bowl",0,0,{p,s:0});});
   await click("#mood"); await click('[data-mood="2"]');
   await stamp(4);
+  assert.ok(await run(()=>window.__ljw.saveState.jars[0].recipes.includes("picnic")));
   await run(()=>{edit({k:"water",x:.1,z:-.3});build("lily_pad",.1,-.3);});
   await stamp(5);
   await run(()=>{
@@ -86,9 +87,14 @@ export async function story(page,out) {
   assert.ok(await run(()=>window.__ljw.saveState.journal.ladybird && window.__ljw.habitat.facts.floatingPad));
   await run(()=>{const L=window.__ljw;L.startReplay();L.stopReplay();});
   assert.equal((await stamps()).length,6);
+  if (process.argv.includes("--all")) {
+    const {chapters}=await import("./chapters.mjs");
+    await chapters(page,out,6);
+  }
   // Simulate a previous installation, with one hand-placed Fern.
   await page.addInitScript(() => {
     localStorage.removeItem("ljw_v2");
+    localStorage.removeItem("ljw_v3");
     localStorage.setItem("ljw_proto_v1", JSON.stringify({v:1,done:true,log:[
       {k:"add",id:1,t:"frog",x:0,z:0,r:0,g:1}
     ]}));

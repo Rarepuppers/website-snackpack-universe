@@ -1,0 +1,43 @@
+// Companion to hero.py. Quantized Y-up vertices preserve the Blender palette
+// without a second glTF loader or a network request at placement time.
+import * as THREE from "./vendor/three.module.min.js";
+import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
+import { meshes } from "./woodland-mesh.js";
+
+const cache = new Map();
+function decode(count, packet) {
+  const bytes = Uint8Array.from(atob(packet), c => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const xyz = new Float32Array(count * 3), rgb = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    for (let axis = 0; axis < 3; axis++) {
+      xyz[i*3+axis] = view.getInt16(i*9+axis*2,true) / 10000;
+      rgb[i*3+axis] = bytes[i*9+6+axis] / 255;
+    }
+  }
+  const indices = new Uint16Array((bytes.length-count*9)/2);
+  for (let i=0; i<indices.length; i++) indices[i] = view.getUint16(count*9+2*i,true);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.BufferAttribute(xyz,3));
+  geometry.setAttribute("color",new THREE.BufferAttribute(rgb,3));
+  geometry.setIndex(new THREE.BufferAttribute(indices,1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function sculpt(type, stage = 1) {
+  const model = meshes[type];
+  if (!model) return null;
+  const key = type + (model.stages === 1 ? "" : stage);
+  if (!cache.has(key)) {
+    const body = [];
+    let glow = null;
+    for (const [name,count,data] of model.parts) {
+      if (model.stages > 1 && !name.endsWith("_"+(stage+1))) continue;
+      if (name.startsWith("glow")) glow = decode(count,data);
+      else body.push(decode(count,data));
+    }
+    cache.set(key,{body:body.length===1 ? body[0] : mergeGeometries(body),glow});
+  }
+  return cache.get(key);
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>Little Jar Worlds · Mossy Woodland</title>
+<title>Little Jar Worlds · Four tiny homes</title>
 <!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Little Jar Worlds is a cozy terrarium building prototype from SnackPack Studios.">
@@ -17,7 +17,7 @@
 <canvas id="view" aria-label="A glass jar on a wooden desk. Pour ground and place things inside it."></canvas>
 
 <header class="top">
-  <button class="order" id="order" aria-label="Fern's postcard"><span class="stamp" aria-hidden="true"></span><span id="sender">Fern</span><b id="order-count">0/4</b></button>
+  <button class="order" id="order" aria-label="Fern's postcard"><span class="stamp" aria-hidden="true"></span><span id="sender">Fern</span><b id="order-count">0/6</b></button>
   <div class="top-right">
     <button class="icon" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4.5 7A8 8 0 1 1 4 13"/></svg></button>
     <button class="icon" id="replay" aria-label="Watch the timelapse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
@@ -40,19 +40,24 @@
   <button id="sel-rot" aria-label="Turn">Turn</button>
   <button id="sel-size" aria-label="Change size">Size</button>
   <button id="sel-copy">Copy</button>
+  <button id="sel-colour" aria-label="Colour">◉</button>
   <button id="sel-del" aria-label="Remove">Remove</button>
 </div>
 
 <nav class="tray" id="tray">
   <div class="desk">
-    <button id="mood">Morning</button><button id="mist">Mist</button>
-    <button id="journal">Journal</button><button id="redo">Redo</button>
+    <button id="home"><svg viewBox="0 0 36 30" aria-hidden="true"><path fill="#c38351" d="M1 24h34v4H1z"/><path fill="#83c1af" d="M6 9h9l2 4v10H4V13zm15 4h9l2 4v6H19v-6z"/><path d="M5 6h11v3H5zm15 4h11v3H20z" fill="#b97345"/><path d="M7 14v5m15-2v3" stroke="#fff8dc" stroke-width="2"/></svg>Shelf</button>
+    <button id="mood"><svg viewBox="0 0 36 30" aria-hidden="true"><circle cx="18" cy="15" r="12" fill="#d99e56"/><circle cx="18" cy="15" r="9" fill="#2a5760"/><path fill="#fff0b2" d="M18 5l3 12-3 5-3-5z"/></svg><span id="weather">Morning</span></button>
+    <button id="mist"><svg viewBox="0 0 36 30" aria-hidden="true"><path fill="#d49a58" d="M15 3h12v3h-5v6h-5V6h-2z"/><rect x="12" y="10" width="15" height="17" rx="5" fill="#489799"/><path stroke="#fff5ce" stroke-width="2" d="M16 14v8"/><g fill="#5b9ba8"><circle cx="10" cy="5" r="2"/><circle cx="5" cy="10" r="1.7"/><circle cx="4" cy="2" r="1.4"/></g></svg>Mist</button>
+    <button id="journal"><svg viewBox="0 0 36 30" aria-hidden="true"><rect x="7" y="3" width="22" height="24" rx="3" fill="#af5138"/><path stroke="#f8bd65" stroke-width="2" d="M11 4v21"/><path fill="#ffdea2" d="M16 18q0-9 9-10 0 10-9 10"/><path stroke="#fff1da" stroke-width="2" d="M11 24h17"/></svg>Journal</button>
+    <button id="redo"><svg viewBox="0 0 36 30" aria-hidden="true"><path d="M8 23a10 10 0 1 1 17-10l-1-8m1 8h-8" fill="none" stroke="#835433" stroke-width="3" stroke-linecap="round"/></svg>Redo</button>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" data-tab="ground" role="tab">Ground</button>
     <button class="tab" data-tab="props" role="tab">Things ↔</button>
   </div>
   <div class="tools" id="tools-ground"></div>
+  <div id="filters" hidden></div>
   <div class="tools things" id="tools-props" hidden></div>
   <div class="bin" id="bin">Drop here to remove</div>
 </nav>

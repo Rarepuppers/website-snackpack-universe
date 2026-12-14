@@ -32,7 +32,7 @@ const NOISE_GLSL = `
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = vec2(gh(i+g), gh(i+g+7.3)); float d = length(g + o - f);
       if (d < d1) { d2 = d1; d1 = d; id = gh(i+g+3.1); } else if (d < d2) d2 = d; }
     return vec2(d2 - d1, id); }`;
-export const GROUND_U = { uWet: { value: 0 } };
+export const GROUND_U = { uFloor: { value: 0 }, uWet: { value: 0 } };
 
 function hash(i) { let x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
 
@@ -187,10 +187,25 @@ export class Ground {
       Object.assign(sh.uniforms, PROP_UNIFORMS, GROUND_U);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 mats; varying vec4 vMats; varying vec3 vGw;")
         .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvMats = mats; vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; uniform float uFloor; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
         .replace("#include <color_fragment>", `#include <color_fragment>
           vec2 gp = vGw.xz;
           diffuseColor.rgb *= 0.9 + 0.2 * gn(gp * 40.0);
+          if (uFloor > 0.5 && dot(vMats,vec4(1.0)) < 0.01) {
+            if (uFloor < 1.5) {
+              vec2 planks = vec2(gp.x*1.55 + mod(floor(gp.y*5.),2.)*.5,gp.y*5.);
+              vec2 seam = abs(fract(planks)-.5);
+              diffuseColor.rgb = mix(vec3(.39,.162,.066),vec3(.65,.364,.138),gh(floor(planks)));
+              diffuseColor.rgb *= .95+.09*gn(vec2(gp.x*6.,gp.y*88.));
+              diffuseColor.rgb *= 1.-.46*smoothstep(.473,.5,max(seam.x,seam.y));
+            } else if (uFloor < 2.5) {
+              vec2 tiles = (gp + .5)*4.5;
+              diffuseColor.rgb = mix(vec3(.97,.776,.57),vec3(.28,.56,.49),mod(floor(tiles.x)+floor(tiles.y),2.));
+              diffuseColor.rgb *= 1.-.22*smoothstep(.46,.5,max(abs(fract(tiles.x)-.5),abs(fract(tiles.y)-.5)));
+            } else {
+              diffuseColor.rgb = mix(vec3(.08,.058,.17),vec3(.145,.23,.25),gn(gp*5.));
+            }
+          }
           vec2 pc = gcell(gp * 55.0);
           diffuseColor.rgb *= mix(1.0, (0.5 + 0.5 * smoothstep(0.0, 0.2, pc.x)) * (0.8 + 0.4 * pc.y), vMats.y);
           diffuseColor.rgb *= mix(1.0, 0.75 + 0.35 * step(0.3, gn(gp * 150.0)), vMats.z);

@@ -45,3 +45,28 @@ assert.deepEqual(guests("rain"),["snail","moth"]);
 assert.deepEqual(guests("dusk"),["firefly"]);
 assert.equal(facts("dusk").litByWater,1);
 console.log("Woodland catalogue, growth, isolated basins, crossings and visitor recipes passed");
+
+import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
+const all = catalogue(1,[],true);
+assert.equal(all.length,93);
+assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,30);
+assert.equal(worlds.flatMap(w=>w.cards).length,24);
+assert.equal(allGuests.length,16);
+assert.equal(allGuests.filter(v=>v.base).length,4);
+const samples = [
+  ["bee","morning","hotel flowers"],["butterfly","rain","violet daisy rose"],
+  ["beetle","rain","hotel bark"],["caterpillar","morning","fern mint"],
+  ["dragonfly","dusk","reed"],["robin","morning","birdbath tree"],
+  ["mouse","morning","seed_dish bush"],["hedgehog","dusk","leaves log"],
+  ["gold","golden","flowers flowers"],["silk","dusk","moonflower lantern"],
+  ["blue","morning","daisy violet lavender"],["snow","dusk","leaves log stone"]
+];
+for (const [id, mood, pieces] of samples) {
+  props.clear();
+  const visitor=allGuests.find(v=>v.id===id);
+  const test = () => eligible(visitor,inspect(survey(props,ground,pond,mood),props,pond,[]).facts);
+  assert.equal(test(),false,id+" arrived in an empty habitat");
+  for (const piece of pieces.split(" ")) add(piece,.12,.04,{on:!!PROPS[piece].light});
+  assert.ok(test(),id);
+}
+console.log("Four stories, all catalogue IDs and 16 visitor habitats passed");

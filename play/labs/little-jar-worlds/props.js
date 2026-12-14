@@ -1,5 +1,7 @@
-// Little Jar Worlds: phase 0 props, all code-built. Codex's Blender GLBs
-// replace these in phase 1 with the same contract: pivot at the bottom
+import { install } from "./miniatures.js";
+import { sculpt } from "./sculpt.js";
+import { meshes } from "./woodland-mesh.js";
+// Procedural and sculpted props share a pivot at the bottom
 // centre, metric-ish size (1 unit = about 10 cm), named sockets.
 //
 // Each definition:
@@ -243,7 +245,7 @@ export const PROPS = {
   rock:        { name: "Mossy rock",      tags: [], radius: 0.14, sound: "stone", align: true },
   stone:       { name: "Stepping stone",  tags: [], radius: 0.11, sound: "stone", align: true },
   crystal:     { name: "Crystal",         tags: ["light"], radius: 0.07, sound: "glass", small: true, light: { color: "#c9a6ff", y: 0.1, power: 0.5 } },
-  log:         { name: "Log",             tags: ["seat"], radius: 0.21, sound: "wood", sockets: [[-0.1, 0.14, 0], [0.1, 0.14, 0]] },
+  log:         { name: "Log",             tags: ["seat"], radius: 0.21, sound: "wood", sockets: [[-0.1, 0.145, 0], [0.1, 0.145, 0]] },
   stump:       { name: "Stump",           tags: ["seat"], radius: 0.12, sound: "wood", sockets: [[0, 0.145, 0]] },
   bench:       { name: "Bench",           tags: ["seat"], radius: 0.16, sound: "wood", sockets: [[-0.07, 0.12, 0], [0.07, 0.12, 0]] },
   books:       { name: "Book stack",      tags: [], radius: 0.08, sound: "wood", small: true, sockets: [[0, 0.078, 0]] },
@@ -255,6 +257,7 @@ export const PROPS = {
   frog:        { name: "Fern the frog",   tags: ["resident"], radius: 0.07, sound: "frog", small: true, resident: true },
   snail:       { name: "Snail",           tags: ["resident"], radius: 0.07, sound: "soft", small: true, resident: true },
 };
+install(B, PROPS, {part,box,cyl,sph,cone,ico,leaf,ring:(...args)=>new THREE.TorusGeometry(...args)});
 export const PROP_IDS = Object.keys(PROPS);
 
 // Shared per-frame values for every prop material: time (wind), the sun
@@ -299,7 +302,10 @@ function bakeAO(geo) {
 }
 
 const geoCache = {};
+for (const [type,model] of Object.entries(meshes)) PROPS[type].radius = Math.max(PROPS[type].radius,model.radius);
+
 function geos(type) {
+  if (meshes[type]) return sculpt(type);
   if (!geoCache[type]) {
     const L = [], G = [];
     B[type](L, G);
@@ -361,6 +367,13 @@ export function setPropLight(group, on, night, t = 0) {
 // Merge mature details into each species' cached body, keeping the same
 // material and draw count. Buds and fronds share the original bottom pivot.
 export function setGrowth(obj, type, stage, scale) {
+  if (meshes[type]) {
+    const {body,glow} = sculpt(type,stage);
+    obj.children[0].geometry = body;
+    if (glow) obj.children.find(c => c.material === obj.userData.glowMat).geometry = glow;
+    obj.scale.setScalar(scale);
+    return;
+  }
   const shapes = geos(type);
   if (stage === 2 && !shapes.mature) {
     const extra = [];

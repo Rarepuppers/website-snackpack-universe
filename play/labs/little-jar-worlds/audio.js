@@ -8,7 +8,7 @@ function boot() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return false;
   ctx = new AC();
-  master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ctx.destination);
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noise.getChannelData(0);
   let b = 0;
@@ -65,3 +65,16 @@ export function place(kind) {
 export function click() { if (ctx) { tick(3000, 0.03, 0.25); tone(1200, 0.04, 0.05); } }
 export function chime() { if (ctx) { tone(880, 0.6, 0.06); setTimeout(() => ctx && tone(1320, 0.7, 0.05), 90); } }
 export function pop() { if (ctx) tone(600, 0.08, 0.1, "sine", 1.8); }
+
+// A hand-sequenced music box. Only schedule the next note while visible.
+let beat = 0, until = 0;
+const tune = [0,4,7,12,11,7,4,2,0,4,9,12,16,12,9,4];
+export function record(dt, playing, mood) {
+  if (!ctx || !playing || muted || document.hidden) { until=0; return; }
+  if ((until-=dt)>0) return;
+  until=[.46,.54,.66,.61][mood];
+  const root=[294,262,220,247][mood];
+  if (!(beat%4)) tone(root/2,1.35,.058);
+  tone(root*2**(tune[beat]/12),1.1,.06);
+  beat=(beat+1)%tune.length;
+}

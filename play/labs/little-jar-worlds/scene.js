@@ -52,7 +52,7 @@ export class Stage {
     this.post = this.quality === "high";
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.post, powerPreference: "high-performance", preserveDrawingBuffer: false });
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === "high" ? 2 : 1.5);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === "high" ? 1.65 : 1.5);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -81,6 +81,9 @@ export class Stage {
 
   // ---------- world ----------
   buildLights() {
+    this.fill = new THREE.PointLight("#ffcd97",0,2.55,1.4);
+    this.fill.position.set(0,1.49,.36);
+    this.scene.add(this.fill);
     this.hemi = new THREE.HemisphereLight("#ffffff", "#886644", 1);
     this.sun = new THREE.DirectionalLight("#ffffff", 3);
     this.sun.castShadow = true;
@@ -198,7 +201,7 @@ export class Stage {
     this.jarFront.userData.noPick = this.jarBack.userData.noPick = true;
     // glass base: a thick clear disc that catches light
     const base = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.05, FLOOR, 64), new THREE.MeshStandardMaterial({ color: "#cfe3df", roughness: 0.1, transparent: true, opacity: 0.6 }));
-    base.position.y = FLOOR / 2; base.receiveShadow = true;
+    base.position.y = FLOOR / 2 - .004; base.receiveShadow = true;
     // soft shadow ring and caustics on the desk
     const shadow = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.3, 64), new THREE.MeshBasicMaterial({ map: radialTexture([[0, "rgba(0,0,0,0)"], [0.6, "rgba(0,0,0,0.0)"], [0.78, "rgba(0,0,0,0.35)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.003;
@@ -445,6 +448,8 @@ export class Stage {
     this.sun.position.copy(m.sunDir).normalize().multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
     this.sun.target.position.set(0, 0.6, 0);
     this.hemi.color.copy(m.hemiSky); this.hemi.groundColor.copy(m.hemiGround); this.hemi.intensity = m.hemiI;
+    this.fill.color.set(this.shape===3 ? "#aec7ff" : "#ffce97");
+    this.fill.intensity = m.night * (this.shape===2 ? 2.4 : this.shape===3 ? 1.28 : .68);
     this.room.update(m, this.time);
     this.scene.fog.color.copy(m.fog);
     this.scene.background = this.scene.fog.color;
@@ -488,7 +493,8 @@ export class Stage {
 
   // ---------- frame ----------
   update(dt) {
-    this.time += dt;
+    if (!this.reduced) this.time += dt;
+    this.fliesPts.visible = this.streamPts.visible = !this.reduced;
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / 1.2);
       const e = this.moodT * this.moodT * (3 - 2 * this.moodT);
