@@ -50,7 +50,26 @@ const SAVE_KEY = "ljw_v3";
 const SIZES = [0.8, 1, 1.25];
 const $ = (id) => document.getElementById(id);
 const canvas = $("view");
-const stage = new Stage(canvas);
+// Graphics belong to this device, independent of the player’s garden save.
+const graphicsKey="ljw_graphics_v1";
+const qualityParam=new URLSearchParams(location.search).get("q");
+const fixedQuality=qualityParam==="high"||qualityParam==="low";
+const phone=native && /iPhone|iPod/.test(navigator.userAgent);
+let graphics=null;
+if(!fixedQuality){
+  try{graphics=localStorage.getItem(graphicsKey);}catch{}
+}
+let initialPost;
+if(graphics==="best")initialPost=true;
+else if(graphics==="fast" || (phone && !fixedQuality))initialPost=false;
+const stage=new Stage(canvas,initialPost);
+function chooseGraphics(on){
+  stage.setPost(on);
+  autoDropped=true;
+  if(!fixedQuality){
+    try{localStorage.setItem(graphicsKey,on?"best":"fast");}catch{}
+  }
+}
 const field=fieldActors(stage);
 const tinyActors=colony(THREE,stage.scene);
 const effects=flourishes(stage.scene);
@@ -2026,7 +2045,7 @@ $("menu").onclick = () => {
   $("m-mix").onclick=soundPanel;
   $("m-help").onclick = help;
   $("m-sound").onclick = () => { saveState.muted = !saveState.muted; sfx.unlock(); syncAudio(); save(); $("menu").click(); };
-  $("m-quality").onclick = () => { stage.setPost(!stage.post); $("menu").click(); };
+  $("m-quality").onclick = () => { chooseGraphics(!stage.post); $("menu").click(); };
   $("m-new").onclick = () => {
     sheet("confirm",'<h2>Empty this jar?</h2><p class="card-text">Your stamps, journal and gifts are safe. Undo restores the build until your next edit or reload.</p><button class="ghost danger" id="c-yes">Empty the jar</button><button class="primary" data-close>Keep my jar</button>');
     $("c-yes").onclick = () => { cleared = log; log = []; redo = []; rebuild(); save(); closeSheet(); updateOrder(); };
@@ -2266,7 +2285,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-let autoDropped = new URLSearchParams(location.search).has("q");
+let autoDropped = fixedQuality || graphics==="best" || graphics==="fast";
 function pop(obj) { if(!saveState.reduced) obj.userData.pop = 0.001; }
 
 window.addEventListener("resize", () => stage.resize());

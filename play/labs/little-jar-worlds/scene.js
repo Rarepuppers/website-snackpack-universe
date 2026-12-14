@@ -48,12 +48,12 @@ function radialTexture(stops) {
 export const BLOB_TEX = radialTexture([[0, "rgba(0,0,0,0.55)"], [0.45, "rgba(0,0,0,0.3)"], [1, "rgba(0,0,0,0)"]]);
 
 export class Stage {
-  constructor(canvas) {
+  constructor(canvas, post) {
     this.quality = pickQuality();
-    this.post = this.quality === "high";
+    this.post = post ?? (this.quality === "high");
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.post, powerPreference: "high-performance", preserveDrawingBuffer: false });
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === "high" ? 1.65 : 1.5);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality === "low", powerPreference: "high-performance", preserveDrawingBuffer: false });
+    this.dpr = this.renderScale();
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -404,9 +404,15 @@ export class Stage {
     this.jarFront.layers.set(refract ? GLASS_LAYER : 0);
   }
 
+  renderScale() {
+    const scale=this.quality==="low"?1.5:this.post?1.65:1.35;
+    return Math.min(window.devicePixelRatio||1,scale);
+  }
+
   setPost(on) {
     if (on && !this.rtMain) this.buildPost();
     this.post = on;
+    this.dpr = this.renderScale();
     this.renderer.shadowMap.autoUpdate=!on;
     this.setGlassMode(on); // the refracting glass only works with the render targets
     this.resize();
