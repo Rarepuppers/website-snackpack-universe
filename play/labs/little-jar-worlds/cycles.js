@@ -1,3 +1,4 @@
+import {growth} from "./woodland.js";
 import {broodStage,syncBrood} from "./neighbours.js";
 import {PROPS} from "./props.js";
 import {newcomers} from "./fauna.js";
@@ -103,4 +104,18 @@ export function nurseryScene(T,scene,animal){
       }
     }
   };
+}
+
+// A small, optional nutrient cycle. A plant can receive one grazer bonus.
+// Split ponds never share food, even where two banks touch.
+export function grazerTarget(j,h,pond,ground,now){
+  if(j.shrimpBrood?.since==null||broodStage(j.shrimpBrood,now)<1)return;
+  const food=h.of("duckweed").filter(r=>r.p==null);
+  if(!food.length)return;
+  const mud=pond.cells.find(p=>ground.topMaterialAt(p.x,p.z)==="mud");
+  if(!mud)return;
+  const basin=pond.basin(mud.x,mud.z);
+  if(!basin||!food.some(r=>pond.basin(r.x,r.z)===basin))return;
+  return ["lily_pad","lotus","waterbloom","reed","watermint","cattail"].flatMap(h.of)
+    .find(r=>r.p==null&&r.family&&r.mists&&!j.grazed?.[r.family]&&pond.basin(r.x,r.z)===basin&&growth(r,now)<2);
 }

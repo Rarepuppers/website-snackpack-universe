@@ -69,6 +69,7 @@ export function plate(key,motion,molt=false,trail=false,water=0,brood=-1){
     ${repeat(38,i=>`<circle cx="${i*43%320}" cy="${i*77%183}" r="${i%4+1}" fill="#fff7cc" opacity=".24"/>`)}
     <path d="M0 142Q111 86 320 145V184H0" fill="${leaf?"#6e922e":"#543c31"}"/>
     ${repeat(60,i=>`<ellipse cx="${(i*71)%320}" cy="${137+i*19%48}" rx="${4+i%7}" ry="${3+i%5}" fill="${leaf?"#bbd054":"#c59660"}" opacity=".${i%6+1}"/>`)}
+    ${underwater&&brood===3?'<g transform="translate(136 155) rotate(15) scale(.66)" fill="none" stroke="#ffefce" stroke-width="2" opacity=".72"><path d="M-26 5Q-19-21 10-14L4-2L16-10Q31 0 22 9Q0 21-26 5ZM-6 12L-14 21M2 14L-3 22M10 13L8 21"/></g>':""}
     ${underwater && brood>=0 ? repeat(3,i=>brood===0?
       `<circle cx="${134+14*i}" cy="${149-i%2*7}" r="6" fill="#f5dd91" stroke="#865236" stroke-width="2"/>`:
       `<g transform="translate(${60+81*i} ${123-i%2*38}) scale(${[0,.25,.44,.66][brood]})"><g class="coast">${shell}</g></g>`):""}

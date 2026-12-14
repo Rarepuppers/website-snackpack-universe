@@ -14,9 +14,9 @@ import { workbench } from "./workbench.js";
 import { liveShelf } from "./shelf.js";
 import { dress, shapes, floorFor } from "./vessels.js";
 import { Pond } from "./pond.js";
-import {families,sources,settle,nurseryScene,sightings} from "./cycles.js";
+import {families,grazerTarget,sources,settle,nurseryScene,sightings} from "./cycles.js";
 import { Wildlife,animal } from "./wildlife.js";
-import {newPatch,spreads} from "./propagation.js";
+import {newPatch,spreads,climbingVines} from "./propagation.js";
 import {gardens,homeOf,migrateHomes,shapeFor,moodFor} from "./habitats.js";
 import { worlds, catalogue, inspect, chapterChecks, guests as visitors } from "./chapters.js";
 import { collect, level, ranks, finishes, specimens } from "./naturalist.js";
@@ -65,6 +65,8 @@ stage.scene.add(jarRoot);
 let RIM = rimSockets();
 let pond = new Pond(ground);
 const wildlife = new Wildlife(stage, ground, pond);
+const runners=climbingVines(THREE,stage.scene);
+let refreshRunners=true;
 const drawNursery=nurseryScene(THREE,stage.scene,animal);
 wildlife.lampPosition = r => props.get(r.id).obj.getWorldPosition(new THREE.Vector3());
 
@@ -1005,7 +1007,7 @@ function rescan() {
   $("order").setAttribute("aria-label",story()?world().resident+"’s postcard":"Your shelf");
   if(!replay){
     habitat.facts.redBed=+(ground.coverage("clay")>0||ground.coverage("volcanic")>0);
-    settle(jar(),habitat,growthTime());
+    settle(jar(),habitat,growthTime());refreshRunners=true;
     tinyActors.settle(ground,pond,habitat);
     surveyNow=evidence(slotType(),habitat,pond);
     const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
@@ -1236,6 +1238,14 @@ function stamp(card) {
   if (checklist(card,habitat.facts).some(c => !c.ok)) return showOrder();
   const index = jar().stamps.length;
   jar().stamps.push(card.id);
+  if(card.id==="ripple4"){
+    const n=jar().nests?.pondFrog;
+    if(n?.since!=null&&broodStage(n,growthTime())===0){
+      n.elapsed+=2*3600000;
+      const pad=habitat.floating;
+      if(pad)pond.ripple(pad.x,pad.z);
+    }
+  }
   closeSheet();
   wildlife.celebrate(index);
   select(null);
@@ -1473,7 +1483,9 @@ function tinyMenu(){
     sfx.unlock();sfx.inspect();
     sheet("look",`<p class="eyebrow">${active?event:"Saved sketch"} · ${new Date(saveState.tiny[id]).toLocaleDateString()}</p><h2>${name}</h2>
       ${plate(id,active&&!saveState.reduced&&!saveState.quietTiny,j.molt,hidden,j.waterTone,life)}
+      ${id==="shrimp"&&life===3?'<p>A translucent cast lies on the silt. The young shrimp have shed their shells.</p>':""}
       ${id==="shrimp"&&brood?`<p class="card-text"><b>${broodNames[life]}</b><br>${life===3?"Your little colony is complete.":active?timeLeft(broodNext(brood,growthTime())-growthTime())+" until "+broodNames[life+1].toLowerCase():"Paused · add water over pond mud to continue."}</p>`:""}
+      ${id==="shrimp"&&active?'<p class="note">Grow duckweed and a lily pad in this pool. Hatchlings feed on the raft and help each growing water plant once.</p>':""}
       <p>${hidden?"A trail under the bark. Show the worm in the soil window to reveal the grazer.":caption}
       ${id==="pod"&&!hidden?(j.molt?" A little shell lies beside it.":" Try another light and look again for a shed shell."):""}</p>
       <button class="primary" id="tiny-list">Tiny neighbours</button><button class="text" data-close>Back to jar</button>`);
@@ -2197,6 +2209,9 @@ function frame(now) {
       if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
+  if(refreshRunners||grow||replay||changed){
+    runners(props,habitat,replay||changed||!habitat);refreshRunners=!!(replay||changed);
+  }
   drawNursery(jar(),habitat,pond,ground,ageTime,saveState.reduced?0:t,replay||changed);
   field(jar(),props,habitat,surveyNow,pond,saveState.reduced?0:t,ageTime,replay&&!replay.view);
   if (!replay && habitat) {
@@ -2316,6 +2331,16 @@ function ecology(j,e,now){
   if(!j.pollinated && pollinator && flower){
     j.pollinated={at:now,guest:pollinator.id,family:flower.family};
     toast("Pollen carried · amber cuttings unlocked");dirtySave();
+  }
+  const plant=grazerTarget(j,habitat,pond,ground,now);
+  if(plant){
+    const old=plant.mists.join();
+    growth(plant,now,true);
+    if(old!==plant.mists.join()){
+      (j.grazed||={})[plant.family]=now;
+      pond.ripple(plant.x,plant.z);dirtySave();
+      toast("Shrimp grazed on duckweed · "+PROPS[plant.t].name+" gained 30 minutes");
+    }
   }
   if(!e.worm)return;
   for(const {rec:r} of props.values()){
@@ -2470,6 +2495,7 @@ function lifeMenu(){
     <button class="primary" id="study">${s?.enabled?"Pause study":"Begin study"}</button>
     ${world().resident&&j.stamps.length?line("♥ Time with "+world().resident+" · "+(1+(j.friendship?.length||0)+Number(!!j.gift))+"/5","together"):""}
     ${line("Growing families & field walks","walks")}
+    ${j.grazed?'<p class="note">Duckweed → shrimp → roots · '+Object.keys(j.grazed).length+' plants helped</p>':""}
     ${line("Tiny neighbours · inspect a habitat","life-tiny")}
     ${line("Under the moss · soil window","soil-window")}
     ${line("Planting layouts · wide bowl","layouts")}

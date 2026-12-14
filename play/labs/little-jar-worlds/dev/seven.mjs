@@ -37,7 +37,7 @@ try{
       edit({k:"water",x:0,z:0});add("reed",-.32,0);check(1);
       add("halflog",-.53,.23);check(2);add("lily_pad",.12,.27);check(3);
       add("duckweed",.37,-.27);add("watermint",.46,.06);check(4);
-      add("seed_dish",.4,.4);mood(0);check(5);add("buoy",-.15,.46);add("lantern",-.2,-.38);mood(3);check(6);
+      add("seed_dish",.4,.4);mood(0);check(5);if(!j.nests.pondFrog.elapsed)throw Error("No first hatch");add("buoy",-.15,.46);add("lantern",-.2,-.38);mood(3);check(6);
     }else if(i===6){
       edit({k:"pour",m:"clay",x:-.31,z:-.2});add("boulder",-.31,-.2);mood(1);check(1);add("cactus",-.48,.14);check(2);
       add("barktube",.21,.21);add("leaves",.5,.38);check(3);
@@ -45,7 +45,7 @@ try{
       add("rockrose",-.18,.43);add("marigold",-.63,-.15);mood(0);check(5);
       add("crystal",.07,-.48);add("geode",.02,.54);click("coach");mood(1);check(6);
     }else{
-      add("tree",-.34,-.25);add("branch",-.23,.11);check(1);add("vine",0,0,3);add("ivy",-.53,.21);check(2);
+      add("tree",-.34,-.25);add("branch",-.23,.11);check(1);add("vine",0,0,3);L.clock(8);add("ivy",-.53,.21);check(2);
       add("orchid",.26,.36);add("curlfern",.47,-.07);mood(2);check(3);
       edit({k:"water",x:0,z:0});add("waterfall",0,-.62);add("cattail",.53,-.3);check(4);
       add("flowers",.07,-.33);add("hotel",.28,-.49);mood(0);check(5);
