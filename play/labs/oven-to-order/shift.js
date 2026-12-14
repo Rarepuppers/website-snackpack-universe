@@ -30,6 +30,7 @@ function bonus(s,value,name) {
   s.events.push({kind:'reward',name,value});
 }
 export function accept(s,id) {
+  if(s.kitchen.challenge)return false;
   const c=s.club,o=c.offer;
   if (!o || o.id!==id || c.party || c.contract) return false;
   c.contract={...o,done:0,end:c.clock+2700};
@@ -38,6 +39,7 @@ export function accept(s,id) {
   return true;
 }
 export function invite(s,id) {
+  if(s.kitchen.challenge)return false;
   const c=s.club;
   if (c.offer || c.contract || c.party || s.paid<carrier(s) || (id==='show' && (s.stars<2 || c.clock<c.nextShow))) return false;
   const items=[...new Set(Object.values(s.stations).filter(t=>t.sells && (t.pad??0)<=s.paid).map(t=>t.sells))];
@@ -110,7 +112,7 @@ export function updateShift(s,active) {
     c.previous=c.report;c.report=m;c.minute=null;
     c.best=Math.max(c.best,m.cash);
   }
-  if(s.firstShift==='active'||s.paid<carrier(s)||s.auto||s.service.active||c.party||s.rushUntil>s.elapsed)return;
+  if((s.kitchen.challenge&&!s.kitchen.challenge.practice)||s.firstShift==='active'||s.paid<carrier(s)||s.auto||s.service.active||c.party||s.rushUntil>s.elapsed)return;
   if(s.shopId==='depot' && c.clock%18900===0){c.wave++;startParty(s);}
   if(s.shopId==='bakery'&&s.paid>=9&&c.mishaps&&c.clock>=c.nextSpill&&!c.contract&&!c.card&&!c.offer&&s.nextRush-s.elapsed>6) {
     c.spill=180;c.nextSpill=c.clock+9000;

@@ -85,6 +85,7 @@ export function clubPanel(name,ctx,ui) {
     if(current(s))paragraph('Visitor · '+current(s).title);
     if(c.focus) act('Return to Auto · '+shiftLabel(s),()=>timedFocus(s,null));
     for(const key of focusOptions(s))act('Prioritize '+(goods[key]??key)+' · 60s',()=>timedFocus(s,key));
+    button('Floor check',()=>open('flow'),true);
     button('Check stock',()=>open('equipment'),true);
     if(s.paid>=carrier(s))button('Decorate',()=>open('decorate'),true);
     for(const tip of c.tips)paragraph(tip);

@@ -11,6 +11,12 @@ const catalog={
   diner:[['check','Checkerboard booth','counter',65,6],['jukebox','Cherry jukebox','wall',700,11],['lights','Popcorn marquee','sign',7200,24]],
   depot:[['barrier','Planter barriers','entrance',75,6],['truck','Sunset truck livery','counter',1500,12],['clock','Departure clock','sign',18000,24]]
 };
+for(const [shop,rows] of Object.entries({
+  bakery:['Herb boxes','Stained-glass menu','Striped patio shade','Copper lettering'],
+  diner:['Neon cup','Booth upholstery','Scooter sign','Star marquee'],
+  depot:['Loading flags','Painted shutters','Route mural','Illuminated dispatch board']
+}))rows.forEach((name,i)=>catalog[shop].push([shop+i,name,['window','wall','entrance','sign'][i],
+  [1,3,6,10][i]*shopFor({shopId:shop}).bonusTarget,[7,10,14,16][i]]));
 export const carrier=s=>Math.min(...shopFor(s).helpers.map(h=>h.pad));
 export const projectName={bakery:'Community bake sale',diner:'Cinema night',depot:'Festival convoy'};
 export const projectCost=s=>[15000,30000,45000][s.club.stage]*(s.shopId==='depot'?2:1);

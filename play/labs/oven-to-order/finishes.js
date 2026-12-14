@@ -34,7 +34,7 @@ export function finishAction(s,action,id,limit) {
   const p=s.player, job=s.finish;
   if (action==='start') {
     const slot=carried(p,r.base);
-    if (job || !slot) return false;
+    if (job || s.kitchen.job || !slot) return false;
     if (!--slot.count) {
       if (slot===p) Object.assign(p,p.pouch ?? {item:null,count:0});
       p.pouch=null;

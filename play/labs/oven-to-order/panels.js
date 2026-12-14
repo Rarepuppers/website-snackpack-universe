@@ -1,3 +1,5 @@
+import {venues} from './kitchen.js';
+import {kitchenPanel} from './kitchen-ui.js';
 import {clubPanel} from './club-ui.js';
 import {outputSlots,redirect} from './engine.js';
 import { finishes, menuFor, basePrice, premium, carried } from './finishes.js';
@@ -34,6 +36,7 @@ export function showPanel(name,context) {
   const panel=document.querySelector('#panel');
   const title=document.querySelector('#sheet-title');
   panel.replaceChildren();
+  panel.dataset.page=name;
   function heading(text) { title.textContent=text; }
   function paragraph(text,css='') {
     const p=document.createElement('p'); p.textContent=text; p.className=css; panel.append(p); return p;
@@ -56,6 +59,12 @@ export function showPanel(name,context) {
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
   }
+  if(name==='area'){
+    heading('Extension preview');
+    button('Back to projects',()=>open('projects'));
+    return;
+  }
+  if(kitchenPanel(name,context,{heading,row,paragraph,button,price}))return;
   if(clubPanel(name,context,{heading,row,paragraph,button,price}))return;
   if (name==='visitors' || name==='specials') {
     counterPanel(name,context,{heading,paragraph,button,row,price});
@@ -63,6 +72,7 @@ export function showPanel(name,context) {
   } else if (name==='pause') {
     heading(shop.title+' paused');
     button('Resume shift',close);
+    if(state.paid>=2&&state.firstShift!=='active')button('Shift desk · Menu & projects',()=>open('desk'));
     button('Find me',context.findMe,true);
     if (state.toaster && state.paid>=2) button('Toaster',()=>open('toaster'),true);
     if (state.paid>=shop.cashierPad) button(state.toaster && !state.junior && state.paid<7 ? 'Crew · Hire junior' : 'Crew',()=>open('crew'),true);
@@ -102,6 +112,7 @@ export function showPanel(name,context) {
     button('Back to shift',close,true);
   } else if (name==='crew') {
     heading('Your crew');
+    if(state.helpers.length)button('Roster & training',()=>open('roster'));
     row(shop.dispatch ? 'Dispatch clerk' : 'Cashier','Banks every payment automatically.','cash');
     if (state.toaster && state.paid<7 && !state.junior) {
       row('Junior · Bread runner','Carries one loaf from an oven to the emptiest bread shelf while you play.','art/junior');
@@ -265,6 +276,11 @@ export function showPanel(name,context) {
       const built=(saved?.paid ?? 0)+' / '+venue.pads.length+' built'+(saved?.stars ? ' · '+'★'.repeat(saved.stars) : '');
       const shopRow=row(venue.title,venue.region+access+(locked ? '' : ' · '+built),'landmark_'+id);
       shopRow.classList.add('shop-row');
+      if(!locked && saved?.paid>=venues[id][1]){
+        const text=document.createElement('small');
+        text.textContent=venues[id][0]+(saved.kitchen?.expanded?' • open':' • preview at the desk');
+        shopRow.querySelector('.row-copy').append(text);
+      }
       if (native) {
         const pin=new Image();
         pin.className='access-pin';
@@ -312,6 +328,11 @@ export function showPanel(name,context) {
     button('Back to upgrades',()=>open('upgrade'),true);
   } else if (name==='flavours') {
     heading('Flavour bar');
+    if (state.kitchen.job) {
+      paragraph('Finish or cancel your signature order before starting a flavour.');
+      button('View order',()=>open('tickets'));
+      return;
+    }
     const job=state.finish;
     const menu=menuFor(state);
     paragraph(job ? 'The timer runs on the shop floor.' : 'Pick one request. Bring a finished item on your tray and add the flavour here.');
@@ -420,7 +441,7 @@ export function showPanel(name,context) {
       }
       if (!costs || state.paid<shop.upgradePad || level===costs.length) continue;
       const cost=costs[level];
-      const change=station.sells ? 'Storage '+station.capacity+' → '+(station.capacity+4) :
+      const change=station.sells||station.dispatch ? 'Storage '+station.capacity+' → '+(station.capacity+(station.dispatch?1:station.sells==='meal'?2:4)) :
         'Speed +'+level*5+'% → +'+(level+1)*5+'%';
       const balance=state.wallet>=cost ? price(state.wallet-cost)+' left' : price(cost-state.wallet)+' short';
       button(change+' · '+price(cost)+' · '+balance,()=>context.improve(station.id,level)).disabled=state.wallet<cost;
@@ -468,7 +489,7 @@ export function showPanel(name,context) {
       if (!reviewShops && !fullGame && (item.shop!=='bakery' || item.stars)) continue;
       const enabled=canEquip(id);
       const equipped=state.outfit?.[item.slot]===id;
-      const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.cards ? 'Serve three different Bakery flavours' : item.stars ?
+      const detail=enabled ? (equipped ? 'Equipped' : 'Earned') : item.dishes?'Discover '+item.dishes+' signature dishes':item.cards ? 'Serve three different Bakery flavours' : item.stars ?
         'Earn two Depot stars in this review' : shops[item.shop].title+' · improvement '+item.pad;
       const cell=row(item.title,detail,item.slot==='hat' ? 'wardrobe' : 'stack');
       button(equipped ? 'Remove' : 'Equip',()=>equip(id),true,cell).disabled=!enabled;

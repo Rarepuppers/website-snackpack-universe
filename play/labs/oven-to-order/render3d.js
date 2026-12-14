@@ -40,7 +40,7 @@ function fittings(model,station) {
     const tier=new THREE.Group();
     model.add(tier);
     const trim=i?'#ffc94a':'#51b9a0';
-    if(station.sells) {
+    if(station.sells||station.dispatch) {
       const y=1.13+i*.34;
       block(tier,0,y,0,1.68,.065,.85,'#af633b');
       block(tier,0,y,.43,1.7,.09,.065,trim);
@@ -77,7 +77,24 @@ function installStyle(world,id,slot,s) {
     for(let i=-1;i<=1;i++)b(x+i*.23,y+.85,0,.22,.61,.27,i?green:'#73ab4a').rotation.z=-i*.6;
     if(flower)b(x,y+1.23,0,.35,.3,.3,gold).rotation.z=.65;
   };
-  if(id==='spill'){
+  if(/^(bakery|diner|depot)[0-3]$/.test(id)){
+    const tone=id.startsWith('bakery')?'#c66d43':id.startsWith('diner')?'#f85c93':'#2789b6';
+    const tier=Number(id.at(-1));
+    if(id==='bakery0')for(const x of [-.76,0,.76])plant(x,0,true);
+    else if(id==='bakery2'){
+      for(const x of [-1,1])b(x,1,0,.1,2,.1,green);
+      for(let i=-3;i<=3;i++)b(i*.35,2,0,.35,.18,1.85,i%2?tone:cream).rotation.x=.23;
+    }else{
+      b(0,1.68,0,2.5,1.28,.2,ink);
+      for(let i=-2;i<=2;i++){
+        const y=1.75+(tier===3&&i%2?.15:0);
+        b(i*.44,y,.16,.39,tier===0?.52:.93,.13,i%2?tone:cream).rotation.z=tier===2?.5:0;
+        if(tier===3)b(i*.44,1.18,.2,.14,.14,.1,gold);
+      }
+      if(id==='diner0')b(.12,2.15,.27,.13,.65,.13,gold).rotation.z=-.3;
+      if(id==='diner2')for(const x of [-.66,.66])b(x,1.23,.3,.35,.35,.15,ink);
+    }
+  } else if(id==='spill'){
     for(let i=-1;i<2;i++)b(.55*i,.065,.23*i,1,.035,.78,cream).rotation.y=i*.5;
     b(.65,.54,0,.085,1.14,.09,oak).rotation.z=-.45;
     b(.42,.13,0,.62,.18,.36,green);
@@ -371,7 +388,7 @@ export class BakeryView {
     const menu=specials[state.shopId];
     const flavours=menuFor(state);
     this.pump.visible=flavours.length>0;
-    this.counter.visible=flavours.length>0 || state.paid>=menu[0].pad && state.firstShift!=='active';
+    this.counter.visible=!!state.kitchen.job || flavours.length>0 || state.paid>=menu[0].pad && state.firstShift!=='active';
     if (!this.counter.visible) return;
     const bins=state.service.bins;
     let count=0,complete=false;
@@ -387,7 +404,7 @@ export class BakeryView {
     const recipe=job && flavours.find(r=>r.id===job.id);
     this.syrup.visible=Boolean(recipe && job.left && !job.returning);
     if (recipe) {
-      const colour={Vanilla:'#fff1ae',Chocolate:'#723822',Strawberry:'#ff5261',Banana:'#ffbf22'}[recipe.flavour];
+      const colour={Coffee:'#734528','Raspberry jam':'#cc3254','Sea salt':'#fef5da',Vanilla:'#fff1ae',Chocolate:'#723822',Strawberry:'#ff5261',Banana:'#ffbf22'}[recipe.flavour];
       this.syrup.material=paint(colour);
       this.syrup.scale.y=this.reduced ? .25 : .26+.11*Math.sin(now*9);
       stacks[recipe.base].push([x-.25,1.07,z+.15,0,0,.78]);
@@ -403,7 +420,7 @@ export class BakeryView {
       const model = this.place(station.model, station.x, station.z);
       const finish = stationFinishes[station.model];
       if (finish) model.add(this.copy(finish));
-      if (this.shop.id==='bakery' && (station.sells || station.recipe==='oven')) {
+      if ((this.shop.id==='bakery'&&station.sells)||station.dispatch||station.sells==='meal'||['oven','sort','wrap','popper','grill'].includes(station.recipe)) {
         model.userData.trim=fittings(model,station);
       }
       this.stationModels.set(station.id, model);
@@ -690,6 +707,7 @@ export class BakeryView {
       for (let i=0;i<state.toaster.stock;i++) stacks.toast.push([toastStand.x-.61+.38*(i%2),1.08,toastStand.z-.19+.38*Math.floor(i/2),0]);
     }
     this.drawCounter(state,stacks,now);
+    updateAnnex(this,state,now);
     this.dress(state);
     this.drawTrucks(state,events,now);
     if (this.lift) this.lift.visible=false;
@@ -700,7 +718,8 @@ export class BakeryView {
       this.lift.rotation.y=state.player.heading-Math.PI/2;
     }
     this.drawActor('manager', this.manager, state.player, now);
-    this.apron.visible=state.outfit?.apron==='berry_apron';
+    this.apron.visible=!!state.outfit?.apron;
+    this.apron.children[0].material=paint(({whites:'#fff8eb',cafe_apron:'#176457'})[state.outfit?.apron]||'#c03455');
     this.playerRing.visible=this.showRing;
     this.playerRing.position.set(state.player.x,.045,state.player.z);
     this.playerRing.rotation.y=state.player.heading;
@@ -753,10 +772,18 @@ export class BakeryView {
         } else if (person.special==='critic') {
           block(shopper.model,-.18,.75,.28,.19,.2,.06,'#ffbd38').rotation.z=.78;
         }
+        if(person.guest==='family'){
+          const child=this.copy('shopper_kid');
+          child.scale.setScalar(.65);child.position.x=.52;shopper.model.add(child);
+        }
+        if(person.guest==='commuter')block(shopper.model,.32,.4,.11,.22,.35,.32,'#30556d');
+        if(person.guest==='foodie')block(shopper.model,0,.68,.34,.34,.23,.13,'#433332');
         this.shoppers.set(person.id,shopper);
       }
       const toy = this.shoppers.get(person.id);
       this.drawActor(person.id, toy, person, now);
+      if(person.photo>state.elapsed)toy.leftArm.rotation.x=-1.6;
+      if(person.phase==='cafe'&&!person.moving)toy.leftLeg.rotation.x=toy.rightLeg.rotation.x=-1.35;
       stack(toy, person, person.count, .72);
       if (person.extra) stack(toy,{...person,...person.extra,offset:.32},1,.72);
     }
@@ -842,3 +869,109 @@ export class BakeryView {
 }
 
 export { approach };
+
+// Keep the extension and serving props in the venue scene. Reuse shared paint and geometry.
+function buildAnnex(view) {
+  const id=view.shop.id;
+  const group=new THREE.Group(),base=new THREE.Group();
+  view.world.add(group,base);
+  const teal='#156863',oak='#925235',gold='#ffb942',cream='#fff2cf',red='#d84950',ink='#293d51';
+  const b=(...args)=>block(group,...args);
+  const mug=(parent,x,y,z)=>{
+    const cup=new THREE.Group();
+    cup.position.set(x,y,z);parent.add(cup);
+    block(cup,0,.13,0,.25,.26,.25,cream);
+    block(cup,.15,.15,0,.1,.12,.08,cream);
+    block(cup,0,.27,0,.2,.02,.2,oak);
+    return cup;
+  };
+  const cups=[],pair=[];
+  if(id==='bakery'){
+    group.position.set(3.4,0,8.2);
+    b(0,.34,0,.2,.68,.2,oak);
+    b(0,.71,0,1.52,.12,1.05,cream);
+    b(0,1.49,-.4,.08,2.4,.08,oak);
+    for(let i=-3;i<=3;i++)b(i*.32,2.68-.07*Math.abs(i),-.32,.34,.13,1.7,i%2?red:cream).rotation.z=-i*.08;
+    for(const x of [-1,1]){
+      b(x,.23,0,.56,.46,.56,teal);
+      mug(group,x*.45,.8,.2);
+      const guest=rig(view.copy(x<0?'shopper_gran':'shopper_jogger'));
+      guest.model.position.set(x,.32,0);guest.model.rotation.y=-x*Math.PI/2;
+      guest.leftLeg.rotation.x=guest.rightLeg.rotation.x=-1.45;
+      guest.leftArm.rotation.x=guest.rightArm.rotation.x=-1;
+      view.world.add(guest.model);pair.push(guest);
+    }
+    base.position.set(-5.6,0,1.52);
+    block(base,0,.48,0,1.42,.96,.81,teal);
+    block(base,0,.98,0,1.52,.12,.93,cream);
+    block(base,0,1.35,-.25,1.18,.6,.27,ink);
+    block(base,0,1.65,-.08,1.27,.28,.59,red);
+    for(const x of [-.44,0,.44])cups.push(mug(base,x,1.04,.18));
+  }else if(id==='diner'){
+    group.position.set(6.35,0,2.52);
+    b(0,.03,0,1.46,.05,2.22,teal);
+    for(const z of [-.6,.6]){
+      b(0,.29,z,.28,.56,.56,ink);b(.15,.29,z,.04,.26,.26,cream);
+    }
+    b(0,.55,0,.41,.23,1.43,red);
+    b(0,.83,-.4,.46,.51,.52,red);b(0,1.12,-.47,.81,.09,.12,ink);
+    b(0,1,.55,.71,.64,.68,gold);b(0,1.28,.55,.74,.09,.7,cream);
+    base.position.set(5.98,0,4.35);
+    block(base,0,1.92,0,1.5,.14,1.78,red);
+    for(const z of [-.63,0,.63])block(base,0,1.87,z,1.58,.17,.22,cream);
+    const courier=rig(view.copy('shopper_jogger'));
+    block(courier.model,0,.65,-.34,.5,.55,.26,gold);
+    courier.model.position.set(-.94,0,-.64);
+    base.add(courier.model);pair.push(courier);
+  }else{
+    group.position.set(6.35,0,3.07);
+    for(let i=-2;i<=2;i++)b(0,.06,i*.46,1.22,.1,.41,i%2?gold:ink);
+    for(const x of [-.61,.61])b(x,.29,0,.1,.58,2.39,teal);
+    base.position.set(6.17,0,5.14);
+    block(base,0,1.56,0,.14,2.8,.11,ink);
+    block(base,0,2.5,0,1.38,.98,.18,teal);
+    for(const y of [2.2,2.5,2.8])block(base,0,y,.11,.96,.095,.04,cream);
+  }
+  const tray=new THREE.Group();
+  view.counter.add(tray);tray.position.set(-.26,1.05,.25);
+  block(tray,0,.02,0,.6,.055,.45,cream);
+  const filling=block(tray,0,.13,0,.47,.18,.36,gold);
+  const topping=block(tray,0,.24,0,.41,.06,.3,red);
+  const garnish=block(tray,.15,.32,.07,.1,.14,.12,teal);
+  const coffee=mug(tray,0,.06,0);
+  const crest=new THREE.Group();
+  view.world.add(crest);
+  crest.position.set(3.6,2,-9);
+  block(crest,0,0,0,1.45,1.45,.14,teal).rotation.z=.785;
+  for(const angle of [0,.785])block(crest,0,0,.1,.85,.85,.12,gold).rotation.z=angle;
+  block(crest,0,0,.2,.45,.45,.15,cream).rotation.z=.785;
+  return {base,group,cups,pair,tray,filling,topping,garnish,coffee,crest};
+}
+function updateAnnex(view,s,now) {
+  const k=s.kitchen,id=s.shopId;
+  const v=view.annex??=buildAnnex(view);
+  v.group.visible=k.expanded;
+  v.crest.visible=!!k.signature;
+  v.base.visible=s.paid>=({bakery:16,diner:11,depot:12})[id];
+  for(let i=0;i<v.cups.length;i++)v.cups[i].visible=i<k.cups;
+  for(let i=0;i<v.pair.length;i++){
+    const guest=v.pair[i];
+    if(id==='bakery'){
+      guest.model.visible=k.scene>0&&k.last==='tea';
+      guest.model.position.x=(k.expanded?3.4:6.6)+(i?1:-1)*.87;
+      guest.model.position.z=k.expanded?8.2:7.8;
+      if(!view.reduced)guest.leftArm.rotation.x=-1+.25*Math.sin(now*3+i);
+    }else guest.model.visible=k.job?.id==='duo'||(k.scene>0&&k.last==='duo');
+  }
+  const job=k.job;
+  v.tray.visible=!!job;
+  if(!job)return;
+  v.coffee.visible=job.id==='latte'||job.id==='tea';
+  v.filling.visible=v.topping.visible=!v.coffee.visible;
+  v.topping.material=paint(({glaze:'#713b30',banana:'#e9bf4b',layer:'#c73b65',berry:'#ef7b99',market:'#438757',express:'#237e9f'})[job.id]||'#bd5031');
+  v.garnish.visible=(k.book[job.id]||0)>=10;
+  v.tray.position.y=1.05+(job.left&&!view.reduced?.04*Math.sin(now*7):0);
+  view.ticketLight.material=paint(job.left?'#ffca43':'#49ad6a');
+  view.syrup.visible=!!job.left && id!=='depot';
+  view.syrup.material=v.topping.material;
+}

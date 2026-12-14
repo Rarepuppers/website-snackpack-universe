@@ -33,6 +33,8 @@ art.jam=art.toast+oval(32,30,14,11,'#dd4155')+berry;
 art.coffee=cup+oval(32,24,15,4,'#955039');
 art.salt=art.popcorn+oval(18,24,2,2,cream)+oval(33,19,2,2,cream)+oval(45,26,2,2,cream);
 for(const [role,color,skin,hair] of [
+  ['runner',blue,'#925739','#301f21'],['barista','#9e5252','#f2bd95','#743c21'],
+  ['cashier','#9f70ab','#c5784c','#452324'],['dispatcher','#326491','#f7ce96','#704321'],
   ['junior',green,'#d79360','#5c3922'],['chef',cream,'#8b5132','#3b261c'],
   ['cook',red,'#ffcc99','#533424'],['critic',gold,'#ae724c','#e8dfce'],['cleaner',blue,'#ffc08f','#643b23']
 ]){
@@ -52,6 +54,17 @@ art.ribbon=art.croissant+path('M12 28L21 22L30 26L41 19L51 25L50 32L40 27L31 34L
 art.crown=art.cake+path('M12 22L13 9L24 16L32 5L40 16L51 9L52 22Q33 29 12 22Z','#905038');
 art.crunch=art.popcorn+path('M10 19L21 13L30 19L40 12L54 20L51 26L40 20L30 27L20 21L14 26Z','#905038');
 art.split=cup+path('M9 6Q17 22 43 13Q21 39 9 6Z','#ffe259');
+art.glaze=art.croissant+path('M14 37L20 25L29 36L37 21L46 34L50 25','#6c3525');
+art.banana=art.bread+path('M13 18Q34 36 49 12Q43 43 13 18','#ffdf50');
+art.layer=art.cake+berry+oval(17,16,6,5,red)+oval(45,15,6,6,red);
+art.latte=art.coffee+oval(32,24,8,3,cream);
+art.tea='<g transform="translate(0 14) scale(.64)">'+art.croissant+'</g><g transform="translate(23 0) scale(.71)">'+art.latte+'</g>';
+art.spice=art.popcorn+path('M14 19L47 12L48 18L16 25Z','#af5728');
+art.berry=cup+oval(32,19,16,7,'#fc7491')+berry;
+art.duo='<g transform="translate(0 7) scale(.68)">'+art.meal+'</g><g transform="translate(30 12) scale(.55)">'+cup+'</g>';
+art.postcard=path('M4 12H60V52H4Z',cream)+path('M8 44L23 24L36 43L45 31L56 47H8Z',green)+oval(41,23,6,6,gold)+path('M48 16H56V25H48Z',red);
+art.market=art.wrapped_pallet+path('M11 17H52V29H11Z',green);
+art.express=art.wrapped_pallet+path('M15 19H35V12L52 26L35 40V33H15Z',gold);
 export function illustration(key) {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ffe8b7"/><g stroke="'+stroke+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'+art[key]+'</g></svg>';
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);

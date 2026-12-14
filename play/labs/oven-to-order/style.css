@@ -211,6 +211,8 @@ dialog .close { width:39px; min-height:39px; margin:0; flex:none; font-size:23px
 #panel .map-art { display:block; width:100%; height:clamp(125px,28vh,265px); border-radius:12px; object-fit:cover; object-position:50% 40%; }
 #panel .panel-row { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; gap:10px;
   border:1px solid #e8d9bd; border-radius:10px; background:#fffaf0; }
+#panel .recipe-ticket { background:linear-gradient(110deg,#fff1cf,#fff9ee); border-left:5px solid #177361; }
+#panel .recipe-ticket img { width:52px; height:52px; }
 #panel .panel-row small { display:block; color:#6b5746; }
 #panel .panel-row button { width:auto; flex:none; min-width:70px; padding: 2px 9px; }
 #panel button:disabled {
@@ -285,3 +287,17 @@ body.photo h2 {font-size:18px}
 #card-no {grid-column:2}
 #crew-card #card-yes {background:#2b634f;color:white}
 body.big-text #crew-card {font-size:16px}
+
+#desk-open { background:#176657; color:#fff6df; }
+.quick button { min-width:0; min-height:44px; }
+@media(max-width:420px) { .quick:has(#desk-open:not([hidden])) img { display:none; } }
+#panel:is([data-page="desk"],[data-page="tickets"],[data-page="commissions"],[data-page="projects"],[data-page="roster"],[data-page="flow"]) button {
+  min-height:48px; white-space:normal; overflow-wrap:anywhere;
+}
+#panel[data-page="desk"] { user-select:none; }
+#panel:is([data-page="tickets"],[data-page="roster"],[data-page="desk"],[data-page="projects"]) .lead { font-size:1.02em; color:#216556; font-weight:800; }
+#panel[data-page="desk"] button.secondary { text-align:left; padding-inline:16px; }
+#panel[data-page="desk"] button.secondary::after { content:''; float:right; width:6px; height:6px; border:solid currentColor; border-width:2px 2px 0 0; transform:translateY(5px) rotate(45deg); }
+#panel[data-page="tickets"] .recipe-ticket { margin-top:9px; }
+#panel[data-page="tickets"] .recipe-ticket + p { font-weight:700; font-size:.91em; }
+#panel[data-page="tickets"] button[disabled] { color:#6f6556; background:#eee5d5; opacity:1; }
