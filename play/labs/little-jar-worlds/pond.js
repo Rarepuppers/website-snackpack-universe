@@ -26,7 +26,7 @@ export class Pond {
       shader.fragmentShader = "varying float waterDepth; varying vec2 surfaceXZ;\n" + shader.fragmentShader.replace(
         "#include <color_fragment>", `#include <color_fragment>
         float shallows=1.-smoothstep(.003,.067,waterDepth);
-        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.64,.79,.94),vec3(.22,.62,.49),shallows);
+        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.64,.79,.94),mix(diffuseColor.rgb,vec3(.77,.86,.68),.27),shallows);
         diffuseColor.rgb+=vec3(.34,.32,.21)*(1.-smoothstep(.001,.012,waterDepth));
         float shore = length(surfaceXZ);
         if (shore > ${radius}) discard;
@@ -47,6 +47,13 @@ export class Pond {
     });
     ground.group.add(this.mesh);
     this.timer = 0;
+  }
+  tint(i){
+    if(this.tintIndex===i)return;
+    this.tintIndex=i;
+    const m=this.mesh.material;
+    m.color.set(["#40b5c2","#809443","#ce7028"][i]);
+    m.emissive.set(["#093f51","#20350c","#652600"][i]);
   }
   clear() {
     this.labels=null; this.level.fill(0);
@@ -95,7 +102,7 @@ export class Pond {
     let cells="";
     for(let j=0;j<32;j++)for(let i=0;i<32;i++){
       const c=this.ground.cell((i-15.5)*R/16,(j-15.5)*R/16);
-      cells+=this.level[c]?"w":({soil:"s",sand:"a",pebbles:"p",moss:"m"}[this.ground.top(c)]||"b");
+      cells+=this.level[c]?"w":({mud:"u",clay:"c",soil:"s",sand:"a",pebbles:"p",moss:"m"}[this.ground.top(c)]||"b");
       cells+=String.fromCharCode(64+Math.round((this.level[c]||FLOOR+this.ground.H[c])*48));
     }
     return cells;

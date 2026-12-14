@@ -6,7 +6,7 @@ import { Pond } from "../pond.js";
 import { Ground } from "../ground.js";
 
 const ids = new Set([...starter,...cards.flatMap(c=>c.gives)]);
-assert.equal(ids.size,25);
+assert.equal(ids.size,29);
 for (const id of ids) assert.ok(PROPS[id],id);
 const plant = { planted: 100, sprout: true, mists: [0,0] };
 const hour = 3600000;
@@ -48,8 +48,8 @@ console.log("Woodland catalogue, growth, isolated basins, crossings and visitor 
 
 import {worlds, catalogue, guests as allGuests, inspect} from "../chapters.js";
 const all = catalogue(1,[],true);
-assert.equal(all.length,109);
-assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,38);
+assert.equal(all.length,121);
+assert.equal(all.filter(t=>PROPS[t].tags.includes("plant")).length,42);
 assert.equal(worlds.flatMap(w=>w.cards).length,24);
 assert.equal(allGuests.length,16);
 assert.equal(allGuests.filter(v=>v.base).length,4);
@@ -97,7 +97,7 @@ assert.equal(phase(100,1),0);
 assert.equal(phase(100,100+4*hour),1);
 assert.equal(phase(100,100+720*hour),3);
 assert.equal(catalogue(0,[{stamps:[]}]).length,13);
-assert.equal(catalogue(0,[{stamps:cards}]).length,37);
+assert.equal(catalogue(0,[{stamps:cards}]).length,41);
 configureFloor(true);
 assert.equal(R,.94*1.3);
 configureFloor(false);
@@ -143,3 +143,28 @@ for(const sprout of [true,false]){
   assert.equal(timing.nextGrowthAt(plant,2),Infinity);
 }
 console.log("Shelf forecasts match misted growth boundaries");
+
+import {patches} from "../neighbours.js";
+const completed=[{stamps:cards}];
+assert.equal(catalogue(0,completed).filter(id=>PROPS[id].tags.includes("plant")).length,18);
+for(const wide of [false,true]){
+  configureFloor(wide);
+  const g=new Ground(),p=new Pond(g);
+  const find=()=>patches(g,p,{facts:{rain:1,moss:1},of:()=>[]});
+  for(let i=0;i<g.cols.length;i++)if(g.inside[i]&&i%p.n===p.n/2)g.add(i,"clay",.17);
+  const left=g.cell(-.45,0),right=g.cell(.45,0);
+  for(const cell of [left,right])g.add(cell,"mud",.012);
+  assert.ok(!find().shrimp);
+  for(const x of [-.45,.45])p.fill(x,0);
+  assert.notEqual(p.basin(-.45,0),p.basin(.45,0));
+  const original=p.level.slice();
+  for(const i of [1,2,0]){p.tint(i);assert.ok(find().shrimp);assert.deepEqual(p.level,original);}
+  p.fill(-.45,0,true);
+  assert.ok(find().shrimp.x>0);
+  g.add(right,"moss",.005);p.refresh();
+  assert.ok(!find().shrimp&&!find().spring);
+  p.fill(.45,0,true);
+  assert.ok(find().spring.x>0);
+}
+configureFloor(false);
+console.log("Two pools, colour invariance, buried mud and exposed moss passed");

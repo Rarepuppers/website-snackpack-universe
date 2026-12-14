@@ -14,6 +14,8 @@ export const MATERIALS = {
   pebbles: { name: "Pebbles", color: "#9a958c", alt: "#6f6a62", repose: 0.80, grain: 0.45 },
   soil:    { name: "Soil",    color: "#6a4530", alt: "#4e3121", repose: 0.85, grain: 0.18 },
   moss:    { name: "Moss",    color: "#6f9e3e", alt: "#4f7f2c", repose: 1.10, grain: 0.20 },
+  mud: {name:"Pond mud", color:"#53413b", alt:"#332927", repose:.42,grain:.08},
+  clay: {name:"Red clay", color:"#be6241", alt:"#963f32", repose:.92,grain:.26},
 };
 export const MAT_IDS = Object.keys(MATERIALS);
 
@@ -31,7 +33,7 @@ export function configureFloor(wide){
 }
 const RINGS = 22, SECTORS = 80;
 const WALL_W = 128, WALL_H = 160;
-const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3 };
+const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3, mud:2, clay:2 };
 // shared noise for ground shaders
 const NOISE_GLSL = `
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -186,6 +188,7 @@ export class Ground {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.setAttribute("moss", new THREE.BufferAttribute(moss, 1));
+    g.setAttribute("silt",new THREE.BufferAttribute(new Float32Array(count),1));
     g.setAttribute("mats", new THREE.BufferAttribute(mats, 4));
     g.setIndex(idx);
     this.surfaceGeo = g;
@@ -194,9 +197,9 @@ export class Ground {
     // little stones, soil has crumbs, and everything but moss darkens in rain.
     sm.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, PROP_UNIFORMS, GROUND_U);
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 mats; varying vec4 vMats; varying vec3 vGw;")
-        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvMats = mats; vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; uniform float uFloor; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float silt; varying float vSilt; attribute vec4 mats; varying vec4 vMats; varying vec3 vGw;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvSilt=silt; vMats = mats; vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; varying float vSilt; uniform float uSeason; uniform float uFloor; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
         .replace("#include <color_fragment>", `#include <color_fragment>
           vec2 gp = vGw.xz;
           diffuseColor.rgb *= 0.9 + 0.2 * gn(gp * 40.0);
@@ -218,9 +221,13 @@ export class Ground {
           vec2 pc = gcell(gp * 55.0);
           diffuseColor.rgb *= mix(1.0, (0.5 + 0.5 * smoothstep(0.0, 0.2, pc.x)) * (0.8 + 0.4 * pc.y), vMats.y);
           diffuseColor.rgb *= mix(1.0, 0.75 + 0.35 * step(0.3, gn(gp * 150.0)), vMats.z);
+          float fleck=step(.77,gn(gp*vec2(55.,145.)));
+          diffuseColor.rgb+=vec3(.062,.026,.009)*vMats.z*(1.-vSilt)*fleck;
+          if(uSeason>3.5&&dot(vMats,vec4(1.))>.01)
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.91,.98),.64*smoothstep(.32,.82,gn(gp*14.)));
           float dryK = 1.0 - vMats.w;
           diffuseColor.rgb *= mix(1.0, 0.68, uWet * dryK);`)
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, uWet * (1.0 - vMats.w));")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.29, max(vSilt,uWet*.8*(1.0-vMats.w)));")
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           { vec2 sp = floor(vGw.xz * 420.0); float g = gh(sp);
             float tw = 0.5 + 0.5 * sin(uTime * 2.0 + g * 60.0 + dot(normalize(cameraPosition - vGw), vec3(9.0, 3.0, 7.0)) * 6.0);
@@ -368,6 +375,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
       col[k * 3] = tmp.r; col[k * 3 + 1] = tmp.g; col[k * 3 + 2] = tmp.b;
       moss[k] = m === "moss" ? Math.min(1, this.cols[c][this.cols[c].length - 1].h / 0.012) : 0;
       mats[k * 4] = mats[k * 4 + 1] = mats[k * 4 + 2] = mats[k * 4 + 3] = 0;
+      this.surfaceGeo.attributes.silt.array[k]=m==="mud"?1:0;
       if (m) mats[k * 4 + MAT_INDEX[m]] = 1;
     };
     setV(0, 0, 0);
@@ -380,6 +388,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
     }
     this.surfaceGeo.attributes.position.needsUpdate = true;
     this.surfaceGeo.attributes.color.needsUpdate = true;
+    this.surfaceGeo.attributes.silt.needsUpdate = true;
     this.surfaceGeo.attributes.moss.needsUpdate = true;
     this.surfaceGeo.attributes.mats.needsUpdate = true;
     this.updateDetail();

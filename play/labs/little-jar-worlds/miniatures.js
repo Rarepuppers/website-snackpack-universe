@@ -448,4 +448,115 @@ export function install(B,P,{part,box,cyl,sph,cone,ico,leaf,ring}) {
     ball(0,.199,0,.021,.021,.021,gold);
     for(let i=-2;i<=2;i++)ball(.031*i,.094,.093-.006*i*i,.009,.009,.009,cream);
   },{sockets:[[0,.222,0]]});
+
+  // Bank, Hollow and windowsill sets. All surfaces use the shared AO bake.
+  const petal=(a,x,y,z,length,width,angle,color)=>{
+    leaf(body,color,length,width,{x:x+Math.sin(a)*length*.72,y,z:z+Math.cos(a)*length*.72,ry:a,rx:angle});
+  };
+  const daisyHead=(x,y,z,r,c)=>{
+    for(let i=0;i<9;i++)petal(.698*i,x,y,z,r,.46*r,-.23,i%2?c:cream);
+    ball(x,y+.009,z,r*.62,.014,r*.62,"#f4a122");
+  };
+  add("buttons","Button moss",.145,()=>{
+    for(let i=0;i<29;i++){
+      const a=i*2.4,d=.019*Math.sqrt(i),x=Math.sin(a)*d,z=Math.cos(a)*d;
+      const y=.085-d*.55;
+      ball(x,.017,z,.042,y,.041,["#599348","#89ad39","#b4c746"][i%3]);
+      if(i%4===0)ball(x,y+.019,z,.009,.013,.009,"#dee768");
+    }
+  },{...plant,small:true});
+  add("marigold","Marsh marigold",.155,()=>{
+    for(let i=0;i<8;i++)petal(i*.785,0,.047,0,.082,.043,-.36,i%2?pine:"#689634");
+    for(let i=-1;i<=1;i++){
+      const y=.235-Math.abs(i)*.064;
+      twig(i*.056,y/2,i*.035,y,.006,0,pine);
+      daisyHead(i*.056,y,i*.035,.036,"#ffc430");
+    }
+  },plant);
+  add("acorn","Acorn shelter",.175,()=>{
+    drum(0,.091,0,.133,.17,honey,0,.151);
+    ball(0,.06,.117,.072,.088,.034,"#40281f");
+    for(let i=0;i<=10;i++)ball(.08*Math.cos(i*.314),.059+.092*Math.sin(i*.314),.128,.017,.016,.02,oak);
+    ball(0,.188,0,.174,.075,.174,"#69412c");
+    for(let j=0;j<2;j++)for(let i=0;i<17;i++){
+      const a=i*.37+j*.16;
+      ball(.151*Math.sin(a),.178+j*.033,.151*Math.cos(a),.028,.025,.028,i%2?oak:"#ad6442");
+    }
+    twig(0,.267,0,.086,.019,-.36,oak);
+    petal(1.3,0,.278,0,.071,.028,-.25,"#91b640");
+  },{});
+  add("gauge","Water gauge",.075,()=>{
+    slab(0,.234,0,.085,.468,.044,oak);
+    slab(0,.24,.023,.065,.438,.006,cream);
+    for(let i=0;i<17;i++)slab(-.012,.041+.024*i,.028,i%4?.023:.048,.006,.004,i%4?ink:red);
+    ball(0,.478,0,.059,.032,.046,gold);
+    loop(0,.524,0,.027,honey);
+  });
+  add("sedge","Ribbon sedge",.183,()=>{
+    for(let i=0;i<18;i++){
+      const a=i*2.4,d=.026+.004*i,h=.115+.039*(i%3);
+      const x=Math.sin(a)*d,z=Math.cos(a)*d;
+      leaf(body,i%3?"#74ad65":pine,h,.017,{x,y:h*.87,z,ry:a,rx:-1.33+.15*(i%4)});
+      if(i%4===0)ball(x,h*1.78,z,.012,.045,.012,cream,-.21);
+    }
+  },plant);
+  add("arch","Pumice arch",.246,()=>{
+    for(let i=0;i<=10;i++){
+      const a=i*Math.PI/10,x=.164*Math.cos(a),y=.037+.248*Math.sin(a);
+      ball(x,y,0,.074,.077,.093,["#a59182","#88716a","#b9a98f"][i%3],a);
+      for(let n=0;n<3;n++)ball(x+.027*(n-1),y+.024*Math.sin(i+n),.083,.012,.009,.006,"#66574f");
+      if(i>=3&&i<8)ball(x,y+.057,0,.065,.03,.085,"#77984a");
+    }
+  },{sound:"stone"});
+  add("skiff","Sunken skiff",.25,()=>{
+    for(let i=-6;i<=6;i++){
+      const w=.088-.00165*i*i;
+      slab(i*.035,.008,0,.034,.022,w*2,oak);
+      for(const side of sides){
+        const h=side<0?.063:.022;
+        slab(i*.035,h*.5,w*side,.039,h,.016,i%2?"#48898a":"#629e99");
+        slab(i*.035,h,w*side,.038,.012,.02,honey);
+      }
+      if(Math.abs(i)===3)slab(i*.035,.05,0,.051,.014,.152,honey);
+    }
+    twig(-.115,.105,-.025,.214,.008,.31,oak);
+    slab(-.118,.184,-.025,.085,.045,.01,red,.31);
+  },{tags:["float"]});
+  add("buoy","Brass buoy",.112,()=>{
+    drum(0,.03,0,.109,.057,pine,0,.087);
+    drum(0,.065,0,.081,.021,gold);
+    ball(0,.141,0,.065,.08,.065,"#fff3a8",0,true);
+    for(const s of sides)twig(s*.067,.139,0,.143,.007,0,honey);
+    drum(0,.218,0,.082,.038,honey,0,.031);loop(0,.266,0,.03,gold);
+  },{...light("#ffb44b",.14),tags:["light","float"]});
+  add("rockrose","Rock rose",.132,()=>{
+    for(let i=0;i<17;i++)petal(i*2.4,0,.037+i*.003,0,.073-i*.002,.029,-.3-i*.038,i%3?"#88b69b":pine);
+    twig(0,.12,0,.208,.006,.09,pine);
+    daisyHead(-.009,.219,0,.044,"#ee839a");
+  },{...plant,small:true});
+  add("halfpot","Terracotta pot",.146,()=>{
+    drum(0,.064,0,.094,.121,"#bb573c",0,.131);
+    drum(0,.128,0,.141,.038,"#dd784d");
+    drum(0,.148,0,.118,.008,"#56392e");
+    for(let i=0;i<23;i++)ball(.138*Math.sin(i*.273),.129,.138*Math.cos(i*.273),.009,.01,.009,cream);
+  },{sockets:[[0,.151,0]],sound:"ceramic"});
+  add("drawer","Specimen drawer",.207,()=>{
+    slab(0,.11,0,.344,.21,.184,oak);
+    for(let i=0;i<3;i++){
+      slab(0,.044+i*.066,.094,.323,.054,.016,honey);
+      slab(0,.044+i*.066,.106,.112,.035,.01,cream);
+      ball(0,.044+i*.066,.12,.019,.013,.016,gold);
+    }
+    slab(0,.222,0,.369,.019,.21,honey);
+    slab(0,.236,0,.233,.008,.15,cream,0,.14);
+    for(let i=-2;i<=2;i++)ball(i*.033,.243,0,.016,.006,.039,i%2?pine:"#89ae50");
+  },tap);
+  add("sundial","Pocket sundial",.132,()=>{
+    drum(0,.024,0,.126,.048,pine,0,.114);
+    drum(0,.055,0,.128,.015,gold);
+    drum(0,.065,0,.11,.008,cream);
+    for(let i=0;i<16;i++)slab(.094*Math.sin(i*.393),.071,.094*Math.cos(i*.393),.006,.005,i%4?.015:.03,ink,0,i*.393);
+    for(let i=0;i<9;i++)slab(.014*i-.056,.07+.006*i,0,.015,.012*i+.004,.013,oak);
+    ball(0,.08,0,.016,.017,.016,gold);
+  },{...small,sound:"stone"});
 }

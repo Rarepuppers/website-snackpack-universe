@@ -24,7 +24,7 @@ export function evidence(home,h,pond){
   const rests=list("branch","stone","boulder","log","barktube");
   const edges=r=>pond.cells.filter(p=>distance(p,r)<=.22);
   const wet=r=>pond.at(r.x,r.z)||pond.bank(r.x,r.z);
-  const worm=list("litter","barktube").find(r=>wet(r)||f.rain);
+  const worm=list("litter","barktube","acorn").find(r=>wet(r)||f.rain);
   let actor,other,basin,ready=false;
   const pair=(a,b)=>a.some(x=>b.some(y=>{
     if(distance(x,y)>.59)return false;

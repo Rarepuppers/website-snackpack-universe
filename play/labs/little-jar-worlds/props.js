@@ -444,6 +444,21 @@ export function setGrowth(obj, type, stage, scale) {
           bloom(x,.15,0,.017,x?"#ffc0d8":"#fffae1");
         }
         break;
+      case "buttons":
+        for(let i=0;i<7;i++){
+          const x=.072*Math.sin(i*2.4),z=.072*Math.cos(i*2.4);
+          part(extra,cyl(.002,.003,.073,5),"#98b04e",{x,y:.095,z});
+          bud(x,.132,z,.009,"#eed06d");
+        }
+        break;
+      case "rockrose":
+      case "marigold":
+        for(const s of [-1,1]){
+          part(extra,cyl(.004,.005,.13,5),"#65883f",{x:.088*s,y:.065,z:.048});
+          bloom(.088*s,.13,.048,.017,type==="marigold"?"#ffbb12":"#ed658d");
+        }
+        break;
+      case "sedge":
       case "watermint":
       case "mint":
       case "thyme":

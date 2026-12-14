@@ -39,7 +39,7 @@ try{
     JarHost.lifecycle(true);
     return [free,all,fromNative,state().slot,state().jars[2].name,state().savedAt>1000,!!window.__ljw];
   });
-  assert.deepEqual(result,[13,109,"Saved Pip",0,"Saved Pip",true,false]);
+  assert.deepEqual(result,[13,121,"Saved Pip",0,"Saved Pip",true,false]);
   assert.deepEqual(errors,[]);
   console.log("Native save precedence, access, restore/relock, offline resources passed");
 }finally{await browser.close()}

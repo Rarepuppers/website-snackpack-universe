@@ -1,3 +1,5 @@
+import {flourishes} from "./moments.js";
+import {colony,neighbours,patches,plate} from "./neighbours.js";
 import {paintContact,shadeFloor} from "./contact.js";
 import {checkpoint,restoreTerrain,discardCache,isTerrain} from "./checkpoints.js";
 import {studio,seasons,weather,trims,printAlbum} from "./studio.js";
@@ -45,6 +47,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("view");
 const stage = new Stage(canvas);
 const field=fieldActors(stage);
+const tinyActors=colony(THREE,stage.scene);
+const effects=flourishes(stage.scene);
 const decorate=studio(stage);
 const acting=company(stage);
 let guidedTip,failures=0,guidedStep,fieldSelection,surveyNow, here, watching, due=0;
@@ -174,7 +178,7 @@ function removeProp(id) {
 }
 
 function apply(ev, live = false) {
-  if(["add","move","del","size","rot"].includes(ev.k))contactDirty=true;
+  if(["wild","add","move","del","size","rot"].includes(ev.k))contactDirty=true;
   changed = true;
   switch (ev.k) {
     case "banks": pond.crossing(ev.x,ev.z); break;
@@ -207,6 +211,11 @@ function apply(ev, live = false) {
       break;
     }
     case "rot": { const p = props.get(ev.id); if (p) { p.rec.r = ev.r; attach(p.rec, p.obj); } break; }
+    case "wild": {
+      const p=props.get(ev.id);
+      if(p){p.rec.wild=ev.on;p.rec.stage=null;}
+      break;
+    }
     case "size": { const p = props.get(ev.id); if (p) { p.rec.sc = ev.sc; attach(p.rec, p.obj); } break; }
     case "del": removeProp(ev.id); break;
     case "tap": {
@@ -236,6 +245,7 @@ function push(ev) {
     ev.pattern ||= "Speckle";
     ev.planted = growthTime(); ev.sprout = !!ev.cutting || saveState.sprout; ev.mists = [0,0];
   }
+  if(["pour","add","water"].includes(ev.k) && (!log.length||log.every(e=>e.k==="mood")))ev.started=growthTime();
   ev.g = group;
   log.push(ev);
   apply(ev, true);
@@ -398,6 +408,7 @@ function resolve(type, cx, cy, movingId) {
     const excluded = movingId ? descendants(movingId) : new Set();
     let closest, distance=carry?.station?58:22;
     for (const {rec,obj} of props.values()) {
+      if(rec.t==="halfpot"&&!def.tags.includes("plant"))continue;
       if (excluded.has(rec.id) || (carry?.station && rec.t!==carry.station)) continue;
       obj.userData.sockets.forEach((socket,i)=>{
         if (socketTaken(rec.id,i,movingId)) return;
@@ -410,7 +421,7 @@ function resolve(type, cx, cy, movingId) {
     if(carry?.station)return {ok:false,hint:"Tap a free dot on the "+PROPS[carry.station].name+". Move another piece if all spots are taken."};
     const ex = movingId ? descendants(movingId) : null;
     const hit = raycaster.intersectObjects(propMeshes(ex), false)[0];
-    if (hit) {
+    if (hit && (props.get(hit.object.userData.pid)?.rec.t!=="halfpot"||def.tags.includes("plant"))) {
       const q = props.get(hit.object.userData.pid);
       const socks = q.obj.userData.sockets;
       let best = -1, bd = Infinity;
@@ -504,6 +515,7 @@ function showTargets(type) {
   };
   if (def.hang) RIM.forEach((v,i)=>{ if (!socketTaken("jar",i,carry.id)) mark(v); });
   if (def.small && !carry.floorOnly) for (const {rec,obj} of props.values()) {
+    if (rec.t==="halfpot"&&!def.tags.includes("plant"))continue;
     if (rec.id !== carry.id && (!carry.station||rec.t===carry.station)) obj.userData.sockets.forEach((v,i)=>{
       if (!socketTaken(rec.id,i,carry.id)) mark(obj.localToWorld(v.clone()));
     });
@@ -636,8 +648,15 @@ $("sel-del").onclick = () => { if (selected == null) return; group++; push({ k: 
 function tapProp(id) {
   const { rec, obj } = props.get(id);
   const def = PROPS[rec.t];
+  if(rec.t==="drawer"&&selected!==id)toast("Tap again to open the Field Journal");
+  if(["boat","skiff"].includes(rec.t)&&habitat)effects.start("parade",rec,jar(),pond,habitat);
+  if(rec.t==="drawer"&&selected===id)return journal();
+  if(rec.t==="gauge"){
+    const depth=Math.max(0,pond.at(rec.x,rec.z)-ground.heightAt(rec.x,rec.z));
+    toast(depth?"Water depth · "+Math.round(depth*100)+" mm":"Dry ground · place the gauge in water");
+  }
   if(rec.t==="pod")return podMenu(rec);
-  if(["litter","barktube"].includes(rec.t))return soilWindow();
+  if(["litter","barktube","acorn"].includes(rec.t))return soilWindow();
   if (def.light || def.action || rec.t==="books") {
     group++;
     push({ k: "tap", id, closing:rec.t==="bell" && activeCard()?.id==="closing" && stage.moodIndex===3 });
@@ -788,7 +807,7 @@ window.addEventListener("keydown", (e) => {
 // ---------- tray ----------
 function buildTray() {
   const gt = $("tools-ground");
-  for (const id of ["soil","moss","water","sand","pebbles","smooth","scoop"]) {
+  for (const id of ["soil","moss","water","mud","clay","sand","pebbles","smooth","scoop"]) {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.tool = id;
     const sw = MATERIALS[id] ? `<i class="swatch" style="--c:${MATERIALS[id].color};--c2:${MATERIALS[id].alt}"></i>` : `<i class="swatch ${id}"></i>`;
@@ -937,9 +956,15 @@ $("sel-copy").onclick = () => {
     const source=r.family, pattern=r.pattern||"Speckle";
     sheet("cutting",`<h2>Take a cutting</h2><p class="card-text">Plant a new ${PROPS[r.t].name.toLowerCase()} as a sprout. The original stays here.</p>
       <p>${pattern==="Speckle"?"⁖":"≋"} ${pattern} → <label><select id="trait">${[...new Set([pattern,"Speckle","Stripe",...(jar().pollinated?["Amber"]:[])])].map(k=>"<option>"+k+"</option>").join("")}</select></label></p>
+      <button class="ghost" id="wild">${r.wild?"✂ Trim to shape":"Let it grow wild"}</button>
       <button class="primary" id="this-jar">Plant here</button>
       <button class="ghost" id="other-jar">Plant in ${story()?"Free Build":"Mossy Woodland"}</button>
       <button class="text" data-close>Cancel</button>`);
+    $("wild").onclick=()=>{
+      closeSheet();group++;if(r.wild)sfx.snip();else sfx.place("leaf");
+      push({k:"wild",id:r.id,on:!r.wild});save();
+      toast(r.wild?"Growing wild · undo anytime":"Trimmed · ready for cuttings");
+    };
     const choice=$("trait");
     const plant = () => {
       closeSheet(); setTab("props"); startCarry(r.t); carry.cutting = true;carry.lineage={parent:source,parentPattern:pattern,pattern:choice.value,tone:choice.value==="Stripe"?2:0};carry.tone=carry.lineage.tone;
@@ -954,11 +979,17 @@ $("sel-copy").onclick = () => {
 };
 
 // ---------- Woodland postcards ----------
+let lastGlow;
 function rescan() {
   habitat = inspect(survey(props,ground,pond,MOODS[stage.moodIndex].id),props,pond,jar().recipes);
   $("order").setAttribute("aria-label",story()?world().resident+"’s postcard":"Your shelf");
   if(!replay){
+    tinyActors.settle(ground,pond,habitat);
     surveyNow=evidence(slotType(),habitat,pond);
+    const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
+      habitat.lights.find(r=>r.on&&r.p==null&&pond.at(r.x,r.z));
+    if(glow && glow!==lastGlow)effects.start("amber",glow,jar(),pond,habitat);
+    lastGlow=glow;
     habitat.firePad=jar().study?.enabled&&slotType()===0?surveyNow.actor:null;
     watching=null;
     here=null;
@@ -971,7 +1002,8 @@ const guiding = () => story() ? saveState.slot===0 && saveState.firstJar==="acti
 function pondMenu(){
   sheet("pond",`<p class="eyebrow">Free Build · 3 steps</p><h2>A firefly pond</h2>
     <p>Hold down to raise a soil island. Tap Water once beside it. Water fills connected low ground, so start with an empty floor or build up your dry areas first.</p>
-    <p>Choose Firefly Dusk and watch the water. Use Undo or tap Scoop in the pond to drain it.</p>
+    <p>Choose Firefly Dusk and watch the water. Swipe the Ground tray to find Scoop and tap the pond to drain it.</p>
+    <p>Try Pond mud under the water, then open Journal → Tiny neighbours.</p>
     <button class="primary" id="pond-start">${jar().pondGuide==="paused"?"Resume guide":"Guide me"}</button>
     <button class="ghost" data-close>Back to jar</button>`);
   $("pond-start").onclick=()=>{
@@ -999,7 +1031,7 @@ function firstJarMenu() {
   if (saveState.firstJar==="done") {
     sheet("starter",`<h2>Life in Woodland</h2>
       <p>Rain on moss brought a snail. Leave a lantern lit in the rain for a moth, or try a pond at dusk for a firefly.</p>
-      <p>Choose Plant as sprouts in the menu before planting. Check back in four hours for new growth.</p>
+      <p>Choose Plant as sprouts before planting. A new stage takes four hours. Select a mature plant and tap Cutting to grow it wild or trim it.</p>
       <p>Finish Fern’s six letters, then try leaf litter near water. Look for worms under Life in the jar.</p>
       <button class="primary" data-close>Keep growing</button>`);
     return;
@@ -1247,14 +1279,31 @@ function album() {
     };
   };
 }
+function waterMenu(){
+  const j=jar(),prior=j.waterTone||0;
+  let choice=prior;
+  sheet("water",`<h2>Water colour</h2><p>Preview a tint for all pools. It won't change who visits.</p>
+    ${["Clear","Pond","Amber"].map((name,i)=>'<button data-tint="'+i+'" class="ghost">'+name+'</button>').join("")}
+    <button class="primary" id="tint-save">Keep colour</button><button class="text" data-close>Cancel</button>`);
+  const selectTint=i=>{
+    choice=i;
+    for(const b of document.querySelectorAll("[data-tint]"))b.className=+b.dataset.tint===i?"primary":"ghost";
+    waterPreview=i;
+  };
+  for(const b of document.querySelectorAll("[data-tint]"))b.onclick=()=>selectTint(+b.dataset.tint);
+  selectTint(prior);
+  $("tint-save").onclick=()=>{j.waterTone=choice;save();closeSheet();};
+}
+let waterPreview;
 function studioMenu(){
   const j=jar();
   const rows=[["season","Season",seasons],["weather","Weather",weather],["trim","Finish",trims]];
   sheet("studio",'<h2>Dress the jar</h2><p class="note">The dial still sets story conditions. These touches are just for looks.</p>'+
     rows.map(([key,label,list])=>'<label>'+label+' <select id="'+key+'">'+list.map((name,i)=>
       '<option value="'+i+'" '+(i===(j[key]||0)?"selected ":"")+(key==="trim"&&i===1&&stage.shape?"disabled":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+
-    '<button class="ghost" id="album-edit">Four views · seasonal album</button><button class="primary" data-close>Done</button>');
+    '<button class="ghost" id="water-looks">Water colour · Clear, Pond or Amber</button><button class="ghost" id="album-edit">Four views · seasonal album</button><button class="primary" data-close>Done</button>');
   for(const [key] of rows)$(key).onchange=()=>{j[key]=Number($(key).value);dirtySave();};
+  $("water-looks").onclick=waterMenu;
   $("album-edit").onclick=albumEditor;
 }
 function albumEditor(){
@@ -1362,8 +1411,41 @@ function recordVisitor() {
   save();
   toast("Journal updated · "+guestName(wildlife.current));
 }
+function tinyMenu(){
+  if(changed)rescan();
+  const found=patches(ground,pond,habitat),seen=saveState.tiny||{};
+  sheet("tiny",`<p class="eyebrow">Field Journal · ${neighbours.filter(([id])=>seen[id]).length}/3</p><h2>Tiny neighbours</h2>
+    ${neighbours.map(([id,name,event,hint])=>`<div class="card-text"><b>${name}</b> ${seen[id]?"✓":""}<p>${found[id]?"Habitat ready · "+event:hint}</p>
+    ${found[id]||seen[id]?'<button class="primary" data-look="'+id+'">'+(found[id]?"Look closely":"Open sketch")+'</button>':""}</div>`).join("")}
+    <details><summary>Five more moments to try</summary><p>Mist glowing mushrooms at dusk. Tap a boat sharing a pool with a lily pad. Light a buoy near driftwood in amber water at dusk. Put a rock rose on red clay in Golden Hour. Serve mint cloud tea or a berry tartlet in the rain for Crumbs.</p></details>
+    <button class="ghost" id="micro-motion">${saveState.quietTiny?"Show tiny movement":"Still sketches only"}</button>
+    <button class="ghost" id="tiny-back">Field Journal</button><button class="text" data-close>Back to jar</button>`);
+  $("micro-motion").onclick=()=>{saveState.quietTiny=!saveState.quietTiny;dirtySave();tinyMenu();};
+  $("tiny-back").onclick=journal;
+  for(const b of document.querySelectorAll("[data-look]"))b.onclick=()=>{
+    const id=b.dataset.look,[,name,event,,caption]=neighbours.find(n=>n[0]===id);
+    const active=found[id],j=jar();
+    if(active){
+      (saveState.tiny||={})[id] ||= growthTime();
+      if(id==="pod"){
+        if(j.shellMood!=null && j.shellMood!==stage.moodIndex)j.molt=true;
+        j.shellMood=stage.moodIndex;
+      }
+      save();
+    }
+    const hidden=id==="pod"&&saveState.hideWorm;
+    sfx.unlock();sfx.inspect();
+    sheet("look",`<p class="eyebrow">${active?event:"Saved sketch"} · ${new Date(saveState.tiny[id]).toLocaleDateString()}</p><h2>${name}</h2>
+      ${plate(id,active&&!saveState.reduced&&!saveState.quietTiny,j.molt,hidden,j.waterTone)}
+      <p>${hidden?"A trail under the bark. Show the worm in the soil window to reveal the grazer.":caption}
+      ${id==="pod"&&!hidden?(j.molt?" A little shell lies beside it.":" Try another light and look again for a shed shell."):""}</p>
+      <button class="primary" id="tiny-list">Tiny neighbours</button><button class="text" data-close>Back to jar</button>`);
+    $("tiny-list").onclick=tinyMenu;
+  };
+}
 function journal() {
   if(changed)rescan();
+  const tinyHere=patches(ground,pond,habitat);
   const pages = saveState.journal;
   const condition=(v,i)=>{
     if(!full&&i>=4)return "Full Game";
@@ -1373,11 +1455,13 @@ function journal() {
   };
   sheet("journal",`<p class="eyebrow">${visitors.filter(v=>!v.base && pages[v.id]).length}/12 species · ${visitors.filter(v=>v.base && pages[v.id]).length}/4 rare colours</p><h2>Field Journal</h2>
     <button class="ghost" id="observations">Life in the jar · studies &amp; nursery</button>
+    <button class="ghost" id="tiny">Tiny neighbours · ${neighbours.filter(([id])=>saveState.tiny?.[id]).length}/3${neighbours.some(([id])=>!saveState.tiny?.[id]&&tinyHere[id])?" · Look now":""}</button>
     <button class="ghost" id="journal-soil">${surveyNow.worm?"Worm trail found":"Find a worm"} · Under the moss</button>
     <p class="note">Visitors come to your habitat. Tap a guest to watch for it, then save a photo.</p>
     ${visitors.map((v,i)=>`<button class="entry" data-visit="${v.id}"><span>${pages[v.id]?'<img alt="">':"?"}</span><div><b>${guestName(v)}</b><br><strong class="habitat-state">${condition(v,i)}</strong>${v.hint}${pages[v.id]?"<br>"+notes[v.id]:""}</div></button>`).join("")}
     <button class="primary" data-close>Back to jar</button>`);
   $("observations").onclick=lifeMenu;
+  $("tiny").onclick=tinyMenu;
   $("journal-soil").onclick=soilWindow;
   for (const b of document.querySelectorAll("[data-visit]")) {
     const id = b.dataset.visit, v = visitors.find(v => v.id === id);
@@ -1434,7 +1518,7 @@ function sheet(kind, html) {
   $("veil").hidden = false;
   $("sheet").querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheet));
 }
-function closeSheet() { clearShelf(); $("veil").hidden = true; changed = true; }
+function closeSheet() { waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
@@ -1509,6 +1593,8 @@ function shelf() {
     const forecast={};
     const news=(full||i<2)&&recap(j,forecast)[0];
     if(full||i<2){
+      const start=j.log.find(e=>e.started)?.started;
+      if(start) b.querySelector("small").textContent+=" · Day "+(1+Math.floor(Math.max(0,growthTime()-start)/86400000));
       const status=(!news&&j.study?.pending)||(j.study?.thriving?"Thriving habitat":j.wide?"Wide bowl":"");
       if(status)b.querySelector("small").textContent+=" · "+status;
       if(!news && forecast.label){
@@ -1626,6 +1712,8 @@ const recipeBook = [
   ["Berry tea","Rest berries on the teapot after Bakery letter six","tea",3,"teapot",["berry_bowl"]],
   ["Herb toast","Loaf and mint on the herb rack","herb",3,"dryer",["loaf","mint"]],
   ["Seed crackers","Dough and a seed dish on the herb rack","crackers",3,"dryer",["dough","seed_dish"]],
+  ["Mint cloud tea","Snap mint onto the tiny teapot after Bakery letter six","cloud",3,"teapot",["mint"]],
+  ["Berry tartlet","Bake a tart, then set it beside jam on the same cake stand","tartlet",3,"stand",["tart","jam"]],
 ];
 const serves = new THREE.Group();
 const vapour = new THREE.MeshBasicMaterial({color:"#fff5d7",transparent:true,depthWrite:false});
@@ -1637,10 +1725,15 @@ function serve(rec,key){
   const parent=props.get(rec.id)?.obj;
   if(!parent)return;
   serves.removeFromParent();serves.clear();
-  if(["cuppa","tea","herb","crackers"].includes(key)){
+  if(["cloud","tartlet","cuppa","tea","herb","crackers"].includes(key)){
     if(!treats.has(key)){
-      const result=buildProp(({tea:"mug",cuppa:"mug",herb:"loaf",crackers:"seed_dish"})[key]);
+      const result=buildProp(({cloud:"mug",tartlet:"tart",tea:"mug",cuppa:"mug",herb:"loaf",crackers:"seed_dish"})[key]);
       if(key==="tea")tint(result,3);
+      if(key==="cloud"){tint(result,2);result.add(buildProp("mint"));}
+      if(key==="tartlet"){
+        const berries=buildProp("berry_bowl");
+        berries.position.y=.048;berries.scale.setScalar(.58);result.add(berries);
+      }
       if(key==="herb")result.add(buildProp("mint"));
       if(key==="crackers")result.scale.set(1.45,.54,1.45);
       treats.set(key,result);
@@ -1655,6 +1748,7 @@ function serve(rec,key){
   serves.position.set(key==="coffee"?-.112:0,key==="coffee"?.145:key==="toast"?.23:key==="picnic"?.28:.36,0);
   parent.add(serves);
   serving={rec,key,t:0};
+  wildlife.cafe=!!habitat.facts.rain && ["cloud","tartlet"].includes(key);
   if(world().resident && key!=="coffee")wildlife.celebrate(key==="picnic"?3:key==="loaf"?1:key==="toast"?2:3);
 }
 function kitchenFrame(dt){
@@ -1675,7 +1769,7 @@ function recipes(){
   sheet("recipes",'<p class="eyebrow">Little kitchen</p><h2>Recipe book</h2>'+
     recipeBook.map(([title,desc,key,home],i)=>{
       const ready=saveState.jars.some(j=>j.recipes.includes(key));
-      const icon=({tea:"teapot",cuppa:"mug",herb:"mint",crackers:"seed_dish"})[key]|| (key==="picnic"?"berry_bowl":key==="toast"?"butter":key);
+      const icon=({cloud:"mint",tartlet:"tart",tea:"teapot",cuppa:"mug",herb:"mint",crackers:"seed_dish"})[key]|| (key==="picnic"?"berry_bowl":key==="toast"?"butter":key);
       thumbs[icon] ||= renderThumbs([icon])[icon];
       return `<button class="entry" data-kitchen="${i}"><span><img alt="" src="${thumbs[icon]}" style="filter:${ready?"none":"brightness(.18)"}"></span><div><b>${ready?"✓ ":""}${title}</b><br>${desc}<br><small>${worlds[home].name}</small></div></button>`;
     }).join("")+'<button class="primary" data-close>Done</button>');
@@ -1693,7 +1787,7 @@ function cook(index){
   const conflict=match && (key==="loaf" && match.types.includes("jam") ||
     need && match.types.length>=PROPS[base].sockets.length);
   const locked=need && !available().includes(need);
-  const hint=locked?"Earn "+PROPS[need].name+" in "+worlds[home].name+" first.":
+  const hint=locked&&need==="tart"?"Bake dough and jam in one oven, then tap its door.":locked?"Earn "+PROPS[need].name+" in "+worlds[home].name+" first.":
     conflict?"Make room by moving "+PROPS[match.types.find(t=>!parts.includes(t))].name+" off the "+PROPS[base].name+".":
     need?"Add "+PROPS[need].name+(match?" to the same "+PROPS[base].name:"")+".":rain?"Choose Rainy Night.":"Everything is ready. You can keep all your ingredients.";
   sheet("cook",`<p class="eyebrow">Little kitchen</p><h2>${title}</h2><p>${desc}</p><p class="card-text">${hint}</p>
@@ -1728,6 +1822,7 @@ $("mist").onclick = () => {
   lastGrowth = 0;
   for (const animation of $("beads").getAnimations()) animation.cancel();
   if(!saveState.reduced) $("beads").animate([{opacity:0},{opacity:.75,offset:.01},{opacity:0}],120000);
+  if(stage.moodIndex===3)effects.start("spores",habitat.of("glowshrooms").find(r=>r.on&&r.p==null),jar(),pond,habitat);
   sfx.place("leaf"); save();
   toast(helped ? "Mist · 30 minutes closer to growing" : "All watered for this stage");
 };
@@ -1917,6 +2012,7 @@ function frame(now) {
   const ageTime = replay ? replay.clock : growthTime();
   const grow = ageTime - lastGrowth >= 1000 || !lastGrowth;
   if (grow) lastGrowth = ageTime;
+  pond.tint(waterPreview??(jar().waterTone||0));
   pond.animate(dt, !saveState.reduced && stage.mood.rain > .5);
   // props follow the ground; residents breathe and hop; lamps
   const t = stage.time, lamps = [];
@@ -1932,8 +2028,14 @@ function frame(now) {
     }
     if (rec.mists && (grow || rec.stage == null || replay?.view && rec.stage!==growth(rec,ageTime))) {
       rec.stage = growth(rec,ageTime);
-      setGrowth(obj,rec.t,rec.stage,rec.sc);
+      setGrowth(obj,rec.t,rec.stage,rec.sc*(rec.wild && rec.stage===2?1.24:1));
       if(rec.parent)patternLeaves(obj,rec.pattern);
+    }
+    if(rec.t==="rockrose"||rec.t==="marigold"){
+      const bloom=rec.p==null&&(rec.t==="rockrose"?
+        stage.moodIndex===1 && ground.topMaterialAt(rec.x,rec.z)==="clay":
+        pond.at(rec.x,rec.z)||pond.bank(rec.x,rec.z));
+      obj.scale.x=obj.scale.z=obj.scale.y*(bloom?1.18:.82);
     }
     if(rec.t==="moonflower"){
       const open=stage.moodIndex===3?1:.62;
@@ -1966,6 +2068,8 @@ function frame(now) {
     $("visitor").hidden = !wildlife.guest;
     if (wildlife.guest) $("visitor").textContent = wildlife.companion?"Photograph · 2 guests":"Photograph "+guestName(wildlife.current);
   }
+  tinyActors.draw(ground,pond,saveState.reduced?0:t,saveState.quietTiny||replay||changed||mode==="pour",saveState.hideWorm);
+  effects.frame(dt,jar(),props,pond,ground,replay||photo||relaxing||carry||mode||!$("veil").hidden||document.hidden||!$("reward").hidden,saveState.reduced);
   kitchenFrame(dt);
   lamps.sort((a, b) => a.pos.distanceToSquared(stage.orbit.target) - b.pos.distanceToSquared(stage.orbit.target));
   stage.setLamps(lamps);
@@ -2040,7 +2144,7 @@ function inspectChange(change){
   if(!p||p.rec.family!==change.family){lifeMenu();return;}
   if(p.rec.mists){
     p.rec.stage=growth(p.rec,growthTime());
-    setGrowth(p.obj,p.rec.t,p.rec.stage,p.rec.sc);
+    setGrowth(p.obj,p.rec.t,p.rec.stage,p.rec.sc*(p.rec.wild && p.rec.stage===2?1.24:1));
     if(p.rec.parent)patternLeaves(p.obj,p.rec.pattern);
   }
   focusPoint(wildlife.lampPosition(p.rec),p.obj,p.rec.id);
@@ -2163,6 +2267,7 @@ function lifeMenu(){
     '<p class="card-text">'+title[1]+'. Keep three dated leaves at your own pace.</p>'}
     <button class="primary" id="study">${s?.enabled?"Pause study":"Begin study"}</button>
     ${world().resident&&j.stamps.length?line("♥ Time with "+world().resident+" · "+(j.friendship?.length||0)+"/3","together"):""}
+    ${line("Tiny neighbours · inspect a habitat","life-tiny")}
     ${line("Under the moss · soil window","soil-window")}
     ${line("Planting layouts · wide bowl","layouts")}
     ${line("Macro · "+(selection!=null?"selected piece":story()?world().resident:"garden"),"macro")}
@@ -2229,6 +2334,7 @@ function lifeMenu(){
     carry.lineage={parent:entry,pattern:"Speckle"};showHint("Tap to plant · the original stays here");
   };
   if($("together"))$("together").onclick=playTogether;
+  $("life-tiny").onclick=tinyMenu;
   $("soil-window").onclick=soilWindow;
   $("layouts").onclick=layouts;
   $("macro").onclick=()=>focusPoint(wildlife.point(0,0),props.get(selection)?.obj || (wildlife.friend.visible?wildlife.friend:null),selection);
@@ -2258,7 +2364,7 @@ function soilWindow(){
   <p class="card-text">${wet?"A tunnel under "+PROPS[wet.t].name.toLowerCase()+". Plant close by on dry soil for a growth boost.":available().includes("litter")?"Put leaf litter or hollow bark beside water, or choose Rainy Night after placing it.":"Finish Fern’s six letters to earn leaf litter and hollow bark for Woodland and Free Build."} The top strip is magnified. Your layers are below.</p>
   ${wet?'<button class="ghost" id="worm-focus">Zoom in on the habitat</button>':available().includes("litter")?'<button class="ghost" id="worm-place">Place leaf litter</button>':""}
   <button class="ghost" id="trail">${saveState.hideWorm?"Show worm":"Show trail only"}</button><button class="primary" data-close>Back to jar</button>`);
-  section($("slice"),ground,pond,wet,saveState.hideWorm,saveState.reduced);
+  section($("slice"),ground,pond,wet,saveState.hideWorm,saveState.reduced,props.values(),jar().waterTone);
   if($("worm-focus"))$("worm-focus").onclick=()=>focusPoint(wildlife.lampPosition(wet),props.get(wet.id).obj,wet.id);
   if($("worm-place"))$("worm-place").onclick=()=>findItem("litter");
   $("trail").hidden=!wet;
@@ -2277,17 +2383,18 @@ function layouts(){
   const wet=full||saveState.stamps.length===6;
   sheet("layouts",`<p class="eyebrow">Free Build</p><h2>Start a garden</h2>
     <p class="card-text">Wide bowls have 69% more floor. Pinch to zoom and slide two fingers to pan. ${full?"Creates a separate build.":"Uses your empty Free Build slot."}</p>
-    ${choose?`<button class="ghost" id="classic">Empty classic jar</button><button class="primary" id="wide">Empty wide bowl</button>
+    ${choose?`${full?'<button class="ghost" id="amber">Amber Bend · a lantern on the water</button>':""}<button class="ghost" id="classic">Empty classic jar</button><button class="primary" id="wide">Empty wide bowl</button>
     <button class="ghost" id="woods">Woodland · a mossy clearing</button>
     ${wet?'<button class="ghost" id="wetland">Still Water · two pools in a wide bowl</button>':'<p>Sign Fern’s portrait for Still Water.</p>'}
     ${full&&!jar().wide&&log.length?'<button class="ghost" id="fork">Copy this layout to wide glass</button>':""}`:"<p>There’s a garden in Free Build. Keep it safe or empty that jar first.</p>"}
     <button class="text" data-close>Cancel</button>`);
-  for(const id of ["classic","wide","woods","wetland","fork"])if($(id))$(id).onclick=()=>{
-    sheet("preview",`<h2>${$(""+id).textContent}</h2><p class="card-text">${id==="wetland"?"A ridge of moss divides two shallow pools. Look for mint on one shore and cattails on the other.":id==="woods"?"A little forest with a lantern, bench, ferns and a clear foreground.":id==="classic"?"The original jar, ready to plant.":"A wide floor with the same size pieces."} The current garden stays safe.</p><button id="create" class="primary">Create garden</button><button class="text" data-close>Cancel</button>`);
+  for(const id of ["classic","wide","woods","wetland","amber","fork"])if($(id))$(id).onclick=()=>{
+    sheet("preview",`<h2>${$(""+id).textContent}</h2><p class="card-text">${id==="amber"?"Two pools in amber light, with driftwood, a brass buoy and a skiff.":id==="wetland"?"A ridge of moss divides two shallow pools. Look for mint on one shore and cattails on the other.":id==="woods"?"A little forest with a lantern, bench, ferns and a clear foreground.":id==="classic"?"The original jar, ready to plant.":"A wide floor with the same size pieces."} The current garden stays safe.</p><button id="create" class="primary">Create garden</button><button class="text" data-close>Cancel</button>`);
     $("create").onclick=()=>{
       if(!save())return;
       const slot=full?saveState.jars.length:1;
-      const record={wide:id!=="woods"&&id!=="classic",name:({classic:"Classic jar",wide:"Wide bowl",woods:"Fern clearing",wetland:"Still Water",fork:"Wide copy"})[id],stamps:[],recipes:[],log:id==="fork"?structuredClone(log):[]};
+      const record={wide:id!=="woods"&&id!=="classic",name:({amber:"Amber Bend",classic:"Classic jar",wide:"Wide bowl",woods:"Fern clearing",wetland:"Still Water",fork:"Wide copy"})[id],stamps:[],recipes:[],log:id==="fork"?structuredClone(log):[]};
+      if(id==="fork"){record.waterTone=jar().waterTone;for(const e of record.log)delete e.started;record.log[0].started=growthTime();}
       if(full){
         saveState.jars.push(record);
         if(!switchJar(slot)){saveState.jars.pop();return;}
@@ -2299,29 +2406,43 @@ function layouts(){
         Object.assign(free,{wide:record.wide,name:record.name,shape:0,view:null,before:null});
         closeSheet();rebuild();
       }
-      if(id==="wetland"||id==="woods")plantLayout(id==="wetland");
+      if(id==="wetland"||id==="woods"||id==="amber")plantLayout(id!=="woods",id==="amber");
       stage.orbit.target.set(0,.49,0);Object.assign(stage.orbit,{az:.13,pol:1.01,dist:jar().wide?10.3:7.6});
       updateOrder();save();
     };
   };
 }
-function plantLayout(wet){
+function plantLayout(wet,amber=false){
   group++;
   const mound=(x,z,n)=>{
     for(const m of ["soil","moss"])for(let i=0;i<(m==="soil"?n:14);i++)push({k:"pour",x,z,m});
   };
   const plant=(t,x,z,sc=1)=>push({k:"add",id:nextId,t,x,z,sc});
   if(wet){
-    for(let i=-6;i<=6;i++)mound(0,i*.2,34);
+    for(let i=-6;i<=6;i++){
+      const x=amber?.22*Math.sin(i*.64):0;
+      mound(x,i*.2,amber?13+Math.round(12*(1+Math.cos(i*.71))):34);
+      if(amber&&i<4)mound(x+.17,i*.2,9);
+    }
     for(const side of [-1,1]){
       mound(.77*side,-.47,46);
+      for(let i=0;i<3;i++)push({k:"pour",x:.55*side,z:.35,m:"mud"});
       push({k:"water",x:.55*side,z:.35});
       plant("lily_pad",.52*side,.16);
       plant("duckweed",.3*side,.58);
-      plant(side>0?"cattail":"watermint",.77*side,-.47);
+      if(!amber||side>0)plant(side>0?"cattail":"watermint",.77*side,-.47);
+    }
+    if(amber){
+      jar().waterTone=2;push({k:"mood",v:3});
+      plant("buoy",-.48,-.32);plant("skiff",.64,.53);plant("sedge",.74,-.33);
+      plant("arch",.08,-.49,1.15);plant("bonsai",-.73,-.5,1.28);
+      plant("marigold",.63,-.51,.83);plant("buttons",.23,.36);
+      plant("sedge",-.31,.14,.76);plant("rock",-.16,-.49);
+      plant("glowshrooms",.19,-.06);plant("duckweed",-.68,.27);
+      plant("lily_pad",-.37,.55);plant("duckweed",.88,.03);
     }
     plant("halflog",-.65,.52);plant("waterbloom",.83,.41);
-    plant("driftwood",0,-.11);plant("branch",0,.47);plant("curlfern",0,-.58);
+    plant("driftwood",0,-.11);plant("branch",amber?.22:0,.47);plant("curlfern",amber?-.16:0,-.58);
   }else{
     for(let i=-2;i<=2;i++)for(let j=-2;j<=1;j++)if(i*i+j*j<7)mound(i*.29,j*.28,18-5*j);
     for(const [t,x,z,sc] of [["pine",-.5,-.38,1.25],["tree",-.18,-.54,1.25],["pine",.48,-.44],["birdhouse",.15,-.45],["lantern",.43,-.06],["bench",-.16,-.1],["rock",-.58,.02],["fern",-.32,.25],["toadstool",.24,.27],["succulent",.59,.18],["fern",.65,-.28],["toadstool",-.57,.27]])plant(t,x,z,sc);

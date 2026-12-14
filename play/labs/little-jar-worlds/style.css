@@ -108,6 +108,7 @@ body.photo .tray, body.photo .top, body.replaying .tray, body.replaying .top, bo
 #visitor { background:#ffdc89; }
 #retry { color:var(--danger); }
 #reward { position:fixed; left:50%; transform:translateX(-50%); top:22%; background:#ffedbd; z-index:1; white-space:nowrap; }
+#reward { max-width:92vw; white-space:normal; width:max-content; }
 #reward span { display:block; font-weight:500; }
 #beads { position:fixed; inset:22% 14% 35%; pointer-events:none; opacity:0; border-radius:40%;
   background:radial-gradient(circle at 15% 72%,#edffffaf 1px,#c5f8ff50 3px,transparent 4px) 0 0/57px 73px,
@@ -116,7 +117,7 @@ body:is(.photo,.replaying,.relax,.carrying) :is(.guidance,#reward),
 body.relax :is(.tray,.top,.selbar) { display:none; }
 .thing { touch-action:pan-x; }
 #tools-ground { gap:3px; }
-.tool { flex:1; min-width:0; padding:5px 0; font-size:clamp(10px,2.9vw,13px); }
+.tool { flex:1; min-width:52px; padding:5px 0; font-size:clamp(10px,2.9vw,13px); }
 .swatch { width:min(9vw,40px); height:min(9vw,40px); }
 .swatch.water { background:radial-gradient(ellipse,#b9f8f5 15%,#74d8df 20%,#4ba9bc 60%); }
 .toast { width:max-content; max-width:85vw; text-align:center; z-index:2; }
@@ -205,3 +206,10 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
   background:radial-gradient(circle,#ffcf59 4px,#69470b 5px,transparent 6px);
 }
 .habitat-state { display:block; color:#386223; font-weight:700; margin:3px 0; }
+.loupe {display:block;width:100%;border-radius:20px;border:3px solid #b98946;box-sizing:border-box}
+.moving .coast {animation:coast 4s ease-in-out infinite}
+.moving .leap {animation:leap 2.3s ease-out infinite}
+.moving .roll {animation:roll 4s ease-in-out infinite}
+@keyframes coast {0%,100%{transform:translate(22px,5px)}40%{transform:translate(-30px,-6px)}48%{transform:translate(-30px,-6px) scaleX(-1)}90%{transform:translate(22px,5px) scaleX(-1)}}
+@keyframes leap {0%,42%,100%{transform:none}20%{transform:translateY(-40px) rotate(12deg)}}
+@keyframes roll {0%,30%,95%,100%{transform:none}54%,75%{transform:translate(15px,0) rotate(180deg) scale(.55,1.3)}}

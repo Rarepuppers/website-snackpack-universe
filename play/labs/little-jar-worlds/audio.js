@@ -28,7 +28,9 @@ function boot() {
 export function unlock() { if (boot() && ctx.state === "suspended") ctx.resume(); }
 export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.7; }
 
-const POUR = { sand: [3200, 0.22], pebbles: [1800, 0.3], soil: [700, 0.32], moss: [1400, 0.12], smooth: [900, 0.1], scoop: [600, 0.2] };
+export function snip(){if(ctx){tick(4200,.055,.23);tick(1820,.085,.14);}}
+export function inspect(){if(ctx)tone(1450,.17,.052,"sine",.76);}
+const POUR = { mud:[350,.41], clay:[1180,.28], sand: [3200, 0.22], pebbles: [1800, 0.3], soil: [700, 0.32], moss: [1400, 0.12], smooth: [900, 0.1], scoop: [600, 0.2] };
 export function pour(m, on) {
   if (!ctx) return;
   const [f, g] = POUR[m] || POUR.sand, t = ctx.currentTime;

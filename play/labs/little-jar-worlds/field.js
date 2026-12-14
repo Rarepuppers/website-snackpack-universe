@@ -58,10 +58,10 @@ export function fieldActors(stage){
 }
 
 // Draw a sampled profile through the wet litter or through the centre.
-export function section(canvas,ground,pond,point,hidden,reduced){
+export function section(canvas,ground,pond,point,hidden,reduced,plants=[],tone=0){
   const c=canvas.getContext("2d"),z=point?.z||0;
   const radius=Math.sqrt(Math.max(.01,ground.radius**2-z*z));
-  const colors={soil:"#704432",pebbles:"#ae9983",sand:"#e6bd73",moss:"#829f41"};
+  const colors={mud:"#453430",clay:"#bc613a",soil:"#704432",pebbles:"#ae9983",sand:"#e6bd73",moss:"#829f41"};
   // Fit the vertical scale to this particular section so a shallow
   // crossing still shows both banks, the waterline and any stacked pours.
   const cells=Array.from({length:600},(_,i)=>ground.cell((i/300-1)*radius,z));
@@ -77,7 +77,7 @@ export function section(canvas,ground,pond,point,hidden,reduced){
     let y=265;
     if(level(cell)){
       const h=scale*level(cell);
-      c.fillStyle="#51a6b2";c.fillRect(i,y-h,1,h);
+      c.fillStyle=["#51a6b2","#87994a","#c37731"][tone];c.fillRect(i,y-h,1,h);
       c.fillStyle="#ade5db";c.fillRect(i,y-h,1,5);
       c.fillStyle="#357e89";c.fillRect(i,y-h*.24,1,h*.24);
     }
@@ -92,6 +92,22 @@ export function section(canvas,ground,pond,point,hidden,reduced){
     c.fillStyle="#523427";c.fillRect(i,0,1,90);
     c.fillStyle="#936540";c.fillRect(i,0,1,34);
     c.fillStyle="#7d9c39";c.fillRect(i,0,1,9+5*Math.sin(i*.08));
+  }
+  // Root strokes only below planted families intersecting this slice.
+  for(const {rec:r} of plants){
+    if(!r.mists || r.p!=null || Math.abs(r.z-z)>.13)continue;
+    const x=Math.round(300+r.x*300/radius),h=ground.H[cells[x]]*scale;
+    if(!(h>6))continue;
+    for(let k=-2;k<=2;k++){
+      c.strokeStyle="#f7d499";c.lineWidth=1.8;c.beginPath();
+      for(let i=0;i<16;i++){
+        const u=x+Math.round(k*i*.77+2*Math.sin(i*.83+k));
+        const dy=Math.min(h*.82,22+23*(r.stage||0))*i/16;
+        if(!cells[u]||ground.H[cells[u]]*scale<h-dy)break;
+        c.lineTo(u,265-h+dy);
+      }
+      c.stroke();
+    }
   }
   for(let i=0;i<130;i++){
     c.fillStyle=i%2?"#38201665":"#ffdd9e66";

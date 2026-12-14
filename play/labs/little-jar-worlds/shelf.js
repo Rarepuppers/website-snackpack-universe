@@ -28,6 +28,7 @@ function makeTile(record,slot,tint) {
       case "size":if(r)r.sc=e.sc;break;
       case "rot":if(r)r.r=e.r;break;
       case "tone":if(r)r.tone=e.tone;break;
+      case "wild":if(r)r.wild=e.on;break;
       case "tap":if(r)r.on=!r.on;break;
       case "mood":mood=e.v;break;
       case "water":water=!e.drain;break;
@@ -56,7 +57,7 @@ function makeTile(record,slot,tint) {
   if(terrain){
     const geometry=new T.BoxGeometry(.063,1,.063), material=new T.MeshStandardMaterial();
     const land=new T.InstancedMesh(geometry,material,1024);
-    const colors={w:"#50bbcd",a:"#eed59b",s:"#865337",b:floor,m:"#86ac4a",p:"#b4a696"};
+    const colors={w:["#50bbcd","#859951","#d78036"][record.waterTone||0],u:"#52403a",c:"#bd6141",a:"#eed59b",s:"#865337",b:floor,m:"#86ac4a",p:"#b4a696"};
     land.count=0;
     for(let i=0;i<1024;i++){
       const x=(i%32-15.5)/16,z=((i>>5)-15.5)/16,h=height(i*2)+.09;
@@ -74,7 +75,10 @@ function makeTile(record,slot,tint) {
   mesh(new T.TorusGeometry(points.at(-1)[0],.036,6,32),shape===2?"#eeaf5a":"#fff4df",2.4).rotation.x=Math.PI/2;
   for(const r of items.values()){
     const obj=r.obj=buildProp(r.t);
-    if(r.mists)setGrowth(obj,r.t,growth(r,Date.now()),r.sc||1);
+    if(r.mists){
+      const stage=growth(r,Date.now());
+      setGrowth(obj,r.t,stage,(r.sc||1)*(r.wild&&stage===2?1.24:1));
+    }
     else obj.scale.setScalar(r.sc||1);
     if(r.parent)patternLeaves(obj,r.pattern);
     if(record.wide&&r.p==null){obj.scale.x/=1.3;obj.scale.z/=1.3;}

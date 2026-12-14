@@ -223,7 +223,8 @@ export class Wildlife {
       friend.position.lerp(target,1-Math.exp(-dt*6));
       friend.rotation.set(fly?.54:0,this.stage.orbit.az+(name==="Crumbs"&&i===5?Math.min(6.283,this.elapsed*6):.22*Math.sin(t)),asleep?.43:.05*Math.cos(t*3));
       friend.scale.set(1.31,(asleep?.95:1.3)+.038*Math.sin(t*3),1.31);
-      friend.userData.head.rotation.x=asleep?.65:.15*Math.sin(t*3);
+      friend.userData.head.rotation.x=name==="Crumbs" && this.cafe && i===3 ? -.45 : asleep?.65:.15*Math.sin(t*3);
+      if(i!==3)this.cafe=false;
       friend.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.64+.55*Math.cos(t*9)));
       return;
     }
@@ -270,6 +271,11 @@ export class Wildlife {
         target.y += .023;
         if (a === 4) roll = Math.sin(t*22)*.12;
       }
+    }
+    if(a<0&&scene.facts.rain&&log&&!picnic&&!floating){
+      const peek=this.stage.reduced?1:THREE.MathUtils.smoothstep(Math.sin(t*1.23),-.4,.45);
+      target=this.point(log.x,log.z-.08+.19*peek);
+      target.y+=.115*peek;roll=.16*peek;
     }
     if (!frog.visible) frog.position.copy(target).add(new THREE.Vector3(0,.38,0));
     frog.visible = true;
@@ -377,6 +383,10 @@ export class Wildlife {
       const pad=scene.firePad;
       const p=pad?{x:pad.x,y:this.pond.at(pad.x,pad.z),z:pad.z}:this.pond.cells[Math.floor(this.pond.cells.length/2)];
       pos = new THREE.Vector3(p.x+.11*Math.sin(2*t),p.y+.18+.06*Math.sin(3*t),p.z+.07*Math.cos(t));
+    }
+    if(id==="beetle"){
+      const clean=this.stage.reduced?0:Math.max(0,Math.sin(t*.92));
+      g.userData.head.rotation.set(clean*.7,Math.sin(t*9)*clean*.45,clean*.16);
     }
     g.position.copy(pos);
     g.rotation.y = this.stage.orbit.az + (id==="snail" ? 1.1 : .5)*Math.cos(t*.7);

@@ -10,13 +10,13 @@ const nook = [
   letter("tea","Tea break","I’d love a cup within reach of my chair.",
     ["armchair","nearTable","teaTable"],"tea rug"),
   letter("bookmark","Lost bookmark","Perhaps I dropped my leaf between the shelf and the rug.",
-    ["shelf","shelfRug","shelved"],"ivy globe"),
+    ["shelf","shelfRug","shelved"],"ivy globe rockrose halfpot"),
   letter("window","Window seat","Let’s watch ivy shadows dance over my chair in the morning light.",
     ["armchair","nearIvy","morning"],"player cushion"),
   letter("record","One more chapter","Two stacks to read and a record to keep me awake. Can you start the music?",
     ["player","nearBooks","music"],"throw clock"),
   letter("goodnight","Goodnight","Time to sleep. Tuck a blanket into my chair, hush the music and leave a single light.",
-    ["armchair","tucked","quiet","singleLight"],"bookends glasses"),
+    ["armchair","tucked","quiet","singleLight"],"bookends glasses drawer sundial"),
 ];
 const bakery = [
   letter("shop","Open shop","Welcome to Mabel’s! Pop a bread basket on the counter and ring me in.",
@@ -38,13 +38,13 @@ const hollow = [
   letter("reeds","Above the reeds","I like to watch the water from a perch beside the reeds.",
     ["pond","wetReed","reedPerch"],"paper crystal"),
   letter("colours","Two colours","Give me two different kinds of light to dance between.",
-    ["lightPair"],"bridge door"),
+    ["lightPair"],"bridge door sedge arch"),
   letter("cross","Across the dark","I need a bridge over the water with a dry landing at both ends.",
     ["pond","span"],"fairy chime"),
   letter("song","Wind song","Let’s hear a chime between the raindrops under a string of lights.",
     ["fairyOn","rain","chime","chimed"],"geode star"),
   letter("sky","A quiet sky","Tap the geode to see its secret. Then turn down the lights until just one shines at dusk.",
-    ["geode","cracked","dusk","singleLight"],"frame aurora"),
+    ["geode","cracked","dusk","singleLight"],"frame aurora skiff buoy"),
 ];
 
 export const worlds = [
@@ -130,8 +130,8 @@ export function chapterChecks(card,f) {
   });
 }
 
-const flowering = ["flowers","lavender","daisy","moonflower","rose","poppy","violet","orchid"];
-const leafy = ["bush","fern","maidenhair","ivy","mint","basil","pilea","fittonia","clover","thyme"];
+const flowering = ["marigold","rockrose","flowers","lavender","daisy","moonflower","rose","poppy","violet","orchid"];
+const leafy = ["sedge","buttons","bush","fern","maidenhair","ivy","mint","basil","pilea","fittonia","clover","thyme"];
 export function inspect(habitat, props, pond, recipes) {
   const {facts:f,of} = habitat;
   const all = [...props.values()].map(p=>p.rec);

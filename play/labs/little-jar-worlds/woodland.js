@@ -30,13 +30,13 @@ export const { starter, cards, visitors } = {
       "id": "pond", "title": "My first swim",
       "note": "Pour a little pond. Float a lily pad where I can climb out.",
       "needs": {"floatingPad": 1},
-      "moment": "Fern swims one lap and shakes off a drop.", "gives": ["glowshrooms", "hanglantern"]
+      "moment": "Fern swims one lap and shakes off a drop.", "gives": ["glowshrooms", "hanglantern","buttons","marigold"]
     },
     {
       "id": "evening", "title": "Lights out, lights on",
       "note": "At dusk, can you light the shore and leave a glow up high?",
       "needs": {"dusk": 1, "litByWater": 1, "litOnRim": 1},
-      "moment": "Fern sings from the bank. A signed print goes on the shelf.", "gives": ["signpost", "boat"]
+      "moment": "Fern sings from the bank. A signed print goes on the shelf.", "gives": ["signpost", "boat","acorn","gauge"]
     }
   ],
   "visitors": [

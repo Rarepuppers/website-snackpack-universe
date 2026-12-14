@@ -9,7 +9,7 @@ for(const wide of [false,true]){
   const g=new Ground(),p=new Pond(g);
   const log=[];
   for(let i=0;i<540;i++){
-    const m=i<300?"soil":"moss",x=Math.sin(i)*.24,z=Math.cos(i)*.26;
+    const m=i<300?"soil":i<360?"mud":i<450?"clay":"moss",x=Math.sin(i)*.24,z=Math.cos(i)*.26;
     log.push({k:"pour",m,x,z});g.pour(x,z,m,1);
   }
   p.fill(.4,.3);log.push({k:"water",x:.4,z:.3});
