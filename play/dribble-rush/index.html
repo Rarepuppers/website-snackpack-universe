@@ -25,6 +25,8 @@
 .dr-stage { display: grid; place-items: center; }
 .dr-canvas {
   width: min(100%, 360px);
+  max-width: max(200px, calc((100svh - 156px) * 390 / 680));
+  scroll-margin-top: 72px;
   aspect-ratio: 390 / 680;
   border-radius: 16px;
   border: 3px solid #14502f;
@@ -604,6 +606,8 @@
       st.phase = "playing";
       statusEl.className = "game-status";
       statusEl.textContent = "Dodge, hop, and keep running!";
+      if (document.querySelector(".dr-actions").getBoundingClientRect().bottom > innerHeight)
+        canvas.scrollIntoView({ block: "start", behavior: "instant" });
       startLoop();
     }
   }

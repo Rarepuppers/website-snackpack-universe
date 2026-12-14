@@ -37,7 +37,7 @@
   letter-spacing: 0.02em;
 }
 .ff-flag-wrap {
-  width: 220px;
+  width: clamp(120px, 42vw, 220px);
   aspect-ratio: 3 / 2;
   border-radius: 14px;
   overflow: hidden;
@@ -364,7 +364,7 @@
         </div>
 
         <form class="ff-form" id="ff-form">
-          <input class="ff-input" id="ff-input" type="text" list="ff-teamlist" autocomplete="off" placeholder="Type a World Cup team..." aria-label="Guess a team" disabled>
+          <input class="ff-input" id="ff-input" type="text" list="ff-teamlist" autocomplete="off" placeholder="Team name" aria-label="Guess a team" disabled>
           <datalist id="ff-teamlist"></datalist>
           <button class="btn-game btn-game--primary" id="ff-submit" type="submit" disabled>Guess</button>
         </form>
@@ -938,8 +938,10 @@
     if (done) return;
     var raw = input.value.trim();
     if (!raw) return;
-    var key = raw.toLowerCase();
-    var name = NAME_LOOKUP[key] || (ALIASES[key] ? ALIASES[key] : null);
+    var key = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[’‘]/g, "'").replace(/\./g, "").replace(/\s+/g, " ");
+    var name = Object.prototype.hasOwnProperty.call(NAME_LOOKUP, key) ? NAME_LOOKUP[key] :
+      (Object.prototype.hasOwnProperty.call(ALIASES, key) ? ALIASES[key] : null);
     if (!name) {
       statusEl.className = "game-status game-status--lose";
       statusEl.textContent = "Not a recognised World Cup 2026 team. Check the spelling and try again.";

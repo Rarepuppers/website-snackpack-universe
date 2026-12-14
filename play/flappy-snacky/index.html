@@ -26,6 +26,8 @@
 .fl-stage { display: grid; place-items: center; }
 .fl-canvas {
   width: min(100%, 360px);
+  max-width: max(210px, calc((100svh - 90px) * 390 / 680));
+  scroll-margin-top: 72px;
   aspect-ratio: 390 / 680;
   border-radius: 16px;
   border: 3px solid #14502f;
@@ -427,8 +429,14 @@
   }
 
   function flap() {
-    if (st.phase === "dead") { restart(); return; }
-    if (st.phase === "menu") { st.phase = "playing"; statusEl.textContent = "Flap to stay airborne!"; startLoop(); }
+    if (st.phase === "dead") restart();
+    if (st.phase === "menu") {
+      st.phase = "playing";
+      statusEl.textContent = "Flap to stay airborne!";
+      if (canvas.getBoundingClientRect().bottom > innerHeight)
+        canvas.scrollIntoView({ block: "start", behavior: "instant" });
+      startLoop();
+    }
     st.flapBuffer = FLAP_BUFFER_FRAMES;
   }
 

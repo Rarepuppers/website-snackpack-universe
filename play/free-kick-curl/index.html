@@ -537,10 +537,15 @@
   }
 
   function reset() {
+    if (flight) cancelAnimationFrame(flight.raf);
+    flight = null;
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    nextDueAt = 0;
+    setControls(true);
     score = 0;
     kick = 1;
     streak = 0;
-    busy = false;
     results = [];
     aim = { x: goal.x + goal.w * 0.72, y: goal.y + goal.h * 0.34 };
     ball = { x: ballStart.x, y: ballStart.y };
@@ -635,12 +640,17 @@
 
   function crossesWall(end, block) {
     var wallY = state.wall.y;
-    var t = (ballStart.y - wallY) / (ballStart.y - end.y);
-    if (t < 0 || t > 1) return false;
-    var midX = ballStart.x + (end.x - ballStart.x) * t + curve * 34 * block;
+    if (end.y > wallY) return false;
+    // Locate the ball at the wall on the same curve the player sees.
+    var lo = 0, hi = 1;
+    for (var i = 0; i < 12; i++) {
+      var mid = (lo + hi) / 2;
+      if (shotPoint(end, mid).y > wallY) lo = mid;
+      else hi = mid;
+    }
+    var midX = shotPoint(end, hi).x;
     var wallWidth = state.wall.count * 28;
-    var clearByCurl = Math.abs(curve) > 0 && Math.abs(midX - state.wall.x) > wallWidth * 0.32;
-    return Math.abs(midX - state.wall.x) < wallWidth * 0.42 && !clearByCurl;
+    return Math.abs(midX - state.wall.x) < wallWidth * block / 2;
   }
 
   function applyOutcome(outcome) {
@@ -740,20 +750,25 @@
   // the ball in mid-air and pick the same flight back up afterwards.
   var flight = null;
 
+  function shotPoint(end, t) {
+    var ease = 1 - Math.pow(1 - t, 3);
+    var arc = Math.sin(t * Math.PI);
+    return {
+      x: ballStart.x + (end.x - ballStart.x) * ease + curve * arc * 64 * (1 - t * 0.35),
+      y: ballStart.y + (end.y - ballStart.y) * ease - arc * 44
+    };
+  }
+
   function animateShot(end, done) {
     var dur = 760;
     function step(now) {
       if (!flight) return;
       var t = clamp((now - flight.startTime) / dur, 0, 1);
-      var ease = 1 - Math.pow(1 - t, 3);
-      var arc = Math.sin(t * Math.PI) * 44;
-      var curveArc = curve * Math.sin(t * Math.PI) * 64;
-      ball = {
-        x: ballStart.x + (end.x - ballStart.x) * ease + curveArc * (1 - t * 0.35),
-        y: ballStart.y + (end.y - ballStart.y) * ease - arc
-      };
-      trail.push({ x: ball.x, y: ball.y });
-      if (trail.length > 18) trail.shift();
+      ball = shotPoint(end, t);
+      // Sample the whole flight at fixed intervals, independent of frame rate.
+      while (trail.length <= Math.floor(t * 20)) {
+        trail.push(shotPoint(end, trail.length / 20));
+      }
       draw();
       if (t < 1) flight.raf = requestAnimationFrame(step);
       else {
