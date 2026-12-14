@@ -1,3 +1,4 @@
+import {paintContact,shadeFloor} from "./contact.js";
 import {checkpoint,restoreTerrain,discardCache,isTerrain} from "./checkpoints.js";
 import {studio,seasons,weather,trims,printAlbum} from "./studio.js";
 import {company,moments} from "./company.js";
@@ -77,6 +78,7 @@ for (let k = 1; k <= SHELLS; k++) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vMoss; varying vec3 vWp; uniform float shell;\nfloat mh(vec2 p){ return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }")
       .replace("#include <color_fragment>", "#include <color_fragment>\nvec2 cq = vWp.xz * 18.0; vec2 ci = floor(cq), cf = fract(cq); cf = cf * cf * (3.0 - 2.0 * cf);\nfloat clump = mix(mix(mh(ci), mh(ci + vec2(1, 0)), cf.x), mix(mh(ci + vec2(0, 1)), mh(ci + vec2(1, 1)), cf.x), cf.y);\nfloat n = mh(vWp.xz * 340.0);\nif (vMoss < 0.5 || n < shell * (0.7 + 0.35 * (1.0 - clump))) discard;\ndiffuseColor.rgb *= mix(vec3(0.85, 0.95, 0.75), vec3(1.12, 1.08, 0.72), clump) * (0.5 + 0.8 * shell);");
+    shadeFloor(sh,"vWp");
   };
   const mesh = new THREE.Mesh(ground.surfaceGeo, m);
   mesh.receiveShadow = true;
@@ -110,6 +112,7 @@ let saveState = {
   v: 2, jars: [{log: []}, {log: []}], slot: 0, stamps: [], journal: {},
   guide: true, sprout: false, clock: 0, muted: false,
 };
+let contactDirty=true;
 let habitat, changed = true, redo = [], relaxing = false;
 let clockOffset = 0, lastGrowth = 0;
 const growthTime = () => Math.max(saveState.clock, Date.now() + clockOffset);
@@ -171,6 +174,7 @@ function removeProp(id) {
 }
 
 function apply(ev, live = false) {
+  if(["add","move","del","size","rot"].includes(ev.k))contactDirty=true;
   changed = true;
   switch (ev.k) {
     case "banks": pond.crossing(ev.x,ev.z); break;
@@ -239,6 +243,7 @@ function push(ev) {
 }
 
 function resetWorld() {
+  contactDirty=true;
   acting.stop();
   for (const id of [...props.keys()]) { const p = props.get(id); if (p) p.obj.removeFromParent(); }
   props.clear();scatter(ground,pond,props,{plain:true});
@@ -1788,7 +1793,9 @@ function frame(now) {
       if (def.tags.includes("float") && pond.at(rec.x, rec.z)) obj.position.y = pond.at(rec.x,rec.z) + .004*Math.sin(t*2+rec.id);
       if (def.align) { ground.normalAt(rec.x, rec.z, tmpV); obj.quaternion.setFromUnitVectors(upV, tmpV).multiply(tmpQ.setFromAxisAngle(upV, rec.r)); }
     }
-    if(replay?.view && rec.mists)obj.visible=ageTime>=rec.planted;
+    if(replay?.view && rec.mists && obj.visible!==(ageTime>=rec.planted)){
+      obj.visible=ageTime>=rec.planted;contactDirty=true;
+    }
     if (rec.mists && (grow || rec.stage == null || replay?.view && rec.stage!==growth(rec,ageTime))) {
       rec.stage = growth(rec,ageTime);
       setGrowth(obj,rec.t,rec.stage,rec.sc);
@@ -1833,6 +1840,7 @@ function frame(now) {
   stage.update(dt);
   PROP_UNIFORMS.uSeason.value=jar().season||0;
   GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
+  if(contactDirty){paintContact(props,PROPS);contactDirty=false;}
   decorate(jar());
   stage.render();
   if(native && !painted){painted=true;post("painted");}

@@ -19,7 +19,7 @@ export function portrait(stage,subject){
       light.position.set(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),orbit.az).add(orbit.target);
       scene.add(light);lights.push(light);
     };
-    add("#fff0dd",stage.night?.14:.21,-.18,.19,.36);
+    add("#fff0dd",stage.night?.23:.16,-.18,.17,.36);
     add(stage.night?"#93dfff":"#ffe8ab",.35,.21,.24,-.18);
     stage.finalMat.uniforms.sharp.value=Math.min(.45,.09+size.z*.55);
     stage.blur=.85;

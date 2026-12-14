@@ -85,3 +85,13 @@ for(const [id,m] of Object.entries(homes)){
 }
 console.log(Object.keys(homes).length+" Nook, Bakery and Hollow models passed");
 if(process.argv[3])compare(path.join(process.argv[3],"homes-mesh.js"),homes);
+
+const {visibility}=await import("../contact-mesh.js");
+for(const [id,model] of Object.entries({...meshes,...homes})){
+  for(const [name,count] of model.parts){
+    if(name.startsWith("glow"))continue;
+    const samples=Buffer.from(visibility[id][name],"base64");
+    assert.equal(samples.length,count,id+"/"+name+" needs a new contact bake");
+  }
+}
+console.log("Baked visibility covers all non-emissive mesh vertices");

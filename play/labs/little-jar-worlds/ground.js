@@ -1,3 +1,4 @@
+import {shadeFloor} from "./contact.js";
 // Little Jar Worlds: the poured ground inside the jar.
 // A grid of columns, each a stack of layers [{m, h}]. Pouring adds to the top
 // layer, then sand slumps to its angle of repose. Every operation is
@@ -224,6 +225,7 @@ export class Ground {
           { vec2 sp = floor(vGw.xz * 420.0); float g = gh(sp);
             float tw = 0.5 + 0.5 * sin(uTime * 2.0 + g * 60.0 + dot(normalize(cameraPosition - vGw), vec3(9.0, 3.0, 7.0)) * 6.0);
             totalEmissiveRadiance += uSunCol * step(0.985, g) * tw * tw * vMats.x * 1.6 * (1.0 - uWet); }`);
+      shadeFloor(sh,"modelMatrix * vec4(transformed,1.)");
     };
     sm.customProgramCacheKey = () => "ground-surface";
     this.surface = new THREE.Mesh(g, sm);
@@ -294,6 +296,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
           transformed.x += sin(uTime * 1.8 + ph) * 0.004 * k; transformed.z += cos(uTime * 1.4 + ph) * 0.003 * k; }
         #endif`);
       sh.fragmentShader = "uniform vec3 uSunView; uniform vec3 uSunCol;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uSunCol * 0.12;");
+      shadeFloor(sh,"modelMatrix * instanceMatrix * vec4(transformed,1.)");
     };
     tuftMat.customProgramCacheKey = () => "ground-tuft";
     this.tuftMax = high ? 900 : 350;

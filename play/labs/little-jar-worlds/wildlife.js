@@ -136,7 +136,7 @@ export class Wildlife {
     Object.assign(this,{stage,ground,pond});
     this.fern = buildProp("frog");
     this.fern.children[0].material = this.fern.children[0].material.clone();
-    this.fern.children[0].material.emissive.set("#274318");
+    this.fern.children[0].material.emissive.set("#121509");
     // Compress only the eye surfaces on Fern's own mesh. Keep the reusable
     // catalogue model and all placed ornaments untouched.
     const face=this.fern.children[0];
@@ -152,6 +152,12 @@ export class Wildlife {
     this.models = Object.fromEntries(visitors.map(v => [v.id,animal(v.id)]));
     this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna")};
     for (const o of [...Object.values(this.friends),...Object.values(this.models)]) {
+      o.traverse(part=>{
+        if(part.isMesh && !part.userData.blob && !part.material.transparent){
+          part.castShadow=true;
+          part.receiveShadow=true;
+        }
+      });
       o.visible = false;
       stage.scene.add(o);
     }

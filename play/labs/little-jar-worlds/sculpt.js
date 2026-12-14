@@ -1,3 +1,4 @@
+import {visibility} from "./contact-mesh.js";
 // Companion to hero.py. Quantized Y-up vertices preserve the Blender palette
 // without a second glTF loader or a network request at placement time.
 import * as THREE from "./vendor/three.module.min.js";
@@ -7,14 +8,16 @@ import { homes } from "./homes-mesh.js";
 export const meshes={...woodland,...Object.fromEntries(Object.entries(homes).filter(([,m])=>!m.pivots))};
 
 const cache = new Map();
-function decode(count, packet) {
+function decode(count, packet, baked) {
+  const sky=baked?atob(baked):null;
   const bytes = Uint8Array.from(atob(packet), c => c.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   const xyz = new Float32Array(count * 3), rgb = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
+    const occlusion=sky?.length===count?1-sky.charCodeAt(i)/255:0;
     for (let axis = 0; axis < 3; axis++) {
       xyz[i*3+axis] = view.getInt16(i*9+axis*2,true) / 10000;
-      rgb[i*3+axis] = bytes[i*9+6+axis] / 255;
+      rgb[i*3+axis] = bytes[i*9+6+axis] / 255 * (1-occlusion*(.68+.05*axis));
     }
   }
   const indices = new Uint16Array((bytes.length-count*9)/2);
@@ -37,7 +40,7 @@ export function sculpt(type, stage = 1) {
     for (const [name,count,data] of model.parts) {
       if (model.stages > 1 && !name.endsWith("_"+(stage+1))) continue;
       if (name.startsWith("glow")) glow = decode(count,data);
-      else body.push(decode(count,data));
+      else body.push(decode(count,data,visibility[type]?.[name]));
     }
     cache.set(key,{body:body.length===1 ? body[0] : mergeGeometries(body),glow});
   }
@@ -54,7 +57,7 @@ export function residentModel(id) {
   group.userData.wings=[];
   for(const [name,n,packet] of model.parts){
     const key=id+"/"+name, pivot=new THREE.Vector3(...model.pivots[name]);
-    if(!joints.has(key))joints.set(key,decode(n,packet).translate(-pivot.x,-pivot.y,-pivot.z));
+    if(!joints.has(key))joints.set(key,decode(n,packet,visibility[id]?.[name]).translate(-pivot.x,-pivot.y,-pivot.z));
     const joint=new THREE.Mesh(joints.get(key),coat);
     joint.position.copy(pivot);
     joint.name=name;
