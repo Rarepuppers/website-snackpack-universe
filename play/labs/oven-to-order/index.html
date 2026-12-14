@@ -13,8 +13,8 @@
 <main id="game" aria-label="Oven to Order Bakery">
   <canvas id="scene" aria-label="Mabel’s Bakery floor"></canvas>
   <header class="masthead">
-    <div class="heading">
-      <span class="location">Oven to Order</span>
+    <div class="heading" id="shop-summary" role="button" tabindex="0" aria-label="Shop snapshot">
+      <span class="location">Oven to Order <i aria-hidden="true">▂▅▇</i></span>
       <h1>Mabel’s Bakery</h1>
     </div>
     <div class="top-actions">
@@ -38,12 +38,12 @@
   <footer class="tray">
     <div id="owner" class="owner"><img src="./assets/webp/owners/mabel.webp" alt=""><span>Mabel Crumb</span></div>
     <div class="task">
-      <strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
-      <span id="detail">Walk to workstations to pick up or unload.</span>
+      <button type="button" id="guide-action"><span id="guide-mode"></span><strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
+      <span id="detail">Walk to workstations to pick up or unload.</span></button>
       <span id="tray-load" hidden></span>
       <button type="button" id="tutorial-skip" hidden>Skip tutorial</button>
     </div>
-    <div class="stack-counter"><span>Tray</span><strong id="stack">0 / 6</strong></div>
+    <button type="button" class="stack-counter" id="guide-toggle" aria-expanded="true"><span>Tray</span><strong id="stack">0 / 6</strong><span id="guide-toggle-text">Hide ▾</span></button>
   </footer>
   <span id="player-tag" class="station-label player-tag" hidden aria-hidden="true">You</span>
   <span id="floor-cue" class="station-label floor-cue" hidden aria-hidden="true"></span>

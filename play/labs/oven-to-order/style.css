@@ -112,6 +112,18 @@ progress::-moz-progress-bar { background: #548866; }
 }
 .owner { display: grid; justify-items: center; gap: 2px; color: #73472b; font-weight: 750; font-size: 9px; }
 .owner img { display: block; width: 39px; height: 39px; object-fit: contain; background: #efdbb8; border-radius: 10px; }
+#shop-summary {cursor:pointer;min-height:44px}
+#shop-summary:focus-visible {outline:3px solid #aa5b2a}
+.location i {color:#186452;font:normal 10px system-ui;letter-spacing:1px}
+.tray {touch-action:none;user-select:none;-webkit-user-select:none}
+#guide-action {display:block;text-align:left;padding:0;border:0;background:none;color:inherit;width:100%;min-height:44px}
+#guide-mode {color:#17614d;font-size:11px;font-weight:800;margin:0}
+#guide-toggle {border:0;min-height:44px}
+.tray.folded {width:max-content;grid-template-columns:auto auto;padding:4px 8px}
+.tray.folded .task,.tray.folded .owner span {display:none}
+.tray.folded .owner {cursor:pointer}
+.tray.folded .stack-counter {flex-direction:row;gap:6px}
+body[data-hand="left"] .tray.folded .owner {grid-column:2}
 .task strong { display: block; font-size: 14px; }
 .task span { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
 #tray-load { color: #305c42; font-weight: 750; }

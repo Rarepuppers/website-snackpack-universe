@@ -11,7 +11,35 @@ export function clubPanel(name,ctx,ui) {
     fn();commit();open(to);
   },true).disabled=disabled;
   const plans=styles(s);
-  if(name==='deliveries') {
+  if(name==='snapshot'){
+    heading('Shop snapshot');
+    paragraph(shop.title+' · '+s.paid+'/'+shop.pads.length+' built · '+s.stars+'/3 stars','lead');
+    const m=c.report??c.minute;
+    const lost=m?.lost??0;
+    const sales=(m?.cash??0)+(c.report?0:s.kitchen.pendingCash??0);
+    row(c.report?'Last full minute':'Opening minute · '+(m?.seconds??0)+'s',
+      price(sales)+' in sales · '+lost+' missed'+(m?.rush?' · Rush':''),'art/'+(shop.dispatch?'dispatcher':'cashier'));
+    row('Cash · '+price(s.wallet),s.helpers.length+' mobile helpers · '+price(c.best)+' best minute','art/runner');
+    if(pad){
+      const cost=Math.ceil(pad.cost-s.padSpend),left=Math.ceil(cost-s.wallet);
+      row('Next · '+pad.title,price(cost)+' remaining · '+(left>0?price(left)+' short':'Ready to build'),'upgrade');
+    }else row('Fully built','Try a commission or improve the equipment.','upgrade');
+    const issue=s.kitchen.warning;
+    const role=shop.dispatch?'dispatcher':issue?.name.includes('queue')?'cashier':'runner';
+    if(issue)row(role[0].toUpperCase()+role.slice(1)+' · '+issue.name,issue.tip,'art/'+role+'Talk');
+    else {
+      const tip=c.report?advice(s):s.paid<shop.cashierPad?
+        (shop.dispatch?'Load the dock and collect the payment at dispatch.':'Collect the notes at the register until you hire a cashier.'):
+        'Check the floor for bottlenecks. A full report arrives after one minute.';
+      const owner=row(shop.owner||'Mabel Crumb',tip);
+      owner.prepend(document.querySelector('#owner img').cloneNode());
+    }
+    if(s.firstShift!=='active'){
+      button('Floor check',()=>open('flow'));
+      button('Shift report',()=>open('report'),true);
+    }
+    button('Back to shift',ctx.close,true);
+  } else if(name==='deliveries') {
     heading('Supply van');
     paragraph('Pickup is always free. Ingredient crates go straight into a machine. Ready stock earns cash only when sold.');
     const ticket=c.delivery;
@@ -109,6 +137,6 @@ export function clubPanel(name,ctx,ui) {
     if(c.medals.length)paragraph('Badges · '+c.medals.join(' · '));
     if(s.shopId==='bakery')act('Flour spills · '+(c.mishaps?'On':'Off'),()=>{c.mishaps=!c.mishaps;c.spill=0;});
   } else return false;
-  if(name!=='photo')button('Back to pause',()=>open('pause'),true);
+  if(name!=='photo'&&name!=='snapshot')button('Back to pause',()=>open('pause'),true);
   return true;
 }
