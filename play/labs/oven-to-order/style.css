@@ -293,6 +293,11 @@ body.photo dialog {margin:auto auto 8px;max-height:37dvh;padding:12px}
 body.photo #panel {grid-template-columns:1fr 1fr;gap:6px}
 body.photo #panel p {grid-column:1/-1}
 body.photo h2 {font-size:18px}
+.station-label.working::after {content:"";position:absolute;inset:auto 5px 1px;height:3px;border-radius:2px;background:linear-gradient(to right,#187457 var(--done),#e5d8bc var(--done))}
+.station-label.attention {border:2px solid #ae660c}
+.station-label.suggested {background:#fff0b3;box-shadow:0 0 0 2px #217653}
+#daily-open.boost-active img {display:none}
+#daily-open.boost-active::before {content:"";width:15px;height:15px;flex:none;border-radius:50%;background:conic-gradient(#157053 var(--remaining,360deg),#cddaba 0);mask:radial-gradient(circle,transparent 36%,black 40%)}
 #station-pin {background:#ffde80;color:#472609}
 #crew-card,#shift-ribbon {position:absolute;left:50%;translate:-50% 0;z-index:3;background:#fffaed;
   color:#442915;border:1px solid #a47c4d;box-shadow:0 4px 12px #43250822;border-radius:15px;font-weight:750}

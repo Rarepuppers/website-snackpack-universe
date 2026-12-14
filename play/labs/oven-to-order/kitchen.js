@@ -1,3 +1,4 @@
+import {spend} from './workshop.js';
 import {goods,shopFor} from './data/shops.js';
 
 // All inventory here belongs to one venue. A job owns its inputs until handoff.
@@ -117,6 +118,7 @@ function sell(s,r){
   k.last=r.id;k.scene=150;k.lastCash=amount;
   // One visiting party per handoff. Prep the next batch during their departure.
   k.arrival=30*({bakery:18,diner:24,depot:12})[s.shopId];
+  s.club.opening??=s.wallet;
   s.wallet+=amount;s.revenue+=amount;s.sold+=r.needs.wrapped_pallet??1;
   s.sales.push({at:s.elapsed,price:amount});
   if(s.shopId==='depot'){s.dispatches++;s.lastDispatch=s.elapsed;}
@@ -131,7 +133,7 @@ export function buyLocal(s,id,level){
   if(id==='research'&&!k.research&&s.stars>=3)price=shopFor(s).bonusTarget*5;
   if(id==='bar'&&level===k.bar&&s.shopId==='bakery'&&s.paid>=16)price=[650,1200][level];
   if(!price||s.wallet<price)return false;
-  s.wallet-=price;
+  spend(s,price,id==='bar'?'Equipment':'Projects');
   if(id==='bar')k.bar++;
   else k[id]=true;
   if(id==='expanded')for(const t of Object.values(s.stations))t.capacity &&= t.capacity+extra(s,t);
@@ -257,6 +259,8 @@ export function restoreKitchen(s,raw){
   const k=s.kitchen=newKitchen();
   if(raw?.schema!==1)return;
   k.signature=raw.signature===true;
+  k.pendingCash=Number.isSafeInteger(raw.pendingCash)&&raw.pendingCash>0?raw.pendingCash:0;
+  k.last=menu(s).find(r=>r.id===raw.last)?.id??null;
   const count=(value,cap=999999)=>Number.isSafeInteger(value)?Math.min(cap,Math.max(0,value)):0;
   const menuItems=menu(s);
   k.expanded=raw.expanded===true&&s.paid>=venues[s.shopId][1];
@@ -286,6 +290,8 @@ export function restoreKitchen(s,raw){
     if((Object.hasOwn(goods,raw.presets?.[id])||['inbound','dispatch'].includes(raw.presets?.[id])))k.presets[id]=raw.presets[id];
     if(raw.mode===id)k.mode=id;
   }
+  k.nook=raw.nook===true&&trained(s);
+  k.statue=raw.statue===true&&s.stars>=3;
   const valid=['morning','birthday','cinema','convoy','small','large','weekly',...menuItems.map(r=>r.id)];
   for(const id of valid)if(raw.medals?.[id]){
     k.medals[id]=true;k.best[id]=count(raw.best?.[id]);

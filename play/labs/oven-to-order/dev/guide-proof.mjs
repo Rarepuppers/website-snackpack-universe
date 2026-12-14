@@ -62,5 +62,29 @@ try {
     console.log(id,original,'passed');
     await p.close();
   }
+  for(const paid of [3,5]){
+    const p=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+    p.on('pageerror',e=>errors.push(e.message));
+    const s=createGame(11,false,'diner');
+    Object.assign(s,{paid,nextShopper:999,firstShift:'complete'});
+    Object.assign(s.player,{item:'patty',count:2});
+    await p.goto(pathToFileURL(resolve(file)).href);
+    await p.evaluate(save=>window.ovenStart(true,save,'QA'),snapshot(s,defaults));
+    const card=p.locator('#guide-action');
+    const wait=part=>p.waitForFunction(q=>document.querySelector('#instruction').textContent.includes(q),part,{timeout:13000});
+    await wait('burger assembly');
+    await card.tap();
+    await wait('Get buns');
+    await p.locator('#world-labels .suggested:visible',{hasText:'Buns'}).first().waitFor({timeout:2000});
+    assert.ok(await p.locator('#world-labels .suggested:visible').filter({hasText:/^➜ Buns/}).count());
+    await p.screenshot({path:resolve(dir,'buns-'+paid+'.png')});
+    await card.tap();
+    await wait('Take buns');
+    await card.tap();
+    if(paid===3)await wait('build 5');
+    else await wait('burger counter');
+    console.log('Assembly',paid,'passed');
+    await p.close();
+  }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}

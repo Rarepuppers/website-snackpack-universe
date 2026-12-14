@@ -8,12 +8,12 @@ import { createGame, step, equipmentPrices, setLevel, items, inputLimit, outputL
 
 export const saveKey='oventoorder_save_v1';
 export const defaults={
-  marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
+  chatter:true,labels:'Full',marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
 const persisted=['kitchen','club','junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
-const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
+const stationFields=['level','inputs','ready','cycleAt','duration','baking','stock'];
 
 export function dayKey(now) {
   const date=new Date(now);
@@ -176,6 +176,7 @@ function* replay(value,now,sliced) {
       }
     }
     state.order=order;
+    if(state.club.opening!=null)state.club.opening+=state.wallet-before;
     state.events.length=0;
     receipt={seconds,units:state.sold-sold,trucks:state.dispatches-trucks};
   }

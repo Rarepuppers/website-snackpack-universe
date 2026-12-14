@@ -1,5 +1,13 @@
 import {shopFor} from './data/shops.js';
 
+export function spend(s,cost,category){
+  const c=s.club;
+  c.opening??=s.wallet;
+  c.spending??={};
+  c.spending[category]=(c.spending[category]||0)+cost;
+  s.wallet-=cost;
+}
+
 const catalog={
   bakery:[
     ['basil','Basil planter','window',35,7],['stripe','Striped shelf liner','counter',50,7],['recipe','Framed recipe','wall',75,7],
@@ -35,7 +43,7 @@ export function equip(s,id,slot) {
   if (!style || style.lock) return false;
   if (!c.owned.includes(id)) {
     if (s.wallet<style.cost) return false;
-    s.wallet-=style.cost;
+    spend(s,style.cost,'Decor');
     c.owned.push(id);
   }
   c.look[style.slot]=id;
@@ -45,7 +53,7 @@ export function equip(s,id,slot) {
 export function buildStage(s,expected) {
   const price=projectCost(s);
   if (s.stars!==3 || expected!==s.club.stage || !price || s.wallet<price) return false;
-  s.wallet-=price;
+  spend(s,price,'Projects');
   s.club.stage++;
   return true;
 }
@@ -62,7 +70,7 @@ export function sponsor(s,expected) {
     if (t.dispatch && !t.stock) t.cycleAt=0;
     left-=n;
   }
-  s.wallet-=price;
+  spend(s,price,'Festival');
   c.plaques++;
   return true;
 }
@@ -80,6 +88,12 @@ export function restoreClub(s,raw) {
     if (Array.isArray(value)) {if(Array.isArray(v)) c[key]=v.filter(x=>typeof x==='string');}
     else if (typeof value==='number') {if(Number.isSafeInteger(v)&&v>=0)c[key]=v;}
     else if (value===null && (typeof v==='string'||v && typeof v==='object')) c[key]=v;
+  }
+  if(Number.isFinite(raw.opening)&&raw.opening>=0)c.opening=raw.opening;
+  c.spending={};
+  for(const key of ['Equipment','Training','Construction','Decor','Festival','Projects']){
+    const n=raw.spending?.[key];
+    if(Number.isFinite(n)&&n>0)c.spending[key]=n;
   }
   c.pending=raw.pending===true;
   c.mishaps=raw.mishaps!==false;

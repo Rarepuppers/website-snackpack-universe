@@ -74,8 +74,10 @@ export function updateShift(s,active) {
   c.clock++;
   if(c.focus && c.clock>=c.focus.end)c.focus=null;
   const m=c.minute??=minute();
+  m.missed??={};
+  m.boosted ||= Boolean(s.boost);
   for(const e of s.events) {
-    if(e.kind==='shopper_sad')m.lost++;
+    if(e.kind==='shopper_sad'){m.lost++;if(e.item)add(m.missed,e.item);}
     if(!['register_bell','critic_happy','drive_thru_chime','truck_dispatch'].includes(e.kind))continue;
     m.cash+=e.amount;
     const item=e.item??'wrapped_pallet',qty=e.units??e.load;
@@ -109,6 +111,9 @@ export function updateShift(s,active) {
   for(const p of s.shoppers)if(p.phase==='checkout')m.queue=Math.max(m.queue,Math.ceil(s.elapsed-p.since));
   m.travel+=s.helpers.filter(h=>h.moving).length;
   if(m.seconds>=60) {
+    m.spending=c.spending??{};
+    m.net=s.wallet-(c.opening??s.wallet);
+    c.opening=s.wallet;c.spending={};
     c.previous=c.report;c.report=m;c.minute=null;
     c.best=Math.max(c.best,m.cash);
   }

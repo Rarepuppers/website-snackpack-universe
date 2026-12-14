@@ -1,6 +1,7 @@
+import {alerts,chatter,delivery,lockedCounter,meter as batchProgress,stationRequest} from './floor.js';
 import {illustration} from './counter.js';
 import {shiftLabel,accept as acceptEvent} from './shift.js';
-import {outputSlots} from './engine.js';
+import {items,outputSlots} from './engine.js';
 import { menuFor, finishAction, premium } from './finishes.js';
 import { hireJunior, toastBread, toastStand, assistStats, canAssist, crewUnlock, interrupt, train } from './engine.js';
 import { briefs, counters, specials, addIngredient, chooseBrief, collectBrief, current, offers, pauseBrief, ready, serveSpecial, setFocus } from './service.js';
@@ -459,10 +460,21 @@ function showCashCredit(amount,point,now) {
   credit.hidden=false;
 }
 
+let speech=null,spoken=[],talkAfter=0,stationWarnings=new Map(),lastScan=-1,seenRequest='';
+function canTalk(t){
+  return settings.chatter&&settings.labels!=='Essential'&&!pointer&&!sheet.open&&!state.auto&&
+    state.firstShift!=='active'&&!state.kitchen.challenge&&!state.service.active&&
+    !state.club.card&&!state.club.party&&!state.club.contract&&state.rushUntil<=state.elapsed&&
+    (!floorCue||floorCue.until<t)&&element('notice').hidden&&!stationWarnings.size;
+}
 function react(events, t) {
   let crewNotice;
   if (!credit.hidden && t>=creditUntil) credit.hidden=true;
   for (const event of events) {
+    if(state.club.clock>=talkAfter&&canTalk(t)){
+      const text=chatter(shop.id,event.kind,spoken);
+      if(text){speech={text,until:t+3.5};talkAfter=state.club.clock+2700;}
+    }
     if(event.kind==='ticket_ready'||event.kind==='ticket_paid'){
       saveNow(true);
       playSound(event.kind==='ticket_ready'?'oven_ding':'register_bell');
@@ -479,7 +491,7 @@ function react(events, t) {
     if(settings.haptics && used && ['register_bell','critic_happy','drive_thru_chime','truck_dispatch'].includes(event.kind)) {
       if(native)bridge('haptic');else navigator.vibrate?.(10);
     }
-    if(event.tip)toast('Critic tip · +'+currency(event.tip));
+    if(event.tip)toast('🪙 Critic tip · +'+currency(event.tip));
     if (event.kind==='toast_ready') {
       playSound('oven_ding');
       toast('Toast ready · Shoppers can buy it from the basket');
@@ -491,7 +503,8 @@ function react(events, t) {
       if (worker && station) {
         const role=state.junior ? 'junior' : shop.pads[worker.pad-1].title.replace(/^Hire /,'');
         crewNotice=`${role.charAt(0).toUpperCase()+role.slice(1)} delivered ${goods[event.item]} to ${station.label ?? stationNames[station.id]}.`;
-        floorCue={worker:event.worker,text:'Delivered '+goods[event.item],until:t+2};
+        const jobs=state.kitchen.jobs[event.worker];
+        floorCue={worker:event.worker,text:jobs===10?'Trained! ★':jobs===30?'Specialist! ★':'Delivered '+goods[event.item],until:t+2};
       }
       continue;
     }
@@ -620,11 +633,11 @@ function blockedTray(active, held) {
   }
   if (waiting?.sells) {
     const label = waiting.label ?? stationNames[waiting.id];
-    return [label+' is full','Let shoppers take stock, then come back with this tray.'];
+    return [label+' is full','Keep your tray. Wait for shoppers or check another display.','flow'];
   }
   if (waiting) {
     const label = waiting.label ?? stationNames[waiting.id];
-    return [label+' has no room','Pick up finished items or let the current batch run.'];
+    return [label+' has no room','Keep your tray. Make room or let the current batch run.','flow'];
   }
   return ['No station can use this tray','Take it to the bin to make room for the next load.'];
 }
@@ -633,10 +646,12 @@ function nextInstruction() {
   if (stressed) return ['Stress test running',shop.dispatch ? '30 figures, 40 boxes and repeated truck departures' : '30 shoppers and a stack of 40 items'];
   const { player,stations,paid }=state;
   const pad=order(paid,state);
-  if (pad && state.wallet+state.padSpend+.001>=pad.cost) return paid+1===shop.cashierPad
+  const active=Object.values(stations).filter(station=>activeStation(state,station));
+  const request=stationRequest(state,active,stationNames);
+  if(request)return request;
+  if (!player.count&&pad && state.wallet+state.padSpend+.001>=pad.cost) return paid+1===shop.cashierPad
     ? [pad.title,'Future payments go straight to Cash.','pad']
     : ['Build '+pad.title.toLowerCase(),'Stand on the mint pad while it fills.','pad'];
-  const active=Object.values(stations).filter(station=>activeStation(state,station));
   if (state.service.active && !player.count && !state.tills.some(Boolean)) {
     const brief=current(state);
     const goal=brief?.goals.find(([key,n])=>(state.service.counts[key] ?? 0)<n);
@@ -646,25 +661,32 @@ function nextInstruction() {
   if (shop.id!=='bakery') {
     if (player.item) {
       const held=[player.item,player.pouch?.item].filter(Boolean);
-      const target=active.find(station=>held.some(item=>freeSpace(station,item)>0));
+      const target=delivery(state,active,held);
       if (target?.dispatch) return ['Load the truck','The dock pays when the loaded truck leaves.',target];
       if (target) return ['Take '+goods[held.find(item=>freeSpace(target,item)>0)]+' to '+target.label.toLowerCase(),
         target.outputs?.includes('burger') ? 'One cooked patty and one bun make a burger.' :
         target.recipe==='pallet' ? 'Three sorted boxes of one colour fill a pallet.' :
         target.sells ? 'Stock the counter so customers can order.' : 'Stand beside the station to unload.',target];
+      const locked=lockedCounter(state,player.item);
+      if(locked)return [locked.label+' · build '+locked.pad,'Set aside this batch until the counter opens.','store-batch'];
       return blockedTray(active,held);
     }
     if (state.tills[0] || state.tills[1]) return ['Collect your cash',shop.dispatch
       ? 'Pick up the cash at the dispatch desk.' : 'Pick up the cash at the register.','cash'];
     const dispatch=active.find(station=>station.dispatch && station.stock);
     if (dispatch) return ['Truck loading','Dispatch in '+Math.max(0,Math.ceil(dispatch.cycleAt-state.elapsed))+' seconds.'];
-    const next=active.find(station=>station.ready.length);
+    const next=active.find(station=>station.ready.length&&!lockedCounter(state,station.ready[0]));
     if (next) return ['Pick up '+goods[next.ready[0]],next.label+' has finished a batch.',next];
+    const held=active.find(t=>t.ready.length&&lockedCounter(state,t.ready[0]));
+    if(held){
+      const counter=lockedCounter(state,held.ready[0]);
+      return [counter.label+' · build '+counter.pad,'Batch safe on rack. Sell popcorn to fund the next build.',stations.corn];
+    }
     return shop.dispatch ? ['Pick up freight','Take a box from the inbound bay to the sorting table.',stations.inbound] :
       ['Start with popcorn','Pick up corn, fill the popper and stock the counter.',stations.corn];
   }
   if (player.item) {
-    const target=active.find(station=>inputsFor(station).includes(player.item) && freeSpace(station,player.item)>0);
+    const target=delivery(state,active,[player.item]);
     if (target) {
       const instructions={
         flour:['Take flour to the mixer','The mixer turns flour into dough.'],
@@ -715,6 +737,9 @@ function waitingLabel(station) {
 
 function hud(now=performance.now()/1000) {
   replaceText('cash',currency(state.wallet));
+  const boost=state.boost,button=element('daily-open');
+  button.classList.toggle('boost-active',!!boost);
+  if(boost&&state.tick%3===0)button.style.setProperty('--remaining',Math.round(360*boost.left/items[boost.id].ticks)+'deg');
   replaceText('daily-title',boostLabel(state) || 'Daily order');
   replaceText('stack',trayCount(state.player)+' / '+capacity(state));
   const load=[state.player,state.player.pouch].filter(slot=>slot?.count)
@@ -776,7 +801,27 @@ function hud(now=performance.now()/1000) {
     const {queue,left,stock}=state.toaster;
     layoutLabel(toasterLabel,toastStand,1.38,'Toast '+stock+'/4'+(queue ? ' · '+Math.ceil(left/30)+'s' : ''));
   }
-  for (const [stationId,label] of Object.entries(labels)) {
+  const targetId=destination?.stationId&&!destination.arrived&&distance(state.player,destination.point)>.84
+    ?destination.stationId:guidePages[guideIndex]?.[3]?.id;
+  const neededLine=guidePages[0]?.[0]==='next'&&guidePages[0][1].startsWith('Get ')?guidePages[0][1]:'';
+  if(neededLine&&seenRequest!==neededLine&&state.kitchen.alerts&&!task){
+    speech={text:'I need '+neededLine.slice(4)+'!',until:now+3,help:true};
+    guideKey='next';
+  }
+  seenRequest=neededLine;
+  const scan=Math.floor(state.club.clock/15);
+  if(scan!==lastScan){
+    stationWarnings=alerts(state,Object.values(state.stations).filter(t=>activeStation(state,t)));
+    lastScan=scan;
+  }
+  const cue=element('floor-cue');
+  cue.hidden=true;
+  if(speech&&(speech.until<now||(speech.help?!neededLine||!state.kitchen.alerts:!canTalk(now))))speech=null;
+  if(speech?.help&&!pointer)layoutLabel(cue,state.player,2.34,speech.text);
+  const stationsToDraw=Object.entries(labels);
+  const first=stationsToDraw.findIndex(([id])=>id===targetId);
+  if(first>0)stationsToDraw.unshift(...stationsToDraw.splice(first,1));
+  for (const [stationId,label] of stationsToDraw) {
     const station=state.stations[stationId];
     label.hidden=!activeStation(state,station) || stationId==='register2';
     if (label.hidden) continue;
@@ -789,15 +834,28 @@ function hud(now=performance.now()/1000) {
       station.recipe && Object.values(station.inputs).some(count=>count>0) ? waitingLabel(station) :
       station.recipe==='oven' ? ' · 0/1' : '';
     label.classList.toggle('improved',station.level>0);
-    label.classList.toggle('suggested',!hintCleared && station.id==='flour');
+    const selected=station.id===targetId;
+    const alert=state.kitchen.alerts&&stationWarnings.get(station.id);
+    label.classList.toggle('suggested',selected||(!hintCleared&&station.id==='flour'));
+    label.classList.toggle('attention',!!alert);
+    const progress=batchProgress(station,state.elapsed);
+    label.classList.toggle('working',progress!==null);
+    if(progress!==null&&label.dataset.sample!==String(Math.floor(state.tick/3))){
+      label.dataset.sample=String(Math.floor(state.tick/3));
+      label.style.setProperty('--done',Math.round(progress*100)+'%');
+    }
+    if(!task&&!selected&&!alert&&!station.desk&&settings.labels!=='Full'&&
+       (settings.labels==='Essential'||distance(state.player,station)>3.6)){label.hidden=true;continue;}
     const early=state.paid<5;
     const relevant=station.desk || !state.player.count || inputsFor(station).some(item=>item===state.player.item || item===state.player.pouch?.item) || distance(state.player,station)<2.1;
-    if (!early && !relevant) { label.hidden=true; continue; }
+    if (!selected&&!alert&&!early && !relevant) { label.hidden=true; continue; }
     const name=(station.label ?? stationNames[stationId])+(station.level ? ' L'+station.level : '');
     const height=station.sells ? 1.34 : 1.32;
     const target=approach(station);
-    layoutLabel(label,station,height,name+stock,target);
-    if (stock && label.hidden) layoutLabel(label,station,height,name,target);
+    const timer=station.baking?(station.ready.length?' · '+station.ready.length+' ready':'')+' · '+Math.max(1,Math.ceil(station.cycleAt-state.elapsed))+'s':'';
+    const suffix=alert?' · '+alert:timer||stock;
+    layoutLabel(label,station,height,(selected?'➜ ':'')+name+suffix,target);
+    if ((selected||suffix) && label.hidden) layoutLabel(label,station,height,name,target);
   }
   const playerTag=element('player-tag');
   const remaining=assistStats(state.training).delay-Math.floor(state.idle/30);
@@ -805,13 +863,12 @@ function hud(now=performance.now()/1000) {
   const point=view.screen(state.player,1.85);
   playerTag.hidden=!state.auto && !warning && (state.tick>=markerUntil || trayCount(state.player)>3 || point.y<safeTop);
   if (!playerTag.hidden) layoutLabel(playerTag,state.player,1.85,state.auto ? state.rest>state.tick ? 'Auto · '+Math.ceil((state.rest-state.tick)/30)+'s' : 'Auto' : warning ? 'Helping in '+remaining+'s · Tap to stop' : 'You ▼');
-  const cue=element('floor-cue');
-  cue.hidden=true;
-  if (!state.kitchen.quiet && floorCue && now<floorCue.until) {
+  if (cue.hidden&&!state.kitchen.quiet && floorCue && now<floorCue.until) {
     const actor=floorCue.worker ? state.helpers.find(person=>person.id===floorCue.worker) :
       state.shoppers.find(person=>person.id===floorCue.shopper);
     if (actor) layoutLabel(cue,actor,1.66,floorCue.text);
   }
+  if(speech&&cue.hidden&&!pointer)layoutLabel(cue,state.player,2.34,speech.text);
   const job=state.finish||state.kitchen.job;
   counterElement.hidden=!job&&(state.paid<specialPad && !menuFor(state).length) || state.firstShift==='active';
   if (!counterElement.hidden) layoutLabel(counterElement,counters[shop.id],2.22,job ?
@@ -1076,6 +1133,7 @@ function progress(id) {
 
 function setupScene() {
   guideKey='next';
+  speech=null;lastScan=-1;seenRequest='';talkAfter=state.club.clock+2700;
   guideTouch=null;
   setFolded(false);
   pinned=null;
@@ -1265,7 +1323,7 @@ function guidePage(task){
   guideIndex=Math.max(0,pages.findIndex(p=>p[0]===guideKey));
   const [key,title,detail,target]=pages[guideIndex];
   guideKey=key;
-  const verb=target==='pad'?'Show build':target==='cash'||target?.id?
+  const verb=target==='store-batch'?'Set aside':target==='pad'?'Show build':target==='cash'||target?.id?
     (settings.tapToMove?'Tap to walk':'Locate'):target?'Open':'Tip';
   replaceText('guide-mode',verb+(pages.length>1?'   ‹ '+(guideIndex+1)+' / '+pages.length+' ›':''));
   return [title,detail];
@@ -1288,12 +1346,19 @@ function followGuide(){
   if(stressed||sheet.open||!guidePages.length)return;
   const [,title,detail,target]=guidePages[guideIndex];
   if(!target){toast(detail);return;}
-  if(target==='pad'){
+  if(target==='store-batch'){
+    const p=state.player,k=state.kitchen;
+    if(!lockedCounter(state,p.item))return;
+    if((k.returns[p.item]||0)+p.count>20){toast('Holding area full');return;}
+    k.returns[p.item]=(k.returns[p.item]||0)+p.count;
+    p.item=p.pouch?.item??null;p.count=p.pouch?.count??0;p.pouch=null;
+    destination=null;saveNow(true);toast('Held until the counter opens');
+  }else if(target==='pad'){
     padElement.animate([{outline:'3px solid #19705a'},{outline:'3px solid transparent'}],{duration:settings.reduced||prefersReduced?0:900});
     toast('Tap the mint pad to spend cash.');
   }else if(target==='cash'||target.id){
     const point=target==='cash'?(state.tills[0]?shop.cash:shop.cash2):approach(target);
-    if(target.id)pinned={id:target.id,end:state.tick+120};
+    if(target.id&&!settings.tapToMove)pinned={id:target.id,end:state.tick+120};
     if(settings.tapToMove&&point)destination={point,stationId:target.id,arrived:false};
     else toast(target.label||stationNames[target.id]||title);
     guideKey='next';

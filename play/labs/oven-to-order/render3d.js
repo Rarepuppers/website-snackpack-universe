@@ -945,13 +945,34 @@ function buildAnnex(view) {
   block(crest,0,0,0,1.45,1.45,.14,teal).rotation.z=.785;
   for(const angle of [0,.785])block(crest,0,0,.1,.85,.85,.12,gold).rotation.z=angle;
   block(crest,0,0,.2,.45,.45,.15,cream).rotation.z=.785;
-  return {base,group,cups,pair,tray,filling,topping,garnish,coffee,crest};
+  // A cosmetic staff nook at the rear wall, outside the walk targets.
+  const nook=new THREE.Group(),statue=new THREE.Group();
+  view.world.add(nook,statue);
+  nook.position.set(5.45,0,-8.88);
+  block(nook,0,.32,0,1.7,.64,.52,oak);
+  block(nook,0,.73,0,1.8,.2,.65,cream);
+  block(nook,0,1.28,-.28,1.73,1,.13,teal);
+  for(const x of [-.48,.48]){
+    mug(nook,x,.84,.14);
+    block(nook,x,.22,.76,.52,.44,.45,red);
+  }
+  statue.position.set(-5.96,0,7.85);
+  block(statue,0,.45,0,.88,.9,.88,ink);
+  block(statue,0,.97,0,1,.14,1,gold);
+  block(statue,0,1.23,0,.36,.52,.36,gold);
+  block(statue,0,1.7,0,.82,.54,.74,gold);
+  for(const x of [-.48,.48])block(statue,x,1.8,0,.2,.32,.16,gold);
+  block(statue,0,2,0,.96,.13,.86,cream);
+  return {base,group,cups,pair,tray,filling,topping,garnish,coffee,crest,nook,statue};
 }
 function updateAnnex(view,s,now) {
   const k=s.kitchen,id=s.shopId;
   const v=view.annex??=buildAnnex(view);
   v.group.visible=k.expanded;
   v.crest.visible=!!k.signature;
+  v.nook.visible=!!k.nook;
+  v.statue.visible=!!k.statue;
+  if(v.statue.visible&&!view.reduced)v.statue.rotation.y=.16*Math.sin(now);
   v.base.visible=s.paid>=({bakery:16,diner:11,depot:12})[id];
   for(let i=0;i<v.cups.length;i++)v.cups[i].visible=i<k.cups;
   for(let i=0;i<v.pair.length;i++){

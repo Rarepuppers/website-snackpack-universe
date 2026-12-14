@@ -1,5 +1,5 @@
 import {newKitchen, kitchenStep, priority as priorityOf} from './kitchen.js';
-import {clubState} from './workshop.js';
+import {clubState,spend} from './workshop.js';
 import {startParty,partySale,partyMenu,updateShift} from './shift.js';
 import { favoured, proofs, newService, rating, serviceEvents } from './service.js';
 import { approach, bakery, breadSteps, mabelRequest, recipes, shopFor, upgrades } from './data/shops.js';
@@ -76,7 +76,7 @@ export function improve(state,id,expected) {
   const prices=equipmentPrices(state,station);
   if (!prices || state.paid<shopFor(state).upgradePad || expected!==station.level ||
       expected>=prices.length || state.wallet<prices[expected]) return false;
-  state.wallet-=prices[expected];
+  spend(state,prices[expected],'Equipment');
   setLevel(station,expected+1);
   return true;
 }
@@ -118,7 +118,7 @@ export function buyUpgrade(state,id) {
   if (id.startsWith('helper') && state.paid<crewUnlock(shopFor(state))) return false;
   const entry = upgrades[id];
   if (!entry || state.paid < shopFor(state).upgradePad || state.upgrades[id] >= entry.max || state.wallet < upgradeCost(state,id)) return false;
-  state.wallet -= upgradeCost(state,id);
+  spend(state,upgradeCost(state,id),'Equipment');
   state.upgrades[id] += 1;
   return true;
 }
@@ -190,6 +190,10 @@ function transfer(state,person,station,collect=null,deliver=true,limit=capacity(
     const remembered=person.item && station.ready.includes(person.item) ? person.item : null;
     item=station.supply ?? (collect ? station.ready.find(value=>value===collect) :
       remembered ?? (person.item && !doubleTray ? null : station.ready[0]));
+    // Hold products on their original rack until a matching counter is open.
+    if(player && state.shopId==='diner' && item && !station.supply &&
+       shopFor(state).stations.some(t=>t.sells===item&&t.pad>state.paid)&&
+       !shopFor(state).stations.some(t=>t.sells===item&&activeStation(state,t)))return;
     if (!item || (collect && item!==collect) || trayCount(person)>=limit) return;
     if (person.count && item!==person.item) {
       if (!doubleTray || (person.pouch?.count && person.pouch.item!==item)) return;
@@ -235,6 +239,7 @@ function updateMachines(state,active) {
     if (station.recipe==='pallet') event(state,'pallet_start',{source:next.needs[0]});
     station.baking=next.output;
     station.cycleAt=state.elapsed+next.seconds/((station.speed ?? 1)*(1+.11*state.upgrades.machine+.05*station.level+(station.id==='oven' && state.club.oven==='fast' ? .15 : 0)));
+    station.duration=station.cycleAt-state.elapsed;
   }
 }
 
@@ -251,7 +256,7 @@ export const juniorCost=20;
 export function hireJunior(s) {
   if (s.shopId!=='bakery' || s.paid<3 || s.paid>=7 || s.junior || s.wallet<juniorCost ||
     (s.paid===6 && bakery.pads[6].cost-s.padSpend<=juniorCost)) return false;
-  s.wallet-=juniorCost;
+  spend(s,juniorCost,'Training');
   s.junior=true;
   if (s.paid===6) s.padSpend+=juniorCost;
   return true;
@@ -348,7 +353,10 @@ function updateDispatch(state,active) {
   const shop=shopFor(state);
   for (const station of active) {
     if (!station.dispatch || !station.stock) continue;
-    if (!station.cycleAt) station.cycleAt=state.elapsed+(state.paid>=22 ? 2.5 : 4.5);
+    if (!station.cycleAt) {
+      station.duration=state.paid>=22?2.5:4.5;
+      station.cycleAt=state.elapsed+station.duration;
+    }
     if (state.elapsed<station.cycleAt) continue;
     const load=station.stock;
     const multiplier=(state.paid>=24 ? 1.25 : 1)*(state.paid>=15 ? 1.18 : 1)*(state.paid>=19 ? 1.20 : 1)*(state.paid>=20 ? 1.12 : 1);
@@ -665,7 +673,7 @@ export function interrupt(s) {
 export function train(s,expected) {
   const cost=training[expected+1];
   if (!canAssist(s) || expected!==s.training || !cost || s.wallet<cost) return false;
-  s.wallet-=cost;
+  spend(s,cost,'Training');
   s.training++;
   interrupt(s);
   return true;
@@ -758,7 +766,7 @@ function updatePlayer(state,direction,active,target) {
     const payment=Math.min(state.wallet,pad.cost-state.padSpend,pad.cost*stepSeconds/1.5);
     if (payment<=0) return;
     if (state.padSpend===0 || Math.floor(state.padSpend/(pad.cost/6))!==Math.floor((state.padSpend+payment)/(pad.cost/6))) event(state,'pad_tick');
-    state.wallet-=payment;
+    spend(state,payment,'Construction');
     state.padSpend+=payment;
     if (pad.cost-state.padSpend<1e-6) {
       state.padSpend=0;
@@ -774,6 +782,7 @@ function updatePlayer(state,direction,active,target) {
 
 export function step(state,direction={x:0,z:0},automated=false,target=null) {
   state.events.length=0;
+  if(!automated)state.club.opening??=state.wallet;
   state.tick+=1;
   state.elapsed=state.tick*stepSeconds;
   const active=Object.values(state.stations).filter(station=>activeStation(state,station));

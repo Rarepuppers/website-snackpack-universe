@@ -517,7 +517,7 @@ export function showPanel(name,context) {
     for (const [key,label,icon] of [
       ['music','Music','music_on'],['sounds','Sound effects','sound_on'],['haptics','Haptics','vibe_on'],
       ['handed','Handedness','hand_right'],['tapToMove','Tap station to move','hand_left'],
-      ['reduced','Reduce motion','pause'],['bigText','Large text','settings'],
+      ['chatter','Baker chatter','sound_on'],['reduced','Reduce motion','pause'],['bigText','Large text','settings'],
     ]) {
       const value=settings[key];
       const cell=row(label,'',icon);
@@ -526,6 +526,8 @@ export function showPanel(name,context) {
       toggle.setAttribute('aria-label',label+' '+toggle.textContent.toLowerCase());
       if (typeof value==='boolean') toggle.setAttribute('aria-pressed',String(value));
     }
+    const labels=['Full','Nearby','Essential'];
+    button('Floor labels · '+settings.labels,()=>change('labels',labels[(labels.indexOf(settings.labels)+1)%3]),true);
     const modes=['Always','On arrival','Off'];
     button('Player ring · '+settings.marker,()=>change('marker',modes[(modes.indexOf(settings.marker)+1)%3]),true);
     const graphics=row('Graphics','','settings');

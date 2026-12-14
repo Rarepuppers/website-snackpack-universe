@@ -3,6 +3,20 @@ import {accept,advice,invite,offerText,partyMenu,shiftLabel,timedFocus} from './
 import {focusOptions,current} from './service.js';
 import {goods,shopFor} from './data/shops.js';
 
+function breakdown(c,paragraph,price){
+  const m=c.report,p=c.previous;
+  if(!m)return;
+  const signed=n=>(n<0?'−':'+')+price(Math.round(Math.abs(n)));
+  if(p&&p.rush===m.rush&&!!p.boosted===!!m.boosted)paragraph('Sales change '+signed(m.cash-p.cash)+' from previous minute.');
+  else if(p)paragraph('Rush or boost changed. Compare again under similar conditions.');
+  if(Number.isFinite(m.net)){
+    const costs=Object.entries(m.spending??{}).map(([k,n])=>k+' '+price(Math.round(n)));
+    paragraph('Wallet change '+signed(m.net)+' · '+(costs.join(' · ')||'No spending'));
+  }
+  const missed=Object.entries(m.missed??{}).map(([k,n])=>(goods[k]||k)+' ×'+n);
+  if(missed.length)paragraph('Missed demand · '+missed.join(', '));
+}
+
 export function clubPanel(name,ctx,ui) {
   const {state:s,open,progress,shopAccess,commit,preview}=ctx;
   const {heading,row,button,paragraph,price}=ui;
@@ -20,6 +34,7 @@ export function clubPanel(name,ctx,ui) {
     row(c.report?'Last full minute':'Opening minute · '+(m?.seconds??0)+'s',
       price(sales)+' in sales · '+lost+' missed'+(m?.rush?' · Rush':''),'art/'+(shop.dispatch?'dispatcher':'cashier'));
     row('Cash · '+price(s.wallet),s.helpers.length+' mobile helpers · '+price(c.best)+' best minute','art/runner');
+    breakdown(c,paragraph,price);
     if(pad){
       const cost=Math.ceil(pad.cost-s.padSpend),left=Math.ceil(cost-s.wallet);
       row('Next · '+pad.title,price(cost)+' remaining · '+(left>0?price(left)+' short':'Ready to build'),'upgrade');
@@ -106,7 +121,7 @@ export function clubPanel(name,ctx,ui) {
       const best=Object.entries(m.units).sort((a,b)=>b[1]-a[1])[0];
       for(const [title,r] of [['Last minute',m],['Previous minute',c.previous]]) if(r)
         row(title+(r.rush?' · Rush':''),price(r.cash)+' in sales · '+r.lost+' missed · '+r.travel+' crew walking seconds');
-      if(c.previous && c.previous.rush!==m.rush)paragraph('Rush conditions differed between minutes.');
+      breakdown(c,paragraph,price);
       paragraph('Best minute '+price(c.best)+(best?' · Leader '+goods[best[0]]+' ×'+best[1]:''));
     }
     if(c.fastest)paragraph('Fastest crew handoff · '+(c.fastest/30).toFixed(1)+'s');

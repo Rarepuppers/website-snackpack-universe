@@ -38,6 +38,13 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
     if(k.warning&&k.alerts)row(k.warning.name,k.warning.tip);
     button(j?title(j.id)+(j.left?' · '+Math.ceil(j.left/30)+'s':' · Serve now'):'Menu & signature orders',()=>open('tickets'));
     for(const id of k.pins)row(title(id),stockLine(cards.find(r=>r.id===id)),'art/'+id);
+    const repeat=cards.find(r=>r.id===k.last&&available(s,r));
+    if(repeat&&!j&&!s.finish){
+      const serial=k.serial,ok=canMake(s,repeat),last=ok&&usesLast(s,repeat);
+      paragraph(stockLine(repeat)+(last?' · Review the last unit before using it.':ok?'':' · Restock to repeat.'));
+      if(last)go('Review '+repeat.name,'tickets');
+      else action('Prepare again · '+repeat.name,()=>startJob(s,repeat.id,serial),'work',!ok);
+    }
     go('Commissions & badges','commissions');
     go('Floor check','flow');
     go('Roster & training','roster');
@@ -96,6 +103,12 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
   if(name==='flow'){
     heading('Floor check');
     const issue=problem(s);
+    if(s.player.count){
+      const held=[s.player.item,s.player.pouch?.item].filter(Boolean);
+      const alternate=Object.values(s.stations).filter(t=>(t.pad??0)<=s.paid&&t.sells&&held.includes(t.sells)&&t.stock<t.capacity);
+      button('Keep tray · return to shift',close,true);
+      for(const t of alternate)button('Locate '+(t.label||ctx.stationNames[t.id]||t.id)+' · '+t.stock+'/'+t.capacity,()=>ctx.locate(t.id),true);
+    }
     row(issue?.name||'Flow looks good',issue?.tip||'Check the minute report before you spend.');
     if(issue?.id)button('Show me',()=>ctx.locate(issue.id));
     const keys=focusOptions(s);
@@ -135,6 +148,7 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
         action((trait===id?'✓ ':'')+text,()=>{k.traits[h.id]=trait===id?null:id;});
       else paragraph('Train by completing '+(10-jobs)+' more deliveries.');
     }
+    if(trained(s))action(k.nook?'Pack away staff nook':'Celebrate 10 jobs · place staff nook',()=>{k.nook=!k.nook;});
     if(manager(s)){
       paragraph('Manager • save a priority for alternate trips. Direct assignments come first.','lead');
       const keys=focusOptions(s);
@@ -191,6 +205,7 @@ export function kitchenPanel(name,ctx,{heading,row,button,paragraph,price}){
       row('Espresso bar · '+k.cups+'/'+cups(s),'Tier '+k.bar+' of 2','art/latte');
       if(k.bar<2)purchase(k.bar?'Brew 10% faster':'Add cup slot','bar',[650,1200][k.bar],k.bar);
     }
+    if(s.stars>=3)action(k.statue?'Store golden trophy':'Celebrate three stars · display golden trophy',()=>{k.statue=!k.statue;});
     row(project,perk+' • '+(k.research?'Complete':'Three stars'));
     if(!k.research&&s.stars>=3)purchase('Research','research',shop.bonusTarget*5);
     if(k.research&&shop.dispatch)for(const r of cards)row(r.name,price(quote(s,r))+' • '+price(quote(s,r)/r.needs.wrapped_pallet)+' per pallet');
