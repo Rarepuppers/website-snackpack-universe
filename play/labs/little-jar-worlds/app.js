@@ -736,7 +736,7 @@ canvas.addEventListener("pointerdown", (e) => {
   pointers.set(e.pointerId, e);
   if (pointers.size === 2) { endPour(); if (carry && !carry.armed) endCarry(); const [a, b] = [...pointers.values()]; pinch = { angle:Math.atan2(a.clientY-b.clientY,a.clientX-b.clientX), turn:selected!==null ? props.get(selected).rec.r : 0, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), dist: stage.orbit.dist, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; mode = "pinch"; return; }
   press = { x: e.clientX, y: e.clientY, t: performance.now() };
-  if(photo) {mode="orbit";return;}
+  if(photo || (tab==="ground" && tool==="look")) {mode="orbit";return;}
   if (carry) { mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
   setRay(e.clientX, e.clientY);
   if(sampleFor!==null) {
@@ -851,12 +851,24 @@ window.addEventListener("keydown", (e) => {
 // ---------- tray ----------
 function buildTray() {
   const gt = $("tools-ground");
-  for (const id of ["soil","moss","water","mud","clay","sand","pebbles","gravel","charcoal","duff","volcanic","peat","compost","smooth","scoop"]) {
+  for (const id of ["soil","moss","water","scoop","look","reset","mud","clay","sand","pebbles","gravel","charcoal","duff","volcanic","peat","compost","smooth"]) {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.tool = id;
+    if (id === "look" || id === "reset") {
+      const reset = id === "reset";
+      b.innerHTML = '<i class="swatch lens" aria-hidden="true">'+(reset?"⌂":"↔")+'</i><span>'+(reset?"Reset view":"Look")+'</span>';
+      b.onclick = () => {
+        endCarry(); select(null); sampleFor=null; showHint("");
+        tool="look"; markTool();
+        if (reset) setCamera(3);
+        toast(reset?"View reset · Look is on":"Drag to turn · pinch to zoom");
+      };
+      gt.appendChild(b);
+      continue;
+    }
     const sw = MATERIALS[id] ? `<i class="swatch" style="--c:${MATERIALS[id].color};--c2:${MATERIALS[id].alt}"></i>` : `<i class="swatch ${id}"></i>`;
     b.innerHTML = `${sw}<span>${MATERIALS[id] ? MATERIALS[id].name : id === "water" ? "Water" : id === "smooth" ? "Smooth" : "Scoop"}</span>`;
-    b.onclick = () => { tool = id; markTool(); sfx.unlock(); };
+    b.onclick = () => { tool = id; markTool(); sfx.unlock(); if(id==="scoop") toast("Tap to drain a pond · drag to dig"); };
     gt.appendChild(b);
   }
   markTool();
@@ -1050,7 +1062,7 @@ const guiding = () => story() ? saveState.slot===0 && saveState.firstJar==="acti
 function pondMenu(){
   sheet("pond",`<p class="eyebrow">Free Build · 3 steps</p><h2>A firefly pond</h2>
     <p>Hold down to raise a soil island. Tap Water once beside it. Water fills connected low ground, so start with an empty floor or build up your dry areas first.</p>
-    <p>Choose Firefly Dusk and watch the water. Swipe the Ground tray to find Scoop and tap the pond to drain it.</p>
+    <p>Choose Firefly Dusk and watch the water. Choose Scoop and tap the pond to drain it.</p>
     <p>Try Pond mud under the water, then open Journal → Tiny neighbours.</p>
     <button class="primary" id="pond-start">${jar().pondGuide==="paused"?"Resume guide":"Guide me"}</button>
     <button class="ghost" data-close>Back to jar</button>`);
@@ -1866,12 +1878,16 @@ function stopRelax() {
   document.body.classList.remove("relax");
   stage.resize(); updateOrder();
 }
+function setCamera(index) {
+  const [az,pol,dist,y]=[[0,1.38,7.1,1.04],[0,.24,5.8,.33],[.37,1.11,4.65,.5],[.35,1.18,jar().wide?9.35:7.4,1.05]][index];
+  Object.assign(stage.orbit,{az,pol,dist});
+  stage.orbit.target.set(0,y,0);
+}
 function cameras() {
-  sheet("camera",'<h2>Choose a view</h2>'+["Front","Overhead","Close up","Original"].map((v,i)=>
+  sheet("camera",'<h2>Choose a view</h2>'+["Front","Overhead","Close up","Reset view"].map((v,i)=>
     `<button class="ghost" data-cam="${i}">${v}</button>`).join("")+'<button class="text" data-close>Back</button>');
   for (const b of document.querySelectorAll("[data-cam]")) b.onclick=()=>{
-    const [az,pol,dist,y]=[[0,1.38,7.1,1.04],[0,.24,5.8,.33],[.37,1.11,4.65,.5],[.35,1.18,7.4,1.05]][b.dataset.cam];
-    Object.assign(stage.orbit,{az,pol,dist}); stage.orbit.target.set(0,y,0); closeSheet();
+    setCamera(Number(b.dataset.cam)); closeSheet();
   };
 }
 // Little kitchen. Ingredients stay in place, so serving is repeatable.
@@ -2060,7 +2076,8 @@ function help() {
     <li><b>Tap</b> a lantern to switch it, tap Fern to say hello. Drag a thing to move it, or onto the bin to remove it.</li>
     <li><b>Turn the dial</b> on the desk for morning, golden hour, rain or fireflies.</li>
     <li>Tap Water once in a hollow. Scoop drains connected water first. Build up soil to make a dry bank.</li>
-    <li>Drag around the jar to look around; pinch to zoom.</li></ul>
+    <li>Undo at the top reverses a stroke. Redo brings it back. Drag Scoop over dry ground to dig.</li>
+    <li>Choose Look to turn the jar safely. Pinch to zoom. Reset view centres the jar. Pick a material to build again.</li></ul>
     <button class="primary" data-close>Start building</button>`);
 }
 

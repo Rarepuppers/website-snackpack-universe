@@ -15,7 +15,7 @@ try{
   });
   await page.goto(pathToFileURL(process.argv[2]).href);
   await page.waitForFunction(()=>window.JarHost);
-  const result=await page.evaluate(()=>{
+  const result=await page.evaluate(async()=>{
     const click=id=>document.getElementById(id).click(),slot=i=>document.querySelector('[data-slot="'+i+'"]').click();
     const state=()=>messages.findLast(m=>m.type==="save").data;
     const items=()=>document.querySelectorAll("[data-prop]").length;
@@ -39,6 +39,18 @@ try{
     click("home");slot(5);
     const legacy=state().jars[5];
     if(legacy.worldId!=="build"||!legacy.wide||legacy.log.length!==1||legacy.shrimpBrood.elapsed!==3600000||state().pin!==5)throw Error("Changed legacy build");
+    const choose=id=>document.querySelector('[data-tool="'+id+'"]').click();
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    const canvas=document.getElementById("view");
+    canvas.setPointerCapture=()=>{};
+    const drag=()=>["pointerdown","pointermove","pointerup"].forEach((type,i)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,clientX:195+i*16,clientY:505})));
+    choose("look");drag();choose("reset");drag();
+    JarHost.lifecycle(false);JarHost.lifecycle(true);
+    if(state().jars[5].log.length!==1)throw Error("Camera changed the build");
+    choose("scoop");drag();JarHost.lifecycle(false);JarHost.lifecycle(true);
+    if(state().jars[5].log.at(-1)?.m!=="scoop")throw Error("Scoop missed ground");
+    click("undo");JarHost.lifecycle(false);JarHost.lifecycle(true);
+    if(state().jars[5].log.length!==1)throw Error("Undo left a partial stroke");
     click("home");slot(6);
     if(state().jars[6].worldId!=="stillwater"||!document.querySelector('[data-prop="reed"]'))throw Error("Missing pond");
     JarHost.access(false);
