@@ -213,3 +213,22 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 @keyframes coast {0%,100%{transform:translate(22px,5px)}40%{transform:translate(-30px,-6px)}48%{transform:translate(-30px,-6px) scaleX(-1)}90%{transform:translate(22px,5px) scaleX(-1)}}
 @keyframes leap {0%,42%,100%{transform:none}20%{transform:translateY(-40px) rotate(12deg)}}
 @keyframes roll {0%,30%,95%,100%{transform:none}54%,75%{transform:translate(15px,0) rotate(180deg) scale(.55,1.3)}}
+
+/* Naturalist cabinet and garden clock */
+.sheet[data-kind=shelf] .jar {
+  border-bottom-color:var(--shelf-edge);
+  background:linear-gradient(#fffcf5,var(--shelf-bg));
+}
+.sheet[data-kind=shelf] .jar[aria-pressed=true] { outline:3px solid var(--moss); }
+.keepsakes,.finishes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.keepsakes div,.plant-row {
+  display:grid;gap:5px;padding:12px;border-radius:14px;border:1px solid var(--line);
+  background:#fffcf6;text-align:left;color:#544331;min-width:0;
+}
+.keepsakes strong {font-size:24px;color:#94623d}
+.keepsakes .found {background:#eaf1d8;border-color:#c7d7a1}
+.keepsakes small,.plant-row small {font-size:13px;line-height:1.35;font-weight:500}
+.finishes button {border-radius:12px;min-height:44px;color:#342719}
+.finishes button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #413920}
+.plant-row progress {width:100%;height:9px;accent-color:var(--moss)}
+.sheet[data-kind=sounds] button[aria-pressed=true] {background:#eaf1d8}

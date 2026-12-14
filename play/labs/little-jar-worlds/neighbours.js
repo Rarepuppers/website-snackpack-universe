@@ -16,9 +16,31 @@ export function patches(g,p,h){
   return {shrimp,pod,spring};
 }
 
+// The two original adults remain visible. Each observed pond can host a
+// single brood. Time spent without wet mud never counts towards hatching.
+const hour=3600000;
+export const broodNames=["Eggs in the silt","Hatchlings","Young swimmers","Grown seed shrimp"];
+export function broodAge(b,now){
+  return b.elapsed+(b.since==null?0:Math.max(0,now-b.since));
+}
+export function broodStage(b,now){
+  if(!b)return -1;
+  const age=broodAge(b,now)/hour;
+  return age>=12?3:age>=6?2:age>=2?1:0;
+}
+export function syncBrood(b,wet,now){
+  if(!b)return;
+  if(wet && b.since==null)b.since=now;
+  if(!wet && b.since!=null){b.elapsed=broodAge(b,now);b.since=null;}
+}
+export function broodNext(b,now){
+  const next=[2,6,12][broodStage(b,now)];
+  return next && b.since!=null ? now+next*hour-broodAge(b,now) : Infinity;
+}
+
 // Original field plates. Group transforms are optional. Static drawings show
 // the same markings and behaviour on reduced motion and in the archive.
-export function plate(key,motion,molt=false,trail=false,water=0){
+export function plate(key,motion,molt=false,trail=false,water=0,brood=-1){
   const underwater=key==="shrimp",leaf=key==="spring";
   const sky=underwater?["#346d7b","#516d45","#925427"][water]:leaf?"#425d2e":"#553829";
   const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join("");
@@ -47,6 +69,9 @@ export function plate(key,motion,molt=false,trail=false,water=0){
     ${repeat(38,i=>`<circle cx="${i*43%320}" cy="${i*77%183}" r="${i%4+1}" fill="#fff7cc" opacity=".24"/>`)}
     <path d="M0 142Q111 86 320 145V184H0" fill="${leaf?"#6e922e":"#543c31"}"/>
     ${repeat(60,i=>`<ellipse cx="${(i*71)%320}" cy="${137+i*19%48}" rx="${4+i%7}" ry="${3+i%5}" fill="${leaf?"#bbd054":"#c59660"}" opacity=".${i%6+1}"/>`)}
+    ${underwater && brood>=0 ? repeat(3,i=>brood===0?
+      `<circle cx="${134+14*i}" cy="${149-i%2*7}" r="6" fill="#f5dd91" stroke="#865236" stroke-width="2"/>`:
+      `<g transform="translate(${60+81*i} ${123-i%2*38}) scale(${[0,.25,.44,.66][brood]})"><g class="coast">${shell}</g></g>`):""}
     ${underwater?'<g transform="translate(102 64)"><g class="coast">'+shell+'</g></g><g transform="translate(211 114) scale(-.8 .8)"><g class="coast">'+shell+'</g></g>':
       leaf?'<circle cx="159" cy="116" r="26" fill="#c4f4ec88" stroke="#ecffe9"/><ellipse cx="151" cy="103" rx="7" ry="4" fill="white"/>'+repeat(3,i=>`<g transform="translate(${72+86*i} ${i===1?77:112})"><g class="leap" style="animation-delay:${i*.34}s">${jumper}</g></g>`):
       '<path d="M0 40Q98-17 320 35L320 81Q200 27 0 88" fill="#bc7746" stroke="#613421" stroke-width="8"/><path d="M34 123Q148 85 280 130" fill="none" stroke="#35221a" stroke-width="18" stroke-linecap="round"/>'+
@@ -54,16 +79,16 @@ export function plate(key,motion,molt=false,trail=false,water=0){
   </svg>`;
 }
 
-// Six tiny silhouettes share a single draw. The inspection plates above
+// Up to nine tiny silhouettes share a single draw. The inspection plates above
 // remain readable even on devices where these marks are only a few pixels.
 export function colony(T,scene){
-  const batch=new T.InstancedMesh(new T.SphereGeometry(1,8,5),new T.MeshStandardMaterial({roughness:.52}),6);
+  const batch=new T.InstancedMesh(new T.SphereGeometry(1,8,5),new T.MeshStandardMaterial({roughness:.52}),9);
   batch.frustumCulled=false;batch.raycast=()=>{};batch.visible=false;scene.add(batch);
   const mat=new T.Matrix4(),ink=new T.Color();
   let spots={};
   return {
     settle(g,p,h){spots=patches(g,p,h);},
-    draw(g,p,t,hidden,trail){
+    draw(g,p,t,hidden,trail,brood=-1){
       batch.visible=false;
       if(hidden)return;
       batch.count=0;
@@ -71,11 +96,12 @@ export function colony(T,scene){
         mat.makeScale(w,h,d).setPosition(x,y,z);
         batch.setColorAt(batch.count,ink.set(color));batch.setMatrixAt(batch.count++,mat);
       };
-      if(spots.shrimp)for(let i=0;i<2;i++){
-        const a=t*1.6+i*3.14,x=spots.shrimp.x+Math.cos(a)*.042,z=spots.shrimp.z+Math.sin(a)*.023;
+      if(spots.shrimp)for(let i=0;i<(brood>0?5:2);i++){
+        const a=t*(i<2?1.6:2.1)+i*(i<2?3.14:2.09),x=spots.shrimp.x+Math.cos(a)*.042,z=spots.shrimp.z+Math.sin(a)*.023;
         const ok=p.at(x,z)&&g.topMaterialAt(x,z)==="mud"&&p.basin(x,z)===p.basin(spots.shrimp.x,spots.shrimp.z);
         const q=ok?{x,z}:spots.shrimp;
-        mark(q.x,p.at(q.x,q.z)-.003,q.z,.018,.012,.011,i?"#efab63":"#ffe396");
+        const size=i<2?1:brood===1?.36:brood===2?.62:.9;
+        mark(q.x,p.at(q.x,q.z)-.003,q.z,.018*size,.012*size,.011*size,i?"#efab63":"#ffe396");
       }
       if(spots.spring)for(let i=0;i<3;i++){
         const s=spots.spring,x=s.x+.037*(i-1),z=s.z+.027*i;

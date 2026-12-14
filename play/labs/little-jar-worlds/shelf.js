@@ -12,7 +12,7 @@ const palette=[
   ["#b9d8bd","#628140","#fff5da"],["#f7c78a","#b5683f","#ffcb7c"],
   ["#7b92ad","#a9734a","#ffd4a1"],["#594d7b","#40766b","#d0acff"]
 ];
-function makeTile(record,slot,tint) {
+function makeTile(record,slot,tint,now) {
   const scene=new T.Scene(), items=new Map(),owned=[], lamps=[];
   let mood=[0,0,2,1,3][slot]||0,water=false,grass=false;
   const remove=id=>{
@@ -76,7 +76,7 @@ function makeTile(record,slot,tint) {
   for(const r of items.values()){
     const obj=r.obj=buildProp(r.t);
     if(r.mists){
-      const stage=growth(r,Date.now());
+      const stage=growth(r,now);
       setGrowth(obj,r.t,stage,(r.sc||1)*(r.wild&&stage===2?1.24:1));
     }
     else obj.scale.setScalar(r.sc||1);
@@ -118,7 +118,7 @@ function makeTile(record,slot,tint) {
   }};
 }
 
-export function liveShelf(renderer,tiles,records,tint,reduced){
+export function liveShelf(renderer,tiles,records,tint,reduced,now=Date.now()){
   const W=176,H=192,rt=new T.WebGLRenderTarget(W,H);
   rt.texture.colorSpace=T.SRGBColorSpace;
   const camera=new T.OrthographicCamera(-1.46,1.46,1.59,-1.59,.1,20);
@@ -132,7 +132,7 @@ export function liveShelf(renderer,tiles,records,tint,reduced){
       const canvas=tiles[index++%tiles.length], rect=canvas.getBoundingClientRect();
       if(!rect.width||rect.bottom<0 || rect.top>innerHeight || (reduced && cache.has(canvas)))continue;
       const slot=Number(canvas.dataset.live);
-      if(!cache.has(canvas))cache.set(canvas,makeTile(records[slot],slot,tint));
+      if(!cache.has(canvas))cache.set(canvas,makeTile(records[slot],slot,tint,now));
       const tile=cache.get(canvas);
       tile.animate(reduced?0:ms/1000);
       const prev=renderer.getRenderTarget();

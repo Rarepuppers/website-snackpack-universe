@@ -101,20 +101,38 @@ export const eligible = (visitor, facts) =>
   Object.entries(visitor.needs).every(([key, n]) => facts[key] >= n);
 
 // Growth time advances separately from construction and never goes backwards.
-const step = 4 * 3600000, mistBonus = 1800000;
+const hour = 3600000, mistBonus = hour/2;
+// Store the pace at planting. Older jars keep their original four-hour stages.
+export function plantHours(type){
+  if (["mint","basil","thyme","watermint","clover","duckweed","buttons"].includes(type)) return 2;
+  if (["tree","bonsai","birch","cactus","rockrose"].includes(type)) return 6;
+  return 4;
+}
+const interval = rec => (rec.hours === 2 || rec.hours === 6 ? rec.hours : 4)*hour;
+export function advancePlants(plants,now){
+  let count=0;
+  for(const rec of plants){
+    if(!rec.mists || growth(rec,now)===2)continue;
+    // The append-only list is shared with the planting event, just like mists.
+    // Recording the time preserves the historical view and unread discoveries.
+    (rec.sun ||= []).push(now);
+    count++;
+  }
+  return count;
+}
 export function nextGrowthAt(rec,stage){
   if(stage>=2)return Infinity;
-  return rec.planted+(stage+(rec.sprout?1:0))*step-(rec.mists[0]+rec.mists[1])*mistBonus;
+  return rec.planted+(stage+(rec.sprout?1:0))*interval(rec)-(rec.sun?.length||0)*hour-(rec.mists[0]+rec.mists[1])*mistBonus;
 }
 export function growth(rec, now, mist = false) {
-  const age = Math.max(0, now - rec.planted) + (rec.sprout ? 0 : step);
-  let bonus = 0;
-  for (let i = 0; i < 2; i++) {
-    if (mist && Math.floor((age + bonus) / step) === i) {
-      rec.mists[i] = Math.min(3, rec.mists[i] + 1);
-      mist = false;
-    }
-    bonus += rec.mists[i] * mistBonus;
+  const step=interval(rec);
+  let age = Math.max(0, now - rec.planted) + (rec.sprout ? 0 : step);
+  for(const at of rec.sun||[]) if(at<=now)age+=hour;
+  age+=(rec.mists[0]+rec.mists[1])*mistBonus;
+  const stage=Math.min(2,Math.floor(age/step));
+  if(mist && stage<2 && rec.mists[stage]<3){
+    rec.mists[stage]++;
+    age+=mistBonus;
   }
-  return Math.min(2, Math.floor((age + bonus) / step));
+  return Math.min(2, Math.floor(age/step));
 }

@@ -1,5 +1,5 @@
 import {flourishes} from "./moments.js";
-import {colony,neighbours,patches,plate} from "./neighbours.js";
+import {colony,neighbours,patches,plate,broodStage,broodNames,broodNext,syncBrood} from "./neighbours.js";
 import {paintContact,shadeFloor} from "./contact.js";
 import {checkpoint,restoreTerrain,discardCache,isTerrain} from "./checkpoints.js";
 import {studio,seasons,weather,trims,printAlbum} from "./studio.js";
@@ -16,7 +16,8 @@ import { dress, shapes, floorFor } from "./vessels.js";
 import { Pond } from "./pond.js";
 import { Wildlife } from "./wildlife.js";
 import { worlds, catalogue, inspect, chapterChecks, guests as visitors } from "./chapters.js";
-import { cards, survey, checklist as woodlandChecks, growth, nextGrowthAt, eligible } from "./woodland.js";
+import { collect, level, ranks, finishes, specimens } from "./naturalist.js";
+import { advancePlants, plantHours, cards, survey, checklist as woodlandChecks, growth, nextGrowthAt, eligible } from "./woodland.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { configureFloor, Ground, GROUND_U, MATERIALS, MAT_IDS, R, FLOOR } from "./ground.js";
 import { PROPS, PROP_IDS, PROP_UNIFORMS, buildProp, patternLeaves, setGrowth, setPropLight } from "./props.js";
@@ -194,7 +195,7 @@ function apply(ev, live = false) {
     }
     case "add": {
       const def = PROPS[ev.t];
-      const rec = { family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
+      const rec = { sun:ev.mists ? (ev.sun ||= []) : undefined, hours:ev.hours, family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
       const obj = makeObj(rec);
       props.set(rec.id, { rec, obj });
       attach(rec, obj);
@@ -243,6 +244,7 @@ function push(ev) {
   if (ev.k === "add" && PROPS[ev.t].tags.includes("plant")) {
     ev.family ||= newFamily();
     ev.pattern ||= "Speckle";
+    ev.hours=plantHours(ev.t); ev.sun=[];
     ev.planted = growthTime(); ev.sprout = !!ev.cutting || saveState.sprout; ev.mists = [0,0];
   }
   if(["pour","add","water"].includes(ev.k) && (!log.length||log.every(e=>e.k==="mood")))ev.started=growthTime();
@@ -287,6 +289,11 @@ function save() {
   saveState.jars[saveState.slot].log = log;
   if(!replay)jar().terrain=log.length?pond.miniature():null;
   saveState.clock = growthTime();
+  if(!replay && jar().shrimpBrood){
+    syncBrood(jar().shrimpBrood,pond.cells.some(q=>ground.topMaterialAt(q.x,q.z)==="mud"),saveState.clock);
+  }
+  if(!replay)collect(saveState,props.values(),r=>growth(r,saveState.clock)===2,
+    cycle=>phase(cycle.start,saveState.clock)===3);
   try {
     saveState.savedAt=Math.max(Date.now(),(saveState.savedAt||0)+1);
     if(native) post("save",saveState);
@@ -312,6 +319,7 @@ function save() {
 $("retry").onclick = () => { if (unreadable) location.reload(); else if (save()) toast("Jar saved"); };
 window.addEventListener("pagehide", save);
 document.addEventListener("visibilitychange", () => {
+  syncAudio();
   if (document.hidden) { endPour(); save(); }
   else { lastGrowth = 0; }
 });
@@ -355,7 +363,7 @@ function load() {
   log = jar().log;
   const news=recap(jar());
   if(news.length)toast(news[0].label+" · see Journal");
-  sfx.setMuted(saveState.muted);
+  syncAudio();
   rebuild();applyView(jar());
   save();
 }
@@ -704,7 +712,10 @@ canvas.addEventListener("pointerdown", (e) => {
     sampleFor=null;showHint("");mode=null;press=null;return;
   }
   if (wildlife.friend.visible && raycaster.intersectObject(wildlife.friend,true).length) {
-    toast(world().resident+" · "+world().name);
+    if(story()&&jar().stamps.length){
+      if(changed)rescan();
+      playTogether();
+    }else toast(world().resident+" · "+world().name);
     wildlife.hop = 1; sfx.place(saveState.slot===0 ? "frog" : "glass"); mode = null; press = null; return;
   }
   const pid = pickProp();
@@ -1426,6 +1437,12 @@ function tinyMenu(){
     const id=b.dataset.look,[,name,event,,caption]=neighbours.find(n=>n[0]===id);
     const active=found[id],j=jar();
     if(active){
+      if(id==="shrimp"){
+        const now=growthTime();
+        j.shrimpBrood ||= {since:now,elapsed:0,seen:0};
+        syncBrood(j.shrimpBrood,true,now);
+        j.shrimpBrood.seen=broodStage(j.shrimpBrood,now);
+      }
       (saveState.tiny||={})[id] ||= growthTime();
       if(id==="pod"){
         if(j.shellMood!=null && j.shellMood!==stage.moodIndex)j.molt=true;
@@ -1433,10 +1450,12 @@ function tinyMenu(){
       }
       save();
     }
+    const brood=j.shrimpBrood,life=broodStage(brood,growthTime());
     const hidden=id==="pod"&&saveState.hideWorm;
     sfx.unlock();sfx.inspect();
     sheet("look",`<p class="eyebrow">${active?event:"Saved sketch"} · ${new Date(saveState.tiny[id]).toLocaleDateString()}</p><h2>${name}</h2>
-      ${plate(id,active&&!saveState.reduced&&!saveState.quietTiny,j.molt,hidden,j.waterTone)}
+      ${plate(id,active&&!saveState.reduced&&!saveState.quietTiny,j.molt,hidden,j.waterTone,life)}
+      ${id==="shrimp"&&brood?`<p class="card-text"><b>${broodNames[life]}</b><br>${life===3?"Your little colony is complete.":active?timeLeft(broodNext(brood,growthTime())-growthTime())+" until "+broodNames[life+1].toLowerCase():"Paused · add water over pond mud to continue."}</p>`:""}
       <p>${hidden?"A trail under the bark. Show the worm in the soil window to reveal the grazer.":caption}
       ${id==="pod"&&!hidden?(j.molt?" A little shell lies beside it.":" Try another light and look again for a shed shell."):""}</p>
       <button class="primary" id="tiny-list">Tiny neighbours</button><button class="text" data-close>Back to jar</button>`);
@@ -1566,15 +1585,87 @@ async function panorama(el, slots) {
   if(native)link.onclick=e=>{e.preventDefault();post("picture",link.href);};
   link.hidden=false;
 }
+function soundPanel(){
+  const choices=[["muted","All sound"],["noEffects","Touches & tools"],["noAmbience","Rain & nature"],["noMusic","Music box"],["playMusic","Music while building"]];
+  sheet("sounds",`<p class="eyebrow">Listening room</p><h2>Sound</h2>
+    ${choices.map(([key,title])=>{
+      const on=key==="playMusic"?saveState[key]:!saveState[key];
+      return `<button class="ghost" data-sound="${key}" aria-pressed="${!!on}" ${key!=="muted"&&saveState.muted?"disabled":""}>${title} · ${on?"on":"off"}</button>`;
+    }).join("")}
+    <p class="note">Each home has its own tune. The music box also plays in Relax mode when selected.</p>
+    <button class="text" id="back-menu">Back to menu</button>`);
+  $("back-menu").onclick=()=>$("menu").click();
+  for(const b of $("sheet").querySelectorAll("[data-sound]"))b.onclick=()=>{
+    const key=b.dataset.sound;
+    saveState[key]=!saveState[key];
+    if(key==="playMusic"&&saveState.playMusic)saveState.noMusic=false;
+    if(key==="noMusic"&&saveState.noMusic)saveState.playMusic=false;
+    sfx.unlock();syncAudio();save();soundPanel();
+    $("sheet").querySelector('[data-sound="'+key+'"]').focus({preventScroll:true});
+  };
+}
+function syncAudio(){
+  sfx.settings(saveState);
+  sfx.setMuted(!!(suspended||document.hidden||saveState.muted));
+}
+function timeLeft(ms){
+  const minutes=Math.max(1,Math.ceil(ms/60000)),hours=Math.floor(minutes/60);
+  return [hours?hours+"h":"",minutes%60?minutes%60+" min":""].filter(Boolean).join(" ");
+}
+function growingRoom(){
+  const now=growthTime(),plants=[...props.values()].map(p=>p.rec).filter(r=>r.mists);
+  const progress=plants.map(r=>{
+    const stage=growth(r,now),left=nextGrowthAt(r,stage)-now;
+    return {name:PROPS[r.t].name,stage,left,hours:r.hours||4,id:r.id};
+  }).sort((a,b)=>a.left-b.left);
+  sheet("garden",`<p class="eyebrow">Plant clock</p><h2>Growing in this jar</h2>
+    <p class="note">Plants grow while the app is closed. A sunny hour helps only the plants here. It won’t skip nursery stages or change your jar’s age.</p>
+    <button class="primary" id="sun-hour" ${progress.some(p=>p.stage<2)?"":"disabled"}>☀ Give an hour of sunshine</button>
+    ${plants.length?`<button class="ghost" id="film">Watch growth replay</button>`:"<p>Choose a plant in Things to start.</p>"}
+    <button class="ghost" id="plant-mode">Plant as ${saveState.sprout?"sprouts":"grown plants"}</button>
+    ${progress.map(({name,stage,left,hours,id})=>`<button class="plant-row" data-plant="${id}"><b>${name}</b><small>${["Sprout","Growing","Mature"][stage]} · ${hours}h per stage</small>
+      ${stage<2?`<progress value="${Math.max(0,1-left/(hours*3600000))}" max="1"></progress><small>${timeLeft(left)} to ${stage?"maturity":"next stage"}</small>`:"<small>Ready for cuttings</small>"}</button>`).join("")}
+    <button class="text" data-close>Back to jar</button>`);
+  $("sun-hour").onclick=()=>{
+    if(advancePlants(plants,growthTime())){
+      lastGrowth=0;contactDirty=true;sfx.unlock();sfx.chime();save();growingRoom();
+    }
+  };
+  if($("film"))$("film").onclick=()=>startReplay(true);
+  $("plant-mode").onclick=()=>{saveState.sprout=!saveState.sprout;save();growingRoom();};
+  for(const b of $("sheet").querySelectorAll("[data-plant]"))b.onclick=()=>{
+    const p=props.get(Number(b.dataset.plant));
+    if(p)inspectChange({id:p.rec.id,family:p.rec.family,label:PROPS[p.rec.t].name});
+  };
+}
+function cabinet(){
+  save();
+  const book=saveState.naturalist||{finds:[],grown:[]},rank=level(book);
+  sheet("cabinet",`<p class="eyebrow">Naturalist rank ${rank+1} of ${ranks.length}</p>
+    <h2>${ranks[rank]}</h2>
+    <p class="note">${book.finds.length} of ${specimens.length} keepsakes · ${book.grown.length} mature plant type${book.grown.length===1?"":"s"}. ${rank<ranks.length-1?"Find any new keepsake to unlock "+finishes[rank+1][0]+".":"All shelf colours are yours."}</p>
+    <div class="finishes">${finishes.slice(0,rank+1).map(([title,bg],i)=>`<button data-finish="${i}" style="background:${bg}" aria-pressed="${(book.finish||0)===i}">${title}</button>`).join("")}</div>
+    <button class="primary" id="return-shelf">See your shelf</button>
+    <div class="keepsakes">${specimens.map(([name,hint,icon],i)=>`<div class="${book.finds.includes(i)?"found":""}"><strong>${book.finds.includes(i)?icon:"·"}</strong><b>${name}</b><small>${hint}</small></div>`).join("")}</div>
+    <button class="text" data-close>Back to jar</button>`);
+  $("return-shelf").onclick=shelf;
+  for(const b of $("sheet").querySelectorAll("[data-finish]"))b.onclick=()=>{
+    book.finish=Number(b.dataset.finish);save();shelf();
+  };
+}
+
 function shelf() {
   if(log.length)jar().image = snapshot();
   save();
+  const book=saveState.naturalist||{finds:[],grown:[]};
+  const finish=finishes[book.finish]||finishes[0];
   const finished = saveState.jars.filter(j=>j.stamps.length===6);
   const builds=[1,...saveState.jars.slice(5).map((_,i)=>i+5)];
   const pin=full&&builds.includes(saveState.pin)?saveState.pin:1;
   const order=[0,2,3,4,pin,...builds.filter(i=>i!==pin)];
   sheet("shelf",`<p class="eyebrow">Little Jar Worlds · ${finished.length} of 4 homes</p>
     <h2>${finished.length===4?"Everyone’s home!":"Your shelf"}</h2>
+    <button class="ghost" id="cabinet">❧ ${ranks[level(book)]} · ${book.finds.length}/${specimens.length} keepsakes</button>
     ${finished.length===4?'<canvas id="panorama" width="688" height="348" aria-label="Four signed jar portraits"></canvas><a hidden download="four-little-homes.png" id="save-shelf">Save all four portraits</a>':""}
     <div class="shelf">${order.map((i,index)=>{
       const record=saveState.jars[i], w=worlds[i]||worlds[1];
@@ -1587,6 +1678,9 @@ function shelf() {
     <button class="ghost" id="all-pieces">Free Build · ${saveState.allPieces?"all pieces":"earned gifts"}</button>
     <button class="text" id="name-jar">Name current jar</button>
     <button class="primary" data-close>Back</button>`);
+  $("cabinet").onclick=cabinet;
+  $("sheet").style.setProperty("--shelf-bg",finish[1]);
+  $("sheet").style.setProperty("--shelf-edge",finish[2]);
   if ($("panorama")) panorama($("panorama"),order.slice(0,4));
   for (const b of document.querySelectorAll("[data-slot]")) {
     const i = Number(b.dataset.slot),j=saveState.jars[i],w=worlds[i]||worlds[1];
@@ -1642,7 +1736,7 @@ function shelf() {
     b.onclick = () => switchJar(i);
   }
   if($("favourite"))$("favourite").onclick=()=>{saveState.pin=saveState.slot;save();shelf();};
-  shelfView=liveShelf(stage.renderer,[...document.querySelectorAll("[data-live]")].sort((a,b)=>(+b.dataset.live===saveState.slot)-(+a.dataset.live===saveState.slot)),saveState.jars,tint,saveState.reduced);
+  shelfView=liveShelf(stage.renderer,[...document.querySelectorAll("[data-live]")].sort((a,b)=>(+b.dataset.live===saveState.slot)-(+a.dataset.live===saveState.slot)),saveState.jars,tint,saveState.reduced,growthTime());
   $("desk").onclick=lifeMenu;
   $("name-jar").onclick=nameJar;
   $("new-slot").onclick=()=>{
@@ -1668,7 +1762,9 @@ function openRelax() {
     <button class="ghost" data-min="15">Sleep · 15 minutes</button>
     <button class="text" data-close>Cancel</button>`);
   for (const key of ["daylight","music"]) $(key).onclick=()=>{
-    saveState[key]=!saveState[key]; save(); openRelax();
+    saveState[key]=!saveState[key];
+    if(key==="music"&&saveState.music){saveState.noMusic=false;syncAudio();}
+    save(); openRelax();
   };
   for (const b of document.querySelectorAll("[data-min]")) b.onclick=()=>{
     const minutes=Number(b.dataset.min);
@@ -1840,9 +1936,10 @@ $("menu").onclick = () => {
     <button class="ghost" id="motion">Motion · ${saveState.reduced?"reduced":"full"}</button>
     <button class="ghost" id="haptics">Haptics · ${saveState.noBuzz?"off":"on"}</button>
     ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}
-    <button class="ghost" id="growth">Plant as ${saveState.sprout?"sprouts":"grown plants"}</button>
+    <button class="ghost" id="growth">Plant clock</button>
     <button class="ghost" id="m-help">How to play</button>
-    <button class="ghost" id="m-sound">Sound · ${sfx.muted?"off":"on"}</button>
+    <button class="ghost" id="m-sound">${saveState.muted?"Unmute":"Mute"} all</button>
+    <button class="ghost" id="m-mix">Sound settings</button>
     <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
     <button class="ghost danger" id="m-new">Empty this jar</button>
     <button class="text" data-close>Close</button>`);
@@ -1866,9 +1963,10 @@ $("menu").onclick = () => {
       save(); closeSheet(); toast(shapes[shape]);
     };
   };
-  $("growth").onclick = () => { saveState.sprout = !saveState.sprout; save(); $("menu").click(); };
+  $("growth").onclick = growingRoom;
+  $("m-mix").onclick=soundPanel;
   $("m-help").onclick = help;
-  $("m-sound").onclick = () => { saveState.muted = !sfx.muted; sfx.setMuted(saveState.muted); save(); $("menu").click(); };
+  $("m-sound").onclick = () => { saveState.muted = !saveState.muted; sfx.unlock(); syncAudio(); save(); $("menu").click(); };
   $("m-quality").onclick = () => { stage.setPost(!stage.post); $("menu").click(); };
   $("m-new").onclick = () => {
     sheet("confirm",'<h2>Empty this jar?</h2><p class="card-text">Your stamps, journal and gifts are safe. Undo restores the build until your next edit or reload.</p><button class="ghost danger" id="c-yes">Empty the jar</button><button class="primary" data-close>Keep my jar</button>');
@@ -1985,7 +2083,7 @@ const fpsEl = $("fps"), showFps = new URLSearchParams(location.search).has("fps"
 fpsEl.hidden = !showFps;
 const perf = { frames: 0, time: 0, worst: 0, samples: [] };
 function frame(now) {
-  if(suspended){last=now;requestAnimationFrame(frame);return;}
+  if(suspended||document.hidden){last=now;requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if(shelfView){shelfView.draw(now);return requestAnimationFrame(frame);}
   if (replay) stepReplay(dt);
@@ -2068,13 +2166,14 @@ function frame(now) {
     $("visitor").hidden = !wildlife.guest;
     if (wildlife.guest) $("visitor").textContent = wildlife.companion?"Photograph · 2 guests":"Photograph "+guestName(wildlife.current);
   }
-  tinyActors.draw(ground,pond,saveState.reduced?0:t,saveState.quietTiny||replay||changed||mode==="pour",saveState.hideWorm);
+  tinyActors.draw(ground,pond,saveState.reduced?0:t,saveState.quietTiny||replay||changed||mode==="pour",saveState.hideWorm,broodStage(jar().shrimpBrood,ageTime));
   effects.frame(dt,jar(),props,pond,ground,replay||photo||relaxing||carry||mode||!$("veil").hidden||document.hidden||!$("reward").hidden,saveState.reduced);
   kitchenFrame(dt);
   lamps.sort((a, b) => a.pos.distanceToSquared(stage.orbit.target) - b.pos.distanceToSquared(stage.orbit.target));
   stage.setLamps(lamps);
   sfx.rain(jar().weather===3?1:jar().weather===1?.5:stage.mood.rain);
-  sfx.record(dt, !replay && (habitat?.facts.music || (relaxing && saveState.music)), stage.moodIndex);
+  if(!replay)sfx.nature(dt,stage.moodIndex===3,pond.cells.length>0);
+  sfx.record(dt, !replay && (habitat?.facts.music || (relaxing ? saveState.music : saveState.playMusic)),stage.moodIndex,slotType());
   stage.update(dt);
   lessonFrame();
   PROP_UNIFORMS.uSeason.value=jar().season||0;
@@ -2110,6 +2209,12 @@ function recap(j,forecast){
   function expect(at,label){
     if(at>now && (!forecast.at || at<forecast.at))Object.assign(forecast,{at,label});
   }
+  const brood=j.shrimpBrood;
+  if(brood && brood.since!=null){
+    const step=broodStage(brood,now);
+    if(step>brood.seen)lines.push({label:broodNames[step]+" in the pond",shrimp:true});
+    if(forecast && step<3)expect(broodNext(brood,now),broodNames[step+1]);
+  }
   if(forecast && j.cycle){
     const stage=phase(j.cycle.start,now);
     if(stage<3)expect(j.cycle.start+(stage+1)*nurseryStep,phases[stage+1]);
@@ -2137,6 +2242,11 @@ function recap(j,forecast){
   return lines;
 }
 function inspectChange(change){
+  if(change.shrimp){
+    tinyMenu();
+    $("sheet").querySelector('[data-look="shrimp"]')?.click();
+    return;
+  }
   const j=jar(),p=props.get(change.id);
   if(change.nursery)j.cycle.seen=phase(j.cycle.start,growthTime());
   else if(p?.rec.family===change.family)(j.readStages||={})[change.family]=growth(p.rec,growthTime());
@@ -2271,6 +2381,7 @@ function lifeMenu(){
     ${line("Under the moss · soil window","soil-window")}
     ${line("Planting layouts · wide bowl","layouts")}
     ${line("Macro · "+(selection!=null?"selected piece":story()?world().resident:"garden"),"macro")}
+    ${line("Plant clock · growth & sunshine","plant-clock")}
     ${hosts.length?line("Watch this garden grow","growth-film"):""}
     <p class="note">${j.pollinated?"Pollination unlocked amber markings for cuttings.":"Welcome a pollinator to flowers to discover amber cuttings."} ${j.fed?"Worm tunnels have helped "+Object.keys(j.fed).length+" plants.":"Damp litter near roots helps them grow."}</p>
     ${line("Seasons & four-view album","seasons")}
@@ -2311,7 +2422,7 @@ function lifeMenu(){
     $("moment").textContent=phases[i]+" · "+date(cycle.start+nurseryStep*i)+" · "+["On a leaf","A tiny trail of bites","A quiet fold of silk","Wings in the light"][i];
   };
   changes.forEach((c,i)=>$("change-"+i).onclick=()=>inspectChange(c));
-  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();if(cycle)cycle.seen=step;save();lifeMenu();};
+  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();if(cycle)cycle.seen=step;if(j.shrimpBrood)j.shrimpBrood.seen=broodStage(j.shrimpBrood,growthTime());save();lifeMenu();};
   if($("archive"))$("archive").onclick=()=>{
     (j.broods||=[]).push({start:cycle.start,family:cycle.family,t:cycle.t||props.get(cycle.host)?.rec.t});
     delete j.cycle;save();lifeMenu();
@@ -2338,6 +2449,7 @@ function lifeMenu(){
   $("soil-window").onclick=soilWindow;
   $("layouts").onclick=layouts;
   $("macro").onclick=()=>focusPoint(wildlife.point(0,0),props.get(selection)?.obj || (wildlife.friend.visible?wildlife.friend:null),selection);
+  $("plant-clock").onclick=growingRoom;
   if($("growth-film"))$("growth-film").onclick=()=>startReplay(true);
   $("seasons").onclick=studioMenu;
   $("pin-view").onclick=()=>{
@@ -2472,7 +2584,8 @@ if (native) {
       if(!started)return;
       suspended=!active;
       if(!active){ endPour(); save(); }
-      sfx.setMuted(!active || saveState.muted);
+      if(active)lastGrowth=0;
+      syncAudio();
     },
     access(value) {
       if(!started || full===value)return;
