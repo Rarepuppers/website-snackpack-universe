@@ -164,6 +164,41 @@ const B = {
     for (let i = 0; i < 4; i++) part(L, box(0.025, 0.12 + (i % 2) * 0.01, 0.015), "#c79a68", { x: -0.09 + i * 0.06, y: 0.06 });
     for (const y of [0.04, 0.09]) part(L, box(0.24, 0.015, 0.01), "#a8744a", { y, z: -0.012 });
   },
+  berry_bowl(L) {
+    part(L, cyl(.068,.041,.05), "#469e9c", {y:.025});
+    part(L, cyl(.071,.071,.009), "#ffe2a6", {y:.051});
+    for (let i=0;i<7;i++) part(L,sph(.022,6,4),i%2 ? "#db3450" : "#76365a",
+      {x:.042*Math.cos(i),z:.042*Math.sin(i),y:.064});
+    part(L,sph(.026,7,5),"#fb6247",{y:.08});
+    leaf(L,"#75ad4f",.032,.016,{x:.023,y:.101,ry:1});
+  },
+  lily_pad(L) {
+    part(L,new THREE.CylinderGeometry(.14,.133,.015,30,1,false,.32,5.8),"#58984d",{y:.01});
+    for(let i=0;i<7;i++) {
+      const a=i*.89;
+      part(L,sph(.032,6,5),"#ffb9ba",{x:.052+.023*Math.sin(a),z:.023*Math.cos(a),y:.035,ry:a,rx:-.54,sx:.51,sy:.38});
+    }
+    part(L,sph(.016,6,4),"#ffc145",{x:.052,y:.048});
+  },
+  reed(L) {
+    for(let i=0;i<5;i++) {
+      const x=(i-2)*.03, h=.19+.08*Math.sin(i*2);
+      part(L,cyl(.005,.009,h,5),"#9ab348",{x,y:h/2,z:Math.sin(i)*.03});
+      part(L,sph(.017,6,5),"#874826",{x,y:h,sy:2.8,z:Math.sin(i)*.03});
+      leaf(L,"#719f43",.11,.017,{x,y:.09,rx:1.14,ry:i*1.7});
+    }
+  },
+  boat(L) {
+    part(L,cyl(.09,.061,.061,8),"#b86336",{y:.022,sx:1.52,sz:.7});
+    part(L,cyl(.008,.008,.19,6),"#603623",{y:.138});
+    for (const side of [-1,1]) part(L,cone(.05,.13,4),side<0?"#fff2cc":"#e45734",
+      {x:side*.043,rz:side*.39,y:.143,sz:.18});
+  },
+  signpost(L) {
+    part(L,box(.034,.28,.032),"#925533",{y:.14});
+    part(L,box(.25,.112,.03),"#dfaa62",{y:.218,z:.02});
+    for (const x of [-.04, .04]) part(L,sph(.034,7,5),"#608246",{x,y:.22,z:.036,sz:.2});
+  },
   frog(L) {
     part(L, sph(0.06, 14, 10), "#6fb04a", { y: 0.05, sx: 1.15, sy: 0.85 });
     part(L, sph(0.045, 12, 8), "#e9e6a8", { y: 0.035, z: 0.02, sx: 1.05, sy: 0.7 });
@@ -192,6 +227,11 @@ const B = {
 };
 
 export const PROPS = {
+  berry_bowl: { name: "Berry bowl", tags: ["food"], radius: .073, sound: "ceramic", small: true },
+  lily_pad: { name: "Lily pad", tags: ["float"], radius: .14, sound: "leaf" },
+  boat: { name: "Sailboat", tags: ["float"], radius: .14, sound: "wood" },
+  reed: { name: "Reeds", tags: ["plant"], radius: .09, sound: "leaf" },
+  signpost: { name: "Signpost", tags: [], radius: .13, sound: "wood" },
   fern:        { name: "Fern",            tags: ["plant"], radius: 0.18, sound: "leaf" },
   succulent:   { name: "Succulent pot",   tags: ["plant"], radius: 0.08, sound: "ceramic", small: true },
   flowers:     { name: "Wildflowers",     tags: ["plant"], radius: 0.09, sound: "leaf", small: true },
@@ -276,7 +316,7 @@ function blobTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 }
-const blobMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+let blobMat;
 const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const noRay = () => {};
 
@@ -290,6 +330,7 @@ export function buildProp(type) {
   body.castShadow = true; body.receiveShadow = true;
   group.add(body);
   if (!def.hang) {
+    blobMat ||= new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const blob = new THREE.Mesh(blobGeo, blobMat);
     blob.scale.setScalar(def.radius * 2.6); blob.position.y = 0.003; blob.renderOrder = 2;
     blob.raycast = noRay; blob.userData.blob = true;
@@ -315,4 +356,63 @@ export function setPropLight(group, on, night, t = 0) {
   const type = group.userData.type, living = type === "glowshrooms" || type === "crystal";
   const pulse = living ? 0.85 + 0.15 * Math.sin(t * 1.4 + group.id) : 1;
   m.emissiveIntensity = on ? (night ? 3.2 : 1.6) * pulse : 0.08;
+}
+
+// Merge mature details into each species' cached body, keeping the same
+// material and draw count. Buds and fronds share the original bottom pivot.
+export function setGrowth(obj, type, stage, scale) {
+  const shapes = geos(type);
+  if (stage === 2 && !shapes.mature) {
+    const extra = [];
+    const bud = (x,y,z,r,color) => part(extra,ico(r,1),color,{x,y,z});
+    const bloom = (x,y,z,r,color) => {
+      for (let i=0;i<5;i++) {
+        const a = i*2*Math.PI/5;
+        bud(x+r*Math.sin(a),y,z+r*Math.cos(a),r*.75,color);
+      }
+      bud(x,y+r*.42,z,r*.72,"#ffd665");
+    };
+    switch (type) {
+      case "fern":
+        for (let i=0;i<4;i++) {
+          const a = i*1.57;
+          leaf(extra,"#9fc753",.16,.032,{x:.05*Math.sin(a),z:.05*Math.cos(a),y:.15,ry:a,rx:-1.2});
+        }
+        break;
+      case "tree":
+        for (let i=0;i<8;i++) {
+          const a=i*2.4;
+          bud(.159*Math.sin(a),.45+.052*Math.sin(i),.159*Math.cos(a),.025,"#ef7962");
+        }
+        break;
+      case "pine":
+        for (const x of [-.09,.09]) part(extra,sph(.025,6,5),"#aa7040",{x,y:.26,z:.079,sy:1.6});
+        break;
+      case "toadstool":
+      case "glowshrooms":
+        for (const x of [-.07,.07]) {
+          part(extra,cyl(.012,.015,.06,6),"#f6e6bd",{x,y:.03,z:.066});
+          part(extra,cap(.038,8),type==="toadstool"?"#ee532d":"#74dbda",{x,y:.06,z:.066});
+        }
+        break;
+      case "succulent":
+        part(extra,cyl(.004,.006,.094,5),"#79ad6b",{y:.118});
+        bloom(0,.17,0,.017,"#ff966e"); break;
+      case "vine":
+        for (let i=0;i<4;i++) bloom(i%2?.028:-.028,-.1-i*.107,.034,.014,"#fff2c8");
+        break;
+      case "flowers":
+        for (const x of [-.048,0,.048]) {
+          part(extra,cyl(.004,.005,.147,5),"#69aa58",{x,y:.073});
+          bloom(x,.15,0,.017,x?"#ffc0d8":"#fffae1");
+        }
+        break;
+      case "reed":
+        for (const x of [-.05,.05]) leaf(extra,"#afc968",.13,.02,{x,y:.1,rx:1.08});
+        break;
+    }
+    shapes.mature = extra.length ? mergeGeometries([shapes.body,...extra]) : shapes.body;
+  }
+  obj.children[0].geometry = stage === 2 ? shapes.mature : shapes.body;
+  obj.scale.setScalar(scale * [.56,1,1.06][stage]);
 }

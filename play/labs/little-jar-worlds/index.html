@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>Little Jar Worlds (prototype)</title>
+<title>Little Jar Worlds · Mossy Woodland</title>
 <!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Little Jar Worlds is a cozy terrarium building prototype from SnackPack Studios.">
@@ -17,7 +17,7 @@
 <canvas id="view" aria-label="A glass jar on a wooden desk. Pour ground and place things inside it."></canvas>
 
 <header class="top">
-  <button class="order" id="order" aria-label="Fern's postcard"><span class="stamp" aria-hidden="true"></span><span>Fern's postcard</span><b id="order-count">0/4</b></button>
+  <button class="order" id="order" aria-label="Fern's postcard"><span class="stamp" aria-hidden="true"></span><span id="sender">Fern</span><b id="order-count">0/4</b></button>
   <div class="top-right">
     <button class="icon" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4.5 7A8 8 0 1 1 4 13"/></svg></button>
     <button class="icon" id="replay" aria-label="Watch the timelapse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
@@ -26,19 +26,31 @@
   </div>
 </header>
 
+<div id="beads"></div>
+<div class="guidance">
+  <button id="coach" hidden></button>
+  <button id="visitor" hidden></button>
+  <button id="retry" hidden>Save failed · retry</button>
+</div>
+<button id="reward" hidden aria-live="polite"></button>
 <p class="hint" id="hint" role="status" hidden></p>
 
 <div class="selbar" id="selbar" hidden>
   <span id="sel-name"></span>
   <button id="sel-rot" aria-label="Turn">Turn</button>
   <button id="sel-size" aria-label="Change size">Size</button>
+  <button id="sel-copy">Copy</button>
   <button id="sel-del" aria-label="Remove">Remove</button>
 </div>
 
 <nav class="tray" id="tray">
+  <div class="desk">
+    <button id="mood">Morning</button><button id="mist">Mist</button>
+    <button id="journal">Journal</button><button id="redo">Redo</button>
+  </div>
   <div class="tabs" role="tablist">
     <button class="tab" data-tab="ground" role="tab">Ground</button>
-    <button class="tab" data-tab="props" role="tab">Things</button>
+    <button class="tab" data-tab="props" role="tab">Things ↔</button>
   </div>
   <div class="tools" id="tools-ground"></div>
   <div class="tools things" id="tools-props" hidden></div>

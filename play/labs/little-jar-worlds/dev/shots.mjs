@@ -33,16 +33,21 @@ const base = `http://127.0.0.1:${server.address().port}/play/labs/little-jar-wor
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
-const page = await browser.newPage({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
-page.on("pageerror", (e) => errors.push(String(e)));
+const loop = process.argv.includes("--story");
+const page = await browser.newPage({ viewport: loop ? {width:360,height:780} : { width: 412, height: 860 }, deviceScaleFactor: loop ? 1 : 2 });
+page.on("pageerror", (e) => { console.error(e); errors.push(String(e)); });
 page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("GL Driver")) errors.push(m.text()); });
 await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-await page.addInitScript(() => localStorage.setItem("ljw_proto_v1", JSON.stringify({ v: 1, log: [], seenHelp: true })));
+
 await page.goto(base);
 await page.waitForFunction(() => window.__ljw);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "0-empty.png") });
 
+if (loop) {
+  const { story } = await import("./story.mjs");
+  await story(page,out);
+} else {
 // Real input: pour sand by dragging in the jar, drag a fern from the tray, undo both.
 const jarAt = await page.evaluate(() => { const v = window.__ljw.stage.orbit.target.clone(); v.y = 0.1; v.project(window.__ljw.stage.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; });
 await page.click("[data-tool=sand]");
@@ -81,7 +86,7 @@ const summary = await page.evaluate(() => {
   const stump = add("stump", 0.25, 0.25);
   add("mug", 0, 0, { p: stump, s: 0 });
   const log = add("log", -0.05, 0.45, { r: 0.2 });
-  add("frog", 0, 0, { p: log, s: 0 });
+  // Fern arrives independently of the construction log.
   add("toadstool", 0.55, 0.15);
   add("glowshrooms", -0.2, 0.05);
   add("lantern", 0.1, -0.5);
@@ -90,10 +95,11 @@ const summary = await page.evaluate(() => {
   add("stone", 0.05, 0.05);
   add("vine", 0, 0, { p: "jar", s: 2 });
   add("hanglantern", 0, 0, { p: "jar", s: 9 });
+  L.updateOrder();
   return { props: L.props.size, log: L.log.length, height: L.ground.maxHeight().toFixed(3), moss: L.ground.coverage("moss").toFixed(2), order: L.orderState() };
 });
 console.log("built", JSON.stringify(summary));
-assert.ok(summary.props >= 15, "props placed");
+assert.ok(summary.props >= 14, "props placed");
 assert.deepEqual(summary.order, [true, true, true, true], "Fern's postcard should be complete");
 
 // replay is exact: rebuild from the log and compare heights
@@ -104,8 +110,7 @@ const same = await page.evaluate(() => {
   return a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
 });
 assert.ok(same, "rebuild from the log changes the ground");
-await page.waitForFunction(() => document.getElementById("sheet").dataset.kind === "done" && !document.getElementById("veil").hidden, null, { timeout: 15000 });
-await page.evaluate(() => { document.getElementById("veil").hidden = true; });
+assert.deepEqual(await page.evaluate(()=>window.__ljw.saveState.stamps), ["welcome"]);
 await page.waitForTimeout(300);
 
 const moods = ["morning", "golden", "rain", "dusk"];
@@ -129,6 +134,7 @@ await page.screenshot({ path: path.join(out, "7-replay.png") });
 // frame stats from the page's own counter (swiftshader: not phone speed)
 const stats = await page.evaluate(() => ({ calls: window.__ljw.stage.renderer.info.render.calls, tris: window.__ljw.stage.renderer.info.render.triangles, fps: window.__ljw.perf.samples.slice(-3) }));
 console.log("render", JSON.stringify(stats));
+}
 await browser.close();
 server.close();
 if (errors.length) { console.error("page errors:\n" + errors.join("\n")); process.exit(1); }

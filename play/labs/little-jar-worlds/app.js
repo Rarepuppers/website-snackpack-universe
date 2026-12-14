@@ -1,16 +1,15 @@
-// Little Jar Worlds: phase 0 prototype. Pour the ground, place props that
-// snap to surfaces, sockets and the jar rim, tap lamps and the frog, turn the
-// mood dial, answer Fern's postcard, replay the build as a timelapse.
-//
-// Everything the player does is an event in one log. The jar is rebuilt by
-// replaying the log (load, undo and the timelapse all use the same path).
+// Construction is replayed from per-jar events. Rewards, photos and growth
+// live outside the timeline, so editing and replay cannot grant them twice.
+import { Pond } from "./pond.js";
+import { Wildlife } from "./wildlife.js";
+import { starter, cards, visitors, survey, checklist, growth, eligible } from "./woodland.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { Ground, GROUND_U, MATERIALS, MAT_IDS, R, FLOOR } from "./ground.js";
-import { PROPS, PROP_IDS, PROP_UNIFORMS, buildProp, setPropLight } from "./props.js";
+import { PROPS, PROP_IDS, PROP_UNIFORMS, buildProp, setGrowth, setPropLight } from "./props.js";
 import { Stage, MOODS, JAR, rimSockets } from "./scene.js";
 import * as sfx from "./audio.js";
 
-const SAVE_KEY = "ljw_proto_v1";
+const SAVE_KEY = "ljw_v2";
 const SIZES = [0.8, 1, 1.25];
 const $ = (id) => document.getElementById(id);
 const canvas = $("view");
@@ -20,6 +19,9 @@ stage.scene.add(ground.group);
 const jarRoot = new THREE.Group();
 stage.scene.add(jarRoot);
 const RIM = rimSockets();
+const pond = new Pond(ground);
+const wildlife = new Wildlife(stage, ground, pond);
+wildlife.lampPosition = r => props.get(r.id).obj.getWorldPosition(new THREE.Vector3());
 
 // ---------- moss shells over the ground surface ----------
 ground.buildDetail(stage.quality === "high");
@@ -44,11 +46,20 @@ for (let k = 1; k <= SHELLS; k++) {
 }
 
 // ---------- state ----------
-let log = [];          // every event, in order
+let cleared, log = [];          // every event, in order
 let group = 0;         // undo groups
 let nextId = 1;
 const props = new Map(); // id -> { rec, obj }
-let saveState = { done: false, seenHelp: false };
+let saveState = {
+  v: 2, jars: [{log: []}, {log: []}], slot: 0, stamps: [], journal: {},
+  guide: true, sprout: false, clock: 0, muted: false,
+};
+let habitat, changed = true, redo = [], relaxing = false;
+let clockOffset = 0, lastGrowth = 0;
+const growthTime = () => Math.max(saveState.clock, Date.now() + clockOffset);
+const story = () => saveState.slot === 0;
+const activeCard = () => story() && cards[saveState.stamps.length];
+const available = () => [...starter, ...cards.slice(0,saveState.stamps.length).flatMap(c => c.gives)];
 let tab = "ground", tool = "soil";
 let selected = null;
 let replay = null;
@@ -85,6 +96,7 @@ function attach(rec, obj) {
     obj.rotation.y = rec.r;
   }
   obj.scale.setScalar(rec.sc);
+  rec.stage = null;
 }
 function children(id) { return [...props.values()].filter((p) => p.rec.p === id); }
 function removeProp(id) {
@@ -97,11 +109,16 @@ function removeProp(id) {
 }
 
 function apply(ev, live = false) {
+  changed = true;
   switch (ev.k) {
-    case "pour": ground.pour(ev.x, ev.z, ev.m, 1); break;
+    case "water":
+      pond.fill(ev.x,ev.z,ev.drain);
+      if (live) pond.ripple(ev.x,ev.z);
+      break;
+    case "pour": ground.pour(ev.x, ev.z, ev.m, 1); if (pond.cells.length) pond.refresh(); break;
     case "add": {
       const def = PROPS[ev.t];
-      const rec = { id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
+      const rec = { planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
       const obj = makeObj(rec);
       props.set(rec.id, { rec, obj });
       attach(rec, obj);
@@ -125,6 +142,10 @@ function apply(ev, live = false) {
   }
 }
 function push(ev) {
+  redo = []; cleared = null;
+  if (ev.k === "add" && PROPS[ev.t].tags.includes("plant")) {
+    ev.planted = growthTime(); ev.sprout = !!ev.cutting || saveState.sprout; ev.mists = [0,0];
+  }
   ev.g = group;
   log.push(ev);
   apply(ev, true);
@@ -134,7 +155,7 @@ function push(ev) {
 function resetWorld() {
   for (const id of [...props.keys()]) { const p = props.get(id); if (p) p.obj.removeFromParent(); }
   props.clear();
-  ground.reset();
+  ground.reset(); pond.clear(); changed = true;
   stage.setMood(0, true);
   nextId = 1;
   select(null);
@@ -147,17 +168,57 @@ function rebuild() {
 }
 
 // ---------- save ----------
-let saveTimer = 0;
+let saveTimer = 0, unreadable = false;
 function dirtySave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, log, ...saveState })); } catch { /* storage full or blocked */ }
+  clearTimeout(saveTimer);
+  if (unreadable) {
+    $("retry").textContent = "Save unreadable · reload to retry";
+    $("retry").hidden = false;
+    return false;
+  }
+  saveState.jars[saveState.slot].log = log;
+  saveState.clock = growthTime();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveState));
+    $("retry").hidden = true;
+    return true;
+  } catch {
+    $("retry").hidden = false;
+    return false;
+  }
 }
+$("retry").onclick = () => { if (unreadable) location.reload(); else if (save()) toast("Jar saved"); };
+window.addEventListener("pagehide", save);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { endPour(); save(); }
+  else { lastGrowth = 0; }
+});
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    if (s && s.v === 1 && Array.isArray(s.log)) { log = s.log; saveState = { done: !!s.done, seenHelp: !!s.seenHelp }; }
-  } catch { /* fresh jar */ }
+    if (s?.v === 2 && [0,1].includes(s.slot) && s.jars?.length === 2 &&
+        s.jars.every(j => Array.isArray(j.log)) && Array.isArray(s.stamps)) {
+      saveState = s;
+    } else if (s != null) {
+      unreadable = true;
+    } else {
+      const old = JSON.parse(localStorage.getItem("ljw_proto_v1") || "null");
+      if (old?.v === 1 && Array.isArray(old.log)) {
+        saveState.jars[0].log = old.log;
+        if (old.done) saveState.stamps.push(cards[0].id);
+      }
+    }
+  } catch { unreadable = true; }
+  log = saveState.jars[saveState.slot].log;
+  for (const ev of log) if (ev.k === "add" && PROPS[ev.t]?.tags.includes("plant") && !ev.mists) {
+    ev.planted = growthTime(); ev.mists = [0,0];
+  }
+  const advanced = log.filter(ev => ev.mists && growth(ev,growthTime()) > growth(ev,saveState.clock));
+  if (advanced.length) toast(PROPS[advanced[0].t].name + " grew while you were away");
+  sfx.setMuted(saveState.muted);
   rebuild();
+  save();
 }
 
 // ---------- picking and placement ----------
@@ -218,18 +279,76 @@ function resolve(type, cx, cy, movingId) {
       if (best >= 0) return { ok: true, p: q.rec.id, s: best, world: q.obj.localToWorld(socks[best].clone()), snapped: true };
     }
   }
+  // At a low viewing angle the terrain ray can pass behind a tiny visible
+  // hill. Snap in screen space to the very same bank dots that we draw.
+  if (carry?.banks) {
+    let closest, distance = 48;
+    for (const world of carry.banks) {
+      const [sx,sy] = screenOf(world);
+      const d = Math.hypot(sx-cx,sy-cy);
+      if (d < distance) { closest = world; distance = d; }
+    }
+    if (closest) return {ok:true,p:null,x:round3(closest.x),z:round3(closest.z),world:closest,snapped:true};
+  }
   const g = pickGround();
   if (!g) return { ok: false, world: null };
   let x = g.x, z = g.z;
   const lim = R - def.radius * 0.8, d = Math.hypot(x, z);
   if (d > lim) { x *= lim / d; z *= lim / d; }
   x = round3(x); z = round3(z);
-  return { ok: true, p: null, x, z, world: new THREE.Vector3(x, ground.heightAt(x, z), z) };
+  const water = pond.at(x,z);
+  const world = new THREE.Vector3(x, water || ground.heightAt(x,z), z);
+  if (carry?.banks && !pond.bank(x,z)) {
+    return {ok:false, world, hint:carry.banks.length ? "Choose a gold dot on the bank" : "Pour soil above the water first"};
+  }
+  if (def.tags.includes("float") && !water) return { ok: false, world, hint: "Place it on water" };
+  return { ok: true, p: null, x, z, world };
 }
 
 // ---------- carrying (new prop from the tray, or moving one) ----------
 const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, roughness: 0.7, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.12, depthWrite: false });
 let carry = null; // { type, id, ghost, place, armed, rot, sc, lastSnap }
+const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(.027,10,8),
+  new THREE.MeshBasicMaterial({color:"#ffed9d",depthTest:false,transparent:true,opacity:.9}),128);
+markers.frustumCulled = false;
+markers.count = 0;
+markers.renderOrder = 100;
+stage.scene.add(markers);
+function bankTargets() {
+  const found = [];
+  // Prefer the middle of exposed land over submerged edges. Use true grid
+  // centres, including single-cell islands that a coarser search skips.
+  const cells = ground.H.map((_,i)=>i).filter(i=>ground.inside[i] && !pond.level[i]);
+  cells.sort((a,b)=>ground.H[b]-ground.H[a]);
+  for (const i of cells) {
+    const x = round3((i%pond.n+.5)*pond.dx - R);
+    const z = round3((Math.floor(i/pond.n)+.5)*pond.dx - R);
+    if (Math.hypot(x,z)>.82 || found.some(p=>Math.hypot(x-p.x,z-p.z)<.17)) continue;
+    if (pond.bank(x,z)) found.push(wildlife.point(x,z));
+  }
+  return found;
+}
+function showTargets(type) {
+  const def = PROPS[type];
+  markers.count = 0;
+  const mark = pos => {
+    if (markers.count < 128) markers.setMatrixAt(markers.count++,new THREE.Matrix4().makeTranslation(pos.x,pos.y+.035,pos.z));
+  };
+  if (def.hang) RIM.forEach((v,i)=>{ if (!socketTaken("jar",i,carry.id)) mark(v); });
+  if (def.small) for (const {rec,obj} of props.values()) {
+    if (rec.id !== carry.id) obj.userData.sockets.forEach((v,i)=>{
+      if (!socketTaken(rec.id,i,carry.id)) mark(obj.localToWorld(v.clone()));
+    });
+  }
+  if (type === "stone") for (const r of habitat.of("log")) {
+    for (const side of [-1,1]) mark(wildlife.point(r.x+side*.15,r.z+.26));
+  }
+  if (type === "glowshrooms" && activeCard()?.id === "evening" && !habitat.facts.litByWater && pond.cells.length && !carry.id) {
+    carry.banks = bankTargets();
+    carry.banks.forEach(mark);
+  }
+  markers.instanceMatrix.needsUpdate = true;
+}
 function startCarry(type, id = null) {
   endCarry();
   const ghost = buildProp(type);
@@ -239,6 +358,7 @@ function startCarry(type, id = null) {
   const rec = id ? props.get(id).rec : null;
   carry = { type, id, ghost, place: null, rot: rec ? rec.r : 0, sc: rec ? rec.sc : 1, lastSnap: null };
   if (id) props.get(id).obj.visible = false;
+  showTargets(type);
   document.body.classList.add("carrying");
   select(null);
 }
@@ -266,12 +386,13 @@ function dropCarry(cx, cy) {
   if (!carry) return;
   const overBin = document.elementFromPoint(cx, cy)?.closest("#bin");
   const res = carry.place;
+  if (res && !res.ok && res.hint && !overBin) toast(res.hint);
   group++;
   if (overBin && carry.id) push({ k: "del", id: carry.id });
   else if (overBin || !res || !res.ok) { if (carry.id) props.get(carry.id).obj.visible = true; }
   else if (carry.id) push({ k: "move", id: carry.id, p: res.p, s: res.s, x: res.x, z: res.z });
   else {
-    const ev = { k: "add", id: nextId, t: carry.type, r: carry.rot };
+    const ev = { k: "add", id: nextId, t: carry.type, r: carry.rot, sc: carry.sc, cutting: carry.cutting };
     if (res.p != null) { ev.p = res.p; ev.s = res.s; } else { ev.x = res.x; ev.z = res.z; }
     push(ev);
     select(ev.id);
@@ -280,6 +401,9 @@ function dropCarry(cx, cy) {
 }
 function endCarry() {
   if (!carry) return;
+  const moving = props.get(carry.id);
+  if (moving) moving.obj.visible = true;
+  markers.count = 0;
   carry.ghost.removeFromParent();
   carry = null;
   document.body.classList.remove("carrying", "armed");
@@ -290,7 +414,11 @@ function endCarry() {
 function select(id) {
   selected = id;
   $("selbar").hidden = id == null;
-  if (id != null) $("sel-name").textContent = PROPS[props.get(id).rec.t].name;
+  if (id != null) {
+    const rec = props.get(id).rec;
+    $("sel-name").textContent = PROPS[rec.t].name;
+    $("sel-copy").textContent = rec.mists && growth(rec,growthTime()) === 2 ? "Cutting" : "Copy";
+  }
 }
 function placeSelbar() {
   if (selected == null || !props.has(selected)) { $("selbar").hidden = true; return; }
@@ -298,8 +426,8 @@ function placeSelbar() {
   const b = new THREE.Box3().setFromObject(o);
   const [x, y] = screenOf(new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2));
   const el = $("selbar");
-  el.style.left = `${Math.max(90, Math.min(window.innerWidth - 90, x))}px`;
-  el.style.top = `${Math.max(70, y - 12)}px`;
+  el.style.left = `${clamp(x, el.offsetWidth/2 + 5, innerWidth - el.offsetWidth/2 - 5)}px`;
+  el.style.top = `${Math.max(110, y - 12)}px`;
 }
 $("sel-rot").onclick = () => { if (selected == null) return; group++; push({ k: "rot", id: selected, r: round3((props.get(selected).rec.r + Math.PI / 4) % (Math.PI * 2)) }); sfx.click(); };
 $("sel-size").onclick = () => { if (selected == null) return; const sc = props.get(selected).rec.sc; group++; push({ k: "size", id: selected, sc: SIZES[(SIZES.indexOf(sc) + 1) % SIZES.length] }); sfx.click(); };
@@ -320,6 +448,7 @@ let mode = null, press = null, pourAt = null, pinch = null;
 canvas.addEventListener("pointerdown", (e) => {
   sfx.unlock();
   if (replay) { stopReplay(); return; }
+  if (relaxing) { stopRelax(); return; }
   if (photo) { mode = "orbit"; press = { x: e.clientX, y: e.clientY }; pointers.set(e.pointerId, e); canvas.setPointerCapture(e.pointerId); return; }
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
@@ -327,13 +456,28 @@ canvas.addEventListener("pointerdown", (e) => {
   press = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (carry) { mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
   setRay(e.clientX, e.clientY);
+  if (wildlife.fern.visible && raycaster.intersectObject(wildlife.fern,true).length) {
+    wildlife.hop = 1; sfx.place("frog"); mode = null; press = null; return;
+  }
   const pid = pickProp();
   if (pid != null) { mode = "prop"; press.id = pid; return; }
   if (pickDial()) { mode = "dial"; return; }
   if (tab === "ground") {
     const g = pickGround();
-    if (g) { mode = "pour"; pourAt = { x: e.clientX, y: e.clientY }; group++; sfx.pour(tool, true); return; }
+    if (g && (tool === "water" || (tool === "scoop" && pond.at(g.x,g.z)))) {
+      group++;
+      push({k:"water", x:round3(g.x), z:round3(g.z), drain:tool === "scoop"});
+      sfx.pop(); mode = null; press = null; return;
+    }
+    if (g) {
+      mode = "pour"; pourAt = { x: e.clientX, y: e.clientY }; group++;
+      // A fast tap may begin and end between animation frames.
+      push({k:"pour",m:tool,x:round3(g.x),z:round3(g.z)});
+      sfx.pour(tool, true); return;
+    }
   }
+  const hit = pickGround();
+  if (hit) pond.ripple(hit.x,hit.z);
   mode = "orbit";
 });
 window.addEventListener("pointermove", (e) => {
@@ -349,7 +493,7 @@ window.addEventListener("pointermove", (e) => {
   if (mode === "carry" || (carry && carry.fromTray)) { moveCarry(e.clientX, e.clientY); return; }
   if (!press) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
-  if (mode === "prop" && Math.hypot(dx, dy) > 10) { startCarry(props.get(press.id).rec.t, press.id); mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
+  if (mode === "prop" && props.has(press.id) && Math.hypot(dx, dy) > 10) { startCarry(props.get(press.id).rec.t, press.id); mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
   if (mode === "pour") { pourAt = { x: e.clientX, y: e.clientY }; return; }
   if (mode === "orbit") {
     stage.orbit.az -= (e.clientX - (press.lx ?? press.x)) * 0.008;
@@ -366,19 +510,23 @@ function up(e) {
     return;
   }
   if (mode === "carry" || (carry && carry.fromTray)) { dropCarry(e.clientX, e.clientY); mode = null; press = null; return; }
-  if (mode === "prop" && press) tapProp(press.id);
+  if (mode === "prop" && press && props.has(press.id)) tapProp(press.id);
   else if (mode === "dial") { group++; push({ k: "mood", v: (stage.moodIndex + 1) % MOODS.length }); toast(MOODS[stage.moodIndex].name); }
   else if (mode === "pour") endPour();
   else if (mode === "orbit" && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) select(null);
   mode = null; press = null;
 }
 window.addEventListener("pointerup", up);
-window.addEventListener("pointercancel", up);
+window.addEventListener("pointercancel", e => {
+  pointers.delete(e.pointerId);
+  endPour(); endCarry(); mode = null; press = null;
+});
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); stage.orbit.dist = clamp(stage.orbit.dist * (1 + e.deltaY * 0.001), 4.2, 11); }, { passive: false });
 function endPour() { if (mode === "pour") { sfx.pour(tool, false); pourAt = null; } }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 window.addEventListener("keydown", (e) => {
+  if (replay || photo || relaxing || !$("veil").hidden) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
   else if (e.key === "r" && selected != null) $("sel-rot").click();
   else if ((e.key === "Delete" || e.key === "Backspace") && selected != null) $("sel-del").click();
@@ -388,18 +536,23 @@ window.addEventListener("keydown", (e) => {
 // ---------- tray ----------
 function buildTray() {
   const gt = $("tools-ground");
-  for (const id of [...MAT_IDS, "smooth", "scoop"]) {
+  for (const id of ["soil","moss","water","sand","pebbles","smooth","scoop"]) {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.tool = id;
     const sw = MATERIALS[id] ? `<i class="swatch" style="--c:${MATERIALS[id].color};--c2:${MATERIALS[id].alt}"></i>` : `<i class="swatch ${id}"></i>`;
-    b.innerHTML = `${sw}<span>${MATERIALS[id] ? MATERIALS[id].name : id === "smooth" ? "Smooth" : "Scoop"}</span>`;
+    b.innerHTML = `${sw}<span>${MATERIALS[id] ? MATERIALS[id].name : id === "water" ? "Water" : id === "smooth" ? "Smooth" : "Scoop"}</span>`;
     b.onclick = () => { tool = id; markTool(); sfx.unlock(); };
     gt.appendChild(b);
   }
   markTool();
+  refreshTray();
+}
+let thumbs;
+function refreshTray() {
   const pt = $("tools-props");
-  const thumbs = renderThumbs();
-  for (const id of PROP_IDS) {
+  pt.replaceChildren();
+  thumbs ||= renderThumbs();
+  for (const id of available()) {
     const b = document.createElement("button");
     b.className = "thing"; b.dataset.prop = id;
     b.innerHTML = `<img alt="" src="${thumbs[id]}"><span>${PROPS[id].name}</span>`;
@@ -419,7 +572,7 @@ function buildTray() {
 }
 function markTool() { document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool)); }
 function setTab(t) {
-  tab = t;
+  endCarry(); tab = t;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   $("tools-ground").hidden = t !== "ground";
   $("tools-props").hidden = t !== "props";
@@ -464,102 +617,332 @@ function renderThumbs() {
 
 // ---------- undo ----------
 function undo() {
-  if (!log.length || replay) return;
+  if (cleared && !log.length && !replay) {
+    log = cleared; cleared = null; rebuild(); save(); return;
+  }
+  if (!log.length || replay || photo) return;
+  endCarry();
   const g = log[log.length - 1].g;
-  while (log.length && log[log.length - 1].g === g) log.pop();
+  const removed = [];
+  while (log.length && log[log.length - 1].g === g) removed.push(log.pop());
+  redo.push(removed.reverse());
   rebuild(); dirtySave(); sfx.pop();
 }
 $("undo").onclick = undo;
 
-// ---------- Fern's postcard ----------
-const ORDER = {
-  from: "Fern the frog",
-  text: "Dear jar-maker, I'd love a mossy home: soft moss underfoot, lots of plants, and a little light for the evenings. Room for me too, please! Love, Fern",
-  checks: [
-    { label: "Moss over a third of the ground", test: () => ground.coverage("moss") >= 0.33, progress: () => `${Math.round(ground.coverage("moss") * 100)}%` },
-    { label: "At least 3 plants", test: () => count("plant") >= 3, progress: () => `${Math.min(3, count("plant"))}/3` },
-    { label: "A light that's switched on", test: () => [...props.values()].some((p) => PROPS[p.rec.t].tags.includes("light") && p.rec.on) },
-    { label: "Fern the frog moved in", test: () => [...props.values()].some((p) => p.rec.t === "frog") },
-  ],
+$("redo").onclick = () => {
+  if (!redo.length || replay) return;
+  endCarry(); log.push(...redo.pop()); rebuild(); dirtySave(); sfx.click();
 };
-function count(tag) { let n = 0; for (const p of props.values()) if (PROPS[p.rec.t].tags.includes(tag)) n++; return n; }
-let orderTick = 0, lastDone = -1;
-function updateOrder(force) {
-  if (!force && (orderTick = (orderTick + 1) % 20) !== 0) return;
-  const done = ORDER.checks.filter((c) => c.test()).length;
-  if (done === lastDone && !force) return;
-  lastDone = done;
-  $("order-count").textContent = `${done}/${ORDER.checks.length}`;
-  $("order").classList.toggle("complete", done === ORDER.checks.length);
-  if (!$("veil").hidden && $("sheet").dataset.kind === "order") showOrder();
-  if (done === ORDER.checks.length && !saveState.done && !replay) {
-    saveState.done = true; save();
-    setTimeout(celebrate, 700);
+$("sel-copy").onclick = () => {
+  if (selected == null) return;
+  const r = props.get(selected).rec;
+  if (r.mists && growth(r,growthTime()) === 2) {
+    sheet("cutting",`<h2>Take a cutting</h2><p class="card-text">Plant a new ${PROPS[r.t].name.toLowerCase()} as a sprout. The original stays here.</p>
+      <button class="primary" id="this-jar">Plant here</button>
+      <button class="ghost" id="other-jar">Plant in ${story()?"Free Build":"Mossy Woodland"}</button>
+      <button class="text" data-close>Cancel</button>`);
+    const plant = () => {
+      closeSheet(); setTab("props"); startCarry(r.t); carry.cutting = true;
+      showHint(PROPS[r.t].hang ? "Tap the rim" : "Tap to plant your cutting");
+    };
+    $("this-jar").onclick = plant;
+    $("other-jar").onclick = () => { if (switchJar(1-saveState.slot)) plant(); };
+    return;
+  }
+  startCarry(r.t); carry.rot = r.r; carry.sc = r.sc;
+  showHint("Tap to place a copy");
+};
+
+// ---------- Woodland postcards ----------
+function rescan() {
+  habitat = survey(props,ground,pond,MOODS[stage.moodIndex].id);
+  changed = false;
+}
+function updateOrder() {
+  if (replay) return;
+  rescan();
+  const card = activeCard(), checks = card ? checklist(card,habitat.facts) : [];
+  const next = checks.find(c => !c.ok);
+  const n = saveState.stamps.length;
+  $("order-count").textContent = story() ? (next ? n+"/6" : card ? "Stamp" : "6/6") : "2";
+  $("order").classList.toggle("complete",!next);
+  $("sender").textContent = story() ? "Fern" : "Shelf";
+  $("coach").hidden = !card || (!saveState.guide && !!next);
+  $("coach").textContent = next ? next.label + (next.need > 1 && next.item !== "log" ? " · "+next.count+"/"+next.need : "") : "Stamp your postcard";
+  $("coach").onclick = next ? () => findItem(next.item) : showOrder;
+  $("mood").textContent = ["Morning","Golden","Rain","Dusk"][stage.moodIndex];
+  if (card && !n && !next && !photo && !relaxing && $("veil").hidden && !carry) stamp(card);
+}
+function findItem(id) {
+  closeSheet();
+  if (id === "mood") { chooseMood(); return; }
+  if (id === "lily_pad" && !pond.cells.length) id = "water";
+  if (id === "glowshrooms" && !bankTargets().length) {
+    setTab("ground"); document.querySelector("[data-tool=soil]").click();
+    toast("Pour a mound of soil above the water first"); return;
+  }
+  const groundItem = document.querySelector('[data-tool="'+id+'"]');
+  setTab(groundItem ? "ground" : "props");
+  const b = groundItem || document.querySelector('[data-prop="'+id+'"]');
+  if (!b) return;
+  if (groundItem) { b.click(); toast(id === "water" ? "Tap low ground once" : "Drag across the jar floor"); }
+  b.scrollIntoView({block:"nearest",inline:"center"});
+  b.animate([{background:"#ffd475"},{background:"#ffffff"}],{duration:900});
+  if (!groundItem) {
+    startCarry(id);
+    showHint(carry.banks ? "Tap a gold dot on the bank" : PROPS[id].hang ? "Tap the rim" : "Tap to place · tray to cancel");
   }
 }
-function showOrder() {
-  sheet("order", `<p class="eyebrow">Postcard from ${ORDER.from}</p><h2>A mossy home</h2><p class="card-text">${ORDER.text}</p>
-    <ul class="checks">${ORDER.checks.map((c) => `<li class="${c.test() ? "ok" : ""}"><i></i>${c.label}${c.progress ? ` <small>${c.progress()}</small>` : ""}</li>`).join("")}</ul>
-    <p class="note">Nothing is graded. Build it however you like.</p><button class="primary" data-close>Back to the jar</button>`);
+function stamp(card) {
+  if (replay || relaxing || photo || activeCard() !== card) return;
+  rescan();
+  if (checklist(card,habitat.facts).some(c => !c.ok)) return showOrder();
+  const index = saveState.stamps.length;
+  saveState.stamps.push(card.id);
+  closeSheet();
+  wildlife.celebrate(index);
+  select(null);
+  sfx.place("frog"); buzz(18);
+  refreshTray();
+  updateOrder();
+  if (index === 5) saveState.portrait = snapshot();
+  save();
+  $("reward").hidden = false;
+  $("reward").innerHTML = '<b>'+(index === 0 ? "Fern moved in!" : index === 5 ? "Woodland complete!" : card.title+" ✓")+
+    '</b><span>New · '+card.gives.map(id=>PROPS[id].name).join(" + ")+'</span>';
+  clearTimeout(rewardTimer);
+  rewardTimer = setTimeout(() => { $("reward").hidden = true; },5200);
+  $("reward").onclick = () => { $("reward").hidden = true; findItem(card.gives[0]); };
 }
-function celebrate() {
-  for (const p of props.values()) if (p.rec.t === "frog") { p.obj.userData.hop = 0.001; p.obj.userData.hops = 4; }
-  sfx.chime();
-  sheet("done", `<p class="eyebrow">Postcard complete</p><h2>Fern moved in!</h2><p class="card-text">Fern loves the moss. In the full game each postcard unlocks new things to build with, and a new friend comes to live in the jar.</p><button class="primary" data-close>Keep building</button><button class="ghost" id="done-replay">Watch the timelapse</button>`);
-  $("done-replay").onclick = () => { closeSheet(); startReplay(); };
+let rewardTimer;
+function showOrder() {
+  endCarry();
+  if (!story()) return shelf();
+  rescan();
+  const card = activeCard();
+  if (!card) return album();
+  const checks = checklist(card,habitat.facts), next = checks.find(c => !c.ok);
+  sheet("order", `<p class="eyebrow">Mossy Woodland · Letter ${saveState.stamps.length+1} of 6</p>
+    <h2>${card.title}</h2><p class="card-text">${card.note} <em>— Fern</em></p>
+    <ul class="checks">${checks.map(c=>`<li class="${c.ok?"ok":""}"><i></i>${c.label} ${c.need>1 && c.item !== "log"?Math.min(c.count,c.need)+"/"+c.need:""}</li>`).join("")}</ul>
+    <p class="note">Gifts · ${card.gives.map(id=>PROPS[id].name).join(" and ")}</p>
+    <button class="primary" id="claim">${next ? "Show me how" : "Stamp postcard"}</button>
+    <button class="ghost" data-close>Keep building</button>
+    <button class="text" id="guide">${saveState.guide ? "Skip hints" : "Show hints"}</button>`);
+  $("claim").onclick = () => next ? findItem(next.item) : stamp(card);
+  $("guide").onclick = () => { saveState.guide = !saveState.guide; closeSheet(); save(); updateOrder(); };
 }
 $("order").onclick = showOrder;
+function album() {
+  sheet("album",`<p class="eyebrow">Signed by Fern · 6 of 6</p><h2>Mossy Woodland</h2>
+    <img class="print" alt="Fern’s finished jar" id="portrait">
+    <p class="card-text">I followed your little light and found a home. Thank you for every stepping stone. — Fern</p>
+    <button class="primary" id="moments">Revisit a memory</button>
+    <button class="ghost" data-close>Keep building</button>`);
+  $("portrait").src = saveState.portrait || snapshot();
+  $("moments").onclick = () => {
+    sheet("memories",'<h2>Fern’s letters</h2>'+cards.map((c,i)=>`<button class="ghost" data-index="${i}">${c.title}</button>`).join("")+'<button class="primary" data-close>Done</button>');
+    for (const b of document.querySelectorAll("[data-index]")) b.onclick = () => {
+      const i = Number(b.dataset.index);
+      closeSheet();
+      if (checklist(cards[i],habitat.facts).every(c=>c.ok)) wildlife.celebrate(i);
+      else toast(cards[i].note);
+    };
+  };
+}
+function chooseMood() {
+  sheet("mood",'<h2>Turn the dial</h2>'+MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+'<button class="text" data-close>Back</button>');
+  for (const b of document.querySelectorAll("[data-mood]")) b.onclick = () => {
+    group++; push({k:"mood",v:Number(b.dataset.mood)}); closeSheet(); updateOrder();
+  };
+}
+$("mood").onclick = chooseMood;
+
+// ---------- Field Journal ----------
+const notes = {
+  // https://www.rhs.org.uk/biodiversity/ladybirds
+  ladybird:"Many ladybirds eat tiny insects called aphids.",
+  // https://edis.ifas.ufl.edu/publication/IN396
+  snail:"A garden snail glides on one wide, muscular foot.",
+  // https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/moths/chimney-sweeper
+  moth:"Some moths fly in daylight. The chimney sweeper loves sunshine.",
+  // https://www.nps.gov/rlc/ogbfrec/synchronic-firefly-research-at-congaree.htm
+  firefly:"Different kinds of fireflies have their own flashing rhythms.",
+};
+function snapshot() {
+  stage.render();
+  const cv = document.createElement("canvas");
+  cv.width = 240; cv.height = 320;
+  const scale = Math.min(cv.width/canvas.width,cv.height/canvas.height);
+  const w = canvas.width*scale, h = canvas.height*scale;
+  cv.getContext("2d").drawImage(canvas,(240-w)/2,(320-h)/2,w,h);
+  return cv.toDataURL("image/webp",.78);
+}
+function recordVisitor() {
+  const g = wildlife.guest;
+  if (!g) return;
+  const center = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+  const [x,y] = screenOf(center);
+  setRay(x,y);
+  const solids = [...propMeshes(),ground.surface];
+  if (wildlife.fern.visible) solids.push(wildlife.fern.children[0]);
+  const blocker = raycaster.intersectObjects(solids,false)[0];
+  if (x<10 || x>innerWidth-10 || y<10 || y>$("photobar").getBoundingClientRect().top ||
+      (blocker && blocker.distance < stage.camera.position.distanceTo(center)-.04)) {
+    toast("Move the guest into clear view"); return;
+  }
+  const id = wildlife.current.id;
+  saveState.journal[id] = snapshot();
+  save();
+  toast("Journal updated · "+id);
+}
+function journal() {
+  const pages = saveState.journal;
+  sheet("journal",`<p class="eyebrow">Woodland · ${Object.keys(pages).length} of 4 photographed</p><h2>Field Journal</h2>
+    <p class="note">Choose a guest, build its habitat, then save a photo.</p>
+    ${visitors.map(v=>`<button class="entry" data-visit="${v.id}"><span>${pages[v.id]?'<img alt="">':"?"}</span><div><b>${v.id}</b><br>${pages[v.id]?notes[v.id]:v.hint}</div></button>`).join("")}
+    <button class="primary" data-close>Back to jar</button>`);
+  for (const b of document.querySelectorAll("[data-visit]")) {
+    const id = b.dataset.visit, v = visitors.find(v => v.id === id);
+    if (pages[id]) b.querySelector("img").src = pages[id];
+    const watch = () => {
+      if (wildlife.current === v) { closeSheet(); focusGuest(); return; }
+      wildlife.hide(); wildlife.pin = id; wildlife.wait = 1;
+      closeSheet(); toast(eligible(v,habitat.facts) ? "Watch for the "+id : v.hint);
+    };
+    b.onclick = () => {
+      if (!pages[id]) return watch();
+      sheet("page",`<p class="eyebrow">Field Journal · ${id}</p><img id="specimen" class="print" alt="${id}">
+        <p class="card-text">${notes[id]}</p><p class="note">${v.hint}</p>
+        <button class="primary" id="again">Photograph again</button>
+        <button class="ghost" id="pages">All guests</button>`);
+      $("specimen").src = pages[id];
+      $("again").onclick = watch; $("pages").onclick = journal;
+    };
+  }
+}
+$("journal").onclick = journal;
+let savedOrbit;
+function focusGuest() {
+  if (!wildlife.guest) return;
+  const o = stage.orbit;
+  savedOrbit ||= {...o,target:o.target.clone()};
+  o.target.copy(wildlife.guest.position);
+  o.pol = .82; o.dist = 4.2;
+  $("photo").click();
+}
+$("visitor").onclick = focusGuest;
+function restoreView() {
+  if (savedOrbit) { Object.assign(stage.orbit,savedOrbit); savedOrbit = null; }
+}
+
 
 // ---------- sheets, toasts, hints ----------
 function sheet(kind, html) {
+  endCarry(); select(null);
   $("sheet").dataset.kind = kind;
   $("sheet").innerHTML = html;
   $("veil").hidden = false;
   $("sheet").querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheet));
 }
-function closeSheet() { $("veil").hidden = true; }
+function closeSheet() { $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
 function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
 function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
 
+function switchJar(slot) {
+  if (!save()) return;
+  cleared = null; saveState.slot = slot; log = saveState.jars[slot].log;
+  redo = []; wildlife.reset(); $("reward").hidden = true;
+  rebuild(); closeSheet(); setTab("ground"); updateOrder(); save(); return true;
+}
+function shelf() {
+  saveState.jars[saveState.slot].image = snapshot();
+  save();
+  sheet("shelf",`<p class="eyebrow">Little Jar Worlds</p><h2>Your shelf</h2><div class="shelf">
+    ${["Mossy Woodland","Free Build"].map((name,i)=>`<button class="jar" data-slot="${i}"><img alt=""><b>${name}</b><small>${i ? "Your own design" : saveState.stamps.length+" of 6 stamped"}</small></button>`).join("")}</div>
+    <p class="note">Both jars keep their own builds. Gifts travel with you.</p>
+    <button class="primary" data-close>Back</button>`);
+  for (const b of document.querySelectorAll("[data-slot]")) {
+    const i = Number(b.dataset.slot);
+    const image = saveState.jars[i].image;
+    if (image) b.querySelector("img").src = image;
+    else b.querySelector("img").replaceWith("＋");
+    b.onclick = () => switchJar(i);
+  }
+}
+function stopRelax() {
+  relaxing = false;
+  document.body.classList.remove("relax");
+  stage.resize();
+}
+$("mist").onclick = () => {
+  const plants = [...props.values()].filter(p=>p.rec.mists);
+  if (!plants.length) return toast("Plant something first");
+  const time = growthTime();
+  let helped = 0;
+  for (const {rec,obj} of plants) {
+    const old = rec.mists.join();
+    growth(rec,time,true);
+    if (old !== rec.mists.join()) { helped++; pop(obj); }
+  }
+  lastGrowth = 0;
+  for (const animation of $("beads").getAnimations()) animation.cancel();
+  $("beads").animate([{opacity:0},{opacity:.75,offset:.01},{opacity:0}],120000);
+  sfx.place("leaf"); save();
+  toast(helped ? "Mist · 30 minutes closer to growing" : "All watered for this stage");
+};
 $("menu").onclick = () => {
-  sheet("menu", `<h2>Little Jar Worlds</h2><p class="card-text">Prototype. Your jar saves on this device.</p>
+  sheet("menu",`<h2>Little Jar Worlds</h2>
+    <button class="primary" id="shelf">Your shelf</button>
+    <button class="ghost" id="relax">Relax · tap to return</button>
+    <button class="ghost" id="growth">Plant as ${saveState.sprout?"sprouts":"grown plants"}</button>
     <button class="ghost" id="m-help">How to play</button>
-    <button class="ghost" id="m-sound">${sfx.muted ? "Sound: off" : "Sound: on"}</button>
-    <button class="ghost" id="m-quality">Graphics: ${stage.post ? "best" : "fast"}</button>
-    <button class="ghost danger" id="m-new">Start a new jar</button>
-    <button class="primary" data-close>Close</button>`);
+    <button class="ghost" id="m-sound">Sound · ${sfx.muted?"off":"on"}</button>
+    <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
+    <button class="ghost danger" id="m-new">Empty this jar</button>
+    <button class="text" data-close>Close</button>`);
+  $("shelf").onclick = shelf;
+  $("relax").onclick = () => {
+    closeSheet(); relaxing = true; document.body.classList.add("relax"); stage.resize();
+  };
+  $("growth").onclick = () => { saveState.sprout = !saveState.sprout; save(); $("menu").click(); };
   $("m-help").onclick = help;
-  $("m-sound").onclick = () => { sfx.setMuted(!sfx.muted); $("menu").click(); };
+  $("m-sound").onclick = () => { saveState.muted = !sfx.muted; sfx.setMuted(saveState.muted); save(); $("menu").click(); };
   $("m-quality").onclick = () => { stage.setPost(!stage.post); $("menu").click(); };
   $("m-new").onclick = () => {
-    sheet("confirm", `<h2>Start a new jar?</h2><p class="card-text">This empties the jar. You can't undo it.</p><button class="ghost danger" id="c-yes">Empty the jar</button><button class="primary" data-close>Keep my jar</button>`);
-    $("c-yes").onclick = () => { log = []; saveState.done = false; rebuild(); save(); closeSheet(); lastDone = -1; updateOrder(true); };
+    sheet("confirm",'<h2>Empty this jar?</h2><p class="card-text">Your stamps, journal and gifts are safe. Undo restores the build until your next edit or reload.</p><button class="ghost danger" id="c-yes">Empty the jar</button><button class="primary" data-close>Keep my jar</button>');
+    $("c-yes").onclick = () => { cleared = log; log = []; redo = []; rebuild(); save(); closeSheet(); updateOrder(); };
   };
 };
+
 function help() {
-  saveState.seenHelp = true; dirtySave();
+
   sheet("help", `<p class="eyebrow">How to play</p><h2>Build a tiny world</h2>
     <ul class="howto"><li><b>Ground:</b> pick sand, pebbles, soil or moss, then drag inside the jar to pour. Layers show through the glass.</li>
     <li><b>Things:</b> drag a thing into the jar. Small things snap onto stumps, logs, benches and books. Vines and hanging lanterns snap to the rim.</li>
     <li><b>Tap</b> a lantern to switch it, tap Fern to say hello. Drag a thing to move it, or onto the bin to remove it.</li>
     <li><b>Turn the dial</b> on the desk for morning, golden hour, rain or fireflies.</li>
+    <li>Tap Water once in a hollow. Scoop drains connected water first. Build up soil to make a dry bank.</li>
     <li>Drag around the jar to look around; pinch to zoom.</li></ul>
     <button class="primary" data-close>Start building</button>`);
 }
 
 // ---------- timelapse replay ----------
 function startReplay() {
+  if (replay || photo || relaxing) return;
   if (!log.length) { toast("Build something first"); return; }
   endCarry(); select(null); closeSheet();
   const weights = log.map((e) => (e.k === "pour" ? 0.12 : e.k === "mood" ? 3 : 1.4));
   const total = weights.reduce((a, b) => a + b, 0);
   replay = { i: 0, t: 0, dur: 10, acc: 0, weights, total, az0: stage.orbit.az, end: 0 };
+  replay.clock = growthTime();
   document.body.classList.add("replaying");
   stage.resize();
-  resetWorld(); ground.update(true);
+  wildlife.reset(); resetWorld(); ground.update(true);
 }
 function stepReplay(dt) {
   const rp = replay;
@@ -578,22 +961,23 @@ function stopReplay() {
   document.body.classList.remove("replaying");
   stage.resize();
   rebuild();
-  stage.orbit.az = az;
+  stage.orbit.az = az; updateOrder();
 }
 $("replay").onclick = startReplay;
 
 // ---------- photo mode ----------
-$("photo").onclick = () => { photo = true; select(null); document.body.classList.add("photo"); stage.resize(); $("blur").value = String(stage.blur); if (!stage.post) toast("Turn on best graphics for background blur"); };
-$("photo-done").onclick = () => { photo = false; document.body.classList.remove("photo"); stage.resize(); };
+$("photo").onclick = () => { endCarry(); photo = true; select(null); document.body.classList.add("photo"); stage.resize(); $("blur").value = String(stage.blur); $("blur").parentElement.hidden = !stage.post; };
+$("photo-done").onclick = () => { photo = false; restoreView(); document.body.classList.remove("photo"); stage.resize(); };
 $("blur").oninput = () => { stage.blur = Number($("blur").value); };
 $("photo-save").onclick = () => {
   stage.render();
+  recordVisitor();
   canvas.toBlob((b) => {
     if (!b) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b); a.download = "little-jar-world.png"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast("Photo saved");
+    if (!wildlife.guest) toast("Photo saved");
   });
 };
 
@@ -622,13 +1006,24 @@ function frame(now) {
     }
   }
   ground.update();
+  if (relaxing) stage.orbit.az += dt*.045;
+  if (!replay && changed && !carry && mode !== "pour") updateOrder();
+  const ageTime = replay ? replay.clock : growthTime();
+  const grow = ageTime - lastGrowth >= 1000 || !lastGrowth;
+  if (grow) lastGrowth = ageTime;
+  pond.animate(dt, stage.mood.rain > .5);
   // props follow the ground; residents breathe and hop; lamps
   const t = stage.time, lamps = [];
   for (const { rec, obj } of props.values()) {
     const def = PROPS[rec.t];
     if (rec.p == null) {
       obj.position.y = ground.heightAt(rec.x, rec.z) - 0.012; // settle into the ground a little
+      if (def.tags.includes("float") && pond.at(rec.x, rec.z)) obj.position.y = pond.at(rec.x,rec.z) + .004*Math.sin(t*2+rec.id);
       if (def.align) { ground.normalAt(rec.x, rec.z, tmpV); obj.quaternion.setFromUnitVectors(upV, tmpV).multiply(tmpQ.setFromAxisAngle(upV, rec.r)); }
+    }
+    if (rec.mists && (grow || rec.stage == null)) {
+      rec.stage = growth(rec,ageTime);
+      setGrowth(obj,rec.t,rec.stage,rec.sc);
     }
     if (def.resident || obj.userData.pop) {
       let off = 0, sy = 1;
@@ -643,13 +1038,20 @@ function frame(now) {
       if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
+  if (!replay && habitat) {
+    wildlife.resident(dt,habitat,story() && saveState.stamps.length > 0 && !habitat.of("frog").length);
+    wildlife.update(dt,habitat,saveState.journal,photo || relaxing || !$("veil").hidden || !!carry || !!mode || document.hidden,
+      id => { toast("A "+id+" stopped by!"); sfx.chime(); });
+    $("visitor").hidden = !wildlife.guest;
+    if (wildlife.guest) $("visitor").textContent = "Photograph "+wildlife.current.id;
+  }
   lamps.sort((a, b) => a.pos.distanceToSquared(stage.orbit.target) - b.pos.distanceToSquared(stage.orbit.target));
   stage.setLamps(lamps);
   sfx.rain(stage.mood.rain);
   stage.update(dt);
   GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
   stage.render();
-  if (!replay) { updateOrder(); placeSelbar(); }
+  if (!replay) placeSelbar();
   // frame timing
   perf.frames++; perf.time += dt; perf.worst = Math.max(perf.worst, dt);
   if (perf.time >= 1) {
@@ -668,12 +1070,13 @@ function pop(obj) { obj.userData.pop = 0.001; }
 window.addEventListener("resize", () => stage.resize());
 
 // ---------- start ----------
+load();
 buildTray();
 setTab("ground");
-load();
-lastDone = -1; updateOrder(true);
-if (!saveState.seenHelp) help();
+updateOrder();
 requestAnimationFrame(frame);
 
 // for dev scripts
-window.__ljw = { stage, ground, props, get log() { return log; }, set log(v) { log = v; }, push, rebuild, apply, perf, startReplay, PROPS, nextId: () => nextId, groupUp: () => ++group, orderState: () => ORDER.checks.map((c) => c.test()) };
+window.__ljw = { stage, ground, props, get log() { return log; }, set log(v) { log = v; }, push, rebuild, apply, perf, startReplay, PROPS, nextId: () => nextId, groupUp: () => ++group, orderState: () => checklist(cards[0], habitat.facts).map(c => c.ok),
+  get habitat() { return habitat; }, saveState, wildlife, pond, updateOrder, stopReplay,
+  clock(hours) { clockOffset += hours * 3600000; lastGrowth = 0; } };
