@@ -2096,4 +2096,19 @@
     <lastmod>2026-12-14</lastmod>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/apps/little-jar-worlds/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/privacy/little-jar-worlds/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.snackpackuniverse.com/privacy/little-jar-worlds/data-deletion/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <priority>0.4</priority>
+  </url>
 </urlset>

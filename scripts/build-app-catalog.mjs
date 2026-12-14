@@ -4,17 +4,19 @@ const read = path => fs.readFileSync(path, 'utf8');
 const check = process.argv.includes('--check');
 const origin = 'https://www.snackpackuniverse.com';
 const counts = JSON.parse(read('data/game-counts.json')).brainGames;
-const apps = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
+const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
   if (!counts[key]) throw Error(key);
   return counts[key];
 }));
+const apps = catalog.filter(a => !a.comingSoon);
+const upcoming = catalog.filter(a => a.comingSoon);
 const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const img = a => '/apps/' + a.slug + '/' + a.image;
 const playUrl = a => 'https://play.google.com/store/apps/details?id=com.snackpackuniverse.' + a.play;
-const bySlug = slug => apps.find(a => a.slug === slug);
+const bySlug = slug => catalog.find(a => a.slug === slug);
 const categories = [...new Set(apps.map(a => a.category))];
 for (const field of ['slug','apple','play']) {
-  const values = apps.map(a => a[field]).filter(Boolean);
+  const values = catalog.map(a => a[field]).filter(Boolean);
   if (new Set(values).size !== values.length) throw Error('Duplicate ' + field);
 }
 for (const slug of fs.readdirSync('apps')) {
@@ -65,15 +67,14 @@ const promise = `<section class="shell studio-promise">
   <h2>The SnackPack promise</h2>
   <p><strong>No ads, even in the free version.</strong> No banner ads or videos to watch between levels. Keep enjoying the free activities for as long as you like. One optional purchase per app unlocks more and supports our independent studio. No subscriptions.</p>
 </section>`;
-const cards = apps.map((a,i)=>`<article class="shop-card" data-category="${a.category}" aria-labelledby="title-${a.slug}">
+const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.comingSoon?' data-upcoming':''} data-category="${a.category}" aria-labelledby="title-${a.slug}">
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
     <h2 id="title-${a.slug}">${esc(a.name)}</h2>
     <p>${esc(a.pitch)}</p>
   </a>
-  <div class="shop-terms">Free to start · No ads</div>
-  ${buttons(a,'directory')}
-  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
+  <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
+${a.comingSoon?'':'  '+buttons(a,'directory')+'\n'}  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
 </article>`).join('\n');
 const directory = `<div class="shell shop">
   <div class="shop-intro">
@@ -107,6 +108,9 @@ for (const [tag,store,slugs] of [['ios','apple',['whos-hiding','oven-to-order','
   }).join('\n'));
 }
 save('index.html',home);
+for (const a of upcoming) {
+  if (a.play || a.apple || !fs.existsSync('.'+img(a)) || !fs.existsSync('apps/'+a.slug+'/index.html')) throw Error(a.slug);
+}
 for (const a of apps) {
   const file = 'apps/'+a.slug+'/index.html';
   if (!fs.existsSync('.'+img(a)) || !(a.play||a.apple)) throw Error(a.slug);

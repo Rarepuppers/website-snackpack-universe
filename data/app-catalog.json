@@ -1,5 +1,14 @@
 [
   {
+    "slug": "little-jar-worlds",
+    "name": "Little Jar Worlds",
+    "category": "Games",
+    "comingSoon": true,
+    "image": "icon.png",
+    "pitch": "Grow moss, meet tiny visitors and decorate a terrarium with Fern.",
+    "free": "Play the Woodland garden for free."
+  },
+  {
     "slug": "snackpack-brain-games",
     "name": "Brain Games Vol 1",
     "category": "Brain Games",
