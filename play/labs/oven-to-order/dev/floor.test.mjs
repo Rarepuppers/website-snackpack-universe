@@ -83,3 +83,20 @@ test('report reconciles expenditure and net wallet through save and resume',()=>
   assert.deepEqual(loaded.club.report.spending,{Equipment:23,Training:13});
   assert.equal(loaded.club.report.net,loaded.wallet-100);
 });
+
+test('Bakery can set finished goods aside before the display opens without hiding ingredients',()=>{
+  const s=createGame();
+  Object.assign(s,{paid:5,firstShift:'complete',nextShopper:9999});
+  assert.equal(lockedCounter(s,'croissant').id,'pastryShelf');
+  for(const item of ['butter','bread','dough','pastry'])assert.equal(lockedCounter(s,item),undefined);
+  s.kitchen.returns.croissant=3;
+  const restored=hydrate(JSON.parse(JSON.stringify(snapshot(s,defaults,null,0))),0).state;
+  step(restored);
+  assert.equal(restored.kitchen.returns.croissant,3);
+  restored.paid=6;
+  assert.equal(lockedCounter(restored,'croissant'),undefined);
+  for(let i=0;i<30;i++)step(restored);
+  assert.equal(restored.stations.pastryShelf.stock,3);
+  assert.equal(restored.kitchen.returns.croissant,0);
+  assert.equal(lockedCounter(restored,'cake').pad,12);
+});

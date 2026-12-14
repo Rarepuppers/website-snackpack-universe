@@ -4,7 +4,7 @@ import {approach} from './data/shops.js';
 
 const plans=t=>(recipes[t.recipe]??[]).filter(r=>!t.outputs||t.outputs.includes(r.output));
 export function lockedCounter(s,item){
-  if(s.shopId!=='diner')return;
+  if(s.shopId!=='diner'&&s.shopId!=='bakery')return;
   return shopFor(s).stations.find(t=>t.sells===item&&t.pad>s.paid&&
     !Object.values(s.stations).some(v=>activeStation(s,v)&&inputsFor(v).includes(item)));
 }

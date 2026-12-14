@@ -86,5 +86,24 @@ try {
     console.log('Assembly',paid,'passed');
     await p.close();
   }
+  {
+    const p=await browser.newPage({viewport:{width:412,height:820},isMobile:true,hasTouch:true});
+    p.setDefaultTimeout(6000);
+    p.on('pageerror',e=>errors.push(e.message));
+    const s=createGame();
+    Object.assign(s,{firstShift:'complete',paid:5,nextShopper:500});
+    Object.assign(s.player,{item:'bread',count:5,x:-.2,z:5.1});
+    await p.goto(pathToFileURL(resolve(file)).href);
+    await p.evaluate(save=>window.ovenStart(true,save,'QA'),snapshot(s,defaults));
+    await p.waitForSelector('#guide-mode:not(:empty)');
+    if(await p.locator('#pause-sheet').isVisible())await p.locator('#sheet-close').tap();
+    await p.screenshot({path:resolve(dir,'pastry-load.png')});
+    for(const name of ['Flour','Butter','Mixer','Pastry bench','Oven','Bread shelf'])
+      await p.locator('#world-labels :visible',{hasText:name}).first().waitFor();
+    await p.locator('#guide-action').tap();
+    await p.waitForFunction(()=>document.querySelector('#stack').textContent.startsWith('0 /'));
+    console.log('Pastry bench with five bread and movement passed');
+    await p.close();
+  }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}

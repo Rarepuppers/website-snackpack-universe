@@ -554,6 +554,10 @@ function react(events, t) {
     if (event.kind==='pad_build') {
       saveNow(true);
       if (shop.id==='bakery' && event.pad===2) toast('Toaster open · Bring a loaf for an $8 sale');
+      if(shop.id==='bakery' && event.pad===5){
+        pinned={id:'pastry',end:state.tick+150,hint:'▼ Pastry bench'};
+        toast('Back wall · Bring butter and dough to the pastry bench. Shelf at build 6.');
+      }
       if (event.pad===crewUnlock(shop)) toast('Try idle assistance in Upgrades');
       if (event.pad===6 && menuFor(state).length) toast('Flavour bar open · Bring '+(shop.id==='diner' ? 'popcorn' : 'bread')+' to the counter');
       else if (event.pad===visitorPad) toast('A visitor has a request · Open Visitors in Pause');
@@ -704,6 +708,8 @@ function nextInstruction() {
       };
       return [...(instructions[player.item] ?? ['Take '+goods[player.item]+' to the station','Walk beside the station to unload.']),target];
     }
+    const locked=lockedCounter(state,player.item);
+    if(locked)return [stationNames[locked.id]+' · build '+locked.pad,'Save these '+goods[player.item]+' until the display opens.','store-batch'];
     return blockedTray(active,[player.item]);
   }
   if (state.tills[0]) return ['Collect your cash',settings.tapToMove
@@ -846,9 +852,6 @@ function hud(now=performance.now()/1000) {
     }
     if(!task&&!selected&&!alert&&!station.desk&&settings.labels!=='Full'&&
        (settings.labels==='Essential'||distance(state.player,station)>3.6)){label.hidden=true;continue;}
-    const early=state.paid<5;
-    const relevant=station.desk || !state.player.count || inputsFor(station).some(item=>item===state.player.item || item===state.player.pouch?.item) || distance(state.player,station)<2.1;
-    if (!selected&&!alert&&!early && !relevant) { label.hidden=true; continue; }
     const name=(station.label ?? stationNames[stationId])+(station.level ? ' L'+station.level : '');
     const height=station.sells ? 1.34 : 1.32;
     const target=approach(station);
@@ -1311,6 +1314,8 @@ function guidePage(task){
   const pages=[['next',...primary]];
   const {kitchen:k,order:d}=state;
   if(!task&&!stressed){
+    if(shop.id==='bakery'&&state.paid===5)
+      pages.push(['pastry','Find the pastry bench','Back wall by Butter. Add butter and dough, then bake. Shelf at build 6.',state.stations.pastry]);
     if(k.job)pages.push(['ticket',k.job.left?'Order in prep':'Check handoff','Review your signature order.','tickets']);
     if(k.challenge)pages.push(['commission',k.challenge.title,'See progress and remaining items.','commissions']);
     if(state.service.active&&primary[2]!=='visitors')pages.push(['visitor','Visitor request','Check the next step or collect a stamp.','visitors']);
@@ -1352,7 +1357,7 @@ function followGuide(){
     if((k.returns[p.item]||0)+p.count>20){toast('Holding area full');return;}
     k.returns[p.item]=(k.returns[p.item]||0)+p.count;
     p.item=p.pouch?.item??null;p.count=p.pouch?.count??0;p.pouch=null;
-    destination=null;saveNow(true);toast('Held until the counter opens');
+    destination=null;saveNow(true);toast('Held until the display opens');
   }else if(target==='pad'){
     padElement.animate([{outline:'3px solid #19705a'},{outline:'3px solid transparent'}],{duration:settings.reduced||prefersReduced?0:900});
     toast('Tap the mint pad to spend cash.');
