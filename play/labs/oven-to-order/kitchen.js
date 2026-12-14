@@ -185,7 +185,7 @@ export function challenges(s,now=Date.now()){
 }
 export function take(s,id,practice,now=Date.now()){
   const k=s.kitchen,c=s.club;
-  if(k.challenge||c.party||c.contract||c.offer||c.spill||s.rushUntil>s.elapsed||s.firstShift==='active')return false;
+  if(c.vip||k.challenge||c.party||c.contract||c.offer||c.spill||s.rushUntil>s.elapsed||s.firstShift==='active')return false;
   const ticket=challenges(s,now).find(t=>t.id===id);
   if(!ticket||(!practice&&id==='weekly'&&ticket.week<=k.week))return false;
   k.challenge={...ticket,done:{},practice,spent:0};

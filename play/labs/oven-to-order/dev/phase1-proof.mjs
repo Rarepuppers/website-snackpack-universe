@@ -19,10 +19,10 @@ try {
   await page.getByRole('heading',{name:'Bakery Hills'}).waitFor();
   await page.getByRole('button',{name:'Open Mabel’s Bakery',exact:true}).tap();
   await page.getByText('Tap Flour',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Flour',exact:true}).tap();
+  await page.getByRole('button',{name:/^(➜ )?Flour$/}).tap();
   await page.getByText('✓ Done · Pick up flour',{exact:true}).waitFor();
   await page.getByText('Take flour to the mixer').waitFor();
-  await page.getByRole('button',{name:'Mixer',exact:true}).tap();
+  await page.getByRole('button',{name:/^(➜ )?Mixer( ·|$)/}).tap();
   await page.getByText('Take dough to an oven').waitFor({timeout:12000});
   assert.equal(await page.locator('#detail').textContent(),'The oven bakes dough into bread.');
   await page.reload();
@@ -33,9 +33,9 @@ try {
   await page.evaluate(()=>window.dispatchEvent(new Event('oven-back')));
   await page.getByRole('heading',{name:'Mabel’s Bakery paused'}).waitFor();
   await page.getByRole('button',{name:'Resume shift',exact:true}).tap();
-  await page.getByRole('button',{name:'Oven',exact:true}).tap();
+  await page.getByRole('button',{name:/^(➜ )?Oven( ·|$)/}).tap();
   await page.getByText('Stock a bread shelf').waitFor({timeout:12000});
-  await page.getByRole('button',{name:/^Bread shelf ·/}).tap();
+  await page.getByRole('button',{name:/^(➜ )?Bread shelf ·/}).tap();
   const collect=page.getByRole('button',{name:/^Collect \$/});
   await collect.waitFor({timeout:24000});
   await collect.tap();
@@ -47,7 +47,7 @@ try {
   await page.getByRole('button',{name:'Large text off',exact:true}).tap();
   await page.reload();
   await page.getByText('1 / 19 built').waitFor();
-  assert.doesNotMatch(await page.getByRole('button',{name:'Flour',exact:true}).getAttribute('class'),/\bsuggested\b/);
+  assert.doesNotMatch(await page.getByRole('button',{name:/^(➜ )?Flour$/}).getAttribute('class'),/\bsuggested\b/);
   await page.setViewportSize({width:360,height:640});
   await page.getByRole('button',{name:'Pause',exact:true}).tap();
   await page.getByRole('button',{name:'Recipe Book',exact:true}).tap();
