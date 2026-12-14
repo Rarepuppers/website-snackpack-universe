@@ -196,3 +196,11 @@ body.relax :is(.tray,.top,.selbar) { display:none; }
 body.performing .toast {top:calc(var(--safe-top) + 137px);font-size:15px}
 body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 @media(max-height:540px){body.performing .toast {top:auto;bottom:22%;font-size:13px}}
+
+#first-jar { background:#ffdf97; min-height:44px; }
+#seed-spot {
+  position:fixed; top:0; left:0; z-index:1; pointer-events:none;
+  width:40px; height:40px; box-sizing:border-box; border-radius:50%;
+  border:3px dashed #fffbe4; box-shadow:0 0 0 2px #49311bb0, inset 0 0 0 2px #49311bb0;
+  background:radial-gradient(circle,#ffcf59 4px,#69470b 5px,transparent 6px);
+}

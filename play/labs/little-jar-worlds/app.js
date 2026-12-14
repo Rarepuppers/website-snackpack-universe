@@ -966,6 +966,84 @@ function rescan() {
   if(!replay)scatter(ground,pond,props,saveState);
   changed = false;
 }
+// The first four prompts follow Fern's actual letter, including undo and old saves.
+const guiding = () => saveState.slot===0 && saveState.firstJar==="active";
+let lessonItem=null, lessonPoint;
+function firstJarMenu() {
+  if (saveState.firstJar==="done") {
+    sheet("starter",`<h2>Life in Woodland</h2>
+      <p>Rain on moss brought a snail. Leave a lantern lit in the rain for a moth, or try a pond at dusk for a firefly.</p>
+      <p>Choose Plant as sprouts in the menu before planting. Check back in four hours for new growth.</p>
+      <p>Finish Fern’s six letters, then try leaf litter near water. Look for worms under Life in the jar.</p>
+      <button class="primary" data-close>Keep growing</button>`);
+    return;
+  }
+  sheet("starter",`<p class="eyebrow">Fern · 5 steps</p><h2>My first jar</h2>
+    <p>Make a mossy home for Fern, then bring a snail out in the rain.</p>
+    <p>Tap the hint above the jar to pick a tool. Tap the ring or choose your own spot. You keep everything you make.</p>
+    <button class="primary" id="begin-jar">${saveState.firstJar==="paused"?"Resume guide":"Guide me"}</button>
+    <button class="ghost" id="pause-jar">Build on my own</button>`);
+  $("begin-jar").onclick=()=>{
+    setLesson("active");
+    if (lessonItem && lessonItem!=="mood") $("coach").click();
+  };
+  $("pause-jar").onclick=()=>setLesson("paused");
+}
+function setLesson(status) {
+  saveState.firstJar=status;
+  closeSheet();
+  updateOrder();
+  save();
+}
+$("first-jar").onclick=()=>guiding()?setLesson("paused"):firstJarMenu();
+function lessonHud(next) {
+  const entry=$("first-jar"), coach=$("coach");
+  entry.hidden=!guiding() && !(saveState.slot===0 && !saveState.firstJar && saveState.guide && !log.length && !jar().stamps.length);
+  entry.textContent=guiding()?"Pause guide":"My first jar";
+  lessonItem=null;
+  if(!guiding())return;
+  clearTimeout(guidedTip);
+  const built=jar().stamps.length>0;
+  const item=built ? (habitat.facts.moss?"mood":"moss") : next?.item;
+  if(!item)return;
+  lessonItem=item;
+  const prompts={soil:"1/5 · Pour soil",moss:built?"5/5 · Restore moss":"2/5 · Add moss",fern:"3/5 · Plant a fern",lantern:"4/5 · Place lantern",
+    mood:habitat.facts.rain?"5/5 · Watch for a snail":"5/5 · Try Rainy Night"};
+  coach.hidden=false;
+  coach.textContent=prompts[item];
+  const patch=log.findLast(e=>e.k==="pour" && e.m===(item==="fern"?"moss":"soil"));
+  const x=patch?.x??-.23, z=patch?.z??0;
+  lessonPoint=new THREE.Vector3(x,0,z);
+  if(item==="lantern")lessonPoint.set(x < 0 ? .2 : -.2,0,.12);
+  coach.onclick=()=>{
+    findItem(item);
+    if(carry)showHint("Tap the ring or pick your own spot");
+  };
+}
+function lessonFrame() {
+  const spot=$("seed-spot");
+  if(!guiding() && spot.hidden)return;
+  if(!guiding() || !lessonItem || photo || replay || relaxing || !$("veil").hidden){
+    spot.hidden=true;
+    return;
+  }
+  if(lessonItem==="mood"){
+    spot.hidden=true;
+    if(!changed && !carry && !mode && !document.hidden && habitat.facts.rain && habitat.facts.moss &&
+       wildlife.guest && [wildlife.current,wildlife.companion].some(v=>v?.id==="snail")){
+      setLesson("done");
+      $("reward").hidden=true;
+      toast("Rain on moss brought a snail! Try a photo.");
+    }
+    return;
+  }
+  spot.hidden=carry ? carry.type!==lessonItem || carry.id!=null : tab!=="ground" || tool!==lessonItem;
+  if(spot.hidden)return;
+  lessonPoint.y=ground.heightAt(lessonPoint.x,lessonPoint.z);
+  const [x,y]=screenOf(lessonPoint);
+  spot.style.transform=`translate(${x-20}px,${y-20}px)`;
+}
+
 function updateOrder() {
   if (replay) return;
   rescan();
@@ -1000,6 +1078,7 @@ function updateOrder() {
     },45000);
   }
   $("coach").onclick = next ? () => findItem(next.item) : showOrder;
+  lessonHud(next);
   $("weather").textContent = ["Morning","Golden","Rain","Dusk"][stage.moodIndex];
   if (tab==="props") filterTray();
   if (card && !n && !next && !photo && !relaxing && $("veil").hidden && !carry) stamp(card);
@@ -1041,7 +1120,7 @@ function findItem(id) {
   setTab(groundItem ? "ground" : "props");
   const b = groundItem || document.querySelector('[data-prop="'+id+'"]');
   if (!b) return;
-  if (groundItem) { b.click(); toast(id === "water" ? "Tap low ground once" : "Drag across the jar floor"); }
+  if (groundItem) { b.click(); if(!guiding()) toast(id === "water" ? "Tap low ground once" : "Drag across the jar floor"); }
   b.scrollIntoView({block:"nearest",inline:"center"});
   b.animate([{background:"#ffd475"},{background:"#ffffff"}],{duration:900});
   if (!groundItem) {
@@ -1115,7 +1194,7 @@ function showOrder() {
     <button class="ghost" data-close>Keep building</button>
     <button class="text" id="guide">${saveState.guide ? "Skip hints" : "Show hints"}</button>`);
   $("claim").onclick = () => next ? findItem(next.item) : stamp(card);
-  $("guide").onclick = () => { saveState.guide = !saveState.guide; closeSheet(); save(); updateOrder(); };
+  $("guide").onclick = () => { saveState.guide = !saveState.guide; if(guiding() && !saveState.guide)saveState.firstJar="paused"; closeSheet(); save(); updateOrder(); };
 }
 $("order").onclick = showOrder;
 function album() {
@@ -1182,6 +1261,11 @@ function albumEditor(){
 }
 function chooseMood() {
   sheet("mood",'<h2>Turn the dial</h2>'+MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+'<button class="text" data-close>Back</button>');
+  if(guiding() && lessonItem==="mood"){
+    const rain=$("sheet").querySelector('[data-mood="2"]');
+    rain.textContent+=" · Invite a snail";
+    rain.className="primary";
+  }
   const dressButton=document.createElement("button");
   dressButton.className="ghost";dressButton.id="studio";dressButton.textContent="Season, weather & jar finish";
   $("sheet").lastElementChild.before(dressButton);dressButton.onclick=studioMenu;
@@ -1605,6 +1689,7 @@ $("menu").onclick = () => {
   sheet("menu",`<h2>Little Jar Worlds</h2>
     <button class="primary" id="life">Life in the jar</button>
     <button class="primary" id="shelf">Your shelf</button>
+    ${saveState.slot===0?'<button class="ghost" id="m-first">'+(guiding()?"Pause guide":"My first jar")+'</button>':""}
     ${native?`<button class="ghost" id="store">${full?"Restore purchases":"Full Game & restore"}</button><button class="ghost" id="privacy">Privacy · v${appVersion}</button>`:""}
     <button class="ghost" id="relax">Relax &amp; focus</button>
     <button class="ghost" id="views">Camera views</button>
@@ -1619,6 +1704,7 @@ $("menu").onclick = () => {
     <button class="ghost danger" id="m-new">Empty this jar</button>
     <button class="text" data-close>Close</button>`);
   if(native){$("store").onclick=()=>post("store");$("privacy").onclick=()=>post("privacy");}
+  if($("m-first"))$("m-first").onclick=$("first-jar").onclick;
   $("life").onclick=lifeMenu;
   $("shelf").onclick = shelf;
   $("relax").onclick=openRelax;
@@ -1838,6 +1924,7 @@ function frame(now) {
   sfx.rain(jar().weather===3?1:jar().weather===1?.5:stage.mood.rain);
   sfx.record(dt, !replay && (habitat?.facts.music || (relaxing && saveState.music)), stage.moodIndex);
   stage.update(dt);
+  lessonFrame();
   PROP_UNIFORMS.uSeason.value=jar().season||0;
   GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
   if(contactDirty){paintContact(props,PROPS);contactDirty=false;}
