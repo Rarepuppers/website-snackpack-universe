@@ -27,6 +27,9 @@ try {
     const shot=async label=>p.screenshot({path:resolve(dir,id+'-'+label+'.png')});
     await p.waitForSelector('#guide-mode:not(:empty)');
     if(await p.locator('#pause-sheet').isVisible())await tap('#sheet-close');
+    const bounds=await p.locator('.masthead').boundingBox();
+    assert.equal(bounds.y,4);
+    assert.ok(bounds.height<155);
     await shot('tasks');
     await tap('h1');
     await p.waitForSelector('#panel[data-page=snapshot]');

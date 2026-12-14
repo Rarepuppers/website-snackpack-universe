@@ -33,6 +33,12 @@ button:focus-visible { outline: 3px solid #aa5b2a; outline-offset: 3px; }
   background: var(--paper);
   box-shadow: 0 7px 0 #7f633818, 0 13px 26px #6d553924;
 }
+.native-game .masthead {
+  inset-block-start: 4px;
+  padding-block: 7px;
+  row-gap: 5px;
+}
+.native-game .quick {padding-top: 3px}
 .heading { min-width: 0; }
 .location { color: #775331; font-weight: 800; font-size: 10px; letter-spacing: .135em; text-transform: uppercase; }
 h1, h2 { font-family: Georgia, serif; letter-spacing: -.045em; line-height: .98; margin: 3px 0 0; }

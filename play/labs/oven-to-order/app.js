@@ -86,6 +86,8 @@ let showedDriveThruMeal=false;
 let greetedCritic=false;
 let audioAcknowledged=false;
 const native=Boolean(globalThis.OVEN_NATIVE);
+// The native WebView already sits inside the host's SafeAreaView.
+document.body.classList.toggle('native-game',native);
 let fullGame=native && globalThis.OVEN_ACCESS===true;
 const routesFor=id=>id==='bakery' || (Object.hasOwn(shops,id) && (reviewShops || fullGame));
 const canEquip=id=>native && id==='golden_tray' ? fullGame : earned(id,progress);
