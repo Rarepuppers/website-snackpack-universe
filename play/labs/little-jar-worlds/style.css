@@ -232,3 +232,10 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 .finishes button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #413920}
 .plant-row progress {width:100%;height:9px;accent-color:var(--moss)}
 .sheet[data-kind=sounds] button[aria-pressed=true] {background:#eaf1d8}
+.rank-medal {
+  float:right; position:relative; width:64px; height:64px; margin:0 3px 14px 12px;
+  border:4px double var(--metal); border-radius:50%;
+  background:radial-gradient(circle at 36% 26%,#fffbe8,var(--enamel) 61%,var(--metal));
+  box-shadow:0 3px 0 var(--metal),0 6px 7px #41241624;
+}
+.rank-medal img {width:100%;height:100%;object-fit:contain;transform:scale(1.22)}

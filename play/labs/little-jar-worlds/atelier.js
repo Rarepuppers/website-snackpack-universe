@@ -61,9 +61,18 @@ export function studio({add,ball,slab,drum,loop,legs,jar,petal,daisyHead,food,pl
       drum(0,h/2,0,.009,h,leaf);
       cir(count,.013,(x,z,i,a)=>{
         petal(a,x,h*.26+i*.005,z,.08,.03,tilt,i%2?leaf:"#8abe62");
-        ball(x*2,h,z*2,.018,.039,.018,c,-x*32);
+        const size=id==="hibiscus"?.049:id==="iris"?.038:.029;
+        const radius=id==="iris"?.022:size*.91;
+        const dx=radius*Math.sin(a),dz=radius*Math.cos(a);
+        ball(dx,h,dz,size*.85,id==="iris"?.047:.018,size*.85,c,-Math.sin(a)*.36);
+        if(id==="iris")ball(1.75*dx,h-.026,1.75*dz,.019,.027,.019,"#a89bfc");
+        if(id==="hibiscus"&&i%2===0)round(dx*.41,h+.018,dz*.41,.011,"#bc344e");
       });
-      round(0,h+.015,0,.021,sun);
+      round(0,h+.015,0,.016,sun);
+      if(id==="hibiscus"){
+        drum(0,h+.039,0,.004,.051,pink);
+        cir(5,.008,(x,z)=>round(x,h+.066,z,.006,sun));
+      }
     },plant);
   }
   bloom("starflower","Starflower",.16,5,cream,-.6);
@@ -116,7 +125,26 @@ export function studio({add,ball,slab,drum,loop,legs,jar,petal,daisyHead,food,pl
   add("archrock","Natural arch",.185,()=>{for(const s of pair)rock(s*.115,.082,0,.063,.112,stone);rock(0,.181,0,.167,.053,maple)});
   add("nestbox","Tree hollow",.129,()=>{drum(0,.143,0,.119,.286,wood);drum(0,.291,0,.126,.015,maple);ball(0,.176,.111,.053,.068,.012,night);slab(0,.084,.128,.093,.012,.063,maple)});
   add("hammock","Hammock",.24,()=>{for(const s of pair)drum(s*.204,.11,0,.019,.22,wood);for(let i=-5;i<=5;i++)slab(.038*i,.09+.004*i*i,0,.043,.012,.134,i%2?jade:cream,.19*i)});
-  add("waterfall","Waterfall",.191,()=>{for(const s of pair)for(let i=0;i<3;i++)rock(s*.102,.062+i*.115,-.026,.081,.084,i%2?stone:night);slab(0,.33,-.045,.244,.059,.128,stone);for(let i=-2;i<=2;i++)ball(.028*i,.166,.047,.018,.188,.021,i%2?sky:"#b5f6e8");cir(9,.074,(x,z)=>round(x,.022,z+.059,.028,cream))});
+  add("waterfall","Waterfall",.191,()=>{
+    // Offset ledges and moss cushions break up the silhouette behind the cascade.
+    for(const [x,y,z,w,h,c] of [
+      [-.074,.072,0,.114,.088,"#57464a"],[.094,.056,-.02,.099,.076,"#504453"],
+      [-.096,.173,-.032,.087,.082,"#87726b"],[.061,.162,-.05,.111,.091,"#796565"],
+      [-.071,.261,-.055,.092,.07,"#574d59"],[.093,.244,-.04,.078,.056,"#665568"],
+      [-.043,.317,-.074,.113,.048,"#a48b78"]]){
+      rock(x,y,z,w,h,c);
+      rock(x-.011,y+h*.83,z+.012,w*.84,.029,"#537945");
+      rock(x+.024,y+h,z+.021,w*.48,.019,"#90b34a");
+    }
+    for(let i=-2;i<=2;i++){
+      const x=i*.016;
+      ball(x-.018,.292,.029,.013,.085,.021,i%2?"#62bcc3":"#c4fdef",-.15);
+      ball(x,.202,.051,.013,.067,.017,i%2?"#9de7e0":"#5db4bd",-.07);
+      ball(x,.092,.083,.018,.086,.019,i%2?"#88dfde":"#52adb9",.076);
+    }
+    for(let i=0;i<11;i++)round(.013*i-.061,.029+.013*Math.sin(i*2),.108+.013*Math.cos(i),.015+i%3*.003,i%2?"#effff9":"#b4f1ed");
+    for(let i=0;i<7;i++)petal(i*.58,.102,.288,-.036,.054,.016,-.54,i%2?leaf:"#8cab3d");
+  });
   add("lookout","Lookout",.197,()=>{legs(.112,.329,.095);slab(0,.34,0,.321,.025,.226,maple);slab(0,.397,-.1,.321,.026,.023,wood)},{sockets:[[0,.353,0]]});
   add("ladderpole","Climbing pole",.094,()=>{drum(0,.218,0,.023,.436,wood);for(let i=0;i<7;i++)slab(0,.056+i*.056,.022,.16,.014,.026,maple,0,i*.48)});
   add("windsock","Windsock",.188,()=>{drum(-.12,.19,0,.011,.38,wood);for(let i=0;i<6;i++)slab(-.096+i*.045,.343-.003*i*i,0,.048,.097-.011*i,.042,i%2?cream:red,-.12*i)});

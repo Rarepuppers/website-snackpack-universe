@@ -361,7 +361,7 @@ export class Stage {
       fragmentShader: `#include <packing>
         varying vec2 vUv; uniform sampler2D src, bloom, depth; uniform vec2 texel; uniform float near, far, focus, sharp, blur, exposure, sat, time; uniform vec3 grade;
         float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(depth, uv).x, near, far); }
-        float coc(vec2 uv){ float z = viewZ(uv); return clamp(sharp>0.?max(0.,abs(z-focus)-sharp)*23.:abs(1.0 / focus - 1.0 / z) * 95.0, 0.0, 9.0); }
+        float coc(vec2 uv){ float z = viewZ(uv); return clamp(sharp>0.?max(0.,abs(z-focus)-sharp)*23.:max(0.,abs(z-focus)-.88)*95./max(.1,focus*z), 0.0, 9.0); }
         void main(){
           vec4 s0 = texture2D(src, vUv);
           float r = coc(vUv) * blur * clamp(s0.a, 0.0, 1.0); // alpha < 1 only on the glass edges, which stay sharp
@@ -407,6 +407,7 @@ export class Stage {
   setPost(on) {
     if (on && !this.rtMain) this.buildPost();
     this.post = on;
+    this.renderer.shadowMap.autoUpdate=!on;
     this.setGlassMode(on); // the refracting glass only works with the render targets
     this.resize();
   }

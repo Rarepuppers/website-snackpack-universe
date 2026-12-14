@@ -1,3 +1,4 @@
+import {unfurl,flowerFrame,spray} from "./flourish.js";
 import {flourishes} from "./moments.js";
 import {colony,neighbours,patches,plate,broodStage,broodNames,broodNext,syncBrood} from "./neighbours.js";
 import {paintContact,shadeFloor} from "./contact.js";
@@ -65,6 +66,7 @@ stage.scene.add(jarRoot);
 let RIM = rimSockets();
 let pond = new Pond(ground);
 const wildlife = new Wildlife(stage, ground, pond);
+const cascade=spray(THREE,stage.scene);
 const runners=climbingVines(THREE,stage.scene);
 let refreshRunners=true;
 const drawNursery=nurseryScene(THREE,stage.scene,animal);
@@ -91,7 +93,8 @@ for (let k = 1; k <= SHELLS; k++) {
       .replace("#include <color_fragment>", "#include <color_fragment>\nvec2 cq = vWp.xz * 18.0; vec2 ci = floor(cq), cf = fract(cq); cf = cf * cf * (3.0 - 2.0 * cf);\nfloat clump = mix(mix(mh(ci), mh(ci + vec2(1, 0)), cf.x), mix(mh(ci + vec2(0, 1)), mh(ci + vec2(1, 1)), cf.x), cf.y);\nfloat n = mh(vWp.xz * 340.0);\nif (vMoss < 0.5 || n < shell * (0.7 + 0.35 * (1.0 - clump))) discard;\ndiffuseColor.rgb *= mix(vec3(0.85, 0.95, 0.75), vec3(1.12, 1.08, 0.72), clump) * (0.5 + 0.8 * shell);");
     shadeFloor(sh,"vWp");
   };
-  const mesh = new THREE.Mesh(ground.surfaceGeo, m);
+  const mesh = new THREE.Mesh(ground.mossGeo, m);
+  ground.shells.push(mesh);
   mesh.receiveShadow = true;
   mesh.userData.noPick = true;
   ground.group.add(mesh);
@@ -840,7 +843,9 @@ function buildTray() {
   markTool();
   refreshTray();
 }
-let thumbs, trayFilter="All";
+import {trayArt} from "./tray-art.js";
+const thumbs={...trayArt};
+let trayFilter="All";
 function filterTray() {
   const ids=available();
   const placed=new Map();
@@ -870,7 +875,6 @@ function filterTray() {
 function refreshTray() {
   const pt = $("tools-props");
   pt.replaceChildren();
-  thumbs ||= {};
   const missing = available().filter(id=>!thumbs[id]);
   if (missing.length) Object.assign(thumbs,renderThumbs(missing));
   for (const id of available()) {
@@ -1007,6 +1011,7 @@ function rescan() {
   $("order").setAttribute("aria-label",story()?world().resident+"’s postcard":"Your shelf");
   if(!replay){
     habitat.facts.redBed=+(ground.coverage("clay")>0||ground.coverage("volcanic")>0);
+    habitat.falls=habitat.of("waterfall");
     settle(jar(),habitat,growthTime());refreshRunners=true;
     tinyActors.settle(ground,pond,habitat);
     surveyNow=evidence(slotType(),habitat,pond);
@@ -1689,6 +1694,7 @@ function cabinet(){
   if(missing.length)Object.assign(thumbs,renderThumbs(missing));
   const found=specimens[saveState.newFind];delete saveState.newFind;
   sheet("cabinet",`<p class="eyebrow">Naturalist rank ${rank+1} of ${ranks.length}</p>
+    <div class="rank-medal" style="--metal:${finishes[rank][2]};--enamel:${finishes[rank][1]}" aria-hidden="true"><img alt="" src="${thumbs[["clover","buttons","lotus","glasses","nestbox","frog","orchid","tree","globe","star"][rank]]}"></div>
     <h2>${ranks[rank]}</h2>
     ${found?'<p class="card-text">New keepsake · '+found[0]+'</p>':""}
     <p class="note">${book.finds.length} of ${specimens.length} keepsakes · ${book.grown.length} mature plant type${book.grown.length===1?"":"s"}. ${rank<ranks.length-1?"Find any new keepsake to unlock "+finishes[rank+1][0]+".":"All shelf colours are yours."}</p>
@@ -2137,7 +2143,8 @@ fpsEl.hidden = !showFps;
 const perf = { frames: 0, time: 0, worst: 0, samples: [] };
 function frame(now) {
   if(suspended||document.hidden){last=now;requestAnimationFrame(frame);return;}
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const elapsed=Math.max(0,(now-last)/1000);
+  const dt=Math.min(.05,elapsed); last=now;
   if(shelfView){shelfView.draw(now);return requestAnimationFrame(frame);}
   if (replay) stepReplay(dt);
   // pour at a fixed 60 ticks a second so the log replays exactly
@@ -2178,10 +2185,15 @@ function frame(now) {
       obj.visible=ageTime>=rec.planted;contactDirty=true;
     }
     if (rec.mists && (grow || rec.stage == null || replay?.view && rec.stage!==growth(rec,ageTime))) {
+      const prior=rec.stage;
       rec.stage = growth(rec,ageTime);
-      setGrowth(obj,rec.t,rec.stage,rec.sc*(rec.wild && rec.stage===2?1.24:1));
-      if(rec.parent)patternLeaves(obj,rec.pattern);
+      if(prior!=null&&rec.stage>prior&&!saveState.reduced&&!replay)unfurl(obj,rec.t,prior,now/1000);
+      if(prior!==rec.stage){
+        setGrowth(obj,rec.t,rec.stage,rec.sc*(rec.wild && rec.stage===2?1.24:1));
+        if(rec.parent)patternLeaves(obj,rec.pattern);
+      }
     }
+    if(obj.userData.flourish)flowerFrame(obj,now/1000,saveState.reduced||replay);
     if(rec.t==="rockrose"||rec.t==="marigold"){
       const bloom=rec.p==null&&(rec.t==="rockrose"?
         stage.moodIndex===1 && ground.topMaterialAt(rec.x,rec.z)==="clay":
@@ -2212,6 +2224,7 @@ function frame(now) {
   if(refreshRunners||grow||replay||changed){
     runners(props,habitat,replay||changed||!habitat);refreshRunners=!!(replay||changed);
   }
+  cascade(habitat?.falls||[],props,t,changed||saveState.reduced||replay);
   drawNursery(jar(),habitat,pond,ground,ageTime,saveState.reduced?0:t,replay||changed);
   field(jar(),props,habitat,surveyNow,pond,saveState.reduced?0:t,ageTime,replay&&!replay.view);
   if (!replay && habitat) {
@@ -2241,9 +2254,10 @@ function frame(now) {
   if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
   // frame timing
-  perf.frames++; perf.time += dt; perf.worst = Math.max(perf.worst, dt);
+  perf.frames++; perf.time += elapsed; perf.worst = Math.max(perf.worst, elapsed);
   if (perf.time >= 1) {
     const fps = perf.frames / perf.time;
+    if(perf.samples.length===60)perf.samples.shift();
     perf.samples.push(fps);
     if (showFps) fpsEl.textContent = `${fps.toFixed(0)} fps · worst ${(perf.worst * 1000).toFixed(0)} ms · ${stage.post ? "best" : "fast"} · ${stage.renderer.info.render.calls} calls · ${(stage.renderer.info.render.triangles / 1000).toFixed(0)}k tris`;
     // slow phone: drop the post effects once, early on

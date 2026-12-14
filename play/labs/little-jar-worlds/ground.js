@@ -198,6 +198,12 @@ export class Ground {
     g.setAttribute("mats", new THREE.BufferAttribute(mats, 4));
     g.setIndex(idx);
     this.surfaceGeo = g;
+    // Share the live vertex buffers but submit only triangles touching moss.
+    const shells=this.mossGeo=new THREE.BufferGeometry();
+    for(const [name,attr] of Object.entries(g.attributes))shells.setAttribute(name,attr);
+    shells.setIndex(new THREE.BufferAttribute(new Uint16Array(idx.length),1));
+    shells.setDrawRange(0,0);
+    this.shells=[];
     const sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
     // Surface detail by material: sand sparkles in the sun, pebbles read as
     // little stones, soil has crumbs, and everything but moss darkens in rain.
@@ -293,7 +299,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
     const pebCols = ["#a7a199", "#8a847b", "#c9c2b5", "#6f6a62", "#b59d82", "#d8d2c4", "#7d8a8c"].map((c) => new THREE.Color(c));
     for (let i = 0; i < this.pebMax; i++) this.pebbles.setColorAt(i, pebCols[Math.floor(rnd(i * 13 + 5) * pebCols.length)]);
     // tufts: clover (3 round leaves) and grass blades, swaying like plants
-    const parts = [], leafG = new THREE.SphereGeometry(1, 8, 5);
+    const parts = [], leafG = new THREE.SphereGeometry(1, high?6:5, high?4:3);
     for (let k = 0; k < 3; k++) { const a = k * 2.094; const lg = leafG.clone(); lg.scale(0.011, 0.003, 0.011); lg.translate(Math.sin(a) * 0.01, 0.018, Math.cos(a) * 0.01); parts.push(lg); }
     const stem = new THREE.CylinderGeometry(0.0015, 0.002, 0.018, 4); stem.translate(0, 0.009, 0); parts.push(stem);
     const clover = mergeParts(parts);
@@ -401,6 +407,17 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
     this.surfaceGeo.computeVertexNormals();
     this.surfaceGeo.computeBoundingSphere();
     this.surfaceGeo.computeBoundingBox();
+    const shells=this.mossGeo,source=this.surfaceGeo.index.array,target=shells.index.array;
+    let end=0;
+    for(let i=0;i<source.length;i+=3){
+      const a=source[i],b=source[i+1],c=source[i+2];
+      if(moss[a]||moss[b]||moss[c]){target[end++]=a;target[end++]=b;target[end++]=c}
+    }
+    shells.setAttribute("normal",this.surfaceGeo.attributes.normal);
+    shells.boundingSphere=this.surfaceGeo.boundingSphere;
+    shells.setDrawRange(0,end);
+    shells.index.needsUpdate=true;
+    for(const mesh of this.shells)mesh.visible=end>0;
 
     // strata texture: CylinderGeometry u runs from +z clockwise seen from above
     const d = this.wallData; d.fill(0);

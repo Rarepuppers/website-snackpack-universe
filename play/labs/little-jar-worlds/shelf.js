@@ -127,7 +127,7 @@ export function liveShelf(renderer,tiles,records,tint,reduced,now=Date.now()){
   rt.texture.colorSpace=T.SRGBColorSpace;
   const camera=new T.OrthographicCamera(-1.46,1.46,1.59,-1.59,.1,20);
   camera.position.set(0,3.7,6);camera.lookAt(0,1.12,0);
-  const buffer=new Uint8Array(W*H*4), cache=new Map();
+  const buffer=new Uint8Array(W*H*4), cache=new Map(), frame=new ImageData(W,H);
   let index=0,next=0;
   function draw(ms){
     if(ms<next || !tiles.length)return;
@@ -140,11 +140,12 @@ export function liveShelf(renderer,tiles,records,tint,reduced,now=Date.now()){
       const tile=cache.get(canvas);
       tile.animate(reduced?0:ms/1000);
       const prev=renderer.getRenderTarget();
+      renderer.info.reset();
       renderer.setRenderTarget(rt);
       renderer.render(tile.scene,camera);
       renderer.readRenderTargetPixels(rt,0,0,W,H,buffer);
       renderer.setRenderTarget(prev);
-      const ctx=canvas.getContext("2d"), frame=ctx.createImageData(W,H);
+      const ctx=canvas.getContext("2d");
       for(let y=0;y<H;y++)frame.data.set(buffer.subarray(y*W*4,(y+1)*W*4),(H-1-y)*W*4);
       ctx.putImageData(frame,0,0);
       break;

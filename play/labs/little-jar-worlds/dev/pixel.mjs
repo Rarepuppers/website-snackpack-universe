@@ -14,8 +14,9 @@ fs.mkdirSync(out,{recursive:true});
 const adb=(...args)=>execFileSync("adb",args,{encoding:"utf8",timeout:15000}).trim();
 const server=http.createServer((req,res)=>{
   const file=new URL(req.url,"http://localhost").pathname.slice(1);
+  if(file==="favicon.ico"){res.writeHead(204);res.end();return;}
   if (!/^([\w-]+\.js|index\.html|style\.css|vendor\/(three\.module\.min|utils\/BufferGeometryUtils)\.js)$/.test(file) || !fs.existsSync(path.join(root,file))) {
-    res.writeHead(404); res.end(); return;
+    console.warn("Missing test resource",file);res.writeHead(404); res.end(); return;
   }
   res.setHeader("Content-Type",file.endsWith("html")?"text/html":file.endsWith("css")?"text/css":"text/javascript");
   const src=fs.readFileSync(path.join(root,file));
@@ -27,7 +28,7 @@ let page, browser, debug, reverse;
 try {
   adb("reverse","--no-rebind","tcp:"+port,"tcp:"+port);
   reverse=true;
-  adb("shell","am","start","-a","android.intent.action.VIEW","-d",origin+"/index.html?q=low","com.android.chrome");
+  adb("shell","am","start","-a","android.intent.action.VIEW","-d",origin+"/index.html?q="+(process.env.JAR_PROFILE?process.argv[3]||"low":"low"),"com.android.chrome");
   await new Promise(r=>setTimeout(r,1800));
   const pid=adb("shell","pidof","com.android.chrome").split(" ")[0];
   const suffix=adb("shell","cat","/proc/net/unix").includes("@chrome_devtools_remote_"+pid) ? "_"+pid : "";
@@ -38,8 +39,13 @@ try {
   const errors=[];
   page.on("pageerror",err=>errors.push(err.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,300));});
-  page.setDefaultTimeout(16000);
+  page.setDefaultTimeout(process.env.JAR_PROFILE?60000:16000);
   await page.waitForFunction(()=>window.__ljw&&!document.hidden);
+  if(process.env.JAR_PROFILE){
+    const {profile}=await import("./performance.mjs");
+    await profile(page,out,Number(process.env.JAR_PROFILE));
+    if(errors.length)throw Error(errors.join("; ").slice(0,250));
+  }else{
   await chapters(page,out);
   const mode=process.argv[3]||"high";
   await page.goto(origin+"/index.html?q="+mode);
@@ -83,6 +89,7 @@ try {
   console.log(report,errors);
   fs.writeFileSync(path.join(out,"metrics.json"),JSON.stringify({report,errors},null,2));
   if(errors.length) throw Error("Device page errors");
+  }
 } finally {
   if(page && page.url().startsWith(origin+"/")) await page.close().catch(()=>{});
   await browser?.close().catch(()=>{});
