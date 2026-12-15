@@ -35,6 +35,18 @@
     repeating-linear-gradient(90deg, rgba(31,143,119,0.08) 0 36px, transparent 36px 72px);
   box-shadow: var(--shadow);
 }
+.trivia-card.is-finished {
+  min-height: 0;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #1b6370, #102945 78%);
+  color: white;
+}
+.is-finished .trivia-topline, .is-finished .trivia-actions,
+.is-finished ~ .trivia-hint-row { display: none; }
+.is-finished .trivia-question { margin: 6px 0; color: white; }
+.trivia-ticket img { display: block; width: min(54%, 204px); height: auto; margin: auto; }
+.trivia-summary { margin: 0 0 12px; color: #caf7ef; font-weight: 700; }
+#trivia-replay { background: #ffda61; border-color: #ffda61; color: #102945; min-height: 44px; }
 .category-controls {
   display: flex;
   flex-wrap: wrap;
@@ -414,7 +426,17 @@
             <span class="trivia-topic" id="trivia-topic">Rules</span>
             <div class="trivia-meter" aria-hidden="true"><span id="trivia-meter"></span></div>
           </div>
+          <template id="trivia-art">
+            <picture class="trivia-ticket">
+              <source srcset="ticket.webp" type="image/webp">
+              <img src="ticket.png" width="408" height="204" alt="">
+            </picture>
+          </template>
           <h2 class="trivia-question" id="trivia-question">Loading question...</h2>
+          <div id="trivia-result" hidden>
+            <p class="trivia-summary" id="trivia-summary"></p>
+            <button type="button" class="btn-game" id="trivia-replay" aria-describedby="trivia-question trivia-summary">Play again</button>
+          </div>
           <div class="trivia-options" id="trivia-options"></div>
           <div class="trivia-inline-hint" id="trivia-hint-text" hidden aria-live="polite"></div>
           <div class="trivia-actions">
@@ -562,6 +584,9 @@
   var hintBtn = document.getElementById("trivia-hint");
   var hintTextEl = document.getElementById("trivia-hint-text");
   var nextBtn = document.getElementById("trivia-next");
+  var resultEl = document.getElementById("trivia-result");
+  var replayBtn = document.getElementById("trivia-replay");
+  var cardEl = document.querySelector(".trivia-card");
   var newBtn = document.getElementById("trivia-new");
   var historyEl = document.getElementById("trivia-history");
   var badgePopEl = document.getElementById("trivia-badge-pop");
@@ -832,6 +857,10 @@
     score = 0;
     streak = 0;
     history = [];
+    cardEl.classList.remove("is-finished");
+    resultEl.hidden = true;
+    var ticket = cardEl.querySelector(".trivia-ticket");
+    if (ticket) ticket.remove();
     answered = false;
     hintUsed = false;
     statusEl.className = "game-status";
@@ -972,7 +1001,13 @@
   function finish() {
     current = null;
     questionEl.textContent = "Full time: " + score + " points";
-    topicEl.textContent = "Finished";
+    var correct = history.filter(function (value) { return value !== "wrong"; }).length;
+    var fast = history.filter(function (value) { return value === "fast"; }).length;
+    var summary = correct + " of " + history.length + " correct, " + fast + " fast";
+    resultEl.querySelector(".trivia-summary").textContent = summary;
+    questionEl.before(document.getElementById("trivia-art").content.cloneNode(true));
+    cardEl.classList.add("is-finished");
+    resultEl.hidden = false;
     optionsEl.innerHTML = "";
     nextBtn.disabled = true;
     hintBtn.disabled = true;
@@ -981,6 +1016,7 @@
     statusEl.className = "game-status";
     statusEl.textContent = "Sprint complete. Best score: " + best + ".";
     roundEl.textContent = settings[difficulty].count + "/" + settings[difficulty].count;
+    badgePopEl.classList.remove("is-visible");
     if (score >= 1450) showBadge("goldenBoot", "Trivia sprint");
     if (window.SnackPack && score >= 1450) {
       window.SnackPack.celebrate({
@@ -995,10 +1031,16 @@
       headline: "Scored " + score + " points",
       stats: [difficulty.charAt(0).toUpperCase() + difficulty.slice(1) + " · " + settings[difficulty].count + " questions"]
     });
+    replayBtn.focus({ preventScroll: true });
+    cardEl.scrollIntoView({ block: "center", behavior: "instant" });
   }
 
   nextBtn.addEventListener("click", next);
   hintBtn.addEventListener("click", useHint);
+  replayBtn.addEventListener("click", function () {
+    reset();
+    optionsEl.querySelector("button").focus();
+  });
   newBtn.addEventListener("click", reset);
   document.querySelectorAll("[data-difficulty]").forEach(function (button) {
     button.addEventListener("click", function () {

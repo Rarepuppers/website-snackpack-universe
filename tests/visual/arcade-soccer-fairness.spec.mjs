@@ -37,6 +37,7 @@ test('soccer-trivia-sprint: a complete category sprint keeps unique questions an
   await page.locator('#trivia-next').click();
  }
  await expect(page.locator('#trivia-question')).toContainText('Full time:');
+ await expect(page.locator('.trivia-summary')).toContainText('12 of 12 correct');
  await expect(page.locator('#trivia-streak')).toHaveText('12');expect(errors).toEqual([]);
 });
 test('soccer-trivia-sprint: expired questions cannot earn a late correct answer',async({page})=>{
