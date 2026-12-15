@@ -109,3 +109,23 @@ test("Weekly five rolls over on Monday UTC", async ({page})=>{
   await expect(page.locator("#gk-week-note")).toContainText("2026-12-21");
   await expect(page.locator("#gk-status")).not.toHaveText(opening);
 });
+
+for (const [scenario, kicks, result] of [
+  ["unreachable lead after a save","LRLRLR","You win the shootout 3–0"],
+  ["unreachable lead after a kick","LRLRRRL","You win the shootout 3–0"],
+  ["CPU clinch","RLRLRL","computer wins 3–0"],
+  ["sudden death allows a reply and another pair","RRRRRRRRRRLLLR","You win the shootout 2–1"]
+]) {
+  test("Penalty Shootout " + scenario, async ({page})=>{
+    // Commit both CPU choices to the right and disable chance deflections.
+    await page.addInitScript(()=>{ Math.random=()=>0.99; });
+    await page.goto("/play/penalty-shootout/");
+    for(const dir of kicks){
+      await page.locator('#pk-pad [data-dir="'+dir+'"]').click({timeout:2000});
+      await page.clock.runFor(1650);
+    }
+    await expect(page.locator("#pk-status")).toContainText(result);
+    await expect(page.locator("#pk-pad button:enabled")).toHaveCount(0);
+    await expect(page.locator(".pk-dot.current")).toHaveCount(0);
+  });
+}

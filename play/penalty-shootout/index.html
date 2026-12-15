@@ -104,7 +104,7 @@
   "step": [
     { "@type": "HowToStep", "name": "Take your kick", "text": "On your turn to shoot, aim left, centre, or right. If the keeper dives the wrong way, you score." },
     { "@type": "HowToStep", "name": "Save the kick", "text": "On defence, pick which way to dive. Guess the same direction as the striker to make the save." },
-    { "@type": "HowToStep", "name": "Win the shootout", "text": "Each side takes five penalties; whoever has scored more wins. If it's level, it goes to sudden death." }
+    { "@type": "HowToStep", "name": "Win the shootout", "text": "Each side gets up to five kicks. An unbeatable lead ends the shootout. If it's level, it goes to sudden death." }
   ]
 }
 </script>
@@ -114,7 +114,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Is this Penalty Shootout free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It plays free in your browser with no ads, no sign-in, and no download required." } },
-    { "@type": "Question", "name": "How does the shootout work?", "acceptedAnswer": { "@type": "Answer", "text": "It is best of five: you take a penalty, then dive to save one, and it goes to sudden death if the scores are level after five rounds each. Three difficulty levels change how well the keeper reads your side." } },
+    { "@type": "Question", "name": "How does the shootout work?", "acceptedAnswer": { "@type": "Answer", "text": "Take a penalty, then dive to save one. An unbeatable lead ends the shootout. A tie after five rounds leads to sudden death. Three difficulty levels change how well the keeper reads your side." } },
     { "@type": "Question", "name": "How do I play Penalty Shootout with a keyboard?", "acceptedAnswer": { "@type": "Answer", "text": "It is played with three buttons — Left, Centre and Right. Tab moves between them and Enter or Space commits, for both taking a penalty and diving to save." } },
     { "@type": "Question", "name": "Does my progress save?", "acceptedAnswer": { "@type": "Answer", "text": "Nothing is uploaded and there is no account. Anything the game remembers is stored on your own device." } },
     { "@type": "Question", "name": "Can I play Penalty Shootout offline?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The site installs from your browser and keeps working with no connection: once you have opened a game it is cached on your device, so it loads and plays on a plane or a dead signal. There is no Android version of this one; it is web only." } }
@@ -289,14 +289,14 @@
   <section>
     <div class="shell seo-prose">
       <h2>How to play Penalty Shootout</h2>
-      <p>It's you against the computer in a classic football penalty shootout. Each side takes five penalty kicks, and whoever scores more wins. You play both roles every round: first you <strong>take a kick</strong>, then you <strong>try to save</strong> the computer's kick.</p>
-      <p>When you're shooting, choose a corner — left, centre, or right. The goalkeeper commits to a direction at the same moment; if they guess wrong, the ball hits the net. When you're saving, pick which way to dive — guess the same direction the striker shoots and you'll keep it out. After five kicks each, if the score is level, it goes to sudden death: one kick each per round until someone comes out ahead.</p>
+      <p>It's you against the computer in a classic football penalty shootout. Each side gets up to five kicks. The shootout ends as soon as one side can no longer catch up. First you <strong>take a kick</strong>, then you <strong>try to save</strong> the computer's kick.</p>
+      <p>When you're shooting, choose a corner — left, centre, or right. The goalkeeper picks a direction before you shoot. Even if you beat the keeper, you might hit the post or crossbar. When you're saving, pick which way to dive — guess the same direction the striker shoots and you'll keep it out. After five kicks each, if the score is level, it goes to sudden death: one kick each per round until someone comes out ahead.</p>
 
       <h3>Tips to win the shootout</h3>
       <ul>
         <li><strong>Mix up your corners.</strong> The keeper chooses before you kick. Harder levels more often anticipate your most-used direction from the last eight completed kicks, so vary your aim.</li>
         <li><strong>The centre is sneaky.</strong> Keepers often dive to a side, so straight down the middle can pay off.</li>
-        <li><strong>When saving, watch the rhythm.</strong> On harder levels the computer is a better shooter — trust your read and commit.</li>
+        <li><strong>When saving, watch the rhythm.</strong> The striker sometimes avoids the side they just picked. On harder levels, the keeper pays closer attention to your previous kicks.</li>
         <li><strong>Stay cool in sudden death.</strong> One save or one goal can settle it; don't get predictable when it matters most.</li>
       </ul>
 
@@ -307,7 +307,7 @@
       <h3>Frequently asked questions</h3>
       <div class="faq-list" style="margin-top:14px;">
         <details class="faq-item"><summary>Is Penalty Shootout free?</summary><p>Yes — it plays free in your browser with no ads, no sign-in, and nothing to install.</p></details>
-        <details class="faq-item"><summary>Do I shoot, save, or both?</summary><p>Both. Each round you take a penalty and then try to save the computer's penalty.</p></details>
+        <details class="faq-item"><summary>Do I shoot, save, or both?</summary><p>Both. You shoot first, then dive to save unless the result is already decided.</p></details>
         <details class="faq-item"><summary>What happens if it's a tie?</summary><p>After five kicks each, a level score goes to sudden death — one kick each per round until someone leads.</p></details>
         <details class="faq-item"><summary>Is this an official World Cup or FIFA game?</summary><p>No. It's an original SnackPack game with no affiliation to any official tournament or governing body — just a fun penalty shootout to play.</p></details>
       </div>
@@ -493,7 +493,7 @@
         d.classList.toggle("current", current);
         d.textContent = marks[result] || String(i + 1);
         d.setAttribute("role", "img");
-        d.setAttribute("aria-label", "Round " + (i + 1) + ", " + (descriptions[result] || (current ? "current kick" : "pending")));
+        d.setAttribute("aria-label", "Round " + (i + 1) + ", " + (descriptions[result] || (current ? "current kick" : phase === "over" ? "unused" : "pending")));
         el.appendChild(d);
       }
     }
@@ -557,7 +557,7 @@
       }
       renderTracks();
       draw();
-      schedule(startSave, 950);
+      schedule(clinched() ? finish : startSave, 950);
     });
   }
 
@@ -601,11 +601,15 @@
     });
   }
 
+  function clinched() {
+    // Sudden death always gives each side a kick.
+    if (round > 5) return youResults.length === cpuResults.length && you !== cpu;
+    return you > cpu + (5 - cpuResults.length) || cpu > you + (5 - youResults.length);
+  }
+
   function endRound() {
     busy = false;
-    // Both have taken `round` kicks now.
-    var decided = (round >= 5 && you !== cpu);
-    if (decided) { finish(); return; }
+    if (clinched()) { finish(); return; }
     round++;
     roundEl.textContent = round;
     phase = "shoot";
@@ -620,7 +624,7 @@
 
   function finish() {
     if (phase === "over") return;
-    phase = "over"; setPad(false);
+    phase = "over"; busy = false; setPad(false);
     bumpRecord(you > cpu);
     if (you > cpu) {
       statusEl.textContent = "You win the shootout " + you + "–" + cpu + "! 🏆";
