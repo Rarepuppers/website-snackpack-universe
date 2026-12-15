@@ -24,11 +24,13 @@
 <style>
 /* Word Search board (local styles). */
 .ws-wrap { display: grid; gap: 18px; }
-@media (min-width: 720px) { .ws-wrap { grid-template-columns: auto minmax(160px, 220px); align-items: start; justify-content: center; } }
+@media (min-width: 720px) { .ws-wrap { grid-template-columns: minmax(0, 440px) minmax(160px, 220px); align-items: start; justify-content: center; } }
 .ws-board {
   display: grid;
   gap: 2px;
-  background: rgba(32, 23, 19, 0.06);
+  background: #ece4d7;
+  isolation: isolate;
+  container-type: inline-size;
   padding: 8px;
   border-radius: 16px;
   width: min(100%, 440px);
@@ -38,35 +40,56 @@
   margin: 0 auto;
 }
 .ws-cell {
+  position: relative; min-width: 0; line-height: 1;
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: var(--surface-strong);
+  background: #fffdf8;
   font-family: var(--serif);
   font-weight: 600;
   font-size: clamp(0.8rem, 3.2vw, 1.15rem);
-  color: var(--ink);
+  font-size: clamp(11px, 4.6cqw, 20px);
+  color: #2b211c;
   text-transform: uppercase;
   cursor: pointer;
 }
-.ws-cell.sel { background: var(--gold); color: #2b1d08; }
-.ws-cell.found { background: var(--accent-soft); color: var(--accent); }
+/* A focused start must not lift its entire stripe above other letters. */
+.ws-cell.kbd-cursor { z-index: auto; }
+.ws-cell.kbd-cursor::after { z-index: 1; }
+.ws-cell.found { background: transparent; color: #103c34; }
+.ws-cell.sel { background: #b1e9ff; color: #071e36; box-shadow: inset 0 0 0 1px #1679a5; }
+.ws-cell.ws-start {
+  background: #78d4ff var(--trail-start-blank, none) 38% center / 150% 186% no-repeat;
+  color: #061c34; border-radius: 50%; box-shadow: inset 0 0 0 1px #064c86;
+}
+/* A rotated square anchors a continuous stripe below the letters. */
+.ws-trail { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ws-trail::before {
+  content: ""; position: absolute; top: 4%; left: 4%; height: 92%;
+  width: calc(92% + (100% + 2px) * var(--distance));
+  border-radius: 999px; background: #91e2c3; box-shadow: inset 0 0 0 1px #389577;
+  opacity: .87;
+}
 .ws-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 6px 8px;
   align-content: start;
   padding: 4px 0;
 }
 @media (min-width: 720px) { .ws-list { flex-direction: column; flex-wrap: nowrap; } }
 .ws-word {
+  padding: 3px 10px; border-radius: 99px; align-self: flex-start;
   font-family: var(--serif);
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--ink);
 }
-.ws-word.done { color: var(--muted); text-decoration: line-through; }
+.ws-word.done {
+  background: #ffe5aa var(--found-highlight, none) center / 117% 226% no-repeat;
+  color: #52360a; text-decoration: line-through;
+}
 .ws-theme-label {
   font-size: 0.8rem;
   font-weight: 700;
@@ -254,7 +277,7 @@
         <div>
           <span class="eyebrow">Snackpack Brain Games</span>
           <h2>Play Word Search offline. No ads.</h2>
-          <p>Every game has a free mode. Unlock more with one optional purchase.</p>
+          <p>Try Photo Jigsaw in the same app. Every game has a free mode. Unlock more with one optional purchase.</p>
           <ul class="funnel-points">
             <li><span data-game-count="vol1Ios">26</span> games on iPhone and iPad</li>
             <li><span data-game-count="vol1">25</span> games on Android</li>
@@ -385,6 +408,17 @@
   var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
   var boardEl = document.getElementById("ws-board");
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art || !art.wordGameTiles) return;
+    ["trail-start-blank", "found-highlight"].forEach(function (name) {
+      var png = art.wordGameTiles + name + ".png";
+      var image = new Image();
+      image.onload = function () { boardEl.parentElement.style.setProperty("--" + name, 'url("' + image.src + '")'); };
+      image.onerror = function () { image.onerror = null; image.src = png; };
+      image.src = art.webp(png);
+    });
+  });
   var listEl = document.getElementById("ws-list");
   var statusEl = document.getElementById("ws-status");
   var foundEl = document.getElementById("ws-found");
@@ -479,6 +513,8 @@
   }
 
   function build() {
+    dragging = pressAnchored = false;
+    anchor = -1;
     boardEl.style.gridTemplateColumns = "repeat(" + SIZE + ", 1fr)";
     boardEl.innerHTML = "";
     cells = [];
@@ -548,13 +584,27 @@
   }
 
   function clearSel() {
-    cells.forEach(function (el) { el.classList.remove("sel"); });
+    cells.forEach(function (el) { el.classList.remove("sel", "ws-start"); });
   }
 
   function highlight(path) {
     clearSel();
+    if (anchor !== -1) cells[anchor].classList.add("ws-start");
     if (!path) return;
     path.forEach(function (i) { cells[i].classList.add("sel"); });
+  }
+
+  function markFound(path) {
+    path.forEach(function (i) { if (cells[i]) cells[i].classList.add("found"); });
+    var a = path[0], b = path[path.length - 1];
+    if (!cells[a] || !cells[b] || a === b) return;
+    var dx = b % SIZE - a % SIZE, dy = Math.floor(b / SIZE) - Math.floor(a / SIZE);
+    var stripe = document.createElement("span");
+    stripe.className = "ws-trail";
+    stripe.setAttribute("aria-hidden", "true");
+    stripe.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
+    stripe.style.setProperty("--distance", Math.hypot(dx, dy));
+    cells[a].appendChild(stripe);
   }
 
   function commit(path) {
@@ -570,7 +620,7 @@
     // Several words can start on the same letter. Score the word, not the cell.
     if (foundPaths[match]) return;
     foundPaths[match] = path.slice();
-    path.forEach(function (i) { cells[i].classList.add("found"); });
+    markFound(path);
     var label = listEl.querySelector('[data-word="' + match + '"]');
     if (label && !label.classList.contains("done")) {
       label.classList.add("done");
@@ -640,9 +690,17 @@
       // release the anchor so a release outside the grid can't jam input.
       if (lastCell !== -1 && lastCell !== anchor) commit(lineBetween(anchor, lastCell));
       else clearSel();
-      anchor = -1; pressAnchored = false;
+      // Returning to the starting letter can generate a click after release.
+      pressAnchored = lastCell === anchor;
+      anchor = -1;
     }
     // Otherwise it was a tap (no movement): keep anchor for tap-start/tap-end.
+  });
+
+  boardEl.addEventListener("pointercancel", function () {
+    dragging = pressAnchored = false;
+    anchor = -1;
+    clearSel();
   });
 
   // Tap-start / tap-end fallback (click second cell after a tap).
@@ -652,7 +710,8 @@
     // The first tap's own click: its pointerdown already set the anchor. This
     // used to fall through to "tapped anchor again: cancel", so tap-start /
     // tap-end could never select anything.
-    if (pressAnchored) { pressAnchored = false; return; }
+    if (pressAnchored && e.detail) { pressAnchored = false; return; }
+    pressAnchored = false;
     // A click with no press behind it (Enter on a focused cell) starts a word.
     if (anchor === -1) { anchor = i; highlight([i]); return; }
     if (!dragging && i !== anchor) {
@@ -715,7 +774,7 @@
       var path = s.foundPaths && s.foundPaths[word];
       if (!Array.isArray(path)) path = placements[word];
       foundPaths[word] = path;
-      path.forEach(function (i) { if (cells[i]) cells[i].classList.add("found"); });
+      markFound(path);
       var label = listEl.querySelector('[data-word="' + word + '"]');
       if (label) label.classList.add("done");
     });
