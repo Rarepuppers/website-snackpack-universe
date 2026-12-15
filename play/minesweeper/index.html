@@ -122,7 +122,7 @@
 <!-- /theme:generated -->
 <style>
 #ms-grid.flag-active { outline: 3px solid var(--accent); outline-offset: 2px; }
-#ms-grid .logic-start { background: #ffe79b; color: #382607; font-size: 18px; }
+#ms-grid .logic-start { background: #ffe79b; box-shadow: inset 0 -4px 0 #ca9133, inset 0 2px 0 #fff7cd; color: #382607; font-size: 18px; }
 #ms-logic { text-decoration: none; }
 </style>
 </head>
@@ -202,7 +202,7 @@
         <div>
           <span class="eyebrow">Snackpack Brain Games</span>
           <h2>Play Minesweeper offline. No ads.</h2>
-          <p>Every game has a free mode. Unlock more with one optional purchase.</p>
+          <p>Try Dominoes in the same app. Every game has a free mode. Unlock more with one optional purchase.</p>
           <ul class="funnel-points">
             <li><span data-game-count="vol1Ios">26</span> games on iPhone and iPad</li>
             <li><span data-game-count="vol1">25</span> games on Android</li>
@@ -635,14 +635,16 @@
     over = true;
     clearInterval(timer);
     for (var i = 0; i < rows * cols; i++) {
-      if (mineSet[i]) {
+      if (flags[i]) {
+        if (!mineSet[i]) cells[i].classList.add("is-wrong");
+        labelCell(i, mineSet[i] ? "Flagged mine" : "Incorrect flag");
+      } else if (mineSet[i]) {
         cells[i].classList.add("is-open", "is-mine");
         labelCell(i, "Mine");
-        if (!flags[i]) cells[i].textContent = "";
       }
     }
     cells[hit].classList.add("is-hit");
-    cells[hit].textContent = "";
+    labelCell(hit, "Mine hit");
     statusEl.textContent = "Boom! You hit a mine. Try again.";
     statusEl.className = "game-status game-status--lose";
     if (resume) resume.clear();
@@ -653,7 +655,7 @@
       over = true; won = true;
       clearInterval(timer);
       for (var i = 0; i < rows * cols; i++) {
-        if (mineSet[i] && !flags[i]) {
+        if (mineSet[i]) {
           cells[i].classList.add("is-flag");
           labelCell(i, "Flagged mine");
           cells[i].textContent = "";
