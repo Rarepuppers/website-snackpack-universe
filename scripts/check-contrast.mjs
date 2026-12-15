@@ -175,15 +175,6 @@ const PINNED_ON_PURPOSE = new Set([
   ".sp-pause-overlay",
 ]);
 
-// These values are rendered at 24px+ and 700/800 weight, so WCAG's large-text
-// threshold applies. Keep this list explicit rather than guessing font size
-// from unrelated selectors.
-const LARGE_TEXT = new Set([
-  '.g2048-tile[data-v="128"]',
-  '.g2048-tile[data-v="256"]',
-  '.g2048-tile[data-v="512"]',
-]);
-
 // Elements that cannot contain text, so an inherited colour is meaningless.
 const IMAGE_ONLY = /(^|\s|>)(img|picture|svg|video)$/;
 
@@ -221,7 +212,7 @@ for (const stylesheet of stylesheets) {
     checked++;
     const r = ratio(fg, bg);
     const isPlay = stylesheet.replaceAll("\\", "/").endsWith("play/play.css");
-    const minRatio = isPlay && !LARGE_TEXT.has(selector) ? PLAY_MIN_RATIO : SITE_MIN_RATIO;
+    const minRatio = isPlay ? PLAY_MIN_RATIO : SITE_MIN_RATIO;
     if (r < minRatio) {
       failures.push({ stylesheet, selector, theme, ratio: r.toFixed(2), inherited: !colorDecl });
     }

@@ -72,6 +72,7 @@ const SHELL = [
   "/assets/studios-horizontal.webp",
   "/cloudflareinsights.js",
   "/play/play.css?v=13",
+  "/play/tiles/2048.webp",
   "/play/lit-card-table.css",
   "/play/table-art/classic-felt-wide.webp",
   "/play/table-art/classic-felt-tall.webp",

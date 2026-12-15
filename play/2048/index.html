@@ -123,6 +123,9 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <style>
+@media (max-width: 420px) {
+  .game-board-wrap { margin-inline: -14px; }
+}
 #g-board[data-swipe]::after {
   content: "↔  Swipe to slide";
   position: absolute; left: 50%; top: var(--cue-y); transform: translate(-50%, -50%);
@@ -221,7 +224,7 @@
         <div>
           <span class="eyebrow">Snackpack Brain Games</span>
           <h2>Play 2048 offline. No ads.</h2>
-          <p>Every game has a free mode. Unlock more with one optional purchase.</p>
+          <p>Try Dominoes in the same app. Every game has a free mode. Unlock more with one optional purchase.</p>
           <ul class="funnel-points">
             <li><span data-game-count="vol1Ios">26</span> games on iPhone and iPad</li>
             <li><span data-game-count="vol1">25</span> games on Android</li>
@@ -475,7 +478,10 @@
       var el = document.createElement("div");
       el.className = "g2048-tile";
       el.dataset.v = t.v;
-      el.textContent = t.v;
+      var number = document.createElement("span");
+      number.textContent = t.v;
+      number.style.setProperty("--digits", String(t.v).length);
+      el.appendChild(number);
       var p = pos(r, c);
       el.style.left = p.left;
       el.style.top = p.top;
