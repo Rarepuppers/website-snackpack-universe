@@ -267,6 +267,14 @@ function apply(ev, live = false) {
       if (live && !saveState.reduced) pop(p.obj);
       break;
     }
+    case "globe": {
+      const p=props.get(ev.id);
+      if(p && adjustable(p.rec.t) && Number.isInteger(ev.v) && globes[ev.v]){
+        p.rec.globe=ev.v;
+        p.obj.userData.glowMat?.emissive.set(globeColors[ev.v]||PROPS[p.rec.t].light.color);
+      }
+      break;
+    }
     case "mood": stage.setMood(ev.v, !live && !replay); if (live || replay) sfx.chime(); break;
   }
 }
@@ -831,7 +839,7 @@ function up(e) {
   }
   if (mode === "carry" || (carry && carry.fromTray)) { dropCarry(e.clientX, e.clientY); mode = null; press = null; return; }
   if (mode === "prop" && press && props.has(press.id)) tapProp(press.id);
-  else if (mode === "dial") { group++; push({ k: "mood", v: (stage.moodIndex + 1) % MOODS.length }); toast(MOODS[stage.moodIndex].name); }
+  else if (mode === "dial") { jar().sky="manual"; group++; push({ k: "mood", v: (stage.moodIndex + 1) % MOODS.length }); toast(MOODS[stage.moodIndex].name); }
   else if (mode === "pour") endPour();
   else if (mode === "orbit" && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) select(null);
   mode = null; press = null;
@@ -1426,8 +1434,58 @@ function albumEditor(){
     $("yes-print").onclick=capture;$("no-print").onclick=albumEditor;
   };
 }
+const globes=["Original","Warm","Neutral","Cool"];
+const globeColors=[null,"#ffaf57","#fff5dc","#acd9ff"];
+const adjustable=t=>["lantern","hanglantern","lamp","paper","fairy"].includes(t);
+const fixtures=()=>[...props.values()].map(p=>p.rec).filter(r=>r.isLight);
+function lightList(offset=0) {
+  const rows=fixtures();
+  sheet("fixtures",'<h2>Garden lights</h2><button class="ghost" id="batch">Turn all '+(rows.some(r=>r.on)?"off":"on")+'</button>'+
+    rows.map((r,i)=>{
+      const pos=props.get(r.id).obj.getWorldPosition(new THREE.Vector3());
+      const where=[pos.z<-.3?"Back":pos.z>.3?"Front":"Middle",pos.x<-.3?"left":pos.x>.3?"right":"centre"].join(" ");
+      thumbs[r.t] ||= renderThumbs([r.t])[r.t];
+      return `<button class="entry" data-switch="${i}" aria-pressed="${r.on}"><span><img alt="" src="${thumbs[r.t]}"></span>
+        <div><b>${PROPS[r.t].name} · ${r.on?"On":"Off"}</b><br>${where}</div></button>`+
+        (adjustable(r.t)?`<button class="ghost" data-globe="${i}">Globe · ${globes[r.globe||0]} ↻</button>`:"");
+    }).join("")+'<button class="text" id="back-light">Back to light</button><button class="text" data-close>Done</button>');
+  $("sheet").scrollTop=offset;
+  $("back-light").onclick=chooseMood;
+  const toggle=list=>{
+    group++;
+    for(const r of list)push({k:"tap",id:r.id});
+    lightList($("sheet").scrollTop);
+  };
+  $("batch").onclick=()=> {
+    const lit=rows.filter(r=>r.on);
+    toggle(lit.length?lit:rows);
+  };
+  for(const b of $("sheet").querySelectorAll("[data-switch]"))b.onclick=()=>toggle([rows[b.dataset.switch]]);
+  for(const b of $("sheet").querySelectorAll("[data-globe]"))b.onclick=()=>{
+    const r=rows[b.dataset.globe];
+    group++;
+    push({k:"globe",id:r.id,v:((r.globe||0)+1)%globes.length});
+    lightList($("sheet").scrollTop);
+  };
+}
+const skies={manual:"Story dial",clock:"Local time",sunrise:"Sunrise",moon:"Moonlight"};
 function chooseMood() {
-  sheet("mood",'<h2>Turn the dial</h2><p class="note">Choose the light for this jar. Tap a lantern in the garden to switch it on or off.</p>'+MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+'<button class="text" data-close>Back</button>');
+  const j=jar(), count=fixtures().length;
+  sheet("mood",`<h2>Turn the dial</h2><p class="note">Story · ${MOODS[stage.moodIndex].name}. Set the weather and invite visitors.</p><div class="menu-pair">`+
+    MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+
+    '</div>'+(count?`<button class="ghost" id="fixtures">Garden lights · ${count}</button>`:"")+
+    '<h3>Window light</h3><p class="note">Only changes the view. Rain and story goals stay the same. Local sunrise and sunset are approximate.</p><div class="menu-pair">'+
+    Object.entries(skies).map(([id,label])=>{
+      const active=id===(j.sky||"manual");
+      return `<button class="${active?"primary":"ghost"}" aria-pressed="${active}" data-sky="${id}">${label}</button>`;
+    }).join("")+
+    `</div><button class="ghost" id="bright" aria-pressed="${!!j.bright}">Bright editing · ${j.bright?"On":"Off"}</button><button class="text" data-close>Back</button>`);
+  if(count)$("fixtures").onclick=()=>lightList();
+  for(const b of $("sheet").querySelectorAll("[data-sky]"))b.onclick=()=>{
+    j.sky=b.dataset.sky;
+    save(); closeSheet(); updateOrder();
+  };
+  $("bright").onclick=()=>{j.bright=!j.bright;save();closeSheet();};
   if(guiding() && lessonItem==="mood"){
     const target=$("sheet").querySelector(story()?'[data-mood="2"]':'[data-mood="3"]');
     target.textContent+=story()?" · Invite a snail":" · Invite a firefly";
@@ -1437,7 +1495,7 @@ function chooseMood() {
   dressButton.className="ghost";dressButton.id="studio";dressButton.textContent="Season, weather & jar finish";
   $("sheet").lastElementChild.before(dressButton);dressButton.onclick=studioMenu;
   for (const b of document.querySelectorAll("[data-mood]")) b.onclick = () => {
-    group++; push({k:"mood",v:Number(b.dataset.mood)}); closeSheet(); updateOrder();
+    j.sky="manual"; group++; push({k:"mood",v:Number(b.dataset.mood)}); closeSheet(); updateOrder();
   };
 }
 $("mood").onclick = chooseMood;
@@ -1874,7 +1932,7 @@ function shelf() {
   };
 }
 // Relax is a temporary camera and lighting override, never a construction edit.
-let relaxUntil=0, priorMood, relaxAz;
+let relaxUntil=0, relaxAz;
 function openRelax() {
   sheet("relax",`<p class="eyebrow">A little quiet</p><h2>Relax with your jar</h2>${natureControl()}
     <button class="ghost" id="daylight">Follow local time · ${saveState.daylight?"on":"off"}</button>
@@ -1893,7 +1951,7 @@ function openRelax() {
   for (const b of document.querySelectorAll("[data-min]")) b.onclick=()=>{
     const minutes=Number(b.dataset.min);
     relaxUntil=minutes ? Date.now()+minutes*60000 : 0;
-    priorMood=stage.moodIndex; relaxAz=stage.orbit.az;
+    relaxAz=stage.orbit.az;
     sfx.unlock(); closeSheet(); relaxing=true;
     document.body.classList.add("relax"); stage.resize();
   };
@@ -1901,16 +1959,10 @@ function openRelax() {
 function updateRelax(dt) {
   if (relaxUntil && Date.now()>=relaxUntil) { stopRelax(); return; }
   if (!saveState.reduced) stage.orbit.az+=dt*.045;
-  if (saveState.daylight) {
-    const hour=new Date().getHours();
-    const mood=hour<6||hour>=21 ? 2 : hour<15 ? 0 : hour<18 ? 1 : 3;
-    if (stage.moodIndex!==mood) stage.setMood(mood);
-  }
 }
 function stopRelax() {
   relaxing=false;
   stage.orbit.az=relaxAz;
-  stage.setMood(priorMood,true);
   document.body.classList.remove("relax");
   stage.resize(); updateOrder();
 }
@@ -2073,7 +2125,7 @@ function gardenMenu(){
     <h3>View</h3>
     <div class="menu-pair"><button class="ghost" id="relax">Relax &amp; focus</button>
       <button class="ghost" id="views">Camera views</button>
-      <button class="ghost" id="lighting">Light · ${MOODS[stage.moodIndex].name}</button>
+      <button class="ghost" id="lighting">Light · ${jar().sky && jar().sky!=="manual"?skies[jar().sky]:MOODS[stage.moodIndex].name}</button>
       ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}</div>
     <h3>Explore</h3>
     <div class="menu-pair">
@@ -2271,6 +2323,8 @@ function frame(now) {
   ground.update();
   stage.reduced=saveState.reduced;
   if(relaxing) updateRelax(dt);
+  stage.setSky(relaxing && saveState.daylight?"clock":jar().sky,jar().bright,homeIds[slotType()]);
+  stage.ovenActive=false;
   if (!replay && changed && !carry && mode !== "pour") updateOrder();
   const ageTime = replay ? replay.clock : growthTime();
   const grow = ageTime - lastGrowth >= 1000 || !lastGrowth;
@@ -2311,6 +2365,7 @@ function frame(now) {
     }
     if(rec.t==="lily_pad" && pond.at(rec.x,rec.z) && !saveState.reduced && Math.floor((t+rec.id)/5)!==Math.floor((t+rec.id-dt)/5))pond.ripple(rec.x,rec.z);
     if (rec.t==="bridge" && pond.at(rec.x,rec.z)) obj.position.y=pond.at(rec.x,rec.z);
+    if(rec.t==="oven" && rec.on)stage.ovenActive=true;
     if (rec.t==="geode" || rec.t==="oven") setPropLight(obj,rec.on,stage.night,t);
     if(rec.t==="geode" && rec.on)obj.userData.glowMat.emissiveIntensity*=.33;
     if (def.resident || obj.userData.pop) {
@@ -2323,7 +2378,7 @@ function frame(now) {
     }
     if (def.light) {
       setPropLight(obj, rec.on, stage.night, t);
-      if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
+      if (rec.on) { const lp = obj.localToWorld(new THREE.Vector3(def.light.x || 0, def.light.y, 0)); lamps.push({ pos: lp, color: globeColors[rec.globe] || def.light.color, power: def.light.power, groundY: ground.heightAt(lp.x, lp.z) }); }
     }
   }
   if(refreshRunners||grow||replay||changed){
@@ -2750,7 +2805,7 @@ function layouts(){
       if(!save())return;
       const slot=full?saveState.jars.length:1;
       const record={worldId:"build",wide:id!=="woods"&&id!=="classic",name:garden?.name||({amber:"Amber Bend",classic:"Classic jar",wide:"Wide bowl",woods:"Fern clearing",wetland:"Still Water",fork:"Wide copy"})[id],stamps:[],recipes:[],log:id==="fork"?structuredClone(log):[]};
-      if(id==="fork"){record.waterTone=jar().waterTone;record.source=jar().source;for(const e of record.log)delete e.started;record.log[0].started=growthTime();}
+      if(id==="fork"){record.sky=jar().sky;record.bright=jar().bright;record.waterTone=jar().waterTone;record.source=jar().source;for(const e of record.log)delete e.started;record.log[0].started=growthTime();}
       if(full){
         saveState.jars.push(record);
         if(!switchJar(slot)){saveState.jars.pop();return;}

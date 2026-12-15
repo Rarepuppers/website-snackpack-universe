@@ -65,9 +65,10 @@ export const worlds = [
 const banks="branch boulder pod curlfern litter barktube".split(" ");
 const wetland="driftwood duckweed watermint cattail halflog waterbloom".split(" ");
 export function catalogue(slot, jars, all = false) {
+  const home=i=>jars.find((j,n)=>homeOf(j,n)===i);
   const items = worlds.flatMap((w,i)=>{
     if (slot !== 1 && i !== slot) return [];
-    const count = all && slot === 1 ? w.cards.length : jars.find((j,n)=>homeOf(j,n)===i)?.stamps?.length||0;
+    const count = all && slot === 1 ? w.cards.length : home(i)?.stamps?.length||0;
     const bonus=kits[i].filter(id=>{
       const meal=dishes.some(([,result])=>result===id);
       if(slot===1&&all)return true;
@@ -75,9 +76,9 @@ export function catalogue(slot, jars, all = false) {
     });
     return [...bonus,...w.starter,...w.cards.slice(0,count).flatMap(c=>c.gives)];
   });
-  if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("loaf"))) items.push("loaf");
-  if ((slot===1 && all) || ((slot===1 || slot===3) && jars[3].recipes?.includes("tart"))) items.push("tart");
-  const earned=i=>slot===1&&all || jars[i]?.stamps.length===6;
+  if ((slot===1 && all) || ((slot===1 || slot===3) && home(3)?.recipes?.includes("loaf"))) items.push("loaf");
+  if ((slot===1 && all) || ((slot===1 || slot===3) && home(3)?.recipes?.includes("tart"))) items.push("tart");
+  const earned=i=>slot===1&&all || home(i)?.stamps?.length===worlds[i].cards.length;
   if((slot===0||slot===1)&&earned(0))items.push(...banks,...wetland);
   if((slot===2||slot===1)&&earned(2))items.push("planter","pressframe");
   if((slot===3||slot===1)&&earned(3))items.push("dryer","teapot");

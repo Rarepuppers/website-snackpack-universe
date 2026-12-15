@@ -260,3 +260,8 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 #sheet button:focus-visible {outline:3px solid #396447;outline-offset:-3px}
 @media(max-height:680px),(orientation:landscape){.fern-banner{display:none}}
 @media(max-width:350px){#sheet[data-kind=menu] button,.nature button{padding:6px;font-size:14px}.jar-heading h2{font-size:20px}.nature{padding:6px}}
+
+#sheet[data-kind=mood] h3 {margin:4px 0 0}
+#sheet[data-kind=mood] .menu-pair button {font-size:14px;line-height:1.2}
+#sheet[data-kind=mood] [data-sky][aria-pressed=true] {background:#344e76;color:white}
+#sheet[data-kind=fixtures] [data-globe] {margin:-6px 0 6px 48px;font-size:14px}

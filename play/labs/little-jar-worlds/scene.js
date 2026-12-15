@@ -1,3 +1,4 @@
+import {skyAt, skyPalette, roomFill} from "./daylight.js";
 // Little Jar Worlds: renderer, room, jar, moods and post effects.
 // Quality tiers:
 //   high: HDR render target with MSAA; glass refracts what is behind it;
@@ -73,6 +74,8 @@ export class Stage {
     this.buildLights();
     this.room = new Room(this.scene);
     this.weights=new THREE.Vector4(1,0,0,0);
+    this.storyWeights=this.weights.clone();
+    this.palette=skyPalette(MOODS);
     bounce(this.room.wallMat,true,this.weights);
     this.buildDesk();
     this.buildJar();
@@ -102,6 +105,7 @@ export class Stage {
     // A broad reflection from the lit desk, facing the front of the jar.
     // It shares the mood weights and does not need a second shadow map.
     this.card = new THREE.DirectionalLight();
+    this.moonCard = new THREE.Color("#90beff");
     this.warmCard = new THREE.Color("#ffdfac");
     this.scene.add(this.card);
     this.scene.add(this.hemi, this.sun, this.sun.target);
@@ -460,19 +464,44 @@ export class Stage {
   }
   setMood(i, instant = false) {
     this.moodIndex = ((i % MOODS.length) + MOODS.length) % MOODS.length;
-    this.fromWeights=this.weights.clone();
+    this.fromWeights=this.storyWeights.clone();
     this.targetWeights=new THREE.Vector4(0,0,0,0).setComponent(this.moodIndex,1);
-    if(instant)this.weights.copy(this.targetWeights);
+    if(instant)this.storyWeights.copy(this.targetWeights);
     this.moodFrom = Stage.flat(this.mood);
     this.moodTo = MOODS[this.moodIndex];
     this.moodT = instant ? 1 : 0;
     if (instant) this.mood = this.blendMood(this.moodTo, this.moodTo, 1);
     return MOODS[this.moodIndex];
   }
+  get skyLight() { return this.visual || this.mood; }
+  setSky(mode,bright,home) {
+    this.bright=bright;
+    this.home=home;
+    // Cache only the current second. Backgrounded views catch up on the next frame.
+    const tick=mode==="clock"?Math.floor(Date.now()/1000):0;
+    if(this.skyMode===mode && this.skyTick===tick && this.skyReduced===this.reduced)return;
+    this.skyMode=mode;
+    this.skyTick=tick;
+    this.skyReduced=this.reduced;
+    if(!["clock","moon","sunrise"].includes(mode)){this.visual=null;return;}
+    const now=mode==="clock"?new Date(tick*1000):null;
+    const {from,to,mix}=mode==="clock" ?
+      skyAt(now.getHours()*60+now.getMinutes()+now.getSeconds()/60,this.reduced) :
+      {from:mode,to:mode,mix:0};
+    const [a,i]=this.palette[from], [b,j]=this.palette[to];
+    this.visual=this.blendMood(a,b,mix);
+    this.weights.set(0,0,0,0).setComponent(i,1-mix).setComponent(j,i===j?1:mix);
+  }
   applyMood() {
-    const m = this.mood;
+    const m = this.skyLight;
+    if(this.visual)m.rain=this.mood.rain;
+    else this.weights.copy(this.storyWeights);
     this.sun.color.copy(m.sun); this.sun.intensity = m.sunI;
-    this.sun.position.copy(m.sunDir).normalize().multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
+    // Keep the shadow, window glint, beam and desk reflection aligned.
+    const d=this.glassUniforms.sunDir.value.copy(m.sunDir);
+    if(this.home==="sunstone")d.y*=.78+.22*m.night;
+    d.normalize();
+    this.sun.position.copy(d).multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
     this.sun.target.position.set(0, 0.6, 0);
     this.hemi.color.copy(m.hemiSky); this.hemi.groundColor.copy(m.hemiGround); this.hemi.intensity = m.hemiI;
     this.card.color.copy(m.sun).lerp(m.hemiSky,.4).lerp(this.warmCard,m.night*.64);
@@ -483,18 +512,36 @@ export class Stage {
     this.sun.intensity*=.89;
     this.fill.color.set(["#ffe9c4","#ffba73","#ffce97","#91e6ee"][this.shape]||"#ffe9c4");
     this.fill.intensity =  .24+m.night * (this.shape===2 ? 1.85 : this.shape===3 ? 1.42 : this.shape===1 ? 1.18 : .68);
+    const accent=roomFill[this.home==="bakery" && this.ovenActive?"oven":this.home];
+    if(accent){
+      this.fill.color.set(accent[0]);
+      this.fill.intensity+=accent[1];
+    }
+    if(this.home==="cloud")this.sun.intensity*=.82;
+    if(this.visual && m.night>0){
+      this.card.color.lerp(this.moonCard,.85*m.night);
+      this.fill.color.lerp(this.moonCard,.55*m.night);
+    }
+    if(this.bright){
+      this.hemi.color.lerp(this.warmCard,.48);
+      this.hemi.intensity+=.85;
+      this.card.intensity+=.65;
+    }
     this.room.update(m, this.time);
     this.scene.fog.color.copy(m.fog);
     this.scene.background = this.scene.fog.color;
-    this.glassUniforms.sunDir.value.copy(m.sunDir).normalize();
     this.glassUniforms.sunCol.value.copy(m.sun).multiplyScalar(Math.min(1, m.sunI / 2));
     this.glassUniforms.rain.value = m.rain; this.glassUniforms.night.value = m.night;
     // caustics land on the desk on the far side of the jar from the sun
-    const d = m.sunDir.clone().normalize(), flat = new THREE.Vector2(-d.x, -d.z).normalize(), elev = Math.max(0.2, d.y);
+    const flat = new THREE.Vector2(-d.x, -d.z).normalize(), elev = Math.max(0.2, d.y);
     const reach = 0.5 + 0.9 * (1 - elev);
     this.caustic.position.set(flat.x * reach, 0.004, flat.y * reach);
     this.caustic.rotation.z = Math.atan2(flat.x, flat.y);
     this.causticU.col.value.copy(m.sun); this.causticU.k.value = (1 - m.night) * Math.min(1, m.sunI / 3) * 0.55;
+    if(this.home==="stillwater"){
+      this.glassUniforms.sunCol.value.multiplyScalar(1.18);
+      this.causticU.k.value*=1.2;
+    }
     this.beamU.col.value.copy(m.sun); this.beamU.k.value = m.beams * (this.post ? 0.32 : 0.18); // no blur on the fast tier, so keep them softer
     for (const b of this.beams) b.visible = m.beams > 0.02;
     const fl = m.flies > m.motes;
@@ -505,7 +552,7 @@ export class Stage {
     this.renderer.toneMappingExposure = (1.32-.22*m.night)*(this.post ? 1 : m.exposure);
     if (this.finalMat) { this.finalMat.uniforms.grade.value.copy(m.grade); this.finalMat.uniforms.exposure.value = m.exposure; this.finalMat.uniforms.sat.value = m.sat*1.035; }
   }
-  get night() { return this.mood.night > 0.5; }
+  get night() { return this.skyLight.night > 0.5; }
 
   // Assign the shared point lights (and light pools) to the lit props.
   setLamps(list) { // [{pos, color, power, groundY}]
@@ -513,7 +560,7 @@ export class Stage {
       const l = this.lamps[i], s = list[i], p = this.pools[i];
       if (!s) { l.intensity = 0; p.visible = false; continue; }
       l.position.copy(s.pos); l.color.set(s.color);
-      const k = s.power * (0.35 + this.mood.night * 1.0);
+      const k = s.power * (0.35 + this.skyLight.night * 1.0);
       l.intensity = k * 1.4;
       const hgt = Math.max(0.05, s.pos.y - s.groundY);
       p.visible = true;
@@ -531,7 +578,7 @@ export class Stage {
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / 1.2);
       const e = this.moodT * this.moodT * (3 - 2 * this.moodT);
-      this.weights.lerpVectors(this.fromWeights,this.targetWeights,e);
+      this.storyWeights.lerpVectors(this.fromWeights,this.targetWeights,e);
       this.mood = this.blendMood(this.moodFrom, this.moodTo, e);
     }
     this.applyMood();
@@ -542,10 +589,10 @@ export class Stage {
     this.camera.position.set(o.target.x + Math.sin(o.az) * Math.sin(o.pol) * o.dist, o.target.y + Math.cos(o.pol) * o.dist, o.target.z + Math.cos(o.az) * Math.sin(o.pol) * o.dist);
     this.camera.lookAt(o.target);
     this.camera.updateMatrixWorld();
-    this.sunViewDir.copy(this.mood.sunDir).normalize().transformDirection(this.camera.matrixWorldInverse);
+    this.sunViewDir.copy(this.glassUniforms.sunDir.value).transformDirection(this.camera.matrixWorldInverse);
     // sunbeams: long axis along the light, turned to face the camera
     if (this.beams[0].visible) {
-      const L = this.mood.sunDir.clone().normalize(), centre = new THREE.Vector3(0, 1.1, 0);
+      const L = this.glassUniforms.sunDir.value.clone(), centre = new THREE.Vector3(0, 1.1, 0);
       for (const b of this.beams) {
         const toCam = this.camera.position.clone().sub(centre);
         const X = new THREE.Vector3().crossVectors(L, toCam).normalize(), Z = new THREE.Vector3().crossVectors(X, L);
@@ -563,7 +610,7 @@ export class Stage {
     }
     this.streamPts.geometry.attributes.position.needsUpdate = true;
     // fireflies drift inside the jar; dust motes drift in the sunlight
-    const f = this.flies, fl = this.mood.flies > this.mood.motes;
+    const f = this.flies, fl = this.skyLight.flies > this.skyLight.motes;
     for (let i = 0; i < f.m; i++) {
       const [a, b, c] = f.seed[i], t = this.time * (fl ? 0.25 : 0.05);
       const rr = (fl ? 0.75 : 1.3) * Math.sqrt(a);
