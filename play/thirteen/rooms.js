@@ -27,6 +27,8 @@
     { id: "thanks", text: "Thanks! 🙏" }
   ];
   var params = new URLSearchParams(location.search);
+  var persistent = window.PrivateTables?.id;
+  var submit;
   var code = (params.get("room") || "").toUpperCase();
   var stage = document.querySelector(".game-stage");
   var account = window.SPAccount || null;
@@ -54,7 +56,7 @@
   }
 
   // ── Entry: one Play online button, opening a choice of open or friend table ──
-  if (!/^[A-Z]{6}$/.test(code)) {
+  if (!persistent && !/^[A-Z]{6}$/.test(code)) {
     var controls = document.querySelector(".game-controls");
     var online = document.createElement("button");
     online.className = "btn-game primary"; // "primary" keeps it out of the phone Options fold (game-ui-controls.js)
@@ -105,6 +107,7 @@
   }
 
   // ── Table view ──
+  if (persistent) code = "Saved";
   var panel = document.createElement("div");
   panel.className = "game-stage thirteen-table";
   try { panel.classList.toggle("th-high-contrast", localStorage.getItem("sp_thirteen_contrast") === "true"); } catch (e) {}
@@ -157,7 +160,7 @@
   }
   var seatToken = token();
 
-  function send(message) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(message)); }
+  function send(message) { if (persistent) return submit({ ...message, revision:view.revision, roster:view.roster }); if (socket && socket.readyState === 1) socket.send(JSON.stringify(message)); }
   function who(seat) {
     return (view.who && view.who[seat]) || { name: view.seats[seat] === "cpu" ? "Computer" : "Player", icon: "", badge: null, kind: view.seats[seat] === "cpu" ? "computer" : "guest" };
   }
@@ -205,7 +208,7 @@
     }
     var previousMode = lobbyEl.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode || view.mode || "standard";
     var previousScoring = el("r-scoring")?.value || "";
-    var previousTimer = el("r-turn")?.value || String(view.turnLimit || 60000);
+    var previousTimer = el("r-turn")?.value || (persistent && (view.async || !view.mode) ? "0" : null) || String(view.turnLimit || 60000);
     var isHost = view.seat === view.host, html = renderSeats();
     if (isHost) {
       var nextDeal = view.series && !view.series.finished;
@@ -219,6 +222,7 @@
         (nextDeal ? "Next deal" : view.winner == null ? "Start game" : "Deal again") + "</button></div>";
     }
     lobbyEl.innerHTML = html;
+    if (persistent && el("r-turn")) el("r-turn").add(new Option("Play when ready", "0"),0);
     lobbyEl.querySelectorAll("[data-mode]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.mode === previousMode));
       b.addEventListener("click", function () {
@@ -266,7 +270,7 @@
       button.classList.toggle("is-selected", pressed);
       button.setAttribute("aria-pressed", String(pressed));
     });
-    var mine = view.playing && view.turn === view.seat && !view.pending;
+    var mine = !view.resigned && view.playing && view.turn === view.seat && !view.pending;
     el("r-play").disabled = !mine || !selected.length;
     el("r-pass").disabled = !mine || !view.table || view.table.seat === view.seat;
   }
@@ -340,9 +344,11 @@
   function showTimer() {
     var timer = el("r-timer");
     if (view && view.open && !view.playing && view.nextDealAt && !lobbyEl.hidden) renderLobby();
+    if (view?.async) { timer.textContent = view.playing ? "Play when ready · No turn timer" : ""; return; }
     if (!view || !view.playing || view.seats[view.turn] !== "here") { timer.textContent = ""; return; }
     var limit = Math.round((view.turnLimit || 60000) / 1000);
     var left = Math.max(0, limit - Math.floor((Date.now() - turnStarted) / 1000));
+    if (persistent && view.deadline) left = Math.max(0,Math.ceil((view.deadline-Date.now()-view.offset)/1000));
     if (view.turn === view.seat) timer.textContent = left <= 10 ? left + " seconds left, then your turn is played for you." : left + " seconds left.";
     else timer.textContent = seatName(view.turn) + " has " + left + " seconds left.";
   }
@@ -398,6 +404,10 @@
   el("r-pass").addEventListener("click", function () { selected = []; send({ t: "pass", revision: view.revision }); el("r-pass").disabled = true; });
   el("r-sort").addEventListener("click", function () { send({ t: "sort" }); });
   el("r-copy").addEventListener("click", function () {
+    if (persistent) {
+      window.PrivateTables.manage().catch(error=>statusEl.textContent=error.message);
+      return;
+    }
     var button = el("r-copy"), link = roomLink(code);
     function done() { button.textContent = "Link copied"; setTimeout(function () { button.textContent = "Invite"; }, 2000); }
     if (navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches) {
@@ -408,5 +418,33 @@
     else window.prompt("Copy this link", link);
   });
 
-  connect();
+  if (!persistent) connect();
+  else {
+    panel.classList.add("pt-saved");
+    panel.querySelector(".game-controls a").remove();
+    const back = panel.querySelector(".game-controls a:last-child");
+    back.href = location.pathname+"#tables";
+    back.textContent = "My Tables";
+    el("r-copy").textContent = "Manage";
+    el("r-kind").nextElementSibling.textContent = persistent.slice(0,6).toUpperCase();
+    const resign = document.createElement("button");
+    resign.className = "btn-game";
+    resign.textContent = "Resign";
+    resign.hidden = true;
+    resign.onclick = () => { if (confirm("Let the computer finish your seat for this match?")) send({t:"resign"}); };
+    back.after(resign);
+    submit = window.PrivateTables.connect(next=>{
+      view = next;
+      selected = selected.filter(id=>view.hand?.some(card=>card.id===id));
+      render();
+      trackTurn();
+      resign.hidden = !(view.async && view.playing && !view.resigned && !view.series);
+      if (view.resigned) statusEl.textContent="You resigned. The computer will finish this deal.";
+      if (!view.playing && view.winner==null) statusEl.textContent = view.seat===view.host ?
+        "Invite players through Manage, then start a deal." : "Waiting for the host to deal.";
+    },(message,fatal)=>{
+      statusEl.textContent=message;
+      if (fatal) { gameEl.hidden=true; lobbyEl.hidden=true; handEl.replaceChildren(); }
+    });
+  }
 })();

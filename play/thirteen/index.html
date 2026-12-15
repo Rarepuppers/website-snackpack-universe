@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <link rel="stylesheet" href="./table.css">
+<link rel="stylesheet" href="../private-tables.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -460,7 +461,7 @@
 <script defer src="../game-events.js"></script>
 <script src="../game-ui-controls.js"></script>
 <script src="../game-ui-assets.js"></script><script src="../audio.js"></script><script src="../store.js"></script><script src="../resume.js"></script>
-<script src="../daily-state.js"></script><script src="../share-result.js"></script><script src="../account.js"></script><script defer src="./rooms.js"></script>
+<script src="../daily-state.js"></script><script src="../share-result.js"></script><script src="../account.js"></script><script defer src="../private-tables.js"></script><script defer src="./backup.js"></script><script defer src="./rooms.js"></script>
 <script src="./training.js"></script>
 <script src="./session.js"></script>
 <script>
@@ -1177,6 +1178,11 @@ function cpuChoosePlay(state, playerIdx) {
       var headline = gs.winner === 0 ? "Won the Daily deal" : "Finished the Daily deal";
       if (window.SnackPackDaily && date === window.SnackPackDaily.today()) {
         window.SnackPackDaily.record("thirteen", headline);
+        try {
+          const days = JSON.parse(localStorage.getItem("sp_thirteen_days") || "[]");
+          days.push(new Date().toISOString().slice(0,10));
+          localStorage.setItem("sp_thirteen_days",JSON.stringify([...new Set(days)].sort().slice(-400)));
+        } catch {}
       }
       if (window.SnackPackShare) window.SnackPackShare.result({
         game: "Thirteen", puzzle: dailyNumber(), headline: headline, dailyDate: date,
@@ -1346,8 +1352,15 @@ function cpuChoosePlay(state, playerIdx) {
     });
   });
 
+  // A persistent table owns this page. Do not deal or autosave a hidden solo hand.
+  if (new URLSearchParams(location.search).get("table")) return;
   newGame();
   function validThirteenCard(c){return c&&Number.isInteger(c.value)&&c.value>=1&&c.value<=13&&Number.isInteger(c.suit)&&c.suit>=0&&c.suit<4&&c.id===c.value+"-"+c.suit;}
+  window.prepareThirteenBackup = function (restoring) {
+    if (restoring) { resume?.destroy(); clearTimeout(cpuTimer); }
+    else if (series) saveSeries();
+    else resume?.save();
+  };
   function validThirteenSave(p, rules, allowFinished) {
     if (!p || !["standard", "classic"].includes(rules) || p.mode !== rules ||
         !(p.phase === "playing" || (allowFinished && p.phase === "gameover")) ||

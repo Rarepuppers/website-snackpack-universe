@@ -5,9 +5,12 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRoom, expired, identify, join, leave, openStatus, passTurn, playCards, say, sortHand, start, tick, viewFor } from "./room-logic.js";
 import { catalog } from "./catalog.js";
+import { privatePlay, advanceDue } from "./private-play.js";
+import { backup } from "./thirteen-backup.js";
+import { privateRooms, pruneRooms } from './private-rooms.js';
 import { atlas } from "./atlas.js";
 import { keeping } from "./keeping.js";
-import { deleteUser, markPlayed, profile, publicIdentity, recordEvent, recordOnlineWin, signIn, signOut, updateProfile, userForSession, verifyGoogleToken } from "./accounts.js";
+import { sha256, deleteUser, markPlayed, profile, publicIdentity, recordEvent, recordOnlineWin, signIn, signOut, updateProfile, userForSession, verifyGoogleToken } from "./accounts.js";
 
 const ORIGINS = new Set(["https://www.snackpackuniverse.com", "https://snackpackuniverse.com", "http://localhost:4191", "http://127.0.0.1:4173"]);
 const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
@@ -38,7 +41,7 @@ async function handle(request, env, url) {
   if (method === "POST" && path === "/lobby") {
     return json(await env.LOBBY.get(env.LOBBY.idFromName("main"), PLACE).find());
   }
-  if (method === "GET" && path === "/catalog") return json({ ...catalog(), googleClientId: env.GOOGLE_CLIENT_ID || "" });
+  if (method === "GET" && path === "/catalog") return json({ ...catalog(), privateRooms: env.PRIVATE_ROOMS === 'preview', googleClientId: env.GOOGLE_CLIENT_ID || "" });
 
   // ── profiles ──
   if (!env.DB) return json({ error: "Profiles are not available." }, 503);
@@ -52,6 +55,22 @@ async function handle(request, env, url) {
   const token = bearer(request);
   if (method === "POST" && path === "/auth/logout") { await signOut(env.DB, token); return json({}); }
   const user = await userForSession(env.DB, token);
+  if (method === "POST" && ["/me/rooms","/me/thirteen"].includes(path) && env.PRIVATE_ROOMS === "preview") {
+    const limit = path === "/me/thirteen" ? 131072 : 2048;
+    if (Number(request.headers.get("Content-Length")) > limit) return json({ error: "Request too large." }, 413);
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).length > limit) return json({ error: "Request too large." }, 413);
+    let input;
+    try { input = JSON.parse(raw); } catch { return json({ error: "Invalid room request." }, 400); }
+    let actor = user;
+    if ((!token || input?.asGuest === true) && typeof input?.guest === "string" && /^[a-f0-9-]{36}$/.test(input.guest) && path === "/me/rooms") {
+      actor = { guestHash: await sha256("guest:" + input.guest) };
+    }
+    if (!actor) return json({ error:"Signed out." },401);
+    if (path === "/me/thirteen") return backup(env.DB,user,input,json);
+    if (["claim","poll","move"].includes(input?.action)) return privatePlay(env.DB,actor,input,json);
+    return privateRooms(env.DB, actor, input, json);
+  }
   if (!user) return json({ error: "Signed out." }, 401);
   if (method === "POST" && path === "/me/keeping") {
     const limit = 1500000;
@@ -64,7 +83,8 @@ async function handle(request, env, url) {
   }
   if (method === "POST" && path === "/me/atlas") {
     if (Number(request.headers.get("Content-Length")) > 65536) return json({error:"Save too large."},413);
-    return atlas(env.DB, user, (await body(request)) || {}, json);
+    return atlas(env.DB, user, (await body(request)) || {}, (data,status) =>
+      json({ ...data, privateRooms: env.PRIVATE_ROOMS === "preview" },status));
   }
   if (method === "GET" && path === "/me") return json(await profile(env.DB, user));
   if (method === "POST" && path === "/me") {
@@ -84,6 +104,12 @@ async function handle(request, env, url) {
 }
 
 export default {
+  async scheduled(event, env) {
+    if (env.PRIVATE_ROOMS === "preview") {
+      await pruneRooms(env.DB);
+      await advanceDue(env.DB);
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";

@@ -69,6 +69,8 @@
         return api.remember(data);
       });
     },
+    rooms: function (body) { return request("/me/rooms", { method:"POST", body:body }); },
+    thirteen: function (body) { return request("/me/thirteen", { method:"POST", body:body }); },
     atlas: function (body) { return request("/me/atlas", { method: "POST", body: body }); },
     keeping: function (body) { return request("/me/keeping", { method:"POST", body:body }); },
     me: function () { return request("/me").then(api.remember); },
@@ -163,7 +165,7 @@
   if (!match || NOT_GAMES[match[1]] || !api.signedIn()) return;
   var game = match[1];
   // Online Thirteen tables record their own wins on the server.
-  var onlineTable = game === "thirteen" && /[?&]room=/.test(location.search);
+  var onlineTable = game === "thirteen" && /[?&](room|table)=/.test(location.search);
 
   var started = false;
   function onInput(event) {
