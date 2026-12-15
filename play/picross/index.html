@@ -123,13 +123,76 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <style>
-#p-wrap { --cell: var(--normal-cell); }
+.game-board-wrap { container-type: inline-size; }
+@media (max-width: 480px) {
+  .game-stage { padding-inline: 6px; }
+}
+#p-wrap {
+  --cell: var(--normal-cell);
+  --rule: #432e68;
+  padding: 3px;
+  gap: 5px;
+  scroll-padding-left: 90px;
+}
+@supports (width: 1cqw) {
+  #p-wrap {
+    /* Reserve the sticky clue rail, frame and one gap per cell. */
+    --fit: calc((100cqw - 86px) / var(--cols) - 1px);
+    --cell: clamp(calc(var(--normal-cell) - 4px), var(--fit), var(--normal-cell));
+  }
+}
 #p-wrap.is-zoomed { --cell: 32px; }
 #p-wrap .pc-rowclues, #p-wrap .pc-corner {
   position: sticky; left: 0; background: var(--surface-strong); z-index: 1;
 }
-#p-grid .pc-edge-l { margin-left: 0; border-left: 2px solid var(--muted); }
-#p-grid .pc-edge-t { margin-top: 0; border-top: 2px solid var(--muted); }
+#p-wrap .pc-rowclues, #p-wrap .pc-colclues, #p-grid { gap: 1px; }
+#p-wrap .pc-cc, #p-wrap .pc-rc {
+  font-size: max(12px, calc(var(--cell) * 0.44));
+  border-radius: 3px;
+}
+#p-wrap .pc-cc { height: 100%; padding-bottom: 3px; }
+#p-wrap .pc-rc { width: 100%; gap: 3px; padding-right: 4px; }
+#p-wrap .pc-cc:nth-child(n+6):nth-child(-n+10),
+#p-wrap .pc-rc:nth-child(n+6):nth-child(-n+10) {
+  background: rgba(149,114,205,.18);
+}
+#p-wrap .pc-marktoggle button { padding: 0 7px; }
+#p-wrap [data-mark][aria-pressed="true"] {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #7951bb;
+}
+#p-grid {
+  background: #bcb3ce;
+  box-shadow: 0 0 0 2px var(--rule);
+  border-radius: 3px;
+}
+#p-grid .pc-cell {
+  border-radius: 2px;
+  background: #fffdfa;
+  box-shadow: none;
+}
+#p-grid .pc-edge-l { margin-left: 0; border-left: 2px solid var(--rule); }
+#p-grid .pc-edge-t { margin-top: 0; border-top: 2px solid var(--rule); }
+#p-grid .is-fill { background: #7951bb; }
+#p-grid .is-cross { background: #ffefe4; }
+#p-grid .is-cross::after, #p-wrap .pc-cross-icon {
+  background-size: 178% 158%;
+  background-position: center 49%;
+  border-radius: 20%;
+  aspect-ratio: 1; height: auto;
+}
+#p-wrap [data-mark="fill"] { color: transparent; position: relative; }
+#p-wrap [data-mark="fill"]::after {
+  content: ""; position: absolute; inset: 50% auto auto 50%;
+  width: 15px; height: 15px; transform: translate(-50%, -50%);
+  background: #7951bb; border-radius: 3px;
+}
+#p-grid.is-solved .is-fill { background: #dd598e; }
+#p-grid.is-solved .pc-cell { border: none; }
+[data-theme="dark"] #p-wrap { --rule: #d7c5ff; }
+[data-theme="dark"] #p-grid { background: #625979; }
+[data-theme="dark"] #p-grid .pc-cell:not(.is-fill):not(.is-cross) { background: #252037; }
+[data-theme="dark"] #p-grid:not(.is-solved) .is-fill { background: #b79af5; }
 #p-zoom[hidden] { display: none; }
 </style>
   <script defer src="/play/brain-offer.js"></script>
@@ -195,8 +258,8 @@
           <div class="pc-wrap" id="p-wrap">
             <div class="pc-corner">
               <div class="seg pc-marktoggle" role="group" aria-label="Mark mode">
-                <button type="button" data-mark="fill" aria-pressed="true" title="Fill">▣</button>
-                <button type="button" data-mark="cross" aria-pressed="false" title="Cross out"><span class="pc-cross-icon" aria-hidden="true"></span></button>
+                <button type="button" data-mark="fill" aria-pressed="true" aria-label="Fill" title="Fill">▣</button>
+                <button type="button" data-mark="cross" aria-pressed="false" aria-label="Cross out" title="Cross out"><span class="pc-cross-icon" aria-hidden="true"></span></button>
               </div>
             </div>
             <div class="pc-colclues" id="p-colclues"></div>
