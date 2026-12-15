@@ -1440,14 +1440,14 @@ const adjustable=t=>["lantern","hanglantern","lamp","paper","fairy"].includes(t)
 const fixtures=()=>[...props.values()].map(p=>p.rec).filter(r=>r.isLight);
 function lightList(offset=0) {
   const rows=fixtures();
-  sheet("fixtures",'<h2>Garden lights</h2><button class="ghost" id="batch">Turn all '+(rows.some(r=>r.on)?"off":"on")+'</button>'+
+  sheet("fixtures",'<h2>Garden lights</h2><p class="note">'+rows.filter(r=>r.on).length+' of '+rows.length+' lit · Tap a light to switch it.</p><button class="ghost" id="batch">Turn all '+(rows.some(r=>r.on)?"off":"on")+'</button>'+
     rows.map((r,i)=>{
       const pos=props.get(r.id).obj.getWorldPosition(new THREE.Vector3());
       const where=[pos.z<-.3?"Back":pos.z>.3?"Front":"Middle",pos.x<-.3?"left":pos.x>.3?"right":"centre"].join(" ");
       thumbs[r.t] ||= renderThumbs([r.t])[r.t];
       return `<button class="entry" data-switch="${i}" aria-pressed="${r.on}"><span><img alt="" src="${thumbs[r.t]}"></span>
-        <div><b>${PROPS[r.t].name} · ${r.on?"On":"Off"}</b><br>${where}</div></button>`+
-        (adjustable(r.t)?`<button class="ghost" data-globe="${i}">Globe · ${globes[r.globe||0]} ↻</button>`:"");
+        <div><b>${PROPS[r.t].name} · ${r.on?"On":"Off"}</b><br>${where}</div><i aria-hidden="true"></i></button>`+
+        (adjustable(r.t)?`<button class="ghost" data-globe="${i}" aria-label="${PROPS[r.t].name}, ${where}, globe ${globes[r.globe||0]}. Change colour"><i style="background:${globeColors[r.globe]||PROPS[r.t].light.color}" aria-hidden="true"></i>Globe · ${globes[r.globe||0]} ↻</button>`:"");
     }).join("")+'<button class="text" id="back-light">Back to light</button><button class="text" data-close>Done</button>');
   $("sheet").scrollTop=offset;
   $("back-light").onclick=chooseMood;
@@ -1469,15 +1469,32 @@ function lightList(offset=0) {
   };
 }
 const skies={manual:"Story dial",clock:"Local time",sunrise:"Sunrise",moon:"Moonlight"};
+// Small self-contained illustrations keep the dial usable offline.
+function skyIcon(id) {
+  const [sky,land]={
+    morning:["#8bd4e5","#357353"],golden:["#ffb963","#924830"],rain:["#445879","#27344e"],
+    dusk:["#967abb","#403961"],manual:["#cce0af","#35634a"],clock:["#c6e5e6","#235461"],
+    sunrise:["#ffb29a","#ac5547"],moon:["#384e80","#1c2953"]
+  }[id];
+  const clock=id==="clock"||id==="manual";
+  const art=clock?
+    `<circle cx="20" cy="20" r="14" fill="#fff9df" stroke="${land}" stroke-width="2"/><path d="${id==="clock"?"M20 10v10l7 4":"M16 25l4-16 4 16z"}" fill="none" stroke="${land}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>` :
+    (id==="rain"?'<path d="M9 20a5 5 0 0 1 2-10 8 8 0 0 1 15 1 5 5 0 0 1 2 9Z" fill="#dae7fb"/><path d="M12 22l-2 5m10-5-2 5m10-5-2 5" stroke="#92dcff" stroke-width="2"/>':
+    id==="moon"?'<path d="M22 5a11 11 0 1 0 9 15A12 12 0 0 1 22 5" fill="#fff6ce"/><path d="M8 10h5m-2.5-2.5v5M29 9h5m-2.5-2.5v5" stroke="white"/>':
+    `<circle cx="20" cy="${id==="morning"?14:id==="golden"?19:25}" r="10" fill="#fff4b0"/>`)+
+    `<path d="M0 24Q10 19 23 27L40 21V40H0Z" fill="${land}" opacity=".6"/><path d="M0 27Q14 33 40 24V40H0Z" fill="${land}"/>`+
+    (id==="dusk"?'<g fill="#ffef81"><circle cx="8" cy="21" r="2"/><circle cx="30" cy="10" r="2"/><circle cx="26" cy="31" r="2"/></g>':"");
+  return `<svg class="sky-icon" aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" fill="${sky}"/>${art}</svg>`;
+}
 function chooseMood() {
   const j=jar(), count=fixtures().length;
-  sheet("mood",`<h2>Turn the dial</h2><p class="note">Story · ${MOODS[stage.moodIndex].name}. Set the weather and invite visitors.</p><div class="menu-pair">`+
-    MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+
+  sheet("mood",`<h2>Turn the dial</h2><p class="note">Story · ${MOODS[stage.moodIndex].name}. Choose weather to invite visitors.</p><div class="menu-pair">`+
+    MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}" aria-pressed="${stage.moodIndex===i}">${skyIcon(m.id)}<span>${m.name}</span></button>`).join("")+
     '</div>'+(count?`<button class="ghost" id="fixtures">Garden lights · ${count}</button>`:"")+
     '<h3>Window light</h3><p class="note">Only changes the view. Rain and story goals stay the same. Local sunrise and sunset are approximate.</p><div class="menu-pair">'+
     Object.entries(skies).map(([id,label])=>{
       const active=id===(j.sky||"manual");
-      return `<button class="${active?"primary":"ghost"}" aria-pressed="${active}" data-sky="${id}">${label}</button>`;
+      return `<button class="${active?"primary":"ghost"}" aria-pressed="${active}" data-sky="${id}">${skyIcon(id)}<span>${label}</span></button>`;
     }).join("")+
     `</div><button class="ghost" id="bright" aria-pressed="${!!j.bright}">Bright editing · ${j.bright?"On":"Off"}</button><button class="text" data-close>Back</button>`);
   if(count)$("fixtures").onclick=()=>lightList();
@@ -1488,8 +1505,8 @@ function chooseMood() {
   $("bright").onclick=()=>{j.bright=!j.bright;save();closeSheet();};
   if(guiding() && lessonItem==="mood"){
     const target=$("sheet").querySelector(story()?'[data-mood="2"]':'[data-mood="3"]');
-    target.textContent+=story()?" · Invite a snail":" · Invite a firefly";
-    target.className="primary";
+    target.querySelector("span").textContent+=story()?" · Invite a snail":" · Invite a firefly";
+    target.classList.add("suggested");
   }
   const dressButton=document.createElement("button");
   dressButton.className="ghost";dressButton.id="studio";dressButton.textContent="Season, weather & jar finish";
