@@ -1,3 +1,4 @@
+import {gardenPacing} from "./pacing.js";
 import { accessFor } from "./access.js";
 import { ids as homeIds } from "./habitats.js";
 import {unfurl,flowerFrame,spray} from "./flourish.js";
@@ -2311,12 +2312,20 @@ $("photo-save").onclick = () => {
 
 // ---------- frame ----------
 let painted=false;
+const pacing=native?gardenPacing(performance.now()):null;
+if(pacing){
+  const wake=()=>pacing.wake(performance.now());
+  for(const type of ["pointerdown","pointerup","keydown","wheel","resize"])
+    window.addEventListener(type,wake,{capture:true,passive:true});
+}
 let last = performance.now(), acc = 0;
 const fpsEl = $("fps"), showFps = new URLSearchParams(location.search).has("fps");
 fpsEl.hidden = !showFps;
 const perf = { frames: 0, time: 0, worst: 0, samples: [] };
 function frame(now) {
   if(suspended||document.hidden){last=now;requestAnimationFrame(frame);return;}
+  if(!shelfView && pacing && !pacing.draw(now,!painted||pointers.size>0||!!mode||!!carry||!!replay||photo,!$("veil").hidden))
+    return requestAnimationFrame(frame);
   const elapsed=Math.max(0,(now-last)/1000);
   const dt=Math.min(.05,elapsed); last=now;
   if(shelfView){shelfView.draw(now);return requestAnimationFrame(frame);}
@@ -2431,6 +2440,7 @@ function frame(now) {
   if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
   // frame timing
+  if(pacing?.limited)perf.limited=true;
   perf.frames++; perf.time += elapsed; perf.worst = Math.max(perf.worst, elapsed);
   if (perf.time >= 1) {
     const fps = perf.frames / perf.time;
@@ -2438,8 +2448,8 @@ function frame(now) {
     perf.samples.push(fps);
     if (showFps) fpsEl.textContent = `${fps.toFixed(0)} fps · worst ${(perf.worst * 1000).toFixed(0)} ms · ${stage.post ? "best" : "fast"} · ${stage.renderer.info.render.calls} calls · ${(stage.renderer.info.render.triangles / 1000).toFixed(0)}k tris`;
     // slow phone: drop the post effects once, early on
-    if (stage.post && !autoDropped && perf.samples.length >= 3 && perf.samples.length <= 6 && fps < 40 && !document.hidden) { autoDropped = true; stage.setPost(false); toast("Switched to faster graphics"); }
-    perf.frames = 0; perf.time = 0; perf.worst = 0;
+    if (!perf.limited && stage.post && !autoDropped && perf.samples.length >= 3 && perf.samples.length <= 6 && fps < 40 && !document.hidden) { autoDropped = true; stage.setPost(false); toast("Switched to faster graphics"); }
+    perf.limited=false; perf.frames = 0; perf.time = 0; perf.worst = 0;
   }
   requestAnimationFrame(frame);
 }
@@ -2910,7 +2920,7 @@ if (native) {
       if(!started)return;
       suspended=!active;
       if(!active){ endPour(); save(); }
-      if(active)lastGrowth=0;
+      if(active){lastGrowth=0;pacing.wake(performance.now());}
       syncAudio();
     },
     visit(id) {

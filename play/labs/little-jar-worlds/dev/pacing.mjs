@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {gardenPacing} from '../pacing.js';
+
+for(const hz of [60,90,120]){
+  const clock=gardenPacing(0);
+  const count=(start,seconds,interactive=false,covered=false)=>{
+    let draws=0;
+    for(let i=0;i<hz*seconds;i++)
+      if(clock.draw(start+i*1000/hz,interactive,covered))draws++;
+    return draws;
+  };
+  assert.equal(count(0,7),7*hz);
+  assert.equal(count(7000,10),300);
+  assert.equal(count(17000,10,false,true),200);
+  assert.equal(clock.limited,true);
+  clock.wake(27000);
+  assert.equal(count(27000,1),hz);
+  assert.equal(clock.limited,false);
+  assert.equal(count(28000,4,true),4*hz);
+  assert.equal(clock.draw(32000,false,false),true);
+  assert.equal(clock.draw(32004,false,false),false);
+  assert.equal(clock.draw(32005,true,false),true);
+  assert.equal(clock.draw(35000,false,false),true);
+  assert.equal(clock.draw(50000,false,false),true);
+  assert.equal(clock.draw(50004,false,false),false);
+  console.log(hz+' Hz startup, idle, overlay, wake, interaction and stall passed');
+}

@@ -1,0 +1,19 @@
+// Native gardens stay animated while watching. Keep the startup benchmark
+// uncapped, and respond on the first frame after a touch or foreground event.
+export function gardenPacing(start){
+  let activeUntil=start+7000, due=0, interval=0;
+  return {
+    wake(now){activeUntil=Math.max(activeUntil,now+1500);},
+    draw(now,interactive,covered){
+      if(interactive||now<activeUntil){due=interval=0;return true;}
+      const step=1000/(covered?20:30);
+      if(interval!==step){interval=step;due=now;}
+      if(now+1<due)return false;
+      // Follow the display clock through uneven 60/90/120 Hz callbacks.
+      // A stalled WebView never has to render a backlog of missed frames.
+      due=now-due>=step?now+step:due+step;
+      return true;
+    },
+    get limited(){return interval!==0;}
+  };
+}
