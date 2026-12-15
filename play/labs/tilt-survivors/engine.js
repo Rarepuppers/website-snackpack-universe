@@ -401,7 +401,16 @@
   function createGame(opts = {}, saved = null) {
     const banquet = opts.mode === "banquet";
     const survivors = banquet || opts.mode === "survivors";   // Banquet plays by Survivors rules
-    const stage = survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
+    // Training uses the real stage loop without adding campaign IDs or unlocks.
+    const training = survivors && !banquet && !opts.stage && ["weave", "donut"].includes(opts.training) ? opts.training : null;
+    const stage = training === "weave" ? {
+      id: "weave", table: "bistro", name: "Thread the Needle", cards: false, seconds: 30,
+      threats: {}, forms: {}, balance: { waveTime: 60 },
+      skill: { short: "Gates", text: "Cross both stitched gates", need: 2, value: g => g.gaps || 0 }
+    } : training === "donut" ? {
+      ...STAGES.find(s => s.id === "bistro-5"), seconds: 3, cards: false, threats: {},
+      balance: { trayFirst: 4, bossTrayEvery: 3, waveTime: 60 }
+    } : survivors && !banquet && STAGES.find((s) => s.id === opts.stage) || null;
     const B = stage ? Object.assign({}, BALANCE, SURVIVORS, { specialFrom: Infinity, champFrom: Infinity }, stage.balance)
       : banquet ? Object.assign({}, BALANCE, SURVIVORS, BANQUET) : survivors ? Object.assign({}, BALANCE, SURVIVORS) : BALANCE;
     const seed = (opts.seed >>> 0) || 1;
@@ -462,8 +471,10 @@
     const first = (k) => (plan.threats[k] == null ? Infinity : plan.threats[k]);
     const formFrom = Math.min(...Object.values(plan.forms));
     // Threat timers count down only once their threat has started.
-    const timers = { roll: 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
+    const timers = { roll: training ? Infinity : 0.6, arrow: 0, sprinkle: 0, flap: 0, form: 0, tray: B.trayFirst, special: 0,
       puff: 4, shieldCd: 45, trail: 0, pulse: 5, beat: 0, order: B.orderFirst };
+    if (training) g.training = training;
+    if (training === "weave") timers.tray = Infinity;
     let lastTray = null, lastTray2 = null, lastShock = -1e9, lastForm = null;
     const banners = {};
     for (let i = 0; i < 3; i++) g.trayQueue.push(nextTrayKind());
@@ -712,6 +723,28 @@
       g.picksLeft = B.picks + g.bars; g.bars = 0;
       g.offer = makeOffer(); g.status = "cards";
       emit("cards", {});
+    }
+
+    function runDrill() {
+      // Each target stays put until collected or the next beat. Alternate sides to teach braking.
+      const beat = Math.floor(g.clock / 5);
+      if (g.drillBeat === beat) return;
+      g.drillBeat = beat;
+      if (g.gap) emit("banner", { text: "Missed gate · cross the stitches" });
+      g.gap = null;
+      g.trays.length = 0;
+      if (beat < 2) {
+        g.gap = { x: beat ? 6.5 : 2.5, y: beat ? 5 : 10, dy: 0, wait: 0 };
+        return;
+      }
+      if (beat === 4) {
+        const c = makeCrumb("sprinkle", g.player.x < W / 2 ? 7 : 2, 7.5);
+        c.mode = "wander"; c.mt = 0.7;
+      }
+      const x = beat % 2 ? 7 : 2, y = beat < 4 ? 8 : beat === 4 ? 4 : 11;
+      g.trays.push({ id: nextId++, kind: "chili", x, y, t: 0, life: 5, order: beat });
+      emit("tray-spawn", { x, y, kind: "chili" });
+      if (beat === 2 || beat === 4) emit("banner", { text: beat === 2 ? "Turn back for each tray" : "Dodge the dash and sprint!" });
     }
 
     function stageClear() {
@@ -987,6 +1020,7 @@
     function fire(kind, at) {
       const p = g.player, Wp = g.W;
       g.traysUsed++;
+      if (training === "weave" && g.drillBeat === 5 && g.gaps === 2 && !g.hits) g.threaded = true;
       track.used = track.used || {};
       track.used[kind] = (track.used[kind] || 0) + 1;
       g.useKills[kind] = 0;
@@ -1491,6 +1525,7 @@
       }
       // Survivors timeline.
       if (stage) {
+        if (training === "weave" && g.clock < 30) runDrill();
         for (let i = arrowWatch.length - 1; i >= 0; i--) {
           const a = arrowWatch[i];
           if ((a.t -= dt) > 0) continue;
@@ -1641,7 +1676,7 @@
       if (g.gap && (g.gap.wait -= dt) <= 0) {
         const gap = g.gap, before = gap.y;
         gap.y += gap.dy * dt;
-        if ((p.py - before) * (p.y - gap.y) <= 0 && Math.abs(p.x - gap.x) <= 0.72) {
+        if ((p.py - before) * (p.y - gap.y) <= 0 && (gap.dy || p.py !== p.y) && Math.abs(p.x - gap.x) <= 0.72) {
           g.gaps = (g.gaps || 0) + 1; g.gap = null;
           emit("banner", { text: "Gap crossed!" });
         } else if (gap.y < 0.5 || gap.y > H - 0.5) g.gap = null;

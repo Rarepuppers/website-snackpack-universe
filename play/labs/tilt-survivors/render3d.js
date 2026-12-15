@@ -67,6 +67,71 @@ function std(color, opts = {}) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, opts));
 }
 
+// Bake fine enamel details once. One quad per tray, even on the lowest quality tier.
+function enamel(blue) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 192;
+  const c = canvas.getContext("2d");
+  c.translate(96, 96);
+  const band = c.createLinearGradient(0, -90, 0, 90);
+  band.addColorStop(0, blue ? "#78dfff" : "#8ff7c8");
+  band.addColorStop(1, blue ? "#1666b9" : "#07836f");
+  for (const [r, w, ink] of [[84, 14, "#263147"], [81, 14, "#fff8dc"], [68, 22, band], [56, 5, "#fff8dc"], [52, 4, "#502f40"]]) {
+    c.beginPath(); c.arc(0, 0, r, 0, 2 * Math.PI); c.strokeStyle = ink; c.lineWidth = w; c.stroke();
+  }
+  c.fillStyle = "#fff8dc";
+  for (let i = 0; i < 8; i++) {
+    c.rotate(Math.PI / 4); c.beginPath();
+    c.moveTo(0, 58); c.lineTo(6, 68); c.lineTo(0, 78); c.lineTo(-6, 68); c.fill();
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
+
+// Shallow inlays live below the danger rings. The centre stays transparent.
+function tableInlay(table) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 432; canvas.height = 720;
+  const c = canvas.getContext("2d");
+  const ice = table === "freezer", picnic = table === "picnic";
+  const ink = ice ? "#31618e" : picnic ? "#973654" : "#713611";
+  c.strokeStyle = ink;
+  for (const x of [0, 432]) for (const y of [0, 720]) {
+    c.save(); c.translate(x, y); c.scale(x ? -1 : 1, y ? -1 : 1);
+    for (const horizontal of [true, false]) {
+      c.save();
+      if (!horizontal) c.transform(0, 1, 1, 0, 0, 0);
+      const len = horizontal ? 216 : 360;
+      const shade = c.createLinearGradient(0, 0, 0, 28);
+      shade.addColorStop(0, ink); shade.addColorStop(1, "transparent");
+      c.fillStyle = shade; c.globalAlpha = 0.28; c.fillRect(0, 0, len, 28);
+      c.globalAlpha = 0.45; c.lineWidth = 1.6;
+      c.setLineDash(picnic ? [5, 4] : []);
+      c.beginPath(); c.moveTo(14, 45); c.quadraticCurveTo(14, 14, 45, 14);
+      c.lineTo(len, 14); c.stroke();
+      c.globalAlpha = 0.55; c.strokeStyle = "#fff7d7"; c.translate(0, 2); c.stroke();
+      c.restore();
+    }
+    c.translate(17, 17);
+    c.globalAlpha = 0.48; c.fillStyle = ink; c.lineWidth = 1.6;
+    for (let i = 0; i < (ice ? 6 : 4); i++) {
+      c.rotate(Math.PI / (ice ? 3 : 2));
+      c.beginPath();
+      if (ice) {
+        c.moveTo(0, 0); c.lineTo(0, 10);
+        c.moveTo(-3, 7); c.lineTo(0, 4); c.lineTo(3, 7); c.stroke();
+      } else {
+        c.ellipse(0, 5, 2.5, 5, 0, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.restore();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 // Wood planks, a picnic check or freezer frost, drawn once into a canvas.
 function boardTexture(look) {
   const c = document.createElement("canvas");
@@ -523,6 +588,8 @@ export class Renderer {
       wide.visible = this.qualityStep < 3;
     }
     this.counter.visible = !this.tableScenery[selected];
+    this.inlay.visible = !!selected && !this.big && this.qualityStep < 3;
+    if (this.inlay.visible) this.inlay.material.map = this.inlays[selected] ??= tableInlay(selected);
     this.proceduralTable.visible = !this.tableModels[selected];
     if (this.big) {
       for (const model of Object.values(this.tableModels)) model.visible = false;
@@ -566,6 +633,10 @@ export class Renderer {
     sun.shadow.bias = -0.0008;
     s.add(sun);
     this.sun = sun;
+    // Cool edge light separates dark chocolate and fur from the toasted board.
+    const rim = new THREE.DirectionalLight("#d3eeff", 0.85);
+    rim.position.set(6, 2, -8);
+    s.add(rim);
     this.proceduralTable = new THREE.Group();
     s.add(this.proceduralTable);
 
@@ -596,6 +667,12 @@ export class Renderer {
     this.counter.position.y = -0.66;
     this.counter.receiveShadow = true;
     s.add(this.counter);
+    this.inlays = {};
+    this.inlay = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    this.inlay.position.y = 0.01;
+    this.inlay.renderOrder = -1;
+    s.add(this.inlay);
     this.boardTex = {};
     this.tableModels = {};
     this.tableScenery = {};
@@ -650,11 +727,11 @@ export class Renderer {
     this.grazeRing.rotation.x = -Math.PI / 2; this.grazeRing.position.y = 0.02;
     this.player.add(this.grazeRing);
     // The hero is drawn larger than its hit circle, so show the real one.
-    this.hitRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2),
+    this.hitRing = new THREE.Mesh(new THREE.RingGeometry(0.80, 1, 40).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false }));
     this.hitRing.position.y = 0.025;
     this.player.add(this.hitRing);
-    this.footEdge = new THREE.Mesh(new THREE.RingGeometry(1, 1.09, 40).rotateX(-Math.PI / 2),
+    this.footEdge = new THREE.Mesh(new THREE.RingGeometry(1, 1.13, 40).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#44203f", transparent: true, opacity: 0.86, depthWrite: false }));
     this.footEdge.position.y = 0.024;
     this.player.add(this.footEdge);
@@ -755,16 +832,31 @@ export class Renderer {
     this.scene.add(this.champRings);
     // Warning lines: sprinkle and boss dashes, spitter and Popcorn Machine aims.
     this.lines = [];
+    // White chevrons only appear once the dangerous lane has stopped tracking.
+    const strip = document.createElement("canvas");
+    strip.width = 256; strip.height = 64;
+    const ctx = strip.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 256, 64);
+    ctx.clearRect(0, 5, 256, 54);
+    ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff";
+    for (let x = 16; x < 250; x += 48) {
+      ctx.beginPath(); ctx.moveTo(x, 17); ctx.lineTo(x + 12, 32); ctx.lineTo(x, 47); ctx.stroke();
+    }
+    const locked = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(strip), transparent: true, opacity: 0.94, depthWrite: false });
     const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
     for (let i = 0; i < 18; i++) {
       const l = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.4, depthWrite: false }));
       l.position.y = 0.02; l.visible = false;
+      const marks = new THREE.Mesh(lineGeo, locked);
+      marks.position.y = 0.007; marks.renderOrder = 1; l.add(marks);
       this.scene.add(l); this.lines.push(l);
     }
   }
 
   buildTrays() {
     this.trayPool = [];
+    this.enamel = [enamel(false), enamel(true)];
+    const rim = new THREE.PlaneGeometry(1.65, 1.65).rotateX(-Math.PI / 2);
     const plate = new THREE.CylinderGeometry(0.46, 0.4, 0.06, 28);
     const plateMat = std("#f4f1ea", { roughness: 0.35, metalness: 0.1 });
     const glowGeo = new THREE.RingGeometry(0.5, 0.66, 32).rotateX(-Math.PI / 2);
@@ -844,12 +936,8 @@ export class Renderer {
       group.add(p);
       const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
       glow.position.y = 0.015; group.add(glow);
-      // Highlight (option): a steady green halo with a pale edge, for any board colour.
-      const halo = new THREE.Group();
-      for (const [a, b, color, opacity] of [[0.5, 0.82, "#28c95a", 0.45], [0.82, 0.88, "#f6fff2", 0.85], [0, 0.5, "#28c95a", 0.15]]) {
-        const m = new THREE.Mesh(a ? new THREE.RingGeometry(a, b, 36) : new THREE.CircleGeometry(b, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
-        m.rotation.x = -Math.PI / 2; m.position.y = 0.014; halo.add(m);
-      }
+      const halo = new THREE.Mesh(rim, new THREE.MeshBasicMaterial({ map: this.enamel[0], transparent: true, depthWrite: false }));
+      halo.position.y = 0.018;
       halo.visible = false; group.add(halo);
       const snacks = {};
       for (const k of Object.keys(snack)) { const s = snack[k](); s.position.y = 0.32; s.visible = false; group.add(s); snacks[k] = s; }
@@ -1132,7 +1220,7 @@ export class Renderer {
         }
       } else if (e.type === "tray") {
         this.pulse(e.x, e.y, 1.3, COLORS[e.kind], 0.28);
-        this.squashAt = this.clock; this.squash = 0.18;
+        this.pickupAt = this.glowAt = this.squashAt = this.clock; this.squash = 0.18;
       }
       else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
       else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 20);
@@ -1184,8 +1272,9 @@ export class Renderer {
       head.node.rotation.z = head.z + (reduceMotion ? 0 : Math.sin(t * 3) * 0.02 + Math.sin(t * 18) * 0.025 * pace);
     }
     const flap = reduceMotion ? 0 : Math.sin(t * 18 + 0.8) * 0.11 * pace;
-    if (left) left.node.rotation.z = left.z + flap;
-    if (right) right.node.rotation.z = right.z + flap;
+    const perk = reduceMotion ? 0 : 0.36 * Math.sin(Math.min(1, (t - (this.pickupAt ?? -1)) / 0.25) * Math.PI);
+    if (left) left.node.rotation.z = left.z + flap + perk;
+    if (right) right.node.rotation.z = right.z + flap - perk;
 
     const age = t - this.streakAt;
     if (g.grazing && g.invuln <= 0 && !reduceMotion && age > 0.45) {
@@ -1231,7 +1320,7 @@ export class Renderer {
   line(i, X, Z, dx, dy, len, width, opacity) {
     const l = this.lines[i];
     l.material.color.set(this.colourSafe ? "#aa154b" : COLORS.warn);
-    l.visible = true;
+    l.visible = true; l.children[0].visible = opacity >= 0.58 && width > 0.5;
     l.position.set(X, 0.02, Z);
     l.rotation.y = Math.atan2(dy, dx);
     l.scale.set(len, 1, width);
@@ -1352,6 +1441,7 @@ export class Renderer {
       const slot = counts[c.type]++;
       m.setMatrixAt(slot, o.matrix);
       base.set(this.crumbArt[c.type] && !c.champ && c.frozen <= 0 ? 0xffffff : COLORS[c.type]);
+      if (c.mode === "aim" && !c.frozen) base.multiplyScalar(1.45);
       if (c.champ) base.lerp(gold, 0.65);
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
@@ -1497,18 +1587,17 @@ export class Renderer {
       for (const model of Object.values(slot.art)) model.visible = model === art;
       if (art) {
         const snack = art.userData.snack;
-        if (snack) snack.rotation.y = t * 2;
+        if (snack) snack.rotation.y = opts.reduceMotion ? 0 : t * 2;
       }
       for (const k of Object.keys(slot.snacks)) {
         const s = slot.snacks[k];
         s.visible = !art && k === tr.kind;
-        if (s.visible) { s.rotation.y = t * 2; s.position.y = 0.34 + Math.sin(t * 3 + tr.id) * 0.06; }
+        if (s.visible && !opts.reduceMotion) { s.rotation.y = t * 2; s.position.y = 0.34 + Math.sin(t * 3 + tr.id) * 0.06; }
       }
       slot.glow.material.color.set(COLORS[tr.kind]);
-      slot.glow.material.opacity = 0.45 + Math.sin(t * 5) * 0.2;
+      slot.glow.material.opacity = opts.reduceMotion ? 0.45 : 0.45 + Math.sin(t * 5) * 0.2;
       slot.halo.visible = !!opts.trayHalo || this.colourSafe; slot.glow.visible = !slot.halo.visible;
-      slot.halo.children[0].material.color.set(this.colourSafe ? "#0066bf" : "#28c95a");
-      slot.halo.children[2].material.color.copy(slot.halo.children[0].material.color);
+      slot.halo.material.map = this.enamel[this.colourSafe ? 1 : 0];
     });
 
     // Weapons.
