@@ -206,7 +206,7 @@
           <ul class="funnel-points">
             <li>Plays fully offline — flights, commutes, anywhere</li>
             <li>Pass-and-play and solo-vs-computer modes</li>
-            <li>More games in the same app · no ads</li>
+            <li>Try Ludo in the same ad-free app</li>
           </ul>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/snakes-and-ladders/braingames2/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games Vol 2 on Google Play">
@@ -390,8 +390,12 @@
         var num = rowFromBottom * 10 + idx + 1;
         var sq = document.createElement("div");
         sq.className = "sl-sq" + ((dispRow + dispCol) % 2 ? " sl-sq--alt" : "");
-        var mark = snakes[num] ? '<span class="board-icon board-icon--snake sl-mark" aria-hidden="true"></span>' : ladders[num] ? '<span class="board-icon board-icon--ladder sl-mark" aria-hidden="true"></span>' : "";
-        sq.innerHTML = '<span class="sl-num">' + num + '</span>' + mark;
+        var destination = snakes[num] || ladders[num];
+        if (destination) {
+          sq.classList.add(snakes[num] ? "sl-slide" : "sl-climb");
+          sq.title = (snakes[num] ? "Slide to " : "Climb to ") + destination;
+        }
+        sq.innerHTML = '<span class="sl-num">' + num + '</span>';
         boardEl.appendChild(sq);
       }
     }
@@ -400,45 +404,58 @@
   function drawOverlay() {
     var ns = "http://www.w3.org/2000/svg";
     overlay.innerHTML = "";
-    function ladderPath(from, to) {
-      var a = squareToXY(from), b = squareToXY(to);
-      var dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
-      var px = -dy / L, py = dx / L; // unit perpendicular to the ladder
-      var w = 0.13;                  // half the rail spacing
-      // two rails
-      line2(a.x + px * w, a.y + py * w, b.x + px * w, b.y + py * w, "0.08");
-      line2(a.x - px * w, a.y - py * w, b.x - px * w, b.y - py * w, "0.08");
-      // rungs
-      var rungs = Math.max(2, Math.round(L * 1.1));
-      for (var r = 0; r <= rungs; r++) {
-        var t = r / rungs, cx = a.x + dx * t, cy = a.y + dy * t;
-        line2(cx + px * w, cy + py * w, cx - px * w, cy - py * w, "0.06");
-      }
-    }
-    function line2(x1, y1, x2, y2, w) {
-      var el = document.createElementNS(ns, "line");
-      el.setAttribute("x1", x1); el.setAttribute("y1", y1);
-      el.setAttribute("x2", x2); el.setAttribute("y2", y2);
-      el.setAttribute("class", "sl-ladder"); el.setAttribute("stroke-width", w);
-      el.setAttribute("stroke-linecap", "round");
+    function shape(tag, attrs) {
+      var el = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (key) { el.setAttribute(key, attrs[key]); });
       overlay.appendChild(el);
+      return el;
+    }
+    // Keep route endpoints below and to the right of the number.
+    function anchor(n) {
+      var point = squareToXY(n);
+      return { x: point.x + .07, y: point.y + .1 };
+    }
+    function ladderPath(from, to) {
+      var a = anchor(from), b = anchor(to);
+      // Draw in local coordinates with the foot at zero, so even Chaos
+      // ladders have consistent rail widths and evenly spaced rungs.
+      var dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+      var transform = "translate(" + a.x + " " + a.y + ") rotate(" + Math.atan2(dx, -dy) * 180 / Math.PI + ")";
+      var path = "M-.15 .09 V" + (-length - .09) + " M.15 .09 V" + (-length - .09);
+      var steps = Math.max(2, Math.round(length / .42));
+      for (var i = 0; i <= steps; i++) path += " M-.15 " + (-length * i / steps) + " H.15";
+      shape("path", {d: path, transform: transform, stroke: "#84421f", "stroke-width": .105});
+      shape("path", {d: path, transform: transform, stroke: "#ffbe54", "stroke-width": .05});
     }
     function snakePath(from, to) {
-      var a = squareToXY(from), b = squareToXY(to);
-      var mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.18;
-      var my = (a.y + b.y) / 2 + (a.x - b.x) * 0.18;
-      var p = document.createElementNS(ns, "path");
-      p.setAttribute("d", "M " + a.x + " " + a.y + " Q " + mx + " " + my + " " + b.x + " " + b.y);
-      p.setAttribute("class", "sl-snake"); p.setAttribute("stroke-width", "0.34");
-      p.setAttribute("fill", "none"); p.setAttribute("stroke-linecap", "round");
-      overlay.appendChild(p);
-      var head = document.createElementNS(ns, "circle");
-      head.setAttribute("cx", a.x); head.setAttribute("cy", a.y); head.setAttribute("r", "0.22");
-      head.setAttribute("class", "sl-snake-head");
-      overlay.appendChild(head);
+      var a = anchor(from), b = anchor(to);
+      var mx = (a.x + b.x) / 2 + (b.y - a.y) * .18;
+      var my = (a.y + b.y) / 2 + (a.x - b.x) * .18;
+      if (from === 97 && to === 78) mx = 3.15;
+      if (from === 48 && to === 26) my = 6.98;
+      var path = "M " + a.x + " " + a.y + " Q " + mx + " " + my + " " + b.x + " " + b.y;
+      // Steer the long slide around the head on 36 and the short one
+      // away from the top of the ladder on 38.
+      if (from === 88 && to === 24) path = "M " + a.x + " " + a.y + " C 7.3 5.4 3.5 5 " + b.x + " " + b.y;
+      if (from === 62 && to === 18) path = "M " + a.x + " " + a.y + " Q 3.38 5.6 " + b.x + " " + b.y;
+      shape("path", {d: path, stroke: "#fff7dc", "stroke-width": .35});
+      shape("path", {d: path, stroke: "#125343", "stroke-width": .29});
+      shape("path", {d: path, stroke: "#279567", "stroke-width": .21});
+      shape("path", {d: path, stroke: "#b4e583", "stroke-width": .09, "stroke-dasharray": ".06 .24"});
+      shape("circle", {cx: b.x, cy: b.y, r: .085, fill: "#c7ec84"});
+    }
+    // Paint faces last so a crossing cannot hide the start of a slide.
+    function snakeHead(from) {
+      var a = anchor(from);
+      shape("circle", {cx: a.x, cy: a.y, r: .245, fill: "#55b95e", stroke: "#104e3c", "stroke-width": .05});
+      [-.105, .105].forEach(function (offset) {
+        shape("circle", {cx: a.x + offset, cy: a.y - .05, r: .09, fill: "white"});
+        shape("circle", {cx: a.x + offset, cy: a.y - .03, r: .052, fill: "#152f29"});
+      });
     }
     Object.keys(ladders).forEach(function (k) { ladderPath(+k, ladders[k]); });
     Object.keys(snakes).forEach(function (k) { snakePath(+k, snakes[k]); });
+    Object.keys(snakes).forEach(function (k) { snakeHead(+k); });
   }
 
   function renderTokens() {
@@ -451,17 +468,13 @@
       var xy = squareToXY(p.pos);
       var group = byPos[p.pos];
       var i = group.indexOf(p);
-      // A lone token sits dead-centre on its square; only fan out when
-      // two or more tokens share a square (2×2 grid, ±4% around centre).
-      var ox = 0, oy = 0;
-      if (group.length > 1) {
-        ox = (i % 2 === 0 ? -1 : 1) * 4;
-        oy = (i < 2 ? -1 : 1) * 4;
-      }
+      var shared = group.length > 1;
+      var ox = shared ? (i % 2 ? 2.3 : -2.3) : 0;
+      var oy = group.length > 2 ? (i < 2 ? -1.2 : 2.9) : .9;
       var t = document.createElement("div");
-      t.className = "sl-token sl-token--" + p.id;
-      t.style.left = "calc(" + (xy.x * 10) + "% + " + ox + "%)";
-      t.style.top = "calc(" + (xy.y * 10) + "% + " + oy + "%)";
+      t.className = "sl-token sl-token--" + p.id + (shared ? " sl-shared" : "");
+      t.style.left = (xy.x * 10 + ox) + "%";
+      t.style.top = (xy.y * 10 + oy) + "%";
       tokensEl.appendChild(t);
     });
   }
