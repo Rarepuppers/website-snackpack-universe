@@ -186,6 +186,28 @@
       ],
       "company": "Maple Keys",
       "bio": "Mina runs Maple Keys from the shopping centre. She hands out Valet Cup shifts and keeps a jar of peppermints by the radio."
+    },
+    {
+      "id": "pippa-pecan",
+      "name": "Pippa Pecan",
+      "role": "Workshop mechanic",
+      "place": "snackville",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "company": "Maple Keys",
+      "bio": "Pippa is a squirrel with a mint cap and a pocket full of copper washers. She teaches drivers to line up the Spark EV’s rear socket on Maple Street."
+    },
+    {
+      "id": "basil-biscotti",
+      "name": "Basil Biscotti",
+      "role": "Bakery courier",
+      "place": "snackville-centre",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "company": "Crumb & Co",
+      "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
     }
   ],
   "otherCharacters": [
@@ -277,7 +299,8 @@
         "Harvest Fair",
         "Bakery Bridge",
         "Cider Turn",
-        "Fruit Stand"
+        "Fruit Stand",
+        "Morning Bread Run"
       ],
       "appearances": [
         "snack-haul",
@@ -371,7 +394,9 @@
         "The parade",
         "Maple Street",
         "Maple Mews",
-        "Maple Street service lane"
+        "Maple Street service lane",
+        "Post Box Power",
+        "Cable Corner"
       ],
       "appearances": [
         "whos-hiding",
@@ -590,7 +615,8 @@
         "Shopping forecourt",
         "P1 parking hall",
         "P2 delivery dock",
-        "Sky Deck"
+        "Sky Deck",
+        "Bakery Back Door"
       ],
       "appearances": [
         "good-luck-parking"
@@ -798,6 +824,8 @@
     "tess-toast",
     "otto-oats",
     "kit-crumble",
-    "mina-mint"
+    "mina-mint",
+    "pippa-pecan",
+    "basil-biscotti"
   ]
 }
