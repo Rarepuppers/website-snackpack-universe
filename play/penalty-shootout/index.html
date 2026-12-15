@@ -41,13 +41,44 @@
 }
 .pk-pad button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
 .pk-pad button:disabled { opacity: 0.4; cursor: default; }
-.pk-rounds { display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
-.pk-dot { width: 14px; height: 14px; border-radius: 999px; background: rgba(32,23,19,0.12); }
-.pk-dot.goal { background: var(--accent); }
-.pk-dot.miss { background: var(--brand-deep); }
-.pk-dot.woodwork { background: var(--gold); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.72); }
+.pk-turn, .pk-tracks { width: min(100%, 460px); margin: 12px auto; }
+.pk-turn {
+  display: flex; align-items: center; gap: 10px; min-height: 78px; padding: 8px 12px;
+  border-radius: 14px; color: white; background: #075749;
+}
+.pk-turn[data-phase="save"] { background: #224880; }
+.pk-turn[data-phase="over"] { background: #37304d; }
+#pk-badge { width: 52px; height: 52px; flex: none; }
+#pk-badge[hidden] { display: none; }
+#pk-role { font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #ffe18e; }
+#pk-status { margin: 2px 0 0; min-height: 0; color: white; font-size: .94rem; line-height: 1.3; text-align: left; }
+.pk-tracks { display: grid; gap: 6px; }
 .pk-track { display: flex; align-items: center; gap: 8px; }
-.pk-track span { font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 34px; }
+.pk-track span { font-size: .82rem; font-weight: 700; color: var(--muted); min-width: 34px; }
+.pk-rounds { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-dot {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  border: 1px solid var(--line-strong); color: var(--muted); font: 700 12px/1 sans-serif;
+}
+.pk-dot.goal { background: #08715a; color: white; }
+.pk-dot.miss { background: #a02d37; color: white; }
+.pk-dot.woodwork { background: #ffdb76; color: #4a3000; }
+.pk-dot.current { color: var(--ink); outline: 2px solid var(--accent); }
+@media (max-width: 500px) {
+  .pk-game .game-readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; }
+  .pk-game .readout-chip { flex-direction: column; padding: 5px 2px; gap: 1px; border-radius: 10px; }
+  .pk-game .readout-chip span { font-size: .65rem; }
+  .pk-game .game-controls { gap: 5px; }
+  .pk-game .game-controls > button { padding-inline: 9px; font-size: .87rem; }
+  .pk-game .game-toolbar { margin-bottom: 8px; gap: 8px; }
+}
+@media (max-width: 380px) {
+  .pk-game .sp-options-summary { display: none; }
+  .pk-pad { gap: 6px; }
+  .pk-pad button { padding-inline: 2px; font-size: .9rem; }
+  .pk-turn { padding: 8px; gap: 8px; }
+  #pk-badge { width: 44px; height: 44px; }
+}
 </style>
 <script type="application/ld+json">
 {
@@ -189,7 +220,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Penalty Shootout is played with three buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, for both shooting and saving. Every other control is reachable by Tab." style="max-width:520px;">
+      <div class="game-stage pk-game" data-no-keyboard-reason="Penalty Shootout is played with three buttons — Left, Centre and Right — rather than a grid, so keyboard-grid.js roving focus does not apply. Those buttons take focus with Tab and fire on Enter or Space, for both shooting and saving. Every other control is reachable by Tab." style="max-width:520px;">
         <div class="game-toolbar">
           <div class="game-readout">
             <span class="readout-chip"><span>You</span><b id="pk-you">0</b></span>
@@ -206,16 +237,22 @@
             <button class="btn-game btn-game--primary" id="pk-new" type="button">New game</button>
           </div>
         </div>
-        <p class="game-status" id="pk-status" aria-live="polite">You're shooting first — pick a corner.</p>
+        <div class="pk-turn" id="pk-turn" aria-live="polite" aria-atomic="true">
+          <canvas id="pk-badge" width="104" height="104" aria-hidden="true" hidden></canvas>
+          <div>
+            <strong id="pk-role">Shoot</strong>
+            <p class="game-status" id="pk-status">You're shooting first — pick a corner.</p>
+          </div>
+        </div>
         <div class="pk-stage">
           <canvas class="pk-canvas" id="pk-canvas" width="460" height="320" aria-label="Penalty shootout"></canvas>
         </div>
-        <div class="pk-pad" id="pk-pad">
+        <div class="pk-pad" id="pk-pad" role="group">
           <button type="button" data-dir="L">◀ Left</button>
           <button type="button" data-dir="C">▲ Centre</button>
           <button type="button" data-dir="R">Right ▶</button>
         </div>
-        <div style="display:grid;gap:6px;margin-top:12px;">
+        <div class="pk-tracks">
           <div class="pk-track"><span>You</span><div class="pk-rounds" id="pk-track-you"></div></div>
           <div class="pk-track"><span>CPU</span><div class="pk-rounds" id="pk-track-cpu"></div></div>
         </div>
@@ -400,7 +437,20 @@
   var youResults = [], cpuResults = [];
   var keeperPose = "C";
   var ballTrail = [];
-  var badgeFlash = null;
+  var turn = document.getElementById("pk-turn");
+  var role = document.getElementById("pk-role");
+  var badge = document.getElementById("pk-badge");
+  function showTurn() {
+    var shooting = phase === "shoot", done = phase === "over";
+    turn.dataset.phase = phase;
+    role.textContent = done ? "Full time" : shooting ? "Shoot" : "Dive to save";
+    pad.setAttribute("aria-label", done ? "Shootout complete" : shooting ? "Shot direction" : "Dive direction");
+    var name = done ? (you > cpu ? "cleanSheet" : null) : shooting ? "goldenBoot" : "saveStreak";
+    var icon = badge.getContext("2d");
+    icon.clearRect(0, 0, badge.width, badge.height);
+    badge.hidden = !(name && window.SnackSoccerAssets &&
+      window.SnackSoccerAssets.drawBadge(icon, name, 0, 0, badge.width, badge.height));
+  }
   var fxFlash = null;
 
   function reset() {
@@ -411,24 +461,38 @@
     youResults = []; cpuResults = []; cpuShotDir = null; lastCpuShot = null;
     shotHistory = []; cpuKeeperDir = aiKeeper();
     keeperX = dirX("C"); ballPos = { x: BALL_START.x, y: BALL_START.y };
-    keeperPose = "C"; ballTrail = []; badgeFlash = null; fxFlash = null;
+    keeperPose = "C"; ballTrail = []; fxFlash = null;
     youEl.textContent = "0"; cpuEl.textContent = "0"; roundEl.textContent = "1";
     statusEl.className = "game-status";
     statusEl.textContent = "You're shooting first — pick a corner.";
-    renderTracks();
     setPad(true);
     draw();
   }
 
-  function setPad(on) { pad.querySelectorAll("button").forEach(function (b) { b.disabled = !on || busy; }); }
+  function setPad(on) {
+    pad.querySelectorAll("button").forEach(function (b) { b.disabled = !on || busy; });
+    if (on || phase === "over") {
+      fxFlash = null;
+      showTurn();
+      renderTracks();
+    }
+  }
 
   function renderTracks() {
+    var descriptions = { goal: "goal", miss: "saved", woodwork: "hit the frame" };
+    var marks = { goal: "✓", miss: "×", woodwork: "!" };
     function fill(el, arr) {
       el.innerHTML = "";
-      var n = Math.max(5, arr.length);
+      var n = Math.max(5, round);
       for (var i = 0; i < n; i++) {
         var d = document.createElement("div");
         d.className = "pk-dot" + (arr[i] === "goal" ? " goal" : arr[i] === "miss" ? " miss" : arr[i] === "woodwork" ? " woodwork" : "");
+        var result = arr[i];
+        var current = !result && i === round - 1 && phase === (el === trackYou ? "shoot" : "save");
+        d.classList.toggle("current", current);
+        d.textContent = marks[result] || String(i + 1);
+        d.setAttribute("role", "img");
+        d.setAttribute("aria-label", "Round " + (i + 1) + ", " + (descriptions[result] || (current ? "current kick" : "pending")));
         el.appendChild(d);
       }
     }
@@ -477,20 +541,17 @@
       if (woodwork) {
         youResults.push("woodwork");
         statusEl.textContent = "Off the " + woodwork + "! The frame saves the keeper.";
-        badgeFlash = null;
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
       } else if (scored) {
         you++;
         youEl.textContent = you;
         youResults.push("goal");
         statusEl.textContent = "GOAL! 🥅";
-        badgeFlash = { name: "goldenBoot", text: "Goal", life: 84 };
         fxFlash = { name: "goalBurst", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 42 };
       }
       else {
         youResults.push("miss");
         statusEl.textContent = "Saved! The keeper guessed right.";
-        badgeFlash = { name: "saveStreak", text: "Saved", life: 84 };
         fxFlash = { name: "saveBurst", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 42 };
       }
       renderTracks();
@@ -504,7 +565,7 @@
     cpuShotDir = aiShooter();
     keeperX = dirX("C"); ballPos = { x: BALL_START.x, y: BALL_START.y };
     keeperPose = "C"; ballTrail = [];
-    statusEl.textContent = "Now save! Which way do you dive?";
+    statusEl.textContent = "Which way will the computer shoot?";
     statusEl.className = "game-status";
     setPad(true);
     draw();
@@ -519,13 +580,11 @@
       if (saved) {
         cpuResults.push("miss");
         statusEl.textContent = "Great save! 🧤";
-        badgeFlash = { name: "saveStreak", text: "Great save", life: 96 };
         fxFlash = { name: "saveBurst", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 42 };
       }
       else if (woodwork) {
         cpuResults.push("woodwork");
         statusEl.textContent = "Off the " + woodwork + "! You survive the shot.";
-        badgeFlash = null;
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
       }
       else {
@@ -533,7 +592,6 @@
         cpuEl.textContent = cpu;
         cpuResults.push("goal");
         statusEl.textContent = "The computer scores.";
-        badgeFlash = null;
         fxFlash = { name: "missPuff", x: GX + GW / 2 - 78, y: GY + GH / 2 - 78, w: 156, h: 156, life: 36 };
       }
       renderTracks();
@@ -553,7 +611,7 @@
     cpuKeeperDir = aiKeeper();
     keeperX = dirX("C"); ballPos = { x: BALL_START.x, y: BALL_START.y };
     keeperPose = "C"; ballTrail = [];
-    statusEl.textContent = round > 5 ? "Sudden death — you shoot. Pick a corner." : "Your kick — pick a corner.";
+    statusEl.textContent = round > 5 ? "Sudden death — pick a side or the centre." : "Pick a side or the centre.";
     statusEl.className = "game-status";
     setPad(true);
     draw();
@@ -566,7 +624,6 @@
     if (you > cpu) {
       statusEl.textContent = "You win the shootout " + you + "–" + cpu + "! 🏆";
       statusEl.className = "game-status";
-      badgeFlash = { name: "cleanSheet", text: "Shootout win", life: 180 };
       if (window.SnackPack) window.SnackPack.celebrate({
         title: "Shootout winner! 🏆",
         body: "Ice in the veins — you won " + you + "–" + cpu + ". We build these calm, ad-free games as a tiny studio. A small tip helps, or check out Brain Games Vol 2 for more quick arcade games."
@@ -579,7 +636,6 @@
     } else {
       statusEl.textContent = "The computer wins " + cpu + "–" + you + ". Hit New game for a rematch.";
       statusEl.className = "game-status game-status--lose";
-      badgeFlash = null;
     }
     draw();
   }
@@ -659,7 +715,7 @@
       ctx.fillRect(GX + GW, GY - 7, 7, GH + 7);
       ctx.fillRect(GX - 7, GY - 7, GW + 14, 7);
     }
-    if (badgeFlash && window.SnackSoccerAssets) {
+    if (fxFlash && fxFlash.name === "goalBurst" && window.SnackSoccerAssets) {
       window.SnackSoccerAssets.drawFx(ctx, "netRipple", GX + 82, GY + 22, 156, 76);
     }
     if (fxFlash && window.SnackSoccerAssets) {
@@ -687,12 +743,12 @@
     }
 
     if (phase === "shoot" && window.SnackSoccerAssets) {
-      window.SnackSoccerAssets.drawActor(ctx, "striker", BALL_START.x - 42, BALL_START.y + 10, 84, 96);
+      window.SnackSoccerAssets.drawActor(ctx, "striker", BALL_START.x - 85, BALL_START.y - 67, 88, 88);
     }
 
     // Penalty spot
     ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.beginPath(); ctx.arc(BALL_START.x, BALL_START.y + 16, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(BALL_START.x, BALL_START.y, 3, 0, Math.PI * 2); ctx.fill();
 
     // Ball
     ballTrail.forEach(function (p, i) {
@@ -712,28 +768,6 @@
       ctx.beginPath(); ctx.arc(ballPos.x, ballPos.y, 2.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    if (badgeFlash && window.SnackSoccerAssets) {
-      badgeFlash.life -= 1;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, badgeFlash.life / 24));
-      window.SnackSoccerAssets.drawBadge(ctx, badgeFlash.name, W - 96, 28, 72, 72);
-      ctx.fillStyle = "#fff";
-      ctx.font = "800 12px 'DM Sans', Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.shadowColor = "rgba(0,0,0,0.45)";
-      ctx.shadowBlur = 5;
-      ctx.fillText(badgeFlash.text, W - 60, 112);
-      ctx.restore();
-      if (badgeFlash.life <= 0) badgeFlash = null;
-    }
-
-    // Prompt arrows when awaiting input
-    if (!busy && (phase === "shoot" || phase === "save")) {
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.font = "700 13px 'DM Sans', Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(phase === "shoot" ? "Shoot!" : "Dive to save!", W / 2, H - 8);
-    }
   }
 
   // ── Input ────────────────────────────────────────
@@ -755,7 +789,7 @@
       reset();
     });
   });
-  if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
+  if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(function () { showTurn(); draw(); });
 
   reset();
 
