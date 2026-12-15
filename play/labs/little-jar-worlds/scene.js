@@ -162,6 +162,7 @@ export class Stage {
     pts.push(new THREE.Vector2(neckR - 0.02, top));
     const geo = new THREE.LatheGeometry(pts, 96);
     this.glassUniforms = {
+      polish:{value:0},
       tint: { value: new THREE.Color("#d9f0ec") }, rim: { value: new THREE.Color("#ffffff") }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() },
       rain: { value: 0 }, time: { value: 0 }, night: { value: 0 }, refr: { value: null }, res: { value: new THREE.Vector2(1, 1) },
     };
@@ -172,7 +173,7 @@ export class Stage {
       vertexShader: `varying vec3 vN; varying vec3 vW; varying vec2 vUv;
         void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `varying vec3 vN; varying vec3 vW; varying vec2 vUv;
-        uniform vec3 tint, rim, sunDir, sunCol; uniform float rain, time, strength, night; uniform sampler2D refr; uniform vec2 res;
+        uniform vec3 tint, rim, sunDir, sunCol; uniform float rain, time, strength, night, polish; uniform sampler2D refr; uniform vec2 res;
         float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){
           vec3 V = normalize(cameraPosition - vW); vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
@@ -208,17 +209,23 @@ export class Stage {
           }
           // morning mist low on the glass at night
           float mist = smoothstep(0.7, 0.05, vW.y) * night * 0.05;
+          // Keep the rolled rim and rain at the sides while clearing the viewing window.
+          float clean = polish * (1.0 - smoothstep(.46,.92,abs(vn.x)));
+          drops *= 1.0-clean;
+          lens *= 1.0-clean;
+          mist *= 1.0-clean;
+          reflCol *= 1.0 - .7*clean + .32*polish*fres;
           #ifdef REFRACT
             vec2 suv = gl_FragCoord.xy / res;
             vec2 off = vn.xy * (0.006 + fres * 0.05) + lens;
             vec3 bg = vec3(texture2D(refr, suv - off * vec2(1.0, 1.0)).r, texture2D(refr, suv - off * 1.04).g, texture2D(refr, suv - off * 1.08).b);
-            vec3 c = bg * mix(vec3(1.0), tint, 0.18 + fres * 0.6) * (1.0 - fres * 0.25);
+            vec3 c = bg * mix(vec3(1.0), tint, 0.18*(1.0-clean) + fres * 0.6) * (1.0 - fres * 0.25);
             c += mix(strength,1.,smoothstep(.1,.38,length(suv-.5))) * reflCol + vec3(0.75, 0.85, 1.0) * drops * 0.5 + vec3(0.8, 0.85, 0.9) * mist;
             // alpha tells the depth-of-field pass how much to blur: the glass edges, rim
             // and reflections stay sharp; clear glass takes the blur of what is behind it
             gl_FragColor = vec4(c, 1.0 - clamp(fres * 2.5 + lip * 2.0 + win + edge * 4.0 + drops, 0.0, 1.0));
           #else
-            float a = 0.03 + refl * 0.9 + drops * 0.4 + mist;
+            float a = (0.03 + refl * 0.9)*(1.0-.7*clean) + drops * 0.4 + mist;
             vec3 c = mix(tint, rim, fres) * (0.6 + 0.4 * (1.0 - night)) + reflCol / max(a, 0.05) * 0.5 + vec3(0.75, 0.85, 1.0) * drops;
             gl_FragColor = vec4(c, clamp(a * strength, 0.0, 0.9));
           #endif

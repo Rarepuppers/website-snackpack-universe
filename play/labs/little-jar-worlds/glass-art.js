@@ -3,7 +3,7 @@ import {angle,level} from "./living.js";
 
 // Draw one small atlas when a colony changes stage. The wall follows the
 // actual vessel mesh, including the angled faces of tanks and wide jars.
-function patch(c,k,n,trail,event){
+export function patch(c,k,n,trail,event){
   const ellipse=(x,y,w,h,r,color)=>{
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fill();
   };
@@ -96,8 +96,8 @@ export function glassArt(stage){
     geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     geo.setAttribute("color",new T.Float32BufferAttribute(new Float32Array(pos.length/3*4).fill(1),4));
   }
-  let lastAz,opacity,items=[];
-  return (s,hide,refresh)=>{
+  let lastAz,opacity,polished,items=[];
+  return (s,hide,refresh,polish=false)=>{
     if(refresh){
       items=Object.entries(s?.patches||{}).filter(([,p])=>p.active&&!p.cleared);
       const key=JSON.stringify([stage.shape,stage.wide,s?.mode,s?.event?.id,items.map(([k,p])=>[k,p.i,p.y,p.water,p.trail,level(p)])]);
@@ -106,14 +106,15 @@ export function glassArt(stage){
     }
     if(!mesh)return;
     mesh.visible=!!s?.mode&&s.view!==2&&!hide&&!!items.length;
-    if(!mesh.visible||lastAz===stage.orbit.az&&opacity===s.view)return;
-    lastAz=stage.orbit.az;opacity=s.view;
+    if(!mesh.visible||lastAz===stage.orbit.az&&opacity===s.view&&polished===polish)return;
+    lastAz=stage.orbit.az;opacity=s.view;polished=polish;
     const {position,color}=mesh.geometry.attributes;
     eye.set(Math.sin(lastAz),0,Math.cos(lastAz));
     for(let i=0;i<position.count;i++){
       const x=position.getX(i),z=position.getZ(i);
       const near=T.MathUtils.smoothstep((x*eye.x+z*eye.z)/Math.hypot(x,z),-.22,.22);
-      color.setW(i,opacity===1?.22-.17*near:.94-.8*near);
+      const alpha=opacity===1?.22-.17*near:.94-.8*near;
+      color.setW(i,polish?alpha*(1-.98*near):alpha);
     }
     color.needsUpdate=true;
   };

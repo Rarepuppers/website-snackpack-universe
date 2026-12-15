@@ -1,6 +1,7 @@
 import {pages as rainPages,complete as rainComplete,sketch,trail,spot,rainScene} from "./rain.js";
 import {printStore,printFrame,pair} from "./keepsake.js";
 import {angle,events,fresh,level as wallLevel,names,settleGlass,stages,surveyWall,tend} from "./living.js";
+import {mountCloth,tweezers} from "./care.js";
 import {glassArt} from "./glass-art.js";
 import {gardenPacing} from "./pacing.js";
 import { accessFor } from "./access.js";
@@ -234,7 +235,7 @@ function apply(ev, live = false) {
     }
     case "add": {
       const def = PROPS[ev.t];
-      const rec = { rainOrigin:ev.rainOrigin, sun:ev.mists ? (ev.sun ||= []) : undefined, hours:ev.hours, family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
+      const rec = { cutting:ev.cutting, rainOrigin:ev.rainOrigin, sun:ev.mists ? (ev.sun ||= []) : undefined, hours:ev.hours, family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
       const obj = makeObj(rec);
       props.set(rec.id, { rec, obj });
       attach(rec, obj);
@@ -373,7 +374,7 @@ $("retry").onclick = () => { if (unreadable) location.reload(); else if (save())
 window.addEventListener("pagehide", save);
 document.addEventListener("visibilitychange", () => {
   syncAudio();
-  if (document.hidden) { endPour(); save(); }
+  if (document.hidden) { pauseTools();endPour(); save(); }
   else { lastGrowth = 0; }
 });
 function load() {
@@ -444,7 +445,12 @@ function pickGround() {
   const hit = raycaster.intersectObject(ground.surface, false)[0];
   return hit ? hit.point : null;
 }
-function descendants(id, set = new Set([id])) { for (const c of children(id)) descendants(c.rec.id, set); return set; }
+function descendants(id, set = new Set()) {
+  if(set.has(id))return set;
+  set.add(id);
+  for(const c of children(id))descendants(c.rec.id,set);
+  return set;
+}
 function socketTaken(p, s, except) { for (const { rec } of props.values()) if (rec.p === p && rec.s === s && rec.id !== except) return true; return false; }
 function screenOf(v) { const r = canvas.getBoundingClientRect(); const p = v.clone().project(stage.camera); return [(p.x * 0.5 + 0.5) * r.width + r.left, (-p.y * 0.5 + 0.5) * r.height + r.top]; }
 
@@ -598,6 +604,7 @@ function showTargets(type,hints) {
   markers.instanceMatrix.needsUpdate = true;
 }
 function startCarry(type, id = null) {
+  endRemove();
   endCarry();
   const ghost = buildProp(type);
   ghost.traverse((o) => { if (o.isMesh) { if (o.userData.blob) o.visible = false; else { o.material = ghostMat; o.castShadow = false; } } });
@@ -655,7 +662,7 @@ function dropCarry(cx, cy) {
     }
   }else if(res?.ok)failures=0;
   group++;
-  if (overBin && carry.id) push({ k: "del", id: carry.id });
+  if (overBin && carry.id) { const id=carry.id;endCarry();requestRemoval(id);return; }
   else if (overBin || !res || !res.ok) { if (carry.id) props.get(carry.id).obj.visible = true; }
   else if (carry.id) push({ k: "move", id: carry.id, p: res.p, s: res.s, x: res.x, z: res.z });
   else {
@@ -703,7 +710,7 @@ function placeSelbar() {
 }
 $("sel-rot").onclick = () => { if (selected == null) return; group++; push({ k: "rot", id: selected, r: round3((props.get(selected).rec.r + Math.PI / 4) % (Math.PI * 2)) }); sfx.click(); };
 $("sel-size").onclick = () => { if (selected == null) return; const sc = props.get(selected).rec.sc; group++; push({ k: "size", id: selected, sc: SIZES[(SIZES.indexOf(sc) + 1) % SIZES.length] }); sfx.click(); };
-$("sel-del").onclick = () => { if (selected == null) return; group++; push({ k: "del", id: selected }); sfx.pop(); };
+$("sel-del").onclick = () => { if(selected!=null)requestRemoval(selected); };
 
 // ---------- tapping things in the jar ----------
 function tapProp(id) {
@@ -743,6 +750,69 @@ function tapProp(id) {
   select(selected === id && !def.light && !def.resident ? null : id);
 }
 
+// One deliberate release per edit. Never let an empty pick fall through to terrain.
+let previousTool="look";
+function endRemove(){
+  if(tool!=="remove")return;
+  if(mode==="lift"){press=mode=null;}
+  tool=previousTool;
+  document.body.classList.remove("removing");
+  $("lift-target").hidden=$("lift-bar").hidden=true;
+  markTool();
+}
+$("lift-done").onclick=endRemove;
+function removable(){
+  const hit=raycaster.intersectObjects(propMeshes(),false)[0];
+  if(!hit||raycaster.intersectObject(ground.surface,false)[0]?.distance<hit.distance)return null;
+  for(const visitor of [wildlife.friend,...Object.values(wildlife.models)]){
+    if(visitor?.visible&&raycaster.intersectObject(visitor,true)[0]?.distance<hit.distance)return null;
+  }
+  return hit.object.userData.pid;
+}
+function outlinePiece(id){
+  const mark=$("lift-target");
+  mark.hidden=id==null;
+  if(mark.hidden)return;
+  const obj=props.get(id).obj;
+  const box=new THREE.Box3().setFromObject(obj);
+  const corners=[];
+  for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
+    for(const z of [box.min.z,box.max.z])corners.push(screenOf(new THREE.Vector3(x,y,z)));
+  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  Object.assign(mark.style,{left:x-4+"px",top:y-4+"px",width:Math.max(...xs)-x+8+"px",height:Math.max(...ys)-y+8+"px"});
+  mark.firstElementChild.textContent=PROPS[props.get(id).rec.t].name;
+}
+function requestRemoval(id){
+  const rec=props.get(id)?.rec;
+  if(!rec)return;
+  const ids=descendants(id),count=ids.size;
+  const name=PROPS[rec.t].name;
+  const cycle=jar().cycle;
+  const nursery=cycle&&ids.has(cycle.host)&&props.get(cycle.host).rec.family===cycle.family;
+  const young=[...ids].some(i=>{
+    const r=props.get(i).rec;
+    return r.cutting&&r.mists&&growth(r,growthTime())<2;
+  });
+  function remove(){
+    if(props.get(id)?.rec!==rec)return;
+    const oldRedo=redo,oldClear=cleared;
+    group++;push({k:"del",id});
+    if(!save()){
+      log.pop();redo=oldRedo;cleared=oldClear;rebuild();
+      toast("Couldn’t save · kept the original");return;
+    }
+    sfx.pop();toast(name+" removed · Undo above");
+  }
+  if(count===1&&!young&&!nursery)return remove();
+  const extra=count>1?" and "+(count-1)+" attached "+(count===2?"piece":"pieces"):"";
+  sheet("lift",'<h2>Remove '+name+extra+'?</h2>'+
+    (nursery?'<p>The moth will continue growing safely in your journal without this host.</p>':'')+
+    (young?'<p>A cutting here is still growing. Removing it stops its growth.</p>':'')+
+    '<button class="primary" data-close>Keep</button><button class="ghost" id="lift-confirm">'+(count>1?"Remove all "+count:"Remove")+'</button>');
+  $("lift-confirm").onclick=()=>{closeSheet();remove();};
+}
+
 // ---------- input ----------
 const pointers = new Map();
 let mode = null, press = null, pourAt = null, pinch = null;
@@ -755,11 +825,14 @@ canvas.addEventListener("pointerdown", (e) => {
 
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
-  if (pointers.size === 2) { endPour(); if (carry && !carry.armed) endCarry(); const [a, b] = [...pointers.values()]; pinch = { angle:Math.atan2(a.clientY-b.clientY,a.clientX-b.clientX), turn:selected!==null ? props.get(selected).rec.r : 0, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), dist: stage.orbit.dist, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; mode = "pinch"; return; }
+  if (pointers.size === 2) { outlinePiece(null);endPour(); if (carry && !carry.armed) endCarry(); const [a, b] = [...pointers.values()]; pinch = { angle:Math.atan2(a.clientY-b.clientY,a.clientX-b.clientX), turn:selected!==null ? props.get(selected).rec.r : 0, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), dist: stage.orbit.dist, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; mode = "pinch"; return; }
   press = { x: e.clientX, y: e.clientY, t: performance.now() };
   if(photo || (tab==="ground" && tool==="look")) {mode="orbit";return;}
   if (carry) { mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
   setRay(e.clientX, e.clientY);
+  if(tool==="remove"){
+    mode="lift";press.id=removable();outlinePiece(press.id);return;
+  }
   if(sampleFor!==null) {
     const source=props.get(pickProp());
     if(source && props.has(sampleFor)) {group++;push({k:"tone",id:sampleFor,tone:source.rec.tone});}
@@ -828,6 +901,7 @@ window.addEventListener("pointermove", (e) => {
   if (mode === "carry" || (carry && carry.fromTray)) { moveCarry(e.clientX, e.clientY); return; }
   if (!press) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
+  if(mode==="lift"&&Math.hypot(dx,dy)>10){outlinePiece(null);mode="orbit";}
   if (mode === "prop" && props.has(press.id) && Math.hypot(dx, dy) > 10) { startCarry(props.get(press.id).rec.t, press.id); mode = "carry"; moveCarry(e.clientX, e.clientY); return; }
   if (mode === "pour") { pourAt = { x: e.clientX, y: e.clientY }; return; }
   if (mode === "orbit") {
@@ -837,7 +911,16 @@ window.addEventListener("pointermove", (e) => {
   }
 });
 function up(e) {
-  pointers.delete(e.pointerId);
+  if(!pointers.delete(e.pointerId))return;
+  if(mode==="lift"){
+    const target=press;
+    mode=press=null;outlinePiece(null);
+    if(tool!=="remove"||Math.hypot(target.x-e.clientX,target.y-e.clientY)>10)return;
+    setRay(e.clientX,e.clientY);
+    if(target.id!=null&&target.id===removable())requestRemoval(target.id);
+    else if(target.id==null)toast("Drag to turn the jar");
+    return;
+  }
   if (mode === "pinch") { if (pointers.size === 0) mode = null; return; }
   if (carry && carry.fromTray && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) {
     carry.fromTray = false; mode = null; press = null; // a tap on the tray: tap the jar next
@@ -852,15 +935,21 @@ function up(e) {
   mode = null; press = null;
 }
 window.addEventListener("pointerup", up);
+// Canvas uses pointer events. A synthetic touch click can hit a confirmation
+// that just appeared under the finger on pointerup.
+canvas.addEventListener("touchend",e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 window.addEventListener("pointercancel", e => {
-  pointers.delete(e.pointerId);
-  endPour(); endCarry(); mode = null; press = null;
+  if(!pointers.delete(e.pointerId))return;
+  outlinePiece(null);endPour(); endCarry(); mode = null; press = null;
 });
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); stage.orbit.dist = clamp(stage.orbit.dist * (1 + e.deltaY * 0.001), finishPortrait?1.1:4.2, 11); }, { passive: false });
 function endPour() { if (mode === "pour") { sfx.pour(tool, false); pourAt = null; } }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 window.addEventListener("keydown", (e) => {
+  if(e.key==="Escape"&&!$("veil").hidden&&$("sheet").dataset.kind==="lift"){closeSheet();return;}
+  if(e.key==="Escape"&&clothVisit){finishVisit(true);return;}
+  if(e.key==="Escape"&&tool==="remove"){endRemove();return;}
   if(e.key==="Escape" && relaxing) {stopRelax();return;}
   if (replay || photo || relaxing || !$("veil").hidden) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
@@ -872,15 +961,27 @@ window.addEventListener("keydown", (e) => {
 // ---------- tray ----------
 function buildTray() {
   const gt = $("tools-ground");
-  for (const id of ["soil","moss","water","scoop","look","reset","mud","clay","sand","pebbles","gravel","charcoal","duff","volcanic","peat","compost","smooth"]) {
+  for (const id of ["soil","moss","water","scoop","remove","look","reset","mud","clay","sand","pebbles","gravel","charcoal","duff","volcanic","peat","compost","smooth"]) {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.tool = id;
+    if(id==="remove"){
+      b.innerHTML=tweezers+"<span>Remove</span>";
+      b.onclick=()=>{
+        if(tool==="remove")return endRemove();
+        if(guiding())return toast("Pause the guide to remove things");
+        endCarry();select(null);sampleFor=null;showHint("");
+        previousTool=tool;tool=id;markTool();
+        $("lift-bar").hidden=false;
+        document.body.classList.add("removing");
+      };
+      gt.appendChild(b);continue;
+    }
     if (id === "look" || id === "reset") {
       const reset = id === "reset";
       b.innerHTML = '<i class="swatch lens" aria-hidden="true">'+(reset?"⌂":"↔")+'</i><span>'+(reset?"Reset view":"Look")+'</span>';
       b.onclick = () => {
         endCarry(); select(null); sampleFor=null; showHint("");
-        tool="look"; markTool();
+        endRemove();tool="look"; markTool();
         if (reset) setCamera(3);
         toast(reset?"View reset · Look is on":"Drag to turn · pinch to zoom");
       };
@@ -889,7 +990,7 @@ function buildTray() {
     }
     const sw = MATERIALS[id] ? `<i class="swatch" style="--c:${MATERIALS[id].color};--c2:${MATERIALS[id].alt}"></i>` : `<i class="swatch ${id}"></i>`;
     b.innerHTML = `${sw}<span>${MATERIALS[id] ? MATERIALS[id].name : id === "water" ? "Water" : id === "smooth" ? "Smooth" : "Scoop"}</span>`;
-    b.onclick = () => { tool = id; markTool(); sfx.unlock(); if(id==="scoop") toast("Tap to drain a pond · drag to dig"); };
+    b.onclick = () => { endRemove();tool = id; markTool(); sfx.unlock(); if(id==="scoop") toast("Tap to drain a pond · drag to dig"); };
     gt.appendChild(b);
   }
   markTool();
@@ -948,8 +1049,12 @@ function refreshTray() {
   }
   filterTray();
 }
-function markTool() { document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool)); }
+function markTool() { document.querySelectorAll(".tool").forEach(b=>{
+  b.classList.toggle("on",b.dataset.tool===tool);
+  b.setAttribute("aria-pressed",String(b.dataset.tool===tool));
+}); }
 function setTab(t) {
+  endRemove();
   endCarry(); tab = t;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   $("tools-ground").hidden = t !== "ground";
@@ -1138,6 +1243,7 @@ function firstJarMenu() {
   $("pause-jar").onclick=()=>setLesson("paused");
 }
 function setLesson(status) {
+  endRemove();
   if(story())saveState.firstJar=status;
   else jar().pondGuide=status;
   closeSheet();
@@ -1334,7 +1440,7 @@ function stamp(card) {
   save();
   $("reward").hidden = false;
   $("reward").innerHTML = '<b>'+(index === 0 ? world().resident+" moved in!" : index === 5 ? "Story complete!" : card.title+" ✓")+
-    '</b><span>New · '+card.gives.map(id=>PROPS[id].name).join(" + ")+(!index&&slotType()>1?" + home kit":"")+'</span>';
+    '</b><span>New · '+(index===5&&saveState.slot===0?'Auto polish in Living glass + ':'')+card.gives.map(id=>PROPS[id].name).join(" + ")+(!index&&slotType()>1?" + home kit":"")+'</span>';
   clearTimeout(rewardTimer);
   rewardTimer = setTimeout(() => { $("reward").hidden = true; },5200);
   $("reward").onclick = () => { $("reward").hidden = true; findItem(card.gives[0]); };
@@ -1721,6 +1827,8 @@ function restoreView() {
 let shelfView;
 function clearShelf(){shelfView?.dispose();shelfView=null;}
 function sheet(kind, html) {
+  if(clothVisit&&kind!=="wiped")finishVisit(false);
+  endRemove();
   endPour(); acting.stop();
   clearShelf();
   endCarry(); select(null);
@@ -1731,6 +1839,7 @@ function sheet(kind, html) {
   $("sheet").querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheet));
 }
 function closeSheet() {
+  finishVisit(false);
   if($("sheet").dataset.kind==="menu" && props.has(fieldSelection))select(fieldSelection);
   waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
@@ -1740,6 +1849,8 @@ function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
 function buzz(ms) { if(native && !saveState.noBuzz)return post("haptic"); if (!saveState.noBuzz && navigator.vibrate && navigator.userActivation?.hasBeenActive!==false) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
 
 function switchJar(slot) {
+  finishVisit(false);
+  endRemove();
   if (slotAccess(slot).kind==="paid") { post("store",saveState.jars[slot].worldId); return false; }
   if (!save()) return;
   if(photo)$("photo-done").click();
@@ -1993,6 +2104,7 @@ function shelf() {
 // Relax is a temporary camera and lighting override, never a construction edit.
 let relaxUntil=0, relaxAz;
 function openRelax() {
+  endRemove();
   sheet("relax",`<p class="eyebrow">A little quiet</p><h2>Relax with your jar</h2>${natureControl()}
     <button class="ghost" id="daylight">Follow local time · ${saveState.daylight?"on":"off"}</button>
     <button class="ghost" id="music">Music box · ${saveState.music?"on":"off"}</button>
@@ -2253,7 +2365,7 @@ function help() {
   sheet("help", `<p class="eyebrow">How to play</p><h2>Build a tiny world</h2>
     <ul class="howto"><li><b>Ground:</b> pick a layer, from gravel to moss, then drag inside the jar to pour. Layers show through the glass.</li>
     <li><b>Things:</b> drag a thing into the jar. Small things snap onto stumps, logs, benches and books. Vines and hanging lanterns snap to the rim.</li>
-    <li><b>Tap</b> a lantern to switch it, tap Fern to say hello. Drag a thing to move it, or onto the bin to remove it.</li>
+    <li><b>Tap</b> a lantern to switch it, tap Fern to say hello. Drag a thing to move it. Choose Ground → Remove and tap a piece, or drag it to the bin.</li>
     <li><b>Turn the dial</b> on the desk for morning, golden hour, rain or fireflies.</li>
     <li>Tap Water once in a hollow. Scoop drains connected water first. Build up soil to make a dry bank.</li>
     <li>Undo at the top reverses a stroke. Redo brings it back. Drag Scoop over dry ground to dig.</li>
@@ -2263,6 +2375,7 @@ function help() {
 
 // ---------- timelapse replay ----------
 function startReplay(growthFilm=false) {
+  endRemove();
   if (replay || photo || relaxing) return;
   if (!log.length) { toast("Build something first"); return; }
   acting.stop();endCarry(); select(null); closeSheet();
@@ -2312,7 +2425,8 @@ function stopReplay() {
 $("replay").onclick = startReplay;
 
 // ---------- photo mode ----------
-$("photo").onclick = () => { endCarry(); photo = true;
+$("photo").onclick = () => {
+  endRemove();endCarry();photo=true;
   restoreSelection=selected;
   $("photo-extra").hidden=$("photo-compare").hidden=true;
   $("rain-note").hidden=$("rain-dismiss").hidden=true;
@@ -2497,7 +2611,9 @@ function frame(now) {
     $("clear-view").textContent=s?.view===2?"Show growth":"Clear view";
     document.body.classList.toggle("leaf-edge",!!(s?.mode&&s.border&&!s.plain&&s.view!==2));
   }
-  drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall);
+  const polish=polished();
+  stage.glassUniforms.polish.value=polish?1:0;
+  drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall,polish);
   if(runRain&&photo&&$("veil").hidden){
     const r=runRain;
     r.u=saveState.reduced?1:Math.min(1,r.u+dt/3.6);
@@ -2810,6 +2926,94 @@ function checkGlass(){
   settleGlass(s,env,growthTime(),saveState.quietTiny);
   return env;
 }
+// A per-jar optical treatment. Keep the colony, helper trails and their clocks intact.
+function earnedPolish(){return saveState.stamps.length>=6;}
+function polished(){return earnedPolish()&&jar().polish===true;}
+function polishCard(){
+  if(!earnedPolish())return '<p class="note">Finish Fern’s six Woodland letters to unlock the automatic glass polisher.</p>';
+  return `<section class="polisher">
+    <button class="ghost" id="polish" aria-pressed="${polished()}">
+      <svg width="38" height="32" viewBox="0 0 38 32" aria-hidden="true">
+        <path fill="#cdf3eb" stroke="#598780" d="M14 2h11l-3 28H11z"/>
+        <g stroke="#624c30" stroke-width="1.4"><rect x="6" y="7" width="8" height="18" rx="3" fill="#99dab7"/>
+          <rect x="21" y="7" width="11" height="18" rx="4" fill="#f9c166"/><path d="M24 13h5m-5 4h5"/></g>
+        <path fill="#ffea97" stroke="#ac753b" d="M5 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM33 20l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+      </svg>Auto polish · ${polished()?"On":"Off"}
+    </button>
+    <p>For this jar only. Keeps the window clear of rain and mist outside and softens growth inside. Nothing is trimmed.</p>
+  </section>`;
+}
+
+let clothVisit=null;
+function finishVisit(returnToMenu){
+  if(!clothVisit)return;
+  // The sheet normally remains in the DOM while hidden. Drop the lens buffers now.
+  for(const c of $("sheet").querySelectorAll(".cloth-lens canvas"))c.width=c.height=0;
+  const {orbit,scroll,owner}=clothVisit;
+  clothVisit=null;
+  Object.assign(stage.orbit,orbit);
+  glassDirty=true;
+  if(returnToMenu&&owner===jar()){
+    glassMenu();$("sheet").scrollTop=scroll;
+  }
+}
+function pauseTools(){
+  endRemove();
+  if(clothVisit)closeSheet();
+}
+function startCloth(s){
+  const p=s.patches.film;
+  if(!s.mode||s.view===2||!p?.active||p.cleared)return;
+  const owner=jar(),o=stage.orbit,sector=p.i;
+  const orbit={...o,target:o.target.clone()},scroll=$("sheet").scrollTop;
+  sheet("cloth",'<p class="eyebrow">Living glass · Pond algae</p><h2>Wipe the green patch</h2>'+
+    '<div class="cloth-lens"><canvas width="256" height="256" aria-label="Rub the green patch or choose Wipe now"></canvas><span class="cloth-pad"></span></div>'+
+    '<p class="note">A few gentle strokes will clear the algae.</p>'+
+    '<button class="primary" id="wipe-now">Wipe now</button><button class="ghost" id="cloth-cancel">Cancel</button>');
+  const visit={owner,orbit,scroll};
+  clothVisit=visit;
+  o.az=angle(sector);o.pol=1.16;o.dist=4.8;
+  o.target.set(0,p.water+.14,0);
+  const cancel=()=>{if(clothVisit===visit)finishVisit(true);};
+  function wipe(){
+    if(clothVisit!==visit)return;
+    checkGlass();
+    if(owner!==jar()||owner.glass!==s||!s.mode||s.view===2||p!==s.patches.film||p.i!==sector||p.cleared||!p.active){
+      cancel();return;
+    }
+    const before={...p,cleared:!!p.cleared,trail:p.trail},undo=s.undo,border=s.border;
+    tend(s,"film","clear");
+    if(!save()){
+      Object.assign(p,before);s.undo=undo;s.border=border;
+      cancel();$("sheet").prepend("Couldn’t save · algae kept");return;
+    }
+    glassDirty=true;
+    sfx.place("glass");
+    sheet("wiped",'<p class="eyebrow">Living glass</p><h2>A clear little window</h2>'+
+      '<button class="primary" id="cloth-photo">Take a picture</button><button class="ghost" id="cloth-undo">Undo last tending</button><button class="text" id="cloth-back">Living glass</button>');
+    $("cloth-back").onclick=cancel;
+    $("cloth-undo").onclick=()=>{
+      const cleared={...p},action=s.undo;
+      tend(s,"film","undo");
+      if(!save()){Object.assign(p,cleared);s.undo=action;$("sheet").prepend("Couldn’t save · try Undo again");return;}
+      cancel();
+    };
+    $("cloth-photo").onclick=()=>{
+      clothVisit=null;closeSheet();savedOrbit=orbit;$("photo").click();
+    };
+  }
+  $("wipe-now").onclick=wipe;
+  $("cloth-cancel").onclick=cancel;
+  // Put the actual jar behind the magnified colony with no second live renderer.
+  stage.update(0);drawGlass(s,true,true);stage.render();
+  const lens=$("sheet").querySelector(".cloth-lens"),back=document.createElement("canvas");
+  back.width=back.height=384;
+  const size=Math.min(canvas.width,canvas.height)*.78;
+  back.getContext("2d").drawImage(canvas,(canvas.width-size)/2,(canvas.height-size)/2,size,size,0,0,384,384);
+  mountCloth($("sheet"),p,s.event?.id,wipe,cancel);
+  lens.prepend(back);
+}
+
 function glassMenu(){
   if(changed||!habitat)rescan();
   const j=jar(),s=j.glass??=fresh(growthTime()),env=checkGlass();
@@ -2821,17 +3025,21 @@ function glassMenu(){
   if(s.news!=null){delete s.news;dirtySave();}
   sheet("glass",`<div class="glass-title"><p class="eyebrow">A little experiment</p><h2>Living glass</h2>
     <p>Let the edges grow wild. Your plants and friends are always safe.</p></div>
+    ${polishCard()}
     <h3>Wall growth</h3>${choice("mode",["Off","Gentle","Wild"])}
     ${!s.mode?'<p>Off freezes this jar. Choose Gentle to grow a soft fringe or Wild for a wider canopy.</p>':
     '<h3>Glass view</h3>'+choice("view",["Auto","Faint","Hidden"])+
     '<p class="note">'+(s.view===2?"Growth continues while hidden.":"The front fades as you turn the jar.")+'</p>'+
     (event?'<div class="glass-event"><b>'+event[0]+'</b><p>'+event[1]+'</p><button class="ghost" id="disperse">Let it settle</button></div>':'')+
+    (s.view===2&&s.patches.film?.active&&!s.patches.film.cleared?'<button id="show-film" class="ghost">Show growth to use the cloth</button>':'')+
     entries.map(([k,p])=>{
       const n=wallLevel(p),helper=env.sources[k].helper;
       return '<section class="glass-patch"><h3>'+names[k]+' · '+(p.cleared?"Cleared":stages[n])+'</h3>'+
       (p.cleared?'<button class="ghost" data-tend="plant" data-patch="'+k+'">Replant</button>':
       '<p>'+(p.trail?p.trail+" left a clear path. ":helper?helper+" are visiting. ":"")+(n<3?'Next stage in '+Math.max(1,Math.ceil(([2,6,12][n]-p.age/3600000)*60))+' min.':"Keep it lush or trim it back.")+'</p>'+
-      '<div class="glass-options">'+[["look","Look"],["trim","Trim"],["clear",k==="film"?"Wipe":"Clear"]].filter(([a])=>a!=="trim"||n).map(([a,t])=>'<button class="ghost" data-tend="'+a+'" data-patch="'+k+'">'+t+'</button>').join("")+'</div>')+'</section>';
+      '<div class="glass-options">'+[["look","Look"],["trim","Trim"],["clear",k==="film"?"Wipe":"Clear"]].filter(([a])=>a!=="trim"||n).map(([a,t])=>'<button class="ghost" data-tend="'+a+'" data-patch="'+k+'">'+t+'</button>').join("")+'</div>'+
+        (k==="film"&&s.view!==2?'<button class="ghost" id="use-cloth">Use cloth</button>':'')
+      )+'</section>';
     }).join("")+
     (s.undo&&s.patches[s.undo.k]?.active?'<button class="ghost" data-tend="undo" data-patch="'+s.undo.k+'">Undo last tending</button>':'')+
     '<h3>Field notes · '+Object.keys(s.history).length+' of 5</h3>'+
@@ -2843,6 +3051,14 @@ function glassMenu(){
     const scroll=$("sheet").scrollTop;
     glassDirty=true;glassMenu();save();$("sheet").scrollTop=scroll;
   }
+  if($("polish"))$("polish").onclick=()=>{
+    const prior=j.polish;
+    j.polish=!polished();
+    if(!save()){j.polish=prior;$("sheet").prepend("Couldn’t save · setting unchanged");return;}
+    glassDirty=true;glassMenu();$("polish").focus({preventScroll:true});
+  };
+  if($("use-cloth"))$("use-cloth").onclick=()=>startCloth(s);
+  if($("show-film"))$("show-film").onclick=()=>{s.view=0;commit();};
   for(const key of ["mode","view"])for(const b of $("sheet").querySelectorAll("[data-"+key+"]")){
     b.onclick=()=>{if(key==="mode"&&!s.mode)s.last=Math.max(s.last,growthTime());
       s[key]=Number(b.dataset[key]);commit();};
@@ -3326,7 +3542,7 @@ if (native) {
     lifecycle(active) {
       if(!started)return;
       suspended=!active;
-      if(!active){ endPour(); save(); }
+      if(!active){ pauseTools();endPour(); save(); }
       if(active){lastGrowth=0;pacing.wake(performance.now());}
       syncAudio();
     },
@@ -3351,6 +3567,8 @@ if (native) {
       toast(full?"All homes unlocked":"Woodland and Free Build are ready");
     },
     back(){
+      if(clothVisit){finishVisit(true);return;}
+      if(tool==="remove"){endRemove();return;}
       if(!$("veil").hidden){
         if($("back-menu"))$("back-menu").click();
         else if($("keep-jar"))manageJar();

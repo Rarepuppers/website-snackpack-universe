@@ -298,3 +298,27 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 .rain-entry{display:flex;align-items:center;text-align:left;gap:10px}
 .rain-entry canvas{width:78px;height:54px;flex-shrink:0}
 .rain-entry small{display:block;font-weight:500;margin-top:5px}
+
+/* Garden tools */
+.tool[data-tool="remove"] svg{display:block;margin:auto}
+.tool[data-tool="remove"].on{background:#ffe2bf;color:#72391d;box-shadow:inset 0 0 0 2px #ae5b2b}
+.removing .guidance{display:none}
+#lift-bar:not([hidden]){display:flex;align-items:center;gap:8px;position:fixed;z-index:2;top:calc(var(--safe-top) + 62px);left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;padding:3px 3px 3px 14px;background:var(--panel);border-radius:18px;color:#72391d;box-shadow:0 3px 10px #42230828;font-size:14px;font-weight:600}
+#lift-done{min-height:44px;border-radius:15px;background:#864e2e;color:white;padding:0 14px}
+#lift-target{position:fixed;pointer-events:none;border:2px dashed #fff7bf;border-radius:18px;box-shadow:0 0 0 2px #7a502dcc;background:#ffde8920}
+#lift-target span{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-7px);padding:5px 10px;white-space:nowrap;border-radius:12px;background:#613e29;color:white;font-weight:600}
+.polisher{padding:12px;background:#e3f1e5;border:1px solid #c1dbcb;border-radius:17px}
+.polisher p{font-size:14px;line-height:1.4;margin:7px 0 0}
+.polisher button,#use-cloth{width:100%;min-height:44px}
+.polisher [aria-pressed=true]{background:#216653;color:#fff}
+#use-cloth{margin-top:8px;background:#d9efdf;color:#254d3b}
+.sheet[data-kind=cloth]{text-align:center;align-items:center;background:linear-gradient(165deg,#fffaf1 40%,#d8f1e8);padding:18px}
+.sheet[data-kind=cloth]>button{width:100%;min-height:44px}
+.cloth-lens{width:min(100%,300px,40vh);aspect-ratio:1;flex:none;position:relative;isolation:isolate;margin:6px 0;touch-action:none}
+.cloth-lens canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cloth-lens canvas:first-child{border-radius:50%;box-shadow:0 0 0 4px #fff,0 0 0 6px #93bda9,0 8px 18px #22453138}
+.cloth-lens canvas:nth-child(2){inset:5% 11% 17%;width:78%;height:78%}
+.cloth-lens:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 6px 6px 13px #ffffffa0,inset -7px -6px 12px #144a4936;pointer-events:none}
+.cloth-pad{width:24%;position:absolute;left:80%;top:29%;transform:translate(-50%,-70%) rotate(-10deg);filter:drop-shadow(2px 4px 3px #183e3644);pointer-events:none;z-index:1}
+.removing .toast{top:calc(var(--safe-top) + 145px);font-size:13px}
+.polisher #polish{display:flex;align-items:center;justify-content:center;gap:8px}
