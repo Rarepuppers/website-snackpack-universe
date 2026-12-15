@@ -1300,11 +1300,27 @@ function restoreChessSave(value) {
     save();
     cpuTurn();
   }
+  // The timed search can prefer a longer mate within its score window.
+  // Secure an immediate win on the two non-blundering levels.
+  async function webAction(position, difficulty, options) {
+    if (options.cancelled()) return null;
+    if ((difficulty === "advanced" || difficulty === "hard") &&
+        !automaticDraw(position, lineFrom(options.earlier)) && !insufficientMaterial(position.board)) {
+      for (const move of legalMoves(position)) {
+        const child = makeMove(position, move);
+        if (inCheck(child, child.turn) && legalMoves(child).length === 0) {
+          return { kind: "move", move };
+        }
+      }
+    }
+    return chooseActionAsync(position, difficulty, options);
+  }
+
   function cpuTurn() {
     busy = true; render();
     setStatus("The computer is thinking…");
     var t = ++token;
-    chooseActionAsync(pos, level, { earlier: history, budgetMs: 450, cancelled: function () { return t !== token; } }).then(function (action) {
+    webAction(pos, level, { earlier: history, budgetMs: 450, cancelled: function () { return t !== token; } }).then(function (action) {
       if (t !== token) return;
       busy = false;
       if (action && action.kind === "claim") {

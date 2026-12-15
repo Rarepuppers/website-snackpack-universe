@@ -446,6 +446,7 @@
 
 <script src="../funnel.js"></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
+<script src="graded.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
 <script>
 (function () {
@@ -463,7 +464,7 @@
   var undoBtn = document.getElementById("su-undo");
 
   var savedDiff = window.SnackPackStore ? window.SnackPackStore.get("sp_sudoku_mode") : null;
-  var diff = CLUES[savedDiff] ? savedDiff : "easy";
+  var diff = Object.hasOwn(CLUES, savedDiff) ? savedDiff : "easy";
   var solution, puzzle, given, value, notes, cells;
   var selected = -1, notesMode = false, mistakes = 0, solved = false;
   var timer = null, seconds = 0;
@@ -487,10 +488,10 @@
     if (q == null) return null;
     if (/^\d{4}-\d{2}-\d{2}$/.test(q)) {
       var t = Date.parse(q + "T00:00:00Z");
-      if (!isNaN(t)) return Math.floor(t / 86400000);
+      return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === q ? Math.floor(t / 86400000) : null;
     }
     var n = parseInt(q, 10);
-    return isNaN(n) ? null : n;
+    return /^-?\d+$/.test(q) && Math.abs(n) <= 100000000 ? n : null;
   }
   function mulberry32(seed) {
     var t = seed >>> 0;
@@ -504,6 +505,8 @@
   }
   var dailySeed = dailyNumber();
   var dailyActive = dailySeed !== null;
+  var sharedLevel = new URLSearchParams(location.search).get("level");
+  if (dailyActive && Object.hasOwn(CLUES, sharedLevel)) diff = sharedLevel;
   var seededRnd = null; // non-null only while generating the daily puzzle
   function rnd() { return seededRnd ? seededRnd() : Math.random(); }
 
@@ -586,6 +589,29 @@
   }
 
   // ── Render ───────────────────────────────────────
+  // Forty base grids per tier, each with ten independently graded layouts.
+  // A recipe stores row order, column order, then the digit substitution.
+  function gradedPuzzle(tier, day) {
+    var bank = window.SnackPackSudoku && window.SnackPackSudoku[tier];
+    if (!bank) return generate(CLUES[tier]);
+    var count = bank.recipes.length;
+    var index = day === null ? Math.floor(Math.random() * count) : ((day % count) + count) % count;
+    function unpack(i) {
+      var recipe = bank.recipes[i];
+      function grid(text) {
+        return Array.from({length:81}, function (_, cell) {
+          var source = 9 * recipe[Math.floor(cell / 9)] + Number(recipe[9 + cell % 9]);
+          return Number(recipe[18 + Number(text[source])]);
+        });
+      }
+      var pair = bank.base[i % bank.base.length].split("|");
+      return { puzzle: grid(pair[0]), solution: grid(pair[1]) };
+    }
+    var next = unpack(index);
+    if (day === null && puzzle && puzzle.join("") === next.puzzle.join("")) return unpack((index + 1) % count);
+    return next;
+  }
+
   function build() {
     boardEl.innerHTML = "";
     cells = [];
@@ -646,28 +672,30 @@
   }
 
   function reset(fresh) {
-    // A user-initiated new puzzle leaves daily mode.
-    if (fresh) dailyActive = false;
+    if (fresh && dailyActive) {
+      dailyActive = false;
+      var url = new URL(location.href);
+      url.searchParams.delete("daily");
+      url.searchParams.delete("level");
+      window.history.replaceState(window.history.state, "", url);
+    }
     seededRnd = dailyActive ? mulberry32(dailySeed) : null;
-    statusEl.textContent = "Generating puzzle…";
     statusEl.className = "game-status";
-    // Defer so the status paints before the (brief) blocking generate.
-    setTimeout(function () {
-      var g = generate(CLUES[diff]);
-      solution = g.solution;
-      puzzle = g.puzzle;
-      given = puzzle.map(function (v) { return v !== 0; });
-      value = puzzle.slice();
-      notes = []; for (var i = 0; i < 81; i++) notes[i] = new Set();
-      selected = -1; mistakes = 0; solved = false;
-      history = []; undoBtn.disabled = true;
-      mistakesEl.textContent = "0";
-      if (window.SnackPackShare) window.SnackPackShare.hide();
-      statusEl.textContent = "Select a square, then pick a number.";
-      paint();
-      startTimer();
-      renderBest();
-    }, 20);
+    var g = gradedPuzzle(diff, dailyActive ? dailySeed : null);
+    solution = g.solution;
+    puzzle = g.puzzle;
+    given = puzzle.map(function (v) { return v !== 0; });
+    value = puzzle.slice();
+    notes = []; for (var i = 0; i < 81; i++) notes[i] = new Set();
+    selected = -1; mistakes = 0; solved = false;
+    history = []; undoBtn.disabled = true;
+    mistakesEl.textContent = "0";
+    if (window.SnackPackShare) window.SnackPackShare.hide();
+    statusEl.textContent = "Select a square, then pick a number.";
+    paint();
+    startTimer();
+    renderBest();
+    if (resume) resume.variantChanged();
   }
 
   // ── Undo ──────────────────────────────────────────
@@ -768,6 +796,9 @@
     });
     if (window.SnackPackShare) window.SnackPackShare.result({
       game: "Sudoku",
+      dailyDate: dailyActive ? new Date(dailySeed * 86400000).toISOString().slice(0, 10) : null,
+      puzzle: dailyActive ? dailySeed : null,
+      dailyParams: { level: diff },
       headline: diff.charAt(0).toUpperCase() + diff.slice(1) + " solved in " + timeEl.textContent,
       stats: [mistakes === 0 ? "no mistakes" : mistakes + (mistakes === 1 ? " mistake" : " mistakes")]
     });
@@ -819,7 +850,6 @@
       document.querySelectorAll(".seg [data-diff]").forEach(function (b) {
         b.setAttribute("aria-pressed", String(b === btn));
       });
-      if (resume) resume.variantChanged();
       reset(true);
     });
   });
