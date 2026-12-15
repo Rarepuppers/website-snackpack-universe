@@ -129,6 +129,9 @@
 
   function resumeParams(slug, variant) {
     var match;
+    if (slug === "solitaire" && (match = /^draw-([13])-daily-([0-9]{4}-[0-9]{2}-[0-9]{2})$/.exec(variant))) {
+      return { draw: match[1], daily: match[2] };
+    }
     if (slug === "solitaire" && (match = /^draw-([13])$/.exec(variant))) {
       return { draw: match[1] };
     }

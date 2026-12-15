@@ -78,6 +78,13 @@
   transform-origin: left center;
   background: linear-gradient(90deg, var(--accent), var(--gold), var(--brand));
 }
+#gk-ready:not([hidden]) { display: block; margin: 10px auto; }
+#gk-ready[hidden] { display: none; }
+.gk-week {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 6px 14px; margin: 12px auto 0; font-size: .88rem;
+}
+.gk-week button[aria-pressed=true] { background: var(--ink); color: var(--surface-strong); }
 .gk-history {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -312,6 +319,7 @@
           </div>
         </div>
         <p class="game-status" id="gk-status" aria-live="polite">Watch the striker's body shape, then dive.</p>
+        <button class="btn-game btn-game--primary" type="button" id="gk-ready" hidden>Start weekly five</button>
         <canvas class="gk-canvas" id="gk-canvas" width="640" height="430" aria-label="Goalkeeper Hero soccer goal"></canvas>
         <div class="gk-meter" aria-hidden="true"><span id="gk-meter"></span></div>
         <div class="gk-pad" id="gk-pad">
@@ -320,6 +328,14 @@
           <button type="button" data-dir="R">Right</button>
         </div>
         <div class="gk-history" id="gk-history" aria-label="Save history"></div>
+        <div class="after-game" id="after-game" role="group" aria-label="After the game" hidden>
+          <button type="button" class="btn-game btn-game--primary" data-replay="gk-new">Play again</button>
+          <a class="text-link" href="../penalty-shootout/">Penalty Shootout</a>
+        </div>
+        <div class="gk-week">
+          <button type="button" id="gk-week" class="btn-game" aria-pressed="false">Weekly five</button>
+          <span id="gk-week-note">Same five shots for everyone. New each Monday UTC.</span>
+        </div>
         <div class="gk-hint-row">
           <span>Click the goal or use the buttons.</span>
           <span>Fast correct dives earn quick-save points.</span>
@@ -442,6 +458,7 @@
 <script>window.SP_PLAY_URL = "../../world-cup/"; window.SP_PLAY_LABEL = "Open the World Cup hub";</script>
 <script src="../funnel.js"></script>
 <script src="../pause.js"></script>
+<script src="../after-game.js" defer></script>
 <script src="../daily-state.js"></script><script src="../share-result.js"></script>
 <script src="../soccer-assets.js"></script>
 <script>
@@ -477,10 +494,14 @@
     pro: { time: 1450, fake: 0.2, clue: 58 },
     legend: { time: 1120, fake: 0.32, clue: 38 }
   };
-  var bestKey = "snackpack-goalkeeper-hero-best";
-  var streakKey = "snackpack-goalkeeper-hero-streak";
-  var best = parseInt(localStorage.getItem(bestKey) || "0", 10);
-  var bestStreak = parseInt(localStorage.getItem(streakKey) || "0", 10);
+  var weekButton = document.getElementById("gk-week");
+  var weekNote = document.getElementById("gk-week-note");
+  var endPanel = document.getElementById("after-game");
+  var ready = document.getElementById("gk-ready");
+  var attempted = false;
+  var weekly = new URLSearchParams(location.search).has("weekly");
+  var total = 12, week = "", sequence = [];
+  var bestKey, streakKey, best, bestStreak;
   var score = 0, shot = 1, streak = 0, busy = false;
   var results = [];
   var current = null;
@@ -506,7 +527,43 @@
     return dir === "L" ? "left" : dir === "R" ? "right" : "centre";
   }
 
-  function reset() {
+  // Shuffle a balanced bag once per UTC week. Each direction appears once
+  // or twice. All five leans are honest and the shot clock is fixed.
+  function weeklyShots(monday) {
+    var seed = Math.floor(Date.parse(monday) / 86400000);
+    // Rotate the opener so consecutive weeks always differ.
+    var bag = dirs.concat(dirs);
+    var first = bag.splice(Math.floor(seed / 7) % dirs.length, 1);
+    seed = Math.imul(seed, 2654435761);
+    for (var i = bag.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      var j = Math.floor(seed / 4294967296 * (i + 1));
+      var swap = bag[i]; bag[i] = bag[j]; bag[j] = swap;
+    }
+    return first.concat(bag.slice(0, 4));
+  }
+
+  function reset(waitForStart) {
+    var today = new Date();
+    today.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
+    week = today.toISOString().slice(0, 10);
+    total = weekly ? 5 : 12;
+    sequence = weekly ? weeklyShots(week) : [];
+    bestKey = "snackpack-goalkeeper-hero-best" + (weekly ? "-" + week : "");
+    streakKey = "snackpack-goalkeeper-hero-streak" + (weekly ? "-" + week : "");
+    best = Number(localStorage.getItem(bestKey)) || 0;
+    bestStreak = Number(localStorage.getItem(streakKey)) || 0;
+    attempted = false;
+    ready.hidden = true;
+    endPanel.hidden = true;
+    if (window.SnackPackShare) window.SnackPackShare.hide();
+    weekButton.textContent = weekly ? "Return to 12 shots" : "Weekly five";
+    weekButton.setAttribute("aria-pressed", String(weekly));
+    weekNote.textContent = weekly ? "Week of " + week + " UTC. Five shots, no fakes." : "Same five shots for everyone. New each Monday UTC.";
+    historyEl.style.gridTemplateColumns = "repeat(" + total + ", 1fr)";
+    document.querySelectorAll("[data-difficulty]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(!weekly && button.dataset.difficulty === difficulty));
+    });
     if (timer) clearTimeout(timer);
     if (raf) cancelAnimationFrame(raf);
     score = 0;
@@ -523,12 +580,20 @@
     setPad(true);
     updateReadout();
     renderHistory();
-    startShot();
+    if (weekly && waitForStart === true) {
+      ready.hidden = false;
+      setPad(false);
+      statusEl.textContent = "Follow five honest leans. Save all five for a perfect week.";
+      draw();
+    } else {
+      if (weekly) canvas.scrollIntoView({block:"center",behavior:"instant"});
+      startShot();
+    }
   }
 
   function updateReadout() {
     scoreEl.textContent = score;
-    shotEl.textContent = Math.min(shot, 12) + "/12";
+    shotEl.textContent = Math.min(shot, total) + "/" + total;
     bestEl.textContent = best;
     streakEl.textContent = streak;
   }
@@ -541,7 +606,7 @@
 
   function renderHistory() {
     historyEl.innerHTML = "";
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < total; i++) {
       var dot = document.createElement("div");
       dot.className = "gk-dot" + (results[i] ? " " + results[i] : "");
       historyEl.appendChild(dot);
@@ -549,6 +614,10 @@
   }
 
   function pickShot() {
+    if (weekly) {
+      var dir = sequence[shot - 1];
+      return { shotDir: dir, clueDir: dir, time: 1450, clue: 84 };
+    }
     var cfg = configs[difficulty];
     var shotDir = dirs[Math.floor(Math.random() * dirs.length)];
     var clueDir = Math.random() < cfg.fake ? dirs.filter(function (d) { return d !== shotDir; })[Math.floor(Math.random() * 2)] : shotDir;
@@ -561,7 +630,7 @@
   }
 
   function startShot() {
-    if (shot > 12) {
+    if (shot > total) {
       finish();
       return;
     }
@@ -572,7 +641,7 @@
     ball = { x: W / 2, y: 334 };
     roundStart = performance.now();
     statusEl.className = "game-status";
-    statusEl.textContent = "Shot " + shot + " · Lean " + label(current.clueDir) + " · Watch for a fake!";
+    statusEl.textContent = "Shot " + shot + " · Lean " + label(current.clueDir) + (weekly ? " · Weekly five" : " · Watch for a fake!");
     setPad(true);
     draw();
     tickMeter();
@@ -597,9 +666,14 @@
     if (raf) cancelAnimationFrame(raf);
     meterEl.style.transform = "scaleX(0)";
     var elapsed = performance.now() - roundStart;
+    if (elapsed >= current.time) dir = "none";
+    if (!attempted && dir !== "none") {
+      attempted = true;
+      if (window.SnackPack && window.SnackPack.countKeeper) window.SnackPack.countKeeper(weekly, false);
+    }
     var saved = dir === current.shotDir;
     var quick = saved && elapsed < current.time * 0.48;
-    current.woodwork = !saved && Math.random() < 0.1 ? (current.shotDir === "C" ? "crossbar" : "post") : null;
+    current.woodwork = !weekly && !saved && Math.random() < 0.1 ? (current.shotDir === "C" ? "crossbar" : "post") : null;
     statusEl.textContent = dir === "none" ? "Too late. The striker scores." : "You dive " + label(dir) + ".";
     animateDive(dir, function () {
       resolveShot(saved, quick);
@@ -675,7 +749,11 @@
     meterEl.style.transform = "scaleX(0)";
     statusEl.className = "game-status";
     statusEl.textContent = "Full time: " + score + " points. Best streak: " + bestStreak + ".";
-    if (window.SnackPack && score >= 950) {
+    var saves = results.filter(function (r) { return r === "quick" || r === "save"; }).length;
+    if (weekly) statusEl.textContent = "Weekly five: " + saves + "/5 saved. " + score + " points. Weekly best: " + best + ".";
+    endPanel.hidden = false;
+    if (attempted && window.SnackPack && window.SnackPack.countKeeper) window.SnackPack.countKeeper(weekly, true);
+    if (window.SnackPack && (weekly ? saves === 5 : score >= 950)) {
       window.SnackPack.celebrate({
         title: "Goalkeeper Hero",
         body: "You scored " + score + " points and owned the box. Try the World Cup games hub for more free soccer games."
@@ -684,8 +762,9 @@
     // Outside the celebrate gate on purpose: celebrate only fires on a high score,
     // but any finished run is worth offering a share on.
     if (window.SnackPackShare) window.SnackPackShare.result({
-      game: "Goalkeeper Hero",
-      headline: "Scored " + score + " points",
+      game: "Goalkeeper Hero", weekly: weekly,
+      headline: (weekly ? "Weekly five · " + week + " · " + saves + "/5 saved · " : "") + score + " points",
+      dailyDate: null,
       stats: ["best streak " + bestStreak]
     });
     draw();
@@ -852,20 +931,26 @@
     var x = (event.clientX - rect.left) / rect.width * W;
     choose(x < goal.x + goal.w / 3 ? "L" : x > goal.x + goal.w * 2 / 3 ? "R" : "C");
   });
+  function switchMode(on) {
+    weekly = on;
+    var url = new URL(location.href);
+    if (on) url.searchParams.set("weekly", "1");
+    else url.searchParams.delete("weekly");
+    window.history.replaceState(window.history.state, "", url);
+    reset();
+  }
+  weekButton.addEventListener("click", function () { switchMode(!weekly); });
   newBtn.addEventListener("click", reset);
   document.querySelectorAll("[data-difficulty]").forEach(function (button) {
     button.addEventListener("click", function () {
       difficulty = button.dataset.difficulty;
-      document.querySelectorAll("[data-difficulty]").forEach(function (x) {
-        x.setAttribute("aria-pressed", String(x === button));
-      });
-      reset();
+      switchMode(false);
     });
   });
 
-  bestEl.textContent = best;
   if (window.SnackSoccerAssets) window.SnackSoccerAssets.onReady(draw);
-  reset();
+  ready.addEventListener("click", function () { reset(); pad.querySelector("button").focus({preventScroll:true}); });
+  reset(weekly);
 
   // Pause. The shot clock is a setTimeout that keeps running while the tab is
   // hidden, so backgrounding the page used to concede the live shot before you

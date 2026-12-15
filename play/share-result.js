@@ -33,7 +33,7 @@
   // Carrying it in the URL is what closes the loop: without it the recipient of
   // "SnackPack Sudoku #20671" lands in free play and can't play the board being
   // compared, which makes the share pointless to send.
-  function pageUrl(daily, dailyParams) {
+  function pageUrl(daily, dailyParams, weekly) {
     // Prefer the canonical link so a share from ?daily=… or a dev host still
     // points at the real page.
     var base;
@@ -43,6 +43,7 @@
       base = SITE + location.pathname;
     } else base = location.origin + location.pathname;
 
+    if (weekly && /\/goalkeeper-hero\/$/.test(new URL(base).pathname)) return base + "?weekly=1";
     if (daily == null) return base;
     var url = new URL(base);
     url.searchParams.set("daily", daily);
@@ -60,7 +61,7 @@
     if (opts.headline) lines.push(opts.headline);
     if (opts.grid && opts.grid.length) lines.push("", opts.grid.join("\n"));
     if (opts.stats && opts.stats.length) lines.push("", opts.stats.join(" · "));
-    lines.push("", pageUrl(opts.puzzle, opts.dailyParams));
+    lines.push("", pageUrl(opts.puzzle, opts.dailyParams, opts.weekly));
     return lines.join("\n");
   }
 
@@ -210,7 +211,7 @@
     var xBtn = node.querySelector(".sp-share-x");
     xBtn.onclick = function () {
       // X strips the URL out of `text` into its own card, so pass it as `url`.
-      var shareUrl = pageUrl(opts.puzzle, opts.dailyParams);
+      var shareUrl = pageUrl(opts.puzzle, opts.dailyParams, opts.weekly);
       var body = text.replace("\n\n" + shareUrl, "");
       window.open(
         "https://twitter.com/intent/tweet?text=" +

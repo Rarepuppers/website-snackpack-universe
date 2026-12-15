@@ -192,7 +192,7 @@
   window.addEventListener("pagehide", onHide);
 
   // Keep the established start count separately from these gameplay milestones.
-  if (game === "2048" || game === "killer-sudoku" || game === "snacky-worm") {
+  if (game === "solitaire" || game === "2048" || game === "killer-sudoku" || game === "snacky-worm") {
     var firstMoveSent = false;
     window.SnackPack.countFirstMove = function () {
       if (firstMoveSent) return;
@@ -221,6 +221,14 @@
   window.SnackPack.countFriends = function () { count("friends"); };
   window.SnackPack.countOnline = function () { count("online"); };
   window.SnackPack.countTogether = function () { count("together"); };
+  if (game === "goalkeeper-hero") {
+    var keeperAttempts = { weekly: 0, classic: 0 };
+    window.SnackPack.countKeeper = function (weekly, finished) {
+      var mode = weekly ? "weekly" : "classic";
+      if (!finished) keeperAttempts[mode]++;
+      count(mode + (finished ? "-finish" : keeperAttempts[mode] === 1 ? "-attempt" : "-retry"));
+    };
+  }
   var dailySent = false;
   window.SnackPack.countDaily = function () {
     if (dailySent) return;

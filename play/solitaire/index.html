@@ -243,6 +243,11 @@
           </div>
         </div>
         <p class="game-status" id="sol-status" aria-live="polite">Pick a card, then choose where it should go.</p>
+        <div class="after-game" id="after-game" role="group" aria-label="After the game" hidden>
+          <button type="button" class="btn-game btn-game--primary" data-replay="sol-new">Play again</button>
+          <a class="text-link" href="../freecell/">FreeCell</a>
+          <a class="text-link" href="../tripeaks/">TriPeaks</a>
+        </div>
         <div class="game-board-wrap sol-board-wrap lit-card-table lit-card-table--tableau">
           <div class="sol-table" id="sol-table">
             <div class="sol-row sol-top">
@@ -271,7 +276,7 @@
         </div>
         <p class="game-hint">Drag a card to move it — or pick a card, then its destination · Double-click sends a card to its foundation · Tap or click the stock to deal.</p>
       </div>
-      <p class="game-hint"><button class="btn-game" id="sol-restart" type="button">Restart deal</button></p>
+      <p class="game-hint"><button class="btn-game" id="sol-restart" type="button">Restart deal</button> <a class="btn-game" id="sol-today" href="?daily=today">Today’s deal</a></p>
     </div>
   </section>
 
@@ -426,6 +431,7 @@
 </footer>
 
 <script src="../funnel.js"></script>
+<script defer src="../after-game.js"></script>
 <script src="../keyboard-grid.js"></script>
 <script src="../audio.js"></script>
 <script src="../store.js"></script><script src="../resume.js"></script>
@@ -468,6 +474,9 @@
   applyCardSize();
 
   var stock, waste, foundations, tableau;
+  var endPanel = document.getElementById("after-game");
+  var dailyDate = null;
+  var dailySeed = null;
   var requestedDraw = new URLSearchParams(location.search).get("draw");
   var drawN = requestedDraw === "3" ? 3 : 1, moves, solved, sel = null, timer, seconds, started;
   var history = [], resume = null;
@@ -547,6 +556,8 @@
   // Picking from the pre-verified pool is instant, so this can stay
   // synchronous — no "Shuffling…" placeholder needed any more.
   function deal(seed) {
+    endPanel.hidden = true;
+    if (window.SnackPackShare) window.SnackPackShare.hide();
     currentDealSeed = seed ?? pickVerifiedDeal();
     var dealt = dealFromDeck(makeDeck(currentDealSeed));
     tableau = dealt.tableau;
@@ -557,7 +568,7 @@
     clearInterval(timer); seconds = 0; renderTime();
     document.getElementById("sol-deal").textContent = String(currentDealSeed);
     statusEl.className = "game-status";
-    statusEl.textContent = "Pick a card, then choose where it should go.";
+    statusEl.textContent = dailyDate ? "Daily deal · " + dailyDate + " · Winnable in Draw 1 and Draw 3." : "Pick a card, then choose where it should go.";
     renderBest();
     render();
   }
@@ -565,6 +576,7 @@
   function startTimer() {
     if (started) return;
     started = true;
+    if (window.SnackPack && window.SnackPack.countFirstMove) window.SnackPack.countFirstMove();
     timer = setInterval(function () { seconds++; renderTime(); }, 1000);
   }
   function renderTime() {
@@ -824,6 +836,7 @@
   function checkWin() {
     var totalF = foundations.reduce(function (a, f) { return a + f.length; }, 0);
     if (totalF === 52) {
+      endPanel.hidden = false;
       solved = true;
       if (resume) resume.clear();
       clearInterval(timer);
@@ -838,6 +851,9 @@
       // be able to suppress the funnel if something here throws.
       if (window.SnackPackShare) window.SnackPackShare.result({
         game: "Solitaire",
+        dailyDate: dailyDate,
+        puzzle: dailyDate,
+        dailyParams: { draw: drawN },
         headline: "Klondike draw-" + drawN + " won in " + timeEl.textContent,
         stats: [moves + " moves"].concat(isBest ? ["new personal best"] : [])
       });
@@ -1061,11 +1077,27 @@
     if (!history.length) return;
     var s = JSON.parse(history.pop());
     stock = s.stock; waste = s.waste; foundations = s.foundations; tableau = s.tableau; moves = s.moves;
+    endPanel.hidden = true;
+    if (window.SnackPackShare) window.SnackPackShare.hide();
+    if (solved) { started = false; startTimer(); }
     sel = null; solved = false; statusEl.className = "game-status";
     render(); checkWin();
   });
 
-  newBtn.addEventListener("click", function () { if (resume) resume.clear(); deal(); });
+  newBtn.addEventListener("click", function () {
+    if (dailyDate) {
+      if (resume) resume.save();
+      dailyDate = null;
+      dailySeed = null;
+      updateDailyLink();
+      var url = new URL(location.href);
+      url.searchParams.delete("daily");
+      url.searchParams.delete("deal");
+      window.history.replaceState(window.history.state, "", url);
+      if (resume) resume.variantChanged();
+    } else if (resume) resume.clear();
+    deal();
+  });
   document.getElementById("sol-restart").addEventListener("click", function () {
     if (resume) resume.clear();
     deal(VERIFIED_SEEDS.includes(currentDealSeed) ? currentDealSeed : undefined);
@@ -1075,6 +1107,7 @@
       if (+btn.dataset.draw === drawN) return;
       if (resume) resume.save();
       drawN = +btn.dataset.draw;
+      updateDailyLink();
       document.querySelectorAll(".seg [data-draw]").forEach(function (b) {
         b.setAttribute("aria-pressed", String(b === btn));
       });
@@ -1092,16 +1125,34 @@
   document.querySelectorAll(".seg [data-draw]").forEach(function (btn) {
     btn.setAttribute("aria-pressed", String(+btn.dataset.draw === drawN));
   });
-  deal(VERIFIED_SEEDS.includes(requestedSeed) ? requestedSeed : undefined);
+  var dateArg = new URLSearchParams(location.search).get("daily");
+  if (dateArg !== null) {
+    if (!dateArg || dateArg === "today") dateArg = new Date().toISOString().slice(0, 10);
+    var stamp = Date.parse(dateArg + "T00:00:00Z");
+    if (Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === dateArg) {
+      dailyDate = dateArg;
+      var day = stamp / 86400000;
+      dailySeed = VERIFIED_SEEDS[((day % VERIFIED_SEEDS.length) + VERIFIED_SEEDS.length) % VERIFIED_SEEDS.length];
+    }
+  }
+  function updateDailyLink() {
+    var link = document.getElementById("sol-today");
+    var isToday = dailyDate === new Date().toISOString().slice(0, 10);
+    link.textContent = isToday ? "Daily hub" : "Today’s deal";
+    link.href = isToday ? "../daily/" : "?daily=today" + (drawN === 3 ? "&draw=3" : "");
+  }
+  updateDailyLink();
+  deal(dailySeed ?? (VERIFIED_SEEDS.includes(requestedSeed) ? requestedSeed : undefined));
   function validCard(c) { return c && Number.isInteger(c.s) && c.s >= 0 && c.s < 4 && Number.isInteger(c.r) && c.r >= 1 && c.r <= 13 && typeof c.up === "boolean"; }
   function validSave(p) {
     if (!p || !Array.isArray(p.stock) || !Array.isArray(p.waste) || !Array.isArray(p.foundations) || p.foundations.length !== 4 || !Array.isArray(p.tableau) || p.tableau.length !== 7) return false;
     var cards = p.stock.concat(p.waste).concat(p.foundations.reduce(function(a,pile){return a.concat(pile);},[])).concat(p.tableau.reduce(function(a,pile){return a.concat(pile);},[]));
     var ids = cards.map(function (c) { return validCard(c) ? c.s + "-" + c.r : "bad"; });
+    if (dailyDate && p.seed !== dailySeed) return false;
     return cards.length === 52 && ids.indexOf("bad") < 0 && new Set(ids).size === 52 && Number.isFinite(p.moves) && Number.isFinite(p.seconds) && Number.isFinite(p.seed);
   }
   if (window.SnackPackResume) resume = window.SnackPackResume.attach({
-    game: "solitaire", variant: function () { return "draw-" + drawN; },
+    game: "solitaire", variant: function () { return "draw-" + drawN + (dailyDate ? "-daily-" + dailyDate : ""); },
     serialize: function () { return { stock: stock, waste: waste, foundations: foundations, tableau: tableau, moves: moves, seconds: seconds, started: started, seed: currentDealSeed, history: history.slice(-200) }; },
     validate: validSave,
     restore: function (p) { stock=p.stock; waste=p.waste; foundations=p.foundations; tableau=p.tableau; moves=p.moves; seconds=p.seconds; started=!!p.started; currentDealSeed=p.seed; history=Array.isArray(p.history)?p.history:[]; solved=false; sel=null; clearInterval(timer); renderTime(); document.getElementById("sol-deal").textContent=String(currentDealSeed); renderBest(); render(); if(started)timer=setInterval(function(){seconds++;renderTime();},1000); return true; },
