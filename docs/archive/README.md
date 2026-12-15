@@ -5,6 +5,7 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [Thirteen launch and profile roadmap](THIRTEEN-ONLINE-2026-12-03.md) | 2026-12-16 | Initial live inventory and speculative calendar. Follow the [current plan](../../THIRTEEN-ONLINE-PLAN-2026-12.md) for rollout. |
 | [Reads through November](READS-2026-11-delivery.md) | 2026-12-14 | Delivery history moved out of the [active plan](../../READ-PLAN-2026-10.md). |
 | [Arcade through November](ARCADE-2026-11-delivery.md) | 2026-12-14 | Delivery history moved out of the [active plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md). |
 | [Completed web artwork](ARCADE-ART-2026-11-delivery.md) | 2026-12-14 | Delivery history moved out of the [active plan](../../CODEX-ASSET-BRIEF-2026-10-17.md). |

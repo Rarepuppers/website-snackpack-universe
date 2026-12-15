@@ -17,6 +17,12 @@ export function checked(x) {
       !Array.isArray(actions) || actions.length > MAX_ACTIONS || !actions.every(isSaveAction)) throw Error();
   const weeks = actions.filter(a => a.type === "endWeek").length;
   const out = {v,runId,cityId,characterId,mode,difficulty,lifePlan,seed,replayHash,actions};
+  if(x.weekPlans!==undefined){
+    if(!x.weekPlans||typeof x.weekPlans!=="object"||Array.isArray(x.weekPlans))throw Error();
+    const choices=Object.entries(x.weekPlans);
+    if(!choices.every(([k,v])=>/^[1-9][0-9]?$/.test(k)&&Number(k)<=Math.min(modes[mode],weeks+1)&&["nadia","margot","omar","home","rest","work"].includes(v)))throw Error();
+    out.weekPlans=Object.fromEntries(choices);
+  }
   if (weeks > modes[mode] || (!result && weeks === modes[mode])) throw Error();
   if (result) {
     const {score,winWeek,challenge} = result;
