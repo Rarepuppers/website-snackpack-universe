@@ -17,7 +17,20 @@
     o.value = value; o.textContent = label;
     select.appendChild(o);
   }
+  var gameTitles = {
+    "typing": "Snack Typer",
+    "math-facts": "Fact Sprint",
+    "freecell": "FreeCell",
+    "tripeaks": "TriPeaks Solitaire",
+    "pyramid": "Pyramid Solitaire",
+    "mahjong": "Mahjong Solitaire",
+    "snackwords": "SnackWords",
+    "snakes-and-ladders": "Snakes & Ladders",
+    "five-dice": "Dice Score",
+    "keepy-uppy": "Keepy-Uppy"
+  };
   function gameName(slug) {
+    if (Object.hasOwn(gameTitles, slug)) return gameTitles[slug];
     return slug.split("-").map(function (w) { return w ? w[0].toUpperCase() + w.slice(1) : w; }).join(" ").replace(/^(\d+)$/, "$1");
   }
   function nickname(adj, noun, num) { return adj + " " + noun + (Number(num) ? " " + num : ""); }
