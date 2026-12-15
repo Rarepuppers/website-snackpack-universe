@@ -855,9 +855,12 @@ function nextGot() {
 }
 function clearGot() { clearTimeout(gotTimer); gotTimer = 0; gotQueue = []; got.className = "got"; got.textContent = ""; }
 
-function coach(text, ms = 3500) {
+function coach(text, ms = 3500, repeatBrief = false) {
   const c = $("coach");
-  c.textContent = text; c.classList.add("on");
+  c.textContent = text;
+  // Short screens already showed this lesson before Play. Never cover the exit.
+  if (repeatBrief && c.getBoundingClientRect().top < renderer.project(4.5, 0, 0).y + 4) return;
+  c.classList.add("on");
   clearTimeout(coachTimer);
   coachTimer = setTimeout(() => c.classList.remove("on"), ms);
 }
@@ -1116,7 +1119,7 @@ function startStage(id) {
   renderer.setTable(st.table); renderer.setHero(save.character, paintColor(save));
   begin(createRun({ seed: (Date.now() & 0x7fffffff) || 1, mode: "survivors", stage: id, character: save.character, difficulty: "standard" }));
   save.survRuns++; persist();
-  coach(st.id === "bistro-2" ? "Collect pink cubes to pick a card." : st.brief, 5000);
+  coach(st.id === "bistro-2" ? "Collect pink cubes to pick a card." : st.brief, 5000, true);
 }
 function masteryProgress(g) {
   const next = MASTERY[masteryLevel(save, g.character)];
@@ -1136,7 +1139,7 @@ function trainingIntro(kind, back) {
     run.exitTraining = back;
     run.retryTraining = () => playButton(startTraining, back);
     begin(run);
-    coach(weave ? "Cross the dark stitches." : "Watch for the dash. Step sideways.", 2800);
+    coach(weave ? "Cross the dark stitches." : "Watch for the dash. Step sideways.", 2800, true);
   }
   show(`<p class="kicker">Bistro practice · ${esc(TS.CHARACTERS[hero].name)}</p>
     <h2 id="sheet-title">${name}</h2><p>${instructions}</p>
@@ -1177,7 +1180,7 @@ function stageOver() {
   if (fresh.length) recentSweet[st.table] = st.id + fresh[fresh.length - 1];
   // Rebuild the result on Back without banking the same run twice.
   const result = () => {
-    game = g; state = "over";
+    game = g; state = "over"; hudEl.hidden = true;
     show(`
       <p class="kicker">Stage ${i + 1} · ${esc(st.name)}</p>
       <h2 id="sheet-title">${g.cleared ? "Stage cleared!" : "Out of hearts!"}</h2>
@@ -1654,6 +1657,7 @@ function begin(g, { guide = false } = {}) {
   if (g.banquet) banquet.start(g); else banquet.stop();
   document.body.classList.toggle("banquet", !!g.banquet);
   wasGrazing = false; lastGrazeSoundAt = -Infinity;
+  hudEl.dataset.bossStage = g.stage?.boss ? "yes" : "no";
   hudEl.dataset.table = g.mode === "classic" ? "bistro" : g.table;
   bistroGuide = guide;
   runControl = BOT ? "bot" : save.control;

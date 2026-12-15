@@ -1149,8 +1149,9 @@ export class Renderer {
     const edge = portrait ? Math.max(7, w * 0.022) : 12;
     const l = Math.max(edge, safe("left")), r = Math.max(edge, safe("right"));
     const classic = this.tableId === "classic";
-    const hud = document.getElementById("hud").getBoundingClientRect();
-    const spaceAbove = safe("top") + (classic ? 60 : portrait ? 76 : 97);
+    const strip = document.getElementById("hud"), hud = strip.getBoundingClientRect();
+    // Reserve the boss bar from the start so the camera never jumps mid-dash.
+    const spaceAbove = safe("top") + (classic ? 60 : strip.dataset.bossStage === "yes" ? 106 : portrait ? 76 : 97);
     const top = Math.max(Math.min(h * 0.25, spaceAbove), hud.bottom + 6);
     const bottom = Math.max(8, safe("bottom") + 4);
     const cam = this.camera;

@@ -373,7 +373,7 @@ body.banquet #hud::before { content: ""; position: absolute; z-index: -1; inset:
 #go-banquet small { color: inherit; opacity: 1; }
 
 /* Bistro stages and their stars. */
-.stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.stage-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 .stage-grid button { min-height: 58px; padding: 6px 2px; border-radius: 14px; border: 2px solid transparent; background: #fff; box-shadow: 0 2px 0 var(--line); display: grid; place-items: center; align-content: center; gap: 2px; }
 .stage-grid button b { font-size: 1.1rem; }
 .stage-grid button.full { grid-column: 1 / -1; min-height: 48px; }
@@ -515,6 +515,9 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
   .hud { column-gap: 4px; }
   .hud-right { gap: 4px; }
   .graze i { width: 42px; }
+  .stage-grid { gap: 4px; }
+  .stage-grid .stars { font-size: .7rem; }
+  .stage-grid small { font-size: .72rem; }
   .score b { font-size: 1.3rem; }
 }
 .veil.postcard-view { background: radial-gradient(circle at top,#985165,#442338 80%); }
