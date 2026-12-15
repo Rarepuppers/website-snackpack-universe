@@ -772,12 +772,18 @@
     drawPitch();
     drawGoal();
     drawAimZones();
-    if (current && !current.resolved) {
-      window.SnackSoccerAssets && window.SnackSoccerAssets.drawFx(ctx, "timingRing", headerPoint.x - 42, headerPoint.y - 70, 84, 78);
-    }
     drawFxFlash();
     drawKeeper();
     drawStriker();
+    if (current && !current.resolved) {
+      var t = (performance.now() - startTime) / current.crossTime;
+      var error = Math.abs(1 - t);
+      var perfect = error <= current.window * .18;
+      var arc = perfect ? 1 : .14 + .72 * clamp(1 - error, 0, 1);
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, 20, -Math.PI / 2, Math.PI * (2 * arc - .5));
+      ctx.strokeStyle = "#142841"; ctx.lineWidth = 8; ctx.stroke();
+      ctx.strokeStyle = perfect ? "#68ffce" : "#ffe074"; ctx.lineWidth = 4; ctx.stroke();
+    }
     drawBall();
   }
 

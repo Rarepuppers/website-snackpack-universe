@@ -907,10 +907,17 @@
     ctx.beginPath();
     ctx.moveTo(ballStart.x, ballStart.y);
     ctx.quadraticCurveTo(ballStart.x + curve * 90, 240, aim.x, aim.y);
-    ctx.stroke();
+    ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = "#fff9ce"; ctx.lineWidth = 2; ctx.stroke();
   }
 
   function drawBall() {
+    if (trail.length > 1) {
+      ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y);
+      for (var j = 1; j < trail.length; j++) ctx.lineTo(trail[j].x, trail[j].y);
+      ctx.strokeStyle = "rgba(18,42,54,.72)"; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = "#fff9ce"; ctx.lineWidth = 3; ctx.stroke();
+    }
     trail.forEach(function (p, i) {
       if (window.SnackSoccerAssets && i % 3 === 0 && window.SnackSoccerAssets.drawFx(ctx, "speedLines", p.x - 28, p.y - 11, 56, 22, curve * 0.35)) return;
       ctx.fillStyle = "rgba(255,255,255," + (0.08 + i / trail.length * 0.28) + ")";

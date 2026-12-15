@@ -498,6 +498,7 @@
   function draw() {
     var cfg = MODE_CONFIG[mode];
     var cw = BOARD_SIZE / cfg.cols, ch = BOARD_SIZE / cfg.rows;
+    ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
     if (assets.images.bg) {
       ctx.drawImage(assets.images.bg, 0, 0, BOARD_SIZE, BOARD_SIZE);
     } else {
@@ -512,17 +513,19 @@
     if (st.phase === "playing" && st.food) {
       var goal = st.score < 3 ? "First goal · " + st.score + " of 3 snacks" : "Goal reached! Keep growing.";
       if (statusEl.textContent !== goal) statusEl.textContent = goal;
-      ctx.strokeStyle = "#8d3018";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc((st.food.x + .5) * cw, (st.food.y + .5) * ch, cw * .6, 0, Math.PI * 2);
-      ctx.stroke();
     }
     // Food (apple)
     if (st.food && !window.SnackPackArcadeAssets.drawSprite(ctx, assets, "food", st.food.x * cw - 1, st.food.y * ch - 5, cw + 2, ch + 7, 0)) {
       ctx.fillStyle = "#E53935";
       roundRect(st.food.x * cw + 2, st.food.y * ch + 2, cw - 4, ch - 4, 5);
       ctx.fill();
+    }
+
+    if (st.food) {
+      ctx.beginPath();
+      ctx.arc((st.food.x + .5) * cw, (st.food.y + .5) * ch, cw * .63, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fffbe2"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = "#8d3018"; ctx.lineWidth = 2; ctx.stroke();
     }
 
     // Snake
@@ -535,7 +538,7 @@
         ctx.fill();
       }
     }
-    if (st.phase === "playing") {
+    if (st.snake.length) {
       var head = st.snake[0];
       ctx.save();
       ctx.translate((head.x + .5) * cw, (head.y + .5) * ch);

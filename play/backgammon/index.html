@@ -176,6 +176,10 @@
   .bg-dicebar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 12px 0 4px; flex-wrap: wrap; }
   .bg-die { width: 44px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; background: #fffdf8; border: 1px solid var(--line-strong); }
   .bg-die .board-icon { width: 100%; height: 100%; }
+  #bg-dice:not(:empty) { margin: 4px; }
+  .bg-die.is-playable { outline: 3px solid #176548; outline-offset: 1px; box-shadow: inset 0 0 0 2px #f3d27a; }
+  .bg-die.is-blocked { opacity: .62; }
+  .bg-stack .bg-count { font-size: clamp(11px, 2.8vw, 14px); line-height: 1; width: min(100%, 26px); border: 1px solid currentColor; }
   .bg-die.is-used { opacity: 0.3; }
   .bg-die--cpu { background: #2a2a33; }
   @media (prefers-reduced-motion: reduce) { .bg-pt::after { transition: none; } }
@@ -548,7 +552,10 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
     var show = Math.min(count, 5);
     for (var i = 0; i < show; i++) {
       var c = document.createElement("span"); c.className = "bg-chk bg-chk--" + color;
-      if (i === show - 1 && count > 5) c.textContent = count;
+      if (i === show - 1 && count >= 5) {
+        c.classList.add("bg-count");
+        c.textContent = count;
+      }
       wrap.appendChild(c);
     }
     return wrap;
@@ -613,7 +620,12 @@ function chooseTurnMoves(pos, difficulty, options = {}) {
       var used = countLeft(g.rolled, p.dice, k);
       var el = document.createElement("span"); el.className = "bg-die" + (me === "b" && !twoPlayer() ? " bg-die--cpu" : "") + (used ? " is-used" : "");
       el.innerHTML = '<span class="board-icon board-icon--dice-' + d + '" aria-hidden="true"></span>';
-      el.setAttribute("role", "img"); el.setAttribute("aria-label", "Die " + d + (used ? ", used" : ""));
+      var playable = !used && legal.some(function (m) {
+        return m.die === d && (picked === null || picked === m.from);
+      });
+      if (mine && !used) el.classList.add(playable ? "is-playable" : "is-blocked");
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", "Die " + d + (used ? ", used" : playable ? ", playable" : ""));
       diceEl.appendChild(el);
     });
     rollBtn.disabled = !(g.phase === "roll" && human(me) && !busy);

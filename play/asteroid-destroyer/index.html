@@ -661,6 +661,10 @@
     // ship
     var s = state.ship;
     if (!(s.invincible > 0 && Math.floor(s.invincible / 6) % 2)) {
+      var glow = ctx.createRadialGradient(s.x, s.y, 6, s.x, s.y, 35);
+      glow.addColorStop(0, "rgba(76,235,255,.58)");
+      glow.addColorStop(1, "rgba(54,200,255,0)");
+      ctx.fillStyle = glow; ctx.fillRect(s.x - 35, s.y - 35, 70, 70);
       if (input.thrust && !MODE_CONFIG[mode].shipFixed) {
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle);
         ctx.fillStyle = "#FF7043"; ctx.beginPath(); ctx.moveTo(-4, s.radius); ctx.lineTo(4, s.radius); ctx.lineTo(0, s.radius + 8 + Math.random() * 6); ctx.closePath(); ctx.fill();

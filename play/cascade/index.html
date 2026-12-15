@@ -40,11 +40,11 @@
 .cs-side { display: grid; gap: 12px; align-content: start; min-width: 96px; }
 .cs-next-box { background: var(--surface-strong); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
 .cs-next-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
-.cs-next { display: grid; grid-template-columns: repeat(4, 14px); grid-auto-rows: 14px; gap: 1px; justify-content: center; }
-.cs-next-cell { width: 14px; height: 14px; border-radius: 2px; }
+.cs-next { --preview: 18px; display: grid; grid-template-columns: repeat(4, var(--preview)); grid-auto-rows: var(--preview); background: #20283c; border-radius: 6px; padding: 3px 0; gap: 1px; justify-content: center; }
+.cs-next-cell { width: var(--preview); height: var(--preview); border-radius: 3px; }
 button.cs-next-box { font: inherit; color: inherit; cursor: pointer; min-width: 0; }
 button.cs-next-box:hover:not(:disabled) { border-color: var(--accent); }
-button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
+button.cs-next-box:disabled { cursor: default; opacity: 1; border-style: dashed; }
 .cs-hold-state { display: block; margin-top: 6px; font-size: 0.68rem; font-weight: 700; color: var(--muted); }
 .cs-rotzone { position: absolute; top: 0; bottom: 0; width: 50%; }
 .cs-rotzone.l { left: 0; }
@@ -71,8 +71,7 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
   .cs-side { min-width: 0; width: 70px; gap: 6px; }
   .cs-next-box { padding: 5px; }
   .cs-next-label { margin-bottom: 4px; }
-  .cs-next { grid-template-columns: repeat(4, 11px); grid-auto-rows: 11px; }
-  .cs-next-cell { width: 11px; height: 11px; }
+  .cs-next { --preview: 13px; }
   .cs-pad { gap: 4px; margin-top: 8px; }
   .cs-pad button { min-height: 44px; padding: 0; touch-action: manipulation; }
 }
@@ -635,11 +634,19 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
   function shapeCells(el, type) {
     el.innerHTML = "";
     var set = {};
-    if (type !== null) TETROMINOES[type].rotations[0].forEach(function (rc) { set[rc[0] * 4 + rc[1]] = TETROMINOES[type].color; });
+    if (type !== null) {
+      var shape = TETROMINOES[type].rotations[0];
+      var rows = shape.map(function (p) { return p[0]; });
+      var cols = shape.map(function (p) { return p[1]; });
+      var dx = (3 - Math.min.apply(null, cols) - Math.max.apply(null, cols)) / 2;
+      var dy = (3 - Math.min.apply(null, rows) - Math.max.apply(null, rows)) / 2;
+      shape.forEach(function (rc) { set[rc[0] * 4 + rc[1]] = TETROMINOES[type].color; });
+    }
     for (var i = 0; i < 16; i++) {
       var d = document.createElement("span");
       d.className = "cs-next-cell";
       d.style.background = set[i] ? COLORS[set[i]] : "transparent";
+      if (set[i]) d.style.transform = "translate(calc(" + dx + " * (100% + 1px)), calc(" + dy + " * (100% + 1px)))";
       el.appendChild(d);
     }
   }
@@ -652,16 +659,7 @@ button.cs-next-box:disabled { cursor: default; opacity: 0.55; }
   }
 
   function renderNext() {
-    nextEl.innerHTML = "";
-    var cells = TETROMINOES[nextType].rotations[0];
-    var set = {};
-    cells.forEach(function (rc) { set[rc[0] * 4 + rc[1]] = TETROMINOES[nextType].color; });
-    for (var i = 0; i < 16; i++) {
-      var d = document.createElement("div");
-      d.className = "cs-next-cell";
-      d.style.background = set[i] ? COLORS[set[i]] : "transparent";
-      nextEl.appendChild(d);
-    }
+    shapeCells(nextEl, nextType);
   }
 
   // ── Input ────────────────────────────────────────

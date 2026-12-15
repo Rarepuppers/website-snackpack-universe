@@ -122,6 +122,11 @@
 </script>
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
+<style>
+#hc-trick .tc-card:first-child { outline: 3px solid #ffd570; }
+.hc-lead { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 3px; background: #fff2c5; color: #35250e; border-radius: 8px; padding: 2px 5px; font-size: 12px; font-weight: 800; }
+.hc-lead .card-suit-icon { width: 16px; }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -600,6 +605,17 @@ function sharpHeartsPlay(state, moves) {
       if (p) sub.push(st.hands[p].length + " cards");
       seat.innerHTML = '<span class="tc-name">' + SEAT[p] + "</span><b>" + st.totals[p] + '</b><span class="tc-sub">' + sub.join(" · ") + "</span>";
       seat.setAttribute("aria-label", SEAT[p] + ": " + st.totals[p] + " points, " + st.roundPts[p] + " this round" + (p ? ", " + st.hands[p].length + " cards left" : ""));
+    }
+    var oldLead = $("hc-lead");
+    if (oldLead) oldLead.remove();
+    if (st.trick.length) {
+      var first = st.trick[0];
+      var lead = document.createElement("span");
+      lead.id = "hc-lead";
+      lead.className = "hc-lead";
+      lead.setAttribute("aria-label", "Lead " + SUIT_NAME[first.c.s]);
+      lead.innerHTML = 'Lead <span class="card-suit-icon card-suit-icon--' + SUIT_ICON[first.c.s] + '"></span>';
+      trickEl.parentElement.appendChild(lead);
     }
     trickEl.innerHTML = "";
     st.trick.forEach(function (e) { var c = cardEl(e.c, false); c.classList.add("tc-at-" + e.p); c.setAttribute("aria-label", SEAT[e.p] + ": " + cardName(e.c)); trickEl.appendChild(c); });

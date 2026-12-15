@@ -590,7 +590,9 @@
     };
     trail = [];
     animateShot(start, end, function () {
-      applyOutcome(judge(end));
+      var result = judge(end);
+      state.hitX = result.kind === "miss" ? null : end.x;
+      applyOutcome(result);
       queueNextShot(820);
     });
   }
@@ -762,8 +764,12 @@
     ctx.fillRect(goal.x - 8, goal.y - 8, goal.w + 16, 8);
     ctx.fillStyle = "#efb54d";
     ctx.fillRect(state.sweetX - 22, goal.y - 12, 44, 8);
-    if (badgeFlash && window.SnackSoccerAssets) {
-      window.SnackSoccerAssets.drawFx(ctx, "impact", state.sweetX - 40, goal.y - 42, 80, 54);
+    if (badgeFlash && state.hitX != null) {
+      var left = Math.max(goal.x - 8, state.hitX - 32);
+      var right = Math.min(goal.x + goal.w + 8, state.hitX + 32);
+      ctx.fillStyle = "#143448"; ctx.fillRect(left, goal.y - 12, right - left, 16);
+      ctx.fillStyle = "#68ffce"; ctx.fillRect(left, goal.y - 9, right - left, 10);
+      if (window.SnackSoccerAssets) window.SnackSoccerAssets.drawFx(ctx, "impact", state.hitX - 40, goal.y - 42, 80, 54);
     }
   }
 

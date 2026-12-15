@@ -445,6 +445,7 @@
   var history = [];
   var particles = [];
   var badgeFlash = null;
+  var contactUntil = 0;
   var fxFlash = null;
   var FIXED_DT = 1000 / 60;
   var accumulator = 0;
@@ -465,6 +466,7 @@
     history = [];
     particles = [];
     badgeFlash = null;
+    contactUntil = 0;
     fxFlash = null;
     accumulator = 0;
     lastFrameTime = 0;
@@ -581,6 +583,7 @@
     ball.vy = -cfg.lift - clean * 2.1;
     ball.vx += offset * cfg.drift + (Math.random() - 0.5) * 0.35;
     ball.y = Math.min(ball.y, groundY - ball.r - 2);
+    contactUntil = performance.now() + 200;
     touches++;
     var previousCombo = combo;
     combo = Math.min(9, 1 + Math.floor(touches / 6));
@@ -794,8 +797,15 @@
     ctx.clearRect(0, 0, W, H);
     drawPitch();
     drawPlayer();
+    ctx.save();
+    if (star) ctx.globalAlpha = clamp(Math.hypot(ball.x - star.x, ball.y - star.y) / 130, .32, .9);
     drawStar();
+    ctx.restore();
     drawParticles();
+    var contact = clamp((contactUntil - performance.now()) / 200, 0, 1);
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = "#103c36"; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = contact ? "#ffdb56" : "#fff"; ctx.lineWidth = 2 + contact * 2; ctx.stroke();
     drawBall();
     drawFxFlash();
     drawBadgeFlash();

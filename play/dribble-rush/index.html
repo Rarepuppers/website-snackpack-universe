@@ -814,6 +814,10 @@
   function draw() {
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
     drawPitch();
+    ctx.fillStyle = "rgba(9,62,40,.65)";
+    ctx.fillRect(0, 0, 10, GAME_HEIGHT); ctx.fillRect(GAME_WIDTH - 10, 0, 10, GAME_HEIGHT);
+    ctx.fillStyle = "rgba(255,255,240,.95)";
+    ctx.fillRect(7, 0, 3, GAME_HEIGHT); ctx.fillRect(GAME_WIDTH - 10, 0, 3, GAME_HEIGHT);
     if (st) {
       st.obstacles.forEach(drawObstacle);
       drawPlayer();
