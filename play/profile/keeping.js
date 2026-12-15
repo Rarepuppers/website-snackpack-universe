@@ -6,7 +6,7 @@
   addEventListener("message", async event => {
     if (event.origin !== origin || event.source !== parent) return;
     const {type,id,action,generation,revision,snapshot} = event.data || {};
-    if (type !== "keeping-request" || !["preview","save"].includes(action) || typeof id !== "string") return;
+    if (type !== "keeping-request" || !["preview","save","matches"].includes(action) || typeof id !== "string") return;
     const reply = data => parent.postMessage({type:"keeping-response",id,...data},origin);
     if (api.ageBlocked()) return reply({error:"blocked"});
     if (!api.signedIn()) return reply({error:"signedOut"});
@@ -16,7 +16,7 @@
       if (session !== api.session()) return reply({error:"changed"});
       reply({result});
     } catch (e) {
-      reply({error:e.status===401?"signedOut":e.status===409?"changed":"unavailable"});
+      reply({error:e.status===401?"signedOut":e.status===409?"changed":e.status===400?"invalid":"unavailable"});
     }
   });
 })();

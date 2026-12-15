@@ -216,16 +216,16 @@
     keepingVersion = null;
     if (!A.keeping) return;
     A.keeping({action:"profile"}).then(function (x) {
-      if (session !== A.session() || !x.updated) return;
+      if (session !== A.session() || !(x.updated||x.matchUpdated||x.roomUpdated)) return;
       keepingVersion = {generation:x.generation,revision:x.revision};
       var wins=0, plays=0;
       x.records.forEach(function (row) { wins+=row.wins; plays+=row.plays; });
-      status("Last backup " + new Date(x.updated).toLocaleString() + " · Completed runs " + plays + " · Wins " + wins, "pf-keeping-status");
+      status((x.updated?"Solo backup " + new Date(x.updated).toLocaleString():"No solo backup") + (x.matchUpdated?" · Match backup " + new Date(x.matchUpdated).toLocaleString():"") + (x.roomUpdated?" · Online room saved":"") + " · Completed runs " + plays + " · Wins " + wins, "pf-keeping-status");
       show("pf-keeping", true);
     }).catch(function () { /* Profile and other games remain available. */ });
   }
   $("pf-keeping-delete").addEventListener("click", function () {
-    if (!keepingVersion || !confirm("Permanently delete your Keeping Up cloud save, results and achievements? Local saves stay on your devices.")) return;
+    if (!keepingVersion || !confirm("Permanently delete your Keeping Up saves, results, achievements and the online room for both players? Local saves stay on your devices.")) return;
     A.keeping(Object.assign({action:"delete"},keepingVersion)).then(function () {
       keepingVersion=null;
       show("pf-keeping",false);

@@ -14,7 +14,7 @@ test('only supported actions and result fields are stored',()=>{
 });
 test('private save revisions, deduplication, weekly results and deletion',async()=>{
  const sql=new DatabaseSync(':memory:');
- for(const f of ['0001_profiles','0002_atlas','0003_keeping_up'])
+ for(const f of ['0001_profiles','0002_atlas','0003_keeping_up','0004_keeping_matches'])
    sql.exec(readFileSync(new URL('../migrations/'+f+'.sql',import.meta.url),'utf8'));
  for(const id of ['a','b'])sql.prepare("INSERT INTO users VALUES (?,?,'Jade','Tiger',0,'fox','welcome',0,0,0,0)").run(id,id);
  const db={prepare:q=>({bind:(...v)=>({

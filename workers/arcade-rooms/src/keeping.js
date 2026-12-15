@@ -1,3 +1,4 @@
+import { matches } from "./keeping-matches.js";
 import { nicknameText } from "./catalog.js";
 import { isSaveAction, MAX_ACTIONS } from "./keeping-actions.js";
 
@@ -31,6 +32,7 @@ export function checked(x) {
 }
 
 export async function keeping(db,user,input,json) {
+  if(input.action==="matches")return matches(db,user,input,json,checked);
   const id=user.id;
   const conflict=()=>json({error:"Refresh your preview before continuing."},409);
   if (input.action==="preview")
@@ -57,6 +59,10 @@ export async function keeping(db,user,input,json) {
   const grouped=async column=>(await db.prepare("SELECT "+column+" AS key,COUNT(*) AS plays,COUNT(win_week) AS wins,MAX(score) AS bestComposite,MIN(win_week) AS fastestWinWeek FROM keeping_results WHERE user_id=? AND "+column+" IS NOT NULL GROUP BY "+column).bind(id).all()).results;
   const records=await grouped("setup");
   const result={generation:row.generation,revision:row.revision,updated:row.updated,records};
-  if(input.action==="profile") return json(result);
+  if(input.action==="profile"){
+    const match=await db.prepare("SELECT updated FROM keeping_matches WHERE user_id=?").bind(id).first();
+    const room=await db.prepare("SELECT updated FROM keeping_rooms WHERE host=? OR guest=?").bind(id,id).first();
+    return json({...result,matchUpdated:match?.updated,roomUpdated:room?.updated});
+  }
   return json({...result,nickname:nicknameText(user.adj,user.noun,user.num),snapshot:JSON.parse(row.snapshot),challenges:await grouped("challenge")});
 }
