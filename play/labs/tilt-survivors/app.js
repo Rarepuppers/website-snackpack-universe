@@ -341,7 +341,7 @@ function haptic(kind, ms) {
 const tilt = new TiltInput();
 const heldReading = new HeldReading();   // browser readings only; native ones never go quiet
 let motionSettings = tiltSettings(save);
-let motionActive = true;
+let motionActive = true, verifyGrip = false;
 const tiltAngle = () => screen.orientation?.angle ?? window.orientation ?? 0;
 const rememberedTilt = () => save.tiltNeutral?.angle === tiltAngle() ? save.tiltNeutral.neutral : null;
 const Tilt = {
@@ -380,6 +380,8 @@ function setMotionActive(active) {
   tilt.resetSamples({ checkPose: true });
   resetInputs();
   if (!active) {
+    verifyGrip = true;
+    if (state === "calibrate") tilt.needsCalibration = true;
     Sound.sync(null, false);
     if (state === "play" && !BOT) pause();
   }
@@ -518,6 +520,7 @@ window.addEventListener("orientationchange", () => {
   resetInputs();
 });
 function resumeRun() {
+  verifyGrip = false;
   resetInputs();
   Sound.resume();
   hide();
@@ -529,7 +532,10 @@ function resumeRun() {
 }
 function renewTiltIfNeeded() {
   if (runControl !== "tilt") return false;
-  return tilt.needsCalibration || tilt.checkPose || performance.now() - tilt.lastSample > 180;
+  const now = performance.now();
+  if (tilt.needsCalibration || tilt.checkPose || now - tilt.lastSample > 180) return true;
+  // A valid orientation after wake may still command a sprint. Never adopt it as neutral.
+  return verifyGrip && !tilt.restore(rememberedTilt(), tilt.stableNeutral(now), motionSettings.dead);
 }
 
 function input(now) {
@@ -553,6 +559,7 @@ function frame(now) {
   if (state === "play" && !BOT && runControl === "tilt") {
     if (tilt.needsCalibration) pause();
     else if (tilt.turnedAway(now)) {
+      verifyGrip = true;
       tilt.checkPose = true;   // back in the old position, the run carries on with the same calibration
       pause("Your phone turned sideways. Hold it in portrait again, or recalibrate.");
     }
@@ -1385,6 +1392,7 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
     <p>Hold the phone in <b>portrait</b>, in your playing position, and keep it still for a moment.</p>
     <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
+    <strong id="cal-input" hidden></strong>
     <p class="note" id="cal-note" role="status">${remembered ? "Checking saved calibration…" : "Waiting for a steady phone…"}</p>
     <p class="cal-sideways" id="cal-sideways" role="status"></p>
     <button type="button" class="btn primary" id="cal" disabled>Calibrate</button>
@@ -1421,11 +1429,14 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
     trySavedTilt = null;
     save.tiltNeutral = { angle: tiltAngle(), neutral: tilt.neutral };
     persist();
-    note.textContent = "Calibrated. Nudge the dot toward either target, then tilt farther to see it move faster.";
+    note.textContent = "Aim for either ring. Return to centre to brake.";
     $("cal-continue").hidden = false;
     $("cal-continue").focus();
   };
-  $("cal-continue").onclick = () => { if (!tilt.needsCalibration) { hide(); then(); } };
+  $("cal-continue").onclick = () => {
+    if (!motionActive || tilt.needsCalibration || tilt.checkPose || performance.now() - tilt.lastSample > 180) return;
+    hide(); then();
+  };
   $("cal-drag").onclick = () => {
     trySavedTilt = null;
     save.control = "drag"; save.controlChosen = true; persist();
@@ -1479,6 +1490,16 @@ function meter(now) {
     $("cal-note").textContent = "Phone position changed. Calibrate again.";
   }
   const live = Tilt.read(now);
+  const label = $("cal-input"), next = $("cal-continue");
+  if (label.hidden !== next.hidden) label.hidden = next.hidden;
+  if (!next.hidden) {
+    const lost = tilt.checkPose || now - tilt.lastSample > 180;
+    if (next.disabled !== lost) next.disabled = lost;
+    const amount = Math.hypot(live.x, live.y);
+    const text = lost ? "Waiting for motion" : !amount ? "Centred" :
+      amount < 0.08 ? "Slight tilt" : amount < 0.999 ? "Steering" : "Full tilt";
+    if (label.textContent !== text) label.textContent = text;
+  }
   el.style.transform = `translate(${live.x * 49}px, ${-live.y * 49}px)`;
 }
 
@@ -1938,7 +1959,7 @@ function survivorsOver() {
   $("tomenu").onclick = () => menu("survivors");
 }
 
-if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, refit() { renderer?.resize(); },
+if (FEEL) mountFeel({ TS, look, tilt: tiltTuning, feel, precisionTrial: query.get("stop") === "precision", refit() { renderer?.resize(); },
   restart: () => { if (runOpts) begin(TS.createGame(runOpts)); else toast("Start a run first"); } });
 if (BANQUET_LINK) { if (BOT) startBanquet(); else menu("banquet"); }
 else if (BOT) BOT_MODE === "survivors" ? startSurvivors(false) : startClassic(false); else menu();

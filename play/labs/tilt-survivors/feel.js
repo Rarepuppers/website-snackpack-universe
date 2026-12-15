@@ -1,6 +1,6 @@
 // Tuning panel for steering and impact (?feel=1). Two sets of values, A and B,
 // can be swapped mid-run. Values marked * take effect on Restart.
-export function mountFeel({ TS, look, tilt, feel, refit, restart }) {
+export function mountFeel({ TS, look, tilt, feel, precisionTrial, refit, restart }) {
   const hero = (key) => ({
     get: () => TS.CHARACTERS.corgi[key],
     set: (v) => { TS.CHARACTERS.corgi[key] = v; TS.CLASSIC_HERO[key] = v; }
@@ -22,9 +22,13 @@ export function mountFeel({ TS, look, tilt, feel, refit, restart }) {
     ["tray", "Tray size", 1, 2, 0.05, field(look, "tray")],
     ["boss", "Boss size", 1, 1.8, 0.05, field(look, "boss")]
   ];
-  const read = () => Object.fromEntries(values.map(([id, , , , , v]) => [id, v.get()]));
+  // Preserve null overrides so swapping brakes never silently selects Standard.
+  if (precisionTrial) values.splice(values.findIndex(([id]) => id === "brake"), 1);
+  const read = () => Object.fromEntries(values.map(([id, , , , , v]) =>
+    [id, id === "dead" || id === "centre" ? tilt[id] : v.get()]));
   const write = (set) => { for (const [id, , , , , v] of values) v.set(set[id]); refit(); paint(); };
-  const sets = { A: read(), B: { ...read(), brake: feel.brake === 3 ? 3.75 : 3 } };
+  const sets = { A: read(), B: read() };
+  if (!precisionTrial) sets.B.brake = feel.brake === 3 ? 3.75 : 3;
   let active = "A";
 
   const panel = document.createElement("details");
@@ -36,7 +40,8 @@ export function mountFeel({ TS, look, tilt, feel, refit, restart }) {
   document.body.appendChild(panel);
   const q = (s) => panel.querySelector(s);
   function paint() {
-    q("[data-set]").textContent = active;
+    feel.precision = precisionTrial && active === "B";
+    q("[data-set]").textContent = precisionTrial ? (feel.precision ? "B · Light tilt brake" : "A · Baseline") : active;
     for (const [id, , , , , v] of values) { q(`[data-in="${id}"]`).value = v.get(); q(`[data-out="${id}"]`).textContent = Number(v.get()).toFixed(2); }
   }
   for (const [id, , , , , v] of values) q(`[data-in="${id}"]`).oninput = (e) => {

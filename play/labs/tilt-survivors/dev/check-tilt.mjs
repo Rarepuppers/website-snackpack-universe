@@ -258,4 +258,31 @@ for (const instant of [false, true]) {
   assert(!run.pick("grip", instant));
   assert.deepEqual({ time: run.time, clock: run.clock, xp: run.xp, hearts: run.hearts }, stats);
 }
+// Steering trial must leave other modes, deliberate nudges and top speed untouched.
+function travel(opts, precision, vx, input) {
+  const run = TS.createGame({ seed: 101, mode: "survivors", ...opts, tuning: { precision } });
+  run.player.vx = vx;
+  const start = run.player.x;
+  for (let i = 0; i < 24; i++) run.step(input);
+  return Math.abs(run.player.x - start);
+}
+for (const sign of [-1, 1]) {
+  const light = { kind: "tilt", x: sign * 0.02, y: 0 };
+  const fast = sign * 5;
+  const unchanged = (opts, v, input) =>
+    assert.equal(travel(opts, true, v, input), travel(opts, false, v, input));
+  for (const opts of [{ mode: "classic" }, { mode: "banquet" }, { stage: "bistro-1" }])
+    unchanged(opts, fast, light);
+  unchanged({}, fast, { kind: "steer", tx: 4, ty: 8 });
+  for (const character of Object.keys(TS.CHARACTERS)) {
+    for (const table of TS.TABLE_IDS) for (const grip of [0, 1, 2, 3]) {
+      const opts = { table, character, ranks: { grip } };
+      unchanged(opts, 0, light);
+      assert(travel(opts, true, 0, light) > 0);
+      unchanged(opts, 0, { kind: "tilt", x: sign, y: 0 });
+      unchanged(opts, fast, { kind: "tilt", x: 0, y: 0 });
+      assert(travel(opts, true, fast, light) < travel(opts, false, fast, light));
+    }
+  }
+}
 console.log("Tilt calibration, response, hold angles, still-phone steering, stale motion, neutral braking and upgrade resume passed.");

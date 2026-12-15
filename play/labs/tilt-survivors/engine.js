@@ -1536,10 +1536,16 @@
         p.ax = ax * hero.accel * scale; p.ay = ay * hero.accel * scale;
         p.vx += p.ax * dt; p.vy += p.ay * dt;
         // Neutral is a stop command. The table's grip still governs the slide.
-        const grip = p.ax || p.ay ? hero.grip : hero.grip * (survivors ? (opts.tuning?.brake ?? 3) : 5);
+        const pull = hyp(ax, ay);
+        let grip = hero.grip;
+        if (!pull) grip *= survivors ? (opts.tuning?.brake ?? 3) : 5;
+        else if (pull < 0.08 && opts.tuning?.precision && opts.mode === "survivors" && !opts.stage) {
+          // Full Course experiment only. Release the extra brake before fine positioning.
+          const fast = clamp((hyp(p.vx, p.vy) - 1) / 2, 0, 1);
+          grip *= 1 + 2 * (1 - pull / 0.08) * fast;
+        }
         const k = Math.exp(-grip * dt); p.vx *= k; p.vy *= k;
         // Turn grip: drop the speed across the tilt, so a sharp turn does not drift wide.
-        const pull = hyp(ax, ay);
         if (pull > 0) {
           const nx = ax / pull, ny = ay / pull, across = p.vy * nx - p.vx * ny;
           const lose = across * (1 - Math.exp(-TILT_TURN_GRIP * hero.grip * Math.min(1, pull * 2) * dt));
