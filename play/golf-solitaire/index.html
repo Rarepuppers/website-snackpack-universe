@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<link rel="stylesheet" href="../lit-card-table.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,30 +55,62 @@
 <script src="../game-ui-controls.js" defer></script>
 <script src="../game-ui-assets.js" defer></script>
 <style>
-  .gs-board { background: linear-gradient(135deg,#247a55,#14523a); border-radius: 18px; padding: clamp(12px,3vw,26px); box-shadow: 0 18px 42px #20171324; }
-  .gs-cols { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; }
-  .gs-board { --cw: clamp(38px,10.5vw,72px); --ch: calc(var(--cw)*1.4); --gap: clamp(3px,1.1vw,10px); }
-  .gs-col { position: relative; min-height: calc(var(--ch) + var(--cw)*1.44); }
+  .gs-board {
+    container-type: inline-size; border-radius: 18px; padding: clamp(12px,3vw,26px);
+    box-shadow: 0 18px 42px #20171324;
+  }
+  @media (max-width: 620px) {
+    .gs-board { margin-inline: -14px; padding-inline: 8px; }
+  }
+  .gs-cols {
+    --gap: clamp(3px, 1.2cqw, 10px);
+    --cw: min(72px, calc((100cqw - 6 * var(--gap)) / 7));
+    --step: calc(var(--cw) * .53);
+    display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center;
+  }
+  .gs-col { position: relative; min-height: calc(var(--cw) * 1.4 + 4 * var(--step)); }
+  .gs-cols, .gs-piles { --ch: calc(var(--cw) * 1.4); }
   .gs-card {
     position: absolute; left: 0; width: var(--cw); height: var(--ch);
     border-radius: calc(var(--cw)*.13); background: #fff; border: 1px solid #d4d4d4;
-    box-shadow: 0 2px 5px #102f2488; font: 700 calc(var(--cw)*.3)/1 var(--sans, system-ui);
+    box-shadow: 0 2px 5px #102f2488; font: 800 calc(var(--cw)*.34)/1 var(--sans, system-ui);
     user-select: none; overflow: hidden; padding: 0; cursor: default;
   }
-  .gs-card .r { position: absolute; top: 4px; left: 5px; }
-  .gs-card .s { position: absolute; bottom: 4px; right: 5px; font-size: calc(var(--cw)*.37); }
-  .gs-card .big { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cw)*.58); opacity: .9; }
-  .gs-card.red { color: #c0392b; } .gs-card.black { color: #201713; }
-  .gs-card.playable { cursor: pointer; outline: 3px solid var(--gold,#f3d27a); outline-offset: -1px; }
-  .gs-card.hinted { animation: gs-pulse .9s ease-in-out 2; }
-  @keyframes gs-pulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-  .gs-piles { display: flex; gap: clamp(10px,3vw,26px); justify-content: center; align-items: flex-start; margin-top: calc(var(--cw)*.9); }
+  .gs-card .r { position: absolute; top: 5%; left: 7%; letter-spacing: -.04em; }
+  .gs-card .big { position: absolute; inset: 29% 0 0; display: grid; place-items: center; font-size: calc(var(--cw)*.56); }
+  .gs-card .card-suit-icon { width: 1em; }
+  .gs-card.red { color: #b02929; }
+  .gs-card.black { color: #201713; }
+  /* Leave the rank and a single suit entirely inside each exposed strip. */
+  .gs-card:not(:last-child) { background: #e8ece9; }
+  .gs-card:not(:last-child) .big {
+    inset: 5% 6% auto auto; height: calc(var(--cw)*.34); font-size: calc(var(--cw)*.3);
+  }
+  .gs-card:not(:last-child) .card-suit-icon { filter: none; }
+  .gs-card.playable { cursor: pointer; outline: 3px solid #f6b63f; outline-offset: -2px; background: #fff4cf; }
+  .gs-card.hinted { animation: gs-pulse .9s ease-in-out 2; background: #ffdc80; }
+  @keyframes gs-pulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  .gs-piles {
+    --cw: clamp(56px, 17cqw, 84px);
+    display: flex; gap: clamp(18px,5cqw,32px); justify-content: center; margin-top: clamp(16px,4cqw,26px);
+  }
   .gs-pile { width: var(--cw); height: var(--ch); position: relative; }
-  .gs-slot { width: var(--cw); height: var(--ch); border-radius: calc(var(--cw)*.13); border: 1.5px dashed rgba(255,255,255,.4); background: rgba(255,255,255,.08); display: grid; place-items: center; color: rgba(255,255,255,.55); font-size: calc(var(--cw)*.32); }
-  .gs-stock { cursor: pointer; }
-  .gs-label { color: rgba(255,255,255,.78); font-size: .74rem; text-align: center; margin-top: 6px; }
-  .gs-card .card-suit-icon { width: calc(var(--cw)*.34); }
-  .gs-card .big .card-suit-icon { width: calc(var(--cw)*.56); }
+  .gs-slot {
+    width: 100%; height: 100%; border-radius: 12% / 9%;
+    border: 1.5px dashed #fff8e9aa; background: #0a2a2466;
+    display: grid; place-items: center; color: var(--table-ink);
+    font: 800 calc(var(--cw)*.32)/1 var(--sans, system-ui);
+  }
+  .gs-stock {
+    cursor: pointer; border: 2px solid #fff8e9;
+    background: #0b6461 var(--sp-card-back, url("../shared-assets/game-ui/pro-hand-painted/card-decks/backs/emerald-arcade.webp")) center / cover no-repeat;
+    box-shadow: 0 2px 0 #c7c4af, 0 4px 0 #fff8e9;
+  }
+  .gs-stock span { background: #102f29; color: white; border: 1px solid #fff8e9; padding: .16em .34em; border-radius: .45em; }
+  .gs-label { color: var(--table-ink); font-size: .8rem; text-align: center; margin-top: 9px; }
+  .gs-card.playable:focus-visible, .gs-stock:focus-visible {
+    outline: 3px solid white; outline-offset: 1px; box-shadow: inset 0 0 0 3px #085e55;
+  }
   @media (prefers-reduced-motion: reduce) { .gs-card.hinted { animation: none; outline: 3px solid var(--gold,#f3d27a); } }
 </style>
 <!-- pwa:generated -->
@@ -206,7 +239,7 @@
         <p class="game-hint" id="gs-kind"></p>
         <p class="game-status" id="gs-status" aria-live="polite">Play a column card one rank above or below the waste card.</p>
 
-        <div class="gs-board">
+        <div class="gs-board lit-card-table lit-card-table--tableau">
           <div class="gs-cols" id="gs-cols"></div>
           <div class="gs-piles">
             <div>
@@ -236,7 +269,7 @@
         <div>
           <span class="eyebrow">SnackPack Brain Games Vol. 2</span>
           <h2>Play Golf Solitaire offline on Android</h2>
-          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <p>Try Match 3 in the same app. Free to start, with no ads. An optional one-time purchase unlocks more.</p>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/golf-solitaire/braingames2/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 2 on Google Play">
               <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
@@ -494,8 +527,7 @@
     return '<button class="gs-card ' + (isRed(c) ? "red" : "black") + (extra || "") +
       '" type="button" aria-label="' + RANK[c.r] + " of " + SUIT_NAME[c.s] + 's">' +
       '<span class="r">' + RANK[c.r] + "</span>" +
-      '<span class="big">' + icon + "</span>" +
-      '<span class="s">' + icon + "</span></button>";
+      '<span class="big">' + icon + "</span></button>";
   }
 
   function render() {
@@ -512,7 +544,7 @@
         var wrapEl = document.createElement("div");
         wrapEl.innerHTML = cardHtml(c, extra);
         var node = wrapEl.firstChild;
-        node.style.top = "calc(var(--cw) * " + (j * 0.36).toFixed(2) + ")";
+        node.style.top = "calc(var(--step) * " + j + ")";
         node.disabled = !last || play.indexOf(i) < 0;
         node.dataset.col = i;
         el.appendChild(node);
@@ -520,9 +552,11 @@
       colsEl.appendChild(el);
     });
 
+    var keepStockFocus = stockEl.contains(document.activeElement);
     stockEl.innerHTML = state.stock.length
-      ? '<div class="gs-slot gs-stock" id="gs-draw" role="button" tabindex="0" aria-label="Draw a card from the stock">' + state.stock.length + "</div>"
+      ? '<div class="gs-slot gs-stock" id="gs-draw" role="button" tabindex="0" aria-label="Draw a card from the stock"><span>' + state.stock.length + "</span></div>"
       : '<div class="gs-slot" aria-label="Stock empty">—</div>';
+    if (keepStockFocus && state.stock.length) stockEl.firstElementChild.focus({preventScroll: true});
     var top = state.waste[state.waste.length - 1];
     wasteEl.innerHTML = top ? cardHtml(top) : '<div class="gs-slot">—</div>';
     var wt = wasteEl.querySelector(".gs-card");
@@ -609,7 +643,7 @@
   });
   stockEl.addEventListener("click", function (e) { if (e.target.closest("#gs-draw")) draw(); });
   stockEl.addEventListener("keydown", function (e) {
-    if ((e.key === "Enter" || e.key === " ") && e.target.closest("#gs-draw")) { e.preventDefault(); draw(); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("#gs-draw")) { e.preventDefault(); if (!e.repeat) draw(); }
   });
 
   document.getElementById("gs-undo").addEventListener("click", function () {

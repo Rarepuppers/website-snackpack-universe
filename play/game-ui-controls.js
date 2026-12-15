@@ -114,7 +114,7 @@
   }());
 
   (function addDeckPicker() {
-    if (!/^\/play\/(solitaire|spider-solitaire|tripeaks|memory-match)\/?$/.test(location.pathname)) return;
+    if (!/^\/play\/(solitaire|spider-solitaire|tripeaks|golf-solitaire|memory-match)\/?$/.test(location.pathname)) return;
     var controls = document.querySelector(".game-controls");
     var stage = document.querySelector(".game-stage");
     if (!controls || !stage) return;
