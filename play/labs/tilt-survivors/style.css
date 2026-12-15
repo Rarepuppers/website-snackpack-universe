@@ -530,3 +530,22 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
 .souvenir.photo::after { display: block; content: "✦  SNACKPACK  ✦"; font-weight: 800; font-size: .72rem; letter-spacing: .16em; margin-top: 14px; }
 .souvenir .jar-hat { transform: rotate(-9deg); top: -36px; }
 .souvenir .jar-hat::before { width: 25px; height: 22px; left: 7px; top: -8px; box-shadow: -14px 5px 0 -1px white,14px 5px 0 -1px white,-14px 5px 0 1px #5c4255,14px 5px 0 1px #5c4255,0 -2px #5c4255; }
+
+/* Classic practice. Keep the stitched edges aligned to the projected table. */
+#wrap-rails { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.stitches { position: absolute; left: -3px; top: 0; width: 6px; transform-origin: 50% 0;
+  display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+  border-radius: 5px; background: #20625b; box-shadow: 0 0 0 1px #fff5cc; }
+.stitches::before { content: ""; position: absolute; inset: 3px 2px; border-left: 2px dashed #ffeabe; }
+.stitches i { position: relative; width: 14px; height: 24px; background: #20625b;
+  border: 1.5px solid #ffeabe; border-radius: 6px; }
+.stitches i::before { content: ""; position: absolute; inset: 7px auto auto 1px;
+  width: 6px; height: 6px; border: solid #fff1bd; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.stitches:nth-child(2) i { rotate: 180deg; }
+.landing { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px;
+  color: #13534f; background: #fffbe1cf; border: 1.5px dashed currentColor; border-radius: 50%; }
+.landing.blocked { color: #982437; background: #fff1e8c9; border-style: solid; }
+.landing.blocked svg { display: none; }
+.landing.blocked::before, .landing.blocked::after { content: ""; position: absolute; inset: 11px 3px;
+  background: currentColor; border-radius: 2px; transform: rotate(45deg); }
+.landing.blocked::after { transform: rotate(-45deg); }

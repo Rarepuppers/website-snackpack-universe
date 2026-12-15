@@ -41,7 +41,7 @@ const SAVE_KEY = "sp_tiltsurvivors_v1";
 function blankSave() {
   return {
     v: 1, control: "drag", controlChosen: false, difficulty: "standard", bests: {}, mute: false, reduceMotion: false, sens: null, tiltDead: null, tiltPreset: "standard", invert: false, resumeSeconds: 1, stickSize: 56, stickSide: "right", colourSafe: false, trayHalo: true, arrivalGlow: true, starters: null, picks: "choose", tiltDiagnostics: false, runs: 0,
-    practice: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
+    practice: false, sideWrap: false, look: "corgi", paint: "", goals: [], totals: { kills: 0, runs: 0, dailyDays: [] }, daily: { date: "", official: null, best: null },
     table: "bistro", character: "corgi", coins: 0, shop: { reroll: 0, speed: 0, ranks: {} }, mastery: {}, records: {}, survRuns: 0,
     tod: "", bistroCard: false, bistroGuideDone: false, musicMuted: false, haptics: true, performanceDiagnostics: false, tableStamps: {}, stages: {}, stage: null, surprise: false, lastSurprise: null, banquetPro: false, banquetOffered: false, crumbTrail: true, graphics: null
   };
@@ -51,6 +51,8 @@ const save = (() => {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (d && d.v === 1) {
       const s = Object.assign(blankSave(), d);
+      s.practice = d.practice === true;
+      s.sideWrap = d.sideWrap === true;
       s.totals = Object.assign(blankSave().totals, d.totals);
       s.shop = Object.assign(blankSave().shop, d.shop);
       s.tableStamps = { ...d.tableStamps };
@@ -431,7 +433,8 @@ canvas.addEventListener("pointermove", (e) => {
   const ground = renderer.groundAt(Drag.x, Drag.y);
   const rx = Drag.ax + (ground.x - Drag.sx) * Drag.gain, ry = Drag.ay + (ground.y - Drag.sy) * Drag.gain;
   const { w, h } = TS.ARENA, r = game.player.r;
-  const cx = Math.min(w - r, Math.max(r, rx)), cy = Math.min(h - r, Math.max(r, ry));
+  const margin = game.sideWrap ? -r : r;
+  const cx = Math.min(w - margin, Math.max(margin, rx)), cy = Math.min(h - r, Math.max(r, ry));
   // Pushing past a wall moves the anchor, so turning back responds at once.
   if (cx !== rx) Drag.sx += (rx - cx) / Drag.gain;
   if (cy !== ry) Drag.sy += (ry - cy) / Drag.gain;
@@ -576,7 +579,15 @@ function frame(now) {
         const previousWave = game.wave;
         game.step(input(now));
         if (game.checkpoint && game.wave && game.wave !== previousWave) saveBoundary(game);
-        for (const e of game.events) events.push(e);
+        for (const e of game.events) {
+          // Rebase before the next fixed step, even if the finger just lifted.
+          if (Drag.tx != null && (e.type === "side-wrap" || e.type === "rail-stop")) {
+            const shift = e.type === "side-wrap" ? e.shift : e.x - Drag.tx;
+            Drag.ax += shift;
+            Drag.tx += shift;
+          }
+          events.push(e);
+        }
         acc -= TS.DT; steps++;
         if (game.status !== "playing" && game.status !== "countdown") break;
       }
@@ -604,6 +615,7 @@ function frame(now) {
     });
     lastRender = now;
     banquet.overlay(game, live);
+    drawRails(live && game.sideWrap);
     if (measure) diagnostics.add(frameMs, renderAt - updateAt, performance.now() - renderAt, renderer.gl.info.render, game.crumbs.length);
   }
   if (motionActive && save.tiltDiagnostics && now >= diagnosticAt) {
@@ -625,6 +637,30 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+function drawRails(visible) {
+  const rails = $("wrap-rails");
+  if (!rails) return;
+  if (rails.hidden !== !visible) rails.hidden = !visible;
+  if (!visible) return;
+  const { w, h } = game.arena, p = game.player;
+  const pos = (x, y) => renderer.project(x, y, 0.03);
+  for (const [i, x] of [0, w].entries()) {
+    const top = pos(x, h), bottom = pos(x, 0);
+    const strip = rails.children[i];
+    strip.style.height = Math.hypot(bottom.x - top.x, bottom.y - top.y) + "px";
+    strip.style.transform = "translate(" + top.x + "px," + top.y + "px) rotate(" +
+      Math.atan2(top.x - bottom.x, bottom.y - top.y) + "rad)";
+  }
+  const mark = rails.lastElementChild;
+  const left = p.vx < 0;
+  mark.hidden = Math.abs(p.vx) < 0.01 || (left ? p.x : w - p.x) > 5 * p.r;
+  if (mark.hidden) return;
+  const exit = left ? w - p.r : p.r;
+  const at = pos(exit, p.y);
+  mark.style.transform = "translate(" + at.x + "px," + at.y + "px)";
+  mark.classList.toggle("blocked", game.exitBlocked(exit, p.y));
+}
+
 const pickupPitch = { chili: 1, soda: 1.12, vortex: 0.8, freeze: 1.26, popcorn: 1.19, shock: 0.89 };
 function react(events) {
   renderer.handle(events, save.reduceMotion);
@@ -637,6 +673,10 @@ function react(events) {
         Sound.crumb(e.crumb, ++chain);
         if (chain > 0 && chain % 5 === 0) haptic("tick", 10);
         if (pops++ < 6) pop(e.x, e.y, "+" + e.pts);
+        break;
+      case "side-wrap":
+        Sound.play("graze_whoosh", "whoosh", { volume: 0.45, rate: 1.35 });
+        haptic("tick", 10);
         break;
       case "tray":
         Sound.play("tray_pickup", "tray", { rate: pickupPitch[e.kind] || 1, volume: 0.85 });
@@ -1310,19 +1350,28 @@ function classicPage() {
   const paints = [{ id: "", name: "Canon", color: "" }, ...paintsUnlocked(save)].map((p) => `<button type="button" data-paint="${p.id}" aria-pressed="${save.paint === p.id}"${p.color ? ` style="--paint:${p.color}"` : ""}><i></i>${esc(p.name)}</button>`).join("");
   show(`
     <p class="kicker">Classic</p>
-    <h2 id="sheet-title">One touch ends it</h2>
-    <p>No hearts and no upgrades: trays are your only weapons. Every hero plays the same here, so scores compare.</p>
+    <h2 id="sheet-title">${save.practice ? "Classic practice" : "One touch ends it"}</h2>
+    <p>${save.practice ? "Try a route with three hearts. Practice scores stay off the board." : "No hearts and no upgrades: trays are your only weapons. Every hero plays the same here, so scores compare."}</p>
     <div class="choose"><span>Rules</span><div class="seg">
       <button type="button" data-practice="0" aria-pressed="${!save.practice}">Classic<small>One touch, on the board</small></button>
       <button type="button" data-practice="1" aria-pressed="${save.practice}">Practice<small>3 hearts, no board</small></button>
     </div></div>
-    <button type="button" class="btn primary" id="play">Play</button>
+    ${save.practice ? `<div class="choose"><span>Side walls</span><div class="seg">
+      <button type="button" data-wrap="0" aria-pressed="${!save.sideWrap}">Solid</button>
+      <button type="button" data-wrap="1" aria-pressed="${save.sideWrap}">Side wrap</button>
+    </div></div>
+    <p class="note">${save.sideWrap ? "Cross either side to appear opposite. A paw marks the exit. A cross means it’s blocked. Top and bottom still bounce." : "Bounce off all four walls."}</p>` : ""}
+    <button type="button" class="btn primary" id="play">${save.practice ? "Play practice" : "Play"}</button>
     <button type="button" class="btn" id="daily">${uiIcon("daily")}Daily Classic · ${d && d.official != null ? `today ${Math.floor(d.official).toLocaleString()}${dailyBest != null && dailyBest !== d.official ? ` · best ${Math.floor(dailyBest).toLocaleString()}` : ""}` : "not played today"}</button>
     <p class="note">${best ? `${save.control === "tilt" ? "Tilt" : "Drag"} best ${Math.floor(best.score).toLocaleString()} · ${mmss(best.time)} · level ${best.level}` : "Graze close to crumbs to raise your multiplier."}</p>
     ${previous ? `<p class="note">Previous tilt rules · best ${Math.floor(previous.score).toLocaleString()}</p>` : ""}
     <div class="choose"><span>Look</span><div class="chips">${heroes}</div><div class="chips paints">${paints}</div></div>
     <button type="button" class="btn" id="goals">${uiIcon("goals")}Goals ${save.goals.length}/${GOALS.length} · paints ${paintsUnlocked(save).length}</button>
     <button type="button" class="btn" id="back">Back</button>`);
+  sheet.querySelectorAll("[data-wrap]").forEach(b => b.onclick = () => {
+    save.sideWrap = b.dataset.wrap === "1"; persist(); menu();
+    sheet.querySelector('[data-wrap][aria-pressed="true"]').focus({ preventScroll: true });
+  });
   sheet.querySelectorAll("[data-practice]").forEach((b) => b.onclick = () => { save.practice = b.dataset.practice === "1"; persist(); menu(); });
   sheet.querySelectorAll("[data-look]").forEach((b) => b.onclick = () => { if (!open("character", b.dataset.look)) return lockedPreview("character", b.dataset.look); save.look = b.dataset.look; persist(); menu(); });
   sheet.querySelectorAll("[data-paint]").forEach((b) => b.onclick = () => { save.paint = b.dataset.paint; persist(); menu(); });
@@ -1680,7 +1729,8 @@ function startClassic(daily) {
   runDaily = daily ? dayKey() : null;
   const seed = daily ? TS.dailySeed(runDaily) : (Date.now() & 0x7fffffff) || 1;
   renderer.setTable("classic"); renderer.setHero(save.look, paintColor(save));
-  begin(createRun({ seed, mode: "classic", practice: !daily && save.practice }));
+  const practice = !daily && save.practice === true;
+  begin(createRun({ seed, mode: "classic", daily, practice, sideWrap: practice && save.sideWrap }));
   if (daily) coach(save.daily.date === runDaily && save.daily.official != null ? "Daily Classic retry: only your best counts now." : "Daily Classic: the same table for everyone today. This first run is your official one.");
   else if (!BOT && save.runs <= 3) {
     coach(save.control === "tilt" ? "Tilt to steer. Touch snack trays to clear crumbs." : "Drag anywhere to steer. Touch snack trays to clear crumbs.");
@@ -1843,6 +1893,7 @@ function pause(message) {
   const owned = surv ? Object.keys(g.cards).map((id) => `<span class="chip">${esc(TS.CARDS[id].name)} ${g.cards[id]}</span>`).join("") : "";
   show(`
     <h2 id="sheet-title">Paused</h2>
+    ${g.practice ? `<p class="note">Classic practice · ${g.sideWrap ? "Side wrap" : "Solid walls"}</p>` : ""}
     ${typeof message === "string" ? `<p role="status">${esc(message)}</p>` : ""}
     <div class="stats"><div><b>${Math.floor(g.score).toLocaleString()}</b><small>Score</small></div><div><b>${mmss(surv ? g.clock : g.time)}</b><small>Time</small></div></div>
     ${g.training ? `<p>Practice · ${esc(g.stage.name)}</p>` : g.stage ? `<ul class="star-list">${Object.values(starLabels(g.stage)).map((text) => `<li><i aria-hidden="true">★</i><span>${esc(text)}</span></li>`).join("")}</ul>` : ""}
@@ -1913,7 +1964,7 @@ function gameOver() {
   Sound.play(isBest ? "new_best" : "run_end");
   if (fresh.length) Sound.play("goal_earned");
   show(`
-    <p class="kicker">${daily ? "Daily Classic" : g.practice ? "Practice" : "Classic"} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
+    <p class="kicker">${daily ? "Daily Classic" : g.practice ? (g.sideWrap ? "Practice · Side wrap" : "Practice · Solid walls") : "Classic"} · ${runControl === "tilt" ? "Tilt" : "Drag"}</p>
     <h2 id="sheet-title">${title}</h2>
     ${lastHit(g)}
     <div class="stats">

@@ -1219,6 +1219,8 @@ export class Renderer {
           Object.assign(this.ghosts[this.ghostNext], { at: this.clock, type: e.crumb, x: e.x, y: e.y });
           this.ghostNext = (this.ghostNext + 1) % this.ghosts.length;
         }
+      } else if (e.type === "side-wrap" && !reduceMotion) {
+        this.burst(e.x, e.y, "#fff2b7", 4, Math.sign(-e.shift), 0);
       } else if (e.type === "tray") {
         this.pulse(e.x, e.y, 1.3, COLORS[e.kind], 0.28);
         this.pickupAt = this.glowAt = this.squashAt = this.clock; this.squash = 0.18;

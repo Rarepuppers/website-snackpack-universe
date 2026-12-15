@@ -420,6 +420,7 @@
     const T = stage ? Object.assign({}, TABLES[table], { threats: stage.threats, forms: stage.forms }) : banquet ? Object.assign({}, TABLES[table], { threats: B.threats, forms: B.forms }) : table ? TABLES[table] : null;
     const diffId = survivors && DIFFICULTY[opts.difficulty] ? opts.difficulty : "standard";
     const practice = !survivors && !!opts.practice;
+    const sideWrap = opts.mode === "classic" && opts.practice === true && !opts.daily && opts.sideWrap === true;
     const base = survivors ? CHARACTERS[charId] : CLASSIC_HERO;
     const perks = survivors ? (opts.perks || {}) : {};
     const mastery = survivors ? (opts.mastery || {}) : {};
@@ -436,7 +437,7 @@
 
     const hearts = survivors ? DIFFICULTY[diffId].hearts + (base.heart || 0) : practice ? 3 : 1;
     const g = {
-      seed, mode: survivors ? "survivors" : "classic", practice, table, character: charId, difficulty: survivors ? diffId : "classic",
+      seed, mode: survivors ? "survivors" : "classic", practice, sideWrap, table, character: charId, difficulty: survivors ? diffId : "classic",
       banquet, arena: { w: W, h: H }, blocks: [], order: null, ordersDone: 0, course: 1, courseT: 0, bars: 0, picksLeft: 0,
       status: "playing", time: 0, clock: 0, frame: 0,
       score: 0, kills: 0, traysUsed: 0, hits: 0, cause: null,
@@ -1474,6 +1475,19 @@
     }
 
     // ── the step ──────────────────────────────────────────────────
+    // Check each short leg at a rail independently. The centre of the board
+    // is never part of a crossing, even when the two rails are far apart.
+    function legDistance(q, x, y, endX, endY) {
+      const dx = endX - x, dy = endY - y;
+      const t = clamp(((q.x - x) * dx + (q.y - y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      return hyp(q.x - x - t * dx, q.y - y - t * dy);
+    }
+    function exitBlocked(x, y, endX = x) {
+      return g.crumbs.some(c => c.state === "live" && !(c.frozen > 0) &&
+        legDistance(c, x, y, endX, y) < contactRadius(g.player.r, c.r));
+    }
+    if (sideWrap) g.exitBlocked = exitBlocked;
+
     function step(input) {
       g.events.length = 0;
       if (g.autoPick) takeCards();
@@ -1587,7 +1601,8 @@
           p.vx += ny * lose; p.vy -= nx * lose;
         }
       } else if (input && input.kind === "steer") {
-        let wx = (clamp(input.tx, p.r, W - p.r) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
+        const margin = sideWrap ? -p.r : p.r;
+        let wx = (clamp(input.tx, margin, W - margin) - p.x) * 11, wy = (clamp(input.ty, p.r, H - p.r) - p.y) * 11;
         const ws = hyp(wx, wy), cap = maxSp * 1.15;
         if (ws > cap) { wx *= cap / ws; wy *= cap / ws; }
         let dvx = wx - p.vx, dvy = wy - p.vy;
@@ -1600,8 +1615,12 @@
       const sp = hyp(p.vx, p.vy), max = input && input.kind === "steer" ? maxSp * 1.15 : maxSp;
       if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.x < p.r) { p.x = p.r; p.vx = -p.vx * 0.35; }
-      if (p.x > W - p.r) { p.x = W - p.r; p.vx = -p.vx * 0.35; }
+      const rail = clamp(p.x, p.r, W - p.r);
+      const excess = sideWrap ? p.x - rail : 0;
+      if (rail !== p.x) {
+        p.x = rail;
+        if (!sideWrap) p.vx *= -0.35;
+      }
       if (p.y < p.r) { p.y = p.r; p.vy = -p.vy * 0.35; }
       if (p.y > H - p.r) { p.y = H - p.r; p.vy = -p.vy * 0.35; }
       if (banquet) { stepBlocksPlayer(); stepOrder(dt); }
@@ -1936,6 +1955,24 @@
       }
       g.patches = g.patches.filter((q) => q.t < q.life);
 
+      // Resolve after crumbs move so the preview cannot authorise a stale exit.
+      let landing = null;
+      if (excess) {
+        const opposite = W - rail;
+        const entranceHit = g.invuln <= 0 && g.crumbs.some(c => c.state === "live" && !(c.frozen > 0) &&
+          legDistance(c, p.px, p.py, rail, p.y) < contactRadius(p.r, c.r));
+        if (entranceHit || exitBlocked(opposite, p.y, opposite + excess)) {
+          p.vx *= -0.35;
+          emit("rail-stop", { x: rail });
+        } else {
+          landing = opposite;
+          p.x = opposite + excess;
+          p.px = opposite;
+          p.py = p.y;
+          emit("side-wrap", { shift: opposite - rail, x: p.x, y: p.y });
+        }
+      }
+
       // Trays.
       for (let i = g.trays.length - 1; i >= 0; i--) {
         const tr = g.trays[i];
@@ -1954,7 +1991,9 @@
           const dx = p.x - tr.x, dy = p.y - tr.y, d = hyp(dx, dy);
           if (d < 5 && d > 0.6) { tr.x += (dx / d) * 0.7 * dt; tr.y += (dy / d) * 0.7 * dt; }
         }
-        if (hyp(tr.x - p.x, tr.y - p.y) < p.r + 0.5) {
+        if (hyp(tr.x - p.x, tr.y - p.y) < p.r + 0.5 ||
+            (landing !== null && (hyp(tr.x - rail, tr.y - p.y) < p.r + 0.5 ||
+              legDistance(tr, landing, p.y, p.x, p.y) < p.r + 0.5))) {
           g.trays.splice(i, 1);
           if (survivors && charId === "fox") {
             const oldest = g.trays.every((o) => o.order > tr.order);
@@ -1992,7 +2031,9 @@
       const band = hero.grazeBand;
       for (const c of g.crumbs) {
         if (c.state !== "live") continue;
-        const d = hyp(c.x - p.x, c.y - p.y), touch = contactRadius(p.r, c.r);
+        const d = excess && landing === null ? legDistance(c, p.px, p.py, p.x, p.y) :
+          hyp(c.x - p.x, c.y - p.y);
+        const touch = contactRadius(p.r, c.r);
         if (c.frozen > 0) { if (d < touch + 0.05) shatter(c); continue; }
         if (d < touch) {
           if (protectedNow) countGraceContact();
