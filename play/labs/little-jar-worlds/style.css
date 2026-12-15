@@ -290,3 +290,11 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 .sheet .glass-options [aria-pressed=true]{color:white;background:#285f48}
 .leaf-edge:not(.photo,.relax,.replaying) #clear-view{background:#235b41;color:white;box-shadow:inset 0 0 0 3px #92bc60}
 .leaf-edge #clear-view:before,.leaf-edge #clear-view:after{content:"";display:inline-block;margin:0 5px;width:10px;height:14px;border-radius:100% 0;background:#d6ea82}
+.guidance:has(#rain-note:not([hidden])) :is(#visitor,#coach,#clear-view,#first-jar){display:none}
+#rain-note{background:#ffdf93;max-width:68%}
+#rain-dismiss{color:#395735}
+#photo-title{text-align:center;color:#305539;font-size:15px}
+.photobar .row button{padding:8px 5px;min-height:44px;font-size:14px}
+.rain-entry{display:flex;align-items:center;text-align:left;gap:10px}
+.rain-entry canvas{width:78px;height:54px;flex-shrink:0}
+.rain-entry small{display:block;font-weight:500;margin-top:5px}

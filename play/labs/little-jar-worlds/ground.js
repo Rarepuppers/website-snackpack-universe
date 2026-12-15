@@ -215,6 +215,15 @@ export class Ground {
         .replace("#include <color_fragment>", `#include <color_fragment>
           vec2 gp = vGw.xz;
           diffuseColor.rgb *= 0.9 + 0.2 * gn(gp * 40.0);
+          // A translucent sea-glass foot, with a broken band of reflected
+          // window light. Leave painted ground and furnished floors alone.
+          if(uFloor < .5){
+            float r=length(gp);
+            float band=exp(-abs(r-.878)*58.);
+            vec3 enamel=mix(vec3(.255,.49,.44),vec3(.60,.72,.59),1.-smoothstep(.12,.95,r));
+            enamel+=band*vec3(.19,.31,.27)*(.65+.35*sin(gp.x*11.+gp.y*5.));
+            diffuseColor.rgb=mix(enamel,diffuseColor.rgb,smoothstep(.0601,.079,vGw.y));
+          }
           if (uFloor > 0.5 && dot(vMats,vec4(1.0)) < 0.01) {
             if (uFloor < 1.5) {
               vec2 planks = vec2(gp.x*1.55 + mod(floor(gp.y*5.),2.)*.5,gp.y*5.);

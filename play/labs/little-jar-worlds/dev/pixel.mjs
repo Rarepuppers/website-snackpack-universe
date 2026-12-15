@@ -15,12 +15,12 @@ const adb=(...args)=>execFileSync("adb",args,{encoding:"utf8",timeout:15000}).tr
 const server=http.createServer((req,res)=>{
   const file=new URL(req.url,"http://localhost").pathname.slice(1);
   if(file==="favicon.ico"){res.writeHead(204);res.end();return;}
-  if (!/^([\w-]+\.js|index\.html|style\.css|vendor\/(three\.module\.min|utils\/BufferGeometryUtils)\.js)$/.test(file) || !fs.existsSync(path.join(root,file))) {
+  if (!/^([\w-]+\.js|fern-menu\.jpg|index\.html|style\.css|vendor\/(three\.module\.min|utils\/BufferGeometryUtils)\.js)$/.test(file) || !fs.existsSync(path.join(root,file))) {
     console.warn("Missing test resource",file);res.writeHead(404); res.end(); return;
   }
-  res.setHeader("Content-Type",file.endsWith("html")?"text/html":file.endsWith("css")?"text/css":"text/javascript");
+  res.setHeader("Content-Type",file.endsWith("jpg")?"image/jpeg":file.endsWith("html")?"text/html":file.endsWith("css")?"text/css":"text/javascript");
   const src=fs.readFileSync(path.join(root,file));
-  res.end(file.endsWith(".html")?src.toString().replace(/<link[^>]+href="\/assets[^>]+>/g,"").replace(/<script defer[^]*?<\/script>/,""):src);
+  res.end(file.endsWith(".html")?src.toString().replace(/<link[^>]+href="\/(?:assets|apps)[^>]+>/g,"").replace(/<script defer[^]*?<\/script>/,""):src);
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const port=server.address().port, origin="http://127.0.0.1:"+port;
@@ -28,7 +28,7 @@ let page, browser, debug, reverse;
 try {
   adb("reverse","--no-rebind","tcp:"+port,"tcp:"+port);
   reverse=true;
-  adb("shell","am","start","-a","android.intent.action.VIEW","-d",origin+"/index.html?q="+(process.env.JAR_PROFILE?process.argv[3]||"low":"low"),"com.android.chrome");
+  adb("shell","am","start","-a","android.intent.action.VIEW","-d",origin+"/index.html?q="+(process.env.JAR_PROFILE||process.env.JAR_RAIN?process.argv[3]||"low":"low"),"com.android.chrome");
   await new Promise(r=>setTimeout(r,1800));
   const pid=adb("shell","pidof","com.android.chrome").split(" ")[0];
   const suffix=adb("shell","cat","/proc/net/unix").includes("@chrome_devtools_remote_"+pid) ? "_"+pid : "";
@@ -41,7 +41,12 @@ try {
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,300));});
   page.setDefaultTimeout(process.env.JAR_PROFILE?60000:16000);
   await page.waitForFunction(()=>window.__ljw&&!document.hidden);
-  if(process.env.JAR_PROFILE){
+  if(process.env.JAR_RAIN){
+    const {rainTest}=await import("./rain-test.mjs");
+    page.setDefaultTimeout(60000);
+    await rainTest(page,path.join(out,"pixel"));
+    if(errors.length)throw Error(errors.join("; ").slice(0,250));
+  }else if(process.env.JAR_PROFILE){
     const {profile}=await import("./performance.mjs");
     await profile(page,out,Number(process.env.JAR_PROFILE));
     if(errors.length)throw Error(errors.join("; ").slice(0,250));

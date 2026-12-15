@@ -40,6 +40,9 @@ try {
   await tap("#coach"); await place(); await step(5);
   await tap("#coach"); await tap("[data-mood='2']");
   await page.waitForFunction(()=>window.__ljw.saveState.firstJar==="done");
+  await page.waitForSelector("#rain-note");
+  assert.match(await page.textContent("#rain-note"),/snail/);
+  await tap("#rain-dismiss");
   await page.waitForSelector("#visitor");
   assert.deepEqual((await state()).jars[0].stamps,["welcome"]);
   await page.waitForTimeout(1800); await shot("snail");

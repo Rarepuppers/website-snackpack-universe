@@ -1,3 +1,5 @@
+import {pages as rainPages,complete as rainComplete,sketch,trail,spot,rainScene} from "./rain.js";
+import {printStore,printFrame,pair} from "./keepsake.js";
 import {angle,events,fresh,level as wallLevel,names,settleGlass,stages,surveyWall,tend} from "./living.js";
 import {glassArt} from "./glass-art.js";
 import {gardenPacing} from "./pacing.js";
@@ -232,7 +234,7 @@ function apply(ev, live = false) {
     }
     case "add": {
       const def = PROPS[ev.t];
-      const rec = { sun:ev.mists ? (ev.sun ||= []) : undefined, hours:ev.hours, family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
+      const rec = { rainOrigin:ev.rainOrigin, sun:ev.mists ? (ev.sun ||= []) : undefined, hours:ev.hours, family:ev.family, parentPattern:ev.parentPattern, parent:ev.parent, pattern:ev.pattern, tone: ev.tone || 0, isLight:!!def.light, planted: ev.planted, sprout: ev.sprout, mists: ev.mists, id: ev.id, t: ev.t, p: ev.p ?? null, s: ev.s ?? 0, x: ev.x ?? 0, z: ev.z ?? 0, r: ev.r ?? 0, sc: ev.sc ?? 1, on: !!def.light };
       const obj = makeObj(rec);
       props.set(rec.id, { rec, obj });
       attach(rec, obj);
@@ -412,8 +414,7 @@ function load() {
   saveState.journal ||= {};
   saveState.reduced ??= matchMedia("(prefers-reduced-motion: reduce)").matches;
   log = jar().log;
-  const news=recap(jar());
-  if(news.length)toast(news[0].label+" · see Journal");
+
   syncAudio();
   rebuild();applyView(jar());
   save();
@@ -566,12 +567,13 @@ function bridgeTargets() {
   }
   return spans;
 }
-function showTargets(type) {
+function showTargets(type,hints) {
   const def = PROPS[type];
   markers.count = 0;
   const mark = pos => {
     if (markers.count < 128) markers.setMatrixAt(markers.count++,new THREE.Matrix4().makeTranslation(pos.x,pos.y+.035,pos.z));
   };
+  if(hints){carry.banks=hints;hints.forEach(mark);markers.instanceMatrix.needsUpdate=true;return}
   if (def.hang) RIM.forEach((v,i)=>{ if (!socketTaken("jar",i,carry.id)) mark(v); });
   if (def.small && !carry.floorOnly) for (const {rec,obj} of props.values()) {
     if (rec.t==="halfpot"&&!def.tags.includes("plant"))continue;
@@ -747,6 +749,7 @@ let mode = null, press = null, pourAt = null, pinch = null;
 canvas.addEventListener("pointerdown", (e) => {
   sfx.unlock();
   if (replay) { stopReplay(); return; }
+  if(!photo&&!$("rain-note").hidden)$("rain-dismiss").click();
   acting.stop();
   if (relaxing) { stopRelax(); return; }
 
@@ -1035,6 +1038,7 @@ $("sel-copy").onclick = () => {
     return post("store","build");
   }
   if (r.mists && growth(r,growthTime()) === 2) {
+    const rainOrigin=r.t==="fern"?(jar().name||world().name):undefined;
     const source=r.family, pattern=r.pattern||"Speckle";
     sheet("cutting",`<h2>Take a cutting</h2><p class="card-text">Plant a new ${PROPS[r.t].name.toLowerCase()} as a sprout. The original stays here.</p>
       <p>${pattern==="Speckle"?"⁖":"≋"} ${pattern} → <label><select id="trait">${[...new Set([pattern,"Speckle","Stripe",...(jar().pollinated?["Amber"]:[])])].map(k=>"<option>"+k+"</option>").join("")}</select></label></p>
@@ -1049,8 +1053,8 @@ $("sel-copy").onclick = () => {
     };
     const choice=$("trait");
     const plant = () => {
-      closeSheet(); setTab("props"); startCarry(r.t); carry.cutting = true;carry.lineage={parent:source,parentPattern:pattern,pattern:choice.value,tone:choice.value==="Stripe"?2:0};carry.tone=carry.lineage.tone;
-      showHint(PROPS[r.t].hang ? "Tap the rim" : "Tap to plant your cutting");
+      closeSheet(); setTab("props"); startCarry(r.t); carry.cutting = true;carry.lineage={rainOrigin,parent:source,parentPattern:pattern,pattern:choice.value,tone:choice.value==="Stripe"?2:0};carry.tone=carry.lineage.tone;
+      showHint(PROPS[r.t].hang ? "Tap the rim" : rainOrigin?"Tap to plant · from "+rainOrigin:"Tap to plant your cutting");
     };
     $("this-jar").onclick = plant;
     $("other-jar").onclick = () => { if (switchJar(story()?1:0)) plant(); };
@@ -1071,6 +1075,7 @@ function rescan() {
     settle(jar(),habitat,growthTime());refreshRunners=true;
     tinyActors.settle(ground,pond,habitat);glassDirty=true;
     surveyNow=evidence(slotType(),habitat,pond);
+    if(habitat.facts.moss&&habitat.facts.rain)habitat.snailPath=trail(ground,pond,habitat);
     const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
       habitat.lights.find(r=>r.on&&r.p==null&&pond.at(r.x,r.z));
     if(glow && glow!==lastGlow)effects.start("amber",glow,jar(),pond,habitat);
@@ -1180,7 +1185,8 @@ function lessonFrame() {
        wildlife.guest && [wildlife.current,wildlife.companion].some(v=>v?.id===id)){
       setLesson("done");
       $("reward").hidden=true;
-      toast(story()?"Rain on moss brought a snail! Try a photo.":"A firefly over your pond! Try a photo.");
+      if(story()){inviteSnail=true;showRainNote()}
+      else toast("A firefly over your pond! Try a photo.");
     }
     return;
   }
@@ -1218,7 +1224,7 @@ function updateOrder() {
   if(guidedStep!==step){
     guidedStep=step;failures=0;clearTimeout(guidedTip);
     if(next&&saveState.guide)guidedTip=setTimeout(()=>{
-      if(!replay&&!relaxing&&!photo&&!carry&&!mode&&$("veil").hidden&&!document.hidden&&saveState.guide){
+      if($("rain-note").hidden&&!replay&&!relaxing&&!photo&&!carry&&!mode&&$("veil").hidden&&!document.hidden&&saveState.guide){
         toast("Tap the hint above the jar · "+next.label);
         if(!saveState.reduced)$("coach").animate([{background:"#ffdc78"},{background:"#fffaf0"}],{duration:1400});
       }
@@ -1357,11 +1363,12 @@ function album() {
     <img class="print" alt="Completed jar" id="portrait">
     <p class="card-text">${world().note} — ${world().resident}</p>
     <button class="primary" id="next-study">New pieces &amp; field notes</button>
-    ${slotType()===0?'<button class="ghost" id="after-pond">Try a firefly pond in Free Build</button>':""}
+    ${slotType()===0?'<button class="ghost" id="after-rain">After the Rain · Fern’s field notes</button><button class="ghost" id="after-pond">Try a firefly pond in Free Build</button>':""}
     <button class="ghost" id="moments">Revisit a memory</button>
     <button class="ghost" data-close>Keep building</button>`);
   $("portrait").src = jar().portrait || snapshot();
   $("next-study").onclick=lifeMenu;
+  if($("after-rain"))$("after-rain").onclick=rainBook;
   if($("after-pond"))$("after-pond").onclick=()=>{if(switchJar(1))pondMenu()};
   $("moments").onclick = () => {
     const cards=world().cards;
@@ -1551,6 +1558,20 @@ const notes = {
   // https://www.nps.gov/rlc/ogbfrec/synchronic-firefly-research-at-congaree.htm
   firefly:"Different kinds of fireflies have their own flashing rhythms.",
 };
+function exportPicture(source){
+  if(native){
+    const data=source.toDataURL();
+    if(!data.startsWith("data:image/png;base64,"))throw Error("Empty PNG");
+    post("picture",data);
+  }else{
+    source.toBlob(blob=>{
+      if(!blob)return toast("Try the picture again");
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);a.download="little-jar-world.png";a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    });
+  }
+}
 function snapshot() {
   stage.render();
   const cv = document.createElement("canvas");
@@ -1574,9 +1595,23 @@ function recordVisitor() {
     toast("Move the guest into clear view"); return;
   }
   const id = wildlife.current.id;
-  saveState.journal[id] = snapshot();
-  save();
-  toast("Journal updated · "+guestName(wildlife.current));
+  const old=saveState.journal[id],candidate=snapshot(),name=guestName(wildlife.current);
+  if(!candidate.startsWith("data:image/"))throw Error("Empty picture");
+  const commit=()=>{
+    saveState.journal[id]=candidate;
+    if(!save()){
+      if(old)saveState.journal[id]=old;
+      else delete saveState.journal[id];
+      return toast("Journal unchanged · free some space");
+    }
+    toast("Journal updated · "+name);
+    $("photo-save").textContent="Retake";
+  };
+  if(!old)return commit();
+  sheet("replace",'<h2>Keep which portrait?</h2><div class="shelf"><img id="original" width="100%" alt="Original"><img id="candidate" width="100%" alt="New photo"></div><button class="primary" data-close>Keep original</button><button class="ghost" id="replace-photo">Replace with new photo</button>');
+  $("original").src=old;$("candidate").src=candidate;
+  $("replace-photo").onclick=()=>{closeSheet();commit()};
+
 }
 function tinyMenu(){
   if(changed)rescan();
@@ -1702,11 +1737,14 @@ $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) c
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
 function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
-function buzz(ms) { if(native && !saveState.noBuzz)return post("haptic"); if (!saveState.noBuzz && navigator.vibrate) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
+function buzz(ms) { if(native && !saveState.noBuzz)return post("haptic"); if (!saveState.noBuzz && navigator.vibrate && navigator.userActivation?.hasBeenActive!==false) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
 
 function switchJar(slot) {
   if (slotAccess(slot).kind==="paid") { post("store",saveState.jars[slot].worldId); return false; }
   if (!save()) return;
+  if(photo)$("photo-done").click();
+  inviteSnail=false;mutedNote=null;lastGrowth=0;
+  $("rain-note").hidden=$("rain-dismiss").hidden=true;
   fieldSelection=null;cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
   redo = []; wildlife.reset(); $("reward").hidden = true;
   rebuild(); applyView(jar());closeSheet(); refreshTray(); setTab("ground"); updateOrder(); save(); return true;
@@ -2274,33 +2312,39 @@ function stopReplay() {
 $("replay").onclick = startReplay;
 
 // ---------- photo mode ----------
-$("photo").onclick = () => { endCarry(); photo = true; select(null); document.body.classList.add("photo"); stage.resize(); $("blur").value = String(stage.blur); $("blur").parentElement.hidden = !stage.post; };
+$("photo").onclick = () => { endCarry(); photo = true;
+  restoreSelection=selected;
+  $("photo-extra").hidden=$("photo-compare").hidden=true;
+  $("rain-note").hidden=$("rain-dismiss").hidden=true;
+  const guest=wildlife.guest&&wildlife.current;
+  $("photo-title").hidden=$("photo-save").hidden=!guest;
+  $("photo-title").textContent=guest?"Journal · "+guestName(guest):"";
+  $("photo-save").textContent=guest&&saveState.journal[guest.id]?"Retake":"Keep in Journal";
+  select(null); document.body.classList.add("photo"); stage.resize(); $("blur").value = String(stage.blur); $("blur").parentElement.hidden = !stage.post; };
 $("photo-done").onclick = () => { photo = false; finishPortrait?.(); finishPortrait=null;
-  restoreView(); document.body.classList.remove("photo"); stage.resize();
+  if(runRain){
+    const {actor,origin,rotation}=runRain;
+    actor.position.copy(origin);actor.rotation.copy(rotation);
+    wildlife.fern.position.copy(runRain.fernPos);
+    wildlife.fern.children[0].position.y=runRain.fernOffset;
+    runRain=null;drawRain(null);
+  }
+  restoreView(); document.body.classList.remove("photo"); stage.resize();stage.update(0);decorate(jar());
   if(props.has(restoreSelection))select(restoreSelection);
-  restoreSelection=null; };
+  restoreSelection=null;lastGrowth=0; };
 $("blur").oninput = () => { stage.blur = Number($("blur").value); };
 $("photo-save").onclick = () => {
-  recordVisitor();
+  try{recordVisitor()}catch{toast("Journal unchanged · try again")}
+};
+$("export-shot").textContent=native?"Share PNG":"Download PNG";
+$("export-shot").onclick = () => {
   // Keep oversampling bounded on memory-constrained phones. Read the
   // pixels before restoring the normal render targets.
   const ratio=stage.dpr;
   const desired=Math.min(2.25,Math.sqrt(2300000/(innerWidth*innerHeight)));
   function capture(){
     stage.render();
-    if(native){
-      const data=canvas.toDataURL();
-      if(data==="data:,")throw Error("Empty photo");
-      post("picture",data);
-      return;
-    }
-    canvas.toBlob((b) => {
-    if (!b) return toast("Photo could not be saved");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(b); a.download = "little-jar-world.png"; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    if (!wildlife.guest) toast("Photo saved");
-    });
+    exportPicture(canvas);
   }
   try{
     if(desired>ratio){stage.dpr=desired;stage.resize();}
@@ -2454,6 +2498,26 @@ function frame(now) {
     document.body.classList.toggle("leaf-edge",!!(s?.mode&&s.border&&!s.plain&&s.view!==2));
   }
   drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall);
+  if(runRain&&photo&&$("veil").hidden){
+    const r=runRain;
+    r.u=saveState.reduced?1:Math.min(1,r.u+dt/3.6);
+    drawRain(r,ground,pond,stage);
+    if(r.u===1&&!r.finished&&!mode){
+      const [x,y]=screenOf(r.actor.position);
+      if(x>0&&x<innerWidth&&y>0&&y<$("photobar").getBoundingClientRect().top){
+        r.finished=true;
+        if(r.path)jar().snailShelter=r.path.shelter?.t||"moss";
+        earnRain(r.i);
+      }
+      $("photo-title").textContent=r.finished?rainPages[r.i][1]:"Bring the scene into view";
+    }
+  }
+  if(!photo&&!replay&&!carry&&!mode&&$("veil").hidden&&!relaxing&&!changed){
+    if(slotType()===0&&wildlife.models.snail.visible&&!jar().snailTrace){
+      jar().snailTrace=true;dirtySave();
+    }
+    if(grow)showRainNote();
+  }
   const still=androidGarden && saveState.reduced && !changed && !refreshWall &&
     stage.moodT>=1 && !relaxing;
   const redraw=!pacing || pacing.paint(now,still);
@@ -2506,8 +2570,11 @@ function recap(j,forecast){
     const stage=phase(j.cycle.start,now);
     if(stage<3)expect(j.cycle.start+(stage+1)*nurseryStep,phases[stage+1]);
   }
+  // The current jar has already replayed its log. Reuse those instances
+  // for the idle prompt instead of rescanning thousands of pour events.
+  const current=j===jar()&&!replay&&!changed;
   const live=new Map();
-  for(const ev of j.log){
+  if(!current)for(const ev of j.log){
     if(ev.k==="add")live.set(ev.id,ev);
     if(ev.k==="move"&&live.has(ev.id))live.set(ev.id,{...live.get(ev.id),p:ev.p});
     if(ev.k==="del"){
@@ -2518,31 +2585,50 @@ function recap(j,forecast){
       remove(ev.id);
     }
   }
-  for(const ev of live.values()){
-    if(lines.length===3)break;
+  const growthNews=[];
+  for(const item of (current?props:live).values()){
+    const ev=current?item.rec:item;
+    if(growthNews.length>=3&&!forecast)break;
     if(!ev.mists)continue;
     const stage=growth(ev,now);
+    if(ev.rainOrigin&&stage>0&&!saveState.rainBook?.[2]&&stage>growth(ev,Math.max(j.readAt||0,ev.planted))){
+      growthNews.unshift({curl:true,label:"Your cutting has a new curl",family:ev.family,id:ev.id});
+      continue;
+    }
     if(forecast && stage<2)expect(nextGrowthAt(ev,stage),PROPS[ev.t].name+(stage?" matures":" grows"));
     if(stage>Math.max(j.readStages?.[ev.family]??-1,growth(ev,Math.max(j.readAt||0,ev.planted))))
-      lines.push({label:PROPS[ev.t].name+" grew",family:ev.family,id:ev.id});
+      growthNews.push({label:PROPS[ev.t].name+" grew",family:ev.family,id:ev.id});
   }
-  if(j.glass?.mode&&j.glass.news!=null&&events[j.glass.news])
-    lines.unshift({glass:true,label:events[j.glass.news][0]+" on the glass"});
-  return lines;
+  if(j.glass?.mode&&j.glass.view!==2&&j.glass.news!=null&&events[j.glass.news])
+    lines.push({glass:true,label:events[j.glass.news][0]+" on the glass"});
+  // Keep one slot for a plant even when several clutches mature together.
+  // Alternate categories after inspection without consuming unseen changes.
+  if(growthNews.length){
+    const first=j.lastLook==="plant"&&lines.length&&!growthNews[0].curl?1:0;
+    lines.splice(first,0,growthNews.shift());
+  }
+  return lines.concat(growthNews).slice(0,3);
 }
 function inspectChange(change){
+  jar().lastLook=change.glass||change.nest||change.shrimp||change.nursery?"habitat":"plant";
   if(change.glass)return glassMenu();
-  if(change.nest)return discoveryMenu();
+  if(change.nest){
+    discoveryMenu();
+    const row=$("sheet").querySelector('[data-nest="'+change.nest+'"]');
+    row?.scrollIntoView({block:"nearest"});row?.focus({preventScroll:true});
+    return;
+  }
   if(change.shrimp){
     tinyMenu();
     $("sheet").querySelector('[data-look="shrimp"]')?.click();
     return;
   }
   const j=jar(),p=props.get(change.id);
-  if(change.nursery)j.cycle.seen=phase(j.cycle.start,growthTime());
-  else if(p?.rec.family===change.family)(j.readStages||={})[change.family]=growth(p.rec,growthTime());
-  dirtySave();
+  if(change.curl&&p&&p.rec.family===change.family)return seeCurl(p.rec);
   if(!p||p.rec.family!==change.family){lifeMenu();return;}
+  if(change.nursery)j.cycle.seen=phase(j.cycle.start,growthTime());
+  else (j.readStages||={})[change.family]=growth(p.rec,growthTime());
+  dirtySave();
   if(p.rec.mists){
     p.rec.stage=growth(p.rec,growthTime());
     setGrowth(p.obj,p.rec.t,p.rec.stage,p.rec.sc*(p.rec.wild && p.rec.stage===2?1.24:1));
@@ -2550,6 +2636,19 @@ function inspectChange(change){
   }
   focusPoint(wildlife.lampPosition(p.rec),p.obj,p.rec.id);
   toast(change.label);
+  if(p.rec.mists){
+    $("photo-save").hidden=true;
+    const rec=p.rec,ready=rec.stage===2;
+    $("photo-title").hidden=false;
+    $("photo-title").textContent=PROPS[rec.t].name+" · "+(ready?"Mature":(rec.stage?"Growing":"Sprout")+" · next in "+Math.ceil((nextGrowthAt(rec,rec.stage)-growthTime())/60000)+" min");
+    $("photo-extra").hidden=!ready&&!j.before;
+    if(ready&&j.before){
+      $("photo-compare").hidden=false;
+      $("photo-compare").onclick=()=>{$("photo-done").click();compareView()};
+    }
+    $("photo-extra").textContent=ready?"Take a cutting":"Compare";
+    $("photo-extra").onclick=()=>{$("photo-done").click();if(ready)$("sel-copy").click();else compareView()};
+  }
 }
 function ecology(j,e,now){
   const pollinator=[wildlife.current,wildlife.companion].find(v=>["bee","butterfly","blue","moth","silk"].includes(v?.id));
@@ -2623,13 +2722,19 @@ function studyFrame(dt,now){
   if(here.reveal){toast("New field note · "+here.reveal);dirtySave();}
 }
 function focusPoint(pos,subject,selection){
+  selection??=selected;
   closeSheet();
   const o=stage.orbit;
   acting.stop();savedOrbit={...o,target:o.target.clone()};
   o.target.copy(pos);o.dist=4.2;o.pol=1.28;
   $("photo").click();
   restoreSelection=selection;
-  if(subject)finishPortrait=portrait(stage,subject);
+  if(subject){
+    const solids=[...propMeshes(),ground.surface].filter(o=>o.parent!==subject);
+    if(wildlife.friend.visible&&subject!==wildlife.friend)
+      wildlife.friend.traverse(o=>{if(o.isMesh&&!o.userData.blob)solids.push(o)});
+    finishPortrait=portrait(stage,subject,solids);
+  }
   $("blur").value=String(stage.blur);
   stage.update(0);
 }
@@ -2777,6 +2882,8 @@ function lifeMenu(){
     return `<button class="leaf-row" data-leaf="${i}" data-note="${items===s.notes}"><i class="${item?"earned":""}"></i><span>${txt}<small>${item?date(item.at)+" · ":""}${current?.[i]?"Here now":item?"Try again":"Look for this"}</small></span></button>`;
   };
   sheet("life",`<p class="eyebrow">Field journal · ${world().name}</p><h2>${title[0]}</h2>
+    ${home===0||j.log.some(e=>e.rainOrigin)?line("After the Rain · Fern’s field notes","rain-book"):""}
+    ${!changes.length&&hosts.length&&hosts.every(p=>growth(p.rec,growthTime())===2)?'<p class="note">Your garden is settled. Try a cutting or just watch.</p>':""}
     <button class="ghost" id="grow-glass">Living glass · ${["Off","Gentle","Wild"][j.glass?.mode||0]}</button>
     ${j.stamps.length===6?'<p class="note">In Things · '+unlocked+'</p>':""}
     ${changes.length?'<div class="card-text">'+changes.map((c,i)=>line("↗ "+c.label,"change-"+i)).join("")+'</div>'+line("Mark as seen","seen"):""}
@@ -2813,6 +2920,7 @@ function lifeMenu(){
     <button class="primary" data-close>Back to jar</button>`);
   if(s?.pending){delete s.pending;dirtySave();}
   $("walks").onclick=discoveryMenu;
+  if($("rain-book"))$("rain-book").onclick=rainBook;
   $("grow-glass").onclick=glassMenu;
   $("study").onclick=()=>{
     j.study ||= {id:home,leaves:[],notes:[]};
@@ -2867,16 +2975,51 @@ function lifeMenu(){
   if($("growth-film"))$("growth-film").onclick=()=>startReplay(true);
   $("seasons").onclick=studioMenu;
   $("pin-view").onclick=()=>{
-    const {az,pol,dist,target}=stage.orbit;
-    j.view={az,pol,dist,xyz:target.toArray()};j.before=snapshot();save();closeSheet();toast("View pinned to this jar");
+    const pin=()=>{
+      const {az,pol,dist,target}=stage.orbit,slot=saveState.slot;
+      const old={view:j.view,before:j.before,printId:j.printId};
+      try{
+        stage.update(0);decorate(j);
+        const thumb=snapshot(),id=newFamily();
+        if(!thumb.startsWith("data:image/"))throw Error();
+        const large=printFrame(canvas).toDataURL("image/jpeg",.88);
+        Object.assign(j,{view:{az,pol,dist,xyz:target.toArray()},before:thumb,printId:id});
+        if(!save())throw Error();
+        closeSheet();toast("View pinned to this jar");
+        if(!temporaryReview&&large.length<900000&&large.startsWith("data:image/"))
+          printStore(slot,{id,large}).catch(()=>toast("Compact picture pinned"));
+      }catch{Object.assign(j,old);toast("Could not pin · previous view kept")}
+    };
+    if(!j.before)return pin();
+    sheet("repin",'<h2>Replace the pinned view?</h2><button class="primary" data-close>Keep original</button><button class="ghost" id="repin">Replace pin</button>');
+    $("repin").onclick=pin;
   };
-  if($("compare"))$("compare").onclick=()=>{
-    applyView(j);stage.update(0);
-    const after=snapshot();
-    sheet("compare",'<h2>Then and now</h2><div class="shelf"><img id="then" width="100%"><img id="now" width="100%"></div><button class="primary" data-close>Keep this view</button>');
-    $("then").src=j.before;$("now").src=after;
-  };
+  if($("compare"))$("compare").onclick=compareView;
   for(const [id,key] of [["detail","plain"],["grit","grit"]])$(id).onclick=()=>{saveState[key]=!saveState[key];save();lifeMenu();};
+}
+function compareView(){
+  const j=jar(),slot=saveState.slot;
+  applyView(j);stage.update(0);decorate(j);
+  const after=snapshot(),fresh=printFrame(canvas);
+  sheet("compare",'<h2>Then and now</h2><div class="shelf"><img id="then" width="100%" alt="Then"><img id="now" width="100%" alt="Now"></div><button class="primary" id="make-pair">Make a pair</button><button class="ghost" data-close>Keep this view</button>');
+  $("then").src=j.before;$("now").src=after;
+  $("make-pair").onclick=async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    const before=new Image();
+    try{
+      const record=j.printId&&!temporaryReview?await printStore(slot).catch(()=>null):null;
+      before.src=record?.id&&record.id===j.printId?record.large:j.before;
+      await before.decode();
+      if(!button.isConnected||$("veil").hidden||jar()!==j)return;
+      const border=rainComplete(saveState.rainBook);
+      sheet("pair",'<h2>Growth postcard</h2><canvas id="pair-print" style="width:100%"></canvas><label><input type="checkbox" id="pair-text" checked> Then and Now labels</label>'+
+        (border?'<label><input type="checkbox" id="pair-drops" checked> Rain border</label>':'')+
+        '<button id="pair-send" class="primary">'+(native?"Share":"Download")+' PNG</button><button class="ghost" data-close>Back to jar</button>');
+      const draw=()=>pair($("pair-print"),before,fresh,$("pair-text").checked,$("pair-drops")?.checked);
+      $("pair-text").onchange=draw;if(border)$("pair-drops").onchange=draw;draw();
+      $("pair-send").onclick=()=>{try{exportPicture($("pair-print"))}catch{toast("Try a single picture")}};
+    }catch{button.disabled=false;toast("Picture unavailable · try a single photo")}
+  };
 }
 function applyView(j){
   if(!j.view)return;
@@ -2990,6 +3133,177 @@ function plantLayout(wet,amber=false){
 }
 
 // ---------- start ----------
+// One optional observation at a time. Dismissal lasts for this visit and
+// never consumes journal evidence. Only the current slot owns the prompt.
+const drawRain=rainScene(stage.scene);
+let runRain=null,inviteSnail=false,mutedNote=null,shownNote=null;
+function rainNote(){
+  if(guiding()||!saveState.guide||!$("reward").hidden||selected!=null)return;
+  const j=jar(),book=saveState.rainBook;
+  if(slotType()===0&&j.stamps.length){
+    if(inviteSnail&&habitat.snailPath&&wildlife.models.snail.visible)
+      return ["snail","Rain brought a snail · Look",()=>followSnail()];
+    if(j.landingGoal&&j.stamps.includes("pond")){
+      if(surveyNow.ready)return ["shore-ready","A dry landing · Watch Fern",()=>rainPage(1)];
+      return ["shore",habitat.of("lily_pad").length&&!surveyNow.pads.length?"The pad is dry · Show me":"Find a dry landing · Look",()=>rainPage(1)];
+    }
+  }
+  const news=recap(j)[0];
+  if(news)return [news.label+":"+news.id,news.label+" · Look",()=>inspectChange(news)];
+  if(slotType()===0&&!book?.[0]&&j.stamps.length&&habitat.snailPath&&wildlife.models.snail.visible)
+    return ["snail","A silver trail · Look",()=>followSnail()];
+}
+function showRainNote(){
+  const n=rainNote();
+  shownNote=n?.[0];
+  $("rain-note").hidden=$("rain-dismiss").hidden=!n||mutedNote===shownNote;
+  if(!n)return;
+  if($("rain-note").textContent!==n[1])$("rain-note").textContent=n[1];
+  $("rain-note").onclick=()=>{
+    const live=rainNote();
+    if(live?.[0]===shownNote){mutedNote=shownNote;inviteSnail=false;live[2]()}
+    showRainNote();
+  };
+}
+$("rain-dismiss").onclick=()=>{mutedNote=shownNote;inviteSnail=false;showRainNote()};
+function rainBook(){
+  if(changed)rescan();
+  const book=saveState.rainBook||{};
+  sheet("rain",'<p class="eyebrow">Fern’s field notes</p><h2>After the Rain</h2>'+
+    '<p class="card-text">'+(rainComplete(book)?"Rain border earned · try Make a pair in any jar.":"Watch all three stories for a rain border. No photos required.")+'</p>'+
+    rainPages.map(([name,line],i)=>'<button class="ghost rain-entry" data-story="'+i+'"><canvas width="168" height="108"></canvas><span>'+name+'<small>'+(book[i]?"“"+line+"”": i===0&&jar().snailTrace?"A trail to follow": ["Rain on moss","A pad and a dry bank","Raise a cutting"][i])+'</small></span></button>').join("")+
+    '<button class="text" id="rain-back">Life in the jar</button><button class="primary" data-close>Back to jar</button>');
+  for(const b of $("sheet").querySelectorAll("[data-story]")){
+    const i=+b.dataset.story;
+    sketch(b.firstChild,i);b.firstChild.style.opacity=book[i]?1:.56;
+    b.onclick=()=>rainPage(i);
+  }
+  $("rain-back").onclick=lifeMenu;
+}
+function rainPage(i){
+  if(changed)rescan();
+  const j=jar(),options=[],add=(label,fn)=>options.push([label,fn]);
+  let copy;
+  if(i!==2&&slotType()!==0){
+    copy="Visit Fern in Mossy Woodland.";
+    add("Go to Woodland",()=>{if(switchJar(0))rainPage(i)});
+  }else if(i===0){
+    const path=habitat.snailPath||trail(ground,pond,habitat);
+    copy=!j.stamps.length?"Finish A light for Fern first.":!path?"Pour exposed moss on dry ground beside a fern or log.":!habitat.facts.rain?"Turn to Rainy Night to invite the snail.":!wildlife.models.snail.visible?"The moss is ready. Watch for the snail.":"Follow the snail across the moss. A nearby dry log can give it a place to hide.";
+    if(j.snailShelter)copy+=" Last seen "+({log:"beside the log.",fern:"under the fern.",moss:"on the moss."}[j.snailShelter]||"on the moss.");
+    if(!j.stamps.length)add("First letter",showOrder);
+    else if(!path)add("Pour moss",()=>findItem("moss"));
+    else if(!habitat.facts.rain)add("Choose Rainy Night",()=>{inviteSnail=true;mutedNote=null;chooseMood()});
+    else if(!wildlife.models.snail.visible)add("Watch for the snail",()=>{wildlife.pin="snail";inviteSnail=true;closeSheet()});
+    else add("Follow the trail",followSnail);
+  }else if(i===1){
+    const pad=habitat.of("lily_pad")[0],rest=habitat.of("stone")[0];
+    const ready=surveyNow.ready&&wildlife.fern.visible;
+    copy=!j.stamps.includes("pond")?"Finish My first swim to open this story.":ready?"Fern can climb from her floating pad to the dry bank.":!surveyNow.pads.length?(pad?"The lily pad is on dry ground. Move it onto the pond or add water.":"Float a lily pad in a pond."):"Place a dry stepping stone by the same pool, close to the pad. You can raise the shore with soil.";
+    if(!j.stamps.includes("pond"))add("Fern’s letters",showOrder);
+    else{
+      if(ready)add("Watch Fern swim ashore",()=>watchRain(1));
+      else{
+        if(!surveyNow.pads.length){
+          if(pond.cells.length)add(pad?"Move the pad":"Place a pad",()=>moveForRain("lily_pad",pad));
+          add("Pour water",()=>findItem("water"));
+        }else{
+          add(rest?"Move a stone":"Place a stone",()=>moveForRain("stone",rest));
+          add("Raise the bank",()=>findItem("soil"));
+        }
+        add(j.landingGoal?"Unpin landing":"Pin this goal",()=>{j.landingGoal=!j.landingGoal;mutedNote=null;save();closeSheet()});
+      }
+    }
+  }else{
+    const ferns=habitat.of("fern"),mother=ferns.find(r=>r.mists&&growth(r,growthTime())===2);
+    const child=ferns.find(r=>r.rainOrigin&&growth(r,growthTime())>0);
+    const pending=ferns.find(r=>r.rainOrigin);
+    copy=child?"A new curl! Compare this little fern with its parent.":pending?"Your cutting is growing. Mist can bring its first curl closer.":mother?"Plant a cutting here or in Free Build. The original stays where it is.":"Let a fern mature, then come back for a cutting.";
+    if(child)add("See the matching curls",()=>seeCurl(child));
+    if(mother)add("Take a cutting",()=>{closeSheet();select(mother.id);$("sel-copy").click()});
+    if(!mother&&!pending&&slotType()!==0)add("Visit Woodland",()=>{if(switchJar(0))rainPage(2)});
+    if(slotType()===0&&!ferns.length)add("Plant a fern",()=>findItem("fern"));
+    add("Keep for later",closeSheet);
+  }
+  sheet("rain-story",'<p class="eyebrow">After the Rain</p><h2>'+rainPages[i][0]+'</h2><p class="card-text">'+copy+'</p>'+
+    options.map(([label],k)=>'<button class="'+(k?"ghost":"primary")+'" data-rain="'+k+'">'+label+'</button>').join("")+
+    '<button class="text" id="rain-list">All three stories</button><button class="text" data-close>Leave as it is</button>');
+  for(const b of $("sheet").querySelectorAll("[data-rain]"))b.onclick=options[b.dataset.rain][1];
+  $("rain-list").onclick=rainBook;
+}
+function moveForRain(type,rec){
+  closeSheet();setTab("props");startCarry(type,rec?.id);carry.floorOnly=true;
+  const pad=surveyNow.pads[0];
+  const valid=p=>type==="lily_pad"||pond.basin(p.x,p.z)===pond.basin(pad.x,pad.z)&&Math.hypot(p.x-pad.x,p.z-pad.z)<.53;
+  const hints=[];
+  for(const p of pond.cells){
+    if(!valid(p))continue;
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=p.x+a*.09,z=p.z+b*.09;
+      if(Math.hypot(x,z)>R-.15||!!pond.at(x,z)!==(type==="lily_pad"))continue;
+      if(hints.every(q=>Math.hypot(x-q.x,z-q.z)>.16))hints.push(new THREE.Vector3(x,pond.at(x,z)||ground.heightAt(x,z),z));
+    }
+    if(hints.length>=8)break;
+  }
+  showHint(type==="stone"?"Tap dry ground near the pad":"Tap the water");
+  if(hints.length)showTargets(type,hints);
+}
+function earnRain(i){
+  const book=(saveState.rainBook||={});
+  if(book[i])return;
+  book[i]=growthTime();save();sfx.chime();
+  if(rainComplete(book))toast("Rain border earned!");
+}
+function seeCurl(rec){
+  if(props.get(rec.id)?.rec!==rec||!rec.rainOrigin||growth(rec,growthTime())<1)return rainBook();
+  (jar().readStages||={})[rec.family]=growth(rec,growthTime());
+  earnRain(2);dirtySave();
+  sheet("curls",'<h2>A fern of my own</h2><div class="shelf"><div><canvas width="168" height="108"></canvas><small id="origin-name"></small></div><div><canvas width="168" height="108"></canvas><small>First curl</small></div></div><p>“That little curl looks just like home.” — Fern</p><button class="primary" id="curl-look">Look at the cutting</button><button class="ghost" id="rain-list">Field notes</button>');
+  $("origin-name").textContent=rec.rainOrigin;
+  $("sheet").querySelectorAll("canvas").forEach((c,i)=>sketch(c,2,i));
+  $("rain-list").onclick=rainBook;
+  $("curl-look").onclick=()=>inspectChange({id:rec.id,family:rec.family,label:"A new curl",observed:true});
+}
+function followSnail(){
+  if(wildlife.companion?.id==="snail")wildlife.swap();
+  if(!wildlife.models.snail.visible||!habitat.snailPath)return rainPage(0);
+  watchRain(0);
+}
+function watchRain(i){
+  const actor=i?wildlife.fern:wildlife.models.snail;
+  const path=i?null:habitat.snailPath,pad=surveyNow.actor,bank=surveyNow.other;
+  const origin=actor.position.clone(),rotation=actor.rotation.clone();
+  const fernPos=wildlife.fern.position.clone();
+  const fernOffset=wildlife.fern.children[0].position.y;
+  focusPoint(origin,actor);
+  runRain={i,actor,path,pad,bank,origin,rotation,fernPos,fernOffset,u:0};
+  if(path&&wildlife.fern.visible&&Math.hypot(fernPos.x-path.to.x,fernPos.z-path.to.z)<.24){
+    const end=path.to;
+    const neighbour=wildlife.point(end.x+(end.x<0?.24:-.24),end.z-.06);
+    wildlife.fern.position.copy(neighbour);
+    wildlife.fern.children[0].position.y=0;
+  }
+  const a=i?wildlife.point(pad.x,pad.z):spot(path,0,ground);
+  const b=i?wildlife.point(bank.x,bank.z):spot(path,1,ground);
+  stage.orbit.target.lerpVectors(a,b,.5);stage.orbit.target.y+=.09;
+  if(path){
+    const right=new THREE.Vector3(Math.cos(stage.orbit.az),0,-Math.sin(stage.orbit.az));
+    const offset=wildlife.fern.position.clone().sub(stage.orbit.target).dot(right);
+    if(wildlife.fern.visible&&Math.abs(offset)<.5)stage.orbit.target.addScaledVector(right,offset*.29);
+  }
+  stage.orbit.dist=Math.max(stage.orbit.dist,(a.distanceTo(b)+.44)/(.8*stage.camera.aspect*2*Math.tan(stage.camera.fov*Math.PI/360)));
+  if(i){
+    jar().landingGoal=false;
+    actor.children[0].position.y=0;
+    if(!saveState.reduced)pond.ripple(pad.x,pad.z);
+    $("photo-save").hidden=true;
+  }
+  $("toast").classList.remove("on");
+  $("photo-title").hidden=false;$("photo-title").textContent=rainPages[i][0];
+  $("photo-extra").hidden=false;$("photo-extra").textContent="Field notes";
+  $("photo-extra").onclick=()=>{$("photo-done").click();rainBook()};
+}
+
 function start() {
   load();
   buildTray();

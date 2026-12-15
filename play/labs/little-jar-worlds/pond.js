@@ -28,6 +28,8 @@ export class Pond {
         float shallows=1.-smoothstep(.003,.067,waterDepth);
         diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.64,.79,.94),mix(diffuseColor.rgb,vec3(.77,.86,.68),.27),shallows);
         diffuseColor.rgb+=vec3(.34,.32,.21)*(1.-smoothstep(.001,.012,waterDepth));
+        float brokenGlint=.5+.5*sin(surfaceXZ.x*87.+sin(surfaceXZ.y*59.)*2.);
+        diffuseColor.rgb+=vec3(.18,.28,.24)*brokenGlint*(1.-smoothstep(.005,.022,waterDepth));
         float shore = length(surfaceXZ);
         if (shore > ${radius}) discard;
         diffuseColor.rgb += vec3(.12,.27,.22)*smoothstep(.88,.94,shore*.94/${radius});`);

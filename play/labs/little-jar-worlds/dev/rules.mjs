@@ -168,3 +168,25 @@ for(const wide of [false,true]){
 }
 configureFloor(false);
 console.log("Two pools, colour invariance, buried mud and exposed moss passed");
+
+// Silver trail follows actual dry cells even with open water on both sides.
+{
+  const {trail,spot,complete}=await import("../rain.js");
+  const g=Object.create(Ground.prototype);
+  g.inside=new Uint8Array(56*56).fill(1);g.group={add(){}};g.reset();
+  const p=new Pond(g),h={of:key=>key==="log"?[{t:"log",x:0,z:.05}]:[]};
+  assert.equal(trail(g,p,h),undefined);
+  for(let x=19;x<36;x++)g.add(28*56+x,"moss",.02);
+  const path=trail(g,p,h);
+  assert.equal(path.shelter.t,"log");
+  for(let i=0;i<=100;i++){
+    const v=spot(path,i/100,g);
+    assert.equal(g.topMaterialAt(v.x,v.z),"moss");
+    assert.equal(p.at(v.x,v.z),0);
+  }
+  p.fill(0,.01,false);
+  assert.equal(trail(g,p,h),undefined);
+  assert.ok(!complete({0:1,1:2}));
+  assert.ok(complete({0:1,1:2,2:3}));
+  console.log("Dry moss, log shelter, flooded path and rain border passed");
+}

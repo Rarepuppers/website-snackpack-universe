@@ -127,6 +127,17 @@ export class Stage {
     desk.position.set(0, -0.25, -2);
     desk.receiveShadow = true;
     this.scene.add(desk);
+    // Distant beads of light on the windowsill. Render one soft point
+    // batch behind the jar, occluded by all foreground geometry.
+    const glints=new THREE.BufferGeometry(),xyz=[];
+    for(let i=0;i<68;i++){
+      const a=i*2.4,r=2.4+(i%5)*.36;
+      xyz.push(Math.sin(a)*r,.18+Math.sin(i*8.9)*.34+(i%7)*.25,Math.cos(a)*r);
+    }
+    glints.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
+    const glow=radialTexture([[0,"rgba(255,245,166,.72)"],[.48,"rgba(255,207,105,.41)"],[.56,"rgba(255,208,113,.56)"],[.72,"rgba(255,192,70,.12)"],[1,"rgba(254,186,65,0)"]]);
+    this.windowLights=new THREE.Points(glints,new THREE.PointsMaterial({map:glow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,size:.39}));
+    this.windowLights.raycast=()=>{};this.scene.add(this.windowLights);
     // a few blurred things on the desk for depth
     const add = (geo, color, x2, y, z, ry = 0, o = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o })); m.position.set(x2, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
     add(new THREE.BoxGeometry(1.6, 0.28, 1.1), "#b5523b", -2.6, 0.14, -2.4, 0.3);
@@ -177,6 +188,9 @@ export class Stage {
           float lip = smoothstep(${(JAR.top - 0.09).toFixed(2)}, ${JAR.top.toFixed(2)}, vW.y) + smoothstep(0.07, 0.0, vW.y) * 0.6;
           float refl = (win * 0.19 + edge) * (1.0 - night * 0.75) + (fres * 0.35 + lip * 0.35) * (1.0 - night * 0.55);
           vec3 reflCol = mix(rim, sunCol + 0.2, 0.3) * refl + sunCol * spec;
+          // Broken highlights around the rolled lip and a cool second edge at the foot.
+          float arc = smoothstep(.24,.91,abs(sin(vUv.x*19.+.8)));
+          reflCol += vec3(.64,.89,1.) * arc * (.18*lip + .26*exp(-abs(vW.y-.065)*125.) + .22*fres);
           reflCol *= .42 + .58*smoothstep(.18,.7,abs(vn.x));
           // rain drops running down the glass
           vec2 lens = vec2(0.0); float drops = 0.0;
@@ -527,8 +541,11 @@ export class Stage {
       this.hemi.intensity+=.85;
       this.card.intensity+=.65;
     }
+    this.windowLights.material.opacity=m.night*(this.closeSubject?.8:.46);
+    this.windowLights.visible=this.windowLights.material.opacity>.02;
     this.room.update(m, this.time);
     this.scene.fog.color.copy(m.fog);
+    if(this.closeSubject)this.fill.intensity=.45;
     this.scene.background = this.scene.fog.color;
     this.glassUniforms.sunCol.value.copy(m.sun).multiplyScalar(Math.min(1, m.sunI / 2));
     this.glassUniforms.rain.value = m.rain; this.glassUniforms.night.value = m.night;
@@ -561,13 +578,13 @@ export class Stage {
       if (!s) { l.intensity = 0; p.visible = false; continue; }
       l.position.copy(s.pos); l.color.set(s.color);
       const k = s.power * (0.35 + this.skyLight.night * 1.0);
-      l.intensity = k * 1.4;
+      l.intensity = k * 1.05;
       const hgt = Math.max(0.05, s.pos.y - s.groundY);
       p.visible = true;
       p.position.set(s.pos.x, s.groundY + 0.006, s.pos.z);
       p.scale.setScalar(0.5 + Math.min(0.6, hgt * 0.9));
       p.material.color.set(s.color);
-      p.material.opacity = Math.min(1, k * 0.55 / (0.6 + hgt));
+      p.material.opacity = Math.min(1, k * 0.38 / (0.6 + hgt));
     }
   }
 

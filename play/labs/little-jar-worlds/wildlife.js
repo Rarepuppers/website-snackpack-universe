@@ -1,3 +1,4 @@
+import {spot} from "./rain.js";
 import {visitorIncluded} from "./access.js";
 import {wildModel,newcomers} from "./fauna.js";
 import {companion} from "./companions.js";
@@ -155,7 +156,19 @@ export class Wildlife {
     }
     face.geometry.morphAttributes.position=[closed];
     face.updateMorphTargets();
+    // Ease lids to a curve. Preserve the eye glints and warm cheek colour.
+    for(let i=0;i<position.count;i++){
+      const x=Math.abs(position.getX(i)), y=position.getY(i);
+      if(closed.getY(i)!==y)closed.setY(i,.158+.006*Math.cos((x-.05)*43)+(y-.16)*.03);
+      if(y<.125&&y>.097&&color.getX(i)>.7&&color.getY(i)<.5)color.setXYZ(i,1,.22,.13);
+    }
     this.models = Object.fromEntries(visitors.map(v => [v.id,animal(v.id)]));
+    const head=this.models.snail.children[0];
+    const base=head.geometry.attributes.position, tuck=base.clone();
+    for(let i=0;i<base.count;i++){
+      if(base.getZ(i)>.05&&base.getY(i)>.076)tuck.setY(i,.076+(base.getY(i)-.076)*.22);
+    }
+    head.geometry.morphAttributes.position=[tuck];head.updateMorphTargets();
     this.friends = {Fern:this.fern, Pip:animal("Pip"), Crumbs:animal("Crumbs"), Luna:animal("Luna"),Ripple:animal("Ripple"),Pico:animal("Pico"),Saffron:animal("Saffron")};
     for (const o of [...Object.values(this.friends),...Object.values(this.models)]) {
       o.traverse(part=>{
@@ -288,7 +301,7 @@ export class Wildlife {
     frog.children[0].morphTargetInfluences[0]=this.stage.reduced?0:Math.max(0,1-Math.abs(t%5.6-4.3)/.11);
     frog.position.lerp(target,1-Math.exp(-dt*8));
     frog.rotation.set(0,this.stage.orbit.az + .16*Math.sin(t*1.6),roll);
-    frog.scale.set(1.08,1.08+.042*Math.sin(t*3),1.08);
+    frog.scale.set(1.08,1.08+(this.stage.reduced?0:.031*Math.max(0,Math.sin(t*2))),1.08);
     this.hop = Math.max(0,this.hop-dt*1.6);
     frog.children[0].position.y = bounce + Math.sin(this.hop*Math.PI)*.18;
     if (e > (a === 1 ? 1.36 : 4)) this.action = -1;
@@ -337,8 +350,9 @@ export class Wildlife {
       }
       if(gap<.6 && (this.stage.reduced||this.stage.time%6<2)){
         const delta=this.guest.position.clone().sub(g.position);
-        g.rotation.y=Math.atan2(delta.x,delta.z);
-        this.guest.rotation.y=g.rotation.y+Math.PI;
+        const angle=Math.atan2(delta.x,delta.z);
+        if(other.id!=="snail")g.rotation.y=angle;
+        if(this.current.id!=="snail")this.guest.rotation.y=angle+Math.PI;
       }
     }
   }
@@ -390,10 +404,9 @@ export class Wildlife {
       pos.z += .14*Math.cos(t*2);
       pos.y += (lamp.p === "jar" ? -.34 : .31) + .052*Math.sin(t*4);
     } else if (id === "snail") {
-      const m = this.ground.cols.findIndex((_,i) => this.ground.top(i)==="moss");
-      const n = this.pond.n;
-      pos = this.point(((m%n+.5)/n-.5)*this.pond.n*this.pond.dx+.07*Math.sin(t*.6), ((Math.floor(m/n)+.5)/n-.5)*this.pond.n*this.pond.dx+.09);
-      pos.y += .018;
+      const path=scene.snailPath;
+      pos=path?spot(path,.45+.38*Math.sin(t*.43),this.ground):this.point(0,0);
+      g.children[0].morphTargetInfluences[0]=this.stage.reduced?0:Math.max(0,1-Math.abs(t%7-5)/.48);
     } else {
       const pad=scene.firePad;
       const p=pad?{x:pad.x,y:this.pond.at(pad.x,pad.z),z:pad.z}:this.pond.cells[Math.floor(this.pond.cells.length/2)];
@@ -406,6 +419,7 @@ export class Wildlife {
     }
     g.position.copy(pos);
     g.rotation.y = this.stage.orbit.az + (id==="snail" ? 1.1 : .5)*Math.cos(t*.7);
+    if(id==="snail")g.rotation.y=this.stage.orbit.az+.88+.17*Math.cos(t*.7);
     g.scale.setScalar(id==="snail" ? 1.4 : 1.18);
     g.userData.wings?.forEach((w,i) => w.rotation.z = (i ? 1 : -1)*(.5+.48*Math.sin(t*18)));
   }

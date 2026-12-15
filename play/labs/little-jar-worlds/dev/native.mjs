@@ -23,6 +23,13 @@ try{
     localStorage.setItem("ljw_v3",JSON.stringify({...stamp,savedAt:10,jars:[{log:[]},{log:[]}]}));
     JarHost.start(JSON.stringify(stamp),false,"1.0.0");
     const free=items(),fromNative=state().jars[2].name;
+    click("menu");click("life");click("rain-book");
+    if(document.querySelectorAll("[data-story]").length!==3)throw Error("Free rain stories unavailable");
+    JarHost.back();
+    click("photo");click("export-shot");
+    const picture=messages.findLast(m=>m.type==="picture");
+    if(!picture?.data?.startsWith("data:image/png;base64,iVBOR"))throw Error("PNG bridge");
+    JarHost.back();
     click("home");slot(2);
     if(messages.at(-1).type!=="store"||state().slot!==0)throw Error("Locked story");
     slot(6);

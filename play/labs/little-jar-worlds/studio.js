@@ -25,7 +25,8 @@ export function studio(stage){
     stand.material.color.set(style===3?"#327965":"#723d29");
     for(const m of [lid,stand])m.scale.set(scale,1,scale);
     const fog=stage.scene.fog;
-    fog.near=w===2?stage.orbit.dist+.25:10;fog.far=w===2?fog.near+6:28;
+    fog.near=stage.orbit.dist+(stage.closeSubject?.16:w===2?.25:1.1);
+    fog.far=fog.near+(stage.closeSubject?1.55:w===2?6:8);
     if(w===2)fog.color.lerp(new T.Color("#edf2e9"),.6);
     if(w===1||w===3){
       stage.glassUniforms.rain.value=stage.room.skyU.rain.value=w===1?.55:1;

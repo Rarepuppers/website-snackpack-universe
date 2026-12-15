@@ -212,11 +212,28 @@ const B = {
     }
   },
   snail(L) {
-    part(L, sph(0.03, 10, 8), "#d9c39a", { y: 0.018, sz: 2.2, sy: 0.6 });
-    part(L, sph(0.018, 8, 6), "#d9c39a", { y: 0.045, z: 0.055 });
-    part(L, new THREE.TorusGeometry(0.035, 0.022, 8, 14), "#b5764a", { y: 0.06, z: -0.01 });
-    part(L, sph(0.018, 8, 6), "#c98a5a", { y: 0.06, z: -0.01, sx: 0.7 });
-    for (const s of [-1, 1]) part(L, cyl(0.003, 0.003, 0.03, 4), "#d9c39a", { x: s * 0.01, y: 0.07, z: 0.06, rz: s * 0.3 });
+    // Honey shell with a raised cinnamon whorl on each cheek of the shell.
+    const oval=(x,y,z,sx,sy,sz,c,n=12)=>part(L,sph(1,n,8),c,{x,y,z,sx,sy,sz});
+    oval(0,.017,0,.032,.017,.086,"#f6bd65");
+    oval(0,.032,.05,.031,.034,.035,"#ffd584");
+    oval(0,.054,.063,.036,.031,.033,"#ffdf91",16);
+    oval(0,.068,-.019,.045,.055,.057,"#d46931",22);
+    for(const side of [-1,1]){
+      oval(side*.029,.068,-.019,.019,.048,.049,"#ffb84f",20);
+      const points=[];
+      for(let i=0;i<=56;i++){
+        const t=i/56, a=t*10.8,r=.002+.042*t;
+        points.push(new THREE.Vector3(side*(.029+.019*Math.sqrt(1-(r/.049)**2)),.068+r*Math.sin(a),-.019+r*Math.cos(a)));
+      }
+      part(L,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),50,.0045,6,false),"#a34627");
+      oval(side*.016,.057,.091,.005,.007,.004,"#381c28");
+      oval(side*.015,.060,.095,.0018,.0018,.001,"#fffbdf",6);
+      oval(side*.023,.048,.086,.006,.0035,.004,"#ff896a");
+      part(L,cyl(.0026,.004,.036,7),"#ffce73",{x:side*.019,y:.091,z:.065,rz:-side*.36});
+      oval(side*.025,.108,.065,.006,.006,.006,"#a85632",8);
+      for(let i=0;i<4;i++)oval(side*.025,.098+.004*i,-.056+i*.012,.004,.003,.004,"#ffdd88",6);
+    }
+    for(let i=-2;i<=2;i++)oval(.002*i,.05+.0005*i*i,.096,.0016,.0012,.001,"#783627",6);
   },
   birdhouse(L) {
     part(L, cyl(0.01, 0.012, 0.3, 8), "#7a5638", { y: 0.15 });
