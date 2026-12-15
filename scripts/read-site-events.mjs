@@ -193,10 +193,19 @@ for (const [slug, g] of Object.entries(games)) {
   }
 }
 console.log("\nFIRST BOARD MOVES (once per page visit)");
-for (const slug of ["2048", "killer-sudoku", "snacky-worm"]) {
+for (const slug of ["2048", "killer-sudoku", "snacky-worm", "solitaire"]) {
   const g = games[slug];
   const replay = slug === "snacky-worm" ? `, ${g?.["first-replay"] ?? 0} visits with a replay` : "";
   console.log(`${slug}: ${g?.["first-move"] ?? 0} first moves, ${g?.start ?? 0} starts${replay}`);
+}
+console.log("\nKEEPER ROUNDS · first in-time dive starts an attempt");
+const keeper = games["goalkeeper-hero"] || {};
+for (const mode of ["weekly", "classic"]) {
+  const first = keeper[mode + "-attempt"] || 0;
+  const retries = keeper[mode + "-retry"] || 0;
+  const finishes = keeper[mode + "-finish"] || 0;
+  console.log(mode, "first attempts", first, "retries", retries, "finishes", finishes,
+    "finishes per attempt", pct(finishes, first + retries));
 }
 console.log(`Thirteen Android reminder displays: ${games.thirteen?.["app-reminder-shown"] ?? 0}`);
 console.log(`Thirteen Google Play taps: ${games.thirteen?.["store-badge-click"] ?? 0} badge, ${games.thirteen?.["store-reminder-click"] ?? 0} reminder`);

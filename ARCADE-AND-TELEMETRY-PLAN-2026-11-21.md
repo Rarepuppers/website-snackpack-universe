@@ -1,17 +1,26 @@
-# Arcade and classroom plan · 14 December 2026
+# Arcade and classroom plan · 16 December 2026
 
-[Live arcade](https://www.snackpackuniverse.com/play/) · [November decisions](docs/archive/ARCADE-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
+[Play](https://www.snackpackuniverse.com/play/) · [Daily](https://www.snackpackuniverse.com/play/daily/) · [December baseline](docs/archive/ARCADE-2026-12-14.md) · [November decisions](docs/archive/ARCADE-2026-11-delivery.md) · [Release notes](docs/RELEASE-NOTES.md)
 
-The December puzzle, replay and store changes are live. Keep replay first. Limit the mobile store suggestion to 2048 and Thirteen after two eligible completed solo rounds. Preserve the classroom exclusions, opt-outs and cooldowns. Keep support in the footer. Leave the follow-up support experiment off.
+The arcade has 54 games and 30 daily challenges. Keep free play, visible replay controls and optional app suggestions. The December art and gameplay audit is complete. The companion SnackPack repository keeps the 54 decisions in `reports/website-play-review.md`.
 
-## Decisions
+## Decisions still open
 
-- **27 December** — Check early results with the current day excluded. Review 2048 first moves, Snacky Worm second rounds, Thirteen store taps, Golf wins, Minesweeper progress and Spider phone play. Stop any prompt that disrupts play or appears in class.
-- **4 January** — Compare 14–27 December with 29 November–12 December. Separate classroom, campaign and seasonal traffic. Use GoatCounter for starts and replay, Search Console for search and Cloudflare for delivery issues. Run `scripts/read-site-events.mjs` for both windows, then repeat with `--stores`.
-- Compare eligible and visible offers, dismissals, hides and replay. Report permanent store badges separately. Extend observation below 100 visible offers per version. Verify installs, paid unlocks and completed donations independently.
-- Review teacher daily links and repeat play for Snack Typer and Fact Sprint before investing in translations or new classroom games. Keep English for now. Revisit game placement and search titles using comparable periods.
-- Use the [shared art brief](CODEX-ASSET-BRIEF-2026-10-17.md) for future scheduled games. Preserve existing shared app behaviour when changing game logic.
+| Sydney review | Question | What to do |
+| --- | --- | --- |
+| 27 December 2026 at 10 am | Are players reaching the first move and returning for another round? | Exclude the partial 27th. Check 2048 and Klondike first moves, Snacky Worm replay, Golf wins, Minesweeper progress and Spider phone play. Check class links for Snack Typer and Fact Sprint. Fix broken starts, input or saves first. |
+| 4 January 2027 at 10 am | Did the earlier December releases improve play? | Compare 14–27 December against 29 November–12 December. Separate classroom, campaign and seasonal traffic where possible. Check organic search separately. Report sample sizes and any missing segments. |
+| Same January review | Are the 16 December additions worth expanding? | Use 17–30 December for a full post-release window. Compare Klondike first moves, daily completions and onward clicks. Compare weekly and classic keeper starts, retries and finishes separately. Extend sparse samples. |
 
-## Maintenance
+Run `node scripts/read-site-events.mjs --from 2026-12-14 --to 2026-12-27` for each date range, then repeat with `--stores`. Use Search Console for queries and Cloudflare for delivery. Report the source time zone. Aggregate events cannot establish next-day retention. A keeper attempt starts on the first in-time dive. Retries are additional attempts in the same mode during that page visit. Weekly and classic rounds have different lengths.
 
-Keep arcade screenshots aligned with reviewed Linux CI output. Test a full round, save and resume where supported, mobile controls, classroom exclusions and privacy choices. Check the featured order against the Thirteen test. Keep unrelated generator changes separate. The [November record](docs/archive/ARCADE-2026-11-delivery.md) retains game exceptions, deferred features and implementation details.
+## Priorities after measurement
+
+1. **Protect first moves.** If starts grow and first moves lag, reproduce the opening on a 320 px phone and check controls and resume prompts. If finishes grow and replay lags, check the result screen before investing in new art.
+2. **Polish only where evidence points.** Test a personal move target in Klondike, an optional unscored missed-word practice round in SnackWords or a recovery hint in Water Sort. Pick one at a time. Preserve daily credit and existing saves. Keep English classroom games stable while measuring repeat use.
+3. **Keep suggestions optional.** Analyse 2048 and Thirteen separately from Connect 4 and Table Tennis. Count eligible offers, visible offers, dismissals, hides, replay and taps separately from permanent badges. Extend below 100 visible offers per version. Stop any suggestion that interferes with class or gameplay. Preserve exclusions, opt-outs, cooldowns and footer support. Leave the follow-up support experiment off. Verify installs, unlocks and donations independently.
+4. **Choose one expansion.** Compare independent name searches and board or card replay before listing Dominoes. The Vol. 1 pilot is offline. Prefer Mancala if short two-player demand is stronger. Check existing solitaire indexing before adding variants. Complete the [scorecard](play/NEW-GAME-SCORECARD.md), then compare a launch with a similarly placed title for two full weeks.
+
+## Release checks
+
+Use the [art brief](CODEX-ASSET-BRIEF-2026-10-17.md) for new artwork. Keep the app engines and website consumers compatible. Test a complete round, keyboard and phone controls, replay, resume, daily dates and classroom exclusions where applicable. Keep screenshots aligned with reviewed Linux CI output. Recheck Sudoku grades and uniqueness when changing the puzzle bank.
