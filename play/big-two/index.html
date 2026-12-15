@@ -120,6 +120,45 @@
 <script defer src="/theme.js"></script>
 <!-- /theme:generated -->
   <script defer src="/play/brain-offer.js"></script>
+<style>
+  .bt-stage { max-width: 680px; }
+  .bt-stage .th-opp { min-width: 0; background: var(--surface-strong); padding-inline: 4px; }
+  .bt-stage .th-opp span { align-self: start; }
+  @media (max-width: 420px) {
+    .bt-stage .th-actions { gap: 6px; }
+    .bt-stage .th-actions .btn-game { padding-inline: 11px; font-size: .9rem; }
+    .bt-stage .game-controls { gap: 6px; }
+    .bt-stage .game-controls > .btn-game { padding-inline: 12px; }
+  }
+  .bt-table {
+    background: linear-gradient(#002e2680, #00221db3), #074638 url("felt.webp") center / cover;
+    box-shadow: inset 0 0 0 3px #063e37, inset 0 0 0 4px #f3da9699, inset 0 4px 18px #002e28;
+    padding: 12px 8px; grid-template-columns: minmax(0, 1fr);
+  }
+  .bt-table .th-table-label { color: #ffe9ae; text-align: center; }
+  .bt-table .th-table-by { color: white; font-weight: 600; }
+  .bt-table .th-table-cards { gap: 4px; width: 100%; }
+  .bt-table .th-table-cards:empty, .bt-table .th-table-cards:not(:empty) + .bt-suits { display: none; }
+  .bt-suits { display: flex; align-items: center; gap: 5px; min-height: 64px; color: white; font-size: .82rem; font-weight: 700; }
+  .bt-suits .card-suit-icon {
+    display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background-color: #fffaf0; background-size: 68%; font: 700 19px/1 serif;
+  }
+  .bt-table .th-card { width: min(44px, calc((100% - 16px) / 5)); box-shadow: 0 3px 4px #001e1a66; }
+  .bt-rack { container-type: inline-size; }
+  .bt-rack .th-hand { width: 100%; gap: 10px 4px; }
+  .bt-rack .th-card { flex: 0 0 min(44px, calc((100% - 48px) / 13)); }
+  @container (max-width: 560px) {
+    .bt-rack .th-hand { max-width: calc(48px * var(--row) - 4px); }
+    .bt-rack .th-card { flex-basis: min(44px, calc((100% + 4px) / var(--row) - 4px)); height: 56px; }
+  }
+  .bt-rack .th-card.is-selected {
+    transform: translateY(-6px);
+    background: #ffecae; border-color: #8b5d0d;
+    box-shadow: inset 0 -4px #cc8a1b, 0 0 0 1px #8b5d0d;
+  }
+  .bt-rack .th-card--red, .bt-table .th-card--red { color: #ad2032; }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -160,7 +199,7 @@
 
   <section>
     <div class="shell">
-      <div class="game-stage" data-no-keyboard-reason="Every card in your hand is a real button, so Tab already walks the hand in order and Enter or Space selects a card; keyboard-grid.js roving focus would replace that with a cursor and gain nothing. Play, Pass and Sort take focus the same way. Every other control is reachable by Tab.">
+      <div class="game-stage bt-stage" data-no-keyboard-reason="Every card in your hand is a real button, so Tab already walks the hand in order and Enter or Space selects a card; keyboard-grid.js roving focus would replace that with a cursor and gain nothing. Play, Pass and Sort take focus the same way. Every other control is reachable by Tab.">
         <div class="game-toolbar">
           <div class="game-readout">
             <span class="readout-chip" title="Games won and lost against this difficulty on this device"><span>Record</span><b id="t-record">0–0</b></span>
@@ -180,13 +219,21 @@
 
         <div class="th-opponents" id="t-opponents"></div>
 
-        <div class="th-table">
+        <div class="th-table bt-table">
           <div class="th-table-label" id="t-tablelabel">Table</div>
           <div class="th-table-cards" id="t-tablecards"></div>
+          <div class="bt-suits" aria-label="Suit order from low to high: diamonds, clubs, hearts, spades" role="img">
+            <span>Low</span>
+            <span class="card-suit-icon card-suit-icon--diamond"></span>
+            <span class="card-suit-icon card-suit-icon--club"></span>
+            <span class="card-suit-icon card-suit-icon--heart"></span>
+            <span class="card-suit-icon card-suit-icon--spade"></span>
+            <span>High</span>
+          </div>
           <div class="th-table-by" id="t-tableby"></div>
         </div>
 
-        <div class="th-hand-wrap">
+        <div class="th-hand-wrap bt-rack">
           <div class="th-hand" id="t-hand" aria-label="Your hand"></div>
         </div>
 
@@ -598,6 +645,12 @@
     return b;
   }
 
+  function markSelection(el) {
+    var picked = selected.some(function (s) { return s.id === el.dataset.id; });
+    el.classList.toggle("is-selected", picked);
+    el.setAttribute("aria-pressed", String(picked));
+  }
+
   function render() {
     if (!gs) return;
     oppEl.innerHTML = "";
@@ -619,9 +672,11 @@
       tableByEl.textContent = gs.phase !== "playing" ? "" : gs.currentPlayer === 0 ? "You lead" : gs.players[gs.currentPlayer].name + " leads";
     }
     handEl.innerHTML = "";
+    var count = gs.players[0].hand.length;
+    handEl.style.setProperty("--row", count > 7 ? Math.ceil(count / 2) : 7);
     gs.players[0].hand.forEach(function (c) {
       var el = cardEl(c, { button: true });
-      if (selected.some(function (s) { return s.id === c.id; })) el.classList.add("is-selected");
+      markSelection(el);
       handEl.appendChild(el);
     });
     updateActions();
@@ -652,6 +707,7 @@
     playBtn.disabled = !(myTurn && valid);
     passBtn.disabled = !(myTurn && gs.lastCombo);
     sortBtn.disabled = gs.phase !== "playing";
+    sortBtn.textContent = bySuit ? "Sort by rank" : "Sort by suit";
     if (!myTurn) hintEl.textContent = "";
     else if (!selected.length) hintEl.textContent = gs.isFirstTurn ? "Tap cards to select — your opening play must include 3♦." : "Tap cards to build a combination.";
     else if (!combo) hintEl.textContent = "Plays are 1, 2, 3 or 5 cards. That's not a valid combination.";
@@ -700,6 +756,7 @@
     if (cpuTimer) clearTimeout(cpuTimer);
     gs = initialState(makeRng(dailyMode ? "big-two-" + dailyNumber() : null));
     selected = [];
+    bySuit = false;
     render();
     scheduleCpu();
   }
@@ -712,7 +769,8 @@
     if (!c) return;
     selected = selected.some(function (s) { return s.id === id; }) ? selected.filter(function (s) { return s.id !== id; }) : selected.concat([c]);
     sound("pickup");
-    render();
+    markSelection(card);
+    updateActions();
     if (resume) resume.changed();
   });
 
@@ -746,6 +804,7 @@
       ? gs.players[0].hand.slice().sort(function (a, b) { return SUIT_POWER[a.suit] - SUIT_POWER[b.suit] || power(a) - power(b); })
       : sortCards(gs.players[0].hand);
     render();
+    if (resume) resume.changed();
   });
 
   newBtn.addEventListener("click", function () {
@@ -789,11 +848,12 @@
   if (window.SnackPackResume) resume = window.SnackPackResume.attach({
     game: "big-two",
     variant: function () { return (dailyMode ? "daily-" + dailyNumber() : "random") + "-" + level; },
-    serialize: function () { return { phase: gs.phase, players: gs.players, currentPlayer: gs.currentPlayer, lastCombo: gs.lastCombo, lastPlayerIdx: gs.lastPlayerIdx, passed: gs.passed, winner: gs.winner, isFirstTurn: gs.isFirstTurn, selected: selected.map(function (c) { return c.id; }) }; },
+    serialize: function () { return { bySuit: bySuit, phase: gs.phase, players: gs.players, currentPlayer: gs.currentPlayer, lastCombo: gs.lastCombo, lastPlayerIdx: gs.lastPlayerIdx, passed: gs.passed, winner: gs.winner, isFirstTurn: gs.isFirstTurn, selected: selected.map(function (c) { return c.id; }) }; },
     validate: validSave,
     restore: function (p) {
       if (cpuTimer) clearTimeout(cpuTimer);
       gs = { phase: p.phase, players: p.players, currentPlayer: p.currentPlayer, lastCombo: p.lastCombo, lastPlayerIdx: p.lastPlayerIdx, passed: p.passed, winner: p.winner, isFirstTurn: !!p.isFirstTurn };
+      bySuit = !!p.bySuit;
       selected = gs.players[0].hand.filter(function (c) { return (p.selected || []).indexOf(c.id) >= 0; });
       render();
       scheduleCpu();
