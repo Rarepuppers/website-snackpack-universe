@@ -26,6 +26,7 @@
 .rv-board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   gap: 2px;
   width: min(92vw, 420px);
   aspect-ratio: 1 / 1;
@@ -45,24 +46,39 @@
   background-position: center;
   background-size: 112% 112%;
 }
-.rv-disc.b {
-  background-color: var(--rv-p1-dark, #15151a);
+.rv-disc.b, #rv-p1-label::after { --paint: var(--rv-p1-dark); }
+.rv-disc.w, #rv-p2-label::after { --paint: var(--rv-p2-dark); }
+#rv-p1-label::after, #rv-p2-label::after {
+  content: ""; display: inline-block; margin-left: 5px; vertical-align: -2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--paint); box-shadow: inset 0 0 0 1px rgba(0,0,0,.22);
+}
+.rv-disc.slate {
+  background-color: var(--paint);
   background-image: url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-black.png");
   background-image: image-set(url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-black.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-black.png") type("image/png"));
   box-shadow: 0 2px 3px rgba(0,0,0,0.35);
 }
-.rv-disc.w {
-  background-color: var(--rv-p2-dark, #d6d2c8);
+.rv-disc:not(.slate) {
+  background-color: var(--paint);
   background-image: url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-white.png");
   background-image: image-set(url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-white.webp") type("image/webp"), url("../shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/reversi-white.png") type("image/png"));
   box-shadow: 0 2px 3px rgba(0,0,0,0.3);
 }
+/* Tint the light painted disc only for custom colours. */
+.rv-disc:not(.slate):not(.cream) { background-blend-mode: multiply; }
 .rv-sq.legal { cursor: pointer; }
-.rv-sq.legal::after {
-  content: ""; width: 26%; height: 26%; border-radius: 999px;
-  background: rgba(255,255,255,0.35); outline: 2px solid rgba(255,255,255,0.4);
+/* The keyboard cursor owns ::after. Keep this ring centred underneath. */
+.rv-sq.legal::before {
+  content: ""; box-sizing: border-box;
+  width: 42%; aspect-ratio: 1; border-radius: 50%;
+  border: 3px solid #fff4ac;
+  box-shadow: 0 0 0 1px #14502f, inset 0 0 0 1px #14502f;
 }
-.rv-sq.legal:hover::after { background: rgba(255,255,255,0.55); }
+.rv-sq.legal.kbd-cursor { background: #16583f; }
+@media (hover: hover) {
+  .rv-sq.legal:hover { background: #16583f; }
+}
 </style>
 <script type="application/ld+json">
 {
@@ -209,8 +225,8 @@
       <div class="game-stage">
         <div class="game-toolbar">
           <div class="game-readout">
-            <span class="readout-chip"><span id="rv-p1-label">You ⚫</span><b id="rv-you">2</b></span>
-            <span class="readout-chip"><span id="rv-p2-label">CPU ⚪</span><b id="rv-cpu">2</b></span>
+            <span class="readout-chip"><span id="rv-p1-label">You</span><b id="rv-you">2</b></span>
+            <span class="readout-chip"><span id="rv-p2-label">CPU</span><b id="rv-cpu">2</b></span>
             <span class="readout-chip" title="Wins and losses against this opponent on this device"><span>Record</span><b id="rv-record">0–0</b></span>
           </div>
           <div class="game-controls">
@@ -224,7 +240,7 @@
             <button class="btn-game btn-game--primary" id="rv-new" type="button">New game</button>
           </div>
         </div>
-        <p class="game-status" id="rv-status" aria-live="polite">Your move. Legal squares are dotted.</p>
+        <p class="game-status" id="rv-status" aria-live="polite">Your move. Rings show legal moves.</p>
         <div class="color-pick" id="rv-colors" aria-label="Disc colours">
           <div class="cp-group"><span class="cp-label">You</span><span class="cp-swatches" id="rv-you-sw"></span></div>
           <div class="cp-group"><span class="cp-label">Computer</span><span class="cp-swatches" id="rv-cpu-sw"></span></div>
@@ -232,7 +248,7 @@
         <div class="game-board-wrap">
           <div class="rv-board" id="rv-board" role="grid" aria-label="Reversi board"></div>
         </div>
-        <p class="game-hint">Pick a dotted square to place a disc and flip the trapped line · Corners can't be flipped — grab them.</p>
+        <p class="game-hint">Pick a ringed square to place a disc and flip the trapped line · Corners can't be flipped — grab them.</p>
         <p class="kbd-help">Keyboard: <kbd>Tab</kbd> to the board, <kbd>←↑→↓</kbd> to move, <kbd>Enter</kbd> to place a disc.</p>
       </div>
     </div>
@@ -391,6 +407,7 @@
   var savedDepth = 3, localMode = false;
   try { savedDepth = +(localStorage.getItem("sp_reversi_mode") || 3); localMode = localStorage.getItem("sp_reversi_players") === "2"; } catch (e) {}
   var board, cells, busy = false, gameOver = false, depth = [1,3,5].indexOf(savedDepth) >= 0 ? savedDepth : 3, legal = [], currentSide = HUMAN;
+  var cpuTimer;
   var undoStack = [];
   // Assigned at the end of the file, once SnackPackResume is known to exist.
   var resume = null;
@@ -429,13 +446,14 @@
   }
 
   function reset() {
+    clearTimeout(cpuTimer);
     showRecord();
     board = new Array(64).fill(0);
     board[27] = -1; board[28] = 1; board[35] = 1; board[36] = -1; // d4 w, e4 b, d5 b, e5 w
     busy = false; gameOver = false; currentSide = HUMAN;
     undoStack = [];
     statusEl.className = "game-status";
-    statusEl.textContent = localMode ? "Player 1's move — black. Legal squares are dotted." : "Your move — you're black. Legal squares are dotted.";
+    statusEl.textContent = localMode ? "Player 1's move. Rings show legal moves." : "Your move. Rings show legal moves.";
     render();
   }
 
@@ -483,11 +501,15 @@
     legal.forEach(function (m) { legalSet[m.idx] = true; });
     for (var i = 0; i < 64; i++) {
       var sq = cells[i];
-      sq.className = "rv-sq" + (!busy && !gameOver && legalSet[i] ? " legal" : "");
+      var playable = !busy && !gameOver && !!legalSet[i];
+      sq.classList.toggle("legal", playable);
+      var state = board[i] === HUMAN ? colP1 : board[i] === CPU ? colP2 : playable ? "legal move" : "empty";
+      sq.setAttribute("aria-label", "ABCDEFGH"[i % 8] + (Math.floor(i / 8) + 1) + ", " + state);
       sq.innerHTML = "";
       if (board[i] !== 0) {
         var d = document.createElement("div");
         d.className = "rv-disc " + (board[i] === 1 ? "b" : "w");
+        d.classList.add(board[i] === HUMAN ? colP1 : colP2);
         sq.appendChild(d);
       }
     }
@@ -509,12 +531,12 @@
         statusEl.textContent = (next === HUMAN ? "Player 1" : "Player 2") + " has no move and passes.";
       } else currentSide = next;
       busy = false; render();
-      if (legalMoves(board, next).length !== 0) statusEl.textContent = currentSide === HUMAN ? "Player 1's move — black." : "Player 2's move — white.";
+      if (legalMoves(board, next).length !== 0) statusEl.textContent = currentSide === HUMAN ? "Player 1's move." : "Player 2's move.";
       return;
     }
     busy = true;
     render();
-    setTimeout(nextAfterHuman, 250);
+    cpuTimer = setTimeout(nextAfterHuman, 250);
   }
 
   function undo() {
@@ -539,7 +561,7 @@
       return;
     }
     statusEl.textContent = "Computer is thinking…";
-    setTimeout(function () {
+    cpuTimer = setTimeout(function () {
       var mv = pickCpuMove();
       board = applyMove(board, mv, CPU);
       render();
@@ -549,11 +571,11 @@
         if (legalMoves(board, CPU).length === 0) { finish(); return; }
         statusEl.textContent = "You have no move — you pass. Computer plays again…";
         busy = true;
-        setTimeout(nextAfterHuman, 600);
+        cpuTimer = setTimeout(nextAfterHuman, 600);
         return;
       }
       busy = false;
-      statusEl.textContent = "Your move — you're black.";
+      statusEl.textContent = "Your move.";
       render();
     }, 300);
   }
@@ -675,19 +697,14 @@
   });
   document.querySelectorAll(".seg [data-level]").forEach(function (x) { x.setAttribute("aria-pressed", String(+x.dataset.level === depth)); });
   document.querySelectorAll("[data-players]").forEach(function (btn) {
-    btn.setAttribute("aria-pressed", String((btn.dataset.players === "2") === localMode));
     btn.addEventListener("click", function () {
       localMode = btn.dataset.players === "2";
+      updateLabels();
       try { localStorage.setItem("sp_reversi_players", localMode ? "2" : "1"); } catch (e) {}
-      document.querySelectorAll("[data-players]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
-      document.getElementById("rv-p1-label").textContent = localMode ? "Player 1 ⚫" : "You ⚫";
-      document.getElementById("rv-p2-label").textContent = localMode ? "Player 2 ⚪" : "CPU ⚪";
       reset();
       if (resume) resume.variantChanged();
     });
   });
-  document.getElementById("rv-p1-label").textContent = localMode ? "Player 1 ⚫" : "You ⚫";
-  document.getElementById("rv-p2-label").textContent = localMode ? "Player 2 ⚪" : "CPU ⚪";
 
   // ── Colour / colour-blind picker ─────────────────
   var PALETTE = [
@@ -703,15 +720,32 @@
   function palById(id) { for (var i = 0; i < PALETTE.length; i++) if (PALETTE[i].id === id) return PALETTE[i]; return PALETTE[0]; }
   var colP1 = "slate", colP2 = "cream";
   try { colP1 = localStorage.getItem("sp_reversi_p1") || colP1; colP2 = localStorage.getItem("sp_reversi_p2") || colP2; } catch (e) {}
+  colP1 = palById(colP1).id; colP2 = palById(colP2).id;
   if (colP1 === colP2) colP2 = colP1 === "cream" ? "slate" : "cream";
 
+  function updateLabels() {
+    document.getElementById("rv-p1-label").textContent = localMode ? "Player 1" : "You";
+    document.getElementById("rv-p2-label").textContent = localMode ? "Player 2" : "CPU";
+    document.querySelector("#rv-you-sw").previousElementSibling.textContent = localMode ? "Player 1" : "You";
+    document.querySelector("#rv-cpu-sw").previousElementSibling.textContent = localMode ? "Player 2" : "Computer";
+    document.querySelectorAll("#rv-colors .cp-swatch").forEach(function (button) {
+      var owner = button.parentElement.previousElementSibling.textContent;
+      button.setAttribute("aria-label", (owner === "You" ? "Your" : owner) + " colour " + button.dataset.id);
+    });
+    document.querySelectorAll("[data-players]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String((button.dataset.players === "2") === localMode));
+    });
+  }
   function applyColours() {
     var p1 = palById(colP1), p2 = palById(colP2);
     var root = document.documentElement.style;
     root.setProperty("--rv-p1-light", p1.light); root.setProperty("--rv-p1-dark", p1.dark);
     root.setProperty("--rv-p2-light", p2.light); root.setProperty("--rv-p2-dark", p2.dark);
-    document.querySelectorAll("#rv-you-sw .cp-swatch").forEach(function (b) { b.classList.toggle("is-on", b.dataset.id === colP1); });
-    document.querySelectorAll("#rv-cpu-sw .cp-swatch").forEach(function (b) { b.classList.toggle("is-on", b.dataset.id === colP2); });
+    document.querySelectorAll("#rv-colors .cp-swatch").forEach(function (button) {
+      var selected = button.dataset.id === (button.parentElement.id === "rv-you-sw" ? colP1 : colP2);
+      button.classList.toggle("is-on", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
     try { localStorage.setItem("sp_reversi_p1", colP1); localStorage.setItem("sp_reversi_p2", colP2); } catch (e) {}
   }
   function buildSwatches(container, isYou) {
@@ -720,17 +754,18 @@
       var b = document.createElement("button");
       b.type = "button"; b.className = "cp-swatch"; b.dataset.id = p.id;
       b.style.setProperty("--sw", p.dark);
-      b.setAttribute("aria-label", (isYou ? "Your" : "Computer") + " colour " + p.name);
       b.addEventListener("click", function () {
         if (isYou) { colP1 = p.id; if (colP2 === colP1) colP2 = PALETTE[(PALETTE.indexOf(p) + 1) % PALETTE.length].id; }
         else { colP2 = p.id; if (colP1 === colP2) colP1 = PALETTE[(PALETTE.indexOf(p) + 1) % PALETTE.length].id; }
         applyColours();
+        render();
       });
       container.appendChild(b);
     });
   }
   buildSwatches(document.getElementById("rv-you-sw"), true);
   buildSwatches(document.getElementById("rv-cpu-sw"), false);
+  updateLabels();
   applyColours();
 
   build();
@@ -779,9 +814,9 @@
         gameOver = false;
         statusEl.className = "game-status";
         statusEl.textContent = localMode
-          ? (currentSide === HUMAN ? "Player 1's move — black. Legal squares are dotted."
-                                   : "Player 2's move — white. Legal squares are dotted.")
-          : "Your move — you're black. Legal squares are dotted.";
+          ? (currentSide === HUMAN ? "Player 1's move. Rings show legal moves."
+                                   : "Player 2's move. Rings show legal moves.")
+          : "Your move. Rings show legal moves.";
         render();
         return true;
       },
