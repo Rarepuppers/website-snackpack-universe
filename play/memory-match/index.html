@@ -176,6 +176,10 @@
               <button type="button" data-size="challenge" aria-pressed="false">Challenge</button>
               <button type="button" data-size="expert" aria-pressed="false">Expert</button>
             </div>
+            <div class="seg" role="group" aria-label="Card faces">
+              <button type="button" data-faces="squad" aria-pressed="true">Snack Squad</button>
+              <button type="button" data-faces="snacks" aria-pressed="false">Snacks</button>
+            </div>
             <button class="btn-game" id="m-daily" type="button" aria-pressed="false" title="Everyone gets the same board today">Daily</button>
             <button class="btn-game btn-game--primary" id="m-new" type="button">New game</button>
           </div>
@@ -197,7 +201,7 @@
         <div>
           <span class="eyebrow">Snackpack Brain Games</span>
           <h2>Play Memory Match offline. No ads.</h2>
-          <p>Every game has a free mode. Unlock more with one optional purchase.</p>
+          <p>Try Photo Jigsaw in the same app. One optional purchase adds Victory Squad and Explorer Squad to Memory Match.</p>
           <ul class="funnel-points">
             <li><span data-game-count="vol1Ios">26</span> games on iPhone and iPad</li>
             <li><span data-game-count="vol1">25</span> games on Android</li>
@@ -225,6 +229,8 @@
     <div class="shell seo-prose">
       <h2>How to play Memory Match</h2>
       <p>Memory Match — also known as Concentration, Pairs or Pelmanism — is a game of pure recall. All the cards start face down in a grid, each one hiding a symbol that appears exactly twice. On your turn you flip two cards: if their symbols match, the pair stays face up; if they don't, both flip back over and you try again. The aim is to clear the whole board, and the challenge is remembering where each symbol was so you can pair it up later. Fewer moves and a faster time mean a better score.</p>
+
+      <p>Choose Snack Squad to match animals or Snacks to match treats. Each deck keeps its own progress and best scores. For the same daily puzzle as a friend, choose the same deck and board size.</p>
 
       <h3>Board sizes</h3>
       <ul>
@@ -329,7 +335,7 @@
     expert:    { label: "Expert",    cols: 6, pairs: 15, sub: "Expert · 5×6 board · 15 pairs" }
   };
   // Snack themed deck; ids map to the shared sprite sheet in play.css.
-  var DECK = [
+  var SNACKS = [
     { id: "cookie", name: "cookie" },
     { id: "donut", name: "donut" },
     { id: "chocolate", name: "chocolate bar" },
@@ -349,6 +355,18 @@
     { id: "cherries", name: "cherries" },
     { id: "pancake", name: "pancake" }
   ];
+
+  // Vol. 1's included portraits. Keep the original snack IDs for saved boards.
+  var SQUAD = [
+    "honey-bear", "corgi", "bunny", "bluejay", "panda", "fox", "ladybug", "squirrel",
+    "owl", "dolphin", "baby-shark", "leopard", "hedgehog", "turtle", "raccoon"
+  ].map(function (id) {
+    return { id: id, name: id.replace("-", " "), image: "squad/" + id + ".webp" };
+  });
+  var faces = "squad", flipTimer;
+  function deck() { return faces === "squad" ? SQUAD : SNACKS; }
+  function snackVariant() { return (dailyMode ? "daily-" + dailyNumber() : "random") + "-" + size; }
+  function variant() { return snackVariant() + (faces === "squad" ? "-squad" : ""); }
 
   var boardEl  = document.getElementById("m-board");
   var movesEl  = document.getElementById("m-moves");
@@ -413,16 +431,18 @@
   // ── Best-score storage (per size) ──
   // Daily and free play are different challenges — one board everyone shares vs a
   // fresh shuffle — so they keep separate bests.
-  function bestKey() { return "sp_memory_best_" + size + (dailyMode ? "_daily" : ""); }
-  function timeKey() { return "sp_memory_time_" + size; }
+  function scoreSuffix() { return size + (dailyMode ? "_daily" : "") + (faces === "squad" ? "_squad" : ""); }
+  function bestKey() { return "sp_memory_best_" + scoreSuffix(); }
+  function timeKey() { return "sp_memory_time_" + scoreSuffix(); }
   function readBest() {
     try { return parseInt(localStorage.getItem(bestKey()) || "0", 10) || 0; } catch (e) { return 0; }
   }
   function showBest() {
     var b = readBest();
-    var t = 0;
-    try { t = parseInt(localStorage.getItem(timeKey()) || "0", 10) || 0; } catch (e) {}
-    bestEl.textContent = b ? (b + " · " + fmt(t)) : "—";
+    // Older Snacks daily records have no separate time. Keep the move count.
+    var t = null;
+    try { t = localStorage.getItem(timeKey()); } catch (e) {}
+    bestEl.textContent = b ? String(b) + (t == null ? "" : " · " + fmt(Number(t))) : "—";
   }
 
   function fmt(secs) {
@@ -448,16 +468,18 @@
     timeEl.textContent = "0:00";
     statusEl.textContent = "Flip two cards to find a matching pair.";
     statusEl.className = "game-status";
-    subEl.textContent = cfg.sub + (dailyMode ? " · daily #" + dailyNumber() : "");
+    document.querySelectorAll("[data-faces]").forEach(function (btn) { btn.setAttribute("aria-pressed", String(btn.dataset.faces === faces)); });
+    subEl.textContent = (faces === "squad" ? "Snack Squad" : "Snacks") + " · " + cfg.sub + (dailyMode ? " · daily #" + dailyNumber() : "");
     showBest();
 
     var seed = activeSeed();
     var rng = makeRng(seed ? seed + "-" + size : null);
-    var symbols = shuffle(DECK, rng).slice(0, cfg.pairs);
+    var symbols = shuffle(deck(), rng).slice(0, cfg.pairs);
     drawBoard(shuffle(symbols.concat(symbols), rng));
   }
 
   function drawBoard(cards) {
+    clearTimeout(flipTimer);
     layout = cards.map(function (sym) { return sym.id; });
     boardEl.style.setProperty("--cols", String(SIZES[size].cols));
     boardEl.innerHTML = "";
@@ -472,8 +494,24 @@
       card.innerHTML =
         '<span class="mem-card-inner">' +
           '<span class="mem-face mem-face--cover" aria-hidden="true"><span class="snack-symbol snack-symbol--popcorn"></span></span>' +
-          '<span class="mem-face mem-face--symbol"><span class="snack-symbol snack-symbol--' + sym.id + '" aria-hidden="true"></span></span>' +
+          '<span class="mem-face mem-face--symbol" aria-hidden="true"></span>' +
         '</span>';
+      var face = card.querySelector(".mem-face--symbol");
+      if (sym.image) {
+        var portrait = document.createElement("img");
+        portrait.alt = "";
+        portrait.draggable = false;
+        portrait.onerror = function () {
+          face.classList.add("mem-fallback");
+          face.textContent = sym.name.slice(0, 3).toUpperCase();
+        };
+        portrait.src = sym.image;
+        face.appendChild(portrait);
+      } else {
+        var symbol = document.createElement("span");
+        symbol.className = "snack-symbol snack-symbol--" + sym.id;
+        face.appendChild(symbol);
+      }
       boardEl.appendChild(card);
     });
   }
@@ -502,14 +540,14 @@
     if (window.SnackPackShare) window.SnackPackShare.result({
       game: "Memory Match",
       puzzle: dailyMode ? dailyNumber() : null,
-      headline: SIZES[size].label + " cleared in " + moves + " moves",
+      headline: (faces === "squad" ? "Snack Squad" : "Snacks") + " · " + SIZES[size].label + " cleared in " + moves + " moves",
       stats: [fmt(elapsed)].concat(improved ? ["new personal best"] : [])
     });
   }
 
   function unmatch(a, b) {
     busy = true;
-    setTimeout(function () {
+    flipTimer = setTimeout(function () {
       a.classList.remove("is-flipped");
       b.classList.remove("is-flipped");
       a.setAttribute("aria-label", "Face-down card");
@@ -517,6 +555,11 @@
       flipped = [];
       busy = false;
     }, 820);
+  }
+
+  function markMatched(card) {
+    card.classList.add("is-flipped", "is-matched");
+    card.setAttribute("aria-label", "Matched " + card.dataset.name);
   }
 
   function flip(card) {
@@ -535,8 +578,8 @@
     var a = flipped[0], b = flipped[1];
 
     if (a.dataset.sym === b.dataset.sym) {
-      a.classList.add("is-matched");
-      b.classList.add("is-matched");
+      markMatched(a);
+      markMatched(b);
       flipped = [];
       matched++;
       if (matched === SIZES[size].pairs) onComplete();
@@ -586,6 +629,22 @@
     });
   });
 
+  var store = window.SnackPackStore;
+  if (store) {
+    var preference = store.get("memory-match", "faces");
+    // An existing player can still resume the pre-picker board on first visit.
+    if (preference === "snacks" || (!preference && store.get("memory-match", "save", snackVariant()))) faces = "snacks";
+  }
+  document.querySelectorAll("[data-faces]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (faces === btn.dataset.faces) return;
+      if (resume) resume.save();
+      faces = btn.dataset.faces;
+      if (store) store.set("memory-match", "faces", faces);
+      reset();
+      if (resume) resume.variantChanged();
+    });
+  });
   reset();
 
   // Saved games. A pair still face up is not saved: it flips back on return, and
@@ -597,14 +656,14 @@
     var counts = {};
     var known = p.layout.every(function (id) {
       counts[id] = (counts[id] || 0) + 1;
-      return DECK.some(function (d) { return d.id === id; });
+      return deck().some(function (d) { return d.id === id; });
     });
     return known && Object.keys(counts).every(function (id) { return counts[id] === 2; }) &&
       p.matched.every(function (id) { return counts[id] === 2; });
   }
   if (window.SnackPackResume) resume = window.SnackPackResume.attach({
     game: "memory-match",
-    variant: function () { return (dailyMode ? "daily-" + dailyNumber() : "random") + "-" + size; },
+    variant: variant,
     serialize: function () {
       var done = [];
       boardEl.querySelectorAll(".mem-card.is-matched").forEach(function (c) { if (done.indexOf(c.dataset.sym) < 0) done.push(c.dataset.sym); });
@@ -618,11 +677,10 @@
       moves = p.moves; elapsed = p.elapsed; matched = p.matched.length;
       movesEl.textContent = String(moves);
       timeEl.textContent = fmt(elapsed);
-      drawBoard(p.layout.map(function (id) { return DECK.filter(function (d) { return d.id === id; })[0]; }));
+      drawBoard(p.layout.map(function (id) { return deck().filter(function (d) { return d.id === id; })[0]; }));
       boardEl.querySelectorAll(".mem-card").forEach(function (card) {
         if (p.matched.indexOf(card.dataset.sym) < 0) return;
-        card.classList.add("is-flipped", "is-matched");
-        card.setAttribute("aria-label", "Card showing " + card.dataset.name);
+        markMatched(card);
       });
       return true;
     }

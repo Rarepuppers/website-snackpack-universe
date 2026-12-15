@@ -690,8 +690,9 @@
 /* ── Memory Match ────────────────────────────────── */
 .mem-board {
   display: grid;
+  container-type: inline-size;
   grid-template-columns: repeat(var(--cols, 4), 1fr);
-  gap: 10px;
+  gap: clamp(4px, 1.5vw, 9px);
   width: 100%;
   max-width: calc(var(--cols, 4) * 78px);
 }
@@ -815,8 +816,32 @@
   animation: mem-pop 0.5s ease;
 }
 
-.mem-card.is-matched .mem-face--symbol {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.mem-face--symbol { overflow: hidden; }
+.mem-card[data-sym="bunny"] .mem-face--symbol,
+.mem-card[data-sym="dolphin"] .mem-face--symbol,
+.mem-card[data-sym="squirrel"] .mem-face--symbol { color: #332914; background: linear-gradient(#ffedf2, #ffcddc); }
+.mem-card[data-sym="ladybug"] .mem-face--symbol,
+.mem-card[data-sym="fox"] .mem-face--symbol,
+.mem-card[data-sym="panda"] .mem-face--symbol { color: #332914; background: linear-gradient(#e6faff, #ace0f7); }
+.mem-card[data-sym="owl"] .mem-face--symbol,
+.mem-card[data-sym="leopard"] .mem-face--symbol,
+.mem-card[data-sym="baby-shark"] .mem-face--symbol { color: #332914; background: linear-gradient(#f0ffed, #b4edd2); }
+.mem-card[data-sym="popcorn"] .mem-face--symbol { color: #332914; background: #ffecac; }
+.mem-face--symbol img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.mem-card[data-sym="panda"] img { height: 88%; }
+.mem-card[data-sym="ladybug"] img { max-width: none; width: 120%; height: 120%; top: -17%; }
+.mem-face--symbol.mem-fallback { font: 800 12px/1 sans-serif; color: #332914; }
+.mem-card.is-matched .mem-face--symbol::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #08755d; pointer-events: none;
+}
+.mem-card.is-matched .mem-face--symbol::before {
+  content: "✓"; position: absolute; z-index: 1; right: 0; bottom: 0;
+  display: grid; place-items: center; width: 1.35em; height: 1.35em;
+  border-radius: 50% 0 0; background: #08755d; color: white; font: bold clamp(9px, 3cqw, 13px)/1 sans-serif;
+}
+@container (max-width: 320px) {
+  .mem-face { border-radius: 8px; }
 }
 
 @keyframes mem-pop {
