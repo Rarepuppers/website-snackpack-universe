@@ -55,6 +55,7 @@
     gridLogicMarkers: PRO + "grid-logic-markers/png/",
     arcadeSprites: PRO + "arcade-sprites/png/",
     tableThemes: PRO + "table-themes/png/",
+    wordGameTiles: PRO + "word-game-tiles/png/",
     sokoban: BASE + "sokoban/png/",
     webp: function (pngUrl) { return pngUrl.replace(/\.png$/i, ".webp"); },
     cssImage: cssImage

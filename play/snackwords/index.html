@@ -62,9 +62,9 @@
     border: 2px solid rgba(32,23,19,.18); background: #fffdf8; color: #201713;
   }
   .sw-cell[data-filled="1"] { border-color: rgba(32,23,19,.45); }
-  .sw-cell[data-state="correct"] { background: #1f8f77; border-color: #1f8f77; color: #fff; }
+  .sw-cell[data-state="correct"] { background: #095c53; border-color: #095c53; color: #fff; }
   .sw-cell[data-state="present"] { background: #efb54d; border-color: #efb54d; color: #201713; }
-  .sw-cell[data-state="absent"]  { background: #9a938c; border-color: #9a938c; color: #fff; }
+  .sw-cell[data-state="absent"]  { background: #4c4948; border-color: #4c4948; color: #fff; }
   .sw-row[data-shake="1"] { animation: sw-shake .4s; }
   @keyframes sw-shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
@@ -75,22 +75,56 @@
      every letter the same tap target. */
   .sw-key {
     flex: 1 1 0; min-width: 0; max-width: 44px; height: 52px;
-    border: 0; border-radius: 7px; cursor: pointer;
+    padding: 0; border: 0; border-radius: 7px; cursor: pointer;
     background: #e6ded2; color: #201713;
-    font: 700 .9rem/1 var(--sans, system-ui); text-transform: uppercase;
+    font: 800 .9rem/1 var(--sans, system-ui); text-transform: uppercase;
   }
-  .sw-key--wide { max-width: 72px; flex: 1.6 1 0; font-size: .74rem; }
+  .sw-key--wide { max-width: 72px; flex: 1.6 1 0; font-size: clamp(.59rem, 2.8vw, .74rem); }
   /* Reclaim the stage's 24px side padding on small screens — with a 10-key row
      it is the difference between a 26px and a 30px key. */
   @media (max-width: 480px) {
     .sw-stage { padding-left: 10px; padding-right: 10px; }
     .sw-krow { gap: 4px; }
   }
-  .sw-key:hover { background: #dbd1c2; }
-  .sw-key:focus-visible { outline: 2px solid var(--gold, #efb54d); outline-offset: 2px; }
-  .sw-key[data-state="correct"] { background: #1f8f77; color: #fff; }
+  .sw-key:hover { filter: brightness(.94); }
+  .sw-key:focus-visible { outline: 3px solid #126c66; outline-offset: 1px; }
+  .sw-key[data-state="correct"] { background: #095c53; color: #fff; }
   .sw-key[data-state="present"] { background: #efb54d; color: #201713; }
-  .sw-key[data-state="absent"]  { background: #b3aaa1; color: #fff; }
+  .sw-key[data-state="absent"]  { background: #4c4948; color: #fff; }
+
+  /* The painted blanks have different transparent margins. Centre their
+     usable faces without resizing the letters or the tap targets. */
+  .sw-painted .sw-cell, .sw-painted .sw-key {
+    border: 0;
+    background: transparent var(--face) var(--crop) no-repeat;
+    color: #201713;
+  }
+  .sw-painted .sw-cell { --face: var(--tile-empty); --crop: 69% 63% / 155% 155%; }
+  .sw-painted .sw-cell[data-state="correct"] { --face: var(--tile-correct); --crop: 49% 47% / 153% 153%; }
+  .sw-painted .sw-cell[data-state="present"] { --face: var(--tile-present); --crop: 54% 44% / 160% 160%; }
+  .sw-painted .sw-cell[data-state="absent"] { --face: var(--tile-absent); --crop: 48% 59% / 155% 155%; }
+  .sw-painted .sw-key { --face: var(--keyboard-key); --crop: 63% 54% / 115% 273%; }
+  .sw-painted .sw-key[data-state="correct"] { --face: var(--keyboard-correct); --crop: 50% 49% / 108% 275%; }
+  .sw-painted .sw-key[data-state="present"] { --face: var(--keyboard-present); --crop: 52% 49% / 111% 275%; }
+  .sw-painted .sw-key[data-state="absent"] { --face: var(--keyboard-absent); --crop: 43% 61% / 112% 265%; }
+  .sw-painted [data-state="absent"], .sw-painted [data-state="correct"] { color: white; }
+  .sw-cell[data-filled="1"]:not([data-state]) { box-shadow: inset 0 0 0 2px #624521; }
+  .sw-cell[data-next] { outline: 2px solid #16766a; outline-offset: 0; }
+  .sw-cell[data-state="correct"], .sw-key[data-state="correct"] { position: relative; }
+  .sw-cell[data-state="correct"]::after, .sw-key[data-state="correct"]::after {
+    content: "";
+    position: absolute;
+    left: 50%; bottom: 16%;
+    width: 6px; height: 3px;
+    border: solid #afffd8; border-width: 0 0 2px 2px;
+    transform: translateX(-50%) rotate(-45deg);
+  }
+  @media (max-width: 400px) {
+    .sw-stage .game-readout { gap: 5px; }
+    .sw-stage .readout-chip { padding: 0 7px; gap: 4px; font-size: .84rem; }
+    .sw-stage .readout-chip span { font-size: .69rem; letter-spacing: .02em; }
+  }
+  .sw-key:active { transform: translateY(1px); }
 
   .sw-toast {
     position: fixed; left: 50%; top: 14%; transform: translateX(-50%);
@@ -239,7 +273,7 @@
           <p id="sw-done-msg"></p>
           <p class="game-hint">Come back tomorrow for a new word.</p>
         </div>
-        <p class="game-hint">Green: right letter, right place. Gold: right letter, wrong place. Grey: not in the word.</p>
+        <p class="game-hint">Green with a tick: right letter, right place. Gold: right letter, wrong place. Grey: not in the word.</p>
       </div>
     </div>
   </section>
@@ -250,7 +284,7 @@
         <div>
           <span class="eyebrow">SnackPack Brain Games Vol. 2</span>
           <h2>Play SnackWords offline on Android</h2>
-          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <p>Try Tile Slide in the same app. Free to start, with no ads. An optional one-time purchase unlocks more.</p>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/snackwords/braingames2/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 2 on Google Play">
               <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
@@ -525,6 +559,9 @@
         var cell = rows[r].children[c];
         var ch = word[c] || "";
         cell.textContent = ch;
+        cell.toggleAttribute("data-next", !over && !won && r === guesses.length && c === current.length);
+        if (marks) cell.setAttribute("aria-label", ch + ", " + marks[c]);
+        else cell.removeAttribute("aria-label");
         cell.dataset.filled = ch ? "1" : "0";
         if (marks) cell.dataset.state = marks[c]; else delete cell.dataset.state;
       }
@@ -642,9 +679,29 @@
   });
 
   document.getElementById("sw-how").addEventListener("click", function () {
-    toast("Green: right spot. Gold: wrong spot. Grey: not in the word.");
+    toast("Green with a tick: right spot. Gold: wrong spot. Grey: not in the word.");
   });
 
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art || !art.wordGameTiles || !Image.prototype.decode) return;
+    var stage = document.querySelector(".sw-stage");
+    var faces = ["tile-empty", "tile-correct", "tile-present", "tile-absent",
+      "keyboard-key", "keyboard-correct", "keyboard-present", "keyboard-absent"];
+    Promise.all(faces.map(function (face) {
+      var png = art.wordGameTiles + face + "-blank.png";
+      var image = new Image();
+      image.src = art.webp(png);
+      return image.decode().catch(function () {
+        image.src = png;
+        return image.decode();
+      }).then(function () {
+        stage.style.setProperty("--" + face, 'url("' + image.src + '")');
+      });
+    })).then(function () {
+      stage.classList.add("sw-painted");
+    }).catch(function () { /* Keep all CSS states if the set is incomplete. */ });
+  });
   buildBoard();
   buildKeys();
   loadSave();
