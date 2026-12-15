@@ -1,3 +1,5 @@
+import { accessFor } from "./access.js";
+import { ids as homeIds } from "./habitats.js";
 import {unfurl,flowerFrame,spray} from "./flourish.js";
 import {flourishes} from "./moments.js";
 import {colony,neighbours,patches,plate,broodStage,broodNames,broodNext,syncBrood} from "./neighbours.js";
@@ -143,7 +145,7 @@ let nextId = 1;
 const props = new Map(); // id -> { rec, obj }
 let saveState = {
   v: 2, jars: [{log: []}, {log: []}], slot: 0, stamps: [], journal: {},
-  guide: true, sprout: false, clock: 0, muted: false,
+  guide: true, sprout: false, clock: 0, muted: false, nature: "Soft",
 };
 let contactDirty=true;
 let habitat, changed = true, redo = [], relaxing = false;
@@ -156,6 +158,10 @@ const story = () => !!world().resident;
 const activeCard = () => world().cards[jar().stamps.length];
 const available = () => !full ? catalogue(0,saveState.jars) : catalogue(slotType(),saveState.jars,saveState.allPieces);
 const checklist = (card,facts) => card.goals ? chapterChecks(card,facts) : woodlandChecks(card,facts);
+const access = options => accessFor({...options,full});
+const slotAccess = i => access({home:saveState.jars[i].worldId,extra:i>1 && saveState.jars[i].worldId==="build"});
+const homeAccess = i => access({home:homeIds[i]});
+const visitorAccess = v => access({visitor:v.id,goal:v.base&&!saveState.journal[v.base]?"Photograph the "+v.base+" first":""});
 const guestName = v => v.name || v.id;
 let tab = "ground", tool = "soil";
 let selected = null;
@@ -389,7 +395,7 @@ function load() {
       ev.family ||= newFamily();
     }
   }
-  if(!full && saveState.slot>1) saveState.slot=0;
+  if(slotAccess(saveState.slot).kind==="paid") saveState.slot=0;
   saveState.v = 3;
   saveState.journal ||= {};
   saveState.reduced ??= matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1008,7 +1014,14 @@ let sampleFor=null;
 $("sel-copy").onclick = () => {
   if (selected == null) return;
   const r = props.get(selected).rec;
-  if(!full && !available().includes(r.t))return post("store");
+  if(!full && !available().includes(r.t)){
+    const gift=worlds[0].cards.find(c=>c.gives.includes(r.t));
+    if(gift || catalogue(0,[{stamps:Array(6)}]).includes(r.t)){
+      toast("🌱 "+(gift?"Complete "+gift.title:"Finish Fern’s letters"));
+      return;
+    }
+    return post("store","build");
+  }
   if (r.mists && growth(r,growthTime()) === 2) {
     const source=r.family, pattern=r.pattern||"Speckle";
     sheet("cutting",`<h2>Take a cutting</h2><p class="card-text">Plant a new ${PROPS[r.t].name.toLowerCase()} as a sprout. The original stays here.</p>
@@ -1414,7 +1427,7 @@ function albumEditor(){
   };
 }
 function chooseMood() {
-  sheet("mood",'<h2>Turn the dial</h2>'+MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+'<button class="text" data-close>Back</button>');
+  sheet("mood",'<h2>Turn the dial</h2><p class="note">Choose the light for this jar. Tap a lantern in the garden to switch it on or off.</p>'+MOODS.map((m,i)=>`<button class="${stage.moodIndex===i?"primary":"ghost"}" data-mood="${i}">${m.name}</button>`).join("")+'<button class="text" data-close>Back</button>');
   if(guiding() && lessonItem==="mood"){
     const target=$("sheet").querySelector(story()?'[data-mood="2"]':'[data-mood="3"]');
     target.textContent+=story()?" · Invite a snail":" · Invite a firefly";
@@ -1533,10 +1546,10 @@ function journal() {
   const tinyHere=patches(ground,pond,habitat);
   const pages = saveState.journal;
   const condition=(v,i)=>{
-    if(!full&&i>=4)return "Full Game";
-    if(v.base&&!pages[v.base])return "Photograph the "+v.base+" first";
+    const state=visitorAccess(v);
+    if(state.label)return state.label;
     if([wildlife.current,wildlife.companion].includes(v) && wildlife.guest)return "Visiting now";
-    return eligible(v,habitat.facts)?"Habitat ready · tap to watch":"Try this habitat";
+    return eligible(v,habitat.facts)?"Habitat ready · tap to watch":access({condition:"Try this habitat"}).label;
   };
   sheet("journal",`<p class="eyebrow">${visitors.filter(v=>!v.base && pages[v.id]).length}/${visitors.filter(v=>!v.base).length} species · ${visitors.filter(v=>v.base && pages[v.id]).length}/4 rare colours</p><h2>Field Journal</h2>
     <button class="ghost" id="observations">Life in the jar · studies &amp; nursery</button>
@@ -1552,7 +1565,7 @@ function journal() {
     const id = b.dataset.visit, v = visitors.find(v => v.id === id);
     if (pages[id]) b.querySelector("img").src = pages[id];
     const watch = () => {
-      if (!full && visitors.indexOf(v)>=4)return post("store");
+      if (visitorAccess(v).kind==="paid")return post("store","visitors");
       if (v.base && !pages[v.base]) { closeSheet(); toast("Photograph the "+v.base+" first"); return; }
       if(wildlife.companion===v)wildlife.swap();
       if (wildlife.current === v) { closeSheet(); focusGuest(); return; }
@@ -1594,7 +1607,7 @@ function restoreView() {
 let shelfView;
 function clearShelf(){shelfView?.dispose();shelfView=null;}
 function sheet(kind, html) {
-  acting.stop();
+  endPour(); acting.stop();
   clearShelf();
   endCarry(); select(null);
   $("sheet").scrollTop=0;
@@ -1603,7 +1616,9 @@ function sheet(kind, html) {
   $("veil").hidden = false;
   $("sheet").querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheet));
 }
-function closeSheet() { waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
+function closeSheet() {
+  if($("sheet").dataset.kind==="menu" && props.has(fieldSelection))select(fieldSelection);
+  waterPreview=undefined; clearShelf(); $("veil").hidden = true; changed = true; }
 $("veil").addEventListener("pointerdown", (e) => { if (e.target === $("veil")) closeSheet(); });
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 1600); }
@@ -1611,7 +1626,7 @@ function showHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
 function buzz(ms) { if(native && !saveState.noBuzz)return post("haptic"); if (!saveState.noBuzz && navigator.vibrate) try { navigator.vibrate(ms); } catch { /* not allowed */ } }
 
 function switchJar(slot) {
-  if (!full && slot>1) { post("store"); return false; }
+  if (slotAccess(slot).kind==="paid") { post("store",saveState.jars[slot].worldId); return false; }
   if (!save()) return;
   fieldSelection=null;cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
   redo = []; wildlife.reset(); $("reward").hidden = true;
@@ -1651,16 +1666,32 @@ async function panorama(el, slots) {
   if(native)link.onclick=e=>{e.preventDefault();post("picture",link.href);};
   link.hidden=false;
 }
+function natureControl(){
+  return `<div class="nature"><b>Nature sounds</b><small>Rain, water and wildlife</small>
+    <div role="group" aria-label="Nature sounds">${["Off","Soft","Normal"].map(level=>
+      `<button class="ghost" data-nature="${level}" aria-pressed="${level===sfx.natureLevel(saveState)}" ${saveState.muted?"disabled":""}>${level}</button>`).join("")}</div>
+    ${saveState.muted?"<small>Unmute all to change nature sounds.</small>":""}</div>`;
+}
+function wireNature(){
+  const buttons=$("sheet").querySelectorAll("[data-nature]");
+  for(const b of buttons)b.onclick=()=>{
+    saveState.nature=b.dataset.nature;
+    saveState.noAmbience=saveState.nature==="Off";
+    sfx.unlock();syncAudio();save();
+    for(const item of buttons)item.setAttribute("aria-pressed",String(item===b));
+  };
+}
 function soundPanel(){
-  const choices=[["muted","All sound"],["noEffects","Touches & tools"],["noAmbience","Rain & nature"],["noMusic","Music box"],["playMusic","Music while building"]];
-  sheet("sounds",`<p class="eyebrow">Listening room</p><h2>Sound</h2>
+  const choices=[["muted","All sound"],["noEffects","Touches & tools"],["noMusic","Music box"],["playMusic","Music while building"]];
+  sheet("sounds",`<p class="eyebrow">Listening room</p><h2>Sound</h2>${natureControl()}
     ${choices.map(([key,title])=>{
       const on=key==="playMusic"?saveState[key]:!saveState[key];
       return `<button class="ghost" data-sound="${key}" aria-pressed="${!!on}" ${key!=="muted"&&saveState.muted?"disabled":""}>${title} · ${on?"on":"off"}</button>`;
     }).join("")}
     <p class="note">Each home has its own tune. The music box also plays in Relax mode when selected.</p>
     <button class="text" id="back-menu">Back to menu</button>`);
-  $("back-menu").onclick=()=>$("menu").click();
+  $("back-menu").onclick=()=>gardenMenu();
+  wireNature();
   for(const b of $("sheet").querySelectorAll("[data-sound]"))b.onclick=()=>{
     const key=b.dataset.sound;
     saveState[key]=!saveState[key];
@@ -1755,17 +1786,19 @@ function shelf() {
     <h2>${finished.length===7?"Everyone’s home!":"Your shelf"}</h2>
     <button class="ghost" id="cabinet">❧ ${saveState.newFind!=null?"New · ":""}${ranks[level(book)]} · ${book.finds.length}/${specimens.length} keepsakes</button>
     ${finished.length>=4?`<canvas id="panorama" width="${172*finished.length}" height="348" aria-label="Signed jar portraits"></canvas><a hidden download="little-homes.png" id="save-shelf">Save ${finished.length} signed portraits</a>`:""}
+    ${!full?'<button id="shelf-store" class="ghost offer-row">🔒 Full Game · For grown-ups<br><small>More homes and all Free Build pieces</small></button>':""}
     <div class="shelf">${order.map((i,index)=>{
       const record=saveState.jars[i], w=worlds[homeOf(saveState.jars[i],i)];
       return `${index===8?'</div><details id="drawer"><summary>More builds · '+(order.length-8)+'</summary><div class="shelf">':""}<button class="jar" data-slot="${i}" aria-pressed="${saveState.slot===i}">
         <img alt=""><b></b><small>${w.resident ? w.resident+" · "+record.stamps.length+"/6" : "Free Build"}</small></button>`;
     }).join("")}</div>${order.length>8?"</details>":""}
     ${!story()&&full?'<button class="ghost" id="favourite">Pin this build to the shelf</button>':""}
-    <button class="ghost" id="new-slot">＋ New build</button>
+    <button class="ghost" id="new-slot">${full?"＋ New build":"🔒 New build · Full Game"}</button>
     <button class="primary" id="desk">Field journal &amp; planting layouts</button>
-    <button class="ghost" id="all-pieces">Free Build · ${saveState.allPieces?"all pieces":"earned gifts"}</button>
+    <button class="ghost" id="all-pieces">${!full?"🔒 All pieces · Full Game":saveState.allPieces?"Free Build · all pieces":access({tray:true}).label+" · Free Build"}</button>
     <button class="text" id="name-jar">Name current jar</button>
     <button class="primary" data-close>Back</button>`);
+  if($("shelf-store"))$("shelf-store").onclick=()=>post("store");
   $("cabinet").onclick=cabinet;
   $("sheet").style.setProperty("--shelf-bg",finish[1]);
   $("sheet").style.setProperty("--shelf-edge",finish[2]);
@@ -1773,8 +1806,9 @@ function shelf() {
   for (const b of document.querySelectorAll("[data-slot]")) {
     const i = Number(b.dataset.slot),j=saveState.jars[i],w=worlds[homeOf(saveState.jars[i],i)];
     const forecast={};
-    const news=(full||i<2)&&recap(j,forecast)[0];
-    if(full||i<2){
+    const locked=slotAccess(i).kind==="paid";
+    const news=!locked&&recap(j,forecast)[0];
+    if(!locked){
       const start=j.log.find(e=>e.started)?.started;
       if(start) b.querySelector("small").textContent+=" · Day "+(1+Math.floor(Math.max(0,growthTime()-start)/86400000));
       const status=(!news&&j.study?.pending)||(j.study?.thriving?"Thriving habitat":j.wide?"Wide bowl":"");
@@ -1788,7 +1822,7 @@ function shelf() {
     }
     const image = j.image || j.portrait;
     b.querySelector("b").textContent=j.name || w.name;
-    if(full || i<2){
+    if(!locked){
       const tile=document.createElement("canvas");
       tile.width=176;tile.height=192;tile.dataset.live=i;
       b.querySelector("img").replaceWith(tile);
@@ -1803,7 +1837,7 @@ function shelf() {
     }
     if(!w.resident&&!j.log.length)b.querySelector("small").textContent="Ready to plant";
     else if(!w.resident && !j.name && b.querySelector("small").textContent==="Free Build")b.querySelector("small").hidden=true;
-    if(!full && i>1)b.querySelector("small").textContent="Full Game";
+    if(locked){b.querySelector("small").hidden=false;b.querySelector("small").textContent=slotAccess(i).label;}
     else if(w.resident&&j.stamps.length===6){
       const seal=document.createElement("button");
       seal.className="seal";seal.textContent="Signed by "+w.resident;
@@ -1811,7 +1845,7 @@ function shelf() {
       const box=document.createElement("div");box.className="sealed";
       b.replaceWith(box);box.append(b,seal);
     }
-    if(full||i<2){
+    if(!locked){
       const update=news;
       if(update){
         const tile=b.closest(".sealed")||b,wrap=document.createElement("div"),btn=document.createElement("button");
@@ -1828,13 +1862,13 @@ function shelf() {
   $("desk").onclick=lifeMenu;
   $("name-jar").onclick=nameJar;
   $("new-slot").onclick=()=>{
-    if(!full)return post("store");
+    if(!full)return post("store","build");
     saveState.jars.push({worldId:"build",log:[],stamps:[],recipes:[]});
     if (!switchJar(saveState.jars.length-1)) saveState.jars.pop();
   };
   $("all-pieces").onclick=()=>{
-    if(!full)return post("store");
-    saveState.allPieces=!saveState.allPieces;
+    if(!full)return post("store","build");
+    saveState.allPieces=!saveState.allPieces; save();
     if(!story())refreshTray();
     shelf();
   };
@@ -1842,13 +1876,15 @@ function shelf() {
 // Relax is a temporary camera and lighting override, never a construction edit.
 let relaxUntil=0, priorMood, relaxAz;
 function openRelax() {
-  sheet("relax",`<p class="eyebrow">A little quiet</p><h2>Relax with your jar</h2>
+  sheet("relax",`<p class="eyebrow">A little quiet</p><h2>Relax with your jar</h2>${natureControl()}
     <button class="ghost" id="daylight">Follow local time · ${saveState.daylight?"on":"off"}</button>
     <button class="ghost" id="music">Music box · ${saveState.music?"on":"off"}</button>
     <button class="primary" data-min="0">Relax until I tap</button>
     <button class="ghost" data-min="25">Focus · 25 minutes</button>
     <button class="ghost" data-min="15">Sleep · 15 minutes</button>
-    <button class="text" data-close>Cancel</button>`);
+    <button class="text" id="back-menu">Back to menu</button>`);
+  $("back-menu").onclick=gardenMenu;
+  wireNature();
   for (const key of ["daylight","music"]) $(key).onclick=()=>{
     saveState[key]=!saveState[key];
     if(key==="music"&&saveState.music){saveState.noMusic=false;syncAudio();}
@@ -1961,13 +1997,13 @@ function recipes(){
       const ready=saveState.jars.some(j=>j.recipes.includes(key));
       const icon=({cloud:"mint",tartlet:"tart",tea:"teapot",cuppa:"mug",herb:"mint",crackers:"seed_dish"})[key]|| (key==="picnic"?"berry_bowl":key==="toast"?"butter":key);
       thumbs[icon] ||= renderThumbs([icon])[icon];
-      return `<button class="entry" data-kitchen="${i}"><span><img alt="" src="${thumbs[icon]}" style="filter:${ready?"none":"brightness(.18)"}"></span><div><b>${ready?"✓ ":""}${title}</b><br>${desc}<br><small>${worlds[home].name}</small></div></button>`;
+      return `<button class="entry" data-kitchen="${i}"><span><img alt="" src="${thumbs[icon]}" style="filter:${ready?"none":"brightness(.18)"}"></span><div><b>${ready?"✓ ":""}${title}</b><br>${desc}<br><small>${worlds[home].name} · ${access({home:homeIds[home],goal:ready?"":"Earn by cooking"}).label||"Discovered"}</small></div></button>`;
     }).join("")+'<button class="primary" data-close>Done</button>');
   for(const b of document.querySelectorAll("[data-kitchen]"))b.onclick=()=>cook(Number(b.dataset.kitchen));
 }
 function cook(index){
   const [title,desc,key,home,base,parts]=recipeBook[index];
-  if(!full && home>1)return post("store");
+  if(homeAccess(home).kind==="paid")return post("store",homeIds[home]);
   if(story() && slotType()!==home && !switchJar(saveState.jars.findIndex((j,i)=>homeOf(j,i)===home)))return;
   rescan();
   const stations=habitat.of(base).map(r=>({r,types:children(r.id).map(c=>c.rec.t)}));
@@ -2017,40 +2053,64 @@ $("mist").onclick = () => {
   toast(helped ? "Mist · 30 minutes closer to growing" : "All watered for this stage");
 };
 $("home").onclick=shelf;
-$("menu").onclick = () => {
+let menuScroll=0,menuFocus="",settingsOpen=false;
+$("menu").onclick=()=>{
   fieldSelection=selected;
-  sheet("menu",`<h2>Little Jar Worlds</h2>
-    <button class="primary" id="life">Life in the jar</button>
-    <button class="primary" id="shelf">Your shelf</button>
-    ${saveState.slot===0||!story()?'<button class="ghost" id="m-first">'+(guiding()?"Pause guide":story()?"My first jar":"A firefly pond")+'</button>':""}
-    ${native?`<button class="ghost" id="store">${full?"Restore purchases":"Full Game & restore"}</button><button class="ghost" id="privacy">Privacy · v${appVersion}</button>`:""}
-    <button class="ghost" id="relax">Relax &amp; focus</button>
-    <button class="ghost" id="views">Camera views</button>
-    <button class="ghost" id="kitchen">Recipe book</button>
-    <button class="ghost" id="motion">Motion · ${saveState.reduced?"reduced":"full"}</button>
-    <button class="ghost" id="haptics">Haptics · ${saveState.noBuzz?"off":"on"}</button>
-    ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}
-    <button class="ghost" id="growth">Plant clock</button>
-    <button class="ghost" id="m-help">How to play</button>
-    <button class="ghost" id="m-sound">${saveState.muted?"Unmute":"Mute"} all</button>
-    <button class="ghost" id="m-mix">Sound settings</button>
-    <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
-    <button class="ghost danger" id="m-new">Empty this jar</button>
-    <button class="text" data-close>Close</button>`);
+  menuScroll=0;menuFocus="";settingsOpen=false;
+  gardenMenu();
+};
+function gardenMenu(){
+  const card=activeCard();
+  const next=card?"Letter "+(jar().stamps.length+1)+" · "+card.title:
+    story()?"Visit your finished postcards":log.length?"Find a visitor":"Choose a starter garden";
+  sheet("menu",`
+    <img class="fern-banner" src="fern-menu.jpg" alt="Little Jar Worlds">
+    <div class="jar-heading"><h2 id="garden-title"></h2><button class="primary" data-close>Back to jar</button></div>
+    <button id="next-garden" class="ghost"><small>${card?"🌱 Earn a gift":"Explore"}</small>${next} →</button>
+    <div class="menu-pair"><button class="ghost" id="shelf">Your shelf</button><button class="ghost" id="life">Life in the jar</button></div>
+    ${native?`<button class="ghost offer-row" id="store" aria-label="${full?"Full Game owned · Restore purchases":"Full Game · For grown-ups"}">${full?"Full Game owned · Restore purchases":"🔒 Full Game · For grown-ups"}</button>`:""}
+    <div class="menu-pair"><button class="ghost" id="m-mix">Sound settings</button><button class="ghost" id="m-sound">${saveState.muted?"Unmute":"Mute"} all</button></div>
+    <h3>View</h3>
+    <div class="menu-pair"><button class="ghost" id="relax">Relax &amp; focus</button>
+      <button class="ghost" id="views">Camera views</button>
+      <button class="ghost" id="lighting">Light · ${MOODS[stage.moodIndex].name}</button>
+      ${!story()&&!jar().wide?'<button class="ghost" id="glass">Glass · '+shapes[jar().shape||0]+'</button>':""}</div>
+    <h3>Explore</h3>
+    <div class="menu-pair">
+      ${saveState.slot===0||!story()?'<button class="ghost" id="m-first">'+(guiding()?"Pause guide":story()?"My first jar":"A firefly pond")+'</button>':""}
+      <button class="ghost" id="kitchen">Recipe book</button>
+      <button class="ghost" id="growth">Plant clock</button>
+      <button class="ghost" id="m-help">How to play</button>
+    </div>
+    <details id="preferences" ${settingsOpen?"open":""}><summary>Settings</summary><div class="menu-pair">
+      <button class="ghost" id="motion">Motion · ${saveState.reduced?"reduced":"full"}</button>
+      <button class="ghost" id="haptics">Haptics · ${saveState.noBuzz?"off":"on"}</button>
+      <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
+      ${native?`<button class="ghost" id="privacy">Privacy · v${appVersion}</button>`:""}
+    </div></details>
+    <button class="text" id="manage">Manage jar</button>`);
+  $("garden-title").textContent=jar().name||world().name;
+  $("sheet").scrollTop=menuScroll;
+  if(menuFocus)$(menuFocus)?.focus({preventScroll:true});
+  for(const b of $("sheet").querySelectorAll("button"))b.addEventListener("click",()=>{
+    menuFocus=b.id;menuScroll=$("sheet").scrollTop;settingsOpen=$("preferences").open;
+  });
+  $("next-garden").onclick=story()?showOrder:log.length?journal:layouts;
   if(native){$("store").onclick=()=>post("store");$("privacy").onclick=()=>post("privacy");}
   if($("m-first"))$("m-first").onclick=$("first-jar").onclick;
   $("life").onclick=lifeMenu;
   $("shelf").onclick = shelf;
   $("relax").onclick=openRelax;
   $("views").onclick=cameras;
+  $("lighting").onclick=chooseMood;
   $("kitchen").onclick=recipes;
-  $("motion").onclick=()=>{saveState.reduced=!saveState.reduced;save();$("menu").click();};
-  $("haptics").onclick=()=>{saveState.noBuzz=!saveState.noBuzz;save();$("menu").click();};
+  $("motion").onclick=()=>{saveState.reduced=!saveState.reduced;save();gardenMenu();};
+  $("haptics").onclick=()=>{saveState.noBuzz=!saveState.noBuzz;save();gardenMenu();};
   if ($("glass")) $("glass").onclick=()=>{
     sheet("glass",'<h2>Choose your glass</h2><p>Your garden stays in place.</p><div class="shelf">'+
       shapes.map((name,i)=>`<button class="ghost" data-glass="${i}">${i===(jar().shape||0)?"✓ ":""}${name}</button>`).join("")+
       '</div><button class="text" id="back-menu">Back</button>');
-    $("back-menu").onclick=()=>$("menu").click();
+    $("back-menu").onclick=()=>gardenMenu();
     for(const b of document.querySelectorAll("[data-glass]")) b.onclick=()=>{
       const shape=Number(b.dataset.glass);
       jar().shape=shape; dress(stage,shape); GROUND_U.uFloor.value=floorFor(shape);
@@ -2060,10 +2120,19 @@ $("menu").onclick = () => {
   $("growth").onclick = growingRoom;
   $("m-mix").onclick=soundPanel;
   $("m-help").onclick = help;
-  $("m-sound").onclick = () => { saveState.muted = !saveState.muted; sfx.unlock(); syncAudio(); save(); $("menu").click(); };
-  $("m-quality").onclick = () => { chooseGraphics(!stage.post); $("menu").click(); };
+  $("m-sound").onclick = () => { saveState.muted = !saveState.muted; sfx.unlock(); syncAudio(); save(); gardenMenu(); };
+  $("m-quality").onclick = () => { chooseGraphics(!stage.post); gardenMenu(); };
+  $("manage").onclick=manageJar;
+}
+function manageJar(){
+  sheet("manage",'<h2>Manage jar</h2><p id="managed-name"></p><button class="ghost" id="rename-jar">Rename jar</button><button class="ghost danger" id="m-new">Empty this jar</button><button id="back-menu" class="primary">Back to menu</button>');
+  $("managed-name").textContent=jar().name||world().name;
+  $("back-menu").onclick=gardenMenu;
+  $("rename-jar").onclick=nameJar;
   $("m-new").onclick = () => {
-    sheet("confirm",'<h2>Empty this jar?</h2><p class="card-text">Your stamps, journal and gifts are safe. Undo restores the build until your next edit or reload.</p><button class="ghost danger" id="c-yes">Empty the jar</button><button class="primary" data-close>Keep my jar</button>');
+    sheet("confirm",'<h2 id="empty-name"></h2><p class="card-text">Your stamps, journal and gifts are safe. Undo restores the build until your next edit or reload.</p><button class="primary" id="keep-jar">Keep my jar</button><button class="ghost danger" id="c-yes">Empty the jar</button>');
+    $("empty-name").textContent="Empty "+(jar().name||world().name)+"?";
+    $("keep-jar").onclick=manageJar;
     $("c-yes").onclick = () => { cleared = log; log = []; redo = []; rebuild(); save(); closeSheet(); updateOrder(); };
   };
 };
@@ -2499,7 +2568,7 @@ function discoveryMenu(){
   events.sort((a,b)=>Number(b.here)-Number(a.here));
   sheet("discoveries",'<h2>Growing families</h2><p>Stages change after 2, 6 and 12 hours in a suitable habitat. Removing their home pauses growth.</p>'+rows.join("")+
     '<h3>Field walks · '+Object.keys(seen).length+' of '+events.length+'</h3><p>Tap a ready entry to visit. Return whenever you like.</p>'+
-    events.map(({i,title,hint,here})=>'<button class="ghost" data-walk="'+i+'" '+(here?"":"disabled")+'>'+(seen[i]?"✓ ":"")+(here?"↗ ":"")+title+'<br><small>'+hint+(seen[i]?" · "+new Date(seen[i]).toLocaleDateString():"")+'</small></button>').join("")+
+    events.map(({i,title,hint,here,id})=>'<button class="ghost" data-walk="'+i+'" '+(here||id&&!full?"":"disabled")+'>'+(id&&!full?"🔒 Full Game · ":"")+(seen[i]?"✓ ":"")+(here?"↗ ":"")+title+'<br><small>'+hint+(seen[i]?" · "+new Date(seen[i]).toLocaleDateString():"")+'</small></button>').join("")+
     '<button class="text" data-close>Back to jar</button>');
   save();
   for(const b of $("sheet").querySelectorAll("[data-nest]"))b.onclick=()=>{
@@ -2511,6 +2580,7 @@ function discoveryMenu(){
   };
   for(const b of $("sheet").querySelectorAll("[data-walk]:enabled"))b.onclick=()=>{
     const i=+b.dataset.walk,[title,,t,,id]=sightings[i];
+    if(id&&!full)return post("store","visitors");
     const r=habitat.of(t)[0];
     if(!r)return;
     seen[i]||=growthTime();save();closeSheet();
@@ -2665,12 +2735,14 @@ function layouts(){
   const wet=full||saveState.stamps.length===6;
   sheet("layouts",`<p class="eyebrow">Free Build</p><h2>Start a garden</h2>
     <p class="card-text">Wide bowls have 69% more floor. Pinch to zoom and slide two fingers to pan. ${full?"Creates a separate build.":"Uses your empty Free Build slot."}</p>
-    ${full?Object.entries(gardens).map(([id,g])=>'<button class="ghost" id="garden-'+id+'">'+g.name+'</button>').join(""):""}
+    ${full?Object.entries(gardens).map(([id,g])=>'<button class="ghost" id="garden-'+id+'">'+g.name+'</button>').join(""):Object.values(gardens).map(g=>'<button class="ghost" data-paid-layout>'+g.name+' · 🔒 Full Game</button>').join("")}
     ${choose?`${full?'<button class="ghost" id="amber">Amber Bend · a lantern on the water</button>':""}<button class="ghost" id="classic">Empty classic jar</button><button class="primary" id="wide">Empty wide bowl</button>
     <button class="ghost" id="woods">Woodland · a mossy clearing</button>
-    ${wet?'<button class="ghost" id="wetland">Still Water · two pools in a wide bowl</button>':'<p>Sign Fern’s portrait for Still Water.</p>'}
+    ${wet?'<button class="ghost" id="wetland">Still Water · two pools in a wide bowl</button>':'<button class="ghost" id="earn-water">🌱 Still Water · Finish Fern’s six letters ('+saveState.stamps.length+'/6)</button>'}
     ${full&&!jar().wide&&log.length?'<button class="ghost" id="fork">Copy this layout to wide glass</button>':""}`:"<p>There’s a garden in Free Build. Keep it safe or empty that jar first.</p>"}
     <button class="text" data-close>Cancel</button>`);
+  for(const b of $("sheet").querySelectorAll("[data-paid-layout]"))b.onclick=()=>post("store","build");
+  if($("earn-water"))$("earn-water").onclick=()=>{if(saveState.slot===0||switchJar(0))showOrder();};
   for(const id of [...Object.keys(gardens).map(k=>"garden-"+k),"classic","wide","woods","wetland","amber","fork"])if($(id))$(id).onclick=()=>{
     const garden=gardens[id.slice(7)];
     sheet("preview",`<h2>${$(""+id).textContent}</h2><p class="card-text">${garden?garden.note:id==="amber"?"Two pools in amber light, with driftwood, a brass buoy and a skiff.":id==="wetland"?"A ridge of moss divides two shallow pools. Look for mint on one shore and cattails on the other.":id==="woods"?"A little forest with a lantern, bench, ferns and a clear foreground.":id==="classic"?"The original jar, ready to plant.":"A wide floor with the same size pieces."} The current garden stays safe.</p><button id="create" class="primary">Create garden</button><button class="text" data-close>Cancel</button>`);
@@ -2769,17 +2841,32 @@ if (native) {
       if(active)lastGrowth=0;
       syncAudio();
     },
+    visit(id) {
+      if(!started || !full || !homeIds.includes(id) || id==="build")return;
+      const slot=saveState.jars.findIndex(j=>j.worldId===id);
+      if(slot>=0)switchJar(slot);
+    },
     access(value) {
       if(!started || full===value)return;
       full=value;
       endCarry();
       wildlife.hide();
-      if(!full && saveState.slot>1) switchJar(0);
-      else {refreshTray(); closeSheet();}
+      if(slotAccess(saveState.slot).kind==="paid") switchJar(0);
+      else {
+        refreshTray();
+        const kind=$("sheet").dataset.kind,scroll=$("sheet").scrollTop;
+        const refresh={menu:gardenMenu,shelf,journal,recipes,layouts,discoveries:discoveryMenu}[kind];
+        if(!$("veil").hidden && refresh){refresh();$("sheet").scrollTop=scroll;}
+        else closeSheet();
+      }
       toast(full?"All homes unlocked":"Woodland and Free Build are ready");
     },
     back(){
-      if(!$("veil").hidden)closeSheet();
+      if(!$("veil").hidden){
+        if($("back-menu"))$("back-menu").click();
+        else if($("keep-jar"))manageJar();
+        else closeSheet();
+      }
       else if(photo)$("photo-done").click();
       else if(relaxing)stopRelax();
       else if(replay)stopReplay();

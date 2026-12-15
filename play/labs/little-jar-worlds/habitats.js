@@ -1,5 +1,5 @@
 // Saved IDs are independent of physical slot numbers. An old slot >= 5 is a sandbox.
-const ids=["woodland","build","nook","bakery","hollow","stillwater","sunstone","cloud"];
+export const ids=["woodland","build","nook","bakery","hollow","stillwater","sunstone","cloud"];
 export function homeOf(j,i){
   const n=ids.indexOf(j?.worldId);
   return n<0?(i<5?i:1):n;

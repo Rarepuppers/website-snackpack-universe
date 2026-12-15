@@ -1,3 +1,4 @@
+import {visitorIncluded} from "./access.js";
 import {wildModel,newcomers} from "./fauna.js";
 import {companion} from "./companions.js";
 import {focus as destinations} from "./habitats.js";
@@ -293,7 +294,7 @@ export class Wildlife {
     if (e > (a === 1 ? 1.36 : 4)) this.action = -1;
   }
   update(dt, scene, journal, paused, announce) {
-    const possible = visitors.filter((v,i) => (this.full || i<4) && (!v.base || journal[v.base]) && eligible(v,scene.facts));
+    const possible = visitors.filter(v => visitorIncluded(v.id,this.full) && (!v.base || journal[v.base]) && eligible(v,scene.facts));
     if (paused) return;
     if (this.pin && possible.some(v => v.id === this.pin)) {
       if (this.guest) this.hide();

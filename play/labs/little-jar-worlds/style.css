@@ -162,9 +162,6 @@ body.relax :is(.tray,.top,.selbar) { display:none; }
 .thing { position:relative; }
 .thing small { position:absolute; top:3px; right:3px; border-radius:20px; padding:1px 5px; background:var(--moss-soft); }
 .sheet > * { flex-shrink:0; }
-.sheet[data-kind=menu] { display:grid; grid-template-columns:1fr 1fr; }
-.sheet[data-kind=menu] :is(h2,#shelf,.danger,.text) { grid-column:1/-1; }
-.sheet[data-kind=menu] button { font-size:14px; }
 .palette { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .palette button { border:1px solid var(--line); font-size:15px; color:#321d12; }
 #filters:empty { display:none; }
@@ -174,7 +171,6 @@ body.relax :is(.tray,.top,.selbar) { display:none; }
 #panorama { width:100%; height:auto; flex-shrink:0; border-radius:12px; }
 #save-shelf { color:var(--moss); font-weight:700; text-align:center; padding:10px; }
 .jar canvas { width:100%; height:100px; object-fit:contain; border-radius:12px; }
-.sheet[data-kind=menu] #life {grid-column:1/-1}
 .sheet[data-kind=life] {background:linear-gradient(#f9f4d9,#fffaf1 45%)}
 .pressed {border:1px solid #c7cbaa;border-radius:15px;background:#fffffa;padding:5px}
 .leaf-row {border:none;border-radius:12px;background:#fffdf5;width:100%;display:flex;gap:14px;align-items:center;text-align:left;font:inherit;padding:12px;color:#463626}
@@ -240,3 +236,27 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 }
 .rank-medal img {width:100%;height:100%;object-fit:contain;transform:scale(1.22)}
 .swatch.lens {display:grid;place-items:center;background:#e2eee6;color:#255944;font:bold 22px/1 system-ui}
+
+/* Garden navigation stays separate from the tools on the glass. */
+#sheet[data-kind=menu] { padding:14px; gap:9px; background:linear-gradient(#f4eed8,#fffaf1 45%); }
+.fern-banner {width:100%;aspect-ratio:1024/500;border-radius:15px}
+.jar-heading {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.jar-heading h2,#managed-name,#empty-name {overflow-wrap:anywhere;color:#354a25}
+.jar-heading .primary {flex:none}
+#sheet[data-kind=menu] :is(button,summary),.nature button {min-height:48px;font-size:15px;padding:9px;line-height:1.25}
+.menu-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.menu-pair button:last-child:nth-child(odd) {grid-column:1/-1}
+#sheet[data-kind=menu] h3 {margin:5px 0 0;color:#64563a;font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
+#next-garden {text-align:left;background:#e4eed4;border-color:#becfa5;color:#304622}
+#next-garden small,.nature small {display:block;margin:2px 0 5px}
+.ghost.offer-row {background:#ffedc7;color:#613a13;border-color:#e3bd74}
+#preferences {border-block:1px solid var(--line)}
+#preferences summary {cursor:pointer;font-weight:700}
+#preferences[open] {padding-bottom:10px}
+.nature {padding:12px;background:#f3ebd9;border-radius:16px}
+.nature div {display:flex;gap:4px}
+.nature button {flex:1;min-width:0;overflow-wrap:anywhere}
+#sheet .nature button[aria-pressed=true] {background:#385c24;color:white}
+#sheet button:focus-visible {outline:3px solid #396447;outline-offset:-3px}
+@media(max-height:680px),(orientation:landscape){.fern-banner{display:none}}
+@media(max-width:350px){#sheet[data-kind=menu] button,.nature button{padding:6px;font-size:14px}.jar-heading h2{font-size:20px}.nature{padding:6px}}

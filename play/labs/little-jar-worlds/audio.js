@@ -1,11 +1,14 @@
 // Procedural foley, weather and original music. Start only on a player gesture.
 let fx, ambience, melody;
 let mix = {};
+export function natureLevel(state) {
+  return state.noAmbience ? "Off" : state.nature === "Soft" ? "Soft" : "Normal";
+}
 export function settings(state) {
-  mix = {fx: !state.noEffects, ambience: !state.noAmbience, music: !state.noMusic};
+  mix = {fx: !state.noEffects, ambience: {Off:0,Soft:.25,Normal:1}[natureLevel(state)], music: !state.noMusic};
   if(!ctx) return;
   for(const [bus,enabled] of [[fx,mix.fx],[ambience,mix.ambience],[melody,mix.music]])
-    bus.gain.setTargetAtTime(enabled?1:0,ctx.currentTime,.018);
+    bus.gain.setTargetAtTime(Number(enabled),ctx.currentTime,bus===ambience ? .045 : .018);
 }
 let ctx = null, master = null, noise = null, pourGain = null, pourFilter = null, rainGain = null;
 export let muted = false;
@@ -18,7 +21,7 @@ function boot() {
   master = ctx.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ctx.destination);
   function channel(enabled) {
     const bus=ctx.createGain();
-    bus.gain.value=enabled===false?0:1;
+    bus.gain.value=Number(enabled ?? true);
     bus.connect(master);
     return bus;
   }
