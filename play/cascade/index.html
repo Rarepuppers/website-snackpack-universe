@@ -78,6 +78,12 @@ button.cs-next-box:disabled { cursor: default; opacity: 1; border-style: dashed;
 @media (max-width: 600px) and (max-height: 690px) {
   body:has(.game-stage) .page-hero { padding: 0; }
   body:has(.game-stage) .page-hero-card { padding-block: 2px; }
+  .cs-side .cs-next-box:last-child {
+    display: flex; justify-content: space-evenly; align-items: center; padding: 2px;
+  }
+  .cs-side .cs-next-box:last-child .cs-next-label { margin: 0; font-size: .62rem; }
+  .cs-next { padding-block: 1px; }
+  .cs-hold-state { margin-top: 3px; line-height: 1.15; }
   .game-stage { padding-block: 6px; }
   .game-stage .game-toolbar { gap: 5px; margin-bottom: 4px; }
   .game-stage .game-status { margin-block: 4px; }
