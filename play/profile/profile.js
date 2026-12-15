@@ -209,8 +209,32 @@
     });
   }
 
+  var keepingVersion = null;
+  function renderKeeping() {
+    var session = A.session();
+    show("pf-keeping", false);
+    keepingVersion = null;
+    if (!A.keeping) return;
+    A.keeping({action:"profile"}).then(function (x) {
+      if (session !== A.session() || !x.updated) return;
+      keepingVersion = {generation:x.generation,revision:x.revision};
+      var wins=0, plays=0;
+      x.records.forEach(function (row) { wins+=row.wins; plays+=row.plays; });
+      status("Last backup " + new Date(x.updated).toLocaleString() + " · Completed runs " + plays + " · Wins " + wins, "pf-keeping-status");
+      show("pf-keeping", true);
+    }).catch(function () { /* Profile and other games remain available. */ });
+  }
+  $("pf-keeping-delete").addEventListener("click", function () {
+    if (!keepingVersion || !confirm("Permanently delete your Keeping Up cloud save, results and achievements? Local saves stay on your devices.")) return;
+    A.keeping(Object.assign({action:"delete"},keepingVersion)).then(function () {
+      keepingVersion=null;
+      show("pf-keeping",false);
+      status("Keeping Up cloud data deleted.");
+    }).catch(function () { status("Refresh the profile and try again.", "pf-keeping-status"); });
+  });
   var atlasGeneration = null;
   function renderAtlas() {
+    renderKeeping();
     var session = A.session(), list = $("pf-atlas-stats");
     list.replaceChildren();
     show("pf-atlas-delete", false);
@@ -337,7 +361,7 @@
     A.signOut().then(function () { data = null; status("Signed out."); showSignedOut(); });
   });
   $("pf-delete").addEventListener("click", function () {
-    if (!window.confirm("Delete your profile? Your nickname, avatar, badges, Atlas save and play counts are removed for good.")) return;
+    if (!window.confirm("Delete your profile? Your nickname, avatar, badges, Atlas and Keeping Up cloud data and play counts are removed for good.")) return;
     A.deleteProfile().then(function () { welcomePending(false); data = null; status("Your profile has been deleted."); showSignedOut(); })
       .catch(function (error) { status(error.message); });
   });
