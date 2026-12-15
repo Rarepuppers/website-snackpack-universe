@@ -90,7 +90,7 @@
   function showSignedIn() {
     show("pf-signin", false); show("pf-soon", false); show("pf-blocked", false);
     show("pf-signed-in", true);
-    renderHeader(); renderWelcome(); renderSeat(); renderRecent(); renderName(); renderItems("avatar"); renderItems("badge"); renderProgress();
+    renderAtlas(); renderHeader(); renderWelcome(); renderSeat(); renderRecent(); renderName(); renderItems("avatar"); renderItems("badge"); renderProgress();
   }
 
   // First visit after making a profile: offer to keep or shuffle the starting name.
@@ -196,6 +196,50 @@
     });
   }
 
+  var atlasGeneration = null;
+  function renderAtlas() {
+    var session = A.session(), list = $("pf-atlas-stats");
+    list.replaceChildren();
+    show("pf-atlas-delete", false);
+    if (!A.atlas) { status("Refresh to load Atlas sync.", "pf-atlas-status"); return; }
+    A.atlas({action:"profile"}).then(function (response) {
+      if (session !== A.session()) return;
+      var x = response.snapshot;
+      atlasGeneration = response.generation;
+      if (!x) {
+        status("No cloud save yet. Open Atlas sync to bring your best score, daily results and passport here.", "pf-atlas-status");
+        return;
+      }
+      var counts = Object.values(x.countries);
+      var strong = counts.filter(function (v) {
+        return Math.round(100 * (0.7 * v[1] + 0.3 * v[2]) / v[0] * Math.min(1, v[0] / 5)) >= 60;
+      }).length;
+      var outlines = Object.values(x.outlines).filter(function (v) { return v[0]; });
+      var stats = [[x.best,"Best score"], [x.returns,"Daily return streak"], [outlines.length,"Outlines solved"],
+        [Object.keys(x.stamps).length + " / 8","Starter stamps"], [Object.keys(x.seals).length,"Passport seals"],
+        [Object.keys(x.achievements).length,"Achievements"], [counts.length,"Countries practised"], [strong,"At 60% mastery or higher"]];
+      stats.forEach(function (pair) {
+        var tile = document.createElement("div"), n = document.createElement("b"), label = document.createElement("span");
+        tile.className = "pf-stat"; n.textContent = pair[0]; label.textContent = pair[1];
+        tile.append(n,label); list.appendChild(tile);
+      });
+      status("Save updated " + new Date(response.updated).toLocaleString() + ". Daily streaks count completed days, even with breaks. Outline totals cover the latest 400 results.", "pf-atlas-status");
+      show("pf-atlas-delete", true);
+    }).catch(function () { status("Could not load Atlas progress. Refresh to retry.", "pf-atlas-status"); });
+  }
+  $("pf-atlas-delete").addEventListener("click", function () {
+    if (!atlasGeneration || !confirm("Delete the Atlas cloud save and disconnect all devices? Local progress will remain.")) return;
+    var button = this;
+    button.disabled = true;
+    A.atlas({action:"delete", generation:atlasGeneration}).then(function () {
+      atlasGeneration = null;
+      $("pf-atlas-stats").replaceChildren();
+      show("pf-atlas-delete",false);
+      status("Cloud save deleted. Devices must reconnect before syncing again.", "pf-atlas-status");
+    }).catch(function () { status("Could not delete the cloud save. Refresh and try again.", "pf-atlas-status"); })
+      .finally(function () { button.disabled = false; });
+  });
+
   function renderProgress() {
     var pr = data.progress, p = data.profile;
     var since = new Date(p.memberSince).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
@@ -270,7 +314,7 @@
     A.signOut().then(function () { data = null; status("Signed out."); showSignedOut(); });
   });
   $("pf-delete").addEventListener("click", function () {
-    if (!window.confirm("Delete your profile? Your nickname, avatar, badges and play counts are removed for good.")) return;
+    if (!window.confirm("Delete your profile? Your nickname, avatar, badges, Atlas save and play counts are removed for good.")) return;
     A.deleteProfile().then(function () { welcomePending(false); data = null; status("Your profile has been deleted."); showSignedOut(); })
       .catch(function (error) { status(error.message); });
   });

@@ -5,6 +5,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRoom, expired, identify, join, leave, openStatus, passTurn, playCards, say, sortHand, start, tick, viewFor } from "./room-logic.js";
 import { catalog } from "./catalog.js";
+import { atlas } from "./atlas.js";
 import { deleteUser, markPlayed, profile, publicIdentity, recordEvent, recordOnlineWin, signIn, signOut, updateProfile, userForSession, verifyGoogleToken } from "./accounts.js";
 
 const ORIGINS = new Set(["https://www.snackpackuniverse.com", "https://snackpackuniverse.com", "http://localhost:4191", "http://127.0.0.1:4173"]);
@@ -51,6 +52,10 @@ async function handle(request, env, url) {
   if (method === "POST" && path === "/auth/logout") { await signOut(env.DB, token); return json({}); }
   const user = await userForSession(env.DB, token);
   if (!user) return json({ error: "Signed out." }, 401);
+  if (method === "POST" && path === "/me/atlas") {
+    if (Number(request.headers.get("Content-Length")) > 65536) return json({error:"Save too large."},413);
+    return atlas(env.DB, user, (await body(request)) || {}, json);
+  }
   if (method === "GET" && path === "/me") return json(await profile(env.DB, user));
   if (method === "POST" && path === "/me") {
     const result = await updateProfile(env.DB, user, await body(request));

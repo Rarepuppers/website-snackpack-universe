@@ -16,6 +16,21 @@ A Cloudflare Worker (free plan) with:
   a salted hash of the Google account ID, a nickname picked from word lists, avatar,
   badge, unlocks, days played and per-game counts. No email, name or photo.
 
+## Optional Atlas saves
+
+The authenticated POST endpoint at `/me/atlas` accepts preview, sync, profile
+and delete actions. The frame at `/play/profile/atlas.html` only exposes
+preview and sync to the Atlas origin. The Arcade session stays on www.
+Apply migration 0002 before publishing the Worker. Each save has a generation
+so requests from unlinked devices cannot recreate a deleted save. Concurrent
+updates retry against the current revision.
+
+Keep `src/atlas-catalog.js` aligned with Atlas Quest’s roster, passport and
+achievement IDs. Version 1 stores dated rewards, country practice counts,
+best score and daily summaries. Each daily history retains 400 days.
+The first synced result wins on a shared day. The larger country sample
+wins, with correct and first-try counts breaking ties.
+
 ## Test
 
     node --test workers/arcade-rooms/test/

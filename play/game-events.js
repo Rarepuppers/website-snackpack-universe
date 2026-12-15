@@ -242,7 +242,7 @@
   function hub() {
     function slugOf(href) {
       var url = new URL(href, location.href);
-      if (url.pathname === "/atlas-quest/") return "atlas-quest";
+      if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
       var m = /^\/play\/([a-z0-9-]+)\/$/.exec(url.pathname);
       return m ? m[1] : "";
     }

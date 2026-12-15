@@ -69,6 +69,7 @@
         return api.remember(data);
       });
     },
+    atlas: function (body) { return request("/me/atlas", { method: "POST", body: body }); },
     me: function () { return request("/me").then(api.remember); },
     update: function (changes) { return request("/me", { method: "POST", body: changes }).then(api.remember); },
     signOut: function () {

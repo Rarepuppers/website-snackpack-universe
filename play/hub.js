@@ -34,7 +34,7 @@
 
   function slugFor(tile) {
     var url = new URL(tile.href, location.href);
-    if (url.pathname === "/atlas-quest/") return "atlas-quest";
+    if (url.origin === "https://atlas.snackpackuniverse.com" || url.pathname === "/atlas-quest/") return "atlas-quest";
     var match = url.pathname.match(/\/play\/([^/]+)\/?$/);
     return match ? match[1] : "";
   }
