@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Play Dribble Rush Online Free | Endless Soccer Runner, No Ads — SnackPack</title>
+<title>Play Dribble Rush Online Free | Endless Soccer Runner, No Ads</title>
 <meta name="description" content="Play Dribble Rush free in your browser — dodge defenders, hop sliding tackles, and see how far you can run. Sunday League, Cup Final and Extra Time modes. No ads, no sign-in, no download. From SnackPack Studios.">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/dribble-rush/">
 <meta name="theme-color" content="#1f8f77">
@@ -25,6 +25,8 @@
 .dr-stage { display: grid; place-items: center; }
 .dr-canvas {
   width: min(100%, 360px);
+  max-width: max(200px, calc((100svh - 156px) * 390 / 680));
+  scroll-margin-top: 72px;
   aspect-ratio: 390 / 680;
   border-radius: 16px;
   border: 3px solid #14502f;
@@ -604,6 +606,8 @@
       st.phase = "playing";
       statusEl.className = "game-status";
       statusEl.textContent = "Dodge, hop, and keep running!";
+      if (document.querySelector(".dr-actions").getBoundingClientRect().bottom > innerHeight)
+        canvas.scrollIntoView({ block: "start", behavior: "instant" });
       startLoop();
     }
   }

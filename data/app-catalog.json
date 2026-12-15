@@ -1,5 +1,14 @@
 [
   {
+    "slug": "little-jar-worlds",
+    "name": "Little Jar Worlds",
+    "category": "Games",
+    "comingSoon": true,
+    "image": "icon.png",
+    "pitch": "Grow moss, meet tiny visitors and decorate a terrarium with Fern.",
+    "free": "Play the Woodland garden for free."
+  },
+  {
     "slug": "snackpack-brain-games",
     "name": "Brain Games Vol 1",
     "category": "Brain Games",
@@ -28,6 +37,7 @@
   },
   {
     "slug": "tabletop-hole",
+    "searchDescription": "Grow a hole from crumb-sized to truck-sized in this ad-free arcade game. Play 12 Bakery Hills levels free and earn Zen play.",
     "name": "Tabletop Hole",
     "category": "Games",
     "play": "tabletophole",
@@ -39,6 +49,7 @@
   },
   {
     "slug": "pantry-ramparts",
+    "searchDescription": "Change the enemy route and defend your pantry from the Rat King in this ad-free tower defense game. Play six Bakery Hills battles free.",
     "name": "Pantry Ramparts",
     "category": "Games",
     "play": "pantryramparts",
@@ -61,6 +72,7 @@
   },
   {
     "slug": "whos-hiding",
+    "searchDescription": "Find the pink pig at the Harvest Fair in this hidden object game for iPhone and iPad. Try Daily Hunt and four Storybook hunts free. No ads.",
     "name": "Who’s Hiding?",
     "category": "Games",
     "play": null,
@@ -72,6 +84,7 @@
   },
   {
     "slug": "oven-to-order",
+    "searchDescription": "Run Mabel’s Bakery for free in this idle bakery game. Bake bread, stock shelves and hire helpers. No ads or subscriptions.",
     "name": "Oven to Order",
     "category": "Games",
     "play": null,
@@ -83,6 +96,7 @@
   },
   {
     "slug": "snack-karts",
+    "searchDescription": "Drift around kitchen counters in this ad-free kart racing game. Race four Kitchen Counter Cup tracks with two starter karts for free.",
     "name": "Snack Karts",
     "category": "Games",
     "play": null,
@@ -94,6 +108,7 @@
   },
   {
     "slug": "neat-pack",
+    "searchDescription": "Fit snacks into a bento box in this cozy 3D packing puzzle. Try 20 Morning Bento levels and the Daily Puzzle free. No ads or subscriptions.",
     "name": "Neat Pack",
     "category": "Games",
     "play": "neatpack",
@@ -137,6 +152,7 @@
   },
   {
     "slug": "snack-stacker",
+    "searchDescription": "Drop and merge matching snacks in an offline puzzle game with no ads. Try Classic, Arcade and Daily Drop free.",
     "name": "Snack Stacker",
     "category": "Games",
     "play": "snackstacker",
@@ -148,6 +164,7 @@
   },
   {
     "slug": "tilt-survivors",
+    "searchDescription": "Play a survival game with tilt or touch controls. Dodge crumbs and trigger snack trays in Classic and Bistro Counter for free. No ads or subscriptions.",
     "name": "Tilt Survivors",
     "category": "Games",
     "play": "tiltsurvivors",

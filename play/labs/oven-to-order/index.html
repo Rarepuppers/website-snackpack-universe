@@ -13,8 +13,8 @@
 <main id="game" aria-label="Oven to Order Bakery">
   <canvas id="scene" aria-label="Mabel’s Bakery floor"></canvas>
   <header class="masthead">
-    <div class="heading">
-      <span class="location">Oven to Order</span>
+    <div class="heading" id="shop-summary" role="button" tabindex="0" aria-label="Shop snapshot">
+      <span class="location">Oven to Order <i aria-hidden="true">▂▅▇</i></span>
       <h1>Mabel’s Bakery</h1>
     </div>
     <div class="top-actions">
@@ -28,6 +28,7 @@
     <nav class="quick" aria-label="Shop menus">
       <button id="map-open" type="button"><img src="./assets/webp/ui/map.webp" alt="">Map</button>
       <button id="daily-open" type="button"><img src="./assets/webp/ui/daily.webp" alt=""><span id="daily-title">Daily order</span></button>
+      <button id="desk-open" type="button" hidden>Desk</button>
       <button id="upgrades-open" type="button" hidden><img src="./assets/webp/ui/upgrade.webp" alt="">Upgrades</button>
     </nav>
   </header>
@@ -37,12 +38,15 @@
   <footer class="tray">
     <div id="owner" class="owner"><img src="./assets/webp/owners/mabel.webp" alt=""><span>Mabel Crumb</span></div>
     <div class="task">
-      <strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
-      <span id="detail">Walk to workstations to pick up or unload.</span>
+      <button type="button" id="guide-action"><span id="guide-mode"></span><strong id="instruction" aria-live="polite">Opening the Bakery…</strong>
+      <span id="detail">Walk to workstations to pick up or unload.</span></button>
       <span id="tray-load" hidden></span>
       <button type="button" id="tutorial-skip" hidden>Skip tutorial</button>
     </div>
-    <div class="stack-counter"><span>Tray</span><strong id="stack">0 / 6</strong></div>
+    <div class="stack-counter">
+      <button type="button" id="tray-open"><span>Tray ›</span><strong id="stack">0 / 6</strong></button>
+      <button type="button" id="guide-toggle" aria-expanded="true"><span id="guide-toggle-text">Hide ▾</span></button>
+    </div>
   </footer>
   <span id="player-tag" class="station-label player-tag" hidden aria-hidden="true">You</span>
   <span id="floor-cue" class="station-label floor-cue" hidden aria-hidden="true"></span>
@@ -62,6 +66,8 @@
     <div class="sheet-heading"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="secondary close" aria-label="Close">×</button></div>
     <div id="panel"></div>
   </dialog>
+  <div id="debit" hidden role="status"></div>
+  <button type="button" id="cancel-route" hidden>Cancel route</button>
   <div id="notice" class="notice" hidden role="status"></div>
 </main>
 <script type="module" src="./app.js"></script>

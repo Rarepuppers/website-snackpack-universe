@@ -396,7 +396,7 @@
 
   var preferredTheme = window.SnackPackStore && window.SnackPackStore.get("word_search", "mode");
   var theme = THEMES[preferredTheme] ? preferredTheme : "animals";
-  var grid, placements, cells, foundCount, total, solved;
+  var grid, placements, cells, foundCount, total, solved, foundPaths;
   var timer, seconds;
   var resume = null;
 
@@ -503,6 +503,7 @@
     });
     total = Object.keys(placements).length;
     foundCount = 0;
+    foundPaths = Object.create(null);
     foundEl.textContent = "0";
     totalEl.textContent = total;
   }
@@ -566,9 +567,10 @@
       if (w === str || w === rev) match = w;
     });
     if (!match) return;
-    if (cells[placements[match][0]].classList.contains("found-locked")) return;
-    placements[match].forEach(function (i) { cells[i].classList.add("found"); });
-    cells[placements[match][0]].classList.add("found-locked");
+    // Several words can start on the same letter. Score the word, not the cell.
+    if (foundPaths[match]) return;
+    foundPaths[match] = path.slice();
+    path.forEach(function (i) { cells[i].classList.add("found"); });
     var label = listEl.querySelector('[data-word="' + match + '"]');
     if (label && !label.classList.contains("done")) {
       label.classList.add("done");
@@ -683,16 +685,11 @@
   reset();
 
   function resumeVariant() { return (dailyActive ? "daily-" + dailySeed + "-" : "") + theme; }
-  function foundWords() {
-    return Object.keys(placements).filter(function (word) {
-      return cells[placements[word][0]] && cells[placements[word][0]].classList.contains("found-locked");
-    });
-  }
   function resumeState() {
     return {
       theme: theme, dailyActive: dailyActive, dailySeed: dailySeed,
       grid: grid.map(function (row) { return row.join(""); }),
-      placements: placements, found: foundWords(), seconds: seconds
+      placements: placements, found: Object.keys(foundPaths), foundPaths: foundPaths, seconds: seconds
     };
   }
   function validState(s) {
@@ -708,14 +705,21 @@
     placements = s.placements; seconds = Number(s.seconds) || 0;
     themeLabelEl.textContent = THEMES[theme].label;
     build(); renderList();
+    var legacyStarts = new Set();
     s.found.forEach(function (word) {
-      if (!Array.isArray(placements[word])) return;
-      placements[word].forEach(function (i) { if (cells[i]) cells[i].classList.add("found"); });
-      if (cells[placements[word][0]]) cells[placements[word][0]].classList.add("found-locked");
+      if (!Array.isArray(placements[word]) || foundPaths[word]) return;
+      // Old saves credited every word sharing a found start. Keep one per start.
+      var start = placements[word][0];
+      if (!s.foundPaths && legacyStarts.has(start)) return;
+      legacyStarts.add(start);
+      var path = s.foundPaths && s.foundPaths[word];
+      if (!Array.isArray(path)) path = placements[word];
+      foundPaths[word] = path;
+      path.forEach(function (i) { if (cells[i]) cells[i].classList.add("found"); });
       var label = listEl.querySelector('[data-word="' + word + '"]');
       if (label) label.classList.add("done");
     });
-    foundCount = s.found.length; foundEl.textContent = foundCount;
+    foundCount = Object.keys(foundPaths).length; foundEl.textContent = foundCount;
     solved = false; renderTime(); showBest();
     statusEl.textContent = "Puzzle resumed."; statusEl.className = "game-status";
     document.querySelectorAll(".seg [data-theme]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.theme === theme)); });

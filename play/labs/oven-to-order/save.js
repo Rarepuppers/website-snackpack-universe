@@ -1,3 +1,4 @@
+import {restoreKitchen,extra,menu} from './kitchen.js';
 import {restoreClub} from './workshop.js';
 import {leaveShift} from './shift.js';
 import { restoreFinish } from './finishes.js';
@@ -7,12 +8,12 @@ import { createGame, step, equipmentPrices, setLevel, items, inputLimit, outputL
 
 export const saveKey='oventoorder_save_v1';
 export const defaults={
-  marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
+  chatter:true,labels:'Full',marker:'Always',music:true,sounds:true,haptics:true,handed:'right',tapToMove:true,reduced:false,bigText:false,graphics:'auto',
 };
 const maxAway=4*60*60*1000;
-const persisted=['club','junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
+const persisted=['kitchen','club','junior','toaster','lost','menuSold','finish','cards','assistEnabled','training','items','boost','tick','rng','wallet','tills','sold','revenue','paid','padSpend','completed','firstPickup',
   'shopId','firstSale','batches','dispatches','lastDispatch','outfit','nextShopper','shopperSerial','rushUntil','nextRush','sales','stars','incomeTargetSince','order','upgrades','player','shoppers','helpers','breadLesson','firstShift','mabelOrder','service'];
-const stationFields=['level','inputs','ready','cycleAt','baking','stock'];
+const stationFields=['level','inputs','ready','cycleAt','duration','baking','stock'];
 
 export function dayKey(now) {
   const date=new Date(now);
@@ -47,6 +48,7 @@ export function snapshot(game,settings,previous,now=Date.now()) {
   return {
     version:1,revision:(previous?.revision ?? 0)+1,savedAt:Math.max(now,previous?.savedAt ?? now),
     settings:{...settings},
+    pinnedRecipe:game.kitchen.pins.length ? menu(game).find(r=>r.id===game.kitchen.pins[0])?.name : undefined,
     otherShops:previous?.otherShops ?? {},
     game:structuredClone({
       ...Object.fromEntries(persisted.map(key=>[key,game[key]===Infinity ? null : game[key]])),
@@ -138,11 +140,13 @@ function* replay(value,now,sliced) {
   state.training=clamp(state.training,4);
   state.assistEnabled=state.assistEnabled===true;
   restoreFinish(state,saved.game);
+  restoreKitchen(state,saved.game.kitchen);
   state.items=Object.fromEntries(Object.keys(items).map(id=>[id,clamp(state.items?.[id],2)]));
   const boost=state.boost;
   const left=clamp(boost?.left,Object.hasOwn(items,boost?.id) ? items[boost.id].ticks : 0);
   state.boost=left ? {id:boost.id,left} : null;
   for (const [id,station] of Object.entries(state.stations)) {
+    if(station.capacity)station.capacity+=extra(state,station);
     const prices=equipmentPrices(state,station);
     if (prices) setLevel(station,clamp(saved.game.stations?.[id]?.level,prices.length));
     for (const key of stationFields) {
@@ -172,6 +176,7 @@ function* replay(value,now,sliced) {
       }
     }
     state.order=order;
+    if(state.club.opening!=null)state.club.opening+=state.wallet-before;
     state.events.length=0;
     receipt={seconds,units:state.sold-sold,trucks:state.dispatches-trucks};
   }

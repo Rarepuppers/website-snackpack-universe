@@ -1,0 +1,28 @@
+/* Keep the reading column and the printed activity independent of app styling. */
+.field-guide { max-width: 56rem; margin: auto; padding: clamp(1rem,4vw,3rem); }
+.field-guide h1 { font-size: clamp(2.1rem,5vw,3.7rem); line-height: 1.07; margin: .4em 0; text-wrap: balance; }
+.field-guide h2, .guide-choice h2 { font-size: clamp(1.5rem,3vw,2rem); line-height: 1.2; margin: 0 0 .5em; }
+.field-guide p, .field-guide li, .guide-choice p { line-height: 1.65; margin: .6em 0; }
+.field-guide header { padding: 1.5rem 0; }
+.field-guide .eyebrow { letter-spacing: .06em; }
+.field-guide header img { float: right; margin: 0 0 1rem 1rem; width: clamp(4rem,13vw,7rem); border-radius: 22%; }
+.field-guide section { padding: 1.6rem 0; border-top: 1px solid var(--line); clear: both; }
+.field-guide li + li { margin-top: .8em; }
+.field-guide ol { padding-left: 1.5rem; }
+.field-guide summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+.field-guide a:not(.btn), .guide-choice a:not(.btn) { text-decoration: underline; text-underline-offset: .18em; }
+.field-guide .exercise { background: var(--accent-soft); padding: clamp(1rem,4vw,2rem); border-radius: 1.4rem; margin: .8rem 0 1.5rem; }
+.field-guide .scene { display:block; max-width:100%; max-height:26rem; margin: 1rem auto; border-radius:1rem; }
+.field-guide label { display:block; margin-block: .6rem; cursor:pointer; }
+.field-guide input { width:1.15em; height:1.15em; vertical-align:middle; accent-color:var(--accent); }
+.guide-choice { margin-block: 1.6rem; text-align: left; }
+.guide-choice .guide-options { display:flex; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-top:1rem; }
+.guide-choice .guide-options a { display:grid; justify-items:center; gap:.6rem; }
+.guide-choice .guide-options img { width:8rem; height:8rem; background:white; padding:.35rem; border-radius:.6rem; }
+.guide-choice [hidden] { display:none !important; }
+@media (max-width: 700px) { .guide-choice .guide-options img { display:none; } }
+@media print {
+  .field-guide * { color:black !important; }
+  .field-guide section { break-inside:avoid; }
+  .guide-choice, .field-guide .btn, .field-guide summary,body:has(.field-guide) :is(.topbar,.foot) { display:none; }
+}

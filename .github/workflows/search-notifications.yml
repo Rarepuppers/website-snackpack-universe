@@ -1,0 +1,28 @@
+name: Notify search engines
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/index.html'
+      - 'index.html'
+      - 'read/**/*.pdf'
+      - 'sitemap.xml'
+permissions:
+  contents: read
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check production files and submit changed public URLs
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: node scripts/notify-search-engines.mjs --deployed

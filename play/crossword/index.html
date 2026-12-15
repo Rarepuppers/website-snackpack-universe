@@ -21,6 +21,20 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
+<style>
+  @media (max-width: 700px) and (min-height: 480px) {
+    .cw-cluebar {
+      position: sticky;
+      top: var(--cw-header, 0px);
+      z-index: 10;
+      background: var(--surface-strong);
+      box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    }
+    .cw-cell { scroll-margin-top: calc(var(--cw-header, 0px) + 6rem); }
+    .cw-key { min-width: 0; padding-inline: 0; }
+    .cw-keyrow { gap: 3px; }
+  }
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -432,6 +446,12 @@
   var timeEl = document.getElementById("cw-time");
   var bestEl = document.getElementById("cw-best");
   var clueTextEl = document.getElementById("cw-cluetext");
+  var header = document.querySelector(".topbar");
+  if (header && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--cw-header", header.offsetHeight + "px");
+    }).observe(header);
+  }
   var acrossListEl = document.getElementById("cw-across");
   var downListEl = document.getElementById("cw-down");
   var newBtn = document.getElementById("cw-new");

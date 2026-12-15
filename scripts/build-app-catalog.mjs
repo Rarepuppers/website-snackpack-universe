@@ -4,17 +4,19 @@ const read = path => fs.readFileSync(path, 'utf8');
 const check = process.argv.includes('--check');
 const origin = 'https://www.snackpackuniverse.com';
 const counts = JSON.parse(read('data/game-counts.json')).brainGames;
-const apps = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
+const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g, (_, key) => {
   if (!counts[key]) throw Error(key);
   return counts[key];
 }));
+const apps = catalog.filter(a => !a.comingSoon);
+const upcoming = catalog.filter(a => a.comingSoon);
 const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const img = a => '/apps/' + a.slug + '/' + a.image;
 const playUrl = a => 'https://play.google.com/store/apps/details?id=com.snackpackuniverse.' + a.play;
-const bySlug = slug => apps.find(a => a.slug === slug);
+const bySlug = slug => catalog.find(a => a.slug === slug);
 const categories = [...new Set(apps.map(a => a.category))];
 for (const field of ['slug','apple','play']) {
-  const values = apps.map(a => a[field]).filter(Boolean);
+  const values = catalog.map(a => a[field]).filter(Boolean);
   if (new Set(values).size !== values.length) throw Error('Duplicate ' + field);
 }
 for (const slug of fs.readdirSync('apps')) {
@@ -65,15 +67,14 @@ const promise = `<section class="shell studio-promise">
   <h2>The SnackPack promise</h2>
   <p><strong>No ads, even in the free version.</strong> No banner ads or videos to watch between levels. Keep enjoying the free activities for as long as you like. One optional purchase per app unlocks more and supports our independent studio. No subscriptions.</p>
 </section>`;
-const cards = apps.map((a,i)=>`<article class="shop-card" data-category="${a.category}" aria-labelledby="title-${a.slug}">
+const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.comingSoon?' data-upcoming':''} data-category="${a.category}" aria-labelledby="title-${a.slug}">
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
     <h2 id="title-${a.slug}">${esc(a.name)}</h2>
     <p>${esc(a.pitch)}</p>
   </a>
-  <div class="shop-terms">Free to start · No ads</div>
-  ${buttons(a,'directory')}
-  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
+  <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
+${a.comingSoon?'':'  '+buttons(a,'directory')+'\n'}  <a class="shop-more" href="/apps/${a.slug}/" aria-label="Explore ${esc(a.name)}">What’s included →</a>
 </article>`).join('\n');
 const directory = `<div class="shell shop">
   <div class="shop-intro">
@@ -107,6 +108,9 @@ for (const [tag,store,slugs] of [['ios','apple',['whos-hiding','oven-to-order','
   }).join('\n'));
 }
 save('index.html',home);
+for (const a of upcoming) {
+  if (a.play || a.apple || !fs.existsSync('.'+img(a)) || !fs.existsSync('apps/'+a.slug+'/index.html')) throw Error(a.slug);
+}
 for (const a of apps) {
   const file = 'apps/'+a.slug+'/index.html';
   if (!fs.existsSync('.'+img(a)) || !(a.play||a.apple)) throw Error(a.slug);
@@ -133,7 +137,7 @@ for (const a of apps) {
   <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
 </div>`;
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));
-  const description=esc(a.pitch+' '+a.free+' No ads. Optional one-time unlock.');
+  const description=esc(a.searchDescription ?? (a.pitch+' '+a.free+' No ads. Optional one-time unlock.'));
   html=html.replace(/((?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g,(_,prefix)=>prefix+description)
     .replace(/((?:property|name)="(?:og:image|twitter:image)" content=")[^"]*/g,(_,prefix)=>prefix+origin+img(a));
   if (html.includes('<!-- store-schema -->')) {
@@ -144,4 +148,61 @@ for (const a of apps) {
     html=insert(html,'store-schema','<script type="application/ld+json">\n'+JSON.stringify(schema,null,2)+'\n</script>');
   }
   save(file,html);
+}
+
+// Keep the plain-text directory aligned with the store buttons and free tiers.
+const directoryNotes = catalog.map(a => {
+  const stores = [a.play && 'Google Play', a.apple && 'App Store'].filter(Boolean);
+  const availability = a.comingSoon ? 'Coming soon' : stores.join(' and ');
+  const summary = a.searchDescription || [a.pitch, !a.comingSoon && a.free].filter(Boolean).join(' ');
+  return `- [${a.name}](${origin}/apps/${a.slug}/) (${availability}). ${summary}`;
+});
+const notes = read('llms.txt');
+const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
+if (!section.test(notes)) throw Error('Missing llms.txt app directory');
+save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n'));
+
+// A guide recommends only a specific, available app. Use its catalog listing
+// and the existing store QR rather than a second copy of any destination.
+const guideApps = {
+  'free-printable-decodable-readers': ['snackpack-1-abcs-alphabet','printable'],
+  'phonics-sound-order-satpin': ['snackpack-1-abcs-alphabet','satpin'],
+  'offline-games-without-ads': ['snackpack-brain-games','offline'],
+  'thirteen-tien-len-rules': ['snackpack-brain-games-vol-2','rules'],
+  'play-thirteen-with-friends': ['snackpack-brain-games-vol-2','friends'],
+  'two-player-games-one-device': ['snackpack-brain-games-vol-2','shared'],
+  'tower-defense-without-subscriptions': ['pantry-ramparts','towers'],
+  'hidden-object-games-without-ads': ['whos-hiding','hunt']
+};
+const guideCopy = {
+  printable: ['Letter tracing after the story','For families who want to practise on a phone, SnackPack ABC includes six free First Letters sessions. Keep using the PDFs for free.'],
+  satpin: ['From letter cards to tracing','Use SnackPack ABC for six free First Letters sessions. Practise tracing with Ted-E-Bear, then try Pip Sits together.'],
+  offline: ['Take a collection offline','Brain Games Vol 1 keeps Solitaire, Sudoku and Mahjong together in one app. Every game has a free mode.'],
+  rules: ['Practise on Android','Play Standard Thirteen offline in Brain Games Vol 2. The optional unlock adds Classic. Keep the browser version for online tables.'],
+  friends: ['Practise solo between games','For offline practice on Android, Brain Games Vol 2 includes Standard Thirteen. Use the browser link above to play online with friends.'],
+  shared: ['Taking a trip with one Android phone?','Brain Games Vol 2 includes Table Tennis and Snakes and Ladders. Try a free mode in every game offline.'],
+  towers: ['Try the first six battles','Defend Bakery Hills for free in Pantry Ramparts. You can replay a battle to test a different route.'],
+  hunt: ['Try a hunt on iPhone or iPad','Start with Bakery Hills in Who’s Hiding? The Daily Hunt and four Storybook hunts are free.']
+};
+for (const [guide,[slug,code]] of Object.entries(guideApps)) {
+  const app = bySlug(slug);
+  if (!app || app.comingSoon) throw Error('Unavailable guide app: '+slug);
+  const [heading,summary] = guideCopy[code];
+  const file = 'guides/'+guide+'/index.html';
+  const options = ['apple','play'].filter(key=>app[key]).map(key=>{
+    const ios = key === 'apple';
+    const legacy = {braingames:'brain-games',braingames2:'brain-games-vol-2',abcalphabet:'abc-learn-to-read'}[app.play];
+    const qr = legacy ? 'qr-code-'+legacy+(ios?'-ios':'')+'.png' : slug+'-'+key+'.svg';
+    if (!fs.existsSync('assets/qrcodes/'+qr)) throw Error('Missing guide code '+qr);
+    const href = ios ? app.apple+'?pt=129847440&amp;ct=guide-'+code+'&amp;mt=8' : '/go/guide/'+guide+'/'+app.play+'/';
+    const label = ios ? 'App Store' : code==='printable' ? 'Try SnackPack ABC' : 'Google Play';
+    return `<a data-app="${slug}" data-platform="${key}" href="${href}"><span class="btn btn-primary">${label}</span><img width="128" height="128" loading="lazy" alt="" src="/assets/qrcodes/${qr}"></a>`;
+  });
+  const block = `<aside class="shell content-card guide-choice" data-guide="${code}">
+  <span class="eyebrow">Optional app · ${esc(app.name)}</span>
+  <h2>${esc(heading)}</h2>
+  <p>${esc(summary)} No ads. One optional purchase. <a href="/apps/${slug}/">See what’s included</a></p>
+  <div class="guide-options">${options.join('\n  ')}</div>
+</aside>`;
+  save(file,insert(read(file),'guide-app',block));
 }

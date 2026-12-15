@@ -9,7 +9,7 @@
       const name = card.querySelector('.shop-detail').textContent.toLowerCase().replace(/[’']/g,'');
       const badges = [...card.querySelectorAll('[data-platform]')];
       for (const badge of badges) badge.hidden = !!platform.value && badge.dataset.platform !== platform.value;
-      card.hidden = !badges.some(b=>!b.hidden) || (category.value && category.value!==card.dataset.category) ||
+      card.hidden = (!card.hasAttribute('data-upcoming') && !badges.some(b=>!b.hidden)) || (category.value && category.value!==card.dataset.category) ||
         !words.every(word=>name.includes(word));
       if (!card.hidden) count++;
     }

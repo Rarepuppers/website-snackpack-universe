@@ -1,7 +1,26 @@
-import {deliveryOptions,deliver,styles,equip,carrier,buildStage,projectName,projectCost,festivalItem,sponsor,sponsorship} from './workshop.js';
+import {campaign,campaignCost,deliveryOptions,deliver,styles,equip,carrier,buildStage,projectName,projectCost,festivalItem,sponsor,sponsorship} from './workshop.js';
 import {accept,advice,invite,offerText,partyMenu,shiftLabel,timedFocus} from './shift.js';
 import {focusOptions,current} from './service.js';
 import {goods,shopFor} from './data/shops.js';
+
+export function buildShortfall(state) {
+  const pad=shopFor(state).pads[state.paid];
+  return pad ? Math.max(0,Math.ceil(pad.cost-state.padSpend-state.wallet-1e-6)) : 0;
+}
+
+function breakdown(c,paragraph,price){
+  const m=c.report,p=c.previous;
+  if(!m)return;
+  const signed=n=>(n<0?'−':'+')+price(Math.round(Math.abs(n)));
+  if(p&&p.rush===m.rush&&!!p.boosted===!!m.boosted)paragraph('Sales change '+signed(m.cash-p.cash)+' from previous minute.');
+  else if(p)paragraph('Rush or boost changed. Compare again under similar conditions.');
+  if(Number.isFinite(m.net)){
+    const costs=Object.entries(m.spending??{}).map(([k,n])=>k+' '+price(Math.round(n)));
+    paragraph('Wallet change '+signed(m.net)+' · '+(costs.join(' · ')||'No spending'));
+  }
+  const missed=Object.entries(m.missed??{}).map(([k,n])=>(goods[k]||k)+' ×'+n);
+  if(missed.length)paragraph('Missed demand · '+missed.join(', '));
+}
 
 export function clubPanel(name,ctx,ui) {
   const {state:s,open,progress,shopAccess,commit,preview}=ctx;
@@ -11,7 +30,45 @@ export function clubPanel(name,ctx,ui) {
     fn();commit();open(to);
   },true).disabled=disabled;
   const plans=styles(s);
-  if(name==='deliveries') {
+  if(name==='snapshot'){
+    heading('Shop snapshot');
+    paragraph(shop.title+' · '+s.paid+'/'+shop.pads.length+' built · '+s.stars+'/3 stars','lead');
+    const m=c.report??c.minute;
+    const lost=m?.lost??0;
+    const sales=(m?.cash??0)+(c.report?0:s.kitchen.pendingCash??0);
+    row(c.report?'Last full minute':'Opening minute · '+(m?.seconds??0)+'s',
+      price(sales)+' in sales · '+lost+' missed'+(m?.rush?' · Rush':''),'art/'+(shop.dispatch?'dispatcher':'cashier'));
+    row('Cash · '+price(s.wallet),s.helpers.length+' mobile helpers · '+price(c.best)+' best minute','art/runner');
+    breakdown(c,paragraph,price);
+    if(pad){
+      const cost=Math.ceil(pad.cost-s.padSpend-1e-6),left=buildShortfall(s);
+      row('Next · '+pad.title,price(cost)+' remaining · '+(left>0?price(left)+' short':'Ready to build'),'upgrade');
+    }else row('Fully built','Try a commission or improve the equipment.','upgrade');
+    if(s.paid>=carrier(s)){
+      const pin=plans.find(v=>v.id===c.pin);
+      if(pin)row('Saving for '+pin.name,price(Math.max(0,pin.cost-s.wallet))+' left to save','cash');
+      if(m?.queue>5)paragraph('Review cashier training before attracting more customers.');
+      else if(lost)paragraph('Restock missed items before spending on local flyers.');
+      else if(!pad)button('Choose a renovation',()=>open('decorate'),true);
+    }
+    const issue=s.kitchen.warning;
+    const role=shop.dispatch?'dispatcher':issue?.name.includes('queue')?'cashier':'runner';
+    if(issue)row(role[0].toUpperCase()+role.slice(1)+' · '+issue.name,issue.tip,'art/'+role+'Talk');
+    else {
+      const tip=c.report?advice(s):s.paid<shop.cashierPad?
+        (shop.dispatch?'Load the dock and collect the payment at dispatch.':'Collect the notes at the register until you hire a cashier.'):
+        'Check the floor for bottlenecks. A full report arrives after one minute.';
+      const owner=row(shop.owner||'Mabel Crumb',tip);
+      owner.prepend(document.querySelector('#owner img').cloneNode());
+    }
+    if(s.firstShift!=='active'){
+      button('Floor check',()=>open('flow'));
+      button('Roster & training',()=>open('roster'),true);
+      button('Recent events',()=>open('recent'),true);
+      button('Shift report',()=>open('report'),true);
+    }
+    button('Back to shift',ctx.close,true);
+  } else if(name==='deliveries') {
     heading('Supply van');
     paragraph('Pickup is always free. Ingredient crates go straight into a machine. Ready stock earns cash only when sold.');
     const ticket=c.delivery;
@@ -27,6 +84,12 @@ export function clubPanel(name,ctx,ui) {
   } else if(name==='decorate') {
     heading('Decorate');
     paragraph(price(s.wallet)+' available · Free swaps after purchase');
+    if(s.paid>=12){
+      const fee=campaignCost(s);
+      row('Local flyers · '+price(fee),c.promotion?'Running · '+Math.ceil(c.promotion/30)+'s of active trade left':
+        (shop.dispatch?'25% faster dispatch':'25% faster arrivals')+' for 90s. Pauses during boosts and rushes. Sales depend on stock.','cash');
+      if(!c.promotion)act(s.boost||s.rushUntil>s.elapsed?'Wait for quiet trade':'Print flyers · '+price(fee)+' · '+price(Math.max(0,s.wallet-fee))+' left',()=>campaign(s),name,!!s.boost||s.rushUntil>s.elapsed||s.wallet<fee);
+    }
     button('Photo view',()=>preview(null),true);
     const goal=plans.find(v=>v.id===c.pin);
     if(goal)paragraph('Saving for '+goal.name+' · '+price(Math.max(0,goal.cost-s.wallet))+' to go');
@@ -78,13 +141,14 @@ export function clubPanel(name,ctx,ui) {
       const best=Object.entries(m.units).sort((a,b)=>b[1]-a[1])[0];
       for(const [title,r] of [['Last minute',m],['Previous minute',c.previous]]) if(r)
         row(title+(r.rush?' · Rush':''),price(r.cash)+' in sales · '+r.lost+' missed · '+r.travel+' crew walking seconds');
-      if(c.previous && c.previous.rush!==m.rush)paragraph('Rush conditions differed between minutes.');
+      breakdown(c,paragraph,price);
       paragraph('Best minute '+price(c.best)+(best?' · Leader '+goods[best[0]]+' ×'+best[1]:''));
     }
     if(c.fastest)paragraph('Fastest crew handoff · '+(c.fastest/30).toFixed(1)+'s');
     if(current(s))paragraph('Visitor · '+current(s).title);
     if(c.focus) act('Return to Auto · '+shiftLabel(s),()=>timedFocus(s,null));
     for(const key of focusOptions(s))act('Prioritize '+(goods[key]??key)+' · 60s',()=>timedFocus(s,key));
+    button('Floor check',()=>open('flow'),true);
     button('Check stock',()=>open('equipment'),true);
     if(s.paid>=carrier(s))button('Decorate',()=>open('decorate'),true);
     for(const tip of c.tips)paragraph(tip);
@@ -96,18 +160,24 @@ export function clubPanel(name,ctx,ui) {
     if(c.offer){
       const o=c.offer;
       paragraph(offerText(o));
-      act('Accept order',()=>accept(s,o.id),name,!!c.party);
-      act('Decline order',()=>c.offer=c.card=null);
+      button('Accept order',()=>{
+        if(!accept(s,o.id)){paragraph('Another task is active. Finish it first.');return;}
+        commit();ctx.close();ctx.feedback('✓ Accepted · '+shiftLabel(s),true);
+      });
+      button('Decline order',()=>{
+        if(c.offer!==o)return;
+        c.offer=c.card=null;commit();ctx.close();ctx.feedback('Order declined · No penalty',false);
+      },true);
     } else if(!c.contract && !c.party) {
       const wait=Math.max(0,Math.ceil((c.nextShow-c.clock)/30));
       if(s.stars>=2)act('Invite showcase'+(wait?' · '+wait+'s':''),()=>invite(s,'show'),name,!!wait);
       else paragraph('Reach two stars for a showcase invitation.');
     }
-    if(c.contract)paragraph(offerText(c.contract));
+    if(c.contract)paragraph(offerText(c.contract)+' · Ordinary checkout sales only. Critic bonuses, group and counter orders are excluded.');
     paragraph('Groups served · '+c.parties+' · Order and group tips '+price(c.bonus));
     if(c.medals.length)paragraph('Badges · '+c.medals.join(' · '));
     if(s.shopId==='bakery')act('Flour spills · '+(c.mishaps?'On':'Off'),()=>{c.mishaps=!c.mishaps;c.spill=0;});
   } else return false;
-  if(name!=='photo')button('Back to pause',()=>open('pause'),true);
+  if(name!=='photo'&&name!=='snapshot')button('Back to pause',()=>open('pause'),true);
   return true;
 }

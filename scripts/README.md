@@ -15,7 +15,7 @@ publication evidence from a fresh comparison against the app checkout.
 | `build-go-links.mjs` | Generates the `/go/<surface>/<campaign>/<app>/` interstitials that make outbound Play clicks countable, and points every store link on the site at one | After adding an app, a page, or any Play link. `--check` to fail instead of fix — that form runs in CI |
 | `build-newsletter-cta.mjs` | Inserts the Brevo email-signup block on every app page — the only capture point readers of those pages ever see | After adding an app page. `--check` to fail instead of fix — that form runs in CI |
 | `check-live.mjs` | Asks the **deployed** origin whether every asset the repo declares actually resolves: manifest icons, the `sw.js` `SHELL` array, every `og:image`/`twitter:image` | **After every deploy.** `check-site.mjs` validates the repo against itself and so cannot catch a file that was built but never committed |
-| `notify-search-engines.mjs` | Submits `sitemap.xml` to Google via the Search Console API, and pushes URLs to Bing/Yandex via IndexNow | **After every deploy**, once `check-live.mjs` passes |
+| `notify-search-engines.mjs` | Submits `sitemap.xml` to Google via the Search Console API, and pushes URLs to Bing/Yandex via IndexNow | Automatic IndexNow on main. Use the local command for direct Google and Bing submissions after live checks. |
 | `report-referrals.mjs` | Reports who sends traffic here, separating **AI assistants** (ChatGPT, Claude, Perplexity, Gemini…) from search, direct and known bots. Search Console cannot see referrals at all | Monthly, and whenever deciding if more guide pages are worth building |
 | `read-site-events.mjs` | Summarises the anonymous GoatCounter counts (game starts, wins, dailies, friend tables, play-time bands, Honduras share; book starts/finishes; hub clicks). Key: the "### read access" section of `~/billing/goatcounter.txt`, or `GOATCOUNTER_TOKEN` | When reading the arcade plan's measurements, e.g. `--from 2026-11-26 --to 2026-12-10` |
 
@@ -179,6 +179,15 @@ or point `CF_ENV_FILE` at another env file. A missing token reports *skipped* an
 exits 0 — never a zero, because a zero here is a finding and a fake one is a lie.
 
 ## Telling search engines something shipped
+
+The **Notify search engines** workflow checks new sitemap entries and changed
+HTML and PDF files on pushes to main. It waits for matching live files before
+sending the URLs to IndexNow. Inspect failed runs for stale files or a newer
+deployment. Google reads the existing sitemap. The workflow never uploads
+local credentials or uses the direct Bing quota. To preview a committed change,
+run `PREVIOUS_SHA=$(git rev-parse HEAD^) node scripts/notify-search-engines.mjs --deployed --dry-run`.
+
+For a local submission to all three channels, pass the affected URLs.
 
 ```bash
 node scripts/notify-search-engines.mjs                 # sitemap + every URL
@@ -417,3 +426,23 @@ Styling uses theme tokens only (`--surface-strong`, `--ink`, `--bg-soft`), so
 background and text move together across cream/dark/light. Pinning a literal
 background while letting text follow the theme is exactly the bug
 `check-contrast.mjs` exists to catch.
+
+## Discovery through to sales
+
+Run `npm run report:discovery` locally from the website checkout. The report
+uses the existing Cloudflare, GoatCounter and monitor credentials. Set
+`SNACKPACK_UNIVERSE_DIR` to the parent monorepo in a standalone checkout.
+Use `-- --scorecard=/private/path/scorecard.txt` to reuse the stdout of
+`scorecard.py --days 28 --no-save`. Keep all reports outside the published site.
+
+For Bing Webmaster Tools choose AI Performance, 30 days, Pages. Supply
+`--citations=/private/path/bing.json` with from and to dates, numeric total,
+and a pages array of objects with page and citations fields. Preserve the
+source dates and label partial tables. A citation may generate no clicks.
+Compare trends within each source. A visit, game start, store click, first
+download and purchase can all represent different people.
+
+Apple campaign tags start with guide- followed by the short code in
+build-app-catalog.mjs. Play uses the guide slug as the campaign. QR scans
+use the existing app codes. The report contains no visitor IDs. Small counts,
+opt-outs and delayed store reports make per-source sales estimates unreliable.

@@ -222,7 +222,16 @@ const since = new Date(now.getTime() - DAYS * 864e5);
 const prevSince = new Date(now.getTime() - 2 * DAYS * 864e5);
 
 try {
-  if (HOST_FILTER) {
+  if (process.argv.includes("--discovery")) {
+    const current = await referrers(tok, since, now);
+    const sources = {};
+    for (const [host,n] of current) {
+      if (!isAssistant(host) || isBot(host)) continue;
+      const rows = await pagesFor(tok,host,since,now);
+      sources[host] = {views:n, pages:rows.map(r=>[r.dimensions.requestPath,r.count])};
+    }
+    console.log(JSON.stringify(sources));
+  } else if (HOST_FILTER) {
     const rows = await pagesFor(tok, HOST_FILTER, since, now);
     console.log(`Pages referred by ${HOST_FILTER}, last ${DAYS}d:\n`);
     if (rows.length === 0) console.log("  (none)");

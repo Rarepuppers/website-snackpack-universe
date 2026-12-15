@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
+import {createGame,hireJunior,step} from '../engine.js';
+import {defaults,snapshot} from '../save.js';
+const {chromium}=createRequire(resolve(process.env.PLAYWRIGHT_HOME??'../../..','package.json'))('playwright');
+const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=metal']});
+const [file,dir]=process.argv.slice(2);
+try{
+  for(const [width,height] of [[360,640],[768,1024]]){
+    const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(5500);
+    const s=createGame();
+    Object.assign(s,{paid:4,wallet:70,firstShift:'complete',nextShopper:500});
+    hireJunior(s);step(s);
+    await p.goto(pathToFileURL(resolve(file)).href);
+    await p.evaluate(save=>window.ovenStart(true,save,'QA'),snapshot(s,{...defaults,bigText:true,handed:'left'}));
+    const tap=id=>p.locator('#'+id).tap();
+    const btn=name=>p.getByRole('button',{name,exact:true}).tap();
+    const shot=id=>p.screenshot({path:resolve(dir,'tools-'+width+'-'+id+'.png')});
+    await p.waitForSelector('#guide-mode:not(:empty)');
+    if(await p.locator('#pause-sheet').isVisible())await tap('sheet-close');
+    await tap('tray-open');
+    assert.ok((await p.locator('#panel').innerText()).includes('0 / 6 carried · 6 free'));
+    await shot('tray');
+    await btn('Run once');
+    await p.locator('#cancel-route').waitFor();
+    await tap('cancel-route');
+    await tap('shop-summary');
+    await btn('Roster & training');
+    assert.match(await p.locator('#panel').innerText(),/1 \/ 3 hired/);
+    assert.ok((await p.locator('#panel').innerText()).includes('Waiting for bread from an oven'));
+    await shot('staff');
+    await btn('Locate Pip');
+    await p.locator('#station-pin:visible').waitFor();
+    await tap('upgrades-open');
+    await btn('Upgrade · $45');
+    assert.match(await p.locator('#debit').innerText(),/−\$45/);
+    await shot('spent');
+    await tap('sheet-close');
+    await tap('shop-summary');await btn('Recent events');
+    assert.match(await p.locator('#panel').innerText(),/Tray capacity L1/);
+    assert.deepEqual(errors,[]);
+    console.log(width,'passed');
+    await p.close();
+  }
+}finally{await browser.close();}

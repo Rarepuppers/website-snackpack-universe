@@ -34,7 +34,7 @@ export function finishAction(s,action,id,limit) {
   const p=s.player, job=s.finish;
   if (action==='start') {
     const slot=carried(p,r.base);
-    if (job || !slot) return false;
+    if (job || s.kitchen.job || !slot) return false;
     if (!--slot.count) {
       if (slot===p) Object.assign(p,p.pouch ?? {item:null,count:0});
       p.pouch=null;
@@ -54,7 +54,11 @@ export function finishAction(s,action,id,limit) {
     else if (p.count) p.pouch={item:r.base,count:1};
     else Object.assign(p,{item:r.base,count:1});
   } else if (action==='sell' && !job.left && !job.returning) {
-    const value=premium(s,r);
+    const value=saleValue(s,r);
+    if(s.club.vip===id){
+      if(!s.club.stamps.includes(id))s.club.stamps.push(id);
+      s.club.vip=null;s.club.visitLeft=0;
+    }
     s.wallet+=value;
     s.revenue+=value;
     s.sold++;
@@ -63,3 +67,23 @@ export function finishAction(s,action,id,limit) {
   s.finish=null;
   return true;
 }
+
+export const visitors={
+  bakery:{id:'ribbon',name:'Rosie Pop',role:'Circus baker',line:'A berry ribbon for the big top!'},
+  diner:{id:'crunch',name:'Hugo Vale',role:'Theatre owner',line:'Cocoa crunch for opening night, please!'}
+};
+export function featured(s){
+  const guest=visitors[s.shopId],c=s.club;
+  if(!guest||s.club.pending||!s.cards.length||c.clock<c.nextGuest||c.vip||c.party||c.contract||c.offer||c.spill||s.kitchen.challenge||
+    s.service.active||s.finish||s.kitchen.job||s.rushUntil>s.elapsed||s.nextRush-s.elapsed<91)return;
+  return menuFor(s).find(r=>r.id===guest.id);
+}
+export function inviteGuest(s){
+  const r=featured(s);
+  if(!r)return false;
+  s.club.vip=r.id;
+  s.club.visitLeft=2700;
+  s.club.nextGuest=s.club.clock+9000;
+  return true;
+}
+export const saleValue=(s,r)=>Math.round(premium(s,r)*(s.club.vip===r.id?1.5:1));

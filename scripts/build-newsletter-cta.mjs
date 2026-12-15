@@ -44,8 +44,8 @@ const ACTION =
 // now has the general newsletter block like every other app.
 const releaseAlerts = {};
 
-// This prelaunch app page provides product and support information only.
-const appPagesWithoutSignup = new Set(["pantry-ramparts"]);
+// These pages provide product and support information without an email form.
+const appPagesWithoutSignup = new Set(["pantry-ramparts", "little-jar-worlds"]);
 
 function releaseBlock({name, form, privacy}) {
   return `${OPEN}

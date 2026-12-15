@@ -1,5 +1,16 @@
 import {shopFor} from './data/shops.js';
 
+const observers=new WeakMap();
+export function observeSpend(s,fn){observers.set(s,fn);}
+export function spend(s,cost,category,label=category){
+  const c=s.club;
+  c.opening??=s.wallet;
+  c.spending??={};
+  c.spending[category]=(c.spending[category]||0)+cost;
+  s.wallet-=cost;
+  if(cost>0)observers.get(s)?.(cost,category,label);
+}
+
 const catalog={
   bakery:[
     ['basil','Basil planter','window',35,7],['stripe','Striped shelf liner','counter',50,7],['recipe','Framed recipe','wall',75,7],
@@ -11,6 +22,29 @@ const catalog={
   diner:[['check','Checkerboard booth','counter',65,6],['jukebox','Cherry jukebox','wall',700,11],['lights','Popcorn marquee','sign',7200,24]],
   depot:[['barrier','Planter barriers','entrance',75,6],['truck','Sunset truck livery','counter',1500,12],['clock','Departure clock','sign',18000,24]]
 };
+for(const [shop,rows] of Object.entries({
+  bakery:['Herb boxes','Stained-glass menu','Striped patio shade','Copper lettering'],
+  diner:['Neon cup','Booth upholstery','Scooter sign','Star marquee'],
+  depot:['Loading flags','Painted shutters','Route mural','Illuminated dispatch board']
+}))rows.forEach((name,i)=>catalog[shop].push([shop+i,name,['window','wall','entrance','sign'][i],
+  [1,3,6,10][i]*shopFor({shopId:shop}).bonusTarget,[7,10,14,16][i]]));
+for(const [shop,[a,b,c,d]] of Object.entries({
+  bakery:['Honey mosaic','Rose terrazzo','Orchard morning','Lavender sunset'],
+  diner:['Cherry checker','Mint diamonds','Sunset strip','Midnight skyline'],
+  depot:['Harbour slate','Amber loading bays','Coastal freight','Blue hour docks']
+})){
+  const unit=shopFor({shopId:shop}).bonusTarget;
+  catalog[shop].unshift(['tileA',a,'floor',3*unit,8],['tileB',b,'floor',10*unit,12],
+    ['sceneA',c,'background',10*unit,12],['sceneB',d,'background',25*unit,16]);
+}
+export const campaignCost=s=>Math.ceil(shopFor(s).bonusTarget*.12);
+export function campaign(s){
+  const c=s.club,fee=campaignCost(s);
+  if(s.paid<12||s.wallet<fee||c.promotion||s.boost||s.rushUntil>s.elapsed||s.firstShift==='active')return false;
+  spend(s,fee,'Marketing','Local flyers');
+  c.promotion=2700;
+  return true;
+}
 export const carrier=s=>Math.min(...shopFor(s).helpers.map(h=>h.pad));
 export const projectName={bakery:'Community bake sale',diner:'Cinema night',depot:'Festival convoy'};
 export const projectCost=s=>[15000,30000,45000][s.club.stage]*(s.shopId==='depot'?2:1);
@@ -29,7 +63,7 @@ export function equip(s,id,slot) {
   if (!style || style.lock) return false;
   if (!c.owned.includes(id)) {
     if (s.wallet<style.cost) return false;
-    s.wallet-=style.cost;
+    spend(s,style.cost,'Decor');
     c.owned.push(id);
   }
   c.look[style.slot]=id;
@@ -39,7 +73,7 @@ export function equip(s,id,slot) {
 export function buildStage(s,expected) {
   const price=projectCost(s);
   if (s.stars!==3 || expected!==s.club.stage || !price || s.wallet<price) return false;
-  s.wallet-=price;
+  spend(s,price,'Projects');
   s.club.stage++;
   return true;
 }
@@ -56,12 +90,12 @@ export function sponsor(s,expected) {
     if (t.dispatch && !t.stock) t.cycleAt=0;
     left-=n;
   }
-  s.wallet-=price;
+  spend(s,price,'Festival');
   c.plaques++;
   return true;
 }
 export function clubState() {
-  return {fastest:0,delivery:0,nextDrop:3600,lastDrop:null,pending:false,owned:[],look:{},pin:null,stage:0,plaques:0,parties:0,wave:0,clock:0,spill:0,
+  return {tracked:null,vip:null,visitLeft:0,nextGuest:0,stamps:[],promotion:0,fastest:0,delivery:0,nextDrop:3600,lastDrop:null,pending:false,owned:[],look:{},pin:null,stage:0,plaques:0,parties:0,wave:0,clock:0,spill:0,
     mishaps:true,staff:null,oven:null,party:null,offer:null,contract:null,medals:[],tips:[],
     card:null,lastCard:-2700,nextOffer:9000,nextSpill:6600,nextShow:0,minute:null,
     report:null,previous:null,best:0,focus:null,bonus:0};
@@ -75,6 +109,16 @@ export function restoreClub(s,raw) {
     else if (typeof value==='number') {if(Number.isSafeInteger(v)&&v>=0)c[key]=v;}
     else if (value===null && (typeof v==='string'||v && typeof v==='object')) c[key]=v;
   }
+  if(Number.isFinite(raw.opening)&&raw.opening>=0)c.opening=raw.opening;
+  c.spending={};
+  for(const key of ['Equipment','Training','Construction','Decor','Festival','Projects','Marketing']){
+    const n=raw.spending?.[key];
+    if(Number.isFinite(n)&&n>0)c.spending[key]=n;
+  }
+  c.promotion=Math.min(2700,c.promotion);
+  c.visitLeft=Math.min(2700,c.visitLeft);
+  if(!c.visitLeft||c.vip!==({bakery:'ribbon',diner:'crunch'})[s.shopId])c.vip=null;
+  if(!Object.hasOwn(shopFor(s).prices,c.tracked))c.tracked=null;
   c.pending=raw.pending===true;
   c.mishaps=raw.mishaps!==false;
   c.stage=Math.min(3,c.stage);

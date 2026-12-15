@@ -572,7 +572,7 @@
     ball = { x: W / 2, y: 334 };
     roundStart = performance.now();
     statusEl.className = "game-status";
-    statusEl.textContent = "Shot " + shot + ": read the striker and dive.";
+    statusEl.textContent = "Shot " + shot + " · Lean " + label(current.clueDir) + " · Watch for a fake!";
     setPad(true);
     draw();
     tickMeter();
@@ -636,7 +636,7 @@
     }
     updateReadout();
     renderHistory();
-    setTimeout(function () {
+    timer = setTimeout(function () {
       shot++;
       startShot();
     }, 850);
@@ -662,10 +662,10 @@
         y: fromBall.y + (toBall.y - fromBall.y) * ease - Math.sin(t * Math.PI) * 24
       };
       draw();
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1) raf = requestAnimationFrame(step);
       else done();
     }
-    requestAnimationFrame(step);
+    raf = requestAnimationFrame(step);
   }
 
   function finish() {
@@ -733,18 +733,35 @@
     }
   }
 
+  function drawLean(shift) {
+    if (!current || busy) return;
+    // The marker shows the same fallible clue as the pose, never the actual shot.
+    ctx.save();
+    ctx.translate(W / 2, 284);
+    ctx.rotate(Math.atan2(-28, shift));
+    var length = Math.hypot(shift, 28);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length, 0);
+    ctx.moveTo(length - 11, -9);
+    ctx.lineTo(length, 0);
+    ctx.lineTo(length - 11, 9);
+    ctx.strokeStyle = "#142d35";
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.strokeStyle = "#ffed94";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawStriker() {
     var clue = current ? current.clueDir : "C";
     var clueShift = current ? (clue === "L" ? -current.clue : clue === "R" ? current.clue : 0) : 0;
     if (window.SnackSoccerAssets && window.SnackSoccerAssets.drawActor(ctx, "striker", W / 2 + clueShift * 0.22 - 54, 269, 108, 108, clueShift / 540)) {
-      if (current && !busy) {
-        ctx.strokeStyle = "rgba(255,255,255,0.72)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(W / 2, 284);
-        ctx.lineTo(W / 2 + clueShift, 256);
-        ctx.stroke();
-      }
+      drawLean(clueShift);
       return;
     }
     ctx.save();
@@ -760,14 +777,7 @@
     ctx.fillRect(-15, 8, 10, 30);
     ctx.fillRect(5, 8, 10, 30);
     ctx.restore();
-    if (current && !busy) {
-      ctx.strokeStyle = "rgba(255,255,255,0.72)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(W / 2, 284);
-      ctx.lineTo(W / 2 + clueShift, 256);
-      ctx.stroke();
-    }
+    drawLean(clueShift);
   }
 
   function drawKeeper() {
