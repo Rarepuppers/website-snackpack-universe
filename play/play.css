@@ -1025,7 +1025,7 @@ button.th-card.is-selected {
   border-radius: 3px;
   padding: 0 1px;
 }
-.sl-sq--alt .sl-num { background: #e3d3bf; }
+.sl-sq--alt .sl-num { background: #e3d3bf; color: #39251b; }
 .sl-slide .sl-num { background: #145b45; color: white; }
 .sl-climb .sl-num { background: #914216; color: white; }
 .board-icon {
