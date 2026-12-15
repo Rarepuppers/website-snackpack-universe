@@ -2453,7 +2453,7 @@ function frame(now) {
     document.body.classList.toggle("leaf-edge",!!(s?.mode&&s.border&&!s.plain&&s.view!==2));
   }
   drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall);
-  stage.render();
+  stage.render(pacing?.refreshShadow(now));
   if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
   // frame timing

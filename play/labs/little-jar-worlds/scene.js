@@ -417,7 +417,7 @@ export class Stage {
     if (on && !this.rtMain) this.buildPost();
     this.post = on;
     this.dpr = this.renderScale();
-    this.renderer.shadowMap.autoUpdate=!on;
+    this.renderer.shadowMap.needsUpdate=true;
     this.setGlassMode(on); // the refracting glass only works with the render targets
     this.resize();
   }
@@ -621,12 +621,13 @@ export class Stage {
     this.fliesPts.geometry.attributes.position.needsUpdate = true;
   }
 
-  render() {
+  render(refreshShadow = true) {
     const r = this.renderer, cam = this.camera;
     r.info.reset();
+    r.shadowMap.autoUpdate = false;
+    if (refreshShadow || !this.sun.shadow.map) r.shadowMap.needsUpdate = true;
     if (!this.post) { cam.layers.set(0); r.setRenderTarget(null); r.render(this.scene, cam); return; }
     // 1) everything but the front glass
-    r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     cam.layers.set(0);
     r.setRenderTarget(this.rtMain); r.render(this.scene, cam);
     // 2) gather nearby colour and occlusion before glass refraction

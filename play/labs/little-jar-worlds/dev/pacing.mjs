@@ -2,6 +2,17 @@ import assert from 'node:assert/strict';
 import {gardenPacing} from '../pacing.js';
 
 for(const hz of [60,90,120]){
+  for(const covered of [true,false]){
+    const idle=gardenPacing(0);
+    let updates=0;
+    for(let i=0;i<2*hz;i++){
+      const t=7000+i*1000/hz;
+      if(idle.draw(t,false,covered)&&idle.refreshShadow(t))updates++;
+    }
+    assert.equal(updates,covered?20:30);
+    assert.ok(idle.draw(8999,true,covered)&&idle.refreshShadow(8999));
+    assert.ok(idle.draw(12000,false,covered)&&idle.refreshShadow(12000));
+  }
   const clock=gardenPacing(0);
   const count=(start,seconds,interactive=false,covered=false)=>{
     let draws=0;
