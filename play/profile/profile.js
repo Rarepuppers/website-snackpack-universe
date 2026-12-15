@@ -66,6 +66,16 @@
     });
   }
 
+  $("pf-copy-link").addEventListener("click", async function () {
+    var url = document.querySelector('link[rel="canonical"]').href;
+    try {
+      await navigator.clipboard.writeText(url);
+      status("Link copied. Paste it into your regular browser.", "pf-copy-status");
+    } catch (error) {
+      status("Copy this address into your browser: " + url, "pf-copy-status");
+    }
+  });
+
   var googleLoading = false;
   function loadGoogle() {
     if (googleLoading) return;
@@ -75,6 +85,7 @@
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.onload = function () {
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) { script.onerror(); return; }
       status("", "pf-signin-status");
       google.accounts.id.initialize({
         client_id: cat.googleClientId,
@@ -86,16 +97,21 @@
             if (result.created) welcomePending(true);
             showSignedIn();
             if (result.created) window.scrollTo({ top: $("pf-signed-in").offsetTop - 80, behavior: "smooth" });
-          }).catch(function (error) { status(error.message, "pf-signin-status"); });
+          }).catch(function (error) { status(error.message + " Try again or open this page in your regular browser.", "pf-signin-status"); });
         },
         auto_select: false,
+        button_auto_select: false,
         context: "signin",
         itp_support: true
       });
       $("pf-google-button").innerHTML = "";
-      google.accounts.id.renderButton($("pf-google-button"), { theme: "outline", size: "large", text: "signin_with", shape: "pill" });
+      google.accounts.id.renderButton($("pf-google-button"), { theme: "outline", size: "large", text: "signin_with", shape: "pill",
+        click_listener: function () {
+          status("Choose an account in the Google window. If it doesn’t open, copy the profile page link and try your regular browser.", "pf-signin-status");
+        }
+      });
     };
-    script.onerror = function () { googleLoading = false; status("Google sign-in couldn't load. Check your connection and try again.", "pf-signin-status"); };
+    script.onerror = function () { googleLoading = false; status("Google sign-in couldn’t load. Check your connection or open this page in your regular browser.", "pf-signin-status"); };
     document.head.appendChild(script);
   }
 
