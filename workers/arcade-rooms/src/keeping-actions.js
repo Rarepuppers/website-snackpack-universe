@@ -5,6 +5,28 @@ export function isSaveAction(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const a = value;
     const fields = {
+        cityLife: {
+            choice: (v)=>[
+                    'Courier',
+                    'Repairs',
+                    'Bakery',
+                    'order',
+                    'contract',
+                    'cooperative',
+                    'mentor',
+                    'gear',
+                    'Dog',
+                    'Cat',
+                    'Fish',
+                    'care',
+                    'desk',
+                    'lamp',
+                    'sofa',
+                    'visit',
+                    'house',
+                    'studio'
+                ].includes(v)
+        },
         work: {
             timeUnits: (v)=>[
                     4,

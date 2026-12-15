@@ -27,7 +27,7 @@ function fixture() {
     "0002_atlas",
     "0003_keeping_up",
     "0004_keeping_matches",
-    "0005_keeping_rooms",
+    "0005_keeping_rooms","0007_solo_slots",
   ])
     sql.exec(
       readFileSync(
@@ -222,7 +222,7 @@ test("upgrade keeps existing invitation, replay and revision intact", () => {
     .prepare("INSERT INTO keeping_rooms VALUES('id','code',5,'a',NULL,?,10)")
     .run(JSON.stringify(pair));
   const before = sql.prepare("SELECT * FROM keeping_rooms").get();
-  apply("0005_keeping_rooms");
+  apply("0005_keeping_rooms");apply("0007_solo_slots");
   assert.deepEqual(sql.prepare("SELECT * FROM keeping_rooms").get(), before);
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(), []);
   sql.close();

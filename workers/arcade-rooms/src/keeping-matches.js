@@ -46,7 +46,7 @@ function pair(raw, checked) {
   )
     throw Error();
   const rival = raw.rival ?? "Morgan";
-  if (!["Morgan", "Devi", "Ivy"].includes(rival)) throw Error();
+  if (!["Morgan", "Devi", "Ivy", "Sam", "Juno", "Zara", "Theo"].includes(rival)) throw Error();
   return { ai: raw.ai, seats, rival };
 }
 function view(row, id) {
