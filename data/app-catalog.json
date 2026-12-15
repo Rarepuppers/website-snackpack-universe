@@ -1,5 +1,14 @@
 [
   {
+    "slug": "good-luck-parking",
+    "name": "Good Luck Parking",
+    "category": "Games",
+    "comingSoon": true,
+    "image": "icon.png",
+    "pitch": "Dodge traffic and park the SnackPack fleet in 3D.",
+    "free": "Play the first 12 jobs on each route free."
+  },
+  {
     "slug": "little-jar-worlds",
     "name": "Little Jar Worlds",
     "category": "Games",

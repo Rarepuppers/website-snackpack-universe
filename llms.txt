@@ -4,6 +4,7 @@
 
 ## App directory
 
+- [Good Luck Parking](https://www.snackpackuniverse.com/apps/good-luck-parking/) (Coming soon). Dodge traffic and park the SnackPack fleet in 3D.
 - [Little Jar Worlds](https://www.snackpackuniverse.com/apps/little-jar-worlds/) (Coming soon). Grow moss, meet tiny visitors and decorate a terrarium with Fern.
 - [Brain Games Vol 1](https://www.snackpackuniverse.com/apps/snackpack-brain-games/) (Google Play and App Store). Play Solitaire, Sudoku and Mahjong offline. Every game has a free mode. 25 games on Android, 26 on iPhone and iPad.
 - [Snack Haul](https://www.snackpackuniverse.com/apps/snack-haul/) (Google Play and App Store). Can you drive a wobbling cake over a hill in one piece? Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.
