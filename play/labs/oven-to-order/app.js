@@ -1,3 +1,4 @@
+import {stopCounter} from './circuit-ui.js';
 import {observeSpend} from './workshop.js';
 import {startCircuit,circuitStop,storeStack,discardStack,canRest} from './shift-tools.js';
 import {queueInfo,recipeStep,alerts,chatter,delivery,lockedCounter,meter as batchProgress,stationRequest} from './floor.js';
@@ -99,7 +100,7 @@ document.body.classList.toggle('native-game',native);
 let fullGame=native && globalThis.OVEN_ACCESS===true;
 const routesFor=id=>id==='bakery' || (Object.hasOwn(shops,id) && (reviewShops || fullGame));
 const canEquip=id=>native && id==='golden_tray' ? fullGame : earned(id,progress);
-const storageKey=reviewShops ? saveKey+'_phase3' : saveKey;
+const storageKey=reviewShops ? saveKey+'_phase3' : saveKey+(native ? globalThis.OVEN_SLOT || '' : '');
 const dev=Boolean(stressed || botMode || playableReview);
 const bridge=(type,data,detail)=>globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type,data,detail}));
 const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -238,6 +239,19 @@ function saveNow(force=false) {
   persistedTick=state.tick;
 }
 
+// Share device preferences across local profiles, never progression or purchase flags.
+function devicePreferences(load=false){
+  if(!native)return;
+  try {
+    const key=saveKey+'_preferences';
+    const prefs=load?JSON.parse(localStorage.getItem(key)||'{}'):{};
+    for(const field of Object.keys(defaults)){
+      if(load && typeof prefs[field]===typeof defaults[field])settings[field]=prefs[field];
+      prefs[field]=settings[field];
+    }
+    localStorage.setItem(key,JSON.stringify(prefs));
+  } catch { /* Individual profile settings still travel with the native snapshot. */ }
+}
 function reflectSettings() {
   if (view) {
     view.reduced=settings.reduced || prefersReduced;
@@ -310,6 +324,7 @@ function cancelCircuit(){
   element('cancel-route').hidden=true;
 }
 function openPanel(name) {
+  stopCounter();
   cancelCircuit();
   state.breakTicks=0;
   if(name==='unlock'){
@@ -335,6 +350,13 @@ function openPanel(name) {
   if (!sheet.open) sheet.showModal();
   if (name==='map' && used) { setMusic('menu'); if (settings.music) playVoice(music); }
   showPanel(name,{
+    counters:saved?.counters,
+    active:()=>sheet.open&&!hiddenAt&&!document.hidden&&!counting&&panelName===name&&(name==='practice'||fullGame),
+    saveCounter:(key,till)=>{
+      if(!fullGame||!saved||panelName!=='tour-'+key)return;
+      saved.counters={...saved.counters,[key]:till};
+      saveNow(true);
+    },
     previewVenue, track:item=>{state.club.tracked=item;guideKey='next';saveNow(true);sheet.close();},
     feedback:(line,success)=>{remember(line);toast(line);if(success)playSound('star_1');},
     choice,commit:()=>saveNow(true),recent:recent(),
@@ -424,7 +446,7 @@ function openPanel(name) {
       view.update(appearance(),performance.now()/1000,[]);
       openPanel('wardrobe');
     },review:playableReview,open:openPanel,close:()=>sheet.close(),
-    change:(key,value)=>{ settings[key]=value; reflectSettings(); saveNow(true); openPanel('settings'); },
+    change:(key,value)=>{ settings[key]=value; devicePreferences(); reflectSettings(); saveNow(true); openPanel('settings'); },
     act:(action,id,item)=>{
       const changed=action==='accept' ? chooseBrief(state,id) :
         action==='claim' ? collectBrief(state) :
@@ -1231,7 +1253,8 @@ window.addEventListener('oven-save',background);
 window.addEventListener('oven-resume',resumeFromPause);
 window.addEventListener('oven-back',()=>{
   if (counting) return;
-  if(sheet.open&&panelName==='area')openPanel('projects');
+  if(sheet.open&&(panelName==='practice'||panelName?.startsWith('tour-')))openPanel('map');
+  else if(sheet.open&&panelName==='area')openPanel('projects');
   else if(sheet.open && panelName==='photo')openPanel('decorate');
   else if(sheet.open && ['decorate','events','report','deliveries'].includes(panelName))openPanel('pause');
   else if (sheet.open && ['toaster','crew'].includes(panelName)) openPanel('pause');
@@ -1266,6 +1289,7 @@ sheet.addEventListener('cancel',event=>{
 });
 
 sheet.addEventListener('close',()=>{
+  stopCounter();
   document.body.classList.remove('photo');
   accumulator=0;
   setMusic(shop.id);
@@ -1617,6 +1641,7 @@ try {
     const restored=hydrate(saved);
     state=restored.state; away=restored.away; receipt=restored.receipt;
   }
+  devicePreferences(true);
   setupScene();
   if (!dev) saveNow(true);
   daily(state,Date.now());

@@ -13,11 +13,12 @@ if (Number(publicEdition)+Number(nativeEdition)+Number(args.includes('--review-s
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
 const dataUrl = (type, contents) => 'data:'+type+';base64,'+Buffer.from(contents).toString('base64');
-const modules = ['aisles.js','shift-tools.js','floor.js','kitchen.js','kitchen-ui.js','app.js','workshop.js','shift.js','club-ui.js','finishes.js','service.js','counter.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','data/diner.js','data/depot.js','data/rewards.js','dev/bot.js','vendor/three.module.min.js'];
+const modules = ['circuit.js','circuit-ui.js','aisles.js','shift-tools.js','floor.js','kitchen.js','kitchen-ui.js','app.js','workshop.js','shift.js','club-ui.js','finishes.js','service.js','counter.js','engine.js','render3d.js','glb.js','resources.js','panels.js','save.js','data/shops.js','data/diner.js','data/depot.js','data/rewards.js','dev/bot.js','vendor/three.module.min.js'];
 const imports = {};
 for (const file of modules) {
   let source;
-  if (publicEdition && (file==='data/diner.js' || file==='data/depot.js')) {
+  if(publicEdition && file.startsWith('circuit'))source='export function stopCounter(){} export function atlas(){} export function counter(){}';
+  else if (publicEdition && (file==='data/diner.js' || file==='data/depot.js')) {
     const name=posix.basename(file,'.js');
     source=`export const ${name}=null, ${name}Goods={}, ${name}Recipes={};`;
   } else if ((publicEdition || nativeEdition) && file==='dev/bot.js') {

@@ -49,6 +49,7 @@ export function snapshot(game,settings,previous,now=Date.now()) {
     version:1,revision:(previous?.revision ?? 0)+1,savedAt:Math.max(now,previous?.savedAt ?? now),
     settings:{...settings},
     pinnedRecipe:game.kitchen.pins.length ? menu(game).find(r=>r.id===game.kitchen.pins[0])?.name : undefined,
+    ...(previous?.counters ? {counters:previous.counters} : {}),
     otherShops:previous?.otherShops ?? {},
     game:structuredClone({
       ...Object.fromEntries(persisted.map(key=>[key,game[key]===Infinity ? null : game[key]])),

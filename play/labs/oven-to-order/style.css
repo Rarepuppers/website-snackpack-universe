@@ -349,3 +349,21 @@ dialog #debit[hidden] {display:none}
 #world-labels .desk-plaque::before {content:'⚒ ';color:#ffd786}
 #world-labels .desk-plaque:active,#upgrades-open:active {box-shadow:none;filter:brightness(1.25)}
 #world-labels .desk-plaque.can-upgrade::before {content:'↑ ';color:#ffdb72}
+
+.tour-stage { border-radius:16px; overflow:hidden; text-align:center; background:var(--ink); color:#fff9df;
+  border-bottom:7px solid #8f5339; padding-top:7px; }
+.tour-line { margin-top:6px; padding:14px 0 2px; font-size:clamp(23px,7.8vw,38px);
+  background: repeating-linear-gradient(90deg,var(--ink) 0 15px,#fff5dc 15px 30px) top/100% 10px no-repeat,
+    linear-gradient(#fff4d5 70%,#ebae69 70%); }
+.tour-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+#panel .tour-grid button { min-height:45px; padding:5px; font-size:15px; }
+#panel button[hidden] { display:none; }
+.tour-route { display:flex; justify-content:space-evenly; gap:3px; padding:8px 3px; border-radius:15px;
+  background:linear-gradient(170deg,transparent 42%,#fdf1b6 43% 55%,transparent 56%),
+    radial-gradient(ellipse at 30% 120%,#95be77 0 41%,transparent 42%),
+    radial-gradient(ellipse at 87% 0%,#e5f2ce 0 38%,transparent 39%),#a8d8c0; }
+#panel .tour-route button { align-self:flex-start; background:#fff5d6; border:3px solid var(--ink);
+  box-shadow:0 3px var(--ink); color:white; border-radius:24px 24px 10px 10px; padding:2px 0 0;
+  width:18%; max-width:65px; font-size:24px; }
+#panel .tour-route button:nth-child(even) { margin-top:15px; }
+.tour-route span { display:block; font-size:13px; padding:3px; border-radius:5px; background:var(--ink); }

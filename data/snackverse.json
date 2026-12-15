@@ -46,7 +46,8 @@
       "place": "frosty-pass",
       "appearances": [
         "snack-haul",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -79,7 +80,8 @@
       "place": "midnight-market",
       "appearances": [
         "snack-haul",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -115,7 +117,8 @@
       "role": "Cheesemaker",
       "place": "dairy-dunes",
       "appearances": [
-        "snack-haul"
+        "snack-haul",
+        "oven-to-order"
       ]
     },
     {
@@ -142,7 +145,8 @@
       "role": "Night ferry pilot",
       "place": "moonbeam-quay",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -320,12 +324,14 @@
       "landmarks": [
         "Farmer Dot’s farmhouse",
         "Dairy Shed",
-        "Creamery Track"
+        "Creamery Track",
+        "Grand Hotel"
       ],
       "appearances": [
         "snack-haul",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -353,11 +359,13 @@
       "name": "Frosty Pass",
       "description": "Yolanda Frost sends ice cream down steep, icy roads where early braking can save the load.",
       "landmarks": [
-        "Ice House"
+        "Ice House",
+        "Ice Cream Parlour"
       ],
       "appearances": [
         "snack-haul",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -371,7 +379,8 @@
         "Chilli Ridge Night Market",
         "Cook-off stage",
         "Rooftop lanterns",
-        "Chilli Shack"
+        "Chilli Shack",
+        "Ridge Pizzeria"
       ],
       "appearances": [
         "snack-haul",
@@ -408,11 +417,13 @@
       "name": "Midnight Market",
       "description": "Night Owl Nora tends the lantern-lit market. The roads are wet, with cobbles and speed bumps.",
       "landmarks": [
-        "Night Kiosk"
+        "Night Kiosk",
+        "Market Sushi"
       ],
       "appearances": [
         "snack-haul",
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ]
     },
     {
@@ -599,11 +610,13 @@
       "name": "Moonbeam Quay",
       "description": "Bea Beacon guides the last ferry home. The crescent on the ticket hut lights up when the night crossing opens.",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "oven-to-order"
       ],
       "landmarks": [
         "Crescent Ferry",
-        "Starboard Slip"
+        "Starboard Slip",
+        "Quayside Café"
       ]
     },
     {

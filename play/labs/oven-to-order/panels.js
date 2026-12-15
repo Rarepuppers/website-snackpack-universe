@@ -1,3 +1,4 @@
+import {atlas,counter,routeMap} from './circuit-ui.js';
 import {queueInfo,recipeStep} from './floor.js';
 import {capacity,trayCount,freeSpace} from './engine.js';
 import {startCircuit,workerStatus} from './shift-tools.js';
@@ -59,6 +60,7 @@ export function showPanel(name,context) {
     if (detail) { const small=document.createElement('small'); small.textContent=detail; text.append(small); }
     node.append(text); panel.append(node); return node;
   }
+  if(native&&(name==='practice'||name.startsWith('tour-')))return counter(name,context,{heading,paragraph,row,button,panel});
   if(name==='book'){
     heading('Recipe Book');
     const c=state.club;
@@ -364,10 +366,14 @@ export function showPanel(name,context) {
     map.alt=fullMap ? 'A delivery road connects the Bakery, Diner and Depot' : 'The road winds through the farms of Bakery Hills';
     map.src=asset(fullMap ? 'webp/art/shop_landmarks.webp' : 'webp/art/map.webp');
     panel.append(map);
-    if(native)paragraph(shopOrder.filter(id=>shopAccess(id)).length+' / '+shopOrder.length+' shops available · '+shopOrder.filter(id=>shopAccess(id)).reduce((n,id)=>n+(progress(id)?.stars||0),0)+' / 9 stars');
+    if(native){
+      paragraph(fullGame?'Counter tour · Pick a stop':'Free Bakery · Try 🍕 for 5 min without saving');
+      routeMap(context,panel);
+    }
+    if(native)paragraph(shopOrder.filter(id=>shopAccess(id)).length+' / '+shopOrder.length+' floor shops available · '+shopOrder.filter(id=>shopAccess(id)).reduce((n,id)=>n+(progress(id)?.stars||0),0)+' / 9 stars');
     if (fullMap && shopOrder.every(id=>shopAccess(id) && progress(id)?.paid>=shops[id].pads.length)) {
       const stars=shopOrder.reduce((n,id)=>n+progress(id).stars,0);
-      const photo=row(stars===shopOrder.length*3 ? 'All-star crew' : 'Every shop complete',stars+' / '+shopOrder.length*3+' stars · From Bakery Hills to Snack Haul Junction');
+      const photo=row(stars===shopOrder.length*3 ? 'All-star crew' : 'All floors complete',stars+' / '+shopOrder.length*3+' stars · From Bakery Hills to Snack Haul Junction');
       photo.classList.add('stamp','crew-photo');
       if (stars===shopOrder.length*3) photo.classList.add('gold');
       const faces=document.createElement('div');
@@ -414,6 +420,7 @@ export function showPanel(name,context) {
           ()=>selectShop(id),id!==shop.id);
       }
     }
+    if(native)atlas(context,{button,paragraph,row});
     button('Daily order',()=>open('daily'),true);
     button('Wardrobe',()=>open('wardrobe'),true);
     button('Settings',()=>open('settings'),true);
@@ -701,7 +708,8 @@ export function showPanel(name,context) {
     const venues=[['Pete’s Popcorn Diner','Build burgers and run a drive-thru.','shop_diner'],['Snack Haul Depot','Sort freight and send out the trucks.','shop_depot']];
     if(context.previewVenue==='depot')venues.reverse();
     for(const venue of venues)row(...venue);
-    paragraph('One purchase unlocks both shops and the Golden Tray.');
+    row('Counter tour','Pizzeria, Ice Cream Parlour, Café, Sushi and Grand Hotel · Tap through recipes and compete for medals.');
+    paragraph('One purchase unlocks both floors, five counter kitchens and the Golden Tray.');
     button('See store price',()=>store('buy'));
     button('Restore Purchases',()=>store('restore'),true);
   } else if (name==='unlock' && review) {
