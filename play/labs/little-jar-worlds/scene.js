@@ -1,3 +1,4 @@
+import {skyAt, skyPalette, roomFill} from "./daylight.js";
 // Little Jar Worlds: renderer, room, jar, moods and post effects.
 // Quality tiers:
 //   high: HDR render target with MSAA; glass refracts what is behind it;
@@ -6,6 +7,7 @@
 // Both tiers get sunbeams, desk caustics, lamp light pools, wind and sparkle.
 import * as THREE from "./vendor/three.module.min.js";
 import { R, FLOOR } from "./ground.js";
+import { bounce, gardenLight } from "./lighting.js";
 import { Room, woodTexture } from "./room.js";
 
 // sunDir points from the jar towards the light (the window is behind the jar, -z)
@@ -47,16 +49,17 @@ function radialTexture(stops) {
 export const BLOB_TEX = radialTexture([[0, "rgba(0,0,0,0.55)"], [0.45, "rgba(0,0,0,0.3)"], [1, "rgba(0,0,0,0)"]]);
 
 export class Stage {
-  constructor(canvas) {
+  constructor(canvas, post) {
     this.quality = pickQuality();
-    this.post = this.quality === "high";
+    this.post = post ?? (this.quality === "high");
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.post, powerPreference: "high-performance", preserveDrawingBuffer: false });
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === "high" ? 2 : 1.5);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality === "low", powerPreference: "high-performance", preserveDrawingBuffer: false });
+    this.dpr = this.renderScale();
     this.renderer.setPixelRatio(this.dpr);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCFSoft in r170 ignores the radius. PCF allows a wider kernel.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false; // count every pass of a frame
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
@@ -70,6 +73,10 @@ export class Stage {
 
     this.buildLights();
     this.room = new Room(this.scene);
+    this.weights=new THREE.Vector4(1,0,0,0);
+    this.storyWeights=this.weights.clone();
+    this.palette=skyPalette(MOODS);
+    bounce(this.room.wallMat,true,this.weights);
     this.buildDesk();
     this.buildJar();
     this.buildDial();
@@ -81,6 +88,9 @@ export class Stage {
 
   // ---------- world ----------
   buildLights() {
+    this.fill = new THREE.PointLight("#ffcd97",0,2.55,1.4);
+    this.fill.position.set(0,1.49,.36);
+    this.scene.add(this.fill);
     this.hemi = new THREE.HemisphereLight("#ffffff", "#886644", 1);
     this.sun = new THREE.DirectionalLight("#ffffff", 3);
     this.sun.castShadow = true;
@@ -88,7 +98,16 @@ export class Stage {
     this.sun.shadow.mapSize.set(s, s);
     const c = this.sun.shadow.camera; // tight: the jar and a little desk, so shadows stay crisp
     c.left = -2.6; c.right = 2.6; c.top = 3.0; c.bottom = -2.6; c.near = 0.5; c.far = 18;
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.02; this.sun.shadow.radius = 4;
+    this.sun.shadow.bias = -.00022;
+    this.sun.shadow.normalBias = .006;
+    this.sun.shadow.radius = s * .0028;
+    this.sun.shadow.intensity = .79;
+    // A broad reflection from the lit desk, facing the front of the jar.
+    // It shares the mood weights and does not need a second shadow map.
+    this.card = new THREE.DirectionalLight();
+    this.moonCard = new THREE.Color("#90beff");
+    this.warmCard = new THREE.Color("#ffdfac");
+    this.scene.add(this.card);
     this.scene.add(this.hemi, this.sun, this.sun.target);
     this.lamps = []; // pool of point lights shared by lit props
     this.pools = []; // warm light pools on the ground under them
@@ -104,9 +123,21 @@ export class Stage {
   buildDesk() {
     this.scene.fog = new THREE.Fog("#efe2cc", 10, 28);
     const desk = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 12), [null, null, null, null, null, null].map(() => new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.6 })));
+    for(const mat of desk.material)bounce(mat,false,this.weights);
     desk.position.set(0, -0.25, -2);
     desk.receiveShadow = true;
     this.scene.add(desk);
+    // Distant beads of light on the windowsill. Render one soft point
+    // batch behind the jar, occluded by all foreground geometry.
+    const glints=new THREE.BufferGeometry(),xyz=[];
+    for(let i=0;i<68;i++){
+      const a=i*2.4,r=2.4+(i%5)*.36;
+      xyz.push(Math.sin(a)*r,.18+Math.sin(i*8.9)*.34+(i%7)*.25,Math.cos(a)*r);
+    }
+    glints.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
+    const glow=radialTexture([[0,"rgba(255,245,166,.72)"],[.48,"rgba(255,207,105,.41)"],[.56,"rgba(255,208,113,.56)"],[.72,"rgba(255,192,70,.12)"],[1,"rgba(254,186,65,0)"]]);
+    this.windowLights=new THREE.Points(glints,new THREE.PointsMaterial({map:glow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,size:.39}));
+    this.windowLights.raycast=()=>{};this.scene.add(this.windowLights);
     // a few blurred things on the desk for depth
     const add = (geo, color, x2, y, z, ry = 0, o = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o })); m.position.set(x2, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
     add(new THREE.BoxGeometry(1.6, 0.28, 1.1), "#b5523b", -2.6, 0.14, -2.4, 0.3);
@@ -155,8 +186,12 @@ export class Stage {
           float win = smoothstep(0.16, 0.1, abs(wx)) * smoothstep(0.3, 0.2, abs(wy)) * step(0.012, abs(wx)) * step(0.012, abs(wy - 0.05));
           float edge = smoothstep(0.05, 0.0, abs(vn.x - 0.66)) * 0.12;
           float lip = smoothstep(${(JAR.top - 0.09).toFixed(2)}, ${JAR.top.toFixed(2)}, vW.y) + smoothstep(0.07, 0.0, vW.y) * 0.6;
-          float refl = (win * 0.32 + edge) * (1.0 - night * 0.75) + (fres * 0.35 + lip * 0.35) * (1.0 - night * 0.55);
+          float refl = (win * 0.19 + edge) * (1.0 - night * 0.75) + (fres * 0.35 + lip * 0.35) * (1.0 - night * 0.55);
           vec3 reflCol = mix(rim, sunCol + 0.2, 0.3) * refl + sunCol * spec;
+          // Broken highlights around the rolled lip and a cool second edge at the foot.
+          float arc = smoothstep(.24,.91,abs(sin(vUv.x*19.+.8)));
+          reflCol += vec3(.64,.89,1.) * arc * (.18*lip + .26*exp(-abs(vW.y-.065)*125.) + .22*fres);
+          reflCol *= .42 + .58*smoothstep(.18,.7,abs(vn.x));
           // rain drops running down the glass
           vec2 lens = vec2(0.0); float drops = 0.0;
           if (rain > 0.0) {
@@ -178,7 +213,7 @@ export class Stage {
             vec2 off = vn.xy * (0.006 + fres * 0.05) + lens;
             vec3 bg = vec3(texture2D(refr, suv - off * vec2(1.0, 1.0)).r, texture2D(refr, suv - off * 1.04).g, texture2D(refr, suv - off * 1.08).b);
             vec3 c = bg * mix(vec3(1.0), tint, 0.18 + fres * 0.6) * (1.0 - fres * 0.25);
-            c += reflCol + vec3(0.75, 0.85, 1.0) * drops * 0.5 + vec3(0.8, 0.85, 0.9) * mist;
+            c += mix(strength,1.,smoothstep(.1,.38,length(suv-.5))) * reflCol + vec3(0.75, 0.85, 1.0) * drops * 0.5 + vec3(0.8, 0.85, 0.9) * mist;
             // alpha tells the depth-of-field pass how much to blur: the glass edges, rim
             // and reflections stay sharp; clear glass takes the blur of what is behind it
             gl_FragColor = vec4(c, 1.0 - clamp(fres * 2.5 + lip * 2.0 + win + edge * 4.0 + drops, 0.0, 1.0));
@@ -198,7 +233,7 @@ export class Stage {
     this.jarFront.userData.noPick = this.jarBack.userData.noPick = true;
     // glass base: a thick clear disc that catches light
     const base = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.05, FLOOR, 64), new THREE.MeshStandardMaterial({ color: "#cfe3df", roughness: 0.1, transparent: true, opacity: 0.6 }));
-    base.position.y = FLOOR / 2; base.receiveShadow = true;
+    base.position.y = FLOOR / 2 - .004; base.receiveShadow = true;
     // soft shadow ring and caustics on the desk
     const shadow = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.3, 64), new THREE.MeshBasicMaterial({ map: radialTexture([[0, "rgba(0,0,0,0)"], [0.6, "rgba(0,0,0,0.0)"], [0.78, "rgba(0,0,0,0.35)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.003;
@@ -217,6 +252,7 @@ export class Stage {
         }`,
     }));
     this.caustic.rotation.x = -Math.PI / 2; this.caustic.position.y = 0.004; this.caustic.renderOrder = 2;
+    this.foot=base;
     this.scene.add(base, shadow, this.caustic, this.jarBack, this.jarFront);
   }
 
@@ -332,19 +368,18 @@ export class Stage {
     this.fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     this.fsQuad.frustumCulled = false;
     this.fsScene.add(this.fsQuad);
-    this.copyMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null } }, vertexShader: FS_VERT, depthTest: false, depthWrite: false,
-      fragmentShader: "varying vec2 vUv; uniform sampler2D src; void main(){ gl_FragColor = vec4(texture2D(src, vUv).rgb, 1.0); }" });
+    this.copyMat = gardenLight(FS_VERT);
     this.brightMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null } }, vertexShader: FS_VERT, depthTest: false, depthWrite: false,
       fragmentShader: "varying vec2 vUv; uniform sampler2D src; void main(){ vec3 c = texture2D(src, vUv).rgb; float l = dot(c, vec3(0.299,0.587,0.114)); gl_FragColor = vec4(c * smoothstep(0.9, 1.8, l), 1.0); }" });
     this.blurMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: FS_VERT, depthTest: false, depthWrite: false,
       fragmentShader: "varying vec2 vUv; uniform sampler2D src; uniform vec2 dir; void main(){ vec3 c = texture2D(src, vUv).rgb * 0.227; c += (texture2D(src, vUv + dir*1.38).rgb + texture2D(src, vUv - dir*1.38).rgb) * 0.316; c += (texture2D(src, vUv + dir*3.23).rgb + texture2D(src, vUv - dir*3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }" });
     this.finalMat = new THREE.ShaderMaterial({
-      uniforms: { src: { value: null }, bloom: { value: null }, depth: { value: null }, texel: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 80 }, focus: { value: 7.4 }, blur: { value: 1 }, grade: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, exposure: { value: 1 }, time: { value: 0 } },
+      uniforms: { src: { value: null }, bloom: { value: null }, depth: { value: null }, texel: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 80 }, sharp: {value:0}, focus: { value: 7.4 }, blur: { value: 1 }, grade: { value: new THREE.Vector3(1, 1, 1) }, sat: { value: 1 }, exposure: { value: 1 }, time: { value: 0 } },
       vertexShader: FS_VERT, depthTest: false, depthWrite: false,
       fragmentShader: `#include <packing>
-        varying vec2 vUv; uniform sampler2D src, bloom, depth; uniform vec2 texel; uniform float near, far, focus, blur, exposure, sat, time; uniform vec3 grade;
+        varying vec2 vUv; uniform sampler2D src, bloom, depth; uniform vec2 texel; uniform float near, far, focus, sharp, blur, exposure, sat, time; uniform vec3 grade;
         float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(depth, uv).x, near, far); }
-        float coc(vec2 uv){ float z = viewZ(uv); return clamp(abs(1.0 / focus - 1.0 / z) * 95.0, 0.0, 9.0); }
+        float coc(vec2 uv){ float z = viewZ(uv); return clamp(sharp>0.?max(0.,abs(z-focus)-sharp)*23.:max(0.,abs(z-focus)-.88)*95./max(.1,focus*z), 0.0, 9.0); }
         void main(){
           vec4 s0 = texture2D(src, vUv);
           float r = coc(vUv) * blur * clamp(s0.a, 0.0, 1.0); // alpha < 1 only on the glass edges, which stay sharp
@@ -361,13 +396,16 @@ export class Stage {
             }
             c = acc / w;
           }
-          c += texture2D(bloom, vUv).rgb * 0.6;
+          c += texture2D(bloom, vUv).rgb * 0.39;
           c *= grade * exposure;
           float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, sat);
           vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.6;
-          c += (fract(sin(dot(vUv * 913.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012; // fine film grain
+          c += (fract(sin(dot(vUv * 913.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.005; // fine film grain
           gl_FragColor = vec4(max(c, 0.0), 1.0);
           #include <tonemapping_fragment>
+          // A restrained contrast curve after AgX keeps the matte highlights
+          // while separating eyes and foliage from the glass reflections.
+          gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(1.115))*1.12;
           #include <colorspace_fragment>
         }`,
     });
@@ -384,9 +422,16 @@ export class Stage {
     this.jarFront.layers.set(refract ? GLASS_LAYER : 0);
   }
 
+  renderScale() {
+    const scale=this.quality==="low"?1.5:this.post?1.65:1.35;
+    return Math.min(window.devicePixelRatio||1,scale);
+  }
+
   setPost(on) {
     if (on && !this.rtMain) this.buildPost();
     this.post = on;
+    this.dpr = this.renderScale();
+    this.renderer.shadowMap.needsUpdate=true;
     this.setGlassMode(on); // the refracting glass only works with the render targets
     this.resize();
   }
@@ -407,7 +452,7 @@ export class Stage {
     if (this.post && this.rtMain) {
       const pw = Math.floor(w * this.dpr), ph = Math.floor(h * this.dpr);
       this.rtMain.setSize(pw, ph);
-      this.rtRefr.setSize(pw >> 1, ph >> 1);
+      this.rtRefr.setSize(Math.ceil(pw*.75), Math.ceil(ph*.75));
       this.rtA.setSize(pw >> 2, ph >> 2); this.rtB.setSize(pw >> 2, ph >> 2);
       this.finalMat.uniforms.texel.value.set(1 / pw * this.dpr, 1 / ph * this.dpr);
       this.glassUniforms.res.value.set(pw, ph);
@@ -433,30 +478,87 @@ export class Stage {
   }
   setMood(i, instant = false) {
     this.moodIndex = ((i % MOODS.length) + MOODS.length) % MOODS.length;
+    this.fromWeights=this.storyWeights.clone();
+    this.targetWeights=new THREE.Vector4(0,0,0,0).setComponent(this.moodIndex,1);
+    if(instant)this.storyWeights.copy(this.targetWeights);
     this.moodFrom = Stage.flat(this.mood);
     this.moodTo = MOODS[this.moodIndex];
     this.moodT = instant ? 1 : 0;
     if (instant) this.mood = this.blendMood(this.moodTo, this.moodTo, 1);
     return MOODS[this.moodIndex];
   }
+  get skyLight() { return this.visual || this.mood; }
+  setSky(mode,bright,home) {
+    this.bright=bright;
+    this.home=home;
+    // Cache only the current second. Backgrounded views catch up on the next frame.
+    const tick=mode==="clock"?Math.floor(Date.now()/1000):0;
+    if(this.skyMode===mode && this.skyTick===tick && this.skyReduced===this.reduced)return;
+    this.skyMode=mode;
+    this.skyTick=tick;
+    this.skyReduced=this.reduced;
+    if(!["clock","moon","sunrise"].includes(mode)){this.visual=null;return;}
+    const now=mode==="clock"?new Date(tick*1000):null;
+    const {from,to,mix}=mode==="clock" ?
+      skyAt(now.getHours()*60+now.getMinutes()+now.getSeconds()/60,this.reduced) :
+      {from:mode,to:mode,mix:0};
+    const [a,i]=this.palette[from], [b,j]=this.palette[to];
+    this.visual=this.blendMood(a,b,mix);
+    this.weights.set(0,0,0,0).setComponent(i,1-mix).setComponent(j,i===j?1:mix);
+  }
   applyMood() {
-    const m = this.mood;
+    const m = this.skyLight;
+    if(this.visual)m.rain=this.mood.rain;
+    else this.weights.copy(this.storyWeights);
     this.sun.color.copy(m.sun); this.sun.intensity = m.sunI;
-    this.sun.position.copy(m.sunDir).normalize().multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
+    // Keep the shadow, window glint, beam and desk reflection aligned.
+    const d=this.glassUniforms.sunDir.value.copy(m.sunDir);
+    if(this.home==="sunstone")d.y*=.78+.22*m.night;
+    d.normalize();
+    this.sun.position.copy(d).multiplyScalar(9).add(new THREE.Vector3(0, 0.6, 0));
     this.sun.target.position.set(0, 0.6, 0);
     this.hemi.color.copy(m.hemiSky); this.hemi.groundColor.copy(m.hemiGround); this.hemi.intensity = m.hemiI;
+    this.card.color.copy(m.sun).lerp(m.hemiSky,.4).lerp(this.warmCard,m.night*.64);
+    this.card.position.set(3.6*Math.sin(this.orbit.az-.96),1.55,3.6*Math.cos(this.orbit.az-.96));
+    this.card.intensity=.36*m.hemiI+.23*m.sunI+.32*m.night;
+    this.hemi.groundColor.lerp(m.sun,.24);
+    this.hemi.intensity*=1.22;
+    this.sun.intensity*=.89;
+    this.fill.color.set(["#ffe9c4","#ffba73","#ffce97","#91e6ee"][this.shape]||"#ffe9c4");
+    this.fill.intensity =  .24+m.night * (this.shape===2 ? 1.85 : this.shape===3 ? 1.42 : this.shape===1 ? 1.18 : .68);
+    const accent=roomFill[this.home==="bakery" && this.ovenActive?"oven":this.home];
+    if(accent){
+      this.fill.color.set(accent[0]);
+      this.fill.intensity+=accent[1];
+    }
+    if(this.home==="cloud")this.sun.intensity*=.82;
+    if(this.visual && m.night>0){
+      this.card.color.lerp(this.moonCard,.85*m.night);
+      this.fill.color.lerp(this.moonCard,.55*m.night);
+    }
+    if(this.bright){
+      this.hemi.color.lerp(this.warmCard,.48);
+      this.hemi.intensity+=.85;
+      this.card.intensity+=.65;
+    }
+    this.windowLights.material.opacity=m.night*(this.closeSubject?.8:.46);
+    this.windowLights.visible=this.windowLights.material.opacity>.02;
     this.room.update(m, this.time);
     this.scene.fog.color.copy(m.fog);
+    if(this.closeSubject)this.fill.intensity=.45;
     this.scene.background = this.scene.fog.color;
-    this.glassUniforms.sunDir.value.copy(m.sunDir).normalize();
     this.glassUniforms.sunCol.value.copy(m.sun).multiplyScalar(Math.min(1, m.sunI / 2));
     this.glassUniforms.rain.value = m.rain; this.glassUniforms.night.value = m.night;
     // caustics land on the desk on the far side of the jar from the sun
-    const d = m.sunDir.clone().normalize(), flat = new THREE.Vector2(-d.x, -d.z).normalize(), elev = Math.max(0.2, d.y);
+    const flat = new THREE.Vector2(-d.x, -d.z).normalize(), elev = Math.max(0.2, d.y);
     const reach = 0.5 + 0.9 * (1 - elev);
     this.caustic.position.set(flat.x * reach, 0.004, flat.y * reach);
     this.caustic.rotation.z = Math.atan2(flat.x, flat.y);
     this.causticU.col.value.copy(m.sun); this.causticU.k.value = (1 - m.night) * Math.min(1, m.sunI / 3) * 0.55;
+    if(this.home==="stillwater"){
+      this.glassUniforms.sunCol.value.multiplyScalar(1.18);
+      this.causticU.k.value*=1.2;
+    }
     this.beamU.col.value.copy(m.sun); this.beamU.k.value = m.beams * (this.post ? 0.32 : 0.18); // no blur on the fast tier, so keep them softer
     for (const b of this.beams) b.visible = m.beams > 0.02;
     const fl = m.flies > m.motes;
@@ -464,10 +566,10 @@ export class Stage {
     this.fliesU.col.value.set(fl ? "#ffe98a" : "#fff8e8");
     this.fliesU.size.value = fl ? 0.06 : 0.025;
     this.fliesU.blink.value = fl ? 1 : 0.3;
-    this.renderer.toneMappingExposure = this.post ? 1 : m.exposure;
-    if (this.finalMat) { this.finalMat.uniforms.grade.value.copy(m.grade); this.finalMat.uniforms.exposure.value = m.exposure; this.finalMat.uniforms.sat.value = m.sat; }
+    this.renderer.toneMappingExposure = (1.32-.22*m.night)*(this.post ? 1 : m.exposure);
+    if (this.finalMat) { this.finalMat.uniforms.grade.value.copy(m.grade); this.finalMat.uniforms.exposure.value = m.exposure; this.finalMat.uniforms.sat.value = m.sat*1.035; }
   }
-  get night() { return this.mood.night > 0.5; }
+  get night() { return this.skyLight.night > 0.5; }
 
   // Assign the shared point lights (and light pools) to the lit props.
   setLamps(list) { // [{pos, color, power, groundY}]
@@ -475,23 +577,25 @@ export class Stage {
       const l = this.lamps[i], s = list[i], p = this.pools[i];
       if (!s) { l.intensity = 0; p.visible = false; continue; }
       l.position.copy(s.pos); l.color.set(s.color);
-      const k = s.power * (0.35 + this.mood.night * 1.0);
-      l.intensity = k * 1.4;
+      const k = s.power * (0.35 + this.skyLight.night * 1.0);
+      l.intensity = k * 1.05;
       const hgt = Math.max(0.05, s.pos.y - s.groundY);
       p.visible = true;
       p.position.set(s.pos.x, s.groundY + 0.006, s.pos.z);
       p.scale.setScalar(0.5 + Math.min(0.6, hgt * 0.9));
       p.material.color.set(s.color);
-      p.material.opacity = Math.min(1, k * 0.55 / (0.6 + hgt));
+      p.material.opacity = Math.min(1, k * 0.38 / (0.6 + hgt));
     }
   }
 
   // ---------- frame ----------
   update(dt) {
-    this.time += dt;
+    if (!this.reduced) this.time += dt;
+    this.fliesPts.visible = this.streamPts.visible = !this.reduced;
     if (this.moodT < 1) {
       this.moodT = Math.min(1, this.moodT + dt / 1.2);
       const e = this.moodT * this.moodT * (3 - 2 * this.moodT);
+      this.storyWeights.lerpVectors(this.fromWeights,this.targetWeights,e);
       this.mood = this.blendMood(this.moodFrom, this.moodTo, e);
     }
     this.applyMood();
@@ -502,10 +606,10 @@ export class Stage {
     this.camera.position.set(o.target.x + Math.sin(o.az) * Math.sin(o.pol) * o.dist, o.target.y + Math.cos(o.pol) * o.dist, o.target.z + Math.cos(o.az) * Math.sin(o.pol) * o.dist);
     this.camera.lookAt(o.target);
     this.camera.updateMatrixWorld();
-    this.sunViewDir.copy(this.mood.sunDir).normalize().transformDirection(this.camera.matrixWorldInverse);
+    this.sunViewDir.copy(this.glassUniforms.sunDir.value).transformDirection(this.camera.matrixWorldInverse);
     // sunbeams: long axis along the light, turned to face the camera
     if (this.beams[0].visible) {
-      const L = this.mood.sunDir.clone().normalize(), centre = new THREE.Vector3(0, 1.1, 0);
+      const L = this.glassUniforms.sunDir.value.clone(), centre = new THREE.Vector3(0, 1.1, 0);
       for (const b of this.beams) {
         const toCam = this.camera.position.clone().sub(centre);
         const X = new THREE.Vector3().crossVectors(L, toCam).normalize(), Z = new THREE.Vector3().crossVectors(X, L);
@@ -523,7 +627,7 @@ export class Stage {
     }
     this.streamPts.geometry.attributes.position.needsUpdate = true;
     // fireflies drift inside the jar; dust motes drift in the sunlight
-    const f = this.flies, fl = this.mood.flies > this.mood.motes;
+    const f = this.flies, fl = this.skyLight.flies > this.skyLight.motes;
     for (let i = 0; i < f.m; i++) {
       const [a, b, c] = f.seed[i], t = this.time * (fl ? 0.25 : 0.05);
       const rr = (fl ? 0.75 : 1.3) * Math.sqrt(a);
@@ -534,15 +638,20 @@ export class Stage {
     this.fliesPts.geometry.attributes.position.needsUpdate = true;
   }
 
-  render() {
+  render(refreshShadow = true) {
     const r = this.renderer, cam = this.camera;
     r.info.reset();
+    r.shadowMap.autoUpdate = false;
+    if (refreshShadow || !this.sun.shadow.map) r.shadowMap.needsUpdate = true;
     if (!this.post) { cam.layers.set(0); r.setRenderTarget(null); r.render(this.scene, cam); return; }
     // 1) everything but the front glass
-    r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     cam.layers.set(0);
     r.setRenderTarget(this.rtMain); r.render(this.scene, cam);
-    // 2) copy it for the glass to refract
+    // 2) gather nearby colour and occlusion before glass refraction
+    const bounce=this.copyMat.uniforms;
+    bounce.depth.value=this.rtMain.depthTexture;
+    bounce.unproject.value.copy(cam.projectionMatrixInverse);
+    bounce.scale.value.set(cam.projectionMatrix.elements[0]*.5,cam.projectionMatrix.elements[5]*.5);
     this.fsQuad.material = this.copyMat; this.copyMat.uniforms.src.value = this.rtMain.texture;
     r.setRenderTarget(this.rtRefr); r.render(this.fsScene, this.fsCam);
     // 3) the front glass on top
@@ -564,7 +673,7 @@ export class Stage {
     // 5) depth of field, grade, grain
     const u = this.finalMat.uniforms;
     u.src.value = this.rtMain.texture; u.bloom.value = this.rtA.texture; u.depth.value = this.rtMain.depthTexture;
-    u.near.value = cam.near; u.far.value = cam.far; u.focus.value = cam.position.distanceTo(this.orbit.target); u.blur.value = this.blur; u.time.value = this.time % 10;
+    u.near.value = cam.near; u.far.value = cam.far; u.focus.value = cam.position.distanceTo(this.orbit.target); u.blur.value = this.blur * (u.sharp.value>0 ? 1 : .67); u.time.value = this.time % 10;
     this.fsQuad.material = this.finalMat;
     r.setRenderTarget(null); r.render(this.fsScene, this.fsCam);
   }

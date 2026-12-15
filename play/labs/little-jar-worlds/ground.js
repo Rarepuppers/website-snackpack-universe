@@ -1,3 +1,4 @@
+import {shadeFloor} from "./contact.js";
 // Little Jar Worlds: the poured ground inside the jar.
 // A grid of columns, each a stack of layers [{m, h}]. Pouring adds to the top
 // layer, then sand slumps to its angle of repose. Every operation is
@@ -13,17 +14,32 @@ export const MATERIALS = {
   pebbles: { name: "Pebbles", color: "#9a958c", alt: "#6f6a62", repose: 0.80, grain: 0.45 },
   soil:    { name: "Soil",    color: "#6a4530", alt: "#4e3121", repose: 0.85, grain: 0.18 },
   moss:    { name: "Moss",    color: "#6f9e3e", alt: "#4f7f2c", repose: 1.10, grain: 0.20 },
+  mud: {name:"Pond mud", color:"#53413b", alt:"#332927", repose:.42,grain:.08},
+  gravel:{name:"Gravel",color:"#b29d83",alt:"#756955",repose:.71,grain:.55},
+  charcoal:{name:"Charcoal",color:"#433b42",alt:"#241f24",repose:.95,grain:.48},
+  duff:{name:"Leaf litter",color:"#a16c36",alt:"#78452e",repose:1.05,grain:.37},
+  volcanic:{name:"Lava soil",color:"#763733",alt:"#482626",repose:.85,grain:.41},
+  peat:{name:"Peat",color:"#49312b",alt:"#342522",repose:.64,grain:.11},
+  compost:{name:"Compost",color:"#795339",alt:"#493320",repose:.79,grain:.22},
+  clay: {name:"Red clay", color:"#be6241", alt:"#963f32", repose:.92,grain:.26},
 };
 export const MAT_IDS = Object.keys(MATERIALS);
 
-export const R = 0.94;        // inner radius of the ground
+export let R = 0.94;        // inner radius of the ground
 export const FLOOR = 0.06;    // top of the glass base
 export const HMAX = 1.05;     // tallest the ground can get
-const N = 56;                 // grid cells per side
-const DX = (2 * R) / N;
+let N = 56;                 // grid cells per side
+let DX = (2 * R) / N;
+// Only one simulation is active. Switch profiles before allocating or
+// replaying the corresponding grid. Shelf thumbnails use saved samples.
+export function configureFloor(wide){
+  R=.94*(wide?1.3:1);
+  N=wide?72:56;
+  DX=2*R/N;
+}
 const RINGS = 22, SECTORS = 80;
 const WALL_W = 128, WALL_H = 160;
-const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3 };
+const MAT_INDEX = { sand: 0, pebbles: 1, soil: 2, moss: 3, mud:2, clay:2, gravel:1, charcoal:1, duff:2, volcanic:1, peat:2, compost:2 };
 // shared noise for ground shaders
 const NOISE_GLSL = `
   float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -32,7 +48,7 @@ const NOISE_GLSL = `
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = vec2(gh(i+g), gh(i+g+7.3)); float d = length(g + o - f);
       if (d < d1) { d2 = d1; d1 = d; id = gh(i+g+3.1); } else if (d < d2) d2 = d; }
     return vec2(d2 - d1, id); }`;
-export const GROUND_U = { uWet: { value: 0 } };
+export const GROUND_U = { uFloor: { value: 0 }, uWet: { value: 0 } };
 
 function hash(i) { let x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
 
@@ -49,6 +65,7 @@ function mergeParts(list) {
 
 export class Ground {
   constructor() {
+    this.radius=R;
     this.inside = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = -R + (i + 0.5) * DX, z = -R + (j + 0.5) * DX;
@@ -177,30 +194,66 @@ export class Ground {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.setAttribute("moss", new THREE.BufferAttribute(moss, 1));
+    g.setAttribute("silt",new THREE.BufferAttribute(new Float32Array(count),1));
     g.setAttribute("mats", new THREE.BufferAttribute(mats, 4));
     g.setIndex(idx);
     this.surfaceGeo = g;
+    // Share the live vertex buffers but submit only triangles touching moss.
+    const shells=this.mossGeo=new THREE.BufferGeometry();
+    for(const [name,attr] of Object.entries(g.attributes))shells.setAttribute(name,attr);
+    shells.setIndex(new THREE.BufferAttribute(new Uint16Array(idx.length),1));
+    shells.setDrawRange(0,0);
+    this.shells=[];
     const sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
     // Surface detail by material: sand sparkles in the sun, pebbles read as
     // little stones, soil has crumbs, and everything but moss darkens in rain.
     sm.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, PROP_UNIFORMS, GROUND_U);
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 mats; varying vec4 vMats; varying vec3 vGw;")
-        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvMats = mats; vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float silt; varying float vSilt; attribute vec4 mats; varying vec4 vMats; varying vec3 vGw;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvSilt=silt; vMats = mats; vGw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vMats; varying vec3 vGw; varying float vSilt; uniform float uSeason; uniform float uFloor; uniform float uWet; uniform vec3 uSunCol; uniform float uTime;" + NOISE_GLSL)
         .replace("#include <color_fragment>", `#include <color_fragment>
           vec2 gp = vGw.xz;
           diffuseColor.rgb *= 0.9 + 0.2 * gn(gp * 40.0);
+          // A translucent sea-glass foot, with a broken band of reflected
+          // window light. Leave painted ground and furnished floors alone.
+          if(uFloor < .5){
+            float r=length(gp);
+            float band=exp(-abs(r-.878)*58.);
+            vec3 enamel=mix(vec3(.255,.49,.44),vec3(.60,.72,.59),1.-smoothstep(.12,.95,r));
+            enamel+=band*vec3(.19,.31,.27)*(.65+.35*sin(gp.x*11.+gp.y*5.));
+            diffuseColor.rgb=mix(enamel,diffuseColor.rgb,smoothstep(.0601,.079,vGw.y));
+          }
+          if (uFloor > 0.5 && dot(vMats,vec4(1.0)) < 0.01) {
+            if (uFloor < 1.5) {
+              vec2 planks = vec2(gp.x*1.55 + mod(floor(gp.y*5.),2.)*.5,gp.y*5.);
+              vec2 seam = abs(fract(planks)-.5);
+              diffuseColor.rgb = mix(vec3(.39,.162,.066),vec3(.65,.364,.138),gh(floor(planks)));
+              diffuseColor.rgb *= .95+.09*gn(vec2(gp.x*6.,gp.y*88.));
+              diffuseColor.rgb *= 1.-.46*smoothstep(.473,.5,max(seam.x,seam.y));
+            } else if (uFloor < 2.5) {
+              vec2 tiles = (gp + .5)*4.5;
+              diffuseColor.rgb = mix(vec3(.97,.776,.57),vec3(.28,.56,.49),mod(floor(tiles.x)+floor(tiles.y),2.));
+              diffuseColor.rgb *= 1.-.22*smoothstep(.46,.5,max(abs(fract(tiles.x)-.5),abs(fract(tiles.y)-.5)));
+            } else {
+              diffuseColor.rgb = mix(vec3(.08,.058,.17),vec3(.145,.23,.25),gn(gp*5.));
+            }
+          }
           vec2 pc = gcell(gp * 55.0);
           diffuseColor.rgb *= mix(1.0, (0.5 + 0.5 * smoothstep(0.0, 0.2, pc.x)) * (0.8 + 0.4 * pc.y), vMats.y);
           diffuseColor.rgb *= mix(1.0, 0.75 + 0.35 * step(0.3, gn(gp * 150.0)), vMats.z);
+          float fleck=step(.77,gn(gp*vec2(55.,145.)));
+          diffuseColor.rgb+=vec3(.062,.026,.009)*vMats.z*(1.-vSilt)*fleck;
+          if(uSeason>3.5&&dot(vMats,vec4(1.))>.01)
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.91,.98),.64*smoothstep(.32,.82,gn(gp*14.)));
           float dryK = 1.0 - vMats.w;
           diffuseColor.rgb *= mix(1.0, 0.68, uWet * dryK);`)
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, uWet * (1.0 - vMats.w));")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.29, max(vSilt,uWet*.8*(1.0-vMats.w)));")
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           { vec2 sp = floor(vGw.xz * 420.0); float g = gh(sp);
             float tw = 0.5 + 0.5 * sin(uTime * 2.0 + g * 60.0 + dot(normalize(cameraPosition - vGw), vec3(9.0, 3.0, 7.0)) * 6.0);
             totalEmissiveRadiance += uSunCol * step(0.985, g) * tw * tw * vMats.x * 1.6 * (1.0 - uWet); }`);
+      shadeFloor(sh,"modelMatrix * vec4(transformed,1.)");
     };
     sm.customProgramCacheKey = () => "ground-surface";
     this.surface = new THREE.Mesh(g, sm);
@@ -255,7 +308,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
     const pebCols = ["#a7a199", "#8a847b", "#c9c2b5", "#6f6a62", "#b59d82", "#d8d2c4", "#7d8a8c"].map((c) => new THREE.Color(c));
     for (let i = 0; i < this.pebMax; i++) this.pebbles.setColorAt(i, pebCols[Math.floor(rnd(i * 13 + 5) * pebCols.length)]);
     // tufts: clover (3 round leaves) and grass blades, swaying like plants
-    const parts = [], leafG = new THREE.SphereGeometry(1, 8, 5);
+    const parts = [], leafG = new THREE.SphereGeometry(1, high?6:5, high?4:3);
     for (let k = 0; k < 3; k++) { const a = k * 2.094; const lg = leafG.clone(); lg.scale(0.011, 0.003, 0.011); lg.translate(Math.sin(a) * 0.01, 0.018, Math.cos(a) * 0.01); parts.push(lg); }
     const stem = new THREE.CylinderGeometry(0.0015, 0.002, 0.018, 4); stem.translate(0, 0.009, 0); parts.push(stem);
     const clover = mergeParts(parts);
@@ -271,6 +324,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
           transformed.x += sin(uTime * 1.8 + ph) * 0.004 * k; transformed.z += cos(uTime * 1.4 + ph) * 0.003 * k; }
         #endif`);
       sh.fragmentShader = "uniform vec3 uSunView; uniform vec3 uSunCol;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uSunCol * 0.12;");
+      shadeFloor(sh,"modelMatrix * instanceMatrix * vec4(transformed,1.)");
     };
     tuftMat.customProgramCacheKey = () => "ground-tuft";
     this.tuftMax = high ? 900 : 350;
@@ -291,7 +345,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
       if (!this.inside[c] || !this.cols[c].length) continue;
       const s = this.cols[c], t = s[s.length - 1], i = c % N, j = (c / N) | 0;
       const cx = -R + (i + 0.5) * DX, cz = -R + (j + 0.5) * DX;
-      if (t.m === "pebbles" && t.h > 0.012) {
+      if ((t.m === "pebbles" || t.m==="gravel") && t.h > 0.012) {
         for (let k = 0; k < 2 && np < this.pebMax; k++) {
           const x = cx + (hash(c * 7 + k * 3 + 1) - 0.5) * DX, z = cz + (hash(c * 11 + k * 5 + 2) - 0.5) * DX;
           if (Math.hypot(x, z) > R - 0.025) continue;
@@ -342,6 +396,7 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
       col[k * 3] = tmp.r; col[k * 3 + 1] = tmp.g; col[k * 3 + 2] = tmp.b;
       moss[k] = m === "moss" ? Math.min(1, this.cols[c][this.cols[c].length - 1].h / 0.012) : 0;
       mats[k * 4] = mats[k * 4 + 1] = mats[k * 4 + 2] = mats[k * 4 + 3] = 0;
+      this.surfaceGeo.attributes.silt.array[k]=m==="mud"?1:0;
       if (m) mats[k * 4 + MAT_INDEX[m]] = 1;
     };
     setV(0, 0, 0);
@@ -354,12 +409,24 @@ diffuseColor.rgb *= 0.86 + 0.28*hh(vWp*180.0);`);
     }
     this.surfaceGeo.attributes.position.needsUpdate = true;
     this.surfaceGeo.attributes.color.needsUpdate = true;
+    this.surfaceGeo.attributes.silt.needsUpdate = true;
     this.surfaceGeo.attributes.moss.needsUpdate = true;
     this.surfaceGeo.attributes.mats.needsUpdate = true;
     this.updateDetail();
     this.surfaceGeo.computeVertexNormals();
     this.surfaceGeo.computeBoundingSphere();
     this.surfaceGeo.computeBoundingBox();
+    const shells=this.mossGeo,source=this.surfaceGeo.index.array,target=shells.index.array;
+    let end=0;
+    for(let i=0;i<source.length;i+=3){
+      const a=source[i],b=source[i+1],c=source[i+2];
+      if(moss[a]||moss[b]||moss[c]){target[end++]=a;target[end++]=b;target[end++]=c}
+    }
+    shells.setAttribute("normal",this.surfaceGeo.attributes.normal);
+    shells.boundingSphere=this.surfaceGeo.boundingSphere;
+    shells.setDrawRange(0,end);
+    shells.index.needsUpdate=true;
+    for(const mesh of this.shells)mesh.visible=end>0;
 
     // strata texture: CylinderGeometry u runs from +z clockwise seen from above
     const d = this.wallData; d.fill(0);

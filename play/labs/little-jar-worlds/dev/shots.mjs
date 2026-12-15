@@ -33,16 +33,77 @@ const base = `http://127.0.0.1:${server.address().port}/play/labs/little-jar-wor
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
-const page = await browser.newPage({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
-page.on("pageerror", (e) => errors.push(String(e)));
+const chaptersMode = process.argv.includes("--chapters");
+const loop = process.argv.includes("--life") || process.argv.includes("--story") || chaptersMode;
+const page = await browser.newPage({ viewport: loop ? {width:360,height:780} : { width: 412, height: 860 }, deviceScaleFactor: loop ? 1 : 2 });
+page.setDefaultTimeout(120000);
+page.on("pageerror", (e) => { console.error(e); errors.push(String(e)); });
 page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("GL Driver")) errors.push(m.text()); });
 await page.route(/cloudflareinsights/, (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-await page.addInitScript(() => localStorage.setItem("ljw_proto_v1", JSON.stringify({ v: 1, log: [], seenHelp: true })));
+
 await page.goto(base);
 await page.waitForFunction(() => window.__ljw);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "0-empty.png") });
 
+if(process.argv.includes("--plus")){await (await import("./plus.mjs")).plus(page,out);} else if(process.argv.includes("--life")){await (await import("./life.mjs")).testLife(page,out);} else if (process.argv.includes("--homes")) {
+  const {gallery}=await import("./homes-gallery.mjs");
+  await gallery(page,out);
+} else if (process.argv.includes("--glass")) {
+  await page.evaluate(()=>{
+    document.querySelector("#menu").click();
+    document.querySelector("#shelf").click();
+    document.querySelector('[data-slot="1"]').click();
+    const L=window.__ljw;
+    L.groupUp();L.push({k:"add",id:L.nextId(),t:"tree",x:0,z:0});
+  });
+  for(let i=0;i<10;i++){
+    await page.evaluate(shape=>{
+      document.querySelector("#menu").click();
+      document.querySelector("#glass").click();
+      document.querySelectorAll("[data-glass]")[shape].click();
+      if(window.__ljw.stage.shape!==shape || window.__ljw.props.size!==1) throw Error("Glass switch failed");
+    },i);
+    await page.waitForTimeout(350);
+    await page.screenshot({path:path.join(out,"glass-"+i+".png")});
+  }
+  await page.reload();
+  await page.waitForFunction(()=>window.__ljw);
+  assert.equal(await page.evaluate(()=>window.__ljw.stage.shape),9);
+} else if (process.argv.includes("--gallery")) {
+  const png = await page.evaluate(async () => {
+    const {meshes} = await import("./woodland-mesh.js");
+    const {PROPS,renderThumbs} = window.__ljw;
+    const thumbs = renderThumbs(Object.keys(meshes));
+    const cv=document.createElement("canvas");
+    cv.width=960; cv.height=822;
+    const ctx=cv.getContext("2d");
+    ctx.fillStyle="#efe9dc"; ctx.fillRect(0,0,960,822);
+    ctx.fillStyle="#33412a"; ctx.font="bold 30px Georgia";
+    ctx.fillText("Mossy Woodland",22,45);
+    ctx.font="16px system-ui"; ctx.fillText("Daylight study   /   Triangles across all stages",22,74);
+    ["#6c873c","#b2c95d","#6e4230","#dc5842","#ffb74a","#b7f4eb"].forEach((c,i)=>{
+      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(624+i*54,49,22,0,Math.PI*2); ctx.fill();
+    });
+    ctx.textAlign="center";
+    for (const [i,[id,m]] of Object.entries(meshes).entries()) {
+      const x=129+234*(i%4), y=102+236*Math.floor(i/4);
+      ctx.fillStyle="#fffcf5"; ctx.beginPath(); ctx.roundRect(x-110,y,220,222,18); ctx.fill();
+      const img=new Image(); img.src=thumbs[id]; await img.decode();
+      ctx.drawImage(img,x-80,y+3,160,160);
+      ctx.fillStyle="#33412a"; ctx.font="bold 18px system-ui"; ctx.fillText(PROPS[id].name,x,y+177);
+      ctx.font="15px system-ui"; ctx.fillText(m.triangles+" tris"+(m.stages>1?" · 3 stages":""),x,y+202);
+    }
+    return cv.toDataURL().split(",")[1];
+  });
+  fs.writeFileSync(path.join(out,"gallery.png"),Buffer.from(png,"base64"));
+} else if (chaptersMode) {
+  const { chapters } = await import("./chapters.mjs");
+  await chapters(page,out);
+} else if (loop) {
+  const { story } = await import("./story.mjs");
+  await story(page,out);
+} else {
 // Real input: pour sand by dragging in the jar, drag a fern from the tray, undo both.
 const jarAt = await page.evaluate(() => { const v = window.__ljw.stage.orbit.target.clone(); v.y = 0.1; v.project(window.__ljw.stage.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; });
 await page.click("[data-tool=sand]");
@@ -81,7 +142,7 @@ const summary = await page.evaluate(() => {
   const stump = add("stump", 0.25, 0.25);
   add("mug", 0, 0, { p: stump, s: 0 });
   const log = add("log", -0.05, 0.45, { r: 0.2 });
-  add("frog", 0, 0, { p: log, s: 0 });
+  // Fern arrives independently of the construction log.
   add("toadstool", 0.55, 0.15);
   add("glowshrooms", -0.2, 0.05);
   add("lantern", 0.1, -0.5);
@@ -90,10 +151,11 @@ const summary = await page.evaluate(() => {
   add("stone", 0.05, 0.05);
   add("vine", 0, 0, { p: "jar", s: 2 });
   add("hanglantern", 0, 0, { p: "jar", s: 9 });
+  L.updateOrder();
   return { props: L.props.size, log: L.log.length, height: L.ground.maxHeight().toFixed(3), moss: L.ground.coverage("moss").toFixed(2), order: L.orderState() };
 });
 console.log("built", JSON.stringify(summary));
-assert.ok(summary.props >= 15, "props placed");
+assert.ok(summary.props >= 14, "props placed");
 assert.deepEqual(summary.order, [true, true, true, true], "Fern's postcard should be complete");
 
 // replay is exact: rebuild from the log and compare heights
@@ -104,8 +166,7 @@ const same = await page.evaluate(() => {
   return a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
 });
 assert.ok(same, "rebuild from the log changes the ground");
-await page.waitForFunction(() => document.getElementById("sheet").dataset.kind === "done" && !document.getElementById("veil").hidden, null, { timeout: 15000 });
-await page.evaluate(() => { document.getElementById("veil").hidden = true; });
+assert.deepEqual(await page.evaluate(()=>window.__ljw.saveState.stamps), ["welcome"]);
 await page.waitForTimeout(300);
 
 const moods = ["morning", "golden", "rain", "dusk"];
@@ -129,6 +190,7 @@ await page.screenshot({ path: path.join(out, "7-replay.png") });
 // frame stats from the page's own counter (swiftshader: not phone speed)
 const stats = await page.evaluate(() => ({ calls: window.__ljw.stage.renderer.info.render.calls, tris: window.__ljw.stage.renderer.info.render.triangles, fps: window.__ljw.perf.samples.slice(-3) }));
 console.log("render", JSON.stringify(stats));
+}
 await browser.close();
 server.close();
 if (errors.length) { console.error("page errors:\n" + errors.join("\n")); process.exit(1); }
