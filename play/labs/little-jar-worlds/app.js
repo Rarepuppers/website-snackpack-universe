@@ -2521,9 +2521,12 @@ function recap(j,forecast){
     if(stage>Math.max(j.readStages?.[ev.family]??-1,growth(ev,Math.max(j.readAt||0,ev.planted))))
       lines.push({label:PROPS[ev.t].name+" grew",family:ev.family,id:ev.id});
   }
+  if(j.glass?.mode&&j.glass.news!=null&&events[j.glass.news])
+    lines.unshift({glass:true,label:events[j.glass.news][0]+" on the glass"});
   return lines;
 }
 function inspectChange(change){
+  if(change.glass)return glassMenu();
   if(change.nest)return discoveryMenu();
   if(change.shrimp){
     tinyMenu();
@@ -2693,7 +2696,7 @@ let glassDirty=true;
 function checkGlass(){
   const j=jar(),s=j.glass;
   if(!s||!habitat)return;
-  const env=surveyWall(ground,pond,habitat,j,patches(ground,pond,habitat));
+  const env=surveyWall(ground,pond,habitat,j,patches(ground,pond,habitat),growthTime());
   settleGlass(s,env,growthTime(),saveState.quietTiny);
   return env;
 }
@@ -2705,6 +2708,7 @@ function glassMenu(){
     '<button class="ghost" aria-pressed="'+(s[key]===i)+'" data-'+key+'="'+i+'">'+txt+'</button>').join("")+'</div>';
   const hints={moss:"Pour moss near the rim above water. Rain invites springtails.",film:"Add a pool reaching the glass. Pond mud attracts seed shrimp.",vine:"Place a vine or ivy and a branch to support it."};
   const event=events[s.event?.id];
+  if(s.news!=null){delete s.news;dirtySave();}
   sheet("glass",`<div class="glass-title"><p class="eyebrow">A little experiment</p><h2>Living glass</h2>
     <p>Let the edges grow wild. Your plants and friends are always safe.</p></div>
     <h3>Wall growth</h3>${choice("mode",["Off","Gentle","Wild"])}
@@ -2725,9 +2729,13 @@ function glassMenu(){
     Object.keys(s.history).map(id=>'<p>✓ '+events[id][0]+'</p>').join("")}
     ${Object.values(hints).map(t=>'<p class="note">'+t+'</p>').join("")}
     <button class="primary" data-close>Back to jar</button><button class="text" id="glass-back">Life in the jar</button>`);
-  function commit(){glassDirty=true;save();glassMenu();}
+  function commit(){
+    const scroll=$("sheet").scrollTop;
+    glassDirty=true;glassMenu();save();$("sheet").scrollTop=scroll;
+  }
   for(const key of ["mode","view"])for(const b of $("sheet").querySelectorAll("[data-"+key+"]")){
-    b.onclick=()=>{s[key]=Number(b.dataset[key]);commit();};
+    b.onclick=()=>{if(key==="mode"&&!s.mode)s.last=Math.max(s.last,growthTime());
+      s[key]=Number(b.dataset[key]);commit();};
   }
   for(const b of $("sheet").querySelectorAll("[data-tend]"))b.onclick=()=>{
     const {patch:k,tend:a}=b.dataset;
@@ -2823,7 +2831,7 @@ function lifeMenu(){
     $("moment").textContent=phases[i]+" · "+date(cycle.start+nurseryStep*i)+" · "+["On a leaf","A tiny trail of bites","A quiet fold of silk","Wings in the light"][i];
   };
   changes.forEach((c,i)=>$("change-"+i).onclick=()=>inspectChange(c));
-  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();for(const n of Object.values(j.nests||{}))n.seen=broodStage(n,growthTime());if(cycle)cycle.seen=step;if(j.shrimpBrood)j.shrimpBrood.seen=broodStage(j.shrimpBrood,growthTime());save();lifeMenu();};
+  if($("seen"))$("seen").onclick=()=>{j.readAt=growthTime();if(j.glass)delete j.glass.news;for(const n of Object.values(j.nests||{}))n.seen=broodStage(n,growthTime());if(cycle)cycle.seen=step;if(j.shrimpBrood)j.shrimpBrood.seen=broodStage(j.shrimpBrood,growthTime());save();lifeMenu();};
   if($("archive"))$("archive").onclick=()=>{
     (j.broods||=[]).push({start:cycle.start,family:cycle.family,t:cycle.t||props.get(cycle.host)?.rec.t});
     delete j.cycle;save();lifeMenu();

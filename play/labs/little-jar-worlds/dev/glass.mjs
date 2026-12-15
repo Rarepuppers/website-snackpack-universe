@@ -40,7 +40,7 @@ try{
  await p.evaluate(()=>__ljw.clock(12));await wait();
  const data=await state();
  await click("#menu","#life","#grow-glass",'[data-tend="look"][data-patch="vine"]');await wait();
- console.log(q,data.patches);
+ await p.waitForFunction(()=>!document.querySelector("#toast")?.classList.contains("on"));
  assert.equal(level(data.patches.vine),3);
  assert.equal(level(data.patches.moss),3);
  assert.ok(data.patches.film.active);
@@ -59,6 +59,16 @@ try{
  assert.equal((await state()).view,2);
  await click("#clear-view");await wait();
  assert.ok(await p.evaluate(()=>__ljw.stage.scene.getObjectByName("Living glass")?.visible));
- assert.deepEqual(errors,[]);await p.close();
+ await p.evaluate(async()=>{
+   const L=__ljw, {dress,shapes}=await import("jar/vessels.js");
+   for(let i=0;i<shapes.length;i++){
+     dress(L.stage,i);L.clock(.001);
+     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const wall=L.stage.scene.getObjectByName("Living glass");
+     if(!wall.visible||!wall.geometry.attributes.position.array.every(Number.isFinite))
+       throw Error(shapes[i]+" lost the wall");
+   }
+ });
+ assert.deepEqual(errors,[]);console.log(q,"growth, undo, storage and 12 vessel meshes passed");await p.close();
  }
 }finally{await browser.close()}
