@@ -169,22 +169,46 @@
 
   function connect(render,report) {
     let stopped=false, busy=false, timer, previous="", claimed=false, queued=null;
+    let socket, retryAt=0, failures=0, dirty=false, wakeTimer;
+    function refresh() {
+      if (busy || document.hidden) { dirty=true; return; }
+      if (wakeTimer) return;
+      wakeTimer=setTimeout(()=>{wakeTimer=null;update();},100);
+    }
+    function watch() {
+      if (socket || stopped || Date.now()<retryAt || !window.WebSocket) return;
+      try {
+        const stream=new WebSocket(api.url.replace(/^http/,"ws")+"/watch/"+id,"seat-"+device);
+        socket=stream;
+        stream.onopen=()=>{ failures=0; refresh(); };
+        stream.onmessage=event=>{ if (event.data==="refresh") refresh(); };
+        stream.onclose=()=>{
+          if (socket!==stream) return;
+          socket=null;
+          retryAt=Date.now()+Math.min(60000,3000*2**Math.min(failures++,5));
+          if (!stopped) refresh();
+        };
+      } catch { retryAt=Date.now()+60000; }
+    }
     async function update(move) {
       if (stopped) return;
-      if (busy) { if (move && !queued) queued=move; return; }
+      if (busy) { if (move && !queued) queued=move; else if (!move) dirty=true; return; }
       clearTimeout(timer);
       busy=true;
       let wait=2000;
       try {
         const next=await call(!claimed?"claim":move?"move":"poll",{device,move});
         claimed=true;
+        watch();
         const {now,...state}=next;
         const signature=JSON.stringify(state);
         if (signature!==previous || move) {
           render({...state,offset:now-Date.now()});
           previous=signature;
         }
-        if (state.done || state.winner!=null) wait=6500;
+        // The active-seat window is 15s. Only untimed games can sleep longer.
+        if (socket?.readyState===1) wait=state.locked && (atlas ? !state.live : state.playing && state.async) ? 60000 : 10000;
+        else if (state.done || state.winner!=null) wait=6500;
         else if ((state.async && !state.deadline) || (atlas && !state.live)) wait=4500;
         if (state.deadline) wait=Math.max(150,Math.min(wait,state.deadline-now+60));
       } catch (e) {
@@ -195,10 +219,14 @@
       } finally {
         busy=false;
         if (!stopped && queued) { const next=queued; queued=null; update(next); }
-        else if (!stopped) timer=setTimeout(()=>update(),document.hidden?12000:wait);
+        else if (stopped) socket?.close();
+        else if (dirty && !document.hidden) { dirty=false; refresh(); }
+        else timer=setTimeout(()=>update(),document.hidden?Math.max(wait,12000):wait);
       }
     }
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden) update();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden) { dirty=false; update(); }});
+    window.addEventListener("pagehide",()=>{stopped=true;clearTimeout(timer);socket?.close();});
+    window.addEventListener("pageshow",event=>{if(event.persisted) location.reload();});
     window.addEventListener("storage",e=>{
       if (!e.key || e.key==="sp_arcade_session") location.reload();
     });

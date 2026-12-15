@@ -53,11 +53,11 @@ Then open `http://localhost:4191/play/thirteen/?roomsUrl=http://localhost:8791`
 every profile becomes unreachable. Sign-in stays hidden until `GOOGLE_CLIENT_ID` in
 `wrangler.toml` holds the Web OAuth client ID from Google Cloud.
 
-## Persistent private rooms (development preview only)
+## Persistent private rooms
 
 Migration 0006 adds account membership for Thirteen and Atlas. For local QA
 apply all migrations to a disposable local D1 database and start Wrangler
-with `--local --var PRIVATE_ROOMS:preview`. The switch defaults to off.
+with `--local`. The checked-in switch is `PRIVATE_ROOMS=enabled`. Set it to `disabled` and redeploy to pause the new routes without deleting data.
 The existing six-letter tables and Keeping Up use their original routes.
 
 Authenticated POST requests to `/me/rooms` include `game` (thirteen or atlas)
@@ -72,15 +72,17 @@ account. Each game allows five hosted rooms and ten additional memberships.
 
 Open /play/thirteen/ and select Play online → My Tables or open
 /play/profile/atlas-tables.html. Atlas Quest also links there after a successful Arcade
-profile check or sync with the preview Worker. Use separate browser profiles
+profile check or sync with the enabled Worker. Use separate browser profiles
 for separate players. A new claim transfers control of that seat. An invited
 guest has a per-room browser key and can link it to a signed-in profile outside
 timed play. Room membership locks during deals, series and challenges.
 
 Match state uses conditional D1 writes with independent roster and match
-revisions. Polling advances server deadlines. Before public rollout configure
-a once-per-minute scheduled trigger for unattended tables and bounded cleanup,
-and measure D1 reads and writes at expected concurrency. Completed summaries
+revisions. A room-specific Durable Object serializes submissions. Its sockets
+signal refreshes only, and each browser retrieves its own authorized view.
+A 10-second heartbeat maintains presence. Untimed play can wait up to 60
+seconds. Polling recovers when sockets fail. Scheduled work runs once per
+minute, pruning expired data and advancing up to 12 due tables per pass. Completed summaries
 retain up to 20 results for up to 90 days within the lifetime of the room.
 Active room state expires after 30 inactive days. Thirteen solo saves use
 separate generation and revision checks on /me/thirteen.

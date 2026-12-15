@@ -87,7 +87,7 @@ function thirteen(row, members, me, move, now) {
   return { state: room, changed, locked, timed: !!playing(room) && !room.async, due: room.deadline, win, view };
 }
 
-export async function privatePlay(db, user, input, json, now = Date.now()) {
+export async function privatePlay(db, user, input, json, now = Date.now(), signal = null, retries = 4) {
   const { game, id, device, action, move } = input;
   const background = !user;
   if ((!background && !["move","claim","poll"].includes(action)) ||
@@ -129,16 +129,26 @@ export async function privatePlay(db, user, input, json, now = Date.now()) {
     try {
       const saved = await q(`UPDATE private_rooms SET state=?,locked=?,timed=?,due=?,expires=?,winner=?,modified=?,
         version=version+1 WHERE id=? AND version=? AND revision=?` + guard,...args).run();
-      if (!saved.meta.changes) return json(stale,409);
+      if (!saved.meta.changes) {
+        // Parallel answers share a question revision. Recheck it and the seat
+        // against the winning write. Never replay an answer on the next prompt.
+        if (game==="atlas" && move?.t==="answer" && retries>0)
+          return privatePlay(db,user,input,json,now,signal,retries-1);
+        return json(stale,409);
+      }
     } catch (e) {
       if (/private_live.user_id/.test(e.message)) return json({error:"A player already has a live match."},409);
       throw e;
     }
   }
+  // Avoid a fan-out for every individual answer. Other players need the
+  // next question immediately, but a partial count can wait for a heartbeat.
+  const partialAnswer = game==="atlas" && move?.t==="answer" && locked && move.revision===state.revision;
+  if (changed && signal && !partialAnswer) await signal();
   return json({ ...view, now, locked, roster: row.revision });
 }
 
-export async function advanceDue(db, now = Date.now()) {
-  const { results } = await db.prepare("SELECT id,game FROM private_rooms WHERE due<=? AND expires>? ORDER BY due LIMIT 40").bind(now,now).all();
-  for (const row of results) await privatePlay(db,null,row,()=>{},now);
+export async function advanceDue(db, now = Date.now(), signal = null) {
+  const { results } = await db.prepare("SELECT id,game FROM private_rooms WHERE due<=? AND expires>? ORDER BY due LIMIT 12").bind(now,now).all();
+  for (const row of results) await privatePlay(db,null,row,()=>{},now,signal && (()=>signal(row.id)));
 }

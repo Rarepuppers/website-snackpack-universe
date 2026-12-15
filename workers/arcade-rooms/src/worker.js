@@ -34,14 +34,24 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { "C
 const bearer = (request) => (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
 async function body(request) { try { return await request.json(); } catch { return {}; } }
 
-async function handle(request, env, url) {
+// Separate object IDs keep private invalidations out of the six-letter table namespace.
+// No cards, answers, session credentials or profile data travel over this channel.
+function channel(env, id) {
+  return env.ROOM.get(env.ROOM.idFromName("private:" + id), PLACE);
+}
+async function notify(env, id, device) {
+  try { await channel(env,id).refreshPrivate(device); }
+  catch { /* The client's fallback refresh will recover missed notifications. */ }
+}
+
+async function handle(request, env, url, ctx) {
   const path = url.pathname, method = request.method;
 
   if (method === "POST" && path === "/rooms") return json({ code: makeCode() });
   if (method === "POST" && path === "/lobby") {
     return json(await env.LOBBY.get(env.LOBBY.idFromName("main"), PLACE).find());
   }
-  if (method === "GET" && path === "/catalog") return json({ ...catalog(), privateRooms: env.PRIVATE_ROOMS === 'preview', googleClientId: env.GOOGLE_CLIENT_ID || "" });
+  if (method === "GET" && path === "/catalog") return json({ ...catalog(), privateRooms: env.PRIVATE_ROOMS === "enabled", googleClientId: env.GOOGLE_CLIENT_ID || "" });
 
   // ── profiles ──
   if (!env.DB) return json({ error: "Profiles are not available." }, 503);
@@ -55,7 +65,7 @@ async function handle(request, env, url) {
   const token = bearer(request);
   if (method === "POST" && path === "/auth/logout") { await signOut(env.DB, token); return json({}); }
   const user = await userForSession(env.DB, token);
-  if (method === "POST" && ["/me/rooms","/me/thirteen"].includes(path) && env.PRIVATE_ROOMS === "preview") {
+  if (method === "POST" && ["/me/rooms","/me/thirteen"].includes(path) && env.PRIVATE_ROOMS === "enabled") {
     const limit = path === "/me/thirteen" ? 131072 : 2048;
     if (Number(request.headers.get("Content-Length")) > limit) return json({ error: "Request too large." }, 413);
     const raw = await request.text();
@@ -68,8 +78,23 @@ async function handle(request, env, url) {
     }
     if (!actor) return json({ error:"Signed out." },401);
     if (path === "/me/thirteen") return backup(env.DB,user,input,json);
-    if (["claim","poll","move"].includes(input?.action)) return privatePlay(env.DB,actor,input,json);
-    return privateRooms(env.DB, actor, input, json);
+    if (input?.action === "move") {
+      if (typeof input.id !== "string" || !/^[a-f0-9-]{36}$/.test(input.id))
+        return json({error:"Invalid table."},400);
+      const identity = actor.guestHash ? {guestHash:actor.guestHash} : {id:actor.id};
+      const {guest, ...move} = input;
+      const result = await channel(env,input.id).submitPrivate(identity,move);
+      return json(result.data,result.status);
+    }
+    if (["claim","poll"].includes(input?.action)) {
+      return privatePlay(env.DB,actor,input,json,Date.now(),
+        () => ctx.waitUntil(notify(env,input.id,input.device)));
+    }
+    return privateRooms(env.DB, actor, input, (data,status=200) => {
+      if (status===200 && ["transfer","close","leave","removeGuest","link","revoke","invite"].includes(input.action))
+        ctx.waitUntil(notify(env,input.id));
+      return json(data,status);
+    });
   }
   if (!user) return json({ error: "Signed out." }, 401);
   if (method === "POST" && path === "/me/keeping") {
@@ -84,7 +109,7 @@ async function handle(request, env, url) {
   if (method === "POST" && path === "/me/atlas") {
     if (Number(request.headers.get("Content-Length")) > 65536) return json({error:"Save too large."},413);
     return atlas(env.DB, user, (await body(request)) || {}, (data,status) =>
-      json({ ...data, privateRooms: env.PRIVATE_ROOMS === "preview" },status));
+      json({ ...data, privateRooms: env.PRIVATE_ROOMS === "enabled" },status));
   }
   if (method === "GET" && path === "/me") return json(await profile(env.DB, user));
   if (method === "POST" && path === "/me") {
@@ -105,24 +130,27 @@ async function handle(request, env, url) {
 
 export default {
   async scheduled(event, env) {
-    if (env.PRIVATE_ROOMS === "preview") {
+    if (env.PRIVATE_ROOMS === "enabled") {
       await pruneRooms(env.DB);
-      await advanceDue(env.DB);
+      await advanceDue(env.DB,Date.now(),id=>notify(env,id));
     }
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") {
       return cors(origin, new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } }));
     }
     if (!ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+    const watch = /^\/watch\/([a-f0-9-]{36})$/.exec(url.pathname);
+    if (watch && env.PRIVATE_ROOMS === "enabled" && request.headers.get("Upgrade") === "websocket")
+      return channel(env,watch[1]).fetch(request);
     const match = /^\/rooms\/([A-Z]{6})$/.exec(url.pathname);
     if (match && request.headers.get("Upgrade") === "websocket") {
       return env.ROOM.get(env.ROOM.idFromName(match[1]), PLACE).fetch(request);
     }
     try {
-      return cors(origin, await handle(request, env, url));
+      return cors(origin, await handle(request, env, url, ctx));
     } catch (error) {
       console.error(error);
       return cors(origin, json({ error: "Something went wrong. Try again." }, 500));
@@ -158,6 +186,45 @@ export class Lobby extends DurableObject {
 }
 
 export class Room extends DurableObject {
+  // Serialize competing submissions for one room. D1 still checks the roster,
+  // revision and controlling device against concurrent administration and timers.
+  async submitPrivate(actor,input) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      try {
+        return await privatePlay(this.env.DB,actor,input,(data,status=200)=>({data,status}),
+          Date.now(),()=>this.refreshPrivate(input.device));
+      } catch (error) {
+        console.error("Private move failed",error.name);
+        return {data:{error:"Table unavailable. Refresh and try again."},status:503};
+      }
+    });
+  }
+
+  refreshPrivate(except) {
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer.deserializeAttachment()?.device === except) continue;
+      try { peer.send("refresh"); } catch { /* already disconnected */ }
+    }
+  }
+
+  async watch(request, id) {
+    const protocol = request.headers.get("Sec-WebSocket-Protocol") || "";
+    const device = /^seat-([a-f0-9-]{36})$/.exec(protocol)?.[1];
+    if (!device) return new Response("Missing seat", {status:403});
+    const member = await this.env.DB.prepare(`SELECT seat FROM private_members m
+      JOIN private_rooms r ON r.id=m.room WHERE m.room=? AND m.controller=? AND r.expires>?`)
+      .bind(id,device,Date.now()).first();
+    if (!member) return new Response("Seat unavailable", {status:403});
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer.deserializeAttachment()?.seat===member.seat) peer.close(4003,"Seat reopened");
+    }
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ device, seat:member.seat });
+    this.refreshPrivate(device);
+    return new Response(null,{status:101,webSocket:pair[0],headers:{"Sec-WebSocket-Protocol":protocol}});
+  }
+
   async openTable() {
     if (!(await this.ctx.storage.get("room"))) await this.ctx.storage.put("room", createRoom(Date.now(), true));
   }
@@ -171,6 +238,7 @@ export class Room extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const code = url.pathname.split("/").pop();
+    if (url.pathname.startsWith("/watch/")) return this.watch(request,code);
     const token = url.searchParams.get("token") || "";
     if (!/^[a-z0-9]{16,40}$/.test(token)) return new Response("Bad token", { status: 400 });
     const pair = new WebSocketPair();
@@ -188,6 +256,7 @@ export class Room extends DurableObject {
   }
 
   async webSocketMessage(socket, raw) {
+    if (socket.deserializeAttachment()?.device) { socket.close(1008,"Listen only"); return; }
     const { token } = socket.deserializeAttachment();
     const room = await this.ctx.storage.get("room");
     if (!room || typeof raw !== "string" || raw.length > 400) return;
@@ -222,6 +291,7 @@ export class Room extends DurableObject {
   async webSocketError(socket) { await this.dropped(socket); }
 
   async dropped(socket) {
+    if (socket.deserializeAttachment()?.device) return;
     const { token } = socket.deserializeAttachment();
     const stillHere = this.ctx.getWebSockets().some((s) => s !== socket && s.deserializeAttachment().token === token);
     if (stillHere) return;

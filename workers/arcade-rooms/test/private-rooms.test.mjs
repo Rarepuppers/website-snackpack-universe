@@ -231,3 +231,28 @@ test("Thirteen backups reject stale devices and deletion replay",async t=>{
   assert.equal((await send({...current,action:"save",data})).status,409);
   assert.equal((await send({action:"preview"})).data,null);
 });
+
+test("Atlas refreshes once per live question, never per individual answer or idle read",async t=>{
+  const { db,table,call }=fixture(t);
+  const { id,invite,game }=await table(0,"atlas");
+  const devices=Array.from({length:8},()=>crypto.randomUUID());
+  let signals=0;
+  const request=(n,action,move)=>privatePlay(db,{id:"account-"+n},
+    {id,game,action,device:devices[n],move},(data,status=200)=>({...data,status}),100,()=>{signals++;});
+  for (let n=0;n<8;n++) {
+    if (n) await call(n,"join",{invite,game});
+    await request(n,"claim");
+  }
+  const {roster}=await request(0,"poll");
+  assert.equal(signals,0);
+  const first=await request(0,"move",{t:"start",category:"capital",count:10,region:"World",live:true,revision:0,roster});
+  const move={t:"answer",choice:0,index:0,revision:first.revision,roster};
+  assert.equal(signals,1);
+  for(let n=0;n<8;n++) {
+    assert.equal((await request(n,"move",move)).status,200);
+    assert.equal(signals,n===7?2:1);
+  }
+  assert.equal((await request(1,"move",move)).status,409);
+  assert.equal((await request(2,"poll")).index,1);
+  assert.equal(signals,2);
+});
