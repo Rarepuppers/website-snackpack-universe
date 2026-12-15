@@ -268,6 +268,16 @@
       var link = tr.querySelector("a");
       link.href = "/play/" + row.game + "/";
       link.textContent = gameName(row.game);
+      if (/^[a-z0-9-]+$/.test(row.game)) {
+        var art = document.createElement("img");
+        art.alt = "";
+        art.width = art.height = 36;
+        art.loading = "lazy";
+        art.onerror = function () { art.remove(); };
+        art.src = "../tiles/" + row.game + ".webp";
+        link.classList.add("pf-game");
+        link.prepend(art);
+      }
       tr.children[1].textContent = row.starts;
       tr.children[2].textContent = row.wins;
       body.appendChild(tr);

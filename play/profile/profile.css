@@ -51,3 +51,19 @@
 [data-theme="dark"] .pf-item, [data-theme="dark"] .pf-stat, [data-theme="dark"] .pf-avatar { background: rgba(255, 255, 255, 0.06); }
 /* <button class="btn"> otherwise takes the browser's 13px Arial; match the link buttons. */
 main button.btn { font-family: inherit; font-size: inherit; }
+
+.pf-launch, .pf-game, .pf-launch a { display:flex; align-items:center; gap:12px; }
+.pf-launch { flex-wrap:wrap; margin-top:18px; }
+.pf-launch a:not(.text-link) { flex:1 1 215px; max-width:310px; padding:10px 16px; border:1px solid var(--line); border-radius:18px; text-decoration:none; color:inherit; font-size:1.1rem; font-weight:800; background:linear-gradient(115deg, #27c0b420, #27c0b405); }
+.pf-launch a:nth-child(2) { background:linear-gradient(115deg, #e8a54724, #e8a54705); }
+.pf-launch a:hover, .pf-launch a:focus-visible { border-color:var(--accent); text-decoration:underline; }
+.pf-launch small { display:block; font-size:.85rem; font-weight:500; }
+.pf-launch img, .pf-game img { flex:none; border-radius:22%; }
+.pf-table .pf-game { gap:8px; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+  .pf-launch a:not(.text-link) { max-width:none; flex-basis:100%; }
+  .pf-launch .text-link { padding:8px; }
+  .pf-table { min-width:0; }
+  .pf-table th, .pf-table td { padding:7px 3px; }
+  .pf-hero { flex-wrap:wrap; }
+}
