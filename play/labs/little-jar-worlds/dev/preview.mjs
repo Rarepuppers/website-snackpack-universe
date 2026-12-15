@@ -7,10 +7,11 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const read = name => fs.readFileSync(path.join(root,name),"utf8");
 const out = path.resolve(process.argv[2]);
 const imports = {};
+const banner = "data:image/jpeg;base64,"+fs.readFileSync(path.join(root,"fern-menu.jpg")).toString("base64");
 const files = [...fs.readdirSync(root).filter(f=>f.endsWith(".js")),
   "vendor/three.module.min.js","vendor/utils/BufferGeometryUtils.js"];
 for (const name of files) {
-  const code = read(name).replace(/from (["'])(\.\.?\/[^"']+\.js)\1/g,
+  const code = read(name).replace("fern-menu.jpg",banner).replace(/from (["'])(\.\.?\/[^"']+\.js)\1/g,
     (_,quote,rel)=>'from "jar/'+path.posix.join(path.posix.dirname(name),rel)+'"');
   imports["jar/"+name] = "data:text/javascript;base64,"+Buffer.from(code).toString("base64");
 }
