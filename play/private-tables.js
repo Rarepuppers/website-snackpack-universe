@@ -8,7 +8,12 @@
   const home = location.pathname;
   const title = atlas ? "Private challenges" : "My Tables";
   const link = key => home + "?table=" + encodeURIComponent(key);
-  const label = key => (atlas ? "Challenge " : "Table ") + key.slice(0,6).toUpperCase();
+  const names = atlas ? ["Compass","Summit","Horizon","Glacier","Island","Lagoon","Canyon","Harbour"]
+    : ["Jade","Ruby","Pearl","Opal","Amber","Coral","Sapphire","Topaz"];
+  const label = key => names[parseInt(key.slice(0,2),16)%names.length]+" · "+key.slice(0,6).toUpperCase();
+  const date = time => new Date(time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const pending = r => !!r.locked && (atlas ? r.position<r.total && !r.answered :
+    !r.resigned && r.winner==null && r.turn===r.seat);
   const device = crypto.randomUUID();
   const modal = document.createElement("dialog");
   modal.className = "pt-dialog";
@@ -75,13 +80,17 @@
     const result=await call("list");
     const items=node(body,"div");
     if (!result.rooms.length) node(items,"p","No rooms yet. Create one and share a private link.");
-    for (const room of result.rooms) {
+    for (const room of result.rooms.sort((a,b)=>Number(pending(b))-Number(pending(a)))) {
       const row=node(items,"article");
       const text=node(row,"div");
       node(text,"strong",label(room.id));
-      const status = room.locked ? (atlas ? "In progress" : room.winner!=null ? "Between deals" :
-        room.turn===room.seat ? "Your turn" : room.timed ? "Live" : "Play when ready") : room.winner!=null ? "Finished" : "Lobby";
+      const status = !room.locked ? (room.done || room.winner!=null ? "Finished" : "Lobby")
+        : atlas ? (pending(room)?"Your question":"Waiting")+" · "+Math.min(room.position+1,room.total)+" of "+room.total
+        : room.resigned ? "Computer playing" : room.winner!=null ? "Between deals" :
+          pending(room) ? "Your turn" : room.timed ? "Live" : "Play when ready";
+      if (pending(room)) row.classList.add("pt-due");
       node(text,"small",[room.hosting?"Host":"Member", room.members+"/"+(atlas?8:4),room.mode,status].filter(Boolean).join(" · "));
+      node(text,"small","Active "+date(room.expires-30*86400000)+" · Expires "+date(room.expires));
       button(row,room.locked?"Resume":"Open",()=>location.assign(link(room.id)));
       button(row,"Manage",()=>manage(room.id));
     }
@@ -93,6 +102,7 @@
   async function manage(key) {
     const info = await call("details",{id:key});
     const body=sheet(label(key));
+    node(body,"small","Expires "+date(info.expires));
     const self=info.members.find(m=>m.self);
     const request=(action,extra)=>call(action,{id:key,revision:info.revision,...extra});
     node(body,"p",info.locked?"Seats are fixed until the match ends.":"Share a private invitation with people you know.");
@@ -168,6 +178,19 @@
   }
 
   function connect(render,report) {
+    const banner=document.createElement("p");
+    banner.className="pt-connection";
+    banner.setAttribute("role","status");
+    (document.getElementById(atlas?"message":"r-status"))?.before(banner);
+    let recovering=false, hide;
+    function reconnect() {
+      if (stopped) return;
+      recovering=true;
+      clearTimeout(hide);
+      banner.textContent="Reconnecting… Check the table before playing again.";
+    }
+    window.addEventListener("offline",reconnect);
+    window.addEventListener("online",()=>update());
     let stopped=false, busy=false, timer, previous="", claimed=false, queued=null;
     let socket, retryAt=0, failures=0, dirty=false, wakeTimer;
     function refresh() {
@@ -198,6 +221,11 @@
       let wait=2000;
       try {
         const next=await call(!claimed?"claim":move?"move":"poll",{device,move});
+        if (recovering) {
+          recovering=false;
+          banner.textContent="Reconnected. Table updated.";
+          hide=setTimeout(()=>banner.textContent="",3500);
+        }
         claimed=true;
         watch();
         const {now,...state}=next;
@@ -214,6 +242,8 @@
       } catch (e) {
         stopped=[401,403,404,423].includes(e.status);
         previous="";
+        if (stopped) banner.textContent="";
+        else if (!e.status || e.status>=500) reconnect();
         report(e.message,stopped);
         wait=stopped?0:2500;
       } finally {

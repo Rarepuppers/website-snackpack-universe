@@ -38,6 +38,12 @@ export async function privateRooms(db, user, input, json, now = Date.now()) {
 
   if (action === "list") {
     const { results } = await query(`SELECT r.id,r.revision,r.expires,r.locked,r.timed,
+      json_extract(r.state,'$.done') AS done,
+      json_array_length(r.state,'$.questions') AS total,
+      CASE WHEN r.timed THEN json_extract(r.state,'$.index')
+        ELSE json_array_length(r.state,'$.answers."'||m.seat||'"') END AS position,
+      CASE WHEN r.timed THEN json_type(r.state,'$.answers."'||m.seat||'"['||coalesce(json_extract(r.state,'$.index'),0)||']') IS NOT NULL END AS answered,
+      EXISTS(SELECT 1 FROM json_each(r.state,'$.resigned') WHERE value=m.seat) AS resigned,
       json_extract(r.state,'$.game.turn') AS turn,json_extract(r.state,'$.game.mode') AS mode,
       json_extract(r.state,'$.game.winner') AS winner,m.seat,r.host=m.user_id AS hosting,
       (SELECT count(*) FROM private_members WHERE room=r.id) AS members

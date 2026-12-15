@@ -3,6 +3,9 @@
   const keyFor=variant=>"save_"+variant.replace(/-/g,"_");
   function local() {
     window.prepareThirteenBackup(false);
+    return localSnapshot();
+  }
+  function localSnapshot() {
     const saves={};
     const entries=Object.keys(localStorage).filter(k=>k.startsWith("sp_thirteen_save_"))
       .map(k=>JSON.parse(localStorage.getItem(k))).filter(x=>x?.variant)
@@ -52,18 +55,52 @@
       if (v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);
     }
   }
+  const pretty = variant=>variant.replaceAll("-"," ");
+  const cards = entry=>entry.payload.players[0].hand.length+" cards in hand";
+  // The server normalises transient UI fields. Compare the actual deal.
+  function deal(board) {
+    return [board.mode,board.phase,board.currentPlayer,board.passed,board.winner,
+      board.players.map(player=>player.hand.map(card=>card.id).sort()),
+      board.lastCombo?.cards.map(card=>card.id).sort()];
+  }
+  const seriesState=s=>[s.deal,s.scoring,s.results,deal(s.board)];
+  function conflicts(device,cloud) {
+    if (!cloud) return [];
+    const lines=[];
+    for (const [id,entry] of Object.entries(device.saves)) {
+      const other=cloud.saves[id];
+      if (!other || JSON.stringify(deal(entry.payload))===JSON.stringify(deal(other.payload))) continue;
+      lines.push(pretty(id)+" · device "+cards(entry)+" · cloud "+cards(other));
+    }
+    if (device.series && cloud.series && JSON.stringify(seriesState(device.series))!==JSON.stringify(seriesState(cloud.series))) {
+      const name=s=>s.board.mode+" deal "+s.deal+" of 3";
+      lines.push("Series · device "+name(device.series)+" · cloud "+name(cloud.series));
+    }
+    return lines;
+  }
   function describe(node,body,title,data) {
     node(body,"h3",title);
     if (!data) { node(body,"p","No backup yet."); return; }
     node(body,"p",data.wins+" wins · "+Object.keys(data.practice).length+" practice activities · "+data.daily.length+" daily results");
     if (data.series) node(body,"small",data.series.board.mode+" · Series deal "+data.series.deal+" of 3");
-    for (const entry of Object.values(data.saves)) node(body,"small",entry.variant+" · "+new Date(entry.updatedAt).toLocaleString());
+    for (const entry of Object.values(data.saves)) node(body,"small",pretty(entry.variant)+" · "+cards(entry)+" · Saved "+new Date(entry.updatedAt).toLocaleString());
   }
   window.thirteenBackup=async({sheet,node,button})=>{
     const body=sheet("Solo cloud backup");
     const account=SPAccount.session();
     const remote=await SPAccount.thirteen({action:"preview"});
+    if (SPAccount.session()!==account) throw Error("Account changed. Reopen your backup.");
     const here=local();
+    const matches=conflicts(here,remote.data);
+    if (matches.length) {
+      node(body,"h3","Choose which version to keep");
+      for (const line of matches) node(body,"p",line);
+      node(body,"p","Choose “Back up this device” to keep the local versions above or “Restore from cloud” to keep the cloud versions.");
+    }
+    function checkPreview() {
+      if (SPAccount.session()!==account) throw Error("Account changed. Reopen your backup.");
+      if (JSON.stringify(here)!==JSON.stringify(localSnapshot())) throw Error("Local games changed. Reopen your backup.");
+    }
     describe(node,body,"This device",here);
     describe(node,body,"Cloud"+(remote.updated?" · "+new Date(remote.updated).toLocaleString():""),remote.data);
     node(body,"p","Back up manually. Your choice decides which matching deals and series to keep. Progress records combine. Up to 12 saved deals are included. Online hands stay at the table.");
@@ -73,7 +110,8 @@
     };
     button(body,"Back up this device",async()=>{
       if (remote.data && !confirm("Replace matching cloud deals and series with this device’s versions?")) return;
-      const snapshot=combine(local(),remote.data);
+      checkPreview();
+      const snapshot=combine(here,remote.data);
       if (remote.data) localStorage.setItem("sp_thirteen_previous_cloud",JSON.stringify({
         generation:remote.generation,revision:remote.revision+1,data:remote.data
       }));
@@ -85,7 +123,8 @@
         if (!confirm("Replace matching local deals and series? A recovery copy will stay on this device.")) return;
         const fresh=await request("preview");
         if (fresh.generation!==remote.generation || fresh.revision!==remote.revision) throw Error("Backup changed. Preview again.");
-        restore(combine(remote.data,local()));
+        checkPreview();
+        restore(combine(remote.data,here));
       });
       const prior=read("previous_cloud",null);
       if (prior?.generation===remote.generation && prior.revision===remote.revision) {
@@ -104,6 +143,7 @@
       });
     }
     if (read("recovery",null)) button(body,"Undo last restore",()=>{
+      checkPreview();
       if (!confirm("Restore the games saved before the last cloud restore?")) return;
       undo(read("recovery"));
       localStorage.removeItem("sp_thirteen_recovery");

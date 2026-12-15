@@ -256,3 +256,54 @@ test("Atlas refreshes once per live question, never per individual answer or idl
   assert.equal((await request(2,"poll")).index,1);
   assert.equal(signals,2);
 });
+
+for (const live of [true,false]) test("Missing flags are excluded equally and never expose private answers, live="+live,async t=>{
+  const {db,table,call}=fixture(t);
+  const room=await table(0,"atlas");
+  await call(1,"join",room);
+  const play=match(db,room);
+  for(const n of [0,1]) await play(n,100,null,"claim");
+  let a=await play(0,100,{t:"start",count:10,category:"flag",region:"World",live,revision:0,roster:3});
+  const first={index:0,revision:a.revision,roster:3};
+  await play(0,101,{...first,t:"answer",choice:0});
+  const listing=(await call(0,"list",{game:"atlas"},101)).rooms[0];
+  assert.equal(listing.total,10);
+  assert.equal(live?listing.answered:listing.position,1);
+  assert.doesNotMatch(JSON.stringify(listing),/choices|correct|score|answers|flag/);
+  assert.equal((await play(0,102,{...first,t:"missingFlag"})).status,409);
+  a=await play(1,103,{...first,t:"missingFlag"});
+  assert.equal(a.voided,1);
+  assert.equal(a.index,1);
+  assert.equal((await play(1,104,{...first,t:"missingFlag"})).status,409);
+  for(let index=1;index<10;index++){
+    const move={t:"answer",choice:0,index,roster:3,revision:a.revision};
+    await play(0,105,move);
+    a=await play(1,105,move);
+  }
+  assert.equal(a.review.length,9);
+  assert.equal(a.total,9);
+  assert.equal(a.players[0].score,a.players[1].score);
+});
+test("Regions cannot give away the answer and text questions cannot be skipped as flags",async t=>{
+  const {db,table,call}=fixture(t);
+  const room=await table(0,"atlas");
+  await call(1,"join",room);
+  const play=match(db,room);
+  for(const n of [0,1]) await play(n,100,null,"claim");
+  const start={t:"start",count:20,category:"region",region:"Asia",live:true,revision:0,roster:3};
+  assert.equal((await play(0,100,start)).status,409);
+  const a=await play(0,100,{...start,region:"World"});
+  assert.equal(a.total,20);
+  assert.equal((await play(1,103,{t:"missingFlag",index:0,revision:a.revision,roster:3})).status,409);
+});
+
+test("Saved outlines retain their bank when a projection changes", async () => {
+  const {atlasRound}=await import("../src/atlas-round.js");
+  const members=[{seat:0},{seat:1}];
+  const question=bank=>atlasRound({state:JSON.stringify({bank,revision:1,index:0,live:true,due:100,
+    questions:[{key:"NZ",type:"outline",choices:["A","B"],correct:0}],answers:{0:[],1:[]}})},
+    members,members[0],null,10).view.question;
+  assert.notEqual(question(1).path,question(2).path);
+  assert.equal(question(1).detail,undefined);
+  assert.ok(question(2).detail);
+});

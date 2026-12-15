@@ -426,7 +426,7 @@
     back.href = location.pathname+"#tables";
     back.textContent = "My Tables";
     el("r-copy").textContent = "Manage";
-    el("r-kind").nextElementSibling.textContent = persistent.slice(0,6).toUpperCase();
+    el("r-kind").nextElementSibling.textContent = window.PrivateTables.label(persistent);
     const resign = document.createElement("button");
     resign.className = "btn-game";
     resign.textContent = "Resign";

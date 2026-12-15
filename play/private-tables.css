@@ -17,3 +17,8 @@
   .pt-saved #r-series:empty { display:none; }
   .pt-dialog article > div:first-child { flex-basis:100%; }
 }
+
+.pt-dialog article.pt-due { border-inline-start:4px solid #14806e; padding-inline-start:.65rem; }
+.pt-connection:empty { display:none; }
+.pt-connection:not(:empty) { background:#ffefb8; color:#293845; padding:.6rem .85rem; border-radius:.6rem; font-weight:600; }
+.pt-dialog small { overflow-wrap:anywhere; }

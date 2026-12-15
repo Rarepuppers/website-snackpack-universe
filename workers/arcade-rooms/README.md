@@ -89,6 +89,7 @@ separate generation and revision checks on /me/thirteen.
 
 Regenerate the question bank from the reviewed Atlas sources using
 `node scripts/build-atlas-rounds.mjs /path/to/website-atlas-quest` at the
-website root. Keep existing IDs and prompts stable through in-flight matches.
+website root. Review the generated atlas-questions.candidate.js delta against the immutable original. Save a reviewed delta under a new bank ID and route new games to it. Keep old versions for saved games. Bank 2 adjusts the US and New Zealand outlines.
+A failed flag gets one retry. After two failures an invited seat can report its current unanswered flag. The server excludes it from every score and review. This depends on honest client reports and is intended for private play only.
 The live mode allows 30 seconds per question. Async rounds last one or seven
 days. Scores and answers are hidden until everyone finishes or time expires.

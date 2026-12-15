@@ -17,3 +17,8 @@ img,svg { width: min(100%,16rem); height:9rem; object-fit:contain; display:block
 #players { display:flex; flex-wrap:wrap; gap:.6rem; margin:1.25rem 0; }
 #players span { padding:.4rem .7rem; background:#ffffff22; border-radius:.75rem; }
 summary { cursor:pointer; padding:.6rem; }
+
+.outline { height:clamp(10rem,32vh,15rem); width:min(100%,26rem); stroke:#10554f; stroke-width:.65; stroke-linejoin:round; }
+#round :focus-visible { outline:3px solid #005b85; outline-offset:3px; }
+#round .grid[inert] { opacity:.7; }
+#voids:not(:empty) { margin-bottom:1rem; }
