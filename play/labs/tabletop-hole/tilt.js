@@ -6,7 +6,7 @@ const G = 9.80665;
 // right and down are gravity along the screen. out is gravity out of its face,
 // about -9.8 lying flat. Older apps don't send out.
 export function createTilt() {
-  let rest = null, settling = null, last = -Infinity, way = null, manual = false;
+  let rest = null, settling = null, last = -Infinity, way = null, manual = false, provisionalUntil = -Infinity;
   const stick = { x: 0, y: 0 };
   const tilt = {
     stick,
@@ -24,6 +24,14 @@ export function createTilt() {
       last = now;
       const sample = [right, down, Number.isFinite(out) ? out : null];
       if (!rest) { settle(now, sample); return; }
+      // A stable sideways grip is valid. If the phone returns to level just
+      // after Start, the first lean was steering. Discard that offset once,
+      // without chasing subsequent turns or overriding a manual recenter.
+      if (now <= provisionalUntil &&
+          (Math.abs(right) <= TILT.range * TILT.deadZone || right * rest[0] < 0)) {
+        rest[0] = 0;
+        provisionalUntil = -Infinity;
+      }
       let dx = right - rest[0], dy = down - rest[1];
       if (sample[2] !== null && rest[2] !== null) {
         // Lean is the same turn of the wrist however upright the phone rests. Gravity
@@ -47,9 +55,7 @@ export function createTilt() {
     settling.mean = settling.mean.map((v, i) => v === null || sample[i] === null ? null : v + (sample[i] - v) / settling.n);
     if (now - settling.since >= TILT.steady) {
       rest = settling.mean;
-      // Start and Resume often catch the first steering lean. Keep the
-      // comfortable pitch, but only double-tap can redefine horizontal level.
-      if (!manual) rest[0] = 0;
+      provisionalUntil = manual ? -Infinity : now + 2000;
       settling = null;
     }
   }

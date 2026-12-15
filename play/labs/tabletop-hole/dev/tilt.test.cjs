@@ -105,3 +105,14 @@ test("manual centring honours a sideways grip and waits through gaps and movemen
   run(tilt,2700,600,hold(40,12));
   assert.equal(tilt.stick.x,0);
 });
+
+test("a steady off-level grip stays neutral and later steering cannot change it", async () => {
+  const {createTilt} = await load();
+  const tilt = createTilt();
+  let now = run(tilt,0,3000,hold(30,12));
+  assert.equal(tilt.stick.x,0);
+  now = run(tilt,now,500,hold(30));
+  assert.ok(tilt.stick.x < -.5);
+  run(tilt,now,500,hold(30,12));
+  assert.equal(tilt.stick.x,0);
+});
