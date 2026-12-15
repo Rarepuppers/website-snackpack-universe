@@ -22,37 +22,75 @@
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../play.css?v=13">
 <style>
-  .fd-dice { display: flex; justify-content: center; gap: clamp(6px, 2vw, 12px); margin: 6px 0 12px; }
+  .fd-tray {
+    padding: 10px 0;
+    background: var(--surface-strong);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0;
+  }
+  /* A short landscape screen needs the full height for the scorecard. */
+  @media (min-height: 560px) {
+    .fd-tray { position: sticky; top: var(--fd-top, 0px); z-index: 5; }
+    .fd-card thead th {
+      position: sticky; top: calc(var(--fd-top, 0px) + var(--fd-height, 150px));
+      z-index: 4; background: var(--surface-strong);
+    }
+    .fd-box { scroll-margin-top: calc(var(--fd-top, 0px) + var(--fd-height, 150px) + 44px); }
+  }
+  .fd-dice { display: flex; justify-content: center; gap: clamp(5px, 1.6vw, 10px); margin-bottom: 16px; }
   .fd-die {
-    width: clamp(52px, 15vw, 72px); aspect-ratio: 1; padding: 6px;
-    border: 2px solid var(--line-strong); border-radius: 16px; background: var(--surface-strong);
+    width: min(17.6%, 76px); aspect-ratio: 1; padding: 0;
+    border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface);
+    color: var(--ink); font: 800 1.5rem/1 var(--sans, system-ui);
     cursor: pointer; display: grid; place-items: center; position: relative;
     transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   }
-  .fd-die .board-icon { width: 100%; height: 100%; }
-  .fd-die[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-strong)); transform: translateY(-4px); }
+  .fd-face { display: grid; place-items: center; width: 100%; height: 100%; }
+  /* Each shared die has its own transparent margins. Centre the painted
+     square and keep the live numeric face until that image decodes. */
+  .fd-face[data-value="1"] { --crop: 134% 96%; }
+  .fd-face[data-value="2"] { --crop: 108% 96%; }
+  .fd-face[data-value="3"] { --crop: 78% 96%; }
+  .fd-face[data-value="4"] { --crop: 44% 96%; }
+  .fd-face[data-value="5"] { --crop: 12% 96%; }
+  .fd-face[data-value="6"] { --crop: -17% 96%; }
+  .fd-painted .fd-face { background: var(--face) var(--crop) / 115% 115% no-repeat; color: transparent; }
+  .fd-die[aria-pressed="true"] { border-color: #147562; background: #c9f1de; color: #143e33; transform: translateY(-3px); }
   .fd-die[aria-pressed="true"]::after {
-    content: "Held"; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%);
-    padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.66rem; font-weight: 800;
+    content: "Held"; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+    padding: 3px 7px; border-radius: 999px; background: #115b4d; color: #fff;
+    font-size: .72rem; font-weight: 800;
   }
   .fd-die:disabled { cursor: default; }
-  .fd-die.is-blank .board-icon { opacity: 0.22; }
+  .fd-die.is-blank { color: var(--muted); border-style: dashed; }
+  .fd-die:focus-visible, .fd-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (forced-colors: active) {
+    .fd-painted .fd-face { background: none; color: ButtonText; }
+  }
   .fd-die.is-rolling { animation: fd-shake 0.32s ease; }
   @keyframes fd-shake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
-  .fd-rollrow { display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .fd-card { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  .fd-rollrow { display: flex; justify-content: center; align-items: center; gap: 12px; }
+  .fd-card { font-variant-numeric: tabular-nums; width: 100%; border-collapse: collapse; font-size: 0.95rem; }
   .fd-card th, .fd-card td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   .fd-card th.fd-num, .fd-card td.fd-num { text-align: center; width: 4.6em; }
   .fd-card thead th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-  .fd-card .fd-sub td { font-weight: 800; background: var(--surface); }
+  .fd-card .fd-sub > * { font-weight: 800; background: var(--surface); }
+  .fd-cat .fd-face { display: none; }
+  .fd-painted .fd-cat .fd-face { display: inline-block; vertical-align: middle; width: 26px; height: 26px; margin-right: 6px; }
+  .fd-card .fd-num.is-current { color: var(--ink); box-shadow: inset 0 -3px #25987b; }
+  .fd-card .fd-sub:last-child > * { font-size: 1.08rem; padding-block: 10px; }
+  @media (max-width: 400px) {
+    .fd-card th, .fd-card td { padding-inline: 3px; }
+    .fd-card th.fd-num, .fd-card td.fd-num { width: 3.8rem; }
+  }
   .fd-box {
-    width: 100%; min-height: 34px; border: 1px dashed var(--line-strong); border-radius: 10px;
+    width: 100%; min-height: 38px; border: 1px dashed var(--line-strong); border-radius: 10px;
     background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: default;
   }
-  .fd-box.is-open { border-style: solid; border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); cursor: pointer; }
+  .fd-box.is-open { border-style: solid; border-color: #167461; color: #104f41; background: #dcf5ea; cursor: pointer; }
   .fd-box.is-zero { border-color: var(--line-strong); color: var(--muted); background: transparent; }
   .fd-box.is-scored { border: 0; color: var(--ink); background: transparent; }
-  .fd-box.is-new { color: #1f8f77; }
+  .fd-box.is-new { color: #493316; background: #ffe2a6; }
   .fd-cat small { display: block; color: var(--muted); font-size: 0.74rem; font-weight: 500; }
   @media (prefers-reduced-motion: reduce) {
     .fd-die, .fd-die[aria-pressed="true"] { transition: none; transform: none; }
@@ -223,10 +261,12 @@
         <p class="game-status" id="fd-status" aria-live="polite">Roll to start your first turn.</p>
 
         <div class="game-board-wrap" style="display:block;">
-          <div class="fd-dice" id="fd-dice" role="group" aria-label="Dice — tap to hold"></div>
-          <div class="fd-rollrow">
-            <button class="btn-game btn-game--primary" id="fd-roll" type="button">Roll</button>
-            <span class="game-hint" id="fd-rolls" style="margin:0;">3 rolls left</span>
+          <div class="fd-tray">
+            <div class="fd-dice" id="fd-dice" role="group" aria-label="Dice — tap to hold"></div>
+            <div class="fd-rollrow">
+              <button class="btn-game btn-game--primary" id="fd-roll" type="button">Roll</button>
+              <span class="game-hint" id="fd-rolls" style="margin:0;">3 rolls left</span>
+            </div>
           </div>
           <table class="fd-card" aria-label="Scorecard">
             <thead><tr><th scope="col">Box</th><th scope="col" class="fd-num" id="fd-col-0">You</th><th scope="col" class="fd-num" id="fd-col-1" hidden>CPU</th></tr></thead>
@@ -248,7 +288,7 @@
           <ul class="funnel-points">
             <li>Plays fully offline — flights, commutes, anywhere</li>
             <li>More modes and dice styles in the app</li>
-            <li>More games in the same app · no ads</li>
+            <li>Try Ludo in the same ad-free app</li>
           </ul>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/five-dice/braingames2/" target="_blank" rel="noopener" aria-label="Get Snackpack Brain Games Vol 2 on Google Play">
@@ -605,6 +645,48 @@ function createSharpDicePlanner(card) {
   function grand(i) { return totals(st.cards[i]).grand; }
   function turnNumber() { return Math.min(13, 13 - openIds(st.cards[st.current]).length + 1); }
 
+  var tray = document.querySelector(".fd-tray");
+  var wrap = tray.parentElement;
+  var topbar = document.querySelector(".topbar");
+  function measureTray() {
+    wrap.style.setProperty("--fd-top", (topbar ? topbar.offsetHeight : 0) + "px");
+    wrap.style.setProperty("--fd-height", tray.offsetHeight + "px");
+  }
+  measureTray();
+  if (window.ResizeObserver) {
+    var observer = new ResizeObserver(measureTray);
+    observer.observe(tray);
+    if (topbar) observer.observe(topbar);
+  } else window.addEventListener("resize", measureTray);
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art || !art.boardGames || !Image.prototype.decode) return;
+    Promise.all([1, 2, 3, 4, 5, 6].map(function (value) {
+      var png = art.boardGames + "dice-" + value + ".png";
+      var image = new Image();
+      image.src = art.webp(png);
+      return image.decode().catch(function () {
+        image.src = png;
+        return image.decode();
+      }).then(function () {
+        wrap.style.setProperty("--fd-" + value, 'url("' + image.src + '")');
+      });
+    })).then(function () {
+      wrap.classList.add("fd-painted");
+    }).catch(function () { /* Numeric faces still support the full game. */ });
+  });
+
+  function face(value) {
+    var icon = document.createElement("span");
+    icon.className = "fd-face";
+    icon.dataset.value = value;
+    icon.style.setProperty("--face", "var(--fd-" + value + ")");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = value;
+    return icon;
+  }
+
   function render() {
     var p = st.players[st.current], human = p.human && !st.over;
     // Dice
@@ -616,13 +698,22 @@ function createSharpDicePlanner(card) {
       b.setAttribute("aria-pressed", String(!!st.held[i]));
       b.setAttribute("aria-label", st.rolls === 0 ? "Die " + (i + 1) + ", not rolled yet" : "Die " + (i + 1) + ": " + d + (st.held[i] ? ", held" : ""));
       b.disabled = !human || busy || st.rolls === 0 || st.rolls >= 3;
-      b.innerHTML = '<span class="board-icon board-icon--dice-' + d + '" aria-hidden="true"></span>';
-      b.addEventListener("click", function () { if (!b.disabled) { st.held[i] = !st.held[i]; render(); } });
+      if (st.rolls === 0) b.textContent = "?";
+      else b.appendChild(face(d));
+      b.addEventListener("click", function () {
+        if (b.disabled) return;
+        st.held[i] = !st.held[i];
+        render();
+        diceEl.children[i].focus({ preventScroll: true });
+      });
       diceEl.appendChild(b);
     });
     rollBtn.disabled = !human || busy || st.rolls >= 3;
     rollBtn.textContent = st.rolls === 0 ? "Roll" : "Roll again";
-    rollsEl.textContent = st.over ? "" : human ? (3 - st.rolls) + (3 - st.rolls === 1 ? " roll left" : " rolls left") : p.name + " is rolling…";
+    var remaining = 3 - st.rolls;
+    var prefix = st.players.length > 1 ? p.name + " · " : "";
+    rollsEl.textContent = st.over ? "Game over" : !human ? p.name + " is rolling…" :
+      prefix + (remaining ? remaining + (remaining === 1 ? " roll left" : " rolls left") : "Pick a box");
 
     // Scorecard: one column per player, the current player's open boxes
     // offered as buttons showing what they would score.
@@ -630,11 +721,18 @@ function createSharpDicePlanner(card) {
     $("fd-col-0").textContent = st.players[0].name;
     $("fd-col-1").hidden = !two;
     if (two) $("fd-col-1").textContent = st.players[1].name;
+    $("fd-col-0").classList.toggle("is-current", two && !st.over && st.current === 0);
+    $("fd-col-1").classList.toggle("is-current", two && !st.over && st.current === 1);
     rowsEl.innerHTML = "";
-    function row(label, hint, cells, cls) {
+    function row(label, hint, cells, cls, upper) {
       var tr = document.createElement("tr"); if (cls) tr.className = cls;
       var th = document.createElement("th"); th.scope = "row"; th.className = "fd-cat";
       th.innerHTML = label + (hint ? "<small>" + hint + "</small>" : "");
+      if (upper) {
+        var marker = face(upper);
+        marker.textContent = "";
+        th.prepend(marker);
+      }
       tr.appendChild(th);
       cells.forEach(function (c) { var td = document.createElement("td"); td.className = "fd-num"; if (typeof c === "string") td.textContent = c; else td.appendChild(c); tr.appendChild(td); });
       rowsEl.appendChild(tr);
@@ -660,7 +758,7 @@ function createSharpDicePlanner(card) {
         }
         return b;
       });
-      row(cat.label, cat.upper ? null : cat.hint, cells);
+      row(cat.label, cat.upper ? null : cat.hint, cells, null, cat.upper);
       if (ci === 5) row("Top bonus", "35 at 63+", st.cards.map(function (card) { var t = totals(card); return t.bonus ? "+" + t.bonus : t.upper + "/63"; }), "fd-sub");
     });
     if (st.cards.some(function (c) { return c.extraFives; })) row("Extra fives", "+100 each", st.cards.map(function (c) { return c.extraFives ? "+" + c.extraFives * EXTRA_FIVE : "—"; }), "fd-sub");
