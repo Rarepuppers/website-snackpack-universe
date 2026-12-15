@@ -12,13 +12,13 @@
 
   var categories = {
     cards: ["solitaire", "spider-solitaire", "freecell", "tripeaks", "pyramid", "golf-solitaire", "thirteen", "big-two", "hearts", "spades", "rummy-500"],
-    puzzles: ["math-facts", "atlas-quest", "sudoku", "killer-sudoku", "minesweeper", "kakuro", "picross", "water-sort", "2048", "cascade", "block-puzzle", "memory-match"],
+    puzzles: ["sokoban", "chess-puzzles", "math-facts", "atlas-quest", "sudoku", "killer-sudoku", "minesweeper", "kakuro", "picross", "water-sort", "2048", "cascade", "block-puzzle", "memory-match"],
     word: ["snackwords", "crossword", "word-search", "typing"],
     board: ["mahjong", "checkers", "chess", "connect-4", "reversi", "snakes-and-ladders", "five-dice", "backgammon"],
-    arcade: ["table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
+    arcade: ["pinball", "table-tennis", "asteroid-destroyer", "brick-breaker", "flappy-snacky", "snacky-worm"],
     soccer: ["flag-frenzy", "soccer-trivia-sprint", "keepy-uppy", "target-shooting-arena", "free-kick-curl", "crossbar-challenge", "goalkeeper-hero", "penalty-shootout", "dribble-rush", "header-hero"],
     together: ["connect-4", "checkers", "reversi", "table-tennis", "backgammon", "snakes-and-ladders", "five-dice", "thirteen"],
-    daily: ["sudoku", "killer-sudoku", "minesweeper", "word-search", "freecell", "snackwords", "crossword", "kakuro", "picross", "water-sort", "mahjong", "flag-frenzy", "soccer-trivia-sprint", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "backgammon", "block-puzzle", "typing", "math-facts"]
+    daily: ["pinball", "snackwords", "sudoku", "killer-sudoku", "sokoban", "chess-puzzles", "typing", "math-facts", "word-search", "freecell", "mahjong", "pyramid", "tripeaks", "solitaire", "golf-solitaire", "memory-match", "thirteen", "five-dice", "hearts", "spades", "rummy-500", "big-two", "backgammon", "minesweeper", "water-sort", "block-puzzle", "flag-frenzy", "crossword", "kakuro", "picross"]
   };
   // Featured leads with what people actually play. Thirteen and 2048 are the
   // two games found from search (Search Console 22 Oct – 19 Nov: 139 and 9
@@ -62,7 +62,7 @@
     fav.setAttribute("aria-label", "Add " + tile.querySelector("h3").textContent + " to favourites");
     fav.innerHTML = '<span aria-hidden="true">☆</span>';
     wrap.appendChild(fav);
-    records.push({ tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: tile.textContent.toLowerCase(), cats: cats });
+    records.push({ href: tile.getAttribute("href"), tile: tile, wrap: wrap, fav: fav, slug: slug, index: index, title: tile.querySelector("h3").textContent.trim(), text: tile.textContent.toLowerCase(), cats: cats });
     fav.addEventListener("click", function () {
       if (favs.indexOf(slug) >= 0) favs = favs.filter(function (item) { return item !== slug; });
       else favs.push(slug);
@@ -177,6 +177,10 @@
     records.forEach(function (record) {
       var matchesCategory = activeCategory === "all" || record.cats.indexOf(activeCategory) >= 0;
       var matchesText = !query || record.text.indexOf(query) >= 0;
+      var daily = activeCategory === "daily" && matchesCategory;
+      record.tile.setAttribute("href", record.href + (daily
+        ? "?daily=" + new Date().toISOString().slice(0, 10) + (record.slug === "thirteen" ? "&featured=1" : "")
+        : ""));
       record.wrap.hidden = !(matchesCategory && matchesText);
       if (!record.wrap.hidden) visible++;
       var starred = favs.indexOf(record.slug) >= 0;

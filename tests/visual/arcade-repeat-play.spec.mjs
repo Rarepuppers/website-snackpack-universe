@@ -129,3 +129,14 @@ for (const [scenario, kicks, result] of [
     await expect(page.locator(".pk-dot.current")).toHaveCount(0);
   });
 }
+
+test("Daily filter opens the same challenges as the daily hub and All restores regular play", async ({page})=>{
+  await page.goto("/play/daily/");
+  const daily=await page.locator(".dl-card").evaluateAll(links=>links.map(a=>a.href).sort());
+  await page.goto("/play/");
+  await page.locator('[data-category="daily"]').click();
+  const shown=page.locator(".game-tile-wrap:not([hidden]) a.game-tile");
+  expect(await shown.evaluateAll(links=>links.map(a=>a.href).sort())).toEqual(daily);
+  await page.locator('[data-category="all"]').click();
+  await expect(page.locator('.game-tile[data-slug="solitaire"]')).toHaveAttribute("href","./solitaire/");
+});
