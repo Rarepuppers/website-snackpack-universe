@@ -265,6 +265,13 @@ const visits = Object.entries(snackverse.games).map(([id,name]) => {
   return `<details class="cast-detail"><summary><strong>${escape(name)}</strong></summary>
 <p>${stops.join(" · ")}</p>${guests.length ? `<p>${guests.join(" · ")}</p>` : ""}</details>`;
 }).join("\n");
+const parkingTeam = snackverse.parkingCrew.map(id => {
+  const person = hostById.get(id);
+  assert(person?.appearances.includes("good-luck-parking") && /^[a-z-]+$/.test(id),id);
+  const src = "snackverse/crew/"+id+".svg";
+  assert(read(local(src)).includes("<svg"),src);
+  return `<article class="cast-detail"><img src="/${src}" alt="" width="88" height="88" loading="lazy"><h3>${link("#"+id,person.name)}</h3><strong>${escape(person.role)}</strong><p>${escape(person.bio)}</p></article>`;
+}).join("\n");
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
@@ -278,7 +285,8 @@ ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(plac
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
 <section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
-<div class="snackverse-places">${routeGuide}</div></section>
+<h3>Meet the parking crew</h3><div class="snackverse-places">${parkingTeam}</div>
+<h3>Road trip stops</h3><div class="snackverse-places">${routeGuide}</div></section>
 <section class="cast-section" id="people"><h2>People and seasonal guests</h2><ul>
 ${snackverse.people.map(worldCharacter).join("\n")}
 </ul></section>

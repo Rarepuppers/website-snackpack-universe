@@ -144,6 +144,48 @@
       "appearances": [
         "good-luck-parking"
       ]
+    },
+    {
+      "id": "tess-toast",
+      "name": "Tess Toast",
+      "role": "Parking inspector",
+      "place": "snackville",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "bio": "Tess stamps clean parking cards with a toast stamp. A scuffed door earns advice and another go."
+    },
+    {
+      "id": "otto-oats",
+      "name": "Otto Oats",
+      "role": "Driving instructor",
+      "place": "snackville",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "bio": "Otto keeps oat biscuits in the glovebox. He teaches new drivers to watch the stopping guide."
+    },
+    {
+      "id": "kit-crumble",
+      "name": "Kit Crumble",
+      "role": "Valet partner",
+      "place": "snackville-centre",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "company": "Maple Keys",
+      "bio": "Kit ties a biscuit charm to each set of keys and helps drivers keep the exit clear."
+    },
+    {
+      "id": "mina-mint",
+      "name": "Mina Mint",
+      "role": "Shift manager",
+      "place": "snackville-centre",
+      "appearances": [
+        "good-luck-parking"
+      ],
+      "company": "Maple Keys",
+      "bio": "Mina runs Maple Keys from the shopping centre. She hands out Valet Cup shifts and keeps a jar of peppermints by the radio."
     }
   ],
   "otherCharacters": [
@@ -751,5 +793,11 @@
       "icon": "M20 4Q12 15 27 17A11 11 0 1 1 20 4M4 26q3-3 6 0t6 0 6 0 6 0",
       "request": "The crescent is lit. Pick up the passenger list and make the last ferry."
     }
+  ],
+  "parkingCrew": [
+    "tess-toast",
+    "otto-oats",
+    "kit-crumble",
+    "mina-mint"
   ]
 }
