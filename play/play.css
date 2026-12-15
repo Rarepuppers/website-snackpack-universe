@@ -533,9 +533,12 @@
 }
 
 .c4-board {
+  --c4-gap: 6px;
+  --c4-fall: 340ms;
+  overflow: hidden;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--c4-gap);
   padding: 12px;
   border-radius: 18px;
   background: linear-gradient(180deg, #2f6fd6, #2456ad);
@@ -551,38 +554,43 @@
   background: var(--bg-soft);
   box-shadow: inset 0 2px 5px rgba(32, 23, 19, 0.18);
   position: relative;
-  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-  will-change: transform;
 }
 
-.c4-cell.is-p1,
-.c4-cell.is-p2 {
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 112% 112%;
+/* Keep each socket in place while its disc falls. */
+.c4-cell.is-p1, .c4-key--you {
+  --disc-art: var(--c4-p1-art, none);
+  --disc-light: var(--c4-p1-light, #ef8a5a);
+  --disc-dark: var(--c4-p1-dark, #b9481e);
 }
-.c4-cell.is-p1 {
-  background-color: var(--c4-p1-dark, #b9481e);
-  background-image: url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-red.png");
-  background-image: image-set(url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-red.webp") type("image/webp"), url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-red.png") type("image/png"));
+.c4-cell.is-p2, .c4-key--cpu {
+  --disc-art: var(--c4-p2-art, none);
+  --disc-light: var(--c4-p2-light, #f3cf6a);
+  --disc-dark: var(--c4-p2-dark, #d99b1f);
 }
-.c4-cell.is-p2 {
-  background-color: var(--c4-p2-dark, #d99b1f);
-  background-image: url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-yellow.png");
-  background-image: image-set(url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-yellow.webp") type("image/webp"), url("shared-assets/game-ui/pro-hand-painted/strategy-tokens/png/connect-yellow.png") type("image/png"));
+.c4-cell.is-p1::before, .c4-cell.is-p2::before, .c4-key::before {
+  content: "";
+  border-radius: 50%;
+  background: var(--disc-art) center / 117% no-repeat,
+    radial-gradient(circle closest-side, transparent 68%, #fff5 70%, #00123166 75%, #0001 81%, #fff5 88%, #0002 97%),
+    radial-gradient(circle at 36% 25%, var(--disc-light) 12%, var(--disc-dark) 76%);
+  box-shadow: inset 0 1px 2px #ffffff70, inset 0 -2px 3px #0004, 0 1px 2px #001b5266;
 }
-.c4-cell.is-drop {
-  animation: c4-drop 0.34s cubic-bezier(0.2, 0.88, 0.28, 1.12);
+.c4-cell.is-p1::before, .c4-cell.is-p2::before {
+  position: absolute; inset: 0; pointer-events: none;
 }
-.c4-cell.is-win-line {
-  animation: c4-win-pop 0.78s ease-in-out 2;
-  box-shadow: inset 0 2px 5px rgba(32, 23, 19, 0.18), 0 0 0 4px rgba(255,255,255,0.7), 0 0 24px rgba(239,181,77,0.72);
+.c4-cell.is-drop::before {
+  animation: c4-drop var(--c4-fall) ease-in;
+}
+.c4-cell.is-win-line::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 2px white, inset 0 0 0 2px #142e61;
+  animation: c4-win-pop .65s ease-in-out var(--c4-fall) 2 backwards;
 }
 .c4-board.is-win {
-  animation: c4-board-win 0.85s ease;
+  animation: c4-board-win 0.85s ease var(--c4-fall);
 }
 .c4-board.is-loss {
-  animation: c4-board-loss 0.46s ease;
+  animation: c4-board-loss 0.46s ease var(--c4-fall);
 }
 .c4-board.is-busy {
   cursor: wait;
@@ -604,15 +612,7 @@
   align-items: center;
   gap: 7px;
 }
-.c4-key::before {
-  content: "";
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  box-shadow: inset 0 2px 4px rgba(32, 23, 19, 0.18);
-}
-.c4-key--you::before { background: radial-gradient(circle at 35% 30%, var(--c4-p1-light, #ef8a5a), var(--c4-p1-dark, #b9481e)); }
-.c4-key--cpu::before { background: radial-gradient(circle at 35% 30%, var(--c4-p2-light, #f3cf6a), var(--c4-p2-dark, #d99b1f)); }
+.c4-key::before { width: 20px; height: 20px; }
 .c4-board-hint {
   margin-top: -6px;
   margin-bottom: 12px;
@@ -622,13 +622,15 @@
 }
 
 @keyframes c4-drop {
-  0% { transform: translateY(calc(var(--drop-distance, 6) * -50px)) scale(0.86); }
-  74% { transform: translateY(4px) scale(1.04); }
-  100% { transform: translateY(0) scale(1); }
+  0% { transform: translateY(calc((-100% - var(--c4-gap)) * var(--drop-distance))); }
+  76% { transform: translateY(0); animation-timing-function: ease-out; }
+  87% { transform: translateY(-12%); }
+  100% { transform: translateY(0); }
 }
 @keyframes c4-win-pop {
-  0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.16); }
+  0% { opacity: 0; transform: scale(.85); }
+  40% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
 }
 @keyframes c4-board-win {
   0%, 100% { transform: scale(1); }
@@ -675,8 +677,8 @@
 .c4-col-btn:disabled { opacity: 0.35; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-  .c4-cell.is-drop,
-  .c4-cell.is-win-line,
+  .c4-cell.is-drop::before,
+  .c4-cell.is-win-line::after,
   .c4-board.is-win,
   .c4-board.is-loss,
   .game-status--win,
