@@ -61,7 +61,7 @@ export async function keeping(db,user,input,json) {
   const result={generation:row.generation,revision:row.revision,updated:row.updated,records};
   if(input.action==="profile"){
     const match=await db.prepare("SELECT updated FROM keeping_matches WHERE user_id=?").bind(id).first();
-    const room=await db.prepare("SELECT updated FROM keeping_rooms WHERE host=? OR guest=?").bind(id,id).first();
+    const room=await db.prepare("SELECT updated FROM keeping_rooms WHERE host=? OR guest=? ORDER BY updated DESC LIMIT 1").bind(id,id).first();
     return json({...result,matchUpdated:match?.updated,roomUpdated:room?.updated});
   }
   return json({...result,nickname:nicknameText(user.adj,user.noun,user.num),snapshot:JSON.parse(row.snapshot),challenges:await grouped("challenge")});

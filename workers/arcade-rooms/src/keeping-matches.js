@@ -74,10 +74,10 @@ export async function matches(db, user, input, json, checked) {
     op = input.snapshot?.op;
   const bad = () => json({ error: "Invalid match." }, 400);
   const conflict = () => json({ error: "Check the current match." }, 409);
-  const find = () =>
+  const find = (roomId) =>
     db
-      .prepare("SELECT * FROM keeping_rooms WHERE host=? OR guest=?")
-      .bind(id, id)
+      .prepare("SELECT * FROM keeping_rooms WHERE id=? AND (host=? OR guest=?)")
+      .bind(roomId, id, id)
       .first();
   if (op === "check") {
     await db
@@ -98,15 +98,42 @@ export async function matches(db, user, input, json, checked) {
     .bind(id)
     .first();
   if (!profile) return conflict();
-  if (op === "check")
+  if (op === "check") {
+    const rows = (
+      await db
+        .prepare(
+          "SELECT * FROM keeping_rooms WHERE host=? OR guest=? ORDER BY updated DESC,id",
+        )
+        .bind(id, id)
+        .all()
+    ).results;
+    const selected = input.snapshot.roomId;
+    const rooms = rows.map((row) => {
+      const { id, revision, seat, active, waiting, round, data } = view(
+        row,
+        user.id,
+      );
+      return {
+        id,
+        revision,
+        seat,
+        active,
+        waiting,
+        round,
+        character: data.seats[0].characterId,
+        city: data.seats[0].cityId,
+      };
+    });
     return json({
       generation: profile.generation,
       revision: profile.revision,
       backup: JSON.parse(profile.data),
       updated: profile.updated,
       nickname: nicknameText(user.adj, user.noun, user.num),
-      room: view(await find(), id),
+      rooms,
+      room: view(selected ? rows.find((r) => r.id === selected) : rows[0], id),
     });
+  }
   if (
     input.generation !== profile.generation ||
     !Number.isSafeInteger(input.revision)
@@ -117,7 +144,7 @@ export async function matches(db, user, input, json, checked) {
     " EXISTS(SELECT 1 FROM keeping_saves WHERE user_id=? AND generation=?)";
   const identityArgs = [id, input.generation];
   const free =
-    " NOT EXISTS(SELECT 1 FROM keeping_rooms WHERE host=? OR guest=?)";
+    " (SELECT COUNT(*) FROM keeping_rooms WHERE host=? OR guest=?) < 4";
   let write;
   if (op === "backup" || op === "clear") {
     let payload = null;
@@ -152,7 +179,8 @@ export async function matches(db, user, input, json, checked) {
         "INSERT INTO keeping_rooms(id,code,host,data,updated) SELECT ?,?,?,?,? WHERE" +
           identity +
           " AND" +
-          free,
+          free +
+          " RETURNING id",
       )
       .bind(
         crypto.randomUUID(),
@@ -171,11 +199,13 @@ export async function matches(db, user, input, json, checked) {
         "UPDATE keeping_rooms SET guest=?,code=NULL,revision=revision+1,updated=? WHERE code=? AND guest IS NULL AND host<>? AND" +
           identity +
           " AND" +
-          free,
+          free +
+          " RETURNING id",
       )
       .bind(id, now, code, id, ...identityArgs, id, id);
   } else if (op === "turn" || op === "close") {
-    const row = await find();
+    if (typeof roomId !== "string") return bad();
+    const row = await find(roomId);
     if (!row || row.id !== roomId || row.revision !== input.revision)
       return conflict();
     const where =
@@ -214,6 +244,10 @@ export async function matches(db, user, input, json, checked) {
         .bind(JSON.stringify(match), now, ...args);
     }
   } else return bad();
+  if (op === "create" || op === "join") {
+    const created = await write.first();
+    return created ? json({ saved: true, roomId: created.id }) : conflict();
+  }
   const r = await write.run();
   return r.meta.changes ? json({ saved: true }) : conflict();
 }

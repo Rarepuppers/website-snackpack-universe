@@ -27,6 +27,7 @@ function fixture() {
     "0002_atlas",
     "0003_keeping_up",
     "0004_keeping_matches",
+    "0005_keeping_rooms",
   ])
     sql.exec(
       readFileSync(
@@ -115,7 +116,7 @@ test("online room hides unfinished moves, validates seats and accepts exactly on
   assert.equal((await call("a", "join", x, null, code)).status, 409);
   assert.equal((await call("b", "join", y, null, code)).saved, true);
   assert.equal((await call("c", "join", z, null, code)).status, 409);
-  assert.equal((await call("b", "create", y, pair)).status, 409);
+  assert.equal((await call("b")).rooms.length, 1);
   const host = await call("a"),
     guest = await call("b");
   assert.equal(guest.room.code, null);
@@ -154,5 +155,75 @@ test("online room hides unfinished moves, validates seats and accepts exactly on
   await call("b", "join", y, null, (await call("a")).room.code);
   sql.exec("DELETE FROM users WHERE id='b'");
   assert.equal((await call("a")).room, null);
+  sql.close();
+});
+test("preserves old room and enforces four combined seats, with independent turns and closure", async () => {
+  const { sql, call } = fixture();
+  const x = await call("a"),
+    y = await call("b");
+  const first = await call("a", "create", x, pair);
+  assert.equal(
+    (await call("b", "join", y, null, (await call("a")).room.code)).saved,
+    true,
+  );
+  for (let i = 0; i < 3; i++)
+    assert.equal((await call("b", "create", y, pair)).saved, true);
+  assert.equal((await call("b", "create", y, pair)).status, 409);
+  const entered = await call("b", "check", { room: { id: first.roomId } });
+  assert.equal(entered.rooms.length, 4);
+  assert.equal(entered.room.seat, 1);
+  assert.equal(
+    entered.rooms.filter((r) => "data" in r || "code" in r).length,
+    0,
+  );
+  const z = await call("c");
+  const other = await call("c", "create", z, pair);
+  const code = (await call("c")).room.code;
+  assert.equal((await call("b", "join", y, null, code)).status, 409);
+  assert.equal(
+    (await call("b", "check", { room: { id: other.roomId } })).room,
+    null,
+  );
+  assert.equal(
+    (await call("a", "turn", await call("a"), { ...a, actions: [end] })).saved,
+    true,
+  );
+  const latest = await call("b", "check", { room: { id: first.roomId } });
+  assert.equal(latest.room.active, 1);
+  assert.equal(latest.rooms.filter((r) => r.waiting).length, 3);
+  assert.equal((await call("b", "close", latest)).saved, true);
+  assert.equal((await call("b", "join", y, null, code)).saved, true);
+  assert.equal((await call("b")).rooms.length, 4);
+  sql.exec("DELETE FROM keeping_saves WHERE user_id='b'");
+  assert.equal((await call("c")).room, null);
+  assert.equal(sql.prepare("SELECT count(*) n FROM keeping_rooms").get().n, 0);
+  sql.close();
+});
+test("upgrade keeps existing invitation, replay and revision intact", () => {
+  const sql = new DatabaseSync(":memory:");
+  const apply = (f) =>
+    sql.exec(
+      readFileSync(
+        new URL("../migrations/" + f + ".sql", import.meta.url),
+        "utf8",
+      ),
+    );
+  for (const f of [
+    "0001_profiles",
+    "0002_atlas",
+    "0003_keeping_up",
+    "0004_keeping_matches",
+  ])
+    apply(f);
+  sql.exec(
+    "INSERT INTO users VALUES ('a','a','Jade','Tiger',0,'fox','welcome',0,0,0,0); INSERT INTO keeping_saves(user_id,generation) VALUES('a','gen');",
+  );
+  sql
+    .prepare("INSERT INTO keeping_rooms VALUES('id','code',5,'a',NULL,?,10)")
+    .run(JSON.stringify(pair));
+  const before = sql.prepare("SELECT * FROM keeping_rooms").get();
+  apply("0005_keeping_rooms");
+  assert.deepEqual(sql.prepare("SELECT * FROM keeping_rooms").get(), before);
+  assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(), []);
   sql.close();
 });
