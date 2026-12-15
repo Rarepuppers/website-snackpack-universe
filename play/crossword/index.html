@@ -193,11 +193,14 @@
             <button class="btn-game btn-game--primary" id="cw-new" type="button">New</button>
           </div>
         </div>
-        <p class="game-status" id="cw-status" aria-live="polite">Select a clue and start typing.</p>
+        <p class="game-status" id="cw-status" aria-live="polite">Tap a selected crossing to switch direction.</p>
 
         <div class="cw-cluebar">
           <button class="cw-navbtn" id="cw-prev" type="button" aria-label="Previous clue">‹</button>
-          <span class="cw-cluetext" id="cw-cluetext">—</span>
+          <div class="cw-cluetext" id="cw-cluetext" aria-live="polite" aria-atomic="true">
+            <div class="cw-meta"><span class="cw-badge"></span> <span class="cw-direction"></span> <span class="cw-length"></span></div>
+            <span class="cw-prompt"></span>
+          </div>
           <button class="cw-navbtn" id="cw-next" type="button" aria-label="Next clue">›</button>
         </div>
 
@@ -238,7 +241,7 @@
         <div>
           <span class="eyebrow">Play on the go</span>
           <h2>Like it? Take it offline.</h2>
-          <p>Crossword is one of the games in Snackpack Brain Games Vol 2 — our calm, ad-free Android bundle with word games, puzzles and arcade games in one app.</p>
+          <p>Play Crossword offline and try Logic Grid Mysteries in SnackPack Brain Games Vol. 2 for Android.</p>
           <ul class="funnel-points">
             <li>Plays fully offline — flights, commutes, anywhere</li>
             <li>Best times saved on your device</li>
@@ -567,7 +570,7 @@
     if (activeClue === null) { dir = "down"; activeClue = meta.cells[selR][selC].downWord; }
     solved = false; started = false; elapsed = 0;
     timeEl.textContent = "0:00";
-    statusEl.textContent = "Select a clue and start typing.";
+    statusEl.textContent = "Tap a selected crossing to switch direction.";
     statusEl.className = "game-status";
     showBest();
     renderGrid();
@@ -622,14 +625,25 @@
   }
 
   function renderActiveClue() {
-    if (activeClue == null) { clueTextEl.textContent = "—"; return; }
-    clueTextEl.textContent = activeClue + (dir === "across" ? " Across" : " Down") + ": " + clueTextFor(activeClue, dir);
+    var across = dir === "across";
+    var prompt = activeClue == null ? "Select a clue" : clueTextFor(activeClue, dir);
+    // Avoid repeating the live announcement on every keystroke.
+    var key = dir + activeClue;
+    if (clueTextEl.dataset.key === key) return;
+    clueTextEl.dataset.key = key;
+    clueTextEl.querySelector(".cw-meta").hidden = activeClue == null;
+    clueTextEl.querySelector(".cw-badge").textContent = activeClue;
+    clueTextEl.querySelector(".cw-direction").textContent = across ? "Across →" : "Down ↓";
+    var count = activeClue == null ? 0 : clueCells(activeClue, dir).length;
+    clueTextEl.querySelector(".cw-length").textContent = count + (count === 1 ? " letter" : " letters");
+    clueTextEl.querySelector(".cw-prompt").textContent = prompt;
     document.querySelectorAll(".cw-cluelists li").forEach(function (li) {
       li.classList.toggle("is-active", +li.dataset.num === activeClue && li.dataset.dir === dir);
     });
   }
 
   function renderClueLists() {
+    delete clueTextEl.dataset.key;
     function fill(listEl, dict, d) {
       listEl.innerHTML = "";
       Object.keys(dict).map(Number).sort(function (a, b) { return a - b; }).forEach(function (num) {
