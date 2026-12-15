@@ -153,22 +153,40 @@
   .bp-wrap { display: grid; justify-items: center; gap: 12px; }
   .bp-board { --n: 8; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; width: min(100%, 400px); padding: 8px; border-radius: 18px; background: #2b2540; touch-action: manipulation; }
   .bp-cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.08); cursor: pointer; }
-  .bp-cell.is-filled { cursor: default; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.28); }
-  .bp-cell.is-ghost { background: rgba(124, 232, 178, 0.55); }
-  .bp-cell.is-ghost-bad { background: rgba(255, 120, 120, 0.45); }
+  .bp-cell, .bp-mini span { position: relative; }
+  .bp-cell.is-filled { cursor: default; }
+  .bp-cell.is-filled::before, .bp-cell.is-ghost::before, .bp-mini span:not(.is-off)::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: var(--block-face, none) center / 131% no-repeat, #ff821d;
+    filter: hue-rotate(var(--tint));
+  }
+  .bp-cell.is-ghost::before { opacity: .55; }
+  .bp-cell.is-ghost { outline: 2px solid #90ffda; outline-offset: -2px; }
+  .bp-cell.is-ghost-bad { background: #853f57; outline: 2px dashed #ffa9a9; outline-offset: -2px; }
+  .bp-cell.is-filled.is-ghost-bad::after {
+    content: "×"; position: absolute; inset: 8%; display: grid; place-items: center;
+    border-radius: 50%; color: white; background: #871635; font: bold 16px/1 sans-serif;
+  }
   .bp-cell.is-clearing { animation: bp-clear 0.24s ease-out; }
   @keyframes bp-clear { 0% { filter: brightness(1.8); transform: scale(1.06); } 100% { filter: none; transform: none; } }
-  .bp-c1 { background: #ef8a5a; } .bp-c2 { background: #f3c64a; } .bp-c3 { background: #6fcf8f; } .bp-c4 { background: #5bb8ef; }
-  .bp-c5 { background: #b08cf0; } .bp-c6 { background: #f07ba6; } .bp-c7 { background: #46c9c1; }
-  .bp-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(100%, 400px); }
-  .bp-piece { display: grid; place-items: center; min-height: 96px; padding: 8px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface-strong); cursor: pointer; font: inherit; color: inherit; }
-  .bp-piece[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 143, 119, 0.22); }
-  .bp-piece.is-stuck { opacity: 0.45; }
-  .bp-piece:disabled { cursor: default; border-style: dashed; }
+  .bp-c1 { --tint: 0deg; } .bp-c2 { --tint: 30deg; } .bp-c3 { --tint: 99deg; } .bp-c4 { --tint: 192deg; }
+  .bp-c5 { --tint: 235deg; } .bp-c6 { --tint: 300deg; } .bp-c7 { --tint: 143deg; }
+  .bp-tray { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(100%, 400px); }
+  .bp-piece {
+    display: grid; place-items: center; min-width: 0; min-height: 84px; min-height: 31cqw; padding: 3px;
+    border: 2px solid #595574; border-radius: 14px; background: linear-gradient(#423c5c, #2b2540);
+    cursor: pointer; font: inherit; color: inherit;
+  }
+  .bp-piece[aria-pressed="true"] { border-color: #ffde80; box-shadow: 0 0 0 2px #68460a; background: #174c51; }
+  .bp-piece.is-stuck { opacity: .55; }
+  .bp-piece:disabled { background: transparent; border-style: dashed; border-color: var(--line); cursor: default; }
   .bp-mini { display: grid; gap: 2px; }
-  .bp-mini span { width: 16px; height: 16px; border-radius: 4px; }
-  .bp-mini .is-off { background: transparent; }
-  @media (max-width: 420px) { .bp-mini span { width: 13px; height: 13px; } .bp-piece { min-height: 84px; } }
+  /* Four squares plus three gaps fit in the narrowest slot. */
+  .bp-mini span { width: 14px; width: min(26px, calc((100cqw - 60px) / 12)); aspect-ratio: 1; border-radius: 4px; }
+  .bp-piece[aria-pressed="true"] .bp-mini span:first-child::after, .bp-cell.is-anchor::after {
+    content: ""; position: absolute; inset: 24%; border: 2px solid white; border-radius: 50%;
+    box-shadow: 0 0 0 1px #271932, inset 0 0 0 1px #271932; pointer-events: none;
+  }
   @media (prefers-reduced-motion: reduce) { .bp-cell.is-clearing { animation: none; } }
 </style>
 <main>
@@ -206,7 +224,7 @@
           <div class="bp-board" id="bp-board"></div>
           <div class="bp-tray" id="bp-tray" role="group" aria-label="Your blocks"></div>
         </div>
-        <p class="game-hint">Pick a block (or press 1, 2, 3), then tap where its top-left square should go. Fill a row or column to clear it.</p>
+        <p class="game-hint">Pick a block (or press 1, 2, 3), then tap where the white ring should go. The ring marks the top-left corner, even when it’s empty. Fill a row or column to clear it.</p>
       </div>
     </div>
   </section>
@@ -217,7 +235,7 @@
         <div>
           <span class="eyebrow">SnackPack Brain Games Vol. 3</span>
           <h2>Play Block Puzzle offline on Android</h2>
-          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <p>Try Flow Links in the same app and connect matching colours without crossing paths. Free to start, with no ads. An optional one-time purchase unlocks more.</p>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/block-puzzle/braingames3/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 3 on Google Play">
               <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
@@ -407,6 +425,16 @@
   // ════ UI ════
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $("bp-board"), trayEl = $("bp-tray"), statusEl = $("bp-status");
+  // Tint the plain glazed block so all seven colours have the same silhouette.
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art) return;
+    var png = art.arcadeSprites + "block-orange.png";
+    var face = new Image();
+    face.onload = function () { boardEl.parentElement.style.setProperty("--block-face", 'url("' + face.src + '")'); };
+    face.onerror = function () { face.onerror = null; face.src = png; };
+    face.src = art.webp(png);
+  });
   var TIMED_SECONDS = 120;
   var SHAPE_NAMES = ["single square", "two-square bar", "two-square column", "three-square bar", "three-square column", "four-square bar", "four-square column",
     "2×2 square", "small corner", "small corner", "small corner", "small corner", "L shape", "J shape", "T shape", "T shape", "S shape", "Z shape",
@@ -449,12 +477,7 @@
   }
   function ghostCells(piece, r0, c0) { return SHAPES[piece.shape].map(function (rc) { return [r0 + rc[0], c0 + rc[1]]; }); }
 
-  function render(clearing) {
-    $("bp-score").textContent = st.score;
-    $("bp-best").textContent = Math.max(readBest(), 0);
-    // .readout-chip sets display, which beats the hidden attribute.
-    $("bp-time-chip").style.display = mode === "timed" ? "" : "none";
-    $("bp-time").textContent = fmt(st.timeLeft || 0);
+  function renderBoard(clearing) {
     var piece = selected != null ? st.tray[selected] : null;
     var ghost = {}, ok = false;
     if (piece && hover != null) {
@@ -465,15 +488,35 @@
     var cells = boardEl.children;
     for (var i = 0; i < cells.length; i++) {
       var v = st.grid[i], el = cells[i];
-      el.className = "bp-cell" + (v ? " is-filled bp-c" + v : "") + (ghost[i] && !v ? (ok ? " is-ghost" : " is-ghost-bad") : "") + (clearing && clearing.indexOf(i) >= 0 ? " is-clearing" : "") + (el.classList.contains("kbd-cursor") ? " kbd-cursor" : "");
+      el.className = "bp-cell" + (v ? " is-filled bp-c" + v : "") + (ghost[i] ? (ok ? " is-ghost bp-c" + piece.colour : " is-ghost-bad") : "") +
+        (piece && i === hover && !(v && ghost[i]) ? " is-anchor" : "") + (clearing && clearing.indexOf(i) >= 0 ? " is-clearing" : "") + (el.classList.contains("kbd-cursor") ? " kbd-cursor" : "");
       var r = Math.floor(i / st.size) + 1, c = (i % st.size) + 1;
-      el.setAttribute("aria-label", "Row " + r + ", column " + c + (v ? ", filled" : piece ? ", place the " + SHAPE_NAMES[piece.shape] + " here" : ", empty"));
+      var label = "Row " + r + ", column " + c + (v ? ", filled" : ", empty");
+      if (piece && i === hover) label += ", " + SHAPE_NAMES[piece.shape] + (ok ? " fits here" : " doesn't fit here");
+      if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
     }
-    trayEl.innerHTML = "";
+
+  }
+
+  function render(clearing) {
+    $("bp-score").textContent = st.score;
+    $("bp-best").textContent = Math.max(readBest(), 0);
+    // .readout-chip sets display, which beats the hidden attribute.
+    $("bp-time-chip").style.display = mode === "timed" ? "" : "none";
+    $("bp-time").textContent = fmt(st.timeLeft || 0);
+    renderBoard(clearing);
     st.tray.forEach(function (p, k) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "bp-piece"; b.dataset.k = k;
-      if (!p) { b.disabled = true; b.setAttribute("aria-label", "Empty slot"); trayEl.appendChild(b); return; }
+      var b = trayEl.children[k];
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button"; b.className = "bp-piece"; b.dataset.k = k;
+        b.addEventListener("click", function () { select(k); });
+        trayEl.appendChild(b);
+      }
+      b.disabled = !p;
+      b.classList.remove("is-stuck");
+      b.removeAttribute("aria-pressed");
+      if (!p) { b.replaceChildren(); b.setAttribute("aria-label", "Empty slot"); return; }
       var fits = canPlaceAnywhere(st.grid, st.size, p);
       b.classList.toggle("is-stuck", !fits);
       b.setAttribute("aria-pressed", String(selected === k));
@@ -482,17 +525,16 @@
       mini.style.gridTemplateColumns = "repeat(" + p.w + ", auto)";
       var on = {}; SHAPES[p.shape].forEach(function (rc) { on[rc[0] * p.w + rc[1]] = true; });
       for (var j = 0; j < p.w * p.h; j++) { var s = document.createElement("span"); s.className = on[j] ? "bp-c" + p.colour : "is-off"; mini.appendChild(s); }
-      b.appendChild(mini);
-      b.addEventListener("click", function () { select(k); });
-      trayEl.appendChild(b);
+      b.replaceChildren(mini);
     });
   }
 
   function select(k) {
     if (st.over || paused || !st.tray[k]) return;
     selected = selected === k ? null : k;
+    hover = boardEl.contains(document.activeElement) ? +document.activeElement.dataset.i : null;
     if (window.SnackPackAudio) window.SnackPackAudio.play("pickup");
-    setStatus(selected == null ? "Pick a block, then tap the board." : "Tap the board where the block's top-left square should go.");
+    setStatus(selected == null ? "Pick a block, then tap the board." : "Tap the board where the white ring should go.");
     render();
   }
 
@@ -501,6 +543,8 @@
     var piece = st.tray[selected], r0 = Math.floor(i / st.size), c0 = i % st.size;
     if (!canPlace(st.grid, st.size, piece, r0, c0)) {
       if (window.SnackPackAudio) window.SnackPackAudio.play("invalid");
+      hover = i;
+      renderBoard();
       setStatus("That block doesn't fit there.");
       return;
     }
@@ -561,10 +605,10 @@
   boardEl.addEventListener("pointermove", function (e) {
     if (e.pointerType === "touch") return;
     var c = e.target.closest(".bp-cell"), i = c ? +c.dataset.i : null;
-    if (i !== hover) { hover = i; if (selected != null) render(); }
+    if (i !== hover) { hover = i; if (selected != null) renderBoard(); }
   });
-  boardEl.addEventListener("pointerleave", function () { if (hover != null) { hover = null; if (selected != null) render(); } });
-  boardEl.addEventListener("focusin", function (e) { var c = e.target.closest(".bp-cell"); if (c && selected != null) { hover = +c.dataset.i; render(); } });
+  boardEl.addEventListener("pointerleave", function () { if (hover != null) { hover = null; if (selected != null) renderBoard(); } });
+  boardEl.addEventListener("focusin", function (e) { var c = e.target.closest(".bp-cell"); if (c && selected != null) { hover = +c.dataset.i; renderBoard(); } });
   document.addEventListener("keydown", function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.key === "1" || e.key === "2" || e.key === "3") { select(+e.key - 1); e.preventDefault(); }
