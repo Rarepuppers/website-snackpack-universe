@@ -1390,7 +1390,7 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
   const allowed = requestTilt();
   show(`
     <h2 id="sheet-title">${practice ? "Tilt controls" : "Calibrate tilt"}</h2>
-    <p>Hold the phone in <b>portrait</b>, in your playing position, and keep it still for a moment.</p>
+    <p id="cal-grip">Hold your phone still in <b>portrait</b> at your usual playing angle.</p>
     <div class="tilt-meter" aria-hidden="true"><i id="dot"></i><b></b><b></b></div>
     <strong id="cal-input" hidden></strong>
     <p class="note" id="cal-note" role="status">${remembered ? "Checking saved calibration…" : "Waiting for a steady phone…"}</p>
@@ -1429,7 +1429,7 @@ function calibrateScreen(then, { practice = false, reuse = false } = {}) {
     trySavedTilt = null;
     save.tiltNeutral = { angle: tiltAngle(), neutral: tilt.neutral };
     persist();
-    note.textContent = "Aim for either ring. Return to centre to brake.";
+    note.textContent = "Aim at a ring. Centre to brake.";
     $("cal-continue").hidden = false;
     $("cal-continue").focus();
   };
@@ -1491,7 +1491,10 @@ function meter(now) {
   }
   const live = Tilt.read(now);
   const label = $("cal-input"), next = $("cal-continue");
-  if (label.hidden !== next.hidden) label.hidden = next.hidden;
+  if (label.hidden !== next.hidden) {
+    label.hidden = next.hidden;
+    $("cal-grip").hidden = !next.hidden;
+  }
   if (!next.hidden) {
     const lost = tilt.checkPose || now - tilt.lastSample > 180;
     if (next.disabled !== lost) next.disabled = lost;
