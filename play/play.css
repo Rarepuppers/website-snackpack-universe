@@ -1475,9 +1475,9 @@ button.th-card.is-selected {
 
 .tt-board-wrap { position: relative; display: flex; justify-content: center; }
 #tt-canvas, #as-canvas {
-  width: auto;
-  height: min(62vh, 540px);
-  max-width: 100%;
+  /* Constrain a single axis so a narrow board keeps the physics aspect ratio. */
+  width: min(100%, calc(min(62vh, 540px) * 390 / 680));
+  height: auto;
   aspect-ratio: 390 / 680;
   border-radius: 14px;
   box-shadow: var(--shadow);

@@ -74,6 +74,9 @@ for (const [i, selector] of selectors.entries()) {
         if (slug === "crossbar-challenge") await expect(page.locator("#cb-status")).toContainText(/hit|clipped/i);
       }
       const box = await board.boundingBox();
+      if (slug === "table-tennis" || slug === "asteroid-destroyer") {
+        expect(Math.abs(box.width - box.height * 390 / 680)).toBeLessThan(1);
+      }
       expect(box.x).toBeGreaterThanOrEqual(-1);
       expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
       expect(errors).toEqual([]);
