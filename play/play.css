@@ -2008,6 +2008,12 @@ button.th-card.is-selected {
 .game-tile-wrap { position: relative; min-width: 0; }
 .game-tile-wrap > .game-tile { height: 100%; }
 .game-favourite { position: absolute; z-index: 2; top: 9px; right: 9px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-strong); color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+@media (min-width: 721px) {
+  .game-tile-wrap .game-badge-new { right: 52px; }
+}
+@media (max-width: 360px) {
+  .game-grid .game-tile-wrap .game-badge-new { top: 46px; right: 8px; }
+}
 .game-favourite.is-favourite { color: var(--accent); }
 .game-favourite:hover { transform: translateY(-1px); }
 .arcade-recent { margin: 22px 0 12px; }
