@@ -45,7 +45,9 @@ function pair(raw, checked) {
     (gap && (raw.ai || b.result))
   )
     throw Error();
-  return { ai: raw.ai, seats };
+  const rival = raw.rival ?? "Morgan";
+  if (!["Morgan", "Devi", "Ivy"].includes(rival)) throw Error();
+  return { ai: raw.ai, seats, rival };
 }
 function view(row, id) {
   if (!row) return null;
@@ -98,6 +100,18 @@ export async function matches(db, user, input, json, checked) {
     .bind(id)
     .first();
   if (!profile) return conflict();
+  // Old rows are a single pair. Existing clients keep reading and writing slot one.
+  const stored = JSON.parse(profile.data);
+  const backups =
+    stored?.version === 2
+      ? stored.slots
+      : [
+          stored ? { data: stored, updated: profile.updated } : null,
+          null,
+          null,
+        ];
+  const slot = input.snapshot?.slot ?? 0;
+  if (!Number.isInteger(slot) || slot < 0 || slot > 2) return bad();
   if (op === "check") {
     const rows = (
       await db
@@ -127,8 +141,9 @@ export async function matches(db, user, input, json, checked) {
     return json({
       generation: profile.generation,
       revision: profile.revision,
-      backup: JSON.parse(profile.data),
-      updated: profile.updated,
+      backup: backups[0]?.data ?? null,
+      backups,
+      updated: backups[0]?.updated ?? null,
       nickname: nicknameText(user.adj, user.noun, user.num),
       rooms,
       room: view(selected ? rows.find((r) => r.id === selected) : rows[0], id),
@@ -150,16 +165,28 @@ export async function matches(db, user, input, json, checked) {
     let payload = null;
     if (op === "backup")
       try {
-        payload = JSON.stringify(pair(data, checked));
+        payload = pair(data, checked);
       } catch {
         return bad();
       }
+    backups[slot] = payload ? { data: payload, updated: now } : null;
+    const filled = backups.filter(Boolean);
+    const body = filled.length
+      ? JSON.stringify({ version: 2, slots: backups })
+      : null;
+    if (body && new TextEncoder().encode(body).length > 1500000) return bad();
     write = db
       .prepare(
         "UPDATE keeping_matches SET data=?,updated=?,revision=revision+1 WHERE user_id=? AND revision=? AND" +
           identity,
       )
-      .bind(payload, payload ? now : null, id, input.revision, ...identityArgs);
+      .bind(
+        body,
+        filled.length ? Math.max(...filled.map((b) => b.updated)) : null,
+        id,
+        input.revision,
+        ...identityArgs,
+      );
   } else if (op === "create") {
     let payload;
     try {

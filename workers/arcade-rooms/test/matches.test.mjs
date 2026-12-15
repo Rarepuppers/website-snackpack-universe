@@ -59,7 +59,7 @@ function fixture() {
         generation: p.generation,
         revision:
           op === "turn" || op === "close" ? p.room.revision : p.revision,
-        snapshot: { op, data, code, roomId: p.room?.id },
+        snapshot: { op, data, code, roomId: p.room?.id, slot: p.slot },
       },
       (value, status = 200) => ({ ...value, status }),
     );
@@ -225,5 +225,34 @@ test("upgrade keeps existing invitation, replay and revision intact", () => {
   apply("0005_keeping_rooms");
   assert.deepEqual(sql.prepare("SELECT * FROM keeping_rooms").get(), before);
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(), []);
+  sql.close();
+});
+test("the old pair remains in slot one while other slots save and delete independently", async () => {
+  const { sql, call } = fixture();
+  const start = await call("a");
+  sql
+    .prepare("UPDATE keeping_matches SET data=?,updated=5 WHERE user_id='a'")
+    .run(JSON.stringify(pair));
+  const saved = await call(
+    "a",
+    "backup",
+    { ...start, slot: 2 },
+    { ...pair, ai: true, rival: "Ivy" },
+  );
+  assert.equal(saved.saved, true);
+  const x = await call("a");
+  assert.deepEqual(x.backup, pair);
+  assert.equal(x.backups[2].data.rival, "Ivy");
+  assert.equal(x.backups[1], null);
+  assert.equal((await call("a", "clear", { ...start, slot: 0 })).status, 409);
+  assert.equal((await call("a", "clear", { ...x, slot: 3 })).status, 400);
+  assert.equal((await call("a", "clear", x)).saved, true);
+  const y = await call("a");
+  assert.equal(y.backup, null);
+  assert.equal(y.backups[2].data.rival, "Ivy");
+  assert.equal(
+    (await call("a", "backup", y, { ...pair, rival: "unknown" })).status,
+    400,
+  );
   sql.close();
 });
