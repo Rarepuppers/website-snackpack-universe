@@ -59,6 +59,17 @@ try{
     return [free,all,fromNative,state().slot,state().jars[2].name,state().savedAt>1000,!!window.__ljw];
   });
   assert.deepEqual(result,[13,200,"Saved Pip",0,"Saved Pip",true,false]);
+  await page.reload();
+  const saved=await page.evaluate(()=>localStorage.getItem("ljw_v3"));
+  const isolated=await page.evaluate(()=>{
+    JarHost.start(null,true,"1.0.0",true);
+    document.getElementById("home").click();
+    document.querySelector('[data-slot="5"]').click();
+    JarHost.lifecycle(false);
+    return [!!document.querySelector('[data-prop="reed"]'),messages.some(m=>m.type==="save"),localStorage.getItem("ljw_v3")];
+  });
+  assert.deepEqual(isolated.slice(0,2),[true,false]);
+  assert.ok(isolated[2]===saved,"review changed storage");
   assert.deepEqual(errors,[]);
   console.log("Native save precedence, access, restore/relock, offline resources passed");
 }finally{await browser.close()}

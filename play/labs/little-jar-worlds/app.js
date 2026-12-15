@@ -1,3 +1,5 @@
+import {angle,events,fresh,level as wallLevel,names,settleGlass,stages,surveyWall,tend} from "./living.js";
+import {glassArt} from "./glass-art.js";
 import {gardenPacing} from "./pacing.js";
 import { accessFor } from "./access.js";
 import { ids as homeIds } from "./habitats.js";
@@ -47,7 +49,7 @@ function tint(obj,index) {
   mesh.material=original.userData.tones[index];
 }
 const native = window.JarNative === true;
-let full = !native, nativeSave = null, suspended = false, appVersion = "";
+let temporaryReview=false, full = !native, nativeSave = null, suspended = false, appVersion = "";
 const post = (type,data) => window.ReactNativeWebView?.postMessage(JSON.stringify({type,data}));
 const SAVE_KEY = "ljw_v3";
 const SIZES = [0.8, 1, 1.25];
@@ -59,7 +61,7 @@ const qualityParam=new URLSearchParams(location.search).get("q");
 const fixedQuality=qualityParam==="high"||qualityParam==="low";
 const phone=native && /iPhone|iPod/.test(navigator.userAgent);
 let graphics=null;
-if(!fixedQuality){
+if(!fixedQuality&&!temporaryReview){
   try{graphics=localStorage.getItem(graphicsKey);}catch{}
 }
 let initialPost;
@@ -69,7 +71,7 @@ const stage=new Stage(canvas,initialPost);
 function chooseGraphics(on){
   stage.setPost(on);
   autoDropped=true;
-  if(!fixedQuality){
+  if(!fixedQuality&&!temporaryReview){
     try{localStorage.setItem(graphicsKey,on?"best":"fast");}catch{}
   }
 }
@@ -344,6 +346,7 @@ function save() {
   }
   try {
     saveState.savedAt=Math.max(Date.now(),(saveState.savedAt||0)+1);
+    if(temporaryReview)return true;
     if(native) post("save",saveState);
     // The old value survives a failed setItem. Retry without rebuildable
     // previews only. Signed pictures, observations and edits stay intact.
@@ -374,7 +377,7 @@ document.addEventListener("visibilitychange", () => {
 function load() {
   try {
     let s;
-    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("ljw_v2") || "null"); }
+    try { s = temporaryReview?null:JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem("ljw_v2") || "null"); }
     catch(error){ if(!nativeSave && !native)throw error; }
     if(nativeSave && (!s || nativeSave.savedAt >= (s.savedAt||0)))s=nativeSave;
     if ([2,3].includes(s?.v) && Number.isInteger(s.slot) && s.jars?.[s.slot] && s.jars.length >= 2 &&
@@ -1066,7 +1069,7 @@ function rescan() {
     habitat.facts.redBed=+(ground.coverage("clay")>0||ground.coverage("volcanic")>0);
     habitat.falls=habitat.of("waterfall");
     settle(jar(),habitat,growthTime());refreshRunners=true;
-    tinyActors.settle(ground,pond,habitat);
+    tinyActors.settle(ground,pond,habitat);glassDirty=true;
     surveyNow=evidence(slotType(),habitat,pond);
     const glow=jar().waterTone===2 && habitat.facts.dusk && habitat.of("driftwood").length &&
       habitat.lights.find(r=>r.on&&r.p==null&&pond.at(r.x,r.z));
@@ -2436,6 +2439,20 @@ function frame(now) {
   GROUND_U.uWet.value = stage.mood.rain; stage.beamU.floorY.value = FLOOR + ground.maxHeight() + 0.12; PROP_UNIFORMS.uTime.value = stage.time; PROP_UNIFORMS.uSunView.value.copy(stage.sunViewDir); PROP_UNIFORMS.uSunCol.value.copy(stage.sun.color).multiplyScalar(Math.min(1.2, stage.sun.intensity / 3));
   if(contactDirty){paintContact(props,PROPS);contactDirty=false;}
   decorate(jar());
+  const refreshWall=!replay&&(glassDirty||grow);
+  if(refreshWall){
+    glassDirty=false;
+    const s=jar().glass;
+    if(s?.mode&&!mode&&!carry){
+      const before=JSON.stringify([s.history,s.border,s.event]);
+      checkGlass();
+      if(before!==JSON.stringify([s.history,s.border,s.event]))dirtySave();
+    }
+    $("clear-view").hidden=!s?.mode||!Object.values(s.patches).some(p=>p.active&&!p.cleared);
+    $("clear-view").textContent=s?.view===2?"Show growth":"Clear view";
+    document.body.classList.toggle("leaf-edge",!!(s?.mode&&s.border&&!s.plain&&s.view!==2));
+  }
+  drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall);
   stage.render();
   if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
@@ -2671,6 +2688,66 @@ function discoveryMenu(){
     sfx.chime();toast(id?visitors.find(v=>v.id===id).note:title);
   };
 }
+const drawGlass=glassArt(stage);
+let glassDirty=true;
+function checkGlass(){
+  const j=jar(),s=j.glass;
+  if(!s||!habitat)return;
+  const env=surveyWall(ground,pond,habitat,j,patches(ground,pond,habitat));
+  settleGlass(s,env,growthTime(),saveState.quietTiny);
+  return env;
+}
+function glassMenu(){
+  if(changed||!habitat)rescan();
+  const j=jar(),s=j.glass??=fresh(growthTime()),env=checkGlass();
+  const entries=Object.entries(s.patches).filter(([,p])=>p.active);
+  const choice=(key,labels)=>'<div class="glass-options">'+labels.map((txt,i)=>
+    '<button class="ghost" aria-pressed="'+(s[key]===i)+'" data-'+key+'="'+i+'">'+txt+'</button>').join("")+'</div>';
+  const hints={moss:"Pour moss near the rim above water. Rain invites springtails.",film:"Add a pool reaching the glass. Pond mud attracts seed shrimp.",vine:"Place a vine or ivy and a branch to support it."};
+  const event=events[s.event?.id];
+  sheet("glass",`<div class="glass-title"><p class="eyebrow">A little experiment</p><h2>Living glass</h2>
+    <p>Let the edges grow wild. Your plants and friends are always safe.</p></div>
+    <h3>Wall growth</h3>${choice("mode",["Off","Gentle","Wild"])}
+    ${!s.mode?'<p>Off freezes this jar. Choose Gentle to grow a soft fringe or Wild for a wider canopy.</p>':
+    '<h3>Glass view</h3>'+choice("view",["Auto","Faint","Hidden"])+
+    '<p class="note">'+(s.view===2?"Growth continues while hidden.":"The front fades as you turn the jar.")+'</p>'+
+    (event?'<div class="glass-event"><b>'+event[0]+'</b><p>'+event[1]+'</p><button class="ghost" id="disperse">Let it settle</button></div>':'')+
+    entries.map(([k,p])=>{
+      const n=wallLevel(p),helper=env.sources[k].helper;
+      return '<section class="glass-patch"><h3>'+names[k]+' · '+(p.cleared?"Cleared":stages[n])+'</h3>'+
+      (p.cleared?'<button class="ghost" data-tend="plant" data-patch="'+k+'">Replant</button>':
+      '<p>'+(p.trail?p.trail+" left a clear path. ":helper?helper+" are visiting. ":"")+(n<3?'Next stage in '+Math.max(1,Math.ceil(([2,6,12][n]-p.age/3600000)*60))+' min.':"Keep it lush or trim it back.")+'</p>'+
+      '<div class="glass-options">'+[["look","Look"],["trim","Trim"],["clear",k==="film"?"Wipe":"Clear"]].filter(([a])=>a!=="trim"||n).map(([a,t])=>'<button class="ghost" data-tend="'+a+'" data-patch="'+k+'">'+t+'</button>').join("")+'</div>')+'</section>';
+    }).join("")+
+    (s.undo&&s.patches[s.undo.k]?.active?'<button class="ghost" data-tend="undo" data-patch="'+s.undo.k+'">Undo last tending</button>':'')+
+    '<h3>Field notes · '+Object.keys(s.history).length+' of 5</h3>'+
+    (s.border?'<button class="ghost" id="leaf-edge">Leaf border · '+(s.plain?"Off":"On")+'</button>':'<p>Look at a trail, then trim its growth or let a helper tend it to earn a leaf border.</p>')+
+    Object.keys(s.history).map(id=>'<p>✓ '+events[id][0]+'</p>').join("")}
+    ${Object.values(hints).map(t=>'<p class="note">'+t+'</p>').join("")}
+    <button class="primary" data-close>Back to jar</button><button class="text" id="glass-back">Life in the jar</button>`);
+  function commit(){glassDirty=true;save();glassMenu();}
+  for(const key of ["mode","view"])for(const b of $("sheet").querySelectorAll("[data-"+key+"]")){
+    b.onclick=()=>{s[key]=Number(b.dataset[key]);commit();};
+  }
+  for(const b of $("sheet").querySelectorAll("[data-tend]"))b.onclick=()=>{
+    const {patch:k,tend:a}=b.dataset;
+    tend(s,k,a);
+    if(a==="look"){
+      stage.orbit.az=angle(s.patches[k].i)+Math.PI;
+      s.view=0;glassDirty=true;save();closeSheet();toast(names[k]+" · "+stages[wallLevel(s.patches[k])]);return;
+    }
+    commit();
+  };
+  if($("leaf-edge"))$("leaf-edge").onclick=()=>{s.plain=!s.plain;commit();};
+  if($("disperse"))$("disperse").onclick=()=>{delete s.event;commit();};
+  $("glass-back").onclick=lifeMenu;
+  glassDirty=true;
+}
+$("clear-view").onclick=()=>{
+  const s=jar().glass;
+  if(s){s.view=s.view===2?0:2;glassDirty=true;save();}
+};
+
 function lifeMenu(){
   const selection=fieldSelection??selected;fieldSelection=null;
   if(!surveyNow||changed)rescan();
@@ -2687,6 +2764,7 @@ function lifeMenu(){
     return `<button class="leaf-row" data-leaf="${i}" data-note="${items===s.notes}"><i class="${item?"earned":""}"></i><span>${txt}<small>${item?date(item.at)+" · ":""}${current?.[i]?"Here now":item?"Try again":"Look for this"}</small></span></button>`;
   };
   sheet("life",`<p class="eyebrow">Field journal · ${world().name}</p><h2>${title[0]}</h2>
+    <button class="ghost" id="grow-glass">Living glass · ${["Off","Gentle","Wild"][j.glass?.mode||0]}</button>
     ${j.stamps.length===6?'<p class="note">In Things · '+unlocked+'</p>':""}
     ${changes.length?'<div class="card-text">'+changes.map((c,i)=>line("↗ "+c.label,"change-"+i)).join("")+'</div>'+line("Mark as seen","seen"):""}
     ${s?.pending&&s.pending!==title[4]?'<p class="card-text">'+s.pending+'</p>':""}
@@ -2722,6 +2800,7 @@ function lifeMenu(){
     <button class="primary" data-close>Back to jar</button>`);
   if(s?.pending){delete s.pending;dirtySave();}
   $("walks").onclick=discoveryMenu;
+  $("grow-glass").onclick=glassMenu;
   $("study").onclick=()=>{
     j.study ||= {id:home,leaves:[],notes:[]};
     j.study.enabled=!j.study.enabled;save();closeSheet();
@@ -2908,8 +2987,9 @@ function start() {
 if (native) {
   let started=false;
   window.JarHost={
-    start(text,access,version) {
+    start(text,access,version,review=false) {
       if(started)return;
+      temporaryReview=review===true;
       started=true;
       full=access;
       appVersion=version;

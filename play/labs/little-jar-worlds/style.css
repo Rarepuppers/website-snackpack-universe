@@ -281,3 +281,12 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 [data-switch][aria-pressed=true] i:before {margin-left:auto}
 [data-globe] i {display:inline-block;width:16px;height:16px;vertical-align:middle;border-radius:50%;margin-right:8px;border:1px solid #48371d55}
 @media(max-width:355px){#sheet[data-kind=mood] .menu-pair button {font-size:13px;gap:5px;padding:5px}.sky-icon{width:27px;height:27px}}
+.glass-title,.glass-event,.glass-patch{padding:14px;border-radius:20px;background:#edf3df;color:#284f3c}
+.glass-title{background:radial-gradient(ellipse 24px 54px at 95% 20%,#9ebf70 47%,transparent 51%),radial-gradient(ellipse 38px 16px at 87% 45%,#709e55 47%,transparent 51%),linear-gradient(126deg,#e4f3d6,#b8ddcb);padding-right:16%}
+.glass-event{background:#ffedc4}
+.glass-patch{background:#fff9ea;border:1px solid #dfd1ac}
+.glass-options{display:flex;gap:5px}
+.sheet .glass-options button{flex:1;min-width:0;padding:10px 3px;font-size:14px;min-height:44px}
+.sheet .glass-options [aria-pressed=true]{color:white;background:#285f48}
+.leaf-edge:not(.photo,.relax,.replaying) #clear-view{background:#235b41;color:white;box-shadow:inset 0 0 0 3px #92bc60}
+.leaf-edge #clear-view:before,.leaf-edge #clear-view:after{content:"";display:inline-block;margin:0 5px;width:10px;height:14px;border-radius:100% 0;background:#d6ea82}
