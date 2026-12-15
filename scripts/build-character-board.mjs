@@ -225,6 +225,7 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
+  if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
   const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
   assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
   return link(route, snackverse.games[id]);
@@ -241,14 +242,43 @@ const worldAnimal = record => {
   const games = snackverse.animalAppearances[record.id];
   return `<li>${link(profileHref(record.id), record.name)} · ${escape(record.kind)}${games ? `<br>${gameLinks(games)}` : ""}</li>`;
 };
+const residents = [...snackverse.people, ...snackverse.otherCharacters];
+const hostById = new Map([...characters,...residents].map(record => [record.id,record]));
+assert.equal(hostById.size, characters.length+residents.length);
+assert.equal(new Set(snackverse.parkingTour.map(stop=>stop.place)).size, snackverse.parkingTour.length);
+const routeGuide = snackverse.parkingTour.map(({place, landmark, host, icon, tint, request}) => {
+  const region=placeById.get(place), guide=hostById.get(host);
+  assert(region?.landmarks.includes(landmark) && region.appearances.includes("good-luck-parking"),place);
+  assert(guide && (snackverse.animalAppearances[host] ?? guide.appearances).includes("good-luck-parking"),host);
+  assert(/^#[a-f0-9]{6}$/.test(tint) && /^[AMHVLTQamvhltqz\d., -]+$/.test(icon),place);
+  return `<article class="cast-detail"><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="${tint}"/><path transform="translate(4 4)" d="${icon}" stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<h3>${escape(landmark)}</h3><p>${link("#"+place,region.name)} · ${link(byId.has(host)?profileHref(host):"#"+host,guide.name)}</p><p>“${escape(request)}”</p></article>`;
+}).join("\n");
+// Derive the game index from appearances so a local can become a return visitor.
+const visits = Object.entries(snackverse.games).map(([id,name]) => {
+  const inGame = list => list.filter(item => item.appearances.includes(id));
+  const stops = inGame(snackverse.places).map(place => link("#"+place.id,place.name));
+  const guests = inGame(residents).map(person => link("#"+person.id,person.name));
+  for (const [animal,games] of Object.entries(snackverse.animalAppearances)) {
+    if (games.includes(id)) guests.push(link(profileHref(animal),byId.get(animal).name));
+  }
+  return `<details class="cast-detail"><summary><strong>${escape(name)}</strong></summary>
+<p>${stops.join(" · ")}</p>${guests.length ? `<p>${guests.join(" · ")}</p>` : ""}</details>`;
+}).join("\n");
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#places", "Places", true)}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
+<section class="cast-section" id="visits"><h2>One world, many visits</h2>
+<p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
+<div class="snackverse-places">${visits}</div></section>
 <section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
+<p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
+<div class="snackverse-places">${routeGuide}</div></section>
 <section class="cast-section" id="people"><h2>People and seasonal guests</h2><ul>
 ${snackverse.people.map(worldCharacter).join("\n")}
 </ul></section>
