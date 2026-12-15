@@ -320,14 +320,16 @@
     {
       "id": "snackville",
       "name": "Snackville",
-      "description": "Postie Pam hosts the Street Party in Who’s Hiding? Search the corner shop, school fete, parade and bandstand.",
+      "description": "Postie Pam hosts the Street Party in Who’s Hiding? Search the corner shop, school fete, parade and bandstand. In Good Luck Parking, the parade starts on Maple Street. Beyond the houses, a shopping centre and a school share the morning rush.",
       "landmarks": [
         "Snackville Street Party",
         "Snackville bandstand",
         "Corner shop",
         "School fete",
         "The parade",
-        "Maple Street"
+        "Maple Street",
+        "Maple Mews",
+        "Maple Street service lane"
       ],
       "appearances": [
         "whos-hiding",
@@ -536,6 +538,35 @@
         "Crescent Ferry",
         "Starboard Slip"
       ]
+    },
+    {
+      "id": "snackville-centre",
+      "name": "Snackville Shopping Centre",
+      "description": "Mabel opens a Crumb & Co stall at the centre. Booklava brings the morning delivery to P2 while Bark-B-Q heads up to the Sky Deck.",
+      "landmarks": [
+        "Crumb & Co stall",
+        "Shopping forecourt",
+        "P1 parking hall",
+        "P2 delivery dock",
+        "Sky Deck"
+      ],
+      "appearances": [
+        "good-luck-parking"
+      ]
+    },
+    {
+      "id": "snackville-school",
+      "name": "Snackville School",
+      "description": "Honey Beats Bear helps with the school run. Sub-Zero Penguin takes the ute through the trades entrance and Snack-Spector Raccoon brings the bus to the platform before the bell.",
+      "landmarks": [
+        "Drop-off loop",
+        "School crossing",
+        "Staff car park",
+        "Bus interchange"
+      ],
+      "appearances": [
+        "good-luck-parking"
+      ]
     }
   ],
   "animalAppearances": {
@@ -592,11 +623,13 @@
     ],
     "sub-zero": [
       "snack-haul",
-      "snack-karts"
+      "snack-karts",
+      "good-luck-parking"
     ],
     "snack-spector": [
       "snack-haul",
-      "snack-karts"
+      "snack-karts",
+      "good-luck-parking"
     ]
   },
   "gamePaths": {},
