@@ -153,6 +153,12 @@
   #bb-canvas { display: block; width: min(100%, 420px, calc((100dvh - 24px) * 390 / 560)); height: auto; aspect-ratio: 390 / 560; margin: 0 auto; border-radius: 18px; box-shadow: var(--shadow); touch-action: none; cursor: pointer; }
   .bb-wrap { position: relative; }
   .bb-wrap .tt-overlay { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); }
+  #bb-start {
+    color: #291906; background: linear-gradient(#fff1a8, #ffbd38);
+    box-shadow: inset 0 2px 0 #fff7ce, 0 4px 0 #ba661c, 0 9px 22px #07061780;
+  }
+  #bb-start:hover { filter: brightness(1.08); }
+  #bb-start:focus-visible { outline: 3px solid white; outline-offset: 6px; }
   @media (prefers-reduced-motion: reduce) { #bb-canvas { transition: none; } }
 </style>
 <main>
@@ -191,7 +197,7 @@
           <canvas id="bb-canvas" width="390" height="560" aria-label="Brick Breaker playing field: drag or use the arrow keys to move the paddle"></canvas>
           <button class="tt-overlay" id="bb-start" type="button">Start</button>
         </div>
-        <p class="game-hint">Drag anywhere on the field to move the paddle, or use ← → (A, D). Tap or Space to serve.</p>
+        <p class="game-hint">Drag anywhere on the field to move the paddle, or use ← → (A, D). Tap or Space to serve. Bricks with two white dots take two hits.</p>
       </div>
     </div>
   </section>
@@ -202,7 +208,7 @@
         <div>
           <span class="eyebrow">SnackPack Brain Games Vol. 2</span>
           <h2>Play Brick Breaker offline on Android</h2>
-          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <p>Try Tile Slide in the same app. Free to start, with no ads. An optional one-time purchase unlocks more.</p>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/brick-breaker/braingames2/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 2 on Google Play">
               <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
@@ -560,19 +566,99 @@ function tick(state) {
     $("bb-lives").textContent = st.lives; $("bb-level").textContent = st.level;
   }
 
-  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function draw() {
-    var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#241e3a"); g.addColorStop(1, "#151226");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Crop out transparent margins on the shared 256 px sprites. The drawn
+  // edges stay within the same rectangles used by the Vol. 2 engine.
+  var sprites = {};
+  var crops = {
+    "brick-red": [58, 69, 168, 98],
+    "brick-gold": [25, 102, 172, 101],
+    "brick-blue": [37, 102, 172, 101],
+    paddle: [32, 94, 192, 68]
+  };
+  var rows = ["brick-red", "brick-gold", "brick-gold", "brick-gold", "brick-blue", "brick-blue", "brick-blue"];
+  var tints = [null, "#ff742b", null, "#61d66b", "#20cddc", null, "#af79fc"];
+  var wall = document.createElement("canvas"), field = wall.getContext("2d"), paintedBricks;
+  wall.width = W; wall.height = H;
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art || !art.arcadeSprites) return;
+    Object.keys(crops).forEach(function (name) {
+      var image = new Image(), png = art.arcadeSprites + name + ".png";
+      image.onload = function () {
+        sprites[name] = image;
+        paintedBricks = null;
+        if (!running && !startBtn.hidden) draw();
+      };
+      image.onerror = function () { image.onerror = null; image.src = png; };
+      image.src = art.webp(png);
+    });
+  });
+
+  function rounded(target, x, y, w, h, radius) {
+    target.beginPath();
+    if (target.roundRect) target.roundRect(x, y, w, h, radius);
+    else target.rect(x, y, w, h);
+  }
+
+  function sprite(target, name, x, y, w, h) {
+    var rect = crops[name];
+    target.drawImage(sprites[name], rect[0], rect[1], rect[2], rect[3], x, y, w, h);
+  }
+
+  // The engine replaces the brick array on a hit or a new wall. Cache the
+  // painted layer so only the paddle and ball need drawing between hits.
+  function paintWall() {
+    var g = field.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#2e244c"); g.addColorStop(1, "#100e22");
+    field.fillStyle = g; field.fillRect(0, 0, W, H);
     st.bricks.forEach(function (b) {
       if (!b.alive) return;
-      ctx.fillStyle = brickColor(b); roundRect(b.x, b.y, b.w, b.h, 5); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(b.x + 4, b.y + 3, b.w - 8, 3);
-      if (b.maxHp > 1 && b.hp === b.maxHp) { ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; roundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 4); ctx.stroke(); }
+      var row = Math.round((b.y - BRICK_TOP) / (BRICK_H + BRICK_GAP));
+      var name = rows[row];
+      field.save();
+      rounded(field, b.x, b.y, b.w, b.h, 4); field.clip();
+      field.fillStyle = brickColor(b); field.fillRect(b.x, b.y, b.w, b.h);
+      if (sprites[name]) {
+        sprite(field, name, b.x, b.y, b.w, b.h);
+        if (tints[row]) {
+          field.globalCompositeOperation = "color";
+          field.fillStyle = tints[row]; field.fillRect(b.x, b.y, b.w, b.h);
+          field.globalCompositeOperation = "source-over";
+        }
+      } else {
+        field.fillStyle = "#ffffff55"; field.fillRect(b.x + 4, b.y + 3, b.w - 8, 3);
+      }
+      var cx = b.x + b.w / 2;
+      if (b.hp === 2) {
+        field.fillStyle = "#321e32aa"; rounded(field, cx - 9, b.y + 4, 18, 10, 5); field.fill();
+        field.fillStyle = "white";
+        for (var dx = -4; dx <= 4; dx += 8) {
+          field.beginPath(); field.arc(cx + dx, b.y + 9, 2.3, 0, Math.PI * 2); field.fill();
+        }
+      } else if (b.maxHp === 2) {
+        field.fillStyle = "#100e2244"; field.fillRect(b.x, b.y, b.w, b.h);
+        field.strokeStyle = "#271635"; field.lineWidth = 2.5;
+        field.beginPath(); field.moveTo(cx + 3, b.y); field.lineTo(cx - 2, b.y + 9);
+        field.lineTo(cx + 2, b.y + 10); field.lineTo(cx - 4, b.y + b.h); field.stroke();
+      }
+      field.restore();
     });
-    ctx.fillStyle = "#f6f1e7"; roundRect(st.paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, 6); ctx.fill();
-    ctx.fillStyle = "#ef8a5a"; ctx.fillRect(st.paddleX - 6, PADDLE_Y + 3, 12, PADDLE_H - 6);
-    ctx.beginPath(); ctx.arc(st.ballX, st.ballY, BALL_R, 0, Math.PI * 2); ctx.fillStyle = "#ffe27a"; ctx.fill();
+    paintedBricks = st.bricks;
+  }
+
+  function draw() {
+    if (paintedBricks !== st.bricks) paintWall();
+    ctx.drawImage(wall, 0, 0);
+    var left = st.paddleX - PADDLE_W / 2;
+    ctx.fillStyle = "#f6f1e7"; rounded(ctx, left, PADDLE_Y, PADDLE_W, PADDLE_H, 6); ctx.fill();
+    if (sprites.paddle) sprite(ctx, "paddle", left, PADDLE_Y, PADDLE_W, PADDLE_H);
+    ctx.fillStyle = "#ffdb67"; ctx.fillRect(st.paddleX - 5, PADDLE_Y + 3, 10, PADDLE_H - 6);
+    ctx.beginPath(); ctx.arc(st.ballX, st.ballY, BALL_R, 0, Math.PI * 2);
+    ctx.strokeStyle = "#100e22"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#ffdc47"; ctx.fill();
+    ctx.strokeStyle = "#fffbe5"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(st.ballX - 2, st.ballY - 2, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = "white"; ctx.fill();
   }
 
   function finish() {
@@ -602,8 +688,9 @@ function tick(state) {
   }
   function loop(now) {
     requestAnimationFrame(loop);
-    if (running) { if (clock.advance(now, step)) hud(); } else clock.reset();
-    if (st) draw();
+    if (!running) return;
+    if (clock.advance(now, step)) hud();
+    draw();
   }
 
   function start() {
@@ -621,6 +708,7 @@ function tick(state) {
     if (box.bottom > innerHeight + 1 || box.top < -1) canvas.scrollIntoView({ block: "end", behavior: "auto" });
   }
   function newGame() {
+    held.left = held.right = false;
     st = initialState(mode); finished = false; running = false; clock.reset();
     startBtn.textContent = "Start"; startBtn.hidden = false;
     setStatus(MODE_CONFIG[mode].label + ": " + MODE_CONFIG[mode].lives + " lives. Press Start, then tap or Space to serve.");
@@ -647,6 +735,7 @@ function tick(state) {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") held.left = false;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") held.right = false;
   });
+  window.addEventListener("blur", function () { held.left = held.right = false; });
   $("bb-new").addEventListener("click", function () { if (resume) resume.clear(); newGame(); });
   function syncSegs() { document.querySelectorAll(".seg [data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); }); }
   document.querySelectorAll(".seg [data-mode]").forEach(function (b) {
