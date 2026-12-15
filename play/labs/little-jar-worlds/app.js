@@ -2315,6 +2315,7 @@ $("photo-save").onclick = () => {
 
 // ---------- frame ----------
 let painted=false;
+const androidGarden=native && /Android/i.test(navigator.userAgent);
 const pacing=native?gardenPacing(performance.now()):null;
 if(pacing){
   const wake=()=>pacing.wake(performance.now());
@@ -2453,12 +2454,16 @@ function frame(now) {
     document.body.classList.toggle("leaf-edge",!!(s?.mode&&s.border&&!s.plain&&s.view!==2));
   }
   drawGlass(jar().glass,replay||carry||selected!=null||mode==="pour",refreshWall);
-  stage.render(pacing?.refreshShadow(now));
+  const still=androidGarden && saveState.reduced && !changed && !refreshWall &&
+    stage.moodT>=1 && !relaxing;
+  const redraw=!pacing || pacing.paint(now,still);
+  if(redraw)stage.render(still || pacing?.refreshShadow(now));
   if(native && !painted){painted=true;post("painted");}
   if (!replay) placeSelbar();
   // frame timing
   if(pacing?.limited)perf.limited=true;
-  perf.frames++; perf.time += elapsed; perf.worst = Math.max(perf.worst, elapsed);
+  if(redraw)perf.frames++;
+  perf.time += elapsed; perf.worst = Math.max(perf.worst, elapsed);
   if (perf.time >= 1) {
     const fps = perf.frames / perf.time;
     if(perf.samples.length===60)perf.samples.shift();

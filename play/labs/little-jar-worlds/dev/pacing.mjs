@@ -13,6 +13,21 @@ for(const hz of [60,90,120]){
     assert.ok(idle.draw(8999,true,covered)&&idle.refreshShadow(8999));
     assert.ok(idle.draw(12000,false,covered)&&idle.refreshShadow(12000));
   }
+  const reduced=gardenPacing(0);
+  let ticks=0,paints=0;
+  for(let i=0;i<2*hz;i++){
+    const now=7000+i*1000/hz;
+    if(reduced.draw(now,false,false)){
+      ticks++;
+      if(reduced.paint(now,true))paints++;
+    }
+  }
+  assert.equal(ticks,60);
+  assert.equal(paints,10);
+  assert.ok(reduced.draw(9000,false,false)&&reduced.paint(9000,true));
+  assert.ok(reduced.paint(9001,false));
+  reduced.wake(9002);
+  assert.ok(reduced.draw(9002,false,false)&&reduced.paint(9002,true));
   const clock=gardenPacing(0);
   const count=(start,seconds,interactive=false,covered=false)=>{
     let draws=0;
