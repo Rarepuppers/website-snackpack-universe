@@ -163,6 +163,24 @@
   .sk-player { z-index: 2; inset: 16%; border-radius: 50%; background: #2f6fa3; border: 3px solid #1d4a6e; }
   .sk-player::after { content: ""; position: absolute; left: 22%; right: 22%; top: 28%; height: 18%; border-radius: 4px; background: #f6e7c8; }
   .sk-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 3; }
+  /* Reveal the Vol. 3 sprites together. CSS pieces stay playable offline. */
+  .sk-board.has-art { background: #30363b; box-shadow: 0 3px 0 #151e23, 0 8px 16px #34210021; }
+  .has-art .sk-cell:not(.is-outside) { background: #b17a38 var(--sk-floor) center / 126% 123% no-repeat; }
+  .has-art .sk-cell.is-wall { background: #283038 var(--sk-wall) center / 127% 123% no-repeat; box-shadow: none; }
+  .has-art .sk-cell.is-target { background-image: var(--sk-goal); }
+  .has-art .sk-cell.is-target::after, .has-art .sk-box::before, .has-art .sk-box::after,
+  .has-art .sk-player::after { content: none; }
+  .has-art .sk-player, .has-art .sk-box { inset: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .has-art .sk-player { background: transparent var(--sk-player) center / 115% no-repeat; }
+  .has-art .sk-box { background: transparent var(--sk-crate) center / 105% no-repeat; }
+  .has-art .sk-box.on-target { background: transparent var(--sk-crate-goal) center / 108% no-repeat; }
+  .has-art .sk-box.on-target::after {
+    content: "✓"; position: absolute; inset: 0 0 auto auto; transform: none;
+    display: grid; place-items: center; width: 47%; height: 47%;
+    border-radius: 50%; background: #075a39; color: white; box-shadow: 0 0 0 1px white;
+    font: bold clamp(10px, 3vw, 16px)/1 system-ui;
+  }
+  .has-art .sk-cell:focus-visible { outline: 3px solid #0056aa; box-shadow: inset 0 0 0 5px white; }
   .sk-pack { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
   .sk-pack select { min-height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-strong); color: var(--ink); font: inherit; padding: 0 10px; }
   .sk-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; margin: 12px auto 0; }
@@ -229,7 +247,7 @@
         <div>
           <span class="eyebrow">SnackPack Brain Games Vol. 3</span>
           <h2>Play Sokoban offline on Android</h2>
-          <p>Free to start, with no ads. An optional one-time purchase unlocks more.</p>
+          <p>Try Bridges, too. Connect islands without crossing a line in this app-only puzzle. Both games are free to start, with no ads. An optional one-time purchase unlocks more Sokoban rooms.</p>
           <div class="stack-inline">
             <a class="store-badge-link" data-store="play" href="/go/arcade/sokoban/braingames3/" target="_blank" rel="noopener" aria-label="Get Brain Games Vol. 3 on Google Play">
               <img class="store-badge" src="/assets/google-play-badge.svg" alt="Get it on Google Play" loading="lazy" decoding="async">
@@ -1415,6 +1433,25 @@ const DAILY_ROOMS = [
   // ════ UI ════
   var $ = function (id) { return document.getElementById(id); };
   var boardEl = $("sk-board"), statusEl = $("sk-status");
+  document.addEventListener("DOMContentLoaded", function () {
+    var art = window.SnackPackGameUiAssets;
+    if (!art || !art.sokoban || !Image.prototype.decode) return;
+    var parts = ["floor", "wall", "player", "crate", "goal", "crate-goal"];
+    Promise.all(parts.map(function (name) {
+      var png = art.sokoban + name + ".png";
+      var image = new Image();
+      image.src = art.webp(png);
+      return image.decode().catch(function () {
+        image.src = png;
+        return image.decode();
+      }).then(function () { return image; });
+    })).then(function (images) {
+      images.forEach(function (image, i) {
+        boardEl.style.setProperty("--sk-" + parts[i], 'url("' + image.src + '")');
+      });
+      boardEl.classList.add("has-art");
+    }).catch(function () { /* Keep the original board if the pack is incomplete. */ });
+  });
   // The web plays the app's free packs; Pro packs stay in the app.
   var FREE = PACKS.filter(function (p) { return !p.pro; });
   var ROOMS = [];

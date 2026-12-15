@@ -79,6 +79,7 @@
   font-weight: 700;
   min-height: 1.6em;
 }
+.ff-answer-name:empty { display: none; }
 .ff-form {
   display: flex;
   gap: 8px;
@@ -585,6 +586,12 @@
   var statusEl = document.getElementById("ff-status");
   var puzzleNumEl = document.getElementById("ff-puzzle-num");
   var flagImgEl = document.getElementById("ff-flag-img");
+  var mysterySrc = "./mystery.webp";
+  flagImgEl.addEventListener("error", function () {
+    if (flagImgEl.getAttribute("src") !== mysterySrc || mysterySrc === MYSTERY_FLAG) return;
+    mysterySrc = MYSTERY_FLAG;
+    flagImgEl.src = mysterySrc;
+  });
   var answerNameEl = document.getElementById("ff-answer-name");
   var pipsEl = document.getElementById("ff-pips");
   var form = document.getElementById("ff-form");
@@ -912,7 +919,7 @@
     puzzleNumEl.textContent = mode === "practice" ? "Practice round" : "Puzzle #" + puzzleNumber;
     // The real flag stays hidden while the starter clue and guess chips teach
     // the puzzle; the full flag is reserved for the result state.
-    flagImgEl.src = done ? FLAGS[answer] : MYSTERY_FLAG;
+    flagImgEl.src = done ? FLAGS[answer] : mysterySrc;
     flagImgEl.classList.add("is-shown");
     flagImgEl.alt = done ? answer + " flag" : "Mystery team flag — hidden until the puzzle ends";
     answerNameEl.textContent = done ? answer : "";
