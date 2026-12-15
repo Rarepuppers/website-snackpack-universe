@@ -70,3 +70,38 @@ test("older apps without the third reading still steer", async () => {
   run(tilt, now, 600, hold(-2).slice(0,3));
   assert.ok(tilt.stick.y < -.95);
 });
+
+test("a sideways lean during Start cannot bias the next table", async () => {
+  const { createTilt } = await load();
+  const TH = require("../engine.js");
+  for (const level of [...TH.LEVELS, ...Object.values(TH.PAID_LEVELS).flat()]) {
+    for (const way of [-1, 1]) {
+      const tilt = createTilt(), game = TH.createGame({level});
+      const sample = side => hold(45, side).map((v,i) => i === 2 ? 90 * way : v);
+      let now = run(tilt, 0, 450, sample(12 * way));
+      now = run(tilt, now, 600, sample(0));
+      assert.equal(tilt.stick.x, 0, level.id);
+      for (const sign of [-1, 1]) {
+        now = run(tilt, now, 600, sample(20 * sign));
+        assert.ok(tilt.stick.x * sign > .95, level.id);
+        game.step({x: tilt.stick.y, y: -tilt.stick.x});
+        assert.ok(-game.hole.vy * sign > .94 * game.speed(), level.id);
+        now = run(tilt, now, 100, sample(0));
+      }
+    }
+  }
+});
+
+test("manual centring honours a sideways grip and waits through gaps and movement", async () => {
+  const {createTilt} = await load();
+  const tilt = createTilt();
+  tilt.read(0,...hold(40));
+  tilt.read(800,...hold(40));
+  assert.ok(!tilt.centred);
+  for (let i=1;i<=40;i++) tilt.read(800+i*33,...hold(i%2 ? 50 : 40));
+  assert.ok(!tilt.centred);
+  run(tilt,2200,400,hold(40));
+  tilt.recentre();
+  run(tilt,2700,600,hold(40,12));
+  assert.equal(tilt.stick.x,0);
+});
