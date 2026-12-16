@@ -8936,10 +8936,10 @@ export class CombatSimulation {
     return { x: this.widthMetres / 2, y: this.heightMetres / 2 };
   }
 
-  private updateEliteRewards(): void {
+  private updateEliteRewards(atWaveEnd = false): void {
     if (this.decisionQueue.length > 0) return;
     for (const reward of this.eliteRewards) {
-      if (reward.collected || distance(reward.position, this.playerPosition) > 0.8) continue;
+      if (reward.collected || (!atWaveEnd && distance(reward.position, this.playerPosition) > 0.8)) continue;
       reward.collected = true;
       this.frameEvents.push({ type: "elite-reward-collected", position: { ...reward.position } });
       if (reward.type === "aurum-supply-cache") {
@@ -9611,9 +9611,14 @@ export class CombatSimulation {
         && this.spawnQueue.length === 0
         && !hasBlockingEnemy
         && this.enemyProjectiles.length === 0
-        && this.eliteRewards.every((reward) => reward.collected)
         && this.decisionQueue.length === 0;
       if (timedComplete || cleared) {
+        // A dropped cache can be behind terrain. Resolve one choice at a time
+        // before the shop or intermission, even when the wave timer expires.
+        if (this.eliteRewards.some(reward => !reward.collected)) {
+          this.updateEliteRewards(true);
+          return;
+        }
         this.finishExpeditionWave(livingTreasure, timedComplete);
       }
       return;

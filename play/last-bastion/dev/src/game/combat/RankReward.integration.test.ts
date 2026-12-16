@@ -1,3 +1,4 @@
+import { expeditionEncounterForNode } from "../expedition/ExpeditionEncounter";
 import { describe, expect, it } from "vitest";
 import type { PlayerIntent } from "../input/PlayerIntent";
 import { CombatSimulation } from "./CombatSimulation";
@@ -55,4 +56,26 @@ describe("rank reward integration", () => {
     expect(simulation.chooseOption(chosen)).toBe(true);
     expect(simulation.snapshot().equippedArtifactId).toBe(chosen.replace("artifact:", ""));
   });
+});
+
+it("resolves distant expedition drops exactly once before the shop", () => {
+  const full = expeditionEncounterForNode(2, { id:5, column:2, lane:0,
+    type:"elite", themeId:"arctic-relay", next:[], chartVersion:2 });
+  const sim = new CombatSimulation({seed:2, expeditionEncounter:{...full,waves:full.waves.slice(-1)}});
+  const elite = sim.snapshot().enemies.find(e=>e.rank==="elite")!;
+  sim.dealDamage(elite.id,100000);
+  const extra = sim.spawnElite("razorlord",{x:3,y:3});
+  sim.dealDamage(extra,100000);
+  let choices=0;
+  for(let i=0;i<80;i++) {
+    const state=sim.step(IDLE,.05);
+    const decision=state.pendingDecision;
+    if (!decision) continue;
+    if (decision.kind==="scrap-shop") break;
+    if (decision.kind==="rank-reward") choices++;
+    sim.chooseOption(decision.options[0]!.id);
+  }
+  expect(choices).toBe(2);
+  expect(sim.snapshot().pendingDecision?.kind).toBe("scrap-shop");
+  expect(sim.snapshot().eliteRewards).toHaveLength(0);
 });
