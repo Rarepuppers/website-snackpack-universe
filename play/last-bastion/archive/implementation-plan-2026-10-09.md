@@ -1,7 +1,7 @@
 # Last Bastion — audit and plan, 9 October 2026
 
 Author: Claude. **Archived 11 October 2026.** Phases 1–4 and local phase 5 activation
-completed; deployment and dashboard receipt remain in [the current plan](../CURRENT-PLAN.md).
+completed; deployment and dashboard receipt remain in [the current plan](previous-plans/CURRENT-PLAN.md).
 Supersedes the
 queue in `implementation-review-2026-09-20.md`, which is fully closed (see its §6).
 

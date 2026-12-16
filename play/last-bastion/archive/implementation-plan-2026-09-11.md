@@ -2,7 +2,7 @@
 
 > ## ARCHIVED QUEUE — superseded 9 October 2026
 >
-> This is historical evidence. Read the [current plan](../CURRENT-PLAN.md) for open work;
+> This is historical evidence. Read the [current plan](previous-plans/CURRENT-PLAN.md) for open work;
 > the [reviewed queue and handover](implementation-review-2026-09-20.md) records the 20 September decisions.
 > That review replaces the old execution order and "still open" lists in this document.
 > Sections 1–4a below are historical evidence, including superseded findings and closure

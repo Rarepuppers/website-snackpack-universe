@@ -1,4 +1,4 @@
-# Last Bastion web prototype
+# Last Bastion web development
 
 ## Commands
 

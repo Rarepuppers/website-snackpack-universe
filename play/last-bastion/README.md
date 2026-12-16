@@ -1,40 +1,14 @@
-# Last Bastion documentation
+# Last Bastion
 
-Last reviewed: 17 October 2026. The game lives in the **nested website Git repo**.
-`dev/src/game/` describes current behavior; plans explain intent and acceptance.
+[Play Last Bastion](https://www.snackpackuniverse.com/play/last-bastion/) · [Current plan and playtest checklist](CURRENT-PLAN.md) · [Release notes](RELEASE-NOTES.md)
 
-## Start here
+The browser game lives in the website repository. Keep it on the Arcade origin so local progress and optional SnackPack accounts remain available.
 
-| Document | Use |
-|---|---|
-| [Release notes](RELEASE-NOTES.md) | Player-facing changes and local/deployed status. |
-| [Current plan](CURRENT-PLAN.md) | The only active execution queue and release gates. |
-| [Acceptance worksheet](ACCEPTANCE-WORKSHEET-2026-10-17.md) | Human/build/hardware/Steam owners, exact checks and evidence to return. |
-| [QA readiness tools](QA-READINESS.md) | Opt-in local session reports and desktop package provenance/check commands. |
-| [Local playtest plan](local-playtest-plan-2026-08-21.md) | Five creator-observed runs, evidence fields, and pass thresholds. |
-| [Presentation register](presentation-defect-plan-2026-08-23.md) | LB defects and the separate visual acceptance lane; recheck status against current code and observed play. |
-| [Steam and display plan](last-bastion-improvement-and-steam-plan-2026-08-07.md) | Desktop, display, input, and longer-range design contracts. Its dated status sections are historical; use the current plan for order. |
+## Working references
 
-## Production and design references
+- [Development commands](dev/README.md), [QA tools](QA-READINESS.md) and [desktop packaging](desktop/README.md)
+- [Art bible](last-bastion-art-bible.md), [environment prompts](environment-prompts.md) and [production art sources](art/production-tests/README.md)
+- [Player codex](last-bastion-codex.html), [playtest evidence](playtest-evidence/README.md) and [performance reports](performance-reports/README.md)
+- [Archive of prior plans, handoffs and design decisions](archive/README.md)
 
-| Document | Use |
-|---|---|
-| [Full HD/4K asset patch proposal](ASSET-IMPROVEMENT-PLAN-2026-10-16.md) | Prioritized floor, registration, VFX and UI pilots; proposed scope and acceptance gates. |
-| [Shell accessibility contract inventory](SHELL-ACCESSIBILITY-CONTRACT-2026-10-17.md) | Existing state, effects, inputs and DOM surfaces; preparation for conditional implementation. |
-| [Art bible](last-bastion-art-bible.md) | Source-master retention, framing, pivots, frame order, and 4K rules. |
-| [Asset review](asset-next-production-review-2026-07-26.md) | Asset acceptance and conditional art queue. Its original storefront priority list is complete. |
-| [Environment plan](environment-production-plan.md) and [prompts](environment-prompts.md) | Environment kit contracts and prompt library. Further art follows observed failures. |
-| [World-object plan](world-object-production-plan.md) | Placement/density contract; O2/O3 acceptance remains conditional. |
-| [Transformation plan](transformation-path-production-plan.md) | Later production steps remain deferred; build inspection now explains affinity thresholds. Further comprehension work follows observed play. |
-| [Frozen content plan](last-bastion-content-design-plan-2026-08-07.md) | Proposals only; do not expand content until observed play and funnel data justify it. |
-| [Game design](last-bastion-game.md), [content design](last-bastion-content.md), [balance notes](wave_balance.md) | Original design intent. Catalogues and tests own current counts; CURRENT-PLAN owns implementation status. |
-| [Running log](last-bastion-log.md) | Append-only delivery history. |
-| [Player codex](last-bastion-codex.html) | Shipped content reference; `content/codexDrift.test.ts` checks its coverage. |
-
-## Archive
-
-The [archive](archive/README.md) contains completed or superseded plans, audits, and one-off
-preflights. They remain available for rationale and historical evidence. Open items found in
-those documents are carried into the [current plan](CURRENT-PLAN.md), not treated as a second queue.
-The old next-chat prompt, September strategy and July systems tracker are now archived too;
-active playtest, presentation, asset and platform contracts remain above while acceptance is open.
+For current content counts use the catalogue tests in `dev/src/game/content/`. For release priorities use [the current plan](CURRENT-PLAN.md).

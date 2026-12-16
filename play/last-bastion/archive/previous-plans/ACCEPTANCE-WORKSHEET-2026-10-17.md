@@ -5,7 +5,7 @@ Mark or an assigned human tester owns observed play; Claude owns production pack
 This document requests no deployment, scheduled monitoring, Steam upload or cross-chat message.
 
 Current prepared build is `web-2026.10.17-qa-readiness`. Use the
-[QA readiness instructions](QA-READINESS.md) for opt-in session export and package provenance.
+[QA readiness instructions](../../QA-READINESS.md) for opt-in session export and package provenance.
 Reports are evidence aids; their presence does not mark any NOT RUN row as passed.
 
 ## Observed play: Mark / human tester

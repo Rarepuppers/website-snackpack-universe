@@ -7,7 +7,7 @@ No further unconditional Patch A implementation items remain. New floors remain 
 
 Latest continuation: QA-01 local session reports and QA-02 package provenance are complete.
 Full game verifier passed in 82.4 seconds: 1,781 unit / 31 browser / 31 desktop-host tests,
-smoke/offline and 25 matching published outputs. Use [QA readiness](QA-READINESS.md) for commands.
+smoke/offline and 25 matching published outputs. Use [QA readiness](../../QA-READINESS.md) for commands.
 Claude's next Windows packaging run now writes/checks a package manifest; return it with the
 separate renderer smoke log. No executable has been refreshed by these host tests.
 

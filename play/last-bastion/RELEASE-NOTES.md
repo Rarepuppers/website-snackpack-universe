@@ -1,117 +1,19 @@
-# Last Bastion release notes
+# Last Bastion · Release notes
 
-## 17 October 2026 — local QA and package readiness
+## 16 December 2026 · Three-act Expedition
 
-**Release:** `web-2026.10.17-qa-readiness` — published to the browser on 17 October; desktop packaging remains pending.
+[Play now](https://www.snackpackuniverse.com/play/last-bastion/) · [Playtest checklist](CURRENT-PLAN.md)
 
-- Explicit `qasession=1` combat routes offer local Start/Stop/Reset/Export controls. Reports include
-  active-frame percentiles, pause exclusions, overflow, run provenance and display/texture context.
-  A selectable JSON fallback remains available when downloading is blocked. Normal routes show no panel.
-- Windows packaging scripts now record staged identity/runtime hashes and a packaged-file manifest.
-  A read-only checker detects stale/mixed/changed/missing/extra files without rebuilding or launching.
-- Default gameplay, floor selection, save schema 16 and simulation compatibility 3 are unchanged.
+- Cross six sectors and a final gate through Breakout, Severance and Final Approach. New runs have branching routes, previews of the next fork and distance to the next depot. Saved campaigns keep their original maps.
+- Compare specialist prices before travel. Depots, caches and liberation stops now grant experience on new charts. Repair prices scale with sector depth. Outstanding elite rewards appear automatically at wave end.
+- Regional encounters, eight Blender-rendered deck tiles and updated wall details distinguish destinations. Later waves preload their enemy art.
+- Press **H** in the menu to practise with any of the five heroes. Practice leaves records unchanged. Win with a hero to unlock their veteran finish.
+- Play as a guest or opt into cloud saves through the Arcade account controls. Quick Drop lasts ten waves. Daily Drop shares a seed.
 
-Fresh full verifier: 1,781 unit tests, 31 browser checks, 31 desktop-host tests, smoke/offline and
-25 matching published outputs pass. All 19 portfolio guards passed. Session reports do not establish hardware performance or
-human acceptance. Fresh packaging, physical tests, Steam and analytics-dashboard acceptance remain external gates.
+## Release evidence
 
-Publication also corrects expanded arcade Options contrast in dark mode. Responsive arcade
-regression tests now open the Options panel before selecting folded controls. Website CI passes
-154 arcade checks and 31 Last Bastion browser journeys; Pages and live/offline checks pass.
+Browser version `web-2026.12.16-convoy` uses Phaser 4.1.0, save schema 17 and convoy chart version 2. [Campaign](https://github.com/Rarepuppers/website-snackpack-universe/commit/1d01d7e5949a7c8b90d812f8d0de616e678d27fd) · [Offline cache](https://github.com/Rarepuppers/website-snackpack-universe/commit/f7cd4851673e66bc9ca9a092c3fe38e2a8d0fa65) · [Reward fix](https://github.com/Rarepuppers/website-snackpack-universe/commit/de2c6b695045525cde5172fc925002ae9becc09a)
 
-## 17 October 2026 — release preparation checkpoint
+The [game checks](https://github.com/Rarepuppers/website-snackpack-universe/actions/runs/49750348717) passed 1,841 unit tests and 87 browser journeys. The [Arcade check](https://github.com/Rarepuppers/website-snackpack-universe/actions/runs/49749016714) passed 700 visual tests. The separate site integrity check reported a newsletter block on the Atlas Quest page. The public game files matched the deployed build.
 
-No player-facing runtime changes; release identity remains `web-2026.10.16-asset-polish`.
-Fresh verification passed 1,778 unit tests, 30 browser checks, 28 desktop-host tests,
-smoke/offline and all 25 published-output comparisons. All 19 portfolio guards passed.
-Five normal-rack diagnostic captures,
-a shell accessibility contract inventory and an owner/evidence acceptance worksheet are retained.
-The completed preparation checkpoint is archived. Floor adoption, observed runs, audio/controller,
-hardware, Steam and deployment acceptance remain open. No push or packaging ran.
-
-## 16 October 2026 — asset and progression clarity patch
-
-**Release:** `web-2026.10.16-asset-polish` — local only; not deployed or desktop-packaged.
-
-- Optional affinity indicator shows the active/leading path and next threshold, warns before an
-  aligned choice commits, and opens build inspection. Toggle it in settings; it hides with no affinity.
-- Build inspection explains acquired transformation boons and costs from the production catalogue.
-  Long copy paginates without overlapping; combat settings fit their available height.
-- Map focus uses corner brackets, armed routes show READY, and closed routes gain a barred badge.
-- Pooled impacts are less opaque and quieter with Reduced Flash. Cooldown timer changes refresh
-  immediately. No damage radii, tell timing, progression or save-schema version changed.
-- Eight floor variants/four decals are available through `floorpilot=kit` on the standard Bastion
-  review route. Optimized pilots and kit retain untouched masters and exact generation prompts.
-  Existing default floors remain in use pending motion acceptance.
-- Inventory/geometry reports cover 227 definitions plus retained unmapped candidates.
-
-All game verifier lanes pass: 1,777 unit tests, 30 browser checks and 28 desktop-host tests,
-including smoke/offline and generated-output checks. All 19 portfolio guards passed.
-Native Full HD/4K captures are retained.
-Motion, physical controller/audio, packaged hardware and Steam acceptance remain open; no 4K60 claim.
-
-## 16 October 2026 — Full HD / 4K floor pilot
-
-**Release:** `web-2026.10.16-floor-pilot`
-
-**Status:** prepared locally; not deployed. This is an opt-in art review patch.
-
-- Two original floor candidates and a transparent scuff can be previewed with
-  `?screen=game&theme=bastion-standard&seed=61061&floorpilot=a` (or `b`).
-- Broad floor repeats preserve collision geometry and world scale. Normal sessions retain
-  the existing floor and do not download pilot textures.
-- Retained generation sources, prompts, hashes and a reproducible 213-entry runtime-manifest
-  inventory document the asset pipeline. Older claims about unused held weapons were corrected.
-- Baseline and both candidates have native 1920×1080 and 3840×2160 captures.
-
-Required verifier lanes pass: 1,776 unit tests, 29 browser checks, smoke/offline and published
-output checks, plus 28 desktop-host tests. Six capture checks and all 19 portfolio guards pass. Save schema remains 16.
-Runtime image optimization, floor-kit expansion and motion/hardware acceptance remain open;
-these captures do not establish 4K performance or final art acceptance.
-
-## 15 October 2026 — reliability, controls and build inspection
-
-**Release:** `web-2026.10.15-controls`
-
-**Status:** prepared and verified locally; not deployed by this work. The desktop package has
-not yet been refreshed for these changes.
-
-### Fixes
-
-- Failed startup or character-art downloads now offer recovery instead of leaving a blank or
-  repeatedly loading screen.
-- Daily streaks can continue beyond the 60-day detailed-results history. Retrying a Daily after
-  midnight selects the current day, and shared results disclose speed changes during an attempt.
-- Restarting an encounter now records its current starting settings instead of retaining the
-  discarded attempt's settings history.
-- Pause menus use consistent controller buttons independently of combat remapping. D-pad
-  navigation works in build inspection, and Back no longer also confirms another action.
-- Pause/settings rows reliably accept the first pointer click. Keyboard build navigation no
-  longer skips pages, and pause/build panels stay onscreen at 1080p and 4K.
-- Stashed weapons are included in build inspection. Controller deadzone limits are consistent.
-
-### Improvements
-
-- Build inspection shows readable weapon, perk, relic and artifact names, complete paginated
-  inventories, estimated damage and transformation-affinity thresholds.
-- Settings are grouped for easier navigation. Build-page hints explain keyboard/controller
-  actions, and affinity headings no longer count explanatory text as paths.
-- The standard arena floor is subdued to make combat easier to read. Title copy describes all
-  three play modes.
-- Returning visits reset on the local day. Abandoned runs are classified separately from defeats;
-  expedition reporting no longer treats nodes as waves.
-
-### Save compatibility
-
-Existing saves remain supported with schema 16. Daily participation is retained separately from
-60-day detailed history. Dates already discarded by an older version cannot be recovered.
-
-### Validation and remaining acceptance
-
-All required automated verifier lanes pass: 1,775 unit tests, 27 browser checks, smoke/offline,
-published-output consistency and desktop-host tests. All 19 portfolio guards passed.
-Observed full runs, physical-controller/audio/display checks, a fresh desktop package and Steam
-acceptance remain open. New content, practice mode and new art/music are not part of this release.
-
-Implementation commits: `c7779414` and `ebc9a4b2`. See the [current plan](CURRENT-PLAN.md)
-for release gates and the [completed-work log](last-bastion-log.md) for delivery history.
+[Previous releases and plans](archive/README.md)

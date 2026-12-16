@@ -1,7 +1,7 @@
 # Last Bastion — next-chat handover prompt
 
 Archived 17 October 2026 after its executable phases were completed. Use
-[CURRENT-PLAN](../CURRENT-PLAN.md), the [worksheet](../ACCEPTANCE-WORKSHEET-2026-10-17.md) and
+[CURRENT-PLAN](previous-plans/CURRENT-PLAN.md), the [worksheet](previous-plans/ACCEPTANCE-WORKSHEET-2026-10-17.md) and
 [QA guide](../QA-READINESS.md) for current status. The copied instructions below are historical;
 their old no-push checkpoint does not override Mark's later explicit release request.
 

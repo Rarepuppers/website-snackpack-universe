@@ -10,7 +10,7 @@ Use `web-2026.10.17-qa-readiness` for the next observed runs. The implementation
 below is historical, not evidence of a fresh desktop package. See
 [release handoff](RELEASE-HANDOFF-2026-10-16.md) for build ownership and outstanding gates.
 Optional single-document QA reports and package provenance are now available; follow
-[QA readiness](QA-READINESS.md). They do not replace the five human runs or physical acceptance.
+[QA readiness](../../QA-READINESS.md). They do not replace the five human runs or physical acceptance.
 
 ## Readiness baseline
 

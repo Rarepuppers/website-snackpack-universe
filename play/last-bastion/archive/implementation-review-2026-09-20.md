@@ -2,7 +2,7 @@
 
 Date: 20 September 2026; implemented 21 September 2026. Author: Codex. Archived
 11 October 2026. GoatCounter is configured locally; deployment and dashboard receipt
-remain in [the current plan](../CURRENT-PLAN.md).
+remain in [the current plan](previous-plans/CURRENT-PLAN.md).
 
 This was the active queue linked from `implementation-plan-2026-09-11.md`. Keep that
 document's reconciliation banner as the ownership record; its older task lists are history.

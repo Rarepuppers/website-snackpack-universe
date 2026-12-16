@@ -1,7 +1,7 @@
 # Continuation preparation checkpoint — 17 October 2026
 
 Completed diagnostic/preparation work, not an active implementation queue. Remaining gates live
-in [CURRENT-PLAN](../CURRENT-PLAN.md) and the [acceptance worksheet](../ACCEPTANCE-WORKSHEET-2026-10-17.md).
+in [CURRENT-PLAN](previous-plans/CURRENT-PLAN.md) and the [acceptance worksheet](previous-plans/ACCEPTANCE-WORKSHEET-2026-10-17.md).
 
 ## Starting state and scope
 
@@ -25,7 +25,7 @@ Current served deployment was not checked; prior sessions' local status is not a
   one Marine weapon, three Medic weapons, four Marine/Assault weapons, and Marine four at 4K.
   [Evidence and reproducible script](../playtest-evidence/2026-10-17-loadout-review/README.md).
   Central hero remains identifiable in these samples; dense earned/bonus-slot play remains open.
-- Inventoried [shell accessibility contracts](../SHELL-ACCESSIBILITY-CONTRACT-2026-10-17.md),
+- Inventoried [shell accessibility contracts](previous-plans/SHELL-ACCESSIBILITY-CONTRACT-2026-10-17.md),
   including pure flow/effects, global keys, pad inputs, pointer zones, binding capture, save transfer
   and separate pre-boot DOM. Implementation remains conditional; no accessibility claim added.
 - Created an owner/evidence worksheet for the five runs, LB-04/LB-07, floors/loadouts, fresh desktop
