@@ -46,6 +46,8 @@ test("Klondike Daily uses a verified seed for both draws and keeps free play sep
   const link=page.locator('[data-game="solitaire"]');
   await expect(link).toHaveAttribute("href","../solitaire/?daily=2026-12-16");
   await link.click();
+  // The static page shows deal 1 until the daily deck has been dealt.
+  await expect(page.locator("#sol-tableau-row .sol-card").first()).toBeVisible();
   const seed=await page.locator("#sol-deal").innerText();
   const before=await page.locator("#sol-tableau-row").innerText();
   await page.goto("/play/solitaire/?draw=3&daily=2026-12-16");
