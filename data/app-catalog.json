@@ -1,5 +1,14 @@
 [
   {
+    "slug": "atlas-quest",
+    "name": "Atlas Quest Offline",
+    "category": "Games",
+    "comingSoon": true,
+    "image": "icon.png",
+    "pitch": "Spin a globe and test your knowledge of flags, capitals and coastlines.",
+    "free": "All 194 country cards, practice sets and journeys are free."
+  },
+  {
     "slug": "good-luck-parking",
     "name": "Good Luck Parking",
     "category": "Games",
