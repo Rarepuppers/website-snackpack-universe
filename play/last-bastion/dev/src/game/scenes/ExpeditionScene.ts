@@ -1,6 +1,7 @@
 import { reportArcade } from "../save/ArcadeSave";
+import { campaignNodeClearScrap } from "../expedition/CampaignTuning";
 import Phaser from "phaser";
-import { mapBackdropAssetForTheme } from "../assets/MapAssetManifest";
+import { CONVOY_CROSSING, mapBackdropAssetForTheme } from "../assets/MapAssetManifest";
 import { queueGameAssets } from "../assets/PhaserAssetQueue";
 import { likelyNextNodeBackdropAsset } from "../assets/NextNodeBackdropPreload";
 import { cloneTransformationAffinityState } from "../transformations/TransformationAffinity";
@@ -26,6 +27,7 @@ import {
   type ExpeditionRun,
 } from "../expedition/ExpeditionRun";
 import {
+  ambushEncounterForNode,
   expeditionEncounterForNode,
   expeditionEncounterUrl,
   objectiveModeLabel,
@@ -74,6 +76,27 @@ export class ExpeditionScene extends Phaser.Scene {
   private focusIndex = 0;
   private travelling = false;
   private armedNodeId: number | null = null;
+  private overview = false;
+  private comms = false;
+  private offset = 0;
+  private dragStart = 0;
+  private dragOffset = 0;
+  private dragging = false;
+  private reduced = false;
+
+  private centerRoute(): void {
+    const current = expeditionNodeById(this.run.map, this.run.state.currentNodeId)!;
+    this.offset = Phaser.Math.Clamp((current.column - 1) * 200, 0, 620);
+  }
+
+  private setView(overview: boolean): void {
+    if (this.travelling || this.saveRecovery.active) return;
+    this.overview = overview;
+    this.armedNodeId = null;
+    this.centerRoute();
+    this.render();
+  }
+
   private pulseTime = 0;
   private mapRevealBonusColumns = 0;
   private backdropPreloadKey = "";
@@ -92,16 +115,36 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   preload(): void {
-    queueGameAssets(this, [this.currentBackdropAsset()]);
+    queueGameAssets(this, [CONVOY_CROSSING, this.currentBackdropAsset()]);
   }
 
   create(): void {
     this.root = this.add.container(0, 0);
+    this.reduced = this.saveStore.load().settings.reducedMotionEnabled || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.centerRoute();
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      this.dragStart = p.x;
+      this.dragOffset = this.offset;
+      this.dragging = false;
+    });
+    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+      if (this.overview || this.comms || this.travelling || !p.isDown || p.downY < 90 || p.downY > 410) return;
+      const delta = this.dragStart - p.x;
+      if (!this.dragging && Math.abs(delta) < 8) return;
+      this.dragging = true;
+      this.armedNodeId = null;
+      this.offset = Phaser.Math.Clamp(this.dragOffset + delta, 0, 620);
+      this.render();
+    });
     window.addEventListener("keydown", this.handleKey);
     this.events.once("shutdown", () => { window.removeEventListener("keydown", this.handleKey); this.saveRecovery.destroy(); });
     this.input.gamepad?.on("down", (_pad: unknown, button: { index: number }) => {
       if (this.saveRecovery.active) { if (button.index === 0) this.saveRecovery.retry(); return; }
       if (this.travelling) return;
+      if (button.index === 4 || (this.comms && (button.index === 0 || button.index === 1))) return this.toggleComms();
+      if (this.comms) return;
+      if (button.index === 3) return this.setView(!this.overview);
+      if (button.index === 2) return this.setView(false);
       const intent = expeditionMapGamepadIntent(button.index);
       if (intent === "previous") this.moveFocus(-1);
       else if (intent === "next") this.moveFocus(1);
@@ -120,7 +163,7 @@ export class ExpeditionScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     this.pulseTime += delta;
     const token = this.root.getByName("current-pulse") as Phaser.GameObjects.Arc | null;
-    token?.setScale(1 + Math.sin(this.pulseTime / 260) * 0.12);
+    if (!this.reduced) token?.setScale(1 + Math.sin(this.pulseTime / 260) * 0.12);
   }
 
   /** `?mapseed=N` reviews a deterministic fresh chart; otherwise resume or roll. */
@@ -135,6 +178,7 @@ export class ExpeditionScene extends Phaser.Scene {
     if (saved) {
       const resumed = resumeExpeditionRun({
         mapSeed: saved.mapSeed,
+        finale: saved.finale,
         threatTier: normalizeThreatTier(saved.threatTier),
         currentNodeId: saved.currentNodeId,
         clearedNodeIds: saved.clearedNodeIds,
@@ -147,7 +191,7 @@ export class ExpeditionScene extends Phaser.Scene {
       this.saveStore.clearExpedition();
     }
     reportArcade("start");
-    return startExpeditionRun((Date.now() % 100000) + 1, requestedThreatTier);
+    return startExpeditionRun((Date.now() % 100000) + 1, requestedThreatTier, this.saveStore.load().progress.threatTierVictories[0] > 0);
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
@@ -155,7 +199,16 @@ export class ExpeditionScene extends Phaser.Scene {
     if (this.travelling) {
       return;
     }
+    if (event.repeat) return;
+    if (event.code === "KeyI" || (this.comms && ["Enter","Escape","Space"].includes(event.code))) {
+      event.preventDefault();
+      this.toggleComms();
+      return;
+    }
+    if (this.comms) return;
     switch (event.code) {
+      case "KeyM": this.setView(!this.overview); break;
+      case "KeyC": this.setView(false); break;
       case "ArrowUp": case "KeyW": case "ArrowLeft": case "KeyA":
         event.preventDefault();
         this.moveFocus(-1);
@@ -169,6 +222,7 @@ export class ExpeditionScene extends Phaser.Scene {
         this.confirmFocusedNode();
         break;
       case "Escape":
+        if (this.armedNodeId !== null) { this.armedNodeId = null; this.render(); return; }
         event.preventDefault();
         window.location.href = "?screen=title";
         break;
@@ -176,6 +230,7 @@ export class ExpeditionScene extends Phaser.Scene {
   };
 
   private moveFocus(step: number): void {
+    this.centerRoute();
     const selectable = selectableNodeIds(this.run);
     if (selectable.length === 0) {
       return;
@@ -187,6 +242,7 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   private confirmFocusedNode(): void {
+    this.centerRoute();
     const selectable = selectableNodeIds(this.run);
     const targetId = selectable[this.focusIndex];
     if (targetId === undefined) {
@@ -241,6 +297,7 @@ export class ExpeditionScene extends Phaser.Scene {
     window.setTimeout(() => this.preloadLikelyNextBackdrop(), 0);
 
     this.travelling = true;
+    if (this.reduced) { this.launchCurrentEncounter(); return; }
     const token = this.add.triangle(from.x, from.y, 0, -9, 8, 7, -8, 7, 0xffd36b)
       .setDepth(50)
       .setRotation(Math.atan2(to.y - from.y, to.x - from.x) + Math.PI / 2);
@@ -261,6 +318,12 @@ export class ExpeditionScene extends Phaser.Scene {
     // Shrine/Event nodes resolve on their own decision screen, which commits the
     // node or routes an ambush into combat; everything else is a combat encounter.
     if (node.type === "shrine" || node.type === "event") {
+      const pending = this.saveStore.load().expedition?.pendingAmbush;
+      if (pending) {
+        const encounter = ambushEncounterForNode(this.run.state.mapSeed, node, pending, this.run.state.threatTier);
+        this.saveRecovery.continueWhenSaved(() => { window.location.href = expeditionEncounterUrl(encounter) + "&ambush=" + pending; });
+        return;
+      }
       this.saveRecovery.continueWhenSaved(() => { window.location.href = `?screen=event&expedition=1&node=${node.id}`; });
       return;
     }
@@ -279,6 +342,7 @@ export class ExpeditionScene extends Phaser.Scene {
     }
     this.saveStore.saveExpedition({
       mapSeed: this.run.state.mapSeed,
+      finale: this.run.state.finale,
       threatTier: this.run.state.threatTier,
       currentNodeId: this.run.state.currentNodeId,
       clearedNodeIds: [...this.run.state.clearedNodeIds],
@@ -293,7 +357,7 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   private nodePosition(node: ExpeditionNode): { x: number; y: number } {
-    const x = MAP_LEFT + (node.column / (this.run.map.columns - 1)) * (MAP_RIGHT - MAP_LEFT);
+    const x = MAP_LEFT + (this.overview ? node.column * (MAP_RIGHT - MAP_LEFT) / (this.run.map.columns - 1) : node.column * 200 - this.offset);
     return { x, y: LANE_TOP + node.lane * LANE_GAP };
   }
 
@@ -304,6 +368,7 @@ export class ExpeditionScene extends Phaser.Scene {
       selectable: selectableNodeIds(this.run),
       focusedNodeId: selectableNodeIds(this.run)[this.focusIndex] ?? null,
       armedNodeId: this.armedNodeId,
+      comms: this.comms, overview: this.overview, offset: this.offset,
       complete: isExpeditionComplete(this.run),
       seed: this.run.state.mapSeed,
       threatTier: this.run.state.threatTier,
@@ -312,24 +377,53 @@ export class ExpeditionScene extends Phaser.Scene {
     const currentNode = expeditionNodeById(this.run.map, this.run.state.currentNodeId)!;
     const currentTheme = ARENA_THEMES.find((theme) => theme.id === currentNode.themeId) ?? ARENA_THEMES[0]!;
     this.renderBackdrop(currentTheme);
-    this.root.add(this.text(70, 32, "EXPEDITION MAP", IVORY, "24px"));
+    this.root.add(this.text(70, 32, "CONVOY ROUTE", IVORY, "24px"));
     const threat = threatTierDefinition(this.run.state.threatTier);
     this.root.add(this.text(70, 61, `THREAT ${threat.tier}  ${threat.name}`, threat.tier > 0 ? ORANGE : TEAL, "11px"));
     this.root.add(this.text(WIDTH - 70, 38, `SEED ${this.run.state.mapSeed}`, MUTED, "12px").setOrigin(1, 0));
 
+    const build = this.run.state.build;
+    const status = build ? "HP " + Math.ceil(build.health) + "   LV " + build.level + "   SCRAP " + build.scrap : "ESCORT THE CONVOY";
+    this.root.add(this.text(470, 42, status, IVORY, "14px", true));
+    this.root.add(this.text(470, 65, (this.run.state.clearedNodeIds.length - 1) + " / 7 STOPS   •   " + (this.run.state.finale ?? "containment-underworld").replaceAll("-", " ").toUpperCase(), TEAL, "11px", true));
+    for (const [x, label, toggle] of [[709, this.overview ? "M  DETAIL" : "M  OVERVIEW", true], [836, "C  CENTER", false]] as const) {
+      const tab = this.add.rectangle(x, 69, 116, 28, 0x102738).setStrokeStyle(1, 0x46707b).setInteractive({useHandCursor:true});
+      tab.on("pointerup", () => { if (!this.dragging) this.setView(toggle && !this.overview); });
+      this.root.add([tab, this.text(x,69,label,TEAL,"12px",true)]);
+    }
+    const radio = this.add.rectangle(709, 32, 116, 27, 0x142637).setStrokeStyle(1,0x806243).setInteractive({useHandCursor:true});
+    radio.on("pointerup", () => { if (!this.dragging && !this.travelling) this.toggleComms(); });
+    this.root.add([radio,this.text(709,32,"I  COMMS","#ffcb78","12px",true)]);
     this.renderEdges();
     this.renderNodes();
     this.renderIntelCard();
+    if (this.comms) {
+      const region = this.run.state.finale;
+      const dispatch = region === "alien-hive" ? ["THE CHOIR", "Watch the pulse warning. Move out before the voices converge."]
+        : region === "machine-foundry" ? ["FOUNDRY SOVEREIGN", "Watch for fabrication. Clear the reinforcements before they surround you."]
+        : ["BASTION EATER","Watch the rush. Use its recovery window to strike the exposed node."];
+      const shade = this.add.rectangle(480,270,960,540,0x040c18,.84).setInteractive();
+      shade.on("pointerup", () => this.toggleComms());
+      this.root.add([shade, this.add.rectangle(480,270,710,292,0x101e2d).setStrokeStyle(2,0x488598),
+        this.text(153,151,"CONVOY COMMS   /   MISSION LOG",TEAL,"15px"),
+        this.text(153,188,"ESCORT THE EVACUATION",IVORY,"24px"),
+        this.text(153,228,"Six sectors. One gate. Each stop saves your progress. Your build lasts this run.",IVORY,"13px"),
+        this.text(153,252,"Depots and caches are safe. Elite and mini-boss routes carry greater risk.",IVORY,"13px"),
+        this.text(153,296,"FINAL CONTACT   /   " + dispatch[0],ORANGE,"15px"),
+        this.text(153,324,dispatch[1]!,IVORY,"13px"),
+        this.text(480,384,"TAP TO CLOSE   •   I / ESC / B   RETURN TO ROUTE",TEAL,"13px",true)]);
+      return;
+    }
 
     if (isExpeditionComplete(this.run)) {
       this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, 560, 130, PANEL).setStrokeStyle(2, TEAL_HEX).setDepth(60));
       this.root.add(this.text(WIDTH / 2, HEIGHT / 2 - 22, "EXPEDITION COMPLETE", TEAL, "24px", true).setDepth(61));
-      this.root.add(this.text(WIDTH / 2, HEIGHT / 2 + 18, "The Bastion Eater's node is cleared. ESC returns to the title.", IVORY, "13px", true).setDepth(61));
+      this.root.add(this.text(WIDTH / 2, HEIGHT / 2 + 18, "The convoy escaped. ESC returns to the title.", IVORY, "13px", true).setDepth(61));
     } else {
       this.root.add(this.text(
         70,
         HEIGHT - 30,
-        "ARROWS / D-PAD PREVIEW  •  ENTER / A CONFIRM  •  ESC / B TITLE",
+        "ARROWS PREVIEW  •  ENTER CONFIRM  •  DRAG TO PAN  •  ESC BACK",
         MUTED,
         "12px",
       ));
@@ -337,26 +431,57 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   /** Presentation-only region dressing; route state and node readability stay code-owned. */
+  private toggleComms(): void {
+    this.armedNodeId = null;
+    this.comms = !this.comms;
+    this.render();
+  }
+
   private renderBackdrop(theme: (typeof ARENA_THEMES)[number]): void {
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, theme.backdropColor));
     const backdropAsset = mapBackdropAssetForTheme(theme.id);
+    if (this.textures.exists(CONVOY_CROSSING.id)) {
+      const width = this.overview || this.reduced ? 960 : 1620;
+      const left = width === 960 ? 0 : -this.offset * (width - WIDTH) / 620;
+      this.root.add(this.add.image(left, width === 960 ? 90 : 0, CONVOY_CROSSING.id).setOrigin(0)
+        .setDisplaySize(width, width / 3).setAlpha(0.9));
+      this.root.add(this.add.rectangle(480, 270, WIDTH, HEIGHT, 0x06101f, .28));
+      this.root.add(this.add.rectangle(480, 45, WIDTH, 90, 0x040e1a, .74));
+      this.root.add(this.add.rectangle(480, 523, WIDTH, 34, 0x040e1a, .84));
+      this.root.add(this.text(WIDTH - 70, HEIGHT - 30, theme.name.toUpperCase(), IVORY, "11px").setOrigin(1, 0));
+      return;
+    }
     if (this.textures.exists(backdropAsset.id)) {
       // Full-bleed, like the shell backdrops. At 768x512 the plate stopped
       // 96px short of each edge while the route frame below spans the canvas,
       // so two misaligned rectangles framed the map.
       this.root.add(this.add.image(WIDTH / 2, HEIGHT / 2, backdropAsset.id)
-        .setDisplaySize(WIDTH, WIDTH * (512 / 768))
+        .setDisplaySize(1180, 787).setX(WIDTH / 2 + (this.overview || this.reduced ? 0 : 95 - this.offset * 0.30))
         .setAlpha(0.72));
     }
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2 + 10, WIDTH - 72, HEIGHT - 108, theme.backdropColor, 0.46)
       .setStrokeStyle(1, theme.floorTint, 0.2));
     const seed = this.run.state.mapSeed + this.run.state.currentNodeId * 17;
-    for (let index = 0; index < 9; index += 1) {
-      const x = 80 + ((seed * (index + 3) * 13) % 800);
-      const y = 88 + ((seed * (index + 5) * 7) % 360);
-      const width = 24 + ((index * 19) % 70);
-      this.root.add(this.add.rectangle(x, y, width, 2, theme.boundaryTint, 0.14).setAngle(index % 2 === 0 ? 0 : 90));
+    // Distant transit towers share one draw layer. Their movement is slower
+    // than the foreground chart, and never changes the intel horizon.
+    const skyline = this.add.graphics();
+    const shift = this.overview || this.reduced ? 0 : this.offset * .42;
+    const moon = 755 - shift * .38;
+    skyline.fillStyle(0x7cbace,.09).fillCircle(moon,219,96);
+    skyline.lineStyle(2,0x92c7e0,.14).strokeCircle(moon,219,96);
+    skyline.fillStyle(0x071523,.68).fillCircle(moon+18,209,88);
+    for (let i=0; i<43; i++) {
+      const x = i*31 - shift;
+      const top = 400 - 27 - Math.abs(Math.sin(i*78 + seed))**4 * 125;
+      skyline.fillStyle(0x08131e,.6).fillRect(x,top,28,401-top);
+      skyline.fillStyle(0x659ab1,.22).fillRect(x,top,28,2);
+      for (let j=0; j<3; j++) skyline.fillStyle(0xffc579,.24).fillRect(x+5+j*6,top+9,3,2);
+      if (i % 4 === 1) {
+        skyline.fillStyle(0x69929e,.34).fillRect(x+12,top-35,2,35);
+        skyline.fillStyle(0xff8a4d,.5).fillCircle(x+13,top-35,2);
+      }
     }
+    this.root.add(skyline);
     this.root.add(this.text(WIDTH - 70, HEIGHT - 30, theme.name.toUpperCase(), MUTED, "11px").setOrigin(1, 0));
   }
 
@@ -388,8 +513,10 @@ export class ExpeditionScene extends Phaser.Scene {
         const activeEdge = node.id === this.run.state.currentNodeId
           && selectableNodeIds(this.run).includes(nextId);
         const visible = this.isInsideIntelHorizon(target);
-        lines.lineStyle(activeEdge ? 3 : 1.5, activeEdge ? TEAL_HEX : 0x33475e, activeEdge ? 0.95 : visible ? 0.7 : 0.08);
-        lines.lineBetween(from.x, from.y, to.x, to.y);
+        lines.lineStyle(activeEdge ? 3 : 1.5, activeEdge ? TEAL_HEX : 0x91acc5, activeEdge ? 0.95 : visible ? 0.7 : 0.2);
+        const mid = (from.x + to.x) / 2;
+        lines.beginPath().moveTo(from.x, from.y).lineTo(mid - 22, from.y)
+          .lineTo(mid + 22, to.y).lineTo(to.x, to.y).strokePath();
       }
     }
     this.root.add(lines);
@@ -416,12 +543,16 @@ export class ExpeditionScene extends Phaser.Scene {
       const medallion = this.add.circle(x, y, radius, fill)
         .setStrokeStyle(focused || armed ? 3 : 2, stroke)
         .setDepth(10)
-        .setAlpha(!intelVisible ? 0.1 : presentation === "unreachable" ? 0.35 : presentation === "cleared" ? 0.55 : 1);
+        .setAlpha(!intelVisible ? 0.48 : presentation === "unreachable" ? 0.35 : presentation === "cleared" ? 0.55 : 1);
       this.root.add(medallion);
       const glyphColor = presentation === "current" || presentation === "reachable" || focused
         ? (node.type === "boss" ? ORANGE : TEAL)
         : MUTED;
-      if (intelVisible) {
+      if (presentation === "current") {
+        const ship = this.add.graphics();
+        ship.fillStyle(0xffcb78).beginPath().moveTo(x+13,y).lineTo(x-10,y-10).lineTo(x-5,y).lineTo(x-10,y+10).closePath().fillPath();
+        this.root.add(ship);
+      } else if (intelVisible) {
         this.root.add(createNodeMedallionIcon(this, node.type, x, y, Phaser.Display.Color.HexStringToColor(glyphColor).color)
           .setDepth(11).setAlpha(presentation === "unreachable" ? 0.4 : 1));
       } else {
@@ -451,17 +582,22 @@ export class ExpeditionScene extends Phaser.Scene {
             .lineTo(x + dx * inset, y + dy * inset).lineTo(x + dx * (inset - 6), y + dy * inset).strokePath();
         }
         this.root.add(brackets);
-        if (armed) this.root.add(this.text(x, y + radius + 14, "READY", ORANGE, "9px", true).setDepth(12));
+        if (armed && this.overview) this.root.add(this.text(x, y + radius + 14, "READY", ORANGE, "9px", true).setDepth(12));
       }
       if (presentation === "current") {
         const pulse = this.add.circle(x, y, radius + 7).setStrokeStyle(2, TEAL_HEX, 0.85).setDepth(9);
         pulse.setName("current-pulse");
         this.root.add(pulse);
       }
-      if (presentation === "reachable") {
+      if (!this.overview && intelVisible && (presentation === "reachable" || presentation === "current")) {
+        const label = presentation === "current" ? "CONVOY" : node.type === "boss" ? "FINAL GATE" : node.type.replace("-", " ").toUpperCase();
+        this.root.add(this.add.rectangle(x,y+radius+16,label.length*7.6+14,18,0x071522,.88));
+        this.root.add(this.text(x,y+radius+16,label,presentation === "current" ? "#ffcb78" : focused ? IVORY : TEAL,"12px",true));
+      }
+      if (presentation === "reachable" && !this.comms) {
         const zone = this.add.zone(x - radius, y - radius, radius * 2, radius * 2).setOrigin(0, 0).setInteractive();
-        zone.on("pointerover", () => this.focusNode(node.id));
-        zone.on("pointerdown", () => this.selectNode(node.id));
+        zone.on("pointerover", (p: Phaser.Input.Pointer) => { if (!p.isDown && !this.travelling) this.focusNode(node.id); });
+        zone.on("pointerup", (p: Phaser.Input.Pointer) => { if (!this.dragging && !this.travelling && p.getDistance() < 9) this.selectNode(node.id); });
         this.root.add(zone);
       }
     }
@@ -490,22 +626,25 @@ export class ExpeditionScene extends Phaser.Scene {
         : node.type === "elite" ? "HIGH"
           : node.type === "event" ? "UNKNOWN"
             : node.type === "shrine" ? "CHOICE"
-              : node.type === "combat" ? (node.column >= 5 ? "ELEVATED" : "MODERATE") : "NONE";
-    this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT - 78, 620, 70, PANEL)
+              : node.type === "combat" || node.type === "liberation" ? (node.column >= 5 ? "ELEVATED" : "MODERATE") : "NONE";
+    this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT - 80, 710, 82, PANEL)
       .setStrokeStyle(1, this.armedNodeId === focusedId ? 0xff9a52 : 0x3b4d63).setDepth(20));
+    const scrap = campaignNodeClearScrap(node.type, node.column);
+    const benefit = node.type === "boss" ? "EVACUATION" : node.type === "shrine" || node.type === "event" ? "CHOICE" : (scrap ? "+" + scrap + " SCRAP • " : "") + "SHOP";
+    const title = node.type !== "boss" ? NODE_LABELS[node.type] : node.themeId === "alien-hive" ? "THE CHOIR" : node.themeId === "machine-foundry" ? "FOUNDRY SOVEREIGN" : NODE_LABELS.boss;
     const objectiveSuffix = objectiveMode ? `  •  OBJECTIVE ${objectiveModeLabel(objectiveMode)}` : "";
-    this.root.add(this.text(WIDTH / 2, HEIGHT - 90, `${NODE_LABELS[node.type]}${objectiveSuffix}`, TEAL, "15px", true).setDepth(21));
+    this.root.add(this.text(WIDTH / 2, HEIGHT - 103, `${title}${objectiveSuffix}`, TEAL, "15px", true).setDepth(21));
     this.root.add(this.text(
       WIDTH / 2,
-      HEIGHT - 68,
-      `${theme?.name ?? "Unknown region"}  •  THREAT ${threat}  •  COLUMN ${node.column + 1}/${this.run.map.columns}`,
+      HEIGHT - 80,
+      `${theme?.name ?? "Unknown region"}  •  THREAT ${threat}  •  ${benefit}  •  STOP ${node.column}/7`,
       MUTED,
       "12px",
       true,
     ).setDepth(21));
     this.root.add(this.text(
       WIDTH / 2,
-      HEIGHT - 48,
+      HEIGHT - 56,
       this.armedNodeId === focusedId ? "ROUTE ARMED  •  CONFIRM AGAIN TO DEPLOY" : "PREVIEWING ROUTE  •  CONFIRM TO ARM",
       this.armedNodeId === focusedId ? ORANGE : MUTED,
       "10px",

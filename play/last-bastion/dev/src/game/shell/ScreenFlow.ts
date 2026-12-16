@@ -22,7 +22,7 @@ import {
 import {
   ARMORY_NODES,
   SCOUT_DEPLOYMENT_RELEASED,
-  canPurchaseArmoryNode,
+  canPurchaseArmoryNode, freeClearanceAvailable,
   canSelectArmoryNode,
   commandMarksBalance,
   isHeroDeploymentUnlocked,
@@ -116,7 +116,7 @@ export function menuCardSubtitle(
       return `${dailyLabel(today)}  •  ${result}${streakText}`;
     }
     case "quick-drop": return "10 waves  •  about 10 minutes";
-    case "expedition": return "20-node campaign  •  one life";
+    case "expedition": return "6 sectors + final gate  •  one life";
     case "armory": return `${progress.commandMarksLifetime} command marks earned`;
     case "records": return `Runs ${progress.runsFinished}  •  Wins ${progress.victories}  •  Kills ${progress.totalKills}`;
     case "codex": return "Weapons, enemies and status effects";
@@ -149,7 +149,7 @@ export const HOW_TO_PLAY_PAGES: readonly { title: string; body: string }[] = Obj
   },
   {
     title: "THREE WAYS TO PLAY",
-    body: "Quick Drop: ten waves, one life, about ten minutes.\nDaily Drop: a shared daily seed; builds and assistance may differ.\nExpedition: a 20-node campaign that autosaves between encounters.",
+    body: "Quick Drop: ten waves, one life, about ten minutes.\nDaily Drop: a shared daily seed; builds and assistance may differ.\nExpedition: six sectors, then the final gate. Autosaves between stops.",
   },
 ]);
 
@@ -380,6 +380,9 @@ export interface ShellState {
   controlDevice: "keyboard" | "gamepad";
   armoryIndex: number;
   commandMarksLifetime: number;
+  freeClearance?: ArmoryNodeId;
+  completedStages?: number;
+  victories?: number;
   commandMarksBalance: number;
   purchasedArmoryNodeIds: readonly ArmoryNodeId[];
   selectedArmoryNodeId: ArmoryNodeId | null;
@@ -434,7 +437,8 @@ export function createShellState(
     controlDevice: "keyboard",
     armoryIndex: 0,
     commandMarksLifetime: progress.commandMarksLifetime,
-    commandMarksBalance: commandMarksBalance(progress.commandMarksLifetime, progress.purchasedArmoryNodeIds),
+    victories: progress.victories, completedStages: progress.completedStages, freeClearance: progress.freeClearance,
+    commandMarksBalance: commandMarksBalance(progress.commandMarksLifetime, progress.purchasedArmoryNodeIds, progress.freeClearance),
     purchasedArmoryNodeIds: [...progress.purchasedArmoryNodeIds],
     selectedArmoryNodeId: selectedArmoryNodeId !== null && progress.purchasedArmoryNodeIds.includes(selectedArmoryNodeId)
       ? selectedArmoryNodeId
@@ -716,9 +720,10 @@ function stepArmory(state: ShellState, intent: ShellIntent): ShellStepResult {
       effects: [{ type: "select-armory-node", nodeId: node.id }],
     };
   }
-  if (!canPurchaseArmoryNode(node.id, state.commandMarksLifetime, state.purchasedArmoryNodeIds)) {
+  if (!canPurchaseArmoryNode(node.id, state.commandMarksLifetime, state.purchasedArmoryNodeIds, state)) {
     return { state, effects: [] };
   }
+  const freeClearance = freeClearanceAvailable(state, node.id) ? node.id : state.freeClearance;
   const purchasedArmoryNodeIds = [...state.purchasedArmoryNodeIds, node.id];
   const selectedArmoryNodeId = canSelectArmoryNode(node.id) ? node.id : state.selectedArmoryNodeId;
   return {
@@ -726,7 +731,8 @@ function stepArmory(state: ShellState, intent: ShellIntent): ShellStepResult {
       ...state,
       purchasedArmoryNodeIds,
       selectedArmoryNodeId,
-      commandMarksBalance: commandMarksBalance(state.commandMarksLifetime, purchasedArmoryNodeIds),
+      freeClearance,
+      commandMarksBalance: commandMarksBalance(state.commandMarksLifetime, purchasedArmoryNodeIds, freeClearance),
     },
     effects: [{ type: "purchase-armory-node", nodeId: node.id }],
   };

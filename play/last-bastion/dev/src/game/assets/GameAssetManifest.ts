@@ -1,3 +1,4 @@
+import { CONVOY_CROSSING } from "./MapAssetManifest";
 import hangarUrl from "./hangar-deck.png";
 import floorKitUrl from "../../../../art/production-tests/bastion-floor-kit/floor-kit-runtime.png";
 import decalKitUrl from "../../../../art/production-tests/bastion-floor-kit/decal-kit-runtime.png";
@@ -498,6 +499,7 @@ export type GameAssetId =
   | "marauder-ar-v1"
   | "marauder-ar-effects-v1"
   | "marauder-ar-tile-v1"
+  | "convoy-crossing-v1"
   | "bastion-logistics-map-backdrop-v1"
   | "title-menu-backdrop-v1"
   | "ui-panel-frame-v1"
@@ -753,6 +755,7 @@ export const GAME_ASSET_MANIFEST: readonly GameAssetDefinition[] = Object.freeze
   image("marauder-ar-v1", marauderArUrl, 64, 32, 0.25, 0.5),
   sheet("marauder-ar-effects-v1", marauderArEffectsUrl, 64, 64, 4, 0.5, 0.5),
   image("marauder-ar-tile-v1", marauderArTileUrl, 128, 128, 0.5, 0.5),
+  CONVOY_CROSSING,
   image("bastion-logistics-map-backdrop-v1", runtimeImageUrl(bastionLogisticsMapBackdropUrl, bastionLogisticsMapBackdropWebpUrl), 1536, 1024, 0.5, 0.5),
   image("title-menu-backdrop-v1", runtimeImageUrl(titleMenuBackdropUrl, titleMenuBackdropWebpUrl), 3840, 2160, 0.5, 0.5),
   image("alien-hive-map-backdrop-v1", runtimeImageUrl(alienHiveMapBackdropUrl, alienHiveMapBackdropWebpUrl), 1536, 1024, 0.5, 0.5),

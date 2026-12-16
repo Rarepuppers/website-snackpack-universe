@@ -37,6 +37,8 @@ export interface ExpeditionBuildSnapshot {
   /** Equipped weapon ids with their merge tiers, rack order preserved. */
   weapons: readonly { weaponId: string; tier: number }[];
   /** Optional only for pre-schema-17 saves; empty slots retain their positions. */
+  storedKit?: boolean | "medkit" | "emp-charge";
+  preferredDraft?: import("../content/weaponCatalog").WeaponId;
   weaponStash?: import("../equipment/CarriedWeaponStash").CarriedWeaponStash;
   /** Taken upgrade ids with levels. */
   upgrades: readonly { upgradeId: string; level: number }[];
@@ -80,6 +82,7 @@ export interface ExpeditionBuildSnapshot {
 
 export interface ExpeditionRunState {
   mapSeed: number;
+  finale?: import("./ExpeditionMap").Finale;
   threatTier: ThreatTier;
   currentNodeId: number;
   clearedNodeIds: readonly number[];
@@ -92,12 +95,13 @@ export interface ExpeditionRun {
   state: ExpeditionRunState;
 }
 
-export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0): ExpeditionRun {
-  const map = generateExpeditionMap(mapSeed);
+export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0, regional = false): ExpeditionRun {
+  const finale = regional ? (["containment-underworld","alien-hive","machine-foundry"] as const)[Math.abs(mapSeed) % 3] : undefined;
+  const map = generateExpeditionMap(mapSeed, finale);
   return {
     map,
     state: {
-      mapSeed,
+      mapSeed, finale,
       threatTier,
       currentNodeId: map.startNodeId,
       clearedNodeIds: [map.startNodeId],
@@ -113,7 +117,7 @@ export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0):
  * corrupt save degrades to "no run in progress" rather than a broken screen.
  */
 export function resumeExpeditionRun(state: ExpeditionRunState): ExpeditionRun | null {
-  const map = generateExpeditionMap(state.mapSeed);
+  const map = generateExpeditionMap(state.mapSeed, state.finale);
   const current = expeditionNodeById(map, state.currentNodeId);
   if (!current) {
     return null;
@@ -185,9 +189,8 @@ export function completeCurrentNode(
   build: ExpeditionBuildSnapshot,
   encounterMetrics: RunMetrics = EMPTY_RUN_METRICS,
 ): ExpeditionRun {
-  const clearedNodeIds = run.state.clearedNodeIds.includes(run.state.currentNodeId)
-    ? [...run.state.clearedNodeIds]
-    : [...run.state.clearedNodeIds, run.state.currentNodeId];
+  if (!hasPendingEncounter(run) && run.state.build !== null) return run;
+  const clearedNodeIds = hasPendingEncounter(run) ? [...run.state.clearedNodeIds, run.state.currentNodeId] : [...run.state.clearedNodeIds];
   return {
     map: run.map,
     state: {

@@ -27,7 +27,7 @@ describe("fixed scrap-shop candidates", () => {
       {
         id: "shop-uranium-kit",
         name: "Uranium-Core Kit",
-        description: "Carry one activatable 12-second +25% damage kit.",
+        description: "Carry one activatable 18-second +25% damage kit.",
         cost: 44,
       },
       { id: "shop-armour-retrofit", name: "Armour Retrofit", description: "Gain 1 armour for this run.", cost: 63 },

@@ -383,7 +383,7 @@ export class CombatHud {
           ? `  MOMENTUM ${snapshot.assaultMomentumStacks}/5`
           : snapshot.heroPresentation.id === "tactician"
             ? `  DESIGNATED ${snapshot.tacticianDesignatedTargetCount}`
-            : "";
+            : snapshot.scoutSlipstreamSeconds ? `  SLIPSTREAM ${snapshot.scoutSlipstreamSeconds.toFixed(1)}s` : "";
     const flags = `${snapshot.playerSlowed ? "  SLOWED" : ""}${snapshot.playerTethered ? "  TETHERED" : ""}${passiveState}`;
     this.statsText.setText(
       `${snapshot.heroPresentation.displayName.toUpperCase()}  •  LV ${snapshot.level}`
@@ -448,16 +448,17 @@ export class CombatHud {
     this.actionTiles[1]!.label.setText(this.actionTiles[1]!.icon ? "" : snapshot.heroPresentation.ultimateName.toUpperCase());
     if (snapshot.ultimateReady && this.previousUltimateReady === false) this.flashActionTile(this.actionTiles[1]!);
     this.previousUltimateReady = snapshot.ultimateReady;
+    const kitReady = snapshot.uraniumKitAvailable || Boolean(snapshot.fieldKit);
     this.actionTiles[2]!.label.setText(
-      this.actionTiles[2]!.icon ? "" : snapshot.uraniumKitAvailable ? "U-25" : "KIT",
+      snapshot.fieldKit ? (snapshot.fieldKit === "medkit" ? "HEAL" : "EMP") : this.actionTiles[2]!.icon ? "" : snapshot.uraniumKitAvailable ? "U-25" : "KIT",
     );
-    this.actionTiles[2]!.icon?.setFrame(snapshot.uraniumKitAvailable ? 3 : 4);
+    this.actionTiles[2]!.icon?.setVisible(!snapshot.fieldKit).setFrame(snapshot.uraniumKitAvailable ? 3 : 4);
     updateCooldownTile(
-      this.actionTiles[2]!, 0, 1, snapshot.uraniumKitAvailable, !snapshot.uraniumKitAvailable,
+      this.actionTiles[2]!, 0, 1, kitReady, !kitReady,
       this.cooldownTimersEnabled,
     );
-    if (snapshot.uraniumKitAvailable && this.previousKitReady === false) this.flashActionTile(this.actionTiles[2]!);
-    this.previousKitReady = snapshot.uraniumKitAvailable;
+    if (kitReady && this.previousKitReady === false) this.flashActionTile(this.actionTiles[2]!);
+    this.previousKitReady = kitReady;
     const nearbyChest = snapshot.supplyChests.find((chest) => chest.variant === "sealed" && chest.playerInRange);
     const fenceReady = Boolean(snapshot.fence?.playerNearSwitch && snapshot.fence.ready);
     const canInteract = Boolean(nearbyChest) || fenceReady;
@@ -655,7 +656,7 @@ function createCooldownTile(
     ? null
     : scene.add.image(centreX, centreY, "batch-i-hotkey-tiles-v1", iconFrame)
       .setDisplaySize(size - 6, size - 6).setDepth(2021);
-  const bindingText = scene.add.text(centreX, centreY - size / 2 - 8, binding, hudText("#9fb3c8", "8px"))
+  const bindingText = scene.add.text(centreX, centreY - size / 2 - 8, binding, hudText("#e1f7ff", "11px")).setBackgroundColor("#081321").setPadding(4,1,4,1)
     .setOrigin(0.5).setDepth(2022);
   const timer = scene.add.text(centreX, centreY + size * 0.24, "", hudText("#ffffff", size >= 50 ? "11px" : "9px"))
     .setOrigin(0.5).setDepth(2023);

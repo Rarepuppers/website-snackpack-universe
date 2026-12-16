@@ -13,11 +13,11 @@
  * couple of shared scripts. So we precache the shell and let each game page
  * cache itself the first time it's visited.
  */
-const CACHE = "snackpack-arcade-v79";
+const CACHE = "snackpack-arcade-v80";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-16-siege";
+const LAST_BASTION_RELEASE = "2026-12-16-convoy";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can
@@ -43,6 +43,7 @@ const LAST_BASTION_CORE = [
   "/play/last-bastion/game-assets/powerupCatalog.js",
   "/play/last-bastion/game-assets/game.js",
   "/play/last-bastion/game-assets/GameAssetManifest.js",
+  "/play/last-bastion/game-assets/MapAssetManifest.js",
   "/play/last-bastion/game-assets/HeroCatalog.js",
   "/play/last-bastion/game-assets/marauder-ar-tile-v1-128.js",
   "/play/last-bastion/game-assets/MarineHelmetRegistration.js",

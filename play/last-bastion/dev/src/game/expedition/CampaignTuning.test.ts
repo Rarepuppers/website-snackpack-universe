@@ -22,23 +22,15 @@ describe("Task 49 campaign tuning", () => {
   it("gives every seeded route a shop per fight, affordable recovery, and a boss-ready growth band", () => {
     for (let seed = 1; seed <= 100; seed += 1) {
       for (const route of projectCampaignRoutes(generateExpeditionMap(seed))) {
-        expect(route.nodeIds).toHaveLength(8);
-        // Phase 3B: every node except the boss (and the Shrine/Event nodes that
-        // resolve without a fight) ends in a shop, so a route of 8 nodes offers
-        // between 4 and 7 spend decisions depending on how many it spends on choice.
-        expect(route.shopVisits).toBeGreaterThanOrEqual(4);
-        expect(route.shopVisits).toBeLessThanOrEqual(7);
-        // A shop is only a decision if you can buy something at it. Guaranteed
-        // income alone must cover a common-tier item at every visit, on every
-        // route — kill drops and treasure enemies stay pure upside on top.
+        expect(route.nodeIds).toHaveLength(7);
+        expect(route.nodeIds).not.toContain(generateExpeditionMap(seed).startNodeId);
+        expect(route.shopVisits).toBe(route.nodeTypes.filter(t => !["event", "shrine", "boss"].includes(t)).length);
+        expect(route.shopVisits).toBeGreaterThanOrEqual(3);
+        expect(route.shopVisits).toBeLessThanOrEqual(6);
         expect(route.scrapPerShopVisit).toBeGreaterThan(ITEM_RARITY_BASE_PRICE.common);
-        expect(route.guaranteedScrap).toBeGreaterThanOrEqual(85);
+        expect(route.guaranteedScrap).toBeGreaterThanOrEqual(61);
         expect(route.healingOpportunities).toBeGreaterThanOrEqual(2);
-        // Shrine/Event nodes carry no waves, so a route that chooses the maximum
-        // number of decision nodes trades one combat's guaranteed XP for choice,
-        // economy, and healing the projection cannot score — worst-case boss
-        // entry is level 8 rather than 9. Those routes arrive richer instead.
-        expect(route.projectedBossEntryLevel).toBeGreaterThanOrEqual(8);
+        expect(route.projectedBossEntryLevel).toBeGreaterThanOrEqual(6);
         expect(route.projectedBossEntryLevel).toBeLessThanOrEqual(20);
       }
     }

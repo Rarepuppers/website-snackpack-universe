@@ -187,6 +187,7 @@ export class PrototypeScene extends Phaser.Scene {
   private presentationFrozenForHitStop = false;
   private readonly stressProfile = readStressProfile();
   private readonly scenario = readScenario();
+  private veteranFinish = false;
   private readonly startingWeaponIds = this.stressProfile === null ? readStartingWeaponIds() : null;
   private readonly startingWeaponCount = this.stressProfile ?? this.startingWeaponIds?.length ?? readStartingWeaponCount();
   private readonly useMarineArt = readMarineArtPreview();
@@ -397,6 +398,7 @@ export class PrototypeScene extends Phaser.Scene {
     const playerLayers: Phaser.GameObjects.GameObject[] = [shadow, beacon];
     if (this.useMarineArt) {
       const heroId = this.simulation.snapshot().heroId;
+      this.veteranFinish = Boolean(this.saveStore.load().progress.wornSuits?.includes(heroId));
       const heroBodyAsset = heroId === "medic"
         ? "medic-base-v1"
         : heroId === "assault"
@@ -1085,8 +1087,13 @@ export class PrototypeScene extends Phaser.Scene {
     );
     this.updateLowHealthFrame(snapshot);
     const marineTint = snapshot.playerSlowed ? 0xb9ef62 : 0xffffff;
-    snapshot.playerSlowed ? this.marineSprite?.setTint(marineTint) : this.marineSprite?.clearTint();
-    snapshot.playerSlowed ? this.marineHelmetSprite?.setTint(marineTint) : this.marineHelmetSprite?.clearTint();
+    if (this.veteranFinish && !snapshot.playerSlowed) {
+      this.marineSprite?.setTint(0xffdc98,0xfff3cf,0x89d4ff,0xb1c4ff);
+      this.marineHelmetSprite?.setTint(0xffcf74);
+    } else {
+      this.marineSprite?.setTint(marineTint);
+      this.marineHelmetSprite?.setTint(marineTint);
+    }
     this.worldPresenter?.update();
     (window as unknown as { __combatAccessibilityAudit?: object }).__combatAccessibilityAudit = {
       playerPosition: { ...snapshot.playerPosition },
@@ -1346,7 +1353,6 @@ export class PrototypeScene extends Phaser.Scene {
     const completedBeforeEncounter = Math.max(0, this.expeditionContext.run.state.clearedNodeIds.length - 1);
     if (snapshot.status === "defeat") {
       playerFunnel().runEnded(snapshot.runMetrics.defeatCause === "Run abandoned" ? "abandoned" : "defeat", this.expeditionContext.encounter.column + 1, "expedition");
-      this.saveStore.clearExpedition();
       const summary = this.summaryFromSnapshot(
         snapshot,
         "expedition",
@@ -1369,8 +1375,9 @@ export class PrototypeScene extends Phaser.Scene {
       snapshot.runMetrics,
     );
     this.saveStore.recordNodeCleared();
-    this.saveStore.saveExpedition({
+    if (completed.state.currentNodeId !== completed.map.bossNodeId) this.saveStore.saveExpedition({
       mapSeed: completed.state.mapSeed,
+      finale: completed.state.finale,
       threatTier: completed.state.threatTier,
       currentNodeId: completed.state.currentNodeId,
       clearedNodeIds: [...completed.state.clearedNodeIds],
@@ -1398,7 +1405,6 @@ export class PrototypeScene extends Phaser.Scene {
         summary,
         threatTier: completed.state.threatTier,
       });
-      this.saveStore.clearExpedition();
       this.navigateAfterPlatformSync("?screen=summary", queueAchievementProgress(before, after));
       return;
     }
@@ -4692,6 +4698,7 @@ function readExpeditionContext(store: LocalSaveStore): ExpeditionCombatContext |
   if (!saved || !Number.isInteger(nodeId) || saved.currentNodeId !== nodeId) return null;
   const run = resumeExpeditionRun({
     mapSeed: saved.mapSeed,
+    finale: saved.finale,
     threatTier: normalizeThreatTier(saved.threatTier),
     currentNodeId: saved.currentNodeId,
     clearedNodeIds: saved.clearedNodeIds,
@@ -4702,7 +4709,7 @@ function readExpeditionContext(store: LocalSaveStore): ExpeditionCombatContext |
   const node = expeditionNodeById(run.map, nodeId);
   if (!node) return null;
   // An Event node's ambush outcome routes here as a synthesized one-wave combat.
-  const ambush = Number(params.get("ambush"));
+  const ambush = saved.pendingAmbush ?? Number(params.get("ambush"));
   if ((node.type === "event" || node.type === "shrine") && Number.isFinite(ambush) && ambush > 0) {
     return { run, encounter: ambushEncounterForNode(run.state.mapSeed, node, ambush, run.state.threatTier) };
   }
@@ -4791,7 +4798,8 @@ function createSimulation(
   return new CombatSimulation({
     worldObjectTheme: readWorldObjectTheme(),
     startingWeaponCount,
-    startingWeaponIds: startingWeaponIds ?? armoryLoadout,
+    startingWeaponIds: startingWeaponIds ?? undefined,
+    armoryChoice: armoryLoadout?.[0],
     reviewWeaponIds: weaponReviewPage(window.location.search) ?? undefined,
     stressProfile: stressProfile ?? undefined,
     scenario: scenario ?? undefined,

@@ -104,7 +104,9 @@ class SeededRandom {
  * Builds a deterministic map for a seed. The same seed always yields the same
  * chart, so bug reports and balance tests reproduce exactly.
  */
-export function generateExpeditionMap(seed: number): ExpeditionMapData {
+export type Finale = "alien-hive" | "machine-foundry" | "containment-underworld";
+
+export function generateExpeditionMap(seed: number, finale?: Finale): ExpeditionMapData {
   const random = new SeededRandom(seed);
   const layout = buildLayout(random);
   assignTypes(layout, random);
@@ -112,7 +114,7 @@ export function generateExpeditionMap(seed: number): ExpeditionMapData {
     seed,
     columns: EXPEDITION_COLUMNS,
     lanes: EXPEDITION_LANES,
-    nodes: layout.map((node) => Object.freeze({ ...node, next: Object.freeze([...node.next]) })),
+    nodes: layout.map((node) => Object.freeze({ ...node, ...(node.type === "boss" && finale ? {themeId: finale} : {}), next: Object.freeze([...node.next]) })),
     startNodeId: layout[0]!.id,
     bossNodeId: layout[layout.length - 1]!.id,
   };

@@ -74,8 +74,10 @@ function route(run) {
 }
 let completed = 0;
 try {
-  for (let i = 1; i <= 15; i++) {
-    let run = exp.startExpeditionRun(i);
+  const finales = new Set();
+  for (let i = 1; i <= 60; i++) {
+    let run = exp.startExpeditionRun(i,0,true);
+    if (finales.has(run.state.finale)) continue;
     const nodes = route(run);
     if (!nodes) continue;
     for (const node of nodes) {
@@ -88,14 +90,15 @@ try {
       run = exp.resumeExpeditionRun(JSON.parse(JSON.stringify(run.state)));
     }
     if (exp.isExpeditionComplete(run)) {
-      console.log("Full expedition", i, run.state.clearedNodeIds);
+      console.log("Full expedition", i, run.state.finale, run.state.clearedNodeIds);
+      finales.add(run.state.finale);
       completed++;
-      break;
+      if (finales.size === 3) break;
     }
   }
   for (const hero of ["marine", "medic", "assault", "tactician", "scout"]) {
-    for (let i = 1; i <= (hero === "tactician" ? 12 : 6); i++) {
-      const s = fight(hero, i, hero === "tactician" ? { startingWeaponIds: ["arc-carbine"] } : {});
+    for (let i = 1; i <= (hero === "tactician" ? 25 : 6); i++) {
+      const s = fight(hero, i, {});
       console.log(hero, i, s.status, s.waveNumber);
       if (s.status === "victory") {
         completed++;
@@ -105,8 +108,8 @@ try {
   }
   const daily = fight("medic", dailySeed("2026-12-16"));
   console.log("Daily", daily.status, daily.waveNumber);
-  if (completed !== 6 || daily.status !== "victory")
-    throw Error("Expected all five hero victories, an Expedition and the fixed Daily");
+  if (completed !== 8 || daily.status !== "victory")
+    throw Error("Expected all five hero victories, all three regional Expeditions and the fixed Daily");
 } finally {
   await server.close();
 }

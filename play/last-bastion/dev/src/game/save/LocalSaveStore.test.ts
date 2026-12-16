@@ -6,7 +6,7 @@ import {
   SAVE_STORAGE_KEY,
   previewSaveImport,
 } from "./LocalSaveStore";
-import { createRunSummary } from "../run/RunSummary";
+import { createRunSummary, EMPTY_RUN_METRICS } from "../run/RunSummary";
 import { rebindGamepad, rebindKeyboard } from "../input/ControlBindings";
 import { applyTransformationChoice, createTransformationAffinityState } from "../transformations/TransformationAffinity";
 
@@ -470,12 +470,12 @@ describe("LocalSaveStore", () => {
     const store = new LocalSaveStore(storage);
     const summary = createRunSummary({
       mode: "expedition", outcome: "victory", heroId: "marine", perkId: null,
-      waveReached: 8, nodesCleared: 20, kills: 10, scrapEarned: 20, scrapBanked: 0,
+      waveReached: 8, nodesCleared: 7, kills: 10, scrapEarned: 20, scrapBanked: 0,
       level: 5, damageByWeapon: {}, weapons: [], upgrades: [],
     });
     const earned = store.recordRunEnd({ victory: true, waveReached: 8, summary });
-    expect(earned.progress.commandMarksLifetime).toBe(9);
-    expect(earned.lastRunSummary?.commandMarksEarned).toBe(9);
+    expect(earned.progress.commandMarksLifetime).toBe(8);
+    expect(earned.lastRunSummary?.commandMarksEarned).toBe(8);
 
     const purchased = store.purchaseArmoryNode("armory-scattergun");
     expect(purchased.progress.purchasedArmoryNodeIds).toEqual(["armory-scattergun"]);
@@ -483,6 +483,33 @@ describe("LocalSaveStore", () => {
     expect(store.purchaseArmoryNode("armory-arc-carbine").progress.purchasedArmoryNodeIds)
       .toEqual(["armory-scattergun"]);
     expect(new LocalSaveStore(storage).load()).toEqual(store.load());
+  });
+
+  it("keeps a resolved ambush and region across reload, then clears them with the result", () => {
+    const storage = fakeStorage();
+    new LocalSaveStore(storage).saveExpedition({mapSeed:4, finale:"alien-hive",pendingAmbush:55,currentNodeId:1,
+      clearedNodeIds:[1],build:null,threatTier:0,metrics:EMPTY_RUN_METRICS});
+    const loaded = new LocalSaveStore(storage);
+    expect(loaded.load().expedition).toMatchObject({pendingAmbush:55,finale:"alien-hive"});
+    loaded.recordRunEnd({victory:false,waveReached:2,summary:createRunSummary({
+      mode:"expedition", outcome:"defeat",heroId:"marine",perkId:null,waveReached:2,nodesCleared:0,kills:0,
+      level:1,scrapEarned:0,scrapBanked:0,damageByWeapon:{},weapons:[],upgrades:[]
+    })});
+    expect(new LocalSaveStore(storage).load().expedition).toBeNull();
+  });
+
+  it("grants just one free clearance and keeps its cost out of later purchases", () => {
+    const storage = fakeStorage();
+    const store = new LocalSaveStore(storage);
+    store.recordRunEnd({ victory: true, waveReached: 10, summary: createRunSummary({
+      mode: "quick-drop", outcome: "victory", heroId: "marine", perkId: null,
+      waveReached: 10, nodesCleared: 0, kills: 20, scrapEarned: 50, scrapBanked: 10,
+      level: 6, damageByWeapon: {}, weapons: [], upgrades: []
+    }) });
+    expect(store.purchaseArmoryNode("armory-tactician-clearance").progress.freeClearance).toBe("armory-tactician-clearance");
+    const loaded = new LocalSaveStore(storage);
+    expect(loaded.purchaseArmoryNode("armory-assault-clearance").progress.purchasedArmoryNodeIds).toHaveLength(1);
+    expect(loaded.purchaseArmoryNode("armory-scattergun").progress.purchasedArmoryNodeIds).toHaveLength(2);
   });
 
   it("migrates schema 14 with no invented Armory progress", () => {

@@ -36,6 +36,10 @@ export function renderArena(
     renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
     if (theme.floorTexture === "hangar-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
     renderAmbientDecals(scene, columns, rows, tilePixels, theme);
+    // Subdue the high-frequency seams of legacy floor sets below hazards.
+    if (!theme.floorTileSpan) {
+      scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, theme.backdropColor, 0.48).setDepth(-17);
+    }
     if (theme.readabilityWashAlpha > 0) {
       scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, 0x071019, theme.readabilityWashAlpha)
         .setDepth(-16);
@@ -269,6 +273,15 @@ function renderPlaceholderArena(
 function renderLandingBay(scene: Phaser.Scene, width: number, height: number, tile: number): void {
   const deck = scene.add.graphics().setDepth(-19);
   const cx = width / 2, cy = height / 2;
+  for (const side of [-1,1]) {
+    const rail = cx + side * tile * 6;
+    deck.fillStyle(0x071420,.6).fillRect(rail - 15,0,30,height);
+    for (let y=0; y<height; y+=tile*2) {
+      deck.fillStyle(0x598392,.28).fillRect(rail-12,y,24,4);
+      deck.fillStyle(0x58dded,.46).fillRect(rail-3,y+10,6,20);
+      deck.fillStyle(0x58dded,.08).fillRect(rail-8,y+7,16,26);
+    }
+  }
   deck.lineStyle(3, 0x90c7d6, .18).strokeCircle(cx, cy, tile * 3);
   deck.lineStyle(1, 0x90c7d6, .24).strokeCircle(cx, cy, tile * 3.25);
   for (const side of [-1, 1]) {

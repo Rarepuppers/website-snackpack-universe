@@ -81,7 +81,7 @@ export class RunSummaryScene extends Phaser.Scene {
     this.add.rectangle(WIDTH / 2, 56, WIDTH - 84, 84, 0x0b121c, 0.8)
       .setStrokeStyle(1, victory ? 0x68e4e8 : 0xff9a52, 0.7);
     this.text(54, 23, debriefHeadline(summary), victory ? TEAL : ORANGE, "28px");
-    this.text(56, 58, `${victory ? "THE LINE HELD" : "THE LINE WAS OVERRUN"}  •  ${debriefModeLabel(summary)}  •  ${heroName(summary.heroId).toUpperCase()}  •  LEVEL ${summary.level}`, MUTED, "12px");
+    this.text(56, 58, `${victory ? summary.mode === "expedition" ? "CONVOY EVACUATED" : "THE LINE HELD" : "THE LINE WAS OVERRUN"}  •  ${debriefModeLabel(summary)}  •  ${heroName(summary.heroId).toUpperCase()}  •  LEVEL ${summary.level}`, MUTED, "12px");
     if (summary.threatTier !== null) {
       const threat = threatTierDefinition(summary.threatTier);
       this.text(892, 70, `THREAT ${threat.tier}  ${threat.name}`, threat.tier > 0 ? ORANGE : TEAL, "10px", false, 1);
@@ -158,7 +158,13 @@ export class RunSummaryScene extends Phaser.Scene {
     const minuteBars = compactMinuteBars(damagePerMinute(summary), 12);
     if (minuteBars.length === 1 && !victory) {
       this.text(342, 294, "NEXT DROP", TEAL, "12px");
-      this.text(342, 318, "Keep moving. Roll through gaps before the swarm surrounds you.", IVORY, "12px").setWordWrapWidth(250);
+      this.text(342, 318, ({
+        marine: "Brace for a second in a clear pocket. Roll out before the swarm closes.",
+        medic: "Keep the Injector active. Every sixth hit restores health or builds shield.",
+        assault: "Stay on one target to build Momentum. Switch after it falls.",
+        scout: "Dash through a gap to trigger Slipstream. Use its short speed boost.",
+        tactician: "Pull groups into Event Horizon and follow with Coordinated Strike.",
+      } as Record<string,string>)[summary.heroId] ?? "Roll through gaps before the swarm closes.", IVORY, "12px").setWordWrapWidth(250);
     } else if (minuteBars.length > 1) {
       this.text(342, 292, "DAMAGE / MINUTE", IVORY, "9px");
       const chartLeft = 342;
@@ -218,7 +224,9 @@ export class RunSummaryScene extends Phaser.Scene {
       ));
       this.text(54, 438, `NEW PERK${names.length > 1 ? "S" : ""}: ${names.join("  •  ")}`, TEAL, "15px");
     } else {
-      this.text(54, 438, "No new perk unlocks this run.", MUTED, "12px");
+      this.text(54, 438, progress.freeClearance ? "Visit the Armory to review unlocks." : progress.victories || (progress.completedStages ?? 0) >= 10
+        ? "Armory  •  Claim a free Assault or Tactician clearance"
+        : "Free hero clearance  •  Win or clear 10 stages  •  " + (progress.completedStages ?? 0) + " / 10", MUTED, "12px");
     }
     this.text(54, 458, `COMMAND MARKS BANKED  +${summary.commandMarksEarned}`, ORANGE, "12px");
     this.addReturnControls(summary, progress);

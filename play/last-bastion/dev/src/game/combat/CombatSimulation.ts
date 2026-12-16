@@ -823,7 +823,7 @@ export type CombatEvent =
     effect: InteractionEffect["type"];
     position: Vector2Data;
   }
-  | { type: "kit-activated"; position: Vector2Data; powerupType: "uranium-core-rounds" }
+  | { type: "kit-activated"; position: Vector2Data; powerupType: "uranium-core-rounds" | "medkit" | "emp-charge" }
   | { type: "warp-arrival"; position: Vector2Data }
   | { type: "ripper-sweep"; position: Vector2Data; direction: Vector2Data; reachMetres: number }
   | { type: "razor-scuttler-warning"; position: Vector2Data; direction: Vector2Data; eliteKind?: EliteKind }
@@ -1169,6 +1169,7 @@ export interface CombatSnapshot {
   playerEntrenched: boolean;
   assaultMomentumStacks: number;
   tacticianDesignatedTargetCount: number;
+  scoutSlipstreamSeconds?: number;
   evasiveReady: boolean;
   evasiveCooldownRemainingSeconds: number;
   ultimateReady: boolean;
@@ -1199,6 +1200,10 @@ export interface CombatSnapshot {
   escortObjective: EscortObjectiveSnapshot | null;
   denyObjective: DenyObjectiveSnapshot | null;
   collectObjective: CollectObjectiveSnapshot | null;
+  preferredDraft?: WeaponId;
+  carriedConsumables?: readonly PowerupType[];
+  bonusLifestealPerKill?: number;
+  fieldKit?: "medkit" | "emp-charge";
   uraniumKitAvailable: boolean;
   securedScrap: number;
   weapon: Readonly<WeaponRuntimeStats>;
@@ -1500,6 +1505,7 @@ export interface CombatSimulationOptions {
   autoStartWaves?: boolean;
   seed?: number;
   startingWeaponCount?: number;
+  armoryChoice?: WeaponId;
   startingWeaponIds?: readonly WeaponId[];
   /** Optional deterministic contents shared by weapon review surfaces. */
   reviewWeaponIds?: readonly WeaponId[];
@@ -1860,6 +1866,8 @@ export class CombatSimulation {
   private powerups: PowerupPickupState[] = [];
   private supplyChests: SupplyChestState[] = [];
   private readonly activeBuffs = new Map<PowerupType, number>();
+  private deferredBuffs?: readonly PowerupType[];
+  private fieldKit?: "medkit" | "emp-charge";
   private uraniumKitAvailable: boolean;
   /**
    * Unique-class weapons are earned, not drawn (`weaponPoolFor`). The first
@@ -2054,14 +2062,19 @@ export class CombatSimulation {
     this.securedScrap = Math.max(0, Math.floor(
       options.startingBuild?.scrap ?? options.startingScrap ?? (this.scenario === "scrap-shop" ? 150 : 0),
     ));
-    this.uraniumKitAvailable = options.startingUraniumKit ?? false;
+    this.uraniumKitAvailable = Boolean(options.startingUraniumKit || options.startingBuild?.storedKit === true);
+    if (!this.uraniumKitAvailable && typeof options.startingBuild?.storedKit === "string") this.fieldKit = options.startingBuild.storedKit;
     if (options.startWithUraniumBuff) {
       this.activeBuffs.set("uranium-core-rounds", URANIUM_CORE_ROUNDS_DURATION_SECONDS);
     }
     // Kits carried in from a Shrine/Event's grantConsumable outcome (Phase 2) become
     // immediately active for this combat; the next build snapshot naturally drops
     // the field, so this is a one-fight grant, not a standing buff.
-    for (const carriedType of options.startingBuild?.carriedConsumables ?? []) {
+    const encounterKind = options.expeditionEncounter?.kind;
+    if (encounterKind === "supply-depot" || encounterKind === "weapon-cache") {
+      this.deferredBuffs = options.startingBuild?.carriedConsumables;
+    }
+    for (const carriedType of this.deferredBuffs ? [] : options.startingBuild?.carriedConsumables ?? []) {
       this.activeBuffs.set(
         carriedType,
         Math.max(this.activeBuffs.get(carriedType) ?? 0, POWERUP_DURATION_SECONDS[carriedType]),
@@ -2077,10 +2090,13 @@ export class CombatSimulation {
     const heroStartingWeaponId = this.hero.startingWeaponId in WEAPON_CATALOG
       ? this.hero.startingWeaponId as WeaponId
       : "bastion-service-rifle";
+    const signature = this.hero.id === "medic" || this.hero.id === "tactician";
+    if (signature) this.preferredDraft = options.startingBuild?.preferredDraft ?? options.armoryChoice;
     const initialLoadout = carriedWeaponIds && carriedWeaponIds.length > 0
       ? createWeaponLoadout(carriedWeaponIds)
       : options.startingWeaponIds
       ? createWeaponLoadout(options.startingWeaponIds)
+      : options.armoryChoice && !signature ? createWeaponLoadout([options.armoryChoice])
       : createWeaponLoadout(Array.from(
         { length: clampWeaponCount(options.startingWeaponCount ?? 1) },
         () => heroStartingWeaponId,
@@ -2224,7 +2240,12 @@ export class CombatSimulation {
     if (intent.ultimatePressed && this.ultimateCooldownRemainingSeconds <= 0) {
       this.fireUltimate();
     }
-    if (intent.kitPressed && this.uraniumKitAvailable) {
+    if (intent.kitPressed && this.fieldKit && (this.fieldKit !== "medkit" || this.playerHealth < this.playerMaxHealth)) {
+      const kit = this.fieldKit;
+      this.fieldKit = undefined;
+      this.applyPowerup(kit);
+      this.frameEvents.push({type:"kit-activated", position: {...this.playerPosition}, powerupType: kit});
+    } else if (intent.kitPressed && this.uraniumKitAvailable) {
       this.uraniumKitAvailable = false;
       this.applyPowerup("uranium-core-rounds");
       this.frameEvents.push({
@@ -2261,7 +2282,9 @@ export class CombatSimulation {
               * (siegeLoaderActive && weapon.stats.fireIntervalSeconds >= SIEGE_LOADER_SLOW_FIRE_INTERVAL_SECONDS
                 ? SIEGE_LOADER_ATTACK_SPEED_MULTIPLIER
                 : 1);
-            weapon.cooldownDurationSeconds = weapon.stats.fireIntervalSeconds / weaponAttackSpeed;
+            // Event Horizon normally supports a full rack. Keep a solo Tactician active between pulls.
+            const soloControl = this.hero.id === "tactician" && this.equippedWeapons.length === 1 && weapon.stats.id === "event-horizon";
+            weapon.cooldownDurationSeconds = (soloControl ? Math.min(8, weapon.stats.fireIntervalSeconds) : weapon.stats.fireIntervalSeconds) / weaponAttackSpeed;
             weapon.cooldownSeconds = weapon.cooldownDurationSeconds;
           }
         }
@@ -2921,6 +2944,7 @@ export class CombatSimulation {
       playerInvulnerable: this.playerInvulnerable || this.playerHurtCooldownSeconds > 0,
       playerEntrenched: this.isPlayerEntrenched(),
       assaultMomentumStacks: this.assaultMomentumStacks,
+      scoutSlipstreamSeconds: this.scoutSlipstreamRemainingSeconds,
       tacticianDesignatedTargetCount: this.tacticianDesignations.size,
       evasiveReady: this.evasiveReady,
       evasiveCooldownRemainingSeconds: this.evasiveCooldownRemainingSeconds,
@@ -3015,6 +3039,10 @@ export class CombatSimulation {
       escortObjective: this.escortObjective ? escortObjectiveSnapshot(this.escortObjective) : null,
       denyObjective: this.denyObjective ? denyObjectiveSnapshot(this.denyObjective) : null,
       collectObjective: this.collectObjective ? collectObjectiveSnapshot(this.collectObjective) : null,
+      fieldKit: this.fieldKit,
+      preferredDraft: this.preferredDraft,
+      carriedConsumables: this.deferredBuffs,
+      bonusLifestealPerKill: this.bonusLifestealPerKill,
       uraniumKitAvailable: this.uraniumKitAvailable,
       securedScrap: this.securedScrap,
       weapon: { ...(this.equippedWeapons[0]?.stats ?? BASTION_SERVICE_RIFLE) },
@@ -3364,6 +3392,16 @@ export class CombatSimulation {
   }
 
   private applySupplyChoice(optionId: string): void {
+    if (optionId === "reserve-kit") {
+      this.decisionQueue.unshift({kind:"supply-depot", title:"FIELD KIT — STORE ONE", options:[
+        {id:"medkit", name:"Repair Foam", description:"Use when injured to recover health. Stored until used."},
+        {id:"emp-charge", name:"EMP", description:"Trigger to stun nearby susceptible enemies."},
+        {id:"return-depot", name:"Back", description:"Return to supplies."}
+      ]});
+      return;
+    }
+    if (optionId === "return-depot") { this.decisionQueue.unshift(this.buildSupplyDepotDecision()); return; }
+    if (optionId === "medkit" || optionId === "emp-charge") { this.fieldKit = optionId; return; }
     const armoury = optionId === "field-armoury" ? this.buildUpgradeDecision() : null;
     const plan = planSupplyDepotChoice({
       optionId,
@@ -3448,6 +3486,8 @@ export class CombatSimulation {
     return weaponPoolFor({ uniqueUnlocked: this.uniqueWeaponsUnlocked });
   }
 
+  private preferredDraft?: WeaponId;
+
   private buildWeaponChestDecision(): PendingDecision | null {
     if (this.equippedWeapons.length >= MAX_EQUIPPED_WEAPONS) {
       return null;
@@ -3466,7 +3506,9 @@ export class CombatSimulation {
         Math.floor(this.random() * candidates.length),
         candidates.length - 1,
       );
-      const weaponId = candidates.splice(index, 1)[0]!;
+      const preferred = this.preferredDraft ? candidates.indexOf(this.preferredDraft) : -1;
+      if (preferred >= 0) this.preferredDraft = undefined;
+      const weaponId = candidates.splice(preferred >= 0 ? preferred : index, 1)[0]!;
       options.push({
         id: weaponId,
         name: WEAPON_CATALOG[weaponId].displayName,
@@ -3530,7 +3572,11 @@ export class CombatSimulation {
   }
 
   private buildSupplyDepotDecision(): PendingDecision {
-    return presentSupplyDepotDecision({ healAmount: SUPPLY_DEPOT_HEAL, shieldAmount: AEGIS_SHIELD_AMOUNT });
+    const depot = presentSupplyDepotDecision({ healAmount: SUPPLY_DEPOT_HEAL, shieldAmount: AEGIS_SHIELD_AMOUNT });
+    if (this.expeditionEncounter?.kind !== "supply-depot" || this.fieldKit || this.uraniumKitAvailable) return depot;
+    return {...depot, options:[...depot.options, {
+      id:"reserve-kit", name:"Store a field kit", description:"Choose Repair Foam or EMP for a later fight."
+    }]};
   }
 
   /** Same-run economy v2: stock, one depth-priced reroll, one protected offer, and 50% weapon resale. */
@@ -3590,7 +3636,7 @@ export class CombatSimulation {
         stocksUtility: profile.stock.utility,
         playerHealth: this.playerHealth,
         playerMaxHealth: this.playerMaxHealth,
-        uraniumKitAvailable: this.uraniumKitAvailable,
+        uraniumKitAvailable: this.uraniumKitAvailable || Boolean(this.fieldKit),
         repairAmount: SCRAP_SHOP_REPAIR,
         armourAmount: SCRAP_SHOP_ARMOUR,
         prices: SCRAP_SHOP_PRICES,
@@ -3646,6 +3692,14 @@ export class CombatSimulation {
       curse: this.playerStats.curse,
       randomUnits,
     });
+    // Preserve the seeded draw count and any reserved repair. A campaign shop
+    // with no affordable build choice may substitute one eligible stock item.
+    if (this.expeditionEncounter && !offers.some(o => o.id !== "shop-repair" && o.affordable)) {
+      const budget = prepared.candidates.filter(o => o.id !== "shop-repair" && o.affordable)
+        .sort((a,b) => (a.cost ?? 0) - (b.cost ?? 0))[0];
+      const index = offers.findIndex(o => o.id !== "shop-repair" && o.id !== this.shopLockedOfferId);
+      if (budget && index >= 0) offers[index] = budget;
+    }
     return sortScrapShopOffersAffordableFirst(offers);
   }
 
@@ -3775,7 +3829,8 @@ export class CombatSimulation {
       return;
     }
     if (effect.kind === "armour-retrofit") {
-      this.defence.armour += SCRAP_SHOP_ARMOUR;
+      this.baseItemStats.armourFlat = (this.baseItemStats.armourFlat ?? 0) + SCRAP_SHOP_ARMOUR;
+      this.refreshPlayerStats();
       return;
     }
     if (effect.kind === "upgrade") {

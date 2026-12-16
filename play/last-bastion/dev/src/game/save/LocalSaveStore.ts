@@ -38,7 +38,7 @@ import type { FrameCap, FullscreenMode } from "../rendering/DisplayCapabilities"
 import type { RequestedPresentationMode } from "../rendering/DisplayPresentation";
 import { normalizeThreatTier, type ThreatTier, type ThreatTierVictories } from "../expedition/ThreatTier";
 import {
-  canPurchaseArmoryNode,
+  canPurchaseArmoryNode, freeClearanceAvailable,
   canSelectArmoryNode,
   commandMarksForRun,
   isHeroDeploymentUnlocked,
@@ -122,6 +122,10 @@ export interface GameProgress {
   threatTierBestNodes: Record<ThreatTier, number>;
   threatTierVictories: Record<ThreatTier, number>;
   commandMarksLifetime: number;
+  veteranSuits?: string[];
+  wornSuits?: string[];
+  freeClearance?: ArmoryNodeId;
+  completedStages?: number;
   purchasedArmoryNodeIds: ArmoryNodeId[];
   /** Daily Drop best-of records keyed by local day. Additive: pre-Daily saves read as {}. */
   daily: Record<string, DailyRecord>;
@@ -137,6 +141,8 @@ export interface GameProgress {
  */
 export interface ExpeditionSave {
   mapSeed: number;
+  pendingAmbush?: number;
+  finale?: import("../expedition/ExpeditionMap").Finale;
   /** Optional only for schema 1-13 migration compatibility. */
   threatTier?: ThreatTier;
   currentNodeId: number;
@@ -148,6 +154,10 @@ export interface ExpeditionSave {
     experience: number;
     scrap: number;
     weapons: { weaponId: string; tier: number }[];
+    storedKit?: boolean | "medkit" | "emp-charge";
+    preferredDraft?: WeaponId;
+    carriedConsumables?: readonly import("../combat/CombatSimulation").PowerupType[];
+    bonusLifestealPerKill?: number;
     weaponStash?: CarriedWeaponStash;
     upgrades: { upgradeId: string; level: number }[];
     transformation?: TransformationAffinityState;
@@ -241,7 +251,7 @@ export const DEFAULT_SAVE: Readonly<SaveData> = Object.freeze({
     bestiary: Object.freeze({}) as Record<string, BestiaryEntry>,
     threatTierBestNodes: Object.freeze({ 0: 0, 1: 0, 2: 0 }),
     threatTierVictories: Object.freeze({ 0: 0, 1: 0, 2: 0 }),
-    commandMarksLifetime: 0,
+    commandMarksLifetime: 0, completedStages: 0, veteranSuits: [], wornSuits: [],
     purchasedArmoryNodeIds: Object.freeze([]) as unknown as ArmoryNodeId[],
     dailyParticipation: Object.freeze([]),
     daily: Object.freeze({}) as Record<string, DailyRecord>,
@@ -394,6 +404,15 @@ export class LocalSaveStore {
     return this.load();
   }
 
+  toggleVeteranSuit(id: string): void {
+    const progress = this.cached.progress;
+    if (!progress.veteranSuits?.includes(id)) return;
+    const worn = new Set(progress.wornSuits);
+    if (worn.has(id)) worn.delete(id); else worn.add(id);
+    this.cached = { ...this.cached, progress: { ...progress, wornSuits: [...worn] } };
+    this.writeToStorage();
+  }
+
   selectHero(heroId: HeroDefinition["id"]): SaveData {
     if (!isHeroDeploymentUnlocked(heroId, this.cached.progress.purchasedArmoryNodeIds)) {
       return this.load();
@@ -411,13 +430,14 @@ export class LocalSaveStore {
 
   purchaseArmoryNode(nodeId: ArmoryNodeId): SaveData {
     const progress = this.cached.progress;
-    if (!canPurchaseArmoryNode(nodeId, progress.commandMarksLifetime, progress.purchasedArmoryNodeIds)) {
+    if (!canPurchaseArmoryNode(nodeId, progress.commandMarksLifetime, progress.purchasedArmoryNodeIds, progress)) {
       return this.load();
     }
     this.cached = {
       ...this.cached,
       progress: {
         ...progress,
+        freeClearance: freeClearanceAvailable(progress, nodeId) ? nodeId : progress.freeClearance,
         purchasedArmoryNodeIds: [...progress.purchasedArmoryNodeIds, nodeId],
       },
       selectedArmoryNodeId: canSelectArmoryNode(nodeId) ? nodeId : this.cached.selectedArmoryNodeId,
@@ -540,6 +560,11 @@ export class LocalSaveStore {
       totalScrapEarned: this.cached.progress.totalScrapEarned + (summary?.scrapEarned ?? 0),
       threatTierBestNodes,
       threatTierVictories,
+      veteranSuits: [...new Set([...(this.cached.progress.veteranSuits ?? []),
+        ...(outcome.victory && summary && isHeroId(summary.heroId) ? [summary.heroId] : [])])],
+      completedStages: (this.cached.progress.completedStages ?? 0) +
+        (!summary || summary.defeatCause === "Run abandoned" ? 0 : summary.mode === "expedition"
+          ? Math.min(7, summary.nodesCleared) : Math.min(10, Math.max(0, summary.waveReached - (outcome.victory ? 0 : 1)))),
       commandMarksLifetime: this.cached.progress.commandMarksLifetime + commandMarksEarned,
       dailyParticipation: dailyParticipation([
         ...(this.cached.progress.dailyParticipation ?? []),
@@ -569,6 +594,7 @@ export class LocalSaveStore {
       : Date.now();
     this.cached = {
       ...this.cached,
+      expedition: completedSummary?.mode === "expedition" ? null : this.cached.expedition,
       progress: nextProgress,
       lastRunSummary: completedSummary ?? this.cached.lastRunSummary,
       runHistory: completedSummary
@@ -635,6 +661,8 @@ function normalizeSave(parsed: unknown): SaveData {
     : lastRunSummary
       ? [createRunHistoryEntry(lastRunSummary, 0, readCount(candidate.progress?.runsFinished))]
       : [];
+  const suits = (value: unknown): string[] => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string" && isHeroId(id)))] : [];
+  const veteranSuits = suits(candidate.progress?.veteranSuits);
   const purchasedArmoryNodeIds = normalizePurchasedArmoryNodeIds(candidate.progress?.purchasedArmoryNodeIds);
   const selectedHeroId = version >= 3
     && isHeroId(candidate.selectedHeroId)
@@ -661,6 +689,10 @@ function normalizeSave(parsed: unknown): SaveData {
       bestiary: readBestiary(candidate.progress?.bestiary),
       threatTierBestNodes: readThreatTierCounts(candidate.progress?.threatTierBestNodes),
       threatTierVictories: readThreatTierCounts(candidate.progress?.threatTierVictories),
+      veteranSuits, wornSuits: suits(candidate.progress?.wornSuits).filter(id => veteranSuits.includes(id)),
+      completedStages: readCount(candidate.progress?.completedStages),
+      freeClearance: (candidate.progress?.freeClearance === "armory-assault-clearance" || candidate.progress?.freeClearance === "armory-tactician-clearance")
+        && purchasedArmoryNodeIds.includes(candidate.progress.freeClearance) ? candidate.progress.freeClearance : undefined,
       commandMarksLifetime: readCount(candidate.progress?.commandMarksLifetime),
       purchasedArmoryNodeIds,
       daily: readDailyRecords(candidate.progress?.daily),
@@ -785,6 +817,8 @@ function readExpedition(value: unknown, heroStartingWeaponId: WeaponId): Expedit
   const clearedNodeIds = [...new Set(candidate.clearedNodeIds)];
   return cloneExpedition({
     mapSeed,
+    pendingAmbush: typeof candidate.pendingAmbush === "number" && Number.isSafeInteger(candidate.pendingAmbush) && candidate.pendingAmbush > 0 && candidate.pendingAmbush <= 1000 ? candidate.pendingAmbush : undefined,
+    finale: candidate.finale === "alien-hive" || candidate.finale === "machine-foundry" || candidate.finale === "containment-underworld" ? candidate.finale : undefined,
     threatTier: normalizeThreatTier(candidate.threatTier),
     currentNodeId,
     clearedNodeIds,
@@ -829,6 +863,13 @@ function readBuild(value: unknown, heroStartingWeaponId: WeaponId): ExpeditionSa
     experience: readBoundedCount(candidate.experience, 0, 1_000_000_000),
     scrap: readBoundedCount(candidate.scrap, 0, 1_000_000_000),
     weapons,
+    ...(candidate.storedKit === true || candidate.storedKit === "medkit" || candidate.storedKit === "emp-charge" ? { storedKit: candidate.storedKit } : {}),
+    ...(candidate.preferredDraft === "scattergun" || candidate.preferredDraft === "arc-carbine" || candidate.preferredDraft === "patrol-blade"
+      ? { preferredDraft: candidate.preferredDraft } : {}),
+    ...(Array.isArray(candidate.carriedConsumables) ? { carriedConsumables: candidate.carriedConsumables.filter(
+      id => ["phase-jacket","siege-loader","hunter-optics","last-stand-stimulant"].includes(id)).slice(0, 7) } : {}),
+    ...(typeof candidate.bonusLifestealPerKill === "number" && Number.isFinite(candidate.bonusLifestealPerKill) && candidate.bonusLifestealPerKill > 0
+      ? { bonusLifestealPerKill: Math.min(10, candidate.bonusLifestealPerKill) } : {}),
     ...(candidate.weaponStash !== undefined ? { weaponStash: normalizeCarriedWeaponStash(candidate.weaponStash) } : {}),
     upgrades: [...upgradeLevels].map(([upgradeId, level]) => ({ upgradeId, level })),
     transformation: normalizeTransformationAffinityState(candidate.transformation),
@@ -906,12 +947,15 @@ function readBuildRewards(candidate: {
 function cloneExpedition(expedition: ExpeditionSave): ExpeditionSave {
   return {
     mapSeed: expedition.mapSeed,
+    finale: expedition.finale,
+    pendingAmbush: expedition.pendingAmbush,
     threatTier: normalizeThreatTier(expedition.threatTier),
     currentNodeId: expedition.currentNodeId,
     clearedNodeIds: [...expedition.clearedNodeIds],
     build: expedition.build === null ? null : {
       ...expedition.build,
       weapons: expedition.build.weapons.map((weapon) => ({ ...weapon })),
+      ...(expedition.build.carriedConsumables ? {carriedConsumables: [...expedition.build.carriedConsumables]} : {}),
       ...(expedition.build.weaponStash ? { weaponStash: normalizeCarriedWeaponStash(expedition.build.weaponStash) } : {}),
       upgrades: expedition.build.upgrades.map((upgrade) => ({ ...upgrade })),
       transformation: cloneTransformationAffinityState(expedition.build.transformation),
@@ -1099,6 +1143,7 @@ function cloneSave(save: SaveData): SaveData {
     controls: normalizeControlBindings(save.controls),
     progress: {
       ...save.progress,
+      veteranSuits: [...save.progress.veteranSuits ?? []], wornSuits: [...save.progress.wornSuits ?? []],
       bestiary,
       threatTierBestNodes: { ...save.progress.threatTierBestNodes },
       threatTierVictories: { ...save.progress.threatTierVictories },

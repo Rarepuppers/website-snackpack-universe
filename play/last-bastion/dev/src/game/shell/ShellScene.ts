@@ -143,6 +143,7 @@ export class ShellScene extends Phaser.Scene {
     );
     this.root = this.add.container(0, 0);
     this.semantic = new SemanticShell(this.game.canvas, {
+      suit: id => { this.saveStore.toggleVeteranSuit(id); this.render(); },
       intent: intent => this.apply(intent),
       select: index => {
         const key = this.state.screen === "menu" ? "menuIndex" : this.state.screen === "controls" ? "controlIndex" : "settingsIndex";
@@ -959,7 +960,9 @@ export class ShellScene extends Phaser.Scene {
           : hero.id === "tactician"
             ? "tactician-select-portrait-v1"
             : hero.id === "scout" ? "scout-select-portrait-v1" : "marine-select-portrait-v1";
-      this.root.add(this.add.image(250, 258, portraitKey).setDisplaySize(196, 294));
+      const portrait = this.add.image(250, 236, portraitKey).setDisplaySize(176, 264);
+      if (this.saveStore.load().progress.wornSuits?.includes(hero.id)) portrait.setTint(0xffdc98,0xfff3cf,0x89d4ff,0xb1c4ff);
+      this.root.add(portrait);
     } else {
       this.root.add(this.add.rectangle(250, 250, 120, 220, 0x232c3a)
         .setStrokeStyle(2, 0x3b4d63));
@@ -1243,7 +1246,7 @@ function requestedRunMode(): ShellRunMode | undefined {
 
 function runModeLabel(mode: ShellRunMode): string {
   if (mode === "daily") return `DAILY DROP  •  ${dailyLabel(localDayKey(Date.now()))}`;
-  return mode === "quick-drop" ? "QUICK DROP  •  10 WAVES" : "EXPEDITION  •  20 NODES";
+  return mode === "quick-drop" ? "QUICK DROP  •  10 WAVES" : "EXPEDITION  •  7 STOPS";
 }
 
 

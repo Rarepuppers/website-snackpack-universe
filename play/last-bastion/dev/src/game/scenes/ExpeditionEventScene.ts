@@ -97,9 +97,10 @@ export class ExpeditionEventScene extends Phaser.Scene {
       return this.loadDemoContext();
     }
     const saved = this.saveStore.load().expedition;
-    if (!saved) return false;
+    if (!saved || saved.pendingAmbush) return false;
     const resumed = resumeExpeditionRun({
       mapSeed: saved.mapSeed,
+      finale: saved.finale,
       threatTier: normalizeThreatTier(saved.threatTier),
       currentNodeId: saved.currentNodeId,
       clearedNodeIds: saved.clearedNodeIds,
@@ -210,7 +211,7 @@ export class ExpeditionEventScene extends Phaser.Scene {
     if (resolution.effects.ambush) {
       // Keep the node pending; persist the build so combat resumes with it, then
       // fight the ambush. Victory commits the node through the normal combat path.
-      this.persistRun(this.run, nextBuild);
+      this.persistRun(this.run, nextBuild, resolution.effects.ambush.threatBudget);
       const encounter = ambushEncounterForNode(
         this.run.state.mapSeed,
         this.node,
@@ -233,9 +234,11 @@ export class ExpeditionEventScene extends Phaser.Scene {
     this.saveRecovery.continueWhenSaved(() => { window.location.href = destination; });
   }
 
-  private persistRun(run: ExpeditionRun, build: ExpeditionBuildSnapshot | null): void {
+  private persistRun(run: ExpeditionRun, build: ExpeditionBuildSnapshot | null, pendingAmbush?: number): void {
     this.saveStore.saveExpedition({
       mapSeed: run.state.mapSeed,
+      finale: run.state.finale,
+      pendingAmbush,
       threatTier: run.state.threatTier,
       currentNodeId: run.state.currentNodeId,
       clearedNodeIds: [...run.state.clearedNodeIds],
@@ -277,6 +280,12 @@ export class ExpeditionEventScene extends Phaser.Scene {
         });
       this.root.add(card);
       this.root.add(this.text(64, y + 10, choice.label.toUpperCase(), !available ? MUTED : selected ? IVORY : "#c4ccd6", "14px"));
+      if (choice.randomOutcomes && available) {
+        const total = choice.randomOutcomes.reduce((n,b) => n + b.weight, 0);
+        const risk = choice.randomOutcomes.reduce((n,b) => n + (b.outcomes.some(o => o.type === "ambush") ? b.weight : 0), 0);
+        const odds = risk ? Math.round(100 * risk / total) + "% AMBUSH" : choice.randomOutcomes.length + " OUTCOMES";
+        this.root.add(this.text(WIDTH - 64, y + 10, odds, ORANGE, "11px").setOrigin(1,0));
+      }
       const detail = unavailableReason ?? choice.detail ?? (choice.randomOutcomes ? "Uncertain outcome" : "");
       if (detail) this.root.add(this.text(64, y + 34, detail, !available || choice.randomOutcomes ? ORANGE : GREEN, "11px"));
       if (!available) this.root.add(this.text(WIDTH - 64, y + 10, "LOCKED", ORANGE, "11px").setOrigin(1, 0));

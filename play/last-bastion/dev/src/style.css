@@ -180,3 +180,13 @@ canvas {
 .save-handoff-retry h2 { margin-top: 0; font-size: 1.3rem; }
 .save-handoff-retry button { padding: .75rem 1rem; color: #e8e2d4; background: #263a4a; border: 1px solid #68e4e8; font: inherit; cursor: pointer; }
 .save-handoff-retry button:focus-visible { outline: 3px solid #ff9a52; outline-offset: 3px; }
+
+/* Deployment console */
+.semantic-shell [data-shell-key="dossier"] { background: linear-gradient(120deg,#102337f7,#091421f5); border-left: 3px solid #6adce1; padding: 12px 16px; }
+.semantic-shell [data-shell-key="dossier"] div { margin-bottom: 5px; color: #ecf4fb; }
+.semantic-shell [data-shell-key="dossier"] strong { color: #79e1e6; letter-spacing: 1px; }
+.semantic-shell [data-shell-key="deploy"][aria-disabled="false"] { font: bold 16px Consolas,monospace; background: #ffc267; color: #0a1522; border: 1px solid #ffdd94; text-transform: uppercase; letter-spacing: 2px; }
+.semantic-shell [data-shell-key="suit"] { font-size: 11px; border-color: #366070; background: #0c1a27; }
+.semantic-shell [data-shell-key="suit"][aria-disabled="true"] { color: #bac8da; cursor: default; }
+.semantic-shell select { font-size: 13px; padding-left: 10px; }
+.semantic-shell [data-shell-key="selection-hint"] { color: #afc3d4; }

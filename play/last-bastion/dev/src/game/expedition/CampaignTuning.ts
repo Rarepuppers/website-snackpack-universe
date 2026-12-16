@@ -82,7 +82,7 @@ export interface CampaignRouteProjection {
  * explicitly modelled campaign income. Timed-wave XP assumes the documented
  * 70% reference clear; untimed and authored targets assume a full clear.
  */
-export function projectCampaignRoutes(map: ExpeditionMapData): readonly CampaignRouteProjection[] {
+export function projectCampaignRoutes(map: ExpeditionMapData, tier: import("./ThreatTier").ThreatTier = 0): readonly CampaignRouteProjection[] {
   return allRoutes(map).map((route) => {
     let ordinaryThreat = 0;
     let projectedExperience = 0;
@@ -93,7 +93,7 @@ export function projectCampaignRoutes(map: ExpeditionMapData): readonly Campaign
     let healingOpportunities = 0;
 
     for (const node of route) {
-      const encounter = expeditionEncounterForNode(map.seed, node);
+      const encounter = expeditionEncounterForNode(map.seed, node, tier);
       guaranteedScrap += campaignNodeClearScrap(node.type, node.column);
       if (node.type === "elite") guaranteedScrap += rankDefeatScrap(15, node.column);
       if (node.type === "mini-boss") guaranteedScrap += rankDefeatScrap(40, node.column);
@@ -230,6 +230,7 @@ function allRoutes(map: ExpeditionMapData): ExpeditionNode[][] {
     }
     for (const id of node.next) walk(expeditionNodeById(map, id)!, next);
   };
-  walk(expeditionNodeById(map, map.startNodeId)!, []);
+  // The drop site is already cleared when ExpeditionRun starts.
+  for (const id of expeditionNodeById(map, map.startNodeId)!.next) walk(expeditionNodeById(map, id)!, []);
   return routes;
 }

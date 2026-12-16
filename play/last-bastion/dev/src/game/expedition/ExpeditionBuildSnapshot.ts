@@ -10,6 +10,10 @@ export function expeditionBuildFromCombatSnapshot(snapshot: CombatSnapshot): Exp
     level: snapshot.level,
     experience: snapshot.experience,
     scrap: snapshot.securedScrap,
+    ...(snapshot.preferredDraft ? {preferredDraft: snapshot.preferredDraft} : {}),
+    ...(snapshot.uraniumKitAvailable ? {storedKit: true} : snapshot.fieldKit ? {storedKit:snapshot.fieldKit} : {}),
+    ...(snapshot.carriedConsumables?.length ? {carriedConsumables: [...snapshot.carriedConsumables]} : {}),
+    ...(snapshot.bonusLifestealPerKill ? {bonusLifestealPerKill: snapshot.bonusLifestealPerKill} : {}),
     weapons: snapshot.weaponInventory.rack.flatMap((slot) => slot.tile
       ? [{ weaponId: slot.tile.weaponId, tier: slot.tile.tier }]
       : []),

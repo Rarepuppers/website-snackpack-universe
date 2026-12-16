@@ -43,8 +43,14 @@ describe("ArmoryProgression", () => {
   it("awards deterministic marks for quick drops and expeditions", () => {
     expect(commandMarksForRun(summary("quick-drop", "defeat", 4, 0))).toBe(1);
     expect(commandMarksForRun(summary("quick-drop", "victory", 10, 0))).toBe(5);
-    expect(commandMarksForRun(summary("expedition", "defeat", 0, 8))).toBe(2);
-    expect(commandMarksForRun(summary("expedition", "victory", 0, 20))).toBe(9);
+    for (const threatTier of [0, 1, 2] as const) {
+      for (const [stops, expected] of [0,1,2,2,3,3,4,4].entries()) {
+        const run = { ...summary("expedition", "defeat", 0, stops), threatTier };
+        expect(commandMarksForRun(run)).toBe(expected);
+        expect(commandMarksForRun({ ...run, defeatCause: "Run abandoned" })).toBe(0);
+      }
+      expect(commandMarksForRun({ ...summary("expedition","victory",8,7), threatTier })).toBe(8 + threatTier);
+    }
   });
 
   it("sanitizes purchases and only resolves an owned selection", () => {

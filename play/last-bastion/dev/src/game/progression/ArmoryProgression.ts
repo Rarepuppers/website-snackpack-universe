@@ -128,32 +128,45 @@ export function commandMarksSpent(purchasedIds: readonly ArmoryNodeId[]): number
     .reduce((total, id) => total + armoryNode(id).cost, 0);
 }
 
-export function commandMarksBalance(lifetimeEarned: number, purchasedIds: readonly ArmoryNodeId[]): number {
-  return Math.max(0, Math.floor(lifetimeEarned) - commandMarksSpent(purchasedIds));
+export interface ClearanceProgress {
+  freeClearance?: ArmoryNodeId;
+  completedStages?: number;
+  victories?: number;
+}
+
+export function freeClearanceAvailable(progress: ClearanceProgress, id: ArmoryNodeId): boolean {
+  return !progress.freeClearance && (id === ASSAULT_UNLOCK_NODE_ID || id === TACTICIAN_UNLOCK_NODE_ID)
+    && ((progress.victories ?? 0) > 0 || (progress.completedStages ?? 0) >= 10);
+}
+
+export function commandMarksBalance(lifetimeEarned: number, purchasedIds: readonly ArmoryNodeId[], grant?: ArmoryNodeId): number {
+  return Math.max(0, Math.floor(lifetimeEarned) - commandMarksSpent(purchasedIds.filter(id => id !== grant)));
 }
 
 export function canPurchaseArmoryNode(
   id: ArmoryNodeId,
   lifetimeEarned: number,
   purchasedIds: readonly ArmoryNodeId[],
+  progress: ClearanceProgress = {},
 ): boolean {
   const purchased = new Set(purchasedIds);
   const node = armoryNode(id);
   return node.released
     && !purchased.has(id)
-    && node.prerequisiteIds.every((required) => purchased.has(required))
-    && commandMarksBalance(lifetimeEarned, purchasedIds) >= node.cost;
+    && (freeClearanceAvailable(progress, id) ||
+      (node.prerequisiteIds.every(required => purchased.has(required))
+        && commandMarksBalance(lifetimeEarned, purchasedIds, progress.freeClearance) >= node.cost));
 }
 
 /** Deterministic, capped run award; no random or wall-clock component. */
 export function commandMarksForRun(summary: RunSummary): number {
+  if (summary.defeatCause === "Run abandoned") return 0;
   if (summary.mode === "quick-drop") {
     return Math.min(5, 1 + Math.floor(summary.waveReached / 5) + (summary.outcome === "victory" ? 2 : 0));
   }
-  const completion = Math.max(1, Math.floor(summary.nodesCleared / 4));
-  const victory = summary.outcome === "victory" ? 4 : 0;
-  const threat = summary.threatTier ?? 0;
-  return Math.min(12, completion + victory + threat);
+  const stops = Math.min(7, Math.max(0, Math.floor(summary.nodesCleared)));
+  if (!stops) return 0;
+  return 1 + Math.floor(stops / 2) + (summary.outcome === "victory" ? 4 + (summary.threatTier ?? 0) : 0);
 }
 
 export function selectedArmoryWeapon(

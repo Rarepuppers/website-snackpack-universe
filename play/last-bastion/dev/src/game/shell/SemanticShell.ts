@@ -2,7 +2,7 @@ import { accountLabel, openArcade } from "../save/ArcadeSave";
 import { ROSTER } from "./ScreenFlow";
 import { heroDefinition, isHeroId } from "../hero/HeroCatalog";
 import { PERK_CATALOG } from "../perks/perkCatalog";
-import { ARMORY_NODES, COMMAND_MARKS_LABEL, armoryNode, canPurchaseArmoryNode, canSelectArmoryNode, isHeroDeploymentUnlocked } from "../progression/ArmoryProgression";
+import { ARMORY_NODES, freeClearanceAvailable, COMMAND_MARKS_LABEL, armoryNode, canPurchaseArmoryNode, canSelectArmoryNode, isHeroDeploymentUnlocked } from "../progression/ArmoryProgression";
 import { THREAT_TIERS } from "../expedition/ThreatTier";
 import { heroDossierCopy } from "./HeroDossierCopy";
 import type { GameProgress } from "../save/LocalSaveStore";
@@ -35,6 +35,7 @@ interface ShellActions {
   retrySave(): void;
   device(device: "keyboard" | "gamepad"): void;
   selection(field: "rosterIndex" | "perkIndex" | "threatTierIndex" | "armoryIndex", index: number): void;
+  suit(id: string): void;
   resetBindings(): void;
   cancelBinding(): void;
 }
@@ -147,7 +148,7 @@ export class SemanticShell {
     } else if (state.screen === "menu") {
       text("heading", "LAST BASTION", 43, 56, 425, 140, "h1").className = "siege-wordmark";
       text("tagline", "HOLD THE LINE", 49, 32, 360, 18).className = "siege-tag";
-      text("mission", "Survive the swarm. Build your arsenal. Defend the last gate.", 48, 214, 335, 58).className = "siege-mission";
+      text("mission", "Build your arsenal. Defend the gate. Get the convoy home.", 48, 214, 335, 58).className = "siege-mission";
       text("shade", "", 0, 268, 960, 272).className = "siege-shade";
       state.menuCards.forEach((card, index) => {
         const el = button(`menu-${card.id}`, "", 46 + (index % 3) * 292, index < 3 ? 295 : 410 + (Math.floor(index / 3) - 1) * 35, 282, index < 3 ? 98 : 31,
@@ -156,7 +157,7 @@ export class SemanticShell {
         if (!el.firstElementChild) el.innerHTML = "<span></span><small></small>";
         const resume = card.id === "expedition" && view.expedition;
         el.firstElementChild!.textContent = resume ? "RESUME EXPEDITION" : card.label;
-        el.lastElementChild!.textContent = resume ? "Column " + resume.clearedNodeIds.length + " of 8  •  Continue route" : menuCardSubtitle(card, view.progress, view.saved, localDayKey(Date.now()));
+        el.lastElementChild!.textContent = resume ? (resume.clearedNodeIds.length - 1) + " / 7 stops cleared  •  Continue route" : menuCardSubtitle(card, view.progress, view.saved, localDayKey(Date.now()));
         el.className = index < 3 ? "semantic-menu-card siege-mode" : "semantic-menu-card siege-utility";
         el.dataset.selected = String(index === state.menuIndex);
         el.onfocus = () => this.actions.select(index);
@@ -169,17 +170,18 @@ export class SemanticShell {
       const entry = ARMORY_NODES[state.armoryIndex]!;
       const owned = state.purchasedArmoryNodeIds.includes(entry.id);
       const equipped = state.selectedArmoryNodeId === entry.id;
-      const canBuy = canPurchaseArmoryNode(entry.id, state.commandMarksLifetime, state.purchasedArmoryNodeIds);
+      const canBuy = canPurchaseArmoryNode(entry.id, state.commandMarksLifetime, state.purchasedArmoryNodeIds, state);
+      const grant = !owned && freeClearanceAvailable(state, entry.id);
       const canEquip = owned && canSelectArmoryNode(entry.id) && !equipped;
       text("heading", "ARMORY", 70, 30, 650, 40, "h1");
       text("balance", `${COMMAND_MARKS_LABEL}: ${state.commandMarksBalance}`, 70, 82, 820, 28).setAttribute("role", "status");
-      text("armory-help", "Permanent purchases • no refunds • selected kit applies to new runs", 70, 120, 820, 24);
+      text("armory-help", state.freeClearance ? "Permanent purchases • selected kit applies to new runs" : freeClearanceAvailable(state,"armory-assault-clearance") ? "Choose one free clearance below • Assault or Tactician" : "Free Assault or Tactician clearance after a win or 10 stages • " + (state.completedStages ?? 0) + "/10", 70, 120, 820, 24);
       const caption = text("armory-label", "Inspect equipment or clearance", 130, 165, 700, 22, "label") as HTMLLabelElement;
       const select = node<HTMLSelectElement>("armory-select", "select", 130, 193, 700, 40);
       select.id = "shell-armory-select"; caption.htmlFor = select.id;
       if (select.options.length !== ARMORY_NODES.length) select.replaceChildren(...ARMORY_NODES.map(() => document.createElement("option")));
       ARMORY_NODES.forEach((item, index) => {
-        const status = state.selectedArmoryNodeId === item.id ? "Equipped" : state.purchasedArmoryNodeIds.includes(item.id) ? "Owned" : `${item.cost} marks`;
+        const status = state.selectedArmoryNodeId === item.id ? "Equipped" : state.purchasedArmoryNodeIds.includes(item.id) ? "Owned" : freeClearanceAvailable(state,item.id) ? "Free clearance" : `${item.cost} marks`;
         select.options[index]!.textContent = `${item.name} — ${status}`;
         select.options[index]!.value = String(index);
       });
@@ -189,10 +191,10 @@ export class SemanticShell {
       const status = equipped ? "Equipped for new runs." : owned ? canSelectArmoryNode(entry.id) ? "Owned. Ready to equip." : "Clearance granted. Hero available for deployment."
         : [missing.length ? `Requires: ${missing.map(id => armoryNode(id).name).join(", ")}.` : "Prerequisites met.",
           state.commandMarksBalance < entry.cost ? `Need ${entry.cost - state.commandMarksBalance} more marks.` : "Enough marks available."].join(" ");
-      const detail = text("armory-detail", `${entry.description}\n\nCost: ${entry.cost} marks${owned ? " (already purchased)" : ""}\n${status}`, 130, 250, 700, 132);
+      const detail = text("armory-detail", grant ? entry.description + "\n\nFree clearance. Choosing this hero spends your one grant." : entry.id === state.freeClearance ? "Clearance granted • free choice" : `${entry.description}\n\nCost: ${entry.cost} marks${owned ? " (already purchased)" : ""}\n${status}`, 130, 250, 700, 132);
       detail.className = "semantic-dossier"; detail.id = "shell-armory-detail";
       select.setAttribute("aria-describedby", detail.id);
-      const label = equipped ? "Equipped" : owned ? canSelectArmoryNode(entry.id) ? "Equip kit" : "Clearance owned" : `Purchase for ${entry.cost} marks`;
+      const label = grant ? "Claim free clearance" : equipped ? "Equipped" : owned ? canSelectArmoryNode(entry.id) ? "Equip kit" : "Clearance owned" : `Purchase for ${entry.cost} marks`;
       const action = button("armory-action", label, 530, 410, 300, 44, () => { if (canBuy || canEquip) this.actions.intent("confirm"); });
       action.setAttribute("aria-disabled", String(!canBuy && !canEquip));
       action.setAttribute("aria-describedby", detail.id);
@@ -223,8 +225,33 @@ export class SemanticShell {
         button("back", "Back", 340, 300, 120, 40, () => this.actions.intent("back"));
         selectedKey = view.characterLoadFailed ? "retry" : "back";
       } else if (state.screen === "character-select") {
+        const unlockedSuit = view.progress.veteranSuits?.includes(hero.id);
+        const wearing = view.progress.wornSuits?.includes(hero.id);
+        const suit = button("suit", unlockedSuit ? wearing ? "Veteran finish  •  switch to standard" : "Standard finish  •  equip veteran" : "Win as " + hero.name + " to earn veteran finish", 100, 374, 300, 34, () => {
+          if (unlockedSuit) this.actions.suit(hero.id);
+        });
+        suit.setAttribute("aria-disabled", String(!unlockedSuit));
+        suit.setAttribute("aria-pressed", String(Boolean(wearing)));
         chooser("rosterIndex", "Hero", ROSTER.map(entry => `${entry.name}${entry.status !== "playable" ? " — In development" : isHeroId(entry.id) && isHeroDeploymentUnlocked(entry.id, state.purchasedArmoryNodeIds) ? "" : " — Locked"}`), 70, 420, 320);
         const dossier = text("dossier", isHeroId(hero.id) ? heroDossierCopy(heroDefinition(hero.id), heroUnlocked, false) : "Hero unavailable.", 445, 90, 440, 200);
+        if (isHeroId(hero.id) && state.selectedArmoryNodeId) {
+          const kit = armoryNode(state.selectedArmoryNodeId);
+          if (kit.kind === "starting-weapon") {
+            const signature = hero.id === "medic" || hero.id === "tactician";
+            const equipment = kit.startingWeaponId.replaceAll("-", " ").toUpperCase();
+            dossier.textContent = signature ? dossier.textContent + "\nCHEST  " + equipment + " offered when compatible. Signature retained."
+              : dossier.textContent!.replace(/^WEAPON .*/m, "WEAPON  " + equipment);
+          }
+        }
+        const fields = dossier.textContent!.split("\n").map(row => {
+          const el = document.createElement("div");
+          const [label, ...value] = row.split("  ");
+          const key = document.createElement("strong");
+          key.textContent = label ?? "";
+          el.append(key, "  " + value.join("  "));
+          return el;
+        });
+        dossier.replaceChildren(...fields);
         dossier.className = "semantic-dossier"; dossier.tabIndex = 0; dossier.dataset.nativeScroll = "true";
         dossier.setAttribute("role", "region"); dossier.setAttribute("aria-label", "Hero abilities and starting equipment");
         chooser("perkIndex", "Starting perk", PERK_CATALOG.map(entry => `${entry.name}${state.unlockedPerkIds.includes(entry.id) ? "" : " — Locked"}`), 445, 305, 440);

@@ -54,7 +54,8 @@ describe("GameAssetManifest", () => {
       "hangar-deck": 1,
       "hud-panels-v1": 6,
     } as const;
-    expect(GAME_ASSET_MANIFEST).toHaveLength(216);
+    expect(GAME_ASSET_MANIFEST).toHaveLength(217);
+    expect(GAME_ASSETS["convoy-crossing-v1"]).toMatchObject({kind:"image",logicalWidth:2172,logicalHeight:724});
     for (const [id, frameCount] of Object.entries(expectedFrames)) {
       const asset = GAME_ASSETS[id as keyof typeof GAME_ASSETS];
       expect(asset.kind).toBe("spritesheet");

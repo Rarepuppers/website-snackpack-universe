@@ -1,3 +1,4 @@
+import { expeditionEncounterForNode } from "../expedition/ExpeditionEncounter";
 import { describe, expect, it } from "vitest";
 import { CombatSimulation } from "./CombatSimulation";
 import { expeditionBuildFromCombatSnapshot as capture } from "../expedition/ExpeditionBuildSnapshot";
@@ -22,6 +23,29 @@ function stored() {
 }
 
 describe("expedition stash persistence", () => {
+  it("previews depot kits without spending the choice and stores one kit", () => {
+    const map = startExpeditionRun(1).map;
+    const depot = map.nodes.find(n => n.type === "supply-depot")!;
+    const sim = new CombatSimulation({expeditionEncounter:expeditionEncounterForNode(map.seed,depot)});
+    for (const id of ["reserve-kit","return-depot","reserve-kit","medkit"]) expect(sim.chooseOption(id)).toBe(true);
+    const build = reload(capture(sim.snapshot()));
+    expect(build.storedKit).toBe("medkit");
+    expect(new CombatSimulation({startingBuild:build}).snapshot().fieldKit).toBe("medkit");
+  });
+
+  it("keeps purchased kits and event rewards through storage and safe stops", () => {
+    const build = reload({...stored(), storedKit: true, carriedConsumables: ["phase-jacket"], bonusLifestealPerKill: 0.125, preferredDraft: "scattergun"});
+    const map = startExpeditionRun(1).map;
+    const depot = map.nodes.find(n => n.type === "supply-depot")!;
+    const sim = new CombatSimulation({heroId:"medic", startingBuild:build, expeditionEncounter: expeditionEncounterForNode(map.seed,depot)});
+    const restored = reload(capture(sim.snapshot()));
+    expect(restored).toMatchObject({storedKit:true, carriedConsumables:["phase-jacket"], bonusLifestealPerKill:0.125, preferredDraft:"scattergun"});
+    const fight = new CombatSimulation({startingBuild:restored}).snapshot();
+    expect(fight.uraniumKitAvailable).toBe(true);
+    expect(fight.activeBuffs.some(buff => buff.type === "phase-jacket")).toBe(true);
+    expect(capture(fight).carriedConsumables).toBeUndefined();
+  });
+
   it("carries the accepted production stash choice through travel and disk reload without equipping it", () => {
     let build = stored();
     for (let trip = 0; trip < 3; trip++) {

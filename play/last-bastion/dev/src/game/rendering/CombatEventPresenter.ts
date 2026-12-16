@@ -202,6 +202,10 @@ export class CombatEventPresenter {
           }
           break;
         case "explosion":
+          if (this.context.settings.reducedFlashEnabled) {
+            this.context.flashCircle(event.position, event.radiusMetres * PIXELS_PER_METRE, 0xe8ae68, 180, 1.05, true);
+            break;
+          }
           if (event.weaponId === "grenade-tube") {
             this.context.emitAuthoredEffect(5, event.position, 320, event.radiusMetres * 0.55, event.radiusMetres * 1.15, 0, "grenade-tube-effects-v1");
             this.context.shakeCamera(100, 0.004);
@@ -746,7 +750,7 @@ export class CombatEventPresenter {
           }
           break;
         case "kit-activated":
-          this.context.eventFeed.add("U-25 CORE ROUNDS ACTIVE", "#ffd36b");
+          this.context.eventFeed.add(event.powerupType === "medkit" ? "REPAIR FOAM" : event.powerupType === "emp-charge" ? "EMP DISCHARGE" : "U-25 CORE ROUNDS ACTIVE", "#ffd36b");
           break;
         case "warp-arrival":
           this.context.emitAuthoredEffect(17, event.position, 280, 0.62, 1.2, 0, "batch-c-effects-v1");

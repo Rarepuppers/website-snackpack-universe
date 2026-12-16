@@ -12,6 +12,14 @@ import {
 } from "./ExpeditionRun";
 import { expeditionNodeById } from "./ExpeditionMap";
 
+it("keeps each regional finale on resume and preserves legacy charts", () => {
+  for (const [seed, theme] of ["containment-underworld", "alien-hive", "machine-foundry"].entries()) {
+    const run = startExpeditionRun(seed + 3, 0, true);
+    expect(resumeExpeditionRun(run.state)?.map.nodes.at(-1)?.themeId).toBe(theme);
+    expect(startExpeditionRun(seed + 3).map.nodes.at(-1)?.themeId).toBe("containment-underworld");
+  }
+});
+
 function completeRun(seed: number): ExpeditionRun {
   let run = startExpeditionRun(seed);
   for (let guard = 0; guard < 30 && !isExpeditionComplete(run); guard += 1) {

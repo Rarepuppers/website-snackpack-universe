@@ -1,3 +1,4 @@
+import crossingUrl from "./convoy-crossing-v1.webp";
 import alienHiveMapBackdropUrl from "../../../../art/production-tests/batch-map-presentation/alien-hive-map-backdrop-v1-1536x1024.png";
 import alienHiveMapBackdropWebpUrl from "../../../../art/production-tests/batch-map-presentation/alien-hive-map-backdrop-v1-1536x1024.webp";
 import arcticRelayMapBackdropUrl from "../../../../art/production-tests/batch-map-presentation/arctic-relay-map-backdrop-v1-1536x1024.png";
@@ -11,6 +12,11 @@ import voidApproachMapBackdropWebpUrl from "../../../../art/production-tests/bat
 import type { ImageAssetDefinition } from "./GameAssetManifest";
 import { BASTION_BACKDROP_ASSET } from "./BastionBackdropAsset";
 import { runtimeImageUrl } from "./RuntimeImageFormat";
+
+export const CONVOY_CROSSING: ImageAssetDefinition = Object.freeze({
+  ...backdrop("convoy-crossing-v1", crossingUrl),
+  logicalWidth: 2172, logicalHeight: 724,
+});
 
 const ALIEN_HIVE_BACKDROP = backdrop(
   "alien-hive-map-backdrop-v1",

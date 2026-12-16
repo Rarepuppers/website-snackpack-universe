@@ -65,6 +65,10 @@ export function resolveCloudSaveConflict(local: CloudSaveEnvelope, remote: Cloud
           local.save.progress.threatTierVictories,
           remote.save.progress.threatTierVictories,
         ),
+        veteranSuits: [...new Set([...(local.save.progress.veteranSuits ?? []), ...(remote.save.progress.veteranSuits ?? [])])],
+        wornSuits: [...preferred.save.progress.wornSuits ?? []],
+        completedStages: Math.max(local.save.progress.completedStages ?? 0, remote.save.progress.completedStages ?? 0),
+        freeClearance: preferred.save.progress.freeClearance ?? local.save.progress.freeClearance ?? remote.save.progress.freeClearance,
         commandMarksLifetime: Math.max(
           local.save.progress.commandMarksLifetime,
           remote.save.progress.commandMarksLifetime,

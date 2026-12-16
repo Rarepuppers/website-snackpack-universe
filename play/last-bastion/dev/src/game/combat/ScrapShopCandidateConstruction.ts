@@ -44,7 +44,7 @@ export function buildFixedScrapShopCandidates(input: {
     candidates.push({
       id: "shop-uranium-kit",
       name: "Uranium-Core Kit",
-      description: "Carry one activatable 12-second +25% damage kit.",
+      description: "Carry one activatable 18-second +25% damage kit.",
       cost: price(input.prices.uraniumKit),
     });
   }

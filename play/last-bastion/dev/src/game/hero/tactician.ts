@@ -39,7 +39,7 @@ export const TACTICIAN = Object.freeze({
   passive: {
     id: "designate-priority",
     name: "Designate Priority",
-    description: "Enemies touched by Event Horizon are designated for 4 seconds; autonomous weapons prefer them.",
+    description: "Event Horizon recharges in 8s when equipped alone. Enemies touched by Event Horizon are designated for 4 seconds; autonomous weapons prefer them.",
     stationarySecondsRequired: 0,
     bonusArmour: 0,
     designateDurationSeconds: 4,

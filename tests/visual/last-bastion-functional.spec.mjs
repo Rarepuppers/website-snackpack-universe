@@ -2177,3 +2177,26 @@ test("landscape input preview exposes movement and roll only when requested", as
   await page.waitForFunction(() => window.__combatAccessibilityAudit);
   await expect(page.locator(".touch-stick")).toHaveCount(0);
 });
+
+test("convoy overview, panning and comms cannot commit a route", async ({page}) => {
+  await page.setViewportSize({width:960,height:540});
+  await page.goto("/play/last-bastion/?screen=map&mapseed=2026");
+  await page.waitForFunction(() => window.__expeditionState?.seed === 2026);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("m");
+  await page.waitForFunction(() => window.__expeditionState.overview && !window.__expeditionState.armedNodeId);
+  await page.keyboard.press("c");
+  await page.mouse.move(700,240);
+  await page.mouse.down();
+  await page.mouse.move(245,240,{steps:5});
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__expeditionState.offset > 0);
+  await page.keyboard.press("c");
+  await page.keyboard.press("i");
+  await page.waitForFunction(() => window.__expeditionState.comms);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.__expeditionState.comms);
+  expect(await page.evaluate(() => window.__expeditionState)).toMatchObject({
+    overview:false, offset:0, currentNodeId:1, armedNodeId:null, cleared:1,
+  });
+});
