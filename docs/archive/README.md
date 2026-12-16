@@ -5,6 +5,8 @@ work from these; the live plans are at the repository root.
 
 | File | Archived | Why |
 |---|---|---|
+| [September search discovery](AI-DISCOVERY-2026-09.md) | 2026-12-16 | Historical audits and experiments. See the [current discovery plan](../../AI-DISCOVERY-AND-SEARCH-PLAN.md). |
+| [August distribution plan](LINK-BUILDING-2026-08.md) | 2026-12-16 | Earlier measurements and outreach drafts. See [open outreach](../../LINK-BUILDING-PLAN.md). |
 | [Arcade baseline](ARCADE-2026-12-14.md) | 2026-12-16 | Superseded by the [current arcade plan](../../ARCADE-AND-TELEMETRY-PLAN-2026-11-21.md) after daily and gameplay releases. |
 | [Thirteen launch and profile roadmap](THIRTEEN-ONLINE-2026-12-03.md) | 2026-12-16 | Initial live inventory and speculative calendar. Follow the [current plan](../../THIRTEEN-ONLINE-PLAN-2026-12.md) for rollout. |
 | [Reads through November](READS-2026-11-delivery.md) | 2026-12-14 | Delivery history moved out of the [active plan](../../READ-PLAN-2026-10.md). |
