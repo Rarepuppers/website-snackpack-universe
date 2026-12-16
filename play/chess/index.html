@@ -1059,6 +1059,8 @@ function chooseMove(pos, difficulty, earlier = []) {
     const scored = reason ? [{ move: null, score: 0 }] : [];
     for (const move of orderMoves(moves)) {
         const child = makeMove(pos, move);
+        if (cfg.blunder === 0 && inCheck(child, child.turn) && !legalMoves(child).length)
+            return move;
         const score = -negamax(child, cfg.depth - 1, -Infinity, Infinity, undefined, history);
         scored.push(drawClaim(pos, earlier, move) && score <= 0 ? { move: null, score: 0 } : { move, score });
     }
@@ -1098,6 +1100,9 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
         if (options.cancelled?.())
             return null;
         const child = makeMove(pos, move), replies = legalMoves(child);
+        // A later depth or score window must not replace a mate in one with a slower win.
+        if (cfg.blunder === 0 && !replies.length && inCheck(child, child.turn))
+            return { kind: 'move', move };
         const drawn = automaticDraw(child, history);
         let score = replies.length === 0 ? (inCheck(child, child.turn) ? MATE : 0) : drawn ? 0 : -evaluate(child.board, child.turn);
         const loss = drawn || !replies.length ? 0 : Math.max(0, ...replies.filter(reply => reply.to === move.to && reply.captured).map(reply => VALUE[typeOf(reply.captured)] - VALUE[typeOf(reply.piece)]));

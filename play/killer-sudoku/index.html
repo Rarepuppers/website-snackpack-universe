@@ -475,17 +475,28 @@ function conflictCells(st, p) {
         const br = Math.floor(u / 3) * 3, bc = (u % 3) * 3;
         mark([...Array(9)].map((_, k) => (br + Math.floor(k / 3)) * 9 + (bc + k % 3))); // box
     }
-    // Cage duplicates / sum overflow / wrong full sum.
+    // Check the remaining sum using distinct unused digits, even mid-cage.
     for (const cg of p.cages) {
         const filled = cg.cells.filter((c) => v[c] !== 0);
         const vals = filled.map((c) => v[c]);
         if (new Set(vals).size !== vals.length)
             filled.forEach((c) => bad.add(c));
         const sum = vals.reduce((s, x) => s + x, 0);
-        if (sum > cg.sum)
-            filled.forEach((c) => bad.add(c));
-        if (filled.length === cg.cells.length && sum !== cg.sum)
-            cg.cells.forEach((c) => bad.add(c));
+        const left = cg.cells.length - filled.length;
+        const remaining = cg.sum - sum;
+        const canFinish = (start, count, target) => {
+            if (count === 0)
+                return target === 0;
+            if (target < start * count || target > 9 * count)
+                return false;
+            for (let d = start; d <= 10 - count; d++) {
+                if (!vals.includes(d) && canFinish(d + 1, count - 1, target - d))
+                    return true;
+            }
+            return false;
+        };
+        if (filled.length && !canFinish(1, left, remaining))
+            filled.forEach(c => bad.add(c));
     }
     return bad;
 }
@@ -503,15 +514,17 @@ function isFull(st) {
     return validKillerState(st) && st.values.every((x) => x !== 0);
 }
 /** Which digits are completely placed (9 of them) -- to grey out the pad. */
-function completedDigits(st) {
+function completedDigits(st, conflicts = new Set()) {
     const counts = new Array(10).fill(0);
     for (const v of st.values)
         if (v)
             counts[v]++;
     const done = new Set();
     for (let d = 1; d <= 9; d++)
-        if (counts[d] >= 9)
+        if (counts[d] === 9)
             done.add(d);
+    for (const cell of conflicts)
+        done.delete(st.values[cell]);
     return done;
 }
 {
