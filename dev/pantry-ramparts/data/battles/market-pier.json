@@ -1,0 +1,299 @@
+{
+  "id": "market-pier",
+  "kingdom": "honey",
+  "index": 10,
+  "startGold": 275,
+  "name": "Market Pier",
+  "brief": "Place a Banquet Hall near damaging towers to speed up their shots. Overlapping feasts use the strongest boost.",
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.04,
+          "z": -0.71
+        },
+        {
+          "x": -3.03,
+          "y": 0.04,
+          "z": -0.6
+        },
+        {
+          "x": -2.0,
+          "y": 0.04,
+          "z": -0.12
+        },
+        {
+          "x": -0.96,
+          "y": 0.04,
+          "z": 0.41
+        },
+        {
+          "x": 0.23,
+          "y": 0.04,
+          "z": 0.45
+        },
+        {
+          "x": 1.43,
+          "y": 0.04,
+          "z": -0.23
+        },
+        {
+          "x": 2.58,
+          "y": 0.04,
+          "z": -0.28
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.02,
+          "y": 0.77,
+          "z": -1.14
+        },
+        {
+          "x": -2.4,
+          "y": 0.8,
+          "z": -1.88
+        },
+        {
+          "x": 0.12,
+          "y": 0.73,
+          "z": -1.56
+        },
+        {
+          "x": 1.7,
+          "y": 0.67,
+          "z": -0.99
+        },
+        {
+          "x": 2.58,
+          "y": 0.49,
+          "z": -0.28
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.58,
+      "z": 0.17
+    },
+    {
+      "id": "p2",
+      "x": -2.81,
+      "z": -1.36
+    },
+    {
+      "id": "p3",
+      "x": -1.78,
+      "z": 1.01
+    },
+    {
+      "id": "p4",
+      "x": -0.62,
+      "z": -0.42
+    },
+    {
+      "id": "p5",
+      "x": 0.32,
+      "z": 1.31
+    },
+    {
+      "id": "p6",
+      "x": 1.79,
+      "z": -1.08
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.14,
+    "z": -0.29
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 7,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 6.179
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 13,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 9,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 11.065
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 10,
+          "path": "ground",
+          "spacing": 1.38,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 10,
+          "path": "air",
+          "spacing": 1.38,
+          "at": 8.622
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 11,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 7.772
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 18,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 15,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 11.419
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 14,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 8.988
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 16,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 17,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 10.203
+        }
+      ]
+    },
+    {
+      "delay": 17,
+      "groups": [
+        {
+          "enemy": "ant_shieldwall",
+          "count": 14,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 14,
+          "path": "ground",
+          "spacing": 1.03,
+          "at": 8.988
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 17,
+          "path": "air",
+          "spacing": 1.03,
+          "at": 17.976
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.58,
+    "z": -0.28
+  },
+  "hazards": [],
+  "decor": "market_pier_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "banquet",
+      "when": "briefing"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

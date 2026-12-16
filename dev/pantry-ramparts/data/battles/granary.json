@@ -1,0 +1,313 @@
+{
+  "id": "granary",
+  "kingdom": "bakery",
+  "index": 4,
+  "startGold": 205,
+  "name": "Granary",
+  "brief": "Fly Belgian Waffle toward the incoming Wasps and use Feather Volley. Traffic splits into an air approach and a lower cart road.",
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": -0.05
+        },
+        {
+          "x": -2.99,
+          "y": 0.04,
+          "z": -0.06
+        },
+        {
+          "x": -2.1,
+          "y": 0.04,
+          "z": 0.73
+        },
+        {
+          "x": -0.85,
+          "y": 0.04,
+          "z": 0.85
+        },
+        {
+          "x": 0.29,
+          "y": 0.04,
+          "z": 0.72
+        },
+        {
+          "x": 1.24,
+          "y": 0.04,
+          "z": 0.12
+        },
+        {
+          "x": 2.57,
+          "y": 0.04,
+          "z": -0.28
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -3.94,
+          "y": 0.72,
+          "z": -1.5
+        },
+        {
+          "x": -2.15,
+          "y": 0.74,
+          "z": -1.62
+        },
+        {
+          "x": 0.22,
+          "y": 0.7,
+          "z": -0.94
+        },
+        {
+          "x": 2.57,
+          "y": 0.46,
+          "z": -0.28
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.15,
+      "z": -0.83
+    },
+    {
+      "id": "p2",
+      "x": -2.75,
+      "z": 1.54
+    },
+    {
+      "id": "p3",
+      "x": -1.53,
+      "z": -0.18
+    },
+    {
+      "id": "p4",
+      "x": -0.51,
+      "z": 1.68
+    },
+    {
+      "id": "p5",
+      "x": 0.81,
+      "z": -0.89
+    },
+    {
+      "id": "p6",
+      "x": 1.85,
+      "z": 0.78
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.18,
+    "z": -0.25
+  },
+  "keep": {
+    "x": 2.57,
+    "z": -0.28
+  },
+  "waves": [
+    {
+      "delay": 13,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 4,
+          "path": "air",
+          "at": 5.472,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 6,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "at": 5.472,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 10,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 6,
+          "path": "air",
+          "at": 8.82,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 9,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 5,
+          "path": "ground",
+          "at": 7.983,
+          "spacing": 1.35
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 7,
+          "path": "air",
+          "at": 12.618,
+          "spacing": 1.35
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 10,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 7,
+          "path": "air",
+          "at": 7.208,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 13,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 8,
+          "path": "air",
+          "at": 9.235,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 12,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 9,
+          "path": "ground",
+          "at": 8.56,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 8,
+          "path": "air",
+          "at": 15.092,
+          "spacing": 1.09
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 14,
+          "path": "ground",
+          "at": 0,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 10,
+          "path": "ground",
+          "at": 9.911,
+          "spacing": 1.09
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 9,
+          "path": "air",
+          "at": 17.119,
+          "spacing": 1.09
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "hero",
+      "id": "waffle",
+      "when": "briefing"
+    },
+    {
+      "type": "tier",
+      "id": "tier-3",
+      "when": "briefing"
+    }
+  ],
+  "hazards": [],
+  "decor": "granary_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

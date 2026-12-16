@@ -66,6 +66,8 @@ async function* pages(dir) {
     // theme.js, and redirect away on load. They are also regenerated wholesale
     // by build-go-links.mjs, which would wipe anything injected here.
     if (rel.startsWith("go/")) continue;
+    // Local playtests own their page shell and stay outside GitHub Pages.
+    if (rel === "dev") continue;
     if (entry.isDirectory()) yield* pages(p);
     else if (entry.name.endsWith(".html")) yield p;
   }

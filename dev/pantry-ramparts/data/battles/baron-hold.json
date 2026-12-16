@@ -1,0 +1,321 @@
+{
+  "id": "baron-hold",
+  "kingdom": "ridge",
+  "index": 17,
+  "startGold": 315,
+  "name": "Stale Baron",
+  "brief": "The Stale Baron rallies toast knights at half health. Keep coverage on both sides of the last bend and watch for Drummers.",
+  "paths": [
+    {
+      "id": "ridge",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.05,
+          "z": 0.67
+        },
+        {
+          "x": -3.07,
+          "y": 0.05,
+          "z": 0.63
+        },
+        {
+          "x": -1.93,
+          "y": 0.05,
+          "z": -0.47
+        },
+        {
+          "x": -0.71,
+          "y": 0.05,
+          "z": -0.79
+        },
+        {
+          "x": 0.67,
+          "y": 0.05,
+          "z": -0.77
+        },
+        {
+          "x": 1.4,
+          "y": 0.05,
+          "z": 0.01
+        },
+        {
+          "x": 2.6,
+          "y": 0.05,
+          "z": 0.03
+        }
+      ],
+      "flying": false
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.05,
+          "y": 0.76,
+          "z": -1.34
+        },
+        {
+          "x": -2.54,
+          "y": 0.78,
+          "z": -1.48
+        },
+        {
+          "x": -0.19,
+          "y": 0.77,
+          "z": -1.55
+        },
+        {
+          "x": 1.46,
+          "y": 0.67,
+          "z": -0.87
+        },
+        {
+          "x": 2.6,
+          "y": 0.44,
+          "z": 0.03
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.54,
+      "z": -0.2
+    },
+    {
+      "id": "p2",
+      "x": -2.44,
+      "z": 1.09
+    },
+    {
+      "id": "p3",
+      "x": -1.42,
+      "z": -1.56
+    },
+    {
+      "id": "p4",
+      "x": -0.51,
+      "z": 0.15
+    },
+    {
+      "id": "p5",
+      "x": 1.03,
+      "z": -1.46
+    },
+    {
+      "id": "p6",
+      "x": 1.89,
+      "z": 0.85
+    }
+  ],
+  "heroSpawn": {
+    "x": 0.04,
+    "z": -0.2
+  },
+  "waves": [
+    {
+      "delay": 14,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 11,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.3,
+          "at": 8.571
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 4,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 9.312
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 11,
+          "path": "ridge",
+          "spacing": 1.3,
+          "at": 10.794
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 3.298
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 15,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 7.904
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 15,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 9.055
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "crow_drummer",
+          "count": 5,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 14,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 3.298
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 13,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 11.778
+        }
+      ]
+    },
+    {
+      "delay": 16,
+      "groups": [
+        {
+          "enemy": "mouldy_bread_brute",
+          "count": 7,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 0
+        },
+        {
+          "enemy": "stale_baron",
+          "count": 1,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 4.45
+        },
+        {
+          "enemy": "crow_drummer",
+          "count": 3,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 5.446
+        },
+        {
+          "enemy": "burnt_toast_knight",
+          "count": 10,
+          "path": "ridge",
+          "spacing": 1.01,
+          "at": 7.593
+        },
+        {
+          "enemy": "moth_swarm",
+          "count": 9,
+          "path": "air",
+          "spacing": 1.01,
+          "at": 13.77
+        }
+      ]
+    }
+  ],
+  "keep": {
+    "x": 2.6,
+    "z": 0.03
+  },
+  "hazards": [],
+  "decor": "baron_hold_decor.glb",
+  "rewards": [
+    {
+      "type": "chapter",
+      "id": "ridge-challenges",
+      "when": "victory"
+    }
+  ],
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

@@ -1,0 +1,389 @@
+{
+  "id": "bakery-bridge",
+  "kingdom": "bakery",
+  "index": 2,
+  "name": "Bakery Bridge",
+  "brief": "Mill Lane puts raiders under archers. Bridge Lane gives Barracks a choke point. Wasps keep their own route.",
+  "startGold": 160,
+  "paths": [
+    {
+      "id": "mill",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": -0.18
+        },
+        {
+          "x": -2.9,
+          "y": 0.04,
+          "z": -0.19
+        },
+        {
+          "x": -2.05,
+          "y": 0.04,
+          "z": -1.34
+        },
+        {
+          "x": -1.12,
+          "y": 0.04,
+          "z": -1.65
+        },
+        {
+          "x": -0.64,
+          "y": 0.21,
+          "z": -1.65
+        },
+        {
+          "x": 0.64,
+          "y": 0.21,
+          "z": -1.65
+        },
+        {
+          "x": 0.87,
+          "y": 0.04,
+          "z": -1.65
+        },
+        {
+          "x": 1.65,
+          "y": 0.04,
+          "z": -1.44
+        },
+        {
+          "x": 2.56,
+          "y": 0.04,
+          "z": -0.4
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": -0.18
+        },
+        {
+          "x": -2.9,
+          "y": 0.04,
+          "z": -0.19
+        },
+        {
+          "x": -2.45,
+          "y": 0.04,
+          "z": 0.65
+        },
+        {
+          "x": -1.58,
+          "y": 0.04,
+          "z": 0.89
+        },
+        {
+          "x": -0.74,
+          "y": 0.04,
+          "z": 0.89
+        },
+        {
+          "x": -0.64,
+          "y": 0.21,
+          "z": 0.89
+        },
+        {
+          "x": 0.64,
+          "y": 0.21,
+          "z": 0.89
+        },
+        {
+          "x": 0.85,
+          "y": 0.04,
+          "z": 0.89
+        },
+        {
+          "x": 1.52,
+          "y": 0.04,
+          "z": 0.74
+        },
+        {
+          "x": 2.56,
+          "y": 0.04,
+          "z": -0.4
+        }
+      ]
+    },
+    {
+      "id": "air",
+      "points": [
+        {
+          "x": -4.04,
+          "y": 0.58,
+          "z": -0.92
+        },
+        {
+          "x": -2.02,
+          "y": 0.62,
+          "z": -0.54
+        },
+        {
+          "x": 0.16,
+          "y": 0.62,
+          "z": -0.29
+        },
+        {
+          "x": 2.56,
+          "y": 0.42,
+          "z": -0.4
+        }
+      ],
+      "flying": true
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.61,
+      "z": 0.61
+    },
+    {
+      "id": "p2",
+      "x": -1.53,
+      "z": -0.4
+    },
+    {
+      "id": "p3",
+      "x": -1.67,
+      "z": 1.7
+    },
+    {
+      "id": "p4",
+      "x": 1.41,
+      "z": 2.06
+    },
+    {
+      "id": "p5",
+      "x": 1.29,
+      "z": -2.37
+    },
+    {
+      "id": "p6",
+      "x": 1.39,
+      "z": -0.25
+    }
+  ],
+  "heroSpawn": {
+    "x": 1.25,
+    "z": 0
+  },
+  "keep": {
+    "x": 2.56,
+    "z": -0.4
+  },
+  "hazards": [],
+  "waves": [
+    {
+      "delay": 10,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 8,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 3,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 11.38,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 6,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 11.38,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 6,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 3,
+          "path": "air",
+          "spacing": 1.78,
+          "at": 11.38
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 5,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 4,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 9.6,
+          "useGate": true
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 3,
+          "path": "air",
+          "spacing": 1.78,
+          "at": 17.42
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "ant_sapper",
+          "count": 12,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "rat_squire",
+          "count": 4,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 22.06,
+          "useGate": true
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 7,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 7,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 13.16,
+          "useGate": true
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "spacing": 1.78,
+          "at": 26.32
+        }
+      ]
+    },
+    {
+      "delay": 20,
+      "groups": [
+        {
+          "enemy": "rat_squire",
+          "count": 7,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 0,
+          "useGate": true
+        },
+        {
+          "enemy": "ant_sapper",
+          "count": 10,
+          "path": "mill",
+          "spacing": 1.78,
+          "at": 13.16,
+          "useGate": true
+        },
+        {
+          "enemy": "wasp_rider",
+          "count": 5,
+          "path": "air",
+          "spacing": 1.78,
+          "at": 31.66
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "briefing",
+      "id": "trebuchet",
+      "when": "briefing"
+    }
+  ],
+  "decor": "bakery_bridge_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  },
+  "routingGate": {
+    "position": {
+      "x": -0.73,
+      "z": 0.89
+    },
+    "groundPathA": "mill",
+    "groundPathB": "bridge",
+    "initial": "mill"
+  }
+}

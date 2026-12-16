@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Pantry Ramparts · Battle editor</title>
+<link rel="stylesheet" href="../style.css">
+<main class="lab-tool">
+  <h1>Battle editor</h1>
+  <p>Drag path or plot points. Keep locations are shared by all path endpoints.</p>
+  <label>Battle <select id="battle"></select></label>
+  <canvas id="layout" width="850" height="550" aria-label="Board layout"></canvas>
+  <label>Battle JSON<textarea id="details" rows="15" spellcheck="false"></textarea></label>
+  <div><button id="apply">Apply JSON</button> <button id="download">Download JSON</button></div>
+  <p id="status" role="status"></p>
+</main>
+<script type="module" src="./battle-editor.js"></script>

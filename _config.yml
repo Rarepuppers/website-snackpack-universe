@@ -8,6 +8,8 @@ exclude:
   # Browser test captures and baselines belong in Git and CI only.
   - play/last-bastion/playtest-evidence
   - tests
+  # Local game prototypes and the paid campaign source stay off Pages.
+  - dev
 
   # Native game sources and paid assets are built offline, outside GitHub Pages.
   - play/labs/oven-to-order

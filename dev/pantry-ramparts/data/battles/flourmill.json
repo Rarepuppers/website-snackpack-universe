@@ -1,0 +1,186 @@
+{
+  "id": "flourmill",
+  "kingdom": "bakery",
+  "index": 0,
+  "name": "Flourmill",
+  "brief": "Build an Archer Post at the mill bend. Call the wave when you\u2019re ready.",
+  "startGold": 90,
+  "paths": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": -4.03,
+          "y": 0.04,
+          "z": 0.26
+        },
+        {
+          "x": -3.06,
+          "y": 0.04,
+          "z": 0.4
+        },
+        {
+          "x": -2.38,
+          "y": 0.04,
+          "z": -0.18
+        },
+        {
+          "x": -1.61,
+          "y": 0.04,
+          "z": -0.62
+        },
+        {
+          "x": -0.9,
+          "y": 0.04,
+          "z": -0.3
+        },
+        {
+          "x": -0.18,
+          "y": 0.04,
+          "z": 0.49
+        },
+        {
+          "x": 1.1,
+          "y": 0.04,
+          "z": 0.47
+        },
+        {
+          "x": 2.58,
+          "y": 0.04,
+          "z": -0.2
+        }
+      ]
+    }
+  ],
+  "plots": [
+    {
+      "id": "p1",
+      "x": -3.4,
+      "z": -0.49
+    },
+    {
+      "id": "p2",
+      "x": -2.92,
+      "z": 1.41
+    },
+    {
+      "id": "p3",
+      "x": -1.19,
+      "z": -1.52
+    },
+    {
+      "id": "p4",
+      "x": -0.78,
+      "z": 0.93
+    },
+    {
+      "id": "p5",
+      "x": 0.99,
+      "z": -0.62
+    },
+    {
+      "id": "p6",
+      "x": 2.3,
+      "z": 0.87
+    }
+  ],
+  "heroSpawn": {
+    "x": 1.25,
+    "z": 0
+  },
+  "keep": {
+    "x": 2.58,
+    "z": -0.2
+  },
+  "hazards": [],
+  "waves": [
+    {
+      "delay": 10,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 4,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 5,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 7,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 8,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 9,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    },
+    {
+      "delay": 12,
+      "groups": [
+        {
+          "enemy": "rat_raider",
+          "count": 12,
+          "path": "ground",
+          "spacing": 1.55,
+          "at": 0
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "briefing",
+      "id": "archer",
+      "when": "briefing"
+    }
+  ],
+  "decor": "flourmill_decor.glb",
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 10.8
+  }
+}

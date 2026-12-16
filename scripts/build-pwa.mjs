@@ -51,6 +51,8 @@ async function* pages(dir) {
     // rewrites those files wholesale from a template -- so anything injected
     // here is wiped on its next run and the two generators fight forever.
     if (rel.startsWith("go/")) continue;
+    // Local playtests own their page shell and stay outside GitHub Pages.
+    if (rel === "dev") continue;
     if (entry.isDirectory()) yield* pages(p);
     else if (entry.name.endsWith(".html") && !SKIP.has(rel)) yield p;
   }
