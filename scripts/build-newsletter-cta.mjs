@@ -108,7 +108,7 @@ function updatePage(file, want, displayPath) {
     if (anchor < 0) { stale.push(`${displayPath}: no </main> to anchor to`); return; }
     updated = original.slice(0, anchor) + want + "\n" + original.slice(anchor);
   }
-  if (updated !== original) {
+  if (updated.replaceAll("\r\n", "\n") !== original.replaceAll("\r\n", "\n")) {
     if (checkOnly) stale.push(`${displayPath}: newsletter block missing or out of date`);
     else { fs.writeFileSync(file, updated); changed += 1; }
   }
@@ -122,6 +122,17 @@ for (const slug of fs.readdirSync(appsDir).sort()) {
   const file = path.join(appsDir, slug, "index.html");
   if (!fs.existsSync(file)) continue;
   const original = fs.readFileSync(file, "utf8");
+
+  // The parking preview sends launch signups to the general homepage form.
+  if (slug === "good-luck-parking" && !original.includes(OPEN)) {
+    const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    const section = home.match(/<section id="newsletter">[\s\S]*?<\/section>/)?.[0];
+    if (!/<a\b[^>]*href="\/#newsletter"[^>]*>[^<]+<\/a>/.test(original) ||
+        !section?.includes(`action="${ACTION}"`) || !section.includes('name="GDPR_CONSENT"')) {
+      stale.push(`apps/${slug}/index.html: check launch link and homepage signup form`);
+    }
+    continue;
+  }
 
   if (appPagesWithoutSignup.has(slug)) {
     if (original.includes(OPEN)) stale.push(`apps/${slug}/index.html: unexpected newsletter signup`);
