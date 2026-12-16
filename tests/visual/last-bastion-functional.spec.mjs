@@ -2200,3 +2200,22 @@ test("convoy overview, panning and comms cannot commit a route", async ({page}) 
     overview:false, offset:0, currentNodeId:1, armedNodeId:null, cleared:1,
   });
 });
+
+test("Hangar lets a guest practise Scout without recording a result", async ({page}) => {
+  await page.setViewportSize({width:1152,height:648});
+  await page.goto("/play/last-bastion/?flow=menu");
+  await page.getByRole("button",{name:/HANGAR/}).click();
+  const bay = page.getByRole("dialog",{name:"Convoy headquarters"});
+  await expect(bay.locator("section button")).toHaveCount(5);
+  await bay.getByRole("button",{name:/SCOUT/}).click();
+  const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save") || "{}").progress?.runsFinished ?? 0);
+  const initial = await progress();
+  await bay.getByRole("button",{name:/Practice/}).click();
+  await expect(page.getByRole("button",{name:/Exit to hangar/})).toBeVisible();
+  await expect(page).toHaveURL(/practice=1&hero=scout/);
+  await page.getByRole("button",{name:/Exit to hangar/}).click();
+  await expect(bay).toBeVisible();
+  expect(await progress()).toBe(initial);
+  await bay.getByRole("button",{name:"Armory"}).click();
+  await expect(page.getByRole("heading",{name:"ARMORY"})).toBeVisible();
+});

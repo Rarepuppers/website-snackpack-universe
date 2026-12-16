@@ -162,6 +162,11 @@ export class CombatEventPresenter {
           }
           break;
         case "enemy-defeated":
+          if (!this.context.settings.reducedFlashEnabled && ["the-choir","bastion-eater","foundry-sovereign"].includes(event.enemyType)) {
+            const colour = event.enemyType === "the-choir" ? 0xb19cff : event.enemyType === "foundry-sovereign" ? 0xffb459 : 0x62e8e2;
+            this.context.flashCircle(event.position, 34, colour, 550, 3.3, true);
+            this.context.flashCircle(event.position, 19, colour, 740, 4, true);
+          }
           if (event.enemyType === "aurum-hoarder") {
             this.context.emitAuthoredEffect(6, event.position, 460, 0.75, 1.65, 0, "aurum-hoarder-effects-v1");
           } else if (event.enemyType === "siege-crusher") {

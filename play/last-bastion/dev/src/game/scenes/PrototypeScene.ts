@@ -202,6 +202,7 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly performanceGovernor = new AdaptivePerformanceGovernor(this.settings.effectQuality);
   private readonly expeditionContext = readExpeditionContext(this.saveStore);
   /** Today's Daily, or null. An old Daily link replays its seed but never scores. */
+  private readonly practice = !this.expeditionContext && new URLSearchParams(location.search).get("practice") === "1";
   private readonly dailyKey = readScoredDailyKey(this.expeditionContext);
   private readonly runSeed = readRunSeed(this.expeditionContext);
   private initialRunSettings = { ...this.settings };
@@ -210,7 +211,7 @@ export class PrototypeScene extends Phaser.Scene {
   private simulation = createSimulation(
     this.startingWeaponCount, this.stressProfile, this.startingWeaponIds, this.scenario, this.uraniumLab,
     this.expeditionContext, this.perkId, this.heroPreview ?? this.saveStore.load().selectedHeroId,
-    this.settings.autoFireEnabled, selectedArmoryWeapon(
+    this.settings.autoFireEnabled, this.practice ? null : selectedArmoryWeapon(
       this.saveStore.load().selectedArmoryNodeId,
       this.saveStore.load().progress.purchasedArmoryNodeIds,
     ), this.transformationPreview, this.runSeed,
@@ -380,6 +381,14 @@ export class PrototypeScene extends Phaser.Scene {
     if (new URLSearchParams(window.location.search).get("expedition") === "1" && !this.expeditionContext) {
       window.location.href = "?screen=map";
       return;
+    }
+    if (this.practice) {
+      const exit = document.createElement("button");
+      exit.className = "leave-training";
+      exit.textContent = "Practice  /  Exit to hangar";
+      exit.onclick = () => { location.href = "?flow=menu&hangar=1"; };
+      document.body.append(exit);
+      this.events.once("shutdown", () => exit.remove());
     }
     const { width, height } = this.scale;
     const safe = uiSafeArea(width, height);
@@ -1088,8 +1097,10 @@ export class PrototypeScene extends Phaser.Scene {
     this.updateLowHealthFrame(snapshot);
     const marineTint = snapshot.playerSlowed ? 0xb9ef62 : 0xffffff;
     if (this.veteranFinish && !snapshot.playerSlowed) {
-      this.marineSprite?.setTint(0xffdc98,0xfff3cf,0x89d4ff,0xb1c4ff);
-      this.marineHelmetSprite?.setTint(0xffcf74);
+      const accent = snapshot.heroId === "scout" ? 0x5effec : snapshot.heroId === "tactician" ? 0xd094ff
+        : snapshot.heroId === "medic" ? 0xa6ffd7 : snapshot.heroId === "assault" ? 0xff7863 : 0xffcf74;
+      this.marineSprite?.setTint(accent,0xfff3cf,0x89d4ff,accent);
+      this.marineHelmetSprite?.setTint(accent);
     } else {
       this.marineSprite?.setTint(marineTint);
       this.marineHelmetSprite?.setTint(marineTint);
@@ -1244,7 +1255,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.simulation = createSimulation(
       this.startingWeaponCount, this.stressProfile, this.startingWeaponIds, this.scenario, this.uraniumLab,
       this.expeditionContext, this.perkId, this.heroPreview ?? this.saveStore.load().selectedHeroId,
-      this.settings.autoFireEnabled, selectedArmoryWeapon(
+      this.settings.autoFireEnabled, this.practice ? null : selectedArmoryWeapon(
         this.saveStore.load().selectedArmoryNodeId,
         this.saveStore.load().progress.purchasedArmoryNodeIds,
       ), this.transformationPreview, this.runSeed,
@@ -1315,6 +1326,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (snapshot.pendingDecision) return;
     if (snapshot.status === "victory" || snapshot.status === "defeat") {
       this.runOutcomeRecorded = true;
+      if (this.practice) { location.href = "?flow=menu&hangar=1"; return; }
       if (this.expeditionContext) {
         this.resolveExpeditionOutcome(snapshot);
         this.flushBestiary();
@@ -1343,6 +1355,7 @@ export class PrototypeScene extends Phaser.Scene {
 
   /** Lab and stress routes are review tools; they never touch player progress. */
   private isRecordableRun(snapshot: CombatSnapshot): boolean {
+    if (this.practice) return false;
     return this.expeditionContext !== null
       || (snapshot.stressProfile === null && snapshot.scenario === null);
   }

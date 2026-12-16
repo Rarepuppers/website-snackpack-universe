@@ -190,3 +190,21 @@ canvas {
 .semantic-shell [data-shell-key="suit"][aria-disabled="true"] { color: #bac8da; cursor: default; }
 .semantic-shell select { font-size: 13px; padding-left: 10px; }
 .semantic-shell [data-shell-key="selection-hint"] { color: #afc3d4; }
+
+.convoy-hangar { width:min(92vw,980px); box-sizing:border-box; max-height:94vh; overflow:auto; padding:clamp(12px,2vw,26px); color:#f9f1db; background:linear-gradient(145deg,#162d41,#07101a 72%); border:1px solid #50808d; font:15px/1.4 system-ui,sans-serif; }
+.convoy-hangar::backdrop {background:#030a13df}
+.convoy-hangar header,.convoy-hangar footer {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.convoy-hangar h2 {font-size:clamp(20px,3vw,32px);text-transform:uppercase;margin:0 0 10px}
+.convoy-hangar small {color:#99cbd5;font:12px/1.5 Consolas,monospace}
+.convoy-hangar section {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.convoy-hangar section button {padding:10px 0;font-size:clamp(9px,1.5vw,16px)}
+.convoy-hangar section small {display:block;font-size:clamp(8px,1vw,12px)}
+.convoy-hangar button,.leave-training {border:1px solid #446075; padding:10px 16px; background:#071825; color:#f6f3e8; cursor:pointer;font:bold 14px system-ui}
+.convoy-hangar button:hover,.convoy-hangar button:focus-visible {outline:2px solid #74e8f5}
+.convoy-hangar button[aria-pressed=true] {border-color:#ffc069;background:#243947}
+.convoy-hangar i,.hangar-portrait {display:block;background:#081521 url("./game/assets/veteran-suits-v1.webp") no-repeat 0 center / 500% auto;aspect-ratio:0.6;margin:0 auto 10px;width:min(95%,25vh)}
+.semantic-shell .hangar-portrait {aspect-ratio:auto;background-size:auto 96%;background-color:#081521;width:auto}
+.convoy-hangar p {min-height:3em;color:#c6dae6}
+.convoy-hangar footer {flex-wrap:wrap;margin-bottom:10px}
+.convoy-hangar footer button:first-child {margin-right:auto;background:#ffc069;color:#101923}
+.leave-training {position:fixed;z-index:6;top:10%;left:50%;transform:translateX(-50%);color:#ffc069;padding:5px 10px}

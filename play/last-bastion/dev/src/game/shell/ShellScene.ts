@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { LocalSaveStore, previewSaveImport, type GameProgress } from "../save/LocalSaveStore";
 import { createLocalSaveStore } from "../save/SaveStorage";
+import { hangarPad } from "./Hangar";
 import { heroDefinition, isHeroId } from "../hero/HeroCatalog";
 import { areGameAssetsLoaded, queueGameAssets } from "../assets/PhaserAssetQueue";
 import { titleBackdropAssetId } from "../assets/TitleBackdropAsset";
@@ -142,6 +143,9 @@ export class ShellScene extends Phaser.Scene {
       { labEnabled: requestedLabAccess(), runMode: requestedRunMode() },
     );
     this.root = this.add.container(0, 0);
+    if (save.expedition && initialScreen === "menu") {
+      this.state = { ...this.state, menuIndex: this.state.menuCards.findIndex(card => card.id === "expedition") };
+    }
     this.semantic = new SemanticShell(this.game.canvas, {
       suit: id => { this.saveStore.toggleVeteranSuit(id); this.render(); },
       intent: intent => this.apply(intent),
@@ -188,10 +192,14 @@ export class ShellScene extends Phaser.Scene {
     this.input.gamepad?.on("down", this.handleGamepad);
 
     this.render();
+    if (this.state.screen === "menu" && new URLSearchParams(location.search).get("hangar") === "1") {
+      document.querySelector<HTMLButtonElement>('[data-shell-key="hangar"]')?.click();
+    }
   }
 
   private readonly handleGamepad = (_pad: unknown, button: { index: number }): void => {
-      if (document.querySelector(".bastion-cloud[open]")) return;
+      if (hangarPad(button.index) || document.querySelector(".bastion-cloud[open]")) return;
+      if (this.state.screen === "menu" && button.index === 3) { document.querySelector<HTMLButtonElement>('[data-shell-key="hangar"]')?.click(); return; }
       if (this.bindingCapture) {
         if (this.bindingCapture.device === "gamepad") {
           const mapped = gamepadButtonFromIndex(button.index);
@@ -218,6 +226,11 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
+    if (document.querySelector(".convoy-hangar[open]")) return;
+    if (this.state.screen === "menu" && event.code === "KeyH" && !document.querySelector("dialog[open]")) {
+      document.querySelector<HTMLButtonElement>('[data-shell-key="hangar"]')?.click();
+      return;
+    }
     if (document.querySelector(".bastion-cloud[open]")) return;
     if (this.bindingCapture) {
       // The key that opened capture can still be held. Require a fresh
@@ -961,7 +974,7 @@ export class ShellScene extends Phaser.Scene {
             ? "tactician-select-portrait-v1"
             : hero.id === "scout" ? "scout-select-portrait-v1" : "marine-select-portrait-v1";
       const portrait = this.add.image(250, 236, portraitKey).setDisplaySize(176, 264);
-      if (this.saveStore.load().progress.wornSuits?.includes(hero.id)) portrait.setTint(0xffdc98,0xfff3cf,0x89d4ff,0xb1c4ff);
+      if (this.saveStore.load().progress.wornSuits?.includes(hero.id)) portrait.setVisible(!this.semantic);
       this.root.add(portrait);
     } else {
       this.root.add(this.add.rectangle(250, 250, 120, 220, 0x232c3a)

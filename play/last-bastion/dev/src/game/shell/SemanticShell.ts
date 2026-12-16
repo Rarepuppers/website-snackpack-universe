@@ -1,3 +1,4 @@
+import { openHangar } from "./Hangar";
 import { accountLabel, openArcade } from "../save/ArcadeSave";
 import { ROSTER } from "./ScreenFlow";
 import { heroDefinition, isHeroId } from "../hero/HeroCatalog";
@@ -163,8 +164,13 @@ export class SemanticShell {
         el.onfocus = () => this.actions.select(index);
       });
       selectedKey = `menu-${state.menuCards[state.menuIndex]!.id}`;
+      const hangar = button("hangar", "H  HANGAR", 534, 492, 122, 28, () => openHangar(view.progress, id => {
+        const index = state.menuCards.findIndex(card => card.id === id);
+        if (index >= 0) this.actions.activate(index);
+      }));
+      hangar.className = "siege-account";
       if (window.SPAccount) button("account", accountLabel(), 665, 492, 167, 28, openArcade).className = "siege-account";
-      text("keys", "WASD / Arrows   Move      Enter   Select      Esc   Back", 46, 504, 550, 24).className = "siege-keys";
+      text("keys", "Arrows   Move     Enter   Select     Esc   Back", 46, 504, 470, 24).className = "siege-keys";
       button("back", "Back", 844, 492, 68, 28, () => this.actions.intent("back")).className = "siege-back";
     } else if (state.screen === "armory") {
       const entry = ARMORY_NODES[state.armoryIndex]!;
@@ -227,6 +233,11 @@ export class SemanticShell {
       } else if (state.screen === "character-select") {
         const unlockedSuit = view.progress.veteranSuits?.includes(hero.id);
         const wearing = view.progress.wornSuits?.includes(hero.id);
+        if (wearing) {
+          const portrait = node<HTMLElement>("veteran-portrait","div",166,91,168,280);
+          portrait.className = "hangar-portrait";
+          portrait.style.backgroundPositionX = state.rosterIndex * 25 + "%";
+        }
         const suit = button("suit", unlockedSuit ? wearing ? "Veteran finish  •  switch to standard" : "Standard finish  •  equip veteran" : "Win as " + hero.name + " to earn veteran finish", 100, 374, 300, 34, () => {
           if (unlockedSuit) this.actions.suit(hero.id);
         });

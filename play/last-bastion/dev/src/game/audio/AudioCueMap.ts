@@ -161,6 +161,12 @@ const WEAPON_CUES: Readonly<Record<WeaponId, AudioCue>> = Object.freeze({
 });
 
 export function cueForCombatEvent(event: CombatEvent): AudioCue | null {
+  if (event.type === "enemy-defeated") {
+    if (["scrap-skitterer","arc-warden","cyborg-reclaimer","assembly-prime","foundry-sovereign"].includes(event.enemyType))
+      return cue("machine-collapse", 740, 0.22, 0.06, "triangle", 76);
+    if (event.enemyType === "the-choir") return cue("choir-silence", 930, 0.7, 0.1, "sine", 110);
+    if (event.enemyType === "bastion-eater") return cue("gate-clear", 190, 0.7, 0.1, "triangle", 48);
+  }
   return event.type === "weapon-fired" ? WEAPON_CUES[event.weaponId] : cueForEvent(event.type);
 }
 

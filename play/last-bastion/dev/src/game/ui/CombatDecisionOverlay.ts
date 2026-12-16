@@ -202,6 +202,8 @@ export class CombatDecisionOverlay {
     }
     const isShop = decision.kind === "scrap-shop";
     const isPlacement = decision.kind === "weapon-placement";
+    const rowStep = Math.min(98, 380 / Math.ceil(decision.options.length / 2));
+    const compact = isPlacement && rowStep < 76;
     // Level-up stat cards read as a 2x2 grid of cards rather than a list of
     // rows — closest existing shape is the shop's two-column offer layout.
     const isStatCards = decision.kind === "level-stat";
@@ -257,6 +259,9 @@ export class CombatDecisionOverlay {
     if (isPlacement && decision.weaponId) {
       const stats = WEAPON_CATALOG[decision.weaponId];
       if (this.options.useMarineArt) children.push(this.scene.add.image(-335, -20, "batch-i-weapon-stat-card-v1").setDisplaySize(206, 270));
+      children.push(this.scene.add.text(-335, 72, decision.placementSummary ?? "", {
+        color:"#80e2eb", fontFamily:"Consolas, monospace", fontSize:"12px", lineSpacing:6, align:"center",
+      }).setOrigin(0.5).setResolution(uiTextResolution()));
       const tile = weaponTilePresentation(decision.weaponId);
       children.push(this.scene.add.image(-335, -90, tile.texture, tile.frame).setDisplaySize(112, 112));
       children.push(this.scene.add.text(-335, 8, `${stats.weaponClass.toUpperCase()} • TIER I\nDMG ${stats.projectileDamage}   CADENCE ${stats.fireIntervalSeconds.toFixed(2)}s`, {
@@ -271,7 +276,7 @@ export class CombatDecisionOverlay {
         : isStatCards ? -190 + (index % 2) * 380
           : isShop && shopColumns === 2 ? -225 + shopColumn * 450 : isShop ? -78 : 0;
       const compactControl = compactShopFooter && index >= 4;
-      const y = isPlacement ? -125 + Math.floor(index / 2) * 98
+      const y = isPlacement ? -174 + (Math.floor(index / 2) + 0.5) * rowStep
         : isStatCards ? titleY + 96 + Math.floor(index / 2) * 132
           : isShop ? titleY + 78 + (compactControl ? 270 + (index - 4) * 46 : shopRow * 70) : titleY + 70 + index * 92;
       const enabled = choice.affordable !== false;
@@ -281,7 +286,7 @@ export class CombatDecisionOverlay {
       const button = this.scene.add.rectangle(
         x, y,
         isPlacement ? 300 : isStatCards ? 344 : isShop ? shopButtonWidth : 770,
-        isPlacement ? 78 : isStatCards ? 116 : isShop ? (compactControl ? 38 : 62) : 82,
+        isPlacement ? Math.min(78,rowStep-4) : isStatCards ? 116 : isShop ? (compactControl ? 38 : 62) : 82,
         0x1b2d42, 0.98,
       ).setStrokeStyle(2, isStatCards ? 0x68e4e8 : 0x5d7892).setInteractive({ useHandCursor: enabled });
       const price = choice.cost && choice.cost > 0 ? ` — ${choice.cost} SCRAP${enabled ? "" : " (SHORT)"}` : "";
@@ -297,7 +302,7 @@ export class CombatDecisionOverlay {
       }
       if (isPlacement && this.options.useMarineArt) {
         children.push(this.scene.add.image(x - 116, y, "batch-i-slot-tier-ui-v1", placementOptionFrame(choice.id, choice.name))
-          .setDisplaySize(58, 58).setAlpha(enabled ? 1 : 0.42));
+          .setDisplaySize(Math.min(58,rowStep-8),Math.min(58,rowStep-8)).setAlpha(enabled ? 1 : 0.42));
       }
       if (!isShop && !isPlacement && !isStatCards && upgradeTile) {
         children.push(this.scene.add.image(-345, y, upgradeTile.texture, upgradeTile.frame)
@@ -326,10 +331,10 @@ export class CombatDecisionOverlay {
           wordWrap: { width: statCardFit!.wrapWidth },
           lineSpacing: 4,
         }).setOrigin(0.5).setResolution(uiTextResolution())
-        : this.scene.add.text(isPlacement ? x - 78 : isShop ? x - shopButtonWidth / 2 + (isShopNavigation(choice.id) ? 18 : 76) : upgradeTile ? -305 : -365, y - (isPlacement ? 26 : isShop ? 15 : 26), `${quickKey}${choice.name}${price}\n${choice.description}`, {
+        : this.scene.add.text(isPlacement ? x - 78 : isShop ? x - shopButtonWidth / 2 + (isShopNavigation(choice.id) ? 18 : 76) : upgradeTile ? -305 : -365, y - (isPlacement ? compact ? 13 : 26 : isShop ? 15 : 26), `${quickKey}${choice.name}${price}\n${compact ? choice.id.startsWith("place:inventory") ? "Reserve • inactive" : choice.id.startsWith("place:rack") ? "Active slot" : choice.id === "place:discard" ? "Skip this tile" : choice.description : choice.description}`, {
           color: enabled ? "#edf4ff" : "#758493",
           fontFamily: "Consolas, Courier New, monospace",
-          fontSize: isPlacement ? "13px" : isShop ? "13px" : "15px",
+          fontSize: isPlacement ? compact ? "11px" : "13px" : isShop ? "13px" : "15px",
           wordWrap: isPlacement ? { width: 202 } : isShop ? { width: shopButtonWidth - (isShopNavigation(choice.id) ? 36 : 92) } : upgradeTile ? { width: 620 } : { width: 710 },
           lineSpacing: isShop ? 2 : 5,
         }).setResolution(uiTextResolution());

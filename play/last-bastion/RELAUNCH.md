@@ -1,6 +1,6 @@
 # Last Bastion · 16 December 2026
 
-Browser candidate web-2026.12.16-convoy. Phaser 4.1.0, save schema 17. Keep the playable URL on www so guest saves and Arcade sessions remain on the same origin.
+Browser build web-2026.12.16-hangar. Phaser 4.1.0, save schema 17. Keep the playable URL on www so guest saves and Arcade sessions remain on the same origin.
 
 ## What changed
 
@@ -19,7 +19,9 @@ Browser candidate web-2026.12.16-convoy. Phaser 4.1.0, save schema 17. Keep the 
 - The Medic and Tactician retain their signature starters. Their selected alternate gets priority in a compatible chest. Solo Event Horizon has an eight-second base interval. A four-second trial gave median early scrap of 20. Nine seconds failed to finish 25 scripted starts. Eight seconds reached a win and gave median scrap of six. The regression check compares against Marine and Scout and caps the median at six.
 - From dev run node scripts/project-campaign.mjs. Across 1,000 regional maps per tier, 26,160 paths per tier reached the finale. Each tier had 334 Choir, 333 Foundry and 333 Eater maps. The projected level gap exceeded four on 724 Standard, 728 Elite and 759 Rapid maps. The model excludes free gear, variable event rewards and actual steering. Test low-income routes with players before adding catch-up XP.
 - Run node scripts/simulate-route.mjs for restored campaigns and default starters. Medic completed containment on seed 3, hive on 4 and foundry on 17. Quick wins used Marine, Medic and Assault seed 1, Tactician seed 3 and Scout seed 5. The fixed Daily also cleared. The bot uses Veteran and skips peaceful event nodes. These are reachability checks.
-- Remaining design work includes dedicated helmet and suit artwork, broader combat animation and audio review, practice and inventory comparisons, an expanded hangar, and measured human balance and retention. The current finish is cosmetic tinting. Comms is a regional briefing on the chart.
+- Open the hangar with H or the top face button on the controller. Select any of the five suits for practice. The training arena ignores the Armory starter and does not credit the Arcade, bestiary, progression or records. The hangar and veteran portraits use the original generated five-column sheet at art/concepts/veteran-suits-v1.png. Its WebP derivative was encoded at quality 90. Combat retains the existing animated sprites and applies role-specific trims. Helmets are part of each suit.
+- The gear panel previews equipped and reserved counts, compatibility and merge bonuses. Dense placement lists use compact rows. Each finale has a distinct sound and expanding ring treatment with reduced-flash handling.
+- Production migration 0008_bastion.sql applied. Arcade Worker version 496f2d6e-fef9-4f33-b7f4-1a34686d1529 published with the existing bindings. The live catalog included both rewards and the signed-out save endpoint returned 401.
 
 ## Earlier siege build evidence
 
@@ -30,4 +32,4 @@ Browser candidate web-2026.12.16-convoy. Phaser 4.1.0, save schema 17. Keep the 
 
 ## Release and further testing
 
-Apply only workers/arcade-rooms/migrations/0008_bastion.sql using the Arcade migration process before publishing the matching Worker, then the website. Keep the existing secrets and bindings. Check the guest upgrade path and two signed-in devices, account switching, offline conflicts and profile deletion with test accounts. Verify the live bundle and the optional vanity redirect separately. Check actual analytics receipt and observe first sessions before releasing regional rotation or finalizing balance. Physical controllers, audio, screen readers, target GPU pacing and touch playthroughs remain open. No Steam or store package in this change.
+Keep the existing secrets and bindings. Check the guest upgrade path and two signed-in devices, account switching, offline conflicts and profile deletion with test accounts. Verify the live bundle and the optional vanity redirect separately. Check actual analytics receipt and observe first sessions before further balance changes. Physical controllers, audio, screen readers, target GPU pacing and touch playthroughs remain open. No Steam or store package in this change.

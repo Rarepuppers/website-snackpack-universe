@@ -700,6 +700,7 @@ export interface PendingDecision {
   title: string;
   options: readonly DecisionOption[];
   weaponId?: WeaponId;
+  placementSummary?: string;
   shopMode?: "offers" | "manage" | "sell";
   shopLockedOfferId?: string | null;
   shopRerollUsed?: boolean;
@@ -3533,9 +3534,19 @@ export class CombatSimulation {
       if (candidate === null) options.push({ id: `place:inventory:${index}`, name: `Store in stash ${index + 1}`, description: "Hold for a later swap or merge. It does not fire." });
     });
     const merge = findMergePair(this.weaponInventory, tile);
-    if (merge) options.push({ id: placementTargetId(merge), name: "Merge duplicate", description: "Combine identical tiles into the next tier and free one tile." });
+    if (merge) {
+      const gain = merge.kind === "merge" && merge.slotId ? 1.6 * this.perkModifiers.mergeDamageMultiplier : 1.6;
+      options.push({ id: placementTargetId(merge), name: "Merge duplicate",
+        description: "Tier " + tile.tier + " → " + (tile.tier + 1) + " • +" + Math.round((gain - 1)*100) + "% base damage" });
+    }
     options.push({ id: "place:discard", name: "Discard", description: "Refuse this tile. Nothing else changes." });
-    return { kind: "weapon-placement", title: `PLACE WEAPON — ${WEAPON_CATALOG[tile.weaponId].displayName}`, options, weaponId: tile.weaponId };
+    const { rack, stash } = this.weaponInventory;
+    const placementSummary = [
+      "RACK   " + rack.filter(s => s.tile).length + " / " + rack.length,
+      "STASH  " + stash.filter(Boolean).length + " / " + stash.length,
+      merge ? "DUPLICATE • MERGE READY" : options.some(o => o.id.startsWith("place:rack:")) ? "COMPATIBLE SLOT OPEN" : "NO MATCHING SLOT",
+    ].join("\n");
+    return { kind: "weapon-placement", placementSummary, title: `PLACE WEAPON — ${WEAPON_CATALOG[tile.weaponId].displayName}`, options, weaponId: tile.weaponId };
   }
 
   private applyWeaponPlacementChoice(optionId: string): void {
