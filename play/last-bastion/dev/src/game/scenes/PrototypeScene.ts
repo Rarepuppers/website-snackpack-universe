@@ -61,6 +61,7 @@ import {
 } from "../rendering/HitStop";
 import { LocalSaveStore, type GameSettings } from "../save/LocalSaveStore";
 import { createLocalSaveStore } from "../save/SaveStorage";
+import { SaveHandoffRecovery } from "../save/SaveHandoffRecovery";
 import { requestCloudSaveSync } from "../platform/CloudSaveRuntime";
 import { queueAchievementProgress } from "../platform/AchievementRuntime";
 import { cueForCombatEvent, EVASIVE_MOVE_CUE, HERO_DEATH_CUE, MEDKIT_HEAL_CUE, UI_CONFIRM_CUE } from "../audio/AudioCueMap";
@@ -193,6 +194,7 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly transformationPreview = readTransformationPreview();
   private readonly heroPreview = readHeroPreview();
   private readonly saveStore = createSaveStore();
+  private readonly saveRecovery = new SaveHandoffRecovery(this.saveStore);
   private settings = applySettingOverrides(this.saveStore);
   private readonly performanceGovernor = new AdaptivePerformanceGovernor(this.settings.effectQuality);
   private readonly expeditionContext = readExpeditionContext(this.saveStore);
@@ -301,7 +303,7 @@ export class PrototypeScene extends Phaser.Scene {
   private qaSession: ReturnType<typeof mountQaSessionPanel> | null = null;
   private assetLoadFeedback: AssetLoadFeedbackHandle | null = null;
   private assetRetryListener: ((event: KeyboardEvent) => void) | null = null;
-  private readonly synth = new WebAudioSynth(this.settings.soundEnabled, this.simulation.snapshot().heroId);
+  private synth!: WebAudioSynth;
   private haptics!: CombatHaptics;
   private runOutcomeRecorded = false;
   private previousHeroState = "idle";
@@ -355,6 +357,9 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.synth = new WebAudioSynth(this.settings.soundEnabled, this.simulation.snapshot().heroId);
+    const synth = this.synth;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => synth.dispose());
     if (this.assetLoadFeedback?.failedKeys.length) {
       this.renderAssetLoadFailure();
       return;
@@ -606,6 +611,7 @@ export class PrototypeScene extends Phaser.Scene {
     window.removeEventListener("blur", this.onWindowBlur);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.pauseOverlay?.destroy();
+    this.saveRecovery.destroy();
     this.eventFeed?.destroy();
     this.decisionOverlay?.destroy();
     this.qaSession?.destroy();
@@ -792,6 +798,11 @@ export class PrototypeScene extends Phaser.Scene {
 
   update(_time: number, deltaMilliseconds: number): void {
     if (this.assetLoadFailed) return;
+    if (this.saveRecovery.active) {
+      this.controls.read(this.player);
+      if (this.controls.consumeMenuAction() === "confirm") this.saveRecovery.retry();
+      return;
+    }
     const deltaSeconds = Math.min(deltaMilliseconds / 1000, 0.05);
     const intent = this.withAimAssist(this.controls.read(this.player));
     const inputDevice = this.controls.activeInputDevice;
@@ -817,14 +828,17 @@ export class PrototypeScene extends Phaser.Scene {
 
     if (
       intent.restartPressed
+      // Confirm also maps to Restart. Let reward selection reach outcome persistence first.
+      && this.lastSnapshot.pendingDecision === null
       && (this.lastSnapshot.status === "victory" || this.lastSnapshot.status === "defeat")
     ) {
       if (this.expeditionContext) {
         const bossNode = this.expeditionContext.encounter.nodeId === this.expeditionContext.run.map.bossNodeId;
-        window.location.href = this.lastSnapshot.status === "victory" && !bossNode ? "?screen=map" : "?screen=summary";
+        const href = this.lastSnapshot.status === "victory" && !bossNode ? "?screen=map" : "?screen=summary";
+        this.saveRecovery.continueWhenSaved(() => { window.location.href = href; });
         return;
       }
-      window.location.href = "?screen=summary";
+      this.saveRecovery.continueWhenSaved(() => { window.location.href = "?screen=summary"; });
       return;
     }
 
@@ -1205,6 +1219,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private restartRun(): void {
+    this.synth.stop();
     this.qaSession?.stop("attempt restarted");
     this.initialRunSettings = { ...this.settings };
     this.gameSpeedModified = false;
@@ -1377,7 +1392,9 @@ export class PrototypeScene extends Phaser.Scene {
       this.navigateAfterPlatformSync("?screen=summary", queueAchievementProgress(before, after));
       return;
     }
-    window.setTimeout(() => { window.location.href = "?screen=map"; }, 900);
+    window.setTimeout(() => {
+      this.saveRecovery.continueWhenSaved(() => { window.location.href = "?screen=map"; });
+    }, 900);
   }
 
   /** Gives the run-end Steam Cloud write a bounded chance to finish before page navigation. */
@@ -1388,7 +1405,7 @@ export class PrototypeScene extends Phaser.Scene {
     const navigate = () => {
       if (navigated) return;
       navigated = true;
-      window.location.href = href;
+      this.saveRecovery.continueWhenSaved(() => { window.location.href = href; });
     };
     window.setTimeout(() => {
       minimumDelayElapsed = true;

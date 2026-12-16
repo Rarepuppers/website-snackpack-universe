@@ -33,6 +33,7 @@ import {
   ROSTER,
   settingsRowsForDisplayCapabilities,
   stepShell,
+  setShellSetting,
   type ShellIntent,
   type ShellRunMode,
   type ShellState,
@@ -52,7 +53,7 @@ import {
   type GamepadButton,
   type KeyboardBindableAction,
 } from "../input/ControlBindings";
-import { runRecordPresentation } from "../run/RunRecordPresentation";
+import { historyRecordPresentation } from "../run/RunRecordPresentation";
 import { localDayKey } from "../run/LocalDayKey";
 import { fitText, phaserTextMeasure } from "../ui/MeasuredText";
 import {
@@ -65,6 +66,8 @@ import {
 } from "../assets/UiChromeAssets";
 import { requestedShellScreen } from "./ShellReviewRoute";
 import { heroDossierCopy } from "./HeroDossierCopy";
+import { SemanticShell, type BindingCapture } from "./SemanticShell";
+import { careerRecordRows, controlActionLabel } from "./ShellPresentation";
 
 type UiPanelWeight = "recessed" | "raised" | "emphasis";
 
@@ -88,18 +91,21 @@ const ORANGE = "#ff9a52";
 const MUTED = "#8fa1b3";
 
 /**
- * Task 37 behavior gate: the code-native front-end shell. Every panel is a
- * placeholder rectangle plus code-rendered text; Batch G art replaces the
- * dressing later without touching the ScreenFlow rules.
+ * Front-end shell: authored chrome plus ScreenFlow-owned state/effects.
+ * Title/menu/settings/help/controls/records use native semantics; remaining screens retain
+ * their canvas controls until separately accepted accessibility slices land.
  */
 export class ShellScene extends Phaser.Scene {
+  private semantic?: SemanticShell;
+  private focusSemanticSelection = false;
   private saveStore!: LocalSaveStore;
   private state!: ShellState;
   private root!: Phaser.GameObjects.Container;
   private titlePulse = 0;
   private characterLoadFailed = false;
   private loadingAssetGroup: "shell-character" | null = null;
-  private bindingCapture: { device: "keyboard" | "gamepad"; action: KeyboardBindableAction | GamepadBindableAction } | null = null;
+  private bindingCapture: BindingCapture | null = null;
+  private bindingFeedback: string | null = null;
   private fullscreenFeedback: string | null = null;
   private saveTransferFeedback: string | null = null;
 
@@ -136,6 +142,35 @@ export class ShellScene extends Phaser.Scene {
       { labEnabled: requestedLabAccess(), runMode: requestedRunMode() },
     );
     this.root = this.add.container(0, 0);
+    this.semantic = new SemanticShell(this.game.canvas, {
+      intent: intent => this.apply(intent),
+      select: index => {
+        const key = this.state.screen === "menu" ? "menuIndex" : this.state.screen === "controls" ? "controlIndex" : "settingsIndex";
+        if (this.state[key] === index) return;
+        this.state = { ...this.state, [key]: index }; this.render();
+      },
+      activate: index => {
+        const key = this.state.screen === "menu" ? "menuIndex" : this.state.screen === "controls" ? "controlIndex" : "settingsIndex";
+        this.state = { ...this.state, [key]: index }; this.apply("confirm");
+      },
+      group: name => {
+        const index = this.state.settingsRows.findIndex(row => settingsGroup(row.key) === name);
+        if (index >= 0) { this.state = { ...this.state, settingsIndex: index }; this.focusSemanticSelection = true; this.render(); }
+      },
+      setting: (index, value) => {
+        this.state = { ...this.state, settingsIndex: index };
+        this.applyResult(setShellSetting(this.state, value));
+      },
+      retrySave: () => { this.saveStore.retryPersistence(); this.render(); },
+      device: device => { if (this.state.controlDevice !== device) this.apply("right"); },
+      selection: (field, index) => {
+        const count = field === "armoryIndex" ? ARMORY_NODES.length : field === "rosterIndex" ? ROSTER.length : field === "perkIndex" ? PERK_CATALOG.length : THREAT_TIERS.length;
+        if (!Number.isInteger(index) || index < 0 || index >= count) return;
+        this.state = { ...this.state, [field]: index }; this.render();
+      },
+      resetBindings: () => this.resetControlBindings(),
+      cancelBinding: () => this.cancelBindingCapture(),
+    });
 
     // One direct window listener instead of the Phaser keyboard plugin: the
     // plugin can deliver capture-list keys (Enter, Space, arrows) a second
@@ -143,21 +178,32 @@ export class ShellScene extends Phaser.Scene {
     window.addEventListener("keydown", this.handleKey);
     document.addEventListener("fullscreenchange", this.handleFullscreenChange);
     this.events.once("shutdown", () => {
+      this.semantic?.destroy();
+      this.semantic = undefined;
       window.removeEventListener("keydown", this.handleKey);
       document.removeEventListener("fullscreenchange", this.handleFullscreenChange);
+      this.input.gamepad?.off("down", this.handleGamepad);
     });
-    this.input.gamepad?.on("down", (_pad: unknown, button: { index: number }) => {
-      if (this.bindingCapture?.device === "gamepad") {
-        const mapped = gamepadButtonFromIndex(button.index);
-        if (mapped) this.commitGamepadBinding(mapped);
-        return;
-      }
-      const intent = padButtonToIntent(button.index);
-      if (intent) this.apply(intent);
-    });
+    this.input.gamepad?.on("down", this.handleGamepad);
 
     this.render();
   }
+
+  private readonly handleGamepad = (_pad: unknown, button: { index: number }): void => {
+      if (this.bindingCapture) {
+        if (this.bindingCapture.device === "gamepad") {
+          const mapped = gamepadButtonFromIndex(button.index);
+          if (mapped) this.commitGamepadBinding(mapped);
+        }
+        return;
+      }
+      const intent = padButtonToIntent(button.index);
+      if (intent === "confirm" && ["character-select", "threat-select", "armory"].includes(this.state.screen)
+        && this.semantic?.owns(document.activeElement) && document.activeElement instanceof HTMLButtonElement) {
+        document.activeElement.click(); return;
+      }
+      if (intent) { this.focusSemanticSelection = true; this.apply(intent); }
+  };
 
   override update(_time: number, delta: number): void {
     this.titlePulse += delta;
@@ -170,15 +216,34 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
-    if (this.bindingCapture?.device === "keyboard") {
-      event.preventDefault();
+    if (this.bindingCapture) {
+      // The key that opened capture can still be held. Require a fresh
+      // key-down so its repeats never silently assign that opener.
+      if (event.repeat) { event.preventDefault(); return; }
       if (event.code === "Escape") {
-        this.bindingCapture = null;
-        this.render();
+        event.preventDefault(); this.cancelBindingCapture();
         return;
       }
-      this.commitKeyboardBinding(event.code);
+      const cancel = event.target instanceof HTMLElement && event.target.closest('[data-shell-key="capture-cancel"]');
+      // A native Cancel activation belongs to the dialog, not the binding.
+      if (cancel && ["Enter", "NumpadEnter", "Space"].includes(event.code)) return;
+      event.preventDefault();
+      if (this.bindingCapture.device === "keyboard") this.commitKeyboardBinding(event.code);
+      else if (event.code === "Tab") document.querySelector<HTMLButtonElement>('[data-shell-key="capture-cancel"]')?.focus();
       return;
+    }
+    if (this.semantic?.owns(event.target)) {
+      // Native Enter/Space and form arrows must fire once through their own
+      // controls, never a second time through the scene's global shortcut.
+      const target = event.target as HTMLElement;
+      if (target.closest("[data-native-scroll]") && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", "Space"].includes(event.code)) return;
+      const checkbox = target instanceof HTMLInputElement && target.type === "checkbox";
+      if (checkbox && ["Enter", "NumpadEnter"].includes(event.code)) {
+        event.preventDefault(); this.apply("confirm"); return;
+      }
+      const checkboxNavigation = checkbox && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code);
+      if (event.code !== "Escape" && !checkboxNavigation && (target.matches("input, select, textarea")
+        || ["Enter", "NumpadEnter", "Space", "Tab"].includes(event.code))) return;
     }
     if (event.code === "KeyP" && this.saveStore.persistence().kind === "failed") {
       event.preventDefault();
@@ -188,15 +253,13 @@ export class ShellScene extends Phaser.Scene {
     }
     if (this.state.screen === "controls" && event.code === "Delete") {
       event.preventDefault();
-      const controls = normalizeControlBindings(DEFAULT_CONTROL_BINDINGS);
-      this.saveStore.updateControlBindings(controls);
-      this.state = { ...this.state, controls };
-      this.render();
+      this.resetControlBindings();
       return;
     }
     const intent = keyToIntent(event.code);
     if (intent) {
       event.preventDefault();
+      this.focusSemanticSelection = true;
       this.apply(intent);
     }
   };
@@ -212,7 +275,10 @@ export class ShellScene extends Phaser.Scene {
       }
       return;
     }
-    const result = stepShell(this.state, intent);
+    this.applyResult(stepShell(this.state, intent));
+  }
+
+  private applyResult(result: ReturnType<typeof stepShell>): void {
     this.state = result.state;
     for (const effect of result.effects) {
       if (effect.type === "set-setting") {
@@ -259,6 +325,7 @@ export class ShellScene extends Phaser.Scene {
         return;
       } else if (effect.type === "capture-binding") {
         this.bindingCapture = { device: effect.device, action: effect.action };
+        this.bindingFeedback = null;
       } else if (effect.type === "purchase-armory-node") {
         this.saveStore.purchaseArmoryNode(effect.nodeId);
       } else if (effect.type === "select-armory-node") {
@@ -302,7 +369,7 @@ export class ShellScene extends Phaser.Scene {
     const assetsReady = this.ensureScreenAssets();
     (window as unknown as { __shellAssetsReady?: boolean }).__shellAssetsReady = assetsReady;
     (window as unknown as { __shellLoadFailed?: boolean }).__shellLoadFailed = this.characterLoadFailed;
-    if (!assetsReady) return;
+    if (!assetsReady) { this.renderSemantics(); return; }
     this.root.removeAll(true);
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, NAVY));
     const backdropId = this.state.screen === "title"
@@ -326,12 +393,25 @@ export class ShellScene extends Phaser.Scene {
       case "threat-select": this.renderThreatSelect(); break;
     }
     this.renderPersistenceWarning();
+    this.renderSemantics();
+  }
+
+  private renderSemantics(): void {
+    const persistence = this.saveStore.persistence();
+    this.semantic?.render({ state: this.state, progress: this.saveStore.load().progress,
+      saved: persistence.kind === "saved", saveFailed: persistence.kind === "failed",
+      feedback: this.saveTransferFeedback ?? this.fullscreenFeedback, formatValue: formatSettingValue,
+      bindingCapture: this.bindingCapture, bindingFeedback: this.bindingFeedback,
+      history: this.saveStore.load().runHistory,
+      characterLoading: this.loadingAssetGroup !== null, characterLoadFailed: this.characterLoadFailed,
+    }, this.focusSemanticSelection);
+    this.focusSemanticSelection = false;
   }
 
   private renderPersistenceWarning(): void {
     const persistence = this.saveStore.persistence();
     (window as unknown as { __savePersistence?: object }).__savePersistence = persistence;
-    if (persistence.kind === "saved") return;
+    if (persistence.kind === "saved" || (this.semantic && ["title", "menu", "settings", "how-to-play", "controls", "records"].includes(this.state.screen))) return;
     const message = persistence.kind === "memory-only"
       ? "SAVE UNAVAILABLE  •  PROGRESS LASTS UNTIL THIS WINDOW CLOSES"
       : "SAVE ERROR  •  PRESS P OR CLICK HERE TO RETRY";
@@ -382,6 +462,7 @@ export class ShellScene extends Phaser.Scene {
       .setDisplaySize(WIDTH, 640)
       .setAlpha(0.48));
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, NAVY, 0.74));
+    if (this.semantic) return;
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, 360, 94, PANEL)
       .setStrokeStyle(2, TEAL_HEX));
     this.root.add(this.text(WIDTH / 2, HEIGHT / 2 - 10, this.characterLoadFailed ? "CHARACTER ART UNAVAILABLE" : "PREPARING DOSSIERS", TEAL, "18px", true));
@@ -399,10 +480,10 @@ export class ShellScene extends Phaser.Scene {
 
   private renderTitle(): void {
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT - 54, WIDTH, 108, 0x0b121c, 0.76));
-    this.root.add(this.text(WIDTH / 2, 170, "LAST BASTION", IVORY, "54px", true));
+    this.root.add(this.text(WIDTH / 2, 170, "LAST BASTION", IVORY, "54px", true).setVisible(!this.semantic));
     this.root.add(this.text(WIDTH / 2, 225, "HOLD THE LINE", TEAL, "16px", true));
     const prompt = this.text(WIDTH / 2, 330, "PRESS ENTER", ORANGE, "22px", true);
-    prompt.setName("title-prompt");
+    prompt.setName("title-prompt").setVisible(!this.semantic);
     const promptFrame = uiChromeEnabled()
       ? this.add.nineslice(
         prompt.x,
@@ -428,12 +509,12 @@ export class ShellScene extends Phaser.Scene {
       "12px",
       true,
     ));
-    this.clickZone(0, 0, WIDTH, HEIGHT, () => this.apply("confirm"));
+    if (!this.semantic) this.clickZone(0, 0, WIDTH, HEIGHT, () => this.apply("confirm"));
   }
 
   private renderMenu(): void {
     if (uiChromeEnabled()) this.root.add(this.uiHeaderPlate(220, 48, 330, 62));
-    this.root.add(this.text(70, 48, "LAST BASTION", IVORY, "28px"));
+    this.root.add(this.text(70, 48, "LAST BASTION", IVORY, "28px").setVisible(!this.semantic));
     const progress = this.saveStore.load().progress;
     const columns = MENU_COLUMNS;
     const cardWidth = 252, cardHeight = 72, originX = 90, originY = 100, gap = 12;
@@ -467,10 +548,10 @@ export class ShellScene extends Phaser.Scene {
           cardHeight + 12,
         ));
       }
-      this.root.add(this.text(x + 18, y + 16, card.label, focused ? TEAL : IVORY, "19px"));
+      this.root.add(this.text(x + 18, y + 16, card.label, focused ? TEAL : IVORY, "19px").setVisible(!this.semantic));
       const sub = menuCardSubtitle(card, progress, this.saveStore.persistence().kind === "saved", localDayKey(Date.now()));
-      this.root.add(this.text(x + 18, y + 44, sub, card.id === "daily" ? TEAL : MUTED, "10px"));
-      this.clickZone(x, y, cardWidth, cardHeight, () => {
+      this.root.add(this.text(x + 18, y + 44, sub, card.id === "daily" ? TEAL : MUTED, "10px").setVisible(!this.semantic));
+      if (!this.semantic) this.clickZone(x, y, cardWidth, cardHeight, () => {
         this.state = { ...this.state, menuIndex: index };
         this.apply("confirm");
       }, chromeFrame, focused ? "selected" : "idle");
@@ -483,14 +564,14 @@ export class ShellScene extends Phaser.Scene {
     const pages = howToPlayPages(this.state.controls);
     const page = pages[this.state.howToPlayPage]!;
     if (uiChromeEnabled()) this.root.add(this.uiHeaderPlate(220, 48, 330, 62));
-    this.root.add(this.text(70, 35, "HOW TO PLAY", IVORY, "28px"));
+    this.root.add(this.text(70, 35, "HOW TO PLAY", IVORY, "28px").setVisible(!this.semantic));
     this.root.add(this.add.rectangle(WIDTH / 2, 290, 740, 300, PANEL, 0.9));
     this.root.add(uiChromeEnabled()
       ? this.uiPanelFrame(WIDTH / 2, 290, 760, 320, "recessed")
       : this.add.rectangle(WIDTH / 2, 290, 760, 320, PANEL, 0).setStrokeStyle(1, 0x3b4d63));
     this.renderHowToPlayDiagram(this.state.howToPlayPage);
-    this.root.add(this.text(WIDTH / 2, 330, page.title, TEAL, "20px", true));
-    this.root.add(this.text(WIDTH / 2, 386, page.body, IVORY, "14px", true));
+    this.root.add(this.text(WIDTH / 2, 330, page.title, TEAL, "20px", true).setVisible(!this.semantic));
+    this.root.add(this.text(WIDTH / 2, 386, page.body, IVORY, "14px", true).setVisible(!this.semantic));
     this.root.add(this.text(
       WIDTH / 2,
       470,
@@ -498,9 +579,11 @@ export class ShellScene extends Phaser.Scene {
       MUTED,
       "12px",
       true,
-    ));
-    this.clickZone(0, 0, WIDTH / 2, HEIGHT, () => this.apply("left"));
-    this.clickZone(WIDTH / 2, 0, WIDTH / 2, HEIGHT, () => this.apply("right"));
+    ).setVisible(!this.semantic));
+    if (!this.semantic) {
+      this.clickZone(0, 0, WIDTH / 2, HEIGHT, () => this.apply("left"));
+      this.clickZone(WIDTH / 2, 0, WIDTH / 2, HEIGHT, () => this.apply("right"));
+    }
   }
 
   /** Vector teaching diagrams stay sharp at Full HD and 4K and carry no baked key labels. */
@@ -568,20 +651,20 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderSettings(): void {
-    this.root.add(this.text(70, 48, "SETTINGS", IVORY, "28px"));
+    this.root.add(this.text(70, 48, "SETTINGS", IVORY, "28px").setVisible(!this.semantic));
     this.root.add(this.text(
       70,
       84,
       this.saveTransferFeedback ?? this.fullscreenFeedback ?? "Changes save automatically. Select a group to see its settings.",
       this.saveTransferFeedback || this.fullscreenFeedback ? ORANGE : MUTED,
       "12px",
-    ));
+    ).setVisible(!this.semantic));
     if (uiChromeEnabled()) this.root.add(this.uiDivider(WIDTH / 2, 448, 760));
     const group = settingsGroup(this.state.settingsRows[this.state.settingsIndex]!.key);
     SETTINGS_GROUPS.forEach((name, groupIndex) => {
       const x = 70 + groupIndex * 166;
-      this.root.add(this.text(x, 112, name, name === group ? TEAL : IVORY, "12px"));
-      this.clickZone(x - 4, 104, 160, 30, () => {
+      this.root.add(this.text(x, 112, name, name === group ? TEAL : IVORY, "12px").setVisible(!this.semantic));
+      if (!this.semantic) this.clickZone(x - 4, 104, 160, 30, () => {
         const index = this.state.settingsRows.findIndex(row => settingsGroup(row.key) === name);
         if (index >= 0) { this.state = { ...this.state, settingsIndex: index }; this.render(); }
       });
@@ -597,7 +680,7 @@ export class ShellScene extends Phaser.Scene {
       const focused = index === this.state.settingsIndex;
       this.root.add(this.add.rectangle(x + 190, y + 11, 380, 26, focused ? 0x24384f : PANEL)
         .setStrokeStyle(focused ? 2 : 1, focused ? TEAL_HEX : 0x3b4d63));
-      this.root.add(this.text(x + 12, y + 5, row.label, focused ? TEAL : IVORY, "10px"));
+      this.root.add(this.text(x + 12, y + 5, row.label, focused ? TEAL : IVORY, "10px").setVisible(!this.semantic));
       const actionRow = row.kind === "action";
       const enabled = actionRow || row.kind !== "toggle" || Boolean(this.state.settings[row.key]);
       const valueLabel = actionRow
@@ -605,13 +688,13 @@ export class ShellScene extends Phaser.Scene {
         : row.kind === "toggle"
           ? enabled ? "ON" : "OFF"
           : formatSettingValue(row.key, this.state.settings[row.key]);
-      this.root.add(this.text(x + 364, y + 5, valueLabel, enabled ? TEAL : ORANGE, "10px").setOrigin(1, 0));
-      this.clickZone(x, y - 2, 380, 27, () => {
+      this.root.add(this.text(x + 364, y + 5, valueLabel, enabled ? TEAL : ORANGE, "10px").setOrigin(1, 0).setVisible(!this.semantic));
+      if (!this.semantic) this.clickZone(x, y - 2, 380, 27, () => {
         this.state = { ...this.state, settingsIndex: index };
         this.apply("confirm");
       });
     });
-    this.root.add(this.text(70, HEIGHT - 22, "UP/DOWN BROWSE ALL SETTINGS  •  ENTER/LEFT/RIGHT CHANGE  •  ESC BACK", MUTED, "11px"));
+    this.root.add(this.text(70, HEIGHT - 22, "TAB BROWSE  •  NATIVE CONTROLS CHANGE  •  ESC BACK", MUTED, "11px"));
   }
 
   private exportSaveBackup(): void {
@@ -656,9 +739,9 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderControls(): void {
-    this.root.add(this.text(70, 42, "CONTROL BINDINGS", IVORY, "27px"));
-    this.root.add(this.text(70, 76, "LEFT/RIGHT DEVICE  •  ENTER REBIND  •  DELETE RESET ALL  •  ESC CANCEL/BACK", MUTED, "11px"));
-    this.root.add(this.text(700, 42, this.state.controlDevice === "keyboard" ? "KEYBOARD" : "CONTROLLER", TEAL, "16px", true));
+    this.root.add(this.text(70, 42, "CONTROL BINDINGS", IVORY, "27px").setVisible(!this.semantic));
+    this.root.add(this.text(70, 76, "LEFT/RIGHT DEVICE  •  ENTER REBIND  •  DELETE RESET ALL  •  ESC CANCEL/BACK", MUTED, "11px").setVisible(!this.semantic));
+    this.root.add(this.text(700, 42, this.state.controlDevice === "keyboard" ? "KEYBOARD" : "CONTROLLER", TEAL, "16px", true).setVisible(!this.semantic));
     KEYBOARD_BINDABLE_ACTIONS.forEach((action, index) => {
       const column = index < 5 ? 0 : 1;
       const row = index % 5;
@@ -669,6 +752,7 @@ export class ShellScene extends Phaser.Scene {
       const unavailable = this.state.controlDevice === "gamepad" && !gamepadAction;
       this.root.add(this.add.rectangle(x + 190, y + 23, 380, 54, focused ? 0x24384f : PANEL)
         .setStrokeStyle(focused ? 3 : 1, focused ? TEAL_HEX : 0x3b4d63));
+      if (this.semantic) return;
       this.root.add(this.text(x + 16, y + 10, controlActionLabel(action), unavailable ? MUTED : focused ? TEAL : IVORY, "15px"));
       const binding = this.state.controlDevice === "keyboard"
         ? keyboardBindingLabel(this.state.controls.keyboard[action])
@@ -679,7 +763,7 @@ export class ShellScene extends Phaser.Scene {
         this.apply("confirm");
       });
     });
-    if (this.bindingCapture) {
+    if (this.bindingCapture && !this.semantic) {
       this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, 570, 120, 0x0b121c, 0.97).setStrokeStyle(3, TEAL_HEX));
       this.root.add(this.text(WIDTH / 2, HEIGHT / 2 - 18, `PRESS A ${this.bindingCapture.device === "keyboard" ? "KEY" : "CONTROLLER BUTTON"}`, IVORY, "20px", true));
       this.root.add(this.text(WIDTH / 2, HEIGHT / 2 + 22, "Duplicate assignments swap automatically  •  ESC cancels keyboard capture", MUTED, "10px", true));
@@ -688,20 +772,45 @@ export class ShellScene extends Phaser.Scene {
 
   private commitKeyboardBinding(code: string): void {
     if (!this.bindingCapture || this.bindingCapture.device !== "keyboard") return;
-    if (!isBindableKeyboardCode(code)) return;
+    if (!isBindableKeyboardCode(code)) {
+      this.bindingFeedback = "That key cannot be assigned. Press another key, or Escape to cancel.";
+      this.render(); return;
+    }
+    const action = this.bindingCapture.action;
     const controls = rebindKeyboard(this.state.controls, this.bindingCapture.action as KeyboardBindableAction, code);
     this.saveStore.updateControlBindings(controls);
     this.state = { ...this.state, controls };
     this.bindingCapture = null;
+    this.bindingFeedback = `${controlActionLabel(action)} bound to ${keyboardBindingLabel(code)}. Duplicate assignments swap automatically.`;
+    this.focusSemanticSelection = true;
     this.render();
   }
 
   private commitGamepadBinding(button: GamepadButton): void {
     if (!this.bindingCapture || this.bindingCapture.device !== "gamepad") return;
-    const controls = rebindGamepad(this.state.controls, this.bindingCapture.action as GamepadBindableAction, button);
+    const action = this.bindingCapture.action;
+    const controls = rebindGamepad(this.state.controls, action as GamepadBindableAction, button);
     this.saveStore.updateControlBindings(controls);
     this.state = { ...this.state, controls };
     this.bindingCapture = null;
+    this.bindingFeedback = `${controlActionLabel(action)} bound to ${gamepadBindingLabel(button)}. Duplicate assignments swap automatically.`;
+    this.focusSemanticSelection = true;
+    this.render();
+  }
+
+  private cancelBindingCapture(): void {
+    this.bindingCapture = null;
+    this.bindingFeedback = "Rebinding cancelled. Bindings unchanged.";
+    this.focusSemanticSelection = true;
+    this.render();
+  }
+
+  private resetControlBindings(): void {
+    if (this.bindingCapture) return;
+    const controls = normalizeControlBindings(DEFAULT_CONTROL_BINDINGS);
+    this.saveStore.updateControlBindings(controls);
+    this.state = { ...this.state, controls };
+    this.bindingFeedback = "All bindings reset to defaults.";
     this.render();
   }
 
@@ -725,20 +834,12 @@ export class ShellScene extends Phaser.Scene {
   private renderRecords(): void {
     const save = this.saveStore.load();
     const progress = save.progress;
-    this.root.add(this.text(70, 48, "RECORDS", IVORY, "28px"));
+    this.root.add(this.text(70, 48, "RECORDS", IVORY, "28px").setVisible(!this.semantic));
     this.root.add(this.add.rectangle(250, 278, 360, 350, PANEL).setStrokeStyle(1, 0x3b4d63));
     this.root.add(this.add.rectangle(675, 278, 450, 350, PANEL).setStrokeStyle(1, 0x3b4d63));
+    if (this.semantic) return;
     this.root.add(this.text(90, 92, "CAREER", TEAL, "13px"));
-    const rows: readonly [string, string][] = [
-      ["RUNS FINISHED", String(progress.runsFinished)],
-      ["VICTORIES", String(progress.victories)],
-      ["BEST WAVE / COLUMN", String(progress.bestWaveReached)],
-      ["BEST EXPEDITION NODES", String(progress.bestNodesCleared)],
-      ["LIFETIME NODES CLEARED", String(progress.nodesCleared)],
-      ["ENEMIES DEFEATED", String(progress.totalKills)],
-      ["TOTAL DAMAGE", formatRecord(progress.totalDamage)],
-      ["SCRAP EARNED", formatRecord(progress.totalScrapEarned)],
-    ];
+    const rows = careerRecordRows(progress);
     rows.forEach(([label, value], index) => {
       const y = 120 + index * 38;
       this.root.add(this.text(90, y, label, MUTED, "10px"));
@@ -755,23 +856,17 @@ export class ShellScene extends Phaser.Scene {
     }
     visibleHistory.forEach((entry, index) => {
       const summary = entry.summary;
-      const record = runRecordPresentation(summary);
+      const record = historyRecordPresentation(entry);
       const y = 124 + index * 52;
       const resultColor = summary.outcome === "victory" ? TEAL : "#ff7d72";
-      const date = entry.completedAtMs > 0
-        ? localDayKey(entry.completedAtMs)
-        : "LEGACY SAVE";
-      const progressLabel = summary.mode === "expedition"
-        ? `${summary.nodesCleared} NODES${summary.threatTier === null ? "" : `  T${summary.threatTier}`}`
-        : `WAVE ${summary.waveReached}`;
       this.root.add(this.add.rectangle(675, y + 18, 410, 44, 0x172335).setStrokeStyle(1, 0x334860));
-      this.root.add(this.text(484, y + 5, summary.outcome.toUpperCase(), resultColor, "11px"));
-      this.root.add(this.text(570, y + 5, progressLabel, IVORY, "11px"));
-      this.root.add(this.text(852, y + 5, date, MUTED, "9px", true));
+      this.root.add(this.text(484, y + 5, record.outcome, resultColor, "11px"));
+      this.root.add(this.text(570, y + 5, record.progress, IVORY, "11px"));
+      this.root.add(this.text(852, y + 5, record.date, MUTED, "9px", true));
       this.root.add(this.text(
         484,
         y + 24,
-        `${record.heroLabel}  •  ${summary.kills} KILLS  •  ${summary.commandMarksEarned} MARKS  •  ${record.balanceSignal}`,
+        record.detail,
         MUTED,
         "8px",
       ));
@@ -781,6 +876,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderArmory(): void {
+    if (this.semantic) return;
     const scoutReleased = ARMORY_NODES.some(({ id }) => id === "armory-scout-clearance");
     this.root.add(this.text(70, 42, "ARMORY", IVORY, "28px"));
     this.root.add(this.text(70, 78, `${COMMAND_MARKS_LABEL}  ${this.state.commandMarksBalance}`, TEAL, "16px"));
@@ -831,7 +927,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderCharacterSelect(): void {
-    this.root.add(this.text(70, 48, "CHARACTER SELECT", IVORY, "28px"));
+    this.root.add(this.text(70, 48, "CHARACTER SELECT", IVORY, "28px").setVisible(!this.semantic));
     this.root.add(this.text(890, 52, runModeLabel(this.state.runMode), TEAL, "14px").setOrigin(1, 0));
     const hero = ROSTER[this.state.rosterIndex]!;
     const perk = PERK_CATALOG[this.state.perkIndex]!;
@@ -856,6 +952,7 @@ export class ShellScene extends Phaser.Scene {
       this.root.add(this.add.rectangle(250, 250, 120, 220, 0x232c3a)
         .setStrokeStyle(2, 0x3b4d63));
     }
+    if (this.semantic) return; // Native selectors and dossier own the foreground.
     this.root.add(this.text(250, 415, hero.status === "playable" ? `${hero.name}${heroUnlocked ? "" : " — LOCKED"}`
       : hero.status === "in-development" ? `${hero.name} — IN DEVELOPMENT` : "????", IVORY, "16px", true));
 
@@ -927,6 +1024,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderThreatSelect(): void {
+    if (this.semantic) return;
     this.root.add(this.text(70, 48, "THREAT TIER", IVORY, "28px"));
     this.root.add(this.text(70, 84, "Modifiers stack. Clear a tier to unlock the next.", MUTED, "12px"));
     THREAT_TIERS.forEach((definition, index) => {
@@ -1141,10 +1239,6 @@ function requestedHeroC3Preview(heroId: string): boolean {
     && new URLSearchParams(window.location.search).get("c3") === heroId;
 }
 
-function formatRecord(value: number): string {
-  return value.toFixed(1).replace(/\.0$/, "");
-}
-
 function formatSettingValue(key: string, value: unknown): string {
   if (key.endsWith("Volume") || key === "aimAssistStrength" || key === "brightness") return `${Math.round(Number(value) * 100)}%`;
   if (key === "gamma") return Number(value).toFixed(1);
@@ -1185,12 +1279,4 @@ function padButtonToIntent(index: number): ShellIntent | null {
 
 function gamepadButtonFromIndex(index: number): GamepadButton | null {
   return ({ 0: "south", 1: "east", 2: "west", 3: "north", 9: "start", 11: "rightStick" } as Record<number, GamepadButton>)[index] ?? null;
-}
-
-function controlActionLabel(action: KeyboardBindableAction): string {
-  return ({
-    moveUp: "MOVE UP", moveDown: "MOVE DOWN", moveLeft: "MOVE LEFT", moveRight: "MOVE RIGHT",
-    evade: "ROLL / EVADE", interact: "INTERACT", ultimate: "ULTIMATE", kit: "USE KIT",
-    toggleFireMode: "FIRE MODE", pause: "PAUSE",
-  })[action];
 }

@@ -128,3 +128,55 @@ canvas {
   outline: 3px solid #ff9a52;
   outline-offset: 2px;
 }
+
+/* Native menu foreground, matched to the 960x540 canvas chrome by its actual CSS box. */
+.semantic-shell { position: fixed; width: 960px; height: 540px; transform-origin: top left; z-index: 3; pointer-events: none; font: 12px Consolas, monospace; color: #e8e2d4; }
+.semantic-shell[hidden] { display: none; }
+/* Keep native controls in a blended layer. Chromium can otherwise paint a
+   mirrored black Back-button rectangle into the canvas at 4K. */
+.semantic-shell { opacity: 0.999; }
+.semantic-shell > * { position: absolute; box-sizing: border-box; margin: 0; }
+.semantic-shell h1 { font: 28px Consolas, monospace; line-height: 38px; }
+.semantic-shell .semantic-title { font-size: 54px; text-align: center; line-height: 65px; }
+.semantic-shell button, .semantic-shell input, .semantic-shell select { pointer-events: auto; font: inherit; color: #e8e2d4; background: #152333; border: 1px solid #405a72; border-radius: 0; cursor: pointer; }
+.semantic-shell button:focus-visible, .semantic-shell input:focus-visible, .semantic-shell select:focus-visible { outline: 2px solid #ff9a52; outline-offset: 3px; }
+.semantic-shell button:hover { color: #68e4e8; border-color: #68e4e8; }
+.semantic-shell .semantic-start { font-size: 22px; color: #ff9a52; background: transparent; border: 0; }
+.semantic-shell .semantic-menu-card { padding: 16px 18px 8px; text-align: left; background: transparent; border: 0; }
+.semantic-menu-card > span { display: block; font-size: 19px; }
+.semantic-menu-card > small { display: block; margin-top: 8px; font-size: 10px; color: #b1bfcd; }
+.semantic-shell [data-selected="true"], .semantic-shell [aria-pressed="true"] { color: #68e4e8; }
+.semantic-shell .semantic-group { text-align: left; background: transparent; border: 0; }
+.semantic-shell label { pointer-events: auto; font-size: 10px; cursor: pointer; }
+.semantic-shell input { margin: 0; accent-color: #68e4e8; }
+.semantic-shell select, .semantic-shell output { font-size: 10px; }
+.semantic-shell .semantic-setting-action { text-align: left; padding-left: 12px; font-size: 10px; }
+.semantic-help-content { text-align: center; }
+.semantic-help-content h2 { margin: 0; color: #68e4e8; font: 20px/26px Consolas, monospace; }
+.semantic-help-content p { margin: 14px 0 0; white-space: pre-line; font: 14px/22px Consolas, monospace; }
+.semantic-help-status { text-align: center; color: #b1bfcd; line-height: 22px; }
+.semantic-shell button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.semantic-shell .semantic-binding { text-align: left; padding: 10px 16px; font-size: 14px; background: transparent; }
+.semantic-capture-shade { background: #050c17c9; pointer-events: auto; }
+.semantic-capture { padding: 20px; background: #0b121c; border: 3px solid #68e4e8; pointer-events: auto; text-align: center; }
+.semantic-capture h2 { margin: 0 0 12px; font: 20px Consolas, monospace; }
+.semantic-capture p { margin: 0 0 18px; line-height: 18px; }
+.semantic-capture button { padding: 7px 18px; }
+.semantic-record-heading { font: 13px/24px Consolas, monospace; color: #68e4e8; }
+.semantic-career { display: grid; grid-template-columns: 1fr auto; grid-auto-rows: 38px; align-items: start; gap: 0 12px; }
+.semantic-career dt { font-size: 10px; color: #b1bfcd; }
+.semantic-career dd { margin: 0; font-size: 15px; text-align: right; }
+.semantic-history-status { text-align: right; font-size: 10px; line-height: 24px; color: #b1bfcd; }
+.semantic-run-list { margin: 0; padding: 0 4px; list-style: none; overflow: auto; pointer-events: auto; }
+.semantic-run-list:focus-visible { outline: 2px solid #ff9a52; outline-offset: 3px; }
+.semantic-run-list li { min-height: 48px; margin: 0 0 4px; padding: 5px 8px; background: #172335; border: 1px solid #334860; box-sizing: border-box; }
+.semantic-run-list p { margin: 0; font: 10px/15px Consolas, monospace; overflow-wrap: anywhere; }
+.semantic-run-list p + p { color: #b1bfcd; }
+.semantic-shell [data-shell-key="save-warning"] { background: #4a211c; color: #ffb885; text-align: center; line-height: 28px; }
+
+.semantic-shell .semantic-dossier { white-space: pre-line; line-height: 1.45; overflow: auto; pointer-events: auto; padding: 10px; background: #152333; border: 1px solid #405a72; }
+.semantic-shell .semantic-dossier:focus-visible { outline: 2px solid #ff9a52; outline-offset: 3px; }
+.save-handoff-retry { position: fixed; z-index: 10000; inset: 0; margin: auto; width: min(32rem, 90vw); height: fit-content; box-sizing: border-box; padding: 1.5rem; color: #e8e2d4; background: #1d2938; border: 2px solid #68e4e8; box-shadow: 0 0 0 100vmax #05090ee8; font: 1rem/1.5 system-ui, sans-serif; }
+.save-handoff-retry h2 { margin-top: 0; font-size: 1.3rem; }
+.save-handoff-retry button { padding: .75rem 1rem; color: #e8e2d4; background: #263a4a; border: 1px solid #68e4e8; font: inherit; cursor: pointer; }
+.save-handoff-retry button:focus-visible { outline: 3px solid #ff9a52; outline-offset: 3px; }

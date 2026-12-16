@@ -17,7 +17,7 @@ const CACHE = "snackpack-arcade-v79";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-10-17-qa-readiness";
+const LAST_BASTION_RELEASE = "2026-11-03-event-results";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can
@@ -39,6 +39,8 @@ const LAST_BASTION_CORE = [
   "/play/last-bastion/game-assets/ExpeditionRun.js",
   "/play/last-bastion/game-assets/ExpeditionScene.js",
   "/play/last-bastion/game-assets/formatStat.js",
+  "/play/last-bastion/game-assets/EventResultPanel.js",
+  "/play/last-bastion/game-assets/powerupCatalog.js",
   "/play/last-bastion/game-assets/game.js",
   "/play/last-bastion/game-assets/GameAssetManifest.js",
   "/play/last-bastion/game-assets/HeroCatalog.js",
