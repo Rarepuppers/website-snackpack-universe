@@ -48,3 +48,6 @@ npm-debug.log*
 
 # Pinball dev screenshots (regenerate with tools/pinball/shoot.mjs)
 tools/pinball/shots/
+
+# Local builds restored from the tested integration commit
+/dev/
