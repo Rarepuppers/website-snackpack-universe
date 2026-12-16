@@ -19,7 +19,12 @@ export function renderEventResultPanel(
   const body = text(110,100,"");
   // Wrap with the actual renderer/font before paging. No dropped rows or shrinking text.
   const wrapped = body.getWrappedText([narrative || "You move on.", "", ...summary].join("\n"));
-  const rowsPerPage = 17;
+  // Linux and Windows monospace fallbacks have different line heights.
+  // The rows are already wrapped. Reserve eight pixels above the page controls.
+  body.setWordWrapWidth(null);
+  const firstHeight = body.setText("Mg").height;
+  const stride = Math.max(1, body.setText("Mg\nMg").height - firstHeight);
+  const rowsPerPage = Math.max(1, 1 + Math.floor((312 - firstHeight) / stride));
   const pageCount = Math.max(1,Math.ceil(wrapped.length / rowsPerPage));
   const page = Math.max(0,Math.min(pageCount-1,requestedPage));
   const visibleLines = wrapped.slice(page*rowsPerPage,(page+1)*rowsPerPage);

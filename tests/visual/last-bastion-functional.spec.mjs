@@ -327,6 +327,7 @@ test("full shop racks page without spending and keep Back reachable", async ({ p
 });
 
 test("shop offers and management fit the camera and remain keyboard operable", async ({ page }) => {
+  test.setTimeout(90_000); // Three full loads and keyboard traversals through 4K on software rendering.
   for (const viewport of [{ width: 960, height: 540 }, { width: 1280, height: 800 }, { width: 3840, height: 2160 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/play/last-bastion/?scenario=scrap-shop&sound=0");
@@ -1253,6 +1254,7 @@ test("native help pages activate once, expose instructions and restore menu focu
 
 for (const deviceScaleFactor of [1, 2]) {
   test(`native help uses saved bindings and stays within its panel at DPR ${deviceScaleFactor}`, async ({ browser }) => {
+    test.setTimeout(90_000); // Exercise every page at each resolution on software rendering.
     const context = await browser.newContext({ deviceScaleFactor, viewport: { width: 960, height: 540 } });
     const page = await context.newPage();
     try {
