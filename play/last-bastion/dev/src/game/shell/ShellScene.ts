@@ -190,6 +190,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private readonly handleGamepad = (_pad: unknown, button: { index: number }): void => {
+      if (document.querySelector(".bastion-cloud[open]")) return;
       if (this.bindingCapture) {
         if (this.bindingCapture.device === "gamepad") {
           const mapped = gamepadButtonFromIndex(button.index);
@@ -216,6 +217,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
+    if (document.querySelector(".bastion-cloud[open]")) return;
     if (this.bindingCapture) {
       // The key that opened capture can still be held. Require a fresh
       // key-down so its repeats never silently assign that opener.
@@ -275,6 +277,11 @@ export class ShellScene extends Phaser.Scene {
       }
       return;
     }
+    if (intent === "confirm" && this.state.screen === "menu"
+      && this.state.menuCards[this.state.menuIndex]?.id === "expedition" && this.saveStore.load().expedition) {
+      window.location.href = "?screen=map";
+      return;
+    }
     this.applyResult(stepShell(this.state, intent));
   }
 
@@ -307,8 +314,11 @@ export class ShellScene extends Phaser.Scene {
           reapplyDisplayScale();
         }
       } else if (effect.type === "start-run") {
-        this.saveStore.selectPerk(effect.perkId);
-        this.saveStore.selectHero(effect.heroId);
+        // Side runs carry hero and perk in their URL. Keep the campaign crew for resume.
+        if (!this.saveStore.load().expedition) {
+          this.saveStore.selectPerk(effect.perkId);
+          this.saveStore.selectHero(effect.heroId);
+        }
         if (effect.mode === "expedition") {
           this.saveStore.selectThreatTier(effect.threatTier);
           window.location.href = `?screen=map&hero=${effect.heroId}&threat=${effect.threatTier}`;
@@ -372,14 +382,15 @@ export class ShellScene extends Phaser.Scene {
     if (!assetsReady) { this.renderSemantics(); return; }
     this.root.removeAll(true);
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, NAVY));
-    const backdropId = this.state.screen === "title"
+    const home = this.state.screen === "title" || this.state.screen === "menu";
+    const backdropId = home
       ? titleBackdropAssetId()
       : "bastion-logistics-map-backdrop-v1";
     this.root.add(this.add.image(WIDTH / 2, HEIGHT / 2, backdropId)
-      .setDisplaySize(WIDTH, this.state.screen === "title" ? HEIGHT : 640)
-      .setAlpha(this.state.screen === "title" ? 0.82 : 0.48));
+      .setDisplaySize(WIDTH, home ? HEIGHT : 640)
+      .setAlpha(home ? 1 : 0.48));
     this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, NAVY,
-      this.state.screen === "title" ? 0.34 : 0.67));
+      home ? 0 : 0.67));
     switch (this.state.screen) {
       case "title": this.renderTitle(); break;
       case "menu": this.renderMenu(); break;
@@ -398,7 +409,7 @@ export class ShellScene extends Phaser.Scene {
 
   private renderSemantics(): void {
     const persistence = this.saveStore.persistence();
-    this.semantic?.render({ state: this.state, progress: this.saveStore.load().progress,
+    this.semantic?.render({ state: this.state, expedition: this.saveStore.load().expedition, progress: this.saveStore.load().progress,
       saved: persistence.kind === "saved", saveFailed: persistence.kind === "failed",
       feedback: this.saveTransferFeedback ?? this.fullscreenFeedback, formatValue: formatSettingValue,
       bindingCapture: this.bindingCapture, bindingFeedback: this.bindingFeedback,
@@ -513,6 +524,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private renderMenu(): void {
+    if (this.semantic) return;
     if (uiChromeEnabled()) this.root.add(this.uiHeaderPlate(220, 48, 330, 62));
     this.root.add(this.text(70, 48, "LAST BASTION", IVORY, "28px").setVisible(!this.semantic));
     const progress = this.saveStore.load().progress;
@@ -1211,7 +1223,8 @@ export class ShellScene extends Phaser.Scene {
 
 function requestedInitialScreen() {
   if (typeof window === "undefined") return "title";
-  return requestedShellScreen(window.location.search);
+  const params = new URLSearchParams(window.location.search);
+  return params.has("flow") || params.get("screen") === "title" ? requestedShellScreen(window.location.search) : "menu";
 }
 
 /** LAB is a review tool: reachable by URL for QA, never listed for players. */

@@ -22,7 +22,7 @@ test("nicknames come only from the lists", () => {
 
 test("catalogue IDs are unique and every rule is reachable", () => {
   for (const list of [AVATARS, BADGES, SAYINGS]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
-  const keys = new Set(["signedIn", "wins", "starts", "gamesTried", "thirteenWins", "onlineWins", "daysPlayed", "memberDays", "supporter"]);
+  const keys = new Set(["signedIn", "wins", "starts", "gamesTried", "bastionWins", "thirteenWins", "onlineWins", "daysPlayed", "memberDays", "supporter"]);
   for (const item of [...AVATARS, ...BADGES]) assert.ok(keys.has(item.unlock.key), item.id);
 });
 
@@ -74,4 +74,11 @@ test("Google ID tokens are checked for signature, audience, issuer and expiry", 
   forged[1] = b64({ ...good, sub: "999" });
   await assert.rejects(verifyGoogleToken(forged.join("."), "client", now, keys));
   await assert.rejects(verifyGoogleToken(await token(good), "", now, keys), "no client ID means no sign-in");
+});
+
+test("Last Bastion unlocks are independent of other Arcade wins", () => {
+  const items = wins => earnedItems(progressFrom({created_at:0}, [{game:"last-bastion",starts:5,wins}], 0));
+  assert.ok(items(1).includes("badge:bastion-held"));
+  assert.ok(!items(1).includes("avatar:bastion-pilot"));
+  assert.ok(items(3).includes("avatar:bastion-pilot"));
 });

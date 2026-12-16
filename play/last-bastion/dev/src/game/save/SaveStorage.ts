@@ -1,3 +1,4 @@
+import { arcadeSaveKey } from "./ArcadeSave";
 import { LocalSaveStore, type StorageLike } from "./LocalSaveStore";
 
 export interface DesktopSaveBridge extends StorageLike {}
@@ -22,5 +23,5 @@ export function storageForHost(host: SaveStorageHost | null): StorageLike | null
 }
 
 export function createLocalSaveStore(host: SaveStorageHost | null): LocalSaveStore {
-  return new LocalSaveStore(storageForHost(host));
+  return new LocalSaveStore(storageForHost(host), host?.desktopSave ? undefined : arcadeSaveKey());
 }

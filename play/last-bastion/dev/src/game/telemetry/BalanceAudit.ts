@@ -53,8 +53,16 @@ function auditIntent(policy: BalanceAuditPolicy, elapsed: number, seed: number):
     ultimatePressed: frame % 20 === 0,
   };
 }
-function choosePolicyOption(simulation: CombatSimulation, policy: BalanceAuditPolicy, options: readonly { id: string }[]): void {
-  if (!options.length) return;
+export function choosePolicyOption(simulation: CombatSimulation, policy: BalanceAuditPolicy, choices: readonly { id: string; affordable?: boolean; cost?: number }[]): void {
+  // Never loop on an unaffordable offer or cycle between Manage and Back.
+  const options = choices.filter(choice => choice.affordable !== false);
+  const exit = options.find(choice => choice.id === "shop-leave" || choice.id === "shop-back");
+  if (exit) {
+    const buy = options.find(choice => (choice.cost ?? 0) > 0 && !choice.id.startsWith("shop-"));
+    if (!buy || !simulation.chooseOption(buy.id)) simulation.chooseOption(exit.id);
+    return;
+  }
+  if (!options.length) throw Error("No available decision in balance audit");
   const index = policy === "greedy-damage" ? 0 : policy === "sustain-first" ? Math.min(1, options.length - 1) : 0;
   simulation.chooseOption(options[index]?.id ?? options[0]?.id ?? "");
 }

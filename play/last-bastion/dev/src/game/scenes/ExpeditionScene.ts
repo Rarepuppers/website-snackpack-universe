@@ -1,3 +1,4 @@
+import { reportArcade } from "../save/ArcadeSave";
 import Phaser from "phaser";
 import { mapBackdropAssetForTheme } from "../assets/MapAssetManifest";
 import { queueGameAssets } from "../assets/PhaserAssetQueue";
@@ -86,6 +87,8 @@ export class ExpeditionScene extends Phaser.Scene {
     this.saveRecovery = new SaveHandoffRecovery(this.saveStore);
     this.mapRevealBonusColumns = resolvePerkModifiers(this.saveStore.load().selectedPerkId).mapRevealBonusColumns;
     this.run = this.restoreOrStartRun();
+    // Persist the first chart too. A refresh before travelling must keep its seed.
+    if (!this.saveStore.load().expedition && !new URLSearchParams(location.search).has("mapseed")) this.autosave();
   }
 
   preload(): void {
@@ -143,6 +146,7 @@ export class ExpeditionScene extends Phaser.Scene {
       }
       this.saveStore.clearExpedition();
     }
+    reportArcade("start");
     return startExpeditionRun((Date.now() % 100000) + 1, requestedThreatTier);
   }
 

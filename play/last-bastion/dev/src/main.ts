@@ -1,5 +1,7 @@
+import { prepareArcade } from "./game/save/ArcadeSave";
 import Phaser from "phaser";
 import "./style.css";
+import "./siege.css";
 import { createGameConfig } from "./game/config";
 import { planDisplayPresentation } from "./game/rendering/DisplayPresentation";
 import { publishDisplayPresentation } from "./game/rendering/DisplayPresentationRuntime";
@@ -129,6 +131,7 @@ async function start(): Promise<Phaser.Game> {
   }
   await awaitTouchNotice(window);
   const adapter = initializePlatformAdapter(window as unknown as SteamworksWindow);
+  if (adapter.kind === "browser") await prepareArcade().catch(() => undefined);
   await initializeSteamInputRuntime(window as unknown as SteamworksWindow);
   await initializeDesktopDisplayRuntime(window as unknown as DesktopDisplayWindow);
   // Steam reconciliation completes before scenes read LocalSaveStore. Browser

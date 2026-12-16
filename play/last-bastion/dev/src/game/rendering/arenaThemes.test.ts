@@ -31,7 +31,7 @@ describe("arenaThemes", () => {
 
   it("promotes an authored terrain family for every non-standard world", () => {
     for (const theme of ARENA_THEMES) {
-      expect(theme.floorTexture).toBe(theme.id === "bastion-standard" ? "arena-floor-v1" : `${theme.id}-floor-v1`);
+      expect(theme.floorTexture).toBe(theme.id === "bastion-standard" ? "hangar-deck" : `${theme.id}-floor-v1`);
       expect(theme.boundaryTexture).toBe(theme.id === "bastion-standard" ? "arena-boundary-v1" : `${theme.id}-boundary-v1`);
       const expectedObstacles = theme.id === "bastion-standard"
         ? "arena-obstacle-v1"

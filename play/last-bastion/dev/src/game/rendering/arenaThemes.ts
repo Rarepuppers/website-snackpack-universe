@@ -19,7 +19,7 @@ export interface ArenaTheme {
   decalTexture: string | null;
   /** Optional contiguous frame window used by partitioned floor atlases. */
   floorFrameOffset?: number;
-  /** Review-only repeating material spans this many collision tiles; does not change world units. */
+  /** Repeating material spans this many collision tiles; does not change world units. */
   floorTileSpan?: number;
   floorFrameCount?: number;
   /** Optional deterministic decal pool for a room/biome subset. */
@@ -38,7 +38,9 @@ export const ARENA_THEMES: readonly ArenaTheme[] = Object.freeze([
     floorTint: 0xffffff,
     boundaryTint: 0xffffff,
     obstacleTint: 0xffffff,
-    floorTexture: "arena-floor-v1",
+    floorTexture: "hangar-deck",
+    floorTileSpan: 8,
+    floorFrameCount: 1,
     boundaryTexture: "arena-boundary-v1",
     obstacleTexture: "arena-obstacle-v1",
     decalTexture: null,

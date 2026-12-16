@@ -1,3 +1,4 @@
+import { bastion } from "./bastion.js";
 // Thirteen tables and optional arcade profiles for the SnackPack arcade.
 //   Room:  one Durable Object per table (friend tables and open tables).
 //   Lobby: one Durable Object that sends Play online players to an open table.
@@ -97,6 +98,15 @@ async function handle(request, env, url, ctx) {
     });
   }
   if (!user) return json({ error: "Signed out." }, 401);
+  if (method === "POST" && path === "/me/bastion") {
+    const limit = 710000;
+    if (Number(request.headers.get("Content-Length")) > limit) return json({error:"Save too large."},413);
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).length > limit) return json({error:"Save too large."},413);
+    let input;
+    try { input = JSON.parse(raw); } catch { return json({error:"Invalid request."},400); }
+    return bastion(env.DB, user, input, json);
+  }
   if (method === "POST" && path === "/me/keeping") {
     const limit = 1500000;
     if (Number(request.headers.get("Content-Length")) > limit) return json({error:"Save too large."},413);

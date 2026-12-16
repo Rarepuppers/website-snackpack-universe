@@ -56,7 +56,7 @@ export async function verifyGoogleToken(credential, clientId, now = Date.now(), 
 // ── progress and unlocks (pure, tested in Node) ──
 export function progressFrom(user, stats, now) {
   const progress = {
-    signedIn: 1, wins: 0, starts: 0, gamesTried: 0, thirteenWins: 0,
+    signedIn: 1, wins: 0, starts: 0, gamesTried: 0, thirteenWins: 0, bastionWins: 0,
     onlineWins: user.online_wins || 0, daysPlayed: user.days_played || 0,
     memberDays: Math.max(0, Math.floor((now - user.created_at) / DAY)), supporter: 0,
   };
@@ -64,6 +64,7 @@ export function progressFrom(user, stats, now) {
     progress.wins += row.wins;
     progress.starts += row.starts;
     if (row.starts > 0 || row.wins > 0) progress.gamesTried++;
+    if (row.game === "last-bastion") progress.bastionWins = row.wins;
     if (row.game === "thirteen") progress.thirteenWins += row.wins;
   }
   return progress;

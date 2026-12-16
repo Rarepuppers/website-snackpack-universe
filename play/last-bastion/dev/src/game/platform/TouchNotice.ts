@@ -111,7 +111,15 @@ export function awaitTouchNotice(host: Window): Promise<void> {
     const anyway = document.createElement("button");
     anyway.type = "button";
     anyway.textContent = "I have a keyboard or controller";
-    actions.append(arcade, anyway);
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy desktop link";
+    copy.onclick = async () => {
+      const url = host.location.origin + "/play/last-bastion/";
+      try { await host.navigator.clipboard.writeText(url); copy.textContent = "Link copied"; }
+      catch { copy.textContent = url; }
+    };
+    actions.append(arcade, copy, anyway);
     notice.append(title, body, listLabel, list, actions);
 
     let settled = false;

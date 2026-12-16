@@ -33,6 +33,7 @@
     if (session) headers.Authorization = "Bearer " + session;
     return fetch(API + path, {
       method: options.method || "GET",
+      keepalive: path === "/me/event",
       headers: headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
       credentials: "omit",
@@ -71,6 +72,7 @@
     },
     rooms: function (body) { return request("/me/rooms", { method:"POST", body:body }); },
     thirteen: function (body) { return request("/me/thirteen", { method:"POST", body:body }); },
+    bastion: function (body) { return request("/me/bastion", { method: "POST", body: body }); },
     atlas: function (body) { return request("/me/atlas", { method: "POST", body: body }); },
     keeping: function (body) { return request("/me/keeping", { method:"POST", body:body }); },
     me: function () { return request("/me").then(api.remember); },
@@ -161,6 +163,7 @@
 
   // ── game pages: report the first start and each win while signed in ──
   var match = /^\/play\/([a-z0-9-]+)\/$/.exec(location.pathname);
+  // Last Bastion reports real deployments and victories from the simulation.
   var NOT_GAMES = { daily: 1, stats: 1, profile: 1, "last-bastion": 1, docs: 1, labs: 1 };
   if (!match || NOT_GAMES[match[1]] || !api.signedIn()) return;
   var game = match[1];

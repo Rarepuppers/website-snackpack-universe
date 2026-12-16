@@ -1,0 +1,227 @@
+.semantic-shell .siege-wordmark {
+  font:
+    1000 84px/0.85 "Arial Black",
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: -5px;
+  color: #fff4dd;
+  transform: skew(-6deg) scaleX(0.88);
+  transform-origin: left;
+  text-shadow:
+    0 5px #11384c,
+    0 9px 18px #000;
+}
+.siege-tag {
+  font:
+    800 12px Arial,
+    sans-serif;
+  letter-spacing: 5px;
+  color: #ffb044;
+}
+.siege-tag::before {
+  content: "";
+  display: inline-block;
+  width: 35px;
+  height: 9px;
+  margin-right: 11px;
+  background: repeating-linear-gradient(115deg, #ffb044 0 6px, transparent 6px 9px);
+}
+.siege-mission {
+  font:
+    500 17px/1.4 "Segoe UI",
+    sans-serif;
+  color: #dfedf5;
+  text-shadow: 0 1px 3px black;
+}
+.siege-shade {
+  background: linear-gradient(transparent, #04101df7 49%, #04101d);
+}
+.semantic-shell .siege-mode {
+  background: linear-gradient(120deg, #10293df7, #081620fa);
+  border: 1px solid #50809a;
+  border-left: 4px solid #78e2ed;
+  padding: 13px 16px;
+  clip-path: polygon(0 0, 95% 0, 100% 15%, 100% 100%, 0 100%);
+}
+.semantic-shell .siege-mode::after {
+  content: "›";
+  position: absolute;
+  top: 19px;
+  right: 16px;
+  font: 32px/1 Arial;
+}
+.siege-mode > span {
+  font:
+    900 21px/1.1 "Segoe UI",
+    sans-serif;
+  letter-spacing: 1px;
+}
+.siege-mode > small {
+  font:
+    13px/1.1 "Segoe UI",
+    sans-serif;
+  color: #c3deec;
+}
+.semantic-shell .siege-mode:is([data-selected="true"], :hover, :focus-visible) {
+  color: #0e1c27;
+  background: linear-gradient(112deg, #ffd37b, #ff9938);
+  border-color: #fff2cf;
+}
+.siege-mode:is([data-selected="true"], :hover, :focus-visible) > small {
+  color: #202836;
+}
+.semantic-shell .siege-utility {
+  padding: 0 8px;
+  border-bottom: 1px solid #284257;
+}
+.siege-utility > span {
+  font:
+    700 13px "Segoe UI",
+    sans-serif;
+  letter-spacing: 1px;
+}
+.siege-utility > small {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.semantic-shell .siege-utility:is(:hover, [data-selected="true"]) {
+  background: #14334b;
+  box-shadow: inset 3px 0 #65e2f3;
+}
+.siege-keys {
+  color: #a2bdcc;
+  white-space: pre;
+  font: 12px monospace;
+}
+.semantic-shell .siege-back {
+  background: transparent;
+  color: #aac7d7;
+}
+.semantic-shell .semantic-dossier {
+  font:
+    14px/1.42 "Segoe UI",
+    sans-serif;
+}
+.semantic-shell [data-shell-key="deploy"] {
+  background: #ffb04c;
+  color: #09182a;
+  font: bold 15px Arial;
+}
+.semantic-shell [data-shell-key="deploy"][aria-disabled="true"] {
+  background: #243445;
+  color: #bacbda;
+}
+
+.semantic-shell .siege-account {
+  color: #81eef5;
+  background: #102837;
+  border-color: #328899;
+}
+.bastion-cloud {
+  max-width: min(440px, 85vw);
+  max-height: 80vh;
+  overflow: auto;
+  background: #0c1b29;
+  color: #e2eff7;
+  border: 1px solid #57c8de;
+  padding: 24px;
+  font: 16px/1.45 system-ui;
+}
+.bastion-cloud::backdrop {
+  background: #020a12cc;
+}
+.bastion-cloud h2 {
+  margin: 0;
+  color: #ffc363;
+}
+.bastion-cloud button {
+  padding: 10px;
+  margin: 4px;
+  background: #17364d;
+  border: 1px solid #529ab0;
+  color: white;
+  cursor: pointer;
+}
+.bastion-cloud button:is(:hover, :focus-visible) {
+  background: #ffbf62;
+  color: #152333;
+}
+
+.touch-deck:not([hidden]) {
+  position: fixed;
+  bottom: 7vh;
+  right: 3vw;
+  left: 3vw;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(58px, 11vw));
+  justify-content: end;
+  gap: 5px;
+  pointer-events: none;
+}
+.touch-deck button,
+.touch-stick {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  border-radius: 22px;
+  border: 2px solid #7de7fa;
+  color: white;
+  background: #071929ce;
+  font: bold 13px system-ui;
+  min-height: 44px;
+}
+.touch-deck button:active {
+  background: #b45d08;
+}
+.touch-stick {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 26vh;
+  height: 26vh;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.touch-stick span {
+  border-radius: 50%;
+  background: #75e3f3;
+  width: 34%;
+  height: 34%;
+}
+.semantic-shell select[data-shell-key] {
+  font:
+    600 14px "Segoe UI",
+    sans-serif;
+}
+.semantic-shell label[for] {
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+  color: #b2dde8;
+}
+
+.siege-mode[data-shell-key="menu-expedition"] span {
+  font-size: 18px;
+}
+.semantic-shell .siege-mode:focus-visible {
+  box-shadow: inset 0 0 0 2px #fff1cf;
+}
+.siege-utility[data-selected="true"] small {
+  clip-path: none;
+  width: 157px;
+  height: auto;
+  margin: 0;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    10px/1.15 "Segoe UI",
+    sans-serif;
+  white-space: normal;
+  text-align: right;
+}

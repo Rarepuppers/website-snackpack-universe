@@ -1082,8 +1082,6 @@ test("hero gallery routes show the requested family and reject unknown heroes", 
 test("semantic menus activate once and restore focus on return", async ({ page }) => {
   const failures = watchRuntime(page);
   await page.goto("/play/last-bastion/");
-  await expect(page.getByRole("button", { name: "Start game", exact: true })).toBeFocused();
-  await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /QUICK DROP/ })).toBeFocused();
   expect(await page.evaluate(() => window.__shellState.screen)).toBe("menu");
   await page.getByRole("button", { name: /SETTINGS.*Audio/ }).click();
@@ -2077,4 +2075,105 @@ test.describe("final boss persistence fixture", () => {
     expect(saved.lastRunSummary).toEqual(pending.save.lastRunSummary);
   });
 
+});
+
+test("siege home and combat render with linked guest-safe saves", async ({ page }, info) => {
+  const failures = watchRuntime(page);
+  let remote = {revision:null};
+  const events = [];
+  await page.addInitScript(() => {
+    if (!sessionStorage.testInit) {
+      localStorage.sp_arcade_session = "test-only";
+      sessionStorage.testInit = "yes";
+    }
+  });
+  await page.route("**/me/**", async route => {
+    const input = route.request().postDataJSON();
+    if (input.action === "write") {
+      expect(input.revision).toBe(remote.revision);
+      expect(input.snapshot.settings).toBeUndefined();
+      remote = {revision: "one",snapshot:input.snapshot,updated:Date.now()};
+    } else if (input.action === "start") events.push(input.game);
+    await route.fulfill({json:remote,headers:{"Access-Control-Allow-Origin":"*"}});
+  });
+  await page.goto("/play/last-bastion/");
+  await page.getByRole("button",{name:"Link progress"}).click();
+  await Promise.all([page.waitForEvent("load"), page.getByRole("button",{name:"Enable cloud saves"}).click()]);
+  await expect(page.getByRole("button",{name:"Cloud saves",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:/QUICK DROP/}).waitFor();
+  await page.evaluate(() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  await page.screenshot({path:info.outputPath("home.png")});
+  await page.getByRole("button",{name:/QUICK DROP/}).click();
+  await page.getByLabel("Hero",{exact:true}).waitFor();
+  await page.screenshot({path:info.outputPath("hero.png")});
+  await page.getByRole("button",{name:/Deploy/i}).click();
+  await expect.poll(() => events).toEqual(["last-bastion"]);
+  await page.goto("/play/last-bastion/?screen=game&theme=bastion-standard");
+  await page.waitForFunction(() => window.__combatAccessibilityAudit);
+  await page.evaluate(() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  await page.screenshot({path:info.outputPath("combat.png")});
+  await page.evaluate(() => localStorage.removeItem("sp_arcade_session"));
+  await page.goto("/play/last-bastion/");
+  await expect(page.getByRole("button",{name:"Arcade sign in"})).toBeVisible();
+  expect(failures).toEqual([]);
+});
+
+test("a competing Arcade save cannot displace device progress without a choice", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.sp_arcade_session = "test-second-device";
+    if (!localStorage.getItem("last-bastion-save")) localStorage.setItem("last-bastion-save",
+      JSON.stringify({version:17,progress:{runsFinished:5,victories:1}}));
+  });
+  const remote = {revision:"new", updated:Date.now(), snapshot:{
+    version:17,progress:{runsFinished:24,victories:4},expedition:null,runHistory:[]}};
+  let writes = 0;
+  await page.route("**/me/bastion", async route => {
+    const input = route.request().postDataJSON();
+    if (input.action === "write") writes++;
+    await route.fulfill({status:input.action === "write" ? 409 : 200,
+      json:input.action === "write" ? {error:"Another device saved."} : remote});
+  });
+  await page.goto("/play/last-bastion/");
+  await page.getByRole("button",{name:"Link progress"}).click();
+  await expect(page.getByText(/Cloud · 24 runs/)).toBeVisible();
+  await page.getByRole("button",{name:"Use cloud save"}).click();
+  await expect(page.getByRole("button",{name:/RECORDS Runs 24/})).toBeVisible();
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(k => /^lb-profile-[0-9a-f]{64}$/.test(k));
+    const linked = JSON.parse(localStorage.getItem(key));
+    linked.progress.runsFinished++;
+    localStorage.setItem(key, JSON.stringify(linked));
+  });
+  await page.reload();
+  await page.getByRole("button",{name:"Compare saves"}).click();
+  await expect(page.getByText(/Linked device · 25 runs/)).toBeVisible();
+  await expect(page.getByText(/Cloud · 24 runs/)).toBeVisible();
+  expect(writes).toBe(1);
+  await page.getByRole("button",{name:"Switch to guest"}).click();
+  await expect(page.getByRole("button",{name:/RECORDS Runs 5/})).toBeVisible();
+});
+
+test("Expedition resume returns to the same saved map", async ({page}) => {
+  await page.goto("/play/last-bastion/?screen=map");
+  await page.waitForFunction(() => window.__expeditionState?.seed);
+  const seed = await page.evaluate(() => window.__expeditionState.seed);
+  await page.goto("/play/last-bastion/");
+  await page.getByRole("button",{name:/RESUME EXPEDITION/}).click();
+  await page.waitForFunction(expected => window.__expeditionState?.seed === expected,seed);
+});
+
+test("landscape input preview exposes movement and roll only when requested", async ({page}) => {
+  await page.setViewportSize({width:844,height:390});
+  await page.goto("/play/last-bastion/?screen=game&touch=1");
+  await page.waitForFunction(() => window.__combatAccessibilityAudit);
+  const stick = await page.locator(".touch-stick").boundingBox();
+  await page.mouse.move(stick.x + stick.width/2, stick.y + stick.height/2);
+  await page.mouse.down();
+  await page.mouse.move(stick.x + stick.width*.95, stick.y + stick.height/2);
+  await expect(page.locator(".touch-stick span")).toHaveCSS("transform", /matrix/);
+  await page.mouse.up();
+  await page.getByRole("button",{name:"Roll"}).click();
+  await page.goto("/play/last-bastion/?screen=game");
+  await page.waitForFunction(() => window.__combatAccessibilityAudit);
+  await expect(page.locator(".touch-stick")).toHaveCount(0);
 });

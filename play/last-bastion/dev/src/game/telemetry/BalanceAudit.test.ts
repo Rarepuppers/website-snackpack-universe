@@ -21,6 +21,10 @@ describe("BalanceAudit", () => {
     expect(summarizeBalanceAudit([row, { ...row, outcome: "victory" }, { ...row, outcome: "defeat" }])[0])
       .toMatchObject({ completed: 2, censored: 1, wins: 1, losses: 1, completedWinRate: 0.5 });
   });
+  it("leaves the first shop when no offer is affordable", () => {
+    const rows = runBalanceAudit({seeds:1, policies:["cautious"], maxSeconds:160});
+    expect(rows[0]!.outcome !== "censored" || rows[0]!.simulatedSeconds > 150).toBe(true);
+  });
   it("includes every implemented hero mechanics contract", () => {
     const rows = runBalanceAudit({ seeds: 1, policies: ["cautious"], maxSeconds: 0.1 });
     expect(rows.map(({ heroId }) => heroId)).toEqual(["marine", "medic", "assault", "tactician", "scout"]);

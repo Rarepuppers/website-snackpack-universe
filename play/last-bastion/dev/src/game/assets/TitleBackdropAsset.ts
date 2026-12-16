@@ -1,5 +1,5 @@
-import titleMenuBackdropUrl from "../../../../art/production-tests/ui-batch-title/title-menu-backdrop-v1-3840x2160.png";
-import titleMenuBackdropWebpUrl from "../../../../art/production-tests/ui-batch-title/title-menu-backdrop-v1-3840x2160.webp";
+import titleMenuBackdropUrl from "./siege.png";
+import titleMenuBackdropWebpUrl from "./siege.webp";
 import type { ImageAssetDefinition } from "./GameAssetManifest";
 import { runtimeImageUrl } from "./RuntimeImageFormat";
 

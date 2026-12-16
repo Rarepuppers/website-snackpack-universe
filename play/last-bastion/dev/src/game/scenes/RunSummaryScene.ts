@@ -78,10 +78,10 @@ export class RunSummaryScene extends Phaser.Scene {
 
     (window as unknown as { __runSummary?: object }).__runSummary = summary;
     const victory = summary.outcome === "victory";
-    this.add.rectangle(WIDTH / 2, 57, WIDTH - 84, 72, 0x0b121c, 0.8)
+    this.add.rectangle(WIDTH / 2, 56, WIDTH - 84, 84, 0x0b121c, 0.8)
       .setStrokeStyle(1, victory ? 0x68e4e8 : 0xff9a52, 0.7);
-    this.text(54, 32, debriefHeadline(summary), victory ? TEAL : ORANGE, "28px");
-    this.text(56, 70, `${victory ? "THE LINE HELD" : "THE LINE WAS OVERRUN"}  •  ${debriefModeLabel(summary)}  •  ${heroName(summary.heroId).toUpperCase()}  •  LEVEL ${summary.level}`, MUTED, "12px");
+    this.text(54, 23, debriefHeadline(summary), victory ? TEAL : ORANGE, "28px");
+    this.text(56, 58, `${victory ? "THE LINE HELD" : "THE LINE WAS OVERRUN"}  •  ${debriefModeLabel(summary)}  •  ${heroName(summary.heroId).toUpperCase()}  •  LEVEL ${summary.level}`, MUTED, "12px");
     if (summary.threatTier !== null) {
       const threat = threatTierDefinition(summary.threatTier);
       this.text(892, 70, `THREAT ${threat.tier}  ${threat.name}`, threat.tier > 0 ? ORANGE : TEAL, "10px", false, 1);
@@ -89,7 +89,7 @@ export class RunSummaryScene extends Phaser.Scene {
     const seedLabel = summary.provenance.combatSeed === null ? "SEED UNKNOWN" : `SEED ${summary.provenance.combatSeed}`;
     // The simulation version stays in Copy Run Details, where a bug report needs it.
     this.text(892, 82, seedLabel, MUTED, "8px", false, 1);
-    if (!victory && summary.defeatCause) this.text(56, 86, summary.defeatCause.toUpperCase(), ORANGE, "9px");
+    if (!victory && summary.defeatCause) this.text(56, 77, summary.defeatCause.toUpperCase(), ORANGE, "9px");
     if (summary.dailyKey) {
       this.text(892, 46, dailyStanding(summary.dailyKey, progress), TEAL, "11px", false, 1);
     } else if (summary.newBestWave || summary.newBestNodes) {
@@ -156,7 +156,10 @@ export class RunSummaryScene extends Phaser.Scene {
     ];
     const totalDamage = Object.values(summary.damageByWeapon).reduce((sum, damageValue) => sum + damageValue, 0);
     const minuteBars = compactMinuteBars(damagePerMinute(summary), 12);
-    if (minuteBars.length > 0) {
+    if (minuteBars.length === 1 && !victory) {
+      this.text(342, 294, "NEXT DROP", TEAL, "12px");
+      this.text(342, 318, "Keep moving. Roll through gaps before the swarm surrounds you.", IVORY, "12px").setWordWrapWidth(250);
+    } else if (minuteBars.length > 1) {
       this.text(342, 292, "DAMAGE / MINUTE", IVORY, "9px");
       const chartLeft = 342;
       const chartWidth = 268;
@@ -222,7 +225,7 @@ export class RunSummaryScene extends Phaser.Scene {
   }
 
   private addReturnControls(summary?: RunSummary, progress?: GameProgress): void {
-    const leave = () => { window.location.href = "?screen=title"; };
+    const leave = () => { window.location.href = "?flow=menu"; };
     if (!summary) {
       this.add.rectangle(WIDTH / 2, 498, 286, 42, 0x24384f, 0.96).setStrokeStyle(2, 0x68e4e8);
       this.text(WIDTH / 2, 486, "RETURN TO MAIN MENU", TEAL, "13px", true);
@@ -254,7 +257,8 @@ export class RunSummaryScene extends Phaser.Scene {
       if (summary.perkId) params.set("perk", summary.perkId);
       window.location.href = `?${params.toString()}`;
     };
-    const expedition = () => { window.location.href = "?screen=title&flow=character-select&mode=expedition"; };
+    const resume = createLocalSaveStore(window).load().expedition !== null;
+    const expedition = () => { window.location.href = resume ? "?screen=map" : "?screen=title&flow=character-select&mode=expedition"; };
     const copy = () => { void this.copyRunDetails(summary); };
     const shareText = summary.dailyKey
       ? dailyShareText({
@@ -273,7 +277,7 @@ export class RunSummaryScene extends Phaser.Scene {
     const actionDefinitions = [
       ...(retryUrl ? [{ label: summary.dailyKey ? "PLAY TODAY’S DAILY" : "RETRY THIS SEED", shortcut: "R", run: retry }] : []),
       { label: "NEW QUICK DROP", shortcut: "Q", run: quickDrop },
-      { label: "NEW EXPEDITION", shortcut: "N", run: expedition },
+      { label: resume ? "RESUME ROUTE" : "NEW EXPEDITION", shortcut: "N", run: expedition },
       { label: "COPY RUN DETAILS", shortcut: "C", run: copy },
       { label: shareText ? "COPY DAILY RESULT" : "COPY GAME LINK", shortcut: "L", run: copyLink },
       { label: "MORE GAMES", shortcut: "G", run: moreGames },

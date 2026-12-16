@@ -51,9 +51,10 @@ describe("GameAssetManifest", () => {
       "arena-obstacle-v1": 8,
       "combat-effects-v1": 20,
       "pickups-v1": 4,
+      "hangar-deck": 1,
       "hud-panels-v1": 6,
     } as const;
-    expect(GAME_ASSET_MANIFEST).toHaveLength(215);
+    expect(GAME_ASSET_MANIFEST).toHaveLength(216);
     for (const [id, frameCount] of Object.entries(expectedFrames)) {
       const asset = GAME_ASSETS[id as keyof typeof GAME_ASSETS];
       expect(asset.kind).toBe("spritesheet");

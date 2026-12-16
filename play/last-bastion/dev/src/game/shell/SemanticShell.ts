@@ -1,3 +1,4 @@
+import { accountLabel, openArcade } from "../save/ArcadeSave";
 import { ROSTER } from "./ScreenFlow";
 import { heroDefinition, isHeroId } from "../hero/HeroCatalog";
 import { PERK_CATALOG } from "../perks/perkCatalog";
@@ -40,6 +41,7 @@ interface ShellActions {
 
 export interface SemanticShellView {
   state: ShellState;
+  expedition: { clearedNodeIds: number[] } | null;
   progress: GameProgress;
   saved: boolean;
   saveFailed: boolean;
@@ -143,20 +145,26 @@ export class SemanticShell {
       text("heading", "LAST BASTION", 0, 140, 960, 65, "h1").className = "semantic-title";
       button("start", "Start game", 358, 294, 244, 72, () => this.actions.intent("confirm")).className = "semantic-start";
     } else if (state.screen === "menu") {
-      text("heading", "LAST BASTION", 70, 30, 330, 38, "h1");
+      text("heading", "LAST BASTION", 43, 56, 425, 140, "h1").className = "siege-wordmark";
+      text("tagline", "HOLD THE LINE", 49, 32, 360, 18).className = "siege-tag";
+      text("mission", "Survive the swarm. Build your arsenal. Defend the last gate.", 48, 214, 335, 58).className = "siege-mission";
+      text("shade", "", 0, 268, 960, 272).className = "siege-shade";
       state.menuCards.forEach((card, index) => {
-        const el = button(`menu-${card.id}`, "", 90 + (index % 3) * 264, 100 + Math.floor(index / 3) * 84, 252, 72,
+        const el = button(`menu-${card.id}`, "", 46 + (index % 3) * 292, index < 3 ? 295 : 410 + (Math.floor(index / 3) - 1) * 35, 282, index < 3 ? 98 : 31,
           () => this.actions.activate(index));
         // Reuse these children too: click/focus remain on the actual button.
         if (!el.firstElementChild) el.innerHTML = "<span></span><small></small>";
-        el.firstElementChild!.textContent = card.label;
-        el.lastElementChild!.textContent = menuCardSubtitle(card, view.progress, view.saved, localDayKey(Date.now()));
-        el.className = "semantic-menu-card";
+        const resume = card.id === "expedition" && view.expedition;
+        el.firstElementChild!.textContent = resume ? "RESUME EXPEDITION" : card.label;
+        el.lastElementChild!.textContent = resume ? "Column " + resume.clearedNodeIds.length + " of 8  •  Continue route" : menuCardSubtitle(card, view.progress, view.saved, localDayKey(Date.now()));
+        el.className = index < 3 ? "semantic-menu-card siege-mode" : "semantic-menu-card siege-utility";
         el.dataset.selected = String(index === state.menuIndex);
         el.onfocus = () => this.actions.select(index);
       });
       selectedKey = `menu-${state.menuCards[state.menuIndex]!.id}`;
-      button("back", "Back", 825, 496, 84, 28, () => this.actions.intent("back"));
+      if (window.SPAccount) button("account", accountLabel(), 665, 492, 167, 28, openArcade).className = "siege-account";
+      text("keys", "WASD / Arrows   Move      Enter   Select      Esc   Back", 46, 504, 550, 24).className = "siege-keys";
+      button("back", "Back", 844, 492, 68, 28, () => this.actions.intent("back")).className = "siege-back";
     } else if (state.screen === "armory") {
       const entry = ARMORY_NODES[state.armoryIndex]!;
       const owned = state.purchasedArmoryNodeIds.includes(entry.id);
@@ -216,7 +224,7 @@ export class SemanticShell {
         selectedKey = view.characterLoadFailed ? "retry" : "back";
       } else if (state.screen === "character-select") {
         chooser("rosterIndex", "Hero", ROSTER.map(entry => `${entry.name}${entry.status !== "playable" ? " — In development" : isHeroId(entry.id) && isHeroDeploymentUnlocked(entry.id, state.purchasedArmoryNodeIds) ? "" : " — Locked"}`), 70, 420, 320);
-        const dossier = text("dossier", isHeroId(hero.id) ? heroDossierCopy(heroDefinition(hero.id), heroUnlocked, true) : "Hero unavailable.", 445, 90, 440, 200);
+        const dossier = text("dossier", isHeroId(hero.id) ? heroDossierCopy(heroDefinition(hero.id), heroUnlocked, false) : "Hero unavailable.", 445, 90, 440, 200);
         dossier.className = "semantic-dossier"; dossier.tabIndex = 0; dossier.dataset.nativeScroll = "true";
         dossier.setAttribute("role", "region"); dossier.setAttribute("aria-label", "Hero abilities and starting equipment");
         chooser("perkIndex", "Starting perk", PERK_CATALOG.map(entry => `${entry.name}${state.unlockedPerkIds.includes(entry.id) ? "" : " — Locked"}`), 445, 305, 440);

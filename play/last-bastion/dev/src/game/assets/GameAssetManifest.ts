@@ -1,3 +1,4 @@
+import hangarUrl from "./hangar-deck.png";
 import floorKitUrl from "../../../../art/production-tests/bastion-floor-kit/floor-kit-runtime.png";
 import decalKitUrl from "../../../../art/production-tests/bastion-floor-kit/decal-kit-runtime.png";
 import floorPilotAUrl from "../../../../art/production-tests/bastion-floor-pilot/floor-pilot-a-runtime.png";
@@ -299,6 +300,7 @@ export type GameAssetId =
   | "bastion-floor-pilot-a"
   | "bastion-floor-pilot-b"
   | "bastion-scuff-pilot"
+  | "hangar-deck"
   | "arena-floor-v1"
   | "arena-boundary-v1"
   | "arena-obstacle-v1"
@@ -553,6 +555,7 @@ export const GAME_ASSET_MANIFEST: readonly GameAssetDefinition[] = Object.freeze
   sheet("bastion-floor-pilot-a", floorPilotAUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-floor-pilot-b", floorPilotBUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-scuff-pilot", floorScuffUrl, 64, 64, 1, 0.5, 0.5, 256, 256),
+  sheet("hangar-deck", hangarUrl, 512, 512, 1, 0.5, 0.5, 768, 768),
   sheet("arena-floor-v1", arenaFloorSheetUrl, 64, 64, 6, 0.5, 0.5),
   sheet("arena-boundary-v1", arenaBoundarySheetUrl, 64, 64, 8, 0.5, 0.5),
   sheet("arena-obstacle-v1", arenaObstacleSheetUrl, 96, 96, 8, 0.5, 0.5),

@@ -1,3 +1,5 @@
+See [the December browser relaunch](RELAUNCH.md) for the current candidate and verification. The October plan below is the historical baseline.
+
 # Last Bastion — current plan
 
 **Updated:** 17 October 2026

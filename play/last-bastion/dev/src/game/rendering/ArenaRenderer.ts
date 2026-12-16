@@ -34,6 +34,7 @@ export function renderArena(
 
   if (productionArt) {
     renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
+    if (theme.floorTexture === "hangar-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
     renderAmbientDecals(scene, columns, rows, tilePixels, theme);
     if (theme.readabilityWashAlpha > 0) {
       scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, 0x071019, theme.readabilityWashAlpha)
@@ -261,5 +262,29 @@ function renderPlaceholderArena(
       .setName(`arena-obstacle:${obstacle.id}`)
       .setStrokeStyle(debugCollision ? 3 : 2, debugCollision ? 0xff3d55 : colors.edge)
       .setDepth(worldDepth(obstacle.y + obstacle.height));
+  }
+}
+
+// Painted markings stay below pickups, attacks and interactive objects.
+function renderLandingBay(scene: Phaser.Scene, width: number, height: number, tile: number): void {
+  const deck = scene.add.graphics().setDepth(-19);
+  const cx = width / 2, cy = height / 2;
+  deck.lineStyle(3, 0x90c7d6, .18).strokeCircle(cx, cy, tile * 3);
+  deck.lineStyle(1, 0x90c7d6, .24).strokeCircle(cx, cy, tile * 3.25);
+  for (const side of [-1, 1]) {
+    const x = cx + side * tile * 5;
+    deck.fillStyle(0x80aabb, .14).fillRect(x, 0, 3, height);
+    for (let y = tile; y < height; y += tile * 4) {
+      deck.fillStyle(0xe2a352, .23);
+      for (let i = 0; i < 5; i++) {
+        const sy = y + i * 12;
+        deck.beginPath().moveTo(x, sy).lineTo(x+14, sy-7).lineTo(x+14, sy-1).lineTo(x, sy+6).closePath().fillPath();
+      }
+    }
+  }
+  for (let i=0; i<12; i++) {
+    const angle = i * Math.PI / 6;
+    const x = Math.cos(angle) * tile, y = Math.sin(angle) * tile;
+    deck.lineStyle(5, 0x9ab5c0, .22).lineBetween(cx + x*2.8, cy + y*2.8, cx + x*3, cy + y*3);
   }
 }

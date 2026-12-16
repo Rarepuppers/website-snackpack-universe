@@ -1,3 +1,5 @@
+import { TouchDeck } from "../input/TouchDeck";
+import { reportArcade } from "../save/ArcadeSave";
 import Phaser from "phaser";
 import { registerMarineHelmet } from "../rendering/MarineHelmetRegistration";
 import { playerFunnel } from "../telemetry/PlayerFunnelRuntime";
@@ -163,6 +165,7 @@ export class PrototypeScene extends Phaser.Scene {
   private marineSprite: Phaser.GameObjects.Sprite | null = null;
   private marineHelmetSprite: Phaser.GameObjects.Sprite | null = null;
   private marineRimSprite: Phaser.GameObjects.Sprite | null = null;
+  private touchDeck?: TouchDeck;
   private controls!: KeyboardMouseInput;
   private moveRightBinding = "KeyD";
   private assetLoadFailed = false;
@@ -187,7 +190,6 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly startingWeaponIds = this.stressProfile === null ? readStartingWeaponIds() : null;
   private readonly startingWeaponCount = this.stressProfile ?? this.startingWeaponIds?.length ?? readStartingWeaponCount();
   private readonly useMarineArt = readMarineArtPreview();
-  private readonly useMarineHelmet = this.useMarineArt && readMarineHelmetPreview();
   private readonly readabilityRims = readReadabilityRims();
   private readonly showDebug = readDebugMode();
   private readonly uraniumLab = readUraniumLab();
@@ -212,6 +214,7 @@ export class PrototypeScene extends Phaser.Scene {
       this.saveStore.load().progress.purchasedArmoryNodeIds,
     ), this.transformationPreview, this.runSeed,
   );
+  private readonly useMarineHelmet = this.useMarineArt && readMarineHelmetPreview(this.simulation.snapshot().heroId);
   private readonly enemyViews = new Map<number, EnemyView>();
   private readonly enemyRimViews = new Map<number, Phaser.GameObjects.Sprite>();
   private readonly eliteMarkerViews = new Map<number, Phaser.GameObjects.Graphics>();
@@ -370,6 +373,7 @@ export class PrototypeScene extends Phaser.Scene {
     // routes are review tools, and counting a developer's scenario check as a
     // player starting a run would corrupt the one number being measured.
     if (this.isRecordableRun(this.simulation.snapshot())) {
+      if (!this.expeditionContext && !new URLSearchParams(location.search).has("expedition")) reportArcade("start");
       playerFunnel().runStarted(this.funnelMode());
     }
     if (new URLSearchParams(window.location.search).get("expedition") === "1" && !this.expeditionContext) {
@@ -389,7 +393,8 @@ export class PrototypeScene extends Phaser.Scene {
     const shadow = this.useMarineArt
       ? this.add.sprite(0, 10, "combat-effects-v1", 0).setScale(0.62)
       : this.add.ellipse(0, 10, 34, 16, 0x05080c, 0.55);
-    const playerLayers: Phaser.GameObjects.GameObject[] = [shadow];
+    const beacon = this.add.ellipse(0, 11, 46, 18, 0x051823, 0.44).setStrokeStyle(2, 0x72ebff, 0.92);
+    const playerLayers: Phaser.GameObjects.GameObject[] = [shadow, beacon];
     if (this.useMarineArt) {
       const heroId = this.simulation.snapshot().heroId;
       const heroBodyAsset = heroId === "medic"
@@ -549,6 +554,7 @@ export class PrototypeScene extends Phaser.Scene {
     }
     this.createFenceViews();
 
+    if (new URLSearchParams(location.search).get("touch") === "1") this.touchDeck = new TouchDeck();
     this.controls = new KeyboardMouseInput(this, controls, this.gamepadTuning());
     // Separate Key instances from the combat adapter so menu navigation gets
     // its own JustDown edges without stealing the gameplay bindings.
@@ -610,6 +616,7 @@ export class PrototypeScene extends Phaser.Scene {
   private removeFocusPauseListeners(): void {
     window.removeEventListener("blur", this.onWindowBlur);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    this.touchDeck?.destroy();
     this.pauseOverlay?.destroy();
     this.saveRecovery.destroy();
     this.eventFeed?.destroy();
@@ -804,7 +811,8 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
     const deltaSeconds = Math.min(deltaMilliseconds / 1000, 0.05);
-    const intent = this.withAimAssist(this.controls.read(this.player));
+    const baseIntent = this.withAimAssist(this.controls.read(this.player));
+    const intent = this.touchDeck?.read(baseIntent, this.isPaused || !!this.lastSnapshot.pendingDecision) ?? baseIntent;
     const inputDevice = this.controls.activeInputDevice;
     this.hud.setInputDevice(inputDevice);
     this.pauseOverlay.setInputDevice(inputDevice);
@@ -1306,6 +1314,7 @@ export class PrototypeScene extends Phaser.Scene {
         return;
       }
       if (this.isRecordableRun(snapshot)) {
+        if (snapshot.status === "victory") reportArcade("win");
         playerFunnel().runEnded(snapshot.runMetrics.defeatCause === "Run abandoned" ? "abandoned" : snapshot.status, snapshot.waveNumber, this.funnelMode());
         const summary = this.summaryFromSnapshot(snapshot, "quick-drop", 0, snapshot.runMetrics);
         const before = this.saveStore.load();
@@ -1374,6 +1383,7 @@ export class PrototypeScene extends Phaser.Scene {
       metrics: completed.state.metrics,
     });
     if (completed.state.currentNodeId === completed.map.bossNodeId) {
+      reportArcade("win");
       playerFunnel().runEnded("victory", completed.map.columns, "expedition");
       const summary = this.summaryFromSnapshot(
         snapshot,
@@ -4605,9 +4615,9 @@ function readPerkPreview(): PerkId | null {
   return isPerkId(perk) ? perk : null;
 }
 
-function readMarineHelmetPreview(): boolean {
+function readMarineHelmetPreview(hero: HeroDefinition["id"]): boolean {
   const params = new URLSearchParams(window.location.search);
-  return params.get("hero") !== "tactician" && params.get("hero") !== "scout" && params.get("helmet") !== "0";
+  return hero !== "tactician" && hero !== "scout" && params.get("helmet") !== "0";
 }
 
 function normalizeDirection(x: number, y: number): { x: number; y: number } {
