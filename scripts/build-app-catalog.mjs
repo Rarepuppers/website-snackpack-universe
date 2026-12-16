@@ -4,6 +4,8 @@ import { buildPicks } from './build-app-picks.mjs';
 const read = path => fs.readFileSync(path, 'utf8').replaceAll('\r\n','\n');
 const groups = JSON.parse(read('data/app-picks.json'));
 const genres = JSON.parse(read('data/app-genres.json'));
+const activities = JSON.parse(read('data/activity-guides.json'));
+const recommendations = JSON.parse(read('data/app-recommendations.json'));
 const check = process.argv.includes('--check');
 const origin = 'https://www.snackpackuniverse.com';
 const counts = JSON.parse(read('data/game-counts.json')).brainGames;
@@ -14,6 +16,12 @@ const catalog = JSON.parse(read('data/app-catalog.json').replace(/\{(vol\w+)\}/g
 const apps = catalog.filter(a => !a.comingSoon);
 const upcoming = catalog.filter(a => a.comingSoon);
 const esc = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+for (const app of apps) {
+  const entry = recommendations[app.slug];
+  if (!entry?.[0] || !entry[1]?.startsWith('for ')) throw Error('Missing recommendation for '+app.slug);
+}
+const pickBadge = a => `<span class="pick-badge">${esc(recommendations[a.slug][0])}</span>`;
+const recommend = a => esc('We recommend '+a.name+' '+recommendations[a.slug][1]);
 const img = a => '/apps/' + a.slug + '/' + a.image;
 const playUrl = a => 'https://play.google.com/store/apps/details?id=com.snackpackuniverse.' + a.play;
 const bySlug = slug => catalog.find(a => a.slug === slug);
@@ -73,7 +81,7 @@ const promise = `<section class="shell studio-promise">
 const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.comingSoon?' data-upcoming':''} data-category="${a.category}" aria-labelledby="title-${a.slug}">
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
-    <h2 id="title-${a.slug}">${esc(a.name)}</h2>
+    ${a.comingSoon?'':pickBadge(a)}<h2 id="title-${a.slug}">${esc(a.name)}</h2>
     ${a.comingSoon?'':'<p class="shop-terms">'+esc(genres[a.slug][0])+' · '+esc(genres[a.slug][1])+'</p>'}
     <p>${esc(a.pitch)}</p>
   </a>
@@ -124,7 +132,8 @@ for (const a of apps) {
   const existingQR = [...html.matchAll(/qr-code-[a-z0-9-]+\.png/g)].map(([image])=>image.endsWith('-ios.png')?'apple':'play');
   const codes = ['apple','play'].filter(key=>a[key] && !existingQR.includes(key));
   const offer = `<div class="shop-offer" data-app="${a.slug}">
-  <p class="lead">${esc(a.pitch)}</p>
+  ${pickBadge(a)}
+  <p class="lead">${recommend(a)}</p>
   <p class="shop-terms">Free to start. No ads. No subscriptions.</p>
   ${buttons(a,'product')}
   ${a.previews ? '<div class="shop-preview">'+a.previews.map(src=>`<img src="./${src}" alt="" decoding="async">`).join('')+'</div>':''}
@@ -138,10 +147,12 @@ for (const a of apps) {
   const peers=members.map(bySlug).filter(b=>b!==a && ((b.play&&a.play)||(b.apple&&a.apple)));
   const related=[...new Set([...peers,...apps.filter(b=>b!==a && b.category===a.category && ((b.play&&a.play)||(b.apple&&a.apple)))])];
   const links=[...related,...apps.filter(b=>b!==a && !related.includes(b) && (a.apple?b.apple:b.play))].slice(0,2);
+  const also = Object.entries(activities).filter(([,g])=>g.picks[a.slug]);
   const more = `<div class="shell shop-end">
   <h2>${esc(question)}</h2>
   <p>${esc(answer)}</p>
   <p><a class="text-link" href="/guides/${guide}/">Staff picks · ${esc(title)} →</a></p>
+  ${also.length ? '<div class="shop-links">'+also.map(([slug,g])=>'<a href="/guides/'+slug+'/">'+esc(g.title)+' →</a>').join(' ')+'</div>' : ''}
   <strong>Get ${esc(a.name)} free</strong>
   ${buttons(a,'product')}
   ${codes.map(key=>`<div class="shop-qr"><img width="108" height="108" src="/assets/qrcodes/${a.slug}-${key}.svg" alt="" loading="lazy">Scan to open ${key==='apple'?'the App Store':'Google Play'}</div>`).join('')}
@@ -173,7 +184,7 @@ const directoryNotes = catalog.map(a => {
   const summary = a.searchDescription || [a.pitch, !a.comingSoon && a.free].filter(Boolean).join(' ');
   return `- [${a.name}](${origin}/apps/${a.slug}/) (${availability}). ${summary}`;
 });
-const picks = buildPicks({apps, groups, genres, read, save, esc, img, origin, insert});
+const picks = buildPicks({apps, groups, activities, badge:pickBadge, recommend, genres, read, save, esc, img, origin, insert});
 const notes = read('llms.txt');
 const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
 if (!section.test(notes)) throw Error('Missing llms.txt app directory');

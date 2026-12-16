@@ -1,0 +1,87 @@
+{
+  "relaxing-mobile-games": {
+    "title": "Relaxing mobile games to play at your own pace",
+    "intro": "We recommend Neat Pack for a quiet puzzle without a timer. If you prefer clearing a scene to fitting pieces together, try Zen play in Tabletop Hole.",
+    "question": "Which game lets me take as long as I like from the start?",
+    "answer": "Choose Neat Pack. You can turn a tricky piece several ways before placing it. In Tabletop Hole, finish a level first to unlock its Zen option.",
+    "picks": {
+      "neat-pack": "Start with Morning Bento. Leave a small gap on purpose, then rotate the last snack to see how many ways it fits.",
+      "tabletop-hole": "For the pleasure of leaving a spotless table, revisit a cleared level in Zen and look for every last sprinkle."
+    }
+  },
+  "ad-free-mobile-games": {
+    "title": "Ad-free mobile games you can try before paying",
+    "intro": "We recommend Pantry Ramparts for strategy without ad breaks. For a quicker start, try dodging crumbs in Tilt Survivors or clearing a table in Tabletop Hole.",
+    "question": "Do I have to buy an upgrade to remove ads?",
+    "answer": "No. The free modes already have no ads. A purchase adds content in that app. Check the free and paid sections below each game before choosing one.",
+    "picks": {
+      "pantry-ramparts": "Our pick if you like replaying a challenge. Try two different routes through the same free battle and compare where enemies get through.",
+      "tilt-survivors": "Choose this for instant retries. Try the same table with tilt and touch to see which gives you finer control.",
+      "tabletop-hole": "Pick this if you like a run of levels. Start in Bakery Hills and try the first table again in Zen after you clear it."
+    }
+  },
+  "offline-games-for-flights": {
+    "title": "Offline games for long flights",
+    "intro": "We recommend Brain Games Vol 1 for a long flight because you can switch puzzles without Wi-Fi. For a single quiet activity on a tray table, choose Neat Pack.",
+    "question": "What should I check before boarding?",
+    "answer": "Install the app, open the game you want and complete any purchase or restore while connected. Switch to airplane mode and try a round before you leave home.",
+    "picks": {
+      "snackpack-brain-games": "For a long stretch in the air, alternate a hand of Solitaire with a number puzzle. Both work offline on Android and iOS.",
+      "neat-pack": "For interruptions during boarding or meal service, choose a bento puzzle. There is no countdown while you decide where to put a piece.",
+      "snack-stacker": "On Android, try this for a score challenge between flights. Compare your best stack before and after the next leg."
+    }
+  },
+  "learning-apps-by-age": {
+    "title": "Recommended learning apps by age",
+    "intro": "For ages 3–6 we recommend SnackPack ABC for first letters. For older children, choose a maths story or a guided challenge based on what they can already do.",
+    "question": "What if my child is between two age groups?",
+    "answer": "Use the activity as the deciding factor. A child who likes sharing objects into equal groups can start with a fractions story. A child ready to explain several steps can try a guided maths problem.",
+    "picks": {
+      "snackpack-1-abcs-alphabet": "Ages 3–6 · Start with one letter and find it on a sign during your next walk. Try the first reader together when the letters feel familiar.",
+      "snackpack-4-math-arithmetic": "Ages 5–11 · Choose this for story-led addition, subtraction and fractions. Pause before the answer and let your child draw what happens next.",
+      "snackpack-7-mathematics": "Ages 8–12 · Choose this for guided Years 3–6 practice. Work through an example and ask which step would change if the numbers were different."
+    }
+  },
+  "quiet-evening-games": {
+    "title": "Quiet games for the end of the day",
+    "intro": "We recommend one bento puzzle in Neat Pack for an evening with a clear stopping point. For a familiar routine, choose a single deal of Solitaire.",
+    "question": "How can I keep an evening game short?",
+    "answer": "Decide on the finish line before opening the app. Put the lid on one lunchbox or play one deal, then leave the next challenge for tomorrow.",
+    "picks": {
+      "neat-pack": "Choose a familiar box and try a different arrangement. The last piece gives you a natural place to finish.",
+      "snackpack-brain-games": "Choose Solitaire if you like a familiar set of rules. Play one deal and stop when it ends, whether you win or run out of moves."
+    }
+  },
+  "homeschool-learning-apps": {
+    "title": "Homeschool apps for hands-on lessons",
+    "intro": "We recommend Earth Science for a lesson built around evidence. For younger learners, use a garden observation or a simple counting activity to connect the screen with home.",
+    "question": "How can I tell what my child understood?",
+    "answer": "Ask for one prediction, one observation and one explanation. Let your child respond with a drawing, a few words or a demonstration using objects from home.",
+    "picks": {
+      "snackpack-8-earth-science": "Years 4–8 · Before the quiz, write down a prediction. After the expedition, point to the observation that supports it or changes your mind.",
+      "snackpack-13-garden-world": "For a nature journal, sketch one plant in the game. Compare its shape with a plant nearby and draw one visitor you might expect.",
+      "snackpack-2-123s-counting": "For a first counting lesson, choose a number card and set out that many spoons. Spread the spoons farther apart and count them again."
+    }
+  },
+  "family-games-to-play-together": {
+    "title": "Family games to take turns on one device",
+    "intro": "We recommend Who’s Hiding? for a shared search on iPhone or iPad. On Android or iOS, try taking turns as the driver and navigator in Snack Haul.",
+    "question": "Do these activities need a multiplayer mode?",
+    "answer": "No. These are ways to share a single-player game in the same room. Pass the device between turns or give one person the controls and let the other suggest the next move.",
+    "picks": {
+      "whos-hiding": "One person spots a character and gives three clues. Start with a colour, add a nearby object and save the location for last.",
+      "snack-haul": "Have the navigator call out the next hill while the driver watches the load. Swap after a delivery and see who can bring more cargo home.",
+      "neat-pack": "Let one player choose a piece and the other decide where to put it. Swap jobs after each placement."
+    }
+  },
+  "physics-games-for-mobile": {
+    "title": "Physics games for truck drivers and puzzle fans",
+    "intro": "We recommend Snack Haul if you like testing how speed affects a load. Choose Snack Stacker if you prefer watching a single drop change a whole pile.",
+    "question": "What makes these physics challenges different?",
+    "answer": "In Snack Haul you keep adjusting speed as the road changes. In Snack Stacker you choose a drop position, then watch how pieces settle before planning your next move.",
+    "picks": {
+      "snack-haul": "Try the same hill twice with the same load. Ease off before the crest on the second run and compare how high the cargo bounces.",
+      "snack-stacker": "Try landing a snack just off centre above a matching pair. Watch where the merged piece settles and how that changes the next opening."
+    }
+  }
+}
