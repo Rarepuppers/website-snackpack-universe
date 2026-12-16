@@ -7,6 +7,12 @@ import { expeditionNodeById, type ExpeditionMapData, type ExpeditionNode } from 
 
 
 
+/** Convoy logistics credit. A stop pays once and stays below a full battle. */
+export function convoyServiceXP(kind: ExpeditionNode["type"], column: number): number {
+  if (kind === "liberation") return 10*column;
+  return kind === "supply-depot" || kind === "weapon-cache" ? 16*column : 0;
+}
+
 export const CAMPAIGN_SAFE_NODE_SCRAP = 15;
 export const CAMPAIGN_TIMED_WAVE_KILL_FRACTION = 0.7;
 
@@ -94,6 +100,7 @@ export function projectCampaignRoutes(map: ExpeditionMapData, tier: import("./Th
 
     for (const node of route) {
       const encounter = expeditionEncounterForNode(map.seed, node, tier);
+      if (node.chartVersion === 2) projectedExperience += convoyServiceXP(node.type,node.column);
       guaranteedScrap += campaignNodeClearScrap(node.type, node.column);
       if (node.type === "elite") guaranteedScrap += rankDefeatScrap(15, node.column);
       if (node.type === "mini-boss") guaranteedScrap += rankDefeatScrap(40, node.column);
@@ -118,6 +125,8 @@ export function projectCampaignRoutes(map: ExpeditionMapData, tier: import("./Th
             wave.directorWaveIndex,
             wave.timerEndsWave,
             encounter.kind === "combat",
+            wave.spawnCadenceMultiplier,
+            encounter.chartVersion === 2 ? encounter.themeId : undefined,
           );
           const rawExperience = density.plans.reduce((sum, spawn) => {
             if (spawn.rank === "elite") {

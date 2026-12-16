@@ -12,7 +12,7 @@ try {
     const levels = [], bosses = {};
     let largeGaps = 0;
     for (let seed = 1; seed <= 1000; seed++) {
-      const { map } = startExpeditionRun(seed, tier, true);
+      const { map } = startExpeditionRun(seed, tier, true, 2);
       const boss = expeditionEncounterForNode(seed, map.nodes.at(-1), tier).bossKind;
       bosses[boss] = (bosses[boss] ?? 0) + 1;
       const rows = projectCampaignRoutes(map, tier);

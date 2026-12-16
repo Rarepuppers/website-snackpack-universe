@@ -20,6 +20,7 @@ export type ExpeditionEncounterKind =
 export type ExpeditionObjectiveMode = "escort" | "deny" | "collect";
 
 export interface ExpeditionEncounterDescriptor {
+  chartVersion?: 2;
   nodeId: number;
   kind: ExpeditionEncounterKind;
   column: number;
@@ -93,9 +94,10 @@ export function expeditionEncounterForNode(
   const eventId = node.type === "shrine" || node.type === "event"
     ? selectEncounterEvent(node.type as EncounterEventKind, seed, node.column)?.id ?? null
     : null;
-  const waves = buildExpeditionWavePlan(node.type, node.column, eliteKind, miniBossKind, threatTier);
+  const waves = buildExpeditionWavePlan(node.type, node.column, eliteKind, miniBossKind, threatTier, node.chartVersion);
   const objectiveMode = objectiveModeForNode(seed, node);
   return {
+    chartVersion: node.chartVersion,
     nodeId: node.id,
     kind: node.type,
     column: node.column,
@@ -115,6 +117,11 @@ export function expeditionEncounterForNode(
 
 /** Roughly one in four eligible mid-run combat nodes gains a visible movement objective. */
 export function objectiveModeForNode(seed: number, node: ExpeditionNode): ExpeditionObjectiveMode | null {
+  if (node.objective !== undefined) return node.objective;
+  if (node.chartVersion === 2 && node.column === 1) {
+    // The centre is a conventional opening for first-time players.
+    return node.lane === 0 ? "escort" : node.lane === 4 ? "collect" : null;
+  }
   if (node.type !== "combat" || node.column < 2 || node.column > 6 || seed % 4 !== 0) return null;
   return (["escort", "deny", "collect"] as const)[Math.floor(seed / 4) % 3]!;
 }
@@ -139,6 +146,7 @@ export function ambushEncounterForNode(
   const seed = mixSeed(mapSeed, node.id, node.column);
   const budget = Math.max(20, Math.floor(threatBudget));
   return {
+    chartVersion: node.chartVersion,
     nodeId: node.id,
     kind: "combat",
     column: node.column,

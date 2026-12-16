@@ -34,7 +34,7 @@ export function renderArena(
 
   if (productionArt) {
     renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
-    if (theme.floorTexture === "hangar-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
+    if (theme.floorTexture === "hangar-deck" || theme.floorTexture === "convoy-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
     renderAmbientDecals(scene, columns, rows, tilePixels, theme);
     // Subdue the high-frequency seams of legacy floor sets below hazards.
     if (!theme.floorTileSpan) {
@@ -45,6 +45,7 @@ export function renderArena(
         .setDepth(-16);
     }
     renderAuthoredBoundaries(scene, columns, rows, tilePixels, widthPixels, heightPixels, theme);
+    renderSectorArchitecture(scene, widthPixels, heightPixels, tilePixels, theme);
     renderHazards(scene, arena, pixelsPerMetre);
     renderAuthoredObstacles(scene, arena, pixelsPerMetre, debugCollision, theme);
     return;
@@ -120,7 +121,7 @@ function renderAuthoredFloor(
     const span = theme.floorTileSpan;
     for (let row = 0; row < rows; row += span) for (let column = 0; column < columns; column += span) {
       const hash = ((column * 73856093) ^ (row * 19349663)) >>> 0;
-      const frames = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7];
+      const frames = theme.floorTexture === 'convoy-deck' ? [0,0,0,1,1,2,3,4,5,6,7,0,0] : [0,0,0,1,1,2,3,4,5,6,7];
       const frame = frames[hash % frames.length]!;
       const sprite = scene.add.sprite(column * tilePixels, row * tilePixels, theme.floorTexture, frame)
         .setOrigin(0).setDisplaySize(span * tilePixels, span * tilePixels).setDepth(-20).setTint(theme.floorTint);
@@ -299,5 +300,51 @@ function renderLandingBay(scene: Phaser.Scene, width: number, height: number, ti
     const angle = i * Math.PI / 6;
     const x = Math.cos(angle) * tile, y = Math.sin(angle) * tile;
     deck.lineStyle(5, 0x9ab5c0, .22).lineBetween(cx + x*2.8, cy + y*2.8, cx + x*3, cy + y*3);
+  }
+}
+
+/** Signs stay inside the existing wall footprint. Shadows are below pickups and hazards. */
+function renderSectorArchitecture(scene: Phaser.Scene, w: number, h: number, tile: number, theme: ArenaTheme): void {
+  const hive = ["alien-hive","toxic-bloom","surface-frontier"].includes(theme.id);
+  const foundry = ["machine-foundry","emberfall","bastion-logistics"].includes(theme.id);
+  const vault = ["containment-underworld","science-wing"].includes(theme.id);
+  const accent = hive ? 0xb8e186 : foundry ? 0xffad62 : vault ? 0xc5a3f4 : 0x71cbd4;
+  const floor = scene.add.graphics().setDepth(-15);
+  const trim = scene.add.graphics().setDepth(82);
+  for (const side of [0,1]) {
+    const y = side*h, dir = side ? -1 : 1;
+    for (let i=0;i<6;i++) {
+      const d = tile*(.8+i*.14);
+      floor.fillStyle(0x030918,.055).fillRect(0,side ? h-d : 0,w,d);
+      floor.fillRect(side ? w-d : 0,0,d,h);
+    }
+    // Recessed ribs, copper fasteners and orientation lights at corners.
+    for (let x=tile; x<w-tile/2; x+=tile*3) {
+      const cy = y+dir*tile*.27;
+      if (hive) {
+        for (let j=0;j<4;j++) {
+          const r=tile*(.13+.042*j);
+          trim.fillStyle(0x182b2b,.94).fillEllipse(x+j*tile*.21,cy,2*r,r*1.55);
+          trim.lineStyle(1,accent,.39).strokeEllipse(x+j*tile*.21,cy,2*r,r*1.55);
+        }
+      } else {
+        trim.fillStyle(0x081621,.97).fillRoundedRect(x-tile*.44,cy-tile*.21,tile*.88,tile*.42,3);
+        trim.lineStyle(1,0x7c9499,.85).lineBetween(x-tile*.4,cy+dir*tile*.17,x+tile*.4,cy+dir*tile*.17);
+        for(let j=-2;j<=2;j++) trim.fillStyle(j===0 ? accent : 0x426070,.9).fillRect(x+j*tile*.14,cy-tile*.13,tile*.065,tile*.26);
+      }
+    }
+    const cx=w/2, cy=y+dir*tile*.32;
+    trim.fillStyle(0x071422,.96).fillRoundedRect(cx-2.35*tile,cy-tile*.32,4.7*tile,.64*tile,5);
+    for(const sign of [-1,1]) {
+      for(let j=0;j<6;j++) {
+        const x=cx+sign*(.56+j*.29)*tile;
+        trim.lineStyle(2,accent,1-j*.12).lineBetween(x,cy-tile*.17,x+sign*dir*tile*.12,cy+tile*.17);
+      }
+      // Lighting is inked on the walkable surface, with no simulated collision.
+      floor.lineStyle(2,accent,.16).lineBetween(cx+sign*tile*2,y,cx+sign*tile*2,y+dir*tile*2.6);
+    }
+    if (vault) trim.lineStyle(2,accent,.95).strokeRect(cx-tile*.18,cy-tile*.18,tile*.36,tile*.36);
+    else if (foundry) for(const d of [-1,0,1]) trim.fillStyle(accent,.95).fillRect(cx+d*tile*.16,cy-tile*.18,3,tile*.36);
+    else trim.lineStyle(2,accent,.95).strokeEllipse(cx,cy,tile*.57,tile*(hive ? .26 : .46));
   }
 }

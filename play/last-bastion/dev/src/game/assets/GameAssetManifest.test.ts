@@ -52,9 +52,10 @@ describe("GameAssetManifest", () => {
       "combat-effects-v1": 20,
       "pickups-v1": 4,
       "hangar-deck": 1,
+      "convoy-deck": 8,
       "hud-panels-v1": 6,
     } as const;
-    expect(GAME_ASSET_MANIFEST).toHaveLength(217);
+    expect(GAME_ASSET_MANIFEST).toHaveLength(218);
     expect(GAME_ASSETS["convoy-crossing-v1"]).toMatchObject({kind:"image",logicalWidth:2172,logicalHeight:724});
     for (const [id, frameCount] of Object.entries(expectedFrames)) {
       const asset = GAME_ASSETS[id as keyof typeof GAME_ASSETS];

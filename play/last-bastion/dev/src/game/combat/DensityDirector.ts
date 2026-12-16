@@ -189,6 +189,7 @@ export function buildBudgetDensityWave(
   timerEndsWave: boolean,
   allowAmbientElite = true,
   spawnCadenceMultiplier = 1,
+  region?: string,
 ): DensityWaveDefinition {
   const budget = Math.max(1, Math.floor(threatBudget));
   const templateIndex = budget <= 30 ? 0
@@ -213,6 +214,22 @@ export function buildBudgetDensityWave(
   while (spent < budget) {
     selected.push({ atSeconds: 0, type: "scuttler", threatCost: 1 });
     spent += 1;
+  }
+  // Swap only ordinary enemies of equal role and cost. Keep cadence, elite
+  // schedules and the projectile cap unchanged across regions.
+  if (region && depthIndex >= 2) {
+    const machines = ["machine-foundry","bastion-logistics","starship-transit","arctic-relay"].includes(region);
+    const hive = ["alien-hive","toxic-bloom","surface-frontier","emberfall"].includes(region);
+    let escorts = 0, ranged = 0;
+    for (const entry of selected) {
+      if (entry.rank) continue;
+      if (entry.type === "scuttler" && ++escorts % 3 === 0) {
+        entry.type = machines ? "scrap-skitterer" : hive ? "swarm-scuttler" : "infected-survivor";
+      }
+      if (entry.threatCost === 4 && ROLE[entry.type] === "ranged" && ranged++ < 2) {
+        entry.type = machines ? "arc-warden" : hive ? "quillback" : "corrupted-marine";
+      }
+    }
   }
   const durationSeconds = budget <= 45 ? 20
     : budget <= 65 ? 30

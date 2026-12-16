@@ -1,6 +1,6 @@
 import {
   expeditionNodeById,
-  generateExpeditionMap,
+  generateExpeditionMap, generateConvoyMap,
   reachableNodes,
   type ExpeditionMapData,
 } from "./ExpeditionMap";
@@ -82,6 +82,7 @@ export interface ExpeditionBuildSnapshot {
 
 export interface ExpeditionRunState {
   mapSeed: number;
+  chartVersion?: 2;
   finale?: import("./ExpeditionMap").Finale;
   threatTier: ThreatTier;
   currentNodeId: number;
@@ -95,13 +96,13 @@ export interface ExpeditionRun {
   state: ExpeditionRunState;
 }
 
-export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0, regional = false): ExpeditionRun {
+export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0, regional = false, chartVersion?: 2): ExpeditionRun {
   const finale = regional ? (["containment-underworld","alien-hive","machine-foundry"] as const)[Math.abs(mapSeed) % 3] : undefined;
-  const map = generateExpeditionMap(mapSeed, finale);
+  const map = chartVersion === 2 ? generateConvoyMap(mapSeed, finale) : generateExpeditionMap(mapSeed, finale);
   return {
     map,
     state: {
-      mapSeed, finale,
+      mapSeed, finale, chartVersion,
       threatTier,
       currentNodeId: map.startNodeId,
       clearedNodeIds: [map.startNodeId],
@@ -117,7 +118,7 @@ export function startExpeditionRun(mapSeed: number, threatTier: ThreatTier = 0, 
  * corrupt save degrades to "no run in progress" rather than a broken screen.
  */
 export function resumeExpeditionRun(state: ExpeditionRunState): ExpeditionRun | null {
-  const map = generateExpeditionMap(state.mapSeed, state.finale);
+  const map = state.chartVersion === 2 ? generateConvoyMap(state.mapSeed, state.finale) : generateExpeditionMap(state.mapSeed, state.finale);
   const current = expeditionNodeById(map, state.currentNodeId);
   if (!current) {
     return null;

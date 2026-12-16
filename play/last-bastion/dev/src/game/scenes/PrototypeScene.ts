@@ -45,6 +45,7 @@ import {
   eggClusterFrame,
   offsetGaitRow,
 } from "../rendering/EnemyVisualState";
+import { buildBudgetDensityWave } from "../combat/DensityDirector";
 import { combatAssetsForSession } from "../assets/CombatAssetManifest";
 import { queueGameAssets } from "../assets/PhaserAssetQueue";
 import { attachAssetLoadFeedback, type AssetLoadFeedbackHandle } from "../assets/SceneAssetLoadFeedback";
@@ -304,7 +305,7 @@ export class PrototypeScene extends Phaser.Scene {
   private pauseLabel: Phaser.GameObjects.Text | null = null;
   private damageDirectionIndicator: Phaser.GameObjects.Triangle | null = null;
   private lowHealthFrame: Phaser.GameObjects.Graphics | null = null;
-  private readonly arenaTheme = resolveArenaTheme(this.runSeed);
+  private readonly arenaTheme = resolveArenaTheme(this.runSeed, this.expeditionContext?.run.state.chartVersion === 2);
   private qaSession: ReturnType<typeof mountQaSessionPanel> | null = null;
   private assetLoadFeedback: AssetLoadFeedbackHandle | null = null;
   private assetRetryListener: ((event: KeyboardEvent) => void) | null = null;
@@ -335,6 +336,14 @@ export class PrototypeScene extends Phaser.Scene {
         .map((obstacle) => worldObjectArtAssetId(obstacle))
         .filter((assetId): assetId is NonNullable<typeof assetId> => assetId !== null),
     )];
+    // The first snapshot cannot see enemies still in the director queue.
+    const encounter = this.expeditionContext?.encounter;
+    const plans = encounter?.waves.flatMap(w => w.kind === "ordinary"
+      ? buildBudgetDensityWave(w.threatBudget, w.directorWaveIndex, w.timerEndsWave,
+          encounter.kind === "combat", w.spawnCadenceMultiplier,
+          encounter.chartVersion === 2 ? encounter.themeId : undefined).plans
+      : []) ?? [];
+    const initial = this.simulation.snapshot().enemies;
     const assets = combatAssetsForSession({
       arenaTheme: this.arenaTheme,
       heroId: this.simulation.snapshot().heroId,
@@ -343,9 +352,13 @@ export class PrototypeScene extends Phaser.Scene {
       worldObjectAssetIds,
       ...(this.scenario !== null || this.expeditionContext !== null || this.stressProfile !== null
         ? {
-          enemyTypes: this.simulation.snapshot().enemies.map((enemy) => enemy.type),
-          eliteKinds: this.simulation.snapshot().enemies.flatMap((enemy) => enemy.eliteKind ? [enemy.eliteKind] : []),
-          miniBossKinds: this.simulation.snapshot().enemies.flatMap((enemy) => enemy.miniBossKind ? [enemy.miniBossKind] : []),
+          enemyTypes: [...new Set([
+            ...initial.map(enemy=>enemy.type), ...plans.map(p=>p.type),
+            ...(encounter?.miniBossKind ? [encounter.miniBossKind] : []),
+            ...(encounter?.bossKind ? [encounter.bossKind] : []),
+          ])],
+          eliteKinds: [...initial,...plans,...(encounter?.waves ?? [])].flatMap(e=>e.eliteKind ? [e.eliteKind] : []),
+          miniBossKinds: [...initial,...(encounter?.waves ?? [])].flatMap(e=>e.miniBossKind ? [e.miniBossKind] : []),
         }
         : {}),
     });
@@ -1390,6 +1403,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.saveStore.recordNodeCleared();
     if (completed.state.currentNodeId !== completed.map.bossNodeId) this.saveStore.saveExpedition({
       mapSeed: completed.state.mapSeed,
+      chartVersion: completed.state.chartVersion,
       finale: completed.state.finale,
       threatTier: completed.state.threatTier,
       currentNodeId: completed.state.currentNodeId,
@@ -4677,12 +4691,15 @@ function readUraniumLab(): { kit: boolean; active: boolean } {
  * load draws one from the pool, previewing the expedition map's per-node
  * background variety.
  */
-function resolveArenaTheme(runSeed: number) {
+function resolveArenaTheme(runSeed: number, convoy: boolean) {
   const params = new URLSearchParams(window.location.search);
   const requested = arenaThemeById(params.get("theme"));
   if (requested) {
     const worldSeed = Number(params.get("worldseed"));
     const seed = Number.isFinite(worldSeed) ? worldSeed : 0;
+    if (convoy && (requested.id === "bastion-standard" || requested.id === "bastion-logistics")) {
+      return { ...requested, floorTexture:"convoy-deck", floorTileSpan:8, floorFrameCount:8 };
+    }
     const surfaceSelected = surfaceFrontierTheme(requested, seed, params.get("biome"));
     const starshipSelected = starshipTransitTheme(surfaceSelected, seed, params.get("room"));
     const selected = bastionFloorPilot(containmentUnderworldTheme(starshipSelected, seed, params.get("room")), params.get("floorpilot"));
@@ -4711,6 +4728,7 @@ function readExpeditionContext(store: LocalSaveStore): ExpeditionCombatContext |
   if (!saved || !Number.isInteger(nodeId) || saved.currentNodeId !== nodeId) return null;
   const run = resumeExpeditionRun({
     mapSeed: saved.mapSeed,
+    chartVersion: saved.chartVersion,
     finale: saved.finale,
     threatTier: normalizeThreatTier(saved.threatTier),
     currentNodeId: saved.currentNodeId,

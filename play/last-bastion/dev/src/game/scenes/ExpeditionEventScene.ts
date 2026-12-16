@@ -100,6 +100,7 @@ export class ExpeditionEventScene extends Phaser.Scene {
     if (!saved || saved.pendingAmbush) return false;
     const resumed = resumeExpeditionRun({
       mapSeed: saved.mapSeed,
+      chartVersion: saved.chartVersion,
       finale: saved.finale,
       threatTier: normalizeThreatTier(saved.threatTier),
       currentNodeId: saved.currentNodeId,
@@ -237,6 +238,7 @@ export class ExpeditionEventScene extends Phaser.Scene {
   private persistRun(run: ExpeditionRun, build: ExpeditionBuildSnapshot | null, pendingAmbush?: number): void {
     this.saveStore.saveExpedition({
       mapSeed: run.state.mapSeed,
+      chartVersion: run.state.chartVersion,
       finale: run.state.finale,
       pendingAmbush,
       threatTier: run.state.threatTier,

@@ -564,7 +564,7 @@ import {
 } from "./DenyObjective";
 import type { ExpeditionEncounterDescriptor } from "../expedition/ExpeditionEncounter";
 import type { ExpeditionWavePlan } from "../expedition/ExpeditionNodeDirector";
-import { campaignNodeClearScrap, campaignOffersShop, rankDefeatScrap } from "../expedition/CampaignTuning";
+import { convoyServiceXP, campaignNodeClearScrap, campaignOffersShop, rankDefeatScrap } from "../expedition/CampaignTuning";
 import {
   buildRainOfSpinesTargets,
   GROUND_SLAM_RECOVERY_SECONDS,
@@ -3650,7 +3650,9 @@ export class CombatSimulation {
         uraniumKitAvailable: this.uraniumKitAvailable || Boolean(this.fieldKit),
         repairAmount: SCRAP_SHOP_REPAIR,
         armourAmount: SCRAP_SHOP_ARMOUR,
-        prices: SCRAP_SHOP_PRICES,
+        prices: this.expeditionEncounter?.chartVersion === 2
+          ? { ...SCRAP_SHOP_PRICES, fieldRepair: 12 + 3 * this.expeditionEncounter.column }
+          : SCRAP_SHOP_PRICES,
         profilePriceMultiplier: profile.priceMultiplier,
       }),
       ...buildUpgradeWeaponScrapShopCandidates({
@@ -3710,6 +3712,16 @@ export class CombatSimulation {
         .sort((a,b) => (a.cost ?? 0) - (b.cost ?? 0))[0];
       const index = offers.findIndex(o => o.id !== "shop-repair" && o.id !== this.shopLockedOfferId);
       if (budget && index >= 0) offers[index] = budget;
+    }
+    // Specialist counters always show a relevant affordable pick when one
+    // exists, even when generic utility stock would otherwise fill the draw.
+    if (this.expeditionEncounter?.chartVersion === 2 && this.expeditionEncounter.kind === "liberation") {
+      const specialist = (o: DecisionOption) => o.affordable && /^shop-(item|weapon|upgrade):/.test(o.id);
+      if (!offers.some(specialist)) {
+        const pick = prepared.candidates.find(specialist);
+        const index = offers.findIndex(o => o.id !== "shop-repair" && o.id !== this.shopLockedOfferId);
+        if (pick && index >= 0) offers[index] = pick;
+      }
     }
     return sortScrapShopOffersAffordableFirst(offers);
   }
@@ -9667,6 +9679,10 @@ export class CombatSimulation {
         && !this.expeditionPostEncounterShopQueued
       ) {
         this.expeditionPostEncounterShopQueued = true;
+        if (encounter.chartVersion === 2) {
+          const service = convoyServiceXP(encounter.kind, encounter.column);
+          if (service > 0) this.addExperience(service);
+        }
         // A liberation node's fight was the price of entry — clearing it opens
         // that location's themed stock instead of the plain scrap market.
         this.decisionQueue.push(this.openScrapShopVisit(encounter.shopProfileId ?? DEFAULT_SHOP_PROFILE_ID));
@@ -9839,6 +9855,7 @@ export class CombatSimulation {
         plan.timerEndsWave,
         encounter.kind === "combat",
         plan.spawnCadenceMultiplier,
+        encounter.chartVersion === 2 ? encounter.themeId : undefined,
       );
       this.spawnQueue = [...wave.plans];
       this.waveLiveCap = wave.liveCap;

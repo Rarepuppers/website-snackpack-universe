@@ -76,7 +76,7 @@ let completed = 0;
 try {
   const finales = new Set();
   for (let i = 1; i <= 60; i++) {
-    let run = exp.startExpeditionRun(i,0,true);
+    let run = exp.startExpeditionRun(i,0,true,2);
     if (finales.has(run.state.finale)) continue;
     const nodes = route(run);
     if (!nodes) continue;

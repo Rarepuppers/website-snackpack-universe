@@ -27,6 +27,8 @@ export type ExpeditionNodeType =
   | "boss";
 
 export interface ExpeditionNode {
+  chartVersion?: 2;
+  objective?: "escort" | "collect" | "deny" | null;
   id: number;
   type: ExpeditionNodeType;
   column: number;
@@ -410,4 +412,103 @@ export function routeLengthRange(map: ExpeditionMapData): { shortest: number; lo
     return result;
   };
   return visit(map.startNodeId);
+}
+
+export const ACT_NAMES = ["I   BREAKOUT", "II   SEVERANCE", "III   FINAL APPROACH"] as const;
+export function actIndex(column: number): number {
+  return column < 3 ? 0 : column < 6 ? 1 : 2;
+}
+
+// Alternate expanding and contracting fronts. Every expansion restores choice
+// even for a convoy that had to take a single bridge at the last junction.
+const FRONTS = [
+  [3,4,5,3,4,2], [3,4,3,4,3,4], [3,4,5,4,5,3], [3,4,2,4,3,4],
+  [3,4,3,5,3,4], [3,4,5,3,5,2], [3,4,2,5,3,4],
+] as const;
+
+const REGIONS: Record<Finale, string[][]> = {
+  "alien-hive": [["surface-frontier","arctic-relay"], ["science-wing","emberfall"], ["toxic-bloom","surface-frontier"]],
+  "machine-foundry": [["arctic-relay","surface-frontier"], ["bastion-logistics","science-wing"], ["emberfall","arctic-relay"]],
+  "containment-underworld": [["science-wing","arctic-relay"], ["toxic-bloom","emberfall"], ["science-wing","surface-frontier"]],
+};
+
+export function generateConvoyMap(seed: number, finale: Finale = "containment-underworld"): ExpeditionMapData {
+  const rng = new SeededRandom(seed);
+  // Mix nearby seeds before choosing the layout.
+  for (let i=0; i<5; i++) rng.next();
+  const widths = [1,...rng.pick(FRONTS),1];
+  const mirrored = rng.next() < .5;
+  const choices: ExpeditionNodeType[][] = [
+    ["combat"],
+    ["combat","combat","combat"],
+    ["supply-depot","weapon-cache","liberation","elite"],
+    ["combat","event","liberation","shrine","weapon-cache"],
+    ["supply-depot","combat","mini-boss","liberation","elite"],
+    ["liberation","combat","event","weapon-cache","shrine"],
+    ["supply-depot","mini-boss","combat","elite"],
+    ["boss"],
+  ];
+  const pools = [["bastion-standard"],["bastion-logistics","emberfall","surface-frontier"],
+    ["starship-transit","bastion-standard","void-approach"],...REGIONS[finale],
+    ["void-approach","starship-transit"],[finale]];
+  const lanes = [[2],[1,3],[0,2,4],[0,1,3,4],[0,1,2,3,4]];
+  let id = 1;
+  const columns = widths.map((width,column) => {
+    const weights = choices[column]!.slice(0,width);
+    // Keep a safe trunk. Change the order of the other offers independently.
+    for (let i=width-1; i>1; i--) {
+      const j=1+rng.int(i);
+      [weights[i],weights[j]]=[weights[j]!,weights[i]!];
+    }
+    if (mirrored) weights.reverse();
+    const themes = pools[column]!;
+    const start = rng.int(themes.length);
+    return weights.map((type,index): MutableNode => ({
+      id:id++, type, column, chartVersion:2, lane:lanes[width-1]![index]!,
+      themeId:themes[(start+index)%themes.length]!, next:[],
+    }));
+  });
+  for (let c=0; c<columns.length-1; c++) {
+    const front=columns[c]!, ahead=columns[c+1]!;
+    // Shared endpoints give forks and merges without crossed edges.
+    const split = (i:number) => Math.round(i*(ahead.length-1)/front.length);
+    front.forEach((node,i) => {
+      node.next = ahead.slice(split(i),split(i+1)+1).map(target=>target.id);
+    });
+  }
+  // Keep at least one encounter in each pair of sectors. A quiet stop
+  // never leads straight into another quiet stop on both sides of a fork.
+  const quiet = (node: MutableNode) => ["event","shrine","weapon-cache","supply-depot"].includes(node.type);
+  for (const col of [3,5]) {
+    const previous = columns[col-1]!;
+    for (const node of columns[col]!) {
+      if (!quiet(node)) continue;
+      if (previous.some(n=>quiet(n) && n.next.includes(node.id))) {
+        node.type = "combat";
+      }
+    }
+  }
+  // A fork between two patrols must call for different tactics.
+  for (const col of [3,5]) {
+    const patrols = columns[col]!.filter(n=>n.type==="combat");
+    if (patrols.length > 1) {
+      const rotation = rng.int(3);
+      patrols.forEach((node,i) => {
+        node.objective = i === 0 ? null : (["escort","collect","deny"] as const)[(rotation+i)%3]!;
+      });
+    }
+  }
+  const nodes = columns.flat();
+  assignLiberationProfiles(nodes,rng);
+  return {seed,columns:columns.length,lanes:5,nodes,startNodeId:1,bossNodeId:id-1};
+}
+
+export function nextDepotDistance(map: ExpeditionMapData, from: ExpeditionNode): number | null {
+  let ids = new Set([from.id]);
+  for (let distance=0; distance<map.columns && ids.size; distance++) {
+    const row = map.nodes.filter(n=>ids.has(n.id));
+    if (row.some(n=>n.type==="supply-depot")) return distance;
+    ids = new Set(row.flatMap(n=>n.next));
+  }
+  return null;
 }

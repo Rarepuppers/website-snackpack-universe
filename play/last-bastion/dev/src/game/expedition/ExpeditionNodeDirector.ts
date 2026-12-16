@@ -27,15 +27,22 @@ export function combatNodeBudgets(column: number): readonly number[] {
   return Object.freeze([120, 140, 160, 180]);
 }
 
+// New chart only. Existing saves and special escorts keep their exact pacing.
+const CONVOY_BUDGETS = [
+  [30,45,65], [30,45,65], [45,65,90], [65,90,115],
+  [65,80,90,105], [80,95,110,130], [100,120,135,155],
+] as const;
+
 export function buildExpeditionWavePlan(
   kind: ExpeditionEncounterKind,
   column: number,
   eliteKind: EliteKind | null,
   miniBossKind: MiniBossKind | null,
   threatTier: ThreatTier = 0,
+  chartVersion?: 2,
 ): readonly ExpeditionWavePlan[] {
   const depth = Math.max(0, Math.min(8, Math.floor(column)));
-  const combat = combatNodeBudgets(depth);
+  const combat = (kind === 'combat' && chartVersion === 2 ? CONVOY_BUDGETS[depth] : undefined) ?? combatNodeBudgets(depth);
   const threat = threatTierDefinition(threatTier);
   const ordinary = (budget: number): ExpeditionWavePlan => ({
     kind: "ordinary",

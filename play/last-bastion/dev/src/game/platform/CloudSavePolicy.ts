@@ -37,6 +37,8 @@ export function resolveCloudSaveConflict(local: CloudSaveEnvelope, remote: Cloud
   const divergentActiveRuns = Boolean(
     local.save.expedition && remote.save.expedition
     && (local.save.expedition.mapSeed !== remote.save.expedition.mapSeed
+      || local.save.expedition.chartVersion !== remote.save.expedition.chartVersion
+      || local.save.expedition.finale !== remote.save.expedition.finale
       || local.save.expedition.currentNodeId !== remote.save.expedition.currentNodeId),
   );
   const runHistory = mergeRunHistories(local.save.runHistory, remote.save.runHistory);

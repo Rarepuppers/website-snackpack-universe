@@ -141,6 +141,7 @@ export interface GameProgress {
  */
 export interface ExpeditionSave {
   mapSeed: number;
+  chartVersion?: 2;
   pendingAmbush?: number;
   finale?: import("../expedition/ExpeditionMap").Finale;
   /** Optional only for schema 1-13 migration compatibility. */
@@ -818,6 +819,7 @@ function readExpedition(value: unknown, heroStartingWeaponId: WeaponId): Expedit
   return cloneExpedition({
     mapSeed,
     pendingAmbush: typeof candidate.pendingAmbush === "number" && Number.isSafeInteger(candidate.pendingAmbush) && candidate.pendingAmbush > 0 && candidate.pendingAmbush <= 1000 ? candidate.pendingAmbush : undefined,
+    chartVersion: candidate.chartVersion === 2 ? 2 : undefined,
     finale: candidate.finale === "alien-hive" || candidate.finale === "machine-foundry" || candidate.finale === "containment-underworld" ? candidate.finale : undefined,
     threatTier: normalizeThreatTier(candidate.threatTier),
     currentNodeId,
@@ -947,6 +949,7 @@ function readBuildRewards(candidate: {
 function cloneExpedition(expedition: ExpeditionSave): ExpeditionSave {
   return {
     mapSeed: expedition.mapSeed,
+    chartVersion: expedition.chartVersion,
     finale: expedition.finale,
     pendingAmbush: expedition.pendingAmbush,
     threatTier: normalizeThreatTier(expedition.threatTier),

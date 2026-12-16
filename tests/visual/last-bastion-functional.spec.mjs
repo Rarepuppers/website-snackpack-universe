@@ -2221,3 +2221,38 @@ test("Hangar lets a guest practise Scout without recording a result", async ({pa
   await bay.getByRole("button",{name:"Armory"}).click();
   await expect(page.getByRole("heading",{name:"ARMORY"})).toBeVisible();
 });
+
+test("convoy carries its map version, later wave art and five-lane branches through reload", async ({page},testInfo)=>{
+  await page.setViewportSize({width:960,height:540});
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto("/play/last-bastion/?screen=map&mapseed=2");
+  await page.waitForFunction(()=>window.__expeditionState?.focusedNodeId===3);
+  await page.keyboard.press("m");
+  await page.waitForFunction(()=>window.__expeditionState.overview);
+  await page.screenshot({path:testInfo.outputPath("convoy-overview.png")});
+  await page.keyboard.press("m");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(()=>window.__expeditionState?.armedNodeId===3);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(url=>url.searchParams.get("screen")==="game");
+  await page.waitForFunction(()=>window.__combatAssetAudit?.ids.length>0);
+  const assets=await page.evaluate(()=>window.__combatAssetAudit.ids);
+  expect(assets).toEqual(expect.arrayContaining(["convoy-deck","quillback-v1","egg-cluster-v1"]));
+  await page.waitForFunction(()=>window.__combatAssetAudit && !document.querySelector('[role="progressbar"]'));
+  await page.screenshot({path:testInfo.outputPath("convoy-deck.png")});
+  await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem("last-bastion-save"));
+    if(save.expedition.chartVersion!==2)throw Error("Missing chart version");
+    // Restore a cleared liberation stop and compare its two legal exits.
+    Object.assign(save.expedition,{currentNodeId:7,clearedNodeIds:[1,3,7],
+      build:{health:58,shield:0,level:7,experience:0,scrap:90,
+        weapons:[{weaponId:"bastion-service-rifle",tier:1}],upgrades:[]}});
+    localStorage.setItem("last-bastion-save",JSON.stringify(save));
+  });
+  await page.goto("/play/last-bastion/?screen=map");
+  await page.waitForFunction(()=>window.__expeditionState?.currentNodeId===7);
+  expect(await page.evaluate(()=>window.__expeditionState.selectable)).toEqual([11,12]);
+  await page.screenshot({path:testInfo.outputPath("convoy-detail.png")});
+  expect(errors).toEqual([]);
+});
