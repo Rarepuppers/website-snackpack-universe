@@ -1,6 +1,9 @@
 // Run before build-go-links.mjs. Keep working store links in the HTML without JS.
 import fs from 'node:fs';
-const read = path => fs.readFileSync(path, 'utf8');
+import { buildPicks } from './build-app-picks.mjs';
+const read = path => fs.readFileSync(path, 'utf8').replaceAll('\r\n','\n');
+const groups = JSON.parse(read('data/app-picks.json'));
+const genres = JSON.parse(read('data/app-genres.json'));
 const check = process.argv.includes('--check');
 const origin = 'https://www.snackpackuniverse.com';
 const counts = JSON.parse(read('data/game-counts.json')).brainGames;
@@ -49,7 +52,7 @@ function tagStoreAnchors(file, html) {
 }
 function save(file,html) {
   html = tagStoreAnchors(file,html);
-  if (read(file) === html) return;
+  if (fs.existsSync(file) && read(file) === html) return;
   if (check) { console.error('Stale: '+file); process.exitCode = 1; }
   else fs.writeFileSync(file,html);
 }
@@ -71,6 +74,7 @@ const cards = [...apps, ...upcoming].map((a,i)=>`<article class="shop-card"${a.c
   <a class="shop-detail" href="/apps/${a.slug}/">
     <img src="${img(a)}" alt="" ${i<3?'':'loading="lazy" '}decoding="async">
     <h2 id="title-${a.slug}">${esc(a.name)}</h2>
+    ${a.comingSoon?'':'<p class="shop-terms">'+esc(genres[a.slug][0])+' · '+esc(genres[a.slug][1])+'</p>'}
     <p>${esc(a.pitch)}</p>
   </a>
   <div class="shop-terms">${a.comingSoon?'Coming soon':'Free to start · No ads'}</div>
@@ -80,11 +84,12 @@ const directory = `<div class="shell shop">
   <div class="shop-intro">
     <h1>Great games. Curious minds. <em>Zero ads.</em></h1>
     <p>Start free in all ${apps.length} apps. Unlock extras with one optional purchase per app. No subscriptions.</p>
+    <a class="text-link" href="/guides/#picks">Compare apps by activity · Staff picks →</a>
   </div>
   <form class="shop-filters" hidden>
     <label>Device<select name="platform"><option value="">All devices</option><option value="play">Android</option><option value="apple">iPhone &amp; iPad</option></select></label>
     <label>Category<select name="category"><option value="">All apps</option>${categories.map(c=>'<option>'+c+'</option>').join('')}</select></label>
-    <label>Find an app<input name="q" type="search" placeholder="Search by name"></label>
+    <label>Find an app<input name="q" type="search" placeholder="Name or genre"></label>
     <button type="reset">Show all</button>
     <output aria-live="polite"></output>
   </form>
@@ -92,7 +97,7 @@ const directory = `<div class="shell shop">
   <div id="featured-storybooks" class="shop-links"><a href="/read/">Read free storybooks →</a><a href="/play/">Play in your browser →</a></div>
 </div>
 ${promise}`;
-save('apps/index.html',insert(read('apps/index.html'),'directory',directory));
+save('apps/index.html',insert(read('apps/index.html'),'directory',directory.replace(/ +$/gm,'')));
 let home = insert(read('index.html'),'promise',promise);
 home = home.replace(/\d+(?=<\/strong><span class="section-copy">Live on Google Play)/, apps.filter(a=>a.play).length);
 for (const [tag,store,slugs] of [['ios','apple',['whos-hiding','oven-to-order','pantry-ramparts']],['android','play',['pantry-ramparts','tabletop-hole']]]) {
@@ -128,16 +133,22 @@ for (const a of apps) {
   ${brain?'<p class="shop-note">Each volume is a separate app with its own Pro upgrade.</p>':''}
 </div>`;
   html = insert(html,'offer',offer.replace(/ +$/gm,''));
-  const related=apps.filter(b=>b!==a && b.category===a.category && ((b.play&&a.play)||(b.apple&&a.apple)));
+  const [genre,subgenre,question,answer]=genres[a.slug];
+  const [guide,[title,,,,...members]]=Object.entries(groups).find(([,group])=>group.slice(4).includes(a.slug));
+  const peers=members.map(bySlug).filter(b=>b!==a && ((b.play&&a.play)||(b.apple&&a.apple)));
+  const related=[...new Set([...peers,...apps.filter(b=>b!==a && b.category===a.category && ((b.play&&a.play)||(b.apple&&a.apple)))])];
   const links=[...related,...apps.filter(b=>b!==a && !related.includes(b) && (a.apple?b.apple:b.play))].slice(0,2);
   const more = `<div class="shell shop-end">
+  <h2>${esc(question)}</h2>
+  <p>${esc(answer)}</p>
+  <p><a class="text-link" href="/guides/${guide}/">Staff picks · ${esc(title)} →</a></p>
   <strong>Get ${esc(a.name)} free</strong>
   ${buttons(a,'product')}
   ${codes.map(key=>`<div class="shop-qr"><img width="108" height="108" src="/assets/qrcodes/${a.slug}-${key}.svg" alt="" loading="lazy">Scan to open ${key==='apple'?'the App Store':'Google Play'}</div>`).join('')}
   <div class="shop-links">${links.map(b=>`<a href="/apps/${b.slug}/">${esc(b.name)} →</a>`).join(' ')} <a href="/apps/">All apps →</a></div>
 </div>`;
   html = insert(html,'more-apps',more.replace(/ +$/gm,''));
-  const description=esc(a.searchDescription ?? (a.pitch+' '+a.free+' No ads. Optional one-time unlock.'));
+  const description=esc(a.searchDescription ?? (genre+' · '+a.pitch+' '+a.free+' No ads.'));
   html=html.replace(/((?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*/g,(_,prefix)=>prefix+description)
     .replace(/((?:property|name)="(?:og:image|twitter:image)" content=")[^"]*/g,(_,prefix)=>prefix+origin+img(a));
   if (html.includes('<!-- store-schema -->')) {
@@ -147,6 +158,11 @@ for (const a of apps) {
       offers:{'@type':'Offer',price:'0',priceCurrency:'USD',description:'Free download with an optional one-time purchase.'}};
     html=insert(html,'store-schema','<script type="application/ld+json">\n'+JSON.stringify(schema,null,2)+'\n</script>');
   }
+  // Extend the existing application entity without introducing a second listing.
+  html=html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,(tag,json)=>{
+    if (!/^\s*\{\s*"@context"[^,]+,\s*"@type":\s*"(SoftwareApplication|MobileApplication|VideoGame)"/.test(json)) return tag;
+    return tag.replace(/("@type":\s*"(?:SoftwareApplication|MobileApplication|VideoGame)",)(?:\s*"genre":\s*\[[^\]]*\],)?/,(_,type)=>type+'\n  "genre": '+JSON.stringify([genre,subgenre])+',');
+  });
   save(file,html);
 }
 
@@ -157,10 +173,11 @@ const directoryNotes = catalog.map(a => {
   const summary = a.searchDescription || [a.pitch, !a.comingSoon && a.free].filter(Boolean).join(' ');
   return `- [${a.name}](${origin}/apps/${a.slug}/) (${availability}). ${summary}`;
 });
+const picks = buildPicks({apps, groups, genres, read, save, esc, img, origin, insert});
 const notes = read('llms.txt');
 const section = /## App directory\n[\s\S]*?(?=## Read free in your browser)/;
 if (!section.test(notes)) throw Error('Missing llms.txt app directory');
-save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n'));
+save('llms.txt', notes.replace(section, () => '## App directory\n\n' + directoryNotes.join('\n') + '\n\n## SnackPack staff picks\n\n' + picks.join('\n') + '\n\n'));
 
 // A guide recommends only a specific, available app. Use its catalog listing
 // and the existing store QR rather than a second copy of any destination.

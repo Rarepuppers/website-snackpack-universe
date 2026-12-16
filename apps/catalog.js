@@ -6,11 +6,11 @@
     const words = q.value.trim().toLowerCase().replace(/[’']/g,'').split(/\s+/);
     let count = 0;
     for (const card of cards) {
-      const name = card.querySelector('.shop-detail').textContent.toLowerCase().replace(/[’']/g,'');
+      const name = [...card.querySelector('.shop-detail').children].map(el=>el.textContent).join(' ').toLowerCase().replace(/[’']/g,'');
       const badges = [...card.querySelectorAll('[data-platform]')];
       for (const badge of badges) badge.hidden = !!platform.value && badge.dataset.platform !== platform.value;
       card.hidden = (!card.hasAttribute('data-upcoming') && !badges.some(b=>!b.hidden)) || (category.value && category.value!==card.dataset.category) ||
-        !words.every(word=>name.includes(word));
+        !words.every(word=>name.includes(word) || (word.length>3 && word.endsWith('s') && name.includes(word.slice(0,-1))));
       if (!card.hidden) count++;
     }
     form.querySelector('output').textContent = count ? count+(count===1?' app':' apps') : 'No matches. Try another device or choose Show all.';
