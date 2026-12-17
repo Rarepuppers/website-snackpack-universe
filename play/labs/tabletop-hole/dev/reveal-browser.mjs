@@ -59,6 +59,8 @@ try {
   assert.equal(await page.evaluate(() => window.__th.game.time),0);
   await page.locator("#go").tap();
   await page.waitForFunction(() => window.__th.game.time > 0);
+  // Use a fresh player for the one-time notice after the reduced-motion run.
+  await page.evaluate(() => localStorage.removeItem("th_proto_v1"));
   await page.goto(base);
   await page.locator("#settings").tap();
   const zoom = value => page.locator(`[data-key="zoom"] [data-v="${value}"]`);
