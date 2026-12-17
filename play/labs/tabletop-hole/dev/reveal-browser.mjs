@@ -59,6 +59,24 @@ try {
   assert.equal(await page.evaluate(() => window.__th.game.time),0);
   await page.locator("#go").tap();
   await page.waitForFunction(() => window.__th.game.time > 0);
+  await page.goto(base);
+  await page.locator("#settings").tap();
+  const zoom = value => page.locator(`[data-key="zoom"] [data-v="${value}"]`);
+  assert.equal(await zoom("device").getAttribute("aria-pressed"),"true");
+  await zoom("off").tap();
+  if (proof) await page.screenshot({path:proof+"-settings.png"});
+  await page.reload();
+  await page.locator("#settings").tap();
+  assert.equal(await zoom("off").getAttribute("aria-pressed"),"true");
+  await zoom("device").tap();
+  await page.locator("#done").tap();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.evaluate(() => window.__th.start(2));
+  await page.locator("#zoom-note").waitFor();
+  await page.locator("#preview-zoom").tap();
+  await play();
+  await skip.waitFor();
+  await skip.tap();
   assert.deepEqual(errors,[]);
   console.log("Wedding Bake freeze, pause, resume, skip, Reduce Motion and Next passed");
 } finally { await browser.close(); }

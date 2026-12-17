@@ -14,6 +14,8 @@ try {
     const button=page.locator("#preview-zoom");
     await button.waitFor();
     assert.equal(await button.getAttribute("aria-pressed"),"false");
+    await page.locator("#zoom-note").waitFor();
+    if (proof) await page.screenshot({path:proof+"/zoom-note.png"});
     await button.click();
     assert.equal(await button.getAttribute("aria-pressed"),"true");
   }
@@ -39,7 +41,9 @@ try {
     }
     if(n===2 || n===5) {
       await page.reload()
-      await optIn();
+      await page.locator("#preview-zoom").waitFor();
+      assert.equal(await page.locator("#preview-zoom").getAttribute("aria-pressed"),"true");
+      assert.equal(await page.locator("#zoom-note").count(),0);
       const resume=page.locator("#continue-journey")
       await resume.waitFor({timeout:10000})
       if(proof) await page.screenshot({path:proof+"/resume-"+n+".png"})

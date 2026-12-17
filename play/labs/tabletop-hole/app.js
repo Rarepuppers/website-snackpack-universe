@@ -63,6 +63,7 @@ function load() {
     if (s && s.v === 1) {
       s.settings ??= {};
       if (!["auto","high","mid","low"].includes(s.settings.gfx)) s.settings.gfx = "auto";
+      if (!["on","off"].includes(s.settings.zoom)) s.settings.zoom = "device";
       s.stars ??= {};
       s.best ??= {};
       s.zen ??= {};
@@ -74,7 +75,7 @@ function load() {
       return s;
     }
   } catch { /* fresh save */ }
-  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, dailyBests: {}, plays: 0, settings: { sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
+  return { v: 1, rules: TH.RULES_VERSION, stars: {}, best: {}, zen: {}, blitzBest: 0, paidBlitz: {}, dailyBests: {}, plays: 0, settings: { zoom: "device", sound: true, vibe: true, gfx: "auto", fps: false, fitHints: "tutorial", mascotEyes: true, controls: "touch" } };
 }
 const save = migrateStars(load());
 save.powers ??= []; // pickups met so far
@@ -388,11 +389,9 @@ function hud() {
 }
 
 const reveal = createReveal();
-// Private study participants may opt into the scale animation for this session.
-// Leave all other motion preferences (and the campaign) alone.
-let previewZoom = false;
-const reducedReveal = () => view.reduceMotion.matches && !(game.level.journey && previewZoom);
-view.reduceMotion.addEventListener("change", () => { previewZoom = false; });
+// Only the camera zoom can override the device preference.
+const reducedReveal = () => save.settings.zoom === "off" ||
+  (save.settings.zoom !== "on" && view.reduceMotion.matches);
 const skipReveal = $("skip-reveal");
 skipReveal.addEventListener("click", () => reveal.skip());
 
@@ -929,6 +928,8 @@ function settings() {
       <div class="row"><span><img class="glyph" src="assets/ui/vibe_${s.vibe ? "on" : "off"}.webp" alt="">Vibration</span>
         ${seg("vibe", "Vibration", [[true, "On"], [false, "Off"]])}</div>
       ${host ? `<div class="row"><span>Controls</span>${seg("controls", "Controls", [["touch", "Touch"], ["tilt", "Tilt"]])}</div>` : ""}
+      <div class="row row-wrap"><span>Cinematic zoom</span>
+        ${seg("zoom", "Cinematic zoom", [["device", "Device"], ["on", "On"], ["off", "Off"]])}</div>
       <div class="row"><span>Mascot eyes</span>
         ${seg("mascotEyes", "Mascot eyes", [[true, "On"], [false, "Off"]])}</div>
       <div class="row row-wrap"><span><img class="glyph" src="assets/ui/graphics.webp" alt="">Graphics</span>
@@ -1083,7 +1084,8 @@ function start(i, mode, helped = false, checkpoint = null) {
   const entrances = inJourney && !checkpoint && Array.isArray(save.journeyPlaces)
     ? save.journeyPlaces.filter(c => study.valid(game,c) && c.stage !== resume?.stage) : [];
   const choosing = resume || entrances.length;
-  const offerZoom = inJourney && view.reduceMotion.matches;
+  const offerZoom = game.layers.length && view.reduceMotion.matches && !checkpoint;
+  const explainZoom = offerZoom && save.settings.zoom === "device" && !save.settings.zoomSeen;
   const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/6" : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro${choosing ? " choose-place" : ""}"><header class="sheet-head">
@@ -1099,18 +1101,26 @@ function start(i, mode, helped = false, checkpoint = null) {
       `<button class="btn" data-place="${c.stage}">${game.layers[c.stage-1].place}</button>`).join("")}</div>` : ""}
     </div>
     <footer class="level-intro-actions">
+    ${explainZoom ? `<p id="zoom-note" role="status">Your device reduces motion. Turn on cinematic zoom to see each new area unfold.</p>` : ""}
     ${resume ? `<button class="btn primary" id="continue-journey">Continue · ${game.layers[resume.stage-1].place}</button>` : ""}
     ${usingTilt() ? `<p class="how" id="tilt-intro">${tilt.centred ? "Tilt ready. Double-tap the table to recenter." : "Hold steady to centre Tilt. Double-tap the table to recenter."}</p>` : ""}
     <div class="actions split"${offerZoom ? ' style="grid-template-columns:1fr 1fr 1fr"' : ""}>
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
-      ${offerZoom ? `<button class="btn" id="preview-zoom" aria-pressed="${previewZoom}">Zoom ${previewZoom ? "on" : "off"}</button>` : ""}
+      ${offerZoom ? `<button class="btn" id="preview-zoom" aria-pressed="${!reducedReveal()}">Zoom ${reducedReveal() ? "off" : "on"}</button>` : ""}
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">${choosing ? "From plate" : "Start"}</button>
     </div></footer>`);
   $("sheet-title").focus({ preventScroll: true });
   // Learn the first neutral grip before Start, while the clock is stopped.
   // Subsequent tables can start with a steering lean already held.
   prepareTilt();
+  function acknowledgeZoom() {
+    if (explainZoom && !save.settings.zoomSeen) {
+      save.settings.zoomSeen = true;
+      store();
+    }
+  }
   function enterPlace(c) {
+    acknowledgeZoom();
     start("journey","zen",false,c);
     resumePlay(); hud(); sound.unlock();
   }
@@ -1118,12 +1128,18 @@ function start(i, mode, helped = false, checkpoint = null) {
     button.addEventListener("click", () => enterPlace(entrances.find(c => c.stage === Number(button.dataset.place))));
   }
   $("preview-zoom")?.addEventListener("click", ({currentTarget:button}) => {
-    previewZoom = !previewZoom;
-    button.setAttribute("aria-pressed", String(previewZoom));
-    button.textContent = previewZoom ? "Zoom on" : "Zoom off";
+    const enabled = reducedReveal();
+    save.settings.zoom = enabled ? "on" : "off";
+    save.settings.zoomSeen = true;
+    store();
+    button.setAttribute("aria-pressed", String(enabled));
+    button.textContent = enabled ? "Zoom on" : "Zoom off";
+    if ($("zoom-note")) setText("zoom-note", enabled
+      ? "Cinematic zoom is on for Tabletop Hole. Your device settings are unchanged."
+      : "Zoom is off. New areas will appear instantly.");
   });
   $("continue-journey")?.addEventListener("click", () => enterPlace(resume));
-  $("go").addEventListener("click", () => { resumePlay(); hud(); sound.unlock(); });
+  $("go").addEventListener("click", () => { acknowledgeZoom(); resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);
   if (Q.get("bot")) { bot = Q.get("bot"); $("go").click(); }
 }
@@ -1440,7 +1456,7 @@ function finish(r) {
     $("try-zen")?.addEventListener("click", () => start(levelIndex,"zen"));
     if (showNext) $("next").addEventListener("click", () => {
       start(levelIndex + 1);
-      if (!view.reduceMotion.matches) sheet.querySelector(".level-intro")?.animate(
+      if (!reducedReveal()) sheet.querySelector(".level-intro")?.animate(
         [{opacity:.3, transform:"translateY(14px)"}, {opacity:1, transform:"translateY(0)"}],
         {duration:850, easing:"cubic-bezier(.2,.75,.25,1)"});
     });
