@@ -1,4 +1,4 @@
-// Private multi-scale study, loaded only by the local preview or a QA build.
+// Deterministic journey shared by the native campaign and local preview.
 import { cosmos, distance } from "./cosmos.mjs";
 import { bakery, city, plate, sketch } from "./journey-art.mjs";
 
@@ -93,9 +93,10 @@ function guide(g,wide) {
     const arrow="→↘↓↙←↖↑↗"[(Math.round(a*4/Math.PI)+8)%8];
     return arrow+" "+target.t.name+" · "+left+" left";
   }
+  if (area.prize==="Singularity") return "Gather the matter · Save the singularity for last";
   if (g.time-g.stageAt>7) return "";
   if (g.stage===5) return "Clear the city to reach the countryside";
   return "Catch the "+area.prize+" · Eat the miniature";
 }
 
-export const study = {journey, capture, valid, distance, guide};
+export const study = {preview:true, journey, capture, valid, distance, guide};

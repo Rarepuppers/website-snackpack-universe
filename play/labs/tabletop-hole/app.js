@@ -11,6 +11,8 @@ import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
 import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest, routePace, honeyCue, stackCue,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
+import { coffeeReturn } from "./coffee.js";
+import { discover, journeyLevel, JOURNEY_RIMS, SAMPLE_AREAS } from "./journey-rewards.js";
 import { study } from "./study.js";
 import { createReveal } from "./reveal.js";
 import { createTilt, TILT } from "./tilt.js";
@@ -23,8 +25,9 @@ let fullGame = host?.fullGame === true;
 const accessible = world => !host || !world || world === "bakery" || fullGame;
 const canPlay = level => accessible(level.world) || (level.id === TASTER.id && tasterOpen(save));
 const openFullGame = () => host?.send("full-game");
-const SAVE_KEY = study ? "journey_study_v2" : "th_proto_v1";
+const SAVE_KEY = study?.preview ? "journey_study_v2" : "th_proto_v1";
 const journey = study?.journey(TH);
+const ownsJourney = () => fullGame || study?.preview === true;
 const campaignPreview = Q.has("campaign");
 const worldMap = campaignPreview || !!host;
 let campaignWorld = campaignPreview && ["harbour","ridge"].includes(Q.get("world")) ? Q.get("world") : "bakery";
@@ -109,7 +112,9 @@ function buzz(ms) {
 // ---------- view ----------
 const tierSetting = () => Q.get("gfx") || (save.settings.gfx === "auto" ? autoTier() : save.settings.gfx);
 const view = new View($("view"), tierSetting(), worldMap || !!journey || Q.has("worlds"));
-const rimUnlocked = id => Object.hasOwn(CHRISTMAS_RIMS,id) ? CHRISTMAS_RIMS[id].earned(save.christmas)
+const rimUnlocked = id => Object.hasOwn(JOURNEY_RIMS,id) ? Boolean(journey && save.journeyBest >= JOURNEY_RIMS[id].area &&
+  (JOURNEY_RIMS[id].area<=SAMPLE_AREAS || ownsJourney()))
+  : Object.hasOwn(CHRISTMAS_RIMS,id) ? CHRISTMAS_RIMS[id].earned(save.christmas)
   : id === "patchwork" ? Boolean(save.eatItAll && (!host || fullGame))
   : id === "golden" ? fullGame : Object.hasOwn(SKIN_STARS,id) && Object.values(save.stars).reduce((sum,stars) => sum + stars,0) >= SKIN_STARS[id];
 const selectedSkin = () => rimUnlocked(save.settings.skin) ? save.settings.skin : "classic";
@@ -400,7 +405,10 @@ function revealPlace(event) {
   const place = game.layers[event.stage - 1]?.place || game.level.town?.place || worldNames[game.level.world || "bakery"];
   if (game.level.journey) {
     selectTableMusic();
-    save.journey = event.checkpoint;
+    const earned = discover(save,event.stage+1);
+    if (earned) event.rimName=earned.name;
+    if (game.level.sample) save.sampleEntrance = event.checkpoint;
+    else save.journey = event.checkpoint;
     if (!Array.isArray(save.journeyPlaces)) save.journeyPlaces = [];
     save.journeyPlaces[event.stage-1] = save.journey;
     store();
@@ -410,7 +418,7 @@ function revealPlace(event) {
   sound.duck();
   sound.play(game.level.layers ? "layer_reveal" : game.level.world ? game.level.world + "_reveal" : "town_reveal");
   buzz([20, 40, 60]);
-  const label = place + " · " + sizeText(game.width());
+  const label = place + " · " + (event.rimName ? event.rimName+" rim!" : sizeText(game.width()));
   if (!reveal.active) return toast(label, "growth");
   $("toast").classList.remove("on");
   setText("arrival", label);
@@ -420,7 +428,7 @@ function onEvents(events) {
   view.fx(events);
   let bite, orderChanged = false, majorCue = false, collected = false;
   for (const e of events) {
-    if ((e.type === "swallow" || e.type === "collect") && TH.PROPS[e.prop]?.special !== "model" && !save.snacks[e.prop]) {
+    if (!game.level.journey && (e.type === "swallow" || e.type === "collect") && TH.PROPS[e.prop]?.special !== "model" && !save.snacks[e.prop]) {
       save.snacks[e.prop] = true;
       collected = true;
     }
@@ -477,6 +485,12 @@ function onEvents(events) {
 let fpsFrames = 0, fpsT = performance.now(), fpsShow = 0, slowFor = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (ending) {
+    const dt = document.hidden ? 0 : Math.min(.1,(now-last)/1000);
+    last=now;
+    if (ending.scene.draw(dt,reducedReveal())) endCoffee();
+    return;
+  }
   const frameMs = now - last;
   const dt = Math.min(0.1, frameMs / 1000);
   last = now;
@@ -628,6 +642,7 @@ function showStickers() {
 }
 
 function home() {
+  discardCoffee();
   syncMotion(false);
   clearTimeout(resultsTimer);
   reveal.skip();
@@ -717,7 +732,7 @@ function home() {
       </div>
       ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p>` : `
       <div class="world-actions">
-        ${journey ? '<button class="btn primary" id="journey">Cosmic Journey</button>' : ""}
+        ${journey ? `<button class="btn primary" id="journey">Cosmic Journey · ${ownsJourney() ? save.coffeeReturned ? "Complete" : Math.min(save.journeyBest || 1,18)+"/18" : "3 free areas"}</button>` : ""}
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
@@ -779,6 +794,7 @@ function showFullGame() {
     <ul class="checks offer-list">
       <li><img class="glyph" src="assets/ui/play.webp" alt="">${paid} more tables in two worlds</li>
       <li><img class="glyph" src="assets/ui/star_on.webp" alt="">Up to ${paid * 3} more stars</li>
+      ${journey ? '<li><img class="glyph" src="assets/ui/skins.webp" alt="">All 18 Cosmic Journey areas and four rims to earn</li>' : ""}
       <li><img class="glyph" src="assets/ui/blitz.webp" alt="">Two more Blitz arenas</li>
       <li><img class="glyph" src="assets/ui/target.webp" alt="">Eat It All, a bonus table with four places</li>
       <li><img class="glyph" src="assets/ui/skins.webp" alt="">The Golden Vortex rim and two faces to earn</li>
@@ -853,10 +869,10 @@ function showSkins(tab = "rim") {
   const selected = selectedSkin();
   const currentFace = selectedFace();
   const rimTiles = () => [...Object.keys(CHRISTMAS_RIMS).filter(id => christmasOpen() || rimUnlocked(id)).map(id => [id,0]),
-    ...Object.entries(SKIN_STARS),["golden",0],["patchwork",0]].map(([id,need]) =>
+    ...Object.entries(SKIN_STARS),["golden",0],["patchwork",0],...(journey ? Object.keys(JOURNEY_RIMS).map(id=>[id,0]) : [])].map(([id,need]) =>
     `<button type="button" class="skin-tile" data-skin="${id}" aria-pressed="${id === selected}" ${rimUnlocked(id) ? "" : "disabled"}>
-      <img src="${CHRISTMAS_RIMS[id] && !view.manifest?.skins[id] ? rimIcon(id) : `assets/ui/skin_${id}.webp`}" width="64" height="64" alt=""><strong>${CHRISTMAS_RIMS[id]?.name || skinName(id)}</strong>
-      ${rimUnlocked(id) ? "" : `<small>${CHRISTMAS_RIMS[id] ? CHRISTMAS_RIMS[id].hint : id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
+      <img src="${(JOURNEY_RIMS[id] || CHRISTMAS_RIMS[id]) && !view.manifest?.skins[id] ? rimIcon(id) : `assets/ui/skin_${id}.webp`}" width="64" height="64" alt=""><strong>${JOURNEY_RIMS[id]?.name || CHRISTMAS_RIMS[id]?.name || skinName(id)}</strong>
+      ${rimUnlocked(id) ? "" : `<small>${JOURNEY_RIMS[id] ? (!ownsJourney() && JOURNEY_RIMS[id].area>SAMPLE_AREAS ? "Full Game" : JOURNEY_RIMS[id].hint) : CHRISTMAS_RIMS[id] ? CHRISTMAS_RIMS[id].hint : id === "golden" ? "Full Game" : id === "patchwork" ? "Clear Eat It All" : need + " stars"}</small>`}
     </button>`).join("");
   const faceTiles = () => Object.entries(FACES).map(([id,face]) => {
     const owned = faceUnlocked(id);
@@ -1035,7 +1051,11 @@ function objectives(L) {
 }
 
 function start(i, mode, helped = false, checkpoint = null) {
-  const inJourney = i === "journey" && journey;
+  const inJourney = i === "journey" && journey && journeyLevel(journey,ownsJourney());
+  if (inJourney) {
+    mode="zen";
+    if (checkpoint && checkpoint.stage>inJourney.layers.length) return;
+  }
   const route = TH.REMIXES.find(r => r.id === i);
   if (route && (mode || !save.stars[route.parent] || (route.world || "bakery") !== campaignWorld)) return;
   if (host && !route && !inJourney && typeof i !== "number" && !["blitz","daily","eat-it-all","christmas"].includes(i)) return;
@@ -1080,7 +1100,8 @@ function start(i, mode, helped = false, checkpoint = null) {
     store();
   }
   if (L.christmas && !save.christmas.started) { save.christmas.started = true; store(); }
-  const resume = inJourney && !checkpoint && study.valid(game,save.journey) ? save.journey : null;
+  const next = inJourney && !checkpoint && (L.sample ? save.sampleEntrance || save.journey : save.journey || save.sampleEntrance);
+  const resume = next && study.valid(game,next) ? next : null;
   const entrances = inJourney && !checkpoint && Array.isArray(save.journeyPlaces)
     ? save.journeyPlaces.filter(c => study.valid(game,c) && c.stage !== resume?.stage) : [];
   const choosing = resume || entrances.length;
@@ -1104,6 +1125,7 @@ function start(i, mode, helped = false, checkpoint = null) {
     </div>
     <footer class="level-intro-actions">
     ${explainZoom ? `<p id="zoom-note" role="status">Your device reduces motion. Turn on cinematic zoom to see each new area unfold.</p>` : ""}
+    ${L.sample ? '<button class="btn" id="unlock-journey">Full Game · All 18 areas</button>' : ""}
     ${resume ? `<button class="btn primary" id="continue-journey">Continue · ${game.layers[resume.stage-1].place}</button>` : ""}
     ${usingTilt() ? `<p class="how" id="tilt-intro">${tilt.centred ? "Tilt ready. Double-tap the table to recenter." : "Hold steady to centre Tilt. Double-tap the table to recenter."}</p>` : ""}
     <div class="actions split"${offerZoom ? ' style="grid-template-columns:1fr 1fr 1fr"' : ""}>
@@ -1140,6 +1162,7 @@ function start(i, mode, helped = false, checkpoint = null) {
       ? "Cinematic zoom is on for Tabletop Hole. Your device settings are unchanged."
       : "Zoom is off. New areas will appear instantly.");
   });
+  $("unlock-journey")?.addEventListener("click",openFullGame);
   $("continue-journey")?.addEventListener("click", () => enterPlace(resume));
   $("go").addEventListener("click", () => { acknowledgeZoom(); resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);
@@ -1222,7 +1245,8 @@ document.addEventListener("visibilitychange", () => lifecycle(!document.hidden))
 if (window.TabletopHoleHost) {
   window.TabletopHoleHost.lifecycle = lifecycle;
   window.TabletopHoleHost.back = () => {
-    if (!paused && !ended) pause();
+    if (ending) endCoffee();
+    else if (!paused && !ended) pause();
     else if ($("resume")) $("resume").click();
     else home();
   };
@@ -1313,12 +1337,62 @@ function faceReward(previous) {
   </div>` : "";
 }
 
+let ending=null;
+function discardCoffee() {
+  ending?.scene.dispose();
+  ending=null;
+  $("coffee-skip").hidden=true;
+}
+function endCoffee() {
+  if (!ending) return;
+  const done=ending.done;
+  discardCoffee();
+  done();
+}
+$("coffee-skip").addEventListener("click",endCoffee);
+
+function finishJourney(r) {
+  const sample=game.level.sample;
+  const first=!save.coffeeReturned;
+  if (sample) save.journeySampleCleared=true;
+  else {
+    delete save.journey;
+    delete save.sampleEntrance;
+    save.coffeeReturned=true;
+    discover(save,19);
+  }
+  store();
+  sound.select("menu");
+  sound.play("win");
+  buzz([20,40,20]);
+  function result() {
+    show(`<header class="sheet-head">
+      <span class="eyebrow">Cosmic Journey · ${r.eaten}/${r.total}</span>
+      <h2 id="sheet-title" tabindex="-1">${sample ? "Kitchen cleared!" : "Back at Mabel’s"}</h2>
+      <p>${sample ? "Keep your Honeycomb rim. Full Game continues beyond the kitchen." : "“All that in one cup of coffee?” — Mabel Crumb"}</p>
+      ${!sample && first ? "<strong>Mabel’s Mocha rim unlocked!</strong>" : ""}
+      </header>
+      <div class="actions">
+      <button class="btn primary" id="journey-reward">${sample ? "Full Game · All 18 areas" : "View earned rims"}</button>
+      <div class="actions split"><button class="btn" id="again">Replay</button>
+      <button class="btn" id="menu">Levels</button></div></div>`);
+    $("sheet-title").focus({preventScroll:true});
+    $("journey-reward").addEventListener("click",sample ? openFullGame : ()=>showSkins("rim"));
+    $("again").addEventListener("click",()=>start("journey","zen"));
+    $("menu").addEventListener("click",home);
+  }
+  if (sample) return fullGame ? start("journey","zen") : result();
+  $("hud").hidden=$("sizebar").hidden=$("steering").hidden=true;
+  $("toast").classList.remove("on");
+  $("coffee-skip").hidden=false;
+  ending={scene:coffeeReturn(view.renderer),done:result};
+}
+
 function finishMode(r) {
   const level = game.level, zen = level.mode === "zen";
   const before = unlockedFaces();
   const previous = zen ? 0 : level.daily ? bestDaily(level) : bestBlitz(level);
   if (level.daily) save.dailyBests[level.id] = Math.max(previous,r.score);
-  else if (level.journey) { delete save.journey; save.journeyCleared = true; }
   else if (zen) save.zen[level.id] = true;
   else if (level.world) save.paidBlitz[level.world] = Math.max(previous,r.score);
   else save.blitzBest = Math.max(previous,r.score);
@@ -1335,7 +1409,7 @@ function finishMode(r) {
   resultsTimer = setTimeout(() => {
     show(`<header class="sheet-head result-head">
         <span class="eyebrow">${level.name}</span>
-        <h2 id="sheet-title" tabindex="-1">${level.journey ? "Galaxies cleared!" : zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
+        <h2 id="sheet-title" tabindex="-1">${zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
         ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
         ${r.place ? `<p>Reached ${r.place}</p>` : ""}
       </header>
@@ -1362,6 +1436,7 @@ function finish(r) {
     store();
     sound.play("gold_plate");
   }
+  if (level.journey) return finishJourney(r);
   const widest = r.width > save.widest;
   if (widest) save.widest = r.width;
   if (level.mode) {
@@ -1472,7 +1547,7 @@ function finish(r) {
 if (!host && Q.has("tune")) void import("./dev/tune.js").then(m => m.tune(TH.BALANCE,CAMERA));
 
 const want = Number(Q.get("level"));
-if (journey) start("journey","zen");
+if (study?.preview) start("journey","zen");
 else if (Q.get("christmas") === "play") start("christmas");
 else if (want >= 1 && want <= campaignLevels().length) start(want - 1);
 else home();
@@ -1483,7 +1558,12 @@ if (host) {
     fullGame = unlocked === true;
     void view.setSkin(selectedSkin());
     applyFace();
-    const lost = !fullGame && game && (isBonus(game.level) || !canPlay(game.level));
+    if (fullGame && game?.level.sample && ($("unlock-journey") || $("journey-reward"))) {
+      start("journey","zen");
+      return;
+    }
+    const lost = !fullGame && game && (isBonus(game.level) || !canPlay(game.level) ||
+      (game.level.journey && !game.level.sample));
     if (onWorldMap || lost) {
       if (lost) {
         paused = true;

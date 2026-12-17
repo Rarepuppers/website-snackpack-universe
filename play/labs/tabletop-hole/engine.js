@@ -1229,7 +1229,7 @@
     function fitScale() { return g.power?.type === "syrup" ? BALANCE.syrupFit : 1; }
     g.reach = function () { return reach(g.hole.r); };
     g.fits = function (p) {
-      return !(level.crates && p === g.cart && g.crates < level.crates) && !p.hidden && !p.stacked && p.rides == null && p.t.minRadius <= g.hole.r * fitScale() &&
+      return (!p.t.lastBite || g.eaten === props.length-1) && !(level.crates && p === g.cart && g.crates < level.crates) && !p.hidden && !p.stacked && p.rides == null && p.t.minRadius <= g.hole.r * fitScale() &&
         (p.t.special !== "finale" || !(level.landmark || level.town?.landmark) || g.landmark);
     };
     g.speed = function () {
@@ -1519,6 +1519,7 @@
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
         if (!p.alive || p.stage > g.stage || p.stacked || p.boxedIn || p.rides != null) continue;
+        if (p.t.lastBite && g.eaten < props.length-1) continue;
         if (p.t.minRadius <= radius) return;
         remainingSize = Math.min(remainingSize,p.t.minRadius);
       }
@@ -1651,7 +1652,10 @@
       for (const car of vehicles) {
         if (car.hidden || !car.alive) continue;
         const {x,y,span,rate,depth} = car.traffic;
-        const phase = Math.min(Math.PI*4,(g.time - g.stageAt)*rate);
+        // One last orbit, then park so the final catch is always possible.
+        if (car.t.lastBite && g.eaten===props.length-1 && car.finalAt==null) car.finalAt=g.time;
+        const phase = car.finalAt==null ? Math.min(Math.PI*4,(g.time-g.stageAt)*rate)
+          : Math.min(Math.PI*2,(g.time-car.finalAt)*rate);
         car.body.setLinearVelocity({x:(x+span*Math.sin(phase)-car.body.getPosition().x)/STEP,
           y:depth ? (y+depth*(1-Math.cos(phase))-car.body.getPosition().y)/STEP : 0});
       }

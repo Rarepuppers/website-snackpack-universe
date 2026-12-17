@@ -21,6 +21,7 @@ function part(list, geo, color, o = {}) {
   tmpE.set(o.rx || 0, o.ry || 0, o.rz || 0);
   tmpM.compose(tmpV.set(o.x || 0, o.y || 0, o.z || 0), tmpQ.setFromEuler(tmpE), tmpS.set(o.sx || 1, o.sy || 1, o.sz || 1));
   g.applyMatrix4(tmpM);
+  if (color===null && g.attributes.color) { list.push(g); return; }
   const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
   g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
@@ -168,6 +169,7 @@ function croissant(L, color) {
 function drawStudy(draw) {
   const parts = [];
   draw({
+    raw:THREE,shape:(g,c)=>part(parts,g,c),
     orb:(r,color,x,y,z,sy) => part(parts,sph(r,10,7),color,{x,y,z,sy}),
     cone:(r,h,color,x,y,z) => part(parts,cyl(0,r,h,7),color,{x,y,z}),
     ring:(r,t,color,x,y,z,tilt) => part(parts,tor(r,t),color,{x,y,z,rx:Math.PI/2+tilt}),
@@ -1049,6 +1051,18 @@ export class View {
         return art;
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
+      if (layer.sky) {
+        const map = new THREE.CanvasTexture(layer.sky());
+        map.colorSpace=THREE.SRGBColorSpace;
+        const mat = new THREE.MeshBasicMaterial({map,stencilWrite:true,stencilRef:1,
+          stencilFunc:THREE.NotEqualStencilFunc});
+        mat.addEventListener("dispose",()=>map.dispose());
+        const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),mat);
+        floor.userData.layerFallback=true;
+        mats.push(mat);
+        group.add(floor);
+        return;
+      }
       const standIn = layer.draw ? drawStudy(layer.draw) : !mounted && buildPlace(layer.art);
       if (standIn) {
         const mat = new THREE.MeshLambertMaterial({vertexColors:true,stencilWrite:true,stencilRef:1,
@@ -1324,7 +1338,7 @@ export class View {
             tip = Math.sin(now * 18 + i) * 0.06 * (1 - d / r);
           }
         }
-        yawTip(q, -p.a, ux, uz, tip);
+        yawTip(q, -p.a+(p.t.spin && !this.reduceMotion.matches ? now*p.t.spin : 0), ux, uz, tip);
         if (p.stackIndex > 0) {
           const height = p.stackIndex * p.t.height * 1.04;
           y += p.stacked ? height : height * Math.max(0,1 - (now - p.toppledAt) / .18);

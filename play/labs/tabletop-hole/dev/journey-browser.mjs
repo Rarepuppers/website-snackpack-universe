@@ -28,7 +28,7 @@ try {
     for(let i=0;i<10000&&stage===g.stage&&g.status==="playing";i++)g.step(t.botInput(g,"expert",rand,memory))
     return [g.stage,g.status,g.eaten]
   })
-  for(let n=1;n<=16;n++){
+  for(let n=1;n<=17;n++){
     let [stage]=await step()
     assert.equal(stage,n)
     const skip=page.locator("#skip-reveal")
@@ -55,16 +55,22 @@ try {
     }
   }
   let end=await step()
-  assert.deepEqual(end,[16,'over',745])
-  await page.getByText("Galaxies cleared!").waitFor()
+  assert.deepEqual(end,[17,'over',775])
+  await page.locator("#coffee-skip").waitFor()
+  if(proof) {
+    await page.waitForTimeout(4050)
+    await page.screenshot({path:proof+"/coffee.png"})
+  }
+  await page.getByText("Back at Mabel’s").waitFor()
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("journey_study_v2")).journeyBest),19)
   await page.reload()
   await page.locator('#go').waitFor()
   assert.equal(await page.locator("#continue-journey").count(),0)
-  assert.equal(await page.locator("#place-picker option").count(),16)
+  assert.equal(await page.locator("#place-picker option").count(),17)
   assert.deepEqual(errors,[])
   await page.locator("#place-picker").selectOption("3")
   await page.locator("#replay-place").click()
   assert.equal(await page.evaluate(()=>window.__th.game.stage),3)
   assert.equal(await page.evaluate(()=>localStorage.getItem("th_proto_v1")),"untouched")
-  console.log("745 cleared, sixteen replay points, three reloads, bakery replay and isolated saves passed")
+  console.log("775 cleared, coffee return, seventeen replay points, three reloads, bakery replay and isolated saves passed")
 } finally { await browser.close() }

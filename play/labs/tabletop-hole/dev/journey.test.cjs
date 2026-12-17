@@ -7,7 +7,7 @@ test("the journey streams physics, counts items once and resumes every entrance"
   const level = journey(TH);
   const run = checkpoint => TH.createGame({level,mode:"zen",checkpoint,validate:valid});
   const original = run();
-  assert.equal(original.props.length,745);
+  assert.equal(original.props.length,775);
   const snapshots = [];
   const clear = g => {
     const rand=TH.rng(3), mem={};
@@ -21,13 +21,13 @@ test("the journey streams physics, counts items once and resumes every entrance"
         if (g===original) snapshots.push(JSON.parse(JSON.stringify(capture(g))));
       }
     }
-    assert.equal(g.stage,16);
+    assert.equal(g.stage,17);
     assert.equal(g.eaten,g.props.length);
     assert.equal(g.goal.progress,g.eaten);
     assert.equal(g.status,"over");
   };
   clear(original);
-  assert.equal(snapshots.length,16);
+  assert.equal(snapshots.length,17);
   assert.ok(JSON.stringify(snapshots).length < 15000);
   for (const c of snapshots) {
     const restored = run(c);
@@ -72,7 +72,7 @@ test("late delivery cannot fold a first bite into an entrance checkpoint", async
     assert.ok(!valid(fresh,{...entry,hole:{...entry.hole,tier:TH.BALANCE.tiers}}));
     count++;
   }
-  assert.equal(count,16);
+  assert.equal(count,17);
 });
 
 test("cosmic areas have increasing widths, four classes, a catchable prize and a miniature", async () => {
@@ -93,9 +93,39 @@ test("cosmic areas have increasing widths, four classes, a catchable prize and a
       assert.ok(Math.abs(p.y)+p.t.reachR < layer.h/2);
     }
   }
-  assert.equal(distance(width),"1 Mly");
+  assert.equal(distance(width),"100 Mly");
   const last={...g,stage:16,hole:{x:0,y:0},fits:()=>true,
     props:[{stage:16,x:0,y:-4,alive:true,t:{name:"Spiral galaxy"}}]};
   assert.match(guide(last,true),/^→ Spiral galaxy/);
   assert.match(guide(last,false),/^↑ Spiral galaxy/);
+});
+
+test("free sample stops at kitchen and a full clear takes the singularity last", async ()=>{
+  const {journey}=await import("./journey.mjs");
+  const {journeyLevel,discover}=await import("../journey-rewards.js");
+  const route=journey(TH);
+  for(const owns of [false,true]){
+    const g=TH.createGame({level:journeyLevel(route,owns),mode:"zen"});
+    const save={},r=TH.rng(3),memory={},rewards=[];
+    let last;
+    while(g.status==="playing" && g.time<1200) {
+      g.step(TH.botInput(g,"expert",r,memory));
+      for(const e of g.drain()) {
+        if(e.type==="swallow") last=e.prop;
+        if(e.type==="stage") {
+          const earned=discover(save,e.stage+1);
+          if(earned) rewards.push(earned.name);
+          assert.equal(discover(save,e.stage+1),undefined);
+        }
+      }
+    }
+    assert.equal(g.status,"over");
+    assert.equal(g.eaten,g.props.length);
+    assert.equal(g.layers.length,owns?17:2);
+    assert.equal(rewards.length,owns?3:1);
+    if(owns) {
+      assert.equal(TH.PROPS[last].name,"Singularity");
+      assert.equal(discover(save,19).name,"Mabel’s Mocha");
+    } else assert.equal(g.place(),"Kitchen");
+  }
 });

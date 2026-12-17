@@ -1,4 +1,6 @@
 // Scale is the entry diameter in centimetres. Boards use local physics units.
+import { celestial } from "./celestial.mjs";
+import { starfield } from "./starfield.mjs";
 import { landscape, sculpture } from "./cosmos-art.mjs";
 
 const tau = Math.PI*2;
@@ -15,7 +17,8 @@ const route = [
   ["Solar system",AU*.1,"Rocky planet","Ice giant","Gas giant","Ringed giant",1.5,.55],
   ["Stellar nursery",AU*20,"Red dwarf","Blue star","Golden sun","Binary stars",.8,.63],
   ["Milky Way",LY*500,"Star cluster","Star system","Nebula","Galactic core",1.65,.57],
-  ["Galaxy cluster",LY*1e6,"Dwarf galaxy","Spiral galaxy","Twin galaxies","Crown galaxy",1.4,.48]
+  ["Galaxy cluster",LY*1e6,"Dwarf galaxy","Spiral galaxy","Twin galaxies","Crown galaxy",1.4,.48],
+  ["Black hole",LY*1e8,"Stardust","Plasma knot","Quasar","Singularity",1.7,.68]
 ];
 
 export function cosmos(TH) {
@@ -25,7 +28,7 @@ export function cosmos(TH) {
       const id = "cosmos_"+i+"_"+k, r = [.34,.61,.96,1.24][k];
       const area = Math.PI*r*r;
       TH.PROPS[id] = {id,name,r,shape:"circle",height:r*1.45,area,mass:area*1.85,
-        minRadius:r,reachR:r,draw:sculpture(i,k,r),study:true};
+        lastBite:i===11 && k===3,minRadius:r,reachR:r,draw:(i>=4 ? celestial : sculpture)(i,k,r),spin:i>=8 ? .32 : 0,study:true};
       return id;
     });
     const [a,b,c,d] = types;
@@ -52,11 +55,11 @@ export function cosmos(TH) {
       }
       pieces.push([c,side*(i%2 ? 6.5 : 5.8),-9.6],[c,side*2.4,i%3===2 ? -9.8 : -8.5]);
     }
-    return {place,model,w:18,h:24,art:"cosmos_"+i,draw:landscape(i,depth),entryWidth:width,
+    return {place,model,w:18,h:24,art:"cosmos_"+i,draw:i<4 ? landscape(i,depth) : null,sky:i>=4 ? ()=>starfield(i,depth) : null,entryWidth:width,
       at:{x:0,y:8.5,scale:i ? .14 : .1},enter:{x:0,y:4.7},shrinkHole:true,entryTier:4,
       gravity:i>=8 ? 1.8 : 1, pieces,traffic:[[d,0,0,5.45,rate,depth]],prize:moving,
       // Clear the city first. Later boards pack up to six leftovers into the miniature.
-      packLimit:i ? 6 : 0};
+      packLimit:i && i!==11 ? 6 : 0};
   });
 }
 
