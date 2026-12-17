@@ -54,6 +54,20 @@ function auditIntent(policy: BalanceAuditPolicy, elapsed: number, seed: number):
   };
 }
 export function choosePolicyOption(simulation: CombatSimulation, policy: BalanceAuditPolicy, choices: readonly { id: string; affordable?: boolean; cost?: number }[]): void {
+  if(simulation.fieldCounter){
+    const list=simulation.fieldActions.filter(a=>a.affordable);
+    const c=simulation.fieldCounter;
+    const find=(prefix:string)=>list.find(a=>a.id.startsWith(prefix));
+    const train=find("learn-");
+    const repair=c.health<c.max*.68?find("repair"):undefined;
+    const fill=list.find(a=>a.id.startsWith("buy-")&&a.description.startsWith("Equip"));
+    const tune=find("tune-");
+    const merge=find("merge-");
+    const module=list.find(a=>a.id.startsWith("buy-")&&!a.icon&&!a.description.startsWith("Replace"));
+    const pick=train??(policy==="greedy-damage"?fill:repair)??repair??(policy==="sustain-first"?merge:undefined)??fill??merge??tune??module;
+    simulation.chooseOption(pick?.id??"shop-leave");
+    return;
+  }
   // Never loop on an unaffordable offer or cycle between Manage and Back.
   const options = choices.filter(choice => choice.affordable !== false);
   const exit = options.find(choice => choice.id === "shop-leave" || choice.id === "shop-back");

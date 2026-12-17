@@ -231,7 +231,7 @@ export class CombatHud {
         productionArt ? definition.frame : undefined,
       ));
     });
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 7; index += 1) {
       const tile = createCooldownTile(scene, 480, safe.bottom - 79 * s, 34 * s, "", "AUTO", 0xffb982, productionArt ? 2 : undefined);
       setCooldownTileVisible(tile, false);
       this.cadenceTiles.push(tile);
@@ -390,8 +390,8 @@ export class CombatHud {
       `${snapshot.heroPresentation.displayName.toUpperCase()}  •  LV ${snapshot.level}`
       + `${armourLabel(snapshot.playerArmour, snapshot.playerFlatDamageReduction)}${flags}`,
     );
-    this.healthText.setText(`${Math.ceil(snapshot.playerHealth)}/${snapshot.playerMaxHealth}${bonusLabel}${shieldLabel}`);
-    this.xpText.setText(`XP ${snapshot.experience}/${snapshot.experienceForNextLevel}`);
+    this.healthText.setText(`${Math.ceil(snapshot.playerHealth)}/${Math.ceil(snapshot.playerMaxHealth)}${bonusLabel}${shieldLabel}`);
+    this.xpText.setText(`XP ${snapshot.experience}/${snapshot.experienceForNextLevel}${snapshot.fieldRecord?.points?"  +"+snapshot.fieldRecord.points+" SP":""}`);
     const scrapVisible = snapshot.securedScrap > 0 || snapshot.scenario === "scrap-shop";
     const secured = snapshot.events.some((event) => event.type === "scrap-secured");
     const spent = snapshot.events.some((event) => event.type === "scrap-spent");
@@ -468,11 +468,21 @@ export class CombatHud {
 
     // The quiet identity lab deliberately exposes every requested tile at the
     // real 34 px cadence-row size. Campaign HUD behavior remains cadence-only.
-    const slowWeapons = (snapshot.scenario === "weapon-review"
+    const mounts=snapshot.fieldRecord?snapshot.weaponInventory.rack:null;
+    const slowWeapons = mounts?mounts.map(r=>snapshot.equippedWeapons.find(w=>w.instanceId===r.tile?.instanceId)):(snapshot.scenario === "weapon-review"
       ? snapshot.equippedWeapons
       : cadenceWeapons(snapshot.equippedWeapons)).slice(0, this.cadenceTiles.length);
     this.cadenceTiles.forEach((tile, index) => {
       const weapon = slowWeapons[index];
+      if(!weapon&&mounts?.[index]){
+        moveCooldownTile(tile,480+(index-(mounts.length-1)/2)*42*this.uiScale,uiSafeArea().bottom-79*this.uiScale);
+        setCooldownTileVisible(tile,true);
+        tile.icon?.setVisible(false);
+        tile.label.setText("+");
+        tile.binding.setText(mounts[index]!.weaponClass.toUpperCase());
+        updateCooldownTile(tile,0,1,false,false,false);
+        return;
+      }
       if (!weapon) {
         setCooldownTileVisible(tile, false);
         return;
@@ -489,14 +499,14 @@ export class CombatHud {
         tile.icon.setTexture(presentation.texture, presentation.frame)
           .setVisible(true);
       }
-      tile.binding.setText(weapon.stats.firesAutomatically ? "SYNC" : snapshot.autoFireEnabled ? "AUTO" : "FIRE");
+      tile.binding.setText(mounts?"T"+mounts[index]?.tile?.tier:weapon.stats.firesAutomatically ? "SYNC" : snapshot.autoFireEnabled ? "AUTO" : "FIRE");
       updateCooldownTile(
         tile,
-        weapon.cooldownRemainingSeconds,
+        mounts&&weapon.cooldownDurationSeconds<.8?0:weapon.cooldownRemainingSeconds,
         weapon.cooldownDurationSeconds,
-        weapon.cooldownRemainingSeconds <= 0,
+        !!mounts&&weapon.cooldownDurationSeconds<.8||weapon.cooldownRemainingSeconds <= 0,
         false,
-        this.cooldownTimersEnabled,
+        !mounts&&this.cooldownTimersEnabled,
       );
     });
     this.weaponPips.forEach((pip, index) => {

@@ -4,6 +4,28 @@ Updated 18 December 2026. [Play the live browser release](https://www.snackpacku
 
 The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
 
+## Field armoury · 18 December
+
+Quick Drop has nine breaks. Choose a talent with each earned skill point, save points for later, buy or lock stock, manage reserve gear and deploy. Press I during combat to inspect the rack. Select an occupied tile at a break to tune, merge, prioritise compatible weapons, store or sell. Tier II and III use 1.65× and 2.6× damage. Positions five through seven use 45%, 35% and 25% output. Two open mounts can contribute a class bonus.
+
+| Class | Mounts | Open mount | Free training / shop refreshes | Retrain interval |
+|---|---:|---|---|---:|
+| Marine | 5 | +3% fire rate | 2 / 2 | 3 |
+| Scout | 4 | +3% movement | 3 / 1 | 3 |
+| Medic | 3 | +5% healing | 3 / 1 | 2 |
+| Assault | 7 | +3% fire rate | 1 / 3 | 4 |
+| Tactician | 5 | +4% recharge | 2 / 2 | 3 |
+
+1. Equipment and combat use the existing weapons and illustrated tiles. Fast attacks suppress the radial shadow. The kit, ultimate and evade bindings remain available.
+2. Quick Drop replaces alternating rewards with stock, services and training. Base prices rise at breaks 4 and 7. Earned points, free redraws, a single locked offer and up to two retrain credits carry forward. Retraining changes one choice. Reserve guns are inactive.
+3. New convoy campaigns use the armoury after fights and stock at liberation, mini-boss, column 1 and pre-boss stops. Specialist items follow the location profile. Existing saved builds without a field record keep the old rules. Campaign state persists at node boundaries. Quick Drop remains a single session. Daily uses the new rules for date keys from 19 December. Quick Drop can be compared with its old rules using the armoury=legacy query parameter.
+4. Test with node scripts/quick-drop-audit.mjs 200 in dev. Same 200 seeds per hero, Veteran and cautious policy. Prior build 216/1000 wins. First field pass 208/1000 masked a 5–96 class spread. After class tuning the combined runs gave Marine 39, Medic 43, Assault 46, Scout 43 and Tactician 42, or 213/1000. Reused matching runs for unchanged heroes. Additional 40 seeds per class gave 41/200 fill-first and 43/200 merge-first. These are simulated outcomes, not human difficulty measurements.
+5. Chromium at 960 × 540, same wave 9 test below. Frame p95 18.5, 18.3 and 18.0 ms. Peak sample p95 56 live enemies. 1,861 tests passed including 12 new equipment and recovery tests. All 28 published build files matched the source.
+
+### Playtest priorities
+
+Check real break duration, weapon purchases and cap clarity, full-rack swaps, first boss pressure, controller navigation, narrow touch targets and signed-in cross-device campaign recovery. The report shows cumulative damage by weapon type. Compare individual builds and timings before changing drop rates. Keep account testing separate from local build restoration.
+
 ## Crowded waves · 18 December
 
 Quick Drop now builds each tiled floor once and releases it on stage change or retry. The Hive and Core also combine decals and colour washes with the floor. Other decks keep their original tinting. HUD text only repaints when the displayed colours or font size change. Enemy counts, collision, rewards and controls are unchanged.

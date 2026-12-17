@@ -1,3 +1,4 @@
+import {profiles} from "../equipment/FieldArmoury";
 import type { HeroDefinition } from "../hero/HeroDefinition";
 
 /**
@@ -11,7 +12,7 @@ export function heroDossierCopy(definition: HeroDefinition, unlocked: boolean, s
     `ROLE  ${definition.role}`,
     `PASSIVE  ${definition.passive.name}: ${definition.passive.description}`,
     `ULTIMATE  ${definition.ultimate.name}: ${definition.ultimate.description}`,
-    `WEAPON  ${definition.startingWeaponName}`,
+    `WEAPON  ${definition.startingWeaponName} / ${profiles[definition.id][0]} mounts`,
     `PER LEVEL  ${definition.levelGrowthDescription}`,
     ...(!unlocked ? [`UNLOCK  ${definition.unlockText}`] : []),
   ].join(spaced ? "\n\n" : "\n");

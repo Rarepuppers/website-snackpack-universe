@@ -39,7 +39,8 @@ export interface ExpeditionBuildSnapshot {
   /** Optional only for pre-schema-17 saves; empty slots retain their positions. */
   storedKit?: boolean | "medkit" | "emp-charge";
   preferredDraft?: import("../content/weaponCatalog").WeaponId;
-  weaponStash?: import("../equipment/CarriedWeaponStash").CarriedWeaponStash;
+  fieldRecord?:import("../equipment/FieldArmoury").FieldRecord;
+    weaponStash?: import("../equipment/CarriedWeaponStash").CarriedWeaponStash;
   /** Taken upgrade ids with levels. */
   upgrades: readonly { upgradeId: string; level: number }[];
   /** Optional only for migration compatibility; every newly completed node writes it. */

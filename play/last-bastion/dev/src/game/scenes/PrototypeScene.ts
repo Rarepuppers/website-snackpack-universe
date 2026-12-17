@@ -1,3 +1,4 @@
+import {FieldPanel} from "../ui/FieldPanel";
 import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
 import { TouchDeck } from "../input/TouchDeck";
 import { reportArcade } from "../save/ArcadeSave";
@@ -262,6 +263,7 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly weaponViews = new Map<number, WeaponView>();
   private readonly deployableViews = new Map<number, Phaser.GameObjects.Container>();
   private readonly pullFieldViews = new Map<number, Phaser.GameObjects.Arc>();
+  private fieldPanel?:FieldPanel;
   private decisionOverlay!: CombatDecisionOverlay;
   private menuKeys: {
     up: Phaser.Input.Keyboard.Key;
@@ -598,6 +600,8 @@ export class PrototypeScene extends Phaser.Scene {
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
     }) as unknown as NonNullable<typeof this.menuKeys>;
+    if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat");
     this.decisionOverlay = new CombatDecisionOverlay(this, {
       keys: this.menuKeys,
       useMarineArt: this.useMarineArt,
@@ -639,6 +643,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.pauseOverlay?.destroy();
     this.saveRecovery.destroy();
     this.eventFeed?.destroy();
+    this.fieldPanel?.destroy();
     this.decisionOverlay?.destroy();
     this.qaSession?.destroy();
     this.qaSession = null;
@@ -829,6 +834,11 @@ export class PrototypeScene extends Phaser.Scene {
     const deltaSeconds = Math.min(deltaMilliseconds / 1000, 0.05);
     const baseIntent = this.withAimAssist(this.controls.read(this.player));
     const intent = this.touchDeck?.read(baseIntent, this.isPaused || !!this.lastSnapshot.pendingDecision) ?? baseIntent;
+    if(this.fieldPanel?.tick()){
+      const action=this.controls.consumeMenuAction();
+      if(action)this.fieldPanel.navigate(action);
+      return;
+    }
     const inputDevice = this.controls.activeInputDevice;
     this.hud.setInputDevice(inputDevice);
     this.pauseOverlay.setInputDevice(inputDevice);
@@ -1095,7 +1105,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.syncInteractPrompt(snapshot);
     const nextZone = this.simulation.dropSeed !== null && snapshot.status === "intermission" && snapshot.waveNumber%3===0
       ? DROP_ZONES[snapshot.waveNumber/3] : undefined;
-    const decision = snapshot.pendingDecision;
+    const decision = this.simulation.fieldCounter?null:snapshot.pendingDecision;
     this.decisionOverlay.sync(nextZone && decision && ["weapon-chest","supply-depot","scrap-shop"].includes(decision.kind)
       ? {...decision,title:decision.title+"  /  NEXT · "+nextZone[0].toUpperCase()} : decision);
     this.positionPauseControls();
@@ -1270,6 +1280,9 @@ export class PrototypeScene extends Phaser.Scene {
         this.saveStore.load().progress.purchasedArmoryNodeIds,
       ), this.transformationPreview, this.runSeed,
     );
+    this.fieldPanel?.destroy();
+    this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat"):undefined;
     this.flushBestiary();
     this.lastSnapshot = this.simulation.snapshot();
     this.isPaused = false;
@@ -4837,6 +4850,9 @@ function createSimulation(
   const params = new URLSearchParams(window.location.search);
   // Dedicated pause and terrain previews must open directly on the requested panel.
   return new CombatSimulation({
+    fieldRules:expeditionContext?
+      (expeditionContext.run.state.chartVersion===2&&(!expeditionContext.run.state.build||!!expeditionContext.run.state.build.fieldRecord)):
+      isDailyKey(params.get("daily"))?params.get("daily")!>="2026-12-19":params.get("armoury")==="legacy"?false:undefined,
     quickDrop: !isDailyKey(params.get("daily")) && !params.has("pausepreview")
       && !readWorldObjectTheme() && !params.has("theme"),
     worldObjectTheme: readWorldObjectTheme(),

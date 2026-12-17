@@ -1,7 +1,7 @@
 import { createServer } from "vite";
 const server = await createServer({
   configFile: false,
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, ws:false, hmr: false, watch: null },
   appType: "custom",
   logLevel: "error",
 });
@@ -21,7 +21,7 @@ function fight(heroId, seed, extra = {}) {
   const ticks=Array(11).fill(0);
   for (let i = 0; i < 24000; i++) {
     if(!s.pendingDecision && s.status==="combat") ticks[s.waveNumber]++;
-    if (s.pendingDecision) choosePolicyOption(sim, "cautious", s.pendingDecision.options);
+    if (s.pendingDecision) choosePolicyOption(sim, process.env.LB_POLICY ?? "cautious", s.pendingDecision.options);
     const { x, y } = s.playerPosition;
     const dist = (e) => Math.hypot(e.position.x - x, e.position.y - y);
     const e = [...s.enemies].sort((a, b) => dist(a) - dist(b))[0];

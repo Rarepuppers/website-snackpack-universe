@@ -5,6 +5,7 @@ import type { ExpeditionBuildSnapshot } from "./ExpeditionRun";
 /** Captures the run-long state that crosses an expedition node boundary. */
 export function expeditionBuildFromCombatSnapshot(snapshot: CombatSnapshot): ExpeditionBuildSnapshot {
   return {
+    ...(snapshot.fieldRecord?{fieldRecord:structuredClone(snapshot.fieldRecord)}:{}),
     health: snapshot.playerHealth,
     shield: snapshot.playerShield,
     level: snapshot.level,

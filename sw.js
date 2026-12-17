@@ -17,7 +17,7 @@ const CACHE = "snackpack-arcade-v80";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-18-crowded-waves";
+const LAST_BASTION_RELEASE = "2026-12-18-field-armoury";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can
@@ -27,6 +27,7 @@ const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 const LAST_BASTION_CORE = [
   "/play/last-bastion/",
   "/play/last-bastion/game-assets/index.css",
+  "/play/last-bastion/game-assets/PrototypeScene.css",
   "/play/last-bastion/game-assets/arctic-relay-map-backdrop-v1-1536x1024.js",
   "/play/last-bastion/game-assets/assault-select-portrait-v1-1024x1536.js",
   "/play/last-bastion/game-assets/AssetGalleryScene.js",

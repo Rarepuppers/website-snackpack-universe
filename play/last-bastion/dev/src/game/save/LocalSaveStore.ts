@@ -1,3 +1,4 @@
+import {validRecord} from "../equipment/FieldArmoury";
 import { normalizeCarriedWeaponStash, type CarriedWeaponStash } from "../equipment/CarriedWeaponStash";
 import { dailyParticipation, type DailyParticipation, readDailyRecords, recordDailyAttempt, type DailyRecord } from "../run/DailyDrop";
 import { isPerkId, unlockedPerkIds, type PerkId } from "../perks/perkCatalog";
@@ -159,6 +160,7 @@ export interface ExpeditionSave {
     preferredDraft?: WeaponId;
     carriedConsumables?: readonly import("../combat/CombatSimulation").PowerupType[];
     bonusLifestealPerKill?: number;
+    fieldRecord?:import("../equipment/FieldArmoury").FieldRecord;
     weaponStash?: CarriedWeaponStash;
     upgrades: { upgradeId: string; level: number }[];
     transformation?: TransformationAffinityState;
@@ -872,6 +874,7 @@ function readBuild(value: unknown, heroStartingWeaponId: WeaponId): ExpeditionSa
       id => ["phase-jacket","siege-loader","hunter-optics","last-stand-stimulant"].includes(id)).slice(0, 7) } : {}),
     ...(typeof candidate.bonusLifestealPerKill === "number" && Number.isFinite(candidate.bonusLifestealPerKill) && candidate.bonusLifestealPerKill > 0
       ? { bonusLifestealPerKill: Math.min(10, candidate.bonusLifestealPerKill) } : {}),
+    ...(validRecord(candidate.fieldRecord)?{fieldRecord:structuredClone(candidate.fieldRecord)}:{}),
     ...(candidate.weaponStash !== undefined ? { weaponStash: normalizeCarriedWeaponStash(candidate.weaponStash) } : {}),
     upgrades: [...upgradeLevels].map(([upgradeId, level]) => ({ upgradeId, level })),
     transformation: normalizeTransformationAffinityState(candidate.transformation),

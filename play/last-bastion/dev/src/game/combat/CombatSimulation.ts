@@ -1,3 +1,4 @@
+import {FieldArmoury, power, profiles, type Counter, type FieldRecord, type Action} from "../equipment/FieldArmoury";
 import {dropArena, dropWave, quickDropDamage} from "./QuickDrop";
 import { restoreCarriedWeaponStash } from "../equipment/CarriedWeaponStash";
 import { QUICK_DROP_WAVES } from "../run/DailyDrop";
@@ -1210,6 +1211,7 @@ export interface CombatSnapshot {
   uraniumKitAvailable: boolean;
   securedScrap: number;
   weapon: Readonly<WeaponRuntimeStats>;
+  fieldRecord?:FieldRecord;
   equippedWeapons: readonly Readonly<EquippedWeaponSnapshot>[];
   weaponInventory: WeaponInventorySnapshot;
   events: readonly CombatEvent[];
@@ -1506,6 +1508,7 @@ export interface CombatSimulationOptions {
   widthMetres?: number;
   heightMetres?: number;
   quickDrop?: boolean;
+  fieldRules?: boolean;
   autoStartWaves?: boolean;
   seed?: number;
   startingWeaponCount?: number;
@@ -1746,6 +1749,16 @@ const GRAVITY_PULSE_DURATION_SECONDS = 0.35;
 const GRAVITY_PULSE_PULL_SPEED_METRES_PER_SECOND = 5;
 
 export class CombatSimulation {
+  readonly field?:FieldArmoury;
+  fieldCounter?:Counter;
+  fieldActions:Action[]=[];
+  private fieldRate=1;
+  private fieldSpeed=1;
+  private fieldHealing=1;
+  private fieldUltimate=1;
+  private fieldDamage=1;
+  private fieldHealth=1;
+  private fieldMagnet=1;
   readonly dropSeed: number | null;
   private rewardScale = 1;
   private playerLead = { x:0, y:0 };
@@ -2121,9 +2134,13 @@ export class CombatSimulation {
       orbitAngleRadians: 0,
     }));
     const rackClasses: ("light" | "medium" | "heavy" | "unique" | "all")[] = [...this.hero.rackClasses];
+    if(options.fieldRules ?? (this.dropSeed!==null)){
+      this.field=new FieldArmoury(this.hero.id,options.seed??0,options.startingBuild?.fieldRecord);
+      while(rackClasses.length<profiles[this.hero.id][0])rackClasses.push("all");
+    }
     while (rackClasses.length < this.equippedWeapons.length) rackClasses.push("all");
     // Weapon slots granted by Shrine/Event rewards are flexible "all" mounts.
-    for (let slot = 0; slot < this.rewardWeaponSlotBonus; slot += 1) rackClasses.push("all");
+    for (let slot = 0; slot < this.rewardWeaponSlotBonus && (!this.field||rackClasses.length<7); slot += 1) rackClasses.push("all");
     this.weaponInventory = createWeaponInventory(rackClasses, this.equippedWeapons.map((weapon) => ({
       instanceId: weapon.instanceId,
       weaponId: weapon.weaponId,
@@ -2131,9 +2148,14 @@ export class CombatSimulation {
       tier: 1,
     })), 4 + this.perkModifiers.inventoryBonusSlots);
 
+    if(this.field)this.refreshField(false);
     if (options.startingBuild) {
       this.restoreExpeditionBuild(options.startingBuild);
       restoreCarriedWeaponStash(this.weaponInventory, options.startingBuild.weaponStash);
+      if(this.field){
+        this.fieldTiles().forEach((t,i)=>this.field!.invested.set(t.instanceId,options.startingBuild?.fieldRecord?.costs[i]??0));
+        this.refreshField(false);
+      }
     } else if (this.perkModifiers.startingLevel > 1) {
       this.level = this.perkModifiers.startingLevel;
       this.applyLevelGrowth();
@@ -2186,6 +2208,100 @@ export class CombatSimulation {
     }
   }
 
+  private fieldTiles(){
+    return [...this.weaponInventory.rack.map(r=>r.tile),...this.weaponInventory.stash].filter(t=>t!==null);
+  }
+
+  private refreshField(adjust=true){
+    const f=this.field!;
+    const {hero,ranks:r,state:s}=f;
+    const active=this.weaponInventory.rack.flatMap(r=>r.tile?[r.tile]:[]);
+    const open=Math.min(2,this.weaponInventory.rack.length-active.length);
+    const bonus=(id:string)=>hero===id?open*profiles[hero][5]/100:0;
+    const talent=(i:number)=>r[i]??0;
+    const spec=(id:string)=>hero===id?talent(6):0;
+    this.fieldRate=1+bonus("marine")+bonus("assault")+.04*talent(1)+.06*spec("assault")+.05*s.modules[2]!;
+    this.fieldSpeed=1+bonus("scout")+.02*talent(4)+.06*spec("scout")+.04*s.modules[1]!;
+    this.fieldHealing=1+bonus("medic")+.1*talent(3)+.2*spec("medic");
+    this.fieldUltimate=1+bonus("tactician")+.06*talent(5)+.1*spec("marine")+.12*spec("tactician");
+    this.fieldDamage=1+.04*talent(0)+.10*talent(7)+.01*talent(9)+.05*s.modules[0]!;
+    this.fieldMagnet=1+.04*talent(4);
+    const factor=1+.05*talent(2)+.12*talent(8);
+    if(adjust&&factor!==this.fieldHealth){
+      this.playerMaxHealth=this.playerMaxHealth/this.fieldHealth*factor;
+      this.playerHealth=Math.min(this.playerHealth,this.playerMaxHealth);
+    }
+    this.fieldHealth=factor;
+    const weapons=active.map((t,i)=>{
+      const old=this.equippedWeapons.find(w=>w.instanceId===t.instanceId);
+      const stats={...WEAPON_CATALOG[t.weaponId]};
+      const multiplier=power(hero,i,t.tier)*Math.pow(this.perkModifiers.mergeDamageMultiplier,t.tier-1);
+      stats.projectileDamage*=multiplier;
+      stats.beamDamagePerSecond*=multiplier;
+      return {instanceId:t.instanceId,weaponId:t.weaponId,stats,cooldownSeconds:old?.cooldownSeconds??0,
+        cooldownDurationSeconds:old?.cooldownDurationSeconds??0,projectileCarry:old?.projectileCarry??initialProjectileCarry(t.instanceId),
+        orbitAngleRadians:old?.orbitAngleRadians??0};
+    });
+    this.equippedWeapons.splice(0,this.equippedWeapons.length,...weapons);
+    s.costs=this.fieldTiles().map(t=>f.invested.get(t.instanceId)??0);
+  }
+
+  private specialistStock:DecisionOption[]=[];
+  private openField(shop:boolean){
+    while(this.experience>=this.experienceThreshold()&&!this.decisionQueue.length)this.checkForLevelUp();
+    const c=this.fieldCounter={inventory:this.weaponInventory,cash:this.securedScrap,health:this.playerHealth,
+      max:this.playerMaxHealth,kit:this.uraniumKitAvailable?"uranium":this.fieldKit,
+      sale:this.perkModifiers.weaponSaleFraction,banned:this.shopBannedIds,shop,stage:this.waveIndex+1};
+    this.specialistStock=[];
+    if(shop&&this.expeditionEncounter){
+      const profile=shopProfileById(this.expeditionEncounter.shopProfileId??DEFAULT_SHOP_PROFILE_ID);
+      const items=buildItemScrapShopCandidates({
+        items:ITEM_CATALOG.filter(item=>profileStocksItem(profile,item)),
+        waveIndex:this.waveIndex,profilePriceMultiplier:profile.priceMultiplier
+      }).filter(item=>!this.shopBannedIds.has(item.id));
+      for(let i=0;i<3&&items.length;i++){
+        const index=(this.field!.state.seed+i*13)%items.length;
+        this.specialistStock.push(items.splice(index,1)[0]!);
+      }
+    }
+    this.field!.open(c);
+    this.fieldMenu();
+  }
+
+  private fieldMenu(){
+    this.fieldActions=this.field!.actions(this.fieldCounter!);
+    for(const item of this.specialistStock){
+      const c=this.fieldCounter!;
+      this.fieldActions.push({...item,group:"Specialist",affordable:c.cash>=(item.cost??0),run:()=>{
+        this.grantItem(item.id.slice("shop-item:".length));
+        c.health=this.playerHealth;
+        this.specialistStock=this.specialistStock.filter(o=>o!==item);
+      }});
+    }
+    this.decisionQueue.unshift({kind:"scrap-shop",title:"FIELD ARMOURY",options:[
+      ...this.fieldActions.map(({run,...option})=>option),{id:"shop-leave",name:"Deploy",description:"Bank unspent points and scrap"}]});
+  }
+
+  private fieldSelect(id:string){
+    const c=this.fieldCounter!;
+    if(id==="shop-leave"){
+      this.fieldCounter=undefined;this.fieldActions=[];this.decisionQueue.shift();return true;
+    }
+    const a=this.fieldActions.find(a=>a.id===id);
+    if(!a?.affordable)return false;
+    c.cash-=a.cost??0;
+    a.run();
+    this.securedScrap=c.cash;
+    this.playerHealth=c.health;
+    this.uraniumKitAvailable=c.kit==="uranium";
+    this.fieldKit=c.kit==="medkit"||c.kit==="emp-charge"?c.kit:undefined;
+    this.refreshField();
+    c.max=this.playerMaxHealth;c.health=this.playerHealth;
+    this.decisionQueue.shift();
+    this.fieldMenu();
+    return true;
+  }
+
   step(intent: PlayerIntent, deltaSeconds: number): CombatSnapshot {
     return this.stepFrame(intent,deltaSeconds,1);
   }
@@ -2219,7 +2335,7 @@ export class CombatSimulation {
       weapon.cooldownSeconds = Math.max(0, weapon.cooldownSeconds - delta);
     }
     this.playerHurtCooldownSeconds = Math.max(0, this.playerHurtCooldownSeconds - delta);
-    this.ultimateCooldownRemainingSeconds = Math.max(0, this.ultimateCooldownRemainingSeconds - delta);
+    this.ultimateCooldownRemainingSeconds = Math.max(0, this.ultimateCooldownRemainingSeconds - delta*this.fieldUltimate);
     this.scoutSlipstreamRemainingSeconds = Math.max(0, this.scoutSlipstreamRemainingSeconds - delta);
     this.updateAssaultMomentum(delta);
     this.updateTacticianDesignations(delta);
@@ -2258,7 +2374,7 @@ export class CombatSimulation {
       if (hazardSlow < 1) {
         movementMultiplier *= resolveSlowedMultiplier(hazardSlow, this.defence.slowResistance);
       }
-      movementMultiplier *= this.moveSpeedMultiplier * this.levelSpeedMultiplier;
+      movementMultiplier *= this.moveSpeedMultiplier * this.levelSpeedMultiplier*this.fieldSpeed;
       if (this.isBuffActive("adrenaline")) {
         movementMultiplier *= ADRENALINE_MOVE_MULTIPLIER;
       }
@@ -2310,7 +2426,7 @@ export class CombatSimulation {
           this.fireWeapon(weapon, fireDirection, delta);
           // Beam and orbit-blade weapons tick continuously every active frame; they never go on cooldown.
           if (weapon.stats.attackPattern !== "beam" && weapon.stats.attackPattern !== "orbit-blade") {
-            const weaponAttackSpeed = attackSpeed
+            const weaponAttackSpeed = attackSpeed*this.fieldRate
               * (this.dropSeed !== null && weapon.stats.id === "arc-carbine" ? .62/.32 : 1)
               * (siegeLoaderActive && weapon.stats.fireIntervalSeconds >= SIEGE_LOADER_SLOW_FIRE_INTERVAL_SECONDS
                 ? SIEGE_LOADER_ATTACK_SPEED_MULTIPLIER
@@ -2786,6 +2902,7 @@ export class CombatSimulation {
       return false;
     }
 
+    if(this.fieldCounter)return this.fieldSelect(optionId);
     this.decisionQueue.shift();
     switch (decision.kind) {
       case "upgrade": {
@@ -2807,6 +2924,7 @@ export class CombatSimulation {
         break;
       case "supply-depot":
         this.applySupplyChoice(optionId);
+        if(this.field&&this.expeditionEncounter?.kind==="supply-depot"&&this.expeditionEncounter.column===6)this.openField(true);
         break;
       case "slot-requisition": {
         const requisition = planSlotRequisitionChoice({
@@ -3078,6 +3196,7 @@ export class CombatSimulation {
       uraniumKitAvailable: this.uraniumKitAvailable,
       securedScrap: this.securedScrap,
       weapon: { ...(this.equippedWeapons[0]?.stats ?? BASTION_SERVICE_RIFLE) },
+      fieldRecord:this.field?.state,
       equippedWeapons: this.equippedWeapons.map((weapon) => ({
         instanceId: weapon.instanceId,
         weaponId: weapon.weaponId,
@@ -3348,7 +3467,7 @@ export class CombatSimulation {
    * constructor.
    */
   private rewardAdjustedMaxHealth(growthBonus: number): number {
-    return calculateRewardAdjustedMaxHealth({
+    return this.fieldHealth*calculateRewardAdjustedMaxHealth({
       heroBaseMaxHealth: this.hero.baseMaxHealth,
       growthBonus,
       rewardMaxHealthBonus: this.rewardMaxHealthBonus,
@@ -3440,7 +3559,7 @@ export class CombatSimulation {
       armouryAvailable: armoury !== null,
       effectiveHealAmount: SUPPLY_DEPOT_HEAL
         * this.supportEffectMultiplier
-        * this.transformationModifiers.healingReceivedMultiplier,
+        * this.transformationModifiers.healingReceivedMultiplier*this.fieldHealing,
       effectiveShieldAmount: AEGIS_SHIELD_AMOUNT * this.supportEffectMultiplier,
     });
     if (plan.kind === "heal") this.grantHealing(plan.amount);
@@ -4508,6 +4627,7 @@ export class CombatSimulation {
   }
 
   private applyMedicHealing(amount: number, bonusShield = 0): { healed: number; shieldGained: number } {
+    amount*=this.fieldHealing;
     const missingHealth = Math.max(0, this.playerMaxHealth - this.playerHealth);
     const healed = Math.min(missingHealth, Math.max(0, amount));
     this.playerHealth += healed;
@@ -4542,7 +4662,7 @@ export class CombatSimulation {
    * pay the same overflow twice.
    */
   private grantHealing(amount: number): number {
-    const requested = Math.max(0, amount);
+    const requested = Math.max(0, amount*this.fieldHealing);
     if (requested <= 0) return 0;
     const missingHealth = Math.max(0, this.playerMaxHealth - this.playerHealth);
     const healed = Math.min(missingHealth, requested);
@@ -4909,8 +5029,8 @@ export class CombatSimulation {
   private weaponDamageMultiplier(stats: WeaponRuntimeStats): number {
     const melee = stats.attackPattern === "melee-sweep" || stats.attackPattern === "orbit-blade";
     const elemental = stats.damageType !== "physical";
-    return this.levelDamageMultiplier
-      * (this.dropSeed === null ? 1 : quickDropDamage(this.hero.id))
+    return this.levelDamageMultiplier*this.fieldDamage
+      * (this.dropSeed === null ? 1 : (this.field?({marine:1.3,medic:.78,assault:1.04,scout:1.4,tactician:1.25})[this.hero.id]:quickDropDamage(this.hero.id)))
       * (this.dropSeed !== null && stats.id === "arc-carbine" ? 1.5 : 1)
       * (1 + this.weaponProficiencies[stats.weaponClass] * 0.04)
       * this.berserkerDamageMultiplier()
@@ -5001,7 +5121,7 @@ export class CombatSimulation {
     );
     const amount = Math.min(
       Math.max(0, perSecondRate) * PLAYER_REGEN_INTERVAL_SECONDS
-        * this.supportEffectMultiplier * this.transformationModifiers.healingReceivedMultiplier,
+        * this.supportEffectMultiplier * this.transformationModifiers.healingReceivedMultiplier*this.fieldHealing,
       this.playerMaxHealth - this.playerHealth,
     );
     if (amount <= 0) return;
@@ -8883,8 +9003,8 @@ export class CombatSimulation {
 
   private updateExperiencePickups(deltaSeconds: number): void {
     const magnetBoost = this.isBuffActive("magnet-pulse") ? MAGNET_PULSE_MULTIPLIER : 1;
-    const attractionRadius = 2.2 * this.magnetMultiplier * magnetBoost * this.transformationModifiers.pickupRadiusMultiplier;
-    const collectionRadius = 0.5 * this.magnetMultiplier * magnetBoost * this.transformationModifiers.pickupRadiusMultiplier;
+    const attractionRadius = 2.2 * this.fieldMagnet*this.magnetMultiplier * magnetBoost * this.transformationModifiers.pickupRadiusMultiplier;
+    const collectionRadius = 0.5 * this.fieldMagnet*this.magnetMultiplier * magnetBoost * this.transformationModifiers.pickupRadiusMultiplier;
 
     for (const pickup of this.pickups) {
       if (pickup.collected) {
@@ -9766,6 +9886,10 @@ export class CombatSimulation {
         }
         // A liberation node's fight was the price of entry — clearing it opens
         // that location's themed stock instead of the plain scrap market.
+        if(this.field){
+          this.openField(encounter.kind==="liberation"||encounter.kind==="mini-boss"||encounter.column===1||encounter.column===6);
+          return;
+        }
         this.decisionQueue.push(this.openScrapShopVisit(encounter.shopProfileId ?? DEFAULT_SHOP_PROFILE_ID));
         return;
       }
@@ -9807,6 +9931,7 @@ export class CombatSimulation {
   }
 
   private queueIntermissionReward(): void {
+    if(this.field)return this.openField(true);
     if (this.waveIndex % 2 === 0) {
       const reward = this.buildWeaponChestDecision() ?? this.buildUpgradeDecision();
       if (reward) {
@@ -10076,7 +10201,7 @@ export class CombatSimulation {
     // Phase 3C: the upgrade draw now carries a stat card alongside the authored
     // upgrades. The all-stat draw covers the case where every upgrade is maxed
     // or locked out — that used to level the player up in complete silence.
-    this.decisionQueue.push(plan.decision);
+    if(this.field)this.field.level();else this.decisionQueue.push(plan.decision);
   }
 
   private applyLevelGrowth(): void {
