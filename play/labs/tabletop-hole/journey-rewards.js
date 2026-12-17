@@ -18,3 +18,31 @@ export function journeyLevel(route,owned) {
   if (owned) return route;
   return {...route,sample:true,layers:route.layers.slice(0,SAMPLE_AREAS-1)};
 }
+
+// The sample and full route share their first two entrances, but each has
+// its own cursor. Replaying the sample after a refund must preserve both.
+export function recordEntrance(save,c,sample) {
+  const key = sample ? "samplePlaces" : "journeyPlaces";
+  if (!Array.isArray(save[key])) save[key] = [];
+  save[key][c.stage-1] = c;
+  save[sample ? "sampleEntrance" : "journey"] = c;
+}
+
+export function journeyHistory(save,game,valid) {
+  const sample = game.level.sample;
+  const cursors = sample ? [save.sampleEntrance,save.journey] :
+    [save.journey, !save.coffeeReturned && save.sampleEntrance];
+  const resume = cursors.find(c => valid(game,c));
+  const places = new Map();
+  // Older saves may contain holes or copies of a paid cursor in sample
+  // slots. Trust the validated stage, never the slot or the best score.
+  const keys = sample ? ["samplePlaces","journeyPlaces"] : ["journeyPlaces","samplePlaces"];
+  for (const key of keys) {
+    if (!Array.isArray(save[key])) continue;
+    for (const c of save[key]) {
+      if (valid(game,c) && !places.has(c.stage)) places.set(c.stage,c);
+    }
+  }
+  if (resume) places.set(resume.stage,resume);
+  return {resume,places};
+}

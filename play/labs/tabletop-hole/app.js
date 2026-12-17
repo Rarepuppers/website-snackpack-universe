@@ -13,7 +13,8 @@ import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAct
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
 import { previewJourney } from "./journey-preview.js";
 import { coffeeReturn } from "./coffee.js";
-import { discover, journeyLevel, JOURNEY_RIMS, SAMPLE_AREAS } from "./journey-rewards.js";
+import { arrivals, chapterMap, progress } from "./passport.js";
+import { recordEntrance, journeyHistory, discover, journeyLevel, JOURNEY_RIMS, SAMPLE_AREAS } from "./journey-rewards.js";
 import { study } from "./study.js";
 import { createReveal } from "./reveal.js";
 import { createTilt, TILT } from "./tilt.js";
@@ -164,15 +165,21 @@ function syncMotion(enabled) {
   }
   host.send("motion", want);
 }
+// Every playable entrance uses the same neutral grip as Start. Locked
+// chapter buttons never participate in calibration.
+function waitForGrip(waiting) {
+  for (const button of sheet.querySelectorAll("#go,#continue-journey,[data-entrance]")) {
+    button.disabled = waiting;
+  }
+}
 function prepareTilt() {
   if (!usingTilt() || tilt.centred || listening) return;
-  const go = $("go");
-  go.disabled = true;
+  waitForGrip(true);
   syncMotion(true);
   // A missing sensor must never trap the player on the intro. With noisy
   // readings, keep the in-game centring cue and allow a manual recenter.
   introTimeout = setTimeout(() => {
-    go.disabled = false;
+    waitForGrip(false);
     if (!tiltSeen) host.motionUnavailable();
   }, 1800);
 }
@@ -183,7 +190,7 @@ if (host) {
     tilt.read(tiltSeen, x, y, orientation, z);
     if (paused && tilt.centred) {
       syncMotion(false);
-      $("go").disabled = false;
+      waitForGrip(false);
       if ($("tilt-intro")) setText("tilt-intro", "Tilt ready. Double-tap the table to recenter.");
     }
   };
@@ -191,7 +198,7 @@ if (host) {
     if (!listening) return;
     syncMotion(false);
     if ($("tilt-intro")) {
-      $("go").disabled = false;
+      waitForGrip(false);
       $("tilt-intro").hidden = true;
     }
     save.settings.controls = "touch";
@@ -406,12 +413,10 @@ function revealPlace(event) {
   const place = game.layers[event.stage - 1]?.place || game.level.town?.place || worldNames[game.level.world || "bakery"];
   if (game.level.journey) {
     selectTableMusic();
+    if (event.stage+1 > (save.journeyBest || 0)) event.greeting = arrivals[event.stage+1];
     const earned = discover(save,event.stage+1);
     if (earned) event.rimName=earned.name;
-    if (game.level.sample) save.sampleEntrance = event.checkpoint;
-    else save.journey = event.checkpoint;
-    if (!Array.isArray(save.journeyPlaces)) save.journeyPlaces = [];
-    save.journeyPlaces[event.stage-1] = save.journey;
+    recordEntrance(save,event.checkpoint,game.level.sample);
     store();
   }
   reveal.begin(game.level.id + "/" + event.stage, reducedReveal());
@@ -419,7 +424,7 @@ function revealPlace(event) {
   sound.duck();
   sound.play(game.level.layers ? "layer_reveal" : game.level.world ? game.level.world + "_reveal" : "town_reveal");
   buzz([20, 40, 60]);
-  const label = place + " · " + (event.rimName ? event.rimName+" rim!" : sizeText(game.width()));
+  const label = place + " · " + (event.rimName ? event.rimName+" rim!" : event.greeting || sizeText(game.width()));
   if (!reveal.active) return toast(label, "growth");
   $("toast").classList.remove("on");
   setText("arrival", label);
@@ -650,6 +655,50 @@ function showStickers() {
   $("back").addEventListener("click",home);
 }
 
+function passportStats() {
+  return progress(save,{bakery:TH.LEVELS,...TH.PAID_LEVELS},world=>{
+    const arena = TH.BLITZ[world];
+    return blitzMedal(arena,bestBlitz(arena)) === "Gold";
+  });
+}
+
+function adventures() {
+  const p=passportStats();
+  const recent=save.lastAdventure || (p.areas ? "journey" : p.tables ? "tables" : "");
+  const card=(id,title,art,detail)=>`<button class="adventure" id="${id}" ${recent===id ? 'aria-current="true"' : ""}>
+    <img src="${art}" alt=""><span>${title}<small>${detail}</small></span></button>`;
+  return `<nav class="adventures" aria-label="Adventures">
+    ${card("tables","Tabletop Challenges","assets/art/world_"+campaignWorld+"_map.webp",p.tables+"/"+p.total+" cleared · "+worldNames[campaignWorld])}
+    ${card("journey","Cosmic Journey",assetURL("assets/art/journey/galaxies.webp"),p.areas+"/18 reached · "+(!ownsJourney() ? "3 free areas" : save.coffeeReturned ? "Complete" : "Explore"))}
+    <button id="passport">Universe Passport ›</button></nav>`;
+}
+
+function passport(back=home) {
+  syncMotion(false);
+  const p=passportStats();
+  show(`<div class="book"><header class="sheet-head"><h2 id="sheet-title" tabindex="-1">Universe Passport</h2>
+    <p>Explore · ${p.tables}/${p.total} tables cleared · ${p.areas}/18 areas reached</p></header>
+    <div class="destinations">${Object.entries(worldNames).map(([world,name])=>{
+      const levels=TH.PAID_LEVELS[world] || TH.LEVELS;
+      return `<button data-destination="${world}"><img alt="" src="assets/art/host_${world==="bakery"?"mabel":world}.webp">
+        ${name}<small>${levels.filter(hasStar).length}/${levels.length} cleared</small></button>`;
+    }).join("")}</div>
+    <h3>Table mastery</h3><div class="tallies">${p.mastery.map(([name,n,total])=>
+      `<span><b>${n}/${total}</b>${name}</span>`).join("")}</div>
+    <p>Earn all three stars and clear Zen on the same table for a gold plate.</p>
+    <h3>Journey rims · ${p.rims.length}/4 earned</h3>
+    <p>${Object.values(JOURNEY_RIMS).map(r=>p.rims.includes(r)?"✓ "+r.name:r.hint).join(" · ")}</p>
+    </div><footer class="level-intro-actions actions split"><button class="btn" id="book-back">Back</button>
+    <button class="btn primary" id="open-map">Journey map</button></footer>`);
+  $("sheet-title").focus({preventScroll:true});
+  $("book-back").onclick=back;
+  $("open-map").onclick=()=>start("journey","zen",false,null,()=>passport(back));
+  sheet.querySelectorAll("[data-destination]").forEach(button=>button.onclick=()=>{
+    campaignWorld=button.dataset.destination;
+    home();
+  });
+}
+
 function home() {
   discardCoffee();
   syncMotion(false);
@@ -724,8 +773,9 @@ function home() {
       <button class="icon" id="settings" aria-label="Settings" title="Settings"><img class="glyph" src="assets/ui/settings.webp" alt=""></button>
       ${buildLabel()}
     </div>
+    ${journey ? adventures() : ""}
     ${tabs}
-    ${christmasCard}
+    ${journey ? "" : christmasCard}
     <section class="world campaign-world" aria-labelledby="world-title">
       <div class="campaign-world-summary">
       <div class="world-title">
@@ -741,7 +791,6 @@ function home() {
       </div>
       ${locked ? `<p class="level-note">${worldHighlights[campaignWorld]}</p>` : `
       <div class="world-actions">
-        ${journey ? `<button class="btn primary" id="journey">Cosmic Journey · ${ownsJourney() ? save.coffeeReturned ? "Complete" : Math.min(save.journeyBest || 1,18)+"/18" : "3 free areas"}</button>` : ""}
         <button class="btn" id="blitz"><img class="glyph" src="assets/ui/blitz.webp" alt="">${TH.BLITZ[campaignWorld].name}</button>
         ${dailyPreview && campaignWorld === "bakery" ? '<button class="btn" id="daily"><img class="glyph" src="assets/ui/clock.webp" alt="">Daily Plate</button>' : ""}
         <button class="btn" id="skins"><img class="glyph" src="assets/ui/skins.webp" alt="">Skins</button>
@@ -757,7 +806,10 @@ function home() {
           <span><strong>Eat It All</strong><small>${bonusUnlocked() ? "Four places · Patchwork rim" : "Full Game · Clear Bakery Hills first"}</small></span></button>` : ""}
       </div>`}
     </section>
+    ${journey ? christmasCard : ""}
   </div>`);
+  $("passport")?.addEventListener("click",()=>passport());
+  $("tables")?.addEventListener("click",()=>action ? start(action.index,action.mode) : showFullGame());
   $("journey")?.addEventListener("click", () => start("journey","zen"));
   sheet.querySelectorAll("[data-level]").forEach(button =>
     button.addEventListener("click", () => start(Number(button.dataset.level))));
@@ -788,7 +840,12 @@ function home() {
   });
   $("sheet-title").focus({ preventScroll: true });
   const mapIndex = lastTableByWorld.get(campaignWorld) ?? nextIndex;
-  if (mapIndex > 0) sheet.querySelector(`[data-level="${mapIndex}"]`)?.scrollIntoView({block:"nearest"});
+  if (mapIndex > 0) {
+    const row = sheet.querySelector(`[data-level="${mapIndex}"]`);
+    const list = row?.closest(".level-list");
+    if (journey && list) list.scrollTop = row.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    else row?.scrollIntoView({block:"nearest"});
+  }
 }
 
 function showFullGame() {
@@ -1059,9 +1116,10 @@ function objectives(L) {
   return check("target", openingTable ? `Swallow enough food to fill the goal bar in ${L.time} s` : extra ? `Reach the target in ${L.time} s, plus ${extra} s when the view opens up` : `Reach the target in ${L.time} s`) + mastery;
 }
 
-function start(i, mode, helped = false, checkpoint = null) {
+function start(i, mode, helped = false, checkpoint = null, back = home) {
   const inJourney = i === "journey" && journey && journeyLevel(journey,ownsJourney());
   if (inJourney) {
+    syncMotion(false);
     mode="zen";
     if (checkpoint && checkpoint.stage>inJourney.layers.length) return;
   }
@@ -1109,11 +1167,8 @@ function start(i, mode, helped = false, checkpoint = null) {
     store();
   }
   if (L.christmas && !save.christmas.started) { save.christmas.started = true; store(); }
-  const next = inJourney && !checkpoint && (L.sample ? save.sampleEntrance || save.journey : save.journey || save.sampleEntrance);
-  const resume = next && study.valid(game,next) ? next : null;
-  const entrances = inJourney && !checkpoint && Array.isArray(save.journeyPlaces)
-    ? save.journeyPlaces.filter(c => study.valid(game,c) && c.stage !== resume?.stage) : [];
-  const choosing = resume || entrances.length;
+  const {resume,places} = inJourney && !checkpoint ? journeyHistory(save,game,study.valid) : {};
+  const choosing = resume || places?.size || (places && back !== home);
   const offerZoom = game.layers.length && view.reduceMotion.matches && !checkpoint;
   const explainZoom = offerZoom && save.settings.zoom === "device" && !save.settings.zoomSeen;
   const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/" + (game.layers.length+1) : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
@@ -1127,10 +1182,7 @@ function start(i, mode, helped = false, checkpoint = null) {
       <div><strong>${L.host}</strong><p>“${L.journey ? "Start with crumbs. When the world pulls back, eat the little place you just left!" : L.line}”</p></div>
     </div>
     <ul class="checks objectives">${objectives(L)}</ul>`}
-    ${entrances.length ? `<div class="journey-places">
-      <select class="btn" id="place-picker" aria-label="Choose an area to replay">${entrances.slice().reverse().map(c =>
-        `<option value="${c.stage}">${c.stage+1} · ${game.layers[c.stage-1].place}</option>`).join("")}</select>
-      <button class="btn" id="replay-place">Replay</button></div>` : ""}
+    ${places ? chapterMap(journey,save,places,resume,L.sample,assetURL) : ""}
     </div>
     <footer class="level-intro-actions">
     ${explainZoom ? `<p id="zoom-note" role="status">Your device reduces motion. Turn on cinematic zoom to see each new area unfold.</p>` : ""}
@@ -1157,8 +1209,10 @@ function start(i, mode, helped = false, checkpoint = null) {
     start("journey","zen",false,c);
     resumePlay(); hud(); sound.unlock();
   }
-  $("replay-place")?.addEventListener("click", () => {
-    enterPlace(entrances.find(c => c.stage === Number($("place-picker").value)));
+  sheet.querySelectorAll("[data-replay-stage]").forEach(button=>button.onclick=()=>{
+    const stage=Number(button.dataset.replayStage);
+    if (!stage) $("go").click();
+    else if (places.has(stage)) enterPlace(places.get(stage));
   });
   $("preview-zoom")?.addEventListener("click", ({currentTarget:button}) => {
     const enabled = reducedReveal();
@@ -1174,7 +1228,7 @@ function start(i, mode, helped = false, checkpoint = null) {
   $("unlock-journey")?.addEventListener("click",openFullGame);
   $("continue-journey")?.addEventListener("click", () => enterPlace(resume));
   $("go").addEventListener("click", () => { acknowledgeZoom(); resumePlay(); hud(); sound.unlock(); });
-  $("back").addEventListener("click", home);
+  $("back").addEventListener("click", back);
   if (Q.get("bot")) { bot = Q.get("bot"); $("go").click(); }
 }
 
@@ -1185,6 +1239,14 @@ function selectTableMusic() {
 }
 
 function resumePlay() {
+  if (journey) {
+    const adventure = game.level.journey ? "journey" : "tables";
+    if (save.lastAdventure !== adventure || (game.level.journey && !save.journeyBest)) {
+      save.lastAdventure = adventure;
+      if (game.level.journey) discover(save,1);
+      store();
+    }
+  }
   hide();
   $("hud").hidden = false;
   $("sizebar").hidden = false;
@@ -1255,6 +1317,8 @@ if (window.TabletopHoleHost) {
   window.TabletopHoleHost.lifecycle = lifecycle;
   window.TabletopHoleHost.back = () => {
     if ($("preview-back")) $("preview-back").click();
+    else if ($("book-back")) $("book-back").click();
+    else if (sheet.querySelector(".chapters") && veil.classList.contains("on")) $("back").click();
     else if (ending) endCoffee();
     else if (!paused && !ended) pause();
     else if ($("resume")) $("resume").click();
@@ -1367,7 +1431,7 @@ function finishJourney(r) {
   if (sample) save.journeySampleCleared=true;
   else {
     delete save.journey;
-    delete save.sampleEntrance;
+    // Keep the independent sample cursor for a later change in ownership.
     save.coffeeReturned=true;
     discover(save,19);
   }
@@ -1376,18 +1440,22 @@ function finishJourney(r) {
   sound.play("win");
   buzz([20,40,20]);
   function result() {
-    show(`<header class="sheet-head">
-      <span class="eyebrow">Cosmic Journey · ${r.eaten}/${r.total}</span>
+    show(`${sample ? "" : `<div class="finish-banner"><img alt="" src="${assetURL("assets/art/journey/galaxies.webp")}"><strong>Universe swallowed!</strong></div>`}
+      <header class="sheet-head">
+      <span class="eyebrow">${sample ? "✓ Breakfast stamped" : "✓ 6 chapters · 18 areas"} · ${r.eaten}/${r.total} objects</span>
       <h2 id="sheet-title" tabindex="-1">${sample ? "Kitchen cleared!" : "Back at Mabel’s"}</h2>
       <p>${sample ? "Keep your Honeycomb rim. Full Game continues beyond the kitchen." : "“All that in one cup of coffee?” — Mabel Crumb"}</p>
-      ${!sample && first ? "<strong>Mabel’s Mocha rim unlocked!</strong>" : ""}
+      ${sample ? "" : `<strong>Largest bite · Black hole</strong>
+      <p>${first ? "Mabel’s Mocha rim unlocked! · " : ""}${passportStats().rims.length}/4 Journey rims earned</p>`}
       </header>
       <div class="actions">
       ${sample ? '<button class="btn journey-trailer" id="preview-tour">▶ Preview the universe</button>' : ""}
       <button class="btn primary" id="journey-reward">${sample ? "Full Game · All 18 areas" : "View earned rims"}</button>
+      ${sample ? "" : '<button class="btn" id="finish-book">Universe Passport</button>'}
       <div class="actions split"><button class="btn" id="again">Replay</button>
-      <button class="btn" id="menu">Levels</button></div></div>`);
+      <button class="btn" id="menu">Back to tables</button></div></div>`);
     $("sheet-title").focus({preventScroll:true});
+    $("finish-book")?.addEventListener("click",()=>passport(result));
     $("preview-tour")?.addEventListener("click",()=>previewJourney(show,()=>{
       result();
       $("preview-tour").focus({preventScroll:true});
@@ -1574,13 +1642,13 @@ if (host) {
     fullGame = unlocked === true;
     void view.setSkin(selectedSkin());
     applyFace();
-    if (fullGame && game?.level.sample && ($("unlock-journey") || $("journey-reward"))) {
+    if (fullGame && game?.level.sample && veil.classList.contains("on") && ($("unlock-journey") || $("journey-reward"))) {
       start("journey","zen");
       return;
     }
     const lost = !fullGame && game && (isBonus(game.level) || !canPlay(game.level) ||
       (game.level.journey && !game.level.sample));
-    if (onWorldMap || lost) {
+    if (onWorldMap || lost || $("book-back")) {
       if (lost) {
         paused = true;
         syncMotion(false);

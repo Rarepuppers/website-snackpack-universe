@@ -503,9 +503,7 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .level-intro.choose-place { display: block; }
 .choose-place .sheet-head { margin-bottom: 10px; }
 .choose-place h2 { font-size: 1.45rem; }
-.journey-places { display: flex; gap: 8px; justify-content: center; }
 #place-picker { appearance: auto; min-width: 0; max-width: 70%; }
-.journey-places .btn { padding: 6px 10px; font-size: .9rem; }
 #zoom-note {
   margin: 0 0 6px;
   padding: 5px 8px;
@@ -517,13 +515,11 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   font-size: .8rem;
   line-height: 1.25;
 }
-#journey { grid-column:1/-1; }
 #coffee-skip { position:fixed; z-index:12; bottom:calc(12px + env(safe-area-inset-bottom)); right:calc(14px + env(safe-area-inset-right)); }
 #unlock-journey { width:100%; margin-bottom:6px; min-height:40px; }
 
 /* Keep the sample's reward and replay together on short landscape screens. */
-.world-actions #journey { grid-column:1/-1; }
-.world-actions #journey, .journey-trailer {
+.journey-trailer {
   background:linear-gradient(110deg,#142955,#483985 64%,#883969);
   border:1px solid #bc92ee; color:white; box-shadow:none;
 }
@@ -538,4 +534,70 @@ a.skin-link { color: var(--ink); text-decoration: none; }
   .sheet:has(#preview-tour) { width:min(640px,100%); display:grid; grid-template-columns:2fr 3fr; align-items:center; gap:12px; padding:12px; }
   .sheet:has(#preview-tour) .sheet-head { margin:0; }
   .cosmic-preview .btn { min-height:42px; }
+}
+
+/* Both paths stay above the campaign, including on locked world tabs. */
+.adventures,.destinations,.chapters,.tallies { display:grid; gap:7px; margin-bottom:9px; }
+.adventures { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.adventure,.finish-banner,.chapters header {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:14px;
+  color:white; background:#302640; font-weight:900; text-shadow:0 1px 3px #160c22;
+}
+.adventure { border:2px solid transparent; padding:24px 9px 8px; text-align:left; }
+.adventure[aria-current] { border-color:var(--sun); box-shadow:0 0 0 1px #b06a13; }
+.adventure img,.finish-banner img,.chapters img {
+  position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover;
+}
+.adventure::before,.finish-banner::before,.chapters header::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(#13091811,#190e24c9 55%,#160a20f2);
+}
+.adventures small,.chapters small,.book small { display:block; font-weight:700; font-size:.76rem; }
+#passport,.destinations button,.chapters button,.tallies span {
+  border-radius:12px; background:var(--surface); border:1px solid var(--line); font-weight:800;
+}
+#passport { grid-column:1/-1; }
+.book p,.tallies span { font-size:.81rem; color:var(--soft); }
+.book h3 { margin:12px 0 6px; }
+.destinations,.chapters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.destinations button,.tallies span { padding:6px 2px; font-size:.8rem; }
+.destinations img { display:block; width:46px; margin:auto; }
+.tallies { grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); }
+.tallies b { display:block; font-size:1rem; color:var(--ink); }
+.sheet:has(.book,.finish-banner) { width:min(630px,100%); }
+.finish-banner { padding:34px 5px 10px; font-size:1.55rem; margin-bottom:10px; }
+.chapters { grid-column:1/-1; margin-top:8px; touch-action:pan-y; }
+.chapters section { display:grid; gap:3px; }
+.chapters header { padding:29px 4px 6px; font-size:.9rem; }
+.chapters button { padding:4px; font-size:.81rem; }
+.chapters button[aria-current] { background:var(--sun); color:#392511; }
+.chapters button:disabled { color:var(--soft); opacity:.82; }
+@media (min-width:560px) {
+  .adventures { grid-template-columns:1fr 1fr minmax(96px,18%); }
+  #passport { grid-column:auto; font-size:.85rem; }
+  .campaign-home:has(.adventures) .home-top h1 { width:112px; }
+  .sheet:has(.chapters) .level-intro-actions { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .sheet:has(.chapters) .level-intro-actions > * { flex:1 1 auto; margin:0; }
+  .sheet:has(.chapters) .level-intro-actions > .btn { width:auto; }
+  .sheet:has(.chapters) .level-intro-actions .actions { width:auto; }
+  .sheet:has(.chapters) .level-intro-actions .btn { padding:5px; font-size:.85rem; }
+  .sheet:has(.chapters) .level-intro-actions p { flex-basis:100%; }
+}
+@media (max-width:559px) {
+  .chapters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .adventure { font-size:.9rem; }
+}
+
+.sheet:has(.chapters,.book) { display:flex; flex-direction:column; overflow:hidden; }
+.sheet:has(.chapters) .level-intro,.book { min-height:0; overflow-y:auto; touch-action:pan-y; }
+.sheet:has(.chapters,.book) .level-intro-actions { flex:none; position:static; }
+.destinations img { border-radius:50%; }
+@media (max-height:420px) {
+  .sheet:has(.chapters,.book) { padding:10px; }
+  .sheet:has(.chapters,.book) .sheet-head h2 { font-size:1.35rem; }
+  .sheet:has(.chapters,.book) .sheet-head { gap:2px; margin-bottom:5px; }
+  .sheet:has(.chapters,.book) .level-intro-actions { margin-top:4px; padding-top:5px; }
+  .book h3 { font-size:.95rem; margin:5px 0; }
+  .destinations img { width:34px; }
+  .destinations,.tallies { margin-bottom:4px; }
 }
