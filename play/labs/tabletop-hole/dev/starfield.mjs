@@ -4,8 +4,9 @@
 export function starfield(i,depth) {
   const tau=Math.PI*2;
   const canvas=document.createElement("canvas");
-  canvas.width=900; canvas.height=1200;
+  canvas.width=720; canvas.height=960;
   const ctx=canvas.getContext("2d");
+  ctx.scale(.8,.8);
   let seed=43219+i;
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const tones=[
@@ -75,4 +76,37 @@ export function starfield(i,depth) {
   ctx.setLineDash([]);
   ctx.strokeStyle="#93deff90";ctx.lineWidth=6;ctx.strokeRect(3,3,894,1194);
   return canvas;
+}
+
+// Orthographic miniature, projected onto the lit sphere by the game.
+export function earthMap() {
+  const c=document.createElement("canvas");
+  c.width=c.height=512;
+  const g=c.getContext("2d");
+  const ocean=g.createRadialGradient(178,136,15,256,256,260);
+  for(const [p,color] of [[0,"#40cfff"],[.62,"#147ee7"],[.9,"#1645ac"],[1,"#51c9ff"]]) ocean.addColorStop(p,color);
+  g.fillStyle=ocean;g.fillRect(0,0,512,512);
+  const land=new Path2D("M0 150 L40 84 113 37 175 35 153 59 181 96 134 97 146 133 105 139 99 172 66 191 85 219 118 236 107 258 63 230 52 197 18 169Z M97 258 L134 234 173 244 183 270 232 291 205 346 181 356 139 417 149 444 128 424 113 325 82 299Z M179 38 L226 11 262 27 228 69 195 85Z M288 108 L329 67 395 59 453 95 520 173 508 268 460 256 440 215 406 225 393 255 366 207 347 197 352 175 325 164 305 179 275 151 250 165 241 144 277 124Z M217 213 L264 175 299 189 316 206 351 220 372 264 341 281 329 327 295 370 267 350 270 305 249 279 209 262 202 236Z M393 347 L453 311 474 366 423 400 388 384Z");
+  g.lineJoin="round";
+  g.strokeStyle="#56e9db";g.lineWidth=13;g.stroke(land);
+  g.strokeStyle="#f8e388";g.lineWidth=6;g.stroke(land);
+  g.fillStyle="#72d456";g.fill(land);
+  g.save();g.clip(land);
+  for(let n=0;n<130;n++) {
+    const x=n*139%512,y=n*67%512;
+    g.fillStyle=y>190&&y<237 ? "#efbf59" : n%3 ? "#309e66":"#b4df55";
+    g.beginPath();g.ellipse(x,y,12+n%27,9+n%17,n*.6,0,Math.PI*2);g.fill();
+  }
+  g.restore();
+  g.fillStyle="#e4ffff";
+  g.fill(new Path2D("M101 21 Q241 -12 384 40 L343 55 286 27 225 42 209 18 126 56Z M40 421 Q250 522 470 430 L450 500 254 550 80 500Z"));
+  g.fillStyle="#ffffffd9";
+  for(const [x,y,w] of [[70,121,94],[244,190,54],[386,138,96],[80,312,83],[202,366,63],[360,273,112],[340,407,74],[175,89,63]]) {
+    g.beginPath();g.moveTo(x-w,y+23);
+    g.bezierCurveTo(x-w*.5,y-6,x+w*.3,y-23,x+w,y);
+    g.bezierCurveTo(x+w*.5,y-2,x-w*.35,y+11,x-w,y+23);
+    g.fill();
+    g.beginPath();g.ellipse(x+16,y+18,w*.5,4,-.13,0,Math.PI*2);g.fill();
+  }
+  return c;
 }

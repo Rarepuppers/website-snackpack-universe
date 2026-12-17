@@ -66,6 +66,7 @@ export function coffeeReturn(renderer) {
   mesh(new T.CapsuleGeometry(.062,1.86,5,10),gold,2.52,.08,1.52).rotation.x=Math.PI/2;
   let seconds=0;
   return {
+    get settled() { return seconds>=3.95; },
     draw(dt,reduce) {
       seconds+=dt;
       const t=reduce?1:Math.max(0,Math.min(1,(seconds-.35)/3.6)),ease=t*t*(3-2*t);

@@ -575,6 +575,10 @@ export class View {
     });
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
+    for (const [id,geometry] of this.geoms) if (PROPS[id]?.study) {
+      geometry.dispose();
+      this.geoms.delete(id);
+    }
     this.root.removeFromParent();
   }
 
@@ -936,6 +940,10 @@ export class View {
 
   prepareProps(game) {
     const counts = {}, shadows = TIERS[this.tier].shadows;
+    // Spread the next set of procedural meshes over separate frames. Prepare
+    // two areas ahead because the next area's instances already exist.
+    this.prewarm = game.level.journey ? [...new Set(game.props.filter(p =>
+      p.stage===game.stage+2 && p.t.study && !this.geoms.has(p.type)).map(p=>p.type))] : [];
 
     this.keys.forEach((type,i) => {
       const p=game.props[i];
@@ -964,7 +972,27 @@ export class View {
       const mat = golden
         ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
         : new THREE.MeshLambertMaterial({ vertexColors: true });
-      const mesh = new THREE.InstancedMesh(this.geometry(type), mat, counts[type]);
+      const geometry=this.geometry(type);
+      if (PROPS[type]?.surface) {
+        const radius=PROPS[type].r, pos=geometry.attributes.position;
+        // Project the illustrated map onto the hemisphere facing the table camera.
+        const uv=new Float32Array(pos.count*2);
+        for(let n=0;n<pos.count;n++){
+          uv[n*2]=.5-pos.getZ(n)/(1.94*radius);
+          uv[n*2+1]=.5+(.39*(pos.getY(n)-.97*radius)-.92*pos.getX(n))/(1.94*radius);
+        }
+        geometry.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+        let retired=false;
+        const map=new THREE.TextureLoader().load(assetURL(PROPS[type].surface),texture=>{
+          if (retired) return;
+          texture.colorSpace=THREE.SRGBColorSpace;
+          mat.map=texture;
+          mat.vertexColors=false;
+          mat.needsUpdate=true;
+        });
+        mat.addEventListener("dispose",()=>{retired=true;map.dispose();});
+      }
+      const mesh = new THREE.InstancedMesh(geometry, mat, counts[type]);
       mesh.frustumCulled = false;
       mesh.castShadow = shadows; mesh.receiveShadow = false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -1059,6 +1087,8 @@ export class View {
         const map=new THREE.TextureLoader().load(assetURL(layer.sky), texture=>{
           if (retired) return;
           texture.colorSpace=THREE.SRGBColorSpace;
+          texture.generateMipmaps=false;
+          texture.minFilter=THREE.LinearFilter;
           mat.map=texture;
           mat.color.set(0xffffff);
           mat.needsUpdate=true;
@@ -1193,6 +1223,8 @@ export class View {
 
   // Draw one frame. `time` is game time, so falls replay identically.
   frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1, open = 1, exitTime = 0) {
+    if (this.prewarm?.length && this.preparedStage===game.stage && open===1)
+      this.geometry(this.prewarm.pop());
     const now = Math.max(0,game.time + exitTime - (1 - blend) * TH.STEP);
     if (this.tray) {
       const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);

@@ -58,7 +58,8 @@ try {
   assert.deepEqual(end,[17,'over',775])
   await page.locator("#coffee-skip").waitFor()
   if(proof) {
-    await page.waitForTimeout(5050)
+    // Count presentation frames so software WebGL can run slower than wall time.
+    await page.waitForFunction(()=>document.getElementById("coffee-skip").dataset.settled==="true")
     await page.screenshot({path:proof+"/coffee.png"})
   }
   await page.getByText("Back at Mabel’s").waitFor()

@@ -495,6 +495,7 @@ function frame(now) {
     } else {
       ending.scene ??= coffeeReturn(view.renderer);
       if (ending.scene.draw(dt,reduced)) endCoffee();
+      else if (ending.scene.settled) $("coffee-skip").dataset.settled="true";
     }
     return;
   }
@@ -1391,6 +1392,7 @@ function finishJourney(r) {
   if (sample) return fullGame ? start("journey","zen") : result();
   $("hud").hidden=$("sizebar").hidden=$("steering").hidden=true;
   $("toast").classList.remove("on");
+  delete $("coffee-skip").dataset.settled;
   $("coffee-skip").hidden=false;
   ending={elapsed:0,done:result};
 }
