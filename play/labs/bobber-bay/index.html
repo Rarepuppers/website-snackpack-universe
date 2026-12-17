@@ -13,21 +13,26 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view" aria-label="A pier over a lily pond, with a cutaway view of the water and fish below."></canvas>
+<canvas id="view" aria-label="A pier over the water, with a cutaway view of the fish below."></canvas>
 
 <header class="hud" id="hud">
   <div class="pill" id="pearls" aria-label="Pearls"><i class="pearl" aria-hidden="true"></i><b id="pearl-count">0</b></div>
   <div class="pill depth" id="depth-pill" hidden><b id="depth">0</b><span>m</span><small id="limit">/ 18 m</small></div>
   <div class="slots" id="slots" hidden aria-label="Catch slots"></div>
+  <button class="pill icon" id="btn-settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </header>
 
 <div class="dock-ui" id="dock-ui">
-  <div class="title"><b>Bobber Bay</b><span>Lily Pond</span></div>
+  <div class="title"><b>Bobber Bay</b>
+    <button class="spot-chip" id="btn-spot"><span id="water-name">Lily Pond</span><small id="spot-label">Clear · Plain hook</small></button>
+  </div>
+  <button class="daily" id="daily">Daily Spot</button>
   <p class="cast-hint" id="cast-hint">Hold anywhere to cast</p>
   <nav class="dock-buttons">
     <button id="btn-guide"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="3" fill="#3d7d8a"/><path d="M11 5v22" stroke="#bfe3d8" stroke-width="2"/><path d="M14 16c3-5 8-5 10 0-2 5-7 5-10 0z" fill="#f4b24a"/><circle cx="21" cy="15.5" r="1" fill="#2b3b40"/></svg>Guide <b id="guide-count">0/10</b></button>
+    <button id="btn-orders"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="5" width="18" height="23" rx="2" fill="#fff" stroke="#c8a46a" stroke-width="2"/><path d="M11 12h10M11 17h10M11 22h6" stroke="#e5683f" stroke-width="2" stroke-linecap="round"/><rect x="12" y="3" width="8" height="4" rx="1.5" fill="#c8a46a"/></svg>Orders <b id="orders-count">1/6</b></button>
     <button id="btn-gear"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 27L24 5" stroke="#8a5a34" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="21" r="4" fill="#d9dde0" stroke="#5b6870" stroke-width="2"/><path d="M24 5c3 8 1 16-2 20" stroke="#fff" stroke-width="1.2" fill="none"/></svg>Gear<b class="dot" id="gear-dot" hidden></b></button>
-    <button id="btn-bowl"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h18c3 5 3 13-2 17H9C4 22 4 14 7 9z" fill="#a8dbe0" stroke="#5aa3ad" stroke-width="2"/><path d="M10 18c3-3 7-3 9 0-2 3-6 3-9 0z" fill="#f08a2a"/></svg>Bowl <b id="bowl-count">0/5</b></button>
+    <button id="btn-tank"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h18c3 5 3 13-2 17H9C4 22 4 14 7 9z" fill="#a8dbe0" stroke="#5aa3ad" stroke-width="2"/><path d="M10 18c3-3 7-3 9 0-2 3-6 3-9 0z" fill="#f08a2a"/></svg>Tank <b id="tank-count">0/5</b></button>
   </nav>
 </div>
 
@@ -35,14 +40,17 @@
 <button class="reel-now" id="reel-now" hidden>Reel in</button>
 <p class="drag-hint" id="drag-hint" hidden>Drag sideways to steer. Miss the fish on the way down!</p>
 
-<div class="bowl-ui" id="bowl-ui" hidden>
-  <button id="bowl-back" class="round" aria-label="Back to the pier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-  <div class="bowl-actions">
-    <button id="bowl-feed">Feed</button>
-    <button id="bowl-relax">Relax</button>
-    <button id="bowl-list">Fish</button>
+<div class="tank-ui" id="tank-ui" hidden>
+  <button id="tank-back" class="round" aria-label="Back to the pier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+  <button id="tank-switch" class="tank-name"><span id="tank-name">Round Bowl</span> ▾</button>
+  <p class="tank-hint" id="tank-hint">Tap a fish to say hello</p>
+  <div class="tank-actions">
+    <button id="tank-feed">Feed</button>
+    <button id="tank-fish">Fish</button>
+    <button id="tank-decorate">Decorate</button>
+    <button id="tank-photo">Photo</button>
+    <button id="tank-relax">Relax</button>
   </div>
-  <p class="bowl-hint" id="bowl-hint">Tap the glass</p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
