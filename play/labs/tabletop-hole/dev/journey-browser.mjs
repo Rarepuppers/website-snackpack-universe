@@ -8,7 +8,16 @@ try {
   page.setDefaultTimeout(30000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto(base);
+  async function optIn() {
+    const button=page.locator("#preview-zoom");
+    await button.waitFor();
+    assert.equal(await button.getAttribute("aria-pressed"),"false");
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"),"true");
+  }
+  await optIn();
   await page.locator("#go").waitFor();
   await page.evaluate(()=>localStorage.setItem("th_proto_v1","untouched"));
   await page.locator("#go").click()
@@ -30,6 +39,7 @@ try {
     }
     if(n===2 || n===5) {
       await page.reload()
+      await optIn();
       const resume=page.locator("#continue-journey")
       await resume.waitFor({timeout:10000})
       if(proof) await page.screenshot({path:proof+"/resume-"+n+".png"})

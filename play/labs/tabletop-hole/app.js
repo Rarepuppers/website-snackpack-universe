@@ -388,6 +388,11 @@ function hud() {
 }
 
 const reveal = createReveal();
+// Private study participants may opt into the scale animation for this session.
+// Leave all other motion preferences (and the campaign) alone.
+let previewZoom = false;
+const reducedReveal = () => view.reduceMotion.matches && !(game.level.journey && previewZoom);
+view.reduceMotion.addEventListener("change", () => { previewZoom = false; });
 const skipReveal = $("skip-reveal");
 skipReveal.addEventListener("click", () => reveal.skip());
 
@@ -401,7 +406,7 @@ function revealPlace(event) {
     save.journeyPlaces[event.stage-1] = save.journey;
     store();
   }
-  reveal.begin(game.level.id + "/" + event.stage, view.reduceMotion.matches);
+  reveal.begin(game.level.id + "/" + event.stage, reducedReveal());
   acc = 0;
   sound.duck();
   sound.play(game.level.layers ? "layer_reveal" : game.level.world ? game.level.world + "_reveal" : "town_reveal");
@@ -481,8 +486,8 @@ function frame(now) {
     // Discard reveal frames instead of paying them back as a burst of physics.
     if (reveal.active) {
       const previous = reveal.open;
-      reveal.advance(dt, view.reduceMotion.matches);
-      if (previous < 1 && reveal.open === 1 && !view.reduceMotion.matches) {
+      reveal.advance(dt, reducedReveal());
+      if (previous < 1 && reveal.open === 1 && !reducedReveal()) {
         sound.play("star_1", .9 + .05 * game.stage);
         buzz(16);
       }
@@ -1078,6 +1083,7 @@ function start(i, mode, helped = false, checkpoint = null) {
   const entrances = inJourney && !checkpoint && Array.isArray(save.journeyPlaces)
     ? save.journeyPlaces.filter(c => study.valid(game,c) && c.stage !== resume?.stage) : [];
   const choosing = resume || entrances.length;
+  const offerZoom = inJourney && view.reduceMotion.matches;
   const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/6" : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro${choosing ? " choose-place" : ""}"><header class="sheet-head">
@@ -1095,8 +1101,9 @@ function start(i, mode, helped = false, checkpoint = null) {
     <footer class="level-intro-actions">
     ${resume ? `<button class="btn primary" id="continue-journey">Continue · ${game.layers[resume.stage-1].place}</button>` : ""}
     ${usingTilt() ? `<p class="how" id="tilt-intro">${tilt.centred ? "Tilt ready. Double-tap the table to recenter." : "Hold steady to centre Tilt. Double-tap the table to recenter."}</p>` : ""}
-    <div class="actions split">
+    <div class="actions split"${offerZoom ? ' style="grid-template-columns:1fr 1fr 1fr"' : ""}>
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
+      ${offerZoom ? `<button class="btn" id="preview-zoom" aria-pressed="${previewZoom}">Zoom ${previewZoom ? "on" : "off"}</button>` : ""}
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">${choosing ? "From plate" : "Start"}</button>
     </div></footer>`);
   $("sheet-title").focus({ preventScroll: true });
@@ -1110,6 +1117,11 @@ function start(i, mode, helped = false, checkpoint = null) {
   for (const button of sheet.querySelectorAll("[data-place]")) {
     button.addEventListener("click", () => enterPlace(entrances.find(c => c.stage === Number(button.dataset.place))));
   }
+  $("preview-zoom")?.addEventListener("click", ({currentTarget:button}) => {
+    previewZoom = !previewZoom;
+    button.setAttribute("aria-pressed", String(previewZoom));
+    button.textContent = previewZoom ? "Zoom on" : "Zoom off";
+  });
   $("continue-journey")?.addEventListener("click", () => enterPlace(resume));
   $("go").addEventListener("click", () => { resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);

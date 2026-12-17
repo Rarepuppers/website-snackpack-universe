@@ -1,0 +1,59 @@
+// QA only. Append after game.js in a disposable study bundle. No production import.
+(async () => {
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const $ = id => document.getElementById(id);
+  const rows = [];
+  const label = document.createElement("pre");
+  label.style.cssText = "position:fixed;z-index:99999;top:2%;left:10%;color:white;background:#132732;padding:8px;font:13px monospace;pointer-events:none";
+  const report = text => {
+    label.textContent = text;
+    localStorage.setItem("journey_profile",text);
+  };
+  const key = "journey_study_v2", before = localStorage.getItem(key);
+  try {
+    while (!$("go") || !window.__th) await frame();
+    const app = window.__th;
+    if (!app.game.level.journey) return;
+    const host = window.TabletopHoleHost;
+    if (host) {
+      const send = host.send.bind(host);
+      host.send = (type,data) => { if (type !== "save" && type !== "haptic") send(type,data); };
+    }
+    document.body.append(label);
+    await app.view.modelsReady;
+    if (app.view.reduceMotion.matches) throw Error("Reduced motion active");
+    for (let run=0;run<=10;run++) {
+      if (run) { $("pause").click(); $("restart").click(); }
+      while ($("go").disabled) await frame();
+      $("go").click();
+      for (let i=0;i<12;i++) await frame();
+      const g=app.game, rand=app.TH.rng(11), mem={};
+      // Fast forward between reveals. Exclude the bot burst from presentation times.
+      for (let stage=1;stage<=(run ? 1 : 5);stage++) {
+        for (let i=0;i<10000 && g.stage<stage;i++) g.step(app.TH.botInput(g,"expert",rand,mem));
+        if (g.stage!==stage) throw Error("Stage unreachable");
+        let last=await frame();
+        if ($("skip-reveal").hidden) throw Error("Missing reveal");
+        const time=g.time, samples=[];
+        while (!$("skip-reveal").hidden) {
+          const now=await frame();
+          if (document.hidden || g.time!==time) throw Error("Interrupted reveal");
+          samples.push(now-last);
+          last=now;
+        }
+        samples.sort((a,b)=>a-b);
+        const {geometries,textures}=app.view.renderer.info.memory;
+        const length=localStorage.getItem(key)?.length || 0;
+        rows.push([run,stage,samples.length,samples[Math.ceil(samples.length*.95)-1].toFixed(1),
+          samples.at(-1).toFixed(1),geometries,textures,length].join(" "));
+        report("run area frames p95 max geom tex save\n"+rows.join("\n"));
+        if (length>=20000) throw Error("Native save limit exceeded");
+      }
+    }
+    report("DONE run area frames p95 max geom tex save\n"+rows.join("\n"));
+  } catch (error) { report("FAILED "+error.message+"\n"+rows.join("\n")); }
+  finally {
+    if (before===null) localStorage.removeItem(key);
+    else localStorage.setItem(key,before);
+  }
+})();
