@@ -1080,6 +1080,51 @@ export class View {
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
       if (layer.sky) {
+        // A board becomes an enamel travel souvenir once it has shrunk. Keep the
+        // actual painting and any packed objects visible inside its gilt edge.
+        const trim=drawStudy(({block,disc,ring,orb,raw:T,shape})=>{
+          block(w,.27,h,"#653547",0,-.16,0);
+          for(const s of [-1,1]){
+            block(.5,.34,h,"#ffbe53",s*(w/2-.25),.12,0);
+            block(w,.34,.5,"#ffbe53",0,.12,s*(h/2-.25));
+            for(const t of [-1,1]){
+              disc(.83,.44,"#ffcb61",s*(w/2-.8),.22,t*(h/2-.8),16);
+              disc(.48,.55,"#fff4c6",s*(w/2-.8),.3,t*(h/2-.8),16);
+            }
+          }
+          disc(4.26,.25,"#253267",0,.14,0,32);
+          ring(4.3,.24,"#fff2bb",0,.28,0,0);
+          if(index<10){
+            for(let n=0;n<8;n++){
+              const a=n*Math.PI/4;
+              const needle=new T.ConeGeometry(.83,n%2?2.3:3.6,4);
+              needle.rotateZ(-Math.PI/2).translate(n%2?1.15:1.8,.42,0).rotateY(a);
+              shape(needle,n%2?"#58e1ca":"#ffcb61");
+            }
+            orb(.88,"#ffffff",0,.95,0,.58);
+          } else if(index<14){
+            orb(2.3,index===10?"#3fbede":"#f29864",0,.6,0,.72);
+            ring(3.32,.28,"#ffde88",0,1.13,.49);
+          } else {
+            for(let n=0;n<36;n++){
+              const a=n*Math.PI/6,d=1+n%12*.22;
+              const t=a+Math.floor(n/12)*Math.PI*2/3;
+              disc(.52-(n%12)*.027,.36,n%2?"#ffb859":"#ffedbe",d*Math.sin(t),.55,d*Math.cos(t),8);
+            }
+            orb(1.16,"#fff4c6",0,.68,0,.72);
+          }
+          for(let n=0;n<8;n++){
+            const a=n*Math.PI/4;
+            disc(n%2?.38:.57,.28,"#ffca61",5.25*Math.sin(a),.25,5.25*Math.cos(a),10);
+          }
+        });
+        const enamel=new THREE.MeshLambertMaterial({vertexColors:true});
+        const souvenir=new THREE.Mesh(trim,enamel);
+        souvenir.userData.layerFallback=true;
+        souvenir.visible=false;
+        this.layerScenes[index].souvenir=souvenir;
+        group.add(souvenir);
+        mats.push(enamel);
         // Decode the next sky asynchronously. A cold checkpoint starts on midnight blue.
         const mat = new THREE.MeshBasicMaterial({color:0x101630,stencilWrite:true,stencilRef:1,
           stencilFunc:THREE.NotEqualStencilFunc});
@@ -1163,6 +1208,12 @@ export class View {
       const model = this.layerModels.get(index);
       if (game.level.journey && model?.fall && group.children.length && now-model.fall.t0 < FALL_TIME) {
         this.releaseAt = Math.min(this.releaseAt,model.fall.t0 + FALL_TIME);
+      }
+      const souvenir=this.layerScenes[index].souvenir;
+      if(souvenir){
+        const reveal=index===stage-1 ? Math.min(1,Math.max(0,(open-.68)/.32)) : 1;
+        souvenir.visible=index<stage && reveal>0;
+        souvenir.scale.y=reveal;
       }
       const parent = this.layerScenes[index+1]?.group;
       const scale = game.layers[index]?.at.scale;

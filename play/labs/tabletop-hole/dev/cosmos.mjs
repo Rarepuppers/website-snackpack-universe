@@ -1,6 +1,6 @@
 // Scale is the entry diameter in centimetres. Boards use local physics units.
 import { celestial } from "./celestial.mjs";
-import { landscape, sculpture } from "./cosmos-art.mjs";
+import { sculpture } from "./cosmos-art.mjs";
 
 const tau = Math.PI*2;
 const AU = 1.496e13, LY = 9.461e17;
@@ -54,7 +54,7 @@ export function cosmos(TH) {
       }
       pieces.push([c,side*(i%2 ? 6.5 : 5.8),-9.6],[c,side*2.4,i%3===2 ? -9.8 : -8.5]);
     }
-    return {place,model,w:18,h:24,art:"cosmos_"+i,draw:i<4 ? landscape(i,depth) : null,sky:i>=4 ? `assets/art/cosmos/${i}.webp` : null,entryWidth:width,
+    return {place,model,w:18,h:24,art:"cosmos_"+i,sky:`assets/art/cosmos/${i}.webp`,entryWidth:width,
       at:{x:0,y:8.5,scale:i ? .14 : .1},enter:{x:0,y:4.7},shrinkHole:true,entryTier:4,
       gravity:i>=8 ? 1.8 : 1, pieces,traffic:[[d,0,0,5.45,rate,depth]],prize:moving,
       // Clear the city first. Later boards pack up to six leftovers into the miniature.

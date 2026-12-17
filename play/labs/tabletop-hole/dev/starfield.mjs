@@ -37,6 +37,32 @@ export function starfield(i,depth) {
     }
     glow(x+(rnd()-.5)*168,y+(rnd()-.5)*180,28+rnd()*150,tones[1+n%2],.037+rnd()*.103);
   }
+  // Layer deterministic wisps of illuminated dust. Paint them in the bake,
+  // never in the WebView. Keep the prize's path readable over the brightest band.
+  const lattice=Float32Array.from({length:65536},rnd);
+  function noise(x,y) {
+    const a=Math.floor(x),b=Math.floor(y);
+    const smooth=t=>t*t*(3-2*t);
+    const u=smooth(x-a),v=smooth(y-b);
+    const at=(dx,dy)=>lattice[((b+dy)&255)*256+((a+dx)&255)];
+    return (1-v)*(at(0,0)*(1-u)+at(1,0)*u)+v*(at(0,1)*(1-u)+at(1,1)*u);
+  }
+  const dust=ctx.getImageData(0,0,720,960);
+  for(let py=0;py<960;py++) for(let px=0;px<720;px++){
+    const x=(px-360)/360,y=(py-480)/360,d=Math.hypot(x,y),a=Math.atan2(y,x);
+    const u=x+noise(x*2,y*2)*.4,v=y+noise(y*2,x*2)*.3;
+    let f=0;
+    for(let n=2;n<=128;n*=2) f+=(noise(u*n,v*n)-.5)/Math.pow(n,.56);
+    const band=i===9||i===11 ? Math.cos(3*a+d*(i===9?9:16)+f*6)*.38+d-.62 :
+      u*.86+v*.46+Math.sin(v*3+i)*.26-.18+f*.41;
+    const glow=Math.exp(-6*band*band)*Math.max(0,.24+f)*.61;
+    const base=(py*720+px)*4;
+    for(let k=0;k<3;k++){
+      const tint=parseInt(tones[f>.19?2:1].slice(1+2*k,3+2*k),16);
+      dust.data[base+k]=dust.data[base+k]*(.91+f*.31)+tint*glow;
+    }
+  }
+  ctx.putImageData(dust,0,0);
   for(let n=0;n<1700;n++){
     const x=rnd()*900,y=rnd()*1200,r=.28+Math.pow(rnd(),5)*1.56;
     const c=["#fff3c9","#afd5ff","#ffffff","#d7b6ff"][n%4];
@@ -56,10 +82,16 @@ export function starfield(i,depth) {
   ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
   if(i===4 || i===5) {
     // Sunlit planetary limb with a turquoise atmosphere and scalloped clouds.
-    const cx=450,cy=i===4 ? 1110:2160,rr=i===4 ? 1240:1220;
+    const cx=450,cy=i===4 ? 1500:2160,rr=i===4 ? 1240:1220;
     const ocean=ctx.createRadialGradient(cx,cy,rr*.67,cx,cy,rr+10);
     for(const [p,c] of [[0,"#082e65"],[.8,"#146b9e"],[.95,"#27bec9"],[.986,"#abfafa"],[1,"#80c8ff00"]]) ocean.addColorStop(p,c);
     circle(cx,cy,rr+10,ocean);
+    if(i===4) {
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,rr-22,0,tau);ctx.clip();
+      ctx.globalAlpha=.21;
+      ctx.drawImage(earthMap(),-135,220,1160,1150);
+      ctx.restore();
+    }
     for(let n=0;n<110;n++) {
       const x=rnd()*900,y=cy-Math.sqrt(rr**2-(x-cx)**2)+25+rnd()*320;
       ctx.fillStyle="#d3ffff30";
