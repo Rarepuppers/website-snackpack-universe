@@ -487,3 +487,17 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .recipe-card small { display:block; color:var(--soft); margin-top:3px; }
 .recipe-food, .recipe-food span { display:flex; align-items:center; gap:4px; font-weight:800; font-size:.8rem; }
 .recipe-food img { width:25px; height:25px; object-fit:contain; }
+
+#skip-reveal {
+  position: absolute; bottom: max(10px,var(--safe-bottom)); left: 50%;
+  transform: translateX(-50%); width: max-content; max-width: 90vw;
+  min-height: 44px; padding: 6px 8px 6px 16px; border-radius: 24px;
+  border: 2px solid #774325; background: #fff6df; color: #402713;
+  box-shadow: 0 3px 0 #562d2166; font: inherit; font-size: .9rem; font-weight: 800;
+}
+#skip-reveal b {
+  display: inline-block; margin-left: 12px; padding: 5px 12px;
+  background: #23534b; color: white; border-radius: 18px;
+}
+#continue-journey { width: 100%; margin-bottom: 8px; }
+.journey-places { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }

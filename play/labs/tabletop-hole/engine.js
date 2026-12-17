@@ -964,7 +964,7 @@
       if (area.hole && x + rr > area.hole.x0 && x - rr < area.hole.x1 && y + rr > area.hole.y0 && y - rr < area.hole.y1) return false;
       for (var i = 0; i < placed.length; i++) {
         var p = placed[i], dx = p.x - x, dy = p.y - y, m = p.rr + rr + 0.02;
-        if (p.lane && Math.abs(p.drift.x - x) < p.lane + m && Math.abs(dy) < m) return false;
+        if (p.lane && Math.abs((p.traffic || p.drift).x - x) < p.lane + m && Math.abs(dy) < m) return false;
         if (!p.lane && dx * dx + dy * dy < m * m) return false;
       }
       return true;
@@ -996,6 +996,12 @@
           placed[placed.length - 1].boxedIn = xy[0] + "," + xy[1];
         }
       });
+      for (const [type,x,y,span,rate] of def.traffic || []) {
+        put(type,x,y,0,stage);
+        const car = placed[placed.length-1];
+        car.lane = span;
+        car.traffic = {x,span,rate};
+      }
       (def.drifts || []).forEach(function (drift) {
         put("float_crate", drift[0], drift[1], 0, stage);
         var p = placed[placed.length - 1];
@@ -1146,6 +1152,16 @@
     function fixture(body, shape) {
       body.createFixture({ shape: shape.shape === "circle" ? new planck.Circle(shape.r) : new planck.Box(shape.w / 2, shape.h / 2), density: 1, friction: .3, restitution: .05 });
     }
+    function makeBody(p,t,hidden) {
+      const body = world.createBody({ type: p.stackIndex != null ? "static" : p.drift || p.traffic || p.toy || p.cart ? "kinematic" : "dynamic",
+        position:{x:p.x,y:p.y}, angle:p.a, linearDamping:BALANCE.damping, angularDamping:BALANCE.damping });
+      if (p.stackIndex > 0 || p.rides != null) body.setActive(false);
+      fixture(body,t);
+      body.setSleepingAllowed(true);
+      body.setAwake(false);
+      if (hidden) body.setActive(false);
+      return body;
+    }
     var props = layout(level, seed).map(function (p, i) {
       var t = PROPS[p.type];
       // On most tables the Golden Croissant only fits from size 5.
@@ -1156,16 +1172,9 @@
         t = Object.assign({}, t, { r:t.r*big, height:t.height*big, minRadius:t.minRadius*big, reachR:t.reachR*big, mass:t.mass*big*big });
       }
       var stacked = p.stackIndex != null;
-      var body = world.createBody({ type: stacked ? "static" : p.drift || p.toy || p.cart ? "kinematic" : "dynamic",
-        position: { x: p.x, y: p.y }, angle: p.a, linearDamping: BALANCE.damping, angularDamping: BALANCE.damping });
-      if (p.stackIndex > 0 || p.rides != null) body.setActive(false);
-      fixture(body,t);
-      body.setSleepingAllowed(true);
-      body.setAwake(false);
-      // Places not reached yet share the same coordinates, so keep them out.
       var hidden = Boolean(p.onTray || p.boxedIn || level.layers && p.stage > 0);
-      if (hidden) body.setActive(false);
-      return { onTray:p.onTray, hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
+      var body = level.journey && p.stage > 1 ? null : makeBody(p,t,hidden);
+      return { traffic:p.traffic, onTray:p.onTray, hidden: hidden, packed: null, scale: big || undefined, i: i, type: p.type, t: t, body: body, x: p.x, y: p.y, a: p.a, alive: true, stage: p.stage, fall: null,
         stackIndex: p.stackIndex, stacked: stacked, toppledAt: null, drift: p.drift,
         boxedIn: p.boxedIn, rides: p.rides, cargo: p.cargo, toy:p.toy };
     });
@@ -1189,6 +1198,7 @@
     if (level.bridge) g.bridgeAt = null;
     if (level.linked) g.link = { due:null, second:null, fired:false };
     if (level.tray) g.tray = { tipAt:null, released:false };
+    const vehicles = props.filter(p => p.traffic);
     g.toys = props.filter(function (p) { return p.toy; });
     g.toySlow = 0;
     if (level.world) {
@@ -1422,6 +1432,8 @@
           p.alive = false;
           world.destroyBody(p.body);
           p.body = null;
+        } else if (level.journey && p.stage === g.stage + 2) {
+          p.body = makeBody(p,p.t,true);
         } else if (p.stage === g.stage + 1) {
           p.hidden = Boolean(p.boxedIn);
           p.body.setActive(!p.boxedIn && !p.stacked && p.rides == null || p.stackIndex === 0);
@@ -1621,6 +1633,14 @@
           emit({type:"toy_bonk"});
         }
       }
+      // Side-to-side traffic follows a reserved lane. Park after two passes
+      // so a player who misses the moving prize can always finish.
+      for (const car of vehicles) {
+        if (car.hidden || !car.alive) continue;
+        const {x,span,rate} = car.traffic;
+        const phase = Math.min(Math.PI*4,(g.time - g.stageAt)*rate);
+        car.body.setLinearVelocity({x:(x+span*Math.sin(phase)-car.body.getPosition().x)/STEP,y:0});
+      }
       if (g.cart?.alive) moveCart();
       if (g.link?.due != null && g.time >= g.link.due) {
         const second = g.link.second;
@@ -1729,7 +1749,7 @@
       g.holeFrom = { x: g.hole.x, y: g.hole.y, r: g.hole.r };
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive) continue;
+        if (!p.alive || !p.body) continue;
         if (!p.body.isAwake()) { p.from = null; continue; }
         var pos = p.body.getPosition(), from = p.from || (p.from = {});
         from.x = pos.x; from.y = pos.y; from.a = p.body.getAngle();
@@ -1746,7 +1766,7 @@
     g.sync = function (blend) {
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
-        if (!p.alive) continue;
+        if (!p.alive || !p.body) continue;
         var pos = p.body.getPosition();
         p.x = pos.x; p.y = pos.y; p.a = p.body.getAngle();
         if (p.rides != null) { p.x = props[p.rides].x; p.y = props[p.rides].y; continue; }
@@ -1763,6 +1783,22 @@
       for (var i = 0; i < props.length; i += 7) s += "|" + props[i].x.toFixed(5) + "," + props[i].y.toFixed(5);
       return hash(s);
     };
+    // Only the local untimed journey supplies a validated area-entry snapshot.
+    if (level.journey && opts.checkpoint && level.mode === "zen") {
+      const c = opts.checkpoint;
+      if (opts.validate?.(g,c) && c.hole.tier < BALANCE.tiers) {
+        while (g.stage < c.stage) openLayer();
+        g.drain();
+        g.slide = null;
+        g.mass = c.mass;
+        g.massShift = c.massShift;
+        g.sizeShift = c.sizeShift;
+        g.eaten = g.goal.progress = c.eaten;
+        Object.assign(g.hole, {x:c.hole.x, y:c.hole.y, tier:c.hole.tier, r:tierRadius(c.hole.tier)});
+        for (const p of props) p.packed = null;
+        for (const [i,x,y,a] of c.packed) props[i].packed = {x,y,a};
+      }
+    }
     return g;
   }
 

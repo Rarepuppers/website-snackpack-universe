@@ -165,7 +165,19 @@ function croissant(L, color) {
   part(L, sph(0.15, 10, 8), color, { y: 0.14, z: -0.12, sx: 1.2 });
 }
 
+function drawStudy(draw) {
+  const parts = [];
+  draw({
+    block:(w,h,d,color,x,y,z) => part(parts,box(w,h,d),color,{x,y,z}),
+    disc:(r,h,color,x,y,z,n=12,rz=0,rx=0) => part(parts,cyl(r,r,h,n),color,{x,y,z,rz,rx})
+  });
+  const geometry = mergeGeometries(parts);
+  for (const item of parts) item.dispose();
+  return geometry;
+}
+
 function buildGeometry(type) {
+  if (PROPS[type]?.draw) return drawStudy(PROPS[type].draw);
   const L = [];
   const builder = BUILD[type] || ((parts) => {
     part(parts,cyl(.28,.33,.12,12),"#9b6238",{y:.06});
@@ -231,7 +243,7 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
-const NEST_TIME = 1.1;
+
 let blobTexture = null;
 const BAKERY_SURFACE = {
   "bakery-first-order": "prep",
@@ -934,7 +946,7 @@ export class View {
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
     if (L.parent && this.wide) { this.camH = L.tray ? 10.7 : 11.95; this.camX = .52; this.camZ = 0; }
-    this.pullBack = 0;
+
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
   }
@@ -945,7 +957,7 @@ export class View {
     for (const e of events) {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
-      if (e.type === "stage") this.pullBack = this.nest ? .5 : 1;
+      if (e.type === "stage") this.pulse = 1;
       if (e.type === "swallow") {
         this.gulp = 1;
         this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
@@ -955,6 +967,7 @@ export class View {
 
   buildNest(game) {
     this.layerScenes = [];
+    this.preparedStage = -1;
     if (!this.nest) return;
     this.layerScenes = [game.level,...game.layers].map(() => {
       const group = new THREE.Group();
@@ -965,7 +978,7 @@ export class View {
     this.fillLayerScenery(game);
   }
 
-  fillLayerScenery(game) {
+  fillLayerScenery(game, incremental = false) {
     const sources = {
       "bakery-counter":[["counter",9,14],["wedding",8,12]],
       "bakery-town":[["board",26,38],["delivery",26,38]],
@@ -974,12 +987,17 @@ export class View {
     };
     [game.level,...game.layers].forEach((layer,index) => {
       const {group,mats} = this.layerScenes[index];
+      if (game.level.journey && index > game.stage + 1) return;
+      const old = index < game.stage && this.layerModels.get(index);
+      const eaten = old && !old.alive && !old.packed && (!old.fall || game.time - old.fall.t0 >= FALL_TIME);
+      if (incremental && !eaten && group.children.length) return;
       group.traverse(node => {
         if (node.userData.layerFallback) node.geometry.dispose();
       });
       for (const mat of mats) { mat.dispose(); this.sceneryMaterials.delete(mat); }
       group.clear();
       mats.length = 0;
+      if (eaten) return;
       const { w,h } = layer.table || layer;
       let mounted = false;
       const add = (key,width=w,depth=h) => {
@@ -1000,7 +1018,7 @@ export class View {
         return art;
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
-      const standIn = !mounted && buildPlace(layer.art);
+      const standIn = layer.draw ? drawStudy(layer.draw) : !mounted && buildPlace(layer.art);
       if (standIn) {
         const mat = new THREE.MeshLambertMaterial({vertexColors:true,stencilWrite:true,stencilRef:1,
           stencilFunc:THREE.NotEqualStencilFunc});
@@ -1040,10 +1058,13 @@ export class View {
     mats.push(mat);
   }
 
-  updateLayerScenery(game,now,h) {
+  updateLayerScenery(game,now,h,open) {
     const stage = game.stage;
-    const transition = !stage || this.reduceMotion.matches ? 1 : Math.min(1,Math.max(0,(now-game.stageAt)/NEST_TIME));
-    const open = transition*transition*(3-2*transition);
+    if (game.level.journey && (stage !== this.preparedStage || this.releaseAt <= now)) {
+      this.fillLayerScenery(game,true);
+      this.preparedStage = stage;
+      this.releaseAt = Infinity;
+    }
     const at = game.layers[stage-1]?.at;
     const k = at ? Math.pow(1/at.scale,1-open) : 1;
     const sx = at ? -at.x*k*(1-open) : 0, sz = at ? -at.y*k*(1-open) : 0;
@@ -1054,6 +1075,9 @@ export class View {
     for (let index=this.layerScenes.length-1; index>=0; index--) {
       const {group,mats} = this.layerScenes[index];
       const model = this.layerModels.get(index);
+      if (game.level.journey && model?.fall && group.children.length && now-model.fall.t0 < FALL_TIME) {
+        this.releaseAt = Math.min(this.releaseAt,model.fall.t0 + FALL_TIME);
+      }
       const parent = this.layerScenes[index+1]?.group;
       const scale = game.layers[index]?.at.scale;
       group.rotation.set(0,0,0);
@@ -1112,7 +1136,7 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1, open = 1) {
     const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
     if (this.tray) {
       const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);
@@ -1157,7 +1181,7 @@ export class View {
       this.prizeRing.material.color.set(game.fits(this.prize) ? "#66fbd3" : "#fff3a6");
     }
     if (this.nest) {
-      nv = this.updateLayerScenery(game,now,h);
+      nv = this.updateLayerScenery(game,now,h,open);
       h = nv.h;
     }
     const r = h.r;
@@ -1210,24 +1234,23 @@ export class View {
       this.townFallback.visible = sceneOpen && !this.board;
       this.counterSides.visible = !sceneOpen && !this.counter;
     }
-    const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
-    const shrink = reveal*reveal*(3-2*reveal);
+    const shrink = sceneOpen ? open : 0;
     const bakery = TH.TOWN_BAKERY;
     this.world.visible = !this.nest;
-    this.tabletop.visible = !this.bistro && (!game.level.town || reveal < 1);
+    this.tabletop.visible = !this.bistro && (!game.level.town || shrink < 1);
     if (game.level.town) {
       this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
       this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
       if (this.counter) {
-        this.counter.visible = reveal < 1;
+        this.counter.visible = shrink < 1;
         this.counter.position.copy(this.tabletop.position);
         this.counter.scale.set(game.level.table.w/(game.level.world ? 8 : 9),1,
           game.level.table.h/(game.level.world ? 12 : 14)).multiplyScalar(this.tabletop.scale.x);
       }
       if (this.board) this.board.visible = sceneOpen;
       if (this.delivery) this.delivery.visible = sceneOpen;
-      if (this.shop) this.shop.visible = reveal >= 1;
-      if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
+      if (this.shop) this.shop.visible = shrink >= 1;
+      if (this.miniCounter) this.miniCounter.visible = shrink >= 1;
     }
 
     if (this.boostWake) {
@@ -1381,8 +1404,8 @@ export class View {
     }
 
     // Camera: height follows the radius; the town reveal adds a pull-back.
-    this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
-    const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
+    // A single eased pull-back keeps the old surface and hole in view together.
+    const boost = 1 + .85 * Math.sin(Math.PI * open);
     const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
