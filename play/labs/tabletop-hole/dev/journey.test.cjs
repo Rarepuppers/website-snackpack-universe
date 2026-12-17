@@ -52,3 +52,23 @@ test("traffic runs only in the right area and eventually parks", async () => {
   for(let i=0;i<60*22;i++) g.step({x:0,y:0});
   assert.ok(Math.abs(car.body.getPosition().x-start)<.001);
 });
+
+test("late delivery cannot fold a first bite into an entrance checkpoint", async () => {
+  const {journey,capture,valid} = await import("./journey.mjs");
+  const level=journey(TH), create=()=>TH.createGame({level,mode:"zen",capture});
+  const g=create(), fresh=create(), rand=TH.rng(11), mem={};
+  let count=0;
+  while (g.status==="playing" && g.time<400) {
+    const stage=g.stage;
+    g.step(TH.botInput(g,"expert",rand,mem));
+    if (g.stage===stage) continue;
+    const entry=capture(g);
+    while (g.eaten===entry.eaten && g.time<400) g.step(TH.botInput(g,"expert",rand,mem));
+    const event=g.drain().find(e=>e.type==="stage");
+    assert.deepEqual(event.checkpoint,entry);
+    assert.ok(valid(fresh,event.checkpoint));
+    assert.ok(!valid(fresh,{...entry,hole:{...entry.hole,tier:TH.BALANCE.tiers}}));
+    count++;
+  }
+  assert.equal(count,5);
+});
