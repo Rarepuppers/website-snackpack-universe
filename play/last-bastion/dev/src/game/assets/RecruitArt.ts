@@ -8,8 +8,11 @@ import recruit6 from "./recruit-6.webp";
 import recruit7 from "./recruit-7.webp";
 import recruit8 from "./recruit-8.webp";
 import recruit9 from "./recruit-9.webp";
-export const recruits = [recruit0,recruit1,recruit2,recruit3,recruit4,recruit5,recruit6,recruit7,recruit8,recruit9];
-export const callsigns = ["Ember","Nova","Echo","Frost","Viper","Tempest","Atlas","Flint","Circuit","Titan"];
+import recruit10 from "./recruit-10.webp";
+import recruit11 from "./recruit-11.webp";
+import recruit12 from "./recruit-12.webp";
+export const recruits = [recruit0,recruit1,recruit2,recruit3,recruit4,recruit5,recruit6,recruit7,recruit8,recruit9,recruit10,recruit11,recruit12];
+export const callsigns = ["Ember","Nova","Echo","Frost","Viper","Tempest","Atlas","Flint","Circuit","Titan","Onyx","Sol","Ion"];
 
 export function selectBackdrop(original:string){
   if(typeof window === "undefined") return original;

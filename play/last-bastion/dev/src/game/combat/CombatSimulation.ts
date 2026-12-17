@@ -2187,8 +2187,18 @@ export class CombatSimulation {
   }
 
   step(intent: PlayerIntent, deltaSeconds: number): CombatSnapshot {
-    const delta = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    return this.stepFrame(intent,deltaSeconds,1);
+  }
+
+  /** Capture one render snapshot while preserving events from every fixed tick. */
+  stepFrame(intent: PlayerIntent, seconds: number, ticks: number): CombatSnapshot {
     this.frameEvents = [];
+    const delta = Math.min(Math.max(seconds, 0), 0.05);
+    for (let tick = 0; tick < ticks; tick++) this.advance(intent,delta);
+    return this.snapshot();
+  }
+
+  private advance(intent: PlayerIntent, delta: number): void {
     for (const enemy of this.enemies) {
       enemy.recentDamageRemainingSeconds = Math.max(0, enemy.recentDamageRemainingSeconds - delta);
     }
@@ -2201,7 +2211,7 @@ export class CombatSimulation {
     }
 
     if (this.status === "defeat" || this.status === "victory" || this.decisionQueue.length > 0) {
-      return this.snapshot();
+      return;
     }
     this.runElapsedSeconds += delta;
 
@@ -2345,8 +2355,6 @@ export class CombatSimulation {
     if (this.wavesEnabled || this.expeditionEncounter !== null) {
       this.updateEncounterProgress(delta);
     }
-
-    return this.snapshot();
   }
 
   spawnEnemy(type: EnemyType, position?: Vector2Data): number {
@@ -8671,13 +8679,15 @@ export class CombatSimulation {
     const neighbourRadius = enemyRadius(enemy) + 0.9;
     for (const other of this.enemies) {
       if (other.id === enemy.id || other.dead) continue;
-      const offset = { x: enemy.position.x - other.position.x, y: enemy.position.y - other.position.y };
-      const d2 = offset.x*offset.x + offset.y*offset.y;
-      if(d2 >= neighbourRadius*neighbourRadius || d2 <= .000001) continue;
+      const dx = enemy.position.x - other.position.x;
+      if (Math.abs(dx) >= neighbourRadius) continue;
+      const dy = enemy.position.y - other.position.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= neighbourRadius * neighbourRadius || d2 <= .000001) continue;
       const magnitude = Math.sqrt(d2);
       const strength = 1 - magnitude / neighbourRadius;
-      separation.x += offset.x / magnitude * strength;
-      separation.y += offset.y / magnitude * strength;
+      separation.x += dx / magnitude * strength;
+      separation.y += dy / magnitude * strength;
     }
     return normalizeVector(separation);
   }
@@ -9114,6 +9124,10 @@ export class CombatSimulation {
       effectiveArmour,
       enemy.flatDamageReduction,
     );
+    // Sustained fighting overheats the Crusher's armour. Fast kills see no bonus.
+    if (this.dropSeed !== null && enemy.type === "siege-crusher") {
+      mitigated *= 1 + clamp((this.waveElapsedSeconds - 13) / 4, 0, 4);
+    }
     if (enemy.type === "bastion-eater" && enemy.bastionEaterAction !== "recovery") {
       mitigated *= this.dropSeed !== null ? .65 : .35;
     }

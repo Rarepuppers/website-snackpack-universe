@@ -1,10 +1,17 @@
 # Last Bastion · Current plan
 
-Updated 17 December 2026. [Play the live browser release](https://www.snackpackuniverse.com/play/last-bastion/) · [Release notes](RELEASE-NOTES.md) · [Archive](archive/README.md)
+Updated 18 December 2026. [Play the live browser release](https://www.snackpackuniverse.com/play/last-bastion/) · [Release notes](RELEASE-NOTES.md) · [Archive](archive/README.md)
 
 The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
 
-## Quick Drop · 17 December playtest
+## Quick Drop · 18 December follow-up
+
+1. **Accepted all three additions.** Onyx is an Asian Marine with long straight black hair, Sol is a Latina Marine and Ion is a ceramic-faced android. All three share the existing right-side composition and portrait selector. Fourteen backgrounds including Classic rotate with immediate-repeat protection in the same tab. Check reload, offline fallback and portrait framing. Cosmetics leave loadouts and saves unchanged.
+2. **Combat.** After 13 seconds the Crusher takes progressively more damage, reaching five times damage at 29 seconds. Assault and Scout received separate Quick Drop adjustments. Daily and Expedition retain their balance. On the same 30 seeds per class the cautious bot won 9 Marine, 7 Medic, 9 Assault, 5 Scout and 8 Tactician runs. All 150 ended. Among the 38 wins, median wave 5 combat time was 23.1 seconds and wave 10 was 49.2 seconds. Keep human feedback separate, especially Medic and Tactician clear times.
+3. **Frame pacing.** Multiple fixed ticks share a single rendered snapshot preserving every event. Swarms skip repeated specialist scans and distant neighbours skip separation work. Three 150-frame Chromium samples on wave 9 with 45 injected enemies measured median 16.6–16.7 ms, p95 18.9–26.1 ms and p99 28.7–30.8 ms. Keep the 18 ms p95 target open. Profile CPU and GPU separately on physical devices before raising density again.
+4. **Hosted verification.** The previous combined job exceeded 15 minutes during game journeys. The site screenshots and game journeys now run independently, keeping all tests and separate failure artifacts.
+
+## Earlier baseline · 17 December playtest
 
 - **Accepted and implemented** — remove ordinary kill pauses, repair the two blocked charges, show the Veteran or Vanguard opening draft, increase spawn pressure and adjust XP and scrap. The outer yard starts at 32 × 18 m. Expect new zones on waves 4, 7 and 10. Check that the character, gear and currency carry through.
 - **Accepted and implemented** — small translucent pickup names, full details on inspect, character arrows and optional Marine portraits. Ten new title illustrations rotate alongside the original. Portraits are cosmetic. Keep class silhouettes and ability art distinct. Retain Phaser 4.

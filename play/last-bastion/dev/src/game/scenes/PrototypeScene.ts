@@ -890,10 +890,9 @@ export class PrototypeScene extends Phaser.Scene {
     // an action within one frame.
     const plan = planFixedSteps(this.simulationAccumulatorSeconds, deltaSeconds, this.settings.gameSpeedMultiplier);
     this.simulationAccumulatorSeconds = plan.nextAccumulatorSeconds;
-    let snapshot = this.lastSnapshot;
-    for (let tick = 0; tick < plan.steps; tick += 1) {
-      snapshot = this.simulation.step(intent, FIXED_STEP_SECONDS);
-    }
+    const snapshot = plan.steps > 0
+      ? this.simulation.stepFrame(intent, FIXED_STEP_SECONDS, plan.steps)
+      : this.lastSnapshot;
     this.lastSnapshot = snapshot;
     // Below 1x speed, or on a very fast frame, a render tick can land with
     // zero simulation ticks behind it — the accumulator has not reached a
@@ -1060,7 +1059,10 @@ export class PrototypeScene extends Phaser.Scene {
     this.syncProjectiles(snapshot.projectiles);
     this.syncEnemyProjectiles(snapshot.enemyProjectiles);
     this.syncGroundHazards(snapshot.groundHazards);
-    this.syncSpitterTelegraphs(snapshot.enemies);
+    // Keep basic swarms out of the repeated specialist scans. Links and boss
+    // target lookups still need the full roster.
+    const specialists = snapshot.enemies.filter(e => e.type !== "scuttler" && e.type !== "swarm-scuttler");
+    this.syncSpitterTelegraphs(specialists);
     this.syncEliteArmor(snapshot.enemies);
     this.syncEliteRewards(snapshot.eliteRewards);
     this.syncEscortObjective(snapshot.escortObjective);
@@ -1070,21 +1072,21 @@ export class PrototypeScene extends Phaser.Scene {
     this.syncBossMechanicViews(snapshot.enemies);
     this.syncCombatTelegraphs(snapshot.combatTelegraphs);
     this.syncCombatTelegraphArt(snapshot.combatTelegraphs);
-    this.syncRipperTelegraphs(snapshot.enemies);
-    this.syncRazorScuttlerTelegraphs(snapshot.enemies);
-    this.syncQuillbackTelegraphs(snapshot.enemies);
-    this.syncSpinewheelTelegraphs(snapshot.enemies);
-    this.syncTetherBloomTelegraphs(snapshot.enemies, snapshot.playerPosition);
-    this.syncCorruptedMarineTelegraphs(snapshot.enemies);
-    this.syncAbominationTelegraphs(snapshot.enemies);
-    this.syncNestTelegraphs(snapshot.enemies);
-    this.syncStormTelegraphs(snapshot.enemies);
-    this.syncScrapSkittererTelegraphs(snapshot.enemies);
-    this.syncArcWardenTelegraphs(snapshot.enemies);
+    this.syncRipperTelegraphs(specialists);
+    this.syncRazorScuttlerTelegraphs(specialists);
+    this.syncQuillbackTelegraphs(specialists);
+    this.syncSpinewheelTelegraphs(specialists);
+    this.syncTetherBloomTelegraphs(specialists, snapshot.playerPosition);
+    this.syncCorruptedMarineTelegraphs(specialists);
+    this.syncAbominationTelegraphs(specialists);
+    this.syncNestTelegraphs(specialists);
+    this.syncStormTelegraphs(specialists);
+    this.syncScrapSkittererTelegraphs(specialists);
+    this.syncArcWardenTelegraphs(specialists);
     this.syncReclaimerLinks(snapshot.enemies);
-    this.syncFoundryTurretTelegraphs(snapshot.enemies);
-    this.syncAurumExitMarkers(snapshot.enemies);
-    this.syncWarpTelegraphs(snapshot.enemies);
+    this.syncFoundryTurretTelegraphs(specialists);
+    this.syncAurumExitMarkers(specialists);
+    this.syncWarpTelegraphs(specialists);
     this.syncObstacleDamage(snapshot.terrain, snapshot.damagedObstacleIds, snapshot.destroyedObstacleIds);
     this.syncPickups(snapshot.pickups);
     this.syncPowerups(snapshot.powerups);
@@ -1993,8 +1995,10 @@ export class PrototypeScene extends Phaser.Scene {
       rim = this.add.sprite(0, 0, view.texture.key, view.frame.name).setTint(0x151a22);
       this.enemyRimViews.set(enemyId, rim);
     }
-    rim.setTexture(view.texture.key, view.frame.name)
-      .setPosition(view.x, view.y)
+    if (rim.texture !== view.texture || rim.frame !== view.frame) {
+      rim.setTexture(view.texture.key, view.frame.name);
+    }
+    rim.setPosition(view.x, view.y)
       .setOrigin(view.originX, view.originY)
       .setRotation(view.rotation)
       .setScale(view.scaleX * 1.065, view.scaleY * 1.065)
@@ -2225,6 +2229,7 @@ export class PrototypeScene extends Phaser.Scene {
     }
 
     for (const enemy of enemies) {
+      if (!enemy.statuses.length) continue;
       enemy.statuses.forEach((status, layer) => {
         const key = `${enemy.id}:${status}`;
         activeKeys.add(key);

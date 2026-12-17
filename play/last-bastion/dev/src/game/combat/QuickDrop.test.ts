@@ -19,6 +19,16 @@ function intent(overrides: Partial<PlayerIntent> = {}): PlayerIntent {
 }
 
 describe("Quick Drop",()=>{
+  it("preserves early frame events when several ticks share a render", () => {
+    const options = {quickDrop:true,seed:23};
+    const reference = new CombatSimulation(options);
+    const batched = new CombatSimulation(options);
+    const frames = Array.from({length:5},()=>reference.step(intent(),.05));
+    const combined = batched.stepFrame(intent(),.05,5);
+    const events = frames.flatMap(frame=>frame.events);
+    expect(events.length).toBeGreaterThan(0);
+    expect(combined).toEqual({...frames.at(-1),events});
+  });
   it("increases arrivals through wave nine and spaces ranked encounters",()=>{
     const waves=Array.from({length:10},(_,i)=>dropWave(i));
     expect(waves.map(w=>w.plans.length)).toEqual([36,44,72,91,84,120,144,170,216,1]);

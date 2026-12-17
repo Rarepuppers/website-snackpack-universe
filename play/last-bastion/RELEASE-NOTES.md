@@ -1,5 +1,11 @@
 # Last Bastion · Release notes
 
+## 18 December 2026 · Reinforcements
+
+- Onyx, Sol and Ion join the title rotation and Marine portrait selector.
+- In Quick Drop the Crusher's armour overheats after 13 seconds. Scout damage increases and Assault damage decreases slightly.
+- Crowded fights now reuse work across simulation steps and retain effects from earlier steps.
+
 ## 17 December 2026 · Quick Drop
 
 - Veteran and Vanguard now open Quick Drop with an upgrade choice. Tactician deploys with an Arc Carbine alongside Event Horizon.

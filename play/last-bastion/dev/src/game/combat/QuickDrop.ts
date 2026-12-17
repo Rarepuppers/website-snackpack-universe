@@ -64,7 +64,8 @@ export function quickDropDamage(hero: string): number {
     case "marine": return 1.3;
     case "medic": return 1.2;
     case "tactician": return 1.25;
-    case "assault": return .85;
+    case "assault": return .70;
+    case "scout": return 1.1;
     default: return 1;
   }
 }

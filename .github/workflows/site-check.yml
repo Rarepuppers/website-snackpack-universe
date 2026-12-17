@@ -301,9 +301,9 @@ jobs:
 
   visual-regression:
     needs: changes
-    if: needs.changes.outputs.visual != 'none' || needs.changes.outputs.last_bastion == 'true'
+    if: needs.changes.outputs.visual != 'none'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -322,9 +322,6 @@ jobs:
       - name: Check Reads and character journeys
         if: needs.changes.outputs.visual == 'reads'
         run: npx playwright test 'tests/visual/(reads[^/]*|character-board|teachers-links|homepage-events|site-events)\.spec\.mjs$'
-      - name: Exercise Last Bastion browser journeys
-        if: needs.changes.outputs.last_bastion == 'true'
-        run: npx playwright test --config playwright.last-bastion.config.mjs
       - name: Upload visual diff on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -333,3 +330,29 @@ jobs:
           path: |
             test-results/
             playwright-report/
+
+  last-bastion-browser:
+    needs: changes
+    if: needs.changes.outputs.last_bastion == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install test dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Exercise Last Bastion browser journeys
+        run: npx playwright test --config playwright.last-bastion.config.mjs
+      - name: Upload game failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-bastion-browser-failures
+          path: test-results/
