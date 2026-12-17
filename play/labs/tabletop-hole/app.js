@@ -488,7 +488,14 @@ function frame(now) {
   if (ending) {
     const dt = document.hidden ? 0 : Math.min(.1,(now-last)/1000);
     last=now;
-    if (ending.scene.draw(dt,reducedReveal())) endCoffee();
+    const reduced=reducedReveal();
+    ending.elapsed+=dt;
+    if (!reduced && ending.elapsed<1.05) {
+      view.frame(game,dt,0,false,false,1,1,ending.elapsed);
+    } else {
+      ending.scene ??= coffeeReturn(view.renderer);
+      if (ending.scene.draw(dt,reduced)) endCoffee();
+    }
     return;
   }
   const frameMs = now - last;
@@ -1339,7 +1346,7 @@ function faceReward(previous) {
 
 let ending=null;
 function discardCoffee() {
-  ending?.scene.dispose();
+  ending?.scene?.dispose();
   ending=null;
   $("coffee-skip").hidden=true;
 }
@@ -1385,7 +1392,7 @@ function finishJourney(r) {
   $("hud").hidden=$("sizebar").hidden=$("steering").hidden=true;
   $("toast").classList.remove("on");
   $("coffee-skip").hidden=false;
-  ending={scene:coffeeReturn(view.renderer),done:result};
+  ending={elapsed:0,done:result};
 }
 
 function finishMode(r) {

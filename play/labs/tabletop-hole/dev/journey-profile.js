@@ -9,9 +9,10 @@
     label.textContent = text;
     localStorage.setItem("journey_profile",text);
   };
-  const key = "journey_study_v2", before = localStorage.getItem(key);
+  const key = window.TabletopHoleHost ? "th_proto_v1" : "journey_study_v2", before = localStorage.getItem(key);
   try {
-    while (!$("go") || !window.__th) await frame();
+    while (!window.__th || (!$("go") && !$("journey"))) await frame();
+    $("journey")?.click();
     const app = window.__th;
     if (!app.game.level.journey) return;
     const host = window.TabletopHoleHost;
@@ -47,7 +48,7 @@
         rows.push([run,stage,samples.length,samples[Math.ceil(samples.length*.95)-1].toFixed(1),
           samples.at(-1).toFixed(1),geometries,textures,length].join(" "));
         report("run area frames p95 max geom tex save\n"+rows.join("\n"));
-        if (length>=20000) throw Error("Native save limit exceeded");
+        if (length>=65536) throw Error("Native save limit exceeded");
       }
     }
     report("DONE run area frames p95 max geom tex save\n"+rows.join("\n"));

@@ -1,7 +1,8 @@
 // The map is painted once for each local board, including its miniature.
 // Never use the gameplay RNG for scenery.
-const tau=Math.PI*2;
+
 export function starfield(i,depth) {
+  const tau=Math.PI*2;
   const canvas=document.createElement("canvas");
   canvas.width=900; canvas.height=1200;
   const ctx=canvas.getContext("2d");

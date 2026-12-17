@@ -58,7 +58,7 @@ try {
   assert.deepEqual(end,[17,'over',775])
   await page.locator("#coffee-skip").waitFor()
   if(proof) {
-    await page.waitForTimeout(4050)
+    await page.waitForTimeout(5050)
     await page.screenshot({path:proof+"/coffee.png"})
   }
   await page.getByText("Back at Mabel’s").waitFor()

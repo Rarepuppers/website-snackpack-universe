@@ -13,7 +13,7 @@ export const celestial=(i,k,r)=>({raw:T,shape})=>{
   const box=(x,y,z,w,h,d,c)=>add(new T.BoxGeometry(w,h,d),c,x,y,z);
   const vein=(points,w,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length*2,w,5,false),c);
   function globe(size,paint,rough=0) {
-    const geo=new T.SphereGeometry(size,48,32),pos=geo.attributes.position;
+    const geo=new T.SphereGeometry(size,48,32).rotateX(Math.PI/2),pos=geo.attributes.position;
     const colors=[],color=new T.Color();
     for(let n=0;n<pos.count;n++) {
       const x=pos.getX(n)/size,y=pos.getY(n)/size,z=pos.getZ(n)/size;
@@ -69,8 +69,8 @@ export const celestial=(i,k,r)=>({raw:T,shape})=>{
       hoop(.94,.034,cyan);
     } else {
       globe(.95,(a,f,x,y,z)=>{
-        if(Math.abs(a)>.90 || sin(29*a+2*f+x)>.86 && f<.6) return "#fffde9";
-        if(f>.28) return f>.9?"#4ebd77":"#a9e277";
+        if(Math.abs(a)>.91 || sin(17*a+1.1*f+x)>.95 && f<.6) return "#fffde9";
+        if(f>.28) return f>1.44?"#d0c473":f>.8?"#38ad67":"#92df5b";
         return f>.04?"#3ad9dd":f>-.75?"#208cde":"#254cbe";
       });
       hoop(.963,.021,cyan,.03,.99);

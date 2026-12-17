@@ -1052,11 +1052,18 @@ export class View {
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
       if (layer.sky) {
-        const map = new THREE.CanvasTexture(layer.sky());
-        map.colorSpace=THREE.SRGBColorSpace;
-        const mat = new THREE.MeshBasicMaterial({map,stencilWrite:true,stencilRef:1,
+        // Decode the next sky asynchronously. A cold checkpoint starts on midnight blue.
+        const mat = new THREE.MeshBasicMaterial({color:0x101630,stencilWrite:true,stencilRef:1,
           stencilFunc:THREE.NotEqualStencilFunc});
-        mat.addEventListener("dispose",()=>map.dispose());
+        let retired=false;
+        const map=new THREE.TextureLoader().load(assetURL(layer.sky), texture=>{
+          if (retired) return;
+          texture.colorSpace=THREE.SRGBColorSpace;
+          mat.map=texture;
+          mat.color.set(0xffffff);
+          mat.needsUpdate=true;
+        });
+        mat.addEventListener("dispose",()=>{retired=true;map.dispose();});
         const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),mat);
         floor.userData.layerFallback=true;
         mats.push(mat);
@@ -1185,8 +1192,8 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1, open = 1) {
-    const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1, open = 1, exitTime = 0) {
+    const now = Math.max(0,game.time + exitTime - (1 - blend) * TH.STEP);
     if (this.tray) {
       const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);
       const lift = Math.min(1,elapsed/game.level.tray.delay,Math.max(0,(1.05-elapsed)/.45));
@@ -1460,7 +1467,7 @@ export class View {
     const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost * scaleView;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
-    const H = this.camH;
+    const H = this.camH * (1-.94*THREE.MathUtils.smoothstep(exitTime,.35,1.05));
     let targetX = h.x, targetZ = h.y;
     if (this.wide) {
       // Present the long edge of the board across the screen. Keep the camera
