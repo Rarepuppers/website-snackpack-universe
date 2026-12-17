@@ -1,0 +1,57 @@
+// Start journey-prototype.cjs and pass its local URL, optionally followed by a screenshot directory.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+const [base, proof] = process.argv.slice(2);
+const browser = await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+try {
+  const page = await browser.newPage({viewport:{width:667,height:320},hasTouch:true});
+  page.setDefaultTimeout(30000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(base);
+  await page.locator("#go").waitFor();
+  await page.evaluate(()=>localStorage.setItem("th_proto_v1","untouched"));
+  await page.locator("#go").click()
+  const step = async () => page.evaluate(()=>{
+    const {game:g,TH:t}=window.__th, stage=g.stage, memory={},rand=t.rng(11)
+    for(let i=0;i<10000&&stage===g.stage&&g.status==="playing";i++)g.step(t.botInput(g,"expert",rand,memory))
+    return [g.stage,g.status,g.eaten]
+  })
+  for(let n=1;n<=5;n++){
+    let [stage]=await step()
+    assert.equal(stage,n)
+    const skip=page.locator("#skip-reveal")
+    await skip.waitFor()
+    await skip.click()
+    await skip.waitFor({state:"hidden"})
+    if(proof) {
+      await page.waitForTimeout(600)
+      await page.screenshot({path:proof+"/place-"+n+".png"})
+    }
+    if(n===2 || n===5) {
+      await page.reload()
+      const resume=page.locator("#continue-journey")
+      await resume.waitFor({timeout:10000})
+      if(proof) await page.screenshot({path:proof+"/resume-"+n+".png"})
+      assert.equal(await page.locator("[data-place]").count(),n-1)
+      for (const button of await page.locator("[data-place]").all()) {
+        await button.click({trial:true})
+      }
+      await resume.click()
+      await page.locator("#pause").waitFor()
+      assert.equal(await page.evaluate(()=>window.__th.game.stage),n)
+    }
+  }
+  let end=await step()
+  assert.deepEqual(end,[5,'over',415])
+  await page.getByText("City cleared!").waitFor()
+  await page.reload()
+  await page.locator('#go').waitFor()
+  assert.equal(await page.locator("#continue-journey").count(),0)
+  assert.equal(await page.locator("[data-place]").count(),5)
+  assert.deepEqual(errors,[])
+  await page.locator('[data-place="3"]').click()
+  assert.equal(await page.evaluate(()=>window.__th.game.stage),3)
+  assert.equal(await page.evaluate(()=>localStorage.getItem("th_proto_v1")),"untouched")
+  console.log("415 cleared, five replay points, two reloads, bakery replay and isolated saves passed")
+} finally { await browser.close() }
