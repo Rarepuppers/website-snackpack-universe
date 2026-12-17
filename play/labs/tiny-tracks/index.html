@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Tiny Tracks · Honey Harbour prototype</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Tiny Tracks is a cozy toy-train puzzle prototype from SnackPack Studios.">
+<meta name="theme-color" content="#d6ecef">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/tiny-tracks/">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A tiny island with a toy railway. Place track pieces from the tray, then pull the lever."></canvas>
+
+<header class="top" id="top">
+  <button class="icon" id="back" aria-label="Levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="title"><span id="lvl-num">1</span><b id="lvl-name">First Line</b><em class="count" id="placed">0 / par 2</em></div>
+  <div class="goal" id="goal" aria-label="Stars"><i></i><i></i><i></i></div>
+  <button class="icon" id="sound" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+</header>
+
+<button class="order" id="order" aria-label="Today's order">
+  <span class="host" id="host">Captain Comb</span>
+  <span class="text" id="order-text"></span>
+  <span class="need" id="order-need"></span>
+  <span class="tip" id="order-tip"></span>
+</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="dock" id="tray-wrap">
+  <div class="tools">
+    <button class="tool" id="erase" aria-pressed="false" aria-label="Remove pieces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l8-8 6 6-6 6H9z M9 19h11"/></svg><span>Remove</span></button>
+    <button class="tool" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg><span>Hint <b id="hint-count">3</b></span></button>
+    <button class="tool" id="clear" aria-label="Clear the track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>Clear</span></button>
+    
+  </div>
+  <div class="tray" id="tray" role="toolbar" aria-label="Track pieces"></div>
+</footer>
+
+<button class="lever" id="go" aria-label="Pull the lever"><span class="handle"></span><b id="go-label">Go!</b></button>
+
+<section class="sheet result" id="result" hidden aria-live="polite">
+  <div class="card">
+    <h2 id="res-title">Delivered!</h2>
+    <div class="stars" id="res-stars"><i></i><i></i><i></i></div>
+    <ul class="lines" id="res-lines"></ul>
+    <p class="why" id="res-why"></p>
+    <div class="row">
+      <button class="btn ghost" id="res-retry">Keep building</button>
+      <button class="btn" id="res-next">Next</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet levels" id="levels" hidden>
+  <div class="card">
+    <p class="kicker">SnackPack Labs prototype</p>
+    <h1>Tiny Tracks</h1>
+    <p class="region">Honey Harbour</p>
+    <div class="grid" id="level-grid"></div>
+    <p class="foot">Build a wooden railway across the island, pull the lever and get every crate home dry.</p>
+  </div>
+</section>
+
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script type="module" src="app.js"></script>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
