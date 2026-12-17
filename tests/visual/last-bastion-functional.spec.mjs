@@ -140,7 +140,9 @@ test.describe("event result summaries", () => {
       await press(1);
       expect(await page.evaluate(()=>window.__expeditionEvent.outcomeShown)).toBe(true);
       await page.screenshot({path:testInfo.outputPath("result-dpr2-pad.png")});
-      await press(0);
+      // Confirmation unloads the result page. The new page's init script creates
+      // a neutral pad, so never schedule a release against the outgoing document.
+      await page.evaluate(()=>{window.__testPad.buttons[0]={pressed:true,touched:true,value:1};});
       await page.waitForURL(url=>url.searchParams.get("screen")==="map");
       expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("last-bastion-save")).expedition.build.relicIds)).toHaveLength(2);
     });
