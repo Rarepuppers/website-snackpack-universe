@@ -11,6 +11,7 @@ import { SNACK_LINES } from "./snacks.js";
 import { CHRISTMAS_RIMS, inSeason, bankChristmas, rimIcon } from "./christmas.js";
 import { GOAL, PAR, GOLD, migrateStars, bankRun, hasPlate, worldPercent, nextAction, replayGoal, recipeCards, RECIPES, bankRoute, routeBest, routePace, honeyCue, stackCue,
   TASTER, tasterOpen, EXTRA_TIME, LOSSES_FOR_HELP } from "./progress.js";
+import { previewJourney } from "./journey-preview.js";
 import { coffeeReturn } from "./coffee.js";
 import { discover, journeyLevel, JOURNEY_RIMS, SAMPLE_AREAS } from "./journey-rewards.js";
 import { study } from "./study.js";
@@ -1253,7 +1254,8 @@ document.addEventListener("visibilitychange", () => lifecycle(!document.hidden))
 if (window.TabletopHoleHost) {
   window.TabletopHoleHost.lifecycle = lifecycle;
   window.TabletopHoleHost.back = () => {
-    if (ending) endCoffee();
+    if ($("preview-back")) $("preview-back").click();
+    else if (ending) endCoffee();
     else if (!paused && !ended) pause();
     else if ($("resume")) $("resume").click();
     else home();
@@ -1381,10 +1383,15 @@ function finishJourney(r) {
       ${!sample && first ? "<strong>Mabel’s Mocha rim unlocked!</strong>" : ""}
       </header>
       <div class="actions">
+      ${sample ? '<button class="btn journey-trailer" id="preview-tour">▶ Preview the universe</button>' : ""}
       <button class="btn primary" id="journey-reward">${sample ? "Full Game · All 18 areas" : "View earned rims"}</button>
       <div class="actions split"><button class="btn" id="again">Replay</button>
       <button class="btn" id="menu">Levels</button></div></div>`);
     $("sheet-title").focus({preventScroll:true});
+    $("preview-tour")?.addEventListener("click",()=>previewJourney(show,()=>{
+      result();
+      $("preview-tour").focus({preventScroll:true});
+    },openFullGame,()=>view.reduceMotion.matches || reducedReveal()));
     $("journey-reward").addEventListener("click",sample ? openFullGame : ()=>showSkins("rim"));
     $("again").addEventListener("click",()=>start("journey","zen"));
     $("menu").addEventListener("click",home);
