@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Bobber Bay · Cozy fishing prototype</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Bobber Bay is a cozy fishing prototype from SnackPack Studios.">
+<meta name="theme-color" content="#f2c98a">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/bobber-bay/">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A pier over a lily pond, with a cutaway view of the water and fish below."></canvas>
+
+<header class="hud" id="hud">
+  <div class="pill" id="pearls" aria-label="Pearls"><i class="pearl" aria-hidden="true"></i><b id="pearl-count">0</b></div>
+  <div class="pill depth" id="depth-pill" hidden><b id="depth">0</b><span>m</span><small id="limit">/ 18 m</small></div>
+  <div class="slots" id="slots" hidden aria-label="Catch slots"></div>
+</header>
+
+<div class="dock-ui" id="dock-ui">
+  <div class="title"><b>Bobber Bay</b><span>Lily Pond</span></div>
+  <p class="cast-hint" id="cast-hint">Hold anywhere to cast</p>
+  <nav class="dock-buttons">
+    <button id="btn-guide"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="3" fill="#3d7d8a"/><path d="M11 5v22" stroke="#bfe3d8" stroke-width="2"/><path d="M14 16c3-5 8-5 10 0-2 5-7 5-10 0z" fill="#f4b24a"/><circle cx="21" cy="15.5" r="1" fill="#2b3b40"/></svg>Guide <b id="guide-count">0/10</b></button>
+    <button id="btn-gear"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 27L24 5" stroke="#8a5a34" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="21" r="4" fill="#d9dde0" stroke="#5b6870" stroke-width="2"/><path d="M24 5c3 8 1 16-2 20" stroke="#fff" stroke-width="1.2" fill="none"/></svg>Gear<b class="dot" id="gear-dot" hidden></b></button>
+    <button id="btn-bowl"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h18c3 5 3 13-2 17H9C4 22 4 14 7 9z" fill="#a8dbe0" stroke="#5aa3ad" stroke-width="2"/><path d="M10 18c3-3 7-3 9 0-2 3-6 3-9 0z" fill="#f08a2a"/></svg>Bowl <b id="bowl-count">0/5</b></button>
+  </nav>
+</div>
+
+<div class="meter" id="meter" hidden><div class="track"><span class="sweet"></span><span class="fill" id="meter-fill"></span></div><small>Release in the gold for a perfect cast</small></div>
+<button class="reel-now" id="reel-now" hidden>Reel in</button>
+<p class="drag-hint" id="drag-hint" hidden>Drag sideways to steer. Miss the fish on the way down!</p>
+
+<div class="bowl-ui" id="bowl-ui" hidden>
+  <button id="bowl-back" class="round" aria-label="Back to the pier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+  <div class="bowl-actions">
+    <button id="bowl-feed">Feed</button>
+    <button id="bowl-relax">Relax</button>
+    <button id="bowl-list">Fish</button>
+  </div>
+  <p class="bowl-hint" id="bowl-hint">Tap the glass</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="fps" id="fps" hidden></div>
+<div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="engine.js"></script>
+<script type="module" src="app.js"></script>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
