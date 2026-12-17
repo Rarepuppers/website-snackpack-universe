@@ -1036,7 +1036,11 @@ export class View {
       // is disposed so the program cache survives the approach to Earth.
       group.position.set(0,-10000,0);
       floor.frustumCulled = globe.frustumCulled = false;
-      group.add(floor,globe);
+      // Orbit also shows Earth as a single souvenir. Three compiles a
+      // different vertex program for this mesh than for instanced globes.
+      const souvenir=new THREE.Mesh(plane,globe.material.clone());
+      souvenir.frustumCulled=false;
+      group.add(floor,globe,souvenir);
       this.root.add(group);
       this.journeyPrimer = group;
       floor.material.addEventListener("dispose",()=>white.dispose());
