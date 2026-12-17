@@ -3,6 +3,7 @@
 // is a stencil cutout in the table with a dark pit mesh underneath, so props
 // really drop through it. Real GLBs swap in per prop type through models.json
 // (the finale already borrows Snack Haul's cottage, windmill, oak and tuk-tuk).
+import { activity } from "./journey-activity.js";
 import { assets, assetURL } from "./assets.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
@@ -446,9 +447,9 @@ export class View {
         const [id,file]=queue.shift();
         try {
           const {scene}=await this.loader.loadAsync(assetURL(file));
-          if (id.startsWith("scene_")) {
+          if (/^(scene|edge)_/.test(id)) {
             this.decor[id]=scene;
-            if (id==="scene_breakfast" && this.game?.level.journey && this.game.stage===0)
+            if ((id==="scene_breakfast" || id==="edge_breakfast") && this.game?.level.journey && this.game.stage===0)
               this.fillLayerScenery(this.game);
           } else {
             const geometry=bakeGLB(scene,id,{});
@@ -1016,6 +1017,8 @@ export class View {
     // The atlas and globe normally introduce new GPU programs mid-reveal.
     // Prime just those variants during the full journey intro. Some mobile
     // drivers defer pipeline creation until the first draw, even after compile().
+    this.activity=game.level.journey ? activity(game) : null;
+    if(this.activity)this.root.add(this.activity.mesh);
     this.journeyPrimer = null;
     this.halos=null;
     if (game.level.journey && game.layers.some(layer=>layer.sky)) {
@@ -1170,6 +1173,7 @@ export class View {
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
       const crafted=game.level.journey && add("scene_"+layer.art);
+      if (game.level.journey) add("edge_"+layer.art);
       if (game.level.journey && index>=5 && index<game.layers.length) {
         const icon=index===5 ? "clock_tower" : "cosmos_"+(index-6)+"_3";
         // Rounded miniature plinths use the same art as the prize just eaten.
@@ -1412,6 +1416,7 @@ export class View {
     if (this.nest) {
       nv = this.updateLayerScenery(game,now,h,open);
       h = nv.h;
+      this.activity?.update(game.stage,now,h,open,this.reduceMotion.matches);
     }
     const r = h.r;
     // Hole.
@@ -1648,7 +1653,7 @@ export class View {
     // Camera: height follows the radius; the town reveal adds a pull-back.
     // A single eased pull-back keeps the old surface and hole in view together.
     const boost = 1 + .85 * Math.sin(Math.PI * open);
-    const scaleView = game.layers[game.stage-1]?.entryWidth ? 1 + .25 * open : 1;
+    const scaleView = game.layers[game.stage-1]?.entryWidth ? 1 + .34 * open : 1;
     const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost * scaleView;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;

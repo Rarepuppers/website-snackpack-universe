@@ -10,6 +10,7 @@ test("all Cosmic Journey Blender exports have colours, finite bounds and a trian
   const level=journey(TH);
   const expected=Object.keys(TH.PROPS).filter(id=>TH.PROPS[id].study && TH.PROPS[id].draw);
   expected.push(...[level,...level.layers].filter(area=>area.draw || /^cosmos_[0-3]$/.test(area.art)).map(area=>"scene_"+area.art));
+  expected.push(...[0,3,4,5,6,7,8,9].map(i=>"edge_"+[level,...level.layers][i].art));
   assert.deepEqual(Object.keys(entries).sort(),expected.sort());
   for(const [id,file] of Object.entries(entries)){
     assert.equal(file,"assets/models/journey/"+id+".glb");
@@ -26,6 +27,6 @@ test("all Cosmic Journey Blender exports have colours, finite bounds and a trian
       assert.ok(pos.min.every((n,i)=>Number.isFinite(n)&&Number.isFinite(pos.max[i])&&pos.max[i]>=n),id);
       triangles+=doc.accessors[prim.indices].count/3;
     }
-    assert.ok(triangles>0&&triangles<=(id.startsWith("scene_")?18000:8000),id+" "+triangles);
+    assert.ok(triangles>0&&triangles<=(/^(scene|edge)_/.test(id)?18000:8000),id+" "+triangles);
   }
 });

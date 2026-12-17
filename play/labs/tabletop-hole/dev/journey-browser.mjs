@@ -24,7 +24,7 @@ try {
     const {view}=window.__th;
     await Promise.all([view.modelsReady,view.journeyArtReady]);
     for (const id of Object.keys(view.manifest.journey)) {
-      if (!(id.startsWith("scene_") ? view.decor[id] : view.models[id]))
+      if (!(/^(scene|edge)_/.test(id) ? view.decor[id] : view.models[id]))
         throw Error("Missing Blender model "+id);
     }
   });
