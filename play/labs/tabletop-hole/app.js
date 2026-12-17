@@ -628,12 +628,13 @@ function home() {
   };
   const cards = locked ? "" : levels.map(card).join("");
   const christmas = save.christmas;
+  const bestChristmas = Number.isFinite(christmas.best) ? ` · Best ${christmas.best.toFixed(1)} s` : "";
   const treeIcon = view.manifest?.interface?.christmas ?? "assets/ui/christmas.webp";
   const christmasCard = christmasOpen() ? `<div class="level-entry christmas-entry">
       <button class="level christmas-card" id="christmas">
         <img class="christmas-tree" src="${assetURL(treeIcon)}" width="40" height="40" alt="">
         <span class="level-copy"><strong>${TH.CHRISTMAS.name}</strong><small>${christmas.cleared
-          ? `Cleared · Best ${christmas.best.toFixed(1)} s${christmas.fast ? "" : ` · Elf rim at ${TH.CHRISTMAS.par} s`}`
+          ? `Cleared${bestChristmas}${christmas.fast ? "" : ` · Elf rim at ${TH.CHRISTMAS.par} s`}`
           : "Free Christmas table · Three rims to earn"}</small></span></button>
       <button type="button" class="zen-entry" id="christmas-zen" ${christmas.cleared ? "" : "disabled"}
         aria-label="Zen · ${TH.CHRISTMAS.name}${christmas.cleared ? "" : " · Clear it to unlock"}">
@@ -950,7 +951,7 @@ function objectives(L) {
   if (L.goal === "clear") return check("zen", `Clear all ${game.goal.total} props at your own pace`);
   if (L.christmas) return check("target","Grow until you can swallow the Christmas tree") +
     check("clock",`Santa arrives in ${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2,"0")}`) +
-    check("skins",save.christmas.fast ? `Beat your best of ${save.christmas.best.toFixed(1)} s`
+    check("skins",save.christmas.fast ? (Number.isFinite(save.christmas.best) ? `Beat your best of ${save.christmas.best.toFixed(1)} s` : "Set a new best time")
       : save.christmas.cleared ? `Finish within ${L.par} s for the Elf rim` : "Win the Santa Suit rim");
   if (L.daily) {
     const best = bestDaily(L);
