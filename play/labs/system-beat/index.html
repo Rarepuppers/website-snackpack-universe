@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>System Beat (prototype)</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="System Beat is a one-tap rhythm runner prototype from SnackPack Studios.">
+<meta name="theme-color" content="#04060e">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/system-beat/">
+<link rel="icon" type="image/png" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A glowing path over a night city. Tap on the beat to turn."></canvas>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-top">
+    <div class="hp" id="hp" aria-label="System HP"></div>
+    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    <div class="score"><b id="score">0</b><small id="mode-chip">Story</small></div>
+    <button class="icon" id="pause" aria-label="Pause">II</button>
+  </div>
+  <div class="judge" id="judge" aria-live="off"></div>
+  <div class="combo" id="combo"></div>
+  <div class="hold-hint" id="hold-hint" hidden>HOLD</div>
+</div>
+<div class="flash" id="flash"></div>
+<div class="fps" id="fps" hidden></div>
+
+<!-- Title -->
+<section class="sys" id="title" hidden>
+  <header>[ SYSTEM ]</header>
+  <p class="quest">You have been chosen as a <b>Player</b>.</p>
+  <div class="episode">
+    <small>E-Rank Awakening</small>
+    <h1>Episode 1: Awakening Signal</h1>
+    <p>Tap on the beat to turn. Hold through the violet aura, let go on the next beat.</p>
+  </div>
+  <div class="options">
+    <div class="seg" role="group" aria-label="Mode">
+      <button data-mode="story" class="on">Story <small>3 HP</small></button>
+      <button data-mode="hunter">Hunter <small>1 HP</small></button>
+    </div>
+    <div class="seg" role="group" aria-label="Speed">
+      <button data-rate="1" class="on">100%</button>
+      <button data-rate="1.25">Overdrive 125%</button>
+    </div>
+  </div>
+  <button class="cta" id="start" disabled>Loading track…</button>
+  <div class="row">
+    <button class="ghost" id="calib-open">Calibrate timing</button>
+    <span class="calib-readout" id="calib-readout"></span>
+  </div>
+  <p class="best" id="best"></p>
+  <p class="foot">Prototype · placeholder music · use headphones you normally play with</p>
+</section>
+
+<!-- Calibration -->
+<section class="sys" id="calib" hidden>
+  <header>[ SYSTEM ] Rhythm Sense Calibration</header>
+  <p>Listen to 4 clicks, then tap along with the next 8. Tap anywhere.</p>
+  <div class="beats" id="calib-beats" aria-hidden="true"></div>
+  <p class="calib-status" id="calib-status" role="status">Tap Begin when ready.</p>
+  <div class="row">
+    <button class="cta" id="calib-go">Begin</button>
+  </div>
+  <label class="slider">Offset <output id="calib-ms">0 ms</output>
+    <input type="range" id="calib-range" min="-150" max="300" step="5" value="0">
+  </label>
+  <p class="small" id="latency"></p>
+  <div class="row"><button class="ghost" id="calib-done">Done</button></div>
+</section>
+
+<!-- Pause -->
+<section class="sys" id="paused" hidden>
+  <header>[ SYSTEM ] Time Stopped</header>
+  <div class="row col">
+    <button class="cta" id="resume">Resume</button>
+    <button class="ghost watch" id="regress-p">⧗ Regress to Start</button>
+    <button class="ghost" id="quit-p">Leave Gate</button>
+  </div>
+</section>
+
+<!-- Fail -->
+<section class="sys danger" id="failed" hidden>
+  <header>[ SYSTEM ] Quest Failed</header>
+  <p id="fail-text">Your HP reached zero.</p>
+  <div class="row col">
+    <button class="cta watch" id="regress-f">⧗ Regress to Start</button>
+    <button class="ghost" id="quit-f">Leave Gate</button>
+  </div>
+</section>
+
+<!-- Webtoon end card -->
+<div class="tbc" id="tbc" hidden><div class="panel"><span>To Be Continued…</span><small>Next Episode →</small></div></div>
+
+<!-- Results -->
+<section class="sys" id="results" hidden>
+  <header>[ SYSTEM ] Quest Complete</header>
+  <div class="rank-row"><div class="rank" id="rank">S</div>
+    <div><b id="acc">100%</b><small>accuracy</small><b id="res-score">0</b><small>score · max combo <span id="res-combo">0</span></small></div></div>
+  <ul class="counts" id="counts"></ul>
+  <p class="timing" id="timing"></p>
+  <div class="row"><button class="ghost" id="apply-offset" hidden></button></div>
+  <div class="row col">
+    <button class="cta watch" id="regress-r">⧗ Regress to Start</button>
+    <button class="ghost" id="quit-r">Title</button>
+    <button class="ghost" id="copy-log">Copy test log</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="chart.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
