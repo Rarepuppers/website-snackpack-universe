@@ -1,15 +1,17 @@
-/* Bobber Bay, phase 0 rules. No DOM and no storage, so dev/sim.cjs can play
+/* Bobber Bay rules (phase 2). No DOM and no storage, so dev/sim.cjs can play
  * real casts in Node and the file can move into the app unchanged.
  *
- * The water is a vertical slice. x runs left (-) to right (+) across the
- * slice, in metres. d is depth below the surface, in metres, growing down.
+ * Every water is a vertical slice 60 engine metres deep. x runs left (-) to
+ * right (+) across the slice; d is depth below the surface, growing down.
+ * Each water shows depth in its own display metres (WATER.scale): the Lily
+ * Pond is 60 m, the Midnight Deep 300 m, but every cast keeps the same feel.
  * A cast has three phases:
  *   drop   the hook sinks; the player steers it sideways. Touching a fish
  *          snags it and ends the drop early (it still counts as a catch).
  *   reel   the hook rises on its own; every fish it touches is caught until
  *          the line's catch slots are full.
  *   done   back at the surface.
- * Deterministic: the same seed, upgrades and inputs give the same cast. */
+ * Deterministic: the same seed, choices, upgrades and inputs give the same cast. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.BobberBay = factory();
@@ -17,31 +19,57 @@
   "use strict";
 
   var STEP = 1 / 60;
-  var RULES_VERSION = 1;
+  var RULES_VERSION = 2;
   var HALF = 5.6;          // half width of the slice the hook can use
   var HOOK_R = 0.32;
+  var SLICE = 60;          // engine metres in every water
 
   var BALANCE = {
-    drop: 3.6,             // m/s at Hook 0
-    dropPerHook: 0.35,
-    reel: 5.2,             // m/s
-    side: 7.5,             // max sideways hook speed, m/s
+    drop: 3.6,             // engine m/s at Hook 0
+    dropPerHook: 0.3,
+    reel: 5.2,
+    side: 7.5,             // max sideways hook speed
     sideAccel: 40,
-    headStart: 6,          // metres added by a full-power cast
-    perfectBonus: 3,       // extra metres for a perfect cast
+    headStart: 6,          // engine metres added by a full-power cast
+    perfectBonus: 3,
     turtleSlow: 0.35, turtleTime: 1.1,
     logSlowTime: 0.35,
-    density: 0.95,         // fish per metre of depth
+    pufferLift: 3.2, pufferStun: 0.45,
+    currentPush: 2.4,
+    eelSlow: 0.8,
+    density: 0.95,         // fish per engine metre
     dropHit: 0.8,          // fish hitboxes shrink on the way down (near misses feel fair)
     rareColour: 0.04,
-    bubblePearls: 2
+    rainRare: 2,
+    bubblePearls: 2,
+    relicChance: 0.55
   };
 
-  // Line sets how deep the hook can go; Hook sets catch slots and drop speed.
+  /* Line reach is in display metres, so each new water starts at about half
+   * reach with the line that finished the one before. Levels above 60 m only
+   * matter in Full Game waters, and only Full Game can buy them. */
   var UPGRADES = {
-    line: { name: "Line", levels: [18, 26, 34, 42, 50, 60], cost: [220, 480, 840, 1350, 2100], unit: "m" },
-    hook: { name: "Hook", levels: [3, 4, 5, 6], cost: [400, 900, 1500], unit: "slots" }
+    line: { name: "Line", levels: [18, 30, 45, 60, 90, 120, 180, 240, 300], cost: [520, 1800, 4800, 8000, 15000, 28000, 38000, 60000], unit: "m", fullFrom: 4 },
+    hook: { name: "Hook", levels: [3, 4, 5, 6, 7, 8], cost: [400, 1000, 2400, 9000, 20000], unit: "slots" },
+    lantern: { name: "Lantern", levels: [2.2, 3, 3.8, 4.6, 5.6, 6.8], cost: [2000, 5000, 10000, 17000, 26000], unit: "light", fullFrom: 0 }
   };
+
+  var LURES = [
+    { id: "plain", name: "Plain hook", note: "No tricks. Every fish is fair game." },
+    { id: "shiny", name: "Shiny lure", note: "Rare colours bite three times as often." },
+    { id: "sweet", name: "Sweet lure", note: "Sleepy fish can't resist it." },
+    { id: "heavy", name: "Heavy sinker", note: "Drops much faster, carries one fish fewer." },
+    { id: "big", name: "Big bait", note: "Bigger fish, but fewer of them." },
+    { id: "glow", name: "Glow lure", note: "Lights up the dark: a much bigger lantern." },
+    { id: "lucky", name: "Lucky charm", note: "Relics and pearl bubbles turn up more." }
+  ];
+  var LURE_BY_ID = {}; LURES.forEach(function (l) { LURE_BY_ID[l.id] = l; });
+
+  var WEATHER = [
+    { id: "clear", name: "Clear" },
+    { id: "rain", name: "Rain", note: "Rare colours twice as often" },
+    { id: "night", name: "Night", note: "Dark water: your lantern lights the way" }
+  ];
 
   var SIZES = [
     { id: "bronze", name: "Bronze", w: 55, scale: 0.9, pay: 1 },
@@ -58,53 +86,207 @@
     { id: "showoff", name: "Show-off", speed: 1.15 },
     { id: "curious", name: "Curious", speed: 0.9, follow: true }
   ];
+  var PERS_BY_ID = {}; PERSONALITIES.forEach(function (p, i) { PERS_BY_ID[p.id] = i; });
 
   var RARITY_PAY = { common: 4, uncommon: 8, rare: 16, legend: 60 };
 
-  // body: [length m, depth ratio, colour, belly, accent, pattern, tail shape]
+  /* min and max are display metres in the fish's own water. len is the
+   * engine length (hitbox), the same scale in every water. `only` limits a
+   * fish to one weather. `school` fish come in threes. */
+  function F(water, id, name, rarity, min, max, w, len, speed, look, note, extra) {
+    var s = { water: water, id: id, name: name, rarity: rarity, min: min, max: max, w: w, len: len, speed: speed, look: look, note: note };
+    if (extra) for (var k in extra) s[k] = extra[k];
+    return s;
+  }
   var SPECIES = [
-    { id: "minnow", name: "Pond Minnow", rarity: "common", min: 0, max: 16, w: 10, len: 0.55, speed: 2.4,
-      look: { depth: 0.26, body: "#9fb7c2", belly: "#eef3f0", accent: "#5d7f8f", pattern: "stripe", tail: "fork" },
-      note: "Always in a hurry. Usually in a crowd." },
-    { id: "perch", name: "Puddle Perch", rarity: "common", min: 2, max: 22, w: 8, len: 0.8, speed: 1.6,
-      look: { depth: 0.34, body: "#a9b84a", belly: "#f2e6a6", accent: "#3f5a2c", pattern: "bars", tail: "round" },
-      note: "Wears its stripes like a jumper." },
-    { id: "carp", name: "Butter Carp", rarity: "common", min: 6, max: 28, w: 8, len: 1.15, speed: 1.1,
-      look: { depth: 0.38, body: "#d9a648", belly: "#f6e2a4", accent: "#a8702c", pattern: "scales", tail: "fork" },
-      note: "Smells faintly of toast. Nobody knows why." },
-    { id: "bream", name: "Sunny Bream", rarity: "uncommon", min: 10, max: 32, w: 5, len: 0.9, speed: 1.4,
-      look: { depth: 0.46, body: "#e8b23c", belly: "#fde9a8", accent: "#e0603a", pattern: "spot", tail: "fork" },
-      note: "Follows sunbeams down as far as they go." },
-    { id: "koi", name: "Lily Koi", rarity: "uncommon", min: 8, max: 34, w: 5, len: 1.2, speed: 1.2,
-      look: { depth: 0.3, body: "#f4efe6", belly: "#ffffff", accent: "#e5562f", pattern: "patches", tail: "veil" },
-      note: "The pond's pride. Each one's patches are unique." },
-    { id: "loach", name: "Bubble Loach", rarity: "common", min: 16, max: 40, w: 7, len: 0.75, speed: 1.0,
-      look: { depth: 0.22, body: "#8a6f52", belly: "#d8c4a4", accent: "#4f3b2a", pattern: "spots", tail: "round" },
-      note: "Blows one bubble an hour and watches it rise." },
-    { id: "pike", name: "Reed Pike", rarity: "uncommon", min: 22, max: 48, w: 5, len: 1.8, speed: 2.0,
-      look: { depth: 0.2, body: "#6d8a4a", belly: "#e3e8c4", accent: "#3a5230", pattern: "spots", tail: "fork" },
-      note: "Long, quick and very sure of itself." },
-    { id: "goldie", name: "Teacup Goldfish", rarity: "rare", min: 4, max: 44, w: 1.2, len: 0.6, speed: 1.3,
-      look: { depth: 0.48, body: "#f08a2a", belly: "#ffd28a", accent: "#ffffff", pattern: "plain", tail: "veil" },
-      note: "Escaped from a teacup at the café. Not coming back." },
-    { id: "catfish", name: "Mossback Catfish", rarity: "rare", min: 34, max: 58, w: 3, len: 1.6, speed: 0.7,
-      look: { depth: 0.3, body: "#58604a", belly: "#c9c2a2", accent: "#7fae5a", pattern: "moss", tail: "round", whiskers: true },
-      note: "Moss grows on its back. It does not mind." },
-    { id: "marigold", name: "Old Marigold", rarity: "legend", min: 52, max: 60, w: 1, len: 2.4, speed: 0.6,
-      look: { depth: 0.34, body: "#f2b630", belly: "#fff0b8", accent: "#ffffff", pattern: "patches", tail: "veil", glow: true },
-      note: "The oldest koi in the pond. Some say she is the pond." }
+    // Lily Pond: tuned in phase 0, unchanged.
+    F("lily", "minnow", "Pond Minnow", "common", 0, 16, 10, 0.55, 2.4, { depth: 0.26, body: "#9fb7c2", belly: "#eef3f0", accent: "#5d7f8f", pattern: "stripe", tail: "fork" }, "Always in a hurry. Usually in a crowd.", { school: true }),
+    F("lily", "perch", "Puddle Perch", "common", 2, 22, 8, 0.8, 1.6, { depth: 0.34, body: "#a9b84a", belly: "#f2e6a6", accent: "#3f5a2c", pattern: "bars", tail: "round" }, "Wears its stripes like a jumper."),
+    F("lily", "carp", "Butter Carp", "common", 6, 28, 8, 1.15, 1.1, { depth: 0.38, body: "#d9a648", belly: "#f6e2a4", accent: "#a8702c", pattern: "scales", tail: "fork" }, "Smells faintly of toast. Nobody knows why."),
+    F("lily", "bream", "Sunny Bream", "uncommon", 10, 32, 5, 0.9, 1.4, { depth: 0.46, body: "#e8b23c", belly: "#fde9a8", accent: "#e0603a", pattern: "spot", tail: "fork" }, "Follows sunbeams down as far as they go."),
+    F("lily", "koi", "Lily Koi", "uncommon", 8, 34, 5, 1.2, 1.2, { depth: 0.3, body: "#f4efe6", belly: "#ffffff", accent: "#e5562f", pattern: "patches", tail: "veil" }, "The pond's pride. Each one's patches are unique."),
+    F("lily", "loach", "Bubble Loach", "common", 16, 40, 7, 0.75, 1.0, { depth: 0.22, body: "#8a6f52", belly: "#d8c4a4", accent: "#4f3b2a", pattern: "spots", tail: "round" }, "Blows one bubble an hour and watches it rise."),
+    F("lily", "pike", "Reed Pike", "uncommon", 22, 48, 5, 1.8, 2.0, { depth: 0.2, body: "#6d8a4a", belly: "#e3e8c4", accent: "#3a5230", pattern: "spots", tail: "fork" }, "Long, quick and very sure of itself."),
+    F("lily", "goldie", "Teacup Goldfish", "rare", 4, 44, 1.2, 0.6, 1.3, { depth: 0.48, body: "#f08a2a", belly: "#ffd28a", accent: "#ffffff", pattern: "plain", tail: "veil" }, "Escaped from a teacup at the café. Not coming back."),
+    F("lily", "catfish", "Mossback Catfish", "rare", 34, 58, 3, 1.6, 0.7, { depth: 0.3, body: "#58604a", belly: "#c9c2a2", accent: "#7fae5a", pattern: "moss", tail: "round", whiskers: true }, "Moss grows on its back. It does not mind."),
+    F("lily", "marigold", "Old Marigold", "legend", 52, 60, 1, 2.4, 0.6, { depth: 0.34, body: "#f2b630", belly: "#fff0b8", accent: "#ffffff", pattern: "patches", tail: "veil", glow: true }, "The oldest koi in the pond. Some say she is the pond."),
+
+    // Kelp Cove, 0-120 m.
+    F("kelp", "sprat", "Kelp Sprat", "common", 0, 40, 10, 0.5, 2.6, { depth: 0.24, body: "#9fc9c0", belly: "#eef8f4", accent: "#3f7f7a", pattern: "stripe", tail: "fork" }, "Travels in a glittering crowd and never stops talking.", { school: true }),
+    F("kelp", "wrasse", "Ribbon Wrasse", "common", 10, 64, 8, 0.9, 1.6, { depth: 0.3, body: "#4fae7a", belly: "#d8f0c2", accent: "#f2c94a", pattern: "bars", tail: "round" }, "Tidies the kelp every morning. Nobody asked it to."),
+    F("kelp", "damsel", "Tangerine Damsel", "uncommon", 6, 52, 5, 0.6, 1.4, { depth: 0.5, body: "#f28a2a", belly: "#ffc070", accent: "#ffd9a0", pattern: "plain", tail: "round" }, "Small, bright orange and extremely brave about it."),
+    F("kelp", "snapper", "Copper Snapper", "common", 30, 92, 8, 1.1, 1.3, { depth: 0.4, body: "#d9744a", belly: "#f8d2b0", accent: "#a8442c", pattern: "scales", tail: "fork" }, "Shines like a new penny in the sunbeams."),
+    F("kelp", "moonwrasse", "Moon Wrasse", "uncommon", 40, 100, 5, 1.0, 1.5, { depth: 0.32, body: "#6fa9d8", belly: "#e8f4ff", accent: "#f3e07a", pattern: "spots", tail: "fork" }, "Its spots spell out a constellation nobody has named."),
+    F("kelp", "pipefish", "Ribbon Pipefish", "uncommon", 30, 90, 5, 1.2, 0.9, { depth: 0.1, body: "#8ab04a", belly: "#e6f0b0", accent: "#4f6f2a", pattern: "bars", tail: "round" }, "Pretends to be kelp. Very good at it."),
+    F("kelp", "mackerel", "Bluefin Mackerel", "common", 50, 112, 8, 1.3, 2.3, { depth: 0.26, body: "#3c78a8", belly: "#e6eef4", accent: "#1f3f5f", pattern: "stripe", tail: "fork" }, "Always late for something important."),
+    F("kelp", "sunfish", "Opal Sunfish", "rare", 64, 118, 2, 1.4, 0.5, { depth: 0.7, body: "#b8c4d8", belly: "#f4f6fa", accent: "#8fa8d0", pattern: "patches", tail: "round" }, "Floats about, thinking big round thoughts."),
+    F("kelp", "starsnapper", "Star Snapper", "rare", 20, 100, 3, 0.9, 1.2, { depth: 0.38, body: "#2c4a7a", belly: "#c8d8f0", accent: "#fff3b0", pattern: "spots", tail: "fork", glow: true }, "Only comes out when the stars do.", { only: "night" }),
+    F("kelp", "kelpbeard", "Old Kelpbeard", "legend", 106, 120, 1, 2.6, 0.6, { depth: 0.32, body: "#4f8a5a", belly: "#d8e8b0", accent: "#f2c94a", pattern: "moss", tail: "veil", whiskers: true, glow: true }, "Captain of the cove. Has never once been on a boat."),
+
+    // Lantern Garden, 0-180 m.
+    F("lantern", "blossom", "Blossom Minnow", "common", 0, 54, 10, 0.5, 2.3, { depth: 0.26, body: "#f2b6c6", belly: "#fff0f4", accent: "#d0708a", pattern: "stripe", tail: "fork" }, "Swims in petals' shadows, one school per tree.", { school: true }),
+    F("lantern", "lanterngold", "Lantern Goldfish", "common", 12, 84, 8, 0.7, 1.2, { depth: 0.5, body: "#f05a3a", belly: "#ffd0a0", accent: "#ffffff", pattern: "patches", tail: "veil" }, "Glows warm, like a paper lantern after supper."),
+    F("lantern", "inkloach", "Ink Loach", "common", 30, 116, 8, 0.8, 1.0, { depth: 0.2, body: "#4a4a5a", belly: "#c8c8d0", accent: "#1f1f2a", pattern: "spots", tail: "round" }, "Leaves tiny ink dots wherever it naps."),
+    F("lantern", "teacarp", "Teahouse Carp", "common", 44, 146, 8, 1.3, 1.0, { depth: 0.38, body: "#8a7a5a", belly: "#e8dcc0", accent: "#5a4a2a", pattern: "scales", tail: "fork" }, "Waits by the steps every evening for crumbs."),
+    F("lantern", "ghostkoi", "Ghost Koi", "uncommon", 64, 164, 5, 1.3, 1.1, { depth: 0.3, body: "#e8eef6", belly: "#ffffff", accent: "#9fb4d8", pattern: "patches", tail: "veil", glow: true }, "Pale as moonlight. Not at all spooky, just shy."),
+    F("lantern", "betta", "Plum Betta", "uncommon", 20, 124, 5, 0.6, 1.2, { depth: 0.45, body: "#8a3a7a", belly: "#e0a0d0", accent: "#f2c0e0", pattern: "plain", tail: "veil" }, "Dresses for dinner, every night, without fail."),
+    F("lantern", "tetra", "Raindrop Tetra", "rare", 10, 104, 3, 0.45, 1.6, { depth: 0.3, body: "#7ad0f0", belly: "#e8faff", accent: "#ff5a7a", pattern: "stripe", tail: "fork" }, "Appears with the first raindrop. Gone by the rainbow.", { only: "rain" }),
+    F("lantern", "gourami", "Puddle Gourami", "uncommon", 50, 154, 5, 0.8, 1.0, { depth: 0.5, body: "#a8c070", belly: "#f0f4d0", accent: "#f28a5a", pattern: "bars", tail: "round" }, "Loves rain so much it hums.", { only: "rain" }),
+    F("lantern", "sculpin", "Stone Sculpin", "rare", 120, 178, 2.5, 0.9, 0.8, { depth: 0.3, body: "#7a7f70", belly: "#c8c4b0", accent: "#4a5040", pattern: "moss", tail: "round", whiskers: true }, "Sits so still the moss thinks it's a rock."),
+    F("lantern", "lanternfin", "Lady Lanternfin", "legend", 160, 180, 1, 2.3, 0.6, { depth: 0.34, body: "#f6d0a0", belly: "#fff4e0", accent: "#e5683f", pattern: "patches", tail: "veil", glow: true }, "Lights the garden's oldest lantern every dusk."),
+
+    // Midnight Deep, 0-300 m. Always dark below the surface glow.
+    F("deep", "hatchet", "Glass Hatchet", "common", 0, 110, 10, 0.5, 2.0, { depth: 0.55, body: "#9fb8d8", belly: "#e8f0ff", accent: "#5a7ab0", pattern: "plain", tail: "fork", glow: true }, "You can read a book through it, if the book is small.", { school: true }),
+    F("deep", "lanternfish", "Lanternfish", "common", 30, 160, 9, 0.6, 1.8, { depth: 0.26, body: "#3a4a7a", belly: "#a8b8e0", accent: "#8fe0ff", pattern: "spots", tail: "fork", glow: true }, "Wears its own fairy lights."),
+    F("deep", "smelt", "Sapphire Smelt", "common", 90, 240, 8, 0.6, 2.0, { depth: 0.24, body: "#4a7ad0", belly: "#d0e0ff", accent: "#ffffff", pattern: "stripe", tail: "fork" }, "Glitters blue whenever a lantern swings past."),
+    F("deep", "grouper", "Indigo Grouper", "common", 60, 210, 8, 1.4, 0.9, { depth: 0.42, body: "#3a4a8a", belly: "#8a9ad0", accent: "#1f2a5a", pattern: "scales", tail: "round" }, "Grumbles at everything, kindly."),
+    F("deep", "eelpout", "Ruin Eelpout", "common", 120, 270, 7, 1.2, 0.8, { depth: 0.2, body: "#5a5070", belly: "#a8a0b8", accent: "#3a3050", pattern: "bars", tail: "round" }, "Lives in the old ruins and keeps them neat."),
+    F("deep", "dragonfish", "Velvet Dragonfish", "uncommon", 80, 230, 5, 1.5, 1.2, { depth: 0.16, body: "#2a2040", belly: "#5a4a7a", accent: "#ff6aa8", pattern: "spots", tail: "round", whiskers: true, glow: true }, "Soft as a sofa cushion, sparkly as a party."),
+    F("deep", "angler", "Little Angler", "uncommon", 150, 286, 5, 0.9, 0.7, { depth: 0.6, body: "#3a3046", belly: "#6a6078", accent: "#ffe38a", pattern: "plain", tail: "round", whiskers: true, glow: true }, "Carries a lamp everywhere and lends it to anyone."),
+    F("deep", "comet", "Comet Tail", "rare", 40, 266, 2.2, 1.1, 1.9, { depth: 0.24, body: "#f0f4ff", belly: "#ffffff", accent: "#8fd8ff", pattern: "stripe", tail: "veil", glow: true }, "Streaks past like a wish you forgot to make."),
+    F("deep", "oarfish", "Abyss Oarfish", "rare", 200, 296, 2, 2.2, 0.8, { depth: 0.12, body: "#c8d0e0", belly: "#f0f4ff", accent: "#ff5a4a", pattern: "stripe", tail: "round", glow: true }, "Long enough to reach the bottom and the top at once."),
+    F("deep", "grandglow", "Grandmother Glow", "legend", 282, 300, 1, 2.8, 0.5, { depth: 0.45, body: "#2a2a5a", belly: "#6a6aa8", accent: "#fff1b0", pattern: "patches", tail: "veil", whiskers: true, glow: true }, "The light at the very bottom of everything.")
   ];
   var BY_ID = {};
   SPECIES.forEach(function (s) { BY_ID[s.id] = s; });
 
+  /* Each water's palette drives the renderer until Codex art lands. */
   var WATERS = [
-    { id: "lily", name: "Lily Pond", depth: 60, species: SPECIES.map(function (s) { return s.id; }),
+    { id: "lily", name: "Lily Pond", depth: 60, scale: 1, pay: 1, free: true, dark: false,
+      look: { sky: ["#ffc785", "#fa9a6b", "#739ed9"], top: "#54a899", mid: "#1f6b78", deep: "#081f33", fog: "#1f6670", surface: "#5fb3a6", weed: "#4f8a46", rock: "#6f7e6a", floor: "#c9a46e" },
+      hazards: { log: 3, turtle: 4 },
+      local: { name: "Maple", role: "runs the café on the pier", colour: "#e5683f" },
       relics: [
         { id: "teacup", name: "Chipped Teacup", d: 24, note: "From the café on the pier. Goldfish not included." },
         { id: "compass", name: "Rusty Compass", d: 40, note: "Points to the bakery, whichever way you hold it." },
         { id: "duck", name: "Brass Bath Duck", d: 56, note: "Nobody remembers losing it. Everybody wants it." }
+      ] },
+    { id: "kelp", name: "Kelp Cove", depth: 120, scale: 2, pay: 1.5, free: false, dark: false,
+      look: { sky: ["#c9f0e0", "#8fd8c8", "#5aa8d8"], top: "#3fae8c", mid: "#14705e", deep: "#042a2a", fog: "#126a5a", surface: "#4fc0a0", weed: "#3f8a3a", rock: "#7a8a70", floor: "#e0d0a0" },
+      hazards: { puffer: 5, current: 3 },
+      local: { name: "Captain Brine", role: "sails the Honey Harbour ferry", colour: "#2f7f86" },
+      relics: [
+        { id: "bell", name: "Ship's Bell", d: 50, note: "Still rings for lunch, if you ask nicely." },
+        { id: "bottle", name: "Message in a Bottle", d: 86, note: "It says: 'Wish you were here. The kelp is lovely.'" },
+        { id: "spyglass", name: "Captain's Spyglass", d: 112, note: "Makes everything look a little more like treasure." }
+      ] },
+    { id: "lantern", name: "Lantern Garden", depth: 180, scale: 3, pay: 2.1, free: false, dark: false,
+      look: { sky: ["#f2b0a8", "#b87aa8", "#4a4a8a"], top: "#5a8aa0", mid: "#2a4a6a", deep: "#0c1428", fog: "#2a4a66", surface: "#7a9ab8", weed: "#5a7a4a", rock: "#8a8a80", floor: "#a89a80" },
+      hazards: { eel: 4, log: 2 },
+      local: { name: "Old Juniper", role: "keeps the lantern teahouse", colour: "#b8506a" },
+      relics: [
+        { id: "frog", name: "Stone Frog", d: 70, note: "Has sat by the garden steps for a hundred rains." },
+        { id: "chime", name: "Wind Chime", d: 120, note: "Plays a tune nobody has written down." },
+        { id: "jadekey", name: "Jade Key", d: 170, note: "Opens the teahouse's smallest cupboard. Inside: more tea." }
+      ] },
+    { id: "deep", name: "Midnight Deep", depth: 300, scale: 5, pay: 2.9, free: false, dark: true,
+      look: { sky: ["#3a4a8a", "#24285a", "#0c0c24"], top: "#2a3a8a", mid: "#141a4a", deep: "#04040f", fog: "#0e1238", surface: "#3a4aa0", weed: "#3a4a7a", rock: "#4a4a6a", floor: "#5a5070" },
+      hazards: { pillar: 4, eel: 3 },
+      local: { name: "Professor Pip", role: "runs the harbour aquarium", colour: "#6a4fd0" },
+      relics: [
+        { id: "helmet", name: "Brass Diving Helmet", d: 120, note: "Someone left a sandwich in it. Long ago." },
+        { id: "crown", name: "Sunken Crown", d: 210, note: "Too small for a person. Just right for a fish." },
+        { id: "starmap", name: "Star Map", d: 290, note: "A map of the sky, kept at the bottom of the sea." }
       ] }
   ];
+  var WATER_BY_ID = {};
+  WATERS.forEach(function (w) { WATER_BY_ID[w.id] = w; w.species = SPECIES.filter(function (s) { return s.water === w.id; }).map(function (s) { return s.id; }); });
+
+  /* Orders: six per water, delivered in order. A fish matches if it is the
+   * species and at least the size, and has the personality when one is named. */
+  function O(sp, extra, pearls, reward) { var o = { sp: sp, pearls: pearls }; for (var k in extra) o[k] = extra[k]; for (k in reward) o[k] = reward[k]; return o; }
+  var ORDERS = {
+    lily: [
+      O("minnow", {}, 60, { deco: "lilypads", text: "Any Pond Minnow for the window jar, please!" }),
+      O("perch", { size: 1 }, 90, { deco: "cattails", text: "A Silver Puddle Perch or bigger. The regulars want to meet one." }),
+      O("carp", { pers: "sleepy" }, 120, { lure: "shiny", deco: "cannon", text: "A Sleepy Butter Carp. The café tank needs calming down." }),
+      O("koi", { size: 2 }, 220, { deco: "footbridge", text: "A Gold Lily Koi. Only the best for the café window." }),
+      O("goldie", {}, 260, { deco: "mossylog", text: "Could you find my Teacup Goldfish? Any size. It misses its teacup." }),
+      O("pike", { pers: "showoff" }, 340, { lure: "sweet", deco: "pierlamp", text: "A Show-off Reed Pike to impress the bakers." })
+    ],
+    kelp: [
+      O("sprat", {}, 160, { deco: "kelptuft", text: "Kelp Sprats for the ferry! Passengers love a sparkle." }),
+      O("wrasse", { size: 1 }, 240, { deco: "seaglass", text: "A Silver Ribbon Wrasse or bigger, to tidy the boat." }),
+      O("damsel", { pers: "curious" }, 320, { lure: "heavy", text: "A Curious Tangerine Damsel. It can be first mate." }),
+      O("snapper", { size: 2 }, 520, { deco: "starfish", text: "A Gold Copper Snapper. Polished, like my bell." }),
+      O("moonwrasse", { pers: "zoomies" }, 640, { deco: "sandcastle", text: "A Moon Wrasse with the zoomies. It can race the ferry." }),
+      O("sunfish", {}, 900, { lure: "big", deco: "chest", text: "An Opal Sunfish. I've waited forty years to see one." })
+    ],
+    lantern: [
+      O("blossom", {}, 420, { deco: "stonelantern", text: "Blossom Minnows for the teahouse pond, please." }),
+      O("lanterngold", { pers: "shy" }, 620, { deco: "moonbridge", text: "A Shy Lantern Goldfish. It can hide behind the teapot." }),
+      O("inkloach", { size: 1 }, 820, { lure: "glow", deco: "fountain", text: "A Silver Ink Loach or bigger. For writing poems." }),
+      O("ghostkoi", {}, 1100, { deco: "blossombranch", text: "A Ghost Koi. Our garden hasn't seen one in years." }),
+      O("tetra", {}, 1400, { deco: "paperboat", text: "A Raindrop Tetra. Come back on a rainy day." }),
+      O("sculpin", {}, 1800, { deco: "kettle", text: "A Stone Sculpin. I'll put it by the steps, next to the frog." })
+    ],
+    deep: [
+      O("hatchet", {}, 700, { deco: "glowcoral", text: "Glass Hatchets for the aquarium's front window!" }),
+      O("lanternfish", { size: 1 }, 1000, { deco: "column", text: "A Silver Lanternfish or bigger, to light the gallery." }),
+      O("grouper", { pers: "grumpy" }, 1400, { lure: "lucky", deco: "pagoda", text: "A Grumpy Indigo Grouper. For research. And company." }),
+      O("angler", {}, 1900, { deco: "crystals", text: "A Little Angler. We need someone to hold the lamp." }),
+      O("comet", {}, 2500, { deco: "anglerlamp", text: "A Comet Tail. Quick, before it's gone again!" }),
+      O("oarfish", {}, 3200, { deco: "statue", text: "An Abyss Oarfish. We'll need a much longer tank." })
+    ]
+  };
+
+  /* Tanks and decorations. A tank opens when you've met half its water's
+   * fish. Decorations come from orders, relic sets, Guide pages and Daily
+   * Spot stamps (`from` says which). */
+  var TANKS = [
+    { id: "bowl", name: "Round Bowl", size: 5, spots: 3, water: "lily", free: true },
+    { id: "galleon", name: "Pirate Galleon", size: 12, spots: 6, water: "kelp" },
+    { id: "zen", name: "Bamboo Zen", size: 10, spots: 5, water: "lantern" },
+    { id: "abyss", name: "Neon Abyss", size: 15, spots: 7, water: "deep" }
+  ];
+  var TANK_BY_ID = {}; TANKS.forEach(function (t) { TANK_BY_ID[t.id] = t; });
+
+  function D(id, name, set, kind, colour, from) { return { id: id, name: name, set: set, kind: kind, colour: colour, from: from }; }
+  var DECOS = [
+    D("lilypads", "Lily Pad Cluster", "pond", "pads", "#5f9a3e", "order:lily:0"),
+    D("cattails", "Cattail Clump", "pond", "reeds", "#7d9a4a", "order:lily:1"),
+    D("footbridge", "Little Footbridge", "pond", "arch", "#b07a4a", "order:lily:3"),
+    D("mossylog", "Mossy Log", "pond", "log", "#7a5236", "order:lily:4"),
+    D("pierlamp", "Pier Lamp", "pond", "lamp", "#ffe3a0", "order:lily:5"),
+    D("kelptuft", "Kelp Tuft", "kelp", "kelp", "#3f8a3a", "order:kelp:0"),
+    D("seaglass", "Sea Glass Pile", "kelp", "pile", "#8fd8c8", "order:kelp:1"),
+    D("starfish", "Starfish Rock", "kelp", "rock", "#e5683f", "order:kelp:3"),
+    D("sandcastle", "Sand Castle", "kelp", "castle", "#e0c890", "order:kelp:4"),
+    D("clams", "Clam Bed", "kelp", "pile", "#d8c0e0", "daily:3"),
+    D("chest", "Treasure Chest", "galleon", "chest", "#9c6a3e", "order:kelp:5"),
+    D("anchor", "Old Anchor", "galleon", "anchor", "#5a6068", "relics:kelp"),
+    D("wheel", "Ship's Wheel", "galleon", "wheel", "#b07a4a", "relics:lily"),
+    D("cannon", "Sleepy Cannon", "galleon", "column", "#3a3a40", "order:lily:2"),
+    D("bow", "Galleon Bow", "galleon", "arch", "#8a5a34", "daily:7"),
+    D("stonelantern", "Stone Lantern", "lantern", "lamp", "#ffcf80", "order:lantern:0"),
+    D("moonbridge", "Moon Bridge", "lantern", "arch", "#c8504a", "order:lantern:1"),
+    D("blossombranch", "Blossom Branch", "lantern", "branch", "#f4b6c6", "order:lantern:3"),
+    D("paperboat", "Paper Boat", "lantern", "boat", "#fff4e0", "order:lantern:4"),
+    D("kettle", "Tea Kettle", "lantern", "kettle", "#4a6a5a", "order:lantern:5"),
+    D("raked", "Raked Sand Stone", "zen", "rock", "#9a9a90", "relics:lantern"),
+    D("fountain", "Bamboo Fountain", "zen", "reeds", "#a8c060", "order:lantern:2"),
+    D("bonsai", "Bonsai Rock", "zen", "branch", "#5a8a4a", "daily:14"),
+    D("pagoda", "Tiny Pagoda", "zen", "pagoda", "#c8504a", "order:deep:2"),
+    D("pebbles", "Zen Pebbles", "zen", "pile", "#e8e4d8", "guide:lily"),
+    D("glowcoral", "Glow Coral", "abyss", "coral", "#ff6aa8", "order:deep:0"),
+    D("column", "Ruin Column", "abyss", "column", "#8a88a8", "order:deep:1"),
+    D("crystals", "Crystal Cluster", "abyss", "crystal", "#8fe0ff", "order:deep:3"),
+    D("anglerlamp", "Angler Lamp", "abyss", "lamp", "#ffe38a", "order:deep:4"),
+    D("statue", "Sunken Statue", "abyss", "statue", "#7a8aa0", "order:deep:5")
+  ];
+  var DECO_BY_ID = {}; DECOS.forEach(function (d) { DECO_BY_ID[d.id] = d; });
+  // Finding all three relics in a water gives its relic decoration.
+  var RELIC_DECO = { lily: "wheel", kelp: "anchor", lantern: "raked" };
+
+  /* Finishing a water's ten fish: a bobber and a photo frame. */
+  var BOBBERS = [
+    { id: "classic", name: "Classic", colours: ["#e5432f", "#fff7ea"] },
+    { id: "lily", name: "Lily Pad", colours: ["#f2b630", "#5f9a3e"], water: "lily" },
+    { id: "kelp", name: "Sea Glass", colours: ["#3fae8c", "#e8fff6"], water: "kelp" },
+    { id: "lantern", name: "Paper Lantern", colours: ["#c8504a", "#ffe3a0"], water: "lantern" },
+    { id: "deep", name: "Moonstone", colours: ["#6a4fd0", "#cfe8ff"], water: "deep" }
+  ];
+  var DAILY_REWARDS = { 3: "clams", 7: "bow", 14: "bonsai" };
 
   function mulberry32(a) {
     return function () {
@@ -129,84 +311,147 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   function lineDepth(up) { return UPGRADES.line.levels[(up && up.line) || 0]; }
-  function slots(up) { return UPGRADES.hook.levels[(up && up.hook) || 0]; }
+  function slots(up, lure) { return UPGRADES.hook.levels[(up && up.hook) || 0] - (lure === "heavy" ? 1 : 0); }
+  function lanternRadius(up, lure) { return UPGRADES.lantern.levels[(up && up.lantern) || 0] * (lure === "glow" ? 1.6 : 1); }
   function upgradeCost(up, key) {
     var lv = (up && up[key]) || 0, c = UPGRADES[key].cost;
     return lv < c.length ? c[lv] : null;
   }
+  // Whether buying the next level needs the Full Game.
+  function upgradeNeedsFull(up, key) {
+    var U = UPGRADES[key], lv = (up && up[key]) || 0;
+    return U.fullFrom != null && lv + 1 >= U.fullFrom;
+  }
+  /* Engine reach in a water for a line: display metres / scale, capped. */
+  function reach(water, up) { var w = typeof water === "string" ? WATER_BY_ID[water] : water; return Math.min(SLICE, lineDepth(up) / w.scale); }
 
   function fishValue(f) {
     var sp = BY_ID[f.sp], size = SIZES[f.size];
-    return Math.round(RARITY_PAY[sp.rarity] * size.pay * (f.rare ? 3 : 1));
+    return Math.round(RARITY_PAY[sp.rarity] * WATER_BY_ID[sp.water].pay * size.pay * (f.rare ? 3 : 1));
+  }
+  function matchesOrder(order, f) {
+    if (!order || f.sp !== order.sp) return false;
+    if (order.size && f.size < order.size) return false;
+    if (order.pers && PERSONALITIES[f.pers].id !== order.pers) return false;
+    return true;
+  }
+  function orderOf(water, index) { var list = ORDERS[water]; return list && index < list.length ? list[index] : null; }
+
+  /* The Daily Spot: one water, weather and target fish per local day, the
+   * same for everyone. dayKey is the player's local YYYY-MM-DD. */
+  function dailySpot(dayKey) {
+    var rng = mulberry32(hashSeed("daily:" + dayKey));
+    var water = WATERS[Math.floor(rng() * WATERS.length)];
+    var weather = water.dark ? "clear" : WEATHER[Math.floor(rng() * 3)].id;
+    var pool = water.species.map(function (id) { return BY_ID[id]; }).filter(function (s) {
+      return s.rarity !== "legend" && s.rarity !== "rare" && (!s.only || s.only === weather) && s.min <= water.depth * 0.6;
+    });
+    var sp = pool[Math.floor(rng() * pool.length)];
+    return { day: dayKey, water: water.id, weather: weather, sp: sp.id };
+  }
+
+  // Species that can bite in this water and weather.
+  function poolFor(water, weather) {
+    return water.species.map(function (id) { return BY_ID[id]; }).filter(function (s) { return !s.only || s.only === weather; });
   }
 
   // A fish living in the slice. Fish exist below the line's reach too, so the
   // player sees what the next Line upgrade opens.
-  function makeFish(rng, id, sp, d) {
-    var size = SIZES.indexOf(pick(rng, SIZES, function (s) { return s.w; }));
-    var pers = Math.floor(rng() * PERSONALITIES.length);
+  function makeFish(g, rng, id, sp, d) {
+    var sizeW = g.lure === "big" ? function (s) { return s.w * (s.id === "gold" ? 2.5 : s.id === "crown" ? 3 : 1); } : function (s) { return s.w; };
+    var size = SIZES.indexOf(pick(rng, SIZES, sizeW));
+    var pers = g.lure === "sweet"
+      ? PERSONALITIES.indexOf(pick(rng, PERSONALITIES, function (p) { return p.id === "sleepy" ? 5 : 1; }))
+      : Math.floor(rng() * PERSONALITIES.length);
     var len = sp.len * SIZES[size].scale * (0.92 + rng() * 0.16);
     return {
       id: id, sp: sp.id, d: d, x: (rng() * 2 - 1) * (HALF - 0.3), dir: rng() < 0.5 ? -1 : 1,
       speed: sp.speed * PERSONALITIES[pers].speed * (0.75 + rng() * 0.5),
-      len: len, h: len * sp.look.depth, size: size, pers: pers, rare: rng() < BALANCE.rareColour,
-      caught: false, snag: false, wob: rng() * 6.28
+      len: len, h: len * sp.look.depth, size: size, pers: pers, rare: rng() < g.rareChance,
+      glow: !!sp.look.glow, caught: false, snag: false, wob: rng() * 6.28
     };
   }
 
   function createCast(o) {
     o = o || {};
-    var water = WATERS[0];
+    var water = WATER_BY_ID[o.water] || WATERS[0];
+    var weather = water.dark ? "clear" : (o.weather || "clear");
+    var lure = LURE_BY_ID[o.lure] ? o.lure : "plain";
     var rng = mulberry32(hashSeed(o.seed == null ? 1 : o.seed));
-    var up = o.upgrades || { line: 0, hook: 0 };
+    var up = o.upgrades || { line: 0, hook: 0, lantern: 0 };
     var found = o.relics || {};
+    var B = BALANCE, scale = water.scale;
     var g = {
-      v: RULES_VERSION, water: water, up: up, rng: rng, t: 0, phase: "drop",
-      limit: lineDepth(up), slots: slots(up), hook: { x: 0, d: 0, vx: 0 },
-      slowT: 0, fish: [], hazards: [], bubbles: [], relic: null,
-      caught: [], pearls: 0, events: [], deepest: 0, tick: 0
+      v: RULES_VERSION, water: water, weather: weather, lure: lure, scale: scale, up: up, rng: rng, t: 0, phase: "drop",
+      limit: reach(water, up), slots: slots(up, lure), hook: { x: 0, d: 0, vx: 0, vd: 0 },
+      dark: water.dark || weather === "night", vision: lanternRadius(up, lure),
+      dropSpeed: (B.drop + B.dropPerHook * (up.hook || 0)) * (lure === "heavy" ? 1.4 : 1),
+      rareChance: B.rareColour * (lure === "shiny" ? 3 : 1) * (weather === "rain" ? B.rainRare : 1),
+      slowT: 0, stunT: 0, fish: [], hazards: [], bubbles: [], relic: null,
+      caught: [], lost: [], pearls: 0, events: [], deepest: 0, tick: 0
     };
     // Power: 0..1 from the cast meter. Perfect casts land deeper.
     var power = clamp(o.power == null ? 0.7 : o.power, 0, 1);
     g.perfect = power >= 0.88 && power <= 0.97;
-    g.hook.d = Math.min(g.limit - 4, 1 + power * BALANCE.headStart + (g.perfect ? BALANCE.perfectBonus : 0));
+    g.hook.d = Math.min(g.limit - 4, 1 + power * B.headStart + (g.perfect ? B.perfectBonus : 0));
     g.hook.x = clamp(o.x || 0, -HALF, HALF);
     g.start = g.hook.d;
 
-    var pool = water.species.map(function (id) { return BY_ID[id]; });
+    var pool = poolFor(water, weather);
+    var density = B.density * (lure === "big" ? 0.85 : 1);
     var id = 0;
-    for (var d = 2.5; d < water.depth - 0.8; d += 1 / BALANCE.density * (0.6 + rng() * 0.8)) {
-      var here = pool.filter(function (s) { return d >= s.min && d <= s.max; });
+    for (var d = 2.5; d < SLICE - 0.8; d += 1 / density * (0.6 + rng() * 0.8)) {
+      var dm = d * scale;
+      var here = pool.filter(function (s) { return dm >= s.min && dm <= s.max; });
       if (!here.length) continue;
       var sp = pick(rng, here, function (s) { return s.w; });
-      var lead = makeFish(rng, id++, sp, d);
+      var lead = makeFish(g, rng, id++, sp, d);
       g.fish.push(lead);
-      // Minnows come in little schools that swim together.
-      if (sp.id === "minnow" && rng() < 0.6) {
+      if (sp.school && rng() < 0.6) {
         for (var k = 0; k < 2; k++) {
-          var m = makeFish(rng, id++, sp, d + (rng() - 0.5) * 0.8);
+          var m = makeFish(g, rng, id++, sp, d + (rng() - 0.5) * 0.8);
           m.x = clamp(lead.x + (k ? 0.9 : -0.9) + (rng() - 0.5) * 0.4, -HALF, HALF);
           m.dir = lead.dir; m.speed = lead.speed;
           g.fish.push(m);
         }
       }
     }
-    // Hazards: floating logs block near the top, turtles slow the hook.
-    for (var i = 0; i < 3; i++) {
-      var ld = 4 + i * 7 + rng() * 4;
+    var H = water.hazards, i, n;
+    for (i = 0, n = H.log || 0; i < n; i++) {
+      var ld = 4 + i * (21 / n) + rng() * 4;
       g.hazards.push({ kind: "log", d: ld, x: (rng() * 2 - 1) * 3.4, w: 2.4 + rng() * 1.2, h: 0.5 });
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0, n = H.pillar || 0; i < n; i++) {
+      g.hazards.push({ kind: "pillar", d: 8 + i * (46 / n) + rng() * 6, x: (rng() * 2 - 1) * 3.6, w: 1.1 + rng() * 0.5, h: 1.6 + rng() * 0.8 });
+    }
+    for (i = 0, n = H.turtle || 0; i < n; i++) {
       g.hazards.push({ kind: "turtle", d: 10 + i * 11 + rng() * 6, x: (rng() * 2 - 1) * 4, r: 0.75, dir: rng() < 0.5 ? -1 : 1, speed: 0.6 + rng() * 0.5, hitT: 0 });
     }
-    for (i = 0; i < 14; i++) g.bubbles.push({ d: 3 + rng() * (water.depth - 6), x: (rng() * 2 - 1) * (HALF - 0.4), got: false });
+    for (i = 0, n = H.puffer || 0; i < n; i++) {
+      g.hazards.push({ kind: "puffer", d: 7 + i * (48 / n) + rng() * 5, x: (rng() * 2 - 1) * 4, r: 0.55, dir: rng() < 0.5 ? -1 : 1, speed: 0.4 + rng() * 0.4, hitT: 0 });
+    }
+    for (i = 0, n = H.current || 0; i < n; i++) {
+      g.hazards.push({ kind: "current", d: 12 + i * (40 / n) + rng() * 6, h: 2.2 + rng() * 1.2, dir: rng() < 0.5 ? -1 : 1 });
+    }
+    for (i = 0, n = H.eel || 0; i < n; i++) {
+      g.hazards.push({ kind: "eel", d: 9 + i * (46 / n) + rng() * 6, x: (rng() * 2 - 1) * 4, len: 2.4, dir: rng() < 0.5 ? -1 : 1, speed: 1.6 + rng() * 0.8, hitT: 0 });
+    }
+    var nb = lure === "lucky" ? 24 : 14;
+    for (i = 0; i < nb; i++) g.bubbles.push({ d: 3 + rng() * (SLICE - 6), x: (rng() * 2 - 1) * (HALF - 0.4), got: false });
     // One unfound relic waits at its depth on most casts.
     var missing = water.relics.filter(function (r) { return !found[r.id]; });
-    if (missing.length && rng() < 0.55) {
+    if (missing.length && rng() < (lure === "lucky" ? 0.9 : B.relicChance)) {
       var rel = missing[Math.floor(rng() * missing.length)];
-      g.relic = { id: rel.id, d: rel.d + (rng() - 0.5) * 2, x: (rng() * 2 - 1) * 4, got: false };
+      g.relic = { id: rel.id, d: rel.d / scale + (rng() - 0.5) * 2, x: (rng() * 2 - 1) * 4, got: false };
     }
     return g;
+  }
+
+  // In the dark only fish inside the lantern, or that glow, can be seen.
+  function visible(g, f) {
+    if (!g.dark || f.glow) return true;
+    var dx = f.x - g.hook.x, dd = f.d - g.hook.d;
+    return dx * dx + dd * dd < g.vision * g.vision;
   }
 
   function hitsFish(g, f) {
@@ -237,25 +482,33 @@
     var dt = STEP, B = BALANCE, h = g.hook;
     g.t += dt; g.tick++;
     var tx = input && input.x != null ? clamp(input.x, -HALF, HALF) : h.x;
-    // Sideways: a critically damped chase of the finger, capped in speed.
-    var want = clamp((tx - h.x) * 9, -B.side, B.side);
+    var want = g.stunT > 0 ? h.vx : clamp((tx - h.x) * 9, -B.side, B.side);
     h.vx += clamp(want - h.vx, -B.sideAccel * dt, B.sideAccel * dt);
-    h.x = clamp(h.x + h.vx * dt, -HALF, HALF);
+    var drift = 0, i, z;
+    for (i = 0; i < g.hazards.length; i++) {
+      z = g.hazards[i];
+      if (z.kind === "current" && Math.abs(h.d - z.d) < z.h * 0.5) drift = z.dir * B.currentPush;
+    }
+    h.x = clamp(h.x + (h.vx + drift) * dt, -HALF, HALF);
     var slow = g.slowT > 0 ? B.turtleSlow : 1;
     g.slowT = Math.max(0, g.slowT - dt);
+    g.stunT = Math.max(0, g.stunT - dt);
 
-    var i, f;
+    var f;
     for (i = 0; i < g.fish.length; i++) { f = g.fish[i]; if (!f.caught) moveFish(g, f, dt); }
     for (i = 0; i < g.hazards.length; i++) {
-      var z = g.hazards[i];
-      if (z.kind === "turtle") {
-        z.x += z.dir * z.speed * dt; if (Math.abs(z.x) > HALF - 0.6) z.dir = -z.dir;
+      z = g.hazards[i];
+      if (z.kind === "turtle" || z.kind === "puffer" || z.kind === "eel") {
+        z.x += z.dir * z.speed * dt;
+        var lim = HALF - (z.kind === "eel" ? 0.2 : 0.6);
+        if (Math.abs(z.x) > lim) { z.x = clamp(z.x, -lim, lim); z.dir = -z.dir; }
         z.hitT = Math.max(0, z.hitT - dt);
       }
     }
 
+    if (h.vd) { h.d += h.vd * dt; h.vd *= Math.pow(0.02, dt); if (Math.abs(h.vd) < 0.2) h.vd = 0; if (h.d < 0.5) h.d = 0.5; }
     if (g.phase === "drop") {
-      h.d += (B.drop + B.dropPerHook * (g.up.hook || 0)) * slow * dt;
+      if (g.stunT <= 0) h.d += g.dropSpeed * slow * dt;
       if (h.d >= g.limit) { h.d = g.limit; g.phase = "reel"; g.events.push({ t: g.t, type: "bottom" }); }
     } else {
       h.d -= B.reel * slow * dt;
@@ -265,26 +518,43 @@
     // Hazards act in both directions.
     for (i = 0; i < g.hazards.length; i++) {
       z = g.hazards[i];
-      if (z.kind === "log") {
+      if (z.kind === "log" || z.kind === "pillar") {
         if (Math.abs(h.d - z.d) < z.h * 0.5 + HOOK_R && Math.abs(h.x - z.x) < z.w * 0.5 + HOOK_R) {
           // Slide off the nearer end, and lose a little time.
           var edge = h.x < z.x ? z.x - z.w * 0.5 - HOOK_R - 0.02 : z.x + z.w * 0.5 + HOOK_R + 0.02;
           if (Math.abs(edge) > HALF) edge = h.x < z.x ? z.x + z.w * 0.5 + HOOK_R + 0.02 : z.x - z.w * 0.5 - HOOK_R - 0.02;
           h.x = clamp(edge, -HALF, HALF); h.vx = 0;
-          if (g.slowT < B.logSlowTime) { g.slowT = B.logSlowTime; g.events.push({ t: g.t, type: "log" }); }
+          if (g.slowT < B.logSlowTime) { g.slowT = B.logSlowTime; g.events.push({ t: g.t, type: z.kind }); }
         }
-      } else if (z.hitT <= 0) {
+      } else if (z.kind === "turtle" || z.kind === "puffer") {
+        if (z.hitT > 0) continue;
         var ddx = h.x - z.x, ddd = h.d - z.d;
         if (ddx * ddx + ddd * ddd < (z.r + HOOK_R) * (z.r + HOOK_R)) {
-          g.slowT = B.turtleTime; z.hitT = 1.5; z.dir = ddx > 0 ? -1 : 1;
-          g.events.push({ t: g.t, type: "turtle" });
+          z.hitT = 1.5; z.dir = ddx > 0 ? -1 : 1;
+          if (z.kind === "turtle") { g.slowT = B.turtleTime; g.events.push({ t: g.t, type: "turtle" }); }
+          else {
+            // Puff! The hook bounces up and sideways.
+            h.vd = -B.pufferLift * 2.2; h.vx = (ddx >= 0 ? 1 : -1) * B.side * 0.7; g.stunT = B.pufferStun;
+            g.events.push({ t: g.t, type: "puffer" });
+          }
+        }
+      } else if (z.kind === "eel") {
+        if (z.hitT > 0) continue;
+        if (Math.abs(h.d - z.d) < 0.35 + HOOK_R && Math.abs(h.x - z.x) < z.len * 0.5 + HOOK_R) {
+          z.hitT = 2;
+          if (g.phase === "reel" && g.caught.length) {
+            // Zap: the last fish on the line wriggles free.
+            var lostFish = g.caught.pop(); lostFish.caught = false; lostFish.snag = false; lostFish.d = h.d + 0.6;
+            g.lost.push(lostFish.id);
+            g.events.push({ t: g.t, type: "shock", id: lostFish.id, sp: lostFish.sp });
+          } else { g.slowT = B.eelSlow; g.events.push({ t: g.t, type: "shock" }); }
         }
       }
     }
     for (i = 0; i < g.bubbles.length; i++) {
       var bb = g.bubbles[i];
       if (!bb.got && Math.abs(bb.d - h.d) < 0.5 && Math.abs(bb.x - h.x) < 0.5) {
-        bb.got = true; g.pearls += B.bubblePearls; g.events.push({ t: g.t, type: "bubble" });
+        bb.got = true; g.pearls += Math.round(B.bubblePearls * g.water.pay); g.events.push({ t: g.t, type: "bubble" });
       }
     }
     if (g.relic && !g.relic.got && Math.abs(g.relic.d - h.d) < 0.6 && Math.abs(g.relic.x - h.x) < 0.6) {
@@ -293,8 +563,8 @@
 
     for (i = 0; i < g.fish.length; i++) {
       f = g.fish[i];
-      if (f.caught || !hitsFish(g, f)) continue;
-      if (g.phase === "drop") { catchFish(g, f, true); g.phase = "reel"; break; }
+      if (f.caught || g.lost.indexOf(f.id) >= 0 || !hitsFish(g, f)) continue;
+      if (g.phase === "drop") { catchFish(g, f, true); g.phase = "reel"; h.vd = 0; break; }
       if (g.caught.length < g.slots) catchFish(g, f, false);
     }
     // Caught fish trail under the hook.
@@ -302,7 +572,7 @@
       f = g.caught[i];
       f.x += (h.x - f.x) * Math.min(1, dt * 10); f.d += (h.d + 0.35 + i * 0.25 - f.d) * Math.min(1, dt * 10);
     }
-    if (g.phase === "reel" && h.d <= 0) { h.d = 0; g.phase = "done"; g.events.push({ t: g.t, type: "surface" }); }
+    if (g.phase === "reel" && h.d <= 0.01) { h.d = 0; g.phase = "done"; g.events.push({ t: g.t, type: "surface" }); }
     return g;
   }
 
@@ -314,20 +584,22 @@
   }
 
   /* The bot used by dev/sim.cjs and the demo autoplay. skill 1 = careful,
-   * reads 1.2 s ahead; lower skill reads less, reacts late and aims loosely. */
+   * reads 1.2 s ahead; lower skill reads less, reacts late and aims loosely.
+   * In the dark it only knows about fish it can see. o.want(fish) marks fish
+   * the player is after (new species, an order). */
   function botInput(g, o) {
     o = o || {};
     var skill = o.skill == null ? 1 : o.skill, h = g.hook, B = BALANCE;
     var rng = o.rng || Math.random;
+    var i, f;
     if (g.phase === "drop") {
-      var speed = B.drop + B.dropPerHook * (g.up.hook || 0);
       var look = 0.4 + 0.9 * skill, best = h.x, bestScore = -1e9;
       for (var cx = -HALF; cx <= HALF + 1e-6; cx += 0.5) {
         var tHit = look, x = h.x, d = h.d;
         for (var t = 0; t < look; t += 0.05) {
-          x += clamp(cx - x, -B.side * 0.05, B.side * 0.05); d += speed * 0.05;
-          for (var i = 0; i < g.fish.length; i++) {
-            var f = g.fish[i]; if (f.caught || Math.abs(f.d - d) > 1.4) continue;
+          x += clamp(cx - x, -B.side * 0.05, B.side * 0.05); d += g.dropSpeed * 0.05;
+          for (i = 0; i < g.fish.length; i++) {
+            f = g.fish[i]; if (f.caught || Math.abs(f.d - d) > 1.4 || !visible(g, f)) continue;
             var fx = f.x + f.dir * f.speed * t;
             var dx = fx - x, dd = f.d - d, a = f.len * 0.5 + HOOK_R + 0.15, b = f.h * 0.5 + HOOK_R + 0.1;
             if ((dx * dx) / (a * a) + (dd * dd) / (b * b) < 1) { tHit = Math.min(tHit, t); break; }
@@ -343,10 +615,10 @@
       if (g.caught.length >= g.slots) return { x: h.x };
       var target = null, tv = -1;
       for (var j = 0; j < g.fish.length; j++) {
-        var q = g.fish[j]; if (q.caught || q.d > h.d || h.d - q.d > 6) continue;
+        var q = g.fish[j]; if (q.caught || q.d > h.d || h.d - q.d > 6 || !visible(g, q) || g.lost.indexOf(q.id) >= 0) continue;
         var tt = (h.d - q.d) / B.reel, qx = q.x + q.dir * q.speed * tt;
         if (Math.abs(qx - h.x) > B.side * 0.7 * tt + 0.5) continue;
-        var val = fishValue(q) + (o.want && o.want[q.sp] ? 40 : 0);
+        var val = fishValue(q) + (o.want && o.want(q) ? 4000 : 0);
         if (val > tv) { tv = val; target = qx; }
       }
       if (target == null) return { x: h.x };
@@ -355,12 +627,74 @@
     return null;
   }
 
+  /* Saves. v1 was the phase 0 prototype (Lily Pond only). Migration keeps
+   * every fish, pearl and relic and never loses line reach. */
+  function freshSave() {
+    var tanks = {};
+    TANKS.forEach(function (t) { var deco = []; for (var i = 0; i < t.spots; i++) deco.push(null); tanks[t.id] = { fish: [], deco: deco }; });
+    return {
+      v: 2, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
+      lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
+      guide: {}, relics: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
+      bobbers: { classic: 1 }, bobber: "classic", done: {},
+      daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
+      casts: 0, settings: { sound: true, buzz: true, quality: "auto" }
+    };
+  }
+  function migrateSave(s) {
+    var out = freshSave();
+    if (!s || typeof s !== "object") return out;
+    if (s.v === 2) {
+      for (var k in out) if (s[k] !== undefined && s[k] !== null) out[k] = s[k];
+      // Tolerate partial objects from older v2 builds.
+      var fresh = freshSave();
+      TANKS.forEach(function (t) {
+        var x = out.tanks[t.id] = out.tanks[t.id] || { fish: [], deco: [] };
+        x.fish = Array.isArray(x.fish) ? x.fish.slice(0, t.size) : []; x.deco = Array.isArray(x.deco) ? x.deco.slice(0, t.spots) : [];
+        while (x.deco.length < t.spots) x.deco.push(null);
+      });
+      if (!TANK_BY_ID[out.tank]) out.tank = "bowl";
+      if (!WATER_BY_ID[out.water]) out.water = "lily";
+      out.up = Object.assign(fresh.up, out.up);
+      ["line", "hook", "lantern"].forEach(function (k2) { out.up[k2] = clamp(out.up[k2] | 0, 0, UPGRADES[k2].levels.length - 1); });
+      out.orders = Object.assign(fresh.orders, out.orders);
+      out.settings = Object.assign(fresh.settings, out.settings);
+      out.daily = Object.assign(fresh.daily, out.daily); out.day = Object.assign(fresh.day, out.day);
+      out.pearls = Math.max(0, out.pearls | 0);
+      return out;
+    }
+    // v1 (phase 0 prototype).
+    out.pearls = Math.max(0, s.pearls | 0);
+    var oldLine = [18, 26, 34, 42, 50, 60][(s.up && s.up.line) | 0] || 18;
+    var lv = 0; while (UPGRADES.line.levels[lv] < oldLine) lv++;
+    out.up.line = Math.min(lv, 3);
+    out.up.hook = clamp((s.up && s.up.hook) | 0, 0, 3);
+    out.guide = s.guide || {}; out.relics = s.relics || {};
+    out.tanks.bowl.fish = (s.bowl || []).slice(0, 5);
+    out.casts = s.casts | 0;
+    out.settings.sound = s.sound !== false; out.settings.buzz = s.buzz !== false;
+    return out;
+  }
+  function guideCount(save, water) {
+    var w = WATER_BY_ID[water]; return w.species.filter(function (id) { return save.guide[id]; }).length;
+  }
+  function tankOpen(save, tank, full) {
+    var t = TANK_BY_ID[tank];
+    if (t.free) return true;
+    return !!full && guideCount(save, t.water) >= 5;
+  }
+
   return {
-    STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R,
-    BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES,
-    SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, RARITY_PAY: RARITY_PAY,
-    createCast: createCast, step: step, botInput: botInput, fishValue: fishValue,
-    castValue: castValue, lineDepth: lineDepth, slots: slots, upgradeCost: upgradeCost,
+    STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
+    BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
+    SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
+    LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
+    DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, DAILY_REWARDS: DAILY_REWARDS,
+    createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
+    castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
+    upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,
+    dailySpot: dailySpot, poolFor: poolFor, freshSave: freshSave, migrateSave: migrateSave,
+    guideCount: guideCount, tankOpen: tankOpen,
     hashSeed: hashSeed, mulberry32: mulberry32
   };
 });
