@@ -1,5 +1,6 @@
 // Christmas: when it shows, what it awards, and plain stand-ins for the art
 // that is still being made. A model in models.json replaces its stand-in.
+import { JOURNEY_RIMS } from "./journey-rewards.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
 
@@ -27,7 +28,7 @@ export function bankChristmas(c, time, par) {
 }
 
 export function rimIcon(id) {
-  const { colors, trim } = CHRISTMAS_RIMS[id], n = colors.length > 1 ? 16 : 1, around = 2*Math.PI*23;
+  const { colors, trim } = CHRISTMAS_RIMS[id] || JOURNEY_RIMS[id], n = colors.length > 1 ? 16 : 1, around = 2*Math.PI*23;
   const arcs = Array.from({length:n},(_,i) => `<circle cx="32" cy="32" r="23" fill="none" stroke="${colors[i % colors.length]}" stroke-width="10" stroke-dasharray="${around/n} ${around}" stroke-dashoffset="${-around/n*i}"/>`).join("");
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="#1c120c"/>${arcs}${trim ? `<circle cx="32" cy="32" r="29" fill="none" stroke="${trim}" stroke-width="4"/>` : ""}</svg>`);
 }
@@ -43,7 +44,7 @@ function paint(geo, color) {
 
 // One unit across the opening, like the rim models.
 export function buildRim(id) {
-  const rim = CHRISTMAS_RIMS[id];
+  const rim = CHRISTMAS_RIMS[id] || JOURNEY_RIMS[id];
   if (!rim) return null;
   const list = [], n = rim.colors.length > 1 ? 16 : 1;
   for (let i=0; i<n; i++) {

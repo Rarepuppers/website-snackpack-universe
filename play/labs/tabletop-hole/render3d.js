@@ -3,6 +3,7 @@
 // is a stencil cutout in the table with a dark pit mesh underneath, so props
 // really drop through it. Real GLBs swap in per prop type through models.json
 // (the finale already borrows Snack Haul's cottage, windmill, oak and tuk-tuk).
+import { activity } from "./journey-activity.js";
 import { assets, assetURL } from "./assets.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { mergeGeometries } from "./vendor/utils/BufferGeometryUtils.js";
@@ -14,6 +15,7 @@ const TH = window.TabletopHole;
 const { PROPS } = TH;
 
 // ---------- code-built props ----------
+const haloColor = new THREE.Color();
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3();
 function part(list, geo, color, o = {}) {
   let g = geo.index ? geo.toNonIndexed() : geo;
@@ -21,6 +23,7 @@ function part(list, geo, color, o = {}) {
   tmpE.set(o.rx || 0, o.ry || 0, o.rz || 0);
   tmpM.compose(tmpV.set(o.x || 0, o.y || 0, o.z || 0), tmpQ.setFromEuler(tmpE), tmpS.set(o.sx || 1, o.sy || 1, o.sz || 1));
   g.applyMatrix4(tmpM);
+  if (color===null && g.attributes.color) { list.push(g); return; }
   const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
   g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
@@ -165,7 +168,23 @@ function croissant(L, color) {
   part(L, sph(0.15, 10, 8), color, { y: 0.14, z: -0.12, sx: 1.2 });
 }
 
+function drawStudy(draw) {
+  const parts = [];
+  draw({
+    raw:THREE,shape:(g,c)=>part(parts,g,c),
+    orb:(r,color,x,y,z,sy) => part(parts,sph(r,10,7),color,{x,y,z,sy}),
+    cone:(r,h,color,x,y,z) => part(parts,cyl(0,r,h,7),color,{x,y,z}),
+    ring:(r,t,color,x,y,z,tilt) => part(parts,tor(r,t),color,{x,y,z,rx:Math.PI/2+tilt}),
+    block:(w,h,d,color,x,y,z) => part(parts,box(w,h,d),color,{x,y,z}),
+    disc:(r,h,color,x,y,z,n=12,rz=0,rx=0) => part(parts,cyl(r,r,h,n),color,{x,y,z,rz,rx})
+  });
+  const geometry = mergeGeometries(parts);
+  for (const item of parts) item.dispose();
+  return geometry;
+}
+
 function buildGeometry(type) {
+  if (PROPS[type]?.draw) return drawStudy(PROPS[type].draw);
   const L = [];
   const builder = BUILD[type] || ((parts) => {
     part(parts,cyl(.28,.33,.12,12),"#9b6238",{y:.06});
@@ -214,6 +233,52 @@ function bakeGLB(scene, type, entry) {
   return g;
 }
 
+function projectGlobe(geometry,type) {
+  const radius=PROPS[type].r, pos=geometry.attributes.position;
+  // Project the illustrated map onto the hemisphere facing the table camera.
+  const uv=new Float32Array(pos.count*2);
+  for(let n=0;n<pos.count;n++){
+    uv[n*2]=.5-pos.getZ(n)/(1.94*radius);
+    uv[n*2+1]=.5+(.39*(pos.getY(n)-.97*radius)-.92*pos.getX(n))/(1.94*radius);
+  }
+  geometry.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+}
+
+function applyGlobeMap(geometry,type,mat) {
+  if (!geometry.hasAttribute("uv")) projectGlobe(geometry,type);
+  let retired=false;
+  const map=new THREE.TextureLoader().load(assetURL(PROPS[type].surface),texture=>{
+    if (retired) return;
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.generateMipmaps=false;
+    texture.minFilter=THREE.LinearFilter;
+    mat.map=texture;
+    mat.vertexColors=false;
+    mat.needsUpdate=true;
+  });
+  mat.addEventListener("dispose",()=>{retired=true;map.dispose();});
+}
+
+// A shared falloff texture and one instanced pass for all stellar halos.
+// The centre stays dark around the singularity, including when the camera turns.
+function makeHalos() {
+  const c=document.createElement("canvas");
+  c.width=c.height=128;
+  const ctx=c.getContext("2d"), glow=ctx.createRadialGradient(64,64,0,64,64,64);
+  for(const [t,a] of [[0,.52],[.27,.4],[.46,.194],[.66,.07],[1,0]])
+    glow.addColorStop(t,"rgba(255,255,255,"+a+")");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+  const map=new THREE.CanvasTexture(c);
+  const mat=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,
+    blending:THREE.AdditiveBlending,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc});
+  mat.addEventListener("dispose",()=>map.dispose());
+  const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry().rotateX(-Math.PI/2),mat,29);
+  mesh.frustumCulled=false;
+  mesh.count=0;
+  mesh.setColorAt(0,new THREE.Color());
+  return mesh;
+}
+
 // ---------- the view ----------
 export const TIERS = {
   low: { ratio: 1, shadows: false },
@@ -231,7 +296,7 @@ export function autoTier() {
 }
 
 const FALL_TIME = 0.6;
-const NEST_TIME = 1.1;
+
 let blobTexture = null;
 const BAKERY_SURFACE = {
   "bakery-first-order": "prep",
@@ -368,6 +433,37 @@ export class View {
       this.mountScenery();
       if (this.nest && this.game) this.fillLayerScenery(this.game);
     } catch (error) { console.warn("models.json",error.message); }
+  }
+
+  async loadJourneyArt() {
+    // The ordinary campaign and public web entry never decode these meshes.
+    const manifest=await assets;
+    const queue=Object.entries(manifest.journey || {});
+    // Show the porcelain at the first intro, then decode later models while playing.
+    const plate=queue.findIndex(([id])=>id==="scene_breakfast");
+    if (plate>0) queue.unshift(...queue.splice(plate,1));
+    const worker=async()=>{
+      while(queue.length){
+        const [id,file]=queue.shift();
+        try {
+          const {scene}=await this.loader.loadAsync(assetURL(file));
+          if (/^(scene|edge)_/.test(id)) {
+            this.decor[id]=scene;
+            if ((id==="scene_breakfast" || id==="edge_breakfast") && this.game?.level.journey && this.game.stage===0)
+              this.fillLayerScenery(this.game);
+          } else {
+            const geometry=bakeGLB(scene,id,{});
+            if (!geometry) throw Error("empty model");
+            if (PROPS[id]?.surface) projectGlobe(geometry,id);
+            this.models[id]=geometry;
+            const mesh=this.meshes?.get(id);
+            if (mesh) mesh.geometry=geometry;
+          }
+        } catch(error) {console.warn("journey model",id,error.message);}
+      }
+    };
+    await Promise.all([worker(),worker(),worker()]);
+    if (this.game?.level.journey && this.nest && this.game.stage>0) this.fillLayerScenery(this.game);
   }
 
   async setSkin(id) {
@@ -558,6 +654,10 @@ export class View {
     });
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
+    for (const [id,geometry] of this.geoms) if (PROPS[id]?.study) {
+      geometry.dispose();
+      this.geoms.delete(id);
+    }
     this.root.removeFromParent();
   }
 
@@ -567,6 +667,7 @@ export class View {
     this.biteFlash = 0;
     this.pulse = this.gulp = 0;
     this.game = game;
+    if (game.level.journey) this.journeyArtReady ??= this.loadJourneyArt();
     this.bistro = null;
     this.scenery = this.mascot = this.windmill = this.counter = this.board = this.delivery = this.shop = this.miniCounter = null;
     this.root = new THREE.Group();
@@ -888,30 +989,8 @@ export class View {
 
     // Props: one instanced mesh per type.
     this.meshes = new Map();
-    const counts = {};
     this.keys = game.props.map(p => p.type === "crumb" ? ["crumb","crumb_b","crumb_c"][p.i%3] : p.type);
-    this.keys.forEach(type => { counts[type] = (counts[type] || 0) + 1; });
-    const color = new THREE.Color();
-    for (const type of Object.keys(counts)) {
-      const golden = PROPS[type]?.special === "golden";
-      const mat = golden
-        ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
-        : new THREE.MeshLambertMaterial({ vertexColors: true });
-      const mesh = new THREE.InstancedMesh(this.geometry(type), mat, counts[type]);
-      mesh.frustumCulled = false;
-      mesh.castShadow = shadows; mesh.receiveShadow = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      this.meshes.set(type, mesh);
-      this.root.add(mesh);
-    }
-    this.slot = game.props.map((p,i) => {
-      const mesh = this.meshes.get(this.keys[i]), k = mesh.count++;
-      const tints = TINTS[p.type];
-      if (tints) mesh.setColorAt(k, color.set(tints[(p.i * 7 + 3) % tints.length]));
-      return k;
-    });
-    for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    this.prepareProps(game);
     this.fitMarks = new THREE.InstancedMesh(
       new THREE.RingGeometry(.91,1,12,1,Math.PI * 1.22,Math.PI * .56).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
@@ -934,9 +1013,99 @@ export class View {
     this.camH = this.cameraHeight(game.hole.r);
     this.camX = game.hole.x; this.camZ = game.hole.y;
     if (L.parent && this.wide) { this.camH = L.tray ? 10.7 : 11.95; this.camX = .52; this.camZ = 0; }
-    this.pullBack = 0;
+
+    // The atlas and globe normally introduce new GPU programs mid-reveal.
+    // Prime just those variants during the full journey intro. Some mobile
+    // drivers defer pipeline creation until the first draw, even after compile().
+    this.activity=game.level.journey ? activity(game) : null;
+    if(this.activity)this.root.add(this.activity.mesh);
+    this.journeyPrimer = null;
+    this.halos=null;
+    if (game.level.journey && game.layers.some(layer=>layer.sky)) {
+      const group = new THREE.Group();
+      this.halos=makeHalos();
+      this.root.add(this.halos);
+      const white = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+      white.colorSpace = THREE.SRGBColorSpace;
+      white.needsUpdate = true;
+      const plane = new THREE.PlaneGeometry(1,1);
+      const floor = new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:white,
+        stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
+      const globe = new THREE.InstancedMesh(plane,new THREE.MeshLambertMaterial({map:white}),1);
+      // Outside the clip volume. Retain material references until the table
+      // is disposed so the program cache survives the approach to Earth.
+      group.position.set(0,-10000,0);
+      floor.frustumCulled = globe.frustumCulled = false;
+      // Orbit also shows Earth as a single souvenir. Three compiles a
+      // different vertex program for this mesh than for instanced globes.
+      const souvenir=new THREE.Mesh(plane,globe.material.clone());
+      souvenir.frustumCulled=false;
+      group.add(floor,globe,souvenir);
+      this.root.add(group);
+      this.journeyPrimer = group;
+      floor.material.addEventListener("dispose",()=>white.dispose());
+    }
+
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  prepareProps(game) {
+    const counts = {}, shadows = TIERS[this.tier].shadows;
+    // Spread the next set of procedural meshes over separate frames. Prepare
+    // two areas ahead because the next area's instances already exist.
+    this.prewarm = game.level.journey ? [...new Set(game.props.filter(p =>
+      p.stage===game.stage+2 && p.t.study && !this.models[p.type] && !this.geoms.has(p.type)).map(p=>p.type))] : [];
+
+    this.keys.forEach((type,i) => {
+      const p=game.props[i];
+      if (game.level.journey && (p.stage>game.stage+1 ||
+          (p.stage<game.stage-1 && !p.packed))) return;
+      counts[type]=(counts[type] || 0)+1;
+    });
+    for (const [type,mesh] of this.meshes) {
+      if (counts[type] && mesh.instanceMatrix.count>=counts[type]) {
+        mesh.count=0;
+        continue;
+      }
+      mesh.removeFromParent();
+      mesh.dispose();
+      mesh.material.dispose();
+      if (!counts[type] && PROPS[type]?.study) {
+        this.geoms.get(type)?.dispose();
+        this.geoms.delete(type);
+      }
+      this.meshes.delete(type);
+    }
+    const color = new THREE.Color();
+    for (const type of Object.keys(counts)) {
+      if (this.meshes.has(type)) continue;
+      const golden = PROPS[type]?.special === "golden";
+      const mat = golden
+        ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
+        : new THREE.MeshLambertMaterial({ vertexColors: true });
+      const geometry=this.geometry(type);
+      if (PROPS[type]?.surface) {
+        applyGlobeMap(geometry,type,mat);
+      }
+      const mesh = new THREE.InstancedMesh(geometry, mat, counts[type]);
+      mesh.frustumCulled = false;
+      mesh.castShadow = shadows; mesh.receiveShadow = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      this.meshes.set(type, mesh);
+      this.root.add(mesh);
+    }
+    this.slot = game.props.map((p,i) => {
+      const mesh = this.meshes.get(this.keys[i]);
+      if (!mesh || (game.level.journey && (p.stage>game.stage+1 ||
+          (p.stage<game.stage-1 && !p.packed)))) return -1;
+      const k = mesh.count++;
+      const tints = TINTS[p.type];
+      if (tints) mesh.setColorAt(k, color.set(tints[(p.i * 7 + 3) % tints.length]));
+      return k;
+    });
+    for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 
   cameraHeight(r) { return CAMERA.base + r * CAMERA.perRadius; }
@@ -945,7 +1114,7 @@ export class View {
     for (const e of events) {
       if (e.type === "soda") this.wave(e.x, e.y, e.r, "#ffffff");
       if (e.type === "tier") { this.pulse = 1; this.faceGrew = true; }
-      if (e.type === "stage") this.pullBack = this.nest ? .5 : 1;
+      if (e.type === "stage") this.pulse = 1;
       if (e.type === "swallow") {
         this.gulp = 1;
         this.biteFlash = Math.max(this.biteFlash, e.orderItem || e.mass > .7 ? .8 : .24);
@@ -955,6 +1124,7 @@ export class View {
 
   buildNest(game) {
     this.layerScenes = [];
+    this.preparedStage = -1;
     if (!this.nest) return;
     this.layerScenes = [game.level,...game.layers].map(() => {
       const group = new THREE.Group();
@@ -965,7 +1135,7 @@ export class View {
     this.fillLayerScenery(game);
   }
 
-  fillLayerScenery(game) {
+  fillLayerScenery(game, incremental = false) {
     const sources = {
       "bakery-counter":[["counter",9,14],["wedding",8,12]],
       "bakery-town":[["board",26,38],["delivery",26,38]],
@@ -974,12 +1144,18 @@ export class View {
     };
     [game.level,...game.layers].forEach((layer,index) => {
       const {group,mats} = this.layerScenes[index];
+      if (game.level.journey && index > game.stage + 1) return;
+      const old = index < game.stage && this.layerModels.get(index);
+      const eaten = old && !old.alive && !old.packed && (old.stage<game.stage || !old.fall || game.time - old.fall.t0 >= FALL_TIME);
+      if (incremental && !eaten && group.children.length) return;
       group.traverse(node => {
         if (node.userData.layerFallback) node.geometry.dispose();
       });
       for (const mat of mats) { mat.dispose(); this.sceneryMaterials.delete(mat); }
       group.clear();
+      this.layerScenes[index].souvenir=null;
       mats.length = 0;
+      if (eaten) return;
       const { w,h } = layer.table || layer;
       let mounted = false;
       const add = (key,width=w,depth=h) => {
@@ -1000,7 +1176,64 @@ export class View {
         return art;
       };
       for (const args of sources[layer.art] || [[layer.art]]) add(...args);
-      const standIn = !mounted && buildPlace(layer.art);
+      const crafted=game.level.journey && add("scene_"+layer.art);
+      if (game.level.journey) add("edge_"+layer.art);
+      if (game.level.journey && index>=5 && index<game.layers.length) {
+        const icon=index===5 ? "clock_tower" : "cosmos_"+(index-6)+"_3";
+        // Rounded miniature plinths use the same art as the prize just eaten.
+        // No extra physics bodies, and the original rectangular fit is retained.
+        const stamp=new THREE.Group();
+        const trim=drawStudy(({disc,ring})=>{
+          disc(8.9,.46,"#713b35",0,.06,0,48);
+          disc(8.69,.42,"#e69a35",0,.33,0,48);
+          disc(8.3,.24,index<10?"#207c79":"#253764",0,.55,0,48);
+          ring(8.04,.16,"#fff1ab",0,.71,0,0);
+          for(let n=0;n<20;n++){
+            const a=n*Math.PI/10;
+            disc(n%5?.15:.35,.14,"#ffdc75",7.46*Math.sin(a),.73,7.46*Math.cos(a),8);
+          }
+        });
+        const enamel=new THREE.MeshLambertMaterial({vertexColors:true});
+        const base=new THREE.Mesh(trim,enamel);
+        base.userData.layerFallback=true;
+        stamp.add(base);
+        const prize=new THREE.Mesh(this.geometry(icon).clone(),enamel);
+        if(PROPS[icon]?.surface){
+          prize.material=enamel.clone();
+          applyGlobeMap(prize.geometry,icon,prize.material);
+          mats.push(prize.material);
+        }
+        prize.userData.layerFallback=true;
+        prize.scale.setScalar(index===5?3.32:4.8);
+        prize.position.y=.77;
+        stamp.add(prize);
+        stamp.visible=false;
+        this.layerScenes[index].souvenir=stamp;
+        group.add(stamp);
+        mats.push(enamel);
+      }
+      if (layer.sky) {
+        // Decode the next sky asynchronously. A cold checkpoint starts on midnight blue.
+        const mat = new THREE.MeshBasicMaterial({color:0x101630,stencilWrite:true,stencilRef:1,
+          stencilFunc:THREE.NotEqualStencilFunc});
+        let retired=false;
+        const map=new THREE.TextureLoader().load(assetURL(layer.sky), texture=>{
+          if (retired) return;
+          texture.colorSpace=THREE.SRGBColorSpace;
+          texture.generateMipmaps=false;
+          texture.minFilter=THREE.LinearFilter;
+          mat.map=texture;
+          mat.color.set(0xffffff);
+          mat.needsUpdate=true;
+        });
+        mat.addEventListener("dispose",()=>{retired=true;map.dispose();});
+        const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),mat);
+        floor.userData.layerFallback=true;
+        mats.push(mat);
+        group.add(floor);
+        return;
+      }
+      const standIn = crafted ? null : layer.draw ? drawStudy(layer.draw) : !mounted && buildPlace(layer.art);
       if (standIn) {
         const mat = new THREE.MeshLambertMaterial({vertexColors:true,stencilWrite:true,stencilRef:1,
           stencilFunc:THREE.NotEqualStencilFunc});
@@ -1040,10 +1273,17 @@ export class View {
     mats.push(mat);
   }
 
-  updateLayerScenery(game,now,h) {
+  updateLayerScenery(game,now,h,open) {
     const stage = game.stage;
-    const transition = !stage || this.reduceMotion.matches ? 1 : Math.min(1,Math.max(0,(now-game.stageAt)/NEST_TIME));
-    const open = transition*transition*(3-2*transition);
+    if (game.level.journey && (stage !== this.preparedStage || this.releaseAt <= now)) {
+      if (this.preparedStage >= 0 && stage !== this.preparedStage) this.prepareProps(game);
+      this.fillLayerScenery(game,true);
+      const backdrop = stage >= 10 ? "#101630" : stage >= 7 ? "#318ca9" : stage===6 ? "#689549" : "#f6e3c8";
+      this.scene.background.set(backdrop);
+      this.scene.fog.color.set(backdrop);
+      this.preparedStage = stage;
+      this.releaseAt = Infinity;
+    }
     const at = game.layers[stage-1]?.at;
     const k = at ? Math.pow(1/at.scale,1-open) : 1;
     const sx = at ? -at.x*k*(1-open) : 0, sz = at ? -at.y*k*(1-open) : 0;
@@ -1054,11 +1294,30 @@ export class View {
     for (let index=this.layerScenes.length-1; index>=0; index--) {
       const {group,mats} = this.layerScenes[index];
       const model = this.layerModels.get(index);
+      // A bite belongs to the board it fell through. The next board has a
+      // different origin, so replaying that fall there leaves an edge on the hole.
+      const falling=model?.fall && now-model.fall.t0<FALL_TIME &&
+        (!game.level.journey || model.stage===stage);
+      if (game.level.journey && falling && group.children.length) {
+        this.releaseAt = Math.min(this.releaseAt,model.fall.t0 + FALL_TIME);
+      }
+      const souvenir=this.layerScenes[index].souvenir;
+      if(souvenir){
+        const reveal=index<stage ? (index===stage-1 ? THREE.MathUtils.smoothstep(open,.58,.94) : 1) : 0;
+        souvenir.visible=reveal>0;
+        const height=index===5?1.38:1;
+        souvenir.scale.set(height,Math.max(.001,reveal)*height,height);
+        for (const child of group.children) {
+          if(child===souvenir) continue;
+          child.visible=reveal<1;
+          child.scale.setScalar(Math.max(.001,1-reveal));
+        }
+      }
       const parent = this.layerScenes[index+1]?.group;
       const scale = game.layers[index]?.at.scale;
       group.rotation.set(0,0,0);
       group.visible = index===stage ||
-        (index<stage && (model?.alive || model?.packed && parent?.visible || model?.fall && now-model.fall.t0 < FALL_TIME));
+        (index<stage && (model?.alive || model?.packed && parent?.visible || falling));
       if (index===stage) {
         group.position.set(sx,-.35*(1-open),sz);
         group.scale.setScalar(k);
@@ -1112,8 +1371,10 @@ export class View {
   }
 
   // Draw one frame. `time` is game time, so falls replay identically.
-  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1) {
-    const now = Math.max(0,game.time - (1 - blend) * TH.STEP);
+  frame(game, dt, fitHintOpacity = 0, moving = true, showOrderIngredients = false, blend = 1, open = 1, exitTime = 0) {
+    if (this.prewarm?.length && this.preparedStage===game.stage && open===1)
+      this.geometry(this.prewarm.pop());
+    const now = Math.max(0,game.time + exitTime - (1 - blend) * TH.STEP);
     if (this.tray) {
       const elapsed = game.tray.tipAt == null ? 0 : Math.max(0,now-game.tray.tipAt);
       const lift = Math.min(1,elapsed/game.level.tray.delay,Math.max(0,(1.05-elapsed)/.45));
@@ -1157,8 +1418,9 @@ export class View {
       this.prizeRing.material.color.set(game.fits(this.prize) ? "#66fbd3" : "#fff3a6");
     }
     if (this.nest) {
-      nv = this.updateLayerScenery(game,now,h);
+      nv = this.updateLayerScenery(game,now,h,open);
       h = nv.h;
+      this.activity?.update(game.stage,now,h,open,this.reduceMotion.matches);
     }
     const r = h.r;
     // Hole.
@@ -1210,24 +1472,23 @@ export class View {
       this.townFallback.visible = sceneOpen && !this.board;
       this.counterSides.visible = !sceneOpen && !this.counter;
     }
-    const reveal = sceneOpen ? Math.min(1,Math.max(0,(now-game.stageAt)/.52)) : 0;
-    const shrink = reveal*reveal*(3-2*reveal);
+    const shrink = sceneOpen ? open : 0;
     const bakery = TH.TOWN_BAKERY;
     this.world.visible = !this.nest;
-    this.tabletop.visible = !this.bistro && (!game.level.town || reveal < 1);
+    this.tabletop.visible = !this.bistro && (!game.level.town || shrink < 1);
     if (game.level.town) {
       this.tabletop.position.set(bakery.x*shrink,.004*shrink,bakery.y*shrink);
       this.tabletop.scale.setScalar(1+(bakery.scale-1)*shrink);
       if (this.counter) {
-        this.counter.visible = reveal < 1;
+        this.counter.visible = shrink < 1;
         this.counter.position.copy(this.tabletop.position);
         this.counter.scale.set(game.level.table.w/(game.level.world ? 8 : 9),1,
           game.level.table.h/(game.level.world ? 12 : 14)).multiplyScalar(this.tabletop.scale.x);
       }
       if (this.board) this.board.visible = sceneOpen;
       if (this.delivery) this.delivery.visible = sceneOpen;
-      if (this.shop) this.shop.visible = reveal >= 1;
-      if (this.miniCounter) this.miniCounter.visible = reveal >= 1;
+      if (this.shop) this.shop.visible = shrink >= 1;
+      if (this.miniCounter) this.miniCounter.visible = shrink >= 1;
     }
 
     if (this.boostWake) {
@@ -1248,7 +1509,10 @@ export class View {
     const m4 = tmpM, q = tmpQ, pos = tmpV, scl = tmpS;
     this.blobs.visible = !TIERS[this.tier].shadows;
     let blobCount = 0;
+    const halos=this.halos;
+    if(halos) halos.count=0;
     for (let i = 0; i < game.props.length; i++) {
+      if (this.slot[i] < 0) continue;
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive && !p.boxedIn && !p.hidden) {
         let y = this.cakeTrolley && p === game.cart ? .275 : 0, tip = 0, ux = 0, uz = 0;
@@ -1265,7 +1529,7 @@ export class View {
             tip = Math.sin(now * 18 + i) * 0.06 * (1 - d / r);
           }
         }
-        yawTip(q, -p.a, ux, uz, tip);
+        yawTip(q, -p.a+(p.t.spin && !this.reduceMotion.matches ? now*p.t.spin : 0), ux, uz, tip);
         if (p.stackIndex > 0) {
           const height = p.stackIndex * p.t.height * 1.04;
           y += p.stacked ? height : height * Math.max(0,1 - (now - p.toppledAt) / .18);
@@ -1305,6 +1569,12 @@ export class View {
           this.blobs.setMatrixAt(blobCount++,m4);
           yawTip(q, p.t.special === "golden" ? -p.a + now * 1.5 : p.type.startsWith("pickup_") ? -p.a + now : -p.a, ux, uz, tip);
         }
+        if (halos && p.stage===game.stage && p.t.halo && halos.count<halos.instanceMatrix.count) {
+          const d=p.t.r*scale*4.42;
+          m4.makeScale(d,1,d).setPosition(x,y+d*.114,z);
+          halos.setMatrixAt(halos.count,m4);
+          halos.setColorAt(halos.count++,haloColor.set(p.t.halo));
+        }
         m4.compose(pos.set(x,y,z),q,scl.setScalar(scale));
         if (p.onTray && now - game.tray.tipAt < 1.05) {
           const t = Math.max(0,now-game.tray.tipAt-game.level.tray.delay);
@@ -1312,7 +1582,7 @@ export class View {
         }
       } else if (p.onTray && p.hidden) {
         m4.makeTranslation(p.x-this.tray.position.x,.055,p.y-this.tray.position.z).premultiply(this.tray.matrix);
-      } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
+      } else if (p.fall && now - p.fall.t0 < FALL_TIME && (!game.level.journey || p.stage===game.stage)) {
         const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
         const pull = 1 - Math.pow(1 - Math.min(1, t * 1.4), 2);
@@ -1349,6 +1619,10 @@ export class View {
       } else mesh.setMatrixAt(k,m4);
     }
     for (const mesh of this.meshes.values()) mesh.instanceMatrix.needsUpdate = true;
+    if (halos?.count) {
+      halos.instanceMatrix.needsUpdate=true;
+      halos.instanceColor.needsUpdate=true;
+    }
     this.blobs.count = blobCount;
     this.blobs.instanceMatrix.needsUpdate = true;
     const marks = this.fitMarks;
@@ -1381,12 +1655,13 @@ export class View {
     }
 
     // Camera: height follows the radius; the town reveal adds a pull-back.
-    this.pullBack = Math.max(0, this.pullBack - dt / 3.5);
-    const boost = this.reduceMotion.matches ? 1 : 1 + 1.4 * Math.sin(Math.min(1, this.pullBack) * Math.PI) * (this.pullBack > 0.5 ? 1 : this.pullBack * 2);
-    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost;
+    // A single eased pull-back keeps the old surface and hole in view together.
+    const boost = 1 + .85 * Math.sin(Math.PI * open);
+    const scaleView = game.layers[game.stage-1]?.entryWidth ? 1 + .34 * open : 1;
+    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost * scaleView;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
-    const H = this.camH;
+    const H = this.camH * (1-.94*THREE.MathUtils.smoothstep(exitTime,.35,1.05));
     let targetX = h.x, targetZ = h.y;
     if (this.wide) {
       // Present the long edge of the board across the screen. Keep the camera
@@ -1412,6 +1687,10 @@ export class View {
       this.sun.position.set(this.camX - H * 0.5, H * 2 + 6, this.camZ + H * 0.7);
     }
     this.renderer.render(this.scene, this.camera);
+    if (this.journeyPrimer) {
+      this.journeyPrimer.visible=false;
+      this.journeyPrimer=null;
+    }
     return blocked;
   }
 }
