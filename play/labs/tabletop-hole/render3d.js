@@ -1050,7 +1050,7 @@ export class View {
       const {group,mats} = this.layerScenes[index];
       if (game.level.journey && index > game.stage + 1) return;
       const old = index < game.stage && this.layerModels.get(index);
-      const eaten = old && !old.alive && !old.packed && (!old.fall || game.time - old.fall.t0 >= FALL_TIME);
+      const eaten = old && !old.alive && !old.packed && (old.stage<game.stage || !old.fall || game.time - old.fall.t0 >= FALL_TIME);
       if (incremental && !eaten && group.children.length) return;
       group.traverse(node => {
         if (node.userData.layerFallback) node.geometry.dispose();
@@ -1206,7 +1206,11 @@ export class View {
     for (let index=this.layerScenes.length-1; index>=0; index--) {
       const {group,mats} = this.layerScenes[index];
       const model = this.layerModels.get(index);
-      if (game.level.journey && model?.fall && group.children.length && now-model.fall.t0 < FALL_TIME) {
+      // A bite belongs to the board it fell through. The next board has a
+      // different origin, so replaying that fall there leaves an edge on the hole.
+      const falling=model?.fall && now-model.fall.t0<FALL_TIME &&
+        (!game.level.journey || model.stage===stage);
+      if (game.level.journey && falling && group.children.length) {
         this.releaseAt = Math.min(this.releaseAt,model.fall.t0 + FALL_TIME);
       }
       const souvenir=this.layerScenes[index].souvenir;
@@ -1219,7 +1223,7 @@ export class View {
       const scale = game.layers[index]?.at.scale;
       group.rotation.set(0,0,0);
       group.visible = index===stage ||
-        (index<stage && (model?.alive || model?.packed && parent?.visible || model?.fall && now-model.fall.t0 < FALL_TIME));
+        (index<stage && (model?.alive || model?.packed && parent?.visible || falling));
       if (index===stage) {
         group.position.set(sx,-.35*(1-open),sz);
         group.scale.setScalar(k);
@@ -1475,7 +1479,7 @@ export class View {
         }
       } else if (p.onTray && p.hidden) {
         m4.makeTranslation(p.x-this.tray.position.x,.055,p.y-this.tray.position.z).premultiply(this.tray.matrix);
-      } else if (p.fall && now - p.fall.t0 < FALL_TIME) {
+      } else if (p.fall && now - p.fall.t0 < FALL_TIME && (!game.level.journey || p.stage===game.stage)) {
         const t = Math.max(0,now - p.fall.t0) / FALL_TIME;
         // Bezier-ish drop: slide toward the hole centre while falling into the pit.
         const pull = 1 - Math.pow(1 - Math.min(1, t * 1.4), 2);

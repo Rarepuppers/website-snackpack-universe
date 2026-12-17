@@ -35,6 +35,11 @@ try {
     await skip.waitFor()
     await skip.click()
     await skip.waitFor({state:"hidden"})
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    assert.equal(await page.evaluate(()=>{
+      const {game,view}=window.__th;
+      return [...view.layerModels].some(([index,p])=>p.stage<game.stage && !p.packed && view.layerScenes[index].group.visible);
+    }),false,"a swallowed board resurfaced during the next reveal")
     if(proof) {
       await page.waitForTimeout(600)
       await page.screenshot({path:proof+"/place-"+n+".png"})
