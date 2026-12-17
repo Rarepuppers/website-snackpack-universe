@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const rows = [];
   const label = document.createElement("pre");
-  label.style.cssText = "position:fixed;z-index:99999;top:2%;left:10%;color:white;background:#132732;padding:8px;font:13px monospace;pointer-events:none";
+  label.style.cssText = "position:fixed;z-index:99999;top:2%;left:10%;color:white;background:#132732;padding:8px;font:11px/1.12 monospace;pointer-events:none";
   const report = text => {
     label.textContent = text;
     localStorage.setItem("journey_profile",text);
@@ -21,7 +21,7 @@
     }
     document.body.append(label);
     await app.view.modelsReady;
-    if (app.view.reduceMotion.matches) throw Error("Reduced motion active");
+    if (app.view.reduceMotion.matches && $("preview-zoom")?.getAttribute("aria-pressed") !== "true") throw Error("Enable Zoom before profiling");
     for (let run=0;run<=10;run++) {
       if (run) { $("pause").click(); $("restart").click(); }
       while ($("go").disabled) await frame();
@@ -29,7 +29,7 @@
       for (let i=0;i<12;i++) await frame();
       const g=app.game, rand=app.TH.rng(11), mem={};
       // Fast forward between reveals. Exclude the bot burst from presentation times.
-      for (let stage=1;stage<=(run ? 1 : 5);stage++) {
+      for (let stage=1;stage<=(run ? 1 : g.layers.length);stage++) {
         for (let i=0;i<10000 && g.stage<stage;i++) g.step(app.TH.botInput(g,"expert",rand,mem));
         if (g.stage!==stage) throw Error("Stage unreachable");
         let last=await frame();

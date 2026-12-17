@@ -996,11 +996,11 @@
           placed[placed.length - 1].boxedIn = xy[0] + "," + xy[1];
         }
       });
-      for (const [type,x,y,span,rate] of def.traffic || []) {
+      for (const [type,x,y,span,rate,depth=0] of def.traffic || []) {
         put(type,x,y,0,stage);
         const car = placed[placed.length-1];
         car.lane = span;
-        car.traffic = {x,span,rate};
+        car.traffic = {x,y,span,rate,depth};
       }
       (def.drifts || []).forEach(function (drift) {
         put("float_crate", drift[0], drift[1], 0, stage);
@@ -1453,7 +1453,8 @@
       g.holeFrom = null;
       if (layer.shrinkHole) {
         // The hole shrinks with the world, so it can grow through this place too.
-        var tier = Math.max(0,h.tier-1);
+        var tier = layer.entryTier ?? Math.max(0,h.tier-1);
+        if (layer.entryWidth) g.shrunk = tierRadius(tier)*20/layer.entryWidth;
         g.sizeShift += h.tier - tier;
         g.massShift = g.mass - tierMass(tier);
         g.slide.r = h.r;
@@ -1483,6 +1484,15 @@
     }
 
     function shouldOpenLayer() {
+      const limit = layers[g.stage].packLimit;
+      if (limit != null) {
+        let left = 0;
+        for (const p of props) {
+          if (p.stage !== g.stage || !p.alive) continue;
+          if (p.traffic || p.t.special === "model" || ++left > limit) return false;
+        }
+        return true;
+      }
       if (g.mass >= layers[g.stage].opensAt) return true;
       return !props.some(function (p) { return p.alive && p.stage === g.stage && g.fits(p) });
     }
@@ -1640,9 +1650,10 @@
       // so a player who misses the moving prize can always finish.
       for (const car of vehicles) {
         if (car.hidden || !car.alive) continue;
-        const {x,span,rate} = car.traffic;
+        const {x,y,span,rate,depth} = car.traffic;
         const phase = Math.min(Math.PI*4,(g.time - g.stageAt)*rate);
-        car.body.setLinearVelocity({x:(x+span*Math.sin(phase)-car.body.getPosition().x)/STEP,y:0});
+        car.body.setLinearVelocity({x:(x+span*Math.sin(phase)-car.body.getPosition().x)/STEP,
+          y:depth ? (y+depth*(1-Math.cos(phase))-car.body.getPosition().y)/STEP : 0});
       }
       if (g.cart?.alive) moveCart();
       if (g.link?.due != null && g.time >= g.link.due) {
@@ -1680,7 +1691,7 @@
       if (g.frenzy > 0) g.frenzy = Math.max(0, g.frenzy - STEP);
       if (g.power && (g.power.left -= STEP) <= 0) g.power = null;
 
-      var r = h.r, rr = reach(r), pullK = g.frenzy > 0 ? BALANCE.frenzyPull : 1;
+      var r = h.r, rr = reach(r) * (layers[g.stage-1]?.gravity || 1), pullK = g.frenzy > 0 ? BALANCE.frenzyPull : 1;
       for (var i = 0; i < props.length; i++) {
         var p = props[i];
         if (!p.alive || p.hidden || !g.fits(p)) continue;

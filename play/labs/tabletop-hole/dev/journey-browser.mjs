@@ -28,7 +28,7 @@ try {
     for(let i=0;i<10000&&stage===g.stage&&g.status==="playing";i++)g.step(t.botInput(g,"expert",rand,memory))
     return [g.stage,g.status,g.eaten]
   })
-  for(let n=1;n<=5;n++){
+  for(let n=1;n<=16;n++){
     let [stage]=await step()
     assert.equal(stage,n)
     const skip=page.locator("#skip-reveal")
@@ -39,7 +39,7 @@ try {
       await page.waitForTimeout(600)
       await page.screenshot({path:proof+"/place-"+n+".png"})
     }
-    if(n===2 || n===5) {
+    if(n===5 || n===10 || n===16) {
       await page.reload()
       await page.locator("#preview-zoom").waitFor();
       assert.equal(await page.locator("#preview-zoom").getAttribute("aria-pressed"),"true");
@@ -47,25 +47,24 @@ try {
       const resume=page.locator("#continue-journey")
       await resume.waitFor({timeout:10000})
       if(proof) await page.screenshot({path:proof+"/resume-"+n+".png"})
-      assert.equal(await page.locator("[data-place]").count(),n-1)
-      for (const button of await page.locator("[data-place]").all()) {
-        await button.click({trial:true})
-      }
+      assert.equal(await page.locator("#place-picker option").count(),n-1)
+      await page.locator("#replay-place").click({trial:true})
       await resume.click()
       await page.locator("#pause").waitFor()
       assert.equal(await page.evaluate(()=>window.__th.game.stage),n)
     }
   }
   let end=await step()
-  assert.deepEqual(end,[5,'over',415])
-  await page.getByText("City cleared!").waitFor()
+  assert.deepEqual(end,[16,'over',745])
+  await page.getByText("Galaxies cleared!").waitFor()
   await page.reload()
   await page.locator('#go').waitFor()
   assert.equal(await page.locator("#continue-journey").count(),0)
-  assert.equal(await page.locator("[data-place]").count(),5)
+  assert.equal(await page.locator("#place-picker option").count(),16)
   assert.deepEqual(errors,[])
-  await page.locator('[data-place="3"]').click()
+  await page.locator("#place-picker").selectOption("3")
+  await page.locator("#replay-place").click()
   assert.equal(await page.evaluate(()=>window.__th.game.stage),3)
   assert.equal(await page.evaluate(()=>localStorage.getItem("th_proto_v1")),"untouched")
-  console.log("415 cleared, five replay points, two reloads, bakery replay and isolated saves passed")
+  console.log("745 cleared, sixteen replay points, three reloads, bakery replay and isolated saves passed")
 } finally { await browser.close() }

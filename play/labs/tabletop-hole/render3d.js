@@ -168,6 +168,9 @@ function croissant(L, color) {
 function drawStudy(draw) {
   const parts = [];
   draw({
+    orb:(r,color,x,y,z,sy) => part(parts,sph(r,10,7),color,{x,y,z,sy}),
+    cone:(r,h,color,x,y,z) => part(parts,cyl(0,r,h,7),color,{x,y,z}),
+    ring:(r,t,color,x,y,z,tilt) => part(parts,tor(r,t),color,{x,y,z,rx:Math.PI/2+tilt}),
     block:(w,h,d,color,x,y,z) => part(parts,box(w,h,d),color,{x,y,z}),
     disc:(r,h,color,x,y,z,n=12,rz=0,rx=0) => part(parts,cyl(r,r,h,n),color,{x,y,z,rz,rx})
   });
@@ -900,30 +903,8 @@ export class View {
 
     // Props: one instanced mesh per type.
     this.meshes = new Map();
-    const counts = {};
     this.keys = game.props.map(p => p.type === "crumb" ? ["crumb","crumb_b","crumb_c"][p.i%3] : p.type);
-    this.keys.forEach(type => { counts[type] = (counts[type] || 0) + 1; });
-    const color = new THREE.Color();
-    for (const type of Object.keys(counts)) {
-      const golden = PROPS[type]?.special === "golden";
-      const mat = golden
-        ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
-        : new THREE.MeshLambertMaterial({ vertexColors: true });
-      const mesh = new THREE.InstancedMesh(this.geometry(type), mat, counts[type]);
-      mesh.frustumCulled = false;
-      mesh.castShadow = shadows; mesh.receiveShadow = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      this.meshes.set(type, mesh);
-      this.root.add(mesh);
-    }
-    this.slot = game.props.map((p,i) => {
-      const mesh = this.meshes.get(this.keys[i]), k = mesh.count++;
-      const tints = TINTS[p.type];
-      if (tints) mesh.setColorAt(k, color.set(tints[(p.i * 7 + 3) % tints.length]));
-      return k;
-    });
-    for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    this.prepareProps(game);
     this.fitMarks = new THREE.InstancedMesh(
       new THREE.RingGeometry(.91,1,12,1,Math.PI * 1.22,Math.PI * .56).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:"#327c60",transparent:true,depthWrite:false}),FIT_MARK_LIMIT);
@@ -949,6 +930,56 @@ export class View {
 
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  prepareProps(game) {
+    const counts = {}, shadows = TIERS[this.tier].shadows;
+
+    this.keys.forEach((type,i) => {
+      const p=game.props[i];
+      if (game.level.journey && (p.stage>game.stage+1 ||
+          (p.stage<game.stage-1 && !p.packed))) return;
+      counts[type]=(counts[type] || 0)+1;
+    });
+    for (const [type,mesh] of this.meshes) {
+      if (counts[type] && mesh.instanceMatrix.count>=counts[type]) {
+        mesh.count=0;
+        continue;
+      }
+      mesh.removeFromParent();
+      mesh.dispose();
+      mesh.material.dispose();
+      if (!counts[type] && PROPS[type]?.study) {
+        this.geoms.get(type)?.dispose();
+        this.geoms.delete(type);
+      }
+      this.meshes.delete(type);
+    }
+    const color = new THREE.Color();
+    for (const type of Object.keys(counts)) {
+      if (this.meshes.has(type)) continue;
+      const golden = PROPS[type]?.special === "golden";
+      const mat = golden
+        ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25, emissive: "#b07a00", emissiveIntensity: 0.55 })
+        : new THREE.MeshLambertMaterial({ vertexColors: true });
+      const mesh = new THREE.InstancedMesh(this.geometry(type), mat, counts[type]);
+      mesh.frustumCulled = false;
+      mesh.castShadow = shadows; mesh.receiveShadow = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      this.meshes.set(type, mesh);
+      this.root.add(mesh);
+    }
+    this.slot = game.props.map((p,i) => {
+      const mesh = this.meshes.get(this.keys[i]);
+      if (!mesh || (game.level.journey && (p.stage>game.stage+1 ||
+          (p.stage<game.stage-1 && !p.packed)))) return -1;
+      const k = mesh.count++;
+      const tints = TINTS[p.type];
+      if (tints) mesh.setColorAt(k, color.set(tints[(p.i * 7 + 3) % tints.length]));
+      return k;
+    });
+    for (const m of this.meshes.values()) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 
   cameraHeight(r) { return CAMERA.base + r * CAMERA.perRadius; }
@@ -1061,7 +1092,11 @@ export class View {
   updateLayerScenery(game,now,h,open) {
     const stage = game.stage;
     if (game.level.journey && (stage !== this.preparedStage || this.releaseAt <= now)) {
+      if (this.preparedStage >= 0 && stage !== this.preparedStage) this.prepareProps(game);
       this.fillLayerScenery(game,true);
+      const backdrop = stage >= 10 ? "#101630" : stage >= 7 ? "#639fc6" : "#f6e3c8";
+      this.scene.background.set(backdrop);
+      this.scene.fog.color.set(backdrop);
       this.preparedStage = stage;
       this.releaseAt = Infinity;
     }
@@ -1272,6 +1307,7 @@ export class View {
     this.blobs.visible = !TIERS[this.tier].shadows;
     let blobCount = 0;
     for (let i = 0; i < game.props.length; i++) {
+      if (this.slot[i] < 0) continue;
       const p = game.props[i], mesh = this.meshes.get(this.keys[i]), k = this.slot[i];
       if (p.alive && !p.boxedIn && !p.hidden) {
         let y = this.cakeTrolley && p === game.cart ? .275 : 0, tip = 0, ux = 0, uz = 0;
@@ -1406,7 +1442,8 @@ export class View {
     // Camera: height follows the radius; the town reveal adds a pull-back.
     // A single eased pull-back keeps the old surface and hole in view together.
     const boost = 1 + .85 * Math.sin(Math.PI * open);
-    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost;
+    const scaleView = game.layers[game.stage-1]?.entryWidth ? 1 + .52 * open : 1;
+    const want = game.level.parent && this.wide ? (game.level.tray ? 10.7 : 11.95) : this.cameraHeight(r) * boost * scaleView;
     const k = 1 - Math.exp(-dt * 3);
     this.camH += (want - this.camH) * k;
     const H = this.camH;

@@ -1,4 +1,5 @@
-// Private six-place study, loaded only by the local preview or a QA build.
+// Private multi-scale study, loaded only by the local preview or a QA build.
+import { cosmos, distance } from "./cosmos.mjs";
 import { bakery, city, plate, sketch } from "./journey-art.mjs";
 
 export function journey(TH) {
@@ -43,7 +44,8 @@ export function journey(TH) {
           ])],
         groups:[["cookie",14,-2,5,1.2],["macaron",12,3,4,1.3],["flowers",8,6,-2,2]],
         fill:[["fence",10],["oak",8],["bench",8],["lamp",8]]
-      })
+      }),
+      ...cosmos(TH)
     ]};
 }
 
@@ -61,7 +63,7 @@ export function valid(game,c) {
   const {x,y,tier} = c.hole, area = game.layers[c.stage-1];
   if (![x,y,c.mass,c.massShift].every(Number.isFinite) || Math.abs(x)>area.w/2 || Math.abs(y)>area.h/2 ||
       !Number.isInteger(tier) || tier < 0 || tier >= game.level.tierLimit || !Number.isInteger(c.sizeShift) ||
-      c.sizeShift < 0 || c.sizeShift > c.stage || c.mass < 0 || c.mass > game.edibleMass ||
+      c.sizeShift < 0 || c.sizeShift > c.stage * game.level.tierLimit || c.mass < 0 || c.mass > game.edibleMass ||
       !Number.isInteger(c.eaten) || c.eaten < 0) return false;
   const ids = new Set();
   for (const row of c.packed) {
@@ -72,4 +74,28 @@ export function valid(game,c) {
   return game.props.filter(p=>p.stage<c.stage).length === ids.size + c.eaten;
 }
 
-export const study = {journey, capture, valid};
+// Guide the last bites in screen coordinates, including on the rotated wide board.
+function guide(g,wide) {
+  if (g.stage < 5) return "";
+  const area=g.layers[g.stage-1];
+  const h=g.hole;
+  let target, nearest=Infinity, left=0;
+  for (const p of g.props) {
+    if (!p.alive || p.stage!==g.stage) continue;
+    left++;
+    if (!g.fits(p)) continue;
+    const distance=(p.x-h.x)**2+(p.y-h.y)**2;
+    if (distance<nearest) { target=p; nearest=distance; }
+  }
+  if (left<=8 && target) {
+    const x=target.x-h.x,y=target.y-h.y;
+    const a=wide ? Math.atan2(x,-y) : Math.atan2(y,x);
+    const arrow="→↘↓↙←↖↑↗"[(Math.round(a*4/Math.PI)+8)%8];
+    return arrow+" "+target.t.name+" · "+left+" left";
+  }
+  if (g.time-g.stageAt>7) return "";
+  if (g.stage===5) return "Clear the city to reach the countryside";
+  return "Catch the "+area.prize+" · Eat the miniature";
+}
+
+export const study = {journey, capture, valid, distance, guide};

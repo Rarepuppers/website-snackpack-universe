@@ -307,7 +307,7 @@ function showPickup(type, previous) {
   if (first) { save.powers.push(type); store(); }
 }
 // The hole's size, as you would measure it.
-function sizeText(cm) { return cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
+function sizeText(cm) { return study && cm >= 1e5 ? study.distance(cm) : cm < 100 ? `${Math.round(cm)} cm` : `${(cm / 100).toFixed(1)} m`; }
 // Progress toward the size needed for a single prize.
 function prizeProgress() {
   if (game.goal.progress) return 1;
@@ -330,7 +330,7 @@ function hud() {
   $("bar").style.width = (f * 100).toFixed(1) + "%";
   $("bar").classList.toggle("done", f >= 1);
   if (L.journey) {
-    setText("goal-text", (game.stage+1) + "/6 · " + game.place() + " · " + game.eaten + "/" + game.props.length);
+    setText("goal-text", (game.stage+1) + "/" + (game.layers.length+1) + " · " + game.place() + " · " + game.eaten + "/" + game.props.length);
   } else if (game.manualClear && game.props.some(p => p.stacked)) {
     setText("goal-text","Bump the remaining stack");
   } else if (L.tray) {
@@ -381,7 +381,7 @@ function hud() {
     $("gold-chip").title = goldenLabel;
   }
   const status = $("world-status");
-  setText("world-status",game.slowed ? "Sticky honey · slowed"
+  setText("world-status",game.level.journey ? study.guide(game,view.wide) : game.slowed ? "Sticky honey · slowed"
     : game.boostLeft > 0 ? `Chilli boost · ${Math.ceil(game.boostLeft)} s` : "");
   status.hidden = !status.textContent;
   $("finish").hidden = !game.canFinish();
@@ -1086,7 +1086,7 @@ function start(i, mode, helped = false, checkpoint = null) {
   const choosing = resume || entrances.length;
   const offerZoom = game.layers.length && view.reduceMotion.matches && !checkpoint;
   const explainZoom = offerZoom && save.settings.zoom === "device" && !save.settings.zoomSeen;
-  const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/6" : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/" + (game.layers.length+1) : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
   show(`<div class="level-intro${choosing ? " choose-place" : ""}"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
@@ -1097,8 +1097,10 @@ function start(i, mode, helped = false, checkpoint = null) {
       <div><strong>${L.host}</strong><p>“${L.journey ? "Start with crumbs. When the world pulls back, eat the little place you just left!" : L.line}”</p></div>
     </div>
     <ul class="checks objectives">${objectives(L)}</ul>`}
-    ${entrances.length ? `<div class="journey-places">${entrances.map(c =>
-      `<button class="btn" data-place="${c.stage}">${game.layers[c.stage-1].place}</button>`).join("")}</div>` : ""}
+    ${entrances.length ? `<div class="journey-places">
+      <select class="btn" id="place-picker" aria-label="Choose an area to replay">${entrances.slice().reverse().map(c =>
+        `<option value="${c.stage}">${c.stage+1} · ${game.layers[c.stage-1].place}</option>`).join("")}</select>
+      <button class="btn" id="replay-place">Replay</button></div>` : ""}
     </div>
     <footer class="level-intro-actions">
     ${explainZoom ? `<p id="zoom-note" role="status">Your device reduces motion. Turn on cinematic zoom to see each new area unfold.</p>` : ""}
@@ -1124,9 +1126,9 @@ function start(i, mode, helped = false, checkpoint = null) {
     start("journey","zen",false,c);
     resumePlay(); hud(); sound.unlock();
   }
-  for (const button of sheet.querySelectorAll("[data-place]")) {
-    button.addEventListener("click", () => enterPlace(entrances.find(c => c.stage === Number(button.dataset.place))));
-  }
+  $("replay-place")?.addEventListener("click", () => {
+    enterPlace(entrances.find(c => c.stage === Number($("place-picker").value)));
+  });
   $("preview-zoom")?.addEventListener("click", ({currentTarget:button}) => {
     const enabled = reducedReveal();
     save.settings.zoom = enabled ? "on" : "off";
@@ -1145,8 +1147,9 @@ function start(i, mode, helped = false, checkpoint = null) {
 }
 
 function selectTableMusic() {
-  const street = game.level.journey && game.stage >= 4;
-  sound.select(game.level.christmas ? "christmas" : worldMusic[street ? "ridge" : game.level.world || "bakery"]);
+  let world = game.level.world || "bakery";
+  if (game.level.journey && game.stage >= 4) world = game.stage >= 6 && game.stage < 11 ? "harbour" : "ridge";
+  sound.select(game.level.christmas ? "christmas" : worldMusic[world]);
 }
 
 function resumePlay() {
@@ -1332,7 +1335,7 @@ function finishMode(r) {
   resultsTimer = setTimeout(() => {
     show(`<header class="sheet-head result-head">
         <span class="eyebrow">${level.name}</span>
-        <h2 id="sheet-title" tabindex="-1">${level.journey ? "City cleared!" : zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
+        <h2 id="sheet-title" tabindex="-1">${level.journey ? "Galaxies cleared!" : zen ? "Counter cleared!" : level.daily ? "Plate finished!" : medal ? medal + " medal" : "Blitz finished!"}</h2>
         ${!zen && r.score > previous ? "<p>New personal best</p>" : ""}
         ${r.place ? `<p>Reached ${r.place}</p>` : ""}
       </header>

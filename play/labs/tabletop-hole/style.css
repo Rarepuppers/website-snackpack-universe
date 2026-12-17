@@ -503,7 +503,8 @@ a.skin-link { color: var(--ink); text-decoration: none; }
 .level-intro.choose-place { display: block; }
 .choose-place .sheet-head { margin-bottom: 10px; }
 .choose-place h2 { font-size: 1.45rem; }
-.journey-places { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.journey-places { display: flex; gap: 8px; justify-content: center; }
+#place-picker { appearance: auto; min-width: 0; max-width: 70%; }
 .journey-places .btn { padding: 6px 10px; font-size: .9rem; }
 #zoom-note {
   margin: 0 0 6px;
