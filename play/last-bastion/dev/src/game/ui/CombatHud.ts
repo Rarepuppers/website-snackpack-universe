@@ -365,7 +365,8 @@ export class CombatHud {
     this.countdownFill.setVisible(countdown.visible);
     if (countdown.visible) {
       const urgentColour = countdown.urgent ? "#ff8f6b" : "#ffd36b";
-      this.countdownText.setText(`${countdown.remainingSeconds}s`).setColor(urgentColour);
+      this.countdownText.setText(`${countdown.remainingSeconds}s`);
+      setHudColor(this.countdownText, urgentColour);
       // Scale, not resize: the fill is left-origin so scaling drains it from the
       // right. Guarded above zero because a zero scale can leave a stray pixel.
       this.countdownFill
@@ -419,8 +420,8 @@ export class CombatHud {
     });
     this.fireModePanel.setStrokeStyle(1, snapshot.autoFireEnabled ? 0x68e4e8 : 0xffb15c);
     this.fireModeText
-      .setText(snapshot.autoFireEnabled ? `${this.fireModeBindingLabel} AUTO` : `${this.fireModeBindingLabel} MANUAL`)
-      .setColor(snapshot.autoFireEnabled ? "#68e4e8" : "#ffb15c");
+      .setText(snapshot.autoFireEnabled ? `${this.fireModeBindingLabel} AUTO` : `${this.fireModeBindingLabel} MANUAL`);
+    setHudColor(this.fireModeText, snapshot.autoFireEnabled ? "#68e4e8" : "#ffb15c");
     this.statusTray.forEach((view, index) => {
       const buff = snapshot.activeBuffs[index];
       if (!buff) {
@@ -462,10 +463,8 @@ export class CombatHud {
     const nearbyChest = snapshot.supplyChests.find((chest) => chest.variant === "sealed" && chest.playerInRange);
     const fenceReady = Boolean(snapshot.fence?.playerNearSwitch && snapshot.fence.ready);
     const canInteract = Boolean(nearbyChest) || fenceReady;
-    updateCooldownTile(this.actionTiles[3]!, 0, 1, canInteract, !canInteract, this.cooldownTimersEnabled);
-    if (canInteract) {
-      this.actionTiles[3]!.timer.setVisible(true).setText(nearbyChest ? "OPEN" : "FENCE").setColor("#b9ef62");
-    }
+    updateCooldownTile(this.actionTiles[3]!, 0, 1, canInteract, !canInteract, this.cooldownTimersEnabled,
+      nearbyChest ? "OPEN" : "FENCE");
 
     // The quiet identity lab deliberately exposes every requested tile at the
     // real 34 px cadence-row size. Campaign HUD behavior remains cadence-only.
@@ -536,7 +535,8 @@ export class CombatHud {
     else if (snapshot.status === "victory") message = "BASTION SECURED\nPress Enter to restart";
     else if (snapshot.status === "defeat") message = `${snapshot.heroPresentation.displayName.toUpperCase()} DOWN\nPress Enter to restart`;
     this.stateText.setText(message);
-    this.stateText.setFontSize(paused ? Math.round(16 * this.uiScale) : Math.round(24 * this.uiScale));
+    const size = Math.round((paused ? 16 : 24) * this.uiScale);
+    if (this.stateText.style.fontSize !== size + "px") this.stateText.setFontSize(size);
     this.statePanel.setVisible(message.length > 0);
   }
 
@@ -600,7 +600,8 @@ function updateStatusTrayView(
     const presentation = powerupStatusPresentation(type);
     view.image.setTexture(presentation.texture, presentation.frame);
   }
-  view.timer.setText(timing.timerLabel).setColor(timing.urgent ? "#ffd36b" : "#ffffff");
+  view.timer.setText(timing.timerLabel);
+  setHudColor(view.timer, timing.urgent ? "#ffd36b" : "#ffffff");
   view.ring.clear();
   view.ring.lineStyle(Math.max(2, view.radius * 4 / 19), 0x071018, 0.88).beginPath()
     .arc(x, y, view.radius + 2, -Math.PI / 2, Math.PI * 1.5, false).strokePath();
@@ -664,6 +665,11 @@ function createCooldownTile(
   return { background, label: labelText, binding: bindingText, timer, overlay, icon, centreX, centreY, size };
 }
 
+// Phaser's setColor repaints the text canvas even for identical colours.
+function setHudColor(text: Phaser.GameObjects.Text, color: string): void {
+  if (text.style.color !== color) text.setColor(color);
+}
+
 function updateCooldownTile(
   tile: CooldownTileView,
   remainingSeconds: number,
@@ -671,22 +677,29 @@ function updateCooldownTile(
   ready: boolean,
   disabled: boolean,
   cooldownTimersEnabled: boolean,
+  interaction?: string,
 ): void {
   tile.overlay.clear();
   if (disabled) {
     tile.background.setFillStyle(0x10151c, 0.92).setStrokeStyle(2, 0x394754, 0.72);
-    tile.label.setColor("#657482");
+    setHudColor(tile.label, "#657482");
     tile.icon?.setAlpha(0.34);
-    tile.timer.setText("—").setColor("#657482");
+    tile.timer.setText("—");
+    setHudColor(tile.timer, "#657482");
     return;
   }
   tile.background.setFillStyle(0x111a25, 0.96)
     .setStrokeStyle(ready ? 3 : 2, ready ? 0xeaf8ff : 0x587087, ready ? 1 : 0.9);
-  tile.label.setColor(ready ? "#ffffff" : "#c8d4df");
+  setHudColor(tile.label, ready ? "#ffffff" : "#c8d4df");
   tile.icon?.setAlpha(ready ? 1 : 0.68);
+  if (interaction) {
+    tile.timer.setVisible(true).setText(interaction);
+    setHudColor(tile.timer, "#b9ef62");
+    return;
+  }
   tile.timer.setVisible(cooldownTimersEnabled);
-  tile.timer.setColor(remainingSeconds <= 1 && remainingSeconds > 0 ? "#ffd36b" : "#ffffff")
-    .setText(formatCooldownSeconds(remainingSeconds));
+  setHudColor(tile.timer, remainingSeconds <= 1 && remainingSeconds > 0 ? "#ffd36b" : "#ffffff");
+  tile.timer.setText(formatCooldownSeconds(remainingSeconds));
   const fraction = cooldownRemainingFraction(remainingSeconds, durationSeconds);
   if (fraction > 0) {
     drawCooldownWedge(tile.overlay, tile.centreX, tile.centreY, tile.size * 0.47, fraction);

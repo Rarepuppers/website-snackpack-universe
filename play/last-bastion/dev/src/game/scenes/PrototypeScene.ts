@@ -1026,7 +1026,7 @@ export class PrototypeScene extends Phaser.Scene {
     const previous = new Set(this.children.list);
     const arena = this.simulation.arena;
     const theme = this.simulation.dropSeed === null ? this.arenaTheme : arenaThemeById(DROP_ZONES[zone]![1])!;
-    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, theme);
+    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, theme, this.simulation.dropSeed !== null);
     this.createFenceViews();
     this.zoneObjects = this.children.list.filter(obj=>!previous.has(obj));
     this.cameras.main.setBounds(0,0,arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE);

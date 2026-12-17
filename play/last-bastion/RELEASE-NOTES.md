@@ -1,5 +1,9 @@
 # Last Bastion · Release notes
 
+## 18 December 2026 · Crowded waves
+
+Quick Drop draws the tiled terrain once per stage. Cooldown labels and interaction prompts reuse unchanged text. The enemy roster and wave timing stay the same.
+
 ## 18 December 2026 · Reinforcements
 
 - Onyx, Sol and Ion join the title rotation and Marine portrait selector.

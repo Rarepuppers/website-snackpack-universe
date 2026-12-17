@@ -22,6 +22,7 @@ export function renderArena(
   debugCollision = false,
   productionArt = true,
   theme: ArenaTheme = ARENA_THEMES[0]!,
+  cacheFloor = false,
 ): void {
   const columns = Math.ceil(arena.widthMetres / arena.tileSizeMetres);
   const rows = Math.ceil(arena.heightMetres / arena.tileSizeMetres);
@@ -29,18 +30,25 @@ export function renderArena(
   const widthPixels = arena.widthMetres * pixelsPerMetre;
   const heightPixels = arena.heightMetres * pixelsPerMetre;
 
-  scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, theme.backdropColor)
-    .setDepth(-30);
+  const cached = productionArt && cacheFloor && !theme.floorTileSpan
+    && drawStaticFloor(scene, columns, rows, tilePixels, theme);
+  const composited = cached && theme.floorTint === 0xffffff;
+  if (!composited) {
+    scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, theme.backdropColor)
+      .setDepth(-30);
+  }
 
   if (productionArt) {
-    renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
+    if (!cached) {
+      renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
+    }
     if (theme.floorTexture === "hangar-deck" || theme.floorTexture === "convoy-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
-    renderAmbientDecals(scene, columns, rows, tilePixels, theme);
+    if (!composited) renderAmbientDecals(scene, columns, rows, tilePixels, theme);
     // Subdue the high-frequency seams of legacy floor sets below hazards.
-    if (!theme.floorTileSpan) {
+    if (!composited && !theme.floorTileSpan) {
       scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, theme.backdropColor, 0.48).setDepth(-17);
     }
-    if (theme.readabilityWashAlpha > 0) {
+    if (!composited && theme.readabilityWashAlpha > 0) {
       scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, 0x071019, theme.readabilityWashAlpha)
         .setDepth(-16);
     }
@@ -109,6 +117,70 @@ const HAZARD_STYLES = {
   // Lava: tightest hatching and heaviest border, the strongest non-colour cue.
   lava: { fill: 0x6b1c08, fillAlpha: 0.46, hatch: 0xffb23f, hatchSpacingPixels: 8, borderPixels: 6 },
 } as const;
+
+/** Flatten only the immutable terrain layer. Keep tinting on the GPU and
+ * leave decals, hazards, walls and destructible cover at their original depths. */
+function drawStaticFloor(scene: Phaser.Scene, columns: number, rows: number, size: number, theme: ArenaTheme): boolean {
+  const key = "quick-drop-ground-" + theme.id;
+  if (scene.textures.exists(key) || Math.max(columns, rows) * size > 2048) return false;
+  const canvas = document.createElement("canvas");
+  canvas.width = columns * size;
+  canvas.height = rows * size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  const backdrop = "#" + theme.backdropColor.toString(16).padStart(6, "0");
+  if (theme.floorTint === 0xffffff) {
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const atlas = scene.textures.get(theme.floorTexture);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const frame = atlas.get(authoredFloorFrame(theme, col, row));
+      const source = frame.source.image;
+      if (!(source instanceof HTMLImageElement || source instanceof HTMLCanvasElement ||
+        (typeof ImageBitmap !== "undefined" && source instanceof ImageBitmap)) || frame.trimmed || frame.rotated) return false;
+      ctx.setTransform(1, 0, 0, 1, (col + .5) * size, (row + .5) * size);
+      if (theme.floorTransformMode === "rotate-mirror") {
+        const transform = authoredFloorTransform(col, row);
+        ctx.rotate(transform.angle * Math.PI / 180);
+        if (transform.flipX) ctx.scale(-1, 1);
+      }
+      ctx.drawImage(source, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
+        -size / 2, -size / 2, size, size);
+    }
+  }
+  // Untinted decks can also flatten their decals and two full-screen washes.
+  if (theme.floorTint === 0xffffff) {
+    ctx.resetTransform();
+    if (theme.decalTexture) {
+      const decals = scene.textures.get(theme.decalTexture);
+      ctx.globalAlpha = .34;
+      const span = size * 1.35;
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < columns - 1; x++) {
+          const index = authoredDecalFrame(theme, x, y);
+          if (index === null) continue;
+          const frame = decals.get(index);
+          if (frame.trimmed || frame.rotated) return false;
+          ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY,
+            frame.cutWidth, frame.cutHeight, (x+.5)*size-span/2, (y+.5)*size-span/2, span, span);
+        }
+      }
+    }
+    ctx.globalAlpha = .48;
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = theme.readabilityWashAlpha;
+    ctx.fillStyle = "#071019";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+  }
+  if (!scene.textures.addCanvas(key, canvas)) return false;
+  const ground = scene.add.image(0, 0, key).setOrigin(0).setDepth(-20).setTint(theme.floorTint);
+  ground.once(Phaser.GameObjects.Events.DESTROY, () => scene.textures.remove(key));
+  return true;
+}
 
 function renderAuthoredFloor(
   scene: Phaser.Scene,

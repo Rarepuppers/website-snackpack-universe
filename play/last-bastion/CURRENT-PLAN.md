@@ -4,6 +4,21 @@ Updated 18 December 2026. [Play the live browser release](https://www.snackpacku
 
 The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
 
+## Crowded waves · 18 December
+
+Quick Drop now builds each tiled floor once and releases it on stage change or retry. The Hive and Core also combine decals and colour washes with the floor. Other decks keep their original tinting. HUD text only repaints when the displayed colours or font size change. Enemy counts, collision, rewards and controls are unchanged.
+
+Chromium at 960 × 540 with software rendering, seed 31415, three 300-frame trials per build. Start wave 9 with 48 scuttlers and trigger 20 simultaneous defeats at frame 120. Health was boosted and XP choices suppressed for repeatability. Both builds had 47 median and 56 p95 live enemies.
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| Scene objects at sample end | 1,504–1,507 | 471–474 |
+| Renderer p95, ms | 1.4 / 1.4 / 1.4 | 1.1 / 1.0 / 1.0 |
+| Frame interval p95, ms | 18.1 / 17.8 / 17.7 | 18.3 / 17.7 / 17.7 |
+| Frame interval p99, ms | 25.6 / 18.7 / 18.0 | 22.2 / 18.2 / 18.2 |
+
+Two cycles through waves 4, 7 and 10 retained only the active floor. Restart released it. Check frame pacing on integrated graphics and handhelds during wave 9, including the first burst of kills and interaction prompts. Keep the 18 ms p95 target open until it holds across devices. The earlier 150-frame samples used a different workload.
+
 ## Quick Drop · 18 December follow-up
 
 1. **Accepted all three additions.** Onyx is an Asian Marine with long straight black hair, Sol is a Latina Marine and Ion is a ceramic-faced android. All three share the existing right-side composition and portrait selector. Fourteen backgrounds including Classic rotate with immediate-repeat protection in the same tab. Check reload, offline fallback and portrait framing. Cosmetics leave loadouts and saves unchanged.
