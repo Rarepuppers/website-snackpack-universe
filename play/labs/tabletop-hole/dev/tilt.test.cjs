@@ -116,3 +116,49 @@ test("a steady off-level grip stays neutral and later steering cannot change it"
   run(tilt,now,500,hold(30,12));
   assert.equal(tilt.stick.x,0);
 });
+
+test("every table accepts immediate four-way steering after a tilted finish", async () => {
+  const { createTilt, TILT } = await load();
+  const TH = require("../engine.js");
+  const campaign = [...TH.LEVELS, ...Object.values(TH.PAID_LEVELS).flat()];
+  const daily = Array.from({length:7}, (_,i) => TH.dailyPlate(new Date(2026,11,17+i)));
+  const levels = [...campaign, ...TH.REMIXES, ...Object.values(TH.BLITZ), ...daily, TH.CHRISTMAS, TH.EAT_IT_ALL];
+  const runs = [...levels.map(level => ({level})), ...[...campaign,TH.CHRISTMAS].map(level => ({level,mode:"zen"}))];
+  for (const orientation of [90,-90]) {
+    const tilt = createTilt();
+    const sample = (pitch,side) => hold(pitch,side).map((v,i) => i===2 ? orientation : v);
+    let now = run(tilt,0,400,sample(55,0));
+    for (const options of runs) {
+      const game = TH.createGame(options);
+      for (const [x,y] of [[0,-1],[1,0],[0,1],[-1,0]]) {
+        tilt.suspend();
+        assert.ok(tilt.centred && !tilt.live(now));
+        assert.deepEqual(tilt.stick,{x:0,y:0});
+        now = run(tilt,now+3000,500,sample(55+y*15,x*15));
+        const label = [options.level.id,options.mode,orientation,x,y].join(" ");
+        const len = Math.hypot(tilt.stick.x,tilt.stick.y);
+        const scale = Math.min(1,(len-TILT.deadZone)/(1-TILT.deadZone)) ** 1.2 / len;
+        const before = {...game.hole};
+        game.step({x:tilt.stick.y*scale,y:-tilt.stick.x*scale});
+        const dx = before.y-game.hole.y, dy = game.hole.x-before.x;
+        assert.ok(dx*x+dy*y > .92*game.speed()*TH.STEP,label);
+        assert.ok(Math.abs(dx*y-dy*x)<.001,label);
+      }
+    }
+  }
+});
+
+test("a deliberate off-axis centre survives retries but a rotation learns a new one", async () => {
+  const {createTilt} = await load();
+  const tilt = createTilt();
+  run(tilt,0,400,hold(35));
+  tilt.recentre();
+  run(tilt,500,400,hold(60,10));
+  tilt.suspend();
+  run(tilt,2000,500,hold(45,10));
+  assert.ok(tilt.stick.y < -.95 && Math.abs(tilt.stick.x)<.01);
+  run(tilt,2600,300,hold(60,10));
+  assert.deepEqual(tilt.stick,{x:0,y:0});
+  tilt.read(3100,0,5,-90,-8);
+  assert.ok(!tilt.centred);
+});

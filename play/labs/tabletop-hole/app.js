@@ -138,22 +138,52 @@ view.build(game);
 // ---------- input: drag anywhere, keyboard on desktop ----------
 const stick = { on: false, ox: 0, oy: 0, x: 0, y: 0, id: null };
 const usingTilt = () => !!host && save.settings.controls === "tilt";
-let tilt = null, tiltStarted = 0, tiltSeen = 0, lastTap = -Infinity;
-function syncMotion(playing) {
-  tilt = createTilt();
+const tilt = createTilt();
+let introTimeout;
+let listening = false, tiltStarted = 0, tiltSeen = 0, lastTap = -Infinity;
+function syncMotion(enabled) {
+  const want = enabled && usingTilt();
+  if (listening === want) return;
+  listening = want;
+  lastTap = -Infinity;
   tiltSeen = 0;
-  tiltStarted = playing && usingTilt() ? performance.now() : 0;
-  if (usingTilt()) host.send("motion", playing);
+  tiltStarted = want ? performance.now() : 0;
+  if (!want) {
+    clearTimeout(introTimeout);
+    tilt.suspend();
+  }
+  host.send("motion", want);
+}
+function prepareTilt() {
+  if (!usingTilt() || tilt.centred || listening) return;
+  const go = $("go");
+  go.disabled = true;
+  syncMotion(true);
+  // A missing sensor must never trap the player on the intro. With noisy
+  // readings, keep the in-game centring cue and allow a manual recenter.
+  introTimeout = setTimeout(() => {
+    go.disabled = false;
+    if (!tiltSeen) host.motionUnavailable();
+  }, 1800);
 }
 if (host) {
   host.motion = (x, y, orientation, z) => {
-    if (paused || !usingTilt() || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (!listening || !Number.isFinite(x) || !Number.isFinite(y)) return;
     tiltSeen = performance.now();
     tilt.read(tiltSeen, x, y, orientation, z);
+    if (paused && tilt.centred) {
+      syncMotion(false);
+      $("go").disabled = false;
+      if ($("tilt-intro")) setText("tilt-intro", "Tilt ready. Double-tap the table to recenter.");
+    }
   };
   host.motionUnavailable = () => {
-    if (paused || !usingTilt()) return;
+    if (!listening) return;
     syncMotion(false);
+    if ($("tilt-intro")) {
+      $("go").disabled = false;
+      $("tilt-intro").hidden = true;
+    }
     save.settings.controls = "touch";
     store();
     toast("Tilt is unavailable. Touch controls are on.");
@@ -546,6 +576,7 @@ function showStickers() {
 }
 
 function home() {
+  syncMotion(false);
   clearTimeout(resultsTimer);
   paused = true; bot = null;
   sound.select("menu");
@@ -858,6 +889,7 @@ function settings() {
     const key = b.parentElement.dataset.key, raw = b.dataset.v;
     s[key] = raw === "true" ? true : raw === "false" ? false : raw;
     store();
+    if (key === "controls") tilt.recentre();
     if (key === "gfx") view.setTier(tierSetting());
     if (key === "sound") sound.setEnabled(s.sound);
     if (key === "vibe" && s.vibe) buzz(20);
@@ -1001,12 +1033,15 @@ function start(i, mode, helped = false) {
     <ul class="checks objectives">${objectives(L)}</ul>
     </div>
     <footer class="level-intro-actions">
-    ${usingTilt() ? '<p class="how">Hold the device at a comfortable angle, then tap Start. Double-tap the table to recenter.</p>' : ""}
+    ${usingTilt() ? `<p class="how" id="tilt-intro">${tilt.centred ? "Tilt ready. Double-tap the table to recenter." : "Hold steady to centre Tilt. Double-tap the table to recenter."}</p>` : ""}
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
       <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
     </div></footer>`);
   $("sheet-title").focus({ preventScroll: true });
+  // Learn the first neutral grip before Start, while the clock is stopped.
+  // Subsequent tables can start with a steering lean already held.
+  prepareTilt();
   $("go").addEventListener("click", () => { resumePlay(); hud(); sound.unlock(); });
   $("back").addEventListener("click", home);
   if (Q.get("bot")) { bot = Q.get("bot"); $("go").click(); }
@@ -1034,7 +1069,7 @@ function pause() {
       <span class="panel-icon"><img class="glyph" src="assets/ui/pause.webp" alt=""></span>
       <h2 id="sheet-title" tabindex="-1">Paused</h2>
       <p>${game.level.name}${game.left == null ? "" : ` · ${Math.ceil(game.left)} s left`}</p>
-      ${usingTilt() ? '<p>Hold the device steady to recenter when you resume.</p>' : ""}
+      ${usingTilt() ? '<p>Tilt keeps its centre. Double-tap the table to recenter.</p>' : ""}
     </header>
     <div class="actions">
       <button class="btn primary" id="resume"><img class="glyph" src="assets/ui/play.webp" alt="">Resume</button>
@@ -1073,7 +1108,10 @@ function bankStars() {
 }
 function lifecycle(active) {
   sound.setSuspended(!active);
-  if (!active) pause();
+  if (!active) {
+    pause();
+    syncMotion(false);
+  } else if (paused && $("go")) prepareTilt();
 }
 document.addEventListener("visibilitychange", () => lifecycle(!document.hidden));
 if (window.TabletopHoleHost) {

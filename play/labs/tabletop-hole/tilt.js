@@ -1,6 +1,6 @@
 // Turns gravity readings into a stick: x right, y down, 1 at full speed.
-// A range of 3.2 m/s² is full speed at about 19 degrees, on every phone.
-export const TILT = { range: 3.2, response: .28, deadZone: .12, timeout: 350, steady: 250, still: .5 };
+// Full speed at about 14 degrees. Keep the quiet zone near two degrees.
+export const TILT = { range: 2.4, response: .28, deadZone: .16, timeout: 350, steady: 250, still: .5 };
 const G = 9.80665;
 
 // right and down are gravity along the screen. out is gravity out of its face,
@@ -12,14 +12,24 @@ export function createTilt() {
     stick,
     get centred() { return rest !== null; },
     live(now) { return now - last <= TILT.timeout; },
-    recentre() { manual = true; rest = settling = null; stick.x = stick.y = 0; },
+    // Keep only the neutral grip across menus, retries and pauses. The last
+    // direction and any incomplete calibration belong to the previous run.
+    suspend() {
+      stick.x = stick.y = 0;
+      settling = null;
+      last = provisionalUntil = -Infinity;
+    },
+    recentre() { tilt.suspend(); manual = true; rest = null; },
     read(now, right, down, orientation, out) {
       if (way !== orientation) {
         tilt.recentre();
         manual = false;
         way = orientation;
       }
-      if (!tilt.live(now)) settling = null;
+      if (!tilt.live(now)) {
+        settling = null;
+        stick.x = stick.y = 0;
+      }
       const wait = Math.min(now - last, 100);
       last = now;
       const sample = [right, down, Number.isFinite(out) ? out : null];
