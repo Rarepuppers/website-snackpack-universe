@@ -20,6 +20,14 @@ try {
     assert.equal(await button.getAttribute("aria-pressed"),"true");
   }
   await optIn();
+  await page.evaluate(async()=>{
+    const {view}=window.__th;
+    await Promise.all([view.modelsReady,view.journeyArtReady]);
+    for (const id of Object.keys(view.manifest.journey)) {
+      if (!(id.startsWith("scene_") ? view.decor[id] : view.models[id]))
+        throw Error("Missing Blender model "+id);
+    }
+  });
   await page.locator("#go").waitFor();
   await page.evaluate(()=>localStorage.setItem("th_proto_v1","untouched"));
   await page.locator("#go").click()

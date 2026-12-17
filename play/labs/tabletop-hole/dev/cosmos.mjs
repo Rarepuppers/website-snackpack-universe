@@ -27,6 +27,8 @@ export function cosmos(TH) {
       const id = "cosmos_"+i+"_"+k, r = [.34,.61,.96,1.24][k];
       const area = Math.PI*r*r;
       TH.PROPS[id] = {id,name,r,shape:"circle",height:r*1.45,area,mass:area*1.85,
+        halo:i<4 ? null : i===11 && k===3 ? "#ff6123" :
+          i>=8 ? ["#ff6536","#53afff","#ff9b47","#ff86b7"][k] : k===3 ? "#397aff" : null,
         surface:i===4 && k===3 ? "assets/art/cosmos/earth.webp" : null,lastBite:i===11 && k===3,minRadius:r,reachR:r,draw:(i>=4 ? celestial : sculpture)(i,k,r),spin:i>=8 ? .32 : 0,study:true};
       return id;
     });
