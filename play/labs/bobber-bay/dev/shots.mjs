@@ -95,6 +95,45 @@ for (const [i, id] of ["bowl", "galleon", "zen", "abyss"].entries()) {
   await shot(`${13 + i}-tank-${id}`);
 }
 await sheet("17-decorate", () => window.__bb.openDecorate());
+
+// Photo frames: unlock them all, show the sheet, then render each framed photo.
+await ev(() => { const B = window.__bb, BB = window.BobberBay; BB.FRAMES.forEach((f) => { B.save.frames[f.id] = 1; }); B.save.frame = "lantern";
+  window.__photos = []; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__photos.push(this.href); }; });
+await sheet("18-photo", () => window.__bb.openPhoto());
+for (const f of await ev(() => window.BobberBay.FRAMES.map((x) => x.id))) {
+  await ev((id) => { window.__bb.save.frame = id; window.__bb.openPhoto(); document.querySelector("#snap").click(); }, f);
+  await page.waitForFunction((n) => window.__photos.length >= n, (await ev(() => window.__photos.length)) + 1);
+  const png = await ev(() => window.__photos[window.__photos.length - 1]);
+  fs.writeFileSync(path.join(out, `19-frame-${f}.png`), Buffer.from(png.split(",")[1], "base64"));
+  console.log("frame", f);
+}
+
+// Surface ripple: find the water top on screen and drag along it.
+for (const id of ["bowl", "galleon", "zen", "abyss"]) {
+  const y = await ev((t) => { window.__bb.toDock(); window.__bb.openTank(t); for (let y = 0.95; y > -0.6; y -= 0.02) if (window.__bb.ripple(0, y)) { for (let i = 1; i < 6; i++) window.__bb.ripple(i * 0.06, y); return y; } return null; }, id);
+  console.log(`ripple ${id}: ${y == null ? "none" : "at screen y " + y.toFixed(2)}`);
+  if (y == null) errors.push(`ripple: no water surface found in ${id}`);
+}
+await ev(() => { window.__bb.toDock(); window.__bb.openTank("galleon"); const y = [...Array(80).keys()].map((i) => 0.95 - i * 0.02).find((v) => window.__bb.ripple(0, v)); for (let i = 1; i < 8; i++) window.__bb.ripple(i * 0.07 - 0.25, y); });
+await page.waitForTimeout(700);
+await shot("20-ripple");
+
+// Tilt steering: calibrate at 0, tilt right and the hook follows.
+await ev(() => { const B = window.__bb; B.toDock(); B.setWater("lily", "clear"); B.debug.auto = false; B.debug.seed = 7; });
+await ev(() => window.__bb.wantTilt(true));
+await ev(() => { window.__bb.motion(0.05); window.__bb.cast(0.5); });
+await page.waitForFunction(() => window.__bb.mode === "fishing");
+const x0 = await ev(() => window.__bb.g.hook.x);
+await ev(() => window.__bb.motion(0.05 + 0.3));
+await page.waitForTimeout(900);
+const x1 = await ev(() => window.__bb.g && window.__bb.g.hook.x);
+console.log(`tilt: hook ${x0.toFixed(2)} -> ${x1 == null ? "done" : x1.toFixed(2)}`);
+if (x1 == null || x1 < x0 + 1.5) errors.push(`tilt: hook did not follow (${x0} -> ${x1})`);
+await ev(() => window.__bb.wantTilt(false));
+
+// Comfort settings: larger text and reduce motion.
+await ev(() => { const s = window.__bb.save.settings; s.big = true; s.calm = true; s.tilt = true; });
+await sheet("21-settings-big", () => { document.body.classList.add("big", "calm"); window.__bb.openSettings(); });
 const fps = await ev(() => document.querySelector("#fps").textContent);
 console.log(`caught ${caught}, harmony ${await ev(() => window.__bb.R.harmony)}, stats: ${fps}`);
 await browser.close(); server.close();
