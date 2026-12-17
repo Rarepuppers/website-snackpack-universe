@@ -992,7 +992,7 @@ export class PrototypeScene extends Phaser.Scene {
       moved: Math.hypot(intent.move.x, intent.move.y) > 0.1,
       evaded: intent.evasiveMovePressed || snapshot.heroState === "evading",
       dealtDamage: Object.values(snapshot.runMetrics.damageByWeapon).some((damage) => damage > 0),
-      clearedWave: snapshot.pendingDecision !== null || snapshot.waveNumber > 1,
+      clearedWave: snapshot.status === "intermission" || snapshot.waveNumber > 1,
     });
     const nextCount = completedFirstDropGoalCount(this.firstDropOnboarding);
     if (nextCount === previousCount) return;
@@ -4829,9 +4829,11 @@ function createSimulation(
     && armoryStartingWeaponId !== null
     ? [armoryStartingWeaponId]
     : undefined;
+  const params = new URLSearchParams(window.location.search);
+  // Dedicated pause and terrain previews must open directly on the requested panel.
   return new CombatSimulation({
-    quickDrop: !isDailyKey(new URLSearchParams(window.location.search).get("daily"))
-      && !readWorldObjectTheme() && !new URLSearchParams(window.location.search).has("theme"),
+    quickDrop: !isDailyKey(params.get("daily")) && !params.has("pausepreview")
+      && !readWorldObjectTheme() && !params.has("theme"),
     worldObjectTheme: readWorldObjectTheme(),
     startingWeaponCount,
     startingWeaponIds: startingWeaponIds ?? undefined,

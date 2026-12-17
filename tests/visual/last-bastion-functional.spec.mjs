@@ -2168,6 +2168,10 @@ test("landscape input preview exposes movement and roll only when requested", as
   await page.setViewportSize({width:844,height:390});
   await page.goto("/play/last-bastion/?screen=game&touch=1");
   await page.waitForFunction(() => window.__combatAccessibilityAudit);
+  // Resolve Veteran's opening choice before the movement deck takes input.
+  await page.waitForFunction(() => window.__combatDecisionOverlay?.kind === "upgrade");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !window.__combatDecisionOverlay?.kind);
   const stick = await page.locator(".touch-stick").boundingBox();
   await page.mouse.move(stick.x + stick.width/2, stick.y + stick.height/2);
   await page.mouse.down();
