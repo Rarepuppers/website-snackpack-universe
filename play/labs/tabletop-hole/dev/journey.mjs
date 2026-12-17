@@ -18,7 +18,7 @@ export function journey(TH) {
     ...source, place, model, opensAt, addTime:0, shrinkHole:true,
     groups:reduce(source.groups,ratio), fill:reduce(source.fill,ratio), ...extra
   });
-  return {...base, id:"journey-study", name:"From Crumbs to Cosmos", bonus:false, journey:true,
+  return {...base, id:"journey-study", tierLimit:TH.BALANCE.tiers, name:"From Crumbs to Cosmos", bonus:false, journey:true,
     place:"Breakfast plate", art:"breakfast", draw:plate, groups:reduce(base.groups,.85),
     layers:[
       area(counter,"Mabel’s counter","cake_board",4,.72,{shrinkHole:false}),
@@ -60,7 +60,7 @@ export function valid(game,c) {
       c.stage < 1 || c.stage > game.layers.length || !Array.isArray(c.packed) || !c.hole) return false;
   const {x,y,tier} = c.hole, area = game.layers[c.stage-1];
   if (![x,y,c.mass,c.massShift].every(Number.isFinite) || Math.abs(x)>area.w/2 || Math.abs(y)>area.h/2 ||
-      !Number.isInteger(tier) || tier < 0 || tier >= 64 || !Number.isInteger(c.sizeShift) ||
+      !Number.isInteger(tier) || tier < 0 || tier >= game.level.tierLimit || !Number.isInteger(c.sizeShift) ||
       c.sizeShift < 0 || c.sizeShift > c.stage || c.mass < 0 || c.mass > game.edibleMass ||
       !Number.isInteger(c.eaten) || c.eaten < 0) return false;
   const ids = new Set();

@@ -396,9 +396,9 @@ function revealPlace(event) {
   const place = game.layers[event.stage - 1]?.place || game.level.town?.place || worldNames[game.level.world || "bakery"];
   if (game.level.journey) {
     selectTableMusic();
-    save.journey = study.capture(game);
+    save.journey = event.checkpoint;
     if (!Array.isArray(save.journeyPlaces)) save.journeyPlaces = [];
-    save.journeyPlaces[game.stage-1] = save.journey;
+    save.journeyPlaces[event.stage-1] = save.journey;
     store();
   }
   reveal.begin(game.level.id + "/" + event.stage, view.reduceMotion.matches);
@@ -1042,7 +1042,7 @@ function start(i, mode, helped = false, checkpoint = null) {
   clearTimeout(resultsTimer);
   reveal.skip();
   levelIndex = i;
-  game = TH.createGame({ level: helped ? { ...level, time: level.time + EXTRA_TIME, helped } : level, mode, checkpoint, validate:study?.valid });
+  game = TH.createGame({ level: helped ? { ...level, time: level.time + EXTRA_TIME, helped } : level, mode, checkpoint, validate:study?.valid, capture:study?.capture });
   const L = game.level;
   if (typeof i === "number") lastTableByWorld.set(campaignWorld,i);
   if (route) lastTableByWorld.set(campaignWorld,campaignLevels().findIndex(l => l.id === route.parent));
@@ -1077,17 +1077,18 @@ function start(i, mode, helped = false, checkpoint = null) {
   const resume = inJourney && !checkpoint && study.valid(game,save.journey) ? save.journey : null;
   const entrances = inJourney && !checkpoint && Array.isArray(save.journeyPlaces)
     ? save.journeyPlaces.filter(c => study.valid(game,c) && c.stage !== resume?.stage) : [];
-  const heading = inJourney ? "Cosmic Journey · " + (game.stage+1) + "/6" : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
+  const choosing = resume || entrances.length;
+  const heading = choosing ? "Cosmic Journey" : inJourney ? "Cosmic Journey · " + (game.stage+1) + "/6" : route ? `${worldNames[campaignWorld]} · Bonus route` : L.christmas && !L.mode ? "Christmas table" : L.bonus ? "Bonus table" : L.daily ? "Daily Plate" : L.mode === "zen" ? "Zen Clear" : L.mode === "blitz" ? "Blitz arena"
     : L.campaign ? `${worldNames[campaignWorld]} · Level ${i + 1}` : worldNames[L.world] || "Bakery playtest";
-  show(`<div class="level-intro"><header class="sheet-head">
+  show(`<div class="level-intro${choosing ? " choose-place" : ""}"><header class="sheet-head">
       <span class="eyebrow">${heading}</span>
-      <h2 id="sheet-title" tabindex="-1">${L.name}</h2>
+      <h2 id="sheet-title" tabindex="-1">${choosing ? "Choose a starting place" : L.name}</h2>
     </header>
-    <div class="host-note">
+    ${choosing ? "" : `<div class="host-note">
       <img src="${L.world ? `assets/art/host_${L.world}.webp` : "assets/art/host_mabel.webp"}" alt="" width="64" height="64">
       <div><strong>${L.host}</strong><p>“${L.journey ? "Start with crumbs. When the world pulls back, eat the little place you just left!" : L.line}”</p></div>
     </div>
-    <ul class="checks objectives">${objectives(L)}</ul>
+    <ul class="checks objectives">${objectives(L)}</ul>`}
     ${entrances.length ? `<div class="journey-places">${entrances.map(c =>
       `<button class="btn" data-place="${c.stage}">${game.layers[c.stage-1].place}</button>`).join("")}</div>` : ""}
     </div>
@@ -1096,7 +1097,7 @@ function start(i, mode, helped = false, checkpoint = null) {
     ${usingTilt() ? `<p class="how" id="tilt-intro">${tilt.centred ? "Tilt ready. Double-tap the table to recenter." : "Hold steady to centre Tilt. Double-tap the table to recenter."}</p>` : ""}
     <div class="actions split">
       <button class="btn" id="back"><img class="glyph" src="assets/ui/back.webp" alt="">Back</button>
-      <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">Start</button>
+      <button class="btn primary" id="go"><img class="glyph" src="assets/ui/play.webp" alt="">${choosing ? "From plate" : "Start"}</button>
     </div></footer>`);
   $("sheet-title").focus({ preventScroll: true });
   // Learn the first neutral grip before Start, while the clock is stopped.

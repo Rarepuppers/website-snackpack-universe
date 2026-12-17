@@ -1476,7 +1476,10 @@
         g.left = Math.max(0, level.time + g.bonusTime - g.time);
       }
       g.recent.length = 0;
-      emit({ type: "stage", stage: g.stage, toast: layer.toast });
+      // A slow frame can deliver this event after the next bite. Save the entrance now.
+      const arrival = { type: "stage", stage: g.stage, toast: layer.toast };
+      if (level.journey && opts.capture) arrival.checkpoint = opts.capture(g);
+      emit(arrival);
     }
 
     function shouldOpenLayer() {
