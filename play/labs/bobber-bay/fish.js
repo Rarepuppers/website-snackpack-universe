@@ -1,0 +1,175 @@
+/* Code-built fish for phase 0: a parametric body lofted along a spine, a tail
+ * and fins from a small shape library, toy eyes, and a painted pattern in
+ * vertex colours. The swim is a wave in the vertex shader (no bones), so every
+ * fish of a species shares one geometry and one material. This is the same
+ * recipe the Blender generator will follow in phase 1 (PLAN 6.1).
+ * Geometry is built at length 1 with the head toward +x; meshes scale by the
+ * fish's length. */
+import * as THREE from "./vendor/three.module.min.js";
+
+const TAILS = {
+  fork: [[-0.04, 0.05], [-0.2, 0.2], [-0.3, 0.27], [-0.2, 0.04], [-0.17, 0], [-0.2, -0.04], [-0.3, -0.25], [-0.2, -0.18], [-0.04, -0.05]],
+  round: [[-0.03, 0.06], [-0.13, 0.15], [-0.22, 0.12], [-0.26, 0], [-0.22, -0.12], [-0.13, -0.15], [-0.03, -0.06]],
+  veil: [[-0.04, 0.06], [-0.18, 0.24], [-0.36, 0.26], [-0.5, 0.12], [-0.44, 0.0], [-0.52, -0.14], [-0.38, -0.28], [-0.18, -0.26], [-0.04, -0.06]]
+};
+
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function palette(look, rare) {
+  const c = (h) => new THREE.Color(h);
+  const p = { body: c(look.body), belly: c(look.belly), accent: c(look.accent) };
+  if (rare) {
+    // Rare colour: a shifted, brighter palette. Cheap to make, fun to find.
+    for (const k of ["body", "accent"]) {
+      const hsl = {}; p[k].getHSL(hsl);
+      p[k].setHSL((hsl.h + 0.52) % 1, Math.min(1, hsl.s * 1.1 + 0.25), Math.min(0.72, hsl.l * 0.9 + 0.12));
+    }
+    p.belly.lerp(c("#fff4fb"), 0.5);
+  }
+  return p;
+}
+
+function paint(look, p, x, yn, zs, out) {
+  out.copy(p.belly).lerp(p.body, smooth(-0.55, 0.15, yn));
+  const s = look.seed || 0;
+  let a = 0;
+  switch (look.pattern) {
+    case "stripe": a = Math.abs(yn - 0.05) < 0.14 && x < 0.36 ? 0.85 : 0; break;
+    case "bars": a = yn > -0.35 && Math.sin(x * 36 + 1) > 0.45 && x < 0.3 && x > -0.38 ? 0.8 : 0; break;
+    case "scales": out.multiplyScalar(Math.sin(x * 70) * Math.sin(yn * 11 + zs * 3) > 0.35 ? 0.86 : 1); break;
+    case "spot": a = Math.hypot(x - 0.16, (yn - 0.35) * 0.5) < 0.07 ? 1 : 0; break;
+    case "patches": {
+      const n = Math.sin(x * 10 + s) * Math.sin(yn * 3.6 + zs * 1.7 + s * 2) + 0.55 * Math.sin(x * 23 + zs * 4 + s);
+      a = (n > 0.32 && x < 0.44 && yn > -0.5) || (x > 0.33 && yn > 0.3 && zs > -0.2) ? 1 : 0; break;
+    }
+    case "spots": a = Math.sin(x * 85 + s) * Math.sin(yn * 26 + zs * 19) > 0.78 && yn > -0.4 ? 0.9 : 0; break;
+    case "moss": a = yn > 0.3 && Math.sin(x * 30) * Math.sin(zs * 9 + x * 13) > -0.2 ? 0.7 : 0; break;
+  }
+  if (a) out.lerp(p.accent, a);
+  if (x > 0.38) out.lerp(p.belly, 0.08); // a lighter face reads as a cheek
+}
+
+class Builder {
+  constructor() { this.pos = []; this.nor = []; this.col = []; }
+  tri(a, b, c, na, nb, nc, ca, cb, cc) {
+    this.pos.push(...a, ...b, ...c); this.nor.push(...na, ...nb, ...nc);
+    this.col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cc.r, cc.g, cc.b);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+export function buildFishGeometry(look, rare) {
+  const p = palette(look, rare), B = new Builder();
+  const depth = look.depth, N = 22, M = 14, x0 = -0.42, x1 = 0.5;
+  const ring = [];
+  const col = new THREE.Color();
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, x = x0 + (x1 - x0) * u;
+    // Blunt nose, deep shoulders, slim tail stem.
+    const h = Math.max(0.03, depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85) * (u > 0.92 ? 1 - (u - 0.92) * 4 : 1));
+    const cy = -0.06 * depth * Math.sin(Math.PI * u);
+    const w = h * 0.56;
+    const r = [];
+    for (let j = 0; j < M; j++) {
+      const a = (j / M) * Math.PI * 2, yn = Math.sin(a), zs = Math.cos(a);
+      const P = [x, cy + yn * h * 0.5, zs * w * 0.5];
+      const n = new THREE.Vector3(0, yn / Math.max(0.01, h), zs / Math.max(0.01, w)).normalize();
+      paint(look, p, x, yn, zs, col);
+      r.push({ P, n: [n.x, n.y, n.z], c: col.clone() });
+    }
+    ring.push(r);
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    const a = ring[i][j], b = ring[i + 1][j], c = ring[i + 1][(j + 1) % M], d = ring[i][(j + 1) % M];
+    B.tri(a.P, b.P, c.P, a.n, b.n, c.n, a.c, b.c, c.c);
+    B.tri(a.P, c.P, d.P, a.n, c.n, d.n, a.c, c.c, d.c);
+  }
+  // Nose cap.
+  const tip = [x1 + 0.005, ring[N][0].P[1], 0], tipC = ring[N][0].c;
+  for (let j = 0; j < M; j++) { const a = ring[N][j], b = ring[N][(j + 1) % M]; B.tri(a.P, tip, b.P, a.n, [1, 0, 0], b.n, a.c, tipC, b.c); }
+
+  const fin = (pts, ox, oy, sx, sy, colour, z = 0) => {
+    const n = [0, 0, 1], root = [ox, oy, z];
+    const cr = colour.clone().lerp(p.body, 0.4);
+    for (let k = 0; k < pts.length - 1; k++) {
+      const A = [ox + pts[k][0] * sx, oy + pts[k][1] * sy, z], Bp = [ox + pts[k + 1][0] * sx, oy + pts[k + 1][1] * sy, z];
+      B.tri(root, A, Bp, n, n, n, cr, colour, colour);
+    }
+  };
+  const finCol = p.accent.clone().lerp(p.body, look.pattern === "patches" ? 0.6 : 0.25).lerp(new THREE.Color("#ffffff"), 0.12);
+  const ts = depth / 0.34;
+  fin(TAILS[look.tail] || TAILS.fork, x0 + 0.02, 0, 1, ts, finCol);
+  // Dorsal fin follows the back.
+  const top = (x) => { const u = (x - x0) / (x1 - x0); return -0.06 * depth * Math.sin(Math.PI * u) + 0.5 * depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85); };
+  const dx0 = look.tail === "veil" ? -0.2 : -0.1, dx1 = 0.2, dh = 0.11 * ts + 0.03;
+  const dors = [];
+  for (let k = 0; k <= 6; k++) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x, top(x) - 0.01]); }
+  for (let k = 6; k >= 0; k--) { const x = dx0 + (dx1 - dx0) * (k / 6); dors.push([x - 0.06, top(x) + dh * Math.sin(Math.PI * Math.pow(k / 6, 0.7))]); }
+  const n = [0, 0, 1];
+  for (let k = 0; k < 6; k++) {
+    const a = dors[k], b = dors[k + 1], c = dors[12 - k - 1], d = dors[12 - k];
+    B.tri([a[0], a[1], 0], [b[0], b[1], 0], [c[0], c[1], 0], n, n, n, p.body, p.body, finCol);
+    B.tri([a[0], a[1], 0], [c[0], c[1], 0], [d[0], d[1], 0], n, n, n, p.body, finCol, finCol);
+  }
+  // Belly fin and side fins.
+  fin([[0.0, 0], [-0.05, -0.1], [-0.13, -0.08], [-0.1, 0]], 0.06, -0.42 * depth, 1, ts, finCol);
+  for (const side of [1, -1]) fin([[0, 0.02], [-0.12, -0.03], [-0.13, -0.09], [0, -0.03]], 0.26, -0.08 * depth, 1, ts, finCol, side * depth * 0.2);
+
+  // Toy eyes: a dark ball with a white catchlight.
+  const eyeR = Math.min(0.07, 0.025 + depth * 0.09), ex = 0.36, ey = 0.12 * depth;
+  const ball = (cx, cy, cz, r, c) => {
+    const S = 8, R = 6;
+    const v = (i, j) => { const th = (i / S) * Math.PI * 2, ph = (j / R) * Math.PI; return [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)]; };
+    for (let i = 0; i < S; i++) for (let j = 0; j < R; j++) {
+      const a = v(i, j), b = v(i + 1, j), c2 = v(i + 1, j + 1), d = v(i, j + 1);
+      const P = (q) => [cx + q[0] * r, cy + q[1] * r, cz + q[2] * r];
+      B.tri(P(a), P(c2), P(b), a, c2, b, c, c, c); B.tri(P(a), P(d), P(c2), a, d, c2, c, c, c);
+    }
+  };
+  const halfW = (x) => { const u = (x - x0) / (x1 - x0); return 0.28 * depth * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.85); };
+  for (const side of [1, -1]) {
+    const z = side * (halfW(ex) * 0.82);
+    ball(ex, ey, z, eyeR, new THREE.Color("#1d2326"));
+    ball(ex + eyeR * 0.35, ey + eyeR * 0.4, z + side * eyeR * 0.75, eyeR * 0.32, new THREE.Color("#ffffff"));
+  }
+  if (look.whiskers) {
+    for (const side of [1, -1]) {
+      const z = side * 0.03, c = p.accent.clone().lerp(new THREE.Color("#222"), 0.4);
+      B.tri([0.48, -0.02, z], [0.62, -0.12, z * 3], [0.48, -0.04, z], n, n, n, c, c, c);
+      B.tri([0.46, -0.06, z], [0.56, -0.2, z * 3], [0.46, -0.08, z], n, n, n, c, c, c);
+    }
+  }
+  return B.geometry();
+}
+
+/* Shared swim shader. uTime is shared; rate and amplitude are per species;
+ * each fish gets its own phase from where it is in the world. */
+export const swimTime = { value: 0 };
+
+export function swimMaterial(o = {}) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
+  const u = { uTime: swimTime, uRate: { value: o.rate || 6 }, uAmp: { value: o.amp || 0.06 }, uRim: { value: new THREE.Color(o.rim || "#cfefff") }, uGlow: { value: o.glow || 0 } };
+  m.userData.u = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = "uniform float uTime, uRate, uAmp;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      float tw = clamp(0.42 - position.x, 0.0, 1.0);
+      float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].y * 1.7;
+      float wv = sin(position.x * 7.0 - uTime * uRate + ph);
+      transformed.z += wv * uAmp * (0.25 + 2.2 * tw * tw);
+      transformed.z += sin(uTime * uRate * 0.5 + ph) * uAmp * 0.25 * position.x;`);
+    sh.fragmentShader = "uniform vec3 uRim; uniform float uGlow;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
+      float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
+      outgoingLight += uRim * fr * 0.55 + diffuseColor.rgb * uGlow;
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => "bb-swim";
+  return m;
+}
