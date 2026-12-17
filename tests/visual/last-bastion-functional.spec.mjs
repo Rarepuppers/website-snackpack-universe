@@ -384,6 +384,11 @@ test("event results require a fresh confirmation and block underlying choices", 
 
 test("combat audio settings control the live output and encounter retry stops old voices", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
+  await page.route("**/play/last-bastion/game-assets/game.js",async route=>{
+    const response=await route.fetch(), body=await response.text(), hook=/postBoot:([\w$]+)=>\{/g;
+    expect([...body.matchAll(hook)]).toHaveLength(1);
+    await route.fulfill({response,body:body.replace(hook,(match,arg)=>`${match}window.__qaGame=${arg};`)});
+  });
   await page.addInitScript(() => {
     const Native = window.AudioContext;
     window.__audioProbe = [];
@@ -401,10 +406,19 @@ test("combat audio settings control the live output and encounter retry stops ol
       }
       track(node) {
         this.probe.sources++; const stop = node.stop.bind(node);
-        node.stop = (...args) => { this.probe.stops++; return stop(...args); }; return node;
+        node.stop = (...args) => {
+          this.probe.stops++;
+          if (node === window.__retryVoice) window.__retryStop = args[0] - this.currentTime;
+          return stop(...args);
+        };
+        return node;
       }
       createBufferSource() { return this.track(super.createBufferSource()); }
-      createOscillator() { return this.track(super.createOscillator()); }
+      createOscillator() {
+        const node = this.track(super.createOscillator());
+        if (window.__markRetryVoice) window.__retryVoice = node;
+        return node;
+      }
     };
   });
   await page.goto("/play/last-bastion/?screen=game&scenario=weapon-review&loadout=bulwark&sound=1");
@@ -428,15 +442,23 @@ test("combat audio settings control the live output and encounter retry stops ol
   await page.waitForFunction(() => window.__combatPauseMode === "root");
   await page.keyboard.press("Escape", { delay: 80 }); // Resume and create fresh voices for retry.
   await page.waitForFunction(() => !window.__combatAccessibilityAudit.paused);
-  await page.waitForTimeout(300);
   await page.mouse.click(850, 25, { delay: 80 });
   await page.waitForFunction(() => window.__combatAccessibilityAudit.paused);
-  const stops = await page.evaluate(() => window.__audioProbe.filter(p => p.outputs.some(n => n.liveOutput)).reduce((sum,p) => sum+p.stops,0));
+  // A short weapon sample can finish before the confirmation opens on slow runners.
+  // Track one long, quiet voice through the real synth and require that exact voice to stop.
+  const scheduled = await page.evaluate(() => {
+    const scene = window.__qaGame.scene.getScenes(true).find(s => s.synth && s.simulation);
+    window.__markRetryVoice = true;
+    scene.synth.play({id:"qa-retry", oscillator:"sine", frequencyHz:220, volume:.001, durationSeconds:30});
+    window.__markRetryVoice = false;
+    return window.__retryStop;
+  });
+  expect(scheduled).toBeGreaterThan(29);
   await page.mouse.click(480, 255, { delay: 80 });
   await page.waitForFunction(() => window.__combatPauseMode === "confirm-restart");
   await page.mouse.click(480, 164, { delay: 80 });
   await page.waitForFunction(() => window.__combatAccessibilityAudit.paused === false);
-  await page.waitForFunction(count => window.__audioProbe.filter(p => p.outputs.some(n => n.liveOutput)).reduce((sum,p) => sum+p.stops,0) > count, stops);
+  await expect.poll(() => page.evaluate(() => window.__retryStop)).toBeLessThan(.05);
   await expect.poll(output).toEqual([0.25]);
 });
 
