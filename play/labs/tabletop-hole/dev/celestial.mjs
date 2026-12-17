@@ -7,13 +7,26 @@ export const celestial=(i,k,r)=>({raw:T,shape})=>{
     g.rotateX(rx);g.rotateZ(rz);g.translate(x,y,z);g.scale(r,r,r);
     shape(g,c);
   }
-  const bead=(x,y,z,s,c)=>add(new T.IcosahedronGeometry(s,0),c,x,y,z);
-  const sphere=(x,y,z,s,c,sy=1)=>add(new T.SphereGeometry(s,20,12).scale(1,sy,1),c,x,y,z);
+  // Hundreds of tiny stars share one position/colour buffer. Their silhouettes
+  // are only a few pixels wide, so use eight facets and radial normals.
+  const stars=[],tints=[],normals=[];
+  function bead(x,y,z,s,c) {
+    const tint=new T.Color(c);
+    const vertex=(u,v,w)=>{
+      stars.push((x+u*s)*r,(y+v*s)*r,(z+w*s)*r);
+      normals.push(u,v,w);tints.push(tint.r,tint.g,tint.b);
+    };
+    for(const side of [-1,1]) for(let n=0;n<4;n++) {
+      const a=n*Math.PI/2,b=a-side*Math.PI/2;
+      vertex(0,side,0);vertex(cos(a),0,sin(a));vertex(cos(b),0,sin(b));
+    }
+  }
+  const sphere=(x,y,z,s,c,sy=1)=>add(new T.SphereGeometry(s,s<.36?12:20,s<.36?8:12).scale(1,sy,1),c,x,y,z);
   const hoop=(s,t,c,angle=.34,y=.84)=>add(new T.TorusGeometry(s,t,6,64),c,0,y,0,Math.PI/2+angle);
   const box=(x,y,z,w,h,d,c)=>add(new T.BoxGeometry(w,h,d),c,x,y,z);
-  const vein=(points,w,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length*2,w,5,false),c);
+  const vein=(points,w,c)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length>20?points.length:points.length*2,w,5,false),c);
   function globe(size,paint,rough=0) {
-    const geo=new T.SphereGeometry(size,48,32).rotateX(Math.PI/2),pos=geo.attributes.position;
+    const geo=new T.SphereGeometry(size,k===0?28:48,k===0?18:32).rotateX(Math.PI/2),pos=geo.attributes.position;
     const colors=[],color=new T.Color();
     for(let n=0;n<pos.count;n++) {
       const x=pos.getX(n)/size,y=pos.getY(n)/size,z=pos.getZ(n)/size;
@@ -198,5 +211,11 @@ export const celestial=(i,k,r)=>({raw:T,shape})=>{
   } else {
     spiral(0,0,1,[cyan,lilac,"#ff8bc7",gold][k],k===3?4:3);
     if(k===3) hoop(1,.025,cream,.24,.52);
+  }
+  if(stars.length){
+    const g=new T.BufferGeometry();
+    for(const [key,data] of [["position",stars],["normal",normals],["color",tints]])
+      g.setAttribute(key,new T.Float32BufferAttribute(data,3));
+    shape(g,null);
   }
 };
