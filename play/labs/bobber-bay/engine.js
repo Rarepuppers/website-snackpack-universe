@@ -286,6 +286,16 @@
     { id: "lantern", name: "Paper Lantern", colours: ["#c8504a", "#ffe3a0"], water: "lantern" },
     { id: "deep", name: "Moonstone", colours: ["#6a4fd0", "#cfe8ff"], water: "deep" }
   ];
+  /* Photo frames for tank photos: Cream is free, each water's frame comes
+   * with its finished Guide (with the bobber). Drawn in code for now. */
+  var FRAMES = [
+    { id: "cream", name: "Cream", colours: ["#fff7e8", "#23383d"] },
+    { id: "lily", name: "Lily Pad", colours: ["#8fc46a", "#2f5a24"], water: "lily" },
+    { id: "kelp", name: "Driftwood", colours: ["#b98a5a", "#fff2dc"], water: "kelp" },
+    { id: "lantern", name: "Paper Lantern", colours: ["#b8433e", "#ffe3a0"], water: "lantern" },
+    { id: "deep", name: "Starlight", colours: ["#1c1a48", "#cfe8ff"], water: "deep" }
+  ];
+  var FRAME_BY_ID = {}; FRAMES.forEach(function (f) { FRAME_BY_ID[f.id] = f; });
   var DAILY_REWARDS = { 3: "clams", 7: "bow", 14: "bonsai" };
 
   function mulberry32(a) {
@@ -627,24 +637,26 @@
     return null;
   }
 
-  /* Saves. v1 was the phase 0 prototype (Lily Pond only). Migration keeps
-   * every fish, pearl and relic and never loses line reach. */
+  /* Saves. v1 was the phase 0 prototype (Lily Pond only); v2 the phase 2
+   * build; v3 adds photo frames and the steering, motion, text and tips
+   * settings. Migration keeps every fish, pearl and relic and never loses
+   * line reach. */
   function freshSave() {
     var tanks = {};
     TANKS.forEach(function (t) { var deco = []; for (var i = 0; i < t.spots; i++) deco.push(null); tanks[t.id] = { fish: [], deco: deco }; });
     return {
-      v: 2, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
+      v: 3, savedAt: 0, pearls: 0, up: { line: 0, hook: 0, lantern: 0 },
       lures: { plain: 1 }, lure: "plain", water: "lily", weather: "clear",
       guide: {}, relics: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
-      bobbers: { classic: 1 }, bobber: "classic", done: {},
+      bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
-      casts: 0, settings: { sound: true, buzz: true, quality: "auto" }
+      casts: 0, settings: { sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
   function migrateSave(s) {
     var out = freshSave();
     if (!s || typeof s !== "object") return out;
-    if (s.v === 2) {
+    if (s.v === 2 || s.v === 3) {
       for (var k in out) if (s[k] !== undefined && s[k] !== null) out[k] = s[k];
       // Tolerate partial objects from older v2 builds.
       var fresh = freshSave();
@@ -661,6 +673,13 @@
       out.settings = Object.assign(fresh.settings, out.settings);
       out.daily = Object.assign(fresh.daily, out.daily); out.day = Object.assign(fresh.day, out.day);
       out.pearls = Math.max(0, out.pearls | 0);
+      // v2 had no frames: a finished Guide earns its frame either way.
+      out.frames = Object.assign({ cream: 1 }, out.frames);
+      WATERS.forEach(function (w) { if (out.done[w.id]) out.frames[w.id] = 1; });
+      if (!out.frames[out.frame]) out.frame = "cream";
+      // An older save with no tips setting has played: no need for the tutorial.
+      if (s.v === 2 && out.casts >= 3) out.settings.tips = false;
+      out.v = 3;
       return out;
     }
     // v1 (phase 0 prototype).
@@ -673,6 +692,7 @@
     out.tanks.bowl.fish = (s.bowl || []).slice(0, 5);
     out.casts = s.casts | 0;
     out.settings.sound = s.sound !== false; out.settings.buzz = s.buzz !== false;
+    if (out.casts >= 3) out.settings.tips = false;
     return out;
   }
   function guideCount(save, water) {
@@ -689,7 +709,7 @@
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
     SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,
-    DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, DAILY_REWARDS: DAILY_REWARDS,
+    DECOS: DECOS, DECO_BY_ID: DECO_BY_ID, RELIC_DECO: RELIC_DECO, BOBBERS: BOBBERS, FRAMES: FRAMES, FRAME_BY_ID: FRAME_BY_ID, DAILY_REWARDS: DAILY_REWARDS,
     createCast: createCast, step: step, botInput: botInput, fishValue: fishValue, visible: visible,
     castValue: castValue, lineDepth: lineDepth, slots: slots, lanternRadius: lanternRadius, reach: reach,
     upgradeCost: upgradeCost, upgradeNeedsFull: upgradeNeedsFull, matchesOrder: matchesOrder, orderOf: orderOf,

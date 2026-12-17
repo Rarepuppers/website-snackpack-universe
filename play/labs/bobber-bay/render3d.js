@@ -278,7 +278,9 @@ export function createRenderer(canvas, opts = {}) {
   const bursts = new THREE.Points(burstGeo, new THREE.PointsMaterial({ color: col("#ffffff"), size: 0.16, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
   bursts.frustumCulled = false; bursts.renderOrder = 950; pond.add(bursts);
   let burstNext = 0;
+  let calm = false;
   function burst(x, y, n = 18, speed = 2.5, up = 0) {
+    if (calm) { n = Math.ceil(n / 3); speed *= 0.6; }
     for (let i = 0; i < n; i++) {
       const k = burstNext++ % BURST, a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.8);
       burstPos[k * 3] = x; burstPos[k * 3 + 1] = y; burstPos[k * 3 + 2] = 0.3;
@@ -494,7 +496,7 @@ export function createRenderer(canvas, opts = {}) {
     for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) bars.setMatrixAt(n++, m4.compose(v3.set(x, bottom + h / 2, z), q.identity(), s3.set(t, h, t)));
     g.add(wIn, wTop, glass, bars);
     if (extra) extra(g, { w, h, d, bottom, top });
-    return { group: g, floorY: bottom + 0.15, waterY: wl, glass, size: [w, d],
+    return { group: g, floorY: bottom + 0.15, waterY: wl, glass, size: [w, d], surf: { w: w - 0.08, d: d - 0.08 },
       inside: (p, m) => Math.abs(p.x) < w / 2 - m && Math.abs(p.z) < d / 2 - m && p.y < wl - 0.15 && p.y > bottom + 0.35 + m * 0.3,
       spots: (k) => Array.from({ length: k }, (_, i) => [(-0.5 + (i + 0.5) / k) * (w - 0.9), (i % 2 ? -0.25 : 0.2) * d]),
       floor: { w: w - 0.2, d: d - 0.2 }, fit: Math.max(w * 1.25, h * 1.9) + 4, half: [w / 2 + 0.3, h / 2 + 0.5, d / 2] };
@@ -506,7 +508,7 @@ export function createRenderer(canvas, opts = {}) {
     const WY = (R - 0.05) * Math.cos(1.0);
     const wTop = new THREE.Mesh(new THREE.CircleGeometry((R - 0.05) * Math.sin(1.0), 40), waterTopMat); wTop.rotation.x = -Math.PI / 2; wTop.position.y = WY;
     g.add(wIn, wTop, glass); g.position.y = 0.05;
-    return { group: g, floorY: -R * 0.84, waterY: WY, glass, size: [2.8, 2.8],
+    return { group: g, floorY: -R * 0.84, waterY: WY, glass, size: [2.8, 2.8], surf: { r: (R - 0.05) * Math.sin(1.0) },
       inside: (p, m) => p.length() < R - m && p.y < WY - 0.15 && p.y > -R * 0.72,
       spots: (k) => [[-0.9, -0.4], [0.85, 0.25], [0.1, -0.9]].slice(0, k), floor: { r: 1.45 }, fit: 10.5, half: [R - 0.4, R, 0] };
   }
@@ -522,7 +524,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     const base = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.2, R + 0.3, 0.35, 32), std("#1e1a2e", { roughness: 0.4 })); base.position.y = bottom - 0.12;
     g.add(base, wIn, wTop, glass);
-    return { group: g, floorY: bottom + 0.15, waterY: WY, glass, neon, size: [3.6, 3.6],
+    return { group: g, floorY: bottom + 0.15, waterY: WY, glass, neon, size: [3.6, 3.6], surf: { r: R - 0.05 },
       inside: (p, m) => Math.hypot(p.x, p.z) < R - m && p.y < WY - 0.15 && p.y > bottom + 0.35 + m * 0.3,
       spots: (k) => Array.from({ length: k }, (_, i) => { const a = i / k * Math.PI * 2 + 0.4; return [Math.cos(a) * 1.3, Math.sin(a) * 1.3]; }),
       floor: { r: R - 0.15 }, fit: 12, half: [R + 0.3, H / 2 + 0.3, R] };
@@ -594,7 +596,9 @@ export function createRenderer(canvas, opts = {}) {
       gravel.setMatrixAt(i, m4.compose(v3, q.setFromEuler(e.set(rand() * 3, rand() * 3, 0)), s3.setScalar(0.7 + rand() * 0.7)));
       gravel.setColorAt(i, cols[i % 5]);
     }
-    shape.group.add(gravel, flakes);
+    shape.group.add(gravel, flakes, ringGroup);
+    ringGroup.position.y = shape.waterY + 0.02;
+    for (const r of rings) { r.life = 0; r.m.visible = false; }
     waterInMat.color.set(id === "abyss" ? "#2a2a6a" : id === "zen" ? "#a8d8c8" : "#6cc3c0");
     room.background.set(id === "abyss" ? "#2a2440" : "#f3dcb8");
     wallMat.color.set(id === "abyss" ? "#3a3456" : "#efd6b0");
@@ -636,6 +640,37 @@ export function createRenderer(canvas, opts = {}) {
     }
     if (hitFish >= 0) tankFish[hitFish].spin = 1;
     return { glass: !!hit, fish: hitFish };
+  }
+  /* Surface ripples: drag on the water top. Rings spread and fade, and the
+   * fish rise to look (curious ones first). */
+  const rings = [], ringGroup = new THREE.Group();
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40), new THREE.MeshBasicMaterial({ color: col("#ffffff"), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; ringGroup.add(m); rings.push({ m, life: 0 });
+  }
+  let ringNext = 0;
+  // The water top is seen almost edge-on, so the hit test uses a band around
+  // the waterline on a vertical plane through the tank, facing the camera.
+  const surfPlane = new THREE.Plane(), surfHit = new THREE.Vector3(), surfN = new THREE.Vector3();
+  function ripple(ndcX, ndcY) {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(ndcX, ndcY), tankCam);
+    surfN.set(tankCam.position.x, 0, tankCam.position.z).normalize();
+    surfPlane.setFromNormalAndCoplanarPoint(surfN, v3.set(0, 0, 0));
+    if (!ray.ray.intersectPlane(surfPlane, surfHit)) return false;
+    const wy = shape.group.position.y + shape.waterY, s = shape.surf, half = s.r || s.w / 2;
+    if (Math.abs(surfHit.y - wy) > 0.32 || Math.hypot(surfHit.x, surfHit.z) > half) return false;
+    const x = surfHit.x, z = surfHit.z;
+    const k = s.r ? Math.min(1, (s.r - 0.15) / Math.max(0.01, Math.hypot(x, z))) : 1;
+    const px = s.r ? x * k : THREE.MathUtils.clamp(x, -s.w / 2 + 0.15, s.w / 2 - 0.15), pz = s.r ? z * k : THREE.MathUtils.clamp(z, -s.d / 2 + 0.15, s.d / 2 - 0.15);
+    const r = rings[ringNext++ % rings.length];
+    r.life = 1; r.m.visible = true; r.m.position.set(px, 0, pz);
+    for (const f of tankFish) {
+      if (f.pers.id !== "curious" && f.pers.id !== "showoff" && Math.random() < 0.35) continue;
+      f.target.set(px + (Math.random() - 0.5) * 0.6, shape.waterY - 0.45 - Math.random() * 0.3, pz + (Math.random() - 0.5) * 0.4);
+      if (!shape.inside(f.target, 0.3)) f.target.set(px * 0.6, shape.waterY - 0.6, pz * 0.6);
+      f.t = 3;
+    }
+    return true;
   }
   function feed() {
     for (let i = 0; i < 10; i++) {
@@ -790,11 +825,19 @@ export function createRenderer(canvas, opts = {}) {
     // Fit the whole tank: height in landscape, width in portrait.
     const tv = Math.tan(THREE.MathUtils.degToRad(tankCam.fov / 2));
     const fit = Math.max(shape.fit, (shape.half[0] + 0.45) / (tv * tankCam.aspect) + shape.half[2], (shape.half[1] + 1.1) / tv + shape.half[2]);
-    tankCam.position.set(Math.sin(tankYaw) * fit, 1.6, Math.cos(tankYaw) * fit);
+    // Sit a little above the waterline so the surface (and its ripples) reads.
+    const camY = Math.max(1.6, shape.group.position.y + shape.waterY + 1.1);
+    tankCam.position.set(Math.sin(tankYaw) * fit, camY, Math.cos(tankYaw) * fit);
     tankCam.lookAt(0, -0.2, 0);
     if (shape.neon) shape.neon.forEach((r, i) => r.material.color.setHSL((t * 0.05 + i * 0.5) % 1, 1, 0.55));
     for (let i = 0; i < FLAKES; i++) { if (flakePos[i * 3 + 1] > -50) { flakePos[i * 3 + 1] -= flakeVel[i] * dt; if (flakePos[i * 3 + 1] < shape.floorY + 0.1) flakePos[i * 3 + 1] = -99; } }
     flakeGeo.attributes.position.needsUpdate = true;
+    for (const r of rings) {
+      if (r.life <= 0) continue;
+      r.life = Math.max(0, r.life - dt * 0.8);
+      const a = 1 - r.life; r.m.scale.setScalar(0.15 + a * 0.95); r.m.material.opacity = Math.min(1, r.life * 1.3);
+      if (r.life <= 0) r.m.visible = false;
+    }
     const [sw, sd] = shape.size;
     for (const f of tankFish) {
       f.t -= dt;
@@ -858,8 +901,9 @@ export function createRenderer(canvas, opts = {}) {
   setWater("lily", "clear");
   setTank("bowl", [], []);
   return {
-    renderer, resize, pxPerMetre, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, photo,
-    shake(v) { shake = Math.max(shake, v); },
+    renderer, resize, pxPerMetre, setCast, setWater, setBobber, setTank, burst, thumb, feed, tankTap, ripple, photo,
+    shake(v) { if (!calm) shake = Math.max(shake, v); },
+    setCalm(v) { calm = !!v; if (calm) shake = 0; },
     setRelax(v) { relax = v; },
     yaw(d) { if (!relax) tankYaw = THREE.MathUtils.clamp(tankYaw + d, -0.6, 0.6); },
     renderPond, renderTank, ROD_TIP,
