@@ -934,6 +934,29 @@ export class View {
     this.camX = game.hole.x; this.camZ = game.hole.y;
     if (L.parent && this.wide) { this.camH = L.tray ? 10.7 : 11.95; this.camX = .52; this.camZ = 0; }
 
+    // The atlas and globe normally introduce new GPU programs mid-reveal.
+    // Prime just those variants during the full journey intro. Some mobile
+    // drivers defer pipeline creation until the first draw, even after compile().
+    this.journeyPrimer = null;
+    if (game.level.journey && game.layers.some(layer=>layer.sky)) {
+      const group = new THREE.Group();
+      const white = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+      white.colorSpace = THREE.SRGBColorSpace;
+      white.needsUpdate = true;
+      const plane = new THREE.PlaneGeometry(1,1);
+      const floor = new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:white,
+        stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
+      const globe = new THREE.InstancedMesh(plane,new THREE.MeshLambertMaterial({map:white}),1);
+      // Outside the clip volume. Retain material references until the table
+      // is disposed so the program cache survives the approach to Earth.
+      group.position.set(0,-10000,0);
+      floor.frustumCulled = globe.frustumCulled = false;
+      group.add(floor,globe);
+      this.root.add(group);
+      this.journeyPrimer = group;
+      floor.material.addEventListener("dispose",()=>white.dispose());
+    }
+
     // Compile every shader now, so the first swallow does not hitch.
     this.renderer.compile(this.scene, this.camera);
   }
@@ -986,6 +1009,8 @@ export class View {
         const map=new THREE.TextureLoader().load(assetURL(PROPS[type].surface),texture=>{
           if (retired) return;
           texture.colorSpace=THREE.SRGBColorSpace;
+          texture.generateMipmaps=false;
+          texture.minFilter=THREE.LinearFilter;
           mat.map=texture;
           mat.vertexColors=false;
           mat.needsUpdate=true;
@@ -1580,6 +1605,10 @@ export class View {
       this.sun.position.set(this.camX - H * 0.5, H * 2 + 6, this.camZ + H * 0.7);
     }
     this.renderer.render(this.scene, this.camera);
+    if (this.journeyPrimer) {
+      this.journeyPrimer.visible=false;
+      this.journeyPrimer=null;
+    }
     return blocked;
   }
 }
