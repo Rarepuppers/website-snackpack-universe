@@ -1,3 +1,4 @@
+import {dropArena, dropWave, quickDropDamage} from "./QuickDrop";
 import { restoreCarriedWeaponStash } from "../equipment/CarriedWeaponStash";
 import { QUICK_DROP_WAVES } from "../run/DailyDrop";
 import type { PlayerIntent } from "../input/PlayerIntent";
@@ -222,6 +223,7 @@ import {
   planExperienceAward,
   planHeroLevelGrowth,
   planLevelStatGrant,
+  planLevelStatDecision,
   planLevelUpAdvance,
   planLevelUpChoice,
   planUpgradeDecision,
@@ -1503,6 +1505,7 @@ interface EliteRewardState {
 export interface CombatSimulationOptions {
   widthMetres?: number;
   heightMetres?: number;
+  quickDrop?: boolean;
   autoStartWaves?: boolean;
   seed?: number;
   startingWeaponCount?: number;
@@ -1743,9 +1746,14 @@ const GRAVITY_PULSE_DURATION_SECONDS = 0.35;
 const GRAVITY_PULSE_PULL_SPEED_METRES_PER_SECOND = 5;
 
 export class CombatSimulation {
-  readonly widthMetres: number;
-  readonly heightMetres: number;
-  readonly arena: Readonly<ArenaDefinition>;
+  readonly dropSeed: number | null;
+  private rewardScale = 1;
+  private playerLead = { x:0, y:0 };
+  private bossBurstRemaining = 0;
+  private dropScrapCarry = 0;
+  widthMetres: number;
+  heightMetres: number;
+  arena: Readonly<ArenaDefinition>;
 
   private readonly hero: HeroDefinition;
   private readonly heroMotion: HeroMotionController;
@@ -1974,7 +1982,8 @@ export class CombatSimulation {
     this.playerShield = this.hero.defence.maxShield;
     this.playerMaxHealth = Math.round(this.hero.baseMaxHealth);
     this.playerHealth = this.playerMaxHealth;
-    this.arena = options.arena ?? furnishArena(BASTION_ARENA, options);
+    this.dropSeed = options.quickDrop && !options.expeditionEncounter && !options.scenario && !options.stressProfile && !options.arena ? options.seed ?? 0 : null;
+    this.arena = this.dropSeed !== null ? dropArena(this.dropSeed,0) : options.arena ?? furnishArena(BASTION_ARENA, options);
     this.seedWorldInteractions();
     this.widthMetres = options.widthMetres ?? this.arena.widthMetres;
     this.heightMetres = options.heightMetres ?? this.arena.heightMetres;
@@ -2097,6 +2106,8 @@ export class CombatSimulation {
       ? createWeaponLoadout(carriedWeaponIds)
       : options.startingWeaponIds
       ? createWeaponLoadout(options.startingWeaponIds)
+      : this.dropSeed !== null && this.hero.id === "tactician" && (options.startingWeaponCount ?? 1) === 1
+      ? createWeaponLoadout([heroStartingWeaponId,"arc-carbine"])
       : options.armoryChoice && !signature ? createWeaponLoadout([options.armoryChoice])
       : createWeaponLoadout(Array.from(
         { length: clampWeaponCount(options.startingWeaponCount ?? 1) },
@@ -2126,6 +2137,7 @@ export class CombatSimulation {
     } else if (this.perkModifiers.startingLevel > 1) {
       this.level = this.perkModifiers.startingLevel;
       this.applyLevelGrowth();
+      this.playerHealth = this.playerMaxHealth;
     }
     // Committed transformation path effects (Phase 3) + item armour (Brotato
     // overhaul), applied once on top of whichever base defence/health the branch
@@ -2166,6 +2178,11 @@ export class CombatSimulation {
       }
     } else if (this.wavesEnabled) {
       this.beginWave(0);
+      if (this.dropSeed !== null && !options.startingBuild && this.perkModifiers.startingLevel > 1) {
+        const opening = planUpgradeDecision({ level:this.level, upgradeLevels:this.upgradeLevels,
+          slotCapacity:this.upgradeSlotCapacity }) ?? planLevelStatDecision({ level:this.level });
+        this.decisionQueue.push({...opening, title: (this.level===2?"VETERAN":"VANGUARD")+"  /  LEVEL "+this.level+"  /  CHOOSE ONE"});
+      }
     }
   }
 
@@ -2197,6 +2214,10 @@ export class CombatSimulation {
     this.updateAssaultMomentum(delta);
     this.updateTacticianDesignations(delta);
     this.updateArtifactTimers(delta);
+    if(this.dropSeed !== null){
+      this.playerLead = intent.move;
+      this.bossBurstRemaining = Math.max(0,this.bossBurstRemaining-delta*32);
+    }
     this.updateBuffs(delta);
     this.updateRegeneration(delta);
     this.updateShieldRecharge(delta);
@@ -2280,11 +2301,12 @@ export class CombatSimulation {
           // Beam and orbit-blade weapons tick continuously every active frame; they never go on cooldown.
           if (weapon.stats.attackPattern !== "beam" && weapon.stats.attackPattern !== "orbit-blade") {
             const weaponAttackSpeed = attackSpeed
+              * (this.dropSeed !== null && weapon.stats.id === "arc-carbine" ? .62/.32 : 1)
               * (siegeLoaderActive && weapon.stats.fireIntervalSeconds >= SIEGE_LOADER_SLOW_FIRE_INTERVAL_SECONDS
                 ? SIEGE_LOADER_ATTACK_SPEED_MULTIPLIER
                 : 1);
             // Event Horizon normally supports a full rack. Keep a solo Tactician active between pulls.
-            const soloControl = this.hero.id === "tactician" && this.equippedWeapons.length === 1 && weapon.stats.id === "event-horizon";
+            const soloControl = this.hero.id === "tactician" && (this.equippedWeapons.length === 1 || this.dropSeed !== null) && weapon.stats.id === "event-horizon";
             weapon.cooldownDurationSeconds = (soloControl ? Math.min(8, weapon.stats.fireIntervalSeconds) : weapon.stats.fireIntervalSeconds) / weaponAttackSpeed;
             weapon.cooldownSeconds = weapon.cooldownDurationSeconds;
           }
@@ -2336,7 +2358,8 @@ export class CombatSimulation {
     // wave scaling here before being overwritten.
     const authoredBoss = isMiniBossKind(type) || isBossKind(type);
     const scaling = waveScaling(this.waveIndex + 1, type, { boss: authoredBoss });
-    const scaledMaxHealth = scaleEnemyHealth(definition.maxHealth, scaling);
+    const scaledMaxHealth = (this.dropSeed !== null && type === "bastion-eater") ? 1750 :
+      scaleEnemyHealth(definition.maxHealth, scaling) * (this.dropSeed !== null && !authoredBoss && !["scuttler","swarm-scuttler","nest-hatchling"].includes(type) ? 1.18 : 1);
     const spawnPosition = position ? { ...position } : this.nextEdgeSpawn(definition.radiusMetres);
     const id = this.nextId();
 
@@ -2350,7 +2373,7 @@ export class CombatSimulation {
       maxShield: scaling.maxShield,
       armour: definition.armour + scaling.armourBonus,
       flatDamageReduction: definition.flatDamageReduction,
-      movementSpeedMultiplier: scaling.speedMultiplier,
+      movementSpeedMultiplier: scaling.speedMultiplier * (this.dropSeed !== null && !authoredBoss ? 1 + Math.min(.2,this.waveIndex*.035) : 1),
       damageMultiplier: scaling.damageMultiplier,
       attackCooldownSeconds: 0,
       dead: false,
@@ -2580,12 +2603,12 @@ export class CombatSimulation {
       "splitcaller-weaver": 0,
       "voltaic-warden": 1,
     };
-    enemy.maxHealth = scaleEnemyHealth(authoredHealth[eliteKind], scaling);
+    enemy.maxHealth = scaleEnemyHealth(authoredHealth[eliteKind], scaling) * (this.dropSeed !== null ? 1.5 : 1);
     enemy.health = enemy.maxHealth;
     enemy.armour = authoredArmour[eliteKind] + scaling.armourBonus;
     enemy.maxShield = scaling.maxShield;
     enemy.shield = scaling.maxShield;
-    enemy.movementSpeedMultiplier = scaling.speedMultiplier;
+    enemy.movementSpeedMultiplier = scaling.speedMultiplier * (this.dropSeed !== null ? 1.25 : 1);
     enemy.damageMultiplier = scaling.damageMultiplier;
     if (eliteKind === "carapace-scuttler") {
       enemy.carapacePhase = "pursuit";
@@ -2616,13 +2639,13 @@ export class CombatSimulation {
     // `spawnEnemy` already applied a boss-identity scaling, so this overwrites
     // rather than compounds.
     const scaling = waveScaling(this.waveIndex + 1, miniBossKind, { miniBoss: true });
-    enemy.maxHealth = scaleEnemyHealth(definition.maxHealth, scaling);
+    enemy.maxHealth = this.dropSeed !== null ? 600 : scaleEnemyHealth(definition.maxHealth, scaling);
     enemy.health = enemy.maxHealth;
     enemy.armour = definition.armour + scaling.armourBonus;
-    enemy.flatDamageReduction = definition.flatDamageReduction;
+    enemy.flatDamageReduction = this.dropSeed !== null ? .4 : definition.flatDamageReduction;
     enemy.maxShield = 0;
     enemy.shield = 0;
-    enemy.movementSpeedMultiplier = scaling.speedMultiplier;
+    enemy.movementSpeedMultiplier = scaling.speedMultiplier * (this.dropSeed !== null ? 1.25 : 1);
     enemy.damageMultiplier = scaling.damageMultiplier;
     enemy.radiusScale = scaling.radiusMultiplier;
     this.retagLastSpawn(miniBossKind);
@@ -4879,6 +4902,8 @@ export class CombatSimulation {
     const melee = stats.attackPattern === "melee-sweep" || stats.attackPattern === "orbit-blade";
     const elemental = stats.damageType !== "physical";
     return this.levelDamageMultiplier
+      * (this.dropSeed === null ? 1 : quickDropDamage(this.hero.id))
+      * (this.dropSeed !== null && stats.id === "arc-carbine" ? 1.5 : 1)
       * (1 + this.weaponProficiencies[stats.weaponClass] * 0.04)
       * this.berserkerDamageMultiplier()
       * (stats.weaponClass === "heavy" ? this.transformationModifiers.heavyWeaponDamageMultiplier : 1)
@@ -5500,6 +5525,7 @@ export class CombatSimulation {
   }
 
   private applyProjectileKnockback(projectile: ProjectileState, enemy: EnemyState): void {
+    if (this.dropSeed !== null && (enemy.rank==="boss" || enemy.rank==="mini-boss")) return;
     const destination = planProjectileKnockback({
       enemyPosition: enemy.position,
       enemyDead: enemy.dead,
@@ -7786,6 +7812,7 @@ export class CombatSimulation {
       maxHealth: enemy.maxHealth,
       position: enemy.position,
       playerPosition: this.playerPosition,
+      quickDrop: this.dropSeed !== null,
       baseMovementSpeedMetresPerSecond: ENEMY_CATALOG["bastion-eater"].movementSpeedMetresPerSecond,
       chargeBlocked: chargeObstacle !== null,
     });
@@ -7794,7 +7821,7 @@ export class CombatSimulation {
     this.applyMovementIntent(enemy, result.movement, deltaSeconds);
     let worldAction = result.action;
     if (result.requestsActionChoice) {
-      const resolved = resolveBastionEaterActionChoice(state, enemy.position, this.playerPosition);
+      const resolved = resolveBastionEaterActionChoice(state, enemy.position, this.playerPosition,this.dropSeed !== null);
       state = resolved.state;
       worldAction = resolved.action;
     }
@@ -7859,7 +7886,7 @@ export class CombatSimulation {
       && position.x - radius < obstacle.x + obstacle.width
       && position.y + radius > obstacle.y
       && position.y - radius < obstacle.y + obstacle.height
-    ));
+    )) ?? null;
   }
 
   /**
@@ -8599,9 +8626,11 @@ export class CombatSimulation {
   }
 
   private moveEnemyTowardPlayer(enemy: EnemyState, speed: number, deltaSeconds: number): void {
+    // A subset of pursuers cuts across the player's path until within striking distance.
+    const lead = this.dropSeed !== null && enemy.id%3===0 && distance(this.playerPosition,enemy.position)>3 ? 1.7 : 0;
     const desired = normalizeVector({
-      x: this.playerPosition.x - enemy.position.x,
-      y: this.playerPosition.y - enemy.position.y,
+      x: this.playerPosition.x + this.playerLead.x*lead - enemy.position.x,
+      y: this.playerPosition.y + this.playerLead.y*lead - enemy.position.y,
     });
     const profile = ENEMY_STEERING_PROFILES[ENEMY_CATALOG[enemy.type].steeringProfile];
     const direction = blendSteering(desired, this.enemySeparation(enemy), profile.separationWeight);
@@ -8618,6 +8647,10 @@ export class CombatSimulation {
     const intent = rangeBandIntent(distance(enemy.position, this.playerPosition), profile.id);
     if (intent === 0) {
       enemy.facingDirection = towardPlayer;
+      if (this.dropSeed !== null) {
+        const side = (enemy.id + Math.floor(this.waveElapsedSeconds/2))%2 ? 1 : -1;
+        this.moveEnemy(enemy,{x:-side*towardPlayer.y,y:side*towardPlayer.x},1.2,deltaSeconds);
+      }
       return;
     }
     const desired = intent > 0
@@ -8639,8 +8672,9 @@ export class CombatSimulation {
     for (const other of this.enemies) {
       if (other.id === enemy.id || other.dead) continue;
       const offset = { x: enemy.position.x - other.position.x, y: enemy.position.y - other.position.y };
-      const magnitude = Math.hypot(offset.x, offset.y);
-      if (magnitude <= 0.001 || magnitude >= neighbourRadius) continue;
+      const d2 = offset.x*offset.x + offset.y*offset.y;
+      if(d2 >= neighbourRadius*neighbourRadius || d2 <= .000001) continue;
+      const magnitude = Math.sqrt(d2);
       const strength = 1 - magnitude / neighbourRadius;
       separation.x += offset.x / magnitude * strength;
       separation.y += offset.y / magnitude * strength;
@@ -8673,6 +8707,7 @@ export class CombatSimulation {
     deltaSeconds: number,
   ): void {
     const radius = enemyRadius(enemy);
+    const before = enemy.position;
     const effectiveSpeed = speed * enemy.movementSpeedMultiplier * this.enemyStatusSpeedMultiplier(enemy);
     enemy.position = resolveCircleMovement(
       enemy.position,
@@ -8683,6 +8718,13 @@ export class CombatSimulation {
       radius,
       this.collisionArena(),
     );
+    if(this.dropSeed !== null && effectiveSpeed>0 && distance(before,enemy.position)<effectiveSpeed*deltaSeconds*.2){
+      const side = enemy.id%2 ? 1 : -1;
+      enemy.position=resolveCircleMovement(before,{
+        x:before.x-side*direction.y*effectiveSpeed*deltaSeconds,
+        y:before.y+side*direction.x*effectiveSpeed*deltaSeconds,
+      },radius,this.collisionArena());
+    }
   }
 
   private resolveEnemyContactDamage(): void {
@@ -8857,7 +8899,7 @@ export class CombatSimulation {
           position: { ...pickup.position },
           value: pickup.value,
         });
-        this.addExperience(pickup.value);
+        this.addExperience(pickup.value * this.rewardScale);
       }
     }
   }
@@ -9060,6 +9102,9 @@ export class CombatSimulation {
       enemy.armour - aurumArmourBreak - (corrodeActive ? STATUS_RULES.corrode.armourReduction : 0),
       0,
     );
+    if(this.dropSeed !== null && sourceWeaponId==="injector-carbine" && (enemy.rank==="boss" || enemy.rank==="mini-boss")){
+      rawDamage *= enemy.rank==="boss" ? 3.5 : 5;
+    }
     const shieldBefore = enemy.shield;
     const momentumMultiplier = this.assaultMomentumMultiplier(enemy.id, sourceWeaponId);
     const absorption = absorbWithShield(enemy.shield, rawDamage * resistanceMultiplier * momentumMultiplier);
@@ -9070,7 +9115,13 @@ export class CombatSimulation {
       enemy.flatDamageReduction,
     );
     if (enemy.type === "bastion-eater" && enemy.bastionEaterAction !== "recovery") {
-      mitigated *= 0.35;
+      mitigated *= this.dropSeed !== null ? .65 : .35;
+    }
+    if(this.dropSeed !== null && enemy.type==="bastion-eater"){
+      // The outer shell damps sustained burst. Unspent capacity returns while dodging.
+      const exposed = Math.min(mitigated,Math.max(0,48-this.bossBurstRemaining));
+      this.bossBurstRemaining += exposed;
+      mitigated = exposed+(mitigated-exposed)*.065;
     }
     if (
       enemy.type === "rift-stalker"
@@ -9510,10 +9561,14 @@ export class CombatSimulation {
     // Scavenger's Manifest artifact + item harvesting (Brotato overhaul) multiply
     // combat Scrap gains. Harvesting is the central economy stat: more scrap per
     // kill/clear means more shop purchasing power.
-    const scaled = amount
+    const reward = amount
+      * (source === "ordinary-drop" || source === "specialist-defeat" ? this.rewardScale : 1)
       * this.relicModifiers.scrapMultiplier
       * this.upgradeScrapMultiplier
       * (1 + this.playerStats.harvestingPercent / 100);
+    this.dropScrapCarry += reward;
+    const scaled = this.dropSeed !== null ? Math.floor(this.dropScrapCarry) : reward;
+    this.dropScrapCarry = this.dropSeed !== null ? this.dropScrapCarry-scaled : 0;
     this.securedScrap += scaled;
     this.runScrapEarned += Math.max(0, scaled);
     this.frameEvents.push({
@@ -9563,7 +9618,9 @@ export class CombatSimulation {
   private updateWaveSpawns(deltaSeconds: number): void {
     this.waveElapsedSeconds += deltaSeconds;
 
+    let burst = 0;
     while (this.spawnQueue.length > 0 && this.spawnQueue[0]!.atSeconds <= this.waveElapsedSeconds) {
+      if (this.dropSeed !== null && ++burst > 4) break;
       if (this.enemies.length >= this.waveLiveCap) {
         this.densitySpawnCapBlockedSeconds += deltaSeconds;
         break;
@@ -9572,7 +9629,7 @@ export class CombatSimulation {
       if (spawn.rank === "elite") {
         this.spawnElite(spawn.eliteKind ?? "carapace-scuttler");
       } else if (spawn.rank === "mini-boss") {
-        this.spawnMiniBoss(this.pickMiniBoss());
+        this.spawnMiniBoss(this.dropSeed !== null ? "siege-crusher" : this.pickMiniBoss());
       } else if (spawn.rank === "boss") {
         this.spawnBastionEater();
       } else {
@@ -9603,6 +9660,11 @@ export class CombatSimulation {
   private updateEncounterProgress(deltaSeconds: number): void {
     const livingTreasure = this.enemies.filter((enemy) => !enemy.dead && enemy.rank === "treasure");
     const hasBlockingEnemy = this.enemies.some((enemy) => !enemy.dead && enemy.rank !== "treasure");
+    if(this.dropSeed !== null && this.status==="combat" && this.waveIndex===4 && this.waveElapsedSeconds>1
+      && !this.enemies.some(enemy=>!enemy.dead && enemy.rank==="mini-boss")){
+      this.finishWave(livingTreasure,true);
+      return;
+    }
     if (this.expeditionEncounter !== null && this.status === "combat") {
       const timedComplete = this.waveEndsOnTimer
         && this.waveDurationSeconds !== null
@@ -9713,6 +9775,13 @@ export class CombatSimulation {
       this.enemyProjectiles = [];
       this.groundHazards = [];
     }
+    if (this.dropSeed !== null) {
+      for (const orb of this.pickups) if (!orb.collected) this.addExperience(orb.value * this.rewardScale);
+      this.pickups = [];
+    }
+    if(this.dropSeed !== null && this.waveIndex < 4) {
+      this.playerHealth = Math.min(this.playerMaxHealth,this.playerHealth+2);
+    }
     this.secureScrap(10 + 5 * (this.waveIndex + 1), "wave-clear", this.playerPosition);
     if (this.waveIndex >= TOTAL_WAVES - 1) {
       this.status = "victory";
@@ -9744,8 +9813,27 @@ export class CombatSimulation {
     // `beginExpeditionWave`; both must fire or the trigger works in one mode
     // and silently not the other.
     this.lowHealthEffectSpentThisWave = false;
+    const drop = this.dropSeed === null ? null : dropWave(index);
+    const wave = drop ?? buildDensityWave(index);
+    this.rewardScale = drop?.rewardScale ?? 1;
+    if (this.dropSeed !== null && index > 0 && index % 3 === 0) {
+      this.arena = dropArena(this.dropSeed,index/3);
+      this.widthMetres = this.arena.widthMetres;
+      this.heightMetres = this.arena.heightMetres;
+      this.playerPosition = { x:this.widthMetres/2,y:this.heightMetres/2 };
+      this.obstacleHealth.clear();
+      this.worldInteractions.clear();
+      this.seedWorldInteractions();
+      this.fenceActiveRemainingSeconds = this.fenceCooldownRemainingSeconds = 0;
+      this.projectiles = [];
+      this.powerups = [];
+      this.supplyChests = [];
+      this.deployables = [];
+      this.eventHorizonFields = [];
+      this.rainOfSpines = [];
+      this.groundHazards = [];
+    }
     this.fireItemEffects("on-wave-start");
-    const wave = buildDensityWave(index);
     this.spawnQueue = [...wave.plans];
     this.waveLiveCap = wave.liveCap;
     this.waveThreatBudget = wave.threatBudget;
@@ -10241,7 +10329,12 @@ export class CombatSimulation {
   }
 
   private nextEdgeSpawn(radius: number): Vector2Data {
-    const side = Math.floor(this.random() * 4);
+    let side = Math.floor(this.random() * 4);
+    if(this.dropSeed !== null){
+      const edgeDistance=[this.playerPosition.y,this.widthMetres-this.playerPosition.x,
+        this.heightMetres-this.playerPosition.y,this.playerPosition.x];
+      if(edgeDistance[side]! < 4+radius) side = (side+2)%4;
+    }
     const x = radius + this.random() * (this.widthMetres - radius * 2);
     const y = radius + this.random() * (this.heightMetres - radius * 2);
 
@@ -10264,6 +10357,7 @@ export class CombatSimulation {
   }
 
   private collisionArena(): ArenaDefinition {
+    if(!this.obstacleHealth.size) return this.arena;
     return { ...this.arena, obstacles: this.activeObstacles() };
   }
 

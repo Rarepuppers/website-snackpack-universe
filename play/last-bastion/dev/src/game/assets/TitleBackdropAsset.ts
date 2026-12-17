@@ -1,3 +1,4 @@
+import {selectBackdrop} from "./RecruitArt";
 import titleMenuBackdropUrl from "./siege.png";
 import titleMenuBackdropWebpUrl from "./siege.webp";
 import type { ImageAssetDefinition } from "./GameAssetManifest";
@@ -6,7 +7,7 @@ import { runtimeImageUrl } from "./RuntimeImageFormat";
 export const TITLE_BACKDROP_ASSET: ImageAssetDefinition = Object.freeze({
   kind: "image",
   id: "title-menu-backdrop-v1",
-  url: runtimeImageUrl(titleMenuBackdropUrl, titleMenuBackdropWebpUrl),
+  url: runtimeImageUrl(titleMenuBackdropUrl, selectBackdrop(titleMenuBackdropWebpUrl)),
   logicalWidth: 3840,
   logicalHeight: 2160,
   pivot: Object.freeze({ x: 0.5, y: 0.5 }),

@@ -1,8 +1,20 @@
 # Last Bastion · Current plan
 
-Updated 16 December 2026. [Play the live browser release](https://www.snackpackuniverse.com/play/last-bastion/) · [Release notes](RELEASE-NOTES.md) · [Archive](archive/README.md)
+Updated 17 December 2026. [Play the live browser release](https://www.snackpackuniverse.com/play/last-bastion/) · [Release notes](RELEASE-NOTES.md) · [Archive](archive/README.md)
 
-The three-act campaign is live. The next decision is which issues to fix after observing players. Use this file as the only active work list.
+The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
+
+## Quick Drop · 17 December playtest
+
+- **Accepted and implemented** — remove ordinary kill pauses, repair the two blocked charges, show the Veteran or Vanguard opening draft, increase spawn pressure and adjust XP and scrap. The outer yard starts at 32 × 18 m. Expect new zones on waves 4, 7 and 10. Check that the character, gear and currency carry through.
+- **Accepted and implemented** — small translucent pickup names, full details on inspect, character arrows and optional Marine portraits. Ten new title illustrations rotate alongside the original. Portraits are cosmetic. Keep class silhouettes and ability art distinct. Retain Phaser 4.
+- **Check next** — time to first earned choice, wave 4 and 5 deaths, late-game projectile readability, boss telegraphs and shop affordability. Report class, seed, weapon loadout, wave, device and frame pacing. Compare intended 18–28 second Crusher and 45–75 second Eater fights against human runs. Check frame p95 on real hardware against 18 ms.
+
+### Reproduction and limits
+
+From dev, run `node scripts/quick-drop-audit.mjs 30`. The cautious policy uses Veteran, 50 ms steps, automatic fire, loot collection and the same circling policy for every class. All 150 runs reached a result. Victories out of 30 were Marine 8, Medic 9, Assault 13, Scout 6 and Tactician 5. The 41 winning runs had median wave 5 combat time of 36.55 s and wave 10 time of 50.4 s. These numbers describe the bot. Player win rates and account conflict handling need separate verification.
+
+Local Chromium at 960 × 540 with 45 injected scuttlers on wave 9 gave median 16.7 ms, p95 19.3 ms and p99 28.4 ms over 150 frames. A scripted burst of 20 defeats had five nearby frames between 15.8 and 17.5 ms. The machine uses software rendering. Keep higher crowd limits deferred until hardware measurements are available.
 
 ## First playtest
 

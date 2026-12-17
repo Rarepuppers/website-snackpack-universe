@@ -68,10 +68,11 @@ export class CombatEventPresenter {
   constructor(private readonly context: CombatEventPresentationContext) {}
 
   play(events: readonly CombatEvent[]): void {
+    let defeatCues = 0;
     for (const event of events) {
       this.context.haptics.playForEvent(event);
       const audioCue = cueForCombatEvent(event);
-      if (audioCue) {
+      if (audioCue && (event.type !== "enemy-defeated" || ++defeatCues <= 2)) {
         this.context.synth.play(audioCue);
       }
       switch (event.type) {

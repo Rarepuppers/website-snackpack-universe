@@ -1,3 +1,4 @@
+import {recruits,callsigns} from "../assets/RecruitArt";
 import { openHangar } from "./Hangar";
 import { accountLabel, openArcade } from "../save/ArcadeSave";
 import { ROSTER } from "./ScreenFlow";
@@ -61,6 +62,7 @@ export interface SemanticShellView {
  * Nodes are keyed and reused so changing a value never replaces the focused input.
  */
 export class SemanticShell {
+  private recruit = -1;
   private readonly root = document.createElement("section");
   private screen = "";
   private readonly nodes = new Map<string, HTMLElement>();
@@ -231,8 +233,31 @@ export class SemanticShell {
         button("back", "Back", 340, 300, 120, 40, () => this.actions.intent("back"));
         selectedKey = view.characterLoadFailed ? "retry" : "back";
       } else if (state.screen === "character-select") {
+        for(const step of [-1,1]){
+          const arrow = button(step<0?"previous-hero":"next-hero",step<0?"‹":"›",step<0?84:362,194,48,64,()=>{
+            this.actions.selection("rosterIndex",(state.rosterIndex+step+ROSTER.length)%ROSTER.length);
+          });
+          arrow.setAttribute("aria-label",step<0?"Previous hero":"Next hero");
+          arrow.style.fontSize = "34px";
+        }
         const unlockedSuit = view.progress.veteranSuits?.includes(hero.id);
         const wearing = view.progress.wornSuits?.includes(hero.id);
+        if (hero.id==="marine" && !wearing) {
+          const face = node<HTMLElement>("recruit-face","div",161,97,178,270);
+          const show = () => {
+            face.style.display = this.recruit<0?"none":"block";
+            face.style.background = this.recruit<0?"none":'url("'+recruits[this.recruit]+'") 86% center / cover';
+            face.style.borderRadius="6px";
+            face.style.pointerEvents="none";
+            cycle.textContent = "Portrait · "+(callsigns[this.recruit]??"Classic")+" ›";
+          };
+          const cycle = button("recruit-cycle","Portrait",155,330,190,36,()=>{
+            this.recruit = (this.recruit+2)%(recruits.length+1)-1;
+            show();
+          });
+          cycle.setAttribute("aria-label","Cycle Marine portrait");
+          show();
+        }
         if (wearing) {
           const portrait = node<HTMLElement>("veteran-portrait","div",166,91,168,280);
           portrait.className = "hangar-portrait";
@@ -254,6 +279,9 @@ export class SemanticShell {
               : dossier.textContent!.replace(/^WEAPON .*/m, "WEAPON  " + equipment);
           }
         }
+        if(state.runMode==="quick-drop" && hero.id==="tactician"){
+          dossier.textContent = dossier.textContent!.replace(/^WEAPON .*/m,"WEAPON  Event Horizon + Arc Carbine").replace("when equipped alone","in Quick Drop");
+        }
         const fields = dossier.textContent!.split("\n").map(row => {
           const el = document.createElement("div");
           const [label, ...value] = row.split("  ");
@@ -267,6 +295,12 @@ export class SemanticShell {
         dossier.setAttribute("role", "region"); dossier.setAttribute("aria-label", "Hero abilities and starting equipment");
         chooser("perkIndex", "Starting perk", PERK_CATALOG.map(entry => `${entry.name}${state.unlockedPerkIds.includes(entry.id) ? "" : " — Locked"}`), 445, 305, 440);
         const detail = text("perk-detail", perkUnlocked ? perk.description : perk.unlockText, 445, 373, 440, 45);
+        if(perkUnlocked && state.runMode==="quick-drop" && ["perk-veteran","perk-vanguard"].includes(perk.id)){
+          detail.textContent = perk.description + " Choose an opening upgrade.";
+        }
+        if (perkUnlocked && state.runMode !== "expedition" && (perk.id === "perk-pathfinder" || perk.id === "perk-recon-specialist")) {
+          detail.textContent = "Expedition only. Choose another perk for this mode.";
+        }
         detail.id = "shell-perk-detail"; this.nodes.get("perkIndex")!.setAttribute("aria-describedby", detail.id);
         const deploy = button("deploy", state.runMode === "expedition" && state.unlockedThreatTiers.length > 1 ? "Choose threat tier" : "Deploy", 665, 435, 220, 42,
           () => { if (heroUnlocked && perkUnlocked) this.actions.intent("confirm"); });

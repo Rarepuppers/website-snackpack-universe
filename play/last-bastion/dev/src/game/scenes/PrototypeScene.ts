@@ -1,3 +1,4 @@
+import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
 import { TouchDeck } from "../input/TouchDeck";
 import { reportArcade } from "../save/ArcadeSave";
 import Phaser from "phaser";
@@ -57,11 +58,6 @@ import { bastionFloorPilot, arenaThemeById, arenaThemeVariant, containmentUnderw
 import { BASE_HEIGHT, BASE_WIDTH, uiSafeArea, uiTextResolution } from "../rendering/DisplayScaling";
 import { CombatWorldPresenter } from "../rendering/CombatWorldPresenter";
 import { screenShakeIntensity } from "../rendering/ScreenShake";
-import {
-  consumeHitStopFrame,
-  mergeHitStopRequest,
-  requestedHitStopMilliseconds,
-} from "../rendering/HitStop";
 import { LocalSaveStore, type GameSettings } from "../save/LocalSaveStore";
 import { createLocalSaveStore } from "../save/SaveStorage";
 import { SaveHandoffRecovery } from "../save/SaveHandoffRecovery";
@@ -184,8 +180,6 @@ export class PrototypeScene extends Phaser.Scene {
   private enemyHealthBars!: EnemyHealthBars;
   /** Carried across frames by `planFixedSteps` (§11.5); see FixedTimestepClock.ts. */
   private simulationAccumulatorSeconds = 0;
-  private hitStopRemainingMilliseconds = 0;
-  private presentationFrozenForHitStop = false;
   private readonly stressProfile = readStressProfile();
   private readonly scenario = readScenario();
   private veteranFinish = false;
@@ -295,8 +289,8 @@ export class PrototypeScene extends Phaser.Scene {
   private marineFacingColumn = 0;
   private lastRollTrailMilliseconds = -1000;
   private lastSnapshot = this.simulation.snapshot();
-  private fenceLine: Phaser.GameObjects.Line | Phaser.GameObjects.Image | null = null;
-  private fenceSwitch: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Sprite | null = null;
+  private fenceLine: Phaser.GameObjects.Graphics | null = null;
+  private fenceSwitch: Phaser.GameObjects.Rectangle | null = null;
   private fencePrompt: Phaser.GameObjects.Text | null = null;
   private interactPrompt: Phaser.GameObjects.Text | null = null;
   private interactProgress: Phaser.GameObjects.Rectangle | null = null;
@@ -305,7 +299,7 @@ export class PrototypeScene extends Phaser.Scene {
   private pauseLabel: Phaser.GameObjects.Text | null = null;
   private damageDirectionIndicator: Phaser.GameObjects.Triangle | null = null;
   private lowHealthFrame: Phaser.GameObjects.Graphics | null = null;
-  private readonly arenaTheme = resolveArenaTheme(this.runSeed, this.expeditionContext?.run.state.chartVersion === 2);
+  private readonly arenaTheme = this.simulation.dropSeed !== null ? arenaThemeById(DROP_ZONES[0][1])! : resolveArenaTheme(this.runSeed, this.expeditionContext?.run.state.chartVersion === 2);
   private qaSession: ReturnType<typeof mountQaSessionPanel> | null = null;
   private assetLoadFeedback: AssetLoadFeedbackHandle | null = null;
   private assetRetryListener: ((event: KeyboardEvent) => void) | null = null;
@@ -332,7 +326,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.assetLoadFailed = false;
     delete (window as unknown as { __combatAssetFailure?: object }).__combatAssetFailure;
     const worldObjectAssetIds = [...new Set(
-      this.simulation.arena.obstacles
+      (this.simulation.dropSeed !== null ? DROP_ZONES.flatMap((_,i)=>dropArena(0,i).obstacles) : this.simulation.arena.obstacles)
         .map((obstacle) => worldObjectArtAssetId(obstacle))
         .filter((assetId): assetId is NonNullable<typeof assetId> => assetId !== null),
     )];
@@ -346,6 +340,7 @@ export class PrototypeScene extends Phaser.Scene {
     const initial = this.simulation.snapshot().enemies;
     const assets = combatAssetsForSession({
       arenaTheme: this.arenaTheme,
+      additionalThemes: this.simulation.dropSeed !== null ? DROP_ZONES.slice(1).map(zone=>arenaThemeById(zone[1])!) : [],
       heroId: this.simulation.snapshot().heroId,
       productionArt: this.useMarineArt,
       helmet: this.useMarineHelmet,
@@ -407,7 +402,7 @@ export class PrototypeScene extends Phaser.Scene {
     const safe = uiSafeArea(width, height);
     const controls = this.saveStore.load().controls;
     this.moveRightBinding = controls.keyboard.moveRight;
-    renderArena(this, this.simulation.arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, this.arenaTheme);
+    this.drawZone(0);
     this.effectPool = new VisualEffectPool(this, 192);
     this.damageNumbers = new FloatingDamageNumbers(this);
     this.applyPerformanceBudget();
@@ -576,7 +571,7 @@ export class PrototypeScene extends Phaser.Scene {
       if (pausePreview === "settings") this.pauseOverlay.showSettings();
       if (pausePreview === "build") this.pauseOverlay.showBuild();
     }
-    this.createFenceViews();
+
 
     if (new URLSearchParams(location.search).get("touch") === "1") this.touchDeck = new TouchDeck();
     this.controls = new KeyboardMouseInput(this, controls, this.gamepadTuning());
@@ -649,7 +644,6 @@ export class PrototypeScene extends Phaser.Scene {
     this.qaSession = null;
     this.worldPresenter?.destroy();
     this.worldPresenter = null;
-    this.setPresentationHitStopFrozen(false);
   }
 
   private renderAssetLoadFailure(): void {
@@ -697,8 +691,6 @@ export class PrototypeScene extends Phaser.Scene {
 
   private openPauseMenu(): void {
     if (this.lastSnapshot.pendingDecision || this.isPaused) return;
-    this.hitStopRemainingMilliseconds = 0;
-    this.setPresentationHitStopFrozen(false);
     this.isPaused = true;
     this.pauseOverlay?.open();
   }
@@ -886,16 +878,6 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
 
-    const hitStopFrame = consumeHitStopFrame(
-      this.hitStopRemainingMilliseconds,
-      deltaMilliseconds,
-    );
-    this.hitStopRemainingMilliseconds = hitStopFrame.nextRemainingMilliseconds;
-    if (hitStopFrame.freezeFrame) {
-      this.setPresentationHitStopFrozen(true);
-      return;
-    }
-    this.setPresentationHitStopFrozen(false);
 
     // Fixed-timestep accumulator (§11.5): the simulation always advances in
     // constant FIXED_STEP_SECONDS ticks regardless of frame rate or game
@@ -906,8 +888,6 @@ export class PrototypeScene extends Phaser.Scene {
     // intent are all internally gated by a cooldown or a collected/consumed
     // flag, so replaying the same intent across a few ticks cannot double-fire
     // an action within one frame.
-    const criticalHitsBefore = this.lastSnapshot.runMetrics.criticalHits;
-    const killsBefore = this.lastSnapshot.runMetrics.kills;
     const plan = planFixedSteps(this.simulationAccumulatorSeconds, deltaSeconds, this.settings.gameSpeedMultiplier);
     this.simulationAccumulatorSeconds = plan.nextAccumulatorSeconds;
     let snapshot = this.lastSnapshot;
@@ -942,19 +922,6 @@ export class PrototypeScene extends Phaser.Scene {
     this.previousRunStatus = snapshot.status;
     if (plan.steps > 0) {
       this.eventPresenter.play(snapshot.events);
-      const requestedHitStop = requestedHitStopMilliseconds({
-        criticalHits: Math.max(0, snapshot.runMetrics.criticalHits - criticalHitsBefore),
-        enemyDefeats: Math.max(0, snapshot.runMetrics.kills - killsBefore),
-      }, {
-        enabled: this.settings.screenShakeEnabled,
-        reducedMotion: this.settings.reducedMotionEnabled,
-        intensityMultiplier: this.settings.screenShakeIntensity,
-      });
-      this.hitStopRemainingMilliseconds = mergeHitStopRequest(
-        this.hitStopRemainingMilliseconds,
-        requestedHitStop,
-      );
-      if (this.hitStopRemainingMilliseconds > 0) this.setPresentationHitStopFrozen(true);
     }
     if (snapshot.heroState === "evading" && this.previousHeroState !== "evading") {
       this.synth.play(EVASIVE_MOVE_CUE);
@@ -1049,7 +1016,33 @@ export class PrototypeScene extends Phaser.Scene {
     this.firstDropProgress.setText(`${completedFirstDropGoalCount(this.firstDropOnboarding)} / 4`);
   }
 
+  private zoneObjects: Phaser.GameObjects.GameObject[] = [];
+  private drawnZone = -1;
+  private drawZone(zone: number): void {
+    this.drawnZone = zone;
+    this.zoneObjects.forEach(obj=>obj.destroy());
+    this.children.list.slice().forEach(obj=>{
+      if(obj.name?.startsWith("arena-obstacle-health:")) obj.destroy();
+    });
+    const previous = new Set(this.children.list);
+    const arena = this.simulation.arena;
+    const theme = this.simulation.dropSeed === null ? this.arenaTheme : arenaThemeById(DROP_ZONES[zone]![1])!;
+    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, theme);
+    this.createFenceViews();
+    this.zoneObjects = this.children.list.filter(obj=>!previous.has(obj));
+    this.cameras.main.setBounds(0,0,arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE);
+    if(this.simulation.dropSeed !== null){
+      const tag = this.add.text(480,94,arena.id.toUpperCase(),{
+        fontFamily:"monospace",fontSize:"15px",color:"#b8fff3",stroke:"#031923",strokeThickness:4
+      }).setScrollFactor(0).setOrigin(.5).setDepth(2010);
+      this.tweens.add({targets:tag,delay:1700,duration:400,alpha:0,onComplete:()=>tag.destroy()});
+    }
+  }
+
   private renderSnapshot(snapshot: CombatSnapshot, firing: boolean): void {
+    this.firstDropPanel?.setVisible(!snapshot.pendingDecision);
+    const zone = Math.floor((snapshot.waveNumber-1)/3);
+    if(this.simulation.dropSeed !== null && zone !== this.drawnZone) this.drawZone(zone);
     this.player.setPosition(
       snapshot.playerPosition.x * PIXELS_PER_METRE,
       snapshot.playerPosition.y * PIXELS_PER_METRE,
@@ -1098,7 +1091,11 @@ export class PrototypeScene extends Phaser.Scene {
     this.syncSupplyChests(snapshot.supplyChests);
     this.syncFence(snapshot);
     this.syncInteractPrompt(snapshot);
-    this.decisionOverlay.sync(snapshot.pendingDecision);
+    const nextZone = this.simulation.dropSeed !== null && snapshot.status === "intermission" && snapshot.waveNumber%3===0
+      ? DROP_ZONES[snapshot.waveNumber/3] : undefined;
+    const decision = snapshot.pendingDecision;
+    this.decisionOverlay.sync(nextZone && decision && ["weapon-chest","supply-depot","scrap-shop"].includes(decision.kind)
+      ? {...decision,title:decision.title+"  /  NEXT · "+nextZone[0].toUpperCase()} : decision);
     this.positionPauseControls();
     const performance = this.performanceGovernor.snapshot();
     this.hud.update(
@@ -1263,8 +1260,6 @@ export class PrototypeScene extends Phaser.Scene {
     this.initialRunSettings = { ...this.settings };
     this.gameSpeedModified = false;
     this.simulationAccumulatorSeconds = 0;
-    this.hitStopRemainingMilliseconds = 0;
-    this.setPresentationHitStopFrozen(false);
     this.simulation = createSimulation(
       this.startingWeaponCount, this.stressProfile, this.startingWeaponIds, this.scenario, this.uraniumLab,
       this.expeditionContext, this.perkId, this.heroPreview ?? this.saveStore.load().selectedHeroId,
@@ -1564,12 +1559,6 @@ export class PrototypeScene extends Phaser.Scene {
     }
   }
 
-  private setPresentationHitStopFrozen(frozen: boolean): void {
-    if (this.presentationFrozenForHitStop === frozen) return;
-    this.presentationFrozenForHitStop = frozen;
-    this.time.timeScale = frozen ? 0 : 1;
-    this.tweens.timeScale = frozen ? 0 : 1;
-  }
 
   private flashCamera(durationMilliseconds: number, red: number, green: number, blue: number): void {
     if (this.worldPresenter) this.worldPresenter.flash(durationMilliseconds, red, green, blue);
@@ -2855,7 +2844,8 @@ export class PrototypeScene extends Phaser.Scene {
           const row = phase === "brood" ? 1 : phase === "last-stand" ? 2 : 0;
           view.setTexture("bastion-eater-v1").setFrame(row * 4 + column);
         }
-        view.setScale(0.78).setRotation(0);
+        const lunging = enemy.bastionEaterAction === "charge";
+        view.setScale(enemy.bastionEaterAction === "charge-windup" ? .85 : .78).setRotation(lunging ? .08*enemy.facingDirection.x : 0);
         return;
       }
       case "brain-blob":
@@ -3763,7 +3753,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private syncMiniBossTelegraphs(enemies: readonly EnemySnapshot[]): void {
-    const bosses = enemies.filter((enemy) => Boolean(enemy.miniBossKind));
+    const bosses = enemies.filter((enemy) => Boolean(enemy.miniBossKind) || enemy.type === "bastion-eater");
     const liveIds = new Set(bosses.map((enemy) => enemy.id));
     this.destroyMissing(this.miniBossTelegraphs, liveIds);
     for (const boss of bosses) {
@@ -3775,7 +3765,14 @@ export class PrototypeScene extends Phaser.Scene {
       view.clear();
       const x = boss.position.x * PIXELS_PER_METRE;
       const y = boss.position.y * PIXELS_PER_METRE;
-      if (boss.miniBossKind === "brood-warden") {
+      if (boss.type === "bastion-eater") {
+        if(boss.bastionEaterAction === "charge-windup" && boss.bastionEaterDirection){
+          const length = (boss.bastionEaterPhase==="last-stand"?9.2:7.8)*.85*PIXELS_PER_METRE;
+          const endX = x+boss.bastionEaterDirection.x*length, endY = y+boss.bastionEaterDirection.y*length;
+          view.lineStyle(2*boss.radiusMetres*PIXELS_PER_METRE,0xff603c,.26).lineBetween(x,y,endX,endY)
+            .lineStyle(3,0xffdd94,.95).lineBetween(x,y,endX,endY).strokeCircle(endX,endY,10);
+        }
+      } else if (boss.miniBossKind === "brood-warden") {
         const phase = boss.broodWardenPhase;
         if (phase === "acid-windup") {
           const direction = boss.broodWardenDirection ?? boss.facingDirection;
@@ -4336,15 +4333,16 @@ export class PrototypeScene extends Phaser.Scene {
       ? snapshot.powerups.find((powerup) => powerup.id === this.hoveredPowerup!.id)
       : undefined;
     const nearbyPickup = [...snapshot.powerups]
-      .filter((powerup) => distanceSquared(powerup.position, snapshot.playerPosition) <= 5 ** 2)
+      .filter((powerup) => distanceSquared(powerup.position, snapshot.playerPosition) <= 2.5 ** 2)
       .sort((left, right) => distanceSquared(left.position, snapshot.playerPosition) - distanceSquared(right.position, snapshot.playerPosition))[0];
     const pickup = hoveredPickup ?? nearbyPickup;
     if (pickup) {
       const camera = this.cameras.main;
       this.inspectCard.show(
         powerupInspectCard(pickup.type),
-        pickup.position.x * PIXELS_PER_METRE - camera.scrollX + 24,
-        pickup.position.y * PIXELS_PER_METRE - camera.scrollY - 92,
+        pickup.position.x * PIXELS_PER_METRE - camera.scrollX + 14,
+        pickup.position.y * PIXELS_PER_METRE - camera.scrollY - 28,
+        !inspectHeld,
       );
       return;
     }
@@ -4454,32 +4452,22 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
     for (const pylon of [fence.from, fence.to]) {
-      if (this.useMarineArt) {
-        this.add.image(pylon.x * PIXELS_PER_METRE, pylon.y * PIXELS_PER_METRE, "batch-c-effects-v1", 7)
-          .setScale(0.72).setDepth(worldDepth(pylon.y));
-      } else {
-        this.add.rectangle(pylon.x * PIXELS_PER_METRE, pylon.y * PIXELS_PER_METRE, 10, 22, 0x5a6672)
-          .setStrokeStyle(2, 0x9fb3c8).setDepth(worldDepth(pylon.y));
-      }
+      const x = pylon.x * PIXELS_PER_METRE, y = pylon.y * PIXELS_PER_METRE;
+      const tower = this.add.graphics().setDepth(worldDepth(pylon.y));
+      tower.fillStyle(0x030f1a,.9).fillEllipse(x,y+8,26,12)
+        .fillStyle(0x263a49).fillRoundedRect(x-9,y-9,18,22,4)
+        .lineStyle(2,0x92acbf).strokeRoundedRect(x-9,y-9,18,22,4)
+        .fillStyle(0x082431).fillCircle(x,y,7)
+        .lineStyle(2,0x32cef7).strokeCircle(x,y,6)
+        .fillStyle(0xcaffff).fillCircle(x,y,3);
     }
-    this.fenceSwitch = this.useMarineArt
-      ? this.add.sprite(fence.switchPosition.x * PIXELS_PER_METRE, fence.switchPosition.y * PIXELS_PER_METRE, "batch-c-effects-v1", 5)
-        .setScale(0.72).setDepth(worldDepth(fence.switchPosition.y))
-      : this.add.rectangle(fence.switchPosition.x * PIXELS_PER_METRE, fence.switchPosition.y * PIXELS_PER_METRE, 16, 16, 0x3fae6a)
-        .setStrokeStyle(2, 0xe9e3cf).setDepth(worldDepth(fence.switchPosition.y));
-    if (this.useMarineArt) {
-      const fromX = fence.from.x * PIXELS_PER_METRE;
-      const fromY = fence.from.y * PIXELS_PER_METRE;
-      const toX = fence.to.x * PIXELS_PER_METRE;
-      const toY = fence.to.y * PIXELS_PER_METRE;
-      this.fenceLine = this.add.image((fromX + toX) / 2, (fromY + toY) / 2, "batch-c-effects-v1", 8)
-        .setDisplaySize(Math.hypot(toX - fromX, toY - fromY), 28)
-        .setRotation(Math.atan2(toY - fromY, toX - fromX))
-        .setDepth(640).setVisible(false);
-    } else {
-      this.fenceLine = this.add.line(0, 0, fence.from.x * PIXELS_PER_METRE, fence.from.y * PIXELS_PER_METRE, fence.to.x * PIXELS_PER_METRE, fence.to.y * PIXELS_PER_METRE, 0x8fe8ff, 0.95)
-        .setOrigin(0).setLineWidth(3).setDepth(640).setVisible(false);
-    }
+    const sx = fence.switchPosition.x * PIXELS_PER_METRE, sy = fence.switchPosition.y * PIXELS_PER_METRE;
+    this.fenceSwitch = this.add.rectangle(sx,sy,21,21,0x167c70)
+      .setAngle(45).setStrokeStyle(2,0xb4e8ef).setDepth(641);
+    this.add.graphics().setDepth(642).fillStyle(0xffffff)
+      .fillPoints([{x:sx+1,y:sy-9},{x:sx-6,y:sy+1},{x:sx,y:sy+1},
+        {x:sx-1,y:sy+9},{x:sx+6,y:sy-2},{x:sx+1,y:sy-2}].map(p=>new Phaser.Math.Vector2(p.x,p.y)),true);
+    this.fenceLine = this.add.graphics().setDepth(640);
     this.fencePrompt = this.add.text(
       fence.switchPosition.x * PIXELS_PER_METRE,
       fence.switchPosition.y * PIXELS_PER_METRE - 24,
@@ -4532,16 +4520,31 @@ export class PrototypeScene extends Phaser.Scene {
     if (!fence || !this.fenceSwitch || !this.fenceLine || !this.fencePrompt) {
       return;
     }
-    if (this.fenceSwitch instanceof Phaser.GameObjects.Sprite) {
-      this.fenceSwitch.setFrame(fence.active ? 6 : 5).setAlpha(fence.ready || fence.active ? 1 : 0.45);
-    } else {
-      this.fenceSwitch.setFillStyle(fence.active ? 0xffd36b : fence.ready ? 0x3fae6a : 0x44505c);
-    }
-    this.fenceLine.setVisible(fence.active);
-    if (fence.active) {
-      this.fenceLine.setAlpha(0.55 + Math.abs(Math.sin(this.time.now / 45)) * 0.45);
-    }
+    this.fenceSwitch.setFillStyle(fence.active ? 0xd17a18 : fence.ready ? 0x167c70 : 0x344256)
+      .setAlpha(fence.ready || fence.active ? 1 : .55);
+    const beat = fence.active && !this.settings.reducedMotionEnabled ? Math.floor(this.time.now/65) : -1;
     this.fencePrompt.setVisible(fence.ready && fence.playerNearSwitch && !fence.active);
+    const key = beat*4 + Number(fence.ready)*2 + Number(fence.active);
+    if(this.fenceLine.getData("frame")===key) return;
+    const beam = this.fenceLine.setData("frame",key).clear();
+    const {from,to} = this.simulation.arena.fence!;
+    const x = from.x*PIXELS_PER_METRE, y = from.y*PIXELS_PER_METRE;
+    const dx = (to.x-from.x)*PIXELS_PER_METRE, dy = (to.y-from.y)*PIXELS_PER_METRE;
+    if (fence.active) {
+      beam.lineStyle(9,0x28caff,.32).lineBetween(x,y,x+dx,y+dy);
+
+      for(let strand=0;strand<2;strand++){
+        beam.lineStyle(2,strand?0xccffff:0x47cfff,.95).beginPath().moveTo(x,y);
+        for(let i=1;i<=28;i++){
+          const offset = i===28 ? 0 : Math.sin(i*17+beat*5+strand*2)*5;
+          beam.lineTo(x+dx*i/28+(dy?offset:0),y+dy*i/28+(dx?offset:0));
+        }
+        beam.strokePath();
+      }
+    } else {
+      beam.lineStyle(1,fence.ready?0x7eeeff:0x7b8796,.5);
+      for(let i=0;i<32;i+=2) beam.lineBetween(x+dx*i/32,y+dy*i/32,x+dx*(i+1)/32,y+dy*(i+1)/32);
+    }
   }
 
   /**
@@ -4827,6 +4830,8 @@ function createSimulation(
     ? [armoryStartingWeaponId]
     : undefined;
   return new CombatSimulation({
+    quickDrop: !isDailyKey(new URLSearchParams(window.location.search).get("daily"))
+      && !readWorldObjectTheme() && !new URLSearchParams(window.location.search).has("theme"),
     worldObjectTheme: readWorldObjectTheme(),
     startingWeaponCount,
     startingWeaponIds: startingWeaponIds ?? undefined,

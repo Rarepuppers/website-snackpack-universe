@@ -9,6 +9,7 @@ import {
 
 export interface CombatAssetSelection {
   arenaTheme: ArenaTheme;
+  additionalThemes?: ArenaTheme[];
   heroId: HeroDefinition["id"];
   productionArt: boolean;
   helmet: boolean;
@@ -277,6 +278,11 @@ export function combatAssetsForSession(
       selectedIds.add("tactician-base-v1");
     } else if (selection.heroId === "scout") {
       selectedIds.add("scout-base-v1");
+    }
+    for (const theme of selection.additionalThemes ?? []) {
+      for (const texture of [theme.floorTexture,theme.boundaryTexture,theme.obstacleTexture,theme.decalTexture]) {
+        if(texture) addArenaTexture(selectedIds,texture);
+      }
     }
     addArenaTexture(selectedIds, selection.arenaTheme.floorTexture);
     addArenaTexture(selectedIds, selection.arenaTheme.boundaryTexture);

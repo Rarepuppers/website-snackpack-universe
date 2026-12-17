@@ -64,6 +64,7 @@ export function stepBastionEaterBehavior(
     readonly playerPosition: Vector2Data;
     readonly baseMovementSpeedMetresPerSecond: number;
     readonly chargeBlocked: boolean;
+    readonly quickDrop?: boolean;
   },
 ): BastionEaterStepResult {
   const phase = bastionEaterPhase(input.health, input.maxHealth);
@@ -98,7 +99,8 @@ export function stepBastionEaterBehavior(
       });
       movement = fixedDirection(
         facingDirection,
-        phase === "last-stand" ? 1.25 : phase === "brood" ? 1.1 : input.baseMovementSpeedMetresPerSecond,
+        input.quickDrop ? input.baseMovementSpeedMetresPerSecond * (phase === "last-stand" ? 4.4 : 3.6)
+          : phase === "last-stand" ? 1.25 : phase === "brood" ? 1.1 : input.baseMovementSpeedMetresPerSecond,
       );
       requestsActionChoice = remaining <= 0;
       break;
@@ -163,6 +165,7 @@ export function resolveBastionEaterActionChoice(
   state: BastionEaterState,
   position: Vector2Data,
   playerPosition: Vector2Data,
+  quickDrop = false,
 ): { readonly state: BastionEaterState; readonly action: BastionEaterWorldAction } {
   const attackCount = state.attackCount + 1;
   let nextAction: BastionEaterAction;
@@ -177,6 +180,9 @@ export function resolveBastionEaterActionChoice(
       ? "breach-windup"
       : cycle === 1 ? "claw-windup" : cycle === 2 ? "tendril-windup" : "charge-windup";
   }
+  const distance = Math.hypot(playerPosition.x-position.x,playerPosition.y-position.y);
+  if (quickDrop && ((nextAction === "claw-windup" && distance > 3) ||
+      (nextAction === "tendril-windup" && distance > 5))) nextAction = "charge-windup";
   const direction = normalizeVector({ x: playerPosition.x - position.x, y: playerPosition.y - position.y });
   const target = { ...playerPosition };
   const next: BastionEaterState = {

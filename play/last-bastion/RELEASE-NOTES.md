@@ -1,5 +1,13 @@
 # Last Bastion · Release notes
 
+## 17 December 2026 · Quick Drop
+
+- Veteran and Vanguard now open Quick Drop with an upgrade choice. Tactician deploys with an Arc Carbine alongside Event Horizon.
+- Fight across the Outer Yard, Industrial Relay, Infested Hive and Hive Core. Reinforcements arrive more often as waves progress. XP left on the floor is collected at wave end.
+- Siege Crusher and Bastion Eater can charge across an open lane again. Watch the warning line and dodge sideways. The Eater has 1,750 HP and its shell absorbs part of sustained burst damage.
+- Ordinary kills and critical hits no longer pause combat. Electric fence positions vary by seed and zone. Look for the diamond switch.
+- Nearby pickups show a compact label. Hold Inspect for details. Character Select has previous and next arrows and a Marine portrait selector. Ten new backgrounds join the original title illustration.
+
 ## 16 December 2026 · Three-act Expedition
 
 [Play now](https://www.snackpackuniverse.com/play/last-bastion/) · [Playtest checklist](CURRENT-PLAN.md)

@@ -1019,6 +1019,15 @@ export class ShellScene extends Phaser.Scene {
       });
     });
 
+    for (const delta of [-1, 1]) {
+      const x = delta < 0 ? 123 : 377;
+      this.root.add(this.text(x, 230, delta < 0 ? "‹" : "›", TEAL, "34px", true));
+      this.clickZone(x - 22, 206, 44, 58, () => {
+        this.state = {...this.state, rosterIndex:(this.state.rosterIndex + delta + ROSTER.length) % ROSTER.length};
+        this.render();
+      });
+    }
+
     // Roster rail.
     ROSTER.forEach((entry, index) => {
       const x = 140 + index * 140;
