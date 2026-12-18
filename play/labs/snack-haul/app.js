@@ -1428,9 +1428,11 @@ function bestNext() {
 // A store review is asked for once, after a good run on route 5 or a Dunes road,
 // never after a failure, and never in the same session as the unlock sheet.
 function askForReview(r, d) {
-  if (!nativeApp || save.gifts.review || state.offerShown || r.stars < 3) return;
+  // Android versions through 1.2.0 marked the request as made without showing it, so Android has its own mark.
+  const asked = appleDevice ? "review" : "reviewPlay";
+  if (!nativeApp || save.gifts[asked] || state.offerShown || r.stars < 3) return;
   if (d.id !== "bakery-5" && d.region !== 1) return;
-  save.gifts.review = true;
+  save.gifts[asked] = true;
   setTimeout(() => tellApp({ type: "review" }), 2600);
 }
 function cheapestUpgrade() {
@@ -1609,6 +1611,13 @@ function backToDeliveries() {
   if (d.daily || d.cup) return toMenu("events");
   return showRoutes(d.testDrive ? 0 : d.region, d);
 }
+// ════ More SnackPack games (Settings, in the apps only) ════════════
+// The app holds the store links and, on Android, checks for an adult before opening one.
+const MORE_GAMES = [
+  { id: "snack-karts", name: "Snack Karts", text: "Drift and race mini karts." },
+  { id: "good-luck-parking", name: "Good Luck Parking", text: "Squeeze into tricky parking spots." },
+  { id: "tabletop-hole", name: "Tabletop Hole", text: "Grow a hole and swallow the table." },
+];
 // ════ Unlock sheet ════════════════════════════════════════════════
 // The paid set, counted from the game data.
 function paidCounts() {
@@ -1711,12 +1720,14 @@ function showUnlock(from) {
   }
   state.unlockOpen = true; state.unlockFrom = from; state.offerShown = true;
   billing.note = "";
+  tellApp({ type: "unlock-view", from });
   if (nativeApp && !billing.ready) askForPrice();
   unlockSheet();
   veil.classList.add("on");
 }
 function closeUnlock() {
   state.unlockOpen = false;
+  tellApp({ type: "unlock-closed" });
   if (state.mode === "result" && state.unlockResult) {
     sheet.innerHTML = state.unlockResult;
     state.unlockResult = null;
@@ -2467,6 +2478,8 @@ function settingsScreen() {
       row("Text size", opt("text", 0, "Normal", !save.bigText) + opt("text", 1, "Large", !!save.bigText)) +
       row("Motion", opt("shake", "device", "Device default", motion === "device") + opt("shake", 1, "Full", motion === "1") + opt("shake", 0, "Reduced", motion === "0"),
         "Device default follows your system setting. Full pans around the truck on Home. Reduced holds the camera still on Home and turns off driving shake and bobbing."))}
+    ${nativeApp ? section("More SnackPack games", MORE_GAMES.map((g) =>
+      row(esc(g.name), `<button class="tab" data-more-game="${g.id}" aria-label="${esc(g.name)} on ${STORE_NAME}">${STORE_NAME.replace(/^the /, "")}</button>`, esc(g.text))).join("")) : ""}
     ${section("Save and support",
       row("Save code", '<button class="tab" data-savecode="copy">Copy my save</button><button class="tab" data-savecode="paste">Load a save</button>', "Move your progress to another phone or browser.") +
       (nativeApp ? row("Full Game", `${proControls}<button class="tab" data-restore>Restore purchase</button>`) +
@@ -2497,6 +2510,7 @@ ui.addEventListener("click", (e) => {
   const t = (s) => e.target.closest(s);
   if (t("[data-privacy]")) return tellApp({ type: "privacy" });
   let b;
+  if ((b = t("[data-more-game]"))) return tellApp({ type: "more-game", id: b.dataset.moreGame });
   ensureAudio();
   if ((b = t("button")) && !b.disabled) {
     const sound = b.matches(".back") ? "close" : b.matches("[data-look]") ? "equip"
