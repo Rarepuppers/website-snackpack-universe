@@ -13,6 +13,10 @@ The three-act campaign and revised Quick Drop share one active work list. Keep D
 - **Upgrade retention.** Weapon bonuses now survive shop purchases, locks, equipment changes and Expedition build restoration. Supply depots protect an occupied primary kit slot. Quick Drop class tuning accounts for retained bonuses.
 - **Validation.** 1,869 automated tests, 26 generated outputs checked. Final class tuning samples (200 cautious Veteran runs each, matching seeds, reusing unchanged classes) yielded 48 Marine, 47 Medic, 43 Assault, 59 Scout and 55 Tactician wins. The bot buys and trains automatically and does not assess choice quality or the secondary slot. With 56 live enemies at p95 the three frame p95s were 18.1, 17.6 and 17.6 ms. Browser checks covered shop purchases, family activation, inspection, desktop and narrow layouts and the 100-item codex.
 
+### Arcade and save checks · 18 December
+
+Daily Picks now stack when enlarged text needs more room. Verified at 320, 375, 390, 720, 768 and 1280 pixels at 100% and 200% text size. All 15 Arcade checks passed. Five Last Bastion checks passed covering simulated controller purchases and Back, guest progress, competing saves, Expedition resume and landscape controls. Physical controller and live cross-device checks remain open.
+
 ### Next playtest
 
 Check kit timing, rare and cursed gear, alternate boss telegraphs, controller inputs and account sync between physical devices. Check balance with human builds before further stat changes. New species with original character art, independent boss animation and music sets, additional pilots and endless mode are future content. This release expands existing enemy identities with variants.

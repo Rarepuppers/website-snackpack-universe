@@ -104,6 +104,12 @@ for (const slug of ['', 'crossword/']) {
       await key.click();
       await expect(page.locator('.cw-clet', { hasText: 'J' }).first()).toBeVisible();
     } else {
+      const picks = page.locator('.daily-challenge-card');
+      await expect(picks.first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await picks.evaluateAll(cards => cards.every(card =>
+        card.scrollWidth <= card.clientWidth + 1
+      ))).toBe(true);
       const title = page.getByRole('heading', { name: 'Minesweeper', exact: true });
       await title.scrollIntoViewIfNeeded();
       const fit = await title.evaluate(el => el.scrollWidth <= el.clientWidth + 1);
