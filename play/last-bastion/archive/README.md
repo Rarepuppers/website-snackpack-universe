@@ -6,6 +6,7 @@ Unlinked relative paths quoted inside these older documents were written from th
 
 ## December balance passes
 
+- [Vanguard release, production notes and playtest baseline](previous-plans/VANGUARD.md)
 - [Frontier and earlier playtest evidence](previous-plans/FRONTIER-2026-12-18.md)
 
 ## Archived before the December playtest
