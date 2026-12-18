@@ -6,7 +6,7 @@
 <title>Peg Pop Pinball (prototype)</title>
 <!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Peg Pop Pinball is a peg-clearing pinball game prototype from SnackPack Studios.">
+<meta name="description" content="Peg Pop Pinball is a peg-clearing pinball game from SnackPack Studios.">
 <meta name="theme-color" content="#3b2a20">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/peg-pop-pinball/">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view" aria-label="A wooden peg tray on Mabel's bakery counter"></canvas>
+<canvas id="view" aria-label="A wooden peg tray on a snack counter"></canvas>
 
 <div class="hud" id="hud" hidden>
   <div class="hud-row">
@@ -24,9 +24,10 @@
   </div>
   <div class="hud-row small">
     <div class="balls" id="balls" aria-label="Balls left"></div>
-    <div class="gold" aria-label="Gold pegs"><span class="gold-dot"></span><b id="gold">0</b><div class="bar"><i id="gold-bar"></i></div></div>
-    <div class="flips" id="flips" aria-label="Flips left this ball"></div>
+    <div class="gold" aria-label="Gold pegs left"><span class="gold-dot"></span><b id="gold">0</b><div class="bar"><i id="gold-bar"></i></div></div>
+    <div class="flips" id="flips" aria-label="Flips and nudges left this ball"></div>
   </div>
+  <div class="power-chip" id="power-chip"></div>
 </div>
 <div class="hint" id="hint" role="status" aria-live="polite"></div>
 <div class="banner" id="banner" aria-live="polite"></div>
@@ -34,22 +35,64 @@
 <div class="touch-hint" id="touch-hint" hidden><span>◀ tap to flip</span><span>swipe ↑ to nudge</span><span>tap to flip ▶</span></div>
 <div class="fps" id="fps" hidden></div>
 
-<section class="overlay" id="menu">
-  <div class="card menu-card">
-    <p class="kicker">SnackPack Studios · prototype</p>
+<section class="overlay" id="home">
+  <div class="card home-card">
+    <p class="kicker">SnackPack Studios</p>
     <h1>Peg Pop <span>Pinball</span></h1>
-    <p class="sub">Bakery Hills · Mabel’s counter</p>
-    <ol class="stages" id="stages"></ol>
-    <ul class="how">
-      <li><b>Drag</b> to aim, <b>let go</b> to drop the ball.</li>
-      <li>Light every <b class="g">gold peg</b>. Lit pegs pop when the ball falls low.</li>
-      <li>Tap the <b>left or right half</b> to flip. Each ball gets 3 flips.</li>
-      <li><b>Swipe up</b> to nudge the tray (2 per ball). Green pegs split the ball.</li>
-    </ul>
-    <div class="menu-foot">
-      <button class="ghost" id="sound">Sound on</button>
-      <a class="ghost" href="/play/">More games</a>
+    <p class="sub" id="home-stars"></p>
+    <div class="worlds" id="worlds"></div>
+    <div class="modes">
+      <button class="mode" id="go-daily"><b>Daily Board</b><small id="daily-sub">A new board every day</small></button>
+      <button class="mode" id="go-endless"><b>Endless Rush</b><small id="endless-sub">Clear boards for a high score</small></button>
+      <button class="mode" id="go-practice"><b>Practice</b><small>Endless balls on First Batch</small></button>
     </div>
+    <div class="menu-foot">
+      <button class="ghost" id="go-kit">Hosts &amp; balls</button>
+      <button class="ghost" id="go-settings">Settings</button>
+      <button class="ghost" id="go-full" hidden>Full Game</button>
+    </div>
+    <p class="web-foot" id="web-foot"><a href="/play/">More games</a></p>
+  </div>
+</section>
+
+<section class="overlay" id="world" hidden>
+  <div class="card">
+    <div class="card-top"><button class="back" id="world-back" aria-label="Back">‹</button><p class="kicker" id="world-kicker"></p></div>
+    <h2 id="world-title"></h2>
+    <p class="sub" id="world-sub"></p>
+    <ol class="stages" id="stages"></ol>
+  </div>
+</section>
+
+<section class="overlay" id="kit" hidden>
+  <div class="card">
+    <div class="card-top"><button class="back" id="kit-back" aria-label="Back">‹</button><p class="kicker">Hosts &amp; balls</p></div>
+    <h2>Who’s at the launcher?</h2>
+    <p class="sub">A host’s power fires when you light a green peg.</p>
+    <div class="picks" id="hosts"></div>
+    <h2 class="h2-gap">Ball</h2>
+    <div class="picks" id="ballpicks"></div>
+  </div>
+</section>
+
+<section class="overlay" id="settings" hidden>
+  <div class="card">
+    <div class="card-top"><button class="back" id="settings-back" aria-label="Back">‹</button><p class="kicker">Settings</p></div>
+    <h2>Settings</h2>
+    <div class="toggles">
+      <button class="toggle" id="set-sound"></button>
+      <button class="toggle" id="set-music"></button>
+      <button class="toggle" id="set-haptics"></button>
+      <button class="toggle" id="set-assist"></button>
+      <button class="toggle" id="set-quality"></button>
+    </div>
+    <p class="fine">Assist shows a longer aim line and keeps the Snack Rush baskets still. Stars still count.</p>
+    <div class="btns">
+      <button class="ghost" id="set-full" hidden>Full Game · Restore Purchases</button>
+      <button class="ghost" id="set-privacy" hidden>Privacy policy</button>
+      <button class="ghost" id="set-update" hidden>Check for updates</button>
+    </div>
+    <p class="fine" id="version"></p>
   </div>
 </section>
 
@@ -58,8 +101,8 @@
     <h2>Paused</h2>
     <div class="btns">
       <button id="resume">Resume</button>
-      <button class="ghost" id="restart">Restart stage</button>
-      <button class="ghost" id="quit">Stages</button>
+      <button class="ghost" id="restart">Restart</button>
+      <button class="ghost" id="quit">Leave stage</button>
     </div>
   </div>
 </section>
@@ -75,6 +118,19 @@
       <button id="next">Next stage</button>
       <button class="ghost" id="retry">Retry</button>
       <button class="ghost" id="to-menu">Stages</button>
+    </div>
+    <button class="ghost clip" id="share-clip" hidden>Save the finale clip</button>
+  </div>
+</section>
+
+<section class="overlay" id="locked" hidden>
+  <div class="card">
+    <p class="kicker">Full Game</p>
+    <h2>Honey Harbour, Chilli Ridge and more</h2>
+    <p class="sub">24 more stages, two new bosses, Captain Comb and Pepper Pete, the Crumb Cellar and Endless Rush. One purchase, with no ads or subscriptions.</p>
+    <div class="btns">
+      <button id="locked-open">See Full Game</button>
+      <button class="ghost" id="locked-back">Not now</button>
     </div>
   </div>
 </section>

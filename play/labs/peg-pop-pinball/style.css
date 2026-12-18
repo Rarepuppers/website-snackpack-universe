@@ -2,7 +2,7 @@
   --ink: #3a2414; --cream: #fff6e6; --gold: #f2b630; --gold-hi: #ffe089;
   --brown: #3b2a20; --red: #d43d32; --mint: #7fcf8a; --blue: #8fd0ff;
   --sans: 'DM Sans', system-ui, sans-serif; --serif: 'Fraunces', Georgia, serif;
-  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  --top: max(env(safe-area-inset-top, 0px), var(--host-top, 0px)); --bottom: max(env(safe-area-inset-bottom, 0px), var(--host-bottom, 0px));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--brown); color: var(--cream);
@@ -91,3 +91,52 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
 @media (prefers-reduced-motion: reduce) {
   .banner, .mult, .floaters span { transition: none; animation-duration: 0.01s; }
 }
+
+/* --- Phase 2 menus ------------------------------------------------------- */
+.home-card h1 { margin: 2px 0 0; font-family: var(--serif); font-size: 34px; line-height: 1; }
+.home-card h1 span { color: var(--red); }
+.worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.card .worlds button.world-card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; border-radius: 16px;
+  padding: 12px 12px 10px; min-height: 92px; color: #fff; background-size: cover; background-position: center; position: relative; }
+.world-card b { font-family: var(--serif); font-size: 17px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.world-card small { font-size: 11px; opacity: 0.9; font-weight: 600; }
+.world-card .prog { margin-top: auto; font-size: 12px; background: rgba(0, 0, 0, 0.22); border-radius: 999px; padding: 2px 8px; }
+.card .w-bakery { background-color: #c8743c; }
+.card .w-harbour { background-color: #3f7d96; }
+.card .w-ridge { background-color: #b0381f; }
+.card .w-cellar { background-color: #5a4632; }
+.card .world-card.locked { filter: saturate(0.35) brightness(0.85); }
+.card .world-card.locked .prog::before { content: '🔒 '; }
+.modes { display: grid; gap: 6px; margin: 0 0 12px; }
+.card .modes button.mode { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-radius: 14px; background: #f0dcbc; color: var(--ink); text-align: left; }
+.mode small { font-weight: 600; font-size: 12px; opacity: 0.7; text-align: right; }
+.card .modes button.mode.locked { opacity: 0.6; }
+.web-foot { margin: 10px 0 0; font-size: 13px; }
+.web-foot a { color: var(--ink); }
+.card-top { display: flex; align-items: center; gap: 8px; }
+.card button.back { padding: 2px 12px 6px; font-size: 24px; line-height: 1; background: #ead6b6; color: var(--ink); }
+.h2-gap { margin-top: 16px; }
+.picks { display: grid; gap: 6px; }
+.card .picks button.pick { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 10px; text-align: left;
+  border-radius: 14px; background: #f0dcbc; color: var(--ink); padding: 8px 12px; border: 2px solid transparent; }
+.card .picks button.pick > :not(i) { grid-column: 2; }
+.pick small { font-weight: 600; font-size: 12px; opacity: 0.75; }
+.card .picks button.pick.on { border-color: var(--red); background: #fbe9cc; }
+.card .picks button.pick:disabled { opacity: 0.5; }
+.pick i { grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 50%; align-self: center; background-size: cover; }
+.pick .face { background-color: #f0a8b8; }
+.host-comb .face { background-color: #f2c14a; } .host-pete .face { background-color: #d8402a; } .host-dot .face { background-color: #7cba5a; }
+.host-nora .face { background-color: #5a63b8; } .host-yolanda .face { background-color: #9fd8f0; }
+.pick .orb { background: radial-gradient(circle at 35% 30%, #ff9a8a, #d9362b 55%, #7a1610); }
+.ball-gumball .orb { background: radial-gradient(circle at 35% 30%, #ffd0e6, #ff6fae 55%, #a3366a); }
+.ball-acorn .orb { background: radial-gradient(circle at 35% 30%, #d9a06a, #9a6232 55%, #4f2e12); }
+.ball-jawbreaker .orb { background: radial-gradient(circle at 35% 30%, #d4c0ff, #7a4ad0 55%, #3a1e72); }
+.ball-golden .orb { background: radial-gradient(circle at 35% 30%, #fff2b0, #f2c440 55%, #8a6410); }
+.toggles { display: grid; gap: 6px; margin-bottom: 8px; }
+.card .toggles button.toggle { background: #ead6b6; color: var(--ink); text-align: left; border-radius: 14px; }
+.card .toggles button.toggle.on { background: #d9eccb; }
+.fine { font-size: 12px; opacity: 0.65; margin: 6px 0 10px; }
+.card button.clip { margin-top: 10px; font-size: 13px; padding: 8px 16px; }
+.power-chip { margin-top: 4px; font-size: 11px; font-weight: 700; opacity: 0.75; }
+.balls .inf { font-weight: 800; }
+.pick .auto-face { background: #e8c48c; display: grid; place-items: center; font-style: normal; font-size: 18px; color: #7a4a2a; }
