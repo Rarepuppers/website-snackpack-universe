@@ -69,6 +69,8 @@
 .daily-challenge-card strong {
   font-family: var(--serif);
   font-size: 1.16rem;
+  /* The daily game rotates; a long word such as "Goalkeeper" must wrap at large text sizes. */
+  overflow-wrap: anywhere;
 }
 
 .daily-challenge-card span {
@@ -1654,7 +1656,11 @@ button.th-card.is-selected {
 }
 .brain-offer[data-device] .brain-codes,
 .brain-offer[data-device="play"] [data-store="apple"],
-.brain-offer[data-device="apple"] [data-store="play"] { display: none; }
+.brain-offer[data-device="apple"] [data-store="play"],
+.sp-suggestion[data-device="play"] [data-store="apple"],
+.sp-suggestion[data-device="apple"] [data-store="play"],
+[data-device="play"] [data-store-copy="apple"],
+[data-device="apple"] [data-store-copy="play"] { display: none; }
 .brain-offer[data-device] { grid-template-columns: 1fr; }
 .brain-offer .text-link + .text-link { margin-left: 16px; }
 @media (max-width: 800px) {

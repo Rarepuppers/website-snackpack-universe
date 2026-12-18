@@ -7,9 +7,10 @@
  * On a game page (loaded by funnel.js):
  *   start             first real input in the game area (a page view is not a game)
  *   first-move        first successful slide (2048) or grid digit edit (Killer Sudoku) or launch (Snacky Worm)
- *   app-reminder-shown  the Thirteen Android reminder was displayed
+ *   app-reminder-shown  the Thirteen app reminder was displayed
  *   store-badge-click   the Thirteen Google Play badge was opened
  *   store-reminder-click  the Thirteen reminder's Google Play link was opened
+ *   store-badge-apple / store-result-apple  the same on the App Store (Brain Games Vol 1, iPhone and iPad)
  *   win               SnackPack.celebrate was called (losses are not counted)
  *   daily             today's daily puzzle completed (daily-state.js)
  *   class-start      play began after opening a teacher link
@@ -120,7 +121,8 @@
       var place = link.closest(".brain-offer") ? "badge" : link.closest(".sp-suggestion") ? "result" : null;
       if (!place) return;
       var action = "store-" + place + "-" + link.dataset.store;
-      if (source === "thirteen") action = place === "badge" ? "store-badge-click" : "store-reminder-click";
+      // Thirteen kept its older names for Google Play; App Store taps use the shared ones.
+      if (source === "thirteen" && link.dataset.store === "play") action = place === "badge" ? "store-badge-click" : "store-reminder-click";
       if (tapped.has(action)) return;
       tapped.add(action);
       send(source + "/" + action, source + " " + action, true);
