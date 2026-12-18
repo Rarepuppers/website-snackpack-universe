@@ -162,7 +162,7 @@ export function projectCampaignRoutes(map: ExpeditionMapData, tier: import("./Th
 
 export interface CampaignReferenceBuild {
   id: "precision" | "suppression" | "tech-control" | "close-quarters";
-  weapons: readonly { id: WeaponId; tier: 1 | 2 | 3 }[];
+  weapons: readonly { id: WeaponId; tier: 1 | 2 | 3 | 4 | 5 }[];
   damageMultiplier: number;
 }
 

@@ -778,7 +778,7 @@ describe("Save schema v2 — expedition autosave", () => {
     const expedition = new LocalSaveStore(malformedBuild).load().expedition;
     expect(expedition?.clearedNodeIds).toEqual([1, 2]);
     expect(expedition?.build?.shield).toBe(0);
-    expect(expedition?.build?.weapons).toEqual([{ weaponId: "bastion-service-rifle", tier: 3 }]);
+    expect(expedition?.build?.weapons).toEqual([{ weaponId: "bastion-service-rifle", tier: 5 }]);
     expect(expedition?.build?.upgrades).toEqual([{ upgradeId: "rapid-cycling", level: 3 }]);
   });
 

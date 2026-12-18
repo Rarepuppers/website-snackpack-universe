@@ -480,7 +480,7 @@ export class CombatHud {
         setCooldownTileVisible(tile,true);
         tile.icon?.setVisible(false);
         tile.label.setText("+");
-        tile.binding.setText(mounts[index]!.weaponClass.toUpperCase());
+        tile.binding.setColor("#cad6e0").setText(mounts[index]!.weaponClass.toUpperCase());
         updateCooldownTile(tile,0,1,false,false,false);
         return;
       }
@@ -500,6 +500,7 @@ export class CombatHud {
         tile.icon.setTexture(presentation.texture, presentation.frame)
           .setVisible(true);
       }
+      tile.binding.setColor(mounts?["#cad6e0","#85f8b1","#80c8ff","#d49aff","#ffae54"][(mounts[index]?.tile?.tier??1)-1]!:"#d3e2ec");
       tile.binding.setText(mounts?"T"+mounts[index]?.tile?.tier:weapon.stats.firesAutomatically ? "SYNC" : snapshot.autoFireEnabled ? "AUTO" : "FIRE");
       updateCooldownTile(
         tile,
@@ -631,6 +632,14 @@ function statusColor(type: PowerupType): number {
     case "siege-loader": return 0xc9862f;
     case "phase-jacket": return 0x5adfe0;
     case "hunter-optics": return 0xe8b24a;
+    case "breakout": return 0x6ce9df;
+    case "lifeline": return 0x6ce9df;
+    case "hunter-rush": return 0x6ce9df;
+    case "scrap-run": return 0x6ce9df;
+    case "holdfast": return 0x6ce9df;
+    case "shock-trooper": return 0x6ce9df;
+    case "last-orders": return 0x6ce9df;
+    case "fire-mission": return 0x6ce9df;
     case "last-stand-stimulant": return 0xff4d5e;
     default: return 0x9f7aea;
   }

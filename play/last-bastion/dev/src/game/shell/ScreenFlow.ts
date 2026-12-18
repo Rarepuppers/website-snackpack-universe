@@ -173,7 +173,7 @@ export const SETTINGS_GROUPS = ["Accessibility", "Audio", "Controls", "Display",
 export function settingsGroup(key: string): typeof SETTINGS_GROUPS[number] {
   if (["soundEnabled", "masterVolume", "sfxVolume"].includes(key)) return "Audio";
   if (["autoFireEnabled", "gamepadMoveDeadzone", "gamepadAimDeadzone", "gamepadVibrationStrength", "aimAssistStrength", "controls"].includes(key)) return "Controls";
-  if (["displaySizePercent", "presentationMode", "brightness", "gamma", "effectQuality", "fullscreenMode", "selectedDisplayId", "frameCap"].includes(key)) return "Display";
+  if (["combatResolution","suitArt","enemyGlow","dangerHue","friendlyOpacity","attackWarnings","displaySizePercent", "presentationMode", "brightness", "gamma", "effectQuality", "fullscreenMode", "selectedDisplayId", "frameCap"].includes(key)) return "Display";
   if (["export-save", "import-save", "privacy"].includes(key)) return "Save & privacy";
   return "Accessibility";
 }
@@ -212,6 +212,12 @@ export const SETTINGS_ROWS: readonly SettingsRow[] = Object.freeze([
   { kind: "choice", key: "radarSize", label: "Radar size", options: ["0.75", "1", "1.25"] },
   { kind: "choice", key: "offscreenThreatIndicators", label: "Threat indicators", options: ["off", "threats", "all"] },
   { kind: "choice", key: "colorVisionMode", label: "Colour-vision palette", options: ["standard", "deuteranopia", "protanopia", "tritanopia"] },
+  { kind: "choice", key: "combatResolution", label: "Combat resolution", options: ["native","1080p","540p"] },
+  { kind: "choice", key: "suitArt", label: "Combat suit", options: ["vanguard","classic"] },
+  { kind: "choice", key: "enemyGlow", label: "Enemy glow", options: ["off", "low", "medium", "high"] },
+  { kind: "choice", key: "dangerHue", label: "Threat colour", options: ["red", "orange", "yellow", "magenta", "cyan"] },
+  { kind: "choice", key: "friendlyOpacity", label: "Friendly shots", options: ["25%", "50%", "75%", "100%"] },
+  { kind: "choice", key: "attackWarnings", label: "Attack warnings", options: ["standard", "enhanced"] },
   { kind: "choice", key: "effectQuality", label: "Combat effects", options: ["auto", "high", "medium", "low"] },
   { kind: "choice", key: "gameSpeedMultiplier", label: "Game speed", options: ["0.75", "1", "1.25"] },
   { kind: "action", key: "controls", label: "Control bindings" },

@@ -3,7 +3,7 @@ import type { WeaponId } from "../content/weaponCatalog";
 
 export const WEAPON_INVENTORY_CAPACITY = 4;
 
-export type WeaponTier = 1 | 2 | 3;
+export type WeaponTier = 1 | 2 | 3 | 4 | 5;
 export type WeaponPlacementTarget =
   | { kind: "rack"; slotId: string }
   | { kind: "inventory"; slotIndex: number }

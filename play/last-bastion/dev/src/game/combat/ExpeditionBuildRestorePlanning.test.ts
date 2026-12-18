@@ -52,8 +52,8 @@ describe("weapon-tier and survival restoration", () => {
       health: 12,
       shield: 4,
     })).toMatchObject({
-      rackTiers: [1, 2, 3, 1],
-      weaponDamageMultipliers: [1, 1.6, 2.56],
+      rackTiers: [1, 2, 5, 1],
+      weaponDamageMultipliers: [1, 1.6, 3.3],
     });
   });
 

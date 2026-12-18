@@ -32,6 +32,14 @@ export function statusAbbreviation(type: PowerupType): string {
     case "siege-loader": return "SGE";
     case "phase-jacket": return "PHJ";
     case "hunter-optics": return "OPT";
+    case "breakout": return "BRE";
+    case "lifeline": return "LIF";
+    case "hunter-rush": return "HUN";
+    case "scrap-run": return "SCR";
+    case "holdfast": return "HOL";
+    case "shock-trooper": return "SHO";
+    case "last-orders": return "LAS";
+    case "fire-mission": return "FIR";
     case "last-stand-stimulant": return "LSS";
     default: return "SH";
   }

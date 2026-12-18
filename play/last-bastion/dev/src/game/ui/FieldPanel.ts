@@ -1,12 +1,13 @@
 import type {LocalSaveStore} from "../save/LocalSaveStore";
 import {RELIC_CATALOG, ARTIFACT_CATALOG} from "../content/relicCatalog";
+import {brood} from "../combat/VanguardBrood";
 import {kits,talents,schools} from "../equipment/FieldArmoury";
 import {POWERUP_CATALOG} from "../content/powerupCatalog";
 import {links,kitLabel} from "../equipment/FieldArmoury";
 import {ITEM_CATALOG,itemById} from "../content/itemCatalog";
 import type { CombatSimulation } from "../combat/CombatSimulation";
 import { WEAPON_CATALOG as guns,type WeaponId } from "../content/weaponCatalog";
-import { power,profiles,type Action } from "../equipment/FieldArmoury";
+import { legend,power,profiles,type Action } from "../equipment/FieldArmoury";
 import {weaponTilePresentation} from "./WeaponTileFrames";
 import "./field.css";
 
@@ -125,7 +126,7 @@ export class FieldPanel {
       [250,1000,2500].filter(threshold=>damage>=threshold).map(threshold=>"master-"+threshold+"-"+id));
     const goals=[
       {id:"supply",name:"Quartermaster",goal:"Own five pieces of gear",met:snap.ownedItemIds.length>=5},
-      {id:"forge",name:"Master smith",goal:"Equip a tier III weapon",met:inv.rack.some(r=>r.tile?.tier===3)},
+      {id:"forge",name:"Master smith",goal:"Equip a tier III weapon",met:inv.rack.some(r=>(r.tile?.tier??0)>=3)},
       {id:"link",name:"Fireteam",goal:"Equip three weapons from one family",met:links(snap.equippedWeapons.map(w=>w.weaponId),inv.rack.length).some(v=>v.n>=3)},
       {id:"flawless",name:"Hold the line",goal:"Finish wave 4 or later with full HP",met:snap.waveNumber>=4&&snap.playerHealth>=snap.playerMaxHealth&&!!c},
     ];
@@ -141,20 +142,21 @@ export class FieldPanel {
         Object.values(guns).map(g=>({id:g.id,name:g.displayName,description:g.description+" · Mastery "+[250,1000,2500].filter(threshold=>seen.has("master-"+threshold+"-"+g.id)).length+"/3"})),ITEM_CATALOG,
         kits.map(id=>({id,name:kitLabel(id),description:POWERUP_CATALOG[id].description})),RELIC_CATALOG,ARTIFACT_CATALOG,
         goals.map(g=>({id:"patch-"+g.id,name:g.name,description:g.goal+" during the matching Quick Drop assignment."})),
-        talents.map(([name,description],i)=>({id:"talent-"+i,name,description:i>=40?schools[Math.floor((i-40)/3)]+" · "+description:description}))
+        talents.map(([name,description],i)=>({id:"talent-"+i,name,description:i>=55?"Hybrid · "+description:i>=40?schools[Math.floor((i-40)/3)]+" · "+description:description})),
+        brood.map(([name,description],i)=>({name,description,id:"brood-"+i}))
       ];
       const rows=pages[this.category]!;
-      this.panel.innerHTML='<main><header><h2>Field guide</h2><strong>'+rows.filter(r=>seen.has(r.id)).length+' / '+rows.length+' acquired</strong></header><div class="lb-scroll"><div class="lb-line">'+
-        ["Weapons","Items","Kits","Relics","Artifacts","Patches","Training"].map((name,i)=>button("tab-"+i,name,i===this.category)).join("")+
-        '</div><div class="lb-book">'+rows.map(r=>'<article><b>'+(seen.has(r.id)?"◆ ":"◇ ")+r.name+'</b><small>'+r.description+'</small></article>').join("")+
+      this.panel.innerHTML='<main><header><h2>Field guide</h2><strong>'+(this.category===7?"16 threats":rows.filter(r=>seen.has(r.id)).length+' / '+rows.length+' acquired')+'</strong></header><div class="lb-scroll"><div class="lb-line">'+
+        ["Weapons","Items","Kits","Relics","Artifacts","Patches","Training","Threats"].map((name,i)=>button("tab-"+i,name,i===this.category)).join("")+
+        '</div><div class="lb-book">'+rows.map(r=>'<article><b>'+(this.category===7?"":seen.has(r.id)?"◆ ":"◇ ")+r.name+'</b><small>'+r.description+'</small></article>').join("")+
         '</div></div><footer>◆ Collected · Mastery at 250, 1,000 and 2,500 damage per run'+button("cancel","Back")+'</footer></main>';
       this.panel.querySelector<HTMLButtonElement>("button:enabled")?.focus();return;
     }
     const icon=(id:WeaponId)=>'<img alt="" src="'+this.icon(id)+'">';
-    const stats=(id:WeaponId,tier:number)=>{
-      const g=guns[id],mult=power(f.hero,0,tier);
-      return (g.beamDamagePerSecond?Math.round(g.beamDamagePerSecond*mult)+" beam DPS":(g.projectileDamage*mult).toFixed(1)+" base × "+g.projectileCount)
-        +" · "+g.attackPattern.replaceAll("-"," ")+(g.pierceCount?" · Pierce "+g.pierceCount:"")+(g.chainCount?" · Chain "+g.chainCount:"")+(g.explosionRadiusMetres?" · Blast "+g.explosionRadiusMetres+" m":"");
+    const stats=(id:WeaponId,tier:number,mount=0)=>{
+      const g=guns[id],mult=power(f.hero,mount,tier);
+      return (g.beamDamagePerSecond?Math.round(g.beamDamagePerSecond*mult)+" beam DPS":(g.projectileDamage*mult).toFixed(1)+" × "+g.projectileCount+" · "+Math.round(g.projectileDamage*mult*g.projectileCount/Math.max(.01,g.fireIntervalSeconds))+" raw DPS")
+        +(tier===5?" · "+legend(id):"")+" · "+g.attackPattern.replaceAll("-"," ")+(g.pierceCount?" · Pierce "+g.pierceCount:"")+(g.chainCount?" · Chain "+g.chainCount:"")+(g.explosionRadiusMetres?" · Blast "+g.explosionRadiusMetres+" m":"");
     };
     const badge=(a:Action)=>{
       if(a.icon)return icon(a.icon);
@@ -180,14 +182,21 @@ export class FieldPanel {
     const slots=[...inv.rack.map(r=>r.tile),...inv.stash];
     const [, , ,rate,label,bonus]=profiles[f.hero];
     const empty=inv.rack.filter(t=>!t.tile).length;
-    const rack=slots.map((t,i)=>button("gear-"+i,t?icon(t.weaponId)+'<small>'+["I","II","III"][t.tier-1]+'</small>':(inv.rack[i]?.weaponClass??"–"),!t)).join("");
+    const rack=slots.map((t,i)=>button("gear-"+i,t?icon(t.weaponId)+'<small style="color:'+["#cad6e0","#85f8b1","#80c8ff","#d49aff","#ffae54"][t.tier-1]+'">'+["I","II","III","IV","V"][t.tier-1]+'</small>':(inv.rack[i]?.weaponClass??"–"),!t)).join("");
     const choice=actions.find(a=>a.id===this.selected);
     const tile=slots[this.gear];
     const gun=tile&&guns[tile.weaponId];
     const place=inv.rack.slice(0,this.gear).filter(r=>r.tile).length;
-    const detail=choice?'<b>'+choice.name+'</b> · '+choice.description+(choice.icon?' · '+guns[choice.icon].description+"<p>"+stats(choice.icon,f.offers[Number(choice.id.slice(4))]?.tier??1)+"</p>":"")+button("yes","Confirm"+(choice.cost?" · "+choice.cost+" SCR":"")):
+    const preview = choice?.icon && choice.description.startsWith("Equip") ? (()=>{
+      const g=guns[choice.icon!];
+      const index=inv.rack.findIndex(r=>!r.tile&&(r.weaponClass==="all"||r.weaponClass===g.weaponClass));
+      const mount=inv.rack.slice(0,index).filter(r=>r.tile).length;
+      const loss=empty<=2?bonus:0;
+      return " · Mount "+(index+1)+" at "+Math.round(power(f.hero,mount,1)*100)+"%"+(loss?" · Lose "+loss+"% "+label:"");
+    })():"";
+    const detail=choice?'<b>'+choice.name+'</b> · '+choice.description+preview+(choice.icon?' · '+guns[choice.icon].description+"<p>"+stats(choice.icon,f.offers[Number(choice.id.slice(4))]?.tier??1)+"</p>":"")+button("yes","Confirm"+(choice.cost?" · "+choice.cost+" SCR":"")):
       this.retrain?buttons("Retrain").map(card).join("")||"No alternative ranks available":
-      tile&&gun?'<b>'+gun.displayName+' · Tier '+tile.tier+'</b> · '+gun.description+'<p>'+stats(tile.weaponId,tile.tier)+'</p>'+(this.gear<inv.rack.length?Math.round(power(f.hero,place,tile.tier)*100)+"% base":"Reserve")+buttons("Gear "+this.gear).map(card).join(""):"";
+      tile&&gun?'<b>'+gun.displayName+' · Tier '+tile.tier+'</b> · '+gun.description+'<p>'+stats(tile.weaponId,tile.tier,this.gear<inv.rack.length?place:0)+'</p>'+(this.gear<inv.rack.length?Math.round(power(f.hero,place,tile.tier)*100)+"% base":"Reserve")+buttons("Gear "+this.gear).map(card).join(""):"";
     const sets=links(snap.equippedWeapons.map(w=>w.weaponId),inv.rack.length).map(v=>v.name+" ×"+v.n+(v.grade===2?" +12%":v.grade? " +5%":"")).join(" / ");
     const damage=Object.entries(snap.runMetrics.damageByWeapon).map(([id,n])=>guns[id as WeaponId].displayName+" "+Math.round(n)).join(" / ");
     const incoming=Object.entries(snap.runMetrics.damageTakenBySource).filter(([,n])=>n>0).map(([id,n])=>id+" "+Math.ceil(n)).join(" / ");

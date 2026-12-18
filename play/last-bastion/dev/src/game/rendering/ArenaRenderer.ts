@@ -42,7 +42,7 @@ export function renderArena(
     if (!cached) {
       renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
     }
-    if (theme.floorTexture === "hangar-deck" || theme.floorTexture === "convoy-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
+    if (theme.floorTexture === "vanguard-deck" || theme.floorTexture === "hangar-deck" || theme.floorTexture === "convoy-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
     if (!composited) renderAmbientDecals(scene, columns, rows, tilePixels, theme);
     // Subdue the high-frequency seams of legacy floor sets below hazards.
     if (!composited && !theme.floorTileSpan) {
@@ -381,6 +381,22 @@ function renderSectorArchitecture(scene: Phaser.Scene, w: number, h: number, til
   const foundry = ["machine-foundry","emberfall","bastion-logistics"].includes(theme.id);
   const vault = ["containment-underworld","science-wing"].includes(theme.id);
   const accent = hive ? 0xb8e186 : foundry ? 0xffad62 : vault ? 0xc5a3f4 : 0x71cbd4;
+  if(scene.textures.exists("vanguard-bays")){
+    const sector = ({"bastion-standard":0,"bastion-logistics":1,emberfall:2,"science-wing":3,
+      "arctic-relay":4,"alien-hive":5,"toxic-bloom":5,"void-approach":6,
+      "machine-foundry":7,"containment-underworld":7} as Record<string,number>)[theme.id]??0;
+    for(let side=0;side<2;side++) {
+      const dir=side? -1:1;
+      for(let y=tile*1.5;y<h-tile;y+=tile*2.5) {
+        scene.add.image(side*w+dir*tile*.26,y,"vanguard-bays",sector)
+          .setDisplaySize(tile*1.8,tile*.56).setRotation(Math.PI/2).setDepth(83);
+      }
+      for(let x=tile*2;x<w-tile;x+=tile*4){
+        scene.add.image(x,side*h+dir*tile*.36,"vanguard-bays",sector+8)
+          .setDisplaySize(tile*.75,tile*.75).setDepth(83);
+      }
+    }
+  }
   const floor = scene.add.graphics().setDepth(-15);
   const trim = scene.add.graphics().setDepth(82);
   for (const side of [0,1]) {

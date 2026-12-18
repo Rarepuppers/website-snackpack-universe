@@ -8,7 +8,7 @@ describe("weaponCatalog", () => {
     ]);
     // 29 until 8 Aug 2026, when the three Tier 1 hole-filling weapons landed
     // (Emberlance / Storm Coil Beam / Blight Scythe).
-    expect(Object.keys(WEAPON_CATALOG)).toHaveLength(50);
+    expect(Object.keys(WEAPON_CATALOG)).toHaveLength(72);
   });
 
   it("keeps each Phase 4 weapon's contract, and its pool membership in step with the art gate", () => {

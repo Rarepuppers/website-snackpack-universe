@@ -66,7 +66,7 @@ export function planCarriedUpgradeRestores(
 }
 
 export interface WeaponAndSurvivalRestorePlan {
-  readonly rackTiers: readonly (1 | 2 | 3)[];
+  readonly rackTiers: readonly (1 | 2 | 3 | 4 | 5)[];
   readonly weaponDamageMultipliers: readonly number[];
   readonly health: number;
   readonly bonusHealth: 0;
@@ -82,9 +82,9 @@ export function planWeaponAndSurvivalRestore(input: {
   readonly shield: number;
 }): WeaponAndSurvivalRestorePlan {
   const carriedTiers = input.weapons.map((weapon) => (
-    Math.max(1, Math.min(3, Math.floor(weapon.tier))) as 1 | 2 | 3
+    Math.max(1, Math.min(5, Math.floor(weapon.tier))) as 1 | 2 | 3 | 4 | 5
   ));
-  const tiersFor = (count: number): (1 | 2 | 3)[] => Array.from(
+  const tiersFor = (count: number): (1 | 2 | 3 | 4 | 5)[] => Array.from(
     { length: Math.max(0, count) },
     (_, index) => carriedTiers[index] ?? 1,
   );
@@ -92,7 +92,7 @@ export function planWeaponAndSurvivalRestore(input: {
   const equippedTiers = tiersFor(input.equippedWeaponCount);
   return {
     rackTiers,
-    weaponDamageMultipliers: equippedTiers.map((tier) => tier === 1 ? 1 : tier === 2 ? 1.6 : 2.56),
+    weaponDamageMultipliers: equippedTiers.map((tier) => tier === 1 ? 1 : tier === 2 ? 1.6 : tier === 3 ? 2.56 : tier === 4 ? 2.65 : 3.3),
     health: Math.max(0.1, Math.min(input.maxHealth, input.health)),
     bonusHealth: 0,
     shield: Math.max(0, input.shield),

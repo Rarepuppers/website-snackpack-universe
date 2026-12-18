@@ -88,6 +88,12 @@ export interface GameSettings {
   radarSize: 0.75 | 1 | 1.25;
   offscreenThreatIndicators: "off" | "threats" | "all";
   colorVisionMode: "standard" | "deuteranopia" | "protanopia" | "tritanopia";
+  combatResolution: "native" | "1080p" | "540p";
+  suitArt: "classic" | "vanguard";
+  enemyGlow: "off" | "low" | "medium" | "high";
+  dangerHue: "red" | "orange" | "yellow" | "magenta" | "cyan";
+  friendlyOpacity: "25%" | "50%" | "75%" | "100%";
+  attackWarnings: "standard" | "enhanced";
   effectQuality: EffectQualityPreference;
   /**
    * §11.5. Drives a fixed-timestep accumulator (`FixedTimestepClock.ts`)
@@ -239,6 +245,12 @@ export const DEFAULT_SAVE: Readonly<SaveData> = Object.freeze({
     radarSize: 1,
     offscreenThreatIndicators: "all",
     colorVisionMode: "standard",
+    combatResolution:"native",
+    suitArt: "vanguard",
+    enemyGlow: "medium",
+    dangerHue: "red",
+    friendlyOpacity: "75%",
+    attackWarnings: "enhanced",
     effectQuality: "auto",
     gameSpeedMultiplier: 1,
   }),
@@ -805,6 +817,12 @@ function normalizeSettings(value: unknown): GameSettings {
     radarSize,
     offscreenThreatIndicators,
     colorVisionMode,
+    combatResolution:candidate.combatResolution==="540p"||candidate.combatResolution==="1080p"?candidate.combatResolution:"native",
+    suitArt: candidate.suitArt === "classic" ? "classic" : "vanguard",
+    enemyGlow: ["off", "low", "medium", "high"].includes(candidate.enemyGlow as string) ? candidate.enemyGlow as GameSettings["enemyGlow"] : "medium",
+    dangerHue: ["red", "orange", "yellow", "magenta", "cyan"].includes(candidate.dangerHue as string) ? candidate.dangerHue as GameSettings["dangerHue"] : "red",
+    friendlyOpacity: ["25%", "50%", "75%", "100%"].includes(candidate.friendlyOpacity as string) ? candidate.friendlyOpacity as GameSettings["friendlyOpacity"] : "75%",
+    attackWarnings: ["standard", "enhanced"].includes(candidate.attackWarnings as string) ? candidate.attackWarnings as GameSettings["attackWarnings"] : "enhanced",
     effectQuality,
     gameSpeedMultiplier,
   };
@@ -857,7 +875,7 @@ function readBuild(value: unknown, heroStartingWeaponId: WeaponId): ExpeditionSa
   const weapons = candidate.weapons.flatMap((weapon) => {
     const weaponId = migrateWeaponId(weapon?.weaponId);
     return weaponId
-      ? [{ weaponId, tier: readBoundedCount(weapon.tier, 1, 3) }]
+      ? [{ weaponId, tier: readBoundedCount(weapon.tier, 1, 5) }]
       : [];
   });
   if (candidate.weapons.length > 0 && weapons.length === 0) {

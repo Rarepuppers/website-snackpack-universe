@@ -1,6 +1,7 @@
 import { reportArcade } from "../save/ArcadeSave";
 import { campaignNodeClearScrap, convoyServiceXP } from "../expedition/CampaignTuning";
 import Phaser from "phaser";
+import { GAME_ASSETS } from "../assets/GameAssetManifest";
 import { CONVOY_CROSSING, mapBackdropAssetForTheme } from "../assets/MapAssetManifest";
 import { queueGameAssets } from "../assets/PhaserAssetQueue";
 import { likelyNextNodeBackdropAsset } from "../assets/NextNodeBackdropPreload";
@@ -112,7 +113,7 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   preload(): void {
-    queueGameAssets(this, [CONVOY_CROSSING, this.currentBackdropAsset()]);
+    queueGameAssets(this, [CONVOY_CROSSING, GAME_ASSETS["vanguard-contacts"], this.currentBackdropAsset()]);
   }
 
   create(): void {
@@ -297,9 +298,9 @@ export class ExpeditionScene extends Phaser.Scene {
     this.signal(true);
     this.travelling = true;
     if (this.reduced) { this.launchCurrentEncounter(); return; }
-    const token = this.add.triangle(from.x, from.y, 0, -9, 8, 7, -8, 7, 0xffd36b)
-      .setDepth(50)
-      .setRotation(Math.atan2(to.y - from.y, to.x - from.x) + Math.PI / 2);
+    const token = this.add.image(from.x, from.y, "vanguard-contacts",0)
+      .setDisplaySize(58,58).setDepth(50)
+      .setRotation(Math.atan2(to.y - from.y, to.x - from.x) - .45);
     this.tweens.add({ targets: token, x: to.x, y: to.y, duration: 420 });
     // Wall-clock unlock: tweens pause with the render loop, input must not.
     window.setTimeout(() => {
@@ -410,7 +411,7 @@ export class ExpeditionScene extends Phaser.Scene {
         this.text(153,151,"CONVOY COMMS   /   MISSION LOG",TEAL,"15px"),
         this.text(153,188,"ESCORT THE EVACUATION",IVORY,"24px"),
         this.text(153,228,"Six sectors. One gate. Each stop saves your progress. Your build lasts this run.",IVORY,"13px"),
-        this.text(153,252,"Green cross: depot    Gold flag: specialist shop    Orange: high threat",IVORY,"13px"),
+        this.text(153,252,"Green clinic = depot    Gold silo = specialist shop    Orange = danger",IVORY,"13px"),
         this.text(153,296,"FINAL CONTACT   /   " + dispatch[0],ORANGE,"15px"),
         this.text(153,324,dispatch[1]!,IVORY,"13px"),
         this.text(480,384,"TAP TO CLOSE   •   I / ESC / B   RETURN TO ROUTE",TEAL,"13px",true)]);
@@ -449,7 +450,7 @@ export class ExpeditionScene extends Phaser.Scene {
         .setDisplaySize(width, width / 3).setAlpha(0.9));
       const column = expeditionNodeById(this.run.map,this.run.state.currentNodeId)!.column;
       if (this.run.state.chartVersion && column >= 2 && this.textures.exists(backdropAsset.id)) {
-        this.root.add(this.add.image(480,270,backdropAsset.id).setDisplaySize(1080,720).setAlpha(column >= 5 ? .62 : .38));
+        this.root.add(this.add.image(480,270,backdropAsset.id).setDisplaySize(1080,720).setAlpha(column >= 5 ? .27 : .16));
       }
       this.root.add(this.add.rectangle(480, 270, WIDTH, HEIGHT, 0x06101f, .28));
       this.root.add(this.add.rectangle(480, 45, WIDTH, 90, 0x040e1a, .74));
@@ -567,6 +568,10 @@ export class ExpeditionScene extends Phaser.Scene {
         const visible = this.isInsideIntelHorizon(target);
         const projection = node.id === selected;
         const visited = this.run.state.clearedNodeIds.includes(node.id) && this.run.state.clearedNodeIds.includes(nextId);
+        const elbow = (from.x + to.x) / 2;
+        lines.lineStyle(activeEdge || projection ? 7 : 4, 0x031020, visited || projection || activeEdge ? .9 : .45)
+          .beginPath().moveTo(from.x,from.y).lineTo(elbow-22,from.y)
+          .lineTo(elbow+22,to.y).lineTo(to.x,to.y).strokePath();
         lines.lineStyle(activeEdge || projection ? 3 : 1.5, projection ? 0xffcb78 : activeEdge ? TEAL_HEX : visited ? 0x70cba9 : 0x91acc5,
           activeEdge || projection || visited ? .95 : !reachable.has(node.id) ? .09 : visible ? .68 : .24);
         const mid = (from.x + to.x) / 2;
@@ -605,7 +610,21 @@ export class ExpeditionScene extends Phaser.Scene {
       const glyphColor = node.type === "boss" || node.type === "mini-boss" || node.type === "elite" ? ORANGE
         : node.type === "supply-depot" ? "#9cf7ad" : node.type === "liberation" ? "#ffce78"
         : presentation === "current" || presentation === "reachable" || focused ? TEAL : MUTED;
-      if (presentation === "current") {
+      if ((known || presentation==="current") && this.textures.exists("vanguard-contacts")) {
+        const frame = presentation==="current" ? 0 : node.type==="boss" ? 7 : node.type==="supply-depot" ? 2
+          : node.type==="liberation" ? 3 : node.type==="elite" || node.type==="mini-boss" ? 4
+          : node.type==="event" ? 5 : node.type==="shrine" ? 6 : 1;
+        const size = radius*(frame===0?2.85:2.38);
+        const halo = this.add.circle(x,y,radius+2,0x071525,.82)
+          .setStrokeStyle(focused?3:1.5,frame===0?0xffcb78:Phaser.Display.Color.HexStringToColor(glyphColor).color,focused?.98:.72);
+        const model = this.add.image(x,y,"vanguard-contacts",frame).setDisplaySize(size,size)
+          .setAlpha(presentation==="unreachable"?.52:1);
+        this.root.add([halo,model]);
+        if(!this.reduced && frame===0) {
+          const hover=this.tweens.add({targets:model,y:y-3,duration:1150,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+          model.once("destroy",()=>hover.remove());
+        }
+      } else if (presentation === "current") {
         const ship = this.add.graphics();
         ship.fillStyle(0xffcb78).beginPath().moveTo(x+13,y).lineTo(x-10,y-10).lineTo(x-5,y).lineTo(x-10,y+10).closePath().fillPath();
         this.root.add(ship);
@@ -613,7 +632,7 @@ export class ExpeditionScene extends Phaser.Scene {
         this.root.add(createNodeMedallionIcon(this, node.type, x, y, Phaser.Display.Color.HexStringToColor(glyphColor).color)
           .setDepth(11).setAlpha(presentation === "unreachable" ? 0.4 : 1));
       } else {
-        this.root.add(this.text(x, y - 1, "?", MUTED, "16px", true).setDepth(11).setAlpha(0.12));
+        this.root.add(this.text(x, y - 1, "?", MUTED, "16px", true).setDepth(11).setAlpha(0.7));
       }
       const objectiveMode = intelVisible
         ? expeditionEncounterForNode(this.run.state.mapSeed, node, this.run.state.threatTier).objectiveMode
@@ -684,8 +703,11 @@ export class ExpeditionScene extends Phaser.Scene {
           : node.type === "event" ? "UNKNOWN"
             : node.type === "shrine" ? "CHOICE"
               : node.type === "combat" || node.type === "liberation" ? (node.column >= 5 ? "ELEVATED" : "MODERATE") : "NONE";
-    this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT - 80, 710, 82, PANEL)
+    const accent = threat==="SEVERE"||threat==="EXTREME"||threat==="HIGH" ? 0xff8956 : 0x53dfdf;
+    this.root.add(this.add.rectangle(WIDTH / 2, HEIGHT - 80, 752, 82, 0x071624,.96)
       .setStrokeStyle(1, this.armedNodeId === focusedId ? 0xff9a52 : 0x3b4d63).setDepth(20));
+    this.root.add(this.add.rectangle(106,HEIGHT-80,4,80,accent));
+    this.root.add(this.add.rectangle(854,HEIGHT-80,4,80,accent));
     const scrap = campaignNodeClearScrap(node.type, node.column);
     const xp = node.chartVersion ? convoyServiceXP(node.type,node.column) : 0;
     const benefit = node.type === "boss" ? "EVACUATION" : node.type === "shrine" || node.type === "event" ? "CHOICE" : (scrap ? "+" + scrap + " SCRAP • " : "") + (xp ? "+" + xp + " XP • " : "") + "SHOP";

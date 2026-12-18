@@ -10,6 +10,38 @@ import { expeditionBuildFromCombatSnapshot } from "../expedition/ExpeditionBuild
 import { LocalSaveStore } from "../save/LocalSaveStore";
 
 describe("Frontier",()=>{
+  it("restores legendary transformations, hybrid training and their upgrade caps",()=>{
+    const sim=new CombatSimulation({quickDrop:true,seed:32,startingScrap:1000});
+    const f=sim.field!;
+    for(let i=0;i<14;i++)f.level();
+    expect(f.state.choices).toHaveLength(4);
+    sim["openField"](true);
+    const mount=sim.snapshot().weaponInventory.rack.findIndex(slot=>!!slot.tile);
+    for(let n=1;n<5;n++)expect(sim.chooseOption("tune-"+mount)).toBe(true);
+    expect(sim.fieldActions.some(a=>a.id==="tune-"+mount)).toBe(false);
+    const restored=new CombatSimulation({fieldRules:true,startingBuild:expeditionBuildFromCombatSnapshot(sim.snapshot())});
+    expect(restored.snapshot().weaponInventory.rack.find(r=>r.tile)?.tile?.tier).toBe(5);
+    expect(restored.snapshot().equippedWeapons[0]?.stats.chainCount).toBe(1);
+    expect(restored.field!.state.choices).toEqual(f.state.choices);
+  });
+  it("applies both halves of a combo kit once",()=>{
+    const sim=new CombatSimulation({quickDrop:true,seed:35});
+    sim.field!.state.primary="scrap-run";
+    sim.useReserveKit("primary");
+    expect(sim.field!.state.primary).toBeUndefined();
+    expect(sim.snapshot().activeBuffs).toHaveLength(2);
+    sim.useReserveKit("primary");
+    expect(sim.snapshot().activeBuffs).toHaveLength(2);
+  });
+  it("remembers threat colours, shot opacity and the player's suit preference",()=>{
+    const data=new Map<string,string>();
+    const storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v)},removeItem:(k:string)=>{data.delete(k)}};
+    const store=new LocalSaveStore(storage);
+    expect(store.load().settings).toMatchObject({enemyGlow:"medium",dangerHue:"red"});
+    const options = {enemyGlow:"off",dangerHue:"cyan",friendlyOpacity:"50%",suitArt:"classic",attackWarnings:"standard"} as const;
+    store.updateSettings(options);
+    expect(new LocalSaveStore(storage).load().settings).toMatchObject(options);
+  });
   it("keeps the starting weapon upgrade exactly once after purchases and locks",()=>{
     const sim=new CombatSimulation({quickDrop:true,seed:31415,perkId:"perk-veteran",startingScrap:100});
     const option=sim.snapshot().pendingDecision!.options.find(a=>a.id.includes("rapid-cycling"))!;
@@ -59,7 +91,7 @@ describe("Frontier",()=>{
       expect(weaponTilePresentation(id).texture).toBe("frontier-tiles");
       tiles.add(weaponTilePresentation(id).frame);
     }
-    expect(tiles.size).toBe(16);
+    expect(tiles.size).toBe(38);
     expect(links(["ice-pick","cold-snap","cryo-lance"],3)[0]?.grade).toBe(2);
   });
   it("draws all kits and equipment through actual field stock",()=>{
@@ -103,7 +135,7 @@ describe("Frontier",()=>{
   });
   it("validates expanded ranks and rejects forged stock",()=>{
     const f=new FieldArmoury("marine",5);
-    expect(talents).toHaveLength(55);
+    expect(talents).toHaveLength(90);
     expect(validRecord({...f.state,locked:{kind:"item",item:"absent",tier:1,index:0,price:12}})).toBe(false);
     expect(validRecord({...f.state,secondary:"unavailable"})).toBe(false);
   });

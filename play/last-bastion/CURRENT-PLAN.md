@@ -4,78 +4,38 @@ Updated 18 December 2026. [Play the live browser release](https://www.snackpacku
 
 The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
 
-## Frontier content release · 18 December
+## Vanguard · December 2026
 
-- **Armoury.** Five positions, two equipment draws alongside weapons and a kit, with existing lock and module rules. Field stock can draw every one of the 100 passive items and 12 kits. Medic starts with a second slot, others unlock it after four earned levels. Use F, left bumper or the on-screen kit button. Primary stays on the configured kit key.
-- **Builds.** 50 weapon entries include 47 in the common pool, one signature, one unique and one transformation weapon. Sixteen additional weapons use existing firing families, new illustrated tiles, varied projectile effects and synthesised cues. Sets grant +5% at two and +12% at four (three on Medic), with family-specific effects. 55 training definitions include 15 class choices. Relics now number 40 and artifacts 25.
-- **Encounters.** Quick Drop rotates seven mini-bosses, three final bosses and seven elite identities. Ten modifiers change combat within existing species. Alternate bosses have a second attack that accelerates as health drops. They share the original sprite and core AI. The base catalogue still has 20 regular enemies and eight supporting types. The two common scuttlers take 515–521 of 978 scheduled positions across 42 seeds, previously 713. Wave sizes and timing are unchanged.
-- **Discovery.** Press I and open Field guide. Discovery flags merge with account progress. Practice does not record them. Damage thresholds of 250, 1,000 and 2,500 per weapon in a run unlock mastery marks when the armoury records the build. Four seed-based objectives award cosmetic patches. The [codex](last-bastion-codex.html) includes searchable shop items. Regenerate that section with `node scripts/sync-field-codex.mjs` from dev after changing items.
-- **Upgrade retention.** Weapon bonuses now survive shop purchases, locks, equipment changes and Expedition build restoration. Supply depots protect an occupied primary kit slot. Quick Drop class tuning accounts for retained bonuses.
-- **Validation.** 1,869 automated tests, 26 generated outputs checked. Final class tuning samples (200 cautious Veteran runs each, matching seeds, reusing unchanged classes) yielded 48 Marine, 47 Medic, 43 Assault, 59 Scout and 55 Tactician wins. The bot buys and trains automatically and does not assess choice quality or the secondary slot. With 56 live enemies at p95 the three frame p95s were 18.1, 17.6 and 17.6 ms. Browser checks covered shop purchases, family activation, inspection, desktop and narrow layouts and the 100-item codex.
+[Previous balance and playtest evidence](archive/previous-plans/FRONTIER-2026-12-18.md) · [Field codex](last-bastion-codex.html)
 
-### Arcade and save checks · 18 December
+| Phase | Delivered in this release |
+| --- | --- |
+| 1 · Visibility | Medium red enemy glow by default. Pause and choose Combat Settings → Projectiles & Effects to preview four glow strengths, five colours, four friendly shot opacity levels and two warning modes. The glow has no collision. |
+| 2 · Weapons | 72 entries, including 69 draftable weapons. The 22 new variants share firing families. Matching tiers merge free. Tune becomes available after waves 1, 3, 5 and 7 or twice as many earned levels. Tier multipliers are 1, 1.45, 2.05, 2.65 and 3.3 before set and perk bonuses. Tier V adds one of seven transformations. Active positions 5–7 contribute 58%, 47% and 36% of base output. |
+| 3 · Training and stock | Four training offers while stock permits, a class or elite option every fifth pick, 90 talents, 160 items and 20 kits including eight paired kits. Matching shop stock samples all eligible weapons. Shop previews show set activations and mount costs. Late Quick Drop XP increases by 44% from wave four. |
+| 4 · Rewards | 72 relics and 36 artifacts. Field elite caches can offer a relic alongside two items. Mini-boss caches still offer relics and an upgrade when eligible. Boss vaults offer three artifacts. |
+| 5 · Encounters | Quick Drop gains 16 specialist variants from wave three. See Field guide → Threats. They share scuttler XP, drops and bestiary credit. Forecast lines lock before firing. Waves 6–9 schedule 132, 160, 192 and 244 arrivals. |
+| 6–8 · Art and campaign | Blender generated the ship, station models, eight deck frames, eight sector wall families and recessed machinery. A new 2172 × 724 valley painting spans the route. The map uses separate route and model layers. The 4096 × 2048 deck atlas loads only in selected HD battles with effects above Low. |
+| 9–11 · Characters and combat | Five animated Vanguard armour rigs, 16 animated enemy variants, alternate boss bodies and phase-dependent volleys. Select Classic under Display for the previous suit art. Existing boss identities keep their core behaviour. New weapon sounds use synthesis. |
+| 12 · Performance | Native combat resolution by default, with optional 1080p and 540p caps. Map and menu resolution stay independent. Shared glow texture and reusable sprites. |
+| 13–14 · Verification and delivery | 1,890 automated tests and 87 browser tests passed, along with the 33 combat adapter checks and the comparison of 26 generated outputs. Verify public cache, field guide counts and generated assets against the release before reporting availability. |
 
-Daily Picks now stack when enlarged text needs more room. Verified at 320, 375, 390, 720, 768 and 1280 pixels at 100% and 200% text size. All 15 Arcade checks passed. Five Last Bastion checks passed covering simulated controller purchases and Back, guest progress, competing saves, Expedition resume and landscape controls. Physical controller and live cross-device checks remain open.
+### Balance and performance evidence
 
-### Next playtest
+The cautious Veteran policy played seeds 1–100 per class. Unchanged classes reuse the same inputs. Wins were Marine 33, Medic 33, Tactician 32, Scout 37 and Assault 37. The simulation buys automatically and does not use the second kit. These are simulated outcomes. Of 415 runs entering wave five, 348 filled the rack. All 195 final-wave entrants had full racks and 173 had a legendary weapon. Average level at that point was 16.58.
 
-Check kit timing, rare and cursed gear, alternate boss telegraphs, controller inputs and account sync between physical devices. Check balance with human builds before further stat changes. New species with original character art, independent boss animation and music sets, additional pilots and endless mode are future content. This release expands existing enemy identities with variants.
+In Chromium software rendering with 56 enemies at the 95th percentile, three 960 × 540 trials returned 18.7, 18.0 and 18.0 ms at p95. Native 1080p and 4K trials returned 27.9 and 94.1 ms. At a 540p combat cap those windows measured 18.5 and 19.6 ms. After specialist integration, three 960 × 540 trials measured 19.9, 18.7 and 18.6 ms at p95. The slowest sampled burst after 20 simultaneous defeats reached 34.4 ms. Benchmark again on physical GPUs. Do not infer a native 4K frame rate from a browser window size.
 
-## Field armoury · 18 December
+### Next playtest and remaining design options
 
-Quick Drop has nine breaks. Choose a talent with each earned skill point, save points for later, buy or lock stock, manage reserve gear and deploy. Press I during combat to inspect the rack. Select an occupied tile at a break to tune, merge, prioritise compatible weapons, store or sell. Tier II and III use 1.65× and 2.6× damage. Positions five through seven use 45%, 35% and 25% output. Two open mounts can contribute a class bonus.
+1. Try a ten-wave Quick Drop. Inspect a weapon with **I**, check set bonuses, compare empty-slot benefits and lock a matching item. Record the first legendary upgrade and any unaffordable wave.
+2. Verify warning colours against the arctic and hive floors. Compare the default suit with Classic. Check whether the first mini-boss forces movement without trapping slower heroes.
+3. Check hardware controllers, low-end GPUs and real signed-in account sync on two devices. Record player decisions and frame pacing separately.
+4. Consider weapon-specific legendary effects beyond the seven shared transformations, bespoke scenery for each arena, more individual weapon bodies, boss music, additional pilots and endless mode after playtest evidence. The current panorama is a single image and the new rigs use shared animation cycles.
 
-| Class | Mounts | Open mount | Free training / shop refreshes | Retrain interval |
-|---|---:|---|---|---:|
-| Marine | 5 | +3% fire rate | 2 / 2 | 3 |
-| Scout | 4 | +3% movement | 3 / 1 | 3 |
-| Medic | 3 | +5% healing | 3 / 1 | 2 |
-| Assault | 7 | +3% fire rate | 1 / 3 | 4 |
-| Tactician | 5 | +4% recharge | 2 / 2 | 3 |
+### Reproducing the release
 
-1. Equipment and combat use the existing weapons and illustrated tiles. Fast attacks suppress the radial shadow. The kit, ultimate and evade bindings remain available.
-2. Quick Drop replaces alternating rewards with stock, services and training. Base prices rise at breaks 4 and 7. Earned points, free redraws, a single locked offer and up to two retrain credits carry forward. Retraining changes one choice. Reserve guns are inactive.
-3. New convoy campaigns use the armoury after fights and stock at liberation, mini-boss, column 1 and pre-boss stops. Specialist items follow the location profile. Existing saved builds without a field record keep the old rules. Campaign state persists at node boundaries. Quick Drop remains a single session. Daily uses the new rules for date keys from 19 December. Quick Drop can be compared with its old rules using the armoury=legacy query parameter.
-4. Test with node scripts/quick-drop-audit.mjs 200 in dev. Same 200 seeds per hero, Veteran and cautious policy. Prior build 216/1000 wins. First field pass 208/1000 masked a 5–96 class spread. After class tuning the combined runs gave Marine 39, Medic 43, Assault 46, Scout 43 and Tactician 42, or 213/1000. Reused matching runs for unchanged heroes. Additional 40 seeds per class gave 41/200 fill-first and 43/200 merge-first. These are simulated outcomes, not human difficulty measurements.
-5. Chromium at 960 × 540, same wave 9 test below. Frame p95 18.5, 18.3 and 18.0 ms. Peak sample p95 56 live enemies. 1,861 tests passed including 12 new equipment and recovery tests. All 28 published build files matched the source.
-
-### Playtest priorities
-
-Check real break duration, weapon purchases and cap clarity, full-rack swaps, first boss pressure, controller navigation, narrow touch targets and signed-in cross-device campaign recovery. The report shows cumulative damage by weapon type. Compare individual builds and timings before changing drop rates. Keep account testing separate from local build restoration.
-
-## Crowded waves · 18 December
-
-Quick Drop now builds each tiled floor once and releases it on stage change or retry. The Hive and Core also combine decals and colour washes with the floor. Other decks keep their original tinting. HUD text only repaints when the displayed colours or font size change. Enemy counts, collision, rewards and controls are unchanged.
-
-Chromium at 960 × 540 with software rendering, seed 31415, three 300-frame trials per build. Start wave 9 with 48 scuttlers and trigger 20 simultaneous defeats at frame 120. Health was boosted and XP choices suppressed for repeatability. Both builds had 47 median and 56 p95 live enemies.
-
-| Measurement | Before | After |
-| --- | --- | --- |
-| Scene objects at sample end | 1,504–1,507 | 471–474 |
-| Renderer p95, ms | 1.4 / 1.4 / 1.4 | 1.1 / 1.0 / 1.0 |
-| Frame interval p95, ms | 18.1 / 17.8 / 17.7 | 18.3 / 17.7 / 17.7 |
-| Frame interval p99, ms | 25.6 / 18.7 / 18.0 | 22.2 / 18.2 / 18.2 |
-
-Two cycles through waves 4, 7 and 10 retained only the active floor. Restart released it. Check frame pacing on integrated graphics and handhelds during wave 9, including the first burst of kills and interaction prompts. Keep the 18 ms p95 target open until it holds across devices. The earlier 150-frame samples used a different workload.
-
-## Quick Drop · 18 December follow-up
-
-1. **Accepted all three additions.** Onyx is an Asian Marine with long straight black hair, Sol is a Latina Marine and Ion is a ceramic-faced android. All three share the existing right-side composition and portrait selector. Fourteen backgrounds including Classic rotate with immediate-repeat protection in the same tab. Check reload, offline fallback and portrait framing. Cosmetics leave loadouts and saves unchanged.
-2. **Combat.** After 13 seconds the Crusher takes progressively more damage, reaching five times damage at 29 seconds. Assault and Scout received separate Quick Drop adjustments. Daily and Expedition retain their balance. On the same 30 seeds per class the cautious bot won 9 Marine, 7 Medic, 9 Assault, 5 Scout and 8 Tactician runs. All 150 ended. Among the 38 wins, median wave 5 combat time was 23.1 seconds and wave 10 was 49.2 seconds. Keep human feedback separate, especially Medic and Tactician clear times.
-3. **Frame pacing.** Multiple fixed ticks share a single rendered snapshot preserving every event. Swarms skip repeated specialist scans and distant neighbours skip separation work. Three 150-frame Chromium samples on wave 9 with 45 injected enemies measured median 16.6–16.7 ms, p95 18.9–26.1 ms and p99 28.7–30.8 ms. Keep the 18 ms p95 target open. Profile CPU and GPU separately on physical devices before raising density again.
-4. **Hosted verification.** The previous combined job exceeded 15 minutes during game journeys. The site screenshots and game journeys now run independently, keeping all tests and separate failure artifacts.
-
-## Earlier baseline · 17 December playtest
-
-- **Accepted and implemented** — remove ordinary kill pauses, repair the two blocked charges, show the Veteran or Vanguard opening draft, increase spawn pressure and adjust XP and scrap. The outer yard starts at 32 × 18 m. Expect new zones on waves 4, 7 and 10. Check that the character, gear and currency carry through.
-- **Accepted and implemented** — small translucent pickup names, full details on inspect, character arrows and optional Marine portraits. Ten new title illustrations rotate alongside the original. Portraits are cosmetic. Keep class silhouettes and ability art distinct. Retain Phaser 4.
-- **Check next** — time to first earned choice, wave 4 and 5 deaths, late-game projectile readability, boss telegraphs and shop affordability. Report class, seed, weapon loadout, wave, device and frame pacing. Compare intended 18–28 second Crusher and 45–75 second Eater fights against human runs. Check frame p95 on real hardware against 18 ms.
-
-### Reproduction and limits
-
-From dev, run `node scripts/quick-drop-audit.mjs 30`. The cautious policy uses Veteran, 50 ms steps, automatic fire, loot collection and the same circling policy for every class. All 150 runs reached a result. Victories out of 30 were Marine 8, Medic 9, Assault 13, Scout 6 and Tactician 5. The 41 winning runs had median wave 5 combat time of 36.55 s and wave 10 time of 50.4 s. These numbers describe the bot. Player win rates and account conflict handling need separate verification.
-
-Local Chromium at 960 × 540 with 45 injected scuttlers on wave 9 gave median 16.7 ms, p95 19.3 ms and p99 28.4 ms over 150 frames. A scripted burst of 20 defeats had five nearby frames between 15.8 and 17.5 ms. The machine uses software rendering. Keep higher crowd limits deferred until hardware measurements are available.
+From `dev`, run `node scripts/quick-drop-audit.mjs 100` with `LB_WAVE_ENTRIES=1` for equipment at wave entry. Run `node scripts/sync-field-codex.mjs` after changing items. Use Blender 4.5 with `--background --factory-startup --python-exit-code 1 --python scripts/render-vanguard.py`, then repeat with `-- brood` appended for specialist frames. The original valley painting is preserved separately from the published WebP. Rebuild with `npm run build` and bump the release cache when shipping.
 
 ## First playtest
 

@@ -1,7 +1,7 @@
 import {ITEM_CATALOG, itemById} from "../content/itemCatalog";
 import {POWERUP_CATALOG} from "../content/powerupCatalog";
 import type {PowerupType} from "../combat/CombatSimulation";
-export const kits:PowerupType[]=["medkit","emp-charge","aegis","overcharge","adrenaline","magnet-pulse","siege-loader","phase-jacket","hunter-optics","last-stand-stimulant","butchers-serum","uranium-core-rounds"];
+export const kits:PowerupType[]=["medkit","emp-charge","aegis","overcharge","adrenaline","magnet-pulse","siege-loader","phase-jacket","hunter-optics","last-stand-stimulant","butchers-serum","uranium-core-rounds","breakout","lifeline","hunter-rush","scrap-run","holdfast","shock-trooper","last-orders","fire-mission"];
 export const kitLabel=(k:string|undefined)=>k==="uranium"?"Uranium":POWERUP_CATALOG[k as PowerupType]?.displayName??"Empty";
 import { WEAPON_CATALOG as guns, WEAPON_CHEST_POOL, type WeaponId } from "../content/weaponCatalog";
 import {slotAcceptsWeapon, type WeaponInventoryState, type WeaponTile, type WeaponTier} from "./WeaponInventory";
@@ -20,15 +20,72 @@ export function family(id:WeaponId){
   if(w.explosionRadiusMetres>0)return "Explosive";
   return ({physical:"Ballistic",fire:"Thermal",cryo:"Cryo",shock:"Arc",toxic:"Bio"})[w.damageType];
 }
+export function legend(id:WeaponId){
+  const g=guns[id];
+  if(g.attackPattern==="orbit-blade")return "Wider orbit";
+  if(g.beamDamagePerSecond||g.attackPattern==="melee-sweep")return "Wide sweep";
+  if(g.explosionRadiusMetres)return "Seeking blasts";
+  if(g.chainCount)return "Chain surge";
+  if(g.attackPattern==="deployable"||g.attackPattern==="orbit")return "Rapid deployment";
+  if(g.pierceCount)return "Piercing volley";
+  return "Arc rounds";
+}
 export function links(ids:WeaponId[],capacity:number){
   const counts=new Map<string,number>();
   for(const id of ids){const key=family(id);counts.set(key,(counts.get(key)??0)+1)}
   return [...counts].map(([name,n])=>({name,n,grade:n>=Math.min(4,capacity)?2:n>=2?1:0}));
 }
 export function power(hero:Pilot,index:number,tier:number){
-  const mount = index>=4 ? [.45,.35,.25][index-4]??.25 :
+  const mount = index>=4 ? [.58,.47,.36][index-4]??.25 :
     hero==="medic" && index>0 ? 1.2 : hero==="scout" && index===3 ? 1.1 : 1;
-  return mount * ([1,1.65,2.6][tier-1]??1);
+  return mount * ([1,1.45,2.05,2.65,3.3][tier-1]??1);
+}
+const hybrids = [
+  ["Gun drill", "damage", 3, "rate", 4],
+  ["March fire", "damage", 3, "speed", 4],
+  ["Tracer sight", "damage", 3, "healing", 10],
+  ["Kinetic link", "damage", 3, "HP", 5],
+  ["Line breaker", "damage", 3, "recharge", 6],
+  ["Fast hands", "damage", 3, "magnet", 20],
+  ["Burst window", "rate", 3, "speed", 4],
+  ["Quickstep", "rate", 3, "healing", 10],
+  ["Aerobics", "rate", 3, "HP", 5],
+  ["Wind tunnel", "rate", 3, "recharge", 6],
+  ["Runner", "rate", 3, "magnet", 20],
+  ["Air brake", "speed", 3, "healing", 10],
+  ["Second heart", "speed", 3, "HP", 5],
+  ["Trauma plate", "speed", 3, "recharge", 6],
+  ["Ambulance", "speed", 3, "magnet", 20],
+  ["Triage", "healing", 6, "HP", 5],
+  ["Field surgery", "healing", 6, "recharge", 6],
+  ["Redoubt", "healing", 6, "magnet", 20],
+  ["Deflection", "HP", 3, "recharge", 6],
+  ["Toughness", "HP", 3, "magnet", 20],
+  ["Evacuation", "recharge", 4, "magnet", 20],
+  ["Blink relay", "damage", 7, "rate", -4],
+  ["Charge pump", "rate", 7, "speed", -4],
+  ["Cyclone", "speed", 7, "healing", -10],
+  ["Vacuum seal", "healing", 18, "HP", -5],
+  ["Sweep", "HP", 9, "recharge", -6],
+  ["Wide search", "recharge", 10, "magnet", -20],
+  ["Graviton", "magnet", 35, "damage", -4],
+  ["Wide bore", "damage", 7, "speed", -4],
+  ["Rangefinder", "rate", 7, "healing", -10],
+  ["Shield drill", "speed", 7, "HP", -5],
+  ["Hot start", "healing", 18, "recharge", -6],
+  ["Overclock", "HP", 9, "magnet", -20],
+  ["Pursuit", "recharge", 10, "damage", -4],
+  ["Feedback", "magnet", 35, "rate", -4],
+] as const;
+function formatBonus(stat:string,n:number){return (n>0?"+":"")+n+"% "+stat}
+export function hybridBonuses(ranks:readonly number[]){
+  const totals={damage:0,rate:0,speed:0,healing:0,HP:0,recharge:0,magnet:0};
+  hybrids.forEach(([,a,x,b,y],index)=>{
+    const rank = ranks[55+index]??0;
+    totals[a]+=rank*x/100;
+    totals[b]+=rank*y/100;
+  });
+  return totals;
 }
 export const talents = [
   ["Ballistics","+4% damage"],["Overdrive","+4% fire rate"],["Plating","+5% max HP"],
@@ -50,6 +107,7 @@ export const talents = [
   ["Suppressor","Ultimate grants 2s Siege Loader"],["Rolling thunder","+8% heavy damage"],["Chain feed","−1s ultimate per 15 kills"],
   ["Rapid response","Ultimate grants 2s Magnet Pulse"],["Tissue repair","Restore 0.5 HP per 15 kills"],["Dose control","+15% medkit healing"],
   ["Fire mission","Strike grants 2s Hunter Optics"],["Feedback loop","−0.5s ultimate per 10 kills"],["Mass driver","+15% shot range"],
+  ...hybrids.map(([name,a,x,b,y])=>[name,formatBonus(a,x)+", "+formatBonus(b,y)] as const),
 ] as const;
 export const schools=["marine","scout","assault","medic","tactician"] as const;
 const special = {marine:"+10% ultimate rate",scout:"+6% speed",medic:"+20% healing",assault:"+6% fire rate",tactician:"+12% ultimate rate"};
@@ -69,13 +127,13 @@ export interface Counter {
 export function validRecord(value:unknown):value is FieldRecord {
   const v=value as FieldRecord;
   const num=(x:unknown)=>Number.isSafeInteger(x)&&Number(x)>=0&&Number(x)<=4294967295;
-  const ids=(x:number[])=>Array.isArray(x)&&x.length<=3&&x.every(i=>num(i)&&i<talents.length);
+  const ids=(x:number[])=>Array.isArray(x)&&x.length<=4&&x.every(i=>num(i)&&i<talents.length);
   return v?.version===1 && [v.seed,v.earned,v.points,v.rolls,v.refresh,v.credits].every(num)
     && ids(v.choices)&&Array.isArray(v.picks)&&v.picks.length<=256&&v.picks.every(p=>p&&num(p.id)&&p.id<talents.length&&ids(p.choices))
     &&Array.isArray(v.modules)&&v.modules.length===3&&v.modules.every(i=>num(i)&&i<=3)
     &&Array.isArray(v.costs)&&v.costs.length<=40&&v.costs.every(num)
     &&(!v.primary||kits.includes(v.primary))&&(!v.secondary||kits.includes(v.secondary))
-    &&(!v.locked||(["kit","module","gun","item"].includes(v.locked.kind)&&num(v.locked.price)&&num(v.locked.index)&&v.locked.index<(v.locked.kind==="kit"?kits.length:3)&& (v.locked.kind!=="item"||!!itemById(v.locked.item??""))&&[1,2,3].includes(v.locked.tier)
+    &&(!v.locked||(["kit","module","gun","item"].includes(v.locked.kind)&&num(v.locked.price)&&num(v.locked.index)&&v.locked.index<(v.locked.kind==="kit"?kits.length:3)&& (v.locked.kind!=="item"||!!itemById(v.locked.item??""))&&[1,2,3,4,5].includes(v.locked.tier)
     &&(v.locked.kind!=="gun"||WEAPON_CHEST_POOL.includes(v.locked.gun!))));
 }
 export class FieldArmoury {
@@ -101,6 +159,10 @@ export class FieldArmoury {
     };
     const start=40+3*schools.indexOf(this.hero);
     s.choices=[...new Set([choose([0,1,10,11,12,13,14,15,16,17,18,19]),choose([2,3,20,21,22,23,24,25]),choose([4,8].includes(s.picks.length+1)?[7,8,32,33,34,35,36,37,38,39]:[4,5,6,26,27,28,29,30,31,start,start+1,start+2])])];
+    const milestone = s.picks.length + 1;
+    const bonus = (milestone%5===0 ? [start,start+1,start+2,7,8,32,33,34,35,36,37,38,39] : [...Array.from({length:hybrids.length},(_,i)=>55+i),start,start+1,start+2,7,8,32,33,34,35,36,37,38,39])
+      .filter(i=>!s.choices.includes(i)&&this.ranks[i]!<3&&!(this.hero==="medic"&&i===37));
+    if(bonus.length)s.choices.push(choose(bonus));
   }
   level(){
     const s=this.state;
@@ -111,18 +173,19 @@ export class FieldArmoury {
   stock(c:Counter){
     const [basic,heavy,module,kit]=this.prices(c.stage);
     const {rack,stash}=c.inventory;
-    const owned=[...rack.map(r=>r.tile),...stash].filter((w):w is WeaponTile=>!!w&&w.tier<3);
+    const owned=[...rack.map(r=>r.tile),...stash].filter((w):w is WeaponTile=>!!w&&w.tier<5);
     const lock=this.state.locked;
     const pool=WEAPON_CHEST_POOL.filter(id=>!c.banned.has(id)&&!c.banned.has("shop-weapon:"+id)&&id!==lock?.gun&&rack.some(r=>r.weaponClass==="all"||r.weaponClass===guns[id].weaponClass));
     const gun=(first:boolean):Offer|null=>{
       const available=pool.filter(id=>rack.some(r=>!r.tile&&(r.weaponClass==="all"||r.weaponClass===guns[id].weaponClass)));
       const source=available.length?available:pool;
-      const match=!first&&c.stage>=4&&this.rand(2)===0?owned.find(t=>pool.includes(t.weaponId)):null;
+      const matches=owned.filter(t=>pool.includes(t.weaponId));
+      const match=!first&&c.stage>=4&&this.rand(2)===0?matches[this.rand(matches.length)]:null;
       const id=match?.weaponId??source[this.rand(source.length)];
       if(!id)return null;
       pool.splice(pool.indexOf(id),1);
       const tier:WeaponTier=first?1:match?.tier??(c.stage>=7&&this.rand(3)===0?3:c.stage>=4?2:1);
-      const price=Math.round((first||guns[id].weaponClass!=="heavy"?basic:heavy)*[1,1.8,3.2][tier-1]!);
+      const price=Math.round((first||guns[id].weaponClass!=="heavy"?basic:heavy)*[1,1.7,2.6,3.4,4.2][tier-1]!);
       return {gun:id,kind:"gun",tier,price:first&&c.stage===1?this.openingPrice:price,index:0};
     };
     const mods=[0,1,2].filter(i=>this.state.modules[i]!<3);
@@ -140,7 +203,7 @@ export class FieldArmoury {
     };
     const supply=this.rand(c.stage===1?4:kits.length);
     this.offers=[gun(true),lock??gun(false),mods.length&&lock?.kind!=="module"&&this.rand(3)===0?{kind:"module",index:mods[this.rand(mods.length)]!,tier:1,price:module}:passive(),passive(),
-      lock?.kind==="kit"?gun(false):{kind:"kit",price:supply===11?kit*2:kit,tier:1,index:supply}];
+      lock?.kind==="kit"?gun(false):{kind:"kit",price:supply>=11?kit*2:kit,tier:1,index:supply}];
   }
   open(c:Counter){this.openingPrice=Math.min(18,Math.floor(c.cash));this.repaired=false;this.paid=0;this.offers=[];if(c.shop)this.stock(c)}
   actions(c:Counter){
@@ -149,7 +212,7 @@ export class FieldArmoury {
       out.push({group,id,name,description,run,cost,affordable:enabled&&c.cash>=cost,icon});
     };
     const s=this.state,{rack,stash}=c.inventory;
-    const desc=(i:number)=>(i>=40?this.hero.toUpperCase()+" · ":i>=32||i===7||i===8?"ELITE · ":"")+(i===6?special[this.hero]:talents[i]![1]);
+    const desc=(i:number)=>(i>=55?"HYBRID · ":i>=40?this.hero.toUpperCase()+" · ":i>=32||i===7||i===8?"ELITE · ":"")+(i===6?special[this.hero]:talents[i]![1]);
     for(const i of s.choices)add("Training","learn-"+i,talents[i]![0],desc(i),()=>{
       s.picks.push({id:i,choices:s.choices});this.rank(i,1);
       if(--s.points)this.draw();else s.choices=[];
@@ -173,8 +236,10 @@ export class FieldArmoury {
       const previous=second?s.secondary:c.kit;
       const count=passive?c.owned?.filter(id=>id===passive.id).length??0:0;
       const g=o.gun&&guns[o.gun];
-      const name=passive?passive.name:g?g.displayName+" "+["I","II","III"][o.tier-1]:o.kind==="kit"?kitLabel(item):["Targeting","Servo","Accelerator"][o.index]!;
-      const info=passive?passive.rarity.toUpperCase()+" · "+count+"/"+(passive.effects?1:2)+" · "+passive.description:g?(target?"Equip":"Reserve")+" · "+family(g.id)+" · "+g.weaponClass+" · "+g.rangeMetres+" m · "+(g.fireIntervalSeconds?g.fireIntervalSeconds+"s":"continuous"):
+      const name=passive?passive.name:g?g.displayName+" "+["I","II","III","IV","V"][o.tier-1]:o.kind==="kit"?kitLabel(item):["Targeting","Servo","Accelerator"][o.index]!;
+      const currentFamily = g ? rack.filter(r=>r.tile&&family(r.tile.weaponId)===family(g.id)).length : 0;
+      const match = g && target && (currentFamily===1||currentFamily===Math.min(4,rack.length)-1);
+      const info=passive?passive.rarity.toUpperCase()+" · "+count+"/"+(passive.effects?1:2)+" · "+passive.description:g?(target?"Equip":"Reserve")+" · "+family(g.id)+(match?" SET":"")+" · "+g.weaponClass+" · "+g.rangeMetres+" m · "+(g.fireIntervalSeconds?g.fireIntervalSeconds+"s":"continuous"):
         o.kind==="kit"?((previous?"Replace "+kitLabel(previous):second?"Slot F":"Primary")+" · "+POWERUP_CATALOG[item].description):["+5% damage","+4% speed","+5% fire rate"][o.index]!;
       add("Market","buy-"+k,name,info,()=>{
         if(tile){
@@ -205,12 +270,14 @@ export class FieldArmoury {
       const active=i<rack.length;
       const canRemove=!active||count>1;
       const pair=slots.find((r,j)=>j>i&&r.tile?.weaponId===t.weaponId&&r.tile.tier===t.tier);
-      if(t.tier<3&&pair)add(group,"merge-"+i,"Merge","Fuse matching pair",()=>{
+      if(t.tier<5&&pair)add(group,"merge-"+i,"Merge","Fuse matching pair",()=>{
         this.invested.set(t.instanceId,cost(t)+cost(pair.tile!));t.tier++;pair.tile=null;
       });
-      if(t.tier<3&&c.shop){
-        const price=Math.round((t.weaponClass==="heavy"?heavy:basic)*(t.tier===1?1.25:2.25));
-        add(group,"tune-"+i,"Tune","Tier "+t.tier+" → "+(t.tier+1),()=>{t.tier++;this.invested.set(t.instanceId,cost(t)+price)},price);
+      if(t.tier<5&&c.shop){
+        const price=Math.round((t.weaponClass==="heavy"?heavy:basic)*[1.1,1.55,2,2.55][t.tier-1]!);
+        const unlock = [1,3,5,7][t.tier-1]!;
+        const ready = Math.max(c.stage,Math.floor(s.earned/2)) >= unlock;
+        add(group,"tune-"+i,"Tune",ready?"Tier "+t.tier+" → "+(t.tier+1)+(t.tier===4?" · "+legend(t.weaponId):""):"After wave "+unlock+" or "+(unlock*2)+" levels",()=>{t.tier++;this.invested.set(t.instanceId,cost(t)+price)},price,ready);
       }
       if(active&&i>0){
         const earlier=rack.find((r,j)=>j<i&&r.tile&&slotAcceptsWeapon(r,t)&&slotAcceptsWeapon(rack[i]!,r.tile));

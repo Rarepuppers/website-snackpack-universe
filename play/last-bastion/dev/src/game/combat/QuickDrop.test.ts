@@ -31,7 +31,7 @@ describe("Quick Drop",()=>{
   });
   it("increases arrivals through wave nine and spaces ranked encounters",()=>{
     const waves=Array.from({length:10},(_,i)=>dropWave(i));
-    expect(waves.map(w=>w.plans.length)).toEqual([36,44,72,91,84,120,144,170,216,1]);
+    expect(waves.map(w=>w.plans.length)).toEqual([36,44,72,91,84,132,160,192,244,1]);
     let rate=0;
     for(const wave of waves.slice(0,9)){
       const next=wave.plans.length/(wave.durationSeconds??30);

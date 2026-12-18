@@ -17,6 +17,38 @@
 
 export type RelicId =
   | "rel-ash-halo"
+  | "rel-arc-furnace"
+  | "rel-blood-circuit"
+  | "rel-bunker-cache"
+  | "rel-cold-front"
+  | "rel-hunting-party"
+  | "rel-execution-order"
+  | "rel-wrecker"
+  | "rel-safe-passage"
+  | "rel-iron-harvest"
+  | "rel-polar-relay"
+  | "rel-grave-robber"
+  | "rel-storm-runner"
+  | "rel-falling-star"
+  | "rel-dead-reckoning"
+  | "rel-signal-flare"
+  | "rel-redoubt-key"
+  | "rel-drift-compass"
+  | "rel-wildfire"
+  | "rel-backdraft"
+  | "rel-shatterpoint"
+  | "rel-duelist-seal"
+  | "rel-storm-cell"
+  | "rel-deep-reserves"
+  | "rel-core-sample"
+  | "rel-raptor-claw"
+  | "rel-leech-nest"
+  | "rel-last-patrol"
+  | "rel-faraday-mesh"
+  | "rel-tidal-lock"
+  | "rel-breach-team"
+  | "rel-emergency-exit"
+  | "rel-drone-salvage"
   | "rel-rescue-coil"
   | "rel-gut-hook"
   | "rel-beam-splitter"
@@ -71,6 +103,17 @@ export type ArtifactId =
   | "art-hunter-matrix"
   | "art-field-crucible"
   | "art-iron-pulse"
+  | "art-phoenix-drive"
+  | "art-vortex-heart"
+  | "art-reflex-crown"
+  | "art-thunder-forge"
+  | "art-dead-zone"
+  | "art-overrun"
+  | "art-night-shift"
+  | "art-war-treasury"
+  | "art-iron-avalanche"
+  | "art-ice-age"
+  | "art-feral-instinct"
   | "art-event-horizon-core"
   | "art-broodbreaker-seal"
   | "art-last-bastion-protocol"
@@ -117,6 +160,38 @@ export const RELIC_CATALOG: readonly RelicDefinition[] = Object.freeze([
   { id: "rel-salvage-optics", name: "Salvage Optics", description: "Destroying a world object shakes loose a little Scrap." },
   { id: "rel-overwatch-rig", name: "Overwatch Rig", description: "Holding still briefly sharpens your ranged damage." },
   { id: "rel-ash-halo", name: "Ash Halo", description: "Blast radius +12%." },
+  { id: "rel-arc-furnace", name: "Arc Furnace", description: "Every fourth attack arcs for 2. Mark elites early." },
+  { id: "rel-blood-circuit", name: "Blood Circuit", description: "Restore 0.025 HP per kill. +20% execution bonus." },
+  { id: "rel-bunker-cache", name: "Bunker Cache", description: "Gain 1 scrap per destroyed object. +60% terrain damage." },
+  { id: "rel-cold-front", name: "Cold Front", description: "Health pickups pulse cold. +12% dodge distance." },
+  { id: "rel-hunting-party", name: "Hunting Party", description: "Mark elites early. +10% scrap." },
+  { id: "rel-execution-order", name: "Execution Order", description: "+20% execution bonus. +20% status buildup." },
+  { id: "rel-wrecker", name: "Wrecker", description: "+60% terrain damage. +10% melee damage." },
+  { id: "rel-safe-passage", name: "Safe Passage", description: "+12% dodge distance. +15% shield recharge." },
+  { id: "rel-iron-harvest", name: "Iron Harvest", description: "+10% scrap. +10% blast radius." },
+  { id: "rel-polar-relay", name: "Polar Relay", description: "+20% status buildup. Moving spread −25%." },
+  { id: "rel-grave-robber", name: "Grave Robber", description: "+10% melee damage. +15% beam damage." },
+  { id: "rel-storm-runner", name: "Storm Runner", description: "+15% shield recharge. +2 close armour." },
+  { id: "rel-falling-star", name: "Falling Star", description: "+10% blast radius. Every fourth attack arcs for 2." },
+  { id: "rel-dead-reckoning", name: "Dead Reckoning", description: "Moving spread −25%. Restore 0.025 HP per kill." },
+  { id: "rel-signal-flare", name: "Signal Flare", description: "+15% beam damage. Gain 1 scrap per destroyed object." },
+  { id: "rel-redoubt-key", name: "Redoubt Key", description: "+2 close armour. Health pickups pulse cold." },
+  { id: "rel-drift-compass", name: "Drift Compass", description: "Every fourth attack arcs for 2. +12% dodge distance." },
+  { id: "rel-wildfire", name: "Wildfire", description: "Restore 0.025 HP per kill. +10% scrap." },
+  { id: "rel-backdraft", name: "Backdraft", description: "Gain 1 scrap per destroyed object. +20% status buildup." },
+  { id: "rel-shatterpoint", name: "Shatterpoint", description: "Health pickups pulse cold. +10% melee damage." },
+  { id: "rel-duelist-seal", name: "Duelist Seal", description: "Mark elites early. +15% shield recharge." },
+  { id: "rel-storm-cell", name: "Storm Cell", description: "+20% execution bonus. +10% blast radius." },
+  { id: "rel-deep-reserves", name: "Deep Reserves", description: "+60% terrain damage. Moving spread −25%." },
+  { id: "rel-core-sample", name: "Core Sample", description: "+12% dodge distance. +15% beam damage." },
+  { id: "rel-raptor-claw", name: "Raptor Claw", description: "+10% scrap. +2 close armour." },
+  { id: "rel-leech-nest", name: "Leech Nest", description: "+20% status buildup. Every fourth attack arcs for 2." },
+  { id: "rel-last-patrol", name: "Last Patrol", description: "+10% melee damage. Restore 0.025 HP per kill." },
+  { id: "rel-faraday-mesh", name: "Faraday Mesh", description: "+15% shield recharge. Gain 1 scrap per destroyed object." },
+  { id: "rel-tidal-lock", name: "Tidal Lock", description: "+10% blast radius. Health pickups pulse cold." },
+  { id: "rel-breach-team", name: "Breach Team", description: "Moving spread −25%. Mark elites early." },
+  { id: "rel-emergency-exit", name: "Emergency Exit", description: "+15% beam damage. +20% execution bonus." },
+  { id: "rel-drone-salvage", name: "Drone Salvage", description: "+2 close armour. +60% terrain damage." },
   { id: "rel-rescue-coil", name: "Rescue Coil", description: "Shield recharge +20%." },
   { id: "rel-gut-hook", name: "Gut Hook", description: "Melee damage +14%." },
   { id: "rel-beam-splitter", name: "Beam Splitter", description: "Beam damage +18%." },
@@ -170,6 +245,17 @@ export const ARTIFACT_CATALOG: readonly ArtifactDefinition[] = Object.freeze([
   { id: "art-hunter-matrix", name: "Hunter Matrix", description: "Execution bonus +35% and melee damage +20%." },
   { id: "art-field-crucible", name: "Field Crucible", description: "Scrap +25% and beam damage +25%." },
   { id: "art-iron-pulse", name: "Iron Pulse", description: "+3 close armour and shield recharge +30%." },
+  { id: "art-phoenix-drive", name: "Phoenix Drive", description: "Revive once. +10% melee damage." },
+  { id: "art-vortex-heart", name: "Vortex Heart", description: "Implode every 6s. +15% shield recharge." },
+  { id: "art-reflex-crown", name: "Reflex Crown", description: "Dodge refunds half recovery. +10% blast radius." },
+  { id: "art-thunder-forge", name: "Thunder Forge", description: "Every third attack arcs for 3. Moving spread −25%." },
+  { id: "art-dead-zone", name: "Dead Zone", description: "Halve self blast damage. +15% beam damage." },
+  { id: "art-overrun", name: "Overrun", description: "Gain 5% fire rate per kill up to six stacks. +2 close armour." },
+  { id: "art-night-shift", name: "Night Shift", description: "Shield delay −40%. Every fourth attack arcs for 2." },
+  { id: "art-war-treasury", name: "War Treasury", description: "+35% scrap. Restore 0.025 HP per kill." },
+  { id: "art-iron-avalanche", name: "Iron Avalanche", description: "+5 close armour. Gain 1 scrap per destroyed object." },
+  { id: "art-ice-age", name: "Ice Age", description: "Health pickups pulse cold. +60% status buildup." },
+  { id: "art-feral-instinct", name: "Feral Instinct", description: "Heal 0.08 HP per kill. Mark elites early." },
 ]);
 
 export const RELIC_IDS: readonly RelicId[] = Object.freeze(RELIC_CATALOG.map((relic) => relic.id));
@@ -451,5 +537,49 @@ export function resolveRelicModifiers(
   if(equippedArtifactId==="art-hunter-matrix"){modifiers.executeBonusDamage+=.35;modifiers.meleeDamageMultiplier*=1.2;}
   if(equippedArtifactId==="art-field-crucible"){modifiers.scrapMultiplier*=1.25;modifiers.beamDamageMultiplier*=1.25;}
   if(equippedArtifactId==="art-iron-pulse"){modifiers.closeQuartersArmour+=3;modifiers.shieldRechargeMultiplier*=1.3;}
+  const m=modifiers;
+  if(owned.has("rel-arc-furnace")){m.chainArcEveryNthAttack=4;m.chainArcDamage=2;m.eliteMarkedEarlier=true;}
+  if(owned.has("rel-blood-circuit")){m.lifestealPerKill+=.025;m.executeBonusDamage+=.2;}
+  if(owned.has("rel-bunker-cache")){m.scrapPerWorldObjectDestroyed+=1;m.terrainDamageMultiplier*=1.6;}
+  if(owned.has("rel-cold-front")){m.healthPickupSlowPulse=true;m.evasiveDistanceMultiplier*=1.12;}
+  if(owned.has("rel-hunting-party")){m.eliteMarkedEarlier=true;m.scrapMultiplier*=1.1;}
+  if(owned.has("rel-execution-order")){m.executeBonusDamage+=.2;m.statusBuildupMultiplier*=1.2;}
+  if(owned.has("rel-wrecker")){m.terrainDamageMultiplier*=1.6;m.meleeDamageMultiplier*=1.1;}
+  if(owned.has("rel-safe-passage")){m.evasiveDistanceMultiplier*=1.12;m.shieldRechargeMultiplier*=1.15;}
+  if(owned.has("rel-iron-harvest")){m.scrapMultiplier*=1.1;m.explosionRadiusMultiplier*=1.1;}
+  if(owned.has("rel-polar-relay")){m.statusBuildupMultiplier*=1.2;m.movingSpreadMultiplier*=.75;}
+  if(owned.has("rel-grave-robber")){m.meleeDamageMultiplier*=1.1;m.beamDamageMultiplier*=1.15;}
+  if(owned.has("rel-storm-runner")){m.shieldRechargeMultiplier*=1.15;m.closeQuartersArmour+=2;}
+  if(owned.has("rel-falling-star")){m.explosionRadiusMultiplier*=1.1;m.chainArcEveryNthAttack=4;m.chainArcDamage=2;}
+  if(owned.has("rel-dead-reckoning")){m.movingSpreadMultiplier*=.75;m.lifestealPerKill+=.025;}
+  if(owned.has("rel-signal-flare")){m.beamDamageMultiplier*=1.15;m.scrapPerWorldObjectDestroyed+=1;}
+  if(owned.has("rel-redoubt-key")){m.closeQuartersArmour+=2;m.healthPickupSlowPulse=true;}
+  if(owned.has("rel-drift-compass")){m.chainArcEveryNthAttack=4;m.chainArcDamage=2;m.evasiveDistanceMultiplier*=1.12;}
+  if(owned.has("rel-wildfire")){m.lifestealPerKill+=.025;m.scrapMultiplier*=1.1;}
+  if(owned.has("rel-backdraft")){m.scrapPerWorldObjectDestroyed+=1;m.statusBuildupMultiplier*=1.2;}
+  if(owned.has("rel-shatterpoint")){m.healthPickupSlowPulse=true;m.meleeDamageMultiplier*=1.1;}
+  if(owned.has("rel-duelist-seal")){m.eliteMarkedEarlier=true;m.shieldRechargeMultiplier*=1.15;}
+  if(owned.has("rel-storm-cell")){m.executeBonusDamage+=.2;m.explosionRadiusMultiplier*=1.1;}
+  if(owned.has("rel-deep-reserves")){m.terrainDamageMultiplier*=1.6;m.movingSpreadMultiplier*=.75;}
+  if(owned.has("rel-core-sample")){m.evasiveDistanceMultiplier*=1.12;m.beamDamageMultiplier*=1.15;}
+  if(owned.has("rel-raptor-claw")){m.scrapMultiplier*=1.1;m.closeQuartersArmour+=2;}
+  if(owned.has("rel-leech-nest")){m.statusBuildupMultiplier*=1.2;m.chainArcEveryNthAttack=4;m.chainArcDamage=2;}
+  if(owned.has("rel-last-patrol")){m.meleeDamageMultiplier*=1.1;m.lifestealPerKill+=.025;}
+  if(owned.has("rel-faraday-mesh")){m.shieldRechargeMultiplier*=1.15;m.scrapPerWorldObjectDestroyed+=1;}
+  if(owned.has("rel-tidal-lock")){m.explosionRadiusMultiplier*=1.1;m.healthPickupSlowPulse=true;}
+  if(owned.has("rel-breach-team")){m.movingSpreadMultiplier*=.75;m.eliteMarkedEarlier=true;}
+  if(owned.has("rel-emergency-exit")){m.beamDamageMultiplier*=1.15;m.executeBonusDamage+=.2;}
+  if(owned.has("rel-drone-salvage")){m.closeQuartersArmour+=2;m.terrainDamageMultiplier*=1.6;}
+  if(equippedArtifactId==="art-phoenix-drive"){m.revivesOnce=true;m.meleeDamageMultiplier*=1.1;}
+  if(equippedArtifactId==="art-vortex-heart"){m.implosionEverySeconds=6;m.shieldRechargeMultiplier*=1.15;}
+  if(equippedArtifactId==="art-reflex-crown"){m.evasiveRefundOnDodge=.5;m.explosionRadiusMultiplier*=1.1;}
+  if(equippedArtifactId==="art-thunder-forge"){m.chainArcEveryNthAttack=3;m.chainArcDamage=3;m.movingSpreadMultiplier*=.75;}
+  if(equippedArtifactId==="art-dead-zone"){m.selfExplosiveDamageMultiplier*=.5;m.beamDamageMultiplier*=1.15;}
+  if(equippedArtifactId==="art-overrun"){m.fireRatePerKill=.05;m.fireRateKillStackCap=6;m.closeQuartersArmour+=2;}
+  if(equippedArtifactId==="art-night-shift"){m.shieldRechargeDelayMultiplier*=.6;m.chainArcEveryNthAttack=4;m.chainArcDamage=2;}
+  if(equippedArtifactId==="art-war-treasury"){m.scrapMultiplier*=1.35;m.lifestealPerKill+=.025;}
+  if(equippedArtifactId==="art-iron-avalanche"){m.closeQuartersArmour+=5;m.scrapPerWorldObjectDestroyed+=1;}
+  if(equippedArtifactId==="art-ice-age"){m.healthPickupSlowPulse=true;m.statusBuildupMultiplier*=1.6;}
+  if(equippedArtifactId==="art-feral-instinct"){m.lifestealPerKill+=.08;m.eliteMarkedEarlier=true;}
   return modifiers;
 }
