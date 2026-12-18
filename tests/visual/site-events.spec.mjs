@@ -92,8 +92,8 @@ test("Thirteen counts the store badge and reminder separately", async ({ page })
   await debugPage(page);
   await page.goto("/play/thirteen/");
   await page.waitForFunction(() => window.__spGameEvents === true);
-  const badge = page.locator('.brain-offer a[data-store]');
-  const reminder = page.locator('.sp-suggestion a[data-store]');
+  const badge = page.locator('.brain-offer a[data-store=play]');
+  const reminder = page.locator('.sp-suggestion a[data-store=play]');
   await expect(badge).toBeVisible();
   await expect(reminder).toBeHidden();
   await page.evaluate(() => {

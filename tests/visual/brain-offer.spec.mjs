@@ -75,7 +75,7 @@ test("every arcade card and footer matches its destination", async ({page}) => {
   const fs = await import("node:fs");
   const {apps,games} = JSON.parse(fs.readFileSync("data/arcade-offers.json","utf8"));
   expect(Object.keys(games)).toHaveLength(55);
-  for (const [source,{app}] of Object.entries(games)) {
+  for (const [source,{app,appleApp}] of Object.entries(games)) {
     if (["last-bastion","atlas-quest"].includes(source)) continue;
     const hub = source === "arcade-index";
     await page.goto(hub ? "/play/" : "/play/"+source+"/");
@@ -84,7 +84,8 @@ test("every arcade card and footer matches its destination", async ({page}) => {
     const card = page.locator(".brain-offer");
     await expect(card).toHaveCount(app ? 1 : 0);
     if (!app) continue;
-    const {play,apple} = apps[app];
+    const {play} = apps[app];
+    const {apple} = apps[appleApp ?? app];
     const url = new URL(await card.locator("[data-store=play]").getAttribute("href"));
     expect(url.origin+url.pathname).toBe("https://play.google.com/store/apps/details");
     expect(url.searchParams.get("id")).toBe(play);
@@ -94,3 +95,28 @@ test("every arcade card and footer matches its destination", async ({page}) => {
     if (apple) await expect(ios).toHaveAttribute("href",new RegExp("/id"+apple+"[?].*ct="+(hub ? source : "arcade-"+source)+"&"));
   }
 });
+
+for (const [device,store,app] of [["iPhone","apple","Snackpack Brain Games has Hearts"],["Android","play","Brain Games Vol 2 includes Standard Thirteen"]]) {
+  test("Thirteen offers the right app on " + device, async ({browser}) => {
+    const page = await browser.newPage({userAgent: device, viewport: {width: 375, height: 830}});
+    await page.clock.setFixedTime(new Date("2026-12-13T18:00:00"));
+    await page.addInitScript(() => document.addEventListener("click", e => e.preventDefault(), true));
+    await page.goto("/play/thirteen/");
+    const card = page.locator(".brain-offer");
+    await expect(card).toBeVisible();
+    await expect(card.locator("[data-store]:visible")).toHaveAttribute("data-store", store);
+    await expect(card.locator("p:visible").filter({hasText: app})).toHaveCount(1);
+    await expect(card.locator("[data-store-copy]:visible")).toHaveCount(1);
+    await page.evaluate(async () => {
+      document.querySelector("#after-game").hidden = false;
+      await window.SnackPack.roundComplete();
+      window.SnackPack.resetOffer();
+      await window.SnackPack.roundComplete();
+    });
+    const reminder = page.locator("#t-app-reminder");
+    await expect(reminder).toBeVisible();
+    await expect(reminder.locator("[data-store]:visible")).toHaveAttribute("data-store", store);
+    await expect(reminder.locator("strong:visible")).toHaveCount(1);
+    await page.close();
+  });
+}
