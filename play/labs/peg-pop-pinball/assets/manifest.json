@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "notes": "Codex art lands here. Every key is optional; see apps/peg-pop-pinball/docs/ART-CONTRACT.md for the full list, units and origins.",
+  "models": {},
+  "worlds": {},
+  "textures": {},
+  "audio": { "sfx": {}, "music": {} },
+  "ui": {}
+}

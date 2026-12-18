@@ -40,7 +40,28 @@ export const MAT = {
   bumper: { e: 0.55, mu: 0.15 },
   flipper: { e: 0.55, mu: 0.35 },
   door: { e: 0.5, mu: 0.1 },
+  bell: { e: 0.7, mu: 0.1 },
+  cart: { e: 0.55, mu: 0.2 },
+  bale: { e: 0.2, mu: 0.3 },
 };
+
+/**
+ * The four balls. Each has two traits: a bounce/weight change the physics
+ * feels, plus one rule. Traits stay small so every stage is fair with any ball.
+ */
+export const BALLS = {
+  marble: { id: 'marble', name: 'Marble', traits: ['Steady weight', 'Aim guide shows one more bounce'], pegE: 0, gravity: 1, flipper: 1, lidBreaker: false, guideBonus: 1 },
+  gumball: { id: 'gumball', name: 'Gumball', traits: ['Bouncier off pegs', 'Floats a little'], pegE: 0.1, gravity: 0.92, flipper: 1, lidBreaker: false, guideBonus: 0 },
+  acorn: { id: 'acorn', name: 'Acorn', traits: ['Soft bounce', 'Stronger flips'], pegE: -0.1, gravity: 1, flipper: 1.15, lidBreaker: false, guideBonus: 0 },
+  jawbreaker: { id: 'jawbreaker', name: 'Jawbreaker', traits: ['Heavy drop', 'Breaks lids in one hit'], pegE: -0.04, gravity: 1.08, flipper: 1.05, lidBreaker: true, guideBonus: 0 },
+  golden: { id: 'golden', name: 'Golden Marble', traits: ['Marble traits', 'For 3 stars on every stage'], pegE: 0, gravity: 1, flipper: 1, lidBreaker: false, guideBonus: 1 },
+};
+
+export const HONEY_DRAG = 3.2;        // 1/s velocity decay inside a honey patch
+export const TUNNEL_R = 15;           // pepper tunnel mouth: entry when the ball centre is inside
+export const VENT_HALF_H = 14;
+export const POWER_SECONDS = { magnet: 2.4, iron: 2.6 };
+export const BALE = { y: 872, x0: 120, x1: 380, kick: 760 };
 
 const deg = (d) => (d * Math.PI) / 180;
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -64,8 +85,8 @@ export function flipperTip(f) {
 /** The 5 Snack Rush baskets: they replace the drain and slide as a row. */
 export const BASKETS = { y: 862, values: [1, 2, 5, 2, 1], width: 78, travel: 46, period: 3.2 };
 
-export function basketLayout(time) {
-  const off = Math.sin((time / BASKETS.period) * Math.PI * 2) * BASKETS.travel;
+export function basketLayout(time, still = false) {
+  const off = still ? 0 : Math.sin((time / BASKETS.period) * Math.PI * 2) * BASKETS.travel;
   const n = BASKETS.values.length;
   const span = BASKETS.width * n;
   const left = W / 2 - span / 2 + off;
@@ -204,14 +225,39 @@ export const RUSH_WALLS = [];
 // ---------------------------------------------------------------------------
 
 function makeBall(x, y, vx, vy, extra = false) {
-  return { id: 0, x, y, vx, vy, alive: true, extra, lastY: y, inZone: false };
+  return { id: 0, x, y, vx, vy, alive: true, extra, lastY: y, inZone: false, honey: false, warpCd: 0, ventCd: 0 };
+}
+
+/** Where a moving peg or mover is at time t. Pure, so the renderer can ask too. */
+export function moverPose(m, t) {
+  if (m.type === 'bell') {
+    const a = m.amp * Math.sin((t / m.period) * Math.PI * 2 + (m.phase || 0));
+    return { x: m.px + Math.sin(a) * m.len, y: m.py + Math.cos(a) * m.len, angle: a };
+  }
+  // cart: slides left and right along y
+  const mid = (m.x0 + m.x1) / 2;
+  const half = (m.x1 - m.x0) / 2;
+  return { x: mid + Math.sin((t / m.period) * Math.PI * 2 + (m.phase || 0)) * half, y: m.y, angle: 0 };
+}
+
+function placeMovingPeg(p, world) {
+  const mv = p.move;
+  if (mv.orbit) {
+    const a = mv.a0 + mv.speed * world.time;
+    p.x = mv.cx + Math.cos(a) * mv.r;
+    p.y = mv.cy + Math.sin(a) * mv.r;
+  } else if (mv.mover != null) {
+    const pose = moverPose(world.movers[mv.mover], world.time);
+    p.x = pose.x + mv.dx;
+    p.y = pose.y + mv.dy;
+  }
 }
 
 /**
  * Build a world from a stage. Stage pegs are { x, y, kind, shape?, ... } where
  * kind is gold | blue | green and shape is 'round' (default) or 'bar'.
  */
-export function createWorld(stage, seed = 1) {
+export function createWorld(stage, seed = 1, opts = {}) {
   const pegs = stage.pegs.map((p, i) => ({
     id: i,
     x: p.x, y: p.y,
@@ -220,10 +266,22 @@ export function createWorld(stage, seed = 1) {
     angle: p.angle || 0,
     len: p.len || 34,
     shield: p.shield ? 1 : 0,   // a lid: the first hit only cracks it
+    move: p.move || null,       // { orbit, cx, cy, r, a0, speed } or { mover, dx, dy }
     state: 'idle',              // idle | lit | popped
     hits: 0,
   }));
-  return {
+  const world = {
+    ball: BALLS[opts.ball] || BALLS.marble,
+    assist: !!opts.assist,
+    movers: (stage.movers || []).map((m, i) => ({ id: i, ...m })),
+    honey: (stage.honey || []).map((h) => ({ ...h })),
+    tunnels: (stage.tunnels || []).map((t) => ({ a: { ...t.a }, b: { ...t.b } })),
+    vents: (stage.vents || []).map((v) => ({ ...v })),
+    magnetUntil: -1,
+    ironUntil: -1,
+    bale: false,
+  };
+  return Object.assign(world, {
     seed: seed >>> 0,
     rand: mulberry32(seed >>> 0),
     time: 0,
@@ -243,7 +301,40 @@ export function createWorld(stage, seed = 1) {
     lastProgress: 0,            // time of the last new peg hit or flipper strike
     stallPopped: false,
     events: [],
-  };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Host powers (charged by green pegs; rules.js decides which one fires)
+// ---------------------------------------------------------------------------
+
+/** Honey Magnet: live balls are drawn toward the nearest unlit gold peg. */
+export function startMagnet(world) {
+  world.magnetUntil = world.time + POWER_SECONDS.magnet;
+  world.events.push({ type: 'power-on', power: 'magnet' });
+}
+
+/** Cast-Iron Ball: pegs stop deflecting the ball; it lights everything it rolls through. */
+export function startIron(world) {
+  world.ironUntil = world.time + POWER_SECONDS.iron;
+  world.events.push({ type: 'power-on', power: 'iron' });
+}
+
+/** Hay Bale: one soft catch over the drain for the rest of this shot. */
+export function placeBale(world) {
+  world.bale = true;
+  world.events.push({ type: 'power-on', power: 'bale' });
+}
+
+/** Snowburst: light every idle peg within r of (x, y). */
+export function snowburst(world, x, y, r = 92) {
+  const ball = { extra: false };
+  for (const p of world.pegs) {
+    if (p.state !== 'idle' || Math.hypot(p.x - x, p.y - y) > r) continue;
+    if (p.shield && p.hits === 0) p.hits = 1;
+    hitPeg(world, p, ball);
+  }
+  world.events.push({ type: 'power-on', power: 'frost', x, y, r });
 }
 
 export function aimVector(angle) {
@@ -257,6 +348,9 @@ export function fire(world, angle) {
   const v = aimVector(a);
   world.balls = [makeBall(LAUNCH.x + Math.sin(a) * 24, LAUNCH.y + Math.cos(a) * 24, v.vx, v.vy)];
   world.phase = 'shot';
+  world.bale = false;
+  world.magnetUntil = -1;
+  world.ironUntil = -1;
   world.lastProgress = world.time;
   world.stallPopped = false;
   world.events.push({ type: 'fire', angle: a });
@@ -363,12 +457,19 @@ function resolveFlipper(ball, f, world) {
   const tx = -ny;
   const ty = nx;
   const vt = (ball.vx - svx) * tx + (ball.vy - svy) * ty;
-  const maxJt = Math.abs(MAT.flipper.mu * j);
+  // Grip only matters while the flipper swings. A still flipper with full grip
+  // held a ball balanced on top of its pivot forever (no rolling model here).
+  const mu = Math.abs(f.angVel) > 1 ? MAT.flipper.mu : 0.03;
+  const maxJt = Math.abs(mu * j);
   ball.vx += clamp(-vt, -maxJt, maxJt) * tx;
   ball.vy += clamp(-vt, -maxJt, maxJt) * ty;
   // A strike is a flipper swinging UP into the ball. A ball resting on a
   // raised flipper touches it every step and must not count.
   const swinging = f.held && Math.abs(f.angVel) > 4;
+  if (swinging && world.ball.flipper !== 1) {
+    ball.vx += j * nx * (world.ball.flipper - 1);
+    ball.vy += j * ny * (world.ball.flipper - 1);
+  }
   if (swinging && Math.abs(vn) > 200) {
     world.events.push({ type: 'flip', id: f.id, speed: Math.abs(vn), extra: ball.extra });
     world.lastProgress = world.time;
@@ -381,19 +482,33 @@ function resolveFlipper(ball, f, world) {
 // Step
 // ---------------------------------------------------------------------------
 
-function pegShape(p) {
+function pegShape(p, e = MAT.peg.e) {
   if (p.shape === 'bar') {
     const dx = Math.cos(p.angle) * p.len / 2;
     const dy = Math.sin(p.angle) * p.len / 2;
-    return { type: 'segment', ax: p.x - dx, ay: p.y - dy, bx: p.x + dx, by: p.y + dy, th: 6, e: MAT.peg.e, mu: MAT.peg.mu, kind: 'peg', peg: p };
+    return { type: 'segment', ax: p.x - dx, ay: p.y - dy, bx: p.x + dx, by: p.y + dy, th: 6, e, mu: MAT.peg.mu, kind: 'peg', peg: p };
   }
-  return { type: 'circle', x: p.x, y: p.y, r: PEG_R, e: MAT.peg.e, mu: MAT.peg.mu, kind: 'peg', peg: p };
+  return { type: 'circle', x: p.x, y: p.y, r: PEG_R, e, mu: MAT.peg.mu, kind: 'peg', peg: p };
+}
+
+/** Distance from (x, y) to a peg's surface (bar pegs are capsules). */
+function pegDistance(p, x, y) {
+  if (p.shape !== 'bar') return Math.hypot(x - p.x, y - p.y) - PEG_R;
+  const dx = Math.cos(p.angle) * p.len / 2;
+  const dy = Math.sin(p.angle) * p.len / 2;
+  const ex = 2 * dx;
+  const ey = 2 * dy;
+  const s = clamp(((x - (p.x - dx)) * ex + (y - (p.y - dy)) * ey) / (ex * ex + ey * ey), 0, 1);
+  return Math.hypot(x - (p.x - dx + ex * s), y - (p.y - dy + ey * s)) - 6;
 }
 
 function buildShapes(world) {
   const shapes = world.rush ? WALLS.slice(0, 3).concat(RUSH_WALLS) : WALLS.slice();
   for (const w of world.walls) shapes.push(w);
-  for (const p of world.pegs) if (p.state !== 'popped') shapes.push(pegShape(p));
+  const iron = world.ironUntil > world.time;
+  const pegE = clamp(MAT.peg.e + world.ball.pegE, 0.3, 0.85);
+  if (!iron) for (const p of world.pegs) if (p.state !== 'popped') shapes.push(pegShape(p, pegE));
+  if (world.bale && !world.rush) shapes.push(seg(BALE.x0, BALE.y, BALE.x1, BALE.y, 'bale', 'bale', { th: 6 }));
   for (const b of world.bumpers) shapes.push({ type: 'circle', x: b.x, y: b.y, r: b.r, e: MAT.bumper.e, mu: MAT.bumper.mu, kind: 'bumper', bumper: b });
   for (const d of world.doors) {
     if (d.open) continue;
@@ -408,7 +523,7 @@ function hitPeg(world, p, ball) {
     return;
   }
   p.hits += 1;
-  if (p.shield && p.hits === 1) {
+  if (p.shield && p.hits === 1 && !world.ball.lidBreaker) {
     world.events.push({ type: 'crack', id: p.id, x: p.x, y: p.y });
     world.lastProgress = world.time;
     return;
@@ -431,6 +546,12 @@ function resolveImpact(world, ball, shape, hit) {
   }
   if (shape.kind === 'peg') {
     hitPeg(world, shape.peg, ball);
+  } else if (shape.kind === 'bale') {
+    ball.vy = -BALE.kick;
+    ball.vx *= 0.6;
+    world.bale = false;
+    world.lastProgress = world.time;
+    world.events.push({ type: 'bale', x: ball.x });
   } else if (shape.kind === 'bumper') {
     ball.vx += hit.nx * BUMPER_KICK;
     ball.vy += hit.ny * BUMPER_KICK;
@@ -441,8 +562,23 @@ function resolveImpact(world, ball, shape, hit) {
 }
 
 function integrateBall(world, ball, shapes, dt) {
-  ball.vy += GRAVITY * dt;
-  const decay = Math.exp(-ROLL_FRICTION * dt);
+  ball.vy += GRAVITY * world.ball.gravity * dt;
+  if (world.magnetUntil > world.time) {
+    let best = null;
+    let bestD = Infinity;
+    for (const p of world.pegs) {
+      if (p.state !== 'idle' || p.kind !== 'gold') continue;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    if (best && bestD > 1) {
+      const pull = 1900;
+      ball.vx += ((best.x - ball.x) / bestD) * pull * dt;
+      ball.vy += ((best.y - ball.y) / bestD) * pull * dt;
+    }
+  }
+  let decay = Math.exp(-ROLL_FRICTION * dt);
+  if (ball.honey) decay *= Math.exp(-HONEY_DRAG * dt);
   ball.vx *= decay;
   ball.vy *= decay;
   let remaining = dt;
@@ -497,6 +633,8 @@ export function step(world, input, dt = DT) {
     }
   }
 
+  for (const p of world.pegs) if (p.move && p.state !== 'popped') placeMovingPeg(p, world);
+
   if (world.phase !== 'shot' && world.phase !== 'rush') return world;
 
   const shapes = buildShapes(world);
@@ -506,6 +644,8 @@ export function step(world, input, dt = DT) {
     integrateBall(world, ball, shapes, dt);
     resolveFlipper(ball, world.flippers.left, world);
     resolveFlipper(ball, world.flippers.right, world);
+    for (const m of world.movers) resolveMover(world, ball, m, dt);
+    stepGimmicks(world, ball, dt);
 
     // Falling into the flipper zone pops what this ball has lit so far.
     if (!world.rush && prevY < FLIP_ZONE_Y && ball.y >= FLIP_ZONE_Y && ball.vy > 0) {
@@ -514,7 +654,7 @@ export function step(world, input, dt = DT) {
     }
 
     if (world.rush && ball.y > BASKETS.y) {
-      const row = basketLayout(world.time);
+      const row = basketLayout(world.time, world.assist);
       const basket = row.find((b) => ball.x >= b.x0 && ball.x < b.x1);
       ball.alive = false;
       world.events.push({ type: 'basket', value: basket ? basket.value : 1, x: ball.x });
@@ -543,6 +683,9 @@ export function step(world, input, dt = DT) {
     if (popLit(world, 'stall')) world.lastProgress = world.time;
   }
   if (idle > RESCUE_SECONDS) {
+    // Lit pegs can form the pocket the ball is stuck in: pop them first.
+    popLit(world, 'stall');
+    world.stallPopped = false;
     // A resting ball is usually ON something, so pushing it down does
     // nothing: lift it and send it sideways off whatever it sits on.
     for (const b of world.balls) {
@@ -561,6 +704,112 @@ export function step(world, input, dt = DT) {
     world.balls = [];
   }
   return world;
+}
+
+/**
+ * A moving obstacle (swinging bell, Rat King's cart). It is resolved as an
+ * overlap after the swept step, using the obstacle's own velocity, so a
+ * slow-moving solid can push the ball without tunnelling at 480 Hz.
+ */
+function resolveMover(world, ball, m, dt) {
+  const now = moverPose(m, world.time);
+  const before = moverPose(m, world.time - dt);
+  const mvx = (now.x - before.x) / dt;
+  const mvy = (now.y - before.y) / dt;
+  let px = now.x;
+  let py = now.y;
+  let reach = m.r;
+  if (m.type === 'cart') {
+    px = clamp(ball.x, now.x - m.w / 2, now.x + m.w / 2);
+    py = now.y;
+    reach = m.th;
+  }
+  let dx = ball.x - px;
+  let dy = ball.y - py;
+  let d = Math.hypot(dx, dy);
+  const min = reach + BALL_R;
+  if (d >= min + 1) {
+    if (ball.restT) ball.restT = Math.max(0, ball.restT - dt * 0.5);
+    return;
+  }
+  if (d < 1e-6) { dx = 0; dy = -1; d = 1e-6; }
+  const nx = dx / d;
+  const ny = dy / d;
+  // A ball riding on top of a mover would ride it forever: after a second of
+  // resting contact the mover shrugs it off sideways (Rat King tips his cart).
+  if (ny < -0.5) {
+    ball.restT = (ball.restT || 0) + dt;
+    if (ball.restT > 1.2) {
+      ball.restT = 0;
+      // Low and wide: a high toss bounced off the pegs above back onto the cart.
+      ball.vy = -240;
+      ball.vx = (ball.x >= now.x ? 1 : -1) * 560;
+      world.events.push({ type: 'tip', mover: m.type, x: ball.x, y: ball.y });
+      return;
+    }
+  }
+  if (d >= min) return;
+  ball.x = px + nx * (min + 0.01);
+  ball.y = py + ny * (min + 0.01);
+  const rvx = ball.vx - mvx;
+  const rvy = ball.vy - mvy;
+  const vn = rvx * nx + rvy * ny;
+  if (vn >= 0) return;
+  const mat = MAT[m.type] || MAT.wood;
+  const j = -(1 + effectiveE(mat.e, -vn)) * vn;
+  ball.vx += j * nx;
+  ball.vy += j * ny;
+  applyFriction(ball, nx, ny, mat.mu, j);
+  if (-vn > 140) world.events.push({ type: m.type, id: m.id, x: ball.x, y: ball.y, speed: -vn });
+}
+
+/** Honey, pepper tunnels, toaster vents and the Cast-Iron overlap check. */
+function stepGimmicks(world, ball, dt) {
+  const inHoney = world.honey.some((h) => Math.hypot(ball.x - h.x, ball.y - h.y) < h.r);
+  if (inHoney && !ball.honey) world.events.push({ type: 'honey', x: ball.x, y: ball.y });
+  ball.honey = inHoney;
+
+  ball.warpCd = Math.max(0, ball.warpCd - dt);
+  if (ball.warpCd <= 0) {
+    for (const t of world.tunnels) {
+      for (const [from, to] of [[t.a, t.b], [t.b, t.a]]) {
+        if (Math.hypot(ball.x - from.x, ball.y - from.y) > TUNNEL_R) continue;
+        const sp = Math.max(320, Math.hypot(ball.vx, ball.vy));
+        const dir = Math.atan2(ball.vy, ball.vx);
+        ball.x = to.x + Math.cos(dir) * (TUNNEL_R + 2);
+        ball.y = to.y + Math.sin(dir) * (TUNNEL_R + 2);
+        ball.vx = Math.cos(dir) * sp;
+        ball.vy = Math.sin(dir) * sp;
+        ball.warpCd = 0.5;
+        world.lastProgress = world.time;
+        world.events.push({ type: 'warp', ax: from.x, ay: from.y, bx: to.x, by: to.y });
+        break;
+      }
+      if (ball.warpCd > 0) break;
+    }
+  }
+
+  ball.ventCd = Math.max(0, ball.ventCd - dt);
+  if (ball.ventCd <= 0) {
+    for (const v of world.vents) {
+      if (Math.abs(ball.x - v.x) > v.w || Math.abs(ball.y - v.y) > VENT_HALF_H) continue;
+      ball.vy = -(680 + world.rand() * 260);
+      ball.vx = clamp(ball.vx * 0.4 + (world.rand() - 0.5) * 520, -420, 420);
+      ball.ventCd = 0.6;
+      world.lastProgress = world.time;
+      world.events.push({ type: 'vent', x: v.x, y: v.y });
+      break;
+    }
+  }
+
+  if (world.ironUntil > world.time) {
+    for (const p of world.pegs) {
+      if (p.state === 'idle' && pegDistance(p, ball.x, ball.y) < BALL_R) {
+        if (p.shield && p.hits === 0) p.hits = 1;
+        hitPeg(world, p, ball);
+      }
+    }
+  }
 }
 
 export function advance(world, input, realDt, timeScale = 1) {
@@ -596,6 +845,7 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     events: [],
     phase: 'aim',
     flippersDown: true,
+    vents: [],                 // a vent throws the ball at random: the guide stops there
   };
   fire(ghost, angle);
   const pts = [];
@@ -607,6 +857,7 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     if (!b) break;
     const before = ghost.events.length;
     integrateBall(ghost, b, shapes, DT);
+    stepGimmicks(ghost, b, DT);
     if (i % 6 === 0) pts.push({ x: b.x, y: b.y });
     const evs = ghost.events.slice(before);
     if (evs.some((e) => e.type === 'peg' || e.type === 'peg-rehit' || e.type === 'bumper' || e.type === 'crack')) {

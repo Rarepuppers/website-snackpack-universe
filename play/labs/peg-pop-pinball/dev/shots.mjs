@@ -3,7 +3,9 @@
 // Fails on page errors, a stage that never finishes, or a game that cannot
 // start (the arcade pinball's recorded failure: green tests, unplayable game).
 //
-//   node play/labs/peg-pop-pinball/dev/shots.mjs <out-dir> [--stage=bh-01]
+//   node play/labs/peg-pop-pinball/dev/shots.mjs <out-dir> [--stage=bh-01,hh-12] [--all]
+//
+// With no --stage it plays one stage per gimmick and each boss (--all plays all 42).
 //
 // Needs Playwright from a website checkout with node_modules (PLAYWRIGHT_HOME overrides).
 import { createRequire } from 'node:module';
@@ -20,7 +22,9 @@ for (const home of [process.env.PLAYWRIGHT_HOME, site, path.resolve(site, '../..
 }
 if (!chromium) { console.error('Playwright not found. Set PLAYWRIGHT_HOME to a website checkout.'); process.exit(2); }
 const out = path.resolve(process.argv[2] || 'shots');
-const only = (process.argv.find((a) => a.startsWith('--stage=')) || '').slice(8);
+const only = (process.argv.find((a) => a.startsWith('--stage=')) || '').slice(8).split(',').filter(Boolean);
+const playAll = process.argv.includes('--all');
+const SAMPLE = ['bh-01', 'bh-12', 'hh-02', 'hh-12', 'cr-04', 'cr-06', 'cr-12', 'cc-06'];
 fs.mkdirSync(out, { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp' };
@@ -45,6 +49,17 @@ await page.goto(`${base}?all&q=low&speed=${process.env.SPEED || 4}`);
 await page.waitForFunction(() => window.__pp);
 await page.waitForTimeout(800);
 await page.screenshot({ path: path.join(out, '0-menu.png') });
+for (const [btn, name] of [['go-kit', '0-kit'], ['kit-back', null], ['go-settings', '0-settings'], ['settings-back', null]]) {
+  await page.click(`#${btn}`);
+  await page.waitForTimeout(300);
+  if (name) await page.screenshot({ path: path.join(out, `${name}.png`) });
+}
+for (const w of ['bakery', 'harbour', 'ridge', 'cellar']) {
+  await page.click(`.w-${w}`);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(out, `0-world-${w}.png`) });
+  await page.click('#world-back');
+}
 
 // The page bot: aims with the same guide a player sees, flips near the tips.
 const installBot = () => page.evaluate(() => {
@@ -69,10 +84,11 @@ const installBot = () => page.evaluate(() => {
 });
 
 const stages = await page.evaluate(() => window.__pp.STAGES.map((s) => s.id));
+const wanted = only.length ? only : playAll ? stages : SAMPLE;
 const results = [];
 for (const id of stages) {
-  if (only && id !== only) continue;
-  await page.evaluate((sid) => window.__pp.startStage(window.__pp.STAGES.find((s) => s.id === sid)), id);
+  if (!wanted.includes(id)) continue;
+  await page.evaluate((sid) => window.__pp.startStage(window.__pp.STAGES.find((s) => s.id === sid), 'campaign'), id);
   await page.waitForTimeout(900);
   // Show the aim guide toward the right before the bot takes over.
   await page.evaluate(() => window.__pp.aim(0.45));
