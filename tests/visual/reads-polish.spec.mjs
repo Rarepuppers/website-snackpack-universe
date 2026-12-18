@@ -31,11 +31,12 @@ test('guide counts and audience wording agree across visible copy and metadata',
  const staged = await page.locator('[id^="stage-"] .read-library-card').count();
  const trail = await page.locator('#trail .read-library-card').count();
  await page.goto('/guides/free-printable-decodable-readers/');
- await expect(page.locator('h1')).toContainText('free printable readers for early phonics practice');
- await expect(page).toHaveTitle(new RegExp(`${staged} Decodable Readers and ${trail} Reading Trail Stories`));
+ await expect(page.locator('h1')).toContainText('Free printable decodable books');
+ await expect(page).toHaveTitle(new RegExp(`Free Printable Decodable Books \\(PDF\\): ${staged} Readers`));
  await expect(page.locator('main .lead').first()).toContainText(`${staged + trail} phonics books`);
  await expect(page.locator('main .lead').first()).toContainText(`${bookCount}-book`);
- expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain(`${bookCount} free illustrated books`);
+ expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain(`${staged} free decodable books`);
+ await expect(page.locator('#books .app-card')).toHaveCount(staged + trail + 1);
  for(const path of ['/guides/','/guides/phonics-sound-order-satpin/','/guides/decodable-vs-levelled-readers/']){
   await page.goto(path);expect(await page.content()).not.toMatch(/Eight free printable readers|eight free staged readers|eight free readers to try|See all eight readers/);
  }

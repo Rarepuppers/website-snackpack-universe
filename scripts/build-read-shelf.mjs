@@ -468,42 +468,42 @@ function offlineManifest() {
   if (prev !== next) { changes.push(rel); if (!CHECK) fs.writeFileSync(path.join(ROOT, rel), next); }
 }
 
-// The printable-readers guide (the one /read/ page with Google clicks) keeps its
-// eight hand-written cards, which are the copy that ranks; everything else on
-// the shelf, plus the sound cards, is generated below them, and every stated
-// count follows the shelf so the page can never again say "eight" for 17 books.
+// The printable-readers guide covers phonics books only: hand-written cards for
+// the staged readers and Trail step 1, then the rest of the Reading Trail and the
+// sound cards generated below them. It used to list all 77 books, which made it a
+// near copy of /read/, and Google crawled it without indexing it (checked
+// 2026-12-18). Every other book stays one link away on the shelf.
 const GUIDE = "guides/free-printable-decodable-readers/index.html";
-const GUIDE_FIXED = new Set(["tap-pip", "pip-and-the-red-hat", "pip-sits", "nan-and-pip", "the-cat-and-the-rat", "ten-red-hens", "dog-in-the-fog", "bug-in-a-cup", "ted-e-bears-short-vowel-kit", "ted-e-bear-and-the-button-trail"]);
+const GUIDE_FIXED = new Set(["tap-pip", "pip-and-the-red-hat", "pip-sits", "nan-and-pip", "the-cat-and-the-rat", "ten-red-hens", "dog-in-the-fog", "bug-in-a-cup", "ted-e-bears-short-vowel-kit"]);
 function guideMoreBlock() {
   const card = (index, title, blurb, tags, read, pdf) =>
     `<article class="app-card"><div class="app-card-top"><span class="app-index">${index}</span><h2>${title}</h2><p>${blurb}</p><div class="tag-row">${tags.map((t) => `<span class="tag">${t}</span>`).join("")}</div><div class="app-actions"><a class="text-link" href="${read}">${pdf ? "Read online" : "Open and print"}</a>${pdf ? `<a class="text-link" href="${pdf}" download>Download PDF</a>` : ""}</div></div></article>`;
-  const rest = SHELF.filter((b) => !GUIDE_FIXED.has(b.slug));
+  const rest = SHELF.filter((b) => b.group === "trail" && !GUIDE_FIXED.has(b.slug));
   const cards = rest.map((b) => card(b.eyebrow, plainTitle(b.title), b.blurb, [GROUPS.find((g) => g.id === b.group).title.split(" · ")[0]], `../../read/${b.slug}/`, `../../read/${b.slug}/${b.slug}.pdf`));
   cards.push(card("Printable cards · one A4 page per stage", "Phonics sound cards", "Sound, word and tricky-word cards for every stage, from s a t p i n to vowel teams and word endings.", ["Printables"], "../../read/sound-cards/", null));
-  return `<div style="max-width:760px;margin:48px auto 28px;text-align:center;"><span class="eyebrow">More on the shelf</span><h2 class="section-title">Next steps, short reads, number stories and sound cards</h2><p class="section-copy">The Reading Trail offers shared phonics practice through sh, ch, th and wh, blends, magic e, vowel teams and word endings. These stories include vocabulary beyond the focus pattern and need adult support; they are not the next controlled decodable stages. The short reads are four-page stories to read together, and the number stories add a maths question to every page. All free, all printable.</p></div><div class="grid app-grid">\n${cards.join("\n")}\n</div>`;
+  const shelfLink = `<p style="max-width:760px;margin:28px auto 0;text-align:center;">Looking for something else? The <a class="text-link" href="../../read/">full bookshelf</a> has ${SHELF.length} free books, with short reads, <a class="text-link" href="../../read/#numbers">maths stories</a>, animal facts and <a class="text-link" href="../../read/events/">holiday stories</a>.</p>`;
+  return `<div style="max-width:760px;margin:48px auto 28px;text-align:center;"><span class="eyebrow">After the first readers</span><h2 class="section-title">Reading Trail stories and sound cards</h2><p class="section-copy">The Reading Trail offers shared phonics practice through sh, ch, th and wh, blends, magic e, vowel teams and word endings. These stories include vocabulary beyond the focus pattern and need adult support; they are not the next controlled decodable stages. All free, all printable.</p></div><div class="grid app-grid">\n${cards.join("\n")}\n</div>\n${shelfLink}`;
 }
 {
-  // Two different counts, so every claim stays true. The title and H1 say
-  // "decodable readers ... for early phonics practice", so they count only the
-  // phonics books (Stages 1-3 + the Reading Trail). The descriptions say
-  // "early readers", which covers the whole shelf.
+  // Two different counts, so every claim stays true. "Decodable books" counts the
+  // staged readers only; the Reading Trail is phonics practice with an adult and
+  // is always counted separately.
   const n = SHELF.length;
   const staged = SHELF.filter(b => /^stage-/.test(b.group)).length;
   const trail = SHELF.filter(b => b.group === 'trail').length;
-  const Word = NUMBER_WORDS[n] ?? String(n);
   const phonics = SHELF.filter((b) => ["stage-1", "stage-2", "stage-3", "trail"].includes(b.group)).length;
   const PhonicsWord = NUMBER_WORDS[phonics] ?? String(phonics);
   let guide = splice(fs.readFileSync(path.join(ROOT, GUIDE), "utf8"), "read-guide-more:generated", guideMoreBlock(), GUIDE);
   guide = guide.replace(/Parent and teacher guide · [^<]+/, 'Parent and teacher guide · Updated December 2026')
-    .replace(/"dateModified": "[^"]+"/, '"dateModified": "2026-12-15"')
+    .replace(/"dateModified": "[^"]+"/, '"dateModified": "2026-12-18"')
     .replace(/<p class="lead">[\s\S]*?<\/p>/, `<p class="lead">Start with ${phonics} phonics books: ${staged} staged first readers and ${trail} Reading Trail stories. They are part of our ${n}-book illustrated shelf, which also includes read-together stories, alphabet, maths and animal books. Read online or print a PDF, with no account, email gate or ads.</p>`);
   if (!guide.includes('read-printable-collections')) guide = guide.replace('<section id="books">', '<section class="read-printable-collections"><div class="shell"><h2>Print a small collection</h2><p>Choose first phonics readers, quiet stories or kindness. Each collection lists its books, file size and printed pages, with individual downloads too.</p><a class="btn btn-secondary" href="../../read/collections/">Browse printable collections</a></div></section>\n<section id="books">');
   const rules = [
     [/<p id="phonics-book-types">[^<]*<\/p>/, `<p id="phonics-book-types">The ${staged} staged readers name the sounds and tricky words a child will need. Read each preparation note before starting. The ${trail} Reading Trail stories practise a focus pattern with an adult and use a wider vocabulary. Choose a book your child can read with a little help.</p>`],
-    [/\b(?:(?:\d+|Eight) Free Printable Decodable Readers|\d+ Decodable Readers and \d+ Reading Trail Stories)/g, `${staged} Decodable Readers and ${trail} Reading Trail Stories`],
-    [/<h1>\w+ free printable readers for early phonics practice<\/h1>/, `<h1>${PhonicsWord} free printable readers for early phonics practice</h1>`],
-    [/"description": "\w+ free illustrated (?:early readers|books) as A4 PDFs/, `"description": "${Word} free illustrated books as A4 PDFs`],
-    [/Download \w+ free illustrated (?:early readers|books) as A4 PDFs/, `Download ${Word.toLowerCase()} free illustrated books as A4 PDFs`],
+    [/(?:\d+ Decodable Readers and \d+ Reading Trail Stories(?: \| Free PDFs)?|Free Printable Decodable Books \(PDF\): \d+ Readers in Phonics Order)/g, `Free Printable Decodable Books (PDF): ${staged} Readers in Phonics Order`],
+    [/<h1>[^<]+<\/h1>/, `<h1>Free printable decodable books, in phonics order</h1>`],
+    [/<meta name="description" content="[^"]*">/, `<meta name="description" content="Print ${staged} free decodable books as PDFs, in phonics order from s a t p i n, plus ${trail} Reading Trail phonics stories. Read online too. No sign-up or ads.">`],
+    [/"description": "[^"]*"/, `"description": "${staged} free printable decodable books as PDFs, in phonics order, plus ${trail} Reading Trail phonics stories and sound cards."`],
   ];
   for (const [re, to] of rules) {
     if (!re.test(guide)) throw new Error(`${GUIDE}: count rule no longer matches ${re} — update build-read-shelf.mjs`);
