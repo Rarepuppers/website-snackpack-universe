@@ -23,6 +23,8 @@
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const device = apple ? 'apple' : /Android/i.test(navigator.userAgent) ? 'play' : null;
   if (device) card.dataset.device = device;
+  const box = document.querySelector('.sp-suggestion');
+  if (device && box) box.dataset.device = device;
   if (apple && !card.querySelector('[data-store=apple]')) {
     card.hidden = true;
     return;
@@ -37,7 +39,6 @@
 
   const key = 'sp_arcade_offers_v1';
   const day = 86400000;
-  const box = document.querySelector('.sp-suggestion');
   const panel = document.getElementById('after-game');
   const api = window.SnackPack = window.SnackPack || {};
   const signal = name => api.offerEvent?.(name);
