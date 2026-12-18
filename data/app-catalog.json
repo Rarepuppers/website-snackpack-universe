@@ -9,15 +9,6 @@
     "free": "All 194 country cards, practice sets and journeys are free."
   },
   {
-    "slug": "good-luck-parking",
-    "name": "Good Luck Parking",
-    "category": "Games",
-    "comingSoon": true,
-    "image": "icon.png",
-    "pitch": "Dodge traffic and park the SnackPack fleet in 3D.",
-    "free": "Play the first 12 jobs on each route free."
-  },
-  {
     "slug": "little-jar-worlds",
     "name": "Little Jar Worlds",
     "category": "Games",
@@ -52,6 +43,18 @@
     "pitch": "Can you drive a wobbling cake over a hill in one piece?",
     "free": "Drive Bakery Hills. Android also includes the first two Dairy Dunes roads.",
     "extra": "Open all six regions and take on 48 routes."
+  },
+  {
+    "slug": "good-luck-parking",
+    "searchDescription": "Dodge traffic and solve 3D parking puzzles in this ad-free game for iPhone, iPad and Android. Play 12 jobs on each route free, even offline.",
+    "name": "Good Luck Parking",
+    "category": "Games",
+    "play": "goodluckparking",
+    "apple": "https://apps.apple.com/us/app/good-luck-parking-car-park-3d/id6847515869",
+    "image": "trailer.jpg",
+    "pitch": "Dodge traffic and park the SnackPack fleet in 3D.",
+    "free": "Play 12 jobs on each of two routes, Driving School, Daily Park and two Valet Cup events.",
+    "extra": "Open another 24 jobs on each route and four more Cup events."
   },
   {
     "slug": "tabletop-hole",

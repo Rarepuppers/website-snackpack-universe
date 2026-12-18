@@ -1,11 +1,12 @@
 {
   "cargo-hauling-and-racing-games": [
     "Cargo hauling or kart racing?",
-    "We recommend Snack Haul for cargo hauling fans who want to keep a fragile load intact. Choose Snack Karts if you’d rather drift through corners and race for the finish.",
+    "We recommend Snack Haul for cargo hauling fans who want to keep a fragile load intact. Choose Snack Karts if you’d rather drift through corners and race for the finish. Pick Good Luck Parking for tight turns and parking puzzles.",
     "Want a driving game without racing other drivers?",
     "Start on Bakery Hills and aim to finish with your cargo intact. Once you can do that, try beating your own ghost.",
     "snack-haul",
-    "snack-karts"
+    "snack-karts",
+    "good-luck-parking"
   ],
   "hole-and-physics-games": [
     "Hole games and physics puzzles",
