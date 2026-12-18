@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Peg Pop Pinball (prototype)</title>
+<!-- PROTOTYPE: unlisted labs page, no sitemap or hub entry. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Peg Pop Pinball is a peg-clearing pinball game prototype from SnackPack Studios.">
+<meta name="theme-color" content="#3b2a20">
+<link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/peg-pop-pinball/">
+<link rel="icon" type="image/png" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A wooden peg tray on Mabel's bakery counter"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-row">
+    <button class="icon" id="pause" aria-label="Pause">❚❚</button>
+    <div class="stage-name" id="stage-name"></div>
+    <div class="score"><b id="score">0</b><span class="mult" id="mult">×1</span></div>
+  </div>
+  <div class="hud-row small">
+    <div class="balls" id="balls" aria-label="Balls left"></div>
+    <div class="gold" aria-label="Gold pegs"><span class="gold-dot"></span><b id="gold">0</b><div class="bar"><i id="gold-bar"></i></div></div>
+    <div class="flips" id="flips" aria-label="Flips left this ball"></div>
+  </div>
+</div>
+<div class="hint" id="hint" role="status" aria-live="polite"></div>
+<div class="banner" id="banner" aria-live="polite"></div>
+<div class="floaters" id="floaters" aria-hidden="true"></div>
+<div class="touch-hint" id="touch-hint" hidden><span>◀ tap to flip</span><span>swipe ↑ to nudge</span><span>tap to flip ▶</span></div>
+<div class="fps" id="fps" hidden></div>
+
+<section class="overlay" id="menu">
+  <div class="card menu-card">
+    <p class="kicker">SnackPack Studios · prototype</p>
+    <h1>Peg Pop <span>Pinball</span></h1>
+    <p class="sub">Bakery Hills · Mabel’s counter</p>
+    <ol class="stages" id="stages"></ol>
+    <ul class="how">
+      <li><b>Drag</b> to aim, <b>let go</b> to drop the ball.</li>
+      <li>Light every <b class="g">gold peg</b>. Lit pegs pop when the ball falls low.</li>
+      <li>Tap the <b>left or right half</b> to flip. Each ball gets 3 flips.</li>
+      <li><b>Swipe up</b> to nudge the tray (2 per ball). Green pegs split the ball.</li>
+    </ul>
+    <div class="menu-foot">
+      <button class="ghost" id="sound">Sound on</button>
+      <a class="ghost" href="/play/">More games</a>
+    </div>
+  </div>
+</section>
+
+<section class="overlay" id="paused" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="btns">
+      <button id="resume">Resume</button>
+      <button class="ghost" id="restart">Restart stage</button>
+      <button class="ghost" id="quit">Stages</button>
+    </div>
+  </div>
+</section>
+
+<section class="overlay" id="result" hidden>
+  <div class="card">
+    <p class="kicker" id="result-kicker"></p>
+    <h2 id="result-title"></h2>
+    <div class="stars" id="result-stars"></div>
+    <p class="result-score" id="result-score"></p>
+    <ul class="star-rules" id="star-rules"></ul>
+    <div class="btns">
+      <button id="next">Next stage</button>
+      <button class="ghost" id="retry">Retry</button>
+      <button class="ghost" id="to-menu">Stages</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="app.js"></script>
+<script defer src="/cloudflareinsights.js"
+        data-cf-beacon='{"token": "0e57cfb3eb86422ca40e5fac02b1cf94"}'></script>
+</body>
+</html>
