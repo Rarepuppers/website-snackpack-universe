@@ -13,11 +13,11 @@ import {
 } from "./relicCatalog";
 
 describe("relic/artifact catalog integrity", () => {
-  it("has fourteen relics and twelve artifacts with unique ids and copy", () => {
-    expect(RELIC_CATALOG).toHaveLength(40);
-    expect(ARTIFACT_CATALOG).toHaveLength(25);
-    expect(new Set(RELIC_IDS).size).toBe(40);
-    expect(new Set(ARTIFACT_IDS).size).toBe(25);
+  it("has 72 relics and 36 artifacts with unique ids and copy", () => {
+    expect(RELIC_CATALOG).toHaveLength(72);
+    expect(ARTIFACT_CATALOG).toHaveLength(36);
+    expect(new Set(RELIC_IDS).size).toBe(72);
+    expect(new Set(ARTIFACT_IDS).size).toBe(36);
     for (const relic of RELIC_CATALOG) {
       expect(relic.id.startsWith("rel-")).toBe(true);
       expect(relic.name.length).toBeGreaterThan(0);

@@ -1,4 +1,4 @@
-import crossingUrl from "./convoy-crossing-v1.webp";
+import crossingUrl from "./vanguard-valley.webp";
 import alienHiveMapBackdropUrl from "../../../../art/production-tests/batch-map-presentation/alien-hive-map-backdrop-v1-1536x1024.png";
 import alienHiveMapBackdropWebpUrl from "../../../../art/production-tests/batch-map-presentation/alien-hive-map-backdrop-v1-1536x1024.webp";
 import arcticRelayMapBackdropUrl from "../../../../art/production-tests/batch-map-presentation/arctic-relay-map-backdrop-v1-1536x1024.png";

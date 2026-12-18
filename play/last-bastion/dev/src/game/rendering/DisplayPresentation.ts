@@ -131,6 +131,13 @@ export function planDisplayPresentation(
   };
 }
 
+/** Lower combat fill rate without moving the CSS viewport, aim or touch targets. */
+export function limitCombatResolution(plan:DisplayPresentationPlan, cap:"native"|"1080p"|"540p"):DisplayPresentationPlan {
+  const scale=cap==="1080p"?2:cap==="540p"?1:plan.renderDeviceScale;
+  if(plan.renderDeviceScale<=scale)return plan;
+  return {...plan,renderDeviceScale:scale,renderWidth:BASE_WIDTH*scale,renderHeight:BASE_HEIGHT*scale};
+}
+
 function physicalRect(rect: DisplayRect, devicePixelRatio: number): DisplayRect {
   const left = Math.round(rect.x * devicePixelRatio);
   const top = Math.round(rect.y * devicePixelRatio);

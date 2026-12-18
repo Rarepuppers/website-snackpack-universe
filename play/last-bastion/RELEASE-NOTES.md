@@ -1,5 +1,13 @@
 # Last Bastion · Release notes
 
+## Vanguard · 18 December 2026
+
+Try a ten-wave Quick Drop. Merge matching weapons or tune a favourite to legendary tier V. Watch for the SET indicator in shops and inspect new specialist enemies in the Field guide under Threats. Sixteen new variants can appear from wave three. The last four swarm waves are busier.
+
+Enemy shots now glow red. Pause and open **Combat Settings → Projectiles & Effects** to change the colour, reduce friendly shot opacity or cap combat resolution. Start with 1080p if a 4K display feels slow. The map and menus stay sharp.
+
+The new Expedition panorama follows the convoy from the colony to the hive. Press **M** to compare branches and **C** to centre the route. You can switch back to the classic character artwork under Display.
+
 ## Frontier · 18 December 2026
 
 Try a Cryo pair or a four-weapon attack group. The armoury has five offers, passive gear, new weapons and a second kit slot. Medic has both slots immediately. Other pilots unlock the second after four earned levels. Use F, left bumper or tap the extra kit button.

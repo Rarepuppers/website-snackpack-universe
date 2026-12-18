@@ -1,3 +1,4 @@
+import { limitCombatResolution } from "./DisplayPresentation";
 import { describe, expect, it } from "vitest";
 import { BASE_HEIGHT, BASE_WIDTH } from "./DisplayScaling";
 import { planDisplayPresentation } from "./DisplayPresentation";
@@ -152,3 +153,14 @@ function viewport(windowWidth: number, windowHeight: number) {
 function expectAspectPreserved(width: number, height: number): void {
   expect(width / height).toBeCloseTo(BASE_WIDTH / BASE_HEIGHT, 10);
 }
+
+it("keeps 4K combat input bounds at both lower render resolutions",()=>{
+  const plan=planDisplayPresentation({windowWidth:3840,windowHeight:2160,devicePixelRatio:1});
+  expect(limitCombatResolution(plan,"native")).toBe(plan);
+  for(const cap of ["540p","1080p"] as const){
+    const result=limitCombatResolution(plan,cap);
+    expect(result.renderWidth).toBe(cap==="540p"?960:1920);
+    expect(result.worldRect).toEqual(plan.worldRect);
+    expect(result.physicalWorldRect).toEqual(plan.physicalWorldRect);
+  }
+});

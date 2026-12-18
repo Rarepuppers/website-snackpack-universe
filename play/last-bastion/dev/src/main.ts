@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import "./style.css";
 import "./siege.css";
 import { createGameConfig } from "./game/config";
-import { planDisplayPresentation } from "./game/rendering/DisplayPresentation";
+import { limitCombatResolution, planDisplayPresentation } from "./game/rendering/DisplayPresentation";
 import { publishDisplayPresentation } from "./game/rendering/DisplayPresentationRuntime";
 import { applyDirectDisplayPresentation } from "./game/rendering/DirectDisplayPresentation";
 import { applyDisplayCalibration } from "./game/rendering/DisplayCalibrationRuntime";
@@ -44,13 +44,13 @@ function applyDisplayScale(target: Phaser.Game, useWorldPresentation: boolean): 
     ? sizePercent / 100
     : 1;
   if (useWorldPresentation) {
-    const presentation = planDisplayPresentation({
+    const presentation = limitCombatResolution(planDisplayPresentation({
       windowWidth: window.innerWidth,
       windowHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
       sizeMultiplier,
       requestedMode: savedSettings.presentationMode,
-    });
+    }),savedSettings.combatResolution);
     setUiDeviceScale(presentation.renderDeviceScale);
     publishDisplayPresentation(presentation);
     // Before PrototypeScene registers its RenderTexture adapter, retain the

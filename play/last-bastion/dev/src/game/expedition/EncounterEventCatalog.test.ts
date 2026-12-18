@@ -162,13 +162,13 @@ describe("deterministic resolution", () => {
     expect(result.build.scrap).toBe(0);
   });
 
-  it("strengthens the last weapon and caps at tier III", () => {
+  it("strengthens the last weapon and caps at tier V", () => {
     const steel = encounterEventById("shrine-steel")!;
     const temper = choiceById(steel, "forge-weapon");
     const once = resolveEventChoice(build({ weapons: [{ weaponId: "wpn-scattergun", tier: 2 }] }), 60, temper, 0);
     expect(once.build.weapons[0]!.tier).toBe(3);
-    const capped = resolveEventChoice(build({ weapons: [{ weaponId: "wpn-scattergun", tier: 3 }] }), 60, temper, 0);
-    expect(capped.build.weapons[0]!.tier).toBe(3);
+    const capped = resolveEventChoice(build({ weapons: [{ weaponId: "wpn-scattergun", tier: 5 }] }), 60, temper, 0);
+    expect(capped.build.weapons[0]!.tier).toBe(5);
   });
 
   it("withholds the unimplemented guaranteed-elite-relic next-node modifier", () => {

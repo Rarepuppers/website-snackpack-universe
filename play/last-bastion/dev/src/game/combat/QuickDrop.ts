@@ -34,7 +34,7 @@ export function dropArena(seed: number, zone: number): ArenaDefinition {
   return { ...BASTION_ARENA, id, widthMetres:w, heightMetres:h, fence, obstacles };
 }
 
-const totals = [36,44,72,91,84,120,144,170,216,1];
+const totals = [36,44,72,91,84,132,160,192,244,1];
 export function dropWave(index: number, seed=0) {
   const wave = buildDensityWave(index);
   if(index === 9) return {...wave,rewardScale:1};
@@ -70,7 +70,7 @@ export function dropWave(index: number, seed=0) {
     if(plan.rank==="elite"){
       plan.eliteKind=ELITE_KINDS[((seed>>>0)+index+elite++*3)%ELITE_KINDS.length]!;
     }else if(!plan.rank&&(plan.type==="scuttler"||plan.type==="swarm-scuttler")){
-      pressure+=[8,14,17,21,23,26,30,34,37][index]!;
+      pressure+=[8,14,19,21,30,34,39,44,51][index]!;
       if(pressure>=100){
         pressure-=100;
         plan.type=pack[cursorPack++%pack.length]!;

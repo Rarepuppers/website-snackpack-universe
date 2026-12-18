@@ -28,6 +28,7 @@ export class CombatPauseOverlay {
   private mode: OverlayMode = "root";
   private selection = 0;
   private buildPage = 0;
+  private visibilityPage = false;
   private entries: MenuEntry[] = [];
   private inputDevice: "keyboard" | "gamepad" = "keyboard";
 
@@ -43,6 +44,7 @@ export class CombatPauseOverlay {
   }
 
   open(): void {
+    this.visibilityPage=false;
     this.mode = "root";
     this.selection = 0;
     this.container.setVisible(true);
@@ -54,6 +56,12 @@ export class CombatPauseOverlay {
   }
 
   back(): void {
+    if(this.visibilityPage && this.mode==="settings"){
+      this.visibilityPage=false;
+      this.selection=8;
+      this.render();
+      return;
+    }
     if (this.mode === "root") {
       this.callbacks.onResume();
       return;
@@ -128,7 +136,7 @@ export class CombatPauseOverlay {
       .setStrokeStyle(2, 0x68e4e8, 0.86));
 
     const title = this.mode === "settings"
-      ? "COMBAT SETTINGS"
+      ? (this.visibilityPage?"PROJECTILES & EFFECTS":"COMBAT SETTINGS")
       : this.mode === "build"
         ? "CURRENT BUILD"
         : this.mode === "confirm-restart"
@@ -159,7 +167,7 @@ export class CombatPauseOverlay {
       const rect = this.scene.add.rectangle(width / 2, y, 430, rowHeight - 6, color, 0.98)
         .setStrokeStyle(selected ? 2 : 1, border);
       rowRects.push(rect);
-      const fontSize = this.mode === "settings" ? 9 : 11;
+      const fontSize = this.mode === "settings" && !this.visibilityPage ? 9 : 11;
       const label = this.text(width / 2 - 194, y, entry.label, entry.danger ? "#ffab8d" : "#e8e2d4", fontSize)
         .setOrigin(0, 0.5);
       this.container.add([rect, label]);
@@ -184,6 +192,20 @@ export class CombatPauseOverlay {
       this.container.add(zone);
     });
 
+    if(this.mode==="settings" && this.visibilityPage){
+      const s=this.callbacks.getSettings();
+      const tint={red:0xff253e,orange:0xff7900,yellow:0xffed36,magenta:0xff27ea,cyan:0x39faff}[s.dangerHue];
+      const alpha={off:0,low:.42,medium:.74,high:1}[s.enemyGlow];
+      const preview=this.scene.add.graphics();
+      for(let r=24;r>=10;r-=2)preview.fillStyle(tint,.09*alpha).fillCircle(width/2-110,349,r);
+      preview.lineStyle(3,tint,alpha).strokeCircle(width/2-110,349,11);
+      preview.fillStyle(0xffefcd).fillTriangle(width/2-119,345,width/2-101,349,width/2-119,353);
+      preview.fillStyle(0x9deaff,parseInt(s.friendlyOpacity,10)/100).fillRoundedRect(width/2+90,346,40,6,3);
+      this.container.add([preview,this.text(width/2-110,382,"HOSTILE", "#ffd9bc",10).setOrigin(.5),
+        this.text(width/2+110,382,"FRIENDLY", "#97ecff",10).setOrigin(.5),
+        this.text(width/2,420,"For smoother waves, lower combat resolution.", "#b2c7d7",11).setOrigin(.5),
+        this.text(width/2,438,"The map and menus keep their original resolution.", "#b2c7d7",10).setOrigin(.5)]);
+    }
     const hint = this.inputDevice === "gamepad"
       ? (this.mode === "root"
         ? "STICK SELECT  /  A CONFIRM  /  START RESUME"
@@ -236,6 +258,15 @@ export class CombatPauseOverlay {
 
   private settingsEntries(): MenuEntry[] {
     const settings = this.callbacks.getSettings();
+    if(this.visibilityPage) return [
+      this.choice("ENEMY GLOW", "enemyGlow", settings.enemyGlow, ["off", "low", "medium", "high"]),
+      this.choice("THREAT COLOUR", "dangerHue", settings.dangerHue, ["red", "orange", "yellow", "magenta", "cyan"]),
+      this.choice("FRIENDLY SHOTS", "friendlyOpacity", settings.friendlyOpacity, ["25%", "50%", "75%", "100%"]),
+      this.choice("ATTACK WARNINGS", "attackWarnings", settings.attackWarnings, ["standard", "enhanced"]),
+      this.choice("COMBAT RESOLUTION", "combatResolution", settings.combatResolution, ["native","1080p","540p"]),
+      this.choice("COMBAT EFFECTS", "effectQuality", settings.effectQuality, ["auto", "high", "medium", "low"]),
+      {label:"BACK",activate:()=>this.back()},
+    ];
     return [
       this.toggle("SCREEN SHAKE", "screenShakeEnabled", settings.screenShakeEnabled),
       this.toggle("REDUCED FLASH", "reducedFlashEnabled", settings.reducedFlashEnabled),
@@ -245,7 +276,11 @@ export class CombatPauseOverlay {
       this.choice("MASTER VOLUME", "masterVolume", settings.masterVolume, [0, 0.25, 0.5, 0.75, 1]),
       this.choice("SFX VOLUME", "sfxVolume", settings.sfxVolume, [0, 0.25, 0.5, 0.75, 1]),
       this.choice("CONTROLLER VIBRATION", "gamepadVibrationStrength", settings.gamepadVibrationStrength, [0, 0.5, 0.75, 1]),
-      this.choice("COMBAT EFFECTS", "effectQuality", settings.effectQuality, ["auto", "high", "medium", "low"]),
+      {label:"PROJECTILES & EFFECTS",value:"OPEN",activate:()=>{
+        this.visibilityPage=true;
+        this.selection=0;
+        this.render();
+      }},
       this.choice("GAME SPEED", "gameSpeedMultiplier", settings.gameSpeedMultiplier, [0.75, 1, 1.25]),
       this.toggle("HIGH-CONTRAST OUTLINES", "highContrastOutlinesEnabled", settings.highContrastOutlinesEnabled),
       this.choice("COLOUR-VISION MODE", "colorVisionMode", settings.colorVisionMode, ["standard", "deuteranopia", "protanopia", "tritanopia"]),
@@ -290,7 +325,7 @@ export class CombatPauseOverlay {
     return { label, value: value ? "ON" : "OFF", activate, adjust: () => activate() };
   }
 
-  private choice<K extends "offscreenThreatIndicators" | "radarSize" | "uiScale" | "colorVisionMode" | "effectQuality" | "gameSpeedMultiplier" | "masterVolume" | "sfxVolume" | "gamepadVibrationStrength">(
+  private choice<K extends "combatResolution" | "enemyGlow" | "dangerHue" | "friendlyOpacity" | "attackWarnings" | "offscreenThreatIndicators" | "radarSize" | "uiScale" | "colorVisionMode" | "effectQuality" | "gameSpeedMultiplier" | "masterVolume" | "sfxVolume" | "gamepadVibrationStrength">(
     label: string,
     key: K,
     value: GameSettings[K],

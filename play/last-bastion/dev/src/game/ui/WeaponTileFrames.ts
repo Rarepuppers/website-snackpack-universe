@@ -134,10 +134,29 @@ export function installFrontierTiles(textures:Phaser.Textures.TextureManager){
     const glow={fire:"#ff954f",shock:"#ffe077",cryo:"#77eaff",toxic:"#b0fc72",physical:"#c3cef2"}[w.damageType];
     ctx.save();ctx.translate(i*64+32,32);ctx.rotate(-Math.PI/4);
     const rect=(x:number,y:number,width:number,h:number,c:string)=>{ctx.fillStyle=c;ctx.fillRect(x,y,width,h)};
+    const dark="#0a1421",steel="#526980",edge="#c0d4e3";
+    if(w.attackPattern==="melee-sweep"||w.attackPattern==="orbit-blade"){
+      if(w.attackPattern==="orbit-blade"){
+        ctx.beginPath();
+        for(let tooth=0;tooth<32;tooth++){
+          const r=tooth%2?21:28,a=Math.PI*tooth/16;
+          ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+        }
+        ctx.closePath();ctx.fillStyle=edge;ctx.fill();
+        for(const [r,c] of [[19,dark],[15,glow],[10,steel],[5,dark]] as const){
+          ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
+        }
+      }else{
+        rect(-29,-4,39,8,dark);rect(-27,-2,37,4,steel);rect(-9,-10,5,20,glow);
+        const width=id==="winter-axe"?19:id==="thunder-pike"?9:5;
+        ctx.fillStyle=edge;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(12,-width);
+        ctx.lineTo(29,0);ctx.lineTo(12,width);ctx.fill();rect(0,-2,23,4,glow);
+      }
+      ctx.restore();return;
+    }
     const barrels=w.attackPattern==="scatter"?3:w.projectileCount>1?2:1;
     const length=w.rangeMetres>12?32:26;
     const deep=w.explosionRadiusMetres?10:7;
-    const dark="#0a1421",steel="#526980",edge="#c0d4e3";
     rect(-28,-6,15,14,dark);rect(-26,-4,13,8,steel);rect(-26,-4,12,2,edge);
     rect(-16,4,10,15,dark);rect(-14,7,6,10,steel);rect(-14,12,6,2,glow);
     rect(-2,5,10,10+(i%4),dark);rect(0,8,6,6,glow);

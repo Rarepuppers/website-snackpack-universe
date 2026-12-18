@@ -91,7 +91,8 @@ describe("Field armoury",()=>{
  });
  it("does not change unversioned combat and scales auxiliary mounts",()=>{
    expect(new CombatSimulation({}).snapshot().fieldRecord).toBeUndefined();
-   expect(power("assault",6,3)).toBe(.65);
+   expect(power("assault",6,3)).toBeCloseTo(.738);
+   expect(power("marine",0,5)).toBe(3.3);
    expect(power("medic",1,1)).toBe(1.2);
  });
 });

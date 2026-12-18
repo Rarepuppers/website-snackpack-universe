@@ -38,6 +38,7 @@ function drawDistinct<T>(pool: readonly T[], count: number, randomUnits: readonl
 
 /** Elite caches offer items aligned to the elite's combat lesson. */
 export function planEliteRewardDecision(input: {
+  ownedRelicIds?: readonly RelicId[];
   eliteKind: EliteKind;
   randomUnits: readonly number[];
 }): RankRewardDecision {
@@ -47,6 +48,13 @@ export function planEliteRewardDecision(input: {
   ));
   const options = drawDistinct(pool.length >= 3 ? pool : ITEM_CATALOG, 3, input.randomUnits)
     .map((item) => ({ id: `item:${item.id}`, name: item.name, description: item.description }));
+  if(input.ownedRelicIds) {
+    const relic = drawDistinct(RELIC_CATALOG.filter(r=>!input.ownedRelicIds!.includes(r.id)),1,input.randomUnits.slice(2))[0];
+    if(relic) {
+      options[2]={id:"relic:"+relic.id,name:relic.name,description:relic.description};
+      return {kind:"rank-reward", title:"ELITE CACHE — ITEM OR RELIC",options};
+    }
+  }
   return {
     kind: "rank-reward",
     title: `${input.eliteKind.replaceAll("-", " ").toUpperCase()} CACHE — CHOOSE AN ITEM`,

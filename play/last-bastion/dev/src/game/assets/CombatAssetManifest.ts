@@ -77,7 +77,7 @@ const ROUTE_ONLY_ASSET_IDS: ReadonlySet<GameAssetId> = new Set([
 
 const ARENA_ASSET_IDS: ReadonlySet<GameAssetId> = new Set([
   "bastion-floor-pilot-a", "bastion-floor-pilot-b", "bastion-scuff-pilot", "bastion-floor-kit", "bastion-decal-kit",
-  "convoy-deck", "hangar-deck", "arena-floor-v1",
+  "vanguard-brood", "vanguard-suits", "vanguard-bays", "vanguard-deck", "vanguard-contacts", "convoy-deck", "hangar-deck", "arena-floor-v1",
   "arena-boundary-v1",
   "arena-obstacle-v1",
   "emberfall-floor-v1",

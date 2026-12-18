@@ -12,7 +12,7 @@ export function normalizeCarriedWeaponStash(value: unknown): CarriedWeaponStash 
   return Array.from(value.slice(0, MAX_CARRIED_STASH_SLOTS), (tile) => {
     if (!tile || typeof tile.weaponId !== "string"
       || !Object.prototype.hasOwnProperty.call(WEAPON_CATALOG, tile.weaponId)
-      || !Number.isInteger(tile.tier) || tile.tier < 1 || tile.tier > 3) return null;
+      || !Number.isInteger(tile.tier) || tile.tier < 1 || tile.tier > 5) return null;
     return { weaponId: tile.weaponId, tier: tile.tier };
   });
 }

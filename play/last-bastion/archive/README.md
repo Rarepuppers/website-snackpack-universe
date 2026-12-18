@@ -4,6 +4,10 @@ These files retain design rationale, audit evidence, and completed work. They ar
 execution queues. Start with [the current plan](../CURRENT-PLAN.md).
 Unlinked relative paths quoted inside these older documents were written from the game root.
 
+## December balance passes
+
+- [Frontier and earlier playtest evidence](previous-plans/FRONTIER-2026-12-18.md)
+
 ## Archived before the December playtest
 
 - [ACCEPTANCE-WORKSHEET-2026-10-17.md](previous-plans/ACCEPTANCE-WORKSHEET-2026-10-17.md)

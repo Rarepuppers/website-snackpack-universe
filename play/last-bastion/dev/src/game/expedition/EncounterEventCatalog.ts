@@ -1767,7 +1767,7 @@ function strengthenLastWeapon(
     return weapons;
   }
   const last = weapons.length - 1;
-  weapons[last] = { ...weapons[last]!, tier: Math.min(3, weapons[last]!.tier + tiers) };
+  weapons[last] = { ...weapons[last]!, tier: Math.min(5, weapons[last]!.tier + tiers) };
   return weapons;
 }
 

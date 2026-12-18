@@ -19,10 +19,19 @@ function fight(heroId, seed, extra = {}) {
     ...extra,
   });
   let s = sim.snapshot();
+  let lastWave=0;
   let noKills=0,lastKills=-1;
   const ticks=Array(11).fill(0);
   for (let i = 0; i < 24000; i++) {
-    if(!s.pendingDecision && s.status==="combat") ticks[s.waveNumber]++;
+    if(!s.pendingDecision && s.status==="combat") {
+      ticks[s.waveNumber]++;
+      if(process.env.LB_WAVE_ENTRIES==="1" && s.waveNumber!==lastWave){
+        lastWave=s.waveNumber;
+        const rack=s.weaponInventory.rack;
+        console.log("entry",heroId,seed,lastWave,s.level,s.equippedWeapons.length,rack.length,
+          Math.max(...rack.map(r=>r.tile?.tier??0)),s.equippedWeapons.map(w=>w.weaponId).join(","));
+      }
+    }
     if (s.pendingDecision) choosePolicyOption(sim, process.env.LB_POLICY ?? "cautious", s.pendingDecision.options);
     const { x, y } = s.playerPosition;
     const dist = (e) => Math.hypot(e.position.x - x, e.position.y - y);

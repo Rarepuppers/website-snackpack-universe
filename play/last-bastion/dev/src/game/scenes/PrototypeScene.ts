@@ -57,7 +57,7 @@ import { renderArena } from "../rendering/ArenaRenderer";
 import { obstacleFrameIndex, worldObjectArtAssetId } from "../rendering/TerrainVisualState";
 import { miniBossSpriteScale } from "../rendering/MiniBossPresentation";
 import { bastionFloorPilot, arenaThemeById, arenaThemeVariant, containmentUnderworldTheme, pickArenaTheme, starshipTransitTheme, surfaceFrontierTheme } from "../rendering/arenaThemes";
-import { BASE_HEIGHT, BASE_WIDTH, uiSafeArea, uiTextResolution } from "../rendering/DisplayScaling";
+import { reapplyDisplayScale, BASE_HEIGHT, BASE_WIDTH, uiSafeArea, uiTextResolution } from "../rendering/DisplayScaling";
 import { CombatWorldPresenter } from "../rendering/CombatWorldPresenter";
 import { screenShakeIntensity } from "../rendering/ScreenShake";
 import { LocalSaveStore, type GameSettings } from "../save/LocalSaveStore";
@@ -161,6 +161,7 @@ interface EscortObjectiveView {
 
 export class PrototypeScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Container;
+  private suitRow = -1;
   private marineSprite: Phaser.GameObjects.Sprite | null = null;
   private marineHelmetSprite: Phaser.GameObjects.Sprite | null = null;
   private marineRimSprite: Phaser.GameObjects.Sprite | null = null;
@@ -223,6 +224,10 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly projectileViews = new Map<number, ProjectileView>();
   private readonly projectileHaloViews = new Map<number, Phaser.GameObjects.Arc>();
   private projectileTrailLayer: Phaser.GameObjects.Graphics | null = null;
+  private get threatTint(){
+    return {red:0xff253e,orange:0xff7900,yellow:0xffed36,magenta:0xff27ea,cyan:0x39faff}[this.settings.dangerHue];
+  }
+  private readonly dangerSprites: Phaser.GameObjects.Image[] = [];
   private readonly enemyProjectileViews = new Map<number, EnemyProjectileView>();
   private readonly hazardViews = new Map<number, HazardView>();
   private readonly hazardArtViews = new Map<number, Phaser.GameObjects.Sprite>();
@@ -342,7 +347,7 @@ export class PrototypeScene extends Phaser.Scene {
           encounter.chartVersion === 2 ? encounter.themeId : undefined).plans
       : []) ?? [];
     const initial = this.simulation.snapshot().enemies;
-    const assets = combatAssetsForSession({
+    const baseAssets = combatAssetsForSession({
       arenaTheme: this.arenaTheme,
       additionalThemes: this.simulation.dropSeed !== null ? DROP_ZONES.slice(1).map(zone=>arenaThemeById(zone[1])!) : [],
       heroId: this.simulation.snapshot().heroId,
@@ -361,6 +366,19 @@ export class PrototypeScene extends Phaser.Scene {
         }
         : {}),
     });
+    const assets = [...baseAssets];
+    const hd = this.useMarineArt && this.settings.effectQuality !== "low" &&
+      window.innerWidth * window.devicePixelRatio >= 1500;
+    if (this.useMarineArt && this.settings.suitArt==="vanguard" && this.simulation.field &&
+      new URLSearchParams(location.search).get("helmet")!=="0") {
+      this.suitRow=["marine","scout","assault","medic","tactician"].indexOf(this.simulation.snapshot().heroId);
+      assets.push(GAME_ASSETS["vanguard-suits"]);
+    }
+    if(hd)assets.push(GAME_ASSETS["vanguard-bays"]);
+    if (this.useMarineArt && this.simulation.dropSeed!==null) assets.push(GAME_ASSETS["vanguard-contacts"],GAME_ASSETS["vanguard-brood"]);
+    if (hd && (this.simulation.dropSeed!==null || this.arenaTheme.floorTexture==="convoy-deck")) {
+      assets.push(GAME_ASSETS["vanguard-deck"]);
+    }
     this.assetLoadFeedback = attachAssetLoadFeedback(this, "LOADING COMBAT ART");
     (window as unknown as { __combatAssetAudit?: object }).__combatAssetAudit = {
       count: assets.length,
@@ -440,7 +458,11 @@ export class PrototypeScene extends Phaser.Scene {
       this.marineSprite = this.add.sprite(0, 0, heroBodyAsset, 0);
       applyManifestOrigin(this.marineSprite, heroBodyAsset);
       playerLayers.push(this.marineSprite);
-      if (this.useMarineHelmet) {
+      if (this.suitRow>=0) {
+        for(const layer of [this.marineSprite,this.marineRimSprite]) {
+          layer?.setTexture("vanguard-suits",this.suitRow*8).setOrigin(.5).setDisplaySize(layer===this.marineSprite?90:96,layer===this.marineSprite?90:96);
+        }
+      } else if (this.useMarineHelmet) {
         this.marineHelmetSprite = this.add.sprite(0, 0, heroHelmetAsset, 0);
         applyManifestOrigin(this.marineHelmetSprite, heroHelmetAsset);
         if (heroHelmetAsset === "marine-helmet-v1") registerMarineHelmet(this.marineHelmetSprite, 0);
@@ -743,12 +765,13 @@ export class PrototypeScene extends Phaser.Scene {
     if (partial.gameSpeedMultiplier !== undefined && partial.gameSpeedMultiplier !== this.settings.gameSpeedMultiplier) {
       this.gameSpeedModified = true;
     }
-    const rebuildHud = partial.uiScale !== undefined
+    const rebuildHud = partial.combatResolution !== undefined || partial.uiScale !== undefined
       || partial.radarSize !== undefined
       || partial.colorVisionMode !== undefined
       || partial.cooldownTimersEnabled !== undefined
       || partial.affinityHudEnabled !== undefined;
     this.settings = this.saveStore.updateSettings(partial).settings;
+    if(partial.combatResolution !== undefined) reapplyDisplayScale();
     this.synth.enabled = this.settings.soundEnabled;
     this.synth.setVolume(this.settings.masterVolume * this.settings.sfxVolume);
     this.haptics.setStrength(this.settings.gamepadVibrationStrength);
@@ -934,6 +957,24 @@ export class PrototypeScene extends Phaser.Scene {
     this.previousRunStatus = snapshot.status;
     if (plan.steps > 0) {
       this.eventPresenter.play(snapshot.events);
+      if (this.textures.exists("vanguard-contacts")) {
+        for (const event of snapshot.events) {
+          if (event.type!=="enemy-defeated") continue;
+          const row = event.enemyType==="bastion-eater"?3:event.enemyType==="the-choir"?1:event.enemyType==="foundry-sovereign"?2:0;
+          if (!row) continue;
+          this.synth.play({id:"rupture-"+row, frequencyHz:row*140, endFrequencyHz:45,
+            durationSeconds:.85, oscillator:row===2?"sawtooth":"triangle", volume:.067});
+          if(this.settings.reducedMotionEnabled || this.settings.reducedFlashEnabled) continue;
+          const x=event.position.x*PIXELS_PER_METRE, y=event.position.y*PIXELS_PER_METRE;
+          for(let i=0;i<12;i++){
+            const a=i*Math.PI/6, r=54+14*(i%3);
+            const shard=this.add.triangle(x,y,0,0,14,3,3,8,row===1?0xb2ff74:row===2?0xffaa56:0xda72fb)
+              .setRotation(a).setDepth(709);
+            this.tweens.add({targets:shard,x:x+r*Math.cos(a),y:y+r*Math.sin(a),rotation:a+3,alpha:0,
+              duration:540+i*22,ease:"Cubic.Out",onComplete:()=>shard.destroy()});
+          }
+        }
+      }
     }
     if (snapshot.heroState === "evading" && this.previousHeroState !== "evading") {
       this.synth.play(EVASIVE_MOVE_CUE);
@@ -1039,7 +1080,11 @@ export class PrototypeScene extends Phaser.Scene {
     const previous = new Set(this.children.list);
     const arena = this.simulation.arena;
     const theme = this.simulation.dropSeed === null ? this.arenaTheme : arenaThemeById(DROP_ZONES[zone]![1])!;
-    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, theme, this.simulation.dropSeed !== null);
+    const deck = this.textures.exists("vanguard-deck") && (theme.floorTexture==="convoy-deck" ||
+      (this.simulation.dropSeed!==null && zone<2));
+    const surface = deck ? {...theme, floorTexture:"vanguard-deck" as const, floorTileSpan:8, floorFrameCount:8,
+      floorTint: zone===1 ? 0xb2ddff : 0xe6ecff} : theme;
+    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, surface, this.simulation.dropSeed !== null);
     this.createFenceViews();
     this.zoneObjects = this.children.list.filter(obj=>!previous.has(obj));
     this.cameras.main.setBounds(0,0,arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE);
@@ -1260,6 +1305,12 @@ export class PrototypeScene extends Phaser.Scene {
     }
 
     const row = heroState === "evading" ? 2 : heroState === "moving" ? 1 : 0;
+    if (this.suitRow>=0) {
+      const stride = row===0 || this.settings.reducedMotionEnabled ? 0 : Math.floor(this.time.now/(row===2?48:86))%8;
+      const heading = Math.round(this.lastAimAngle/(Math.PI/4))*Math.PI/4 - Math.PI/2;
+      for (const layer of [this.marineSprite,this.marineRimSprite]) layer?.setFrame(this.suitRow*8+stride).setRotation(heading);
+      return;
+    }
     const frame = row * 4 + this.marineFacingColumn;
     setSpriteFrameIfAvailable(this.marineSprite, frame);
     setSpriteFrameIfAvailable(this.marineHelmetSprite, frame);
@@ -1975,16 +2026,57 @@ export class PrototypeScene extends Phaser.Scene {
       view.setDepth(worldDepth(enemy.position.y));
       this.styleEnemyView(view, enemy);
       this.syncEliteMarker(enemy);
+      if(enemy.broodIndex!==undefined && enemy.lockedAim && (enemy.mutationTimer??1)<=.8) {
+        const layer=this.mutationLayer??=this.add.graphics().setDepth(1800);
+        const role=enemy.broodIndex, dir=enemy.lockedAim;
+        const enhanced=this.settings.attackWarnings==="enhanced";
+        const radius=role===15 ? 2.3*PIXELS_PER_METRE : enemy.radiusMetres*PIXELS_PER_METRE+6;
+        layer.lineStyle(enhanced?2.5:1.5,role===12?0x84dfff:0xffae54,.9).strokeCircle(view.x,view.y,radius);
+        if(role===10){
+          const range=(enemy.lockedRange??0)*PIXELS_PER_METRE;
+          layer.strokeCircle(view.x+dir.x*range,view.y+dir.y*range,1.4*PIXELS_PER_METRE);
+        }else if([0,1,2,3,4,6,11,13,14].includes(role)){
+          const length=role===14?480:role===3?195:110;
+          const count=role===2?3:role===11?2:1;
+          for(let i=0;i<count;i++){
+            const a=Math.atan2(dir.y,dir.x)+(i-(count-1)/2)*.26;
+            layer.lineStyle(enhanced?2:1,this.threatTint,.82).lineBetween(view.x,view.y,view.x+Math.cos(a)*length,view.y+Math.sin(a)*length);
+          }
+        }
+      }
       if(enemy.mutation){
         const layer=this.mutationLayer??=this.add.graphics().setDepth(1800);
         const warn=(enemy.mutationTimer??2)<.75;
         const tint=enemy.mutation==="shield"?0x6be6ff:enemy.mutation==="mender"||enemy.mutation==="leech"?0x71ff86:enemy.mutation==="venom"?0xd4fa53:0xff9860;
         const radius=enemy.radiusMetres*PIXELS_PER_METRE+4;
         layer.lineStyle(warn?3:1,warn?0xffffff:tint,warn?.85:.6).strokeCircle(view.x,view.y,radius);
+        if(warn && this.settings.attackWarnings==="enhanced" && ["sniper","venom","barrage"].includes(enemy.mutation)){
+          const aim=Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x);
+          const fan=enemy.mutation==="barrage"?(enemy.health<enemy.maxHealth*.45?3:2):0;
+          for(let i=-fan;i<=fan;i++){
+            const angle=aim+i*.23;
+            layer.lineStyle(1.5,tint,.54).lineBetween(view.x,view.y,view.x+Math.cos(angle)*160,view.y+Math.sin(angle)*160);
+          }
+        }
         if(warn)layer.lineStyle(2,tint,.8).strokeCircle(view.x,view.y,radius+12*(enemy.mutationTimer??0));
       }
       if (view instanceof Phaser.GameObjects.Sprite) {
-        this.updateEnemySprite(view, enemy, playerPosition);
+        if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
+          const role=enemy.broodIndex;
+          const frame=role*4+Math.floor(this.time.now/(this.settings.reducedMotionEnabled?240:96)+enemy.id)%4;
+          const size=role===3||role===5||role===8||role===10?53:42;
+          const dir=enemy.lockedAim??{x:playerPosition.x-enemy.position.x,y:playerPosition.y-enemy.position.y};
+          view.setTexture("vanguard-brood",frame).setOrigin(.5).setDisplaySize(size,size)
+            .setAlpha((role===1||role===13)&&(enemy.mutationTimer??1)<.8?.32:1)
+            .setRotation(Math.atan2(dir.y,dir.x)-Math.PI/2);
+        }else if ((enemy.rank==="boss" || enemy.rank==="mini-boss" || enemy.rank==="standard" && enemy.mutation==="spines") &&
+          enemy.mutation && this.textures.exists("vanguard-contacts")) {
+          const row = enemy.mutation==="venom"?1:enemy.mutation==="barrage"?2:3;
+          const frame = Math.floor(this.time.now/(this.settings.reducedMotionEnabled ? 250 : 92))%8;
+          const size = enemy.radiusMetres * PIXELS_PER_METRE * 3;
+          view.setTexture("vanguard-contacts", row*8+frame).setOrigin(.5).setDisplaySize(size,size)
+            .setRotation(Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x)-Math.PI/2);
+        } else this.updateEnemySprite(view, enemy, playerPosition);
         this.syncEnemyRim(enemy.id, view);
       }
     }
@@ -3124,7 +3216,8 @@ export class PrototypeScene extends Phaser.Scene {
     this.destroyMissing(this.projectileViews, liveIds);
     this.destroyMissing(this.projectileHaloViews, liveIds);
     if (!this.projectileTrailLayer) this.projectileTrailLayer = this.add.graphics().setDepth(698);
-    this.projectileTrailLayer.clear();
+    const opacity = parseInt(this.settings.friendlyOpacity, 10) / 100;
+    this.projectileTrailLayer.clear().setAlpha(opacity);
 
     for (const projectile of visibleProjectiles) {
       const presentation = projectilePresentation(projectile.weaponId);
@@ -3149,13 +3242,14 @@ export class PrototypeScene extends Phaser.Scene {
       } else {
         view.setFillStyle(weaponColor(projectile.weaponId));
       }
+      view.setAlpha(opacity);
       let halo = this.projectileHaloViews.get(projectile.id);
       if (!halo) {
         halo = this.add.circle(0, 0, presentation.haloRadius, weaponColor(projectile.weaponId), 0.24).setDepth(699);
         this.projectileHaloViews.set(projectile.id, halo);
       }
       const highContrast = this.settings.highContrastOutlinesEnabled;
-      halo.setPosition(view.x, view.y)
+      halo.setAlpha(opacity).setPosition(view.x, view.y)
         .setRadius(presentation.haloRadius * (highContrast ? 1.35 : 1))
         .setFillStyle(highContrast ? projectileHaloColor(projectile.weaponId) : weaponColor(projectile.weaponId), highContrast ? 0.62 : 0.24)
         .setVisible(view.visible);
@@ -3175,6 +3269,20 @@ export class PrototypeScene extends Phaser.Scene {
   private syncEnemyProjectiles(projectiles: readonly EnemyProjectileSnapshot[]): void {
     const liveIds = new Set(projectiles.map((projectile) => projectile.id));
     this.destroyMissing(this.enemyProjectileViews, liveIds);
+    const intensity = {off:0, low:0.42, medium:0.74, high:1}[this.settings.enemyGlow];
+    const colour = this.threatTint;
+    const key = "hostile-signal";
+    if (intensity && projectiles.length && !this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, 96, 96)!;
+      const ctx = texture.context;
+      const glow = ctx.createRadialGradient(48,48,0,48,48,48);
+      glow.addColorStop(0,"#fff0"); glow.addColorStop(.36,"#fffd");
+      glow.addColorStop(.46,"#fff"); glow.addColorStop(.5,"#fff9"); glow.addColorStop(1,"#fff0");
+      ctx.fillStyle = glow; ctx.fillRect(0,0,96,96);
+      ctx.fillStyle = "#fff9"; ctx.beginPath(); ctx.moveTo(2,48); ctx.lineTo(29,43); ctx.lineTo(29,53); ctx.fill();
+      texture.refresh();
+    }
+    let used = 0;
     for (const projectile of projectiles) {
       let view = this.enemyProjectileViews.get(projectile.id);
       if (!view) {
@@ -3200,6 +3308,13 @@ export class PrototypeScene extends Phaser.Scene {
           : this.add.circle(0, 0, 9, 0xa9e34b).setStrokeStyle(3, 0xefff9a).setDepth(710);
         this.enemyProjectileViews.set(projectile.id, view);
       }
+      if (intensity) {
+        const signal = this.dangerSprites[used++] ?? this.add.image(0,0,key).setDepth(709);
+        if (used > this.dangerSprites.length) this.dangerSprites.push(signal);
+        const size = projectile.type === "prime-biomass" ? 88 : 54;
+        signal.setVisible(true).setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
+          .setRotation(projectile.rotationRadians).setTint(colour).setDisplaySize(size,size).setAlpha(intensity);
+      }
       view.setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
         .setRotation(projectile.rotationRadians);
       if (view instanceof Phaser.GameObjects.Sprite) {
@@ -3214,6 +3329,7 @@ export class PrototypeScene extends Phaser.Scene {
         view.setFillStyle(projectile.type === "prime-biomass" ? 0x762f3b : projectile.type === "brood-acid" ? 0xd696ff : 0xa9e34b);
       }
     }
+    for (; used < this.dangerSprites.length; used++) this.dangerSprites[used]!.setVisible(false);
   }
 
   private syncGroundHazards(hazards: readonly GroundHazardSnapshot[]): void {
@@ -4063,7 +4179,8 @@ export class PrototypeScene extends Phaser.Scene {
         : telegraph.kind === "radial-pulse" ? 0xff9a72
           : telegraph.kind === "sweeping-arc" ? 0xffc45e : 0xffd36b;
       const shapeCue = telegraphShapeCue(telegraph.kind);
-      view.lineStyle(shapeCue.edgeWeight + progress * 2, colour, 0.55 + progress * 0.35);
+      const enhanced = this.settings.attackWarnings === "enhanced";
+      view.lineStyle(shapeCue.edgeWeight + progress * 2 + (enhanced ? 2 : 0), colour, (enhanced ? .65 : .55) + progress * .35);
       if (telegraph.kind === "sweeping-arc" && telegraph.direction) {
         const angle = Math.atan2(telegraph.direction.y, telegraph.direction.x);
         const halfArc = telegraph.halfArcRadians ?? Math.PI / 3;
@@ -4934,6 +5051,14 @@ function powerupColor(type: PowerupType): number {
     case "siege-loader": return 0xc9862f;
     case "phase-jacket": return 0x5adfe0;
     case "hunter-optics": return 0xe8b24a;
+    case "breakout": return 0x6ce9df;
+    case "lifeline": return 0x6ce9df;
+    case "hunter-rush": return 0x6ce9df;
+    case "scrap-run": return 0x6ce9df;
+    case "holdfast": return 0x6ce9df;
+    case "shock-trooper": return 0x6ce9df;
+    case "last-orders": return 0x6ce9df;
+    case "fire-mission": return 0x6ce9df;
     case "last-stand-stimulant": return 0xff4d5e;
     case "emp-charge": return 0x8fd8ff;
     case "butchers-serum": return 0xff5f5f;
@@ -5014,6 +5139,28 @@ const WEAPON_BODY_ASSETS: Readonly<Record<WeaponId, WeaponBodyAssetId>> = Object
   "fission-lance": "service-rifle-v1",
   "seeker-swarm": "service-rifle-v1",
   "storm-chaser": "service-rifle-v1",
+  "torchline": "service-rifle-v1",
+  "frostbite-array": "service-rifle-v1",
+  "shock-web": "service-rifle-v1",
+  "basilisk": "service-rifle-v1",
+  "meteor-rack": "service-rifle-v1",
+  "concussion-drum": "service-rifle-v1",
+  "glacier-drill": "service-rifle-v1",
+  "breach-pistol": "service-rifle-v1",
+  "hive-cloud": "service-rifle-v1",
+  "solstice": "service-rifle-v1",
+  "voltage-driver": "service-rifle-v1",
+  "needle-choir": "service-rifle-v1",
+  "spore-mine": "service-rifle-v1",
+  "frost-wasp": "service-rifle-v1",
+  "arc-saw": "service-rifle-v1",
+  "sun-wheel": "service-rifle-v1",
+  "winter-axe": "service-rifle-v1",
+  "venom-shiv": "service-rifle-v1",
+  "thunder-pike": "service-rifle-v1",
+  "reactor-vent": "service-rifle-v1",
+  "polar-beam": "service-rifle-v1",
+  "shard-battery": "service-rifle-v1",
   "wisp-battery": "service-rifle-v1",
   "brood-dart": "service-rifle-v1",
   "cryo-lance": "service-rifle-v1",
