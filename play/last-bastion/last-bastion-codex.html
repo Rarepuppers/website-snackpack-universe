@@ -402,6 +402,22 @@ const WEAPONS = [
     text: "Occupies a slot but flies free, covering the side you aren't watching." },
 
   /* ── Heavy ─────────────────────────────── */
+  { id: "wpn-cinder-fan", name: "Cinder Fan", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "0.9 × 7", Cadence: "0.96s", Type: "fire" }, text: "Wide incendiary cone for close swarms." },
+  { id: "wpn-ice-pick", name: "Ice Pick", glyph: "✦", cls: "medium", family: "frontier", status: "live", tier: "I", stats: { Damage: "6 × 1", Cadence: "0.76s", Type: "cryo" }, text: "Piercing frost bolt that slows a column." },
+  { id: "wpn-fission-lance", name: "Fission Lance", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "13 × 1", Cadence: "1.35s", Type: "fire" }, text: "A penetrating lance with a small blast on impact." },
+  { id: "wpn-brood-dart", name: "Brood Dart", glyph: "✦", cls: "light", family: "frontier", status: "live", tier: "I", stats: { Damage: "2.8 × 2", Cadence: "0.74s", Type: "toxic" }, text: "Two homing darts spread venom." },
+  { id: "wpn-cryo-mortar", name: "Cryo Mortar", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "6.2 × 1", Cadence: "1.62s", Type: "cryo" }, text: "A wide frost blast disrupts crowded lanes." },
+  { id: "wpn-ion-net", name: "Ion Net", glyph: "✦", cls: "light", family: "frontier", status: "live", tier: "I", stats: { Damage: "1.2 × 2", Cadence: "0.82s", Type: "shock" }, text: "Forked burst with two jumps per bolt." },
+  { id: "wpn-needle-storm", name: "Needle Storm", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "0.85 × 9", Cadence: "1.15s", Type: "toxic" }, text: "Nine short needles punch through the front rank." },
+  { id: "wpn-bunker-buster", name: "Bunker Buster", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "15 × 1", Cadence: "1.8s", Type: "physical" }, text: "Heavy direct hit with concentrated splash." },
+  { id: "wpn-wisp-battery", name: "Wisp Battery", glyph: "✦", cls: "light", family: "frontier", status: "live", tier: "I", stats: { Damage: "1.9 × 4", Cadence: "1.18s", Type: "fire" }, text: "Homing sparks detonate on contact." },
+  { id: "wpn-pulse-driver", name: "Pulse Driver", glyph: "✦", cls: "medium", family: "frontier", status: "live", tier: "I", stats: { Damage: "1.6 × 3", Cadence: "0.48s", Type: "physical" }, text: "A tight triple burst for lined-up targets." },
+  { id: "wpn-caustic-shell", name: "Caustic Shell", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "4.8 × 1", Cadence: "1.05s", Type: "toxic" }, text: "Quick poison shells cover a small area." },
+  { id: "wpn-cold-snap", name: "Cold Snap", glyph: "✦", cls: "light", family: "frontier", status: "live", tier: "I", stats: { Damage: "3.1 × 1", Cadence: "0.83s", Type: "cryo" }, text: "A freezing shot jumps between grouped enemies." },
+  { id: "wpn-flechette-rail", name: "Flechette Rail", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "7 × 2", Cadence: "1.5s", Type: "physical" }, text: "Twin sabot rounds pass through five targets." },
+  { id: "wpn-thunderhead", name: "Thunderhead", glyph: "✦", cls: "heavy", family: "frontier", status: "live", tier: "I", stats: { Damage: "7 × 1", Cadence: "1.3s", Type: "shock" }, text: "Electric splash breaks up packs." },
+  { id: "wpn-sunray", name: "Sunray", glyph: "✦", cls: "medium", family: "frontier", status: "live", tier: "I", stats: { Damage: "2.1 × 1", Cadence: "0.22s", Type: "fire" }, text: "Rapid fire precision bolts ignite a single target." },
+  { id: "wpn-storm-chaser", name: "Storm Chaser", glyph: "✦", cls: "light", family: "frontier", status: "live", tier: "I", stats: { Damage: "4.6 × 1", Cadence: "0.69s", Type: "shock" }, text: "Homing arc missile pierces once before fading." },
   { id: "wpn-scattergun", name: "Scattergun", glyph: "※", cls: "heavy", family: "ballistic", status: "live", tier: "I",
     stats: { Damage: "1 × 5 pellets", Cadence: "0.72s", Range: "7m", Type: "Physical", Knockback: "0.55m" },
     text: "Close-range fan with real shove. The answer to a Swarm Scuttler pack in your face." },
@@ -705,6 +721,32 @@ const POWERUPS = [
 ];
 
 const RELICS = [
+  { id: "rel-ash-halo", name: "Ash Halo", glyph: "◇", status: "live", kind: "Relic", text: "Blast radius +12%." },
+  { id: "rel-rescue-coil", name: "Rescue Coil", glyph: "◇", status: "live", kind: "Relic", text: "Shield recharge +20%." },
+  { id: "rel-gut-hook", name: "Gut Hook", glyph: "◇", status: "live", kind: "Relic", text: "Melee damage +14%." },
+  { id: "rel-beam-splitter", name: "Beam Splitter", glyph: "◇", status: "live", kind: "Relic", text: "Beam damage +18%." },
+  { id: "rel-scrap-sieve", name: "Scrap Sieve", glyph: "◇", status: "live", kind: "Relic", text: "Scrap income +10%." },
+  { id: "rel-combat-spindle", name: "Combat Spindle", glyph: "◇", status: "live", kind: "Relic", text: "Moving spread reduced 18%." },
+  { id: "rel-impact-web", name: "Impact Web", glyph: "◇", status: "live", kind: "Relic", text: "Self explosive damage reduced 30%." },
+  { id: "rel-prism-seed", name: "Prism Seed", glyph: "◇", status: "live", kind: "Relic", text: "Status buildup +30%." },
+  { id: "rel-brace-clamp", name: "Brace Clamp", glyph: "◇", status: "live", kind: "Relic", text: "+2 close armour." },
+  { id: "rel-fuel-siphon", name: "Fuel Siphon", glyph: "◇", status: "live", kind: "Relic", text: "Restore 0.025 HP per kill." },
+  { id: "rel-jump-cable", name: "Jump Cable", glyph: "◇", status: "live", kind: "Relic", text: "Evade distance +12%." },
+  { id: "rel-stone-drill", name: "Stone Drill", glyph: "◇", status: "live", kind: "Relic", text: "Terrain damage +80%." },
+  { id: "rel-backfeed", name: "Backfeed", glyph: "◇", status: "live", kind: "Relic", text: "Shorten shield delay by 20%." },
+  { id: "rel-recycler", name: "Recycler", glyph: "◇", status: "live", kind: "Relic", text: "One extra scrap per destroyed object." },
+  { id: "rel-red-filter", name: "Red Filter", glyph: "◇", status: "live", kind: "Relic", text: "+18% execution damage." },
+  { id: "rel-fracture-plate", name: "Fracture Plate", glyph: "◇", status: "live", kind: "Relic", text: "Blast radius +10% and terrain damage +50%." },
+  { id: "rel-power-shunt", name: "Power Shunt", glyph: "◇", status: "live", kind: "Relic", text: "Beam damage +25% but melee damage −10%." },
+  { id: "rel-sentinel-band", name: "Sentinel Band", glyph: "◇", status: "live", kind: "Relic", text: "+1 close armour and +10% melee damage." },
+  { id: "rel-prospector", name: "Prospector", glyph: "◇", status: "live", kind: "Relic", text: "Scrap +15% but evade distance −5%." },
+  { id: "rel-wound-battery", name: "Wound Battery", glyph: "◇", status: "live", kind: "Relic", text: "+10% damage at zero health, scaled by missing HP." },
+  { id: "rel-shock-glass", name: "Shock Glass", glyph: "◇", status: "live", kind: "Relic", text: "Status +20% and beam damage +8%." },
+  { id: "rel-drone-compass", name: "Drone Compass", glyph: "◇", status: "live", kind: "Relic", text: "Moving spread −10% and evade distance +8%." },
+  { id: "rel-adrenal-lens", name: "Adrenal Lens", glyph: "◇", status: "live", kind: "Relic", text: "Execution bonus +10% and melee damage +8%." },
+  { id: "rel-breakwater", name: "Breakwater", glyph: "◇", status: "live", kind: "Relic", text: "Reduce shield delay 10% and self blast damage 15%." },
+  { id: "rel-wire-mesh", name: "Wire Mesh", glyph: "◇", status: "live", kind: "Relic", text: "Recharge +12% and terrain damage +25%." },
+  { id: "rel-lance-coupler", name: "Lance Coupler", glyph: "◇", status: "live", kind: "Relic", text: "Status +18% and blast radius +8%." },
   { id: "rel-stabiliser-gyro", name: "Stabiliser Gyro", glyph: "◍", status: "live", kind: "Relic", text: "Spread narrows while moving. Rewards the kiting the arena demands." },
   { id: "rel-salvaged-capacitor", name: "Salvaged Capacitor", glyph: "⚡", status: "live", kind: "Relic", text: "Every fifth non-melee attack gains a small chain arc." },
   { id: "rel-blast-baffle", name: "Blast Baffle", glyph: "✺", status: "live", kind: "Relic", text: "Reduced self/explosive damage; slightly larger explosions." },
@@ -712,6 +754,19 @@ const RELICS = [
   { id: "rel-field-lattice", name: "Field Lattice", glyph: "◇", status: "live", kind: "Relic", text: "Picking up health creates a short slowing pulse." },
   { id: "rel-kinetic-greaves", name: "Kinetic Greaves", glyph: "≫", status: "live", kind: "Relic", text: "Longer evasive distance, slightly longer recovery." },
   { id: "art-event-horizon-core", name: "Event Horizon Core", glyph: "●", status: "live", kind: "Artifact", text: "Periodically turns the next projectile impact into a pull-and-implode event." },
+  { id: "art-helios-array", name: "Helios Array", glyph: "◇", status: "live", kind: "Artifact", text: "Beam damage +45% and status +30%." },
+  { id: "art-siege-mandate", name: "Siege Mandate", glyph: "◇", status: "live", kind: "Artifact", text: "Blast radius +35% and triple terrain damage." },
+  { id: "art-predator-crown", name: "Predator Crown", glyph: "◇", status: "live", kind: "Artifact", text: "Melee damage +40% and +3 close armour." },
+  { id: "art-gravity-spurs", name: "Gravity Spurs", glyph: "◇", status: "live", kind: "Artifact", text: "Evade distance +35% and moving spread −50%." },
+  { id: "art-tithe-engine", name: "Tithe Engine", glyph: "◇", status: "live", kind: "Artifact", text: "Scrap +40% and +2 scrap per destroyed object." },
+  { id: "art-last-light", name: "Last Light", glyph: "◇", status: "live", kind: "Artifact", text: "Shield recharge +40% and restore 0.05 HP per kill." },
+  { id: "art-hive-needle", name: "Hive Needle", glyph: "◇", status: "live", kind: "Artifact", text: "Execution bonus +40% and status +40%." },
+  { id: "art-thorn-shell", name: "Thorn Shell", glyph: "◇", status: "live", kind: "Artifact", text: "+5 close armour and halve self blast damage." },
+  { id: "art-ion-bloom", name: "Ion Bloom", glyph: "◇", status: "live", kind: "Artifact", text: "Status buildup doubled and blast radius +12%." },
+  { id: "art-ghost-drive", name: "Ghost Drive", glyph: "◇", status: "live", kind: "Artifact", text: "Halve shield delay and evade 20% further." },
+  { id: "art-hunter-matrix", name: "Hunter Matrix", glyph: "◇", status: "live", kind: "Artifact", text: "Execution bonus +35% and melee damage +20%." },
+  { id: "art-field-crucible", name: "Field Crucible", glyph: "◇", status: "live", kind: "Artifact", text: "Scrap +25% and beam damage +25%." },
+  { id: "art-iron-pulse", name: "Iron Pulse", glyph: "◇", status: "live", kind: "Artifact", text: "+3 close armour and shield recharge +30%." },
   { id: "art-broodbreaker-seal", name: "Broodbreaker Seal", glyph: "⊘", status: "live", kind: "Artifact", text: "Destroyed eggs damage nearby aliens and cannot hatch during their final crack window." },
   { id: "rel-butchers-rig", name: "Butcher's Rig", glyph: "⚒", status: "live", kind: "Relic", text: "Melee weapons hit considerably harder. The relic that makes committing to the close-quarters rack a plan rather than a panic." },
   { id: "rel-riot-plating", name: "Riot Plating", glyph: "▤", status: "live", kind: "Relic", text: "Armour that only counts while something is inside arm's reach. Useless at range, excellent when the doorway collapses on you." },
@@ -888,7 +943,112 @@ function killsOf(id, bestiary) {
    ────────────────────────────────────────────────────────────── */
 const state = { tab: "heroes", query: "", filter: "all", revealAll: false };
 
+// BEGIN FIELD ITEMS
+const FIELD_ITEMS = [
+{"id":"whetstone","name":"Whetstone","text":"+8% damage.","rarity":"common","basePrice":15,"tags":["offence"],"status":"live","glyph":"◇"},
+{"id":"targeting-chip","name":"Targeting Chip","text":"+6% crit chance.","rarity":"common","basePrice":15,"tags":["offence","crit"],"status":"live","glyph":"◇"},
+{"id":"ration-pack","name":"Ration Pack","text":"+8 max HP.","rarity":"common","basePrice":15,"tags":["defence","sustain"],"status":"live","glyph":"◇"},
+{"id":"plate-fragment","name":"Plate Fragment","text":"+2 armour.","rarity":"common","basePrice":15,"tags":["defence"],"status":"live","glyph":"◇"},
+{"id":"combat-stims","name":"Combat Stims","text":"+8% attack speed.","rarity":"common","basePrice":15,"tags":["offence"],"status":"live","glyph":"◇"},
+{"id":"track-shoes","name":"Track Shoes","text":"+10% move speed.","rarity":"common","basePrice":15,"tags":["mobility"],"status":"live","glyph":"◇"},
+{"id":"scrap-magnet","name":"Scrap Magnet","text":"+15% scrap gained.","rarity":"common","basePrice":15,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"field-dressing","name":"Field Dressing","text":"+0.4 HP regen per second.","rarity":"common","basePrice":15,"tags":["sustain"],"status":"live","glyph":"◇"},
+{"id":"bayonet","name":"Bayonet","text":"+20% melee damage.","rarity":"uncommon","basePrice":30,"tags":["offence","melee"],"status":"live","glyph":"◇"},
+{"id":"scope-mount","name":"Scope Mount","text":"+20% ranged damage.","rarity":"uncommon","basePrice":30,"tags":["offence","ranged"],"status":"live","glyph":"◇"},
+{"id":"thermal-core","name":"Thermal Core","text":"+22% elemental damage.","rarity":"uncommon","basePrice":30,"tags":["offence","elemental"],"status":"live","glyph":"◇"},
+{"id":"evasion-servos","name":"Evasion Servos","text":"+8% dodge.","rarity":"uncommon","basePrice":30,"tags":["defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"leech-rounds","name":"Leech Rounds","text":"+5% lifesteal.","rarity":"uncommon","basePrice":30,"tags":["sustain"],"status":"live","glyph":"◇"},
+{"id":"weighted-boots","name":"Weighted Boots","text":"+3 armour, -8% move speed.","rarity":"uncommon","basePrice":30,"tags":["defence","risk"],"status":"live","glyph":"◇"},
+{"id":"adrenaline-pump","name":"Adrenaline Pump","text":"+20% attack speed, -8% damage.","rarity":"uncommon","basePrice":30,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"long-barrel","name":"Long Barrel","text":"+20% weapon range, -8% attack speed.","rarity":"uncommon","basePrice":30,"tags":["offence","ranged"],"status":"live","glyph":"◇"},
+{"id":"sawn-off-stock","name":"Sawn-Off Stock","text":"-25% weapon range, +25% damage.","rarity":"uncommon","basePrice":30,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"lucky-token","name":"Lucky Token","text":"+15 luck. Better shop stock.","rarity":"uncommon","basePrice":30,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"prospectors-kit","name":"Prospector's Kit","text":"+20% scrap gained, +8 luck.","rarity":"uncommon","basePrice":30,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"coolant-sheath","name":"Coolant Sheath","text":"+3 armour, +12% elemental damage.","rarity":"uncommon","basePrice":30,"tags":["defence","elemental"],"status":"live","glyph":"◇"},
+{"id":"field-toolkit","name":"Field Toolkit","text":"+20 engineering. Sturdier, longer-lived deployables.","rarity":"uncommon","basePrice":30,"tags":["defence"],"status":"live","glyph":"◇"},
+{"id":"glass-cannon","name":"Glass Cannon","text":"+25% damage, -15 max HP.","rarity":"rare","basePrice":55,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"sniper-scope","name":"Sniper Scope","text":"+30% ranged damage, -15% attack speed.","rarity":"rare","basePrice":55,"tags":["offence","ranged","risk"],"status":"live","glyph":"◇"},
+{"id":"berserkers-brand","name":"Berserker's Brand","text":"+25% melee damage, -12% ranged damage.","rarity":"rare","basePrice":55,"tags":["offence","melee","risk"],"status":"live","glyph":"◇"},
+{"id":"focusing-lens","name":"Focusing Lens","text":"+12% crit chance, +30% crit damage.","rarity":"rare","basePrice":55,"tags":["crit"],"status":"live","glyph":"◇"},
+{"id":"reflex-sight","name":"Reflex Sight","text":"+12% weapon range, +6% crit chance.","rarity":"rare","basePrice":55,"tags":["offence","ranged","crit"],"status":"live","glyph":"◇"},
+{"id":"featherweight-frame","name":"Featherweight Frame","text":"+18% move speed, -3 armour.","rarity":"rare","basePrice":55,"tags":["mobility","risk"],"status":"live","glyph":"◇"},
+{"id":"bulwark-plating","name":"Bulwark Plating","text":"+6 armour, -18% attack speed.","rarity":"rare","basePrice":55,"tags":["defence","risk"],"status":"live","glyph":"◇"},
+{"id":"loaded-dice","name":"Loaded Dice","text":"+30 luck, -10% damage.","rarity":"rare","basePrice":55,"tags":["economy","risk"],"status":"live","glyph":"◇"},
+{"id":"reactive-weave","name":"Reactive Weave","text":"+12% dodge, +8% move speed.","rarity":"rare","basePrice":55,"tags":["defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"vital-lattice","name":"Vital Lattice","text":"+1.2 HP regen per second, -10% damage.","rarity":"rare","basePrice":55,"tags":["sustain","risk"],"status":"live","glyph":"◇"},
+{"id":"fabricator-core","name":"Fabricator Core","text":"+45 engineering, -10% move speed.","rarity":"rare","basePrice":55,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"titan-serum","name":"Titan Serum","text":"+25 max HP, +3 armour, -15% attack speed.","rarity":"legendary","basePrice":90,"tags":["defence","sustain","risk"],"status":"live","glyph":"◇"},
+{"id":"bloodthirster","name":"Bloodthirster","text":"+12% lifesteal, +15% melee damage, -12 max HP.","rarity":"legendary","basePrice":90,"tags":["offence","melee","sustain","risk"],"status":"live","glyph":"◇"},
+{"id":"overclock-module","name":"Overclock Module","text":"+30% attack speed, -20% max HP.","rarity":"legendary","basePrice":90,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"fortunes-ledger","name":"Fortune's Ledger","text":"+40 luck, +25% scrap gained.","rarity":"legendary","basePrice":90,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"executioners-loadout","name":"Executioner's Loadout","text":"+18% crit chance, +60% crit damage, -20 max HP.","rarity":"legendary","basePrice":90,"tags":["offence","crit","risk"],"status":"live","glyph":"◇"},
+{"id":"cursed-idol","name":"Cursed Idol","text":"+40% damage, -25 max HP, -2 armour, +20 curse.","rarity":"cursed","basePrice":40,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"blood-pact","name":"Blood Pact","text":"+15% lifesteal, +20% damage, -30% max HP, +15 curse.","rarity":"cursed","basePrice":40,"tags":["offence","sustain","risk"],"status":"live","glyph":"◇"},
+{"id":"martyrs-chain","name":"Martyr's Chain","text":"+20% lifesteal, -40% max HP, +25 curse.","rarity":"cursed","basePrice":40,"tags":["sustain","risk"],"status":"live","glyph":"◇"},
+{"id":"hollow-reliquary","name":"Hollow Reliquary","text":"+35% damage, +25 luck, -4 armour, +30 curse.","rarity":"cursed","basePrice":40,"tags":["offence","economy","risk"],"status":"live","glyph":"◇"},
+{"id":"wave-rations","name":"Wave Rations","text":"Heal 4 HP when a wave begins.","rarity":"uncommon","basePrice":30,"tags":["sustain"],"status":"live","glyph":"◇"},
+{"id":"kill-clock","name":"Kill Clock","text":"Every kill grants +12% damage for 3 seconds.","rarity":"rare","basePrice":55,"tags":["offence"],"status":"live","glyph":"◇"},
+{"id":"tithe-collector","name":"Tithe Collector","text":"Every eighth kill drops 1 extra Scrap.","rarity":"uncommon","basePrice":30,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"battlefield-triage","name":"Battlefield Triage","text":"+5 max HP. Every twelfth kill heals 1 HP.","rarity":"rare","basePrice":55,"tags":["sustain"],"status":"live","glyph":"◇"},
+{"id":"deadmans-switch","name":"Deadman's Switch","text":"Dropping below a quarter health grants +50% damage for 6 seconds. Once per wave.","rarity":"legendary","basePrice":90,"tags":["offence","risk"],"status":"live","glyph":"◇"},
+{"id":"scavengers-rite","name":"Scavenger's Rite","text":"+15 curse. Every sixth kill heals 1 HP, and each wave begins with 3 Scrap.","rarity":"cursed","basePrice":40,"tags":["sustain","economy","risk"],"status":"live","glyph":"◇"},
+{"id":"tech-tracer-film","name":"Tracer Film","text":"+4% damage, +2% crit.","rarity":"common","basePrice":15,"tags":["offence","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-brass-feeder","name":"Brass Feeder","text":"+5% ranged, +3% fire rate.","rarity":"common","basePrice":15,"tags":["ranged","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-spark-pin","name":"Spark Pin","text":"+6% elemental, +2% fire rate.","rarity":"common","basePrice":15,"tags":["elemental","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-duelist-guard","name":"Duelist Guard","text":"+8% melee, +1 armour.","rarity":"uncommon","basePrice":30,"tags":["melee","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-burst-trigger","name":"Burst Trigger","text":"+6% fire rate, -2% damage.","rarity":"common","basePrice":15,"tags":["offence"],"status":"live","glyph":"◇"},
+{"id":"tech-wildfire-lens","name":"Wildfire Lens","text":"+7% elemental, +2% crit.","rarity":"uncommon","basePrice":30,"tags":["elemental","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-sabot-fins","name":"Sabot Fins","text":"+8% ranged, -4% melee.","rarity":"common","basePrice":15,"tags":["ranged","melee"],"status":"live","glyph":"◇"},
+{"id":"tech-pulse-edge","name":"Pulse Edge","text":"+9% melee, +3% fire rate.","rarity":"uncommon","basePrice":30,"tags":["melee","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-split-sight","name":"Split Sight","text":"+4% crit, +4% ranged.","rarity":"uncommon","basePrice":30,"tags":["crit","ranged"],"status":"live","glyph":"◇"},
+{"id":"tech-stalker-optic","name":"Stalker Optic","text":"+6% ranged, +3% speed.","rarity":"uncommon","basePrice":30,"tags":["ranged","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-crossfeed","name":"Crossfeed","text":"+4% fire rate, +3% crit.","rarity":"uncommon","basePrice":30,"tags":["offence","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-needle-array","name":"Needle Array","text":"+5% elemental, +5% ranged.","rarity":"uncommon","basePrice":30,"tags":["elemental","ranged"],"status":"live","glyph":"◇"},
+{"id":"tech-gunner-harness","name":"Gunner Harness","text":"+9% ranged, +1 armour, -3% speed.","rarity":"uncommon","basePrice":30,"tags":["ranged","defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-arc-bayonet","name":"Arc Bayonet","text":"+7% melee, +7% elemental.","rarity":"uncommon","basePrice":30,"tags":["melee","elemental"],"status":"live","glyph":"◇"},
+{"id":"tech-heat-sink","name":"Heat Sink","text":"+10% elemental, +4% fire rate.","rarity":"uncommon","basePrice":30,"tags":["elemental","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-breach-ram","name":"Breach Ram","text":"+15% melee, -3% speed.","rarity":"uncommon","basePrice":30,"tags":["melee","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-hull-seal","name":"Hull Seal","text":"+1 armour, +1 HP.","rarity":"common","basePrice":15,"tags":["defence"],"status":"live","glyph":"◇"},
+{"id":"tech-reflex-mesh","name":"Reflex Mesh","text":"+3% dodge, +3% speed.","rarity":"common","basePrice":15,"tags":["defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-suture-wire","name":"Suture Wire","text":"+0.12 HP/s, +1 armour.","rarity":"uncommon","basePrice":30,"tags":["sustain","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-flexible-plates","name":"Flexible Plates","text":"+4% dodge, +1 armour.","rarity":"uncommon","basePrice":30,"tags":["defence"],"status":"live","glyph":"◇"},
+{"id":"tech-frost-lining","name":"Frost Lining","text":"+2 armour, +5% elemental, -3% speed.","rarity":"uncommon","basePrice":30,"tags":["defence","elemental","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-pressure-suit","name":"Pressure Suit","text":"+3 HP, -2% speed.","rarity":"common","basePrice":15,"tags":["defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-triage-light","name":"Triage Light","text":"+0.15 HP/s, +2% dodge.","rarity":"uncommon","basePrice":30,"tags":["sustain","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-elastic-greaves","name":"Elastic Greaves","text":"+5% speed, +2% dodge.","rarity":"common","basePrice":15,"tags":["mobility","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-field-serum","name":"Field Serum","text":"+0.2 HP/s, +1 HP.","rarity":"uncommon","basePrice":30,"tags":["sustain","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-trauma-foam","name":"Trauma Foam","text":"+2 HP, +1 armour.","rarity":"uncommon","basePrice":30,"tags":["defence"],"status":"live","glyph":"◇"},
+{"id":"tech-bone-graft","name":"Bone Graft","text":"+4 HP, -4% fire rate.","rarity":"uncommon","basePrice":30,"tags":["defence","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-vein-tap","name":"Vein Tap","text":"+1% lifesteal, +3% damage.","rarity":"uncommon","basePrice":30,"tags":["sustain","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-eva-jets","name":"Eva Jets","text":"+9% speed, -1 armour.","rarity":"common","basePrice":15,"tags":["mobility","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-hush-soles","name":"Hush Soles","text":"+4% dodge, +2% crit.","rarity":"uncommon","basePrice":30,"tags":["defence","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-vacuum-sled","name":"Vacuum Sled","text":"+6% speed, +7% scrap.","rarity":"common","basePrice":15,"tags":["mobility","economy"],"status":"live","glyph":"◇"},
+{"id":"tech-cargo-sling","name":"Cargo Sling","text":"+12% scrap, -3% speed.","rarity":"common","basePrice":15,"tags":["economy","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-broker-seal","name":"Broker Seal","text":"+8% scrap, +3 luck.","rarity":"uncommon","basePrice":30,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"tech-probe-swarm","name":"Probe Swarm","text":"+5 luck, +3% crit.","rarity":"uncommon","basePrice":30,"tags":["economy","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-scout-beacon","name":"Scout Beacon","text":"+4% speed, +4 luck.","rarity":"uncommon","basePrice":30,"tags":["mobility","economy"],"status":"live","glyph":"◇"},
+{"id":"tech-bounty-chip","name":"Bounty Chip","text":"+9% scrap, +4% ranged.","rarity":"uncommon","basePrice":30,"tags":["economy","ranged"],"status":"live","glyph":"◇"},
+{"id":"tech-ration-printer","name":"Ration Printer","text":"+2 HP, +6% scrap.","rarity":"uncommon","basePrice":30,"tags":["defence","economy"],"status":"live","glyph":"◇"},
+{"id":"tech-scrap-furnace","name":"Scrap Furnace","text":"+10% scrap, +7% elemental.","rarity":"uncommon","basePrice":30,"tags":["economy","elemental"],"status":"live","glyph":"◇"},
+{"id":"tech-kinetic-dynamo","name":"Kinetic Dynamo","text":"+8% speed, +7% fire rate.","rarity":"rare","basePrice":55,"tags":["mobility","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-shock-bracers","name":"Shock Bracers","text":"+13% melee, +5% dodge.","rarity":"rare","basePrice":55,"tags":["melee","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-redline-motor","name":"Redline Motor","text":"+15% fire rate, +5% speed, -2 HP.","rarity":"rare","basePrice":55,"tags":["offence","mobility","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-neural-relay","name":"Neural Relay","text":"+8% crit, +8% elemental.","rarity":"rare","basePrice":55,"tags":["crit","elemental"],"status":"live","glyph":"◇"},
+{"id":"tech-toxin-pump","name":"Toxin Pump","text":"+18% elemental, +1% lifesteal, -1 armour.","rarity":"rare","basePrice":55,"tags":["elemental","sustain","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-phase-weave","name":"Phase Weave","text":"+7% dodge, +7% speed.","rarity":"rare","basePrice":55,"tags":["defence","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-reactor-jacket","name":"Reactor Jacket","text":"+3 armour, +6% fire rate, -5% speed.","rarity":"rare","basePrice":55,"tags":["defence","offence","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-hunter-gland","name":"Hunter Gland","text":"+2% lifesteal, +4% crit.","rarity":"rare","basePrice":55,"tags":["sustain","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-heavy-counterweight","name":"Heavy Counterweight","text":"+4 armour, +12% melee, -8% speed.","rarity":"rare","basePrice":55,"tags":["defence","melee","mobility"],"status":"live","glyph":"◇"},
+{"id":"tech-fortune-engine","name":"Fortune Engine","text":"+10 luck, +14% scrap.","rarity":"rare","basePrice":55,"tags":["economy"],"status":"live","glyph":"◇"},
+{"id":"tech-lightning-rod","name":"Lightning Rod","text":"+18% elemental, +12% fire rate.","rarity":"legendary","basePrice":90,"tags":["elemental","offence"],"status":"live","glyph":"◇"},
+{"id":"tech-black-ice","name":"Black Ice","text":"+8% dodge, +9% crit.","rarity":"legendary","basePrice":90,"tags":["defence","crit"],"status":"live","glyph":"◇"},
+{"id":"tech-solar-battery","name":"Solar Battery","text":"+14% damage, +10% fire rate.","rarity":"legendary","basePrice":90,"tags":["offence"],"status":"live","glyph":"◇"},
+{"id":"tech-marrow-engine","name":"Marrow Engine","text":"+3% lifesteal, +4 HP.","rarity":"legendary","basePrice":90,"tags":["sustain","defence"],"status":"live","glyph":"◇"},
+{"id":"tech-mercury-spine","name":"Mercury Spine","text":"+14% speed, +22% melee.","rarity":"legendary","basePrice":90,"tags":["mobility","melee"],"status":"live","glyph":"◇"}
+];
+// END FIELD ITEMS
 const TABS = [
+  { id: "field-items", label: "Shop items" },
   { id: "heroes",   label: "Characters" },
   { id: "weapons",  label: "Weapons" },
   { id: "monsters", label: "Monsterdex" },
@@ -903,6 +1063,7 @@ const TABS = [
 ];
 
 const FILTERS = {
+  "field-items": ["all","common","uncommon","rare","legendary","cursed"],
   weapons: ["all", "light", "medium", "heavy", "alien", "energy", "void", "unique"],
   monsters: ["all", "standard", "treasure", "elite", "mini-boss", "boss"],
   upgrades: ["all", "Offensive", "Defensive", "Support", "Scavenger", "unique", "hero"],
@@ -920,13 +1081,14 @@ const PERK_TILE_POSITIONS = {
   "perk-pathfinder": "66.667% 100%",
 };
 
+const illustratedTiles=new Set(["mon-aurum-hoarder","upg-chain-lightning","upg-corrosive-rounds","upg-cryo-coating","upg-incendiary-rounds"]);
 function tile(id, glyph, tint, big) {
   const perkPosition = PERK_TILE_POSITIONS[id];
   return `<div>
     <div class="tile${big ? " big" : ""}" style="--tint:${tint}">
       <span class="glyph">${glyph}</span>
       ${perkPosition ? `<span class="perk-art" style="background-position:${perkPosition}" aria-hidden="true"></span>` : ""}
-      <img src="game-assets/tiles/${id}-v1.png" alt="" loading="lazy" onerror="this.remove()">
+      ${illustratedTiles.has(id)?`<img src="game-assets/tiles/${id}-v1.png" alt="" loading="lazy">`:""}
     </div>
     <div class="tile-note">${id}</div>
   </div>`;
@@ -1043,14 +1205,19 @@ function render() {
   let html = "";
 
   if (state.tab === "heroes") {
-    html += `<div class="intro"><strong>Seven heroes planned; the Marine is playable.</strong>
+    html += `<div class="intro"><strong>Five playable heroes.</strong>
       A hero is defined by four things: the weapon rack (which slot classes they start with),
       the upgrade-slot profile (how wide a build they can hold), the per-level stat package,
-      and their passive/ultimate pair. Only the Marine's numbers are tuned.</div>`;
+      and their passive/ultimate pair. Each empty mount grants a class bonus, up to two mounts.</div>`;
     const list = HEROES.filter((h) => matches(h.name + h.role + h.text));
     html += `<div class="grid">${list.map(heroCard).join("")}</div>`;
   }
 
+  if (state.tab === "field-items") {
+    const list=FIELD_ITEMS.filter(i=>(state.filter==="all"||state.filter===i.rarity)&&matches(i.name+" "+i.text+" "+i.tags.join(" ")));
+    html+=`<div class="intro"><strong>${list.length} of ${FIELD_ITEMS.length} items</strong> · Base scrap prices rise with depth. Inspect your current build in the field guide.</div>`;
+    html+=`<div class="grid">${list.map(i=>simpleCard(i,i.rarity+" · "+i.basePrice+" scrap")).join("")}</div>`;
+  }
   if (state.tab === "weapons") {
     html += `<div class="intro"><strong>Weapons are tiles you place into typed rack slots.</strong>
       <em>Light / Medium / Heavy / Unique</em> are slot classes — a weapon only fits a matching slot
@@ -1183,7 +1350,7 @@ function render() {
       Counts below are computed from this codex's own data, so they update the moment an entry
       goes live. The build order lives in <code>last-bastion-model.md</code>; this page is the
       player-visible summary. Current playable build: the ten-wave <em>Quick Drop</em> run
-      (five heroes, 34 weapons, 38 enemy types, elites, mini-bosses, three regional finales, and the Scrap Shop).</div>`;
+      (five heroes, 50 weapons, 38 enemy types, elites, mini-bosses, three regional finales, and the Scrap Shop).</div>`;
     html += `<h2 class="sect">Content status</h2>
       <div class="tablewrap"><table>
       <thead><tr><th>System</th><th>Live</th><th>Designed</th><th>Concept</th><th>Playable</th></tr></thead><tbody>

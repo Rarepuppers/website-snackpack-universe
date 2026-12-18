@@ -1,3 +1,8 @@
+import {ITEM_CATALOG, itemById} from "../content/itemCatalog";
+import {POWERUP_CATALOG} from "../content/powerupCatalog";
+import type {PowerupType} from "../combat/CombatSimulation";
+export const kits:PowerupType[]=["medkit","emp-charge","aegis","overcharge","adrenaline","magnet-pulse","siege-loader","phase-jacket","hunter-optics","last-stand-stimulant","butchers-serum","uranium-core-rounds"];
+export const kitLabel=(k:string|undefined)=>k==="uranium"?"Uranium":POWERUP_CATALOG[k as PowerupType]?.displayName??"Empty";
 import { WEAPON_CATALOG as guns, WEAPON_CHEST_POOL, type WeaponId } from "../content/weaponCatalog";
 import {slotAcceptsWeapon, type WeaponInventoryState, type WeaponTile, type WeaponTier} from "./WeaponInventory";
 import type { DecisionOption } from "../combat/CombatSimulation";
@@ -8,25 +13,56 @@ export const profiles = {
   tactician:[5,2,2,3,"recharge",4],
 } as const;
 export type Pilot = keyof typeof profiles;
+export function family(id:WeaponId){
+  const w=guns[id];
+  if(w.attackPattern==="deployable"||w.attackPattern==="orbit")return "Mechanical";
+  if(w.attackPattern==="melee-sweep"||w.attackPattern==="orbit-blade")return "Melee";
+  if(w.explosionRadiusMetres>0)return "Explosive";
+  return ({physical:"Ballistic",fire:"Thermal",cryo:"Cryo",shock:"Arc",toxic:"Bio"})[w.damageType];
+}
+export function links(ids:WeaponId[],capacity:number){
+  const counts=new Map<string,number>();
+  for(const id of ids){const key=family(id);counts.set(key,(counts.get(key)??0)+1)}
+  return [...counts].map(([name,n])=>({name,n,grade:n>=Math.min(4,capacity)?2:n>=2?1:0}));
+}
 export function power(hero:Pilot,index:number,tier:number){
   const mount = index>=4 ? [.45,.35,.25][index-4]??.25 :
     hero==="medic" && index>0 ? 1.2 : hero==="scout" && index===3 ? 1.1 : 1;
   return mount * ([1,1.65,2.6][tier-1]??1);
 }
-const talents = [
+export const talents = [
   ["Ballistics","+4% damage"],["Overdrive","+4% fire rate"],["Plating","+5% max HP"],
   ["Trauma care","+10% healing"],["Recovery","+4% magnet · +2% speed"],["Capacitor","+6% ultimate rate"],
   ["Specialist","Class training"],["Warhead","+10% damage"],["Fortress","+12% max HP"],["Veteran","+1% damage"],
+  ["Sharpshooter","+8% ranged"],["Blademaster","+12% melee"],["Conduction","+9% elemental"],
+  ["Finisher","+15% below 30% enemy HP"],["Demolition","+12% blast radius"],["Long shot","+10% projectile range"],
+  ["Hot lead","+8% fire rate, −3% speed"],["Assassin","+10% damage inside 4 m"],["Siegebreaker","+10% vs ranked foes"],
+  ["Focused fire","+10% with up to 2 weapons"],["Glancing blow","−5% contact damage"],["Fortify","−6% projectile damage"],
+  ["Hard shell","−8% when below half HP"],["Blood bank","+8% healing, +2% HP"],["Field medic","+15% medkit healing"],
+  ["Slipstream","+5% speed below half HP"],["Exfil","+6% speed with up to 2 weapons"],["Reserves","+8% scrap"],
+  ["Vacuum","+20% magnet radius"],["Sprinting","+4% speed"],["Combat rhythm","+4% rate, +3% recharge"],
+  ["Reactor","+10% recharge, −2% damage"],["Shrapnel","+18% blast radius, −2% rate"],
+  ["Heavy frame","+9% HP, −3% speed"],["Exploitation","+16% vs ranked foes"],["Second wind","+15% recharge below half HP"],
+  ["Blood rush","+12% fire rate below half HP"],["Crossfire","+8% damage with 4+ guns"],
+  ["Overload","+20% elemental, −5% rate"],["Shock tactics","+20% close damage, −4% HP"],
+  ["Fire support","Barrage grants 1.5s Overcharge"],["Entrench","Barrage restores 1 HP"],["Squad tempo","−0.6s ultimate per 10 kills"],
+  ["Slipstream","Ultimate grants 2s Adrenaline"],["Trail finder","+10% scrap"],["Ghost step","+5% speed with a free mount"],
+  ["Suppressor","Ultimate grants 2s Siege Loader"],["Rolling thunder","+8% heavy damage"],["Chain feed","−1s ultimate per 15 kills"],
+  ["Rapid response","Ultimate grants 2s Magnet Pulse"],["Tissue repair","Restore 0.5 HP per 15 kills"],["Dose control","+15% medkit healing"],
+  ["Fire mission","Strike grants 2s Hunter Optics"],["Feedback loop","−0.5s ultimate per 10 kills"],["Mass driver","+15% shot range"],
 ] as const;
+export const schools=["marine","scout","assault","medic","tactician"] as const;
 const special = {marine:"+10% ultimate rate",scout:"+6% speed",medic:"+20% healing",assault:"+6% fire rate",tactician:"+12% ultimate rate"};
-type Offer = {gun?:WeaponId,tier:WeaponTier,kind:"gun"|"kit"|"module",price:number,index:number};
+type Offer = {gun?:WeaponId,tier:WeaponTier,item?:string,kind:"gun"|"kit"|"module"|"item",price:number,index:number};
 type Pick = {id:number,choices:number[]};
 export interface FieldRecord {
+  primary?:PowerupType; secondary?:PowerupType;
   version:1; seed:number; points:number; earned:number; rolls:number; refresh:number; credits:number;
   picks:Pick[]; modules:number[]; locked?:Offer; choices:number[]; costs:number[];
 }
 export type Action = DecisionOption & {group:string; icon?:WeaponId; run:()=>void};
 export interface Counter {
+  owned?:readonly string[]; buyItem?:(id:string)=>void;
   inventory:WeaponInventoryState; cash:number; health:number; max:number; kit?:string;
   sale:number; banned:ReadonlySet<string>; shop:boolean; stage:number;
 }
@@ -38,7 +74,8 @@ export function validRecord(value:unknown):value is FieldRecord {
     && ids(v.choices)&&Array.isArray(v.picks)&&v.picks.length<=256&&v.picks.every(p=>p&&num(p.id)&&p.id<talents.length&&ids(p.choices))
     &&Array.isArray(v.modules)&&v.modules.length===3&&v.modules.every(i=>num(i)&&i<=3)
     &&Array.isArray(v.costs)&&v.costs.length<=40&&v.costs.every(num)
-    &&(!v.locked||(["kit","module","gun"].includes(v.locked.kind)&&num(v.locked.price)&&num(v.locked.index)&&v.locked.index<3&&[1,2,3].includes(v.locked.tier)
+    &&(!v.primary||kits.includes(v.primary))&&(!v.secondary||kits.includes(v.secondary))
+    &&(!v.locked||(["kit","module","gun","item"].includes(v.locked.kind)&&num(v.locked.price)&&num(v.locked.index)&&v.locked.index<(v.locked.kind==="kit"?kits.length:3)&& (v.locked.kind!=="item"||!!itemById(v.locked.item??""))&&[1,2,3].includes(v.locked.tier)
     &&(v.locked.kind!=="gun"||WEAPON_CHEST_POOL.includes(v.locked.gun!))));
 }
 export class FieldArmoury {
@@ -57,12 +94,13 @@ export class FieldArmoury {
   private draw(){
     const s=this.state;
     const choose=(pool:number[])=>{
-      const possible=pool.filter(i=>this.ranks[i]!<3);
+      const possible=pool.filter(i=>this.ranks[i]!<3&&!(this.hero==="medic"&&i===37));
       const fresh=possible.filter(i=>!s.choices.includes(i));
       const list=fresh.length?fresh:possible;
       return list[this.rand(list.length)]??9;
     };
-    s.choices=[...new Set([choose([0,1]),choose([2,3]),choose([4,8].includes(s.picks.length+1)?[7,8]:[4,5,6])])];
+    const start=40+3*schools.indexOf(this.hero);
+    s.choices=[...new Set([choose([0,1,10,11,12,13,14,15,16,17,18,19]),choose([2,3,20,21,22,23,24,25]),choose([4,8].includes(s.picks.length+1)?[7,8,32,33,34,35,36,37,38,39]:[4,5,6,26,27,28,29,30,31,start,start+1,start+2])])];
   }
   level(){
     const s=this.state;
@@ -88,8 +126,21 @@ export class FieldArmoury {
       return {gun:id,kind:"gun",tier,price:first&&c.stage===1?this.openingPrice:price,index:0};
     };
     const mods=[0,1,2].filter(i=>this.state.modules[i]!<3);
-    this.offers=[gun(true),lock??gun(false),mods.length&&lock?.kind!=="module"?{kind:"module",index:mods[this.rand(mods.length)]!,tier:1,price:module}:gun(false),
-      lock?.kind==="kit"?gun(false):{kind:"kit",price:kit,tier:1,index:this.rand(2)}];
+    const excluded=new Set([lock?.item]);
+    const passive=():Offer|null=>{
+      const eligible=ITEM_CATALOG.filter(i=>!excluded.has(i.id)&&!c.banned.has("shop-item:"+i.id)
+        &&(c.owned?.filter(id=>id===i.id).length??0)<2
+        &&(c.stage>=5||i.rarity!=="legendary")&&(c.stage>=3||i.rarity!=="cursed")
+        &&(!i.effects||!c.owned?.includes(i.id)));
+      const pool=eligible.flatMap(i=>Array(({common:c.stage<4?9:3,uncommon:5,rare:c.stage<4?1:4,legendary:1,cursed:2})[i.rarity]).fill(i));
+      const chosen=pool[this.rand(pool.length)];
+      if(!chosen)return gun(false);
+      excluded.add(chosen.id);
+      return {item:chosen.id,kind:"item",tier:1,index:0,price:Math.round(chosen.basePrice*(1+.06*(c.stage-1)))};
+    };
+    const supply=this.rand(c.stage===1?4:kits.length);
+    this.offers=[gun(true),lock??gun(false),mods.length&&lock?.kind!=="module"&&this.rand(3)===0?{kind:"module",index:mods[this.rand(mods.length)]!,tier:1,price:module}:passive(),passive(),
+      lock?.kind==="kit"?gun(false):{kind:"kit",price:supply===11?kit*2:kit,tier:1,index:supply}];
   }
   open(c:Counter){this.openingPrice=Math.min(18,Math.floor(c.cash));this.repaired=false;this.paid=0;this.offers=[];if(c.shop)this.stock(c)}
   actions(c:Counter){
@@ -98,7 +149,7 @@ export class FieldArmoury {
       out.push({group,id,name,description,run,cost,affordable:enabled&&c.cash>=cost,icon});
     };
     const s=this.state,{rack,stash}=c.inventory;
-    const desc=(i:number)=>i===6?special[this.hero]:talents[i]![1];
+    const desc=(i:number)=>(i>=40?this.hero.toUpperCase()+" · ":i>=32||i===7||i===8?"ELITE · ":"")+(i===6?special[this.hero]:talents[i]![1]);
     for(const i of s.choices)add("Training","learn-"+i,talents[i]![0],desc(i),()=>{
       s.picks.push({id:i,choices:s.choices});this.rank(i,1);
       if(--s.points)this.draw();else s.choices=[];
@@ -116,21 +167,29 @@ export class FieldArmoury {
       const tile:WeaponTile|null=o.gun?{weaponId:o.gun,instanceId:c.inventory.nextInstanceId,tier:o.tier,weaponClass:guns[o.gun].weaponClass}:null;
       const target=tile&&rack.find(r=>!r.tile&&slotAcceptsWeapon(r,tile));
       const space=stash.indexOf(null);
-      const item=o.index?"emp-charge":"medkit";
+      const item=kits[o.index]!;
+      const passive=o.item?itemById(o.item):undefined;
+      const second=!!c.kit&&(this.hero==="medic"||s.earned>=4);
+      const previous=second?s.secondary:c.kit;
+      const count=passive?c.owned?.filter(id=>id===passive.id).length??0:0;
       const g=o.gun&&guns[o.gun];
-      const name=g?g.displayName+" "+["I","II","III"][o.tier-1]:o.kind==="kit"?(o.index?"EMP charge":"Medkit"):["Targeting","Servo","Accelerator"][o.index]!;
-      const info=g?(target?"Equip":"Reserve")+" · "+g.weaponClass+" · "+g.damageType+" · "+g.rangeMetres+" m · "+(g.fireIntervalSeconds?g.fireIntervalSeconds+"s":"continuous"):
-        o.kind==="kit"?(c.kit?"Replace "+c.kit:"Ready on kit key"):["+5% damage","+4% speed","+5% fire rate"][o.index]!;
+      const name=passive?passive.name:g?g.displayName+" "+["I","II","III"][o.tier-1]:o.kind==="kit"?kitLabel(item):["Targeting","Servo","Accelerator"][o.index]!;
+      const info=passive?passive.rarity.toUpperCase()+" · "+count+"/"+(passive.effects?1:2)+" · "+passive.description:g?(target?"Equip":"Reserve")+" · "+family(g.id)+" · "+g.weaponClass+" · "+g.rangeMetres+" m · "+(g.fireIntervalSeconds?g.fireIntervalSeconds+"s":"continuous"):
+        o.kind==="kit"?((previous?"Replace "+kitLabel(previous):second?"Slot F":"Primary")+" · "+POWERUP_CATALOG[item].description):["+5% damage","+4% speed","+5% fire rate"][o.index]!;
       add("Market","buy-"+k,name,info,()=>{
         if(tile){
           c.inventory.nextInstanceId++;
           if(target)target.tile=tile;else stash[space]=tile;
           this.invested.set(tile.instanceId,o.price);
-        }else if(o.kind==="kit")c.kit=item;
+        }else if(passive)c.buyItem?.(passive.id);
+        else if(o.kind==="kit"){
+          if(second)s.secondary=item;
+          else c.kit=item;
+        }
         else s.modules[o.index]=s.modules[o.index]!+1;
         if(s.locked===o)delete s.locked;
         this.offers[k]=null;
-      },o.price,!tile||!!target||space>=0,o.gun);
+      },o.price,passive?!!c.buyItem&&count<(passive.effects?1:2):!tile||!!target||space>=0,o.gun);
       add("Market","lock-"+k,s.locked===o?"Unlock":"Lock","Keep one offer",()=>{if(s.locked===o)delete s.locked;else s.locked=o});
     });
     if(c.shop){

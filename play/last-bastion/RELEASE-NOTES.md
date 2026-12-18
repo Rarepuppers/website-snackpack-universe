@@ -1,5 +1,14 @@
 # Last Bastion · Release notes
 
+## Frontier · 18 December 2026
+
+Try a Cryo pair or a four-weapon attack group. The armoury has five offers, passive gear, new weapons and a second kit slot. Medic has both slots immediately. Other pilots unlock the second after four earned levels. Use F, left bumper or tap the extra kit button.
+
+Quick Drop mixes the swarm differently each run. Watch for coloured rings that flash before a variant activates. The fifth wave rotates between seven mini-bosses and the finale can bring any of the three regional bosses.
+
+Open the field guide from the armoury or press I during combat to track equipment, mastery and challenge patches.
+
+
 ## 18 December 2026 · Crowded waves
 
 Quick Drop draws the tiled terrain once per stage. Cooldown labels and interaction prompts reuse unchanged text. The enemy roster and wave timing stay the same.

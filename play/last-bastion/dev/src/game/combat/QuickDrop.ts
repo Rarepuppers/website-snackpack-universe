@@ -1,3 +1,10 @@
+import {ELITE_KINDS} from "./EliteCadence";
+import type {EnemyType} from "../content/enemyCatalog";
+const packs: readonly (readonly EnemyType[])[]=[
+ ["infected-survivor","razor-scuttler","infected-survivor","blast-mite"],
+ ["razor-scuttler","infected-survivor","slime-spitter","blast-mite","infected-survivor","warp-flanker"],
+ ["ripper","razor-scuttler","corrupted-marine","infected-survivor","blast-mite","quillback","warp-flanker","razor-scuttler","infected-survivor","slime-spitter"],
+];
 import { BASTION_ARENA, type ArenaDefinition } from "../arena/ArenaDefinition";
 import { buildDensityWave, type DirectorSpawnPlan } from "./DensityDirector";
 
@@ -28,7 +35,7 @@ export function dropArena(seed: number, zone: number): ArenaDefinition {
 }
 
 const totals = [36,44,72,91,84,120,144,170,216,1];
-export function dropWave(index: number) {
+export function dropWave(index: number, seed=0) {
   const wave = buildDensityWave(index);
   if(index === 9) return {...wave,rewardScale:1};
   const duration = wave.durationSeconds ?? 30;
@@ -52,6 +59,24 @@ export function dropWave(index: number) {
   }
   if(index===1) {
     for(const i of [15,34]) plans[i] = {...plans[i]!,type:"slime-spitter",threatCost:3};
+  }
+  // Replace filler only. Each stage cycles a shuffled starting point without
+  // consuming the simulation RNG or disturbing telegraphs and ranked timings.
+  const pack=packs[Math.floor(index/3)]!;
+  let cursorPack=(seed>>>0)%pack.length;
+  let pressure=(seed>>>0)%100;
+  let elite=0;
+  for(const plan of plans){
+    if(plan.rank==="elite"){
+      plan.eliteKind=ELITE_KINDS[((seed>>>0)+index+elite++*3)%ELITE_KINDS.length]!;
+    }else if(!plan.rank&&(plan.type==="scuttler"||plan.type==="swarm-scuttler")){
+      pressure+=[8,14,17,21,23,26,30,34,37][index]!;
+      if(pressure>=100){
+        pressure-=100;
+        plan.type=pack[cursorPack++%pack.length]!;
+        plan.threatCost=plan.type==="infected-survivor"?1:2;
+      }
+    }
   }
   return {...wave,plans,threatBudget:plans.reduce((n,p)=>n+p.threatCost,0),
     rewardScale:wave.plans.length/total};

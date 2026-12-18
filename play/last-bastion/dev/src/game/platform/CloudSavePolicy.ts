@@ -59,6 +59,8 @@ export function resolveCloudSaveConflict(local: CloudSaveEnvelope, remote: Cloud
         totalDamage: Math.max(local.save.progress.totalDamage, remote.save.progress.totalDamage),
         totalScrapEarned: Math.max(local.save.progress.totalScrapEarned, remote.save.progress.totalScrapEarned),
         bestiary,
+        ...(local.save.progress.discoveries||remote.save.progress.discoveries?
+          {discoveries:[...new Set([...(local.save.progress.discoveries??[]),...(remote.save.progress.discoveries??[])])]}:{}),
         threatTierBestNodes: mergeTierCounts(
           local.save.progress.threatTierBestNodes,
           remote.save.progress.threatTierBestNodes,

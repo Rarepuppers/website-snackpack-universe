@@ -16,6 +16,32 @@
  */
 
 export type RelicId =
+  | "rel-ash-halo"
+  | "rel-rescue-coil"
+  | "rel-gut-hook"
+  | "rel-beam-splitter"
+  | "rel-scrap-sieve"
+  | "rel-combat-spindle"
+  | "rel-impact-web"
+  | "rel-prism-seed"
+  | "rel-brace-clamp"
+  | "rel-fuel-siphon"
+  | "rel-jump-cable"
+  | "rel-stone-drill"
+  | "rel-backfeed"
+  | "rel-recycler"
+  | "rel-red-filter"
+  | "rel-fracture-plate"
+  | "rel-power-shunt"
+  | "rel-sentinel-band"
+  | "rel-prospector"
+  | "rel-wound-battery"
+  | "rel-shock-glass"
+  | "rel-drone-compass"
+  | "rel-adrenal-lens"
+  | "rel-breakwater"
+  | "rel-wire-mesh"
+  | "rel-lance-coupler"
   | "rel-stabiliser-gyro"
   | "rel-salvaged-capacitor"
   | "rel-blast-baffle"
@@ -32,6 +58,19 @@ export type RelicId =
   | "rel-overwatch-rig";
 
 export type ArtifactId =
+  | "art-helios-array"
+  | "art-siege-mandate"
+  | "art-predator-crown"
+  | "art-gravity-spurs"
+  | "art-tithe-engine"
+  | "art-last-light"
+  | "art-hive-needle"
+  | "art-thorn-shell"
+  | "art-ion-bloom"
+  | "art-ghost-drive"
+  | "art-hunter-matrix"
+  | "art-field-crucible"
+  | "art-iron-pulse"
   | "art-event-horizon-core"
   | "art-broodbreaker-seal"
   | "art-last-bastion-protocol"
@@ -77,6 +116,32 @@ export const RELIC_CATALOG: readonly RelicDefinition[] = Object.freeze([
   { id: "rel-element-primer", name: "Element Primer", description: "Your elemental hits build status effects much faster." },
   { id: "rel-salvage-optics", name: "Salvage Optics", description: "Destroying a world object shakes loose a little Scrap." },
   { id: "rel-overwatch-rig", name: "Overwatch Rig", description: "Holding still briefly sharpens your ranged damage." },
+  { id: "rel-ash-halo", name: "Ash Halo", description: "Blast radius +12%." },
+  { id: "rel-rescue-coil", name: "Rescue Coil", description: "Shield recharge +20%." },
+  { id: "rel-gut-hook", name: "Gut Hook", description: "Melee damage +14%." },
+  { id: "rel-beam-splitter", name: "Beam Splitter", description: "Beam damage +18%." },
+  { id: "rel-scrap-sieve", name: "Scrap Sieve", description: "Scrap income +10%." },
+  { id: "rel-combat-spindle", name: "Combat Spindle", description: "Moving spread reduced 18%." },
+  { id: "rel-impact-web", name: "Impact Web", description: "Self explosive damage reduced 30%." },
+  { id: "rel-prism-seed", name: "Prism Seed", description: "Status buildup +30%." },
+  { id: "rel-brace-clamp", name: "Brace Clamp", description: "+2 close armour." },
+  { id: "rel-fuel-siphon", name: "Fuel Siphon", description: "Restore 0.025 HP per kill." },
+  { id: "rel-jump-cable", name: "Jump Cable", description: "Evade distance +12%." },
+  { id: "rel-stone-drill", name: "Stone Drill", description: "Terrain damage +80%." },
+  { id: "rel-backfeed", name: "Backfeed", description: "Shorten shield delay by 20%." },
+  { id: "rel-recycler", name: "Recycler", description: "One extra scrap per destroyed object." },
+  { id: "rel-red-filter", name: "Red Filter", description: "+18% execution damage." },
+  { id: "rel-fracture-plate", name: "Fracture Plate", description: "Blast radius +10% and terrain damage +50%." },
+  { id: "rel-power-shunt", name: "Power Shunt", description: "Beam damage +25% but melee damage −10%." },
+  { id: "rel-sentinel-band", name: "Sentinel Band", description: "+1 close armour and +10% melee damage." },
+  { id: "rel-prospector", name: "Prospector", description: "Scrap +15% but evade distance −5%." },
+  { id: "rel-wound-battery", name: "Wound Battery", description: "+10% damage at zero health, scaled by missing HP." },
+  { id: "rel-shock-glass", name: "Shock Glass", description: "Status +20% and beam damage +8%." },
+  { id: "rel-drone-compass", name: "Drone Compass", description: "Moving spread −10% and evade distance +8%." },
+  { id: "rel-adrenal-lens", name: "Adrenal Lens", description: "Execution bonus +10% and melee damage +8%." },
+  { id: "rel-breakwater", name: "Breakwater", description: "Reduce shield delay 10% and self blast damage 15%." },
+  { id: "rel-wire-mesh", name: "Wire Mesh", description: "Recharge +12% and terrain damage +25%." },
+  { id: "rel-lance-coupler", name: "Lance Coupler", description: "Status +18% and blast radius +8%." },
 ]);
 
 export const ARTIFACT_CATALOG: readonly ArtifactDefinition[] = Object.freeze([
@@ -92,6 +157,19 @@ export const ARTIFACT_CATALOG: readonly ArtifactDefinition[] = Object.freeze([
   { id: "art-bastion-beacon", name: "Bastion Beacon", description: "The first death in a run leaves you standing at a sliver of health. Once only." },
   { id: "art-null-field", name: "Null Field", description: "The first hit you take each wave is negated entirely." },
   { id: "art-warp-anchor", name: "Warp Anchor", description: "Taking a hit blinks you a short distance away from the attacker." },
+  { id: "art-helios-array", name: "Helios Array", description: "Beam damage +45% and status +30%." },
+  { id: "art-siege-mandate", name: "Siege Mandate", description: "Blast radius +35% and triple terrain damage." },
+  { id: "art-predator-crown", name: "Predator Crown", description: "Melee damage +40% and +3 close armour." },
+  { id: "art-gravity-spurs", name: "Gravity Spurs", description: "Evade distance +35% and moving spread −50%." },
+  { id: "art-tithe-engine", name: "Tithe Engine", description: "Scrap +40% and +2 scrap per destroyed object." },
+  { id: "art-last-light", name: "Last Light", description: "Shield recharge +40% and restore 0.05 HP per kill." },
+  { id: "art-hive-needle", name: "Hive Needle", description: "Execution bonus +40% and status +40%." },
+  { id: "art-thorn-shell", name: "Thorn Shell", description: "+5 close armour and halve self blast damage." },
+  { id: "art-ion-bloom", name: "Ion Bloom", description: "Status buildup doubled and blast radius +12%." },
+  { id: "art-ghost-drive", name: "Ghost Drive", description: "Halve shield delay and evade 20% further." },
+  { id: "art-hunter-matrix", name: "Hunter Matrix", description: "Execution bonus +35% and melee damage +20%." },
+  { id: "art-field-crucible", name: "Field Crucible", description: "Scrap +25% and beam damage +25%." },
+  { id: "art-iron-pulse", name: "Iron Pulse", description: "+3 close armour and shield recharge +30%." },
 ]);
 
 export const RELIC_IDS: readonly RelicId[] = Object.freeze(RELIC_CATALOG.map((relic) => relic.id));
@@ -334,5 +412,44 @@ export function resolveRelicModifiers(
     }
   }
 
+  if(owned.has("rel-ash-halo")){modifiers.explosionRadiusMultiplier*=1.12;}
+  if(owned.has("rel-rescue-coil")){modifiers.shieldRechargeMultiplier*=1.2;}
+  if(owned.has("rel-gut-hook")){modifiers.meleeDamageMultiplier*=1.14;}
+  if(owned.has("rel-beam-splitter")){modifiers.beamDamageMultiplier*=1.18;}
+  if(owned.has("rel-scrap-sieve")){modifiers.scrapMultiplier*=1.1;}
+  if(owned.has("rel-combat-spindle")){modifiers.movingSpreadMultiplier*=.82;}
+  if(owned.has("rel-impact-web")){modifiers.selfExplosiveDamageMultiplier*=.7;}
+  if(owned.has("rel-prism-seed")){modifiers.statusBuildupMultiplier*=1.3;}
+  if(owned.has("rel-brace-clamp")){modifiers.closeQuartersArmour+=2;}
+  if(owned.has("rel-fuel-siphon")){modifiers.lifestealPerKill+=.025;}
+  if(owned.has("rel-jump-cable")){modifiers.evasiveDistanceMultiplier*=1.12;}
+  if(owned.has("rel-stone-drill")){modifiers.terrainDamageMultiplier*=1.8;}
+  if(owned.has("rel-backfeed")){modifiers.shieldRechargeDelayMultiplier*=.8;}
+  if(owned.has("rel-recycler")){modifiers.scrapPerWorldObjectDestroyed+=1;}
+  if(owned.has("rel-red-filter")){modifiers.executeBonusDamage+=.18;}
+  if(owned.has("rel-fracture-plate")){modifiers.explosionRadiusMultiplier*=1.1;modifiers.terrainDamageMultiplier*=1.5;}
+  if(owned.has("rel-power-shunt")){modifiers.beamDamageMultiplier*=1.25;modifiers.meleeDamageMultiplier*=.9;}
+  if(owned.has("rel-sentinel-band")){modifiers.closeQuartersArmour+=1;modifiers.meleeDamageMultiplier*=1.1;}
+  if(owned.has("rel-prospector")){modifiers.scrapMultiplier*=1.15;modifiers.evasiveDistanceMultiplier*=.95;}
+  if(owned.has("rel-wound-battery")){modifiers.berserkerMaxBonusDamage+=.1;}
+  if(owned.has("rel-shock-glass")){modifiers.statusBuildupMultiplier*=1.2;modifiers.beamDamageMultiplier*=1.08;}
+  if(owned.has("rel-drone-compass")){modifiers.movingSpreadMultiplier*=.9;modifiers.evasiveDistanceMultiplier*=1.08;}
+  if(owned.has("rel-adrenal-lens")){modifiers.executeBonusDamage+=.1;modifiers.meleeDamageMultiplier*=1.08;}
+  if(owned.has("rel-breakwater")){modifiers.shieldRechargeDelayMultiplier*=.9;modifiers.selfExplosiveDamageMultiplier*=.85;}
+  if(owned.has("rel-wire-mesh")){modifiers.shieldRechargeMultiplier*=1.12;modifiers.terrainDamageMultiplier*=1.25;}
+  if(owned.has("rel-lance-coupler")){modifiers.statusBuildupMultiplier*=1.18;modifiers.explosionRadiusMultiplier*=1.08;}
+  if(equippedArtifactId==="art-helios-array"){modifiers.beamDamageMultiplier*=1.45;modifiers.statusBuildupMultiplier*=1.3;}
+  if(equippedArtifactId==="art-siege-mandate"){modifiers.explosionRadiusMultiplier*=1.35;modifiers.terrainDamageMultiplier*=3;}
+  if(equippedArtifactId==="art-predator-crown"){modifiers.meleeDamageMultiplier*=1.4;modifiers.closeQuartersArmour+=3;}
+  if(equippedArtifactId==="art-gravity-spurs"){modifiers.evasiveDistanceMultiplier*=1.35;modifiers.movingSpreadMultiplier*=.5;}
+  if(equippedArtifactId==="art-tithe-engine"){modifiers.scrapMultiplier*=1.4;modifiers.scrapPerWorldObjectDestroyed+=2;}
+  if(equippedArtifactId==="art-last-light"){modifiers.shieldRechargeMultiplier*=1.4;modifiers.lifestealPerKill+=.05;}
+  if(equippedArtifactId==="art-hive-needle"){modifiers.executeBonusDamage+=.4;modifiers.statusBuildupMultiplier*=1.4;}
+  if(equippedArtifactId==="art-thorn-shell"){modifiers.closeQuartersArmour+=5;modifiers.selfExplosiveDamageMultiplier*=.5;}
+  if(equippedArtifactId==="art-ion-bloom"){modifiers.statusBuildupMultiplier*=2;modifiers.explosionRadiusMultiplier*=1.12;}
+  if(equippedArtifactId==="art-ghost-drive"){modifiers.shieldRechargeDelayMultiplier*=.5;modifiers.evasiveDistanceMultiplier*=1.2;}
+  if(equippedArtifactId==="art-hunter-matrix"){modifiers.executeBonusDamage+=.35;modifiers.meleeDamageMultiplier*=1.2;}
+  if(equippedArtifactId==="art-field-crucible"){modifiers.scrapMultiplier*=1.25;modifiers.beamDamageMultiplier*=1.25;}
+  if(equippedArtifactId==="art-iron-pulse"){modifiers.closeQuartersArmour+=3;modifiers.shieldRechargeMultiplier*=1.3;}
   return modifiers;
 }

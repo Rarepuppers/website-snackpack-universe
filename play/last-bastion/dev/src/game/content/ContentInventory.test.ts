@@ -8,8 +8,8 @@ describe("generated content inventory", () => {
   it(formatContentInventory(), () => {
     expect(CONTENT_INVENTORY).toEqual({
       heroes: 5,
-      weaponsTotal: 34,
-      weaponsDraftable: 31,
+      weaponsTotal: 50,
+      weaponsDraftable: 47,
       weaponsUnique: 1,
       weaponsHeroBound: 1,
       weaponsTransformationOnly: 1,
@@ -19,9 +19,9 @@ describe("generated content inventory", () => {
       elites: 7,
       miniBosses: 7,
       bosses: 3,
-      items: 47,
-      relics: 14,
-      artifacts: 12,
+      items: 100,
+      relics: 40,
+      artifacts: 25,
       upgrades: 20,
       levelStatCards: 16,
       worldObjects: 29,

@@ -1,3 +1,4 @@
+import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import {FieldPanel} from "../ui/FieldPanel";
 import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
 import { TouchDeck } from "../input/TouchDeck";
@@ -215,6 +216,7 @@ export class PrototypeScene extends Phaser.Scene {
   private readonly useMarineHelmet = this.useMarineArt && readMarineHelmetPreview(this.simulation.snapshot().heroId);
   private readonly enemyViews = new Map<number, EnemyView>();
   private readonly enemyRimViews = new Map<number, Phaser.GameObjects.Sprite>();
+  private mutationLayer?:Phaser.GameObjects.Graphics;
   private readonly eliteMarkerViews = new Map<number, Phaser.GameObjects.Graphics>();
   private readonly enemyStatusViews = new Map<string, Phaser.GameObjects.Sprite>();
   private readonly offscreenThreatViews = new Map<number, Phaser.GameObjects.Triangle>();
@@ -372,6 +374,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   create(): void {
+    installFrontierTiles(this.textures);
     this.synth = new WebAudioSynth(this.settings.soundEnabled, this.simulation.snapshot().heroId);
     const synth = this.synth;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => synth.dispose());
@@ -601,7 +604,7 @@ export class PrototypeScene extends Phaser.Scene {
       d: Phaser.Input.Keyboard.KeyCodes.D,
     }) as unknown as NonNullable<typeof this.menuKeys>;
     if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat");
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore);
     this.decisionOverlay = new CombatDecisionOverlay(this, {
       keys: this.menuKeys,
       useMarineArt: this.useMarineArt,
@@ -1282,7 +1285,7 @@ export class PrototypeScene extends Phaser.Scene {
     );
     this.fieldPanel?.destroy();
     this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat"):undefined;
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore):undefined;
     this.flushBestiary();
     this.lastSnapshot = this.simulation.snapshot();
     this.isPaused = false;
@@ -1941,6 +1944,7 @@ export class PrototypeScene extends Phaser.Scene {
     playerPosition: { x: number; y: number },
   ): void {
     const liveIds = new Set(enemies.map((enemy) => enemy.id));
+    this.mutationLayer?.clear();
     this.destroyMissing(this.enemyViews, liveIds);
     this.destroyMissing(this.enemyRimViews, liveIds);
     this.destroyMissing(this.eliteMarkerViews, liveIds);
@@ -1971,6 +1975,14 @@ export class PrototypeScene extends Phaser.Scene {
       view.setDepth(worldDepth(enemy.position.y));
       this.styleEnemyView(view, enemy);
       this.syncEliteMarker(enemy);
+      if(enemy.mutation){
+        const layer=this.mutationLayer??=this.add.graphics().setDepth(1800);
+        const warn=(enemy.mutationTimer??2)<.75;
+        const tint=enemy.mutation==="shield"?0x6be6ff:enemy.mutation==="mender"||enemy.mutation==="leech"?0x71ff86:enemy.mutation==="venom"?0xd4fa53:0xff9860;
+        const radius=enemy.radiusMetres*PIXELS_PER_METRE+4;
+        layer.lineStyle(warn?3:1,warn?0xffffff:tint,warn?.85:.6).strokeCircle(view.x,view.y,radius);
+        if(warn)layer.lineStyle(2,tint,.8).strokeCircle(view.x,view.y,radius+12*(enemy.mutationTimer??0));
+      }
       if (view instanceof Phaser.GameObjects.Sprite) {
         this.updateEnemySprite(view, enemy, playerPosition);
         this.syncEnemyRim(enemy.id, view);
@@ -4979,15 +4991,31 @@ const WEAPON_BODY_ASSETS: Readonly<Record<WeaponId, WeaponBodyAssetId>> = Object
   "bastion-service-rifle": "service-rifle-v1",
   "marauder-ar": "marauder-ar-v1",
   scattergun: "scattergun-v1",
+  "needle-storm": "scattergun-v1",
+  "cinder-fan": "scattergun-v1",
   "arc-carbine": "arc-carbine-v1",
+  "cold-snap": "arc-carbine-v1",
+  "ion-net": "arc-carbine-v1",
   "patrol-blade": "patrol-blade-v1",
   "bolt-carbine": "bolt-carbine-v1",
+  "sunray": "bolt-carbine-v1",
+  "pulse-driver": "bolt-carbine-v1",
+  "ice-pick": "bolt-carbine-v1",
   "injector-carbine": "injector-carbine-v1",
   "bulwark-rotary-cannon": "bulwark-rotary-cannon-v1",
   "grenade-tube": "grenade-tube-v1",
+  "thunderhead": "grenade-tube-v1",
+  "caustic-shell": "grenade-tube-v1",
+  "bunker-buster": "grenade-tube-v1",
+  "cryo-mortar": "grenade-tube-v1",
   // PLACEHOLDER — art pending. Long guns read as the rifle.
   railspike: "service-rifle-v1",
+  "flechette-rail": "service-rifle-v1",
+  "fission-lance": "service-rifle-v1",
   "seeker-swarm": "service-rifle-v1",
+  "storm-chaser": "service-rifle-v1",
+  "wisp-battery": "service-rifle-v1",
+  "brood-dart": "service-rifle-v1",
   "cryo-lance": "service-rifle-v1",
   flamethrower: "service-rifle-v1",
   // PLACEHOLDER — art pending. Shells and orbs read as the launcher.

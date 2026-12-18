@@ -1,6 +1,7 @@
 import { createServer } from "vite";
 const server = await createServer({
   configFile: false,
+  optimizeDeps:{noDiscovery:true,include:[]},
   server: { middlewareMode: true, ws:false, hmr: false, watch: null },
   appType: "custom",
   logLevel: "error",

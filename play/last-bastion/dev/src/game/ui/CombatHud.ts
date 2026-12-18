@@ -1,3 +1,4 @@
+import {kitLabel} from "../equipment/FieldArmoury";
 import Phaser from "phaser";
 import { affinityHudModel } from "./AffinityHudModel";
 import type { CombatScenario, CombatSnapshot, PowerupType } from "../combat/CombatSimulation";
@@ -449,11 +450,11 @@ export class CombatHud {
     this.actionTiles[1]!.label.setText(this.actionTiles[1]!.icon ? "" : snapshot.heroPresentation.ultimateName.toUpperCase());
     if (snapshot.ultimateReady && this.previousUltimateReady === false) this.flashActionTile(this.actionTiles[1]!);
     this.previousUltimateReady = snapshot.ultimateReady;
-    const kitReady = snapshot.uraniumKitAvailable || Boolean(snapshot.fieldKit);
+    const kitReady = !!snapshot.fieldRecord?.primary || snapshot.uraniumKitAvailable || Boolean(snapshot.fieldKit);
     this.actionTiles[2]!.label.setText(
-      snapshot.fieldKit ? (snapshot.fieldKit === "medkit" ? "HEAL" : "EMP") : this.actionTiles[2]!.icon ? "" : snapshot.uraniumKitAvailable ? "U-25" : "KIT",
+      snapshot.fieldRecord?.primary ? kitLabel(snapshot.fieldRecord.primary).slice(0,5).toUpperCase() : snapshot.fieldKit ? (snapshot.fieldKit === "medkit" ? "HEAL" : "EMP") : this.actionTiles[2]!.icon ? "" : snapshot.uraniumKitAvailable ? "U-25" : "KIT",
     );
-    this.actionTiles[2]!.icon?.setVisible(!snapshot.fieldKit).setFrame(snapshot.uraniumKitAvailable ? 3 : 4);
+    this.actionTiles[2]!.icon?.setVisible(!snapshot.fieldKit&&!snapshot.fieldRecord?.primary).setFrame(snapshot.uraniumKitAvailable ? 3 : 4);
     updateCooldownTile(
       this.actionTiles[2]!, 0, 1, kitReady, !kitReady,
       this.cooldownTimersEnabled,

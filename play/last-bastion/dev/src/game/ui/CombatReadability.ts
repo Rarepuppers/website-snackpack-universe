@@ -73,6 +73,10 @@ export function bossHudPresentation(enemies: readonly EnemySnapshot[]): BossHudP
 }
 
 function bossName(boss: EnemySnapshot): string {
+  if(boss.mutation){
+    const identity=boss.type==="bastion-eater"?"Thorn Maw":boss.type==="the-choir"?"War Chorus":boss.type==="foundry-sovereign"?"Acid Foundry":boss.mutation+" "+boss.type;
+    return identity.replaceAll("-"," ").toUpperCase();
+  }
   if (boss.type === "bastion-eater") return "THE BASTION EATER";
   if (boss.type === "the-choir") return "THE CHOIR";
   if (boss.type === "foundry-sovereign") return "FOUNDRY SOVEREIGN";

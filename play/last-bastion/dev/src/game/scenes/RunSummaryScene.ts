@@ -1,3 +1,4 @@
+import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import Phaser from "phaser";
 import { DEBRIEF_ASSETS } from "../assets/DebriefAssetManifest";
 import { queueGameAssets } from "../assets/PhaserAssetQueue";
@@ -54,6 +55,7 @@ export class RunSummaryScene extends Phaser.Scene {
   }
 
   create(): void {
+    installFrontierTiles(this.textures);
     const store = createLocalSaveStore(typeof window !== "undefined" ? window : null);
     const save = store.load();
     const params = new URLSearchParams(window.location.search);

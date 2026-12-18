@@ -111,6 +111,7 @@ export interface BestiaryEntry {
 }
 
 export interface GameProgress {
+  discoveries?:string[];
   runsFinished: number;
   victories: number;
   bestWaveReached: number;
@@ -476,6 +477,14 @@ export class LocalSaveStore {
    * Merges a batch of dex sightings and kills. Called with accumulated counts
    * rather than per kill, so a busy wave does not write to storage 200 times.
    */
+  recordDiscoveries(keys:string[]){
+    const existing=this.cached.progress.discoveries??[];
+    const discoveries=[...new Set([...existing,...keys])].slice(0,512);
+    if(discoveries.length===existing.length)return;
+    this.cached={...this.cached,progress:{...this.cached.progress,discoveries}};
+    this.writeToStorage();
+  }
+
   recordBestiary(batch: Readonly<Record<string, Partial<BestiaryEntry>>>): SaveData {
     const bestiary: Record<string, BestiaryEntry> = { ...this.cached.progress.bestiary };
     let changed = false;
@@ -689,6 +698,7 @@ function normalizeSave(parsed: unknown): SaveData {
       totalKills: readCount(candidate.progress?.totalKills),
       totalDamage: readFiniteNonNegative(candidate.progress?.totalDamage),
       totalScrapEarned: readFiniteNonNegative(candidate.progress?.totalScrapEarned),
+      ...(Array.isArray(candidate.progress?.discoveries)?{discoveries:[...new Set(candidate.progress.discoveries.filter(k=>typeof k==="string"&&/^[a-z0-9-]{1,72}$/.test(k)))].slice(0,512)}:{}),
       bestiary: readBestiary(candidate.progress?.bestiary),
       threatTierBestNodes: readThreatTierCounts(candidate.progress?.threatTierBestNodes),
       threatTierVictories: readThreatTierCounts(candidate.progress?.threatTierVictories),
@@ -1149,6 +1159,7 @@ function cloneSave(save: SaveData): SaveData {
     controls: normalizeControlBindings(save.controls),
     progress: {
       ...save.progress,
+      ...(save.progress.discoveries?{discoveries:[...save.progress.discoveries]}:{}),
       veteranSuits: [...save.progress.veteranSuits ?? []], wornSuits: [...save.progress.wornSuits ?? []],
       bestiary,
       threatTierBestNodes: { ...save.progress.threatTierBestNodes },
