@@ -210,7 +210,7 @@ const guideCopy = {
   friends: ['Practise solo between games','For offline practice on Android, Brain Games Vol 2 includes Standard Thirteen. Use the browser link above to play online with friends.'],
   shared: ['Taking a trip with one Android phone?','Brain Games Vol 2 includes Table Tennis and Snakes and Ladders. Try a free mode in every game offline.'],
   towers: ['Try the first six battles','Defend Bakery Hills for free in Pantry Ramparts. You can replay a battle to test a different route.'],
-  hunt: ['Try a hunt on iPhone or iPad','Start with Bakery Hills in Who’s Hiding? The Daily Hunt and four Storybook hunts are free.']
+  hunt: ['Try a hunt on your phone or tablet','Start with Bakery Hills in Who’s Hiding? The Daily Hunt and four Storybook hunts are free.']
 };
 for (const [guide,[slug,code]] of Object.entries(guideApps)) {
   const app = bySlug(slug);
