@@ -19,6 +19,7 @@ function fight(heroId, seed, extra = {}) {
     ...extra,
   });
   let s = sim.snapshot();
+  let noKills=0,lastKills=-1;
   const ticks=Array(11).fill(0);
   for (let i = 0; i < 24000; i++) {
     if(!s.pendingDecision && s.status==="combat") ticks[s.waveNumber]++;
@@ -33,6 +34,12 @@ function fight(heroId, seed, extra = {}) {
     if (e && dist(e) > 5) move = norm(aim.x + 0.6 * move.x, aim.y + 0.6 * move.y);
     else if (target && (!e || dist(e) > 2.6)) move = norm(target.position.x - x, target.position.y - y);
     else if (e) move = norm(-aim.y - 0.6 * aim.x, aim.x - 0.6 * aim.y);
+    // Escape a corner if orbiting the final enemy keeps both sides in cover.
+    if(s.runMetrics.kills!==lastKills||s.pendingDecision){noKills=0;lastKills=s.runMetrics.kills}
+    if(s.enemies.length&&s.waveNumber<10&&++noKills>300){
+      move=norm(sim.widthMetres/2-x,sim.heightMetres/2-y);
+      if(noKills>=350)noKills=0;
+    }
     s = sim.step(
       {
         aim,

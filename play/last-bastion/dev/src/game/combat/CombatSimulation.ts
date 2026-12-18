@@ -1758,6 +1758,9 @@ export class CombatSimulation {
   readonly field?:FieldArmoury;
   fieldCounter?:Counter;
   fieldActions:Action[]=[];
+  // Only weapon effects are replayed when the rack is rebuilt. Applying the
+  // entire upgrade again would double-credit defence and other player stats.
+  private readonly rackModifiers:((weapon:WeaponRuntimeStats)=>void)[]=[];
   private fieldRate=1;
   private fieldSpeed=1;
   private fieldHealing=1;
@@ -2258,6 +2261,7 @@ export class CombatSimulation {
       stats.rangeMetres*=1+.10*talent(15)+.15*talent(54);
       stats.projectileDamage*=multiplier;
       stats.beamDamagePerSecond*=multiplier;
+      for(const apply of this.rackModifiers)apply(stats);
       return {instanceId:t.instanceId,weaponId:t.weaponId,stats,cooldownSeconds:old?.cooldownSeconds??0,
         cooldownDurationSeconds:old?.cooldownDurationSeconds??0,projectileCarry:old?.projectileCarry??initialProjectileCarry(t.instanceId),
         orbitAngleRadians:old?.orbitAngleRadians??0};
@@ -3566,6 +3570,7 @@ export class CombatSimulation {
     if (destination.kind === "stash") {
       this.weaponInventory.stash[destination.slotIndex] = initialized.tile;
     }
+    if(this.field)this.refreshField();
   }
 
   private applySupplyChoice(optionId: string): void {
@@ -3756,12 +3761,13 @@ export class CombatSimulation {
         weapon.stats.projectileDamage *= 1.6 * this.perkModifiers.mergeDamageMultiplier;
       }
     }
+    if(this.field)this.refreshField();
     this.pendingWeaponTile = null;
   }
 
   private buildSupplyDepotDecision(): PendingDecision {
     const depot = presentSupplyDepotDecision({ healAmount: SUPPLY_DEPOT_HEAL, shieldAmount: AEGIS_SHIELD_AMOUNT });
-    if (this.expeditionEncounter?.kind !== "supply-depot" || this.fieldKit || this.uraniumKitAvailable) return depot;
+    if (this.expeditionEncounter?.kind !== "supply-depot" || this.field?.state.primary || this.fieldKit || this.uraniumKitAvailable) return depot;
     return {...depot, options:[...depot.options, {
       id:"reserve-kit", name:"Store a field kit", description:"Choose Repair Foam or EMP for a later fight."
     }]};
@@ -4539,6 +4545,7 @@ export class CombatSimulation {
   }
 
   private modifyAllWeapons(modifier: (weapon: WeaponRuntimeStats) => void): void {
+    if(this.field)this.rackModifiers.push(modifier);
     for (const weapon of this.equippedWeapons) {
       modifier(weapon.stats);
     }
@@ -5068,7 +5075,7 @@ export class CombatSimulation {
     const elemental = stats.damageType !== "physical";
     return this.levelDamageMultiplier*this.fieldDamage*(stats.weaponClass==="heavy"?1+.08*this.skill(47):1)
       * (1+(melee?.12*this.skill(11):.08*this.skill(10))+(elemental?.09*this.skill(12)+.2*this.skill(38):0))
-      * (this.dropSeed === null ? 1 : (this.field?({marine:1.18,medic:.67,assault:.87,scout:1.4,tactician:1.13})[this.hero.id]:quickDropDamage(this.hero.id)))
+      * (this.dropSeed === null ? 1 : (this.field?({marine:1.11,medic:.58,assault:.63,scout:1.35,tactician:1.00})[this.hero.id]:quickDropDamage(this.hero.id)))
       * (this.dropSeed !== null && stats.id === "arc-carbine" ? 1.5 : 1)
       * (1 + this.weaponProficiencies[stats.weaponClass] * 0.04)
       * this.berserkerDamageMultiplier()
@@ -8987,6 +8994,8 @@ export class CombatSimulation {
    * description that is actually implementable.)
    */
   private damagePlayer(rawDamage: number, source: PlayerDamageSource = "generic"): void {
+    // Compensate for the Medic's higher sustain without lengthening boss fights.
+    if(this.dropSeed!==null&&this.field&&this.hero.id==="medic")rawDamage*=1.06;
     rawDamage*=1-(source==="contact"?.05*this.skill(20):source==="projectile"?.06*this.skill(21):0)-(this.wounded()?.08*this.skill(22):0);
     if (this.scenario === "density-capacity") return;
     if (source === "explosive") {

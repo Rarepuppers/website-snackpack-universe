@@ -10,6 +10,22 @@ import { expeditionBuildFromCombatSnapshot } from "../expedition/ExpeditionBuild
 import { LocalSaveStore } from "../save/LocalSaveStore";
 
 describe("Frontier",()=>{
+  it("keeps the starting weapon upgrade exactly once after purchases and locks",()=>{
+    const sim=new CombatSimulation({quickDrop:true,seed:31415,perkId:"perk-veteran",startingScrap:100});
+    const option=sim.snapshot().pendingDecision!.options.find(a=>a.id.includes("rapid-cycling"))!;
+    expect(sim.chooseOption(option.id)).toBe(true);
+    const initial=sim.snapshot().equippedWeapons[0]!;
+    const interval=initial.stats.fireIntervalSeconds;
+    expect(interval).toBeLessThan(WEAPON_CATALOG[initial.weaponId].fireIntervalSeconds);
+    sim["openField"](true);
+    for(const action of ["lock-1","buy-0","lock-1"]){
+      expect(sim.chooseOption(action)).toBe(true);
+      expect(sim.snapshot().equippedWeapons.find(w=>w.instanceId===initial.instanceId)!.stats.fireIntervalSeconds).toBe(interval);
+    }
+    const build=expeditionBuildFromCombatSnapshot(sim.snapshot());
+    const restored=new CombatSimulation({fieldRules:true,startingBuild:build});
+    expect(restored.snapshot().equippedWeapons.find(w=>w.weaponId===initial.weaponId)!.stats.fireIntervalSeconds).toBe(interval);
+  });
   it("keeps filler between 45 and 55 percent across seeds",()=>{
     const elites=new Set();
     for(let seed=0;seed<42;seed++){
