@@ -15,7 +15,8 @@ for (const [device, platform] of [['Android','play'],['iPhone','apple']]) {
     await link.click();
     expect(await page.evaluate(()=>window.SP_EVENTS_DEBUG)).toEqual(['/storefront/guide/satpin/snackpack-1-abcs-alphabet/'+platform]);
     await page.goto('/guides/hidden-object-games-without-ads/');
-    await expect(link).toHaveCount(device==='Android'?0:1);
+    await expect(link).toHaveAttribute('data-app','whos-hiding');
+    await expect(link).toHaveAttribute('data-platform',platform);
     await page.goto('/guides/play-thirteen-with-friends/?classroom=1');
     await expect(page.locator('.guide-choice')).toBeHidden();
     await expect(page.getByRole('link',{name:'Open Thirteen'})).toBeVisible();
