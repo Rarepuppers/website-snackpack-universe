@@ -7,7 +7,7 @@ need around them. Shipped work is logged in [release notes](docs/RELEASE-NOTES.m
 
 ## Where things stand
 
-Live on the App Store (US lookup, 10 December 2026):
+Live on the App Store (US lookup, 18 December 2026):
 
 | App | App Store ID | Listing |
 |---|---|---|
@@ -19,10 +19,13 @@ Live on the App Store (US lookup, 10 December 2026):
 | Tabletop Hole: Eat It All | 6843481209 | [listing](https://apps.apple.com/us/app/tabletop-hole-eat-it-all/id6843481209) |
 | Neat Pack: Cozy 3D Puzzle | 6843532176 | [listing](https://apps.apple.com/us/app/neat-pack-cozy-3d-puzzle/id6843532176) |
 | Snack Karts: Mini Drift Racing | 6843791834 | [listing](https://apps.apple.com/us/app/snack-karts-mini-drift-racing/id6843791834) |
+| Who's Hiding? Seek & Find | 6846215690 | [listing](https://apps.apple.com/us/app/id6846215690) |
+| Oven to Order: Idle Tycoon | 6843783063 | [listing](https://apps.apple.com/us/app/id6843783063) |
+| Pantry Ramparts: Tower Defense | 6844840293 | [listing](https://apps.apple.com/us/app/id6844840293) |
+| Good Luck Parking: Car Park 3D | 6847515869 | [listing](https://apps.apple.com/us/app/id6847515869) |
 
-Coming next: **Snack Stacker: Merge Puzzle** (App Store ID 6841486102; version
-1.1.0 was still Waiting for Review on 10 December; live on Google Play). Its privacy page covers iOS (#77)
-and its `billing.tsx` names the App Store on iOS.
+Coming next: **Snack Stacker: Merge Puzzle** (App Store ID 6841486102). It is live on
+Google Play and was still absent from the US App Store lookup on 18 December.
 
 Done:
 
@@ -49,53 +52,48 @@ Done:
 
 ### P1. Do next
 
-1. **Snack Stacker iOS launch, once Apple approves it.** Its page, Google Play
-   links and QR are live (10 December). Add its ID to `APP_STORE`, run
-   `node scripts/build-go-links.mjs`, generate its QR with
-   `generate-app-store-qr.py`, replace "Coming soon" on its page with the badge,
-   QR and Smart App Banner, add a homepage iOS card, and raise the App Store
-   count and `tests/visual/homepage-events.spec.mjs`.
-   **Google Play pending:** Snack Karts and Tabletop Hole (both 404 on
-   12 December). Add the badge and QR when each goes public, as Neat Pack got
-   on 12 December.
-2. **Snack Haul launch email was never sent.** Brevo campaign 45 is still a
-   draft that says "out on Google Play". Update it to name both stores, then
-   send it to Website Leads and Snack Haul Launch Alerts (Mark approves the
-   send). See [the launch email notes](docs/SNACK-HAUL-LAUNCH-EMAIL.md).
-3. **Ship the Snack Haul purchase-text fix.** It reaches players only in the
-   next Snack Haul iOS and Android builds. Nothing extra to do on the website.
+1. **Good Luck Parking's page still says "Coming soon".** Both stores serve it
+   (checked 18 December) and its launch Shorts link to this page. Add the
+   App Store and Google Play badges, QR codes and Smart App Banner, and update
+   the titles, descriptions and app schema.
+2. **Add Google Play to the Snack Karts and Who's Hiding pages.** Both listings
+   are public and the pages link only to the App Store. Oven to Order's Play
+   listing still returned 404 on 18 December, so leave that one.
+3. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
+   `APP_STORE`, run `node scripts/build-go-links.mjs`, generate its QR with
+   `generate-app-store-qr.py`, then add the badge, QR, Smart App Banner and
+   homepage iOS card, and raise the App Store count and
+   `tests/visual/homepage-events.spec.mjs`.
+
+The Snack Haul launch email was sent on 12 December
+([notes](docs/archive/SNACK-HAUL-LAUNCH-EMAIL-2026-12.md)). App Store links now
+carry Apple's `pt` and `ct` campaign tags. The Snack Haul purchase-text fix
+needed a build after 3 December; 1.2.0 is live.
 
 ### P2. Worth doing soon
 
-4. **App Store campaign tracking.** Add Apple's `pt` (provider token) and `ct`
-   (campaign) parameters to App Store links so App Store Connect → App
-   Analytics → Sources shows which pages bring installs. Needs the provider
-   token from App Store Connect's campaign link generator. Then extend
-   `generate-app-store-qr.py` and `APP_STORE` to carry the same tags, the way
-   Play links carry `referrer`.
-5. **In-App Events.** Snack Haul's Winter Haul season and the Christmas reading
-   content suit App Store In-App Events, which show on the listing and in
-   search. They need event artwork (Codex) and must be set up in App Store
-   Connect before mid-December.
-6. **App Store featuring nomination.** Nominate the apps through App Store
+4. **In-App Events.** The Brain Games and ABC Christmas events were submitted on
+   5 December. Read their results in the January review in the monorepo's
+   `docs/IOS-APP-STORE-GROWTH-PLAN.md`.
+5. **App Store featuring nomination.** Nominate the apps through App Store
    Connect, leading with Snack Haul's Winter Haul and the ABC Christmas books.
    Free and low effort; Mark submits.
-7. **Spelling has no iPad screenshots** on its App Store listing (the other
-   three do). Capture iPad frames and upload them with the next Spelling iOS
+6. **Spelling has no iPad screenshots** on its App Store listing (checked
+   again 18 December). Capture iPad frames and upload them with the next Spelling iOS
    version.
-8. **Newsletter for the other iOS apps.** After the Snack Haul email, one short
+7. **Newsletter for the other iOS apps.** After the Snack Haul email, one short
    note to Website Leads that Brain Games, ABC and Spelling are on iPhone and
    iPad.
 
 ### P3. Polish and later
 
-9. **One name per app.** Spelling is "Sentences & Spelling" on the website and
+8. **One name per app.** Spelling is "Sentences & Spelling" on the website and
    Play, but "Spelling & Sentence Games" on the App Store. ABC is "ABC Read" on
    Play. The app pages explain this; aligning the names would remove it.
-10. **Smart App Banner on arcade pages** that promote Brain Games (Hearts,
+9. **Smart App Banner on arcade pages** that promote Brain Games (Hearts,
     Spades, Pinball, Solitaire and others). Try it only after the 10 December
     arcade read, since it adds a bar above games children play in class.
-11. **Per-app "Live on" tags on the homepage cards** still say Google Play only
+10. **Per-app "Live on" tags on the homepage cards** still say Google Play only
     for the Android-only apps, which is correct; revisit each when its iOS
     version ships.
 

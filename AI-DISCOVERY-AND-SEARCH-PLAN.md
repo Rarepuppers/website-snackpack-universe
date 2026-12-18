@@ -12,9 +12,9 @@ Google accepted priority requests for these ten pages on 18 December, then repor
 - Guides: printable decodable readers, solitaire without ads, FreeCell without ads
 - Other: the Hop-Tart character page, the Atlas Strait of Malacca page
 
-Request next, in this order:
+The remaining 14 requests are scheduled on Mark's Mac in the Claude app for 19 and 20 December, in the evening Sydney time. Don't repeat them by hand. Progress is ticked off in `~/billing/monitor-history/gsc-index-requests.md`. Order:
 
-1. The [decodable guide](guides/free-printable-decodable-readers/) again, once its 18 December rewrite is live. It listed all 77 books and nearly copied `/read/`; it now covers phonics books only.
+1. The [decodable guide](guides/free-printable-decodable-readers/) again. Its 18 December rewrite is live ([PR 232](https://github.com/Rarepuppers/website-snackpack-universe/pull/232)). It listed all 77 books and nearly copied `/read/`; it now covers phonics books only.
 2. Atlas places: Cascade Range, Congo Basin, Antarctic Peninsula, Sargasso Sea, South Aral Sea, Great Zimbabwe, Lalibela, Nile Delta, Okavango. Then Joya de Cerén, Kilwa Kisiwani, Nan Madol and Sukhothai.
 
 Re-check the ten pages around 2 January. If Google crawls a page and still leaves it out, improve the page instead of requesting it again.

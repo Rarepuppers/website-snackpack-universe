@@ -2,6 +2,11 @@
 
 Cloudflare Pages serves production from main. See the [archive](archive/README.md) for earlier plans.
 
+## 2026-12-18 — Decodable guide and Thirteen on iPhone
+
+- [PR 232](https://github.com/Rarepuppers/website-snackpack-universe/pull/232) narrowed the printable decodable guide to phonics books and recorded the Google indexing check.
+- [PR 230](https://github.com/Rarepuppers/website-snackpack-universe/pull/230) offers Brain Games Vol. 1 to Thirteen players on iPhone and iPad.
+
 ## 2026-12-13 — Reads, games and discovery
 
 - `123afbda` added activity shortcuts, resource search, five printable collections in total, a permanent colouring gallery, two practice sheets and anonymous library events. The original 77 individual PDFs are intact.
