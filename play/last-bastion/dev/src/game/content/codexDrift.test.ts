@@ -30,7 +30,7 @@ function codexHas(prefix: string, id: string): boolean {
  * this list, never grow it.
  */
 const KNOWN_CODEX_GAPS = Object.freeze({
-  items: "the entire shop item economy has no codex section at all",
+
   shopProfiles: "the 7 themed liberation shops are undocumented",
   liberationNodes: "the liberation node type is undocumented",
   levelStatCards: "the level-up stat cards are undocumented",
@@ -79,11 +79,9 @@ describe("codex drift", () => {
     }
   });
 
-  it("records the item economy as a known, still-open documentation gap", () => {
-    // Deliberately asserts the gap still exists rather than pretending it does
-    // not: when someone authors the section this fails and the entry is removed.
-    expect(ITEM_CATALOG.length).toBeGreaterThan(0);
-    const documented = ITEM_CATALOG.filter((item) => CODEX.includes(`"${item.name}"`));
-    expect(documented.length, KNOWN_CODEX_GAPS.items).toBe(0);
+  it("documents each passive item with its current effect and base price",()=>{
+    for(const {id,name,description,rarity,basePrice,tags} of ITEM_CATALOG){
+      expect(CODEX).toContain(JSON.stringify({id,name,text:description,rarity,basePrice,tags,status:"live",glyph:"◇"}));
+    }
   });
 });

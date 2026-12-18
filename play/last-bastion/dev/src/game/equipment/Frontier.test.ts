@@ -1,0 +1,94 @@
+import { describe, it, expect } from "vitest";
+import { CombatSimulation, BOSS_KINDS, MINI_BOSS_KINDS } from "../combat/CombatSimulation";
+import { ELITE_KINDS } from "../combat/EliteCadence";
+import { dropWave } from "../combat/QuickDrop";
+import { ITEM_CATALOG } from "../content/itemCatalog";
+import { FRONTIER_IDS, WEAPON_CHEST_POOL, WEAPON_CATALOG } from "../content/weaponCatalog";
+import { links, kits, validRecord, talents, FieldArmoury } from "./FieldArmoury";
+import { weaponTilePresentation } from "../ui/WeaponTileFrames";
+import { expeditionBuildFromCombatSnapshot } from "../expedition/ExpeditionBuildSnapshot";
+import { LocalSaveStore } from "../save/LocalSaveStore";
+
+describe("Frontier",()=>{
+  it("keeps filler between 45 and 55 percent across seeds",()=>{
+    const elites=new Set();
+    for(let seed=0;seed<42;seed++){
+      const all=Array.from({length:10},(_,i)=>dropWave(i,seed).plans).flat();
+      const ratio=all.filter(p=>p.type==="scuttler"||p.type==="swarm-scuttler").length/all.length;
+      expect(ratio).toBeGreaterThanOrEqual(.45);
+      expect(ratio).toBeLessThanOrEqual(.55);
+      all.filter(p=>p.rank==="elite").forEach(p=>elites.add(p.eliteKind));
+    }
+    expect(elites.size).toBe(ELITE_KINDS.length);
+  });
+  it("rotates bosses and their attack variants over 42 runs",()=>{
+    const mid=new Set(),end=new Set();
+    for(let seed=0;seed<42;seed++){
+      for(const wave of [4,9]){
+        const sim=new CombatSimulation({quickDrop:true,seed});
+        sim["beginWave"](wave);
+        sim["updateWaveSpawns"](1);
+        const enemy=sim.snapshot().enemies.find(e=>e.rank===(wave===4?"mini-boss":"boss"))!;
+        (wave===4?mid:end).add(enemy.type+(enemy.mutation?"-alt":""));
+      }
+    }
+    expect(mid.size).toBe(MINI_BOSS_KINDS.length*2);
+    expect(end.size).toBe(BOSS_KINDS.length*2);
+  });
+  it("assigns a dedicated tile and a usable firing profile to each new weapon",()=>{
+    const tiles=new Set();
+    for(const id of FRONTIER_IDS){
+      expect(WEAPON_CHEST_POOL).toContain(id);
+      expect(WEAPON_CATALOG[id].projectileDamage).toBeGreaterThan(0);
+      expect(weaponTilePresentation(id).texture).toBe("frontier-tiles");
+      tiles.add(weaponTilePresentation(id).frame);
+    }
+    expect(tiles.size).toBe(16);
+    expect(links(["ice-pick","cold-snap","cryo-lance"],3)[0]?.grade).toBe(2);
+  });
+  it("draws all kits and equipment through actual field stock",()=>{
+    const items=new Set(),available=new Set();
+    const sim=new CombatSimulation({quickDrop:true,seed:13,startingScrap:500});
+    sim["openField"](true);
+    const c=sim.fieldCounter!,f=sim.field!;
+    for(let i=0;i<1800;i++){
+      c.stage=1+i%9;f.open(c);
+      expect(f.offers).toHaveLength(5);
+      for(const offer of f.offers){
+        if(offer?.item)items.add(offer.item);
+        if(offer?.kind==="kit")available.add(kits[offer.index]);
+      }
+    }
+    expect(items.size).toBe(ITEM_CATALOG.length);
+    expect(available.size).toBe(kits.length);
+  });
+  it("saves alternate kits and consumes each once",()=>{
+    const sim=new CombatSimulation({quickDrop:true,heroId:"medic",seed:13,startingScrap:500});
+    sim["openField"](true);
+    const f=sim.field!;
+    f.offers=[{kind:"kit",index:2,tier:1,price:12},{kind:"kit",index:3,tier:1,price:12}];
+    sim["fieldMenu"]();
+    expect(sim.chooseOption("buy-0")).toBe(true);
+    expect(sim.chooseOption("buy-1")).toBe(true);
+    const build=expeditionBuildFromCombatSnapshot(sim.snapshot());
+    const next=new CombatSimulation({heroId:"medic",fieldRules:true,startingBuild:build});
+    expect(next.field!.state.secondary).toBe("overcharge");
+    next.useReserveKit("secondary");
+    expect(next.field!.state.secondary).toBeUndefined();
+    expect(next.snapshot().activeBuffs.length).toBeGreaterThan(0);
+    expect(next.field!.state.primary).toBe("aegis");
+  });
+  it("saves discoveries once and survives reloading",()=>{
+    const data=new Map<string,string>();
+    const storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v)},removeItem:(k:string)=>{data.delete(k)}};
+    const store=new LocalSaveStore(storage);
+    store.recordDiscoveries(["cinder-fan","cinder-fan","rel-stone-drill"]);
+    expect(new LocalSaveStore(storage).load().progress.discoveries).toEqual(["cinder-fan","rel-stone-drill"]);
+  });
+  it("validates expanded ranks and rejects forged stock",()=>{
+    const f=new FieldArmoury("marine",5);
+    expect(talents).toHaveLength(55);
+    expect(validRecord({...f.state,locked:{kind:"item",item:"absent",tier:1,index:0,price:12}})).toBe(false);
+    expect(validRecord({...f.state,secondary:"unavailable"})).toBe(false);
+  });
+});

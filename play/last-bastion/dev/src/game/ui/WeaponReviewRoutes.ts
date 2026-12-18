@@ -6,6 +6,10 @@ import type { WeaponId } from "../content/weaponCatalog";
  * identities rather than maintaining three drifting fixture lists.
  */
 export const WEAPON_REVIEW_PAGES = Object.freeze({
+  "frontier-1": ["cinder-fan", "ice-pick", "fission-lance", "brood-dart"],
+  "frontier-2": ["cryo-mortar", "ion-net", "needle-storm", "bunker-buster"],
+  "frontier-3": ["wisp-battery", "pulse-driver", "caustic-shell", "cold-snap"],
+  "frontier-4": ["flechette-rail", "thunderhead", "sunray", "storm-chaser"],
   "core-1": ["scattergun", "patrol-blade", "bolt-carbine", "grenade-tube"],
   "core-2": ["arc-carbine", "bulwark-rotary-cannon", "injector-carbine", "bastion-service-rifle"],
   "special-1": ["marauder-ar", "event-horizon"],

@@ -1,4 +1,4 @@
-import {FieldArmoury, power, profiles, type Counter, type FieldRecord, type Action} from "../equipment/FieldArmoury";
+import {FieldArmoury, family, links, kits, power, profiles, type Counter, type FieldRecord, type Action} from "../equipment/FieldArmoury";
 import {dropArena, dropWave, quickDropDamage} from "./QuickDrop";
 import { restoreCarriedWeaponStash } from "../equipment/CarriedWeaponStash";
 import { QUICK_DROP_WAVES } from "../run/DailyDrop";
@@ -14,7 +14,7 @@ import {
   BASTION_SERVICE_RIFLE,
   shouldWeaponFire,
   WEAPON_CATALOG,
-  weaponPoolFor,
+  FRONTIER_IDS, weaponPoolFor,
   type WeaponId,
   type WeaponRuntimeStats,
 } from "../content/weaponCatalog";
@@ -827,7 +827,7 @@ export type CombatEvent =
     effect: InteractionEffect["type"];
     position: Vector2Data;
   }
-  | { type: "kit-activated"; position: Vector2Data; powerupType: "uranium-core-rounds" | "medkit" | "emp-charge" }
+  | { type: "kit-activated"; position: Vector2Data; powerupType: PowerupType }
   | { type: "warp-arrival"; position: Vector2Data }
   | { type: "ripper-sweep"; position: Vector2Data; direction: Vector2Data; reachMetres: number }
   | { type: "razor-scuttler-warning"; position: Vector2Data; direction: Vector2Data; eliteKind?: EliteKind }
@@ -876,7 +876,11 @@ export type CombatEvent =
   | { type: "supply-chest-opened"; position: Vector2Data }
   | { type: "supply-chest-destroyed"; position: Vector2Data };
 
+export type Mutation="vanguard"|"spines"|"mender"|"shield"|"venom"|"brood"|"rage"|"sniper"|"barrage"|"leech";
+const mutations:Mutation[]=["vanguard","spines","mender","shield","venom","brood","rage","sniper","barrage","leech"];
 export interface EnemySnapshot {
+  mutation?:Mutation;
+  mutationTimer?:number;
   id: number;
   type: EnemyType;
   position: Vector2Data;
@@ -1246,6 +1250,8 @@ export interface CombatRunMetricsSnapshot {
 }
 
 export interface EnemyState {
+  mutation?:Mutation;
+  mutationTimer?:number;
   id: number;
   type: EnemyType;
   position: Vector2Data;
@@ -2212,6 +2218,8 @@ export class CombatSimulation {
     return [...this.weaponInventory.rack.map(r=>r.tile),...this.weaponInventory.stash].filter(t=>t!==null);
   }
 
+  private skill(id:number){return this.field?.ranks[id]??0}
+  private wounded(){return this.playerHealth<this.playerMaxHealth*.5}
   private refreshField(adjust=true){
     const f=this.field!;
     const {hero,ranks:r,state:s}=f;
@@ -2220,22 +2228,34 @@ export class CombatSimulation {
     const bonus=(id:string)=>hero===id?open*profiles[hero][5]/100:0;
     const talent=(i:number)=>r[i]??0;
     const spec=(id:string)=>hero===id?talent(6):0;
-    this.fieldRate=1+bonus("marine")+bonus("assault")+.04*talent(1)+.06*spec("assault")+.05*s.modules[2]!;
-    this.fieldSpeed=1+bonus("scout")+.02*talent(4)+.06*spec("scout")+.04*s.modules[1]!;
-    this.fieldHealing=1+bonus("medic")+.1*talent(3)+.2*spec("medic");
-    this.fieldUltimate=1+bonus("tactician")+.06*talent(5)+.1*spec("marine")+.12*spec("tactician");
-    this.fieldDamage=1+.04*talent(0)+.10*talent(7)+.01*talent(9)+.05*s.modules[0]!;
-    this.fieldMagnet=1+.04*talent(4);
-    const factor=1+.05*talent(2)+.12*talent(8);
+    this.fieldRate=1+bonus("marine")+bonus("assault")+.04*talent(1)+.06*spec("assault")+.05*s.modules[2]!+.08*talent(16)+.04*talent(30)-.02*talent(32)-.05*talent(38);
+    this.fieldSpeed=1+bonus("scout")+.02*talent(4)+.06*spec("scout")+.04*s.modules[1]!+(open?.05*talent(45):0)+.04*talent(29)-.03*(talent(16)+talent(33))+(active.length<=2?.06*talent(26):0);
+    this.fieldHealing=1+bonus("medic")+.1*talent(3)+.2*spec("medic")+.08*talent(23);
+    this.fieldUltimate=1+bonus("tactician")+.06*talent(5)+.1*spec("marine")+.12*spec("tactician")+.03*talent(30)+.10*talent(31);
+    this.fieldDamage=1+.04*talent(0)+.10*talent(7)+.01*talent(9)+.05*s.modules[0]!-.02*talent(31)+(active.length<=2?.10*talent(19):active.length>=4?.08*talent(37):0);
+    this.fieldMagnet=1+.04*talent(4)+.2*talent(28);
+    const factor=1+.05*talent(2)+.12*talent(8)+.02*talent(23)+.09*talent(33)-.04*talent(39);
     if(adjust&&factor!==this.fieldHealth){
       this.playerMaxHealth=this.playerMaxHealth/this.fieldHealth*factor;
       this.playerHealth=Math.min(this.playerHealth,this.playerMaxHealth);
     }
     this.fieldHealth=factor;
+    const sets=links(active.map(t=>t.weaponId),this.weaponInventory.rack.length);
     const weapons=active.map((t,i)=>{
       const old=this.equippedWeapons.find(w=>w.instanceId===t.instanceId);
       const stats={...WEAPON_CATALOG[t.weaponId]};
-      const multiplier=power(hero,i,t.tier)*Math.pow(this.perkModifiers.mergeDamageMultiplier,t.tier-1);
+      const group=family(t.weaponId);
+      const grade=sets.find(s=>s.name===group)?.grade??0;
+      if(grade){
+        if(group==="Ballistic")stats.fireIntervalSeconds/=1+.05*grade;
+        if(group==="Explosive")stats.explosionRadiusMetres*=1+.12*grade;
+        if(group==="Melee")stats.rangeMetres*=1+.10*grade;
+        if(group==="Arc"&&stats.chainCount)stats.chainCount+=grade;
+      }
+      const multiplier=(1+(grade===2?.12:grade===1?.05:0))*power(hero,i,t.tier)*Math.pow(this.perkModifiers.mergeDamageMultiplier,t.tier-1);
+      stats.explosionRadiusMetres*=1+.12*talent(14)+.18*talent(32);
+      stats.projectileLifetimeSeconds*=1+.10*talent(15)+.15*talent(54);
+      stats.rangeMetres*=1+.10*talent(15)+.15*talent(54);
       stats.projectileDamage*=multiplier;
       stats.beamDamagePerSecond*=multiplier;
       return {instanceId:t.instanceId,weaponId:t.weaponId,stats,cooldownSeconds:old?.cooldownSeconds??0,
@@ -2252,6 +2272,10 @@ export class CombatSimulation {
     const c=this.fieldCounter={inventory:this.weaponInventory,cash:this.securedScrap,health:this.playerHealth,
       max:this.playerMaxHealth,kit:this.uraniumKitAvailable?"uranium":this.fieldKit,
       sale:this.perkModifiers.weaponSaleFraction,banned:this.shopBannedIds,shop,stage:this.waveIndex+1};
+    const counter:Counter=c;
+    counter.owned=this.ownedItemIds;
+    counter.buyItem=id=>{this.grantItem(id);counter.health=this.playerHealth};
+    c.kit=this.field!.state.primary??c.kit;
     this.specialistStock=[];
     if(shop&&this.expeditionEncounter){
       const profile=shopProfileById(this.expeditionEncounter.shopProfileId??DEFAULT_SHOP_PROFILE_ID);
@@ -2294,6 +2318,7 @@ export class CombatSimulation {
     this.securedScrap=c.cash;
     this.playerHealth=c.health;
     this.uraniumKitAvailable=c.kit==="uranium";
+    this.field!.state.primary=c.kit&&c.kit!=="medkit"&&c.kit!=="emp-charge"&&kits.includes(c.kit as PowerupType)?c.kit as PowerupType:undefined;
     this.fieldKit=c.kit==="medkit"||c.kit==="emp-charge"?c.kit:undefined;
     this.refreshField();
     c.max=this.playerMaxHealth;c.health=this.playerHealth;
@@ -2335,7 +2360,7 @@ export class CombatSimulation {
       weapon.cooldownSeconds = Math.max(0, weapon.cooldownSeconds - delta);
     }
     this.playerHurtCooldownSeconds = Math.max(0, this.playerHurtCooldownSeconds - delta);
-    this.ultimateCooldownRemainingSeconds = Math.max(0, this.ultimateCooldownRemainingSeconds - delta*this.fieldUltimate);
+    this.ultimateCooldownRemainingSeconds = Math.max(0, this.ultimateCooldownRemainingSeconds - delta*(this.fieldUltimate+(this.wounded()?.15*this.skill(35):0)));
     this.scoutSlipstreamRemainingSeconds = Math.max(0, this.scoutSlipstreamRemainingSeconds - delta);
     this.updateAssaultMomentum(delta);
     this.updateTacticianDesignations(delta);
@@ -2374,7 +2399,7 @@ export class CombatSimulation {
       if (hazardSlow < 1) {
         movementMultiplier *= resolveSlowedMultiplier(hazardSlow, this.defence.slowResistance);
       }
-      movementMultiplier *= this.moveSpeedMultiplier * this.levelSpeedMultiplier*this.fieldSpeed;
+      movementMultiplier *= this.moveSpeedMultiplier * this.levelSpeedMultiplier*(this.fieldSpeed+(this.wounded()?.05*this.skill(25):0));
       if (this.isBuffActive("adrenaline")) {
         movementMultiplier *= ADRENALINE_MOVE_MULTIPLIER;
       }
@@ -2388,7 +2413,8 @@ export class CombatSimulation {
     if (intent.ultimatePressed && this.ultimateCooldownRemainingSeconds <= 0) {
       this.fireUltimate();
     }
-    if (intent.kitPressed && this.fieldKit && (this.fieldKit !== "medkit" || this.playerHealth < this.playerMaxHealth)) {
+    if(intent.kitPressed&&this.field?.state.primary)this.useReserveKit("primary");
+    else if (intent.kitPressed && this.fieldKit && (this.fieldKit !== "medkit" || this.playerHealth < this.playerMaxHealth)) {
       const kit = this.fieldKit;
       this.fieldKit = undefined;
       this.applyPowerup(kit);
@@ -2417,7 +2443,7 @@ export class CombatSimulation {
       this.lastAimDirection = normalizeVector(intent.aim);
     }
 
-    const attackSpeed = this.currentAttackSpeedMultiplier();
+    const attackSpeed = this.currentAttackSpeedMultiplier()*(1+(this.wounded()?.12*this.skill(36):0));
     const siegeLoaderActive = this.isBuffActive("siege-loader");
     for (const weapon of this.equippedWeapons) {
       if (shouldWeaponFire(weapon.stats, this.autoFireEnabled, intent.fireHeld) && weapon.cooldownSeconds <= 0) {
@@ -3413,8 +3439,8 @@ export class CombatSimulation {
       this.defence.armour = plan.armour.nextArmour;
       this.appliedItemArmour = plan.armour.nextAppliedItemArmour;
     }
-    this.playerMaxHealth = plan.nextMaxHealth;
-    this.playerHealth = plan.nextHealth;
+    this.playerMaxHealth = plan.nextMaxHealth*this.fieldHealth;
+    this.playerHealth = Math.min(this.playerMaxHealth,plan.nextHealth);
   }
 
   private refreshRelicModifiers(): void {
@@ -3634,7 +3660,8 @@ export class CombatSimulation {
 
   /** Everything this run may still be offered, uniques included once earned. */
   private offerableWeapons(): readonly WeaponId[] {
-    return weaponPoolFor({ uniqueUnlocked: this.uniqueWeaponsUnlocked });
+    const pool=weaponPoolFor({uniqueUnlocked:this.uniqueWeaponsUnlocked});
+    return this.field?pool:pool.filter(id=>!FRONTIER_IDS.includes(id));
   }
 
   private preferredDraft?: WeaponId;
@@ -3813,7 +3840,7 @@ export class CombatSimulation {
         uniqueWeaponPriceMultiplier: SHOP_UNIQUE_WEAPON_PRICE_MULTIPLIER,
       }),
       ...buildItemScrapShopCandidates({
-        items: ITEM_CATALOG.filter((definition) => profileStocksItem(profile, definition)),
+        items: ITEM_CATALOG.filter((definition) => (this.field||!definition.id.startsWith("tech-"))&&profileStocksItem(profile, definition)),
         waveIndex: this.waveIndex,
         profilePriceMultiplier: profile.priceMultiplier,
       }),
@@ -4564,6 +4591,16 @@ export class CombatSimulation {
   }
 
   private fireUltimate(): void {
+    const extend=(id:number,type:PowerupType,seconds:number)=>{
+      const duration=this.skill(id)*seconds;
+      if(duration)this.activeBuffs.set(type,Math.max(duration,this.activeBuffs.get(type)??0));
+    };
+    extend(40,"overcharge",1.5);
+    if(this.skill(41))this.grantHealing(this.skill(41));
+    extend(43,"adrenaline",2);
+    extend(46,"siege-loader",2);
+    extend(49,"magnet-pulse",2);
+    extend(52,"hunter-optics",2);
     const ultimate = this.hero.ultimate;
     this.ultimateCooldownRemainingSeconds = ultimate.cooldownSeconds * this.transformationModifiers.ultimateCooldownMultiplier;
     if (this.hero.id === "tactician" && ultimate.coordinatedStrike) {
@@ -5029,8 +5066,9 @@ export class CombatSimulation {
   private weaponDamageMultiplier(stats: WeaponRuntimeStats): number {
     const melee = stats.attackPattern === "melee-sweep" || stats.attackPattern === "orbit-blade";
     const elemental = stats.damageType !== "physical";
-    return this.levelDamageMultiplier*this.fieldDamage
-      * (this.dropSeed === null ? 1 : (this.field?({marine:1.3,medic:.78,assault:1.04,scout:1.4,tactician:1.25})[this.hero.id]:quickDropDamage(this.hero.id)))
+    return this.levelDamageMultiplier*this.fieldDamage*(stats.weaponClass==="heavy"?1+.08*this.skill(47):1)
+      * (1+(melee?.12*this.skill(11):.08*this.skill(10))+(elemental?.09*this.skill(12)+.2*this.skill(38):0))
+      * (this.dropSeed === null ? 1 : (this.field?({marine:1.18,medic:.67,assault:.87,scout:1.4,tactician:1.13})[this.hero.id]:quickDropDamage(this.hero.id)))
       * (this.dropSeed !== null && stats.id === "arc-carbine" ? 1.5 : 1)
       * (1 + this.weaponProficiencies[stats.weaponClass] * 0.04)
       * this.berserkerDamageMultiplier()
@@ -5704,6 +5742,59 @@ export class CombatSimulation {
     }
   }
 
+  private mutate(id:number,mutation:Mutation){
+    const enemy=this.enemies.find(e=>e.id===id);
+    if(!enemy)return;
+    enemy.mutation=mutation;
+    enemy.mutationTimer=2.1+id%5*.25;
+    if(mutation==="shield")enemy.shield=enemy.maxShield=4;
+    if(mutation==="vanguard")enemy.movementSpeedMultiplier*=1.16;
+  }
+
+  private tickMutation(e:EnemyState,dt:number){
+    e.mutationTimer=(e.mutationTimer??4)-dt;
+    if(e.mutationTimer>0)return;
+    const ranked=e.rank==="boss"||e.rank==="mini-boss";
+    e.mutationTimer=ranked&&e.health<e.maxHealth*.45?3.8:5.6;
+    if(e.mutation==="mender"||e.mutation==="shield"){
+      let limit=4;
+      for(const ally of this.enemies){
+        if(ally===e||ally.dead||ally.rank==="boss"||ally.rank==="mini-boss"||distance(ally.position,e.position)>4)continue;
+        if(e.mutation==="shield"){ally.maxShield=Math.max(ally.maxShield,2);ally.shield=Math.max(ally.shield,2)}
+        else ally.health=Math.min(ally.maxHealth,ally.health+3);
+        if(!--limit)break;
+      }
+      return;
+    }
+    if(e.mutation==="brood"){
+      if(this.enemies.length<Math.min(this.waveLiveCap||60,60)&&distance(e.position,this.playerPosition)>3)
+        this.spawnEnemy("swarm-scuttler",{...e.position});
+      return;
+    }
+    if(e.mutation==="rage"||e.mutation==="vanguard"){
+      e.movementSpeedMultiplier=Math.min(1.9,e.movementSpeedMultiplier+.18);
+      e.damageMultiplier=Math.min(1.6,e.damageMultiplier+.08);
+      return;
+    }
+    if(e.mutation==="leech"){
+      if(distance(this.playerPosition,e.position)<3)e.health=Math.min(e.maxHealth,e.health+4);
+      return;
+    }
+    if(this.enemyProjectiles.length>=48||distance(this.playerPosition,e.position)<1.8)return;
+    const aim=Math.atan2(this.playerPosition.y-e.position.y,this.playerPosition.x-e.position.x);
+    const ring=e.mutation==="spines",acid=e.mutation==="venom";
+    const count=ring?8:e.mutation==="barrage"?5:1;
+    const speed=e.mutation==="sniper"?11:acid?5:6;
+    for(let i=0;i<count;i++){
+      const angle=aim+(ring?2*Math.PI*i/count:.23*(i-(count-1)/2));
+      const velocity={x:Math.cos(angle)*speed,y:Math.sin(angle)*speed};
+      const seconds=acid?distance(this.playerPosition,e.position)/speed:1.6;
+      this.spawnHostileProjectile({type:acid?"slime-glob":"quill-spike",sourceEnemyId:e.id,position:{...e.position},velocity,
+        target:{x:e.position.x+velocity.x*seconds,y:e.position.y+velocity.y*seconds},remainingSeconds:seconds,
+        damage:ranked?1.5:1,createsPuddle:acid,puddleRadiusMetres:1.25,puddleDurationSeconds:2});
+    }
+  }
+
   private updateEnemies(deltaSeconds: number): void {
     for (const enemy of [...this.enemies]) {
       if (enemy.dead) {
@@ -5719,6 +5810,7 @@ export class CombatSimulation {
         continue;
       }
       if (this.isEnemyStunned(enemy)) continue;
+      if(enemy.mutation)this.tickMutation(enemy,deltaSeconds);
 
       enemy.attackCooldownSeconds = Math.max(0, enemy.attackCooldownSeconds - deltaSeconds);
       if (enemy.missWindowRemainingSeconds !== undefined && enemy.missWindowRemainingSeconds > 0) {
@@ -8895,6 +8987,7 @@ export class CombatSimulation {
    * description that is actually implementable.)
    */
   private damagePlayer(rawDamage: number, source: PlayerDamageSource = "generic"): void {
+    rawDamage*=1-(source==="contact"?.05*this.skill(20):source==="projectile"?.06*this.skill(21):0)-(this.wounded()?.08*this.skill(22):0);
     if (this.scenario === "density-capacity") return;
     if (source === "explosive") {
       rawDamage *= this.relicModifiers.selfExplosiveDamageMultiplier;
@@ -9054,6 +9147,15 @@ export class CombatSimulation {
     }
   }
 
+  useReserveKit(slot:"primary"|"secondary"){
+    const state=this.field?.state;
+    const type=state?.[slot];
+    if(!state||!type||this.status!=="combat"||this.decisionQueue.length)return;
+    delete state[slot];
+    this.applyPowerup(type);
+    this.frameEvents.push({type:"kit-activated",position:{...this.playerPosition},powerupType:type});
+  }
+
   private applyPowerup(type: PowerupType): void {
     if (type === "aegis") {
       this.playerShield += AEGIS_SHIELD_AMOUNT * this.supportEffectMultiplier;
@@ -9064,7 +9166,7 @@ export class CombatSimulation {
       // the overflow is now banked as bonus health instead. The event still
       // reports only genuine healing, so healing numbers stay honest.
       const healed = this.grantHealing(
-        MEDKIT_HEAL_AMOUNT * this.supportEffectMultiplier * this.transformationModifiers.healingReceivedMultiplier,
+        MEDKIT_HEAL_AMOUNT * (1+.15*(this.skill(24)+this.skill(51)))*this.supportEffectMultiplier * this.transformationModifiers.healingReceivedMultiplier,
       );
       if (healed > 0) {
         this.frameEvents.push({ type: "player-healed", position: { ...this.playerPosition }, amount: healed });
@@ -9235,6 +9337,11 @@ export class CombatSimulation {
     if(this.dropSeed !== null && sourceWeaponId==="injector-carbine" && (enemy.rank==="boss" || enemy.rank==="mini-boss")){
       rawDamage *= enemy.rank==="boss" ? 3.5 : 5;
     }
+    if(this.field&&sourceWeaponId){
+      if(enemy.health<.3*enemy.maxHealth)rawDamage*=1+.15*this.skill(13);
+      if(enemy.rank==="elite"||enemy.rank==="mini-boss"||enemy.rank==="boss")rawDamage*=1+.1*this.skill(18)+.16*this.skill(34);
+      if((this.skill(17)||this.skill(39))&&distance(enemy.position,this.playerPosition)<4)rawDamage*=1+.1*this.skill(17)+.20*this.skill(39);
+    }
     const shieldBefore = enemy.shield;
     const momentumMultiplier = this.assaultMomentumMultiplier(enemy.id, sourceWeaponId);
     const absorption = absorbWithShield(enemy.shield, rawDamage * resistanceMultiplier * momentumMultiplier);
@@ -9245,13 +9352,13 @@ export class CombatSimulation {
       enemy.flatDamageReduction,
     );
     // Sustained fighting overheats the Crusher's armour. Fast kills see no bonus.
-    if (this.dropSeed !== null && enemy.type === "siege-crusher") {
+    if (this.dropSeed !== null && enemy.rank === "mini-boss") {
       mitigated *= 1 + clamp((this.waveElapsedSeconds - 13) / 4, 0, 4);
     }
     if (enemy.type === "bastion-eater" && enemy.bastionEaterAction !== "recovery") {
       mitigated *= this.dropSeed !== null ? .65 : .35;
     }
-    if(this.dropSeed !== null && enemy.type==="bastion-eater"){
+    if(this.dropSeed !== null && enemy.rank==="boss"){
       // The outer shell damps sustained burst. Unspent capacity returns while dodging.
       const exposed = Math.min(mitigated,Math.max(0,48-this.bossBurstRemaining));
       this.bossBurstRemaining += exposed;
@@ -9562,6 +9669,13 @@ export class CombatSimulation {
       }
     }
     this.runKills += 1;
+    if(this.field){
+      if(this.runKills%10===0)this.ultimateCooldownRemainingSeconds=Math.max(0,this.ultimateCooldownRemainingSeconds-.6*this.skill(42)-.5*this.skill(53));
+      if(this.runKills%15===0){
+        this.ultimateCooldownRemainingSeconds=Math.max(0,this.ultimateCooldownRemainingSeconds-this.skill(48));
+        if(this.skill(50))this.grantHealing(.5*this.skill(50));
+      }
+    }
     this.itemEffectKillCount += 1;
     this.fireItemEffects("on-kill");
     if (enemy.rank === "elite") this.runEliteKills += 1;
@@ -9699,7 +9813,7 @@ export class CombatSimulation {
       * (source === "ordinary-drop" || source === "specialist-defeat" ? this.rewardScale : 1)
       * this.relicModifiers.scrapMultiplier
       * this.upgradeScrapMultiplier
-      * (1 + this.playerStats.harvestingPercent / 100);
+      * (1 + this.playerStats.harvestingPercent / 100+.08*this.skill(27)+.10*this.skill(44));
     this.dropScrapCarry += reward;
     const scaled = this.dropSeed !== null ? Math.floor(this.dropScrapCarry) : reward;
     this.dropScrapCarry = this.dropSeed !== null ? this.dropScrapCarry-scaled : 0;
@@ -9761,13 +9875,23 @@ export class CombatSimulation {
       }
       const spawn = this.spawnQueue.shift()!;
       if (spawn.rank === "elite") {
-        this.spawnElite(spawn.eliteKind ?? "carapace-scuttler");
+        const id=this.spawnElite(spawn.eliteKind ?? "carapace-scuttler");
+        if(this.dropSeed!==null&&this.waveIndex>=5)this.mutate(id,mutations[((this.dropSeed>>>0)+id)%mutations.length]!);
       } else if (spawn.rank === "mini-boss") {
-        this.spawnMiniBoss(this.dropSeed !== null ? "siege-crusher" : this.pickMiniBoss());
+        const id=this.spawnMiniBoss(this.dropSeed !== null ? MINI_BOSS_KINDS[(this.dropSeed>>>0)%MINI_BOSS_KINDS.length]! : this.pickMiniBoss());
+        if(this.dropSeed!==null&&(this.dropSeed>>>0)%14>=7)this.mutate(id,((this.dropSeed>>>0)%2)?"spines":"barrage");
       } else if (spawn.rank === "boss") {
-        this.spawnBastionEater();
+        if(this.dropSeed===null)this.spawnBastionEater();
+        else {
+          const slot=Math.floor((this.dropSeed>>>0)/7)%BOSS_KINDS.length;
+          const id=this.spawnBoss(BOSS_KINDS[slot]!);
+          if((this.dropSeed>>>0)%42>=21)this.mutate(id,(["spines","barrage","venom"] as const)[slot]!);
+        }
       } else {
-        this.spawnEnemy(spawn.type);
+        const id=this.spawnEnemy(spawn.type);
+        if(this.dropSeed!==null&&this.waveIndex>=2&&id%7===0&&["infected-survivor","swarm-scuttler","scuttler","razor-scuttler"].includes(spawn.type)){
+          this.mutate(id,mutations[((this.dropSeed>>>0)+Math.floor(id/7))%mutations.length]!);
+        }
       }
       this.recordDensitySpawn(spawn);
     }
@@ -9952,7 +10076,7 @@ export class CombatSimulation {
     // `beginExpeditionWave`; both must fire or the trigger works in one mode
     // and silently not the other.
     this.lowHealthEffectSpentThisWave = false;
-    const drop = this.dropSeed === null ? null : dropWave(index);
+    const drop = this.dropSeed === null ? null : dropWave(index,this.dropSeed);
     const wave = drop ?? buildDensityWave(index);
     this.rewardScale = drop?.rewardScale ?? 1;
     if (this.dropSeed !== null && index > 0 && index % 3 === 0) {
@@ -10130,6 +10254,11 @@ export class CombatSimulation {
     const id = this.spawnEnemy(kind, position);
     const boss = this.enemies.find((enemy) => enemy.id === id)!;
     boss.rank = "boss";
+    if(this.dropSeed!==null&&kind!=="bastion-eater"){
+      boss.health=boss.maxHealth=1720;
+      boss.movementSpeedMultiplier*=1.12;
+      boss.damageMultiplier*=1.14;
+    }
     if (kind === "bastion-eater") {
       boss.bastionEaterPhase = "breach";
       boss.bastionEaterAction = "entrance";
@@ -10223,6 +10352,7 @@ export class CombatSimulation {
     const definition = ENEMY_CATALOG[enemy.type];
     return {
       id: enemy.id,
+      mutation:enemy.mutation,mutationTimer:enemy.mutationTimer,
       type: enemy.type,
       position: { ...enemy.position },
       health: enemy.health,

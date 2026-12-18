@@ -1,7 +1,8 @@
-import { WEAPON_CATALOG, type WeaponId } from "../content/weaponCatalog";
+import { FRONTIER_IDS, WEAPON_CATALOG, type WeaponId } from "../content/weaponCatalog";
 
 export interface WeaponTilePresentation {
   texture:
+    | "frontier-tiles"
     | "batch-i-weapon-tiles-v1"
     | "weapon-identity-atlas-68a-v1"
     | "weapon-identity-atlas-68b-v1"
@@ -48,6 +49,7 @@ export const WEAPON_BATCH_68C_FRAMES: Readonly<Partial<Record<WeaponId, number>>
 
 /** Dedicated tiles override Batch I without changing its stable eight-frame contract. */
 export function weaponTilePresentation(weaponId: WeaponId): WeaponTilePresentation {
+  if(FRONTIER_IDS.includes(weaponId))return {texture:"frontier-tiles",frame:FRONTIER_IDS.indexOf(weaponId)};
   if (weaponId === "marauder-ar") return { texture: "marauder-ar-tile-v1" };
   if (weaponId === "event-horizon") return { texture: "event-horizon-tile-v1" };
   const batch68AFrame = WEAPON_BATCH_68A_FRAMES[weaponId];
@@ -119,4 +121,38 @@ function placeholderFrameByPattern(weaponId: WeaponId): number {
     default:
       return stats.explosionRadiusMetres > 0 ? 3 : 7;
   }
+}
+
+// Draw at integer resolution, then rotate the completed silhouettes into the rack.
+export function installFrontierTiles(textures:Phaser.Textures.TextureManager){
+  if(textures.exists("frontier-tiles"))return;
+  const canvas=document.createElement("canvas");
+  canvas.width=64*FRONTIER_IDS.length;canvas.height=64;
+  const ctx=canvas.getContext("2d")!;
+  FRONTIER_IDS.forEach((id,i)=>{
+    const w=WEAPON_CATALOG[id];
+    const glow={fire:"#ff954f",shock:"#ffe077",cryo:"#77eaff",toxic:"#b0fc72",physical:"#c3cef2"}[w.damageType];
+    ctx.save();ctx.translate(i*64+32,32);ctx.rotate(-Math.PI/4);
+    const rect=(x:number,y:number,width:number,h:number,c:string)=>{ctx.fillStyle=c;ctx.fillRect(x,y,width,h)};
+    const barrels=w.attackPattern==="scatter"?3:w.projectileCount>1?2:1;
+    const length=w.rangeMetres>12?32:26;
+    const deep=w.explosionRadiusMetres?10:7;
+    const dark="#0a1421",steel="#526980",edge="#c0d4e3";
+    rect(-28,-6,15,14,dark);rect(-26,-4,13,8,steel);rect(-26,-4,12,2,edge);
+    rect(-16,4,10,15,dark);rect(-14,7,6,10,steel);rect(-14,12,6,2,glow);
+    rect(-2,5,10,10+(i%4),dark);rect(0,8,6,6,glow);
+    for(let b=0;b<barrels;b++){
+      const y=(b-(barrels-1)/2)*7-3;
+      rect(9,y,length-9,7,dark);rect(11,y+1,length-13,3,steel);
+      rect(14,y+1,length-16,1,edge);rect(length-5,y+1,3,5,glow);
+    }
+    rect(-19,-deep-2,34,deep*2+4,dark);rect(-17,-deep,30,deep*2,steel);
+    rect(-17,-deep,27,3,edge);rect(-11,-3,20,7,dark);
+    for(let j=0;j<=i%4;j++)rect(-9+j*5,-2,3,5,glow);
+    if(w.rangeMetres>10){rect(-12,-deep-9,17,8,dark);rect(-10,-deep-7,12,3,edge);rect(1,-deep-8,3,6,glow)}
+    if(w.homingTurnRateRadiansPerSecond){rect(-6,-14,16,7,dark);rect(-4,-13,12,4,glow)}
+    rect(9,-deep,3,deep*2,glow);ctx.restore();
+  });
+  const atlas=textures.addCanvas("frontier-tiles",canvas);
+  FRONTIER_IDS.forEach((_,i)=>atlas?.add(String(i),0,64*i,0,64,64));
 }

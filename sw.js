@@ -17,7 +17,7 @@ const CACHE = "snackpack-arcade-v80";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-18-field-armoury";
+const LAST_BASTION_RELEASE = "2026-12-18-frontier-1";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can
@@ -61,7 +61,6 @@ const LAST_BASTION_CORE = [
   "/play/last-bastion/game-assets/tactician-select-portrait-v1-1024x1536.js",
   "/play/last-bastion/game-assets/title-menu-backdrop-v1-3840x2160.js",
   "/play/last-bastion/game-assets/TransformationDecisionScene.js",
-  "/play/last-bastion/game-assets/upgradeCatalog.js",
   "/play/last-bastion/game-assets/WeaponReviewRoutes.js",
   "/play/last-bastion/game-assets/WeaponRingLayout.js",
   "/play/last-bastion/game-assets/WeaponTileFrames.js",

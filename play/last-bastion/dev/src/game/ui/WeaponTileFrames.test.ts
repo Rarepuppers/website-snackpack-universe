@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  HERO_STARTING_WEAPONS,
+  FRONTIER_IDS, HERO_STARTING_WEAPONS,
   UNIQUE_SLOT_WEAPONS,
   WEAPON_CATALOG,
   WEAPON_CHEST_POOL,
@@ -65,7 +65,7 @@ const EXPECTED_LEGACY_FRAME: Readonly<Record<string, number>> = {
 describe("canonical Batch I weapon tile mapping", () => {
   it("maps every Batch I weapon to one unique atlas frame", () => {
     const batchIIds = (Object.keys(WEAPON_CATALOG) as WeaponId[])
-      .filter((id) => !LEGACY_FALLBACK_WEAPON_IDS.includes(id) && !LEGACY_MELEE_FALLBACK_IDS.includes(id) && !STANDALONE_TILE_WEAPON_IDS.includes(id));
+      .filter((id) => !FRONTIER_IDS.includes(id) && !LEGACY_FALLBACK_WEAPON_IDS.includes(id) && !LEGACY_MELEE_FALLBACK_IDS.includes(id) && !STANDALONE_TILE_WEAPON_IDS.includes(id));
     const frames = batchIIds.map(canonicalWeaponTileFrame);
     expect(batchIIds).toHaveLength(8);
     expect(new Set(frames).size).toBe(8);

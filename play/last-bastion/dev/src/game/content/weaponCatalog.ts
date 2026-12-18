@@ -9,7 +9,8 @@ export type WeaponId = "bastion-service-rifle" | "marauder-ar" | "scattergun" | 
   // Added 8 Aug 2026 (content plan, weapon Tier 1). Each exists to close a
   // damage-type/pattern hole, not to raise the count: Fire had no ranged
   // projectile at all, Shock had no beam, and Toxic had no melee.
-  | "emberlance" | "storm-coil-beam" | "blight-scythe";
+  | "emberlance" | "storm-coil-beam" | "blight-scythe"
+  | "cinder-fan" | "ice-pick" | "fission-lance" | "brood-dart" | "cryo-mortar" | "ion-net" | "needle-storm" | "bunker-buster" | "wisp-battery" | "pulse-driver" | "caustic-shell" | "cold-snap" | "flechette-rail" | "thunderhead" | "sunray" | "storm-chaser";
 export type WeaponTargetingMode = "cursor" | "nearest-enemy";
 export type WeaponAttackPattern = "projectile" | "scatter" | "chain-projectile" | "melee-sweep" | "beam" | "orbit" | "orbit-blade" | "deployable";
 
@@ -782,6 +783,22 @@ export const WEAPON_CATALOG: Readonly<Record<WeaponId, Readonly<WeaponRuntimeSta
   emberlance: EMBERLANCE,
   "storm-coil-beam": STORM_COIL_BEAM,
   "blight-scythe": BLIGHT_SCYTHE,
+  "cinder-fan": Object.freeze({ ...SCATTERGUN, id:"cinder-fan", displayName:"Cinder Fan", description:"Wide incendiary cone for close swarms.", damageType:"fire", projectileCount:7, projectileDamage:0.9, fireIntervalSeconds:0.96, pierceCount:0, explosionRadiusMetres:0, chainCount:0, spreadRadians:0.16 }),
+  "ice-pick": Object.freeze({ ...BOLT_CARBINE, id:"ice-pick", displayName:"Ice Pick", description:"Piercing frost bolt that slows a column.", damageType:"cryo", projectileCount:1, projectileDamage:6, fireIntervalSeconds:0.76, pierceCount:3, explosionRadiusMetres:0, chainCount:0, spreadRadians:0 }),
+  "fission-lance": Object.freeze({ ...RAILSPIKE, id:"fission-lance", displayName:"Fission Lance", description:"A penetrating lance with a small blast on impact.", damageType:"fire", projectileCount:1, projectileDamage:13, fireIntervalSeconds:1.35, pierceCount:4, explosionRadiusMetres:0.65, chainCount:0, spreadRadians:0 }),
+  "brood-dart": Object.freeze({ ...SEEKER_SWARM, id:"brood-dart", displayName:"Brood Dart", description:"Two homing darts spread venom.", damageType:"toxic", projectileCount:2, projectileDamage:2.8, fireIntervalSeconds:0.74, pierceCount:0, explosionRadiusMetres:0, chainCount:0, spreadRadians:0.08 }),
+  "cryo-mortar": Object.freeze({ ...GRENADE_TUBE, id:"cryo-mortar", displayName:"Cryo Mortar", description:"A wide frost blast disrupts crowded lanes.", damageType:"cryo", projectileCount:1, projectileDamage:6.2, fireIntervalSeconds:1.62, pierceCount:0, explosionRadiusMetres:2.6, chainCount:0, spreadRadians:0 }),
+  "ion-net": Object.freeze({ ...ARC_CARBINE, id:"ion-net", displayName:"Ion Net", description:"Forked burst with two jumps per bolt.", damageType:"shock", projectileCount:2, projectileDamage:1.2, fireIntervalSeconds:0.82, pierceCount:0, explosionRadiusMetres:0, chainCount:2, spreadRadians:0.08 }),
+  "needle-storm": Object.freeze({ ...SCATTERGUN, id:"needle-storm", displayName:"Needle Storm", description:"Nine short needles punch through the front rank.", damageType:"toxic", projectileCount:9, projectileDamage:0.85, fireIntervalSeconds:1.15, pierceCount:1, explosionRadiusMetres:0, chainCount:0, spreadRadians:0.16 }),
+  "bunker-buster": Object.freeze({ ...GRENADE_TUBE, id:"bunker-buster", displayName:"Bunker Buster", description:"Heavy direct hit with concentrated splash.", damageType:"physical", projectileCount:1, projectileDamage:15, fireIntervalSeconds:1.8, pierceCount:0, explosionRadiusMetres:1.5, chainCount:0, spreadRadians:0 }),
+  "wisp-battery": Object.freeze({ ...SEEKER_SWARM, id:"wisp-battery", displayName:"Wisp Battery", description:"Homing sparks detonate on contact.", damageType:"fire", projectileCount:4, projectileDamage:1.9, fireIntervalSeconds:1.18, pierceCount:0, explosionRadiusMetres:0.45, chainCount:0, spreadRadians:0.08 }),
+  "pulse-driver": Object.freeze({ ...BOLT_CARBINE, id:"pulse-driver", displayName:"Pulse Driver", description:"A tight triple burst for lined-up targets.", damageType:"physical", projectileCount:3, projectileDamage:1.6, fireIntervalSeconds:0.48, pierceCount:1, explosionRadiusMetres:0, chainCount:0, spreadRadians:0.08 }),
+  "caustic-shell": Object.freeze({ ...GRENADE_TUBE, id:"caustic-shell", displayName:"Caustic Shell", description:"Quick poison shells cover a small area.", damageType:"toxic", projectileCount:1, projectileDamage:4.8, fireIntervalSeconds:1.05, pierceCount:0, explosionRadiusMetres:1.8, chainCount:0, spreadRadians:0 }),
+  "cold-snap": Object.freeze({ ...ARC_CARBINE, id:"cold-snap", displayName:"Cold Snap", description:"A freezing shot jumps between grouped enemies.", damageType:"cryo", projectileCount:1, projectileDamage:3.1, fireIntervalSeconds:0.83, pierceCount:0, explosionRadiusMetres:0, chainCount:3, spreadRadians:0 }),
+  "flechette-rail": Object.freeze({ ...RAILSPIKE, id:"flechette-rail", displayName:"Flechette Rail", description:"Twin sabot rounds pass through five targets.", damageType:"physical", projectileCount:2, projectileDamage:7, fireIntervalSeconds:1.5, pierceCount:5, explosionRadiusMetres:0, chainCount:0, spreadRadians:0.08 }),
+  "thunderhead": Object.freeze({ ...GRENADE_TUBE, id:"thunderhead", displayName:"Thunderhead", description:"Electric splash breaks up packs.", damageType:"shock", projectileCount:1, projectileDamage:7, fireIntervalSeconds:1.3, pierceCount:0, explosionRadiusMetres:2.1, chainCount:0, spreadRadians:0 }),
+  "sunray": Object.freeze({ ...BOLT_CARBINE, id:"sunray", displayName:"Sunray", description:"Rapid fire precision bolts ignite a single target.", damageType:"fire", projectileCount:1, projectileDamage:2.1, fireIntervalSeconds:0.22, pierceCount:0, explosionRadiusMetres:0, chainCount:0, spreadRadians:0 }),
+  "storm-chaser": Object.freeze({ ...SEEKER_SWARM, id:"storm-chaser", displayName:"Storm Chaser", description:"Homing arc missile pierces once before fading.", damageType:"shock", projectileCount:1, projectileDamage:4.6, fireIntervalSeconds:0.69, pierceCount:1, explosionRadiusMetres:0.7, chainCount:0, spreadRadians:0 }),
 });
 
 export const VERTICAL_SLICE_WEAPON_IDS: readonly WeaponId[] = Object.freeze([
@@ -796,7 +813,9 @@ export const VERTICAL_SLICE_WEAPON_IDS: readonly WeaponId[] = Object.freeze([
  * scrap shop's weapon line reads the same constant — so anything absent here is
  * unobtainable by any route.
  */
+export const FRONTIER_IDS: readonly WeaponId[]=Object.freeze(["cinder-fan", "ice-pick", "fission-lance", "brood-dart", "cryo-mortar", "ion-net", "needle-storm", "bunker-buster", "wisp-battery", "pulse-driver", "caustic-shell", "cold-snap", "flechette-rail", "thunderhead", "sunray", "storm-chaser"]);
 const LIVE_WEAPONS: readonly WeaponId[] = Object.freeze([
+  "cinder-fan", "ice-pick", "fission-lance", "brood-dart", "cryo-mortar", "ion-net", "needle-storm", "bunker-buster", "wisp-battery", "pulse-driver", "caustic-shell", "cold-snap", "flechette-rail", "thunderhead", "sunray", "storm-chaser",
   "bastion-service-rifle",
   "scattergun",
   "arc-carbine",

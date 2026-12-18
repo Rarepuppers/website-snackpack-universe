@@ -15,7 +15,7 @@ const projectileIds = ids.filter((id) => {
 describe("friendly projectile presentation", () => {
   it("makes an exhaustive decision for every weapon", () => {
     expect(Object.keys(PROJECTILE_PRESENTATIONS).sort()).toEqual([...ids].sort());
-    expect(projectileIds).toHaveLength(18);
+    expect(projectileIds).toHaveLength(34);
     for (const id of ids) {
       expect(PROJECTILE_PRESENTATIONS[id] !== null).toBe(projectileIds.includes(id));
     }

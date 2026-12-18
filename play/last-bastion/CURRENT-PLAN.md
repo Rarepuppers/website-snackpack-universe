@@ -4,6 +4,18 @@ Updated 18 December 2026. [Play the live browser release](https://www.snackpacku
 
 The three-act campaign and revised Quick Drop share one active work list. Keep Daily and existing Expedition saves on their own encounter rules.
 
+## Frontier content release · 18 December
+
+- **Armoury.** Five positions, two equipment draws alongside weapons and a kit, with existing lock and module rules. Field stock can draw every one of the 100 passive items and 12 kits. Medic starts with a second slot, others unlock it after four earned levels. Use F, left bumper or the on-screen kit button. Primary stays on the configured kit key.
+- **Builds.** 50 weapon entries include 47 in the common pool, one signature, one unique and one transformation weapon. Sixteen additional weapons use existing firing families, new illustrated tiles, varied projectile effects and synthesised cues. Sets grant +5% at two and +12% at four (three on Medic), with family-specific effects. 55 training definitions include 15 class choices. Relics now number 40 and artifacts 25.
+- **Encounters.** Quick Drop rotates seven mini-bosses, three final bosses and seven elite identities. Ten modifiers change combat within existing species. Alternate bosses have a second attack that accelerates as health drops. They share the original sprite and core AI. The base catalogue still has 20 regular enemies and eight supporting types. The two common scuttlers take 515–521 of 978 scheduled positions across 42 seeds, previously 713. Wave sizes and timing are unchanged.
+- **Discovery.** Press I and open Field guide. Discovery flags merge with account progress. Practice does not record them. Damage thresholds of 250, 1,000 and 2,500 per weapon in a run unlock mastery marks when the armoury records the build. Four seed-based objectives award cosmetic patches. The [codex](last-bastion-codex.html) includes searchable shop items. Regenerate that section with `node scripts/sync-field-codex.mjs` from dev after changing items.
+- **Validation.** 1,868 automated tests, 26 generated outputs checked. Final class tuning samples (200 cautious Veteran runs each, matching seeds, reusing unchanged classes) yielded 41 Marine, 55 Medic, 49 Assault, 52 Scout and 48 Tactician wins. The bot buys and trains automatically and does not assess choice quality or the secondary slot. With 56 live enemies at p95 the three frame p95s were 18.1, 17.6 and 17.6 ms. Browser checks covered shop purchases, family activation, inspection, desktop and narrow layouts and the 100-item codex.
+
+### Next playtest
+
+Check kit timing, rare and cursed gear, alternate boss telegraphs, controller inputs and account sync between physical devices. Check balance with human builds before further stat changes. New species with original character art, independent boss animation and music sets, additional pilots and endless mode are future content. This release expands existing enemy identities with variants.
+
 ## Field armoury · 18 December
 
 Quick Drop has nine breaks. Choose a talent with each earned skill point, save points for later, buy or lock stock, manage reserve gear and deploy. Press I during combat to inspect the rack. Select an occupied tile at a break to tune, merge, prioritise compatible weapons, store or sell. Tier II and III use 1.65× and 2.6× damage. Positions five through seven use 45%, 35% and 25% output. Two open mounts can contribute a class bonus.
