@@ -186,7 +186,7 @@ function renderHome() {
   $('go-endless').classList.toggle('locked', !endlessOpen);
   $('endless-sub').textContent = endlessOpen ? (save.endlessBest ? `Best ${save.endlessBest.toLocaleString()}` : 'Clear boards for a high score') : 'Full Game';
   $('go-full').hidden = !host || fullGame;
-  $('web-foot').hidden = !!host;
+  if ($('web-foot')) $('web-foot').hidden = !!host; // the app build removes it
 }
 
 function openWorld(id) {
