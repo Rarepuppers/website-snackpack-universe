@@ -1,21 +1,23 @@
 # SnackPack search and recommendations
 
-Updated 16 December 2026. See [staff picks](https://www.snackpackuniverse.com/guides/#picks) and the [app directory](https://www.snackpackuniverse.com/apps/).
+Updated 18 December 2026. See [staff picks](https://www.snackpackuniverse.com/guides/#picks) and the [app directory](https://www.snackpackuniverse.com/apps/).
 
-## Next check · 17 December
+## Google indexing · checked 18 December
 
-A one-time local follow-up is scheduled for 3 pm Sydney time. Inspect the six guides below in Google Search Console. Skip pages already indexed or confirmed in the priority queue. Request indexing for the rest and record each response. Google controls crawl timing and daily limits.
+All 509 sitemap pages and the 60 Atlas pages were inspected. 475 and 44 are indexed, including the six guides left over from 16 December. Most of the rest are PDFs and privacy pages, which can wait.
 
-| Guide | Status on 16 December |
-|---|---|
-| [Learning apps by age](guides/learning-apps-by-age/) | No priority confirmation |
-| [Offline games for flights](guides/offline-games-for-flights/) | No priority confirmation |
-| [Mobile physics games](guides/physics-games-for-mobile/) | Daily quota reached |
-| [Homeschool learning apps](guides/homeschool-learning-apps/) | Awaiting request |
-| [Family games](guides/family-games-to-play-together/) | Awaiting request |
-| [Quiet evening games](guides/quiet-evening-games/) | Awaiting request |
+Google accepted priority requests for these ten pages on 18 December, then reported the daily limit. Queue acceptance does not mean a page is indexed.
 
-Google confirmed priority requests for the original eight guides, Badgify, [ad-free games](guides/ad-free-mobile-games/) and [relaxing games](guides/relaxing-mobile-games/). Queue acceptance alone does not establish indexing.
+- Games: FreeCell, Checkers, Golf Solitaire, Header Hero, Flappy Snacky
+- Guides: printable decodable readers, solitaire without ads, FreeCell without ads
+- Other: the Hop-Tart character page, the Atlas Strait of Malacca page
+
+Request next, in this order:
+
+1. The [decodable guide](guides/free-printable-decodable-readers/) again, once its 18 December rewrite is live. It listed all 77 books and nearly copied `/read/`; it now covers phonics books only.
+2. Atlas places: Cascade Range, Congo Basin, Antarctic Peninsula, Sargasso Sea, South Aral Sea, Great Zimbabwe, Lalibela, Nile Delta, Okavango. Then Joya de Cerén, Kilwa Kisiwani, Nan Madol and Sukhothai.
+
+Re-check the ten pages around 2 January. If Google crawls a page and still leaves it out, improve the page instead of requesting it again.
 
 ## Published and verified
 
