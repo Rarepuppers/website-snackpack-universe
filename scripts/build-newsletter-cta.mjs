@@ -123,17 +123,6 @@ for (const slug of fs.readdirSync(appsDir).sort()) {
   if (!fs.existsSync(file)) continue;
   const original = fs.readFileSync(file, "utf8");
 
-  // The parking preview sends launch signups to the general homepage form.
-  if (slug === "good-luck-parking" && !original.includes(OPEN)) {
-    const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
-    const section = home.match(/<section id="newsletter">[\s\S]*?<\/section>/)?.[0];
-    if (!/<a\b[^>]*href="\/#newsletter"[^>]*>[^<]+<\/a>/.test(original) ||
-        !section?.includes(`action="${ACTION}"`) || !section.includes('name="GDPR_CONSENT"')) {
-      stale.push(`apps/${slug}/index.html: check launch link and homepage signup form`);
-    }
-    continue;
-  }
-
   if (appPagesWithoutSignup.has(slug)) {
     if (original.includes(OPEN)) stale.push(`apps/${slug}/index.html: unexpected newsletter signup`);
     continue;

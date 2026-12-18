@@ -48,18 +48,17 @@ Done:
   are public with the App Store link; Brain Games and ABC ask for ratings on
   iOS through `expo-store-review`, as Snack Haul and Spelling do.
 
+- Good Luck Parking's page has both store badges, QR codes, the Smart App Banner
+  and a directory listing (19 December).
+
 ## Remaining work, by priority
 
 ### P1. Do next
 
-1. **Good Luck Parking's page still says "Coming soon".** Both stores serve it
-   (checked 18 December) and its launch Shorts link to this page. Add the
-   App Store and Google Play badges, QR codes and Smart App Banner, and update
-   the titles, descriptions and app schema.
-2. **Add Google Play to the Snack Karts and Who's Hiding pages.** Both listings
+1. **Add Google Play to the Snack Karts and Who's Hiding pages.** Both listings
    are public and the pages link only to the App Store. Oven to Order's Play
    listing still returned 404 on 18 December, so leave that one.
-3. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
+2. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
    `APP_STORE`, run `node scripts/build-go-links.mjs`, generate its QR with
    `generate-app-store-qr.py`, then add the badge, QR, Smart App Banner and
    homepage iOS card, and raise the App Store count and
