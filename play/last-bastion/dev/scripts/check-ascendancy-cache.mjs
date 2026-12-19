@@ -34,7 +34,7 @@ try{
   assert.equal(await page.locator(".lb-book article").count(),72);
   await page.screenshot({path:"../.qa-runtime/asc-"+(live?"hosted":"local")+".png"});
   const files=await page.evaluate(async name=>(await (await caches.open(name)).keys()).map(r=>r.url.split("/").at(-1)),name);
-  for(const file of ["game.js","PrototypeScene.js","CombatSimulation.js","ascendancy-foundry.webp","ascendancy-brood.webp"])assert.ok(files.includes(file),file);
+  for(const file of ["game.js","PrototypeScene.js","CombatSimulation.js","reforged-arms-0.webp","reforged-brood.webp","reforged-suits.webp"])assert.ok(files.includes(file),file);
   console.log("Legends 72, cached files",files.length);
   assert.deepEqual(errors,[]);
 }finally{await browser?.close();host?.kill()}

@@ -1,3 +1,5 @@
+import {arms,cast} from "../content/Reforged";
+import {sectorFor,laySector} from "../rendering/ReforgedTerrain";
 import {contacts,evolutions} from "../content/Ascendancy";
 import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import {FieldPanel} from "../ui/FieldPanel";
@@ -347,6 +349,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
   private haptics!: CombatHaptics;
   private runOutcomeRecorded = false;
+  private rigUntil=0;
   private previousHeroState = "idle";
   private previousRunStatus = this.lastSnapshot.status;
   /** Dex counts accumulated this wave, flushed on wave change and run end. */
@@ -404,18 +407,21 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.useMarineArt && this.settings.suitArt==="vanguard" && this.simulation.field &&
       new URLSearchParams(location.search).get("helmet")!=="0") {
       this.suitRow=["marine","scout","assault","medic","tactician"].indexOf(this.simulation.snapshot().heroId);
-      assets.push(GAME_ASSETS["vanguard-suits"]);
+      assets.push(GAME_ASSETS["reforged-suits"]);
     }
     if(hd)assets.push(GAME_ASSETS["vanguard-bays"]);
-    if(this.simulation.field)assets.push(GAME_ASSETS["ascendancy-foundry"]);
+
+    if(this.simulation.field||this.useMarineArt){
+      for(const key of arms.slice(0,this.settings.effectQuality==="low"?1:4))assets.push(GAME_ASSETS[key]);
+    }
     if(this.useMarineArt){
       if(this.settings.effectQuality==="low")assets.push(GAME_ASSETS["ascendancy-contacts"]);
       else{
         const roster=new Set<string>([...initial,...plans].map(e=>e.type));
         if(encounter?.bossKind)roster.add(encounter.bossKind);
         if(encounter?.miniBossKind)roster.add(encounter.miniBossKind);
-        const required=contacts.filter(c=>encounter?roster.has(c.id):c.index<38||this.simulation.dropSeed!==null);
-        for(const key of new Set(required.map(c=>c.sheet)))assets.push(GAME_ASSETS[key]);
+        const required=contacts.filter(c=>encounter?roster.has(c.id):c.index<38||this.scenario==="density-capacity"||this.simulation.dropSeed!==null);
+        for(const key of new Set(required.map(c=>cast(c))))assets.push(GAME_ASSETS[key as keyof typeof GAME_ASSETS]);
       }
     }
     if (this.useMarineArt && this.simulation.dropSeed!==null) assets.push(GAME_ASSETS["vanguard-contacts"],GAME_ASSETS["vanguard-brood"]);
@@ -505,7 +511,7 @@ export class PrototypeScene extends Phaser.Scene {
       playerLayers.push(this.marineSprite);
       if (this.suitRow>=0) {
         for(const layer of [this.marineSprite,this.marineRimSprite]) {
-          layer?.setTexture("vanguard-suits",this.suitRow*8).setOrigin(.5).setDisplaySize(layer===this.marineSprite?90:96,layer===this.marineSprite?90:96);
+          layer?.setTexture("reforged-suits",this.suitRow*12).setOrigin(.5).setDisplaySize(layer===this.marineSprite?90:96,layer===this.marineSprite?90:96);
         }
       } else if (this.useMarineHelmet) {
         this.marineHelmetSprite = this.add.sprite(0, 0, heroHelmetAsset, 0);
@@ -674,7 +680,7 @@ export class PrototypeScene extends Phaser.Scene {
     }) as unknown as NonNullable<typeof this.menuKeys>;
     if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
       {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore);
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore,()=>this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled);
     this.decisionOverlay = new CombatDecisionOverlay(this, {
       keys: this.menuKeys,
       useMarineArt: this.useMarineArt,
@@ -1008,8 +1014,14 @@ export class PrototypeScene extends Phaser.Scene {
     if (plan.steps > 0) {
       this.scoreEncounter(snapshot);
       this.eventPresenter.play(snapshot.events);
+      let impacts=0;
       let collapses=0, resonance=false;
       for(const e of snapshot.events){
+        if(e.type==="kit-activated")this.rigUntil=this.time.now+192;
+        if((e.type==="enemy-hit"||e.type==="explosion")&&impacts++<2){
+          const element=e.type==="enemy-hit"?e.damageType:e.weaponId?WEAPON_CATALOG[e.weaponId].damageType:"fire";
+          this.burst(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,DAMAGE_TYPE_COLOURS[element],undefined,e.type==="explosion"?2:0.6);
+        }
         if((e.type==="explosion"||e.type==="weapon-fired")&&e.weaponId&&this.simulation.legendary.has(e.weaponId)&&!resonance&&this.time.now>this.nextResonance){
           this.nextResonance=this.time.now+145;
           resonance=true;
@@ -1018,10 +1030,11 @@ export class PrototypeScene extends Phaser.Scene {
         }
         if(e.type!=="enemy-defeated"||this.settings.reducedMotionEnabled||++collapses>4)continue;
         const clip=e.role===undefined?contactByType.get(e.enemyType)!:contacts[38+e.role]!;
-        if(!this.textures.exists(clip.sheet))continue;
+        if(!this.textures.exists(cast(clip)))continue;
+        this.burst(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,({physical:0xeda987,shock:0xb5b3ff,cryo:0x77dcff,fire:0xff6934,toxic:0x9cfd71})[e.element??"physical"]);
         const death=clip.clips[6]!;
         const size=(e.size??.4)*PIXELS_PER_METRE*3;
-        const body=this.add.image(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,clip.sheet,death.offset)
+        const body=this.add.image(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,cast(clip),death.offset)
           .setDisplaySize(size,size).setDepth(worldDepth(e.position.y)-1);
         if(e.element&&!this.settings.reducedFlashEnabled)body.setTint(({physical:0xeda987,shock:0xb5b3ff,cryo:0x77dcff,fire:0xff6934,toxic:0x9cfd71})[e.element]);
         this.tweens.add({targets:body,alpha:0,duration:death.length*50,
@@ -1155,7 +1168,9 @@ export class PrototypeScene extends Phaser.Scene {
       (this.simulation.dropSeed!==null && zone<2));
     const surface = deck ? {...theme, floorTexture:"vanguard-deck" as const, floorTileSpan:8, floorFrameCount:8,
       floorTint: zone===1 ? 0xb2ddff : 0xe6ecff} : theme;
-    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, surface, this.simulation.dropSeed !== null);
+    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, surface, this.simulation.dropSeed !== null,this.useMarineArt);
+    if(this.useMarineArt)laySector(this,sectorFor(theme.id,this.simulation.dropSeed===null?-1:zone),
+      arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE,!this.settings.reducedMotionEnabled);
     this.createFenceViews();
     this.zoneObjects = this.children.list.filter(obj=>!previous.has(obj));
     this.cameras.main.setBounds(0,0,arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE);
@@ -1375,11 +1390,11 @@ export class PrototypeScene extends Phaser.Scene {
       }
     }
 
-    const row = heroState === "evading" ? 2 : heroState === "moving" ? 1 : 0;
+    const row = heroState === "evading" || this.time.now<this.rigUntil ? 2 : heroState === "moving" ? 1 : 0;
     if (this.suitRow>=0) {
-      const stride = row===0 || this.settings.reducedMotionEnabled ? 0 : Math.floor(this.time.now/(row===2?48:86))%8;
+      const stride = row===0 || this.settings.reducedMotionEnabled ? 0 : row===2?8+Math.floor(this.time.now/48)%4:Math.floor(this.time.now/86)%8;
       const heading = Math.round(this.lastAimAngle/(Math.PI/4))*Math.PI/4 - Math.PI/2;
-      for (const layer of [this.marineSprite,this.marineRimSprite]) layer?.setFrame(this.suitRow*8+stride).setRotation(heading);
+      for (const layer of [this.marineSprite,this.marineRimSprite]) layer?.setFrame(this.suitRow*12+stride).setRotation(heading);
       return;
     }
     const frame = row * 4 + this.marineFacingColumn;
@@ -1408,7 +1423,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.fieldPanel?.destroy();
     this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
       {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore):undefined;
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore,()=>this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled):undefined;
     this.flushBestiary();
     this.lastSnapshot = this.simulation.snapshot();
     this.isPaused = false;
@@ -1987,7 +2002,9 @@ export class PrototypeScene extends Phaser.Scene {
         const assetId = weaponAssetId(weapon.weaponId);
         const eventHorizonTextureReady = this.textures.exists("event-horizon-v1");
         const bodyTextureReady = this.textures.exists(assetId);
-        view = this.textures.exists("ascendancy-foundry")
+        view = this.textures.exists(arms[0])
+          ? this.add.sprite(0,0,arms[0],evolutions[weapon.weaponId].frame).setDisplaySize(55,55)
+          : this.textures.exists("ascendancy-foundry")
           ? this.add.sprite(0,0,"ascendancy-foundry",evolutions[weapon.weaponId].frame).setDisplaySize(50,50)
           : weapon.weaponId === "event-horizon" && this.useMarineArt && eventHorizonTextureReady
           ? this.add.sprite(0, 0, "event-horizon-v1", 1).setDisplaySize(72, 72)
@@ -2017,11 +2034,17 @@ export class PrototypeScene extends Phaser.Scene {
         (playerPosition.x + slot.x) * PIXELS_PER_METRE,
         (playerPosition.y + slot.y) * PIXELS_PER_METRE,
       );
-      if(view instanceof Phaser.GameObjects.Sprite&&view.texture.key==="ascendancy-foundry"){
+      if(view instanceof Phaser.GameObjects.Sprite&&(view.texture.key==="ascendancy-foundry"||view.texture.key.startsWith("reforged-arms-"))){
         const spec=evolutions[weapon.weaponId];
         const frame=spec.frame+Number(weapon.stats.displayName===spec.name);
         if(view.frame.name!==String(frame))view.setFrame(frame);
         const t=this.settings.reducedMotionEnabled?0:Math.max(0,1-(this.time.now-(view.getData("firedAt")??-500))/170);
+        if(this.textures.exists(arms[0])){
+          const pose=t>.68?1:t>.37?2:t>0?3:0;
+          const key=this.textures.exists(arms[pose])?arms[pose]:arms[0];
+          if(view.texture.key!==key)view.setTexture(key,frame).setDisplaySize(55,55);
+        }
+        view.setData("flare",weaponColor(weapon.weaponId));
         const sweep=weapon.stats.attackPattern==="melee-sweep"?Math.sin(t*Math.PI)*.95:0;
         view.setRotation(this.lastAimAngle+.49+sweep);
         view.x-=Math.cos(this.lastAimAngle)*t*4;
@@ -2033,10 +2056,34 @@ export class PrototypeScene extends Phaser.Scene {
       } else if (view instanceof Phaser.GameObjects.Triangle) {
         view.setFillStyle(firing ? 0xffffff : weaponColor(weapon.weaponId));
       } else {
-        if (firing) view.setTint(0xffffff);
+        const tier=this.lastSnapshot.weaponInventory.rack.find(r=>r.tile?.weaponId===weapon.weaponId)?.tile?.tier??1;
+        if(tier>1&&tier<5)view.setTint(0xffffff,0xffffff,[0,0,0x88ffb5,0x85ccff,0xda92ff][tier]!,0xffffff);
         else view.clearTint();
       }
     });
+  }
+
+  private sparks: Phaser.GameObjects.Graphics[]=[];
+  private burst(x:number,y:number,color:number,angle?:number,spread=1){
+    if(this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled||this.performanceGovernor.snapshot().tier==="low")return;
+    let g=this.sparks.find(v=>!v.visible);
+    if(!g){
+      if(this.sparks.length>=12)return;
+      g=this.add.graphics();
+      this.sparks.push(g);
+      g.once("destroy",()=>{this.sparks=this.sparks.filter(v=>v!==g)});
+    }
+    g.clear().setVisible(true).setPosition(x,y).setAlpha(.86).setScale(.45).setDepth(85).setRotation(angle??0);
+    if(angle!==undefined){
+      g.fillStyle(color).fillTriangle(15,-5,39,0,15,5).fillStyle(0xfff5da).fillTriangle(12,-2,31,0,12,2);
+      g.fillStyle(0xe4b26a).fillRect(-4,12,5,2);
+    }else{
+      for(let i=0;i<9;i++){
+        const a=i*2.4,r=11+i*1.6,u=Math.cos(a),v=Math.sin(a);
+        g.lineStyle(i%3+1,color).lineBetween(u*r,v*r,u*(r+6),v*(r+6));
+      }
+    }
+    this.tweens.add({targets:g,scale:angle===undefined?1.5*spread:1,alpha:0,duration:angle===undefined?240:104,onComplete:()=>g.setVisible(false)});
   }
 
   private pulseWeapon(instanceId: number): void {
@@ -2045,8 +2092,10 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
 
+    if(weapon instanceof Phaser.GameObjects.Sprite&&weapon.texture.key.startsWith("reforged-arms-"))
+      this.burst(weapon.x,weapon.y,Number(weapon.getData("flare")),this.lastAimAngle);
     weapon.setData("firedAt",this.time.now);
-    if(this.settings.reducedMotionEnabled)return;
+    if(this.settings.reducedMotionEnabled||weapon instanceof Phaser.GameObjects.Sprite&&weapon.texture.key.startsWith("reforged-arms-"))return;
     const baseScaleX = Number(weapon.getData("weaponBaseScaleX")) || 1;
     const baseScaleY = Number(weapon.getData("weaponBaseScaleY")) || 1;
     weapon.setScale(baseScaleX * 1.08, baseScaleY * 1.18);
@@ -2161,7 +2210,7 @@ export class PrototypeScene extends Phaser.Scene {
       if (view instanceof Phaser.GameObjects.Sprite) {
         const role=enemy.broodIndex;
         const clip=role===undefined?contactByType.get(enemy.type)!:contacts[38+role]!;
-        const full=this.textures.exists(clip.sheet);
+        const full=this.textures.exists(cast(clip));
         if(!enemy.eliteKind&&(full||this.textures.exists("ascendancy-contacts"))){
           const windup=enemy.majorAttackWindup||(enemy.mutationTimer??2)<.8;
           const now=this.time.now;
@@ -2179,13 +2228,26 @@ export class PrototypeScene extends Phaser.Scene {
           view.setData("previousX",view.x).setData("previousY",view.y);
           const moving=dx*dx+dy*dy>.001;
           const mode=windup?2:since<245?3:since<460?4:enemy.recentDamageRemainingSeconds>2.12?5:moving?1:0;
+          if(enemy.rank==="boss"||enemy.rank==="mini-boss"){
+            const phase=enemy.health<enemy.maxHealth*.35?2:enemy.health<enemy.maxHealth*.68?1:0;
+            const color=[0x65efcd,0xffb549,0xff6559][phase]!;
+            if(phase&&view.getData("siegePhase")!==phase)this.burst(view.x,view.y,color,undefined,2);
+            view.setData("siegePhase",phase);
+            const layer=this.mutationLayer??=this.add.graphics().setDepth(1800);
+            const count=3+clip.index%5,r=enemy.radiusMetres*PIXELS_PER_METRE*1.24;
+            for(let j=0;j<count;j++){
+              const a=Math.PI*2*j/count+(this.settings.reducedMotionEnabled?0:now*(phase+1)*.00032);
+              const x=view.x+Math.cos(a)*r,y=view.y+Math.sin(a)*r;
+              layer.lineStyle(2+phase,color,.8).lineBetween(x,y,x+Math.cos(a)*5,y+Math.sin(a)*5);
+            }
+          }
           const pose=clip.clips[mode]!;
           const tick=this.settings.reducedMotionEnabled?0:Math.floor((mode===3?since:mode===4?since-245:now+enemy.id*71)/
             (mode===3||mode===4?220/pose.length:enemy.health<enemy.maxHealth*.4?60:86));
           const frame=full?pose.offset+tick%pose.length:clip.index*8+(windup?4+tick%2:tick%4);
           const dir=enemy.lockedAim??(moving&&mode===1?{x:dx,y:dy}:{x:playerPosition.x-enemy.position.x,y:playerPosition.y-enemy.position.y});
           const size=enemy.radiusMetres*PIXELS_PER_METRE*3;
-          view.setTexture(full?clip.sheet:"ascendancy-contacts",frame).setOrigin(.5).setDisplaySize(size,size)
+          view.setTexture(full?cast(clip):"ascendancy-contacts",frame).setOrigin(.5).setDisplaySize(size,size)
             .setAlpha((role===1||role===13)&&windup?.32:enemy.riftStalkerPhase==="warp"?.12:enemy.riftStalkerPhase==="cloak"?.38:1)
             .setRotation(Math.atan2(dir.y,dir.x)-Math.PI/2);
         }else if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
@@ -3289,9 +3351,9 @@ export class PrototypeScene extends Phaser.Scene {
       let view = this.deployableViews.get(unit.id);
       if (!view) {
         view = this.add.container(0, 0).setDepth(610);
-        if(this.textures.exists("ascendancy-foundry")){
+        if(this.textures.exists(arms[0])||this.textures.exists("ascendancy-foundry")){
           const frame=evolutions[unit.weaponId].frame+Number(this.simulation.legendary.has(unit.weaponId));
-          view.add(this.add.image(0,0,"ascendancy-foundry",frame).setDisplaySize(39,39));
+          view.add(this.add.image(0,0,this.textures.exists(arms[0])?arms[0]:"ascendancy-foundry",frame).setDisplaySize(39,39));
         }else if (unit.kind === "auxiliary-drone") {
           view.add([
             this.add.circle(0, 0, 8, 0x183c46).setStrokeStyle(2, 0x68e4e8),
@@ -3396,6 +3458,15 @@ export class PrototypeScene extends Phaser.Scene {
       if (trailLength > 0) {
         const trailEndX = view.x - Math.cos(projectile.rotationRadians) * trailLength;
         const trailEndY = view.y - Math.sin(projectile.rotationRadians) * trailLength;
+        if(!this.settings.reducedFlashEnabled&&this.settings.effectQuality!=="low"){
+          const element=WEAPON_CATALOG[projectile.weaponId].damageType;
+          const layer=this.projectileTrailLayer,x=trailEndX,y=trailEndY;
+          const color=DAMAGE_TYPE_COLOURS[element];
+          if(element==="shock")layer.lineStyle(1,color,.86).lineBetween(x,y,view.x+4,view.y-4).lineBetween(view.x+4,view.y-4,view.x,view.y);
+          if(element==="cryo")layer.fillStyle(color,.72).fillTriangle(x-3,y,x,y-4,x+3,y+2);
+          if(element==="fire")layer.fillStyle(color,.4).fillCircle(x,y,4).fillStyle(0xffefae,.86).fillCircle(x,y,2);
+          if(element==="toxic")layer.lineStyle(1,color,.72).strokeCircle(x,y,3).strokeCircle(x+4,y+4,1);
+        }
         this.projectileTrailLayer.lineStyle(4, projectileHaloColor(projectile.weaponId), 0.58)
           .lineBetween(trailEndX, trailEndY, view.x, view.y)
           .lineStyle(2, weaponColor(projectile.weaponId), 0.78)

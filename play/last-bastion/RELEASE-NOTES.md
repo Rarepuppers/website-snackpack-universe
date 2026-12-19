@@ -1,5 +1,14 @@
 # Last Bastion · Release notes
 
+## Reforged · 19 December 2026
+
+- Inspect all 72 weapons in the Field Armoury to see their firing motion and compare the Tier V evolution. The new artwork covers 144 standard and legendary forms.
+- Watch for moving armour, exposed cores and changing phase markers on bosses. All five pilots have new rigs for movement, evasions and kit use.
+- Eight floor families add lit walls, grates, ice fractures, growths and wreckage. Existing movement boundaries and hazard rules stay in place.
+- Open the Field Guide to browse the new 38-entry Bestiary, 16 specialist portraits and ten pre-drop perks. Item emblems indicate their family and rarity.
+- For slower machines, try **Display → Combat resolution → 540p**. Low effects uses compact enemy animation and static weapon art. Reduced motion and reduced flash disable the animated inspection.
+- Continue existing guest and account progress. This update keeps the Ascendancy save format, Daily rules and Expedition paths.
+
 ## Ascendancy · 19 December 2026
 
 Press **I** during Quick Drop and choose a weapon to preview its Tier V ability. In the Field Armoury, merge two matching Tier IV weapons or buy the final Tune. Open **Field guide → Legends** to see which evolutions you have collected. Drone Controller unlocks a companion at rank III.

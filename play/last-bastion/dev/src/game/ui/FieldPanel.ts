@@ -1,3 +1,8 @@
+import {insignia} from "./ReforgedIcons";
+import {contacts} from "../content/Ascendancy";
+import {ENEMY_CATALOG} from "../content/enemyCatalog";
+import {PERK_CATALOG} from "../perks/perkCatalog";
+import {arms,cast} from "../content/Reforged";
 import type {LocalSaveStore} from "../save/LocalSaveStore";
 import {RELIC_CATALOG, ARTIFACT_CATALOG} from "../content/relicCatalog";
 import {brood} from "../combat/VanguardBrood";
@@ -25,7 +30,7 @@ export class FieldPanel {
   private lastExtra="";
   private bumper=false;
   private keyF=true;
-  constructor(private sim:CombatSimulation,private textures:Phaser.Textures.TextureManager,private sound:(id?:WeaponId)=>void,private canInspect:()=>boolean,private save?:LocalSaveStore){
+  constructor(private sim:CombatSimulation,private textures:Phaser.Textures.TextureManager,private sound:(id?:WeaponId)=>void,private canInspect:()=>boolean,private save?:LocalSaveStore,private still=()=>false){
     this.keyF=!Object.values(save?.load().controls.keyboard??{}).includes("KeyF");
     this.extra.className="lb-extra";
     this.extra.hidden=true;
@@ -160,12 +165,25 @@ export class FieldPanel {
         goals.map(g=>({id:"patch-"+g.id,name:g.name,description:g.goal+" during the matching Quick Drop assignment."})),
         talents.map(([name,description],i)=>({id:"talent-"+i,name,description:i>=55?"Hybrid · "+description:i>=40?schools[Math.floor((i-40)/3)]+" · "+description:description})),
         brood.map(([name,description],i)=>({name,description:description+" · Career "+(saved?.progress.bestiary["brood-"+i]?.seen??0)+" seen / "+(saved?.progress.bestiary["brood-"+i]?.kills??0)+" killed · This run "+this.sim.encounters[i]+" seen / "+this.sim.defeats[i]+" killed",id:"brood-"+i})),
-        Object.values(guns).map(g=>({id:"legend-"+g.id,name:legend(g.id),description:g.displayName+" · "+evolutions[g.id].ability}))
+        Object.values(guns).map(g=>({id:"legend-"+g.id,name:legend(g.id),description:g.displayName+" · "+evolutions[g.id].ability})),
+        Object.values(ENEMY_CATALOG).map(e=>({id:e.id,name:e.id.replaceAll("-"," ").replace(/\b\w/g,c=>c.toUpperCase()),
+          description:e.maxHealth+" base HP · "+e.armour+" armour · "+e.contactDamage+" contact damage"})),
+        PERK_CATALOG.map(p=>({id:p.id,name:p.name,description:p.description+" · "+p.unlockText}))
       ];
+      const portrait=(id:string,name:string,i:number)=>{
+        if(this.category===0||this.category===8)return '<img alt="" src="'+this.icon(id.replace("legend-","") as WeaponId,this.category===8)+'">';
+        if(this.category===7||this.category===9){
+          const clip=contacts[i+(this.category===7?38:0)]!;
+          const full=this.textures.exists(cast(clip));
+          const key=full?cast(clip):"ascendancy-contacts";
+          if(this.textures.exists(key))return '<img alt="" src="'+this.textures.getBase64(key,full?clip.clips[0]!.offset:clip.index*8)+'">';
+        }
+        return insignia(this.category===1?id:name,this.category===1?ITEM_CATALOG[i]?.rarity:undefined);
+      };
       const rows=pages[this.category]!;
-      this.panel.innerHTML='<main><header><h2>Field guide</h2><strong>'+(this.category===7?"16 threats":rows.filter(r=>seen.has(r.id)).length+' / '+rows.length+' acquired')+'</strong></header><div class="lb-scroll"><div class="lb-line">'+
-        ["Weapons","Items","Kits","Relics","Artifacts","Patches","Training","Threats","Legends"].map((name,i)=>button("tab-"+i,name,i===this.category)).join("")+
-        '</div><div class="lb-book">'+rows.map(r=>'<article>'+(this.category===8||this.category===0?'<img style="float:left;width:5em" alt="" src="'+this.icon(r.id.replace("legend-","") as WeaponId,this.category===8)+'">':"")+'<b>'+(this.category===7?"":seen.has(r.id)?"◆ ":"◇ ")+r.name+'</b><small>'+r.description+'</small></article>').join("")+
+      this.panel.innerHTML='<main><header><h2>Field guide</h2><strong>'+(this.category===9?"38 contacts":this.category===10?"10 perks":this.category===7?"16 threats":rows.filter(r=>seen.has(r.id)).length+' / '+rows.length+' acquired')+'</strong></header><div class="lb-scroll"><div class="lb-line">'+
+        ["Weapons","Items","Kits","Relics","Artifacts","Patches","Training","Threats","Legends","Bestiary","Perks"].map((name,i)=>button("tab-"+i,name,i===this.category)).join("")+
+        '</div><div class="lb-book">'+rows.map((r,i)=>'<article>'+portrait(r.id,r.name,i)+'<b>'+([7,9,10].includes(this.category)?"":seen.has(r.id)?"◆ ":"◇ ")+r.name+'</b><small>'+r.description+'</small></article>').join("")+
         '</div></div><footer>◆ Collected · Mastery at 250, 1,000 and 2,500 damage per run'+button("cancel","Back")+'</footer></main>';
       this.panel.querySelector<HTMLButtonElement>("button:enabled")?.focus();return;
     }
@@ -177,19 +195,10 @@ export class FieldPanel {
     };
     const badge=(a:Action)=>{
       if(a.icon)return icon(a.icon);
-      if(!a.id.startsWith("buy-"))return "";
+      if(!a.id.startsWith("buy-"))return a.id.startsWith("learn-")?insignia(a.name):"";
       const o=f.offers[Number(a.id.slice(4))]!;
       const passive=o.item?itemById(o.item):undefined;
-      if(passive){
-        const symbols={offence:"M5 32 27 10l7 1-1 7L11 36ZM10 20l12 12",defence:"M20 3 34 9v11Q31 31 20 37 9 31 6 20V9ZM20 5V34",
-          sustain:"M15 4h10v11h11v10H25v11H15V25H4V15h11Z",mobility:"M7 30 20 17 33 30M7 19 20 6 33 19",
-          economy:"M20 3 36 20 20 37 4 20ZM12 20h16M20 12v16",risk:"M20 4 37 34H3ZM20 14v10M20 28v3"};
-        const shape=passive.tags.find(t=>Object.hasOwn(symbols,t)) as keyof typeof symbols|undefined;
-        return '<svg aria-hidden="true" viewBox="0 0 40 40" style="stroke:'+({common:"#b3cadf",uncommon:"#76e8a9",rare:"#74b9ff",legendary:"#ffcd64",cursed:"#ff7f9c"})[passive.rarity]+'"><path d="'+symbols[shape??"offence"]+'"/></svg>';
-      }
-      const path=o.kind==="kit"?(o.index?"M23 3 9 23h10l-2 14 14-22H21Z":"M15 5h10v10h10v10H25v10H15V25H5V15h10Z"):
-        ["M4 20h10m12 0h10M20 4v10m0 12v10M8 20a12 12 0 1 1 24 0 12 12 0 1 1-24 0","M6 24 20 10l14 14M6 34l14-14 14 14","M7 7l12 13L7 33m14-26 12 13-12 13"][o.index];
-      return '<svg aria-hidden="true" viewBox="0 0 40 40"><path d="'+path+'"/></svg>';
+      return insignia(passive?.id??a.name,passive?.rarity);
     };
     const owned=[...inv.rack.map(r=>r.tile),...inv.stash];
     const card=(a:Action)=>button(a.id,badge(a)+'<b>'+a.name+'</b><small>'+a.description+(a.icon?" · "+(seen.has("legend-"+a.icon)?"◆ ":"◇ ")+legend(a.icon)+(owned.some(t=>t?.weaponId===a.icon&&t?.tier===f.offers[Number(a.id.slice(4))]?.tier)?" · Pair":""):"")+'</small>'+(a.cost?'<strong>'+a.cost+' SCR</strong>':""),!a.affordable);
@@ -216,7 +225,7 @@ export class FieldPanel {
     const dossier=(id:WeaponId,mount:number)=>{
       const g=guns[id],record=saved?.progress.weapons?.[id];
       const focus=g.attackPattern==="melee-sweep"||g.attackPattern==="orbit-blade"?"Melee damage":g.damageType==="physical"?"Ranged damage":"Elemental damage";
-      return '<div class="lb-demo">'+icon(id,gun?.id===id?tile?.tier:1)+'</div><small>'+family(id)+' · '+g.damageType+' · '+g.rangeMetres+' m · '+(1/Math.max(.01,g.fireIntervalSeconds)).toFixed(1)+' attacks/s · Pierce '+g.pierceCount+
+      return '<div class="lb-demo">'+(!this.still()&&this.textures.exists(arms[3])?arms.map((_,i)=>'<img style="--pose:'+i+'" alt="" src="'+this.icon(id,gun?.id===id&&tile?.tier===5,i)+'">').join(""):icon(id,gun?.id===id?tile?.tier:1))+'</div><small>'+family(id)+' · '+g.damageType+' · '+g.rangeMetres+' m · '+(1/Math.max(.01,g.fireIntervalSeconds)).toFixed(1)+' attacks/s · Pierce '+g.pierceCount+
         '<br>Build focus · '+focus+'<br>Mount power I–V · '+[1,2,3,4,5].map(t=>Math.round(power(f.hero,mount,t)*100)+"%").join(" / ")+
         '<br>Career · '+(record?.kills??0)+' kills · '+(record?.victories??0)+' wins · Tier '+(record?.tier??"–")+' · Best damage '+(record?.bestDamage??0)+'</small>';
     };
@@ -228,7 +237,8 @@ export class FieldPanel {
     const incoming=Object.entries(snap.runMetrics.damageTakenBySource).filter(([,n])=>n>0).map(([id,n])=>id+" "+Math.ceil(n)).join(" / ");
     const next=this.sim.dropSeed!==null||new URLSearchParams(location.search).has("daily")?(snap.waveNumber===9?"FINAL BOSS":"WAVE "+(snap.waveNumber+1)+(snap.waveNumber===4?" · MINI-BOSS":snap.waveNumber>=6?" · SWARM":"")):"EXPEDITION";
     const scroll=this.panel.querySelector(".lb-scroll")?.scrollTop??0;
-    this.panel.innerHTML='<main><header><div><small>'+f.hero+' / LV '+snap.level+' · '+(this.inspect?"PAUSED":"NEXT / "+next)+'</small><h2>'+(this.inspect?"Loadout":"Field armoury")+'</h2></div><b>'+Math.ceil(snap.playerHealth)+' / '+Math.ceil(snap.playerMaxHealth)+' HP</b><strong>'+Math.floor(snap.securedScrap)+' SCR</strong></header>'+
+    const pilot=this.textures.exists("reforged-suits")?'<img class="lb-pilot" alt="" src="'+this.textures.getBase64("reforged-suits",12*["marine","scout","assault","medic","tactician"].indexOf(f.hero))+'">':"";
+    this.panel.innerHTML='<main><header>'+pilot+'<div><small>'+f.hero+' / LV '+snap.level+' · '+(this.inspect?"PAUSED":"NEXT / "+next)+'</small><h2>'+(this.inspect?"Loadout":"Field armoury")+'</h2></div><b>'+Math.ceil(snap.playerHealth)+' / '+Math.ceil(snap.playerMaxHealth)+' HP</b><strong>'+Math.floor(snap.securedScrap)+' SCR</strong></header>'+
       '<div class="lb-scroll">'+(c?.shop?'<div class="lb-stock">'+offers+'</div>':"")+
       '<div class="lb-line"><b>'+s.points+' SP</b>'+buttons("Training").map(card).join("")+'</div>'+
       '<div class="lb-line">'+buttons("Services").map(card).join("")+(c&&s.credits?button("retrain","Retrain × "+s.credits):"")+
@@ -236,7 +246,7 @@ export class FieldPanel {
       '<div class="lb-line"><b>Rack '+(inv.rack.length-empty)+'/'+inv.rack.length+'</b><small>+'+Math.min(2,empty)*bonus+'% '+label+' · Reserve '+inv.stash.filter(Boolean).length+'/'+inv.stash.length+'</small></div><div class="lb-rack" style="--slots:'+slots.length+'">'+rack+'</div>'+
       (buttons("Specialist").length?'<div class="lb-line"><b>Specialist</b>'+buttons("Specialist").map(card).join("")+'</div>':"")+
       (this.sim.dropSeed!==null?'<div class="lb-line"><small>'+directive.name+' · '+directive.goal+(directive.met?" ◆ Patch earned":"")+'</small></div>':"")+
-      '<div class="lb-line"><small>Sets · '+sets+'<br>Gear · '+(snap.ownedItemIds.map(id=>itemById(id)?.name).filter(Boolean).join(" / ")||"None")+'<br>Run damage · '+(damage||"None")+'<br>Incoming · '+(incoming||"None")+'</small></div></div>'+
+      '<div class="lb-line"><small>Sets · '+sets+'<br>Gear · '+(snap.ownedItemIds.map(id=>insignia(id,itemById(id)?.rarity)+itemById(id)?.name).filter(Boolean).join(" / ")||"None")+'<br>Run damage · '+(damage||"None")+'<br>Incoming · '+(incoming||"None")+'</small></div></div>'+
       '<footer>'+button("book","Field guide")+(this.inspect&&s.secondary?button("secondary","Use "+kitLabel(s.secondary)):"")+'<small>Inspect a weapon for details · Unspent points carry over</small>'+button("exit",this.inspect?"Resume":"Deploy ▸")+'</footer>'+
       (detail?'<aside><div>'+detail+button("cancel","Back")+'</div></aside>':"")+'</main>';
     this.panel.querySelector(".lb-scroll")!.scrollTop=scroll;
@@ -246,7 +256,12 @@ export class FieldPanel {
     this.panel.querySelector<HTMLButtonElement>(detail?"aside button:enabled":"button:enabled")?.focus();
   }
   private images=new Map<string,string>();
-  private icon(id:WeaponId,evolved=false){
+  private icon(id:WeaponId,evolved=false,pose=0){
+    if(this.textures.exists(arms[pose] ?? arms[0])){
+      const key="ref-"+id+"-"+evolved+"-"+pose;
+      if(!this.images.has(key))this.images.set(key,this.textures.getBase64(arms[pose]!,evolutions[id].frame+Number(evolved)));
+      return this.images.get(key);
+    }
     if(this.textures.exists("ascendancy-foundry")){
       const frame=evolutions[id].frame+Number(evolved);
       const key="frame"+frame;

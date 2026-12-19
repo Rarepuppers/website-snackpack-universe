@@ -17,7 +17,7 @@ const CACHE = "snackpack-arcade-v82";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-19-ascendancy-1";
+const LAST_BASTION_RELEASE = "2026-12-19-reforged-1";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can

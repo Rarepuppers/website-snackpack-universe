@@ -18,10 +18,13 @@ try{
   await page.waitForFunction(()=>window.__combatAccessibilityAudit!==undefined);
   const sheets=await page.evaluate(async()=>{
     const sizes={foundry:[256,144],contacts:[128,432],colonies:[96,384],"foundry-life":[96,512],siege:[128,640],brood:[96,512]};
+    const reforged={"arms-0":[256,144],"arms-1":[128,144],"arms-2":[128,144],"arms-3":[128,144],suits:[256,60],
+      colonies:sizes.colonies,"foundry-life":sizes["foundry-life"],siege:sizes.siege,brood:sizes.brood};
     const results={};
-    for(const [key,[size,count]] of Object.entries(sizes)){
+    for(const [prefix,grids] of [["ascendancy",sizes],["reforged",reforged]])
+    for(const [key,[size,count]] of Object.entries(grids)){
       const image=new Image();
-      image.src="./game-assets/ascendancy-"+key+".webp";
+      image.src="./game-assets/"+prefix+"-"+key+".webp";
       await image.decode();
       const columns=image.width/size;
       if(!Number.isInteger(columns)||columns*image.height/size!==count)throw Error("Grid "+key);
@@ -36,7 +39,7 @@ try{
         for(let a=3;a<pixels.length;a+=4)if(pixels[a]>128)opaque++;
         if(opaque<size*size*.025)throw Error("Empty frame "+key+" "+i);
       }
-      results[key]=count;
+      results[prefix+"-"+key]=count;
     }
     return results;
   });
