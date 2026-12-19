@@ -164,19 +164,31 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   // Only step down when two consecutive foreground windows miss the 60 Hz budget.
   // Keep the HUD at native resolution and never resize a live recording.
   let seconds = 0, frames = 0, slowWindows = 0, level = 0;
+  // A large sustained miss on the first tier warrants a quicker shadow resize.
+  // Keep the full observation period for borderline misses and the final tier.
+  let shortSeconds = 0, shortFrames = 0, severeWindows = 0;
   function trackFrame(elapsed, eligible) {
     if (quality === 'low' || level === 2) return;
     if (!eligible || elapsed <= 0 || elapsed > 0.1) {
-      seconds = frames = slowWindows = 0;
+      seconds = frames = slowWindows = shortSeconds = shortFrames = severeWindows = 0;
       return;
     }
     seconds += elapsed;
     frames++;
-    if (seconds < 1.5) return;
-    slowWindows = frames / seconds < 57 ? slowWindows + 1 : 0;
-    seconds = frames = 0;
-    if (slowWindows < 2) return;
-    slowWindows = 0;
+    if (level === 0) {
+      shortSeconds += elapsed;
+      shortFrames++;
+      if (shortSeconds >= 0.6) {
+        severeWindows = shortFrames / shortSeconds < 48 ? severeWindows + 1 : 0;
+        shortSeconds = shortFrames = 0;
+      }
+    }
+    if (seconds >= 1.5) {
+      slowWindows = frames / seconds < 57 ? slowWindows + 1 : 0;
+      seconds = frames = 0;
+    }
+    if (slowWindows < 2 && severeWindows < 2) return;
+    seconds = frames = slowWindows = shortSeconds = shortFrames = severeWindows = 0;
     if (level === 0) {
       key.shadow.mapSize.set(1024, 1024);
       key.shadow.map?.dispose();

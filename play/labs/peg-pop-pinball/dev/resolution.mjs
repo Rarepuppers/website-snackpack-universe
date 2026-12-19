@@ -40,15 +40,21 @@ try {
     for(let n=0;n<80;n++)r.render(w,.017,opts);
     framesAt(120,500,2.5);
     framesAt(60,300,2.5);
-    framesAt(30,55,2.5);
+    framesAt(2,1,2.5);
+    framesAt(30,32,2.5);
     framesAt(30,150,2.5,false);
-    framesAt(30,55,2.5);
+    framesAt(30,32,2.5);
+    framesAt(2,5,2.5);
+    framesAt(55,105,2.5);
+    framesAt(60,200,2.5);
+    framesAt(40,25,2.5);
+    framesAt(60,90,2.5);
     framesAt(2,5,2.5);
   });
   const out=process.argv[2];
   await fs.mkdir(out,{recursive:true});
   for(const [label,dpr] of [['high',2.5],['medium',1.75],['light',1.35]]){
-    await page.evaluate(dpr=>framesAt(30,dpr===2.5?1:95,dpr),dpr);
+    await page.evaluate(dpr=>framesAt(40,dpr===2.5?1:dpr===1.75?51:130,dpr),dpr);
     await page.screenshot({path:path.join(out,label+'.png')});
   }
   await page.evaluate(()=>framesAt(20,200,1.35));
