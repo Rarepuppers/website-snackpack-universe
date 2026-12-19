@@ -45,7 +45,7 @@ export function christmasWeek({event, cards, ages, picture, banner, countdown, t
   return `<section class="read-event-hero x-hero" ${countdown}><div class="shell">
 <p class="read-event-crumbs"><a href="/read/">Reads</a> › <a href="/read/events/">Holidays and events</a> › Christmas</p>
 ${banner}<span class="eyebrow" data-event-countdown>Free Christmas picture books</span>
-<h1>Christmas stories</h1><p class="x-intro">12 woodland stories, 1 summer tale and 28 colouring pages. Free to read and print. No ads or sign-up.</p>
+<h1>Christmas stories</h1><p class="x-intro">13 woodland stories, 1 summer tale and 28 colouring pages. Free to read and print. No ads or sign-up.</p>
 <div class="x-letter"><a href="#advent-twenty-four-letters-before-christmas">Twenty-Four Letters Before Christmas</a><a class="x-go" id="letter" href="#advent-twenty-four-letters-before-christmas">See all 24 letters</a></div>
 <nav class="x-nav" aria-label="Christmas shortcuts">
 <a href="#printables">Colour &amp; print</a><a href="#play">Activities</a><a href="#books">All stories</a><a href="#summer-christmas">Summer Christmas</a><a href="#read-by-age">Choose by age</a></nav>
@@ -56,6 +56,7 @@ ${banner}<span class="eyebrow" data-event-countdown>Free Christmas picture books
 <div id="week-tools" hidden><button id="finished" aria-pressed="false">☆ Mark day complete</button><button id="today">Back to today</button></div></div></div></section>
 ${advent}
 <section class="shell x-block" id="play"><h2>Christmas activities</h2><p>Play together, then choose a story or a sheet to print.</p>
+<p><a href="../../the-littlest-christmas-jar/">Play along with The Littlest Christmas Jar</a> · Ages 3–5. Help Fern find the decorations and light the tree.</p>
 <details id="tree"><summary>Decorate and colour a tree</summary><p>Choose a colour and a pattern. Tap the six circles to hang baubles, then colour the branches and gifts. Try a different topper.</p><div id="tree-game"></div><a href="../../nutmeg-and-the-tree-that-wouldnt-come/">Read Nutmeg’s story</a></details>
 <details id="shadows"><summary>Match the workshop shadows</summary><p>Vincent has switched on his lantern. Can you find each toy by its shadow?</p><div id="shadow-game"></div><a href="../../vincent-van-mouse-and-the-christmas-shadow-show/">Read Vincent’s story</a> · <a href="#workshop">Colour the workshop</a></details>
 <details id="parcels"><summary>Parcel Puzzle · Who gets which gift?</summary><p>Professor Hooten needs a long parcel. Hen-Berry’s is very heavy. Pork-ulele’s jingles. Luckybug’s has a paw print.</p><div id="parcel-game"></div><a href="../../dough-mino-and-the-parcel-mix-up/">Read the Parcel Mix-Up</a></details>

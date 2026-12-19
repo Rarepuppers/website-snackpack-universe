@@ -7220,6 +7220,107 @@
       "pdf_sha256": "72009022f307e383b9055ef7333cb289ae0032c0f88c52e9274f944bcfaaee96"
     },
     {
+      "slug": "the-littlest-christmas-jar",
+      "source_id": "web-christmas-the-littlest-christmas-jar",
+      "source_art": {
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/cover.png": "1aa1f88241353a9b1d02a67c19720e2e44f85c27c343995b512eb5fd0b04e5cd",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p01.png": "e6520735d29a8db34e82ab4daca252cad3066109fa1e9c75ac2876af0060ad13",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p02.png": "ebdd628eeff3352cfe0d4014d49174daa1a1e486df44681ce1ceb4f6b41c9bd9",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p03.png": "7b9d268765d7eb249518c36ea57e5f9f7a7a25d28449d6074973e813c964c991",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p04.png": "1095e97b751a2084586c39190bc2f59f0ffc93fdf4a0630bf1b362f978c02ede",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p05.png": "c6598ac86b8fe43409d1fc93ffeec37237300fc324cfd7bab7c9c60a9e080338",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p06.png": "052c5f07aa6cce90122f9f9a4933dc710a184ea365b88e6f00f9d9b28f385523",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p07.png": "dce7e9391e3538409afe38f2ceed9fead685ef8b7438cc407876076f24d0f043",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p08.png": "9940fd2815507765a429d953332ab7b0e5ced9dbbb682d2dccd8b1b7fa230b08",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p09.png": "ab5e0db0086c4c96ae9033e826f5986e6c0aacdeb6ef3e3344311c28101ac315",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p10.png": "dad45d499302bc83e8247ec2977badf3707bd6d7222675a188e5e1d8edd0c273",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p11.png": "8ff3142e003fc421550872f8010632bb1429c769357a24030c9f67244abf2d36",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p12.png": "b5112d31e123e31fc5ecc40715d616aefc9d9c386b35708f4afacc44402997d4"
+      },
+      "text": [
+        "On Christmas Eve, Fern could see the big tree from the windowsill. It was a hop, a skip and a whole hill away.",
+        "For a snail, that was a very long way. Fern looked at the empty jar. \"What if Christmas came here?\"",
+        "Fern fetched a great green armful of moss. A bit for the floor. A bit for a pillow. A bit stuck to Fern's chin.",
+        "In went a little fir. Its tip tickled Fern's toes. \"Just the right height for a snail!\"",
+        "Under a leaf, something red. A berry! Fern hung it low, where a little nose could give it a nudge.",
+        "Between two pine cones, something gold. A bell! Fern gave it a nudge, too. Ting!",
+        "A straw star for the very top. Fern stood back. \"Now all we need is a light.\"",
+        "Tap, tap. Snail had arrived with a parcel. \"I can climb glass,\" said Snail. \"But my parcel keeps sliding off!\"",
+        "Fern made a bridge from a leaf. Snail pushed the parcel. Fern pushed Snail. Heave … ho! In they went.",
+        "The bow came loose. Out flew one little light. Then two. Then three! \"We hitched a lift,\" giggled the fireflies.",
+        "Three flashes in the window. Three flashes back! In came the whole firefly family for a Christmas dance.",
+        "Under the leaf bridge, two friends fell asleep. The big tree was a whole hill away. The littlest one was a whisker away. Ting."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [],
+      "quizzes": [],
+      "art": {
+        "read/the-littlest-christmas-jar/pages/p01.jpg": "ee86a7071425e16cd02bb81c0516cdc71aacdf5f8a72294753d4fde1eadfbbc8",
+        "read/the-littlest-christmas-jar/pages/p02.jpg": "00842a20806b4c47911e644a6758321952bb958b15a79c9222ceb9efd5de77a1",
+        "read/the-littlest-christmas-jar/pages/p03.jpg": "9f39a02e077e8984bf6a9583190110df389a7a7f201ce118c0996740f9cff880",
+        "read/the-littlest-christmas-jar/pages/p04.jpg": "2466b0d49e793e4de4502cc789f5cbe5bd480d931c8b9b49a3b3f749078c5b94",
+        "read/the-littlest-christmas-jar/pages/p05.jpg": "1d320a6eff0843aae5ff20b72488bbbd264055ef58e302b95d508b73df5c98e7",
+        "read/the-littlest-christmas-jar/pages/p06.jpg": "637b9357e2c9cc1b982548fc62c34f073778bded17a8b50b7e4e2531097cb546",
+        "read/the-littlest-christmas-jar/pages/p07.jpg": "267e2f115e87f2e1cfe0480a855519c7d9aab285b7da5ea462226dac0b034755",
+        "read/the-littlest-christmas-jar/pages/p08.jpg": "6d9c40b0f096493260f98bb4440d0f399f2712c4d238050fe892c3cab06491d1",
+        "read/the-littlest-christmas-jar/pages/p09.jpg": "52fb71b175b7837c7b9acce3b7a522ee8c4ee19982d14cc79ffe2f514537071c",
+        "read/the-littlest-christmas-jar/pages/p10.jpg": "4cf7a2b40c547c58a8ad7c910fe06defd1ff3b4cb3ada0ab6540e05df76c2af0",
+        "read/the-littlest-christmas-jar/pages/p11.jpg": "cc2853f4c02c635167a06b555224f1deeee8e01aabca74d647ee1ecba5adbbbc",
+        "read/the-littlest-christmas-jar/pages/p12.jpg": "b51331a799a19f0a9a15f06f488c7fa77f1bd7a89ae742ec21a6354ea7fadbc6"
+      },
+      "pdf": "read/the-littlest-christmas-jar/the-littlest-christmas-jar.pdf",
+      "pdf_sha256": "043d1548a5fb9461ba30acfd9b627164fe83a2555f1f71a7b2356b20c805237e"
+    },
+    {
       "slug": "the-star-that-fell-on-the-longest-night",
       "source_id": "web-christmas-the-star-that-fell-on-the-longest-night",
       "source_art": {

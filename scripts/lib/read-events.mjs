@@ -54,6 +54,7 @@ export const READ_EVENTS = [
         { when: "Wrapping Night, 23 December", slug: "dough-mino-and-the-parcel-mix-up" },
       ]),
       { when: "Christmas week · older readers", slug: "captain-beakon-and-the-bell-across-the-bay" },
+      { when: "Christmas Eve · interactive", slug: "the-littlest-christmas-jar" },
       { when: "Christmas Eve", slug: "one-more-story-before-santa" },
       { when: "Christmas morning", slug: "the-last-parcel-under-the-tree" },
     ],

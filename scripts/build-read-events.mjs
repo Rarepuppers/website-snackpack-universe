@@ -183,7 +183,7 @@ function eventPage(e) {
     return `<li><a href="../../${c.slug}/">${c.title}</a> <span>· ${ages(c)} · ${pagesLabel(c)}</span></li>`;
   }).join("");
   const extras = (e.extras ?? []).map((x) => `<li><a href="${x.href}">${esc(x.label)}</a></li>`).join("");
-  const desc = e.id === "christmas" ? "Explore 13 free Christmas stories for kids, 28 printable colouring pages, a 24-day Advent book and festive games. Read aloud or print. No ads or sign-up." : `${eventBooks(e).length} free illustrated ${e.title} stories for children${summer ? ", with snowy woodland and summer coastal stories" : ", in the order they happen"}: read online, read aloud or print. ${e.tagline}`;
+  const desc = e.id === "christmas" ? "Explore 14 free Christmas stories for kids, 28 printable colouring pages, a 24-day Advent book and festive games. Read aloud or print. No ads or sign-up." : `${eventBooks(e).length} free illustrated ${e.title} stories for children${summer ? ", with snowy woodland and summer coastal stories" : ", in the order they happen"}: read online, read aloud or print. ${e.tagline}`;
   const jsonld = { "@context": "https://schema.org", "@type": "CollectionPage", name: e.heading, description: desc, url: `${SITE}/read/events/${e.id}/`, inLanguage: "en-GB", isAccessibleForFree: true,
     mainEntity: { "@type": "ItemList", itemListOrder: summer ? "https://schema.org/ItemListUnordered" : "https://schema.org/ItemListOrderAscending", numberOfItems: eventBooks(e).length, itemListElement: eventEntries(e).map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/read/${t.slug}/`, name: CARDS.get(t.slug).title })) } };
   const printables = (e.printables ?? []).map(({ href, label }) => {

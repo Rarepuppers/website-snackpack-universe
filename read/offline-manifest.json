@@ -1,7 +1,7 @@
 {
  "version": 2,
- "books": 77,
- "bytes": 222764532,
+ "books": 78,
+ "bytes": 224520018,
  "shared": [
   "/read/",
   "/read/offline-manifest.json",
@@ -84,7 +84,7 @@
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p23.webp",
     "/read/nutmeg-and-the-tree-that-wouldnt-come/pages/p24.webp"
    ],
-   "html_sha256": "42ea68d164ae116f424a9fd56cde146c7c51c2dbb0f7c3a7fe025d8bcc894490",
+   "html_sha256": "3513c57409667676d83a28e2145750078c5c6c6632406cececc53263fa13f53d",
    "bytes": 10146370
   },
   {
@@ -118,7 +118,7 @@
     "/read/vincent-van-mouse-and-the-christmas-shadow-show/pages/p23.webp",
     "/read/vincent-van-mouse-and-the-christmas-shadow-show/pages/p24.webp"
    ],
-   "html_sha256": "033ca0d0ee40842c54b81a64273cb43efbad846612d0fdea216c409358674491",
+   "html_sha256": "0ff2b0dbdd6b3ce3ca9c91bc0a87c80e452702a7d2a0e0fc08445f2ec2a97b1a",
    "bytes": 9688408
   },
   {
@@ -152,7 +152,7 @@
     "/read/sub-zero-and-the-great-snowball-truce/pages/p23.webp",
     "/read/sub-zero-and-the-great-snowball-truce/pages/p24.webp"
    ],
-   "html_sha256": "f397021eb7526529124d4d065c66ae7820b21e3e557dc0042ed253d2d74037d9",
+   "html_sha256": "e1f0dd5e7efc2ca90d39cb8c7c69c47e492c2db751cfc7fafa1621940a4677d0",
    "bytes": 6113052
   },
   {
@@ -206,7 +206,7 @@
     "/read/captain-beakon-and-the-bell-across-the-bay/pages/p43.webp",
     "/read/captain-beakon-and-the-bell-across-the-bay/pages/p44.webp"
    ],
-   "html_sha256": "cb44003dce2449d6605502810487e1b665c2cdff6bc50a0bc7cfa10aae4d68b5",
+   "html_sha256": "a85c8d5073cbb2a5115c06627c401dc79f7ac4412dfd68ba2de70416c9623d31",
    "bytes": 18464118
   },
   {
@@ -240,7 +240,7 @@
     "/read/one-more-story-before-santa/pages/p23.webp",
     "/read/one-more-story-before-santa/pages/p24.webp"
    ],
-   "html_sha256": "17e34594c71fda086513e99f1b2df5a5df90a2a3d0e412187094d632f48e1155",
+   "html_sha256": "d804335feb811e23b63930123cfcc261f215aa3b4d2cc532e3efbbc2634eeb57",
    "bytes": 5652364
   },
   {
@@ -276,7 +276,7 @@
     "/read/the-last-parcel-under-the-tree/pages/p25.webp",
     "/read/the-last-parcel-under-the-tree/pages/p26.webp"
    ],
-   "html_sha256": "b390b66dda7345f6e1efc08f67a238845b3f34464fa3945f258913be201c194a",
+   "html_sha256": "9668f68c6c5ca894a54a074b03471e5f6232df8630fef5c3b86974665a8f815f",
    "bytes": 9806592
   },
   {
@@ -1322,7 +1322,7 @@
     "/read/twenty-four-letters-before-christmas/pages/p23.webp",
     "/read/twenty-four-letters-before-christmas/pages/p24.webp"
    ],
-   "html_sha256": "589ede219c9bcef3b6c8e57de3336430232f6792acc7cbf656c4be14107001de",
+   "html_sha256": "91ddb812d919535b6f2c4ea8174335115e03a551adaeab674f633c689619fcdd",
    "bytes": 7487070
   },
   {
@@ -1356,7 +1356,7 @@
     "/read/the-angel-on-the-small-tree/pages/p23.webp",
     "/read/the-angel-on-the-small-tree/pages/p24.webp"
    ],
-   "html_sha256": "2520a366a02b0a35ae7b0a7970cff7d50dff8b1cc8fa85f4869e2ebeb8406ca7",
+   "html_sha256": "31958f41bca2195a69b242dee8dcb78879918ce7bfa6efd669cb82bcae728fc3",
    "bytes": 9479402
   },
   {
@@ -1392,7 +1392,7 @@
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p25.webp",
     "/read/biscuit-bouncer-and-the-great-sledge-race/pages/p26.webp"
    ],
-   "html_sha256": "89e3257014aed0ec27396c45854c12da3d48523774e4caba8ec3161f5188936c",
+   "html_sha256": "4e38c86a3652a54753b9a746fffc2d5bffdbc641363f9cd76de654a2b60d3f40",
    "bytes": 10463982
   },
   {
@@ -1430,7 +1430,7 @@
     "/read/the-star-that-fell-on-the-longest-night/pages/p27.webp",
     "/read/the-star-that-fell-on-the-longest-night/pages/p28.webp"
    ],
-   "html_sha256": "c5ee07b753176887cbb02442c8d5449ba6ddcdae7a816a3156ed540e67c63b8e",
+   "html_sha256": "2db723b7e353bffec47a61b7eedbd6aa5132a6137ddb71006900f6e219e44fb1",
    "bytes": 7084178
   },
   {
@@ -1474,7 +1474,7 @@
     "/read/the-great-christmas-un-robbery/pages/p33.webp",
     "/read/the-great-christmas-un-robbery/pages/p34.webp"
    ],
-   "html_sha256": "108d5a6f8cb1c1939c4f83143e78edc3999b4c5fa4cf8308892bbcea9546355d",
+   "html_sha256": "faf662a01d4d48ce2acbbb02cb2bf6f03feb2e81a888cb5adedc19f5114d998a",
    "bytes": 13008332
   },
   {
@@ -1514,7 +1514,7 @@
     "/read/dough-mino-and-the-parcel-mix-up/pages/p29.webp",
     "/read/dough-mino-and-the-parcel-mix-up/pages/p30.webp"
    ],
-   "html_sha256": "e29212045cf9c4a567952b1477968d91bd53da05fbe7081848b981ba07c34199",
+   "html_sha256": "fd612d71bd89fbcd68fae37037025ed5a8541eca11b06493dbcb43d59f618018",
    "bytes": 11513550
   },
   {
@@ -1592,6 +1592,30 @@
    ],
    "html_sha256": "834f849f8bfe1faa210cbd88d9fc2f82ffaa3b953ba431ab2c074199ac42a2f4",
    "bytes": 892108
+  },
+  {
+   "slug": "the-littlest-christmas-jar",
+   "title": "The Littlest Christmas Jar",
+   "urls": [
+    "/read/the-littlest-christmas-jar/",
+    "/read/the-littlest-christmas-jar/jar.js",
+    "/read/the-littlest-christmas-jar/jar.css",
+    "/read/the-littlest-christmas-jar/pages/cover.webp",
+    "/read/the-littlest-christmas-jar/pages/p01.webp",
+    "/read/the-littlest-christmas-jar/pages/p02.webp",
+    "/read/the-littlest-christmas-jar/pages/p03.webp",
+    "/read/the-littlest-christmas-jar/pages/p04.webp",
+    "/read/the-littlest-christmas-jar/pages/p05.webp",
+    "/read/the-littlest-christmas-jar/pages/p06.webp",
+    "/read/the-littlest-christmas-jar/pages/p07.webp",
+    "/read/the-littlest-christmas-jar/pages/p08.webp",
+    "/read/the-littlest-christmas-jar/pages/p09.webp",
+    "/read/the-littlest-christmas-jar/pages/p10.webp",
+    "/read/the-littlest-christmas-jar/pages/p11.webp",
+    "/read/the-littlest-christmas-jar/pages/p12.webp"
+   ],
+   "html_sha256": "b424803715ea209af9197a567e4281149ef1be0d8035c5d85fcc34467977d598",
+   "bytes": 1755486
   }
  ],
  "urls": [
@@ -2528,6 +2552,22 @@
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-6.webp",
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-7.webp",
   "/read/pip-and-the-red-hat/pages/pip-and-the-red-hat-page-8.webp",
+  "/read/the-littlest-christmas-jar/",
+  "/read/the-littlest-christmas-jar/jar.js",
+  "/read/the-littlest-christmas-jar/jar.css",
+  "/read/the-littlest-christmas-jar/pages/cover.webp",
+  "/read/the-littlest-christmas-jar/pages/p01.webp",
+  "/read/the-littlest-christmas-jar/pages/p02.webp",
+  "/read/the-littlest-christmas-jar/pages/p03.webp",
+  "/read/the-littlest-christmas-jar/pages/p04.webp",
+  "/read/the-littlest-christmas-jar/pages/p05.webp",
+  "/read/the-littlest-christmas-jar/pages/p06.webp",
+  "/read/the-littlest-christmas-jar/pages/p07.webp",
+  "/read/the-littlest-christmas-jar/pages/p08.webp",
+  "/read/the-littlest-christmas-jar/pages/p09.webp",
+  "/read/the-littlest-christmas-jar/pages/p10.webp",
+  "/read/the-littlest-christmas-jar/pages/p11.webp",
+  "/read/the-littlest-christmas-jar/pages/p12.webp",
   "/read/colouring/",
   "/read/colouring/sheets.css",
   "/read/printables/letters-a4-sheet.webp",

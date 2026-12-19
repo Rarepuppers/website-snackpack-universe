@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 1,
+  "id": "the-littlest-christmas-jar",
+  "title": "The Littlest Christmas Jar",
+  "language": "en-GB",
+  "ageRange": "3–5",
+  "readingMode": "read-together",
+  "publicationStatus": "published",
+  "storyPageCount": 12,
+  "wordCount": 238,
+  "blurb": "The Christmas tree is a whole hill away. Can Fern fit a celebration for Snail on the windowsill? Help plant a tiny fir, find three decorations and wake the fireflies.",
+  "cover": {
+    "status": "accepted",
+    "master": "cover.png",
+    "webp": "cover.webp",
+    "alt": "The Littlest Christmas Jar. Fern the green frog and a snail sit beside a glowing fir in a round jar.",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "1aa1f88241353a9b1d02a67c19720e2e44f85c27c343995b512eb5fd0b04e5cd",
+    "derivatives": [
+      {
+        "path": "cover.webp",
+        "width": 1254,
+        "sha256": "b351fcdecc26a62f3118ce458b7c9101cf361dacb2344b5a542a05f50107c8de",
+        "bytes": 453388
+      },
+      {
+        "path": "cover-800w.webp",
+        "width": 800,
+        "sha256": "25e4ae291d9c2fe1b7044351225dbf869309db7b5047b6d58fba2476b553e8a6",
+        "bytes": 216680
+      },
+      {
+        "path": "cover-480w.webp",
+        "width": 480,
+        "sha256": "0d920dcfd19f0f7516dd62dc0b36246bb9c00551ffb75f23dbc06f8b8b645c4a",
+        "bytes": 97238
+      }
+    ],
+    "generator": "built-in image_gen",
+    "sourceFile": "exec-91dfaf5e-9e28-42e2-81a5-8c3f244cdfbe.png"
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "On Christmas Eve, Fern could see the big tree from the windowsill. It was a hop, a skip and a whole hill away.",
+      "art": {
+        "status": "accepted",
+        "master": "p01.png",
+        "webp": "p01.webp",
+        "alt": "Fern watches a tall Christmas tree glowing on a snowy hillside through a frosted window.",
+        "width": 617,
+        "height": 617,
+        "sha256": "e6520735d29a8db34e82ab4daca252cad3066109fa1e9c75ac2876af0060ad13",
+        "derivatives": [
+          {
+            "path": "p01.webp",
+            "width": 617,
+            "sha256": "a73c79cc6ff997f4f3b5b0aeb38f8cf33df3c712d974faba81a2b851db87b2a3",
+            "bytes": 113778
+          },
+          {
+            "path": "p01-480w.webp",
+            "width": 480,
+            "sha256": "6f4f01a39a3347ab09399807ec40293664bebe35c29c209e95101f1d1715c29c",
+            "bytes": 74346
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-6e424f8a-3597-479b-9380-52f4502adc7b.png"
+      }
+    },
+    {
+      "number": 2,
+      "text": "For a snail, that was a very long way. Fern looked at the empty jar. “What if Christmas came here?”",
+      "art": {
+        "status": "accepted",
+        "master": "p02.png",
+        "webp": "p02.webp",
+        "alt": "Starlight glints on the rim of an empty glass jar beside Fern.",
+        "width": 617,
+        "height": 617,
+        "sha256": "ebdd628eeff3352cfe0d4014d49174daa1a1e486df44681ce1ceb4f6b41c9bd9",
+        "derivatives": [
+          {
+            "path": "p02.webp",
+            "width": 617,
+            "sha256": "8b6a2544e0465c71a0ffcaa94651560190f4b09c89795696e0e3cc37f6cf8e0f",
+            "bytes": 86806
+          },
+          {
+            "path": "p02-480w.webp",
+            "width": 480,
+            "sha256": "3efde760cc83a0b23874c4329fb64cbaa091156ba97f9fad13bb90ccc3322184",
+            "bytes": 58302
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-6e424f8a-3597-479b-9380-52f4502adc7b.png"
+      }
+    },
+    {
+      "number": 3,
+      "text": "Fern fetched a great green armful of moss. A bit for the floor. A bit for a pillow. A bit stuck to Fern’s chin.",
+      "art": {
+        "status": "accepted",
+        "master": "p03.png",
+        "webp": "p03.webp",
+        "alt": "Fern carries a mound of fluffy green moss across the sill.",
+        "width": 617,
+        "height": 617,
+        "sha256": "7b9d268765d7eb249518c36ea57e5f9f7a7a25d28449d6074973e813c964c991",
+        "derivatives": [
+          {
+            "path": "p03.webp",
+            "width": 617,
+            "sha256": "55a2364c3eacab5a819e996cac13e6542a88967893172a741ed23418ece68d08",
+            "bytes": 79568
+          },
+          {
+            "path": "p03-480w.webp",
+            "width": 480,
+            "sha256": "91cc9e01031cb04aaccf468a262699a63f711ab23fbfdc573a052c21507a4a0f",
+            "bytes": 51316
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-6e424f8a-3597-479b-9380-52f4502adc7b.png"
+      }
+    },
+    {
+      "number": 4,
+      "text": "In went a little fir. Its tip tickled Fern’s toes. “Just the right height for a snail!”",
+      "art": {
+        "status": "accepted",
+        "master": "p04.png",
+        "webp": "p04.webp",
+        "alt": "Fern balances on the rim to tuck a fir into the moss.",
+        "width": 617,
+        "height": 617,
+        "sha256": "1095e97b751a2084586c39190bc2f59f0ffc93fdf4a0630bf1b362f978c02ede",
+        "derivatives": [
+          {
+            "path": "p04.webp",
+            "width": 617,
+            "sha256": "fe42170b720aeb21b11a626100500ad2d64082a480cb8e1f85addb78a2b1cbc8",
+            "bytes": 105644
+          },
+          {
+            "path": "p04-480w.webp",
+            "width": 480,
+            "sha256": "f2964af35614d955c5e6dba40cc0aa08851f200f1a103a308e56d57314773da9",
+            "bytes": 66662
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-6e424f8a-3597-479b-9380-52f4502adc7b.png"
+      }
+    },
+    {
+      "number": 5,
+      "text": "Under a leaf, something red. A berry! Fern hung it low, where a little nose could give it a nudge.",
+      "art": {
+        "status": "accepted",
+        "master": "p05.png",
+        "webp": "p05.webp",
+        "alt": "A frosty red berry peeps out from under a curled leaf beside Fern.",
+        "width": 617,
+        "height": 617,
+        "sha256": "c6598ac86b8fe43409d1fc93ffeec37237300fc324cfd7bab7c9c60a9e080338",
+        "derivatives": [
+          {
+            "path": "p05.webp",
+            "width": 617,
+            "sha256": "56505ca2f76f37326a723706aab6e01cf7a6359358277874d9446419ad1a130f",
+            "bytes": 103620
+          },
+          {
+            "path": "p05-480w.webp",
+            "width": 480,
+            "sha256": "eb08bfc2a28245e913c8197f401f09e2ecf0a3582485fdf95635e960545ce6fd",
+            "bytes": 65306
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-8c5db7d9-0fa6-4d9f-9973-2edb6612d5a6.png"
+      }
+    },
+    {
+      "number": 6,
+      "text": "Between two pine cones, something gold. A bell! Fern gave it a nudge, too. Ting!",
+      "art": {
+        "status": "accepted",
+        "master": "p06.png",
+        "webp": "p06.webp",
+        "alt": "Fern spots a round golden bell between snowy pine cones.",
+        "width": 617,
+        "height": 617,
+        "sha256": "052c5f07aa6cce90122f9f9a4933dc710a184ea365b88e6f00f9d9b28f385523",
+        "derivatives": [
+          {
+            "path": "p06.webp",
+            "width": 617,
+            "sha256": "adf779368227f084e2fc83941d45770f398fc063631c1137d35885c9c3678f4d",
+            "bytes": 102938
+          },
+          {
+            "path": "p06-480w.webp",
+            "width": 480,
+            "sha256": "87119967467bb4cd812ad49d63d8f60f4d0bcba9168af61d08973445db78b01c",
+            "bytes": 65644
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-8c5db7d9-0fa6-4d9f-9973-2edb6612d5a6.png"
+      }
+    },
+    {
+      "number": 7,
+      "text": "A straw star for the very top. Fern stood back. “Now all we need is a light.”",
+      "art": {
+        "status": "accepted",
+        "master": "p07.png",
+        "webp": "p07.webp",
+        "alt": "Fern holds up a five-pointed star woven from straw.",
+        "width": 617,
+        "height": 617,
+        "sha256": "dce7e9391e3538409afe38f2ceed9fead685ef8b7438cc407876076f24d0f043",
+        "derivatives": [
+          {
+            "path": "p07.webp",
+            "width": 617,
+            "sha256": "30227c9adf10a8520fbd98276829e33a4714b6d884a93f8f221dd7230bfd8d45",
+            "bytes": 109122
+          },
+          {
+            "path": "p07-480w.webp",
+            "width": 480,
+            "sha256": "b848dea435a863a89583bacff907875eac6dc2583bb5041c4724413463ab06c8",
+            "bytes": 70306
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-8c5db7d9-0fa6-4d9f-9973-2edb6612d5a6.png"
+      }
+    },
+    {
+      "number": 8,
+      "text": "Tap, tap. Snail had arrived with a parcel. “I can climb glass,” said Snail. “But my parcel keeps sliding off!”",
+      "art": {
+        "status": "accepted",
+        "master": "p08.png",
+        "webp": "p08.webp",
+        "alt": "Snail balances a red parcel on a spiral shell. Fern peers over the rim of the decorated jar.",
+        "width": 617,
+        "height": 617,
+        "sha256": "9940fd2815507765a429d953332ab7b0e5ced9dbbb682d2dccd8b1b7fa230b08",
+        "derivatives": [
+          {
+            "path": "p08.webp",
+            "width": 617,
+            "sha256": "842b23618085b7cb2eae631dc046b36b60951d014d6d97338a4c78b14f2c4630",
+            "bytes": 123890
+          },
+          {
+            "path": "p08-480w.webp",
+            "width": 480,
+            "sha256": "cffacffa46068b4e3f535054cdacea5d7a4645b4085b5e66cf4628976396bfad",
+            "bytes": 76726
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-8c5db7d9-0fa6-4d9f-9973-2edb6612d5a6.png"
+      }
+    },
+    {
+      "number": 9,
+      "text": "Fern made a bridge from a leaf. Snail pushed the parcel. Fern pushed Snail. Heave … ho! In they went.",
+      "art": {
+        "status": "accepted",
+        "master": "p09.png",
+        "webp": "p09.webp",
+        "alt": "A long leaf slopes towards the jar. Fern gives Snail a push from behind.",
+        "width": 617,
+        "height": 617,
+        "sha256": "ab5e0db0086c4c96ae9033e826f5986e6c0aacdeb6ef3e3344311c28101ac315",
+        "derivatives": [
+          {
+            "path": "p09.webp",
+            "width": 617,
+            "sha256": "b4b50acb6fc8544f703c51363a5edd10b094aff79c02632d43862067f1dbdcce",
+            "bytes": 117486
+          },
+          {
+            "path": "p09-480w.webp",
+            "width": 480,
+            "sha256": "8495923d6737f4f90884b3687d9fa0dbc7c6906c2a210944651945ca1cfd5167",
+            "bytes": 75388
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-96620130-a1c8-4ade-a38d-eb0a3434c604.png"
+      }
+    },
+    {
+      "number": 10,
+      "text": "The bow came loose. Out flew one little light. Then two. Then three! “We hitched a lift,” giggled the fireflies.",
+      "art": {
+        "status": "accepted",
+        "master": "p10.png",
+        "webp": "p10.webp",
+        "alt": "Three golden fireflies hover above the open red box between the friends.",
+        "width": 617,
+        "height": 617,
+        "sha256": "dad45d499302bc83e8247ec2977badf3707bd6d7222675a188e5e1d8edd0c273",
+        "derivatives": [
+          {
+            "path": "p10.webp",
+            "width": 617,
+            "sha256": "4284a11d437424b033b0901b4d202b1225d5a6d2e484827f65c32e248b9fa09a",
+            "bytes": 99480
+          },
+          {
+            "path": "p10-480w.webp",
+            "width": 480,
+            "sha256": "7673ae4747369aa201937f6c453241b4abb77f1e10d18e03821199456af21a0f",
+            "bytes": 63800
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-96620130-a1c8-4ade-a38d-eb0a3434c604.png"
+      }
+    },
+    {
+      "number": 11,
+      "text": "Three flashes in the window. Three flashes back! In came the whole firefly family for a Christmas dance.",
+      "art": {
+        "status": "accepted",
+        "master": "p11.png",
+        "webp": "p11.webp",
+        "alt": "Fireflies swirl around the sparkling tree as Fern and Snail dance.",
+        "width": 617,
+        "height": 617,
+        "sha256": "8ff3142e003fc421550872f8010632bb1429c769357a24030c9f67244abf2d36",
+        "derivatives": [
+          {
+            "path": "p11.webp",
+            "width": 617,
+            "sha256": "222616823c5afe1dce5024a4171c6ab72783430808105f096874b22d4b750ea6",
+            "bytes": 146754
+          },
+          {
+            "path": "p11-480w.webp",
+            "width": 480,
+            "sha256": "3e03fe5dc54486be16f0501e97f6ac7077476385a6b4bf30c4d9b29abbebf62f",
+            "bytes": 91600
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-96620130-a1c8-4ade-a38d-eb0a3434c604.png"
+      }
+    },
+    {
+      "number": 12,
+      "text": "Under the leaf bridge, two friends fell asleep. The big tree was a whole hill away. The littlest one was a whisker away. Ting.",
+      "art": {
+        "status": "accepted",
+        "master": "p12.png",
+        "webp": "p12.webp",
+        "alt": "Snail nestles against Fern beneath a leaf. One firefly keeps watch.",
+        "width": 617,
+        "height": 617,
+        "sha256": "b5112d31e123e31fc5ecc40715d616aefc9d9c386b35708f4afacc44402997d4",
+        "derivatives": [
+          {
+            "path": "p12.webp",
+            "width": 617,
+            "sha256": "73a78599d0324439a594690fbb5aaea3b7bb4b4108ef31772e7d40d51254f8aa",
+            "bytes": 113012
+          },
+          {
+            "path": "p12-480w.webp",
+            "width": 480,
+            "sha256": "cfff9382d059d3af44886a4600b8e59ffb3092e7bba2071380d9df3acd899c05",
+            "bytes": 71200
+          }
+        ],
+        "generator": "built-in image_gen",
+        "sourceFile": "exec-96620130-a1c8-4ade-a38d-eb0a3434c604.png"
+      }
+    }
+  ],
+  "webSlug": "the-littlest-christmas-jar"
+}
