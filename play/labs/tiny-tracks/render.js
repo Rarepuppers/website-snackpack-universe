@@ -6,6 +6,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
+const lookDev = new URLSearchParams(location.search).get('baked') === '1';
 const TT = window.TT;
 const H = TT.HSTEP;
 const SEA_Y = -0.16;
@@ -83,7 +84,13 @@ function ribbon(pts, width, thick, colour, edge) {
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[Math.min(n - 1, i + 1)], o = pts[Math.max(0, i - 1)];
     let tx = q.x - o.x, tz = q.z - o.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-    const nx = -tz * width / 2, nz = tx * width / 2;
+    // Quarter-round the birch shoulders while keeping the joint centre exact.
+    let half = width / 2;
+    if (lookDev && colour === PAL.wood) {
+      if (i === 0 || i === n-1) half -= .041;
+      else if (i === 1 || i === n-2) half -= .007;
+    }
+    const nx = -tz * half, nz = tx * half;
     const yt = p.y, yb = p.y - thick;
     pos.push(p.x + nx, yt, p.z + nz, p.x - nx, yt, p.z - nz, p.x + nx, yb, p.z + nz, p.x - nx, yb, p.z - nz);
     for (let k = 0; k < 2; k++) col.push(cTop.r, cTop.g, cTop.b);
@@ -98,6 +105,27 @@ function ribbon(pts, width, thick, colour, edge) {
   const s = 0, e = (n - 1) * 4;
   idx.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);           // caps
   idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2);
+  // Nested growth rings on the exposed end faces. Keep them in this draw.
+  if (lookDev && colour === PAL.wood) {
+    for (const [end, near] of [[0, 1], [n-1, n-2]]) {
+      const p = pts[end], q = pts[near];
+      const len = Math.hypot(p.x-q.x, p.z-q.z);
+      const tx = (p.x-q.x)/len, tz = (p.z-q.z)/len;
+      for (const radius of [.055, .10, .145]) {
+        const start = pos.length / 3;
+        for (let j = 0; j <= 12; j++) {
+          const angle = j * Math.PI / 12;
+          for (const dr of [0, .005]) {
+            const u = (radius+dr)*Math.cos(angle);
+            pos.push(p.x-tz*u+tx*.001, p.y-thick+(.34*radius+dr)*Math.sin(angle), p.z+tx*u+tz*.001);
+            col.push(PAL.groove.r, PAL.groove.g, PAL.groove.b);
+          }
+          const v = start+j*2;
+          if (j) idx.push(v-2,v-1,v, v,v-1,v+1);
+        }
+      }
+    }
+  }
   for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -195,7 +223,7 @@ function rock(x, y, base, seed) {
 function waterMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
+      uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
       uSky: { value: PAL.sky.clone() }, uCentre: { value: new THREE.Vector2() }, uRadius: { value: 10 }
     },
     vertexShader: `
@@ -209,7 +237,7 @@ function waterMaterial() {
       }`,
     fragmentShader: `
       varying vec3 vW;
-      uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
+      uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
       uniform vec3 uSky; uniform vec2 uCentre; uniform float uRadius;
       void main() {
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
@@ -221,6 +249,12 @@ function waterMaterial() {
         float foam = smoothstep(0.16, 0.0, d - 0.05 * ripple);
         foam += smoothstep(0.04, 0.0, abs(d - 0.3 - 0.06 * sin(uTime * 0.8))) * 0.18;
         col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+        if (uBaked) {
+          vec2 p = vW.xz * 5.0;
+          float nets = sin(p.x + sin(p.y + uTime)) + cos(p.y + sin(p.x - .6*uTime));
+          col += vec3(.09,.115,.09) * (1.0-smoothstep(.0,.34,abs(nets))) * (1.0-smoothstep(.2,1.65,d));
+          col = mix(col, vec3(.025,.28,.44), .38*smoothstep(.5,3.6,d));
+        }
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
         col += smoothstep(0.985, 1.0, sp) * 0.08 * smoothstep(0.6, 2.0, d);
         float fade = smoothstep(uRadius * 0.55, uRadius, length(vW.xz - uCentre));
@@ -331,9 +365,18 @@ export class Diorama {
   // ------------------------------------------------------------ level
   build(L) {
     this.L = L;
+    if (this.baked) {
+      this.baked.map.dispose();
+      this.baked.dispose();
+      this.baked = null;
+    }
+    this.sun.color.set('#fff0d2');
+    this.water.material.uniforms.uBaked.value = false;
+    this.terrain = new THREE.Group();
     const disposeAll = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     disposeAll(this.world); this.world.clear();
-    this.trackGroup.clear(); this.pieceMeshes.clear();
+    this.world.add(this.terrain);
+    disposeAll(this.trackGroup); this.trackGroup.clear(); this.pieceMeshes.clear();
     this.clearFx();
     const land = [], decor = [];
     let seed = 7;
@@ -374,14 +417,19 @@ export class Diorama {
     }
     const landMesh = new THREE.Mesh(merge(land), vertexMat);
     landMesh.receiveShadow = true; landMesh.castShadow = true;
-    this.world.add(landMesh);
+    this.terrain.add(landMesh);
     if (decor.length) {
       const d = new THREE.Mesh(merge(decor), vertexMat);
       d.castShadow = true; d.receiveShadow = true;
-      this.world.add(d);
+      this.terrain.add(d);
     }
     this.buildStation(L); this.buildDock(L); this.buildPickups(L);
     this.buildWaterBed(L);
+    if (lookDev) {
+      const terrain = this.terrain;
+      import('./baked.js').then(m => m.loadIsland(this, L, terrain))
+        .catch(error => console.warn('Using procedural island', error));
+    }
     // Pickers: one invisible box per cell top.
     this.pickers = [];
     const pickMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -492,7 +540,7 @@ export class Diorama {
       if (cur) { this.trackGroup.remove(cur); cur.geometry.dispose(); }
       const [x, y] = k.split(',').map(Number);
       const m = new THREE.Mesh(trackGeometry(L, x, y, pc.p, pc.r), vertexMat);
-      m.castShadow = true; m.receiveShadow = true; m.userData = { id, born: this.time, x, y };
+      m.castShadow = !this.baked; m.receiveShadow = true; m.userData = { id, born: this.time, x, y };
       this.trackGroup.add(m); this.pieceMeshes.set(k, m);
     }
     for (const [k, m] of this.pieceMeshes) if (!seen.has(k)) { this.trackGroup.remove(m); m.geometry.dispose(); this.pieceMeshes.delete(k); }
@@ -542,6 +590,19 @@ export class Diorama {
   }
 
   // ------------------------------------------------------------ train
+  // Batch rigid painted parts only. Cargo and flag keep their independent pivots.
+  batchPaint(group, coat = false) {
+    if (!lookDev) return;
+    const parts = group.children.map(m => {
+      m.updateMatrix();
+      return solid(m.geometry.applyMatrix4(m.matrix), m.material.color);
+    });
+    group.clear();
+    const material = coat ? new THREE.MeshPhysicalMaterial({
+      vertexColors: true, clearcoat: .36, clearcoatRoughness: .25, roughness: .55
+    }) : vertexMat;
+    group.add(new THREE.Mesh(merge(parts), material));
+  }
   buildTrain() {
     const red = std('#d9473a'), blue = std('#2f6fa8'), black = std('#2b2b2e', { roughness: 0.6 }), gold = std('#e8b84a', { metalness: 0.4, roughness: 0.35 });
     const woodM = std('#e2c08f');
@@ -558,6 +619,7 @@ export class Diorama {
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), gold); bell.position.set(0.0, 0.31, 0);
     engine.add(base, boiler, front, chimney, rim, cab, roof, win, bell);
     for (const x of [-0.12, 0.0, 0.13]) for (const z of [-0.12, 0.12]) engine.add(wheel(x, z));
+    this.batchPaint(engine, true);
     // White flag for comic failures.
     const flag = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6), std('#7b5534')); pole.position.y = 0.13;
@@ -579,6 +641,7 @@ export class Diorama {
       const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), this.woodM); s.position.set(x, 0.155, z); g.add(s);
     }
     for (const x of [-0.1, 0.1]) for (const z of [-0.12, 0.12]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), black); w.rotation.x = Math.PI / 2; w.position.set(x, 0.05, z); g.add(w); }
+    this.batchPaint(g);
     const items = [];
     for (let i = 0; i < 2; i++) { const it = this.makeItem(cargo); it.position.set(i ? -0.075 : 0.075, 0.13, 0); g.add(it); items.push(it); }
     g.userData.items = items;
@@ -604,6 +667,7 @@ export class Diorama {
       const label = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.04, 14), std('#fff3d6')); label.position.y = 0.06;
       g.add(jar, label, lid);
     }
+    this.batchPaint(g);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }

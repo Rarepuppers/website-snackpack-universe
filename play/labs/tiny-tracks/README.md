@@ -53,3 +53,23 @@ PLAYWRIGHT_HOME=<website checkout> node dev/shots.mjs <outDir>   # 8-frame scree
 
 A local static server rooted at the website checkout is enough, for example
 `npx http-server . -p 4211 -c-1`.
+
+## Batch L review
+
+Try `?level=8&solve=1&baked=1` or level 12. Append `&mood=gold` for Golden
+Hour. Omit the baked flag for the original. This is a preview. No new levels,
+rules or save format. The opt-in renderer batches rigid toy parts and draws
+birch ends procedurally. Only the terrain and scatter come from GLBs.
+Unlisted levels and failed loads retain procedural terrain.
+
+From this directory run `node dev/shore.cjs` to regenerate the distance maps,
+then `node dev/check-assets.mjs` with the website Playwright and Chromium installed.
+Set PLAYWRIGHT_HOME to a website checkout if using a sparse tree. The checker
+starts its own loopback server and tests asset limits, both moods, rapid level
+changes and a missing texture. Its sampled draw totals include all passes.
+Measure fps on the Pixel separately. Keep future kit files under `assets/kit/`
+and standalone props under `assets/props/`.
+
+The monorepo's `apps/tiny-tracks/art-pipeline/README.md` covers the Blender
+masters. The decoder module and MIT license in vendor come from meshoptimizer
+0.25.0. Recopy them from that npm package when updating the encoder.
