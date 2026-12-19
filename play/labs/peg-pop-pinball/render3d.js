@@ -1138,15 +1138,16 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     if (loadedBall.visible) lookBall(loadedBall.material, false, false);
     launcher.position.y = 0.22 + Math.sin(clock * 3) * 0.01;
 
-    // In the Snack Rush the flippers and inlane guides sink into the tray
-    // (the physics already removed them) so the baskets read clearly.
+    // Only the guides animate out. Never draw a solid bat after collision
+    // switches off, even on the first frame of Snack Rush. Preview the
+    // rearmed pair during aim before takeShot resets the previous shot.
     const sink = world.rush ? 1 : 0;
     rushSink += (sink - rushSink) * Math.min(1, dt * 6);
     for (const side of ['left', 'right']) {
       const f = world.flippers[side];
-      flippers[side].rotation.y = -f.angle;
-      flippers[side].position.y = (world.flippersDown ? -0.04 : 0) - rushSink * 0.4;
-      flippers[side].visible = rushSink < 0.95;
+      const preview = world.phase === 'aim' && world.flippersDown && !world.rush;
+      flippers[side].rotation.y = preview ? -f.restAngle : -f.angle;
+      flippers[side].visible = preview || !world.flippersDown;
     }
     for (const g of guides) { g.position.y = g.userData.y - rushSink * 0.3; g.visible = rushSink < 0.95; }
 

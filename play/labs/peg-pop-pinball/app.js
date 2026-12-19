@@ -664,7 +664,7 @@ function handleFx(fx) {
         if (paddle) R.pulse('save', paddle.pivot.x, paddle.pivot.y);
         break;
       }
-      case 'saves-out': if (!w.rush) hint('No flips left for this ball', 1600); break;
+      case 'saves-out': if (!w.rush) hint('Both flippers out until next ball', 1600); break;
       case 'pop':
         f.ids.forEach((id, i) => {
           const p = w.pegs[id];
