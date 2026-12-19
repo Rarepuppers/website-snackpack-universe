@@ -27,7 +27,7 @@ export async function loadTrain(files=bundles, directory=base) {
   ]);
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const parts = new Map();
-  await Promise.all(Object.entries(files).map(async ([file,keys]) => {
+  await Promise.all(Object.entries({...files,...window.TT_REGION?.stock}).map(async ([file,keys]) => {
     const {scene} = await gltf.loadAsync(directory+file+'.glb');
     scene.updateMatrixWorld(true);
     for (const key of keys) {

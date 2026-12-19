@@ -8,7 +8,7 @@ import * as sfx from './audio.js';
 const TT = window.TT, LEVELS = window.TT_LEVELS;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const SAVE_KEY = 'tinytracks.v1';
+const SAVE_KEY = window.TT_REGION?.saveKey || 'tinytracks.v1';
 const HINTS_PER_REGION = 3;
 
 const save = (() => {
@@ -46,7 +46,7 @@ function runControls(on) {
 function resetCamera() {
   S.follow = false;
   view.runFocus = 0;
-  view.yaw = .32;
+  view.yaw = view.homeYaw;
   view.zoom = 1;
   view.updateCamera();
 }
@@ -107,7 +107,7 @@ function loadLevel(i) {
   view.build(S.L);
   view.setLayout(S.layout);
   view.setHint(null);
-  $('lvl-num').textContent = i + 1;
+  $('lvl-num').textContent = (window.TT_REGION?.offset || 0) + i + 1;
   $('lvl-name').textContent = S.def.name;
   const cargo = TT.CARGO[S.L.cargo];
   $('host').textContent = S.def.host;
@@ -191,7 +191,9 @@ function resetRunState() {
 function place(x, y, p) {
   if (!TT.canPlace(S.L, x, y, p)) {
     const c = TT.cell(S.L, x, y);
-    toast(c && c.t === 'water' ? 'Only bridges go on water.' : p === 'B' ? 'Bridges go on water.' : 'Nothing can go there.');
+    if (c?.feature?.kind==='landing') toast('Land on a straight after the spring.');
+    else if (S.def.region && c?.t==='water') toast('Fit a bridge between the two marked banks.');
+    else toast(c && c.t === 'water' ? 'Only bridges go on water.' : p === 'B' ? 'Bridges go on water.' : 'Nothing can go there.');
     sfx.tick(); return false;
   }
   if (remaining(p) <= 0) { toast(`No ${TT.PIECES[p].name.toLowerCase()} pieces left.`); nudgeTray(p); sfx.tick(); return false; }
@@ -204,7 +206,10 @@ function place(x, y, p) {
 function rotate(x, y) {
   const k = TT.key(x, y), pc = S.layout[k];
   resetRunState();
-  pc.r = (pc.r + 1) % TT.PIECES[pc.p].rots.length;
+  const c = TT.cell(S.L,x,y);
+  const r = (pc.r + 1) % TT.PIECES[pc.p].rots.length;
+  if (!TT.allowed(c,pc.p,r)) { toast('This crossing lines up with the two banks.'); return; }
+  pc.r = r;
   view.setLayout(S.layout); sfx.clack(0.85); buzz(6); refresh();
 }
 function removeAt(x, y) {
@@ -216,13 +221,18 @@ function removeAt(x, y) {
 function tapCell(x, y) {
   if (S.running) return;
   const k = TT.key(x, y);
+  const feature = TT.cell(S.L,x,y)?.feature;
+  if (feature?.kind==='portal' || feature?.kind==='bore') {
+    view.signals?.highlight(feature.id);
+    toast('These arches connect under the hill.'); return;
+  }
   if (S.L.locked[k] || TT.isStart(S.L, x, y) || TT.isDock(S.L, x, y)) { sfx.tick(); return; }
   if (S.erase) { removeAt(x, y); return; }
   if (S.layout[k]) { rotate(x, y); return; }
   let p = S.selected;
   if (!p || remaining(p) <= 0) {
     const c = TT.cell(S.L, x, y);
-    const fits = TT.ORDER.filter(q => S.L.tray[q] && remaining(q) > 0 && TT.PIECES[q].on === (c && c.t));
+    const fits = TT.ORDER.filter(q => S.L.tray[q] && remaining(q) > 0 && TT.canPlace(S.L,x,y,q));
     if (fits.length === 1) p = fits[0];
     else if (!fits.length) { if (c && (c.t === 'land' || c.t === 'water')) toast('No pieces left for that spot.'); else sfx.tick(); return; }
     else { toast('Pick a piece from the tray first.'); nudgeTray(); return; }
@@ -367,7 +377,7 @@ function wagonForces(frame) {
   for (let i = 0; i < S.L.wagons; i++) {
     const p = TT.sampleAt(S.run.path, frame.s - (i + 1) * TT.PHYS.gap);
     const v2 = frame.v * frame.v;
-    out.push(Math.max(v2 * Math.abs(p.bend) / cargo.side, v2 * Math.abs(p.dip) / cargo.jolt));
+    out.push(Math.max(Math.abs(TT.sideForce(p,frame.v)) / cargo.side, v2 * Math.abs(p.dip) / cargo.jolt));
   }
   return out;
 }
@@ -380,7 +390,7 @@ function stepRun(dt) {
   if (S.follow) view.followRun(S.playT,dt);
   view.showLoads(f.loads);
   S.chuffT -= dt;
-  if (S.chuffT <= 0) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
+  if (S.chuffT <= 0 && view.engine.visible) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
   while (S.evIndex < r.events.length && r.events[S.evIndex].t <= S.playT) {
     const ev = r.events[S.evIndex++];
     if (ev.kind === 'spill') { view.spill(ev, S.L.cargo, S.L); view.mark(ev.x, ev.y, ev.z, '#ffb020'); buzz(25); }
@@ -410,6 +420,11 @@ function finish() {
   void L;
 }
 const WHY = {
+  landing: 'The spring needs a straight landing in line with the pad.',
+  backwards: 'Approach the spring from the coil side.',
+  gate: 'Cross the green plate before the striped gate.',
+  slow: 'The speed bridge needs a faster approach. Put the downhill ramp closer.',
+  broken: 'The cracked planks share one support. Cross only one.',
   gap: 'The track ran out. A red ring shows where the next piece is missing.',
   step: 'That piece is at the wrong height. A ramp sits on the low ground and climbs one step.',
   wrongway: "A piece doesn't join up. Tap it to turn it.",
@@ -432,7 +447,10 @@ function showResult(r, reward) {
     let why = '';
     if (spills.length) {
       const jolt = spills.some(e => e.why === 'jolt');
-      why = jolt ? 'Honey jars cracked where the track dropped twice in a row. Add a flat piece between drops.'
+      why = jolt && L.cargo==='pottery' ? 'The pots cracked on the drop. Try a higher route.'
+        : spills.some(e=>TT.cell(L,Math.round(e.x),Math.round(e.z))?.feature?.kind==='wind') ?
+          'The wind pushed the load off the bend. Try straight track beside the flag.'
+        : jolt ? 'Honey jars cracked where the track dropped twice in a row. Add a flat piece between drops.'
         : 'Cargo slid off on a bend. Fast bends right after a downhill are too much. Give it a straight first.';
     } else if (!r.stars.par) why = `Can you do it with ${L.par} pieces?`;
     if (reward) add(true, 'You earned '+reward+'!');
@@ -463,6 +481,7 @@ $('res-next').addEventListener('click', () => { sheet(null); resetRunState(); if
 // ---------------------------------------------------------------- level select
 function showLevels() {
   const grid = $('level-grid'); grid.innerHTML = '';
+  const offset=window.TT_REGION?.offset || 0;
   let next = -1;
   LEVELS.forEach((d, i) => {
     const b = document.createElement('button'), n = save.stars[d.id] || 0, open = unlocked(i);
@@ -471,9 +490,9 @@ function showLevels() {
     b.disabled = !open;
     const [x,y] = stops[i];
     b.style.left = x+'%'; b.style.top = y+'%';
-    b.innerHTML = `${i + 1}<span class="s">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
-    if (!open) b.innerHTML = icon('lock')+'<small>'+(i+1)+'</small>';
-    b.setAttribute('aria-label', `Level ${i + 1}, ${d.name}${open ? `, ${n} stars` : ', locked'}`);
+    b.innerHTML = `${offset+i + 1}<span class="s">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+    if (!open) b.innerHTML = icon('lock')+'<small>'+(offset+i+1)+'</small>';
+    b.setAttribute('aria-label', `Level ${offset+i + 1}, ${d.name}${open ? `, ${n} stars` : ', locked'}`);
     b.addEventListener('click', () => { sfx.unlock(); sfx.tick(); loadLevel(i); });
     grid.appendChild(b);
   });
@@ -482,7 +501,7 @@ function showLevels() {
   const stars = totalStars();
   const tier = Math.floor(stars/5);
   $('score').textContent = stars+' / '+LEVELS.length*3;
-  $('destination').textContent = (i+1)+' · '+LEVELS[i].name;
+  $('destination').textContent = (offset+i+1)+' · '+LEVELS[i].name;
   $('prize').textContent = tier>=6 ? 'Golden engine earned' :
     'Next at '+(tier+1)*5+' stars · '+rewards((tier+1)*5,i).label.replace(/^the /,'');
   $('action').textContent = next<0 ? 'Replay' : stars ? 'Continue' : 'Start';

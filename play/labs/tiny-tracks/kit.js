@@ -50,7 +50,7 @@ function connections(level, layout) {
   const mask = {};
   function add(x,y,edge,rise=0) {
     const id = key(x,y);
-    const height = cell(level,x,y).h + rise;
+    const height = window.TT.rail(cell(level,x,y)) + rise;
     const adjacent = key(x+DX[edge],y+DY[edge]);
     if (sockets.get(adjacent+':'+opp(edge)) === height) {
       mask[id] |= 1 << edge;
@@ -136,6 +136,10 @@ export async function loadKit() {
   if (!response.ok) throw Error('Kit manifest unavailable');
   const { kit } = await response.json();
   const shapes = await decodeKit(kit.model, pieces);
+  if (window.TT_REGION) {
+    const region = await decodeKit('assets/kit/regions.glb',window.TT_REGION.kit);
+    for (const [name,g] of region) shapes.set(name,g);
+  }
   const map = await new THREE.TextureLoader().loadAsync(kit.palette);
   if (map.image.width !== 256 || map.image.height !== 256) {
     map.dispose();

@@ -151,7 +151,8 @@
       "role": "Hill tram engineer",
       "place": "switchback-springs",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -161,7 +162,8 @@
       "place": "moonbeam-quay",
       "appearances": [
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "tiny-tracks"
       ]
     },
     {
@@ -620,7 +622,8 @@
       "name": "Switchback Springs",
       "description": "Cleo Clutch keeps the hill trams running. A pair of brass bells marks the point where the rails split around the spring.",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ],
       "landmarks": [
         "Tram Bell Loop",
@@ -633,7 +636,8 @@
       "description": "Bea Beacon guides the last ferry home. The crescent on the ticket hut lights up when the night crossing opens.",
       "appearances": [
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "tiny-tracks"
       ],
       "landmarks": [
         "Crescent Ferry",
