@@ -9,20 +9,24 @@
 <meta name="description" content="Tiny Tracks is a cozy toy-train puzzle prototype from SnackPack Studios.">
 <meta name="theme-color" content="#d6ecef">
 <link rel="canonical" href="https://www.snackpackuniverse.com/play/labs/tiny-tracks/">
-<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="view" aria-label="A tiny island with a toy railway. Place track pieces from the tray, then pull the lever."></canvas>
 
 <header class="top" id="top">
-  <button class="icon" id="back" aria-label="Levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="title"><span id="lvl-num">1</span><b id="lvl-name">First Line</b><em class="count" id="placed">0 / par 2</em></div>
-  <div class="goal" id="goal" aria-label="Stars"><i></i><i></i><i></i></div>
-  <button class="icon" id="sound" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button class="icon" id="back" aria-label="Level map" data-icon="levels"></button>
+  <button class="title" id="details" aria-label="Read the delivery order">
+    <span id="lvl-num">1</span><b id="lvl-name">First Line</b>
+    <em class="count" id="placed">0 / par 2</em>
+    <span class="goal" id="goal" aria-label="Stars"><i></i><i></i><i></i></span>
+  </button>
+  <button class="icon" id="options" aria-label="Settings" data-icon="settings"></button>
 </header>
 
 <button class="order" id="order" aria-label="Today's order">
+  <img id="portrait" alt="" hidden>
   <span class="host" id="host">Captain Comb</span>
   <span class="text" id="order-text"></span>
   <span class="need" id="order-need"></span>
@@ -33,36 +37,62 @@
 
 <footer class="dock" id="tray-wrap">
   <div class="tools">
-    <button class="tool" id="erase" aria-pressed="false" aria-label="Remove pieces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l8-8 6 6-6 6H9z M9 19h11"/></svg><span>Remove</span></button>
-    <button class="tool" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg><span>Hint <b id="hint-count">3</b></span></button>
-    <button class="tool" id="clear" aria-label="Clear the track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>Clear</span></button>
-    
+    <button class="tool" id="erase" aria-label="Remove pieces" aria-pressed="false" data-icon="erase">Lift</button>
+    <button class="tool" id="hint" data-icon="hint">Hint <b id="hint-count">3</b></button>
+    <button class="tool" id="clear" aria-label="Clear the track" data-icon="clear">Clear</button>
   </div>
   <div class="tray" id="tray" role="toolbar" aria-label="Track pieces"></div>
 </footer>
 
-<button class="lever" id="go" aria-label="Pull the lever"><span class="handle"></span><b id="go-label">Go!</b></button>
+<button class="lever" id="go" aria-label="Go! Pull the lever"><b id="go-label">Go!</b></button>
+
+<aside id="run-tools" hidden>
+  <button class="tool" id="speed" aria-pressed="false" data-icon="speed">2×</button>
+  <button class="tool" id="overview" aria-label="Show the whole board" data-icon="camera"></button>
+</aside>
+
+<dialog id="settings" class="card">
+  <button class="icon dismiss" id="done" aria-label="Close settings" data-icon="close"></button>
+  <h2>Settings</h2>
+  <button class="setting" id="sound" aria-pressed="true"><span>Sound</span><b>On</b></button>
+  <button class="setting" id="music" aria-pressed="true"><span>Music</span><b>On</b></button>
+  <button class="setting" id="follow" aria-pressed="true"><span>Follow train</span><b>On</b></button>
+  <p class="why" id="motion-note" hidden>Reduced motion keeps the full board in view.</p>
+  <button class="setting" id="reset-view" data-icon="camera">Reset camera</button>
+  <p class="why">Drag to turn the island. Pinch to zoom. Tap a track piece to turn it or hold to lift it.</p>
+</dialog>
 
 <section class="sheet result" id="result" hidden aria-live="polite">
   <div class="card">
+    <div id="stamp"></div>
     <h2 id="res-title">Delivered!</h2>
     <div class="stars" id="res-stars"><i></i><i></i><i></i></div>
     <ul class="lines" id="res-lines"></ul>
     <p class="why" id="res-why"></p>
     <div class="row">
       <button class="btn ghost" id="res-retry">Keep building</button>
-      <button class="btn" id="res-next">Next</button>
+      <button class="btn" id="res-next" data-icon="next">Next</button>
     </div>
   </div>
 </section>
 
 <section class="sheet levels" id="levels" hidden>
-  <div class="card">
-    <p class="kicker">SnackPack Labs prototype</p>
-    <h1>Tiny Tracks</h1>
-    <p class="region">Honey Harbour</p>
-    <div class="grid" id="level-grid"></div>
-    <p class="foot">Build a wooden railway across the island, pull the lever and get every crate home dry.</p>
+  <div class="atlas">
+    <header class="route-title">
+      <div><h1>Tiny Tracks</h1><p>Honey Harbour</p></div>
+      <div class="score" data-icon="star"><b id="score"></b></div>
+      <button class="icon" id="map-settings" aria-label="Settings" data-icon="settings"></button>
+    </header>
+    <div class="ocean" id="ocean">
+      <div class="map">
+        <svg class="route" viewBox="0 0 1080 2400" aria-hidden="true"><path id="route-line"/></svg>
+        <div id="level-grid"></div>
+      </div>
+    </div>
+    <footer class="boarding">
+      <div><strong id="destination"></strong><span id="prize"></span></div>
+      <button class="btn" id="depart" data-icon="play"><span id="action"></span></button>
+    </footer>
   </div>
 </section>
 

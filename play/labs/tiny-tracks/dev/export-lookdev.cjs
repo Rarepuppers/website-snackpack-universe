@@ -5,7 +5,8 @@
 //   node dev/export-lookdev.cjs hh-12 <out.json> [trainS]
 const fs = require('fs');
 const TT = require('../engine.js');
-const LEVELS = require('../levels.js');
+const LEVELS = require('../levels.js').concat(process.env.TT_LEVELS ?
+  JSON.parse(require('fs').readFileSync(process.env.TT_LEVELS,'utf8')) : []);
 const [id = 'hh-12', out = 'lookdev.json', trainS = '5.2'] = process.argv.slice(2);
 const def = LEVELS.find(l => l.id === id);
 if (!def) { console.error('no level ' + id); process.exit(1); }
@@ -16,7 +17,7 @@ const path = TT.buildPath(L, trace);
 const r3 = v => Math.round(v * 1000) / 1000;
 
 const cells = [];
-for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const c = TT.cell(L, x, y); cells.push({ x, y, t: c.t, h: c.h }); }
+for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const c = TT.cell(L, x, y); cells.push({ x, y, t: c.t, h: c.h, deck:c.deck, feature:c.feature }); }
 // Track centreline per piece, sampled from the same path the train follows.
 const pieces = [];
 for (const st of trace.steps) {
@@ -31,7 +32,8 @@ for (let i = 0; i <= L.wagons; i++) {
 }
 const data = {
   id, name: def.name, w: L.w, h: L.h, hstep: TT.HSTEP, cargo: L.cargo,
-  start: L.start, dock: L.dock, pickups: L.pickups, cells, pieces, train
+  spans:def.spans, tunnels:def.tunnels, fixtures:def.fixtures, locked:def.locked,
+  piers: require('./harbour.json')[id], start: L.start, dock: L.dock, pickups: L.pickups, cells, pieces, train
 };
 fs.writeFileSync(out, JSON.stringify(data, null, 1));
 console.log(`wrote ${out}: ${pieces.length} pieces, ${cells.length} cells`);

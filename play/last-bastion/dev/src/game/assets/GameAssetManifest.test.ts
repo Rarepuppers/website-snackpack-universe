@@ -55,12 +55,26 @@ describe("GameAssetManifest", () => {
       "convoy-deck": 8,
       "vanguard-deck": 8,
       "vanguard-bays": 16,
-      "vanguard-suits": 40,
+      "exodus-guardians":48, "reforged-suits": 60, "vanguard-suits": 40,
       "vanguard-brood": 64,
       "vanguard-contacts": 32,
+      "ascendancy-colonies": 384,
+      "ascendancy-foundry-life": 512,
+      "ascendancy-siege": 640,
+      "ascendancy-brood": 512,
       "hud-panels-v1": 6,
+      "reforged-arms-0": 144,
+      "reforged-arms-1": 144,
+      "reforged-arms-2": 144,
+      "reforged-arms-3": 144,
+      "reforged-colonies": 384,
+      "reforged-foundry-life": 512,
+      "reforged-siege": 640,
+      "reforged-brood": 512,
+      "ascendancy-foundry": 144,
+      "ascendancy-contacts": 432,
     } as const;
-    expect(GAME_ASSET_MANIFEST).toHaveLength(223);
+    expect(GAME_ASSET_MANIFEST).toHaveLength(239);
     expect(GAME_ASSETS["convoy-crossing-v1"]).toMatchObject({kind:"image",logicalWidth:2172,logicalHeight:724});
     for (const [id, frameCount] of Object.entries(expectedFrames)) {
       const asset = GAME_ASSETS[id as keyof typeof GAME_ASSETS];

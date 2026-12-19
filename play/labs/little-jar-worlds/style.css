@@ -322,3 +322,5 @@ body.photo .toast {top:calc(var(--safe-top) + 47px);font-size:15px}
 .cloth-pad{width:24%;position:absolute;left:80%;top:29%;transform:translate(-50%,-70%) rotate(-10deg);filter:drop-shadow(2px 4px 3px #183e3644);pointer-events:none;z-index:1}
 .removing .toast{top:calc(var(--safe-top) + 145px);font-size:13px}
 .polisher #polish{display:flex;align-items:center;justify-content:center;gap:8px}
+
+#preferences [data-game] {display:block;min-height:44px;text-decoration:underline}

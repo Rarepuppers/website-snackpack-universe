@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 1,
+  "id": "the-little-lantern-that-stayed-awake",
+  "title": "The Little Lantern That Stayed Awake",
+  "language": "en-GB",
+  "ageRange": "4–7",
+  "readingMode": "read-together",
+  "publicationStatus": "published",
+  "event": "christmas",
+  "storyPageCount": 14,
+  "wordCount": 345,
+  "blurb": "Hop-Tart knows the way home. But now the snow has covered every footprint, and the little lantern can only shine as far as the first snowdrift.",
+  "cover": {
+    "status": "accepted",
+    "master": "cover.png",
+    "webp": "cover.webp",
+    "alt": "Panda-Cake and Hop-Tart look up at a little golden lantern on a snowy fir branch.",
+    "width": 1024,
+    "height": 1280,
+    "sha256": "fa9b3efd6af227f871cc32a06b796b3370b3460524cc3030261d59421759d586",
+    "derivatives": [
+      {
+        "path": "cover.webp",
+        "width": 1024,
+        "sha256": "5af9b18b9351cacc6a6749a6d288f459d6ca5c1aea20b0c8e88c5e6c88543e4c",
+        "bytes": 310664
+      },
+      {
+        "path": "cover-800w.webp",
+        "width": 800,
+        "sha256": "b2cb89e7dcc4c14f1a9383b86d84bf37e3975b36722676d0d926a756c7890df0",
+        "bytes": 217908
+      },
+      {
+        "path": "cover-480w.webp",
+        "width": 480,
+        "sha256": "0dc6a9c3068775502469513f3357cc8a99a93efd7319f5855b5400dc244cb9d3",
+        "bytes": 92182
+      }
+    ]
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "All the lights in Bakery Hills had a bedtime. The shop lights went out at six. The kitchen lights went out at eight. The little lantern by the bakery door went out last.",
+      "art": {
+        "status": "accepted",
+        "master": "p01.png",
+        "webp": "p01.webp",
+        "alt": "A red lantern hangs outside the bakery above a snowy village at dusk.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "e4844689cee002a4aa61f87640dda74c034e719647320c4ec3424ac129fc02c7",
+        "derivatives": [
+          {
+            "path": "p01.webp",
+            "width": 1000,
+            "sha256": "df4752205b45f1075b44277f74bc1031fac9fe09b43d25105cf4cb307dfe05d4",
+            "bytes": 255558
+          },
+          {
+            "path": "p01-800w.webp",
+            "width": 800,
+            "sha256": "293deac0471d177a8aeacf65fa091bbba8b2076c693b20587ffdc98391f342f8",
+            "bytes": 176356
+          },
+          {
+            "path": "p01-480w.webp",
+            "width": 480,
+            "sha256": "02b1ca27dcb6beeed7b408fa0cc769ac932bb87bb77441846862e91a2b3f8066",
+            "bytes": 72490
+          }
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "text": "On Christmas Eve, Panda-Cake lifted the lantern down to light it. “What time is my bedtime tonight?” it asked.",
+      "art": {
+        "status": "accepted",
+        "master": "p02.png",
+        "webp": "p02.webp",
+        "alt": "Panda-Cake holds the glowing lantern above Hop-Tart on the bakery steps.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "d7cfd981d12a52a0a805b6130f83f988a873f4766eb92da04cbda596e4d9a58b",
+        "derivatives": [
+          {
+            "path": "p02.webp",
+            "width": 1000,
+            "sha256": "2ec80561a39126d6da025b2cdb41ef6eb4995dd4f2e17c2531a658d21116eaef",
+            "bytes": 259816
+          },
+          {
+            "path": "p02-800w.webp",
+            "width": 800,
+            "sha256": "7bab4a0aeddd53caabd1b3101174552c1f46e5e4040007a114477371e8d6f4df",
+            "bytes": 178054
+          },
+          {
+            "path": "p02-480w.webp",
+            "width": 480,
+            "sha256": "af2b2ee0294a39877b62aa82c8284cfeeb52d1af3b5f3e5fdc9258f18c377e28",
+            "bytes": 74224
+          }
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "text": "“When I get back,” whispered Hop-Tart. “I’m taking warm rolls up the hill.”\n\n“Then I’ll keep a light for you,” said the lantern.",
+      "art": {
+        "status": "accepted",
+        "master": "p03.png",
+        "webp": "p03.webp",
+        "alt": "Hop-Tart whispers to the lantern beside a covered basket.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "becdb66cd257ff1f4144d1e36d61045b7303d50014cded1152254250bf378d84",
+        "derivatives": [
+          {
+            "path": "p03.webp",
+            "width": 1000,
+            "sha256": "96db181b3170d98284a6b356dfd08a8c81068c8181a4162582a2e02a30dce6ef",
+            "bytes": 242976
+          },
+          {
+            "path": "p03-800w.webp",
+            "width": 800,
+            "sha256": "3f17a51a10bb30e1bfc793ea8d8a35c00fed7af8c651a8a13236bae37f2014e4",
+            "bytes": 172792
+          },
+          {
+            "path": "p03-480w.webp",
+            "width": 480,
+            "sha256": "2169c887f21aea1b34359d8492f9f3a61593d8ac94cd0e3edaaf9a59afe06cb4",
+            "bytes": 70416
+          }
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "text": "Off went Hop-Tart. The basket bobbed. The ears bobbed. At the bend in the lane, one ear bobbed back to say goodbye.",
+      "art": {
+        "status": "accepted",
+        "master": "p04.png",
+        "webp": "p04.webp",
+        "alt": "Hop-Tart carries a basket up the winding lane as Panda-Cake watches.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "4d84fecf5cac6a2c4161664948a3268678d38d72f8e07522ca2ea4e77dc1e34e",
+        "derivatives": [
+          {
+            "path": "p04.webp",
+            "width": 1000,
+            "sha256": "0e8166457e99df9e010f556c4b59cfc53b40893d55bd43e99fa9951265cbd6c2",
+            "bytes": 231342
+          },
+          {
+            "path": "p04-800w.webp",
+            "width": 800,
+            "sha256": "cee2bfbc32eda748a5113ccfa7dd8ed752f16d5073cbffedda1730e9ea822b24",
+            "bytes": 162362
+          },
+          {
+            "path": "p04-480w.webp",
+            "width": 480,
+            "sha256": "3af188eaac235e55fa4103060f1922652dffd844c6b377c35455b981771a739b",
+            "bytes": 68350
+          }
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "text": "Out went the shop lights. Out went the kitchen lights. The little lantern gave a very big yawn.\n\n“Just one more bob,” it murmured.",
+      "art": {
+        "status": "accepted",
+        "master": "p05.png",
+        "webp": "p05.webp",
+        "alt": "The lantern yawns beneath a snow-covered roof.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "bc3a7fbe3434ad635c4ec07f5b9fb9da5f9322f72b69eeba879edf41d57dfa09",
+        "derivatives": [
+          {
+            "path": "p05.webp",
+            "width": 1000,
+            "sha256": "7405e066ae340d703688b6712bddae2473b645a135071baca9ab23cb7c1d5958",
+            "bytes": 183968
+          },
+          {
+            "path": "p05-800w.webp",
+            "width": 800,
+            "sha256": "43ac6dd5d3cc52102fd4b3a3e9a52c5f3290dfe3030332694284d71a00e50e88",
+            "bytes": 132234
+          },
+          {
+            "path": "p05-480w.webp",
+            "width": 480,
+            "sha256": "48c675c90c9a4c55249e4744dea413327a123426453fd2626b7135d389952637",
+            "bytes": 60396
+          }
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "text": "Snow settled in the dents Hop-Tart’s feet had made. First it filled the toes. Then it filled the heels. Then there was only snow.",
+      "art": {
+        "status": "accepted",
+        "master": "p06.png",
+        "webp": "p06.webp",
+        "alt": "Snow fills a trail of long footprints in the lantern light.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "05afdf2b74bafb2dede2e1353122d04787c2d74d8efb4be54cafc15d1a00eea2",
+        "derivatives": [
+          {
+            "path": "p06.webp",
+            "width": 1000,
+            "sha256": "21b82603e48042f0a8f36f1b570f8a995053585e92af49e7ef6ea280ca82fa35",
+            "bytes": 234156
+          },
+          {
+            "path": "p06-800w.webp",
+            "width": 800,
+            "sha256": "24c8c50445fa4fd8d74008e70bfb36d7761df655b9592186eb7e9f49d9327365",
+            "bytes": 165526
+          },
+          {
+            "path": "p06-480w.webp",
+            "width": 480,
+            "sha256": "7138c794961438b22f5f0d97a0b6bd4492a13ce3eac8b39406ffad45efb2dd4f",
+            "bytes": 67002
+          }
+        ]
+      }
+    },
+    {
+      "number": 7,
+      "text": "On the way back, Hop-Tart stopped where the path split in two. Usually the left fork led to the bakery. Or was that the left fork on the way up?",
+      "art": {
+        "status": "accepted",
+        "master": "p07.png",
+        "webp": "p07.webp",
+        "alt": "Hop-Tart pauses between two snowy paths with an empty basket.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "a8330dc7ad6ed253e502002ed38b139f7615729cdf2e97ca3e246049264628e4",
+        "derivatives": [
+          {
+            "path": "p07.webp",
+            "width": 1000,
+            "sha256": "bb54ca296c185fd4548df2e793813dc5a13f8f995a5a7fa29ada4bc25b9c4496",
+            "bytes": 209140
+          },
+          {
+            "path": "p07-800w.webp",
+            "width": 800,
+            "sha256": "cd4eedbe94e4e3746f35802c896d74f71f96e1b25317621a35039f42c1bb47ed",
+            "bytes": 148162
+          },
+          {
+            "path": "p07-480w.webp",
+            "width": 480,
+            "sha256": "8cd230a57e9b9fc71d8ffcbf903dae884d1d75c80d5138d4cdcc7e34c9828006",
+            "bytes": 62310
+          }
+        ]
+      }
+    },
+    {
+      "number": 8,
+      "text": "The lantern shone as hard as it could. Its light reached the nearest snowdrift. Beyond that, the lane was dark.\n\n“I promised,” it said.",
+      "art": {
+        "status": "accepted",
+        "master": "p08.png",
+        "webp": "p08.webp",
+        "alt": "The lantern shines into driving snow above a small pool of gold.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "280aa63beb1648a2451cf127b93369c8cef9d693b1c92e5ae0e8536072a17195",
+        "derivatives": [
+          {
+            "path": "p08.webp",
+            "width": 1000,
+            "sha256": "38d72eb86e927c67f5771f1e884d92b28a6f65020beb79b033f0caa5767d1cf5",
+            "bytes": 245828
+          },
+          {
+            "path": "p08-800w.webp",
+            "width": 800,
+            "sha256": "20cc0e412276a6988f8a1ebb770465b8b9bc0625e446ba793374c34ca30766dd",
+            "bytes": 166820
+          },
+          {
+            "path": "p08-480w.webp",
+            "width": 480,
+            "sha256": "f67ff5a4d8d70eef7f30f6c73bdba74c9b861264779287f858a54ba283560316",
+            "bytes": 67490
+          }
+        ]
+      }
+    },
+    {
+      "number": 9,
+      "text": "Then, in the fir tree, a little light winked.\n\n“Are you still up too?” asked the lantern. It tipped to one side. The light tipped too.",
+      "art": {
+        "status": "accepted",
+        "master": "p09.png",
+        "webp": "p09.webp",
+        "alt": "A shiny silver bauble reflects the lantern in the fir branches.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "6b1462d49ec668d8b8413659227f7fddd8779236e5fb9249845246cce6fc24e3",
+        "derivatives": [
+          {
+            "path": "p09.webp",
+            "width": 1000,
+            "sha256": "269f3964bd7a9b4ae8d772a4ae539fe95305e1392e7b9779652bffb43bb5d7e6",
+            "bytes": 234292
+          },
+          {
+            "path": "p09-800w.webp",
+            "width": 800,
+            "sha256": "b377e4199c17c50b7ddbb89660eef5e6842e3c1f167b9e68da6d1b4f85be2575",
+            "bytes": 167488
+          },
+          {
+            "path": "p09-480w.webp",
+            "width": 480,
+            "sha256": "1e332066fced4743ed8e0e5f32f3bf40f726e663e8fc3f1d34e7fd1cbbcca18d",
+            "bytes": 70830
+          }
+        ]
+      }
+    },
+    {
+      "number": 10,
+      "text": "It was a silver bauble! The lantern swung towards the tree. One bauble caught its light. Then another. Then a whole treeful.",
+      "art": {
+        "status": "accepted",
+        "master": "p10.png",
+        "webp": "p10.webp",
+        "alt": "The lantern shines towards a fir full of bright reflections.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "fa8bca762721d74fc9a5f5a0f7d948ebc8b309a0d931951d8d7d1ab1971555bb",
+        "derivatives": [
+          {
+            "path": "p10.webp",
+            "width": 1000,
+            "sha256": "4d387cb2d39787f5c1d90fcf3f5165645c9751225574529621c011a9b493f784",
+            "bytes": 261386
+          },
+          {
+            "path": "p10-800w.webp",
+            "width": 800,
+            "sha256": "0404e4ec0828abbe413d2c9d2e8b3f765f33a79d8852d09a637e18b1434338ff",
+            "bytes": 180618
+          },
+          {
+            "path": "p10-480w.webp",
+            "width": 480,
+            "sha256": "15c65167f6b53c00d9cae780b4ad004b02b6f8837998b9a49cc422fbda6bbfc4",
+            "bytes": 75218
+          }
+        ]
+      }
+    },
+    {
+      "number": 11,
+      "text": "At the fork, Hop-Tart saw a golden twinkle between the branches. It tipped to one side. A dozen twinkles tipped with it.\n\n“I know that light!”",
+      "art": {
+        "status": "accepted",
+        "master": "p11.png",
+        "webp": "p11.webp",
+        "alt": "Hop-Tart sees the golden tree through the snow.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "0b3f306b663b5d05f645e1e6725746586305a902297ec75c8fab8db2aadf87a8",
+        "derivatives": [
+          {
+            "path": "p11.webp",
+            "width": 1000,
+            "sha256": "37daee03c08cdf0210efdf56d9b8bcc7bb37b5db75db1f30d4eb8e40d61f2bf8",
+            "bytes": 284972
+          },
+          {
+            "path": "p11-800w.webp",
+            "width": 800,
+            "sha256": "4168c8d274f487e222cbb3ca963866e4fc308fbc9baed88443b094f743d3ba15",
+            "bytes": 197330
+          },
+          {
+            "path": "p11-480w.webp",
+            "width": 480,
+            "sha256": "bfe95dc07fb601bca7f2925a93b2458bb1b818765199319f5239ad6e6dbd04da",
+            "bytes": 80462
+          }
+        ]
+      }
+    },
+    {
+      "number": 12,
+      "text": "Down the lane came a bob. Then another. Then two ears, a fluttering scarf and a very empty basket.\n\n“You stayed awake!”",
+      "art": {
+        "status": "accepted",
+        "master": "p12.png",
+        "webp": "p12.webp",
+        "alt": "Hop-Tart bounds towards the bakery with a scarf streaming behind.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "5bd3e787b00fc8d64d14add86dc3ae1b08eec4dc23a61f31d262cce985c52445",
+        "derivatives": [
+          {
+            "path": "p12.webp",
+            "width": 1000,
+            "sha256": "b3c34ffd5ef1af133d5c0c8635a0510d5a45fda43bd4bb4ebb5dd638027833d5",
+            "bytes": 255904
+          },
+          {
+            "path": "p12-800w.webp",
+            "width": 800,
+            "sha256": "7a9514914f5eded4b14b7b929ce464d5655e4112fff4408f0886249c53ccdef6",
+            "bytes": 178586
+          },
+          {
+            "path": "p12-480w.webp",
+            "width": 480,
+            "sha256": "305638c5133d7c9e0a7f476b4106edfdf6533aa73bc11678c7f3a3f4451c1192",
+            "bytes": 74872
+          }
+        ]
+      }
+    },
+    {
+      "number": 13,
+      "text": "“Only just,” said the little lantern. “Will you keep a light for me now?”\n\nHop-Tart snuggled under Panda-Cake’s quilt. “I know someone who will.”",
+      "art": {
+        "status": "accepted",
+        "master": "p13.png",
+        "webp": "p13.webp",
+        "alt": "Panda-Cake tucks a quilt around Hop-Tart beside the little lantern.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "11411e75fe3971e5168ebab763629cda2698cc5700f32fbd23073bfbf3a62fc0",
+        "derivatives": [
+          {
+            "path": "p13.webp",
+            "width": 1000,
+            "sha256": "677690d7d005dc22c59e84ce8132b187eb56b34da81ac1810a1250e0169ebb7c",
+            "bytes": 287454
+          },
+          {
+            "path": "p13-800w.webp",
+            "width": 800,
+            "sha256": "08e146eeb12856b04c4f7b7b09c3c3fdf17670af9164058f571e68119b22a6e0",
+            "bytes": 194720
+          },
+          {
+            "path": "p13-480w.webp",
+            "width": 480,
+            "sha256": "907d20b52d93bf3498cfbf9db7d29af223aef2fd05b0e60d361d9d84e269c02f",
+            "bytes": 77444
+          }
+        ]
+      }
+    },
+    {
+      "number": 14,
+      "text": "Over the hill came a pink glow. It crept up the step and tucked itself under the lantern’s chin.\n\n“Your turn,” whispered Hop-Tart to the sun.",
+      "art": {
+        "status": "accepted",
+        "master": "p14.png",
+        "webp": "p14.webp",
+        "alt": "The lantern sleeps beside the bakery window at pink daybreak.",
+        "width": 1000,
+        "height": 750,
+        "sha256": "6fbde41379092c7ad2452197d68263c6b60d6b3c8609ec45eb7db53beb3ba994",
+        "derivatives": [
+          {
+            "path": "p14.webp",
+            "width": 1000,
+            "sha256": "7f73b97571cdd864d26f810e5f6dfaa7d013f4db6d91e17c58e9937586c59c4e",
+            "bytes": 259162
+          },
+          {
+            "path": "p14-800w.webp",
+            "width": 800,
+            "sha256": "82c051706aa5643f7ed790f0879c07391032fc7b8e420b618e1cb81b8815f9fa",
+            "bytes": 176642
+          },
+          {
+            "path": "p14-480w.webp",
+            "width": 480,
+            "sha256": "8a7d9fc0193efe327780008ead37dbdefea2fa3b1d8f4462310834359645c423",
+            "bytes": 69794
+          }
+        ]
+      }
+    }
+  ]
+}

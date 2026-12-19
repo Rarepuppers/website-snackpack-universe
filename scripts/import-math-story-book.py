@@ -38,9 +38,30 @@ APP = os.path.join(ROOT, "..", "apps", "snackpack-4-math-arithmetic")
 SITE = "https://www.snackpackuniverse.com"
 PLAY = "https://play.google.com/store/apps/details?id=com.snackpackuniverse.basicmath"
 DATA_FILES = ["curatedMathBooks.ts", "expandedCuratedMathBooks.ts", "pendingCuratedMathBooks.ts",
-              "pendingQuickTales.ts", "year6MathBooks.ts"]
+              "pendingQuickTales.ts", "year6MathBooks.ts", "year1MathBooks.ts"]
 
 BOOKS = {
+    "panda-cake-and-the-christmas-cookie-mix-up": {
+        "slug": "panda-cake-and-the-christmas-cookie-mix-up",
+        "lead": "A ten-page Christmas story with a puzzle on every page. Count cookies, follow a pattern and share the last treat.",
+        "blurb": "A gust has mixed up the bakery’s orders. Count the stars, spot a pattern and share the cookies before the sledge sets off.",
+        "alts": [
+            "A gust whips ribbons and labels around Panda-Cake and Hop-Tart in the bakery.",
+            "A tray holds four star cookies at the corners and one in the middle.",
+            "Two plates each hold three round iced cookies.",
+            "Four gift boxes alternate red, green, red, green.",
+            "A magnifying glass reveals a gold sugar star stuck to a red ribbon.",
+            "Panda-Cake holds a fifth star above four in a red box.",
+            "Six round cookies sit in two rows of three inside a green box.",
+            "Panda-Cake pulls a loaded sledge while Hop-Tart pushes from behind.",
+            "Hop-Tart gives a squirrel in a blue scarf the red box while Panda-Cake watches.",
+            "The two friends each hold half of a heart cookie by the fire.",
+        ],
+        "cover_alt": "Panda-Cake and Hop-Tart balance a teetering stack of Christmas boxes among flying star cookies.",
+        "cover_height": 1280,
+        "page_height": 900,
+        "quality": 76,
+    },
     "luckybug-market-morning": {
         "slug": "luckybugs-market-morning",
         "rev": 2,  # pages 2, 3, 5 and 6 redrawn 2026-10-17 (ac798997c)
@@ -246,13 +267,13 @@ def render(book_id, book, ed, template):
         model_html = ('<figure class="story-teaching-model" data-model-id="%s" data-print-model="./print-models/page-%d-r1.jpg"><img src="./pages/model-%s-r1.png" alt="%s" width="1200" height="600"><figcaption>%s</figcaption></figure>' % (p['id'], i, p['id'], esc(model['alt']), esc(model['instruction']))) if model else ''
         cards.append(
             '<article class="story-page-card" id="page-%d"><picture><source srcset="./pages/%s.webp" type="image/webp">'
-            '<img src="./pages/%s.jpg" alt="%s" loading="lazy" width="1200" height="800"></picture>'
+            '<img src="./pages/%s.jpg" alt="%s" loading="lazy" width="1200" height="%d"></picture>'
             '<div class="story-page-copy"><span>Page %d of %d · %s</span><p>%s</p>'
             '%s<div class="math-question"><p class="math-q"><strong>Try it:</strong> %s</p>'
             '<ul class="math-choices" data-answer="%s" aria-label="Choices">%s</ul>'
             '<details class="story-answer math-answer"><summary>Show the answer</summary><p><strong>%s.</strong> %s</p></details>'
             '</div></div></article>' % (
-                i, page_name(ed, i), page_name(ed, i), esc(ed["alts"][i - 1]), i, n, esc(p["title"]), esc(p["body"].replace("'", "’")),
+                i, page_name(ed, i), page_name(ed, i), esc(ed["alts"][i - 1]), ed.get("page_height", 800), i, n, esc(p["title"]), esc(p["body"].replace("'", "’")),
                 model_html, esc(p["prompt"].replace("'", "’")), esc(p["answer"]), choices, esc(p["answer"]),
                 esc(p["explanation"].replace("'", "’"))))
     ld = ('{"@context":"https://schema.org","@type":"Book","name":%s,"author":{"@type":"Organization","name":"SnackPack Studios"},'
@@ -277,7 +298,7 @@ def render(book_id, book, ed, template):
 %(shared)s</head>
 <body class="story-reader-page story-long-copy">
 %(header)s<main>
-<section class="story-title-section"><div class="shell story-title-grid"><div><span class="eyebrow">Number story · %(year)s · Free</span><h1>%(h1)s</h1><p class="lead">%(lead)s</p><div class="tag-row"><span class="tag">%(year)s (UK) · %(grade)s (US)</span><span class="tag">%(topic)s</span></div><a class="btn btn-primary" href="#page-1">Begin the story</a></div><picture><source srcset="./pages/cover.webp" type="image/webp"><img src="./pages/cover.jpg" alt="%(cover_alt)s" width="1024" height="1536"></picture></div></section>
+<section class="story-title-section"><div class="shell story-title-grid"><div><span class="eyebrow">Number story · %(year)s · Free</span><h1>%(h1)s</h1><p class="lead">%(lead)s</p><div class="tag-row"><span class="tag">%(year)s (UK) · %(grade)s (US)</span><span class="tag">%(topic)s</span></div><a class="btn btn-primary" href="#page-1">Begin the story</a></div><picture><source srcset="./pages/cover.webp" type="image/webp"><img src="./pages/cover.jpg" alt="%(cover_alt)s" width="1024" height="%(cover_height)s"%(cover_flag)s></picture></div></section>
 
 <section class="story-pages story-pages-landscape" aria-label="Story pages">
 %(cards)s
@@ -298,7 +319,8 @@ def render(book_id, book, ed, template):
             title, n, book["year"], book["grade"], book["topic"].lower())),
         "blurb": esc(ed["blurb"]), "ld": ld, "shared": shared, "header": header, "year": book["year"],
         "grade": book["grade"], "topic": esc(book["topic"]), "h1": html.escape(h1).replace("&lt;br&gt;", "<br>"),
-        "lead": esc(ed["lead"]), "cover_alt": esc("%s book cover." % title), "cards": "\n".join(cards),
+        "lead": esc(ed["lead"]), "cover_alt": esc(ed.get("cover_alt", "%s book cover." % title)),
+        "cover_height": ed.get("cover_height", 1536), "cover_flag": " data-print-cover-title" if "cover_alt" in ed else "", "cards": "\n".join(cards),
         "n": ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n],
         "play": PLAY, "slug": slug}
 
@@ -310,11 +332,11 @@ def page_name(ed, i):
     return "page-%d%s" % (i, "-r%d" % ed["rev"] if ed.get("rev") else "")
 
 
-def save_jpg(src, dst, size):
+def save_jpg(src, dst, size, quality=84):
     # Crop to the target shape, then scale: a few app pages are 4:3 (1200x900)
     # and a plain resize to 1200x800 would squash them.
     im = ImageOps.fit(Image.open(src).convert("RGB"), size, Image.LANCZOS)
-    im.save(dst, "JPEG", quality=84, optimize=True, progressive=True)
+    im.save(dst, "JPEG", quality=quality, optimize=True, progressive=True)
 
 
 def main():
@@ -341,9 +363,9 @@ def main():
             continue
         d = os.path.join(ROOT, "read", ed["slug"], "pages")
         os.makedirs(d, exist_ok=True)
-        save_jpg(cover, os.path.join(d, "cover-r2.jpg" if book_id == 'hop-tart-stepping-stone-switch' else "cover.jpg"), (1024, 1536))
+        save_jpg(cover, os.path.join(d, "cover-r2.jpg" if book_id == 'hop-tart-stepping-stone-switch' else "cover.jpg"), (1024, ed.get("cover_height", 1536)))
         for i, f in enumerate(files, 1):
-            save_jpg(f, os.path.join(d, page_name(ed, i) + ".jpg"), (1200, 800))
+            save_jpg(f, os.path.join(d, page_name(ed, i) + ".jpg"), (1200, ed.get("page_height", 800)), ed.get("quality", 84))
         models = json.load(open(os.path.join(APP, 'constants', 'storyTeachingModels.json'), encoding='utf-8'))
         delivery_file = os.path.join(ROOT, 'data', 'read-model-delivery.json')
         delivery = json.load(open(delivery_file, encoding='utf-8')) if os.path.exists(delivery_file) else []

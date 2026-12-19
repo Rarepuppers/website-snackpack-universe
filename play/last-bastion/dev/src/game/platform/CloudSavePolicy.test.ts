@@ -25,6 +25,20 @@ describe("cloud-save conflict policy", () => {
     expect(result.save.progress.victories).toBe(3);
   });
 
+  it("merges Ascendancy discoveries and personal records without counting shared kills twice",()=>{
+    const a=save(), b=save();
+    a.progress.weapons={scattergun:{tier:5,kills:45,victories:1,bestDamage:390}};
+    b.progress.weapons={scattergun:{tier:3,kills:53,victories:2,bestDamage:260}};
+    a.progress.discoveries=["legend-scattergun"];
+    b.progress.discoveries=["legend-arc-carbine"];
+    const result=resolveCloudSaveConflict(
+      {deviceId:"a",revision:1,updatedAtMs:10,save:a},
+      {deviceId:"b",revision:2,updatedAtMs:20,save:b}
+    );
+    expect(result.save.progress.weapons?.scattergun).toEqual({tier:5,kills:53,victories:2,bestDamage:390});
+    expect(result.save.progress.discoveries?.sort()).toEqual(["legend-arc-carbine","legend-scattergun"]);
+  });
+
   it("is deterministic on ties and flags divergent active runs", () => {
     const expedition = { mapSeed: 1, currentNodeId: 2, clearedNodeIds: [], build: null, metrics: { kills: 0, scrapEarned: 0, damageByWeapon: {} } };
     const local: CloudSaveEnvelope = { deviceId: "a", revision: 1, updatedAtMs: 10, save: save({ expedition }) };

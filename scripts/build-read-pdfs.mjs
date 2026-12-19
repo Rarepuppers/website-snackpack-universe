@@ -194,7 +194,7 @@ function questionPages(title, { items, answers }) {
   para(`Questions for ${title}`, 20, true, false, 0);
   para("Read the story together first. Use the page prompts and the questions after reading. Answers are below the dotted line: fold them under or cover them while reading.", 10.5, false, true, 6);
   for (const it of items) {
-    para(it.head, 11.5, true, false, it.end ? 16 : 12);
+    para(it.head, 11.5, true, false, it.end ? 16 : items.length >= 10 ? 8 : 12);
     para(it.text, 12, false, false, 2);
     if (it.extra) para(it.extra, 11, false, true, 2);
   }

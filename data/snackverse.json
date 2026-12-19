@@ -1,6 +1,16 @@
 {
   "people": [
     {
+      "id": "pip-pollen",
+      "name": "Pip Pollen",
+      "role": "Beehive Hill beekeeper",
+      "place": "honey-harbour",
+      "appearances": [
+        "tiny-tracks"
+      ],
+      "bio": "Look for the little bee on Pip’s yellow cap. On Beehive Hill, Pip fills jars with apple blossom honey and sends them down to the quay by train. The empty jars come back up the hill for a refill."
+    },
+    {
       "id": "mabel-crumb",
       "name": "Mabel Crumb",
       "role": "Baker",
@@ -12,7 +22,8 @@
         "neat-pack",
         "whos-hiding",
         "snack-karts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "snack-stacker"
       ]
     },
     {
@@ -23,7 +34,8 @@
       "appearances": [
         "snack-haul",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -33,10 +45,12 @@
       "place": "honey-harbour",
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "tabletop-hole",
         "whos-hiding",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -80,6 +94,7 @@
       "place": "midnight-market",
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "good-luck-parking",
         "oven-to-order"
       ]
@@ -136,7 +151,8 @@
       "role": "Hill tram engineer",
       "place": "switchback-springs",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -146,7 +162,8 @@
       "place": "moonbeam-quay",
       "appearances": [
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "tiny-tracks"
       ]
     },
     {
@@ -215,6 +232,14 @@
     }
   ],
   "otherCharacters": [
+    {
+      "id": "brine",
+      "name": "Brine",
+      "role": "Harbour signal puffin",
+      "place": "honey-harbour",
+      "appearances": ["tiny-tracks"],
+      "bio": "Brine learned the timetable by watching the fish wagons. Look for a red cap and striped scarf at the departure board. Brine knows every bend on the line and hopes the fish stay aboard. Mostly."
+    },
     {
       "id": "runaway-donut",
       "name": "Runaway Donut",
@@ -340,6 +365,7 @@
       "description": "Captain Comb’s waterfront has plank bridges and shallow crossings. Tabletop Hole takes players from the harbour tables to the lighthouse.",
       "landmarks": [
         "Harbour quay",
+        "Beehive Hill",
         "Honey Harbour lighthouse",
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
@@ -348,10 +374,12 @@
       ],
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -422,6 +450,7 @@
       ],
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "good-luck-parking",
         "oven-to-order"
       ]
@@ -444,7 +473,8 @@
       ],
       "appearances": [
         "oven-to-order",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -469,7 +499,9 @@
         "snack-stacker"
       ],
       "landmarks": [
-        "Orders counter"
+        "Orders counter",
+        "Toy Workshop",
+        "Midnight Express"
       ]
     },
     {
@@ -598,7 +630,8 @@
       "name": "Switchback Springs",
       "description": "Cleo Clutch keeps the hill trams running. A pair of brass bells marks the point where the rails split around the spring.",
       "appearances": [
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ],
       "landmarks": [
         "Tram Bell Loop",
@@ -611,7 +644,8 @@
       "description": "Bea Beacon guides the last ferry home. The crescent on the ticket hut lights up when the night crossing opens.",
       "appearances": [
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "tiny-tracks"
       ],
       "landmarks": [
         "Crescent Ferry",
@@ -651,6 +685,10 @@
     }
   ],
   "animalAppearances": {
+    "nutmeg": ["snack-karts"],
+    "french-toast": ["snack-karts"],
+    "captain-beakon": ["snack-karts"],
+    "octo-pop": ["snack-karts"],
     "honey-beats": [
       "whos-hiding",
       "snack-haul",
@@ -687,6 +725,7 @@
     ],
     "panda-cake": [
       "tilt-survivors",
+      "snack-karts",
       "whos-hiding"
     ],
     "pork-ulele": [
@@ -695,6 +734,7 @@
     ],
     "foxy-lox": [
       "tilt-survivors",
+      "snack-karts",
       "whos-hiding"
     ],
     "hop-tart": [
@@ -714,7 +754,9 @@
     ]
   },
   "gamePaths": {},
+  "inDevelopment": ["tiny-tracks"],
   "games": {
+    "tiny-tracks": "Tiny Tracks",
     "snack-haul": "Snack Haul",
     "oven-to-order": "Oven to Order",
     "tabletop-hole": "Tabletop Hole",

@@ -225,6 +225,7 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
+  if (id === "tiny-tracks") return link("#tracks-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
   const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
   assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
@@ -272,10 +273,16 @@ const parkingTeam = snackverse.parkingCrew.map(id => {
   assert(read(local(src)).includes("<svg"),src);
   return `<article class="cast-detail"><img src="/${src}" alt="" width="88" height="88" loading="lazy"><h3>${link("#"+id,person.name)}</h3><strong>${escape(person.role)}</strong><p>${escape(person.bio)}</p></article>`;
 }).join("\n");
+const puffin = hostById.get("brine");
+assert(puffin?.appearances.includes("tiny-tracks") && fs.existsSync(local("snackverse/crew/brine.svg")));
+const beekeeper = hostById.get("pip-pollen");
+assert(beekeeper?.appearances.includes("tiny-tracks") &&
+  placeById.get(beekeeper.place)?.landmarks.includes("Beehive Hill"));
+assert(fs.existsSync(local("snackverse/crew/pip-pollen.png")));
 const codexIntro = "Meet the people and animal characters, and explore the shops, roads and landmarks they share across SnackPack games.";
 const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/characters/", "Meet the Characters")} / Snackverse Codex</p>
 <section class="cast-banner"><h1>Snackverse Codex</h1><p class="cast-lead">${escape(codexIntro)}</p>
-<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
+<div class="cast-actions">${button("#visits", "By game", true)}${button("#places", "Places")}${button("#parking-guide", "Parking guide")}${button("#tracks-guide", "Tiny Tracks")}${button("#people", "People and seasonal guests")}${button("#animals", "Animal characters")}</div></section>
 <figure class="cast-profile-art"><img src="/apps/tabletop-hole/assets/bakery-hills-map.webp" width="1120" height="373" alt="Bakery Hills, with the town and windmill beyond its surrounding fields" fetchpriority="high"></figure>
 <section class="cast-section" id="visits"><h2>One world, many visits</h2>
 <p>Deliver flour to Mabel in Bakery Hills, then step behind her counter in another game. Follow a familiar face or find a place that’s new to you. Open a game to see who’s there and where to go.</p>
@@ -283,6 +290,14 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="tracks-guide"><h2>${escape(snackverse.games["tiny-tracks"])} · In development</h2>
+<article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">
+<h3>${link("#pip-pollen",beekeeper.name)} at Beehive Hill</h3>
+<p>${escape(beekeeper.bio)}</p>
+<p>${link("#captain-comb","Captain Comb")} welcomes new drivers to ${link("#honey-harbour","Honey Harbour")}. Pip has a tip for them. Take the hill one step at a time so the jars stay on the flatbed. Look for ${link("#farmer-dot","Farmer Dot")} at the orchard and a miniature ${link("#snack-haul-depot","Snack Haul Depot")} beside the last dock.</p></article>
+<article class="cast-detail"><img src="/snackverse/crew/brine.svg" alt="" width="96" height="96" loading="lazy">
+<h3>${link("#brine",puffin.name)} at the departure board</h3>
+<p>${escape(puffin.bio)}</p></article></section>
 <section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
 <h3>Meet the parking crew</h3><div class="snackverse-places">${parkingTeam}</div>

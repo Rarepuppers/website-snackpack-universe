@@ -199,6 +199,7 @@ export class ShellScene extends Phaser.Scene {
 
   private readonly handleGamepad = (_pad: unknown, button: { index: number }): void => {
       if (hangarPad(button.index) || document.querySelector(".bastion-cloud[open]")) return;
+      if (this.state.screen === "menu" && button.index === 2) { location.href="?exodus=1"; return; }
       if (this.state.screen === "menu" && button.index === 3) { document.querySelector<HTMLButtonElement>('[data-shell-key="hangar"]')?.click(); return; }
       if (this.bindingCapture) {
         if (this.bindingCapture.device === "gamepad") {
@@ -227,6 +228,9 @@ export class ShellScene extends Phaser.Scene {
 
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (document.querySelector(".convoy-hangar[open]")) return;
+    if (this.state.screen === "menu" && event.code === "KeyX" && !document.querySelector("dialog[open]")) {
+      location.href="?exodus=1";return;
+    }
     if (this.state.screen === "menu" && event.code === "KeyH" && !document.querySelector("dialog[open]")) {
       document.querySelector<HTMLButtonElement>('[data-shell-key="hangar"]')?.click();
       return;

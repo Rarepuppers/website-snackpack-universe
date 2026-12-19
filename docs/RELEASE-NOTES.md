@@ -5,7 +5,8 @@ Cloudflare Pages serves production from main. See the [archive](archive/README.m
 ## 2026-12-19 — Good Luck Parking store links
 
 - [Good Luck Parking](../apps/good-luck-parking/) now links to the App Store and Google Play, with QR codes, a Smart App Banner and the standard newsletter form. It joins the apps directory, the driving games guide and the sitemap.
-- The homepage counts are now 22 on Google Play and 12 on the App Store. The App Store count had been out of date.
+- [Snack Karts](../apps/snack-karts/) and [Who’s Hiding?](../apps/whos-hiding/) now link to Google Play with QR codes, and their guides name both platforms.
+- The homepage counts are now 24 on Google Play and 12 on the App Store. The App Store count had been out of date.
 
 ## 2026-12-18 — Decodable guide and Thirteen on iPhone
 

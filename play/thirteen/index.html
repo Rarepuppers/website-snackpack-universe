@@ -127,8 +127,8 @@
 <!-- /theme:generated -->
 <style>
 @media (max-width: 440px) {
-  #t-hand { gap: 4px; }
-  #t-hand button.th-card { width: clamp(34px, calc((100vw - 74px) / 7), 44px); height: 55px; }
+  #t-hand, #r-hand { gap: 4px; }
+  #t-hand button.th-card, #r-hand button.th-card { width: clamp(34px, calc((100vw - 74px) / 7), 44px); height: 55px; }
 }
 </style>
   <script defer src="/play/brain-offer.js"></script>
@@ -1136,7 +1136,13 @@ function cpuChoosePlay(state, playerIdx) {
     suggestOption.hidden = dailyMode && !practice;
     suggestBtn.disabled = !myTurn || (dailyMode && !practice);
     suggestBtn.textContent = practice ? "Hint" : "Show legal move";
-    if (!myTurn) { hintEl.textContent = ""; return; }
+    if (!myTurn) {
+      // Cards can be picked while the computers play, ready for your turn.
+      hintEl.textContent = gs.phase !== "playing" || (practice && practice.done) ? ""
+        : gs.passedPlayers.has(0) ? "You passed, so you sit out until the next trick."
+        : combo ? "Picked for your turn: " + comboName(combo) + "." : "";
+      return;
+    }
     if (selected.length === 0) hintEl.textContent = gs.isFirstTurn ? "Tap cards to select — your opening play must include 3♠." : "Tap cards to build a combination.";
     else if (!combo) hintEl.textContent = "That's not a valid combination.";
     else if (!validPlay) hintEl.textContent = gs.isFirstTurn ? "Your first play must include 3♠." : "Selected " + comboName(combo) + " — doesn't beat the table.";
@@ -1225,7 +1231,7 @@ function cpuChoosePlay(state, playerIdx) {
 
   handEl.addEventListener("click", function (e) {
     var card = e.target.closest(".th-card");
-    if (!card || !gs || gs.phase !== "playing" || gs.currentPlayer !== 0 || (practice && practice.done)) return;
+    if (!card || !gs || gs.phase !== "playing" || (practice && practice.done)) return;
     var id = card.dataset.id;
     var c = gs.players[0].hand.find(function (x) { return x.id === id; });
     if (!c) return;

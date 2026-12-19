@@ -49,6 +49,12 @@ for (const [id, books] of Object.entries(appearances)) {
   }
 }
 
+// Fern is a game host with a public Snackverse entry.
+castByBook.set("the-littlest-christmas-jar", [{ id: "fern", role: "lead", href: "/snackverse/#fern" }]);
+castNames.set("fern", "Fern");
+castByBook.set("panda-cake-and-the-christmas-cookie-mix-up", [{ id: "panda-cake", role: "lead" }, { id: "hop-tart", role: "support" }]);
+castByBook.set("the-little-lantern-that-stayed-awake", [{ id: "hop-tart", role: "lead" }, { id: "panda-cake", role: "support" }]);
+
 for (const [slug, event] of publishedOriginals(new URL("../", import.meta.url))) {
   if ((event === "christmas" || event === "thanksgiving") && !castByBook.has(slug)) {
     throw new Error(`${slug} is published without cast links. Run the character board and appearance builders from the shared catalog before building Reads.`);
@@ -153,6 +159,9 @@ const SHELF = [
   ...releasedEventBooks(),
   { slug: "tap-pip", group: "stage-1", age: [4, 5], added: "2026-12-06", title: "Tap, Pip!", eyebrow: "Stage 1 · first six sounds · 6 pages", blurb: "Nan and Pip make a quiet rhythm on a tin. Every story word uses only s, a, t, p, i and n.", cover: "pages/cover", ext: "jpg", alt: "Nan and Pip sit around a little silver tin on a patchwork cushion.", w: 1024, h: 1536 },
   { slug: "pip-and-the-red-hat", group: "stage-2", nextPhonics: "bug-in-a-cup", age: [4, 5], added: "2026-12-06", title: "Pip and the Red Hat", eyebrow: "Stage 2 · Christmas first reader · 8 pages", blurb: "Where did Pip’s red hat go? Practise short e and short a as Pip and Nan follow the clues.", cover: "pages/cover", ext: "jpg", alt: "Pip holds a red hat beside Nan and a green tin.", w: 640, h: 960 },
+  {"slug":"panda-cake-and-the-christmas-cookie-mix-up","group":"christmas","kind":"maths","age":[5,6],"added":"2026-12-19","title":"Panda-Cake and the Christmas Cookie Mix-Up","eyebrow":"Christmas · Interactive maths · 10 pages","blurb":"A gust has mixed up the bakery’s orders. Count the stars, spot a pattern and share the cookies before the sledge sets off.","cover":"pages/cover","ext":"jpg","alt":"Panda-Cake and Hop-Tart balance a teetering stack of Christmas boxes among flying star cookies.","w":1024,"h":1280,"seasonalRelease":true},
+  {"slug":"the-little-lantern-that-stayed-awake","group":"christmas","age":[4,7],"added":"2026-12-19","title":"The Little Lantern That Stayed Awake","eyebrow":"Christmas Eve · Read-aloud · 14 pages","blurb":"Hop-Tart knows the way home. But now the snow has covered every footprint, and the little lantern can only shine as far as the first snowdrift.","cover":"pages/cover","ext":"jpg","alt":"Panda-Cake and Hop-Tart look up at a little golden lantern on a snowy fir branch.","w":1024,"h":1280,"seasonalRelease":true},
+  {"slug": "the-littlest-christmas-jar", "group": "christmas", "age": [3, 5], "added": "2026-12-19", "title": "The Littlest Christmas Jar", "eyebrow": "Christmas · Interactive · 12 pages", "blurb": "The Christmas tree is a whole hill away. Can Fern fit a celebration for Snail on the windowsill? Help plant a tiny fir, find three decorations and wake the fireflies.", "cover": "pages/cover", "ext": "jpg", "alt": "The Littlest Christmas Jar. Fern the green frog and a snail sit beside a glowing fir in a round jar.", "w": 1254, "h": 1254, "seasonalRelease": true, "interactive": "jar"},
 ];
 
 const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
@@ -165,7 +174,7 @@ function card(b, i) {
   const pages = (bookHtml.match(/<article class="story-page-card"/g) || []).length;
   const schema = [...bookHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(x => x['@type'] === 'Book');
   const topic = b.group === 'numbers' ? String(schema?.about || '').replace(/<[^>]*>/g,'') : '';
-  return `<a class="read-library-card" href="./${b.slug}/" data-search="${escape(`${b.title} ${b.eyebrow} ${b.blurb} ${topic}`)}" data-pages="${pages}" data-kind="${KIND[b.group]}" data-age="${b.age[0]}-${b.age[1]}" data-added="${b.added ?? ""}"><picture>${sourceTag(path.join(ROOT, "read", b.slug, `${b.cover}.webp`), src, "hub")}<img src="${src}.${b.ext}" alt="${b.alt}" width="${b.w}" height="${b.h}"${i > 2 ? " loading=\"lazy\"" : ""}></picture><div><span class="eyebrow">${b.eyebrow}</span><h3>${plainTitle(b.title)}</h3>${topic ? `<span class="read-topic">${escape(topic)}</span>` : ""}<span class="read-saved-label" data-saved-label>Saved status unavailable</span><p>${b.blurb}</p><span class="btn btn-primary">Read the story</span></div></a>`;
+  return `<a class="read-library-card" href="./${b.slug}/" data-search="${escape(`${b.title} ${b.eyebrow} ${b.blurb} ${topic}`)}" data-pages="${pages}" data-kind="${b.kind ?? KIND[b.group]}" data-age="${b.age[0]}-${b.age[1]}" data-added="${b.added ?? ""}"><picture>${sourceTag(path.join(ROOT, "read", b.slug, `${b.cover}.webp`), src, "hub")}<img src="${src}.${b.ext}" alt="${b.alt}" width="${b.w}" height="${b.h}"${i > 2 ? " loading=\"lazy\"" : ""}></picture><div><span class="eyebrow">${b.eyebrow}</span><h3>${plainTitle(b.title)}</h3>${topic ? `<span class="read-topic">${escape(topic)}</span>` : ""}<span class="read-saved-label" data-saved-label>Saved status unavailable</span><p>${b.blurb}</p><span class="btn btn-primary">Read the story</span></div></a>`;
 }
 
 // Stage shortcuts (a 13-book shelf is a long scroll on a phone) and the
@@ -285,7 +294,7 @@ function nextBlock(i) {
     ...entries.filter(entry => entry.role === "support")].slice(0, 3);
   if (!selection.length && entries.length) selection.push(entries[0]);
   const escapeName = name => name.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const castLinks = selection.map(({ id }) => `<a href="/characters/${id}/">${escapeName(castNames.get(id))}</a>`).join(" · ");
+  const castLinks = selection.map(({ id, href }) => `<a href="${href ?? `/characters/${id}/`}">${escapeName(castNames.get(id))}</a>`).join(" · ");
   const cast = castLinks ? `\n<p class="story-cast"><strong>Meet the cast</strong> · ${castLinks}</p>` : "";
   const nextLinks = choices.map(({ book: next, label }, index) => {
     if (book.slug === "pip-sits" && index === 0) {
@@ -390,7 +399,7 @@ function bookSchema(html, b, rel) {
   const m = html.match(BOOK_RE);
   if (!m) throw new Error(`${rel}: no one-line Book JSON-LD to enrich`);
   const book = JSON.parse(m[1]);
-  const kind = KIND[b.group];
+  const kind = b.kind ?? KIND[b.group];
   const pages = (html.match(/<article class="story-page-card"/g) || []).length;
   if (!pages) throw new Error(`${rel}: no story pages counted`);
   const levels = [];
@@ -420,6 +429,9 @@ SHELF.forEach((b, i) => {
   const chip = b.group === "summer-christmas" ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/christmas/#summer-christmas">${eventIcon(ev)}Summer Christmas</a></p>` : ev ? `<p class="read-event-chip" style="--event-accent:${ev.accent}"><a href="/read/events/${ev.id}/">${eventIcon(ev)}${ev.heading} · book ${ev.timeline.findIndex((t) => t.slug === b.slug) + 1} of ${ev.timeline.length}</a></p>` : "";
   html = splice(html, "read-share-top:generated", chip + abcReadEdition(b.slug) + shareTopBlock() + printInfo(b) + `\n<div class="read-offline" data-offline-book="${b.slug}" hidden><button class="btn btn-secondary" type="button" data-read-offline>Save this book for offline</button><button class="text-link" type="button" data-read-remove hidden>Remove saved book</button><button class="text-link" type="button" data-read-cancel hidden>Cancel saving</button><p class="read-offline-status" data-read-offline-status role="status"></p></div><script defer src="/read/offline.js"></script>`, rel);
   html = html.replace("Prepare the declared exceptions together before your reader tries the words.", "Practise the tricky words together before you read.");
+  if (b.interactive === "jar" && !html.includes('src="./jar.js"')) {
+    html = html.replace("</head>", '<link rel="stylesheet" href="./jar.css"><script defer src="./jar.js"></script></head>');
+  }
   html = bookSchema(html, b, rel);
   html = html.replace(/\n<!-- cast-links:start -->[\s\S]*?<!-- cast-links:end -->\n/g, "");
   write(rel, splice(html, "read-next:generated", nextBlock(i), rel));
@@ -437,6 +449,7 @@ function offlineManifest() {
     // Originals only: the -480w/-800w sizes would add ~65% to the download, and
     // sw.js answers an unsaved size with the saved original when offline.
     const bookHtml = fs.readFileSync(path.join(ROOT,'read',b.slug,'index.html'),'utf8');
+    if (b.interactive === "jar") resources.push(`/read/${b.slug}/jar.js`, `/read/${b.slug}/jar.css`);
     const currentArt = new Set([...bookHtml.matchAll(/<source srcset="([^"]+)"/g)].flatMap(m => m[1].split(',').map(s => s.trim().split(/\s+/)[0])).filter(u => u.startsWith('./pages/') && u.endsWith('.webp') && !isVariant(u)));
     for (const u of [...currentArt].sort()) resources.push(`/read/${b.slug}/${u.slice(2)}`);
     for (const model of bookHtml.matchAll(/src="\.\/pages\/(model-[^"/]+\.png)"/g)) resources.push(`/read/${b.slug}/pages/${model[1]}`);

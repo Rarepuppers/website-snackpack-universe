@@ -4250,6 +4250,114 @@
       "pdf_sha256": "4ae55e899f7df617bc3bea2c3b5bf50ba6c796ed478f8457bc191f42c8563025"
     },
     {
+      "slug": "panda-cake-and-the-christmas-cookie-mix-up",
+      "source_id": "panda-cake-and-the-christmas-cookie-mix-up",
+      "source_art": {
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-1.webp": "c26118fae818b1b02448bfeb3e9667ccc89e23f9dfb5a6c7090e5a62967dd49c",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-2.webp": "6b840d9ad2c8953cc7b1a1860cfc05a8774ad0fe9b45dab65db1607fa035e0ed",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-3.webp": "93f3194411f25d99b9188dcc49c8a2fe13838e7f49a06d46ecb075397b924ad1",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-4.webp": "1134c4609ac88bd55f4b1fe673809153bf56439c0ddd154ce84577a36755ed46",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-5.webp": "66d3db07199c85d7f8feb3aff3d1a079e79ddd22e4dbd82176ba8dcda2e5c29d",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-6.webp": "ffdef25273a57d7f732af4c6b3e63a3367c0e1acf3084c7860d0ce9fb263320e",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-7.webp": "a04a89a77a2f2072a33aded5ff0149213943dea9cd2dafc6edef5da62f3dd13b",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-8.webp": "845cb3927e90e75ba95bdc7307c8973320d89c30352310d66f0b9033f81ecb2e",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-9.webp": "63945e28276c442922c25b2c5f55c89bfc9e73cdc1d9b189f69b9bb60fc2bb94",
+        "snackpack-4-math-arithmetic/assets/book-page-images/cookie-mix-10.webp": "9b0a6fd0f7a869748f0ea072c3bb3100f37efac39d648902a9495c8cb1324b67",
+        "snackpack-4-math-arithmetic/assets/book-covers/panda-cake-and-the-christmas-cookie-mix-up.webp": "4f26d22c54945e82b362ce3ed7b2490d1958754c12f01b78b9f01d0996eb5cd9"
+      },
+      "text": [
+        "On Christmas Eve the bakery door flew open. Off went the ribbons! Off went the labels! Panda-Cake caught a bow on her nose. Hop-Tart caught the door.",
+        "\"I remember the order for the squirrel family,\" said Hop-Tart. \"One star for each of them.\" Panda-Cake slid out the tray. \"Let's check.\"",
+        "\"And the twins want round ones,\" said Panda-Cake. \"One plate each.\" Hop-Tart sniffed. \"Ginger and orange. I could find those in the dark.\"",
+        "They lined up the boxes as they had been before the wind blew in. Red, green, red, green. \"One more box,\" said Hop-Tart. \"What comes next?\"",
+        "\"But which colour goes to the squirrels?\" Hop-Tart spotted a speck on a red ribbon. Under the magnifying glass it was a tiny sugar star. \"Aha!\"",
+        "Into a red box went the stars. \"All packed!\" said Hop-Tart. Panda-Cake held up a paw. \"Then whose is this?\"",
+        "The round cookies fitted snugly into a green box. Hop-Tart tucked in a note for the twins. \"Start at opposite ends. Meet in the middle.\"",
+        "Off they went. Panda-Cake pulled the sledge. Hop-Tart pushed. Halfway up the hill a box began to slip. \"My nose!\" cried Hop-Tart. \"It's holding up Christmas!\"",
+        "At the first door a little squirrel lifted the lid. \"Stars! How did you know?\" Hop-Tart tapped a nose dusted with sugar. \"We followed a very small clue.\"",
+        "Back at the bakery, one cookie was waiting. No ribbon. No label. \"Who's that for?\" asked Hop-Tart. Panda-Cake broke it down the middle. \"Us.\""
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [
+        "How many friends are in the bakery?",
+        "Count Panda-Cake and Hop-Tart once each. That makes 2 friends.",
+        "How many star cookies are on the tray?",
+        "Find the 4 corners, then count the star in the middle. 4 + 1 = 5.",
+        "There are 3 cookies on each plate. How many altogether?",
+        "Start at 3 on the first plate. Count on 4, 5, 6 on the second.",
+        "Continue the pattern by one box. How many red boxes will there be then?",
+        "Red comes after green. The 2 red boxes on the table plus 1 more make 3.",
+        "How many points does the little star have?",
+        "Start at the top tip. Go round the outside, counting just the tips. There are 5.",
+        "There are 4 in the box. How many will there be when Panda-Cake adds the last star?",
+        "One more than 4 is 5. Now every squirrel has a star.",
+        "Share the 6 cookies equally between the twins. How many does each twin get?",
+        "Give each twin one row. Each row has 3 cookies, and 3 + 3 = 6.",
+        "One friend pulls and one pushes. How many friends are moving the sledge?",
+        "Count the friend in front and the friend behind. 1 + 1 = 2.",
+        "Two bakers meet one squirrel. How many friends are together at the door?",
+        "Count the 2 bakers and then the squirrel. 2 + 1 = 3.",
+        "How many equal halves make the whole heart?",
+        "Put the two matching pieces together. Two halves make one whole heart."
+      ],
+      "quizzes": [],
+      "art": {
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-1.jpg": "e02e26723531e98199baf435aa632787a2cd0ce64464cb3a76cfb7408ab79316",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-2.jpg": "2113bd42bb07b7edb701aab096511a8d47f9aa3c51d892fb6c76cbbe2e00b13b",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-3.jpg": "53d3b3f76b3d9bf91c2808bdd91b74acf779b79771123beb3dd06773a41f3f5e",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-4.jpg": "f17ad0c678333edbf774101838bb70fdf159edafafa9480f333cc42ae0b53493",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-5.jpg": "371449ca4e07650d08ed3ac17cdcd5001d2804a641fd2bb8f3e54a5e0e5a94fd",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-6.jpg": "d3e7d49dd4287f380ad66ba2528e526728c97b88ca1961abfa27a11986169d47",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-7.jpg": "a6734b888c47b2b5f76dbc7f6cd6854d34ddce3c67ec70ab2d98a3eae33ded81",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-8.jpg": "4c1b429e8c7aa1db26db5dcad4fea1277d74842d5aea241d9b62b9e05207d697",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-9.jpg": "329cee043bbfa4acdce2219a7e93fd49f1e561e83fcca7d840d3ec207d52b47d",
+        "read/panda-cake-and-the-christmas-cookie-mix-up/pages/page-10.jpg": "6550435a4d7fff95290d35d9af8dddd0a9fb8aa5415efd08b836ad8468dd1273"
+      },
+      "pdf": "read/panda-cake-and-the-christmas-cookie-mix-up/panda-cake-and-the-christmas-cookie-mix-up.pdf",
+      "pdf_sha256": "62d85cbda8d20a82957e6a60f496f4d5a1fe0d5f74131902511ac05c0fb480aa"
+    },
+    {
       "slug": "panda-cake-discovers-her-abcs",
       "source_id": "panda-cake-alphabet",
       "source_art": {
@@ -7218,6 +7326,222 @@
       },
       "pdf": "read/the-last-parcel-under-the-tree/the-last-parcel-under-the-tree.pdf",
       "pdf_sha256": "72009022f307e383b9055ef7333cb289ae0032c0f88c52e9274f944bcfaaee96"
+    },
+    {
+      "slug": "the-little-lantern-that-stayed-awake",
+      "source_id": "web-christmas-the-little-lantern-that-stayed-awake",
+      "source_art": {
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/cover.png": "fa9b3efd6af227f871cc32a06b796b3370b3460524cc3030261d59421759d586",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p01.png": "e4844689cee002a4aa61f87640dda74c034e719647320c4ec3424ac129fc02c7",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p02.png": "d7cfd981d12a52a0a805b6130f83f988a873f4766eb92da04cbda596e4d9a58b",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p03.png": "becdb66cd257ff1f4144d1e36d61045b7303d50014cded1152254250bf378d84",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p04.png": "4d84fecf5cac6a2c4161664948a3268678d38d72f8e07522ca2ea4e77dc1e34e",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p05.png": "bc3a7fbe3434ad635c4ec07f5b9fb9da5f9322f72b69eeba879edf41d57dfa09",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p06.png": "05afdf2b74bafb2dede2e1353122d04787c2d74d8efb4be54cafc15d1a00eea2",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p07.png": "a8330dc7ad6ed253e502002ed38b139f7615729cdf2e97ca3e246049264628e4",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p08.png": "280aa63beb1648a2451cf127b93369c8cef9d693b1c92e5ae0e8536072a17195",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p09.png": "6b1462d49ec668d8b8413659227f7fddd8779236e5fb9249845246cce6fc24e3",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p10.png": "fa8bca762721d74fc9a5f5a0f7d948ebc8b309a0d931951d8d7d1ab1971555bb",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p11.png": "0b3f306b663b5d05f645e1e6725746586305a902297ec75c8fab8db2aadf87a8",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p12.png": "5bd3e787b00fc8d64d14add86dc3ae1b08eec4dc23a61f31d262cce985c52445",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p13.png": "11411e75fe3971e5168ebab763629cda2698cc5700f32fbd23073bfbf3a62fc0",
+        "../docs/christmas-picture-books-2026/the-little-lantern-that-stayed-awake/p14.png": "6fbde41379092c7ad2452197d68263c6b60d6b3c8609ec45eb7db53beb3ba994"
+      },
+      "text": [
+        "All the lights in Bakery Hills had a bedtime. The shop lights went out at six. The kitchen lights went out at eight. The little lantern by the bakery door went out last.",
+        "On Christmas Eve, Panda-Cake lifted the lantern down to light it. \"What time is my bedtime tonight?\" it asked.",
+        "\"When I get back,\" whispered Hop-Tart. \"I'm taking warm rolls up the hill.\" \"Then I'll keep a light for you,\" said the lantern.",
+        "Off went Hop-Tart. The basket bobbed. The ears bobbed. At the bend in the lane, one ear bobbed back to say goodbye.",
+        "Out went the shop lights. Out went the kitchen lights. The little lantern gave a very big yawn. \"Just one more bob,\" it murmured.",
+        "Snow settled in the dents Hop-Tart's feet had made. First it filled the toes. Then it filled the heels. Then there was only snow.",
+        "On the way back, Hop-Tart stopped where the path split in two. Usually the left fork led to the bakery. Or was that the left fork on the way up?",
+        "The lantern shone as hard as it could. Its light reached the nearest snowdrift. Beyond that, the lane was dark. \"I promised,\" it said.",
+        "Then, in the fir tree, a little light winked. \"Are you still up too?\" asked the lantern. It tipped to one side. The light tipped too.",
+        "It was a silver bauble! The lantern swung towards the tree. One bauble caught its light. Then another. Then a whole treeful.",
+        "At the fork, Hop-Tart saw a golden twinkle between the branches. It tipped to one side. A dozen twinkles tipped with it. \"I know that light!\"",
+        "Down the lane came a bob. Then another. Then two ears, a fluttering scarf and a very empty basket. \"You stayed awake!\"",
+        "\"Only just,\" said the little lantern. \"Will you keep a light for me now?\" Hop-Tart snuggled under Panda-Cake's quilt. \"I know someone who will.\"",
+        "Over the hill came a pink glow. It crept up the step and tucked itself under the lantern's chin. \"Your turn,\" whispered Hop-Tart to the sun."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [],
+      "quizzes": [],
+      "art": {
+        "read/the-little-lantern-that-stayed-awake/pages/p01.jpg": "6e28cd8122157cb3f74fd9b660eabbc0925e21c46cad02e7e94520a59f704218",
+        "read/the-little-lantern-that-stayed-awake/pages/p02.jpg": "cc7f5068cd67f268686532fb1e24702ad123cc05d8fc09e4f677dd108c265d1b",
+        "read/the-little-lantern-that-stayed-awake/pages/p03.jpg": "80e97db556a209fa5179ba915da9184a8fae060c4bdea44937d23a1b4634a4ed",
+        "read/the-little-lantern-that-stayed-awake/pages/p04.jpg": "1cb98157b8771f87859b51854d678350d7dfe344224bee86b22c185701a6dad1",
+        "read/the-little-lantern-that-stayed-awake/pages/p05.jpg": "cf0ee8c14d5c27fed4f74d6f06b777427403c2f87b9babe99ad4e254362f8483",
+        "read/the-little-lantern-that-stayed-awake/pages/p06.jpg": "983f9f151acb693260a24d0bea8a6b61abfa781da57d0574fef6fd85b0a6b604",
+        "read/the-little-lantern-that-stayed-awake/pages/p07.jpg": "d08dcf531a25c8367851eaa7e1413fae2f4df34d6c23b466e97b39afa05cd9e6",
+        "read/the-little-lantern-that-stayed-awake/pages/p08.jpg": "825ce64d2565396ea2ea41906e6e933515e2723abf89919792ae809eb041e9b0",
+        "read/the-little-lantern-that-stayed-awake/pages/p09.jpg": "3d13c49412d5027cf15aceb5ed7fae936c44ca44aa0b07abde3cd16f1efaa08d",
+        "read/the-little-lantern-that-stayed-awake/pages/p10.jpg": "d79b1826354809ab903c2fabf0a51739c2e4148b338de5eacd7442fc90929d45",
+        "read/the-little-lantern-that-stayed-awake/pages/p11.jpg": "f4e7e269409e06afe69e6da1e35ecc64cda64c77aad1c1cb086874296e698401",
+        "read/the-little-lantern-that-stayed-awake/pages/p12.jpg": "98a8ef559bf6aaadfcdb1bd3d129a896b8d78b0ad77bc54af09ef0584d09d14a",
+        "read/the-little-lantern-that-stayed-awake/pages/p13.jpg": "8393d4883cf08d4b99a78ab1147ca6fe8530308eb11c39f4471b66c43bfbf80f",
+        "read/the-little-lantern-that-stayed-awake/pages/p14.jpg": "6d76af3e20c6d5f71bc9f106fbff48717b66c978368b3b2a4a31dc3811c8bdc4"
+      },
+      "pdf": "read/the-little-lantern-that-stayed-awake/the-little-lantern-that-stayed-awake.pdf",
+      "pdf_sha256": "0165bb57ecad0a8c6f1aaf99cf25d7005616968b67393dd6db16e6d9c260676c"
+    },
+    {
+      "slug": "the-littlest-christmas-jar",
+      "source_id": "web-christmas-the-littlest-christmas-jar",
+      "source_art": {
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/cover.png": "1aa1f88241353a9b1d02a67c19720e2e44f85c27c343995b512eb5fd0b04e5cd",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p01.png": "e6520735d29a8db34e82ab4daca252cad3066109fa1e9c75ac2876af0060ad13",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p02.png": "ebdd628eeff3352cfe0d4014d49174daa1a1e486df44681ce1ceb4f6b41c9bd9",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p03.png": "7b9d268765d7eb249518c36ea57e5f9f7a7a25d28449d6074973e813c964c991",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p04.png": "1095e97b751a2084586c39190bc2f59f0ffc93fdf4a0630bf1b362f978c02ede",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p05.png": "c6598ac86b8fe43409d1fc93ffeec37237300fc324cfd7bab7c9c60a9e080338",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p06.png": "052c5f07aa6cce90122f9f9a4933dc710a184ea365b88e6f00f9d9b28f385523",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p07.png": "dce7e9391e3538409afe38f2ceed9fead685ef8b7438cc407876076f24d0f043",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p08.png": "9940fd2815507765a429d953332ab7b0e5ced9dbbb682d2dccd8b1b7fa230b08",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p09.png": "ab5e0db0086c4c96ae9033e826f5986e6c0aacdeb6ef3e3344311c28101ac315",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p10.png": "dad45d499302bc83e8247ec2977badf3707bd6d7222675a188e5e1d8edd0c273",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p11.png": "8ff3142e003fc421550872f8010632bb1429c769357a24030c9f67244abf2d36",
+        "../docs/christmas-picture-books-2026/the-littlest-christmas-jar/p12.png": "b5112d31e123e31fc5ecc40715d616aefc9d9c386b35708f4afacc44402997d4"
+      },
+      "text": [
+        "On Christmas Eve, Fern could see the big tree from the windowsill. It was a hop, a skip and a whole hill away.",
+        "For a snail, that was a very long way. Fern looked at the empty jar. \"What if Christmas came here?\"",
+        "Fern fetched a great green armful of moss. A bit for the floor. A bit for a pillow. A bit stuck to Fern's chin.",
+        "In went a little fir. Its tip tickled Fern's toes. \"Just the right height for a snail!\"",
+        "Under a leaf, something red. A berry! Fern hung it low, where a little nose could give it a nudge.",
+        "Between two pine cones, something gold. A bell! Fern gave it a nudge, too. Ting!",
+        "A straw star for the very top. Fern stood back. \"Now all we need is a light.\"",
+        "Tap, tap. Snail had arrived with a parcel. \"I can climb glass,\" said Snail. \"But my parcel keeps sliding off!\"",
+        "Fern made a bridge from a leaf. Snail pushed the parcel. Fern pushed Snail. Heave … ho! In they went.",
+        "The bow came loose. Out flew one little light. Then two. Then three! \"We hitched a lift,\" giggled the fireflies.",
+        "Three flashes in the window. Three flashes back! In came the whole firefly family for a Christmas dance.",
+        "Under the leaf bridge, two friends fell asleep. The big tree was a whole hill away. The littlest one was a whisker away. Ting."
+      ],
+      "teaching": [
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        },
+        {
+          "sequence": null,
+          "observation": null
+        }
+      ],
+      "expected": [],
+      "quizzes": [],
+      "art": {
+        "read/the-littlest-christmas-jar/pages/p01.jpg": "ee86a7071425e16cd02bb81c0516cdc71aacdf5f8a72294753d4fde1eadfbbc8",
+        "read/the-littlest-christmas-jar/pages/p02.jpg": "00842a20806b4c47911e644a6758321952bb958b15a79c9222ceb9efd5de77a1",
+        "read/the-littlest-christmas-jar/pages/p03.jpg": "9f39a02e077e8984bf6a9583190110df389a7a7f201ce118c0996740f9cff880",
+        "read/the-littlest-christmas-jar/pages/p04.jpg": "2466b0d49e793e4de4502cc789f5cbe5bd480d931c8b9b49a3b3f749078c5b94",
+        "read/the-littlest-christmas-jar/pages/p05.jpg": "1d320a6eff0843aae5ff20b72488bbbd264055ef58e302b95d508b73df5c98e7",
+        "read/the-littlest-christmas-jar/pages/p06.jpg": "637b9357e2c9cc1b982548fc62c34f073778bded17a8b50b7e4e2531097cb546",
+        "read/the-littlest-christmas-jar/pages/p07.jpg": "267e2f115e87f2e1cfe0480a855519c7d9aab285b7da5ea462226dac0b034755",
+        "read/the-littlest-christmas-jar/pages/p08.jpg": "6d9c40b0f096493260f98bb4440d0f399f2712c4d238050fe892c3cab06491d1",
+        "read/the-littlest-christmas-jar/pages/p09.jpg": "52fb71b175b7837c7b9acce3b7a522ee8c4ee19982d14cc79ffe2f514537071c",
+        "read/the-littlest-christmas-jar/pages/p10.jpg": "4cf7a2b40c547c58a8ad7c910fe06defd1ff3b4cb3ada0ab6540e05df76c2af0",
+        "read/the-littlest-christmas-jar/pages/p11.jpg": "cc2853f4c02c635167a06b555224f1deeee8e01aabca74d647ee1ecba5adbbbc",
+        "read/the-littlest-christmas-jar/pages/p12.jpg": "b51331a799a19f0a9a15f06f488c7fa77f1bd7a89ae742ec21a6354ea7fadbc6"
+      },
+      "pdf": "read/the-littlest-christmas-jar/the-littlest-christmas-jar.pdf",
+      "pdf_sha256": "043d1548a5fb9461ba30acfd9b627164fe83a2555f1f71a7b2356b20c805237e"
     },
     {
       "slug": "the-star-that-fell-on-the-longest-night",

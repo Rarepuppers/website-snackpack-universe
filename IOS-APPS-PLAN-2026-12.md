@@ -50,15 +50,14 @@ Done:
 
 - Good Luck Parking's page has both store badges, QR codes, the Smart App Banner
   and a directory listing (19 December).
+- The Snack Karts and Who's Hiding pages link to Google Play (19 December).
+  Oven to Order's Play listing returned 404 on 18 December; link it once public.
 
 ## Remaining work, by priority
 
 ### P1. Do next
 
-1. **Add Google Play to the Snack Karts and Who's Hiding pages.** Both listings
-   are public and the pages link only to the App Store. Oven to Order's Play
-   listing still returned 404 on 18 December, so leave that one.
-2. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
+1. **Snack Stacker iOS launch, once Apple approves it.** Add its ID to
    `APP_STORE`, run `node scripts/build-go-links.mjs`, generate its QR with
    `generate-app-store-qr.py`, then add the badge, QR, Smart App Banner and
    homepage iOS card, and raise the App Store count and

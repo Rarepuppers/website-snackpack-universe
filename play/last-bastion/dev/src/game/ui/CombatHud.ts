@@ -354,7 +354,8 @@ export class CombatHud {
       ? SCENARIO_LABELS[snapshot.scenario]
       : snapshot.stressProfile
         ? `STRESS ${snapshot.stressProfile}`
-        : `WAVE ${snapshot.waveNumber}/${snapshot.totalWaves}`);
+        : snapshot.operation?.opening && snapshot.density.waveElapsedSeconds<5 ? "SOUTH OPEN"
+        : snapshot.operation ? `OP ${snapshot.operation.wave} · ${snapshot.operation.title.toUpperCase()}` : `WAVE ${snapshot.waveNumber}/${snapshot.totalWaves}`);
     const countdown = waveCountdownView(
       snapshot.density.waveElapsedSeconds,
       snapshot.density.waveDurationSeconds,
@@ -375,7 +376,9 @@ export class CombatHud {
         .setFillStyle(countdown.urgent ? 0xff8f6b : 0xffd36b, 1);
     }
     this.runClockText.setText(formatRunClock(snapshot.runMetrics.elapsedSeconds));
-    const shieldLabel = snapshot.playerShield > 0 ? `  +SH${Math.ceil(snapshot.playerShield)}` : "";
+    const shieldLabel = snapshot.operation?.scoutShield
+      ? (snapshot.playerShield<=0?"  SH ×":snapshot.playerShield<snapshot.playerMaxShield?"  SH ◇":"  SH ◆")
+      : snapshot.playerShield > 0 ? `  +SH${Math.ceil(snapshot.playerShield)}` : "";
     const bonusLabel = bonusHealthLabel(snapshot.playerBonusHealth);
     const passiveState = snapshot.heroPresentation.id === "marine"
       ? snapshot.playerEntrenched ? "  ENTRENCHED" : ""
@@ -535,7 +538,7 @@ export class CombatHud {
       const isFinalBoss = boss.type === "bastion-eater";
       const name = isFinalBoss ? "THE BASTION EATER" : isBrood ? "BROOD WARDEN" : isRift ? "RIFT STALKER" : isSynapse ? "SYNAPSE HERALD" : isAssembly ? "ASSEMBLY PRIME" : isRegent ? "STORM REGENT" : isAbominationPrime ? "ABOMINATION PRIME" : "SIEGE CRUSHER";
       const phase = isFinalBoss ? boss.bastionEaterPhase : isBrood ? boss.broodWardenPhase : isRift ? boss.riftStalkerPhase : isSynapse ? boss.synapseHeraldPhase : isAssembly ? boss.assemblyPrimePhase : isRegent ? boss.stormRegentPhase : isAbominationPrime ? boss.abominationPrimePhase : boss.siegeCrusherPhase;
-      this.bossNameText.setText(bossModel?.name ?? name);
+      this.bossNameText.setText(snapshot.operation?.plague?"PLAGUE MOTHER":bossModel?.name ?? name);
       this.bossNumberText.setText(bossModel?.healthLabel ?? `${Math.ceil(boss.health)} / ${boss.maxHealth}`);
       this.bossPhaseText.setText(`${(phase ?? "stalk").toUpperCase()}${enrage ? `  •  ${enrage}` : ""}`);
     }

@@ -1,5 +1,6 @@
+import {evolutions} from "../content/Ascendancy";
 import { broodIndex } from "./VanguardBrood";
-import { hybridBonuses, legend } from "../equipment/FieldArmoury";
+import { hybridBonuses } from "../equipment/FieldArmoury";
 import {FieldArmoury, family, links, kits, power, profiles, type Counter, type FieldRecord, type Action} from "../equipment/FieldArmoury";
 import {dropArena, dropWave, quickDropDamage} from "./QuickDrop";
 import { restoreCarriedWeaponStash } from "../equipment/CarriedWeaponStash";
@@ -668,6 +669,7 @@ export interface DecisionOption {
 interface DeployableState {
   id: number;
   weaponId: WeaponId;
+  companion?:boolean;
   kind: "structure" | "auxiliary-drone";
   position: Vector2Data;
   health: number;
@@ -723,7 +725,7 @@ export type CombatEvent =
   | { type: "enemy-hit"; position: Vector2Data; damage: number; damageType: DamageType; enemyId: number }
   | { type: "bolt-impact"; position: Vector2Data; hitIndex: 1 | 2 }
   | { type: "projectile-impact"; position: Vector2Data; weaponId: WeaponId }
-  | { type: "enemy-defeated"; position: Vector2Data; enemyType: EnemyType; bestiaryKey: string }
+  | { type: "enemy-defeated"; role?:number; size?:number; element?:DamageType; position: Vector2Data; enemyType: EnemyType; bestiaryKey: string }
   | { type: "explosion"; position: Vector2Data; radiusMetres: number; weaponId?: WeaponId }
   | { type: "player-hit"; position: Vector2Data; damage: number }
   | { type: "player-shield-hit"; position: Vector2Data; damage: number }
@@ -1093,6 +1095,7 @@ export interface FenceSnapshot {
 }
 
 export interface EnemyProjectileSnapshot {
+  role?:number;
   id: number;
   type: "slime-glob" | "brood-acid" | "quill-spike" | "corrupted-knife" | "prime-biomass";
   position: Vector2Data;
@@ -1161,6 +1164,7 @@ export interface CombatSnapshot {
   equippedArtifactId: ArtifactId | null;
   rewardMaxHealthBonus: number;
   rewardWeaponSlotBonus: number;
+  operation?: {scoutShield?:boolean,opening?:boolean,title:string,wave:number,plague:boolean};
   waveNumber: number;
   totalWaves: number;
   playerPosition: Vector2Data;
@@ -1400,6 +1404,9 @@ export interface EnemyState {
 }
 
 interface ProjectileState {
+  secondary?:boolean;
+  returning?:boolean;
+  bounced?:boolean;
   id: number;
   weaponId: WeaponId;
   damageType: DamageType;
@@ -1475,6 +1482,7 @@ interface SupplyChestState {
 }
 
 interface EnemyProjectileState {
+  role?:number;
   id: number;
   type: "slime-glob" | "brood-acid" | "quill-spike" | "corrupted-knife" | "prime-biomass";
   sourceEnemyId?: number;
@@ -2018,7 +2026,8 @@ export class CombatSimulation {
     this.defence = { ...this.hero.defence };
     this.weaponProficiencies = { ...this.hero.weaponProficiencies };
     this.upgradeSlotCapacity = { ...this.hero.upgradeSlots };
-    this.playerShield = this.hero.defence.maxShield;
+    if (options.expeditionEncounter?.exodus?.scoutShield && this.hero.id==="scout") this.defence.maxShield += 2;
+    this.playerShield = this.defence.maxShield;
     this.playerMaxHealth = Math.round(this.hero.baseMaxHealth);
     this.playerHealth = this.playerMaxHealth;
     this.dropSeed = options.quickDrop && !options.expeditionEncounter && !options.scenario && !options.stressProfile && !options.arena ? options.seed ?? 0 : null;
@@ -2141,10 +2150,15 @@ export class CombatSimulation {
       : "bastion-service-rifle";
     const signature = this.hero.id === "medic" || this.hero.id === "tactician";
     if (signature) this.preferredDraft = options.startingBuild?.preferredDraft ?? options.armoryChoice;
+    const support=options.expeditionEncounter?.exodus;
+    const starterSupport=support&&support.threat===0&&support.wave===1&&!support.kit
+      &&["medic","scout","tactician"].includes(this.hero.id);
     const initialLoadout = carriedWeaponIds && carriedWeaponIds.length > 0
       ? createWeaponLoadout(carriedWeaponIds)
       : options.startingWeaponIds
       ? createWeaponLoadout(options.startingWeaponIds)
+      : starterSupport
+      ? createWeaponLoadout([heroStartingWeaponId,support.tacticalSupport||heroStartingWeaponId==="arc-carbine"?"marauder-ar":"arc-carbine"])
       : this.dropSeed !== null && this.hero.id === "tactician" && (options.startingWeaponCount ?? 1) === 1
       ? createWeaponLoadout([heroStartingWeaponId,"arc-carbine"])
       : options.armoryChoice && !signature ? createWeaponLoadout([options.armoryChoice])
@@ -2202,6 +2216,10 @@ export class CombatSimulation {
     this.playerHealth = Math.min(this.playerHealth, this.playerMaxHealth);
     if (this.transformationModifiers.droneShotDamage > 0) {
       this.spawnAuxiliaryDrone(this.transformationModifiers.droneShotDamage);
+      if(this.field&&this.transformationModifiers.droneShotDamage>=2){
+        this.spawnAuxiliaryDrone(1.4,true);
+        this.legendary.add("auxiliary-drone");
+      }
     }
 
     if (this.expeditionEncounter !== null) {
@@ -2240,6 +2258,170 @@ export class CombatSimulation {
 
   private skill(id:number){return this.field?.ranks[id]??0}
   private wounded(){return this.playerHealth<this.playerMaxHealth*.5}
+  readonly killsByWeapon:Partial<Record<WeaponId,number>>={};
+  readonly highestTier:Partial<Record<WeaponId,number>>={};
+  readonly encounters=Array<number>(16).fill(0);
+  readonly defeats=Array<number>(16).fill(0);
+  readonly legendary=new Set<WeaponId>();
+  private families=new Set<string>();
+  private bursts=new WeakMap<EquippedWeaponState,{n:number,time:number}>();
+  private hits=new WeakMap<EnemyState,Map<WeaponId,number>>();
+  private nextSignature=new Map<WeaponId,number>();
+  private shards:{id:WeaponId,origin:Vector2Data,angle:number,damage:number,element:DamageType,exclude:number,seek:boolean}[]=[];
+  private macheteUntil=0;
+  private executionHits=0;
+  private iceGuard=0;
+  private guardExpiry=0;
+  private pendingSignatures:{id:WeaponId,centre:Vector2Data,damage:number,radius:number,type:DamageType,at:number,follow?:EnemyState}[]=[];
+
+  private scheduleSignature(id:WeaponId,centre:Vector2Data,damage:number,radius:number,type:DamageType,delay:number,follow?:EnemyState){
+    if(this.pendingSignatures.length>=48)return;
+    this.pendingSignatures.push({id,centre:{...centre},damage,radius,type,at:this.runElapsedSeconds+delay,follow});
+  }
+
+  private resolveSignatures(){
+    // Admit fragments only between simulation ticks. The friendly projectile pool
+    // is also iterated by collision resolution and cannot be mutated from a hit.
+    if(this.iceGuard&&this.runElapsedSeconds>=this.guardExpiry){
+      this.playerShield=Math.max(0,this.playerShield-this.iceGuard);
+      this.iceGuard=0;
+    }
+    for(let j=0;j<8&&this.shards.length;j++){
+      const {id,origin,angle,damage,element,exclude,seek}=this.shards.shift()!;
+      const speed=seek?7:12;
+      this.spawnFriendlyProjectile({
+        weaponId:id,damageType:element,damage,position:origin,
+        velocity:{x:speed*Math.cos(angle),y:speed*Math.sin(angle)},
+        remainingSeconds:seek?1.25:.65,secondary:true,uraniumEligible:false,
+        pierceRemaining:id==="ice-pick"||id==="patrol-blade"?3:0,
+        explosionRadiusMetres:0,knockbackMetres:.1,chainRemaining:0,chainRadiusMetres:0,
+        hitEnemyIds:new Set([exclude]),homingTurnRateRadiansPerSecond:seek?5:0,
+        spawnsGravityWellOnImpact:false,pullFieldDurationSeconds:0,pullStrengthMetresPerSecond:0,pullRadiusMetres:0
+      });
+    }
+    let budget=8;
+    for(let i=this.pendingSignatures.length-1;i>=0&&budget>0;i--){
+      const pulse=this.pendingSignatures[i]!;
+      if(pulse.at>this.runElapsedSeconds)continue;
+      this.pendingSignatures.splice(i,1);
+      budget--;
+      const {id,damage,radius,type}=pulse;
+      const position=pulse.follow?.position??pulse.centre;
+      this.frameEvents.push({type:"explosion",position:{...position},radiusMetres:radius,weaponId:id});
+      let remaining=8;
+      for(const target of this.enemies){
+        if(target.dead||distance(target.position,position)>radius+enemyRadius(target))continue;
+        if((id==="frostbite-array"||id==="tether-harpoon")&&target.rank==="standard"){
+          target.position=resolveCircleMovement(target.position,{x:.72*target.position.x+.28*position.x,y:.72*target.position.y+.28*position.y},enemyRadius(target),this.collisionArena());
+        }
+        if(type==="cryo"&&target.rank==="standard")target.statusTimers.freeze=.35;
+        if(id==="shock-baton"&&target.rank==="standard")target.statusTimers.overload=.35;
+        this.damageEnemy(target,damage,type,id,true);
+        if(!--remaining)break;
+      }
+    }
+  }
+
+  private signatureHit(id:WeaponId,e:EnemyState,damage:number,type:DamageType){
+    const counts=this.hits.get(e)??new Map<WeaponId,number>();
+    this.hits.set(e,counts);
+    const n=(counts.get(id)??0)+1;
+    counts.set(id,n);
+    if((this.nextSignature.get(id)??0)>this.runElapsedSeconds)return;
+    const p=e.position, origin=this.playerPosition, d=distance(origin,p);
+    const angle=Math.atan2(p.y-origin.y,p.x-origin.x);
+    const pulse=(radius:number,delay=.1,scale=.38,centre=p,element=type,follow?:EnemyState)=>
+      this.scheduleSignature(id,centre,damage*scale,radius,element,delay,follow);
+    const line=(offset=0,element=type)=>{
+      for(let j=0;j<3;j++)pulse(.89,.08+j*.12,.25,{x:p.x+Math.cos(angle+offset)*j,y:p.y+Math.sin(angle+offset)*j},element);
+    };
+    const nearby=(limit:number,element=type,wounded=false)=>{
+      for(const target of this.enemies){
+        if(target===e||target.dead||distance(p,target.position)>4||wounded&&target.health>=target.maxHealth)continue;
+        this.frameEvents.push({type:"chain-arc",from:{...p},to:{...target.position},weaponId:id});
+        pulse(.45,.16,.46,target.position,element,target);
+        if(!--limit)break;
+      }
+    };
+    const fragments=(count:number,spread:number,seek=false,element=type)=>{
+      for(let j=0;j<count&&this.shards.length<24;j++){
+        this.shards.push({id,origin:{...p},angle:angle+(j-(count-1)/2)*spread,
+          damage:damage*(seek?.33:.47),element,exclude:e.id,seek});
+      }
+    };
+    let cooldown=.32;
+    switch(id){
+      case "scattergun": if(d>3)return; line(); break;
+      case "bolt-carbine": nearby(1,type,true); break;
+      case "railspike": line(Math.PI,"shock"); break;
+      case "injector-carbine": if(!e.dead)return; this.playerHealth=Math.min(this.playerMaxHealth,this.playerHealth+1); cooldown=2; break;
+      case "flechette-rail": fragments(3,.38);break;
+      case "pulse-driver": pulse(2.2,.35,.52);break;
+      case "arc-carbine": pulse(1.6,.5,.35,p,"shock",e);break;
+      case "tesla-coil": pulse(4,.15,1,origin,"shock");cooldown=1.6;break;
+      case "event-horizon": pulse(3,.18,.45);break;
+      case "storm-coil-beam": nearby(2,"shock");break;
+      case "fission-lance": if(n%3)return;pulse(2,.1,1.1);break;
+      case "ion-net": for(let j=0;j<4;j++)pulse(2.3,.3*j,.2,p,"shock");break;
+      case "wisp-battery": fragments(3,2.1,true,"shock");break;
+      case "thunderhead": pulse(1.8,.45,.76,p,"shock");break;
+      case "storm-chaser": line(0,"shock");break;
+      case "shock-web": if(n%2)return;nearby(4,"shock");break;
+      case "voltage-driver": if(n%4)return;pulse(2.5,.15,1.6,p,"shock",e);break;
+      case "grenade-tube": return;
+      case "seeker-swarm": fragments(2,1.9,true);break;
+      case "cryo-mortar": for(let j=0;j<3;j++)pulse(1.4+j,.24*j,.21,p,"cryo");break;
+      case "bunker-buster": line();break;
+      case "caustic-shell": for(let j=0;j<4;j++)pulse(1+j*.4,j*.46,.22,p,"toxic");break;
+      case "meteor-rack": for(let j=-1;j<=1;j++)pulse(1.5,.55+j*.25,.32,{x:p.x+j*1.6,y:p.y},"fire");break;
+      case "concussion-drum": for(let j=0;j<3;j++)pulse(1.7+j,.17*j,.25);break;
+      case "reactor-vent": pulse(3,.1,3,origin,"fire");cooldown=1.35;break;
+      case "flamethrower": if(!e.statusTimers.blaze)return; pulse(1,.35,.7);pulse(1,.7,.7);break;
+      case "emberlance": pulse(1.6,.48,.54,p,"fire",e);break;
+      case "cinder-fan": if(n<2)return; for(let j=0;j<4;j++)pulse(1,j*.16,.24,{x:p.x+Math.cos(j*1.57),y:p.y+Math.sin(j*1.57)});break;
+      case "torchline": line(Math.PI,"fire");break;
+      case "cryo-lance": if(!e.statusTimers.freeze)return;fragments(5,1.26,false,"cryo");break;
+      case "hoarfrost-scatter": if(n%3)return;pulse(2,.2,.8,p,"cryo");break;
+      case "glacier-ward": case "blight-scythe":{
+        if(id==="blight-scythe"&&!e.statusTimers.corrode)return;
+        const gain=Math.min(id==="glacier-ward"?2:1,3-this.iceGuard);
+        this.iceGuard+=gain;this.playerShield+=gain;
+        this.guardExpiry=this.runElapsedSeconds+3;
+        cooldown=id==="glacier-ward"?4:2;
+        break;
+      }
+      case "cold-snap": pulse(4,.22,.8,origin,"cryo");cooldown=1.5;break;
+      case "frostbite-array": pulse(3,.12,.48,p,"cryo");break;
+      case "polar-beam": line(Math.PI,"cryo");break;
+      case "glacier-drill": if(!e.statusTimers.freeze)return;fragments(3,.7,false,"cryo");break;
+      case "frost-wasp": pulse(.8,.22,.25,p,"cryo");break;
+      case "corrosive-lobber": fragments(4,1.57,false,"toxic");break;
+      case "scourge-repeater": if(!e.dead)return;nearby(4,"toxic");break;
+      case "brood-dart": if(!e.statusTimers.corrode)return;fragments(2,2,true,"toxic");break;
+      case "needle-storm": if(n%4)return;pulse(1.35,.28,1.7,p,type,e);break;
+      case "basilisk": if(n%3||e.rank!=="standard")return;e.statusTimers.freeze=.68;break;
+      case "hive-cloud": if(!e.statusTimers.corrode)return;for(let j=1;j<=3;j++)pulse(1.7,j*.3,.3,p,"toxic",e);break;
+      case "needle-choir": nearby(3,"toxic");break;
+      case "spore-mine": for(let j=1;j<=3;j++)pulse(1.55,j*.56,.32,p,"toxic");break;
+
+      case "machete": if(!e.dead)return;this.macheteUntil=Math.min(this.runElapsedSeconds+4,Math.max(this.runElapsedSeconds,this.macheteUntil)+1.4);break;
+      case "fire-axe": line(0,"fire");break;
+      case "shock-baton": line(.33,"shock");line(-.33,"shock");break;
+      case "breaching-maul": pulse(2.5,.44,.65);break;
+      case "plasma-saber": pulse(1.85,.19,.55);break;
+      case "rime-cleaver": if(!e.dead||!e.statusTimers.freeze)return;pulse(2.7,.1,.82);break;
+
+      case "ice-pick": if(!e.statusTimers.freeze)return;fragments(3,.21,false,"cryo");break;
+      case "arc-saw": nearby(2,"shock");break;
+      case "sun-wheel": pulse(1,.3,.7,p,"fire");break;
+      case "winter-axe": if(n%3)return;pulse(2,.45,1.35,p,"cryo");break;
+      case "thunder-pike": line(0,"shock");break;
+      case "tether-harpoon": pulse(3,.1,.25);break;
+      default:return;
+    }
+    this.nextSignature.set(id,this.runElapsedSeconds+cooldown);
+  }
+
   private refreshField(adjust=true){
     const f=this.field!;
     const {hero,ranks:r,state:s}=f;
@@ -2261,22 +2443,30 @@ export class CombatSimulation {
       this.playerHealth=Math.min(this.playerHealth,this.playerMaxHealth);
     }
     this.fieldHealth=factor;
+    for(const t of this.fieldTiles())this.highestTier[t.weaponId]=Math.max(this.highestTier[t.weaponId]??0,t.tier);
+    this.legendary.clear();
+    if(this.deployables.some(u=>u.companion&&!u.dead))this.legendary.add("auxiliary-drone");
+    this.families=new Set(active.map(t=>family(t.weaponId)));
     const sets=links(active.map(t=>t.weaponId),this.weaponInventory.rack.length);
     const weapons=active.map((t,i)=>{
       const old=this.equippedWeapons.find(w=>w.instanceId===t.instanceId);
       const stats={...WEAPON_CATALOG[t.weaponId]};
       if(t.tier===5){
-        switch(legend(t.weaponId)){
-          case "Wider orbit": stats.orbitRadiusMetres*=1.3; stats.orbitAngularSpeedRadiansPerSecond*=1.4; break;
-          case "Wide sweep": stats.meleeArcRadians*=1.55; stats.rangeMetres*=1.3; break;
-          case "Seeking blasts": stats.homingTurnRateRadiansPerSecond+=2; stats.explosionRadiusMetres*=1.35; break;
-          case "Chain surge": stats.chainCount+=3; stats.chainRadiusMetres*=1.5; break;
-          case "Rapid deployment": stats.fireIntervalSeconds*=.68; break;
-          case "Piercing volley": stats.projectileCount++; stats.spreadRadians+=.08; break;
-          case "Arc rounds": stats.chainCount=1; stats.chainRadiusMetres=3; break;
+        this.legendary.add(t.weaponId);
+        stats.displayName=evolutions[t.weaponId].name;
+        switch(t.weaponId){
+          case "sentry-stake": stats.deployFireIntervalSeconds*=.7; stats.rangeMetres*=1.3; break;
+          case "auxiliary-drone": stats.orbitAngularSpeedRadiansPerSecond*=1.6; stats.fireIntervalSeconds*=.65; break;
+          case "sawblade": stats.orbitAngularSpeedRadiansPerSecond*=1.35; break;
+          case "glacier-drill": stats.projectileSpeedMetresPerSecond*=1.4; stats.pierceCount+=2; break;
+          case "shard-battery": stats.chainCount=2; stats.chainRadiusMetres=3; break;
+          case "bunker-buster": stats.pierceCount+=1; break;
+          case "seeker-swarm": stats.homingTurnRateRadiansPerSecond+=2; break;
+          case "solstice": stats.projectileCount=2; stats.projectileDamage*=1.87; stats.spreadRadians=.16; break;
         }
       }
       const group=family(t.weaponId);
+      if(group==="Mechanical"&&this.families.has("Arc"))stats.fireIntervalSeconds*=.9;
       const grade=sets.find(s=>s.name===group)?.grade??0;
       if(grade){
         if(group==="Ballistic")stats.fireIntervalSeconds/=1+.05*grade;
@@ -2388,6 +2578,7 @@ export class CombatSimulation {
       return;
     }
     this.runElapsedSeconds += delta;
+    this.resolveSignatures();
 
     for (const weapon of this.equippedWeapons) {
       weapon.cooldownSeconds = Math.max(0, weapon.cooldownSeconds - delta);
@@ -2491,8 +2682,9 @@ export class CombatSimulation {
                 ? SIEGE_LOADER_ATTACK_SPEED_MULTIPLIER
                 : 1);
             // Event Horizon normally supports a full rack. Keep a solo Tactician active between pulls.
-            const soloControl = this.hero.id === "tactician" && (this.equippedWeapons.length === 1 || this.dropSeed !== null) && weapon.stats.id === "event-horizon";
+            const soloControl = this.hero.id === "tactician" && (this.equippedWeapons.length === 1 || this.dropSeed !== null || this.expeditionEncounter?.exodus?.opening) && weapon.stats.id === "event-horizon";
             weapon.cooldownDurationSeconds = (soloControl ? Math.min(8, weapon.stats.fireIntervalSeconds) : weapon.stats.fireIntervalSeconds) / weaponAttackSpeed;
+            if(weapon.weaponId==="machete"&&this.runElapsedSeconds<this.macheteUntil)weapon.cooldownDurationSeconds*=.72;
             weapon.cooldownSeconds = weapon.cooldownDurationSeconds;
           }
         }
@@ -2550,8 +2742,8 @@ export class CombatSimulation {
       id,
       type,
       position: spawnPosition,
-      health: scaledMaxHealth,
-      maxHealth: scaledMaxHealth,
+      health: scaledMaxHealth*(this.expeditionEncounter?.exodus&&!authoredBoss?this.expeditionEncounter.exodus.scale:1),
+      maxHealth: scaledMaxHealth*(this.expeditionEncounter?.exodus&&!authoredBoss?this.expeditionEncounter.exodus.scale:1),
       shield: scaling.maxShield,
       maxShield: scaling.maxShield,
       armour: definition.armour + scaling.armourBonus,
@@ -3136,6 +3328,7 @@ export class CombatSimulation {
       equippedArtifactId: this.equippedArtifactId,
       rewardMaxHealthBonus: this.rewardMaxHealthBonus,
       rewardWeaponSlotBonus: this.rewardWeaponSlotBonus,
+      operation:this.expeditionEncounter?.exodus,
       waveNumber: this.expeditionEncounter ? this.expeditionWaveIndex + 1 : this.waveIndex + 1,
       totalWaves: this.expeditionEncounter ? Math.max(1, this.expeditionEncounter.waves.length) : TOTAL_WAVES,
       playerPosition: { ...this.playerPosition },
@@ -3194,6 +3387,7 @@ export class CombatSimulation {
       enemyProjectiles: this.enemyProjectiles.filter((projectile) => !projectile.dead).map((projectile) => ({
         id: projectile.id,
         type: projectile.type,
+        role:projectile.role,
         position: { ...projectile.position },
         rotationRadians: Math.atan2(projectile.velocity.y, projectile.velocity.x),
       })),
@@ -4093,6 +4287,18 @@ export class CombatSimulation {
       attackPattern: weapon.stats.attackPattern,
     });
     const { anchor } = plan;
+    const id=weapon.weaponId;
+    const evolved=this.legendary.has(id);
+    const sequence=evolved?(this.bursts.get(weapon)??{n:0,time:-100}):undefined;
+    if(sequence){
+      sequence.n=this.runElapsedSeconds-sequence.time>Math.max(.7,weapon.stats.fireIntervalSeconds*2)?1:sequence.n+1;
+      sequence.time=this.runElapsedSeconds;
+      this.bursts.set(weapon,sequence);
+      if(id==="patrol-blade"&&sequence.n%3===0&&this.shards.length<24){
+        this.shards.push({id,origin:{...anchor},angle:Math.atan2(aimDirection.y,aimDirection.x),damage:weapon.stats.projectileDamage*.8,element:"physical",exclude:-1,seek:false});
+      }
+      if(id==="sawblade")weapon.stats.orbitRadiusMetres=WEAPON_CATALOG[id].orbitRadiusMetres*(1+.42*Math.sin(this.runElapsedSeconds*3));
+    }
 
     if (plan.kind === "melee-sweep") {
       this.fireMeleeSweep(weapon, anchor, aimDirection);
@@ -4122,11 +4328,14 @@ export class CombatSimulation {
     const triggersGravityPulse = this.nextProjectileAttackTriggersGravityPulse();
     const resolution = resolveFractionalProjectiles(weapon.stats.projectileCount, weapon.projectileCarry);
     weapon.projectileCarry = resolution.carry;
+    const n=sequence?.n??0;
+    const twin=(id==="marauder-ar"&&n>=4&&n%2===0)||(id==="bulwark-rotary-cannon"&&n>=7&&n%3!==0);
+
     const spreadRadians = weapon.stats.spreadRadians * this.movingSpreadFactor();
     const volley = planProjectileVolley({
       anchor,
       aimDirection,
-      projectileCount: resolution.count,
+      projectileCount: resolution.count+Number(twin),
       spreadRadians,
     });
     for (const [index, { direction, muzzlePosition }] of volley.entries()) {
@@ -4141,8 +4350,14 @@ export class CombatSimulation {
         transformationExplosionRadiusMultiplier: this.transformationModifiers.explosionRadiusMultiplier,
         triggersGravityPulse: triggersGravityPulse && index === 0,
       });
+      const special=n>0&&id==="breach-pistol"&&n%4===0;
+      const side=evolved&&id==="solstice"?(index===0?.42:-.42):twin?(index===0?-.19:.19):0;
       this.spawnFriendlyProjectile({
         ...payload,
+        position:{x:payload.position.x-side*direction.y,y:payload.position.y+side*direction.x},
+        damage:payload.damage*(special?2.2:twin&&index>0?.68:1),
+        pierceRemaining:payload.pierceRemaining+Number(special)*3,
+        explosionRadiusMetres:special&&id==="breach-pistol"?1.8:payload.explosionRadiusMetres,
         hitEnemyIds: new Set<number>(),
       });
 
@@ -4207,7 +4422,7 @@ export class CombatSimulation {
   }
 
   /** Cybernetic Ascension: one persistent support drone per committed run. */
-  private spawnAuxiliaryDrone(shotDamage: number): void {
+  private spawnAuxiliaryDrone(shotDamage: number,companion=false): void {
     this.deployables.push({
       id: this.nextId(),
       weaponId: "auxiliary-drone",
@@ -4217,8 +4432,8 @@ export class CombatSimulation {
       maxHealth: 1,
       remainingSeconds: Number.MAX_SAFE_INTEGER,
       cooldownSeconds: 0,
-      shotDamage,
-      orbitAngleRadians: 0,
+      shotDamage,companion,
+      orbitAngleRadians: companion?Math.PI:0,
       dead: false,
     });
   }
@@ -4305,11 +4520,12 @@ export class CombatSimulation {
         continue;
       }
 
-      const stats = WEAPON_CATALOG[unit.weaponId];
+      const stats = this.equippedWeapons.find(w=>w.weaponId===unit.weaponId)?.stats??WEAPON_CATALOG[unit.weaponId];
       if (!step.requestsTarget) continue;
 
+      const wounded=unit.companion?this.enemies.filter(e=>!e.dead&&e.health<e.maxHealth&&distance(unit.position,e.position)<stats.rangeMetres):null;
       const target = selectDeployableTarget({
-        targets: this.enemies,
+        targets: wounded?.length?wounded:this.enemies,
         origin: unit.position,
         rangeMetres: stats.rangeMetres,
       });
@@ -5423,7 +5639,11 @@ export class CombatSimulation {
         continue;
       }
 
-      if (projectile.homingTurnRateRadiansPerSecond > 0) {
+      if(projectile.returning){
+        const d=distance(projectile.position,this.playerPosition);
+        if(d<.38){projectile.dead=true;continue}
+        projectile.velocity={x:12*(this.playerPosition.x-projectile.position.x)/d,y:12*(this.playerPosition.y-projectile.position.y)/d};
+      }else if (projectile.homingTurnRateRadiansPerSecond > 0) {
         projectile.velocity = steerProjectileVelocity({
           position: projectile.position,
           velocity: projectile.velocity,
@@ -5527,7 +5747,9 @@ export class CombatSimulation {
             hitIndex: specialImpact.boltHitIndex,
           });
         }
-        const damageMultiplier = this.projectileDamageMultiplier(projectile, enemy);
+        const execution=projectile.weaponId==="bastion-service-rifle"&&this.legendary.has(projectile.weaponId)&&++this.executionHits%5===0;
+        if(execution)projectile.pierceRemaining+=3;
+        const damageMultiplier = this.projectileDamageMultiplier(projectile, enemy)*(execution?2.25:1);
         const powerupDamageMultiplier = projectile.uraniumEligible
           ? this.currentPowerupDamageMultiplier()
           : 1;
@@ -5550,7 +5772,28 @@ export class CombatSimulation {
           }),
           projectile.damageType,
           projectile.weaponId,
+          projectile.secondary,
         );
+        if(projectile.secondary){
+          if(projectile.pierceRemaining<=0){projectile.dead=true;break}
+          projectile.pierceRemaining--;
+          continue;
+        }
+        if(this.legendary.has(projectile.weaponId)){
+          if(projectile.weaponId==="frost-wasp"&&!projectile.returning){
+            projectile.returning=true;
+            projectile.remainingSeconds=1.2;
+            projectile.pierceRemaining+=2;
+            break;
+          }
+          if(projectile.weaponId==="grenade-tube"&&!projectile.bounced){
+            projectile.bounced=true;
+            projectile.remainingSeconds=.23;
+            const {x,y}=projectile.velocity;
+            projectile.velocity={x:-.46*y,y:.46*x};
+            break;
+          }
+        }
         if (projectile.weaponId === "injector-carbine") this.registerInjectorHit();
         if (damageMultiplier >= 1) this.applyProjectileKnockback(projectile, enemy);
         this.tickSalvagedCapacitorArc(enemy, projectile.weaponId);
@@ -5599,6 +5842,11 @@ export class CombatSimulation {
       return;
     }
     if (route.kind === "none") return;
+    if(projectile.weaponId==="grenade-tube"&&this.legendary.has(projectile.weaponId)){
+      for(let j=0;j<3&&this.shards.length<24;j++)this.shards.push({id:projectile.weaponId,
+        origin:{...position},angle:j*2*Math.PI/3,damage:projectile.damage*.42,
+        element:projectile.damageType,exclude:directEnemyId??-1,seek:false});
+    }
     this.frameEvents.push({
       type: "explosion",
       position: { ...position },
@@ -5840,7 +6088,7 @@ export class CombatSimulation {
       for(let i=0;i<count&&this.enemyProjectiles.length<48;i++){
         const a=Math.atan2(e.lockedAim.y,e.lockedAim.x)+(i-(count-1)/2)*.26;
         const v={x:Math.cos(a)*velocity,y:Math.sin(a)*velocity};
-        this.spawnHostileProjectile({type:acid?"slime-glob":"quill-spike",sourceEnemyId:e.id,position:{...e.position},velocity:v,
+        this.spawnHostileProjectile({role:e.broodIndex,type:acid?"slime-glob":"quill-spike",sourceEnemyId:e.id,position:{...e.position},velocity:v,
           target:{x:e.position.x+v.x*time,y:e.position.y+v.y*time},remainingSeconds:time,
           damage:1,createsPuddle:role===10,puddleRadiusMetres:1.4,puddleDurationSeconds:2});
       }
@@ -5888,7 +6136,7 @@ export class CombatSimulation {
       const angle=aim+(ring?2*Math.PI*i/count+(frenzy?Math.PI/count:0):.23*(i-(count-1)/2));
       const velocity={x:Math.cos(angle)*speed,y:Math.sin(angle)*speed};
       const seconds=acid?distance(this.playerPosition,e.position)/speed:1.6;
-      this.spawnHostileProjectile({type:acid?"slime-glob":"quill-spike",sourceEnemyId:e.id,position:{...e.position},velocity,
+      this.spawnHostileProjectile({role:e.broodIndex,type:acid?"slime-glob":"quill-spike",sourceEnemyId:e.id,position:{...e.position},velocity,
         target:{x:e.position.x+velocity.x*seconds,y:e.position.y+velocity.y*seconds},remainingSeconds:seconds,
         damage:ranked?1.5:1,createsPuddle:acid,puddleRadiusMetres:1.25,puddleDurationSeconds:2});
     }
@@ -9087,6 +9335,8 @@ export class CombatSimulation {
    * description that is actually implementable.)
    */
   private damagePlayer(rawDamage: number, source: PlayerDamageSource = "generic"): void {
+    const operation=this.expeditionEncounter?.exodus;
+    if(operation?.threat===0&&operation.wave<=3&&this.hero.id!=="assault")rawDamage*=.8;
     // Compensate for the Medic's higher sustain without lengthening boss fights.
     if(this.dropSeed!==null&&this.field&&this.hero.id==="medic")rawDamage*=1.06;
     rawDamage*=1-(source==="contact"?.05*this.skill(20):source==="projectile"?.06*this.skill(21):0)-(this.wounded()?.08*this.skill(22):0);
@@ -9123,6 +9373,7 @@ export class CombatSimulation {
     const healthBeforeHit = this.playerHealth;
     const absorption = absorbWithShield(this.playerShield, rawDamage);
     const shieldDamage = this.playerShield - absorption.remainingShield;
+    this.iceGuard=Math.max(0,this.iceGuard-shieldDamage);
     this.playerShield = absorption.remainingShield;
     // Aegis Reactor artifact shortens the delay before the shield recharges.
     this.shieldRechargeCooldownSeconds = this.defence.shieldRechargeDelaySeconds * this.relicModifiers.shieldRechargeDelayMultiplier;
@@ -9433,6 +9684,7 @@ export class CombatSimulation {
     rawDamage: number,
     damageType: DamageType = "physical",
     sourceWeaponId?: WeaponId,
+    secondary=false,
   ): void {
     if (enemy.dead || rawDamage <= 0) {
       return;
@@ -9448,6 +9700,21 @@ export class CombatSimulation {
     );
     if(this.dropSeed !== null && sourceWeaponId==="injector-carbine" && (enemy.rank==="boss" || enemy.rank==="mini-boss")){
       rawDamage *= enemy.rank==="boss" ? 3.5 : 5;
+    }
+    if(this.field&&sourceWeaponId&&!secondary){
+      const group=family(sourceWeaponId);
+      const frozen=!!enemy.statusTimers.freeze, toxic=!!enemy.statusTimers.corrode;
+      if(frozen&&group==="Ballistic")rawDamage*=1.22;
+      if(frozen&&group==="Thermal"||toxic&&group==="Thermal")rawDamage*=1.32;
+      if(group==="Melee"&&this.families.has("Arc"))enemy.statusBuildup.overload=(enemy.statusBuildup.overload??0)+rawDamage*.25;
+      if(group==="Melee"&&this.families.has("Bio")&&enemy.health<enemy.maxHealth)enemy.statusTimers.corrode=1.2;
+      if(group==="Explosive"&&this.families.has("Thermal"))enemy.statusTimers.blaze=1;
+      if(group==="Explosive"&&this.families.has("Cryo"))this.scheduleSignature(sourceWeaponId,enemy.position,rawDamage*.14,1.5,"cryo",.1);
+      if(this.legendary.has(sourceWeaponId)){
+        if(sourceWeaponId==="combat-knife"&&enemy.rank==="standard"&&enemy.health<enemy.maxHealth*.2)rawDamage+=enemy.maxHealth*5;
+        if(sourceWeaponId==="bile-lance"&&toxic||sourceWeaponId==="venom-shiv"&&toxic)rawDamage*=1.75;
+        if(sourceWeaponId==="sunray")rawDamage*=1+Math.min(.55,(this.hits.get(enemy)?.get(sourceWeaponId)??0)*.045);
+      }
     }
     if(this.field&&sourceWeaponId){
       if(enemy.health<.3*enemy.maxHealth)rawDamage*=1+.15*this.skill(13);
@@ -9592,7 +9859,9 @@ export class CombatSimulation {
     }
     const healthBeforeHit = enemy.health;
     if (shieldBefore > enemy.shield) enemy.recentDamageRemainingSeconds = 2.25;
-    this.applyRawDamage(enemy, mitigated);
+    this.applyRawDamage(enemy, mitigated,damageType);
+    if(enemy.dead&&sourceWeaponId)this.killsByWeapon[sourceWeaponId]=(this.killsByWeapon[sourceWeaponId]??0)+1;
+    if(!secondary&&sourceWeaponId&&this.legendary.has(sourceWeaponId))this.signatureHit(sourceWeaponId,enemy,rawDamage,damageType);
     // Item lifesteal (Brotato overhaul): heal a fraction of the damage this weapon
     // hit actually removed (shield + health). Only weapon damage routes through
     // `damageEnemy`; status/DoT ticks call `applyRawDamage` directly and don't leech.
@@ -9627,11 +9896,19 @@ export class CombatSimulation {
   }
 
   /** Direct unmitigated damage: used by status ticks and self-detonations. */
-  private applyRawDamage(enemy: EnemyState, damage: number): void {
+  private applyRawDamage(enemy: EnemyState, damage: number,element?:DamageType): void {
     if (enemy.dead || damage <= 0) {
       return;
     }
 
+    const operation=this.expeditionEncounter?.exodus;
+    if(operation){
+      damage*=1+operation.bonus*.12;
+      if((operation.apex||operation.plague)&&enemy.rank!=="standard"&&enemy.health>enemy.maxHealth*.5&&enemy.health-damage<=enemy.maxHealth*.5){
+        this.mutate(enemy.id,"barrage");
+        enemy.movementSpeedMultiplier*=1.22;
+      }
+    }
     enemy.recentDamageRemainingSeconds = 2.25;
 
     const previousHealth = enemy.health;
@@ -9791,9 +10068,10 @@ export class CombatSimulation {
     }
     this.itemEffectKillCount += 1;
     this.fireItemEffects("on-kill");
+    if(enemy.broodIndex!==undefined)this.defeats[enemy.broodIndex]!++;
     if (enemy.rank === "elite") this.runEliteKills += 1;
     this.frameEvents.push({
-      type: "enemy-defeated",
+      type: "enemy-defeated", role:enemy.broodIndex, size:enemyRadius(enemy),element,
       position: { ...enemy.position },
       enemyType: enemy.type,
       bestiaryKey: this.bestiaryKeyOf(enemy),
@@ -9966,13 +10244,13 @@ export class CombatSimulation {
     this.projectiles = this.projectiles.filter((projectile) => !projectile.dead);
     if (!this.friendlyProjectileBudget.admit(this.projectiles.length, data.weaponId)) return;
     const projectile = this.friendlyProjectilePool.pop() ?? ({} as ProjectileState);
-    Object.assign(projectile, data, { id: this.nextId(), dead: false });
+    Object.assign(projectile, {secondary:false,returning:false,bounced:false},data, { id: this.nextId(), dead: false });
     this.projectiles.push(projectile);
   }
 
   private spawnHostileProjectile(data: Omit<EnemyProjectileState, "id" | "dead">): void {
     const projectile = this.hostileProjectilePool.pop() ?? ({} as EnemyProjectileState);
-    Object.assign(projectile, { sourceEnemyId: undefined, sourceEliteKind: undefined }, data, { id: this.nextId(), dead: false });
+    Object.assign(projectile, { role:undefined, sourceEnemyId: undefined, sourceEliteKind: undefined }, data, { id: this.nextId(), dead: false });
     this.enemyProjectiles.push(projectile);
   }
 
@@ -10006,6 +10284,7 @@ export class CombatSimulation {
           const e=this.enemies.find(v=>v.id===id);
           if(e){
             e.broodIndex=broodIndex(this.dropSeed,id,this.waveIndex);
+            this.encounters[e.broodIndex]!++;
             e.mutationTimer=1.6+(id%4)*.24;
             if(e.broodIndex===8)e.shield=e.maxShield=3;
             e.health=e.maxHealth=Math.max(3,e.health*1.3);
@@ -10098,6 +10377,7 @@ export class CombatSimulation {
     for (const enemy of livingTreasure) this.escapeAurumHoarder(enemy);
     if (timed) {
       this.spawnQueue = [];
+      this.shards.length=this.pendingSignatures.length=0;
       this.enemies = [];
       this.activeTetherEnemyId = null;
       for (const projectile of this.enemyProjectiles) {
@@ -10132,7 +10412,7 @@ export class CombatSimulation {
         // A liberation node's fight was the price of entry — clearing it opens
         // that location's themed stock instead of the plain scrap market.
         if(this.field){
-          this.openField(encounter.kind==="liberation"||encounter.kind==="mini-boss"||encounter.column===1||encounter.column===6);
+          this.openField(!!encounter.exodus||encounter.kind==="liberation"||encounter.kind==="mini-boss"||encounter.column===1||encounter.column===6);
           return;
         }
         this.decisionQueue.push(this.openScrapShopVisit(encounter.shopProfileId ?? DEFAULT_SHOP_PROFILE_ID));
@@ -10149,6 +10429,7 @@ export class CombatSimulation {
     for (const enemy of livingTreasure) this.escapeAurumHoarder(enemy);
     if (timed) {
       this.spawnQueue = [];
+      this.shards.length=this.pendingSignatures.length=0;
       this.enemies = [];
       this.activeTetherEnemyId = null;
       for (const projectile of this.enemyProjectiles) {
@@ -10335,6 +10616,14 @@ export class CombatSimulation {
         encounter.chartVersion === 2 ? encounter.themeId : undefined,
       );
       this.spawnQueue = [...wave.plans];
+      if(encounter.exodus?.opening){
+        // Space out the first reinforcement groups without changing the timer or threat budget.
+        let previous=-1;
+        this.spawnQueue=this.spawnQueue.map((plan,i)=>{
+          previous=Math.max(plan.atSeconds,previous+(i<16?.26:.08));
+          return {...plan,atSeconds:previous};
+        });
+      }
       this.waveLiveCap = wave.liveCap;
       this.waveThreatBudget = wave.threatBudget;
       this.waveDurationSeconds = wave.durationSeconds;
@@ -10354,16 +10643,36 @@ export class CombatSimulation {
     if (plan.kind === "elite") {
       const eliteKind = plan.eliteKind ?? encounter.eliteKind ?? "carapace-scuttler";
       this.spawnElite(eliteKind);
+
       this.waveThreatBudget = eliteKind === "razorlord" || eliteKind === "blightspitter" ? 18 : 15;
       this.recordDensitySpawn({ type: "scuttler", rank: "elite", threatCost: this.waveThreatBudget });
     } else if (plan.kind === "mini-boss") {
-      this.spawnMiniBoss(plan.miniBossKind ?? encounter.miniBossKind ?? "siege-crusher");
+      if(encounter.exodus?.plague){
+        const id=this.spawnEnemy("nest-weaver");
+        const mother=this.enemies.find(e=>e.id===id)!;
+        mother.rank="mini-boss";
+        mother.radiusScale=2.1;
+        mother.nestWeaverChargesRemaining=12;
+        mother.health=mother.maxHealth=126;
+      }else this.spawnMiniBoss(plan.miniBossKind ?? encounter.miniBossKind ?? "siege-crusher");
       this.waveThreatBudget = 40;
       this.recordDensitySpawn({ type: "siege-crusher", rank: "mini-boss", threatCost: 40 });
     } else {
       this.spawnBoss(encounter.bossKind ?? "bastion-eater", { x: this.widthMetres / 2 - 7, y: this.heightMetres / 2 });
       this.waveThreatBudget = 40;
       this.recordDensitySpawn({ type: encounter.bossKind ?? "bastion-eater", rank: "boss", threatCost: 40 });
+    }
+    if(encounter.exodus){
+      for(const enemy of this.enemies){
+        if(enemy.rank==="standard")continue;
+        enemy.health=enemy.maxHealth=Math.ceil(enemy.maxHealth*encounter.exodus.scale);
+        enemy.damageMultiplier*=Math.sqrt(Math.min(2.5,encounter.exodus.scale));
+        if(encounter.exodus.mutant)this.mutate(enemy.id,encounter.exodus.mutant);
+        if(encounter.exodus.apex){
+          enemy.shield=enemy.maxShield=Math.ceil(enemy.maxHealth*.15);
+          enemy.movementSpeedMultiplier*=1.18;
+        }
+      }
     }
   }
 
@@ -10721,10 +11030,13 @@ export class CombatSimulation {
 
   private nextEdgeSpawn(radius: number): Vector2Data {
     let side = Math.floor(this.random() * 4);
-    if(this.dropSeed !== null){
+    if(this.dropSeed !== null || this.expeditionEncounter?.exodus?.opening){
+
       const edgeDistance=[this.playerPosition.y,this.widthMetres-this.playerPosition.x,
         this.heightMetres-this.playerPosition.y,this.playerPosition.x];
       if(edgeDistance[side]! < 4+radius) side = (side+2)%4;
+      if(this.expeditionEncounter?.exodus?.opening && this.waveElapsedSeconds<7 && side===2)
+        side=edgeDistance[0]!>=4+radius?0:edgeDistance[1]!>edgeDistance[3]!?1:3;
     }
     const x = radius + this.random() * (this.widthMetres - radius * 2);
     const y = radius + this.random() * (this.heightMetres - radius * 2);

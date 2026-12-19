@@ -12,7 +12,8 @@
 // fails if its all-crates rate is above LIMIT for its place in the curve.
 // Exits 1 on any failure.
 const TT = require('../engine.js');
-const LEVELS = require('../levels.js');
+const LEVELS = require('../levels.js').concat(process.env.TT_LEVELS ?
+  JSON.parse(require('fs').readFileSync(process.env.TT_LEVELS,'utf8')) : []);
 
 const tries = +(process.argv[2] || 2000);
 let seed = +(process.argv[3] || 1) >>> 0;
@@ -29,19 +30,7 @@ function attempt(L) {
   for (let guard = 0; guard < 200; guard++) {
     const c = TT.cell(L, x, y);
     if (!c || seen[TT.key(x, y)] || TT.isDock(L, x, y)) break;
-    const lk = L.locked[TT.key(x, y)];
-    const opts = [];
-    if (lk) opts.push({ p: lk.p, r: lk.r, locked: true });
-    else TT.ORDER.forEach(p => {
-      if (!tray[p] || TT.PIECES[p].on !== c.t) return;
-      TT.PIECES[p].rots.forEach((rot, r) => opts.push({ p, r }));
-    });
-    const fits = opts.map(o => {
-      const rot = TT.PIECES[o.p].rots[o.r];
-      if (rot[0] === entry && c.h + rot[1] === height) return { o, other: rot[2], hOut: c.h + rot[3] };
-      if (rot[2] === entry && c.h + rot[3] === height) return { o, other: rot[0], hOut: c.h + rot[1] };
-      return null;
-    }).filter(Boolean);
+    const fits = TT.choices(L,x,y,entry,height,tray);
     if (!fits.length) break;
     const f = fits[Math.floor(rand() * fits.length)];
     if (!f.o.locked) { tray[f.o.p]--; layout[TT.key(x, y)] = { p: f.o.p, r: f.o.r }; }
@@ -65,7 +54,7 @@ LEVELS.forEach((def, i) => {
     if (r.stars && r.stars.intact) all++;
     if (r.stars && r.stars.count === 3) three++;
   }
-  const lim = limit(i + 1), bad = all / tries > lim;
+  const lim = limit(i % 12 + 1), bad = all / tries > lim;
   if (bad) failed++;
   console.log(`${def.id.padEnd(6)} ${def.name.padEnd(22)} ${pct(dock)}  ${pct(one)}  ${pct(all)}     ${pct(three)}  ${(lim * 100).toFixed(0).padStart(3)}%${bad ? '  TOO EASY' : ''}`);
 });

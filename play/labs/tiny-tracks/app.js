@@ -1,12 +1,15 @@
 // Tiny Tracks prototype: build phase, run phase, stars, hints and saves.
 // The engine decides every result; this file only plays the recorded run back.
+import { icon, stops, route } from './ui.js';
+import { loadTrain, portraits, rewards } from './train.js';
 import { Diorama } from './render.js';
 import * as sfx from './audio.js';
 
 const TT = window.TT, LEVELS = window.TT_LEVELS;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const SAVE_KEY = 'tinytracks.v1';
+if (window.TT_REGION?.map) document.querySelector('.map').style.backgroundImage = `url("${window.TT_REGION.map}")`;
+const SAVE_KEY = window.TT_REGION?.saveKey || 'tinytracks.v1';
 const HINTS_PER_REGION = 3;
 
 const save = (() => {
@@ -15,6 +18,7 @@ const save = (() => {
 })();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 sfx.setEnabled(save.sound);
+sfx.setMusic(save.music !== false);
 
 const view = new Diorama($('view'));
 view.onSplash = () => sfx.splash();
@@ -27,31 +31,102 @@ const S = {
 };
 
 // ---------------------------------------------------------------- icons
-const ICON = {
-  S: '<svg viewBox="0 0 48 48"><rect x="15" y="2" width="18" height="44" rx="3" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M20 4v40M28 4v40" stroke="#9c7548" stroke-width="2.4"/></svg>',
-  C: '<svg viewBox="0 0 48 48"><path d="M24 46V40a16 16 0 0 1 16-16h6" fill="none" stroke="#b98a5a" stroke-width="20" stroke-linecap="butt"/><path d="M24 46V40a16 16 0 0 1 16-16h6" fill="none" stroke="#e7c89a" stroke-width="16"/><path d="M20 46V40a20 20 0 0 1 20-20h6M28 46V40a12 12 0 0 1 12-12h6" fill="none" stroke="#9c7548" stroke-width="2.4"/></svg>',
-  R: '<svg viewBox="0 0 48 48"><path d="M4 40h40" stroke="#7a9a5a" stroke-width="3"/><path d="M4 37c14 0 26-18 40-18v6C30 25 18 41 4 41z" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M30 27v12M38 22v17" stroke="#9b6f45" stroke-width="3"/></svg>',
-  B: '<svg viewBox="0 0 48 48"><rect x="0" y="30" width="48" height="16" fill="#5fb7c4"/><rect x="2" y="18" width="44" height="12" rx="2" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M2 14h44" stroke="#9b6f45" stroke-width="3"/><path d="M10 30v14M24 30v14M38 30v14" stroke="#9b6f45" stroke-width="3"/></svg>'
+for (const button of document.querySelectorAll('[data-icon]')) {
+  button.insertAdjacentHTML('afterbegin',icon(button.dataset.icon));
+}
+$('route-line').setAttribute('d',route());
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const totalStars = () => LEVELS.reduce((sum,d) => sum+(save.stars[d.id] || 0),0);
+function runControls(on) {
+  $('run-tools').hidden = !on;
+  $('tray-wrap').inert = on;
+  $('details').disabled = on;
+  S.fast = false;
+  $('speed').setAttribute('aria-pressed','false');
+  $('go').setAttribute('aria-label',on ? 'Stop train' : 'Go! Pull the lever');
+}
+function resetCamera() {
+  S.follow = false;
+  view.runFocus = 0;
+  view.yaw = view.homeYaw;
+  view.zoom = 1;
+  view.updateCamera();
+}
+function showOptions() {
+  $('sound').innerHTML = icon(save.sound?'sound':'mute')+'<span>Sound</span><b>'+(save.sound?'On':'Off')+'</b>';
+  $('sound').setAttribute('aria-pressed',save.sound);
+  const music = save.music !== false;
+  $('music').innerHTML = icon(music?'sound':'mute')+'<span>Music</span><b>'+(music?'On':'Off')+'</b>';
+  $('music').setAttribute('aria-pressed',music);
+  $('music').disabled = !save.sound;
+  const follow = !motion.matches && save.follow!==false;
+  $('follow').innerHTML = icon('play')+'<span>Follow train</span><b>'+(follow?'On':'Off')+'</b>';
+  $('follow').setAttribute('aria-pressed',follow);
+  $('follow').disabled = motion.matches;
+  $('motion-note').hidden = !motion.matches;
+  $('reset-view').hidden = !$('levels').hidden;
+  sfx.hold(true);
+  if (!$('settings').open) $('settings').showModal();
+}
+$('options').onclick = $('map-settings').onclick = showOptions;
+$('settings').addEventListener('close', () => sfx.hold(false));
+$('done').onclick = () => $('settings').close();
+$('reset-view').onclick = () => {resetCamera();$('settings').close();};
+$('overview').onclick = resetCamera;
+$('speed').onclick = () => {
+  S.fast = !S.fast;
+  $('speed').setAttribute('aria-pressed',S.fast);
 };
-
+$('follow').onclick = () => {
+  save.follow = save.follow===false;
+  if (!save.follow) resetCamera();
+  persist(); showOptions();
+};
+motion.addEventListener('change',()=> {
+  if (motion.matches) resetCamera();
+  if ($('settings').open) showOptions();
+});
+$('details').onclick = () => {
+  clearTimeout(S.orderTimer);
+  $('order').classList.toggle('tucked');
+};
+function sheet(active) {
+  for (const id of ['levels','result']) {
+    $(id).hidden = active!==id;
+  }
+  for (const id of ['view','top','order','go','run-tools']) $(id).inert = !!active;
+  $('tray-wrap').inert = !!active || S.running;
+}
 // ---------------------------------------------------------------- level flow
 function unlocked(i) {
   if (params.has('all') || i === 0) return true;
   return (save.stars[LEVELS[i - 1].id] || 0) > 0;
 }
+function earned() {
+  return rewards(totalStars(),S.index);
+}
 function loadLevel(i) {
+  sfx.setRunning(false);
   S.index = i; S.def = LEVELS[i]; S.L = TT.parseLevel(S.def);
   S.layout = Object.assign({}, save.layouts[S.def.id] || {});
   // Drop saved pieces that no longer fit (levels can change during the prototype).
   for (const k in S.layout) { const [x, y] = k.split(',').map(Number); if (!TT.canPlace(S.L, x, y, S.layout[k].p)) delete S.layout[k]; }
-  S.selected = null; S.erase = false; S.running = false; S.run = null; S.lastLayout = null; S.solution = null;
+  S.selected = null; S.erase = false; S.running = false; S.finished = false; S.run = null; S.lastLayout = null; S.solution = null;
+  view.reward = earned();
   view.build(S.L);
   view.setLayout(S.layout);
   view.setHint(null);
-  $('lvl-num').textContent = i + 1;
+  $('lvl-num').textContent = (window.TT_REGION?.offset || 0) + i + 1;
   $('lvl-name').textContent = S.def.name;
   const cargo = TT.CARGO[S.L.cargo];
   $('host').textContent = S.def.host;
+  const portrait = $('portrait');
+  portrait.hidden = true;
+  portrait.onload = () => { portrait.hidden = false; };
+  portrait.onerror = () => { portrait.hidden = true; };
+  const face=portraits[S.def.host] || window.TT_REGION?.portraits?.[S.def.host];
+  if (face) portrait.src = face;
+  else portrait.removeAttribute('src');
   $('order-text').textContent = S.def.order;
   $('order-need').textContent = S.L.pickups.length
     ? `Collect ${S.L.total} ${cargo.plural} on the way. Deliver at least ${S.L.need}.`
@@ -61,7 +136,9 @@ function loadLevel(i) {
   clearTimeout(S.orderTimer);
   S.orderTimer = setTimeout(() => $('order').classList.add('tucked'), save.seenOrder[S.def.id] ? 3500 : 9000);
   save.seenOrder[S.def.id] = 1;
-  $('levels').hidden = true; $('result').hidden = true;
+  sheet(null); runControls(false);
+  $('go').classList.remove('pulled');
+  $('go-label').textContent = 'Go!';
   renderGoal(); buildTray(); refresh();
   insets();
 }
@@ -76,7 +153,7 @@ function buildTray() {
     if (!S.L.tray[p]) continue;
     const b = document.createElement('button');
     b.className = 'piece'; b.dataset.p = p;
-    b.innerHTML = ICON[p] + `<span class="n"></span><span class="lbl">${TT.PIECES[p].name}</span>`;
+    b.innerHTML = icon(p) + `<span class="n"></span><span class="lbl">${TT.PIECES[p].name}</span>`;
     b.addEventListener('pointerdown', e => trayDown(e, p));
     tray.appendChild(b);
   }
@@ -117,13 +194,17 @@ function nudgeTray(p) {
 function resetRunState() {
   if (!S.running && !S.finished) return;
   S.running = false; S.finished = false; S.run = null;
+  sfx.setRunning(false);
   view.clearFx(); view.derailed = null; view.placeTrainAtStart();
+  runControls(false);
   $('go').classList.remove('pulled'); $('go-label').textContent = 'Go!';
 }
 function place(x, y, p) {
   if (!TT.canPlace(S.L, x, y, p)) {
     const c = TT.cell(S.L, x, y);
-    toast(c && c.t === 'water' ? 'Only bridges go on water.' : p === 'B' ? 'Bridges go on water.' : 'Nothing can go there.');
+    if (c?.feature?.kind==='landing') toast('Land on a straight after the spring.');
+    else if (S.def.region && c?.t==='water') toast('Fit a bridge between the two marked banks.');
+    else toast(c && c.t === 'water' ? 'Only bridges go on water.' : p === 'B' ? 'Bridges go on water.' : 'Nothing can go there.');
     sfx.tick(); return false;
   }
   if (remaining(p) <= 0) { toast(`No ${TT.PIECES[p].name.toLowerCase()} pieces left.`); nudgeTray(p); sfx.tick(); return false; }
@@ -136,8 +217,11 @@ function place(x, y, p) {
 function rotate(x, y) {
   const k = TT.key(x, y), pc = S.layout[k];
   resetRunState();
-  pc.r = (pc.r + 1) % TT.PIECES[pc.p].rots.length;
-  view.setLayout(S.layout); sfx.clack(0.85); buzz(6); refresh();
+  const c = TT.cell(S.L,x,y);
+  const r = (pc.r + 1) % TT.PIECES[pc.p].rots.length;
+  if (!TT.allowed(c,pc.p,r)) { toast('This crossing lines up with the two banks.'); return; }
+  pc.r = r;
+  view.setLayout(S.layout); sfx.turn(); buzz(6); refresh();
 }
 function removeAt(x, y) {
   const k = TT.key(x, y);
@@ -148,13 +232,18 @@ function removeAt(x, y) {
 function tapCell(x, y) {
   if (S.running) return;
   const k = TT.key(x, y);
+  const feature = TT.cell(S.L,x,y)?.feature;
+  if (feature?.kind==='portal' || feature?.kind==='bore') {
+    view.signals?.highlight(feature.id);
+    toast('These arches connect under the hill.'); return;
+  }
   if (S.L.locked[k] || TT.isStart(S.L, x, y) || TT.isDock(S.L, x, y)) { sfx.tick(); return; }
   if (S.erase) { removeAt(x, y); return; }
   if (S.layout[k]) { rotate(x, y); return; }
   let p = S.selected;
   if (!p || remaining(p) <= 0) {
     const c = TT.cell(S.L, x, y);
-    const fits = TT.ORDER.filter(q => S.L.tray[q] && remaining(q) > 0 && TT.PIECES[q].on === (c && c.t));
+    const fits = TT.ORDER.filter(q => S.L.tray[q] && remaining(q) > 0 && TT.canPlace(S.L,x,y,q));
     if (fits.length === 1) p = fits[0];
     else if (!fits.length) { if (c && (c.t === 'land' || c.t === 'water')) toast('No pieces left for that spot.'); else sfx.tick(); return; }
     else { toast('Pick a piece from the tray first.'); nudgeTray(); return; }
@@ -206,35 +295,41 @@ $('view').addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.
 let drag = null;
 function trayDown(e, p) {
   e.preventDefault(); sfx.unlock();
-  if (S.running) return;
-  drag = { p, x0: e.clientX, y0: e.clientY, moved: false, cell: null };
+  if (S.running || drag) return;
+  drag = { p, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false };
   window.addEventListener('pointermove', trayMove);
-  window.addEventListener('pointerup', trayUp, { once: true });
-  window.addEventListener('pointercancel', trayUp, { once: true });
+  window.addEventListener('pointerup', trayUp);
+  window.addEventListener('pointercancel', trayUp);
 }
 function trayMove(e) {
-  if (!drag) return;
+  if (!drag || drag.id !== e.pointerId) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 10) { drag.moved = true; S.erase = false; S.selected = drag.p; refresh(); }
   if (!drag.moved) return;
   const c = view.pickCell(e.clientX, e.clientY);
-  drag.cell = c;
   if (c && !S.layout[TT.key(c.x, c.y)]) {
     const ok = TT.canPlace(S.L, c.x, c.y, drag.p) && remaining(drag.p) > 0;
     view.setGhostPiece(c.x, c.y, drag.p, ok ? TT.bestRotation(S.L, S.layout, c.x, c.y, drag.p) : 0, ok);
   } else view.setGhostPiece(0, 0, null);
 }
-function trayUp() {
+function trayUp(e) {
+  if (!drag || drag.id !== e.pointerId) return;
   window.removeEventListener('pointermove', trayMove);
+  window.removeEventListener('pointerup', trayUp);
+  window.removeEventListener('pointercancel', trayUp);
   view.setGhostPiece(0, 0, null);
-  if (!drag) return;
-  if (drag.moved) { if (drag.cell && !S.layout[TT.key(drag.cell.x, drag.cell.y)]) place(drag.cell.x, drag.cell.y, drag.p); }
-  else {
+  const drop = drag;
+  drag = null;
+  if (e.type === 'pointercancel' || S.running) return;
+  // WebView may coalesce the last move before release.
+  if (drop.moved || Math.hypot(e.clientX - drop.x0, e.clientY - drop.y0) > 10) {
+    const c = view.pickCell(e.clientX, e.clientY);
+    if (c && !S.layout[TT.key(c.x, c.y)]) place(c.x, c.y, drop.p);
+  } else {
     S.erase = false;
-    S.selected = S.selected === drag.p ? null : drag.p;
-    if (remaining(drag.p) <= 0) { toast('All used. Tap a placed piece to turn it, or hold to lift it.'); }
+    S.selected = S.selected === drop.p ? null : drop.p;
+    if (remaining(drop.p) <= 0) { toast('All used. Tap a placed piece to turn it, or hold to lift it.'); }
     sfx.tick(); refresh();
   }
-  drag = null;
 }
 
 // ---------------------------------------------------------------- tools
@@ -265,13 +360,16 @@ $('hint').addEventListener('click', () => {
   }
   toast('Your track matches the best route. Pull the lever!');
 });
+$('music').addEventListener('click', () => {
+  save.music = save.music === false;
+  sfx.setMusic(save.music); persist(); showOptions();
+  if (save.music) sfx.unlock();
+});
 $('sound').addEventListener('click', () => {
   save.sound = !save.sound; sfx.setEnabled(save.sound); persist();
-  $('sound').classList.toggle('off', !save.sound);
-  $('sound').setAttribute('aria-label', save.sound ? 'Sound on' : 'Sound off');
-  sfx.unlock(); sfx.tick();
+  showOptions();
+  if (save.sound) {sfx.unlock(); sfx.tick();}
 });
-$('sound').classList.toggle('off', !save.sound);
 $('order').addEventListener('click', () => $('order').classList.add('tucked'));
 $('back').addEventListener('click', () => { resetRunState(); showLevels(); });
 
@@ -286,55 +384,80 @@ function go() {
   S.run = res; S.running = true; S.finished = false; S.playT = 0; S.evIndex = 0; S.chuffT = 0;
   S.lastLayout = Object.assign({}, S.layout);
   view.clearFx(); view.derailed = null; view.setTrain(S.L);
+  runControls(true);
+  S.follow = save.follow!==false && params.get('follow') !== '0' && view.zoom === 1 &&
+    !motion.matches;
   view.runPath = res.path;
   view.showLoads(S.L.pickups.length ? new Array(S.L.wagons).fill(0) : new Array(S.L.wagons).fill(S.L.per));
   view.setPreview(null); view.setHint(null);
   $('order').classList.add('tucked');
   $('go').classList.add('pulled'); $('go').classList.remove('ready'); $('go-label').textContent = 'Stop';
-  sfx.bell(); setTimeout(() => sfx.whistle(), 350); buzz(20);
+  sfx.setRunning(true);
+  sfx.bell(); buzz(20);
 }
 function wagonForces(frame) {
   const cargo = TT.CARGO[S.L.cargo], out = [];
   for (let i = 0; i < S.L.wagons; i++) {
     const p = TT.sampleAt(S.run.path, frame.s - (i + 1) * TT.PHYS.gap);
     const v2 = frame.v * frame.v;
-    out.push(Math.max(v2 * Math.abs(p.bend) / cargo.side, v2 * Math.abs(p.dip) / cargo.jolt));
+    out.push(Math.max(Math.abs(TT.sideForce(p,frame.v)) / cargo.side, v2 * Math.abs(p.dip) / cargo.jolt));
   }
   return out;
 }
 function stepRun(dt) {
   const r = S.run, frames = r.frames;
+  const before = S.playT;
   S.playT += dt;
+  if (before < .35 && S.playT >= .35) sfx.whistle();
   const i = Math.min(frames.length - 1, Math.floor(S.playT / TT.DT));
   const f = frames[i];
-  view.poseTrain(r.path, f.s, f.v, null, wagonForces(f));
+  const forces = wagonForces(f);
+  view.poseTrain(r.path, f.s, f.v, null, forces);
+  const engine = TT.sampleAt(r.path, f.s);
+  const cell = TT.cell(S.L, Math.round(engine.x), Math.round(engine.z));
+  sfx.motion(f.v * (S.fast ? 2 : 1), cell?.t === 'water', !!engine.air,
+    forces.some((force,j) => f.loads[j] > 0 && force > .73));
+  if (S.follow) view.followRun(S.playT,dt);
   view.showLoads(f.loads);
   S.chuffT -= dt;
-  if (S.chuffT <= 0) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
+  if (S.chuffT <= 0 && view.engine.visible) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
   while (S.evIndex < r.events.length && r.events[S.evIndex].t <= S.playT) {
     const ev = r.events[S.evIndex++];
-    if (ev.kind === 'spill') { view.spill(ev, S.L.cargo, S.L); view.mark(ev.x, ev.y, ev.z, '#ffb020'); buzz(25); }
-    else if (ev.kind === 'pickup') { sfx.clack(1.4); setTimeout(() => sfx.clack(1.6), 90); }
+    if (ev.kind === 'spill') {
+      sfx.spill(ev.why === 'jolt' && ['honey','pottery'].includes(S.L.cargo));
+      view.spill(ev, S.L.cargo, S.L); view.mark(ev.x, ev.y, ev.z, '#ffb020'); buzz(25);
+    }
+    else if (ev.kind === 'pickup') { sfx.clack(1.4); setTimeout(() => { if (S.run === r) sfx.clack(1.6); }, 90); }
     else if (ev.kind === 'derail') {
-      if (ev.why === 'tipped') view.derail(ev);
-      else view.derail(ev);
+      sfx.bump(); view.derail(ev);
       view.mark(ev.x, ev.y, ev.z, '#ff5a4a'); buzz(60);
     }
   }
   if (i >= frames.length - 1 && S.evIndex >= r.events.length) finish();
 }
 function finish() {
+  sfx.setRunning(false);
   S.running = false; S.finished = true;
   const r = S.run, L = S.L;
   const prev = save.stars[S.def.id] || 0;
   const delay = r.ok ? 500 : 1400;
   if (r.ok) { sfx.win(r.stars.count); save.stars[S.def.id] = Math.max(prev, r.stars.count); persist(); renderGoal(); }
-  else setTimeout(() => sfx.fail(), 600);
+  else setTimeout(() => { if (S.run === r) sfx.fail(); }, 600);
+  runControls(false);
+  $('go').setAttribute('aria-label','Reset train');
   $('go-label').textContent = 'Reset';
-  setTimeout(() => showResult(r, prev), delay);
+  const before = view.reward;
+  view.reward = earned();
+  const reward = view.reward.tier > before.tier ? view.reward.label : null;
+  setTimeout(() => { if (S.run === r) showResult(r, reward); }, delay);
   void L;
 }
 const WHY = {
+  landing: 'The spring needs a straight landing in line with the pad.',
+  backwards: 'Approach the spring from the coil side.',
+  gate: 'Cross the green plate before the striped gate.',
+  slow: 'The speed bridge needs a faster approach. Put the downhill ramp closer.',
+  broken: 'The cracked planks share one support. Cross only one.',
   gap: 'The track ran out. A red ring shows where the next piece is missing.',
   step: 'That piece is at the wrong height. A ramp sits on the low ground and climbs one step.',
   wrongway: "A piece doesn't join up. Tap it to turn it.",
@@ -344,7 +467,7 @@ const WHY = {
   tipped: 'Too fast! The whole train tipped over.',
   stuck: 'The train got stuck.'
 };
-function showResult(r, prev) {
+function showResult(r, reward) {
   const L = S.L, cargo = TT.CARGO[L.cargo];
   const lines = $('res-lines'); lines.innerHTML = '';
   const add = (on, text) => { const li = document.createElement('li'); li.className = on ? 'on' : ''; li.textContent = text; lines.appendChild(li); };
@@ -357,11 +480,16 @@ function showResult(r, prev) {
     let why = '';
     if (spills.length) {
       const jolt = spills.some(e => e.why === 'jolt');
-      why = jolt ? 'Honey jars cracked where the track dropped twice in a row. Add a flat piece between drops.'
+      why = jolt && L.cargo==='pottery' ? 'The pots cracked on the drop. Try a higher route.'
+        : spills.some(e=>TT.cell(L,Math.round(e.x),Math.round(e.z))?.feature?.kind==='wind') ?
+          'The wind pushed the load off the bend. Try straight track beside the flag.'
+        : jolt ? 'Honey jars cracked where the track dropped twice in a row. Add a flat piece between drops.'
         : 'Cargo slid off on a bend. Fast bends right after a downhill are too much. Give it a straight first.';
     } else if (!r.stars.par) why = `Can you do it with ${L.par} pieces?`;
+    if (reward) add(true, 'You earned '+reward+'!');
     $('res-why').textContent = why;
-    $('res-next').hidden = !r.stars.delivered || S.index >= LEVELS.length - 1;
+    $('res-next').hidden = !r.stars.delivered;
+    $('res-next').innerHTML = S.index===LEVELS.length-1 ? icon('levels')+'Map' : 'Next'+icon('next');
     $('res-retry').textContent = r.stars.count === 3 ? 'Play again' : 'Keep building';
   } else {
     $('res-title').textContent = r.why === 'tipped' ? 'Whoops!' : 'Not quite!';
@@ -372,28 +500,55 @@ function showResult(r, prev) {
   }
   const stars = [...$('res-stars').children];
   stars.forEach(s => s.classList.remove('show', 'on'));
-  stars.forEach((s, i) => { if (r.ok && i < r.stars.count) s.classList.add('on'); setTimeout(() => s.classList.add('show'), 120 + i * 180); });
-  $('result').hidden = false;
-  void prev;
+  stars.forEach((s, i) => {
+    const earned = r.ok && i < r.stars.count;
+    if (earned) s.classList.add('on');
+    setTimeout(() => {
+      if (S.run !== r) return;
+      s.classList.add('show');
+      if (earned) sfx.stamp(i);
+    }, 120 + i * 180);
+  });
+  const lost = r.events.some(e=>e.kind==='spill');
+  const stamp = !r.ok ? 'Off the rails' : r.stars.intact ? 'Every crate home!' : lost ? 'Splash!' : 'At the dock';
+  $('stamp').innerHTML = icon(r.ok && r.stars.intact?'star':!r.ok?'retry':'B')+stamp;
+  $('stamp').classList.toggle('perfect',!!r.stars?.intact);
+  sheet('result');
+  ($('res-next').hidden ? $('res-retry') : $('res-next')).focus({preventScroll:true});
 }
-$('res-retry').addEventListener('click', () => { $('result').hidden = true; resetRunState(); refresh(); });
-$('res-next').addEventListener('click', () => { $('result').hidden = true; resetRunState(); loadLevel(S.index + 1); });
+$('res-retry').addEventListener('click', () => { sheet(null); resetRunState(); refresh(); });
+$('res-next').addEventListener('click', () => { sheet(null); resetRunState(); if (S.index===LEVELS.length-1) showLevels(); else loadLevel(S.index+1); });
 
 // ---------------------------------------------------------------- level select
 function showLevels() {
   const grid = $('level-grid'); grid.innerHTML = '';
+  const offset=window.TT_REGION?.offset || 0;
   let next = -1;
   LEVELS.forEach((d, i) => {
     const b = document.createElement('button'), n = save.stars[d.id] || 0, open = unlocked(i);
     if (open && !n && next < 0) next = i;
     b.className = 'lvl' + (i === next ? ' next' : '');
     b.disabled = !open;
-    b.innerHTML = `${i + 1}<span class="s">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
-    b.setAttribute('aria-label', `Level ${i + 1}, ${d.name}${open ? `, ${n} stars` : ', locked'}`);
+    const [x,y] = stops[i];
+    b.style.left = x+'%'; b.style.top = y+'%';
+    b.innerHTML = `${offset+i + 1}<span class="s">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+    if (!open) b.innerHTML = icon('lock')+'<small>'+(offset+i+1)+'</small>';
+    b.setAttribute('aria-label', `Level ${offset+i + 1}, ${d.name}${open ? `, ${n} stars` : ', locked'}`);
     b.addEventListener('click', () => { sfx.unlock(); sfx.tick(); loadLevel(i); });
     grid.appendChild(b);
   });
-  $('levels').hidden = false;
+  sheet('levels');
+  const i = next<0 ? S.index : next;
+  const stars = totalStars();
+  const tier = Math.floor(stars/5);
+  $('score').textContent = stars+' / '+LEVELS.length*3;
+  $('destination').textContent = (offset+i+1)+' · '+LEVELS[i].name;
+  $('prize').textContent = tier>=6 ? 'Golden engine earned' :
+    'Next at '+(tier+1)*5+' stars · '+rewards((tier+1)*5,i).label.replace(/^the /,'');
+  $('action').textContent = next<0 ? 'Replay' : stars ? 'Continue' : 'Start';
+  $('depart').onclick = () => {sfx.unlock(); sfx.tick(); loadLevel(i);};
+  const ocean = $('ocean');
+  ocean.scrollTop = grid.children[i].offsetTop-ocean.clientHeight*.62;
   $('order').classList.add('tucked');
 }
 
@@ -407,6 +562,11 @@ window.addEventListener('resize', () => { view.resize(); insets(); });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!$('levels').hidden || $('settings').open) {
+    frame.prev = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   if (S.running) stepRun(Math.min(0.1, (now - (frame.prev || now)) / 1000) * (S.fast ? 2 : 1));
   frame.prev = now;
   view.update(dt);
@@ -425,6 +585,12 @@ window.TTDebug = {
 };
 if (params.get('ui') === '0') document.body.classList.add('hide-ui');
 if (params.has('tilt')) view.tiltShift = params.get('tilt') !== '0';
+if (params.get('train') !== '0' && params.get('baked') !== '0') {
+  loadTrain().then(stock => {
+    view.pendingStock = stock;
+    if (!S.running && !S.finished) view.placeTrainAtStart();
+  }).catch(error => console.warn('Using procedural train',error));
+}
 const startLevel = params.has('level') ? Math.max(0, Math.min(LEVELS.length - 1, +params.get('level') - 1)) : null;
 loadLevel(startLevel == null ? 0 : startLevel);
 if (params.has('yaw')) { view.yaw = +params.get('yaw'); view.updateCamera(); }

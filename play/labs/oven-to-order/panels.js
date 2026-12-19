@@ -38,6 +38,12 @@ export function showPanel(name,context) {
   const title=document.querySelector('#sheet-title');
   panel.replaceChildren();
   panel.dataset.page=name;
+  function moreGames(){
+    paragraph('More games','lead');
+    for(const [id,label] of [['snack-haul','Snack Haul'],['snack-karts','Snack Karts'],['tabletop-hole','Tabletop Hole']]){
+      button(label,()=>promo(id),true);
+    }
+  }
   function heading(text) { title.textContent=text; }
   function paragraph(text,css='') {
     const p=document.createElement('p'); p.textContent=text; p.className=css; panel.append(p); return p;
@@ -416,7 +422,7 @@ export function showPanel(name,context) {
         const preview=button('Preview built shop',()=>previewShop(id),true,actions);
         preview.setAttribute('aria-label','Preview built '+venue.title);
       } else {
-        button(locked ? 'Preview '+venue.title+' · Full Game' : native ? shiftLabel : state.paid ? 'Return to the Bakery' : shiftLabel,
+        button(locked ? 'View price · '+venue.title : native ? shiftLabel : state.paid ? 'Return to the Bakery' : shiftLabel,
           ()=>selectShop(id),id!==shop.id);
       }
     }
@@ -625,7 +631,7 @@ export function showPanel(name,context) {
     button('Keep playing',close);
     const next=shopOrder[shopOrder.indexOf(shop.id)+1];
     if ((native || reviewShops) && next) {
-      button(shopAccess(next) ? 'Next shop · '+shops[next].title : 'See Full Game',()=>selectShop(next));
+      button(shopAccess(next) ? 'Next shop · '+shops[next].title : 'View Full Game price',()=>selectShop(next));
     }
     button('Back to the map',()=>open('map'),true);
     if (review) button('Preview the Full Game sheet',()=>open('unlock'),true);
@@ -642,6 +648,7 @@ export function showPanel(name,context) {
     }
     button('Back to the map',()=>open('map'),true);
   } else if (name==='arcade' && (reviewShops || fullGame)) {
+    if(native){heading('SnackPack Studios');moreGames();return;}
     heading('More Games');
     for (const [name,description,icon,slug] of [
       ['Snack Haul','Deliver cargo behind the wheel of the Snack Haul trucks.','shop_depot','snack-haul'],
@@ -653,8 +660,7 @@ export function showPanel(name,context) {
       link.className='action-link';
       link.textContent='Play';
       link.href='https://www.snackpackuniverse.com/play/labs/'+slug+'/';
-      if (native) link.onclick=event=>{ event.preventDefault(); promo(slug); };
-      else link.target='_blank';
+      link.target='_blank';
       link.rel='noopener noreferrer';
       cell.append(link);
     }
@@ -680,7 +686,7 @@ export function showPanel(name,context) {
     button(settings.graphics==='low' ? 'Lower' : 'Auto',
       ()=>change('graphics',settings.graphics==='low' ? 'auto' : 'low'),true,graphics).setAttribute('aria-label','Graphics '+settings.graphics);
     if (native) {
-      if (!fullGame) button('Full Game',()=>open('unlock'),true);
+      if (!fullGame) button('View Full Game price',()=>store('buy'),true);
       button('Restore Purchases',()=>store('restore'),true);
     } else if (review) {
       const restore=button('Restore purchase',()=>{},true);
@@ -694,24 +700,8 @@ export function showPanel(name,context) {
       globalThis.ReactNativeWebView?.postMessage(JSON.stringify({type:'privacy'}));
     };
     panel.append(link);
+    if(native)moreGames();
     paragraph(native ? (globalThis.OVEN_VERSION ?? 'Version unavailable') : 'Web version','version-info');
-  } else if (name==='unlock' && native) {
-    heading('Full Game');
-    const preview=new Image();
-    preview.className='shop-preview';
-    preview.alt='A view of Pete’s Popcorn Diner with the burger counter and drive-thru';
-    if(context.previewVenue==='depot'){
-      preview.alt='The delivery route from the Bakery to Snack Haul Depot';
-      preview.src=asset('webp/art/shop_landmarks.webp');
-    }else preview.src=asset('previews/diner.png');
-    panel.append(preview);
-    const venues=[['Pete’s Popcorn Diner','Build burgers and run a drive-thru.','shop_diner'],['Snack Haul Depot','Sort freight and send out the trucks.','shop_depot']];
-    if(context.previewVenue==='depot')venues.reverse();
-    for(const venue of venues)row(...venue);
-    row('Counter tour','Pizzeria, Ice Cream Parlour, Café, Sushi and Grand Hotel · Tap through recipes and compete for medals.');
-    paragraph('One purchase unlocks both floors, five counter kitchens and the Golden Tray.');
-    button('See store price',()=>store('buy'));
-    button('Restore Purchases',()=>store('restore'),true);
   } else if (name==='unlock' && review) {
     heading('Full Game');
     paragraph('One purchase. No ads. No subscription.');

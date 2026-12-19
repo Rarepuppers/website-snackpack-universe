@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="134" viewBox="0 0 90 134">
+ <defs>
+  <linearGradient id="brass"><stop stop-color="#90501b"/><stop offset=".23" stop-color="#ffda73"/><stop offset=".48" stop-color="#fff0a9"/><stop offset=".7" stop-color="#ebad42"/><stop offset="1" stop-color="#90501b"/></linearGradient>
+  <radialGradient id="knob" cx=".36" cy=".25" r=".72"><stop stop-color="#ffba76"/><stop offset=".5" stop-color="#fa5035"/><stop offset="1" stop-color="#ae231f"/></radialGradient>
+ </defs>
+ <rect x="5" y="68" width="80" height="61" rx="19" fill="#764119"/>
+ <rect x="5" y="64" width="80" height="60" rx="19" fill="url(#brass)" stroke="#78421c" stroke-width="2"/>
+ <rect x="10" y="69" width="70" height="50" rx="15" fill="#54341f"/>
+ <path d="M14 80q31-29 62 0" fill="none" stroke="#805329" stroke-width="11" stroke-linecap="round"/>
+ <g transform="rotate(-25 45 77)">
+  <rect x="39" y="21" width="12" height="58" rx="4" fill="url(#brass)" stroke="#864525" stroke-width="1.5"/>
+  <circle cx="45" cy="22" r="18" fill="url(#knob)" stroke="#95291b" stroke-width="2"/>
+  <ellipse cx="39" cy="15" rx="5" ry="3.5" fill="#fff6d8" transform="rotate(-28 39 15)"/>
+ </g>
+ <circle cx="45" cy="77" r="11" fill="url(#brass)" stroke="#713712" stroke-width="2"/>
+ <circle cx="45" cy="77" r="4.5" fill="#815221"/>
+</svg>

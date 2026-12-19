@@ -29,7 +29,7 @@ function fight(heroId, seed, extra = {}) {
         lastWave=s.waveNumber;
         const rack=s.weaponInventory.rack;
         console.log("entry",heroId,seed,lastWave,s.level,s.equippedWeapons.length,rack.length,
-          Math.max(...rack.map(r=>r.tile?.tier??0)),s.equippedWeapons.map(w=>w.weaponId).join(","));
+          Math.max(...rack.map(r=>r.tile?.tier??0)),s.equippedWeapons.map(w=>w.weaponId).join(","),rack.filter(r=>r.tile?.tier===5).length);
       }
     }
     if (s.pendingDecision) choosePolicyOption(sim, process.env.LB_POLICY ?? "cautious", s.pendingDecision.options);
@@ -72,7 +72,7 @@ function fight(heroId, seed, extra = {}) {
 
 try {
   for(const hero of process.argv.length>3 ? process.argv.slice(3) : ["marine","medic","assault","scout","tactician"]){
-    for(let seed=1;seed<=Number(process.argv[2]??30);seed++){
+    for(let seed=Number(process.env.LB_FIRST_SEED??1);seed<=Number(process.argv[2]??30);seed++){
       console.log(hero,seed,...fight(hero,seed,{quickDrop:true}));
     }
   }

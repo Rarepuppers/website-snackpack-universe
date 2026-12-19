@@ -130,7 +130,7 @@
   var el = function (id) { return document.getElementById(id); };
   var statusEl = el("r-status"), lobbyEl = el("r-lobby"), gameEl = el("r-game"), handEl = el("r-hand");
   var view = null, selected = [], socket = null, retries = 0, closed = false, counted = false, togetherCounted = false;
-  var turnKey = "", turnStarted = 0, shownSays = {};
+  var turnKey = "", turnStarted = 0, shownSays = {}, sending = false;
 
   SAYINGS.forEach(function (s) {
     var b = document.createElement("button");
@@ -239,7 +239,19 @@
     });
   }
 
+  function playSound(name) { if (window.SnackPackAudio) window.SnackPackAudio.play(name); }
+
+  // Sound for what changed since the last message. Nothing on the first one, so
+  // opening or reconnecting to a table stays silent.
+  function soundChange(before) {
+    if (!before || !before.counts || !view.counts || view.hand.length > before.hand.length) return;
+    if (before.playing && !view.playing && view.winner != null) playSound(view.winner === view.seat ? "win" : "invalid");
+    else if (view.counts.join() !== before.counts.join()) playSound("place");
+    else if (view.turn !== before.turn) playSound("tick");
+  }
+
   function renderGame() {
+    var focused = handEl.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     var opp = el("r-opponents");
     opp.innerHTML = "";
     for (var i = 1; i < 4; i++) {
@@ -262,6 +274,9 @@
     handEl.innerHTML = "";
     (view.hand || []).forEach(function (c) { handEl.appendChild(cardEl(c, true)); });
     syncSelection();
+    // The hand is rebuilt on every message; keep a keyboard player's place in it.
+    var keep = focused && handEl.querySelector('[data-id="' + focused + '"]');
+    if (keep) keep.focus({ preventScroll: true });
   }
 
   function syncSelection() {
@@ -270,7 +285,7 @@
       button.classList.toggle("is-selected", pressed);
       button.setAttribute("aria-pressed", String(pressed));
     });
-    var mine = !view.resigned && view.playing && view.turn === view.seat && !view.pending;
+    var mine = !view.resigned && view.playing && view.turn === view.seat && !view.pending && !sending;
     el("r-play").disabled = !mine || !selected.length;
     el("r-pass").disabled = !mine || !view.table || view.table.seat === view.seat;
   }
@@ -354,6 +369,18 @@
   }
   setInterval(showTimer, 1000);
 
+  function receive(next) {
+    var before = view;
+    // Someone else's chat or reconnection must not wipe the reason a play was refused.
+    if (!before || next.revision !== before.revision || next.turn !== before.turn) el("r-hint").textContent = "";
+    view = next;
+    sending = false;
+    selected = view.playing ? selected.filter(function (id) { return (view.hand || []).some(function (c) { return c.id === id; }); }) : [];
+    render();
+    trackTurn();
+    soundChange(before);
+  }
+
   function connect() {
     var url = ROOMS_URL.replace(/^http/, "ws") + "/rooms/" + code + "?token=" + seatToken;
     socket = new WebSocket(url);
@@ -366,14 +393,12 @@
       var message = JSON.parse(event.data);
       if (message.t === "error") {
         el("r-hint").textContent = message.message;
+        sending = false;
+        if (view) syncSelection();
         if (message.fatal) { closed = true; statusEl.textContent = message.message; }
         return;
       }
-      el("r-hint").textContent = "";
-      view = message;
-      selected = selected.filter(function (id) { return (view.hand || []).some(function (c) { return c.id === id; }); });
-      render();
-      trackTurn();
+      receive(message);
     });
     socket.addEventListener("close", function (event) {
       if (closed) return;
@@ -388,20 +413,32 @@
       if (el("r-start")) el("r-start").disabled = true;
       el("r-play").disabled = true;
       el("r-pass").disabled = true;
+      sending = false;
       retries++;
       setTimeout(connect, Math.min(5000, 700 * retries));
     });
   }
 
+  // Cards can be picked while others play, ready for your turn.
   handEl.addEventListener("click", function (e) {
     var card = e.target.closest(".th-card");
-    if (!card || !view || !view.playing || view.turn !== view.seat || view.pending) return;
+    if (!card || !view || !view.playing || view.pending || view.resigned) return;
     var id = card.dataset.id, at = selected.indexOf(id);
     if (at >= 0) selected.splice(at, 1); else selected.push(id);
+    playSound("pickup");
     syncSelection();
   });
-  el("r-play").addEventListener("click", function () { send({ t: "play", ids: selected, revision: view.revision }); selected = []; syncSelection(); });
-  el("r-pass").addEventListener("click", function () { selected = []; send({ t: "pass", revision: view.revision }); el("r-pass").disabled = true; });
+  // Keep the picked cards until the server answers, so a refused play can be changed
+  // instead of chosen again from scratch.
+  function act(message) {
+    if (sending) return;
+    sending = true;
+    el("r-hint").textContent = "";
+    syncSelection();
+    send(message);
+  }
+  el("r-play").addEventListener("click", function () { act({ t: "play", ids: selected.slice(), revision: view.revision }); });
+  el("r-pass").addEventListener("click", function () { act({ t: "pass", revision: view.revision }); });
   el("r-sort").addEventListener("click", function () { send({ t: "sort" }); });
   el("r-copy").addEventListener("click", function () {
     if (persistent) {
@@ -434,16 +471,15 @@
     resign.onclick = () => { if (confirm("Let the computer finish your seat for this match?")) send({t:"resign"}); };
     back.after(resign);
     submit = window.PrivateTables.connect(next=>{
-      view = next;
-      selected = selected.filter(id=>view.hand?.some(card=>card.id===id));
-      render();
-      trackTurn();
+      receive(next);
       resign.hidden = !(view.async && view.playing && !view.resigned && !view.series);
       if (view.resigned) statusEl.textContent="You resigned. The computer will finish this deal.";
       if (!view.playing && view.winner==null) statusEl.textContent = view.seat===view.host ?
         "Invite players through Manage, then start a deal." : "Waiting for the host to deal.";
     },(message,fatal)=>{
       statusEl.textContent=message;
+      sending = false;
+      if (view && !fatal) syncSelection();
       if (fatal) { gameEl.hidden=true; lobbyEl.hidden=true; handEl.replaceChildren(); }
     });
   }

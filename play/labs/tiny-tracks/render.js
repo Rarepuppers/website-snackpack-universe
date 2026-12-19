@@ -1,11 +1,14 @@
 // Tiny Tracks renderer: the island diorama, wooden track, toy train and
-// effects, drawn with Three.js r170. All models are code-built placeholders
-// for phase 0; Blender GLBs replace them per part later. The scene renders to
+// effects, drawn with Three.js r170. Baked islands and track have a procedural fallback. The scene renders to
 // a multisampled HDR target, then one pass adds tilt-shift blur, ACES tone
 // mapping and a vignette (r170 skips tone mapping when rendering to a target).
+import { harbourToys } from './harbour.js';
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
+const options = new URLSearchParams(location.search);
+const useBakes = options.get('baked') !== '0';
+const useKit = options.has('kit') ? options.get('kit') !== '0' : useBakes;
 const TT = window.TT;
 const H = TT.HSTEP;
 const SEA_Y = -0.16;
@@ -46,7 +49,7 @@ function roundedBlock(size, top, bottom, radius, bevel) {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 3 });
   g.rotateX(-Math.PI / 2);
   g.translate(0, bottom + bevel, 0);
-  return g.toNonIndexed();
+  return g.index ? g.toNonIndexed() : g;
 }
 function paint(geo, fn) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, col = new Float32Array(pos.count * 3);
@@ -83,7 +86,13 @@ function ribbon(pts, width, thick, colour, edge) {
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[Math.min(n - 1, i + 1)], o = pts[Math.max(0, i - 1)];
     let tx = q.x - o.x, tz = q.z - o.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-    const nx = -tz * width / 2, nz = tx * width / 2;
+    // Quarter-round the birch shoulders while keeping the joint centre exact.
+    let half = width / 2;
+    if (useBakes && colour === PAL.wood) {
+      if (i === 0 || i === n-1) half -= .041;
+      else if (i === 1 || i === n-2) half -= .007;
+    }
+    const nx = -tz * half, nz = tx * half;
     const yt = p.y, yb = p.y - thick;
     pos.push(p.x + nx, yt, p.z + nz, p.x - nx, yt, p.z - nz, p.x + nx, yb, p.z + nz, p.x - nx, yb, p.z - nz);
     for (let k = 0; k < 2; k++) col.push(cTop.r, cTop.g, cTop.b);
@@ -98,6 +107,27 @@ function ribbon(pts, width, thick, colour, edge) {
   const s = 0, e = (n - 1) * 4;
   idx.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);           // caps
   idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2);
+  // Nested growth rings on the exposed end faces. Keep them in this draw.
+  if (useBakes && colour === PAL.wood) {
+    for (const [end, near] of [[0, 1], [n-1, n-2]]) {
+      const p = pts[end], q = pts[near];
+      const len = Math.hypot(p.x-q.x, p.z-q.z);
+      const tx = (p.x-q.x)/len, tz = (p.z-q.z)/len;
+      for (const radius of [.055, .10, .145]) {
+        const start = pos.length / 3;
+        for (let j = 0; j <= 12; j++) {
+          const angle = j * Math.PI / 12;
+          for (const dr of [0, .005]) {
+            const u = (radius+dr)*Math.cos(angle);
+            pos.push(p.x-tz*u+tx*.001, p.y-thick+(.34*radius+dr)*Math.sin(angle), p.z+tx*u+tz*.001);
+            col.push(PAL.groove.r, PAL.groove.g, PAL.groove.b);
+          }
+          const v = start+j*2;
+          if (j) idx.push(v-2,v-1,v, v,v-1,v+1);
+        }
+      }
+    }
+  }
   for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -111,7 +141,7 @@ function ribbon(pts, width, thick, colour, edge) {
 function pieceLine(L, x, y, p, r) {
   const rot = TT.PIECES[p].rots[r], c = TT.cell(L, x, y);
   const a = TT.MID[rot[0]], b = TT.MID[rot[2]];
-  const y0 = (c.h + rot[1]) * H + TRACK_LIFT, y1 = (c.h + rot[3]) * H + TRACK_LIFT;
+  const y0 = (TT.rail(c) + rot[1]) * H + TRACK_LIFT, y1 = (TT.rail(c) + rot[3]) * H + TRACK_LIFT;
   const pts = [], n = 24;
   const straight = ((rot[0] + 2) & 3) === rot[2];
   if (straight) {
@@ -195,7 +225,7 @@ function rock(x, y, base, seed) {
 function waterMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
+      uTint: { value: new THREE.Vector3(1,1,1) }, uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
       uSky: { value: PAL.sky.clone() }, uCentre: { value: new THREE.Vector2() }, uRadius: { value: 10 }
     },
     vertexShader: `
@@ -209,7 +239,7 @@ function waterMaterial() {
       }`,
     fragmentShader: `
       varying vec3 vW;
-      uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
+      uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
       uniform vec3 uSky; uniform vec2 uCentre; uniform float uRadius;
       void main() {
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
@@ -218,13 +248,22 @@ function waterMaterial() {
         vec3 col = mix(shallow, mid, smoothstep(0.0, 1.1, d));
         col = mix(col, deep, smoothstep(1.0, 3.6, d));
         float ripple = sin(d * 26.0 - uTime * 2.2) * 0.5 + 0.5;
-        float foam = smoothstep(0.16, 0.0, d - 0.05 * ripple);
-        foam += smoothstep(0.04, 0.0, abs(d - 0.3 - 0.06 * sin(uTime * 0.8))) * 0.18;
+        float foam = 1.0 - smoothstep(0.0, 0.16, d - 0.05 * ripple);
+        foam += (1.0 - smoothstep(0.0, 0.04, abs(d - 0.3 - 0.06 * sin(uTime * 0.8)))) * 0.18;
         col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+        if (uBaked) {
+          vec2 p = vW.xz * 5.0;
+          float nets = sin(p.x + sin(p.y + uTime)) + cos(p.y + sin(p.x - .6*uTime));
+          col += vec3(.07,.09,.07) * (1.0-smoothstep(.0,.34,abs(nets))) * (1.0-smoothstep(.2,1.65,d));
+          // Offset the same distance field for a soft contact shadow at the waterline.
+          float shadow = texture2D(uDist, uv - vec2(.09,-.09)/uRect.zw).r * 4.;
+          col *= .76 + .24*smoothstep(.0,.17,shadow);
+          col = mix(col, vec3(.025,.28,.44), .38*smoothstep(.5,3.6,d));
+        }
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
         col += smoothstep(0.985, 1.0, sp) * 0.08 * smoothstep(0.6, 2.0, d);
         float fade = smoothstep(uRadius * 0.55, uRadius, length(vW.xz - uCentre));
-        gl_FragColor = vec4(mix(col, uSky, fade), 1.0);
+        gl_FragColor = vec4(mix(col, uSky, fade)*uTint, 1.0);
       }`
   });
 }
@@ -279,6 +318,34 @@ function postMaterial() {
 }
 
 // =============================================================== Diorama
+// Keep the front face of a tall block clear of the next row's targets.
+export function boardFrame(L) {
+  if (L.def.region) {
+    // Project the footprint and the siding onto the camera's horizontal
+    // axis. Keep the build view centred even when a siding points right.
+    const {x,y,dir}=L.start;
+    const centre=new THREE.Vector3((L.w-1)/2,.24,(L.h-1)/2);
+    const frameAt=yaw=>{
+      const a=Math.cos(yaw), b=-Math.sin(yaw);
+      const half=((L.w-2)*Math.abs(a)+(L.h-2)*Math.abs(b))/2;
+      const tail=(x-centre.x-1.5*TT.DX[dir])*a+(y-centre.z-1.5*TT.DY[dir])*b;
+      const lo=Math.min(-half,tail-.25), hi=Math.max(half,tail+.25);
+      const delta=(hi+lo)/2;
+      return {fitSpan:Math.max(hi-lo+.65,L.h*.85),
+        target:new THREE.Vector3(centre.x+a*delta,centre.y,centre.z+b*delta)};
+    };
+    const homeYaw=L.w>=9 ? .17 : .32;
+    return {pitch:1.19,homeYaw,frameAt,...frameAt(homeYaw)};
+  }
+  const pitch = Math.max(L.w,L.h) >= 9 ? 1.14 : L.w >= 8 ? 1.08 : .86;
+  // Allow for the buffer overhanging the near left edge.
+  const extra = L.start.dir === 1 && L.start.x === 1 && L.start.y >= L.h/2 ? .42 : 0;
+  return {
+    pitch, fitSpan:Math.max(L.w+extra, L.h*.85)+.3,
+    target:new THREE.Vector3((L.w-1-extra)/2, .1, (L.h-1)/2)
+  };
+}
+
 export class Diorama {
   constructor(canvas) {
     this.canvas = canvas;
@@ -289,7 +356,7 @@ export class Diorama {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene();
     this.scene.background = PAL.sky.clone();
-    this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+    this.camera = new THREE.PerspectiveCamera(28, 1, useKit ? 1 : 0.1, 200);
     this.yaw = 0.32; this.zoom = 1; this.pitch = 0.86;
     this.target = new THREE.Vector3();
 
@@ -313,6 +380,8 @@ export class Diorama {
     this.water.rotation.x = -Math.PI / 2; this.water.position.y = SEA_Y;
     this.water.receiveShadow = false;
     this.scene.add(this.water);
+    this.toys = harbourToys();
+    this.scene.add(this.toys.group);
 
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial());
@@ -324,16 +393,40 @@ export class Diorama {
     this.pickers = [];
     this.puffs = []; this.flying = []; this.markers = [];
     this.time = 0;
+    this.followTarget = new THREE.Vector3();
+    this.runFocus = 0;
     this.buildTrain();
+    if (useKit) {
+      import('./kit.js').then(m => m.loadKit()).then(kit => {
+        this.kit = kit;
+        if (!this.L) return;
+        this.setLayout(this.layout || {});
+      }).catch(error => console.warn('Using procedural track', error));
+    }
     this.resize();
   }
 
   // ------------------------------------------------------------ level
   build(L) {
+    this.runFocus = 0;
+    this.signals?.dispose();
+    this.signals = null;
     this.L = L;
+    this.derailed = null;
+    this.toys.group.visible = false;
+    if (this.baked) {
+      this.baked.map.dispose();
+      this.baked.dispose();
+      this.baked = null;
+    }
+    this.sun.color.set('#fff0d2');
+    this.water.material.uniforms.uBaked.value = false;
+    this.water.material.uniforms.uTint.value.set(1,1,1);
+    this.terrain = new THREE.Group();
     const disposeAll = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     disposeAll(this.world); this.world.clear();
-    this.trackGroup.clear(); this.pieceMeshes.clear();
+    this.world.add(this.terrain);
+    disposeAll(this.trackGroup); this.trackGroup.clear(); this.pieceMeshes.clear();
     this.clearFx();
     const land = [], decor = [];
     let seed = 7;
@@ -374,20 +467,26 @@ export class Diorama {
     }
     const landMesh = new THREE.Mesh(merge(land), vertexMat);
     landMesh.receiveShadow = true; landMesh.castShadow = true;
-    this.world.add(landMesh);
+    this.terrain.add(landMesh);
     if (decor.length) {
       const d = new THREE.Mesh(merge(decor), vertexMat);
       d.castShadow = true; d.receiveShadow = true;
-      this.world.add(d);
+      this.terrain.add(d);
     }
     this.buildStation(L); this.buildDock(L); this.buildPickups(L);
     this.buildWaterBed(L);
+    if (L.def.region && window.TT_REGION) this.signals = window.TT_REGION.signals(this,L);
+    if (useBakes) {
+      const terrain = this.terrain;
+      import('./baked.js').then(m => m.loadIsland(this, L, terrain))
+        .catch(error => console.warn('Using procedural island', error));
+    }
     // Pickers: one invisible box per cell top.
     this.pickers = [];
     const pickMat = new THREE.MeshBasicMaterial({ visible: false });
     for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-      const c = TT.cell(L, x, y); if (c.t === 'void') continue;
-      const top = c.t === 'water' ? SEA_Y : c.h * H;
+      const c = TT.cell(L, x, y); if (c.t === 'void' || c.feature?.kind==='bore') continue;
+      const top = c.t === 'water' ? (c.deck == null ? SEA_Y : c.deck*H) : c.h * H;
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), pickMat);
       m.position.set(x, top - 0.05, y); m.userData = { x, y };
       this.world.add(m); this.pickers.push(m);
@@ -399,9 +498,13 @@ export class Diorama {
     wm.uDist.value = df.tex; wm.uRect.value.copy(df.rect);
     wm.uCentre.value.set((L.w - 1) / 2, (L.h - 1) / 2);
     wm.uRadius.value = Math.max(L.w, L.h) * 1.25 + 4;
-    this.target.set((L.w - 1) / 2, 0.1, (L.h - 1) / 2);
-    const span = Math.max(L.w, L.h * 0.85) + 0.3;
-    this.fitSpan = span;
+    const frame = boardFrame(L);
+    this.target.copy(frame.target);
+    this.frameAt = frame.frameAt;
+    this.homeYaw = frame.homeYaw ?? .32;
+    if (this.frameAt) this.yaw=this.homeYaw;
+    this.pitch = frame.pitch;
+    this.fitSpan = frame.fitSpan;
     const sh = this.sun.shadow.camera, ext = Math.max(L.w, L.h) * 0.75 + 1;
     sh.left = -ext; sh.right = ext; sh.top = ext; sh.bottom = -ext; sh.near = 0.5; sh.far = 40; sh.updateProjectionMatrix();
     this.sun.position.copy(this.target).add(new THREE.Vector3(-5, 9, 4));
@@ -439,6 +542,7 @@ export class Diorama {
     const m = new THREE.Mesh(merge(parts), vertexMat);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
+    this.station = g;
     this.world.add(g);
   }
   buildDock(L) {
@@ -462,6 +566,7 @@ export class Diorama {
     g.add(m);
     this.dockRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.44, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
     this.dockRing.rotation.x = -Math.PI / 2; this.dockRing.position.set(d.x, top + 0.09, d.y);
+    this.dock = g;
     this.world.add(g, this.dockRing);
   }
   buildPickups(L) {
@@ -480,19 +585,49 @@ export class Diorama {
   }
 
   // ------------------------------------------------------------ pieces
+  fitTermini(joins) {
+    // Preserve the existing station and dock group transforms (+X forward).
+    for (const [group, name, cell, edge] of [
+      [this.station,'Station',this.L.start,1], [this.dock,'Dock',this.L.dock,3]
+    ]) {
+      const mask = joins[TT.key(cell.x,cell.y)] ? 1 << edge : 0;
+      if (group.userData.mask === mask) continue;
+      group.userData.mask = mask;
+      const mesh = group.children[0];
+      mesh.geometry.dispose();
+      mesh.geometry = this.kit.geometry(name,1,0,0,0,false,mask);
+      mesh.material = this.kit.material;
+    }
+  }
+  pieceShape(x, y, p, r, locked = false, mask = 0) {
+    const c = TT.cell(this.L,x,y);
+    const [shape,rotation] = this.signals?.shape(c,p,r,locked) || [p,r];
+    return this.kit
+      ? this.kit.geometry(shape,rotation,x,TT.rail(c)*H,y,locked,mask)
+      : trackGeometry(this.L,x,y,p,r);
+  }
   setLayout(layout) {
+    this.layout = layout;
     const L = this.L, seen = new Set();
     const all = Object.assign({}, layout);
     for (const k in L.locked) all[k] = L.locked[k];
+    const joins = this.kit?.connections(L,all);
+    if (joins) this.fitTermini(joins);
+    this.signals?.layout(all);
     for (const k in all) {
       const pc = all[k]; if (!pc) continue;
-      const id = k + ':' + pc.p + pc.r; seen.add(k);
+      const placement = k + ':' + pc.p + pc.r;
+      if (this.signals?.hidden(k)) continue;
+      const id = placement + (joins ? ':kit'+(joins[k] || 0) : '');
+      seen.add(k);
       const cur = this.pieceMeshes.get(k);
       if (cur && cur.userData.id === id) continue;
       if (cur) { this.trackGroup.remove(cur); cur.geometry.dispose(); }
       const [x, y] = k.split(',').map(Number);
-      const m = new THREE.Mesh(trackGeometry(L, x, y, pc.p, pc.r), vertexMat);
-      m.castShadow = true; m.receiveShadow = true; m.userData = { id, born: this.time, x, y };
+      const m = new THREE.Mesh(this.pieceShape(x,y,pc.p,pc.r,pc.locked,joins?.[k]), this.kit?.material || vertexMat);
+      m.castShadow = !this.baked; m.receiveShadow = true;
+      const born = cur?.userData.placement === placement ? cur.userData.born : this.time;
+      m.userData = { id, placement, born, x, y };
       this.trackGroup.add(m); this.pieceMeshes.set(k, m);
     }
     for (const [k, m] of this.pieceMeshes) if (!seen.has(k)) { this.trackGroup.remove(m); m.geometry.dispose(); this.pieceMeshes.delete(k); }
@@ -501,8 +636,8 @@ export class Diorama {
   setGhostPiece(x, y, p, r, ok) {
     if (this.ghost) { this.scene.remove(this.ghost); this.ghost.geometry.dispose(); this.ghost = null; }
     if (p == null) return;
-    const g = trackGeometry(this.L, x, y, p, r);
-    this.ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ok ? '#ffffff' : '#ff6b5a', transparent: true, opacity: 0.55, depthWrite: false }));
+    const g = this.pieceShape(x,y,p,r);
+    this.ghost = new THREE.Mesh(g, this.kit?.ghost(ok) || new THREE.MeshBasicMaterial({ color: ok ? '#ffffff' : '#ff6b5a', transparent: true, opacity: 0.55, depthWrite: false }));
     this.ghost.position.y = 0.06;
     this.scene.add(this.ghost);
   }
@@ -510,7 +645,7 @@ export class Diorama {
   setHint(cell) {
     if (this.hint) { this.scene.remove(this.hint); this.hint = null; }
     if (!cell) return;
-    const g = trackGeometry(this.L, cell.x, cell.y, cell.p, cell.r);
+    const g = this.pieceShape(cell.x,cell.y,cell.p,cell.r);
     this.hint = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.6, depthWrite: false }));
     this.hint.position.y = 0.03;
     this.scene.add(this.hint);
@@ -542,6 +677,19 @@ export class Diorama {
   }
 
   // ------------------------------------------------------------ train
+  // Batch rigid painted parts only. Cargo and flag keep their independent pivots.
+  batchPaint(group, coat = false) {
+    if (!useBakes && !useKit) return;
+    const parts = group.children.map(m => {
+      m.updateMatrix();
+      return solid(m.geometry.applyMatrix4(m.matrix), m.material.color);
+    });
+    group.clear();
+    const material = coat ? new THREE.MeshPhysicalMaterial({
+      vertexColors: true, clearcoat: .36, clearcoatRoughness: .25, roughness: .55
+    }) : vertexMat;
+    group.add(new THREE.Mesh(merge(parts), material));
+  }
   buildTrain() {
     const red = std('#d9473a'), blue = std('#2f6fa8'), black = std('#2b2b2e', { roughness: 0.6 }), gold = std('#e8b84a', { metalness: 0.4, roughness: 0.35 });
     const woodM = std('#e2c08f');
@@ -558,6 +706,7 @@ export class Diorama {
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), gold); bell.position.set(0.0, 0.31, 0);
     engine.add(base, boiler, front, chimney, rim, cab, roof, win, bell);
     for (const x of [-0.12, 0.0, 0.13]) for (const z of [-0.12, 0.12]) engine.add(wheel(x, z));
+    this.batchPaint(engine, true);
     // White flag for comic failures.
     const flag = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6), std('#7b5534')); pole.position.y = 0.13;
@@ -571,6 +720,7 @@ export class Diorama {
     this.woodM = woodM;
   }
   makeWagon(cargo) {
+    if (this.stock) return this.stock.wagon(cargo);
     const g = new THREE.Group();
     const black = std('#2b2b2e', { roughness: 0.6 });
     const bed = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.24), std('#3d7a4f')); bed.position.y = 0.105;
@@ -579,6 +729,7 @@ export class Diorama {
       const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), this.woodM); s.position.set(x, 0.155, z); g.add(s);
     }
     for (const x of [-0.1, 0.1]) for (const z of [-0.12, 0.12]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), black); w.rotation.x = Math.PI / 2; w.position.set(x, 0.05, z); g.add(w); }
+    this.batchPaint(g);
     const items = [];
     for (let i = 0; i < 2; i++) { const it = this.makeItem(cargo); it.position.set(i ? -0.075 : 0.075, 0.13, 0); g.add(it); items.push(it); }
     g.userData.items = items;
@@ -586,6 +737,7 @@ export class Diorama {
     return g;
   }
   makeItem(cargo) {
+    if (this.stock) return this.stock.toy(cargo);
     const g = new THREE.Group();
     if (cargo === 'apple') {
       const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.06, 10), std('#b07a3e')); basket.position.y = 0.03;
@@ -604,17 +756,60 @@ export class Diorama {
       const label = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.04, 14), std('#fff3d6')); label.position.y = 0.06;
       g.add(jar, label, lid);
     }
+    this.batchPaint(g);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }
   setTrain(L) {
-    for (const w of this.wagons) this.scene.remove(w);
+    // Switch at a build or restart boundary. Never reset a run on async load.
+    const next = this.pendingStock || this.stock;
+    if (next && (this.stock !== next || this.livery !== this.reward)) {
+      const old = this.engine, flag = old.userData.flag;
+      this.engine = next.engine(this.reward);
+      this.engine.userData.flag = flag;
+      flag.position.set(-.12,.36,.075);
+      this.engine.add(flag);
+      this.scene.remove(old);
+      this.scene.add(this.engine);
+      this.releaseCar(old);
+      this.livery = this.reward;
+    }
+    for (const w of this.wagons) {
+      this.scene.remove(w);
+      this.releaseCar(w);
+    }
+    this.stock = next;
+    this.pendingStock = null;
     this.wagons = [];
     for (let i = 0; i < L.wagons; i++) { const w = this.makeWagon(L.cargo); this.scene.add(w); this.wagons.push(w); }
     this.engine.rotation.set(0, 0, 0);
     this.engine.userData.flag.scale.setScalar(0.001);
   }
+  releaseCar(group) {
+    group.traverse(m => {
+      if (m.isInstancedMesh) m.dispose();
+      // Packed meshes share buffers, procedural ones own their geometry.
+      if (!this.stock && m.isMesh) m.geometry.dispose();
+    });
+  }
+  followRun(seconds, dt) {
+    if (this.signals?.inTunnel) {
+      // Both mouths must fit even when the train approached from a corner.
+      this.runFocus=0;
+      this.updateCamera();
+      return;
+    }
+    // Ease towards the middle of the convoy. Leave the player's build pose intact.
+    if (!this.runFocus) this.followTarget.copy(this.target);
+    const centre = this.engine.position.clone().lerp(this.wagons.at(-1).position,.4);
+    centre.y += .12;
+    this.followTarget.lerp(centre,1-Math.exp(-7*dt));
+    const follow=THREE.MathUtils.smoothstep(seconds,0,1.05);
+    this.runFocus = this.signals ? follow*this.signals.focus : follow;
+    this.updateCamera();
+  }
   placeTrainAtStart() {
+    if (this.runFocus) { this.runFocus = 0; this.updateCamera(); }
     const L = this.L; if (!L) return;
     this.setTrain(L);
     const trace = TT.tracePath(L, {});
@@ -627,11 +822,14 @@ export class Diorama {
   }
   poseObject(o, path, s, wobble) {
     const p = TT.sampleAt(path, s);
-    o.position.set(p.x, p.y, p.z);
+    o.visible = !p.inside;
+    o.position.set(p.x, p.y + (this.stock ? TRACK_LIFT : 0), p.z);
+    o.userData.roll?.(s);
     o.rotation.set(0, -p.heading, Math.atan(p.slope) * 0.9, 'YZX');
     if (wobble) o.rotation.x = wobble;
   }
   poseTrain(path, s, v, _unused, forces) {
+    this.signals?.pose(path,s);
     this.poseObject(this.engine, path, s, 0);
     this.wagons.forEach((w, i) => {
       const ws = s - (i + 1) * TT.PHYS.gap;
@@ -647,6 +845,7 @@ export class Diorama {
 
   // ------------------------------------------------------------ effects
   clearFx() {
+    if (this.signal) { this.scene.remove(this.burst); this.signal = null; }
     for (const f of this.flying) this.scene.remove(f.obj);
     for (const p of this.puffs) this.scene.remove(p.obj);
     for (const m of this.markers) this.scene.remove(m);
@@ -659,14 +858,39 @@ export class Diorama {
     m.position.copy(p); this.scene.add(m);
     this.puffs.push({ obj: m, age: 0, life: 1.1 + strength * 0.4, vy: 0.25 + strength * 0.15 });
   }
+  // One camera-facing burst follows the broken load for half a second.
+  signalSpill(obj) {
+    if (!this.burst) {
+      const positions = [], colors = [];
+      for (let i=0; i<7; i++) {
+        const theta = i*Math.PI*2/7;
+        for (const [r,a] of [[.215,0],[.37,-.08],[.37,.08]]) {
+          positions.push(r*Math.cos(theta+a),r*Math.sin(theta+a),0);
+          colors.push(1,a ? .97 : .41,a ? .77 : .015);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      this.burst = new THREE.Mesh(g,new THREE.MeshBasicMaterial({
+        vertexColors:true,transparent:true,depthWrite:false,depthTest:false
+      }));
+      this.burst.renderOrder = 8;
+    }
+    this.burst.position.copy(obj.position);
+    this.scene.add(this.burst);
+    this.signal = {obj,age:0};
+  }
   // A cargo item flies off the wagon.
   spill(ev, cargo, L) {
-    const obj = this.makeItem(cargo); obj.scale.setScalar(1.1);
+    const obj = this.stock ? this.stock.toy(cargo+'Broken') : this.makeItem(cargo);
+    obj.scale.setScalar(this.stock ? 1.65 : 1.1);
     obj.position.set(ev.x, ev.y + 0.2, ev.z);
     const out = ev.why === 'side' ? -ev.dir : (ev.wagon % 2 ? 1 : -1);
     const nx = -Math.sin(ev.heading) * out, nz = Math.cos(ev.heading) * out;
     const fwd = ev.why === 'jolt' ? 0.2 : 0.55;
     this.scene.add(obj);
+    if (this.stock && !this.derailed) this.signalSpill(obj);
     this.flying.push({ obj, vx: nx * 1.3 + Math.cos(ev.heading) * fwd, vz: nz * 1.3 + Math.sin(ev.heading) * fwd, vy: ev.why === 'jolt' ? 1.9 : 1.3, spin: 7, L, done: false });
   }
   derail(ev) {
@@ -705,7 +929,9 @@ export class Diorama {
 
   update(dt) {
     this.time += dt;
+    this.signals?.update(dt);
     this.water.material.uniforms.uTime.value = this.time;
+    if (this.toys.group.visible) this.toys.update(this.time, this.L);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i]; p.age += dt;
       const k = p.age / p.life;
@@ -729,6 +955,14 @@ export class Diorama {
         if (Math.abs(f.vy) > 0.6) { f.vy = -f.vy * 0.35; f.vx *= 0.6; f.vz *= 0.6; if (this.onBump) this.onBump(); }
         else { f.done = true; f.obj.rotation.set(0, f.obj.rotation.y, (Math.random() - 0.5) * 0.6); }
       }
+    }
+    if (this.signal) {
+      const k = (this.signal.age += dt)/.55;
+      this.burst.position.copy(this.signal.obj.position);
+      this.burst.quaternion.copy(this.camera.quaternion);
+      this.burst.scale.setScalar(.86+.38*k);
+      this.burst.material.opacity = 1-THREE.MathUtils.smoothstep(k,.55,1);
+      if (k >= 1) { this.scene.remove(this.burst); this.signal = null; }
     }
     for (const m of this.markers) { m.position.y = m.userData.baseY + Math.sin(this.time * 3) * 0.04; m.rotation.y += dt * 2; }
     if (this.derailed) {
@@ -764,17 +998,24 @@ export class Diorama {
     if (!this.fitSpan) return;
     const fov = THREE.MathUtils.degToRad(this.camera.fov);
     const aspect = this.camera.aspect;
+    if (this.frameAt) {
+      const frame=this.frameAt(this.yaw);
+      this.target.copy(frame.target);
+      this.fitSpan=frame.fitSpan;
+    }
     const span = this.fitSpan;
     const usable = 1 - ((this.insetTop || 0) + (this.insetBottom || 0)) / (this.viewH || 1);
     const distW = span / 2 / Math.tan(fov / 2) / aspect;
     const distH = span * 0.56 / 2 / Math.tan(fov / 2) / Math.max(0.45, usable);
-    const dist = Math.max(distW, distH) * 1.02 / this.zoom;
-    const yaw = this.yaw, pitch = this.pitch;
+    const focus = this.runFocus || 0;
+    const target = focus ? this.target.clone().lerp(this.followTarget,focus) : this.target;
+    const dist = Math.max(distW, distH) * 1.02 / (this.zoom * (1 + .76*focus));
+    const yaw = this.yaw, pitch = this.pitch - .16*focus;
     this.camera.position.set(
-      this.target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
-      this.target.y + Math.sin(pitch) * dist,
-      this.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
-    this.camera.lookAt(this.target);
+      target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      target.y + Math.sin(pitch) * dist,
+      target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+    this.camera.lookAt(target);
     // Shift the island into the space between the top bar and the tray.
     const shift = ((this.insetBottom || 0) - (this.insetTop || 0)) / 2;
     if (this.viewW) this.camera.setViewOffset(this.viewW, this.viewH, 0, shift, this.viewW, this.viewH);

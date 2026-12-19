@@ -110,7 +110,7 @@ export class WebAudioSynth {
     if (context.state === "suspended") {
       void context.resume().catch(() => {});
     }
-    this.loadProductionBuffers(context);
+    if(!cue.id.startsWith("score-"))this.loadProductionBuffers(context);
     this.playedThisFrame.add(cue.id);
 
     const now = context.currentTime;

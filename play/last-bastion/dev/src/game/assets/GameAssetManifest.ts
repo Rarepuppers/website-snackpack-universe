@@ -1,5 +1,21 @@
+import ref7 from "./reforged-brood.webp";
+import ref6 from "./reforged-siege.webp";
+import ref5 from "./reforged-foundry-life.webp";
+import ref4 from "./reforged-colonies.webp";
+import ref3 from "./reforged-arms-3.webp";
+import ref2 from "./reforged-arms-2.webp";
+import ref1 from "./reforged-arms-1.webp";
+import ref0 from "./reforged-arms-0.webp";
+import layer3 from "./ascendancy-brood.webp";
+import layer2 from "./ascendancy-siege.webp";
+import layer1 from "./ascendancy-foundry-life.webp";
+import layer0 from "./ascendancy-colonies.webp";
+import asccontacts from "./ascendancy-contacts.webp";
+import ascfoundry from "./ascendancy-foundry.webp";
 import { CONVOY_CROSSING } from "./MapAssetManifest";
 import broodUrl from "./vanguard-brood.webp";
+import guardians from "./exodus-guardians.webp";
+import forgedSuits from "./reforged-suits.webp";
 import suitsUrl from "./vanguard-suits.webp";
 import baysUrl from "./vanguard-bays.webp";
 import contactsUrl from "./vanguard-contacts.webp";
@@ -307,7 +323,23 @@ export type GameAssetId =
   | "bastion-floor-pilot-a"
   | "bastion-floor-pilot-b"
   | "bastion-scuff-pilot"
+  | "reforged-arms-0"
+  | "reforged-arms-1"
+  | "reforged-arms-2"
+  | "reforged-arms-3"
+  | "reforged-colonies"
+  | "reforged-foundry-life"
+  | "reforged-siege"
+  | "reforged-brood"
+  | "ascendancy-foundry"
+  | "ascendancy-contacts"
+  | "ascendancy-colonies"
+  | "ascendancy-foundry-life"
+  | "ascendancy-siege"
+  | "ascendancy-brood"
   | "vanguard-brood"
+  | "exodus-guardians"
+  | "reforged-suits"
   | "vanguard-suits"
   | "vanguard-bays"
   | "vanguard-contacts"
@@ -569,7 +601,23 @@ export const GAME_ASSET_MANIFEST: readonly GameAssetDefinition[] = Object.freeze
   sheet("bastion-floor-pilot-a", floorPilotAUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-floor-pilot-b", floorPilotBUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-scuff-pilot", floorScuffUrl, 64, 64, 1, 0.5, 0.5, 256, 256),
+  sheet("reforged-arms-0",ref0,256,256,144,.5,.5),
+  sheet("reforged-arms-1",ref1,128,128,144,.5,.5),
+  sheet("reforged-arms-2",ref2,128,128,144,.5,.5),
+  sheet("reforged-arms-3",ref3,128,128,144,.5,.5),
+  sheet("reforged-colonies",ref4,96,96,384,.5,.5),
+  sheet("reforged-foundry-life",ref5,96,96,512,.5,.5),
+  sheet("reforged-siege",ref6,128,128,640,.5,.5),
+  sheet("reforged-brood",ref7,96,96,512,.5,.5),
+  sheet("ascendancy-foundry", ascfoundry, 256, 256, 144, .5, .5),
+  sheet("ascendancy-contacts", asccontacts, 128, 128, 432, .5, .5),
+  sheet("ascendancy-colonies", layer0, 96, 96, 384, .5, .5),
+  sheet("ascendancy-foundry-life", layer1, 96, 96, 512, .5, .5),
+  sheet("ascendancy-siege", layer2, 128, 128, 640, .5, .5),
+  sheet("ascendancy-brood", layer3, 96, 96, 512, .5, .5),
   sheet("vanguard-brood", broodUrl, 64, 64, 64, 0.5, 0.5, 256, 256),
+  sheet("exodus-guardians", guardians, 84, 84, 48, 0.5, 0.5, 192, 192),
+  sheet("reforged-suits", forgedSuits, 96, 96, 60, 0.5, 0.5, 256, 256),
   sheet("vanguard-suits", suitsUrl, 96, 96, 40, 0.5, 0.5, 256, 256),
   sheet("vanguard-bays", baysUrl, 96, 96, 16, 0.5, 0.5, 384, 384),
   sheet("vanguard-contacts", contactsUrl, 96, 96, 32, 0.5, 0.5, 384, 384),

@@ -28,6 +28,8 @@
   var CARGO = {
     apple: { name: 'apple basket', plural: 'apple baskets', side: 10.5, jolt: 99, colour: '#d8452f' },
     fish:  { name: 'fish crate', plural: 'fish crates', side: 8.2, jolt: 99, colour: '#5d8fb0' },
+    pottery: { name:'clay pot', plural:'clay pots', side:10.5, jolt:10.8, colour:'#c35e37' },
+    lantern: { name:'lantern', plural:'lanterns', side:6.3, jolt:99, colour:'#ffc547' },
     honey: { name: 'honey jar', plural: 'honey jars', side: 9.5, jolt: 13.5, colour: '#e8a32c' }
   };
 
@@ -69,6 +71,7 @@
     L.total = L.wagons * L.per;
     if (L.need == null) L.need = Math.ceil(L.total / 2);
     (def.locked || []).forEach(function (p) { L.locked[p.x + ',' + p.y] = { p: p.p, r: p.r, locked: true }; });
+    configure(L);
     return L;
   }
   function cell(L, x, y) {
@@ -82,11 +85,117 @@
     for (var i = 0; i < L.pickups.length; i++) if (L.pickups[i].x === x && L.pickups[i].y === y) return L.pickups[i];
     return null;
   }
+  // Terrain stays intact for picking and baking. Rail sockets can be above
+  // water or below a ridge. Reserved cells still count towards travel.
+  function rail(c) { return c.deck == null ? c.h : c.deck; }
+  function configure(L) {
+    const d = L.def, ids = new Set(), plates = new Set(), gates = new Set();
+    function check(ok, reason) { if (!ok) throw Error(d.id + ': ' + reason); }
+    check(d.map.every(row=>row.length===L.w), 'ragged map');
+    check(CARGO[L.cargo] && cell(L,L.start.x,L.start.y)?.t==='land' &&
+      cell(L,L.dock.x,L.dock.y)?.t==='land', 'endpoints or cargo');
+    function at(x,y) {
+      const c = cell(L,x,y);
+      check(c && Number.isInteger(x) && Number.isInteger(y) && !isStart(L,x,y) &&
+        !isDock(L,x,y) && !pickupAt(L,x,y) && !L.locked[key(x,y)] &&
+        !c.feature && c.deck == null, 'occupied socket '+key(x,y));
+      return c;
+    }
+    function fixed(x,y,axis,feature,h) {
+      const c = at(x,y);
+      c.feature = feature;
+      c.deck = h;
+      L.locked[key(x,y)] = {p:'S', r:axis, locked:true};
+    }
+    const axisOK = a => a===0 || a===1;
+    for (const span of d.spans || []) {
+      const {x,y,axis,h,kind='bridge'} = span;
+      const c = at(x,y);
+      check(c.t==='water' && axisOK(axis) && Number.isInteger(h) && h>=0 && h<=3, 'span');
+      check(['bridge','weathered','speed'].includes(kind),'bridge kind');
+      c.deck=h;
+      c.feature={kind,axis};
+    }
+    for (const {id,a,b,h} of d.tunnels || []) {
+      check(id && !ids.has(id) && a && b, 'tunnel pair');
+      ids.add(id);
+      const dx=b.x-a.x, dy=b.y-a.y, length=Math.abs(dx)+Math.abs(dy);
+      const dir=dx ? (dx>0?1:3) : (dy>0?2:0);
+      check(!dx || !dy,'bent bore');
+      check((length===2 || length===3) && a.out===opp(dir) && b.out===dir,'mouth direction');
+      for(let i=0;i<=length;i++){
+        const x=a.x+i*DX[dir], y=a.y+i*DY[dir], c=at(x,y);
+        const mouth=i===0?a:i===length?b:null;
+        check(c.t==='land' && (mouth ? c.h===h : (c.h-h)*HSTEP>=.7),'tunnel clearance');
+        fixed(x,y,dir%2,{kind:mouth?'portal':'bore',id,out:mouth?.out},h);
+      }
+    }
+    for (const f of d.fixtures || []) {
+      const {kind,x,y,axis,id,dir}=f, c=at(x,y);
+      check(c.t==='land','fixture ground');
+      if (kind==='wind') {
+        check(DX[dir]!=null && Number.isInteger(dir),'wind direction');
+        c.feature=f;
+      } else if (kind==='spring') {
+        check(DX[dir]!=null && Number.isInteger(dir),'spring direction');
+        const gx=x+DX[dir], gy=y+DY[dir];
+        const landing=at(gx+DX[dir],gy+DY[dir]);
+        check(at(gx,gy).t==='water' && landing.t==='land' && landing.h===c.h,'spring landing');
+        fixed(x,y,dir%2,f,c.h);
+        fixed(gx,gy,dir%2,{kind:'jump',dir},c.h);
+        landing.feature={kind:'landing',axis:dir%2};
+      } else {
+        check(id && axisOK(axis) && (kind==='gate'||kind==='plate'),'switch');
+        (kind==='gate'?gates:plates).add(id);
+        fixed(x,y,axis,f,c.h);
+      }
+    }
+    for(const id of gates) check(plates.has(id),'missing plate');
+    for(const id of plates) check(gates.has(id),'missing gate');
+    for(const {x,y,h,axis} of d.spans || []) {
+      for(const dir of [axis,opp(axis)]) {
+        const nx=x+DX[dir], ny=y+DY[dir], c=cell(L,nx,ny);
+        check(c && rail(c)===h && (c.t==='land' || c.feature?.axis===axis),'span bank');
+        const locked=L.locked[key(nx,ny)];
+        if(locked || isStart(L,nx,ny) || isDock(L,nx,ny))
+          check(endsAt(L,{},nx,ny).some(o=>o.e===opp(dir)&&o.h===h),'bank socket');
+      }
+    }
+  }
+  function allowed(c,p,r) {
+    const f=c.feature;
+    if (!f) return true;
+    if (f.kind==='landing') return p==='S' && r===f.axis;
+    if (c.t==='water' && f.kind!=='jump') return p==='B' && r===f.axis;
+    return true;
+  }
+  function connect(c,pc,entry,height) {
+    const rot=PIECES[pc.p]?.rots[pc.r];
+    if (!rot || !allowed(c,pc.p,pc.r)) return null;
+    if (['spring','jump'].includes(c.feature?.kind) && entry!==opp(c.feature.dir)) return null;
+    const i=rot[0]===entry?0:rot[2]===entry?2:-1;
+    if(i<0 || rail(c)+rot[i+1]!==height) return null;
+    return {o:pc,other:rot[2-i],hOut:rail(c)+rot[3-i]};
+  }
+  function choices(L,x,y,entry,height,tray) {
+    const c=cell(L,x,y), lk=L.locked[key(x,y)], fits=[];
+    if (!c) return fits;
+    if (lk) return [connect(c,lk,entry,height)].filter(Boolean);
+    for(const p of ORDER) if(tray[p] && canPlace(L,x,y,p)) {
+      for(let r=0;r<PIECES[p].rots.length;r++) {
+        const fit=connect(c,{p,r},entry,height);
+        if(fit) fits.push(fit);
+      }
+    }
+    return fits;
+  }
+
   // Can the player put piece p on this cell?
   function canPlace(L, x, y, p) {
     var c = cell(L, x, y);
     if (!c || isStart(L, x, y) || isDock(L, x, y) || L.locked[key(x, y)]) return false;
-    return PIECES[p].on === c.t;
+    if (L.def.region && p==='B' && !c.feature) return false;
+    return PIECES[p]?.on === c.t && PIECES[p].rots.some((_,r)=>allowed(c,p,r));
   }
 
   // ------------------------------------------------------------ path trace
@@ -110,14 +219,16 @@
         return { steps: steps, end: 'dockside', brk: brk };
       }
       var pc = L.locked[key(x, y)] || layout[key(x, y)];
-      if (!pc) return { steps: steps, end: 'gap', brk: brk };
-      var rot = PIECES[pc.p].rots[pc.r], other = -1, hOut = 0, hIn = 0;
-      if (rot[0] === entry && c.h + rot[1] === height) { other = rot[2]; hOut = c.h + rot[3]; hIn = c.h + rot[1]; }
-      else if (rot[2] === entry && c.h + rot[3] === height) { other = rot[0]; hOut = c.h + rot[1]; hIn = c.h + rot[3]; }
-      if (other < 0) {
-        var faces = rot[0] === entry || rot[2] === entry;
-        return { steps: steps, end: faces ? 'step' : 'wrongway', brk: brk };
+      if(pc && !L.locked[key(x,y)] && !canPlace(L,x,y,pc.p))
+        return {steps,end:c.feature?.kind==='landing'?'landing':'gap',brk};
+      if (!pc) return { steps: steps, end: c.feature?.kind==='landing'?'landing':'gap', brk: brk };
+      const fit=connect(c,pc,entry,height);
+      if(!fit) {
+        const rot=PIECES[pc.p]?.rots[pc.r];
+        const faces=rot && (rot[0]===entry || rot[2]===entry);
+        return {steps, end:c.feature?.kind==='landing'?'landing':c.feature?.kind==='jump'?'backwards':faces?'step':'wrongway', brk};
       }
+      const {other,hOut}=fit, hIn=height;
       seen[key(x, y)] = 1;
       steps.push({ x: x, y: y, kind: 'piece', p: pc.p, r: pc.r, entry: entry, exit: other, hIn: hIn, hOut: hOut });
       x += DX[other]; y += DY[other]; entry = opp(other); height = hOut;
@@ -128,7 +239,7 @@
   // Turn traced steps into evenly spaced samples (world x/z, height y,
   // heading, bend curvature, slope, dip curvature).
   function buildPath(L, trace) {
-    var pts = [];
+    var pts = [], actions = [];
     function push(px, pz, py) { pts.push({ x: px, z: pz, y: py }); }
     var st = trace.steps[0];
     var sx = st.x, sz = st.y, sy = cell(L, sx, sz).h * HSTEP;
@@ -142,8 +253,21 @@
       var a = MID[s.entry], y0 = s.hIn * HSTEP, y1 = s.hOut * HSTEP;
       if (s.kind === 'dock') { segLine(pts, cx + a[0], cz + a[1], cx, cz, y0, y0, true); continue; }
       var b = MID[s.exit];
+      const feature=cell(L,cx,cz).feature, first=pts.length-1;
+      if(feature) actions.push({...feature,x:cx,y:cz,s:(first-startIndex)*SAMPLE});
+
       if (((s.entry + 2) & 3) === s.exit) segLine(pts, cx + a[0], cz + a[1], cx + b[0], cz + b[1], y0, y1, true);
       else segArc(pts, cx, cz, a, b, y0, y1);
+      if (feature) for(let n=first;n<pts.length;n++) {
+        const pt=pts[n], u=(n-first)/(pts.length-1-first);
+        if(feature.kind==='jump') {
+          pt.y += 1.36*u*(1-u);
+          pt.air=true;
+          pt.touchdown = u===1;
+        }
+        if(feature.kind==='bore') pt.inside=true;
+        if(feature.kind==='wind') pt.wind=feature.dir;
+      }
     }
     if (trace.end !== 'dock') {
       // Track ends: the train rolls on past the last edge and over the side.
@@ -162,13 +286,13 @@
       var slope = (p2.y - p0.y) / hd;
       var dip = (p2.y - 2 * p1.y + p0.y) / (segLen * segLen);
       out.push({
-        x: p1.x, z: p1.z, y: p1.y, heading: Math.atan2(hz, hx),
+        inside:!!p1.inside, wind:p1.wind, air:p1.air, x: p1.x, z: p1.z, y: p1.y, heading: Math.atan2(hz, hx),
         bend: m > 0 && m < pts.length - 1 ? dh / segLen : 0,
-        slope: slope, dip: m > 0 && m < pts.length - 1 ? dip : 0
+        slope: slope, dip: p1.touchdown ? 5.2 : p1.air ? 0 : m > 0 && m < pts.length - 1 ? dip : 0
       });
     }
     var endS = (out.length - 1 - startIndex) * SAMPLE;
-    return { pts: out, s0: -startIndex * SAMPLE, startIndex: startIndex, endS: endS, end: trace.end };
+    return { actions:actions, pts: out, s0: -startIndex * SAMPLE, startIndex: startIndex, endS: endS, end: trace.end };
   }
   function segLine(pts, x0, z0, x1, z1, y0, y1, skipFirst) {
     var len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / SAMPLE));
@@ -194,12 +318,18 @@
     var a = path.pts[i], b = path.pts[i + 1], u = f - i;
     var dh = b.heading - a.heading; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
     return {
+      inside:a.inside, wind:a.wind, air:a.air,
       x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, y: a.y + (b.y - a.y) * u,
       heading: a.heading + dh * u, bend: a.bend + (b.bend - a.bend) * u,
       slope: a.slope + (b.slope - a.slope) * u, dip: a.dip + (b.dip - a.dip) * u
     };
   }
 
+  // Project a world-space gust onto the car’s lateral axis.
+  function sideForce(p,v) {
+    const wind=p.wind==null ? 0 : 4*(DY[p.wind]*Math.cos(p.heading)-DX[p.wind]*Math.sin(p.heading));
+    return v*v*p.bend+wind;
+  }
   // ------------------------------------------------------------------- run
   // Deterministic run. With opts.record it keeps every frame for playback.
   function simulate(L, layout, opts) {
@@ -222,11 +352,29 @@
         acc += len;
       }
     }
+    const opened=new Set();
+    let action=0, usedPlank=false;
+    function trigger(f) {
+      if(f.kind==='plate') opened.add(f.id);
+      if(f.kind==='gate' && !opened.has(f.id)) return 'gate';
+      if(f.kind==='speed' && v<1.65) return 'slow';
+      if(f.kind==='weathered') {
+        if(usedPlank) return 'broken';
+        usedPlank=true;
+      }
+      events.push({t,kind:f.kind,x:f.x,y:f.y,id:f.id});
+    }
     for (var step = 0; step < 60 * 90; step++) {
       var e = sampleAt(path, s);
-      var a = PHYS.drive * (PHYS.cruise - v) - PHYS.grav * e.slope;
+      // Preserve horizontal velocity over the fixed parabolic gap.
+      var a = e.air ? 0 : PHYS.drive * (PHYS.cruise - v) - PHYS.grav * e.slope;
       v = Math.max(PHYS.vmin, v + a * DT);
       s += v * DT; t += DT;
+      while(action<path.actions.length && s>=path.actions[action].s) {
+        const reason=trigger(path.actions[action++]);
+        if(reason) { result=fail(reason,sampleAt(path,s)); break; }
+      }
+      if(result) break;
       // Pickups fill empty wagons as the engine passes.
       for (var q = 0; q < pickS.length; q++) {
         if (!picked[q] && s >= pickS[q].s) {
@@ -236,7 +384,7 @@
         }
       }
       // Forces on the engine and each wagon.
-      var engSide = v * v * Math.abs(sampleAt(path, s).bend);
+      var engSide = Math.abs(sideForce(sampleAt(path,s),v));
       if (engSide > PHYS.derail) {
         result = fail('tipped', sampleAt(path, s)); break;
       }
@@ -244,13 +392,13 @@
         var ws = s - (wi + 1) * PHYS.gap;
         if (ws < 0) continue;
         var wp = sampleAt(path, ws);
-        var side = v * v * Math.abs(wp.bend), jolt = v * v * Math.abs(wp.dip);
+        var side = Math.abs(sideForce(wp,v)), jolt = v * v * Math.abs(wp.dip);
         if (side > peakSide) peakSide = side;
         if (jolt > peakJolt) peakJolt = jolt;
         var why = side > cargo.side ? 'side' : jolt > cargo.jolt ? 'jolt' : null;
         if (why && loads[wi] > 0 && ws - cool[wi] > PHYS.spillGap) {
           loads[wi]--; cool[wi] = ws;
-          events.push({ t: t, kind: 'spill', why: why, wagon: wi, x: wp.x, z: wp.z, y: wp.y, heading: wp.heading, dir: Math.sign(wp.bend) || 1 });
+          events.push({ t: t, kind: 'spill', why: why, wagon: wi, x: wp.x, z: wp.z, y: wp.y, heading: wp.heading, dir: Math.sign(sideForce(wp,v)) || 1 });
         }
       }
       if (opts.record) frames.push({ s: s, v: v, loads: loads.slice() });
@@ -299,7 +447,7 @@
       var pc = L.locked[key(x, y)] || layout[key(x, y)];
       if (pc) {
         var r = PIECES[pc.p].rots[pc.r], c = cell(L, x, y);
-        out.push({ e: r[0], h: c.h + r[1] }, { e: r[2], h: c.h + r[3] });
+        out.push({ e: r[0], h: rail(c) + r[1] }, { e: r[2], h: rail(c) + r[3] });
       }
     }
     return out;
@@ -309,7 +457,7 @@
     [[rot[0], rot[1]], [rot[2], rot[3]]].forEach(function (end) {
       var nx = x + DX[end[0]], ny = y + DY[end[0]];
       endsAt(L, layout, nx, ny).forEach(function (o) {
-        if (o.e === opp(end[0]) && o.h === c.h + end[1]) score += 2;
+        if (o.e === opp(end[0]) && o.h === rail(c) + end[1]) score += 2;
         else if (o.e === opp(end[0])) score += 0.5;
       });
     });
@@ -318,6 +466,7 @@
   function bestRotation(L, layout, x, y, p) {
     var best = 0, bs = -1;
     for (var r = 0; r < PIECES[p].rots.length; r++) {
+      if (!allowed(cell(L,x,y),p,r)) continue;
       var sc = fitScore(L, layout, x, y, p, r);
       if (sc > bs) { bs = sc; best = r; }
     }
@@ -333,32 +482,22 @@
     var cap = opts.cap || 50000, found = [], tray = {}, layout = {}, seen = {};
     ORDER.forEach(function (p) { tray[p] = L.tray[p] || 0; });
     var s = L.start; seen[key(s.x, s.y)] = 1;
-    var visits = 0;
+    var visits = 0, capped = false;
     function walk(x, y, entry, height) {
-      if (found.length >= cap || ++visits > 4e6) return;
+      if (capped || found.length >= cap || ++visits > (opts.visits ?? 4e6)) { capped=true; return; }
       var c = cell(L, x, y);
       if (!c || seen[key(x, y)]) return;
       if (isDock(L, x, y)) {
         if (L.dock.from === entry && c.h === height) {
           var copy = {}; for (var k in layout) copy[k] = layout[k];
           var r = simulate(L, copy);
+          if (opts.inspect) opts.inspect(copy,r);
           found.push({ layout: copy, placed: r.placed, stars: r.stars, delivered: r.delivered, ok: r.ok });
         }
         return;
       }
-      var lk = L.locked[key(x, y)];
-      var options = [];
-      if (lk) options.push({ p: lk.p, r: lk.r, locked: true });
-      else ORDER.forEach(function (p) {
-        if (!tray[p] || PIECES[p].on !== c.t) return;
-        for (var r = 0; r < PIECES[p].rots.length; r++) options.push({ p: p, r: r });
-      });
-      seen[key(x, y)] = 1;
-      for (var i = 0; i < options.length; i++) {
-        var o = options[i], rot = PIECES[o.p].rots[o.r], other = -1, hOut = 0;
-        if (rot[0] === entry && c.h + rot[1] === height) { other = rot[2]; hOut = c.h + rot[3]; }
-        else if (rot[2] === entry && c.h + rot[3] === height) { other = rot[0]; hOut = c.h + rot[1]; }
-        if (other < 0) continue;
+      seen[key(x,y)]=1;
+      for(const {o,other,hOut} of choices(L,x,y,entry,height,tray)) {
         if (!o.locked) { tray[o.p]--; layout[key(x, y)] = { p: o.p, r: o.r }; }
         walk(x + DX[other], y + DY[other], opp(other), hOut);
         if (!o.locked) { tray[o.p]++; delete layout[key(x, y)]; }
@@ -366,6 +505,7 @@
       delete seen[key(x, y)];
     }
     walk(s.x + DX[s.dir], s.y + DY[s.dir], opp(s.dir), cell(L, s.x, s.y).h);
+    if(capped) return {capped, visits, routes:found.length, best:null, par:null};
     var routes = found.length, deliver = found.filter(function (f) { return f.stars.delivered; });
     var full = found.filter(function (f) { return f.stars.intact; });
     function cheapest(list) { return list.reduce(function (b, f) { return !b || f.placed < b.placed ? f : b; }, null); }
@@ -376,13 +516,13 @@
       par: bestFull ? bestFull.placed : null,
       parCount: bestFull ? full.filter(function (f) { return f.placed === bestFull.placed; }).length : 0,
       best: bestFull ? bestFull.layout : bestAny ? bestAny.layout : null,
-      capped: found.length >= cap
+      capped, visits
     };
   }
 
   var API = {
     DX: DX, DY: DY, MID: MID, opp: opp, HSTEP: HSTEP, DT: DT, PHYS: PHYS, CARGO: CARGO,
-    PIECES: PIECES, ORDER: ORDER, parseLevel: parseLevel, cell: cell, key: key,
+    rail, allowed, choices, sideForce, endsAt, PIECES: PIECES, ORDER: ORDER, parseLevel: parseLevel, cell: cell, key: key,
     isStart: isStart, isDock: isDock, pickupAt: pickupAt, canPlace: canPlace,
     tracePath: tracePath, buildPath: buildPath, sampleAt: sampleAt, simulate: simulate,
     stars: stars, bestRotation: bestRotation, fitScore: fitScore, solve: solve

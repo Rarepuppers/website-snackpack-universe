@@ -119,7 +119,7 @@ async function boot(): Promise<Phaser.Game> {
   });
 }
 
-async function start(): Promise<Phaser.Game> {
+async function start(): Promise<Phaser.Game|null> {
   // Reported before any scene loads (and before the touch notice), so the
   // denominator counts arrivals rather than arrivals that got far enough to
   // render. Session-scoped internally, so the title -> map -> combat -> debrief
@@ -138,6 +138,12 @@ async function start(): Promise<Phaser.Game> {
   // builds skip immediately, and offline Steam failures preserve the local save.
   await initializeCloudSaveRuntime(window, adapter);
   await initializeAchievementRuntime(window, adapter, createLocalSaveStore(window).load());
+  if(new URLSearchParams(location.search).get("exodus")==="1"){
+    const {openBridge}=await import("./game/exodus/Bridge");
+    openBridge(createLocalSaveStore(window));
+    window.dispatchEvent(new Event("last-bastion-ready"));
+    return null;
+  }
   return boot();
 }
 

@@ -23,6 +23,7 @@ export function renderArena(
   productionArt = true,
   theme: ArenaTheme = ARENA_THEMES[0]!,
   cacheFloor = false,
+  modular = false,
 ): void {
   const columns = Math.ceil(arena.widthMetres / arena.tileSizeMetres);
   const rows = Math.ceil(arena.heightMetres / arena.tileSizeMetres);
@@ -30,7 +31,7 @@ export function renderArena(
   const widthPixels = arena.widthMetres * pixelsPerMetre;
   const heightPixels = arena.heightMetres * pixelsPerMetre;
 
-  const cached = productionArt && cacheFloor && !theme.floorTileSpan
+  const cached = !modular && productionArt && cacheFloor && !theme.floorTileSpan
     && drawStaticFloor(scene, columns, rows, tilePixels, theme);
   const composited = cached && theme.floorTint === 0xffffff;
   if (!composited) {
@@ -39,13 +40,13 @@ export function renderArena(
   }
 
   if (productionArt) {
-    if (!cached) {
+    if (!cached && !modular) {
       renderAuthoredFloor(scene, columns, rows, tilePixels, theme);
     }
     if (theme.floorTexture === "vanguard-deck" || theme.floorTexture === "hangar-deck" || theme.floorTexture === "convoy-deck") renderLandingBay(scene, widthPixels, heightPixels, tilePixels);
     if (!composited) renderAmbientDecals(scene, columns, rows, tilePixels, theme);
     // Subdue the high-frequency seams of legacy floor sets below hazards.
-    if (!composited && !theme.floorTileSpan) {
+    if (!modular && !composited && !theme.floorTileSpan) {
       scene.add.rectangle(widthPixels / 2, heightPixels / 2, widthPixels, heightPixels, theme.backdropColor, 0.48).setDepth(-17);
     }
     if (!composited && theme.readabilityWashAlpha > 0) {
@@ -300,6 +301,13 @@ function renderAuthoredObstacles(
       .setDepth(worldDepth(obstacle.y + obstacle.height))
       .setTint(theme.obstacleTint)
       .setOrigin(0.5, 0.92);
+    // Ground scars remain when the cover breaks.
+    const scars=scene.add.graphics().setDepth(-8);
+    scars.fillStyle(0x050914,.43).fillEllipse(x,collisionY+height*.32,width*1.28,height*.71);
+    for(let i=0;i<8;i++){
+      const dx=x+Math.cos(i*2.4)*width*.64,dy=collisionY+Math.sin(i*2.4)*height*.58;
+      scars.fillStyle(i%2?0x49515a:0x12161f,.8).fillTriangle(dx,dy,dx+3+i,dy-3,dx+3,dy+4);
+    }
     if (debugCollision) {
       scene.add.rectangle(x, collisionY, width, height, 0x000000, 0)
         .setStrokeStyle(3, 0xff3d55).setDepth(view.depth + 1);

@@ -1,3 +1,7 @@
+import {combatContext,read as readFleet,key as sortieKey,resolve as resolveSortie} from "../exodus/Campaign";
+import {arms,cast} from "../content/Reforged";
+import {sectorFor,laySector} from "../rendering/ReforgedTerrain";
+import {contacts,evolutions} from "../content/Ascendancy";
 import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import {FieldPanel} from "../ui/FieldPanel";
 import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
@@ -313,8 +317,40 @@ export class PrototypeScene extends Phaser.Scene {
   private assetLoadFeedback: AssetLoadFeedbackHandle | null = null;
   private assetRetryListener: ((event: KeyboardEvent) => void) | null = null;
   private synth!: WebAudioSynth;
+  private score!: WebAudioSynth;
+  private scoreBeat=0;
+  private nextBeat=0;
+  private activeBoss=-1;
+  private nextWarning=0;
+  private nextResonance=0;
+
+  private scoreEncounter(snapshot:CombatSnapshot){
+    const boss=snapshot.enemies.find(e=>e.rank==="boss"||e.rank==="mini-boss");
+    if(!boss){this.activeBoss=-1;return}
+    const index=contactByType.get(boss.type)!.index;
+    if(this.activeBoss!==boss.id){
+      this.activeBoss=boss.id;
+      this.scoreBeat=0;
+      this.nextBeat=0;
+      this.eventFeed.add(boss.type.replaceAll("-"," ").toUpperCase(),"#ffb777");
+      this.synth.play({id:"siege-start",frequencyHz:92,endFrequencyHz:292,durationSeconds:.78,volume:.08,oscillator:"triangle"});
+    }
+    if(this.time.now<this.nextBeat)return;
+    const phase=boss.health/boss.maxHealth<.35?2:boss.health/boss.maxHealth<.68?1:0;
+    const interval=380-phase*58;
+    this.nextBeat=this.time.now+interval;
+    const beat=this.scoreBeat++%16;
+    const root=55*2**((index%7)/12);
+    const motif=[0,7,12,3,0,7,15,14,0,5,12,3,10,7,3,2];
+    const pitch=root*2**(motif[(beat+index*2)%16]!/12);
+    this.score.beginFrame();
+    if(beat%2===0)this.score.play({id:"score-pedal",frequencyHz:root*(beat%8===6?1.5:1),durationSeconds:interval*.0019,volume:.061,oscillator:"sine"});
+    if(beat%2||phase>0)this.score.play({id:"score-lead",frequencyHz:pitch*(phase===2?4:2),durationSeconds:interval*.0011,volume:.034,oscillator:"triangle"});
+    if(beat%4===0||phase===2&&beat%2===0)this.score.play({id:"score-drum",frequencyHz:162,endFrequencyHz:37,durationSeconds:.15,volume:.072,oscillator:"sine"});
+  }
   private haptics!: CombatHaptics;
   private runOutcomeRecorded = false;
+  private rigUntil=0;
   private previousHeroState = "idle";
   private previousRunStatus = this.lastSnapshot.status;
   /** Dex counts accumulated this wave, flushed on wave change and run end. */
@@ -367,14 +403,29 @@ export class PrototypeScene extends Phaser.Scene {
         : {}),
     });
     const assets = [...baseAssets];
+    if(encounter?.exodus&&encounter.exodus.row>=0)assets.push(GAME_ASSETS["exodus-guardians"]);
     const hd = this.useMarineArt && this.settings.effectQuality !== "low" &&
       window.innerWidth * window.devicePixelRatio >= 1500;
     if (this.useMarineArt && this.settings.suitArt==="vanguard" && this.simulation.field &&
       new URLSearchParams(location.search).get("helmet")!=="0") {
       this.suitRow=["marine","scout","assault","medic","tactician"].indexOf(this.simulation.snapshot().heroId);
-      assets.push(GAME_ASSETS["vanguard-suits"]);
+      assets.push(GAME_ASSETS["reforged-suits"]);
     }
     if(hd)assets.push(GAME_ASSETS["vanguard-bays"]);
+
+    if(this.simulation.field||this.useMarineArt){
+      for(const key of arms.slice(0,this.settings.effectQuality==="low"?1:4))assets.push(GAME_ASSETS[key]);
+    }
+    if(this.useMarineArt){
+      if(this.settings.effectQuality==="low")assets.push(GAME_ASSETS["ascendancy-contacts"]);
+      else{
+        const roster=new Set<string>([...initial,...plans].map(e=>e.type));
+        if(encounter?.bossKind)roster.add(encounter.bossKind);
+        if(encounter?.miniBossKind)roster.add(encounter.miniBossKind);
+        const required=contacts.filter(c=>encounter?roster.has(c.id):c.index<38||this.scenario==="density-capacity"||this.simulation.dropSeed!==null);
+        for(const key of new Set(required.map(c=>cast(c))))assets.push(GAME_ASSETS[key as keyof typeof GAME_ASSETS]);
+      }
+    }
     if (this.useMarineArt && this.simulation.dropSeed!==null) assets.push(GAME_ASSETS["vanguard-contacts"],GAME_ASSETS["vanguard-brood"]);
     if (hd && (this.simulation.dropSeed!==null || this.arenaTheme.floorTexture==="convoy-deck")) {
       assets.push(GAME_ASSETS["vanguard-deck"]);
@@ -394,6 +445,8 @@ export class PrototypeScene extends Phaser.Scene {
   create(): void {
     installFrontierTiles(this.textures);
     this.synth = new WebAudioSynth(this.settings.soundEnabled, this.simulation.snapshot().heroId);
+    const score=this.score=new WebAudioSynth(this.settings.soundEnabled);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>score.dispose());
     const synth = this.synth;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => synth.dispose());
     if (this.assetLoadFeedback?.failedKeys.length) {
@@ -412,6 +465,14 @@ export class PrototypeScene extends Phaser.Scene {
     if (new URLSearchParams(window.location.search).get("expedition") === "1" && !this.expeditionContext) {
       window.location.href = "?screen=map";
       return;
+    }
+    if(this.expeditionContext?.encounter.exodus){
+      const r=readFleet(this.saveStore).run!;
+      const label=document.createElement("div");
+      label.textContent=r.mode+" · "+(r.turn+1)+" / "+this.expeditionContext.encounter.exodus.title;
+      label.style.cssText="position:fixed;top:12%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#051220d9;color:#ffe49d;font:bold 14px system-ui;pointer-events:none";
+      document.body.append(label);
+      this.time.delayedCall(4400,()=>label.remove());
     }
     if (this.practice) {
       const exit = document.createElement("button");
@@ -460,7 +521,7 @@ export class PrototypeScene extends Phaser.Scene {
       playerLayers.push(this.marineSprite);
       if (this.suitRow>=0) {
         for(const layer of [this.marineSprite,this.marineRimSprite]) {
-          layer?.setTexture("vanguard-suits",this.suitRow*8).setOrigin(.5).setDisplaySize(layer===this.marineSprite?90:96,layer===this.marineSprite?90:96);
+          layer?.setTexture("reforged-suits",this.suitRow*12).setOrigin(.5).setDisplaySize(layer===this.marineSprite?90:96,layer===this.marineSprite?90:96);
         }
       } else if (this.useMarineHelmet) {
         this.marineHelmetSprite = this.add.sprite(0, 0, heroHelmetAsset, 0);
@@ -508,6 +569,8 @@ export class PrototypeScene extends Phaser.Scene {
     );
     this.inspectCard = new InspectCard(this);
     this.synth.setVolume(this.settings.masterVolume * this.settings.sfxVolume);
+    this.score.enabled=this.settings.soundEnabled;
+    this.score.setVolume(this.settings.masterVolume*this.settings.musicVolume);
     this.haptics = new CombatHaptics(
       () => this.input.gamepad?.getAll().find((pad) => pad.vibration)?.vibration ?? null,
       this.settings.gamepadVibrationStrength,
@@ -548,8 +611,10 @@ export class PrototypeScene extends Phaser.Scene {
       powerupDisplayName,
     });
     if (this.expeditionContext) {
+      const ex=this.expeditionContext.encounter.exodus;
+      if(ex)this.eventFeed.add(ex.title.toUpperCase(),"#ffc26c");
       const threat = threatTierDefinition(this.expeditionContext.run.state.threatTier);
-      this.eventFeed.add(`THREAT ${threat.tier}: ${threat.name}`, threat.tier > 0 ? "#ff9a52" : "#68e4e8");
+      this.eventFeed.add(ex?`THREAT ${ex.threat}`:`THREAT ${threat.tier}: ${threat.name}`, threat.tier > 0 ? "#ff9a52" : "#68e4e8");
     }
     const params = new URLSearchParams(window.location.search);
     const showFirstDrop = shouldShowFirstDropOnboarding(
@@ -557,7 +622,7 @@ export class PrototypeScene extends Phaser.Scene {
       params.get("onboarding") === "1",
       this.scenario !== null || this.stressProfile !== null,
     );
-    if (showFirstDrop) this.createFirstDropGuidance(controls, safe);
+    if (showFirstDrop&&!this.expeditionContext?.encounter.exodus) this.createFirstDropGuidance(controls, safe);
     this.damageDirectionIndicator = this.add.triangle(480, 270, 0, -12, -9, 9, 9, 9, 0xff7a5c, 0.96)
       .setStrokeStyle(2, 0x250b0b, 0.95).setDepth(2600).setScrollFactor(0).setVisible(false);
     this.lowHealthFrame = this.add.graphics().setDepth(2500).setScrollFactor(0);
@@ -566,6 +631,7 @@ export class PrototypeScene extends Phaser.Scene {
       getBuild: () => buildOverlayModel(createBuildViewModel(this.lastSnapshot)),
       onResume: () => this.resumeFromPause(),
       onRestart: () => {
+        if(this.expeditionContext?.encounter.exodus?.iron){this.abandonFromPause();return}
         this.pauseOverlay.close();
         this.isPaused = false;
         this.restartRun();
@@ -625,8 +691,9 @@ export class PrototypeScene extends Phaser.Scene {
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
     }) as unknown as NonNullable<typeof this.menuKeys>;
-    if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore);
+    if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
+      {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore,()=>this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled);
     this.decisionOverlay = new CombatDecisionOverlay(this, {
       keys: this.menuKeys,
       useMarineArt: this.useMarineArt,
@@ -774,6 +841,8 @@ export class PrototypeScene extends Phaser.Scene {
     if(partial.combatResolution !== undefined) reapplyDisplayScale();
     this.synth.enabled = this.settings.soundEnabled;
     this.synth.setVolume(this.settings.masterVolume * this.settings.sfxVolume);
+    this.score.enabled=this.settings.soundEnabled;
+    this.score.setVolume(this.settings.masterVolume*this.settings.musicVolume);
     this.haptics.setStrength(this.settings.gamepadVibrationStrength);
     this.controls?.setGamepadTuning(this.gamepadTuning());
     this.effectPool.setReducedFlash(this.settings.reducedFlashEnabled);
@@ -956,7 +1025,35 @@ export class PrototypeScene extends Phaser.Scene {
     }
     this.previousRunStatus = snapshot.status;
     if (plan.steps > 0) {
+      this.scoreEncounter(snapshot);
       this.eventPresenter.play(snapshot.events);
+      let impacts=0;
+      let collapses=0, resonance=false;
+      for(const e of snapshot.events){
+        if(e.type==="kit-activated")this.rigUntil=this.time.now+192;
+        if((e.type==="enemy-hit"||e.type==="explosion")&&impacts++<2){
+          const element=e.type==="enemy-hit"?e.damageType:e.weaponId?WEAPON_CATALOG[e.weaponId].damageType:"fire";
+          this.burst(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,DAMAGE_TYPE_COLOURS[element],undefined,e.type==="explosion"?2:0.6);
+        }
+        if((e.type==="explosion"||e.type==="weapon-fired")&&e.weaponId&&this.simulation.legendary.has(e.weaponId)&&!resonance&&this.time.now>this.nextResonance){
+          this.nextResonance=this.time.now+145;
+          resonance=true;
+          this.synth.play({id:"ascend-"+e.weaponId,frequencyHz:320+evolutions[e.weaponId].frame*4,
+            endFrequencyHz:72,durationSeconds:.22,oscillator:"triangle",volume:.04});
+        }
+        if(e.type!=="enemy-defeated"||this.settings.reducedMotionEnabled||++collapses>4)continue;
+        const clip=e.role===undefined?contactByType.get(e.enemyType)!:contacts[38+e.role]!;
+        if(!this.textures.exists(cast(clip)))continue;
+        this.burst(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,({physical:0xeda987,shock:0xb5b3ff,cryo:0x77dcff,fire:0xff6934,toxic:0x9cfd71})[e.element??"physical"]);
+        const death=clip.clips[6]!;
+        const size=(e.size??.4)*PIXELS_PER_METRE*3;
+        const body=this.add.image(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,cast(clip),death.offset)
+          .setDisplaySize(size,size).setDepth(worldDepth(e.position.y)-1);
+        if(e.element&&!this.settings.reducedFlashEnabled)body.setTint(({physical:0xeda987,shock:0xb5b3ff,cryo:0x77dcff,fire:0xff6934,toxic:0x9cfd71})[e.element]);
+        this.tweens.add({targets:body,alpha:0,duration:death.length*50,
+          onUpdate:()=>body.setFrame(death.offset+Math.min(death.length-1,Math.floor((1-body.alpha)*death.length))),
+          onComplete:()=>body.destroy()});
+      }
       if (this.textures.exists("vanguard-contacts")) {
         for (const event of snapshot.events) {
           if (event.type!=="enemy-defeated") continue;
@@ -1084,7 +1181,9 @@ export class PrototypeScene extends Phaser.Scene {
       (this.simulation.dropSeed!==null && zone<2));
     const surface = deck ? {...theme, floorTexture:"vanguard-deck" as const, floorTileSpan:8, floorFrameCount:8,
       floorTint: zone===1 ? 0xb2ddff : 0xe6ecff} : theme;
-    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, surface, this.simulation.dropSeed !== null);
+    renderArena(this, arena, PIXELS_PER_METRE, this.showDebug, this.useMarineArt, surface, this.simulation.dropSeed !== null,this.useMarineArt);
+    if(this.useMarineArt)laySector(this,sectorFor(theme.id,this.simulation.dropSeed===null?-1:zone),
+      arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE,!this.settings.reducedMotionEnabled);
     this.createFenceViews();
     this.zoneObjects = this.children.list.filter(obj=>!previous.has(obj));
     this.cameras.main.setBounds(0,0,arena.widthMetres*PIXELS_PER_METRE,arena.heightMetres*PIXELS_PER_METRE);
@@ -1304,11 +1403,11 @@ export class PrototypeScene extends Phaser.Scene {
       }
     }
 
-    const row = heroState === "evading" ? 2 : heroState === "moving" ? 1 : 0;
+    const row = heroState === "evading" || this.time.now<this.rigUntil ? 2 : heroState === "moving" ? 1 : 0;
     if (this.suitRow>=0) {
-      const stride = row===0 || this.settings.reducedMotionEnabled ? 0 : Math.floor(this.time.now/(row===2?48:86))%8;
+      const stride = row===0 || this.settings.reducedMotionEnabled ? 0 : row===2?8+Math.floor(this.time.now/48)%4:Math.floor(this.time.now/86)%8;
       const heading = Math.round(this.lastAimAngle/(Math.PI/4))*Math.PI/4 - Math.PI/2;
-      for (const layer of [this.marineSprite,this.marineRimSprite]) layer?.setFrame(this.suitRow*8+stride).setRotation(heading);
+      for (const layer of [this.marineSprite,this.marineRimSprite]) layer?.setFrame(this.suitRow*12+stride).setRotation(heading);
       return;
     }
     const frame = row * 4 + this.marineFacingColumn;
@@ -1335,8 +1434,9 @@ export class PrototypeScene extends Phaser.Scene {
       ), this.transformationPreview, this.runSeed,
     );
     this.fieldPanel?.destroy();
-    this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
-      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore):undefined;
+    this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
+      {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
+      ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore,()=>this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled):undefined;
     this.flushBestiary();
     this.lastSnapshot = this.simulation.snapshot();
     this.isPaused = false;
@@ -1403,7 +1503,37 @@ export class PrototypeScene extends Phaser.Scene {
     if (snapshot.pendingDecision) return;
     if (snapshot.status === "victory" || snapshot.status === "defeat") {
       this.runOutcomeRecorded = true;
+      if(this.expeditionContext?.encounter.exodus){
+        const fleet=readFleet(this.saveStore);
+        if(fleet.run&&sortieKey(fleet.run)===new URLSearchParams(location.search).get("sortie")){
+          for(const [id,value] of Object.entries(snapshot.runMetrics.damageByWeapon))fleet.run.stats[id]=(fleet.run.stats[id]??0)+(value??0);
+          if(fleet.run.aftermath){
+            const hits=fleet.run.hits??={};
+            for(const [source,d] of Object.entries(snapshot.runMetrics.damageTakenBySource))hits[source]=(hits[source]??0)+d;
+            if(snapshot.status==="defeat")fleet.run.loss="Fell in "+fleet.run.fight+" · "+(snapshot.runMetrics.defeatCause??"overrun");
+          }
+          resolveSortie(fleet,snapshot.status==="victory",expeditionBuildFromCombatSnapshot(snapshot),snapshot.playerMaxHealth,snapshot.runMetrics.damageByWeapon);
+          if(!this.saveStore.saveExodus(JSON.stringify(fleet))){
+            window.alert("Could not save. Your previous checkpoint is intact.");
+          }
+        }
+        location.replace("?exodus=1");
+        return;
+      }
       if (this.practice) { location.href = "?flow=menu&hangar=1"; return; }
+      if(this.simulation.field&&(this.expeditionContext||this.isRecordableRun(snapshot))){
+        const sim=this.simulation;
+        this.saveStore.recordBestiary(Object.fromEntries(sim.encounters.map((seen,i)=>["brood-"+i,{seen,kills:sim.defeats[i]!}])));
+        const armed=new Set(snapshot.equippedWeapons.map(w=>w.weaponId));
+        if(sim.legendary.has("auxiliary-drone")){
+          armed.add("auxiliary-drone");
+          sim.highestTier["auxiliary-drone"]=5;
+        }
+        this.saveStore.recordWeapons(Object.fromEntries((Object.keys(sim.highestTier) as WeaponId[]).map(id=>[id,{
+          kills:sim.killsByWeapon[id]??0, victories:Number(armed.has(id)&&snapshot.status==="victory"&&!this.expeditionContext),
+          bestDamage:Math.round(snapshot.runMetrics.damageByWeapon[id]??0),tier:sim.highestTier[id]??0
+        }])));
+      }
       if (this.expeditionContext) {
         this.resolveExpeditionOutcome(snapshot);
         this.flushBestiary();
@@ -1902,7 +2032,11 @@ export class PrototypeScene extends Phaser.Scene {
         const assetId = weaponAssetId(weapon.weaponId);
         const eventHorizonTextureReady = this.textures.exists("event-horizon-v1");
         const bodyTextureReady = this.textures.exists(assetId);
-        view = weapon.weaponId === "event-horizon" && this.useMarineArt && eventHorizonTextureReady
+        view = this.textures.exists(arms[0])
+          ? this.add.sprite(0,0,arms[0],evolutions[weapon.weaponId].frame).setDisplaySize(55,55)
+          : this.textures.exists("ascendancy-foundry")
+          ? this.add.sprite(0,0,"ascendancy-foundry",evolutions[weapon.weaponId].frame).setDisplaySize(50,50)
+          : weapon.weaponId === "event-horizon" && this.useMarineArt && eventHorizonTextureReady
           ? this.add.sprite(0, 0, "event-horizon-v1", 1).setDisplaySize(72, 72)
             .setOrigin(GAME_ASSETS["event-horizon-v1"].pivot.x, GAME_ASSETS["event-horizon-v1"].pivot.y)
           : usesBladeBody(weapon.weaponId) && this.useMarineArt && bodyTextureReady
@@ -1930,17 +2064,56 @@ export class PrototypeScene extends Phaser.Scene {
         (playerPosition.x + slot.x) * PIXELS_PER_METRE,
         (playerPosition.y + slot.y) * PIXELS_PER_METRE,
       );
-      view.setRotation(this.lastAimAngle);
+      if(view instanceof Phaser.GameObjects.Sprite&&(view.texture.key==="ascendancy-foundry"||view.texture.key.startsWith("reforged-arms-"))){
+        const spec=evolutions[weapon.weaponId];
+        const frame=spec.frame+Number(weapon.stats.displayName===spec.name);
+        if(view.frame.name!==String(frame))view.setFrame(frame);
+        const t=this.settings.reducedMotionEnabled?0:Math.max(0,1-(this.time.now-(view.getData("firedAt")??-500))/170);
+        if(this.textures.exists(arms[0])){
+          const pose=t>.68?1:t>.37?2:t>0?3:0;
+          const key=this.textures.exists(arms[pose])?arms[pose]:arms[0];
+          if(view.texture.key!==key)view.setTexture(key,frame).setDisplaySize(55,55);
+        }
+        view.setData("flare",weaponColor(weapon.weaponId));
+        const sweep=weapon.stats.attackPattern==="melee-sweep"?Math.sin(t*Math.PI)*.95:0;
+        view.setRotation(this.lastAimAngle+.49+sweep);
+        view.x-=Math.cos(this.lastAimAngle)*t*4;
+        view.y-=Math.sin(this.lastAimAngle)*t*4;
+      }else view.setRotation(this.lastAimAngle);
       view.setDepth(worldDepth(playerPosition.y) + slot.depthOffset * 2);
       if (view instanceof Phaser.GameObjects.Rectangle) {
         view.setFillStyle(firing ? 0xffffff : weaponColor(weapon.weaponId));
       } else if (view instanceof Phaser.GameObjects.Triangle) {
         view.setFillStyle(firing ? 0xffffff : weaponColor(weapon.weaponId));
       } else {
-        if (firing) view.setTint(0xffffff);
+        const tier=this.lastSnapshot.weaponInventory.rack.find(r=>r.tile?.weaponId===weapon.weaponId)?.tile?.tier??1;
+        if(tier>1&&tier<5)view.setTint(0xffffff,0xffffff,[0,0,0x88ffb5,0x85ccff,0xda92ff][tier]!,0xffffff);
         else view.clearTint();
       }
     });
+  }
+
+  private sparks: Phaser.GameObjects.Graphics[]=[];
+  private burst(x:number,y:number,color:number,angle?:number,spread=1){
+    if(this.settings.reducedMotionEnabled||this.settings.reducedFlashEnabled||this.performanceGovernor.snapshot().tier==="low")return;
+    let g=this.sparks.find(v=>!v.visible);
+    if(!g){
+      if(this.sparks.length>=12)return;
+      g=this.add.graphics();
+      this.sparks.push(g);
+      g.once("destroy",()=>{this.sparks=this.sparks.filter(v=>v!==g)});
+    }
+    g.clear().setVisible(true).setPosition(x,y).setAlpha(.86).setScale(.45).setDepth(85).setRotation(angle??0);
+    if(angle!==undefined){
+      g.fillStyle(color).fillTriangle(15,-5,39,0,15,5).fillStyle(0xfff5da).fillTriangle(12,-2,31,0,12,2);
+      g.fillStyle(0xe4b26a).fillRect(-4,12,5,2);
+    }else{
+      for(let i=0;i<9;i++){
+        const a=i*2.4,r=11+i*1.6,u=Math.cos(a),v=Math.sin(a);
+        g.lineStyle(i%3+1,color).lineBetween(u*r,v*r,u*(r+6),v*(r+6));
+      }
+    }
+    this.tweens.add({targets:g,scale:angle===undefined?1.5*spread:1,alpha:0,duration:angle===undefined?240:104,onComplete:()=>g.setVisible(false)});
   }
 
   private pulseWeapon(instanceId: number): void {
@@ -1949,6 +2122,10 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
 
+    if(weapon instanceof Phaser.GameObjects.Sprite&&weapon.texture.key.startsWith("reforged-arms-"))
+      this.burst(weapon.x,weapon.y,Number(weapon.getData("flare")),this.lastAimAngle);
+    weapon.setData("firedAt",this.time.now);
+    if(this.settings.reducedMotionEnabled||weapon instanceof Phaser.GameObjects.Sprite&&weapon.texture.key.startsWith("reforged-arms-"))return;
     const baseScaleX = Number(weapon.getData("weaponBaseScaleX")) || 1;
     const baseScaleY = Number(weapon.getData("weaponBaseScaleY")) || 1;
     weapon.setScale(baseScaleX * 1.08, baseScaleY * 1.18);
@@ -2061,7 +2238,49 @@ export class PrototypeScene extends Phaser.Scene {
         if(warn)layer.lineStyle(2,tint,.8).strokeCircle(view.x,view.y,radius+12*(enemy.mutationTimer??0));
       }
       if (view instanceof Phaser.GameObjects.Sprite) {
-        if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
+        const role=enemy.broodIndex;
+        const clip=role===undefined?contactByType.get(enemy.type)!:contacts[38+role]!;
+        const full=this.textures.exists(cast(clip));
+        if(!enemy.eliteKind&&(full||this.textures.exists("ascendancy-contacts"))){
+          const windup=enemy.majorAttackWindup||(enemy.mutationTimer??2)<.8;
+          const now=this.time.now;
+          if(windup&&!view.getData("charging")&&now>=this.nextWarning){
+            this.nextWarning=now+125;
+            this.synth.play({id:"windup-"+clip.id,frequencyHz:role===14?860:125+clip.index*5,
+              endFrequencyHz:role===3?48:role===14?1720:550+clip.index*8,
+              durationSeconds:role===14?.68:.34,volume:.069,oscillator:role===3?"sawtooth":"triangle"});
+          }
+          view.setData("charging",windup);
+          if(windup)view.setData("release",now);
+          const since=now-(view.getData("release")??-1000);
+          const dx=view.x-(view.getData("previousX")??view.x);
+          const dy=view.y-(view.getData("previousY")??view.y);
+          view.setData("previousX",view.x).setData("previousY",view.y);
+          const moving=dx*dx+dy*dy>.001;
+          const mode=windup?2:since<245?3:since<460?4:enemy.recentDamageRemainingSeconds>2.12?5:moving?1:0;
+          if(enemy.rank==="boss"||enemy.rank==="mini-boss"){
+            const phase=enemy.health<enemy.maxHealth*.35?2:enemy.health<enemy.maxHealth*.68?1:0;
+            const color=[0x65efcd,0xffb549,0xff6559][phase]!;
+            if(phase&&view.getData("siegePhase")!==phase)this.burst(view.x,view.y,color,undefined,2);
+            view.setData("siegePhase",phase);
+            const layer=this.mutationLayer??=this.add.graphics().setDepth(1800);
+            const count=3+clip.index%5,r=enemy.radiusMetres*PIXELS_PER_METRE*1.24;
+            for(let j=0;j<count;j++){
+              const a=Math.PI*2*j/count+(this.settings.reducedMotionEnabled?0:now*(phase+1)*.00032);
+              const x=view.x+Math.cos(a)*r,y=view.y+Math.sin(a)*r;
+              layer.lineStyle(2+phase,color,.8).lineBetween(x,y,x+Math.cos(a)*5,y+Math.sin(a)*5);
+            }
+          }
+          const pose=clip.clips[mode]!;
+          const tick=this.settings.reducedMotionEnabled?0:Math.floor((mode===3?since:mode===4?since-245:now+enemy.id*71)/
+            (mode===3||mode===4?220/pose.length:enemy.health<enemy.maxHealth*.4?60:86));
+          const frame=full?pose.offset+tick%pose.length:clip.index*8+(windup?4+tick%2:tick%4);
+          const dir=enemy.lockedAim??(moving&&mode===1?{x:dx,y:dy}:{x:playerPosition.x-enemy.position.x,y:playerPosition.y-enemy.position.y});
+          const size=enemy.radiusMetres*PIXELS_PER_METRE*3;
+          view.setTexture(full?cast(clip):"ascendancy-contacts",frame).setOrigin(.5).setDisplaySize(size,size)
+            .setAlpha((role===1||role===13)&&windup?.32:enemy.riftStalkerPhase==="warp"?.12:enemy.riftStalkerPhase==="cloak"?.38:1)
+            .setRotation(Math.atan2(dir.y,dir.x)-Math.PI/2);
+        }else if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
           const role=enemy.broodIndex;
           const frame=role*4+Math.floor(this.time.now/(this.settings.reducedMotionEnabled?240:96)+enemy.id)%4;
           const size=role===3||role===5||role===8||role===10?53:42;
@@ -2077,6 +2296,13 @@ export class PrototypeScene extends Phaser.Scene {
           view.setTexture("vanguard-contacts", row*8+frame).setOrigin(.5).setDisplaySize(size,size)
             .setRotation(Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x)-Math.PI/2);
         } else this.updateEnemySprite(view, enemy, playerPosition);
+        const row=this.expeditionContext?.encounter.exodus?.row??-1;
+        if(row>=0&&(row===5?enemy.type==="nest-weaver"&&enemy.rank==="mini-boss":enemy.rank==="elite")){
+          const size=enemy.radiusMetres*PIXELS_PER_METRE*3.45;
+          const frame=this.settings.reducedMotionEnabled?0:Math.floor(this.time.now/90)%8;
+          view.setTexture("exodus-guardians",row*8+frame).setOrigin(.5).setDisplaySize(size,size)
+            .setRotation(Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x)-Math.PI/2);
+        }
         this.syncEnemyRim(enemy.id, view);
       }
     }
@@ -3162,7 +3388,10 @@ export class PrototypeScene extends Phaser.Scene {
       let view = this.deployableViews.get(unit.id);
       if (!view) {
         view = this.add.container(0, 0).setDepth(610);
-        if (unit.kind === "auxiliary-drone") {
+        if(this.textures.exists(arms[0])||this.textures.exists("ascendancy-foundry")){
+          const frame=evolutions[unit.weaponId].frame+Number(this.simulation.legendary.has(unit.weaponId));
+          view.add(this.add.image(0,0,this.textures.exists(arms[0])?arms[0]:"ascendancy-foundry",frame).setDisplaySize(39,39));
+        }else if (unit.kind === "auxiliary-drone") {
           view.add([
             this.add.circle(0, 0, 8, 0x183c46).setStrokeStyle(2, 0x68e4e8),
             this.add.rectangle(0, 0, 7, 7, 0xffd36b).setAngle(45),
@@ -3179,7 +3408,7 @@ export class PrototypeScene extends Phaser.Scene {
       }
       view.setPosition(unit.position.x * PIXELS_PER_METRE, unit.position.y * PIXELS_PER_METRE);
       view.setDepth(worldDepth(unit.position.y) + 2);
-      if (unit.kind === "auxiliary-drone") view.setRotation(this.time.now / 850);
+      if (!this.settings.reducedMotionEnabled&&(unit.kind === "auxiliary-drone"||this.simulation.legendary.has(unit.weaponId))) view.setRotation(this.time.now / 850);
     }
   }
 
@@ -3254,10 +3483,27 @@ export class PrototypeScene extends Phaser.Scene {
         .setFillStyle(highContrast ? projectileHaloColor(projectile.weaponId) : weaponColor(projectile.weaponId), highContrast ? 0.62 : 0.24)
         .setVisible(view.visible);
 
-      const trailLength = projectileTrailLength(projectile.weaponId, this.settings.reducedMotionEnabled);
+      const ascended=this.simulation.legendary.has(projectile.weaponId);
+      const trailLength = Math.max(projectileTrailLength(projectile.weaponId, this.settings.reducedMotionEnabled),
+        ascended&&!this.settings.reducedMotionEnabled ? 14+evolutions[projectile.weaponId].frame%11 : 0);
+      if(ascended&&this.settings.effectQuality!=="low"){
+        const layer=this.projectileTrailLayer;
+        const size=projectile.weaponId==="storm-chaser"?8:5;
+        layer.lineStyle(1.3,0xffda87,.8).strokeCircle(view.x,view.y,size);
+        if(projectile.weaponId==="storm-chaser")layer.fillStyle(0x8feaff,.7).fillCircle(view.x,view.y,5);
+      }
       if (trailLength > 0) {
         const trailEndX = view.x - Math.cos(projectile.rotationRadians) * trailLength;
         const trailEndY = view.y - Math.sin(projectile.rotationRadians) * trailLength;
+        if(!this.settings.reducedFlashEnabled&&this.settings.effectQuality!=="low"){
+          const element=WEAPON_CATALOG[projectile.weaponId].damageType;
+          const layer=this.projectileTrailLayer,x=trailEndX,y=trailEndY;
+          const color=DAMAGE_TYPE_COLOURS[element];
+          if(element==="shock")layer.lineStyle(1,color,.86).lineBetween(x,y,view.x+4,view.y-4).lineBetween(view.x+4,view.y-4,view.x,view.y);
+          if(element==="cryo")layer.fillStyle(color,.72).fillTriangle(x-3,y,x,y-4,x+3,y+2);
+          if(element==="fire")layer.fillStyle(color,.4).fillCircle(x,y,4).fillStyle(0xffefae,.86).fillCircle(x,y,2);
+          if(element==="toxic")layer.lineStyle(1,color,.72).strokeCircle(x,y,3).strokeCircle(x+4,y+4,1);
+        }
         this.projectileTrailLayer.lineStyle(4, projectileHaloColor(projectile.weaponId), 0.58)
           .lineBetween(trailEndX, trailEndY, view.x, view.y)
           .lineStyle(2, weaponColor(projectile.weaponId), 0.78)
@@ -3269,9 +3515,10 @@ export class PrototypeScene extends Phaser.Scene {
   private syncEnemyProjectiles(projectiles: readonly EnemyProjectileSnapshot[]): void {
     const liveIds = new Set(projectiles.map((projectile) => projectile.id));
     this.destroyMissing(this.enemyProjectileViews, liveIds);
-    const intensity = {off:0, low:0.42, medium:0.74, high:1}[this.settings.enemyGlow];
+    const aftermath=this.expeditionContext?.encounter.exodus?.aftermath;
+    const intensity = (aftermath?{off:0,low:.55,medium:.87,high:1}:{off:0, low:0.42, medium:0.74, high:1})[this.settings.enemyGlow];
     const colour = this.threatTint;
-    const key = "hostile-signal";
+    const key = aftermath?"hostile-signal-ring":"hostile-signal";
     if (intensity && projectiles.length && !this.textures.exists(key)) {
       const texture = this.textures.createCanvas(key, 96, 96)!;
       const ctx = texture.context;
@@ -3280,6 +3527,11 @@ export class PrototypeScene extends Phaser.Scene {
       glow.addColorStop(.46,"#fff"); glow.addColorStop(.5,"#fff9"); glow.addColorStop(1,"#fff0");
       ctx.fillStyle = glow; ctx.fillRect(0,0,96,96);
       ctx.fillStyle = "#fff9"; ctx.beginPath(); ctx.moveTo(2,48); ctx.lineTo(29,43); ctx.lineTo(29,53); ctx.fill();
+      if(aftermath){
+        ctx.beginPath();ctx.arc(48,48,22,0,Math.PI*2);
+        ctx.lineWidth=9;ctx.strokeStyle="#080d19";ctx.stroke();
+        ctx.lineWidth=4;ctx.strokeStyle="#fff";ctx.stroke();
+      }
       texture.refresh();
     }
     let used = 0;
@@ -3311,12 +3563,19 @@ export class PrototypeScene extends Phaser.Scene {
       if (intensity) {
         const signal = this.dangerSprites[used++] ?? this.add.image(0,0,key).setDepth(709);
         if (used > this.dangerSprites.length) this.dangerSprites.push(signal);
-        const size = projectile.type === "prime-biomass" ? 88 : 54;
+        const size = projectile.type === "prime-biomass" ? 88 : projectile.role===10?76:54;
         signal.setVisible(true).setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
           .setRotation(projectile.rotationRadians).setTint(colour).setDisplaySize(size,size).setAlpha(intensity);
       }
       view.setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
         .setRotation(projectile.rotationRadians);
+      if(projectile.role!==undefined){
+        const sniper=projectile.role===14;
+        const mortar=projectile.role===10;
+        view.setDisplaySize(sniper?44:mortar?28:21,sniper?7:mortar?28:projectile.role===11?8:18);
+        if(view instanceof Phaser.GameObjects.Sprite)view.setTint(sniper?0xffac72:mortar?0xbaff48:projectile.role===11?0x9ffaff:0xe1ff8a);
+        continue;
+      }
       if (view instanceof Phaser.GameObjects.Sprite) {
         view.clearTint();
         if (projectile.type === "prime-biomass") {
@@ -4872,6 +5131,19 @@ interface ExpeditionCombatContext {
 
 function readExpeditionContext(store: LocalSaveStore): ExpeditionCombatContext | null {
   const params = new URLSearchParams(window.location.search);
+  if(params.has("sortie")){
+    const r=readFleet(store).run;
+    if(r?.fight&&sortieKey(r)===params.get("sortie")){
+      if(r.mode==="Ironman"){
+        const valid=sessionStorage.getItem("exodus-iron")===sortieKey(r);
+        sessionStorage.removeItem("exodus-iron");
+        if(!valid){location.replace("?exodus=1");return null}
+      }
+      return combatContext(r);
+    }
+    location.replace("?exodus=1");
+    return null;
+  }
   if (params.get("expedition") !== "1") return null;
   const nodeId = Number(params.get("node"));
   const saved = store.load().expedition;
@@ -4986,7 +5258,7 @@ function createSimulation(
       && !readWorldObjectTheme() && !params.has("theme"),
     worldObjectTheme: readWorldObjectTheme(),
     startingWeaponCount,
-    startingWeaponIds: startingWeaponIds ?? undefined,
+    startingWeaponIds: expeditionContext?.encounter.exodus?.kit?[expeditionContext.encounter.exodus.kit]:startingWeaponIds ?? undefined,
     armoryChoice: armoryLoadout?.[0],
     reviewWeaponIds: weaponReviewPage(window.location.search) ?? undefined,
     stressProfile: stressProfile ?? undefined,
@@ -4996,7 +5268,7 @@ function createSimulation(
     seed: runSeed,
     expeditionEncounter: expeditionContext?.encounter,
     startingBuild: expeditionContext?.run.state.build,
-    perkId,
+    perkId: expeditionContext?.encounter.exodus?.weekly?"perk-veteran":perkId,
     heroId,
     autoFireEnabled,
     startingTransformation: expeditionContext === null ? transformationPreview ?? undefined : undefined,
@@ -5259,3 +5531,5 @@ function manifestSourceScale(assetId: string): number {
   if (asset.kind !== "spritesheet") return 1;
   return asset.logicalWidth / asset.frameWidth;
 }
+
+const contactByType=new Map(contacts.map(c=>[c.id,c]));
