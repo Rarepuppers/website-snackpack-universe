@@ -39,8 +39,8 @@ function freshSave() {
   };
 }
 function loadSave() {
-  const raw = host ? host.save : localStorage.getItem(SAVE_KEY);
   try {
+    const raw = host ? host.save : localStorage.getItem(SAVE_KEY);
     const d = JSON.parse(raw);
     if (d?.v === 1) {
       const base = freshSave();
@@ -57,14 +57,19 @@ function loadSave() {
 }
 const save = loadSave();
 let saveTimer = 0;
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  const json = JSON.stringify(save);
+  if (host) host.send('save', json);
+  else try { localStorage.setItem(SAVE_KEY, json); } catch { /* private mode */ }
+}
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const json = JSON.stringify(save);
-    if (host) host.send('save', json);
-    else try { localStorage.setItem(SAVE_KEY, json); } catch { /* private mode */ }
-  }, 120);
+  saveTimer = setTimeout(flushSave, 120);
 }
+addEventListener('pagehide', flushSave);
 
 const quality = qs.get('q') || save.settings.quality;
 const R = createRenderer(canvas, { quality });
@@ -307,15 +312,24 @@ $('go-endless').addEventListener('click', () => {
   startStage(S.endless.order[0], 'endless', { balls: 10, score: 0 });
 });
 
+let pendingResult = null;
+function resume() {
+  S.screen = 'play';
+  show(null);
+  const deliver = pendingResult;
+  pendingResult = null;
+  deliver?.();
+}
 function pause() {
   if (S.screen !== 'play') return;
   S.screen = 'paused';
   S.pointers.clear();
+  S.aimKey = 0;
   S.keys.left = S.keys.right = false;
   show('paused');
 }
 $('pause').addEventListener('click', pause);
-$('resume').addEventListener('click', () => { S.screen = 'play'; show(null); });
+$('resume').addEventListener('click', resume);
 $('restart').addEventListener('click', () => restart());
 $('quit').addEventListener('click', () => leaveStage());
 $('retry').addEventListener('click', () => restart());
@@ -340,7 +354,12 @@ function restart() {
   startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode);
 }
 function leaveStage() {
-  stopClip();
+  pendingResult = null;
+  clearTimeout(bannerTimer);
+  $('banner').classList.remove('show');
+  $('banner').replaceChildren();
+  $('floaters').replaceChildren();
+  discardClip();
   if (S.mode === 'campaign') openWorld(S.stage.world);
   else goHome();
 }
@@ -368,8 +387,8 @@ function banner(html, ms = 1200) {
 }
 
 function startStage(stage, mode, carry = null) {
-  stopClip();
-  clip.blob = null;
+  pendingResult = null;
+  discardClip();
   S.mode = mode;
   S.stage = stage;
   const hostId = kitHost(stage);
@@ -380,6 +399,8 @@ function startStage(stage, mode, carry = null) {
   S.timeScale = 1;
   S.slowmo = null;
   S.pointers.clear();
+  S.aimKey = 0;
+  S.keys.left = S.keys.right = false;
   R.setBall(kitBall());
   R.buildStage(S.world, stage, { host: hostId });
   R.setZoom(0);
@@ -426,7 +447,8 @@ function recordResult(run) {
     const prev = save.daily[key] || 0;
     save.daily[key] = Math.max(prev, run.score);
     if (save.streak.last !== key) {
-      const y = new Date(); y.setDate(y.getDate() - 1);
+      // A session can span midnight. Count from the board's local calendar day.
+      const y = new Date(key + 'T12:00:00'); y.setDate(y.getDate() - 1);
       save.streak.count = save.streak.last === dayKey(y) ? save.streak.count + 1 : 1;
       save.streak.last = key;
     }
@@ -453,7 +475,9 @@ function finishStage() {
   const prev = recordResult(run);
   const earned = rewards().filter((name) => !before.has(name));
   persist();
-  setTimeout(() => {
+  setTimeout(function deliverResult() {
+    if (S.run !== run) return;
+    if (S.screen === 'paused') { pendingResult = deliverResult; return; }
     if (S.screen !== 'play') return;
     S.screen = 'result';
     const w = worldById(S.stage.world);
@@ -525,23 +549,33 @@ function finishStage() {
 // Finale clip: the slow-motion last peg and the Snack Rush, for sharing.
 // ---------------------------------------------------------------------------
 
-const clip = { rec: null, chunks: [], blob: null, timer: 0 };
+const clip = { rec: null, blob: null, timer: 0 };
+function discardClip() {
+  stopClip();
+  clip.rec = null;
+  clip.blob = null;
+}
 function startClip() {
   if (!canvas.captureStream || !window.MediaRecorder || clip.rec) return;
+  let stream;
   try {
     const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported?.(t));
-    const rec = new MediaRecorder(canvas.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
-    clip.chunks = [];
-    rec.ondataavailable = (e) => { if (e.data.size) clip.chunks.push(e.data); };
+    stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
-      clip.blob = clip.chunks.length ? new Blob(clip.chunks, { type: rec.mimeType || 'video/webm' }) : null;
+      stream.getTracks().forEach(track => track.stop());
+      if (clip.rec !== rec) return;
+      clearTimeout(clip.timer);
+      clip.blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || 'video/webm' }) : null;
       clip.rec = null;
       if (S.screen === 'result') $('share-clip').hidden = !clip.blob;
     };
     rec.start(250);
     clip.rec = rec;
     clip.timer = setTimeout(stopClip, 9000);
-  } catch { clip.rec = null; }
+  } catch { stream?.getTracks().forEach(track => track.stop()); clip.rec = null; }
 }
 function stopClip() {
   clearTimeout(clip.timer);
@@ -559,7 +593,8 @@ async function shareClip() {
   }
   const file = new File([clip.blob], name, { type: clip.blob.type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Peg Pop Pinball' }); return; } catch { /* cancelled */ }
+    try { await navigator.share({ files: [file], title: 'Peg Pop Pinball' }); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(clip.blob);
@@ -579,7 +614,9 @@ function floater(x, y, text, cls = '') {
   el.className = cls;
   el.style.left = `${p.x}px`;
   el.style.top = `${p.y}px`;
-  $('floaters').append(el);
+  const layer = $('floaters');
+  if (layer.childElementCount >= 6) layer.firstElementChild.remove();
+  layer.append(el);
   setTimeout(() => el.remove(), 950);
 }
 
@@ -675,7 +712,8 @@ function handleFx(fx) {
       case 'finish':
         audio.restoreMusic();
         if (f.outcome === 'won') popLit(w, 'finale'); else audio.lose();
-        setTimeout(stopClip, f.outcome === 'won' ? 1400 : 0);
+        clearTimeout(clip.timer);
+        clip.timer = setTimeout(stopClip, f.outcome === 'won' ? 1400 : 0);
         finishStage();
         break;
       default: break;
@@ -788,7 +826,7 @@ let nativeActive = true;
 function lifecycle(active) {
   nativeActive = active;
   const background = !nativeActive || document.hidden;
-  if (background) pause();
+  if (background) { flushSave(); pause(); }
   audio.background(background);
 }
 document.addEventListener('visibilitychange', () => lifecycle(nativeActive));
@@ -813,7 +851,7 @@ if (host) {
   // Android back: close a sheet, pause play, or go up one screen.
   host.back = () => {
     if (S.screen === 'play') pause();
-    else if (S.screen === 'paused') { S.screen = 'play'; show(null); }
+    else if (S.screen === 'paused') resume();
     else if (S.screen === 'result') leaveStage();
     else if (S.screen === 'world' || S.screen === 'kit' || S.screen === 'settings') goHome();
     else if (!$('locked').hidden) show('home');
@@ -845,12 +883,13 @@ function guideOptions() {
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, elapsed);
   last = now;
-  S.frames.push(dt);
+  S.frames.push(elapsed);
   if (S.frames.length > 600) S.frames.shift();
   if (showFps) {
-    fpsAcc += dt; fpsN += 1;
+    fpsAcc += elapsed; fpsN += 1;
     if (fpsAcc > 0.5) { $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps`; fpsAcc = 0; fpsN = 0; }
   }
 

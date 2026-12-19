@@ -298,7 +298,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
     key.color.set(t.key);
     decor.remove(props);
-    props = buildProps(id);
+    props = tex.props ??= buildProps(id);
     decor.add(props);
   }
   setTheme('bakery');
@@ -372,7 +372,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   let barMesh = null;
   let glowMesh = null;
   let contactMesh = null;
-  const glowGeo = new THREE.CircleGeometry(0.2, 24);
+  const glowGeo = new THREE.CircleGeometry(0.2, 14);
   glowGeo.rotateX(-Math.PI / 2);
   const glowTex = canvasTexture(64, 64, (g) => {
     const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -406,6 +406,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     }
     g.beginPath(); g.arc(128,128,109,3.7,4.44); g.stroke();
   });
+  let lids;
   const lidMeshes = [];
   const lidMat = new THREE.MeshStandardMaterial({ color: PALETTE.lid, metalness: 0.75, roughness: 0.35 });
 
@@ -456,8 +457,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     mat.metalness = iron ? 0.95 : ballLook.metalness;
     mat.clearcoat = ballLook.clearcoat;
   }
-  const auraMat = new THREE.SpriteMaterial({ color: 0xffb53a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const ballGeo = new THREE.SphereGeometry(BALL_R * S, 32, 20);
+  const ballGeo = new THREE.SphereGeometry(BALL_R * S, 18, 12);
   // The loaded ball is a preview of the selected kit. A model baked into
   // the funnel would look like an extra marble after the shot fires.
   function marbleMaterial() {
@@ -506,22 +506,29 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     path.needsUpdate = true;
     pullLine.visible = true;
   }
-  const balls = [];
+  // One submission per layer even when multiple split powers overlap.
+  const roll = [];
   const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x160d20, transparent: true, opacity: 0.66, depthWrite: false });
-  function ballMesh(i) {
-    while (balls.length <= i) {
-      const m = new THREE.Mesh(ballGeo, marbleMaterial());
-      m.castShadow = true;
-      const blob = new THREE.Mesh(glowGeo, ballShadowMat);
-      blob.scale.setScalar(0.94);
-      const aura = new THREE.Sprite(auraMat.clone());
-      aura.material.map = glowTex;
-      aura.scale.setScalar(0.62);
-      const trail = new THREE.Mesh(wake, wakeMaterial);
-      scene.add(m, blob, aura, trail);
-      balls.push({ m, blob, aura, trail });
+  const halo = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  let marbles, shadows, wakes, auras;
+  let capacity = 0;
+  const sharedMarble = marbleMaterial();
+  function resetBallLayers(n) {
+    if (n > capacity) {
+      capacity = Math.max(8, n);
+      for (const m of [marbles, shadows, wakes, auras]) if (m) { scene.remove(m); m.dispose(); }
+      marbles = new THREE.InstancedMesh(ballGeo, sharedMarble, capacity);
+      marbles.castShadow = true;
+      shadows = new THREE.InstancedMesh(glowGeo, ballShadowMat, capacity);
+      wakes = new THREE.InstancedMesh(wake, wakeMaterial, capacity);
+      auras = new THREE.InstancedMesh(glowGeo, halo, capacity);
+      for (const m of [marbles, shadows, wakes, auras]) { m.frustumCulled = false; scene.add(m); }
     }
-    return balls[i];
+    if (capacity) marbles.count = shadows.count = wakes.count = auras.count = 0;
+  }
+  function append(mesh) {
+    tmp.updateMatrix();
+    mesh.setMatrixAt(mesh.count++, tmp.matrix);
   }
 
   const flipperMat = new THREE.MeshStandardMaterial({ map: woodTexture('#e2b27a', 'rgba(120,70,30,A)'), roughness: 0.45 });
@@ -608,7 +615,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   }
 
   // --- Aim guide ----------------------------------------------------------
-  const dotGeo = new THREE.SphereGeometry(0.032, 10, 8);
+  const dotGeo = new THREE.SphereGeometry(0.032, 7, 5);
   const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
   const dots = new THREE.InstancedMesh(dotGeo, dotMat, 90);
   dots.count = 0;
@@ -643,10 +650,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const crumbMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
   const crumbs = new THREE.InstancedMesh(crumbGeo, crumbMat, MAXP);
   crumbs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXP * 3), 3);
-  crumbs.count = MAXP;
+  crumbs.count = 0;
   crumbs.frustumCulled = false;
   scene.add(crumbs);
-  const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
+  const parts = Array.from({ length: MAXP }, () => ({ color: new THREE.Color(), life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
   let pNext = 0;
   let budget = 40;
   let greeting = 0;
@@ -665,9 +672,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       const a = Math.random() * Math.PI * 2;
       const sp = (0.6 + Math.random() * 1.4) * power;
       Object.assign(p, { life: 0.6 + Math.random() * 0.5, x: bx(x), y: 0.12, z: bz(y), vx: Math.cos(a) * sp, vy: 1.2 + Math.random() * 1.6 * power, vz: Math.sin(a) * sp, s: 0.6 + Math.random() * 0.8 });
-      crumbs.setColorAt(parts.indexOf(p), col);
+      p.color.copy(col);
     }
-    crumbs.instanceColor.needsUpdate = true;
   }
 
   // --- Stage build --------------------------------------------------------
@@ -678,6 +684,22 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     for (const part of parts) part.life = 0;
     for (const r of rings) { r.t = r.life; r.m.visible = false; }
     stage = { ...stage, hostId: opts.host || stage.host };
+    // Generated hardware belongs to the board. GLB clones and fixture
+    // materials are shared across boards and must survive a stage switch.
+    const disposable = new Set();
+    function collect(node) {
+      if (node.userData.art) return;
+      if (node.isInstancedMesh) disposable.add(node);
+      if (node.isMesh && node.geometry !== wheelGeo) disposable.add(node.geometry);
+      for (const material of [node.material].flat()) {
+        if (!material || material === wheelMaterial || material === lidMat) continue;
+        disposable.add(material);
+        if (material.map && material.map !== honeyFilm) disposable.add(material.map);
+      }
+      node.children.forEach(collect);
+    }
+    collect(stageObjects);
+    for (const resource of disposable) resource.dispose();
     scene.remove(stageObjects);
     stageObjects = new THREE.Group();
     scene.add(stageObjects);
@@ -712,14 +734,14 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     for (const p of world.pegs) anim.set(p.id, { scale: 0, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
     scene.add(pegMesh, barMesh, glowMesh, contactMesh);
 
-    for (const p of world.pegs) {
-      if (!p.shield) continue;
-      const lidM = new THREE.Mesh(new THREE.CylinderGeometry(PEG_R * S * 1.25, PEG_R * S * 1.25, 0.05, 24), lidMat);
-      lidM.position.set(bx(p.x), 0.14, bz(p.y));
-      lidM.castShadow = true;
-      lidM.userData.peg = p;
-      stageObjects.add(lidM);
-      lidMeshes.push(lidM);
+    for (const peg of world.pegs) if (peg.shield) lidMeshes.push({ peg, age: 0 });
+    lids = null;
+    if (lidMeshes.length) {
+      const radius = PEG_R * S * 1.25;
+      lids = new THREE.InstancedMesh(new THREE.CylinderGeometry(radius, radius, 0.05, 16), lidMat, lidMeshes.length);
+      lids.castShadow = true;
+      lids.frustumCulled = false;
+      stageObjects.add(lids);
     }
 
     const capTex = art?.models?.bumper ? null : canvasTexture(128, 128, (g) => {
@@ -973,6 +995,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     if (glowMesh) {
+      glowMesh.count = 0;
       world.pegs.forEach((p, i) => {
         const a = anim.get(p.id);
         const footprint = a.scale * (1 - a.pop);
@@ -982,30 +1005,33 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         tmp.scale.set(footprint * (bar ? p.len * S * 3.5 : 1.06), 1, footprint * (bar ? 0.74 : 1.06));
         tmp.updateMatrix();
         contactMesh.setMatrixAt(i, tmp.matrix);
-        const on = p.state === 'lit' ? 1 : 0;
-        const s = on * (1 - a.pop) * (1 + a.flash * 1.8);
+        if (p.state !== 'lit') return;
+        const s = (1 - a.pop) * (1 + a.flash * 1.8);
         tmp.position.set(bx(p.x), 0.008, bz(p.y));
         tmp.rotation.set(0, 0, 0);
         tmp.scale.set(s, 1, s);
         tmp.updateMatrix();
-        glowMesh.setMatrixAt(i, tmp.matrix);
+        glowMesh.setMatrixAt(glowMesh.count, tmp.matrix);
         col.set(p.kind === 'gold' ? 0xffc44a : p.kind === 'green' ? 0x8dff9a : 0x7cc8ff);
-        glowMesh.setColorAt(i, col);
+        glowMesh.setColorAt(glowMesh.count++, col);
       });
       contactMesh.instanceMatrix.needsUpdate = true;
       glowMesh.instanceMatrix.needsUpdate = true;
       if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
     }
-    for (const l of lidMeshes) {
-      const p = l.userData.peg;
-      if (p.hits > 0) {
-        l.position.y += dt * 2.2;
-        l.rotation.x += dt * 9;
-        l.material = l.material === lidMat ? lidMat.clone() : l.material;
-        l.material.transparent = true;
-        l.material.opacity = Math.max(0, l.material.opacity - dt * 2.5);
-        l.visible = l.material.opacity > 0;
+    if (lids) {
+      lids.count = 0;
+      for (const lid of lidMeshes) {
+        const p = lid.peg;
+        if (p.hits > 0) lid.age += motion.matches ? 1 : dt;
+        if (lid.age >= 0.4) continue;
+        tmp.position.set(bx(p.x), 0.14 + lid.age * 2.2, bz(p.y));
+        tmp.rotation.set(lid.age * 9, 0, 0);
+        tmp.scale.setScalar(1 - lid.age * 2.5);
+        tmp.updateMatrix();
+        lids.setMatrixAt(lids.count++, tmp.matrix);
       }
+      lids.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -1102,34 +1128,42 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const iron = world.ironUntil > world.time;
     const magnet = world.magnetUntil > world.time;
     showMagnet(world, magnet);
+    resetBallLayers(world.balls.length);
+    lookBall(sharedMarble, false, iron);
+    halo.opacity = magnet ? 0.75 + (motion.matches ? 0 : Math.sin(clock * 20) * 0.2) : 0.35;
     world.balls.forEach((b, i) => {
-      const bm = ballMesh(i);
-      bm.m.visible = b.alive;
-      // Use instantaneous velocity instead of connecting unrelated positions
-      // across drains, split shots or tunnel exits.
+      if (!b.alive) return;
+      const spin = roll[i] ??= new THREE.Euler();
+      spin.x += b.vy * dt / BALL_R;
+      spin.z -= b.vx * dt / BALL_R;
+      tmp.position.set(bx(b.x), BALL_Y, bz(b.y));
+      tmp.rotation.copy(spin);
+      tmp.scale.setScalar(1);
+      marbles.setColorAt(marbles.count, col.set(b.extra && !iron ? 0xbdfbff : 0xffffff));
+      append(marbles);
+      tmp.rotation.set(0, 0, 0);
+      if (magnet || b.honey || iron || b.extra) {
+        tmp.scale.setScalar(1.55);
+        auras.setColorAt(auras.count, col.set(iron || b.extra ? 0x98edff : magnet ? 0xffb53a : 0xf0a020));
+        append(auras);
+      }
+      tmp.position.set(bx(b.x) + 0.04, 0.004, bz(b.y) + 0.05);
+      tmp.scale.setScalar(0.94);
+      append(shadows);
       const speed = Math.hypot(b.vx, b.vy);
-      bm.trail.visible = !motion.matches && b.alive && speed > 100 && artSlots.has('backdrop');
-      if (bm.trail.visible) {
+      if (!motion.matches && speed > 100 && artSlots.has('backdrop')) {
         const length = Math.min(0.42, speed * 0.00056);
         const offset = (length / 2 + 0.075) / speed;
-        bm.trail.position.set(bx(b.x) - b.vx * offset, 0.065, bz(b.y) - b.vy * offset);
-        bm.trail.rotation.y = -Math.atan2(b.vy, b.vx);
-        bm.trail.scale.set(length, 1, b.extra ? 0.07 : 0.105);
+        tmp.position.set(bx(b.x) - b.vx * offset, 0.065, bz(b.y) - b.vy * offset);
+        tmp.rotation.y = -Math.atan2(b.vy, b.vx);
+        tmp.scale.set(length, 1, b.extra ? 0.07 : 0.105);
+        append(wakes);
       }
-      bm.blob.visible = b.alive;
-      lookBall(bm.m.material, b.extra, iron);
-      bm.aura.visible = b.alive && (magnet || b.honey || iron || b.extra);
-      bm.aura.material.color.set(iron || b.extra ? 0x98edff : magnet ? 0xffb53a : 0xf0a020);
-      bm.aura.material.opacity = magnet ? 0.75 + (motion.matches ? 0 : Math.sin(clock * 20) * 0.2) : 0.35;
-      bm.aura.position.set(bx(b.x), BALL_Y, bz(b.y));
-      bm.m.position.set(bx(b.x), BALL_Y, bz(b.y));
-      bm.m.rotation.x += (b.vy * S * dt) / (BALL_R * S);
-      bm.m.rotation.z -= (b.vx * S * dt) / (BALL_R * S);
-      bm.blob.position.set(bx(b.x) + 0.04, 0.004, bz(b.y) + 0.05);
     });
-    for (let i = world.balls.length; i < balls.length; i += 1) {
-      const { m, blob, aura, trail } = balls[i];
-      m.visible = blob.visible = aura.visible = trail.visible = false;
+    for (const mesh of [marbles, shadows, wakes, auras]) {
+      if (!mesh?.count) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
 
     bale.visible = world.bale && !world.rush;
@@ -1211,7 +1245,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       baskets.visible = false;
     }
 
-    // Crumbs.
+    // Compact live particles into the submitted instance range.
+    crumbs.count = 0;
     for (let i = 0; i < MAXP; i += 1) {
       const p = parts[i];
       if (p.life > 0) {
@@ -1220,13 +1255,16 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         p.x += p.vx * dt; p.y = Math.max(0.02, p.y + p.vy * dt); p.z += p.vz * dt;
         if (p.y <= 0.02) { p.vx *= 0.8; p.vz *= 0.8; p.vy = Math.abs(p.vy) * 0.3; }
       }
+      if (p.life <= 0) continue;
       tmp.position.set(p.x, p.y, p.z);
       tmp.rotation.set(p.life * 7, p.life * 5, 0);
       tmp.scale.setScalar(p.life > 0 ? p.s * Math.min(1, p.life * 3) : 0);
       tmp.updateMatrix();
-      crumbs.setMatrixAt(i, tmp.matrix);
+      crumbs.setColorAt(crumbs.count, p.color);
+      crumbs.setMatrixAt(crumbs.count++, tmp.matrix);
     }
-    crumbs.instanceMatrix.needsUpdate = true;
+    crumbs.instanceColor.needsUpdate = crumbs.count > 0;
+    crumbs.instanceMatrix.needsUpdate = crumbs.count > 0;
 
     // Camera: base framing, eased zoom toward a point, nudge shake.
     view.shake = Math.max(0, view.shake - dt * 3);
