@@ -139,6 +139,7 @@ for (const id of stages) {
   await page.evaluate(() => window.__pp.aim(0.45));
   if (batch) await page.evaluate(() => window.drawSteps(80));
   else await page.waitForTimeout(200);
+  if (await page.locator('#banner.show').count()) errors.push(id + ': stale banner at entry');
   await page.screenshot({ path: path.join(out, `${id}-1-aim.png`) });
   await installBot();
   let shotSaved = false;

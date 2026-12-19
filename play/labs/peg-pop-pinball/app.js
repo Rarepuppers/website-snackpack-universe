@@ -353,13 +353,17 @@ function restart() {
   if (S.mode === 'endless') { $('go-endless').click(); return; }
   startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode);
 }
-function leaveStage() {
+function clearStageFeedback() {
   pendingResult = null;
   clearTimeout(bannerTimer);
   $('banner').classList.remove('show');
   $('banner').replaceChildren();
   $('floaters').replaceChildren();
+  S.hitStop = 0;
   discardClip();
+}
+function leaveStage() {
+  clearStageFeedback();
   if (S.mode === 'campaign') openWorld(S.stage.world);
   else goHome();
 }
@@ -387,8 +391,7 @@ function banner(html, ms = 1200) {
 }
 
 function startStage(stage, mode, carry = null) {
-  pendingResult = null;
-  discardClip();
+  clearStageFeedback();
   S.mode = mode;
   S.stage = stage;
   const hostId = kitHost(stage);
