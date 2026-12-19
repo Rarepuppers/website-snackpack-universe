@@ -61,7 +61,7 @@ const server = createServer((req,res) => {
   if (!file.startsWith(root+'/') || path.startsWith('/.')) return res.writeHead(403).end();
   try {
     const data = readFileSync(file);
-    const types = { js:'text/javascript', html:'text/html', css:'text/css', webp:'image/webp', png:'image/png' };
+    const types = { js:'text/javascript', html:'text/html', css:'text/css', webp:'image/webp', png:'image/png', svg:'image/svg+xml', woff2:'font/woff2' };
     res.setHeader('Content-Type', types[file.split('.').pop()] || 'application/octet-stream');
     res.end(data);
   } catch { res.writeHead(404).end(); }
@@ -200,6 +200,8 @@ try {
   await page.goto(base+'12&kit=1', {waitUntil:'networkidle'});
   assert(await page.evaluate(() => !TTDebug.view.kit && TTDebug.view.pieceMeshes.size === 11));
   assert.deepEqual(errors,[]);
+  const { checkUI } = await import('./check-ui.mjs');
+  await checkUI(browser, new URL(base).origin);
 } finally {
   await browser?.close();
   server.close();
