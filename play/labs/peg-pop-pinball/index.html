@@ -39,10 +39,11 @@
 </div>
 <div class="fps" id="fps" hidden></div>
 
-<section class="overlay" id="home">
+<section class="overlay" id="home" aria-busy="true">
   <div class="card home-card">
     <header class="marquee"><p class="kicker">SnackPack Studios</p>
       <h1>Peg Pop <span>Pinball</span></h1>
+      <p id="loading-table" role="status">Setting up the table…</p>
     </header>
     <div class="tally"><b id="home-stars"></b><span id="reward"></span></div>
     <button id="continue"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M7 4L20 12L7 20Z"/></svg><span id="continue-text"></span></button>
@@ -77,9 +78,10 @@
 
 <section class="overlay" id="challenges" hidden>
   <div class="card">
-    <div class="card-top"><button class="back" id="cards-back" aria-label="Back">‹</button><p class="kicker">Bakery Hills · Bonus play</p></div>
+    <div class="card-top"><button class="back" id="cards-back" aria-label="Back">‹</button><p class="kicker">Bonus play · Record book</p></div>
     <div class="coach"><i class="local" data-face="bix0"></i><div><h2>Bix Bounce</h2><b>Can you fill my record book?</b></div></div>
     <p class="sub">Clear a board once, then replay for its stamp. Your stars are safe.</p>
+    <div id="card-worlds" role="group" aria-label="Challenge worlds"></div>
     <div id="card-list"></div>
   </div>
 </section>

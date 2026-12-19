@@ -30,7 +30,7 @@ const ONLY = opt('--stage', null);
 const WORLD = opt('--world', null);
 const BALL = opt('--ball', 'marble');
 const HOST = opt('--host', null);
-const chosen = () => STAGES.filter((s) => (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
+const chosen = () => STAGES.filter((s) => (!args.includes('--cards') || cards.some(c => c.id === s.id)) && (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
 
 function chooseAim(world, rand, bot) {
   if (bot === 'random') return LAUNCH.minAngle + rand() * (LAUNCH.maxAngle - LAUNCH.minAngle);

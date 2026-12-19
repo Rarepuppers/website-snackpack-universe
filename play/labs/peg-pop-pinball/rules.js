@@ -54,6 +54,10 @@ export function createRun(stage, opts = {}) {
     score: opts.score || 0,
     shotScore: 0,
     shotHits: 0,
+    shotGold: 0,
+    bestGold: 0,
+    bestHits: 0,
+    contacts: { honey: 0, bell: 0, warp: 0, vent: 0, cart: 0 },
     freeBallsEarned: 0,
     goldTotal,
     goldDone: 0,
@@ -82,6 +86,7 @@ export function takeShot(run, world, angle) {
   world.flippersDown = false;
   run.shotScore = 0;
   run.shotHits = 0;
+  run.shotGold = 0;
   run.movingGoldId = null;
   run.log.shots += 1;
   return true;
@@ -102,13 +107,17 @@ function add(run, pts) {
 export function applyEvents(run, world, events) {
   const fx = [];
   for (const e of events) {
+    // Count actual board contacts, never a finale animation or an idle overlap.
+    if (!run.rushStarted && Object.hasOwn(run.contacts, e.type)) run.contacts[e.type]++;
     switch (e.type) {
       case 'peg': {
         run.shotHits += 1;
+        run.bestHits = Math.max(run.bestHits, run.shotHits);
         const pts = add(run, POINTS[e.kind] || 10);
         fx.push({ type: 'peg', id: e.id, kind: e.kind, x: e.x, y: e.y, pts, chain: run.shotHits });
         if (e.kind === 'gold') {
           run.goldDone += 1;
+          run.bestGold = Math.max(run.bestGold, ++run.shotGold);
           if (run.stageId === 'bh-10' && world.pegs[e.id]?.move) {
             if (run.movingGoldId != null && e.id !== run.movingGoldId) run.doubleWhisk = true;
             run.movingGoldId = e.id;

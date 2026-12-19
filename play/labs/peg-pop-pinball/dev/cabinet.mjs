@@ -11,14 +11,22 @@ try{
  const page=await browser.newPage({viewport:{width,height},hasTouch:true});
  page.setDefaultTimeout(9000);
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',route=>{
+ let allowArt;
+ const artGate=new Promise(resolve=>{allowArt=resolve});
+ await page.route('**/*',async route=>{
   const url=new URL(route.request().url()),root=path.resolve('../../..'),file=path.resolve(root,'.'+url.pathname);
   if(url.hostname!=='test.invalid'||!file.startsWith(root+'/')||!fs.existsSync(file))return route.abort();
+  if(file.endsWith('.glb'))await artGate;
   return route.fulfill({path:file});
  });
  await page.addInitScript(()=>{window.PegPopHost={platform:'android',send(type,data){if(type==='save')sessionStorage.v=data;},save:sessionStorage.v};});
  await page.goto('https://test.invalid/play/labs/peg-pop-pinball/index.html');
+ await page.waitForSelector('.w-bakery',{state:'attached'});
+ assert(await page.isVisible('#loading-table'));
+ assert(await page.isHidden('#continue'));
+ allowArt();
  await page.waitForSelector('.w-bakery');
+ assert(await page.isHidden('#loading-table'));
  const snap=async name=>{await page.waitForTimeout(180); await page.screenshot({path:path.join(out,width+'-'+name+'.png')})};
  const click=s=>page.click('#'+s);
  await snap('home');
@@ -38,6 +46,26 @@ try{
  await page.evaluate(()=>PegPopHost.setPrice('US$3.99'));
  await snap('returning');
  await click('go-cards');await snap('cards');
+ const worldPage=id=>page.click('#card-worlds [data-world="'+id+'"]');
+ assert.equal(await page.locator('#card-worlds button').count(),4);
+ assert.equal(await page.locator('#card-list button').count(),3);
+ assert.equal(await page.textContent('#stamp-count'),'0/12 stamps');
+ await worldPage('cellar');await snap('cellar');
+ await page.click('#card-list button');assert.equal(await page.locator('#require-list li').count(),4);
+ await page.evaluate(()=>PegPopHost.back());
+ assert(await page.isVisible('#challenges'));
+ await page.evaluate(()=>PegPopHost.updateAccess(true));
+ await page.click('#card-list button');assert(await page.isHidden('#locked-open'));
+ await click('locked-back');
+ await worldPage('harbour');
+ await page.click('#card-list button');
+ assert.match(await page.innerText('#require-list'),/Jetty Planks/);
+ await click('locked-play');
+ assert.equal(await page.textContent('#world-title'),'Honey Harbour');
+ await page.evaluate(()=>PegPopHost.back());
+ assert(await page.isVisible('#challenges'));
+ await page.evaluate(()=>PegPopHost.updateAccess(false));
+ await worldPage('bakery');
  await page.click('#card-list button');
  await page.waitForFunction(()=>__pp.S.screen==='play');
  assert.match(await page.innerText('#stamp-live'),/No nudges/);
@@ -84,6 +112,30 @@ try{
    assert.equal(await page.evaluate(()=>!!__pp.save.seen.cellar),owned);
    await click('to-menu');await click('world-back');
  }
+ // Existing stamp keys and world pages survive access changes.
+ await page.evaluate(()=>{
+   const stages=Object.fromEntries(__pp.STAGES.map(s=>[s.id,{stars:1,best:1000}]));
+   sessionStorage.v=JSON.stringify({v:1,stages,stamps:{'bh-01':true,'hh-02':true}});
+ });
+ await page.reload();await page.waitForSelector('#go-cards');
+ assert.equal(await page.textContent('#stamp-count'),'2/12 stamps');
+ await click('go-cards');await worldPage('harbour');
+ assert.equal(await page.locator('#card-list .stamped.paid').count(),1);
+ await page.click('#card-list button');assert(await page.isVisible('#locked'));
+ await page.evaluate(()=>PegPopHost.updateAccess(true));
+ assert(await page.isVisible('#challenges'));
+ for(const id of ['harbour','ridge','cellar']){
+   await worldPage(id);await snap(id+'-open');
+   assert.equal(await page.locator('#card-list button.waiting').count(),0);
+ }
+ await page.click('#card-list button');
+ assert.equal(await page.evaluate(()=>__pp.S.stage.id),'cc-01');
+ await page.evaluate(()=>__pp.S.world.events.push({type:'rush-end'}));
+ await page.waitForSelector('#result:not([hidden])');await click('result-cards');
+ assert.equal(await page.getAttribute('#card-worlds [aria-pressed=true]','data-world'),'cellar');
+ await page.evaluate(()=>PegPopHost.updateAccess(false));
+ assert(await page.isVisible('#home'));
+ assert.equal(await page.textContent('#stamp-count'),'2/12 stamps');
  assert.deepEqual(errors,[]); await page.close();
  console.log(width, 'cabinet, mixed lock, revocation, challenge, stamp, Back, coach and mirror passed');
  }

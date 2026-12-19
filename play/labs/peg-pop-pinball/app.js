@@ -162,7 +162,7 @@ function renderHome() {
   $('reward').textContent = milestone ? milestone[1] + ' · ' + (milestone[0] - total) + ' ★ to go' + (milestone[0] > 36 && gates.endless.purchase ? ' · Full Game' : '') : 'All stars earned';
   $('home-stars').textContent = `${total} of ${STAGES.length * 3} stars`;
   $('go-cards').hidden = !starsOf('bh-01') && !ALL;
-  $('stamp-count').textContent = cards.filter(c => save.stamps?.[c.id]).length + '/3 stamps';
+  $('stamp-count').textContent = cards.filter(c => save.stamps?.[c.id]).length + '/' + cards.length + ' stamps';
   const box = $('worlds');
   box.innerHTML = '';
   for (const w of WORLDS) {
@@ -217,7 +217,10 @@ function requirements(name, gate, cellar = false) {
   $('locked-play').hidden = !target || !access().world(worldById(target.world)).open;
   $('locked-play').textContent = target ? 'Go to ' + worldById(target.world).name : '';
   $('locked-play').onclick = () => {
-    if (target && access().world(worldById(target.world)).open) openWorld(target.world);
+    if (target && access().world(worldById(target.world)).open) {
+      if (S.screen === 'challenges' && cardsParent === 'result') clearStageFeedback();
+      openWorld(target.world, S.screen === 'challenges');
+    }
   };
   show('locked');
 }
@@ -228,26 +231,57 @@ function closeRequirements() {
 $('continue').onclick = () => startStage(access().next(), 'campaign');
 
 let cardsParent = 'home';
+let bookWorld = 'bakery';
 function openCards(parent) {
   cardsParent = parent;
+  if (parent === 'result') bookWorld = S.stage.world;
+  S.screen = 'challenges';
+  show('challenges');
+  renderBook();
+  $('challenges').firstElementChild.scrollTop = 0;
+}
+
+function renderBook() {
+  const gates = access();
+  const pages = $('card-worlds');
   const list = $('card-list');
+  pages.replaceChildren();
   list.replaceChildren();
+  for (const world of WORLDS) {
+    const group = cards.filter(card => stageById(card.id).world === world.id);
+    const earned = group.filter(card => save.stamps?.[card.id]).length;
+    const button = document.createElement('button');
+    button.classList.toggle('paid', gates.world(world).purchase);
+    button.setAttribute('aria-pressed', String(bookWorld === world.id));
+    button.dataset.world = world.id;
+    button.innerHTML = '<span>' + world.name + '</span><b>' + earned + '/' + group.length + '</b>';
+    button.onclick = () => {
+      bookWorld = world.id;
+      renderBook();
+      pages.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    };
+    pages.append(button);
+  }
   for (const card of cards) {
     const stage = stageById(card.id);
-    const ready = starsOf(card.id) > 0;
-    const done = save.stamps?.[card.id];
+    if (stage.world !== bookWorld) continue;
+    const gate = gates.board(stage);
     const button = document.createElement('button');
-    button.className = done ? 'stamped' : '';
+    const done = save.stamps?.[card.id];
+    const action = !gate.open ? gate.label : !starsOf(card.id) ? 'Clear ' + stage.name + ' first'
+      : done ? 'Replay' : 'Play challenge';
+    button.classList.toggle('stamped', !!done);
+    button.classList.toggle('paid', gate.purchase);
+    button.classList.toggle('waiting', !gate.open || !starsOf(card.id));
     button.innerHTML = '<strong>' + card.title + '</strong><span>' + card.text + '</span><b>' +
-      (done ? '★ Stamped · Replay' : ready ? 'Play challenge' : 'Clear ' + stage.name + ' first') + '</b>';
+      (done ? '★ Stamped · ' : '') + action + '</b>';
     button.onclick = () => {
-      if (!starsOf(card.id) || !stageOpen(stage)) return openWorld('bakery');
+      const status = access().board(stage);
+      if (!status.open) return requirements(stage.name, status, stage.world === 'cellar' && access().missing.length > 0);
       startStage(stage, 'campaign');
     };
     list.append(button);
   }
-  S.screen = 'challenges';
-  show('challenges');
 }
 $('go-cards').onclick = () => openCards('home');
 $('result-cards').onclick = () => openCards('result');
@@ -256,7 +290,9 @@ $('cards-back').onclick = () => {
   else goHome();
 };
 
-function openWorld(id) {
+let mapFromBook = false;
+function openWorld(id, fromBook = false) {
+  mapFromBook = fromBook;
   S.viewWorld = id;
   const w = worldById(id);
   $('world-kicker').textContent = w.bonus ? 'Bonus world' : `World ${WORLDS.indexOf(w) + 1}`;
@@ -360,7 +396,8 @@ function renderSettings() {
 $('go-kit').addEventListener('click', () => { renderKit(); S.screen = 'kit'; show('kit'); });
 $('go-settings').addEventListener('click', () => { renderSettings(); S.screen = 'settings'; show('settings'); });
 $('go-full').addEventListener('click', () => host?.send('full-game'));
-for (const id of ['world-back', 'kit-back', 'settings-back']) $(id).addEventListener('click', goHome);
+$('world-back').onclick = () => mapFromBook ? openCards('home') : goHome();
+for (const id of ['kit-back', 'settings-back']) $(id).addEventListener('click', goHome);
 $('set-sound').addEventListener('click', () => { save.settings.muted = !save.settings.muted; audio.setMuted(save.settings.muted); persist(); renderSettings(); });
 $('set-music').addEventListener('click', () => { save.settings.music = !save.settings.music; audio.setMusic(save.settings.music); persist(); renderSettings(); });
 $('set-haptics').addEventListener('click', () => { save.settings.haptics = !save.settings.haptics; setHaptics(save.settings.haptics); persist(); renderSettings(); haptic('flip'); });
@@ -984,8 +1021,14 @@ if (host) {
     if (S.screen === 'home') renderHome();
     else if (S.screen === 'settings') renderSettings();
     else if (S.screen === 'kit') renderKit();
+    else if (S.screen === 'challenges') {
+      if (cardsParent === 'result' && !stageOpen(S.stage)) {
+        clearStageFeedback();
+        goHome();
+      } else renderBook();
+    }
     else if (S.screen === 'world') {
-      if (access().world(worldById(S.viewWorld)).open) openWorld(S.viewWorld);
+      if (access().world(worldById(S.viewWorld)).open) openWorld(S.viewWorld, mapFromBook);
       else goHome();
     }
     // A refund or revoked purchase: leave a paid stage politely.
@@ -1003,7 +1046,8 @@ if (host) {
     else if (S.screen === 'paused') resume();
     else if (S.screen === 'challenges') $('cards-back').click();
     else if (S.screen === 'result') leaveStage();
-    else if (S.screen === 'world' || S.screen === 'kit' || S.screen === 'settings') goHome();
+    else if (S.screen === 'world') $('world-back').click();
+    else if (S.screen === 'kit' || S.screen === 'settings') goHome();
     else host.send('exit');
   };
 }
@@ -1108,6 +1152,9 @@ function frame(now) {
   S.world = createWorld(STAGES[0], 1);
   R.buildStage(S.world, STAGES[0]);
   renderHome();
+  // A late boot completion used to dismiss an already open book or game.
+  $('home').removeAttribute('aria-busy');
+  $('loading-table').hidden = true;
   if (qs.get('stage')) {
     const st = qs.get('stage') === 'practice' ? PRACTICE : qs.get('stage') === 'daily' ? dailyStage(dayKey()) : stageById(qs.get('stage'));
     if (st) startStage(st, st.practice ? 'practice' : st.daily ? 'daily' : 'campaign');
