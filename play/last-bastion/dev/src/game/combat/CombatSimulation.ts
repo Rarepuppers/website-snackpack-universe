@@ -1164,6 +1164,7 @@ export interface CombatSnapshot {
   equippedArtifactId: ArtifactId | null;
   rewardMaxHealthBonus: number;
   rewardWeaponSlotBonus: number;
+  operation?: {title:string,wave:number,plague:boolean};
   waveNumber: number;
   totalWaves: number;
   playerPosition: Vector2Data;
@@ -2148,10 +2149,15 @@ export class CombatSimulation {
       : "bastion-service-rifle";
     const signature = this.hero.id === "medic" || this.hero.id === "tactician";
     if (signature) this.preferredDraft = options.startingBuild?.preferredDraft ?? options.armoryChoice;
+    const support=options.expeditionEncounter?.exodus;
+    const starterSupport=support&&support.threat===0&&support.wave===1&&!support.kit
+      &&["medic","scout","tactician"].includes(this.hero.id);
     const initialLoadout = carriedWeaponIds && carriedWeaponIds.length > 0
       ? createWeaponLoadout(carriedWeaponIds)
       : options.startingWeaponIds
       ? createWeaponLoadout(options.startingWeaponIds)
+      : starterSupport
+      ? createWeaponLoadout([heroStartingWeaponId,heroStartingWeaponId==="arc-carbine"?"marauder-ar":"arc-carbine"])
       : this.dropSeed !== null && this.hero.id === "tactician" && (options.startingWeaponCount ?? 1) === 1
       ? createWeaponLoadout([heroStartingWeaponId,"arc-carbine"])
       : options.armoryChoice && !signature ? createWeaponLoadout([options.armoryChoice])
@@ -2735,8 +2741,8 @@ export class CombatSimulation {
       id,
       type,
       position: spawnPosition,
-      health: scaledMaxHealth,
-      maxHealth: scaledMaxHealth,
+      health: scaledMaxHealth*(this.expeditionEncounter?.exodus&&!authoredBoss?this.expeditionEncounter.exodus.scale:1),
+      maxHealth: scaledMaxHealth*(this.expeditionEncounter?.exodus&&!authoredBoss?this.expeditionEncounter.exodus.scale:1),
       shield: scaling.maxShield,
       maxShield: scaling.maxShield,
       armour: definition.armour + scaling.armourBonus,
@@ -3321,6 +3327,7 @@ export class CombatSimulation {
       equippedArtifactId: this.equippedArtifactId,
       rewardMaxHealthBonus: this.rewardMaxHealthBonus,
       rewardWeaponSlotBonus: this.rewardWeaponSlotBonus,
+      operation:this.expeditionEncounter?.exodus,
       waveNumber: this.expeditionEncounter ? this.expeditionWaveIndex + 1 : this.waveIndex + 1,
       totalWaves: this.expeditionEncounter ? Math.max(1, this.expeditionEncounter.waves.length) : TOTAL_WAVES,
       playerPosition: { ...this.playerPosition },
@@ -9327,6 +9334,8 @@ export class CombatSimulation {
    * description that is actually implementable.)
    */
   private damagePlayer(rawDamage: number, source: PlayerDamageSource = "generic"): void {
+    const operation=this.expeditionEncounter?.exodus;
+    if(operation?.threat===0&&operation.wave<=3&&this.hero.id!=="assault")rawDamage*=.8;
     // Compensate for the Medic's higher sustain without lengthening boss fights.
     if(this.dropSeed!==null&&this.field&&this.hero.id==="medic")rawDamage*=1.06;
     rawDamage*=1-(source==="contact"?.05*this.skill(20):source==="projectile"?.06*this.skill(21):0)-(this.wounded()?.08*this.skill(22):0);
@@ -9891,6 +9900,14 @@ export class CombatSimulation {
       return;
     }
 
+    const operation=this.expeditionEncounter?.exodus;
+    if(operation){
+      damage*=1+operation.bonus*.12;
+      if((operation.apex||operation.plague)&&enemy.rank!=="standard"&&enemy.health>enemy.maxHealth*.5&&enemy.health-damage<=enemy.maxHealth*.5){
+        this.mutate(enemy.id,"barrage");
+        enemy.movementSpeedMultiplier*=1.22;
+      }
+    }
     enemy.recentDamageRemainingSeconds = 2.25;
 
     const previousHealth = enemy.health;
@@ -10394,7 +10411,7 @@ export class CombatSimulation {
         // A liberation node's fight was the price of entry — clearing it opens
         // that location's themed stock instead of the plain scrap market.
         if(this.field){
-          this.openField(encounter.kind==="liberation"||encounter.kind==="mini-boss"||encounter.column===1||encounter.column===6);
+          this.openField(!!encounter.exodus||encounter.kind==="liberation"||encounter.kind==="mini-boss"||encounter.column===1||encounter.column===6);
           return;
         }
         this.decisionQueue.push(this.openScrapShopVisit(encounter.shopProfileId ?? DEFAULT_SHOP_PROFILE_ID));
@@ -10617,16 +10634,36 @@ export class CombatSimulation {
     if (plan.kind === "elite") {
       const eliteKind = plan.eliteKind ?? encounter.eliteKind ?? "carapace-scuttler";
       this.spawnElite(eliteKind);
+
       this.waveThreatBudget = eliteKind === "razorlord" || eliteKind === "blightspitter" ? 18 : 15;
       this.recordDensitySpawn({ type: "scuttler", rank: "elite", threatCost: this.waveThreatBudget });
     } else if (plan.kind === "mini-boss") {
-      this.spawnMiniBoss(plan.miniBossKind ?? encounter.miniBossKind ?? "siege-crusher");
+      if(encounter.exodus?.plague){
+        const id=this.spawnEnemy("nest-weaver");
+        const mother=this.enemies.find(e=>e.id===id)!;
+        mother.rank="mini-boss";
+        mother.radiusScale=2.1;
+        mother.nestWeaverChargesRemaining=12;
+        mother.health=mother.maxHealth=126;
+      }else this.spawnMiniBoss(plan.miniBossKind ?? encounter.miniBossKind ?? "siege-crusher");
       this.waveThreatBudget = 40;
       this.recordDensitySpawn({ type: "siege-crusher", rank: "mini-boss", threatCost: 40 });
     } else {
       this.spawnBoss(encounter.bossKind ?? "bastion-eater", { x: this.widthMetres / 2 - 7, y: this.heightMetres / 2 });
       this.waveThreatBudget = 40;
       this.recordDensitySpawn({ type: encounter.bossKind ?? "bastion-eater", rank: "boss", threatCost: 40 });
+    }
+    if(encounter.exodus){
+      for(const enemy of this.enemies){
+        if(enemy.rank==="standard")continue;
+        enemy.health=enemy.maxHealth=Math.ceil(enemy.maxHealth*encounter.exodus.scale);
+        enemy.damageMultiplier*=Math.sqrt(Math.min(2.5,encounter.exodus.scale));
+        if(encounter.exodus.mutant)this.mutate(enemy.id,encounter.exodus.mutant);
+        if(encounter.exodus.apex){
+          enemy.shield=enemy.maxShield=Math.ceil(enemy.maxHealth*.15);
+          enemy.movementSpeedMultiplier*=1.18;
+        }
+      }
     }
   }
 

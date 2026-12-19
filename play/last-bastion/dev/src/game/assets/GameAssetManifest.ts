@@ -14,6 +14,7 @@ import asccontacts from "./ascendancy-contacts.webp";
 import ascfoundry from "./ascendancy-foundry.webp";
 import { CONVOY_CROSSING } from "./MapAssetManifest";
 import broodUrl from "./vanguard-brood.webp";
+import guardians from "./exodus-guardians.webp";
 import forgedSuits from "./reforged-suits.webp";
 import suitsUrl from "./vanguard-suits.webp";
 import baysUrl from "./vanguard-bays.webp";
@@ -337,6 +338,7 @@ export type GameAssetId =
   | "ascendancy-siege"
   | "ascendancy-brood"
   | "vanguard-brood"
+  | "exodus-guardians"
   | "reforged-suits"
   | "vanguard-suits"
   | "vanguard-bays"
@@ -614,6 +616,7 @@ export const GAME_ASSET_MANIFEST: readonly GameAssetDefinition[] = Object.freeze
   sheet("ascendancy-siege", layer2, 128, 128, 640, .5, .5),
   sheet("ascendancy-brood", layer3, 96, 96, 512, .5, .5),
   sheet("vanguard-brood", broodUrl, 64, 64, 64, 0.5, 0.5, 256, 256),
+  sheet("exodus-guardians", guardians, 84, 84, 48, 0.5, 0.5, 192, 192),
   sheet("reforged-suits", forgedSuits, 96, 96, 60, 0.5, 0.5, 256, 256),
   sheet("vanguard-suits", suitsUrl, 96, 96, 40, 0.5, 0.5, 256, 256),
   sheet("vanguard-bays", baysUrl, 96, 96, 16, 0.5, 0.5, 384, 384),

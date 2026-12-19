@@ -1,3 +1,4 @@
+import {combatContext,read as readFleet,key as sortieKey,resolve as resolveSortie} from "../exodus/Campaign";
 import {arms,cast} from "../content/Reforged";
 import {sectorFor,laySector} from "../rendering/ReforgedTerrain";
 import {contacts,evolutions} from "../content/Ascendancy";
@@ -402,6 +403,7 @@ export class PrototypeScene extends Phaser.Scene {
         : {}),
     });
     const assets = [...baseAssets];
+    if(encounter?.exodus&&encounter.exodus.row>=0)assets.push(GAME_ASSETS["exodus-guardians"]);
     const hd = this.useMarineArt && this.settings.effectQuality !== "low" &&
       window.innerWidth * window.devicePixelRatio >= 1500;
     if (this.useMarineArt && this.settings.suitArt==="vanguard" && this.simulation.field &&
@@ -463,6 +465,14 @@ export class PrototypeScene extends Phaser.Scene {
     if (new URLSearchParams(window.location.search).get("expedition") === "1" && !this.expeditionContext) {
       window.location.href = "?screen=map";
       return;
+    }
+    if(this.expeditionContext?.encounter.exodus){
+      const r=readFleet(this.saveStore).run!;
+      const label=document.createElement("div");
+      label.textContent=r.mode+" · "+(r.turn+1)+" / "+this.expeditionContext.encounter.exodus.title;
+      label.style.cssText="position:fixed;top:12%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#051220d9;color:#ffe49d;font:bold 14px system-ui;pointer-events:none";
+      document.body.append(label);
+      this.time.delayedCall(4400,()=>label.remove());
     }
     if (this.practice) {
       const exit = document.createElement("button");
@@ -601,8 +611,10 @@ export class PrototypeScene extends Phaser.Scene {
       powerupDisplayName,
     });
     if (this.expeditionContext) {
+      const ex=this.expeditionContext.encounter.exodus;
+      if(ex)this.eventFeed.add(ex.title.toUpperCase(),"#ffc26c");
       const threat = threatTierDefinition(this.expeditionContext.run.state.threatTier);
-      this.eventFeed.add(`THREAT ${threat.tier}: ${threat.name}`, threat.tier > 0 ? "#ff9a52" : "#68e4e8");
+      this.eventFeed.add(ex?`THREAT ${ex.threat}`:`THREAT ${threat.tier}: ${threat.name}`, threat.tier > 0 ? "#ff9a52" : "#68e4e8");
     }
     const params = new URLSearchParams(window.location.search);
     const showFirstDrop = shouldShowFirstDropOnboarding(
@@ -610,7 +622,7 @@ export class PrototypeScene extends Phaser.Scene {
       params.get("onboarding") === "1",
       this.scenario !== null || this.stressProfile !== null,
     );
-    if (showFirstDrop) this.createFirstDropGuidance(controls, safe);
+    if (showFirstDrop&&!this.expeditionContext?.encounter.exodus) this.createFirstDropGuidance(controls, safe);
     this.damageDirectionIndicator = this.add.triangle(480, 270, 0, -12, -9, 9, 9, 9, 0xff7a5c, 0.96)
       .setStrokeStyle(2, 0x250b0b, 0.95).setDepth(2600).setScrollFactor(0).setVisible(false);
     this.lowHealthFrame = this.add.graphics().setDepth(2500).setScrollFactor(0);
@@ -619,6 +631,7 @@ export class PrototypeScene extends Phaser.Scene {
       getBuild: () => buildOverlayModel(createBuildViewModel(this.lastSnapshot)),
       onResume: () => this.resumeFromPause(),
       onRestart: () => {
+        if(this.expeditionContext?.encounter.exodus?.iron){this.abandonFromPause();return}
         this.pauseOverlay.close();
         this.isPaused = false;
         this.restartRun();
@@ -1490,6 +1503,18 @@ export class PrototypeScene extends Phaser.Scene {
     if (snapshot.pendingDecision) return;
     if (snapshot.status === "victory" || snapshot.status === "defeat") {
       this.runOutcomeRecorded = true;
+      if(this.expeditionContext?.encounter.exodus){
+        const fleet=readFleet(this.saveStore);
+        if(fleet.run&&sortieKey(fleet.run)===new URLSearchParams(location.search).get("sortie")){
+          for(const [id,value] of Object.entries(snapshot.runMetrics.damageByWeapon))fleet.run.stats[id]=(fleet.run.stats[id]??0)+(value??0);
+          resolveSortie(fleet,snapshot.status==="victory",expeditionBuildFromCombatSnapshot(snapshot),snapshot.playerMaxHealth);
+          if(!this.saveStore.saveExodus(JSON.stringify(fleet))){
+            window.alert("Could not save. Your previous checkpoint is intact.");
+          }
+        }
+        location.replace("?exodus=1");
+        return;
+      }
       if (this.practice) { location.href = "?flow=menu&hangar=1"; return; }
       if(this.simulation.field&&(this.expeditionContext||this.isRecordableRun(snapshot))){
         const sim=this.simulation;
@@ -2266,6 +2291,13 @@ export class PrototypeScene extends Phaser.Scene {
           view.setTexture("vanguard-contacts", row*8+frame).setOrigin(.5).setDisplaySize(size,size)
             .setRotation(Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x)-Math.PI/2);
         } else this.updateEnemySprite(view, enemy, playerPosition);
+        const row=this.expeditionContext?.encounter.exodus?.row??-1;
+        if(row>=0&&(row===5?enemy.type==="nest-weaver"&&enemy.rank==="mini-boss":enemy.rank==="elite")){
+          const size=enemy.radiusMetres*PIXELS_PER_METRE*3.45;
+          const frame=this.settings.reducedMotionEnabled?0:Math.floor(this.time.now/90)%8;
+          view.setTexture("exodus-guardians",row*8+frame).setOrigin(.5).setDisplaySize(size,size)
+            .setRotation(Math.atan2(playerPosition.y-enemy.position.y,playerPosition.x-enemy.position.x)-Math.PI/2);
+        }
         this.syncEnemyRim(enemy.id, view);
       }
     }
@@ -5088,6 +5120,19 @@ interface ExpeditionCombatContext {
 
 function readExpeditionContext(store: LocalSaveStore): ExpeditionCombatContext | null {
   const params = new URLSearchParams(window.location.search);
+  if(params.has("sortie")){
+    const r=readFleet(store).run;
+    if(r?.fight&&sortieKey(r)===params.get("sortie")){
+      if(r.mode==="Ironman"){
+        const valid=sessionStorage.getItem("exodus-iron")===sortieKey(r);
+        sessionStorage.removeItem("exodus-iron");
+        if(!valid){location.replace("?exodus=1");return null}
+      }
+      return combatContext(r);
+    }
+    location.replace("?exodus=1");
+    return null;
+  }
   if (params.get("expedition") !== "1") return null;
   const nodeId = Number(params.get("node"));
   const saved = store.load().expedition;
@@ -5202,7 +5247,7 @@ function createSimulation(
       && !readWorldObjectTheme() && !params.has("theme"),
     worldObjectTheme: readWorldObjectTheme(),
     startingWeaponCount,
-    startingWeaponIds: startingWeaponIds ?? undefined,
+    startingWeaponIds: expeditionContext?.encounter.exodus?.kit?[expeditionContext.encounter.exodus.kit]:startingWeaponIds ?? undefined,
     armoryChoice: armoryLoadout?.[0],
     reviewWeaponIds: weaponReviewPage(window.location.search) ?? undefined,
     stressProfile: stressProfile ?? undefined,

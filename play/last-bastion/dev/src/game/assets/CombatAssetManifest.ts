@@ -90,7 +90,7 @@ const ARENA_ASSET_IDS: ReadonlySet<GameAssetId> = new Set([
   "ascendancy-foundry-life",
   "ascendancy-siege",
   "ascendancy-brood",
-  "vanguard-brood", "reforged-suits", "vanguard-suits", "vanguard-bays", "vanguard-deck", "vanguard-contacts", "convoy-deck", "hangar-deck", "arena-floor-v1",
+  "vanguard-brood", "exodus-guardians", "reforged-suits", "vanguard-suits", "vanguard-bays", "vanguard-deck", "vanguard-contacts", "convoy-deck", "hangar-deck", "arena-floor-v1",
   "arena-boundary-v1",
   "arena-obstacle-v1",
   "emberfall-floor-v1",

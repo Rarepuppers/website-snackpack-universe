@@ -212,6 +212,7 @@ export interface ExpeditionSave {
 export const SAVE_SCHEMA_VERSION = 17;
 
 export interface SaveData {
+  exodus?: string;
   version: typeof SAVE_SCHEMA_VERSION;
   settings: GameSettings;
   controls: ControlBindings;
@@ -555,7 +556,17 @@ export class LocalSaveStore {
     return this.load();
   }
 
-  /** Autosaves the mid-run expedition state; called when returning to the map. */
+  /** Keep the last durable fleet checkpoint if the write fails. */
+  saveExodus(value:string):boolean {
+    const old=this.cached;
+    if(value.length>=120000)return false;
+    this.cached={...old,exodus:value};
+    this.writeToStorage();
+    if(this.persistenceStatus.kind==="saved")return true;
+    this.cached=old;
+    return false;
+  }
+
   saveExpedition(expedition: ExpeditionSave): SaveData {
     this.cached = { ...this.cached, expedition: cloneExpedition(expedition) };
     this.writeToStorage();
@@ -731,6 +742,7 @@ function normalizeSave(parsed: unknown): SaveData {
     ?? "bastion-service-rifle";
   return {
     version: SAVE_SCHEMA_VERSION,
+    ...(typeof candidate.exodus==="string" && candidate.exodus.length<120000 ? {exodus:candidate.exodus}:{}),
     settings: normalizeSettings(candidate.settings),
     controls: version >= 7
       ? normalizeControlBindings(candidate.controls)
@@ -1208,6 +1220,7 @@ function cloneSave(save: SaveData): SaveData {
   }
   return {
     version: save.version,
+    ...(save.exodus?{exodus:save.exodus}:{}),
     settings: { ...save.settings },
     controls: normalizeControlBindings(save.controls),
     progress: {

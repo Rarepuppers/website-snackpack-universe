@@ -1,0 +1,359 @@
+.ex-bridge {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #06111e;
+  color: #edf8ff;
+  font: 550 clamp(14px, 1.12vw, 19px) / 1.48 system-ui;
+  overflow: auto;
+  isolation: isolate;
+  scrollbar-color: #477c86 #0b1928;
+}
+.ex-bridge::before,
+.ex-bridge .sky {
+  position: fixed;
+  inset: 0;
+  content: "";
+  z-index: -1;
+  pointer-events: none;
+}
+.ex-bridge::before {
+  background:
+    linear-gradient(90deg, #04101dfc 0%, #06111fd6 35%, #07162644 85%),
+    linear-gradient(0deg, #061321 0%, transparent 72%),
+    var(--art) center/cover;
+}
+.ex-bridge .sky {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 28%, black);
+}
+.ex-bridge .sky i {
+  position: absolute;
+  background: #e3fff4;
+  width: 2px;
+  height: 2px;
+  box-shadow: 0 0 11px 2px #aafffe99;
+  animation: evacuate 18s infinite linear;
+}
+.ex-bridge .sky i:nth-child(3n) {
+  height: 1px;
+  width: 64px;
+  background: linear-gradient(90deg, transparent, #a8fff5);
+  box-shadow: none;
+  transform: rotate(-25deg);
+}
+@keyframes evacuate {
+  0% {
+    translate: -30vw 15vw;
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    translate: 35vw -17vw;
+    opacity: 0;
+  }
+}
+.ex-bridge .top {
+  display: flex;
+  gap: 1.6em;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 1.3em 5%;
+  border-bottom: 1px solid #88c7d438;
+  background: #071324cf;
+  font-size: 0.86em;
+}
+.ex-bridge .top strong {
+  margin-right: auto;
+  letter-spacing: 0.16em;
+  color: #88f8de;
+}
+.ex-bridge .top :is(button, a) {
+  background: none;
+  color: #d5ebf5;
+  font: inherit;
+  cursor: pointer;
+  padding: 0.45em 0;
+  border: 0;
+  text-decoration: none;
+}
+.ex-bridge .station {
+  width: min(92%, 1130px);
+  margin: clamp(1.5rem, 7vh, 7rem) 0 7vh 6%;
+}
+.ex-bridge .kicker {
+  color: #83f3dc;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font: 700 0.85em monospace;
+}
+.ex-bridge h1 {
+  font-size: clamp(2.4rem, 5vw, 5.6rem);
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  margin: 0.18em 0;
+  text-transform: uppercase;
+  text-shadow: 0 4px 32px #00101b;
+}
+.ex-bridge h2 {
+  font-size: 1.2em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 1.5em 0 0.35em;
+  color: #ffd999;
+}
+.ex-bridge p {
+  max-width: 65ch;
+  margin: 0.7em 0;
+  line-height: 1.55;
+  text-shadow: 0 1px 3px #000;
+}
+.ex-bridge .lead {
+  max-width: 56ch;
+  font-weight: 480;
+  font-size: 1.1em;
+}
+.ex-bridge .muted {
+  color: #b1c8da;
+  font-size: 0.9em;
+}
+.ex-bridge .grid,
+.ex-bridge .controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 12px;
+  max-width: 940px;
+}
+.ex-bridge .controls {
+  margin: 2.4em 0;
+  max-width: 860px;
+}
+.ex-bridge label {
+  color: #8beddb;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-size: 0.78em;
+}
+.ex-bridge select,
+.ex-bridge .station button,
+.ex-bridge article {
+  display: block;
+  text-align: left;
+  padding: 1em;
+  border: 1px solid #48627b;
+  background: linear-gradient(110deg, #152d43f5, #0c2031f2);
+  color: #effaff;
+  cursor: pointer;
+  font: inherit;
+  min-height: 46px;
+  box-shadow: 0 8px 22px #0002;
+}
+.ex-bridge select {
+  font-size: 1.24em;
+  background: #10243a;
+  width: 100%;
+  margin-top: 0.65em;
+  padding: 0.85em;
+}
+.ex-bridge .station .primary {
+  color: #061e27;
+  background: #89f4d4;
+  min-width: min(16em, 100%);
+  text-align: center;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 1.7em;
+}
+.ex-bridge button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.ex-bridge .station .mission {
+  border-top: 3px solid #f8bc69;
+}
+.ex-bridge .danger {
+  margin-top: 1.5em;
+  color: #ffc2a5 !important;
+}
+.ex-bridge article {
+  cursor: default;
+}
+.ex-bridge :is(button:enabled:hover, a:hover) {
+  filter: brightness(1.26);
+  color: #91ffe1;
+  border-color: #83ebdf;
+}
+.ex-bridge .station .primary:hover {
+  color: #061e27;
+}
+.ex-bridge :focus-visible {
+  outline: 3px solid #ffcf7b;
+  outline-offset: 3px;
+}
+.ex-bridge small {
+  display: block;
+  color: #b9cede;
+  margin-top: 0.4em;
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+.ex-bridge .timeline {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin: 1.5em 0;
+  max-width: 960px;
+}
+.ex-bridge .timeline span {
+  font: 600 0.8em monospace;
+  padding: 0.7em 0.9em;
+  background: #0a1a28dc;
+  border-top: 2px solid #496378;
+  color: #afc6da;
+}
+.ex-bridge .timeline .here {
+  border-color: #f6c982;
+  color: #ffcc7e;
+  background: #362c21;
+}
+.ex-bridge .timeline .past {
+  border-color: #6be5d2;
+  color: #77decd;
+}
+.ex-bridge .readout {
+  color: #a5ffee;
+  max-width: none;
+}
+.ex-bridge .portrait,
+.ex-bridge .weapon {
+  float: right;
+  display: block;
+  width: 5em;
+  height: 5em;
+  background: url("../assets/exodus-guardians.webp") 0 0/800% 600%;
+}
+.ex-bridge .weapon {
+  background-image: url("../assets/reforged-arms-0.webp");
+  background-size: 1200% 1200%;
+}
+.ex-bridge.still * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-bridge * {
+    animation: none !important;
+  }
+}
+@media (max-width: 800px) {
+  .ex-bridge .top {
+    gap: 0.8em;
+  }
+  .ex-bridge .station {
+    margin-left: 4%;
+  }
+  .ex-bridge .controls {
+    margin: 1.2em 0;
+  }
+}
+
+.ex-bridge .departure {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.ex-bridge .departure i {
+  position: absolute;
+  display: block;
+  background: linear-gradient(90deg, transparent, #7cf8ff 50%, #19334a 52%, #94b4c0 84%, white);
+  width: 10vw;
+  height: 2.5vw;
+  clip-path: polygon(0 43%, 53% 39%, 49% 0, 85% 32%, 100% 50%, 85% 68%, 49% 100%, 53% 61%, 0 57%);
+  transform: rotate(-30deg);
+  animation: departure 7s ease-in-out both;
+}
+@keyframes departure {
+  0% {
+    translate: -55vw 40vh;
+    scale: 2;
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    translate: 16vw -16vh;
+    scale: 0.07;
+    opacity: 0;
+  }
+}
+.ex-bridge .timeline span {
+  flex: 1;
+  min-width: 6em;
+}
+.ex-bridge .station :is(h1, h2) {
+  text-wrap: balance;
+}
+.ex-bridge .station .danger {
+  display: inline-block;
+}
+
+.ex-bridge .lb-emblem {
+  display: block;
+  float: right;
+  width: 2.4em;
+  height: 2.4em;
+  stroke-width: 1.3;
+  margin-left: 0.6em;
+}
+.ex-bridge .chart {
+  gap: 0;
+  margin: 1em 0;
+  max-width: 1080px;
+}
+.ex-bridge .chart span {
+  background: #061525a8;
+  border: none;
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  font: 600 0.74em/1.2 system-ui;
+  min-width: 7em;
+  padding: 0.6em 0.2em;
+}
+.ex-bridge .chart span:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 1.9em;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #5e8699;
+}
+.ex-bridge .chart i {
+  display: grid;
+  place-items: center;
+  font: 700 0.92em monospace;
+  margin: 0 auto 0.55em;
+  border: 2px solid currentColor;
+  background: #0c1e2b;
+  border-radius: 100%;
+  width: 3em;
+  height: 3em;
+}
+.ex-bridge .chart .here i {
+  background: #513719;
+  box-shadow: 0 0 15px #ffb95266;
+}
+@media (max-width: 880px) {
+  .ex-bridge .chart span {
+    flex-basis: 25%;
+  }
+}

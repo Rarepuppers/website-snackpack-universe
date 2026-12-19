@@ -17,7 +17,7 @@ const CACHE = "snackpack-arcade-v82";
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'READ_CACHE_NAME' && event.ports[0]) event.ports[0].postMessage(CACHE);
 });
-const LAST_BASTION_RELEASE = "2026-12-19-reforged-1";
+const LAST_BASTION_RELEASE = "2026-12-19-exodus-1";
 const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 
 // Stable public filenames make a partial cache refresh unsafe: a new scene can
@@ -25,6 +25,12 @@ const LAST_BASTION_CACHE = `last-bastion-${LAST_BASTION_RELEASE}`;
 // every executable chunk as one transaction. Media remains runtime-cached so
 // installing the arcade worker does not download the full 150 MB game.
 const LAST_BASTION_CORE = [
+  "/play/last-bastion/game-assets/Bridge.js",
+  "/play/last-bastion/game-assets/Bridge.css",
+  "/play/last-bastion/game-assets/Campaign.js",
+  "/play/last-bastion/game-assets/CampaignTuning.js",
+  "/play/last-bastion/game-assets/ExpeditionEncounter.js",
+  "/play/last-bastion/game-assets/ReforgedIcons.js",
   "/play/last-bastion/",
   "/play/last-bastion/game-assets/index.css",
   "/play/last-bastion/game-assets/PrototypeScene.css",

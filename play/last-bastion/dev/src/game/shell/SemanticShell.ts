@@ -172,7 +172,10 @@ export class SemanticShell {
       }));
       hangar.className = "siege-account";
       if (window.SPAccount) button("account", accountLabel(), 665, 492, 167, 28, openArcade).className = "siege-account";
-      text("keys", "Arrows   Move     Enter   Select     Esc   Back", 46, 504, 470, 24).className = "siege-keys";
+      const campaign=button("exodus","X  EXODUS ▸",380,492,144,28,()=>{location.href="?exodus=1"});
+      campaign.className="siege-account";
+      campaign.style.color="#ffda85";
+      text("keys", "Arrows   Move     Enter   Select", 46, 504, 320, 24).className = "siege-keys";
       button("back", "Back", 844, 492, 68, 28, () => this.actions.intent("back")).className = "siege-back";
     } else if (state.screen === "armory") {
       const entry = ARMORY_NODES[state.armoryIndex]!;

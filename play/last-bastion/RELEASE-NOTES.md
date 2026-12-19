@@ -1,5 +1,16 @@
 # Last Bastion · Release notes
 
+## Exodus · 19 December 2026
+
+[Enter Exodus](https://www.snackpackuniverse.com/play/last-bastion/?exodus=1) or press X at the main menu. The [Last Bastion shortcut](https://lastbastion.snackpackuniverse.com/) takes you to the same site as before, so existing saves stay accessible.
+
+- Command a civilian evacuation across eight sectors. Rescue specialists, reactivate the guns, or retrieve dangerous research. The fleets that leave Bastion can reach six different endings.
+- Each sector has a distress call, a field operation, a ranked encounter and a guardian. Visit the optional stops to repair, tune a weapon, rescue passengers or trade for a relic. Inspect the upcoming encounter before committing.
+- The first run starts on Recruit. Scout, Medic and Tactician receive a support weapon on that setting outside Custom. In combat, press I to inspect weapons. Pair weapons of the same damage type to gain a set bonus.
+- Keep research, marks, cores and pilot mastery across operations. Use Command HQ to train specialists and buy permanent projects. Field equipment lasts for the current operation.
+- Try Long Drop for 20 waves, or choose Weekly, Custom, Ironman or Boss Rush. Finish the campaign to open New Game+, Endless and Apex Hunts. Ironman forfeits an interrupted battle.
+- Existing Quick Drop, Daily and Expedition remain available from Home. Campaign checkpoints are separate from Expedition. For a slower system, use Combat resolution in Display settings.
+
 ## Reforged · 19 December 2026
 
 - Inspect all 72 weapons in the Field Armoury to see their firing motion and compare the Tier V evolution. The new artwork covers 144 standard and legendary forms.
