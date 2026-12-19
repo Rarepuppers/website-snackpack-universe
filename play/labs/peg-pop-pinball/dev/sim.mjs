@@ -72,8 +72,8 @@ function flipInput(world, bot, rand, hold) {
   return input;
 }
 
-export function playStage(stage, seed, bot = BOT, kit = {}) {
-  const world = createWorld(stage, seed, { ball: kit.ball || BALL });
+export function playStage(stage, seed, bot = BOT, kit = {}, observe) {
+  const world = createWorld(stage, seed, { ball: kit.ball || BALL, assist: kit.assist });
   const run = createRun(stage, { host: kit.host || HOST || undefined });
   const rand = (() => { let a = seed * 7919 + 13; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })();
   const hold = { left: 0, right: 0 };
@@ -97,6 +97,7 @@ export function playStage(stage, seed, bot = BOT, kit = {}) {
     const evs = drainEvents(world);
     escaped += evs.filter((e) => e.type === 'escaped').length;
     applyEvents(run, world, evs);
+    if (evs.length && observe) observe(run, world, evs);
     if (run.rushArmed && !run.rushStarted && world.phase === 'shot') beginRush(run, world);
   }
   return {
@@ -176,6 +177,12 @@ function audit(stage) {
     for (const t of stage.tunnels) for (const m of [t.a, t.b]) if (Math.hypot(m.x - s.x, m.y - s.y) < 15 + BALL_R * 2 + PEG_R) problems.push(`tunnel mouth crowded by (${s.x},${s.y})`);
   }
   return [...new Set(problems)].slice(0, 5);
+}
+
+if (args.includes('--challenge-audit')) {
+  const { auditChallenges } = await import('./challenge-audit.mjs');
+  auditChallenges(playStage);
+  process.exit(0);
 }
 
 const t0 = Date.now();

@@ -12,7 +12,7 @@ function target(id, title, text, unit, goal, count) {
 
 export const cards = [
   { id: 'bh-01', title: 'Steady hands', text: 'Clear First Batch without nudging, even in Snack Rush. Flips are fine.',
-    noNudge: true, progress: r => r.log.nudges ? 'Nudged · retry for stamp' : 'No nudges',
+    noNudge: true, progress: r => r.log.nudges ? 'Nudged · retry' : 'No nudges',
     miss: () => 'A nudge was used. Flip without swiping up.', pass: r => r.log.nudges === 0 },
   { id: 'bh-10', title: 'Double whisk', text: 'Light two moving gold pegs in one shot and clear Twin Whisks.', progress: r => r.doubleWhisk ? '2/2 moving gold ✓' : (r.movingGoldId == null ? '0' : '1') + '/2 moving gold',
     miss: () => 'Hit two moving gold pegs on the same launch.', pass: r => r.doubleWhisk },
@@ -60,7 +60,7 @@ const lines = [
 ];
 
 // Count completed boards, including those on which nobody speaks.
-export function reaction(save, mode, run, previous) {
+export function reaction(save, mode, run, previous, task) {
   if (mode !== 'campaign' || save.settings.tips === false) return null;
   const sequence = save.results = (save.results || 0) + 1;
   const seen = save.tipsSeen ??= {};
@@ -68,7 +68,7 @@ export function reaction(save, mode, run, previous) {
   const line = lines.find(([key,who,,,when]) =>
     win === (who === 'Bix Bounce') && (!seen[key] || sequence - seen[key] > 3)
     && !(key === 'assist' && save.settings.assist)
-    && !(key === 'nudge' && run.stageId === 'bh-01' && !save.stamps?.['bh-01']) && when(run,previous));
+    && !(key === 'nudge' && task?.noNudge) && when(run,previous));
   if (!line) return null;
   const [key,name,art,text] = line;
   seen[key] = sequence;

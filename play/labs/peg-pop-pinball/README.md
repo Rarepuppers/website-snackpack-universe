@@ -26,6 +26,8 @@ Unlisted lab (`noindex`, no hub or sitemap entry). The same files ship inside th
 
 Run `node dev/access.mjs` for access and stamp boundaries, then `node dev/sim.mjs --cards --seeds 32` for eligible replays on the twelve boards. The simulation counts qualifying wins. It does not write a save. With PLAYWRIGHT_HOME set to a website checkout containing Playwright, run `node dev/cabinet.mjs <out>` for the three layout sizes, delayed startup, simulated ownership, navigation and saved stamp cases. No store connection is needed.
 
+Run `node dev/sim.mjs --challenge-audit` for the nine post-Bakery cards. Each board gets the six hosts × five balls with Assist off and on, plus twenty random runs. The audit compares live counters to engine events, checks that only qualifying wins stamp a previously cleared board, and rejects duplicates after a save round trip. This is a rules test. The bot does not use the visual aiming guide.
+
 ## Files
 
 | File | Role |

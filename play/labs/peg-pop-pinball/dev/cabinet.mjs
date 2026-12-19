@@ -124,6 +124,40 @@ try{
  await page.click('#card-list button');assert(await page.isVisible('#locked'));
  await page.evaluate(()=>PegPopHost.updateAccess(true));
  assert(await page.isVisible('#challenges'));
+ // Explicit replay of an earned stamp still shows the target. Simulate
+ // the result boundary separately from the full engine replay audit.
+ await page.click('#card-list button.stamped');
+ assert.equal(await page.textContent('#stamp-live'),'Replay · Dips 0/5');
+ await page.waitForTimeout(1300);await snap('earned-replay');
+ await click('pause');
+ assert.match(await page.innerText('#stamp-pause'),/Enter honey/);
+ await click('resume');
+ const finishDips=async dips=>{
+   await page.evaluate(n=>{
+     const {run,world}=__pp.S;
+     run.goldDone=run.goldTotal;
+     run.score=12000;
+     run.contacts.honey=n;
+     world.events.push({type:'rush-end'});
+   },dips);
+   await page.waitForSelector('#result:not([hidden])');
+ };
+ await finishDips(4);
+ assert.match(await page.innerText('#star-rules'),/Stamp kept · Dips 4\/5/);
+ assert(!await page.evaluate(()=>document.querySelector('#star-rules').innerText.includes('No stamp')));
+ await click('retry');
+ assert.equal(await page.textContent('#stamp-live'),'Replay · Dips 0/5');
+ await finishDips(5);
+ assert.match(await page.innerText('#star-rules'),/Challenge repeated · Honey dip/);
+ assert.equal(await page.evaluate(()=>Object.keys(__pp.save.stamps).length),2);
+ await click('to-menu');
+ await page.locator('#stages button').nth(1).click();
+ assert(await page.isHidden('#stamp-live'));
+ await click('pause');await click('quit');await click('world-back');
+ await page.reload();await page.waitForSelector('#go-cards');
+ assert.equal(await page.textContent('#stamp-count'),'2/12 stamps');
+ await page.evaluate(()=>PegPopHost.updateAccess(true));
+ await click('go-cards');
  for(const id of ['harbour','ridge','cellar']){
    await worldPage(id);await snap(id+'-open');
    assert.equal(await page.locator('#card-list button.waiting').count(),0);

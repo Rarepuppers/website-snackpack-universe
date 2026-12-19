@@ -278,7 +278,7 @@ function renderBook() {
     button.onclick = () => {
       const status = access().board(stage);
       if (!status.open) return requirements(stage.name, status, stage.world === 'cellar' && access().missing.length > 0);
-      startStage(stage, 'campaign');
+      startStage(stage, 'campaign', { fromBook: true });
     };
     list.append(button);
   }
@@ -490,7 +490,7 @@ $('share-clip').addEventListener('click', shareClip);
 
 function restart() {
   if (S.mode === 'endless') { $('go-endless').click(); return; }
-  startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode);
+  startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode, { fromBook: S.fromBook });
 }
 function clearStageFeedback() {
   pendingResult = null;
@@ -529,14 +529,14 @@ function banner(html, ms = 1200) {
   bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-function startStage(stage, mode, carry = null) {
+function startStage(stage, mode, options = {}) {
   clearStageFeedback();
   S.mode = mode;
   if (mode === 'campaign') { save.lastBoard = stage.id; persist(); }
   S.stage = stage;
   const hostId = kitHost(stage);
   S.world = createWorld(stage, (Date.now() & 0xffff) + 1, { ball: kitBall(), assist: save.settings.assist });
-  S.run = createRun(stage, { host: hostId, balls: carry?.balls, score: carry?.score });
+  S.run = createRun(stage, { host: hostId, balls: options.balls, score: options.score });
   S.aim = 0;
   S.guideDirty = true;
   S.timeScale = 1;
@@ -552,7 +552,10 @@ function startStage(stage, mode, carry = null) {
   const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
   $('balls').classList.remove('earned');
-  S.task = mode === 'campaign' && starsOf(stage.id) && !save.stamps?.[stage.id] && cards.find(c => c.id === stage.id);
+  S.fromBook = mode === 'campaign' && !!options.fromBook;
+  S.repeat = S.fromBook && !!save.stamps?.[stage.id];
+  S.task = mode === 'campaign' && starsOf(stage.id) && (S.fromBook || !save.stamps?.[stage.id])
+    && cards.find(c => c.id === stage.id);
   const practice = ['Try a shot through three pegs.', 'Try a clear without nudging.', 'Aim for the ×5 basket at the end.'];
   const tip = mode === 'practice' ? practice[Number(dayKey().replaceAll('-', '')) % practice.length]
     : mode === 'daily' && save.daily[stage.daily] ? 'Beat today’s best of ' + save.daily[stage.daily].toLocaleString()
@@ -577,7 +580,7 @@ function doNudge(dx) {
   const w = S.world;
   if (!S.run || !w || S.screen !== 'play' || w.phase !== 'shot') return;
   if (!useNudge(S.run)) { hint('No nudges left for this ball', 1400); return; }
-  if (S.task?.noNudge && S.run.log.nudges === 1) hint('Nudge used. Retry for the stamp or keep playing for stars.', 3000);
+  if (S.task?.noNudge && S.run.log.nudges === 1) hint(S.repeat ? 'Nudge used. Your stamp is safe.' : 'Nudge used. Retry for the stamp or keep playing for stars.', 3000);
   nudge(w, dx * 0.7, -1);
   R.nudgeCam(dx, -1);
   audio.nudge();
@@ -623,7 +626,7 @@ function finishStage() {
   const before = new Set(rewards());
   const stamp = award(save, S.mode, run);
   const prev = recordResult(run);
-  const local = reaction(save, S.mode, run, prev);
+  const local = reaction(save, S.mode, run, prev, S.task);
   const earned = rewards().filter((name) => !before.has(name));
   persist();
   setTimeout(function deliverResult() {
@@ -691,9 +694,12 @@ function finishStage() {
         [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
       if (stamp) rules.innerHTML += '<li class="ok">Stamp earned · ' + stamp.title + '</li>';
-      else if (S.task) {
-        const why = won ? S.task.miss(run) : 'Clear the board to earn the stamp.';
-        rules.innerHTML += '<li class="stamp-miss">No stamp · ' + why + '</li>';
+      else if (S.repeat && S.task && won && S.task.pass(run)) {
+        rules.innerHTML += '<li class="ok">Challenge repeated · ' + S.task.title + '</li>';
+      } else if (S.task) {
+        const label = S.repeat ? 'Stamp kept' : 'No stamp';
+        const why = won ? S.task.miss(run) : 'Clear the board to finish the challenge.';
+        rules.innerHTML += '<li class="stamp-miss">' + label + ' · ' + why + '</li>';
       } else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
       if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
@@ -897,7 +903,7 @@ function updateHud(force) {
   const set = (k, v, fn) => { if (force || hudCache[k] !== v) { hudCache[k] = v; fn(v); } };
   set('stamp', S.task ? S.task.progress(run) : '', value => {
     $('stamp-live').hidden = !value;
-    $('stamp-live').textContent = value ? 'Stamp · ' + value : '';
+    $('stamp-live').textContent = value ? (S.repeat ? 'Replay · ' : 'Stamp · ') + value : '';
   });
   set('power', `${run.host}/${run.guideShots}`, () => {
     const h = HOSTS[run.host];
@@ -1103,7 +1109,7 @@ function frame(now) {
       if (k > 1.15 && !S.run.rushStarted) {
         beginRush(S.run, w);
         audio.rush(); haptic('rush');
-        const goal = S.task?.noNudge && !S.run.log.nudges ? 'No nudges for the stamp'
+        const goal = S.task?.noNudge && !S.run.log.nudges ? 'Finish without nudging'
           : S.run.nudgesLeft ? 'Nudge into the ×5 basket' : 'Watch the baskets';
         banner('Snack Rush!<small>' + goal + '</small>', 1600);
       }
