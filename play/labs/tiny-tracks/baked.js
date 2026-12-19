@@ -49,7 +49,8 @@ export async function loadIsland(view, level, terrain) {
   water.uDist.value = distance;
   water.uBaked.value = true;
   view.baked = material;
-  view.toys.group.visible = true;
+  view.toys.group.visible = !view.signals;
   view.sun.color.set(gold ? '#ffbf83' : '#fff0d2');
+  view.signals?.baked?.(spec, gold);
   view.trackGroup.children.forEach(piece => { piece.castShadow = false; });
 }

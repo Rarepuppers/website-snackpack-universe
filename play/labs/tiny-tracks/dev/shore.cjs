@@ -23,12 +23,23 @@ function png(w,h,rows) {
   ]);
 }
 
-for (const def of require('../levels.js')) {
+// Allow the app pipeline to generate independent manifests in a private
+// working directory. The default command still builds Honey Harbour.
+const extra=process.argv[2];
+const pathUtil=require('node:path');
+if(extra) {
+  const site=pathUtil.resolve(__dirname,'../../../..');
+  const output=pathUtil.relative(site,process.cwd());
+  if(!output.startsWith('..'+pathUtil.sep)) throw Error('Generate extra regions outside the website');
+}
+const defs=extra ? JSON.parse(fs.readFileSync(extra)) : require('../levels.js');
+const piers=extra ? JSON.parse(fs.readFileSync(process.argv[3])) : require('./harbour.json');
+for (const def of defs) {
   const L = TT.parseLevel(def);
   const w = (L.w+12)*24, h = (L.h+12)*24;
   const rows = Buffer.alloc((w+1)*h);
   const land = L.cells.flatMap((c,i) => ['water','void'].includes(c.t) ? [] : [[i%L.w,Math.floor(i/L.w),.47,.47]]);
-  for (const [,x,row,width] of require('./harbour.json')[L.id] || []) {
+  for (const [,x,row,width] of piers[L.id] || []) {
     land.push([x,row,width/2-.025,.46]);
   }
   for (let j=0; j<h; j++) for (let i=0; i<w; i++) {
@@ -43,6 +54,6 @@ for (const def of require('../levels.js')) {
   const path = 'assets/'+L.id;
   const shore = path+'-shore.png';
   fs.writeFileSync(shore,png(w,h,rows));
-  models[L.id] = { island:path+'.glb', day:path+'-day.webp', gold:path+'-gold.webp', shore };
+  models[L.id] = { ...(extra ? {piers:piers[L.id]} : {}), island:path+'.glb', day:path+'-day.webp', gold:path+'-gold.webp', shore };
 }
 fs.writeFileSync('models.json', JSON.stringify(models,null,2)+'\n');

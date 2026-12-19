@@ -26,7 +26,7 @@ function projection(L, width, yaw=boardFrame(L).homeYaw ?? .32) {
   const box = new THREE.BoxGeometry(1,.1,1);
   for(let i=0; i<L.cells.length; i++){
     const c=L.cells[i], x=i%L.w, y=Math.floor(i/L.w);
-    if(c.t==='void') continue;
+    if(c.t==='void' || c.feature?.kind==='bore') continue;
     const top = c.t==='water' ? (c.deck==null ? -.16 : c.deck*TT.HSTEP) : c.h*TT.HSTEP;
     const m = new THREE.Mesh(box);
     m.position.set(x,top-.05,y);
