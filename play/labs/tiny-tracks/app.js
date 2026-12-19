@@ -8,6 +8,7 @@ import * as sfx from './audio.js';
 const TT = window.TT, LEVELS = window.TT_LEVELS;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+if (window.TT_REGION?.map) document.querySelector('.map').style.backgroundImage = `url("${window.TT_REGION.map}")`;
 const SAVE_KEY = window.TT_REGION?.saveKey || 'tinytracks.v1';
 const HINTS_PER_REGION = 3;
 
@@ -115,7 +116,8 @@ function loadLevel(i) {
   portrait.hidden = true;
   portrait.onload = () => { portrait.hidden = false; };
   portrait.onerror = () => { portrait.hidden = true; };
-  if (portraits[S.def.host]) portrait.src = portraits[S.def.host];
+  const face=portraits[S.def.host] || window.TT_REGION?.portraits?.[S.def.host];
+  if (face) portrait.src = face;
   else portrait.removeAttribute('src');
   $('order-text').textContent = S.def.order;
   $('order-need').textContent = S.L.pickups.length

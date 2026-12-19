@@ -150,3 +150,16 @@ recorded frames. The level checker, learner and export script can read
 additional definitions from an absolute JSON path in TT_LEVELS. Keep
 app inputs and generated exports outside this checkout. The board audit
 accepts an additional JSON array path on its command line.
+
+## B2 · Optional scenery
+
+A host can supply map and portrait paths and a callback for each newly
+loaded bake through TT_REGION. Water defaults to neutral. The picker
+skips covered track. The public page supplies no extra definitions or
+assets. Keep the default shore generation command unchanged.
+
+For offline authoring only, run the absolute path to dev/shore.cjs from
+a separate private directory containing an assets directory. Pass a
+levels JSON file and a pier list keyed by level ID as the two arguments.
+The script writes models.json and the shore textures relative to that
+working directory.

@@ -225,7 +225,7 @@ function rock(x, y, base, seed) {
 function waterMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
+      uTint: { value: new THREE.Vector3(1,1,1) }, uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
       uSky: { value: PAL.sky.clone() }, uCentre: { value: new THREE.Vector2() }, uRadius: { value: 10 }
     },
     vertexShader: `
@@ -239,7 +239,7 @@ function waterMaterial() {
       }`,
     fragmentShader: `
       varying vec3 vW;
-      uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
+      uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
       uniform vec3 uSky; uniform vec2 uCentre; uniform float uRadius;
       void main() {
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
@@ -263,7 +263,7 @@ function waterMaterial() {
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
         col += smoothstep(0.985, 1.0, sp) * 0.08 * smoothstep(0.6, 2.0, d);
         float fade = smoothstep(uRadius * 0.55, uRadius, length(vW.xz - uCentre));
-        gl_FragColor = vec4(mix(col, uSky, fade), 1.0);
+        gl_FragColor = vec4(mix(col, uSky, fade)*uTint, 1.0);
       }`
   });
 }
@@ -421,6 +421,7 @@ export class Diorama {
     }
     this.sun.color.set('#fff0d2');
     this.water.material.uniforms.uBaked.value = false;
+    this.water.material.uniforms.uTint.value.set(1,1,1);
     this.terrain = new THREE.Group();
     const disposeAll = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     disposeAll(this.world); this.world.clear();
@@ -484,7 +485,7 @@ export class Diorama {
     this.pickers = [];
     const pickMat = new THREE.MeshBasicMaterial({ visible: false });
     for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-      const c = TT.cell(L, x, y); if (c.t === 'void') continue;
+      const c = TT.cell(L, x, y); if (c.t === 'void' || c.feature?.kind==='bore') continue;
       const top = c.t === 'water' ? (c.deck == null ? SEA_Y : c.deck*H) : c.h * H;
       const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), pickMat);
       m.position.set(x, top - 0.05, y); m.userData = { x, y };
