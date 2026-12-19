@@ -295,35 +295,41 @@ $('view').addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.
 let drag = null;
 function trayDown(e, p) {
   e.preventDefault(); sfx.unlock();
-  if (S.running) return;
-  drag = { p, x0: e.clientX, y0: e.clientY, moved: false, cell: null };
+  if (S.running || drag) return;
+  drag = { p, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false };
   window.addEventListener('pointermove', trayMove);
-  window.addEventListener('pointerup', trayUp, { once: true });
-  window.addEventListener('pointercancel', trayUp, { once: true });
+  window.addEventListener('pointerup', trayUp);
+  window.addEventListener('pointercancel', trayUp);
 }
 function trayMove(e) {
-  if (!drag) return;
+  if (!drag || drag.id !== e.pointerId) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 10) { drag.moved = true; S.erase = false; S.selected = drag.p; refresh(); }
   if (!drag.moved) return;
   const c = view.pickCell(e.clientX, e.clientY);
-  drag.cell = c;
   if (c && !S.layout[TT.key(c.x, c.y)]) {
     const ok = TT.canPlace(S.L, c.x, c.y, drag.p) && remaining(drag.p) > 0;
     view.setGhostPiece(c.x, c.y, drag.p, ok ? TT.bestRotation(S.L, S.layout, c.x, c.y, drag.p) : 0, ok);
   } else view.setGhostPiece(0, 0, null);
 }
-function trayUp() {
+function trayUp(e) {
+  if (!drag || drag.id !== e.pointerId) return;
   window.removeEventListener('pointermove', trayMove);
+  window.removeEventListener('pointerup', trayUp);
+  window.removeEventListener('pointercancel', trayUp);
   view.setGhostPiece(0, 0, null);
-  if (!drag) return;
-  if (drag.moved) { if (drag.cell && !S.layout[TT.key(drag.cell.x, drag.cell.y)]) place(drag.cell.x, drag.cell.y, drag.p); }
-  else {
+  const drop = drag;
+  drag = null;
+  if (e.type === 'pointercancel' || S.running) return;
+  // WebView may coalesce the last move before release.
+  if (drop.moved || Math.hypot(e.clientX - drop.x0, e.clientY - drop.y0) > 10) {
+    const c = view.pickCell(e.clientX, e.clientY);
+    if (c && !S.layout[TT.key(c.x, c.y)]) place(c.x, c.y, drop.p);
+  } else {
     S.erase = false;
-    S.selected = S.selected === drag.p ? null : drag.p;
-    if (remaining(drag.p) <= 0) { toast('All used. Tap a placed piece to turn it, or hold to lift it.'); }
+    S.selected = S.selected === drop.p ? null : drop.p;
+    if (remaining(drop.p) <= 0) { toast('All used. Tap a placed piece to turn it, or hold to lift it.'); }
     sfx.tick(); refresh();
   }
-  drag = null;
 }
 
 // ---------------------------------------------------------------- tools

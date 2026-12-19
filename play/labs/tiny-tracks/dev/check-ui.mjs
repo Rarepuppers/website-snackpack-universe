@@ -20,6 +20,28 @@ export async function checkUI(browser, url) {
     assert(await fits('depart'));
     await el('depart').press('Enter');
     await el('order').evaluate(node => node.click());
+    // A coalesced move, a second finger and Android cancellation must not
+    // place a track at the preview cell. Keep geometry out of this input test.
+    const drops = await p.evaluate(() => {
+      const {view,state} = TTDebug;
+      const pick = view.pickCell;
+      const tray = document.querySelector('#tray .piece');
+      const send = (type, x, pointerId=1) => tray.dispatchEvent(
+        new PointerEvent(type,{bubbles:true, pointerId, clientX:x, clientY:100}));
+      try {
+        const cells = Object.keys(TT.solve(state.L).best);
+        const [x,y] = cells[0].split(',').map(Number);
+        view.pickCell = px => px === 100 ? {x,y} : {x,y:y+1};
+        send('pointerdown',1); send('pointermove',100); send('pointercancel',100);
+        const cancelled = Object.keys(state.layout).length;
+        send('pointerdown',1); send('pointermove',60); send('pointerup',60,2);
+        send('pointerup',100);
+        return [cancelled, Object.keys(state.layout).join(), cells[0]];
+      } finally { view.pickCell = pick; }
+    });
+    assert.equal(drops[0],0);
+    assert.equal(drops[1],drops[2]);
+    await click('clear');
     await click('details');
     assert(await el('order').isVisible());
     await click('options');
