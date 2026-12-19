@@ -269,7 +269,6 @@ function reflectSettings() {
   }
 }
 
-let previewVenue='diner';
 let choice=null,stockFilter='All',pinned=null,comparison=false;
 function showLook() {
   const sample=appearance();
@@ -324,6 +323,10 @@ function cancelCircuit(){
   element('cancel-route').hidden=true;
 }
 function openPanel(name) {
+  if(native && name==='unlock'){
+    if(!fullGame)bridge('buy',panelName==='practice'?'practice':'tour');
+    return;
+  }
   stopCounter();
   cancelCircuit();
   state.breakTicks=0;
@@ -357,7 +360,7 @@ function openPanel(name) {
       saved.counters={...saved.counters,[key]:till};
       saveNow(true);
     },
-    previewVenue, track:item=>{state.club.tracked=item;guideKey='next';saveNow(true);sheet.close();},
+    track:item=>{state.club.tracked=item;guideKey='next';saveNow(true);sheet.close();},
     feedback:(line,success)=>{remember(line);toast(line);if(success)playSound('star_1');},
     choice,commit:()=>saveNow(true),recent:recent(),
     mark:(point,text)=>{destination=null;tracking={point,text,end:state.tick+90};sheet.close();},
@@ -399,7 +402,7 @@ function openPanel(name) {
     preview:v=>{choice=v;comparison=false;document.body.classList.add('photo');openPanel('photo');showLook();},
     compare:()=>{comparison=!comparison;showLook();},
     state,settings,stationNames,away,receipt,reviewShops,native,fullGame,canEquip,selectShop,progress,previewShop,endPreview,previewing:Boolean(savedShift),
-    shopAccess:routesFor,store:action=>bridge(action),promo:id=>bridge('promo',id),
+    shopAccess:routesFor,store:action=>{if(action!=='buy'||!fullGame)bridge(action,panelName);},promo:id=>bridge('promo',id),
     bakeToast:()=>{
       if (!toastBread(state)) return;
       saveNow(true);
@@ -1076,7 +1079,7 @@ function dismissCard(yes) {
   if(!o)return;
   if((o.preview||o.taste)&&yes)state.club.card=null;
   if(yes && o.delivery)openPanel('deliveries');
-  if(o.preview&&yes)openPanel('unlock');
+  if(o.preview&&yes&&!fullGame)openPanel('map');
   if(o.taste&&yes)openPanel('flavours');
   if(o.id){
     if(yes&&!acceptEvent(state,o.id)){
@@ -1112,16 +1115,13 @@ function updateCards() {
   if(!sheet.open&&!pointer&&!c.vip&&!c.card&&!c.offer&&!c.contract&&!c.party&&!c.spill&&!state.kitchen.challenge&&!state.finish&&!state.kitchen.job&&
       !state.service.active&&state.firstShift!=='active'&&state.rushUntil<=state.elapsed&&state.paid>=shop.cashierPad&&state.sold>0&&
       element('notice').hidden&&c.clock-c.lastCard>=300){
-    if(native&&!fullGame&&shop.id==='bakery'&&!settings.seenOffer&&!state.mabelOrder?.sold){
-      settings.seenOffer=true;previewVenue='diner';
-      c.card={preview:true,text:'Want a look inside my popcorn diner?',end:c.clock+360};
-    }else if(shop.id==='diner'&&!settings.tasted&&!state.cards.length&&state.player.item==='popcorn'){
+    if(shop.id==='diner'&&!settings.tasted&&!state.cards.length&&state.player.item==='popcorn'){
       settings.tasted=true;
       c.card={taste:true,text:'Keep one tub on your tray. Let’s try sea salt!',end:c.clock+360};
     }
     if(c.card){c.lastCard=c.clock;saveNow(true);}
   }
-  if(c.card?.preview&&fullGame)c.card=null;
+  if(c.card?.preview&&native)c.card=null;
   const o=c.card;
   if(!o)hold=null;
   const text=shiftLabel(state);
@@ -1466,8 +1466,7 @@ window.addEventListener('oven-access',()=>{
     openPanel('map');
     toast('Full Game access has changed. Your other shops are saved.');
   } else if (sheet.open && panelName) {
-    // Native restore can finish while the Full Game preview is still underneath.
-    openPanel(fullGame && panelName==='unlock' ? 'map' : panelName);
+    openPanel(panelName);
   }
 });
 
@@ -1475,7 +1474,7 @@ window.addEventListener('oven-map',()=>{if(fullGame&&view&&!counting)openPanel('
 async function selectShop(id) {
   if (selecting || !Object.hasOwn(shops,id)) return;
   if (!routesFor(id)) {
-    if (native) {previewVenue=id;openPanel('unlock');}
+    if (native) bridge('buy',panelName==='complete'?'complete':id);
     return;
   }
   if (savedShift) return previewShop(id);

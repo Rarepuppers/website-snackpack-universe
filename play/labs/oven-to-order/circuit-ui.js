@@ -24,7 +24,7 @@ export function atlas(ctx,ui){
     const t=loadTill(ctx.counters?.[s.id]);
     const card=row(s.icon+' '+s.name,s.place+' · '+s.host+' · '+(ctx.fullGame?t.level+'/20 upgrades · '+stars(t)+'/3 ★':'Full Game'));
     card.style.borderLeft='6px solid '+s.color;
-    button((ctx.fullGame?'Visit ':'Preview ')+s.name,()=>ctx.open(ctx.fullGame?'tour-'+s.id:'unlock'),true);
+    button((ctx.fullGame?'Visit ':'View price · ')+s.name,()=>ctx.open(ctx.fullGame?'tour-'+s.id:'unlock'),true);
   });
 }
 export function counter(name,ctx,ui){
