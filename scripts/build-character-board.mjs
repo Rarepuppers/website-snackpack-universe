@@ -286,6 +286,7 @@ ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(plac
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
 <section class="cast-section" id="pinball-guide"><h2>Peg Pop Pinball</h2>
 <p>In <a href="#bakery-hills">Bakery Hills</a>, Mabel Crumb has a trick for the Clockwork Oven. Watch the door for a beat, then flip a marble through the opening to reach the gold inside.</p>
+<p>At the Crumb Cellar repair counter, Mina Spring explains how the paddles share three saves. Try her lesson in Practice. After your first clear, Bix Bounce the sugar glider has a record book to fill. Can you clear First Batch again without a nudge?</p>
 <p>At <a href="#honey-harbour">Honey Harbour</a>, wait for Captain Comb’s Tide Bell to swing aside. Up on <a href="#chilli-ridge">Chilli Ridge</a>, the Rat King takes the gold for a ride in his cart. Back beneath the bakery, the Stale Baron guards two turning cheese wheels in the Crumb Cellar.</p></section>
 <section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>

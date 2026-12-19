@@ -218,6 +218,16 @@
       ],
       "company": "Crumb & Co",
       "bio": "Basil is an otter who delivers warm loaves for Mabel Crumb. He leaves a striped rectangle free behind the Crumb Wagon so he can lift out the bread crates."
+    },
+    {
+      "id": "mina-spring",
+      "name": "Mina Spring",
+      "role": "Pinball mechanic",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Mina Spring tunes the flippers under Mabel’s bakery. She shows new players how to time a save."
     }
   ],
   "otherCharacters": [
@@ -296,6 +306,16 @@
       "appearances": [
         "little-jar-worlds"
       ]
+    },
+    {
+      "id": "bix-bounce",
+      "name": "Bix Bounce",
+      "role": "Sugar glider and arcade challenger",
+      "place": "bakery-hills",
+      "appearances": [
+        "peg-pop-pinball"
+      ],
+      "bio": "Bix keeps a record book in the Crumb Cellar. Finish a Bakery Hills challenge to put a stamp in it."
     }
   ],
   "places": [
@@ -314,7 +334,8 @@
         "Fruit Stand",
         "Morning Bread Run",
         "Crumb Cellar",
-        "Clockwork Oven"
+        "Clockwork Oven",
+        "Crumb Cellar repair counter"
       ],
       "appearances": [
         "snack-haul",
