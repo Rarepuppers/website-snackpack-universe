@@ -1460,7 +1460,11 @@ function showOrder() {
     <button class="primary" id="claim">${next ? "Show me how" : "Stamp postcard"}</button>
     <button class="ghost" data-close>Keep building</button>
     <button class="text" id="guide">${saveState.guide ? "Skip hints" : "Show hints"}</button>`);
-  $("claim").onclick = () => next ? findItem(next.item) : stamp(card);
+  $("claim").onclick = () => {
+    if(next)return findItem(next.item);
+    stamp(card);
+    if(native && !full && slotType()===0 && jar().stamps.length===6)album();
+  };
   $("guide").onclick = () => { saveState.guide = !saveState.guide; if(guiding() && !saveState.guide)saveState.firstJar="paused"; closeSheet(); save(); updateOrder(); };
 }
 $("order").onclick = showOrder;
@@ -1468,11 +1472,13 @@ function album() {
   sheet("album",`<p class="eyebrow">Signed by ${world().resident} · 6 of 6</p><h2>${world().name}</h2>
     <img class="print" alt="Completed jar" id="portrait">
     <p class="card-text">${world().note} — ${world().resident}</p>
+    ${native&&!full&&slotType()===0?'<button class="ghost" id="finale-price">Six more homes · See Full Game price</button>':""}
     <button class="primary" id="next-study">New pieces &amp; field notes</button>
     ${slotType()===0?'<button class="ghost" id="after-rain">After the Rain · Fern’s field notes</button><button class="ghost" id="after-pond">Try a firefly pond in Free Build</button>':""}
     <button class="ghost" id="moments">Revisit a memory</button>
     <button class="ghost" data-close>Keep building</button>`);
   $("portrait").src = jar().portrait || snapshot();
+  if($("finale-price"))$("finale-price").onclick=()=>post("store","finale");
   $("next-study").onclick=lifeMenu;
   if($("after-rain"))$("after-rain").onclick=rainBook;
   if($("after-pond"))$("after-pond").onclick=()=>{if(switchJar(1))pondMenu()};
@@ -2014,7 +2020,7 @@ function shelf() {
     <h2>${finished.length===7?"Everyone’s home!":"Your shelf"}</h2>
     <button class="ghost" id="cabinet">❧ ${saveState.newFind!=null?"New · ":""}${ranks[level(book)]} · ${book.finds.length}/${specimens.length} keepsakes</button>
     ${finished.length>=4?`<canvas id="panorama" width="${172*finished.length}" height="348" aria-label="Signed jar portraits"></canvas><a hidden download="little-homes.png" id="save-shelf">Save ${finished.length} signed portraits</a>`:""}
-    ${!full?'<button id="shelf-store" class="ghost offer-row">🔒 Full Game · For grown-ups<br><small>More homes and all Free Build pieces</small></button>':""}
+    ${!full?'<button id="shelf-store" class="ghost offer-row">🔒 Full Game · View price<br><small>More homes and all Free Build pieces</small></button>':""}
     <div class="shelf">${order.map((i,index)=>{
       const record=saveState.jars[i], w=worlds[homeOf(saveState.jars[i],i)];
       return `${index===8?'</div><details id="drawer"><summary>More builds · '+(order.length-8)+'</summary><div class="shelf">':""}<button class="jar" data-slot="${i}" aria-pressed="${saveState.slot===i}">
@@ -2026,7 +2032,7 @@ function shelf() {
     <button class="ghost" id="all-pieces">${!full?"🔒 All pieces · Full Game":saveState.allPieces?"Free Build · all pieces":access({tray:true}).label+" · Free Build"}</button>
     <button class="text" id="name-jar">Name current jar</button>
     <button class="primary" data-close>Back</button>`);
-  if($("shelf-store"))$("shelf-store").onclick=()=>post("store");
+  if($("shelf-store"))$("shelf-store").onclick=()=>post("store","shelf");
   $("cabinet").onclick=cabinet;
   $("sheet").style.setProperty("--shelf-bg",finish[1]);
   $("sheet").style.setProperty("--shelf-edge",finish[2]);
@@ -2291,7 +2297,7 @@ function gardenMenu(){
     <div class="jar-heading"><h2 id="garden-title"></h2><button class="primary" data-close>Back to jar</button></div>
     <button id="next-garden" class="ghost"><small>${card?"🌱 Earn a gift":"Explore"}</small>${next} →</button>
     <div class="menu-pair"><button class="ghost" id="shelf">Your shelf</button><button class="ghost" id="life">Life in the jar</button></div>
-    ${native?`<button class="ghost offer-row" id="store" aria-label="${full?"Full Game owned · Restore purchases":"Full Game · For grown-ups"}">${full?"Full Game owned · Restore purchases":"🔒 Full Game · For grown-ups"}</button>`:""}
+    ${native&&!temporaryReview?`<button class="ghost offer-row" id="store">${full?"Full Game owned · Restore purchases":"🔒 Full Game · View price"}</button>`:""}
     <div class="menu-pair"><button class="ghost" id="m-mix">Sound settings</button><button class="ghost" id="m-sound">${saveState.muted?"Unmute":"Mute"} all</button></div>
     <h3>View</h3>
     <div class="menu-pair"><button class="ghost" id="relax">Relax &amp; focus</button>
@@ -2310,7 +2316,15 @@ function gardenMenu(){
       <button class="ghost" id="haptics">Haptics · ${saveState.noBuzz?"off":"on"}</button>
       <button class="ghost" id="m-quality">Graphics · ${stage.post?"best":"fast"}</button>
       ${native?`<button class="ghost" id="privacy">Privacy · v${appVersion}</button>`:""}
-    </div></details>
+    </div>
+    ${native?`${!temporaryReview?`
+      ${!full?'<button class="ghost" id="settings-price">See Full Game price</button>':""}
+      <button class="ghost" id="restore">Restore purchases</button>`:""}
+      <h3>More games</h3>
+      <button class="text" data-game="snack-haul">Snack Haul</button>
+      <button class="text" data-game="snack-karts">Snack Karts</button>
+      <button class="text" data-game="tabletop-hole">Tabletop Hole</button>`:""}
+    </details>
     <button class="text" id="manage">Manage jar</button>`);
   $("garden-title").textContent=jar().name||world().name;
   $("sheet").scrollTop=menuScroll;
@@ -2319,7 +2333,13 @@ function gardenMenu(){
     menuFocus=b.id;menuScroll=$("sheet").scrollTop;settingsOpen=$("preferences").open;
   });
   $("next-garden").onclick=story()?showOrder:log.length?journal:layouts;
-  if(native){$("store").onclick=()=>post("store");$("privacy").onclick=()=>post("privacy");}
+  if(native){
+    if($("store"))$("store").onclick=()=>full?post("restore"):post("store","menu");
+    if($("settings-price"))$("settings-price").onclick=()=>post("store","settings");
+    if($("restore"))$("restore").onclick=()=>post("restore");
+    $("privacy").onclick=()=>post("privacy");
+    for(const link of $("preferences").querySelectorAll("[data-game]"))link.onclick=()=>post("more-game",link.dataset.game);
+  }
   if($("m-first"))$("m-first").onclick=$("first-jar").onclick;
   $("life").onclick=lifeMenu;
   $("shelf").onclick = shelf;
