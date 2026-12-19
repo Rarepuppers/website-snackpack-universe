@@ -6,6 +6,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
+const kitPreview = new URLSearchParams(location.search).get('kit') === '1';
 const lookDev = new URLSearchParams(location.search).get('baked') === '1';
 const TT = window.TT;
 const H = TT.HSTEP;
@@ -323,7 +324,7 @@ export class Diorama {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene();
     this.scene.background = PAL.sky.clone();
-    this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+    this.camera = new THREE.PerspectiveCamera(28, 1, kitPreview ? 1 : 0.1, 200);
     this.yaw = 0.32; this.zoom = 1; this.pitch = 0.86;
     this.target = new THREE.Vector3();
 
@@ -359,6 +360,13 @@ export class Diorama {
     this.puffs = []; this.flying = []; this.markers = [];
     this.time = 0;
     this.buildTrain();
+    if (kitPreview) {
+      import('./kit.js').then(m => m.loadKit()).then(kit => {
+        this.kit = kit;
+        if (!this.L) return;
+        this.setLayout(this.layout || {});
+      }).catch(error => console.warn('Using procedural track', error));
+    }
     this.resize();
   }
 
@@ -487,6 +495,7 @@ export class Diorama {
     const m = new THREE.Mesh(merge(parts), vertexMat);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
+    this.station = g;
     this.world.add(g);
   }
   buildDock(L) {
@@ -510,6 +519,7 @@ export class Diorama {
     g.add(m);
     this.dockRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.44, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
     this.dockRing.rotation.x = -Math.PI / 2; this.dockRing.position.set(d.x, top + 0.09, d.y);
+    this.dock = g;
     this.world.add(g, this.dockRing);
   }
   buildPickups(L) {
@@ -528,19 +538,45 @@ export class Diorama {
   }
 
   // ------------------------------------------------------------ pieces
+  fitTermini(joins) {
+    // Preserve the existing station and dock group transforms (+X forward).
+    for (const [group, name, cell, edge] of [
+      [this.station,'Station',this.L.start,1], [this.dock,'Dock',this.L.dock,3]
+    ]) {
+      const mask = joins[TT.key(cell.x,cell.y)] ? 1 << edge : 0;
+      if (group.userData.mask === mask) continue;
+      group.userData.mask = mask;
+      const mesh = group.children[0];
+      mesh.geometry.dispose();
+      mesh.geometry = this.kit.geometry(name,1,0,0,0,false,mask);
+      mesh.material = this.kit.material;
+    }
+  }
+  pieceShape(x, y, p, r, locked = false, mask = 0) {
+    return this.kit
+      ? this.kit.geometry(p,r,x,TT.cell(this.L,x,y).h * H,y,locked,mask)
+      : trackGeometry(this.L,x,y,p,r);
+  }
   setLayout(layout) {
+    this.layout = layout;
     const L = this.L, seen = new Set();
     const all = Object.assign({}, layout);
     for (const k in L.locked) all[k] = L.locked[k];
+    const joins = this.kit?.connections(L,all);
+    if (joins) this.fitTermini(joins);
     for (const k in all) {
       const pc = all[k]; if (!pc) continue;
-      const id = k + ':' + pc.p + pc.r; seen.add(k);
+      const placement = k + ':' + pc.p + pc.r;
+      const id = placement + (joins ? ':kit'+(joins[k] || 0) : '');
+      seen.add(k);
       const cur = this.pieceMeshes.get(k);
       if (cur && cur.userData.id === id) continue;
       if (cur) { this.trackGroup.remove(cur); cur.geometry.dispose(); }
       const [x, y] = k.split(',').map(Number);
-      const m = new THREE.Mesh(trackGeometry(L, x, y, pc.p, pc.r), vertexMat);
-      m.castShadow = !this.baked; m.receiveShadow = true; m.userData = { id, born: this.time, x, y };
+      const m = new THREE.Mesh(this.pieceShape(x,y,pc.p,pc.r,pc.locked,joins?.[k]), this.kit?.material || vertexMat);
+      m.castShadow = !this.baked; m.receiveShadow = true;
+      const born = cur?.userData.placement === placement ? cur.userData.born : this.time;
+      m.userData = { id, placement, born, x, y };
       this.trackGroup.add(m); this.pieceMeshes.set(k, m);
     }
     for (const [k, m] of this.pieceMeshes) if (!seen.has(k)) { this.trackGroup.remove(m); m.geometry.dispose(); this.pieceMeshes.delete(k); }
@@ -549,8 +585,8 @@ export class Diorama {
   setGhostPiece(x, y, p, r, ok) {
     if (this.ghost) { this.scene.remove(this.ghost); this.ghost.geometry.dispose(); this.ghost = null; }
     if (p == null) return;
-    const g = trackGeometry(this.L, x, y, p, r);
-    this.ghost = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ok ? '#ffffff' : '#ff6b5a', transparent: true, opacity: 0.55, depthWrite: false }));
+    const g = this.pieceShape(x,y,p,r);
+    this.ghost = new THREE.Mesh(g, this.kit?.ghost(ok) || new THREE.MeshBasicMaterial({ color: ok ? '#ffffff' : '#ff6b5a', transparent: true, opacity: 0.55, depthWrite: false }));
     this.ghost.position.y = 0.06;
     this.scene.add(this.ghost);
   }
@@ -558,7 +594,7 @@ export class Diorama {
   setHint(cell) {
     if (this.hint) { this.scene.remove(this.hint); this.hint = null; }
     if (!cell) return;
-    const g = trackGeometry(this.L, cell.x, cell.y, cell.p, cell.r);
+    const g = this.pieceShape(cell.x,cell.y,cell.p,cell.r);
     this.hint = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.6, depthWrite: false }));
     this.hint.position.y = 0.03;
     this.scene.add(this.hint);
@@ -592,7 +628,7 @@ export class Diorama {
   // ------------------------------------------------------------ train
   // Batch rigid painted parts only. Cargo and flag keep their independent pivots.
   batchPaint(group, coat = false) {
-    if (!lookDev) return;
+    if (!lookDev && !kitPreview) return;
     const parts = group.children.map(m => {
       m.updateMatrix();
       return solid(m.geometry.applyMatrix4(m.matrix), m.material.color);
