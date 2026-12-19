@@ -87,9 +87,9 @@
     "play": "zooworld",
     "apple": null,
     "image": "assets/feature-graphic-1024-500.webp",
-    "pitch": "Hear animal calls and take on Keeper Adventures.",
-    "free": "Meet 39 animals across four areas and try five adventures.",
-    "extra": "Explore the full zoo and all 13 adventures."
+    "pitch": "Match calls to photos and follow a wildlife trail.",
+    "free": "Meet 60 animals free and earn eight more in the Field Journal.",
+    "extra": "Open all 150 animals, 14 habitats, 17 games, 24 books and 17 Keeper Adventures."
   },
   {
     "slug": "whos-hiding",
