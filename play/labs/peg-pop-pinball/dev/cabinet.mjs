@@ -43,6 +43,7 @@ try{
  await page.evaluate(()=>__pp.S.world.events.push({type:'rush-end'}));
  await page.waitForSelector('#result:not([hidden])');
  assert.match(await page.innerText('#star-rules'),/Stamp earned/);
+ assert.doesNotMatch(await page.textContent('#star-rules'),/★ Stamp earned/);
  await snap('stamp');
  await click('result-cards');
  await page.evaluate(()=>PegPopHost.back());
@@ -55,6 +56,20 @@ try{
  await page.evaluate(()=>PegPopHost.updateAccess(true));
  await click('go-endless');await page.evaluate(()=>PegPopHost.updateAccess(false));
  assert(await page.isVisible('#home'));
+ // Retained boss stars cannot replace current ownership on the results screen.
+ for(const owned of [false,true]){
+   await page.evaluate(owned=>{
+     PegPopHost.updateAccess(owned);
+     const {save,STAGES,startStage,S}=__pp;
+     for(const id of ['bh-11','hh-12','cr-12'])save.stages[id]={stars:1,best:1};
+     startStage(STAGES.find(st=>st.id==='bh-12'),'campaign');
+     S.world.events.push({type:'rush-end'});
+   },owned);
+   await page.waitForSelector('#result:not([hidden])');
+   assert.equal((await page.innerText('#star-rules')).includes('Cellar is open'),owned);
+   assert.equal(await page.evaluate(()=>!!__pp.save.seen.cellar),owned);
+   await click('to-menu');await click('world-back');
+ }
  assert.deepEqual(errors,[]); await page.close();
  console.log(width, 'cabinet, mixed lock, revocation, challenge, stamp, Back, coach and mirror passed');
  }

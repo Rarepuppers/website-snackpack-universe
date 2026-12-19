@@ -90,7 +90,6 @@ const ALL = host ? host.review === true : qs.has('all');
 const starsOf = (id) => save.stages[id]?.stars || 0;
 const access = () => accessFor(save, fullGame, ALL);
 const worldById = (id) => WORLDS.find((w) => w.id === id);
-const bossesBeaten = () => !access().missing.length;
 const stageOpen = st => access().board(st).open;
 const hostOpen = id => access().host(id).open;
 const ballOpen = id => access().ball(id).open;
@@ -651,13 +650,13 @@ function finishStage() {
         [`Score · ${run.score.toLocaleString()} / ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
         [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
-      if (stamp) rules.innerHTML += '<li class="ok">★ Stamp earned · ' + stamp.title + '</li>';
+      if (stamp) rules.innerHTML += '<li class="ok">Stamp earned · ' + stamp.title + '</li>';
       else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
       if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
       $('next').hidden = !won || !nxt;
       $('next').textContent = 'Next stage';
-      if (won && S.stage.boss && S.stage.world !== 'cellar' && bossesBeaten() && !save.seen.cellar) {
+      if (won && S.stage.boss && S.stage.world !== 'cellar' && !ALL && access().world(worldById('cellar')).open && !save.seen.cellar) {
         save.seen.cellar = true;
         persist();
         rules.innerHTML += '<li class="ok">The Crumb Cellar is open!</li>';
