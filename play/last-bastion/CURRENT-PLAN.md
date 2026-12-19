@@ -26,7 +26,9 @@ Keep Phaser 4, combat geometry, guest and account saves, Daily rules, Expedition
 - The low effects path uses the original compact contact sheet. New impact bursts share a pool capped at twelve. No save schema, equipment rules or simulation balance changes.
 - Local checks passed. 1,969 unit tests, 26 published outputs matching source, 90 smoke routes, 462 local references with none missing and 87 browser journeys including Daily, Expedition, save recovery and controller navigation. Verified all eight sectors, low effects, four inspection poses, the Tier V transformation, 72 Legends and a 246-file local service worker cache.
 - Headless Chromium on the 63-enemy fixture measured 23.33 ms p95 at native 1080p and 81.65 ms at native 4K. With the 540p combat cap both windows measured 16.67 ms. Native 4K remains a performance risk. Check on a physical GPU and controller during playtesting. Authenticated production account sync was not exercised with real player data.
-- Release gate for main is a successful Pages deployment and a fresh public browser loading the Reforged cache, artwork and Legends. The release identifier is `2026-12-19-reforged-1`.
+- Published game commit `99f8bf73` on main. [Pages deployment](https://github.com/Rarepuppers/website-snackpack-universe/actions/runs/50458563916) succeeded. A fresh public Chromium session confirmed the pilot, weapon and specialist sheets, 72 Legends and 246 cached files. Scout practice opened in 2.64 seconds and Quick Drop in 3.33 seconds on one guest run each. The release identifier is `2026-12-19-reforged-1`.
+
+- GitHub passed game, desktop, integrity and visual checks. Its first browser run timed out during two cold starts. Scout passed on retry while the linked-save start event still exceeded five seconds. The two journeys now wait for combat readiness before asserting the practice control and single start event. The original assertion timeouts remain in place.
 
 ### Reproduction
 

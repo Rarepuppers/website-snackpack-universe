@@ -2133,6 +2133,8 @@ test("siege home and combat render with linked guest-safe saves", async ({ page 
   await page.getByLabel("Hero",{exact:true}).waitFor();
   await page.screenshot({path:info.outputPath("hero.png")});
   await page.getByRole("button",{name:/Deploy/i}).click();
+  // Start reporting is emitted by the combat scene after the art has loaded.
+  await page.waitForFunction(() => window.__combatAccessibilityAudit);
   await expect.poll(() => events).toEqual(["last-bastion"]);
   await page.goto("/play/last-bastion/?screen=game&theme=bastion-standard");
   await page.waitForFunction(() => window.__combatAccessibilityAudit);
@@ -2241,6 +2243,7 @@ test("Hangar lets a guest practise Scout without recording a result", async ({pa
   const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem("last-bastion-save") || "{}").progress?.runsFinished ?? 0);
   const initial = await progress();
   await bay.getByRole("button",{name:/Practice/}).click();
+  await page.waitForFunction(() => window.__combatAccessibilityAudit);
   await expect(page.getByRole("button",{name:/Exit to hangar/})).toBeVisible();
   await expect(page).toHaveURL(/practice=1&hero=scout/);
   await page.getByRole("button",{name:/Exit to hangar/}).click();
