@@ -52,6 +52,8 @@ for (const [id, books] of Object.entries(appearances)) {
 // Fern is a game host with a public Snackverse entry.
 castByBook.set("the-littlest-christmas-jar", [{ id: "fern", role: "lead", href: "/snackverse/#fern" }]);
 castNames.set("fern", "Fern");
+castByBook.set("panda-cake-and-the-christmas-cookie-mix-up", [{ id: "panda-cake", role: "lead" }, { id: "hop-tart", role: "support" }]);
+castByBook.set("the-little-lantern-that-stayed-awake", [{ id: "hop-tart", role: "lead" }, { id: "panda-cake", role: "support" }]);
 
 for (const [slug, event] of publishedOriginals(new URL("../", import.meta.url))) {
   if ((event === "christmas" || event === "thanksgiving") && !castByBook.has(slug)) {
@@ -157,6 +159,8 @@ const SHELF = [
   ...releasedEventBooks(),
   { slug: "tap-pip", group: "stage-1", age: [4, 5], added: "2026-12-06", title: "Tap, Pip!", eyebrow: "Stage 1 · first six sounds · 6 pages", blurb: "Nan and Pip make a quiet rhythm on a tin. Every story word uses only s, a, t, p, i and n.", cover: "pages/cover", ext: "jpg", alt: "Nan and Pip sit around a little silver tin on a patchwork cushion.", w: 1024, h: 1536 },
   { slug: "pip-and-the-red-hat", group: "stage-2", nextPhonics: "bug-in-a-cup", age: [4, 5], added: "2026-12-06", title: "Pip and the Red Hat", eyebrow: "Stage 2 · Christmas first reader · 8 pages", blurb: "Where did Pip’s red hat go? Practise short e and short a as Pip and Nan follow the clues.", cover: "pages/cover", ext: "jpg", alt: "Pip holds a red hat beside Nan and a green tin.", w: 640, h: 960 },
+  {"slug":"panda-cake-and-the-christmas-cookie-mix-up","group":"christmas","kind":"maths","age":[5,6],"added":"2026-12-19","title":"Panda-Cake and the Christmas Cookie Mix-Up","eyebrow":"Christmas · Interactive maths · 10 pages","blurb":"A gust has mixed up the bakery’s orders. Count the stars, spot a pattern and share the cookies before the sledge sets off.","cover":"pages/cover","ext":"jpg","alt":"Panda-Cake and Hop-Tart balance a teetering stack of Christmas boxes among flying star cookies.","w":1024,"h":1280,"seasonalRelease":true},
+  {"slug":"the-little-lantern-that-stayed-awake","group":"christmas","age":[4,7],"added":"2026-12-19","title":"The Little Lantern That Stayed Awake","eyebrow":"Christmas Eve · Read-aloud · 14 pages","blurb":"Hop-Tart knows the way home. But now the snow has covered every footprint, and the little lantern can only shine as far as the first snowdrift.","cover":"pages/cover","ext":"jpg","alt":"Panda-Cake and Hop-Tart look up at a little golden lantern on a snowy fir branch.","w":1024,"h":1280,"seasonalRelease":true},
   {"slug": "the-littlest-christmas-jar", "group": "christmas", "age": [3, 5], "added": "2026-12-19", "title": "The Littlest Christmas Jar", "eyebrow": "Christmas · Interactive · 12 pages", "blurb": "The Christmas tree is a whole hill away. Can Fern fit a celebration for Snail on the windowsill? Help plant a tiny fir, find three decorations and wake the fireflies.", "cover": "pages/cover", "ext": "jpg", "alt": "The Littlest Christmas Jar. Fern the green frog and a snail sit beside a glowing fir in a round jar.", "w": 1254, "h": 1254, "seasonalRelease": true, "interactive": "jar"},
 ];
 
@@ -170,7 +174,7 @@ function card(b, i) {
   const pages = (bookHtml.match(/<article class="story-page-card"/g) || []).length;
   const schema = [...bookHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(x => x['@type'] === 'Book');
   const topic = b.group === 'numbers' ? String(schema?.about || '').replace(/<[^>]*>/g,'') : '';
-  return `<a class="read-library-card" href="./${b.slug}/" data-search="${escape(`${b.title} ${b.eyebrow} ${b.blurb} ${topic}`)}" data-pages="${pages}" data-kind="${KIND[b.group]}" data-age="${b.age[0]}-${b.age[1]}" data-added="${b.added ?? ""}"><picture>${sourceTag(path.join(ROOT, "read", b.slug, `${b.cover}.webp`), src, "hub")}<img src="${src}.${b.ext}" alt="${b.alt}" width="${b.w}" height="${b.h}"${i > 2 ? " loading=\"lazy\"" : ""}></picture><div><span class="eyebrow">${b.eyebrow}</span><h3>${plainTitle(b.title)}</h3>${topic ? `<span class="read-topic">${escape(topic)}</span>` : ""}<span class="read-saved-label" data-saved-label>Saved status unavailable</span><p>${b.blurb}</p><span class="btn btn-primary">Read the story</span></div></a>`;
+  return `<a class="read-library-card" href="./${b.slug}/" data-search="${escape(`${b.title} ${b.eyebrow} ${b.blurb} ${topic}`)}" data-pages="${pages}" data-kind="${b.kind ?? KIND[b.group]}" data-age="${b.age[0]}-${b.age[1]}" data-added="${b.added ?? ""}"><picture>${sourceTag(path.join(ROOT, "read", b.slug, `${b.cover}.webp`), src, "hub")}<img src="${src}.${b.ext}" alt="${b.alt}" width="${b.w}" height="${b.h}"${i > 2 ? " loading=\"lazy\"" : ""}></picture><div><span class="eyebrow">${b.eyebrow}</span><h3>${plainTitle(b.title)}</h3>${topic ? `<span class="read-topic">${escape(topic)}</span>` : ""}<span class="read-saved-label" data-saved-label>Saved status unavailable</span><p>${b.blurb}</p><span class="btn btn-primary">Read the story</span></div></a>`;
 }
 
 // Stage shortcuts (a 13-book shelf is a long scroll on a phone) and the
@@ -395,7 +399,7 @@ function bookSchema(html, b, rel) {
   const m = html.match(BOOK_RE);
   if (!m) throw new Error(`${rel}: no one-line Book JSON-LD to enrich`);
   const book = JSON.parse(m[1]);
-  const kind = KIND[b.group];
+  const kind = b.kind ?? KIND[b.group];
   const pages = (html.match(/<article class="story-page-card"/g) || []).length;
   if (!pages) throw new Error(`${rel}: no story pages counted`);
   const levels = [];
