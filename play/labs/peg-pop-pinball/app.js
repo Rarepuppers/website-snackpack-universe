@@ -153,6 +153,7 @@ function input() {
 
 const OVERLAYS = ['home', 'world', 'kit', 'settings', 'paused', 'result', 'locked'];
 function show(id) {
+  if ($('guide').open) $('guide').close();
   audio.pause(id === 'paused');
   if (id === 'home' || id === 'world') audio.playMusic('menu');
   for (const o of OVERLAYS) $(o).hidden = o !== id;
@@ -330,6 +331,19 @@ function pause() {
   S.keys.left = S.keys.right = false;
   show('paused');
 }
+const guide = $('guide');
+for (const id of ['learn-home', 'learn-pause']) {
+  $(id).addEventListener('click', () => {
+    $('guide-practice').hidden = S.screen === 'paused';
+    guide.showModal();
+    guide.scrollTop = 0;
+  });
+}
+$('guide-back').addEventListener('click', () => guide.close());
+$('guide-practice').addEventListener('click', () => {
+  guide.close();
+  $('go-practice').click();
+});
 $('pause').addEventListener('click', pause);
 $('resume').addEventListener('click', resume);
 $('restart').addEventListener('click', () => restart());
@@ -666,7 +680,7 @@ function handleFx(fx) {
         if (paddle) R.pulse('save', paddle.pivot.x, paddle.pivot.y);
         break;
       }
-      case 'saves-out': if (!w.rush) hint('Both flippers out until next ball', 1600); break;
+      case 'saves-out': if (!w.rush) hint('No saves left. Both flippers return next ball.', 2400); break;
       case 'pop':
         f.ids.forEach((id, i) => {
           const p = w.pegs[id];
@@ -755,8 +769,10 @@ function updateHud(force) {
     $('gold-bar').style.width = `${(100 * run.goldDone) / run.goldTotal}%`;
   });
   set('flips', `${run.savesLeft}/${run.nudgesLeft}/${S.world.flippersDown}/${S.world.phase}`, () => {
-    const live = S.world.phase === 'shot' && !S.world.rush;
-    $('flips').innerHTML = Array.from({ length: run.saves }, (_, i) => `<i class="${live && i >= run.savesLeft ? 'spent' : ''}"></i>`).join('')
+    const live = S.world.phase === 'shot';
+    const left = live ? (S.world.flippersDown ? 0 : run.savesLeft) : run.saves;
+    $('flips').setAttribute('aria-label', left + ' shared saves, ' + run.nudgesLeft + ' nudges');
+    $('flips').innerHTML = Array.from({ length: run.saves }, (_, i) => `<i class="${i >= left ? 'spent' : ''}"></i>`).join('')
       + `<span class="nudge">Nudge ${run.nudgesLeft}</span>`;
   });
 }
@@ -809,6 +825,7 @@ canvas.addEventListener('pointercancel', endPointer);
 const LEFT_KEYS = ['ArrowLeft', 'KeyZ', 'ShiftLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyM', 'ShiftRight', 'KeyL', 'Slash'];
 addEventListener('keydown', (e) => {
+  if (guide.open) return;
   if (S.screen !== 'play' || e.repeat) {
     if (e.code === 'Escape' && S.screen === 'paused') $('resume').click();
     return;
@@ -855,6 +872,7 @@ if (host) {
   };
   // Android back: close a sheet, pause play, or go up one screen.
   host.back = () => {
+    if (guide.open) { guide.close(); return; }
     if (S.screen === 'play') pause();
     else if (S.screen === 'paused') resume();
     else if (S.screen === 'result') leaveStage();
@@ -920,8 +938,9 @@ function frame(now) {
       if (k > 1.5) { S.slowmo = null; S.timeScale = 1; R.setZoom(0); }
     }
 
+    const controls = input();
     if (S.hitStop > 0) S.hitStop -= dt;
-    else advance(w, input(), dt * SPEED, S.timeScale);
+    else advance(w, controls, dt * SPEED, S.timeScale);
 
     const fx = applyEvents(S.run, w, drainEvents(w));
     if (fx.length) handleFx(fx);
@@ -934,7 +953,15 @@ function frame(now) {
     }
     if (w.phase !== 'aim') S.guideDirty = true;
     w.aim = S.aim;
-    $('touch-hint').hidden = w.phase !== 'shot' || w.rush || save.shots > 12;
+    // Visual cues only. The canvas still owns each entire half, including nudges.
+    const pads = S.screen === 'play' && w.phase === 'shot' && !w.flippersDown && !w.rush && !S.slowmo;
+    const hideNudge = save.shots > 12 || !S.run.nudgesLeft;
+    if ($('nudge-tip').hidden !== hideNudge) $('nudge-tip').hidden = hideNudge;
+    if ($('touch-hint').hidden === pads) $('touch-hint').hidden = !pads;
+    if (pads) {
+      $('pad-left').classList.toggle('pressed', controls.left);
+      $('pad-right').classList.toggle('pressed', controls.right);
+    }
     R.render(w, dt, { aim: S.aim, guide: w.phase === 'aim' && !S.run.outcome ? S.guide : null });
   } else if (w) {
     // Menus and pause: the tray idles behind the card (moving parts keep moving).

@@ -25,14 +25,18 @@
   <div class="hud-row small">
     <div class="balls" id="balls" aria-label="Balls left"></div>
     <div class="gold" aria-label="Gold pegs left"><span class="gold-dot"></span><b id="gold">0</b><div class="bar"><i id="gold-bar"></i></div></div>
-    <div class="flips" id="flips" aria-label="Flips and nudges left this ball"></div>
+    <div class="flips" id="flips" aria-label="Shared saves and nudges left this ball"></div>
   </div>
   <div class="power-chip" id="power-chip"></div>
 </div>
 <div class="hint" id="hint" role="status" aria-live="polite"></div>
 <div class="banner" id="banner" aria-live="polite"></div>
 <div class="floaters" id="floaters" aria-hidden="true"></div>
-<div class="touch-hint" id="touch-hint" hidden><span>◀ tap to flip</span><span>swipe ↑ to nudge</span><span>tap to flip ▶</span></div>
+<div class="touch-hint" id="touch-hint" hidden aria-hidden="true">
+  <span class="pad" id="pad-left"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M11 23C0 25-2 9 9 8L34 4Q41 4 37 11Z" fill="currentColor"/><circle cx="9" cy="15.5" r="3.5" fill="#75351e"/><path d="M25 3l5 1-2 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Flip</span>
+  <span id="nudge-tip">Swipe ↑ to nudge</span>
+  <span class="pad" id="pad-right">Flip<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M11 23C0 25-2 9 9 8L34 4Q41 4 37 11Z" fill="currentColor"/><circle cx="9" cy="15.5" r="3.5" fill="#75351e"/><path d="M25 3l5 1-2 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+</div>
 <div class="fps" id="fps" hidden></div>
 
 <section class="overlay" id="home">
@@ -44,7 +48,10 @@
     <div class="modes">
       <button class="mode" id="go-daily"><b>Daily Board</b><small id="daily-sub">A new board every day</small></button>
       <button class="mode" id="go-endless"><b>Endless Rush</b><small id="endless-sub">Clear boards for a high score</small></button>
-      <button class="mode" id="go-practice"><b>Practice</b><small>Endless balls on First Batch</small></button>
+      <div class="practice-row">
+        <button class="mode" id="go-practice"><b>Practice</b><small>Endless balls</small></button>
+        <button id="learn-home">How to play</button>
+      </div>
     </div>
     <div class="menu-foot">
       <button class="ghost" id="go-kit">Hosts &amp; balls</button>
@@ -99,6 +106,7 @@
 <section class="overlay" id="paused" hidden>
   <div class="card">
     <h2>Paused</h2>
+    <button class="ghost" id="learn-pause">How to play</button>
     <div class="btns">
       <button id="resume">Resume</button>
       <button class="ghost" id="restart">Restart</button>
@@ -106,6 +114,22 @@
     </div>
   </div>
 </section>
+
+<dialog id="guide" class="card" aria-labelledby="guide-title">
+  <p class="kicker">Peg Pop Pinball</p>
+  <h2 id="guide-title">How to play</h2>
+  <ol>
+    <li><svg viewBox="0 0 72 56" aria-hidden="true"><circle cx="18" cy="12" r="8" fill="#fff7e4"/><path d="M25 17L49 35" stroke="#fff" stroke-width="3" stroke-dasharray="3 4"/><circle cx="55" cy="40" r="10" fill="#ffb323" stroke="#ffe798" stroke-width="3"/><circle cx="52" cy="37" r="3" fill="white"/></svg>
+      <div><b>Aim for gold</b>Drag to aim, then lift to shoot. Clear every gold peg to win.</div></li>
+    <li><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M36 5V51" stroke="#fffb" stroke-dasharray="3 3"/><path d="M10 41L27 30M62 41L45 30" stroke="#ffcb78" stroke-linecap="round" stroke-width="9"/><path d="M14 30V13M7 20L14 13L21 20M58 30V13M51 20L58 13L65 20" fill="none" stroke="white" stroke-width="3"/></svg>
+      <div><b>Tap either half</b>Tap anywhere on the left or right to flip that side. Use two fingers for both.</div></li>
+    <li><svg viewBox="0 0 72 56" aria-hidden="true"><g stroke="#ffcf73" stroke-width="9" stroke-linecap="round"><path d="M10 26H20M31 26H41"/><path opacity=".25" d="M52 26H62"/></g></svg>
+      <div><b>Three shared saves per ball</b>Only a strike on the main ball costs a save. Empty taps and resting bounces are free. At zero, both flippers fold away until the next ball.</div></li>
+    <li><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M35 32V9M26 18L35 9L44 18" fill="none" stroke="white" stroke-width="3"/><rect x="14" y="32" width="44" height="21" rx="10" fill="#ffe29a"/><text x="36" y="48" text-anchor="middle" font-size="16" font-weight="900" fill="#68371e">×5</text></svg>
+      <div><b>Nudge into Snack Rush</b>Swipe up to nudge. You get two nudges per ball. After the last gold peg, flippers fold away. Aim for the ×5 basket!</div></li>
+  </ol>
+  <div class="btns"><button id="guide-practice">Try Practice</button><button class="ghost" id="guide-back">Back</button></div>
+</dialog>
 
 <section class="overlay" id="result" hidden>
   <div class="card">
