@@ -161,6 +161,31 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   key.position.set(-3.2, 7, -2.5);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
+  // Only step down when two consecutive foreground windows miss the 60 Hz budget.
+  // Keep the HUD at native resolution and never resize a live recording.
+  let seconds = 0, frames = 0, slowWindows = 0, level = 0;
+  function trackFrame(elapsed, eligible) {
+    if (quality === 'low' || level === 2) return;
+    if (!eligible || elapsed <= 0 || elapsed > 0.1) {
+      seconds = frames = slowWindows = 0;
+      return;
+    }
+    seconds += elapsed;
+    frames++;
+    if (seconds < 1.5) return;
+    slowWindows = frames / seconds < 57 ? slowWindows + 1 : 0;
+    seconds = frames = 0;
+    if (slowWindows < 2) return;
+    slowWindows = 0;
+    if (level === 0) {
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+    }
+    level++;
+    const next = Math.min(dpr, level === 1 ? 1.75 : 1.35);
+    if (next < renderer.getPixelRatio()) renderer.setPixelRatio(next);
+  }
   key.shadow.camera.left = -3.4; key.shadow.camera.right = 3.4;
   key.shadow.camera.top = 5.4; key.shadow.camera.bottom = -5.4;
   key.shadow.camera.near = 1; key.shadow.camera.far = 16;
@@ -1451,7 +1476,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   }
 
   return {
-    renderer, scene, camera, fit, render, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
+    renderer, scene, camera, fit, render, trackFrame, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
     flash(id, x, y) {
       const a = anim.get(id);
       if (a) a.flash = 0.16;

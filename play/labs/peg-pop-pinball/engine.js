@@ -833,7 +833,7 @@ export function drainEvents(world) {
 /**
  * Aim guide: trace a ghost ball from the launcher, through its first peg (or
  * bumper) contact and one bounce after it. Uses the real solver on a throwaway
- * copy, so the preview can never disagree with the shot.
+ * copy. Stop at the first random vent launch. Host effects can change the live shot.
  */
 export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
   const ghost = {
@@ -845,21 +845,39 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     events: [],
     phase: 'aim',
     flippersDown: true,
-    vents: [],                 // a vent throws the ball at random: the guide stops there
   };
   fire(ghost, angle);
   const pts = [];
   let hits = 0;
   let firstHit = -1;
-  const shapes = buildShapes(ghost);
+  let shapes = buildShapes(ghost);
+  let moving = shapes.filter(s => s.peg?.move);
   for (let i = 0; i < maxTime / DT; i += 1) {
     const b = ghost.balls[0];
     if (!b) break;
+    ghost.time += DT;
+    // buildShapes copies coordinates. Updating the peg alone leaves a frozen collider.
+    for (const shape of moving) {
+      const p = shape.peg;
+      placeMovingPeg(p, ghost);
+      if (shape.type === 'circle') { shape.x = p.x; shape.y = p.y; }
+      else Object.assign(shape, pegShape(p, shape.e));
+    }
+    for (const d of ghost.doors) {
+      const open = (ghost.time + (d.phase || 0)) % d.period < d.openFor;
+      if (open !== d.open) {
+        d.open = open;
+        shapes = buildShapes(ghost);
+        moving = shapes.filter(s => s.peg?.move);
+      }
+    }
     const before = ghost.events.length;
     integrateBall(ghost, b, shapes, DT);
+    for (const m of ghost.movers) resolveMover(ghost, b, m, DT);
     stepGimmicks(ghost, b, DT);
-    if (i % 6 === 0) pts.push({ x: b.x, y: b.y });
+    if (i % 6 === 0) pts.push({ x: b.x, y: b.y, time: ghost.time });
     const evs = ghost.events.slice(before);
+    if (evs.some(e => e.type === 'vent')) break;
     if (evs.some((e) => e.type === 'peg' || e.type === 'peg-rehit' || e.type === 'bumper' || e.type === 'crack')) {
       hits += 1;
       if (firstHit < 0) firstHit = pts.length;
@@ -868,4 +886,17 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     if (b.y > FLIP_ZONE_Y) break;
   }
   return { pts, firstHit };
+}
+
+// QA aim scoring uses the same time and position as the guide, without moving live pegs.
+export function guidePasses(world, peg, pts) {
+  const target = peg.move ? { ...peg } : peg;
+  const clock = { movers: world.movers, time: world.time };
+  return pts.some(q => {
+    if (target.move) {
+      clock.time = q.time;
+      placeMovingPeg(target, clock);
+    }
+    return Math.hypot(q.x - target.x, q.y - target.y) < 24;
+  });
 }

@@ -12,7 +12,7 @@
  * the privacy link, the purchase sheet and clip sharing.
  */
 
-import { createWorld, advance, drainEvents, tracePath, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
+import { createWorld, advance, drainEvents, tracePath, guidePasses, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
 import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, BALL_STARS, COMBO_BONUS } from './rules.js';
 import { STAGES, WORLDS, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
 import { createRenderer } from './render3d.js';
@@ -897,6 +897,7 @@ function frame(now) {
   }
 
   const w = S.world;
+  R.trackFrame(elapsed, S.screen === 'play' && !document.hidden && !clip.rec && !S.slowmo);
   if (w && S.screen === 'play') {
     if (S.aimKey && w.phase === 'aim') {
       S.aim = Math.max(LAUNCH.minAngle, Math.min(LAUNCH.maxAngle, S.aim + S.aimKey * dt * 0.9));
@@ -974,7 +975,7 @@ window.__pp = {
       const a = LAUNCH.minAngle + ((LAUNCH.maxAngle - LAUNCH.minAngle) * i) / 30;
       const { pts } = tracePath(w, a, { afterHits: 3, maxTime: 1.8 });
       let sc = Math.random() * 0.5;
-      for (const p of w.pegs) if (p.state === 'idle' && pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 24)) sc += p.kind === 'gold' ? 10 : 1;
+      for (const p of w.pegs) if (p.state === 'idle' && guidePasses(w, p, pts)) sc += p.kind === 'gold' ? 10 : 1;
       if (sc > bestS) { bestS = sc; best = a; }
     }
     return best;

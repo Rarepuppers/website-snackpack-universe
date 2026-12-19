@@ -17,7 +17,7 @@
  * band for a good human, the random bot a lower band.
  */
 
-import { createWorld, step, drainEvents, tracePath, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
+import { createWorld, step, drainEvents, tracePath, guidePasses, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
 import { createRun, takeShot, applyEvents, beginRush, HOSTS } from '../rules.js';
 import { STAGES, dailyStage, PRACTICE } from '../stages.js';
 
@@ -42,7 +42,7 @@ function chooseAim(world, rand, bot) {
     let s = 0;
     for (const p of world.pegs) {
       if (p.state !== 'idle') continue;
-      const near = pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 24);
+      const near = guidePasses(world, p, pts);
       if (near) s += p.kind === 'gold' ? 10 : p.kind === 'green' ? 4 : 1;
     }
     s += rand() * 0.5;
