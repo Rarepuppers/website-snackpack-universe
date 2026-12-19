@@ -261,7 +261,7 @@ const BAKERY = [
   make('bakery', 1, 'First Batch', 'Drag to aim, let go to drop. Light every gold peg.', 101, () => ({
     points: grid(7, 9, 70, 430, 170, 600), gold: 10,
   }), { balls: 7 }),
-  make('bakery', 2, 'Cookie Rings', 'When the ball falls low, flip it back up. Each ball has 3 flips.', 202, () => ({
+  make('bakery', 2, 'Cookie Rings', 'Tap either side to flip. Both paddles share three saves per ball.', 202, () => ({
     points: [
       ...ring(150, 290, 70, 10), { x: 150, y: 290 },
       ...ring(350, 290, 70, 10), { x: 350, y: 290 },

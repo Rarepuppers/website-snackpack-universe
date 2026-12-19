@@ -41,22 +41,26 @@
 
 <section class="overlay" id="home">
   <div class="card home-card">
-    <p class="kicker">SnackPack Studios</p>
-    <h1>Peg Pop <span>Pinball</span></h1>
-    <p class="sub" id="home-stars"></p>
+    <header class="marquee"><p class="kicker">SnackPack Studios</p>
+      <h1>Peg Pop <span>Pinball</span></h1>
+    </header>
+    <div class="tally"><b id="home-stars"></b><span id="reward"></span></div>
+    <button id="continue"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M7 4L20 12L7 20Z"/></svg><span id="continue-text"></span></button>
+    <button id="go-full" hidden><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 8L7 12L12 5L17 12L21 8L19 18H5ZM6 21H18"/></svg><b>Unlock Full Game</b><small id="offer-price">One-time purchase</small></button>
     <div class="worlds" id="worlds"></div>
     <div class="modes">
-      <button class="mode" id="go-daily"><b>Daily Board</b><small id="daily-sub">A new board every day</small></button>
-      <button class="mode" id="go-endless"><b>Endless Rush</b><small id="endless-sub">Clear boards for a high score</small></button>
+      <button class="mode" id="go-daily"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M9 15L11 17L15 13"/></svg><b>Daily Board</b><small id="daily-sub">A new board every day</small></button>
+      <button class="mode" id="go-endless"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 12C5 1 0 8 2 14C4 20 9 16 12 12C19 1 24 8 22 14C20 20 15 16 12 12Z"/></svg><b>Endless Rush</b><small id="endless-sub">Clear boards for a high score</small></button>
       <div class="practice-row">
-        <button class="mode" id="go-practice"><b>Practice</b><small>Endless balls</small></button>
-        <button id="learn-home">How to play</button>
+        <button class="mode" id="go-practice"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12L21 3"/></svg><b>Practice</b><small>Endless balls</small></button>
+        <button id="learn-home"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>How to play</button>
       </div>
     </div>
+    <button id="go-cards" hidden><i class="local" data-face="bix1"></i><b>Bix’s challenges</b><small id="stamp-count"></small></button>
     <div class="menu-foot">
-      <button class="ghost" id="go-kit">Hosts &amp; balls</button>
-      <button class="ghost" id="go-settings">Settings</button>
-      <button class="ghost" id="go-full" hidden>Full Game</button>
+      <button class="ghost" id="go-kit"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M9 3a4 4 0 1 0 .1 0M2 20v-2q0-5 7-5q3 0 4 1M18 13a4 4 0 1 0 .1 0"/></svg>Hosts &amp; balls</button>
+      <button class="ghost" id="go-settings"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 7H9M15 7H21M3 17H5M11 17H21M12 4a3 3 0 1 0 .1 0M8 14a3 3 0 1 0 .1 0"/></svg>Settings</button>
+
     </div>
     <p class="web-foot" id="web-foot"><a href="/play/">More games</a></p>
   </div>
@@ -71,6 +75,14 @@
   </div>
 </section>
 
+<section class="overlay" id="challenges" hidden>
+  <div class="card">
+    <div class="card-top"><button class="back" id="cards-back" aria-label="Back">‹</button><p class="kicker">Bakery Hills · Bonus play</p></div>
+    <div class="coach"><i class="local" data-face="bix0"></i><div><h2>Bix Bounce</h2><b>Can you fill my record book?</b></div></div>
+    <p class="sub">Clear a board once, then replay for its stamp. Your stars are safe.</p>
+    <div id="card-list"></div>
+  </div>
+</section>
 <section class="overlay" id="kit" hidden>
   <div class="card">
     <div class="card-top"><button class="back" id="kit-back" aria-label="Back">‹</button><p class="kicker">Hosts &amp; balls</p></div>
@@ -86,15 +98,22 @@
   <div class="card">
     <div class="card-top"><button class="back" id="settings-back" aria-label="Back">‹</button><p class="kicker">Settings</p></div>
     <h2>Settings</h2>
+    <h3>Sound</h3>
     <div class="toggles">
       <button class="toggle" id="set-sound"></button>
       <button class="toggle" id="set-music"></button>
+    </div>
+    <h3>Play</h3>
+    <div class="toggles">
       <button class="toggle" id="set-haptics"></button>
       <button class="toggle" id="set-assist"></button>
+      <button class="toggle" id="set-tips"></button>
       <button class="toggle" id="set-quality"></button>
     </div>
-    <p class="fine">Assist shows a longer aim line and keeps the Snack Rush baskets still. Stars still count.</p>
+    <p class="fine">Graphics changes apply on restart. Assist shows a longer aim line and keeps the Snack Rush baskets still. Stars still count.</p>
+    <h3>Game</h3>
     <div class="btns">
+      <button class="ghost" id="set-guide">How to play</button>
       <button class="ghost" id="set-full" hidden>Full Game · Restore Purchases</button>
       <button class="ghost" id="set-privacy" hidden>Privacy policy</button>
       <button class="ghost" id="set-update" hidden>Check for updates</button>
@@ -109,6 +128,7 @@
     <button class="ghost" id="learn-pause">How to play</button>
     <div class="btns">
       <button id="resume">Resume</button>
+      <button class="ghost" id="mirror" hidden>Mirror Practice</button>
       <button class="ghost" id="restart">Restart</button>
       <button class="ghost" id="quit">Leave stage</button>
     </div>
@@ -116,8 +136,9 @@
 </section>
 
 <dialog id="guide" class="card" aria-labelledby="guide-title">
-  <p class="kicker">Peg Pop Pinball</p>
-  <h2 id="guide-title">How to play</h2>
+  <div class="coach"><i class="local" data-face="mina1"></i><div>
+    <p class="kicker">Mina Spring · Mechanic</p>
+    <h2 id="guide-title">How to play</h2></div></div>
   <ol>
     <li><svg viewBox="0 0 72 56" aria-hidden="true"><circle cx="18" cy="12" r="8" fill="#fff7e4"/><path d="M25 17L49 35" stroke="#fff" stroke-width="3" stroke-dasharray="3 4"/><circle cx="55" cy="40" r="10" fill="#ffb323" stroke="#ffe798" stroke-width="3"/><circle cx="52" cy="37" r="3" fill="white"/></svg>
       <div><b>Aim for gold</b>Drag to aim, then lift to shoot. Clear every gold peg to win.</div></li>
@@ -142,6 +163,7 @@
     <div class="btns">
       <button id="next">Next stage</button>
       <button class="ghost" id="retry">Retry</button>
+      <button class="ghost" id="result-cards" hidden>Challenges</button>
       <button class="ghost" id="to-menu">Stages</button>
     </div>
     <button class="ghost clip" id="share-clip" hidden>Save the finale clip</button>
@@ -150,12 +172,14 @@
 
 <section class="overlay" id="locked" hidden>
   <div class="card">
-    <p class="kicker">Full Game</p>
-    <h2>Honey Harbour, Chilli Ridge and more</h2>
-    <p class="sub">24 more stages, two new bosses, Captain Comb and Pepper Pete, the Crumb Cellar and Endless Rush. One purchase, with no ads or subscriptions.</p>
+    <p class="kicker" id="require-label"></p>
+    <h2 id="require-title"></h2>
+    <ul id="require-list"></ul>
+    <p id="offer-copy" class="sub">One purchase adds Honey Harbour and Chilli Ridge, Endless Rush and the bonus Crumb Cellar. Beat all three world bosses to enter the Cellar. Earn the two new hosts by playing.</p>
     <div class="btns">
+      <button id="locked-play" hidden></button>
       <button id="locked-open">See Full Game</button>
-      <button class="ghost" id="locked-back">Not now</button>
+      <button class="ghost" id="locked-back">Back</button>
     </div>
   </div>
 </section>

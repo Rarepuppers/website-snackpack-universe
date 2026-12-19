@@ -87,6 +87,12 @@
     "host_pete": "assets/ui/host_pete.webp",
     "host_dot": "assets/ui/host_dot.webp",
     "host_nora": "assets/ui/host_nora.webp",
-    "host_yolanda": "assets/ui/host_yolanda.webp"
+    "host_yolanda": "assets/ui/host_yolanda.webp",
+    "mina0": "assets/ui/mina0.webp",
+    "mina1": "assets/ui/mina1.webp",
+    "mina2": "assets/ui/mina2.webp",
+    "bix0": "assets/ui/bix0.webp",
+    "bix1": "assets/ui/bix1.webp",
+    "bix2": "assets/ui/bix2.webp"
   }
 }

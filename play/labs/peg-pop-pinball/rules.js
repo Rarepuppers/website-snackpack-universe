@@ -82,6 +82,7 @@ export function takeShot(run, world, angle) {
   world.flippersDown = false;
   run.shotScore = 0;
   run.shotHits = 0;
+  run.movingGoldId = null;
   run.log.shots += 1;
   return true;
 }
@@ -108,6 +109,10 @@ export function applyEvents(run, world, events) {
         fx.push({ type: 'peg', id: e.id, kind: e.kind, x: e.x, y: e.y, pts, chain: run.shotHits });
         if (e.kind === 'gold') {
           run.goldDone += 1;
+          if (run.stageId === 'bh-10' && world.pegs[e.id]?.move) {
+            if (run.movingGoldId != null && e.id !== run.movingGoldId) run.doubleWhisk = true;
+            run.movingGoldId = e.id;
+          }
           const m = multiplierFor(run.goldDone, run.goldTotal);
           if (m !== run.mult) {
             run.mult = m;

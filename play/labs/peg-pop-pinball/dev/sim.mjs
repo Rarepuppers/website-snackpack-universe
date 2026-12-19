@@ -19,6 +19,7 @@
 
 import { createWorld, step, drainEvents, tracePath, guidePasses, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
 import { createRun, takeShot, applyEvents, beginRush, HOSTS } from '../rules.js';
+import { cards } from '../cards.js';
 import { STAGES, dailyStage, PRACTICE } from '../stages.js';
 
 const args = process.argv.slice(2);
@@ -99,6 +100,7 @@ export function playStage(stage, seed, bot = BOT, kit = {}) {
     if (run.rushArmed && !run.rushStarted && world.phase === 'shot') beginRush(run, world);
   }
   return {
+    stamped: run.outcome === 'won' && !!cards.find(c => c.id === stage.id)?.pass(run),
     won: run.outcome === 'won', stars: run.stars, score: run.score, ballsLeft: run.balls,
     shots: run.log.shots, saves: run.log.saves, stalls: run.log.stalls, rescues: run.log.rescues,
     goldLeft: run.goldTotal - run.goldDone, minutes: (steps * DT) / 60, maxShot, escaped,
@@ -216,6 +218,7 @@ for (const stage of chosen()) {
   const results = [];
   for (let s = 1; s <= SEEDS; s += 1) results.push(playStage(stage, s));
   console.log(summary(stage, results));
+  if (args.includes('--cards')) console.log(stage.id, results.filter(r => r.stamped).length, 'eligible replay stamps');
   if (calibrate) {
     const won = results.filter((r) => r.won).map((r) => r.score).sort((a, b) => a - b);
     const med = won.length ? won[won.length >> 1] : 8000;

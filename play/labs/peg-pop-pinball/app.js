@@ -12,8 +12,10 @@
  * the privacy link, the purchase sheet and clip sharing.
  */
 
+import { award, cards, reaction } from './cards.js';
+import { accessFor, bosses as BOSSES } from './access.js';
 import { createWorld, advance, drainEvents, tracePath, guidePasses, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
-import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, BALL_STARS, COMBO_BONUS } from './rules.js';
+import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, COMBO_BONUS } from './rules.js';
 import { STAGES, WORLDS, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
 import { createRenderer } from './render3d.js';
 import { createAudio, haptic, setHaptics } from './audio.js';
@@ -86,35 +88,12 @@ let fullGame = !host || host.fullGame === true;
 // The native host starts an isolated review WebView after code verification.
 const ALL = host ? host.review === true : qs.has('all');
 const starsOf = (id) => save.stages[id]?.stars || 0;
-const totalStars = () => STAGES.reduce((n, s) => n + starsOf(s.id), 0);
+const access = () => accessFor(save, fullGame, ALL);
 const worldById = (id) => WORLDS.find((w) => w.id === id);
-const BOSSES = ['bh-12', 'hh-12', 'cr-12'];
-const bossesBeaten = () => BOSSES.every((id) => starsOf(id) > 0);
-const paid = (w) => !w.free;
-
-function worldOpen(w) {
-  if (ALL) return true;
-  if (w.free) return true;
-  if (!fullGame) return false;
-  return w.bonus ? bossesBeaten() : true;
-}
-function stageOpen(st) {
-  if (ALL) return true;
-  if (!worldOpen(worldById(st.world))) return false;
-  if (st.n === 1) return true;
-  return starsOf(worldStages(st.world)[st.n - 2].id) > 0;
-}
-function hostOpen(id) {
-  const h = HOSTS[id];
-  if (ALL || id === 'mabel') return true;
-  if (h.world) return worldOpen(worldById(h.world)) && worldStages(h.world).some((s) => starsOf(s.id) > 0);
-  return totalStars() >= h.stars;
-}
-function ballOpen(id) {
-  if (ALL) return true;
-  if (id === 'golden') return STAGES.every((s) => starsOf(s.id) === 3);
-  return totalStars() >= (BALL_STARS[id] ?? 999);
-}
+const bossesBeaten = () => !access().missing.length;
+const stageOpen = st => access().board(st).open;
+const hostOpen = id => access().host(id).open;
+const ballOpen = id => access().ball(id).open;
 const kitBall = () => (ballOpen(save.kit.ball) ? save.kit.ball : 'marble');
 const kitHost = (stage) => (save.kit.host && hostOpen(save.kit.host) ? save.kit.host : stage.host);
 
@@ -151,7 +130,7 @@ function input() {
 // Screens
 // ---------------------------------------------------------------------------
 
-const OVERLAYS = ['home', 'world', 'kit', 'settings', 'paused', 'result', 'locked'];
+const OVERLAYS = ['home', 'world', 'challenges', 'kit', 'settings', 'paused', 'result', 'locked'];
 function show(id) {
   if ($('guide').open) $('guide').close();
   audio.pause(id === 'paused');
@@ -164,30 +143,46 @@ function show(id) {
 
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 let ui = {};
-manifest.then((m) => { ui = m.ui || {}; renderHome(); });
+manifest.then((m) => {
+  ui = m.ui || {};
+  for (const el of document.querySelectorAll('[data-face]')) {
+    const image = uiArt(el.dataset.face);
+    if (image) el.style.backgroundImage = image;
+    else el.hidden = true;
+  }
+  renderHome();
+});
 const uiArt = (key) => (ui[key] ? `url("${assetURL(ui[key])}")` : '');
 
 function renderHome() {
-  const total = totalStars();
+  const gates = access();
+  const total = gates.total;
+  const next = gates.next();
+  $('continue-text').textContent = (starsOf(next.id) ? 'Replay' : total ? 'Continue' : 'Play') + ' · ' + next.name;
+  const milestone = [[12,'Gumball'],[24,'Farmer Dot'],[36,'Acorn'],[54,'Night Owl Nora'],[66,'Jawbreaker'],[84,'Yolanda Frost'],[126,'Golden Marble']].find(([n]) => n > total);
+  $('reward').textContent = milestone ? milestone[1] + ' · ' + (milestone[0] - total) + ' ★ to go' + (milestone[0] > 36 && gates.endless.purchase ? ' · Full Game' : '') : 'All stars earned';
   $('home-stars').textContent = `${total} of ${STAGES.length * 3} stars`;
+  $('go-cards').hidden = !starsOf('bh-01') && !ALL;
+  $('stamp-count').textContent = cards.filter(c => save.stamps?.[c.id]).length + '/3 stamps';
   const box = $('worlds');
   box.innerHTML = '';
   for (const w of WORLDS) {
     const st = worldStages(w.id);
     const got = st.reduce((n, s) => n + starsOf(s.id), 0);
-    const open = worldOpen(w);
+    const gate = gates.world(w);
+    const open = gate.open;
     const b = document.createElement('button');
     b.className = `world-card w-${w.id}${open ? '' : ' locked'}`;
     const art = uiArt(`world_${w.id}`);
     if (art) b.style.backgroundImage = art;
-    const cleared = BOSSES.filter((id) => starsOf(id) > 0).length;
-    const lockNote = open ? `${got}/${st.length * 3} ★`
-      : w.bonus && fullGame ? `${cleared}/3 bosses beaten` : 'Full Game';
-    b.innerHTML = `<b>${w.name}</b><small>${w.place}</small><span class="prog">${lockNote}</span>`;
+    b.classList.toggle('paid', gate.purchase);
+    const lockNote = open ? got + '/' + st.length * 3 + ' ★' : gate.label;
+    b.innerHTML = '<b>' + w.name + '</b><small>' + w.place + '</small><span class="prog">' + lockNote + '</span>';
+    if (open && st.some(s => s.boss && starsOf(s.id))) b.classList.add('won');
     b.addEventListener('click', () => {
       audio.unlock();
-      if (!open && paid(w) && host && !fullGame) { show('locked'); return; }
-      if (!open) { hint(w.bonus ? 'Beat the Clockwork Oven, Tide Bell and Rat King to open the cellar.' : 'Locked', 2400); return; }
+      const current = access().world(w);
+      if (!current.open) return requirements(w.name, current, w.bonus);
       openWorld(w.id);
     });
     box.append(b);
@@ -195,12 +190,72 @@ function renderHome() {
   const key = dayKey();
   const best = save.daily[key];
   $('daily-sub').textContent = best != null ? `Today’s best ${best.toLocaleString()} · ${save.streak.count}-day streak` : 'A new board every day';
-  const endlessOpen = ALL || fullGame;
+  const endlessOpen = gates.endless.open;
   $('go-endless').classList.toggle('locked', !endlessOpen);
+  $('go-endless').classList.toggle('paid', !endlessOpen);
   $('endless-sub').textContent = endlessOpen ? (save.endlessBest ? `Best ${save.endlessBest.toLocaleString()}` : 'Clear boards for a high score') : 'Full Game';
   $('go-full').hidden = !host || fullGame || ALL;
   if ($('web-foot')) $('web-foot').hidden = !!host; // the app build removes it
 }
+
+let returnButton;
+function requirements(name, gate, cellar = false) {
+  returnButton = document.activeElement;
+  $('require-title').textContent = name;
+  $('require-label').textContent = gate.purchase ? 'Full Game' : 'Play to unlock';
+  $('require-list').replaceChildren();
+  const rows = cellar ? BOSSES.map(id => (starsOf(id) ? '✓ ' : '○ ') + stageById(id).name) : [];
+  if (!cellar && gate.goal) rows.push(gate.goal);
+  if (gate.purchase) rows.unshift('Unlock Full Game once');
+  for (const text of rows) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    $('require-list').append(li);
+  }
+  $('offer-copy').hidden = !gate.purchase;
+  $('locked-open').hidden = !gate.purchase;
+  const target = gate.target;
+  $('locked-play').hidden = !target || !access().world(worldById(target.world)).open;
+  $('locked-play').textContent = target ? 'Go to ' + worldById(target.world).name : '';
+  $('locked-play').onclick = () => {
+    if (target && access().world(worldById(target.world)).open) openWorld(target.world);
+  };
+  show('locked');
+}
+function closeRequirements() {
+  show(S.screen);
+  returnButton?.focus({preventScroll:true});
+}
+$('continue').onclick = () => startStage(access().next(), 'campaign');
+
+let cardsParent = 'home';
+function openCards(parent) {
+  cardsParent = parent;
+  const list = $('card-list');
+  list.replaceChildren();
+  for (const card of cards) {
+    const stage = stageById(card.id);
+    const ready = starsOf(card.id) > 0;
+    const done = save.stamps?.[card.id];
+    const button = document.createElement('button');
+    button.className = done ? 'stamped' : '';
+    button.innerHTML = '<strong>' + card.title + '</strong><span>' + card.text + '</span><b>' +
+      (done ? '★ Stamped · Replay' : ready ? 'Play challenge' : 'Clear ' + stage.name + ' first') + '</b>';
+    button.onclick = () => {
+      if (!starsOf(card.id) || !stageOpen(stage)) return openWorld('bakery');
+      startStage(stage, 'campaign');
+    };
+    list.append(button);
+  }
+  S.screen = 'challenges';
+  show('challenges');
+}
+$('go-cards').onclick = () => openCards('home');
+$('result-cards').onclick = () => openCards('result');
+$('cards-back').onclick = () => {
+  if (cardsParent === 'result') { S.screen = 'result'; show('result'); }
+  else goHome();
+};
 
 function openWorld(id) {
   S.viewWorld = id;
@@ -208,17 +263,23 @@ function openWorld(id) {
   $('world-kicker').textContent = w.bonus ? 'Bonus world' : `World ${WORLDS.indexOf(w) + 1}`;
   $('world-title').textContent = w.name;
   const h = HOSTS[w.host];
-  $('world-sub').textContent = `${w.place} · ${h.powerName}`;
+  const next = worldStages(id).find(st => !starsOf(st.id) && stageOpen(st));
+  $('world-sub').textContent = w.place + ' · ' + h.powerName + (next ? ' · Next up, ' + next.name : '');
   const ol = $('stages');
   ol.innerHTML = '';
   for (const st of worldStages(id)) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.className = st.boss ? 'boss' : '';
-    b.disabled = !stageOpen(st);
+    if (next === st) b.classList.add('next-up');
+    const gate = access().board(st);
+    b.disabled = !gate.open;
     if (b.disabled) b.setAttribute('aria-label', `${st.name}. Clear stage ${st.n - 1} first.`);
     b.innerHTML = `<b>${st.n}</b><small>${st.name}</small><span class="st">${b.disabled ? `Clear ${st.n - 1}` : starText(starsOf(st.id))}</span>`;
-    b.addEventListener('click', () => { audio.unlock(); startStage(st, 'campaign'); });
+    b.addEventListener('click', () => {
+      audio.unlock();
+      if (stageOpen(st)) startStage(st, 'campaign');
+    });
     li.append(b);
     ol.append(li);
   }
@@ -250,12 +311,14 @@ function renderKit() {
     const b = document.createElement('button');
     b.className = `pick host-${h.id}${save.kit.host === h.id ? ' on' : ''}${open ? '' : ' locked'}`;
     const art = uiArt(`host_${h.id}`);
-    const need = h.world
-      ? `${worldOpen(worldById(h.world)) ? '' : 'Full Game · '}Earn a star in ${worldById(h.world).name}`
-      : `Earn ${h.stars} ★`;
+    const gate = access().host(h.id);
+    const need = gate.label;
+    b.classList.toggle('paid', gate.purchase);
     b.innerHTML = `<i class="face"${art ? ` style='background-image:${art}'` : ''}></i><b>${h.name}</b><small>${open ? `${h.powerName}: ${h.blurb}` : need}</small>`;
-    b.disabled = !open;
-    b.addEventListener('click', () => { save.kit.host = h.id; persist(); renderKit(); });
+    b.addEventListener('click', () => {
+      const status = access().host(h.id);
+      if (!status.open) return requirements(h.name, status);
+      save.kit.host = h.id; persist(); renderKit(); });
     hb.append(b);
   }
   const bb = $('ballpicks');
@@ -264,22 +327,32 @@ function renderKit() {
     const open = ballOpen(ball.id);
     const b = document.createElement('button');
     b.className = `pick ball-${ball.id}${kitBall() === ball.id ? ' on' : ''}${open ? '' : ' locked'}`;
-    const need = ball.id === 'golden' ? '3 stars on every stage' : `${BALL_STARS[ball.id]} ★`;
+    const gate = access().ball(ball.id);
+    const need = gate.label;
+    b.classList.toggle('paid', gate.purchase);
     b.innerHTML = `<i class="orb"></i><b>${ball.name}</b><small>${open ? ball.traits.join(' · ') : `Unlocks at ${need}`}</small>`;
-    b.disabled = !open;
-    b.addEventListener('click', () => { save.kit.ball = ball.id; persist(); renderKit(); });
+    b.addEventListener('click', () => {
+      const status = access().ball(ball.id);
+      if (!status.open) return requirements(ball.name, status);
+      save.kit.ball = ball.id; persist(); renderKit(); });
     bb.append(b);
   }
 }
 
 function renderSettings() {
-  const t = (id, on, label) => { $(id).textContent = `${label}: ${on ? 'On' : 'Off'}`; $(id).classList.toggle('on', on); };
+  const t = (id, on, label) => {
+    $(id).textContent = label + (on ? ' · On' : ' · Off');
+    $(id).classList.toggle('on', on);
+    $(id).setAttribute('aria-pressed', String(on));
+  };
   t('set-sound', !save.settings.muted, 'Sound');
   t('set-music', save.settings.music, 'Music');
   t('set-haptics', save.settings.haptics, 'Haptics');
+  t('set-tips', save.settings.tips !== false, 'Character tips');
   t('set-assist', save.settings.assist, 'Assist');
   $('set-quality').textContent = `Graphics: ${save.settings.quality === 'low' ? 'Battery saver' : 'Best'}`;
   $('set-full').hidden = !host;
+  $('set-full').textContent = (fullGame ? 'Owned' : 'Full Game') + ' · Restore Purchases';
   $('set-privacy').hidden = !host;
   $('set-update').hidden = !host?.updates;
   $('version').textContent = document.documentElement.dataset.build || '';
@@ -292,6 +365,10 @@ for (const id of ['world-back', 'kit-back', 'settings-back']) $(id).addEventList
 $('set-sound').addEventListener('click', () => { save.settings.muted = !save.settings.muted; audio.setMuted(save.settings.muted); persist(); renderSettings(); });
 $('set-music').addEventListener('click', () => { save.settings.music = !save.settings.music; audio.setMusic(save.settings.music); persist(); renderSettings(); });
 $('set-haptics').addEventListener('click', () => { save.settings.haptics = !save.settings.haptics; setHaptics(save.settings.haptics); persist(); renderSettings(); haptic('flip'); });
+$('set-tips').onclick = () => {
+  save.settings.tips = save.settings.tips === false;
+  persist(); renderSettings();
+};
 $('set-assist').addEventListener('click', () => { save.settings.assist = !save.settings.assist; persist(); renderSettings(); });
 $('set-quality').addEventListener('click', () => {
   save.settings.quality = save.settings.quality === 'low' ? 'high' : 'low';
@@ -302,14 +379,14 @@ $('set-quality').addEventListener('click', () => {
 $('set-full').addEventListener('click', () => host?.send('full-game'));
 $('set-privacy').addEventListener('click', () => host?.send('privacy'));
 $('set-update').addEventListener('click', () => host?.send('check-update'));
-$('locked-open').addEventListener('click', () => { show('home'); host?.send('full-game'); });
-$('locked-back').addEventListener('click', () => show('home'));
+$('locked-open').addEventListener('click', () => { closeRequirements(); host?.send('full-game'); });
+$('locked-back').addEventListener('click', closeRequirements);
 
 $('go-daily').addEventListener('click', () => { audio.unlock(); startStage(dailyStage(dayKey()), 'daily'); });
 $('go-practice').addEventListener('click', () => { audio.unlock(); startStage(PRACTICE, 'practice'); });
 $('go-endless').addEventListener('click', () => {
   audio.unlock();
-  if (!(ALL || fullGame)) { if (host) show('locked'); return; }
+  if (!access().endless.open) return requirements('Endless Rush', access().endless);
   const seed = (Date.now() & 0xffffff) + 1;
   S.endless = { order: endlessOrder(seed), i: 0, boards: 0 };
   startStage(S.endless.order[0], 'endless', { balls: 10, score: 0 });
@@ -329,12 +406,14 @@ function pause() {
   S.pointers.clear();
   S.aimKey = 0;
   S.keys.left = S.keys.right = false;
+  $('mirror').hidden = S.mode !== 'practice';
+  $('mirror').textContent = S.stage.mirrored ? 'Original Practice' : 'Mirror Practice';
   show('paused');
 }
 const guide = $('guide');
-for (const id of ['learn-home', 'learn-pause']) {
+for (const id of ['learn-home', 'learn-pause', 'set-guide']) {
   $(id).addEventListener('click', () => {
-    $('guide-practice').hidden = S.screen === 'paused';
+    $('guide-practice').hidden = S.screen !== 'home';
     guide.showModal();
     guide.scrollTop = 0;
   });
@@ -344,6 +423,12 @@ $('guide-practice').addEventListener('click', () => {
   guide.close();
   $('go-practice').click();
 });
+$('mirror').onclick = () => {
+  if (S.mode !== 'practice' || S.screen !== 'paused') return;
+  const mirror = { ...PRACTICE, mirrored: true, name: 'Mirror Practice',
+    pegs: PRACTICE.pegs.map(p => ({ ...p, x: 500 - p.x })) };
+  startStage(S.stage.mirrored ? PRACTICE : mirror, 'practice');
+};
 $('pause').addEventListener('click', pause);
 $('resume').addEventListener('click', resume);
 $('restart').addEventListener('click', () => restart());
@@ -409,6 +494,7 @@ function banner(html, ms = 1200) {
 function startStage(stage, mode, carry = null) {
   clearStageFeedback();
   S.mode = mode;
+  if (mode === 'campaign') { save.lastBoard = stage.id; persist(); }
   S.stage = stage;
   const hostId = kitHost(stage);
   S.world = createWorld(stage, (Date.now() & 0xffff) + 1, { ball: kitBall(), assist: save.settings.assist });
@@ -428,7 +514,12 @@ function startStage(stage, mode, carry = null) {
   const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
   $('balls').classList.remove('earned');
-  hint(mode === 'endless' ? `${stage.name}: ${stage.hint}` : stage.hint, 4200);
+  const task = mode === 'campaign' && starsOf(stage.id) && !save.stamps?.[stage.id] && cards.find(c => c.id === stage.id);
+  const practice = ['Try a shot through three pegs.', 'Try a clear without nudging.', 'Aim for the ×5 basket at the end.'];
+  const tip = mode === 'practice' ? practice[Number(dayKey().replaceAll('-', '')) % practice.length]
+    : mode === 'daily' && save.daily[stage.daily] ? 'Beat today’s best of ' + save.daily[stage.daily].toLocaleString()
+    : mode === 'endless' ? stage.name + ' · ' + stage.hint : stage.hint;
+  hint(task ? task.text : tip, 4200);
   audio.playMusic(stage.world || 'bakery');
   updateHud(true);
 }
@@ -491,7 +582,9 @@ function finishStage() {
     ...Object.values(BALLS).filter((b) => ballOpen(b.id)),
   ].map((item) => item.name);
   const before = new Set(rewards());
+  const stamp = award(save, S.mode, run);
   const prev = recordResult(run);
+  const local = reaction(save, S.mode, run, prev);
   const earned = rewards().filter((name) => !before.has(name));
   persist();
   setTimeout(function deliverResult() {
@@ -517,6 +610,15 @@ function finishStage() {
       };
       reaction.lastElementChild.textContent = speaker.name + ' · ' + lines[speaker.id][won ? 0 : 1];
     }
+    if (local) {
+      reaction.hidden = false;
+      const art = uiArt(local.art);
+      reaction.firstElementChild.hidden = !art;
+      reaction.firstElementChild.style.backgroundImage = art;
+      reaction.lastElementChild.textContent = local.name + ' · ' + local.text;
+    }
+    if (save.settings.tips === false) reaction.hidden = true;
+    $('result-cards').hidden = S.mode !== 'campaign' || !starsOf(S.stage.id) || !cards.some(c => c.id === S.stage.id);
     const rules = $('star-rules');
     $('next').hidden = true;
     $('retry').hidden = false;
@@ -549,6 +651,8 @@ function finishStage() {
         [`Score · ${run.score.toLocaleString()} / ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
         [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+      if (stamp) rules.innerHTML += '<li class="ok">★ Stamp earned · ' + stamp.title + '</li>';
+      else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
       if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
       $('next').hidden = !won || !nxt;
@@ -826,6 +930,7 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyZ', 'ShiftLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyM', 'ShiftRight', 'KeyL', 'Slash'];
 addEventListener('keydown', (e) => {
   if (guide.open) return;
+  if (e.code === 'Escape' && !$('locked').hidden) return closeRequirements();
   if (S.screen !== 'play' || e.repeat) {
     if (e.code === 'Escape' && S.screen === 'paused') $('resume').click();
     return;
@@ -859,25 +964,37 @@ document.addEventListener('visibilitychange', () => lifecycle(nativeActive));
 
 if (host) {
   host.lifecycle = lifecycle;
+  host.setPrice = price => { $('offer-price').textContent = price || 'One-time purchase'; };
   host.showUpdates = () => { if (S.screen === 'settings') renderSettings(); };
   host.updateAccess = (owned) => {
     const was = fullGame;
     fullGame = owned === true;
     if (was === fullGame) return;
     if (fullGame) banner('Full Game unlocked!<small>Thank you</small>', 1800);
+    if (!$('locked').hidden) closeRequirements();
     if (S.screen === 'home') renderHome();
-    else if (S.screen === 'world') openWorld(S.viewWorld);
+    else if (S.screen === 'settings') renderSettings();
+    else if (S.screen === 'kit') renderKit();
+    else if (S.screen === 'world') {
+      if (access().world(worldById(S.viewWorld)).open) openWorld(S.viewWorld);
+      else goHome();
+    }
     // A refund or revoked purchase: leave a paid stage politely.
-    if (!fullGame && S.mode !== 'practice' && S.mode !== 'daily' && S.stage && !worldById(S.stage.world).free && S.screen !== 'home') goHome();
+    if (!fullGame && !ALL && ['play','paused','result'].includes(S.screen) &&
+        (S.mode === 'endless' || (S.mode === 'campaign' && !stageOpen(S.stage)))) {
+      clearStageFeedback();
+      goHome();
+    }
   };
   // Android back: close a sheet, pause play, or go up one screen.
   host.back = () => {
     if (guide.open) { guide.close(); return; }
+    if (!$('locked').hidden) return closeRequirements();
     if (S.screen === 'play') pause();
     else if (S.screen === 'paused') resume();
+    else if (S.screen === 'challenges') $('cards-back').click();
     else if (S.screen === 'result') leaveStage();
     else if (S.screen === 'world' || S.screen === 'kit' || S.screen === 'settings') goHome();
-    else if (!$('locked').hidden) show('home');
     else host.send('exit');
   };
 }
