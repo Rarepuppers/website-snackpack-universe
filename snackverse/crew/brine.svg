@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104">
+<title>Brine the signal puffin</title>
+<circle cx="52" cy="52" r="49" fill="#f6b442" stroke="#733d20" stroke-width="3"/>
+<circle cx="52" cy="52" r="44" fill="#83e2df" stroke="#ffe6a5" stroke-width="4"/>
+<path fill="#168799" d="M11 60Q22 55 36 64T63 64T94 60A43 43 0 0 1 11 60"/>
+<path fill="#16364b" d="M20 69Q24 23 50 23Q82 23 83 69L91 76Q49 117 14 73Z"/>
+<path fill="#fff5dc" d="M28 56C29 36 41 32 52 44C63 30 78 38 77 57L72 75H32Z"/>
+<g fill="#173548"><circle cx="40" cy="51" r="4"/><circle cx="64" cy="51" r="4"/></g>
+<path d="M27 35Q13 24 32 19Q52 6 73 18Q86 22 77 34Z" fill="#cb4336" stroke="#73332c" stroke-width="3"/>
+<path fill="#152f49" d="M26 33Q49 24 79 32Q85 45 68 40Q51 35 35 41Q24 43 26 33"/>
+<circle cx="51" cy="24" r="6" fill="#ffca54"/><path d="M47 24H55M51 20V28" stroke="#884427" stroke-width="2"/>
+<path fill="#ffab23" stroke="#b94419" stroke-width="2" d="M36 58Q51 44 69 58L54 71Q44 68 36 58Z"/>
+<path fill="#ed5925" d="M37 58Q54 64 68 58Q52 80 37 58"/>
+<path d="M24 68Q51 79 80 67L82 76Q53 91 22 77Z" fill="#df4534" stroke="#8b2b28" stroke-width="2"/>
+<path d="M70 73L79 85L68 91L62 76" fill="#dc3423"/><path stroke="#ffce52" stroke-width="4" d="M67 85L75 80"/>
+</svg>

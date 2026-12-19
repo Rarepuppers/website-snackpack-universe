@@ -273,6 +273,8 @@ const parkingTeam = snackverse.parkingCrew.map(id => {
   assert(read(local(src)).includes("<svg"),src);
   return `<article class="cast-detail"><img src="/${src}" alt="" width="88" height="88" loading="lazy"><h3>${link("#"+id,person.name)}</h3><strong>${escape(person.role)}</strong><p>${escape(person.bio)}</p></article>`;
 }).join("\n");
+const puffin = hostById.get("brine");
+assert(puffin?.appearances.includes("tiny-tracks") && fs.existsSync(local("snackverse/crew/brine.svg")));
 const beekeeper = hostById.get("pip-pollen");
 assert(beekeeper?.appearances.includes("tiny-tracks") &&
   placeById.get(beekeeper.place)?.landmarks.includes("Beehive Hill"));
@@ -292,7 +294,10 @@ ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(plac
 <article class="cast-detail"><img src="/snackverse/crew/pip-pollen.png" alt="" width="96" height="96" loading="lazy">
 <h3>${link("#pip-pollen",beekeeper.name)} at Beehive Hill</h3>
 <p>${escape(beekeeper.bio)}</p>
-<p>${link("#captain-comb","Captain Comb")} welcomes new drivers to ${link("#honey-harbour","Honey Harbour")}. Pip has a tip for them. Take the hill one step at a time so the jars stay on the flatbed. Look for ${link("#farmer-dot","Farmer Dot")} at the orchard and a miniature ${link("#snack-haul-depot","Snack Haul Depot")} beside the last dock.</p></article></section>
+<p>${link("#captain-comb","Captain Comb")} welcomes new drivers to ${link("#honey-harbour","Honey Harbour")}. Pip has a tip for them. Take the hill one step at a time so the jars stay on the flatbed. Look for ${link("#farmer-dot","Farmer Dot")} at the orchard and a miniature ${link("#snack-haul-depot","Snack Haul Depot")} beside the last dock.</p></article>
+<article class="cast-detail"><img src="/snackverse/crew/brine.svg" alt="" width="96" height="96" loading="lazy">
+<h3>${link("#brine",puffin.name)} at the departure board</h3>
+<p>${escape(puffin.bio)}</p></article></section>
 <section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
 <h3>Meet the parking crew</h3><div class="snackverse-places">${parkingTeam}</div>

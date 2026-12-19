@@ -233,6 +233,14 @@
   ],
   "otherCharacters": [
     {
+      "id": "brine",
+      "name": "Brine",
+      "role": "Harbour signal puffin",
+      "place": "honey-harbour",
+      "appearances": ["tiny-tracks"],
+      "bio": "Brine learned the timetable by watching the fish wagons. Look for a red cap and striped scarf at the departure board. Brine knows every bend on the line and hopes the fish stay aboard. Mostly."
+    },
+    {
       "id": "runaway-donut",
       "name": "Runaway Donut",
       "role": "Bistro boss",
