@@ -4,6 +4,12 @@ These files retain design rationale, audit evidence, and completed work. They ar
 execution queues. Start with [the current plan](../CURRENT-PLAN.md).
 Unlinked relative paths quoted inside these older documents were written from the game root.
 
+## December releases
+
+- [Exodus campaign, release checks and reproduction](previous-plans/EXODUS.md)
+- [Reforged production and rendering checks](previous-plans/REFORGED.md)
+- [Ascendancy designs, balance evidence and previous checklist](previous-plans/ASCENDANCY.md)
+
 ## December balance passes
 
 - [Vanguard release, production notes and playtest baseline](previous-plans/VANGUARD.md)
