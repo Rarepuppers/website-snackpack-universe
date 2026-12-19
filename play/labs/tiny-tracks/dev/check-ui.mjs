@@ -23,6 +23,13 @@ export async function checkUI(browser, url) {
     await click('details');
     assert(await el('order').isVisible());
     await click('options');
+    await click('music');
+    assert.equal(await el('music').getAttribute('aria-pressed'),'false');
+    await click('sound');
+    assert(await el('music').isDisabled());
+    await click('sound');
+    assert.equal(await el('music').getAttribute('aria-pressed'),'false');
+    await click('music');
     await click('follow');
     assert.equal(await el('follow').getAttribute('aria-pressed'),'false');
     await click('done');

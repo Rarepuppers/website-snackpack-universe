@@ -12,7 +12,7 @@ monorepo at `apps/tiny-tracks/docs/`.
 | `levels.js` | 12 Honey Harbour levels as text maps plus start, dock, tray, cargo, par, host and order text |
 | `render.js` | Three.js r170 `Diorama`:<ul><li>code-built island blocks, track ribbons, props, station, dock, train and cargo;</li><li>a water shader from a CPU distance field;</li><li>a post pass with tilt-shift, ACES and vignette.</li></ul>Baked terrain, birch kit and animated harbour props load by default. |
 | `app.js` | UI and flow: tray, tap/drag/rotate/long-press, lever, hints, result sheet, level select, saves (`tinytracks.v1`) |
-| `audio.js` | Synthesised Web Audio placeholders |
+| `audio.js` | Gesture-gated Web Audio, samples and synthesized fallback |
 | `vendor/` | three r170, `GLTFLoader`, `BufferGeometryUtils` |
 
 ## Map characters
@@ -171,3 +171,17 @@ Plank Bridge, mid-run with both wagons. Use this on the future app page
 with the title set in HTML. Keep the subject centred in narrower crops.
 The image lives outside the game asset directory so it adds no runtime
 requests. The lab stays unlisted. Keep the other two regions private.
+
+## Batch F · Honey Harbour sound
+
+Start a level to unlock audio. Sound mutes everything. Music controls the
+score independently while sound is on. Both settings persist. The two
+76.8-second Harbour arrangements share a start time and fade across the same
+beat. Wheel speed follows the train, with a separate bridge recording.
+Settings quiets the wheels. Hiding the page suspends its context.
+
+The free lab ships the original shared effects and Harbour music only, in
+Ogg Opus. The app resolves the same logical names to local data URLs.
+The other regions and iOS encodes stay private. The original instrument
+code, WAV masters and source notes live in the monorepo. All cues are
+original. Keep the procedural effects available if a sample fails to decode.
