@@ -1,9 +1,8 @@
 /**
  * render3d.js -- the tabletop diorama. Three.js r170 over the 2D engine.
  *
- * Phase 0 uses code-built models only: the point is to judge feel and the
- * camera, not art. Everything here is replaceable by Codex GLBs + a baked
- * lightmap later; the engine never sees this file.
+ * The art manifest swaps individual models and backdrops. Keep generated
+ * parts available for incomplete worlds, load timeouts and offline failures.
  *
  * Board (x, y) maps to world (X, Z) with 100 board units = 1 world unit,
  * centred on the board. The board surface is Y = 0.
@@ -101,6 +100,11 @@ function woodTexture(base, streak) {
 
 function labelSprite(text, color = '#5a2e12', size = 64) {
   const tex = canvasTexture(128, 128, (g) => {
+    if (text.startsWith('×')) {
+      g.fillStyle = text === '×5' ? '#ffc449' : '#fff0c9';
+      g.beginPath(); g.ellipse(64, 64, 61, 44, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#9d4a20'; g.lineWidth = 5; g.stroke();
+    }
     g.fillStyle = color;
     g.font = `800 ${size}px "DM Sans", system-ui, sans-serif`;
     g.textAlign = 'center';
@@ -323,11 +327,50 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   barGeo.rotateZ(Math.PI / 2);
   let pegGeoActive = pegGeo;
   let barGeoActive = barGeo;
-  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.05, envMapIntensity: 0.9 });
+  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.05, envMapIntensity: 0.48 });
+  // One program and one draw per shape. Use local coordinates so hit squash,
+  // gold height and rotation do not distort the distinguishing marks.
+  pegMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = `
+      attribute vec2 pegMark;
+      varying vec3 capPosition;
+      varying float markKind;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      capPosition = vec3(position.x * pegMark.y, position.z, position.y);
+      markKind = pegMark.x;
+    `);
+    shader.fragmentShader = `
+      varying vec3 capPosition;
+      varying float markKind;
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 d = abs(capPosition.xy);
+      float aa = clamp(fwidth(length(d)), 0.002, 0.014);
+      float ringDistance = abs(length(d) - 0.042) - 0.011;
+      float plusDistance = max(min(d.x, d.y) - 0.013, max(d.x, d.y) - 0.055);
+      float sd = markKind > 1.5 ? plusDistance : ringDistance;
+      float stamp = step(0.5, markKind) * (1.0 - smoothstep(-aa, aa, sd));
+      diffuseColor.rgb *= mix(0.22, 1.0, smoothstep(0.012, 0.052, capPosition.z));
+      diffuseColor.rgb *= 1.0 - 0.94 * stamp;
+    `);
+  };
+  function pegInstances(geometry, list, bar) {
+    let marks = geometry.getAttribute('pegMark');
+    if (!marks || marks.count < list.length) {
+      marks = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(96, list.length) * 2), 2);
+      geometry.setAttribute('pegMark', marks);
+    }
+    list.forEach((p, i) => marks.setXY(i, p.kind === 'gold' ? 1 : p.kind === 'green' ? 2 : 0,
+      bar ? p.len * S : 1));
+    marks.needsUpdate = true;
+    return new THREE.InstancedMesh(geometry, pegMat, Math.max(1, list.length));
+  }
   const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   let pegMesh = null;
   let barMesh = null;
   let glowMesh = null;
+  let contactMesh = null;
   const glowGeo = new THREE.CircleGeometry(0.2, 24);
   glowGeo.rotateX(-Math.PI / 2);
   const glowTex = canvasTexture(64, 64, (g) => {
@@ -337,7 +380,17 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     g.fillStyle = grd;
     g.fillRect(0, 0, 64, 64);
   });
-  glowMat.map = glowTex;
+  const contactMat = new THREE.MeshBasicMaterial({
+    map: glowTex, transparent: true, color: 0x130907, depthWrite: false, opacity: 0.74,
+  });
+  glowMat.map = canvasTexture(96, 96, (g) => {
+    const rim = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [r, a] of [[0, 0], [0.51, 0.08], [0.63, 1], [0.71, 0.92], [1, 0]]) {
+      rim.addColorStop(r, `rgba(255,255,255,${a})`);
+    }
+    g.fillStyle = rim;
+    g.fillRect(0, 0, 96, 96);
+  });
   glowMat.opacity = 1;
   const lidMeshes = [];
   const lidMat = new THREE.MeshStandardMaterial({ color: PALETTE.lid, metalness: 0.75, roughness: 0.35 });
@@ -348,10 +401,29 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Ball pool, flippers, bumpers, doors, walls --------------------------
   const ballMat = new THREE.MeshPhysicalMaterial({ color: PALETTE.ball, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const pearl = canvasTexture(256, 128, (g) => {
+    g.fillStyle = '#fff9ed'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#762c16'; g.fillRect(0, 56, 256, 16);
+    g.fillStyle = '#f59347'; g.fillRect(0, 60, 256, 5);
+  });
+  const wake = new THREE.PlaneGeometry(1, 1);
+  wake.rotateX(-Math.PI / 2);
+  const wakeMap = canvasTexture(128, 32, (g) => {
+    const fade = g.createLinearGradient(0, 0, 128, 0);
+    fade.addColorStop(0, 'rgba(255,147,60,0)');
+    fade.addColorStop(1, 'rgba(255,228,165,0.95)');
+    g.fillStyle = fade;
+    g.beginPath(); g.moveTo(0, 16); g.lineTo(128, 1); g.lineTo(128, 31); g.fill();
+  });
+  const wakeMaterial = new THREE.MeshBasicMaterial({ map: wakeMap, transparent: true, depthWrite: false });
   let ballLook = BALL_LOOKS.marble;
   const ironCol = new THREE.Color(0x3d4148);
   function lookBall(mat, extra, iron) {
-    mat.color.set(ballLook.color);
+    // Preserve the red fallback on light paper until each world has its art.
+    const porcelain = ballLook === BALL_LOOKS.marble && artSlots.has('backdrop') && !iron;
+    const map = porcelain ? pearl : null;
+    if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+    mat.color.set(porcelain ? 0xffffff : ballLook.color);
     if (extra) mat.color.lerp(new THREE.Color(0xffffff), 0.35);
     if (iron) mat.color.copy(ironCol);
     mat.roughness = iron ? 0.3 : ballLook.roughness;
@@ -360,6 +432,13 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   }
   const auraMat = new THREE.SpriteMaterial({ color: 0xffb53a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   const ballGeo = new THREE.SphereGeometry(BALL_R * S, 32, 20);
+  // The loaded ball is a preview of the selected kit. A model baked into
+  // the funnel would look like an extra marble after the shot fires.
+  const loadedBall = new THREE.Mesh(ballGeo, ballMat.clone());
+  loadedBall.position.y = 0.198;
+  loadedBall.rotation.x = 0.85;
+  loadedBall.visible = false;
+  launcher.add(loadedBall);
   const balls = [];
   const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
   function ballMesh(i) {
@@ -371,8 +450,9 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       const aura = new THREE.Sprite(auraMat.clone());
       aura.material.map = glowTex;
       aura.scale.setScalar(0.62);
-      scene.add(m, blob, aura);
-      balls.push({ m, blob, aura });
+      const trail = new THREE.Mesh(wake, wakeMaterial);
+      scene.add(m, blob, aura, trail);
+      balls.push({ m, blob, aura, trail });
     }
     return balls[i];
   }
@@ -487,6 +567,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   let pNext = 0;
   function burst(x, y, color, n = 10, power = 1) {
     col.set(color);
+    if (quality === 'low') n = Math.ceil(n * 0.4);
     for (let i = 0; i < n; i += 1) {
       const p = parts[pNext];
       pNext = (pNext + 1) % MAXP;
@@ -515,21 +596,24 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     setTheme(stage.world || 'bakery');
     applyArt(stage.world || 'bakery');
     anim.clear();
-    for (const m of [pegMesh, barMesh, glowMesh]) if (m) { scene.remove(m); m.dispose(); }
+    for (const m of [pegMesh, barMesh, glowMesh, contactMesh]) if (m) { scene.remove(m); m.dispose(); }
 
     const rounds = world.pegs.filter((p) => p.shape === 'round');
     const bars = world.pegs.filter((p) => p.shape === 'bar');
-    pegMesh = new THREE.InstancedMesh(pegGeoActive, pegMat, Math.max(1, rounds.length));
-    barMesh = new THREE.InstancedMesh(barGeoActive, pegMat, Math.max(1, bars.length));
+    pegMesh = pegInstances(pegGeoActive, rounds, false);
+    barMesh = pegInstances(barGeoActive, bars, true);
     glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, world.pegs.length);
     for (const m of [pegMesh, barMesh]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
     glowMesh.frustumCulled = false;
+    contactMesh = new THREE.InstancedMesh(glowGeo, contactMat, world.pegs.length);
+    contactMesh.frustumCulled = false;
+    contactMesh.renderOrder = -1;
     pegMesh.count = rounds.length;
     barMesh.count = bars.length;
     pegMesh.userData.list = rounds;
     barMesh.userData.list = bars;
     for (const p of world.pegs) anim.set(p.id, { scale: 0, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
-    scene.add(pegMesh, barMesh, glowMesh);
+    scene.add(pegMesh, barMesh, glowMesh, contactMesh);
 
     for (const p of world.pegs) {
       if (!p.shield) continue;
@@ -541,7 +625,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       lidMeshes.push(lidM);
     }
 
-    const capTex = canvasTexture(128, 128, (g) => {
+    const capTex = art?.models?.bumper ? null : canvasTexture(128, 128, (g) => {
       g.fillStyle = '#d43d32'; g.fillRect(0, 0, 128, 128);
       g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 38, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#d43d32'; g.font = '900 36px "DM Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -550,6 +634,16 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const capSide = new THREE.MeshStandardMaterial({ color: PALETTE.bumper, metalness: 0.6, roughness: 0.3 });
     const capTop = new THREE.MeshStandardMaterial({ map: capTex, metalness: 0.3, roughness: 0.35 });
     for (const b of world.bumpers) {
+      const bumperArt = artClone('bumper', b.r / 22);
+      if (bumperArt) {
+        const pivot = new THREE.Group();
+        pivot.position.set(bx(b.x), 0, bz(b.y));
+        pivot.userData.kick = 0;
+        pivot.add(bumperArt);
+        stageObjects.add(pivot);
+        bumperMeshes.push(pivot);
+        continue;
+      }
       const geo = new THREE.CylinderGeometry(b.r * S, b.r * S * 1.08, 0.2, 21, 1);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i += 1) {
@@ -562,8 +656,6 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       m.position.set(bx(b.x), 0.1, bz(b.y));
       m.castShadow = true;
       m.userData.kick = 0;
-      const bumperArt = artClone('bumper', b.r / 22);
-      if (bumperArt) { bumperArt.position.y = -0.1; m.material = hiddenMat; m.add(bumperArt); }
       stageObjects.add(m);
       bumperMeshes.push(m);
     }
@@ -757,7 +849,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         // Squash punch on hit: 1.0 -> 1.25 -> 1.0 over ~0.16 s.
         const punch = a.flash > 0 ? 1 + Math.sin(Math.min(1, (0.16 - a.flash) / 0.16) * Math.PI) * 0.25 : 1;
         const s = a.scale * (1 - a.pop) * punch;
-        tmp.position.set(bx(p.x), p.state === 'lit' ? 0.012 : 0, bz(p.y));
+        const center = p.shape === 'bar' ? 0.06 : 0;
+        tmp.position.set(bx(p.x), center + (p.state === 'lit' ? 0.012 : 0), bz(p.y));
         tmp.rotation.set(0, p.shape === 'bar' ? -p.angle : 0, 0);
         if (p.shape === 'bar') tmp.scale.set((p.len / 100) * s, s, s);
         else tmp.scale.set(s, s * (p.kind === 'gold' ? 1.25 : 1), s);
@@ -771,8 +864,15 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     if (glowMesh) {
       world.pegs.forEach((p, i) => {
         const a = anim.get(p.id);
+        const footprint = a.scale * (1 - a.pop);
+        const bar = p.shape === 'bar';
+        tmp.position.set(bx(p.x) + 0.023, 0.004, bz(p.y) + 0.035);
+        tmp.rotation.set(0, bar ? -p.angle : 0, 0);
+        tmp.scale.set(footprint * (bar ? p.len * S * 3.5 : 1.06), 1, footprint * (bar ? 0.74 : 1.06));
+        tmp.updateMatrix();
+        contactMesh.setMatrixAt(i, tmp.matrix);
         const on = p.state === 'lit' ? 1 : 0;
-        const s = on * (1 - a.pop) * (1 + a.flash * 3) * (p.kind === 'gold' ? 1.25 : 0.9);
+        const s = on * (1 - a.pop) * (1 + a.flash * 1.8);
         tmp.position.set(bx(p.x), 0.008, bz(p.y));
         tmp.rotation.set(0, 0, 0);
         tmp.scale.set(s, 1, s);
@@ -781,6 +881,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         col.set(p.kind === 'gold' ? 0xffc44a : p.kind === 'green' ? 0x8dff9a : 0x7cc8ff);
         glowMesh.setColorAt(i, col);
       });
+      contactMesh.instanceMatrix.needsUpdate = true;
       glowMesh.instanceMatrix.needsUpdate = true;
       if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
     }
@@ -864,6 +965,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     // Launcher follows the aim.
     const a = aim ?? world.aim ?? 0;
     launcher.rotation.y = a;
+    loadedBall.visible = Boolean(art?.models?.launcher && world.phase === 'aim' && !world.rush);
+    if (loadedBall.visible) lookBall(loadedBall.material, false, false);
     launcher.position.y = 0.22 + Math.sin(clock * 3) * 0.01;
 
     // In the Snack Rush the flippers and inlane guides sink into the tray
@@ -883,6 +986,17 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     world.balls.forEach((b, i) => {
       const bm = ballMesh(i);
       bm.m.visible = b.alive;
+      // Use instantaneous velocity instead of connecting unrelated positions
+      // across drains, split shots or tunnel exits.
+      const speed = Math.hypot(b.vx, b.vy);
+      bm.trail.visible = b.alive && speed > 100 && artSlots.has('backdrop');
+      if (bm.trail.visible) {
+        const length = Math.min(0.42, speed * 0.00056);
+        const offset = (length / 2 + 0.075) / speed;
+        bm.trail.position.set(bx(b.x) - b.vx * offset, 0.065, bz(b.y) - b.vy * offset);
+        bm.trail.rotation.y = -Math.atan2(b.vy, b.vx);
+        bm.trail.scale.set(length, 1, b.extra ? 0.07 : 0.105);
+      }
       bm.blob.visible = b.alive;
       lookBall(bm.m.material, b.extra, iron);
       bm.aura.visible = b.alive && (magnet || b.honey);
@@ -894,7 +1008,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       bm.m.rotation.z -= (b.vx * S * dt) / (BALL_R * S);
       bm.blob.position.set(bx(b.x) + 0.04, 0.004, bz(b.y) + 0.05);
     });
-    for (let i = world.balls.length; i < balls.length; i += 1) { balls[i].m.visible = false; balls[i].blob.visible = false; balls[i].aura.visible = false; }
+    for (let i = world.balls.length; i < balls.length; i += 1) {
+      const { m, blob, aura, trail } = balls[i];
+      m.visible = blob.visible = aura.visible = trail.visible = false;
+    }
 
     bale.visible = world.bale && !world.rush;
     for (const g of moverMeshes) {
@@ -1050,7 +1167,6 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Codex art: swap code-built parts for GLBs when the manifest has them -
   // Each slot's size, origin and facing is in apps/peg-pop-pinball/docs/ART_CONTRACT.md.
-  const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
   function artClone(key, scale = 1) {
     const src = art?.models?.[key];
     if (!src) return null;
@@ -1103,12 +1219,46 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function applyArt(worldId) {
     const backdrop = art?.worlds?.[worldId];
     decor.visible = !backdrop;
+    const enamel = worldId === 'bakery' && !!backdrop;
+    scene.environmentIntensity = enamel ? 0.38 : 1;
+    hemi.color.set(enamel ? 0xcceeff : (THEMES[worldId] || THEMES.bakery).sky);
+    key.color.set(enamel ? 0xffecd8 : (THEMES[worldId] || THEMES.bakery).key);
+    hemi.intensity = enamel ? 0.64 : 0.9;
+    key.intensity = enamel ? 2.05 : 2.4;
+    rim.intensity = enamel ? 0.75 : 0.5;
+    guideMat.color.set(enamel ? 0xeeb052 : (THEMES[worldId] || THEMES.bakery).guide);
+    dotMat.color.set(enamel ? 0xffedc5 : 0xffffff);
     const prev = artSlots.get('backdrop');
     if (prev) scene.remove(prev);
     artSlots.delete('backdrop');
     if (backdrop) {
       const clone = backdrop.clone(true);
-      clone.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; } });
+      clone.traverse((o) => {
+        if (!o.isMesh) return;
+        o.receiveShadow = true;
+        if (o.material.name === 'BakeryLight') {
+          // Orthographic bake already contains the window reflection and AO.
+          o.material.envMapIntensity = 0;
+          o.material.roughness = 1;
+          o.material.toneMapped = false;
+          o.material.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 bakePoint;\n' + shader.vertexShader
+              .replace('#include <begin_vertex>', '#include <begin_vertex>\n bakePoint = position;');
+            shader.fragmentShader = 'varying vec3 bakePoint;\n' + shader.fragmentShader
+              .replace('#include <opaque_fragment>', `
+                // Darken the counter under the HUD and blend to the outer
+                // background on tall screens. Preserve the enamel's cool fill.
+                if (bakePoint.y > -0.1) {
+                  outgoingLight *= vec3(0.48, 0.85, 1.12);
+                } else {
+                  float edge = smoothstep(5.65, 6.99, max(abs(bakePoint.x), abs(bakePoint.z)));
+                  outgoingLight = mix(outgoingLight, vec3(0.044, 0.023, 0.014), edge);
+                }
+                #include <opaque_fragment>
+              `);
+          };
+        }
+      });
       scene.add(clone);
       artSlots.set('backdrop', clone);
     }

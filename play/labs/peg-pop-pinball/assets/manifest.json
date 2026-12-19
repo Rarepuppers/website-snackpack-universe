@@ -1,9 +1,21 @@
 {
   "version": 1,
-  "notes": "Codex art lands here. Every key is optional; see apps/peg-pop-pinball/docs/ART-CONTRACT.md for the full list, units and origins.",
-  "models": {},
-  "worlds": {},
+  "models": {
+    "peg": "assets/models/peg.glb",
+    "peg_bar": "assets/models/peg_bar.glb",
+    "bumper": "assets/models/bumper.glb",
+    "launcher": "assets/models/launcher.glb",
+    "flipper": "assets/models/flipper.glb",
+    "basket": "assets/models/basket.glb",
+    "host_mabel": "assets/models/host_mabel.glb"
+  },
+  "worlds": {
+    "bakery": { "backdrop": "assets/models/bakery.glb" }
+  },
   "textures": {},
   "audio": { "sfx": {}, "music": {} },
-  "ui": {}
+  "ui": {
+    "world_bakery": "assets/ui/world_bakery.webp",
+    "host_mabel": "assets/ui/host_mabel.webp"
+  }
 }
