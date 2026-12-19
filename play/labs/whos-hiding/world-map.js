@@ -19,7 +19,7 @@ const roads={
   '23':'M1433 310 Q1357 352 1282 376 L1145 435 Q1091 509 1131 566',
 };
 const preference='whos-hiding-world-labels';
-export function mountWorld(root,{current,back,list,travel,action,calm}){
+export function mountWorld(root,{current,back,list,travel,action,calm,price}){
   const from=Math.max(0,towns.findIndex(t=>t.id===current));
   let selected=from, labels=true, travelling=false;
   try { labels=localStorage.getItem(preference)!=='off'; } catch {}
@@ -90,7 +90,15 @@ export function mountWorld(root,{current,back,list,travel,action,calm}){
     get('.wm-toggle').setAttribute('aria-pressed',String(labels));
     root.classList.toggle('wm-hide',!labels);
   }
-  for(const group of [buttons,choices]) group.forEach((btn,i)=>btn.onclick=()=>select(i));
+  for(const group of [buttons,choices]) group.forEach((btn,i)=>{
+    const town=towns[i];
+    if(price && action(town.id,false)==='Full Game'){
+      btn.setAttribute('aria-label',town.name+', see Full Game price');
+      const label=btn.querySelector('span') ?? btn;
+      label.insertAdjacentHTML('afterbegin','<svg width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 7V5a3 3 0 1 1 6 0v2"/><rect x="2" y="7" width="12" height="8" rx="2" fill="currentColor"/></svg>');
+    }
+    btn.onclick=()=>{if(!travelling && !price?.(town.id))select(i);};
+  });
   get('.wm-toggle').onclick=()=>{
     if(travelling)return;
     labels=!labels;
@@ -101,8 +109,9 @@ export function mountWorld(root,{current,back,list,travel,action,calm}){
   get('.wm-list').onclick=list;
   go.onclick=()=>{
     if(travelling)return;
-    travelling=true;
     const id=towns[selected].id;
+    if(price?.(id))return;
+    travelling=true;
     if(reduced||from===selected||action(id,false)!=='Travel')return travel(id);
     const path=paths[0],length=path.getTotalLength(),walker=get('.wm-walker');
     walker.setAttribute('visibility','visible');

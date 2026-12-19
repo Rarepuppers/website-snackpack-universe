@@ -25,7 +25,7 @@ export const outfits = [
 ];
 const unlockFullGame = (style = '') => button('Unlock Full Game','billing',style,'lock');
 const gameplayLock = label => icon('lock')+' '+label;
-export function homeScreen(canResume,native=false,owned=false,buildLabel='',storyLabel='Play the picture') {
+export function homeScreen(canResume,native=false,owned=false,buildLabel='',storyLabel='Play the picture',showPrice=native) {
   const daily=button('Daily Hunt','daily','', 'day');
   const actions=native ? [
     button(storyLabel,'storybook','primary','book'),
@@ -43,7 +43,7 @@ export function homeScreen(canResume,native=false,owned=false,buildLabel='',stor
     <div class="home-actions">${actions.join('')}</div>
     <nav class="home-links" aria-label="More game modes and settings">
       ${canResume?button('Daily Hunt','daily','','day'):''}${native?button('Stickers','stickers','','book'):''}${button('My Seeker','seeker','','person')}${button('Settings','settings','','settings')}
-      ${native?(owned?button('Full Game unlocked','places','home-full-game','unlock'):unlockFullGame('home-full-game')):''}
+      ${native?(owned?button('Full Game unlocked','places','home-full-game','unlock'):showPrice?unlockFullGame('home-full-game'):''):''}
     </nav>
   </div>
   ${buildLabel?'<small class="home-build">'+buildLabel+'</small>':''}
@@ -77,7 +77,7 @@ export function dailyScreen(date,place,result) {
   ${result?button('See today’s result','daily-result','primary'):button('Play Daily Hunt','start-daily','primary','play')}
   </div><img src="${imageFor(place)}" alt=""></article>`);
 }
-export function resultScreen(result,elapsed,canPlay,remaining,postcard) {
+export function resultScreen(result,elapsed,canPlay,remaining,postcard,showPrice=false) {
   const { id, clear, sharp, golden, secrets, found } = result;
   const place=placeById(result.placeId);
   const authored=Number.isInteger(id);
@@ -88,9 +88,9 @@ export function resultScreen(result,elapsed,canPlay,remaining,postcard) {
     : authored && canPlay(place) ? button('Play Shuffle Hunt','shuffle','primary','play')
     : button(id==='daily'?'Daily Hunt':'Back to districts','back','primary');
   const secondary=authored && place.free && id===place.districts.length
-    ? button('Choose a place','result-places','','forward')
+    ? showPrice ? unlockFullGame('honey') : button('Choose a place','result-places','','forward')
     : !canPlay(place) && id==='daily'
-      ? button('Play this place’s hunts','place','honey','lock',`data-place="${place.id}"`)
+      ? showPrice ? unlockFullGame('honey') : button('Choose a place','result-places')
       : button('Sticker Book','stickers','','book');
   return page('Hunt complete',`<article class="feature panel"><div class="feature-copy"><span class="label">${mode}</span><h2>${detail}</h2>
     <div class="result-stars">${rating(Number(clear)+Number(sharp)+Number(golden))}</div><div class="result-summary">
@@ -133,8 +133,11 @@ export function settingsScreen(settings,native=false,benchmark=false,back='back'
   ${toggle('large','Large Targets')}${toggle('calm','Reduce Motion')}${toggle('safe','Colour-blind Safe')}${toggle('left','Left-handed tray')}${toggle('kid','Kid Mode')}
   </section><section class="panel settings-group"><h3>Sound and touch</h3>${toggle('muted','Mute game audio')}${toggle('musicOn','Music')}${volume('music','Music volume')}${volume('sound','Sound effects')}${toggle('haptic','Haptics')}
   </section><section class="panel settings-group"><h3>Find feedback</h3>${toggle('findEffects','Find effects')}</section>${native?`<section class="panel settings-group"><h3>Full Game and legal</h3>
-  ${owned?`<p class="full-game-status">${icon('unlock')} Full Game unlocked</p>`:unlockFullGame()}
-  ${button('Restore purchase','restore')}${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`,'',back);
+  ${settings.kid||benchmark?'':`${owned?`<p class="full-game-status">${icon('unlock')} Full Game unlocked</p>`:unlockFullGame()}
+  ${button('Restore purchase','restore')}
+  <h3>More games</h3>
+  ${[['snack-haul','Snack Haul'],['snack-karts','Snack Karts'],['tabletop-hole','Tabletop Hole']].map(([id,name])=>`<button type="button" class="game-link" data-a="more-game" data-game="${id}">${name}</button>`).join('')}`}
+  ${button('Privacy policy','privacy')}${benchmark?button('Run performance check','benchmark'):''}</section>`:''}</div>`,'',back);
 }
 export function practiceResultScreen(canStart) {
   return page('Lost &amp; Found complete',`<div class="panel dialog-content"><p>All three finds checked off.</p>
@@ -148,7 +151,7 @@ export function pauseScreen(place,id,exploring) {
 export function lockedScreen(place,native=false) {
   const additional=PLACES.filter(item=>!item.free).reduce((total,item)=>total+item.districts.length,0);
   return `<img class="dialog-hero" src="${imageFor(place)}" alt=""><div class="dialog-content"><h2 id="title">Full Game required</h2>
-    <p>${place.name} is part of the Full Game. ${native?`The one-time unlock adds ${additional} 3D hunts across Honey Harbour, Chilli Ridge and Snackville. Each place’s hunts open as you play.`:'The web edition includes Bakery Hills and the rotating Daily Hunt.'}</p>
+    <p>${place.name} is part of the Full Game. ${native?`The one-time unlock adds ${additional} 3D hunts across Honey Harbour, Chilli Ridge and Snackville. Each place’s hunts open as you play.`:'Bakery Hills and the rotating Daily Hunt are free.'}</p>
     <div class="actions">${native?unlockFullGame('primary')+button('Restore purchase','restore'):''}${button('Back','back',native?'':'primary')}</div></div>`;
 }
 export function noticeScreen(title, text, backLabel='Back') {

@@ -685,8 +685,12 @@ const offer=()=>PLACES.filter(p=>!p.free).map(p=>({
   name:p.name,hunts:p.districts.length,
   discoveries:notebookPages.find(page=>page.place===p).rows.length
 }));
+const canOffer = () => Boolean(native) && !nativeBenchmark && !isPaid() && !save.settings.kid;
+function showPrice(place) {
+  if (canOffer()) postNative('billing',{place,places:offer()});
+}
 const journal=notebook({save,canPlay,store,portrait:portraitFor,
-  shop:native?()=>postNative('billing',offer()):null,
+  shop:native&&!nativeBenchmark?()=>showPrice('notebook'):null,
   visit(town,id){
     if(!canPlay(town)||!districtOpen(regionProgress(town).best,id-1))return;
     stack.splice(1,stack.length-1,{name:'places'},{name:'districts',data:town});
@@ -745,7 +749,7 @@ function screen() {
   $('glow').className = ''; $('arrow').className = '';
   syncMusic();
   const pages = {
-    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel),
+    home:()=>homeScreen(Boolean(save.now && (save.now.huntId==='daily'||canPlay(placeById(save.now.placeId)))),Boolean(native),isPaid(),buildLabel,initial?.storyLabel,canOffer()),
     places:()=>'<section class="wm"></section>',
     placeList:()=>placeScreen(regionProgress,canPlay,fullPlaceReview),
     districts:()=>districtScreen(data,regionProgress(data).best,save.practice),
@@ -755,12 +759,12 @@ function screen() {
     },
     'practice-result':()=>practiceResultScreen(!save.now || (save.now.placeId===bakery.id && save.now.huntId===1)),
     result:()=>resultScreen(data,mmss(data.elapsed),canPlay,Number.isInteger(data.id)?bonusText():'',
-      data.id===4 && hasPostcard(place)),
+      data.id===4 && hasPostcard(place),canOffer()),
     postcard:()=>postcardScreen(data,id=>portraitFor({kind:'cast',look:id},'guest:'+id),PLACES.filter(hasPostcard).length),
     stickers:()=>stickerScreen(stickerPlace,id=>hasSticker(stickerPlace,id),card=>portraitFor(card.figure,stickerPlace.id+':'+card.id),regionProgress(stickerPlace).best),
     seeker:()=>seekerScreen(allStars(),save.outfit,outfit=>portraitFor({...samplePose,...outfit},outfit.name)),
     settings:()=>settingsScreen(save.settings,Boolean(native),nativeBenchmark,'back',isPaid()),
-    locked:()=>lockedScreen(data,Boolean(native)),
+    locked:()=>lockedScreen(data,canOffer()),
     'hunt-locked':()=>noticeScreen(data.title,data.body,'Back to hunts'),
     detail:()=>noticeScreen(data.title,data.body),
   };
@@ -785,6 +789,11 @@ function screen() {
       back,list:()=>navigate('placeList'),
       action:(id,here)=>canPlay(placeById(id))?(here?'Visit':'Travel'):'Full Game',
       travel:visitTown,
+      price:canOffer()?id=>{
+        if(canPlay(placeById(id)))return false;
+        showPrice('map');
+        return true;
+      }:null,
     });
     const {pin}=readBook(save,canPlay);
     if(pin)$('sheet').querySelector('[data-town="'+pin.place.id+'"] span').prepend('⚑ ');
@@ -793,7 +802,10 @@ function screen() {
 }
 function visitTown(id){
   const town=placeById(id);
-  if(!canPlay(town))return navigate('locked',town);
+  if(!canPlay(town)){
+    if(canOffer())return showPrice(stack.at(-1).name==='result'?'results':'list');
+    return navigate('locked',town);
+  }
   save.town=town.id;
   store();
   navigate('districts',town);
@@ -899,6 +911,7 @@ $('sheet').addEventListener('click',event=>{
     hunt:()=>{
       const selected=stack.at(-1).data;
       if (!canPlay(selected)) {
+        if(canOffer())return showPrice('list');
         stack[stack.length-1]={name:'locked',data:selected};
         return screen();
       }
@@ -914,7 +927,7 @@ $('sheet').addEventListener('click',event=>{
     },
     visit:()=>{
       const selected=stack.at(-1).data;
-      if (!canPlay(selected)) return navigate('locked',selected);
+      if (!canPlay(selected)) return canOffer()?showPrice('list'):navigate('locked',selected);
       stack.splice(1,stack.length-1,{name:'places'},{name:'districts',data:selected});
       screen();
     },
@@ -993,8 +1006,16 @@ $('sheet').addEventListener('click',event=>{
     location.assign('./storybook/'+storyPage+'.html'+(initial?.bookComplete?'?places':''));
     return;
   }
-  if (native && ['billing','restore','privacy','benchmark'].includes(action)) {
-    postNative(action, action==='billing' ? offer() : undefined);
+  if (action==='billing') return showPrice(pauseSettings?'settings':({
+    home:'menu',settings:'settings',result:'results',locked:'list'
+  })[stack.at(-1).name]);
+  if (action==='more-game') {
+    if(!save.settings.kid)postNative('more-game',control.dataset.game);
+    return;
+  }
+  if (native && ['restore','privacy','benchmark'].includes(action)) {
+    if(action==='restore' && (save.settings.kid || nativeBenchmark))return;
+    postNative(action);
     return;
   }
   handlers[action]?.();
@@ -1005,6 +1026,7 @@ $('sheet').addEventListener('input',event=>{
   save.settings[setting]=event.target.type==='checkbox'?event.target.checked:Number(event.target.value);
   applySettings();
   store();
+  if(setting==='kid') pauseSettings?showPauseSettings():screen();
 });
 $('loupe-button').onclick=()=>{
   loupeMode=!loupeMode;
@@ -1234,7 +1256,18 @@ if (perf) {
 } else if (fullPlaceReview&&params.has('place')) {
   stack.push({name:'places'},{name:'districts',data:requestedPlace});
   screen();
-} else home();
+} else {
+  home();
+  if(native && !nativeBenchmark && !save.settings.kid){
+    // Cancel the delayed rating request on the first interaction, including Storybook navigation.
+    postNative('review-home',true);
+    const leaveHome=()=>{
+      postNative('review-home',false);
+      for(const type of ['pointerdown','keydown','click','pagehide'])window.removeEventListener(type,leaveHome,true);
+    };
+    for(const type of ['pointerdown','keydown','click','pagehide'])window.addEventListener(type,leaveHome,true);
+  }
+}
 requestAnimationFrame(frame);
 // Test hooks for the unlisted development checker.
 if (!native) window.WhosHiding = { get view(){return view;},get place(){return place;},makeHunt,dailySeed,

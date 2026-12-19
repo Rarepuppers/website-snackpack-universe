@@ -76,7 +76,7 @@ export function notebook({save,canPlay,store,shop,visit,portrait}){
       <button class="go" data-act="visit">${route.open?'Go to hunt':'Play Hunt '+(route.index+1)}</button></div></aside>`:'';
     const preview=`<aside><b>Three discoveries in ${page.place.short}</b><p>This page is part of Full Game.</p>
       <button data-page="bakery-hills">Back to Bakery Hills</button>
-      ${shop&&!save.settings.kid?'<button data-act="shop">Grown-ups</button>':''}</aside>`;
+      ${shop&&!save.settings.kid?'<button data-act="shop">See Full Game price</button>':''}</aside>`;
     const reward=done&&allowed?`<aside class="reward">${page.stamp} ${page===pages[0]?'Picnic packed!':page.place.short+' complete! Stamp earned.'}
       <button data-act="ending">${finale?'See the surprise':'See picture'}</button></aside>`:'';
     dialog.innerHTML=`<header><strong>Seeker’s Notebook</strong><span>${total}/12 across four towns</span><button data-act="close" aria-label="Close notebook">✕</button></header>
@@ -104,6 +104,8 @@ export function notebook({save,canPlay,store,shop,visit,portrait}){
     const book=state(save);
     if(b.dataset.page){
       dialog.scrollTop=0;
+      const destination=pages.find(p=>p.id===b.dataset.page);
+      if(destination && shop && !save.settings.kid && !canPlay(destination.place))return shop();
       book.page=b.dataset.page;
       row=null;area=filter=ending=false;
     }
