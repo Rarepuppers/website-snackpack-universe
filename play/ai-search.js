@@ -40,11 +40,16 @@
     options = options || {};
     await yieldTurn();
     if (!moves.length || cancelled(options)) return null;
+    // Opt-in batching keeps timer overhead out of fast root evaluations.
+    var nextYield = Date.now() + limit(options.batchMs, 0);
     var ordered = [];
     for (var i = 0; i < moves.length; i++) {
       if (cancelled(options)) return null;
       ordered.push({ move: moves[i], value: fallback(moves[i]) });
-      await yieldTurn();
+      if (Date.now() >= nextYield) {
+        await yieldTurn();
+        nextYield = Date.now() + limit(options.batchMs, 0);
+      }
     }
     ordered.sort(function (a, b) { return b.value - a.value; });
     var best = ordered[0].move, state = control(options, true);
@@ -55,7 +60,10 @@
           state.sliceDeadline = Date.now() + limit(options.sliceMs, 12);
           tick(state);
           scored.push({ move: ordered[j].move, value: score(ordered[j].move, depth - 1, state) });
-          await yieldTurn();
+          if (Date.now() >= nextYield) {
+            await yieldTurn();
+            nextYield = Date.now() + limit(options.batchMs, 0);
+          }
         }
         best = pick(scored, options);
       } catch (error) { if (error !== STOP) throw error; break; }

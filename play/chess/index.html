@@ -1094,10 +1094,9 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
         return pool[Math.floor(Math.random() * pool.length)].action;
     };
     // Evaluate every root move before deeper search, including mate and intended claims.
+    const batchMs = Math.min(6, options.sliceMs ?? cfg.sliceMs);
+    let nextYield = Date.now() + batchMs;
     const fallback = [...currentClaim];
-    // Batch cheap positions so a wide opening doesn't wait on a timer per move.
-    const fallbackSlice = Math.min(6, options.sliceMs ?? cfg.sliceMs);
-    let yieldAt = Date.now() + fallbackSlice;
     for (const move of moves) {
         if (options.cancelled?.())
             return null;
@@ -1114,9 +1113,9 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
         if (replies.length && intended)
             score = Math.min(score, 0);
         fallback.push(candidate(move, score, intended));
-        if (Date.now() >= yieldAt) {
+        if (Date.now() >= nextYield) {
             await new Promise(resolve => setTimeout(resolve, 0));
-            yieldAt = Date.now() + fallbackSlice;
+            nextYield = Date.now() + batchMs;
         }
     }
     // The clock starts here so that yielding through the pass above costs no thinking time.
@@ -1133,7 +1132,7 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
                 return null;
             // sliceMs bounds how long one move may hold the JS thread. Moves already
             // out of the choosing window only need proving worse, which is far cheaper.
-            const control = { deadline: Math.min(deadline, Date.now() + (options.sliceMs ?? cfg.sliceMs)), cancelled: options.cancelled };
+            const control = { deadline: Math.min(deadline, Date.now() + (options.sliceMs ?? Math.min(18, cfg.sliceMs))), cancelled: options.cancelled };
             const floor = bestSoFar === -Infinity ? -Infinity : bestSoFar - cfg.window - 1;
             try {
                 const score = -negamax(makeMove(pos, move), depth - 1, -Infinity, -floor, control, history);
@@ -1148,7 +1147,10 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
                 expired = true;
                 break;
             }
-            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (Date.now() >= nextYield) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                nextYield = Date.now() + batchMs;
+            }
         }
         if (searched > 0)
             best = select(scored);
