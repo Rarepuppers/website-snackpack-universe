@@ -16,6 +16,10 @@ const within = (n, limit, label) => assert(n <= limit, label+' '+n+' > '+limit);
 const islands = Object.values(models).map(m => m.island).filter(Boolean);
 const kit = assets.filter(f => /^assets\/kit\//.test(f));
 assert(kit.includes(models.kit.model) && kit.includes(models.kit.palette));
+const rolling = assets.filter(f => f.startsWith('assets/train/'));
+assert.deepEqual(rolling.map(f => f.split('/').pop()).sort(),
+  ['apple.glb','captain.png','dot.png','fish.glb','friends.glb','honey.glb','pip.png','train.glb']);
+console.log('Free train, cargo, riders and portraits',sum(rolling),'bytes');
 console.log('Harbour kit', sum(kit), 'bytes');
 within(sum(kit), 150000, 'kit bytes');
 within(sum(assets.filter(f => /\.(ogg|m4a|aac|wav|mp3)$/i.test(f))), 4000000, 'audio bytes');
@@ -73,7 +77,7 @@ try {
   page.on('console', m => { if (/Shader Error/.test(m.text())) errors.push(m.text()); });
   const base = 'http://127.0.0.1:'+server.address().port+'/?solve=1&level=';
   await page.goto(base+'8');
-  await page.waitForFunction(() => window.TTDebug?.view.kit && TTDebug.view.baked);
+  await page.waitForFunction(() => window.TTDebug?.view.kit && TTDebug.view.baked && TTDebug.view.stock);
   console.log('Kit', await page.evaluate(async () => {
     const { checkSockets } = await import('./dev/kit-check.js');
     const { view:v } = TTDebug;
@@ -104,6 +108,22 @@ try {
     if (v.station.children[0].geometry.index.count <= open) throw Error('Missing station end cap');
     return checkSockets(v.kit.shapes);
   }));
+  await page.evaluate(async () => {
+    const {rewards} = await import('./train.js');
+    const {view:v} = TTDebug;
+    if (v.stock.parts.size!==17 || v.engine.userData.flag.parent!==v.engine) throw Error('Stock');
+    for (let stars=0; stars<=36; stars++) {
+      const r = rewards(stars,4);
+      if (!!r.rider !== (stars>=5) || (r.paint==='gold') !== (stars>=30)) throw Error('Rewards');
+    }
+    const link = v.engine.getObjectByName('rods');
+    v.engine.userData.roll(Math.PI*.059/2);
+    if (Math.abs(link.position.y-.028)>.00001) throw Error('Rod pivot');
+    v.engine.userData.roll(0);
+    const portrait = document.querySelector('#portrait');
+    await portrait.decode();
+    if (portrait.hidden || portrait.naturalWidth!==256) throw Error('Host');
+  });
   // Exercise in-place transitions as well as fresh entry. Use a small render
   // target for software WebGL. Draw counts are independent of pixel density.
   await page.evaluate(() => TTDebug.view.renderer.setPixelRatio(.5));
@@ -134,8 +154,43 @@ try {
     within(stats.calls,80,'draws');
     within(stats.triangles,120000,'triangles');
   }
-  await page.evaluate(() => { TTDebug.load(8); TTDebug.load(1); });
+  const spill = await page.evaluate(() => {
+    const d = TTDebug, v = d.view;
+    d.save.layouts['hh-8'] = {
+      '2,1':{p:'C',r:2},'2,2':{p:'R',r:2},'2,3':{p:'S',r:0},
+      '2,4':{p:'C',r:0},'3,4':{p:'R',r:3},'4,4':{p:'S',r:1}
+    };
+    d.load(8);
+    return d.state.trace.end;
+  });
+  assert.equal(spill,'dock');
+  await page.waitForFunction(()=>TTDebug.view.baked);
+  console.log('Spill',await page.evaluate(()=>{
+    const d = TTDebug, v = d.view;
+    d.go();
+    for(let i=1;i<=290;i++){d.stepTo(i/60); v.update(1/60);}
+    if (!v.signal || v.signal.obj.name!=='honeyBroken' || v.runFocus!==1) throw Error('Spill or camera');
+    const info=v.renderer.info;
+    info.autoReset=false; info.reset(); v.render(); info.autoReset=true;
+    const {calls,triangles}=info.render;
+    if (calls>80 || triangles>120000) throw Error('Spill budget');
+    v.update(.6);
+    if (v.signal) throw Error('Stale signal');
+    d.load(8); d.load(1);
+    if(v.runFocus || v.flying.length) throw Error('Reset');
+    return {calls,triangles};
+  }));
   await page.waitForFunction(() => TTDebug.view.baked?.map.image.src.endsWith('hh-1-gold.webp'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(base+'8');
+  await page.waitForFunction(()=>window.TTDebug?.view.stock);
+  assert(await page.evaluate(()=>{
+    TTDebug.go(); TTDebug.stepTo(1.5);
+    return !TTDebug.view.runFocus;
+  }));
+  await page.route('**/train/train.glb',r=>r.abort());
+  await page.goto(base+'8',{waitUntil:'networkidle'});
+  assert(await page.evaluate(()=>!TTDebug.view.stock && TTDebug.view.kit && TTDebug.view.wagons.length===2));
   await page.goto(base+'1&baked=0', {waitUntil:'networkidle'});
   assert(await page.evaluate(() => !TTDebug.view.baked && !TTDebug.view.kit && TTDebug.view.terrain.visible));
   await page.route('**/hh-8-day.webp', r => r.abort());

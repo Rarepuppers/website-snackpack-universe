@@ -1,5 +1,6 @@
 // Tiny Tracks prototype: build phase, run phase, stars, hints and saves.
 // The engine decides every result; this file only plays the recorded run back.
+import { loadTrain, portraits, rewards } from './train.js';
 import { Diorama } from './render.js';
 import * as sfx from './audio.js';
 
@@ -39,12 +40,16 @@ function unlocked(i) {
   if (params.has('all') || i === 0) return true;
   return (save.stars[LEVELS[i - 1].id] || 0) > 0;
 }
+function earned() {
+  return rewards(LEVELS.reduce((sum,d) => sum+(save.stars[d.id] || 0),0),S.index);
+}
 function loadLevel(i) {
   S.index = i; S.def = LEVELS[i]; S.L = TT.parseLevel(S.def);
   S.layout = Object.assign({}, save.layouts[S.def.id] || {});
   // Drop saved pieces that no longer fit (levels can change during the prototype).
   for (const k in S.layout) { const [x, y] = k.split(',').map(Number); if (!TT.canPlace(S.L, x, y, S.layout[k].p)) delete S.layout[k]; }
-  S.selected = null; S.erase = false; S.running = false; S.run = null; S.lastLayout = null; S.solution = null;
+  S.selected = null; S.erase = false; S.running = false; S.finished = false; S.run = null; S.lastLayout = null; S.solution = null;
+  view.reward = earned();
   view.build(S.L);
   view.setLayout(S.layout);
   view.setHint(null);
@@ -52,6 +57,12 @@ function loadLevel(i) {
   $('lvl-name').textContent = S.def.name;
   const cargo = TT.CARGO[S.L.cargo];
   $('host').textContent = S.def.host;
+  const portrait = $('portrait');
+  portrait.hidden = true;
+  portrait.onload = () => { portrait.hidden = false; };
+  portrait.onerror = () => { portrait.hidden = true; };
+  if (portraits[S.def.host]) portrait.src = portraits[S.def.host];
+  else portrait.removeAttribute('src');
   $('order-text').textContent = S.def.order;
   $('order-need').textContent = S.L.pickups.length
     ? `Collect ${S.L.total} ${cargo.plural} on the way. Deliver at least ${S.L.need}.`
@@ -286,6 +297,8 @@ function go() {
   S.run = res; S.running = true; S.finished = false; S.playT = 0; S.evIndex = 0; S.chuffT = 0;
   S.lastLayout = Object.assign({}, S.layout);
   view.clearFx(); view.derailed = null; view.setTrain(S.L);
+  S.follow = params.get('follow') !== '0' && view.zoom === 1 &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   view.runPath = res.path;
   view.showLoads(S.L.pickups.length ? new Array(S.L.wagons).fill(0) : new Array(S.L.wagons).fill(S.L.per));
   view.setPreview(null); view.setHint(null);
@@ -308,6 +321,7 @@ function stepRun(dt) {
   const i = Math.min(frames.length - 1, Math.floor(S.playT / TT.DT));
   const f = frames[i];
   view.poseTrain(r.path, f.s, f.v, null, wagonForces(f));
+  if (S.follow) view.followRun(S.playT,dt);
   view.showLoads(f.loads);
   S.chuffT -= dt;
   if (S.chuffT <= 0) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
@@ -331,7 +345,10 @@ function finish() {
   if (r.ok) { sfx.win(r.stars.count); save.stars[S.def.id] = Math.max(prev, r.stars.count); persist(); renderGoal(); }
   else setTimeout(() => sfx.fail(), 600);
   $('go-label').textContent = 'Reset';
-  setTimeout(() => showResult(r, prev), delay);
+  const before = view.reward;
+  view.reward = earned();
+  const reward = view.reward.tier > before.tier ? view.reward.label : null;
+  setTimeout(() => { if (S.run === r) showResult(r, reward); }, delay);
   void L;
 }
 const WHY = {
@@ -344,7 +361,7 @@ const WHY = {
   tipped: 'Too fast! The whole train tipped over.',
   stuck: 'The train got stuck.'
 };
-function showResult(r, prev) {
+function showResult(r, reward) {
   const L = S.L, cargo = TT.CARGO[L.cargo];
   const lines = $('res-lines'); lines.innerHTML = '';
   const add = (on, text) => { const li = document.createElement('li'); li.className = on ? 'on' : ''; li.textContent = text; lines.appendChild(li); };
@@ -360,6 +377,7 @@ function showResult(r, prev) {
       why = jolt ? 'Honey jars cracked where the track dropped twice in a row. Add a flat piece between drops.'
         : 'Cargo slid off on a bend. Fast bends right after a downhill are too much. Give it a straight first.';
     } else if (!r.stars.par) why = `Can you do it with ${L.par} pieces?`;
+    if (reward) add(true, 'You earned '+reward+'!');
     $('res-why').textContent = why;
     $('res-next').hidden = !r.stars.delivered || S.index >= LEVELS.length - 1;
     $('res-retry').textContent = r.stars.count === 3 ? 'Play again' : 'Keep building';
@@ -374,7 +392,6 @@ function showResult(r, prev) {
   stars.forEach(s => s.classList.remove('show', 'on'));
   stars.forEach((s, i) => { if (r.ok && i < r.stars.count) s.classList.add('on'); setTimeout(() => s.classList.add('show'), 120 + i * 180); });
   $('result').hidden = false;
-  void prev;
 }
 $('res-retry').addEventListener('click', () => { $('result').hidden = true; resetRunState(); refresh(); });
 $('res-next').addEventListener('click', () => { $('result').hidden = true; resetRunState(); loadLevel(S.index + 1); });
@@ -425,6 +442,12 @@ window.TTDebug = {
 };
 if (params.get('ui') === '0') document.body.classList.add('hide-ui');
 if (params.has('tilt')) view.tiltShift = params.get('tilt') !== '0';
+if (params.get('train') !== '0' && params.get('baked') !== '0') {
+  loadTrain().then(stock => {
+    view.pendingStock = stock;
+    if (!S.running && !S.finished) view.placeTrainAtStart();
+  }).catch(error => console.warn('Using procedural train',error));
+}
 const startLevel = params.has('level') ? Math.max(0, Math.min(LEVELS.length - 1, +params.get('level') - 1)) : null;
 loadLevel(startLevel == null ? 0 : startLevel);
 if (params.has('yaw')) { view.yaw = +params.get('yaw'); view.updateCamera(); }
