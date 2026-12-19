@@ -1164,7 +1164,7 @@ export interface CombatSnapshot {
   equippedArtifactId: ArtifactId | null;
   rewardMaxHealthBonus: number;
   rewardWeaponSlotBonus: number;
-  operation?: {title:string,wave:number,plague:boolean};
+  operation?: {scoutShield?:boolean,opening?:boolean,title:string,wave:number,plague:boolean};
   waveNumber: number;
   totalWaves: number;
   playerPosition: Vector2Data;
@@ -2026,7 +2026,8 @@ export class CombatSimulation {
     this.defence = { ...this.hero.defence };
     this.weaponProficiencies = { ...this.hero.weaponProficiencies };
     this.upgradeSlotCapacity = { ...this.hero.upgradeSlots };
-    this.playerShield = this.hero.defence.maxShield;
+    if (options.expeditionEncounter?.exodus?.scoutShield && this.hero.id==="scout") this.defence.maxShield += 2;
+    this.playerShield = this.defence.maxShield;
     this.playerMaxHealth = Math.round(this.hero.baseMaxHealth);
     this.playerHealth = this.playerMaxHealth;
     this.dropSeed = options.quickDrop && !options.expeditionEncounter && !options.scenario && !options.stressProfile && !options.arena ? options.seed ?? 0 : null;
@@ -2157,7 +2158,7 @@ export class CombatSimulation {
       : options.startingWeaponIds
       ? createWeaponLoadout(options.startingWeaponIds)
       : starterSupport
-      ? createWeaponLoadout([heroStartingWeaponId,heroStartingWeaponId==="arc-carbine"?"marauder-ar":"arc-carbine"])
+      ? createWeaponLoadout([heroStartingWeaponId,support.tacticalSupport||heroStartingWeaponId==="arc-carbine"?"marauder-ar":"arc-carbine"])
       : this.dropSeed !== null && this.hero.id === "tactician" && (options.startingWeaponCount ?? 1) === 1
       ? createWeaponLoadout([heroStartingWeaponId,"arc-carbine"])
       : options.armoryChoice && !signature ? createWeaponLoadout([options.armoryChoice])
@@ -2681,7 +2682,7 @@ export class CombatSimulation {
                 ? SIEGE_LOADER_ATTACK_SPEED_MULTIPLIER
                 : 1);
             // Event Horizon normally supports a full rack. Keep a solo Tactician active between pulls.
-            const soloControl = this.hero.id === "tactician" && (this.equippedWeapons.length === 1 || this.dropSeed !== null) && weapon.stats.id === "event-horizon";
+            const soloControl = this.hero.id === "tactician" && (this.equippedWeapons.length === 1 || this.dropSeed !== null || this.expeditionEncounter?.exodus?.opening) && weapon.stats.id === "event-horizon";
             weapon.cooldownDurationSeconds = (soloControl ? Math.min(8, weapon.stats.fireIntervalSeconds) : weapon.stats.fireIntervalSeconds) / weaponAttackSpeed;
             if(weapon.weaponId==="machete"&&this.runElapsedSeconds<this.macheteUntil)weapon.cooldownDurationSeconds*=.72;
             weapon.cooldownSeconds = weapon.cooldownDurationSeconds;
@@ -10615,6 +10616,14 @@ export class CombatSimulation {
         encounter.chartVersion === 2 ? encounter.themeId : undefined,
       );
       this.spawnQueue = [...wave.plans];
+      if(encounter.exodus?.opening){
+        // Space out the first reinforcement groups without changing the timer or threat budget.
+        let previous=-1;
+        this.spawnQueue=this.spawnQueue.map((plan,i)=>{
+          previous=Math.max(plan.atSeconds,previous+(i<16?.26:.08));
+          return {...plan,atSeconds:previous};
+        });
+      }
       this.waveLiveCap = wave.liveCap;
       this.waveThreatBudget = wave.threatBudget;
       this.waveDurationSeconds = wave.durationSeconds;
@@ -11021,10 +11030,13 @@ export class CombatSimulation {
 
   private nextEdgeSpawn(radius: number): Vector2Data {
     let side = Math.floor(this.random() * 4);
-    if(this.dropSeed !== null){
+    if(this.dropSeed !== null || this.expeditionEncounter?.exodus?.opening){
+
       const edgeDistance=[this.playerPosition.y,this.widthMetres-this.playerPosition.x,
         this.heightMetres-this.playerPosition.y,this.playerPosition.x];
       if(edgeDistance[side]! < 4+radius) side = (side+2)%4;
+      if(this.expeditionEncounter?.exodus?.opening && this.waveElapsedSeconds<7 && side===2)
+        side=edgeDistance[0]!>=4+radius?0:edgeDistance[1]!>edgeDistance[3]!?1:3;
     }
     const x = radius + this.random() * (this.widthMetres - radius * 2);
     const y = radius + this.random() * (this.heightMetres - radius * 2);

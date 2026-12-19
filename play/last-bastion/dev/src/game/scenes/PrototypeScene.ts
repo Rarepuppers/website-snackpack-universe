@@ -1507,7 +1507,12 @@ export class PrototypeScene extends Phaser.Scene {
         const fleet=readFleet(this.saveStore);
         if(fleet.run&&sortieKey(fleet.run)===new URLSearchParams(location.search).get("sortie")){
           for(const [id,value] of Object.entries(snapshot.runMetrics.damageByWeapon))fleet.run.stats[id]=(fleet.run.stats[id]??0)+(value??0);
-          resolveSortie(fleet,snapshot.status==="victory",expeditionBuildFromCombatSnapshot(snapshot),snapshot.playerMaxHealth);
+          if(fleet.run.aftermath){
+            const hits=fleet.run.hits??={};
+            for(const [source,d] of Object.entries(snapshot.runMetrics.damageTakenBySource))hits[source]=(hits[source]??0)+d;
+            if(snapshot.status==="defeat")fleet.run.loss="Fell in "+fleet.run.fight+" · "+(snapshot.runMetrics.defeatCause??"overrun");
+          }
+          resolveSortie(fleet,snapshot.status==="victory",expeditionBuildFromCombatSnapshot(snapshot),snapshot.playerMaxHealth,snapshot.runMetrics.damageByWeapon);
           if(!this.saveStore.saveExodus(JSON.stringify(fleet))){
             window.alert("Could not save. Your previous checkpoint is intact.");
           }
@@ -3510,9 +3515,10 @@ export class PrototypeScene extends Phaser.Scene {
   private syncEnemyProjectiles(projectiles: readonly EnemyProjectileSnapshot[]): void {
     const liveIds = new Set(projectiles.map((projectile) => projectile.id));
     this.destroyMissing(this.enemyProjectileViews, liveIds);
-    const intensity = {off:0, low:0.42, medium:0.74, high:1}[this.settings.enemyGlow];
+    const aftermath=this.expeditionContext?.encounter.exodus?.aftermath;
+    const intensity = (aftermath?{off:0,low:.55,medium:.87,high:1}:{off:0, low:0.42, medium:0.74, high:1})[this.settings.enemyGlow];
     const colour = this.threatTint;
-    const key = "hostile-signal";
+    const key = aftermath?"hostile-signal-ring":"hostile-signal";
     if (intensity && projectiles.length && !this.textures.exists(key)) {
       const texture = this.textures.createCanvas(key, 96, 96)!;
       const ctx = texture.context;
@@ -3521,6 +3527,11 @@ export class PrototypeScene extends Phaser.Scene {
       glow.addColorStop(.46,"#fff"); glow.addColorStop(.5,"#fff9"); glow.addColorStop(1,"#fff0");
       ctx.fillStyle = glow; ctx.fillRect(0,0,96,96);
       ctx.fillStyle = "#fff9"; ctx.beginPath(); ctx.moveTo(2,48); ctx.lineTo(29,43); ctx.lineTo(29,53); ctx.fill();
+      if(aftermath){
+        ctx.beginPath();ctx.arc(48,48,22,0,Math.PI*2);
+        ctx.lineWidth=9;ctx.strokeStyle="#080d19";ctx.stroke();
+        ctx.lineWidth=4;ctx.strokeStyle="#fff";ctx.stroke();
+      }
       texture.refresh();
     }
     let used = 0;
@@ -5257,7 +5268,7 @@ function createSimulation(
     seed: runSeed,
     expeditionEncounter: expeditionContext?.encounter,
     startingBuild: expeditionContext?.run.state.build,
-    perkId,
+    perkId: expeditionContext?.encounter.exodus?.weekly?"perk-veteran":perkId,
     heroId,
     autoFireEnabled,
     startingTransformation: expeditionContext === null ? transformationPreview ?? undefined : undefined,

@@ -107,6 +107,26 @@ export type Mission =
   | "Liberation"
   | "Salvage";
 export type Run = {
+  aftermath?: boolean;
+  doctrine?: "Courier" | "Field lab";
+  contract?: Contract;
+  signed?: boolean;
+  alternative?: WeaponId;
+  order?: number[];
+  priority?: Priority;
+  notices?: string[];
+  path?: string[];
+  stories?: string[];
+  pending?: { at: number; id: string };
+  lastRole?: string;
+  lastChoice?: number;
+  lastChampion?: number;
+
+  origin?: number;
+  initial?: number[];
+  hits?: Record<string, number>;
+  loss?: string;
+
   seed: number;
   step: number;
   sector: number;
@@ -129,6 +149,16 @@ export type Run = {
   launched?: boolean;
 };
 export type Fleet = {
+  starts?: number;
+  clears?: number;
+  retries?: number;
+  exits?: Record<string, number>;
+  awards?: string[];
+  last?: Summary;
+  previous?: Summary;
+  best?: Summary;
+  weekly?: Summary;
+  badge?: string;
   version: 1;
   run?: Run;
   data: number;
@@ -179,6 +209,7 @@ export function read(store: LocalSaveStore): Fleet {
 }
 export function start(seed: number, hero: string, level = 0, mode: Mode = "Campaign"): Run {
   return {
+    aftermath: true,
     seed,
     hero,
     step: 0,
@@ -199,6 +230,70 @@ export function start(seed: number, hero: string, level = 0, mode: Mode = "Campa
     build: null,
   };
 }
+export type Contract = "Lifeline" | "Light touch";
+export type Priority = "Rescue" | "Fortify" | "Cure";
+type Summary = Pick<
+  Run,
+  | "hero"
+  | "mode"
+  | "level"
+  | "seed"
+  | "turn"
+  | "people"
+  | "kit"
+  | "limit"
+  | "doctrine"
+  | "contract"
+  | "alternative"
+  | "origin"
+  | "path"
+  | "loss"
+  | "hits"
+  | "signed"
+  | "priority"
+> & { outcome: string; reason: string; top: string; earnings: number[] };
+export function commission(f: Fleet, r: Run) {
+  f.run = r;
+  if (r.mode === "Campaign") f.starts = (f.starts ?? 0) + 1;
+  r.origin = r.sector;
+  r.initial = [f.data, f.cores, f.marks];
+
+  delete f.debrief;
+  if (r.mode === "Weekly") {
+    r.hero = "marine";
+    r.level = 0;
+    return;
+  }
+  r.flags = [...f.upgrades, ...(f.specs[r.hero] ?? [])];
+  if (r.mode === "Campaign" && f.awards?.includes(r.hero)) {
+    if (r.doctrine === "Courier") r.people += 6;
+    if (r.doctrine === "Field lab") r.science++;
+  }
+  if (r.flags.includes("gunner")) r.guard++;
+  if (r.flags.includes("biologist")) r.science++;
+  if ((f.starsByHero[r.hero] ?? 0) >= 12) r.flags.push("quartermaster");
+}
+export function retry(f: Fleet) {
+  const s = f.last!;
+  const r = start(s.seed, s.hero, s.level, s.mode);
+  Object.assign(r, {
+    doctrine: s.doctrine,
+    kit: s.kit,
+    limit: s.limit,
+    contract: s.contract,
+    alternative: s.alternative,
+    sector: s.origin ?? 0,
+  });
+  if (r.mode === "Campaign") f.retries = (f.retries ?? 0) + 1;
+  commission(f, r);
+}
+export const week = () => Math.floor((Date.now() / 86400000 + 3) / 7);
+export const weekRule = (seed: number) =>
+  [
+    "Blockade · 20% more ordinary enemies by threat budget",
+    "Brownout · no service stops",
+    "Armoured patrol · ranked contacts gain 20% health",
+  ][seed % 3]!;
 export const campaign = (r: Run) => ["Campaign", "Ironman", "New Game+"].includes(r.mode);
 export function key(r: Run) {
   return [r.seed, r.sector, r.step, r.fight, r.turn].join("-");
@@ -214,6 +309,13 @@ export function sortie(r: Run) {
   );
 }
 export function schedule(r: Run, w = r.turn + 1): Mission {
+  if (r.aftermath && r.mode === "Weekly") {
+    if (w === 10) return "Boss";
+    if (w === 3 || w === 7) return "Champion";
+    return (["Combat", "Elite", "Horde", "Salvage", "Defence", "Combat", "Mini-boss"] as const)[
+      (w + r.seed) % 7
+    ]!;
+  }
   if (r.mode === "Boss Rush" || r.mode === "Apex Hunts" || w % 10 === 0 || w === lengthOf(r)) return "Boss";
   if (w % 5 === 0) return "Mini-boss";
   if ([9, 14, 19].includes(w % 20)) return w % 20 === 19 || (r.seed + w) % 2 ? "Horde" : "Champion";
@@ -230,9 +332,15 @@ export const lengthOf = (r: Run) =>
         : r.mode === "Weekly"
           ? 10
           : r.limit;
-export const champion = (r: Run) => champions[(r.sector + r.branch + r.turn) % champions.length]!;
+export function champion(r: Run) {
+  const i =
+    (r.aftermath && r.mode === "Weekly" ? r.seed + (r.turn === 2 ? 0 : 2) : r.sector + r.branch + r.turn) %
+    champions.length;
+  return champions[r.aftermath && i === r.lastChampion ? (i + 1) % champions.length : i]!;
+}
 export function routes(r: Run): Mission[] {
   if (!campaign(r)) return [schedule(r)];
+  if (r.step === 1 && r.flags.includes("tow")) return ["Escort"];
   if (r.step === 1)
     return [
       "Horde",
@@ -253,7 +361,7 @@ export function combatContext(r: Run) {
   const run = startExpeditionRun(r.seed, 0, true, 2);
   run.state.build = r.build;
   const sector = regions[r.sector]!;
-  const column = Math.min(7, r.sector + 1);
+  const column = Math.min(7, (r.order?.indexOf(r.sector) ?? r.sector) + 1);
   const type = r.fight!;
   const boss = type === "Boss";
   const major = ["the-choir", "foundry-sovereign", "bastion-eater"].includes(sector[3]);
@@ -294,12 +402,26 @@ export function combatContext(r: Run) {
       : null;
   encounter.bossKind = kind === "boss" ? (sector[3] as BossKind) : null;
   const horde = type === "Horde";
-  const pressure = r.level + (r.mode === "New Game+" ? 2 : r.mode === "Apex Hunts" ? 3 : 0);
+  const weekly = !!r.aftermath && r.mode === "Weekly";
+  const siege = r.sector === 7 && campaign(r);
+  const pressure =
+    Number((r.order && r.turn >= 9 && r.turn < 12) || r.flags.includes("outbreak")) +
+    r.level +
+    (r.mode === "New Game+" ? 2 : r.mode === "Apex Hunts" ? 3 : 0);
   const budget = Math.min(240, (horde ? 96 : 34) + column * 8 + pressure * 10 + Math.floor(r.turn / 20) * 15);
   encounter.waves = [
     {
       ...wave,
-      threatBudget: wave.kind === "ordinary" ? budget : 0,
+      threatBudget:
+        wave.kind === "ordinary"
+          ? Math.round(
+              budget *
+                (weekly && r.seed % 3 === 0
+                  ? 1.2
+                  : (horde && r.flags.includes("redirect") ? 0.65 : 1) *
+                    (siege && r.priority === "Rescue" ? 0.75 : 1)),
+            )
+          : 0,
       timerEndsWave: wave.kind === "ordinary",
       spawnCadenceMultiplier: Math.min(2, (horde ? 1.6 : 1) + pressure * 0.13),
     },
@@ -313,10 +435,15 @@ export function combatContext(r: Run) {
           ? "spines"
           : undefined;
   encounter.exodus = {
+    weekly,
+    aftermath: r.aftermath,
+    tacticalSupport: !!r.aftermath && r.mode === "Campaign" && !r.level && r.hero === "tactician",
+    scoutShield: !!r.aftermath && r.mode === "Campaign" && r.hero === "scout" && !r.level,
+    opening: !!r.aftermath && r.mode === "Campaign" && horde && r.sector < 2 && !r.level,
     wave: r.turn + 1,
     threat: r.level,
     iron: r.mode === "Ironman",
-    kit: r.mode === "Custom" ? r.kit : undefined,
+    kit: weekly ? "bastion-service-rifle" : r.mode === "Custom" ? r.kit : r.alternative,
     row: boss && r.sector === 5 ? 5 : type === "Champion" ? champions.indexOf(champion(r)) : -1,
     title: boss ? sector[2] : type === "Champion" ? champion(r)[0] : type,
     scale: Math.max(
@@ -326,6 +453,9 @@ export function combatContext(r: Run) {
         Math.floor(r.turn / 20) * 0.25 +
         Number(r.flags.includes("nest")) * 0.15 -
         Math.min(4, r.guard) * 0.055) *
+        (weekly && r.seed % 3 === 2 && wave.kind !== "ordinary" ? 1.2 : 1) *
+        (siege && r.priority === "Fortify" ? 0.8 : 1) *
+        (siege && r.priority === "Cure" && boss && r.science >= 3 ? 0.7 : 1) *
         (boss && r.sector === 5 ? 6 : 1) *
         (r.sector === 0 && pressure === 0 ? 0.74 : 1),
     ),
@@ -386,11 +516,78 @@ export function finish(f: Fleet, outcome: string, win = false) {
     if (campaign(r) && !f.stars.includes(mark)) f.stars.push(mark);
     if (campaign(r) && !f.endings.includes(outcome)) f.endings.push(outcome);
   }
+  if (r.aftermath) {
+    const reason =
+      win && campaign(r)
+        ? [
+            "Fewer than twenty passengers reached the gate without a restored grid.",
+            "Your passenger convoy cleared the gate before the grid could be rebuilt.",
+            "Four working batteries kept the colony in human hands.",
+            "The armed reactors overrode every other evacuation order.",
+            "Three or more mutations let the Choir rewrite the fleet.",
+            "At least forty survivors, three samples and two batteries carried the cure. Contamination stayed below three.",
+          ][ending(r)]!
+        : (r.loss ?? outcome);
+    const summary: Summary = {
+      outcome,
+      reason,
+      hero: r.hero,
+      seed: r.seed,
+      mode: r.mode,
+      level: r.level,
+      turn: r.turn,
+      people: r.people,
+      kit: r.kit,
+      limit: r.limit,
+      doctrine: r.doctrine,
+      contract: r.contract,
+      alternative: r.alternative,
+      origin: r.origin,
+      path: r.path,
+      hits: r.hits,
+      signed: r.signed,
+      priority: r.priority,
+      top: Object.entries(r.stats)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([id, d]) => WEAPON_CATALOG[id as WeaponId]?.displayName + " " + Math.round(d))
+        .join(" · "),
+      earnings: [f.data, f.cores, f.marks].map((v, i) => v - (r.initial?.[i] ?? 0)),
+    };
+    if (r.mode === "Campaign") {
+      if (win) f.clears = (f.clears ?? 0) + 1;
+      else if (outcome === "Extracted") {
+        const exits = (f.exits ??= {});
+        const name = regions[r.sector]![0];
+        exits[name] = (exits[name] ?? 0) + 1;
+      }
+    }
+    f.previous = f.last;
+    f.last = summary;
+    if (
+      r.mode === "Campaign" &&
+      (!f.best || r.turn > f.best.turn || (r.turn === f.best.turn && r.people > f.best.people))
+    )
+      f.best = summary;
+    if (r.mode === "Weekly" && (f.weekly?.seed !== r.seed || r.turn > f.weekly.turn)) f.weekly = summary;
+  }
   f.debrief = outcome;
   delete f.run;
 }
-export function resolve(f: Fleet, won: boolean, build: ExpeditionBuildSnapshot, max = 12) {
+export function resolve(
+  f: Fleet,
+  won: boolean,
+  build: ExpeditionBuildSnapshot,
+  max = 12,
+  damage: Readonly<Partial<Record<WeaponId, number>>> = {},
+) {
   const r = f.run!;
+  if (r.aftermath) {
+    const path = (r.path ??= []);
+    if (campaign(r) && r.step === 1) path.push(regions[r.sector]![0]);
+    path.push(r.fight!);
+    if (path.length > 32) path.shift();
+  }
   if (!won) {
     finish(f, "Convoy lost");
     return;
@@ -398,6 +595,33 @@ export function resolve(f: Fleet, won: boolean, build: ExpeditionBuildSnapshot, 
   r.build = build;
   r.max = max;
   const type = r.fight!;
+  if (r.aftermath) {
+    if (type === "Champion") r.lastChampion = champions.indexOf(champion(r));
+    if (type === "Horde") r.flags = r.flags.filter((x) => x !== "redirect");
+    if (type === "Escort" && r.flags.includes("tow")) {
+      r.flags = r.flags.filter((x) => x !== "tow");
+      r.pending = { at: r.turn + 3, id: "workshop" };
+    }
+    r.flags = r.flags.filter((x) => x !== "outbreak");
+    if (
+      !r.signed &&
+      r.contract &&
+      ((r.contract === "Light touch" &&
+        type === "Champion" &&
+        Object.entries(damage).some(
+          ([id, d]) => d > 0 && WEAPON_CATALOG[id as WeaponId]?.weaponClass === "light",
+        )) ||
+        (r.contract === "Lifeline" && (type === "Rescue" || type === "Escort") && r.people >= 12))
+    ) {
+      r.signed = true;
+      const awards = (f.awards ??= []);
+      for (const unlock of [r.hero, r.contract]) if (!awards.includes(unlock)) awards.push(unlock);
+      f.badge = r.contract;
+      f.log.unshift("Contract complete · " + r.contract + " · new pilot log and livery");
+    }
+    if (r.flags.includes("repair") && type === "Boss" && r.turn >= 8)
+      build.health = Math.min(max, build.health + 2);
+  }
   r.turn++;
   if (r.mode === "Endless") f.record = Math.max(f.record, r.turn);
   f.starsByHero[r.hero] = (f.starsByHero[r.hero] ?? 0) + 1;
@@ -420,6 +644,10 @@ export function resolve(f: Fleet, won: boolean, build: ExpeditionBuildSnapshot, 
     if (gun) gun.tier = Math.min(5, gun.tier + 1);
     build.health = Math.min(max, build.health + 4);
   }
+  if (r.flags.includes("strip")) {
+    build.scrap += 35;
+    r.flags = r.flags.filter((x) => x !== "strip");
+  }
   if (r.flags.includes("engineer")) build.scrap += 8;
   if (r.flags.includes("clinic")) build.health = Math.min(max, build.health + 1);
   if (r.flags.includes("triage") && build.health < max * 0.45) build.health = Math.min(max, build.health + 2);
@@ -439,7 +667,7 @@ export function resolve(f: Fleet, won: boolean, build: ExpeditionBuildSnapshot, 
     }
     if (boss) {
       r.step = 0;
-      r.sector++;
+      r.sector = r.order?.[r.turn / 3] ?? r.sector + 1;
     } else r.step++;
   } else {
     if (r.turn >= lengthOf(r)) {
@@ -457,7 +685,12 @@ export function resolve(f: Fleet, won: boolean, build: ExpeditionBuildSnapshot, 
   }
 }
 export function chooseEvent(r: Run, choice: number) {
-  const incident = dispatch(r.sector, r.seed);
+  const incident = currentCall(r);
+  if (r.aftermath) {
+    (r.stories ??= []).push(incident.title);
+    r.lastRole = incident.flag;
+    r.lastChoice = choice;
+  }
   if (choice === 0) {
     r.people += 12;
     if (incident.flag === "biologist") r.science += 2;
@@ -520,3 +753,266 @@ export function service(r: Run, name: string) {
   r.flags.push("stop-" + r.turn);
 }
 export { missions, dispatch };
+
+// Sector order and transmissions are part of the checkpoint. Opening the bridge is read-only.
+export function currentCall(r: Run) {
+  if (!r.aftermath) return dispatch(r.sector, r.seed);
+  const candidates = Array.from({ length: 6 }, (_, i) => dispatch(r.sector, r.seed + i));
+  const wants = ["clinic", "gunner", "biologist"].filter((flag) =>
+    flag === "clinic"
+      ? r.build && r.build.health < r.max / 2
+      : flag === "gunner"
+        ? r.guard === 0 && r.turn >= 6
+        : r.science < 2 && r.turn >= 12,
+  );
+  for (const flag of wants) {
+    if (!r.flags.includes(flag) && flag !== r.lastRole) return candidates.find((d) => d.flag === flag)!;
+  }
+  return (
+    candidates.find((d) => !r.flags.includes(d.flag) && d.flag !== r.lastRole) ??
+    candidates.find((d) => d.flag !== r.lastRole)!
+  );
+}
+export function chart(r: Run, foundry: boolean) {
+  r.order = foundry ? [0, 1, 3, 2, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+  r.sector = r.order[2]!;
+  r.flags.push(foundry ? "repair" : "radar");
+}
+export function directive(r: Run, p: Priority) {
+  r.priority = p;
+  if (p === "Rescue") r.people += 8;
+  if (p === "Fortify") r.guard++;
+  if (p === "Cure") r.science++;
+}
+export type Signal = { title: string; body: string; options: [string, string, () => void][] };
+export function signal(r: Run): Signal | undefined {
+  if (!r.aftermath || !campaign(r) || r.fight) return;
+  const flags = r.flags,
+    b = r.build;
+  const message = (title: string, body: string, options: Signal["options"]): Signal => ({
+    title,
+    body,
+    options: options.map(([name, desc, act]) => [
+      name,
+      desc,
+      () => {
+        delete r.pending;
+        (r.stories ??= []).push(title);
+        (r.notices ??= []).push(title + " · " + name);
+        act();
+      },
+    ]),
+  });
+  const later = (id: string) => {
+    r.pending = { at: r.turn + 3, id };
+  };
+  if (r.pending && r.turn >= r.pending.at && b) {
+    switch (r.pending.id) {
+      case "workshop":
+        return message(
+          "The shutters rise",
+          "Inez has the stronghold workshop running. There is time for one job.",
+          [
+            [
+              "Tune the lead weapon",
+              "Gain one tier, up to tier five.",
+              () => {
+                const w = b.weapons[0];
+                if (w) w.tier = Math.min(5, w.tier + 1);
+              },
+            ],
+            [
+              "Patch the hull",
+              "Repair to full health.",
+              () => {
+                b.health = r.max;
+              },
+            ],
+          ],
+        );
+      case "beacon":
+        return message(
+          "Borrowed orders",
+          "The Fallen still recognise Juno’s stolen code. One transmission left.",
+          [
+            ["Divert the patrol", "Reduce the next Horde budget by 35%.", () => flags.push("redirect")],
+            [
+              "Open their stores",
+              "Recover 60 scrap.",
+              () => {
+                b.scrap += 60;
+              },
+            ],
+          ],
+        );
+      case "medics":
+        return message("All clear", "Sato’s patients are walking again. The survivors volunteer for duty.", [
+          [
+            "Join the clinic",
+            "Restore 4 HP and gain a sample.",
+            () => {
+              b.health = Math.min(r.max, b.health + 4);
+              r.science++;
+            },
+          ],
+          [
+            "Crew the guns",
+            "Restore one battery.",
+            () => {
+              r.guard++;
+            },
+          ],
+        ]);
+      case "leak":
+        return message(
+          "Containment breach",
+          "The sealed pod is cracking. Sato has minutes before the vents open.",
+          [
+            [
+              "Purge the lab",
+              "Destroy one sample to protect the fleet.",
+              () => {
+                r.science = Math.max(0, r.science - 1);
+              },
+            ],
+            ["Save the research", "Face one extra threat level next battle.", () => flags.push("outbreak")],
+          ],
+        );
+      case "cache":
+        return message("A light in the Hive", "Pax used your fuel to bring the last ferry through.", [
+          [
+            "Board the families",
+            "Gain 12 civilians.",
+            () => {
+              r.people += 12;
+            },
+          ],
+          [
+            "Take the cargo",
+            "Gain 55 scrap.",
+            () => {
+              b.scrap += 55;
+            },
+          ],
+        ]);
+    }
+  }
+  if (r.step !== 1 || r.turn % 6 || r.stories?.includes("link-" + r.turn)) return;
+  const offer = (title: string, body: string, options: Signal["options"]) => {
+    const choices: Signal["options"] = [
+      ...options,
+      ["Pass the signal", "Continue without cost or reward.", () => {}],
+    ];
+    return message(
+      title,
+      body,
+      choices.map(([a, d, act]) => [
+        a,
+        d,
+        () => {
+          r.stories!.push("link-" + r.turn);
+          act();
+        },
+      ]),
+    );
+  };
+  if (r.turn === 0)
+    return offer(
+      "Silent convoy",
+      "A disabled workshop drifts under the colony guns. Inez asks for a tow before the Brood reach her.",
+      [
+        [
+          "Tow the workshop",
+          "Replace this Horde choice with an escort. Reach the stronghold for a free workshop visit.",
+          () => flags.push("tow"),
+        ],
+        [
+          "Strip the transport",
+          "Recover 35 scrap after the first battle. Lose the workshop.",
+          () => flags.push("strip"),
+        ],
+      ],
+    );
+  if (!b) return;
+  if (r.turn === 6)
+    return offer(
+      "Counterfeit beacon",
+      flags.includes("signals")
+        ? "Juno recognises a Fallen ambush and can copy its codes."
+        : "A rescue beacon is repeating an old military order.",
+      [
+        ...(flags.includes("signals") || r.science
+          ? [
+              [
+                "Intercept orders",
+                flags.includes("signals")
+                  ? "Juno can redirect a patrol next sector for free."
+                  : "Spend one sample to decode a command for next sector.",
+                () => {
+                  if (!flags.includes("signals")) r.science--;
+                  later("beacon");
+                },
+              ] as Signal["options"][number],
+            ]
+          : []),
+        [
+          "Board the decoy",
+          "Recover a relic if available. The ambush raises the next threat by one.",
+          () => {
+            const relic = stock(r);
+            if (relic) b.relicIds = [...(b.relicIds ?? []), relic.id];
+            flags.push("outbreak");
+          },
+        ],
+      ],
+    );
+  if (r.turn === 12)
+    return offer(
+      "Quarantine",
+      "Sato’s crew are coughing through their masks. The lab wants the pod sealed.",
+      [
+        ...(b.health > 2
+          ? [
+              [
+                "Share medical supplies",
+                "Spend 2 HP to save six patients. They can help next sector.",
+                () => {
+                  b.health -= 2;
+                  r.people += 6;
+                  later("medics");
+                },
+              ] as Signal["options"][number],
+            ]
+          : []),
+        [
+          "Seal the pod",
+          "Take two samples. Containment may fail next sector.",
+          () => {
+            r.science += 2;
+            later("leak");
+          },
+        ],
+      ],
+    );
+  return offer("Last ferry", "Pax is pinned under the launch ramp. The reserve tug needs fuel.", [
+    ...(b.scrap >= 30
+      ? [
+          [
+            "Fuel the tug",
+            "Spend 30 scrap. Pax can reach the gate with passengers or supplies.",
+            () => {
+              b.scrap -= 30;
+              later("cache");
+            },
+          ] as Signal["options"][number],
+        ]
+      : []),
+    [
+      "Recover the transmitter",
+      "Gain one sample. Leave the ferry behind.",
+      () => {
+        r.science++;
+      },
+    ],
+  ]);
+}

@@ -20,7 +20,7 @@ export type ExpeditionEncounterKind =
 export type ExpeditionObjectiveMode = "escort" | "deny" | "collect";
 
 export interface ExpeditionEncounterDescriptor {
-  exodus?: {title:string,scale:number,wave:number,threat:number,iron:boolean,row:number,kit?:import("../content/weaponCatalog").WeaponId,plague:boolean,apex:boolean,bonus:number,guard:number,mutant?:import("../combat/CombatSimulation").Mutation};
+  exodus?: {tacticalSupport?:boolean, weekly?:boolean, aftermath?:boolean, scoutShield?:boolean, opening?:boolean, title:string,scale:number,wave:number,threat:number,iron:boolean,row:number,kit?:import("../content/weaponCatalog").WeaponId,plague:boolean,apex:boolean,bonus:number,guard:number,mutant?:import("../combat/CombatSimulation").Mutation};
   chartVersion?: 2;
   nodeId: number;
   kind: ExpeditionEncounterKind;

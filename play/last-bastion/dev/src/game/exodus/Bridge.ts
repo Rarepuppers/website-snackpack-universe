@@ -11,7 +11,15 @@ import {
   levels,
   modes,
   missions,
-  dispatch,
+  currentCall,
+  signal,
+  chart,
+  directive,
+  commission,
+  week,
+  weekRule,
+  retry,
+  type Contract,
   chooseEvent,
   service,
   finish,
@@ -41,6 +49,16 @@ const pilots = {
   assault: "The gunner who stayed behind when the outer batteries fell.",
   tactician: "One of the engineers who taught the Foundry to tell friend from foe.",
 };
+const journals = {
+  marine:
+    "Pier Nine · A child returned my old brass key. Her family kept it through four evacuations. I promised to open the gate myself.",
+  scout:
+    "Hive courier · The Choir learned my stride. I broke the rhythm with a dash and heard a thousand feet miss a step.",
+  medic:
+    "Ward six · Sato found the first clean blood sample in a patient we had already written off. I crossed out the red tag.",
+  assault: "Gun line · We left the battery charged. When the fleet called back, the hills answered for us.",
+  tactician: "Foundry key · I taught the presses to recognise a human hand. Today one stopped for a child.",
+};
 const descriptions: Record<Mode, string> = {
   Campaign: "Escort the evacuation through eight sectors. Your choices decide who reaches the gate.",
   "Long Drop": "20 waves. Prepare for hordes, champions and a major contact every tenth wave.",
@@ -66,7 +84,7 @@ const facilities = [
   ["Intelligence", "Reveal an extra hidden rescue location.", 3, 0],
   ["Medical bay", "Restore 1 HP after each victory.", 6, 0],
   ["Workshop", "Recover 8 more scrap after each battle.", 9, 0],
-  ["Research lab", "Start each operation with one sample.", 12, 1],
+  ["Research lab", "Start with one sample outside Weekly.", 12, 1],
   ["Hangar", "Start with a restored defence battery.", 15, 2],
   ["Armoury", "Reduce the cost of tuning your lead weapon.", 18, 2],
 ] as const;
@@ -101,6 +119,48 @@ export function openBridge(store: LocalSaveStore) {
     return;
   }
   const f = initial;
+  let doctrine: Run["doctrine"];
+  let contract: Contract | undefined, alternative: WeaponId | undefined;
+  const retryLast = () => {
+    confirm = false;
+    retry(f);
+    screen = "Operations";
+    commit();
+  };
+  const canRetry = () => f.last && (f.last.mode !== "Weekly" || f.last.seed === week());
+  function history(s: NonNullable<typeof f.last>, prefix: string) {
+    tag(
+      "p",
+      prefix +
+        " · " +
+        s.mode +
+        " / " +
+        s.hero.toUpperCase() +
+        " / " +
+        levels[s.level] +
+        " · " +
+        s.outcome +
+        " · " +
+        s.turn +
+        " wins · " +
+        s.people +
+        " rescued",
+      "readout",
+    );
+    tag(
+      "p",
+      [
+        s.priority,
+        s.doctrine,
+        s.alternative && guns[s.alternative]?.displayName,
+        s.contract && s.contract + (s.signed ? " ✓" : " unfinished"),
+        s.path?.join(" › "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      "muted",
+    );
+  }
   let screen = f.debrief ? "Aftermath" : "Operations",
     mode: Mode = "Campaign",
     pilot = save.selectedHeroId,
@@ -164,6 +224,16 @@ export function openBridge(store: LocalSaveStore) {
         "Mini-boss": "cannon",
         Defence: "shield",
         Rescue: "medic",
+        Fortify: "shield",
+        Cure: "blood",
+        "Frozen Relay first": "recon",
+        "Industrial Foundry first": "boost",
+        "Tow the workshop": "vanguard",
+        "Strip the transport": "magnet",
+        "Pass the signal": "speed",
+        "Seal the pod": "toxic",
+        "Share medical supplies": "medic",
+        "Divert the patrol": "recon",
         Combat: "ammo",
         "Restore the guns": "ammo",
         "Escort the families": "medic",
@@ -324,20 +394,50 @@ export function openBridge(store: LocalSaveStore) {
   }
   function deploy() {
     panel(
-      "Exodus",
-      "VANGUARD / COMMAND DECK",
+      "Aftermath",
+      "EXODUS / COMMAND DECK",
       "The Brood took the colonies. Our own factories turned against us. Eight sectors stand between the last civilian fleet and an open gate.",
     );
     row("controls");
     select("Operation", [...modes], [...modes], mode, (id) => (mode = id as Mode));
-    select(
-      "Pilot",
-      eligible.map((v) => v.toUpperCase()),
-      eligible,
-      pilot,
-      (id) => (pilot = id as typeof pilot),
-    );
-    select("Threat", levels, levels, levels[level]!, (id) => (level = levels.indexOf(id)));
+    if (mode !== "Weekly") {
+      select(
+        "Pilot",
+        eligible.map((v) => v.toUpperCase()),
+        eligible,
+        pilot,
+        (id) => (pilot = id as typeof pilot),
+      );
+      select("Threat", levels, levels, levels[level]!, (id) => (level = levels.indexOf(id)));
+    }
+    if (mode === "Campaign") {
+      select(
+        "Optional contract",
+        ["No contract", "Lifeline", "Light touch"],
+        ["", "Lifeline", "Light touch"],
+        contract ?? "",
+        (v) => (contract = (v || undefined) as Contract | undefined),
+      );
+      if (f.awards?.includes(pilot))
+        select(
+          "Pilot speciality",
+          ["Standard", "Courier · +6 rescued", "Field lab · +1 sample"],
+          ["", "Courier", "Field lab"],
+          doctrine ?? "",
+          (v) => (doctrine = (v || undefined) as Run["doctrine"]),
+        );
+      const options: WeaponId[] = [];
+      if (f.awards?.includes("Lifeline")) options.push("patrol-blade");
+      if (f.awards?.includes("Light touch")) options.push("arc-carbine");
+      if (options.length)
+        select(
+          "Loadout",
+          ["Pilot kit", ...options.map((k) => guns[k].displayName + " only")],
+          ["", ...options],
+          alternative ?? "",
+          (v) => (alternative = (v || undefined) as WeaponId | undefined),
+        );
+    }
     if (mode === "Custom") {
       select(
         "Sector",
@@ -364,32 +464,76 @@ export function openBridge(store: LocalSaveStore) {
     end();
     tag("h2", mode);
     tag("p", descriptions[mode]);
-    tag("p", pilots[pilot] + "   /   " + (f.starsByHero[pilot] ?? 0) + " battles won", "muted");
-    if (level === 0 && mode !== "Custom" && ["scout", "tactician", "medic"].includes(pilot))
-      tag("p", "Recruit support · Start with a second weapon.", "muted");
+    if (mode === "Weekly") {
+      tag(
+        "p",
+        "Week " +
+          week() +
+          " · Marine / Recruit · Service Rifle · Veteran perk · no HQ or mastery · " +
+          weekRule(week()),
+        "readout",
+      );
+      if (f.weekly?.seed === week()) history(f.weekly, "Weekly best");
+    } else {
+      if (mode === "Campaign" && !eligible.includes("scout"))
+        tag("p", "Unlock Scout in the Hangar for a rechargeable shield on Recruit.", "muted");
+      if (mode === "Campaign" && contract)
+        tag(
+          "p",
+          contract === "Lifeline"
+            ? "Bring 12 aboard before winning an Escort or Rescue. Unlock the Patrol Blade, a pilot log and amber livery."
+            : "Damage a Champion with a light weapon and win. Unlock the Arc Carbine, a pilot log and violet livery.",
+          "readout",
+        );
+      if (mode === "Campaign" && pilot === "scout" && !level)
+        tag(
+          "p",
+          "Scout · Two shield points. Break contact for 3 seconds to recharge. Dash for 2.5 seconds of faster fire.",
+          "readout",
+        );
+      tag("p", pilots[pilot] + "   /   " + (f.starsByHero[pilot] ?? 0) + " battles won", "muted");
+      if (
+        !(mode === "Campaign" && alternative) &&
+        level === 0 &&
+        mode !== "Custom" &&
+        ["scout", "tactician", "medic"].includes(pilot)
+      )
+        tag(
+          "p",
+          mode === "Campaign" && pilot === "tactician"
+            ? "Recruit support · Marauder AR and faster Event Horizon pulls during the first two Hordes."
+            : "Recruit support · Start with a second weapon.",
+          "muted",
+        );
+    }
     const locked = (mode === "New Game+" || mode === "Apex Hunts" || mode === "Endless") && !f.endings.length;
     button(
       locked ? "Complete the campaign to unlock" : "Deploy",
       () => {
-        const seed =
-          mode === "Weekly"
-            ? Math.floor((Date.now() / 86400000 + 3) / 7)
-            : Math.floor(Math.random() * 2147483646) + 1;
-        const r = (f.run = start(seed, pilot, level, mode));
-        delete f.debrief;
-        r.flags = [...f.upgrades, ...(f.specs[pilot] ?? [])];
-        if (r.flags.includes("gunner")) r.guard++;
-        if (r.flags.includes("biologist")) r.science++;
-        if ((f.starsByHero[pilot] ?? 0) >= 12) r.flags.push("quartermaster");
+        const r = start(
+          mode === "Weekly" ? week() : Math.floor(Math.random() * 2147483646) + 1,
+          pilot,
+          level,
+          mode,
+        );
+        if (mode === "Campaign") {
+          if (f.awards?.includes(pilot)) r.doctrine = doctrine;
+          r.contract = contract;
+          r.alternative = alternative;
+        }
         r.sector = mode === "Custom" ? sector : mode === "Apex Hunts" ? 3 : 0;
         r.limit = limit;
         r.kit = kit;
+        commission(f, r);
         commit();
       },
       "",
       "primary",
       locked,
     );
+    if (canRetry())
+      button("Retry " + f.last!.mode, retryLast, "Same seed and starting choices · " + f.last!.hero, "retry");
+    if (f.best && mode === "Campaign") history(f.best, "Best campaign");
     tag(
       "p",
       "Command HQ saves between battles. Existing Expedition and Daily records stay separate.",
@@ -398,17 +542,29 @@ export function openBridge(store: LocalSaveStore) {
   }
   function route(r: Run) {
     const region = regions[r.sector]!;
-    panel(region[0], r.mode + " / " + levels[r.level] + " / " + region[5], campaign(r)?region[4]:descriptions[r.mode]);
+    panel(
+      r.aftermath && campaign(r) && r.turn === 6 && !r.order ? "Sector crossing" : region[0],
+      r.mode + " / " + levels[r.level] + " / " + region[5],
+      r.aftermath && campaign(r) && r.turn === 6 && !r.order
+        ? "Two stations have gone dark. The fleet can reach only one before the Foundry sends reinforcements."
+        : campaign(r)
+          ? region[4]
+          : descriptions[r.mode],
+    );
     if (campaign(r)) {
       row("timeline chart");
-      regions.forEach((s, i) => {
-        const tile = tag("span", s[0], r.sector === i ? "here" : r.sector > i ? "past" : "");
+      const order = r.order ?? regions.map((_, i) => i);
+      order.forEach((id, i) => {
+        const s = regions[id]!,
+          past = order.indexOf(r.sector) > i;
+        const tile = tag("span", s[0], r.sector === id ? "here" : past ? "past" : "");
         tile.title = s[2] + " · " + s[4];
-        const glyph = tag("i", r.sector > i ? "✓" : String(i + 1).padStart(2, "0"), "", tile);
+        const glyph = tag("i", past ? "✓" : String(i + 1).padStart(2, "0"), "", tile);
         tile.prepend(glyph);
       });
       end();
     } else {
+      if (r.mode === "Weekly" && r.aftermath) tag("p", weekRule(r.seed), "readout");
       row("timeline");
       const last = Math.min(lengthOf(r), r.turn + 7);
       for (let n = r.turn + 1; n <= last; n++)
@@ -432,6 +588,101 @@ export function openBridge(store: LocalSaveStore) {
         " mutations",
       "readout",
     );
+    if (r.aftermath && campaign(r)) {
+      if (r.contract || r.priority)
+        tag(
+          "p",
+          [
+            r.contract && "Contract · " + r.contract + (r.signed ? " ✓" : ""),
+            r.priority && "Siege order · " + r.priority,
+          ]
+            .filter(Boolean)
+            .join("   /   "),
+          "muted",
+        );
+      if (r.turn === 6 && !r.order && !r.step) {
+        tag("h2", "Choose the next crossing");
+        tag("p", "Visit both sectors. Reinforcements will raise the second sector by one threat level.");
+        row();
+        button(
+          "Frozen Relay first",
+          () => {
+            chart(r, false);
+            commit();
+          },
+          "Activate radar to see the next champion and reveal hidden stops.",
+        );
+        button(
+          "Industrial Foundry first",
+          () => {
+            chart(r, true);
+            commit();
+          },
+          "Open a repair line for 2 extra HP after every guardian.",
+        );
+        end();
+        return;
+      }
+      if (r.turn === 12 && !r.priority && !r.step) {
+        tag("h2", "Midpoint · Fleet report");
+        tag("p", "Four sectors remain. Choose one priority for the final siege. This order is permanent.");
+        row();
+        for (const [id, detail] of [
+          ["Rescue", "Eight join now. Allied shuttles divert 25% of ordinary threats at Bastion."],
+          ["Fortify", "One battery now. Siege guns cut enemy health by another 20% at Bastion."],
+          ["Cure", "One sample now. Reach the final guardian with three samples for a 30% health reduction."],
+        ] as const)
+          button(
+            id,
+            () => {
+              directive(r, id);
+              commit();
+            },
+            detail,
+          );
+        end();
+        return;
+      }
+      const msg = signal(r);
+      if (msg) {
+        tag("h2", (r.pending ? "Return transmission · " : "Side channel · ") + msg.title);
+        tag("p", msg.body);
+        row();
+        for (const [title, detail, act] of msg.options)
+          button(
+            title,
+            () => {
+              act();
+              f.log.unshift(r.notices!.at(-1)!);
+              commit();
+            },
+            detail,
+          );
+        end();
+        return;
+      }
+      if (r.flags.includes("tow"))
+        tag("p", "Inez is on the tow line. Escort the workshop safely to the stronghold.", "readout");
+      if (r.order && r.turn >= 9 && r.turn < 12)
+        tag("p", "Enemy reinforcements arrived · +1 threat level", "readout");
+      if (r.notices?.length) tag("p", r.notices.at(-1)!, "muted");
+      if (r.flags.includes("redirect")) tag("p", "Juno · Next Horde diverted by 35%.", "readout");
+      if (r.flags.includes("outbreak")) tag("p", "Alert · One extra threat level next contact.", "readout");
+      if (r.flags.includes("radar") && r.step === 1)
+        tag("p", "Relay scan · " + champion({ ...r, turn: r.turn + 1 })[0] + " ahead", "readout");
+      if (r.sector === 7)
+        tag(
+          "p",
+          r.priority === "Rescue"
+            ? "Shuttles drawing fire · reduced field pressure"
+            : r.priority === "Fortify"
+              ? "Siege batteries firing · weakened contacts"
+              : r.science >= 3
+                ? "Cure ready · guardian weakened"
+                : "Collect three samples to arm the cure",
+          "readout",
+        );
+    }
     if (campaign(r))
       tag(
         "p",
@@ -448,9 +699,24 @@ export function openBridge(store: LocalSaveStore) {
       return;
     }
     if (campaign(r) && r.step === 0) {
-      const d = dispatch(r.sector, r.seed);
+      const d = currentCall(r);
       tag("h2", "Distress signal · " + d.title);
       tag("p", d.text);
+      if (r.aftermath && r.lastChoice !== undefined)
+        tag(
+          "p",
+          "Last order · " +
+            ["Rescue", "Batteries", "Research", "Detonate", "Bypass"][r.lastChoice] +
+            ". " +
+            (r.changed >= 2
+              ? "Another mutation will bind the fleet to the Choir."
+              : r.guard < 2
+                ? "Defences are below cure strength."
+                : r.science < 3
+                  ? "Research still needs samples."
+                  : "Keep the convoy safe."),
+          "muted",
+        );
       const choose = (n: number) => {
         chooseEvent(r, n);
         f.log.unshift(
@@ -498,14 +764,21 @@ export function openBridge(store: LocalSaveStore) {
           m,
           () => launch(r, m),
           (m === "Boss" ? region[2] + " · " : m === "Champion" ? c[0] + " · " + c[2] + " " : "") +
-            missions[m],
+            missions[m] +
+            (r.aftermath && m === "Horde" && r.mode === "Campaign" && r.sector < 2 && !r.level
+              ? " The south edge stays clear of new spawns for 7 seconds."
+              : ""),
           "mission",
         );
         if (m === "Champion") badge(b, champions.indexOf(c));
         if (m === "Boss" && r.sector === 5) badge(b, 5);
       }
       end();
-      if (r.build && !r.flags.includes("stop-" + r.turn)) {
+      if (
+        !(r.aftermath && r.mode === "Weekly" && r.seed % 3 === 1) &&
+        r.build &&
+        !r.flags.includes("stop-" + r.turn)
+      ) {
         tag("h2", "Optional stop · choose one");
         row();
         const stops = ["Medical", "Research", "Safe Haven", "Shrine", "Anomaly", "Shop"];
@@ -513,7 +786,7 @@ export function openBridge(store: LocalSaveStore) {
           stops[(r.seed + r.turn) % 6]!,
           stops[(r.seed + r.turn + 3) % 6]!,
           "Armoury",
-          ...(r.flags.includes("signals") ? ["Secret"] : []),
+          ...(r.flags.includes("signals") || r.flags.includes("radar") ? ["Secret"] : []),
         ]) {
           const offer = name === "Shop" ? stock(r) : undefined;
           const cost = offer ? 50 : name === "Armoury" ? (r.flags.includes("quartermaster") ? 40 : 65) : 0;
@@ -550,6 +823,7 @@ export function openBridge(store: LocalSaveStore) {
           draw();
           return;
         }
+        confirm = false;
         finish(f, "Extracted");
         screen = "Aftermath";
         commit();
@@ -562,7 +836,7 @@ export function openBridge(store: LocalSaveStore) {
     panel(
       "Command HQ",
       "RESEARCH / " + f.data + " DATA · " + f.cores + " CORES · " + f.marks + " MARKS",
-      "Permanent projects apply from your next deployment. Each pilot earns discounted weapon tuning after twelve victories.",
+      "Projects apply from your next deployment outside Weekly. Each pilot earns discounted weapon tuning after twelve victories.",
     );
     row();
     facilities.forEach(([name, desc, cost, cores], i) => {
@@ -583,6 +857,24 @@ export function openBridge(store: LocalSaveStore) {
       );
     });
     end();
+    if (f.awards?.length) {
+      tag("h2", "Convoy livery");
+      tag("p", "Pilots with a log can choose Courier or Field lab on their next campaign.");
+      row();
+      for (const id of ["Standard", "Lifeline", "Light touch"])
+        if (id === "Standard" || f.awards.includes(id))
+          button(
+            id,
+            () => {
+              f.badge = id;
+              commit();
+            },
+            id === "Standard" ? "Mint" : id === "Lifeline" ? "Amber" : "Violet",
+          );
+      end();
+      for (const [id, text] of Object.entries(journals))
+        if (f.awards.includes(id)) tag("p", id.toUpperCase() + " · " + text, "readout");
+    }
     tag("h2", "Barracks");
     for (const [id, bio] of Object.entries(pilots))
       tag("p", id.toUpperCase() + " · " + (f.starsByHero[id] ?? 0) + " victories · " + bio);
@@ -658,6 +950,33 @@ export function openBridge(store: LocalSaveStore) {
       );
     });
     end();
+    tag(
+      "p",
+      "Final orders take priority in this order · reactors, contamination, cure, batteries, evacuation, last stand.",
+      "muted",
+    );
+    tag("h2", "Campaign history");
+    tag(
+      "p",
+      (f.starts ?? 0) +
+        " starts · " +
+        (f.retries ?? 0) +
+        " same-seed retries · " +
+        (f.clears ?? 0) +
+        " clears since Aftermath",
+    );
+    if (f.exits)
+      tag(
+        "p",
+        "Early extractions · " +
+          Object.entries(f.exits)
+            .map(([k, n]) => k + " × " + n)
+            .join(" / "),
+        "muted",
+      );
+    if (f.best) history(f.best, "Best campaign");
+    if (f.weekly) history(f.weekly, "Weekly · " + f.weekly.seed);
+    if (f.last) history(f.last, "Last operation");
     tag("h2", "Memorial");
     tag("p", f.memorial.join("  /  ") || "No losses recorded.");
     tag("h2", "Mission log");
@@ -665,6 +984,7 @@ export function openBridge(store: LocalSaveStore) {
   }
   function draw() {
     root.replaceChildren();
+    root.dataset.livery = f.badge ?? "Standard";
     parent = root;
     root.scrollTop = 0;
     const image = new URL(
@@ -680,7 +1000,7 @@ export function openBridge(store: LocalSaveStore) {
         "top:" + ((i * 47) % 94) + "%;left:" + ((i * 29) % 91) + "%;animation-delay:-" + i + "s";
     }
     row("top");
-    tag("strong", "LAST BASTION   /   EXODUS");
+    tag("strong", "LAST BASTION   /   AFTERMATH");
     button(f.run ? "Route" : "Operations", () => page("Operations"));
     if (f.run) button("Inventory", () => page("Inventory"));
     button("Command HQ", () => page("HQ"));
@@ -706,6 +1026,42 @@ export function openBridge(store: LocalSaveStore) {
       }
       panel(f.debrief, "FLEET TRANSMISSION", finales.find((a) => a[0] === f.debrief)?.[1] ?? f.log[0] ?? "");
       tag("p", f.log[0]);
+      if (f.last) {
+        const s = f.last;
+        tag("p", s.reason, "readout");
+        tag(
+          "p",
+          "Earned · " +
+            s.earnings[0] +
+            " data · " +
+            s.earnings[1] +
+            " cores · " +
+            s.earnings[2] +
+            " marks" +
+            (s.signed ? " · " + s.contract + " complete. Visit HQ for your pilot log." : ""),
+        );
+        if (s.top) tag("p", "Weapon damage · " + s.top);
+        if (s.hits && Object.values(s.hits).some(value => value > 0))
+          tag(
+            "p",
+            "Incoming damage · " +
+              Object.entries(s.hits)
+                .filter(([, v]) => v > 0)
+                .map(([k, v]) => k + " " + Math.round(v))
+                .join(" / "),
+            "muted",
+          );
+        history(s, "This operation");
+        if (f.previous) history(f.previous, "Previous");
+        if (canRetry())
+          button(
+            "Retry same seed",
+            retryLast,
+            f.last.mode === "Weekly"
+              ? "Restart with the shared kit."
+              : "Restart this operation with your current HQ.",
+          );
+      }
       button(
         "Return to command",
         () => {

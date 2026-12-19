@@ -357,3 +357,45 @@
     flex-basis: 25%;
   }
 }
+
+.ex-bridge[data-livery="Lifeline"] {
+  --stripe: #ffc971;
+}
+.ex-bridge[data-livery="Light touch"] {
+  --stripe: #dbb4ff;
+}
+.ex-bridge .top {
+  box-shadow: inset 0 3px var(--stripe, #80efdb);
+}
+.ex-bridge .top strong,
+.ex-bridge .kicker {
+  color: var(--stripe, #88f8de);
+}
+.ex-bridge .station .primary,
+.ex-bridge .sky i {
+  background: var(--stripe, #89f4d4);
+}
+.ex-bridge .station .retry {
+  margin-top: 1em;
+}
+.ex-bridge .controls {
+  margin: 1.4em 0;
+  max-width: 1020px;
+}
+.ex-bridge .station {
+  margin-top: clamp(1em, 4vh, 5em);
+}
+.ex-bridge .readout {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 740px) {
+  .ex-bridge .station h2 {
+    margin-top: 0.8em;
+  }
+  .ex-bridge .station .primary {
+    margin-top: 0.6em;
+  }
+  .ex-bridge .station .controls {
+    margin: 0.8em 0;
+  }
+}

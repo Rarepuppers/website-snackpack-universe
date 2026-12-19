@@ -1,5 +1,16 @@
 # Last Bastion · Release notes
 
+## Aftermath · 19 December 2026
+
+[Open the command deck](https://www.snackpackuniverse.com/play/last-bastion/?exodus=1) or press X on the home screen. Existing Exodus runs keep their rules. Start a new Campaign for the following changes.
+
+- **Scout on Recruit.** Two shield points recharge at 0.8 points per second after three seconds without a hit. A solid diamond means full, a hollow diamond means partial and a cross means broken. Dash away from pressure to trigger Slipstream. Unlock Scout through the Hangar.
+- **Opening Hordes.** In the first two Recruit sectors, the south edge stays free of new spawns for seven seconds. Enemies already in the arena can still reach you. Reinforcements arrive in smaller groups. Tactician starts with a Marauder AR beside Event Horizon on Recruit and gets faster pulls in those Hordes.
+- **Distress calls.** Tow Inez’s workshop, intercept a false beacon, decide the fate of a quarantine pod and answer the last ferry. A decision can bring someone back a sector later. You can pass each side channel.
+- **The crossing.** Take Frozen Relay first for radar or Industrial Foundry first for repairs. The second station will be reinforced. At halfway, choose shuttles, guns or a cure for the siege.
+- **Contracts.** For Lifeline, bring twelve people aboard before winning an Escort or Rescue. For Light touch, deal light weapon damage during a Champion victory. Earn alternate starting equipment, pilot stories and command deck colours. Pilots with a log can start as a Courier or bring a Field lab.
+- **Replay.** Compare routes, damage and rewards after a run. Retry the seed or chase another ending. Weekly rotates on Monday UTC with a shared Marine kit, two champions and a rotating rule. HQ and specialities stay home for Weekly.
+
 ## Exodus · 19 December 2026
 
 [Enter Exodus](https://www.snackpackuniverse.com/play/last-bastion/?exodus=1) or press X at the main menu. The [Last Bastion shortcut](https://lastbastion.snackpackuniverse.com/) takes you to the same site as before, so existing saves stay accessible.

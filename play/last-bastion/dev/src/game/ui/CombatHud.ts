@@ -354,6 +354,7 @@ export class CombatHud {
       ? SCENARIO_LABELS[snapshot.scenario]
       : snapshot.stressProfile
         ? `STRESS ${snapshot.stressProfile}`
+        : snapshot.operation?.opening && snapshot.density.waveElapsedSeconds<5 ? "SOUTH OPEN"
         : snapshot.operation ? `OP ${snapshot.operation.wave} · ${snapshot.operation.title.toUpperCase()}` : `WAVE ${snapshot.waveNumber}/${snapshot.totalWaves}`);
     const countdown = waveCountdownView(
       snapshot.density.waveElapsedSeconds,
@@ -375,7 +376,9 @@ export class CombatHud {
         .setFillStyle(countdown.urgent ? 0xff8f6b : 0xffd36b, 1);
     }
     this.runClockText.setText(formatRunClock(snapshot.runMetrics.elapsedSeconds));
-    const shieldLabel = snapshot.playerShield > 0 ? `  +SH${Math.ceil(snapshot.playerShield)}` : "";
+    const shieldLabel = snapshot.operation?.scoutShield
+      ? (snapshot.playerShield<=0?"  SH ×":snapshot.playerShield<snapshot.playerMaxShield?"  SH ◇":"  SH ◆")
+      : snapshot.playerShield > 0 ? `  +SH${Math.ceil(snapshot.playerShield)}` : "";
     const bonusLabel = bonusHealthLabel(snapshot.playerBonusHealth);
     const passiveState = snapshot.heroPresentation.id === "marine"
       ? snapshot.playerEntrenched ? "  ENTRENCHED" : ""
