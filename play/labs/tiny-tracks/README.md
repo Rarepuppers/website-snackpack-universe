@@ -73,3 +73,16 @@ and standalone props under `assets/props/`.
 The monorepo's `apps/tiny-tracks/art-pipeline/README.md` covers the Blender
 masters. The decoder module and MIT license in vendor come from meshoptimizer
 0.25.0. Recopy them from that npm package when updating the encoder.
+
+## Batch A track preview
+
+Append `&kit=1` to the L review links to compare the birch track on the same
+terrain. The kit can also run independently on the other Honey Harbour levels.
+Every piece uses a common 256² palette. The station and dock retain the original
+group pivots. The procedural meshes stay playable until the preview is ready
+and remain in place if loading fails. The kit has no effect on simulation.
+
+The asset checker tests all rotations after decoding, checks position and
+upward normals at both channels, verifies all 12 par routes, exercises ghost
+and locked materials, and tests a missing kit. Rebuild the six public models
+and atlas with the monorepo art-pipeline README. Keep additional regions private.
