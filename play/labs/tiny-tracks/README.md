@@ -136,3 +136,17 @@ From this directory, `node dev/check-assets.mjs` includes the 320×568
 interaction test in `dev/check-ui.mjs`. Use `PLAYWRIGHT_HOME` for a separate
 Playwright installation. At the site root run both `node scripts/check-contrast.mjs`
 and `node scripts/check-contrast.mjs play/labs/tiny-tracks/style.css`.
+
+## Batch 2 · Shared rules
+
+Only the twelve free orders are bundled here. The engine accepts optional
+span, fixture and tunnel data. Ground and rail heights are independent.
+The same connection search drives the solver and learner. Search limits
+produce an inconclusive result without a suggested par.
+
+Run `node dev/check-routes.cjs` for synthetic connection cases. An optional
+path to an earlier CommonJS engine also compares free solutions and
+recorded frames. The level checker, learner and export script can read
+additional definitions from an absolute JSON path in TT_LEVELS. Keep
+app inputs and generated exports outside this checkout. The board audit
+accepts an additional JSON array path on its command line.

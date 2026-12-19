@@ -59,7 +59,7 @@ function edgeSpot(g, r, avoid) {
 }
 
 function candidate(slotName, seed) {
-  const S = SLOTS[slotName], r = rng(seed);
+  const S = typeof slotName==='string' ? SLOTS[slotName] : slotName, r = rng(seed);
   const g = makeMap(S, r);
   const st = edgeSpot(g, r); if (!st) return null;
   const dk = edgeSpot(g, r, st); if (!dk) return null;
@@ -75,7 +75,7 @@ function candidate(slotName, seed) {
     def.need = 2;
   }
   const open = TT.solve(TT.parseLevel(def), { cap: 20000 });
-  if (open.par == null || !open.best) return null;
+  if (open.capped || open.par == null || !open.best) return null;
   const use = {}; Object.values(open.best).forEach(p => { use[p.p] = (use[p.p] || 0) + 1; });
   if (S.need) for (const ch of S.need) { const n = S.need.split(ch).length - 1; if ((use[ch] || 0) < n) return null; }
   const tray = Object.assign({}, use);
@@ -83,7 +83,7 @@ function candidate(slotName, seed) {
   def.tray = tray;
   const L = TT.parseLevel(def);
   const tight = TT.solve(L);
-  if (tight.par == null || tight.par < S.par[0] || tight.par > S.par[1]) return null;
+  if (tight.capped || tight.par == null || tight.par < S.par[0] || tight.par > S.par[1]) return null;
   if (tight.parCount > 2) return null;
   const trap = tight.delivering > tight.intact;
   if (S.trap && !trap) return null;
@@ -92,6 +92,8 @@ function candidate(slotName, seed) {
   return { def, stats: tight };
 }
 
+module.exports={rng,candidate};
+if (require.main===module) {
 const slot = process.argv[2], count = +(process.argv[3] || 3), seed0 = +(process.argv[4] || 1);
 if (!SLOTS[slot]) { console.error('slots: ' + Object.keys(SLOTS).join(', ')); process.exit(1); }
 let got = 0;
@@ -104,3 +106,4 @@ for (let s = seed0; s < seed0 + 40000 && got < count; s++) {
   console.log(JSON.stringify(def));
 }
 if (!got) console.error('no candidate found');
+}

@@ -5,7 +5,8 @@
 //   node dev/levels.cjs            check all
 //   node dev/levels.cjs hh-6 -v    one level with its solution drawn
 const TT = require('../engine.js');
-const LEVELS = require('../levels.js');
+const LEVELS = require('../levels.js').concat(process.env.TT_LEVELS ?
+  JSON.parse(require('fs').readFileSync(process.env.TT_LEVELS,'utf8')) : []);
 const want = process.argv.slice(2).filter(a => !a.startsWith('-'));
 const verbose = process.argv.includes('-v');
 // --open: ignore the tray (generous pieces) to see what a map needs.
@@ -41,12 +42,13 @@ for (const def of LEVELS) {
   const r = TT.solve(L);
   const ms = Date.now() - t0;
   const problems = [];
+  if (r.capped) throw Error(def.id+' search capped');
+  if (r.parCount!==1) problems.push('expected one best route');
+  if (r.minDeliver < r.par/2) problems.push('shortcut below half par');
   if (r.par == null) problems.push('no route delivers every crate');
   else if (def.par !== r.par) problems.push(`par written ${def.par}, solver ${r.par}`);
   if (r.minDeliver != null && r.par != null && r.minDeliver < r.par) problems.push(`note: ${r.minDeliver} pieces deliver some cargo (star 1 only)`);
-  const loose = r.parCount > 6 && def.id !== 'hh-1';
-  if (loose) problems.push(`loose: ${r.parCount} par solutions`);
-  const hard = problems.filter(p => !p.startsWith('note') && !p.startsWith('loose'));
+  const hard = problems.filter(p => !p.startsWith('note'));
   if (hard.length) bad++;
   console.log(`${def.id.padEnd(6)} ${def.name.padEnd(22)} routes ${String(r.routes).padStart(5)}  deliver ${String(r.delivering).padStart(4)}  intact ${String(r.intact).padStart(4)}  par ${r.par}  (x${r.parCount})  ${ms} ms  ${problems.join('; ')}`);
   if ((verbose || open) && r.best) {

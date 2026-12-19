@@ -57,6 +57,8 @@ for (const id of ids) {
 const root = resolve('.');
 const server = createServer((req,res) => {
   const path = new URL(req.url,'http://localhost').pathname;
+  // The isolated server has no site root or analytics collector.
+  if (path==='/cloudflareinsights.js') return res.writeHead(204).end();
   const file = resolve('.'+(path === '/' ? '/index.html' : path));
   if (!file.startsWith(root+'/') || path.startsWith('/.')) return res.writeHead(403).end();
   try {
