@@ -163,3 +163,11 @@ a separate private directory containing an assets directory. Pass a
 levels JSON file and a pier list keyed by level ID as the two arguments.
 The script writes models.json and the shore textures relative to that
 working directory.
+
+## Batch E · Honey Harbour artwork
+
+[App page hero](press/hero-panorama-1600.webp) · 1600 × 900 WebP.
+Plank Bridge, mid-run with both wagons. Use this on the future app page
+with the title set in HTML. Keep the subject centred in narrower crops.
+The image lives outside the game asset directory so it adds no runtime
+requests. The lab stays unlisted. Keep the other two regions private.
