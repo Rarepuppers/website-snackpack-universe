@@ -12,7 +12,8 @@
         "neat-pack",
         "whos-hiding",
         "snack-karts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -23,7 +24,8 @@
       "appearances": [
         "snack-haul",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -36,7 +38,8 @@
         "tabletop-hole",
         "whos-hiding",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -47,7 +50,8 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -60,7 +64,8 @@
         "oven-to-order",
         "tabletop-hole",
         "whos-hiding",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -81,7 +86,8 @@
       "appearances": [
         "snack-haul",
         "good-luck-parking",
-        "oven-to-order"
+        "oven-to-order",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -231,7 +237,8 @@
       "role": "Besieger of the pantry",
       "place": "bakery-hills",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -249,7 +256,8 @@
       "role": "Ridge boss",
       "place": "chilli-ridge",
       "appearances": [
-        "pantry-ramparts"
+        "pantry-ramparts",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -304,7 +312,9 @@
         "Bakery Bridge",
         "Cider Turn",
         "Fruit Stand",
-        "Morning Bread Run"
+        "Morning Bread Run",
+        "Crumb Cellar",
+        "Clockwork Oven"
       ],
       "appearances": [
         "snack-haul",
@@ -314,7 +324,8 @@
         "whos-hiding",
         "pantry-ramparts",
         "little-jar-worlds",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -341,6 +352,7 @@
       "landmarks": [
         "Harbour quay",
         "Honey Harbour lighthouse",
+        "Tide Bell",
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
         "Boardwalk shops",
@@ -351,7 +363,8 @@
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -388,7 +401,8 @@
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "peg-pop-pinball"
       ]
     },
     {
@@ -725,7 +739,8 @@
     "snack-stacker": "Snack Stacker",
     "pantry-ramparts": "Pantry Ramparts",
     "little-jar-worlds": "Little Jar Worlds",
-    "good-luck-parking": "Good Luck Parking"
+    "good-luck-parking": "Good Luck Parking",
+    "peg-pop-pinball": "Peg Pop Pinball"
   },
   "parkingTour": [
     {

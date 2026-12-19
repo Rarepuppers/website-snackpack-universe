@@ -225,6 +225,7 @@ const snackverse = JSON.parse(read(local("data/snackverse.json")));
 const placeById = new Map(snackverse.places.map(place => [place.id, place]));
 assert.equal(placeById.size, snackverse.places.length);
 const gameLinks = ids => ids.map(id => {
+  if (id === "peg-pop-pinball") return link("#pinball-guide", snackverse.games[id]);
   if (id === "good-luck-parking") return link("#parking-guide", snackverse.games[id]);
   const route = snackverse.gamePaths?.[id] ?? `/apps/${id}/`;
   assert(snackverse.games[id] && /^\/[a-z0-9/-]+\/$/.test(route) && fs.existsSync(local(route.slice(1) + "index.html")), id);
@@ -283,6 +284,9 @@ const codex = page("Snackverse Codex", `<p class="cast-crumb">${link("/character
 <section class="cast-section" id="places"><h2>Places</h2><div class="snackverse-places">
 ${snackverse.places.map(place => `<article class="cast-detail" id="${escape(place.id)}"><h3>${escape(place.name)}</h3><p>${escape(place.description)}</p><p>${gameLinks(place.appearances)}</p></article>`).join("\n")}
 </div><h3>Landmarks</h3><ul class="snackverse-index">${landmarkList(snackverse.places)}</ul></section>
+<section class="cast-section" id="pinball-guide"><h2>Peg Pop Pinball</h2>
+<p>In <a href="#bakery-hills">Bakery Hills</a>, Mabel Crumb has a trick for the Clockwork Oven. Watch the door for a beat, then flip a marble through the opening to reach the gold inside.</p>
+<p>At <a href="#honey-harbour">Honey Harbour</a>, wait for Captain Comb’s Tide Bell to swing aside. Up on <a href="#chilli-ridge">Chilli Ridge</a>, the Rat King takes the gold for a ride in his cart. Back beneath the bakery, the Stale Baron guards two turning cheese wheels in the Crumb Cellar.</p></section>
 <section class="cast-section" id="parking-guide"><h2>Good Luck Parking</h2>
 <p>Follow the road from Maple Street to the Crescent Ferry. Each stamp marks a stop, with a note from the local host.</p>
 <h3>Meet the parking crew</h3><div class="snackverse-places">${parkingTeam}</div>
