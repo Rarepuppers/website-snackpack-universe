@@ -127,7 +127,11 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
-.th-seat-list li + li { margin-top: 4px; }
+.th-seat-list { display: grid; gap: 6px; margin: 0 0 12px; }
+.th-seat-list li { margin: 0; line-height: 1.35; }
+/* 16px stops iPhone Safari zooming the page when a menu opens. */
+#r-lobby select { min-height: 44px; padding: 6px 10px; font: inherit; font-size: 1rem; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-strong, #fffdf8); color: inherit; }
+#r-lobby .th-actions { align-items: center; margin-bottom: 14px; }
 .th-badge-name { color: var(--muted); font-size: 0.85em; }
 .th-chat { min-height: 1.6em; display: grid; gap: 4px; justify-items: center; margin: 8px 0; }
 .th-say-line {
