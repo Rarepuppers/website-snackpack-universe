@@ -1,7 +1,7 @@
 // node --test workers/arcade-rooms/test/rooms.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canBeat, identifyCombo } from "../src/thirteen.js";
+import { canBeat, identifyCombo, pass, play } from "../src/thirteen.js";
 import { CPU_DELAY_MS, RECONNECT_GRACE_MS, TURN_LIMIT_MS, createRoom, join, leave, passTurn, playCards, start, tick, viewFor } from "../src/room-logic.js";
 
 const C = (value, suit) => ({ value, suit, id: `${value}-${suit}` });
@@ -12,6 +12,24 @@ test("rules match the page", () => {
   const two = identifyCombo([C(2, 3)], "standard");
   assert.ok(canBeat(identifyCombo([C(8, 0), C(8, 1), C(8, 2), C(8, 3)], "standard"), two, "standard"));
   assert.ok(!canBeat(identifyCombo([C(1, 3)], "standard"), two, "standard"));
+});
+
+test("a pass lasts for the whole trick, as on the page and in the rules guide", () => {
+  const single = (v, s = 0) => identifyCombo([C(v, s)], "standard");
+  const hand = (...values) => values.map((v) => C(v, 0)).concat(C(1, 1));
+  const game = { mode: "standard", hands: [hand(4, 9), hand(5), hand(6), hand(7, 8)], turn: 0, lastCombo: null, lastSeat: null, passed: [], firstTurn: false, winner: null };
+  play(game, 0, single(4));
+  pass(game, 1);
+  play(game, 2, single(6));
+  assert.deepEqual(game.passed, [1]);
+  play(game, 3, single(7));
+  play(game, 0, single(9));
+  assert.equal(game.turn, 2); // seat 1 passed, so it stays out
+  pass(game, 2);
+  pass(game, 3);
+  assert.equal(game.turn, 0); // everyone else is out: seat 0 leads a new trick
+  assert.equal(game.lastCombo, null);
+  assert.deepEqual(game.passed, []);
 });
 
 test("lobby: fifth player is refused, host moves on leaving", () => {
