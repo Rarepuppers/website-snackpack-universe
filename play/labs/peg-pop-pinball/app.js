@@ -169,7 +169,9 @@ function renderHome() {
     b.className = `world-card w-${w.id}${open ? '' : ' locked'}`;
     const art = uiArt(`world_${w.id}`);
     if (art) b.style.backgroundImage = art;
-    const lockNote = !open ? (w.bonus && fullGame ? 'Beat all three bosses' : 'Full Game') : `${got}/${st.length * 3} ★`;
+    const cleared = BOSSES.filter((id) => starsOf(id) > 0).length;
+    const lockNote = open ? `${got}/${st.length * 3} ★`
+      : w.bonus && fullGame ? `${cleared}/3 bosses beaten` : 'Full Game';
     b.innerHTML = `<b>${w.name}</b><small>${w.place}</small><span class="prog">${lockNote}</span>`;
     b.addEventListener('click', () => {
       audio.unlock();
@@ -181,7 +183,7 @@ function renderHome() {
   }
   const key = dayKey();
   const best = save.daily[key];
-  $('daily-sub').textContent = best ? `Today’s best ${best.toLocaleString()} · ${save.streak.count}-day streak` : 'A new board every day';
+  $('daily-sub').textContent = best != null ? `Today’s best ${best.toLocaleString()} · ${save.streak.count}-day streak` : 'A new board every day';
   const endlessOpen = ALL || fullGame;
   $('go-endless').classList.toggle('locked', !endlessOpen);
   $('endless-sub').textContent = endlessOpen ? (save.endlessBest ? `Best ${save.endlessBest.toLocaleString()}` : 'Clear boards for a high score') : 'Full Game';
@@ -203,7 +205,8 @@ function openWorld(id) {
     const b = document.createElement('button');
     b.className = st.boss ? 'boss' : '';
     b.disabled = !stageOpen(st);
-    b.innerHTML = `<b>${st.n}</b><small>${st.name}</small><span class="st">${starText(starsOf(st.id))}</span>`;
+    if (b.disabled) b.setAttribute('aria-label', `${st.name}. Clear stage ${st.n - 1} first.`);
+    b.innerHTML = `<b>${st.n}</b><small>${st.name}</small><span class="st">${b.disabled ? `Clear ${st.n - 1}` : starText(starsOf(st.id))}</span>`;
     b.addEventListener('click', () => { audio.unlock(); startStage(st, 'campaign'); });
     li.append(b);
     ol.append(li);
@@ -237,8 +240,10 @@ function renderKit() {
     const b = document.createElement('button');
     b.className = `pick host-${h.id}${save.kit.host === h.id ? ' on' : ''}${open ? '' : ' locked'}`;
     const art = uiArt(`host_${h.id}`);
-    const need = h.world ? `Play ${worldById(h.world).name}` : `${h.stars} ★`;
-    b.innerHTML = `<i class="face"${art ? ` style='background-image:${art}'` : ''}></i><b>${h.name}</b><small>${open ? `${h.powerName}: ${h.blurb}` : `Unlocks at ${need}`}</small>`;
+    const need = h.world
+      ? `${worldOpen(worldById(h.world)) ? '' : 'Full Game · '}Earn a star in ${worldById(h.world).name}`
+      : `Earn ${h.stars} ★`;
+    b.innerHTML = `<i class="face"${art ? ` style='background-image:${art}'` : ''}></i><b>${h.name}</b><small>${open ? `${h.powerName}: ${h.blurb}` : need}</small>`;
     b.disabled = !open;
     b.addEventListener('click', () => { save.kit.host = h.id; persist(); renderKit(); });
     hb.append(b);
@@ -380,8 +385,7 @@ function startStage(stage, mode, carry = null) {
   show(null);
   const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
-  const h = HOSTS[hostId];
-  $('power-chip').textContent = `${h.name} · ${h.powerName}`;
+  $('balls').classList.remove('earned');
   hint(mode === 'endless' ? `${stage.name}: ${stage.hint}` : stage.hint, 4200);
   audio.playMusic(stage.world || 'bakery');
   updateHud(true);
@@ -390,6 +394,8 @@ function startStage(stage, mode, carry = null) {
 function shoot() {
   if (!S.run || S.screen !== 'play') return;
   if (takeShot(S.run, S.world, S.aim)) {
+    clearTimeout(hintTimer);
+    $('hint').classList.remove('show');
     audio.fire();
     haptic('flip');
     save.shots += 1;
@@ -437,7 +443,13 @@ function recordResult(run) {
 function finishStage() {
   const run = S.run;
   const won = run.outcome === 'won';
+  const rewards = () => S.mode !== 'campaign' || !won ? [] : [
+    ...Object.values(HOSTS).filter((h) => hostOpen(h.id)),
+    ...Object.values(BALLS).filter((b) => ballOpen(b.id)),
+  ].map((item) => item.name);
+  const before = new Set(rewards());
   const prev = recordResult(run);
+  const earned = rewards().filter((name) => !before.has(name));
   persist();
   setTimeout(() => {
     if (S.screen !== 'play') return;
@@ -471,10 +483,11 @@ function finishStage() {
       $('result-stars').innerHTML = [0, 1, 2].map((i) => (i < run.stars ? '<b>★</b>' : '☆')).join('');
       $('result-score').textContent = `${run.score.toLocaleString()} points${won && run.score > prev.best && prev.best ? ' · new best' : ''}`;
       rules.innerHTML = [
-        ['Light every gold peg', won],
-        [`Score ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
-        ['Finish with 2 or more balls left', won && run.balls >= 2],
+        [`Gold pegs · ${run.goldDone}/${run.goldTotal}`, won],
+        [`Score · ${run.score.toLocaleString()} / ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
+        [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+      if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
       $('next').hidden = !won || !nxt;
       $('next').textContent = 'Next stage';
@@ -607,7 +620,15 @@ function handleFx(fx) {
         banner(`${f.name}!<small>${POWER_LINES[f.power] || ''}</small>`, 1000);
         if (f.power === 'guide') S.guideDirty = true;
         break;
-      case 'free-ball': audio.freeBall(); banner('Free ball!', 1000); break;
+      case 'free-ball': {
+        audio.freeBall();
+        const reserve = $('balls');
+        const count = fx.filter((event) => event.type === 'free-ball').length;
+        reserve.dataset.reward = count === 1 ? '+1 ball' : `+${count} balls`;
+        reserve.classList.add('earned');
+        reserve.onanimationend = () => reserve.classList.remove('earned');
+        break;
+      }
       case 'miss': hint('Missed every peg. Aim for the gold!'); break;
       case 'drain': audio.drain(); break;
       case 'last-gold':
@@ -639,14 +660,19 @@ function updateHud(force) {
   const run = S.run;
   if (!run) return;
   const set = (k, v, fn) => { if (force || hudCache[k] !== v) { hudCache[k] = v; fn(v); } };
+  set('power', `${run.host}/${run.guideShots}`, () => {
+    const h = HOSTS[run.host];
+    const left = run.guideShots ? ` · ${run.guideShots} shot${run.guideShots === 1 ? '' : 's'} left` : '';
+    $('power-chip').textContent = `${h.name} · ${h.powerName}${left}`;
+  });
   set('score', run.score, (v) => { $('score').textContent = v.toLocaleString(); });
   set('mult', run.mult, (v) => { $('mult').textContent = `×${v}`; });
   if (run.practice) set('balls', 'inf', () => { $('balls').innerHTML = '<span class="inf">∞ balls</span>'; });
   else {
     const total = Math.max(run.balls, (S.stage.balls || 0) + run.freeBallsEarned);
     set('balls', `${run.balls}/${total}`, () => {
-      $('balls').innerHTML = Array.from({ length: Math.min(total, 12) }, (_, i) => `<i class="${i < run.balls ? '' : 'spent'}"></i>`).join('')
-        + (total > 12 ? `<span class="inf">${run.balls}</span>` : '');
+      $('balls').innerHTML = Array.from({ length: total > 7 ? 1 : total }, (_, i) => `<i class="${i < run.balls ? '' : 'spent'}"></i>`).join('')
+        + (total > 7 ? `<span class="inf">×${run.balls}</span>` : '');
     });
   }
   set('gold', `${run.goldDone}/${run.goldTotal}`, () => {
@@ -827,7 +853,7 @@ function frame(now) {
     }
     if (w.phase !== 'aim') S.guideDirty = true;
     w.aim = S.aim;
-    $('touch-hint').hidden = w.phase !== 'shot' || save.shots > 12;
+    $('touch-hint').hidden = w.phase !== 'shot' || w.rush || save.shots > 12;
     R.render(w, dt, { aim: S.aim, guide: w.phase === 'aim' && !S.run.outcome ? S.guide : null });
   } else if (w) {
     // Menus and pause: the tray idles behind the card (moving parts keep moving).

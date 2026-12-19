@@ -3,7 +3,7 @@
  *
  * Every entry in assets/manifest.json is optional. A missing model, texture
  * or sound falls back to the code-built placeholder, so art can land one
- * piece at a time and the game always runs. docs/ART-CONTRACT.md (in the
+ * piece at a time and the game always runs. docs/ART_CONTRACT.md (in the
  * app folder) lists every key, its units and its origin.
  *
  * The app bundle embeds files as data URLs (Android WebViews cannot fetch
@@ -53,18 +53,22 @@ export function loadGLB(file) {
   return cache.get(file);
 }
 
-/** Every model and world backdrop the manifest names, loaded up front (with a time limit). */
+/** Keep completed scenes after the startup deadline. Only the next board
+ * build adopts late arrivals, so the ball never crosses a changing surface. */
 export async function preloadArt(limitMs = 6000) {
   const m = await manifest;
-  const files = [
-    ...Object.values(m.models),
-    ...Object.values(m.worlds).map((w) => w?.backdrop).filter(Boolean),
+  const models = {}, worlds = {};
+  const load = async (dest, key, file) => { dest[key] = await loadGLB(file); };
+  // Issue the first board and shared hardware requests before optional props.
+  const pending = [
+    load(worlds, 'bakery', m.worlds.bakery?.backdrop),
+    ...Object.entries(m.models).map(([key, file]) => load(models, key, file)),
+    ...Object.entries(m.worlds).filter(([key]) => key !== 'bakery')
+      .map(([key, w]) => load(worlds, key, w?.backdrop)),
   ];
-  const all = Promise.all(files.map(loadGLB));
-  await Promise.race([all, new Promise((r) => setTimeout(r, limitMs))]);
-  const loaded = {};
-  for (const [key, file] of Object.entries(m.models)) loaded[key] = await Promise.race([loadGLB(file), Promise.resolve(null)]);
-  const worlds = {};
-  for (const [id, w] of Object.entries(m.worlds)) worlds[id] = w?.backdrop ? await Promise.race([loadGLB(w.backdrop), Promise.resolve(null)]) : null;
-  return { manifest: m, models: loaded, worlds };
+  let timer;
+  const timeout = new Promise(resolve => { timer = setTimeout(resolve, limitMs); });
+  await Promise.race([Promise.all(pending), timeout]);
+  clearTimeout(timer);
+  return { manifest: m, models, worlds };
 }

@@ -392,6 +392,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     g.fillRect(0, 0, 96, 96);
   });
   glowMat.opacity = 1;
+  const honeyFilm = canvasTexture(256, 256, (g) => {
+    const pool = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    pool.addColorStop(0, '#ff9f1390');
+    pool.addColorStop(0.88, '#ed830abb');
+    pool.addColorStop(0.96, '#ffb82dee');
+    pool.addColorStop(1, '#9a470080');
+    g.fillStyle = pool; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#fff2af'; g.lineWidth = 4; g.lineCap = 'round';
+    for (const [x,y,r] of [[68,105,10],[84,130,6],[182,162,12],[168,188,4]]) {
+      g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.stroke();
+    }
+    g.beginPath(); g.arc(128,128,109,3.7,4.44); g.stroke();
+  });
   const lidMeshes = [];
   const lidMat = new THREE.MeshStandardMaterial({ color: PALETTE.lid, metalness: 0.75, roughness: 0.35 });
 
@@ -406,6 +419,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     g.fillStyle = '#762c16'; g.fillRect(0, 56, 256, 16);
     g.fillStyle = '#f59347'; g.fillRect(0, 60, 256, 5);
   });
+  const striped = (colors) => canvasTexture(128, 128, (g) => {
+    colors.forEach(([top, color]) => {
+      g.fillStyle = color;
+      g.fillRect(0, top, 128, 128 - top);
+    });
+  });
+  const finishes = new Map([
+    [BALL_LOOKS.marble, pearl],
+    [BALL_LOOKS.gumball, striped([[0, '#ff82c0'], [53, '#ed3985'], [60, '#ffbedc'], [66, '#ff62ad']])],
+    [BALL_LOOKS.acorn, striped([[0, '#68351c'], [44, '#341915'], [53, '#e4a14a'], [60, '#b76628']])],
+    [BALL_LOOKS.jawbreaker, striped([[0, '#f9e8be'], [31, '#cb3154'], [46, '#713ec4'], [77, '#51c7d2'], [95, '#ffdd8e']])],
+    [BALL_LOOKS.golden, striped([[0, '#ffbf34'], [48, '#703212'], [56, '#fff2d4'], [70, '#843c19'], [77, '#ffbf34']])],
+  ]);
   const wake = new THREE.PlaneGeometry(1, 1);
   wake.rotateX(-Math.PI / 2);
   const wakeMap = canvasTexture(128, 32, (g) => {
@@ -420,11 +446,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const ironCol = new THREE.Color(0x3d4148);
   function lookBall(mat, extra, iron) {
     // Preserve the red fallback on light paper until each world has its art.
-    const porcelain = ballLook === BALL_LOOKS.marble && artSlots.has('backdrop') && !iron;
-    const map = porcelain ? pearl : null;
+    const map = artSlots.has('backdrop') && !iron ? finishes.get(ballLook) : null;
     if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
-    mat.color.set(porcelain ? 0xffffff : ballLook.color);
-    if (extra) mat.color.lerp(new THREE.Color(0xffffff), 0.35);
+    mat.color.set(map ? 0xffffff : ballLook.color);
+    if (extra) mat.color.set(0xbdfbff);
     if (iron) mat.color.copy(ironCol);
     mat.roughness = iron ? 0.3 : ballLook.roughness;
     mat.metalness = iron ? 0.95 : ballLook.metalness;
@@ -439,6 +464,35 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   loadedBall.rotation.x = 0.85;
   loadedBall.visible = false;
   launcher.add(loadedBall);
+  // A short arc indicates the same nearest unlit target as Honey Magnet.
+  const pullLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    color: 0xffba47, transparent: true, opacity: 0.8, depthWrite: false,
+  }));
+  const path = new THREE.BufferAttribute(new Float32Array(9 * 3), 3);
+  pullLine.geometry.setAttribute('position', path);
+  pullLine.frustumCulled = false;
+  scene.add(pullLine);
+  function showMagnet(world, active) {
+    pullLine.visible = false;
+    if (!active) return;
+    const ball = world.balls.find((b) => b.alive);
+    if (!ball) return;
+    let target, dist = Infinity;
+    for (const p of world.pegs) {
+      if (p.state !== 'idle' || p.kind !== 'gold') continue;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < dist) { dist = d; target = p; }
+    }
+    if (!target || dist < 27) return;
+    const dx = (target.x - ball.x) / dist, dy = (target.y - ball.y) / dist;
+    for (let j = 0; j < 9; j++) {
+      const t = j / 8, length = 11 + t * Math.min(65, dist - 22);
+      const arc = Math.sin(t * Math.PI) * 6;
+      path.setXYZ(j, bx(ball.x + dx * length - dy * arc), 0.07, bz(ball.y + dy * length + dx * arc));
+    }
+    path.needsUpdate = true;
+    pullLine.visible = true;
+  }
   const balls = [];
   const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
   function ballMesh(i) {
@@ -483,6 +537,22 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const doorMeshes = [];
   const moverMeshes = [];
   const hubMeshes = [];
+  const wheelGeo = new THREE.PlaneGeometry(2.12, 2.12).rotateX(-Math.PI / 2);
+  const wheelInk = canvasTexture(256, 256, (g) => {
+    g.translate(128, 128);
+    g.strokeStyle = '#ffce78'; g.lineWidth = 3;
+    g.beginPath(); g.arc(0, 0, 121, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#eaa85b'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, 108, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 6; i++) {
+      g.rotate(Math.PI / 3);
+      g.fillStyle = '#efae54';
+      g.beginPath(); g.moveTo(74, -2); g.lineTo(108, -6); g.lineTo(108, 6); g.lineTo(74, 2); g.fill();
+    }
+  });
+  const wheelMaterial = new THREE.MeshBasicMaterial({
+    map: wheelInk, transparent: true, opacity: 0.45, depthWrite: false,
+  });
   const ventMeshes = [];
   const tunnelMeshes = [];
   const honeyMeshes = [];
@@ -594,6 +664,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     tunnelMeshes.length = 0;
     honeyMeshes.length = 0;
     setTheme(stage.world || 'bakery');
+    installReadyPieces();
     applyArt(stage.world || 'bakery');
     anim.clear();
     for (const m of [pegMesh, barMesh, glowMesh, contactMesh]) if (m) { scene.remove(m); m.dispose(); }
@@ -697,9 +768,12 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       doorMeshes.push(hinge);
     }
     // Honey patches: glossy amber pools under the pegs.
-    const honeyMat = new THREE.MeshPhysicalMaterial({ color: 0xf0a020, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.62 });
+    // The amber edge is part of the translucent surface, never a raised bumper.
+    const honeyMat = new THREE.MeshPhysicalMaterial({ map: honeyFilm, roughness: 0.24,
+      clearcoat: 0.35, transparent: true, depthWrite: false, opacity: 0.88 });
     for (const h of world.honey) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r * S, h.r * S * 1.04, 0.02, 40), honeyMat);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(h.r * S, 40), honeyMat);
+      m.rotation.x = -Math.PI / 2;
       m.position.set(bx(h.x), 0.005, bz(h.y));
       m.receiveShadow = true;
       stageObjects.add(m);
@@ -744,6 +818,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       ventMeshes.push(g);
     }
 
+    // This is a spectator beyond the far rail. Daily remixes keep their own ID.
+    if (stage.id === 'cc-06') {
+      const baron = artClone('baron') || new THREE.Group();
+      if (!baron.userData.art) {
+        const cloak = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.55, 0.26), std(0x791c40));
+        cloak.position.y = 0.28;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.13, 8), brass);
+        crown.position.y = 0.61;
+        baron.add(cloak, crown);
+      }
+      baron.position.set(0.21, -0.27, -5.08);
+      stageObjects.add(baron);
+    }
     // Movers: the swinging bell and Rat King's cart.
     for (const m of world.movers) {
       const g = new THREE.Group();
@@ -799,25 +886,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       moverMeshes.push(g);
     }
 
-    // Wheel hubs: a spoked disc under each spinning wheel of pegs.
+    // Concentric wheels in CC-06 share a center but have different radii
+    // and angular velocities. Each gets a separate moving inlay.
     const hubs = new Map();
-    for (const p of world.pegs) if (p.move?.orbit) hubs.set(`${p.move.cx},${p.move.cy}`, p.move);
+    for (const { move } of world.pegs) {
+      if (move?.orbit) hubs.set(`${move.cx},${move.cy},${move.r},${move.speed}`, move);
+    }
     for (const mv of hubs.values()) {
-      const g = new THREE.Group();
-      const disc = new THREE.Mesh(new THREE.RingGeometry(mv.r * S - 0.02, mv.r * S + 0.02, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 }));
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.y = 0.004;
-      g.add(disc);
-      for (let k = 0; k < 3; k += 1) {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(mv.r * S * 2, 0.012, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }));
-        spoke.rotation.y = (k / 3) * Math.PI;
-        spoke.position.y = 0.006;
-        g.add(spoke);
-      }
-      g.position.set(bx(mv.cx), 0, bz(mv.cy));
-      g.userData.mv = mv;
-      stageObjects.add(g);
-      hubMeshes.push(g);
+      const hub = new THREE.Mesh(wheelGeo, wheelMaterial);
+      hub.scale.setScalar(mv.r * S);
+      hub.position.set(bx(mv.cx), 0.003, bz(mv.cy));
+      hub.userData.mv = mv;
+      stageObjects.add(hub);
+      hubMeshes.push(hub);
     }
 
     hostFig.userData.body.color.set(HOST_COLORS[stage.hostId] || HOST_COLORS.mabel);
@@ -965,7 +1046,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     // Launcher follows the aim.
     const a = aim ?? world.aim ?? 0;
     launcher.rotation.y = a;
-    loadedBall.visible = Boolean(art?.models?.launcher && world.phase === 'aim' && !world.rush);
+    loadedBall.visible = Boolean(installed.has('launcher') && world.phase === 'aim' && !world.rush);
     if (loadedBall.visible) lookBall(loadedBall.material, false, false);
     launcher.position.y = 0.22 + Math.sin(clock * 3) * 0.01;
 
@@ -983,6 +1064,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
     const iron = world.ironUntil > world.time;
     const magnet = world.magnetUntil > world.time;
+    showMagnet(world, magnet);
     world.balls.forEach((b, i) => {
       const bm = ballMesh(i);
       bm.m.visible = b.alive;
@@ -999,8 +1081,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       }
       bm.blob.visible = b.alive;
       lookBall(bm.m.material, b.extra, iron);
-      bm.aura.visible = b.alive && (magnet || b.honey);
-      bm.aura.material.color.set(magnet ? 0xffb53a : 0xf0a020);
+      bm.aura.visible = b.alive && (magnet || b.honey || iron || b.extra);
+      bm.aura.material.color.set(iron || b.extra ? 0x98edff : magnet ? 0xffb53a : 0xf0a020);
       bm.aura.material.opacity = magnet ? 0.75 + Math.sin(clock * 20) * 0.2 : 0.35;
       bm.aura.position.set(bx(b.x), BALL_Y, bz(b.y));
       bm.m.position.set(bx(b.x), BALL_Y, bz(b.y));
@@ -1190,16 +1272,26 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const artSlots = new Map(); // key -> clone currently in the scene
   function useArt(loaded) {
     art = loaded;
-    // Pegs are instanced with our own tinted material, so only their geometry
-    // is used, with the node transforms baked in.
-    pegGeoActive = bakedGeometry(art?.models?.peg) || pegGeo;
-    barGeoActive = bakedGeometry(art?.models?.peg_bar) || barGeo;
-    swapInto('launcher', launcher, funnel);
-    // One flipper model, symmetric about its long axis, serves both sides.
-    swapInto('flipper', flippers.left);
-    swapInto('flipper', flippers.right);
-    dress(bale, 'bale');
-    basketList.forEach((g) => dress(g, 'basket', 1, g.children.filter((c) => c.isSprite)));
+  }
+  const installed = new Set();
+  function installReadyPieces() {
+    if (!art) return;
+    const once = (name, install) => {
+      const model = art.models[name];
+      if (model && !installed.has(name)) {
+        install(model);
+        installed.add(name);
+      }
+    };
+    once('peg', model => { pegGeoActive = bakedGeometry(model) || pegGeo; });
+    once('peg_bar', model => { barGeoActive = bakedGeometry(model) || barGeo; });
+    once('launcher', () => swapInto('launcher', launcher, funnel));
+    once('flipper', () => {
+      swapInto('flipper', flippers.left);
+      swapInto('flipper', flippers.right);
+    });
+    once('bale', () => dress(bale, 'bale'));
+    once('basket', () => basketList.forEach(g => dress(g, 'basket', 1, g.children.filter(c => c.isSprite))));
   }
   function bakedGeometry(root) {
     let found = null;
@@ -1219,10 +1311,12 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function applyArt(worldId) {
     const backdrop = art?.worlds?.[worldId];
     decor.visible = !backdrop;
-    const enamel = worldId === 'bakery' && !!backdrop;
+    const enamel = !!backdrop;
+    const theme = THEMES[worldId] || THEMES.bakery;
+    const bakery = worldId === 'bakery';
     scene.environmentIntensity = enamel ? 0.38 : 1;
-    hemi.color.set(enamel ? 0xcceeff : (THEMES[worldId] || THEMES.bakery).sky);
-    key.color.set(enamel ? 0xffecd8 : (THEMES[worldId] || THEMES.bakery).key);
+    hemi.color.set(enamel && bakery ? 0xcceeff : theme.sky);
+    key.color.set(enamel && bakery ? 0xffecd8 : theme.key);
     hemi.intensity = enamel ? 0.64 : 0.9;
     key.intensity = enamel ? 2.05 : 2.4;
     rim.intensity = enamel ? 0.75 : 0.5;
@@ -1236,7 +1330,16 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       clone.traverse((o) => {
         if (!o.isMesh) return;
         o.receiveShadow = true;
-        if (o.material.name === 'BakeryLight') {
+        if (o.material.name === 'Glow') {
+          o.material.emissive.set(0xff852a);
+          o.material.emissiveIntensity = 1.4;
+        }
+        if (/^(Bakery|Harbour|Ridge|Cellar)Light$/.test(o.material.name)) {
+          const tone = {
+            bakery: [0.48, 0.85, 1.12], harbour: [0.64, 0.86, 1.05],
+            ridge: [0.82, 0.78, 0.92], cellar: [0.88, 0.82, 1.22],
+          }[worldId];
+          const edgeColor = new THREE.Color(theme.bg);
           // Orthographic bake already contains the window reflection and AO.
           o.material.envMapIntensity = 0;
           o.material.roughness = 1;
@@ -1244,15 +1347,17 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
           o.material.onBeforeCompile = (shader) => {
             shader.vertexShader = 'varying vec3 bakePoint;\n' + shader.vertexShader
               .replace('#include <begin_vertex>', '#include <begin_vertex>\n bakePoint = position;');
-            shader.fragmentShader = 'varying vec3 bakePoint;\n' + shader.fragmentShader
+            shader.uniforms.bakeTone = { value: new THREE.Vector3(...tone) };
+            shader.uniforms.counterEdge = { value: edgeColor };
+            shader.fragmentShader = 'uniform vec3 bakeTone, counterEdge; varying vec3 bakePoint;\n' + shader.fragmentShader
               .replace('#include <opaque_fragment>', `
                 // Darken the counter under the HUD and blend to the outer
                 // background on tall screens. Preserve the enamel's cool fill.
                 if (bakePoint.y > -0.1) {
-                  outgoingLight *= vec3(0.48, 0.85, 1.12);
+                  outgoingLight *= bakeTone;
                 } else {
                   float edge = smoothstep(5.65, 6.99, max(abs(bakePoint.x), abs(bakePoint.z)));
-                  outgoingLight = mix(outgoingLight, vec3(0.044, 0.023, 0.014), edge);
+                  outgoingLight = mix(outgoingLight, counterEdge, edge);
                 }
                 #include <opaque_fragment>
               `);

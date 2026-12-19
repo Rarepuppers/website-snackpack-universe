@@ -75,7 +75,8 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
 .card .stages button small { display: block; font-size: 11px; line-height: 1.2; min-height: 2.4em; }
 .card .stages button .st { font-size: 13px; color: #b0721c; letter-spacing: 1px; }
 .card .stages button.boss { background: #e8c48c; }
-.card .stages button:disabled { opacity: 0.4; }
+.card .stages button:disabled { background: #f1e8dc; color: #6e5448; }
+.card .stages button:disabled .st { font-size: 11px; color: #725136; letter-spacing: 0; }
 .how { text-align: left; margin: 0 0 12px; padding-left: 18px; font-size: 14px; line-height: 1.4; }
 .how .g { color: #a86d08; }
 .menu-foot, .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -140,3 +141,38 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
 .power-chip { margin-top: 4px; font-size: 11px; font-weight: 700; opacity: 0.75; }
 .balls .inf { font-weight: 800; }
 .pick .auto-face { background: #e8c48c; display: grid; place-items: center; font-style: normal; font-size: 18px; color: #7a4a2a; }
+
+/* World art is full bleed. Keep the name and the actual lock condition together. */
+.card .worlds button.world-card[style] {
+  justify-content: flex-end; min-height: 112px; isolation: isolate; overflow: hidden;
+}
+.world-card[style]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(165deg, transparent 4%, rgba(26,13,13,.58) 48%, rgba(22,12,12,.91));
+}
+.world-card[style] .prog { margin-top: 2px; padding: 0; background: transparent; color: #ffdf94; }
+.world-card[style] small { opacity: 1; }
+.pick .face[style] { background-color: #ffe2aa; background-position: center; }
+.pick.ball-marble .orb, .balls i {
+  background: radial-gradient(circle at 30% 24%, #fff, transparent 35%),
+    linear-gradient(155deg, #fff8e2 37%, #843917 38%, #ef9552 47%, #6d301a 54%, #fff7e8 55%, #b5ad9d);
+  box-shadow: inset 0 -1px 2px #54362366, 0 1px 2px #31231177;
+}
+.pick.ball-jawbreaker .orb { background: linear-gradient(160deg,#fff1c7 23%,#cf3d5b 24% 36%,#703ec3 37% 60%,#51c7d2 61% 74%,#ffdd8e 75%); }
+.pick.ball-acorn .orb { background: linear-gradient(165deg,#713819 29%,#381a10 30% 39%,#dfa84b 40% 46%,#aa5621 47%); }
+.pick.ball-golden .orb { background: linear-gradient(155deg,#ffdb78 32%,#c07c20 33% 42%,#fff8df 43% 55%,#893f18 56% 62%,#f4ad25 63%); }
+.balls { position: relative; }
+.balls.earned::after {
+  content: attr(data-reward); position: absolute; top: 100%; left: 0; white-space: nowrap;
+  padding: 3px 9px; border-radius: 14px; color: #38210e; background: #ffce65;
+  font-size: 13px; font-weight: 900; animation: reserve-in 1s ease-out both;
+}
+@keyframes reserve-in {
+  0% { opacity: 0; transform: translate(38px,30px); }
+  20%, 72% { opacity: 1; transform: translate(6px,17px); }
+  100% { opacity: 0; transform: translate(0,-10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .balls.earned::after { animation-name: reserve-still; }
+  @keyframes reserve-still { from, to { transform: translateY(16px); } }
+}
