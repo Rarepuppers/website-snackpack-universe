@@ -37,8 +37,45 @@
   },
   "textures": {},
   "audio": {
-    "sfx": {},
-    "music": {}
+    "sfx": {
+      "peg": "assets/audio/sfx/peg.ogg",
+      "peg_gold": "assets/audio/sfx/peg_gold.ogg",
+      "crack": "assets/audio/sfx/crack.ogg",
+      "bumper": "assets/audio/sfx/bumper.ogg",
+      "flip": "assets/audio/sfx/flip.ogg",
+      "fire": "assets/audio/sfx/fire.ogg",
+      "nudge": "assets/audio/sfx/nudge.ogg",
+      "drain": "assets/audio/sfx/drain.ogg",
+      "pop": "assets/audio/sfx/pop.ogg",
+      "bell": "assets/audio/sfx/bell.ogg",
+      "cart": "assets/audio/sfx/cart.ogg",
+      "tip": "assets/audio/sfx/tip.ogg",
+      "warp": "assets/audio/sfx/warp.ogg",
+      "vent": "assets/audio/sfx/vent.ogg",
+      "honey": "assets/audio/sfx/honey.ogg",
+      "bale": "assets/audio/sfx/bale.ogg",
+      "mult": "assets/audio/sfx/mult.ogg",
+      "free_ball": "assets/audio/sfx/free_ball.ogg",
+      "rush": "assets/audio/sfx/rush.ogg",
+      "basket_1": "assets/audio/sfx/basket_1.ogg",
+      "basket_2": "assets/audio/sfx/basket_2.ogg",
+      "basket_5": "assets/audio/sfx/basket_5.ogg",
+      "lose": "assets/audio/sfx/lose.ogg",
+      "power_split": "assets/audio/sfx/power_split.ogg",
+      "power_magnet": "assets/audio/sfx/power_magnet.ogg",
+      "power_iron": "assets/audio/sfx/power_iron.ogg",
+      "power_bale": "assets/audio/sfx/power_bale.ogg",
+      "power_guide": "assets/audio/sfx/power_guide.ogg",
+      "power_frost": "assets/audio/sfx/power_frost.ogg",
+      "last_gold": "assets/audio/sfx/last_gold.ogg"
+    },
+    "music": {
+      "menu": "assets/audio/music/menu.ogg",
+      "bakery": "assets/audio/music/bakery.ogg",
+      "harbour": "assets/audio/music/harbour.ogg",
+      "ridge": "assets/audio/music/ridge.ogg",
+      "cellar": "assets/audio/music/cellar.ogg"
+    }
   },
   "ui": {
     "world_bakery": "assets/ui/world_bakery.webp",

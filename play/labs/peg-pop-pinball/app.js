@@ -12,8 +12,8 @@
  * the privacy link, the purchase sheet and clip sharing.
  */
 
-import { createWorld, advance, drainEvents, tracePath, nudge, popLit, LAUNCH, BALLS } from './engine.js';
-import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, BALL_STARS } from './rules.js';
+import { createWorld, advance, drainEvents, tracePath, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
+import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, BALL_STARS, COMBO_BONUS } from './rules.js';
 import { STAGES, WORLDS, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
 import { createRenderer } from './render3d.js';
 import { createAudio, haptic, setHaptics } from './audio.js';
@@ -69,6 +69,7 @@ function persist() {
 const quality = qs.get('q') || save.settings.quality;
 const R = createRenderer(canvas, { quality });
 const audio = createAudio(save.settings);
+document.addEventListener('click', () => audio.unlock(), { once: true, capture: true });
 setHaptics(save.settings.haptics);
 
 // ---------------------------------------------------------------------------
@@ -145,6 +146,8 @@ function input() {
 
 const OVERLAYS = ['home', 'world', 'kit', 'settings', 'paused', 'result', 'locked'];
 function show(id) {
+  audio.pause(id === 'paused');
+  if (id === 'home' || id === 'world') audio.playMusic('menu');
   for (const o of OVERLAYS) $(o).hidden = o !== id;
   $('hud').hidden = !(id === null || id === 'paused');
   if (id !== null) $('touch-hint').hidden = true;
@@ -224,7 +227,6 @@ function goHome() {
   S.endless = null;
   renderHome();
   show('home');
-  audio.playMusic('menu');
 }
 
 function renderKit() {
@@ -455,6 +457,23 @@ function finishStage() {
     if (S.screen !== 'play') return;
     S.screen = 'result';
     const w = worldById(S.stage.world);
+    const speaker = HOSTS[run.host];
+    const reaction = $('result-host');
+    reaction.hidden = !speaker;
+    if (speaker) {
+      const art = uiArt('host_' + speaker.id);
+      reaction.firstElementChild.hidden = !art;
+      reaction.firstElementChild.style.backgroundImage = art;
+      const lines = {
+        mabel: ['Fresh from the oven!', 'One more batch?'],
+        comb: ['Right on course!', 'Try a new heading.'],
+        pete: ['That had some kick!', 'Give it another spin.'],
+        dot: ['A fine harvest!', 'Let’s grow that streak.'],
+        nora: ['Bright work!', 'I’ll keep the light on.'],
+        yolanda: ['Perfectly chilled!', 'Take a breath. Try again.'],
+      };
+      reaction.lastElementChild.textContent = speaker.name + ' · ' + lines[speaker.id][won ? 0 : 1];
+    }
     const rules = $('star-rules');
     $('next').hidden = true;
     $('retry').hidden = false;
@@ -574,7 +593,8 @@ function handleFx(fx) {
   for (const f of fx) {
     switch (f.type) {
       case 'peg':
-        R.flash(f.id);
+        R.flash(f.id, f.x, f.y);
+        if (f.chain === COMBO_BONUS.hits) R.pulse('combo', f.x, f.y);
         audio.peg(f.chain, f.kind);
         haptic(f.kind === 'gold' ? 'gold' : 'peg');
         floater(f.x, f.y, `+${f.pts}`, f.kind === 'gold' ? 'gold' : '');
@@ -598,13 +618,23 @@ function handleFx(fx) {
           if (b) R.pulse(f.power, b.x, b.y);
         }
         break;
-      case 'flip': audio.flip(); haptic('flip'); break;
+      case 'flip': {
+        audio.flip(); haptic('flip');
+        const paddle = FLIPPERS[f.id];
+        if (paddle) R.pulse('save', paddle.pivot.x, paddle.pivot.y);
+        break;
+      }
       case 'saves-out': if (!w.rush) hint('No flips left for this ball', 1600); break;
       case 'pop':
         f.ids.forEach((id, i) => {
           const p = w.pegs[id];
-          setTimeout(() => R.burst(p.x, p.y, p.kind === 'gold' ? 0xf2b630 : p.kind === 'green' ? 0x7fcf8a : 0x5f9fd8, p.kind === 'gold' ? 12 : 6), i * 30);
-          audio.pop(i);
+          if (i >= 12 && i % 4) return;
+          const delay = Math.min(i, 12) * 30 + Math.max(0, i - 12) * 7.5;
+          setTimeout(() => {
+            if (S.world !== w || S.screen === 'paused') return;
+            R.burst(p.x, p.y, p.kind === 'gold' ? 0xf2b630 : p.kind === 'green' ? 0x7fcf8a : 0x5f9fd8, p.kind === 'gold' ? 12 : 6);
+          }, delay);
+          audio.pop(i, delay / 1000);
         });
         break;
       case 'mult':
@@ -621,7 +651,7 @@ function handleFx(fx) {
         if (f.power === 'guide') S.guideDirty = true;
         break;
       case 'free-ball': {
-        audio.freeBall();
+        if (fx.find((event) => event.type === 'free-ball') === f) audio.freeBall();
         const reserve = $('balls');
         const count = fx.filter((event) => event.type === 'free-ball').length;
         reserve.dataset.reward = count === 1 ? '+1 ball' : `+${count} balls`;
@@ -632,6 +662,7 @@ function handleFx(fx) {
       case 'miss': hint('Missed every peg. Aim for the gold!'); break;
       case 'drain': audio.drain(); break;
       case 'last-gold':
+        R.pulse('finish', f.x, f.y);
         audio.lastGold(); haptic('rush');
         S.slowmo = { t: 0, x: f.x, y: f.y };
         banner('Last gold peg!', 1300);
@@ -642,6 +673,7 @@ function handleFx(fx) {
         banner(`×${f.value}<small>Snack Rush basket</small>`, 1400);
         break;
       case 'finish':
+        audio.restoreMusic();
         if (f.outcome === 'won') popLit(w, 'finale'); else audio.lose();
         setTimeout(stopClip, f.outcome === 'won' ? 1400 : 0);
         finishStage();
@@ -752,10 +784,14 @@ addEventListener('keyup', (e) => {
 });
 
 // The game pauses itself when hidden (app backgrounded, tab switched).
+let nativeActive = true;
 function lifecycle(active) {
-  if (!active) { pause(); audio.suspend(); } else audio.unlock();
+  nativeActive = active;
+  const background = !nativeActive || document.hidden;
+  if (background) pause();
+  audio.background(background);
 }
-document.addEventListener('visibilitychange', () => lifecycle(!document.hidden));
+document.addEventListener('visibilitychange', () => lifecycle(nativeActive));
 
 // ---------------------------------------------------------------------------
 // Native bridge (the app's bundle defines window.PegPopHost before this runs)

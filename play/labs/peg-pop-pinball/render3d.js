@@ -327,7 +327,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   barGeo.rotateZ(Math.PI / 2);
   let pegGeoActive = pegGeo;
   let barGeoActive = barGeo;
-  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.05, envMapIntensity: 0.48 });
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.08, envMapIntensity: 0.61 });
   // One program and one draw per shape. Use local coordinates so hit squash,
   // gold height and rotation do not distort the distinguishing marks.
   pegMat.onBeforeCompile = (shader) => {
@@ -459,7 +460,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const ballGeo = new THREE.SphereGeometry(BALL_R * S, 32, 20);
   // The loaded ball is a preview of the selected kit. A model baked into
   // the funnel would look like an extra marble after the shot fires.
-  const loadedBall = new THREE.Mesh(ballGeo, ballMat.clone());
+  function marbleMaterial() {
+    const mat = ballMat.clone();
+    mat.envMapIntensity = 1.22;
+    // Screen-facing edge light keeps even the iron finish distinct in low graphics.
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float grazing = 1.0 - smoothstep(0.05, 0.64, abs(dot(normal, normalize(vViewPosition))));
+        outgoingLight += vec3(0.82, 0.96, 1.0) * grazing;
+        #include <opaque_fragment>`);
+    };
+    return mat;
+  }
+  const loadedBall = new THREE.Mesh(ballGeo, marbleMaterial());
   loadedBall.position.y = 0.198;
   loadedBall.rotation.x = 0.85;
   loadedBall.visible = false;
@@ -494,13 +507,13 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     pullLine.visible = true;
   }
   const balls = [];
-  const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
+  const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x160d20, transparent: true, opacity: 0.66, depthWrite: false });
   function ballMesh(i) {
     while (balls.length <= i) {
-      const m = new THREE.Mesh(ballGeo, ballMat.clone());
+      const m = new THREE.Mesh(ballGeo, marbleMaterial());
       m.castShadow = true;
       const blob = new THREE.Mesh(glowGeo, ballShadowMat);
-      blob.scale.setScalar(0.7);
+      blob.scale.setScalar(0.94);
       const aura = new THREE.Sprite(auraMat.clone());
       aura.material.map = glowTex;
       aura.scale.setScalar(0.62);
@@ -635,7 +648,15 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   scene.add(crumbs);
   const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
   let pNext = 0;
+  let budget = 40;
+  let greeting = 0;
+  // Reuse peg instance colors for bounce light. Only the latest hit reflects.
+  let glint = null;
+  const warm = new THREE.Color(0xffdf97);
   function burst(x, y, color, n = 10, power = 1) {
+    if (motion.matches) return;
+    n = Math.min(Math.floor(budget), n);
+    budget -= n;
     col.set(color);
     if (quality === 'low') n = Math.ceil(n * 0.4);
     for (let i = 0; i < n; i += 1) {
@@ -651,6 +672,11 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Stage build --------------------------------------------------------
   function buildStage(world, stage, opts = {}) {
+    greeting = 1;
+    glint = null;
+    budget = 40;
+    for (const part of parts) part.life = 0;
+    for (const r of rings) { r.t = r.life; r.m.visible = false; }
     stage = { ...stage, hostId: opts.host || stage.host };
     scene.remove(stageObjects);
     stageObjects = new THREE.Group();
@@ -914,6 +940,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         : lit ? PALETTE.blueLit : PALETTE.blue;
     col.set(base);
     if (a.flash > 0) col.lerp(new THREE.Color(0xffffff), Math.min(1, a.flash * 6));
+    if (glint && p.id !== glint.id) {
+      const d2 = (p.x - glint.x) ** 2 + (p.y - glint.y) ** 2;
+      if (d2 < 4900) col.lerp(warm, glint.t * 1.65 * (1 - d2 / 4900));
+    }
     return col;
   }
 
@@ -928,7 +958,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         if (p.state === 'popped') a.pop = Math.min(1, a.pop + dt * 7);
         a.flash = Math.max(0, a.flash - dt);
         // Squash punch on hit: 1.0 -> 1.25 -> 1.0 over ~0.16 s.
-        const punch = a.flash > 0 ? 1 + Math.sin(Math.min(1, (0.16 - a.flash) / 0.16) * Math.PI) * 0.25 : 1;
+        const punch = !motion.matches && a.flash > 0 ? 1 + Math.sin(Math.min(1, (0.16 - a.flash) / 0.16) * Math.PI) * 0.25 : 1;
         const s = a.scale * (1 - a.pop) * punch;
         const center = p.shape === 'bar' ? 0.06 : 0;
         tmp.position.set(bx(p.x), center + (p.state === 'lit' ? 0.012 : 0), bz(p.y));
@@ -1041,6 +1071,13 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   let rushSink = 0;
   function render(world, dt, { aim = null, guide = null } = {}) {
     clock += dt;
+    budget = Math.min(40, budget + dt * 110);
+    if (glint && ((glint.t -= dt) <= 0 || motion.matches)) glint = null;
+    greeting = Math.max(0, greeting - dt * 0.85);
+    const nod = motion.matches || world.phase !== 'aim' ? 0 : Math.sin(greeting * Math.PI);
+    hostFig.rotation.x = -0.11 - nod * 0.14;
+    hostFig.rotation.z = nod * 0.065;
+    hostFig.scale.setScalar(1.08 + nod * 0.07);
     updatePegs(world, dt);
 
     // Launcher follows the aim.
@@ -1071,7 +1108,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       // Use instantaneous velocity instead of connecting unrelated positions
       // across drains, split shots or tunnel exits.
       const speed = Math.hypot(b.vx, b.vy);
-      bm.trail.visible = b.alive && speed > 100 && artSlots.has('backdrop');
+      bm.trail.visible = !motion.matches && b.alive && speed > 100 && artSlots.has('backdrop');
       if (bm.trail.visible) {
         const length = Math.min(0.42, speed * 0.00056);
         const offset = (length / 2 + 0.075) / speed;
@@ -1083,7 +1120,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       lookBall(bm.m.material, b.extra, iron);
       bm.aura.visible = b.alive && (magnet || b.honey || iron || b.extra);
       bm.aura.material.color.set(iron || b.extra ? 0x98edff : magnet ? 0xffb53a : 0xf0a020);
-      bm.aura.material.opacity = magnet ? 0.75 + Math.sin(clock * 20) * 0.2 : 0.35;
+      bm.aura.material.opacity = magnet ? 0.75 + (motion.matches ? 0 : Math.sin(clock * 20) * 0.2) : 0.35;
       bm.aura.position.set(bx(b.x), BALL_Y, bz(b.y));
       bm.m.position.set(bx(b.x), BALL_Y, bz(b.y));
       bm.m.rotation.x += (b.vy * S * dt) / (BALL_R * S);
@@ -1194,7 +1231,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     // Camera: base framing, eased zoom toward a point, nudge shake.
     view.shake = Math.max(0, view.shake - dt * 3);
     view.nudge.multiplyScalar(Math.exp(-dt * 10));
-    const z = view.zoom;
+    const z = motion.matches ? 0 : view.zoom;
     camera.position.copy(camBase.pos).lerp(view.zoomAt.clone().add(new THREE.Vector3(0, 3.2, 2.2)), z * 0.55);
     camera.position.x += (Math.random() - 0.5) * view.shake * 0.06 + view.nudge.x * 0.08;
     camera.position.z += view.nudge.y * 0.08;
@@ -1207,7 +1244,9 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const ringGeo = new THREE.RingGeometry(0.9, 1, 48);
   ringGeo.rotateX(-Math.PI / 2);
   function ring(x, y, color, size = 1, life = 0.5) {
+    if (motion.matches) return;
     let r = rings.find((q) => q.t >= q.life);
+    if (!r && rings.length >= 4) r = rings.reduce((a, b) => a.t > b.t ? a : b);
     if (!r) {
       r = { m: new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), t: 0, life };
       scene.add(r.m);
@@ -1220,7 +1259,11 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   /** Gimmick and power feedback the app triggers from rule effects. */
   function pulse(kind, x, y, extra = {}) {
-    if (kind === 'vent') {
+    if (kind === 'finish' || kind === 'combo' || kind === 'save') {
+      const final = kind === 'finish';
+      ring(x, y, final ? 0xffdd68 : 0xbdfbff, final ? 0.78 : 0.38, final ? 0.58 : 0.26);
+      if (final) burst(x, y, 0xffce56, 16, 0.82);
+    } else if (kind === 'vent') {
       const v = ventMeshes.find((g) => g.userData.x === x && g.userData.y === y);
       if (v) v.userData.flare = 1;
       burst(x, y, 0xff8a3a, 8, 1.2);
@@ -1371,9 +1414,13 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   return {
     renderer, scene, camera, fit, render, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
-    flash(id) { const a = anim.get(id); if (a) a.flash = 0.16; },
+    flash(id, x, y) {
+      const a = anim.get(id);
+      if (a) a.flash = 0.16;
+      if (!motion.matches) glint = { id, x, y, t: 0.18 };
+    },
     kickBumper(i) { if (bumperMeshes[i]) bumperMeshes[i].userData.kick = 1; },
-    shake(v = 1) { view.shake = Math.max(view.shake, v); },
+    shake(v = 1) { if (!motion.matches) view.shake = Math.max(view.shake, v); },
     nudgeCam(dx, dy) { view.nudge.set(dx, dy); },
     zoomTo(x, y, amount) { view.zoomAt.set(bx(x), 0, bz(y)); view.zoom = amount; },
     setZoom(amount) { view.zoom = amount; },

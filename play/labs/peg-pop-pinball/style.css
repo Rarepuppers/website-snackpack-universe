@@ -176,3 +176,11 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
   .balls.earned::after { animation-name: reserve-still; }
   @keyframes reserve-still { from, to { transform: translateY(16px); } }
 }
+
+#result-host:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:9px; margin:0 0 10px; font-weight:700; font-size:14px; }
+#result-host i { flex:none; width:52px; height:52px; border-radius:50%; background: #ead2aa center 16% / cover; box-shadow:0 0 0 2px #b57034; }
+@media (prefers-reduced-motion:no-preference) {
+  #result:not([hidden]) #result-host i { animation: greet .48s ease-out; }
+  @keyframes greet { 0% {transform:rotate(-9deg) scale(.84)} 60% {transform:rotate(4deg) scale(1.06)} }
+}
+@media (max-height:680px) { #result-host i {width:32px;height:32px} #result-host:not([hidden]) {font-size:12px; margin-bottom:5px} }

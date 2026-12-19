@@ -14,8 +14,15 @@ import { manifest, assetURL } from './art.js';
 
 export function createAudio(settings = {}) {
   let ctx = null;
-  let master = null;
+  let effects = null;
   let musicGain = null;
+  let bus;
+  let paused = false;
+  let hidden = document.hidden;
+  let ducked = false;
+  let pending = null;
+  let lastAttack = -1;
+  let density = 0;
   let muted = !!settings.muted;
   let musicOn = settings.music !== false;
   const samples = new Map();   // cue -> AudioBuffer
@@ -23,7 +30,7 @@ export function createAudio(settings = {}) {
   let musicMap = {};
   let musicNode = null;
   let musicWant = null;
-  manifest.then((m) => { sampleMap = m.audio.sfx || {}; musicMap = m.audio.music || {}; if (ctx) loadSamples(); });
+  manifest.then((m) => { sampleMap = m.audio.sfx || {}; musicMap = m.audio.music || {}; if (ctx) { loadSamples(); syncMusic(); } });
 
   function loadSamples() {
     for (const [cue, file] of Object.entries(sampleMap)) {
@@ -43,7 +50,7 @@ export function createAudio(settings = {}) {
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = vol;
-    src.connect(g).connect(master);
+    src.connect(g).connect(effects);
     src.start(ctx.currentTime + delay);
     return true;
   }
@@ -53,13 +60,20 @@ export function createAudio(settings = {}) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.55;
+    bus = ctx.createGain();
+    bus.gain.value = paused || hidden ? 0 : 0.55;
+    effects = ctx.createGain();
+    effects.gain.value = muted ? 0 : 1;
     const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
+    comp.threshold.value = -12;
+    comp.knee.value = 8;
+    comp.ratio.value = 5;
+    comp.release.value = 0.16;
+    effects.connect(bus);
+    bus.connect(comp).connect(ctx.destination);
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.32;
-    musicGain.connect(master);
+    musicGain.gain.value = ducked ? 0.115 : 0.34;
+    musicGain.connect(bus);
     loadSamples();
     return ctx;
   }
@@ -76,7 +90,7 @@ export function createAudio(settings = {}) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(master);
+    o.connect(g).connect(effects);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -97,56 +111,87 @@ export function createAudio(settings = {}) {
     f.Q.value = q;
     const g = c.createGain();
     g.gain.value = vol;
-    src.connect(f).connect(g).connect(master);
+    src.connect(f).connect(g).connect(effects);
     src.start(t);
   }
 
   const noteHz = (step) => {
     const oct = Math.floor(step / 5);
     const semis = PENTA[step % 5] + oct * 12;
-    return 392 * 2 ** (semis / 12); // from G4
+    return 523.251 * 2 ** (semis / 12); // C5, matching the sample
   };
 
-  // Music: one loop per world when Codex supplies it (audio.music.<world>).
-  async function playMusic(id) {
-    musicWant = id;
-    const c = ensure();
-    if (!c) return;
-    if (musicNode?.id === id) return;
-    if (musicNode) { try { musicNode.src.stop(); } catch { /* already stopped */ } musicNode = null; }
-    const file = musicMap[id];
-    if (!file || !musicOn) return;
+  // Keep a single decoded track. A stale fetch must never start after a
+  // settings change, fast restart, or return to the same world.
+  async function syncMusic() {
+    const id = musicOn ? musicWant : null;
+    if (!ctx || musicNode?.id === id || pending?.id === id) return;
+    if (pending) { pending.abort(); pending = null; }
+    if (musicNode) {
+      const old = musicNode;
+      old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
+      old.src.stop(ctx.currentTime + 0.14);
+      musicNode = null;
+    }
+    if (!id || !musicMap[id]) return;
+    const request = new AbortController();
+    request.id = id;
+    pending = request;
     try {
-      const buf = await fetch(assetURL(file)).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b));
-      if (musicWant !== id || !musicOn) return;
-      const src = c.createBufferSource();
+      const response = await fetch(assetURL(musicMap[id]), { signal: request.signal });
+      const bytes = await response.arrayBuffer();
+      if (pending !== request) return;
+      const buf = await ctx.decodeAudioData(bytes);
+      if (pending !== request) return;
+      const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
-      src.connect(musicGain);
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(1, ctx.currentTime, 0.06);
+      src.connect(gain).connect(musicGain);
       src.start();
-      musicNode = { id, src };
-    } catch { /* no music is fine */ }
+      musicNode = { id, src, gain };
+    } catch { /* Optional track. Keep effects available. */ }
+    finally { if (pending === request) pending = null; }
   }
 
+  function duck(on) {
+    ducked = on;
+    if (!musicGain) return;
+    const g = musicGain.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setTargetAtTime(on ? 0.115 : 0.34, ctx.currentTime, on ? 0.055 : 0.24);
+  }
+  function activity() {
+    if (!ctx) return;
+    const quiet = paused || hidden;
+    bus.gain.value = quiet ? 0 : 0.55;
+    if (quiet) ctx.suspend().catch(() => {});
+    else ctx.resume().catch(() => {});
+  }
   return {
-    unlock() { const c = ensure(); if (c && c.state === 'suspended') c.resume(); if (musicWant) playMusic(musicWant); },
-    suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); },
+    unlock() { if (ensure()) { if (ctx.state !== 'running') activity(); syncMusic(); } },
+    pause(value) { if (paused !== value) { paused = value; activity(); } },
+    background(value) { hidden = value; activity(); },
     get muted() { return muted; },
     get music() { return musicOn; },
-    setMuted(v) { muted = !!v; if (master) master.gain.value = muted ? 0 : 0.55; },
-    setMusic(v) {
-      musicOn = !!v;
-      if (!musicOn && musicNode) { try { musicNode.src.stop(); } catch { /* stopped */ } musicNode = null; }
-      else if (musicOn && musicWant) playMusic(musicWant);
-    },
-    playMusic,
+    setMuted(v) { muted = !!v; if (effects) effects.gain.value = muted ? 0 : 1; },
+    setMusic(v) { musicOn = !!v; syncMusic(); },
+    playMusic(id) { duck(false); musicWant = id; syncMusic(); },
+    restoreMusic() { duck(false); },
     peg(chain, kind) {
-      const step = Math.min(chain - 1, 17);
-      if (sample(kind === 'gold' ? 'peg_gold' : 'peg', { rate: 2 ** ((PENTA[step % 5] + Math.floor(step / 5) * 12) / 12), vol: 0.9 })) return;
+      // Keep the pentatonic climb within the two-octave recording range.
+      const step = Math.min(chain - 1, 10);
+      const now = ctx?.currentTime || 0;
+      density = now - lastAttack < 0.035 ? Math.min(6, density + 1) : 0;
+      lastAttack = now;
+      const gain = 1 / Math.sqrt(1 + density);
+      if (sample(kind === 'gold' ? 'peg_gold' : 'peg', { rate: 2 ** ((PENTA[step % 5] + Math.floor(step / 5) * 12) / 12), vol: 0.9 * gain })) return;
       const f = noteHz(step);
-      tone(f, { type: 'triangle', dur: 0.22, vol: kind === 'gold' ? 0.32 : 0.22 });
-      tone(f * 2, { type: 'sine', dur: 0.12, vol: 0.08 });
-      if (kind === 'gold') tone(f * 1.5, { type: 'sine', dur: 0.3, vol: 0.1, delay: 0.02 });
+      tone(f, { type: 'triangle', dur: 0.22, vol: gain * (kind === 'gold' ? 0.32 : 0.22) });
+      tone(f * 2, { type: 'sine', dur: 0.12, vol: 0.08 * gain });
+      if (kind === 'gold') tone(f * 1.5, { type: 'sine', dur: 0.3, vol: 0.1 * gain, delay: 0.02 });
     },
     bell() { if (!sample('bell')) { tone(660, { type: 'sine', dur: 0.9, vol: 0.25 }); tone(990, { type: 'sine', dur: 0.6, vol: 0.1 }); } },
     cart() { if (!sample('cart')) { noise({ dur: 0.08, vol: 0.3, freq: 500 }); tone(150, { type: 'square', dur: 0.08, vol: 0.08 }); } },
@@ -163,7 +208,10 @@ export function createAudio(settings = {}) {
     crack() { if (sample('crack')) return; noise({ dur: 0.07, vol: 0.35, freq: 3200, q: 3 }); tone(700, { dur: 0.06, vol: 0.12, type: 'square' }); },
     bumper() { if (sample('bumper')) return; tone(180, { type: 'sine', dur: 0.2, vol: 0.45, slide: 0.5 }); noise({ dur: 0.04, vol: 0.2, freq: 900 }); },
     flip() { if (sample('flip')) return; noise({ dur: 0.035, vol: 0.4, freq: 1800, q: 2 }); tone(120, { type: 'square', dur: 0.05, vol: 0.08 }); },
-    pop(i) { if (sample('pop', { rate: 1 + Math.min(i, 12) * 0.04, vol: 0.7 })) return; tone(noteHz(10 + (i % 8)), { type: 'sine', dur: 0.08, vol: 0.12, delay: i * 0.035 }); },
+    pop(i, delay) {
+      if (sample('pop', { rate: 1 + Math.min(i, 12) * 0.04, vol: i < 12 ? 0.7 : 0.4, delay })) return;
+      tone(noteHz(4 + i % 7), { type: 'sine', dur: 0.08, vol: 0.12, delay });
+    },
     fire() { if (sample('fire')) return; noise({ dur: 0.08, vol: 0.25, freq: 600 }); tone(300, { type: 'sine', dur: 0.15, vol: 0.15, slide: 1.8 }); },
     nudge() { if (sample('nudge')) return; tone(70, { type: 'sine', dur: 0.25, vol: 0.5, slide: 0.7 }); noise({ dur: 0.1, vol: 0.2, freq: 300 }); },
     drain() { if (sample('drain')) return; tone(330, { type: 'triangle', dur: 0.35, vol: 0.18, slide: 0.5 }); },
@@ -171,12 +219,13 @@ export function createAudio(settings = {}) {
     power() { [0, 7, 12, 19].forEach((s, i) => tone(392 * 2 ** (s / 12), { type: 'square', dur: 0.12, vol: 0.07, delay: i * 0.05 })); },
     freeBall() { if (sample('free_ball')) return; [0, 4, 7, 12].forEach((s, i) => tone(659 * 2 ** (s / 12), { dur: 0.2, vol: 0.14, delay: i * 0.07 })); },
     lastGold() {
+      duck(true);
       if (sample('last_gold')) return;
       tone(98, { type: 'sine', dur: 1.4, vol: 0.4, attack: 0.3 });
       for (let i = 0; i < 10; i += 1) noise({ dur: 0.05, vol: 0.12 + i * 0.02, freq: 200, delay: i * 0.11 });
     },
     rush() { if (sample('rush')) return; [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(392 * 2 ** (s / 12), { dur: 0.3, vol: 0.16, delay: i * 0.06 })); },
-    basket(v) { if (sample(`basket_${v}`) || sample('basket', { rate: 1 + v * 0.06 })) return; [0, 4, 7, 12].forEach((s, i) => tone(392 * 2 ** ((s + v * 2) / 12), { dur: 0.6, vol: 0.18, delay: i * 0.03 })); },
+    basket(v) { duck(false); if (sample(`basket_${v}`) || sample('basket', { rate: 1 + v * 0.06 })) return; [0, 4, 7, 12].forEach((s, i) => tone(392 * 2 ** ((s + v * 2) / 12), { dur: 0.6, vol: 0.18, delay: i * 0.03 })); },
     lose() { if (sample('lose')) return; [7, 4, 0].forEach((s, i) => tone(330 * 2 ** (s / 12), { dur: 0.35, vol: 0.14, delay: i * 0.15 })); },
   };
 }
