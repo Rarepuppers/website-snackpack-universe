@@ -325,3 +325,9 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
 #offer-price {overflow-wrap:anywhere}
 .card .back {min-width:44px;min-height:44px}
 #locked-play {background:#195757}
+
+.power-row {display:flex;align-items:baseline;gap:6px}
+.power-chip {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stamp-live {flex:none;font-size:11px;color:#ffda84;text-shadow:0 1px 3px #231307;margin-left:auto}
+.star-rules .stamp-miss {max-width:30ch;margin-top:5px;color:#794223}
+#stamp-pause {font-size:14px;font-weight:700;line-height:1.35}

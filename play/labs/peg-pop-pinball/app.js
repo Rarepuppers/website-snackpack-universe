@@ -405,6 +405,8 @@ function pause() {
   S.pointers.clear();
   S.aimKey = 0;
   S.keys.left = S.keys.right = false;
+  $('stamp-pause').hidden = !S.task;
+  $('stamp-pause').textContent = S.task ? S.task.text + ' · ' + S.task.progress(S.run) : '';
   $('mirror').hidden = S.mode !== 'practice';
   $('mirror').textContent = S.stage.mirrored ? 'Original Practice' : 'Mirror Practice';
   show('paused');
@@ -513,12 +515,12 @@ function startStage(stage, mode, carry = null) {
   const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
   $('balls').classList.remove('earned');
-  const task = mode === 'campaign' && starsOf(stage.id) && !save.stamps?.[stage.id] && cards.find(c => c.id === stage.id);
+  S.task = mode === 'campaign' && starsOf(stage.id) && !save.stamps?.[stage.id] && cards.find(c => c.id === stage.id);
   const practice = ['Try a shot through three pegs.', 'Try a clear without nudging.', 'Aim for the ×5 basket at the end.'];
   const tip = mode === 'practice' ? practice[Number(dayKey().replaceAll('-', '')) % practice.length]
     : mode === 'daily' && save.daily[stage.daily] ? 'Beat today’s best of ' + save.daily[stage.daily].toLocaleString()
     : mode === 'endless' ? stage.name + ' · ' + stage.hint : stage.hint;
-  hint(task ? task.text : tip, 4200);
+  hint(S.task ? S.task.text : tip, 4200);
   audio.playMusic(stage.world || 'bakery');
   updateHud(true);
 }
@@ -538,6 +540,7 @@ function doNudge(dx) {
   const w = S.world;
   if (!S.run || !w || S.screen !== 'play' || w.phase !== 'shot') return;
   if (!useNudge(S.run)) { hint('No nudges left for this ball', 1400); return; }
+  if (S.task?.noNudge && S.run.log.nudges === 1) hint('Nudge used. Retry for the stamp or keep playing for stars.', 3000);
   nudge(w, dx * 0.7, -1);
   R.nudgeCam(dx, -1);
   audio.nudge();
@@ -651,7 +654,10 @@ function finishStage() {
         [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
       if (stamp) rules.innerHTML += '<li class="ok">Stamp earned · ' + stamp.title + '</li>';
-      else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
+      else if (S.task) {
+        const why = won ? S.task.miss(run) : 'Clear the board to earn the stamp.';
+        rules.innerHTML += '<li class="stamp-miss">No stamp · ' + why + '</li>';
+      } else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
       if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
       $('next').hidden = !won || !nxt;
@@ -852,6 +858,10 @@ function updateHud(force) {
   const run = S.run;
   if (!run) return;
   const set = (k, v, fn) => { if (force || hudCache[k] !== v) { hudCache[k] = v; fn(v); } };
+  set('stamp', S.task ? S.task.progress(run) : '', value => {
+    $('stamp-live').hidden = !value;
+    $('stamp-live').textContent = value ? 'Stamp · ' + value : '';
+  });
   set('power', `${run.host}/${run.guideShots}`, () => {
     const h = HOSTS[run.host];
     const left = run.guideShots ? ` · ${run.guideShots} shot${run.guideShots === 1 ? '' : 's'} left` : '';
@@ -1049,7 +1059,9 @@ function frame(now) {
       if (k > 1.15 && !S.run.rushStarted) {
         beginRush(S.run, w);
         audio.rush(); haptic('rush');
-        banner('Snack Rush!<small>Nudge into the ×5 basket</small>', 1600);
+        const goal = S.task?.noNudge && !S.run.log.nudges ? 'No nudges for the stamp'
+          : S.run.nudgesLeft ? 'Nudge into the ×5 basket' : 'Watch the baskets';
+        banner('Snack Rush!<small>' + goal + '</small>', 1600);
       }
       if (k > 1.5) { S.slowmo = null; S.timeScale = 1; R.setZoom(0); }
     }
@@ -1071,7 +1083,7 @@ function frame(now) {
     w.aim = S.aim;
     // Visual cues only. The canvas still owns each entire half, including nudges.
     const pads = S.screen === 'play' && w.phase === 'shot' && !w.flippersDown && !w.rush && !S.slowmo;
-    const hideNudge = save.shots > 12 || !S.run.nudgesLeft;
+    const hideNudge = S.task?.noNudge || save.shots > 12 || !S.run.nudgesLeft;
     if ($('nudge-tip').hidden !== hideNudge) $('nudge-tip').hidden = hideNudge;
     if ($('touch-hint').hidden === pads) $('touch-hint').hidden = !pads;
     if (pads) {

@@ -27,7 +27,7 @@
     <div class="gold" aria-label="Gold pegs left"><span class="gold-dot"></span><b id="gold">0</b><div class="bar"><i id="gold-bar"></i></div></div>
     <div class="flips" id="flips" aria-label="Shared saves and nudges left this ball"></div>
   </div>
-  <div class="power-chip" id="power-chip"></div>
+  <div class="power-row"><div class="power-chip" id="power-chip"></div><b id="stamp-live" hidden></b></div>
 </div>
 <div class="hint" id="hint" role="status" aria-live="polite"></div>
 <div class="banner" id="banner" aria-live="polite"></div>
@@ -125,6 +125,7 @@
 <section class="overlay" id="paused" hidden>
   <div class="card">
     <h2>Paused</h2>
+    <p class="sub" id="stamp-pause" hidden></p>
     <button class="ghost" id="learn-pause">How to play</button>
     <div class="btns">
       <button id="resume">Resume</button>

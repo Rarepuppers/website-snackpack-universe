@@ -1,8 +1,12 @@
 // Passive objectives. No changes to the score, ball count or outcome.
 export const cards = [
-  { id: 'bh-01', title: 'Steady hands', text: 'Clear First Batch without a nudge.', pass: r => r.log.nudges === 0 },
-  { id: 'bh-10', title: 'Double whisk', text: 'Light two moving gold pegs in one shot and clear Twin Whisks.', pass: r => r.doubleWhisk },
-  { id: 'bh-12', title: 'Top of the oven', text: 'Finish Clockwork Oven in the ×5 basket.', pass: r => r.rushValue === 5 },
+  { id: 'bh-01', title: 'Steady hands', text: 'Clear First Batch without nudging, even in Snack Rush. Flips are fine.',
+    noNudge: true, progress: r => r.log.nudges ? 'Nudged · retry for stamp' : 'No nudges',
+    miss: () => 'A nudge was used. Flip without swiping up.', pass: r => r.log.nudges === 0 },
+  { id: 'bh-10', title: 'Double whisk', text: 'Light two moving gold pegs in one shot and clear Twin Whisks.', progress: r => r.doubleWhisk ? '2/2 moving gold ✓' : (r.movingGoldId == null ? '0' : '1') + '/2 moving gold',
+    miss: () => 'Hit two moving gold pegs on the same launch.', pass: r => r.doubleWhisk },
+  { id: 'bh-12', title: 'Top of the oven', text: 'Finish Clockwork Oven in the ×5 basket.', progress: () => '×5 basket',
+    miss: r => 'Landed in ×' + (r.rushValue || 1) + '. Aim for the ×5 basket.', pass: r => r.rushValue === 5 },
 ];
 
 export function award(save, mode, run) {
