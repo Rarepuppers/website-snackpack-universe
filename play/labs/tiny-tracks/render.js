@@ -1,13 +1,14 @@
 // Tiny Tracks renderer: the island diorama, wooden track, toy train and
-// effects, drawn with Three.js r170. All models are code-built placeholders
-// for phase 0; Blender GLBs replace them per part later. The scene renders to
+// effects, drawn with Three.js r170. Baked islands and track have a procedural fallback. The scene renders to
 // a multisampled HDR target, then one pass adds tilt-shift blur, ACES tone
 // mapping and a vignette (r170 skips tone mapping when rendering to a target).
+import { harbourToys } from './harbour.js';
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
-const kitPreview = new URLSearchParams(location.search).get('kit') === '1';
-const lookDev = new URLSearchParams(location.search).get('baked') === '1';
+const options = new URLSearchParams(location.search);
+const useBakes = options.get('baked') !== '0';
+const useKit = options.has('kit') ? options.get('kit') !== '0' : useBakes;
 const TT = window.TT;
 const H = TT.HSTEP;
 const SEA_Y = -0.16;
@@ -87,7 +88,7 @@ function ribbon(pts, width, thick, colour, edge) {
     let tx = q.x - o.x, tz = q.z - o.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
     // Quarter-round the birch shoulders while keeping the joint centre exact.
     let half = width / 2;
-    if (lookDev && colour === PAL.wood) {
+    if (useBakes && colour === PAL.wood) {
       if (i === 0 || i === n-1) half -= .041;
       else if (i === 1 || i === n-2) half -= .007;
     }
@@ -107,7 +108,7 @@ function ribbon(pts, width, thick, colour, edge) {
   idx.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);           // caps
   idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2);
   // Nested growth rings on the exposed end faces. Keep them in this draw.
-  if (lookDev && colour === PAL.wood) {
+  if (useBakes && colour === PAL.wood) {
     for (const [end, near] of [[0, 1], [n-1, n-2]]) {
       const p = pts[end], q = pts[near];
       const len = Math.hypot(p.x-q.x, p.z-q.z);
@@ -247,13 +248,16 @@ function waterMaterial() {
         vec3 col = mix(shallow, mid, smoothstep(0.0, 1.1, d));
         col = mix(col, deep, smoothstep(1.0, 3.6, d));
         float ripple = sin(d * 26.0 - uTime * 2.2) * 0.5 + 0.5;
-        float foam = smoothstep(0.16, 0.0, d - 0.05 * ripple);
-        foam += smoothstep(0.04, 0.0, abs(d - 0.3 - 0.06 * sin(uTime * 0.8))) * 0.18;
+        float foam = 1.0 - smoothstep(0.0, 0.16, d - 0.05 * ripple);
+        foam += (1.0 - smoothstep(0.0, 0.04, abs(d - 0.3 - 0.06 * sin(uTime * 0.8)))) * 0.18;
         col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
         if (uBaked) {
           vec2 p = vW.xz * 5.0;
           float nets = sin(p.x + sin(p.y + uTime)) + cos(p.y + sin(p.x - .6*uTime));
-          col += vec3(.09,.115,.09) * (1.0-smoothstep(.0,.34,abs(nets))) * (1.0-smoothstep(.2,1.65,d));
+          col += vec3(.07,.09,.07) * (1.0-smoothstep(.0,.34,abs(nets))) * (1.0-smoothstep(.2,1.65,d));
+          // Offset the same distance field for a soft contact shadow at the waterline.
+          float shadow = texture2D(uDist, uv - vec2(.09,-.09)/uRect.zw).r * 4.;
+          col *= .76 + .24*smoothstep(.0,.17,shadow);
           col = mix(col, vec3(.025,.28,.44), .38*smoothstep(.5,3.6,d));
         }
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
@@ -314,6 +318,17 @@ function postMaterial() {
 }
 
 // =============================================================== Diorama
+// Keep the front face of a tall block clear of the next row's targets.
+export function boardFrame(L) {
+  const pitch = Math.max(L.w,L.h) >= 9 ? 1.14 : L.w >= 8 ? 1.08 : .86;
+  // Allow for the buffer overhanging the near left edge.
+  const extra = L.start.dir === 1 && L.start.x === 1 && L.start.y >= L.h/2 ? .42 : 0;
+  return {
+    pitch, fitSpan:Math.max(L.w+extra, L.h*.85)+.3,
+    target:new THREE.Vector3((L.w-1-extra)/2, .1, (L.h-1)/2)
+  };
+}
+
 export class Diorama {
   constructor(canvas) {
     this.canvas = canvas;
@@ -324,7 +339,7 @@ export class Diorama {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene();
     this.scene.background = PAL.sky.clone();
-    this.camera = new THREE.PerspectiveCamera(28, 1, kitPreview ? 1 : 0.1, 200);
+    this.camera = new THREE.PerspectiveCamera(28, 1, useKit ? 1 : 0.1, 200);
     this.yaw = 0.32; this.zoom = 1; this.pitch = 0.86;
     this.target = new THREE.Vector3();
 
@@ -348,6 +363,8 @@ export class Diorama {
     this.water.rotation.x = -Math.PI / 2; this.water.position.y = SEA_Y;
     this.water.receiveShadow = false;
     this.scene.add(this.water);
+    this.toys = harbourToys();
+    this.scene.add(this.toys.group);
 
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial());
@@ -360,7 +377,7 @@ export class Diorama {
     this.puffs = []; this.flying = []; this.markers = [];
     this.time = 0;
     this.buildTrain();
-    if (kitPreview) {
+    if (useKit) {
       import('./kit.js').then(m => m.loadKit()).then(kit => {
         this.kit = kit;
         if (!this.L) return;
@@ -373,6 +390,7 @@ export class Diorama {
   // ------------------------------------------------------------ level
   build(L) {
     this.L = L;
+    this.toys.group.visible = false;
     if (this.baked) {
       this.baked.map.dispose();
       this.baked.dispose();
@@ -433,7 +451,7 @@ export class Diorama {
     }
     this.buildStation(L); this.buildDock(L); this.buildPickups(L);
     this.buildWaterBed(L);
-    if (lookDev) {
+    if (useBakes) {
       const terrain = this.terrain;
       import('./baked.js').then(m => m.loadIsland(this, L, terrain))
         .catch(error => console.warn('Using procedural island', error));
@@ -455,9 +473,10 @@ export class Diorama {
     wm.uDist.value = df.tex; wm.uRect.value.copy(df.rect);
     wm.uCentre.value.set((L.w - 1) / 2, (L.h - 1) / 2);
     wm.uRadius.value = Math.max(L.w, L.h) * 1.25 + 4;
-    this.target.set((L.w - 1) / 2, 0.1, (L.h - 1) / 2);
-    const span = Math.max(L.w, L.h * 0.85) + 0.3;
-    this.fitSpan = span;
+    const frame = boardFrame(L);
+    this.target.copy(frame.target);
+    this.pitch = frame.pitch;
+    this.fitSpan = frame.fitSpan;
     const sh = this.sun.shadow.camera, ext = Math.max(L.w, L.h) * 0.75 + 1;
     sh.left = -ext; sh.right = ext; sh.top = ext; sh.bottom = -ext; sh.near = 0.5; sh.far = 40; sh.updateProjectionMatrix();
     this.sun.position.copy(this.target).add(new THREE.Vector3(-5, 9, 4));
@@ -628,7 +647,7 @@ export class Diorama {
   // ------------------------------------------------------------ train
   // Batch rigid painted parts only. Cargo and flag keep their independent pivots.
   batchPaint(group, coat = false) {
-    if (!lookDev && !kitPreview) return;
+    if (!useBakes && !useKit) return;
     const parts = group.children.map(m => {
       m.updateMatrix();
       return solid(m.geometry.applyMatrix4(m.matrix), m.material.color);
@@ -806,6 +825,7 @@ export class Diorama {
   update(dt) {
     this.time += dt;
     this.water.material.uniforms.uTime.value = this.time;
+    if (this.toys.group.visible) this.toys.update(this.time, this.L);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i]; p.age += dt;
       const k = p.age / p.life;

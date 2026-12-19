@@ -1,4 +1,4 @@
-# Tiny Tracks · phase 0 prototype
+# Tiny Tracks · Honey Harbour lab
 
 Unlisted labs page: <https://www.snackpackuniverse.com/play/labs/tiny-tracks/>
 (noindex, not in the sitemap). The plan, asset list and Codex handover are in the
@@ -10,7 +10,7 @@ monorepo at `apps/tiny-tracks/docs/`.
 |---|---|
 | `engine.js` | Pure game logic, the same in the browser (`window.TT`) and Node:<ul><li>grid and pieces (straight, curve, ramp, bridge);</li><li>`tracePath` and `buildPath` (spline samples);</li><li>`simulate`, a fixed 60 Hz run whose cargo limits decide spills and derails;</li><li>`stars`;</li><li>`solve`, which walks every route the tray allows.</li></ul> |
 | `levels.js` | 12 Honey Harbour levels as text maps plus start, dock, tray, cargo, par, host and order text |
-| `render.js` | Three.js r170 `Diorama`:<ul><li>code-built island blocks, track ribbons, props, station, dock, train and cargo;</li><li>a water shader from a CPU distance field;</li><li>a post pass with tilt-shift, ACES and vignette.</li></ul>**The art replaces the code-built meshes here.** |
+| `render.js` | Three.js r170 `Diorama`:<ul><li>code-built island blocks, track ribbons, props, station, dock, train and cargo;</li><li>a water shader from a CPU distance field;</li><li>a post pass with tilt-shift, ACES and vignette.</li></ul>Baked terrain, birch kit and animated harbour props load by default. |
 | `app.js` | UI and flow: tray, tap/drag/rotate/long-press, lever, hints, result sheet, level select, saves (`tinytracks.v1`) |
 | `audio.js` | Synthesised Web Audio placeholders |
 | `vendor/` | three r170, `GLTFLoader`, `BufferGeometryUtils` |
@@ -54,13 +54,21 @@ PLAYWRIGHT_HOME=<website checkout> node dev/shots.mjs <outDir>   # 8-frame scree
 A local static server rooted at the website checkout is enough, for example
 `npx http-server . -p 4211 -c-1`.
 
-## Batch L review
+## Honey Harbour review (B1)
 
-Try `?level=8&solve=1&baked=1` or level 12. Append `&mood=gold` for Golden
-Hour. Omit the baked flag for the original. This is a preview. No new levels,
-rules or save format. The opt-in renderer batches rigid toy parts and draws
-birch ends procedurally. Only the terrain and scatter come from GLBs.
-Unlisted levels and failed loads retain procedural terrain.
+Open the lab normally for Day. Use `?level=8&solve=1` or level 12 for a
+completed layout. Append `&mood=gold` for Golden Hour, `&kit=0` for the
+older ribbons alone or `&baked=0` for the procedural island and ribbons.
+Both versions use the same camera. The GLBs contain scenery only.
+Each level loads one lightmap. The kit and island can fail independently.
+
+Run `node dev/board-audit.mjs` for route counts and projected row lengths
+at default zoom. Pass extra level JSON files as arguments for local trials.
+The script fails if a projected cell centre selects a different cell. It
+doesn't measure finger accuracy. Width and height omit the outer sea.
+`dev/harbour.json` defines piers as [kind, x, row, width, optional height].
+Regenerate bakes and shore maps together after changing layouts or piers.
+Use Node 22.12 or newer for PNG generation and the module audit.
 
 From this directory run `node dev/shore.cjs` to regenerate the distance maps,
 then `node dev/check-assets.mjs` with the website Playwright and Chromium installed.
@@ -74,12 +82,10 @@ The monorepo's `apps/tiny-tracks/art-pipeline/README.md` covers the Blender
 masters. The decoder module and MIT license in vendor come from meshoptimizer
 0.25.0. Recopy them from that npm package when updating the encoder.
 
-## Batch A track preview
+## Birch kit
 
-Append `&kit=1` to the L review links to compare the birch track on the same
-terrain. The kit can also run independently on the other Honey Harbour levels.
 Every piece uses a common 256² palette. The station and dock retain the original
-group pivots. The procedural meshes stay playable until the preview is ready
+group pivots. The procedural meshes stay playable until the kit is ready
 and remain in place if loading fails. The kit has no effect on simulation.
 
 The asset checker tests all rotations after decoding, checks position and

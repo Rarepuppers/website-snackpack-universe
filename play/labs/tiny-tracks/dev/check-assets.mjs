@@ -39,12 +39,17 @@ for (const file of assets.filter(f => f.endsWith('.glb'))) {
   }
   console.log(file, b.length, 'bytes', triangles, 'triangles');
 }
-for (const id of ['hh-8','hh-12']) {
+const ids = require(resolve('levels.js')).map(l => l.id);
+assert.equal(islands.length, ids.length);
+const region = sum(ids.flatMap(id => Object.values(models[id])));
+console.log('Region', region, 'bytes, mean', region/ids.length);
+within(region, ids.length*500000, 'region bytes');
+for (const id of ids) {
   for (const key of ['island','day','gold','shore']) assert(assets.includes(models[id][key]), id+' '+key);
 }
 
 // Serve only the game. The renderer validates decoded texture dimensions and
-// shore lengths. Turning off autoReset counts shadow, scene and post together.
+// shore dimensions. Turning off autoReset counts shadow, scene and post together.
 const root = resolve('.');
 const server = createServer((req,res) => {
   const path = new URL(req.url,'http://localhost').pathname;
@@ -52,7 +57,7 @@ const server = createServer((req,res) => {
   if (!file.startsWith(root+'/') || path.startsWith('/.')) return res.writeHead(403).end();
   try {
     const data = readFileSync(file);
-    const types = { js:'text/javascript', html:'text/html', css:'text/css', webp:'image/webp' };
+    const types = { js:'text/javascript', html:'text/html', css:'text/css', webp:'image/webp', png:'image/png' };
     res.setHeader('Content-Type', types[file.split('.').pop()] || 'application/octet-stream');
     res.end(data);
   } catch { res.writeHead(404).end(); }
@@ -66,9 +71,9 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (/Shader Error/.test(m.text())) errors.push(m.text()); });
-  const base = 'http://127.0.0.1:'+server.address().port+'/?baked=1&solve=1&level=';
-  await page.goto(base+'8&kit=1');
-  await page.waitForFunction(() => window.TTDebug?.view.kit);
+  const base = 'http://127.0.0.1:'+server.address().port+'/?solve=1&level=';
+  await page.goto(base+'8');
+  await page.waitForFunction(() => window.TTDebug?.view.kit && TTDebug.view.baked);
   console.log('Kit', await page.evaluate(async () => {
     const { checkSockets } = await import('./dev/kit-check.js');
     const { view:v } = TTDebug;
@@ -99,9 +104,17 @@ try {
     if (v.station.children[0].geometry.index.count <= open) throw Error('Missing station end cap');
     return checkSockets(v.kit.shapes);
   }));
-  for (const level of [8,12]) for (const mood of ['day','gold']) {
-    await page.goto(base+level+'&kit=1&mood='+mood);
-    await page.waitForFunction(() => window.TTDebug?.view.baked && TTDebug.view.kit, null, {timeout:15000});
+  // Exercise in-place transitions as well as fresh entry. Use a small render
+  // target for software WebGL. Draw counts are independent of pixel density.
+  await page.evaluate(() => TTDebug.view.renderer.setPixelRatio(.5));
+  for (const mood of ['day','gold']) for (const [index,id] of ids.entries()) {
+    await page.evaluate(([n,mood]) => {
+      history.replaceState(null,'','?mood='+mood+'&level='+n);
+      TTDebug.load(n);
+      TTDebug.fill();
+    },[index+1,mood]);
+    await page.waitForFunction(name => TTDebug.view.baked?.map.image.src.endsWith(name)
+      && TTDebug.view.toys.group.visible, models[id][mood], {timeout:30000});
     const stats = await page.evaluate(() => {
       const {view:v, go, stepTo} = TTDebug;
       const info = v.renderer.info;
@@ -117,13 +130,14 @@ try {
       info.autoReset = true;
       return {calls,triangles};
     });
-    console.log(level,mood,stats);
+    console.log(id,mood,stats);
     within(stats.calls,80,'draws');
     within(stats.triangles,120000,'triangles');
   }
   await page.evaluate(() => { TTDebug.load(8); TTDebug.load(1); });
-  await page.waitForLoadState('networkidle');
-  assert(await page.evaluate(() => !TTDebug.view.baked && TTDebug.view.terrain.visible));
+  await page.waitForFunction(() => TTDebug.view.baked?.map.image.src.endsWith('hh-1-gold.webp'));
+  await page.goto(base+'1&baked=0', {waitUntil:'networkidle'});
+  assert(await page.evaluate(() => !TTDebug.view.baked && !TTDebug.view.kit && TTDebug.view.terrain.visible));
   await page.route('**/hh-8-day.webp', r => r.abort());
   await page.goto(base+'8', {waitUntil:'networkidle'});
   assert(await page.evaluate(() => !TTDebug.view.baked && TTDebug.view.terrain.visible));
