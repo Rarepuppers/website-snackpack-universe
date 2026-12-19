@@ -978,12 +978,53 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
+// Route every menu shortcut through the visible Back button. A guide can
+// cover Pause or Settings, and the challenge book can belong to a result.
+function menuBack() {
+  if (guide.open) return $('guide-back');
+  if (!$('locked').hidden) return $('locked-back');
+  if (S.screen === 'challenges') return $('cards-back');
+  if (['kit', 'settings', 'world'].includes(S.screen)) return $(S.screen + '-back');
+  return null;
+}
+
+// Observe one deliberate inward drag. Leave vertical scrolling and board
+// input alone. Only suppress the synthetic tap when Back actually fires.
+let edge = null;
+addEventListener('touchstart', e => {
+  edge = null;
+  const back = menuBack();
+  if (!back || e.touches.length !== 1) return;
+  const {clientX:x, clientY:y} = e.touches[0];
+  if (x <= 36) edge = {x, y, back};
+}, {passive:true});
+addEventListener('touchmove', e => {
+  if (!edge) return;
+  const {clientX:x, clientY:y} = e.touches[0];
+  if (x < edge.x - 10 || Math.abs(y - edge.y) > Math.max(12, (x - edge.x) * 0.6)) edge = null;
+}, {passive:true});
+addEventListener('touchcancel', () => { edge = null; });
+addEventListener('touchend', e => {
+  const start = edge;
+  edge = null;
+  if (!start || e.touches.length || menuBack() !== start.back) return;
+  const dx = e.changedTouches[0].clientX - start.x;
+  const dy = e.changedTouches[0].clientY - start.y;
+  if (dx < 64 || dx < 2 * Math.abs(dy)) return;
+  if (e.cancelable) e.preventDefault();
+  start.back.click();
+}, {passive:false});
+
 const LEFT_KEYS = ['ArrowLeft', 'KeyZ', 'ShiftLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyM', 'ShiftRight', 'KeyL', 'Slash'];
 addEventListener('keydown', (e) => {
-  if (guide.open) return;
-  if (e.code === 'Escape' && !$('locked').hidden) return closeRequirements();
-  if (S.screen !== 'play' || e.repeat) {
+  if (e.repeat) return;
+  if (e.code === 'Escape' && menuBack()) {
+    e.preventDefault();
+    return menuBack().click();
+  }
+  if (guide.open || !$('locked').hidden) return;
+  if (S.screen !== 'play') {
     if (e.code === 'Escape' && S.screen === 'paused') $('resume').click();
     return;
   }
@@ -1046,14 +1087,11 @@ if (host) {
   };
   // Android back: close a sheet, pause play, or go up one screen.
   host.back = () => {
-    if (guide.open) { guide.close(); return; }
-    if (!$('locked').hidden) return closeRequirements();
+    const back = menuBack();
+    if (back) return back.click();
     if (S.screen === 'play') pause();
     else if (S.screen === 'paused') resume();
-    else if (S.screen === 'challenges') $('cards-back').click();
     else if (S.screen === 'result') leaveStage();
-    else if (S.screen === 'world') $('world-back').click();
-    else if (S.screen === 'kit' || S.screen === 'settings') goHome();
     else host.send('exit');
   };
 }
