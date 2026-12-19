@@ -1083,8 +1083,7 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
     const earlier = options.earlier ?? [];
     const reason = drawClaim(pos, earlier);
     const currentClaim = reason ? [{ action: { kind: 'claim', reason }, score: 0 }] : [];
-    const candidate = (move, score) => {
-        const intendedReason = drawClaim(pos, earlier, move);
+    const candidate = (move, score, intendedReason = drawClaim(pos, earlier, move)) => {
         return intendedReason && score <= 0
             ? { action: { kind: 'claim', reason: intendedReason, intended: move }, score: 0 }
             : { action: { kind: 'move', move }, score };
@@ -1096,6 +1095,9 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
     };
     // Evaluate every root move before deeper search, including mate and intended claims.
     const fallback = [...currentClaim];
+    // Batch cheap positions so a wide opening doesn't wait on a timer per move.
+    const fallbackSlice = Math.min(6, options.sliceMs ?? cfg.sliceMs);
+    let yieldAt = Date.now() + fallbackSlice;
     for (const move of moves) {
         if (options.cancelled?.())
             return null;
@@ -1108,10 +1110,14 @@ async function chooseActionAsync(pos, difficulty, options = {}) {
         const loss = drawn || !replies.length ? 0 : Math.max(0, ...replies.filter(reply => reply.to === move.to && reply.captured).map(reply => VALUE[typeOf(reply.captured)] - VALUE[typeOf(reply.piece)]));
         score -= loss;
         // The opponent may claim a draw instead of accepting a losing continuation.
-        if (replies.length && drawClaim(pos, earlier, move))
+        const intended = drawClaim(pos, earlier, move);
+        if (replies.length && intended)
             score = Math.min(score, 0);
-        fallback.push(candidate(move, score));
-        await new Promise(resolve => setTimeout(resolve, 0));
+        fallback.push(candidate(move, score, intended));
+        if (Date.now() >= yieldAt) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            yieldAt = Date.now() + fallbackSlice;
+        }
     }
     // The clock starts here so that yielding through the pass above costs no thinking time.
     const deadline = Date.now() + (options.budgetMs ?? cfg.budgetMs);
