@@ -3,10 +3,11 @@
 // accumulate across launches. None of these counters persist between runs.
 function target(id, title, text, unit, goal, count) {
   return {
-    id, title, text,
+    id, title, text, remaining: r => goal - count(r),
     pass: r => count(r) >= goal,
     progress: r => count(r) >= goal ? unit + ' ✓' : unit + ' ' + count(r) + '/' + goal,
-    miss: r => unit + ' ' + count(r) + '/' + goal + '. ' + text,
+    miss: r => id === 'cc-06' ? 'Finish with ' + goal.toLocaleString() + ' points including Snack Rush.'
+      : unit + ' ' + count(r) + '/' + goal + '. ' + text,
   };
 }
 
@@ -59,12 +60,37 @@ const lines = [
   ['book','Bix Bounce','bix2','Another page for the record book!', () => true],
 ];
 
+// Use the final run, including Snack Rush, rather than the saved personal best.
+function retryTip(task, run) {
+  const left = task.remaining?.(run);
+  const more = (noun, plural = noun + 's') => left.toLocaleString() + ' more ' + (left === 1 ? noun : plural);
+  switch (task.id) {
+    case 'bh-01': return 'Tap to flip. Keep your thumb still through Snack Rush.';
+    case 'bh-10': return run.movingGoldId == null ? 'Aim ahead of the first moving gold.' : 'Wait for both golds to line up before launching.';
+    case 'bh-12': return 'Save a nudge for the centre basket.';
+    case 'hh-02': return more('dip') + ' needed. Send the ball back through honey.';
+    case 'hh-06': return more('gold peg') + ' needed in one shot. Aim along a row.';
+    case 'hh-12': return 'Lead the bell. Aim where it will swing next.';
+    case 'cr-04': return more('trip') + ' needed. Try the other tunnel entrance.';
+    case 'cr-06': return more('launch', 'launches') + ' needed. Drop back onto a vent.';
+    case 'cr-12': return more('bump') + ' needed. Aim ahead of the cart.';
+    case 'cc-01': return run.contacts.honey ? 'Try the tunnel before the honey.' :
+      run.contacts.warp ? 'Try the honey before the tunnel.' : 'Take the tunnel first, then aim for honey.';
+    case 'cc-03': return more('peg') + ' needed in one shot. Flip back into a cluster.';
+    case 'cc-06': return more('point') + ' needed. Save a nudge for ×5.';
+  }
+}
+
 // Count completed boards, including those on which nobody speaks.
 export function reaction(save, mode, run, previous, task) {
   if (mode !== 'campaign' || save.settings.tips === false) return null;
   const sequence = save.results = (save.results || 0) + 1;
   const seen = save.tipsSeen ??= {};
   const win = run.outcome === 'won';
+  if (win && task && !task.pass(run)) {
+    const text = retryTip(task, run);
+    if (text) return {name:'Bix Bounce', art:'bix0', text, retry:true};
+  }
   const line = lines.find(([key,who,,,when]) =>
     win === (who === 'Bix Bounce') && (!seen[key] || sequence - seen[key] > 3)
     && !(key === 'assist' && save.settings.assist)

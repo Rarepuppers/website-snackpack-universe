@@ -130,11 +130,40 @@ function input() {
 // ---------------------------------------------------------------------------
 
 const OVERLAYS = ['home', 'world', 'challenges', 'kit', 'settings', 'paused', 'result', 'locked'];
+// Keep navigation state in this session only. Rebuilt lists get new DOM nodes.
+const places = new Map();
+const menus = ['home','kit','settings','world','challenges'];
+function menuKey(id) {
+  if (id === 'challenges') return 'book-' + bookWorld;
+  if (id === 'world') return 'map-' + S.viewWorld;
+  return id;
+}
+document.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  const menu = button?.closest('.overlay');
+  if (!menu || button.classList.contains('back') || !menus.includes(menu.id)) return;
+  const key = button.dataset.place || button.id;
+  if (key) places.set(menuKey(menu.id), { key, top: menu.firstElementChild.scrollTop });
+}, true);
+
+function restorePlace(id) {
+  const place = places.get(menuKey(id));
+  const card = $(id).firstElementChild;
+  card.scrollTop = place?.top ?? 0;
+  if (!place) return;
+  const buttons = [...card.querySelectorAll('button:enabled:not(.back)')].filter(b => b.getClientRects().length);
+  const match = buttons.find(b => (b.dataset.place || b.id) === place.key);
+  const target = match || buttons[0];
+  target?.focus({preventScroll:true});
+  if (!match) target?.scrollIntoView({block:'nearest'});
+}
+
 function show(id) {
   if ($('guide').open) $('guide').close();
   audio.pause(id === 'paused');
   if (id === 'home' || id === 'world') audio.playMusic('menu');
   for (const o of OVERLAYS) $(o).hidden = o !== id;
+  if (menus.includes(id)) restorePlace(id);
   $('hud').hidden = !(id === null || id === 'paused');
   if (id !== null) $('touch-hint').hidden = true;
   host?.send('update-menu', id === 'home' ? 'home' : id === 'settings' ? 'settings' : 'away');
@@ -171,6 +200,7 @@ function renderHome() {
     const gate = gates.world(w);
     const open = gate.open;
     const b = document.createElement('button');
+    b.dataset.place = w.id;
     b.className = `world-card w-${w.id}${open ? '' : ' locked'}`;
     const art = uiArt(`world_${w.id}`);
     if (art) b.style.backgroundImage = art;
@@ -197,9 +227,7 @@ function renderHome() {
   if ($('web-foot')) $('web-foot').hidden = !!host; // the app build removes it
 }
 
-let returnButton;
 function requirements(name, gate, cellar = false) {
-  returnButton = document.activeElement;
   $('require-title').textContent = name;
   $('require-label').textContent = gate.purchase ? 'Full Game' : 'Play to unlock';
   $('require-list').replaceChildren();
@@ -226,7 +254,6 @@ function requirements(name, gate, cellar = false) {
 }
 function closeRequirements() {
   show(S.screen);
-  returnButton?.focus({preventScroll:true});
 }
 $('continue').onclick = () => startStage(access().next(), 'campaign');
 
@@ -236,9 +263,8 @@ function openCards(parent) {
   cardsParent = parent;
   if (parent === 'result') bookWorld = S.stage.world;
   S.screen = 'challenges';
-  show('challenges');
   renderBook();
-  $('challenges').firstElementChild.scrollTop = 0;
+  show('challenges');
 }
 
 function renderBook() {
@@ -267,6 +293,7 @@ function renderBook() {
     if (stage.world !== bookWorld) continue;
     const gate = gates.board(stage);
     const button = document.createElement('button');
+    button.dataset.place = stage.id;
     const done = save.stamps?.[card.id];
     const action = !gate.open ? gate.label : !starsOf(card.id) ? 'Clear ' + stage.name + ' first'
       : done ? 'Replay' : 'Play challenge';
@@ -305,6 +332,7 @@ function openWorld(id, fromBook = false) {
   for (const st of worldStages(id)) {
     const li = document.createElement('li');
     const b = document.createElement('button');
+    b.dataset.place = st.id;
     b.className = st.boss ? 'boss' : '';
     if (next === st) b.classList.add('next-up');
     const gate = access().board(st);
@@ -344,6 +372,7 @@ function renderKit() {
   for (const h of Object.values(HOSTS)) {
     const open = hostOpen(h.id);
     const b = document.createElement('button');
+    b.dataset.place = 'host-' + h.id;
     b.className = `pick host-${h.id}${save.kit.host === h.id ? ' on' : ''}${open ? '' : ' locked'}`;
     const art = uiArt(`host_${h.id}`);
     const gate = access().host(h.id);
@@ -361,6 +390,7 @@ function renderKit() {
   for (const ball of Object.values(BALLS)) {
     const open = ballOpen(ball.id);
     const b = document.createElement('button');
+    b.dataset.place = 'ball-' + ball.id;
     b.className = `pick ball-${ball.id}${kitBall() === ball.id ? ' on' : ''}${open ? '' : ' locked'}`;
     const gate = access().ball(ball.id);
     const need = gate.label;
@@ -637,6 +667,10 @@ function finishStage() {
     const w = worldById(S.stage.world);
     const speaker = HOSTS[run.host];
     const reaction = $('result-host');
+    const panel = $('result').firstElementChild;
+    if (local?.retry) panel.querySelector('.btns').before(reaction);
+    else panel.prepend(reaction);
+    panel.scrollTop = 0;
     reaction.hidden = !speaker;
     if (speaker) {
       const art = uiArt('host_' + speaker.id);

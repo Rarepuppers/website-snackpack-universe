@@ -351,8 +351,8 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
 #loading-table {font-size:14px;color:#ffda84;margin:10px 0}
 @media(max-height:650px) {
   #challenges .card {padding:8px 12px 12px}
-  #challenges .card-top {float:left}
-  #challenges .coach {min-height:44px;margin-left:48px;gap:6px}
+  #challenges .book-head {display:flex;align-items:center;gap:6px}
+  #challenges .coach {min-height:44px;gap:6px}
   #challenges .coach .local {width:42px;height:42px}
   #challenges .card-top .kicker,#challenges .coach b {display:none}
   #challenges .sub {font-size:13px;margin:3px 0 6px}
@@ -360,4 +360,25 @@ h2 { margin: 6px 0; font-family: var(--serif); font-size: 28px; }
   #card-list {gap:6px}
   #card-list strong {font-size:17px}
   #card-list button {gap:3px;font-size:14px;padding:7px 9px}
+}
+
+/* Reserve the navigation row when scrolling or tabbing through a card. */
+.card > .card-top, .book-head {
+  position:sticky; top:0; z-index:2; background:var(--cream);
+  padding:6px 0 9px; margin-top:-6px;
+  box-shadow:0 -20px 0 var(--cream),0 1px 0 #d5934655;
+}
+.card {scroll-padding-top:64px}
+#challenges .card {scroll-padding-top:136px}
+#guide > .btns, #locked .btns {
+  position:sticky; bottom:0; z-index:2; padding:8px 0;
+  background:var(--cream); box-shadow:0 20px 0 var(--cream);
+}
+#guide-back, #locked-back {min-height:44px}
+@media(max-height:650px) {
+  #challenges .card {scroll-padding-top:66px}
+  #result .card {padding:12px}
+  #result .btns {display:grid;grid-template-columns:1fr 1fr}
+  #result .btns:has(#next[hidden]):has(#result-cards:not([hidden])) #to-menu {grid-column:1 / -1}
+  #result .btns button {padding:9px 4px;min-height:44px}
 }
