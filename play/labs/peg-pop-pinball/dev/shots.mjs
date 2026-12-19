@@ -120,6 +120,19 @@ const installBot = () => page.evaluate(() => {
   if (!window.drawSteps) window.__botTimer = setInterval(window.botStep, 30);
 });
 
+// Optional repeat captures for stages the ordinary bot lost before Snack Rush.
+if (process.argv.includes('--assist')) {
+  await page.click('#go-settings');
+  await page.click('#set-assist');
+  await page.click('#settings-back');
+}
+const host = process.argv.find(a => a.startsWith('--host='))?.slice(7);
+if (host) {
+  if (!['mabel','comb','pete','dot','nora','yolanda'].includes(host)) throw Error('Unknown host');
+  await page.click('#go-kit');
+  await page.click('.host-' + host);
+  await page.click('#kit-back');
+}
 const stages = await page.evaluate(() => window.__pp.STAGES.map((s) => s.id));
 const wanted = only.length ? only : playAll ? stages : SAMPLE;
 const results = [];
