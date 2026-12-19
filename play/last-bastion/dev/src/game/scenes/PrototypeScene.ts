@@ -1,3 +1,4 @@
+import {contacts,evolutions} from "../content/Ascendancy";
 import {installFrontierTiles} from "../ui/WeaponTileFrames";
 import {FieldPanel} from "../ui/FieldPanel";
 import { DROP_ZONES, dropArena } from "../combat/QuickDrop";
@@ -313,6 +314,37 @@ export class PrototypeScene extends Phaser.Scene {
   private assetLoadFeedback: AssetLoadFeedbackHandle | null = null;
   private assetRetryListener: ((event: KeyboardEvent) => void) | null = null;
   private synth!: WebAudioSynth;
+  private score!: WebAudioSynth;
+  private scoreBeat=0;
+  private nextBeat=0;
+  private activeBoss=-1;
+  private nextWarning=0;
+  private nextResonance=0;
+
+  private scoreEncounter(snapshot:CombatSnapshot){
+    const boss=snapshot.enemies.find(e=>e.rank==="boss"||e.rank==="mini-boss");
+    if(!boss){this.activeBoss=-1;return}
+    const index=contactByType.get(boss.type)!.index;
+    if(this.activeBoss!==boss.id){
+      this.activeBoss=boss.id;
+      this.scoreBeat=0;
+      this.nextBeat=0;
+      this.eventFeed.add(boss.type.replaceAll("-"," ").toUpperCase(),"#ffb777");
+      this.synth.play({id:"siege-start",frequencyHz:92,endFrequencyHz:292,durationSeconds:.78,volume:.08,oscillator:"triangle"});
+    }
+    if(this.time.now<this.nextBeat)return;
+    const phase=boss.health/boss.maxHealth<.35?2:boss.health/boss.maxHealth<.68?1:0;
+    const interval=380-phase*58;
+    this.nextBeat=this.time.now+interval;
+    const beat=this.scoreBeat++%16;
+    const root=55*2**((index%7)/12);
+    const motif=[0,7,12,3,0,7,15,14,0,5,12,3,10,7,3,2];
+    const pitch=root*2**(motif[(beat+index*2)%16]!/12);
+    this.score.beginFrame();
+    if(beat%2===0)this.score.play({id:"score-pedal",frequencyHz:root*(beat%8===6?1.5:1),durationSeconds:interval*.0019,volume:.061,oscillator:"sine"});
+    if(beat%2||phase>0)this.score.play({id:"score-lead",frequencyHz:pitch*(phase===2?4:2),durationSeconds:interval*.0011,volume:.034,oscillator:"triangle"});
+    if(beat%4===0||phase===2&&beat%2===0)this.score.play({id:"score-drum",frequencyHz:162,endFrequencyHz:37,durationSeconds:.15,volume:.072,oscillator:"sine"});
+  }
   private haptics!: CombatHaptics;
   private runOutcomeRecorded = false;
   private previousHeroState = "idle";
@@ -375,6 +407,17 @@ export class PrototypeScene extends Phaser.Scene {
       assets.push(GAME_ASSETS["vanguard-suits"]);
     }
     if(hd)assets.push(GAME_ASSETS["vanguard-bays"]);
+    if(this.simulation.field)assets.push(GAME_ASSETS["ascendancy-foundry"]);
+    if(this.useMarineArt){
+      if(this.settings.effectQuality==="low")assets.push(GAME_ASSETS["ascendancy-contacts"]);
+      else{
+        const roster=new Set<string>([...initial,...plans].map(e=>e.type));
+        if(encounter?.bossKind)roster.add(encounter.bossKind);
+        if(encounter?.miniBossKind)roster.add(encounter.miniBossKind);
+        const required=contacts.filter(c=>encounter?roster.has(c.id):c.index<38||this.simulation.dropSeed!==null);
+        for(const key of new Set(required.map(c=>c.sheet)))assets.push(GAME_ASSETS[key]);
+      }
+    }
     if (this.useMarineArt && this.simulation.dropSeed!==null) assets.push(GAME_ASSETS["vanguard-contacts"],GAME_ASSETS["vanguard-brood"]);
     if (hd && (this.simulation.dropSeed!==null || this.arenaTheme.floorTexture==="convoy-deck")) {
       assets.push(GAME_ASSETS["vanguard-deck"]);
@@ -394,6 +437,8 @@ export class PrototypeScene extends Phaser.Scene {
   create(): void {
     installFrontierTiles(this.textures);
     this.synth = new WebAudioSynth(this.settings.soundEnabled, this.simulation.snapshot().heroId);
+    const score=this.score=new WebAudioSynth(this.settings.soundEnabled);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>score.dispose());
     const synth = this.synth;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => synth.dispose());
     if (this.assetLoadFeedback?.failedKeys.length) {
@@ -508,6 +553,8 @@ export class PrototypeScene extends Phaser.Scene {
     );
     this.inspectCard = new InspectCard(this);
     this.synth.setVolume(this.settings.masterVolume * this.settings.sfxVolume);
+    this.score.enabled=this.settings.soundEnabled;
+    this.score.setVolume(this.settings.masterVolume*this.settings.musicVolume);
     this.haptics = new CombatHaptics(
       () => this.input.gamepad?.getAll().find((pad) => pad.vibration)?.vibration ?? null,
       this.settings.gamepadVibrationStrength,
@@ -625,7 +672,8 @@ export class PrototypeScene extends Phaser.Scene {
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
     }) as unknown as NonNullable<typeof this.menuKeys>;
-    if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
+    if(this.simulation.field)this.fieldPanel=new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
+      {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
       ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore);
     this.decisionOverlay = new CombatDecisionOverlay(this, {
       keys: this.menuKeys,
@@ -774,6 +822,8 @@ export class PrototypeScene extends Phaser.Scene {
     if(partial.combatResolution !== undefined) reapplyDisplayScale();
     this.synth.enabled = this.settings.soundEnabled;
     this.synth.setVolume(this.settings.masterVolume * this.settings.sfxVolume);
+    this.score.enabled=this.settings.soundEnabled;
+    this.score.setVolume(this.settings.masterVolume*this.settings.musicVolume);
     this.haptics.setStrength(this.settings.gamepadVibrationStrength);
     this.controls?.setGamepadTuning(this.gamepadTuning());
     this.effectPool.setReducedFlash(this.settings.reducedFlashEnabled);
@@ -956,7 +1006,28 @@ export class PrototypeScene extends Phaser.Scene {
     }
     this.previousRunStatus = snapshot.status;
     if (plan.steps > 0) {
+      this.scoreEncounter(snapshot);
       this.eventPresenter.play(snapshot.events);
+      let collapses=0, resonance=false;
+      for(const e of snapshot.events){
+        if((e.type==="explosion"||e.type==="weapon-fired")&&e.weaponId&&this.simulation.legendary.has(e.weaponId)&&!resonance&&this.time.now>this.nextResonance){
+          this.nextResonance=this.time.now+145;
+          resonance=true;
+          this.synth.play({id:"ascend-"+e.weaponId,frequencyHz:320+evolutions[e.weaponId].frame*4,
+            endFrequencyHz:72,durationSeconds:.22,oscillator:"triangle",volume:.04});
+        }
+        if(e.type!=="enemy-defeated"||this.settings.reducedMotionEnabled||++collapses>4)continue;
+        const clip=e.role===undefined?contactByType.get(e.enemyType)!:contacts[38+e.role]!;
+        if(!this.textures.exists(clip.sheet))continue;
+        const death=clip.clips[6]!;
+        const size=(e.size??.4)*PIXELS_PER_METRE*3;
+        const body=this.add.image(e.position.x*PIXELS_PER_METRE,e.position.y*PIXELS_PER_METRE,clip.sheet,death.offset)
+          .setDisplaySize(size,size).setDepth(worldDepth(e.position.y)-1);
+        if(e.element&&!this.settings.reducedFlashEnabled)body.setTint(({physical:0xeda987,shock:0xb5b3ff,cryo:0x77dcff,fire:0xff6934,toxic:0x9cfd71})[e.element]);
+        this.tweens.add({targets:body,alpha:0,duration:death.length*50,
+          onUpdate:()=>body.setFrame(death.offset+Math.min(death.length-1,Math.floor((1-body.alpha)*death.length))),
+          onComplete:()=>body.destroy()});
+      }
       if (this.textures.exists("vanguard-contacts")) {
         for (const event of snapshot.events) {
           if (event.type!=="enemy-defeated") continue;
@@ -1335,7 +1406,8 @@ export class PrototypeScene extends Phaser.Scene {
       ), this.transformationPreview, this.runSeed,
     );
     this.fieldPanel?.destroy();
-    this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,()=>this.synth.play(UI_CONFIRM_CUE),
+    this.fieldPanel=this.simulation.field?new FieldPanel(this.simulation,this.textures,id=>this.synth.play(id?
+      {id:"forge-"+id,frequencyHz:300+evolutions[id].frame,endFrequencyHz:1160,durationSeconds:.48,oscillator:"triangle",volume:.085}:UI_CONFIRM_CUE),
       ()=>!this.isPaused&&!this.lastSnapshot.pendingDecision&&this.lastSnapshot.status==="combat",this.practice?undefined:this.saveStore):undefined;
     this.flushBestiary();
     this.lastSnapshot = this.simulation.snapshot();
@@ -1404,6 +1476,19 @@ export class PrototypeScene extends Phaser.Scene {
     if (snapshot.status === "victory" || snapshot.status === "defeat") {
       this.runOutcomeRecorded = true;
       if (this.practice) { location.href = "?flow=menu&hangar=1"; return; }
+      if(this.simulation.field&&(this.expeditionContext||this.isRecordableRun(snapshot))){
+        const sim=this.simulation;
+        this.saveStore.recordBestiary(Object.fromEntries(sim.encounters.map((seen,i)=>["brood-"+i,{seen,kills:sim.defeats[i]!}])));
+        const armed=new Set(snapshot.equippedWeapons.map(w=>w.weaponId));
+        if(sim.legendary.has("auxiliary-drone")){
+          armed.add("auxiliary-drone");
+          sim.highestTier["auxiliary-drone"]=5;
+        }
+        this.saveStore.recordWeapons(Object.fromEntries((Object.keys(sim.highestTier) as WeaponId[]).map(id=>[id,{
+          kills:sim.killsByWeapon[id]??0, victories:Number(armed.has(id)&&snapshot.status==="victory"&&!this.expeditionContext),
+          bestDamage:Math.round(snapshot.runMetrics.damageByWeapon[id]??0),tier:sim.highestTier[id]??0
+        }])));
+      }
       if (this.expeditionContext) {
         this.resolveExpeditionOutcome(snapshot);
         this.flushBestiary();
@@ -1902,7 +1987,9 @@ export class PrototypeScene extends Phaser.Scene {
         const assetId = weaponAssetId(weapon.weaponId);
         const eventHorizonTextureReady = this.textures.exists("event-horizon-v1");
         const bodyTextureReady = this.textures.exists(assetId);
-        view = weapon.weaponId === "event-horizon" && this.useMarineArt && eventHorizonTextureReady
+        view = this.textures.exists("ascendancy-foundry")
+          ? this.add.sprite(0,0,"ascendancy-foundry",evolutions[weapon.weaponId].frame).setDisplaySize(50,50)
+          : weapon.weaponId === "event-horizon" && this.useMarineArt && eventHorizonTextureReady
           ? this.add.sprite(0, 0, "event-horizon-v1", 1).setDisplaySize(72, 72)
             .setOrigin(GAME_ASSETS["event-horizon-v1"].pivot.x, GAME_ASSETS["event-horizon-v1"].pivot.y)
           : usesBladeBody(weapon.weaponId) && this.useMarineArt && bodyTextureReady
@@ -1930,7 +2017,16 @@ export class PrototypeScene extends Phaser.Scene {
         (playerPosition.x + slot.x) * PIXELS_PER_METRE,
         (playerPosition.y + slot.y) * PIXELS_PER_METRE,
       );
-      view.setRotation(this.lastAimAngle);
+      if(view instanceof Phaser.GameObjects.Sprite&&view.texture.key==="ascendancy-foundry"){
+        const spec=evolutions[weapon.weaponId];
+        const frame=spec.frame+Number(weapon.stats.displayName===spec.name);
+        if(view.frame.name!==String(frame))view.setFrame(frame);
+        const t=this.settings.reducedMotionEnabled?0:Math.max(0,1-(this.time.now-(view.getData("firedAt")??-500))/170);
+        const sweep=weapon.stats.attackPattern==="melee-sweep"?Math.sin(t*Math.PI)*.95:0;
+        view.setRotation(this.lastAimAngle+.49+sweep);
+        view.x-=Math.cos(this.lastAimAngle)*t*4;
+        view.y-=Math.sin(this.lastAimAngle)*t*4;
+      }else view.setRotation(this.lastAimAngle);
       view.setDepth(worldDepth(playerPosition.y) + slot.depthOffset * 2);
       if (view instanceof Phaser.GameObjects.Rectangle) {
         view.setFillStyle(firing ? 0xffffff : weaponColor(weapon.weaponId));
@@ -1949,6 +2045,8 @@ export class PrototypeScene extends Phaser.Scene {
       return;
     }
 
+    weapon.setData("firedAt",this.time.now);
+    if(this.settings.reducedMotionEnabled)return;
     const baseScaleX = Number(weapon.getData("weaponBaseScaleX")) || 1;
     const baseScaleY = Number(weapon.getData("weaponBaseScaleY")) || 1;
     weapon.setScale(baseScaleX * 1.08, baseScaleY * 1.18);
@@ -2061,7 +2159,36 @@ export class PrototypeScene extends Phaser.Scene {
         if(warn)layer.lineStyle(2,tint,.8).strokeCircle(view.x,view.y,radius+12*(enemy.mutationTimer??0));
       }
       if (view instanceof Phaser.GameObjects.Sprite) {
-        if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
+        const role=enemy.broodIndex;
+        const clip=role===undefined?contactByType.get(enemy.type)!:contacts[38+role]!;
+        const full=this.textures.exists(clip.sheet);
+        if(!enemy.eliteKind&&(full||this.textures.exists("ascendancy-contacts"))){
+          const windup=enemy.majorAttackWindup||(enemy.mutationTimer??2)<.8;
+          const now=this.time.now;
+          if(windup&&!view.getData("charging")&&now>=this.nextWarning){
+            this.nextWarning=now+125;
+            this.synth.play({id:"windup-"+clip.id,frequencyHz:role===14?860:125+clip.index*5,
+              endFrequencyHz:role===3?48:role===14?1720:550+clip.index*8,
+              durationSeconds:role===14?.68:.34,volume:.069,oscillator:role===3?"sawtooth":"triangle"});
+          }
+          view.setData("charging",windup);
+          if(windup)view.setData("release",now);
+          const since=now-(view.getData("release")??-1000);
+          const dx=view.x-(view.getData("previousX")??view.x);
+          const dy=view.y-(view.getData("previousY")??view.y);
+          view.setData("previousX",view.x).setData("previousY",view.y);
+          const moving=dx*dx+dy*dy>.001;
+          const mode=windup?2:since<245?3:since<460?4:enemy.recentDamageRemainingSeconds>2.12?5:moving?1:0;
+          const pose=clip.clips[mode]!;
+          const tick=this.settings.reducedMotionEnabled?0:Math.floor((mode===3?since:mode===4?since-245:now+enemy.id*71)/
+            (mode===3||mode===4?220/pose.length:enemy.health<enemy.maxHealth*.4?60:86));
+          const frame=full?pose.offset+tick%pose.length:clip.index*8+(windup?4+tick%2:tick%4);
+          const dir=enemy.lockedAim??(moving&&mode===1?{x:dx,y:dy}:{x:playerPosition.x-enemy.position.x,y:playerPosition.y-enemy.position.y});
+          const size=enemy.radiusMetres*PIXELS_PER_METRE*3;
+          view.setTexture(full?clip.sheet:"ascendancy-contacts",frame).setOrigin(.5).setDisplaySize(size,size)
+            .setAlpha((role===1||role===13)&&windup?.32:enemy.riftStalkerPhase==="warp"?.12:enemy.riftStalkerPhase==="cloak"?.38:1)
+            .setRotation(Math.atan2(dir.y,dir.x)-Math.PI/2);
+        }else if(enemy.broodIndex!==undefined && this.textures.exists("vanguard-brood")){
           const role=enemy.broodIndex;
           const frame=role*4+Math.floor(this.time.now/(this.settings.reducedMotionEnabled?240:96)+enemy.id)%4;
           const size=role===3||role===5||role===8||role===10?53:42;
@@ -3162,7 +3289,10 @@ export class PrototypeScene extends Phaser.Scene {
       let view = this.deployableViews.get(unit.id);
       if (!view) {
         view = this.add.container(0, 0).setDepth(610);
-        if (unit.kind === "auxiliary-drone") {
+        if(this.textures.exists("ascendancy-foundry")){
+          const frame=evolutions[unit.weaponId].frame+Number(this.simulation.legendary.has(unit.weaponId));
+          view.add(this.add.image(0,0,"ascendancy-foundry",frame).setDisplaySize(39,39));
+        }else if (unit.kind === "auxiliary-drone") {
           view.add([
             this.add.circle(0, 0, 8, 0x183c46).setStrokeStyle(2, 0x68e4e8),
             this.add.rectangle(0, 0, 7, 7, 0xffd36b).setAngle(45),
@@ -3179,7 +3309,7 @@ export class PrototypeScene extends Phaser.Scene {
       }
       view.setPosition(unit.position.x * PIXELS_PER_METRE, unit.position.y * PIXELS_PER_METRE);
       view.setDepth(worldDepth(unit.position.y) + 2);
-      if (unit.kind === "auxiliary-drone") view.setRotation(this.time.now / 850);
+      if (!this.settings.reducedMotionEnabled&&(unit.kind === "auxiliary-drone"||this.simulation.legendary.has(unit.weaponId))) view.setRotation(this.time.now / 850);
     }
   }
 
@@ -3254,7 +3384,15 @@ export class PrototypeScene extends Phaser.Scene {
         .setFillStyle(highContrast ? projectileHaloColor(projectile.weaponId) : weaponColor(projectile.weaponId), highContrast ? 0.62 : 0.24)
         .setVisible(view.visible);
 
-      const trailLength = projectileTrailLength(projectile.weaponId, this.settings.reducedMotionEnabled);
+      const ascended=this.simulation.legendary.has(projectile.weaponId);
+      const trailLength = Math.max(projectileTrailLength(projectile.weaponId, this.settings.reducedMotionEnabled),
+        ascended&&!this.settings.reducedMotionEnabled ? 14+evolutions[projectile.weaponId].frame%11 : 0);
+      if(ascended&&this.settings.effectQuality!=="low"){
+        const layer=this.projectileTrailLayer;
+        const size=projectile.weaponId==="storm-chaser"?8:5;
+        layer.lineStyle(1.3,0xffda87,.8).strokeCircle(view.x,view.y,size);
+        if(projectile.weaponId==="storm-chaser")layer.fillStyle(0x8feaff,.7).fillCircle(view.x,view.y,5);
+      }
       if (trailLength > 0) {
         const trailEndX = view.x - Math.cos(projectile.rotationRadians) * trailLength;
         const trailEndY = view.y - Math.sin(projectile.rotationRadians) * trailLength;
@@ -3311,12 +3449,19 @@ export class PrototypeScene extends Phaser.Scene {
       if (intensity) {
         const signal = this.dangerSprites[used++] ?? this.add.image(0,0,key).setDepth(709);
         if (used > this.dangerSprites.length) this.dangerSprites.push(signal);
-        const size = projectile.type === "prime-biomass" ? 88 : 54;
+        const size = projectile.type === "prime-biomass" ? 88 : projectile.role===10?76:54;
         signal.setVisible(true).setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
           .setRotation(projectile.rotationRadians).setTint(colour).setDisplaySize(size,size).setAlpha(intensity);
       }
       view.setPosition(projectile.position.x * PIXELS_PER_METRE, projectile.position.y * PIXELS_PER_METRE)
         .setRotation(projectile.rotationRadians);
+      if(projectile.role!==undefined){
+        const sniper=projectile.role===14;
+        const mortar=projectile.role===10;
+        view.setDisplaySize(sniper?44:mortar?28:21,sniper?7:mortar?28:projectile.role===11?8:18);
+        if(view instanceof Phaser.GameObjects.Sprite)view.setTint(sniper?0xffac72:mortar?0xbaff48:projectile.role===11?0x9ffaff:0xe1ff8a);
+        continue;
+      }
       if (view instanceof Phaser.GameObjects.Sprite) {
         view.clearTint();
         if (projectile.type === "prime-biomass") {
@@ -5259,3 +5404,5 @@ function manifestSourceScale(assetId: string): number {
   if (asset.kind !== "spritesheet") return 1;
   return asset.logicalWidth / asset.frameWidth;
 }
+
+const contactByType=new Map(contacts.map(c=>[c.id,c]));

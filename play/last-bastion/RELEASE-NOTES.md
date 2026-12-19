@@ -1,5 +1,13 @@
 # Last Bastion · Release notes
 
+## Ascendancy · 19 December 2026
+
+Press **I** during Quick Drop and choose a weapon to preview its Tier V ability. In the Field Armoury, merge two matching Tier IV weapons or buy the final Tune. Open **Field guide → Legends** to see which evolutions you have collected. Drone Controller unlocks a companion at rank III.
+
+Look for new weapon models, specialist wind-ups and boss music that changes as the fight progresses. On a slower display, try the **540p** combat cap in **Combat Settings → Projectiles & Effects**.
+
+For playtesting, note the wave when your first legendary appears, especially with Medic. Check whether you can recognise the sniper and Exploder during a crowded wave.
+
 ## Vanguard · 18 December 2026
 
 Try a ten-wave Quick Drop. Merge matching weapons or tune a favourite to legendary tier V. Watch for the SET indicator in shops and inspect new specialist enemies in the Field guide under Threats. Sixteen new variants can appear from wave three. The last four swarm waves are busier.

@@ -45,3 +45,24 @@
 @media(pointer:coarse){.lb-extra{bottom:auto;top:20%;left:2%;min-height:44px}}
 .lb-stock article button:first-child:has(svg){border-top-color:#8bc9c6}
 .lb-stock article:has(button:disabled) button:disabled{opacity:.7}
+
+.lb-signature { color:#ffcf7d; }
+.lb-signature img { width:4em; vertical-align:middle; }
+@media (prefers-reduced-motion:no-preference) {
+  .lb-signature img { animation:lb-draw .45s ease-out; }
+  @keyframes lb-draw { from { transform:translateX(-10%) rotate(-12deg); opacity:.45 } }
+}
+
+.lb-forged {display:flex;align-items:center;justify-content:center;color:#ffc66a}
+.lb-forged img {width:44%;height:9em;image-rendering:auto}
+@media(prefers-reduced-motion:no-preference){
+  .lb-forged img:last-child {animation:lb-draw .6s ease-out}
+}
+
+.lb-demo {height:8em;display:grid;place-items:center;overflow:hidden}
+.lb-demo img {height:10em;margin-top:-1em;image-rendering:auto}
+@media(prefers-reduced-motion:no-preference) {
+ .lb-demo img {animation:lb-fire 1.5s infinite}
+ @keyframes lb-fire {0%,40%,60%,100% {transform:none} 44% {transform:translate(-6%,4%) rotate(-5deg)}}
+}
+.lb-field.lb-static * {animation:none!important}

@@ -1,6 +1,6 @@
 import { dailyParticipation, mergeDailyRecords } from "../run/DailyDrop";
 import { normalizeControlBindings } from "../input/ControlBindings";
-import { SAVE_SCHEMA_VERSION, type BestiaryEntry, type SaveData } from "../save/LocalSaveStore";
+import { weaponRecords, SAVE_SCHEMA_VERSION, type BestiaryEntry, type SaveData } from "../save/LocalSaveStore";
 import type { ThreatTier } from "../expedition/ThreatTier";
 import { normalizePurchasedArmoryNodeIds } from "../progression/ArmoryProgression";
 import { mergeRunHistories } from "../run/RunHistory";
@@ -59,6 +59,7 @@ export function resolveCloudSaveConflict(local: CloudSaveEnvelope, remote: Cloud
         totalDamage: Math.max(local.save.progress.totalDamage, remote.save.progress.totalDamage),
         totalScrapEarned: Math.max(local.save.progress.totalScrapEarned, remote.save.progress.totalScrapEarned),
         bestiary,
+        ...(local.save.progress.weapons||remote.save.progress.weapons?{weapons:weaponRecords(local.save.progress.weapons,remote.save.progress.weapons)}:{}),
         ...(local.save.progress.discoveries||remote.save.progress.discoveries?
           {discoveries:[...new Set([...(local.save.progress.discoveries??[]),...(remote.save.progress.discoveries??[])])]}:{}),
         threatTierBestNodes: mergeTierCounts(

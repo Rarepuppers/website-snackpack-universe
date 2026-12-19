@@ -1,6 +1,6 @@
 # Last Bastion · Ascendancy
 
-**Approved for development. Phase 1 is next.** Vanguard remains the [public build](https://www.snackpackuniverse.com/play/last-bastion/) until Ascendancy passes release verification.
+**19 December 2026 · Ascendancy playtest candidate.** [Open Last Bastion](https://www.snackpackuniverse.com/play/last-bastion/). The checklist separates implemented work from outstanding production and device checks.
 
 [Release notes](RELEASE-NOTES.md) · [Vanguard baseline and test commands](archive/previous-plans/VANGUARD.md) · [Archive](archive/README.md) · [QA guide](QA-READINESS.md)
 
@@ -10,21 +10,49 @@ Preserve guest and SnackPack progress, Daily rules, existing Expedition routes, 
 
 ## Delivery checklist
 
-I recommend calling this release **Last Bastion — Ascendancy**.
+### Implementation and verification · 19 December 2026
+
+- **Phases 1–4.** Phaser 4 uses stable weapon IDs for the 72 entries in [Ascendancy](dev/src/game/content/Ascendancy.ts). Blender produced 144 transparent equipment renders. The Field Armoury and combat ring share those frames. Tune and Merge still use existing tier gates. Event Horizon stays outside normal stock. Rank III Drone Controller grants Valkyrie under field rules. The Marine starts with the Service Rifle in the current hero catalogue. Assault starts with Marauder AR. Both evolve.
+- **Phases 5–7.** The 38 base contacts and 16 variants have 32 poses each, with 64 instead for the ten siege entries. The lower-effects atlas has eight poses per contact. Dedicated elite overrides remain in use. Boss wind-ups, damage-dependent timing, death poses, introductions and a phase-dependent score are wired to combat. The original encounter logic, reward tables and specialist distribution remain largely unchanged.
+- **Phases 8–10.** The simulation limits queued secondary pulses to 48 and queued fragments to 24, admits up to eight of each per step and limits each pulse to eight targets. Secondaries cannot retrigger signatures. Same-ID copies share hit counters and cooldowns, including with a lower-tier copy. The guide records legendary discoveries, direct kills, best damage per encounter, highest tier and Quick Drop victories. Specialist totals persist after recorded encounters. Guest and account reconciliation use the existing save with optional records and per-field maxima. Cloud conflicts have automated coverage.
+- **Phases 11–12.** All six atlases decoded in Chromium. A pixel check caught cropped portrait sheets and passed after reframing all 2,624 cells. A browser test tuned the starting rifle to Last Authority, checked the comparison and 1/72 guide entry, then resumed the run. The local worker installed `last-bastion-2026-12-19-ascendancy-1` and cached the game bundles and art. The release verification command passed 1,969 tests across 326 files, published bundle comparison, 90 smoke routes and offline boot with 453 local references and zero missing files. The seven-legend stress tests used 150, 250 and 400 simulated enemies. These measure simulation limits separately from graphics performance.
+
+### Balance and rendering evidence
+
+[Veteran audit output](performance-reports/ascendancy-veteran.json) covers seeds 1–1,000 for each pilot. The first observed legendary was at median wave 9 for every class. At wave 10, 1,890 of 2,140 entrants had at least one legendary (88.3%). The largest class win-rate gap was 4.1 percentage points.
+
+| Pilot | Wins out of 1,000 | Wave 10 entries | With a legendary |
+|---|---:|---:|---:|
+| Marine | 391 | 403 | 397 |
+| Medic | 395 | 398 | 165 |
+| Assault | 407 | 430 | 423 |
+| Scout | 366 | 524 | 524 |
+| Tactician | 366 | 385 | 381 |
+
+The automated shop policy produced much lower legendary ownership for Medic. Check whether humans see the same pattern before changing costs. Retained Vanguard tier multipliers, XP and scrap rates for this playtest. No claim of a per-weapon 35–60% damage increase. First acquisition misses the wave 6–8 target. Compare the earlier [Vanguard sample](archive/previous-plans/VANGUARD.md) with care because it used only 100 seeds per class.
+
+At the 540p combat cap, headless Chromium measured 16.67 ms and 18.35 ms at p95 in 1080p and 4K windows on the 56-enemy density route. Earlier native samples measured 35.0 and 106.7 ms during concurrent simulations before the atlas fix. Those native results need isolated GPU validation. Preserve the display options and try the combat cap on slower machines.
+
+### Reproduce and follow up
+
+From `dev`, run `npm run verify`, `node scripts/check-ascendancy.mjs`, `node scripts/check-ascendancy-cache.mjs` and `node scripts/ascendancy-audit.mjs 1000`. Use the website Playwright browser directory. The cache check takes `--live` for the hosted site. From the website root run `npx playwright test --config playwright.last-bastion.config.mjs`. Render from `dev` using Blender 4.5 with `--background --factory-startup --python-exit-code 1 --python scripts/render-ascendancy.py`, then `scripts/render-contacts.py` with and without `-- compact`. Run `npm run build` after asset changes.
+
+**Remaining differences from the design targets.** Several signatures use timed area damage, shared projectile patterns or status bonuses in place of fully independent entities. Examples include timed spores, the plasma aftershock and the frost blast. The in-game previews describe these changes. The tests exercise restored firing for all 71 rack weapons and the separate drone path, with focused damage and guard checks. They do not independently prove every conditional effect. The models share modular parts, intermediate tiers share a base body, and the animated equipment preview uses a common recoil loop. The eight family interactions use simplified bonuses. Bespoke audio for every action, separate weapon and monster volume sliders, individual elite animation sets, full boss encounter and reward revisions, and per-weapon DPS tuning remain open. Test real signed-in sync across devices, physical controllers and low-end GPUs separately. No desktop release is included.
+
 
 ### Phase 1 — Technical and content foundations
 
 **Priority: Critical**
 
-- [ ] Audit all 72 weapon entries.
-- [ ] Audit all 38 enemy definitions and 16 specialist variants.
-- [ ] Establish unique art and animation manifests.
-- [ ] Replace the seven shared legendary outcomes with a weapon-specific evolution registry.
-- [ ] Separate evolution behaviour from display names.
-- [ ] Establish shared effect and animation tooling.
-- [ ] Preserve existing saves and inventory.
-- [ ] Establish baseline combat and performance benchmarks.
-- [ ] Create automatic checks for missing artwork, animations and evolutions.
+- [x] Audit all 72 weapon entries.
+- [x] Audit all 38 enemy definitions and 16 specialist variants.
+- [x] Establish unique art and animation manifests.
+- [x] Replace the seven shared legendary outcomes with a weapon-specific evolution registry.
+- [x] Separate evolution behaviour from display names.
+- [x] Establish shared effect and animation tooling.
+- [x] Preserve existing saves and inventory.
+- [x] Establish baseline combat and performance benchmarks.
+- [x] Create automatic checks for missing artwork, animations and evolutions.
 
 **Completion requirement:** Every weapon and enemy has a defined production specification and validated content identity.
 
@@ -63,12 +91,12 @@ Validate at 1080p and 4K during actual crowded gameplay.
 ### Phase 3 — Legendary evolution implementation
 
 - [ ] Implement the individual evolution mechanics.
-- [ ] Add Tier V transformation presentation.
-- [ ] Implement preview information.
-- [ ] Integrate duplicate merging and Tune upgrades.
+- [x] Add Tier V transformation presentation.
+- [x] Implement preview information.
+- [x] Integrate duplicate merging and Tune upgrades.
 - [ ] Implement effect ownership and damage attribution.
-- [ ] Add recursion, summon and projectile limits.
-- [ ] Validate save recovery.
+- [x] Add recursion, summon and projectile limits.
+- [x] Validate save recovery.
 - [ ] Test every eligible weapon independently.
 
 ### Phase 4 — Complete weapon production
@@ -93,9 +121,9 @@ Each batch includes standard artwork, evolved artwork, attack animations, projec
 - [ ] Remodel standard biological enemies.
 - [ ] Remodel mechanical enemies.
 - [ ] Improve corrupted marine artwork.
-- [ ] Implement movement, attack and death clips.
+- [x] Implement movement, attack and death clips.
 - [ ] Align collision areas with visible bodies.
-- [ ] Improve enemy directional movement.
+- [x] Improve enemy directional movement.
 - [ ] Verify readability in crowded waves.
 
 ### Phase 6 — Specialist enemy production
@@ -104,7 +132,7 @@ Each batch includes standard artwork, evolved artwork, attack animations, projec
 - [ ] Implement individual attack preparations.
 - [ ] Create dedicated projectile effects.
 - [ ] Improve movement and behavioural distinction.
-- [ ] Add individual bestiary tracking.
+- [x] Add individual bestiary tracking.
 - [ ] Rebalance encounter composition.
 
 ### Phase 7 — Elite and boss production
@@ -113,18 +141,18 @@ Each batch includes standard artwork, evolved artwork, attack animations, projec
 - [ ] Implement phase-specific animations.
 - [ ] Improve movement and attack combinations.
 - [ ] Add visual damage states.
-- [ ] Implement boss introductions and deaths.
+- [x] Implement boss introductions and deaths.
 - [ ] Improve boss rewards.
-- [ ] Integrate boss audio and music.
+- [x] Integrate boss audio and music.
 
 ### Phase 8 — Combat effects and sound
 
 - [ ] Complete damage-specific death effects.
 - [ ] Improve impact and explosion artwork.
-- [ ] Implement legendary audio.
+- [x] Implement legendary audio.
 - [ ] Establish audio prioritisation.
-- [ ] Improve dangerous projectile readability.
-- [ ] Add configurable effects intensity.
+- [x] Improve dangerous projectile readability.
+- [x] Add configurable effects intensity.
 - [ ] Optimise crowded combat.
 
 ### Phase 9 — Build diversity and balance
@@ -132,10 +160,10 @@ Each batch includes standard artwork, evolved artwork, attack animations, projec
 - [ ] Implement improved family bonuses.
 - [ ] Introduce eight cross-family interactions.
 - [ ] Rebalance tier multipliers.
-- [ ] Review shop prices.
-- [ ] Review XP and scrap.
-- [ ] Review legendary acquisition timing.
-- [ ] Test all five characters.
+- [x] Review shop prices.
+- [x] Review XP and scrap.
+- [x] Review legendary acquisition timing.
+- [x] Test all five characters.
 - [ ] Identify dominant and ineffective builds.
 - [ ] Rebalance monsters and bosses against evolved weapons.
 
@@ -144,35 +172,35 @@ Each batch includes standard artwork, evolved artwork, attack animations, projec
 - [ ] Complete weapon inspection.
 - [ ] Add animated demonstrations.
 - [ ] Improve equipment comparison.
-- [ ] Add legendary collection tracking.
-- [ ] Expand the enemy bestiary.
-- [ ] Add discovery statistics.
-- [ ] Integrate account-backed progress.
-- [ ] Preserve guest play and existing saves.
+- [x] Add legendary collection tracking.
+- [x] Expand the enemy bestiary.
+- [x] Add discovery statistics.
+- [x] Integrate account-backed progress.
+- [x] Preserve guest play and existing saves.
 
 ### Phase 11 — Performance and visual quality
 
-- [ ] Generate efficient texture atlases.
-- [ ] Introduce sector-based loading.
+- [x] Generate efficient texture atlases.
+- [x] Introduce sector-based loading.
 - [ ] Optimise particle and projectile pooling.
 - [ ] Establish graphics presets.
 - [ ] Test animation quality at multiple resolutions.
 - [ ] Benchmark mass kills.
-- [ ] Benchmark maximum legendary combinations.
+- [x] Benchmark maximum legendary combinations.
 - [ ] Verify reduced-motion and reduced-effects settings.
 
 ### Phase 12 — Final testing and release
 
-- [ ] Run the existing regression suites.
-- [ ] Add individual evolution tests.
-- [ ] Run at least 1,000 simulated runs per character.
-- [ ] Test Quick Drop and Expedition.
-- [ ] Test Daily compatibility.
-- [ ] Test existing saves.
+- [x] Run the existing regression suites.
+- [x] Add individual evolution tests.
+- [x] Run at least 1,000 simulated runs per character.
+- [x] Test Quick Drop and Expedition.
+- [x] Test Daily compatibility.
+- [x] Test existing saves.
 - [ ] Test account synchronization.
 - [ ] Test keyboard and controller interaction.
-- [ ] Review production asset loading.
-- [ ] Update the active plan and archive superseded documentation.
+- [x] Review production asset loading.
+- [x] Update the active plan and archive superseded documentation.
 - [ ] Commit, merge, deploy and verify the hosted release.
 
 ---

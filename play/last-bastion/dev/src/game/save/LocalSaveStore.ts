@@ -116,7 +116,27 @@ export interface BestiaryEntry {
   kills: number;
 }
 
+export type WeaponRecords = Partial<Record<WeaponId,{kills:number;victories:number;tier:number;bestDamage:number}>>;
+
+/** Per-device high water marks, following the same policy as totalKills. */
+export function weaponRecords(...sources:(WeaponRecords|undefined)[]):WeaponRecords {
+  const out:WeaponRecords={};
+  for(const id of Object.keys(WEAPON_CATALOG) as WeaponId[])for(const source of sources){
+    const row=source?.[id];
+    if(!row||typeof row!=="object")continue;
+    const best=out[id];
+    out[id]={
+      kills:Math.max(best?.kills??0,readCount(row.kills)),
+      victories:Math.max(best?.victories??0,readCount(row.victories)),
+      tier:Math.min(5,Math.max(best?.tier??0,readCount(row.tier))),
+      bestDamage:Math.max(best?.bestDamage??0,readCount(row.bestDamage))
+    };
+  }
+  return out;
+}
+
 export interface GameProgress {
+  weapons?:WeaponRecords;
   discoveries?:string[];
   runsFinished: number;
   victories: number;
@@ -489,9 +509,23 @@ export class LocalSaveStore {
    * Merges a batch of dex sightings and kills. Called with accumulated counts
    * rather than per kill, so a busy wave does not write to storage 200 times.
    */
+  recordWeapons(batch:WeaponRecords){
+    const weapons=weaponRecords(this.cached.progress.weapons,batch);
+    for(const id of Object.keys(batch) as WeaponId[]){
+      const old=this.cached.progress.weapons?.[id];
+      const row=weapons[id];
+      if(row){
+        row.kills=(old?.kills??0)+readCount(batch[id]?.kills);
+        row.victories=(old?.victories??0)+readCount(batch[id]?.victories);
+      }
+    }
+    this.cached={...this.cached,progress:{...this.cached.progress,weapons}};
+    this.writeToStorage();
+  }
+
   recordDiscoveries(keys:string[]){
     const existing=this.cached.progress.discoveries??[];
-    const discoveries=[...new Set([...existing,...keys])].slice(0,512);
+    const discoveries=[...new Set([...existing,...keys])].slice(0,1024);
     if(discoveries.length===existing.length)return;
     this.cached={...this.cached,progress:{...this.cached.progress,discoveries}};
     this.writeToStorage();
@@ -710,7 +744,8 @@ function normalizeSave(parsed: unknown): SaveData {
       totalKills: readCount(candidate.progress?.totalKills),
       totalDamage: readFiniteNonNegative(candidate.progress?.totalDamage),
       totalScrapEarned: readFiniteNonNegative(candidate.progress?.totalScrapEarned),
-      ...(Array.isArray(candidate.progress?.discoveries)?{discoveries:[...new Set(candidate.progress.discoveries.filter(k=>typeof k==="string"&&/^[a-z0-9-]{1,72}$/.test(k)))].slice(0,512)}:{}),
+      ...(candidate.progress?.weapons?{weapons:weaponRecords(candidate.progress.weapons)}:{}),
+      ...(Array.isArray(candidate.progress?.discoveries)?{discoveries:[...new Set(candidate.progress.discoveries.filter(k=>typeof k==="string"&&/^[a-z0-9-]{1,72}$/.test(k)))].slice(0,1024)}:{}),
       bestiary: readBestiary(candidate.progress?.bestiary),
       threatTierBestNodes: readThreatTierCounts(candidate.progress?.threatTierBestNodes),
       threatTierVictories: readThreatTierCounts(candidate.progress?.threatTierVictories),
@@ -1177,6 +1212,7 @@ function cloneSave(save: SaveData): SaveData {
     controls: normalizeControlBindings(save.controls),
     progress: {
       ...save.progress,
+      ...(save.progress.weapons?{weapons:weaponRecords(save.progress.weapons)}:{}),
       ...(save.progress.discoveries?{discoveries:[...save.progress.discoveries]}:{}),
       veteranSuits: [...save.progress.veteranSuits ?? []], wornSuits: [...save.progress.wornSuits ?? []],
       bestiary,

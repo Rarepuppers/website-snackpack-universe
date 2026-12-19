@@ -1,3 +1,4 @@
+import { evolutions } from "../content/Ascendancy";
 import { describe, it, expect } from "vitest";
 import { CombatSimulation, BOSS_KINDS, MINI_BOSS_KINDS } from "../combat/CombatSimulation";
 import { ELITE_KINDS } from "../combat/EliteCadence";
@@ -21,7 +22,9 @@ describe("Frontier",()=>{
     expect(sim.fieldActions.some(a=>a.id==="tune-"+mount)).toBe(false);
     const restored=new CombatSimulation({fieldRules:true,startingBuild:expeditionBuildFromCombatSnapshot(sim.snapshot())});
     expect(restored.snapshot().weaponInventory.rack.find(r=>r.tile)?.tile?.tier).toBe(5);
-    expect(restored.snapshot().equippedWeapons[0]?.stats.chainCount).toBe(1);
+    const weapon=restored.snapshot().equippedWeapons[0]!;
+    expect(restored.legendary.has(weapon.weaponId)).toBe(true);
+    expect(weapon.stats.displayName).toBe(evolutions[weapon.weaponId].name);
     expect(restored.field!.state.choices).toEqual(f.state.choices);
   });
   it("applies both halves of a combo kit once",()=>{

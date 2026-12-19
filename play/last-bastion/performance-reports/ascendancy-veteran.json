@@ -1,0 +1,92 @@
+[
+  {
+    "hero": "marine",
+    "runs": 1000,
+    "wins": 391,
+    "finals": 403,
+    "legendaryFinals": 397,
+    "firstLegendaryMedianWave": 9,
+    "legendaryCountHistogram": [
+      6,
+      156,
+      241,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "hero": "medic",
+    "runs": 1000,
+    "wins": 395,
+    "finals": 398,
+    "legendaryFinals": 165,
+    "firstLegendaryMedianWave": 9,
+    "legendaryCountHistogram": [
+      233,
+      111,
+      53,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "hero": "assault",
+    "runs": 1000,
+    "wins": 407,
+    "finals": 430,
+    "legendaryFinals": 423,
+    "firstLegendaryMedianWave": 9,
+    "legendaryCountHistogram": [
+      7,
+      370,
+      53,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "hero": "scout",
+    "runs": 1000,
+    "wins": 366,
+    "finals": 524,
+    "legendaryFinals": 524,
+    "firstLegendaryMedianWave": 9,
+    "legendaryCountHistogram": [
+      0,
+      41,
+      481,
+      2,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "hero": "tactician",
+    "runs": 1000,
+    "wins": 366,
+    "finals": 385,
+    "legendaryFinals": 381,
+    "firstLegendaryMedianWave": 9,
+    "legendaryCountHistogram": [
+      4,
+      161,
+      219,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

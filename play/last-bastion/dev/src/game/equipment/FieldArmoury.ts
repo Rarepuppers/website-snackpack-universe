@@ -20,16 +20,8 @@ export function family(id:WeaponId){
   if(w.explosionRadiusMetres>0)return "Explosive";
   return ({physical:"Ballistic",fire:"Thermal",cryo:"Cryo",shock:"Arc",toxic:"Bio"})[w.damageType];
 }
-export function legend(id:WeaponId){
-  const g=guns[id];
-  if(g.attackPattern==="orbit-blade")return "Wider orbit";
-  if(g.beamDamagePerSecond||g.attackPattern==="melee-sweep")return "Wide sweep";
-  if(g.explosionRadiusMetres)return "Seeking blasts";
-  if(g.chainCount)return "Chain surge";
-  if(g.attackPattern==="deployable"||g.attackPattern==="orbit")return "Rapid deployment";
-  if(g.pierceCount)return "Piercing volley";
-  return "Arc rounds";
-}
+import { evolutions } from "../content/Ascendancy";
+export function legend(id:WeaponId){return evolutions[id].name}
 export function links(ids:WeaponId[],capacity:number){
   const counts=new Map<string,number>();
   for(const id of ids){const key=family(id);counts.set(key,(counts.get(key)??0)+1)}
@@ -270,7 +262,7 @@ export class FieldArmoury {
       const active=i<rack.length;
       const canRemove=!active||count>1;
       const pair=slots.find((r,j)=>j>i&&r.tile?.weaponId===t.weaponId&&r.tile.tier===t.tier);
-      if(t.tier<5&&pair)add(group,"merge-"+i,"Merge","Fuse matching pair",()=>{
+      if(t.tier<5&&pair)add(group,"merge-"+i,"Merge",t.tier===4?"Evolve into "+legend(t.weaponId):"Fuse matching pair",()=>{
         this.invested.set(t.instanceId,cost(t)+cost(pair.tile!));t.tier++;pair.tile=null;
       });
       if(t.tier<5&&c.shop){

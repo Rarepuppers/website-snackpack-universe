@@ -1,3 +1,9 @@
+import layer3 from "./ascendancy-brood.webp";
+import layer2 from "./ascendancy-siege.webp";
+import layer1 from "./ascendancy-foundry-life.webp";
+import layer0 from "./ascendancy-colonies.webp";
+import asccontacts from "./ascendancy-contacts.webp";
+import ascfoundry from "./ascendancy-foundry.webp";
 import { CONVOY_CROSSING } from "./MapAssetManifest";
 import broodUrl from "./vanguard-brood.webp";
 import suitsUrl from "./vanguard-suits.webp";
@@ -307,6 +313,12 @@ export type GameAssetId =
   | "bastion-floor-pilot-a"
   | "bastion-floor-pilot-b"
   | "bastion-scuff-pilot"
+  | "ascendancy-foundry"
+  | "ascendancy-contacts"
+  | "ascendancy-colonies"
+  | "ascendancy-foundry-life"
+  | "ascendancy-siege"
+  | "ascendancy-brood"
   | "vanguard-brood"
   | "vanguard-suits"
   | "vanguard-bays"
@@ -569,6 +581,12 @@ export const GAME_ASSET_MANIFEST: readonly GameAssetDefinition[] = Object.freeze
   sheet("bastion-floor-pilot-a", floorPilotAUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-floor-pilot-b", floorPilotBUrl, 256, 256, 1, 0.5, 0.5, 512, 512),
   sheet("bastion-scuff-pilot", floorScuffUrl, 64, 64, 1, 0.5, 0.5, 256, 256),
+  sheet("ascendancy-foundry", ascfoundry, 256, 256, 144, .5, .5),
+  sheet("ascendancy-contacts", asccontacts, 128, 128, 432, .5, .5),
+  sheet("ascendancy-colonies", layer0, 96, 96, 384, .5, .5),
+  sheet("ascendancy-foundry-life", layer1, 96, 96, 512, .5, .5),
+  sheet("ascendancy-siege", layer2, 128, 128, 640, .5, .5),
+  sheet("ascendancy-brood", layer3, 96, 96, 512, .5, .5),
   sheet("vanguard-brood", broodUrl, 64, 64, 64, 0.5, 0.5, 256, 256),
   sheet("vanguard-suits", suitsUrl, 96, 96, 40, 0.5, 0.5, 256, 256),
   sheet("vanguard-bays", baysUrl, 96, 96, 16, 0.5, 0.5, 384, 384),

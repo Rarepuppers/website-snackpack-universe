@@ -116,6 +116,11 @@ describe("deployables", () => {
 });
 
 describe("Cybernetic Ascension auxiliary drone", () => {
+  it("pairs a rank three controller with a second drone under field rules",()=>{
+    const sim=new CombatSimulation({autoStartWaves:false,startingBuild:droneBuild(),fieldRules:true});
+    expect(sim.legendary.has("auxiliary-drone")).toBe(true);
+    expect(sim.snapshot().deployables.filter(d=>d.kind==="auxiliary-drone")).toHaveLength(2);
+  });
   it("spawns one visible snapshot entity only after the path commits", () => {
     const simulation = new CombatSimulation({ autoStartWaves: false, startingBuild: droneBuild() });
     const drones = simulation.snapshot().deployables.filter((unit) => unit.kind === "auxiliary-drone");
