@@ -203,6 +203,10 @@
     return { id: "northpole-" + (i+1), name:r[0], region:EVENTS[0].region, index:i,
       len:r[1], heat:r[3], load:load, pickup:r[4]||0, dropoffs:r[2], winter:true, orderKind:"route" };
   });
+  // Separate from the eight calendar roads and their 24-star target.
+  var WINTER_BONUS = { id: "winter-lights", name: "Little Lights Lane", region: EVENTS[0].region,
+    index: 8, seed: "winter-lights-A1", rev: 1, len: 140, heat: .38, pickup: 0,
+    load: ["present", "present", "present", "present"], dropoffs: 4, winter: true, orderKind: "bonus" };
   var WINTER_ORDERS = [
     ["Toys for Every Town","Santa",0,145,4,0,"rush"], ["Lost Sack","Tinsel",0,155,4,1,"sack"],
     ["Pudding Panic","Tinsel",3,180,5,0,"pudding"], ["Blizzard Run","Santa",6,200,6,0,"blizzard"],
@@ -223,7 +227,7 @@
       dropoffs:stops, winter:true, orderKind:"advent", door:day};
   });
   function winterDelivery(id) {
-    return WINTER_ROUTES.concat(WINTER_DOORS,WINTER_ORDERS).find(function (d) { return d.id===id; }) || null;
+    return WINTER_ROUTES.concat(WINTER_BONUS,WINTER_DOORS,WINTER_ORDERS).find(function (d) { return d.id===id; }) || null;
   }
 
   var UPGRADES = [
@@ -584,6 +588,20 @@
     return Object.assign({ region: 1, track: "fair", rev: 1, seed: road.id + "-A1", heat: 0.48, feat: 0 }, road);
   }));
   // SIDE-END
+  // One independent detour per region. Never renumber the existing side tracks.
+  [
+    { id: "bonus-bakery-eggs", region: 0, after: "bakery-3", name: "The Egg Run", light: "morning",
+      len: 115, heat: .4, load: "aaaa", shapes: [{ type: "rollers", at: 28, w: 34, n: 2, h: 1.2 }], ramps: [{ at: 78, h: .24 }] },
+    { id: "bonus-dunes-milk", seed: "bonus-dunes-milk-A5", region: 1, after: "dunes-2", name: "Milk Float", light: "golden",
+      len: 180, heat: .5, load: "aaaaa", feats: [{ type: "wind", at: 62, len: 30, power: .37 }] },
+    { id: "bonus-harbour-jetty", seed: "bonus-harbour-jetty-A7", region: 2, after: "harbour-1", name: "Jelly on the Jetty", light: "dawn",
+      len: 210, heat: .52, load: "aaaaa", feats: [{ type: "bridge", at: 55, len: 24 }, { type: "ford", at: 112, len: 22 }] },
+    { id: "bonus-frost-starfall", seed: "bonus-frost-starfall-A16", region: 3, after: "frost-1", name: "Starfall Express", light: "night",
+      len: 240, heat: .399, load: "aaaaaa", shapes: [{ type: "drop", at: 36, w: 36, h: 3 }],
+      feats: [{ type: "slick", at: 84, len: 37 }] }
+  ].forEach(function (road) {
+    SIDE_ROADS.push(Object.assign({ track: road.id, index: 2, rev: 1, seed: road.id + "-A1", feat: 0 }, road));
+  });
   var SIDE_OPEN = { back: 8, extra: 18, fair: 18 };
   var SIDE = SIDE_ROADS.map(function (s, i) {
     var region = REGIONS[s.region || 0], d = Object.assign({ region: 0, index: 1 + i % 6, pickup: 0, side: true }, s);
@@ -1857,6 +1875,7 @@
   function isOpen(id, stars) {
     var d = findDelivery(id);
     if (d && d.side) {
+      if (d.after) return (stars[d.after] || 0) > 0;
       if (regionStars(d.region, stars) < SIDE_OPEN[d.track]) return false;
       var list = sideTrack(d.track), k = list.indexOf(d);
       return k === 0 || (stars[list[k - 1].id] || 0) > 0 || (k > 1 && (stars[list[k - 2].id] || 0) > 0);
@@ -1869,7 +1888,7 @@
 
   return {
     START_FLAT: START_FLAT, STEP: STEP, BALANCE: BALANCE, REGIONS: REGIONS, ROUTES: ROUTES, DELIVERIES: DELIVERIES, UPGRADES: UPGRADES, MAX_LEVEL: MAX_LEVEL,
-    EVENTS: EVENTS, activeEvent: activeEvent, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
+    EVENTS: EVENTS, activeEvent: activeEvent, regionFor: regionFor, WINTER_ROUTES: WINTER_ROUTES, WINTER_BONUS: WINTER_BONUS, WINTER_DOORS: WINTER_DOORS, WINTER_ORDERS: WINTER_ORDERS, winterDelivery: winterDelivery,
     TRUCKS: TRUCKS, EVENT_TRUCKS: EVENT_TRUCKS, bonusCargoFor: bonusCargoFor, bonusCapFor: bonusCapFor, stopName: stopName, stopKey: stopKey, CARGO_TYPES: CARGO_TYPES, CONTRACTS: CONTRACTS, truckSpec: truckSpec, dimsFor: dimsFor, DIM: DIM, SAMPLE: SAMPLE,
     cargoSize: cargoSize, NEW_CARGO: NEW_CARGO, createGame: createGame, report: report, upgradeCost: upgradeCost, isOpen: isOpen, regionStars: regionStars,
     findDelivery: findDelivery, dailyDelivery: dailyDelivery, dailyPilot: dailyPilot, topUpRun: topUpRun, dailyRoad: dailyRoad, TEST_DRIVES: TEST_DRIVES, findTestDrive: findTestDrive, loadFor: loadFor, dailyRegion: dailyRegion, DAILY_TRUCK: DAILY_TRUCK, DAILY_POOL: DAILY_POOL, DAILY_LEVEL: DAILY_LEVEL, isFree: isFree, FREE_ROUTES: FREE_ROUTES, longHaul: longHaul, parTime: parTime, medalTimes: medalTimes,

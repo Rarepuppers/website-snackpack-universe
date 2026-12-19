@@ -233,6 +233,15 @@ function winterTopper(id) {
     shape.add(cyl(.22,.22,.06,16),"#f6efe2",m(0,.10,0));
     shape.add(cyl(.24,.24,.07,16),"#5a3622",m(0,.165,0));
     shape.add(blob(.05,1),"#f2d36b",m(.08,.215,.06));
+  } else if (id==="star_parcel") {
+    shape.add(box(.4,.31,.33),"#cb2141",m(0,.16,0));
+    shape.add(box(.43,.07,.36),"#ff5864",m(0,.32,0));
+    shape.add(box(.075,.37,.37),"#ffdf76",m(0,.19,0));
+    shape.add(box(.44,.37,.066),"#ffdf76",m(0,.19,0));
+    shape.add(sideShape(Array.from({length: 10}, (_,i) => {
+      const a = i*Math.PI/5, r = i%2 ? .074 : .16;
+      return [-Math.sin(a)*r, .47+Math.cos(a)*r];
+    }),.07),"#ffd34f");
   } else if (id==="star") {
     const star=Array.from({length:10},(_,i)=> {
       const angle=i*Math.PI/5, r=i%2?.112:.24;
@@ -918,10 +927,10 @@ function propMaterial() {
 
 const SCENERY = {
   northpole: { leaf: ["#2a6955", "#4e7f6d"], rock: "#afbfda", fence: "#eaf3ff", fills: [["pine", 24], ["rock", 7], ["snowman", 1], ["present_pile", 1], ["lamp_garland", 1]],
-    front: ["rock", "pine"], landmarks: ["big_tree", "house_b", "house_c", "igloo"], fallbackLandmarks: ["cabin"], snowTrees: true, fencing: false },
+    front: ["rock"], landmarks: ["big_tree", "house_b", "house_c", "igloo"], fallbackLandmarks: ["cabin"], snowTrees: true, fencing: false },
   bakery: { leaf: ["#5f9e3f", "#78b24a", "#e0a23f"], rock: "#a79c8e", fence: "#efe6d6", fills: [["oak", 24], ["bush", 10], ["rock", 5]], front: ["bush", "rock"], landmarks: ["cottage", "windmill"], fencing: true },
   dunes: { leaf: ["#8caf54", "#a3bd5c", "#c9bb62"], rock: "#c9a877", fence: "#c7a26e", fills: [["cactus", 12], ["hay", 7], ["rock", 7], ["bush", 5]], front: ["rock", "bush"], landmarks: ["barn", "silo"], fencing: true },
-  frost: { leaf: ["#3f6f6b", "#528782"], rock: "#a9bfd8", fence: "#7a5234", fills: [["pine", 30], ["rock", 7]], front: ["rock", "pine"], landmarks: ["cabin", "ski_lodge"], snowTrees: true, fencing: false },
+  frost: { leaf: ["#3f6f6b", "#528782"], rock: "#a9bfd8", fence: "#7a5234", fills: [["pine", 30], ["rock", 7]], front: ["rock"], landmarks: ["cabin", "ski_lodge"], snowTrees: true, fencing: false },
   chilli: { leaf: ["#3f7a3a", "#4f8a44"], rock: "#6b372c", fence: "#3a2422", fills: [["crag", 16], ["rock", 12], ["chilliPlant", 7]], front: ["rock", "chilliPlant"], landmarks: ["chilli_stall", "chilli_shrine"], fencing: false },
   harbour: { leaf: ["#3f9a5a", "#5fb46a"], rock: "#6f7780", fence: "#f4ead6", fills: [["palm", 14], ["hut", 4], ["rock", 6], ["bush", 5], ["boat", 2]], front: ["rock", "bush"], landmarks: ["cottage", "honey_shop", "lighthouse"], fencing: true },
   market: { leaf: ["#2f5a4a", "#3a6a56"], rock: "#4a4d66", fence: "#3a3550", fills: [["lamp", 10], ["stall", 6], ["townhouse", 9], ["bush", 4], ["crate_stack", 4], ["planter", 4]], front: ["bush", "rock"], landmarks: ["clock_tower"], fencing: false }
@@ -1027,6 +1036,7 @@ export class World3D {
   // ─── Sky, light, ground and scenery for one region ──────────────
   setStage(terrain, regionIndex, seed, snowy = false, blizzard = false, light = null) {
     this.clear();
+    this.porchLights = [];
     const lit = light && LIGHTS[light] ? { ...THEMES[regionIndex], ...LIGHTS[light], light } : null;
     const baseTheme = lit || THEMES[regionIndex], scenery = SCENERY[baseTheme.id], q = this.quality;
     const theme = snowy && baseTheme.id === "bakery" ? { ...baseTheme, snowy:true, grass:THEMES[3].grass,
@@ -1839,6 +1849,17 @@ export class World3D {
       scene.add(o);
       return true;
     };
+    if (game.delivery.id === "bonus-frost-starfall") {
+      for (const [i,kind] of ["house_a", "house_b", "house_c"].entries()) {
+        const x = t.zoneStart - 41 + 12*i;
+        place("winter/" + kind, x, SH.heightAt(t,x), -9);
+      }
+      if (game.delivery.festive) {
+        place("winter/big_tree", t.zoneStart, zy, -8);
+        place("winter/present_pile", t.zoneStart - 3, zy, -4);
+        place("winter/lamp_garland", t.zoneStart - 9, SH.heightAt(t,t.zoneStart - 9), -4);
+      }
+    }
     if (game.delivery.id === "dunes-12") {
       for (const offset of [-4,4]) {
         depot.add(box(.25,5,.25),"#26768a",m(t.zoneStart+offset,zy+2.5,-3.8));
@@ -1980,7 +2001,16 @@ export class World3D {
         if (home) {
           const box3 = new THREE.Box3().setFromObject(home);
           home.position.set(f.x, y, -2.4 - box3.max.z);
-          home.traverse((c) => { if (c.isMesh) c.castShadow = this.quality.shadows; });
+          home.traverse((c) => {
+            if (!c.isMesh) return;
+            c.castShadow = this.quality.shadows;
+            if (c.material.name !== "glow") return;
+            // The asset cache shares materials across houses. Each porch lights independently.
+            c.material = c.material.clone();
+            c.material.color.set("#354365");
+            c.material.emissive.set(0);
+            this.porchLights.push({ stop: f, material: c.material });
+          });
           this.scene.add(home);
           // A short candy fence either side of the garden (a road-long fence cost 30k triangles).
           [-1, 1].forEach((side) => {
@@ -1993,6 +2023,14 @@ export class World3D {
           const house = winterBuilding(false,this.quality.shadows);
           house.position.set(f.x,y,z); this.scene.add(house);
         }
+        // A ribboned parcel marks the near edge of the stopping zone, even with sound off.
+        const sx = f.x0, sy = SH.heightAt(t,sx) + 2;
+        post(sx,2,"#663634",-2.8);
+        glow.add(box(1.42,1.42,.1),"#fff2c4",m(sx,sy,-2.8));
+        glow.add(box(1.25,1.25,.1),"#162752",m(sx,sy,-2.72));
+        glow.add(box(.92,.78,.1),"#eb2844",m(sx,sy-.05,-2.64));
+        glow.add(box(.17,.94,.1),"#ffd968",m(sx,sy,-2.56));
+        glow.add(box(1,.14,.1),"#ffd968",m(sx,sy+.15,-2.48));
         strip(glow, f.x0, f.x1, "#74d5a5", .045, 4.5);
         kit.add(roundedSlab(1.72,.055,3.55,.02),"#815444",m(f.x,y+.06,0));
         kit.add(box(.12,.065,3.9),"#ffc857",m(f.x,y+.08,0));
@@ -2744,6 +2782,13 @@ export class World3D {
     this.updateCamera(game, 1 - Math.exp(-dt * 4.2));
     this.shake = Math.max(0, this.shake - dt * 1.2);
 
+    for (const light of this.porchLights) {
+      if (!light.stop.done || light.lit) continue;
+      light.lit = true;
+      light.material.color.set("#fff6bc");
+      light.material.emissive.set("#ffab37");
+      light.material.emissiveIntensity = 1.8;
+    }
     const pp = this.pose(game.truck), p = pp, angle = pp.a;
     this.sun.position.set(p.x - 16, p.y + 26, 20);
     this.sun.target.position.set(p.x + 3, p.y, 0);

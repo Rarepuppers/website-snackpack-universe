@@ -128,14 +128,13 @@ const STORE_NAME = appleDevice ? "the App Store" : "Google Play";
 // a WebView that has ReactNativeWebView, so either check alone keeps this out of them.
 const webTrial = !nativeApp && location.protocol !== "file:" && !fullWeb && !save.pro;
 const TRIAL_LEVEL = 3, TRIAL_START = "bakery-3";
-// The web offers the Crew as "coming soon" until the apps ship it (1.2).
-const CREW_IN_APPS = false;
-const releasedTruckCount = SH.TRUCKS.filter((t) => t.id !== "rooute").length;
+const CREW_IN_APPS = true;
+const releasedTruckCount = SH.TRUCKS.length;
 if (webTrial && !save.gifts.webTrial) {
   SH.UPGRADES.forEach((u) => { save.upgrades[u.id] = Math.max(save.upgrades[u.id] || 0, TRIAL_LEVEL); });
   save.gifts = Object.assign({}, save.gifts, { webTrial: true, straps: true });
 }
-const roadOpen = (d) => (webTrial && ((!d.region && d.side) || SH.isFree(d.id))) || SH.isOpen(d.id, save.stars);
+const roadOpen = (d) => (webTrial && ((!d.region && d.side && !d.after) || SH.isFree(d.id))) || SH.isOpen(d.id, save.stars);
 // A computer can't install either one directly, so it gets both links.
 function storeLinks(primary = true) {
   const phone = appleDevice || /Android/.test(navigator.userAgent);
@@ -158,7 +157,7 @@ const regionOpen = (r) => !regionPaid(r) && regionReached(r);
 const regionFull = (r) => regionOpen(r) && !(r > 0 && paywalled());
 const maxRegion = () => { let m = 0; SH.REGIONS.forEach((_, r) => { if (regionOpen(r)) m = r; }); return m; };
 const canDrive = (d) => !!d && !routePaid(d) && roadOpen(d);
-const routeTitle = (d) => `${d.side ? d.track === "back" ? "Back Roads" : "Extra Mile" : SH.REGIONS[d.region].name + " " + (d.index + 1)} · ${d.name}`;
+const routeTitle = (d) => `${d.after ? "Bonus road" : d.side ? d.track === "back" ? "Back Roads" : "Extra Mile" : SH.REGIONS[d.region].name + " " + (d.index + 1)} · ${d.name}`;
 const starsText = (n) => `${n} ${n === 1 ? "star" : "stars"}`;
 const regionRoads = (region) => SH.DELIVERIES.filter((d) => d.region === region);
 const regionRequirement = (region) => region > 0 ? Math.max(0, SH.BALANCE.regionStars - regionStars(region - 1)) : 0;
@@ -249,6 +248,9 @@ const GOALS = [
   { id: "stacked", icon: "🗼", name: "Stacked High", desc: "Deliver 25 bonus loads from Hold for more.", coins: 80, test: () => (save.stats.bonusLoads || 0) >= 25 },
   { id: "deeppark", icon: "🅿️", name: "Tight Squeeze", desc: "Park in the deep spot 10 times.", coins: 80, test: () => (save.stats.deepParks || 0) >= 10 },
   { id: "crumbs", icon: "✨", name: "Golden Crumbs", desc: "Win 10 golden crumbs: three stars, gold and the challenge in one run.", coins: 200, test: () => Object.keys(save.crumb || {}).length >= 10 },
+  { id: "softlanding", icon: "🥚", name: "Soft Landing", desc: "Deliver all four eggs on The Egg Run.", coins: 50, test: () => save.stars["bonus-bakery-eggs"] === 3 },
+  { id: "detours", icon: "🗺", name: "Three Detours", desc: "Finish the bonus roads in Dairy Dunes, Honey Harbour and Frosty Pass.", coins: 100,
+    test: () => ["bonus-dunes-milk", "bonus-harbour-jetty", "bonus-frost-starfall"].every((id) => save.stars[id]) },
   { id: "nightbaker", icon: "🌙", name: "Night Baker", desc: "Finish all six Back Roads. Unlocks the Moon Pie roof topper.", coins: 120, test: () => SH.sideTrack("back").every((d) => save.stars[d.id] > 0) },
   { id: "done", icon: "🏆", name: "Haulage Legend", desc: "Finish every route.", coins: 300, test: () => SH.DELIVERIES.every((d) => save.stars[d.id] > 0) }
 ];
@@ -926,6 +928,8 @@ function stepGhost() {
 function startDelivery(delivery) {
   if (!delivery) return;
   const event=currentEvent();
+  if (delivery.after && !roadOpen(delivery)) return toMenu("routes");
+  if (delivery.id === "bonus-frost-starfall") delivery = { ...delivery, festive: !!event };
   if (delivery.winter) {
     const canonical=SH.winterDelivery(delivery.id);
     if (!event || !canStartWinter(event,seasonProgress(save,event.key),canonical,sleighOwned())) return toMenu(event ? "winter" : "home");
@@ -1385,7 +1389,8 @@ function finishWinterRun(report, delivery) {
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Delivery details">
     <h2>${done ? "Present round complete" : "Delivery failed"}</h2>
     <div class="stars" aria-label="${report.stars} stars">${"★".repeat(report.stars)}${"☆".repeat(3-report.stars)}</div>
-    <p>${report.kept} of ${report.total} homes visited · ${coins} coins</p>
+    <p>${report.kept} of ${report.total} presents delivered · ${coins} coins</p>
+    ${done && report.kept < report.total ? "<p>Brake before the parcel sign and wait for the window to light up.</p>" : ""}
     ${reason ? `<p>${esc(reason)}</p>` : ""}
     ${rewards.map((reward)=>`<div class="unlocked">${esc(reward)}</div>`).join("")}
     ${pair ? `<p class="nextbest">${pair.name} · ${esc(pair.line)}</p>` : ""}
@@ -1505,7 +1510,7 @@ function resultAction(context) {
   if (d.side) {
     const next = following(d);
     if (canDrive(next)) return { kind: "drive", label: "Next delivery", detail: routeTitle(next), road: next };
-    const track = d.track === "back" ? "Back Roads" : "Extra Mile";
+    const track = d.after ? "Bonus road" : d.track === "back" ? "Back Roads" : "Extra Mile";
     return { kind: "side", label: `View ${track}`, detail: `See your stars on ${track}`, region: d.region, focus: d };
   }
   if (!isCareer(d)) return null;
@@ -2222,6 +2227,7 @@ function routesScreen() {
     <p class="career-summary"><b>${esc(region.name)}</b> · ${esc(careerProgress(state.regionTab))}</p>
     ${gate && !webTrial ? `<p class="sub">${esc(gate)}</p>` : ""}<p class="sub">${esc(region.blurb)} One star clears a road. ${webTrial ? "Every free road is open in this web trial." : "Clear either of the two previous roads to open a locked road."}</p><div class="routes">${cells}</div>
     ${postcard ? `<figure class="region-postcard"><img src="${postcard}" alt=""><figcaption>${esc(region.name)} postcard · all ${routes.length * 3} stars</figcaption></figure>` : ""}
+    ${bonusSection(state.regionTab)}
     ${state.regionTab === 0 ? sideSection("back", "Back Roads", "Six free country roads at different times of day, for Old Crust the miller. Ducks, hay and a seesaw bridge.") : ""}
     ${state.regionTab === 0 ? sideSection("extra", "The Extra Mile: the Village Fair", "Four more roads to the harvest fair, with baguettes and the windmill's sails. These stars count in your total, not towards new regions.") : ""}
     ${state.regionTab === 1 ? sideSection("fair", "The Extra Mile · Cheese Fair", "Bring Brie Fromage’s wheels through the dunes. Ease off before the flat tops.") : ""}
@@ -2261,7 +2267,7 @@ function routeSheet(d, trigger) {
   sheet.innerHTML = `<div class="delivery-details" tabindex="0" role="region" aria-label="Route details"><h2>${esc(d.name || "")}</h2>
     <p class="career-result">${save.stars[d.id] ? `Best · ${starsText(save.stars[d.id])} of 3` : "Ready to drive"}</p>
     <p class="sub">${esc(starGuide(d.dropoffs || d.load.length, d.dropoffs))}</p>
-    <p class="sub">For ${esc(SH.CUSTOMERS[d.track === "fair" ? 7 : d.side ? 6 : d.region].name)} · ${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
+    <p class="sub">For ${esc(SH.CUSTOMERS[d.track === "fair" ? 7 : d.side && !d.after ? 6 : d.region].name)} · ${p.len} m${ahead.length ? ". Ahead: " + ahead.join(", ") : ""}.</p>
     <div class="loads" aria-label="${p.load.length} loads">${loads}${p.pickup ? `<small> last ${p.pickup} at the pickup stop</small>` : ""}</div>
     ${ROUTE_TIPS[d.id] ? `<p>${esc(ROUTE_TIPS[d.id])}</p>` : ""}
     ${p.pickup && !d.long && !d.dropoffs ? `<p class="sub">${ico("cargo_" + SH.bonusCargoFor(d), CARGO_EMOJI[SH.bonusCargoFor(d)] || "📦")} ${esc(SH.stopName(d))}: up to ${SH.bonusCapFor(d)} bonus loads</p>` : ""}
@@ -2277,6 +2283,20 @@ function routeSheet(d, trigger) {
 
 // Back Roads and the Extra Mile: free side tracks on the Bakery Hills tab. Their stars
 // count in the total, never towards opening regions.
+function bonusSection(region) {
+  const d = SH.SIDE.find((road) => road.after && road.region === region);
+  if (!d) return "";
+  const prerequisite = SH.findDelivery(d.after);
+  const tip = ["Ease off before the ramp to protect all four eggs.", "Watch the windsock above the dune.",
+    "Keep the jelly steady over the bridge and through the ford.", "Brake before the ice and climb to the lookout."][region];
+  const paid = routePaid(d), open = roadOpen(d);
+  const status = [paid && "Full Game", !open && "Finish " + prerequisite.name].filter(Boolean).join(" · ");
+  return `<h3 class="small">Bonus road</h3><p class="sub">${tip}</p><div class="routes">
+    <button class="route${paid ? " paid" : ""}" ${paid ? 'data-unlock="routes"' : `data-go="${d.id}"`} ${paid || open ? "" : "disabled"}>
+      <b>+</b><i class="rname">${esc(d.name)}</i><strong class="route-status">${esc(status || "Ready")}</strong>
+      <small>${starsText(save.stars[d.id] || 0)}</small></button></div>`;
+}
+
 function sideSection(track, title, blurb) {
   const list = SH.sideTrack(track);
   if (!list.length) return "";
@@ -2316,6 +2336,9 @@ function winterScreen() {
     ${artUrl("region_northpole") ? `<div class="banner winter-banner" style="background-image:url('${artUrl("region_northpole")}')"><span>${["present","sack","pudding"].map((k) => ico("cargo_" + k)).join("")}${ico("truck_sleigh")}</span></div>` : ""}
     <div class="winter-heading"><h3>North Pole</h3><p>Stop on each doormat to deliver a load, then return to the depot.</p><small>${seasonStars(progress)} of 24 North Pole stars</small></div>
     <div class="routes">${routes}</div>
+    <h3 class="small">Free bonus road</h3>
+    <p class="sub">${save.winterRewards.star_parcel ? "Star Parcel unlocked · Equip it in the Garage." : "Light all four houses in one run to earn the Star Parcel roof topper."}</p>
+    <div class="routes">${tile(SH.WINTER_BONUS, SH.WINTER_BONUS.name, "4 porches", progress.lights || 0)}</div>
     <h3 class="small">${ico("advent")} Advent calendar</h3><p class="sub">Missed days stay open through 6 January.</p>
     <div class="winter-doors${artUrl("advent_bg") ? " with-art" : ""}"${artUrl("advent_bg") ? ` style="background-image:url('${artUrl("advent_bg")}')"` : ""}>${doors}</div>
     <h3 class="small">Workshop Orders</h3>${orders}

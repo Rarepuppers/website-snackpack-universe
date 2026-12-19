@@ -27,7 +27,7 @@ for (const rig of a.harness.rigs) {
 const ghost = b.harness.rigs[0], rest = ghost.live.array.slice();
 const v = new Vector3();
 let min = Infinity, count = 0;
-for (const delivery of SH.WINTER_ROUTES) {
+for (const delivery of SH.WINTER_ROUTES.concat(SH.WINTER_BONUS)) {
   const game = SH.createGame({ delivery, truck: "sleigh", upgrades: SH.rivalUpgrades(4) });
   for (let tick = 0; tick < 12000 && game.status === "driving"; tick++) {
     game.step(SH.botInput(game, 11));
@@ -52,7 +52,7 @@ assert.ok(count > 10000 && min >= 0, 'Minimum hoof clearance ' + min);
 assert.deepEqual(ghost.live.array, rest);
 assert.deepEqual(ghost.rest.array, rest);
 assert.notDeepEqual(a.harness.rigs[0].live.array, rest);
-console.log("Eight sleigh routes,", count, "hoof samples. Minimum clearance:", min);
+console.log("Nine sleigh routes,", count, "hoof samples. Minimum clearance:", min);
 
 // Reduced motion keeps the terrain correction and stills the gait. No idle
 // or ear movement should accumulate across frames with the same pose.

@@ -7,9 +7,9 @@ export const WINTER_PAINTS = [
   { id: "northern-lights", name: "Northern Lights", colors: ["#5938a1","#5be3a6"] },
   { id: "gold-runner", name: "Gold Runner", colors: ["#b72332","#ffd464"] }
 ];
-export const WINTER_TOPPERS = [["santa_hat","Santa hat"],["antlers","Antlers"],["star","Gold star"]];
+export const WINTER_TOPPERS = [["santa_hat","Santa hat"],["antlers","Antlers"],["star","Gold star"],["star_parcel","Star Parcel"]];
 const REWARD_NAMES = {
-  sleigh: "Jingle Sleigh", santa_hat: "Santa hat", antlers: "Antlers", star: "Gold star",
+  star_parcel: "Star Parcel", sleigh: "Jingle Sleigh", santa_hat: "Santa hat", antlers: "Antlers", star: "Gold star",
   tree: "Depot tree", lights: "Depot lights", wreath: "Depot wreath", snowman: "Depot snowman",
   ...Object.fromEntries(WINTER_PAINTS.map(p => [p.id,p.name]))
 };
@@ -39,6 +39,7 @@ export function seasonStars(progress) {
 
 export function canStartWinter(event, progress, delivery, ownedSleigh) {
   if (!event || !delivery) return false;
+  if (delivery.orderKind === "bonus") return true;
   if (delivery.orderKind === "advent") return delivery.door <= event.openDoors;
   if (delivery.orderKind === "route") return delivery.index !== 7 || event.openDoors === 24;
   return (!delivery.truck || ownedSleigh) && seasonStars(progress) >= delivery.requiredStars;
@@ -79,6 +80,9 @@ export function finishWinter(save, key, delivery, report, masteryLevel) {
         else { coins += 25; rewards.push("Advent bonus +25 coins"); }
       }
       progress.doors[delivery.door] = Math.max(old,report.stars);
+    } else if (delivery.orderKind === "bonus") {
+      progress.lights = Math.max(progress.lights || 0, report.stars);
+      if (report.kept === delivery.dropoffs) award("star_parcel");
     } else if (delivery.orderKind === "route") {
       progress.routes[delivery.id] = Math.max(progress.routes[delivery.id]||0,report.stars);
     } else if (report.stars >= 2) {
