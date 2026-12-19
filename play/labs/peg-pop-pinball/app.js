@@ -62,6 +62,7 @@ function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = 0;
   const json = JSON.stringify(save);
+  if (host?.review) return;
   if (host) host.send('save', json);
   else try { localStorage.setItem(SAVE_KEY, json); } catch { /* private mode */ }
 }
@@ -82,7 +83,8 @@ setHaptics(save.settings.haptics);
 // ---------------------------------------------------------------------------
 
 let fullGame = !host || host.fullGame === true;
-const ALL = qs.has('all');
+// The native host starts an isolated review WebView after code verification.
+const ALL = host ? host.review === true : qs.has('all');
 const starsOf = (id) => save.stages[id]?.stars || 0;
 const totalStars = () => STAGES.reduce((n, s) => n + starsOf(s.id), 0);
 const worldById = (id) => WORLDS.find((w) => w.id === id);
@@ -195,7 +197,7 @@ function renderHome() {
   const endlessOpen = ALL || fullGame;
   $('go-endless').classList.toggle('locked', !endlessOpen);
   $('endless-sub').textContent = endlessOpen ? (save.endlessBest ? `Best ${save.endlessBest.toLocaleString()}` : 'Clear boards for a high score') : 'Full Game';
-  $('go-full').hidden = !host || fullGame;
+  $('go-full').hidden = !host || fullGame || ALL;
   if ($('web-foot')) $('web-foot').hidden = !!host; // the app build removes it
 }
 
