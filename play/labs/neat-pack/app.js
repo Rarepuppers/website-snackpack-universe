@@ -27,7 +27,7 @@ const ui = Object.fromEntries(['title','tip','goals','undo','turn','hint','peek'
   'restart','remaining','cancel','sound','complete','rating','completion-title','completion-message','continue',
   'tip-item','incoming','dispatch','unload','parking','bays','series','host-portrait','hub','hub-panel',
   'world-map','daily','theme','keepsake',
-  'full-game','restore-game','privacy','finale-offer','hub-play','hub-shelf',
+  'full-game','settings-offer','more-games','restore-game','privacy','finale-offer','hub-play','hub-shelf',
   'piece-name','piece-pose','piece-grid','place','cell-controls','help','help-panel',
   'move-packed','return-to-tray','move-panel','packed-pieces','reset-panel','reset-confirm',
   'context-tip','defer','resume-deferred','daily-archive','replay-boards','free-pack','finish-free',
@@ -496,12 +496,12 @@ async function start() {
 
   const premium = (level) => level.fullGame===true || level===secretLevel || (story.includes(level) && level.world>1 && level.id!=='w2-01');
   const allowed = (level) => !native || native.fullGame || !premium(level);
-  function offer(restore = false) {
-    if (!native) return;
+  function offer(place, restore = false) {
+    if (!native || (!restore && native.fullGame)) return;
     cancelGesture();
     const worlds = Object.values(phases).slice(1).map(({name}) => name);
     const count = story.filter(premium).length;
-    native.send(restore ? 'restore' : 'billing',{ worlds,count,bigCount });
+    native.send(restore ? 'restore' : 'billing',{ worlds,count,bigCount,place });
   }
 
   const optionAt = (number) => selectLevel.querySelector(`option[value="${number}"]`);
@@ -512,9 +512,11 @@ async function start() {
       if (option) option.textContent = `${levelLabel(level)}${allowed(level) ? '' : ' · Full Game'}`;
     }
     ui['full-game'].hidden = !native || native.fullGame;
+    ui['settings-offer'].hidden = !native || native.fullGame;
+    ui['more-games'].hidden = !native;
     ui['restore-game'].hidden = !native;
     ui.privacy.hidden = !native;
-    ui['finale-offer'].hidden = !native || native.fullGame || !['w1-20','w2-01'].includes(state?.level?.id);
+    ui['finale-offer'].hidden = !native || native.fullGame || state?.level?.id!=='w2-01';
   }
 
   function nextIndex(delta) {
@@ -904,11 +906,12 @@ async function start() {
         `${earnedNote.name} added to My Cozy Shelf. ${earnedNote.note}`;
     }
     const next = nextIndex(1);
+    const freeSample = native && !native.fullGame && state.level.id==='w1-20';
     const stackingNext = next!==null && levels[next].id==='w1-16';
     const daily = Boolean(state.level.date);
     ui['practise-next'].hidden = !stackingNext;
     ui['replay-result'].hidden = (next===null && !daily && !side) || stackingNext;
-    ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : daily ? 'Daily archive' : next===null && side ? 'Back to '+side.name : next===null ? 'Replay this box' :
+    ui.continue.textContent = shelfReturn?.id===state.level.id ? 'Back to my shelf' : freeSample ? 'Next · Free fridge puzzle' : daily ? 'Daily archive' : next===null && side ? 'Back to '+side.name : next===null ? 'Replay this box' :
       `Next · ${levels[next].title}`;
     camera.overview();
     ui.complete.hidden = false;
@@ -920,7 +923,7 @@ async function start() {
   function loadLevel(number, restart = false, prompt = true) {
     const target = Math.max(0,Math.min(levels.length-1,number));
     if (!allowed(levels[target])) {
-      if (prompt) offer();
+      if (prompt) offer('locked-box');
       if (state) {
         selectLevel.value = String(index);
         return;
@@ -1511,6 +1514,7 @@ async function start() {
       archive.scrollIntoView({block:'start'});
       archive.querySelector('summary').focus({preventScroll:true});
     }
+    else if (native && !native.fullGame && state.level.id==='w1-20') loadLevel(story.findIndex(level=>level.id==='w2-01'));
     else if (collectionOf(state.level) && nextIndex(1)===null) openHome();
     else loadLevel(nextIndex(1) ?? index,nextIndex(1)===null);
   });
@@ -1616,7 +1620,7 @@ async function start() {
       const button = event.target.closest('[data-level-index]');
       if (!button) return;
       const target = levels[Number(button.dataset.levelIndex)];
-      if (!allowed(target)) { offer(); return; }
+      if (!allowed(target)) { offer('locked-box'); return; }
       homeScroll = homeScrollArea.scrollTop;
       ui['hub-panel'].close();
       favoriteReturn = list===ui['favorites-list'] ? levels[Number(button.dataset.levelIndex)]?.id : null;
@@ -1708,9 +1712,14 @@ async function start() {
     loadLevel(deferred);
   });
   ui.theme.addEventListener('change', () => setTheme(ui.theme.value,true));
-  ui['full-game'].addEventListener('click',() => offer());
-  ui['finale-offer'].addEventListener('click',() => offer());
-  ui['restore-game'].addEventListener('click',() => offer(true));
+  ui['full-game'].addEventListener('click',() => offer('menu'));
+  ui['finale-offer'].addEventListener('click',() => offer('finale'));
+  ui['settings-offer'].addEventListener('click',() => offer('settings'));
+  ui['restore-game'].addEventListener('click',() => offer('settings',true));
+  ui['more-games'].addEventListener('click',event => {
+    const game = event.target.closest('[data-game]');
+    if (game) native?.send('more-game',game.dataset.game);
+  });
   ui.privacy.addEventListener('click',() => native?.send('privacy'));
   ui.keepsake.addEventListener('click', () => {
     const secret = ui.keepsake.dataset.secret;
