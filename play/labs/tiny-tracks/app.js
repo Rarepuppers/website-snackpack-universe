@@ -18,6 +18,7 @@ const save = (() => {
 })();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 sfx.setEnabled(save.sound);
+sfx.setMusic(save.music !== false);
 
 const view = new Diorama($('view'));
 view.onSplash = () => sfx.splash();
@@ -54,15 +55,21 @@ function resetCamera() {
 function showOptions() {
   $('sound').innerHTML = icon(save.sound?'sound':'mute')+'<span>Sound</span><b>'+(save.sound?'On':'Off')+'</b>';
   $('sound').setAttribute('aria-pressed',save.sound);
+  const music = save.music !== false;
+  $('music').innerHTML = icon(music?'sound':'mute')+'<span>Music</span><b>'+(music?'On':'Off')+'</b>';
+  $('music').setAttribute('aria-pressed',music);
+  $('music').disabled = !save.sound;
   const follow = !motion.matches && save.follow!==false;
   $('follow').innerHTML = icon('play')+'<span>Follow train</span><b>'+(follow?'On':'Off')+'</b>';
   $('follow').setAttribute('aria-pressed',follow);
   $('follow').disabled = motion.matches;
   $('motion-note').hidden = !motion.matches;
   $('reset-view').hidden = !$('levels').hidden;
+  sfx.hold(true);
   if (!$('settings').open) $('settings').showModal();
 }
 $('options').onclick = $('map-settings').onclick = showOptions;
+$('settings').addEventListener('close', () => sfx.hold(false));
 $('done').onclick = () => $('settings').close();
 $('reset-view').onclick = () => {resetCamera();$('settings').close();};
 $('overview').onclick = resetCamera;
@@ -99,6 +106,7 @@ function earned() {
   return rewards(totalStars(),S.index);
 }
 function loadLevel(i) {
+  sfx.setRunning(false);
   S.index = i; S.def = LEVELS[i]; S.L = TT.parseLevel(S.def);
   S.layout = Object.assign({}, save.layouts[S.def.id] || {});
   // Drop saved pieces that no longer fit (levels can change during the prototype).
@@ -186,6 +194,7 @@ function nudgeTray(p) {
 function resetRunState() {
   if (!S.running && !S.finished) return;
   S.running = false; S.finished = false; S.run = null;
+  sfx.setRunning(false);
   view.clearFx(); view.derailed = null; view.placeTrainAtStart();
   runControls(false);
   $('go').classList.remove('pulled'); $('go-label').textContent = 'Go!';
@@ -212,7 +221,7 @@ function rotate(x, y) {
   const r = (pc.r + 1) % TT.PIECES[pc.p].rots.length;
   if (!TT.allowed(c,pc.p,r)) { toast('This crossing lines up with the two banks.'); return; }
   pc.r = r;
-  view.setLayout(S.layout); sfx.clack(0.85); buzz(6); refresh();
+  view.setLayout(S.layout); sfx.turn(); buzz(6); refresh();
 }
 function removeAt(x, y) {
   const k = TT.key(x, y);
@@ -345,6 +354,11 @@ $('hint').addEventListener('click', () => {
   }
   toast('Your track matches the best route. Pull the lever!');
 });
+$('music').addEventListener('click', () => {
+  save.music = save.music === false;
+  sfx.setMusic(save.music); persist(); showOptions();
+  if (save.music) sfx.unlock();
+});
 $('sound').addEventListener('click', () => {
   save.sound = !save.sound; sfx.setEnabled(save.sound); persist();
   showOptions();
@@ -372,7 +386,8 @@ function go() {
   view.setPreview(null); view.setHint(null);
   $('order').classList.add('tucked');
   $('go').classList.add('pulled'); $('go').classList.remove('ready'); $('go-label').textContent = 'Stop';
-  sfx.bell(); setTimeout(() => sfx.whistle(), 350); buzz(20);
+  sfx.setRunning(true);
+  sfx.bell(); buzz(20);
 }
 function wagonForces(frame) {
   const cargo = TT.CARGO[S.L.cargo], out = [];
@@ -385,33 +400,43 @@ function wagonForces(frame) {
 }
 function stepRun(dt) {
   const r = S.run, frames = r.frames;
+  const before = S.playT;
   S.playT += dt;
+  if (before < .35 && S.playT >= .35) sfx.whistle();
   const i = Math.min(frames.length - 1, Math.floor(S.playT / TT.DT));
   const f = frames[i];
-  view.poseTrain(r.path, f.s, f.v, null, wagonForces(f));
+  const forces = wagonForces(f);
+  view.poseTrain(r.path, f.s, f.v, null, forces);
+  const engine = TT.sampleAt(r.path, f.s);
+  const cell = TT.cell(S.L, Math.round(engine.x), Math.round(engine.z));
+  sfx.motion(f.v * (S.fast ? 2 : 1), cell?.t === 'water', !!engine.air,
+    forces.some((force,j) => f.loads[j] > 0 && force > .73));
   if (S.follow) view.followRun(S.playT,dt);
   view.showLoads(f.loads);
   S.chuffT -= dt;
   if (S.chuffT <= 0 && view.engine.visible) { S.chuffT = 0.42 / Math.max(0.6, f.v); sfx.chuff(f.v); view.puff(Math.min(1, f.v / 2.4)); }
   while (S.evIndex < r.events.length && r.events[S.evIndex].t <= S.playT) {
     const ev = r.events[S.evIndex++];
-    if (ev.kind === 'spill') { view.spill(ev, S.L.cargo, S.L); view.mark(ev.x, ev.y, ev.z, '#ffb020'); buzz(25); }
-    else if (ev.kind === 'pickup') { sfx.clack(1.4); setTimeout(() => sfx.clack(1.6), 90); }
+    if (ev.kind === 'spill') {
+      sfx.spill(ev.why === 'jolt' && ['honey','pottery'].includes(S.L.cargo));
+      view.spill(ev, S.L.cargo, S.L); view.mark(ev.x, ev.y, ev.z, '#ffb020'); buzz(25);
+    }
+    else if (ev.kind === 'pickup') { sfx.clack(1.4); setTimeout(() => { if (S.run === r) sfx.clack(1.6); }, 90); }
     else if (ev.kind === 'derail') {
-      if (ev.why === 'tipped') view.derail(ev);
-      else view.derail(ev);
+      sfx.bump(); view.derail(ev);
       view.mark(ev.x, ev.y, ev.z, '#ff5a4a'); buzz(60);
     }
   }
   if (i >= frames.length - 1 && S.evIndex >= r.events.length) finish();
 }
 function finish() {
+  sfx.setRunning(false);
   S.running = false; S.finished = true;
   const r = S.run, L = S.L;
   const prev = save.stars[S.def.id] || 0;
   const delay = r.ok ? 500 : 1400;
   if (r.ok) { sfx.win(r.stars.count); save.stars[S.def.id] = Math.max(prev, r.stars.count); persist(); renderGoal(); }
-  else setTimeout(() => sfx.fail(), 600);
+  else setTimeout(() => { if (S.run === r) sfx.fail(); }, 600);
   runControls(false);
   $('go').setAttribute('aria-label','Reset train');
   $('go-label').textContent = 'Reset';
@@ -469,7 +494,15 @@ function showResult(r, reward) {
   }
   const stars = [...$('res-stars').children];
   stars.forEach(s => s.classList.remove('show', 'on'));
-  stars.forEach((s, i) => { if (r.ok && i < r.stars.count) s.classList.add('on'); setTimeout(() => s.classList.add('show'), 120 + i * 180); });
+  stars.forEach((s, i) => {
+    const earned = r.ok && i < r.stars.count;
+    if (earned) s.classList.add('on');
+    setTimeout(() => {
+      if (S.run !== r) return;
+      s.classList.add('show');
+      if (earned) sfx.stamp(i);
+    }, 120 + i * 180);
+  });
   const lost = r.events.some(e=>e.kind==='spill');
   const stamp = !r.ok ? 'Off the rails' : r.stars.intact ? 'Every crate home!' : lost ? 'Splash!' : 'At the dock';
   $('stamp').innerHTML = icon(r.ok && r.stars.intact?'star':!r.ok?'retry':'B')+stamp;
