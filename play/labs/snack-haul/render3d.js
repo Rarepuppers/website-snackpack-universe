@@ -5,6 +5,8 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { assetResources, model, instanceGeometry, instanceGlow, hasModel, texture } from "./assets.js";
 
+import { rigTeam, paceTeam } from "./reindeer.js";
+
 const SH = window.SnackHaul;
 // buildRoute keeps the truck in a local called "model", so it reaches the loader by this name.
 const authoredModel = model;
@@ -211,14 +213,6 @@ function hitchTeam(spec, quality) {
   team.position.set(spec.hitchX,spec.hitchY,0);
   team.traverse((o) => { if (o.isMesh) o.castShadow=quality.shadows; });
   return team;
-}
-
-function paceTeam(truck, speed, dt, reduceMotion) {
-  if (!truck.team || reduceMotion) return;
-  truck.gait += Math.abs(speed)*dt*3.4;
-  truck.deer.forEach((deer,i) => {
-    deer.rotation.z = Math.sin(truck.gait + i*Math.PI)*Math.min(.15,Math.abs(speed)*.025);
-  });
 }
 
 function winterTopper(id) {
@@ -461,7 +455,7 @@ function buildTruck(spec, rail, quality, look = {}, driving = false) {
     });
     return g;
   });
-  return { root, wheels, brakes, driver, team, tailgate, gait: 0, deer: team ? ["deer_a","deer_b"].map((id)=>team.getObjectByName(id)).filter(Boolean) : [] };
+  return { root, wheels, brakes, driver, team, tailgate, harness: team ? rigTeam(team) : null };
 }
 
 function syncTailgate(scene, model, game, z, reduceMotion) {
@@ -1782,6 +1776,7 @@ export class World3D {
     this.cargo = game.cargo.map((c) => { const g = buildCargo(c.type, q, c.id); scene.add(g); return { info: c, group: g, age: 0, wob: 0 }; });
     // Soft contact shadow under the truck on every tier; on Low it is the only shadow.
     this.truckBlob = contactBlob(scene);
+    if (model.harness) for (const rig of model.harness.rigs) rig.shadow = contactBlob(scene);
 
     // Coins
     const coin = new Kit();
@@ -2273,6 +2268,9 @@ export class World3D {
     this.truckModel = model;
     this.showcasing = true;
     this.showPos = new THREE.Vector3(50, y, 0);
+    this.parkedTeam = model.harness ? {
+      terrain: { pts }, speed: () => 0, grounded: () => true, pose: { x: 50, y, a: 0 }
+    } : null;
     d.load = null;
   }
   // ─── The player's depot, behind the parked truck on the home screen ─
@@ -2363,6 +2361,7 @@ export class World3D {
 
   frameShowcase(dt) {
     this.time += dt;
+    if (this.parkedTeam) paceTeam(this.truckModel, this.parkedTeam, this.parkedTeam.pose, dt, this.reduceMotion, null);
     // The truck sits clear of whatever the menu covers.
     const p = this.showPos, a = this.reduceMotion ? 0.5 : 0.5 + Math.sin(this.time * 0.22) * 0.34;
     const wide = this.camera.aspect > 1.2, panel = this.showView !== "home";
@@ -2450,6 +2449,7 @@ export class World3D {
       const gp = this.pose(gg.truck);
       gm.root.position.set(gp.x, gp.y, GHOST_Z);
       gm.root.rotation.z = gp.a;
+      paceTeam(gm, gg, gp, dt, this.reduceMotion, null);
       syncTailgate(this.scene, gm, gg, GHOST_Z, this.reduceMotion);
       if (gm.tag) gm.tag.position.set(gp.x, gp.y + 2.5, GHOST_Z);
       gg.wheels.forEach((w, i) => { const wp = this.pose(w); gm.wheels[i].position.set(wp.x, wp.y, GHOST_Z); gm.wheels[i].rotation.z = wp.a; });
@@ -2472,7 +2472,7 @@ export class World3D {
       if (kind === "creamery") actor.rotation.z = -u * Math.PI * 2;
     }
     syncTailgate(this.scene, model, game, 0, this.reduceMotion);
-    paceTeam(model,game.speed(),dt,this.reduceMotion);
+    paceTeam(model, game, p, dt, this.reduceMotion, this);
     game.wheels.forEach((w, i) => {
       const wp = this.pose(w), g = model.wheels[i];
       g.position.set(wp.x, wp.y, 0);
