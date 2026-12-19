@@ -92,3 +92,27 @@ The asset checker tests all rotations after decoding, checks position and
 upward normals at both channels, verifies all 12 par routes, exercises ghost
 and locked materials, and tests a missing kit. Rebuild the six public models
 and atlas with the monorepo art-pipeline README. Keep additional regions private.
+
+## Batch C · rolling stock
+
+The stock loader in `train.js` lists the free models and order portraits.
+Engine, wheel sets, rods and loads each have their own pivot. One axle mesh
+is instanced per car. Cargo loss uses the simulator event and swaps to the
+broken load for the tumble. A failed stock request leaves procedural vehicles
+in place. A load that finishes mid-run takes effect at reset.
+
+Use `?level=8&solve=1` and Go to watch the train. Append `&train=0&follow=0`
+for the B1 train and build camera. The camera stays wide for reduced motion
+and when starting with manual zoom. Reset restores the build view. The
+controls still allow orbit and zoom during the run.
+
+Every five best stars from the free region add a rider up to 25 stars.
+The active passenger cycles by level among unlocked riders. At 30 stars
+the engine turns gold. Unlocks are derived from the existing save. No extra
+entitlements, purchases or change to simulation. Keep the Moonbeam paint,
+lantern carriage, pottery and lanterns in the monorepo until native content
+assembly. Rebuild using the monorepo art pipeline README.
+
+The asset checker also exercises wheel linkage, the first five rider
+milestones and gold threshold, reduced motion, a real spill on level 8,
+reset, portraits, stock failure and the public model allowlist.

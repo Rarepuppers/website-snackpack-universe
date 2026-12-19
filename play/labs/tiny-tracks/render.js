@@ -376,6 +376,8 @@ export class Diorama {
     this.pickers = [];
     this.puffs = []; this.flying = []; this.markers = [];
     this.time = 0;
+    this.followTarget = new THREE.Vector3();
+    this.runFocus = 0;
     this.buildTrain();
     if (useKit) {
       import('./kit.js').then(m => m.loadKit()).then(kit => {
@@ -389,7 +391,9 @@ export class Diorama {
 
   // ------------------------------------------------------------ level
   build(L) {
+    this.runFocus = 0;
     this.L = L;
+    this.derailed = null;
     this.toys.group.visible = false;
     if (this.baked) {
       this.baked.map.dispose();
@@ -688,6 +692,7 @@ export class Diorama {
     this.woodM = woodM;
   }
   makeWagon(cargo) {
+    if (this.stock) return this.stock.wagon(cargo);
     const g = new THREE.Group();
     const black = std('#2b2b2e', { roughness: 0.6 });
     const bed = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.24), std('#3d7a4f')); bed.position.y = 0.105;
@@ -704,6 +709,7 @@ export class Diorama {
     return g;
   }
   makeItem(cargo) {
+    if (this.stock) return this.stock.toy(cargo);
     const g = new THREE.Group();
     if (cargo === 'apple') {
       const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.06, 10), std('#b07a3e')); basket.position.y = 0.03;
@@ -727,13 +733,48 @@ export class Diorama {
     return g;
   }
   setTrain(L) {
-    for (const w of this.wagons) this.scene.remove(w);
+    // Switch at a build or restart boundary. Never reset a run on async load.
+    const next = this.pendingStock || this.stock;
+    if (next && (this.stock !== next || this.livery !== this.reward)) {
+      const old = this.engine, flag = old.userData.flag;
+      this.engine = next.engine(this.reward);
+      this.engine.userData.flag = flag;
+      flag.position.set(-.12,.36,.075);
+      this.engine.add(flag);
+      this.scene.remove(old);
+      this.scene.add(this.engine);
+      this.releaseCar(old);
+      this.livery = this.reward;
+    }
+    for (const w of this.wagons) {
+      this.scene.remove(w);
+      this.releaseCar(w);
+    }
+    this.stock = next;
+    this.pendingStock = null;
     this.wagons = [];
     for (let i = 0; i < L.wagons; i++) { const w = this.makeWagon(L.cargo); this.scene.add(w); this.wagons.push(w); }
     this.engine.rotation.set(0, 0, 0);
     this.engine.userData.flag.scale.setScalar(0.001);
   }
+  releaseCar(group) {
+    group.traverse(m => {
+      if (m.isInstancedMesh) m.dispose();
+      // Packed meshes share buffers, procedural ones own their geometry.
+      if (!this.stock && m.isMesh) m.geometry.dispose();
+    });
+  }
+  followRun(seconds, dt) {
+    // Ease towards the middle of the convoy. Leave the player's build pose intact.
+    if (!this.runFocus) this.followTarget.copy(this.target);
+    const centre = this.engine.position.clone().lerp(this.wagons.at(-1).position,.4);
+    centre.y += .12;
+    this.followTarget.lerp(centre,1-Math.exp(-7*dt));
+    this.runFocus = THREE.MathUtils.smoothstep(seconds,0,1.05);
+    this.updateCamera();
+  }
   placeTrainAtStart() {
+    if (this.runFocus) { this.runFocus = 0; this.updateCamera(); }
     const L = this.L; if (!L) return;
     this.setTrain(L);
     const trace = TT.tracePath(L, {});
@@ -746,7 +787,8 @@ export class Diorama {
   }
   poseObject(o, path, s, wobble) {
     const p = TT.sampleAt(path, s);
-    o.position.set(p.x, p.y, p.z);
+    o.position.set(p.x, p.y + (this.stock ? TRACK_LIFT : 0), p.z);
+    o.userData.roll?.(s);
     o.rotation.set(0, -p.heading, Math.atan(p.slope) * 0.9, 'YZX');
     if (wobble) o.rotation.x = wobble;
   }
@@ -766,6 +808,7 @@ export class Diorama {
 
   // ------------------------------------------------------------ effects
   clearFx() {
+    if (this.signal) { this.scene.remove(this.burst); this.signal = null; }
     for (const f of this.flying) this.scene.remove(f.obj);
     for (const p of this.puffs) this.scene.remove(p.obj);
     for (const m of this.markers) this.scene.remove(m);
@@ -778,14 +821,39 @@ export class Diorama {
     m.position.copy(p); this.scene.add(m);
     this.puffs.push({ obj: m, age: 0, life: 1.1 + strength * 0.4, vy: 0.25 + strength * 0.15 });
   }
+  // One camera-facing burst follows the broken load for half a second.
+  signalSpill(obj) {
+    if (!this.burst) {
+      const positions = [], colors = [];
+      for (let i=0; i<7; i++) {
+        const theta = i*Math.PI*2/7;
+        for (const [r,a] of [[.215,0],[.37,-.08],[.37,.08]]) {
+          positions.push(r*Math.cos(theta+a),r*Math.sin(theta+a),0);
+          colors.push(1,a ? .97 : .41,a ? .77 : .015);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      this.burst = new THREE.Mesh(g,new THREE.MeshBasicMaterial({
+        vertexColors:true,transparent:true,depthWrite:false,depthTest:false
+      }));
+      this.burst.renderOrder = 8;
+    }
+    this.burst.position.copy(obj.position);
+    this.scene.add(this.burst);
+    this.signal = {obj,age:0};
+  }
   // A cargo item flies off the wagon.
   spill(ev, cargo, L) {
-    const obj = this.makeItem(cargo); obj.scale.setScalar(1.1);
+    const obj = this.stock ? this.stock.toy(cargo+'Broken') : this.makeItem(cargo);
+    obj.scale.setScalar(this.stock ? 1.65 : 1.1);
     obj.position.set(ev.x, ev.y + 0.2, ev.z);
     const out = ev.why === 'side' ? -ev.dir : (ev.wagon % 2 ? 1 : -1);
     const nx = -Math.sin(ev.heading) * out, nz = Math.cos(ev.heading) * out;
     const fwd = ev.why === 'jolt' ? 0.2 : 0.55;
     this.scene.add(obj);
+    if (this.stock && !this.derailed) this.signalSpill(obj);
     this.flying.push({ obj, vx: nx * 1.3 + Math.cos(ev.heading) * fwd, vz: nz * 1.3 + Math.sin(ev.heading) * fwd, vy: ev.why === 'jolt' ? 1.9 : 1.3, spin: 7, L, done: false });
   }
   derail(ev) {
@@ -850,6 +918,14 @@ export class Diorama {
         else { f.done = true; f.obj.rotation.set(0, f.obj.rotation.y, (Math.random() - 0.5) * 0.6); }
       }
     }
+    if (this.signal) {
+      const k = (this.signal.age += dt)/.55;
+      this.burst.position.copy(this.signal.obj.position);
+      this.burst.quaternion.copy(this.camera.quaternion);
+      this.burst.scale.setScalar(.86+.38*k);
+      this.burst.material.opacity = 1-THREE.MathUtils.smoothstep(k,.55,1);
+      if (k >= 1) { this.scene.remove(this.burst); this.signal = null; }
+    }
     for (const m of this.markers) { m.position.y = m.userData.baseY + Math.sin(this.time * 3) * 0.04; m.rotation.y += dt * 2; }
     if (this.derailed) {
       const d = this.derailed; d.t += dt;
@@ -888,13 +964,15 @@ export class Diorama {
     const usable = 1 - ((this.insetTop || 0) + (this.insetBottom || 0)) / (this.viewH || 1);
     const distW = span / 2 / Math.tan(fov / 2) / aspect;
     const distH = span * 0.56 / 2 / Math.tan(fov / 2) / Math.max(0.45, usable);
-    const dist = Math.max(distW, distH) * 1.02 / this.zoom;
-    const yaw = this.yaw, pitch = this.pitch;
+    const focus = this.runFocus || 0;
+    const target = focus ? this.target.clone().lerp(this.followTarget,focus) : this.target;
+    const dist = Math.max(distW, distH) * 1.02 / (this.zoom * (1 + .76*focus));
+    const yaw = this.yaw, pitch = this.pitch - .16*focus;
     this.camera.position.set(
-      this.target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
-      this.target.y + Math.sin(pitch) * dist,
-      this.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
-    this.camera.lookAt(this.target);
+      target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      target.y + Math.sin(pitch) * dist,
+      target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+    this.camera.lookAt(target);
     // Shift the island into the space between the top bar and the tray.
     const shift = ((this.insetBottom || 0) - (this.insetTop || 0)) / 2;
     if (this.viewW) this.camera.setViewOffset(this.viewW, this.viewH, 0, shift, this.viewW, this.viewH);
