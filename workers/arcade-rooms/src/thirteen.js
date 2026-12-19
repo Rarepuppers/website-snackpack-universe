@@ -134,7 +134,7 @@ export function play(game, seat, combo) {
   game.hands[seat] = game.hands[seat].filter((c) => !ids.has(c.id));
   game.lastCombo = combo;
   game.lastSeat = seat;
-  game.passed = [];
+  // A pass lasts for the whole trick, so later plays must not let anyone back in.
   game.firstTurn = false;
   if (!game.hands[seat].length) { game.winner = seat; return; }
   game.turn = nextSeat(game, seat);

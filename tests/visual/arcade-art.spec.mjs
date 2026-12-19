@@ -21,7 +21,7 @@ for (const format of ["webp", "png", "css"]) {
   });
 }
 
-test("Sokoban keeps all 52 rooms available with the new artwork", async ({page}) => {
+test("Sokoban keeps all 53 rooms available with the new artwork", async ({page}) => {
   await page.goto("/play/sokoban/");
   await expect(page.locator("#sk-board")).toHaveClass(/has-art/);
   const count = await page.evaluate(() => {
@@ -41,7 +41,7 @@ test("Sokoban keeps all 52 rooms available with the new artwork", async ({page})
     }
     return total;
   });
-  expect(count).toBe(52);
+  expect(count).toBe(53);
 });
 
 for (const fallback of [false, true]) {

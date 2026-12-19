@@ -112,6 +112,33 @@ test("solo players can select cards by keyboard and preview a legal opening", as
   await expect(page.locator("#t-suggest")).toBeHidden();
 });
 
+test("cards picked while a computer is thinking stay picked for your turn", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem("sp_thirteen_save_random_standard_normal", JSON.stringify({
+      schemaVersion: 1, gameVersion: 1, updatedAt: Date.now(), variant: "random-standard-normal",
+      payload: {
+        phase: "playing", mode: "standard", currentPlayer: 3, winner: null, lastCombo: null, lastPlayerIdx: null,
+        isFirstTurn: false, roundStarter: 3, passed: [], selected: [],
+        players: [[10, 11], [4, 6], [5, 7], [8, 9]].map((values, id) => ({
+          id, name: id === 0 ? "You" : "CPU " + id, hand: values.map((value) => ({ value, suit: 0, id: value + "-0" })),
+        })),
+      },
+    }));
+  });
+  await page.goto("/play/thirteen/");
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole("button", { name: "Resume game" }).click();
+  const jack = page.getByRole("button", { name: "Jack of spades" });
+  await jack.click();
+  await expect(page.locator("#t-play")).toBeDisabled();
+  await expect(page.locator("#t-combohint")).toHaveText("Picked for your turn: Single.");
+  await page.clock.runFor(1_200);
+  await expect(page.locator("#t-status")).toContainText("Your move");
+  await expect(jack).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#t-play")).toBeEnabled();
+});
+
 test("Thirteen offers the Android app once, after two completed solo deals", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
   await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", {value:"Android"}));
