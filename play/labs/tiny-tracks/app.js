@@ -1,5 +1,6 @@
 // Tiny Tracks prototype: build phase, run phase, stars, hints and saves.
 // The engine decides every result; this file only plays the recorded run back.
+import { icon, stops, route } from './ui.js';
 import { loadTrain, portraits, rewards } from './train.js';
 import { Diorama } from './render.js';
 import * as sfx from './audio.js';
@@ -28,20 +29,73 @@ const S = {
 };
 
 // ---------------------------------------------------------------- icons
-const ICON = {
-  S: '<svg viewBox="0 0 48 48"><rect x="15" y="2" width="18" height="44" rx="3" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M20 4v40M28 4v40" stroke="#9c7548" stroke-width="2.4"/></svg>',
-  C: '<svg viewBox="0 0 48 48"><path d="M24 46V40a16 16 0 0 1 16-16h6" fill="none" stroke="#b98a5a" stroke-width="20" stroke-linecap="butt"/><path d="M24 46V40a16 16 0 0 1 16-16h6" fill="none" stroke="#e7c89a" stroke-width="16"/><path d="M20 46V40a20 20 0 0 1 20-20h6M28 46V40a12 12 0 0 1 12-12h6" fill="none" stroke="#9c7548" stroke-width="2.4"/></svg>',
-  R: '<svg viewBox="0 0 48 48"><path d="M4 40h40" stroke="#7a9a5a" stroke-width="3"/><path d="M4 37c14 0 26-18 40-18v6C30 25 18 41 4 41z" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M30 27v12M38 22v17" stroke="#9b6f45" stroke-width="3"/></svg>',
-  B: '<svg viewBox="0 0 48 48"><rect x="0" y="30" width="48" height="16" fill="#5fb7c4"/><rect x="2" y="18" width="44" height="12" rx="2" fill="#e7c89a" stroke="#b98a5a" stroke-width="2"/><path d="M2 14h44" stroke="#9b6f45" stroke-width="3"/><path d="M10 30v14M24 30v14M38 30v14" stroke="#9b6f45" stroke-width="3"/></svg>'
+for (const button of document.querySelectorAll('[data-icon]')) {
+  button.insertAdjacentHTML('afterbegin',icon(button.dataset.icon));
+}
+$('route-line').setAttribute('d',route());
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const totalStars = () => LEVELS.reduce((sum,d) => sum+(save.stars[d.id] || 0),0);
+function runControls(on) {
+  $('run-tools').hidden = !on;
+  $('tray-wrap').inert = on;
+  $('details').disabled = on;
+  S.fast = false;
+  $('speed').setAttribute('aria-pressed','false');
+  $('go').setAttribute('aria-label',on ? 'Stop train' : 'Go! Pull the lever');
+}
+function resetCamera() {
+  S.follow = false;
+  view.runFocus = 0;
+  view.yaw = .32;
+  view.zoom = 1;
+  view.updateCamera();
+}
+function showOptions() {
+  $('sound').innerHTML = icon(save.sound?'sound':'mute')+'<span>Sound</span><b>'+(save.sound?'On':'Off')+'</b>';
+  $('sound').setAttribute('aria-pressed',save.sound);
+  const follow = !motion.matches && save.follow!==false;
+  $('follow').innerHTML = icon('play')+'<span>Follow train</span><b>'+(follow?'On':'Off')+'</b>';
+  $('follow').setAttribute('aria-pressed',follow);
+  $('follow').disabled = motion.matches;
+  $('motion-note').hidden = !motion.matches;
+  $('reset-view').hidden = !$('levels').hidden;
+  if (!$('settings').open) $('settings').showModal();
+}
+$('options').onclick = $('map-settings').onclick = showOptions;
+$('done').onclick = () => $('settings').close();
+$('reset-view').onclick = () => {resetCamera();$('settings').close();};
+$('overview').onclick = resetCamera;
+$('speed').onclick = () => {
+  S.fast = !S.fast;
+  $('speed').setAttribute('aria-pressed',S.fast);
 };
-
+$('follow').onclick = () => {
+  save.follow = save.follow===false;
+  if (!save.follow) resetCamera();
+  persist(); showOptions();
+};
+motion.addEventListener('change',()=> {
+  if (motion.matches) resetCamera();
+  if ($('settings').open) showOptions();
+});
+$('details').onclick = () => {
+  clearTimeout(S.orderTimer);
+  $('order').classList.toggle('tucked');
+};
+function sheet(active) {
+  for (const id of ['levels','result']) {
+    $(id).hidden = active!==id;
+  }
+  for (const id of ['view','top','order','go','run-tools']) $(id).inert = !!active;
+  $('tray-wrap').inert = !!active || S.running;
+}
 // ---------------------------------------------------------------- level flow
 function unlocked(i) {
   if (params.has('all') || i === 0) return true;
   return (save.stars[LEVELS[i - 1].id] || 0) > 0;
 }
 function earned() {
-  return rewards(LEVELS.reduce((sum,d) => sum+(save.stars[d.id] || 0),0),S.index);
+  return rewards(totalStars(),S.index);
 }
 function loadLevel(i) {
   S.index = i; S.def = LEVELS[i]; S.L = TT.parseLevel(S.def);
@@ -72,7 +126,9 @@ function loadLevel(i) {
   clearTimeout(S.orderTimer);
   S.orderTimer = setTimeout(() => $('order').classList.add('tucked'), save.seenOrder[S.def.id] ? 3500 : 9000);
   save.seenOrder[S.def.id] = 1;
-  $('levels').hidden = true; $('result').hidden = true;
+  sheet(null); runControls(false);
+  $('go').classList.remove('pulled');
+  $('go-label').textContent = 'Go!';
   renderGoal(); buildTray(); refresh();
   insets();
 }
@@ -87,7 +143,7 @@ function buildTray() {
     if (!S.L.tray[p]) continue;
     const b = document.createElement('button');
     b.className = 'piece'; b.dataset.p = p;
-    b.innerHTML = ICON[p] + `<span class="n"></span><span class="lbl">${TT.PIECES[p].name}</span>`;
+    b.innerHTML = icon(p) + `<span class="n"></span><span class="lbl">${TT.PIECES[p].name}</span>`;
     b.addEventListener('pointerdown', e => trayDown(e, p));
     tray.appendChild(b);
   }
@@ -129,6 +185,7 @@ function resetRunState() {
   if (!S.running && !S.finished) return;
   S.running = false; S.finished = false; S.run = null;
   view.clearFx(); view.derailed = null; view.placeTrainAtStart();
+  runControls(false);
   $('go').classList.remove('pulled'); $('go-label').textContent = 'Go!';
 }
 function place(x, y, p) {
@@ -278,11 +335,9 @@ $('hint').addEventListener('click', () => {
 });
 $('sound').addEventListener('click', () => {
   save.sound = !save.sound; sfx.setEnabled(save.sound); persist();
-  $('sound').classList.toggle('off', !save.sound);
-  $('sound').setAttribute('aria-label', save.sound ? 'Sound on' : 'Sound off');
-  sfx.unlock(); sfx.tick();
+  showOptions();
+  if (save.sound) {sfx.unlock(); sfx.tick();}
 });
-$('sound').classList.toggle('off', !save.sound);
 $('order').addEventListener('click', () => $('order').classList.add('tucked'));
 $('back').addEventListener('click', () => { resetRunState(); showLevels(); });
 
@@ -297,8 +352,9 @@ function go() {
   S.run = res; S.running = true; S.finished = false; S.playT = 0; S.evIndex = 0; S.chuffT = 0;
   S.lastLayout = Object.assign({}, S.layout);
   view.clearFx(); view.derailed = null; view.setTrain(S.L);
-  S.follow = params.get('follow') !== '0' && view.zoom === 1 &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  runControls(true);
+  S.follow = save.follow!==false && params.get('follow') !== '0' && view.zoom === 1 &&
+    !motion.matches;
   view.runPath = res.path;
   view.showLoads(S.L.pickups.length ? new Array(S.L.wagons).fill(0) : new Array(S.L.wagons).fill(S.L.per));
   view.setPreview(null); view.setHint(null);
@@ -344,6 +400,8 @@ function finish() {
   const delay = r.ok ? 500 : 1400;
   if (r.ok) { sfx.win(r.stars.count); save.stars[S.def.id] = Math.max(prev, r.stars.count); persist(); renderGoal(); }
   else setTimeout(() => sfx.fail(), 600);
+  runControls(false);
+  $('go').setAttribute('aria-label','Reset train');
   $('go-label').textContent = 'Reset';
   const before = view.reward;
   view.reward = earned();
@@ -379,7 +437,8 @@ function showResult(r, reward) {
     } else if (!r.stars.par) why = `Can you do it with ${L.par} pieces?`;
     if (reward) add(true, 'You earned '+reward+'!');
     $('res-why').textContent = why;
-    $('res-next').hidden = !r.stars.delivered || S.index >= LEVELS.length - 1;
+    $('res-next').hidden = !r.stars.delivered;
+    $('res-next').innerHTML = S.index===LEVELS.length-1 ? icon('levels')+'Map' : 'Next'+icon('next');
     $('res-retry').textContent = r.stars.count === 3 ? 'Play again' : 'Keep building';
   } else {
     $('res-title').textContent = r.why === 'tipped' ? 'Whoops!' : 'Not quite!';
@@ -391,10 +450,15 @@ function showResult(r, reward) {
   const stars = [...$('res-stars').children];
   stars.forEach(s => s.classList.remove('show', 'on'));
   stars.forEach((s, i) => { if (r.ok && i < r.stars.count) s.classList.add('on'); setTimeout(() => s.classList.add('show'), 120 + i * 180); });
-  $('result').hidden = false;
+  const lost = r.events.some(e=>e.kind==='spill');
+  const stamp = !r.ok ? 'Off the rails' : r.stars.intact ? 'Every crate home!' : lost ? 'Splash!' : 'At the dock';
+  $('stamp').innerHTML = icon(r.ok && r.stars.intact?'star':!r.ok?'retry':'B')+stamp;
+  $('stamp').classList.toggle('perfect',!!r.stars?.intact);
+  sheet('result');
+  ($('res-next').hidden ? $('res-retry') : $('res-next')).focus({preventScroll:true});
 }
-$('res-retry').addEventListener('click', () => { $('result').hidden = true; resetRunState(); refresh(); });
-$('res-next').addEventListener('click', () => { $('result').hidden = true; resetRunState(); loadLevel(S.index + 1); });
+$('res-retry').addEventListener('click', () => { sheet(null); resetRunState(); refresh(); });
+$('res-next').addEventListener('click', () => { sheet(null); resetRunState(); if (S.index===LEVELS.length-1) showLevels(); else loadLevel(S.index+1); });
 
 // ---------------------------------------------------------------- level select
 function showLevels() {
@@ -405,12 +469,26 @@ function showLevels() {
     if (open && !n && next < 0) next = i;
     b.className = 'lvl' + (i === next ? ' next' : '');
     b.disabled = !open;
+    const [x,y] = stops[i];
+    b.style.left = x+'%'; b.style.top = y+'%';
     b.innerHTML = `${i + 1}<span class="s">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+    if (!open) b.innerHTML = icon('lock')+'<small>'+(i+1)+'</small>';
     b.setAttribute('aria-label', `Level ${i + 1}, ${d.name}${open ? `, ${n} stars` : ', locked'}`);
     b.addEventListener('click', () => { sfx.unlock(); sfx.tick(); loadLevel(i); });
     grid.appendChild(b);
   });
-  $('levels').hidden = false;
+  sheet('levels');
+  const i = next<0 ? S.index : next;
+  const stars = totalStars();
+  const tier = Math.floor(stars/5);
+  $('score').textContent = stars+' / '+LEVELS.length*3;
+  $('destination').textContent = (i+1)+' · '+LEVELS[i].name;
+  $('prize').textContent = tier>=6 ? 'Golden engine earned' :
+    'Next at '+(tier+1)*5+' stars · '+rewards((tier+1)*5,i).label.replace(/^the /,'');
+  $('action').textContent = next<0 ? 'Replay' : stars ? 'Continue' : 'Start';
+  $('depart').onclick = () => {sfx.unlock(); sfx.tick(); loadLevel(i);};
+  const ocean = $('ocean');
+  ocean.scrollTop = grid.children[i].offsetTop-ocean.clientHeight*.62;
   $('order').classList.add('tucked');
 }
 
@@ -424,6 +502,11 @@ window.addEventListener('resize', () => { view.resize(); insets(); });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!$('levels').hidden || $('settings').open) {
+    frame.prev = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   if (S.running) stepRun(Math.min(0.1, (now - (frame.prev || now)) / 1000) * (S.fast ? 2 : 1));
   frame.prev = now;
   view.update(dt);

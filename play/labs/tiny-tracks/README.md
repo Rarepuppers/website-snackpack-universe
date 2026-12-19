@@ -116,3 +116,23 @@ assembly. Rebuild using the monorepo art pipeline README.
 The asset checker also exercises wheel linkage, the first five rider
 milestones and gold threshold, reduced motion, a real spill on level 8,
 reset, portraits, stock failure and the public model allowlist.
+
+## D · Map and controls
+
+The harbour map opens at the next available unplayed order. Scroll between
+islands or use Start, Continue or Replay. A delivered order opens the next
+stop. The last delivery returns to the map. Titles reopen the host card.
+During a run, 2× speeds up playback of the recorded simulation and the
+camera button returns to the full board. Settings pauses playback. Follow
+train persists with the lab save and respects reduced motion.
+
+`ui.js` defines 24-unit SVG paths, the route and positions on the 1080×2400
+harbour plate. Fraunces and Figtree are local Latin variable fonts with
+licenses under `assets/fonts/`. No app ticket or paid regions ship here.
+The website Codex links to its own Tiny Tracks section. Keep this lab
+unlisted and out of the sitemap.
+
+From this directory, `node dev/check-assets.mjs` includes the 320×568
+interaction test in `dev/check-ui.mjs`. Use `PLAYWRIGHT_HOME` for a separate
+Playwright installation. At the site root run both `node scripts/check-contrast.mjs`
+and `node scripts/check-contrast.mjs play/labs/tiny-tracks/style.css`.

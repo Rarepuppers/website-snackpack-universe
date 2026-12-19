@@ -1,6 +1,16 @@
 {
   "people": [
     {
+      "id": "pip-pollen",
+      "name": "Pip Pollen",
+      "role": "Beehive Hill beekeeper",
+      "place": "honey-harbour",
+      "appearances": [
+        "tiny-tracks"
+      ],
+      "bio": "Look for the little bee on Pip’s yellow cap. On Beehive Hill, Pip fills jars with apple blossom honey and sends them down to the quay by train. The empty jars come back up the hill for a refill."
+    },
+    {
       "id": "mabel-crumb",
       "name": "Mabel Crumb",
       "role": "Baker",
@@ -12,7 +22,8 @@
         "neat-pack",
         "whos-hiding",
         "snack-karts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "snack-stacker"
       ]
     },
     {
@@ -23,7 +34,8 @@
       "appearances": [
         "snack-haul",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -33,10 +45,12 @@
       "place": "honey-harbour",
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "tabletop-hole",
         "whos-hiding",
         "neat-pack",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -80,6 +94,7 @@
       "place": "midnight-market",
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "good-luck-parking",
         "oven-to-order"
       ]
@@ -340,6 +355,7 @@
       "description": "Captain Comb’s waterfront has plank bridges and shallow crossings. Tabletop Hole takes players from the harbour tables to the lighthouse.",
       "landmarks": [
         "Harbour quay",
+        "Beehive Hill",
         "Honey Harbour lighthouse",
         "Honey Harbour Boardwalk",
         "Sandcastle beach",
@@ -348,10 +364,12 @@
       ],
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "tabletop-hole",
         "whos-hiding",
         "pantry-ramparts",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -422,6 +440,7 @@
       ],
       "appearances": [
         "snack-haul",
+        "snack-karts",
         "good-luck-parking",
         "oven-to-order"
       ]
@@ -444,7 +463,8 @@
       ],
       "appearances": [
         "oven-to-order",
-        "good-luck-parking"
+        "good-luck-parking",
+        "tiny-tracks"
       ]
     },
     {
@@ -469,7 +489,9 @@
         "snack-stacker"
       ],
       "landmarks": [
-        "Orders counter"
+        "Orders counter",
+        "Toy Workshop",
+        "Midnight Express"
       ]
     },
     {
@@ -651,6 +673,10 @@
     }
   ],
   "animalAppearances": {
+    "nutmeg": ["snack-karts"],
+    "french-toast": ["snack-karts"],
+    "captain-beakon": ["snack-karts"],
+    "octo-pop": ["snack-karts"],
     "honey-beats": [
       "whos-hiding",
       "snack-haul",
@@ -687,6 +713,7 @@
     ],
     "panda-cake": [
       "tilt-survivors",
+      "snack-karts",
       "whos-hiding"
     ],
     "pork-ulele": [
@@ -695,6 +722,7 @@
     ],
     "foxy-lox": [
       "tilt-survivors",
+      "snack-karts",
       "whos-hiding"
     ],
     "hop-tart": [
@@ -714,7 +742,9 @@
     ]
   },
   "gamePaths": {},
+  "inDevelopment": ["tiny-tracks"],
   "games": {
+    "tiny-tracks": "Tiny Tracks",
     "snack-haul": "Snack Haul",
     "oven-to-order": "Oven to Order",
     "tabletop-hole": "Tabletop Hole",
