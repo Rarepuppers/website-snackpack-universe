@@ -1,5 +1,78 @@
 {
-  "kit": {"model":"assets/kit/harbour.glb","palette":"assets/kit/palette.webp"},
-  "hh-8": {"island":"assets/hh-8.glb","day":"assets/hh-8-day.webp","gold":"assets/hh-8-gold.webp","shore":"assets/hh-8.r8"},
-  "hh-12": {"island":"assets/hh-12.glb","day":"assets/hh-12-day.webp","gold":"assets/hh-12-gold.webp","shore":"assets/hh-12.r8"}
+  "kit": {
+    "model": "assets/kit/harbour.glb",
+    "palette": "assets/kit/palette.webp"
+  },
+  "hh-1": {
+    "island": "assets/hh-1.glb",
+    "day": "assets/hh-1-day.webp",
+    "gold": "assets/hh-1-gold.webp",
+    "shore": "assets/hh-1-shore.png"
+  },
+  "hh-2": {
+    "island": "assets/hh-2.glb",
+    "day": "assets/hh-2-day.webp",
+    "gold": "assets/hh-2-gold.webp",
+    "shore": "assets/hh-2-shore.png"
+  },
+  "hh-3": {
+    "island": "assets/hh-3.glb",
+    "day": "assets/hh-3-day.webp",
+    "gold": "assets/hh-3-gold.webp",
+    "shore": "assets/hh-3-shore.png"
+  },
+  "hh-4": {
+    "island": "assets/hh-4.glb",
+    "day": "assets/hh-4-day.webp",
+    "gold": "assets/hh-4-gold.webp",
+    "shore": "assets/hh-4-shore.png"
+  },
+  "hh-5": {
+    "island": "assets/hh-5.glb",
+    "day": "assets/hh-5-day.webp",
+    "gold": "assets/hh-5-gold.webp",
+    "shore": "assets/hh-5-shore.png"
+  },
+  "hh-6": {
+    "island": "assets/hh-6.glb",
+    "day": "assets/hh-6-day.webp",
+    "gold": "assets/hh-6-gold.webp",
+    "shore": "assets/hh-6-shore.png"
+  },
+  "hh-7": {
+    "island": "assets/hh-7.glb",
+    "day": "assets/hh-7-day.webp",
+    "gold": "assets/hh-7-gold.webp",
+    "shore": "assets/hh-7-shore.png"
+  },
+  "hh-8": {
+    "island": "assets/hh-8.glb",
+    "day": "assets/hh-8-day.webp",
+    "gold": "assets/hh-8-gold.webp",
+    "shore": "assets/hh-8-shore.png"
+  },
+  "hh-9": {
+    "island": "assets/hh-9.glb",
+    "day": "assets/hh-9-day.webp",
+    "gold": "assets/hh-9-gold.webp",
+    "shore": "assets/hh-9-shore.png"
+  },
+  "hh-10": {
+    "island": "assets/hh-10.glb",
+    "day": "assets/hh-10-day.webp",
+    "gold": "assets/hh-10-gold.webp",
+    "shore": "assets/hh-10-shore.png"
+  },
+  "hh-11": {
+    "island": "assets/hh-11.glb",
+    "day": "assets/hh-11-day.webp",
+    "gold": "assets/hh-11-gold.webp",
+    "shore": "assets/hh-11-shore.png"
+  },
+  "hh-12": {
+    "island": "assets/hh-12.glb",
+    "day": "assets/hh-12-day.webp",
+    "gold": "assets/hh-12-gold.webp",
+    "shore": "assets/hh-12-shore.png"
+  }
 }

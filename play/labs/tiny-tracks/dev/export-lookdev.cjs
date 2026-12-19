@@ -31,7 +31,7 @@ for (let i = 0; i <= L.wagons; i++) {
 }
 const data = {
   id, name: def.name, w: L.w, h: L.h, hstep: TT.HSTEP, cargo: L.cargo,
-  start: L.start, dock: L.dock, pickups: L.pickups, cells, pieces, train
+  piers: require('./harbour.json')[id], start: L.start, dock: L.dock, pickups: L.pickups, cells, pieces, train
 };
 fs.writeFileSync(out, JSON.stringify(data, null, 1));
 console.log(`wrote ${out}: ${pieces.length} pieces, ${cells.length} cells`);
