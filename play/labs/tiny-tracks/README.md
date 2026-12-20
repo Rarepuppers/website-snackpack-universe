@@ -185,3 +185,7 @@ Ogg Opus. The app resolves the same logical names to local data URLs.
 The other regions and iOS encodes stay private. The original instrument
 code, WAV masters and source notes live in the monorepo. All cues are
 original. Keep the procedural effects available if a sample fails to decode.
+
+[Honey Harbour before and after](dev/harbour-comparison.jpg) shows the
+320 × 568 board in the packaged shell. The skiff and buoy share the water
+pass for contact shading. Reduced Motion freezes the surface and toys.
