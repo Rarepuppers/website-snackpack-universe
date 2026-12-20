@@ -55,6 +55,9 @@ try{
         try {
           b.debug.seed=2334;
           b.setFull(true); b.toDock(); b.setWater(id,"clear");
+          // The web harness lazy-loads each pier. Native bundles inline it.
+          const deadline=performance.now()+30000;
+          while(!window.LilyhookArt?.["pier_"+id] && performance.now()<deadline)await frame();
           await frame();await frame();
           const residents=[];
           scene.traverseVisible(m=>{if(m.userData.f)residents.push(m.userData.f)});
