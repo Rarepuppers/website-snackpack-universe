@@ -149,7 +149,7 @@ export class PackingView {
     this.ghostPlane = new THREE.PlaneGeometry(.91,.91);
     this.ghostPlane.rotateX(-Math.PI/2);
     this.cube = new THREE.BoxGeometry(1,1,1);
-    this.tabletop = tabletop(this.cube);
+    this.tabletop = tabletop();
     this.paint = new Map();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);

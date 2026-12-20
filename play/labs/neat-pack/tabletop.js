@@ -2,7 +2,26 @@
 // across all rooms, including source/destination changes during dispatch.
 import * as THREE from './vendor/three.module.min.js';
 
-export function tabletop(cube) {
+// A shallow bevel catches the same warm light as the food. Reuse this
+// geometry for every rail, jar, clasp and pastry across board changes.
+function roundedBlock() {
+  const geometry = new THREE.BoxGeometry(1,1,1,3,3,3);
+  const {position,normal} = geometry.attributes;
+  const point = new THREE.Vector3();
+  const inner = new THREE.Vector3();
+  for (let i=0;i<position.count;i++) {
+    point.fromBufferAttribute(position,i);
+    inner.copy(point).clampScalar(-.36,.36);
+    const direction = point.sub(inner).normalize();
+    normal.setXYZ(i,direction.x,direction.y,direction.z);
+    inner.addScaledVector(direction,.14);
+    position.setXYZ(i,inner.x,inner.y,inner.z);
+  }
+  return geometry;
+}
+
+export function tabletop() {
+  const cube = roundedBlock();
   const detail = new THREE.InstancedMesh(cube,new THREE.MeshStandardMaterial({roughness:.84}),64);
   const transform = new THREE.Matrix4();
   const tint = new THREE.Color();
@@ -38,7 +57,7 @@ export function tabletop(cube) {
     }
     if (!compact && collection!=='big' && id!=='learn-12') {
       const x = alternate ? .75 : w-.75;
-      const z = -1.48;
+      const z = cafe || collection==='away' ? -1.48 : -1.82;
       if (collection==='away') {
         // A folded striped blanket or varnished station bench.
         const bench = id==='away-05' || id==='away-01';
@@ -49,8 +68,9 @@ export function tabletop(cube) {
         block(x,z,2.44,1.12,0,.09,wood);
         block(x,z,2.31,1,.09,.03,cream);
         for(const offset of [-.72,0,.72]) {
-          block(x+offset,z,.56,.78,.12,.19,'#ce7e3e');
-          for(const line of [-.17,.12]) block(x+offset,z+line,.41,.065,.31,.015,'#ffd893');
+          block(x+offset,z,.58,.81,.12,.09,'#ab653c');
+          block(x+offset,z,.55,.78,.19,.14,'#de995b');
+          for(const line of [-.17,.12]) block(x+offset,z+line,.34,.055,.33,.015,'#ffd893');
         }
       } else if (world===2) {
         block(x,z,2.53,.89,0,.14,ink);
@@ -60,9 +80,6 @@ export function tabletop(cube) {
           block(jar,z,.64,.64,.61,.09,cream);
           block(jar,z+.31,.36,.035,.25,.21,cream);
         }
-      } else {
-        for(let i=0;i<4;i++) block(x,z+i*.28,2.5,.22,0,.11,wood);
-        for(const end of [-1,1]) block(x+end*.96,z+.4,.18,1.14,.11,.055,brass);
       }
     }
     detail.instanceMatrix.needsUpdate = true;
