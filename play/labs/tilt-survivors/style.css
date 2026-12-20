@@ -573,3 +573,8 @@ body:not(.banquet) #hud[data-table="freezer"] { background: linear-gradient(#f2f
 .xp.sweet-pickup i { box-shadow: 0 0 0 2px #a72966; }
 .xp.sweet-pickup em { background: #ff52ac; }
 .reduce-motion .xp em { transition: none; }
+.bossbar i { position: relative; }
+.bossbar i::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(var(--boss-part) - 2px), #542836ba calc(var(--boss-part) - 2px) var(--boss-part));
+}

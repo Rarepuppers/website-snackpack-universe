@@ -796,11 +796,6 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.26, depthWrite: false }), 260);
     this.arrivals.count = 0; this.arrivals.frustumCulled = false;
     this.scene.add(this.arrivals);
-    // Champion rings: one gold ring per hit a champion still needs.
-    this.champRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#e0a800", transparent: true, opacity: 0.85, depthWrite: false }), 120);
-    this.champRings.count = 0;
-    this.scene.add(this.champRings);
     // Warning lines: sprinkle and boss dashes, spitter and Popcorn Machine aims.
     this.lines = [];
     // White chevrons only appear once the dangerous lane has stopped tracking.
@@ -899,10 +894,14 @@ export class Renderer {
     };
     this.threats = {};
     for (const [name, count] of Object.entries({ shot:80, blob:24, point:60, launch:12, fuse:8,
-      nozzle:8, noodle:24, reverse:1, chute:1, lid:1, float:1 })) {
+      nozzle:8, noodle:24, reverse:1, chute:1, lid:1, float:1,
+      crest:128, pip:512, order:6, crack:40, shard:90, dent:16, gloss:16, wing:10,
+      entry:2, live:2, jam:1, impact:2, crumb:5 })) {
       this.threats[name] = batch(this.enemy[name], count, name === "noodle" || name === "float" ? -1 : 2);
     }
     this.threats.turn = this.enemy.turn.map(tex => batch(tex, 1, 2));
+    this.motion = new WeakMap();
+    this.rollAxis = new THREE.Vector3();
     this.recoil = new Map();
     this.orbitTails = batch(this.art.orbit, 4, 0);
     this.beats = batch(this.art.beat, 4, 4);
@@ -1139,6 +1138,7 @@ export class Renderer {
   // ── events from the engine ──────────────────────────────────────
   handle(events, reduceMotion) {
     for (const e of events) {
+      if (e.type === "boss-hit") this.hitSpot = { x:e.hitX ?? e.x, y:e.hitY ?? e.y, at:this.clock };
       if (e.type === "popper-fire") this.firedAt = this.clock;
       if (e.type === "spit") this.recoil.set(e.id, this.clock);
       const source = e.by || e.source;
@@ -1156,7 +1156,7 @@ export class Renderer {
       if (e.type === "kill" || e.type === "poof") {
         const dx = e.x - this.heroX, dy = e.y - this.heroY, far = Math.hypot(dx, dy) || 1;
         this.burst(e.x, e.y, e.crumb === "blob" ? "#60223a" : e.champ ? COLORS.champ : COLORS[e.crumb] || COLORS.roll, e.type === "kill" ? (e.champ ? 14 : 7) : 3, dx / far, dy / far);
-        if (e.type === "kill" && e.crumb !== "arrow" && !reduceMotion) {
+        if (e.type === "kill" && e.crumb !== "arrow" && e.crumb !== "mini" && !reduceMotion) {
           Object.assign(this.ghosts[this.ghostNext], { at: this.clock, type: e.crumb, x: e.x, y: e.y });
           this.ghostNext = (this.ghostNext + 1) % this.ghosts.length;
         }
@@ -1174,7 +1174,11 @@ export class Renderer {
           if (link) Object.assign(link, { left: 0.18, x: e.fromX, y: e.fromY, dx: e.x - e.fromX, dy: e.y - e.fromY });
         }
       }
-      else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 20);
+      else if (e.type === "boss-part") {
+        const crumbs = e.kind === "meatball";
+        this.burst(e.x,e.y,crumbs ? "#da873f" : e.kind === "donut" ? "#ff76b2" : "#ffd86b",
+          reduceMotion ? 2 : crumbs ? 4 : e.kind === "donut" ? 2 : 7);
+      }
       else if (e.type === "boss-down") {
         this.burst(e.x, e.y, "#ffb347", 40);
         this.pulse(e.x, e.y, 9, "#ffd86b", 0.7);
@@ -1290,6 +1294,7 @@ export class Renderer {
   render(g, frameDt, opts = {}) {
     if (this.effectRun !== g) {
       this.effectRun = g;
+      this.hitSpot = null;
       this.firedAt = -10;
       this.recoil.clear();
       this.lapAt = this.beatAt = this.sewnAt = this.grazeAt = -10;
@@ -1389,7 +1394,7 @@ export class Renderer {
     if (this.big) this.viewCone.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const counts = this.crumbCounts;
     for (const k of this.crumbKinds) counts[k] = 0;
-    let rings = 0, lines = 0, champ = 0;
+    let rings = 0, lines = 0;
     const fx = this.threats;
     for (const [id, start] of this.recoil) if (t - start > 0.18) this.recoil.delete(id);
     // Allocate boss warnings first so a volley always has all of its rays.
@@ -1420,23 +1425,52 @@ export class Renderer {
       const dir = Math.atan2(c.dy, c.dx);
       const speed = Math.hypot(c.vx, c.vy);
       const travel = speed > 0.01 ? Math.atan2(c.vy,c.vx) : 0;
+      let motion = this.motion.get(c);
+      if (!motion || motion.id !== c.id) {
+        motion = { id:c.id, angle:travel, roll:c.id, bank:0, mode:c.mode };
+        this.motion.set(c,motion);
+      }
+      const delta = Math.sin((travel-motion.angle)/2);
+      if (!still && frameDt > 0) {
+        motion.bank = Math.min(1, motion.bank*Math.exp(-frameDt*9) + Math.abs(delta));
+        motion.angle = travel;
+      } else if (opts.reduceMotion && !(c.frozen > 0)) motion.angle = travel;
       const grow = spawning ? (c.type === "arrow" ? 0.85 : 0.35 + 0.5 * Math.max(0, Math.min(1, c.t / BALANCE.spawnTime))) : 1;
-      const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + Math.sin(t * 5 + c.id) * 0.06 : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
+      const lift = this.crumbArt[c.type] && c.type !== "flap" ? 0 : c.type === "flap" ? 0.25 + (still ? 0 : Math.sin(t * 5 + c.id) * 0.04) : c.type === "biscuit" || c.type === "jelly" ? c.r * 0.7 : c.r;
       o.position.set(lx(c), lift * grow + (spawning && c.type !== "arrow" ? 0.15 * (1 - Math.max(0, c.t) / BALANCE.spawnTime) : 0), lz(c));
       let scale = grow * (c.champ ? 1.2 : 1);
       if (c.type === "kernel" && c.mode === "swell") scale *= 1 + (1 - Math.max(0, c.mt)) * 0.7 + (still ? 0 : Math.sin(t * 30) * 0.05);
-      if (c.type === "jelly") scale *= 1 + Math.sin(t * 6 + c.id) * 0.04;
+
       o.scale.setScalar(scale);
       if (this.crumbArt[c.type] && (c.type === "roll" || c.type === "mini")) {
         o.rotation.set(0, t * 2 + c.id, 0);
       } else if (c.type === "roll" || c.type === "mini" || c.type === "shot") {
         o.rotation.set(t * 3 + c.id, c.id * 1.7, t * 2.2 + c.id * 0.3);
-      } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly" || c.type === "blob") {
-        o.rotation.set(0, t * (c.type === "flap" ? 2 : 0.6) + c.id, 0);
+      } else if (c.type === "biscuit" || c.type === "flap" || c.type === "jelly") {
+        o.rotation.set(0, c.type === "biscuit" ? c.id : motion.angle, 0);
       } else {
         const dx = c.dx || c.vx, dy = c.dy || c.vy;
         o.rotation.set(0, Math.atan2(dy, dx), 0);
         if (c.type === "sprinkle" || c.type === "spitter") o.rotation.y = dir;
+      }
+      if (c.type === "biscuit" && c.hp < c.maxHp)
+        mark(fx.crack,lx(c),0.44,lz(c),c.r,c.id);
+      if (c.type === "mini") {
+        // Reveal the three real fragments from their parent's split point.
+        const kick = !still && spawning && c.splitAngle != null
+          ? 0.31*Math.max(0,(BALANCE.spawnTime-c.t)/BALANCE.miniWarn) : 0;
+        const a = c.splitAngle ?? motion.angle;
+        mark(fx.shard,lx(c)-Math.cos(a)*kick,0.21,lz(c)+Math.sin(a)*kick,0.21*grow,a);
+      }
+      if (c.type === "jelly") {
+        const squeeze = still ? 0 : Math.max(motion.bank*0.14, (c.cd || 0)*0.75);
+        o.scale.x *= 1-squeeze; o.scale.z *= 1+squeeze*0.5;
+        mark(fx.gloss,lx(c),0.61,lz(c)+0.13,c.r*grow*0.83,motion.angle);
+        if (c.hp < c.maxHp) mark(fx.dent,lx(c),0.62,lz(c)+0.13,c.r*grow,motion.angle);
+      }
+      if (c.type === "flap") {
+        o.rotation.x = still ? 0 : 0.43*motion.bank;
+        mark(fx.wing,lx(c),0.51,lz(c),c.r*grow,motion.angle);
       }
       const flat = c.type === "shot" || c.type === "blob" || c.type === "arrow";
       if (flat) {
@@ -1464,7 +1498,7 @@ export class Renderer {
         if (c.mode === "aim") mark(fx.blob,lx(c)+(c.r+0.16)*c.dx,0.46,lz(c)-(c.r+0.16)*c.dy,
           0.06+0.085*Math.min(1,(0.8-c.mt)/0.45),dir);
       }
-      if (!flat) {
+      if (!flat && c.type !== "mini") {
         o.updateMatrix();
         const slot = counts[c.type]++;
         m.setMatrixAt(slot, o.matrix);
@@ -1498,11 +1532,11 @@ export class Renderer {
         this.rings.setMatrixAt(rings++, o.matrix);
       }
       if (c.champ && !spawning) {
-        for (let i = 0; i < Math.min(3, c.hp - 1) && champ < 120; i++) {
-          o.position.set(lx(c), 0.03, lz(c)); o.rotation.set(0, 0, 0);
-          o.scale.setScalar(c.r + 0.12 + i * 0.1); o.updateMatrix();
-          this.champRings.setMatrixAt(champ++, o.matrix);
-        }
+        const y = lz(c)-c.r-0.09;
+        mark(fx.crest,lx(c),0.56,y,0.195);
+        const extra = c.hp-1;
+        for (let i=0;i<extra;i++) mark(fx.pip,lx(c)+(i-(extra-1)/2)*0.16,0.56,lz(c)+c.r+0.11,0.081);
+        if (c.pack) mark(fx.order,lx(c)+c.r,0.56,y,0.18);
       }
       if ((c.type === "sprinkle" || c.type === "spitter") && c.mode === "aim" && lines < this.lines.length) {
         const lock = c.type === "sprinkle" ? 0.42 : 0.35;
@@ -1524,10 +1558,12 @@ export class Renderer {
     this.flushInstances(this.rings, rings);
 
     this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
-    this.flushInstances(this.champRings, champ);
+
 
     // Bosses.
     this.landRing.visible = false;
+    if (this.hitSpot && t-this.hitSpot.at < 0.18)
+      mark(fx.impact,sx(this.hitSpot.x),2.1,sz(this.hitSpot.y)+0.36,0.29);
     for (const k of Object.keys(this.bossModels)) this.bossModels[k].grp.visible = false;
     for (const s of this.segMeshes) s.visible = false;
     this.armMesh.count = 0; this.tipBases.count = 0;
@@ -1535,20 +1571,54 @@ export class Renderer {
       const model = this.bossModels[b.kind];
       if (!model) continue;
       const entering = b.state === "enter";
+      if (model.owner !== b) {
+        model.owner = b; model.pose = model.spin = 0; model.mode = ""; model.settle = -1;
+        model.grp.rotation.set(0,0,0);
+        if (b.kind === "meatball") model.grp.children[0].rotation.set(0,0,0);
+      }
+      if (entering) mark(fx.entry,lx(b),0.045,lz(b),b.r+0.34);
+      else if (b.t < 0.25) mark(fx.live,lx(b),0.045,lz(b),b.r+0.29);
+      const distance = Math.hypot(b.x-b.px,b.y-b.py);
+      const moving = !opts.reduceMotion && !entering && distance > 0 && distance < 0.4;
+      const step = moving ? distance * Math.min(4,frameDt*60) : 0;
       model.grp.visible = true;
       model.grp.position.set(lx(b), (b.z || 0) + (entering ? 0.6 * (1 - b.t / 1.6) : 0), lz(b));
       model.grp.scale.setScalar(look.boss * (entering ? 0.5 + 0.5 * (b.t / 1.6) : 1));
       model.parts.forEach((part, i) => { part.visible = i < b.partsLeft; });
-      if (b.cd > 0.3) model.grp.scale.multiplyScalar(1.06);
+      if (b.cd > 0.3 && !opts.reduceMotion) model.grp.scale.multiplyScalar(1.06);
       // A boss crouches and trembles before it strikes, then stretches as it goes.
       const aiming = b.mode === "aim" || (b.kind === "mould" && b.mode === "sit" && b.mt < 0.55);
       const striking = b.mode === "dash" || b.mode === "roll" || b.mode === "air";
-      const pose = aiming ? -0.22 : striking ? 0.12 : opts.reduceMotion ? 0 : Math.sin(t * 4) * 0.025;
+      const pose = opts.reduceMotion ? 0 : aiming ? -0.22 : striking ? 0.12 : Math.sin(t * 4) * 0.025;
       model.pose = (model.pose || 0) + (pose - (model.pose || 0)) * Math.min(1, frameDt * 14);
       model.grp.scale.x *= 1 - model.pose * 0.5; model.grp.scale.z *= 1 - model.pose * 0.5; model.grp.scale.y *= 1 + model.pose;
-      if (aiming && !opts.reduceMotion) model.grp.position.x += Math.sin(t * 55) * 0.035;
-      if (b.kind === "donut") model.grp.rotation.y = -t * 3;
-      else if (b.kind === "meatball") model.grp.children[0].rotation.set(-t * 2, 0, t * 1.4);
+      const charge = b.kind === "donut" || b.kind === "meatball";
+      if (charge && aiming && !opts.reduceMotion) {
+        model.grp.rotation.x = -b.dy*0.12;
+        model.grp.rotation.z = -b.dx*0.12;
+      } else {
+        model.grp.rotation.x = 0;
+        model.grp.rotation.z = 0;
+      }
+      if (b.kind === "donut") {
+        model.spin -= step/0.82;
+        if (aiming) model.spin = Math.atan2(b.dy,b.dx);
+        model.grp.rotation.y = model.spin;
+        if (b.mode === "back" && !opts.reduceMotion) model.grp.rotation.x = 0.17;
+        mark(fx.jam,lx(b),0.035,lz(b),0.48);
+      } else if (b.kind === "meatball") {
+        if (model.mode === "roll" && !striking) model.settle = t;
+        if (step > 0) {
+          this.rollAxis.set(b.py-b.y,0,b.px-b.x).normalize();
+          model.grp.children[0].rotateOnWorldAxis(this.rollAxis,step/b.r);
+        }
+        if (!opts.reduceMotion && t-model.settle < 0.22)
+          model.grp.scale.y *= 1-0.15*Math.sin((t-model.settle)*Math.PI/0.22);
+        for (let i=b.partsLeft;i<b.parts;i++) {
+          const a=i*2*Math.PI/b.parts;
+          mark(fx.crumb,lx(b)+Math.cos(a)*0.75,1.98,lz(b)+Math.sin(a)*0.75+0.31,0.205,a);
+        }
+      }
       else if (b.kind === "centipede") {
         model.grp.rotation.y = -b.a;
         b.segs.forEach((segment, i) => {
@@ -1601,6 +1671,7 @@ export class Renderer {
         mark(fx.lid,lx(b),2.3,lz(b)+0.4,0.55*(1-kick*0.42));
         model.grp.rotation.y = 0;
       }
+      model.mode = b.mode;
     }
     if (this.bossFall && t - this.bossFall.at < 0.65) {
       const fall = this.bossFall, model = this.bossModels[fall.kind];

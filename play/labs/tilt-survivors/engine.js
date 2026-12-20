@@ -527,7 +527,7 @@
       c.id = nextId++; c.type = type; c.x = x; c.y = y; c.px = x; c.py = y; c.vx = 0; c.vy = 0;
       c.r = C.r; c.state = C.proj ? "live" : "spawn"; c.t = 0; c.mode = ""; c.mt = 0;
       c.dx = 0; c.dy = 0; c.speedVar = 0.9 + rand() * 0.2; c.hp = C.hp; c.maxHp = C.hp; c.cd = 0;
-      c.leader = false; c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
+      c.leader = false; c.splitAngle = null; c.glazeId = 0; c.champ = false; c.pack = false; c.frozen = 0; c.foam = 0; c.slow = 1; c.cx = 0; c.cy = 0; c.ang = 0; c.rad = 0; c.life = 0;
       if (champ) { c.champ = true; c.hp += 2 + (rand() < 0.4 ? 1 : 0); c.maxHp = c.hp; c.r *= 1.2; }
       g.crumbs.push(c);
       return c;
@@ -567,7 +567,7 @@
           for (let i = 0; i < 3; i++) {
             const a = off + (i / 3) * TAU;
             const m = makeCrumb("mini", clamp(c.x + Math.cos(a) * 0.35, 0.3, W - 0.3), clamp(c.y + Math.sin(a) * 0.35, 0.3, H - 0.3));
-            m.t = B.spawnTime - B.miniWarn; m.vx = Math.cos(a) * 2; m.vy = Math.sin(a) * 2;
+            m.splitAngle = a; m.t = B.spawnTime - B.miniWarn; m.vx = Math.cos(a) * 2; m.vy = Math.sin(a) * 2;
           }
         }
       } else {
@@ -1308,7 +1308,8 @@
       emit("boss", { kind, final, name: Bd.name, x: b.x, y: b.y });
     }
 
-    function hurtBoss(b, amt, by, part) {
+    function hurtBoss(b, amt, by, target) {
+      const part = target?.part;
       if (b.state !== "live" || b.hp <= 0) return;
       if (b.cd > 0 && by !== "shock") return;
       if (b.kind === "mould" && b.mode === "air") return;
@@ -1316,7 +1317,7 @@
       track.bossDamage[source] = (track.bossDamage[source] || 0) + damage;
       b.lastDamage = damage;
       b.hp -= amt; b.cd = B.bossHitCd;
-      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage });
+      emit("boss-hit", { x: b.x, y: b.y, kind: b.kind, source, damage, hitX: target?.x ?? b.x, hitY: target?.y ?? b.y });
       const left = Math.max(0, Math.ceil((b.hp / b.maxHp) * b.parts));
       while (b.partsLeft > left) {
         b.partsLeft--;
@@ -1548,7 +1549,7 @@
     function hitBosses(x, y, r, amt, by) {
       for (const b of g.bosses) {
         if (b.state !== "live") continue;
-        for (const tg of b.targets) if (hyp(tg.x - x, tg.y - y) < tg.r + r) { hurtBoss(b, amt, by, tg.part); break; }
+        for (const tg of b.targets) if (hyp(tg.x - x, tg.y - y) < tg.r + r) { hurtBoss(b, amt, by, tg); break; }
       }
     }
 
@@ -1998,7 +1999,7 @@
         }
         for (const b of g.bosses) {
           if (b.state !== "live" || k.t >= k.life) continue;
-          for (const tg of b.targets) if (hyp(tg.x - k.x, tg.y - k.y) < tg.r + k.r) { hurtBoss(b, P.dmg, "popcorn", tg.part); k.t = k.life; break; }
+          for (const tg of b.targets) if (hyp(tg.x - k.x, tg.y - k.y) < tg.r + k.r) { hurtBoss(b, P.dmg, "popcorn", tg); k.t = k.life; break; }
         }
       }
       g.pops = g.pops.filter((k) => k.t < k.life);
@@ -2017,7 +2018,7 @@
           if (float) c.foam = 1.2;
           damage(c, g.W.soda.dmg, "soda");
         }
-        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg.part); break; }
+        for (const b of g.bosses) if (b.state === "live") for (const tg of b.targets) if (inBeam(tg.x, tg.y, tg.r)) { hurtBoss(b, g.W.soda.dmg, "soda", tg); break; }
         if (s.t >= s.life) { g.soda = null; emit("soda-end", {}); }
       }
 

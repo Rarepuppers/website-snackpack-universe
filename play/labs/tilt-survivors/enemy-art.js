@@ -1,5 +1,5 @@
 // Shared, baked tabletop marks. One texture per shape, never per enemy.
-import { paint, dot, line, arc, shape } from "./weapon-art.js";
+import { paint, dot, line, arc, shape, star } from "./weapon-art.js";
 const plum = "#45132f", cream = "#fff3bf", tau = Math.PI * 2;
 
 function lane(solid, wide) {
@@ -19,6 +19,40 @@ function lane(solid, wide) {
 export function enemyArt() {
   return {
     aim: lane(false,false), lock: lane(true,false), tracking: lane(false,true), charge: lane(true,true),
+    crest: paint(c=>{
+      shape(c,"M-90 -46L-37 -12L0 -67L37 -12L90 -46L67 42H-67Z","#ffcd27",plum,15);
+      dot(c,0,7,12,"#fffde0");
+    }),
+    pip: paint(c=>{ dot(c,0,0,81,"#ffe339"); line(c,plum,24); }),
+    order: paint(c=>{
+      shape(c,"M-60 -80H60V80L0 33L-60 80Z","#00bd9b",plum,12);
+      star(c,0,-22,47,cream);
+    }),
+    crack: paint(c=>{
+      c.beginPath(); c.moveTo(-48,-69); c.lineTo(-12,1); c.lineTo(50,-55);
+      c.moveTo(-12,1); c.lineTo(15,28); c.lineTo(-12,78);
+      line(c,cream,22); line(c,"#602019",12);
+    }),
+    shard: paint(c=>{
+      shape(c,"M-56 -71L80 -14L44 54L-74 64Z","#ffcf7c","#632d1e",19);
+      dot(c,-25,11,12,"#964825");
+    }),
+    dent: paint(c=>arc(c,63,0.6,1.97,"#4f154f",20)),
+    gloss: paint(c=>arc(c,68,4.98,5.98,"#ffe1ff",14)),
+    wing: paint(c=>{
+      arc(c,82,-0.84,0.84,"#5e2213",18);
+      shape(c,"M22 -17L65 0L22 17Z",cream,"#813411",5);
+    }),
+    entry: paint(c=>{
+      c.setLineDash([14,9]); arc(c,91,0,tau,"#653043",14); arc(c,91,0,tau,"#fffce4",8);
+    },256),
+    live: paint(c=>arc(c,94,0,tau,"#a21744",6),256),
+    jam: paint(c=>{dot(c,0,0,93,"#b42359bc"); arc(c,66,3.7,4.9,"#ffc7b4",11);}),
+    impact: paint(c=>{star(c,0,0,92,cream);line(c,plum,6);}),
+    crumb: paint(c=>{
+      shape(c,"M-70 -35L-25 -76L51 -53L80 0L37 65L-42 60Z","#bc692c","#692614",12);
+      for(const [x,y] of [[-21,-32],[20,12],[-31,21]]) dot(c,x,y,12,"#e9a862");
+    }),
     shot: paint(c => {
       shape(c,"M-80 -47L-25 -43Q6 -101 65 -44Q103 18 42 63Q-11 88 -43 41L-80 44L-55 0Z","#ff6518",plum,21);
       shape(c,"M-12 -48L24 -10L-1 2L26 42L-35 1L-8 -13Z",cream,cream,5);
