@@ -36,7 +36,9 @@ export function postOffice(api){
         const l=current(r);
         const status=!allowed(r)?"🔒 Full Game · View price":!ready(r,state().jars)?
           (r.to?"Stamp "+r.sender+"’s first letter":"Finish Fern’s six letters"):
-          pending(r)?"A reply is waiting":!l?"Open letter":l.bits===3?"Both stamps · "+r.border+" border":count(l.bits)+" of 2 stamps";
+          pending(r)?"A reply is waiting":!l?"Open letter":
+          r.to&&l.bits&&!l.sent?count(l.bits)+" of 2 stamps · Send a copy":
+          l.bits===3?"Both stamps · "+r.border+" border":count(l.bits)+" of 2 stamps";
         return button("mail-"+r.id,mailIcon(r,l)+'<span>'+r.title+'<small>'+status+'</small></span>',"post-row");
       }).join("")+
       (tip?button("post-day","Post Day · "+(todo.length?"Discover ":"Frame a picture of ")+tip.name):"")+

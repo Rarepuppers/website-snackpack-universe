@@ -68,7 +68,11 @@ export async function chapters(page,out,woodland=0) {
     if(!window.__ljw.saveState.jars[3].recipes.includes("toast"))throw Error("Toast missing");
   });
   await run(()=>{
+    const toast=document.getElementById("toast");
+    const previous=toast.textContent;
     switchTo(4);
+    if(previous && toast.textContent===previous && toast.classList.contains("on"))
+      throw Error("Bakery message followed us into Firefly Hollow: "+previous);
     build("roots",-.48,-.29);build("moonflower",.4,-.23);mood(3);check(1);
     for (const x of [-.26,.26]) for(let i=0;i<16;i++) edit({k:"pour",m:"soil",x,z:0});
     edit({k:"water",x:0,z:0});
