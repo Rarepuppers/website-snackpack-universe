@@ -83,14 +83,14 @@ export function harbourToys() {
     group,
     update(t, level, mooring) {
       const mid = (level.w-1)/2;
-      float.position.set(mid + (level.w%2 ? -1.65 : -.9), -.124+.026*Math.sin(t*2), level.h+.87);
-      boat.position.set(mid + (level.w%2 ? .71 : 1.18), -.143+.016*Math.sin(t*1.6),level.h+.91);
+      float.position.set(mid + (level.w%2 ? -1.65 : -.9), -.124+.026*Math.sin(t*2), level.h+.41);
+      boat.position.set(mid + (level.w%2 ? .58 : .87), -.143+.016*Math.sin(t*1.6),level.h+.018);
       boat.rotation.set(.034*Math.cos(t*1.6),.54,.02*Math.sin(t*1.6));
       mooring.set(boat.position.x,boat.position.z,float.position.x,float.position.z);
       float.rotation.z = .11*Math.sin(t*1.7);
       // Glide offshore, with short bursts of flapping at each turn.
       const phase = t*.46 + level.w;
-      bird.position.set(mid+1.8*Math.sin(phase),.87+.08*Math.cos(t*1.6),level.h+.54+.55*Math.cos(phase));
+      bird.position.set(mid+1.8*Math.sin(phase),.87+.08*Math.cos(t*1.6),level.h+.97+.55*Math.cos(phase));
       bird.rotation.y = Math.atan2(.55*Math.sin(phase),1.8*Math.cos(phase));
       bird.rotation.z = .075*Math.cos(phase);
       const beat = .51*Math.sin(t*8)*Math.pow(Math.sin(phase),4);
