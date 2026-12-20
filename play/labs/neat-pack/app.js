@@ -737,7 +737,7 @@ async function start() {
   function updateHomeHero() {
     const number = homeTarget();
     const target = levels[number];
-    const art = phases[target.world].art ?? manifest.art?.home_bento ?? 'webp/launch/home_bento.webp';
+    const art = phases[target.world].art ?? manifest.art?.home_bento ?? 'webp/launch/home_bento_b.webp';
     const src = `./assets/${art}`;
     if (ui['home-art'].getAttribute('src')!==src) ui['home-art'].src = src;
     ui['home-hero'].dataset.world = target.world;
