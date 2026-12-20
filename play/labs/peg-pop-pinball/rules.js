@@ -1,3 +1,4 @@
+import { startTricks, trackTrick } from './honours.js';
 /**
  * rules.js -- scoring, balls, saves, stars and the Snack Rush. Pure.
  *
@@ -84,6 +85,7 @@ export function takeShot(run, world, angle) {
   run.savesLeft = run.saves;
   run.nudgesLeft = 2;
   world.flippersDown = false;
+  run.tricks = startTricks();
   run.shotScore = 0;
   run.shotHits = 0;
   run.shotGold = 0;
@@ -107,6 +109,7 @@ function add(run, pts) {
 export function applyEvents(run, world, events) {
   const fx = [];
   for (const e of events) {
+    trackTrick(run, e, fx);
     // Count actual board contacts, never a finale animation or an idle overlap.
     if (!run.rushStarted && Object.hasOwn(run.contacts, e.type)) run.contacts[e.type]++;
     switch (e.type) {
@@ -127,7 +130,9 @@ export function applyEvents(run, world, events) {
             run.mult = m;
             fx.push({ type: 'mult', mult: m });
           }
+          if (run.goldDone === run.goldTotal - 1) fx.push({ type: 'one-left' });
           if (run.goldDone === run.goldTotal && !run.rushArmed) {
+            trackTrick(run, { type: 'last-gold' }, fx);
             run.rushArmed = true;
             fx.push({ type: 'last-gold', x: e.x, y: e.y });
           }

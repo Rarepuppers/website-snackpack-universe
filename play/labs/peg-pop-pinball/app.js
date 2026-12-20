@@ -12,6 +12,7 @@
  * the privacy link, the purchase sheet and clip sharing.
  */
 
+import { collection, equipped, finishes, seal, shots } from './honours.js';
 import { award, cards, reaction } from './cards.js';
 import { accessFor, bosses as BOSSES } from './access.js';
 import { createWorld, advance, drainEvents, tracePath, guidePasses, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
@@ -58,6 +59,7 @@ function loadSave() {
   return s;
 }
 const save = loadSave();
+if (!equipped(save)) delete save.kit.finish;
 let saveTimer = 0;
 function flushSave() {
   if (!saveTimer) return;
@@ -159,6 +161,7 @@ function restorePlace(id) {
 }
 
 function show(id) {
+  if (id !== 'result') $('result').classList.remove('celebrate');
   if ($('guide').open) $('guide').close();
   audio.pause(id === 'paused');
   if (id === 'home' || id === 'world') audio.playMusic('menu');
@@ -183,6 +186,11 @@ manifest.then((m) => {
 const uiArt = (key) => (ui[key] ? `url("${assetURL(ui[key])}")` : '');
 
 function renderHome() {
+  const finish = equipped(save);
+  const cabinet = $('home').firstElementChild;
+  cabinet.dataset.finish = finish;
+  const brand = cabinet.querySelector('.marquee .kicker');
+  brand.innerHTML = finish ? seal(finish) + finishes[finish] : 'SnackPack Studios';
   const gates = access();
   const total = gates.total;
   const next = gates.next();
@@ -267,7 +275,42 @@ function openCards(parent) {
   show('challenges');
 }
 
+function renderPrizes() {
+  const box = $('prizes');
+  box.replaceChildren();
+  for (const prize of collection(save)) {
+    const { id, missing, total, earned } = prize;
+    if (id !== bookWorld && id !== 'grand') continue;
+    const chosen = equipped(save) === id;
+    const b = document.createElement('button');
+    b.dataset.finish = id;
+    b.dataset.place = 'finish-' + id;
+    b.setAttribute('aria-pressed', String(chosen));
+    const task = id === 'grand' ? (total - missing.length) + '/12 stamps · Find next'
+      : 'Stamp ' + missing.map(c => c.title).join(' · ');
+    b.innerHTML = seal(id) + '<span><strong>' + finishes[id] + '</strong><small>' +
+      (earned ? (chosen ? 'On cabinet · Reset' : 'Equip on Home') : task) + '</small></span>';
+    b.onclick = () => {
+      if (!earned) {
+        bookWorld = stageById(missing[0].id).world;
+        renderBook();
+        const target = $('card-list').querySelector('[data-place="' + missing[0].id + '"]');
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+        return;
+      }
+      if (chosen) delete save.kit.finish;
+      else save.kit.finish = id;
+      persist();
+      renderPrizes();
+      box.querySelector('[data-finish="' + id + '"]').focus({ preventScroll: true });
+    };
+    box.append(b);
+  }
+}
+
 function renderBook() {
+  renderPrizes();
   const gates = access();
   const pages = $('card-worlds');
   const list = $('card-list');
@@ -522,7 +565,15 @@ function restart() {
   if (S.mode === 'endless') { $('go-endless').click(); return; }
   startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode, { fromBook: S.fromBook });
 }
+let trickTimer;
+function clearTrick() {
+  clearTimeout(trickTimer);
+  $('trick').hidden = true;
+  $('stage-name').hidden = false;
+}
 function clearStageFeedback() {
+  clearTrick();
+  audio.cancelAccent();
   pendingResult = null;
   clearTimeout(bannerTimer);
   $('banner').classList.remove('show');
@@ -598,6 +649,7 @@ function startStage(stage, mode, options = {}) {
 function shoot() {
   if (!S.run || S.screen !== 'play') return;
   if (takeShot(S.run, S.world, S.aim)) {
+    clearTrick();
     clearTimeout(hintTimer);
     $('hint').classList.remove('show');
     audio.fire();
@@ -650,12 +702,18 @@ function finishStage() {
   const run = S.run;
   const won = run.outcome === 'won';
   const rewards = () => S.mode !== 'campaign' || !won ? [] : [
+    ...collection(save).filter(p => p.earned).map(p => ({ name: finishes[p.id] + ' (equip in Challenges)' })),
     ...Object.values(HOSTS).filter((h) => hostOpen(h.id)),
     ...Object.values(BALLS).filter((b) => ballOpen(b.id)),
   ].map((item) => item.name);
   const before = new Set(rewards());
   const stamp = award(save, S.mode, run);
   const prev = recordResult(run);
+  const boss = won && S.mode === 'campaign' && S.stage.boss && !prev.stars;
+  const special = boss || (won && run.rushValue === 5);
+  const honour = boss ? 'First boss clear' : 'Perfect basket · ×5';
+  if (special) R.celebrate();
+  if (won) audio.finale(S.stage.world, special);
   const local = reaction(save, S.mode, run, prev, S.task);
   const earned = rewards().filter((name) => !before.has(name));
   persist();
@@ -666,6 +724,11 @@ function finishStage() {
     S.screen = 'result';
     const w = worldById(S.stage.world);
     const speaker = HOSTS[run.host];
+    const rosette = $('rosette');
+    rosette.hidden = !special;
+    rosette.dataset.finish = S.stage.world;
+    rosette.innerHTML = special ? seal(S.stage.world) + honour : '';
+    $('result').classList.toggle('celebrate', special);
     const reaction = $('result-host');
     const panel = $('result').firstElementChild;
     if (local?.retry) panel.querySelector('.btns').before(reaction);
@@ -686,7 +749,9 @@ function finishStage() {
       };
       reaction.lastElementChild.textContent = speaker.name + ' · ' + lines[speaker.id][won ? 0 : 1];
     }
-    if (local) {
+    if (special && speaker) reaction.lastElementChild.textContent = speaker.name +
+      (boss ? ' · That boss is toast!' : ' · Right in the middle!');
+    if (local && (!special || local.retry)) {
       reaction.hidden = false;
       const art = uiArt(local.art);
       reaction.firstElementChild.hidden = !art;
@@ -744,6 +809,10 @@ function finishStage() {
         persist();
         rules.innerHTML += '<li class="ok">The Crumb Cellar is open!</li>';
       }
+    }
+    if (run.bestTrick && !local?.retry && !stamp && !S.task) {
+      const [name, why] = shots[run.bestTrick];
+      rules.innerHTML += '<li class="best-trick">' + name + ' · ' + why + '</li>';
     }
     $('share-clip').hidden = !clip.blob;
     show('result');
@@ -884,6 +953,16 @@ function handleFx(fx) {
         $('mult').classList.add('bump');
         setTimeout(() => $('mult').classList.remove('bump'), 220);
         banner(`×${f.mult}<small>Score multiplier</small>`, 900);
+        break;
+      case 'one-left':
+        if (!S.run.rushArmed) audio.pickup();
+        break;
+      case 'trick':
+        $('stage-name').hidden = true;
+        $('trick').hidden = false;
+        $('trick').textContent = '✦ ' + shots[f.rank][0];
+        trickTimer = setTimeout(clearTrick, 1550);
+        if (f.rank === 2) audio.rescue();
         break;
       case 'combo': banner(`Crumb Combo!<small>+${f.pts}</small>`, 900); break;
       case 'power':

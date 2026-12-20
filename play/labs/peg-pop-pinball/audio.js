@@ -78,7 +78,7 @@ export function createAudio(settings = {}) {
     return ctx;
   }
 
-  function tone(freq, { type = 'triangle', dur = 0.18, vol = 0.3, attack = 0.004, slide = 0, delay = 0 } = {}) {
+  function tone(freq, { type = 'triangle', dur = 0.18, vol = 0.3, attack = 0.004, slide = 0, delay = 0, accent = false } = {}) {
     const c = ensure();
     if (!c || muted) return;
     const t = c.currentTime + delay;
@@ -91,6 +91,10 @@ export function createAudio(settings = {}) {
     g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(effects);
+    if (accent) {
+      accents.add(o);
+      o.onended = () => accents.delete(o);
+    }
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -163,22 +167,58 @@ export function createAudio(settings = {}) {
     g.cancelScheduledValues(ctx.currentTime);
     g.setTargetAtTime(on ? 0.115 : 0.34, ctx.currentTime, on ? 0.055 : 0.24);
   }
+  // Short original cadences. Stop their scheduled voices before suspending
+  // the context so the next board never inherits a half-finished fanfare.
+  const accents = new Set();
+  let releaseBed;
+  function cancelAccent() {
+    clearTimeout(releaseBed);
+    for (const voice of accents) voice.stop();
+    accents.clear();
+  }
+  function phrase(notes, root, harmonic, decay, spacing) {
+    if (muted || paused || hidden || !ensure()) return;
+    cancelAccent();
+    notes.forEach((step, i) => {
+      const freq = root * 2 ** (step / 12);
+      const delay = i * spacing;
+      const dur = i === notes.length - 1 ? decay : decay * 0.65;
+      tone(freq, { type: 'sine', vol: 0.19, dur, delay, accent: true });
+      tone(freq * harmonic, { type: 'sine', vol: 0.065, dur: dur * 0.48, delay, accent: true });
+      tone(freq * 0.5, { vol: 0.06, dur: dur * 0.8, slide: 0.98, delay, accent: true });
+    });
+  }
   function activity() {
     if (!ctx) return;
     const quiet = paused || hidden;
+    if (quiet) { cancelAccent(); duck(false); }
     bus.gain.value = quiet ? 0 : 0.55;
     if (quiet) ctx.suspend().catch(() => {});
     else ctx.resume().catch(() => {});
   }
   return {
+    cancelAccent,
+    pickup() { phrase([7, 12], 392, 2, 0.14, 0.085); },
+    rescue() { phrase([0, 4, 9], 523.25, 2.04, 0.24, 0.09); },
+    finale(world, special) {
+      // Wood, glass, struck pan and low cellar chimes.
+      const [root, partial, tail] = {
+        bakery: [392, 3.01, 0.25], harbour: [523.25, 2.74, 0.5],
+        ridge: [329.63, 2.36, 0.34], cellar: [196, 2.01, 0.54],
+      }[world] || [392, 3.01, 0.25];
+      if (muted || paused || hidden) return;
+      phrase(special ? [0, 7, 12, 16, 19] : [7, 12], root, partial, tail, 0.125);
+      duck(true);
+      releaseBed = setTimeout(() => duck(false), special ? 750 : 350);
+    },
     unlock() { if (ensure()) { if (ctx.state !== 'running') activity(); syncMusic(); } },
     pause(value) { if (paused !== value) { paused = value; activity(); } },
     background(value) { hidden = value; activity(); },
     get muted() { return muted; },
     get music() { return musicOn; },
-    setMuted(v) { muted = !!v; if (effects) effects.gain.value = muted ? 0 : 1; },
+    setMuted(v) { muted = !!v; if (muted) { cancelAccent(); duck(false); } if (effects) effects.gain.value = muted ? 0 : 1; },
     setMusic(v) { musicOn = !!v; syncMusic(); },
-    playMusic(id) { duck(false); musicWant = id; syncMusic(); },
+    playMusic(id) { cancelAccent(); duck(false); musicWant = id; syncMusic(); },
     restoreMusic() { duck(false); },
     peg(chain, kind) {
       // Keep the pentatonic climb within the two-octave recording range.

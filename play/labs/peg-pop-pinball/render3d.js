@@ -1,3 +1,4 @@
+import { addMural } from './murals.js';
 /**
  * render3d.js -- the tabletop diorama. Three.js r170 over the 2D engine.
  *
@@ -693,7 +694,9 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const parts = Array.from({ length: MAXP }, () => ({ color: new THREE.Color(), life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
   let pNext = 0;
   let budget = 40;
-  let greeting = 0;
+  let greeting = 0, cheer = 0;
+  // Keep one uniform alive across material reuse and shader recompiles.
+  const twilight = new THREE.Vector3(1, 1, 1);
   // Reuse peg instance colors for bounce light. Only the latest hit reflects.
   let glint = null;
   const warm = new THREE.Color(0xffdf97);
@@ -715,7 +718,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Stage build --------------------------------------------------------
   function buildStage(world, stage, opts = {}) {
-    greeting = 1;
+    greeting = 1; cheer = 0;
     glint = null;
     budget = 40;
     for (const part of parts) part.life = 0;
@@ -751,6 +754,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     setTheme(stage.world || 'bakery');
     installReadyPieces();
     applyArt(stage.world || 'bakery');
+    const insert = addMural(stageObjects, stage);
+    twilight.set(...(insert || [1, 1, 1]));
     anim.clear();
     for (const m of [pegMesh, barMesh, glowMesh, contactMesh]) if (m) { scene.remove(m); m.dispose(); }
 
@@ -768,7 +773,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     barMesh.count = bars.length;
     pegMesh.userData.list = rounds;
     barMesh.userData.list = bars;
-    for (const p of world.pegs) anim.set(p.id, { scale: 0, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
+    for (const p of world.pegs) anim.set(p.id, { scale: 0.85, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
     scene.add(pegMesh, barMesh, glowMesh, contactMesh);
 
     for (const peg of world.pegs) if (peg.shield) lidMeshes.push({ peg, age: 0 });
@@ -1013,7 +1018,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       list.forEach((p, i) => {
         const a = anim.get(p.id);
         a.appear = Math.max(0, a.appear - dt);
-        if (a.appear <= 0 && p.state !== 'popped') a.scale = Math.min(1, a.scale + dt * 5);
+        if (world.phase !== 'aim' || motion.matches) a.scale = 1;
+        else if (a.appear <= 0 && p.state !== 'popped') a.scale = Math.min(1, a.scale + dt);
         if (p.state === 'popped') a.pop = Math.min(1, a.pop + dt * 7);
         a.flash = Math.max(0, a.flash - dt);
         // Squash punch on hit: 1.0 -> 1.25 -> 1.0 over ~0.16 s.
@@ -1137,7 +1143,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     budget = Math.min(40, budget + dt * 110);
     if (glint && ((glint.t -= dt) <= 0 || motion.matches)) glint = null;
     greeting = Math.max(0, greeting - dt * 0.85);
-    const nod = motion.matches || world.phase !== 'aim' ? 0 : Math.sin(greeting * Math.PI);
+    cheer = Math.max(0, cheer - dt * 1.4);
+    const nod = motion.matches ? 0 : world.phase === 'aim' ? Math.sin(greeting * Math.PI) : 1.5 * Math.sin(cheer * Math.PI);
     hostFig.rotation.x = -0.11 - nod * 0.14;
     hostFig.rotation.z = nod * 0.065;
     hostFig.scale.setScalar(1.08 + nod * 0.07);
@@ -1467,14 +1474,17 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
             shader.vertexShader = 'varying vec3 bakePoint;\n' + shader.vertexShader
               .replace('#include <begin_vertex>', '#include <begin_vertex>\n bakePoint = position;');
             shader.uniforms.bakeTone = { value: new THREE.Vector3(...tone) };
+            shader.uniforms.twilight = { value: twilight };
             shader.uniforms.counterEdge = { value: edgeColor };
-            shader.fragmentShader = 'uniform vec3 bakeTone, counterEdge; varying vec3 bakePoint;\n' + shader.fragmentShader
+            shader.fragmentShader = 'uniform vec3 bakeTone, counterEdge, twilight; varying vec3 bakePoint;\n' + shader.fragmentShader
               .replace('#include <opaque_fragment>', `
                 // Darken the counter under the HUD and blend to the outer
                 // background on tall screens. Preserve the enamel's cool fill.
                 if (bakePoint.y > -0.1) {
                   outgoingLight *= bakeTone;
                 } else {
+                  float dusk = smoothstep(2.44, 2.85, max(abs(bakePoint.x), abs(bakePoint.z) - 2.0));
+                  outgoingLight *= mix(vec3(1.0), twilight, dusk);
                   float edge = smoothstep(5.65, 6.99, max(abs(bakePoint.x), abs(bakePoint.z)));
                   outgoingLight = mix(outgoingLight, counterEdge, edge);
                 }
@@ -1490,6 +1500,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   return {
     renderer, scene, camera, fit, render, trackFrame, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
+    celebrate() { if (!motion.matches) cheer = 1; },
     flash(id, x, y) {
       const a = anim.get(id);
       if (a) a.flash = 0.16;

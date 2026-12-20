@@ -362,6 +362,7 @@ export function splitBall(world, ball) {
     const s = Math.hypot(ball.vx, ball.vy) || 400;
     const a = Math.atan2(ball.vy, ball.vx) + dir * 0.5;
     const b = makeBall(ball.x + dir * 4, ball.y, Math.cos(a) * s, Math.sin(a) * s, true);
+    b.id = world.balls.length; // Stable until the shot ends, including split balls.
     world.balls.push(b);
   }
   world.events.push({ type: 'split', x: ball.x, y: ball.y });
@@ -450,6 +451,7 @@ function resolveFlipper(ball, f, world) {
   ball.x = px + nx * minDist;
   ball.y = py + ny * minDist;
   if (vn > 0) return;
+  const descending = ball.vy > 0;
   const e = effectiveE(MAT.flipper.e, Math.abs(vn));
   const j = -(1 + e) * vn;
   ball.vx += j * nx;
@@ -471,7 +473,7 @@ function resolveFlipper(ball, f, world) {
     ball.vy += j * ny * (world.ball.flipper - 1);
   }
   if (swinging && Math.abs(vn) > 200) {
-    world.events.push({ type: 'flip', id: f.id, speed: Math.abs(vn), extra: ball.extra });
+    world.events.push({ type: 'flip', ballId: ball.id, descending, id: f.id, speed: Math.abs(vn), extra: ball.extra });
     world.lastProgress = world.time;
   } else if (Math.abs(vn) > 120) {
     world.events.push({ type: 'flipper-touch', id: f.id });
@@ -531,7 +533,7 @@ function hitPeg(world, p, ball) {
   p.state = 'lit';
   world.lastProgress = world.time;
   world.stallPopped = false;
-  world.events.push({ type: 'peg', id: p.id, kind: p.kind, x: p.x, y: p.y, extra: ball.extra });
+  world.events.push({ type: 'peg', ballId: ball.id, id: p.id, kind: p.kind, x: p.x, y: p.y, extra: ball.extra });
 }
 
 function resolveImpact(world, ball, shape, hit) {
@@ -663,7 +665,7 @@ export function step(world, input, dt = DT) {
 
     if (ball.y - BALL_R > H) {
       ball.alive = false;
-      world.events.push({ type: 'drain', extra: ball.extra });
+      world.events.push({ type: 'drain', ballId: ball.id, extra: ball.extra });
     }
 
     // Safety net: nothing may leave the tray.
@@ -760,7 +762,7 @@ function resolveMover(world, ball, m, dt) {
   ball.vx += j * nx;
   ball.vy += j * ny;
   applyFriction(ball, nx, ny, mat.mu, j);
-  if (-vn > 140) world.events.push({ type: m.type, id: m.id, x: ball.x, y: ball.y, speed: -vn });
+  if (-vn > 140) world.events.push({ type: m.type, ballId: ball.id, id: m.id, x: ball.x, y: ball.y, speed: -vn });
 }
 
 /** Honey, pepper tunnels, toaster vents and the Cast-Iron overlap check. */

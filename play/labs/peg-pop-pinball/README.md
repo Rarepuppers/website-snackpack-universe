@@ -48,3 +48,11 @@ Run `node dev/sim.mjs --challenge-audit` for the nine post-Bakery cards. Each bo
 - Star targets are 0.95 × the careful bot's median winning score (`--calibrate`). Re-run it after any layout change and paste the JSON into `TARGETS` in `stages.js`.
 - Soak: 10,320 random/careful games across every stage, ball and host, 0 failures (no escapes, timeouts or soft-locks; longest shot 35 s).
 - Fixed on the way: a ball resting on a flipper pivot (bh-09) and a ball wedged between rider pegs on the Rat King's cart (the rescue now pops lit pegs first).
+
+## 1.1 development
+
+The original tables keep their geometry. `murals.js` draws a screen-printed insert once on entry to the later half of each world. `render3d.js` handles counter lighting and the host reaction. `audio.js` synthesizes the pickups, rescue and endings on the effects bus.
+
+`honours.js` ranks physical shot contacts and derives cabinet finishes from the twelve existing challenge stamps. Only the optional `kit.finish` selection persists. No extra points, stamp types or paid gates.
+
+From this directory run `node dev/honours.mjs` for ball identity and save checks and `node dev/encore.mjs <output-directory>` for Chromium screenshots, reward flows and isolated Web Audio checks. Set PLAYWRIGHT_HOME to the website checkout containing Playwright if needed. The browser fixture seeds progress and injects result events to exercise presentation. Use `node dev/sim.mjs --cards --seeds 3` for actual simulated challenge play.

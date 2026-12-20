@@ -19,7 +19,7 @@
 <div class="hud" id="hud" hidden>
   <div class="hud-row">
     <button class="icon" id="pause" aria-label="Pause">❚❚</button>
-    <div class="stage-name" id="stage-name"></div>
+    <div class="stage-name" id="stage-name"></div><div id="trick" role="status" hidden></div>
     <div class="score"><b id="score">0</b><span class="mult" id="mult">×1</span></div>
   </div>
   <div class="hud-row small">
@@ -84,6 +84,7 @@
     </div>
     <p class="sub">Clear a board once, then replay for its stamp. Your stars are safe.</p>
     <div id="card-worlds" role="group" aria-label="Challenge worlds"></div>
+    <div id="prizes" aria-label="Cabinet finishes" role="group"></div>
     <div id="card-list"></div>
   </div>
 </section>
@@ -153,6 +154,8 @@
       <div><b>Three shared saves per ball</b>Only a strike on the main ball costs a save. Empty taps and resting bounces are free. At zero, both flippers fold away until the next ball.</div></li>
     <li><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M35 32V9M26 18L35 9L44 18" fill="none" stroke="white" stroke-width="3"/><rect x="14" y="32" width="44" height="21" rx="10" fill="#ffe29a"/><text x="36" y="48" text-anchor="middle" font-size="16" font-weight="900" fill="#68371e">×5</text></svg>
       <div><b>Nudge into Snack Rush</b>Swipe up to nudge. You get two nudges per ball. After the last gold peg, flippers fold away. Aim for the ×5 basket!</div></li>
+    <li><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M36 3L43 21L63 28L43 35L36 53L29 35L9 28L29 21Z" fill="#ffe29a"/></svg>
+      <div><b>Try a Whisk rescue</b>Flip a falling ball into gold. Hit two golds in one launch for Double dip, or ring the bell then hit gold for Bell special. These tricks are for bragging rights.</div></li>
   </ol>
   <div class="btns"><button id="guide-practice">Try Practice</button><button class="ghost" id="guide-back">Back</button></div>
 </dialog>
@@ -160,6 +163,7 @@
 <section class="overlay" id="result" hidden>
   <div class="card">
     <div id="result-host" hidden><i aria-hidden="true"></i><span></span></div>
+    <div id="rosette" hidden></div>
     <p class="kicker" id="result-kicker"></p>
     <h2 id="result-title"></h2>
     <div class="stars" id="result-stars"></div>
