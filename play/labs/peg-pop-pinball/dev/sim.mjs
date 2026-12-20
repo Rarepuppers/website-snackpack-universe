@@ -17,9 +17,10 @@
  * band for a good human, the random bot a lower band.
  */
 
-import { createWorld, step, drainEvents, tracePath, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
+import { createWorld, step, drainEvents, tracePath, guidePasses, DT, LAUNCH, FLIPPERS, BALL_R, PEG_R, moverPose } from '../engine.js';
 import { createRun, takeShot, applyEvents, beginRush, HOSTS } from '../rules.js';
-import { STAGES, dailyStage, PRACTICE } from '../stages.js';
+import { cards } from '../cards.js';
+import { STAGES, ENCORES, dailyStage, PRACTICE } from '../stages.js';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -29,7 +30,8 @@ const ONLY = opt('--stage', null);
 const WORLD = opt('--world', null);
 const BALL = opt('--ball', 'marble');
 const HOST = opt('--host', null);
-const chosen = () => STAGES.filter((s) => (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
+const pool = args.includes('--encores') ? ENCORES : args.includes('--audit') ? [...STAGES, ...ENCORES] : STAGES;
+const chosen = () => pool.filter((s) => (!args.includes('--cards') || cards.some(c => c.id === s.id)) && (!ONLY || s.id === ONLY) && (!WORLD || s.world === WORLD));
 
 function chooseAim(world, rand, bot) {
   if (bot === 'random') return LAUNCH.minAngle + rand() * (LAUNCH.maxAngle - LAUNCH.minAngle);
@@ -42,7 +44,7 @@ function chooseAim(world, rand, bot) {
     let s = 0;
     for (const p of world.pegs) {
       if (p.state !== 'idle') continue;
-      const near = pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 24);
+      const near = guidePasses(world, p, pts);
       if (near) s += p.kind === 'gold' ? 10 : p.kind === 'green' ? 4 : 1;
     }
     s += rand() * 0.5;
@@ -71,8 +73,8 @@ function flipInput(world, bot, rand, hold) {
   return input;
 }
 
-export function playStage(stage, seed, bot = BOT, kit = {}) {
-  const world = createWorld(stage, seed, { ball: kit.ball || BALL });
+export function playStage(stage, seed, bot = BOT, kit = {}, observe) {
+  const world = createWorld(stage, seed, { ball: kit.ball || BALL, assist: kit.assist });
   const run = createRun(stage, { host: kit.host || HOST || undefined });
   const rand = (() => { let a = seed * 7919 + 13; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })();
   const hold = { left: 0, right: 0 };
@@ -96,9 +98,11 @@ export function playStage(stage, seed, bot = BOT, kit = {}) {
     const evs = drainEvents(world);
     escaped += evs.filter((e) => e.type === 'escaped').length;
     applyEvents(run, world, evs);
+    if (evs.length && observe) observe(run, world, evs);
     if (run.rushArmed && !run.rushStarted && world.phase === 'shot') beginRush(run, world);
   }
   return {
+    stamped: run.outcome === 'won' && !!cards.find(c => c.id === stage.id)?.pass(run),
     won: run.outcome === 'won', stars: run.stars, score: run.score, ballsLeft: run.balls,
     shots: run.log.shots, saves: run.log.saves, stalls: run.log.stalls, rescues: run.log.rescues,
     goldLeft: run.goldTotal - run.goldDone, minutes: (steps * DT) / 60, maxShot, escaped,
@@ -176,6 +180,18 @@ function audit(stage) {
   return [...new Set(problems)].slice(0, 5);
 }
 
+if (args.includes('--encore-audit')) {
+  const { auditEncores } = await import('./encore-audit.mjs');
+  auditEncores(playStage, ENCORES.filter(s => !WORLD || s.world === WORLD));
+  process.exit(0);
+}
+
+if (args.includes('--challenge-audit')) {
+  const { auditChallenges } = await import('./challenge-audit.mjs');
+  auditChallenges(playStage);
+  process.exit(0);
+}
+
 const t0 = Date.now();
 if (args.includes('--audit')) {
   let bad = 0;
@@ -216,6 +232,7 @@ for (const stage of chosen()) {
   const results = [];
   for (let s = 1; s <= SEEDS; s += 1) results.push(playStage(stage, s));
   console.log(summary(stage, results));
+  if (args.includes('--cards')) console.log(stage.id, results.filter(r => r.stamped).length, 'eligible replay stamps');
   if (calibrate) {
     const won = results.filter((r) => r.won).map((r) => r.score).sort((a, b) => a - b);
     const med = won.length ? won[won.length >> 1] : 8000;

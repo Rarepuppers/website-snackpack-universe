@@ -362,6 +362,7 @@ export function splitBall(world, ball) {
     const s = Math.hypot(ball.vx, ball.vy) || 400;
     const a = Math.atan2(ball.vy, ball.vx) + dir * 0.5;
     const b = makeBall(ball.x + dir * 4, ball.y, Math.cos(a) * s, Math.sin(a) * s, true);
+    b.id = world.balls.length; // Stable until the shot ends, including split balls.
     world.balls.push(b);
   }
   world.events.push({ type: 'split', x: ball.x, y: ball.y });
@@ -450,6 +451,7 @@ function resolveFlipper(ball, f, world) {
   ball.x = px + nx * minDist;
   ball.y = py + ny * minDist;
   if (vn > 0) return;
+  const descending = ball.vy > 0;
   const e = effectiveE(MAT.flipper.e, Math.abs(vn));
   const j = -(1 + e) * vn;
   ball.vx += j * nx;
@@ -471,7 +473,7 @@ function resolveFlipper(ball, f, world) {
     ball.vy += j * ny * (world.ball.flipper - 1);
   }
   if (swinging && Math.abs(vn) > 200) {
-    world.events.push({ type: 'flip', id: f.id, speed: Math.abs(vn), extra: ball.extra });
+    world.events.push({ type: 'flip', ballId: ball.id, descending, id: f.id, speed: Math.abs(vn), extra: ball.extra });
     world.lastProgress = world.time;
   } else if (Math.abs(vn) > 120) {
     world.events.push({ type: 'flipper-touch', id: f.id });
@@ -531,7 +533,7 @@ function hitPeg(world, p, ball) {
   p.state = 'lit';
   world.lastProgress = world.time;
   world.stallPopped = false;
-  world.events.push({ type: 'peg', id: p.id, kind: p.kind, x: p.x, y: p.y, extra: ball.extra });
+  world.events.push({ type: 'peg', ballId: ball.id, id: p.id, kind: p.kind, x: p.x, y: p.y, extra: ball.extra });
 }
 
 function resolveImpact(world, ball, shape, hit) {
@@ -663,7 +665,7 @@ export function step(world, input, dt = DT) {
 
     if (ball.y - BALL_R > H) {
       ball.alive = false;
-      world.events.push({ type: 'drain', extra: ball.extra });
+      world.events.push({ type: 'drain', ballId: ball.id, extra: ball.extra });
     }
 
     // Safety net: nothing may leave the tray.
@@ -760,7 +762,7 @@ function resolveMover(world, ball, m, dt) {
   ball.vx += j * nx;
   ball.vy += j * ny;
   applyFriction(ball, nx, ny, mat.mu, j);
-  if (-vn > 140) world.events.push({ type: m.type, id: m.id, x: ball.x, y: ball.y, speed: -vn });
+  if (-vn > 140) world.events.push({ type: m.type, ballId: ball.id, id: m.id, x: ball.x, y: ball.y, speed: -vn });
 }
 
 /** Honey, pepper tunnels, toaster vents and the Cast-Iron overlap check. */
@@ -833,7 +835,7 @@ export function drainEvents(world) {
 /**
  * Aim guide: trace a ghost ball from the launcher, through its first peg (or
  * bumper) contact and one bounce after it. Uses the real solver on a throwaway
- * copy, so the preview can never disagree with the shot.
+ * copy. Stop at the first random vent launch. Host effects can change the live shot.
  */
 export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
   const ghost = {
@@ -845,21 +847,39 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     events: [],
     phase: 'aim',
     flippersDown: true,
-    vents: [],                 // a vent throws the ball at random: the guide stops there
   };
   fire(ghost, angle);
   const pts = [];
   let hits = 0;
   let firstHit = -1;
-  const shapes = buildShapes(ghost);
+  let shapes = buildShapes(ghost);
+  let moving = shapes.filter(s => s.peg?.move);
   for (let i = 0; i < maxTime / DT; i += 1) {
     const b = ghost.balls[0];
     if (!b) break;
+    ghost.time += DT;
+    // buildShapes copies coordinates. Updating the peg alone leaves a frozen collider.
+    for (const shape of moving) {
+      const p = shape.peg;
+      placeMovingPeg(p, ghost);
+      if (shape.type === 'circle') { shape.x = p.x; shape.y = p.y; }
+      else Object.assign(shape, pegShape(p, shape.e));
+    }
+    for (const d of ghost.doors) {
+      const open = (ghost.time + (d.phase || 0)) % d.period < d.openFor;
+      if (open !== d.open) {
+        d.open = open;
+        shapes = buildShapes(ghost);
+        moving = shapes.filter(s => s.peg?.move);
+      }
+    }
     const before = ghost.events.length;
     integrateBall(ghost, b, shapes, DT);
+    for (const m of ghost.movers) resolveMover(ghost, b, m, DT);
     stepGimmicks(ghost, b, DT);
-    if (i % 6 === 0) pts.push({ x: b.x, y: b.y });
+    if (i % 6 === 0) pts.push({ x: b.x, y: b.y, time: ghost.time });
     const evs = ghost.events.slice(before);
+    if (evs.some(e => e.type === 'vent')) break;
     if (evs.some((e) => e.type === 'peg' || e.type === 'peg-rehit' || e.type === 'bumper' || e.type === 'crack')) {
       hits += 1;
       if (firstHit < 0) firstHit = pts.length;
@@ -868,4 +888,17 @@ export function tracePath(world, angle, { afterHits = 1, maxTime = 1.6 } = {}) {
     if (b.y > FLIP_ZONE_Y) break;
   }
   return { pts, firstHit };
+}
+
+// QA aim scoring uses the same time and position as the guide, without moving live pegs.
+export function guidePasses(world, peg, pts) {
+  const target = peg.move ? { ...peg } : peg;
+  const clock = { movers: world.movers, time: world.time };
+  return pts.some(q => {
+    if (target.move) {
+      clock.time = q.time;
+      placeMovingPeg(target, clock);
+    }
+    return Math.hypot(q.x - target.x, q.y - target.y) < 24;
+  });
 }

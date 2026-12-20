@@ -1,9 +1,9 @@
+import { addMural } from './murals.js';
 /**
  * render3d.js -- the tabletop diorama. Three.js r170 over the 2D engine.
  *
- * Phase 0 uses code-built models only: the point is to judge feel and the
- * camera, not art. Everything here is replaceable by Codex GLBs + a baked
- * lightmap later; the engine never sees this file.
+ * The art manifest swaps individual models and backdrops. Keep generated
+ * parts available for incomplete worlds, load timeouts and offline failures.
  *
  * Board (x, y) maps to world (X, Z) with 100 board units = 1 world unit,
  * centred on the board. The board surface is Y = 0.
@@ -101,6 +101,11 @@ function woodTexture(base, streak) {
 
 function labelSprite(text, color = '#5a2e12', size = 64) {
   const tex = canvasTexture(128, 128, (g) => {
+    if (text.startsWith('×')) {
+      g.fillStyle = text === '×5' ? '#ffc449' : '#fff0c9';
+      g.beginPath(); g.ellipse(64, 64, 61, 44, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#9d4a20'; g.lineWidth = 5; g.stroke();
+    }
     g.fillStyle = color;
     g.font = `800 ${size}px "DM Sans", system-ui, sans-serif`;
     g.textAlign = 'center';
@@ -157,6 +162,43 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   key.position.set(-3.2, 7, -2.5);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
+  // Only step down when two consecutive foreground windows miss the 60 Hz budget.
+  // Keep the HUD at native resolution and never resize a live recording.
+  let seconds = 0, frames = 0, slowWindows = 0, level = 0;
+  // A large sustained miss on the first tier warrants a quicker shadow resize.
+  // Keep the full observation period for borderline misses and the final tier.
+  let shortSeconds = 0, shortFrames = 0, severeWindows = 0;
+  function trackFrame(elapsed, eligible) {
+    if (quality === 'low' || level === 2) return;
+    if (!eligible || elapsed <= 0 || elapsed > 0.1) {
+      seconds = frames = slowWindows = shortSeconds = shortFrames = severeWindows = 0;
+      return;
+    }
+    seconds += elapsed;
+    frames++;
+    if (level === 0) {
+      shortSeconds += elapsed;
+      shortFrames++;
+      if (shortSeconds >= 0.6) {
+        severeWindows = shortFrames / shortSeconds < 48 ? severeWindows + 1 : 0;
+        shortSeconds = shortFrames = 0;
+      }
+    }
+    if (seconds >= 1.5) {
+      slowWindows = frames / seconds < 57 ? slowWindows + 1 : 0;
+      seconds = frames = 0;
+    }
+    if (slowWindows < 2 && severeWindows < 2) return;
+    seconds = frames = slowWindows = shortSeconds = shortFrames = severeWindows = 0;
+    if (level === 0) {
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+    }
+    level++;
+    const next = Math.min(dpr, level === 1 ? 1.75 : 1.35);
+    if (next < renderer.getPixelRatio()) renderer.setPixelRatio(next);
+  }
   key.shadow.camera.left = -3.4; key.shadow.camera.right = 3.4;
   key.shadow.camera.top = 5.4; key.shadow.camera.bottom = -5.4;
   key.shadow.camera.near = 1; key.shadow.camera.far = 16;
@@ -294,7 +336,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
     key.color.set(t.key);
     decor.remove(props);
-    props = buildProps(id);
+    props = tex.props ??= buildProps(id);
     decor.add(props);
   }
   setTheme('bakery');
@@ -323,12 +365,52 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   barGeo.rotateZ(Math.PI / 2);
   let pegGeoActive = pegGeo;
   let barGeoActive = barGeo;
-  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.05, envMapIntensity: 0.9 });
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pegMat = new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.08, envMapIntensity: 0.61 });
+  // One program and one draw per shape. Use local coordinates so hit squash,
+  // gold height and rotation do not distort the distinguishing marks.
+  pegMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = `
+      attribute vec2 pegMark;
+      varying vec3 capPosition;
+      varying float markKind;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      capPosition = vec3(position.x * pegMark.y, position.z, position.y);
+      markKind = pegMark.x;
+    `);
+    shader.fragmentShader = `
+      varying vec3 capPosition;
+      varying float markKind;
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 d = abs(capPosition.xy);
+      float aa = clamp(fwidth(length(d)), 0.002, 0.014);
+      float ringDistance = abs(length(d) - 0.042) - 0.011;
+      float plusDistance = max(min(d.x, d.y) - 0.013, max(d.x, d.y) - 0.055);
+      float sd = markKind > 1.5 ? plusDistance : ringDistance;
+      float stamp = step(0.5, markKind) * (1.0 - smoothstep(-aa, aa, sd));
+      diffuseColor.rgb *= mix(0.22, 1.0, smoothstep(0.012, 0.052, capPosition.z));
+      diffuseColor.rgb *= 1.0 - 0.94 * stamp;
+    `);
+  };
+  function pegInstances(geometry, list, bar) {
+    let marks = geometry.getAttribute('pegMark');
+    if (!marks || marks.count < list.length) {
+      marks = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(96, list.length) * 2), 2);
+      geometry.setAttribute('pegMark', marks);
+    }
+    list.forEach((p, i) => marks.setXY(i, p.kind === 'gold' ? 1 : p.kind === 'green' ? 2 : 0,
+      bar ? p.len * S : 1));
+    marks.needsUpdate = true;
+    return new THREE.InstancedMesh(geometry, pegMat, Math.max(1, list.length));
+  }
   const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   let pegMesh = null;
   let barMesh = null;
   let glowMesh = null;
-  const glowGeo = new THREE.CircleGeometry(0.2, 24);
+  let contactMesh = null;
+  const glowGeo = new THREE.CircleGeometry(0.2, 14);
   glowGeo.rotateX(-Math.PI / 2);
   const glowTex = canvasTexture(64, 64, (g) => {
     const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -337,8 +419,32 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     g.fillStyle = grd;
     g.fillRect(0, 0, 64, 64);
   });
-  glowMat.map = glowTex;
+  const contactMat = new THREE.MeshBasicMaterial({
+    map: glowTex, transparent: true, color: 0x130907, depthWrite: false, opacity: 0.74,
+  });
+  glowMat.map = canvasTexture(96, 96, (g) => {
+    const rim = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [r, a] of [[0, 0], [0.51, 0.08], [0.63, 1], [0.71, 0.92], [1, 0]]) {
+      rim.addColorStop(r, `rgba(255,255,255,${a})`);
+    }
+    g.fillStyle = rim;
+    g.fillRect(0, 0, 96, 96);
+  });
   glowMat.opacity = 1;
+  const honeyFilm = canvasTexture(256, 256, (g) => {
+    const pool = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    pool.addColorStop(0, '#ff9f1390');
+    pool.addColorStop(0.88, '#ed830abb');
+    pool.addColorStop(0.96, '#ffb82dee');
+    pool.addColorStop(1, '#9a470080');
+    g.fillStyle = pool; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#fff2af'; g.lineWidth = 4; g.lineCap = 'round';
+    for (const [x,y,r] of [[68,105,10],[84,130,6],[182,162,12],[168,188,4]]) {
+      g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.stroke();
+    }
+    g.beginPath(); g.arc(128,128,109,3.7,4.44); g.stroke();
+  });
+  let lids;
   const lidMeshes = [];
   const lidMat = new THREE.MeshStandardMaterial({ color: PALETTE.lid, metalness: 0.75, roughness: 0.35 });
 
@@ -348,33 +454,119 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Ball pool, flippers, bumpers, doors, walls --------------------------
   const ballMat = new THREE.MeshPhysicalMaterial({ color: PALETTE.ball, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const pearl = canvasTexture(256, 128, (g) => {
+    g.fillStyle = '#fff9ed'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#762c16'; g.fillRect(0, 56, 256, 16);
+    g.fillStyle = '#f59347'; g.fillRect(0, 60, 256, 5);
+  });
+  const striped = (colors) => canvasTexture(128, 128, (g) => {
+    colors.forEach(([top, color]) => {
+      g.fillStyle = color;
+      g.fillRect(0, top, 128, 128 - top);
+    });
+  });
+  const finishes = new Map([
+    [BALL_LOOKS.marble, pearl],
+    [BALL_LOOKS.gumball, striped([[0, '#ff82c0'], [53, '#ed3985'], [60, '#ffbedc'], [66, '#ff62ad']])],
+    [BALL_LOOKS.acorn, striped([[0, '#68351c'], [44, '#341915'], [53, '#e4a14a'], [60, '#b76628']])],
+    [BALL_LOOKS.jawbreaker, striped([[0, '#f9e8be'], [31, '#cb3154'], [46, '#713ec4'], [77, '#51c7d2'], [95, '#ffdd8e']])],
+    [BALL_LOOKS.golden, striped([[0, '#ffbf34'], [48, '#703212'], [56, '#fff2d4'], [70, '#843c19'], [77, '#ffbf34']])],
+  ]);
+  const wake = new THREE.PlaneGeometry(1, 1);
+  wake.rotateX(-Math.PI / 2);
+  const wakeMap = canvasTexture(128, 32, (g) => {
+    const fade = g.createLinearGradient(0, 0, 128, 0);
+    fade.addColorStop(0, 'rgba(255,147,60,0)');
+    fade.addColorStop(1, 'rgba(255,228,165,0.95)');
+    g.fillStyle = fade;
+    g.beginPath(); g.moveTo(0, 16); g.lineTo(128, 1); g.lineTo(128, 31); g.fill();
+  });
+  const wakeMaterial = new THREE.MeshBasicMaterial({ map: wakeMap, transparent: true, depthWrite: false });
   let ballLook = BALL_LOOKS.marble;
   const ironCol = new THREE.Color(0x3d4148);
   function lookBall(mat, extra, iron) {
-    mat.color.set(ballLook.color);
-    if (extra) mat.color.lerp(new THREE.Color(0xffffff), 0.35);
+    // Preserve the red fallback on light paper until each world has its art.
+    const map = artSlots.has('backdrop') && !iron ? finishes.get(ballLook) : null;
+    if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+    mat.color.set(map ? 0xffffff : ballLook.color);
+    if (extra) mat.color.set(0xbdfbff);
     if (iron) mat.color.copy(ironCol);
     mat.roughness = iron ? 0.3 : ballLook.roughness;
     mat.metalness = iron ? 0.95 : ballLook.metalness;
     mat.clearcoat = ballLook.clearcoat;
   }
-  const auraMat = new THREE.SpriteMaterial({ color: 0xffb53a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const ballGeo = new THREE.SphereGeometry(BALL_R * S, 32, 20);
-  const balls = [];
-  const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
-  function ballMesh(i) {
-    while (balls.length <= i) {
-      const m = new THREE.Mesh(ballGeo, ballMat.clone());
-      m.castShadow = true;
-      const blob = new THREE.Mesh(glowGeo, ballShadowMat);
-      blob.scale.setScalar(0.7);
-      const aura = new THREE.Sprite(auraMat.clone());
-      aura.material.map = glowTex;
-      aura.scale.setScalar(0.62);
-      scene.add(m, blob, aura);
-      balls.push({ m, blob, aura });
+  const ballGeo = new THREE.SphereGeometry(BALL_R * S, 18, 12);
+  // The loaded ball is a preview of the selected kit. A model baked into
+  // the funnel would look like an extra marble after the shot fires.
+  function marbleMaterial() {
+    const mat = ballMat.clone();
+    mat.envMapIntensity = 1.22;
+    // Screen-facing edge light keeps even the iron finish distinct in low graphics.
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float grazing = 1.0 - smoothstep(0.05, 0.64, abs(dot(normal, normalize(vViewPosition))));
+        outgoingLight += vec3(0.82, 0.96, 1.0) * grazing;
+        #include <opaque_fragment>`);
+    };
+    return mat;
+  }
+  const loadedBall = new THREE.Mesh(ballGeo, marbleMaterial());
+  loadedBall.position.y = 0.198;
+  loadedBall.rotation.x = 0.85;
+  loadedBall.visible = false;
+  launcher.add(loadedBall);
+  // A short arc indicates the same nearest unlit target as Honey Magnet.
+  const pullLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    color: 0xffba47, transparent: true, opacity: 0.8, depthWrite: false,
+  }));
+  const path = new THREE.BufferAttribute(new Float32Array(9 * 3), 3);
+  pullLine.geometry.setAttribute('position', path);
+  pullLine.frustumCulled = false;
+  scene.add(pullLine);
+  function showMagnet(world, active) {
+    pullLine.visible = false;
+    if (!active) return;
+    const ball = world.balls.find((b) => b.alive);
+    if (!ball) return;
+    let target, dist = Infinity;
+    for (const p of world.pegs) {
+      if (p.state !== 'idle' || p.kind !== 'gold') continue;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < dist) { dist = d; target = p; }
     }
-    return balls[i];
+    if (!target || dist < 27) return;
+    const dx = (target.x - ball.x) / dist, dy = (target.y - ball.y) / dist;
+    for (let j = 0; j < 9; j++) {
+      const t = j / 8, length = 11 + t * Math.min(65, dist - 22);
+      const arc = Math.sin(t * Math.PI) * 6;
+      path.setXYZ(j, bx(ball.x + dx * length - dy * arc), 0.07, bz(ball.y + dy * length + dx * arc));
+    }
+    path.needsUpdate = true;
+    pullLine.visible = true;
+  }
+  // One submission per layer even when multiple split powers overlap.
+  const roll = [];
+  const ballShadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x160d20, transparent: true, opacity: 0.66, depthWrite: false });
+  const halo = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  let marbles, shadows, wakes, auras;
+  let capacity = 0;
+  const sharedMarble = marbleMaterial();
+  function resetBallLayers(n) {
+    if (n > capacity) {
+      capacity = Math.max(8, n);
+      for (const m of [marbles, shadows, wakes, auras]) if (m) { scene.remove(m); m.dispose(); }
+      marbles = new THREE.InstancedMesh(ballGeo, sharedMarble, capacity);
+      marbles.castShadow = true;
+      shadows = new THREE.InstancedMesh(glowGeo, ballShadowMat, capacity);
+      wakes = new THREE.InstancedMesh(wake, wakeMaterial, capacity);
+      auras = new THREE.InstancedMesh(glowGeo, halo, capacity);
+      for (const m of [marbles, shadows, wakes, auras]) { m.frustumCulled = false; scene.add(m); }
+    }
+    if (capacity) marbles.count = shadows.count = wakes.count = auras.count = 0;
+  }
+  function append(mesh) {
+    tmp.updateMatrix();
+    mesh.setMatrixAt(mesh.count++, tmp.matrix);
   }
 
   const flipperMat = new THREE.MeshStandardMaterial({ map: woodTexture('#e2b27a', 'rgba(120,70,30,A)'), roughness: 0.45 });
@@ -403,6 +595,22 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const doorMeshes = [];
   const moverMeshes = [];
   const hubMeshes = [];
+  const wheelGeo = new THREE.PlaneGeometry(2.12, 2.12).rotateX(-Math.PI / 2);
+  const wheelInk = canvasTexture(256, 256, (g) => {
+    g.translate(128, 128);
+    g.strokeStyle = '#ffce78'; g.lineWidth = 3;
+    g.beginPath(); g.arc(0, 0, 121, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#eaa85b'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, 108, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 6; i++) {
+      g.rotate(Math.PI / 3);
+      g.fillStyle = '#efae54';
+      g.beginPath(); g.moveTo(74, -2); g.lineTo(108, -6); g.lineTo(108, 6); g.lineTo(74, 2); g.fill();
+    }
+  });
+  const wheelMaterial = new THREE.MeshBasicMaterial({
+    map: wheelInk, transparent: true, opacity: 0.45, depthWrite: false,
+  });
   const ventMeshes = [];
   const tunnelMeshes = [];
   const honeyMeshes = [];
@@ -445,7 +653,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   }
 
   // --- Aim guide ----------------------------------------------------------
-  const dotGeo = new THREE.SphereGeometry(0.032, 10, 8);
+  const dotGeo = new THREE.SphereGeometry(0.032, 7, 5);
   const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
   const dots = new THREE.InstancedMesh(dotGeo, dotMat, 90);
   dots.count = 0;
@@ -480,27 +688,58 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const crumbMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
   const crumbs = new THREE.InstancedMesh(crumbGeo, crumbMat, MAXP);
   crumbs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXP * 3), 3);
-  crumbs.count = MAXP;
+  crumbs.count = 0;
   crumbs.frustumCulled = false;
   scene.add(crumbs);
-  const parts = Array.from({ length: MAXP }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
+  const parts = Array.from({ length: MAXP }, () => ({ color: new THREE.Color(), life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }));
   let pNext = 0;
+  let budget = 40;
+  let greeting = 0, cheer = 0;
+  // Keep one uniform alive across material reuse and shader recompiles.
+  const twilight = new THREE.Vector3(1, 1, 1);
+  // Reuse peg instance colors for bounce light. Only the latest hit reflects.
+  let glint = null;
+  const warm = new THREE.Color(0xffdf97);
   function burst(x, y, color, n = 10, power = 1) {
+    if (motion.matches) return;
+    n = Math.min(Math.floor(budget), n);
+    budget -= n;
     col.set(color);
+    if (quality === 'low') n = Math.ceil(n * 0.4);
     for (let i = 0; i < n; i += 1) {
       const p = parts[pNext];
       pNext = (pNext + 1) % MAXP;
       const a = Math.random() * Math.PI * 2;
       const sp = (0.6 + Math.random() * 1.4) * power;
       Object.assign(p, { life: 0.6 + Math.random() * 0.5, x: bx(x), y: 0.12, z: bz(y), vx: Math.cos(a) * sp, vy: 1.2 + Math.random() * 1.6 * power, vz: Math.sin(a) * sp, s: 0.6 + Math.random() * 0.8 });
-      crumbs.setColorAt(parts.indexOf(p), col);
+      p.color.copy(col);
     }
-    crumbs.instanceColor.needsUpdate = true;
   }
 
   // --- Stage build --------------------------------------------------------
   function buildStage(world, stage, opts = {}) {
+    greeting = 1; cheer = 0;
+    glint = null;
+    budget = 40;
+    for (const part of parts) part.life = 0;
+    for (const r of rings) { r.t = r.life; r.m.visible = false; }
     stage = { ...stage, hostId: opts.host || stage.host };
+    // Generated hardware belongs to the board. GLB clones and fixture
+    // materials are shared across boards and must survive a stage switch.
+    const disposable = new Set();
+    function collect(node) {
+      if (node.userData.art) return;
+      if (node.isInstancedMesh) disposable.add(node);
+      if (node.isMesh && node.geometry !== wheelGeo) disposable.add(node.geometry);
+      for (const material of [node.material].flat()) {
+        if (!material || material === wheelMaterial || material === lidMat) continue;
+        disposable.add(material);
+        if (material.map && material.map !== honeyFilm) disposable.add(material.map);
+      }
+      node.children.forEach(collect);
+    }
+    collect(stageObjects);
+    for (const resource of disposable) resource.dispose();
     scene.remove(stageObjects);
     stageObjects = new THREE.Group();
     scene.add(stageObjects);
@@ -513,35 +752,41 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     tunnelMeshes.length = 0;
     honeyMeshes.length = 0;
     setTheme(stage.world || 'bakery');
+    installReadyPieces();
     applyArt(stage.world || 'bakery');
+    const insert = addMural(stageObjects, stage);
+    twilight.set(...(insert || [1, 1, 1]));
     anim.clear();
-    for (const m of [pegMesh, barMesh, glowMesh]) if (m) { scene.remove(m); m.dispose(); }
+    for (const m of [pegMesh, barMesh, glowMesh, contactMesh]) if (m) { scene.remove(m); m.dispose(); }
 
     const rounds = world.pegs.filter((p) => p.shape === 'round');
     const bars = world.pegs.filter((p) => p.shape === 'bar');
-    pegMesh = new THREE.InstancedMesh(pegGeoActive, pegMat, Math.max(1, rounds.length));
-    barMesh = new THREE.InstancedMesh(barGeoActive, pegMat, Math.max(1, bars.length));
+    pegMesh = pegInstances(pegGeoActive, rounds, false);
+    barMesh = pegInstances(barGeoActive, bars, true);
     glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, world.pegs.length);
     for (const m of [pegMesh, barMesh]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
     glowMesh.frustumCulled = false;
+    contactMesh = new THREE.InstancedMesh(glowGeo, contactMat, world.pegs.length);
+    contactMesh.frustumCulled = false;
+    contactMesh.renderOrder = -1;
     pegMesh.count = rounds.length;
     barMesh.count = bars.length;
     pegMesh.userData.list = rounds;
     barMesh.userData.list = bars;
-    for (const p of world.pegs) anim.set(p.id, { scale: 0, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
-    scene.add(pegMesh, barMesh, glowMesh);
+    for (const p of world.pegs) anim.set(p.id, { scale: 0.85, pop: 0, flash: 0, appear: 0.25 + p.y / 1400 });
+    scene.add(pegMesh, barMesh, glowMesh, contactMesh);
 
-    for (const p of world.pegs) {
-      if (!p.shield) continue;
-      const lidM = new THREE.Mesh(new THREE.CylinderGeometry(PEG_R * S * 1.25, PEG_R * S * 1.25, 0.05, 24), lidMat);
-      lidM.position.set(bx(p.x), 0.14, bz(p.y));
-      lidM.castShadow = true;
-      lidM.userData.peg = p;
-      stageObjects.add(lidM);
-      lidMeshes.push(lidM);
+    for (const peg of world.pegs) if (peg.shield) lidMeshes.push({ peg, age: 0 });
+    lids = null;
+    if (lidMeshes.length) {
+      const radius = PEG_R * S * 1.25;
+      lids = new THREE.InstancedMesh(new THREE.CylinderGeometry(radius, radius, 0.05, 16), lidMat, lidMeshes.length);
+      lids.castShadow = true;
+      lids.frustumCulled = false;
+      stageObjects.add(lids);
     }
 
-    const capTex = canvasTexture(128, 128, (g) => {
+    const capTex = art?.models?.bumper ? null : canvasTexture(128, 128, (g) => {
       g.fillStyle = '#d43d32'; g.fillRect(0, 0, 128, 128);
       g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 38, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#d43d32'; g.font = '900 36px "DM Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -550,6 +795,16 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const capSide = new THREE.MeshStandardMaterial({ color: PALETTE.bumper, metalness: 0.6, roughness: 0.3 });
     const capTop = new THREE.MeshStandardMaterial({ map: capTex, metalness: 0.3, roughness: 0.35 });
     for (const b of world.bumpers) {
+      const bumperArt = artClone('bumper', b.r / 22);
+      if (bumperArt) {
+        const pivot = new THREE.Group();
+        pivot.position.set(bx(b.x), 0, bz(b.y));
+        pivot.userData.kick = 0;
+        pivot.add(bumperArt);
+        stageObjects.add(pivot);
+        bumperMeshes.push(pivot);
+        continue;
+      }
       const geo = new THREE.CylinderGeometry(b.r * S, b.r * S * 1.08, 0.2, 21, 1);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i += 1) {
@@ -562,8 +817,6 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       m.position.set(bx(b.x), 0.1, bz(b.y));
       m.castShadow = true;
       m.userData.kick = 0;
-      const bumperArt = artClone('bumper', b.r / 22);
-      if (bumperArt) { bumperArt.position.y = -0.1; m.material = hiddenMat; m.add(bumperArt); }
       stageObjects.add(m);
       bumperMeshes.push(m);
     }
@@ -605,9 +858,12 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       doorMeshes.push(hinge);
     }
     // Honey patches: glossy amber pools under the pegs.
-    const honeyMat = new THREE.MeshPhysicalMaterial({ color: 0xf0a020, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.62 });
+    // The amber edge is part of the translucent surface, never a raised bumper.
+    const honeyMat = new THREE.MeshPhysicalMaterial({ map: honeyFilm, roughness: 0.24,
+      clearcoat: 0.35, transparent: true, depthWrite: false, opacity: 0.88 });
     for (const h of world.honey) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r * S, h.r * S * 1.04, 0.02, 40), honeyMat);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(h.r * S, 40), honeyMat);
+      m.rotation.x = -Math.PI / 2;
       m.position.set(bx(h.x), 0.005, bz(h.y));
       m.receiveShadow = true;
       stageObjects.add(m);
@@ -652,6 +908,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       ventMeshes.push(g);
     }
 
+    // This is a spectator beyond the far rail. Daily remixes keep their own ID.
+    if (stage.id === 'cc-06') {
+      const baron = artClone('baron') || new THREE.Group();
+      if (!baron.userData.art) {
+        const cloak = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.55, 0.26), std(0x791c40));
+        cloak.position.y = 0.28;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.13, 8), brass);
+        crown.position.y = 0.61;
+        baron.add(cloak, crown);
+      }
+      baron.position.set(0.21, -0.27, -5.08);
+      stageObjects.add(baron);
+    }
     // Movers: the swinging bell and Rat King's cart.
     for (const m of world.movers) {
       const g = new THREE.Group();
@@ -707,25 +976,19 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       moverMeshes.push(g);
     }
 
-    // Wheel hubs: a spoked disc under each spinning wheel of pegs.
+    // Concentric wheels in CC-06 share a center but have different radii
+    // and angular velocities. Each gets a separate moving inlay.
     const hubs = new Map();
-    for (const p of world.pegs) if (p.move?.orbit) hubs.set(`${p.move.cx},${p.move.cy}`, p.move);
+    for (const { move } of world.pegs) {
+      if (move?.orbit) hubs.set(`${move.cx},${move.cy},${move.r},${move.speed}`, move);
+    }
     for (const mv of hubs.values()) {
-      const g = new THREE.Group();
-      const disc = new THREE.Mesh(new THREE.RingGeometry(mv.r * S - 0.02, mv.r * S + 0.02, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 }));
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.y = 0.004;
-      g.add(disc);
-      for (let k = 0; k < 3; k += 1) {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(mv.r * S * 2, 0.012, 0.018), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }));
-        spoke.rotation.y = (k / 3) * Math.PI;
-        spoke.position.y = 0.006;
-        g.add(spoke);
-      }
-      g.position.set(bx(mv.cx), 0, bz(mv.cy));
-      g.userData.mv = mv;
-      stageObjects.add(g);
-      hubMeshes.push(g);
+      const hub = new THREE.Mesh(wheelGeo, wheelMaterial);
+      hub.scale.setScalar(mv.r * S);
+      hub.position.set(bx(mv.cx), 0.003, bz(mv.cy));
+      hub.userData.mv = mv;
+      stageObjects.add(hub);
+      hubMeshes.push(hub);
     }
 
     hostFig.userData.body.color.set(HOST_COLORS[stage.hostId] || HOST_COLORS.mabel);
@@ -741,6 +1004,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         : lit ? PALETTE.blueLit : PALETTE.blue;
     col.set(base);
     if (a.flash > 0) col.lerp(new THREE.Color(0xffffff), Math.min(1, a.flash * 6));
+    if (glint && p.id !== glint.id) {
+      const d2 = (p.x - glint.x) ** 2 + (p.y - glint.y) ** 2;
+      if (d2 < 4900) col.lerp(warm, glint.t * 1.65 * (1 - d2 / 4900));
+    }
     return col;
   }
 
@@ -751,13 +1018,15 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       list.forEach((p, i) => {
         const a = anim.get(p.id);
         a.appear = Math.max(0, a.appear - dt);
-        if (a.appear <= 0 && p.state !== 'popped') a.scale = Math.min(1, a.scale + dt * 5);
+        if (world.phase !== 'aim' || motion.matches) a.scale = 1;
+        else if (a.appear <= 0 && p.state !== 'popped') a.scale = Math.min(1, a.scale + dt);
         if (p.state === 'popped') a.pop = Math.min(1, a.pop + dt * 7);
         a.flash = Math.max(0, a.flash - dt);
         // Squash punch on hit: 1.0 -> 1.25 -> 1.0 over ~0.16 s.
-        const punch = a.flash > 0 ? 1 + Math.sin(Math.min(1, (0.16 - a.flash) / 0.16) * Math.PI) * 0.25 : 1;
+        const punch = !motion.matches && a.flash > 0 ? 1 + Math.sin(Math.min(1, (0.16 - a.flash) / 0.16) * Math.PI) * 0.25 : 1;
         const s = a.scale * (1 - a.pop) * punch;
-        tmp.position.set(bx(p.x), p.state === 'lit' ? 0.012 : 0, bz(p.y));
+        const center = p.shape === 'bar' ? 0.06 : 0;
+        tmp.position.set(bx(p.x), center + (p.state === 'lit' ? 0.012 : 0), bz(p.y));
         tmp.rotation.set(0, p.shape === 'bar' ? -p.angle : 0, 0);
         if (p.shape === 'bar') tmp.scale.set((p.len / 100) * s, s, s);
         else tmp.scale.set(s, s * (p.kind === 'gold' ? 1.25 : 1), s);
@@ -769,31 +1038,43 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     if (glowMesh) {
+      glowMesh.count = 0;
       world.pegs.forEach((p, i) => {
         const a = anim.get(p.id);
-        const on = p.state === 'lit' ? 1 : 0;
-        const s = on * (1 - a.pop) * (1 + a.flash * 3) * (p.kind === 'gold' ? 1.25 : 0.9);
+        const footprint = a.scale * (1 - a.pop);
+        const bar = p.shape === 'bar';
+        tmp.position.set(bx(p.x) + 0.023, 0.004, bz(p.y) + 0.035);
+        tmp.rotation.set(0, bar ? -p.angle : 0, 0);
+        tmp.scale.set(footprint * (bar ? p.len * S * 3.5 : 1.06), 1, footprint * (bar ? 0.74 : 1.06));
+        tmp.updateMatrix();
+        contactMesh.setMatrixAt(i, tmp.matrix);
+        if (p.state !== 'lit') return;
+        const s = (1 - a.pop) * (1 + a.flash * 1.8);
         tmp.position.set(bx(p.x), 0.008, bz(p.y));
         tmp.rotation.set(0, 0, 0);
         tmp.scale.set(s, 1, s);
         tmp.updateMatrix();
-        glowMesh.setMatrixAt(i, tmp.matrix);
+        glowMesh.setMatrixAt(glowMesh.count, tmp.matrix);
         col.set(p.kind === 'gold' ? 0xffc44a : p.kind === 'green' ? 0x8dff9a : 0x7cc8ff);
-        glowMesh.setColorAt(i, col);
+        glowMesh.setColorAt(glowMesh.count++, col);
       });
+      contactMesh.instanceMatrix.needsUpdate = true;
       glowMesh.instanceMatrix.needsUpdate = true;
       if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
     }
-    for (const l of lidMeshes) {
-      const p = l.userData.peg;
-      if (p.hits > 0) {
-        l.position.y += dt * 2.2;
-        l.rotation.x += dt * 9;
-        l.material = l.material === lidMat ? lidMat.clone() : l.material;
-        l.material.transparent = true;
-        l.material.opacity = Math.max(0, l.material.opacity - dt * 2.5);
-        l.visible = l.material.opacity > 0;
+    if (lids) {
+      lids.count = 0;
+      for (const lid of lidMeshes) {
+        const p = lid.peg;
+        if (p.hits > 0) lid.age += motion.matches ? 1 : dt;
+        if (lid.age >= 0.4) continue;
+        tmp.position.set(bx(p.x), 0.14 + lid.age * 2.2, bz(p.y));
+        tmp.rotation.set(lid.age * 9, 0, 0);
+        tmp.scale.setScalar(1 - lid.age * 2.5);
+        tmp.updateMatrix();
+        lids.setMatrixAt(lids.count++, tmp.matrix);
       }
+      lids.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -859,42 +1140,76 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   let rushSink = 0;
   function render(world, dt, { aim = null, guide = null } = {}) {
     clock += dt;
+    budget = Math.min(40, budget + dt * 110);
+    if (glint && ((glint.t -= dt) <= 0 || motion.matches)) glint = null;
+    greeting = Math.max(0, greeting - dt * 0.85);
+    cheer = Math.max(0, cheer - dt * 1.4);
+    const nod = motion.matches ? 0 : world.phase === 'aim' ? Math.sin(greeting * Math.PI) : 1.5 * Math.sin(cheer * Math.PI);
+    hostFig.rotation.x = -0.11 - nod * 0.14;
+    hostFig.rotation.z = nod * 0.065;
+    hostFig.scale.setScalar(1.08 + nod * 0.07);
     updatePegs(world, dt);
 
     // Launcher follows the aim.
     const a = aim ?? world.aim ?? 0;
     launcher.rotation.y = a;
+    loadedBall.visible = Boolean(installed.has('launcher') && world.phase === 'aim' && !world.rush);
+    if (loadedBall.visible) lookBall(loadedBall.material, false, false);
     launcher.position.y = 0.22 + Math.sin(clock * 3) * 0.01;
 
-    // In the Snack Rush the flippers and inlane guides sink into the tray
-    // (the physics already removed them) so the baskets read clearly.
+    // Only the guides animate out. Never draw a solid bat after collision
+    // switches off, even on the first frame of Snack Rush. Preview the
+    // rearmed pair during aim before takeShot resets the previous shot.
     const sink = world.rush ? 1 : 0;
     rushSink += (sink - rushSink) * Math.min(1, dt * 6);
     for (const side of ['left', 'right']) {
       const f = world.flippers[side];
-      flippers[side].rotation.y = -f.angle;
-      flippers[side].position.y = (world.flippersDown ? -0.04 : 0) - rushSink * 0.4;
-      flippers[side].visible = rushSink < 0.95;
+      const preview = world.phase === 'aim' && world.flippersDown && !world.rush;
+      flippers[side].rotation.y = preview ? -f.restAngle : -f.angle;
+      flippers[side].visible = preview || !world.flippersDown;
     }
     for (const g of guides) { g.position.y = g.userData.y - rushSink * 0.3; g.visible = rushSink < 0.95; }
 
     const iron = world.ironUntil > world.time;
     const magnet = world.magnetUntil > world.time;
+    showMagnet(world, magnet);
+    resetBallLayers(world.balls.length);
+    lookBall(sharedMarble, false, iron);
+    halo.opacity = magnet ? 0.75 + (motion.matches ? 0 : Math.sin(clock * 20) * 0.2) : 0.35;
     world.balls.forEach((b, i) => {
-      const bm = ballMesh(i);
-      bm.m.visible = b.alive;
-      bm.blob.visible = b.alive;
-      lookBall(bm.m.material, b.extra, iron);
-      bm.aura.visible = b.alive && (magnet || b.honey);
-      bm.aura.material.color.set(magnet ? 0xffb53a : 0xf0a020);
-      bm.aura.material.opacity = magnet ? 0.75 + Math.sin(clock * 20) * 0.2 : 0.35;
-      bm.aura.position.set(bx(b.x), BALL_Y, bz(b.y));
-      bm.m.position.set(bx(b.x), BALL_Y, bz(b.y));
-      bm.m.rotation.x += (b.vy * S * dt) / (BALL_R * S);
-      bm.m.rotation.z -= (b.vx * S * dt) / (BALL_R * S);
-      bm.blob.position.set(bx(b.x) + 0.04, 0.004, bz(b.y) + 0.05);
+      if (!b.alive) return;
+      const spin = roll[i] ??= new THREE.Euler();
+      spin.x += b.vy * dt / BALL_R;
+      spin.z -= b.vx * dt / BALL_R;
+      tmp.position.set(bx(b.x), BALL_Y, bz(b.y));
+      tmp.rotation.copy(spin);
+      tmp.scale.setScalar(1);
+      marbles.setColorAt(marbles.count, col.set(b.extra && !iron ? 0xbdfbff : 0xffffff));
+      append(marbles);
+      tmp.rotation.set(0, 0, 0);
+      if (magnet || b.honey || iron || b.extra) {
+        tmp.scale.setScalar(1.55);
+        auras.setColorAt(auras.count, col.set(iron || b.extra ? 0x98edff : magnet ? 0xffb53a : 0xf0a020));
+        append(auras);
+      }
+      tmp.position.set(bx(b.x) + 0.04, 0.004, bz(b.y) + 0.05);
+      tmp.scale.setScalar(0.94);
+      append(shadows);
+      const speed = Math.hypot(b.vx, b.vy);
+      if (!motion.matches && speed > 100 && artSlots.has('backdrop')) {
+        const length = Math.min(0.42, speed * 0.00056);
+        const offset = (length / 2 + 0.075) / speed;
+        tmp.position.set(bx(b.x) - b.vx * offset, 0.065, bz(b.y) - b.vy * offset);
+        tmp.rotation.y = -Math.atan2(b.vy, b.vx);
+        tmp.scale.set(length, 1, b.extra ? 0.07 : 0.105);
+        append(wakes);
+      }
     });
-    for (let i = world.balls.length; i < balls.length; i += 1) { balls[i].m.visible = false; balls[i].blob.visible = false; balls[i].aura.visible = false; }
+    for (const mesh of [marbles, shadows, wakes, auras]) {
+      if (!mesh?.count) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
 
     bale.visible = world.bale && !world.rush;
     for (const g of moverMeshes) {
@@ -975,7 +1290,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       baskets.visible = false;
     }
 
-    // Crumbs.
+    // Compact live particles into the submitted instance range.
+    crumbs.count = 0;
     for (let i = 0; i < MAXP; i += 1) {
       const p = parts[i];
       if (p.life > 0) {
@@ -984,18 +1300,21 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         p.x += p.vx * dt; p.y = Math.max(0.02, p.y + p.vy * dt); p.z += p.vz * dt;
         if (p.y <= 0.02) { p.vx *= 0.8; p.vz *= 0.8; p.vy = Math.abs(p.vy) * 0.3; }
       }
+      if (p.life <= 0) continue;
       tmp.position.set(p.x, p.y, p.z);
       tmp.rotation.set(p.life * 7, p.life * 5, 0);
       tmp.scale.setScalar(p.life > 0 ? p.s * Math.min(1, p.life * 3) : 0);
       tmp.updateMatrix();
-      crumbs.setMatrixAt(i, tmp.matrix);
+      crumbs.setColorAt(crumbs.count, p.color);
+      crumbs.setMatrixAt(crumbs.count++, tmp.matrix);
     }
-    crumbs.instanceMatrix.needsUpdate = true;
+    crumbs.instanceColor.needsUpdate = crumbs.count > 0;
+    crumbs.instanceMatrix.needsUpdate = crumbs.count > 0;
 
     // Camera: base framing, eased zoom toward a point, nudge shake.
     view.shake = Math.max(0, view.shake - dt * 3);
     view.nudge.multiplyScalar(Math.exp(-dt * 10));
-    const z = view.zoom;
+    const z = motion.matches ? 0 : view.zoom;
     camera.position.copy(camBase.pos).lerp(view.zoomAt.clone().add(new THREE.Vector3(0, 3.2, 2.2)), z * 0.55);
     camera.position.x += (Math.random() - 0.5) * view.shake * 0.06 + view.nudge.x * 0.08;
     camera.position.z += view.nudge.y * 0.08;
@@ -1008,7 +1327,9 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const ringGeo = new THREE.RingGeometry(0.9, 1, 48);
   ringGeo.rotateX(-Math.PI / 2);
   function ring(x, y, color, size = 1, life = 0.5) {
+    if (motion.matches) return;
     let r = rings.find((q) => q.t >= q.life);
+    if (!r && rings.length >= 4) r = rings.reduce((a, b) => a.t > b.t ? a : b);
     if (!r) {
       r = { m: new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), t: 0, life };
       scene.add(r.m);
@@ -1021,7 +1342,11 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   /** Gimmick and power feedback the app triggers from rule effects. */
   function pulse(kind, x, y, extra = {}) {
-    if (kind === 'vent') {
+    if (kind === 'finish' || kind === 'combo' || kind === 'save') {
+      const final = kind === 'finish';
+      ring(x, y, final ? 0xffdd68 : 0xbdfbff, final ? 0.78 : 0.38, final ? 0.58 : 0.26);
+      if (final) burst(x, y, 0xffce56, 16, 0.82);
+    } else if (kind === 'vent') {
       const v = ventMeshes.find((g) => g.userData.x === x && g.userData.y === y);
       if (v) v.userData.flare = 1;
       burst(x, y, 0xff8a3a, 8, 1.2);
@@ -1050,7 +1375,6 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   // --- Codex art: swap code-built parts for GLBs when the manifest has them -
   // Each slot's size, origin and facing is in apps/peg-pop-pinball/docs/ART_CONTRACT.md.
-  const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
   function artClone(key, scale = 1) {
     const src = art?.models?.[key];
     if (!src) return null;
@@ -1074,16 +1398,26 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   const artSlots = new Map(); // key -> clone currently in the scene
   function useArt(loaded) {
     art = loaded;
-    // Pegs are instanced with our own tinted material, so only their geometry
-    // is used, with the node transforms baked in.
-    pegGeoActive = bakedGeometry(art?.models?.peg) || pegGeo;
-    barGeoActive = bakedGeometry(art?.models?.peg_bar) || barGeo;
-    swapInto('launcher', launcher, funnel);
-    // One flipper model, symmetric about its long axis, serves both sides.
-    swapInto('flipper', flippers.left);
-    swapInto('flipper', flippers.right);
-    dress(bale, 'bale');
-    basketList.forEach((g) => dress(g, 'basket', 1, g.children.filter((c) => c.isSprite)));
+  }
+  const installed = new Set();
+  function installReadyPieces() {
+    if (!art) return;
+    const once = (name, install) => {
+      const model = art.models[name];
+      if (model && !installed.has(name)) {
+        install(model);
+        installed.add(name);
+      }
+    };
+    once('peg', model => { pegGeoActive = bakedGeometry(model) || pegGeo; });
+    once('peg_bar', model => { barGeoActive = bakedGeometry(model) || barGeo; });
+    once('launcher', () => swapInto('launcher', launcher, funnel));
+    once('flipper', () => {
+      swapInto('flipper', flippers.left);
+      swapInto('flipper', flippers.right);
+    });
+    once('bale', () => dress(bale, 'bale'));
+    once('basket', () => basketList.forEach(g => dress(g, 'basket', 1, g.children.filter(c => c.isSprite))));
   }
   function bakedGeometry(root) {
     let found = null;
@@ -1103,22 +1437,77 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function applyArt(worldId) {
     const backdrop = art?.worlds?.[worldId];
     decor.visible = !backdrop;
+    const enamel = !!backdrop;
+    const theme = THEMES[worldId] || THEMES.bakery;
+    const bakery = worldId === 'bakery';
+    scene.environmentIntensity = enamel ? 0.38 : 1;
+    hemi.color.set(enamel && bakery ? 0xcceeff : theme.sky);
+    key.color.set(enamel && bakery ? 0xffecd8 : theme.key);
+    hemi.intensity = enamel ? 0.64 : 0.9;
+    key.intensity = enamel ? 2.05 : 2.4;
+    rim.intensity = enamel ? 0.75 : 0.5;
+    guideMat.color.set(enamel ? 0xeeb052 : (THEMES[worldId] || THEMES.bakery).guide);
+    dotMat.color.set(enamel ? 0xffedc5 : 0xffffff);
     const prev = artSlots.get('backdrop');
     if (prev) scene.remove(prev);
     artSlots.delete('backdrop');
     if (backdrop) {
       const clone = backdrop.clone(true);
-      clone.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; } });
+      clone.traverse((o) => {
+        if (!o.isMesh) return;
+        o.receiveShadow = true;
+        if (o.material.name === 'Glow') {
+          o.material.emissive.set(0xff852a);
+          o.material.emissiveIntensity = 1.4;
+        }
+        if (/^(Bakery|Harbour|Ridge|Cellar)Light$/.test(o.material.name)) {
+          const tone = {
+            bakery: [0.48, 0.85, 1.12], harbour: [0.64, 0.86, 1.05],
+            ridge: [0.82, 0.78, 0.92], cellar: [0.88, 0.82, 1.22],
+          }[worldId];
+          const edgeColor = new THREE.Color(theme.bg);
+          // Orthographic bake already contains the window reflection and AO.
+          o.material.envMapIntensity = 0;
+          o.material.roughness = 1;
+          o.material.toneMapped = false;
+          o.material.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 bakePoint;\n' + shader.vertexShader
+              .replace('#include <begin_vertex>', '#include <begin_vertex>\n bakePoint = position;');
+            shader.uniforms.bakeTone = { value: new THREE.Vector3(...tone) };
+            shader.uniforms.twilight = { value: twilight };
+            shader.uniforms.counterEdge = { value: edgeColor };
+            shader.fragmentShader = 'uniform vec3 bakeTone, counterEdge, twilight; varying vec3 bakePoint;\n' + shader.fragmentShader
+              .replace('#include <opaque_fragment>', `
+                // Darken the counter under the HUD and blend to the outer
+                // background on tall screens. Preserve the enamel's cool fill.
+                if (bakePoint.y > -0.1) {
+                  outgoingLight *= bakeTone;
+                } else {
+                  float dusk = smoothstep(2.44, 2.85, max(abs(bakePoint.x), abs(bakePoint.z) - 2.0));
+                  outgoingLight *= mix(vec3(1.0), twilight, dusk);
+                  float edge = smoothstep(5.65, 6.99, max(abs(bakePoint.x), abs(bakePoint.z)));
+                  outgoingLight = mix(outgoingLight, counterEdge, edge);
+                }
+                #include <opaque_fragment>
+              `);
+          };
+        }
+      });
       scene.add(clone);
       artSlots.set('backdrop', clone);
     }
   }
 
   return {
-    renderer, scene, camera, fit, render, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
-    flash(id) { const a = anim.get(id); if (a) a.flash = 0.16; },
+    renderer, scene, camera, fit, render, trackFrame, buildStage, screenToBoard, boardToScreen, burst, pulse, setBall, useArt,
+    celebrate() { if (!motion.matches) cheer = 1; },
+    flash(id, x, y) {
+      const a = anim.get(id);
+      if (a) a.flash = 0.16;
+      if (!motion.matches) glint = { id, x, y, t: 0.18 };
+    },
     kickBumper(i) { if (bumperMeshes[i]) bumperMeshes[i].userData.kick = 1; },
-    shake(v = 1) { view.shake = Math.max(view.shake, v); },
+    shake(v = 1) { if (!motion.matches) view.shake = Math.max(view.shake, v); },
     nudgeCam(dx, dy) { view.nudge.set(dx, dy); },
     zoomTo(x, y, amount) { view.zoomAt.set(bx(x), 0, bz(y)); view.zoom = amount; },
     setZoom(amount) { view.zoom = amount; },

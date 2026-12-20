@@ -1,9 +1,98 @@
 {
   "version": 1,
-  "notes": "Codex art lands here. Every key is optional; see apps/peg-pop-pinball/docs/ART-CONTRACT.md for the full list, units and origins.",
-  "models": {},
-  "worlds": {},
+  "models": {
+    "peg": "assets/models/peg.glb",
+    "peg_bar": "assets/models/peg_bar.glb",
+    "bumper": "assets/models/bumper.glb",
+    "launcher": "assets/models/launcher.glb",
+    "flipper": "assets/models/flipper.glb",
+    "basket": "assets/models/basket.glb",
+    "host_mabel": "assets/models/host_mabel.glb",
+    "host_comb": "assets/models/host_comb.glb",
+    "bell": "assets/models/bell.glb",
+    "host_pete": "assets/models/host_pete.glb",
+    "tunnel_a": "assets/models/tunnel_a.glb",
+    "tunnel_b": "assets/models/tunnel_b.glb",
+    "vent": "assets/models/vent.glb",
+    "cart": "assets/models/cart.glb",
+    "baron": "assets/models/baron.glb",
+    "host_dot": "assets/models/host_dot.glb",
+    "bale": "assets/models/bale.glb",
+    "host_nora": "assets/models/host_nora.glb",
+    "host_yolanda": "assets/models/host_yolanda.glb"
+  },
+  "worlds": {
+    "bakery": {
+      "backdrop": "assets/models/bakery.glb"
+    },
+    "harbour": {
+      "backdrop": "assets/models/harbour.glb"
+    },
+    "ridge": {
+      "backdrop": "assets/models/ridge.glb"
+    },
+    "cellar": {
+      "backdrop": "assets/models/cellar.glb"
+    }
+  },
   "textures": {},
-  "audio": { "sfx": {}, "music": {} },
-  "ui": {}
+  "audio": {
+    "sfx": {
+      "peg": "assets/audio/sfx/peg.ogg",
+      "peg_gold": "assets/audio/sfx/peg_gold.ogg",
+      "crack": "assets/audio/sfx/crack.ogg",
+      "bumper": "assets/audio/sfx/bumper.ogg",
+      "flip": "assets/audio/sfx/flip.ogg",
+      "fire": "assets/audio/sfx/fire.ogg",
+      "nudge": "assets/audio/sfx/nudge.ogg",
+      "drain": "assets/audio/sfx/drain.ogg",
+      "pop": "assets/audio/sfx/pop.ogg",
+      "bell": "assets/audio/sfx/bell.ogg",
+      "cart": "assets/audio/sfx/cart.ogg",
+      "tip": "assets/audio/sfx/tip.ogg",
+      "warp": "assets/audio/sfx/warp.ogg",
+      "vent": "assets/audio/sfx/vent.ogg",
+      "honey": "assets/audio/sfx/honey.ogg",
+      "bale": "assets/audio/sfx/bale.ogg",
+      "mult": "assets/audio/sfx/mult.ogg",
+      "free_ball": "assets/audio/sfx/free_ball.ogg",
+      "rush": "assets/audio/sfx/rush.ogg",
+      "basket_1": "assets/audio/sfx/basket_1.ogg",
+      "basket_2": "assets/audio/sfx/basket_2.ogg",
+      "basket_5": "assets/audio/sfx/basket_5.ogg",
+      "lose": "assets/audio/sfx/lose.ogg",
+      "power_split": "assets/audio/sfx/power_split.ogg",
+      "power_magnet": "assets/audio/sfx/power_magnet.ogg",
+      "power_iron": "assets/audio/sfx/power_iron.ogg",
+      "power_bale": "assets/audio/sfx/power_bale.ogg",
+      "power_guide": "assets/audio/sfx/power_guide.ogg",
+      "power_frost": "assets/audio/sfx/power_frost.ogg",
+      "last_gold": "assets/audio/sfx/last_gold.ogg"
+    },
+    "music": {
+      "menu": "assets/audio/music/menu.ogg",
+      "bakery": "assets/audio/music/bakery.ogg",
+      "harbour": "assets/audio/music/harbour.ogg",
+      "ridge": "assets/audio/music/ridge.ogg",
+      "cellar": "assets/audio/music/cellar.ogg"
+    }
+  },
+  "ui": {
+    "world_bakery": "assets/ui/world_bakery.webp",
+    "host_mabel": "assets/ui/host_mabel.webp",
+    "world_harbour": "assets/ui/world_harbour.webp",
+    "world_ridge": "assets/ui/world_ridge.webp",
+    "world_cellar": "assets/ui/world_cellar.webp",
+    "host_comb": "assets/ui/host_comb.webp",
+    "host_pete": "assets/ui/host_pete.webp",
+    "host_dot": "assets/ui/host_dot.webp",
+    "host_nora": "assets/ui/host_nora.webp",
+    "host_yolanda": "assets/ui/host_yolanda.webp",
+    "mina0": "assets/ui/mina0.webp",
+    "mina1": "assets/ui/mina1.webp",
+    "mina2": "assets/ui/mina2.webp",
+    "bix0": "assets/ui/bix0.webp",
+    "bix1": "assets/ui/bix1.webp",
+    "bix2": "assets/ui/bix2.webp"
+  }
 }

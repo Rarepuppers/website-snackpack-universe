@@ -12,9 +12,13 @@
  * the privacy link, the purchase sheet and clip sharing.
  */
 
-import { createWorld, advance, drainEvents, tracePath, nudge, popLit, LAUNCH, BALLS } from './engine.js';
-import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, BALL_STARS } from './rules.js';
-import { STAGES, WORLDS, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
+import { collection, equipped, finishes, seal, shots } from './honours.js';
+import { award, cards, reaction } from './cards.js';
+import { accessFor, bosses as BOSSES } from './access.js';
+import { createWorld, advance, drainEvents, tracePath, guidePasses, nudge, popLit, LAUNCH, BALLS, FLIPPERS } from './engine.js';
+import { createRun, takeShot, applyEvents, beginRush, useNudge, HOSTS, COMBO_BONUS } from './rules.js';
+import { routePlate, recordEncore } from './encore.js';
+import { STAGES, WORLDS, encoreFor, stageById, worldStages, PRACTICE, dailyStage, dayKey, endlessOrder } from './stages.js';
 import { createRenderer } from './render3d.js';
 import { createAudio, haptic, setHaptics } from './audio.js';
 import { preloadArt, manifest, assetURL } from './art.js';
@@ -39,8 +43,8 @@ function freshSave() {
   };
 }
 function loadSave() {
-  const raw = host ? host.save : localStorage.getItem(SAVE_KEY);
   try {
+    const raw = host ? host.save : localStorage.getItem(SAVE_KEY);
     const d = JSON.parse(raw);
     if (d?.v === 1) {
       const base = freshSave();
@@ -56,19 +60,27 @@ function loadSave() {
   return s;
 }
 const save = loadSave();
+if (!equipped(save)) delete save.kit.finish;
 let saveTimer = 0;
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  const json = JSON.stringify(save);
+  if (host?.review) return;
+  if (host) host.send('save', json);
+  else try { localStorage.setItem(SAVE_KEY, json); } catch { /* private mode */ }
+}
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const json = JSON.stringify(save);
-    if (host) host.send('save', json);
-    else try { localStorage.setItem(SAVE_KEY, json); } catch { /* private mode */ }
-  }, 120);
+  saveTimer = setTimeout(flushSave, 120);
 }
+addEventListener('pagehide', flushSave);
 
 const quality = qs.get('q') || save.settings.quality;
 const R = createRenderer(canvas, { quality });
 const audio = createAudio(save.settings);
+document.addEventListener('click', () => audio.unlock(), { once: true, capture: true });
 setHaptics(save.settings.haptics);
 
 // ---------------------------------------------------------------------------
@@ -76,37 +88,14 @@ setHaptics(save.settings.haptics);
 // ---------------------------------------------------------------------------
 
 let fullGame = !host || host.fullGame === true;
-const ALL = qs.has('all');
+// The native host starts an isolated review WebView after code verification.
+const ALL = host ? host.review === true : qs.has('all');
 const starsOf = (id) => save.stages[id]?.stars || 0;
-const totalStars = () => STAGES.reduce((n, s) => n + starsOf(s.id), 0);
+const access = () => accessFor(save, fullGame, ALL);
 const worldById = (id) => WORLDS.find((w) => w.id === id);
-const BOSSES = ['bh-12', 'hh-12', 'cr-12'];
-const bossesBeaten = () => BOSSES.every((id) => starsOf(id) > 0);
-const paid = (w) => !w.free;
-
-function worldOpen(w) {
-  if (ALL) return true;
-  if (w.free) return true;
-  if (!fullGame) return false;
-  return w.bonus ? bossesBeaten() : true;
-}
-function stageOpen(st) {
-  if (ALL) return true;
-  if (!worldOpen(worldById(st.world))) return false;
-  if (st.n === 1) return true;
-  return starsOf(worldStages(st.world)[st.n - 2].id) > 0;
-}
-function hostOpen(id) {
-  const h = HOSTS[id];
-  if (ALL || id === 'mabel') return true;
-  if (h.world) return worldOpen(worldById(h.world)) && worldStages(h.world).some((s) => starsOf(s.id) > 0);
-  return totalStars() >= h.stars;
-}
-function ballOpen(id) {
-  if (ALL) return true;
-  if (id === 'golden') return STAGES.every((s) => starsOf(s.id) === 3);
-  return totalStars() >= (BALL_STARS[id] ?? 999);
-}
+const stageOpen = st => access().board(st).open;
+const hostOpen = id => access().host(id).open;
+const ballOpen = id => access().ball(id).open;
 const kitBall = () => (ballOpen(save.kit.ball) ? save.kit.ball : 'marble');
 const kitHost = (stage) => (save.kit.host && hostOpen(save.kit.host) ? save.kit.host : stage.host);
 
@@ -116,7 +105,7 @@ const kitHost = (stage) => (save.kit.host && hostOpen(save.kit.host) ? save.kit.
 
 const S = {
   screen: 'home',
-  mode: 'campaign',    // campaign | daily | endless | practice
+  mode: 'campaign',    // campaign | encore | daily | endless | practice
   stage: STAGES[0],
   world: null,
   run: null,
@@ -143,9 +132,42 @@ function input() {
 // Screens
 // ---------------------------------------------------------------------------
 
-const OVERLAYS = ['home', 'world', 'kit', 'settings', 'paused', 'result', 'locked'];
+const OVERLAYS = ['home', 'world', 'challenges', 'kit', 'settings', 'paused', 'result', 'locked'];
+// Keep navigation state in this session only. Rebuilt lists get new DOM nodes.
+const places = new Map();
+const menus = ['home','kit','settings','world','challenges'];
+function menuKey(id) {
+  if (id === 'challenges') return 'book-' + bookWorld;
+  if (id === 'world') return 'map-' + S.viewWorld;
+  return id;
+}
+document.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  const menu = button?.closest('.overlay');
+  if (!menu || button.classList.contains('back') || !menus.includes(menu.id)) return;
+  const key = button.dataset.place || button.id;
+  if (key) places.set(menuKey(menu.id), { key, top: menu.firstElementChild.scrollTop });
+}, true);
+
+function restorePlace(id) {
+  const place = places.get(menuKey(id));
+  const card = $(id).firstElementChild;
+  card.scrollTop = place?.top ?? 0;
+  if (!place) return;
+  const buttons = [...card.querySelectorAll('button:enabled:not(.back)')].filter(b => b.getClientRects().length);
+  const match = buttons.find(b => (b.dataset.place || b.id) === place.key);
+  const target = match || buttons[0];
+  target?.focus({preventScroll:true});
+  if (!match) target?.scrollIntoView({block:'nearest'});
+}
+
 function show(id) {
+  if (id !== 'result') $('result').classList.remove('celebrate');
+  if ($('guide').open) $('guide').close();
+  audio.pause(id === 'paused');
+  if (id === 'home' || id === 'world') audio.playMusic('menu');
   for (const o of OVERLAYS) $(o).hidden = o !== id;
+  if (menus.includes(id)) restorePlace(id);
   $('hud').hidden = !(id === null || id === 'paused');
   if (id !== null) $('touch-hint').hidden = true;
   host?.send('update-menu', id === 'home' ? 'home' : id === 'settings' ? 'settings' : 'away');
@@ -153,58 +175,240 @@ function show(id) {
 
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 let ui = {};
-manifest.then((m) => { ui = m.ui || {}; renderHome(); });
+manifest.then((m) => {
+  ui = m.ui || {};
+  for (const el of document.querySelectorAll('[data-face]')) {
+    const image = uiArt(el.dataset.face);
+    if (image) el.style.backgroundImage = image;
+    else el.hidden = true;
+  }
+  renderHome();
+});
 const uiArt = (key) => (ui[key] ? `url("${assetURL(ui[key])}")` : '');
 
 function renderHome() {
-  const total = totalStars();
+  const finish = equipped(save);
+  const cabinet = $('home').firstElementChild;
+  cabinet.dataset.finish = finish;
+  const brand = cabinet.querySelector('.marquee .kicker');
+  brand.innerHTML = finish ? seal(finish) + finishes[finish] : 'SnackPack Studios';
+  const gates = access();
+  const total = gates.total;
+  const next = gates.next();
+  $('continue-text').textContent = (starsOf(next.id) ? 'Replay' : total ? 'Continue' : 'Play') + ' · ' + next.name;
+  const milestone = [[12,'Gumball'],[24,'Farmer Dot'],[36,'Acorn'],[54,'Night Owl Nora'],[66,'Jawbreaker'],[84,'Yolanda Frost'],[126,'Golden Marble']].find(([n]) => n > total);
+  $('reward').textContent = milestone ? milestone[1] + ' · ' + (milestone[0] - total) + ' ★ to go' + (milestone[0] > 36 && gates.endless.purchase ? ' · Full Game' : '') : 'All stars earned';
   $('home-stars').textContent = `${total} of ${STAGES.length * 3} stars`;
+  $('go-cards').hidden = !starsOf('bh-01') && !ALL;
+  $('stamp-count').textContent = cards.filter(c => save.stamps?.[c.id]).length + '/' + cards.length + ' stamps';
   const box = $('worlds');
   box.innerHTML = '';
   for (const w of WORLDS) {
     const st = worldStages(w.id);
     const got = st.reduce((n, s) => n + starsOf(s.id), 0);
-    const open = worldOpen(w);
+    const gate = gates.world(w);
+    const open = gate.open;
     const b = document.createElement('button');
+    b.dataset.place = w.id;
     b.className = `world-card w-${w.id}${open ? '' : ' locked'}`;
     const art = uiArt(`world_${w.id}`);
     if (art) b.style.backgroundImage = art;
-    const lockNote = !open ? (w.bonus && fullGame ? 'Beat all three bosses' : 'Full Game') : `${got}/${st.length * 3} ★`;
-    b.innerHTML = `<b>${w.name}</b><small>${w.place}</small><span class="prog">${lockNote}</span>`;
+    b.classList.toggle('paid', gate.purchase);
+    const lockNote = open ? got + '/' + st.length * 3 + ' ★' : gate.label;
+    b.innerHTML = '<b>' + w.name + '</b><small>' + w.place + '</small><span class="prog">' + lockNote + '</span>';
+    if (open && st.some(s => s.boss && starsOf(s.id))) b.classList.add('won');
     b.addEventListener('click', () => {
       audio.unlock();
-      if (!open && paid(w) && host && !fullGame) { show('locked'); return; }
-      if (!open) { hint(w.bonus ? 'Beat the Clockwork Oven, Tide Bell and Rat King to open the cellar.' : 'Locked', 2400); return; }
+      const current = access().world(w);
+      if (!current.open) return requirements(w.name, current, w.bonus);
       openWorld(w.id);
     });
     box.append(b);
   }
   const key = dayKey();
   const best = save.daily[key];
-  $('daily-sub').textContent = best ? `Today’s best ${best.toLocaleString()} · ${save.streak.count}-day streak` : 'A new board every day';
-  const endlessOpen = ALL || fullGame;
+  $('daily-sub').textContent = best != null ? `Today’s best ${best.toLocaleString()} · ${save.streak.count}-day streak` : 'A new board every day';
+  const endlessOpen = gates.endless.open;
   $('go-endless').classList.toggle('locked', !endlessOpen);
+  $('go-endless').classList.toggle('paid', !endlessOpen);
   $('endless-sub').textContent = endlessOpen ? (save.endlessBest ? `Best ${save.endlessBest.toLocaleString()}` : 'Clear boards for a high score') : 'Full Game';
-  $('go-full').hidden = !host || fullGame;
+  $('go-full').hidden = !host || fullGame || ALL;
   if ($('web-foot')) $('web-foot').hidden = !!host; // the app build removes it
 }
 
-function openWorld(id) {
+function requirements(name, gate, cellar = false) {
+  $('require-title').textContent = name;
+  $('require-label').textContent = gate.purchase ? 'Full Game' : 'Play to unlock';
+  $('require-list').replaceChildren();
+  const rows = cellar ? BOSSES.map(id => (starsOf(id) ? '✓ ' : '○ ') + stageById(id).name) : [];
+  if (!cellar && gate.goal) rows.push(gate.goal);
+  if (gate.purchase) rows.unshift('Unlock Full Game once');
+  for (const text of rows) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    $('require-list').append(li);
+  }
+  $('offer-copy').hidden = !gate.purchase;
+  $('locked-open').hidden = !gate.purchase;
+  const target = gate.target;
+  $('locked-play').hidden = !target || !access().world(worldById(target.world)).open;
+  $('locked-play').textContent = target ? 'Go to ' + worldById(target.world).name : '';
+  $('locked-play').onclick = () => {
+    if (target && access().world(worldById(target.world)).open) {
+      if (S.screen === 'challenges' && cardsParent === 'result') clearStageFeedback();
+      openWorld(target.world, S.screen === 'challenges');
+    }
+  };
+  show('locked');
+}
+function closeRequirements() {
+  show(S.screen);
+}
+$('continue').onclick = () => startStage(access().next(), 'campaign');
+
+let cardsParent = 'home';
+let bookWorld = 'bakery';
+function openCards(parent) {
+  cardsParent = parent;
+  if (parent === 'result') bookWorld = S.stage.world;
+  S.screen = 'challenges';
+  renderBook();
+  show('challenges');
+}
+
+function renderPrizes() {
+  const box = $('prizes');
+  box.replaceChildren();
+  for (const prize of collection(save)) {
+    const { id, missing, total, earned } = prize;
+    if (id !== bookWorld && id !== 'grand') continue;
+    const chosen = equipped(save) === id;
+    const b = document.createElement('button');
+    b.dataset.finish = id;
+    b.dataset.place = 'finish-' + id;
+    b.setAttribute('aria-pressed', String(chosen));
+    const task = id === 'grand' ? (total - missing.length) + '/12 stamps · Find next'
+      : 'Stamp ' + missing.map(c => c.title).join(' · ');
+    b.innerHTML = seal(id) + '<span><strong>' + finishes[id] + '</strong><small>' +
+      (earned ? (chosen ? 'On cabinet · Reset' : 'Equip on Home') : task) + '</small></span>';
+    b.onclick = () => {
+      if (!earned) {
+        bookWorld = stageById(missing[0].id).world;
+        renderBook();
+        const target = $('card-list').querySelector('[data-place="' + missing[0].id + '"]');
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+        return;
+      }
+      if (chosen) delete save.kit.finish;
+      else save.kit.finish = id;
+      persist();
+      renderPrizes();
+      box.querySelector('[data-finish="' + id + '"]').focus({ preventScroll: true });
+    };
+    box.append(b);
+  }
+}
+
+function renderBook() {
+  renderPrizes();
+  const gates = access();
+  const pages = $('card-worlds');
+  const list = $('card-list');
+  pages.replaceChildren();
+  list.replaceChildren();
+  for (const world of WORLDS) {
+    const group = cards.filter(card => stageById(card.id).world === world.id);
+    const earned = group.filter(card => save.stamps?.[card.id]).length;
+    const button = document.createElement('button');
+    button.classList.toggle('paid', gates.world(world).purchase);
+    button.setAttribute('aria-pressed', String(bookWorld === world.id));
+    button.dataset.world = world.id;
+    button.innerHTML = '<span>' + world.name + '</span><b>' + earned + '/' + group.length + '</b>';
+    button.onclick = () => {
+      bookWorld = world.id;
+      renderBook();
+      pages.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    };
+    pages.append(button);
+  }
+  for (const card of cards) {
+    const stage = stageById(card.id);
+    if (stage.world !== bookWorld) continue;
+    const gate = gates.board(stage);
+    const button = document.createElement('button');
+    button.dataset.place = stage.id;
+    const done = save.stamps?.[card.id];
+    const action = !gate.open ? gate.label : !starsOf(card.id) ? 'Clear ' + stage.name + ' first'
+      : done ? 'Replay' : 'Play challenge';
+    button.classList.toggle('stamped', !!done);
+    button.classList.toggle('paid', gate.purchase);
+    button.classList.toggle('waiting', !gate.open || !starsOf(card.id));
+    button.innerHTML = '<strong>' + card.title + '</strong><span>' + card.text + '</span><b>' +
+      (done ? '★ Stamped · ' : '') + action + '</b>';
+    button.onclick = () => {
+      const status = access().board(stage);
+      if (!status.open) return requirements(stage.name, status, stage.world === 'cellar' && access().missing.length > 0);
+      startStage(stage, 'campaign', { fromBook: true });
+    };
+    list.append(button);
+  }
+}
+$('go-cards').onclick = () => openCards('home');
+$('result-cards').onclick = () => openCards('result');
+$('cards-back').onclick = () => {
+  if (cardsParent === 'result') { S.screen = 'result'; show('result'); }
+  else goHome();
+};
+
+function playEncore(world) {
+  const board = encoreFor(world);
+  if (!stageOpen(board)) return;
+  audio.unlock();
+  places.set('map-' + world, { key: board.id, top: 0 });
+  startStage(board, 'encore');
+}
+
+let mapFromBook = false;
+function openWorld(id, fromBook = false) {
+  mapFromBook = fromBook;
   S.viewWorld = id;
   const w = worldById(id);
   $('world-kicker').textContent = w.bonus ? 'Bonus world' : `World ${WORLDS.indexOf(w) + 1}`;
   $('world-title').textContent = w.name;
   const h = HOSTS[w.host];
-  $('world-sub').textContent = `${w.place} · ${h.powerName}`;
+  const next = worldStages(id).find(st => !starsOf(st.id) && stageOpen(st));
+  $('world-sub').textContent = w.place + ' · ' + h.powerName + (next ? ' · Next up, ' + next.name : '');
+  const board = encoreFor(id);
+  const ticket = $('encore');
+  ticket.hidden = !stageOpen(board);
+  if (!ticket.hidden) {
+    const record = save.encores?.[board.id];
+    const status = record?.cleared ? ' · Cleared ✓' : '';
+    const best = record ? 'Best ' + record.best.toLocaleString() : 'Play for a personal best';
+    const tip = save.settings.tips === false ? '' : '<em>Bix · ' + board.hint + '</em>';
+    ticket.dataset.place = board.id;
+    ticket.dataset.finish = id;
+    ticket.innerHTML = routePlate(id) + '<span><small>ENCORE' + status + '</small><strong>' +
+      board.name + '</strong><small>' + best + '</small>' + tip + '</span>';
+    ticket.onclick = () => playEncore(id);
+  }
   const ol = $('stages');
   ol.innerHTML = '';
   for (const st of worldStages(id)) {
     const li = document.createElement('li');
     const b = document.createElement('button');
+    b.dataset.place = st.id;
     b.className = st.boss ? 'boss' : '';
-    b.disabled = !stageOpen(st);
-    b.innerHTML = `<b>${st.n}</b><small>${st.name}</small><span class="st">${starText(starsOf(st.id))}</span>`;
-    b.addEventListener('click', () => { audio.unlock(); startStage(st, 'campaign'); });
+    if (next === st) b.classList.add('next-up');
+    const gate = access().board(st);
+    b.disabled = !gate.open;
+    if (b.disabled) b.setAttribute('aria-label', `${st.name}. Clear stage ${st.n - 1} first.`);
+    b.innerHTML = `<b>${st.n}</b><small>${st.name}</small><span class="st">${b.disabled ? `Clear ${st.n - 1}` : starText(starsOf(st.id))}</span>`;
+    b.addEventListener('click', () => {
+      audio.unlock();
+      if (stageOpen(st)) startStage(st, 'campaign');
+    });
     li.append(b);
     ol.append(li);
   }
@@ -221,7 +425,6 @@ function goHome() {
   S.endless = null;
   renderHome();
   show('home');
-  audio.playMusic('menu');
 }
 
 function renderKit() {
@@ -235,12 +438,17 @@ function renderKit() {
   for (const h of Object.values(HOSTS)) {
     const open = hostOpen(h.id);
     const b = document.createElement('button');
+    b.dataset.place = 'host-' + h.id;
     b.className = `pick host-${h.id}${save.kit.host === h.id ? ' on' : ''}${open ? '' : ' locked'}`;
     const art = uiArt(`host_${h.id}`);
-    const need = h.world ? `Play ${worldById(h.world).name}` : `${h.stars} ★`;
-    b.innerHTML = `<i class="face"${art ? ` style='background-image:${art}'` : ''}></i><b>${h.name}</b><small>${open ? `${h.powerName}: ${h.blurb}` : `Unlocks at ${need}`}</small>`;
-    b.disabled = !open;
-    b.addEventListener('click', () => { save.kit.host = h.id; persist(); renderKit(); });
+    const gate = access().host(h.id);
+    const need = gate.label;
+    b.classList.toggle('paid', gate.purchase);
+    b.innerHTML = `<i class="face"${art ? ` style='background-image:${art}'` : ''}></i><b>${h.name}</b><small>${open ? `${h.powerName}: ${h.blurb}` : need}</small>`;
+    b.addEventListener('click', () => {
+      const status = access().host(h.id);
+      if (!status.open) return requirements(h.name, status);
+      save.kit.host = h.id; persist(); renderKit(); });
     hb.append(b);
   }
   const bb = $('ballpicks');
@@ -248,23 +456,34 @@ function renderKit() {
   for (const ball of Object.values(BALLS)) {
     const open = ballOpen(ball.id);
     const b = document.createElement('button');
+    b.dataset.place = 'ball-' + ball.id;
     b.className = `pick ball-${ball.id}${kitBall() === ball.id ? ' on' : ''}${open ? '' : ' locked'}`;
-    const need = ball.id === 'golden' ? '3 stars on every stage' : `${BALL_STARS[ball.id]} ★`;
+    const gate = access().ball(ball.id);
+    const need = gate.label;
+    b.classList.toggle('paid', gate.purchase);
     b.innerHTML = `<i class="orb"></i><b>${ball.name}</b><small>${open ? ball.traits.join(' · ') : `Unlocks at ${need}`}</small>`;
-    b.disabled = !open;
-    b.addEventListener('click', () => { save.kit.ball = ball.id; persist(); renderKit(); });
+    b.addEventListener('click', () => {
+      const status = access().ball(ball.id);
+      if (!status.open) return requirements(ball.name, status);
+      save.kit.ball = ball.id; persist(); renderKit(); });
     bb.append(b);
   }
 }
 
 function renderSettings() {
-  const t = (id, on, label) => { $(id).textContent = `${label}: ${on ? 'On' : 'Off'}`; $(id).classList.toggle('on', on); };
+  const t = (id, on, label) => {
+    $(id).textContent = label + (on ? ' · On' : ' · Off');
+    $(id).classList.toggle('on', on);
+    $(id).setAttribute('aria-pressed', String(on));
+  };
   t('set-sound', !save.settings.muted, 'Sound');
   t('set-music', save.settings.music, 'Music');
   t('set-haptics', save.settings.haptics, 'Haptics');
+  t('set-tips', save.settings.tips !== false, 'Character tips');
   t('set-assist', save.settings.assist, 'Assist');
   $('set-quality').textContent = `Graphics: ${save.settings.quality === 'low' ? 'Battery saver' : 'Best'}`;
   $('set-full').hidden = !host;
+  $('set-full').textContent = (fullGame ? 'Owned' : 'Full Game') + ' · Restore Purchases';
   $('set-privacy').hidden = !host;
   $('set-update').hidden = !host?.updates;
   $('version').textContent = document.documentElement.dataset.build || '';
@@ -273,10 +492,15 @@ function renderSettings() {
 $('go-kit').addEventListener('click', () => { renderKit(); S.screen = 'kit'; show('kit'); });
 $('go-settings').addEventListener('click', () => { renderSettings(); S.screen = 'settings'; show('settings'); });
 $('go-full').addEventListener('click', () => host?.send('full-game'));
-for (const id of ['world-back', 'kit-back', 'settings-back']) $(id).addEventListener('click', goHome);
+$('world-back').onclick = () => mapFromBook ? openCards('home') : goHome();
+for (const id of ['kit-back', 'settings-back']) $(id).addEventListener('click', goHome);
 $('set-sound').addEventListener('click', () => { save.settings.muted = !save.settings.muted; audio.setMuted(save.settings.muted); persist(); renderSettings(); });
 $('set-music').addEventListener('click', () => { save.settings.music = !save.settings.music; audio.setMusic(save.settings.music); persist(); renderSettings(); });
 $('set-haptics').addEventListener('click', () => { save.settings.haptics = !save.settings.haptics; setHaptics(save.settings.haptics); persist(); renderSettings(); haptic('flip'); });
+$('set-tips').onclick = () => {
+  save.settings.tips = save.settings.tips === false;
+  persist(); renderSettings();
+};
 $('set-assist').addEventListener('click', () => { save.settings.assist = !save.settings.assist; persist(); renderSettings(); });
 $('set-quality').addEventListener('click', () => {
   save.settings.quality = save.settings.quality === 'low' ? 'high' : 'low';
@@ -287,28 +511,60 @@ $('set-quality').addEventListener('click', () => {
 $('set-full').addEventListener('click', () => host?.send('full-game'));
 $('set-privacy').addEventListener('click', () => host?.send('privacy'));
 $('set-update').addEventListener('click', () => host?.send('check-update'));
-$('locked-open').addEventListener('click', () => { show('home'); host?.send('full-game'); });
-$('locked-back').addEventListener('click', () => show('home'));
+$('locked-open').addEventListener('click', () => { closeRequirements(); host?.send('full-game'); });
+$('locked-back').addEventListener('click', closeRequirements);
 
 $('go-daily').addEventListener('click', () => { audio.unlock(); startStage(dailyStage(dayKey()), 'daily'); });
 $('go-practice').addEventListener('click', () => { audio.unlock(); startStage(PRACTICE, 'practice'); });
 $('go-endless').addEventListener('click', () => {
   audio.unlock();
-  if (!(ALL || fullGame)) { if (host) show('locked'); return; }
+  if (!access().endless.open) return requirements('Endless Rush', access().endless);
   const seed = (Date.now() & 0xffffff) + 1;
   S.endless = { order: endlessOrder(seed), i: 0, boards: 0 };
   startStage(S.endless.order[0], 'endless', { balls: 10, score: 0 });
 });
 
+let pendingResult = null;
+function resume() {
+  S.screen = 'play';
+  show(null);
+  const deliver = pendingResult;
+  pendingResult = null;
+  deliver?.();
+}
 function pause() {
   if (S.screen !== 'play') return;
   S.screen = 'paused';
   S.pointers.clear();
+  S.aimKey = 0;
   S.keys.left = S.keys.right = false;
+  $('stamp-pause').hidden = !S.task;
+  $('stamp-pause').textContent = S.task ? S.task.text + ' · ' + S.task.progress(S.run) : '';
+  $('mirror').hidden = S.mode !== 'practice';
+  $('mirror').textContent = S.stage.mirrored ? 'Original Practice' : 'Mirror Practice';
   show('paused');
 }
+const guide = $('guide');
+for (const id of ['learn-home', 'learn-pause', 'set-guide']) {
+  $(id).addEventListener('click', () => {
+    $('guide-practice').hidden = S.screen !== 'home';
+    guide.showModal();
+    guide.scrollTop = 0;
+  });
+}
+$('guide-back').addEventListener('click', () => guide.close());
+$('guide-practice').addEventListener('click', () => {
+  guide.close();
+  $('go-practice').click();
+});
+$('mirror').onclick = () => {
+  if (S.mode !== 'practice' || S.screen !== 'paused') return;
+  const mirror = { ...PRACTICE, mirrored: true, name: 'Mirror Practice',
+    pegs: PRACTICE.pegs.map(p => ({ ...p, x: 500 - p.x })) };
+  startStage(S.stage.mirrored ? PRACTICE : mirror, 'practice');
+};
 $('pause').addEventListener('click', pause);
-$('resume').addEventListener('click', () => { S.screen = 'play'; show(null); });
+$('resume').addEventListener('click', resume);
 $('restart').addEventListener('click', () => restart());
 $('quit').addEventListener('click', () => leaveStage());
 $('retry').addEventListener('click', () => restart());
@@ -321,6 +577,7 @@ $('next').addEventListener('click', () => {
     startStage(e.order[e.i], 'endless', { balls: S.run.balls + 3, score: S.run.score });
     return;
   }
+  if (S.mode === 'campaign' && S.stage.boss) return playEncore(S.stage.world);
   const list = worldStages(S.stage.world);
   const nxt = list[S.stage.n];
   if (nxt && stageOpen(nxt)) startStage(nxt, 'campaign');
@@ -330,11 +587,28 @@ $('share-clip').addEventListener('click', shareClip);
 
 function restart() {
   if (S.mode === 'endless') { $('go-endless').click(); return; }
-  startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode);
+  startStage(S.mode === 'daily' ? dailyStage(dayKey()) : S.stage, S.mode, { fromBook: S.fromBook });
+}
+let trickTimer;
+function clearTrick() {
+  clearTimeout(trickTimer);
+  $('trick').hidden = true;
+  $('stage-name').hidden = false;
+}
+function clearStageFeedback() {
+  clearTrick();
+  audio.cancelAccent();
+  pendingResult = null;
+  clearTimeout(bannerTimer);
+  $('banner').classList.remove('show');
+  $('banner').replaceChildren();
+  $('floaters').replaceChildren();
+  S.hitStop = 0;
+  discardClip();
 }
 function leaveStage() {
-  stopClip();
-  if (S.mode === 'campaign') openWorld(S.stage.world);
+  clearStageFeedback();
+  if (S.mode === 'campaign' || S.mode === 'encore') openWorld(S.stage.world);
   else goHome();
 }
 
@@ -360,29 +634,39 @@ function banner(html, ms = 1200) {
   bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-function startStage(stage, mode, carry = null) {
-  stopClip();
-  clip.blob = null;
+function startStage(stage, mode, options = {}) {
+  clearStageFeedback();
   S.mode = mode;
+  if (mode === 'campaign') { save.lastBoard = stage.id; persist(); }
   S.stage = stage;
   const hostId = kitHost(stage);
   S.world = createWorld(stage, (Date.now() & 0xffff) + 1, { ball: kitBall(), assist: save.settings.assist });
-  S.run = createRun(stage, { host: hostId, balls: carry?.balls, score: carry?.score });
+  S.run = createRun(stage, { host: hostId, balls: options.balls, score: options.score });
   S.aim = 0;
   S.guideDirty = true;
   S.timeScale = 1;
   S.slowmo = null;
   S.pointers.clear();
+  S.aimKey = 0;
+  S.keys.left = S.keys.right = false;
   R.setBall(kitBall());
   R.buildStage(S.world, stage, { host: hostId });
   R.setZoom(0);
   S.screen = 'play';
   show(null);
-  const label = mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
+  const label = mode === 'encore' ? stage.name : mode === 'daily' ? `Daily · ${stage.name}` : mode === 'endless' ? `Endless · board ${(S.endless?.boards || 0) + 1}` : mode === 'practice' ? 'Practice' : `${stage.n} · ${stage.name}`;
   $('stage-name').textContent = label;
-  const h = HOSTS[hostId];
-  $('power-chip').textContent = `${h.name} · ${h.powerName}`;
-  hint(mode === 'endless' ? `${stage.name}: ${stage.hint}` : stage.hint, 4200);
+  $('balls').classList.remove('earned');
+  S.fromBook = mode === 'campaign' && !!options.fromBook;
+  S.repeat = S.fromBook && !!save.stamps?.[stage.id];
+  S.task = mode === 'campaign' && starsOf(stage.id) && (S.fromBook || !save.stamps?.[stage.id])
+    && cards.find(c => c.id === stage.id);
+  const practice = ['Try a shot through three pegs.', 'Try a clear without nudging.', 'Aim for the ×5 basket at the end.'];
+  const tip = mode === 'practice' ? practice[Number(dayKey().replaceAll('-', '')) % practice.length]
+    : mode === 'daily' && save.daily[stage.daily] ? 'Beat today’s best of ' + save.daily[stage.daily].toLocaleString()
+    : mode === 'endless' ? stage.name + ' · ' + stage.hint : stage.hint;
+  if (mode !== 'encore' || save.settings.tips !== false) hint(S.task ? S.task.text : tip, 4200);
+  else $('hint').classList.remove('show');
   audio.playMusic(stage.world || 'bakery');
   updateHud(true);
 }
@@ -390,6 +674,9 @@ function startStage(stage, mode, carry = null) {
 function shoot() {
   if (!S.run || S.screen !== 'play') return;
   if (takeShot(S.run, S.world, S.aim)) {
+    clearTrick();
+    clearTimeout(hintTimer);
+    $('hint').classList.remove('show');
     audio.fire();
     haptic('flip');
     save.shots += 1;
@@ -400,6 +687,7 @@ function doNudge(dx) {
   const w = S.world;
   if (!S.run || !w || S.screen !== 'play' || w.phase !== 'shot') return;
   if (!useNudge(S.run)) { hint('No nudges left for this ball', 1400); return; }
+  if (S.task?.noNudge && S.run.log.nudges === 1) hint(S.repeat ? 'Nudge used. Your stamp is safe.' : 'Nudge used. Retry for the stamp or keep playing for stars.', 3000);
   nudge(w, dx * 0.7, -1);
   R.nudgeCam(dx, -1);
   audio.nudge();
@@ -408,6 +696,7 @@ function doNudge(dx) {
 
 function recordResult(run) {
   const won = run.outcome === 'won';
+  if (S.mode === 'encore') return recordEncore(save, S.stage.id, run);
   if (S.mode === 'campaign' && won) {
     const prev = save.stages[S.stage.id] || { stars: 0, best: 0 };
     save.stages[S.stage.id] = { stars: Math.max(prev.stars, run.stars), best: Math.max(prev.best, run.score) };
@@ -418,7 +707,8 @@ function recordResult(run) {
     const prev = save.daily[key] || 0;
     save.daily[key] = Math.max(prev, run.score);
     if (save.streak.last !== key) {
-      const y = new Date(); y.setDate(y.getDate() - 1);
+      // A session can span midnight. Count from the board's local calendar day.
+      const y = new Date(key + 'T12:00:00'); y.setDate(y.getDate() - 1);
       save.streak.count = save.streak.last === dayKey(y) ? save.streak.count + 1 : 1;
       save.streak.last = key;
     }
@@ -437,16 +727,69 @@ function recordResult(run) {
 function finishStage() {
   const run = S.run;
   const won = run.outcome === 'won';
+  const rewards = () => S.mode !== 'campaign' || !won ? [] : [
+    ...collection(save).filter(p => p.earned).map(p => ({ name: finishes[p.id] + ' (equip in Challenges)' })),
+    ...Object.values(HOSTS).filter((h) => hostOpen(h.id)),
+    ...Object.values(BALLS).filter((b) => ballOpen(b.id)),
+  ].map((item) => item.name);
+  const before = new Set(rewards());
+  const stamp = award(save, S.mode, run);
   const prev = recordResult(run);
+  const boss = won && S.mode === 'campaign' && S.stage.boss && !prev.stars;
+  const special = boss || (won && run.rushValue === 5);
+  const honour = boss ? 'First boss clear' : 'Perfect basket · ×5';
+  if (special) R.celebrate();
+  if (won) audio.finale(S.stage.world, special);
+  const local = reaction(save, S.mode, run, prev, S.task);
+  const earned = rewards().filter((name) => !before.has(name));
   persist();
-  setTimeout(() => {
+  setTimeout(function deliverResult() {
+    if (S.run !== run) return;
+    if (S.screen === 'paused') { pendingResult = deliverResult; return; }
     if (S.screen !== 'play') return;
     S.screen = 'result';
     const w = worldById(S.stage.world);
+    const speaker = HOSTS[run.host];
+    const rosette = $('rosette');
+    rosette.hidden = !special;
+    rosette.dataset.finish = S.stage.world;
+    rosette.innerHTML = special ? seal(S.stage.world) + honour : '';
+    $('result').classList.toggle('celebrate', special);
+    const reaction = $('result-host');
+    const panel = $('result').firstElementChild;
+    if (local?.retry) panel.querySelector('.btns').before(reaction);
+    else panel.prepend(reaction);
+    panel.scrollTop = 0;
+    reaction.hidden = !speaker;
+    if (speaker) {
+      const art = uiArt('host_' + speaker.id);
+      reaction.firstElementChild.hidden = !art;
+      reaction.firstElementChild.style.backgroundImage = art;
+      const lines = {
+        mabel: ['Fresh from the oven!', 'One more batch?'],
+        comb: ['Right on course!', 'Try a new heading.'],
+        pete: ['That had some kick!', 'Give it another spin.'],
+        dot: ['A fine harvest!', 'Let’s grow that streak.'],
+        nora: ['Bright work!', 'I’ll keep the light on.'],
+        yolanda: ['Perfectly chilled!', 'Take a breath. Try again.'],
+      };
+      reaction.lastElementChild.textContent = speaker.name + ' · ' + lines[speaker.id][won ? 0 : 1];
+    }
+    if (special && speaker) reaction.lastElementChild.textContent = speaker.name +
+      (boss ? ' · That boss is toast!' : ' · Right in the middle!');
+    if (local && (!special || local.retry)) {
+      reaction.hidden = false;
+      const art = uiArt(local.art);
+      reaction.firstElementChild.hidden = !art;
+      reaction.firstElementChild.style.backgroundImage = art;
+      reaction.lastElementChild.textContent = local.name + ' · ' + local.text;
+    }
+    if (save.settings.tips === false) reaction.hidden = true;
+    $('result-cards').hidden = S.mode !== 'campaign' || !starsOf(S.stage.id) || !cards.some(c => c.id === S.stage.id);
     const rules = $('star-rules');
     $('next').hidden = true;
     $('retry').hidden = false;
-    $('to-menu').textContent = S.mode === 'campaign' ? 'Stages' : 'Home';
+    $('to-menu').textContent = S.mode === 'campaign' || S.mode === 'encore' ? 'Stages' : 'Home';
     $('result-stars').innerHTML = '';
     rules.innerHTML = '';
     if (S.mode === 'endless') {
@@ -456,6 +799,13 @@ function finishStage() {
       $('next').hidden = !won;
       $('next').textContent = 'Next board';
       $('retry').hidden = won;
+    } else if (S.mode === 'encore') {
+      const record = save.encores[S.stage.id];
+      $('result-kicker').textContent = 'Encore · ' + S.stage.name;
+      $('result-title').textContent = won ? (prev.cleared ? 'Encore cleared!' : 'First clear!') : 'Out of balls';
+      $('result-score').textContent = run.score.toLocaleString() + ' points';
+      rules.innerHTML = '<li class="ok">' + (run.score > prev.best ? 'New best' : 'Best') +
+        ' · ' + record.best.toLocaleString() + '</li><li>Gold pegs · ' + run.goldDone + '/' + run.goldTotal + '</li>';
     } else if (S.mode === 'daily') {
       $('result-kicker').textContent = `Daily Board · ${S.stage.daily}`;
       $('result-title').textContent = won ? 'Daily board cleared!' : 'Out of balls';
@@ -471,18 +821,33 @@ function finishStage() {
       $('result-stars').innerHTML = [0, 1, 2].map((i) => (i < run.stars ? '<b>★</b>' : '☆')).join('');
       $('result-score').textContent = `${run.score.toLocaleString()} points${won && run.score > prev.best && prev.best ? ' · new best' : ''}`;
       rules.innerHTML = [
-        ['Light every gold peg', won],
-        [`Score ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
-        ['Finish with 2 or more balls left', won && run.balls >= 2],
+        [`Gold pegs · ${run.goldDone}/${run.goldTotal}`, won],
+        [`Score · ${run.score.toLocaleString()} / ${S.stage.target.toLocaleString()}`, won && run.score >= S.stage.target],
+        [`Keep 2 balls · ${run.balls} left`, won && run.balls >= 2],
       ].map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+      if (stamp) rules.innerHTML += '<li class="ok">Stamp earned · ' + stamp.title + '</li>';
+      else if (S.repeat && S.task && won && S.task.pass(run)) {
+        rules.innerHTML += '<li class="ok">Challenge repeated · ' + S.task.title + '</li>';
+      } else if (S.task) {
+        const label = S.repeat ? 'Stamp kept' : 'No stamp';
+        const why = won ? S.task.miss(run) : 'Clear the board to finish the challenge.';
+        rules.innerHTML += '<li class="stamp-miss">' + label + ' · ' + why + '</li>';
+      } else if (won && !$('result-cards').hidden && !save.stamps?.[S.stage.id]) rules.innerHTML += '<li>Replay for a challenge stamp</li>';
+      if (earned.length) rules.innerHTML += `<li class="ok">Unlocked · ${earned.join(', ')}</li>`;
       const nxt = worldStages(S.stage.world)[S.stage.n];
-      $('next').hidden = !won || !nxt;
-      $('next').textContent = 'Next stage';
-      if (won && S.stage.boss && S.stage.world !== 'cellar' && bossesBeaten() && !save.seen.cellar) {
+      const bonus = S.stage.boss && encoreFor(S.stage.world);
+      $('next').hidden = !won || !(nxt || bonus);
+      $('next').textContent = bonus ? 'Play Encore' : 'Next stage';
+      if (boss) rules.innerHTML += '<li class="ok">Encore unlocked · ' + bonus.name + '</li>';
+      if (won && S.stage.boss && S.stage.world !== 'cellar' && !ALL && access().world(worldById('cellar')).open && !save.seen.cellar) {
         save.seen.cellar = true;
         persist();
         rules.innerHTML += '<li class="ok">The Crumb Cellar is open!</li>';
       }
+    }
+    if (run.bestTrick && !local?.retry && !stamp && !S.task) {
+      const [name, why] = shots[run.bestTrick];
+      rules.innerHTML += '<li class="best-trick">' + name + ' · ' + why + '</li>';
     }
     $('share-clip').hidden = !clip.blob;
     show('result');
@@ -493,23 +858,33 @@ function finishStage() {
 // Finale clip: the slow-motion last peg and the Snack Rush, for sharing.
 // ---------------------------------------------------------------------------
 
-const clip = { rec: null, chunks: [], blob: null, timer: 0 };
+const clip = { rec: null, blob: null, timer: 0 };
+function discardClip() {
+  stopClip();
+  clip.rec = null;
+  clip.blob = null;
+}
 function startClip() {
   if (!canvas.captureStream || !window.MediaRecorder || clip.rec) return;
+  let stream;
   try {
     const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported?.(t));
-    const rec = new MediaRecorder(canvas.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
-    clip.chunks = [];
-    rec.ondataavailable = (e) => { if (e.data.size) clip.chunks.push(e.data); };
+    stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
-      clip.blob = clip.chunks.length ? new Blob(clip.chunks, { type: rec.mimeType || 'video/webm' }) : null;
+      stream.getTracks().forEach(track => track.stop());
+      if (clip.rec !== rec) return;
+      clearTimeout(clip.timer);
+      clip.blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || 'video/webm' }) : null;
       clip.rec = null;
       if (S.screen === 'result') $('share-clip').hidden = !clip.blob;
     };
     rec.start(250);
     clip.rec = rec;
     clip.timer = setTimeout(stopClip, 9000);
-  } catch { clip.rec = null; }
+  } catch { stream?.getTracks().forEach(track => track.stop()); clip.rec = null; }
 }
 function stopClip() {
   clearTimeout(clip.timer);
@@ -527,7 +902,8 @@ async function shareClip() {
   }
   const file = new File([clip.blob], name, { type: clip.blob.type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Peg Pop Pinball' }); return; } catch { /* cancelled */ }
+    try { await navigator.share({ files: [file], title: 'Peg Pop Pinball' }); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(clip.blob);
@@ -547,7 +923,9 @@ function floater(x, y, text, cls = '') {
   el.className = cls;
   el.style.left = `${p.x}px`;
   el.style.top = `${p.y}px`;
-  $('floaters').append(el);
+  const layer = $('floaters');
+  if (layer.childElementCount >= 6) layer.firstElementChild.remove();
+  layer.append(el);
   setTimeout(() => el.remove(), 950);
 }
 
@@ -561,7 +939,8 @@ function handleFx(fx) {
   for (const f of fx) {
     switch (f.type) {
       case 'peg':
-        R.flash(f.id);
+        R.flash(f.id, f.x, f.y);
+        if (f.chain === COMBO_BONUS.hits) R.pulse('combo', f.x, f.y);
         audio.peg(f.chain, f.kind);
         haptic(f.kind === 'gold' ? 'gold' : 'peg');
         floater(f.x, f.y, `+${f.pts}`, f.kind === 'gold' ? 'gold' : '');
@@ -585,13 +964,23 @@ function handleFx(fx) {
           if (b) R.pulse(f.power, b.x, b.y);
         }
         break;
-      case 'flip': audio.flip(); haptic('flip'); break;
-      case 'saves-out': if (!w.rush) hint('No flips left for this ball', 1600); break;
+      case 'flip': {
+        audio.flip(); haptic('flip');
+        const paddle = FLIPPERS[f.id];
+        if (paddle) R.pulse('save', paddle.pivot.x, paddle.pivot.y);
+        break;
+      }
+      case 'saves-out': if (!w.rush) hint('No saves left. Both flippers return next ball.', 2400); break;
       case 'pop':
         f.ids.forEach((id, i) => {
           const p = w.pegs[id];
-          setTimeout(() => R.burst(p.x, p.y, p.kind === 'gold' ? 0xf2b630 : p.kind === 'green' ? 0x7fcf8a : 0x5f9fd8, p.kind === 'gold' ? 12 : 6), i * 30);
-          audio.pop(i);
+          if (i >= 12 && i % 4) return;
+          const delay = Math.min(i, 12) * 30 + Math.max(0, i - 12) * 7.5;
+          setTimeout(() => {
+            if (S.world !== w || S.screen === 'paused') return;
+            R.burst(p.x, p.y, p.kind === 'gold' ? 0xf2b630 : p.kind === 'green' ? 0x7fcf8a : 0x5f9fd8, p.kind === 'gold' ? 12 : 6);
+          }, delay);
+          audio.pop(i, delay / 1000);
         });
         break;
       case 'mult':
@@ -600,6 +989,16 @@ function handleFx(fx) {
         setTimeout(() => $('mult').classList.remove('bump'), 220);
         banner(`×${f.mult}<small>Score multiplier</small>`, 900);
         break;
+      case 'one-left':
+        if (!S.run.rushArmed) audio.pickup();
+        break;
+      case 'trick':
+        $('stage-name').hidden = true;
+        $('trick').hidden = false;
+        $('trick').textContent = '✦ ' + shots[f.rank][0];
+        trickTimer = setTimeout(clearTrick, 1550);
+        if (f.rank === 2) audio.rescue();
+        break;
       case 'combo': banner(`Crumb Combo!<small>+${f.pts}</small>`, 900); break;
       case 'power':
         audio.powerOf(f.power); haptic('power');
@@ -607,10 +1006,19 @@ function handleFx(fx) {
         banner(`${f.name}!<small>${POWER_LINES[f.power] || ''}</small>`, 1000);
         if (f.power === 'guide') S.guideDirty = true;
         break;
-      case 'free-ball': audio.freeBall(); banner('Free ball!', 1000); break;
+      case 'free-ball': {
+        if (fx.find((event) => event.type === 'free-ball') === f) audio.freeBall();
+        const reserve = $('balls');
+        const count = fx.filter((event) => event.type === 'free-ball').length;
+        reserve.dataset.reward = count === 1 ? '+1 ball' : `+${count} balls`;
+        reserve.classList.add('earned');
+        reserve.onanimationend = () => reserve.classList.remove('earned');
+        break;
+      }
       case 'miss': hint('Missed every peg. Aim for the gold!'); break;
       case 'drain': audio.drain(); break;
       case 'last-gold':
+        R.pulse('finish', f.x, f.y);
         audio.lastGold(); haptic('rush');
         S.slowmo = { t: 0, x: f.x, y: f.y };
         banner('Last gold peg!', 1300);
@@ -621,8 +1029,10 @@ function handleFx(fx) {
         banner(`×${f.value}<small>Snack Rush basket</small>`, 1400);
         break;
       case 'finish':
+        audio.restoreMusic();
         if (f.outcome === 'won') popLit(w, 'finale'); else audio.lose();
-        setTimeout(stopClip, f.outcome === 'won' ? 1400 : 0);
+        clearTimeout(clip.timer);
+        clip.timer = setTimeout(stopClip, f.outcome === 'won' ? 1400 : 0);
         finishStage();
         break;
       default: break;
@@ -639,14 +1049,23 @@ function updateHud(force) {
   const run = S.run;
   if (!run) return;
   const set = (k, v, fn) => { if (force || hudCache[k] !== v) { hudCache[k] = v; fn(v); } };
+  set('stamp', S.task ? S.task.progress(run) : '', value => {
+    $('stamp-live').hidden = !value;
+    $('stamp-live').textContent = value ? (S.repeat ? 'Replay · ' : 'Stamp · ') + value : '';
+  });
+  set('power', `${run.host}/${run.guideShots}`, () => {
+    const h = HOSTS[run.host];
+    const left = run.guideShots ? ` · ${run.guideShots} shot${run.guideShots === 1 ? '' : 's'} left` : '';
+    $('power-chip').textContent = `${h.name} · ${h.powerName}${left}`;
+  });
   set('score', run.score, (v) => { $('score').textContent = v.toLocaleString(); });
   set('mult', run.mult, (v) => { $('mult').textContent = `×${v}`; });
   if (run.practice) set('balls', 'inf', () => { $('balls').innerHTML = '<span class="inf">∞ balls</span>'; });
   else {
     const total = Math.max(run.balls, (S.stage.balls || 0) + run.freeBallsEarned);
     set('balls', `${run.balls}/${total}`, () => {
-      $('balls').innerHTML = Array.from({ length: Math.min(total, 12) }, (_, i) => `<i class="${i < run.balls ? '' : 'spent'}"></i>`).join('')
-        + (total > 12 ? `<span class="inf">${run.balls}</span>` : '');
+      $('balls').innerHTML = Array.from({ length: total > 7 ? 1 : total }, (_, i) => `<i class="${i < run.balls ? '' : 'spent'}"></i>`).join('')
+        + (total > 7 ? `<span class="inf">×${run.balls}</span>` : '');
     });
   }
   set('gold', `${run.goldDone}/${run.goldTotal}`, () => {
@@ -654,8 +1073,10 @@ function updateHud(force) {
     $('gold-bar').style.width = `${(100 * run.goldDone) / run.goldTotal}%`;
   });
   set('flips', `${run.savesLeft}/${run.nudgesLeft}/${S.world.flippersDown}/${S.world.phase}`, () => {
-    const live = S.world.phase === 'shot' && !S.world.rush;
-    $('flips').innerHTML = Array.from({ length: run.saves }, (_, i) => `<i class="${live && i >= run.savesLeft ? 'spent' : ''}"></i>`).join('')
+    const live = S.world.phase === 'shot';
+    const left = live ? (S.world.flippersDown ? 0 : run.savesLeft) : run.saves;
+    $('flips').setAttribute('aria-label', left + ' shared saves, ' + run.nudgesLeft + ' nudges');
+    $('flips').innerHTML = Array.from({ length: run.saves }, (_, i) => `<i class="${i >= left ? 'spent' : ''}"></i>`).join('')
       + `<span class="nudge">Nudge ${run.nudgesLeft}</span>`;
   });
 }
@@ -705,10 +1126,53 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
+// Route every menu shortcut through the visible Back button. A guide can
+// cover Pause or Settings, and the challenge book can belong to a result.
+function menuBack() {
+  if (guide.open) return $('guide-back');
+  if (!$('locked').hidden) return $('locked-back');
+  if (S.screen === 'challenges') return $('cards-back');
+  if (['kit', 'settings', 'world'].includes(S.screen)) return $(S.screen + '-back');
+  return null;
+}
+
+// Observe one deliberate inward drag. Leave vertical scrolling and board
+// input alone. Only suppress the synthetic tap when Back actually fires.
+let edge = null;
+addEventListener('touchstart', e => {
+  edge = null;
+  const back = menuBack();
+  if (!back || e.touches.length !== 1) return;
+  const {clientX:x, clientY:y} = e.touches[0];
+  if (x <= 36) edge = {x, y, back};
+}, {passive:true});
+addEventListener('touchmove', e => {
+  if (!edge) return;
+  const {clientX:x, clientY:y} = e.touches[0];
+  if (x < edge.x - 10 || Math.abs(y - edge.y) > Math.max(12, (x - edge.x) * 0.6)) edge = null;
+}, {passive:true});
+addEventListener('touchcancel', () => { edge = null; });
+addEventListener('touchend', e => {
+  const start = edge;
+  edge = null;
+  if (!start || e.touches.length || menuBack() !== start.back) return;
+  const dx = e.changedTouches[0].clientX - start.x;
+  const dy = e.changedTouches[0].clientY - start.y;
+  if (dx < 64 || dx < 2 * Math.abs(dy)) return;
+  if (e.cancelable) e.preventDefault();
+  start.back.click();
+}, {passive:false});
+
 const LEFT_KEYS = ['ArrowLeft', 'KeyZ', 'ShiftLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyM', 'ShiftRight', 'KeyL', 'Slash'];
 addEventListener('keydown', (e) => {
-  if (S.screen !== 'play' || e.repeat) {
+  if (e.repeat) return;
+  if (e.code === 'Escape' && menuBack()) {
+    e.preventDefault();
+    return menuBack().click();
+  }
+  if (guide.open || !$('locked').hidden) return;
+  if (S.screen !== 'play') {
     if (e.code === 'Escape' && S.screen === 'paused') $('resume').click();
     return;
   }
@@ -726,10 +1190,14 @@ addEventListener('keyup', (e) => {
 });
 
 // The game pauses itself when hidden (app backgrounded, tab switched).
+let nativeActive = true;
 function lifecycle(active) {
-  if (!active) { pause(); audio.suspend(); } else audio.unlock();
+  nativeActive = active;
+  const background = !nativeActive || document.hidden;
+  if (background) { flushSave(); pause(); }
+  audio.background(background);
 }
-document.addEventListener('visibilitychange', () => lifecycle(!document.hidden));
+document.addEventListener('visibilitychange', () => lifecycle(nativeActive));
 
 // ---------------------------------------------------------------------------
 // Native bridge (the app's bundle defines window.PegPopHost before this runs)
@@ -737,24 +1205,41 @@ document.addEventListener('visibilitychange', () => lifecycle(!document.hidden))
 
 if (host) {
   host.lifecycle = lifecycle;
+  host.setPrice = price => { $('offer-price').textContent = price || 'One-time purchase'; };
   host.showUpdates = () => { if (S.screen === 'settings') renderSettings(); };
   host.updateAccess = (owned) => {
     const was = fullGame;
     fullGame = owned === true;
     if (was === fullGame) return;
     if (fullGame) banner('Full Game unlocked!<small>Thank you</small>', 1800);
+    if (!$('locked').hidden) closeRequirements();
     if (S.screen === 'home') renderHome();
-    else if (S.screen === 'world') openWorld(S.viewWorld);
+    else if (S.screen === 'settings') renderSettings();
+    else if (S.screen === 'kit') renderKit();
+    else if (S.screen === 'challenges') {
+      if (cardsParent === 'result' && !stageOpen(S.stage)) {
+        clearStageFeedback();
+        goHome();
+      } else renderBook();
+    }
+    else if (S.screen === 'world') {
+      if (access().world(worldById(S.viewWorld)).open) openWorld(S.viewWorld, mapFromBook);
+      else goHome();
+    }
     // A refund or revoked purchase: leave a paid stage politely.
-    if (!fullGame && S.mode !== 'practice' && S.mode !== 'daily' && S.stage && !worldById(S.stage.world).free && S.screen !== 'home') goHome();
+    if (!fullGame && !ALL && ['play','paused','result'].includes(S.screen) &&
+        (S.mode === 'endless' || ((S.mode === 'campaign' || S.mode === 'encore') && !stageOpen(S.stage)))) {
+      clearStageFeedback();
+      goHome();
+    }
   };
   // Android back: close a sheet, pause play, or go up one screen.
   host.back = () => {
+    const back = menuBack();
+    if (back) return back.click();
     if (S.screen === 'play') pause();
-    else if (S.screen === 'paused') { S.screen = 'play'; show(null); }
+    else if (S.screen === 'paused') resume();
     else if (S.screen === 'result') leaveStage();
-    else if (S.screen === 'world' || S.screen === 'kit' || S.screen === 'settings') goHome();
-    else if (!$('locked').hidden) show('home');
     else host.send('exit');
   };
 }
@@ -783,16 +1268,18 @@ function guideOptions() {
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, elapsed);
   last = now;
-  S.frames.push(dt);
+  S.frames.push(elapsed);
   if (S.frames.length > 600) S.frames.shift();
   if (showFps) {
-    fpsAcc += dt; fpsN += 1;
+    fpsAcc += elapsed; fpsN += 1;
     if (fpsAcc > 0.5) { $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps`; fpsAcc = 0; fpsN = 0; }
   }
 
   const w = S.world;
+  R.trackFrame(elapsed, S.screen === 'play' && !document.hidden && !clip.rec && !S.slowmo);
   if (w && S.screen === 'play') {
     if (S.aimKey && w.phase === 'aim') {
       S.aim = Math.max(LAUNCH.minAngle, Math.min(LAUNCH.maxAngle, S.aim + S.aimKey * dt * 0.9));
@@ -808,13 +1295,16 @@ function frame(now) {
       if (k > 1.15 && !S.run.rushStarted) {
         beginRush(S.run, w);
         audio.rush(); haptic('rush');
-        banner('Snack Rush!<small>Nudge into the ×5 basket</small>', 1600);
+        const goal = S.task?.noNudge && !S.run.log.nudges ? 'Finish without nudging'
+          : S.run.nudgesLeft ? 'Nudge into the ×5 basket' : 'Watch the baskets';
+        banner('Snack Rush!<small>' + goal + '</small>', 1600);
       }
       if (k > 1.5) { S.slowmo = null; S.timeScale = 1; R.setZoom(0); }
     }
 
+    const controls = input();
     if (S.hitStop > 0) S.hitStop -= dt;
-    else advance(w, input(), dt * SPEED, S.timeScale);
+    else advance(w, controls, dt * SPEED, S.timeScale);
 
     const fx = applyEvents(S.run, w, drainEvents(w));
     if (fx.length) handleFx(fx);
@@ -827,7 +1317,15 @@ function frame(now) {
     }
     if (w.phase !== 'aim') S.guideDirty = true;
     w.aim = S.aim;
-    $('touch-hint').hidden = w.phase !== 'shot' || save.shots > 12;
+    // Visual cues only. The canvas still owns each entire half, including nudges.
+    const pads = S.screen === 'play' && w.phase === 'shot' && !w.flippersDown && !w.rush && !S.slowmo;
+    const hideNudge = S.task?.noNudge || save.shots > 12 || !S.run.nudgesLeft;
+    if ($('nudge-tip').hidden !== hideNudge) $('nudge-tip').hidden = hideNudge;
+    if ($('touch-hint').hidden === pads) $('touch-hint').hidden = !pads;
+    if (pads) {
+      $('pad-left').classList.toggle('pressed', controls.left);
+      $('pad-right').classList.toggle('pressed', controls.right);
+    }
     R.render(w, dt, { aim: S.aim, guide: w.phase === 'aim' && !S.run.outcome ? S.guide : null });
   } else if (w) {
     // Menus and pause: the tray idles behind the card (moving parts keep moving).
@@ -846,6 +1344,9 @@ function frame(now) {
   S.world = createWorld(STAGES[0], 1);
   R.buildStage(S.world, STAGES[0]);
   renderHome();
+  // A late boot completion used to dismiss an already open book or game.
+  $('home').removeAttribute('aria-busy');
+  $('loading-table').hidden = true;
   if (qs.get('stage')) {
     const st = qs.get('stage') === 'practice' ? PRACTICE : qs.get('stage') === 'daily' ? dailyStage(dayKey()) : stageById(qs.get('stage'));
     if (st) startStage(st, st.practice ? 'practice' : st.daily ? 'daily' : 'campaign');
@@ -870,7 +1371,7 @@ window.__pp = {
       const a = LAUNCH.minAngle + ((LAUNCH.maxAngle - LAUNCH.minAngle) * i) / 30;
       const { pts } = tracePath(w, a, { afterHits: 3, maxTime: 1.8 });
       let sc = Math.random() * 0.5;
-      for (const p of w.pegs) if (p.state === 'idle' && pts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 24)) sc += p.kind === 'gold' ? 10 : 1;
+      for (const p of w.pegs) if (p.state === 'idle' && guidePasses(w, p, pts)) sc += p.kind === 'gold' ? 10 : 1;
       if (sc > bestS) { bestS = sc; best = a; }
     }
     return best;

@@ -1,6 +1,6 @@
 /**
  * stages.js -- every board: 3 worlds × 12 stages, the 6-stage Crumb Cellar
- * bonus, plus the generated Daily Board, Endless order and Practice board.
+ * bonus, four Encores, the generated Daily Board, Endless order and Practice board.
  *
  * Stages are plain data built by small deterministic helpers, so the same
  * description drives the engine, the bots and (later) the Blender layout
@@ -261,7 +261,7 @@ const BAKERY = [
   make('bakery', 1, 'First Batch', 'Drag to aim, let go to drop. Light every gold peg.', 101, () => ({
     points: grid(7, 9, 70, 430, 170, 600), gold: 10,
   }), { balls: 7 }),
-  make('bakery', 2, 'Cookie Rings', 'When the ball falls low, flip it back up. Each ball has 3 flips.', 202, () => ({
+  make('bakery', 2, 'Cookie Rings', 'Tap either side to flip. Both paddles share three saves per ball.', 202, () => ({
     points: [
       ...ring(150, 290, 70, 10), { x: 150, y: 290 },
       ...ring(350, 290, 70, 10), { x: 350, y: 290 },
@@ -632,6 +632,80 @@ const CELLAR = [
 
 export const STAGES = [...BAKERY, ...HARBOUR, ...RIDGE, ...CELLAR];
 for (const s of STAGES) if (TARGETS[s.id]) s.target = TARGETS[s.id];
+
+// Encore stays outside STAGES. Campaign stars, daily seeds and Endless keep
+// their original pools. The boss ID is also the permanent unlock condition.
+function encore(world, name, tip, seed, layout, balls) {
+  const boss = worldStages(world).find(s => s.boss);
+  return make(world, boss.n + 1, name, tip, seed, layout, {
+    id: world + '-encore', encore: true, requires: boss.id, balls, target: null,
+  });
+}
+
+export const ENCORES = [
+  encore('bakery', 'Oven Return', 'Bank off a tilted bar. Flip back up either side for the high gold.', 7101, () => ({
+    // Twin pockets above the banks. The middle stays open to a late flip.
+    points: [
+      ...line(72, 208, 144, 144, 3), ...line(356, 144, 428, 208, 3),
+      ...line(176, 236, 324, 236, 4),
+      ...barRow(309, [134], 0.50, 64), ...barRow(309, [366], -0.50, 64),
+      ...line(64, 366, 208, 444, 4), ...line(436, 366, 292, 444, 4),
+      ...line(86, 477, 146, 577, 3), ...line(414, 477, 354, 577, 3),
+      ...barRow(534, [201], -0.44, 48), ...barRow(534, [299], 0.44, 48),
+      ...line(68, 630, 208, 630, 4), ...line(292, 630, 432, 630, 4),
+    ],
+    bumpers: [bump(250, 341, 24)],
+    gold: 11, colour: { forceGold: p => p.y === 144 || p.y === 534 },
+  }), 5),
+
+  encore('harbour', 'Harbour Chimes', 'Bank off the swinging bell across the honey.', 7202, () => ({
+    movers: [{ type: 'bell', px: 250, py: 112, len: 154, r: 28, amp: 0.76, period: 3.6 }],
+    honey: [honey(250, 368, 58)],
+    points: [
+      ...line(62, 155, 62, 380, 5), ...line(438, 155, 438, 380, 5),
+      ...line(110, 326, 166, 406, 3), ...line(390, 326, 334, 406, 3),
+      ...arc(250, 341, 137, 7, 0.16 * Math.PI, 0.84 * Math.PI),
+      ...wave(2, 68, 432, 540, 620, 21, 8),
+    ],
+    gold: 12, colour: { forceGold: p => p.y === 326 || p.y === 406 },
+  }), 6),
+
+  encore('ridge', 'Pepper Express', 'Take the left toaster or the right tunnel uphill.', 7303, () => {
+    const shortcut = tunnel(422, 567, 118, 215);
+    const toaster = vent(116, 600, 32);
+    return {
+      tunnels: [shortcut], vents: [toaster], zones: [...tunnelZones(shortcut), ventZone(toaster)],
+      points: [
+        ...line(190, 142, 430, 142, 6),
+        ...line(68, 300, 311, 174, 6),
+        ...line(185, 316, 431, 222, 6),
+        ...line(70, 381, 360, 500, 7),
+        ...line(175, 360, 436, 419, 6),
+        ...line(77, 515, 207, 476, 4),
+        ...line(180, 605, 340, 551, 4),
+      ],
+      gold: 12, colour: { forceGold: p => p.y === 300 || p.y === 515 || p.y === 500 },
+    };
+  }, 6),
+
+  encore('cellar', 'Cellar Matinee', 'Crack the top lids. Aim ahead of the turning gold.', 7404, () => ({
+    moving: wheel(250, 409, 101, 12, -0.55),
+    zones: [rim(250, 409, 101, 46)],
+    points: [
+      ...line(79, 168, 421, 168, 7),
+      ...line(113, 236, 387, 236, 6),
+      ...line(61, 308, 61, 516, 5), ...line(439, 308, 439, 516, 5),
+      ...ring(250, 409, 46, 5),
+      ...arc(250, 405, 208, 9, Math.PI * 0.20, Math.PI * 0.80),
+    ],
+    gold: 13, colour: {
+      forceGold: p => (p.y === 168 && (p.x === 136 || p.x === 364)) ||
+        (p.move && p.move.a0 % Math.PI === 0),
+      shieldGold: p => p.y === 168 && (p.x === 136 || p.x === 364),
+    },
+  }), 6),
+];
+export const encoreFor = world => ENCORES.find(s => s.world === world);
 
 export function stageById(id) {
   return STAGES.find((s) => s.id === id) || null;
