@@ -1531,16 +1531,16 @@
 
     // Shattering a frozen crumb (by touching it) can chain to frozen neighbours.
     function shatter(c) {
-      const queue = [c];
+      const queue = [{ target: c, from: null }];
       while (queue.length) {
-        const q = queue.shift();
+        const { target: q, from } = queue.shift();
         if (q.state === "dead" || q.frozen <= 0) continue;
         track.shatters++;
         q.cd = 0;
         damage(q, survivors ? g.W.freeze.shatter : 99, "shatter");
         if (q.state !== "dead") { q.frozen = 0; continue; }
-        emit("shatter", { x: q.x, y: q.y });
-        if (g.W.freeze.chain) for (const o of g.crumbs) if (o !== q && o.state !== "dead" && o.frozen > 0 && hyp(o.x - q.x, o.y - q.y) < 1.1) queue.push(o);
+        emit("shatter", { x: q.x, y: q.y, fromX: from?.x, fromY: from?.y });
+        if (g.W.freeze.chain) for (const o of g.crumbs) if (o !== q && o.state !== "dead" && o.frozen > 0 && hyp(o.x - q.x, o.y - q.y) < 1.1) queue.push({ target: o, from: q });
       }
     }
 

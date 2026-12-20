@@ -3,6 +3,7 @@
 // Crumbs, embers, kernels and crumb bits are instanced, one draw call per
 // kind, and every effect comes from a fixed pool, so a busy screen makes no
 // garbage.
+import { weaponArt, stamp, mark } from "./weapon-art.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { assetBytes, assetURL, crumbModels, heroModels, tableArt, trayModels } from "./assets.js";
@@ -164,27 +165,6 @@ function boardTexture(look) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  return t;
-}
-
-// A soft swirl for the Syrup Vortex.
-function swirlTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d");
-  x.translate(128, 128);
-  for (let arm = 0; arm < 4; arm++) {
-    x.beginPath();
-    for (let i = 0; i < 120; i++) {
-      const a = arm * Math.PI / 2 + i * 0.07, r = i * 1.0;
-      x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    x.strokeStyle = "rgba(255,240,200,0.9)";
-    x.lineWidth = 10; x.lineCap = "round";
-    x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -369,6 +349,7 @@ export class Renderer {
     this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.color = new THREE.Color();
     this.tmp = new THREE.Object3D();
+    this.art = weaponArt();
     this.buildTable();
     this.buildPlayer();
     this.buildCrumbs();
@@ -986,9 +967,21 @@ export class Renderer {
     };
     this.cubeBases = floorMarks(0.145, "#68205d", MAX_CUBES);
     this.tipBases = floorMarks(0.29, "#732739", 6);
-    this.iceMarks = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 6).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: "#006ca8", depthWrite: false }), 260);
-    this.iceMarks.count = 0; this.iceMarks.frustumCulled = false; this.scene.add(this.iceMarks);
+    this.batches = [];
+    const batch = (map, n, order = 2) => {
+      const mesh = stamp(this.scene, map, n, order);
+      this.batches.push(mesh);
+      return mesh;
+    };
+    this.iceMarks = batch(this.art.ice, 260);
+    this.thawMarks = batch(this.art.thaw, 260);
+    this.sugarMarks = batch(this.art.sugar, MAX_CUBES);
+    this.links = Array.from({ length: 18 }, () => ({ left: 0 }));
+    this.iceChips = batch(this.art.ice, this.links.length);
+    this.highlights = batch(this.art.glint, 12, -1);
+    this.brackets = stamp(this.player, this.art.brackets, 0, 6);
+    this.brackets.position.y = 0.65;
+    this.brackets.material.depthTest = false;
     // Syrup Trail drops.
     this.trailMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 14).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#d88a1f", transparent: true, opacity: 0.35, depthWrite: false }), MAX_TRAIL);
@@ -1018,21 +1011,12 @@ export class Renderer {
     this.droplets.count = 0;
     this.droplets.frustumCulled = false;
     this.scene.add(this.droplets);
-    // Syrup Vortex discs.
-    const swirlMat = new THREE.MeshBasicMaterial({ map: swirlTexture(), color: "#e8a33a", transparent: true, opacity: 0.8, depthWrite: false });
-    this.vortexPool = [];
-    // The swirl shrinks just before collapse. Keep the cube catch radius visible.
-    const rim = new THREE.RingGeometry(0.988, 1, 64).rotateX(-Math.PI / 2);
-    const sugar = new THREE.MeshBasicMaterial({ color: "#ff90d3", transparent: true, opacity: 0.8, depthWrite: false });
-    this.cycloneRims = [];
-    for (let i = 0; i < 4; i++) {
-      const d = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), swirlMat);
-      d.position.y = 0.03; d.visible = false;
-      this.scene.add(d); this.vortexPool.push(d);
-      const edge = new THREE.Mesh(rim, sugar);
-      edge.visible = false;
-      this.scene.add(edge); this.cycloneRims.push(edge);
-    }
+    this.vortexPool = Array.from({ length: 4 }, () => ({
+      field: stamp(this.scene, this.art.pull, 0, -3),
+      spiral: stamp(this.scene, this.art.ribbons, 0, -2),
+      center: stamp(this.scene, this.art.espresso, 0, -1),
+      edge: stamp(this.scene, this.art.collapse, 0, -1)
+    }));
     // Landing ring for the Jelly Mould.
     this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLORS.warn, transparent: true, opacity: 0.5, depthWrite: false }));
     this.landRing.position.y = 0.025; this.landRing.visible = false;
@@ -1225,7 +1209,14 @@ export class Renderer {
         this.pulse(e.x, e.y, 1.3, COLORS[e.kind], 0.28);
         this.pickupAt = this.glowAt = this.squashAt = this.clock; this.squash = 0.18;
       }
-      else if (e.type === "shatter") this.burst(e.x, e.y, COLORS.frozen, 6);
+      else if (e.type === "implode") this.pulse(e.x, e.y, 0.65, "#fff", 0.12, this.art.glint);
+      else if (e.type === "shatter") {
+        this.burst(e.x, e.y, COLORS.frozen, reduceMotion ? 2 : 6);
+        if (!reduceMotion && e.fromX != null) {
+          const link = this.links.find(l => l.left <= 0);
+          if (link) Object.assign(link, { left: 0.18, x: e.fromX, y: e.fromY, dx: e.x - e.fromX, dy: e.y - e.fromY });
+        }
+      }
       else if (e.type === "boss-part") this.burst(e.x, e.y, "#ffd86b", 20);
       else if (e.type === "boss-down") {
         this.burst(e.x, e.y, "#ffb347", 40);
@@ -1393,7 +1384,13 @@ export class Renderer {
     this.poseHero(g, t, frameDt, Math.min(1, speed / 3), opts.reduceMotion);
     if (this.hero.wings) this.hero.wings.forEach((w, i) => { w.rotation.x = (i ? 0.4 : -0.4) + Math.sin(t * 22) * 0.25 * Math.min(1, speed / 3) * (i ? 1 : -1); });
     this.player.visible = true;
-    let iced = 0;
+    for (const mesh of this.batches) { mesh.visible = false; mesh.count = 0; }
+    for (const l of this.links) if (l.left > 0) {
+      const u = 1 - l.left / 0.18;
+      mark(this.iceChips, sx(l.x + l.dx*u), 0.4, sz(l.y + l.dy*u), 0.12);
+      l.left -= frameDt;
+    }
+    this.brackets.visible = g.glazeFrames > 0 && g.glazeFrames <= 30;
     this.glazeEdge.visible = this.glazeClock.visible = g.glazeFrames > 0;
     if (this.glazeClock.visible) {
       const count = Math.ceil(60 * g.glazeFrames / g.glazeDuration) * 6;
@@ -1449,11 +1446,8 @@ export class Renderer {
       if (c.frozen > 0) {
         const thaw = Math.min(1, c.frozen * 2);
         base.lerp(frost, 0.5 + 0.45 * thaw);
-        if (iced < 260) {
-          o.position.set(lx(c), 0.045, lz(c)); o.rotation.set(0, 0, 0);
-          o.scale.setScalar(c.r + 0.06 + 0.09 * thaw); o.updateMatrix();
-          this.iceMarks.setMatrixAt(iced++, o.matrix);
-        }
+        mark(c.frozen <= 0.5 ? this.thawMarks : this.iceMarks,
+          lx(c), 0.5, lz(c), c.r + 0.14 + 0.04 * thaw);
       }
       else if (c.maxHp > 1 && c.hp < c.maxHp && !c.champ) base.offsetHSL(0, 0, 0.12);
       m.setColorAt(slot, base);
@@ -1495,7 +1489,7 @@ export class Renderer {
     }
     for (const k of this.crumbKinds) this.flushInstances(this.inst[k], counts[k]);
     this.flushInstances(this.rings, rings);
-    this.iceMarks.count = iced; if (iced) this.iceMarks.instanceMatrix.needsUpdate = true;
+
     this.flushInstances(this.arrivals, opts.arrivalGlow ? rings : 0);
     this.flushInstances(this.champRings, champ);
 
@@ -1629,7 +1623,7 @@ export class Renderer {
       if (e >= 1) continue;
       this.setEffectDecal(pl.ring, pl.texture, this.pulseRingGeometry, pl.color);
       pl.ring.position.set(sx(pl.x), 0.06, sz(pl.y));
-      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (1 - (1 - e) * (1 - e))));
+      pl.ring.scale.setScalar(Math.max(0.05, pl.R * (pl.texture === this.art.glint ? 1 - e : 1 - (1 - e) * (1 - e))));
       pl.ring.material.opacity = 0.85 * (1 - e);
     }
     let ne = 0;
@@ -1655,7 +1649,8 @@ export class Renderer {
     let nc = 0;
     for (const q of g.cubes || []) {
       if (nc >= MAX_CUBES) break;
-      const blink = q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
+      if (q.magnet && g.cycloneReady) mark(this.sugarMarks, lx(q), 0.38, lz(q), 0.25);
+      const blink = !opts.reduceMotion && q.t > TS.SURVIVORS.cubeLife - 3 && Math.floor(t * 8) % 2 === 0;
       o.position.set(lx(q), 0.16 + Math.sin(t * 4 + q.id) * 0.04, lz(q)); o.rotation.set(0.6, t * 2 + q.id, 0.6);
       o.scale.setScalar(blink ? 0.6 : 1); o.updateMatrix();
       if (g.table === "freezer" || this.colourSafe) {
@@ -1725,19 +1720,36 @@ export class Renderer {
     } else for (const b of this.soda) b.visible = false;
     this.droplets.count = droplets;
     if (droplets) this.droplets.instanceMatrix.needsUpdate = true;
-    this.vortexPool.forEach((d, i) => {
-      const v = g.vortices[i], rim = this.cycloneRims[i];
-      rim.visible = !!v && !!g.cycloneReady;
-      if (rim.visible) {
-        rim.position.set(sx(v.x), 0.04, sz(v.y));
-        rim.scale.setScalar(v.R);
-      }
-      d.visible = !!v;
+    this.vortexPool.forEach(({ field, spiral, center, edge }, i) => {
+      const v = g.vortices[i];
+      // Near-coincident centers share their decoration, never their damage contour.
+      const merged = v && g.vortices.some((u, j) => j < i && Math.hypot(u.x-v.x, u.y-v.y) < 0.25);
+      field.visible = spiral.visible = center.visible = !!v && !merged;
+      edge.visible = !!v && v.life - v.t <= 0.45;
       if (!v) return;
-      d.position.set(sx(v.x), 0.03, sz(v.y));
-      const e = v.t / v.life;
-      d.scale.setScalar(v.R * (e < 0.85 ? Math.min(1, v.t / 0.3) : 1 - (e - 0.85) / 0.15 * 0.9));
-      d.rotation.y = -t * 5;
+      const x = sx(v.x), z = sz(v.y);
+      edge.position.set(x, 0.06, z);
+      edge.scale.setScalar(v.core / 0.97);
+      if (merged) return;
+      const closing = Math.min(1, (v.life - v.t) / 0.45);
+      const reach = v.R * (opts.reduceMotion ? 1 : Math.min(1, v.t / 0.3, 0.14 + closing));
+      field.position.set(x, 0.02, z);
+      field.scale.setScalar(v.R);
+      field.material.opacity = 0.55;
+      spiral.position.set(x, 0.03, z);
+      spiral.scale.setScalar(reach);
+      spiral.rotation.y = opts.reduceMotion ? 0 : v.t * 1.8;
+      spiral.material.opacity = g.vortices.length > 1 ? 0.5 : 0.84;
+      center.position.set(x, 0.05, z);
+      center.scale.setScalar(0.22 + 0.27 * closing);
+      if (opts.reduceMotion || this.qualityStep >= 3) return;
+      const n = Math.min(6, Math.floor(12 / g.vortices.length));
+      for (let j = 0; j < n; j++) {
+        const u = Math.sqrt(1 - (v.t * 0.95 + j / n) % 1);
+        const angle = spiral.rotation.y - 7 * u + (j % 2) * Math.PI;
+        const r = reach * (0.06 + 0.89 * u * u);
+        if (r > 0.45) mark(this.highlights, x + r * Math.cos(angle), 0.06, z - r * Math.sin(angle), 0.11);
+      }
     });
 
     // Keep only moving crumb bits in the instance buffers.

@@ -633,7 +633,7 @@ function frame(now) {
   const renderAt = measure ? performance.now() : 0;
   const live = state === "play";
   if (motionActive && !document.hidden && (live || now - lastRender >= 1000 / 24)) {
-    renderer.render(game, Math.min(0.1, (now - lastRender) / 1000), {
+    renderer.render(game, state === "paused" || state === "cards" ? 0 : Math.min(0.1, (now - lastRender) / 1000), {
       colourSafe: save.colourSafe, reduceMotion: save.reduceMotion, trayHalo: save.trayHalo, arrivalGlow: save.arrivalGlow, trackQuality: live && now - liveRunSince > 1000,
       alpha: live && game.status === "playing" ? Math.min(1, acc / TS.DT) : 1
     });
