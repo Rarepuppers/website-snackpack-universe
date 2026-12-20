@@ -39,6 +39,7 @@ const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart
 
 const arg = process.argv[2];
 if (arg === "same") {
+  require("./check-formations.js");
   let ok = true;
   for (const opts of [{ mode: "classic" }, { mode: "survivors", table: "freezer", character: "pork" }]) {
     const a = play(7, opts, 1, 240), b = play(7, opts, 1, 240);

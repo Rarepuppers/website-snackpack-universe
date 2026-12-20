@@ -1100,7 +1100,12 @@
     function holdInIce(c) {
       if (c.type === "arrow" || CRUMBS[c.type].proj) return;
       c.vx = c.vy = 0;
-      if (c.type === "sprinkle" && c.mode === "dash") {
+      if (c.type === "roll" && (c.mode === "line" || c.mode === "burst")) {
+        // Break only the frozen part of a sweep or burst. Pursuit will
+        // accelerate from rest on thaw. Rings and spirals keep their paths.
+        c.mode = "";
+        c.mt = 0;
+      } else if (c.type === "sprinkle" && c.mode === "dash") {
         c.mode = "wander";
         c.mt = 1.5; // same recovery as a pulse interruption, starting at thaw
       }
