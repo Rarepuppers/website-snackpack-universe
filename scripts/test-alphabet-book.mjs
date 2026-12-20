@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { validateAlphabetBook } from './lib/alphabet-book.mjs';
+import { validateAlphabetBook, webAlphabetEdition } from './lib/alphabet-book.mjs';
 
 // Exercise the publication boundary with mutations: incomplete art must never
 // turn into a partial alphabet, and a changed app word/image needs a new read.
@@ -19,4 +19,19 @@ assert.throws(() => check({ ...data, pages: pages.map((p, i) => i === 4 ? { ...p
 assert.throws(() => check({ ...data, pages: [pages[1], pages[0], ...pages.slice(2)] }), /quality review/);
 assert.throws(() => check(data, review, () => 'changed art'), /bytes changed/);
 assert.throws(() => check(data, { pages: review.pages.map((p, i) => i === 2 ? { ...p, alt: '' } : p) }), /alt text/);
+// The app and web subjects have independent text and art checks.
+const appPage = { letter: 'E', word: 'Egg', sentence: 'E is for Egg - Look!' };
+const webPage = { ...appPage, word: 'Earth', sentence: 'E is for Earth - Look!' };
+const webReview = { pages: review.pages.with(4, { ...review.pages[4], ...webPage }) };
+const appHash = crypto.createHash('sha256').update('egg').digest('hex');
+const edition = (page = appPage, egg = 'egg', earth = 'reviewed art') => webAlphabetEdition(
+  { ...data, pages: pages.with(4, page) }, webReview,
+  { 5: { app: appPage.sentence, web: webPage.sentence } }, '.', { 'E.webp': appHash }, 'web',
+  f => f === 'E.webp' ? egg : f.endsWith('letter-e.webp') ? earth : 'reviewed art'
+);
+assert.deepEqual(edition().pages[4], webPage);
+assert.throws(() => edition({ ...appPage, word: 'Earth' }), /text changed/);
+assert.throws(() => edition({ ...appPage, sentence: 'E is for Egg - New!' }), /text changed/);
+assert.throws(() => edition(appPage, 'changed'), /artwork changed/);
+assert.throws(() => edition(appPage, 'egg', 'changed'), /bytes changed/);
 console.log('Alphabet publication guards pass: completeness, ordering, words, free tier, art pins and hashes.');

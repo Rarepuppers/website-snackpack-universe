@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test.use({ timezoneId: "America/New_York" });
@@ -39,25 +40,29 @@ test("the hero changes at local midnight in an open tab even with Classic select
   await expect(page).toHaveURL(/\/read\/events\/christmas\/$/);
 });
 
-test("the iOS lineup sits below the Christmas banner and links all eleven apps to Apple", async ({ page }) => {
+test("the iOS lineup sits below the Christmas banner and links each listed iOS app to its Apple listing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-11-29T18:00:00Z"));
   await page.goto("/");
   const christmas = page.getByRole("link", { name: /Christmas in the Woods/ });
   const ios = page.getByRole("region", { name: "SnackPack on iOS" });
   await expect(christmas).toBeVisible();
-  await expect(ios.locator("li")).toHaveCount(11);
+  const catalog = JSON.parse(readFileSync(new URL("../../data/app-catalog.json", import.meta.url), "utf8"));
+  const apps = catalog.filter(app => app.apple);
+  await expect(ios.locator("li")).toHaveCount(apps.length);
   await expect(ios.getByText("Coming soon", { exact: true })).toHaveCount(0);
   await expect(ios.getByRole("link", { name: "Tabletop Hole", exact: true })).toHaveAttribute("href", "/apps/tabletop-hole/");
   const apple = ios.locator('a[href^="https://apps.apple.com/"]');
-  await expect(apple).toHaveCount(11);
-  expect(await apple.evaluateAll(links=>links.every(a=>{
-    const params = new URL(a.href).searchParams;
-    return params.get("pt")==="129847440" && params.get("ct")==="web-home-"+a.dataset.app;
-  }))).toBe(true);
-  expect(await apple.evaluateAll((links) => links.map((a) => new URL(a.href).pathname.match(/id(\d+)$/)[1]))).toEqual([
-    "6846215690", "6843783063", "6844840293", "6843791834", "6843481209", "6843532176", "6842694663", "6839986643", "6837927540", "6839158143", "6840190050",
-  ]);
+  await expect(apple).toHaveCount(apps.length);
+  for (const { slug, apple: listing } of apps) {
+    const row = ios.locator("li").filter({ has: page.locator(`a[href="/apps/${slug}/"]`) });
+    const store = row.locator(`a[data-app="${slug}"][data-platform="apple"]`);
+    const expected = new URL(listing);
+    expected.searchParams.set("pt", "129847440");
+    expected.searchParams.set("ct", "web-home-" + slug);
+    expected.searchParams.set("mt", "8");
+    await expect(store).toHaveAttribute("href", expected.href);
+  }
   const android = page.getByRole("region", { name: "New on Google Play" });
   await expect(android.getByRole("link", { name: "Get Neat Pack on Google Play" })).toHaveAttribute("href", "/go/home/home/neatpack/");
   await expect(android.getByRole("link", { name: "Get Snack Stacker on Google Play" })).toHaveAttribute("href", "/go/home/home/snackstacker/");

@@ -2096,12 +2096,12 @@
       },
       "text": [
         "A dog sat on a log.",
-        "Fog! Fog! The fog is big.",
-        "The dog can not spot Nan.",
-        "The dog ran in the fog.",
-        "Nan hit a hot pot. Bam, bam, bam!",
-        "The dog ran to Nan.",
-        "The fog is not big. The sun is up.",
+        "Fog on the log!",
+        "Is Nan in the fog?",
+        "The dog ran. He did not spot Nan.",
+        "Nan hit a pot. Bam, bam, bam!",
+        "Bam! The dog ran to Nan.",
+        "The sun is up. The fog is gone!",
         "Nan and the dog sit on the log."
       ],
       "teaching": [
@@ -2151,7 +2151,7 @@
         "read/dog-in-the-fog/pages/dog-in-the-fog-page-8.jpg": "fbf947222e576fabbcc12f2e4131cf1a809badb6c185a6e8075067d829b5c115"
       },
       "pdf": "read/dog-in-the-fog/dog-in-the-fog.pdf",
-      "pdf_sha256": "118c495cf432e2b3cede9d8a1f28659148e8d2b9f48ff45a1118f572b12d1bbb"
+      "pdf_sha256": "42430257f0ecb717ae7671fb452fd355376aec55bb40f192f7fee853bfccc49c"
     },
     {
       "slug": "dough-mino-and-the-last-slice",
@@ -6420,8 +6420,8 @@
       "source_art": {
         "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p1.webp": "6529c548a71d6589e393d445f74df9bc0a17a077c47465c0384cc39ed16367c9",
         "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p2.webp": "cc83827aa7eb16995d5946c392371de924e7f6e8172deab51b5f0bf0ac2a3bb8",
-        "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p3.webp": "8ca5a87d4b2e8be4c3bbcfc3efe47ad69eee2cfe6dcc85aafe2c95547658939d",
-        "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p4.webp": "1c8aab188e4fcf3e724b0f57e681c4403ead416a39dd57659a1618a1659c1d38",
+        "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p3.webp": "54bfe2eb01f453fa3551cba51fe1abd2270a3e162e1fe90ff4ea5ce769acfff8",
+        "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p4.webp": "6a61b6c6d1689ab9b73ffb2e3592c2b2b4491ac919d585aff25336ee8a2f5a09",
         "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p5.webp": "e58790dca882a0dc26e1c746a2944387ff5b66da6d99b7801eeb2fa4fce71274",
         "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p6.webp": "46620c58dee4d232cc1eb6ccc36bb7d1d2cb0ac6cd128662ca598b69ce3f81b2",
         "snackpack-1-abcs-alphabet/assets/story-heroes/ted-e-bear-pocketful-of-sounds-p7.webp": "a71d6af03db35e9d8c0421dbb6d993ae224c03f1aa2338b3542f98348d1dfd65",
@@ -6639,11 +6639,11 @@
         "Ten red hens sit.",
         "A hen naps in the pen.",
         "Nan had a red net.",
-        "Nan met ten hens.",
+        "Nan met the hens. \"In the pen!\"",
         "Ten hens ran and ran!",
         "The hens hid in the pen.",
-        "Nan sat. Nan is sad.",
-        "Ten red hens sit! Nan can nap."
+        "\"Ten?\" Nan sat. \"Is it ten?\"",
+        "Ten! Nan can nap."
       ],
       "teaching": [
         {
@@ -6692,7 +6692,7 @@
         "read/ten-red-hens/pages/ten-red-hens-page-8.jpg": "565597400374fabbcc81017611800a1bbe5815d8da7f2c3ed2d11822c9299bea"
       },
       "pdf": "read/ten-red-hens/ten-red-hens.pdf",
-      "pdf_sha256": "9cb3d41371109307998da39f0a40fd955bb060c2049e6feca667a93956173746"
+      "pdf_sha256": "446a45153d70eb57856fab73ecc61fe59df901f21041f2ea6630a511f054fdcf"
     },
     {
       "slug": "the-angel-on-the-small-tree",
@@ -6896,13 +6896,13 @@
       },
       "text": [
         "A cat sat in a hat.",
-        "A rat ran at the cat.",
+        "A rat ran in.",
         "The cat can nap. The rat can tap.",
         "Tap, tap, tap!",
-        "The cat is mad.",
+        "\"I need a nap!\" The cat is mad.",
         "The rat hid in a can.",
-        "The cat sat and sat.",
-        "The rat and the cat nap in the hat!"
+        "\"Can I nap in the hat?\"",
+        "\"Yes!\" The cat and the rat nap."
       ],
       "teaching": [
         {
@@ -6951,7 +6951,7 @@
         "read/the-cat-and-the-rat/pages/the-cat-and-the-rat-page-8.jpg": "e30e1cdc2e11101bc618bec3b566038e6767b7e3af21f4d439532d58ef3f4238"
       },
       "pdf": "read/the-cat-and-the-rat/the-cat-and-the-rat.pdf",
-      "pdf_sha256": "3d00dbdd95dab6a01e569e4f99888f91131d22142c9a50822ff8ee8d1c712840"
+      "pdf_sha256": "e7bbdfe6b3a7aa23d13ca508a62a373b97c1b1ca5c63f5cb72c0e4afd4e23961"
     },
     {
       "slug": "the-great-christmas-un-robbery",

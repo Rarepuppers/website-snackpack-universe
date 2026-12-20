@@ -29,3 +29,29 @@ export function validateAlphabetBook({ book, pages, files }, review, read = fs.r
     if (crypto.createHash('sha256').update(read(files[i])).digest('hex') !== pin.sha256) throw new Error(`Page ${letter}: artwork bytes changed; review it first`);
   });
 }
+
+// A reviewed web edition can retain its original vocabulary and pictures.
+// Verify the current app inputs independently before selecting the web files.
+export function webAlphabetEdition(data, review, pairs, appRoot, sourceArt, webDir, read = fs.readFileSync) {
+  const pages = [...data.pages], files = [...data.files];
+  const pins = [...review.pages];
+  for (const [number, pair] of Object.entries(pairs)) {
+    const i = Number(number) - 1;
+    const page = pages[i], pin = pins[i];
+    if (page.sentence !== pair.app || !pair.app.startsWith(page.letter + ' is ') ||
+        pair.app.split(' - ')[0].split(' ').at(-1) !== page.word) {
+      throw new Error(`Page ${number}: app alphabet text changed since edition review`);
+    }
+    const rel = path.relative(appRoot, files[i]).split(path.sep).join('/');
+    if (crypto.createHash('sha256').update(read(files[i])).digest('hex') !== sourceArt[rel]) {
+      throw new Error(`Page ${number}: app alphabet artwork changed since edition review`);
+    }
+    pages[i] = { ...page, word: pin.word, sentence: pair.web };
+    const name = `letter-${pin.letter.toLowerCase()}.webp`;
+    files[i] = path.join(webDir, name);
+    pins[i] = { ...pin, art: name };
+  }
+  const edition = { ...data, pages, files };
+  validateAlphabetBook(edition, { ...review, pages: pins }, read);
+  return edition;
+}
