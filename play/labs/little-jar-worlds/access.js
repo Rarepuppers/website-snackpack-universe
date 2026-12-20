@@ -1,6 +1,7 @@
 // Ownership only removes the purchase requirement. Story goals still apply.
 import { visitors as woodlandVisitors } from "./woodland.js";
-const freeVisitors = new Set(woodlandVisitors.map(v=>v.id));
+import {guests as postGuests} from "./seed-post.js";
+const freeVisitors = new Set([...woodlandVisitors,...postGuests.filter(v=>v.route==="rain")].map(v=>v.id));
 export const visitorIncluded = (id, full) => full || freeVisitors.has(id);
 export function accessFor({full,home,visitor,extra=false,goal="",condition="",tray=false}){
   const paid = extra || (home && !["woodland","build"].includes(home)) ||

@@ -1,3 +1,4 @@
+import {guests as postGuests} from "./seed-post.js";
 import {spot} from "./rain.js";
 import {visitorIncluded} from "./access.js";
 import {wildModel,newcomers} from "./fauna.js";
@@ -63,7 +64,7 @@ function mergeParts(group) {
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,emissive:"#2a2118"})));
 }
 export function animal(id) {
-  const species=newcomers.find(v=>v.id===id);
+  const species=newcomers.find(v=>v.id===id)||postGuests.find(v=>v.id===id);
   if(species)return wildModel(species,bead);
   const residentMesh=companion(id)||residentModel(id.toLowerCase());
   if(residentMesh)return residentMesh;

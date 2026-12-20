@@ -369,7 +369,8 @@
         "Spaghetti Junction",
         "Breakfast Bell",
         "Crumble Ridge",
-        "Bakery Hills orchard"
+        "Bakery Hills orchard",
+        "Bakery back window"
       ],
       "appearances": [
         "snack-karts",
@@ -656,7 +657,9 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": []
+      "landmarks": [
+        "Post Landing"
+      ]
     },
     {
       "id": "sunstone-desert",
@@ -665,7 +668,9 @@
       "appearances": [
         "little-jar-worlds"
       ],
-      "landmarks": []
+      "landmarks": [
+        "Dew terrace"
+      ]
     },
     {
       "id": "cloud-forest",

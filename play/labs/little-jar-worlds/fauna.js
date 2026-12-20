@@ -37,6 +37,44 @@ export function wildModel(v,bead){
   const dot=(x,y,z,a,b,d,col,r=0)=>{
     const o=bead(g,col,x,y,z,a,b,d);o.rotation.z=r;return o;
   };
+  if(id==="damselfly"||id==="orangetip"){
+    const damsel=id==="damselfly";
+    dot(0,.049,-.035,.014,.015,damsel?.123:.059,damsel?c:ink);
+    dot(0,.052,.052,.029,.028,.026,ink);
+    for(const s of [-1,1]){
+      dot(.017*s,.062,.071,.011,.012,.01,cream);
+      if(damsel){
+        dot(.017*s,.082,-.049,.014,.019,.099,"#9ae9fa",s*.31);
+        dot(.017*s,.083,-.129,.014,.018,.019,"#266398");
+      }else{
+        const wing=new T.Group();
+        g.add(wing);wing.position.y=.054;g.userData.wings.push(wing);
+        for(const o of [dot(.066*s,0,0,.066,.009,.051,"#fff9ea"),
+          dot(.101*s,0,.023,.031,.011,.033,c),dot(.076*s,.012,.015,.008,.005,.009,ink),
+          dot(.049*s,0,-.045,.043,.008,.04,cream)])wing.add(o);
+      }
+    }
+    return g;
+  }
+  if(id==="sandpiper"){
+    for(const s of [-1,1])dot(.02*s,.038,0,.006,.046,.006,ink);
+    dot(0,.091,0,.055,.044,.079,c);dot(0,.083,.037,.049,.031,.058,cream);
+    dot(0,.137,.065,.041,.043,.045,c);dot(0,.129,.146,.006,.007,.061,ink);
+    for(const s of [-1,1])dot(.024*s,.149,.096,.008,.008,.008,ink);
+    return g;
+  }
+  if(id==="tuftowl"){
+    dot(0,.079,0,.067,.083,.061,c);dot(0,.065,.036,.046,.062,.032,cream);
+    dot(0,.149,.018,.083,.067,.068,c);dot(0,.13,.09,.011,.021,.012,gold);
+    for(const s of [-1,1]){
+      dot(.059*s,.2,.01,.018,.047,.016,c,-s*.35);
+      dot(.035*s,.156,.07,.036,.039,.017,cream);
+      dot(.035*s,.156,.082,.022,.023,.01,gold);
+      dot(.035*s,.156,.09,.014,.016,.006,ink);
+      dot(.031*s,.163,.096,.005,.005,.003,"#fff");
+    }
+    return g;
+  }
   const bird=k==="bird",fish=k==="fish",tiny=["legs","claw"].includes(k)||id==="weevil";
   const long=["swim","lizard","fish"].includes(k);
   dot(0,.047,0,fish?.033:.052,.046,long?.108:.065,c);

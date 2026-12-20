@@ -274,6 +274,9 @@ export const PROPS = {
   snail:       { name: "Snail",           tags: ["resident"], radius: 0.07, sound: "soft", small: true, resident: true },
 };
 install(B, PROPS, {part,box,cyl,sph,cone,ico,leaf,ring:(...args)=>new THREE.TorusGeometry(...args)});
+import {seedModels} from "./seed-models.js";
+import {seeds} from "./seed-post.js";
+seedModels(B,PROPS,{part,box,cyl,sph,ring:(...args)=>new THREE.TorusGeometry(...args)});
 export const PROP_IDS = Object.keys(PROPS);
 
 // Shared per-frame values for every prop material: time (wind), the sun
@@ -408,6 +411,12 @@ export function setPropLight(group, on, night, t = 0) {
 // Merge mature details into each species' cached body, keeping the same
 // material and draw count. Buds and fronds share the original bottom pivot.
 export function setGrowth(obj, type, stage, scale) {
+  if(seeds.has(type)){
+    const form=obj.userData.form;
+    obj.children[0].geometry=geos(stage===2&&form!=null?type+form:type).body;
+    obj.scale.setScalar(scale*[.46,.79,1][stage]);
+    return;
+  }
   if (meshes[type]) {
     const {body,glow} = sculpt(type,stage);
     obj.children[0].geometry = body;

@@ -38,14 +38,14 @@ try{
     }finally{Storage.prototype.setItem=set}
   });
   console.log(result);
-  assert.equal(result.entries,39);
+  assert.equal(result.entries,43);
   assert.equal(result.attempts,2);
   assert(result.stripped);
   await page.reload();
   await page.waitForFunction(()=>window.__ljw);
   await page.tap("#journal");
   const photos=page.locator("[data-visit] img");
-  assert.equal(await photos.count(),39);
+  assert.equal(await photos.count(),43);
   await photos.evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
   assert(await page.evaluate(()=>window.__ljw.saveState.reduced&&document.querySelector("#sheet").scrollWidth<=document.querySelector("#sheet").clientWidth+1));
   assert.deepEqual(errors,[]);

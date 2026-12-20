@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {pathToFileURL} from "node:url";
-const browser=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({args:process.env.LJW_METAL?["--use-angle=metal","--enable-gpu"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  p.setDefaultTimeout(90000);
@@ -19,13 +19,16 @@ try{
  await click("#journal","#tiny",'[data-look="shrimp"]',"#sheet [data-close]");
  await p.evaluate(()=>window.__ljw.clock(2));
  await click("#home");
+ // After the Rain surfaces a plant first, then the unread habitat.
+ assert.match(await p.innerText('[data-news="8"]'),/Duckweed grew/);
+ await click('[data-news="8"]',"#photo-done","#home");
  assert.match(await p.innerText('[data-news="8"]'),/Hatchlings/);
  await click('[data-news="8"]');
  assert.match(await p.innerText("#sheet"),/Hatchlings/);
  await shot("hatchlings");
  await click("#sheet [data-close]");
  await click("#home","#all-pieces",'[data-slot="1"]');
- assert.equal(await p.locator("[data-prop]").count(),200);
+ assert.equal(await p.locator("[data-prop]").count(),220);
  await p.evaluate(()=>{
    const ids="buttons marigold acorn gauge sedge arch skiff buoy rockrose halfpot drawer sundial".split(" ");
    const L=window.__ljw,t=L.renderThumbs(ids);

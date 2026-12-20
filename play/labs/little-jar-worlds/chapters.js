@@ -1,3 +1,5 @@
+import {guests as postGuests,grants} from "./seed-post.js";
+import {ids} from "./habitats.js";
 import {newcomers} from "./fauna.js";
 import {kits,dishes} from "./atelier.js";
 import {PROPS} from "./props.js";
@@ -64,7 +66,7 @@ export const worlds = [
 ];
 const banks="branch boulder pod curlfern litter barktube".split(" ");
 const wetland="driftwood duckweed watermint cattail halflog waterbloom".split(" ");
-export function catalogue(slot, jars, all = false) {
+export function catalogue(slot, jars, all = false, book) {
   const home=i=>jars.find((j,n)=>homeOf(j,n)===i);
   const items = worlds.flatMap((w,i)=>{
     if (slot !== 1 && i !== slot) return [];
@@ -83,6 +85,7 @@ export function catalogue(slot, jars, all = false) {
   if((slot===2||slot===1)&&earned(2))items.push("planter","pressframe");
   if((slot===3||slot===1)&&earned(3))items.push("dryer","teapot");
   if(slot===4&&earned(4))items.push(...wetland,"planter");
+  items.push(...grants(ids[slot],book,all));
   return [...new Set(items)];
 }
 
@@ -100,7 +103,7 @@ export const extraGuests = [
   ["blue","Blue butterfly","Include violets among three flowers.",{blossoms:3,violet:1},"violet","butterfly"],
   ["snow","White hedgehog","A stone beside the leaf nest at dusk.",{stoneNest:1,dusk:1},"leaves","hedgehog"],
 ].map(([id,name,hint,needs,anchor,base])=>({id,name,hint,needs,anchor,base}));
-export const guests = [...woodlandGuests,...extraGuests,...newcomers];
+export const guests = [...woodlandGuests,...extraGuests,...newcomers,...postGuests];
 
 const prompts = {
   redBed:["Pour red clay or lava soil","clay"],barktube:["Place a bark tunnel"], reedHide:["Place a half log beside wet reeds","halflog"],afloat:["Float a lily pad","lily_pad"],

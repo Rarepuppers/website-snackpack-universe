@@ -30,6 +30,7 @@ function makeTile(record,index,tint,now) {
       case "size":if(r)r.sc=e.sc;break;
       case "rot":if(r)r.r=e.r;break;
       case "tone":if(r)r.tone=e.tone;break;
+      case "bloom":if(r)r.form=e.form;break;
       case "wild":if(r)r.wild=e.on;break;
       case "tap":if(r)r.on=!r.on;break;
       case "mood":mood=e.v;break;
@@ -81,6 +82,7 @@ function makeTile(record,index,tint,now) {
     const obj=r.obj=buildProp(r.t);
     if(r.mists){
       const stage=growth(r,now);
+      obj.userData.form=r.form;
       setGrowth(obj,r.t,stage,(r.sc||1)*(r.wild&&stage===2?1.24:1));
     }
     else obj.scale.setScalar(r.sc||1);

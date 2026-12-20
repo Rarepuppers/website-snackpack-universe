@@ -87,7 +87,7 @@ export async function chapters(page,out,woodland=0) {
   await page.waitForFunction(()=>[...document.querySelectorAll("[data-live]")].filter(c=>c.getContext("2d").getImageData(0,0,1,1).data[3]).length>=3);
   await shot("shelf");
   await run(()=>{click("all-pieces");document.querySelector('[data-slot="1"]').click();});
-  assert.equal(await page.locator("[data-prop]").count(),200);
+  assert.equal(await page.locator("[data-prop]").count(),220);
   await page.reload();
   await page.waitForFunction(()=>window.__ljw);
   assert.deepEqual(await run(()=>window.__ljw.saveState.jars.map(j=>j.stamps.length)),[woodland,0,6,6,6,0,0,0]);
