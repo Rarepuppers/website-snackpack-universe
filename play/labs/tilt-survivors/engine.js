@@ -972,6 +972,7 @@
       const p = g.player;
       const n = Math.min(B.ringSizeMax, B.ringSize0 + 2 * Math.floor(Math.max(0, tnow() - plan.forms.ring) / 32));
       const gapAt = Math.floor(rand() * n), rr = B.ringRadius;
+      const arcs = [];
       for (let i = 0; i < n; i++) {
         if (i === gapAt || i === (gapAt + 1) % n || i === (gapAt + n - 1) % n) continue;
         const a = (i / n) * TAU;
@@ -979,9 +980,56 @@
         if (x < 0.4 || x > W - 0.4 || y < 0.4 || y > H - 0.4) continue;
         const c = makeCrumb("roll", x, y);
         c.mode = "ring"; c.mt = B.ringTime; c.cx = p.x; c.cy = p.y;
+        arcs.push({ id: c.id, angle: a, radius: rr });
       }
-      g.ringWatch = { hits: g.hits, t: 0, x: p.x, y: p.y };
+      g.ringWatch = arcs.length ? { hits: g.hits, x: p.x, y: p.y, boundary: rr, arcs } : null;
       emit("ring", { x: p.x, y: p.y });
+    }
+
+    // Keep original angular slots so a shatter leaves an opening at the
+    // last radius of that crumb. Interpolate across gaps and clipped edges.
+    function ringBoundary(arcs, angle) {
+      let i = 0;
+      while (i < arcs.length && arcs[i].angle < angle) i++;
+      const left = arcs[i ? i - 1 : arcs.length - 1], right = arcs[i % arcs.length];
+      const start = left.angle - (i === 0 ? TAU : 0);
+      const end = right.angle + (i === arcs.length ? TAU : 0);
+      return left.radius + (right.radius - left.radius) * (angle - start) / (end - start);
+    }
+
+    // Score on the crossing frame, after contacts. Returning to the center
+    // or losing a heart later cannot undo a completed escape.
+    function checkRingExit(w, p, dt) {
+      // Ring IDs are allocated consecutively. Use IDs rather than pooled
+      // crumb references so this also survives a Full Course checkpoint.
+      let active = false, remaining = false;
+      const first = w.arcs[0].id;
+      for (const c of g.crumbs) {
+        if (c.id < first || c.id >= first + w.arcs.length || c.state === "dead") continue;
+        remaining = true;
+        if (c.mode !== "ring") continue;
+        const arc = w.arcs[c.id - first];
+        arc.radius = hyp(c.x - w.x, c.y - w.y);
+        active = true;
+      }
+      const before = hyp(p.px - w.x, p.py - w.y);
+      const distance = hyp(p.x - w.x, p.y - w.y);
+      const angle = Math.atan2(p.y - w.y, p.x - w.x);
+      const boundary = Math.max(1.5, ringBoundary(w.arcs, angle < 0 ? angle + TAU : angle));
+      if (distance > before + 1e-6 && before <= w.boundary && distance > boundary &&
+          (g.status === "playing" || g.status === "cards")) {
+        track.ringsEscaped++;
+        if (stage && g.hits === w.hits) g.cleanRings = (g.cleanRings || 0) + 1;
+        g.ringWatch = null;
+        return;
+      }
+      w.boundary = boundary;
+      // Allow time to finish crossing after the last shatter. Clearing
+      // the ring alone never gives credit. Retire a naturally closed ring.
+      if (!active) {
+        w.clearedFor = (w.clearedFor || 0) + dt;
+        if (remaining || w.clearedFor >= 1 || w.arcs.every(a => a.radius <= 1.5)) g.ringWatch = null;
+      }
     }
 
     // A line of crumbs across the table from the far end, with one gap.
@@ -2189,13 +2237,7 @@
       g.mult = mult;
       if (mult > g.bestMult) g.bestMult = mult;
       if (mult >= 5) { track.x5Hold += dt; if (track.x5Hold > track.x5Best) track.x5Best = track.x5Hold; } else track.x5Hold = 0;
-      if (g.ringWatch && (g.ringWatch.t += dt) >= B.ringTime + 0.5) {
-        if (g.status === "playing") {
-          track.ringsEscaped++;
-          if (stage && g.hits === g.ringWatch.hits && hyp(p.x - g.ringWatch.x, p.y - g.ringWatch.y) > 1.5) g.cleanRings = (g.cleanRings || 0) + 1;
-        }
-        g.ringWatch = null;
-      }
+      if (g.ringWatch) checkRingExit(g.ringWatch, p, dt);
 
       // Drop the dead into the pool.
       let w = 0;
@@ -2240,6 +2282,9 @@
         saved.partners.forEach(id => partnersSeen.add(id));
         Object.assign(track, saved.game.track);
         Object.assign(g, saved.game, { track });
+        // Old timers have no member IDs or crossing history. Keep earned
+        // counters and retire only that unverified in-progress ring.
+        if (g.ringWatch && !g.ringWatch.arcs) g.ringWatch = null;
         for (const c of g.crumbs) c.blastHit = g.blasts[c.blastHit] || null;
         g.vortices.forEach((v, i) => { v.activation = g.vortices[saved.links[i]].activation; });
       }
