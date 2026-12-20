@@ -1,3 +1,4 @@
+import { habitat } from "./habitat.js";
 /* Lilyhook Bay renderer (phase 2). Two scenes share one WebGL renderer:
  *   pond  the pier and a cutaway slice of the current water. World x is the
  *         engine's x, world y is minus the engine's depth, fish swim at z 0.
@@ -51,6 +52,7 @@ export function createRenderer(canvas, opts = {}) {
 
   /* ---------------- pond ---------------- */
   const pond = new THREE.Scene();
+  const shores=habitat(pond,low);
   const hemi = new THREE.HemisphereLight(col("#ffe9c4"), col("#2b7378"), 1.25);
   const sun = new THREE.DirectionalLight(col("#ffd59a"), 2.4);
   sun.position.set(-8, 14, 10);
@@ -910,6 +912,7 @@ export function createRenderer(canvas, opts = {}) {
     tankStats=null;
     swimTime.value += dt; waterU.uTime.value += dt;
     const g = view.g;
+    shores(water,g,swimTime.value,calm);
     castGroup.visible = !!g;
     school.visible = !g && !!dock;
     if(dock){
@@ -1082,8 +1085,8 @@ export function createRenderer(canvas, opts = {}) {
     darkU.uDark.value += (darkness - darkU.uDark.value) * (dt ? Math.min(1, dt * 4) : 1);
     veil.visible = darkU.uDark.value > 0.01;
     const dk = darkU.uDark.value;
-    lantern.intensity = dk * 60; lantern.distance = g ? g.vision * 2.6 + 3 : 10;
-    for (const m of glowMats) m.userData.u.uGlow.value = 0.3 + dk * 0.7;
+    lantern.intensity = dk * 26; lantern.distance = g ? g.vision * 2.6 + 3 : 10;
+    for (const m of glowMats) m.userData.u.uGlow.value = 0.28 + dk * 0.38;
     if (dk > 0.01) { hemi.intensity = Math.max(hemi.intensity, 0.35 + 0.3 * dk); pond.fog.near = 30; pond.fog.far = 80; }
     if (veil.visible && g) {
       hookScreen.set(view.hookX, view.hookY, 0.15).project(camera);

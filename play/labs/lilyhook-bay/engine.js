@@ -19,7 +19,7 @@
   "use strict";
 
   var STEP = 1 / 60;
-  var RULES_VERSION = 2;
+  var RULES_VERSION = 3;
   var HALF = 5.6;          // half width of the slice the hook can use
   var HOOK_R = 0.32;
   var SLICE = 60;          // engine metres in every water
@@ -147,6 +147,14 @@
     F("deep", "oarfish", "Abyss Oarfish", "rare", 200, 296, 2, 2.2, 0.8, { depth: 0.12, body: "#c8d0e0", belly: "#f0f4ff", accent: "#ff5a4a", pattern: "stripe", tail: "round", glow: true }, "Long enough to reach the bottom and the top at once."),
     F("deep", "grandglow", "Grandmother Glow", "legend", 282, 300, 1, 2.8, 0.5, { depth: 0.45, body: "#2a2a5a", belly: "#6a6aa8", accent: "#fff1b0", pattern: "patches", tail: "veil", whiskers: true, glow: true }, "The light at the very bottom of everything.")
   ];
+  // Expanded resident ranges are also used by the Book and map.
+  var ranges = {carp:[4,28],loach:[16,60],pike:[22,60],wrasse:[4,64],snapper:[12,120],
+    pipefish:[30,120],lanterngold:[4,84],inkloach:[8,180],teacarp:[15,180],
+    lanternfish:[6,160],smelt:[10,300],eelpout:[120,300]};
+  SPECIES.forEach(function(s){
+    s.homeMin=s.min; s.homeMax=s.max;
+    if(ranges[s.id]){s.min=ranges[s.id][0];s.max=ranges[s.id][1];}
+  });
   var BY_ID = {};
   SPECIES.forEach(function (s) { BY_ID[s.id] = s; });
 
@@ -403,7 +411,7 @@
     // Power: 0..1 from the cast meter. Perfect casts land deeper.
     var power = clamp(o.power == null ? 0.7 : o.power, 0, 1);
     g.perfect = power >= 0.88 && power <= 0.97;
-    g.hook.d = Math.min(g.limit - 4, 1 + power * B.headStart + (g.perfect ? B.perfectBonus : 0));
+    g.hook.d = Math.min(Math.max(0,g.limit - 4), 1 + power * B.headStart + (g.perfect ? B.perfectBonus : 0));
     g.hook.x = clamp(o.x || 0, -HALF, HALF);
     g.start = g.hook.d;
 
@@ -412,7 +420,7 @@
     var id = 0;
     for (var d = 2.5; d < SLICE - 0.8; d += 1 / density * (0.6 + rng() * 0.8)) {
       var dm = d * scale;
-      var here = pool.filter(function (s) { return dm >= s.min && dm <= s.max; });
+      var here = pool.filter(function (s) { return dm >= s.homeMin && dm <= s.homeMax; });
       if (!here.length) continue;
       var sp = pick(rng, here, function (s) { return s.w; });
       var lead = makeFish(g, rng, id++, sp, d);
@@ -425,6 +433,57 @@
           g.fish.push(m);
         }
       }
+    }
+    // Roll the original pools first so extending habitats cannot dilute a
+    // legend, alter colour odds, or consume the physics/hazard RNG stream.
+    var mix = mulberry32(hashSeed("shoal:" + (o.seed == null ? 1 : o.seed)));
+    var recent = [], ordinary = pool.filter(function(s){ return s.rarity === "common" || s.rarity === "uncommon"; });
+    g.fish.forEach(function(f){
+      var original = BY_ID[f.sp], metres = f.d * scale;
+      if (original.rarity === "legend") return;
+      var last = recent[recent.length-1];
+      var repeated = recent.indexOf(f.sp) >= 0;
+      // Keep the occasional pair. Break up long strings of the same fish.
+      if (repeated && (last === f.sp || original.school) && mix() < (original.school ? .72 : .83)) {
+        var choices = ordinary.filter(function(s){return s.id !== f.sp && metres >= s.min && metres <= s.max;});
+        if (choices.length) {
+          var next = pick(mix,choices,function(s){return s.w * (recent.includes(s.id) ? .2 : 1);});
+          f.sp=next.id; f.len*=next.len/original.len; f.h=f.len*next.look.depth;
+          f.speed*=next.speed/original.speed; f.glow=!!next.look.glow;
+        }
+      }
+      recent.push(f.sp);
+      if(recent.length>3)recent.shift();
+    });
+    // In compressed waters give a short line a small, reachable nursery.
+    if(g.limit < 10){
+      var nursery = ordinary.filter(function(s){return s.min<=g.limit*scale && s.max>=g.limit*scale;});
+      var count = Math.min(nursery.length,3);
+      for(var j=0;j<count;j++){
+        var young=nursery.splice(Math.floor(mix()*nursery.length),1)[0];
+        var depth=Math.max(young.min/scale,g.limit*(.38+j*.26));
+        var juvenile=makeFish(g,mix,id++,young,depth);
+        juvenile.x=(j-1)*1.4; juvenile.dir=j===0?1:-1;
+        if(g.limit<=6){
+          juvenile.x=[-1.6,1.4,-.55][j];
+          juvenile.dir=j===1?-1:1;
+          juvenile.speed*=.34;
+        }
+        g.fish.push(juvenile);
+      }
+    }
+    // A visual encounter uses its own stream and never enters g.fish.
+    var wildlife = mulberry32(hashSeed("wildlife:"+(o.seed == null ? 1 : o.seed)));
+    if(wildlife()<.125){
+      var options = {lily:["newt"],kelp:["squid"],lantern:["shrimp"],deep:["squid","dangler","blobfish"]};
+      var kinds = options[water.id];
+      var kind = kinds[Math.floor(wildlife()*kinds.length)];
+      var at = g.limit*(.65+.26*wildlife());
+      if(kind==="dangler"||kind==="blobfish"){
+        if(g.limit<32)kind="squid";
+        else at=Math.max(31,at);
+      }
+      g.sighting={kind:kind,depth:at,side:wildlife()<.5?-1:1};
     }
     var H = water.hazards, i, n;
     for (i = 0, n = H.log || 0; i < n; i++) {
@@ -464,6 +523,8 @@
     return dx * dx + dd * dd < g.vision * g.vision;
   }
 
+  // Allow a full steering sweep even when 18 displayed metres span only 3.6 units.
+  function reelSpeed(g) { return BALANCE.reel * Math.min(1,g.limit/11); }
   function hitsFish(g, f) {
     var dx = f.x - g.hook.x, dd = f.d - g.hook.d, k = g.phase === "drop" ? BALANCE.dropHit : 1;
     var a = f.len * 0.5 * k + HOOK_R, b = f.h * 0.5 * k + HOOK_R;
@@ -521,7 +582,7 @@
       if (g.stunT <= 0) h.d += g.dropSpeed * slow * dt;
       if (h.d >= g.limit) { h.d = g.limit; g.phase = "reel"; g.events.push({ t: g.t, type: "bottom" }); }
     } else {
-      h.d -= B.reel * slow * dt;
+      h.d -= reelSpeed(g) * slow * dt;
     }
     g.deepest = Math.max(g.deepest, h.d);
 
@@ -626,7 +687,7 @@
       var target = null, tv = -1;
       for (var j = 0; j < g.fish.length; j++) {
         var q = g.fish[j]; if (q.caught || q.d > h.d || h.d - q.d > 6 || !visible(g, q) || g.lost.indexOf(q.id) >= 0) continue;
-        var tt = (h.d - q.d) / B.reel, qx = q.x + q.dir * q.speed * tt;
+        var tt = (h.d - q.d) / reelSpeed(g), qx = q.x + q.dir * q.speed * tt;
         if (Math.abs(qx - h.x) > B.side * 0.7 * tt + 0.5) continue;
         var val = fishValue(q) + (o.want && o.want(q) ? 4000 : 0);
         if (val > tv) { tv = val; target = qx; }

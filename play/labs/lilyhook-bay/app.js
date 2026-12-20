@@ -143,6 +143,7 @@ function nextToast() {
 }
 function tankCount(id) { return save.tanks[id].fish.length; }
 function tankRoom(id) { return BB.TANK_BY_ID[id].size - tankCount(id); }
+let pinned=null;
 function refreshHud() {
   $("#pearl-count").textContent = save.pearls.toLocaleString();
   const w = W();
@@ -158,12 +159,16 @@ function refreshHud() {
   const ds = BB.dailySpot(dayKey()), done = save.daily.last === ds.day;
   const dw = BB.WATER_BY_ID[ds.water];
   $("#daily").innerHTML = `<b>Daily Spot</b> ${done ? "✓ done · " : ""}${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name} · ${esc(BB.BY_ID[ds.sp].name)}${!waterOpen(ds.water) ? " · Full Game" : ""}`;
-  $("#daily").classList.toggle("done", done);
+  if(!waterOpen(ds.water))$("#daily").innerHTML="<b>Local tip</b> Explore the reed beds · Open map";
+  if(pinned && (save.guide[pinned.id]||!waterOpen(pinned.water)))pinned=null;
+  if(pinned)$("#daily").innerHTML=`<b>Book pin</b> ${BB.WATER_BY_ID[pinned.water].name} · ${pinned.min}–${pinned.max} m`;
+  $("#daily").classList.toggle("done", !pinned && done && waterOpen(ds.water));
 }
 function setMode(m) {
   mode = m; view.mode = m === "fishing" || m === "flying" ? "fishing" : m;
   show($("#dock-ui"), m === "dock");
   show($("#meter"), m === "meter");
+  show($("#wildlife"),false);
   show($("#depth-pill"), m === "fishing" || m === "flying");
   show($("#slots"), m === "fishing");
   show($("#reel-now"), false);
@@ -440,31 +445,61 @@ function toDock() {
   $("#cast-hint").textContent = save.casts ? "Hold anywhere to cast" : "Hold anywhere, release to cast";
 }
 
-/* Spot: water, weather and lure. */
-function openSpot() {
-  const ds = BB.dailySpot(dayKey());
-  const waters = BB.WATERS.map((w) => {
-    const open = waterOpen(w.id), on = save.water === w.id;
-    return `<button class="spot ${on ? "on" : ""} ${open ? "" : "locked"}" data-w="${w.id}"><b>${esc(w.name)}</b><span>${w.depth} m · ${BB.guideCount(save, w.id)}/10 fish${ds.water === w.id ? " · Daily" : ""}</span>${open ? "" : "<em>Full Game</em>"}</button>`;
-  }).join("");
-  const wx = W().dark ? '<p class="sub">The Midnight Deep is always dark. Your Lantern lights the way.</p>' : `<div class="chips">${BB.WEATHER.map((x) => `<button class="${save.weather === x.id ? "on" : ""}" data-x="${x.id}">${x.name}</button>`).join("")}</div><p class="sub small">${esc(BB.WEATHER.find((x) => x.id === save.weather).note || "Calm water, golden light.")}</p>`;
-  const lures = BB.LURES.filter((l) => save.lures[l.id]).map((l) => `<button class="lure ${save.lure === l.id ? "on" : ""}" data-l="${l.id}"><b>${esc(l.name)}</b><span>${esc(l.note)}</span></button>`).join("");
-  const missing = 7 - Object.keys(save.lures).length;
-  openSheet(`<h2>Choose a spot</h2><div class="spots">${waters}</div>
-    <h3>Weather</h3>${wx}
-    <h3>Lure</h3><div class="lures">${lures}</div>${missing ? `<p class="sub small">${missing} more lure${missing > 1 ? "s" : ""} to earn from orders.</p>` : ""}
-    <div class="row"><button class="primary" data-close>Go fishing</button></div>`);
-  sheet.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => {
-    const id = b.dataset.w;
-    if (!waterOpen(id)) { openStore(id); return; }
-    save.water = id; R.setWater(save.water, save.weather); store(); sfx.tap(); openSpot();
-  });
-  sheet.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => { save.weather = b.dataset.x; R.setWater(save.water, save.weather); store(); sfx.tap(); openSpot(); });
-  sheet.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { save.lure = b.dataset.l; store(); sfx.tap(); openSpot(); });
+// Selection is a preview until Fish here. No travel fee, no forced store.
+const landmarks={
+  lily:["Reed beds","Mossy ledges","Catfish arch"],
+  kelp:["Shell banks","Sea fans","The broken mast"],
+  lantern:["Lotus roots","Garden terraces","Stone grotto"],
+  deep:["Violet shelves","Basalt ridge","Sunken ribs"]
+};
+const chart=`<svg class="chart" viewBox="0 0 380 260" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+  <pattern id="waves" width="38" height="22" patternUnits="userSpaceOnUse"><path d="M2 5q5 5 10 0t10 0" fill="none" stroke="#b7eece" stroke-width="2" opacity=".48"/></pattern>
+  <g id="isle"><path d="M-67 7Q-90-12-47-20T-9-43Q14-55 36-24T72-4Q94 22 35 28T-67 7" fill="#91c084" stroke="#fce3ac" stroke-width="7"/><path d="M-49-4Q-22-12-8-33Q13-48 34-10" fill="#639e77"/></g>
+  <g id="pine"><path d="M0 0v-25" stroke="#824d36" stroke-width="4"/><path d="M-11-8L0-43 11-8" fill="#206354"/><path d="M-6-14L0-40 1-14" fill="#459472"/></g>
+ </defs>
+ <rect width="380" height="260" fill="#57b8bc"/><rect width="380" height="260" fill="url(#waves)"/>
+ <path d="M82 66 Q215 158 294 58 Q185 148 296 185 Q185 102 85 195 Q184 127 82 66" fill="none" stroke="#fff2ce" stroke-width="3" stroke-dasharray="5 6"/>
+ <g transform="translate(90 59)"><use href="#isle"/><use href="#pine" x="-36"/><use href="#pine" x="-17" y="-9"/><ellipse cx="16" cy="-6" rx="29" ry="12" fill="#a2e3da"/></g>
+ <g transform="translate(289 59)"><use href="#isle"/><path d="M-41-5l8-36h13l7 36" fill="#fff5d5"/><path d="M-40-16h24M-35-31h17M-37-44h21" stroke="#d95d40" stroke-width="7"/><use href="#pine" x="30"/></g>
+ <g transform="translate(90 189)"><use href="#isle"/><path d="M-30-5v-24M23-5v-24M-40-31H35" stroke="#883b34" stroke-width="7"/><path d="M-45-39Q-6-32 40-39" stroke="#443d50" fill="none" stroke-width="7"/><circle cy="-21" r="8" fill="#ff966c"/></g>
+ <g transform="translate(290 189)"><ellipse rx="76" ry="38" fill="#407e9f"/><path d="M-58 9l28-49 16 23 23-40 31 39 9-8 18 35" fill="#48557a"/><path d="M-11-23l20-34 17 22-17-5" fill="#a4b2ce"/></g>
+ </svg>`;
+function openSpot(id=save.water,wx=save.weather,list=false,parent=null){
+  const w=BB.WATER_BY_ID[id], open=waterOpen(id), reach=BB.reach(w,save.up)*w.scale;
+  const pins=BB.WATERS.map(a=>`<button data-w="${a.id}" aria-pressed="${id===a.id}">
+    <b>${a.name}</b><small>${waterOpen(a.id)?(a.id===save.water?"Here · ":"")+BB.guideCount(save,a.id)+"/10":"Full Game"}</small></button>`).join("");
+  const chips=BB.WEATHER.map(x=>`<button data-x="${x.id}" class="${x.id===wx?"on":""}" aria-pressed="${x.id===wx}">${x.name}</button>`).join("");
+  const available=w.species.map(k=>BB.BY_ID[k]).filter(s=>s.min<=reach&&(!s.only||s.only===wx));
+  const clue=available.find(s=>!save.guide[s.id])||available[0];
+  const note=w.dark?"Always dark · Bring a lantern":BB.WEATHER.find(x=>x.id===wx).note||"Clear skies";
+  const target=pinned?.water===id?pinned:null;
+  const hint=target ? `Pinned silhouette · ${target.min}–${target.max} m${target.only?" · "+target.only+" only":""}${target.min>reach?" · Upgrade your line":""}` :
+    `Look for <b>${save.guide[clue.id]?clue.name:"a new fish"}</b> · ${clue.min}–${clue.max} m`;
+  const again=()=>openSpot(id,wx,list,parent);
+  openSheet(`<div class="sheet-head"><h2>Bay chart</h2><button class="ghost" id="layout">${list?"Map":"List"}</button></div>
+    <div class="places ${list?"as-list":""}">${list?"":chart}${pins}</div>
+    <div class="route"><b>${w.name}</b> · ${w.depth} m<br>${landmarks[id].join(" · ")}</div>
+    ${open?`<div class="chips">${w.dark?"":chips}</div>
+      <p class="sub small">${note} · Line reaches ${Math.round(reach)} m</p>
+      <div class="clue">${hint}${target?'<button class="ghost" id="unpin">Unpin</button>':""}</div>`:'<p class="sub">Included in Full Game</p>'}
+    <div class="row"><button class="ghost" data-close>${parent?"Book":"Back"}</button><button class="ghost" id="stall">Tackle</button>
+    <button class="primary" id="travel">${open?"Fish here":"Full Game"}</button></div>`,parent);
+  if($("#unpin"))$("#unpin").onclick=()=>{pinned=null;again();};
+  $("#layout").onclick=()=>openSpot(id,wx,!list,parent);
+  $("#stall").onclick=()=>openGear("gear",again);
+  for(const b of sheet.querySelectorAll("[data-w]"))b.onclick=()=>{sfx.tap();openSpot(b.dataset.w,wx,list,parent);};
+  for(const b of sheet.querySelectorAll("[data-x]"))b.onclick=()=>{sfx.tap();openSpot(id,b.dataset.x,list,parent);};
+  $("#travel").onclick=()=>{
+    if(!waterOpen(id)){openStore(id);if(!NATIVE)veil.onclose=again;return;}
+    save.water=id;save.weather=w.dark?"clear":wx;
+    R.setWater(id,save.weather);store();sfx.tap();veil.onclose=null;closeSheet();
+  };
 }
 function goDaily() {
+  if(pinned)return openSpot(pinned.water,pinned.only||save.weather);
   const ds = BB.dailySpot(dayKey());
-  if (!waterOpen(ds.water)) { openStore(ds.water); return; }
+  if (!waterOpen(ds.water)) { openSpot(); return; }
   save.water = ds.water; save.weather = ds.weather; R.setWater(save.water, save.weather); store(); sfx.tap(); refreshHud();
   const dw = BB.WATER_BY_ID[ds.water];
   toast(`${esc(dw.name)}${dw.dark ? "" : " · " + BB.WEATHER.find((x) => x.id === ds.weather).name}<small>Catch a ${esc(BB.BY_ID[ds.sp].name)} today</small>`, "", 2000);
@@ -478,7 +513,8 @@ function openGuide(wid) {
   const entries = w.species.map((id) => {
     const s = BB.BY_ID[id], e = save.guide[id];
     const where = `${s.min}–${s.max} m · ${s.rarity}${s.only ? " · " + s.only + " only" : ""}`;
-    if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span></div>`;
+    if (!e) return `<div class="entry locked"><img alt="" src="${R.thumb(id, false)}"><b>???</b><span class="hint">${open ? where : "Full Game"}</span>
+      ${open?`<button class="pin" data-pin="${id}" aria-label="Pin ${where} on map">Pin on map</button>`:""}</div>`;
     return `<div class="entry"><button class="specimen" data-fish="${id}" aria-label="Inspect ${esc(s.name)}"><img alt="" src="${R.thumb(id, e.rare)}"></button><b>${esc(s.name)}</b><span class="hint">Caught ${e.n} · best ${BB.SIZES[e.best].name}${e.rare ? " · ✦" : ""}</span><div class="hint">${esc(s.note)}</div></div>`;
   }).join("");
   const relics = w.relics.map((r) => `<div class="relic ${save.relics[r.id] ? "" : "locked"}"><b>${save.relics[r.id] ? esc(r.name) : "???"}</b><br>${save.relics[r.id] ? esc(r.note) : `Somewhere near ${r.d} m`}</div>`).join("");
@@ -488,6 +524,15 @@ function openGuide(wid) {
     <p class="sub">${count} of 10 fish · relics ${relicN}/3 · finish it for the ${esc(bob.name)} bobber</p>
     ${open ? "" : `<button class="lockbar" data-store="${w.id}">Full Game opens ${esc(w.name)}</button>`}
     <div class="guide">${entries}</div><div class="relics">${relics}</div>${closeRow}`);
+  for(const b of sheet.querySelectorAll("[data-pin]"))b.onclick=()=>{
+    if(!waterOpen(w.id))return;
+    pinned=BB.BY_ID[b.dataset.pin];
+    const y=sheet.scrollTop;
+    openSpot(w.id,pinned.only||save.weather,false,()=>{
+      openGuide(w.id);sheet.scrollTop=y;
+      sheet.querySelector('[data-pin="'+b.dataset.pin+'"]')?.focus({preventScroll:true});
+    });
+  };
   sheet.querySelectorAll("[data-fish]").forEach(button=>button.onclick=()=>{
     const id=button.dataset.fish, s=BB.BY_ID[id], e=save.guide[id];
     const scroll=sheet.scrollTop;
@@ -516,7 +561,22 @@ function openGuide(wid) {
 }
 
 const GEAR_TEXT = { line: "How deep the hook can go", hook: "How many fish one cast carries, and a quicker drop", lantern: "How far you can see in the dark and at night" };
-function openGear() {
+function openGear(tab="gear",parent=null) {
+  const redraw=()=>openGear(tab,parent);
+  const choices=BB.LURES.filter(l=>save.lures[l.id]).map(l=>
+    `<button class="lure ${l.id===save.lure?"on":""}" data-l="${l.id}" aria-pressed="${l.id===save.lure}"><b>${l.id===save.lure?"✓ ":""}${l.name}</b><span>${l.note}</span></button>`).join("");
+  const header=`<div class="sheet-head"><h2>Pier stall</h2><b>${save.pearls.toLocaleString()} ${pearl}</b></div>
+    <div class="tabs">${["gear","bait"].map((k,i)=>`<button data-tab="${k}" class="${tab===k?"on":""}" aria-pressed="${tab===k}">${i?"Bait & lures":"Tackle"}</button>`).join("")}</div>`;
+  const exit=`<div class="row"><button class="primary" data-close>Back to ${parent?"chart":"dock"}</button></div>`;
+  function wire(){
+    for(const b of sheet.querySelectorAll("[data-tab]"))b.onclick=()=>openGear(b.dataset.tab,parent);
+  }
+  if(tab==="bait"){
+    openSheet(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>`+exit,parent);
+    wire();
+    for(const b of sheet.querySelectorAll("[data-l]"))b.onclick=()=>{save.lure=b.dataset.l;store();sfx.tap();redraw();};
+    return;
+  }
   const item = (k) => {
     const U = BB.UPGRADES[k], lv = save.up[k], cost = BB.upgradeCost(save.up, k), locked = !full && BB.upgradeNeedsFull(save.up, k);
     const levels = U.levels.map((_, i) => `<i class="${i <= lv ? "on" : ""}"></i>`).join("");
@@ -526,15 +586,23 @@ function openGear() {
     return `<div class="item"><div><b>${U.name}</b> · ${val(lv)}${cost != null ? ` → ${val(lv + 1)}` : ""}<div class="sub" style="margin:2px 0">${GEAR_TEXT[k]}</div><div class="levels">${levels}</div></div>${btn}</div>`;
   };
   const bobbers = BB.BOBBERS.filter((b) => save.bobbers[b.id]).map((b) => `<button class="bob ${save.bobber === b.id ? "on" : ""}" data-bob="${b.id}" aria-label="${esc(b.name)} bobber"><i style="background:linear-gradient(${b.colours[0]} 50%, ${b.colours[1]} 50%)"></i>${esc(b.name)}</button>`).join("");
-  openSheet(`<h2>Gear</h2><p class="sub">You have ${save.pearls.toLocaleString()} pearls. Release fish and fill orders to earn more.</p>
+  openSheet(`${header}
     <div class="gear">${item("line")}${item("hook")}${item("lantern")}</div>
-    <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${closeRow}`);
+    <h3>Bobber</h3><div class="bobs">${bobbers}</div><p class="sub small">Finish a water's Guide for its bobber.</p>${exit}`,parent);
+  wire();
   sheet.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => {
     const k = b.dataset.buy, c = BB.upgradeCost(save.up, k);
     if (c == null || c > save.pearls) return;
-    save.pearls -= c; save.up[k]++; store(); sfx.coin(); buzz(20); openGear(); refreshHud();
+    if(BB.upgradeNeedsFull(save.up,k)&&!full)return;
+    const level=save.up[k];
+    openSheet(`<h2>Upgrade ${BB.UPGRADES[k].name}</h2><p>Spend ${c.toLocaleString()} pearls? You will have ${(save.pearls-c).toLocaleString()} left.</p>
+      <div class="row"><button class="ghost" data-close>Cancel</button><button class="primary" id="confirm-buy">Upgrade</button></div>`,redraw);
+    $("#confirm-buy").onclick=()=>{
+      if(save.up[k]!==level||save.pearls<c||(!full&&BB.upgradeNeedsFull(save.up,k)))return;
+      save.pearls-=c;save.up[k]++;store();sfx.coin();buzz(20);redraw();refreshHud();
+    };
   });
-  sheet.querySelectorAll("[data-bob]").forEach((b) => b.onclick = () => { save.bobber = b.dataset.bob; R.setBobber(BB.BOBBERS.find((x) => x.id === save.bobber).colours); store(); sfx.tap(); openGear(); });
+  sheet.querySelectorAll("[data-bob]").forEach((b) => b.onclick = () => { save.bobber = b.dataset.bob; R.setBobber(BB.BOBBERS.find((x) => x.id === save.bobber).colours); store(); sfx.tap(); redraw(); });
   sheet.querySelectorAll("[data-store]").forEach((b) => b.onclick = () => openStore("kelp"));
 }
 
@@ -689,17 +757,16 @@ function openSettings() {
   const s = save.settings;
   const q = (v, label) => `<button class="${s.quality === v ? "on" : ""}" aria-pressed="${s.quality===v}" data-q="${v}">${label}</button>`;
   const tg = (k, label) => `<button class="${s[k] ? "on" : ""}" data-t="${k}" aria-pressed="${!!s[k]}">${label} ${s[k] ? "on" : "off"}</button>`;
-  openSheet(`<h2>Settings</h2>
+  openSheet(`<div class="eyebrow">${W().name} · Settings</div><h2>Dock break</h2>
     <div class="toggles">${tg("sound", "Sound")}${tg("buzz", "Vibration")}</div>
     <h3>Steering</h3><div class="chips"><button class="${s.tilt ? "" : "on"}" data-steer="drag" aria-pressed="${!s.tilt}">Drag</button><button class="${s.tilt ? "on" : ""}" data-steer="tilt" aria-pressed="${!!s.tilt}">Tilt</button></div>
     <p class="sub small">${s.tilt ? "Tilt your phone left and right to steer. Hold still briefly to set your grip. Drag any time." : "Drag sideways to steer the hook."}</p>
     ${s.tilt?'<button class="ghost" id="recenter">Recenter tilt</button>':""}
     <h3>Comfort</h3><div class="toggles">${tg("calm", "Reduce motion")}${tg("big", "Larger text")}${tg("tips", "Tips")}</div>
-    <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
-    <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
-    <h3>Full Game</h3><p class="sub small">${full ? "Thank you! Every water is open." : "One purchase opens three more waters, 30 fish and three tanks."}</p>
+    <div class="row"><button id="prefs" class="ghost">Preferences · ${s.quality}</button></div>
+
     <div class="row"><button class="ghost" id="set-store">${full ? "Restore purchases" : "Full Game"}</button><button class="ghost" id="set-privacy">Privacy policy</button></div>
-    <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, no accounts, no tracking. Fish never go hungry, get ill or die.</p>${closeRow}`);
+    <div class="row"><button class="primary" data-close>Back to dock</button></div>`);
   sheet.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
     const k = b.dataset.t; s[k] = !s[k];
     if (k === "tips" && s.tips) s.tipsFrom = save.casts;
@@ -716,11 +783,19 @@ function openSettings() {
     if (on && !ok) { toast("Tilt isn't available<small>Motion access is off or this device has no sensor</small>", "", 2200); return; }
     s.tilt = on; store(); openSettings();
   });
+  $("#prefs").onclick=()=>{
+    openSheet(`<h2>Preferences</h2>
+    <h3>Graphics</h3><div class="chips">${q("auto", "Auto")}${q("low", "Low")}${q("standard", "Standard")}${q("high", "High")}</div>
+    <p class="sub small">Low saves battery on older phones. Changing this restarts the scene.</p>
+    <h3>Fishing tips</h3><p>Steer around fish as you drop. Sweep across them as you reel. Wildlife in the background stays in the bay.</p>
+    <p class="sub small">Lilyhook Bay ${esc(appVersion || "web")} · no ads, accounts or tracking.</p>
+    <div class="row"><button class="primary" data-close>Back to settings</button></div>`,openSettings);
   sheet.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
     if (s.quality === b.dataset.q) return;
     s.quality = b.dataset.q; store(); setTimeout(() => location.reload(), 120);
   });
-  $("#set-store").onclick = () => openStore(null);
+  };
+  $("#set-store").onclick = () => {openStore(null);if(!NATIVE)veil.onclose=openSettings;};
   $("#set-privacy").onclick = () => { if (NATIVE) post("privacy"); else location.href = "/privacy/lilyhook-bay/"; };
 }
 
@@ -790,6 +865,13 @@ function frame(now) {
     view.hookX = view.lerpX(g.hook);
     view.hookD = view.lerpD(g.hook);
     view.hookY = -view.hookD;
+    if(g.sighting && !g.spotted && Math.abs(view.hookD-g.sighting.depth)<3){
+      g.spotted=true;
+      const names={squid:"Ribbon squid",dangler:"Great dangler",blobfish:"Blobfish",shrimp:"Garden shrimp",newt:"Pond newt"};
+      $("#wildlife").textContent=names[g.sighting.kind]+" · Just visiting";
+      show($("#wildlife"),true);
+    }
+    if(g.spotted && Math.abs(view.hookD-g.sighting.depth)>5)show($("#wildlife"),false);
     view.bobberX = g.hook.x * 0.25 + 0.45; view.bobberY = 0.05;
     $("#depth").textContent = Math.round(view.hookD * g.scale);
     if (g.phase === "reel" && !g.reelTip) { g.reelTip = true; coach(REEL_TIP); setTimeout(() => { if ($("#drag-hint").textContent === REEL_TIP) show($("#drag-hint"), false); }, 2600); }
@@ -837,7 +919,7 @@ function setAccess(unlocked) {
 }
 const host = {
   start(saveJson, unlocked, version, isReview) {
-    review = !!isReview; appVersion = version || "";
+    pinned=null;review = !!isReview; appVersion = version || "";
     full = !!unlocked;
     let data = BB.freshSave();
     if (!review && saveJson) { try { data = BB.migrateSave(typeof saveJson === "string" ? JSON.parse(saveJson) : saveJson); } catch { data = BB.freshSave(); } }
@@ -863,17 +945,18 @@ else {
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */
 if(localTest)window.__bb = {
-  benchmark(w){
+  benchmark(w,depth=54,kind=null){
     toDock();
     const test=BB.createCast({seed:20261217,water:w,weather:save.weather,lure:"plain",upgrades:save.up,power:.95,x:.6});
     // Hold the camera in the last 10 m. Keep a mixed school visible for the whole sample.
     const pool=test.fish.filter(f=>f.d>42);
-    for(let i=0;pool.length && i<24;i++){
+    if(kind)test.sighting={kind,depth,side:1};
+    for(let i=0;!kind && pool.length && i<24;i++){
       const source=pool[i%pool.length];
       test.fish.push({...source,id:10000+i,d:44+i*.62,x:(i*3%11)-5});
     }
-    test.hook.d=54;
-    view.g=test;view.hookD=54;view.hookY=-54;view.hookX=0;view.bobberY=.05;
+    test.hook.d=depth;
+    view.g=test;view.hookD=depth;view.hookY=-depth;view.hookX=0;view.bobberY=.05;
     setMode("benchmark");view.mode="fishing";R.setCast(test);
     return test;
   },
