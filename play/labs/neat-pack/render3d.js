@@ -272,7 +272,7 @@ export class PackingView {
     this.lid.position.set(0,0,0);
     const [w,d] = state.size;
     // Cap only the 3D buffer. The tray, type and touch coordinates stay in CSS pixels.
-    const cap = this.lowMemory ? 1.5 : w*d >= 36 ? 1.75 : 2;
+    const cap = this.lowMemory || w*d >= 36 ? 1.5 : 2;
     const ratio = Math.min(cap, devicePixelRatio || 1);
     if (this.webgl.getPixelRatio() !== ratio) this.webgl.setPixelRatio(ratio);
     const scenery = new THREE.Group();
@@ -598,6 +598,7 @@ export class PackingView {
   }
 
   showObstruction(id) {
+    if (id == null && !this.obstruction) return;
     if (this.obstruction) {
       this.obstruction.removeFromParent();
       this.obstruction.geometry.dispose();
@@ -615,6 +616,10 @@ export class PackingView {
   }
 
   showGhost(proposal) {
+    // Tray pickup and the first off-board movement often both request a clear.
+    // Leave an already empty canvas alone, but still clear depot bay feedback.
+    if (!proposal && !this.ghost.children.length && !this.held.children.length &&
+        !this.state.level.container.zones?.length) return;
     this.ghost.clear();
     const poseKey = proposal?.kind==='fit' ?
       [proposal.id,proposal.rotation,proposal.tipped].join('/') : null;

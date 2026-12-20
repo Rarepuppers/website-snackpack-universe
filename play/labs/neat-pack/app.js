@@ -361,7 +361,8 @@ async function start() {
     ui.remaining.textContent = `${state.placements.size} / ${state.items.length} packed`;
     for (const button of tray.querySelectorAll('[data-item]')) {
       const id = Number(button.dataset.item);
-      button.setAttribute('aria-pressed', String(id === selected));
+      const pressed = String(id === selected);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed',pressed);
       button.toggleAttribute('data-hint', id === hinted);
     }
   }
