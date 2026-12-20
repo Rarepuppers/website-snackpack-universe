@@ -12,9 +12,21 @@ export const stops=[
     menu:[['Breakfast tray',15,'Toast bread','Pour juice','Fold omelette','Ring bell'],['Room service',23,'Grill cheese','Toss salad','Set tray','Call lift','Deliver'],['Gala dinner',36,'Bake rolls','Plate mains','Slice cake','Set tables','Light candles','Ring bell']]}
 ];
 export const ranks=['Apprentice','Second recipe','Table service','Signature recipe','Sous chef'];
+const stopMask=value=>Number.isInteger(value)&&value>=0&&value<=7?value:0;
+export function stampCount(till){
+  return [1,2,4].filter(bit=>till.stamps&bit).length;
+}
+export function stamp(till,index){
+  if(![0,1,2].includes(index)||till.stamps&(1<<index))return 0;
+  till.stamps|=1<<index;
+  const reward=till.stamps===7?50:10;
+  till.cash+=reward;
+  return reward;
+}
 export function loadTill(raw){
   const num=(v,max=1e9)=>Number.isSafeInteger(v)&&v>=0?Math.min(max,v):0;
-  return {cash:num(raw?.cash),sold:num(raw?.sold),level:num(raw?.level,20),best:num(raw?.best),ribbons:num(raw?.ribbons,3)};
+  const stamps=stopMask(raw?.stamps);
+  return {stamps,cash:num(raw?.cash),sold:num(raw?.sold),level:num(raw?.level,20),best:num(raw?.best),ribbons:num(raw?.ribbons,3)};
 }
 export const stars=t=>Number(t.sold>=5)+Number(t.level>=8)+Number(t.level===20);
 export const cost=t=>Math.round(30*1.22**t.level);
@@ -49,8 +61,8 @@ export function technique(run){
   switch(stop.id){
     case 'pizza':return ['Hot crust · Tap Bake within 2s of the prompt',order.steps[step]==='Bake'&&age<=2];
     case 'ice':return ['Cold rush · Serve within 6s of starting',step===order.steps.length&&run.duration<=6];
-    case 'cafe':return ['Double tip · Finish every step by hand',step===order.steps.length&&manual===step];
-    case 'sushi':return ['Perfect roll · Serve without a missed tap',step===order.steps.length&&!run.miss&&manual>=2];
+    case 'cafe':return ['Barista · Finish every step by hand',step===order.steps.length&&manual===step];
+    case 'sushi':return ['Perfect roll · Do 2 steps yourself, then serve without mistakes',step===order.steps.length&&!run.miss&&manual>=2];
     case 'hotel':return ['Express lift · Deliver every third order by hand',step===order.steps.length&&(till.sold+1)%3===0];
   }
 }

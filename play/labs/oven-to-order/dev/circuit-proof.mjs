@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
+import {stops} from '../circuit.js';
 import {bakery} from '../data/shops.js';
 import {createGame} from '../engine.js';
 import {defaults,snapshot} from '../save.js';
@@ -45,9 +46,24 @@ try{
   await shot('map');
   await tap('Visit Ridge Pizzeria');
   await shot('pizza');
+  await tap('Bake');
+  assert.match(await p.locator('#panel [role=status]').last().innerText(),/Stretch dough/);
   await play();
   assert.equal((await data('')).counters.pizza.sold,1);
+  assert.equal((await data('')).counters.pizza.stamps,1);
   await tap('Back to map');
+  await p.setViewportSize({width:320,height:568});
+  for(const stop of stops){
+    await tap('Visit '+stop.name);
+    await p.locator('.tour-scene').evaluate(img=>img.decode());
+    assert.ok(await p.locator('#pause-sheet').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await shot(stop.id+'-small');
+    await p.locator('.tour-grid button:not(.secondary)').tap();
+    await p.evaluate(()=>window.dispatchEvent(new Event('oven-access')));
+    assert.equal(await p.locator('.tour-grid button:disabled').count(),1);
+    await tap('Back to map');
+  }
+  await p.setViewportSize({width:360,height:640});
   await tap('Visit Grand Hotel');await shot('hotel');
   await p.evaluate(()=>{window.OVEN_ACCESS=false;window.dispatchEvent(new Event('oven-access'));});
   await p.waitForSelector('#panel[data-page=map]');
@@ -77,7 +93,12 @@ try{
       return schedule(fn,ms,...args);
     };
   });
-  await tap('Try the Pizzeria · 5 min practice');await play();
+  await tap('Try the Pizzeria · 5 min practice');
+  await tap('Take over · Pause crew');
+  await play();await play();
+  await tap('Auto-serve · $45');
+  assert.ok(await named('Volcano pizza · Full Game').isDisabled());
+  await tap('Resume crew');
   await tap('Pause shift');
   await p.evaluate(()=>{
     let time=performance.now();
@@ -88,6 +109,7 @@ try{
   await tap('Resume shift');
   await p.evaluate(()=>window.skip());
   assert.equal(await p.locator('#sheet-title').textContent(),'Practice complete');
+  await shot('practice-end');
   await expectMessage(named('View Full Game'),'buy','practice');
   await tap('End practice · Map');
   assert.equal((await data('_2')).counters,undefined);

@@ -373,7 +373,7 @@ export function showPanel(name,context) {
     map.src=asset(fullMap ? 'webp/art/shop_landmarks.webp' : 'webp/art/map.webp');
     panel.append(map);
     if(native){
-      paragraph(fullGame?'Counter tour · Pick a stop':'Free Bakery · Try 🍕 for 5 min without saving');
+      paragraph(fullGame?'Counter tour · Pick a stop':'Unlimited Bakery · Try pizza for 5 min without saving');
       routeMap(context,panel);
     }
     if(native)paragraph(shopOrder.filter(id=>shopAccess(id)).length+' / '+shopOrder.length+' floor shops available · '+shopOrder.filter(id=>shopAccess(id)).reduce((n,id)=>n+(progress(id)?.stars||0),0)+' / 9 stars');

@@ -45,7 +45,8 @@ if (publicEdition) {
   for (const file of Object.keys(manifest.webp)) if (/shop_(diner|depot)|truck_dust|crispin-zest/.test(file)) delete manifest.webp[file];
 }
 const types = { json: 'application/json', glb: 'model/gltf-binary', ogg: 'audio/ogg', webp: 'image/webp', m4a: 'audio/mp4', png: 'image/png' };
-const files = [...(nativeEdition ? ['previews/diner.png'] : []), ...Object.values(manifest.models).map(entry => entry.file),
+const tourArt=['dishes',...Array.from({length:6},(_,i)=>'scene-'+i)].map(id=>'webp/tour/'+id+'.webp');
+const files = [...(nativeEdition ? ['previews/diner.png',...tourArt] : []), ...Object.values(manifest.models).map(entry => entry.file),
   ...Object.values(manifest.audio), ...Object.values(manifest.aac), ...Object.keys(manifest.webp), ...Object.values(manifest.portraits)];
 const assets = Object.fromEntries([...new Set(files)].map(file => [file,dataUrl(types[file.split('.').pop()],read('assets/'+file))]));
 assets['manifest.json']=dataUrl(types.json,JSON.stringify(manifest));

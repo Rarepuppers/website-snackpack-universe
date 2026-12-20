@@ -350,11 +350,18 @@ dialog #debit[hidden] {display:none}
 #world-labels .desk-plaque:active,#upgrades-open:active {box-shadow:none;filter:brightness(1.25)}
 #world-labels .desk-plaque.can-upgrade::before {content:'↑ ';color:#ffdb72}
 
-.tour-stage { border-radius:16px; overflow:hidden; text-align:center; background:var(--ink); color:#fff9df;
-  border-bottom:7px solid #8f5339; padding-top:7px; }
-.tour-line { margin-top:6px; padding:14px 0 2px; font-size:clamp(23px,7.8vw,38px);
-  background: repeating-linear-gradient(90deg,var(--ink) 0 15px,#fff5dc 15px 30px) top/100% 10px no-repeat,
-    linear-gradient(#fff4d5 70%,#ebae69 70%); }
+.tour-stage { border-radius:14px; overflow:hidden; text-align:center; background:var(--ink); color:#fff9df; padding-bottom:4px; font-size:14px; }
+.tour-scene {display:block;width:100%;height:clamp(80px,16vh,178px);object-fit:cover;object-position:center 60%;border-radius:14px;}
+.tour-stage .tour-scene {border-radius:0;margin-bottom:4px;}
+.tour-food {display:block;flex:none;width:46px;aspect-ratio:1;border-radius:50%;background-size:400% 400%;background-repeat:no-repeat;}
+.tour-route .tour-food {width:82%;margin:0 auto 3px;}
+.tour-book {padding:10px;border-radius:12px;background:#f5e7cf;}
+.tour-book summary {cursor:pointer;font-weight:750;line-height:28px;}
+.tour-book div {display:flex;align-items:center;gap:7px;margin:8px 0;}
+.tour-book small {margin-left:auto;font-weight:700;color:#185847;}
+#panel:is([data-page^="tour-"],[data-page="practice"]) {gap:6px;}
+#panel:is([data-page^="tour-"],[data-page="practice"]) progress {accent-color:#166858;height:9px;}
+#panel:is([data-page^="tour-"],[data-page="practice"]) [role="status"] {color:#116052;font-weight:700;}
 .tour-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 #panel .tour-grid button { min-height:45px; padding:5px; font-size:15px; }
 #panel button[hidden] { display:none; }

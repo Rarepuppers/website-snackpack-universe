@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {stops,loadTill,stars,cost,upgrade,build,ticket,action,podium,pace,technique} from '../circuit.js';
+import {stamp,stampCount,stops,loadTill,stars,cost,upgrade,build,ticket,action,podium,pace,technique} from '../circuit.js';
 import {snapshot,defaults,decode} from '../save.js';
 import {createGame} from '../engine.js';
 
@@ -35,4 +35,17 @@ for(const stop of stops)test(stop.name+' can reach all milestones without a bonu
 test('reject invalid till data and preserve old games',()=>{
   assert.deepEqual(loadTill({cash:-1,level:Infinity,ribbons:'3'}),loadTill());
   assert.equal(snapshot(createGame(),defaults).counters,undefined);
+});
+
+test('recipe rewards pay only once, even after reload',()=>{
+  const t=loadTill();
+  assert.equal(stamp(t,2),10);
+  assert.equal(stamp(t,0),10);
+  const r=loadTill(JSON.parse(JSON.stringify(t)));
+  assert.equal(stamp(r,2),0);
+  assert.equal(stamp(r,1),50);
+  assert.equal(stamp(r,1),0);
+  assert.equal(stampCount(r),3);
+  assert.equal(r.cash,70);
+  assert.equal(loadTill({stamps:99}).stamps,0);
 });

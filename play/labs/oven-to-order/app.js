@@ -1453,7 +1453,10 @@ function allowedSave(source) {
 
 window.addEventListener('oven-access',()=>{
   if (!native) return;
+  const changed=fullGame!==(globalThis.OVEN_ACCESS===true);
   fullGame=globalThis.OVEN_ACCESS===true;
+  if(!changed && (panelName==='practice'||panelName?.startsWith('tour-')))return;
+  if(changed&&fullGame&&panelName==='practice'){openPanel('map');return;}
   if (!view || counting) return;
   if (!routesFor(state.shopId)) {
     saved=allowedSave(snapshot(state,settings,saved));
