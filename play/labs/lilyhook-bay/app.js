@@ -960,6 +960,7 @@ else {
 
 /* ---------- test hooks (dev/shots.mjs) ---------- */
 if(localTest)window.__bb = {
+  panBenchmark(d){if(mode==="benchmark"){view.g.hook.d=view.hookD=d;view.hookY=-d;}},
   benchmark(w,depth=54,kind=null){
     toDock();
     const test=BB.createCast({seed:20261217,water:w,weather:save.weather,lure:"plain",upgrades:save.up,power:.95,x:.6});

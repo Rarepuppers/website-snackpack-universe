@@ -627,8 +627,9 @@ export function createRenderer(canvas, opts = {}) {
     return o;
   }
 
-  // Share draw calls for identical opaque Lily Pond fish. Caught fish keep
-  // their own faster wiggle, and glowing species keep their veil ordering.
+  // Batch identical swimmers in every water. Geometry is unique per species
+  // and finish. Keep the whole luminous school above the darkness veil,
+  // and let caught fish switch to their individual morphs.
   const batches = new Map();
   function setCast(g) {
     for (const group of batches.values()) group.dispose();
@@ -642,12 +643,13 @@ export function createRenderer(canvas, opts = {}) {
     const counts = new Map();
     for (const m of fishMeshes) {
       const f = m.userData.f;
-      if (!f.glow && art.swim(f.sp)) counts.set(m.geometry,(counts.get(m.geometry)||0)+1);
+      if (art.swim(f.sp)) counts.set(m.geometry,(counts.get(m.geometry)||0)+1);
     }
     for (const m of fishMeshes) {
       const count = counts.get(m.geometry);
       if (!(count>1) || batches.has(m.geometry)) continue;
       const group = new THREE.InstancedMesh(m.geometry,m.material,count);
+      group.renderOrder = m.renderOrder;
       group.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       group.frustumCulled = false;
       batches.set(m.geometry,group);

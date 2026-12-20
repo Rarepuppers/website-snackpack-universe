@@ -48,3 +48,35 @@ async function measureLilyhook(cove=false){
   document.body.append(output);output.onclick=()=>output.remove();
   return rows;
 }
+
+// QA WebView only. Run the matched nine-view pass then twenty one-minute
+// windows. Keep the camera travelling across both habitat blends.
+async function soakLilyhook(){
+  const rows=await measureLilyhook("waters"), b=window.__bb;
+  document.querySelector("pre")?.remove();
+  const display=document.createElement("pre");
+  display.style.cssText="position:fixed;top:8%;left:2%;padding:10px;background:#043448ef;color:white;z-index:999;font:12px monospace";
+  document.body.append(display);
+  for(let minute=0;minute<20;minute++){
+    const water=["deep","lantern","lily","kelp"][minute%4];
+    b.setWater(water,water==="lantern"?"rain":"clear");
+    const g=b.benchmark(water,6);
+    const start=performance.now(),started=Date.now();
+    let frames=0,t=start,gap=0,calls=0,triangles=0;
+    while(t-start<60000){
+      const next=await new Promise(resolve=>requestAnimationFrame(resolve));
+      gap=Math.max(gap,next-t);t=next;frames++;
+      const d=30-24*Math.cos((t-start)*Math.PI/10000);
+      b.panBenchmark(d);
+      for(const f of g.fish)if(f.id>=10000){
+        f.d=d-5+(f.id-10000)*.45;f.x=4.5*Math.sin(t*.00042+f.id*1.9);
+      }
+      const stats=b.R.stats();
+      calls=Math.max(calls,stats.calls);triangles=Math.max(triangles,stats.tris);
+    }
+    rows.push({id:water+(minute+1),started,fps:+(1000*frames/(t-start)).toFixed(1),calls,triangles,gap:Math.round(gap)});
+    window.qareport=rows;
+    display.textContent="Scene    fps   calls tris  max gap ms\n"+rows.map(r=>[r.id.padEnd(10),String(r.fps).padEnd(6),r.calls,r.triangles,r.gap||""].join(" ")).join("\n");
+  }
+  b.toDock();display.textContent+="\n20 minutes complete";
+}
