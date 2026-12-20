@@ -21,6 +21,7 @@ function std(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ 
 const VS_UV = "varying vec2 vu; void main(){ vu=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }";
 
 export function createRenderer(canvas, opts = {}) {
+  let economy = opts.quality === "low";
   const low = opts.quality === "low";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : opts.quality === "standard" ? 1.5 : 2));
@@ -430,6 +431,27 @@ export function createRenderer(canvas, opts = {}) {
   let water = BB.WATERS[0], dark = false;
   const fogCol = col("#1f6670"), deepCol = col("#081f33");
   const baseLight = { hemi: 1.25, sun: 2.4 };
+  // Compile representative variants on idle dock frames where parallel linking
+  // is available. Skip synchronous drivers and never wait on this during input.
+  const preheat=renderer.extensions.has("KHR_parallel_shader_compile") ? [
+    ()=>new THREE.InstancedMesh(geoFor("minnow",false),matFor("minnow",false),2),
+    ()=>new THREE.Mesh(bubbleShell,bubbleMat),
+    ()=>new THREE.Mesh(driftwood(false),bark),
+    ()=>new THREE.Mesh(geoFor("minnow",false,true),matFor("minnow",true)),
+    ()=>new THREE.Mesh(bubbleShell,waterInMat),
+    ()=>new THREE.Mesh(bubbleShell,waterTopMat),
+    ()=>new THREE.Mesh(bubbleShell,glassMat),
+  ] : [];
+  let compiling=false;
+  function prepareProgram(){
+    if(compiling||!preheat.length)return;
+    const mesh=preheat.shift()();
+    compiling=true;
+    const tank=preheat.length<3;
+    renderer.compileAsync(mesh,tank?tankCam:camera,tank?room:pond)
+      .catch(()=>{preheat.length=0;})
+      .finally(()=>{if(mesh.isInstancedMesh)mesh.dispose();compiling=false;});
+  }
   let warmIndex=0;
   function setWater(id, wx) {
     if(water?.id!==id)warmIndex=0;
@@ -626,6 +648,8 @@ export function createRenderer(canvas, opts = {}) {
     geo.setIndex(triangles);geo.computeVertexNormals();timber.set(garden,geo);
     return geo;
   }
+  const flowPlane=new THREE.PlaneGeometry(BB.HALF*2+2,1);
+  const flowMaterials=new Map();
   function hazardModel(z) {
     const model=art.model(z.kind==="log" && water.id==="lantern" ? "log-lantern" : z.kind);
     if(model){
@@ -680,8 +704,15 @@ export function createRenderer(canvas, opts = {}) {
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), pufferMat); tail.rotation.z = Math.PI / 2; tail.position.x = -z.r - 0.1;
       o.add(b, spikes, eye, tail);
     } else if (z.kind === "current") {
-      const mat = currentMat.clone(); mat.uniforms.uDir.value = z.dir; mat.uniforms.uTime = waterU.uTime;
-      o.add(new THREE.Mesh(new THREE.PlaneGeometry(BB.HALF * 2 + 2, z.h), mat)); o.position.set(0, -z.d, 0.6);
+      if(!flowMaterials.has(z.dir)){
+        const mat=currentMat.clone();
+        mat.uniforms.uDir.value=z.dir;
+        mat.uniforms.uTime=waterU.uTime;
+        flowMaterials.set(z.dir,mat);
+      }
+      const flow=new THREE.Mesh(flowPlane,flowMaterials.get(z.dir));
+      flow.scale.y=z.h;
+      o.add(flow);o.position.set(0,-z.d,.6);
     } else if (z.kind === "eel") {
       const m = new THREE.Mesh(eelGeo, eelMat); m.scale.setScalar(z.len); o.add(m);
     }
@@ -712,6 +743,7 @@ export function createRenderer(canvas, opts = {}) {
   }
   const bubbleShell=new THREE.SphereGeometry(.3,14,10);
   const bubblePearl=new THREE.SphereGeometry(.11,10,8);
+  const bubblePool=[];
   function setCast(g) {
     for (const group of batches.values()) group.dispose();
     batches.clear();
@@ -745,10 +777,13 @@ export function createRenderer(canvas, opts = {}) {
       castGroup.add(group);
     }
     hazardMeshes = g.hazards.map((z) => { const o = hazardModel(z); castGroup.add(o); return o; });
-    bubbleMeshes = g.bubbles.map((b) => {
-      const o = new THREE.Group();
-      o.add(new THREE.Mesh(bubbleShell, bubbleMat));
-      o.add(new THREE.Mesh(bubblePearl, pearlMat));
+    bubbleMeshes = g.bubbles.map((b,i) => {
+      if(!bubblePool[i]){
+        const node=bubblePool[i]=new THREE.Group();
+        node.add(new THREE.Mesh(bubbleShell,bubbleMat),new THREE.Mesh(bubblePearl,pearlMat));
+      }
+      const o=bubblePool[i];
+      o.visible=true;
       o.position.set(b.x, -b.d, 0.1); o.userData.b = b; castGroup.add(o); return o;
     });
     relicMesh = null;
@@ -883,8 +918,19 @@ export function createRenderer(canvas, opts = {}) {
   function setTank(id, fishList, decoList) {
     // Food belongs to this tank. Never lure the next tank into the previous meal.
     for(let i=0;i<FLAKES;i++)flakePos[i*3+1]=-99;
+    if(shape?.gravel){
+      shape.gravel.dispose();
+      shape.gravel.material.dispose();
+      // Dispose only procedural parts. Imported model and fish buffers are shared.
+      for(const part of shape.procedural){
+        if(part.isInstancedMesh)part.dispose();
+        part.geometry.dispose();
+        if(![waterTopMat,waterInMat,glassMat].includes(part.material))part.material.dispose();
+      }
+    }
     tankG.clear(); tankFish.length = 0;
     shape = SHAPES[id]();
+    shape.procedural=shape.group.children.slice();
     const shell=art.model(id);
     if(shell){
       shape.group.remove(shape.glass);
@@ -906,6 +952,7 @@ export function createRenderer(canvas, opts = {}) {
       gravel.setMatrixAt(i, m4.compose(v3, q.setFromEuler(e.set(rand() * 3, rand() * 3, 0)), s3.setScalar(0.7 + rand() * 0.7)));
       gravel.setColorAt(i, cols[i % 5]);
     }
+    shape.gravel=gravel;
     shape.group.add(gravel, flakes, ringGroup);
     ringGroup.position.y = shape.waterY + 0.02;
     for (const r of rings) { r.life = 0; r.m.visible = false; }
@@ -946,6 +993,7 @@ export function createRenderer(canvas, opts = {}) {
       tankFish.push({ m, blinkDelay:3.1+rand()*4.8, pos, vel: new THREE.Vector3(0.3, 0, 0), target: pos.clone(), speed: 0.35 * pers.speed + 0.15, pers, len, t: rand() * 4, loop: 2 + rand() * 6, spin: 0 });
       shape.group.add(m);
     });
+    if(id==='bowl')opts.study?.setup({room,shape,old:[wall,win,winFrames,desk,scenery],sun:rsun,water:waterInMat,top:waterTopMat});
     return { harmony };
   }
   // Every fish darts from the tap. Returns whether the glass was hit and
@@ -1055,6 +1103,7 @@ export function createRenderer(canvas, opts = {}) {
     if(view.mode==="dock" && warmIndex<water.species.length){
       geoFor(water.species[warmIndex++],false);
     }
+    else if(view.mode==="dock")prepareProgram();
     castGroup.visible = !!g;
     school.visible = !g && !!dock;
     if(dock){
@@ -1094,7 +1143,12 @@ export function createRenderer(canvas, opts = {}) {
     camera.lookAt(camLook);
     camera.updateMatrixWorld();
     const live=reef.update(view.classic?null:water.id,camera,swimTime.value,currentWeather,calm);
-    shores(water,g,swimTime.value,calm,live);
+    const visitor=shores(water,g,swimTime.value,calm,live);
+    view.visitorVisible=false;
+    if(visitor){
+      v3.copy(visitor.position).project(camera);
+      view.visitorVisible=Math.abs(v3.x)<.96 && Math.abs(v3.y)<.92 && Math.abs(v3.z)<1;
+    }
     weeds.visible=!live;
     back.visible=!live;
     {
@@ -1105,7 +1159,7 @@ export function createRenderer(canvas, opts = {}) {
     const depthK = THREE.MathUtils.clamp(-camTarget.y / SLICE, 0, 1);
     hemi.intensity = baseLight.hemi * (1 - 0.44 * depthK); sun.intensity = baseLight.sun * (1 - depthK * 0.85);
     const bx=view.bobberX,by=view.bobberY-.22*sample("dip",1-dip);
-    const bend=sample("cast",view.flight);
+    const bend=sample("cast",view.flight)*(view.stroke?.flex??1);
     const rod=dock?.getObjectByName("Rod");
     if(dock?.userData.shore)dock.userData.shore.update(calm?0:swimTime.value,calm?0:bend,rodPoint);
     else rodPoint.set(ROD_TIP.x+.33*bend,ROD_TIP.y-.51*bend,ROD_TIP.z);
@@ -1151,19 +1205,28 @@ export function createRenderer(canvas, opts = {}) {
             m.updateMorphTargets();
           }
           const elapsed=swimTime.value-m.userData.caughtAt;
-          const kick=calm?0:Math.sin(elapsed*14)*(.09+.32*Math.exp(-elapsed*2.8));
-          m.rotation.set(0,kick*.53,Math.PI/2+kick);
+          const ribbon=f.sp==="oarfish"||f.sp==="eelpout"||f.sp==="pipefish";
+          const rate=ribbon?9:f.len>1.35?11:17;
+          const twist=(f.id+view.castNumber)%2;
+          const kick=calm?0:Math.sin(elapsed*rate*(twist?.82:1))*(.09+.32*Math.exp(-elapsed*2.8));
+          m.rotation.set(twist?kick*.42:0,kick*(twist?1:.53),Math.PI/2+kick);
           blink(m,elapsed%4.9);
           if(m.morphTargetInfluences)m.morphTargetInfluences[1]=Math.abs(kick);
         } else {
           if (m.material !== matFor(f.sp, false)) { m.material = matFor(f.sp, false); m.rotation.z = 0; }
           if(m.userData.caughtAt!=null){
             m.userData.caughtAt=null;
+            m.userData.escape=swimTime.value;
             m.geometry=geoFor(f.sp,f.rare);
           }
           const want = f.dir > 0 ? 0 : Math.PI;
           m.rotation.y += (want - m.rotation.y) * Math.min(1, dt * 8);
-          m.rotation.z = Math.sin(f.wob) * 0.06;
+          m.rotation.z = calm?0:Math.sin(f.wob) * 0.06;
+          const escape=(swimTime.value-(m.userData.escape??-1))/.36;
+          if(!calm && escape<1){
+            m.rotation.z+=f.dir*.43*Math.sin(escape*Math.PI);
+            m.position.x+=f.dir*.28*Math.sin(escape*Math.PI);
+          }
           const group = batches.get(m.geometry);
           if (group) {
             m.updateMatrix();
@@ -1173,9 +1236,9 @@ export function createRenderer(canvas, opts = {}) {
         }
       }
       for (const [geo,group] of batches) {
-        group.geometry=inView>26 && group.count>1 ? schoolLod(geo) : geo;
+        group.geometry=(economy || inView>26) && group.count>1 ? schoolLod(geo) : geo;
         group.visible = group.count > 0;
-        group.instanceMatrix.needsUpdate = true;
+        if(group.count)group.instanceMatrix.needsUpdate = true;
       }
       eelMat.emissive.multiplyScalar(Math.exp(-dt*8));
       for (const o of hazardMeshes) {
@@ -1330,6 +1393,7 @@ export function createRenderer(canvas, opts = {}) {
     const camY = Math.max(2.2, shape.group.position.y + shape.waterY + fit*.155);
     tankCam.position.set(Math.sin(tankYaw) * fit, camY, Math.cos(tankYaw) * fit);
     tankCam.lookAt(0, -0.2, 0);
+    opts.study?.frame(tankCam);
     if (shape.neon) shape.neon.forEach((r, i) => r.material.color.setHSL((t * 0.05 + i * 0.5) % 1, 1, 0.55));
     for (let i = 0; i < FLAKES; i++) { if (flakePos[i * 3 + 1] > -50) { flakePos[i * 3 + 1] -= flakeVel[i] * dt; if (flakePos[i * 3 + 1] < shape.floorY + 0.1) flakePos[i * 3 + 1] = -99; } }
     flakeGeo.attributes.position.needsUpdate = true;
@@ -1364,7 +1428,7 @@ export function createRenderer(canvas, opts = {}) {
         if(shape.inside(goal,.45))f.target.copy(goal);
         f.t = (f.pers.id === "sleepy" ? 5 : 2) + Math.random() * 3;
       }
-      const want = f.target.clone().sub(f.pos); const dist = want.length();
+      const want = v3.subVectors(f.target,f.pos); const dist = want.length();
       const sp2 = f.speed * (food >= 0 ? 2.2 : 1) * (f.pers.id === "zoomies" ? 1.6 : 1);
       want.normalize().multiplyScalar(Math.min(sp2, dist * 1.5));
       f.vel.lerp(want, Math.min(1, dt * 2));
@@ -1395,7 +1459,8 @@ export function createRenderer(canvas, opts = {}) {
       }
       else f.m.rotation.z = THREE.MathUtils.clamp(f.vel.y*.6+(calm?0:f.peek*.27),-.5,.5);
     }
-    if(low){
+    if(economy){
+      tankStats=null;
       rsun.intensity=relax?1:2.2;
       renderer.render(room,tankCam);return;
     }
@@ -1422,11 +1487,12 @@ export function createRenderer(canvas, opts = {}) {
 
   /* Thumbnails for cards and the Guide, rendered once per species on one
    * shared offscreen renderer (one WebGL context, not one per fish). */
-  const thumbs = {};
+  const thumbs = new Map();
   let thumbR = null, thumbScene = null, thumbCam = null, thumbMat = null;
   function thumb(sp, rare, angle, target) {
     const k = speciesKey(sp, rare);
-    if (!target && thumbs[k]) return thumbs[k];
+    if(!target && window.LilyhookIcons?.[k])return window.LilyhookIcons[k];
+    if (!target && thumbs.has(k)) return thumbs.get(k);
     if (!thumbR) {
       const c = document.createElement("canvas"); c.width = 256; c.height = 176;
       thumbR = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -1437,21 +1503,32 @@ export function createRenderer(canvas, opts = {}) {
       thumbCam = new THREE.PerspectiveCamera(30, 220 / 150, 0.1, 10); thumbCam.position.set(0, 0.05, 2.1); thumbCam.lookAt(-0.04, 0, 0);
     }
     const portrait=sp.startsWith("host-");
-    const m = portrait ? art.model(sp) : new THREE.Mesh(geoFor(sp, rare), thumbMat);
+    const prop=opts.study && BB.DECO_BY_ID[sp];
+    const m = prop?decoModel(sp):portrait ? art.model(sp) : new THREE.Mesh(geoFor(sp, rare), thumbMat);
     if(!m)return "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     if(thumbR.domElement.width!==(portrait?512:256))thumbR.setSize(portrait?512:256,portrait?512:176,false);
     thumbCam.aspect=portrait?1:256/176;
     thumbCam.updateProjectionMatrix();
     if(portrait)m.scale.setScalar(.76);
+    if(prop){
+      const box=new THREE.Box3().setFromObject(m);
+      const size=box.getSize(new THREE.Vector3());
+      const fit=1/Math.max(size.x*.75,size.y,size.z*.75);
+      m.scale.setScalar(fit);
+      m.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-fit);
+    }
     m.rotation.y = angle ?? (portrait?-.12:-.35); thumbScene.add(m);
     thumbR.render(thumbScene, thumbCam);
     if(target) {
       const ctx=target.getContext("2d");
       ctx.clearRect(0,0,256,176);
       ctx.drawImage(thumbR.domElement,0,0);
-    } else thumbs[k] = thumbR.domElement.toDataURL("image/png");
+    } else {
+      if(thumbs.size>=32)thumbs.delete(thumbs.keys().next().value);
+      thumbs.set(k,thumbR.domElement.toDataURL("image/png"));
+    }
     thumbScene.remove(m);
-    return thumbs[k];
+    return thumbs.get(k);
   }
   // A photo of what is on screen now (render and read in the same task).
   function photo(view, isTank) {
@@ -1466,8 +1543,12 @@ export function createRenderer(canvas, opts = {}) {
     dip(){dip=1;},
     thanks(){gratitude=1;},
     celebrate(x,y){hero=1;burst(x,y,28,3.7,1.5);},
-    standard(){
-      renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));
+    standard(){this.setQuality("standard");},
+    setQuality(tier){
+      economy=tier==="low";
+      if(economy)focusTarget.setSize(1,1);
+      rsun.intensity=2.2;
+      renderer.setPixelRatio(Math.min(economy?1:tier==="standard"?1.5:2,window.devicePixelRatio||1));
       resize();
     },
     shake(v) { if (!calm) shake = Math.max(shake, v); },

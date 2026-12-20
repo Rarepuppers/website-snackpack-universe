@@ -872,6 +872,7 @@
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
       cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
+      journal:{visitors:{},depths:{},returns:0,invited:false,memories:{}},
       casts: 0, settings: { sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
@@ -891,6 +892,13 @@
       if (!WATER_BY_ID[out.water]) out.water = "lily";
       out.up = Object.assign(fresh.up, out.up);
       ["line", "hook", "lantern"].forEach(function (k2) { out.up[k2] = clamp(out.up[k2] | 0, 0, UPGRADES[k2].levels.length - 1); });
+      var journal=out.journal;
+      out.journal=Object.assign(fresh.journal,journal);
+      for(var key of ["visitors","depths","memories"]){
+        if(!out.journal[key] || typeof out.journal[key]!=="object")out.journal[key]={};
+      }
+      out.journal.returns=Math.max(0,out.journal.returns|0);
+      if(!s.journal && s.casts>=3)out.journal.invited=true;
       out.cleanup=Object.assign(fresh.cleanup,out.cleanup);
       if(!Array.isArray(out.cleanup.letters))out.cleanup.letters=[];
       var oldHistory=out.cleanup.history;
@@ -921,6 +929,7 @@
     out.up.line = Math.min(lv, 3);
     out.up.hook = clamp((s.up && s.up.hook) | 0, 0, 3);
     out.guide = s.guide || {}; out.relics = s.relics || {};
+    out.journal.invited=true;
     out.tanks.bowl.fish = (s.bowl || []).slice(0, 5);
     out.casts = s.casts | 0;
     out.settings.sound = s.sound !== false; out.settings.buzz = s.buzz !== false;

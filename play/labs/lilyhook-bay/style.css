@@ -330,3 +330,19 @@ body :is(#dock-ui,.sheet,.hud) button:enabled:active{transform:translateY(3px);b
   #dock-ui .dock-buttons button{padding-block:4px 7px}
 }
 @media(max-width:360px){.dock-buttons{padding-inline:6px;gap:4px}.bay-header{padding-inline:10px}}
+
+.logbook summary { cursor:pointer; font-weight:800; padding:8px }
+.logbook ul { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px }
+.logbook li { font-size:13px; padding:10px; background:#fff; border-radius:12px }
+.logbook .unknown { color:#617270; background:#e5ece6 }
+.sheet .filters { display:flex; flex-wrap:wrap; gap:5px }
+.sheet .filters button { flex:auto; min-height:40px }
+.sheet .goal { width:100%; margin:8px 0; white-space:normal }
+.pair { display:flex; gap:8px }
+.pair figure { margin:0; flex:1; min-width:0; background:#e4f4ef; padding:8px; border-radius:12px; text-align:center; font-size:13px }
+.pair img { width:100% }
+#invitation { margin:auto auto 10px; width:min(92vw,360px); padding:12px; border-radius:18px; color:#163c43; background:#fff7e6; box-shadow:0 4px 15px #00333c33; font-size:14px; pointer-events:auto }
+#invitation div { display:flex; gap:6px; margin-top:8px }
+#invitation button { flex:1; font-size:14px; border-radius:12px; min-height:44px; padding:5px; color:#fff; background:#20696d }
+#invitation #stay { color:#163c43; background:#f4e6cb }
+#invitation:not([hidden]) + .cast-hint { display:none }

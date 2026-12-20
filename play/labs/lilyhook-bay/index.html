@@ -27,6 +27,10 @@
     <button class="spot-chip" id="btn-spot"><i>Map</i><span id="water-name">Lily Pond</span><small id="spot-label">Clear · Plain hook</small></button>
   </div>
   <button class="daily" id="daily">Daily Spot</button>
+  <aside id="invitation" hidden>
+    <strong>Where next?</strong> Explore three more waters and earn new homes for your fish.
+    <div><button id="explore">See the waters</button><button id="stay">Keep fishing</button></div>
+  </aside>
   <p class="cast-hint" id="cast-hint">Hold anywhere to cast</p>
   <nav class="dock-buttons">
     <button id="btn-guide"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="3" fill="#3d7d8a"/><path d="M11 5v22" stroke="#bfe3d8" stroke-width="2"/><path d="M14 16c3-5 8-5 10 0-2 5-7 5-10 0z" fill="#f4b24a"/><circle cx="21" cy="15.5" r="1" fill="#2b3b40"/></svg>Book <b id="guide-count">0/10</b></button>
@@ -81,6 +85,7 @@
 <script src="assets/water-lily.js"></script>
 <script src="assets/cove.js"></script>
 <script src="assets/waters.js"></script>
+<script src="assets/book-icons.js"></script>
 <script src="engine.js"></script>
 <script type="module" src="app.js"></script>
 <script defer src="/cloudflareinsights.js"
