@@ -40,8 +40,31 @@ export async function story(page,out) {
   await run(()=>{build("flowers",.31,.32);build("flowers",.14,.35);});
   await stamp(3);
   await page.waitForFunction(()=>window.__ljw.wildlife.current?.id==="ladybird",null,{timeout:120000});
-  await click("#visitor");
+  // Hold Fern mid-hop at a pose where approximate bounds put the ray through her.
+  await run(()=>{
+    const {wildlife:w,habitat,stage}=window.__ljw;
+    stage.orbit.az=.35;
+    w.place(w.current,habitat,6.51);
+    w.celebrate(2);
+    w.resident(1,habitat,true,"Fern");
+    w.hop=.5;
+    w.resident(0,habitat,true,"Fern");
+    stage.render();
+    document.getElementById("visitor").click();
+    document.querySelector('[data-guest="0"]')?.click();
+  });
   await shot("guest");
+  await run(()=>{
+    const {stage}=window.__ljw;
+    const target=stage.orbit.target.clone();
+    stage.orbit.target.x+=10;
+    stage.update(0);
+    document.getElementById("photo-save").click();
+    stage.orbit.target.copy(target);
+    stage.update(0);
+  });
+  assert.equal(await page.textContent("#toast"),"Move the guest into clear view");
+  assert.ok(!await run(()=>window.__ljw.saveState.journal.ladybird));
   await click("#photo-save");
   assert.ok(await run(()=>window.__ljw.saveState.journal.ladybird));
   await click("#photo-done");

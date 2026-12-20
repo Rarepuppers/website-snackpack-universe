@@ -15,7 +15,11 @@ for (const name of files) {
     (_,quote,rel)=>'from "jar/'+path.posix.join(path.posix.dirname(name),rel)+'"');
   imports["jar/"+name] = "data:text/javascript;base64,"+Buffer.from(code).toString("base64");
 }
+const clock = process.argv.includes("--4x")
+  ? `<script>(${(await import("./accelerate.mjs")).accelerate})()</script>`
+  : "";
 const html = read("index.html")
+  .replace("<head>",()=>"<head>"+clock)
   .replace(/<link[^>]+>/g,"")
   .replace("</head>",()=>"<style>"+read("style.css")+"</style></head>")
   .replace(/<script type="module"[\s\S]*<\/script>/,

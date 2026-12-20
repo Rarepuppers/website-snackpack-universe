@@ -1763,7 +1763,8 @@ function snapshot() {
 function recordVisitor() {
   const g = wildlife.guest;
   if (!g) return;
-  const center = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+  // Match the precise bounds used by portrait() when aiming past an obstruction.
+  const center = new THREE.Box3().setFromObject(g,true).getCenter(new THREE.Vector3());
   const [x,y] = screenOf(center);
   setRay(x,y);
   const solids = [...propMeshes(),ground.surface];
@@ -1933,6 +1934,11 @@ function switchJar(slot) {
   if (slotAccess(slot).kind==="paid") { post("store",saveState.jars[slot].worldId); return false; }
   if (!save()) return;
   if(photo)$("photo-done").click();
+  if(slot!==saveState.slot){
+    clearTimeout(toastTimer);
+    $("toast").classList.remove("on");
+    $("toast").textContent="";
+  }
   inviteSnail=false;mutedNote=null;lastGrowth=0;
   $("rain-note").hidden=$("rain-dismiss").hidden=true;
   fieldSelection=null;cleared = null; trayFilter="All"; sampleFor=null; saveState.slot = slot; log = saveState.jars[slot].log;
@@ -2950,7 +2956,7 @@ function focusPoint(pos,subject,selection){
     const solids=[...propMeshes(),ground.surface].filter(o=>o.parent!==subject);
     if(wildlife.friend.visible&&subject!==wildlife.friend)
       wildlife.friend.traverse(o=>{if(o.isMesh&&!o.userData.blob)solids.push(o)});
-    finishPortrait=portrait(stage,subject,solids);
+    finishPortrait=portrait(stage,subject,solids,subject===wildlife.guest);
   }
   $("blur").value=String(stage.blur);
   stage.update(0);
