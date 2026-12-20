@@ -19,15 +19,15 @@
   "use strict";
 
   var STEP = 1 / 60;
-  var RULES_VERSION = 3;
+  var RULES_VERSION = 4;
   var HALF = 5.6;          // half width of the slice the hook can use
   var HOOK_R = 0.32;
   var SLICE = 60;          // engine metres in every water
 
   var BALANCE = {
-    drop: 3.6,             // engine m/s at Hook 0
+    drop: 3.1,             // engine m/s at Hook 0
     dropPerHook: 0.3,
-    reel: 5.2,
+    reel: 4.65,            // Allow time to steer through returning visitors.
     side: 7.5,             // max sideways hook speed
     sideAccel: 40,
     headStart: 6,          // engine metres added by a full-power cast
@@ -390,6 +390,135 @@
     };
   }
 
+  // The roster and loot rolls are unchanged. A smaller resident school
+  // holds the lane. Visitors enter from either bank on the way back.
+  function spaceSchool(g, seed, scatter) {
+    var rng = mulberry32(hashSeed("arrival:" + seed)), groups = {}, extras = [];
+    var short = g.limit < 10;
+    g.fish.forEach(function(f) {
+      var sp = BY_ID[f.sp];
+      var key = Math.floor(f.d / 2.25);
+      var rank = (sp.rarity === "legend" ? 20 : sp.rarity === "rare" ? 10 : sp.only ? 4 : 0)
+        + (f.rare ? 3 : 0) + (f.d <= g.limit ? 2 : 0) + rng();
+      if (short && f.id >= g.fish.length-3 && f.d<=g.limit) key = -1-f.id;
+      if (!groups[key] || groups[key].rank < rank) {
+        if (groups[key]) extras.push(groups[key].f);
+        groups[key]={f:f,rank:rank};
+      } else extras.push(f);
+    });
+    var early = Object.values(groups).map(function(a){return a.f;})
+      .sort(function(a,b){return a.d-b.d;});
+    early.forEach(function(f,i){
+      if(i<4){
+        // Keep the entry corridor open, even on a perfect cast.
+        if(Math.abs(f.x-g.hook.x)<1.15 && Math.abs(f.d-g.start)<2.6)
+          f.x=g.hook.x+(f.x<g.hook.x?-1.7:1.7);
+        f.x=clamp(f.x,-4.3,4.3);
+      } else if(f.d<g.start+13){
+        f.arrival=.36+Math.floor((i-4)/2)*.75+rng()*.32;
+      }
+    });
+    // One existing shallow resident can investigate an empty first return.
+    // It still swims to the hook and uses the normal collision test.
+    if(g.firstVisit && early.length)early[0].greeter=true;
+    var byDepth=extras.sort(function(a,b){return b.d-a.d;});
+    var lastVisitor=Infinity;
+    byDepth.forEach(function(f){
+      f.arrival=Infinity;
+      var sp=BY_ID[f.sp],lead=7+rng()*3.5;
+      // Reserves are candidates, not active swimmers. Leave a gap on the
+      // return too, unless it would cost a rare or weather-only encounter.
+      if(lastVisitor-f.d>5.6 || f.rare || sp.only || sp.rarity==="legend" || sp.rarity==="rare"){
+        f.lead=lead;
+        lastVisitor=f.d;
+      }
+    });
+    if(scatter){
+      var pocket={x:rng()<.5?-1.9:1.9,d:Math.max(.65,g.limit*.32)};
+      g.scatter=pocket;
+      var candidates=byDepth.filter(function(f){return f.d<=g.limit;});
+      candidates.sort(function(a,b){return Math.abs(a.d-pocket.d)-Math.abs(b.d-pocket.d);});
+      candidates.filter(function(f){return !!f.lead;}).slice(0,2).forEach(function(f){f.curious=true;});
+    }
+  }
+
+  function arrive(g,f,dt){
+    if(f.arrival===Infinity && f.lead && g.phase==="reel" && f.d<=g.hook.d && g.hook.d-f.d<f.lead){
+      f.arrival=g.t;
+    }
+    if(g.t<f.arrival)return;
+    if(!f.entered){
+      f.entered=true;
+      f.x=(f.curious?Math.sign(g.scatter.x):Math.sign(f.x)||1)*(HALF+f.len*.55);
+      f.px=f.x; f.dir=f.x>0?-1:1;
+    }
+
+    if(Math.abs(f.x)>HALF-.5*f.len){
+      f.x+=f.dir*dt*3.9;
+      return;
+    }
+    f.arrival=null;
+    f.ready=g.t+.6;
+  }
+
+  var FINDS={
+    bottle:{name:"Sealed bottle",value:3},
+    boot:{name:"Muddy boot",value:4,text:"One left boot. The right one has left. Sent to lost property."},
+    net:{name:"Lost net",value:6,text:"The crew lifted the net. There’s room for the whole shoal again."},
+    rings:{name:"Plastic rings",value:5,text:"Those loops can catch a flipper. The crew took them ashore."}
+  };
+  var LETTERS={
+    brine:"Captain Brine · To whoever finds this, please tell me where I tied up my boat.",
+    reach:"Tansy · A longer line reaches deeper fish. A bigger hook brings more friends home.",
+    pip:"Pip · Every fish gets a page in the Book, even the ones you release.",
+    history:"Captain Brine · Our first lighthouse was a lantern on a very tall sandwich.",
+    rig:"Tansy · Shiny changes the odds of rare colours. It won’t summon a particular species.",
+    bowl:"Pip · Try three decorations from one set in your tank. Then watch the water."
+  };
+  function planFind(g,o) {
+    var s=o.cleanup;
+    if(!s || o.casts<3 || s.wait || o.tutorial || g.sighting || g.relic && g.relic.d<=g.limit)return;
+    // Independent of the cast timestamp. Reopening cannot reroll a better item.
+    var rng=mulberry32(hashSeed("shore:"+s.seed+":"+o.casts+":"+g.water.id));
+    if(rng()>=(g.water.dark?.06:.12))return;
+    var last=s.history[g.water.id]||[];
+    var kinds=g.water.id==="kelp"?["bottle","boot","net","rings"]:["bottle","boot","rings"];
+    var options=kinds.filter(function(k){return !last.includes(k);});
+    var id=options[Math.floor(rng()*options.length)]||"bottle";
+    var x=(rng()<.5?-1:1)*(1.85+rng()*1.4);
+    var d=Math.min(g.limit-.85,1.5+rng()*Math.min(13,g.limit*.62));
+    for(var j=0;j<5;j++){
+      var blocked=g.hazards.concat(g.bubbles).some(function(h){
+        return Math.abs(h.d-d)<1.15 && (h.x==null || Math.abs(h.x-x)<1.2+(h.len||0)*.5);
+      });
+      if(!blocked)break;
+      x=-x;d=1.15+rng()*(g.limit-2);
+    }
+    if(blocked)return;
+    g.find={id:id,x:x,d:d,got:false};
+    if(id==="bottle"){
+      var letters=Object.keys(LETTERS).filter(function(k){return !s.letters.includes(k);});
+      if(!letters.length)letters=Object.keys(LETTERS).filter(function(k){return k!==s.last;});
+      g.find.letter=letters[Math.floor(rng()*letters.length)];
+    }
+  }
+  function bankFind(save,g){
+    if(g.banked || g.phase!=="done")return 0;
+    g.banked=true;
+    var s=save.cleanup,f=g.find;
+    if(!f){s.wait=Math.max(0,s.wait-1);return 0;}
+    s.wait=2;
+    var key=g.water.id;
+    s.history[key]=(s.history[key]||[]).concat(f.id).slice(-2);
+    if(!f.got)return 0;
+    s.count++;
+    if(f.letter){
+      s.last=f.letter;
+      if(!s.letters.includes(f.letter))s.letters.push(f.letter);
+    }
+    return FINDS[f.id].value;
+  }
+
   function createCast(o) {
     o = o || {};
     var water = WATER_BY_ID[o.water] || WATERS[0];
@@ -513,11 +642,15 @@
       var rel = missing[Math.floor(rng() * missing.length)];
       g.relic = { id: rel.id, d: rel.d / scale + (rng() - 0.5) * 2, x: (rng() * 2 - 1) * 4, got: false };
     }
+    g.firstVisit=o.casts===0 && water.free;
+    planFind(g,o);
+    spaceSchool(g, o.seed == null ? 1 : o.seed, o.scatter);
     return g;
   }
 
   // In the dark only fish inside the lantern, or that glow, can be seen.
   function visible(g, f) {
+    if(f.arrival!=null && !f.entered)return false;
     if (!g.dark || f.glow) return true;
     var dx = f.x - g.hook.x, dd = f.d - g.hook.d;
     return dx * dx + dd * dd < g.vision * g.vision;
@@ -532,6 +665,22 @@
   }
 
   function moveFish(g, f, dt) {
+    if(f.arrival!=null){arrive(g,f,dt);return;}
+    if(f.greeter && !g.caught.length && g.phase==="reel" && g.hook.d>f.d){
+      var target=g.hook.x-f.x;
+      f.dir=target<0?-1:1;
+      f.x+=clamp(target,-3.2*dt,3.2*dt);
+      f.wob+=dt*4;
+      return;
+    }
+    if(f.curious && g.phase==="reel" && Math.abs(f.x-g.scatter.x)>.24){
+      if(!f.approached)f.approached=g.t;
+      if(g.t-f.approached>1.85){f.curious=false;f.dir=f.x<0?-1:1;return;}
+      f.dir=f.x<g.scatter.x?1:-1;
+      f.x+=f.dir*dt*3;
+      f.wob+=dt*4;
+      return;
+    }
     var p = PERSONALITIES[f.pers], dx = g.hook.x - f.x, near = Math.abs(f.d - g.hook.d) < 1.6 && Math.abs(dx) < 2.6;
     if (p.flee && near && g.phase !== "done") f.dir = dx > 0 ? -1 : 1;
     if (p.follow && near && g.phase === "reel" && Math.abs(dx) > 0.4) f.dir = dx > 0 ? 1 : -1;
@@ -628,13 +777,17 @@
         bb.got = true; g.pearls += Math.round(B.bubblePearls * g.water.pay); g.events.push({ t: g.t, type: "bubble" });
       }
     }
+    if(g.phase==="reel" && g.find && !g.find.got && Math.abs(g.find.x-h.x)<.83 && Math.abs(g.find.d-h.d)<.68){
+      g.find.got=true;
+      g.events.push({type:"cleanup",id:g.find.id,t:g.t});
+    }
     if (g.relic && !g.relic.got && Math.abs(g.relic.d - h.d) < 0.6 && Math.abs(g.relic.x - h.x) < 0.6) {
       g.relic.got = true; g.events.push({ t: g.t, type: "relic", id: g.relic.id });
     }
 
     for (i = 0; i < g.fish.length; i++) {
       f = g.fish[i];
-      if (f.caught || g.lost.indexOf(f.id) >= 0 || !hitsFish(g, f)) continue;
+      if (f.caught || f.arrival!=null || g.t<f.ready || g.lost.indexOf(f.id) >= 0 || !hitsFish(g, f)) continue;
       if (g.phase === "drop") { catchFish(g, f, true); g.phase = "reel"; h.vd = 0; break; }
       if (g.caught.length < g.slots) catchFish(g, f, false);
     }
@@ -665,12 +818,19 @@
     var i, f;
     if (g.phase === "drop") {
       var look = 0.4 + 0.9 * skill, best = h.x, bestScore = -1e9;
+      // All steering choices share the same vertical trajectory. Cull once
+      // per decision instead of scanning the whole bay for every time step.
+      var nearFish=[];
+      for(i=0;i<g.fish.length;i++){
+        f=g.fish[i];
+        if(!f.caught && f.d>=h.d-1.41 && f.d<=h.d+g.dropSpeed*(look+.051)+1.41 && visible(g,f))nearFish.push(f);
+      }
       for (var cx = -HALF; cx <= HALF + 1e-6; cx += 0.5) {
         var tHit = look, x = h.x, d = h.d;
         for (var t = 0; t < look; t += 0.05) {
           x += clamp(cx - x, -B.side * 0.05, B.side * 0.05); d += g.dropSpeed * 0.05;
-          for (i = 0; i < g.fish.length; i++) {
-            f = g.fish[i]; if (f.caught || Math.abs(f.d - d) > 1.4 || !visible(g, f)) continue;
+          for (i=0;i<nearFish.length;i++) {
+            f=nearFish[i]; if(Math.abs(f.d-d)>1.4)continue;
             var fx = f.x + f.dir * f.speed * t;
             var dx = fx - x, dd = f.d - d, a = f.len * 0.5 + HOOK_R + 0.15, b = f.h * 0.5 + HOOK_R + 0.1;
             if ((dx * dx) / (a * a) + (dd * dd) / (b * b) < 1) { tHit = Math.min(tHit, t); break; }
@@ -711,6 +871,7 @@
       guide: {}, relics: {}, tanks: tanks, tank: "bowl", decos: {}, orders: { lily: 0, kelp: 0, lantern: 0, deep: 0 },
       bobbers: { classic: 1 }, bobber: "classic", frames: { cream: 1 }, frame: "cream", done: {},
       daily: { stamps: 0, last: "" }, day: { key: "", taps: 0, gift: false },
+      cleanup:{seed:0,wait:0,letters:[],history:{},count:0},
       casts: 0, settings: { sound: true, buzz: true, quality: "auto", tilt: false, calm: false, big: false, tips: true, tipsFrom: 0 }
     };
   }
@@ -730,6 +891,16 @@
       if (!WATER_BY_ID[out.water]) out.water = "lily";
       out.up = Object.assign(fresh.up, out.up);
       ["line", "hook", "lantern"].forEach(function (k2) { out.up[k2] = clamp(out.up[k2] | 0, 0, UPGRADES[k2].levels.length - 1); });
+      out.cleanup=Object.assign(fresh.cleanup,out.cleanup);
+      if(!Array.isArray(out.cleanup.letters))out.cleanup.letters=[];
+      var oldHistory=out.cleanup.history;
+      out.cleanup.history={};
+      WATERS.forEach(function(w){
+        var ids=oldHistory && oldHistory[w.id];
+        if(Array.isArray(ids))out.cleanup.history[w.id]=ids.slice(-2);
+      });
+      out.cleanup.wait=clamp(out.cleanup.wait|0,0,2);
+      out.cleanup.count=Math.max(0,out.cleanup.count|0);
       out.orders = Object.assign(fresh.orders, out.orders);
       out.settings = Object.assign(fresh.settings, out.settings);
       out.daily = Object.assign(fresh.daily, out.daily); out.day = Object.assign(fresh.day, out.day);
@@ -767,6 +938,7 @@
 
   return {
     STEP: STEP, RULES_VERSION: RULES_VERSION, HALF: HALF, HOOK_R: HOOK_R, SLICE: SLICE,
+    FINDS:FINDS, LETTERS:LETTERS, bankFind:bankFind,
     BALANCE: BALANCE, UPGRADES: UPGRADES, SIZES: SIZES, PERSONALITIES: PERSONALITIES, PERS_BY_ID: PERS_BY_ID,
     SPECIES: SPECIES, BY_ID: BY_ID, WATERS: WATERS, WATER_BY_ID: WATER_BY_ID, RARITY_PAY: RARITY_PAY,
     LURES: LURES, LURE_BY_ID: LURE_BY_ID, WEATHER: WEATHER, ORDERS: ORDERS, TANKS: TANKS, TANK_BY_ID: TANK_BY_ID,

@@ -52,12 +52,12 @@ function career(skill, seed, full) {
     else if (ord && ord.pers === "sleepy" && has("sweet")) lure = "sweet";
     else if (has("shiny")) lure = "shiny";
     const want = (f) => !save.guide[f.sp] || BB.matchesOrder(ord, f);
-    const g = playCast({ seed: seed * 100000 + casts, water, weather, lure, upgrades: save.up, relics: save.relics }, skill, rng, want);
+    const g = playCast({ seed: seed * 100000 + casts, casts, cleanup:save.cleanup, scatter:process.argv.includes('--scatter'), water, weather, lure, upgrades: save.up, relics: save.relics }, skill, rng, want);
     casts++; time += g.t + MENU_SECONDS;
     if (firstCatch == null) firstCatch = g.caught.length;
     if (g.caught.some((f) => f.snag)) snags++;
     caught += g.caught.length;
-    save.pearls += g.pearls;
+    save.pearls += g.pearls + BB.bankFind(save,g);
     let given = false;
     for (const f of g.caught) {
       save.guide[f.sp] = save.guide[f.sp] || { n: 0 };

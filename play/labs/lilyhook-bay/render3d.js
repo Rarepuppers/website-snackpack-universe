@@ -1,3 +1,5 @@
+import {findMesh} from "./finds.js";
+import {landscape,shoreKit} from "./shoreline.js";
 import {cove,scenery as waterShader} from "./cove.js";
 import { habitat } from "./habitat.js";
 /* Lilyhook Bay renderer (phase 2). Two scenes share one WebGL renderer:
@@ -246,16 +248,26 @@ export function createRenderer(canvas, opts = {}) {
   reel.position.copy(rodBase).lerp(ROD_TIP, 0.12); reel.rotation.x = Math.PI / 2; pier.add(reel);
   pond.add(pier);
   const docks={}, pending=new Set();
-  let dock, currentWeather;
+  let dock, currentWeather,bank,bankKey,variant=0;
+  const rodPoint=ROD_TIP.clone();
+  const variations={};
   function visit(id){
     if(!docks[id]) {
       const group=art.pier(id);
       if(group){
+        if(!opts.pierReview){
+          for(const o of group.children)o.visible=false;
+          group.userData.shore=shoreKit(id);
+          group.add(group.userData.shore.root);
+        }
         const host=art.model("host-"+id);
         if(host){
           host.position.set(4.12,1.59,.38);
           host.rotation.y=-.48;
-          group.add(host);
+          if(group.userData.shore){
+            host.position.y+=.14;host.scale.multiplyScalar(1.24);
+            group.userData.shore.rig.add(host);
+          }else group.add(host);
         }
         docks[id]=group;
         pond.add(group);
@@ -271,6 +283,34 @@ export function createRenderer(canvas, opts = {}) {
     if(dock)dock.visible=false;
     dock=docks[id];
     if(dock)dock.visible=true;
+    if(dock?.userData.shore && bankKey!==id+currentWeather){
+      if(bank){pond.remove(bank);bank.material.map.dispose();bank.material.dispose();bank.geometry.dispose();}
+      const choice=variations[id]===undefined?Math.floor(Math.random()*2):1-variations[id];
+      if(!bankKey?.startsWith(id))variant=variations[id]=choice;
+      bankKey=id+currentWeather;
+      bank=landscape(id,currentWeather,variant);
+      pond.add(bank);
+    }
+    if(bank)bank.visible=!!dock?.userData.shore;
+    if(dock?.userData.shore){
+      // Warm edge light on the foreground only. Keep underwater lighting stable.
+      dock.userData.shore.root.traverse(o=>{
+        if(o.isMesh && o.material.emissive){
+          if(!o.userData.localLight){
+            const fill=o.userData.localLight={value:0};
+            o.material=o.material.clone();
+            o.material.onBeforeCompile=shader=>{
+              shader.uniforms.dockFill=fill;
+              shader.fragmentShader="uniform float dockFill;\n"+shader.fragmentShader.replace(
+                "#include <opaque_fragment>",
+                "outgoingLight+=diffuseColor.rgb*vec3(1.,.76,.54)*dockFill;\n#include <opaque_fragment>");
+            };
+            o.material.customProgramCacheKey=()=>"pier-fill";
+          }
+          o.userData.localLight.value=dark ? .52 : currentWeather==="rain" ? .12 : 0;
+        }
+      });
+    }
   }
 
   // A preview school only on the idle dock. Never participates in a cast.
@@ -278,8 +318,7 @@ export function createRenderer(canvas, opts = {}) {
   pond.add(school);
   for (const [id,x,y,size,dir] of [
     ["koi",-.1,-2.12,1.68,1],["goldie",2.19,-3.17,1.18,-1],
-    ["perch",5.12,-3.87,1.14,-1],["minnow",1.15,-3.96,.86,1],
-    ["minnow",-.22,-3.54,.67,1]
+    ["perch",4.7,-3.83,1.23,-1]
   ]) {
     const m = new THREE.Mesh(geoFor(id,false),matFor(id,false));
     m.scale.setScalar(size);
@@ -397,6 +436,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     if (wet) for (const k of ["uA", "uB", "uC"]) skyU[k].value.lerp(col("#8a96a6"), 0.55);
     sunDisc.visible = glow.visible = !wet; stars.visible = night;
+    if(dock?.userData.shore)sunDisc.visible=glow.visible=stars.visible=false;
     sunDisc.material.color.set(night ? "#f4f2ff" : "#fff3c8"); glow.material.color.set(night ? "#8a9ad8" : "#ffd28a");
     sunDisc.scale.setScalar(night ? 0.6 : 1); glow.material.opacity = night ? 0.18 : 0.35;
     rain.visible = wet;
@@ -630,12 +670,35 @@ export function createRenderer(canvas, opts = {}) {
   // Batch identical swimmers in every water. Geometry is unique per species
   // and finish. Keep the whole luminous school above the darkness veil,
   // and let caught fish switch to their individual morphs.
-  const batches = new Map();
+  const batches = new Map(), finds=new Map();
+  // Use the existing Blender LOD only for repeated swimmers in dense views.
+  // Share attributes and keep the full mesh for solitary, landed and tank fish.
+  const schoolLods=new Map();
+  function schoolLod(geo){
+    if(!geo.userData.schoolIndex)return geo;
+    if(!schoolLods.has(geo)){
+      const lod=new THREE.BufferGeometry();
+      lod.setIndex(geo.userData.schoolIndex);
+      for(const [key,value] of Object.entries(geo.attributes))lod.setAttribute(key,value);
+      schoolLods.set(geo,lod);
+    }
+    return schoolLods.get(geo);
+  }
+  function pickup(id){
+    if(!finds.has(id))finds.set(id,findMesh(id));
+    return finds.get(id);
+  }
   function setCast(g) {
     for (const group of batches.values()) group.dispose();
     batches.clear();
     castGroup.clear();
-    fishMeshes = g.fish.map((f) => {
+    if(g.find){
+      const f=pickup(g.find.id);
+      f.position.set(g.find.x,-g.find.d,.25);
+      castGroup.add(f);
+    }
+    if(g.scatter)castGroup.add(pickup("crumbs"));
+    fishMeshes = g.fish.filter(f=>f.arrival!==Infinity || f.lead).map((f) => {
       const m = new THREE.Mesh(geoFor(f.sp, f.rare), matFor(f.sp, false));
       m.scale.setScalar(f.len); m.userData.f = f; if (f.glow) m.renderOrder = 920;
       castGroup.add(m); return m;
@@ -1013,15 +1076,17 @@ export function createRenderer(canvas, opts = {}) {
     const bx=view.bobberX,by=view.bobberY-.22*sample("dip",1-dip);
     const bend=sample("cast",view.flight);
     const rod=dock?.getObjectByName("Rod");
+    if(dock?.userData.shore)dock.userData.shore.update(calm?0:swimTime.value,calm?0:bend,rodPoint);
+    else rodPoint.set(ROD_TIP.x+.33*bend,ROD_TIP.y-.51*bend,ROD_TIP.z);
     if(rod?.morphTargetInfluences)rod.morphTargetInfluences[0]=bend;
     bobber.rotation.z=calm?0:Math.sin(swimTime.value*2)*.085+bend*.31;
     bobber.position.set(bx, by + Math.sin(swimTime.value * 2.4) * 0.05, 0.2);
     const lp = lineGeo.attributes.position.array;
     for(let i=0;i<=8;i++){
       const t=i/8;
-      lp[i*3]=THREE.MathUtils.lerp(ROD_TIP.x+.33*bend,bx,t);
-      lp[i*3+1]=THREE.MathUtils.lerp(ROD_TIP.y-.52*bend,bobber.position.y,t)+bend*1.05*Math.sin(t*Math.PI);
-      lp[i*3+2]=THREE.MathUtils.lerp(ROD_TIP.z,.2,t);
+      lp[i*3]=THREE.MathUtils.lerp(rodPoint.x,bx,t);
+      lp[i*3+1]=THREE.MathUtils.lerp(rodPoint.y,bobber.position.y,t)+bend*1.05*Math.sin(t*Math.PI);
+      lp[i*3+2]=THREE.MathUtils.lerp(rodPoint.z,.2,t);
     }
     lp[27]=view.hookX;lp[28]=view.hookY;lp[29]=.15;
     lineGeo.attributes.position.needsUpdate = true;
@@ -1033,11 +1098,13 @@ export function createRenderer(canvas, opts = {}) {
 
     if (g) {
       const lo = -camTarget.y - 12, hi = -camTarget.y + 12;
+      let inView=0;
       for (const group of batches.values()) group.count = 0;
       for (const m of fishMeshes) {
         const f = m.userData.f, fd = view.lerpD(f), fx = view.lerpX(f);
-        m.visible = fd > lo && fd < hi;
+        m.visible = (f.arrival==null || f.entered) && fd > lo && fd < hi;
         if (!m.visible) continue;
+        inView++;
         m.position.set(fx, -fd, f.caught ? 0.35 : 0);
         if (f.caught) {
           if (m.material !== matFor(f.sp, true)) m.material = matFor(f.sp, true);
@@ -1068,7 +1135,8 @@ export function createRenderer(canvas, opts = {}) {
           }
         }
       }
-      for (const group of batches.values()) {
+      for (const [geo,group] of batches) {
+        group.geometry=inView>26 && group.count>1 ? schoolLod(geo) : geo;
         group.visible = group.count > 0;
         group.instanceMatrix.needsUpdate = true;
       }
@@ -1100,6 +1168,16 @@ export function createRenderer(canvas, opts = {}) {
           o.position.set(z.x, -z.d + Math.sin(swimTime.value * 2 + z.d) * 0.1, 0.05);
           o.rotation.y = z.dir > 0 ? 0 : Math.PI;
         }
+      }
+      if(g.find){
+        const f=pickup(g.find.id);
+        f.visible=!g.find.got;
+        f.rotation.z=(g.find.id==="bottle"?.46:-.15)+(calm?0:.065*Math.sin(g.t*1.8));
+      }
+      if(g.scatter){
+        const crumbs=pickup("crumbs");
+        crumbs.visible=g.phase==="reel" && g.fish.some(f=>f.curious && f.entered && !f.caught);
+        crumbs.position.set(g.scatter.x,-g.scatter.d-(calm?0:.25*Math.sin(g.t*2)),.2);
       }
       for (const o of bubbleMeshes) {
         const b = o.userData.b;

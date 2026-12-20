@@ -24,6 +24,8 @@ export function decode(str,low=false) {
     const p = gltf.meshes[node.mesh].primitives[0], a = p.attributes;
     const g = new T.BufferGeometry();
     g.setIndex(attribute(low && p.extras?.lowIndex!=null?p.extras.lowIndex:p.indices));
+    if(!low && p.extras?.lowIndex!=null && node.name.startsWith("Fish_"))
+      g.userData.schoolIndex=attribute(p.extras.lowIndex);
     g.setAttribute("position",attribute(a.POSITION));
     g.setAttribute("normal",attribute(a.NORMAL));
     if(p.targets){
@@ -85,6 +87,7 @@ export function lilyArt(pack = {},low=false) {
       const {g,colors} = fish[id] ||= decode(pack.fish[id].glb,low)[0];
       const result = new T.BufferGeometry();
       result.setIndex(g.index);
+      if(!animate && g.userData.schoolIndex)result.userData.schoolIndex=g.userData.schoolIndex;
       if(animate){result.morphAttributes=g.morphAttributes;result.morphTargetsRelative=true;}
       for (const key of ["position","normal"]) result.setAttribute(key,g.attributes[key]);
       const rgba = colors[rare?1:0];

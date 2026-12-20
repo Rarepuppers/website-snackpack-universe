@@ -148,6 +148,8 @@ function tankRoom(id) { return BB.TANK_BY_ID[id].size - tankCount(id); }
 let pinned=null;
 function refreshHud() {
   $("#pearl-count").textContent = save.pearls.toLocaleString();
+  $("#pearls").setAttribute("aria-label",save.pearls.toLocaleString()+" pearls");
+  $("#pearls").disabled=mode!=="dock";
   const w = W();
   $("#water-name").textContent = w.name;
   $("#spot-label").textContent = `${w.dark ? "Always dark" : BB.WEATHER.find((x) => x.id === save.weather).name} · ${BB.LURE_BY_ID[save.lure].name}`;
@@ -185,7 +187,9 @@ function setMode(m) {
 function beginMeter() { if (sheetOpen() || !booted) return; sfx.wake(); setMode("meter"); meterT = 0; }
 function releaseCast() {
   const power = meterValue();
+  if(!save.cleanup.seed){save.cleanup.seed=Math.floor(Math.random()*2147483646)+1;store();}
   g = BB.createCast({
+    casts:save.casts,cleanup:save.cleanup,tutorial:tipsOn(),scatter:!!save.settings.scatter,
     seed: debug.seed != null ? debug.seed : (Date.now() ^ (save.casts * 7919)) >>> 0,
     water: save.water, weather: save.weather, lure: save.lure, upgrades: save.up, relics: save.relics, power, x: 0.6
   });
@@ -206,7 +210,9 @@ function handleEvents() {
   while (evIndex < g.events.length) {
     const ev = g.events[evIndex++];
     const hx = g.hook.x, hy = -g.hook.d;
-    if (ev.type === "catch" || ev.type === "snag") {
+    if(ev.type==="cleanup"){
+      sfx.tap();buzz(10);toast(esc(BB.FINDS[ev.id].name)+" · crew notified","",1100);
+    }else if (ev.type === "catch" || ev.type === "snag") {
       const sp = BB.BY_ID[ev.sp], fresh = !save.guide[ev.sp] && !g.caught.slice(0, -1).some((f) => f.sp === ev.sp);
       R.dip(); sfx.catch(g.caught.length);
       if(sp.rarity==="legend")sfx.legend();else if(ev.rare)sfx.rare();
@@ -327,7 +333,7 @@ function openStore(preview) {
   sfx.tap();
   if (NATIVE) { post("store", preview || null); return; }
   openSheet(`<h2>Full Game</h2>
-    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, three more tanks, 25 decorations, and the deep lines and lanterns to reach them.</p>
+    <p class="sub">Kelp Cove, Lantern Garden and Midnight Deep: 30 more fish to find, three more tanks, 19 decorations, and the deep lines and lanterns to reach them.</p>
     <p class="lockline">One purchase · no ads · no subscription</p>
     <p class="sub">Lilyhook Bay is coming to the App Store and Google Play. This web version is the free Lily Pond.</p>${closeRow}`);
 }
@@ -347,6 +353,8 @@ function orderLine(o) {
 function showResults() {
   setMode("results");
   const water = W(), ord = BB.orderOf(water.id, save.orders[water.id]);
+  const found=g.find?.got?BB.FINDS[g.find.id]:null;
+  const cleanup=found?`<div class="orderbox"><b>Harbour cleanup +${found.value} pearls · ${esc(found.name)}</b><br>${g.find.letter?`<details><summary>Open note · saved in Book</summary>${esc(BB.LETTERS[g.find.letter])}</details>`:esc(found.text)}</div>`:"";
   const choice = {};           // i -> "keep" | "release" | "give"
   const seen = {};
   const target = save.tank;
@@ -374,6 +382,7 @@ function showResults() {
     const lost = g.lost.length ? ` · ${g.lost.length} wriggled free` : "";
     openSheet(`<h2>${g.caught.length ? `${g.caught.length} fish caught` : "Nothing this time"}</h2>
       <p class="sub">Deepest ${Math.round(g.deepest * g.scale)} m${g.pearls ? ` · ${g.pearls} pearls from bubbles` : ""}${relic ? ` · found the ${esc(relic.name)}` : ""}${lost}</p>
+      ${cleanup}
       ${ord && given >= 0 ? `<p class="orderbox"><b>${esc(water.local.name)}:</b> “${esc(ord.text)}”</p>` : ""}
       ${tipsOn() && g.caught.length ? `<p class="tip">Keep sends a fish to your tank. Release it for pearls. Every catch fills the Guide either way. <button class="linkish" id="skip-tips">Skip tips</button></p>` : ""}
       <div class="cards">${cards || '<p class="sub">Steer around fish on the way down, then sweep through them on the way up.</p>'}</div>
@@ -385,7 +394,10 @@ function showResults() {
       else if (choice[i] === "give") given = -1;
       choice[i] = c; sfx.tap(); draw();
     });
-    $("#res-done").onclick = () => finishCast(choice, given, total, relic, ord);
+    const resultCast=g;
+    $("#res-done").onclick = () => {
+      if(g===resultCast && !g.banked)finishCast(choice,given,total,relic,ord);
+    };
     const skip = $("#skip-tips"); if (skip) skip.onclick = () => { save.settings.tips = false; sfx.tap(); draw(); };
   };
   draw();
@@ -395,7 +407,7 @@ function showResults() {
 function finishCast(choice, given, total, relic, ord) {
   const water = W(), notes = [];
   const before = BB.guideCount(save, water.id);
-  save.pearls += total; save.casts++;
+  save.pearls += total+BB.bankFind(save,g); save.casts++;
   if (save.settings.tips && !tipsOn()) save.settings.tips = false;
   g.caught.forEach((f, i) => {
     const e = save.guide[f.sp] || (save.guide[f.sp] = { n: 0, best: 0, rare: false });
@@ -535,6 +547,7 @@ function openGuide(wid) {
   openSheet(`<div class="tabs">${tabs}</div><h2>${esc(w.name)} Guide</h2>
     <p class="sub">${count} of 10 fish · relics ${relicN}/3 · finish it for the ${esc(bob.name)} bobber</p>
     ${open ? "" : `<button class="lockbar" data-store="${w.id}">Full Game opens ${esc(w.name)}</button>`}
+    ${save.cleanup.count?`<details class="orderbox"><summary>Harbour cleanup · ${save.cleanup.count} finds · ${save.cleanup.letters.length} notes</summary>${save.cleanup.letters.filter(k=>Object.hasOwn(BB.LETTERS,k)).map(k=>`<p>${esc(BB.LETTERS[k])}</p>`).join("")}</details>`:""}
     <div class="guide">${entries}</div><div class="relics">${relics}</div>${closeRow}`);
   for(const b of sheet.querySelectorAll("[data-pin]"))b.onclick=()=>{
     if(!waterOpen(w.id))return;
@@ -587,8 +600,10 @@ function openGear(tab="gear",parent=null) {
     for(const b of sheet.querySelectorAll("[data-tab]"))b.onclick=()=>openGear(b.dataset.tab,parent);
   }
   if(tab==="bait"){
-    openSheet(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>`+exit,parent);
+    openSheet(header+`<p class="sub">Choose one reusable rig. Earn more through orders.</p><div class="lures">${choices}</div>
+      <button id="scatter" class="lure ${save.settings.scatter?"on":""}" aria-pressed="${!!save.settings.scatter}"><b>Free bait scatter · ${save.settings.scatter?"On":"Off"}</b><span>Once per cast, crumbs draw up to two nearby fish on the way back. Your lure stays equipped.</span></button>`+exit,parent);
     wire();
+    $("#scatter").onclick=()=>{save.settings.scatter=!save.settings.scatter;store();sfx.tap();redraw();};
     for(const b of sheet.querySelectorAll("[data-l]"))b.onclick=()=>{save.lure=b.dataset.l;store();sfx.tap();redraw();};
     return;
   }
@@ -816,6 +831,12 @@ function openSettings() {
 
 $("#btn-spot").onclick = () => { sfx.tap(); openSpot(); };
 $("#daily").onclick = () => goDaily();
+$("#pearls").onclick=()=>{
+  if(mode!=="dock" || sheetOpen())return;
+  sfx.tap();
+  openSheet(`<h2>${save.pearls.toLocaleString()} pearls</h2><p>Release fish, fill orders or help the harbour crew to earn pearls. Spend them on upgrades at the pier stall.</p><div class="row"><button class="ghost" data-close>Back</button><button class="primary" id="to-tackle">Tackle</button></div>`);
+  $("#to-tackle").onclick=()=>openGear();
+};
 $("#btn-guide").onclick = () => { sfx.tap(); openGuide(save.water); };
 $("#btn-gear").onclick = () => { sfx.tap(); openGear(); };
 $("#btn-orders").onclick = () => { sfx.tap(); openOrders(); };
@@ -933,6 +954,10 @@ function setAccess(unlocked) {
   if (sheetOpen() && mode !== "results") closeSheet();
 }
 const host = {
+  insets(edges) {
+    for(const side of ["top","right","bottom","left"])
+      document.documentElement.style.setProperty("--safe-"+side,(Number(edges[side])||0)+"px");
+  },
   start(saveJson, unlocked, version, isReview) {
     pinned=null;review = !!isReview; appVersion = version || "";
     full = !!unlocked;
@@ -965,6 +990,8 @@ if(localTest)window.__bb = {
     toDock();
     const test=BB.createCast({seed:20261217,water:w,weather:save.weather,lure:"plain",upgrades:save.up,power:.95,x:.6});
     // Hold the camera in the last 10 m. Keep a mixed school visible for the whole sample.
+    // Stress every mesh even when normal play would stagger arrivals.
+    for(const f of test.fish)delete f.arrival;
     const pool=test.fish.filter(f=>f.d>42);
     if(kind)test.sighting={kind,depth,side:1};
     for(let i=0;!kind && pool.length && i<24;i++){

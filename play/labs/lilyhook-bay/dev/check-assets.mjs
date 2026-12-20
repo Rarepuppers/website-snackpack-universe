@@ -122,7 +122,7 @@ for(const [water,plates] of Object.entries({...window.LilyWaters,kelp:window.Lil
  }
  peak=Math.max(peak,bytes);
 }
-textures+=peak;
+textures+=peak+768*336*4; // One live shoreline texture, no mip levels.
 assert(textures<=8*1024*1024);
 assert(size<25*1024*1024);
 console.log("Lilyhook Bay OK:",textures,"texture bytes,",size,"packed bytes");
