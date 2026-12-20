@@ -6,6 +6,7 @@ import { harbourToys } from './harbour.js';
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const options = new URLSearchParams(location.search);
 const useBakes = options.get('baked') !== '0';
 const useKit = options.has('kit') ? options.get('kit') !== '0' : useBakes;
@@ -225,7 +226,7 @@ function rock(x, y, base, seed) {
 function waterMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uTint: { value: new THREE.Vector3(1,1,1) }, uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
+      uMooring: { value: new THREE.Vector4(99,99,99,99) }, uTint: { value: new THREE.Vector3(1,1,1) }, uBaked: { value: false }, uTime: { value: 0 }, uDist: { value: null }, uRect: { value: new THREE.Vector4() },
       uSky: { value: PAL.sky.clone() }, uCentre: { value: new THREE.Vector2() }, uRadius: { value: 10 }
     },
     vertexShader: `
@@ -239,7 +240,7 @@ function waterMaterial() {
       }`,
     fragmentShader: `
       varying vec3 vW;
-      uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
+      uniform vec4 uMooring; uniform vec3 uTint; uniform bool uBaked; uniform float uTime; uniform sampler2D uDist; uniform vec4 uRect;
       uniform vec3 uSky; uniform vec2 uCentre; uniform float uRadius;
       void main() {
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
@@ -247,9 +248,14 @@ function waterMaterial() {
         vec3 shallow = vec3(0.36, 0.80, 0.76), mid = vec3(0.13, 0.58, 0.66), deep = vec3(0.07, 0.36, 0.52);
         vec3 col = mix(shallow, mid, smoothstep(0.0, 1.1, d));
         col = mix(col, deep, smoothstep(1.0, 3.6, d));
+        vec2 shelf = vW.xz * vec2(3.1,4.7);
+        float wave = sin(shelf.x + sin(shelf.y + uTime*.54)) * cos(shelf.y - uTime*.66);
+        float depth = d * (1. + .17*wave);
+        col = mix(col, vec3(.25,.87,.78), .42*(1.-smoothstep(.1,1.4,depth)));
+        col *= 1. + .033*wave;
         float ripple = sin(d * 26.0 - uTime * 2.2) * 0.5 + 0.5;
-        float foam = 1.0 - smoothstep(0.0, 0.16, d - 0.05 * ripple);
-        foam += (1.0 - smoothstep(0.0, 0.04, abs(d - 0.3 - 0.06 * sin(uTime * 0.8)))) * 0.18;
+        float foam = 1.0 - smoothstep(0.0, 0.16, depth - 0.05 * ripple);
+        foam += (1.0 - smoothstep(0.0, 0.04, abs(depth - 0.3 - 0.06 * sin(uTime * 0.8)))) * 0.18;
         col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
         if (uBaked) {
           vec2 p = vW.xz * 5.0;
@@ -259,6 +265,18 @@ function waterMaterial() {
           float shadow = texture2D(uDist, uv - vec2(.09,-.09)/uRect.zw).r * 4.;
           col *= .76 + .24*smoothstep(.0,.17,shadow);
           col = mix(col, vec3(.025,.28,.44), .38*smoothstep(.5,3.6,d));
+        }
+        if (uMooring.x < 90.) {
+          // Reuse the sea pass for hull contact, a broken reflection and buoy rings.
+          vec2 q = vW.xz - uMooring.xy;
+          vec2 local = mat2(.857,.514,-.514,.857)*q;
+          float hull = length(local*vec2(1.6,3.3));
+          float buoy = length(vW.xz-uMooring.zw);
+          col *= .58+.42*smoothstep(.44,1.12,min(hull,buoy*4.));
+          float rim = min(abs(hull-1.02-wave*.09),abs(buoy-.24-.04*ripple)*3.);
+          col += vec3(.24,.24,.19)*(1.-smoothstep(.008,.068,rim));
+          float mirror = length((q-vec2(wave*.085,.27))*vec2(3.1,2.2));
+          col = mix(col,vec3(.095,.37,.44),.34*(1.-smoothstep(.16,1.,mirror)));
         }
         float sp = sin(vW.x * 9.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
         col += smoothstep(0.985, 1.0, sp) * 0.08 * smoothstep(0.6, 2.0, d);
@@ -414,6 +432,7 @@ export class Diorama {
     this.L = L;
     this.derailed = null;
     this.toys.group.visible = false;
+    this.water.material.uniforms.uMooring.value.set(99,99,99,99);
     if (this.baked) {
       this.baked.map.dispose();
       this.baked.dispose();
@@ -930,8 +949,9 @@ export class Diorama {
   update(dt) {
     this.time += dt;
     this.signals?.update(dt);
-    this.water.material.uniforms.uTime.value = this.time;
-    if (this.toys.group.visible) this.toys.update(this.time, this.L);
+    const seaTime = reducedMotion.matches ? 0 : this.time;
+    this.water.material.uniforms.uTime.value = seaTime;
+    if (this.toys.group.visible) this.toys.update(seaTime, this.L, this.water.material.uniforms.uMooring.value);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i]; p.age += dt;
       const k = p.age / p.life;

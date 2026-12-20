@@ -36,6 +36,21 @@ export async function decodeKit(url, names) {
         pos.setXYZ(i,mm(x),mm(y),mm(z));
       }
     }
+    // Tint the existing bevels, bridge feet and portal reveals once per kit.
+    // Preserve the painted swatches, UVs and exact socket vertices.
+    const shade = new THREE.BufferAttribute(new Float32Array(pos.count*3),3);
+    for (let i=0; i<pos.count; i++) {
+      const y=pos.getY(i), up=g.attributes.normal.getY(i);
+      const band=Math.floor(g.attributes.uv.getX(i)*16);
+      let tone=.66+.34*THREE.MathUtils.smoothstep(y,-.14,.03);
+      if (band===0) tone*=1.04+.08*up;
+      if (band===2 || band===1) tone*=.81;
+      if (name.startsWith('Tunnel') && (band===11 || band===12)) {
+        tone*=.65+.49*THREE.MathUtils.smoothstep(Math.abs(pos.getZ(i)),.04,.16);
+      }
+      shade.setXYZ(i,tone,tone,tone);
+    }
+    g.setAttribute('color',shade);
     mesh.material.dispose();
     shapes.set(name,g);
   }
@@ -149,7 +164,7 @@ export async function loadKit() {
   map.colorSpace = THREE.SRGBColorSpace;
   map.generateMipmaps = false;
   map.minFilter = THREE.LinearFilter;
-  const material = new THREE.MeshStandardMaterial({ map, roughness: .67 });
+  const material = new THREE.MeshStandardMaterial({ map, vertexColors:true, roughness: .67 });
   const yes = blueprint(true), no = blueprint(false);
   return {
     material, shapes, connections,
